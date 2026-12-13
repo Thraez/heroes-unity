@@ -244,8 +244,8 @@ namespace Heroes.Presentation.Bosses
                 float fade = dying ? Mathf.Clamp01(1 - dieT / 0.9f) : 1;
                 m.color = new Color(1, 1, 1, fade);
                 float flick = 0.75f + 0.25f * Mathf.PerlinNoise(t * 6 + phase[i], 0.5f);
-                gl.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, heat * 0.7f), (0.4f + 0.4f * heat + 0.5f * flash) * flick * fade);
-                gl.rectTransform.localScale = Vector3.one * (1 + 0.5f * heat);
+                gl.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, heat * 0.7f), (0.4f + 0.12f * heat + 0.5f * flash) * flick * fade);   // moths bunch at the core when hot: keep their glow flat so the charge does not blow out
+                gl.rectTransform.localScale = Vector3.one * (1 + 0.15f * heat);
             }
 
             // core: fast flicker, heats and swells with the mega charge and attack flares
@@ -257,7 +257,7 @@ namespace Heroes.Presentation.Bosses
             coreHeat.color = Fx.Hdr(pal.second, (0.3f + 0.6f * hot) * fl * dieFade);
             coreHeat.rectTransform.localScale = Vector3.one * (1 + 0.6f * hot);
             coreSpark.color = Fx.Hdr(Color.Lerp(pal.second, Color.white, 0.5f + 0.5f * hot), (0.7f + 0.3f * fl) * dieFade);
-            coreSpark.rectTransform.localScale = Vector3.one * (1 + 1.2f * hot + 0.15f * Mathf.Sin(t * 23));
+            coreSpark.rectTransform.localScale = Vector3.one * (1 + 0.6f * hot + 0.15f * Mathf.Sin(t * 23));
             core.rectTransform.localScale = Vector3.one * (1 + 0.03f * Mathf.Sin(t * 9) - 0.08f * tight + 0.05f * flare);
             coreFlash.rectTransform.localScale = core.rectTransform.localScale;
             coreFlash.color = new Color(1, 1, 1, flash * 0.8f);

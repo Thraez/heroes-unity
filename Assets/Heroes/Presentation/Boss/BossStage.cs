@@ -157,7 +157,7 @@ namespace Heroes.Presentation
             var t = new GameObject("chip", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
             t.rectTransform.SetParent(marker, false); t.rectTransform.sizeDelta = new Vector2(400, 50);
             t.fontSize = 30; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold; t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.outlineWidth = 0.2f; t.outlineColor = Color.black;
+            DamageNumbers.Outline(t, 0.2f, Color.black);
             chip = t;
         }
 
@@ -185,7 +185,8 @@ namespace Heroes.Presentation
             string kind = b.Kind == "mega" ? b.D.Mega.Name : char.ToUpperInvariant(b.Kind[0]) + b.Kind.Substring(1);
             chip.text = (locked ? "NEXT  " : "") + kind.ToUpperInvariant();
             chip.color = locked ? Color.Lerp(View.pal.accent, Color.white, 0.5f) : new Color(1, 1, 1, 0.6f);
-            chip.rectTransform.anchoredPosition = new Vector2(0, half.y + 34);
+            // under the card: above it sits the next-gem preview pill
+            chip.rectTransform.anchoredPosition = new Vector2(0, -(half.y + 30));
         }
 
         void BuildMega()
@@ -206,7 +207,7 @@ namespace Heroes.Presentation
             }
             var t = new GameObject("name", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
             t.rectTransform.SetParent(megaRoot, false); t.rectTransform.sizeDelta = new Vector2(800, 70); t.rectTransform.anchoredPosition = new Vector2(0, -300);
-            t.fontSize = 46; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold | FontStyles.Italic; t.raycastTarget = false; t.outlineWidth = 0.2f; t.outlineColor = Color.black;
+            t.fontSize = 46; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold | FontStyles.Italic; t.raycastTarget = false; DamageNumbers.Outline(t, 0.2f, Color.black);
             megaName = t;
             megaRoot.gameObject.SetActive(false);
         }

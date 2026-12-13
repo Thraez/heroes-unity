@@ -7,13 +7,15 @@ namespace Heroes.Presentation
     /// Grove emerald step cut, Sun trillion, Dusk kite), painted once per (colour, special) at 160 px and cached. A cut is
     /// a convex outline plus a centre: every pixel finds the outline edge it faces (the support-function maximum), which
     /// gives a crown facet per edge and a table in the middle, so facets, seams and the rim all come from one pass.
-    /// Blast gems add a burning core in a dark fuse ring; the prism is a colour-agnostic rainbow brilliant.
+    /// Blast gems add a burning core in a dark fuse ring; the prism is a rainbow brilliant with a pip of the colour it
+    /// matches as, since the rules count a prism as its own colour.
     /// </summary>
     static class BoardLookGems
     {
         const int N = 160;
         static readonly Sprite[] cache = new Sprite[15];
-        static Sprite prism, ice;
+        static readonly Sprite[] prisms = new Sprite[5];
+        static Sprite ice;
         static readonly Vector2 L = new Vector2(-0.55f, 0.83f).normalized;
 
         sealed class Cut
@@ -38,8 +40,8 @@ namespace Heroes.Presentation
             c = Mathf.Clamp(c, 0, 4); sg = Mathf.Clamp(sg, 0, 2);
             if (sg == 2)
             {
-                if (prism == null) prism = Paint("gem_prism", RoundCut(6, 0.88f, 0f, 0.45f), -1, 2);
-                return prism;
+                if (prisms[c] == null) prisms[c] = Paint("gem_prism_" + c, RoundCut(6, 0.88f, 0f, 0.45f), -1, 2, c);
+                return prisms[c];
             }
             int key = c * 3 + sg;
             var sp = cache[key];
@@ -117,8 +119,8 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ painter
 
-        /// <summary>c is 0..4 for a colour, -1 for the prism, -2 for ice.</summary>
-        static Sprite Paint(string name, Cut cut, int c, int sg)
+        /// <summary>c is 0..4 for a colour, -1 for the prism, -2 for ice. pip (0..4) puts a colour pip in a prism's table.</summary>
+        static Sprite Paint(string name, Cut cut, int c, int sg, int pip = -1)
         {
             Color core, glow, dark;
             if (c >= 0) { core = HeroesPalette.Core(c); glow = HeroesPalette.Glow(c); dark = HeroesPalette.Shadow(c); }
@@ -183,6 +185,7 @@ namespace Heroes.Presentation
                     float hd = Mathf.Clamp01(1 - (q - new Vector2(0.26f, -0.3f)).magnitude / 0.07f);
                     col = Color.Lerp(col, Color.white, 0.55f * hd * hd);
                     if (sg == 1) col = BlastCore(col, q);
+                    if (pip >= 0) col = Pip(col, q, pip);
                     if (c == -1) col = Glint(col, q - new Vector2(-0.3f, 0.34f), 0.42f);
                     // outside the body: the dark outline stroke
                     col = Color.Lerp(outline, col, aIn);
@@ -214,6 +217,22 @@ namespace Heroes.Presentation
             var d = BossPaint.Rot(q, 45f);
             float rays = Mathf.Max(Mathf.Clamp01(1 - Mathf.Abs(d.x) / 0.035f), Mathf.Clamp01(1 - Mathf.Abs(d.y) / 0.035f)) * Mathf.Clamp01(1 - r / 0.5f) * (r > 0.33f ? 1 : 0);
             return Color.Lerp(col, new Color(1f, 0.9f, 0.6f), 0.85f * rays);
+        }
+
+        /// <summary>The prism's colour pip: a lit disc of colour c in a dark ring, big enough to read at cell size.</summary>
+        static Color Pip(Color col, Vector2 q, int c)
+        {
+            float r = q.magnitude, R = 0.3f;
+            float ring = 1 - Mathf.Clamp01((Mathf.Abs(r - R) - 0.03f) / 0.015f);
+            col = Color.Lerp(col, new Color(0.08f, 0.06f, 0.12f), 0.92f * ring);
+            if (r < R - 0.02f)
+            {
+                float g = 0.5f + 0.5f * Vector2.Dot(q, L) / R;
+                var fill = Ramp(HeroesPalette.Shadow(c), HeroesPalette.Core(c), HeroesPalette.Glow(c), Mathf.Clamp01(0.25f + 0.7f * g));
+                float hl = Mathf.Clamp01(1 - (q - new Vector2(-0.09f, 0.1f)).magnitude / 0.1f);
+                col = Color.Lerp(fill, Color.white, 0.7f * hl * hl);
+            }
+            return col;
         }
 
         /// <summary>A four-point white star (the prism's sparkle).</summary>

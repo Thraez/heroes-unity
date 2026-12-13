@@ -20,6 +20,19 @@ namespace Heroes.Presentation
         public DamageNumbers(HeroesFx fx) { this.fx = fx; }
         FxStage S => fx.S;
 
+        /// <summary>
+        /// Outline makes a material instance, which throws on a text that has not woken yet (built on an inactive item,
+        /// as delayed items are) or has no font. Returns false when it could not be set; call again once the item is live.
+        /// </summary>
+        internal static bool Outline(TMP_Text t, float w, Color c)
+        {
+            if (!t.gameObject.activeInHierarchy) return false;
+            if (t.font == null && TMP_Settings.defaultFontAsset != null) t.font = TMP_Settings.defaultFontAsset;
+            if (t.font == null || t.fontSharedMaterial == null) return false;
+            t.outlineWidth = w; t.outlineColor = c;
+            return true;
+        }
+
         public void Reset() { stack.Clear(); total = null; totalSum = 0; }
 
         /// <summary>A plain text item that pops in, holds and rises out. Returns the item; the text is item.data.</summary>
@@ -32,11 +45,12 @@ namespace Heroes.Presentation
             t.text = text; t.fontSize = size; t.alignment = TextAlignmentOptions.Center; t.color = col; t.fontStyle = FontStyles.Bold;
             t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Overflow;
             var oc = outline ?? new Color(0.05f, 0.03f, 0.06f, 1f);
-            t.outlineWidth = 0.22f; t.outlineColor = oc;
+            bool lined = Outline(t, 0.22f, oc);
             it.data = t;
             float hold = Mathf.Max(0.1f, life - 0.5f);
             it.tick = (x, p) =>
             {
+                if (!lined) lined = Outline(t, 0.22f, oc);
                 float a = x.age;
                 float s = a < 0.1f ? Mathf.Lerp(popFrom, 1f, Ease.OutCubic(a / 0.1f)) : 1f;
                 x.rt.localScale = Vector3.one * s;
@@ -85,7 +99,7 @@ namespace Heroes.Presentation
             total.rt.sizeDelta = new Vector2(700, 80);
             var t = total.go.AddComponent<TextMeshProUGUI>();
             t.fontSize = 54; t.alignment = TextAlignmentOptions.Center; t.color = new Color(1f, 0.93f, 0.7f); t.fontStyle = FontStyles.Bold;
-            t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; t.outlineWidth = 0.2f; t.outlineColor = new Color(0.1f, 0.05f, 0.02f);
+            t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; Outline(t, 0.2f, new Color(0.1f, 0.05f, 0.02f));
             totalText = t;
             total.tick = (x, p) =>
             {

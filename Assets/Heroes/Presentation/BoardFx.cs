@@ -31,6 +31,9 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ read by HeroesGame
 
+        /// <summary>Top edge of the board in play px (row 0 centre plus half a cell).</summary>
+        const float BoardTop = 1600f;
+
         public Vector2 Offset(int j)
         {
             var o = Vector2.zero;
@@ -53,6 +56,12 @@ namespace Heroes.Presentation
                 if (t >= 0 && t < Bounce) { float k = Mathf.Sin(Mathf.PI * t / Bounce) * Mathf.Min(1, fallH[j] / 400f); s = new Vector2(1 + 0.08f * k, 1 - 0.1f * k); }
             }
             if (bornT[j] < BornTime) s *= Mathf.Lerp(1.3f, 1f, Ease.OutBack(bornT[j] / BornTime));
+            // refills fall from above the board: grow them in as they cross the top edge so none is drawn over the boss
+            if (fallH[j] > 0)
+            {
+                float above = HeroesFx.Cell(j).y + Offset(j).y - BoardTop;
+                if (above > 0) s *= Mathf.Clamp01(1 - above / 140f);
+            }
             return s;
         }
 

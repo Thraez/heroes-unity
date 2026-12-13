@@ -105,15 +105,15 @@ namespace Heroes.Presentation.Abilities
 
         public override void Impact(CineShot s, GameEvent sp)
         {
-            // the boss: a light gold hit
+            // the boss: a heavy gold impact frame (storyboard IF 2), the rest of the weight lands on the anvil
             var at = s.Boss;
-            Fx.ImpactFrame(GoldFill, at, WhiteGold, s.BossTargets, 1, false, 0.7f);
+            Fx.ImpactFrame(GoldFill, at, WhiteGold, s.BossTargets, 2, false, 0.85f);
             Fx.Glow(FxLayer.Impact, at, Gold, 460, 0.3f, 2.6f);
             Fx.Ring(FxLayer.Impact, at, Gold, 40, 360, 0.35f, 2.6f);
             var bs = Fx.Sparks(WhiteGold, Gold); bs.count = 14; Fx.Emit(FxLayer.Impact, at, bs);
 
             // the star: the hammer strikes the anvil
-            s.S.Shake(3, Vector2.down); s.S.HitStop(1); s.S.Punch(Anvil, 0.7f); s.S.PostPulse(0.85f);
+            s.S.Shake(6, Vector2.down); s.S.HitStop(3); s.S.Punch(Anvil, 1.1f); s.S.PostPulse(1f);
             Fx.Glow(FxLayer.Impact, Anvil, WhiteGold, 700, 0.28f, 4f, 0, 0.08f);
             Fx.Ring(FxLayer.Impact, Anvil, WhiteGold, 60, 900, 0.45f, 3.2f, false, 0, 0.22f);
             Fx.Ring(FxLayer.Impact, Anvil, Gold, 40, 640, 0.4f, 2.8f, true, 0.06f, 0.3f);

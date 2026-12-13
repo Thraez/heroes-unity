@@ -97,6 +97,11 @@ namespace Heroes.VFX
                 rt.SetParent(g.rt, true);
                 parts.Add(img);
             }
+            // a streak from the head back along the path, so a fast bolt reads as one comet rather than spaced dots
+            var sgo = new GameObject("streak", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var srt = (RectTransform)sgo.transform; srt.SetParent(g.rt, false); srt.anchorMin = srt.anchorMax = Vector2.zero; srt.pivot = new Vector2(0.5f, 0.5f);
+            srt.SetAsFirstSibling();
+            var simg = sgo.GetComponent<Image>(); simg.sprite = FxTex.Get(FxShape.Streak); simg.material = FxMat.Add(intensity); simg.raycastTarget = false; simg.color = Hdr(col, 0);
             var hist = new List<Vector2>();
             Vector2 Pos(float t) { float e = easeIn ? Ease.InQuad(t) * 0.6f + t * 0.4f : t; var p = Vector2.Lerp(a, b, e); p.y += arc * 4 * e * (1 - e); return p; }
             g.tick = (it, p) =>
@@ -109,6 +114,15 @@ namespace Heroes.VFX
                     float k = 1 - (float)i / (trail + 1);
                     rt.anchoredPosition = hist[i]; rt.sizeDelta = Vector2.one * size * (i == 0 ? 1.15f : 0.35f + 0.65f * k);
                     parts[i].color = Hdr(i == 0 ? Color.Lerp(col, Color.white, 0.5f) : col, i == 0 ? 1 : 0.7f * k * k);
+                }
+                var tail = hist[Mathf.Min(hist.Count - 1, 5)];
+                var dir = hist[0] - tail; float len = dir.magnitude;
+                if (len > 1f)
+                {
+                    srt.anchoredPosition = (hist[0] + tail) * 0.5f;
+                    srt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 180f);   // the streak root (fat end) leads
+                    srt.sizeDelta = new Vector2(len + size * 0.6f, size * 0.55f);
+                    simg.color = Hdr(col, 0.9f);
                 }
             };
             g.done = _ => arrive?.Invoke();
@@ -141,11 +155,13 @@ namespace Heroes.VFX
         /// brush-stroke wedges from the contact point. <paramref name="frames"/> at 60 fps; <paramref name="inverse"/> adds
         /// one white frame with dark silhouettes for finishers. Counts against the flash cap; falls back to a local glow.
         /// </summary>
-        public static void ImpactFrame(Color fill, Vector2 contact, Color stroke, RectTransform[] targets, int frames = 2, bool inverse = false, float fillAlpha = 0.85f)
+        public static void ImpactFrame(Color fill, Vector2 contact, Color stroke, RectTransform[] targets, int frames = 2, bool inverse = false, float fillAlpha = 0.95f)
         {
             if (S == null) return;
             if (!S.FlashOk()) { Glow(FxLayer.Impact, contact, stroke, 420, 0.12f, 4f); return; }
-            float life = frames / 60f;
+            // an item made during another script's Update is aged in that same frame, so half a frame more keeps
+            // 'frames' rendered frames on screen instead of one fewer
+            float life = (frames + 0.5f) / 60f;
             var g = S.Group(FxLayer.Screen, Vector2.zero, life + (inverse ? 1 / 60f : 0), null, 0, true);
             g.rt.anchoredPosition = Vector2.zero; g.rt.pivot = Vector2.zero; g.rt.anchorMin = Vector2.zero; g.rt.anchorMax = Vector2.one; g.rt.offsetMin = g.rt.offsetMax = Vector2.zero;
             var bg = new GameObject("if_fill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
