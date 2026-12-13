@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UI;
+using Heroes.Logic;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The menu root. Finds the HeroesGame, builds every screen from code on a canvas layer above the fight, shows the boss
+    /// select first (like the HTML), and talks to the fight only through IFightHost. Add one to the scene with
+    /// Heroes, Scene, Add app to Main scene.
+    /// </summary>
+    public sealed class HeroesApp : MonoBehaviour
+    {
+        [Tooltip("Found in the scene when empty.")] public HeroesGame game;
+        [Tooltip("Optional. Resources/UiTheme is used when empty, then the code defaults.")] public UiTheme theme;
+        [Tooltip("Sorting order of the menu layer. Higher draws on top of the fight and its effects.")] public int sortingOrder = 100;
+
+        public UiTheme Theme { get; private set; }
+        public SettingsStore Store { get; set; }
+        /// <summary>The fight. Set it before Start to use something other than the HeroesGame adapter (tests).</summary>
+        public IFightHost Host { get; set; }
+        public RectTransform Frame { get; private set; }
+
+        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results;
+        MenuScreen[] all;
+        GameObject pauseBtn, bossZone;
+
+        // team state (the HTML's team, fteam, fcur, fpend and fpNote)
+        public int[] PickTeam = { 1, 1, 1, 1, 1 };
+        public int[][] FreeTeam = { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };
+        public int FreeCur, FreePend = -1; public string FreeNote = "";
+
+        DayInfo daily; bool fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
+
+        /// <summary>True while a fight that this app started is still running.</summary>
+        public bool MidFight => fightStarted && Host != null && Host.Game != null && !Host.Game.over;
+        public bool AnyMenuOpen { get { foreach (var s in all) if (s.Visible) return true; return false; } }
+
+        void Start() { Init(); }
+
+        /// <summary>Build everything. Safe to call twice.</summary>
+        public void Init()
+        {
+            if (inited) return; inited = true;
+            Theme = theme != null ? theme : UiTheme.I;
+            if (Store == null) Store = SettingsStore.I;
+            if (game == null) game = FindFirstObjectByType<HeroesGame>();
+            if (Host == null)
+            {
+                var ad = GetComponent<FightHostAdapter>(); if (ad == null) ad = gameObject.AddComponent<FightHostAdapter>();
+                ad.Bind(game); Host = ad;
+            }
+            var cv = game != null && game.canvas != null ? game.canvas : FindFirstObjectByType<Canvas>();
+            if (game != null && game.canvas == null) game.canvas = cv;   // so HeroesGame does not pick up the menu layer's canvas as its own
+            UiKit.EnsureEventSystem();
+            BuildFrame(cv);
+
+            bossSel = new BossSelectScreen(this); teamPick = new TeamPickScreen(this); settings = new SettingsPanel(this); labPanel = new LabPanel(this);
+            pause = new PauseScreen(this); info = new BossInfoModal(this); results = new ResultsScreen(this);
+            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info };
+            BuildHud();
+            foreach (var s in all) s.Build(Frame);
+
+            LoadTeam();
+            Store.Changed += OnStoreChanged;
+            Host.FightOver += OnFightOver;
+            OpenBossSelect();
+        }
+
+        void OnDestroy()
+        {
+            if (Store != null) Store.Changed -= OnStoreChanged;
+            if (Host != null) Host.FightOver -= OnFightOver;
+        }
+
+        void BuildFrame(Canvas cv)
+        {
+            var root = UiKit.Rect(cv != null ? cv.transform : transform, "HeroesMenus"); UiKit.Stretch(root);
+            var c = root.gameObject.AddComponent<Canvas>(); c.overrideSorting = true; c.sortingOrder = sortingOrder;
+            root.gameObject.AddComponent<GraphicRaycaster>();
+            Frame = UiKit.Rect(root, "Frame");
+            Frame.anchorMin = Frame.anchorMax = Frame.pivot = new Vector2(0.5f, 0.5f); Frame.sizeDelta = new Vector2(1080, 2400); Frame.anchoredPosition = Vector2.zero;
+            var fit = Frame.gameObject.AddComponent<UiFrameFit>(); fit.parent = root; fit.frame = Frame;
+        }
+
+        // The pause button, and a see-through tap area over the boss that opens the boss info.
+        void BuildHud()
+        {
+            var z = UiKit.Img(Frame, "BossTapZone", new Color(0, 0, 0, 0), null, true);
+            var zr = z.rectTransform; zr.anchorMin = zr.anchorMax = Vector2.zero; zr.pivot = Vector2.zero; zr.anchoredPosition = new Vector2(40, 1700); zr.sizeDelta = new Vector2(1000, 500);
+            var zb = z.gameObject.AddComponent<Button>(); zb.transition = Selectable.Transition.None; zb.targetGraphic = z; zb.onClick.AddListener(OpenBossInfo);
+            bossZone = z.gameObject;
+
+            var b = UiKit.Button(Frame, "II", Theme, false, OpenPause, Theme.pauseButtonSize.y, Theme.fontHeading);
+            var br = b.rt; br.anchorMin = br.anchorMax = Vector2.zero; br.pivot = new Vector2(1, 1); br.anchoredPosition = Theme.pauseButtonPos; br.sizeDelta = Theme.pauseButtonSize;
+            b.fill.color = Theme.pauseButton;
+            pauseBtn = br.gameObject;
+        }
+
+        void Update()
+        {
+            if (!inited) return;
+            if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); }
+            if (resultsPending && Time.unscaledTime >= resultsAt)
+            {
+                resultsPending = false;
+                if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily); ShowOnly(results); }
+            }
+            bool live = fightStarted && Host.Game != null && !Host.Game.over && !AnyMenuOpen;
+            pauseBtn.SetActive(live); bossZone.SetActive(live);
+        }
+
+        // ---------------------------------------------------------------- store changes
+
+        void OnStoreChanged(string key)
+        {
+            if (key == "team") { if (!savingTeam) LoadTeam(); }
+            dirty = true;     // freepick, wants, bonds, elements, shapes, mode and the rest all redraw the boss and team screens (and the rows) next frame
+        }
+
+        // ---------------------------------------------------------------- team state
+
+        void LoadTeam()
+        {
+            var t = Store.Team;
+            if (t.Length == 5 && t[0].IsPair) { for (int i = 0; i < 5; i++) FreeTeam[i] = new[] { t[i].C, t[i].Pick }; }
+            else if (t.Length == 5) { for (int i = 0; i < 5; i++) PickTeam[i] = t[i].Pick; }
+            FreeCur = 0; FreePend = -1; FreeNote = "";
+        }
+
+        void SaveTeam() { savingTeam = true; Store.Team = CurrentTeam(); savingTeam = false; }
+
+        public bool FreePickOn => Store.GetBool("freepick");
+
+        /// <summary>The team the next fight uses: pairs with Free picks, else one pick per colour.</summary>
+        public TeamPick[] CurrentTeam()
+        {
+            if (!FreePickOn) return TeamPick.Picks(PickTeam);
+            var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(FreeTeam[i][0], FreeTeam[i][1]); return t;
+        }
+
+        public bool IsInFreeTeam(int c, int i) { foreach (var t in FreeTeam) if (t[0] == c && t[1] == i) return true; return false; }
+
+        /// <summary>A hero card was tapped.</summary>
+        public void TapHero(int c, int i)
+        {
+            if (FreePickOn)
+            {
+                if (IsInFreeTeam(c, i)) FreeNote = "Already on your team.";
+                else { FreeTeam[FreeCur] = new[] { c, i }; FreeCur = (FreeCur + 1) % 5; FreePend = -1; FreeNote = ""; }
+            }
+            else PickTeam[c] = i;
+            SaveTeam(); teamPick.Rebuild();
+        }
+
+        /// <summary>A lineup slot was tapped: first tap marks it, a second tap on another slot swaps them.</summary>
+        public void TapSlot(int s)
+        {
+            if (FreePend < 0) { FreePend = s; FreeCur = s; }
+            else if (FreePend == s) FreePend = -1;
+            else { var tmp = FreeTeam[FreePend]; FreeTeam[FreePend] = FreeTeam[s]; FreeTeam[s] = tmp; FreePend = -1; }
+            FreeNote = ""; SaveTeam(); teamPick.Rebuild();
+        }
+
+        public void RandomizeTeam()
+        {
+            if (FreePickOn) { FreeTeam = DailyFight.RandomFree(); FreePend = -1; FreeNote = ""; }
+            else PickTeam = DailyFight.RandomTeam();
+            SaveTeam(); teamPick.Rebuild();
+        }
+
+        public string BossName()
+        {
+            var b = Store.GetString(HeroesSettings.Boss);
+            return int.TryParse(b, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i >= 0 && i < Data.Bosses.Length ? Data.Bosses[i].Name : "All three in a row";
+        }
+
+        // ---------------------------------------------------------------- navigation
+
+        void ShowOnly(MenuScreen s)
+        {
+            foreach (var x in all) if (x != s) x.Hide();
+            s.Show();
+        }
+
+        void HideAll() { foreach (var x in all) x.Hide(); }
+
+        void HoldFight(bool on) { if (Host != null) Host.Paused = on; }
+
+        public void OpenBossSelect() { HoldFight(true); bossSel.Rebuild(); ShowOnly(bossSel); }
+        public void OpenTeamPick() { HoldFight(true); ShowOnly(teamPick); }
+        public void OpenPause() { if (!MidFight) return; HoldFight(true); ShowOnly(pause); }
+        public void OpenSettings() { settings.Show(); }
+        public void CloseSettings() { settings.Hide(); }
+        public void OpenLab() { labPanel.Show(); }
+        public void CloseLab() { labPanel.Hide(); }
+        public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); }
+
+        public void ChooseBoss(string value) { Store.SetString(HeroesSettings.Boss, value); OpenTeamPick(); }
+
+        public void Resume() { HideAll(); HoldFight(false); }
+        public void BackToFight() { Resume(); }
+
+        public void OpenBossInfo()
+        {
+            if (Host.Game == null || Host.Game.over || AnyMenuOpen) return;
+            infoWasPaused = Host.Paused; HoldFight(true);
+            info.Present(Host.Game); info.Show();
+        }
+        public void CloseBossInfo() { info.Hide(); HoldFight(infoWasPaused); }
+
+        // ---------------------------------------------------------------- starting fights
+
+        public void StartFightNow() { Launch(null); }
+        public void StartDaily() { Launch(DailyFight.Today()); }
+        public void RestartFight() { Launch(daily); }
+        public void FightAgain() { Launch(daily); }
+
+        void Launch(DayInfo day)
+        {
+            daily = day; resultsPending = false;
+            var o = BuildOptions(day);
+            if (day != null) PickTeam = (int[])day.Team.Clone();
+            SaveTeam();
+            HideAll();
+            Host.StartFight(o);
+            HoldFight(false);
+            fightStarted = true;
+        }
+
+        /// <summary>The options of a fight: the live settings, or the fixed daily recipe (same seed and team for a date, Free picks off, no contracts, level 1, rank 0, the run of three, moves mode).</summary>
+        public GameOptions BuildOptions(DayInfo day)
+        {
+            var seed = day != null ? day.Seed : UnityEngine.Random.Range(1, 1000000000);
+            var o = Store.BuildOptions(seed);
+            if (day == null) { o.Team = CurrentTeam(); return o; }
+            var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
+            o.Team = TeamPick.Picks(day.Team); o.Lab = lab; o.Contracts = new string[0]; o.Boss = null; o.Mode = "moves"; o.Level = 1; o.Rank = 0;
+            return o;
+        }
+
+        void OnFightOver(Game g)
+        {
+            resultsPending = true; resultsAt = Time.unscaledTime + Theme.resultsDelay;
+        }
+    }
+}
