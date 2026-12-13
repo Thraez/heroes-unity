@@ -1,0 +1,524 @@
+using System.Collections.Generic;
+using System.Globalization;
+using Heroes.Logic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The fight HUD that the HTML draws on its canvas: boss boost tick, break meter, caption pill, status tags, the
+    /// next-attack line, the strip row, hero card badges and states, board dimming, piece overlays, the next-gem
+    /// preview row and the message line. Plain code-built uGUI like the rest of HeroesGame. Everything is drawn from
+    /// state (and the director's shown values); nothing here writes to the rules.
+    /// </summary>
+    public sealed partial class HeroesGame
+    {
+        /// <summary>Set by another worker while input is gated behind a boss beat: gems drop to 80% alpha.</summary>
+        public bool InputHeld;
+
+        // ------------------------------------------------------------------ small uGUI helpers
+
+        sealed class HFrame
+        {
+            public RectTransform root; readonly Image[] e = new Image[4];
+            public HFrame(Transform parent, string name, float x, float y, float w, float h, float t, Color c)
+            {
+                root = HNode(parent, name, x, y, w, h);
+                e[0] = HBox(root, "B", 0, 0, w, t, c).GetComponent<Image>();
+                e[1] = HBox(root, "T", 0, h - t, w, t, c).GetComponent<Image>();
+                e[2] = HBox(root, "L", 0, 0, t, h, c).GetComponent<Image>();
+                e[3] = HBox(root, "R", w - t, 0, t, h, c).GetComponent<Image>();
+            }
+            public void Set(Color c) { for (int i = 0; i < 4; i++) e[i].color = c; }
+            public void Show(bool on) { if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on); }
+        }
+
+        sealed class CellHud
+        {
+            public RectTransform over;
+            public GameObject spike, shell, eye, lockG;
+            public Image spikeBadge; public TextMeshProUGUI spikeN, shellN, iceN;
+        }
+
+        sealed class HeroHud
+        {
+            public Image strip, chFill, hpFill, badgeShape;
+            public GameObject cross, lockG, tapG;
+            public HFrame shieldF, tapF;
+            public TextMeshProUGUI lockT, tapT;
+            public Image[] rar = new Image[4];
+            public CanvasGroup marks;
+        }
+
+        readonly CellHud[] cellHud = new CellHud[25];
+        readonly HeroHud[] heroHud = new HeroHud[N];
+        readonly bool[] colLive = new bool[5];
+        bool lockDim;
+        string hudSay; float hudSayT;
+
+        // boss panel parts
+        Bar hBrk; Image hBrkFill; RectTransform hBoost, hPill; Image hPillShape;
+        TextMeshProUGUI hCaption, hTagL, hTagR;
+        // strip row
+        Bar hStripBar; Image hStripFill, hStripBack; GameObject hStripBarRoot;
+        TextMeshProUGUI hStripText, hSwapText, hStashText, hBanText;
+        // board extras
+        HFrame hRushF;
+        readonly Image[] hPrevBg = new Image[5], hPrevShape = new Image[5];
+        RectTransform hPrevRoot;
+
+        static RectTransform HNode(Transform parent, string name, float x, float y, float w, float h)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = Vector2.zero;
+            rt.anchoredPosition = new Vector2(x, y); rt.sizeDelta = new Vector2(w, h);
+            return rt;
+        }
+
+        static RectTransform HBox(Transform parent, string name, float x, float y, float w, float h, Color c)
+        {
+            var rt = Box(parent, name, x, y, w, h, c); rt.GetComponent<Image>().raycastTarget = false; return rt;
+        }
+
+        /// <summary>A bar of length len centred at (cx, cy), turned by angle degrees.</summary>
+        static RectTransform HBar(Transform parent, string name, float cx, float cy, float len, float thick, float angle, Color c)
+        {
+            var rt = HBox(parent, name, cx, cy, len, thick, c);
+            rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = new Vector2(cx, cy); rt.localRotation = Quaternion.Euler(0, 0, angle);
+            return rt;
+        }
+
+        static Image HDot(Transform parent, string name, float cx, float cy, float w, float h, Color c)
+        {
+            var rt = HBox(parent, name, cx, cy, w, h, c); rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = new Vector2(cx, cy);
+            var im = rt.GetComponent<Image>(); im.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Dot); return im;
+        }
+
+        static Color HHex(string hex, float a = 1f) { ColorUtility.TryParseHtmlString(hex, out var c); c.a = a; return c; }
+
+        // The five colour shapes, drawn once into small sprites: Ember triangle, Tide drop, Grove tilted square, Sun star, Dusk hexagon.
+        static readonly Sprite[] shapeSprites = new Sprite[5];
+        static Sprite HudShape(int c)
+        {
+            c = Mathf.Clamp(c, 0, 4);
+            if (shapeSprites[c] != null) return shapeSprites[c];
+            var pts = new List<Vector2>();
+            switch (c)
+            {
+                case 0: pts.Add(new Vector2(0.5f, 0.95f)); pts.Add(new Vector2(0.95f, 0.12f)); pts.Add(new Vector2(0.05f, 0.12f)); break;
+                case 1:
+                    pts.Add(new Vector2(0.5f, 0.97f));
+                    for (int a = 20; a >= -200; a -= 20) pts.Add(new Vector2(0.5f + 0.34f * Mathf.Cos(a * Mathf.Deg2Rad), 0.36f + 0.34f * Mathf.Sin(a * Mathf.Deg2Rad)));
+                    break;
+                case 2:
+                    for (int i = 0; i < 4; i++) { float an = (45 + 90 * i + 10) * Mathf.Deg2Rad; pts.Add(new Vector2(0.5f + 0.46f * Mathf.Cos(an), 0.5f + 0.46f * Mathf.Sin(an))); }
+                    break;
+                case 3:
+                    for (int i = 0; i < 16; i++) { float an = i * Mathf.PI / 8 + Mathf.PI / 2, r = i % 2 == 0 ? 0.48f : 0.22f; pts.Add(new Vector2(0.5f + r * Mathf.Cos(an), 0.5f + r * Mathf.Sin(an))); }
+                    break;
+                default:
+                    for (int i = 0; i < 6; i++) { float an = i * Mathf.PI / 3; pts.Add(new Vector2(0.5f + 0.46f * Mathf.Cos(an), 0.5f + 0.46f * Mathf.Sin(an))); }
+                    break;
+            }
+            const int S = 64;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "HudShape" + c };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    int hit = 0;
+                    for (int sy = 0; sy < 2; sy++) for (int sx = 0; sx < 2; sx++) if (InPoly(pts, (x + 0.25f + 0.5f * sx) / S, (y + 0.25f + 0.5f * sy) / S)) hit++;
+                    px[y * S + x] = new Color32(255, 255, 255, (byte)(hit * 63));
+                }
+            tex.SetPixels32(px); tex.Apply();
+            return shapeSprites[c] = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100);
+        }
+
+        static bool InPoly(List<Vector2> p, float x, float y)
+        {
+            bool inside = false;
+            for (int i = 0, j = p.Count - 1; i < p.Count; j = i++)
+                if ((p[i].y > y) != (p[j].y > y) && x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) inside = !inside;
+            return inside;
+        }
+
+        static string First(string name) { int i = name.IndexOf(' '); return i > 0 ? name.Substring(0, i) : name; }
+        string FirstOf(int slot) => g != null && slot >= 0 && slot < g.team.Length ? First(g.team[slot].Name) : "a hero";
+
+        // ------------------------------------------------------------------ messages
+
+        /// <summary>The message line: centred text at 40% height on the banner, fades over its last 0.3 s.</summary>
+        public void Say(string text, float seconds = 1.2f)
+        {
+            if (bannerText == null) return;
+            bannerText.text = text; bannerCol = new Color(0.04f, 0.05f, 0.1f); bannerT = seconds;
+        }
+
+        /// <summary>Hears one rules event (called at the top of Play) and queues the message the HTML would say.</summary>
+        void HudSee(GameEvent e)
+        {
+            if (g == null) return;
+            string s = null; float t = 1.2f;
+            switch (e.T)
+            {
+                case "places": s = FirstOf(e.Int("a")) + " and " + FirstOf(e.Int("b")) + " swap places"; t = 0.9f; break;
+                case "fusion": s = e.Str("what") + "!"; t = 1.1f; break;
+                case "megabreak": s = "Mega broken!"; t = 1.3f; break;
+                case "megafizz": s = "The mega fizzles"; t = 1.1f; break;
+                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Break! The boss skips its attack"; t = 1.5f; break;
+                case "drainall": s = "Every bar drained"; t = 1.0f; break;
+                case "hush": s = FirstOf(e.Int("slot")) + " is silenced"; t = 1.1f; break;
+                case "revive": s = FirstOf(e.Int("slot")) + " is back up"; t = 1.1f; break;
+                case "down": s = FirstOf(e.Int("slot")) + " is down"; t = 1.1f; break;
+                case "boost":
+                    foreach (var x in Data.Boosts) if (x.Key == e.Str("k")) s = x.Name + "!";
+                    t = 0.9f; break;
+                case "shuffle": s = "No plays left: gems reshuffled"; t = 0.9f; break;
+                case "rushend": s = "Rush over"; t = 0.8f; break;
+                case "piece":
+                    {
+                        string op = e.Str("op"), k = e.Str("k");
+                        if (op == "place") { s = "The boss placed " + (k == "eye" ? "an eye" : "a " + k); t = 1.1f; }
+                        else if (op == "defuse") { s = "Spike defused"; t = 0.9f; }
+                        else if (op == "crack") { s = "Shell cracked: +2 charge"; t = 1.0f; }
+                        else if (op == "free") { s = "The board was stuck: shells and locks fell away"; t = 1.2f; }
+                        break;
+                    }
+            }
+            // Applied in HudRefresh, after Play has run, so this wins over the older one-word banner.
+            if (s != null) { hudSay = s; hudSayT = t; }
+        }
+
+        // ------------------------------------------------------------------ builders (called from the Build* methods)
+
+        void HudBuildBoss()
+        {
+            // break meter under the health bar
+            hBrk = MakeBar(play, "BossBreak", 60, 2196, 960, 10, new Color(0.16f, 0.14f, 0.07f), HHex("#f2c14e"));
+            hBrkFill = hBrk.fill.GetComponent<Image>(); hBrk.fill.parent.gameObject.SetActive(false);
+            // boost tick at 50% of the bar
+            hBoost = HBox(play, "BossBoostTick", 60 + 960 * (float)Data.BoostAt[0] - 3, 2212, 6, 46, new Color(1, 1, 1, 0.55f)); hBoost.gameObject.SetActive(false);
+            // caption pill with the element shape, tags to either side
+            hPill = HBox(play, "BossPill", 310, 2164, 460, 32, new Color(0.05f, 0.04f, 0.08f, 0.75f));
+            hPillShape = HBox(hPill, "Shape", 12, 4, 24, 24, Color.white).GetComponent<Image>(); hPillShape.gameObject.SetActive(false);
+            hCaption = MakeText(hPill, "Caption", 0, 0, 460, 32, 26, TextAlignmentOptions.Center, HHex("#c9b8e6"));
+            hTagL = MakeText(play, "BossTagL", 60, 2164, 300, 32, 26, TextAlignmentOptions.Left, Color.white); hTagL.fontStyle = FontStyles.Bold;
+            hTagR = MakeText(play, "BossTagR", 720, 2164, 300, 32, 26, TextAlignmentOptions.Right, Color.white); hTagR.fontStyle = FontStyles.Bold;
+            // the next-attack line, one row at the foot of the boss panel
+            bossLine = MakeText(play, "BossLine", 60, 1658, 960, 56, 34, TextAlignmentOptions.Center, HHex("#c9b8e6"));
+            bossLine.fontStyle = FontStyles.Bold; bossLine.enableAutoSizing = true; bossLine.fontSizeMin = 20; bossLine.fontSizeMax = 34;
+
+            // strip row between boss and board (y 1608 to 1648)
+            hStripBar = MakeBar(play, "StripBar", 50, 1618, 280, 24, HHex("#26304a"), HHex("#ffd24a"));
+            hStripBack = hStripBar.fill.parent.GetComponent<Image>(); hStripFill = hStripBar.fill.GetComponent<Image>();
+            hStripBarRoot = hStripBar.fill.parent.gameObject; hStripBarRoot.SetActive(false);
+            hStripText = StripText("StripText", 345, 480, TextAlignmentOptions.Left);
+            hSwapText = StripText("StripSwap", 50, 280, TextAlignmentOptions.Left);
+            hStashText = StripText("StripStash", 240, 600, TextAlignmentOptions.Center);
+            hBanText = StripText("StripBan", 760, 270, TextAlignmentOptions.Right);
+        }
+
+        TextMeshProUGUI StripText(string name, float x, float w, TextAlignmentOptions al)
+        {
+            var t = MakeText(play, name, x, 1610, w, 36, 26, al, Color.white); t.fontStyle = FontStyles.Bold;
+            t.enableAutoSizing = true; t.fontSizeMin = 16; t.fontSizeMax = 26; return t;
+        }
+
+        void HudBuildBoard()
+        {
+            hRushF = new HFrame(play, "RushBorder", BoardX - 6, BoardTop - 1000 - 6, 1012, 1012, 8, HHex("#ffd24a")); hRushF.Show(false);
+            // next-gem preview row under the board: no room above it (the strip row sits there)
+            hPrevRoot = HNode(play, "Preview", 0, 562, W, 26); hPrevRoot.gameObject.SetActive(false);
+            for (int c = 0; c < N; c++)
+            {
+                float x = BoardX + c * CellPitch + 40;
+                hPrevBg[c] = HBox(hPrevRoot, "Tile" + c, x, 0, 112, 26, Color.white).GetComponent<Image>();
+                hPrevShape[c] = HBox(hPrevRoot, "Shape" + c, x + 46, 3, 20, 20, Color.white).GetComponent<Image>();
+            }
+        }
+
+        void HudBuildCell(int j, RectTransform root, CellView v)
+        {
+            var ch = new CellHud(); cellHud[j] = ch;
+            // ice: the thaw count in the corner and a few cracks
+            var it = v.ice.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (it != null)
+            {
+                ch.iceN = it; it.alignment = TextAlignmentOptions.BottomRight; it.fontSize = 40; it.fontStyle = FontStyles.Bold; it.color = HHex("#0b2030");
+                it.rectTransform.anchoredPosition = new Vector2(-6, 2); it.rectTransform.sizeDelta = new Vector2(184, 70);
+            }
+            var icn = v.ice.rectTransform; var crack = new Color(1f, 1f, 1f, 0.85f);
+            HBar(icn, "Crack1", 60, 120, 70, 4, -40, crack); HBar(icn, "Crack2", 90, 100, 60, 4, 60, crack); HBar(icn, "Crack3", 120, 125, 70, 4, 20, crack);
+            // piece overlays follow the gem's own tween
+            ch.over = HNode(root, "Over", 8, 8, 176, 176); ch.over.pivot = new Vector2(0.5f, 0.5f); ch.over.anchoredPosition = new Vector2(96, 96);
+            var o = ch.over; const float w = 176;
+            // spike: red frame with a fuse badge
+            ch.spike = HNode(o, "Spike", 0, 0, w, w).gameObject;
+            new HFrame(ch.spike.transform, "F", 0, 0, w, w, 5, HHex("#ff3b3b"));
+            ch.spikeBadge = HDot(ch.spike.transform, "Badge", 130, 130, 74, 74, HHex("#b01818"));
+            ch.spikeN = MakeText(ch.spikeBadge.transform, "N", 0, 0, 74, 74, 52, TextAlignmentOptions.Center, Color.white); ch.spikeN.fontStyle = FontStyles.Bold;
+            // shell: sand frame, rivets, hits left
+            ch.shell = HNode(o, "Shell", 0, 0, w, w).gameObject;
+            HBox(ch.shell.transform, "Fill", 0, 0, w, w, HHex("#d8c89a", 0.6f));
+            new HFrame(ch.shell.transform, "F", 0, 0, w, w, 10, HHex("#f2e6bf"));
+            new HFrame(ch.shell.transform, "F2", 10, 10, w - 20, w - 20, 4, HHex("#8c7a4a"));
+            foreach (var uv in new[] { new Vector2(0.14f, 0.14f), new Vector2(0.86f, 0.14f), new Vector2(0.14f, 0.86f), new Vector2(0.86f, 0.86f) })
+                HDot(ch.shell.transform, "Rivet", w * uv.x, w * uv.y, 12, 12, HHex("#5a4a28"));
+            ch.shellN = MakeText(ch.shell.transform, "N", 0, 10, w, 56, 46, TextAlignmentOptions.Center, HHex("#3a2f14")); ch.shellN.fontStyle = FontStyles.Bold;
+            // eye: purple almond with a pupil in a purple frame
+            ch.eye = HNode(o, "Eye", 0, 0, w, w).gameObject;
+            new HFrame(ch.eye.transform, "F", 0, 0, w, w, 4, HHex("#a24bff"));
+            HDot(ch.eye.transform, "Almond", w * 0.5f, w * 0.78f, 120, 46, HHex("#f4e6ff"));
+            HDot(ch.eye.transform, "Iris", w * 0.5f, w * 0.78f, 38, 38, HHex("#7a1fd1"));
+            HDot(ch.eye.transform, "Pupil", w * 0.5f, w * 0.78f, 16, 16, Color.black);
+            // lock: gold frame and padlock
+            ch.lockG = HNode(o, "Lock", 0, 0, w, w).gameObject;
+            new HFrame(ch.lockG.transform, "F", 0, 0, w, w, 5, HHex("#ffd24a"));
+            new HFrame(ch.lockG.transform, "Shackle", 127 - 17, 53, 34, 34, 5, HHex("#ffd24a"));
+            HBox(ch.lockG.transform, "Body", 127 - 30, 7, 60, 46, HHex("#ffd24a"));
+            HDot(ch.lockG.transform, "Hole", 127, 30, 8, 8, HHex("#7a5a00"));
+            ch.spike.SetActive(false); ch.shell.SetActive(false); ch.eye.SetActive(false); ch.lockG.SetActive(false);
+            // keep the flash on top of the overlays
+            v.flash.rectTransform.SetAsLastSibling();
+        }
+
+        void HudBuildHero(int i, RectTransform card, HeroView v)
+        {
+            var hh = new HeroHud(); heroHud[i] = hh;
+            // rarity gems and colour-shape badge, top of the portrait square
+            var marks = HNode(card, "Marks", 0, 0, 192, 470); hh.marks = marks.gameObject.AddComponent<CanvasGroup>(); hh.marks.blocksRaycasts = false;
+            for (int r = 0; r < 4; r++)
+            {
+                var d = HBox(marks, "Rar" + r, 24 + r * 28, 258, 18, 18, Color.white); d.pivot = new Vector2(0.5f, 0.5f); d.anchoredPosition = new Vector2(24 + r * 28, 266); d.localRotation = Quaternion.Euler(0, 0, 45);
+                hh.rar[r] = d.GetComponent<Image>();
+            }
+            HDot(marks, "Badge", 156, 252, 44, 44, new Color(0.04f, 0.05f, 0.08f, 0.87f));
+            hh.badgeShape = HDot(marks, "BadgeShape", 156, 252, 30, 30, Color.white);
+            // red cross when down
+            hh.cross = HNode(card, "Cross", 0, 0, 192, 470).gameObject;
+            HBar(hh.cross.transform, "A", 96, 186, 110, 9, 45, HHex("#ff6b6b")); HBar(hh.cross.transform, "B", 96, 186, 110, 9, -45, HHex("#ff6b6b"));
+            // silenced: dark veil, padlock, moves left
+            hh.lockG = HNode(card, "Silenced", 0, 0, 192, 470).gameObject;
+            HBox(hh.lockG.transform, "Veil", 0, 90, 192, 192, new Color(0, 0, 0, 0.67f));
+            new HFrame(hh.lockG.transform, "Shackle", 80, 206, 32, 30, 6, HHex("#ff9ac0"));
+            HBox(hh.lockG.transform, "Body", 68, 164, 56, 46, HHex("#ff9ac0"));
+            HDot(hh.lockG.transform, "Hole", 96, 187, 9, 9, HHex("#5a2038"));
+            hh.lockT = MakeText(hh.lockG.transform, "T", 0, 100, 192, 60, 26, TextAlignmentOptions.Center, HHex("#ff9ac0")); hh.lockT.fontStyle = FontStyles.Bold;
+            hh.lockT.textWrappingMode = TextWrappingModes.Normal;
+            // outlines: shield (pale blue) and tap-fire ring (gold)
+            hh.shieldF = new HFrame(card, "ShieldOutline", -3, -3, 198, 476, 4, HHex("#bfe6ff")); hh.shieldF.Show(false);
+            hh.tapF = new HFrame(card, "TapRing", -8, -8, 208, 486, 5, HHex("#ffe27a")); hh.tapF.Show(false);
+            hh.tapG = HNode(card, "Tap", 0, 0, 192, 470).gameObject;
+            hh.tapT = MakeText(hh.tapG.transform, "T", 0, 94, 192, 40, 30, TextAlignmentOptions.Center, HHex("#ffe27a")); hh.tapT.text = "TAP"; hh.tapT.fontStyle = FontStyles.Bold;
+            hh.cross.SetActive(false); hh.lockG.SetActive(false); hh.tapG.SetActive(false);
+            hh.chFill = v.chBar.fill.GetComponent<Image>(); hh.hpFill = v.hpBar.fill.GetComponent<Image>();
+        }
+
+        // ------------------------------------------------------------------ per frame
+
+        /// <summary>Start of Refresh: the per-frame facts the cells share.</summary>
+        void HudBegin()
+        {
+            for (int c = 0; c < 5; c++) colLive[c] = Rules.ColourLive(g, c);
+            lockDim = !Rules.CanSwap(g) || InputHeld;
+        }
+
+        /// <summary>The boss panel: boost tick, break meter, caption, tags and the next-attack line.</summary>
+        void HudBoss(bool same, Shown sh)
+        {
+            var b = g.boss; var D = sh.bossDef ?? b.D; var lab = g.lab;
+            hBoost.gameObject.SetActive(lab.boosts);
+            bool brk = lab.@break;
+            hBrk.fill.parent.gameObject.SetActive(brk);
+            if (brk)
+            {
+                hBrk.Set(g.vuln > 0 ? 1 : (b.BrkMax > 0 ? b.Brk / b.BrkMax : 0));
+                hBrkFill.color = g.vuln > 0 ? HHex("#fff2b0") : HHex("#f2c14e");
+            }
+            float sy = brk ? 2164 : 2178;
+            hPill.anchoredPosition = new Vector2(310, sy); hTagL.rectTransform.anchoredPosition = new Vector2(60, sy); hTagR.rectTransform.anchoredPosition = new Vector2(720, sy);
+            string sub = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + Data.Run;
+            if (lab.elements)
+            {
+                var cd = Data.Cols[D.El];
+                hPillShape.gameObject.SetActive(true); hPillShape.sprite = HudShape(D.El); hPillShape.color = HHex(cd.Col);
+                hCaption.rectTransform.anchoredPosition = new Vector2(20, 0);
+                hCaption.text = "<color=" + cd.Col + ">" + cd.Name + "</color> <color=#c9b8e6>· " + sub + "</color>";
+            }
+            else
+            {
+                hPillShape.gameObject.SetActive(false); hCaption.rectTransform.anchoredPosition = Vector2.zero;
+                hCaption.text = sub;
+            }
+            // status tags: first at the left, the rest at the right
+            string l = "", r = ""; int n = 0;
+            if (g.vuln > 0) Tag(ref l, ref r, ref n, "Open +50%", "#ffe27a");
+            if (g.hex > 0) Tag(ref l, ref r, ref n, "Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), Data.Cols[4].Col);
+            if (g.burns.Count > 0) Tag(ref l, ref r, ref n, "Burning", Data.Cols[0].Col);
+            hTagL.text = l; hTagR.text = r;
+            hPill.gameObject.SetActive(true);
+
+            // next-attack line
+            var cine = Director != null ? Director.Cine : null;
+            if (!same || g.over || (cine != null && cine.Active)) { bossLine.text = ""; return; }
+            bossLine.text = BossLineText(b, D, out bool soon);
+            bossLine.color = soon ? HHex("#ff7070") : b.Kind == "mega" ? HHex("#ffb347") : HHex("#c9b8e6");
+            bossLine.fontSizeMax = soon ? 38 : 34;
+        }
+
+        static void Tag(ref string l, ref string r, ref int n, string text, string hex)
+        {
+            string s = "<color=" + hex + ">" + text + "</color>";
+            if (n == 0) l = s; else r = r.Length > 0 ? r + "  " + s : s;
+            n++;
+        }
+
+        string BossLineText(BossState b, BossDef D, out bool soon)
+        {
+            var M = D.Mega; int tg = Rules.BossTarget(g);
+            string nm = tg >= 0 && tg < N ? FirstOf(tg) : "a hero";
+            double md = JsMath.Round(D.Strike * M.Mul * System.Math.Pow(D.Grow, b.N) * g.dmgMul * (M.Kind == "sweep" ? D.Sweep / D.Strike : 1));
+            string who;
+            switch (b.Kind)
+            {
+                case "sweep": who = "Sweep on the whole team"; break;
+                case "frost": who = "Frost on the board"; break;
+                case "strike": who = "Strike on " + nm; break;
+                case "silence": who = "Silence on " + nm; break;
+                case "slash": who = "Slash on " + nm + " and its column"; break;
+                case "drain": who = "Drain on every bar"; break;
+                case "piece": who = "Places " + (b.Pk == "spike" ? "a spike (3 moves)" : b.Pk == "shell" ? "a shell" : b.Pk == "eye" ? "an eye (faster mega)" : "a lock"); break;
+                case "mega":
+                    {
+                        int need = (int)System.Math.Ceiling(System.Math.Max(0, b.MegaNeed - b.Mdmg));
+                        who = b.Broken ? "Mega broken, it fizzles" : "Mega: " + (long)md + (M.Kind == "sweep" ? " each" : " on " + nm) + ", " + need + " damage breaks it";
+                        break;
+                    }
+                default: who = KindName(b.Kind); break;
+            }
+            int n = System.Math.Max(0, b.Timer); soon = n <= 1;
+            bool rush = g.rush > 0, megaMoves = b.Kind == "mega" && !rush && g.mode != "timed";
+            string when;
+            if (megaMoves) when = n <= 0 ? " now" : n == 1 ? " after this move" : " in " + n + " moves";
+            else if (rush) when = g.frozen ? ": frozen" : ": waits for the rush";
+            else if (n <= 0) when = " now";
+            else if (g.mode == "timed") when = " in " + System.Math.Max(0, (n - 1) * Data.TickS + Data.TickS - g.tickT).ToString("0.0", CultureInfo.InvariantCulture) + " s";
+            else when = n == 1 ? " after this move" : " in " + n + " moves";
+            if (megaMoves) return b.Broken ? "Mega broken, it fizzles" + when : "Mega" + when + ": " + who.Substring(6);
+            return who + when;
+        }
+
+        /// <summary>The strip row, rush border, preview row and the message line.</summary>
+        void HudRefresh()
+        {
+            bool rush = g.rush > 0, timed = g.mode == "timed", over = g.over;
+            // rush bar / boss clock
+            bool bar = rush || (timed && !over);
+            hStripBarRoot.SetActive(bar);
+            if (rush)
+            {
+                var c = g.frozen ? HHex("#bfe6ff") : HHex("#ffd24a");
+                hStripBar.Set(g.rush / 6.0); hStripFill.color = c; hStripBack.color = HHex("#26304a");
+                hStripText.color = c;
+                hStripText.text = "Rush " + g.rush.ToString("0.0", CultureInfo.InvariantCulture) + "s: free swaps" + (g.frozen ? ", boss frozen" : ", hit every second");
+            }
+            else if (timed && !over)
+            {
+                hStripBar.Set(g.tickT / Data.TickS); hStripFill.color = HHex("#8893aa"); hStripBack.color = HHex("#26304a");
+                hStripText.color = HHex("#aeb9d2"); hStripText.text = "boss clock";
+            }
+            else hStripText.text = "";
+            if (g.lab.swapplaces && !over && !rush && !timed) { hSwapText.text = g.spUsed ? "Swap places used" : "Swap places ready"; hSwapText.color = g.spUsed ? HHex("#7b8499") : HHex("#8ee6a4"); }
+            else hSwapText.text = "";
+            if (g.stash.HasValue) { hStashText.text = "Stash held: tap a gem to place it"; hStashText.color = HHex(Data.Cols[g.stash.Value].Col); }
+            else hStashText.text = "";
+            if (g.ban != null) { hBanText.text = "No " + Data.Cols[g.ban.C].Name + ": " + g.ban.Left + " swaps"; hBanText.color = HHex(Data.Cols[g.ban.C].Col); }
+            else hBanText.text = "";
+
+            // rush border
+            hRushF.Show(rush);
+            if (rush) { var c = g.frozen ? HHex("#bfe6ff") : HHex("#ffd24a"); c.a = 0.6f + 0.4f * Mathf.Sin((float)g.t * 12f); hRushF.Set(c); }
+
+            // next-gem preview row
+            bool pv = g.next != null;
+            hPrevRoot.gameObject.SetActive(pv);
+            if (pv)
+                for (int c = 0; c < N; c++)
+                {
+                    int k = Mathf.Clamp(g.next[c], 0, 4); var col = cols[k];
+                    hPrevBg[c].color = new Color(col.r, col.g, col.b, 0.2f);
+                    hPrevShape[c].sprite = HudShape(k); hPrevShape[c].color = col;
+                }
+
+            // message line: a queued toast wins, then fade over the last 0.3 s
+            if (hudSay != null) { Say(hudSay, hudSayT); hudSay = null; }
+            float f = Mathf.Clamp01(bannerT / 0.3f);
+            bannerBg.gameObject.SetActive(bannerT > 0);
+            var bc = bannerCol; bc.a = 0.85f * f; bannerBg.color = bc;
+            bannerText.color = new Color(1, 1, 1, f);
+        }
+
+        void HudCell(int j, CellView v, bool has, int k)
+        {
+            var ch = cellHud[j]; if (ch == null) return;
+            ch.over.gameObject.SetActive(has);
+            if (!has) return;
+            var bfx = Director.Board;
+            ch.over.anchoredPosition = new Vector2(96, 96) + bfx.Offset(j);
+            var gs = bfx.Scale(j); ch.over.localScale = new Vector3(gs.x, gs.y, 1);
+            // dead colour 35%, board locked 80%
+            bool dead = !colLive[k] && !g.lab.revive;
+            var gc = v.gem.color; gc.a = dead ? 0.35f : lockDim ? 0.8f : 1f; v.gem.color = gc;
+            if (v.ice.gameObject.activeSelf && ch.iceN != null) ch.iceN.text = g.ice[j] > 0 ? g.ice[j].ToString() : "";
+            // pieces, drawn from state: the director has no reveal hook for them
+            var p = g.piece != null ? g.piece[j] : null;
+            string pk = p != null ? p.K : null;
+            ch.spike.SetActive(pk == "spike"); ch.shell.SetActive(pk == "shell"); ch.eye.SetActive(pk == "eye"); ch.lockG.SetActive(pk == "lock");
+            if (pk == "spike") { ch.spikeN.text = p.N.ToString(); ch.spikeBadge.color = p.N <= 1 ? HHex("#ff2020") : HHex("#b01818"); }
+            else if (pk == "shell") ch.shellN.text = p.N == 1 ? "x1" : "x2";
+        }
+
+        void HudHero(int i, Hero h, HeroView v, bool down, bool hush, Shown sh)
+        {
+            var hh = heroHud[i]; if (hh == null) return;
+            Color col = cols[h.C];
+            hh.strip.color = col;
+            // rarity gems and colour-shape badge, dimmed when down
+            hh.marks.alpha = down ? 0.5f : 1f;
+            var rc = HHex(Data.Rar[Mathf.Clamp(h.R, 0, 3)].Col);
+            for (int r = 0; r < 4; r++) { hh.rar[r].gameObject.SetActive(r <= h.R); hh.rar[r].color = rc; }
+            hh.badgeShape.sprite = HudShape(h.C); hh.badgeShape.color = col;
+            // down: red cross and grey portrait
+            hh.cross.SetActive(down);
+            if (v.portrait != null) v.portrait.color = down ? new Color(0.4f, 0.4f, 0.4f, 0.55f) : new Color(1, 1, 1, 0.55f);
+            // health bar, or the revive bar on a downed card when revive is on
+            if (down && g.lab.revive)
+            {
+                v.hpBar.Set(h.Rev / Data.RevNeed); v.ghostBar.Set(0);
+                hh.hpFill.color = new Color(col.r, col.g, col.b, 0.55f);
+                v.hp.text = Mathf.FloorToInt((float)h.Rev) + "/" + (int)Data.RevNeed;
+            }
+            else hh.hpFill.color = h.Max > 0 && sh.hp[i] / h.Max < 0.3 ? HHex("#ff6b6b") : HHex("#6fe08a");
+            // charge bar: white and full when queued or held
+            bool held = g.lab.tapfire && !down && h.Charge >= h.Need;
+            bool full = h.Queued || held;
+            hh.chFill.color = full ? Color.white : col;
+            if (full) v.chBar.Set(1);
+            // tap-fire ring and label
+            float pulse = 0.6f + 0.4f * Mathf.Sin((float)g.t * 10f);
+            hh.tapF.Show(held); hh.tapG.SetActive(held);
+            if (held) { var rcol = HHex("#ffe27a"); rcol.a = pulse; hh.tapF.Set(rcol); hh.tapT.color = rcol; }
+            // shield outline
+            hh.shieldF.Show(sh.shield[i] > 0);
+            // silenced
+            hh.lockG.SetActive(hush && !down);
+            if (hush && !down) hh.lockT.text = "silenced\n" + h.Hush + (h.Hush > 1 ? " moves" : " move");
+            // state label: only the bench is named (down shows the cross, silence the padlock)
+            v.state.text = h.Bench ? "benched" : "";
+            v.state.color = HHex("#e6ebf5");
+        }
+    }
+}

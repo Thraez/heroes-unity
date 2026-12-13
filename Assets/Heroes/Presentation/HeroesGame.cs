@@ -168,6 +168,7 @@ namespace Heroes.Presentation
 
         void Play(GameEvent e)
         {
+            HudSee(e);
             switch (e.T)
             {
                 case "hush": Banner("Hush", new Color(0.35f, 0.2f, 0.5f)); break;
@@ -211,20 +212,13 @@ namespace Heroes.Presentation
             var b = g.boss; var sh = Director.shown;
             bool same = sh.bossDef == b.D;
             var def = sh.bossDef ?? b.D;
-            bossName.text = def.Name + (g.single ? "" : "   <size=70%>" + (sh.stage + 1) + "/" + Data.Run + "</size>");
+            HudBegin();
+            bossName.text = def.Name;
             double max = sh.bossMax > 0 ? sh.bossMax : b.Max;
             bossBar.Set(sh.bossHp / max); bossGhost.Set(sh.bossGhost / max);
             bossHpText.text = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)) + " / " + Mathf.RoundToInt((float)max);
-            bossTimer.text = same ? "Attacks in <size=130%>" + b.Timer + "</size>" : "";
-            string kind = b.Kind == "mega" ? b.D.Mega.Name : KindName(b.Kind);
-            int tg = Rules.BossTarget(g);
-            bossNext.text = same ? kind + (tg >= 0 && tg < N && b.Kind != "sweep" ? "  >  " + g.team[tg].Name : "") : "";
-            bossLine.text = "";
-
-            string s = "Moves " + g.made;
-            if (g.rush > 0) s += "     RUSH " + g.rush.ToString("0.0") + "s";
-            if (g.res != null && g.res.Chain > 1) s += "     Chain x" + g.res.Chain;
-            status.text = s;
+            HudBoss(same, sh);
+            status.text = g.mode == "timed" ? "Time " + Mathf.FloorToInt((float)g.t) + "s" : "Moves " + g.made;
 
             for (int i = 0; i < 25; i++) RefreshCell(i);
             for (int i = 0; i < N; i++) RefreshHero(i);
@@ -240,8 +234,7 @@ namespace Heroes.Presentation
             endPanel.gameObject.SetActive(g.over);
             if (g.over) endTitle.text = g.won ? "VICTORY" : "DEFEAT";
 
-            bannerBg.gameObject.SetActive(bannerT > 0);
-            bannerBg.color = new Color(bannerCol.r, bannerCol.g, bannerCol.b, 0.9f);
+            HudRefresh();
         }
 
         void RefreshCell(int j)
@@ -259,12 +252,13 @@ namespace Heroes.Presentation
                 var art = BoardLook.Gem(k, sp);
                 v.gem.sprite = art != null ? art : Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Gem);
                 v.gem.color = art != null ? Color.white : cols[k];
+                HudCell(j, v, true, k);
                 v.mark.gameObject.SetActive(sp != 0 && art == null);
                 if (sp != 0 && art == null) { v.mark.color = sp == 1 ? new Color(0.1f, 0.1f, 0.15f, 0.85f) : new Color(1f, 1f, 1f, 0.9f); v.label.text = sp == 1 ? "B" : "P"; v.label.color = sp == 1 ? Color.white : Color.black; }
                 bool ice = Director.IceShown(j);
                 v.ice.gameObject.SetActive(ice);
             }
-            else { v.mark.gameObject.SetActive(false); v.ice.gameObject.SetActive(false); }
+            else { v.mark.gameObject.SetActive(false); v.ice.gameObject.SetActive(false); HudCell(j, v, false, 0); }
             bool fl = v.flashT > 0;
             v.flash.gameObject.SetActive(fl);
             if (fl) { var c = v.flashCol; c.a = Mathf.Clamp01(v.flashT / feel.flashTime); v.flash.color = c; }
@@ -278,7 +272,8 @@ namespace Heroes.Presentation
             v.bg.rectTransform.anchoredPosition = v.basePos + Director.CardOffset(i);
             v.bg.rectTransform.localRotation = Quaternion.Euler(0, 0, Director.CardTilt(i));
             v.flash.color = new Color(1, 1, 1, Director.CardFlash(i) * 0.9f);
-            v.glow.color = Heroes.VFX.Fx.Hdr(cols[i], Director.CardGlowAmt(i) * 0.9f);
+            v.glow.color = Heroes.VFX.Fx.Hdr(cols[h.C], Director.CardGlowAmt(i) * 0.9f);
+            v.baseCol = Color.Lerp(cols[h.C], new Color(0.1f, 0.1f, 0.15f), 0.65f);
             Color bc = v.baseCol;
             if (down || hush) bc = Color.Lerp(bc, new Color(0.25f, 0.25f, 0.28f), 0.8f);
             float tint = Director.CardTint(i);
@@ -290,8 +285,8 @@ namespace Heroes.Presentation
             v.chBar.Set(h.Charge / h.Need);
             v.charge.text = h.Charge >= h.Need ? "READY" : Mathf.FloorToInt((float)h.Charge) + "/" + Mathf.RoundToInt((float)h.Need);
             v.shield.text = sh.shield[i] > 0 ? "Shield " + Mathf.CeilToInt((float)sh.shield[i]) : "";
-            v.state.text = down ? "DOWN" : hush ? "HUSH " + h.Hush : "";
             v.ability.text = h.Sp != null ? h.Sp.Name : "";
+            HudHero(i, h, v, down, hush, sh);
         }
 
         // ---------------------------------------------------------------- UI building
@@ -314,7 +309,7 @@ namespace Heroes.Presentation
             var fit = pl.AddComponent<PlayFit>(); fit.parent = rr; fit.play = play; fit.owner = this;
 
             BuildBoss();
-            status = MakeText(play, "Status", 40, 1610, 1000, 70, 40, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.5f));
+            status = MakeText(play, "Status", 40, 2352, 1000, 46, 32, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.5f));
             BuildBoard();
             BuildHeroes();
             BuildBanner();
@@ -353,9 +348,7 @@ namespace Heroes.Presentation
             fill.fill.parent.GetComponent<Image>().enabled = false;
             bossBar = fill;
             bossHpText = MakeText(play, "BossHpText", 60, 2212, 960, 46, 32, TextAlignmentOptions.Center, Color.white);
-            bossTimer = MakeText(play, "BossTimer", 60, 1665, 420, 70, 40, TextAlignmentOptions.Left, new Color(1f, 0.85f, 0.4f)); bossTimer.fontStyle = FontStyles.Bold;
-            bossNext = MakeText(play, "BossNext", 560, 1665, 460, 70, 34, TextAlignmentOptions.Right, Color.white);
-            bossLine = MakeText(play, "BossLine", 60, 1740, 10, 10, 1, TextAlignmentOptions.TopLeft, Color.clear);
+            HudBuildBoss();
         }
 
         void BuildBoard()
@@ -377,7 +370,9 @@ namespace Heroes.Presentation
                 var it = MakeText(ice, "T", 0, 0, 184, 50, 30, TextAlignmentOptions.Center, new Color(0.1f, 0.3f, 0.5f)); it.text = "ICE"; it.rectTransform.anchoredPosition = new Vector2(0, 0);
                 v.flash = Box(root, "Flash", 8, 8, 176, 176, Color.white).GetComponent<Image>(); v.flash.raycastTarget = false;
                 cells[j] = v;
+                HudBuildCell(j, root, v);
             }
+            HudBuildBoard();
         }
 
         void BuildHeroes()
@@ -393,7 +388,7 @@ namespace Heroes.Presentation
                 v.portrait.preserveAspect = true; v.portrait.raycastTarget = false; v.portrait.color = new Color(1, 1, 1, 0.55f);
                 var gl = Box(card, "Glow", -30, -30, 252, 530, Color.white); v.glow = gl.GetComponent<Image>(); v.glow.raycastTarget = false;
                 v.glow.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); v.glow.material = Heroes.VFX.FxMat.Add(2f); v.glow.color = new Color(0, 0, 0, 0);
-                Box(card, "Strip", 0, 456, 192, 14, cols[i]);
+                var stripImg = Box(card, "Strip", 0, 456, 192, 14, cols[i]).GetComponent<Image>();
                 v.name = MakeText(card, "Name", 4, 390, 184, 60, 32, TextAlignmentOptions.Center, Color.white); v.name.fontStyle = FontStyles.Bold;
                 v.name.textWrappingMode = TextWrappingModes.Normal; v.name.enableAutoSizing = true; v.name.fontSizeMin = 16; v.name.fontSizeMax = 30;
                 v.ghostBar = MakeBar(card, "HpGhost", 12, 340, 168, 30, new Color(0.15f, 0.05f, 0.05f), new Color(1f, 1f, 1f, 0.8f));
@@ -405,6 +400,7 @@ namespace Heroes.Presentation
                 v.state = MakeText(card, "State", 4, 150, 184, 60, 36, TextAlignmentOptions.Center, new Color(1f, 0.6f, 0.6f)); v.state.fontStyle = FontStyles.Bold;
                 v.ability = MakeText(card, "Ability", 4, 20, 184, 100, 26, TextAlignmentOptions.Center, new Color(0.85f, 0.88f, 0.95f));
                 v.ability.textWrappingMode = TextWrappingModes.Normal;
+                HudBuildHero(i, card, v); heroHud[i].strip = stripImg;
                 var fl = Box(card, "Flash", 0, 0, 192, 470, Color.white); v.flash = fl.GetComponent<Image>(); v.flash.raycastTarget = false; v.flash.color = new Color(1, 1, 1, 0);
                 heroes[i] = v;
             }
@@ -412,9 +408,10 @@ namespace Heroes.Presentation
 
         void BuildBanner()
         {
-            var b = Box(play, "Banner", 40, 1480, 1000, 110, Color.black);
+            var b = Box(play, "Banner", 40, 1385, 1000, 110, Color.black);
             bannerBg = b.GetComponent<Image>(); bannerBg.raycastTarget = false;
-            bannerText = MakeText(b, "T", 0, 0, 1000, 110, 54, TextAlignmentOptions.Center, Color.white); bannerText.fontStyle = FontStyles.Bold;
+            bannerText = MakeText(b, "T", 20, 0, 960, 110, 54, TextAlignmentOptions.Center, Color.white); bannerText.fontStyle = FontStyles.Bold;
+            bannerText.enableAutoSizing = true; bannerText.fontSizeMin = 26; bannerText.fontSizeMax = 54; bannerText.textWrappingMode = TextWrappingModes.Normal;
             b.gameObject.SetActive(false);
         }
 
