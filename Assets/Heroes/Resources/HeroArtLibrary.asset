@@ -59,6 +59,15 @@ MonoBehaviour:
     bust: {fileID: 21300000, guid: 3509c46dc1d39354bb30366742b25f7f, type: 3}
     broken: {fileID: 0}
   bosses:
+  - slug: cinder-swarm
+    bg: {fileID: 21300000, guid: 31ebbe44d2bf6cb48a39271dfadb2a92, type: 3}
+    char: {fileID: 0}
+    fx: {fileID: 21300000, guid: d121f648e2fe5504480bf4d95049896b, type: 3}
+    figure: {fileID: 21300000, guid: 51f28be0a1200aa42a0e909032d65952, type: 3}
+    cutin: {fileID: 21300000, guid: 73b3518ad462d8949b60f685d6719ef5, type: 3}
+    splash: {fileID: 21300000, guid: 5bdfceed17a935141bbcdf4b0eec199f, type: 3}
+    bust: {fileID: 21300000, guid: 3d7c8b3de5191a34d9246c3f184b9282, type: 3}
+    broken: {fileID: 21300000, guid: 716c13ea7fe8801419d6ccd3e3a0086a, type: 3}
   - slug: hollow-colossus
     bg: {fileID: 21300000, guid: 6c252d71cabeab149921f7ac6f916664, type: 3}
     char: {fileID: 0}
@@ -68,3 +77,21 @@ MonoBehaviour:
     splash: {fileID: 21300000, guid: bb41603dba4e115409f18b4aa9a9feab, type: 3}
     bust: {fileID: 21300000, guid: b3ee67b8065f31f41ac512bd29aa4053, type: 3}
     broken: {fileID: 21300000, guid: d9175e667ccf61e4c8295bd704a4e09e, type: 3}
+  - slug: rime-warden
+    bg: {fileID: 21300000, guid: 54f038ea16dd8b64ea8a46c093538ff0, type: 3}
+    char: {fileID: 0}
+    fx: {fileID: 21300000, guid: 64faf91292ea814438d2f8df91a970d2, type: 3}
+    figure: {fileID: 21300000, guid: ce54aa01392cc1c44ba89076513f93aa, type: 3}
+    cutin: {fileID: 21300000, guid: fd71cf8f4f9e52146b366ca371a7c3cc, type: 3}
+    splash: {fileID: 21300000, guid: 4a2c81bc0e7fa2143a427dc2854b2c46, type: 3}
+    bust: {fileID: 21300000, guid: 0d98cd956e4f7d649ad39dc0966cda63, type: 3}
+    broken: {fileID: 21300000, guid: 132cf425fe7cb194a97eea73071705d9, type: 3}
+  - slug: veil-tyrant
+    bg: {fileID: 21300000, guid: d0690223153a6aa4297b0d3e51dacf93, type: 3}
+    char: {fileID: 0}
+    fx: {fileID: 21300000, guid: 2b9eba57361c1ab48b1ddff3db7d5794, type: 3}
+    figure: {fileID: 21300000, guid: a61a6646980071e4e8125fd92bb715d4, type: 3}
+    cutin: {fileID: 21300000, guid: 21b49817965909244ae68a2edd3ce730, type: 3}
+    splash: {fileID: 21300000, guid: 4aac1d57ec8b07b4f811ac67799bdf17, type: 3}
+    bust: {fileID: 21300000, guid: 02183a0925218c74b944df9e4c747002, type: 3}
+    broken: {fileID: 21300000, guid: 99560f8b675b44b4abc2b400a7d71d88, type: 3}
