@@ -13,7 +13,7 @@ namespace Heroes.Presentation
     /// back the events they raise. Placeholder art: tinted white rectangles and text. The rules are only ever changed
     /// through Rules calls.
     /// </summary>
-    public sealed class HeroesGame : MonoBehaviour
+    public sealed partial class HeroesGame : MonoBehaviour
     {
         [Header("Start options")]
         [Tooltip("0 = random")] public int seed = 0;
@@ -57,7 +57,7 @@ namespace Heroes.Presentation
         readonly List<Floater> floaters = new List<Floater>();
 
         class CellView { public Image border, gem, mark, ice, flash; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
-        class HeroView { public Image bg, flash, glow; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar, ghostBar; public float hurtT; public Color baseCol; public Vector2 basePos; }
+        class HeroView { public Image bg, flash, glow, portrait; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar, ghostBar; public float hurtT; public Color baseCol; public Vector2 basePos; }
         class Floater { public TextMeshProUGUI t; public float age, life; public Vector2 from; }
         class Bar
         {
@@ -95,6 +95,19 @@ namespace Heroes.Presentation
             foreach (var h in heroes) h.hurtT = 0;
             foreach (var c in cells) c.flashT = 0;
             if (Director != null) Director.ResetFight();
+            RefreshPortraits();
+        }
+
+        /// <summary>Card busts follow the fight's team (the team can change between fights).</summary>
+        void RefreshPortraits()
+        {
+            for (int i = 0; i < heroes.Length && i < g.team.Length; i++)
+            {
+                var v = heroes[i]; if (v == null || v.portrait == null) continue;
+                var art = HeroArtLibrary.HeroArt(g.team[i].Name);
+                v.portrait.sprite = art != null ? art.bust : null;
+                v.portrait.gameObject.SetActive(v.portrait.sprite != null);
+            }
         }
 
         // ---------------------------------------------------------------- input
@@ -242,10 +255,12 @@ namespace Heroes.Presentation
             v.border.color = j == selected ? Color.white : new Color(0.08f, 0.08f, 0.12f);
             if (has)
             {
-                v.gem.color = cols[k];
                 int sp = g.sg[j];
-                v.mark.gameObject.SetActive(sp != 0);
-                if (sp != 0) { v.mark.color = sp == 1 ? new Color(0.1f, 0.1f, 0.15f, 0.85f) : new Color(1f, 1f, 1f, 0.9f); v.label.text = sp == 1 ? "B" : "P"; v.label.color = sp == 1 ? Color.white : Color.black; }
+                var art = BoardLook.Gem(k, sp);
+                v.gem.sprite = art != null ? art : Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Gem);
+                v.gem.color = art != null ? Color.white : cols[k];
+                v.mark.gameObject.SetActive(sp != 0 && art == null);
+                if (sp != 0 && art == null) { v.mark.color = sp == 1 ? new Color(0.1f, 0.1f, 0.15f, 0.85f) : new Color(1f, 1f, 1f, 0.9f); v.label.text = sp == 1 ? "B" : "P"; v.label.color = sp == 1 ? Color.white : Color.black; }
                 bool ice = Director.IceShown(j);
                 v.ice.gameObject.SetActive(ice);
             }
@@ -374,13 +389,8 @@ namespace Heroes.Presentation
                 var card = Box(play, "Hero" + i, x, 90, 192, 470, v.baseCol);
                 v.bg = card.GetComponent<Image>(); v.bg.raycastTarget = false; v.basePos = card.anchoredPosition;
                 card.pivot = new Vector2(0.5f, 0.5f); card.anchoredPosition = v.basePos = v.basePos + new Vector2(96, 235);
-                var hd = Data.Heroes[i][team != null && i < team.Length ? Mathf.Clamp(team[i], 0, Data.Heroes[i].Length - 1) : 1];
-                var art = HeroArtLibrary.HeroArt(hd.Name);
-                if (art != null && art.bust != null)
-                {
-                    var pt = Box(card, "Portrait", 0, 90, 192, 192, Color.white); var pi = pt.GetComponent<Image>();
-                    pi.sprite = art.bust; pi.preserveAspect = true; pi.raycastTarget = false; pi.color = new Color(1, 1, 1, 0.55f);
-                }
+                var pt = Box(card, "Portrait", 0, 90, 192, 192, Color.white); v.portrait = pt.GetComponent<Image>();
+                v.portrait.preserveAspect = true; v.portrait.raycastTarget = false; v.portrait.color = new Color(1, 1, 1, 0.55f);
                 var gl = Box(card, "Glow", -30, -30, 252, 530, Color.white); v.glow = gl.GetComponent<Image>(); v.glow.raycastTarget = false;
                 v.glow.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); v.glow.material = Heroes.VFX.FxMat.Add(2f); v.glow.color = new Color(0, 0, 0, 0);
                 Box(card, "Strip", 0, 456, 192, 14, cols[i]);

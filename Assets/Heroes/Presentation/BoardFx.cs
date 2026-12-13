@@ -14,6 +14,7 @@ namespace Heroes.Presentation
     public sealed class BoardFx
     {
         readonly HeroesFx fx;
+        public HeroesFx Host => fx;
         readonly float[] fallH = new float[25], fallT = new float[25], fallLand = new float[25];
         readonly Vector2[] swapFrom = new Vector2[25]; readonly float[] swapT = new float[25];
         readonly float[] bornT = new float[25];
@@ -115,7 +116,13 @@ namespace Heroes.Presentation
             }
         }
 
-        public void Match(GameEvent e)
+        public void Match(GameEvent e) => BoardLook.Match(this, e);
+        public void Blast(GameEvent e) => BoardLook.Blast(this, e);
+        public void Spell(GameEvent e) => BoardLook.Spell(this, e);
+        public void FrostCrystal(int j, float delay, HeroesPalette.BossCols pal) => BoardLook.Frost(this, j, delay, pal);
+
+        /// <summary>The plain match look (BoardLook may replace it).</summary>
+        public void MatchBasic(GameEvent e)
         {
             var cells = e.Ints("cells"); int c = e.Int("c"), n = e.Int("n"), chain = e.Int("chain");
             if (cells == null) return;
@@ -126,7 +133,7 @@ namespace Heroes.Presentation
             if (n >= 5) { Fx.Ring(FxLayer.BoardFx, mid, Color.white, 40, 320, 0.36f, 3f, true, 0.05f); S.Shake(1); }
         }
 
-        public void Blast(GameEvent e)
+        public void BlastBasic(GameEvent e)
         {
             int at = e.Int("at"), kind = e.Int("kind"); var cells = e.Ints("cells"); var ks = e.Ints("ks");
             if (at < 0 || at >= 25) return;
@@ -142,7 +149,7 @@ namespace Heroes.Presentation
             S.Shake(2); S.HitStop(1);
         }
 
-        public void Spell(GameEvent e)
+        public void SpellBasic(GameEvent e)
         {
             var cells = e.Ints("cells"); int c = e.Int("c");
             if (cells == null) return;
@@ -166,7 +173,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>A frost crystal that falls onto cell j and lands after <paramref name="delay"/> (the ice shows then).</summary>
-        public void FrostCrystal(int j, float delay, HeroesPalette.BossCols pal)
+        public void FrostBasic(int j, float delay, HeroesPalette.BossCols pal)
         {
             if (S == null || j < 0 || j >= 25) return;
             var to = HeroesFx.Cell(j); var from = fx.BossCentre;
