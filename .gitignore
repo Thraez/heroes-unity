@@ -28,3 +28,4 @@ crashlytics-build.properties
 /_run/
 # scratch tests from the port
 /Tools/scratch/
+/.claude/

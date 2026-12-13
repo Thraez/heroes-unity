@@ -39,7 +39,9 @@ namespace Heroes.Presentation
         public bool MidFight => fightStarted && Host != null && Host.Game != null && !Host.Game.over;
         public bool AnyMenuOpen { get { foreach (var s in all) if (s.Visible) return true; return false; } }
 
-        void Start() { Init(); }
+        /// <summary>When false (PlayMode tests set it), the menus wait for an explicit Init() and the fight starts on its own as before.</summary>
+        public static bool AutoOpen = true;
+        void Start() { if (AutoOpen) Init(); }
 
         /// <summary>Build everything. Safe to call twice.</summary>
         public void Init()
