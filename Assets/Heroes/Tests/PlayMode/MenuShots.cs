@@ -2,15 +2,17 @@ using System.Collections;
 using Heroes.Presentation;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace Heroes.Tests.PlayMode
 {
-    /// <summary>Screenshots of every menu screen and the first seconds of a fight started from the menus, into _run/fx/menu-*.png.</summary>
+    /// <summary>Screenshots of every menu screen (into _run/fx/menu-*.png) and a click test that goes through the EventSystem.
+    /// PlayModeSetup turns HeroesApp.AutoOpen off for the other tests; these tests call Init() themselves.</summary>
     public class MenuShots
     {
-        [UnityTest, Category("Menus")]
-        public IEnumerator EveryMenuScreen()
+        static IEnumerator OpenApp(System.Action<HeroesApp> got)
         {
             SettingsStore.ClearSavedPlayerSettings();
             yield return FxCapture.Load();
@@ -19,6 +21,14 @@ namespace Heroes.Tests.PlayMode
             Assert.IsNotNull(app, "HeroesApp missing from Main scene");
             app.Init();
             yield return FxCapture.Frames(3);
+            got(app);
+        }
+
+        [UnityTest, Category("Menus")]
+        public IEnumerator EveryMenuScreen()
+        {
+            HeroesApp app = null;
+            yield return OpenApp(a => app = a);
             app.OpenBossSelect(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-1-boss-select");
             app.ChooseBoss("0"); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2-team-pick");
             app.OpenSettings(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-3-settings");
@@ -26,7 +36,52 @@ namespace Heroes.Tests.PlayMode
             app.CloseLab(); app.CloseSettings();
             app.StartFightNow(); yield return FxCapture.Frames(90); FxCapture.Shot("menu-5-fight");
             app.OpenPause(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-6-pause");
+            // OpenBossInfo does nothing while a menu is open, so close the pause menu first.
+            app.Resume(); yield return FxCapture.Frames(3);
+            Assert.IsFalse(app.AnyMenuOpen, "a menu is still open before boss info");
             app.OpenBossInfo(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7-boss-info");
+            app.CloseBossInfo(); yield return FxCapture.Frames(3);
+            // End the fight by hand (the rules end it through a private method); the app opens results after Theme.resultsDelay.
+            var g = app.Host.Game;
+            g.won = true; g.over = true; g.endT = g.t; g.stars = 2; g.score = 1234;
+            yield return FxCapture.Frames(Mathf.CeilToInt((app.Theme.resultsDelay + 0.5f) * 60f));
+            Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
+            FxCapture.Shot("menu-8-results");
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
+        /// <summary>Send down, up and click to a button's GameObject the way the input module would.</summary>
+        static void Click(GameObject go)
+        {
+            var es = EventSystem.current;
+            Assert.IsNotNull(es, "no EventSystem");
+            var ev = new PointerEventData(es) { button = PointerEventData.InputButton.Left, clickCount = 1, pointerPress = go, pointerEnter = go };
+            ExecuteEvents.Execute(go, ev, ExecuteEvents.pointerEnterHandler);
+            ExecuteEvents.Execute(go, ev, ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.Execute(go, ev, ExecuteEvents.pointerUpHandler);
+            ExecuteEvents.Execute(go, ev, ExecuteEvents.pointerClickHandler);
+        }
+
+        [UnityTest, Category("Menus")]
+        public IEnumerator ClickThroughEventSystemChangesScreen()
+        {
+            HeroesApp app = null;
+            yield return OpenApp(a => app = a);
+            var bossSel = app.Frame.Find("BossSelect"); var team = app.Frame.Find("TeamPick");
+            Assert.IsNotNull(bossSel); Assert.IsNotNull(team);
+            app.OpenBossSelect(); yield return FxCapture.Frames(3);
+            Assert.IsTrue(bossSel.gameObject.activeSelf); Assert.IsFalse(team.gameObject.activeSelf);
+            Assert.IsNotNull(EventSystem.current, "HeroesApp did not build an EventSystem");
+
+            // The first button inside the boss list is the first boss.
+            var first = bossSel.GetComponentInChildren<Button>(false);
+            Assert.IsNotNull(first, "no button on the boss select screen");
+            Click(first.gameObject);
+            yield return FxCapture.Frames(3);
+
+            Assert.IsFalse(bossSel.gameObject.activeSelf, "boss select should close after tapping a boss");
+            Assert.IsTrue(team.gameObject.activeSelf, "team pick should open after tapping a boss");
+            Assert.AreEqual("0", app.Store.GetString(HeroesSettings.Boss));
             SettingsStore.ClearSavedPlayerSettings();
         }
     }

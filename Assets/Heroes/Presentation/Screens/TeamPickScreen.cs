@@ -28,6 +28,8 @@ namespace Heroes.Presentation
             list = ScrollArea(out scroll);
             power = UiKit.Text(Card, "", T.fontBody, T.text, TextAlignmentOptions.Center);
             var row = UiKit.HBox(Card, "Row", T.spacing);
+            // A horizontal group with child force-expand height reports flexible height 1 to its parent, which split the spare room with the hero list. Pin it to the button height.
+            UiKit.Le(row.gameObject, minH: T.buttonHeight, prefH: T.buttonHeight, flexH: 0);
             var rnd = UiKit.Button(row, "Random team", T, false, () => app.RandomizeTeam()); UiKit.Le(rnd.rt.gameObject, minH: T.buttonHeight, flexW: 1);
             var day = UiKit.Button(row, "Daily fight", T, false, () => app.StartDaily()); UiKit.Le(day.rt.gameObject, minH: T.buttonHeight, flexW: 1);
             fightBtn = UiKit.Button(Card, "Fight", T, true, () => app.StartFightNow());
