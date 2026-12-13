@@ -35,26 +35,27 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(Data.Cine, k.T, 1e-9, kind + ": the cine ran before the hold caught it");
             Assert.IsTrue(d.Holding, kind + ": full mode should hold the rules");
 
-            // wait for the boss beat and hold A, checking the rules stand still the whole time
-            n = 0;
-            while (d.InLeadIn && n < 600)
+            // one loop: through the boss-beat wait and hold A the rules must stand still; shots land on the cutscene clock
+            double heldB = -1; int next = 0; n = 0;
+            while (next < ShotsMs.Length && n < 900)
             {
-                Assert.AreEqual(Data.Cine, k.T, 1e-9, kind + ": the cine timer moved during the lead-in");
-                Assert.AreEqual(gt0, g.t, 1e-9, kind + ": g.t moved during the lead-in");
+                if (d.InLeadIn)
+                {
+                    Assert.AreEqual(Data.Cine, k.T, 1e-9, kind + ": the cine timer moved during the lead-in");
+                    Assert.AreEqual(gt0, g.t, 1e-9, kind + ": g.t moved during the lead-in");
+                }
+                int ms = ShotsMs[next];
+                if (ShotClock(d) >= ms / 1000f)
+                {
+                    FxCapture.Shot("full-" + kind + "-t" + ms);
+                    if (ms == 1500) Assert.Less(k.T, Data.Cine, kind + ": the rules should run between the lead-in and the hit");
+                    if (ms == 2000) { Assert.IsTrue(k.Hit, kind + ": the hit should have landed by 2.0 s"); heldB = k.T; }
+                    next++;
+                    continue;
+                }
                 n++; yield return null;
             }
-            Assert.IsFalse(d.InLeadIn, kind + ": the lead-in never ended");
-
-            double heldB = -1;
-            foreach (int ms in ShotsMs)
-            {
-                float at = ms / 1000f; n = 0;
-                while (ShotClock(d) < at && n < 600) { n++; yield return null; }
-                Assert.Less(n, 600, kind + ": the cutscene clock stopped before " + ms + " ms");
-                FxCapture.Shot("full-" + kind + "-t" + ms);
-                if (ms == 1500) Assert.Less(k.T, Data.Cine, kind + ": the rules should run between the lead-in and the hit");
-                if (ms == 2000) { Assert.IsTrue(k.Hit, kind + ": the hit should have landed by 2.0 s"); heldB = k.T; }
-            }
+            Assert.AreEqual(ShotsMs.Length, next, kind + ": the cutscene clock stopped before every shot was taken");
 
             // hold B ended by 2.1 s, then the cine finishes on the rules' own clock
             n = 0;
