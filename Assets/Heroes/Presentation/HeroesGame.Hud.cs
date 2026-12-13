@@ -208,7 +208,7 @@ namespace Heroes.Presentation
             hTagL = MakeText(play, "BossTagL", 60, 2164, 300, 32, 26, TextAlignmentOptions.Left, Color.white); hTagL.fontStyle = FontStyles.Bold;
             hTagR = MakeText(play, "BossTagR", 720, 2164, 300, 32, 26, TextAlignmentOptions.Right, Color.white); hTagR.fontStyle = FontStyles.Bold;
             // the next-attack line, one row at the foot of the boss panel
-            bossLine = MakeText(play, "BossLine", 60, 1658, 960, 56, 34, TextAlignmentOptions.Center, HHex("#c9b8e6"));
+            bossLine = MakeText(play, "BossLine", 60, 1680, 960, 56, 34, TextAlignmentOptions.Center, HHex("#c9b8e6"));
             bossLine.fontStyle = FontStyles.Bold; bossLine.enableAutoSizing = true; bossLine.fontSizeMin = 20; bossLine.fontSizeMax = 34;
 
             // strip row between boss and board (y 1608 to 1648)
@@ -230,8 +230,8 @@ namespace Heroes.Presentation
         void HudBuildBoard()
         {
             hRushF = new HFrame(play, "RushBorder", BoardX - 6, BoardTop - 1000 - 6, 1012, 1012, 8, HHex("#ffd24a")); hRushF.Show(false);
-            // next-gem preview row under the board: no room above it (the strip row sits there)
-            hPrevRoot = HNode(play, "Preview", 0, 562, W, 26); hPrevRoot.gameObject.SetActive(false);
+            // next-gem preview row above the board, just over the strip row (the boss line moved up to make room)
+            hPrevRoot = HNode(play, "Preview", 0, 1650, W, 26); hPrevRoot.gameObject.SetActive(false);
             for (int c = 0; c < N; c++)
             {
                 float x = BoardX + c * CellPitch + 40;
