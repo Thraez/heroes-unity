@@ -1,6 +1,6 @@
 # Part 7 plan: the whole game in Unity Play mode, editable in the Editor
 
-Written 14 Dec 2026 on main at a1af7ae. Target: Unity Editor Play mode (no standalone builds). The user's goal: the
+Written 14 Dec 2026 on main at a1af7ae. Target: Unity Editor Play mode. The user's goal: the
 whole game plays as well as the HTML did, with all settings and design plans, organized so they can edit it themselves,
 done in one workflow without slow test loops.
 
@@ -82,13 +82,6 @@ Track letters point to section 3.
 - Adaptive low-effects mode, `?fxslow`, `?fxdebug`, `?gate=timed`: debug tools.
 - Top-bar Team button: reachable through pause, "Change team".
 - Daily copy text lists Lab switches in a fixed order. Cosmetic.
-- Standalone Windows build is broken. Set aside by the user on 14 Dec ("ignore the playtest build not working"); Editor
-  play is the target. What a dev build from a1af7ae showed, for whoever picks it up: run
-  `Builds/Windows/Heroes.exe -heroes-selftest <folder> -logFile <file>` (`Presentation/PlayerSelfTest.cs` clicks boss
-  select, team pick and Fight with a virtual mouse, shoots each step and logs a canvas diagnosis). Clicks work and it
-  reaches team pick, but after Fight `HeroesGame.Started` stays false, and 114 of 380 TMP texts have no font and no
-  material (the pause screen's buttons among them). Suspects: TMP texts built before `TMP_Settings` loads in a player,
-  and the fight start path (`FightHostAdapter` pendingStart waits on `game.Started`). Not investigated further.
 
 ## 2. Editability changes
 

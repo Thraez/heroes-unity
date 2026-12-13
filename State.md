@@ -38,8 +38,7 @@ Closed on 14 Dec (part 6): HUD status line, boost modal wording, reason and clic
 switches, free-pick short names, preview row above the board (off by default, Lab only), fixed 1/60 rules loop, the
 full-mode cutscene hold like the HTML (0.9 s lead-in, 0.3 s after the hit; Fast effects turns it off), fusion effect,
 cutscene preview buttons, piece overlay reveal, painted Hollow Colossus in the fight (figure, break pose, dimmed
-backdrop, mega cutin band). Windows playtest build: `-executeMethod Heroes.Editor.PlayerBuild.Windows` writes
-`Builds/Windows/Heroes.exe`.
+backdrop, mega cutin band).
 
 Still open against the HTML:
 - **Hero busts**: 5 of 17 heroes have art (the five Rares); the rest show an initial. Art work, not code.
