@@ -1,0 +1,722 @@
+// The fight rules, ported line by line from heroes.html's <script id="logic"> (lane-game-vfx, branch heroes-vfx).
+// No UnityEngine: a seed and the same inputs give the same fight, and the same event stream (g.ev), as the JS.
+// Keep the order of every random draw and every floating-point operation as in the JS; the parity test checks it.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static Heroes.Logic.Data;
+
+namespace Heroes.Logic
+{
+    public static class Rules
+    {
+        static void Ev(Game g, GameEvent e) => g.ev.Add(e);
+        static GameEvent E(string t) => new GameEvent(t);
+        static int Pick(Game g, int n) => (int)(g.rnd.Next() * n);
+
+        public static Piece PieceAt(Game g, int j) => g.piece != null ? g.piece[j] : null;
+        public static bool HasPiece(Game g, string k) { if (g.piece == null) return false; foreach (var p in g.piece) if (p != null && p.K == k) return true; return false; }
+        public static bool FixedCell(Game g, int j) => g.ice[j] != 0 || (g.piece != null && g.piece[j] != null && (g.piece[j].K == "shell" || g.piece[j].K == "lock"));
+        static int SizeMul(int n) => n >= 5 ? 3 : n == 4 ? 2 : 1;
+        static double ChainMul(Game g, int step) => 1 + (g.chainB ? 0.3 : 0.15) * (step - 1);
+
+        public static Game NewGame(GameOptions o)
+        {
+            int lvIn = o.Level == 0 ? 1 : o.Level;
+            int lv = Math.Max(1, Math.Min(50, lvIn)), rk = Math.Max(0, Math.Min(5, o.Rank));
+            double stat = 1 + 0.02 * (lv - 1) + 0.1 * rk, ab = 1 + 0.1 * rk;
+            bool single = o.Boss.HasValue;
+            var lab = o.Lab != null ? o.Lab.Clone() : new Lab();
+            double need = lab.swapcredit ? 0.6 : 1;
+            var g = new Game { single = single, seed = o.Seed != 0 ? o.Seed : 1, mode = o.Mode == "timed" ? "timed" : "moves", lab = lab };
+            g.team = new Hero[5];
+            for (int i = 0; i < 5; i++)
+            {
+                TeamPick? t = o.Team != null && i < o.Team.Length ? o.Team[i] : (TeamPick?)null;
+                bool fp = lab.freepick && t.HasValue && t.Value.IsPair;
+                int c = fp ? Math.Max(0, Math.Min(4, t.Value.C)) : i;
+                int raw = t.HasValue ? (t.Value.IsPair ? (fp ? t.Value.Pick : 0) : t.Value.Pick) : 0;
+                int pick = Math.Max(0, Math.Min(fp ? Data.Heroes[c].Length - 1 : 2, raw));
+                var H = Scaled(Data.Heroes[c][pick], stat, ab, need);
+                g.team[i] = new Hero { C = c, Slot = i, Pick = pick, Name = H.Name, R = H.R, Passive = H.Passive, Want = H.Want, Atk = H.Atk, Need = H.Need, Sp = H.Sp, Max = H.Hp, Hp = H.Hp };
+            }
+            g.par = single ? Bosses[o.Boss.Value].Solo.Par : Bosses.Take(Run).Sum(b => b.Par);
+            if (o.Contracts != null) foreach (var k in o.Contracts.Take(ConMax)) if (Contracts.Any(c => c.Key == k)) g.con.Add(k);
+            g.nCon = g.con.Count; g.score = 0; g.spUsed = false;
+            if (g.con.Contains("bench")) { var h = g.team[0]; h.Hp = 0; h.Bench = true; }
+            g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? o.Boss.Value : 0);
+            g.fusions = 0; if (g.lab.preview) { g.next = new int[5]; for (int i = 0; i < 5; i++) g.next[i] = GemKind(g); }
+            return g;
+        }
+
+        public static List<Hero> Living(Game g) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.Hp > 0) l.Add(h); return l; }
+        public static List<Hero> HeroesOf(Game g, int c) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.C == c) l.Add(h); return l; }
+        public static bool ColourLive(Game g, int c) { var hs = HeroesOf(g, c); return hs.Count > 0 ? hs.Any(h => h.Hp > 0) : Living(g).Count > 0; }
+
+        static void Raise(Game g, Hero h, double hp, string why)
+        {
+            if (h.Bench) return;
+            h.Hp = Math.Min(h.Max, Math.Max(hp, 0.0001)); h.Rev = 0; g.revives++; Ev(g, E("revive").Add("c", h.C).Add("slot", h.Slot).Add("why", why));
+        }
+        static void HealAll(Game g, Func<Hero, double> amt, string why)
+        {
+            double hf = g.con.Contains("halfheal") ? 0.5 : 1;
+            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (g.lab.revive) Raise(g, x, Math.Max(x.Max * 0.25, amt(x) * hf), why); }
+        }
+        static void SetBoss(Game g, int i)
+        {
+            var D = Bosses[i]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : 1; g.vuln = 0;
+            g.boss = new BossState { D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
+            PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
+        }
+        static void NextBoss(Game g)
+        {
+            foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; }
+            g.burns = new List<Burn>(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length); g.rush = 0;
+            SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
+            if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
+        }
+
+        public static bool Aimed(BossState b) => b.Kind == "strike" || b.Kind == "silence" || b.Kind == "slash" || (b.Kind == "mega" && b.D.Mega.Kind == "strike");
+        static void PlanAttack(Game g)
+        {
+            var b = g.boss; var D = b.D; var L = Living(g); bool mega = b.N % MegaEvery == MegaEvery - 1;
+            b.Kind = mega ? "mega" : D.Pat[b.NN % D.Pat.Length]; b.Alt = null;
+            if (!mega && g.lab.pieces && b.NN % D.Pat.Length == D.PieceAt) { b.Alt = b.Kind; b.Kind = "piece"; b.Pk = D.Pieces[b.Pn % D.Pieces.Length]; }
+            b.Timer = Math.Max(1, (mega ? D.Mega.T : D.Turns) - (g.con.Contains("sooner") ? 1 : 0)); b.Mdmg = 0; g.spUsed = false; b.Broken = false;
+            b.Target = Aimed(b) && L.Count > 0 ? L[Pick(g, L.Count)].Slot : -1;
+        }
+        public static int TopDealer(Game g)
+        {
+            var sum = new double[5]; foreach (var m in g.hist) for (int i = 0; i < 5; i++) sum[i] += m[i]; for (int i = 0; i < 5; i++) sum[i] += g.mv[i];
+            int best = -1; foreach (var h in Living(g)) if (sum[h.Slot] > 0 && (best < 0 || sum[h.Slot] > sum[best])) best = h.Slot;
+            return best;
+        }
+        public static int BossTarget(Game g) { var b = g.boss; if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g); if (t >= 0) return t; } return b.Target; }
+        static List<int> IceCells(Game g, List<int> cells, int thaw)
+        {
+            var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0) { g.ice[j] = thaw; set.Add(j); }
+            while (set.Count > 0 && CountPlays(g) < MinPlays) { g.ice[set[set.Count - 1]] = 0; set.RemoveAt(set.Count - 1); }
+            return cells.Where(j => g.ice[j] != 0).ToList();
+        }
+        static List<int> IceRandom(Game g, int n, int thaw)
+        {
+            var free = new List<int>(); for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] == 0) free.Add(j);
+            var cells = new List<int>(); for (int i = 0; i < n && free.Count > 0; i++) { int at = Pick(g, free.Count); cells.Add(free[at]); free.RemoveAt(at); }
+            return IceCells(g, cells, thaw);
+        }
+        static bool PlacePiece(Game g, string kind)
+        {
+            if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return false; }
+            var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && (kind != "spike" || g.team[j % Gemc].Hp > 0)) free.Add(j);
+            for (int tries = 0; tries < 10 && free.Count > 0; tries++)
+            {
+                int at = Pick(g, free.Count), j = free[at]; free.RemoveAt(at);
+                g.piece[j] = new Piece { K = kind, N = kind == "spike" ? PieceFuse : kind == "shell" ? ShellHits : 1 };
+                if (CountPlays(g, MinPlays) < MinPlays) { g.piece[j] = null; continue; }
+                g.Pst("placed"); g.Pst("p_" + kind); Ev(g, E("piece").Add("op", "place").Add("k", kind).Add("j", j)); return true;
+            }
+            return false;
+        }
+        static void PieceTick(Game g)
+        {
+            var b = g.boss; var D = b.D;
+            for (int j = 0; j < g.piece.Length; j++)
+            {
+                var p = g.piece[j]; if (p == null || p.K != "spike" || --p.N > 0) continue;
+                g.piece[j] = null; g.Pst("exploded"); int col = j % Gemc; var h = g.team[col];
+                Ev(g, E("piece").Add("op", "boom").Add("k", "spike").Add("j", j).Add("slot", col));
+                if (h.Hp > 0) { HurtHero(g, h, D.Strike * (D.Spike != 0 ? D.Spike : 1.5) * JsMath.PowInt(D.Grow, b.N) * g.dmgMul, 0); if (g.over) return; }
+            }
+            if (g.lab.wants) FlushHurt(g);
+        }
+        static void PieceHit(Game g, int j)
+        {
+            var p = g.piece[j]; if (p == null) return;
+            if (p.K == "spike") { g.piece[j] = null; g.Pst("defused"); Ev(g, E("piece").Add("op", "defuse").Add("k", "spike").Add("j", j)); }
+            else if (p.K == "eye") { g.piece[j] = null; g.Pst("eyes"); Ev(g, E("piece").Add("op", "clear").Add("k", "eye").Add("j", j)); }
+            else if (p.K == "shell")
+            {
+                g.Pst("hits");
+                if (--p.N <= 0) { g.piece[j] = null; g.Pst("cracked"); var h = g.team[j % Gemc]; if (h.Hp > 0) AddCharge(g, h, ShellCharge); Ev(g, E("piece").Add("op", "crack").Add("k", "shell").Add("j", j).Add("slot", j % Gemc)); }
+                else Ev(g, E("piece").Add("op", "dent").Add("k", "shell").Add("j", j));
+            }
+        }
+        static void Hush(Game g, Hero h, int moves)
+        {
+            h.Charge = 0; h.Hush = moves; if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); } Ev(g, E("hush").Add("c", h.C).Add("slot", h.Slot));
+        }
+        static void BossAttack(Game g)
+        {
+            var b = g.boss; var D = b.D; double mul = JsMath.PowInt(D.Grow, b.N) * g.dmgMul; var M = D.Mega; string k = b.Kind;
+            if (k == "piece")
+            {
+                if (PlacePiece(g, b.Pk)) { Ev(g, E("bossatk").Add("kind", "piece").Add("sweep", false).Add("target", -1).Add("pk", b.Pk)); b.Pn++; b.N++; b.NN++; PlanAttack(g); return; }
+                k = b.Kind = b.Alt; b.Pn++; var L0 = Living(g); b.Target = Aimed(b) && L0.Count > 0 ? L0[Pick(g, L0.Count)].Slot : -1;
+            }
+            if (k == "mega" && b.Broken) { g.megaFizz++; Ev(g, E("megafizz")); b.N++; PlanAttack(g); return; }
+            int tg = BossTarget(g);
+            Hero h = tg >= 0 ? g.team[tg] : null; if (tg >= 0 && h.Hp <= 0) { var L = Living(g); h = L[Pick(g, L.Count)]; }
+            bool sweepy = k == "sweep" || k == "frost" || k == "drain" || (k == "mega" && M.Kind == "sweep");
+            Ev(g, E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1));
+            if (k == "mega")
+            {
+                g.megaLanded++;
+                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, D.Sweep * M.Mul * mul, 0); if (g.over) return; } }
+                else if (h != null) { StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain); if (g.over) return; }
+                if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
+                if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
+            }
+            else if (k == "sweep") { foreach (var x in Living(g)) HurtHero(g, x, D.Sweep * mul, 0); }
+            else if (k == "frost")
+            {
+                foreach (var x in Living(g)) { HurtHero(g, x, D.Frost * mul, 0); if (g.over) return; }
+                Ev(g, E("frost").Add("cells", IceRandom(g, D.Ice, D.Thaw)));
+            }
+            else if (k == "slash" && h != null)
+            {
+                HurtHero(g, h, D.Slash * mul, 0);
+                if (!g.over) { var col = new List<int>(); for (int r = 0; r < g.GR; r++) col.Add(r * Gemc + h.Slot); Ev(g, E("frost").Add("cells", IceCells(g, col, D.SlashThaw)).Add("col", h.Slot)); }
+            }
+            else if (k == "drain")
+            {
+                foreach (var x in Living(g)) { if (!x.Queued) x.Charge *= 1 - D.DrainAll; }
+                Ev(g, E("drainall"));
+            }
+            else if (k == "silence" && h != null)
+            {
+                HurtHero(g, h, D.Strike * 0.6 * mul, 0);
+                if (h.Hp > 0) Hush(g, h, D.HushMoves);
+            }
+            else if (h != null) StrikeHero(g, h, D.Strike * mul, D.Drain);
+            if (g.over) return;
+            b.N++; if (k != "mega") b.NN++; PlanAttack(g);
+        }
+        // Shields by source: the same source refreshes up to its size, different sources stack.
+        static void AddShield(Hero h, string src, double p)
+        {
+            var e = h.ShSrc.Find(s => s.Key == src); double cur = e != null ? e.Val : 0;
+            if (p > cur) { if (e != null) e.Val = p; else h.ShSrc.Add(new ShieldSrc { Key = src, Val = p }); h.Shield += p - cur; }
+        }
+        // Guard passive (Orrin Stonevow): a strike aimed at a neighbouring slot lands on the guard instead, at half damage, while the guard is over 30% health.
+        static void StrikeHero(Game g, Hero h, double d, double drain)
+        {
+            foreach (int dd in new[] { -1, 1 })
+            {
+                int s = h.Slot + dd; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
+                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain); return; }
+            }
+            HurtHero(g, h, d, drain);
+        }
+        static void HurtHero(Game g, Hero h, double d, double drain)
+        {
+            double a = Math.Min(h.Shield, d); h.Shield -= a; d -= a; h.Hp -= d;
+            double left = a;
+            for (int i = 0; i < h.ShSrc.Count; i++) { var s = h.ShSrc[i]; double t = Math.Min(left, s.Val); s.Val -= t; left -= t; if (s.Val <= 0) { h.ShSrc.RemoveAt(i); i--; } }
+            double lost = drain != 0 && !h.Queued && d > 0 ? h.Charge * drain : 0; h.Charge -= lost;
+            Ev(g, E("hurt").Add("c", h.C).Add("slot", h.Slot).Add("d", JsMath.Round(d)).Add("blocked", JsMath.Round(a)).Add("lost", lost));
+            if (g.lab.wants && d > 0) g.hurtNow.Add(h.Slot);
+            if (h.Hp <= 0)
+            {
+                g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot));
+                if (Living(g).Count == 0) EndFight(g, false);
+                else if (g.res == null) EnsurePlay(g);
+            }
+        }
+        static void FlushHurt(Game g)
+        {
+            var hit = g.hurtNow; if (hit.Count == 0) return; g.hurtNow = new List<int>();
+            foreach (var x in Living(g)) if (x.Want == "hurt" && hit.Any(s => s != x.Slot)) AddCharge(g, x, 1);
+        }
+        static void AddBreak(Game g, double amt)
+        {
+            var b = g.boss; if (g.over || !g.lab.@break) return; b.Brk += amt;
+            if (b.Brk >= b.BrkMax)
+            {
+                b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
+                if (b.Kind == "mega") b.Broken = true; else b.Timer += b.D.Turns;
+                Ev(g, E("break").Add("mega", b.Kind == "mega"));
+            }
+        }
+        static double HitBoss(Game g, double d, int c, bool big, int slot, bool ab = false)
+        {
+            if (g.over) return 0;
+            if (g.hex > 0) d *= 1.5;
+            if (g.vuln > 0) d *= BrkVuln;
+            if (g.lab.elements) d *= ElMul(c, g.boss.D.El);
+            d = JsMath.Round(d); if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
+            Ev(g, E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big));
+            if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (g.stage < Run - 1 && !g.single) NextBoss(g); else EndFight(g, true); return d; }
+            if (b.Kind == "mega" && !b.Broken) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
+            if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
+            if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }
+            return d;
+        }
+        static void EndFight(Game g, bool won)
+        {
+            g.stars = won ? 1 + (g.fell ? 0 : 1) + (g.made <= g.par ? 1 : 0) : 0;
+            g.score = won ? Math.Floor(ScoreBase / Math.Max(1, g.made) * (1 + 0.25 * g.nCon)) : 0;
+            g.over = true; g.won = won; g.endT = g.t; g.res = null; g.queue.Clear(); g.offer = null; g.pendingOffers = 0; Ev(g, E("over").Add("won", won));
+        }
+
+        static void AddCharge(Game g, Hero h, double amt)
+        {
+            if (h.Hush > 0) return;
+            if (g.lab.tapfire)
+            {
+                bool was = h.Charge >= h.Need; h.Charge = Math.Min(h.Need, h.Charge + amt);
+                if (!was && h.Charge >= h.Need) { h.HeldAt = g.made; Ev(g, E("ready").Add("c", h.C).Add("slot", h.Slot)); }
+                return;
+            }
+            h.Charge += amt;
+            if (!h.Queued && h.Charge >= h.Need) { h.Charge -= h.Need; h.Queued = true; g.queue.Add(h.Slot); Ev(g, E("ready").Add("c", h.C).Add("slot", h.Slot)); }
+            if (h.Queued && h.Charge > h.Need) h.Charge = h.Need;
+        }
+        public static bool BondedWith(Game g, Hero h)
+        {
+            foreach (int d in new[] { -1, 1 })
+            {
+                int s = h.Slot + d; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
+                if (x.Hp > 0 && (PartnerOf(h.C, h.Pick) == Data.Heroes[x.C][x.Pick] || PartnerOf(x.C, x.Pick) == Data.Heroes[h.C][h.Pick])) return true;
+            }
+            return false;
+        }
+        static bool FeatOk(Game g, Hero h) { int k = h.Pick % 3; return k == 0 ? h.Downs == 0 : k == 1 ? h.Fires >= 3 : g.killer == h.Slot; }
+        public static List<string> FeatsEarned(Game g) => g.won ? g.team.Where(h => !h.Bench && FeatOk(g, h)).Select(h => h.Name).ToList() : new List<string>();
+        public static bool CanFire(Game g, int slot) { if (slot < 0 || slot >= g.team.Length) return false; var h = g.team[slot]; return g.lab.tapfire && h.Hp > 0 && h.Hush <= 0 && h.Charge >= h.Need && BoardFree(g); }
+        public static bool FireHero(Game g, int slot)
+        {
+            if (!CanFire(g, slot)) return false;
+            var h = g.team[slot]; h.Charge -= h.Need; g.cine = new Cine { C = h.C, Slot = slot, T = Data.Cine, Hit = false, Id = ++g.cineN }; Ev(g, E("cine").Add("c", h.C).Add("slot", slot));
+            return true;
+        }
+        static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RevNeed) Raise(g, h, h.Max * 0.25, "meter"); }
+        static int CountGems(Game g, int c) { int s = 0; foreach (var k in g.gems) if (k == c) s++; return s; }
+        static void DoSpecial(Game g, Hero h)
+        {
+            h.Fires++;
+            var s = h.Sp; if (g.lab.bonds && BondedWith(g, h)) { s = s.Clone(); s.Hit = h.Sp.Hit * 1.1; s.Pow = IsAmtPow(s.Kind) ? h.Sp.Pow * 1.1 : h.Sp.Pow; }
+            var info = E("special").Add("c", h.C).Add("slot", h.Slot).Add("kind", s.Kind); double hit = s.Hit; g.specials++;
+            if (g.lab.wants) foreach (var x in Living(g)) if (x != h && x.Want == "ability") AddCharge(g, x, 1.5);
+            if (s.Kind == "healx") { int n = CountGems(g, h.C); info.Add("n", n); HealAll(g, x => x.Max * s.Pow * n, "heal"); }
+            else if (s.Kind == "revive") { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
+            else if (s.Kind == "shield") { foreach (var x in Living(g)) AddShield(x, "sp" + h.Slot, s.Pow); }
+            else if (s.Kind == "selfshield") AddShield(h, "sp" + h.Slot, s.Pow);
+            else if (s.Kind == "stun") g.boss.Timer += (int)s.Pow;
+            else if (s.Kind == "burn") g.burns.Add(new Burn { Per = h.Atk * g.atkMul * s.Pow / 4, Left = 4, C = h.C, Slot = h.Slot });
+            else if (s.Kind == "hex") g.hex = (int)s.Pow + 1;
+            else if (s.Kind == "frenzy") { g.rush = Math.Max(g.rush, s.Pow); g.frozen = true; g.forge = false; g.rushT = 0; }
+            else if (s.Kind == "forge") { g.rush = Math.Max(g.rush, s.Pow); g.frozen = true; g.forge = true; g.rushT = 0; }
+            else if (s.Kind == "rally") { foreach (var x in Living(g)) if (x != h) AddCharge(g, x, x.Need * s.Pow); }
+            else if (s.Kind == "nukex") { int n = CountGems(g, h.C); info.Add("n", n); hit = s.Pow * n; HealAll(g, x => x.Max * s.Heal * n, "heal"); }
+            else if (s.Kind == "lastx") { double mx = 0, hp = 0; foreach (var x in g.team) mx += x.Max; foreach (var x in g.team) hp += x.Hp; double miss = 1 - hp / mx; info.Add("miss", miss); hit = s.Hit + s.Pow * miss; }
+            else if (s.Kind == "ban")
+            {
+                var dead = g.team.Where(x => x.Hp <= 0 && x.C != h.C).ToList();
+                // JS sorts the living by atk, then (only if nobody is dead) by rarity, level (always 0), atk. Both sorts are stable.
+                var pick = dead.Count > 0 ? dead[0] : Living(g).Where(x => x.C != h.C).OrderBy(x => x.Atk).OrderBy(x => x.R).ThenBy(x => x.Atk).FirstOrDefault();
+                if (pick != null) { g.ban = new Ban { C = pick.C, Left = (int)s.Pow }; info.Add("ban", pick.C); }
+            }
+            else if (s.Kind == "stash")
+            {
+                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !FixedCell(g, j) && g.ice[j] == 0 && !(g.piece != null && g.piece[j] != null)) cand.Add(j);
+                if (cand.Count > 0) { int j = cand[Pick(g, cand.Count)]; g.gems[j] = GemKind(g); g.stash = h.C; info.Add("cell", j); if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false }; }
+            }
+            else if (s.Kind == "convert")
+            {
+                int best = -1, n = 0; for (int c = 0; c < 5; c++) { if (c == h.C) continue; int k = CountGems(g, c); if (k > n) { n = k; best = c; } }
+                if (best >= 0) { info.Add("from", best); var cells = new List<int>(); info.Add("cells", cells); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == best) { g.gems[j] = h.C; cells.Add(j); } }
+                if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+            }
+            Ev(g, info);
+            double mul = 1; Teamup tu = null; double p = g.lab.tapfire ? TeamupTap : TeamupAuto;
+            if (g.lab.teamup)
+            {
+                if (g.tu == null || g.tu.Made != g.made) g.tu = new Teamup { Made = g.made };
+                if (!g.tu.M.Any(m => m.H == h)) { tu = g.tu; mul = 1 + p * tu.M.Count; }
+            }
+            double bse = h.Atk * g.atkMul * hit; int stage = g.stage;
+            double d = HitBoss(g, bse * mul, h.C, true, h.Slot, true);
+            if (tu != null && !g.over && g.stage == stage)
+            {
+                tu.M.Add(new TeamupMember { H = h, Base = bse }); int n = tu.M.Count;
+                if (n >= 2)
+                {
+                    foreach (var m in tu.M.Take(n - 1).ToList()) HitBoss(g, m.Base * p, m.H.C, true, m.H.Slot, true);
+                    if (n == 2) g.teamups++;
+                    Ev(g, E("teamup").Add("n", n).Add("slots", tu.M.Select(m => m.H.Slot).ToList()).Add("finisher", n >= 3));
+                    if (n >= 3 && !g.over && g.stage == stage) { if (n == 3) g.finishers++; double sumAtk = 0; foreach (var m in tu.M) sumAtk += m.H.Atk; HitBoss(g, TeamupFinisher * (n == 3 ? sumAtk : h.Atk), h.C, true, h.Slot, true); }
+                }
+            }
+            if (g.lab.@break && !g.over) AddBreak(g, g.boss.BrkMax * BrkAb);
+            if (s.Kind == "siphon") HealAll(g, x => d * s.Pow, "heal");
+        }
+        public static void PickBoost(Game g, int i)
+        {
+            if (g.offer == null) return; string k = g.offer[i]; g.offer = null; g.boosts.Add(k); Ev(g, E("boost").Add("k", k));
+            if (k == "atk") g.atkMul *= 1.2;
+            else if (k == "heal") { foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * 0.4 * (g.con.Contains("halfheal") ? 0.5 : 1)); }
+            else if (k == "moves") g.boss.Timer += 3;
+            else if (k == "charge") { foreach (var x in Living(g)) AddCharge(g, x, x.Need * 0.5); }
+            else if (k == "ward") { foreach (var x in Living(g)) AddShield(x, "boost", 60); }
+            else if (k == "chain") g.chainB = true;
+        }
+        static void MakeOffer(Game g)
+        {
+            var keys = Boosts.Select(b => b.Key).Where(k => !(k == "chain" && g.chainB)).ToList();
+            int at = Pick(g, keys.Count); string a = keys[at]; keys.RemoveAt(at); string b2 = keys[Pick(g, keys.Count)];
+            g.offer = new[] { a, b2 }; g.offers++; Ev(g, E("offer"));
+        }
+
+        public static void Step(Game g, double dt)
+        {
+            if (g.offer != null) return;
+            if (!g.over) g.t += dt;
+            if (g.cine != null)
+            {
+                var k = g.cine; k.T -= dt;
+                if (!k.Hit && k.T <= CineHit) { k.Hit = true; if (!g.over) DoSpecial(g, g.team[k.Slot]); }
+                if (k.T <= 0) g.cine = null;
+                return;
+            }
+            if (g.over) return;
+            if (g.queue.Count > 0)
+            {
+                int sl = g.queue[0]; g.queue.RemoveAt(0); var h = g.team[sl]; h.Queued = false;
+                if (h.Charge >= h.Need) AddCharge(g, h, 0);
+                if (h.Hp > 0) { g.cine = new Cine { C = h.C, Slot = sl, T = Data.Cine, Hit = false, Id = ++g.cineN }; Ev(g, E("cine").Add("c", h.C).Add("slot", sl)); return; }
+            }
+            if (g.pendingOffers != 0 && g.res == null) { g.pendingOffers--; MakeOffer(g); return; }
+            if (g.rush > 0)
+            {
+                double rdt = g.res != null ? 0 : dt;
+                g.rush = Math.Max(0, g.rush - rdt); g.rushT += rdt;
+                if (g.rushT >= 1)
+                {
+                    g.rushT -= 1;
+                    if (!g.frozen)
+                    {
+                        foreach (var x in Living(g)) { HurtHero(g, x, g.boss.D.Rush * JsMath.PowInt(g.boss.D.Grow, g.boss.N) * g.dmgMul, 0); if (g.over) return; }
+                        Ev(g, E("rushhit")); if (g.lab.wants) FlushHurt(g);
+                    }
+                }
+                if (g.rush == 0) { g.forge = false; Ev(g, E("rushend")); }
+            }
+            else if (g.mode == "timed" && g.res == null) { g.tickT += dt; if (g.tickT >= TickS) { g.tickT -= TickS; g.pendTick++; } }
+            if (g.res != null) { g.res.T -= dt; if (g.res.T <= 0) ResolveStep(g); if (g.over || g.res != null || g.queue.Count > 0) return; }
+            if (g.pendTick != 0) { g.pendTick--; Tick(g); }
+        }
+        // One tick of the boss's clock: a finished move (or TickS seconds in timed mode).
+        static void Tick(Game g)
+        {
+            g.ticks++;
+            g.hist.Add(g.mv); if (g.hist.Count > 5) g.hist.RemoveAt(0); g.mv = new double[5];
+            if (g.hex > 0) g.hex--;
+            if (g.vuln > 0) g.vuln--;
+            foreach (var h in g.team) if (h.Hush > 0 && --h.Hush == 0) Ev(g, E("unhush").Add("c", h.C).Add("slot", h.Slot));
+            bool thawed = false; for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] > 0 && --g.ice[j] == 0) thawed = true;
+            if (thawed) Ev(g, E("thaw"));
+            if (g.lab.pieces) { PieceTick(g); if (g.over) return; }
+            foreach (var u in g.burns.ToList()) { u.Left--; HitBoss(g, u.Per, u.C, false, u.Slot, true); if (g.over) return; }
+            g.burns = g.burns.Where(u => u.Left > 0).ToList();
+            var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
+            if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
+        }
+
+        // Gem board: kinds 0..4 are the five colours. A banned colour does not fall in.
+        public static int GemKind(Game g) { int k; do k = Pick(g, 5); while (g.ban != null && k == g.ban.C); return k; }
+        static void InitGems(Game g)
+        {
+            int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n];
+            do { for (int j = 0; j < n; j++) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0 || !HasMove(g));
+        }
+        public static List<Group> FindGroups(Game g) => FindGroups(g, g.gems, g.piece);
+        // gems/piece can be stand-ins (the bot's lookahead scores a guessed board this way).
+        public static List<Group> FindGroups(Game g, int[] gems, Piece[] piece)
+        {
+            int[] G = gems;
+            bool anyShell = false; if (piece != null) foreach (var p in piece) if (p != null && p.K == "shell") { anyShell = true; break; }
+            if (anyShell) { G = new int[gems.Length]; for (int j = 0; j < G.Length; j++) G[j] = piece[j] != null && piece[j].K == "shell" ? -10 - j : gems[j]; }
+            int R = g.GR, n = G.Length; var mark = new bool[n]; bool shapes = g.lab != null && g.lab.shapes;
+            for (int r = 0; r < R; r++) for (int c = 0; c < Gemc; c++)
+                {
+                    int k = G[r * Gemc + c];
+                    if (c <= Gemc - 3 && G[r * Gemc + c + 1] == k && G[r * Gemc + c + 2] == k) mark[r * Gemc + c] = mark[r * Gemc + c + 1] = mark[r * Gemc + c + 2] = true;
+                    if (r <= R - 3 && G[(r + 1) * Gemc + c] == k && G[(r + 2) * Gemc + c] == k) mark[r * Gemc + c] = mark[(r + 1) * Gemc + c] = mark[(r + 2) * Gemc + c] = true;
+                    if (shapes && c <= Gemc - 2 && r <= R - 2 && G[r * Gemc + c + 1] == k && G[(r + 1) * Gemc + c] == k && G[(r + 1) * Gemc + c + 1] == k) mark[r * Gemc + c] = mark[r * Gemc + c + 1] = mark[(r + 1) * Gemc + c] = mark[(r + 1) * Gemc + c + 1] = true;
+                }
+            var seen = new bool[n]; var groups = new List<Group>();
+            for (int j = 0; j < n; j++)
+            {
+                if (!mark[j] || seen[j]) continue;
+                int k = G[j]; var st = new List<int> { j }; var cells = new List<int>(); seen[j] = true;
+                while (st.Count > 0)
+                {
+                    int a = st[st.Count - 1]; st.RemoveAt(st.Count - 1); cells.Add(a); int r = a / Gemc, c = a % Gemc;
+                    for (int q = 0; q < 4; q++)
+                    {
+                        int rr = r + Dr[q], cc = c + Dc[q], b = rr * Gemc + cc;
+                        if (rr < 0 || cc < 0 || rr >= R || cc >= Gemc || seen[b] || !mark[b] || G[b] != k) continue;
+                        seen[b] = true; st.Add(b);
+                    }
+                }
+                groups.Add(new Group { K = k, Cells = cells, Shape = ShapeOf(cells) });
+            }
+            return groups;
+        }
+        static readonly int[] Dr = { 1, -1, 0, 0 }, Dc = { 0, 0, 1, -1 };
+        // 'L' or 'T' when a row of 3+ and a column of 3+ cross (L: they meet at both ends), 'square' for a 2x2 block, else 'line'.
+        static string ShapeOf(List<int> cells)
+        {
+            var S = new HashSet<int>(cells);
+            bool Has(int r, int c) => c >= 0 && c < Gemc && r >= 0 && S.Contains(r * Gemc + c);
+            int Run(int r, int c, int dr, int dc) { int n = 0; while (Has(r + dr * (n + 1), c + dc * (n + 1))) n++; return n; }
+            string best = "";
+            foreach (int j in cells)
+            {
+                int r = j / Gemc, c = j % Gemc, lf = Run(r, c, 0, -1), rt = Run(r, c, 0, 1), up = Run(r, c, -1, 0), dn = Run(r, c, 1, 0);
+                if (lf + rt >= 2 && up + dn >= 2) { if ((lf == 0 || rt == 0) && (up == 0 || dn == 0)) best = best != "" ? best : "L"; else best = "T"; }
+            }
+            if (best != "") return best;
+            foreach (int j in cells) { int r = j / Gemc, c = j % Gemc; if (Has(r, c + 1) && Has(r + 1, c) && Has(r + 1, c + 1)) return "square"; }
+            return "line";
+        }
+        // A play is a swap of two unfrozen gems that makes a match of a standing hero's colour.
+        public static int CountPlays(Game g, int stop = 99)
+        {
+            var G = g.gems; int n = 0;
+            for (int j = 0; j < G.Length; j++)
+                for (int q = 0; q < 2; q++)
+                {
+                    int b = q == 0 ? j + 1 : j + Gemc;
+                    if (b >= G.Length || (q == 0 && b % Gemc == 0) || FixedCell(g, j) || FixedCell(g, b)) continue;
+                    int tmp = G[j]; G[j] = G[b]; G[b] = tmp;
+                    bool ok = false; foreach (var x in FindGroups(g)) if (g.team == null || ColourLive(g, x.K) || (g.lab != null && g.lab.revive)) { ok = true; break; }
+                    tmp = G[j]; G[j] = G[b]; G[b] = tmp;
+                    if (ok && ++n >= stop) return n;
+                }
+            return n;
+        }
+        public static bool HasMove(Game g) => CountPlays(g, 1) > 0;
+        static void EnsurePlay(Game g)
+        {
+            if (g.over || CountPlays(g, 1) > 0) return;
+            if (g.ice.Any(v => v != 0)) { Array.Clear(g.ice, 0, g.ice.Length); Ev(g, E("thaw")); if (CountPlays(g, 1) > 0) return; }
+            if (g.piece != null && g.piece.Any(p => p != null && (p.K == "shell" || p.K == "lock")))
+            {
+                g.piece = g.piece.Select(p => p != null && (p.K == "shell" || p.K == "lock") ? null : p).ToArray(); Ev(g, E("piece").Add("op", "free")); if (CountPlays(g, 1) > 0) return;
+            }
+            if (g.ban != null && !Living(g).Any(h => h.C != g.ban.C)) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
+            int tries = 0;
+            while (CountPlays(g, 1) == 0 && tries++ < 80) { do { for (int j = 0; j < g.gems.Length; j++) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0); }
+            Ev(g, E("shuffle"));
+        }
+        public static bool GemAdj(int a, int b) { int ra = a / Gemc, rb = b / Gemc; return (ra == rb && Math.Abs(a - b) == 1) || Math.Abs(a - b) == Gemc; }
+        public static bool BoardFree(Game g) => !g.over && g.res == null && g.cine == null && g.queue.Count == 0 && g.offer == null && g.pendingOffers == 0;
+        public static bool CanSwap(Game g) => BoardFree(g) && g.pendTick == 0;
+        public static bool SwapGems(Game g, int a, int b)
+        {
+            if (a < 0 || b < 0 || a >= g.gems.Length || b >= g.gems.Length) return false;
+            if (!CanSwap(g) || !GemAdj(a, b) || FixedCell(g, a) || FixedCell(g, b)) return false;
+            var G = g.gems; var S = g.sg; bool fuse = g.lab.fusion && S[a] != 0 && S[b] != 0;
+            int t = G[a]; G[a] = G[b]; G[b] = t;
+            if (!fuse && FindGroups(g).Count == 0) { t = G[a]; G[a] = G[b]; G[b] = t; return false; }
+            t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
+            g.made++;
+            if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
+            g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
+            return true;
+        }
+        // Stash (Quill Marrow): the held gem goes on any plain cell; that counts as the move's swap.
+        public static bool PlaceStash(Game g, int cell)
+        {
+            if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || (g.piece != null && g.piece[cell] != null)) return false;
+            g.gems[cell] = g.stash.Value; g.stash = null; g.made++;
+            if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
+            g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
+            return true;
+        }
+        static int NextGem(Game g, int c)
+        {
+            if (g.next == null) return GemKind(g);
+            int k = g.next[c]; if (g.ban != null && k == g.ban.C) k = GemKind(g);
+            g.next[c] = GemKind(g); return k;
+        }
+        // Swap places (switch 'swapplaces'): two neighbouring heroes trade slots, and so columns. It costs a move.
+        public static bool CanSwapPlaces(Game g, int a, int b) => g.lab.swapplaces && CanSwap(g) && !g.spUsed && a >= 0 && b >= 0 && a < Gemc && b < Gemc && Math.Abs(a - b) == 1;
+        public static bool SwapPlaces(Game g, int a, int b)
+        {
+            if (!CanSwapPlaces(g, a, b)) return false;
+            var T = g.team; var h = T[a]; T[a] = T[b]; T[b] = h; T[a].Slot = a; T[b].Slot = b;
+            foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
+            foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
+            g.spUsed = true; g.made++; if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
+            Ev(g, E("places").Add("a", a).Add("b", b)); return true;
+        }
+        static void Gravity(Game g)
+        {
+            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var fall = new int[G.Length];
+            for (int c = 0; c < Gemc; c++)
+            {
+                var col = new List<(int k, int r, int s, int i, Piece p)>();
+                for (int r = g.GR - 1; r >= 0; r--) { int j = r * Gemc + c; if (G[j] >= 0) col.Add((G[j], r, S[j], I[j], P[j])); }
+                int fresh = g.GR - col.Count;
+                for (int r = g.GR - 1, n = 0; r >= 0; r--, n++)
+                {
+                    int j = r * Gemc + c;
+                    if (n < col.Count) { var e = col[n]; G[j] = e.k; S[j] = e.s; I[j] = e.i; P[j] = e.p; fall[j] = r - e.r; }
+                    else { G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; fall[j] = fresh; }
+                }
+            }
+            Ev(g, E("fall").Add("fall", fall));
+        }
+        // Who acts on a match of colour c: the living heroes of that colour (they split it), or with freepick and a colour nobody has,
+        // one random living hero hitting with its own attack and no charge (owner false).
+        public sealed class Actors { public List<Hero> hs, who; public bool owner; }
+        public static Actors GetActors(Game g, int c)
+        {
+            var hs = HeroesOf(g, c);
+            if (hs.Count == 0) { var L = Living(g); return new Actors { hs = hs, who = L.Count > 0 ? new List<Hero> { L[Pick(g, L.Count)] } : new List<Hero>(), owner = false }; }
+            return new Actors { hs = hs, who = hs.Where(x => x.Hp > 0).ToList(), owner = true };
+        }
+        // The cells a fusion swap of specials a and b would clear (the bot scores swaps with it; ResolveStep does the real clear).
+        public static InsertionSet FuseCells(Game g, int a, int b)
+        {
+            var G = g.gems; var S = (int[])g.sg.Clone(); int sa = S[a], sb = S[b]; var gone = new InsertionSet { a, b }; var fire = new List<int>(); var fk = new Dictionary<int, int>(); S[a] = S[b] = 0;
+            bool Ok(int i) => !(g.piece[i] != null && g.piece[i].K == "shell");
+            if (sa == 1 && sb == 1) { fk[b] = 3; fire.Add(b); } else if (sa == 2 && sb == 2) { fk[b] = 4; fire.Add(b); }
+            else { int k = G[sa == 1 ? a : b]; for (int i = 0; i < G.Length; i++) if (G[i] == k && !gone.Contains(i) && Ok(i)) { fk[i] = 1; fire.Add(i); } }
+            while (fire.Count > 0)
+            {
+                int j = fire[0]; fire.RemoveAt(0); int kind = fk.TryGetValue(j, out var f) && f != 0 ? f : S[j], k = G[j], r = j / Gemc, c = j % Gemc;
+                for (int i = 0; i < G.Length; i++)
+                {
+                    int ri = i / Gemc, ci = i % Gemc;
+                    if (gone.Contains(i) || !Ok(i) || !(kind == 4 || (kind == 3 && (Math.Abs(ri - r) <= 1 || Math.Abs(ci - c) <= 1)) || (kind == 1 && (ri == r || ci == c)) || (kind == 2 && G[i] == k))) continue;
+                    gone.Add(i); if (S[i] != 0 && !(fk.TryGetValue(i, out var fi) && fi != 0)) fire.Add(i);
+                }
+            }
+            return gone;
+        }
+        // A HashSet that iterates in insertion order (as a JS Set does); used where the bot loops over the cells.
+        public sealed class InsertionSet : HashSet<int>, IEnumerable<int>
+        {
+            readonly List<int> order = new List<int>();
+            public new bool Add(int v) { if (!base.Add(v)) return false; order.Add(v); return true; }
+            public new IEnumerator<int> GetEnumerator() => order.GetEnumerator();
+            IEnumerator<int> IEnumerable<int>.GetEnumerator() => order.GetEnumerator();
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => order.GetEnumerator();
+        }
+
+        static void ResolveStep(Game g)
+        {
+            var groups = FindGroups(g);
+            if (groups.Count == 0 && !g.res.Fuse)
+            {
+                if (g.res.Swap) g.pendTick++;
+                g.res = null; EnsurePlay(g);
+                return;
+            }
+            int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
+            double cm = ChainMul(g, chain), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg;
+            var gone = new bool[G.Length]; var fire = new List<int>(); var born = new List<(int j, int k, int kind)>();
+            foreach (var gr in groups) foreach (var j in gr.Cells) { gone[j] = true; if (S[j] != 0) fire.Add(j); }
+            foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
+                {
+                    int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
+                    born.Add((sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1], gr.K, gr.Cells.Count >= 5 ? 2 : 1));
+                }
+            var extra = new List<int>(); var fk = new Dictionary<int, int>();
+            if (g.res.Fuse)
+            {
+                g.res.Fuse = false; int a = g.res.A, b = g.res.B, sa = S[a], sb = S[b]; g.fusions++;
+                foreach (int i in new[] { a, b }) if (!gone[i]) { gone[i] = true; extra.Add(i); }
+                S[a] = S[b] = 0; for (int q = fire.Count - 1; q >= 0; q--) if (fire[q] == a || fire[q] == b) fire.RemoveAt(q);
+                string what = "Blast + blast";
+                if (sa == 1 && sb == 1) { fk[b] = 3; fire.Add(b); }
+                else if (sa == 2 && sb == 2) { fk[b] = 4; fire.Add(b); what = "Prism + prism"; }
+                else
+                {
+                    what = "Blast + prism"; int k = G[sa == 1 ? a : b];
+                    for (int i = 0; i < G.Length; i++) if (G[i] == k && !gone[i] && !(g.piece[i] != null && g.piece[i].K == "shell")) { fk[i] = 1; fire.Add(i); }
+                }
+                Ev(g, E("fusion").Add("what", what).Add("a", a).Add("b", b));
+            }
+            while (fire.Count > 0)
+            {
+                int j = fire[0]; fire.RemoveAt(0);
+                int kind = fk.TryGetValue(j, out var fkj) && fkj != 0 ? fkj : S[j], k = G[j]; var cells = new List<int>();
+                if (kind == 4) { for (int i = 0; i < G.Length; i++) cells.Add(i); }
+                else if (kind == 3) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < G.Length; i++) { int ri = i / Gemc, ci = i % Gemc; if (Math.Abs(ri - r) <= 1 || Math.Abs(ci - c) <= 1) cells.Add(i); } }
+                else if (kind == 1) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < Gemc; i++) cells.Add(r * Gemc + i); for (int i = 0; i < g.GR; i++) cells.Add(i * Gemc + c); }
+                else { for (int i = 0; i < G.Length; i++) if (G[i] == k) cells.Add(i); }
+                var hit = cells.Where(i => !gone[i] && !(g.piece[i] != null && g.piece[i].K == "shell")).ToList();
+                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !(fk.TryGetValue(i, out var fki) && fki != 0)) fire.Add(i); }
+                Ev(g, E("blast").Add("at", j).Add("kind", kind).Add("k", k).Add("cells", hit).Add("ks", hit.Select(i => G[i]).ToList()));
+                if (fk.TryGetValue(j, out var fj) && fj != 0) fk.Remove(j);
+            }
+            foreach (var gr in groups)
+            {
+                int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
+                bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
+                Ev(g, E("match").Add("cells", gr.Cells.ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
+                if (alive)
+                {
+                    foreach (var x in A.who)
+                    {
+                        HitBoss(g, x.Atk * g.atkMul * sm * cm * fm / K, x.C, false, x.Slot);
+                        if (credit && A.owner)
+                        {
+                            AddCharge(g, x, sm * cm / K);
+                            if (g.lab.wants && ((x.Want == "big" && n >= 4) || (x.Want == "chain" && chain >= 2) || (x.Want == "column" && gr.Cells.Any(j => j % Gemc == x.Slot)))) AddCharge(g, x, 0.5 * sm * cm / K);
+                        }
+                    }
+                }
+                else if (g.lab.revive && credit) foreach (var x in A.hs) AddRev(g, x, sm * cm / A.hs.Count);
+                if (g.over) return;
+                ShapeDef sh = g.lab.shapes && Shapes.TryGetValue(gr.Shape, out var shd) ? shd : null;
+                if (sh != null && alive)
+                {
+                    Ev(g, E("spell").Add("shape", gr.Shape).Add("c", c).Add("slot", h.Slot).Add("cells", gr.Cells.ToList())); g.spells++;
+                    g.byShape.TryGetValue(gr.Shape, out var bs); g.byShape[gr.Shape] = bs + 1;
+                    if (chain > 1 && gr.Shape == "square") { g.byShape.TryGetValue("sqCascade", out var sq); g.byShape["sqCascade"] = sq + 1; }
+                    if (sh.Heal != 0) foreach (var x in A.who) x.Hp = Math.Min(x.Max, x.Hp + x.Max * sh.Heal / K * (g.con.Contains("halfheal") ? 0.5 : 1));
+                    if (sh.Shield != 0) foreach (var x in Living(g)) AddShield(x, "ward", sh.Shield);
+                    if (sh.Wait != 0 && g.boss != null) g.boss.Timer += sh.Wait;
+                    if (sh.Hit != 0) foreach (var x in A.who) HitBoss(g, x.Atk * g.atkMul * sh.Hit * cm * fm / K, x.C, true, x.Slot);
+                    if (g.over) return;
+                }
+            }
+            var per = new int[5]; foreach (int i in extra) per[G[i]]++;
+            for (int c = 0; c < 5; c++)
+            {
+                if (per[c] == 0) continue; var A = GetActors(g, c); int K = A.who.Count;
+                if (K == 0) { if (g.lab.revive && !g.lab.swapcredit) foreach (var x in A.hs) AddRev(g, x, per[c] * cm / 5 / A.hs.Count); continue; }
+                foreach (var x in A.who)
+                {
+                    HitBoss(g, x.Atk * g.atkMul * 0.5 * per[c] * cm * fm / K, x.C, false, x.Slot);
+                    if (!g.lab.swapcredit && A.owner) { AddCharge(g, x, per[c] * cm / 5 / K); if (g.lab.wants && x.Want == "special") AddCharge(g, x, 0.5 * per[c] * cm / 5 / K); }
+                }
+                if (g.over) return;
+            }
+            if (g.piece.Any(p => p != null))
+            {
+                foreach (var gr in groups)
+                {
+                    var nb = new InsertionSet();
+                    foreach (int j in gr.Cells) { int r = j / Gemc, c = j % Gemc; if (r > 0) nb.Add(j - Gemc); if (r < g.GR - 1) nb.Add(j + Gemc); if (c > 0) nb.Add(j - 1); if (c < Gemc - 1) nb.Add(j + 1); }
+                    foreach (int j in nb) if (!gone[j]) PieceHit(g, j);
+                }
+                for (int j = 0; j < G.Length; j++) if (gone[j] && g.piece[j] != null)
+                    {
+                        var p = g.piece[j]; g.piece[j] = null; if (p.K == "spike") g.Pst("defused"); else if (p.K == "eye") g.Pst("eyes"); else if (p.K == "lock") g.Pst("locks");
+                        Ev(g, E("piece").Add("op", "clear").Add("k", p.K).Add("j", j));
+                    }
+            }
+            for (int j = 0; j < G.Length; j++) if (gone[j]) { G[j] = -1; S[j] = 0; g.ice[j] = 0; }
+            foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
+            if (chain > 1) Ev(g, E("chain").Add("n", chain));
+            Gravity(g); g.res.T = 0.33;
+        }
+    }
+}

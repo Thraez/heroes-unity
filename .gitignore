@@ -26,3 +26,5 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 # local run output
 /_run/
+# scratch tests from the port
+/Tools/scratch/

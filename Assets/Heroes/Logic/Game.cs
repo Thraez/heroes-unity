@@ -1,0 +1,201 @@
+// Fight state. Field names follow the JS object `g` in heroes.html so the two stay easy to compare side by side.
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace Heroes.Logic
+{
+    // One team slot: a pick in that slot's colour, or a (colour, pick) pair with the freepick switch.
+    public struct TeamPick
+    {
+        public int C, Pick; public bool IsPair;
+        public static TeamPick Of(int pick) => new TeamPick { Pick = pick, C = -1 };
+        public static TeamPick Pair(int c, int pick) => new TeamPick { C = c, Pick = pick, IsPair = true };
+        public static TeamPick[] Picks(params int[] p) { var t = new TeamPick[p.Length]; for (int i = 0; i < p.Length; i++) t[i] = Of(p[i]); return t; }
+    }
+
+    // Lab switches: features under test, off by default.
+    public sealed class Lab
+    {
+        public bool shapes, boosts, revive, swapcredit, elements, freepick, @break, wants, tapfire, teamup, pieces, fusion, preview, swapplaces, bonds;
+        public static Lab Parse(string list)
+        {
+            var l = new Lab();
+            foreach (var k in (list ?? "").Split(','))
+            {
+                var f = typeof(Lab).GetField(k.Trim());
+                if (f != null && f.FieldType == typeof(bool)) f.SetValue(l, true);
+            }
+            return l;
+        }
+        public Lab Clone() => (Lab)MemberwiseClone();
+    }
+
+    public sealed class GameOptions
+    {
+        public int Seed;
+        public TeamPick[] Team;
+        public string Mode;            // "moves" (default) or "timed"
+        public Lab Lab;
+        public string[] Contracts;
+        public int? Boss;              // null: the run of three; else one boss fight
+        public int Level = 1, Rank;
+    }
+
+    public sealed class ShieldSrc { public string Key; public double Val; }
+
+    public sealed class Hero
+    {
+        public int C, Slot, Pick, R;
+        public string Name, Passive, Want;
+        public double Hp, Max, Atk, Need, Charge, Shield, Rev;
+        public SpDef Sp;
+        public bool Queued, Bench;
+        public int Hush, Downs, Fires, HeldAt;
+        public List<ShieldSrc> ShSrc = new List<ShieldSrc>();   // insertion order, like JS object keys
+        public HeroDef Base => Data.Heroes[C][Pick];
+    }
+
+    public sealed class BossState
+    {
+        public BossDef D;
+        public double Hp, Max, Brk, BrkMax, Mdmg;
+        public int Timer, N, NN, Target, MegaNeed, Pn;
+        public string Kind, Alt, Pk;
+        public bool Broken;
+    }
+
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; }
+    public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
+    public sealed class Burn { public double Per; public int Left, C, Slot; }
+    public sealed class Ban { public int C, Left; }
+    public sealed class Piece { public string K; public int N; }
+    public sealed class TeamupMember { public Hero H; public double Base; }
+    public sealed class Teamup { public int Made; public List<TeamupMember> M = new List<TeamupMember>(); }
+
+    public sealed class Group { public int K; public List<int> Cells; public string Shape; }
+
+    public sealed class Game
+    {
+        public bool single;
+        public int seed;
+        public double t;
+        public bool over, won;
+        public List<GameEvent> ev = new List<GameEvent>();
+        public Res res;
+        public Cine cine;
+        public int cineN;
+        public List<int> queue = new List<int>();
+        public int GR = 5;
+        public int[] gems, sg, ice;
+        public Piece[] piece;
+        public Hero[] team;
+        public int stage;
+        public BossState boss;
+        public List<Burn> burns = new List<Burn>();
+        public int hex;
+        public double dealt;
+        public int specials;
+        public string offerWhy = "";
+        public string mode;
+        public int made, ticks, pendTick;
+        public double tickT, rush, rushT;
+        public bool frozen, forge;
+        public Ban ban;
+        public double atkMul = 1;
+        public bool chainB;
+        public string[] offer;
+        public int offers, pendingOffers;
+        public List<string> boosts = new List<string>();
+        public int vuln;
+        public double[] mv = new double[5];
+        public List<double[]> hist = new List<double[]>();
+        public int breaks, megaLanded, megaFizz, maxChain;
+        public double bestHit;
+        public bool fell;
+        public int stars, par;
+        public Lab lab;
+        public int revives;
+        public List<int> hurtNow = new List<int>();
+        public Teamup tu;
+        public int teamups, finishers, fusions, spells;
+        public Dictionary<string, int> byShape = new Dictionary<string, int>();
+        public Dictionary<string, int> pst = new Dictionary<string, int> { { "placed", 0 }, { "exploded", 0 }, { "defused", 0 }, { "hits", 0 }, { "cracked", 0 }, { "eyes", 0 }, { "locks", 0 }, { "full", 0 } };
+        public HashSet<string> con = new HashSet<string>();
+        public int nCon;
+        public double score;
+        public bool spUsed;
+        public double dmgMul = 1;
+        public Rng rnd;
+        public int[] next;
+        public int? stash;     // the stashed gem's colour, or null
+        public int killer = -1;
+        public double endT;
+
+        public void Pst(string k, int add = 1) { pst.TryGetValue(k, out var v); pst[k] = v + add; }
+    }
+
+    // One thing that happened, for presentation to play back. Fields keep the order the JS rules wrote them in.
+    public sealed class GameEvent
+    {
+        public readonly string T;
+        public readonly List<KeyValuePair<string, object>> Fields = new List<KeyValuePair<string, object>>(6);
+        public GameEvent(string t) { T = t; }
+        public GameEvent Add(string k, object v) { Fields.Add(new KeyValuePair<string, object>(k, v)); return this; }
+        public bool Has(string k) { foreach (var f in Fields) if (f.Key == k) return true; return false; }
+        public object Get(string k) { foreach (var f in Fields) if (f.Key == k) return f.Value; return null; }
+        public int Int(string k) { var v = Get(k); return v is int i ? i : v is double d ? (int)d : 0; }
+        public double Num(string k) { var v = Get(k); return v is int i ? i : v is double d ? d : 0; }
+        public bool Bool(string k) => Get(k) is bool b && b;
+        public string Str(string k) => Get(k) as string;
+        public IReadOnlyList<int> Ints(string k) => Get(k) as IReadOnlyList<int>;
+        public override string ToString() { var sb = new StringBuilder(); Js.Write(sb, this); return sb.ToString(); }
+    }
+
+    // Text forms shared with the JS trace dumper (Tools/parity/trace.cjs): whole numbers print as decimals, any other
+    // number as the hex of its 64 bits, so two logs are equal only if every value is bit-for-bit equal.
+    public static class Js
+    {
+        public static string NumStr(double v)
+        {
+            if (v == System.Math.Floor(v) && System.Math.Abs(v) < 9007199254740992.0) return ((long)v).ToString(CultureInfo.InvariantCulture);
+            return System.BitConverter.DoubleToInt64Bits(v).ToString("x");
+        }
+        public static void Write(StringBuilder sb, GameEvent e)
+        {
+            sb.Append("t=").Append(e.T);
+            foreach (var f in e.Fields) { sb.Append(' ').Append(f.Key).Append('='); Val(sb, f.Value); }
+        }
+        public static void Val(StringBuilder sb, object v)
+        {
+            switch (v)
+            {
+                case null: sb.Append("null"); break;
+                case bool b: sb.Append(b ? "true" : "false"); break;
+                case int i: sb.Append(i.ToString(CultureInfo.InvariantCulture)); break;
+                case double d: sb.Append(NumStr(d)); break;
+                case string s: sb.Append(s); break;
+                case IReadOnlyList<int> li: sb.Append('['); for (int k = 0; k < li.Count; k++) { if (k > 0) sb.Append(','); sb.Append(li[k].ToString(CultureInfo.InvariantCulture)); } sb.Append(']'); break;
+                default: sb.Append(v.ToString()); break;
+            }
+        }
+    }
+
+    // The seeded generator from heroes.html (mulberry32): 32-bit integer maths, Math.imul semantics.
+    public sealed class Rng
+    {
+        int s;
+        public Rng(int seed) { s = seed; }
+        public double Next()
+        {
+            unchecked
+            {
+                s = s + 0x6D2B79F5;
+                int t = (s ^ (int)((uint)s >> 15)) * (1 | s);
+                t = (t + (t ^ (int)((uint)t >> 7)) * (61 | t)) ^ t;
+                return (uint)(t ^ (int)((uint)t >> 14)) / 4294967296.0;
+            }
+        }
+        public int State => s;
+    }
+}

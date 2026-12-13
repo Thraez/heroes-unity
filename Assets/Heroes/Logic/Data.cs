@@ -1,0 +1,219 @@
+// Heroes data: colours, rarities, the hero roster, the bosses, boosts, spell shapes, Lab switches and contracts.
+// Ported from the <script id="logic"> block of heroes.html (lane-game-vfx, branch heroes-vfx). Numbers must stay equal to
+// the JS ones: the parity test compares whole fights.
+using System.Collections.Generic;
+
+namespace Heroes.Logic
+{
+    public sealed class ColourDef { public string Name, Col; public ColourDef(string n, string c) { Name = n; Col = c; } }
+    public sealed class RarityDef { public string Name, Col; public int Cost; public RarityDef(string n, string c, int cost) { Name = n; Col = c; Cost = cost; } }
+
+    public sealed class SpDef
+    {
+        public string Name, Kind, Text;
+        public double Pow, Hit, Rest, Heal;
+        public SpDef Clone() => (SpDef)MemberwiseClone();
+    }
+
+    public sealed class HeroDef
+    {
+        public string Name, Passive, Want;
+        public int R;
+        public double Hp, Atk, Need;
+        public SpDef Sp;
+        public HeroDef Clone() { var h = (HeroDef)MemberwiseClone(); h.Sp = Sp.Clone(); return h; }
+    }
+
+    public sealed class SoloDef { public double Hp, Dmg; public int Par; }
+    public sealed class MegaDef { public string Name, Kind; public double Mul; public int T, Ice; public bool Hush; }
+
+    public sealed class BossDef
+    {
+        public string Name, Line, Rule, Body, Rim, Eye;
+        public int El, First, Turns, Par, PieceAt, Ice, Thaw, SlashThaw, HushMoves;
+        public string[] Traits, Pat, Pieces;
+        public SoloDef Solo;
+        public MegaDef Mega;
+        public double MegaBreak, Hp, Strike, Sweep, Frost, Slash, Rush, Grow, Drain, DrainAll, Spike;
+    }
+
+    public sealed class BoostDef { public string Key, Name, Text; public BoostDef(string k, string n, string t) { Key = k; Name = n; Text = t; } }
+    public sealed class ShapeDef { public string Key, Name, Short, Text; public double Heal, Hit, Shield; public int Wait; public int[][] Cells; }
+    public sealed class SwitchDef { public string Key, Name, Text; public SwitchDef(string k, string n, string t) { Key = k; Name = n; Text = t; } }
+    public sealed class WantDef { public string Short, Text; public WantDef(string s, string t) { Short = s; Text = t; } }
+
+    public static class Data
+    {
+        public static readonly ColourDef[] Cols = {
+            new ColourDef("Ember", "#ff6a4a"), new ColourDef("Tide", "#4aa8ff"), new ColourDef("Grove", "#5ad36c"),
+            new ColourDef("Sun", "#ffd24a"), new ColourDef("Dusk", "#b67bff"),
+        };
+        public static readonly RarityDef[] Rar = {
+            new RarityDef("Common", "#a7b0c2", 1), new RarityDef("Rare", "#5fb4ff", 2), new RarityDef("Epic", "#c07bff", 3), new RarityDef("Legendary", "#ffb02e", 4),
+        };
+        public const int Budget = 12;
+
+        static HeroDef H(string name, int r, double hp, double atk, double need, SpDef sp, string passive = null) =>
+            new HeroDef { Name = name, R = r, Hp = hp, Atk = atk, Need = need, Sp = sp, Passive = passive };
+        static SpDef S(string name, string kind, double hit, string text, double pow = 0, double rest = 0, double heal = 0) =>
+            new SpDef { Name = name, Kind = kind, Hit = hit, Pow = pow, Rest = rest, Heal = heal, Text = text };
+
+        // atk = the hit of a plain 3-match. need = bar size; a plain 3-match adds 1. sp.hit = the ability's hit, in ATKs.
+        public static readonly HeroDef[][] Heroes = {
+            new[] {
+                H("Pyra Flint", 0, 100, 28, 14, S("Kindle", "burn", 8, "Hits for #hitx, then the boss burns for #powx more over your next 4 moves.", pow: 40)),
+                H("Vessa Coalheart", 1, 115, 32, 16, S("Kiln Burst", "nuke", 31, "One huge hit: #hitx attack.")),
+                H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "revive", 13, "Raises fallen heroes at 70% health, heals the rest 40%. Hits for #hitx.", pow: 0.7, rest: 0.4)),
+            },
+            new[] {
+                H("Pell Shoreling", 0, 120, 24, 14, S("Siphon", "siphon", 16, "Hits for #hitx; every hero heals a tenth of the damage.", pow: 0.1)),
+                H("Mirel Tidecall", 1, 135, 26, 16, S("Undertow", "healx", 10, "Heals the team 8% for every Tide gem on the board. Hits for #hitx.", pow: 0.08)),
+                H("Oska Deepfang", 2, 120, 34, 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board, and the team heals 4% for each.", pow: 5, heal: 0.04)),
+            },
+            new[] {
+                H("Moss Tender", 0, 170, 20, 14, S("Rally", "rally", 8, "Fills every other hero's bar by 30%. Hits for #hitx.", pow: 0.3)),
+                H("Thorne Mossback", 1, 200, 22, 16, S("Bark Ward", "shield", 10, "Every hero gets a #pow point shield. Hits for #hitx.", pow: 65)),
+                H("Lio Briarshot", 2, 120, 30, 17, S("Overgrowth", "convert", 10, "Turns every gem of the most common other colour into Grove. Hits for #hitx.")),
+            },
+            new[] {
+                H("Dawn Kestrel", 0, 115, 26, 14, S("Glare", "stun", 10, "The boss's next attack waits #pow more moves. Hits for #hitx.", pow: 2)),
+                H("Sola Brightstep", 1, 120, 28, 16, S("Quickstep", "frenzy", 10, "Rush: #pow seconds of free swaps that do not count as moves, so the boss cannot attack. Hits for #hitx.", pow: 6)),
+                H("Garro Sunhammer", 3, 160, 34, 17, S("Sunforge", "forge", 18, "Rush: #pow seconds of free swaps that do not count as moves, and matches hit 50% harder. Hits for #hitx.", pow: 6)),
+                H("Orrin Stonevow", 1, 210, 18, 16, S("Bulwark", "selfshield", 8, "Puts an #pow shield on itself. Hits for #hitx. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 80), passive: "guard"),
+            },
+            new[] {
+                H("Vey Duskling", 0, 115, 30, 14, S("Shade Mark", "hex", 10, "The boss takes 50% more damage for #pow moves. Hits for #hitx.", pow: 4)),
+                H("Wren Gloamweaver", 1, 125, 28, 16, S("Eclipse", "ban", 10, "One colour stops falling for #pow swaps: a fallen hero's, else the lowest-rarity hero's (ties: lowest level, then lowest attack). Hits for #hitx.", pow: 8)),
+                H("Ione Duskward", 3, 110, 40, 17, S("Night Cut", "lastx", 21, "Hits for #hitx, plus up to #powx more as your team loses health.", pow: 80)),
+                H("Quill Marrow", 2, 120, 28, 15, S("Stash", "stash", 10, "Lifts one Dusk gem off the board into a stash slot. Tap any gem to drop it there; that counts as your move. Hits for #hitx.")),
+            },
+        };
+
+        // Step 5 wants (switch 'wants'): each hero has one trigger that charges its bar more.
+        public static readonly Dictionary<string, WantDef> Wants = new Dictionary<string, WantDef> {
+            { "big", new WantDef("matches of 4 or more (+50%)", "a match of 4 or more") }, { "hurt", new WantDef("allies getting hurt (+1)", "an ally taking damage") },
+            { "column", new WantDef("matches in its own column (+50%)", "a match in its own column") }, { "chain", new WantDef("chains, step 2 and up (+50%)", "a chain of 2 or more") },
+            { "special", new WantDef("blasts and prisms (+50%)", "a blast or prism shatter") }, { "ability", new WantDef("other abilities firing (+1.5)", "another hero firing") },
+        };
+        static readonly Dictionary<string, string> WantOf = new Dictionary<string, string> {
+            { "Pyra Flint", "chain" }, { "Vessa Coalheart", "big" }, { "Brann Ashward", "hurt" }, { "Pell Shoreling", "hurt" }, { "Mirel Tidecall", "column" },
+            { "Oska Deepfang", "big" }, { "Moss Tender", "ability" }, { "Thorne Mossback", "hurt" }, { "Lio Briarshot", "chain" }, { "Dawn Kestrel", "special" },
+            { "Sola Brightstep", "chain" }, { "Garro Sunhammer", "big" }, { "Vey Duskling", "ability" }, { "Wren Gloamweaver", "column" }, { "Ione Duskward", "hurt" },
+        };
+
+        static Data()
+        {
+            foreach (var col in Heroes) foreach (var h in col) h.Want = WantOf.TryGetValue(h.Name, out var w) ? w : null;
+        }
+
+        public static string SpText(HeroDef h) => h.Sp.Text.Replace("#hit", Js.NumStr(h.Sp.Hit)).Replace("#pow", Js.NumStr(h.Sp.Pow));
+
+        // A team is one pick per colour, or (colour, pick) pairs with freepick.
+        public static int TeamCost(TeamPick[] team)
+        {
+            int s = 0;
+            for (int c = 0; c < team.Length; c++) { var p = team[c]; s += p.IsPair ? Rar[Heroes[p.C][p.Pick].R].Cost : Rar[Heroes[c][p.Pick].R].Cost; }
+            return s;
+        }
+
+        public const int Run = 3;   // the three-in-a-row run uses the first three bosses; the fourth is a single fight only
+
+        public static readonly BossDef[] Bosses = {
+            new BossDef { Name = "The Hollow Colossus", El = 2, Line = "Slow, heavy strikes on whoever hurts it most.", Rule = "topdmg",
+                Traits = new[] { "Slow and heavy: one big strike every 4 moves, aimed at whoever dealt the most damage over the last 5 moves.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it." },
+                Solo = new SoloDef { Hp = 7200, Dmg = 2.3, Par = 70 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Hollow Crush", Kind = "strike", Mul = 3, T = 5 },
+                Hp = 10500, First = 5, Turns = 4, Strike = 15, Sweep = 9, Grow = 1.008, Drain = 0.15, Rush = 2, Par = 70, Pat = new[] { "strike", "strike", "sweep" },
+                PieceAt = 1, Pieces = new[] { "spike", "shell" }, Spike = 1.5, Body = "#2b2338", Rim = "#5b4a78", Eye = "#c25bff" },
+            new BossDef { Name = "The Rime Warden", El = 1, Line = "Freezes gems and whole columns so they cannot be swapped.",
+                Traits = new[] { "Freezes the board: frost ices four gems, and its slash freezes a whole column for 3 moves and hits the hero standing in it.", "Every 4th attack is Whiteout, a mega strike that also ices gems. Deal enough damage while it charges to break it." },
+                Solo = new SoloDef { Hp = 6400, Dmg = 3, Par = 62 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Whiteout", Kind = "strike", Mul = 3, T = 5, Ice = 4 },
+                Hp = 15000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Frost = 2.5, Ice = 4, Thaw = 5, Slash = 9, SlashThaw = 3, Rush = 2, Grow = 1.01, Drain = 0.15, Par = 100,
+                Pat = new[] { "strike", "frost", "slash", "sweep" }, PieceAt = 1, Pieces = new[] { "lock", "shell", "spike" }, Spike = 1.5, Body = "#1f3040", Rim = "#5aa7d6", Eye = "#bfe6ff" },
+            new BossDef { Name = "The Veil Tyrant", El = 3, Line = "Silences a hero and drains every bar.",
+                Traits = new[] { "Silences one hero, and its drain takes 40% of every hero's bar.", "Every 4th attack is Void Verdict, a mega strike that also silences its target. Deal enough damage while it charges to break it." },
+                Solo = new SoloDef { Hp = 5800, Dmg = 2.4, Par = 67 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Void Verdict", Kind = "strike", Mul = 3, T = 5, Hush = true },
+                Hp = 16000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Grow = 1.01, Drain = 0.2, DrainAll = 0.4, HushMoves = 3, Rush = 2, Par = 120,
+                Pat = new[] { "strike", "silence", "drain", "strike", "silence" }, PieceAt = 3, Pieces = new[] { "spike", "eye" }, Spike = 1, Body = "#331d2a", Rim = "#d0577f", Eye = "#ff9ac0" },
+            new BossDef { Name = "The Cinder Swarm", El = 0, Line = "Fast, light strikes and sweeps every 2 moves.",
+                Traits = new[] { "Fast and light: attacks every 2 moves with small strikes and sweeps.", "Every 4th attack is Wildfire, a mega sweep on the whole team. Deal enough damage while it charges to break it." },
+                Solo = new SoloDef { Hp = 7000, Dmg = 1.7, Par = 55 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Wildfire", Kind = "sweep", Mul = 3, T = 4 },
+                Hp = 14000, First = 3, Turns = 2, Strike = 8, Sweep = 5, Grow = 1.005, Drain = 0.1, Rush = 2, Par = 90, Pat = new[] { "strike", "sweep", "strike" },
+                PieceAt = 1, Pieces = new[] { "spike", "eye" }, Spike = 1.5, Body = "#3a2118", Rim = "#e0703a", Eye = "#ffc46b" },
+        };
+
+        public const int MegaEvery = 4;
+        public const double BrkFrac = 0.15, BrkAb = 0.1, BrkVuln = 1.5;
+        public const int BrkMoves = 2;
+
+        // Object.keys(BOOSTS) order matters: offers draw from it.
+        public static readonly BoostDef[] Boosts = {
+            new BoostDef("atk", "Sharpen", "All heroes hit 20% harder."), new BoostDef("heal", "Second wind", "Heal the team 40%."),
+            new BoostDef("moves", "Breather", "The boss's next attack waits 3 more moves."), new BoostDef("charge", "Overflow", "Every bar fills by half."),
+            new BoostDef("ward", "Ward", "Every hero gets a 60 point shield."), new BoostDef("chain", "Echo", "Chains give +30% a step instead of +15%."),
+        };
+
+        public static readonly Dictionary<string, ShapeDef> Shapes = new Dictionary<string, ShapeDef> {
+            { "square", new ShapeDef { Key = "square", Name = "Mend", Short = "heal 10%", Text = "A square of 4: heals that colour's hero 10% of its health.", Heal = 0.1, Cells = new[] { new[] { 0, 0 }, new[] { 1, 0 }, new[] { 0, 1 }, new[] { 1, 1 } } } },
+            { "L", new ShapeDef { Key = "L", Name = "Bolt", Short = "2x, wait 1", Text = "An L of 5: an extra 2x hit, and the boss waits one more move.", Hit = 2, Wait = 1, Cells = new[] { new[] { 0, 0 }, new[] { 0, 1 }, new[] { 0, 2 }, new[] { 1, 2 }, new[] { 2, 2 } } } },
+            { "T", new ShapeDef { Key = "T", Name = "Ward", Short = "shield 15", Text = "A T of 5 (or a plus): every hero gets a 15 point shield.", Shield = 15, Cells = new[] { new[] { 0, 0 }, new[] { 1, 0 }, new[] { 2, 0 }, new[] { 1, 1 }, new[] { 1, 2 } } } },
+        };
+
+        public static readonly SwitchDef[] LabSwitches = {
+            new SwitchDef("shapes", "Spell shapes", "Spell shapes: square heals, L hits, T shields"),
+            new SwitchDef("boosts", "Boosts", "Boost picks at half health and between bosses"),
+            new SwitchDef("revive", "Revive meter", "Revive meter: matches of a downed hero's colour revive it (12 fills it up)"),
+            new SwitchDef("swapcredit", "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)"),
+            new SwitchDef("freepick", "Free picks", "Free picks: any 5 of the 15 heroes, colours may repeat; heroes of one colour share its matches, and a colour nobody has makes a random hero attack"),
+            new SwitchDef("elements", "Elements", "Elements: Tide > Ember > Grove > Tide, Sun and Dusk beat each other; x1.5 on a boss you beat, x0.75 on one that beats you"),
+            new SwitchDef("wants", "Wants", "Wants: each hero has one trigger that charges its bar more (shown on the pick cards)"),
+            new SwitchDef("tapfire", "Tap to fire", "Tap to fire: a full bar waits, glowing, until you tap the hero (no move spent); drains and silences still wipe a held bar"),
+            new SwitchDef("teamup", "Team-up", "Team-up: abilities fired on the same move hit 25% harder per extra hero (15% with tap to fire); three or more add a joint finisher"),
+            new SwitchDef("break", "Break meter", "Break meter: strong-element damage and every ability fill it (with Elements off, ability damage only); full, the boss skips its next attack, takes +50% for 2 moves and a mega in progress is cancelled"),
+            new SwitchDef("pieces", "Boss pieces", "Boss pieces: the boss puts spikes (3-move fuse, then a heavy hit on the hero in that column), shells (two matches next to one crack it), eyes (the mega charges twice as fast) and locks on the board"),
+            new SwitchDef("fusion", "Special fusion", "Special fusion: swapping two special gems always works. Blast + blast clears a 3-wide cross, blast + prism turns every gem of the blast's colour into blasts, prism + prism clears the board"),
+            new SwitchDef("swapplaces", "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack"),
+            new SwitchDef("bonds", "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)"),
+            new SwitchDef("preview", "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned"),
+        };
+
+        public static readonly SwitchDef[] Contracts = {
+            new SwitchDef("sooner", "Boss acts sooner", "The boss acts one move sooner: every wait is one move shorter, never below 1"),
+            new SwitchDef("halfheal", "Heals do half", "Heals, revives and the heal boost do half"),
+            new SwitchDef("bench", "Bench your first hero", "The hero in the first slot sits out: you fight with four"),
+            new SwitchDef("bosshp", "Boss +30% health", "The boss has 30% more health"),
+        };
+        public const int ConMax = 2;
+        public const double ScoreBase = 100000;
+
+        // Elements: ElBeats[a] = the colour a beats. Sun and Dusk beat each other, so both ways are x1.5.
+        public static readonly int[] ElBeats = { 2, 0, 1, 4, 3 };
+        public static double ElMul(int hc, int bc) => ElBeats[hc] == bc ? 1.5 : ElBeats[bc] == hc ? 0.75 : 1;
+        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "shield", "burn", "nukex", "lastx", "healx", "siphon" };
+        public static bool IsAmtPow(string kind) => AmtPow.Contains(kind);
+
+        // A hero at a level and rank: base numbers are never changed.
+        public static HeroDef Scaled(HeroDef h, double stat, double ab, double need)
+        {
+            if (stat == 1 && ab == 1 && need == 1) return h;
+            var sp = h.Sp.Clone(); sp.Hit = JsMath.Round(sp.Hit * ab * 100) / 100; if (IsAmtPow(sp.Kind)) sp.Pow = JsMath.Round(sp.Pow * ab * 1000) / 1000;
+            var o = h.Clone(); o.Hp = JsMath.Round(h.Hp * stat); o.Atk = h.Atk * stat; o.Need = h.Need * need; o.Sp = sp;
+            return o;
+        }
+
+        // Step 6 team-up: abilities fired on the same move combine.
+        public static double TeamupAuto = 0.25, TeamupTap = 0.15, TeamupFinisher = 4;
+        public static readonly double[] BoostAt = { 0.5 };
+        public const double RevNeed = 12;
+        public const int Gemc = 5;
+        public const double Cine = 1.2, CineHit = 0.3;
+        public const int MinPlays = 3;
+        public const double TickS = 1.6;
+        public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2;
+        public const double ShellCharge = 2;
+
+        // Bonds: each hero names the same-rank hero of the next colour as its partner.
+        public static HeroDef PartnerOf(int c, int p) { var row = Heroes[(c + 1) % 5]; return p < row.Length ? row[p] : row[p % 3]; }
+
+        public static readonly string[] FeatTxt = { "Win without this hero falling", "Fire this ability 3 times in a win", "Land the killing blow with this ability" };
+    }
+}
