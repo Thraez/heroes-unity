@@ -1,0 +1,61 @@
+using System.Collections.Generic;
+using System.Text;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Heroes.Logic;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// "Pick a boss": one button per boss (name in its colour, an element tag when Elements is on, its line, its two trait lines and
+    /// a strong and weak line when Elements is on) and "All three in a row". Choosing one opens the team screen.
+    /// </summary>
+    public sealed class BossSelectScreen : MenuScreen
+    {
+        RectTransform list; ScrollRect scroll;
+        public BossSelectScreen(HeroesApp app) : base(app) { }
+
+        public override void Build(RectTransform frame)
+        {
+            MakeModal(frame, "BossSelect", "Pick a boss", true);
+            Muted(Card, "Fight one boss, or all three in a row. Open the Lab below to switch on elements and set hero level and rank.");
+            list = ScrollArea(out scroll);
+            UiKit.Button(Card, "Lab and advanced", T, false, () => app.OpenLab());
+            Rebuild();
+        }
+
+        /// <summary>"Strong: Tide and Sun hit x1.5. Weak: Ember hit x0.75." as the HTML writes it.</summary>
+        public static string StrongWeak(BossDef d)
+        {
+            string Names(double f) { var l = new List<string>(); for (int c = 0; c < Data.Cols.Length; c++) if (Data.ElMul(c, d.El) == f) l.Add(Data.Cols[c].Name); return string.Join(" and ", l); }
+            string weak = Names(0.75);
+            return "Strong: " + Names(1.5) + " hit x1.5" + (weak.Length > 0 ? ". Weak: " + weak + " hit x0.75." : ".");
+        }
+
+        public void Rebuild()
+        {
+            if (list == null) return;
+            float y = list.anchoredPosition.y;
+            UiKit.Clear(list);
+            bool el = Store.GetBool("elements");
+            for (int i = 0; i < Data.Bosses.Length; i++)
+            {
+                int idx = i; var d = Data.Bosses[i];
+                var sb = new StringBuilder();
+                sb.Append("<b>").Append(UiKit.Tint(d.Name, T.BossName(i))).Append("</b>");
+                if (el) sb.Append("   <size=75%><b>").Append(UiKit.Tint(Data.Cols[d.El].Name.ToUpperInvariant(), T.Element(d.El))).Append("</b></size>");
+                sb.Append("\n<size=").Append(T.fontHelp).Append(">").Append(UiKit.Tint(d.Line, T.textMuted));
+                foreach (var tr in d.Traits) sb.Append('\n').Append(UiKit.Tint(tr, T.textMuted));
+                if (el) sb.Append('\n').Append(UiKit.Tint(StrongWeak(d), T.textMuted));
+                sb.Append("</size>");
+                var b = UiKit.Button(list, sb.ToString(), T, false, () => app.ChooseBoss(idx.ToString()), T.rowHeight, T.fontBody, TextAlignmentOptions.TopLeft);
+                if (el) b.edge.color = T.Element(d.El);
+            }
+            var run = UiKit.Button(list, "<b>All three in a row</b>\n<size=" + T.fontHelp + ">" + UiKit.Tint("The full run: the Colossus, the Warden and the Tyrant, one after another.", T.textMuted) + "</size>",
+                T, false, () => app.ChooseBoss("run"), T.rowHeight, T.fontBody, TextAlignmentOptions.TopLeft);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(list);
+            list.anchoredPosition = new Vector2(0, y);
+        }
+    }
+}

@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+using Heroes.Logic;
+
+namespace Heroes.Presentation
+{
+    /// <summary>The daily fight for one date: its label, seed and team (one pick index per colour).</summary>
+    public sealed class DayInfo
+    {
+        public string Ds; public int Seed; public int[] Team;
+    }
+
+    /// <summary>Daily fight, random teams and the result text, ported from heroes.html (dayInfo, randomTeam, randomFree, dailyText).</summary>
+    public static class DailyFight
+    {
+        /// <summary>Today's fight, from the local date.</summary>
+        public static DayInfo Today() { return For(DateTime.Now); }
+
+        /// <summary>The same date always gives the same seed and team. FNV-1a over the digits of YYYY-MM-DD, then a seeded team roll.</summary>
+        public static DayInfo For(DateTime date)
+        {
+            string ds = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            uint h = 2166136261u;
+            foreach (char ch in ds) if (ch != '-') { h ^= ch; h = unchecked(h * 16777619u); }
+            int seed = (int)(h % 1000000000u) + 1;
+            var r = new Rng(seed ^ 0x5bd1e995);
+            int n = 0; int[] t;
+            do
+            {
+                t = new int[5];
+                for (int i = 0; i < 5; i++) t[i] = (int)(r.Next() * 3);
+            } while ((Cost(t) > Data.Budget || Cost(t) < Data.Budget - 2) && n++ < 1000);
+            return new DayInfo { Ds = ds, Seed = seed, Team = t };
+        }
+
+        public static int Cost(int[] picks) { return Data.TeamCost(TeamPick.Picks(picks)); }
+
+        /// <summary>A normal team: one pick per colour with team power 10 to 12.</summary>
+        public static int[] RandomTeam()
+        {
+            int[] t;
+            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = UnityEngine.Random.Range(0, 3); }
+            while (Cost(t) > Data.Budget || Cost(t) < Data.Budget - 2);
+            return t;
+        }
+
+        /// <summary>A free-pick team: five different heroes out of all of them, as (colour, pick) pairs.</summary>
+        public static int[][] RandomFree()
+        {
+            var all = new List<int[]>();
+            for (int c = 0; c < Data.Heroes.Length; c++) for (int p = 0; p < Data.Heroes[c].Length; p++) all.Add(new[] { c, p });
+            for (int i = all.Count - 1; i > 0; i--) { int j = UnityEngine.Random.Range(0, i + 1); var tmp = all[i]; all[i] = all[j]; all[j] = tmp; }
+            return all.GetRange(0, 5).ToArray();
+        }
+    }
+
+    /// <summary>The text of the results screen and the copied daily line. Scores, stars and feats come from the rules (Game, Rules.FeatsEarned).</summary>
+    public static class FightText
+    {
+        public static string Num(double v) { return v.ToString("0.####", CultureInfo.InvariantCulture); }
+
+        public static string MmSs(double t) { int s = (int)Math.Floor(t); return (s / 60) + ":" + (s % 60).ToString("00", CultureInfo.InvariantCulture); }
+
+        /// <summary>Stars for the clipboard text, always the real star glyphs.</summary>
+        public static string StarGlyphs(int n) { return new string('\u2605', Math.Max(0, n)) + new string('\u2606', Math.Max(0, 3 - n)); }
+
+        public static string Header(Game g)
+        {
+            if (g.single) return g.won ? g.boss.D.Name + " is down in " + g.made + " moves" : "Your team fell to " + g.boss.D.Name;
+            return g.won ? "All three bosses down in " + g.made + " moves" : "Your team fell to boss " + (g.stage + 1) + " of " + Data.Run;
+        }
+
+        public static string Summary(Game g)
+        {
+            if (g.won) return g.specials + " abilities fired. " + Rules.Living(g).Count + "/5 heroes standing. " + MmSs(g.t) + " on the clock.";
+            int left = (int)Math.Ceiling(100 * g.boss.Hp / g.boss.Max);
+            return g.boss.D.Name + " had " + left + "% left after " + g.made + " moves.";
+        }
+
+        /// <summary>The line to copy after a daily fight.</summary>
+        public static string DailyText(DayInfo day, Game g, IEnumerable<string> labOn)
+        {
+            var sb = new StringBuilder("Heroes daily ").Append(day.Ds).Append(": ");
+            sb.Append(g.won ? "won in " + g.made + " moves" : "fell to boss " + (g.stage + 1) + " after " + g.made + " moves");
+            sb.Append(", best hit ").Append(Num(g.bestHit)).Append(", ").Append(StarGlyphs(g.stars));
+            var on = new List<string>(labOn ?? new string[0]);
+            if (on.Count > 0) sb.Append(" (lab: ").Append(string.Join(", ", on)).Append(')');
+            sb.Append('\n');
+            string[] sq = { "\U0001F7E5", "\U0001F7E6", "\U0001F7E9", "\U0001F7E8", "\U0001F7EA" };
+            foreach (var h in g.team) sb.Append(h.Hp > 0 ? sq[Mathf.Clamp(h.C, 0, 4)] : "\u2B1B");
+            return sb.ToString();
+        }
+
+        /// <summary>The stat block under the results header (rich text), as heroes.html showRecords writes it.</summary>
+        public static string Stats(Game g, UiTheme t, BestUpdate u, IList<string> feats, IList<string> fresh)
+        {
+            string nb(bool f) => f ? "  " + UiKit.Tint("new best", t.accent) : "";
+            var sb = new StringBuilder();
+            if (g.won)
+            {
+                sb.Append("Score ").Append(Num(g.score)).Append(nb(u.NewScore));
+                if (g.nCon > 0) sb.Append(" (").Append(g.nCon).Append(g.nCon > 1 ? " contracts" : " contract").Append(", +").Append(25 * g.nCon).Append("%)");
+                sb.Append("\nStars ").Append(UiKit.Tint(t.Stars(g.stars), t.accent)).Append(nb(u.NewStars)).Append("\n<size=80%>").Append(UiKit.Tint("win, no hero down, " + g.par + " moves or fewer", t.textMuted)).Append("</size>");
+                sb.Append("\nMoves ").Append(g.made).Append(nb(u.NewMoves)).Append('\n');
+            }
+            sb.Append("Biggest hit ").Append(Num(g.bestHit)).Append(nb(u.NewHit)).Append("\nLongest chain ").Append(g.maxChain).Append(nb(u.NewChain));
+            if (feats.Count > 0)
+            {
+                sb.Append("\nFeats: ").Append(string.Join(", ", feats));
+                if (fresh.Count > 0) sb.Append(" (new: ").Append(string.Join(", ", fresh)).Append(')');
+            }
+            var b = u.Best;
+            sb.Append("\n<size=80%>").Append(UiKit.Tint("Best for this team: " + (b.Score > 0 ? "score " + Num(b.Score) + ", " : "") + (b.Stars > 0 ? t.Stars(b.Stars) + ", " : "") + (b.Moves > 0 ? b.Moves + " moves, " : "") + "hit " + Num(b.Hit) + ", chain " + b.Chain, t.textMuted)).Append("</size>");
+            return sb.ToString();
+        }
+    }
+}
