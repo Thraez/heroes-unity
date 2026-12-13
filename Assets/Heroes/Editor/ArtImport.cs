@@ -31,7 +31,18 @@ namespace Heroes.Editor
                 Directory.CreateDirectory(PortraitDir);
                 Copy($"{Src}/{slug}.png", $"{PortraitDir}/{slug}.png");
             }
-            Directory.CreateDirectory(BossDir);
+            Rebuild();
+        }
+
+        /// <summary>
+        /// Imports whatever art is already in Art/Cutscenes, Art/Portraits and Art/Bosses (sprite settings) and rebuilds the
+        /// library, without copying from lane-game-vfx. An art inbox calls this after routing its files, so inbox hero
+        /// files are never overwritten. Boss slots match docs/boss-chatgpt-messages.md: Art/Bosses/slug/slug.png (bust),
+        /// slug-splash, -cutin, -figure, -fx, -bg, -break.
+        /// </summary>
+        public static void Rebuild()
+        {
+            Directory.CreateDirectory(BossDir); Directory.CreateDirectory(CutDir); Directory.CreateDirectory(PortraitDir);
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
             // 2. import settings
@@ -55,8 +66,9 @@ namespace Heroes.Editor
             {
                 var slug = Path.GetFileName(dir);
                 var e = new HeroArtLibrary.Entry { slug = slug };
-                e.bg = Load($"{dir}/{slug}-bg.png"); e.figure = Load($"{dir}/{slug}-figure.png"); e.broken = Load($"{dir}/{slug}-broken.png");
+                e.bg = Load($"{dir}/{slug}-bg.png"); e.figure = Load($"{dir}/{slug}-figure.png"); e.broken = Load($"{dir}/{slug}-break.png");
                 e.cutin = Load($"{dir}/{slug}-cutin.png"); e.fx = Load($"{dir}/{slug}-fx.png");
+                e.splash = Load($"{dir}/{slug}-splash.png"); e.bust = Load($"{dir}/{slug}.png");
                 lib.bosses.Add(e);
             }
             EditorUtility.SetDirty(lib);

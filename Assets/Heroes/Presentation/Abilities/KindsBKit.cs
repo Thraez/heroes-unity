@@ -1,0 +1,87 @@
+using Heroes.Logic;
+using Heroes.VFX;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Heroes.Presentation.Abilities
+{
+    /// <summary>
+    /// Small shared pieces for the support storyboards (healx, shield, selfshield, rally, revive, frenzy, forge): who is
+    /// standing, card geometry, a rising plus glyph, a light pillar, and child images for composed props.
+    /// </summary>
+    static class KindsBKit
+    {
+        /// <summary>Card body size in play px (HeroesGame builds each card 192 x 470 centred on <see cref="HeroesFx.Card"/>).</summary>
+        public static readonly Vector2 CardSize = new Vector2(192, 470);
+        /// <summary>Offsets from the card centre to the charge bar and the health bar.</summary>
+        public static readonly Vector2 ChargeBar = new Vector2(0, 60), HpBar = new Vector2(0, 120);
+
+        public static bool Standing(Game g, int i) => i >= 0 && i < g.team.Length && !g.team[i].Bench && g.team[i].Hp > 0;
+        public static bool Downed(Game g, int i) => i >= 0 && i < g.team.Length && !g.team[i].Bench && g.team[i].Hp <= 0;
+
+        /// <summary>A child image under a group, centred, for props built from several sprites.</summary>
+        public static Image Child(RectTransform parent, FxShape? shape, Vector2 pos, Vector2 size, Color col, Material mat, float rot = 0)
+        {
+            var go = new GameObject("part", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos; rt.sizeDelta = size; rt.localRotation = Quaternion.Euler(0, 0, rot);
+            var img = go.GetComponent<Image>(); img.sprite = shape.HasValue ? FxTex.Get(shape.Value) : null; img.color = col; img.material = mat; img.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>A plus glyph that pops, drifts up and fades (heal read). Effect clock unless <paramref name="real"/>.</summary>
+        public static FxItem Plus(Vector2 at, Color col, float size, float life = 0.45f, float rise = 90, float delay = 0, float intensity = 2.5f, bool real = false)
+        {
+            var S = FxStage.I; if (S == null) return null;
+            var g = S.Group(FxLayer.Impact, at, life, null, delay, real);
+            var h = Child(g.rt, null, Vector2.zero, new Vector2(size, size * 0.3f), Fx.Hdr(col, 0), FxMat.Add(intensity));
+            var v = Child(g.rt, null, Vector2.zero, new Vector2(size * 0.3f, size), Fx.Hdr(col, 0), FxMat.Add(intensity));
+            g.tick = (it, p) =>
+            {
+                float pop = Ease.OutBack(Ease.Win(p, 0, 0.25f), 2.2f);
+                it.rt.anchoredPosition = at + Vector2.up * rise * Ease.OutCubic(p);
+                it.rt.localScale = Vector3.one * Mathf.Max(0.01f, pop);
+                float a = 1 - Ease.InQuad(Ease.Win(p, 0.55f, 1));
+                h.color = v.color = Fx.Hdr(col, a);
+            };
+            return g;
+        }
+
+        /// <summary>A vertical light pillar that shoots up from <paramref name="foot"/> and thins out.</summary>
+        public static FxItem Pillar(Vector2 foot, Color col, float w, float h, float life = 0.4f, float intensity = 2.5f, float delay = 0, bool real = false)
+        {
+            var S = FxStage.I; if (S == null) return null;
+            return S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), foot, new Vector2(w, 10), Fx.Hdr(col, 0), FxMat.Add(intensity), life, (it, p) =>
+            {
+                float grow = Ease.OutCubic(Ease.Win(p, 0, 0.35f));
+                float thin = 1 - 0.7f * Ease.InQuad(Ease.Win(p, 0.4f, 1));
+                it.rt.sizeDelta = new Vector2(w * thin, h * grow);
+                it.rt.anchoredPosition = foot + Vector2.up * h * grow * 0.5f;
+                it.img.color = Fx.Hdr(col, col.a * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
+            }, delay, real);
+        }
+
+        /// <summary>A bright frame around a card (four bars), flaring then fading. Owned by the shot when given.</summary>
+        public static FxItem CardFrame(int slot, Color col, float life = 0.45f, float intensity = 3f, float thick = 8, float delay = 0, bool real = true)
+        {
+            var S = FxStage.I; if (S == null) return null;
+            var c = HeroesFx.Card(slot); var sz = CardSize;
+            var g = S.Group(FxLayer.Impact, c, life, null, delay, real);
+            var bars = new[]
+            {
+                Child(g.rt, null, new Vector2(0, sz.y / 2), new Vector2(sz.x + thick, thick), Fx.Hdr(col, 0), FxMat.Add(intensity)),
+                Child(g.rt, null, new Vector2(0, -sz.y / 2), new Vector2(sz.x + thick, thick), Fx.Hdr(col, 0), FxMat.Add(intensity)),
+                Child(g.rt, null, new Vector2(sz.x / 2, 0), new Vector2(thick, sz.y + thick), Fx.Hdr(col, 0), FxMat.Add(intensity)),
+                Child(g.rt, null, new Vector2(-sz.x / 2, 0), new Vector2(thick, sz.y + thick), Fx.Hdr(col, 0), FxMat.Add(intensity)),
+            };
+            g.tick = (it, p) =>
+            {
+                float a = Ease.Bump(p, 0.15f);
+                it.rt.localScale = Vector3.one * (1 + 0.06f * (1 - Ease.OutCubic(p)));
+                foreach (var b in bars) b.color = Fx.Hdr(col, col.a * a);
+            };
+            return g;
+        }
+    }
+}

@@ -163,7 +163,7 @@ namespace Heroes.Presentation
                 case "bossatk":
                     {
                         string kind = e.Str("kind"); int target = e.Int("target"); bool sweep = e.Bool("sweep");
-                        bool mega = G.boss.Kind == "mega" || kind == "mega";
+                        bool mega = kind == "mega";   // g.boss.Kind is already the next planned attack here
                         float land = Boss.Attack(kind, target, sweep, mega);
                         attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = 0.045f; attackTarget = target;
                         attackWeight = mega || kind == "slash" ? 2 : 1;
