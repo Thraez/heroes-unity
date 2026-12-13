@@ -481,6 +481,24 @@ namespace Heroes.Presentation
             else if (pk == "shell") ch.shellN.text = p.N == 1 ? "x1" : "x2";
         }
 
+        // Idle motion and accent from the hero's Inspector asset (HeroAsset bob, breathe, accent). Still when down or
+        // with reduced motion on; the portrait's rest position is read once from the card layout.
+        readonly Vector2[] portraitRest = new Vector2[N]; readonly bool[] portraitRestSet = new bool[N];
+        void HudIdle(int i, Hero h, HeroView v, bool down)
+        {
+            var ha = HeroesCatalog.I != null ? HeroesCatalog.I.Hero(h.Name) : null;
+            if (v.ability != null) v.ability.color = ha != null ? Color.Lerp(new Color(0.85f, 0.88f, 0.95f), ha.accent, 0.45f) : new Color(0.85f, 0.88f, 0.95f);
+            if (v.portrait == null) return;
+            var rt = v.portrait.rectTransform;
+            if (!portraitRestSet[i]) { portraitRest[i] = rt.anchoredPosition; portraitRestSet[i] = true; }
+            bool still = down || ha == null || (fxFeel != null && fxFeel.reducedMotion);
+            float t = Time.time * (ha != null ? ha.bobSpeed : 0f) * 2f * Mathf.PI + i * 1.3f;
+            float bob = still ? 0f : ha.bobAmplitude * Mathf.Sin(t);
+            float br = still ? 1f : 1f + ha.breatheScale * Mathf.Sin(t * 0.5f);
+            rt.anchoredPosition = portraitRest[i] + new Vector2(0, bob);
+            rt.localScale = new Vector3(br, br, 1);
+        }
+
         void HudHero(int i, Hero h, HeroView v, bool down, bool hush, Shown sh)
         {
             var hh = heroHud[i]; if (hh == null) return;
@@ -494,6 +512,7 @@ namespace Heroes.Presentation
             // down: red cross and grey portrait
             hh.cross.SetActive(down);
             if (v.portrait != null) v.portrait.color = down ? new Color(0.4f, 0.4f, 0.4f, 0.55f) : new Color(1, 1, 1, 0.55f);
+            HudIdle(i, h, v, down);
             // health bar, or the revive bar on a downed card when revive is on
             if (down && g.lab.revive)
             {

@@ -38,10 +38,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Cutscene preview buttons** for the Dev section: waiting on a preview hook in the cutscene director.
 - **Piece overlays** show from the moment the rules place a piece, a little before the boss's placement beat lands
   (no reveal hook in `HeroesFx` yet).
-- **Unread Inspector fields**: `BossAsset` colours (body, rim, accent, core) and `HeroAsset` accent and idle motion
-  (bob, breathe) are not read by the game; boss views use `HeroesPalette`. Wire them or remove them.
-- **Duplicate boss tap**: both `HeroesApp` (opens boss info) and `HeroesGame.Input` (`BossTapped`, unused) add a boss
-  tap area. Keep one.
+- **Unread Inspector fields**: `BossAsset` colours (body, rim, accent, core) are not read yet; boss views use
+  `HeroesPalette`. (`HeroAsset` accent, bob and breathe now drive the card portrait idle and ability label; the drag
+  threshold is `HeroesFeel.dragCells`.)
 - **Overlaps to tidy**: the boss target marker ("STRIKE") sits on the next-gem preview pill of its slot; the boss
   line is drawn over the lower boss art. Seen in `_run/fx/menu-5-fight.png`.
 - **Art inbox** compiles but has not had a real file dropped through it yet.

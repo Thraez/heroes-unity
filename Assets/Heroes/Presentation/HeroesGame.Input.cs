@@ -8,12 +8,10 @@ namespace Heroes.Presentation
 {
     /// <summary>
     /// Fight input: swap by tap or drag, the boss-attack input gate and its held swap, blocked messages, stash drop,
-    /// tap hero to fire, swap places drag and boss tap. Ports heroes.html 2350-2390 and 963 (parity-checklist section 3).
+    /// tap hero to fire, swap places drag. Ports heroes.html 2350-2390 and 963 (parity-checklist section 3).
     /// </summary>
     public sealed partial class HeroesGame
     {
-        /// <summary>Raised when the boss area is tapped. HeroesApp opens boss info from it.</summary>
-        public event System.Action BossTapped;
 
         // Gate open time after the boss event starts (seconds), from FX_T in heroes.html 790-799 and vfx-spec section 4.
         // Piece placing and the mega fizzle never gate.
@@ -34,7 +32,6 @@ namespace Heroes.Presentation
 
         const float SwapHoldLife = 1.5f;     // a held swap is dropped after this long
         const float PlacesDragPx = 12f;      // swap places: screen px a press on a card must travel
-        const float DragCells = 0.45f;       // swipe: fraction of a cell pitch (HTML 2362)
 
         float gateUntil;                     // real time (FxClock.RealT) when the boss beat opens input
         bool heldOn; int heldA, heldB; float heldT;
@@ -120,7 +117,8 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Swipe length in screen px: 0.45 of a cell, measured on screen so it holds at any resolution.</summary>
-        float DragPx => DragCells * CellPitch * (play != null ? Mathf.Abs(play.lossyScale.x) : 1f);
+        float DragPx => (feel != null ? feel.dragCells : 0.45f) * CellPitch   // swipe: share of a cell pitch (HTML 2362)
+             * (play != null ? Mathf.Abs(play.lossyScale.x) : 1f);
 
         void CellDragged(int i, Vector2 total)
         {
@@ -149,7 +147,7 @@ namespace Heroes.Presentation
 
         // ---------------------------------------------------------------- heroes and boss
 
-        /// <summary>Adds the pointer handlers on the hero cards and a boss tap area, and the per-frame pump. Safe to call twice; CellInput.Start calls it, so the lead does not have to.</summary>
+        /// <summary>Adds the pointer handlers on the hero cards (the boss tap that opens boss info lives in HeroesApp), and the per-frame pump. Safe to call twice; CellInput.Start calls it, so the lead does not have to.</summary>
         public void EnsureInput()
         {
             if (inputBuilt || play == null || heroes[0] == null || heroes[0].bg == null) return;
@@ -160,12 +158,6 @@ namespace Heroes.Presentation
                 v.bg.raycastTarget = true;
                 var hi = v.bg.gameObject.AddComponent<HeroInput>(); hi.owner = this; hi.slot = i;
             }
-            var go = new GameObject("BossTap", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            var rt = (RectTransform)go.transform; rt.SetParent(play, false);
-            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = Vector2.zero;
-            rt.anchoredPosition = new Vector2(40, 1650); rt.sizeDelta = new Vector2(1000, 700);
-            var im = go.GetComponent<Image>(); im.color = new Color(0, 0, 0, 0); im.raycastTarget = true;
-            go.AddComponent<BossInput>().owner = this;
             gameObject.AddComponent<InputPump>().owner = this;
         }
 
@@ -192,23 +184,11 @@ namespace Heroes.Presentation
             else if (g.lab.tapfire && Mathf.Abs(upPos.x - pressPos.x) <= PlacesDragPx) Rules.FireHero(g, from);
         }
 
-        void BossReleased()
-        {
-            if (g == null || g.over || g.offer != null || g.cine != null) return;
-            BossTapped?.Invoke();
-        }
-
         sealed class HeroInput : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         {
             public HeroesGame owner; public int slot; Vector2 down;
             public void OnPointerDown(PointerEventData e) { down = e.position; }
             public void OnPointerUp(PointerEventData e) { owner.HeroReleased(slot, down, e.position); }
-        }
-
-        sealed class BossInput : MonoBehaviour, IPointerClickHandler
-        {
-            public HeroesGame owner;
-            public void OnPointerClick(PointerEventData e) { owner.BossReleased(); }
         }
 
         sealed class InputPump : MonoBehaviour
