@@ -34,20 +34,24 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Open
 
-- **Fast effects** does nothing yet: Unity only has the short 1.2 s cutscene. `HeroesGame.FastFx` is there for the
-  cutscene director to read once a long version exists.
-- **Cutscene preview buttons** for the Dev section: waiting on a preview hook in the cutscene director.
-- **Piece overlays** show from the moment the rules place a piece, a little before the boss's placement beat lands
-  (no reveal hook in `HeroesFx` yet).
-- **Unread Inspector fields**: `BossAsset` colours (body, rim, accent, core) are not read yet; boss views use
-  `HeroesPalette`. (`HeroAsset` accent, bob and breathe now drive the card portrait idle and ability label; the drag
-  threshold is `HeroesFeel.dragCells`.)
-- **Overlaps to tidy**: the boss target marker ("STRIKE") sits on the next-gem preview pill of its slot; the boss
-  line is drawn over the lower boss art. Seen in `_run/fx/menu-5-fight.png`.
-- **Free-pick name labels** on cards are not drawn (cards always show the full name).
-- **Release-quality content**: one Rare hero per element and The Hollow Colossus finished with art, kit, cutscene,
-  idle and hit/cast effects. Painted art for Mirel Tidecall, Sola Brightstep, Wren Gloamweaver and the bosses comes
-  from ChatGPT (`docs/rare-heroes-chatgpt-messages.md`, `docs/boss-chatgpt-messages.md`).
+Closed on 14 Dec (part 6): HUD status line, boost modal wording, reason and click guard, pause gate and Fast effects
+switches, free-pick short names, preview row above the board (off by default, Lab only), fixed 1/60 rules loop, the
+full-mode cutscene hold like the HTML (0.9 s lead-in, 0.3 s after the hit; Fast effects turns it off), fusion effect,
+cutscene preview buttons, piece overlay reveal, painted Hollow Colossus in the fight (figure, break pose, dimmed
+backdrop, mega cutin band). Windows playtest build: `-executeMethod Heroes.Editor.PlayerBuild.Windows` writes
+`Builds/Windows/Heroes.exe`.
+
+Still open against the HTML:
+- **Hero busts**: 5 of 17 heroes have art (the five Rares); the rest show an initial. Art work, not code.
+- **Boss art**: only The Hollow Colossus has painted art; Rime Warden, Veil Tyrant and Cinder Swarm are code-drawn
+  until the ChatGPT art lands (`ArtImport.Rebuild` after copying into `Art/Bosses/<slug>/`).
+- **Boss hp bar position**: in the boss panel, the HTML has it in the top row. Cosmetic.
+- **OS reduced motion** is not read; the setting works.
+- **Debug only**: `?fxslow`, `?fxdebug` have no Unity version.
+- **Unread Inspector fields**: `BossAsset` colours; boss views use `HeroesPalette`.
+- **Cutscene director gaps**: no finisher hold extension (Unity has no finisher beat), `nextboss`/`over` events are not
+  deferred to the cutscene end, previews do not lock input.
+- **Effects polish**: impact-frame strokes faint, Cinder moths small, the Colossus `-fx` image unused.
 
 ## Waiting on the user
 
