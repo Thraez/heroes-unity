@@ -266,12 +266,13 @@ namespace Heroes.Presentation
             // speed lines toward the band, in element colour
             s.Own(Fx.SpeedLines(FxLayer.CineBack, BandCentre, s.core, 22, 0.55f, 420, 1500, 2.2f, 0.05f));
 
-            if (band) BuildBand(s);
+            if (band) { BuildBand(s); CutinBeat.Build(s); }
             BuildNameCard(s);
         }
 
         void BuildBand(CineShot s)
         {
+            float lead = CutinBeat.Lead(s);   // the eyes close-up plays first, then this band slides in
             bool fromLeft = s.slot <= 2;
             var go = new GameObject("CineBand", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Mask));
             var rt = (RectTransform)go.transform; rt.SetParent(S.Layer(FxLayer.CineMid), false);
@@ -335,7 +336,7 @@ namespace Heroes.Presentation
             {
                 if (rt == null) return;
                 // slide in 0.03..0.42 with a little overshoot, drift, then wipe shut 0.6..0.7
-                float k = Ease.OutBack(s.Win(0.03f, 0.42f), 1.2f);
+                float k = Ease.OutBack(s.Win(0.03f + lead, 0.42f), 1.2f);
                 float drift = s.t * 40f;
                 float x = Mathf.LerpUnclamped(BandCentre.x + dir * 1800, BandCentre.x, k) - dir * drift;
                 rt.anchoredPosition = new Vector2(x, BandCentre.y);
