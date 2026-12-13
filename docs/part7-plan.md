@@ -4,6 +4,17 @@ Written 14 Dec 2026 on main at a1af7ae. Target: Unity Editor Play mode (no stand
 whole game plays as well as the HTML did, with all settings and design plans, organized so they can edit it themselves,
 done in one workflow without slow test loops.
 
+## Start here (15 Dec)
+
+1. Get the user's answers to the decisions in section 7 (defaults are written into the script).
+2. Step 0 (section 4): extend `Tools/fxcheck/check.sh` to compile `Heroes.Editor` and both test assemblies, run it on main,
+   commit. The worker briefs say check.sh covers those, so this must land first.
+3. Close the Unity Editor; tell any session working in this checkout.
+4. Run the workflow: `Workflow({ scriptPath: "C:/Users/pvpro/Documents/heroes-unity/docs/part7/workflow.js" })`, or with
+   `args: { decisions: { D2: "full", D3: "feed", D4: true, D5: "keep", D6: "drop", D7: true } }` changed to the user's answers.
+5. After it returns: judge the PNGs in `_run/fx/`, one fix round, commit new `.meta` files and assets by path, update
+   `State.md` and `docs/parity-checklist.md`.
+
 The full sweep tables, with `heroes.html:LINE` and Unity `path:LINE` evidence for every row, are in `docs/part7/`:
 `sweep-menus-settings.md`, `sweep-fight-hud.md`, `sweep-effects.md`, `sweep-editability.md`. This file is the summary
 and the plan. Four Sonnet readers wrote the sweeps from code only (no Unity run); the rows marked unverified need a
@@ -71,7 +82,13 @@ Track letters point to section 3.
 - Adaptive low-effects mode, `?fxslow`, `?fxdebug`, `?gate=timed`: debug tools.
 - Top-bar Team button: reachable through pause, "Change team".
 - Daily copy text lists Lab switches in a fixed order. Cosmetic.
-- Standalone Windows build shows a blank fight. Out of scope (Editor play is fine).
+- Standalone Windows build is broken. Set aside by the user on 14 Dec ("ignore the playtest build not working"); Editor
+  play is the target. What a dev build from a1af7ae showed, for whoever picks it up: run
+  `Builds/Windows/Heroes.exe -heroes-selftest <folder> -logFile <file>` (`Presentation/PlayerSelfTest.cs` clicks boss
+  select, team pick and Fight with a virtual mouse, shoots each step and logs a canvas diagnosis). Clicks work and it
+  reaches team pick, but after Fight `HeroesGame.Started` stays false, and 114 of 380 TMP texts have no font and no
+  material (the pause screen's buttons among them). Suspects: TMP texts built before `TMP_Settings` loads in a player,
+  and the fight start path (`FightHostAdapter` pendingStart waits on `game.Started`). Not investigated further.
 
 ## 2. Editability changes
 
@@ -154,6 +171,13 @@ Contracts, so parallel tracks never need each other's code to compile:
   `Heroes.Editor` (against `UnityEditor.dll`) and the two test assemblies (against the NUnit and TestRunner DLLs in
   `Library/`). Today it compiles only `VFX/` and `Presentation/`, so T7's launcher, all of T8's Editor code and every new
   showcase file would otherwise be unchecked until the final Unity pass. Commit it so every worktree starts with it.
+  Inputs, checked on 14 Dec: `Editor/Data/Managed/UnityEditor.dll`, the 110 `Managed/UnityEngine/*Editor*` module DLLs
+  (check.sh skips them today, keep skipping them for VFX and Presentation), `Library/ScriptAssemblies/UnityEngine.TestRunner.dll`
+  and `UnityEditor.TestRunner.dll`, `Library/PackageCache/com.unity.ext.nunit@*/net40/unity-custom/nunit.framework.dll`.
+  Heroes.Editor references Logic, Presentation, VFX, InputSystem, TextMeshPro, ugui and both URP runtimes (its asmdef);
+  build it against the freshly built Presentation and VFX DLLs from the same run, then EditMode and PlayMode tests
+  against all of them. Prove it by planting one deliberate error in an Editor file and a test file (it must fail), then
+  removing it (it must print `fxcheck OK`).
 - **Phase Build: T1 to T8 all in parallel.** Section 3 makes their file sets disjoint and the contracts remove compile
   dependencies, so nothing waits. Each runs in its own worktree from main and only runs
   `HEROES_SA=C:/Users/pvpro/Documents/heroes-unity/Library/ScriptAssemblies sh Tools/fxcheck/check.sh` until it prints
@@ -178,7 +202,8 @@ covers it.
 
 ## 5. The workflow script
 
-Plain JavaScript for the Workflow tool. Shape:
+The full, ready-to-run script with every worker brief is `docs/part7/workflow.js`. Change a brief there, not here.
+Shape:
 
 ```js
 export const meta = {
