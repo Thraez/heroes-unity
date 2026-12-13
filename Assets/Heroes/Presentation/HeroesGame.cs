@@ -72,21 +72,19 @@ namespace Heroes.Presentation
             for (int i = 0; i < 5; i++) ColorUtility.TryParseHtmlString(Data.Cols[i].Col, out cols[i]);
             BuildUi();
             if (fxFeel == null) { var a = Resources.Load<FxAssets>("HeroesFxAssets"); if (a != null) fxFeel = a.feel; }
+            fxFeel = MakeRuntimeFeel(fxFeel);
             Fx = FxStage.Create(play, fxFeel);
             Director = HeroesFx.Create(this, Fx);
-            StartGame();
+            if (ShouldAutoStart()) StartGame();
         }
 
         /// <summary>Begins a fresh fight from the start options.</summary>
-        public void StartGame()
+        public void StartGame() { StartWith(OptionsFromFields()); }
+
+        /// <summary>Begins a fresh fight from full options (seed, team, boss, lab, contracts, level, rank, mode).</summary>
+        public void StartWith(GameOptions o)
         {
-            var o = new GameOptions
-            {
-                Seed = seed != 0 ? seed : Random.Range(1, int.MaxValue),
-                Team = TeamPick.Picks(team != null && team.Length > 0 ? team : new[] { 1, 1, 1, 1, 1 }),
-                Boss = boss >= 0 ? boss : (int?)null,
-                Lab = string.IsNullOrEmpty(lab) ? null : Lab.Parse(lab),
-            };
+            if (o.Seed == 0) o.Seed = Random.Range(1, int.MaxValue);
             g = Rules.NewGame(o);
             if (Fx != null) Fx.Clear();
             selected = -1; bannerT = 0;
@@ -156,7 +154,7 @@ namespace Heroes.Presentation
 
         void Update()
         {
-            if (g == null) return;
+            if (g == null || Paused) return;
             float dt = Mathf.Min(Time.deltaTime, feel.maxStep);
             Rules.Step(g, dt);
             foreach (var e in g.ev) { if (Director != null) Director.Play(e); Play(e); }
@@ -164,6 +162,7 @@ namespace Heroes.Presentation
             if (Director != null) Director.LateTick(dt);
             Tick(dt);
             Refresh();
+            if (!ShowOwnEndPanel) endPanel.gameObject.SetActive(false);
         }
 
         void Play(GameEvent e)
