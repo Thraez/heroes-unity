@@ -30,13 +30,19 @@ namespace Heroes.Tests.PlayMode
             }
         }
 
-        // Vessa Coalheart, Ember pick 0 (nuke)
-        [UnityTest] public IEnumerator Vessa() { yield return Strip("vessa-coalheart", 0, 0); Assert.Pass(); }
+        // Vessa Coalheart, Ember pick 1 (nuke)
+        [UnityTest] public IEnumerator Vessa() { yield return Strip("vessa-coalheart", 0, 1); Assert.Pass(); }
 
         // Mirel Tidecall, Tide pick 1 (healx)
         [UnityTest] public IEnumerator Mirel() { yield return Strip("mirel-tidecall", 1, 1); Assert.Pass(); }
 
         // Sola Brightstep, Sun pick 1 (frenzy)
         [UnityTest] public IEnumerator Sola() { yield return Strip("sola-brightstep", 3, 1); Assert.Pass(); }
+
+        // Thorne Mossback, Leaf pick 1 (shield)
+        [UnityTest] public IEnumerator Thorne() { yield return Strip("thorne-mossback", 2, 1); Assert.Pass(); }
+
+        // Wren Gloamweaver, Dusk pick 1 (ban)
+        [UnityTest] public IEnumerator Wren() { yield return Strip("wren-gloamweaver", 4, 1); Assert.Pass(); }
     }
 }

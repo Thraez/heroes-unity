@@ -66,7 +66,7 @@ namespace Heroes.Presentation
             float y = list.anchoredPosition.y;
             UiKit.Clear(list);
             bool free = Store.GetBool("freepick");
-            SetBackdrop(BackdropSplash(), 0.6f);
+            SetBackdrop(BackdropSplash(), 0.78f);   // 0.6 left the rules text unreadable over bright splashes
 
             if (!free)
                 Muted(list, RulesText + (Store.GetBool("shapes") ? ShapesText : ""));

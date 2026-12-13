@@ -18,9 +18,9 @@ namespace Heroes.Tests.PlayMode
         static readonly string[] Names = { "Vessa Coalheart", "Mirel Tidecall", "Thorne Mossback", "Sola Brightstep", "Wren Gloamweaver" };
         static readonly string[] Short = { "vessa", "mirel", "thorne", "sola", "wren" };
 
-        static IEnumerator LoadRares()
+        static IEnumerator LoadRares(int boss = 0)
         {
-            yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 });
+            yield return FxCapture.Load(seed: 11, boss: boss, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 });
             var g = FxCapture.Game.Game;
             for (int s = 0; s < 5; s++) Assert.AreEqual(Names[s], g.team[s].Name);
         }
@@ -58,12 +58,16 @@ namespace Heroes.Tests.PlayMode
         [UnityTest]
         public IEnumerator BossStrikes()
         {
-            yield return LoadRares();
+            // the Rime Warden: the Colossus always strikes its top damage dealer, so its strikes cannot be aimed at each Rare
+            yield return LoadRares(1);
             yield return FxCapture.Frames(40);
-            var b = FxCapture.Game.Game.boss;
+            var g = FxCapture.Game.Game;
             for (int s = 0; s < 5; s++)
             {
-                b.Target = s;
+                // the rules re-pick the target while the board settles, so aim once swaps are open again
+                float t = 0;
+                while (!Rules.CanSwap(g) && t < 5) { t += UnityEngine.Time.deltaTime; yield return null; }
+                g.boss.Target = s;
                 yield return FxShowcase.BossAttack("rares_hit_" + Short[s], "strike");
                 yield return FxCapture.Frames(90);
             }

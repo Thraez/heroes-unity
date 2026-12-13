@@ -55,7 +55,7 @@ namespace Heroes.Presentation
             // The chosen boss (the first one before any choice) lends its splash to the panel.
             int featured = int.TryParse(Store.GetString(HeroesSettings.Boss), out var fi) && fi >= 0 && fi < Data.Bosses.Length ? fi : 0;
             var fart = HeroArtLibrary.BossArt(Data.Bosses[featured].Name);
-            SetBackdrop(fart != null ? fart.splash : null, 0.62f);
+            SetBackdrop(fart != null ? fart.splash : null, 0.75f);
             for (int i = 0; i < Data.Bosses.Length; i++)
             {
                 int idx = i; var d = Data.Bosses[i];
