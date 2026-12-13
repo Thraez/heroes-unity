@@ -44,6 +44,8 @@ namespace Heroes.Presentation
         /// <summary>Timeline seconds: 0 at cine, 0.9 at impact, 1.2 at end (past 1.2 while the aftermath fades).</summary>
         public float t;
         public bool impacted; public GameEvent special; public float impactAt;
+        /// <summary>A Lab preview: no rules cine behind it, the director fires the impact itself.</summary>
+        public bool preview;
         /// <summary>The portrait band (masked) and its art layers; null when the kind skips the band or has no art.</summary>
         public RectTransform band, bandContent, bgImg, charImg, fxImg;
         public Vector2 bandHome;
@@ -154,11 +156,41 @@ namespace Heroes.Presentation
         {
             var g = fx.G;
             if (slot < 0 || slot >= g.team.Length) return;
+            Start(slot, g.team[slot], g.cine != null ? g.cine.Id : -1);
+        }
+
+        /// <summary>
+        /// Plays the shot for an ability kind on a stand-in hero (the first hero in Data.Heroes with that kind), on the card
+        /// of the team hero of the same colour. The rules are not touched: the impact fires from a made-up special event at
+        /// 0.9 s, and no boss hit follows. For the Lab panel. Returns false for an unknown kind.
+        /// </summary>
+        public bool Preview(string kind)
+        {
+            HeroDef def = null; int c = -1;
+            for (int i = 0; i < Data.Heroes.Length && def == null; i++)
+                foreach (var hd in Data.Heroes[i]) if (hd.Sp.Kind == kind) { def = hd; c = i; break; }
+            var g = fx.G;
+            if (def == null || g == null || g.team.Length == 0) return false;
+            int slot = 0;
+            for (int s = 0; s < g.team.Length; s++) if (g.team[s].C == c) { slot = s; break; }
+            var stand = new Hero { C = c, Slot = slot, R = def.R, Name = def.Name, Passive = def.Passive, Want = def.Want, Hp = def.Hp, Max = def.Hp, Atk = def.Atk, Need = def.Need, Sp = def.Sp.Clone() };
+            Start(slot, stand, int.MinValue);
+            if (shot != null) shot.preview = true;
+            return shot != null;
+        }
+
+        static GameEvent PreviewSpecial(CineShot s)
+        {
+            var cells = new List<int> { 6, 7, 8, 11, 12, 13, 16, 17, 18 };
+            return new GameEvent("special").Add("slot", s.slot).Add("kind", s.kind).Add("n", 3).Add("cells", cells).Add("from", (s.slot + 1) % 5).Add("cell", 12);
+        }
+
+        void Start(int slot, Hero h, int id)
+        {
             Abort();
-            var h = g.team[slot];
             shot = new CineShot
             {
-                fx = fx, S = S, slot = slot, id = g.cine != null ? g.cine.Id : -1, c = h.C, hero = h, sp = h.Sp, kind = h.Sp.Kind,
+                fx = fx, S = S, slot = slot, id = id, c = h.C, hero = h, sp = h.Sp, kind = h.Sp.Kind,
                 core = HeroesPalette.Core(h.C), glow = HeroesPalette.Glow(h.C), shadow = HeroesPalette.Shadow(h.C), rarity = HeroesPalette.Rarity(h.R),
                 art = HeroArtLibrary.HeroArt(h.Name),
             };
@@ -223,6 +255,7 @@ namespace Heroes.Presentation
             var g = fx.G;
             if (g.cine != null && g.cine.Id == shot.id) shot.t = (float)(Data.Cine - g.cine.T);
             else shot.t += FxClock.RealDt;
+            if (shot.preview && !shot.impacted && shot.t >= 0.9f) { Special(PreviewSpecial(shot)); awaitingHit = false; }
             try
             {
                 TickShared(shot);
@@ -359,7 +392,7 @@ namespace Heroes.Presentation
                 var go = new GameObject("t", typeof(RectTransform));
                 var r = (RectTransform)go.transform; r.SetParent(root.rt, false); r.anchoredPosition = pos; r.sizeDelta = new Vector2(900, size * 1.3f); r.pivot = new Vector2(0, 0.5f);
                 var t = go.AddComponent<TextMeshProUGUI>(); t.text = text; t.fontSize = size; t.color = col; t.fontStyle = st; t.alignment = TextAlignmentOptions.Left;
-                t.textWrappingMode = TextWrappingModes.NoWrap; t.raycastTarget = false; t.outlineWidth = 0.18f; t.outlineColor = new Color(0.04f, 0.02f, 0.05f);
+                t.textWrappingMode = TextWrappingModes.NoWrap; t.raycastTarget = false; DamageNumbers.Outline(t, 0.18f, new Color(0.04f, 0.02f, 0.05f));
                 return t;
             }
             var edge = new GameObject("edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
