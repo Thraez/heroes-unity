@@ -49,4 +49,13 @@ MonoBehaviour:
     splash: {fileID: 21300000, guid: e3e152c1dcd90a14eb9a1bb95a584198, type: 3}
     bust: {fileID: 21300000, guid: 11b8e3c4ff61b8f46b2b03b14e8a4116, type: 3}
     broken: {fileID: 0}
+  - slug: wren-gloamweaver
+    bg: {fileID: 21300000, guid: 12e5e2708764cb84c9bfb8682cff5150, type: 3}
+    char: {fileID: 21300000, guid: f836c92da3906cb45846ffad96674d7c, type: 3}
+    fx: {fileID: 21300000, guid: 0f465bef1c9d2ee4f9dd15c1d00312ca, type: 3}
+    figure: {fileID: 21300000, guid: 1ac88bd3d029c7643b08edb54112aa69, type: 3}
+    cutin: {fileID: 21300000, guid: 7d822dfa45e95e0458b8f28cde56858e, type: 3}
+    splash: {fileID: 21300000, guid: 6bce7855ece680c4f8062c4d0c29176f, type: 3}
+    bust: {fileID: 21300000, guid: 3509c46dc1d39354bb30366742b25f7f, type: 3}
+    broken: {fileID: 0}
   bosses: []

@@ -40,8 +40,7 @@ namespace Heroes.Presentation
             // eye positions read off the plates by eye; colours from the Tide, Sun and Dusk palettes
             ["mirel-tidecall"] = Make("#4aa8ff", "#bff0ff", "#10264a", "#bff0ff", "#4aa8ff", "#ffffff", new Vector2(0.57f, 0.4f), new Vector2(0.42f, 0.36f), new Vector2(0.73f, 0.42f)),
             ["sola-brightstep"] = Make("#ffd24a", "#fff6c8", "#4a3410", "#fff6c8", "#ffd24a", "#ffffff", new Vector2(0.55f, 0.42f), new Vector2(0.48f, 0.45f), new Vector2(0.71f, 0.33f)),
-            // no art yet: a centred default so it works when the plate lands
-            ["wren-gloamweaver"] = Make("#b67bff", "#e6ccff", "#241238", "#e6ccff", "#b67bff", "#ffffff", new Vector2(0.5f, 0.4f), new Vector2(0.38f, 0.4f), new Vector2(0.62f, 0.4f)),
+            ["wren-gloamweaver"] = Make("#b67bff", "#e6ccff", "#241238", "#e6ccff", "#b67bff", "#ffffff", new Vector2(0.55f, 0.37f), new Vector2(0.45f, 0.355f), new Vector2(0.64f, 0.38f)),
         };
 
         /// <summary>The look for a hero: the table entry, or the element palette with centred eyes.</summary>
