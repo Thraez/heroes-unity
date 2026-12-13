@@ -76,12 +76,15 @@ namespace Heroes.Presentation
         {
             var l = new List<SettingInfo>();
             l.Add(Toggle(Gate, "Wait for boss hits to land", "Input is held while a boss attack plays. In timed mode this stays off because the clock keeps running.", SettingGroup.Settings, true, true));
-            l.Add(Toggle(FastFx, "Fast effects", "Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.", SettingGroup.Settings, false, true));
-            l.Add(Toggle(ReducedMotion, "Reduced motion", "No screen shake or tilt; impact frames become a local flash.", SettingGroup.Settings, false, true));
             foreach (var sw in Data.LabSwitches)
-                l.Add(Toggle(sw.Key, sw.Name, FixText(sw.Text), SettingGroup.Lab, false, false));
-            l.Add(Number(Level, "Hero level", "Hero level, 1 to 50: +2% health and attack a level.", 1, 50, 1));
-            l.Add(Number(Rank, "Rank", "Rank, 0 to 5: +10% health, attack and ability strength a rank.", 0, 5, 0));
+            {
+                bool fav = System.Array.IndexOf(Favourites, sw.Key) >= 0;
+                l.Add(Toggle(sw.Key, sw.Name, FixText(sw.Text), SettingGroup.Lab, fav, fav));
+            }
+            l.Add(Toggle(FastFx, "Fast effects", "Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.", SettingGroup.Lab, false, false));
+            l.Add(Toggle(ReducedMotion, "Reduced motion", "No screen shake or tilt; impact frames become a local flash.", SettingGroup.Lab, false, false));
+            l.Add(Number(Level, "Hero level", "Hero level, 1 to 50: +2% health and attack a level.", SettingGroup.Debug, 1, 50, 1));
+            l.Add(Number(Rank, "Rank", "Rank, 0 to 5: +10% health, attack and ability strength a rank.", SettingGroup.Debug, 0, 5, 0));
             foreach (var c in Data.Contracts)
                 l.Add(Toggle(c.Key, c.Name, c.Text + ". Pick at most " + Data.ConMax + "; each adds 25% to the score.", SettingGroup.Main, false, false));
             l.Add(Choice(Boss, "Boss", "Fight all three bosses in a row, or one boss.", SettingGroup.Main, "run",
@@ -92,13 +95,20 @@ namespace Heroes.Presentation
             return l;
         }
 
+        /// <summary>
+        /// The user's picks (13 Dec, from their ticked HTML Lab panel): shown in the short Settings panel and on by default.
+        /// Wait for boss hits (gate) is the seventh. Every other switch starts off and lives in the Lab panel; hero level,
+        /// rank and the cutscene previews are in the Dev section.
+        /// </summary>
+        public static readonly string[] Favourites = { "elements", "teamup", "break", "pieces", "fusion", "preview" };
+
         // The checklist names two stale texts: the Free picks line says 15 heroes, there are 17.
         static string FixText(string t) => t.Replace("any 5 of the 15 heroes", "any 5 of the 17 heroes");
 
         static SettingInfo Toggle(string key, string label, string help, SettingGroup g, bool on, bool fav) =>
             new SettingInfo { key = key, label = label, help = help, kind = SettingKind.Toggle, group = g, defaultOn = on, favourite = fav };
-        static SettingInfo Number(string key, string label, string help, int min, int max, int def) =>
-            new SettingInfo { key = key, label = label, help = help, kind = SettingKind.Number, group = SettingGroup.Lab, min = min, max = max, defaultNumber = def };
+        static SettingInfo Number(string key, string label, string help, SettingGroup g, int min, int max, int def) =>
+            new SettingInfo { key = key, label = label, help = help, kind = SettingKind.Number, group = g, min = min, max = max, defaultNumber = def };
         static SettingInfo Choice(string key, string label, string help, SettingGroup g, string def, string[] values, string[] labels) =>
             new SettingInfo { key = key, label = label, help = help, kind = SettingKind.Choice, group = g, defaultChoice = def, choices = values, choiceLabels = labels };
 

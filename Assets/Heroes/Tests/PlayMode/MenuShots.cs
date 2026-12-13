@@ -44,7 +44,8 @@ namespace Heroes.Tests.PlayMode
             // End the fight by hand (the rules end it through a private method); the app opens results after Theme.resultsDelay.
             var g = app.Host.Game;
             g.won = true; g.over = true; g.endT = g.t; g.stars = 2; g.score = 1234;
-            yield return FxCapture.Frames(Mathf.CeilToInt((app.Theme.resultsDelay + 0.5f) * 60f));
+            // The app times the delay in real seconds, and batchmode runs far above 60 fps, so wait real time, not frames.
+            yield return new WaitForSecondsRealtime(app.Theme.resultsDelay + 0.5f); yield return FxCapture.Frames(3);
             Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
             FxCapture.Shot("menu-8-results");
             SettingsStore.ClearSavedPlayerSettings();

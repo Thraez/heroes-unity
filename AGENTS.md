@@ -1,0 +1,50 @@
+# Agent rules for heroes-unity
+
+Read `README.md` for the layout and `State.md` for what is open. These rules are for coding agents (Claude, Codex) and
+anyone scripting the project.
+
+## Never
+
+- Edit `Assets/Heroes/Logic/`. It is the line-by-line port of `heroes.html` and `Tests/EditMode/ParityTests.cs` proves
+  it plays the same. Change numbers through the data assets (`Data/Heroes`, `Data/Bosses`); a rules change needs the
+  HTML game changed first and the parity recordings redone.
+- Edit anything in `C:/Users/pvpro/Documents/lane-game-vfx`: it is the HTML source, read only, owned by other work.
+- Push, `git add -A`, stash, reset or switch branches. Stage files by path; other sessions may share this checkout.
+- Hand-write `.meta` files or asset YAML. Unity writes them on import, and invented GUIDs collide.
+- Use `Time.timeScale` or hold the rules for effects. The rules keep stepping during the 1.2 s cutscene window; effects
+  hold what is shown (`HeroesFx.Hold*`) instead.
+- Install the Android build module: not part of this project yet.
+
+## Do
+
+- Run `sh Tools/fxcheck/check.sh` after any change to `Presentation/` or `VFX/`; it must print `fxcheck OK`. Then run
+  Unity in batchmode for the real check (shaders, tests, asset references). Only one Unity instance can open the
+  project, so close the Editor first and tell any other session working here.
+- Check visual work by screenshot, not by reading code: PlayMode categories `Menus` and `Showcase` write PNGs into
+  `_run/fx/`. Look at them.
+- Put player-facing settings in `HeroesSettings` (with label, help text and group), read them through
+  `SettingsStore.I`, and keep the short Settings panel short: only favourites and the Settings group.
+- Talk to the fight only through `IFightHost` from the menus; `HeroesApp` never touches `HeroesGame` directly.
+- Keep runtime copies of ScriptableObjects you write to at play time (`Instantiate`), so Play mode never changes an asset
+  on disk.
+- Write prose (docs, commits, in-game text) in plain words with no em dashes.
+
+## Commands
+
+From Git Bash in the repo:
+
+```
+U="/c/Program Files/Unity/Hub/Editor/6000.3.6f1/Editor/Unity.exe"; P="$(pwd -W)"
+"$U" -batchmode -projectPath "$P" -runTests -testPlatform EditMode -testResults "$P/_run/edit.xml" -logFile "$P/_run/edit.log"
+"$U" -batchmode -projectPath "$P" -runTests -testPlatform PlayMode -testCategory Menus -testResults "$P/_run/menus.xml" -logFile "$P/_run/menus.log"
+"$U" -batchmode -quit -projectPath "$P" -executeMethod Heroes.Editor.HeroesDataMenu.BuildAll -logFile "$P/_run/build.log"
+```
+
+Grep the log for `error CS` and `Shader error` after every run; a batchmode run can exit 0 with compile errors.
+
+## Ownership
+
+- `Presentation/HeroesFx.cs`, `Cutscene.cs`, `Abilities/`, `Boss/`, `Board*.cs`, `DamageNumbers.cs`, `VFX/`: effects.
+- `Presentation/HeroesGame*.cs`, `Screens/`, `Settings/`, `Data/`, `Editor/ArtInbox.cs`: game flow, HUD, input, menus,
+  data.
+When two pieces of work run at once, split by these lines and say before editing the other side's files.

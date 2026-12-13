@@ -27,32 +27,6 @@ MonoBehaviour:
     defaultChoice: 
     choices: []
     choiceLabels: []
-  - key: fastfx
-    label: Fast effects
-    help: 'Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.'
-    kind: 0
-    group: 1
-    favourite: 1
-    min: 0
-    max: 0
-    defaultOn: 0
-    defaultNumber: 0
-    defaultChoice: 
-    choices: []
-    choiceLabels: []
-  - key: reducedmotion
-    label: Reduced motion
-    help: No screen shake or tilt; impact frames become a local flash.
-    kind: 0
-    group: 1
-    favourite: 1
-    min: 0
-    max: 0
-    defaultOn: 0
-    defaultNumber: 0
-    defaultChoice: 
-    choices: []
-    choiceLabels: []
   - key: shapes
     label: Spell shapes
     help: 'Spell shapes: square heals, L hits, T shields'
@@ -127,10 +101,10 @@ MonoBehaviour:
       on a boss you beat, x0.75 on one that beats you'
     kind: 0
     group: 2
-    favourite: 0
+    favourite: 1
     min: 0
     max: 0
-    defaultOn: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []
@@ -169,10 +143,10 @@ MonoBehaviour:
       (15% with tap to fire); three or more add a joint finisher'
     kind: 0
     group: 2
-    favourite: 0
+    favourite: 1
     min: 0
     max: 0
-    defaultOn: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []
@@ -184,10 +158,10 @@ MonoBehaviour:
       for 2 moves and a mega in progress is cancelled'
     kind: 0
     group: 2
-    favourite: 0
+    favourite: 1
     min: 0
     max: 0
-    defaultOn: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []
@@ -199,10 +173,10 @@ MonoBehaviour:
       mega charges twice as fast) and locks on the board'
     kind: 0
     group: 2
-    favourite: 0
+    favourite: 1
     min: 0
     max: 0
-    defaultOn: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []
@@ -214,10 +188,10 @@ MonoBehaviour:
       into blasts, prism + prism clears the board'
     kind: 0
     group: 2
-    favourite: 0
+    favourite: 1
     min: 0
     max: 0
-    defaultOn: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []
@@ -256,6 +230,32 @@ MonoBehaviour:
       in each column, so cascades can be planned'
     kind: 0
     group: 2
+    favourite: 1
+    min: 0
+    max: 0
+    defaultOn: 1
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: fastfx
+    label: Fast effects
+    help: 'Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: reducedmotion
+    label: Reduced motion
+    help: No screen shake or tilt; impact frames become a local flash.
+    kind: 0
+    group: 2
     favourite: 0
     min: 0
     max: 0
@@ -268,7 +268,7 @@ MonoBehaviour:
     label: Hero level
     help: 'Hero level, 1 to 50: +2% health and attack a level.'
     kind: 1
-    group: 2
+    group: 3
     favourite: 0
     min: 1
     max: 50
@@ -281,7 +281,7 @@ MonoBehaviour:
     label: Rank
     help: 'Rank, 0 to 5: +10% health, attack and ability strength a rank.'
     kind: 1
-    group: 2
+    group: 3
     favourite: 0
     min: 0
     max: 5

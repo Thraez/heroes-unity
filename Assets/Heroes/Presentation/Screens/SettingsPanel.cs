@@ -10,7 +10,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class SettingsPanel : MenuScreen
     {
-        public const int MaxRows = 6;
+        public const int MaxRows = 7;   // the user picked seven favourites (13 Dec)
         SettingRowSet rows;
 
         public SettingsPanel(HeroesApp app) : base(app) { }

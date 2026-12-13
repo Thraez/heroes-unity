@@ -79,7 +79,7 @@ namespace Heroes.Tests.EditMode
         {
             var s = NewStore(); var d = s.Defaults;
             Assert.IsTrue(s.GetBool("gate")); Assert.IsFalse(s.GetBool("fastfx")); Assert.IsFalse(s.GetBool("reducedmotion"));
-            foreach (var sw in Data.LabSwitches) Assert.IsFalse(s.GetBool(sw.Key), sw.Key);
+            foreach (var sw in Data.LabSwitches) Assert.AreEqual(System.Array.IndexOf(HeroesSettings.Favourites, sw.Key) >= 0, s.GetBool(sw.Key), sw.Key);
             Assert.AreEqual(1, s.GetInt("level")); Assert.AreEqual(0, s.GetInt("rank"));
             Assert.AreEqual("moves", s.GetString("mode")); Assert.AreEqual("run", s.GetString("boss")); Assert.IsFalse(s.GetBool("timedbutton"));
             Assert.AreEqual(0, s.Contracts().Length);
@@ -187,7 +187,8 @@ namespace Heroes.Tests.EditMode
                 }
                 foreach (var k in new[] { "gate", "fastfx", "reducedmotion", "level", "rank", "mode", "boss", "timedbutton" }) Assert.IsNotNull(settings.Info(k), k);
                 var fav = settings.ShortPanel().ConvertAll(x => x.key);
-                CollectionAssert.IsSupersetOf(fav, new[] { "gate", "fastfx", "reducedmotion" });
+                CollectionAssert.AreEquivalent(new[] { "gate", "elements", "teamup", "break", "pieces", "fusion", "preview" }, fav);
+                foreach (var k in fav) Assert.IsTrue(settings.DefaultBool(k), k + " should be on by default");
                 StringAssert.DoesNotContain("15 heroes", settings.Info("freepick").help);
             }
         }
