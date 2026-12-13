@@ -27,7 +27,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   with the 1.5 s held swap, blocked messages, tap to fire, swap places drag, stash drop.
 - **Effects**: effect kit (`VFX/`), director (`HeroesFx.cs`), a cutscene for every ability kind (`Abilities/`), board
   gem tweens and looks, code-drawn views of all four bosses (`Boss/`), damage numbers.
-- **Art**: Vessa Coalheart and Thorne Mossback (all slots) imported; drop folder `Art/Inbox/` routes new files
+- **Art**: Vessa Coalheart, Thorne Mossback, Mirel Tidecall and Sola Brightstep (all slots) imported; the drop folder
+  `Art/Inbox/` routes new files (proven with Mirel and Sola)
   (`Editor/ArtInbox.cs`).
 - **Docs**: README.md, AGENTS.md, this file, `docs/`.
 
@@ -43,7 +44,6 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   threshold is `HeroesFeel.dragCells`.)
 - **Overlaps to tidy**: the boss target marker ("STRIKE") sits on the next-gem preview pill of its slot; the boss
   line is drawn over the lower boss art. Seen in `_run/fx/menu-5-fight.png`.
-- **Art inbox** compiles but has not had a real file dropped through it yet.
 - **Free-pick name labels** on cards are not drawn (cards always show the full name).
 - **Release-quality content**: one Rare hero per element and The Hollow Colossus finished with art, kit, cutscene,
   idle and hit/cast effects. Painted art for Mirel Tidecall, Sola Brightstep, Wren Gloamweaver and the bosses comes
@@ -52,7 +52,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 ## Waiting on the user
 
 - When the PC is free for the ChatGPT art sessions.
-- Sola Brightstep over Orrin Stonevow as the Sun Rare.
+- Sola Brightstep over Orrin Stonevow as the Sun Rare (assumed yes; her art is in).
 
 ## Next
 
