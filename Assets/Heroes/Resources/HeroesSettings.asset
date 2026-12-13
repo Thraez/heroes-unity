@@ -1,0 +1,401 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7987919fbdcc3a3439000c2cd6b31385, type: 3}
+  m_Name: HeroesSettings
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroesSettings
+  settings:
+  - key: gate
+    label: Wait for boss hits to land
+    help: Input is held while a boss attack plays. In timed mode this stays off because
+      the clock keeps running.
+    kind: 0
+    group: 1
+    favourite: 1
+    min: 0
+    max: 0
+    defaultOn: 1
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: fastfx
+    label: Fast effects
+    help: 'Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.'
+    kind: 0
+    group: 1
+    favourite: 1
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: reducedmotion
+    label: Reduced motion
+    help: No screen shake or tilt; impact frames become a local flash.
+    kind: 0
+    group: 1
+    favourite: 1
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: shapes
+    label: Spell shapes
+    help: 'Spell shapes: square heals, L hits, T shields'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: boosts
+    label: Boosts
+    help: Boost picks at half health and between bosses
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: revive
+    label: Revive meter
+    help: 'Revive meter: matches of a downed hero''s colour revive it (12 fills it
+      up)'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: swapcredit
+    label: Swap credit
+    help: 'Swap credit: only matches with the swapped gem charge bars (every bar
+      is 40% smaller to pay for it)'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: freepick
+    label: Free picks
+    help: 'Free picks: any 5 of the 17 heroes, colours may repeat; heroes of one
+      colour share its matches, and a colour nobody has makes a random hero attack'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: elements
+    label: Elements
+    help: 'Elements: Tide > Ember > Grove > Tide, Sun and Dusk beat each other; x1.5
+      on a boss you beat, x0.75 on one that beats you'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: wants
+    label: Wants
+    help: 'Wants: each hero has one trigger that charges its bar more (shown on the
+      pick cards)'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: tapfire
+    label: Tap to fire
+    help: 'Tap to fire: a full bar waits, glowing, until you tap the hero (no move
+      spent); drains and silences still wipe a held bar'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: teamup
+    label: Team-up
+    help: 'Team-up: abilities fired on the same move hit 25% harder per extra hero
+      (15% with tap to fire); three or more add a joint finisher'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: break
+    label: Break meter
+    help: 'Break meter: strong-element damage and every ability fill it (with Elements
+      off, ability damage only); full, the boss skips its next attack, takes +50%
+      for 2 moves and a mega in progress is cancelled'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: pieces
+    label: Boss pieces
+    help: 'Boss pieces: the boss puts spikes (3-move fuse, then a heavy hit on the
+      hero in that column), shells (two matches next to one crack it), eyes (the
+      mega charges twice as fast) and locks on the board'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: fusion
+    label: Special fusion
+    help: 'Special fusion: swapping two special gems always works. Blast + blast
+      clears a 3-wide cross, blast + prism turns every gem of the blast''s colour
+      into blasts, prism + prism clears the board'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: swapplaces
+    label: Swap places
+    help: 'Swap places: drag a hero card onto its neighbour to swap their slots and
+      columns; it costs a move and works once for each boss attack'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: bonds
+    label: Hero bonds
+    help: 'Hero bonds: each hero names a partner; seated next to each other, both
+      abilities are 10% stronger (shown on the pick cards)'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: preview
+    label: Next-gem preview
+    help: 'Next-gem preview: a thin row above the board shows the next gem to fall
+      in each column, so cascades can be planned'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: level
+    label: Hero level
+    help: 'Hero level, 1 to 50: +2% health and attack a level.'
+    kind: 1
+    group: 2
+    favourite: 0
+    min: 1
+    max: 50
+    defaultOn: 0
+    defaultNumber: 1
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: rank
+    label: Rank
+    help: 'Rank, 0 to 5: +10% health, attack and ability strength a rank.'
+    kind: 1
+    group: 2
+    favourite: 0
+    min: 0
+    max: 5
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: sooner
+    label: Boss acts sooner
+    help: 'The boss acts one move sooner: every wait is one move shorter, never below
+      1. Pick at most 2; each adds 25% to the score.'
+    kind: 0
+    group: 0
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: halfheal
+    label: Heals do half
+    help: Heals, revives and the heal boost do half. Pick at most 2; each adds 25%
+      to the score.
+    kind: 0
+    group: 0
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: bench
+    label: Bench your first hero
+    help: 'The hero in the first slot sits out: you fight with four. Pick at most
+      2; each adds 25% to the score.'
+    kind: 0
+    group: 0
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: bosshp
+    label: Boss +30% health
+    help: The boss has 30% more health. Pick at most 2; each adds 25% to the score.
+    kind: 0
+    group: 0
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: boss
+    label: Boss
+    help: Fight all three bosses in a row, or one boss.
+    kind: 2
+    group: 0
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: run
+    choices:
+    - run
+    - 0
+    - 1
+    - 2
+    - 3
+    choiceLabels:
+    - All three in a row
+    - The Hollow Colossus
+    - The Rime Warden
+    - The Veil Tyrant
+    - The Cinder Swarm
+  - key: mode
+    label: Mode
+    help: 'Moves: the boss acts after a number of your moves. Timed: the boss acts
+      every 3ff999999999999a seconds.'
+    kind: 2
+    group: 3
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: moves
+    choices:
+    - moves
+    - timed
+    choiceLabels:
+    - Moves
+    - Timed
+  - key: timedbutton
+    label: Show the timed mode button
+    help: The timed button is hidden by default.
+    kind: 0
+    group: 3
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []

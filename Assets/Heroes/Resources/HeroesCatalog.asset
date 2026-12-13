@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5973a0a8077dbd0478c045c680b89946, type: 3}
+  m_Name: HeroesCatalog
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroesCatalog
+  heroes:
+  - {fileID: 11400000, guid: 9305339f7412aa34abdcdd5fcd630281, type: 2}
+  - {fileID: 11400000, guid: 722205b41d507fe4cbf30a170372f311, type: 2}
+  - {fileID: 11400000, guid: 0f6f3398fa3703247a3502bc936b74d7, type: 2}
+  - {fileID: 11400000, guid: a1171ad94f7a9fd4cb6bbffe7a61c7b1, type: 2}
+  - {fileID: 11400000, guid: 54af594cd6f0ca9498d1bef44db2fdc9, type: 2}
+  - {fileID: 11400000, guid: 27e61a1c742acd54db8135404fb6d2da, type: 2}
+  - {fileID: 11400000, guid: 09a8ebfcd85f79c43ae6d387c6bbbe86, type: 2}
+  - {fileID: 11400000, guid: 95be0e7dfee9a2b41acc9b7e908544cd, type: 2}
+  - {fileID: 11400000, guid: 79c6e59282c5d6d4284f3d900da1e43a, type: 2}
+  - {fileID: 11400000, guid: be2814898c1aa2448818ad7aa50d454e, type: 2}
+  - {fileID: 11400000, guid: dc51d24163ecd84458153e46aa81ffca, type: 2}
+  - {fileID: 11400000, guid: 2237ca32dd01dd645ad0ae8c342c7ed6, type: 2}
+  - {fileID: 11400000, guid: 0edbf968e157d844490fe2ef161ba846, type: 2}
+  - {fileID: 11400000, guid: d91d24e6ff305a1448fd6b5db369b788, type: 2}
+  - {fileID: 11400000, guid: 49374110360556844acffbd4b2a4c411, type: 2}
+  - {fileID: 11400000, guid: f4db9e40a97682344943bf28ff51b740, type: 2}
+  - {fileID: 11400000, guid: 88d5025e8ebbe6344a04df95c6238f6b, type: 2}
+  bosses:
+  - {fileID: 11400000, guid: 3bdb320dc095e9f44829862d7cde6bbe, type: 2}
+  - {fileID: 11400000, guid: 570778e85725b78478d0cc67ed4d4558, type: 2}
+  - {fileID: 11400000, guid: 3e97a47bf469878489add445b366cbe3, type: 2}
+  - {fileID: 11400000, guid: 1f3a58d26b54346419eaf254c3cbc474, type: 2}

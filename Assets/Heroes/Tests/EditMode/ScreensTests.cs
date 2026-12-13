@@ -1,8 +1,8 @@
-// Needs "Heroes.Presentation" in the references of Heroes.Tests.EditMode.asmdef (it is not there yet).
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Heroes.Logic;
+using Heroes.Logic.Bots;
 using Heroes.Presentation;
 
 namespace Heroes.Tests.EditMode

@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c8619f193f48184298b6a3811e0faaf, type: 3}
+  m_Name: veil-tyrant
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BossAsset
+  bossName: The Veil Tyrant
+  slug: veil-tyrant
+  element: 3
+  line: Silences a hero and drains every bar.
+  rule: 
+  traits:
+  - Silences one hero, and its drain takes 40% of every hero's bar.
+  - Every 4th attack is Void Verdict, a mega strike that also silences its target.
+    Deal enough damage while it charges to break it.
+  hp: 16000
+  solo:
+    hp: 5800
+    dmg: 2.4
+    par: 67
+  first: 4
+  turns: 3
+  par: 120
+  grow: 1.01
+  pattern:
+  - strike
+  - silence
+  - drain
+  - strike
+  - silence
+  strike: 12
+  sweep: 7
+  frost: 0
+  slash: 0
+  drain: 0.2
+  drainAll: 0.4
+  rush: 2
+  ice: 0
+  thaw: 0
+  slashThaw: 0
+  hushMoves: 3
+  mega:
+    name: Void Verdict
+    kind: strike
+    mul: 3
+    turns: 5
+    ice: 0
+    hush: 1
+  megaBreak: 0.06
+  pieces:
+  - spike
+  - eye
+  pieceAt: 3
+  spike: 1
+  logicBody: '#331d2a'
+  logicRim: '#d0577f'
+  logicEye: '#ff9ac0'
+  body: {r: 0.2901961, g: 0.20392157, b: 0.0627451, a: 1}
+  rim: {r: 0.8509804, g: 0.6627451, b: 0.24313726, a: 1}
+  accent: {r: 0.8509804, g: 0.6627451, b: 0.24313726, a: 1}
+  core: {r: 0.8156863, g: 0.34117648, b: 0.49803922, a: 1}
+  note: 
+  codeBaseline: '{"bossName":"The Veil Tyrant","slug":"veil-tyrant","element":3,"line":"Silences
+    a hero and drains every bar.","rule":"","traits":["Silences one hero, and its
+    drain takes 40% of every hero''s bar.","Every 4th attack is Void Verdict, a mega
+    strike that also silences its target. Deal enough damage while it charges to
+    break it."],"hp":16000.0,"solo":{"hp":5800.0,"dmg":2.4,"par":67},"first":4,"turns":3,"par":120,"grow":1.01,"pattern":["strike","silence","drain","strike","silence"],"strike":12.0,"sweep":7.0,"frost":0.0,"slash":0.0,"drain":0.2,"drainAll":0.4,"rush":2.0,"ice":0,"thaw":0,"slashThaw":0,"hushMoves":3,"mega":{"name":"Void
+    Verdict","kind":"strike","mul":3.0,"turns":5,"ice":0,"hush":true},"megaBreak":0.06,"pieces":["spike","eye"],"pieceAt":3,"spike":1.0,"logicBody":"#331d2a","logicRim":"#d0577f","logicEye":"#ff9ac0","body":{"r":0.29019609093666079,"g":0.20392157137393952,"b":0.062745101749897,"a":1.0},"rim":{"r":0.8509804010391235,"g":0.6627451181411743,"b":0.24313725531101228,"a":1.0},"accent":{"r":0.8509804010391235,"g":0.6627451181411743,"b":0.24313725531101228,"a":1.0},"core":{"r":0.8156862854957581,"g":0.34117648005485537,"b":0.49803921580314639,"a":1.0},"note":"","codeBaseline":""}'

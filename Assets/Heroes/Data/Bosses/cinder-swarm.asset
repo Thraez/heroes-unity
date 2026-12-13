@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c8619f193f48184298b6a3811e0faaf, type: 3}
+  m_Name: cinder-swarm
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BossAsset
+  bossName: The Cinder Swarm
+  slug: cinder-swarm
+  element: 0
+  line: Fast, light strikes and sweeps every 2 moves.
+  rule: 
+  traits:
+  - 'Fast and light: attacks every 2 moves with small strikes and sweeps.'
+  - Every 4th attack is Wildfire, a mega sweep on the whole team. Deal enough damage
+    while it charges to break it.
+  hp: 14000
+  solo:
+    hp: 7000
+    dmg: 1.7
+    par: 55
+  first: 3
+  turns: 2
+  par: 90
+  grow: 1.005
+  pattern:
+  - strike
+  - sweep
+  - strike
+  strike: 8
+  sweep: 5
+  frost: 0
+  slash: 0
+  drain: 0.1
+  drainAll: 0
+  rush: 2
+  ice: 0
+  thaw: 0
+  slashThaw: 0
+  hushMoves: 0
+  mega:
+    name: Wildfire
+    kind: sweep
+    mul: 3
+    turns: 4
+    ice: 0
+    hush: 0
+  megaBreak: 0.06
+  pieces:
+  - spike
+  - eye
+  pieceAt: 1
+  spike: 1.5
+  logicBody: '#3a2118'
+  logicRim: '#e0703a'
+  logicEye: '#ffc46b'
+  body: {r: 0.22745098, g: 0.12941177, b: 0.09411765, a: 1}
+  rim: {r: 0.8784314, g: 0.4392157, b: 0.22745098, a: 1}
+  accent: {r: 0.8784314, g: 0.4392157, b: 0.22745098, a: 1}
+  core: {r: 1, g: 0.76862746, b: 0.41960785, a: 1}
+  note: 
+  codeBaseline: '{"bossName":"The Cinder Swarm","slug":"cinder-swarm","element":0,"line":"Fast,
+    light strikes and sweeps every 2 moves.","rule":"","traits":["Fast and light:
+    attacks every 2 moves with small strikes and sweeps.","Every 4th attack is Wildfire,
+    a mega sweep on the whole team. Deal enough damage while it charges to break
+    it."],"hp":14000.0,"solo":{"hp":7000.0,"dmg":1.7,"par":55},"first":3,"turns":2,"par":90,"grow":1.005,"pattern":["strike","sweep","strike"],"strike":8.0,"sweep":5.0,"frost":0.0,"slash":0.0,"drain":0.1,"drainAll":0.0,"rush":2.0,"ice":0,"thaw":0,"slashThaw":0,"hushMoves":0,"mega":{"name":"Wildfire","kind":"sweep","mul":3.0,"turns":4,"ice":0,"hush":false},"megaBreak":0.06,"pieces":["spike","eye"],"pieceAt":1,"spike":1.5,"logicBody":"#3a2118","logicRim":"#e0703a","logicEye":"#ffc46b","body":{"r":0.22745098173618318,"g":0.12941177189350129,"b":0.0941176488995552,"a":1.0},"rim":{"r":0.8784313797950745,"g":0.43921568989753725,"b":0.22745098173618318,"a":1.0},"accent":{"r":0.8784313797950745,"g":0.43921568989753725,"b":0.22745098173618318,"a":1.0},"core":{"r":1.0,"g":0.7686274647712708,"b":0.41960784792900088,"a":1.0},"note":"","codeBaseline":""}'

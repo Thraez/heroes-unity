@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a03d899a86481ed4399beb0742bcbbe5, type: 3}
+  m_Name: brann-ashward
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroAsset
+  heroName: Brann Ashward
+  slug: brann-ashward
+  colour: 0
+  pick: 2
+  rarity: 3
+  hp: 170
+  atk: 32
+  need: 17
+  passive: 
+  want: hurt
+  ability:
+    name: Rekindle
+    kind: revive
+    text: Raises fallen heroes at 70% health, heals the rest 40%. Hits for #hitx.
+    pow: 0.7
+    hit: 13
+    rest: 0.4
+    heal: 0
+  accent: {r: 1, g: 0.41568628, b: 0.2901961, a: 1}
+  bobAmplitude: 4
+  bobSpeed: 1.1
+  breatheScale: 0.015
+  note: 
+  codeBaseline: '{"heroName":"Brann Ashward","slug":"brann-ashward","colour":0,"pick":2,"rarity":3,"hp":170.0,"atk":32.0,"need":17.0,"passive":"","want":"hurt","ability":{"name":"Rekindle","kind":"revive","text":"Raises
+    fallen heroes at 70% health, heals the rest 40%. Hits for #hitx.","pow":0.7,"hit":13.0,"rest":0.4,"heal":0.0},"accent":{"r":1.0,"g":0.4156862795352936,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
