@@ -16,7 +16,7 @@ namespace Heroes.Presentation
     public sealed partial class HeroesGame
     {
         /// <summary>Set by another worker while input is gated behind a boss beat: gems drop to 80% alpha.</summary>
-        public bool InputHeld;
+        public bool InputHeld => GateHeld;
 
         // ------------------------------------------------------------------ small uGUI helpers
 

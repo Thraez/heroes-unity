@@ -108,48 +108,6 @@ namespace Heroes.Presentation
             }
         }
 
-        // ---------------------------------------------------------------- input
-
-        /// <summary>The one place a swap is asked for; tap, drag and tests all come through here.</summary>
-        public bool TrySwap(int a, int b)
-        {
-            selected = -1;
-            if (g == null) return false;
-            return Rules.SwapGems(g, a, b);
-        }
-
-        void CellTapped(int i)
-        {
-            if (g == null) return;
-            if (selected < 0) { selected = i; return; }
-            if (selected == i) { selected = -1; return; }
-            if (Rules.GemAdj(selected, i)) { TrySwap(selected, i); return; }
-            selected = i;
-        }
-
-        void CellDragged(int i, Vector2 total)
-        {
-            if (g == null || total.magnitude < feel.dragThreshold) return;
-            int r = i / N, c = i % N;
-            if (Mathf.Abs(total.x) > Mathf.Abs(total.y)) c += total.x > 0 ? 1 : -1; else r += total.y > 0 ? -1 : 1;
-            if (r < 0 || r >= g.GR || c < 0 || c >= N) { selected = -1; return; }
-            TrySwap(i, r * N + c);
-        }
-
-        sealed class CellInput : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
-        {
-            public HeroesGame owner; public int index; bool done;
-            public void OnPointerClick(PointerEventData e) { owner.CellTapped(index); }
-            public void OnBeginDrag(PointerEventData e) { done = false; }
-            public void OnDrag(PointerEventData e)
-            {
-                if (done) return;
-                var total = e.position - e.pressPosition;
-                if (total.magnitude >= owner.feel.dragThreshold) { done = true; owner.CellDragged(index, total); }
-            }
-            public void OnEndDrag(PointerEventData e) { }
-        }
-
         // ---------------------------------------------------------------- frame loop
 
         void Update()
@@ -168,9 +126,9 @@ namespace Heroes.Presentation
         void Play(GameEvent e)
         {
             HudSee(e);
+            InputSee(e);
             switch (e.T)
             {
-                case "hush": Banner("Hush", new Color(0.35f, 0.2f, 0.5f)); break;
                 // fall, born, shuffle, thaw, blast, special, ready, down, offer, over: the board and panels are redrawn from state each frame
             }
         }
