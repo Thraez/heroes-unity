@@ -1,0 +1,393 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Heroes.Logic;
+using Heroes.VFX;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// One ability's storyboard. Subclass it in Presentation/Abilities, one class per <c>Sp.Kind</c>; the director finds
+    /// every subclass by reflection, so adding a file is enough. Times are in the cutscene timeline <see cref="CineShot.t"/>
+    /// (0 at the <c>cine</c> event, 0.9 at the <c>special</c> event, 1.2 at the end), which follows the rules' own
+    /// countdown, so effects stay in step with the impact whatever the frame rate or hit-stop does.
+    /// </summary>
+    public abstract class AbilityFx
+    {
+        /// <summary>The <c>Sp.Kind</c> this storyboard plays (for example "nuke").</summary>
+        public abstract string Kind { get; }
+        /// <summary>False to skip the shared portrait band (kinds whose wind-up happens on the board).</summary>
+        public virtual bool ShowsBand => true;
+        /// <summary>Called once on the <c>cine</c> event, after the shared layers are built.</summary>
+        public virtual void Begin(CineShot s) { }
+        /// <summary>Called every frame while the shot runs. Use <see cref="CineShot.At"/> for one-off beats.</summary>
+        public virtual void Tick(CineShot s) { }
+        /// <summary>
+        /// Called on the <c>special</c> event (t = 0.9): the rules have just applied the ability. <paramref name="special"/>
+        /// carries the kind's extras (n, cells, from, miss, ban, cell). The boss number and bar are shown by the director.
+        /// </summary>
+        public abstract void Impact(CineShot s, GameEvent special);
+        /// <summary>A hook for Showcase tests: seconds after the impact worth capturing for this kind's result.</summary>
+        public virtual float ResultShotDelay => 0.12f;
+    }
+
+    /// <summary>The state of one running cutscene, handed to its <see cref="AbilityFx"/>.</summary>
+    public sealed class CineShot
+    {
+        public HeroesFx fx; public FxStage S;
+        public int slot, id, c; public Hero hero; public SpDef sp; public string kind;
+        public Color core, glow, shadow, rarity;
+        public HeroArtLibrary.Entry art;
+        /// <summary>Timeline seconds: 0 at cine, 0.9 at impact, 1.2 at end (past 1.2 while the aftermath fades).</summary>
+        public float t;
+        public bool impacted; public GameEvent special; public float impactAt;
+        /// <summary>The portrait band (masked) and its art layers; null when the kind skips the band or has no art.</summary>
+        public RectTransform band, bandContent, bgImg, charImg, fxImg;
+        public Vector2 bandHome;
+        readonly List<GameObject> owned = new List<GameObject>();
+        readonly HashSet<string> once = new HashSet<string>();
+
+        public Game G => fx.G;
+        public Vector2 Card => HeroesFx.Card(slot);
+        public Vector2 CardTop => HeroesFx.CardTop(slot);
+        public Vector2 Boss => fx.BossCentre;
+        public float SinceImpact => impacted ? t - impactAt : -1;
+
+        /// <summary>Ties an effect's lifetime to the shot: it is destroyed when the shot ends or is cut.</summary>
+        public FxItem Own(FxItem it) { if (it != null) owned.Add(it.go); return it; }
+        public GameObject Own(GameObject go) { if (go != null) owned.Add(go); return go; }
+        public ParticleSystem Own(ParticleSystem ps) { if (ps != null) owned.Add(ps.gameObject); return ps; }
+        /// <summary>True the first time it is called with this key.</summary>
+        public bool Once(string key) => once.Add(key);
+        /// <summary>True on the first frame at or after <paramref name="time"/> (timeline seconds).</summary>
+        public bool At(float time, string key) => t >= time && once.Add(key);
+        /// <summary>0..1 progress through [a, b] of the timeline.</summary>
+        public float Win(float a, float b) => Ease.Win(t, a, b);
+
+        /// <summary>Converts a point local to <paramref name="rt"/> into play px (effect layer space).</summary>
+        public Vector2 ToPlay(RectTransform rt, Vector2 local)
+        {
+            if (rt == null) return S.size / 2;
+            var w = rt.TransformPoint(local);
+            return S.Layer(FxLayer.Impact).InverseTransformPoint(w);
+        }
+
+        /// <summary>Boss parts for impact-frame silhouettes.</summary>
+        public RectTransform[] BossTargets => fx.Boss.View != null ? fx.Boss.View.Targets : null;
+
+        public void Kill() { foreach (var go in owned) if (go != null) UnityEngine.Object.Destroy(go); owned.Clear(); }
+    }
+
+    /// <summary>Plays the bolt-and-ring fallback for kinds that have no storyboard yet.</summary>
+    public sealed class GenericAbility : AbilityFx
+    {
+        public override string Kind => "*";
+        FxItem bolt;
+        public override void Tick(CineShot s)
+        {
+            if (s.At(0.62f, "rel")) bolt = s.Own(Fx.Bolt(FxLayer.Impact, s.CardTop, s.Boss, s.glow, 0.27f, 110, 120, null, FxShape.Glow, 4f, 12, 0, true, true));
+        }
+        public override void Impact(CineShot s, GameEvent sp)
+        {
+            if (bolt != null && bolt.Alive) UnityEngine.Object.Destroy(bolt.go);
+            Fx.ImpactFrame(s.shadow, s.Boss, s.glow, s.BossTargets, 2);
+            Fx.Ring(FxLayer.Impact, s.Boss, s.glow, 40, 360, 0.35f, 3f);
+            Fx.Emit(FxLayer.Impact, s.Boss, Fx.Sparks(s.core, s.glow));
+            s.S.Shake(4, Vector2.up); s.S.HitStop(2); s.S.PostPulse(0.7f);
+        }
+    }
+
+    /// <summary>
+    /// Runs ability cutscenes. On <c>cine</c> it builds the shared layers (dim, letterbox, slanted portrait band with
+    /// parallax art, name card, speed lines, vignette, camera push) and hands the shot to the kind's storyboard; on
+    /// <c>special</c> it plays the impact. It never holds the rules and never touches Time.timeScale.
+    /// </summary>
+    public sealed class CutsceneDirector
+    {
+        readonly HeroesFx fx;
+        CineShot shot; AbilityFx ability;
+        bool awaitingHit;
+        static Dictionary<string, Type> registry;
+
+        public CutsceneDirector(HeroesFx fx) { this.fx = fx; }
+        FxStage S => fx.S;
+        public CineShot Shot => shot;
+        /// <summary>True while a cutscene is on screen (its rules window has not ended).</summary>
+        public bool Active => shot != null && shot.t < Data.Cine;
+
+        // ------------------------------------------------------------------ registry
+
+        static void BuildRegistry()
+        {
+            registry = new Dictionary<string, Type>();
+            foreach (var t in typeof(AbilityFx).Assembly.GetTypes())
+            {
+                if (t.IsAbstract || !typeof(AbilityFx).IsAssignableFrom(t) || t == typeof(GenericAbility)) continue;
+                try { var a = (AbilityFx)Activator.CreateInstance(t); registry[a.Kind] = t; }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+        }
+
+        /// <summary>A fresh storyboard for a kind (the generic one when none is registered).</summary>
+        public static AbilityFx Make(string kind)
+        {
+            if (registry == null) BuildRegistry();
+            return kind != null && registry.TryGetValue(kind, out var t) ? (AbilityFx)Activator.CreateInstance(t) : new GenericAbility();
+        }
+
+        public static bool Has(string kind) { if (registry == null) BuildRegistry(); return kind != null && registry.ContainsKey(kind); }
+
+        /// <summary>Every hero ability kind in Data.Heroes that has no storyboard (for the coverage test).</summary>
+        public static List<string> MissingKinds()
+        {
+            var kinds = new HashSet<string>();
+            foreach (var col in Data.Heroes) foreach (var h in col) kinds.Add(h.Sp.Kind);
+            return kinds.Where(k => !Has(k)).OrderBy(k => k).ToList();
+        }
+
+        // ------------------------------------------------------------------ lifecycle
+
+        public void Begin(int slot)
+        {
+            var g = fx.G;
+            if (slot < 0 || slot >= g.team.Length) return;
+            Abort();
+            var h = g.team[slot];
+            shot = new CineShot
+            {
+                fx = fx, S = S, slot = slot, id = g.cine != null ? g.cine.Id : -1, c = h.C, hero = h, sp = h.Sp, kind = h.Sp.Kind,
+                core = HeroesPalette.Core(h.C), glow = HeroesPalette.Glow(h.C), shadow = HeroesPalette.Shadow(h.C), rarity = HeroesPalette.Rarity(h.R),
+                art = HeroArtLibrary.HeroArt(h.Name),
+            };
+            ability = Make(shot.kind);
+            awaitingHit = false;
+            try
+            {
+                BuildShared(shot, ability.ShowsBand);
+                ability.Begin(shot);
+            }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        /// <summary>Cuts the running shot at once (new fight, or a new cine arriving early).</summary>
+        public void Abort()
+        {
+            if (shot != null) shot.Kill();
+            shot = null; ability = null; awaitingHit = false;
+            if (S != null) { S.holdZoom = 0; S.vignetteHold = 0; S.saturationHold = 0; }
+            FxClock.Slow = 1f;
+        }
+
+        public void Special(GameEvent e)
+        {
+            int slot = e.Int("slot");
+            if (shot == null || shot.slot != slot || shot.impacted) { Begin(slot); if (shot == null) return; shot.t = 0.9f; }
+            shot.impacted = true; shot.special = e; shot.impactAt = shot.t;
+            FxClock.Slow = 1f;
+            awaitingHit = true;
+            try { ability.Impact(shot, e); }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
+
+        /// <summary>
+        /// The ability's own boss hit (the first bosshit after the special, same slot): shows a big number and the boss
+        /// reaction and returns true so the director does not fly an orb for it.
+        /// </summary>
+        public bool TakesHit(GameEvent e)
+        {
+            if (!awaitingHit || shot == null || e.Int("slot") != shot.slot) return false;
+            awaitingHit = false;
+            double d = e.Num("d");
+            fx.Numbers.BossHit(d, shot.c, true, fx.BossCentre);
+            if (fx.Boss.View != null) fx.Boss.View.Hit(d, true, shot.c);
+            // a killing hit swaps g.boss in the same frame: drop the old boss's bar to zero now, the death plays after
+            if (fx.G.boss.D != fx.shown.bossDef) fx.shown.SetBoss(0, fx.shown.bossMax);
+            else fx.shown.SetBoss(fx.G.boss.Hp, fx.G.boss.Max);
+            fx.shown.bossHold = 0;
+            return true;
+        }
+
+        public void Teamup(GameEvent e)
+        {
+            int n = e.Int("n"); bool fin = e.Bool("finisher");
+            fx.Numbers.Stamp(fin ? "TEAM-UP FINISHER" : "TEAM-UP x" + n, new Vector2(540, 1300), new Color(1f, 0.9f, 0.55f), fin ? 84 : 64, 1.0f);
+            if (fin) { Fx.Ring(FxLayer.Impact, fx.BossCentre, Color.white, 60, 520, 0.45f, 3f); S.Shake(4); S.PostPulse(0.8f); }
+        }
+
+        public void Tick()
+        {
+            if (shot == null) return;
+            var g = fx.G;
+            if (g.cine != null && g.cine.Id == shot.id) shot.t = (float)(Data.Cine - g.cine.T);
+            else shot.t += FxClock.RealDt;
+            try
+            {
+                TickShared(shot);
+                ability.Tick(shot);
+            }
+            catch (Exception e) { Debug.LogException(e); shot.t = 99; }
+            if (shot.t >= Data.Cine + 0.15f || shot.t > 4f) { var s = shot; shot = null; s.Kill(); S.holdZoom = 0; S.vignetteHold = 0; S.saturationHold = 0; FxClock.Slow = 1; awaitingHit = false; }
+        }
+
+        // ------------------------------------------------------------------ shared layers
+
+        const float BandW = 1700, BandH = 760, BandRot = 7f;
+        static readonly Vector2 BandCentre = new Vector2(540, 1180);
+
+        void BuildShared(CineShot s, bool band)
+        {
+            // dim: board and cards fall to about 40%; lifts a little at the cut to the boss
+            s.Own(S.Sprite(FxLayer.CineBack, null, S.size / 2, S.size * 1.3f, new Color(0, 0, 0, 0), FxMat.Alpha(), 9f, (it, p) =>
+            {
+                float a = 0.62f * Ease.OutQuad(s.Win(0, 0.3f));
+                if (s.t > 0.62f) a = Mathf.Lerp(a, 0.22f, s.Win(0.62f, 0.72f));
+                a *= 1 - s.Win(1.05f, 1.2f);
+                it.img.color = new Color(0.02f, 0.01f, 0.03f, a);
+            }, 0, true));
+            // a faint element wash behind the band
+            s.Own(S.Sprite(FxLayer.CineBack, FxTex.Get(FxShape.Glow), BandCentre, new Vector2(2200, 1400), Fx.Hdr(s.core, 0), FxMat.Add(1.2f), 9f, (it, p) =>
+                it.img.color = Fx.Hdr(s.core, 0.35f * s.Win(0.03f, 0.3f) * (1 - s.Win(0.6f, 0.75f))), 0, true));
+
+            // letterbox
+            for (int i = 0; i < 2; i++)
+            {
+                bool top = i == 0;
+                s.Own(S.Sprite(FxLayer.Screen, null, Vector2.zero, new Vector2(1400, 230), Color.black, null, 9f, (it, p) =>
+                {
+                    float k = Ease.OutCubic(s.Win(0, 0.3f)) * (1 - Ease.InOutSine(s.Win(1.05f, 1.2f)));
+                    float y = top ? S.size.y + 115 - 230 * k : -115 + 230 * k;
+                    it.rt.anchoredPosition = new Vector2(540, y);
+                }, 0, true));
+            }
+
+            // speed lines toward the band, in element colour
+            s.Own(Fx.SpeedLines(FxLayer.CineBack, BandCentre, s.core, 22, 0.55f, 420, 1500, 2.2f, 0.05f));
+
+            if (band) BuildBand(s);
+            BuildNameCard(s);
+        }
+
+        void BuildBand(CineShot s)
+        {
+            bool fromLeft = s.slot <= 2;
+            var go = new GameObject("CineBand", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Mask));
+            var rt = (RectTransform)go.transform; rt.SetParent(S.Layer(FxLayer.CineMid), false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = BandCentre; rt.sizeDelta = new Vector2(BandW, BandH); rt.localRotation = Quaternion.Euler(0, 0, BandRot);
+            var img = go.GetComponent<Image>(); img.color = Color.white; img.raycastTarget = false;
+            go.GetComponent<Mask>().showMaskGraphic = false;
+            s.Own(go); s.band = rt; s.bandHome = BandCentre;
+
+            // content counter-rotated so the art stands upright inside the slanted band
+            var cg = new GameObject("Content", typeof(RectTransform));
+            var crt = (RectTransform)cg.transform; crt.SetParent(rt, false); crt.localRotation = Quaternion.Euler(0, 0, -BandRot); crt.sizeDelta = Vector2.zero;
+            s.bandContent = crt;
+
+            Image Add(string name, Sprite sp, Vector2 size, Vector2 pos, Color col, Material mat)
+            {
+                var o = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var r = (RectTransform)o.transform; r.SetParent(crt, false); r.sizeDelta = size; r.anchoredPosition = pos;
+                var im = o.GetComponent<Image>(); im.sprite = sp; im.color = col; im.material = mat; im.raycastTarget = false; im.preserveAspect = sp != null;
+                return im;
+            }
+
+            Add("Plate", null, new Vector2(BandW * 1.3f, BandH * 2f), Vector2.zero, Color.Lerp(s.shadow, Color.black, 0.3f), null);
+            var art = s.art;
+            if (art != null && art.bg != null) s.bgImg = Add("Bg", art.bg, new Vector2(1200, 1800), new Vector2(0, -200), new Color(0.85f, 0.85f, 0.85f), null).rectTransform;
+            Add("Back glow", FxTex.Get(FxShape.Glow), new Vector2(1300, 1300), new Vector2(fromLeft ? 200 : -200, 0), Fx.Hdr(s.core, 0.7f), FxMat.Add(1.6f));
+            if (art != null && art.@char != null)
+                s.charImg = Add("Char", art.@char, new Vector2(1000, 1500), new Vector2(fromLeft ? 230 : -230, -300), Color.white, null).rectTransform;
+            else
+            {
+                // no art yet: a bold element sigil and the hero's initial
+                var sig = Add("Sigil", FxTex.Get(FxShape.Star), new Vector2(700, 700), new Vector2(fromLeft ? 230 : -230, 0), Fx.Hdr(s.glow, 0.9f), FxMat.Add(2f));
+                s.charImg = sig.rectTransform;
+                var t = new GameObject("Initial", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+                t.rectTransform.SetParent(sig.rectTransform, false); t.rectTransform.sizeDelta = new Vector2(500, 500);
+                t.text = s.hero.Name.Substring(0, 1); t.fontSize = 380; t.alignment = TextAlignmentOptions.Center; t.color = new Color(1, 1, 1, 0.9f); t.fontStyle = FontStyles.Bold | FontStyles.Italic;
+            }
+            if (art != null && art.fx != null)
+                s.fxImg = Add("Fx", art.fx, new Vector2(1250, 1875), new Vector2(fromLeft ? 120 : -120, -150), Color.white, FxMat.Alpha(1.4f)).rectTransform;
+
+            // edge light along the band's long sides (outside the mask, same transform)
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? 1 : -1;
+                var e = S.Sprite(FxLayer.CineFront, null, BandCentre, new Vector2(BandW, 10), Fx.Hdr(s.glow, 0), FxMat.Add(3f), 9f, null, 0, true);
+                e.rt.localRotation = Quaternion.Euler(0, 0, BandRot);
+                s.Own(e);
+                var bandRt = rt;
+                e.tick = (it, p) =>
+                {
+                    if (bandRt == null) return;
+                    var up = (Vector2)(Quaternion.Euler(0, 0, BandRot) * Vector2.up);
+                    float h = bandRt.sizeDelta.y;
+                    it.rt.anchoredPosition = bandRt.anchoredPosition + up * side * h / 2;
+                    it.img.color = Fx.Hdr(s.glow, h > 4 ? 1 : 0);
+                };
+            }
+
+            float dir = fromLeft ? -1 : 1;
+            s.Own(S.Group(FxLayer.CineMid, Vector2.zero, 9f, (it, p) =>
+            {
+                if (rt == null) return;
+                // slide in 0.03..0.42 with a little overshoot, drift, then wipe shut 0.6..0.7
+                float k = Ease.OutBack(s.Win(0.03f, 0.42f), 1.2f);
+                float drift = s.t * 40f;
+                float x = Mathf.LerpUnclamped(BandCentre.x + dir * 1800, BandCentre.x, k) - dir * drift;
+                rt.anchoredPosition = new Vector2(x, BandCentre.y);
+                float shut = Ease.InCubic(s.Win(0.6f, 0.7f));
+                rt.sizeDelta = new Vector2(BandW, BandH * (1 - shut));
+                float off = (x - BandCentre.x);
+                if (s.bgImg != null) s.bgImg.anchoredPosition = new Vector2(-off * 0.6f, -200);       // parallax 0.4x
+                if (s.fxImg != null) s.fxImg.anchoredPosition = new Vector2((fromLeft ? 120 : -120) + off * 0.6f + dir * s.t * 60f, -150); // parallax 1.6x
+                if (s.charImg != null) s.charImg.localScale = Vector3.one * (1 + 0.05f * s.Win(0.1f, 0.6f));
+            }, 0, true));
+        }
+
+        void BuildNameCard(CineShot s)
+        {
+            var root = S.Group(FxLayer.CineFront, new Vector2(330, 925), 9f, null, 0, true);
+            s.Own(root);
+            root.rt.localRotation = Quaternion.Euler(0, 0, BandRot);
+            TextMeshProUGUI T(string text, Vector2 pos, float size, Color col, FontStyles st)
+            {
+                var go = new GameObject("t", typeof(RectTransform));
+                var r = (RectTransform)go.transform; r.SetParent(root.rt, false); r.anchoredPosition = pos; r.sizeDelta = new Vector2(900, size * 1.3f); r.pivot = new Vector2(0, 0.5f);
+                var t = go.AddComponent<TextMeshProUGUI>(); t.text = text; t.fontSize = size; t.color = col; t.fontStyle = st; t.alignment = TextAlignmentOptions.Left;
+                t.textWrappingMode = TextWrappingModes.NoWrap; t.raycastTarget = false; t.outlineWidth = 0.18f; t.outlineColor = new Color(0.04f, 0.02f, 0.05f);
+                return t;
+            }
+            var edge = new GameObject("edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var ert = (RectTransform)edge.transform; ert.SetParent(root.rt, false); ert.pivot = new Vector2(0, 0.5f); ert.anchoredPosition = new Vector2(-270, 0); ert.sizeDelta = new Vector2(620, 8);
+            var eim = edge.GetComponent<Image>(); eim.color = Fx.Hdr(s.rarity, 1); eim.material = FxMat.Add(2.5f); eim.raycastTarget = false;
+            var ab = T(s.sp.Name, new Vector2(-270, 62), 104, Color.white, FontStyles.Bold | FontStyles.Italic);
+            var hn = T(s.hero.Name, new Vector2(-266, -42), 42, Color.Lerp(s.glow, Color.white, 0.4f), FontStyles.Bold);
+            var rar = T(Data.Rar[Mathf.Clamp(s.hero.R, 0, 3)].Name.ToUpperInvariant(), new Vector2(-266, -92), 30, s.rarity, FontStyles.Bold);
+            root.tick = (it, p) =>
+            {
+                float k = Ease.OutBack(s.Win(0.03f, 0.45f), 1.4f);
+                float outK = Ease.InCubic(s.Win(0.58f, 0.68f));
+                it.rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(-700, 330, k) - 900 * outK, 925);
+                float a = 1 - outK;
+                ab.alpha = hn.alpha = rar.alpha = a; eim.color = Fx.Hdr(s.rarity, a);
+            };
+        }
+
+        void TickShared(CineShot s)
+        {
+            float t = s.t;
+            // camera: push on the card side through the wind-up, cut to the boss at release, settle at the end
+            float push = 0.06f * Ease.OutCubic(Ease.Win(t, 0, 0.9f)) * (1 - Ease.InOutSine(Ease.Win(t, 1.0f, 1.2f)));
+            S.holdZoom = push;
+            S.holdFocus = t < 0.62f ? Vector2.Lerp(S.size / 2, BandCentre, 0.5f) : fx.BossCentre;
+            S.vignetteHold = S.feel.cineVignette * Ease.Win(t, 0, 0.3f) * (1 - Ease.Win(t, 1.05f, 1.2f));
+            if (t < 0.62f) S.vignetteColor = Color.Lerp(Color.black, s.shadow, 0.8f); else S.vignetteColor = Color.black;
+            // slow-motion on the effect clock only (cosmetic particles and items), last part of the wind-up
+            FxClock.Slow = !s.impacted && t >= 0.45f && t < 0.9f ? 0.5f : 1f;
+        }
+    }
+}

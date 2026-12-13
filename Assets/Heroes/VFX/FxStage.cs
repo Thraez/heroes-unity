@@ -261,5 +261,14 @@ namespace Heroes.VFX
         }
 
         public int LiveItems => items.Count;
+
+        Tonemapping tonemap;
+        /// <summary>Overrides the project tonemapper on the effect volume (review A/B shots): 0 none, 1 neutral, 2 ACES, -1 off.</summary>
+        public void TonemapOverride(int mode)
+        {
+            if (tonemap == null) tonemap = volume.sharedProfile.Add<Tonemapping>(true);
+            tonemap.active = mode >= 0;
+            if (mode >= 0) tonemap.mode.Override((TonemappingMode)mode);
+        }
     }
 }

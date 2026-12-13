@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+using Heroes.Logic;
+using Heroes.VFX;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Heroes.Presentation
+{
+    /// <summary>An additive body pose: offset (px), scale and rotation (degrees).</summary>
+    public struct BossPose
+    {
+        public float dx, dy, sx, sy, rot;
+        public static BossPose Zero => default;
+        public static BossPose operator +(BossPose a, BossPose b) => new BossPose { dx = a.dx + b.dx, dy = a.dy + b.dy, sx = a.sx + b.sx, sy = a.sy + b.sy, rot = a.rot + b.rot };
+        public static BossPose operator *(BossPose a, float k) => new BossPose { dx = a.dx * k, dy = a.dy * k, sx = a.sx * k, sy = a.sy * k, rot = a.rot * k };
+        public static BossPose Move(float dx, float dy) => new BossPose { dx = dx, dy = dy };
+        public static BossPose Squash(float sx, float sy) => new BossPose { sx = sx, sy = sy };
+    }
+
+    /// <summary>
+    /// A code-built boss. Subclass per boss in Presentation/Boss (found by reflection through <see cref="BossName"/>,
+    /// which must equal <c>BossDef.Name</c>). The base gives a root at the boss centre, a posed body, a keyframed pose
+    /// track (<see cref="Key"/>), idle breathing and default reactions. Subclasses paint parts in <see cref="Build"/> and
+    /// play their own attacks in <see cref="Attack"/>, returning the seconds until the hit lands (the director holds the
+    /// hero bars and numbers until then).
+    /// </summary>
+    public abstract class BossView
+    {
+        public abstract string BossName { get; }
+        public HeroesFx fx; public BossDef D; public HeroesPalette.BossCols pal;
+        public RectTransform root, body;
+        public Vector2 Centre; public float Size;
+        public RectTransform[] Targets { get; protected set; }
+        protected float time;
+        /// <summary>0..1 white hit flash, decays; subclasses tint parts with it.</summary>
+        protected float flash;
+        protected FxStage S => fx.S;
+        protected Game G => fx.G;
+
+        struct PoseKey { public BossPose p; public float start, inT, hold, outT; }
+        readonly List<PoseKey> keys = new List<PoseKey>();
+
+        public void Init(HeroesFx fx, RectTransform parent, BossDef d, Vector2 centre, float size)
+        {
+            this.fx = fx; D = d; pal = HeroesPalette.Boss(d.Name); Centre = centre; Size = size;
+            var go = new GameObject("Boss_" + BossName, typeof(RectTransform));
+            root = (RectTransform)go.transform; root.SetParent(parent, false);
+            root.anchorMin = root.anchorMax = Vector2.zero; root.pivot = new Vector2(0.5f, 0.5f); root.anchoredPosition = centre; root.sizeDelta = Vector2.one * size;
+            var b = new GameObject("Body", typeof(RectTransform));
+            body = (RectTransform)b.transform; body.SetParent(root, false); body.sizeDelta = Vector2.one * size;
+            body.pivot = new Vector2(0.5f, 0f); body.anchoredPosition = new Vector2(0, -size / 2);   // pose about the feet
+            Build();
+            if (Targets == null) Targets = new[] { body };
+        }
+
+        protected abstract void Build();
+
+        /// <summary>Adds a pose that eases in, holds and eases out, starting after <paramref name="delay"/>.</summary>
+        public void Key(BossPose p, float inT, float hold, float outT, float delay = 0) => keys.Add(new PoseKey { p = p, start = time + delay, inT = inT, hold = hold, outT = outT });
+
+        protected virtual BossPose Idle(float t) => new BossPose { dy = 5 * Mathf.Sin(t * 1.7f), sy = 0.012f * Mathf.Sin(t * 1.7f), rot = 0.6f * Mathf.Sin(t * 0.9f) };
+
+        public void Tick(float dt)
+        {
+            time += dt; if (flash > 0) flash = Mathf.Max(0, flash - dt * 8);
+            var p = Idle(time);
+            for (int i = keys.Count - 1; i >= 0; i--)
+            {
+                var k = keys[i]; float t = time - k.start;
+                if (t < 0) continue;
+                if (t > k.inT + k.hold + k.outT) { keys.RemoveAt(i); continue; }
+                float w = t < k.inT ? Ease.OutCubic(t / Mathf.Max(0.001f, k.inT)) : t < k.inT + k.hold ? 1 : 1 - Ease.InOutSine((t - k.inT - k.hold) / Mathf.Max(0.001f, k.outT));
+                p += k.p * w;
+            }
+            body.anchoredPosition = new Vector2(p.dx, -Size / 2 + p.dy);
+            body.localScale = new Vector3(1 + p.sx, 1 + p.sy, 1);
+            body.localRotation = Quaternion.Euler(0, 0, p.rot);
+            TickParts(dt);
+        }
+
+        protected virtual void TickParts(float dt) { }
+
+        /// <summary>A sprite part under <paramref name="parent"/> (the body by default), positioned in body px from its centre.</summary>
+        protected Image Part(string name, Sprite sp, Vector2 pos, Vector2 size, Vector2? pivot = null, Material mat = null, RectTransform parent = null, Color? col = null)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent != null ? parent : body, false);
+            rt.pivot = pivot ?? new Vector2(0.5f, 0.5f); rt.sizeDelta = size;
+            rt.anchorMin = rt.anchorMax = parent == null ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = parent == null ? pos + new Vector2(0, Size / 2) : pos;
+            var im = go.GetComponent<Image>(); im.sprite = sp; im.material = mat; im.raycastTarget = false; im.color = col ?? Color.white;
+            return im;
+        }
+
+        /// <summary>Play px of a point given in body px from the body centre (follows the pose).</summary>
+        protected Vector2 BodyToPlay(Vector2 local) => S.Layer(FxLayer.Impact).InverseTransformPoint(body.TransformPoint(local + new Vector2(0, Size / 2)));
+
+        // ------------------------------------------------------------------ reactions
+
+        public virtual void Hit(double d, bool big, int c)
+        {
+            flash = 1;
+            Key(big ? new BossPose { dy = 14, sx = 0.05f, sy = -0.06f, rot = UnityEngine.Random.Range(-3f, 3f) } : new BossPose { dy = 5, sy = -0.02f }, 0.04f, big ? 0.06f : 0.02f, big ? 0.3f : 0.15f);
+        }
+
+        /// <summary>Plays the attack and returns seconds until it lands on the cards.</summary>
+        public abstract float Attack(string kind, int target, bool sweep, bool mega);
+
+        /// <summary>Per frame: the planned attack (<paramref name="locked"/> when it fires after the next move).</summary>
+        public virtual void Telegraph(string kind, int target, bool locked) { }
+        /// <summary>Per frame while a mega is planned: 0..1 charge and 0..1 break progress.</summary>
+        public virtual void MegaCharge(float charge, float cracks) { }
+        public virtual void OnMegaBreak() { Key(new BossPose { dy = 16, sy = -0.08f, rot = 4 }, 0.05f, 0.1f, 0.4f); }
+        public virtual void OnFizz() { Key(new BossPose { dy = 10, sy = 0.05f }, 0.2f, 0.05f, 0.3f); }
+        public virtual void OnBreak() { Key(new BossPose { dy = -20, sy = -0.1f, rot = -5 }, 0.06f, 0.4f, 0.5f); }
+
+        /// <summary>Death: returns its length in seconds. Default sinks and fades with shards.</summary>
+        public virtual float Die()
+        {
+            Key(new BossPose { dy = -60, sy = -0.15f, rot = 8 }, 0.9f, 1f, 0.01f);
+            var cg = root.gameObject.GetComponent<CanvasGroup>(); if (cg == null) cg = root.gameObject.AddComponent<CanvasGroup>();
+            S.Group(FxLayer.Screen, Vector2.zero, 1.0f, (it, p) => { if (cg != null) cg.alpha = 1 - Ease.InQuad(p); }, 0.2f, true);
+            Fx.Emit(FxLayer.Impact, Centre, Fx.Shards(pal.accent, pal.second).Count(30));
+            Fx.Emit(FxLayer.Impact, Centre, Fx.Smoke(new Color(0.15f, 0.13f, 0.12f, 0.8f)).Count(14));
+            Fx.ImpactFrame(pal.outline, Centre, pal.accent, Targets, 3, true);
+            S.Shake(5); S.PostPulse(1f);
+            return 1.2f;
+        }
+
+        /// <summary>Entrance after a boss swap.</summary>
+        public virtual void Enter()
+        {
+            Key(new BossPose { dy = -120, sy = -0.2f }, 0.001f, 0.001f, 0.5f);
+            Fx.Ring(FxLayer.Impact, Centre + new Vector2(0, -Size * 0.4f), pal.accent, 60, 600, 0.6f, 3f, false, 0.1f, 0.3f);
+            Fx.Glow(FxLayer.Impact, Centre, pal.second, 900, 0.5f, 2.5f);
+            S.Shake(3);
+        }
+
+        /// <summary>Strike landing helper: the target card reacts (numbers come from the hurt events).</summary>
+        protected void Land(Vector2 at, int weight)
+        {
+            Fx.Glow(FxLayer.Impact, at, Color.Lerp(pal.accent, Color.white, 0.4f), weight >= 2 ? 520 : 320, 0.2f, 3f);
+            S.Shake(weight >= 2 ? 5 : 2, Vector2.down); S.HitStop(weight >= 2 ? 4 : 2);
+        }
+
+        public void Destroy() { if (root != null) UnityEngine.Object.Destroy(root.gameObject); }
+    }
+
+    /// <summary>Stand-in for bosses without a view yet: an aura and a glowing core in the boss colours.</summary>
+    public sealed class PlaceholderBoss : BossView
+    {
+        public override string BossName => "*";
+        Image core;
+        protected override void Build()
+        {
+            Part("Aura", FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * Size * 1.2f, null, FxMat.Add(1.4f), null, Fx.Hdr(pal.accent, 0.6f));
+            Part("Body", FxTex.Get(FxShape.Gem), Vector2.zero, Vector2.one * Size * 0.6f, null, null, null, pal.body);
+            core = Part("Core", FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * Size * 0.3f, null, FxMat.Add(3f), null, Fx.Hdr(pal.second, 1));
+        }
+        protected override void TickParts(float dt) { core.rectTransform.localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(time * 3) + flash * 0.3f); }
+        public override float Attack(string kind, int target, bool sweep, bool mega)
+        {
+            Key(new BossPose { dy = 20, sy = 0.06f }, 0.15f, 0.05f, 0.3f);
+            float land = 0.34f;
+            if (sweep || kind == "sweep" || kind == "drain") { for (int s = 0; s < 5; s++) { int k = s; S.After(land + 0.045f * s, () => Land(HeroesFx.CardTop(k), mega ? 2 : 1), true); } }
+            else if (target >= 0) { Fx.Bolt(FxLayer.Travel, Centre, HeroesFx.CardTop(target), pal.accent, 0.16f, 90, 0, () => Land(HeroesFx.CardTop(target), mega ? 2 : 1), FxShape.Glow, 3f, 6, 0.18f, false, true); }
+            return land;
+        }
+    }
+}

@@ -84,10 +84,10 @@ namespace Heroes.VFX
         /// A glowing projectile from a to b (play px) over <paramref name="time"/>, with a fading-copy trail and an
         /// optional arc height. Calls <paramref name="arrive"/> on contact.
         /// </summary>
-        public static FxItem Bolt(FxLayer layer, Vector2 a, Vector2 b, Color col, float time, float size = 90, float arc = 0, Action arrive = null, FxShape head = FxShape.Glow, float intensity = 4f, int trail = 10, float delay = 0, bool easeIn = true)
+        public static FxItem Bolt(FxLayer layer, Vector2 a, Vector2 b, Color col, float time, float size = 90, float arc = 0, Action arrive = null, FxShape head = FxShape.Glow, float intensity = 4f, int trail = 10, float delay = 0, bool easeIn = true, bool real = false)
         {
             if (S == null) return null;
-            var g = S.Group(layer, a, time, null, delay);
+            var g = S.Group(layer, a, time, null, delay, real);
             var parts = new List<Image>();
             for (int i = 0; i <= trail; i++)
             {

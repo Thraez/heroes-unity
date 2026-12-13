@@ -35,14 +35,19 @@ namespace Heroes.Presentation
         RectTransform play;
         public RectTransform PlayRect => play;
         public FxStage Fx { get; private set; }
+        public HeroesFx Director { get; private set; }
+        RectTransform bossLayer;
+        public RectTransform BossLayer => bossLayer;
+        public RectTransform HeroRect(int i) => heroes[i].bg.rectTransform;
+        public RectTransform CellRect(int j) => cells[j].gem.rectTransform;
         readonly Color[] cols = new Color[5];
         readonly CellView[] cells = new CellView[25];
         readonly HeroView[] heroes = new HeroView[N];
         int selected = -1;
 
         // boss panel
-        Image bossBody; TextMeshProUGUI bossName, bossHpText, bossTimer, bossNext, bossLine, status;
-        Bar bossBar;
+        TextMeshProUGUI bossName, bossHpText, bossTimer, bossNext, bossLine, status;
+        Bar bossBar, bossGhost;
         // overlays
         RectTransform offerPanel, endPanel;
         TextMeshProUGUI[] offerLabels = new TextMeshProUGUI[2];
@@ -52,7 +57,7 @@ namespace Heroes.Presentation
         readonly List<Floater> floaters = new List<Floater>();
 
         class CellView { public Image border, gem, mark, ice, flash; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
-        class HeroView { public Image bg; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar; public float hurtT; public Color baseCol; }
+        class HeroView { public Image bg, flash, glow; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar, ghostBar; public float hurtT; public Color baseCol; public Vector2 basePos; }
         class Floater { public TextMeshProUGUI t; public float age, life; public Vector2 from; }
         class Bar
         {
@@ -68,6 +73,7 @@ namespace Heroes.Presentation
             BuildUi();
             if (fxFeel == null) { var a = Resources.Load<FxAssets>("HeroesFxAssets"); if (a != null) fxFeel = a.feel; }
             Fx = FxStage.Create(play, fxFeel);
+            Director = HeroesFx.Create(this, Fx);
             StartGame();
         }
 
@@ -88,6 +94,7 @@ namespace Heroes.Presentation
             floaters.Clear();
             foreach (var h in heroes) h.hurtT = 0;
             foreach (var c in cells) c.flashT = 0;
+            if (Director != null) Director.ResetFight();
         }
 
         // ---------------------------------------------------------------- input
@@ -139,8 +146,9 @@ namespace Heroes.Presentation
             if (g == null) return;
             float dt = Mathf.Min(Time.deltaTime, feel.maxStep);
             Rules.Step(g, dt);
-            foreach (var e in g.ev) Play(e);
+            foreach (var e in g.ev) { if (Director != null) Director.Play(e); Play(e); }
             g.ev.Clear();
+            if (Director != null) Director.LateTick(dt);
             Tick(dt);
             Refresh();
         }
@@ -149,40 +157,7 @@ namespace Heroes.Presentation
         {
             switch (e.T)
             {
-                case "match":
-                    {
-                        var list = e.Ints("cells"); int c = Mathf.Clamp(e.Int("c"), 0, 4);
-                        if (list != null) foreach (var j in list) { var v = cells[j]; v.flashT = feel.flashTime; v.flashCol = Color.Lerp(cols[c], Color.white, 0.6f); }
-                        break;
-                    }
-                case "bosshit":
-                    {
-                        int c = Mathf.Clamp(e.Int("c"), 0, 4); bool big = e.Bool("big");
-                        var at = new Vector2(bossBody.rectTransform.anchoredPosition.x + 150 + Random.Range(-60f, 60f), bossBody.rectTransform.anchoredPosition.y + 150);
-                        Float(Mathf.RoundToInt((float)e.Num("d")).ToString(), at, Color.Lerp(cols[c], Color.white, 0.5f), big ? feel.bigHitScale : 1f);
-                        break;
-                    }
-                case "hurt":
-                    {
-                        int s = e.Int("slot"); if (s < 0 || s >= N) break;
-                        heroes[s].hurtT = feel.hurtFlashTime;
-                        var p = heroes[s].bg.rectTransform.anchoredPosition + new Vector2(94, 330);
-                        double d = e.Num("d");
-                        Float(d > 0 ? "-" + Mathf.RoundToInt((float)d) : "blocked", p, new Color(1f, 0.35f, 0.35f), 0.8f);
-                        break;
-                    }
-                case "cine":
-                    {
-                        int s = e.Int("slot"); var h = g.team[s];
-                        Banner(h.Name + ": " + h.Sp.Name, Color.Lerp(cols[h.C], Color.black, 0.35f));
-                        break;
-                    }
-                case "bossatk":
-                    Banner(g.boss.D.Name + ": " + KindName(e.Str("kind")), new Color(0.6f, 0.1f, 0.1f));
-                    break;
                 case "hush": Banner("Hush", new Color(0.35f, 0.2f, 0.5f)); break;
-                case "frost": Banner("Frost", new Color(0.2f, 0.45f, 0.65f)); break;
-                case "nextboss": Banner("Next boss", new Color(0.2f, 0.2f, 0.3f)); break;
                 // fall, born, shuffle, thaw, blast, special, ready, down, offer, over: the board and panels are redrawn from state each frame
             }
         }
@@ -220,20 +195,21 @@ namespace Heroes.Presentation
 
         void Refresh()
         {
-            var b = g.boss;
-            bossBody.color = cols[Mathf.Clamp(b.D.El, 0, 4)];
-            bossName.text = b.D.Name + (g.single ? "" : "   (" + (g.stage + 1) + "/" + Data.Run + ")");
-            bossBar.Set(b.Hp / b.Max);
-            bossHpText.text = Mathf.CeilToInt((float)Mathf.Max(0, (float)b.Hp)) + " / " + Mathf.RoundToInt((float)b.Max);
-            bossTimer.text = "Attacks in " + b.Timer;
+            var b = g.boss; var sh = Director.shown;
+            bool same = sh.bossDef == b.D;
+            var def = sh.bossDef ?? b.D;
+            bossName.text = def.Name + (g.single ? "" : "   <size=70%>" + (sh.stage + 1) + "/" + Data.Run + "</size>");
+            double max = sh.bossMax > 0 ? sh.bossMax : b.Max;
+            bossBar.Set(sh.bossHp / max); bossGhost.Set(sh.bossGhost / max);
+            bossHpText.text = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)) + " / " + Mathf.RoundToInt((float)max);
+            bossTimer.text = same ? "Attacks in <size=130%>" + b.Timer + "</size>" : "";
             string kind = b.Kind == "mega" ? b.D.Mega.Name : KindName(b.Kind);
             int tg = Rules.BossTarget(g);
-            bossNext.text = "Next: " + kind + (tg >= 0 && tg < N ? "  >  " + g.team[tg].Name : "");
-            bossLine.text = b.D.Line;
+            bossNext.text = same ? kind + (tg >= 0 && tg < N && b.Kind != "sweep" ? "  >  " + g.team[tg].Name : "") : "";
+            bossLine.text = "";
 
             string s = "Moves " + g.made;
             if (g.rush > 0) s += "     RUSH " + g.rush.ToString("0.0") + "s";
-            if (g.cine != null) s += "     Ability!";
             if (g.res != null && g.res.Chain > 1) s += "     Chain x" + g.res.Chain;
             status.text = s;
 
@@ -260,6 +236,9 @@ namespace Heroes.Presentation
             var v = cells[j]; int k = g.gems[j];
             bool has = k >= 0 && k < 5;
             v.gem.gameObject.SetActive(has);
+            var bfx = Director.Board;
+            v.gem.rectTransform.anchoredPosition = new Vector2(96, 96) + bfx.Offset(j);
+            var gs = bfx.Scale(j); v.gem.rectTransform.localScale = new Vector3(gs.x, gs.y, 1);
             v.border.color = j == selected ? Color.white : new Color(0.08f, 0.08f, 0.12f);
             if (has)
             {
@@ -267,7 +246,7 @@ namespace Heroes.Presentation
                 int sp = g.sg[j];
                 v.mark.gameObject.SetActive(sp != 0);
                 if (sp != 0) { v.mark.color = sp == 1 ? new Color(0.1f, 0.1f, 0.15f, 0.85f) : new Color(1f, 1f, 1f, 0.9f); v.label.text = sp == 1 ? "B" : "P"; v.label.color = sp == 1 ? Color.white : Color.black; }
-                bool ice = g.ice[j] > 0;
+                bool ice = Director.IceShown(j);
                 v.ice.gameObject.SetActive(ice);
             }
             else { v.mark.gameObject.SetActive(false); v.ice.gameObject.SetActive(false); }
@@ -278,18 +257,24 @@ namespace Heroes.Presentation
 
         void RefreshHero(int i)
         {
-            var h = g.team[i]; var v = heroes[i];
-            bool down = h.Hp <= 0, hush = h.Hush > 0;
+            var h = g.team[i]; var v = heroes[i]; var sh = Director.shown;
+            double hpShown = sh.hp[i];
+            bool down = hpShown <= 0, hush = h.Hush > 0;
+            v.bg.rectTransform.anchoredPosition = v.basePos + Director.CardOffset(i);
+            v.bg.rectTransform.localRotation = Quaternion.Euler(0, 0, Director.CardTilt(i));
+            v.flash.color = new Color(1, 1, 1, Director.CardFlash(i) * 0.9f);
+            v.glow.color = Heroes.VFX.Fx.Hdr(cols[i], Director.CardGlowAmt(i) * 0.9f);
             Color bc = v.baseCol;
             if (down || hush) bc = Color.Lerp(bc, new Color(0.25f, 0.25f, 0.28f), 0.8f);
-            if (v.hurtT > 0) bc = Color.Lerp(bc, new Color(0.95f, 0.1f, 0.1f), Mathf.Clamp01(v.hurtT / feel.hurtFlashTime));
+            float tint = Director.CardTint(i);
+            if (tint > 0) bc = Color.Lerp(bc, new Color(0.95f, 0.1f, 0.1f), Mathf.Clamp01(tint) * 0.8f);
             v.bg.color = bc;
             v.name.text = h.Name;
-            v.hpBar.Set(h.Hp / h.Max);
-            v.hp.text = Mathf.CeilToInt((float)Mathf.Max(0, (float)h.Hp)) + "/" + Mathf.RoundToInt((float)h.Max);
+            v.hpBar.Set(hpShown / h.Max); v.ghostBar.Set(sh.ghost[i] / h.Max);
+            v.hp.text = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)) + "/" + Mathf.RoundToInt((float)h.Max);
             v.chBar.Set(h.Charge / h.Need);
             v.charge.text = h.Charge >= h.Need ? "READY" : Mathf.FloorToInt((float)h.Charge) + "/" + Mathf.RoundToInt((float)h.Need);
-            v.shield.text = h.Shield > 0 ? "Shield " + Mathf.CeilToInt((float)h.Shield) : "";
+            v.shield.text = sh.shield[i] > 0 ? "Shield " + Mathf.CeilToInt((float)sh.shield[i]) : "";
             v.state.text = down ? "DOWN" : hush ? "HUSH " + h.Hush : "";
             v.ability.text = h.Sp != null ? h.Sp.Name : "";
         }
@@ -340,16 +325,22 @@ namespace Heroes.Presentation
 
         void BuildBoss()
         {
-            Box(play, "BossPanel", 40, 1700, 1000, 640, new Color(0.13f, 0.13f, 0.2f));
-            bossName = MakeText(play, "BossName", 60, 2240, 960, 80, 56, TextAlignmentOptions.Left, Color.white);
-            var bar = MakeBar(play, "BossHp", 60, 2150, 960, 60, new Color(0.2f, 0.05f, 0.05f), new Color(0.85f, 0.15f, 0.2f));
-            bossBar = bar;
-            bossHpText = MakeText(play, "BossHpText", 60, 2150, 960, 60, 38, TextAlignmentOptions.Center, Color.white);
-            bossBody = Box(play, "BossBody", 60, 1720, 300, 300, Color.gray).GetComponent<Image>();
-            bossTimer = MakeText(play, "BossTimer", 400, 1910, 620, 90, 64, TextAlignmentOptions.Left, new Color(1f, 0.85f, 0.4f));
-            bossNext = MakeText(play, "BossNext", 400, 1830, 620, 70, 42, TextAlignmentOptions.Left, Color.white);
-            bossLine = MakeText(play, "BossLine", 400, 1720, 620, 100, 30, TextAlignmentOptions.TopLeft, new Color(0.75f, 0.78f, 0.85f));
-            bossLine.textWrappingMode = TextWrappingModes.Normal;
+            Box(play, "BossPanel", 40, 1650, 1000, 700, new Color(0.09f, 0.09f, 0.14f));
+            var glow = Box(play, "BossBackGlow", 140, 1660, 800, 640, Color.white);
+            var gi = glow.GetComponent<Image>(); gi.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); gi.color = new Color(0.25f, 0.28f, 0.4f, 0.5f); gi.raycastTarget = false;
+            var bl = new GameObject("BossLayer", typeof(RectTransform));
+            bossLayer = (RectTransform)bl.transform; bossLayer.SetParent(play, false);
+            bossLayer.anchorMin = Vector2.zero; bossLayer.anchorMax = Vector2.one; bossLayer.offsetMin = bossLayer.offsetMax = Vector2.zero; bossLayer.pivot = Vector2.zero;
+            bossName = MakeText(play, "BossName", 60, 2270, 960, 70, 50, TextAlignmentOptions.Left, Color.white); bossName.fontStyle = FontStyles.Bold;
+            var bar = MakeBar(play, "BossHp", 60, 2212, 960, 46, new Color(0.15f, 0.04f, 0.05f), new Color(1f, 1f, 1f, 0.85f));
+            bossGhost = bar;
+            var fill = MakeBar(bar.fill.parent, "Fill2", 0, 0, 960, 46, new Color(0, 0, 0, 0), new Color(0.85f, 0.15f, 0.2f));
+            fill.fill.parent.GetComponent<Image>().enabled = false;
+            bossBar = fill;
+            bossHpText = MakeText(play, "BossHpText", 60, 2212, 960, 46, 32, TextAlignmentOptions.Center, Color.white);
+            bossTimer = MakeText(play, "BossTimer", 60, 1665, 420, 70, 40, TextAlignmentOptions.Left, new Color(1f, 0.85f, 0.4f)); bossTimer.fontStyle = FontStyles.Bold;
+            bossNext = MakeText(play, "BossNext", 560, 1665, 460, 70, 34, TextAlignmentOptions.Right, Color.white);
+            bossLine = MakeText(play, "BossLine", 60, 1740, 10, 10, 1, TextAlignmentOptions.TopLeft, Color.clear);
         }
 
         void BuildBoard()
@@ -364,6 +355,7 @@ namespace Heroes.Presentation
                 v.border = root.GetComponent<Image>();
                 var ci = root.gameObject.AddComponent<CellInput>(); ci.owner = this; ci.index = j;
                 v.gem = Box(root, "Gem", 8, 8, 176, 176, Color.white).GetComponent<Image>(); v.gem.raycastTarget = false;
+                v.gem.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Gem); v.gem.rectTransform.pivot = new Vector2(0.5f, 0.5f); v.gem.rectTransform.anchoredPosition = new Vector2(96, 96);
                 var mk = Box(root, "Mark", 48, 48, 96, 96, Color.black); v.mark = mk.GetComponent<Image>(); v.mark.raycastTarget = false;
                 v.label = MakeText(mk, "L", 0, 0, 96, 96, 64, TextAlignmentOptions.Center, Color.white); v.label.fontStyle = FontStyles.Bold;
                 var ice = Box(root, "Ice", 4, 4, 184, 184, new Color(0.8f, 0.95f, 1f, 0.6f)); v.ice = ice.GetComponent<Image>(); v.ice.raycastTarget = false;
@@ -380,11 +372,22 @@ namespace Heroes.Presentation
                 var v = new HeroView(); float x = BoardX + i * CellPitch + 4;
                 v.baseCol = Color.Lerp(cols[i], new Color(0.1f, 0.1f, 0.15f), 0.65f);
                 var card = Box(play, "Hero" + i, x, 90, 192, 470, v.baseCol);
-                v.bg = card.GetComponent<Image>(); v.bg.raycastTarget = false;
+                v.bg = card.GetComponent<Image>(); v.bg.raycastTarget = false; v.basePos = card.anchoredPosition;
+                card.pivot = new Vector2(0.5f, 0.5f); card.anchoredPosition = v.basePos = v.basePos + new Vector2(96, 235);
+                var hd = Data.Heroes[i][team != null && i < team.Length ? Mathf.Clamp(team[i], 0, Data.Heroes[i].Length - 1) : 1];
+                var art = HeroArtLibrary.HeroArt(hd.Name);
+                if (art != null && art.bust != null)
+                {
+                    var pt = Box(card, "Portrait", 0, 90, 192, 192, Color.white); var pi = pt.GetComponent<Image>();
+                    pi.sprite = art.bust; pi.preserveAspect = true; pi.raycastTarget = false; pi.color = new Color(1, 1, 1, 0.55f);
+                }
+                var gl = Box(card, "Glow", -30, -30, 252, 530, Color.white); v.glow = gl.GetComponent<Image>(); v.glow.raycastTarget = false;
+                v.glow.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); v.glow.material = Heroes.VFX.FxMat.Add(2f); v.glow.color = new Color(0, 0, 0, 0);
                 Box(card, "Strip", 0, 456, 192, 14, cols[i]);
                 v.name = MakeText(card, "Name", 4, 390, 184, 60, 32, TextAlignmentOptions.Center, Color.white); v.name.fontStyle = FontStyles.Bold;
                 v.name.textWrappingMode = TextWrappingModes.Normal; v.name.enableAutoSizing = true; v.name.fontSizeMin = 16; v.name.fontSizeMax = 30;
-                v.hpBar = MakeBar(card, "Hp", 12, 340, 168, 30, new Color(0.15f, 0.05f, 0.05f), new Color(0.3f, 0.85f, 0.35f));
+                v.ghostBar = MakeBar(card, "HpGhost", 12, 340, 168, 30, new Color(0.15f, 0.05f, 0.05f), new Color(1f, 1f, 1f, 0.8f));
+                v.hpBar = MakeBar(card, "Hp", 12, 340, 168, 30, new Color(0, 0, 0, 0), new Color(0.3f, 0.85f, 0.35f));
                 v.hp = MakeText(card, "HpT", 12, 340, 168, 30, 24, TextAlignmentOptions.Center, Color.white);
                 v.chBar = MakeBar(card, "Ch", 12, 280, 168, 30, new Color(0.08f, 0.08f, 0.15f), cols[i]);
                 v.charge = MakeText(card, "ChT", 12, 280, 168, 30, 24, TextAlignmentOptions.Center, Color.white);
@@ -392,6 +395,7 @@ namespace Heroes.Presentation
                 v.state = MakeText(card, "State", 4, 150, 184, 60, 36, TextAlignmentOptions.Center, new Color(1f, 0.6f, 0.6f)); v.state.fontStyle = FontStyles.Bold;
                 v.ability = MakeText(card, "Ability", 4, 20, 184, 100, 26, TextAlignmentOptions.Center, new Color(0.85f, 0.88f, 0.95f));
                 v.ability.textWrappingMode = TextWrappingModes.Normal;
+                var fl = Box(card, "Flash", 0, 0, 192, 470, Color.white); v.flash = fl.GetComponent<Image>(); v.flash.raycastTarget = false; v.flash.color = new Color(1, 1, 1, 0);
                 heroes[i] = v;
             }
         }

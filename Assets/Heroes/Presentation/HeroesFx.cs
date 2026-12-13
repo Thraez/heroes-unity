@@ -1,0 +1,345 @@
+using System.Collections.Generic;
+using Heroes.Logic;
+using Heroes.VFX;
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The presentation director. HeroesGame forwards every rules event here (<see cref="Play"/>), then calls
+    /// <see cref="LateTick"/> once a frame before it redraws. It owns the board tweens, the cutscenes, the boss stage, the
+    /// damage numbers and the displayed state: hero and boss bars that hold their old value until an effect's impact
+    /// lands, and ice that stays hidden until its crystal arrives. It reads the game and never writes to it.
+    /// </summary>
+    public sealed class HeroesFx : MonoBehaviour
+    {
+        public static HeroesFx I { get; private set; }
+        public HeroesGame game;
+        public FxStage S;
+        public Game G => game.Game;
+
+        public readonly Shown shown = new Shown();
+        public DamageNumbers Numbers { get; private set; }
+        public BoardFx Board { get; private set; }
+        public CutsceneDirector Cine { get; private set; }
+        public BossStage Boss { get; private set; }
+
+        // ------------------------------------------------------------------ layout (play px, origin bottom-left)
+
+        public const float W = 1080, H = 2400;
+        /// <summary>Centre of board cell j (row 0 is the top row).</summary>
+        public static Vector2 Cell(int j) => new Vector2(140 + (j % 5) * 200, 1500 - (j / 5) * 200);
+        /// <summary>Centre of hero card <paramref name="slot"/>.</summary>
+        public static Vector2 Card(int slot) => new Vector2(140 + slot * 200, 325);
+        /// <summary>Top edge centre of a hero card, where incoming hits land.</summary>
+        public static Vector2 CardTop(int slot) => new Vector2(140 + slot * 200, 540);
+        public static readonly Vector2 BossHome = new Vector2(540, 1935);
+        public Vector2 BossCentre => Boss != null && Boss.View != null ? Boss.View.Centre : BossHome;
+        public RectTransform CardRect(int slot) => game.HeroRect(slot);
+        public RectTransform CellRect(int j) => game.CellRect(j);
+        public RectTransform PlayRect => game.PlayRect;
+
+        // ------------------------------------------------------------------ card reactions (read by HeroesGame)
+
+        sealed class CardFx { public Vector2 shove; public float shoveT, flashT, tintT, tintLen = 0.2f, tilt, glowT; }
+        readonly CardFx[] cards = { new CardFx(), new CardFx(), new CardFx(), new CardFx(), new CardFx() };
+
+        /// <summary>Shove offset for a card this frame (play px).</summary>
+        public Vector2 CardOffset(int s) { var c = cards[s]; float k = c.shoveT > 0 ? Ease.OutCubic(c.shoveT / 0.18f) : 0; return c.shove * k; }
+        public float CardTilt(int s) { var c = cards[s]; return c.shoveT > 0 ? c.tilt * (c.shoveT / 0.18f) : 0; }
+        /// <summary>0..1 white flash amount.</summary>
+        public float CardFlash(int s) => cards[s].flashT > 0 ? 1 : 0;
+        /// <summary>0..1 red hurt tint.</summary>
+        public float CardTint(int s) { var c = cards[s]; return c.tintT > 0 ? c.tintT / c.tintLen : 0; }
+
+        /// <summary>
+        /// A hit on a card: weight 0 light, 1 normal, 2 heavy (spec section 5). <paramref name="from"/> is where the hit
+        /// came from (play px), so the card shoves away from it.
+        /// </summary>
+        public void CardHit(int s, int weight, Vector2 from)
+        {
+            if (s < 0 || s >= 5) return;
+            var c = cards[s]; var at = CardTop(s);
+            var dir = (at - from); dir = dir.sqrMagnitude > 1 ? dir.normalized : Vector2.down;
+            float px = weight == 0 ? 8 : weight == 1 ? 16 : 26;
+            c.shove = dir * px; c.shoveT = 0.18f; c.tilt = weight >= 2 ? (dir.x >= 0 ? -4 : 4) : 0;
+            c.flashT = weight == 0 ? 0 : weight == 1 ? 1 / 60f : 2 / 60f;
+            c.tintLen = c.tintT = weight == 0 ? 0.12f : weight == 1 ? 0.2f : 0.3f;
+            if (weight > 0)
+            {
+                var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : Color.white;
+                var b = Fx.Shards(acc, Color.Lerp(acc, Color.white, 0.4f)).Count(weight == 1 ? 12 : 20);
+                b.angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg; b.arc = 160;
+                Fx.Emit(FxLayer.Impact, at, b);
+                Fx.Glow(FxLayer.Impact, at, Color.Lerp(acc, Color.white, 0.5f), weight == 1 ? 260 : 380, 0.18f, 2.5f);
+            }
+        }
+
+        /// <summary>Lights a card's border for a moment (ability ready, buffs landing).</summary>
+        public void CardGlow(int s, float t = 0.5f) { if (s >= 0 && s < 5) cards[s].glowT = Mathf.Max(cards[s].glowT, t); }
+        public float CardGlowAmt(int s) => Mathf.Clamp01(cards[s].glowT / 0.5f);
+
+        // ------------------------------------------------------------------ setup
+
+        public static HeroesFx Create(HeroesGame game, FxStage stage)
+        {
+            var go = new GameObject("HeroesFx");
+            var d = go.AddComponent<HeroesFx>();
+            d.game = game; d.S = stage; I = d;
+            d.Numbers = new DamageNumbers(d);
+            d.Board = new BoardFx(d);
+            d.Cine = new CutsceneDirector(d);
+            d.Boss = new BossStage(d);
+            return d;
+        }
+
+        void OnDestroy() { if (I == this) I = null; }
+
+        /// <summary>A new fight: drop every running effect and snap the displayed state to the game.</summary>
+        public void ResetFight()
+        {
+            Cine.Abort();
+            Board.Reset();
+            Numbers.Reset();
+            Boss.Reset();
+            foreach (var c in cards) { c.shoveT = c.flashT = c.tintT = c.glowT = 0; }
+            shown.Snap(G);
+            matchesThisFrame.Clear();
+        }
+
+        // ------------------------------------------------------------------ holds
+
+        public static float Now => FxClock.RealT;
+        const float MaxHold = 3f;
+
+        /// <summary>Keep the boss bar at its current shown value for <paramref name="sec"/> real seconds.</summary>
+        public void HoldBoss(float sec) => shown.bossHold = Mathf.Max(shown.bossHold, Now + Mathf.Min(sec, MaxHold));
+        public void HoldHero(int s, float sec) { if (s >= 0 && s < 5) shown.heroHold[s] = Mathf.Max(shown.heroHold[s], Now + Mathf.Min(sec, MaxHold)); }
+        public void HoldTeam(float sec) { for (int s = 0; s < 5; s++) HoldHero(s, sec); }
+        /// <summary>Hide ice on cell j until <paramref name="sec"/> from now (its crystal lands then).</summary>
+        public void HideIce(int j, float sec) { if (j >= 0 && j < 25) shown.iceReveal[j] = Now + Mathf.Min(sec, MaxHold); }
+        public bool IceShown(int j) => G.ice[j] > 0 && Now >= shown.iceReveal[j];
+
+        // ------------------------------------------------------------------ events
+
+        /// <summary>A match played this frame, so the boss hit it causes can fly from it.</summary>
+        public struct MatchInfo { public int c, n, slot; public Vector2 at; }
+        readonly List<MatchInfo> matchesThisFrame = new List<MatchInfo>();
+        /// <summary>When the current boss attack lands (real time) and the per-card stagger for sweeps.</summary>
+        float attackLand = -1, attackStagger; bool attackSweep; int attackTarget = -1, attackWeight = 1;
+
+        public void Play(GameEvent e)
+        {
+            try { PlayInner(e); }
+            catch (System.Exception ex) { Debug.LogException(ex); }
+        }
+
+        void PlayInner(GameEvent e)
+        {
+            switch (e.T)
+            {
+                case "match":
+                    {
+                        var cells = e.Ints("cells"); int c = e.Int("c");
+                        Vector2 at = Vector2.zero; if (cells != null && cells.Count > 0) { foreach (var j in cells) at += Cell(j); at /= cells.Count; }
+                        matchesThisFrame.Add(new MatchInfo { c = c, n = e.Int("n"), slot = e.Int("slot"), at = at });
+                        Board.Match(e);
+                        break;
+                    }
+                case "blast": Board.Blast(e); break;
+                case "spell": Board.Spell(e); break;
+                case "fall": Board.Fall(e.Ints("fall")); break;
+                case "born": Board.Born(e.Int("j"), e.Int("kind")); break;
+                case "swap": Board.Swap(e.Int("a"), e.Int("b")); break;
+                case "shuffle": Board.Shuffle(); break;
+                case "thaw": Board.Thaw(); break;
+                case "chain": Numbers.Chain(e.Int("n")); break;
+                case "bosshit": BossHit(e); break;
+                case "hurt": Hurt(e); break;
+                case "guard": { int s = e.Int("slot"); CardGlow(s, 0.6f); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), 30, 160, 0.3f, 2.5f); break; }
+                case "cine": Cine.Begin(e.Int("slot")); break;
+                case "special": Cine.Special(e); break;
+                case "teamup": Cine.Teamup(e); break;
+                case "bossatk":
+                    {
+                        string kind = e.Str("kind"); int target = e.Int("target"); bool sweep = e.Bool("sweep");
+                        bool mega = G.boss.Kind == "mega" || kind == "mega";
+                        float land = Boss.Attack(kind, target, sweep, mega);
+                        attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = 0.045f; attackTarget = target;
+                        attackWeight = mega || kind == "slash" ? 2 : 1;
+                        HoldTeam(land + (attackSweep ? 0.25f : 0.05f));
+                        break;
+                    }
+                case "frost":
+                    {
+                        var cells = e.Ints("cells"); if (cells == null) break;
+                        float baseT = Mathf.Max(0, attackLand - Now) + 0.12f;
+                        for (int i = 0; i < cells.Count; i++) { float t = baseT + i * 0.06f; HideIce(cells[i], t); Board.FrostCrystal(cells[i], t, Boss.View != null ? Boss.View.pal : null); }
+                        break;
+                    }
+                case "hush": Boss.Hush(e.Int("slot"), Mathf.Max(0, attackLand - Now)); break;
+                case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
+                case "megabreak": Boss.MegaBreak(); break;
+                case "megafizz": Boss.Fizz(); break;
+                case "break": Boss.Break(e.Bool("mega")); break;
+                case "ready": { int s = e.Int("slot"); CardGlow(s, 0.8f); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), 60, 190, 0.4f, 2.5f); break; }
+                case "down":
+                    {
+                        int s = e.Int("slot"); float d = Mathf.Max(0, attackLand - Now) + 0.05f;
+                        S.After(d, () => { Fx.Emit(FxLayer.Impact, Card(s), Fx.Smoke(new Color(0.2f, 0.2f, 0.24f, 0.8f))); Fx.Ring(FxLayer.Impact, Card(s), new Color(0.6f, 0.6f, 0.65f), 40, 220, 0.4f, 1.2f); }, true);
+                        break;
+                    }
+                case "revive":
+                    {
+                        int s = e.Int("slot"); var g = HeroesPalette.Glow(3);
+                        Fx.Ring(FxLayer.Impact, Card(s), g, 40, 260, 0.5f, 3f); Fx.Emit(FxLayer.Impact, Card(s), Fx.Embers(g, HeroesPalette.Core(3)).Count(24));
+                        break;
+                    }
+                case "piece": Board.Piece(e); break;
+            }
+        }
+
+        void BossHit(GameEvent e)
+        {
+            double d = e.Num("d"); int c = e.Int("c"); bool big = e.Bool("big"); int slot = e.Int("slot");
+            if (Cine.TakesHit(e)) return;    // the cutscene shows its own impact and number
+            // a match hit flies from its match to the boss as an orb, and the bar waits for it
+            int mi = -1; for (int i = 0; i < matchesThisFrame.Count; i++) if (matchesThisFrame[i].c == c && matchesThisFrame[i].slot == slot) { mi = i; break; }
+            if (mi >= 0)
+            {
+                var m = matchesThisFrame[mi]; matchesThisFrame.RemoveAt(mi);
+                float travel = 0.32f;
+                HoldBoss(travel);
+                var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
+                var to = BossCentre + new Vector2(Fx.Rand(-80, 80), Fx.Rand(-40, 60));
+                Fx.Bolt(FxLayer.Travel, m.at, to, glow, travel, 50 + 10 * Mathf.Min(m.n, 6), 160 * (m.at.x < 540 ? 1 : -1) * 0.5f, () =>
+                {
+                    Numbers.BossHit(d, c, big, to);
+                    if (Boss.View != null) Boss.View.Hit(d, big, c);
+                    Fx.Glow(FxLayer.Impact, to, core, big ? 320 : 200, 0.2f, 3f);
+                    Fx.Emit(FxLayer.Impact, to, Fx.Sparks(core, glow).Count(big ? 24 : 10));
+                    if (big) { S.Shake(2, Vector2.up); S.HitStop(1); }
+                }, FxShape.Glow, 3f, 8, 0, true, true);
+            }
+            else
+            {
+                var at = BossCentre + new Vector2(Fx.Rand(-60, 60), 0);
+                Numbers.BossHit(d, c, big, at);
+                if (Boss.View != null) Boss.View.Hit(d, big, c);
+            }
+            Boss.OnHit(d);
+        }
+
+        void Hurt(GameEvent e)
+        {
+            int s = e.Int("slot"); double d = e.Num("d"), blocked = e.Num("blocked"); double lost = e.Num("lost");
+            if (s < 0 || s >= 5) return;
+            float delay = 0;
+            if (attackLand > Now)
+            {
+                delay = attackLand - Now;
+                if (attackSweep) delay += attackStagger * s;
+                else if (s != attackTarget) delay += 0.05f;   // guard: lands on the guard card a beat later
+            }
+            int w = attackWeight; var from = BossCentre;
+            HoldHero(s, delay);
+            S.After(delay, () =>
+            {
+                CardHit(s, w, from);
+                Numbers.HeroHit(s, d, blocked, lost, w);
+            }, true);
+        }
+
+        // ------------------------------------------------------------------ frame
+
+        /// <summary>Called by HeroesGame after the frame's events, before it redraws from state.</summary>
+        public void LateTick(float dt)
+        {
+            float rdt = FxClock.RealDt;
+            foreach (var c in cards)
+            {
+                if (c.shoveT > 0) c.shoveT = Mathf.Max(0, c.shoveT - rdt);
+                if (c.flashT > 0) c.flashT = Mathf.Max(0, c.flashT - rdt);
+                if (c.tintT > 0) c.tintT = Mathf.Max(0, c.tintT - rdt);
+                if (c.glowT > 0) c.glowT = Mathf.Max(0, c.glowT - rdt);
+            }
+            matchesThisFrame.Clear();
+            Cine.Tick();
+            Board.Tick(rdt);
+            Boss.Tick(rdt);
+            UpdateShown(rdt);
+            Numbers.Tick(rdt);
+        }
+
+        void UpdateShown(float rdt)
+        {
+            var g = G; float now = Now;
+            // boss: hold, then follow; a new boss waits for the old one's death
+            if (Boss.InTransition) { }
+            else if (g.boss.D != shown.bossDef)
+            {
+                if (now >= shown.bossHold && !Cine.Active) Boss.BeginTransition();
+            }
+            else if (now >= shown.bossHold)
+            {
+                shown.SetBoss(g.boss.Hp, g.boss.Max);
+                if (g.over && g.won && !Boss.Dead && !Cine.Active) Boss.Die();
+            }
+            shown.DrainGhosts(rdt);
+            for (int s = 0; s < 5 && s < g.team.Length; s++)
+            {
+                if (now < shown.heroHold[s]) continue;
+                var h = g.team[s];
+                double before = shown.hp[s];
+                shown.SetHero(s, h.Hp, h.Max, h.Shield);
+                if (h.Hp - before > 0.5 && before > 0 && shown.ready) Numbers.Heal(s, h.Hp - before);
+            }
+            shown.ready = true;
+        }
+    }
+
+    /// <summary>
+    /// What the bars show. Values follow the game except while held; drops leave a ghost segment that holds 0.3 s and
+    /// drains over 0.25 s (spec section 5).
+    /// </summary>
+    public sealed class Shown
+    {
+        public BossDef bossDef; public int stage;
+        public double bossHp, bossMax, bossGhost; float bossGhostHold;
+        public readonly double[] hp = new double[5], max = new double[5], shield = new double[5], ghost = new double[5];
+        readonly float[] ghostHold = new float[5];
+        public float bossHold; public readonly float[] heroHold = new float[5];
+        public readonly float[] iceReveal = new float[25];
+        public bool ready;
+
+        public void Snap(Game g)
+        {
+            bossDef = g.boss.D; stage = g.stage; bossHp = bossGhost = g.boss.Hp; bossMax = g.boss.Max; bossHold = 0;
+            for (int s = 0; s < 5 && s < g.team.Length; s++) { hp[s] = ghost[s] = g.team[s].Hp; max[s] = g.team[s].Max; shield[s] = g.team[s].Shield; heroHold[s] = 0; }
+            for (int j = 0; j < 25; j++) iceReveal[j] = 0;
+            ready = false;
+        }
+
+        public void SetBoss(double v, double m)
+        {
+            if (v < bossHp) { bossGhost = System.Math.Max(bossGhost, bossHp); bossGhostHold = 0.3f; }
+            bossHp = v; bossMax = m; if (bossGhost < v) bossGhost = v;
+        }
+
+        public void SetHero(int s, double v, double m, double sh)
+        {
+            if (v < hp[s]) { ghost[s] = System.Math.Max(ghost[s], hp[s]); ghostHold[s] = 0.3f; }
+            hp[s] = v; max[s] = m; shield[s] = sh; if (ghost[s] < v) ghost[s] = v;
+        }
+
+        public void DrainGhosts(float dt)
+        {
+            if (bossGhostHold > 0) bossGhostHold -= dt; else bossGhost = System.Math.Max(bossHp, bossGhost - bossMax * dt / 0.25 * 0.25);
+            for (int s = 0; s < 5; s++)
+            {
+                if (ghostHold[s] > 0) ghostHold[s] -= dt;
+                else ghost[s] = System.Math.Max(hp[s], ghost[s] - System.Math.Max(1, max[s]) * dt);
+            }
+        }
+    }
+}

@@ -119,7 +119,7 @@ namespace Heroes.Editor
                 AssetDatabase.AddObjectToAsset(tone, profile);
             }
             tone.active = true;
-            tone.mode.Override(TonemappingMode.ACES);
+            tone.mode.Override(TonemappingMode.Neutral);   // ACES turned HDR orange white; Neutral keeps hue (13 Dec screenshot A/B)
             EditorUtility.SetDirty(profile);
 
             GraphicsSettings.defaultRenderPipeline = urp;

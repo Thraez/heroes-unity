@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ce07412041496b44895889f45823ad5, type: 3}
+  m_Name: HeroArtLibrary
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroArtLibrary
+  heroes:
+  - slug: thorne-mossback
+    bg: {fileID: 21300000, guid: b9a071491d49aa34497e3ceae28a7d6a, type: 3}
+    char: {fileID: 21300000, guid: f4812568a8bea5c4ba594df0bf0da8a9, type: 3}
+    fx: {fileID: 21300000, guid: 8ce88ff78815a0f4ea2a6dd6e6853135, type: 3}
+    figure: {fileID: 21300000, guid: 22e867a4998af554898de7ae81987c86, type: 3}
+    cutin: {fileID: 21300000, guid: 2046c95b815dad242ae7dfab8ed60f65, type: 3}
+    splash: {fileID: 21300000, guid: d90bbde7665930341bff109175eb7e47, type: 3}
+    bust: {fileID: 21300000, guid: 58696af68f9e3134da55c49522bd92df, type: 3}
+    broken: {fileID: 0}
+  - slug: vessa-coalheart
+    bg: {fileID: 21300000, guid: cfedbbf1bc19a7d43969659b20c265d7, type: 3}
+    char: {fileID: 21300000, guid: 67a2522e18458b342a97768ced22b92a, type: 3}
+    fx: {fileID: 21300000, guid: 40a697686e9249347b224af3f90e32dc, type: 3}
+    figure: {fileID: 21300000, guid: 95a18cc752fbc3842998fe1313c02a9f, type: 3}
+    cutin: {fileID: 21300000, guid: cbdd53802361771478b9b4f19f16e6d9, type: 3}
+    splash: {fileID: 21300000, guid: e3e152c1dcd90a14eb9a1bb95a584198, type: 3}
+    bust: {fileID: 21300000, guid: 11b8e3c4ff61b8f46b2b03b14e8a4116, type: 3}
+    broken: {fileID: 0}
+  bosses: []
