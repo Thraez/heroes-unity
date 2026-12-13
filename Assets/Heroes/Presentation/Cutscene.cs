@@ -13,7 +13,9 @@ namespace Heroes.Presentation
     /// One ability's storyboard. Subclass it in Presentation/Abilities, one class per <c>Sp.Kind</c>; the director finds
     /// every subclass by reflection, so adding a file is enough. Times are in the cutscene timeline <see cref="CineShot.t"/>
     /// (0 at the <c>cine</c> event, 0.9 at the <c>special</c> event, 1.2 at the end), which follows the rules' own
-    /// countdown, so effects stay in step with the impact whatever the frame rate or hit-stop does.
+    /// countdown, so effects stay in step with the impact whatever the frame rate or hit-stop does. In full mode the
+    /// director stretches the same timeline over 2.4 s (see <see cref="CutsceneDirector.ToStory"/>), so storyboards are
+    /// written once; a real-time lifetime that must cover a stretch of timeline uses <see cref="CineShot.Real"/>.
     /// </summary>
     public abstract class AbilityFx
     {
@@ -46,6 +48,10 @@ namespace Heroes.Presentation
         public bool impacted; public GameEvent special; public float impactAt;
         /// <summary>A Lab preview: no rules cine behind it, the director fires the impact itself.</summary>
         public bool preview;
+        /// <summary>Full mode: the timeline is stretched over the 2.4 s cutscene clock (fast effects off).</summary>
+        public bool full;
+        /// <summary>The cutscene clock in real seconds (HTML cdTime): equals <see cref="t"/> in fast mode.</summary>
+        public float clock;
         /// <summary>The portrait band (masked) and its art layers; null when the kind skips the band or has no art.</summary>
         public RectTransform band, bandContent, bgImg, charImg, fxImg;
         public Vector2 bandHome;
@@ -68,6 +74,9 @@ namespace Heroes.Presentation
         public bool At(float time, string key) => t >= time && once.Add(key);
         /// <summary>0..1 progress through [a, b] of the timeline.</summary>
         public float Win(float a, float b) => Ease.Win(t, a, b);
+        /// <summary>Real seconds the shot takes to go from timeline <paramref name="a"/> to <paramref name="b"/>: b - a in
+        /// fast mode, longer in full mode. Use it for real-time lifetimes that must last a stretch of the timeline.</summary>
+        public float Real(float a, float b) => full ? CutsceneDirector.ToClock(b) - CutsceneDirector.ToClock(a) : b - a;
 
         /// <summary>Converts a point local to <paramref name="rt"/> into play px (effect layer space).</summary>
         public Vector2 ToPlay(RectTransform rt, Vector2 local)
@@ -105,13 +114,16 @@ namespace Heroes.Presentation
     /// <summary>
     /// Runs ability cutscenes. On <c>cine</c> it builds the shared layers (dim, letterbox, slanted portrait band with
     /// parallax art, name card, speed lines, vignette, camera push) and hands the shot to the kind's storyboard; on
-    /// <c>special</c> it plays the impact. It never holds the rules and never touches Time.timeScale.
+    /// <c>special</c> it plays the impact. It never touches Time.timeScale. In full mode (fast effects off) it holds the
+    /// rules' steps for a lead-in before the cine runs and a beat after the hit, through <see cref="HoldRules"/> only,
+    /// like the HTML cutscene director (cdSync, cdHold, cdTick, cdTime).
     /// </summary>
     public sealed class CutsceneDirector
     {
         readonly HeroesFx fx;
         CineShot shot; AbilityFx ability;
         bool awaitingHit;
+        int pendingSlot = -1;   // full mode: a cine event that arrived while the hold waits for a boss beat; built once it starts
         static Dictionary<string, Type> registry;
 
         public CutsceneDirector(HeroesFx fx) { this.fx = fx; }
@@ -119,6 +131,107 @@ namespace Heroes.Presentation
         public CineShot Shot => shot;
         /// <summary>True while a cutscene is on screen (its rules window has not ended).</summary>
         public bool Active => shot != null && shot.t < Data.Cine;
+
+        // ------------------------------------------------------------------ rules hold (HTML cdSync, cdHold, cdTick, cdTime)
+
+        /// <summary>Tests force a mode here (true fast, false full); null reads the Fast effects setting.</summary>
+        public static bool? FastOverride;
+        public static bool FastMode => FastOverride ?? HeroesGame.FastFx;
+
+        /// <summary>Full mode, as CD_MODE.full: hold A before the cine runs, hold B after the hit.</summary>
+        public const float HoldA = 0.9f, HoldB = 0.3f;
+        /// <summary>Logic seconds from the cast to the hit (0.9).</summary>
+        public static readonly float Run = (float)(Data.Cine - Data.CineHit);
+        const float WaitMax = 2.5f, LifeMax = 12f;   // wait for a boss beat to land; failsafe: no cutscene holds longer than this
+
+        sealed class Hold
+        {
+            public Cine k; public bool preview, full, started, hit, hitDone, fail, done;
+            public float A, B, wait, life, ha, hb, lp;
+        }
+        Hold hold; Cine seenCine;
+
+        /// <summary>True while a cutscene owns the rules clock (a full-mode cast or any preview).</summary>
+        public bool Holding => hold != null;
+        /// <summary>True while hold A or the boss-beat wait runs (the rules' cine has not started counting).</summary>
+        public bool InLeadIn => hold != null && !hold.hit && (!hold.started || hold.ha < hold.A);
+
+        /// <summary>Start, hit and end of the hold, from the rules' g.cine (never from the cine event, which drains after the steps).</summary>
+        void Sync()
+        {
+            var g = fx.G; if (g == null) return;
+            if (hold != null && (hold.preview ? hold.done : hold.k != g.cine)) hold = null;
+            if (hold == null && g.cine != null && g.cine != seenCine)
+            {
+                seenCine = g.cine;
+                if (!FastMode) hold = new Hold { k = g.cine, full = true, A = HoldA, B = HoldB };   // fast mode holds nothing
+            }
+            if (hold != null && !hold.hit && (hold.preview ? hold.lp >= Run : hold.k.Hit)) hold.hit = true;
+        }
+
+        /// <summary>HeroesGame asks before every fixed rules step: true means do not step this frame (cdHold).</summary>
+        public bool HoldRules()
+        {
+            Sync(); var g = fx.G;
+            if (hold == null || g == null || g.offer != null) return false;   // an open boost offer stops Step on its own
+            if (hold.preview || !hold.started) return true;                    // a preview holds the whole way; a cast waits for a boss beat
+            if (!hold.hit)
+            {
+                if (g.over) hold.A = Mathf.Min(hold.A, hold.ha);              // never hold a fight that is over
+                return hold.ha < hold.A;
+            }
+            return !hold.hitDone || hold.hb < hold.B;                          // also hold until the impact frame has been drawn
+        }
+
+        /// <summary>Once per unpaused frame with real seconds: advances the hold clocks (cdTick).</summary>
+        public void HoldTick(float dt)
+        {
+            Sync(); var g = fx.G;
+            if (hold == null || g == null || g.offer != null) return;
+            var h = hold; h.life += dt;
+            if (h.life > LifeMax && !h.fail) { h.fail = true; h.started = true; h.A = h.ha; h.B = 0; h.hb = 0; if (h.preview) h.done = true; return; }
+            if (!h.started) { h.wait += dt; if (!g.over && fx.BeatBusy && h.wait < WaitMax) return; h.started = true; return; }
+            if (h.ha < h.A) { h.ha = Mathf.Min(h.A, h.ha + dt); return; }
+            if (!h.hit) { if (h.preview) h.lp = Mathf.Min(Run, h.lp + dt); return; }
+            h.hitDone = true;   // a frame has been drawn since the hit, so the impact frame is on screen
+            if (h.hb < h.B) { h.hb = Mathf.Min(h.B, h.hb + dt); return; }
+            if (h.preview) { h.lp = Mathf.Min((float)Data.Cine, h.lp + dt); if (h.lp >= Data.Cine) h.done = true; }
+        }
+
+        /// <summary>The cutscene clock T in real seconds (cdTime): hold A, then the cine's own progress, then hold B after the hit.</summary>
+        public float Clock
+        {
+            get
+            {
+                if (hold == null || !hold.started) return 0;
+                var g = fx.G;
+                float lp = hold.preview ? hold.lp : g != null && hold.k == g.cine ? (float)(Data.Cine - hold.k.T) : (float)Data.Cine;
+                return !hold.hit ? Mathf.Min(hold.ha, hold.A) + Mathf.Min(lp, Run) : hold.A + lp + hold.hb;
+            }
+        }
+
+        // Full-mode clock T to storyboard timeline t (written for the fast 1.2 s timeline). The intro (eyes close-up, band,
+        // name card) stretches across hold A, as CD_MODE.full.win.intro [0, 0.95]; the last 0.28 s before the impact run
+        // at 1:1 so release bolts timed in real seconds still land on the impact at T 1.8 (= A + Run, the rules' hit);
+        // impact and result follow the full windows (impact [1.8, 2.15], outro to 2.4). Past 2.4 time runs 1:1.
+        static readonly float[] KnotT = { 0f, 0.95f, 1.52f, 1.8f, 2.15f, 2.4f };
+        static readonly float[] KnotS = { 0f, 0.3f, 0.62f, 0.9f, 1.05f, 1.2f };
+
+        /// <summary>Full-mode cutscene clock (real seconds) to storyboard timeline seconds.</summary>
+        public static float ToStory(float T) => Remap(T, KnotT, KnotS);
+        /// <summary>Storyboard timeline seconds to the full-mode cutscene clock (inverse of <see cref="ToStory"/>).</summary>
+        public static float ToClock(float t) => Remap(t, KnotS, KnotT);
+
+        static float Remap(float x, float[] from, float[] to)
+        {
+            if (x <= from[0]) return to[0] + (x - from[0]);
+            for (int i = 1; i < from.Length; i++)
+                if (x <= from[i]) return Mathf.Lerp(to[i - 1], to[i], (x - from[i - 1]) / (from[i] - from[i - 1]));
+            return to[to.Length - 1] + (x - from[from.Length - 1]);
+        }
+
+        /// <summary>A new fight: forget the hold (the rules' cine objects are new).</summary>
+        public void ResetHold() { hold = null; seenCine = null; pendingSlot = -1; }
 
         // ------------------------------------------------------------------ registry
 
@@ -156,6 +269,9 @@ namespace Heroes.Presentation
         {
             var g = fx.G;
             if (slot < 0 || slot >= g.team.Length) return;
+            Sync();
+            // full mode waiting for a boss beat: build the shot when the hold starts, so its real-time intro is not spent at T 0
+            if (hold != null && !hold.preview && !hold.started && hold.k == g.cine) { Abort(); pendingSlot = slot; return; }
             Start(slot, g.team[slot], g.cine != null ? g.cine.Id : -1);
         }
 
@@ -174,6 +290,10 @@ namespace Heroes.Presentation
             int slot = 0;
             for (int s = 0; s < g.team.Length; s++) if (g.team[s].C == c) { slot = s; break; }
             var stand = new Hero { C = c, Slot = slot, R = def.R, Name = def.Name, Passive = def.Passive, Want = def.Want, Hp = def.Hp, Max = def.Hp, Atk = def.Atk, Need = def.Need, Sp = def.Sp.Clone() };
+            // a preview holds the rules the whole way (HTML CD.test), on the full or fast clock
+            bool full = !FastMode;
+            hold = new Hold { preview = true, full = full, A = full ? HoldA : 0, B = full ? HoldB : 0 };
+            if (g.cine != null) seenCine = g.cine;
             Start(slot, stand, int.MinValue);
             if (shot != null) shot.preview = true;
             return shot != null;
@@ -194,6 +314,7 @@ namespace Heroes.Presentation
                 core = HeroesPalette.Core(h.C), glow = HeroesPalette.Glow(h.C), shadow = HeroesPalette.Shadow(h.C), rarity = HeroesPalette.Rarity(h.R),
                 art = HeroArtLibrary.HeroArt(h.Name),
             };
+            shot.full = hold != null && hold.full && (id == int.MinValue ? hold.preview : !hold.preview && hold.k != null && hold.k.Id == id);
             ability = Make(shot.kind);
             awaitingHit = false;
             try
@@ -208,7 +329,7 @@ namespace Heroes.Presentation
         public void Abort()
         {
             if (shot != null) shot.Kill();
-            shot = null; ability = null; awaitingHit = false;
+            shot = null; ability = null; awaitingHit = false; pendingSlot = -1;
             if (S != null) { S.holdZoom = 0; S.vignetteHold = 0; S.saturationHold = 0; }
             FxClock.Slow = 1f;
         }
@@ -251,10 +372,18 @@ namespace Heroes.Presentation
 
         public void Tick()
         {
-            if (shot == null) return;
+            Sync();
             var g = fx.G;
-            if (g.cine != null && g.cine.Id == shot.id) shot.t = (float)(Data.Cine - g.cine.T);
-            else shot.t += FxClock.RealDt;
+            if (pendingSlot >= 0)
+            {
+                if (hold == null || hold.preview) pendingSlot = -1;
+                else if (hold.started) { int ps = pendingSlot; pendingSlot = -1; if (ps < g.team.Length) Start(ps, g.team[ps], hold.k.Id); }
+            }
+            if (shot == null) return;
+            bool driven = hold != null && (shot.preview ? hold.preview : !hold.preview && hold.k != null && hold.k.Id == shot.id);
+            if (driven) { shot.clock = Clock; shot.t = shot.full ? ToStory(shot.clock) : shot.clock; }
+            else if (g.cine != null && g.cine.Id == shot.id) shot.clock = shot.t = (float)(Data.Cine - g.cine.T);
+            else { shot.t += FxClock.RealDt; shot.clock += FxClock.RealDt; }
             if (shot.preview && !shot.impacted && shot.t >= 0.9f) { Special(PreviewSpecial(shot)); awaitingHit = false; }
             try
             {
@@ -297,7 +426,7 @@ namespace Heroes.Presentation
             }
 
             // speed lines toward the band, in element colour
-            s.Own(Fx.SpeedLines(FxLayer.CineBack, BandCentre, s.core, 22, 0.55f, 420, 1500, 2.2f, 0.05f));
+            s.Own(Fx.SpeedLines(FxLayer.CineBack, BandCentre, s.core, 22, s.Real(0.05f, 0.6f), 420, 1500, 2.2f, s.Real(0, 0.05f)));
 
             if (band) { BuildBand(s); CutinBeat.Build(s); }
             BuildNameCard(s);

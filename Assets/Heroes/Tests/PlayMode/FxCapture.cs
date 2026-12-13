@@ -18,6 +18,8 @@ namespace Heroes.Tests.PlayMode
         public static IEnumerator Load(int seed = 7, int boss = -1, string lab = "", int[] team = null)
         {
             Time.captureFramerate = 60;
+            // the review strips are timed on the fast 1.2 s cutscene; ShowcaseFullMode switches to full after loading
+            CutsceneDirector.FastOverride = true;
             SceneManager.LoadScene("Main");
             yield return null;
             HeroesGame hg = null;
