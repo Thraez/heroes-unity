@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using Heroes.Logic;
 using Heroes.Presentation;
+using Heroes.Presentation.Bosses;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -9,9 +10,11 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Hollow Colossus attack beats for review (not pass/fail): target, warning, shot, impact. Run with
-    /// -testCategory Showcase; PNGs go to _run/fx/ as colossus2_*. The attack start is read from the director's attackLand
-    /// (private, by reflection) so the times in the names are seconds after the attack began, not frames after the swap.
+    /// Hollow Colossus beats for review (not pass/fail): idle with the painted figure over the tinted backdrop (and the
+    /// code-built fallback), a strike's target, warning, shot and impact, the cutin band as a mega starts, the break pose
+    /// and its return, and death. Run with -testCategory Showcase; PNGs go to _run/fx/ as colossus3_*. The attack start is
+    /// read from the director's attackLand (private, by reflection) so the times in the names are seconds after the attack
+    /// began, not frames after the swap.
     /// </summary>
     [Category("Showcase")]
     public class ShowcaseColossus
@@ -63,17 +66,52 @@ namespace Heroes.Tests.PlayMode
             FxCapture.Shot(name);
         }
 
+        static void AssertPainted(bool want)
+        {
+            var v = Dir.Boss.View as Colossus;
+            Assert.IsNotNull(v, "boss 0 is not the Colossus");
+            Assert.AreEqual(want, v.Painted, want ? "painted art not found in HeroArtLibrary" : "UseArt off still painted");
+        }
+
+        [UnityTest]
+        public IEnumerator Idle()
+        {
+            yield return FxCapture.Load(seed: 5, boss: 0);
+            AssertPainted(true);
+            yield return FxCapture.Frames(40);
+            FxCapture.Shot("colossus3_idle_f40");
+            yield return FxCapture.Frames(50);
+            FxCapture.Shot("colossus3_idle_f90");
+            Assert.Pass();
+        }
+
+        /// <summary>The code-built body still works with the art switched off (the path other bosses and a missing library take).</summary>
+        [UnityTest]
+        public IEnumerator IdleCodeFallback()
+        {
+            Colossus.UseArt = false;
+            try
+            {
+                yield return FxCapture.Load(seed: 5, boss: 0);
+                AssertPainted(false);
+                yield return FxCapture.Frames(40);
+                FxCapture.Shot("colossus3_idle_code");
+            }
+            finally { Colossus.UseArt = true; }
+            Assert.Pass();
+        }
+
         [UnityTest]
         public IEnumerator Strike()
         {
             yield return FxCapture.Load(seed: 5, boss: 0);
             yield return FxCapture.Frames(40);
-            yield return Telegraph("colossus2_strike_tele_unlocked", "strike", 3, 20);
+            yield return Telegraph("colossus3_strike_tele_unlocked", "strike", 3, 20);
             yield return Plan("strike", 3, 3);
             yield return FxCapture.Frames(30);
-            FxCapture.Shot("colossus2_strike_glance");
-            yield return Telegraph("colossus2_strike_tele", "strike", 3, 45);
-            yield return Fire("colossus2_strike", 0.34f, new[] { 0.1f, 0.25f, 0.34f, 0.5f });
+            FxCapture.Shot("colossus3_strike_glance");
+            yield return Telegraph("colossus3_strike_tele", "strike", 3, 45);
+            yield return Fire("colossus3_strike", 0.34f, new[] { 0.1f, 0.25f, 0.34f, 0.5f });
             Assert.Pass();
         }
 
@@ -82,8 +120,8 @@ namespace Heroes.Tests.PlayMode
         {
             yield return FxCapture.Load(seed: 5, boss: 0);
             yield return FxCapture.Frames(40);
-            yield return Telegraph("colossus2_sweep_tele", "sweep", 2, 45);
-            yield return Fire("colossus2_sweep", 0.38f, new[] { 0.2f, 0.38f, 0.6f });
+            yield return Telegraph("colossus3_sweep_tele", "sweep", 2, 45);
+            yield return Fire("colossus3_sweep", 0.38f, new[] { 0.2f, 0.38f, 0.6f });
             Assert.Pass();
         }
 
@@ -94,26 +132,33 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(40);
             var b = FxCapture.Game.Game.boss;
             if (b.MegaNeed <= 0) b.MegaNeed = 100;
-            // charge at about half, with a little break progress
+            // the mega starts: the 0.6 s cutin band opens over the boss panel with the mega name stamped on it
             yield return Plan("mega", 2, 3); b.Mdmg = b.MegaNeed * 0.25;
-            yield return FxCapture.Frames(60);
-            FxCapture.Shot("colossus2_mega_half");
+            int cf = 0;
+            foreach (int f in new[] { 3, 10, 24, 34 })
+            {
+                while (cf < f) { yield return null; cf++; }
+                FxCapture.Shot("colossus3_mega_cutin_f" + f.ToString("00"));
+            }
+            // charge at about half, with a little break progress
+            yield return FxCapture.Frames(60 - cf);
+            FxCapture.Shot("colossus3_mega_half");
             // charged, with the break meter well along
             yield return Plan("mega", 2, 1); b.Mdmg = b.MegaNeed * 0.7;
             yield return FxCapture.Frames(60);
-            FxCapture.Shot("colossus2_mega_full");
-            yield return Fire("colossus2_mega", 0.5f, new[] { 0.2f, 0.35f, 0.5f, 0.7f });
+            FxCapture.Shot("colossus3_mega_full");
+            yield return Fire("colossus3_mega", 0.5f, new[] { 0.2f, 0.35f, 0.5f, 0.7f });
             yield return FxCapture.Frames(60);
-            // broken: the director's MegaBreak plus the view's reaction
+            // broken: the director's MegaBreak plus the view's reaction; the break pose holds about 1.6 s, then the figure returns
             yield return Plan("mega", 2, 1); b.Mdmg = b.MegaNeed * 0.99;
             yield return FxCapture.Frames(45);
             b.Broken = true;
             Dir.Boss.MegaBreak();
             int frame = 0;
-            foreach (int f in new[] { 4, 12, 30, 60 })
+            foreach (int f in new[] { 4, 12, 30, 60, 90, 110 })
             {
                 while (frame < f) { yield return null; frame++; }
-                FxCapture.Shot("colossus2_megabreak_f" + f.ToString("00"));
+                FxCapture.Shot("colossus3_megabreak_f" + f.ToString("00"));
             }
             Assert.Pass();
         }
@@ -125,10 +170,10 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(40);
             Dir.Boss.Die();
             int frame = 0;
-            foreach (int f in new[] { 6, 15, 30, 45, 66 })
+            foreach (int f in new[] { 2, 6, 15, 30, 45, 66 })
             {
                 while (frame < f) { yield return null; frame++; }
-                FxCapture.Shot("colossus2_die_f" + f.ToString("00"));
+                FxCapture.Shot("colossus3_die_f" + f.ToString("00"));
             }
             Assert.Pass();
         }
