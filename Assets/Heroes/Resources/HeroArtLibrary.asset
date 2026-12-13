@@ -22,6 +22,15 @@ MonoBehaviour:
     splash: {fileID: 21300000, guid: 953baced43f54e64db0662844bc873f3, type: 3}
     bust: {fileID: 21300000, guid: 23a9462c806453446b7a3b512eebbf10, type: 3}
     broken: {fileID: 0}
+  - slug: sola-brightstep
+    bg: {fileID: 21300000, guid: 16011a6168ef0c242a55669dd2e765c1, type: 3}
+    char: {fileID: 21300000, guid: e5d0276dd5899d347987f4a48320c5d4, type: 3}
+    fx: {fileID: 21300000, guid: 6d11d5357242a344984e846aea3681eb, type: 3}
+    figure: {fileID: 21300000, guid: 3efea1a1a847af6478e87ba8afc0dab0, type: 3}
+    cutin: {fileID: 21300000, guid: 0575027ddc7940b49ab1165e61a49650, type: 3}
+    splash: {fileID: 21300000, guid: 6edc73523b51af84a97b083e4f5855ea, type: 3}
+    bust: {fileID: 21300000, guid: 1e41c14047c27004fadbbd3e4a2a82be, type: 3}
+    broken: {fileID: 0}
   - slug: thorne-mossback
     bg: {fileID: 21300000, guid: b9a071491d49aa34497e3ceae28a7d6a, type: 3}
     char: {fileID: 21300000, guid: f4812568a8bea5c4ba594df0bf0da8a9, type: 3}
