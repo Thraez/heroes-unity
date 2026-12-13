@@ -30,7 +30,7 @@ namespace Heroes.Editor
                 locationPathName = Out,
                 target = BuildTarget.StandaloneWindows64,
                 targetGroup = BuildTargetGroup.Standalone,
-                options = BuildOptions.None,
+                options = System.Environment.GetEnvironmentVariable("HEROES_DEV") == "1" ? BuildOptions.Development : BuildOptions.None,
             });
             var s = report.summary;
             bool ok = s.result == BuildResult.Succeeded;
