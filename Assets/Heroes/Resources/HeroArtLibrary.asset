@@ -58,4 +58,13 @@ MonoBehaviour:
     splash: {fileID: 21300000, guid: 6bce7855ece680c4f8062c4d0c29176f, type: 3}
     bust: {fileID: 21300000, guid: 3509c46dc1d39354bb30366742b25f7f, type: 3}
     broken: {fileID: 0}
-  bosses: []
+  bosses:
+  - slug: hollow-colossus
+    bg: {fileID: 21300000, guid: 6c252d71cabeab149921f7ac6f916664, type: 3}
+    char: {fileID: 0}
+    fx: {fileID: 21300000, guid: cf234a1e361147c4c9d5eab2bdbd4721, type: 3}
+    figure: {fileID: 21300000, guid: f1e5e96eff6e2e843a46a7710a78d7a7, type: 3}
+    cutin: {fileID: 21300000, guid: 392e94ad6147ecd489fbce197e6f2ff2, type: 3}
+    splash: {fileID: 21300000, guid: bb41603dba4e115409f18b4aa9a9feab, type: 3}
+    bust: {fileID: 21300000, guid: b3ee67b8065f31f41ac512bd29aa4053, type: 3}
+    broken: {fileID: 21300000, guid: d9175e667ccf61e4c8295bd704a4e09e, type: 3}
