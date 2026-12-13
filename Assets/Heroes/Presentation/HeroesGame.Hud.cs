@@ -473,8 +473,8 @@ namespace Heroes.Presentation
             bool dead = !colLive[k] && !g.lab.revive;
             var gc = v.gem.color; gc.a = dead ? 0.35f : lockDim ? 0.8f : 1f; v.gem.color = gc;
             if (v.ice.gameObject.activeSelf && ch.iceN != null) ch.iceN.text = g.ice[j] > 0 ? g.ice[j].ToString() : "";
-            // pieces, drawn from state: the director has no reveal hook for them
-            var p = g.piece != null ? g.piece[j] : null;
+            // pieces: hidden until the director's placement beat lands (PieceShown)
+            var p = g.piece != null && Director.PieceShown(j) ? g.piece[j] : null;
             string pk = p != null ? p.K : null;
             ch.spike.SetActive(pk == "spike"); ch.shell.SetActive(pk == "shell"); ch.eye.SetActive(pk == "eye"); ch.lockG.SetActive(pk == "lock");
             if (pk == "spike") { ch.spikeN.text = p.N.ToString(); ch.spikeBadge.color = p.N <= 1 ? HHex("#ff2020") : HHex("#b01818"); }

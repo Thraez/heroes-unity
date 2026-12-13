@@ -50,7 +50,30 @@ namespace Heroes.Presentation
                     rows.Add(content, info);
                 }
             }
+            PreviewButtons(content);
             UiKit.Button(Card, "Close", T, true, () => app.CloseLab());
+        }
+
+        /// <summary>Every ability kind a hero has, in hero order, once each.</summary>
+        public static List<string> PreviewKinds()
+        {
+            var l = new List<string>();
+            foreach (var col in Data.Heroes) foreach (var h in col) if (h.Sp != null && !l.Contains(h.Sp.Kind)) l.Add(h.Sp.Kind);
+            return l;
+        }
+
+        // Dev: one button per ability kind; mid-fight it closes the menus, lets the fight run and plays that cutscene on a stand-in hero.
+        void PreviewButtons(RectTransform content)
+        {
+            UiKit.Heading(content, T, "Cutscene preview");
+            RectTransform row = null; int n = 0;
+            foreach (var kind in PreviewKinds())
+            {
+                if (n++ % 3 == 0) row = UiKit.HBox(content, "PreviewRow", 12);
+                string k = kind;
+                var b = UiKit.Button(row, k, T, false, () => { if (app.Host == null || !app.MidFight) return; app.Resume(); app.Host.PreviewCutscene(k); });
+                UiKit.Le(b.rt.gameObject, flexW: 1);
+            }
         }
 
         protected override void OnShow() { rows.Refresh(); }

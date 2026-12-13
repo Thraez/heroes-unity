@@ -28,6 +28,12 @@ namespace Heroes.Presentation
             game.Paused = paused;
         }
 
+        public bool PreviewCutscene(string kind)
+        {
+            if (game == null || game.Director == null || game.Director.Cine == null) return false;
+            return game.Director.Cine.Preview(kind);
+        }
+
         public bool Paused
         {
             get => paused;

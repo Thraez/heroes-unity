@@ -17,5 +17,7 @@ namespace Heroes.Presentation
         Game Game { get; }
         /// <summary>Raised once per fight when Game.over becomes true.</summary>
         event Action<Game> FightOver;
+        /// <summary>Play the cutscene for an ability kind on a stand-in hero, without touching the rules (Lab Dev tool). False if it cannot.</summary>
+        bool PreviewCutscene(string kind);
     }
 }
