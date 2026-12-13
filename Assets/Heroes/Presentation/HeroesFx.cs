@@ -23,6 +23,7 @@ namespace Heroes.Presentation
         public BoardFx Board { get; private set; }
         public CutsceneDirector Cine { get; private set; }
         public BossStage Boss { get; private set; }
+        public RareKit Rares { get; private set; }
 
         // ------------------------------------------------------------------ layout (play px, origin bottom-left)
 
@@ -90,6 +91,7 @@ namespace Heroes.Presentation
             d.Board = new BoardFx(d);
             d.Cine = new CutsceneDirector(d);
             d.Boss = new BossStage(d);
+            d.Rares = new RareKit(d);
             return d;
         }
 
@@ -157,7 +159,7 @@ namespace Heroes.Presentation
                 case "bosshit": BossHit(e); break;
                 case "hurt": Hurt(e); break;
                 case "guard": { int s = e.Int("slot"); CardGlow(s, 0.6f); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), 30, 160, 0.3f, 2.5f); break; }
-                case "cine": Cine.Begin(e.Int("slot")); break;
+                case "cine": Rares.Cast(e.Int("slot")); Cine.Begin(e.Int("slot")); break;
                 case "special": Cine.Special(e); break;
                 case "teamup": Cine.Teamup(e); break;
                 case "bossatk":
@@ -182,7 +184,7 @@ namespace Heroes.Presentation
                 case "megabreak": Boss.MegaBreak(); break;
                 case "megafizz": Boss.Fizz(); break;
                 case "break": Boss.Break(e.Bool("mega")); break;
-                case "ready": { int s = e.Int("slot"); CardGlow(s, 0.8f); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), 60, 190, 0.4f, 2.5f); break; }
+                case "ready": { int s = e.Int("slot"); CardGlow(s, 0.8f); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), 60, 190, 0.4f, 2.5f); Rares.Ready(s); break; }
                 case "down":
                     {
                         int s = e.Int("slot"); float d = Mathf.Max(0, attackLand - Now) + 0.05f;
@@ -246,6 +248,7 @@ namespace Heroes.Presentation
             S.After(delay, () =>
             {
                 CardHit(s, w, from);
+                Rares.Hurt(s, w);
                 Numbers.HeroHit(s, d, blocked, lost, w);
             }, true);
         }
@@ -267,6 +270,7 @@ namespace Heroes.Presentation
             Cine.Tick();
             Board.Tick(rdt);
             Boss.Tick(rdt);
+            Rares.Tick(rdt);
             UpdateShown(rdt);
             Numbers.Tick(rdt);
         }
