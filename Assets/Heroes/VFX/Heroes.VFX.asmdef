@@ -1,0 +1,14 @@
+{
+  "name": "Heroes.VFX",
+  "rootNamespace": "Heroes.VFX",
+  "references": ["Heroes.Logic","Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
