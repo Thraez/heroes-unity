@@ -70,17 +70,21 @@ namespace Heroes.Presentation.Bosses
                 eyeAt = ArtAt(FigEyeUV, FigFeetV); hollowAt = ArtAt(FigHollowUV, FigFeetV);
                 shoulderAt = ArtAt(FigShoulderUV, FigFeetV); crownAt = ArtAt(FigCrownUV, FigFeetV);
                 if (art.bg != null) BuildBg();
-                // the painted parts lean about the feet with the (hidden) arm spring, so they live under one holder
-                var hg = new GameObject("Painted", typeof(RectTransform));
-                holder = (RectTransform)hg.transform; holder.SetParent(body, false);
-                holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0f); holder.pivot = new Vector2(0.5f, 0f);
-                holder.sizeDelta = Vector2.zero; holder.anchoredPosition = Vector2.zero;
             }
             // a dim rot-violet rim behind the painted figure so it reads over the backdrop; the code body keeps its moss aura
             aura = painted
                 ? Part("Aura", FxTex.Get(FxShape.Glow), new Vector2(0, 0), new Vector2(720, 760), null, FxMat.Add(1.3f), null, Fx.Hdr(new Color(0.32f, 0.16f, 0.42f), 0.5f))
                 : Part("Aura", FxTex.Get(FxShape.Glow), new Vector2(0, 10), new Vector2(760, 640), null, FxMat.Add(1.3f), null, Fx.Hdr(new Color(0.25f, 0.4f, 0.15f), 0.55f));
             Part("Shadow", FxTex.Get(FxShape.Glow), new Vector2(10, -270), new Vector2(520, 90), null, FxMat.Alpha(), null, new Color(0, 0, 0, 0.7f));
+            if (painted)
+            {
+                // the painted parts lean about the feet with the (hidden) arm spring, so they live under one holder, made after
+                // the aura and shadow so it draws over them
+                var hg = new GameObject("Painted", typeof(RectTransform));
+                holder = (RectTransform)hg.transform; holder.SetParent(body, false);
+                holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0f); holder.pivot = new Vector2(0.5f, 0f);
+                holder.sizeDelta = Vector2.zero; holder.anchoredPosition = Vector2.zero;
+            }
             rotLight = PartP("RotLight", FxTex.Get(FxShape.Glow), hollowAt, painted ? new Vector2(210, 300) : new Vector2(260, 330), FxMat.Add(2.6f), Fx.Hdr(Rot, 0.9f));
             trunk = Part("Trunk", trunkSp, new Vector2(-20, -20), new Vector2(390, 520));
             trunkFlash = Part("TrunkFlash", trunkSp, new Vector2(-20, -20), new Vector2(390, 520), null, FxMat.Silhouette(2f), null, new Color(1, 1, 1, 0));
@@ -133,7 +137,7 @@ namespace Heroes.Presentation.Bosses
                 Poly(new[] { new Vector2(62, -110), new Vector2(92, -160), new Vector2(66, -214) }, addMoss, splitSegs, splitW, 7);
             }
             dieSplit = Part("DieSplit", FxTex.Get(FxShape.Square), new Vector2(-20, -20), new Vector2(0, 520), null, FxMat.Add(3f), null, new Color(Rot.r, Rot.g, Rot.b, 0));
-            dieSplit.enabled = !painted;   // the painted break pose carries its own split
+            dieSplit.enabled = !(painted && art.broken != null);   // the painted break pose carries its own split
             BuildTele();
             ShowCodeBody(!painted);
         }
@@ -222,7 +226,7 @@ namespace Heroes.Presentation.Bosses
                 float open = t < 0.08f ? Ease.OutCubic(t / 0.08f) : t > life - 0.12f ? 1 - Ease.InQuad((t - (life - 0.12f)) / 0.12f) : 1;
                 float h = full * open;
                 rt.sizeDelta = new Vector2(w, h);
-                float uh = h / imgH, uw = 0.92f, ux = 0.02f + 0.06f * p;   // slow pan to the right
+                float uw = 0.92f, uh = h / imgH * uw, ux = 0.02f + 0.06f * p;   // slow pan to the right
                 float uy = Mathf.Clamp(eyeV - uh / 2, 0, 1 - uh);
                 ri.uvRect = new Rect((tr.x + ux * tr.width) / tex.width, (tr.y + uy * tr.height) / tex.height, uw * tr.width / tex.width, uh * tr.height / tex.height);
                 var edgeCol = Fx.Hdr(Color.Lerp(Rot, Color.white, 0.3f), open > 0.02f ? 0.9f : 0);
@@ -400,6 +404,7 @@ namespace Heroes.Presentation.Bosses
             megaGlow = Mathf.MoveTowards(megaGlow, 0, dt * 0.5f);
             // the knot flickers after a break
             float fl = time < flickerUntil ? (Random.value > 0.45f ? 1f : 0.12f) : 1f;
+            if (showBroken) fl *= 0.5f;   // the break pose's eye is half shut
             eye.color = Fx.Hdr(Rot, fl); eyeCore.color = Fx.Hdr(new Color(1f, 0.85f, 1f), fl);
             TickCracks(dt);
         }
