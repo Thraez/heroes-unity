@@ -1,0 +1,451 @@
+using System.Collections.Generic;
+using Heroes.Logic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The playable Heroes scene. Builds its whole UI from code under a Canvas, runs the rules every frame and plays
+    /// back the events they raise. Placeholder art: tinted white rectangles and text. The rules are only ever changed
+    /// through Rules calls.
+    /// </summary>
+    public sealed class HeroesGame : MonoBehaviour
+    {
+        [Header("Start options")]
+        [Tooltip("0 = random")] public int seed = 0;
+        [Tooltip("Pick (0..2) per colour column")] public int[] team = { 1, 1, 1, 1, 1 };
+        [Tooltip("-1 = the run of three, else 0..3 for one boss")] public int boss = -1;
+        [Tooltip("Comma separated Lab switches, e.g. boosts")] public string lab = "";
+
+        [Header("Wiring")]
+        public Canvas canvas;
+        public HeroesFeel feel;
+
+        const int W = 1080, H = 2400, N = 5, CellPitch = 200, BoardX = 40, BoardTop = 1600;
+
+        Game g;
+        public Game Game => g;
+        public bool Started => g != null;
+
+        RectTransform play;
+        readonly Color[] cols = new Color[5];
+        readonly CellView[] cells = new CellView[25];
+        readonly HeroView[] heroes = new HeroView[N];
+        int selected = -1;
+
+        // boss panel
+        Image bossBody; TextMeshProUGUI bossName, bossHpText, bossTimer, bossNext, bossLine, status;
+        Bar bossBar;
+        // overlays
+        RectTransform offerPanel, endPanel;
+        TextMeshProUGUI[] offerLabels = new TextMeshProUGUI[2];
+        TextMeshProUGUI endTitle, bannerText;
+        Image bannerBg;
+        float bannerT; Color bannerCol;
+        readonly List<Floater> floaters = new List<Floater>();
+
+        class CellView { public Image border, gem, mark, ice, flash; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
+        class HeroView { public Image bg; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar; public float hurtT; public Color baseCol; }
+        class Floater { public TextMeshProUGUI t; public float age, life; public Vector2 from; }
+        class Bar
+        {
+            public RectTransform fill;
+            public void Set(double r) { r = r < 0 ? 0 : r > 1 ? 1 : r; fill.anchorMax = new Vector2((float)r, 1); }
+        }
+
+        void Start()
+        {
+            if (feel == null) feel = ScriptableObject.CreateInstance<HeroesFeel>();
+            if (canvas == null) canvas = FindFirstObjectByType<Canvas>();
+            for (int i = 0; i < 5; i++) ColorUtility.TryParseHtmlString(Data.Cols[i].Col, out cols[i]);
+            BuildUi();
+            StartGame();
+        }
+
+        /// <summary>Begins a fresh fight from the start options.</summary>
+        public void StartGame()
+        {
+            var o = new GameOptions
+            {
+                Seed = seed != 0 ? seed : Random.Range(1, int.MaxValue),
+                Team = TeamPick.Picks(team != null && team.Length > 0 ? team : new[] { 1, 1, 1, 1, 1 }),
+                Boss = boss >= 0 ? boss : (int?)null,
+                Lab = string.IsNullOrEmpty(lab) ? null : Lab.Parse(lab),
+            };
+            g = Rules.NewGame(o);
+            selected = -1; bannerT = 0;
+            foreach (var f in floaters) Destroy(f.t.gameObject);
+            floaters.Clear();
+            foreach (var h in heroes) h.hurtT = 0;
+            foreach (var c in cells) c.flashT = 0;
+        }
+
+        // ---------------------------------------------------------------- input
+
+        /// <summary>The one place a swap is asked for; tap, drag and tests all come through here.</summary>
+        public bool TrySwap(int a, int b)
+        {
+            selected = -1;
+            if (g == null) return false;
+            return Rules.SwapGems(g, a, b);
+        }
+
+        void CellTapped(int i)
+        {
+            if (g == null) return;
+            if (selected < 0) { selected = i; return; }
+            if (selected == i) { selected = -1; return; }
+            if (Rules.GemAdj(selected, i)) { TrySwap(selected, i); return; }
+            selected = i;
+        }
+
+        void CellDragged(int i, Vector2 total)
+        {
+            if (g == null || total.magnitude < feel.dragThreshold) return;
+            int r = i / N, c = i % N;
+            if (Mathf.Abs(total.x) > Mathf.Abs(total.y)) c += total.x > 0 ? 1 : -1; else r += total.y > 0 ? -1 : 1;
+            if (r < 0 || r >= g.GR || c < 0 || c >= N) { selected = -1; return; }
+            TrySwap(i, r * N + c);
+        }
+
+        sealed class CellInput : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+        {
+            public HeroesGame owner; public int index; bool done;
+            public void OnPointerClick(PointerEventData e) { owner.CellTapped(index); }
+            public void OnBeginDrag(PointerEventData e) { done = false; }
+            public void OnDrag(PointerEventData e)
+            {
+                if (done) return;
+                var total = e.position - e.pressPosition;
+                if (total.magnitude >= owner.feel.dragThreshold) { done = true; owner.CellDragged(index, total); }
+            }
+            public void OnEndDrag(PointerEventData e) { }
+        }
+
+        // ---------------------------------------------------------------- frame loop
+
+        void Update()
+        {
+            if (g == null) return;
+            float dt = Mathf.Min(Time.deltaTime, feel.maxStep);
+            Rules.Step(g, dt);
+            foreach (var e in g.ev) Play(e);
+            g.ev.Clear();
+            Tick(dt);
+            Refresh();
+        }
+
+        void Play(GameEvent e)
+        {
+            switch (e.T)
+            {
+                case "match":
+                    {
+                        var list = e.Ints("cells"); int c = Mathf.Clamp(e.Int("c"), 0, 4);
+                        if (list != null) foreach (var j in list) { var v = cells[j]; v.flashT = feel.flashTime; v.flashCol = Color.Lerp(cols[c], Color.white, 0.6f); }
+                        break;
+                    }
+                case "bosshit":
+                    {
+                        int c = Mathf.Clamp(e.Int("c"), 0, 4); bool big = e.Bool("big");
+                        var at = new Vector2(bossBody.rectTransform.anchoredPosition.x + 150 + Random.Range(-60f, 60f), bossBody.rectTransform.anchoredPosition.y + 150);
+                        Float(Mathf.RoundToInt((float)e.Num("d")).ToString(), at, Color.Lerp(cols[c], Color.white, 0.5f), big ? feel.bigHitScale : 1f);
+                        break;
+                    }
+                case "hurt":
+                    {
+                        int s = e.Int("slot"); if (s < 0 || s >= N) break;
+                        heroes[s].hurtT = feel.hurtFlashTime;
+                        var p = heroes[s].bg.rectTransform.anchoredPosition + new Vector2(94, 330);
+                        double d = e.Num("d");
+                        Float(d > 0 ? "-" + Mathf.RoundToInt((float)d) : "blocked", p, new Color(1f, 0.35f, 0.35f), 0.8f);
+                        break;
+                    }
+                case "cine":
+                    {
+                        int s = e.Int("slot"); var h = g.team[s];
+                        Banner(h.Name + ": " + h.Sp.Name, Color.Lerp(cols[h.C], Color.black, 0.35f));
+                        break;
+                    }
+                case "bossatk":
+                    Banner(g.boss.D.Name + ": " + KindName(e.Str("kind")), new Color(0.6f, 0.1f, 0.1f));
+                    break;
+                case "hush": Banner("Hush", new Color(0.35f, 0.2f, 0.5f)); break;
+                case "frost": Banner("Frost", new Color(0.2f, 0.45f, 0.65f)); break;
+                case "nextboss": Banner("Next boss", new Color(0.2f, 0.2f, 0.3f)); break;
+                // fall, born, shuffle, thaw, blast, special, ready, down, offer, over: the board and panels are redrawn from state each frame
+            }
+        }
+
+        void Tick(float dt)
+        {
+            if (bannerT > 0) bannerT -= dt;
+            foreach (var c in cells) if (c.flashT > 0) c.flashT -= dt;
+            foreach (var h in heroes) if (h.hurtT > 0) h.hurtT -= dt;
+            for (int i = floaters.Count - 1; i >= 0; i--)
+            {
+                var f = floaters[i]; f.age += dt;
+                if (f.age >= f.life) { Destroy(f.t.gameObject); floaters.RemoveAt(i); continue; }
+                var rt = f.t.rectTransform; rt.anchoredPosition = f.from + new Vector2(0, f.age * feel.floatSpeed);
+                var col = f.t.color; col.a = 1f - Mathf.Clamp01((f.age / f.life - 0.5f) * 2f); f.t.color = col;
+            }
+        }
+
+        void Banner(string text, Color col) { bannerText.text = text; bannerCol = col; bannerT = feel.bannerTime; }
+
+        void Float(string text, Vector2 at, Color col, float scale)
+        {
+            var t = MakeText(play, "Float", at.x - 150, at.y - 40, 300, 80, feel.floatSize * scale, TextAlignmentOptions.Center, col);
+            t.text = text; t.fontStyle = FontStyles.Bold;
+            floaters.Add(new Floater { t = t, life = feel.floatTime, from = t.rectTransform.anchoredPosition });
+        }
+
+        static string KindName(string k)
+        {
+            if (string.IsNullOrEmpty(k)) return "?";
+            return char.ToUpperInvariant(k[0]) + k.Substring(1);
+        }
+
+        // ---------------------------------------------------------------- redraw from state
+
+        void Refresh()
+        {
+            var b = g.boss;
+            bossBody.color = cols[Mathf.Clamp(b.D.El, 0, 4)];
+            bossName.text = b.D.Name + (g.single ? "" : "   (" + (g.stage + 1) + "/" + Data.Run + ")");
+            bossBar.Set(b.Hp / b.Max);
+            bossHpText.text = Mathf.CeilToInt((float)Mathf.Max(0, (float)b.Hp)) + " / " + Mathf.RoundToInt((float)b.Max);
+            bossTimer.text = "Attacks in " + b.Timer;
+            string kind = b.Kind == "mega" ? b.D.Mega.Name : KindName(b.Kind);
+            int tg = Rules.BossTarget(g);
+            bossNext.text = "Next: " + kind + (tg >= 0 && tg < N ? "  >  " + g.team[tg].Name : "");
+            bossLine.text = b.D.Line;
+
+            string s = "Moves " + g.made;
+            if (g.rush > 0) s += "     RUSH " + g.rush.ToString("0.0") + "s";
+            if (g.cine != null) s += "     Ability!";
+            if (g.res != null && g.res.Chain > 1) s += "     Chain x" + g.res.Chain;
+            status.text = s;
+
+            for (int i = 0; i < 25; i++) RefreshCell(i);
+            for (int i = 0; i < N; i++) RefreshHero(i);
+
+            bool offer = g.offer != null;
+            offerPanel.gameObject.SetActive(offer);
+            if (offer)
+                for (int i = 0; i < 2; i++)
+                {
+                    BoostDef bd = null; foreach (var x in Data.Boosts) if (x.Key == g.offer[i]) bd = x;
+                    offerLabels[i].text = bd != null ? bd.Name + "\n<size=60%>" + bd.Text : g.offer[i];
+                }
+            endPanel.gameObject.SetActive(g.over);
+            if (g.over) endTitle.text = g.won ? "VICTORY" : "DEFEAT";
+
+            bannerBg.gameObject.SetActive(bannerT > 0);
+            bannerBg.color = new Color(bannerCol.r, bannerCol.g, bannerCol.b, 0.9f);
+        }
+
+        void RefreshCell(int j)
+        {
+            var v = cells[j]; int k = g.gems[j];
+            bool has = k >= 0 && k < 5;
+            v.gem.gameObject.SetActive(has);
+            v.border.color = j == selected ? Color.white : new Color(0.08f, 0.08f, 0.12f);
+            if (has)
+            {
+                v.gem.color = cols[k];
+                int sp = g.sg[j];
+                v.mark.gameObject.SetActive(sp != 0);
+                if (sp != 0) { v.mark.color = sp == 1 ? new Color(0.1f, 0.1f, 0.15f, 0.85f) : new Color(1f, 1f, 1f, 0.9f); v.label.text = sp == 1 ? "B" : "P"; v.label.color = sp == 1 ? Color.white : Color.black; }
+                bool ice = g.ice[j] > 0;
+                v.ice.gameObject.SetActive(ice);
+            }
+            else { v.mark.gameObject.SetActive(false); v.ice.gameObject.SetActive(false); }
+            bool fl = v.flashT > 0;
+            v.flash.gameObject.SetActive(fl);
+            if (fl) { var c = v.flashCol; c.a = Mathf.Clamp01(v.flashT / feel.flashTime); v.flash.color = c; }
+        }
+
+        void RefreshHero(int i)
+        {
+            var h = g.team[i]; var v = heroes[i];
+            bool down = h.Hp <= 0, hush = h.Hush > 0;
+            Color bc = v.baseCol;
+            if (down || hush) bc = Color.Lerp(bc, new Color(0.25f, 0.25f, 0.28f), 0.8f);
+            if (v.hurtT > 0) bc = Color.Lerp(bc, new Color(0.95f, 0.1f, 0.1f), Mathf.Clamp01(v.hurtT / feel.hurtFlashTime));
+            v.bg.color = bc;
+            v.name.text = h.Name;
+            v.hpBar.Set(h.Hp / h.Max);
+            v.hp.text = Mathf.CeilToInt((float)Mathf.Max(0, (float)h.Hp)) + "/" + Mathf.RoundToInt((float)h.Max);
+            v.chBar.Set(h.Charge / h.Need);
+            v.charge.text = h.Charge >= h.Need ? "READY" : Mathf.FloorToInt((float)h.Charge) + "/" + Mathf.RoundToInt((float)h.Need);
+            v.shield.text = h.Shield > 0 ? "Shield " + Mathf.CeilToInt((float)h.Shield) : "";
+            v.state.text = down ? "DOWN" : hush ? "HUSH " + h.Hush : "";
+            v.ability.text = h.Sp != null ? h.Sp.Name : "";
+        }
+
+        // ---------------------------------------------------------------- UI building
+
+        void BuildUi()
+        {
+            var root = new GameObject("HeroesUI", typeof(RectTransform));
+            root.transform.SetParent(canvas.transform, false);
+            var rr = (RectTransform)root.transform; rr.anchorMin = Vector2.zero; rr.anchorMax = Vector2.one; rr.offsetMin = rr.offsetMax = Vector2.zero;
+
+            var back = Box(rr, "Back", 0, 0, 1, 1, new Color(0.07f, 0.07f, 0.12f));
+            back.anchorMin = Vector2.zero; back.anchorMax = Vector2.one; back.offsetMin = back.offsetMax = Vector2.zero; back.pivot = new Vector2(0.5f, 0.5f);
+
+            var pl = new GameObject("Play", typeof(RectTransform));
+            play = (RectTransform)pl.transform; play.SetParent(rr, false);
+            play.anchorMin = play.anchorMax = new Vector2(0.5f, 0.5f); play.pivot = new Vector2(0.5f, 0.5f);
+            play.sizeDelta = new Vector2(W, H);
+            // fit the 1080x2400 design into whatever shape the canvas is
+            var fit = pl.AddComponent<PlayFit>(); fit.parent = rr; fit.play = play;
+
+            BuildBoss();
+            status = MakeText(play, "Status", 40, 1610, 1000, 70, 40, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.5f));
+            BuildBoard();
+            BuildHeroes();
+            BuildBanner();
+            BuildOffer();
+            BuildEnd();
+        }
+
+        sealed class PlayFit : MonoBehaviour
+        {
+            public RectTransform parent, play;
+            void LateUpdate()
+            {
+                var s = parent.rect.size; if (s.x <= 0 || s.y <= 0) return;
+                float k = Mathf.Min(s.x / W, s.y / H); play.localScale = new Vector3(k, k, 1);
+            }
+        }
+
+        void BuildBoss()
+        {
+            Box(play, "BossPanel", 40, 1700, 1000, 640, new Color(0.13f, 0.13f, 0.2f));
+            bossName = MakeText(play, "BossName", 60, 2240, 960, 80, 56, TextAlignmentOptions.Left, Color.white);
+            var bar = MakeBar(play, "BossHp", 60, 2150, 960, 60, new Color(0.2f, 0.05f, 0.05f), new Color(0.85f, 0.15f, 0.2f));
+            bossBar = bar;
+            bossHpText = MakeText(play, "BossHpText", 60, 2150, 960, 60, 38, TextAlignmentOptions.Center, Color.white);
+            bossBody = Box(play, "BossBody", 60, 1720, 300, 300, Color.gray).GetComponent<Image>();
+            bossTimer = MakeText(play, "BossTimer", 400, 1910, 620, 90, 64, TextAlignmentOptions.Left, new Color(1f, 0.85f, 0.4f));
+            bossNext = MakeText(play, "BossNext", 400, 1830, 620, 70, 42, TextAlignmentOptions.Left, Color.white);
+            bossLine = MakeText(play, "BossLine", 400, 1720, 620, 100, 30, TextAlignmentOptions.TopLeft, new Color(0.75f, 0.78f, 0.85f));
+            bossLine.textWrappingMode = TextWrappingModes.Normal;
+        }
+
+        void BuildBoard()
+        {
+            Box(play, "BoardBack", BoardX - 10, BoardTop - 1000 - 10, 1020, 1020, new Color(0.04f, 0.04f, 0.07f));
+            for (int j = 0; j < 25; j++)
+            {
+                int r = j / N, c = j % N;
+                float x = BoardX + c * CellPitch, y = BoardTop - (r + 1) * CellPitch;
+                var v = new CellView();
+                var root = Box(play, "Cell" + j, x + 4, y + 4, 192, 192, new Color(0.08f, 0.08f, 0.12f));
+                v.border = root.GetComponent<Image>();
+                var ci = root.gameObject.AddComponent<CellInput>(); ci.owner = this; ci.index = j;
+                v.gem = Box(root, "Gem", 8, 8, 176, 176, Color.white).GetComponent<Image>(); v.gem.raycastTarget = false;
+                var mk = Box(root, "Mark", 48, 48, 96, 96, Color.black); v.mark = mk.GetComponent<Image>(); v.mark.raycastTarget = false;
+                v.label = MakeText(mk, "L", 0, 0, 96, 96, 64, TextAlignmentOptions.Center, Color.white); v.label.fontStyle = FontStyles.Bold;
+                var ice = Box(root, "Ice", 4, 4, 184, 184, new Color(0.8f, 0.95f, 1f, 0.6f)); v.ice = ice.GetComponent<Image>(); v.ice.raycastTarget = false;
+                var it = MakeText(ice, "T", 0, 0, 184, 50, 30, TextAlignmentOptions.Center, new Color(0.1f, 0.3f, 0.5f)); it.text = "ICE"; it.rectTransform.anchoredPosition = new Vector2(0, 0);
+                v.flash = Box(root, "Flash", 8, 8, 176, 176, Color.white).GetComponent<Image>(); v.flash.raycastTarget = false;
+                cells[j] = v;
+            }
+        }
+
+        void BuildHeroes()
+        {
+            for (int i = 0; i < N; i++)
+            {
+                var v = new HeroView(); float x = BoardX + i * CellPitch + 4;
+                v.baseCol = Color.Lerp(cols[i], new Color(0.1f, 0.1f, 0.15f), 0.65f);
+                var card = Box(play, "Hero" + i, x, 90, 192, 470, v.baseCol);
+                v.bg = card.GetComponent<Image>(); v.bg.raycastTarget = false;
+                Box(card, "Strip", 0, 456, 192, 14, cols[i]);
+                v.name = MakeText(card, "Name", 4, 390, 184, 60, 32, TextAlignmentOptions.Center, Color.white); v.name.fontStyle = FontStyles.Bold;
+                v.name.textWrappingMode = TextWrappingModes.Normal; v.name.enableAutoSizing = true; v.name.fontSizeMin = 16; v.name.fontSizeMax = 30;
+                v.hpBar = MakeBar(card, "Hp", 12, 340, 168, 30, new Color(0.15f, 0.05f, 0.05f), new Color(0.3f, 0.85f, 0.35f));
+                v.hp = MakeText(card, "HpT", 12, 340, 168, 30, 24, TextAlignmentOptions.Center, Color.white);
+                v.chBar = MakeBar(card, "Ch", 12, 280, 168, 30, new Color(0.08f, 0.08f, 0.15f), cols[i]);
+                v.charge = MakeText(card, "ChT", 12, 280, 168, 30, 24, TextAlignmentOptions.Center, Color.white);
+                v.shield = MakeText(card, "Shield", 4, 220, 184, 44, 30, TextAlignmentOptions.Center, new Color(0.6f, 0.85f, 1f));
+                v.state = MakeText(card, "State", 4, 150, 184, 60, 36, TextAlignmentOptions.Center, new Color(1f, 0.6f, 0.6f)); v.state.fontStyle = FontStyles.Bold;
+                v.ability = MakeText(card, "Ability", 4, 20, 184, 100, 26, TextAlignmentOptions.Center, new Color(0.85f, 0.88f, 0.95f));
+                v.ability.textWrappingMode = TextWrappingModes.Normal;
+                heroes[i] = v;
+            }
+        }
+
+        void BuildBanner()
+        {
+            var b = Box(play, "Banner", 40, 1480, 1000, 110, Color.black);
+            bannerBg = b.GetComponent<Image>(); bannerBg.raycastTarget = false;
+            bannerText = MakeText(b, "T", 0, 0, 1000, 110, 54, TextAlignmentOptions.Center, Color.white); bannerText.fontStyle = FontStyles.Bold;
+            b.gameObject.SetActive(false);
+        }
+
+        void BuildOffer()
+        {
+            offerPanel = Box(play, "Offer", 40, 780, 1000, 640, new Color(0.05f, 0.05f, 0.1f, 0.96f));
+            var t = MakeText(offerPanel, "Title", 0, 540, 1000, 80, 52, TextAlignmentOptions.Center, Color.white); t.text = "Pick a boost";
+            for (int i = 0; i < 2; i++)
+            {
+                int idx = i;
+                var bt = Box(offerPanel, "Opt" + i, 60 + i * 480, 80, 440, 420, new Color(0.25f, 0.3f, 0.5f));
+                var btn = bt.gameObject.AddComponent<Button>(); btn.targetGraphic = bt.GetComponent<Image>();
+                btn.onClick.AddListener(() => { if (g != null && g.offer != null) Rules.PickBoost(g, idx); });
+                offerLabels[i] = MakeText(bt, "L", 20, 20, 400, 380, 48, TextAlignmentOptions.Center, Color.white);
+                offerLabels[i].textWrappingMode = TextWrappingModes.Normal; offerLabels[i].raycastTarget = false;
+            }
+            offerPanel.gameObject.SetActive(false);
+        }
+
+        void BuildEnd()
+        {
+            endPanel = Box(play, "End", 140, 1000, 800, 500, new Color(0.03f, 0.03f, 0.06f, 0.96f));
+            endTitle = MakeText(endPanel, "Title", 0, 300, 800, 120, 96, TextAlignmentOptions.Center, Color.white); endTitle.fontStyle = FontStyles.Bold;
+            var bt = Box(endPanel, "Restart", 200, 80, 400, 150, new Color(0.25f, 0.5f, 0.3f));
+            var btn = bt.gameObject.AddComponent<Button>(); btn.targetGraphic = bt.GetComponent<Image>();
+            btn.onClick.AddListener(StartGame);
+            var l = MakeText(bt, "L", 0, 0, 400, 150, 56, TextAlignmentOptions.Center, Color.white); l.text = "Restart"; l.raycastTarget = false;
+            endPanel.gameObject.SetActive(false);
+        }
+
+        // Rect with its origin at the parent's bottom-left corner.
+        static RectTransform Box(Transform parent, string name, float x, float y, float w, float h, Color c)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = Vector2.zero;
+            rt.anchoredPosition = new Vector2(x, y); rt.sizeDelta = new Vector2(w, h);
+            go.GetComponent<Image>().color = c;
+            return rt;
+        }
+
+        static TextMeshProUGUI MakeText(Transform parent, string name, float x, float y, float w, float h, float size, TextAlignmentOptions al, Color c)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = Vector2.zero;
+            rt.anchoredPosition = new Vector2(x, y); rt.sizeDelta = new Vector2(w, h);
+            var t = go.AddComponent<TextMeshProUGUI>();
+            t.fontSize = size; t.alignment = al; t.color = c; t.raycastTarget = false;
+            t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Overflow;
+            return t;
+        }
+
+        static Bar MakeBar(Transform parent, string name, float x, float y, float w, float h, Color back, Color front)
+        {
+            var bg = Box(parent, name, x, y, w, h, back); bg.GetComponent<Image>().raycastTarget = false;
+            var fill = Box(bg, "Fill", 0, 0, 0, 0, front); fill.GetComponent<Image>().raycastTarget = false;
+            fill.anchorMin = Vector2.zero; fill.anchorMax = Vector2.one; fill.offsetMin = fill.offsetMax = Vector2.zero;
+            return new Bar { fill = fill };
+        }
+    }
+}

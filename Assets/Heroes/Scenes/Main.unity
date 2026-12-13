@@ -198,6 +198,56 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &996311065
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 996311067}
+  - component: {fileID: 996311066}
+  m_Layer: 0
+  m_Name: HeroesGame
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &996311066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 996311065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32c8b21b462ded74983fcf07c5df6873, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroesGame
+  seed: 0
+  team: 0100000001000000010000000100000001000000
+  boss: -1
+  lab: 
+  canvas: {fileID: 2004488781}
+  feel: {fileID: 11400000, guid: 278e1b8ed12d28747b77b563b95cde3a, type: 2}
+--- !u!4 &996311067
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 996311065}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1716685611
 GameObject:
   m_ObjectHideFlags: 0
@@ -484,3 +534,4 @@ SceneRoots:
   - {fileID: 1716685613}
   - {fileID: 324845903}
   - {fileID: 2004488782}
+  - {fileID: 996311067}

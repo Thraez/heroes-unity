@@ -10,6 +10,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Heroes.Presentation;
 
 namespace Heroes.Editor
 {
@@ -207,10 +208,41 @@ namespace Heroes.Editor
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
+            AddHeroesGame(canvas);
+
             EditorSceneManager.SaveScene(scene, ScenePath);
 
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             Debug.Log("[HeroesSetup] Main scene saved and added to build settings");
+        }
+
+        const string FeelPath = "Assets/Heroes/Presentation/HeroesFeel.asset";
+
+        /// <summary>Adds the HeroesGame component to Main.unity (and creates the HeroesFeel asset) without rebuilding the scene. Safe to rerun.</summary>
+        [MenuItem("Heroes/Setup/Add Heroes Game To Main Scene")]
+        public static void AddHeroesGameToMainScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+            AddHeroesGame(canvas);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            Debug.Log("[HeroesSetup] HeroesGame added to Main scene");
+        }
+
+        static void AddHeroesGame(Canvas canvas)
+        {
+            var feel = AssetDatabase.LoadAssetAtPath<HeroesFeel>(FeelPath);
+            if (feel == null)
+            {
+                feel = ScriptableObject.CreateInstance<HeroesFeel>();
+                AssetDatabase.CreateAsset(feel, FeelPath);
+                AssetDatabase.SaveAssets();
+            }
+            var game = UnityEngine.Object.FindFirstObjectByType<HeroesGame>();
+            if (game == null) game = new GameObject("HeroesGame").AddComponent<HeroesGame>();
+            game.canvas = canvas;
+            game.feel = feel;
+            EditorUtility.SetDirty(game);
         }
 
         static void Try(string what, Action a)
