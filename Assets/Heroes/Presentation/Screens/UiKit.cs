@@ -206,7 +206,9 @@ namespace Heroes.Presentation
             root.gameObject.AddComponent<RectMask2D>();
             sr = root.gameObject.AddComponent<ScrollRect>();
             var content = Rect(root, "Content");
-            content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1); content.anchoredPosition = Vector2.zero;
+            content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
+            // Rect() makes a RectTransform with sizeDelta (100, 100). With stretched anchors that adds 100 to the width, so the content was 50 px too wide on each side.
+            content.sizeDelta = Vector2.zero; content.anchoredPosition = Vector2.zero;
             Vert(content, spacing, pad); FitHeight(content);
             sr.content = content; sr.viewport = root; sr.horizontal = false; sr.vertical = true;
             sr.movementType = ScrollRect.MovementType.Elastic; sr.scrollSensitivity = 70; sr.inertia = true;
