@@ -29,8 +29,10 @@ namespace Heroes.Tests.PlayMode
         {
             HeroesApp app = null;
             yield return OpenApp(a => app = a);
-            app.OpenBossSelect(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-1-boss-select");
+            app.OpenBossSelect(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-1-boss-select");   // bosses have no art yet: the fallback look
             app.ChooseBoss("0"); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2-team-pick");
+            // Mirel Tidecall (Tide, pick 1) has painted art; the shot shows her splash behind the panel.
+            app.InspectHero(1, 1); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2b-team-pick-inspect");
             app.OpenSettings(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-3-settings");
             app.OpenLab(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-4-lab");
             app.CloseLab(); app.CloseSettings();

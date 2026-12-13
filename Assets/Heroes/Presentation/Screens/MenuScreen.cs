@@ -41,6 +41,16 @@ namespace Heroes.Presentation
             return card;
         }
 
+        RectTransform backdrop;
+        /// <summary>Show a painted picture, darkened, behind everything on the panel. A null sprite removes it, so the panel looks as it did before the art existed.</summary>
+        protected void SetBackdrop(Sprite sprite, float dim = 0.6f)
+        {
+            if (backdrop != null) { backdrop.SetParent(null, false); UnityEngine.Object.Destroy(backdrop.gameObject); backdrop = null; }
+            if (Card == null) return;
+            backdrop = UiKit.Backdrop(Card, sprite, T.panel, dim, T.corner * 0.4f);
+            if (backdrop != null) backdrop.SetSiblingIndex(1);     // above the panel fill, below the text
+        }
+
         protected TextMeshProUGUI Body(Transform parent, string s) { return UiKit.Text(parent, s, T.fontBody, T.text); }
         protected TextMeshProUGUI Muted(Transform parent, string s) { return UiKit.Text(parent, s, T.fontHelp, T.textMuted); }
 
