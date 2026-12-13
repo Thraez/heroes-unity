@@ -101,6 +101,7 @@ namespace Heroes.Presentation
         public void ResetFight()
         {
             Cine.Abort();
+            Cine.ResetHold();
             Board.Reset();
             Numbers.Reset();
             Boss.Reset();
@@ -158,6 +159,7 @@ namespace Heroes.Presentation
                 case "born": Board.Born(e.Int("j"), e.Int("kind")); break;
                 case "swap": Board.Swap(e.Int("a"), e.Int("b")); break;
                 case "shuffle": Board.Shuffle(); break;
+                case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
                 case "chain": Numbers.Chain(e.Int("n")); break;
                 case "bosshit": BossHit(e); break;
@@ -272,9 +274,15 @@ namespace Heroes.Presentation
         /// random draw, so parity and seeds never see it. Full mode (fast effects off, the default): hold A 0.9 s before
         /// the cine runs and hold B 0.3 s after the hit; fast mode holds nothing.
         /// </summary>
-        public void HoldTick(float dt) { }
-        /// <summary>See HoldTick. True: do not step the rules this frame.</summary>
-        public bool HoldRules() => false;
+        public void HoldTick(float dt) { try { Cine.HoldTick(dt); } catch (System.Exception ex) { Debug.LogException(ex); } }
+        /// <summary>See HoldTick. True: do not step the rules this frame. The state machine is in CutsceneDirector.</summary>
+        public bool HoldRules() { try { return Cine.HoldRules(); } catch (System.Exception ex) { Debug.LogException(ex); return false; } }
+
+        /// <summary>
+        /// A boss beat has not reached recovery (HTML fxBusy): its attack has not landed plus a short follow-through, or
+        /// a boss swap is playing. A full-mode cutscene waits for this (at most 2.5 s) before its lead-in starts.
+        /// </summary>
+        public bool BeatBusy => Now < attackLand + 0.15f || (Boss != null && Boss.InTransition);
 
         /// <summary>Called by HeroesGame after the frame's events, before it redraws from state.</summary>
         public void LateTick(float dt)

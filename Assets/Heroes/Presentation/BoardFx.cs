@@ -166,6 +166,51 @@ namespace Heroes.Presentation
             for (int i = 0; i < cells.Count; i++) Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), glow, 300, 0.35f, 3f, i * 0.03f);
         }
 
+        /// <summary>
+        /// Special fusion (HTML fxC_fusion): the two swapped specials, drawn as white outlined squares with a cross, pull
+        /// together to their midpoint, then flare white with a ring and the fusion's name over the board. The blasts it
+        /// sets off arrive in the same rules step and play through <see cref="Blast"/> as usual.
+        /// </summary>
+        public void Fusion(int a, int b, string what)
+        {
+            if (S == null || a < 0 || b < 0 || a >= 25 || b >= 25) return;
+            Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b), mid = (pa + pb) / 2;
+            const float Pull = 0.16f, Size = 168, Line = 7;
+            foreach (var from in new[] { pa, pb })
+            {
+                var g = S.Group(FxLayer.BoardFx, from, Pull, null, 0, true);
+                var bars = new UnityEngine.UI.Image[6];
+                for (int i = 0; i < 6; i++)
+                {
+                    var o = new GameObject("fuse", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+                    var r = (RectTransform)o.transform; r.SetParent(g.rt, false);
+                    var im = o.GetComponent<UnityEngine.UI.Image>(); im.color = Fx.Hdr(Color.white, 1); im.material = FxMat.Add(2.2f); im.raycastTarget = false;
+                    bars[i] = im;
+                }
+                // outline: top, bottom, left, right; cross: across, down (70% of the square, as the HTML)
+                bars[0].rectTransform.anchoredPosition = new Vector2(0, Size / 2); bars[0].rectTransform.sizeDelta = new Vector2(Size, Line);
+                bars[1].rectTransform.anchoredPosition = new Vector2(0, -Size / 2); bars[1].rectTransform.sizeDelta = new Vector2(Size, Line);
+                bars[2].rectTransform.anchoredPosition = new Vector2(-Size / 2, 0); bars[2].rectTransform.sizeDelta = new Vector2(Line, Size);
+                bars[3].rectTransform.anchoredPosition = new Vector2(Size / 2, 0); bars[3].rectTransform.sizeDelta = new Vector2(Line, Size);
+                bars[4].rectTransform.sizeDelta = new Vector2(Size * 0.7f, Line);
+                bars[5].rectTransform.sizeDelta = new Vector2(Line, Size * 0.7f);
+                var start = from;
+                g.tick = (it, p) =>
+                {
+                    float k = Ease.InOutSine(Mathf.Clamp01(p / 0.75f));
+                    it.rt.anchoredPosition = Vector2.Lerp(start, mid, k);
+                    it.rt.localScale = Vector3.one * (1 - 0.25f * k);
+                    float alpha = p < 0.75f ? 0.9f : 0.9f * (1 - (p - 0.75f) / 0.25f);
+                    foreach (var im in bars) im.color = Fx.Hdr(Color.white, alpha);
+                };
+            }
+            // the flare where they meet, then a ring and a few glints
+            Fx.Glow(FxLayer.BoardFx, mid, Color.white, 520, 0.28f, 3.2f, Pull * 0.75f);
+            Fx.Ring(FxLayer.BoardFx, mid, Color.white, 40, 360, 0.3f, 3f, false, Pull * 0.75f);
+            S.After(Pull * 0.75f, () => { Fx.Emit(FxLayer.BoardFx, mid, Fx.Glints(Color.white, new Color(0.85f, 0.92f, 1f))); S.Shake(2); }, true);
+            if (!string.IsNullOrEmpty(what)) S.After(0.12f, () => fx.Numbers.Stamp(what + "!", mid + new Vector2(0, 110), Color.white, 56, 1.0f), true);
+        }
+
         public void Shuffle()
         {
             for (int j = 0; j < 25; j++) { bornT[j] = 0; Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), Color.white, 160, 0.25f, 1.8f, (j % 5 + j / 5) * 0.02f); }

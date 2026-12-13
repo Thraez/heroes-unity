@@ -8,7 +8,8 @@ namespace Heroes.Presentation
     /// <summary>
     /// The character beat that opens a painted-art cutscene: the hero's eyes close-up (the -cutin plate, landscape 3:2)
     /// snaps in on a slanted band with thin focus lines, motes drifting up and an eye glint, holds, and snaps out. Port of
-    /// fin_aCut in heroes.html, FAST timing only (FIN_TB.fast: cin 0 to 0.3, snap 0.04, glint 0.17). The shared 2.5D band
+    /// fin_aCut in heroes.html on the FAST timeline (FIN_TB.fast: cin 0 to 0.3, snap 0.04, glint 0.17); in full mode the
+    /// director stretches that timeline across the 0.9 s lead-in, and the real-time lifetimes follow through CineShot.Real. The shared 2.5D band
     /// starts at <see cref="ShotStart"/> (0.27), so the two overlap for a moment like the HTML shot.
     /// Sizes that the HTML gives in phone px (about 390 wide) are scaled by <see cref="K"/> to the 1080 wide play area.
     /// </summary>
@@ -85,12 +86,12 @@ namespace Heroes.Presentation
             float Eout(float t) => Ease.InCubic(Mathf.Clamp01((t - (Out - Snap)) / Snap));
 
             // black dim behind it
-            s.Own(S.Sprite(FxLayer.CineBack, null, S.size / 2, S.size * 1.3f, new Color(0, 0, 0, 0), null, 0.4f, (it, p) =>
+            s.Own(S.Sprite(FxLayer.CineBack, null, S.size / 2, S.size * 1.3f, new Color(0, 0, 0, 0), null, s.Real(0, 0.4f), (it, p) =>
                 it.img.color = new Color(0, 0, 0, 0.5f * Ein(s.t) * (1 - Eout(s.t))), 0, true));
             // thin focus lines on the eyes, pulsing with the beat
-            s.Own(Fx.SpeedLines(FxLayer.CineBack, centre, Fx.Hdr(look.hot, 0.35f), 22, Out, 300, 1300, 2f));
+            s.Own(Fx.SpeedLines(FxLayer.CineBack, centre, Fx.Hdr(look.hot, 0.35f), 22, s.Real(In, Out), 300, 1300, 2f));
 
-            var root = s.Own(S.Group(FxLayer.CineMid, centre, 0.4f, null, 0, true));
+            var root = s.Own(S.Group(FxLayer.CineMid, centre, s.Real(0, 0.4f), null, 0, true));
             root.rt.localRotation = Quaternion.Euler(0, 0, Angle);
 
             Image Add(Transform parent, string name, Sprite sp, Vector2 size, Color col, Material mat)
