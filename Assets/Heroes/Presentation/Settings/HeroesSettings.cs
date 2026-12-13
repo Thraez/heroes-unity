@@ -97,10 +97,10 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// The user's picks (13 Dec, from their ticked HTML Lab panel): shown in the short Settings panel and on by default.
-        /// Wait for boss hits (gate) is the seventh. Every other switch starts off and lives in the Lab panel; hero level,
+        /// Wait for boss hits (gate) is the sixth. Next-gem preview is off by default (the user did not like it); it stays a Lab switch. Every other switch starts off and lives in the Lab panel; hero level,
         /// rank and the cutscene previews are in the Dev section.
         /// </summary>
-        public static readonly string[] Favourites = { "elements", "teamup", "break", "pieces", "fusion", "preview" };
+        public static readonly string[] Favourites = { "elements", "teamup", "break", "pieces", "fusion" };
 
         // The checklist names two stale texts: the Free picks line says 15 heroes, there are 17.
         static string FixText(string t) => t.Replace("any 5 of the 15 heroes", "any 5 of the 17 heroes");

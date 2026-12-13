@@ -50,7 +50,7 @@ namespace Heroes.Presentation
         Bar bossBar, bossGhost;
         // overlays
         RectTransform offerPanel, endPanel;
-        TextMeshProUGUI[] offerLabels = new TextMeshProUGUI[2];
+        TextMeshProUGUI[] offerLabels = new TextMeshProUGUI[2]; TextMeshProUGUI offerWhy; float offerOpenAt;
         TextMeshProUGUI endTitle, bannerText;
         Image bannerBg;
         float bannerT; Color bannerCol;
@@ -187,13 +187,17 @@ namespace Heroes.Presentation
             bossBar.Set(sh.bossHp / max); bossGhost.Set(sh.bossGhost / max);
             bossHpText.text = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)) + " / " + Mathf.RoundToInt((float)max);
             HudBoss(same, sh);
-            status.text = g.mode == "timed" ? "Time " + Mathf.FloorToInt((float)g.t) + "s" : "Moves " + g.made;
+            // HTML hud(): "Boss 1/3 85% · move 4" over "5/5 heroes standing"
+            status.text = (g.single ? "Single fight" : "Boss " + (g.stage + 1) + "/" + Data.Run) + " <b>" + Mathf.CeilToInt((float)(100 * b.Hp / b.Max)) + "%</b> \u00B7 move " + g.made
+                + "\n" + Rules.Living(g).Count + "/5 heroes standing";
 
             for (int i = 0; i < 25; i++) RefreshCell(i);
             for (int i = 0; i < N; i++) RefreshHero(i);
 
             bool offer = g.offer != null;
+            if (offer && !offerPanel.gameObject.activeSelf) offerOpenAt = Time.unscaledTime;   // HTML boostOpenAt
             offerPanel.gameObject.SetActive(offer);
+            if (offer) offerWhy.text = g.offerWhy;
             if (offer)
                 for (int i = 0; i < 2; i++)
                 {
@@ -233,6 +237,15 @@ namespace Heroes.Presentation
             if (fl) { var c = v.flashCol; c.a = Mathf.Clamp01(v.flashT / feel.flashTime); v.flash.color = c; }
         }
 
+        // HTML card drawing: with free picks and two heroes of one colour, cards show the first word (7 letters at most) so they can be told apart.
+        static string ShortName(string n) { var w = n.Split(' ')[0]; return w.Length > 7 ? w.Substring(0, 7) : w; }
+        bool ShortNames()
+        {
+            if (!g.lab.freepick) return false;
+            var seen = new HashSet<int>(); foreach (var h in g.team) seen.Add(h.C);
+            return seen.Count < 5;
+        }
+
         void RefreshHero(int i)
         {
             var h = g.team[i]; var v = heroes[i]; var sh = Director.shown;
@@ -248,7 +261,7 @@ namespace Heroes.Presentation
             float tint = Director.CardTint(i);
             if (tint > 0) bc = Color.Lerp(bc, new Color(0.95f, 0.1f, 0.1f), Mathf.Clamp01(tint) * 0.8f);
             v.bg.color = bc;
-            v.name.text = h.Name;
+            v.name.text = ShortNames() ? ShortName(h.Name) : h.Name;
             v.hpBar.Set(hpShown / h.Max); v.ghostBar.Set(sh.ghost[i] / h.Max);
             v.hp.text = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)) + "/" + Mathf.RoundToInt((float)h.Max);
             v.chBar.Set(h.Charge / h.Need);
@@ -278,7 +291,7 @@ namespace Heroes.Presentation
             var fit = pl.AddComponent<PlayFit>(); fit.parent = rr; fit.play = play; fit.owner = this;
 
             BuildBoss();
-            status = MakeText(play, "Status", 40, 2352, 1000, 46, 32, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.5f));
+            status = MakeText(play, "Status", 40, 2306, 1000, 90, 32, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.5f));
             BuildBoard();
             BuildHeroes();
             BuildBanner();
@@ -387,13 +400,14 @@ namespace Heroes.Presentation
         void BuildOffer()
         {
             offerPanel = Box(play, "Offer", 40, 780, 1000, 640, new Color(0.05f, 0.05f, 0.1f, 0.96f));
-            var t = MakeText(offerPanel, "Title", 0, 540, 1000, 80, 52, TextAlignmentOptions.Center, Color.white); t.text = "Pick a boost";
+            var t = MakeText(offerPanel, "Title", 0, 560, 1000, 80, 52, TextAlignmentOptions.Center, Color.white); t.text = "Boost: pick one";
+            offerWhy = MakeText(offerPanel, "Why", 40, 470, 920, 60, 34, TextAlignmentOptions.Center, new Color(0.8f, 0.85f, 0.95f));
             for (int i = 0; i < 2; i++)
             {
                 int idx = i;
                 var bt = Box(offerPanel, "Opt" + i, 60 + i * 480, 80, 440, 420, new Color(0.25f, 0.3f, 0.5f));
                 var btn = bt.gameObject.AddComponent<Button>(); btn.targetGraphic = bt.GetComponent<Image>();
-                btn.onClick.AddListener(() => { if (g != null && g.offer != null) Rules.PickBoost(g, idx); });
+                btn.onClick.AddListener(() => { if (g != null && g.offer != null && Time.unscaledTime - offerOpenAt >= 0.5f) Rules.PickBoost(g, idx); });   // HTML: clicks inside 500 ms of opening are ignored
                 offerLabels[i] = MakeText(bt, "L", 20, 20, 400, 380, 48, TextAlignmentOptions.Center, Color.white);
                 offerLabels[i].textWrappingMode = TextWrappingModes.Normal; offerLabels[i].raycastTarget = false;
             }
