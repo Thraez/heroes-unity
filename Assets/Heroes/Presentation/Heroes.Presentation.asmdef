@@ -1,7 +1,16 @@
 {
   "name": "Heroes.Presentation",
   "rootNamespace": "Heroes.Presentation",
-  "references": ["Heroes.Logic","Unity.InputSystem","Unity.TextMeshPro","Unity.Cinemachine","Unity.RenderPipelines.Universal.Runtime"],
+  "references": [
+    "Heroes.Logic",
+    "Heroes.VFX",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "Unity.Cinemachine",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

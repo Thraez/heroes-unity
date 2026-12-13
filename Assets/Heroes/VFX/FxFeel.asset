@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7e8a7c77eb9a6648912eee9cc8a0db3, type: 3}
+  m_Name: FxFeel
+  m_EditorClassIdentifier: Heroes.VFX::Heroes.VFX.FxFeel
+  shake:
+  - 0
+  - 9
+  - 14
+  - 26
+  - 35
+  - 46
+  - 52
+  shakeDecay: 115
+  shakeLeanFrames: 2
+  hitStop:
+  - 0
+  - 0.033
+  - 0.06
+  - 0.09
+  - 0.12
+  - 0.14
+  punchZoom: 0.06
+  punchIn: 0.06
+  punchOut: 0.22
+  bloomBase: 0.9
+  bloomThreshold: 1.05
+  bloomScatter: 0.72
+  bloomImpact: 2.2
+  bloomFade: 0.35
+  chromaImpact: 0.6
+  chromaFade: 0.12
+  cineVignette: 0.42
+  flashesPerSecond: 3
+  flashFade: 0.12
+  maxSystems: 48
+  particleScale: 1
+  reducedMotion: 0

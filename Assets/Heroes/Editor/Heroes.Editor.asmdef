@@ -1,8 +1,19 @@
 {
   "name": "Heroes.Editor",
   "rootNamespace": "Heroes.Editor",
-  "references": ["Heroes.Logic","Heroes.Presentation","Heroes.VFX","Unity.InputSystem","Unity.TextMeshPro","Unity.ugui","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"],
-  "includePlatforms": ["Editor"],
+  "references": [
+    "Heroes.Logic",
+    "Heroes.Presentation",
+    "Heroes.VFX",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "Unity.ugui",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
   "overrideReferences": false,

@@ -1,7 +1,12 @@
 {
   "name": "Heroes.VFX",
   "rootNamespace": "Heroes.VFX",
-  "references": ["Heroes.Logic","Unity.RenderPipelines.Universal.Runtime"],
+  "references": [
+    "Heroes.Logic",
+    "UnityEngine.UI",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

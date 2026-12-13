@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.VFX;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -23,6 +24,7 @@ namespace Heroes.Presentation
         [Header("Wiring")]
         public Canvas canvas;
         public HeroesFeel feel;
+        public FxFeel fxFeel;
 
         const int W = 1080, H = 2400, N = 5, CellPitch = 200, BoardX = 40, BoardTop = 1600;
 
@@ -31,6 +33,8 @@ namespace Heroes.Presentation
         public bool Started => g != null;
 
         RectTransform play;
+        public RectTransform PlayRect => play;
+        public FxStage Fx { get; private set; }
         readonly Color[] cols = new Color[5];
         readonly CellView[] cells = new CellView[25];
         readonly HeroView[] heroes = new HeroView[N];
@@ -62,6 +66,8 @@ namespace Heroes.Presentation
             if (canvas == null) canvas = FindFirstObjectByType<Canvas>();
             for (int i = 0; i < 5; i++) ColorUtility.TryParseHtmlString(Data.Cols[i].Col, out cols[i]);
             BuildUi();
+            if (fxFeel == null) { var a = Resources.Load<FxAssets>("HeroesFxAssets"); if (a != null) fxFeel = a.feel; }
+            Fx = FxStage.Create(play, fxFeel);
             StartGame();
         }
 
@@ -76,6 +82,7 @@ namespace Heroes.Presentation
                 Lab = string.IsNullOrEmpty(lab) ? null : Lab.Parse(lab),
             };
             g = Rules.NewGame(o);
+            if (Fx != null) Fx.Clear();
             selected = -1; bannerT = 0;
             foreach (var f in floaters) Destroy(f.t.gameObject);
             floaters.Clear();
@@ -297,13 +304,14 @@ namespace Heroes.Presentation
 
             var back = Box(rr, "Back", 0, 0, 1, 1, new Color(0.07f, 0.07f, 0.12f));
             back.anchorMin = Vector2.zero; back.anchorMax = Vector2.one; back.offsetMin = back.offsetMax = Vector2.zero; back.pivot = new Vector2(0.5f, 0.5f);
+            var backCanvas = back.gameObject.AddComponent<Canvas>(); backCanvas.overrideSorting = true; backCanvas.sortingOrder = -10;
 
             var pl = new GameObject("Play", typeof(RectTransform));
             play = (RectTransform)pl.transform; play.SetParent(rr, false);
             play.anchorMin = play.anchorMax = new Vector2(0.5f, 0.5f); play.pivot = new Vector2(0.5f, 0.5f);
             play.sizeDelta = new Vector2(W, H);
             // fit the 1080x2400 design into whatever shape the canvas is
-            var fit = pl.AddComponent<PlayFit>(); fit.parent = rr; fit.play = play;
+            var fit = pl.AddComponent<PlayFit>(); fit.parent = rr; fit.play = play; fit.owner = this;
 
             BuildBoss();
             status = MakeText(play, "Status", 40, 1610, 1000, 70, 40, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.5f));
@@ -316,11 +324,17 @@ namespace Heroes.Presentation
 
         sealed class PlayFit : MonoBehaviour
         {
-            public RectTransform parent, play;
+            public RectTransform parent, play; public HeroesGame owner;
             void LateUpdate()
             {
                 var s = parent.rect.size; if (s.x <= 0 || s.y <= 0) return;
-                float k = Mathf.Min(s.x / W, s.y / H); play.localScale = new Vector3(k, k, 1);
+                float k = Mathf.Min(s.x / W, s.y / H);
+                var fx = owner != null ? owner.Fx : null;
+                float z = fx != null ? fx.Zoom : 1f;
+                // zoom about the focus point (play px), then add the shake offset
+                Vector2 c = new Vector2(W / 2f, H / 2f), f = fx != null ? fx.Focus : c, sh = fx != null ? fx.ShakeOffset : Vector2.zero;
+                play.localScale = new Vector3(k * z, k * z, 1);
+                play.anchoredPosition = ((f - c) * (1 - z) + sh) * k;
             }
         }
 

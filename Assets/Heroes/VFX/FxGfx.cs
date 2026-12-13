@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Heroes.VFX
+{
+    /// <summary>Sprite-effect kit (spec section 2): rings, flashes, speed lines, bolts, impact frames, silhouettes.</summary>
+    public static partial class Fx
+    {
+        static readonly System.Random rng = new System.Random(7);
+        public static float Rand(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+        public static Color Hdr(Color c, float a) => new Color(c.r, c.g, c.b, a);
+
+        /// <summary>Expanding ring: radius r0 to r1 (play px) over life, fading. Thin or thick texture.</summary>
+        public static FxItem Ring(FxLayer layer, Vector2 pos, Color col, float r0, float r1, float life = 0.35f, float intensity = 3f, bool thin = false, float delay = 0, float aspect = 1f)
+        {
+            if (S == null) return null;
+            return S.Sprite(layer, FxTex.Get(thin ? FxShape.RingThin : FxShape.Ring), pos, Vector2.one * r0 * 2, col, FxMat.Add(intensity), life, (it, p) =>
+            {
+                float r = Mathf.Lerp(r0, r1, Ease.OutCubic(p));
+                it.rt.sizeDelta = new Vector2(r * 2, r * 2 * aspect);
+                it.img.color = Hdr(col, col.a * (1 - Ease.InQuad(p)));
+            }, delay);
+        }
+
+        /// <summary>Soft glow blob that pops in and fades (muzzle flare, hit flash, core light).</summary>
+        public static FxItem Glow(FxLayer layer, Vector2 pos, Color col, float size, float life = 0.3f, float intensity = 3f, float delay = 0, float peak = 0.15f)
+        {
+            if (S == null) return null;
+            return S.Sprite(layer, FxTex.Get(FxShape.Glow), pos, Vector2.one * size, col, FxMat.Add(intensity), life, (it, p) =>
+            {
+                float k = Ease.Bump(p, peak);
+                it.rt.sizeDelta = Vector2.one * size * (0.6f + 0.4f * k);
+                it.img.color = Hdr(col, col.a * k);
+            }, delay);
+        }
+
+        /// <summary>Full-screen colour flash, alpha a0 to 0. Respects the flash cap; returns null when capped.</summary>
+        public static FxItem Flash(Color col, float a0 = 0.8f, float life = -1, bool additive = true, bool force = false)
+        {
+            if (S == null || (!force && !S.FlashOk())) return null;
+            if (life < 0) life = S.feel.flashFade;
+            return S.Sprite(FxLayer.Screen, null, S.size / 2, S.size * 1.2f, Hdr(col, a0), additive ? FxMat.Add(1.5f) : FxMat.Alpha(), life, (it, p) =>
+                it.img.color = Hdr(col, a0 * (1 - p)), 0, true);
+        }
+
+        /// <summary>
+        /// Speed lines: tapered wedges aimed at <paramref name="focus"/>, from a ring between rIn and rOut, jittered every
+        /// two frames (spec: element colour, never thin white lines).
+        /// </summary>
+        public static FxItem SpeedLines(FxLayer layer, Vector2 focus, Color col, int n = 20, float life = 0.25f, float rIn = 380, float rOut = 1500, float intensity = 2.5f, float delay = 0)
+        {
+            if (S == null) return null;
+            var g = S.Group(layer, focus, life, null, delay);
+            var lines = new List<(RectTransform rt, Image img, float ang, float len, float d)>();
+            for (int i = 0; i < n; i++)
+            {
+                var go = new GameObject("line", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.pivot = new Vector2(1, 0.5f);
+                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Wedge); img.material = FxMat.Add(intensity); img.raycastTarget = false;
+                lines.Add((rt, img, Rand(0, 360), Rand(260, 700), Rand(rIn, rOut)));
+            }
+            int frame = 0;
+            g.tick = (it, p) =>
+            {
+                if ((frame++ & 1) == 0)
+                    for (int i = 0; i < lines.Count; i++)
+                    {
+                        var L = lines[i]; float ang = L.ang + Rand(-3, 3), d = L.d * (1 - 0.25f * p) + Rand(-20, 20);
+                        var dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
+                        // root at the outside, tip pointing at the focus: the wedge texture has its root at the left
+                        L.rt.anchoredPosition = dir * d; L.rt.localRotation = Quaternion.Euler(0, 0, ang + 180);
+                        L.rt.sizeDelta = new Vector2(L.len * Rand(0.8f, 1.2f), 18 * Rand(0.6f, 1.3f));
+                        L.rt.pivot = new Vector2(0, 0.5f);
+                        L.img.color = Hdr(col, col.a * (1 - p) * Rand(0.6f, 1f));
+                    }
+            };
+            return g;
+        }
+
+        /// <summary>
+        /// A glowing projectile from a to b (play px) over <paramref name="time"/>, with a fading-copy trail and an
+        /// optional arc height. Calls <paramref name="arrive"/> on contact.
+        /// </summary>
+        public static FxItem Bolt(FxLayer layer, Vector2 a, Vector2 b, Color col, float time, float size = 90, float arc = 0, Action arrive = null, FxShape head = FxShape.Glow, float intensity = 4f, int trail = 10, float delay = 0, bool easeIn = true)
+        {
+            if (S == null) return null;
+            var g = S.Group(layer, a, time, null, delay);
+            var parts = new List<Image>();
+            for (int i = 0; i <= trail; i++)
+            {
+                var go = new GameObject("trail", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(S.Layer(layer), false); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f);
+                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(i == 0 ? head : FxShape.Glow); img.material = FxMat.Add(intensity); img.raycastTarget = false; img.color = Hdr(col, 0);
+                rt.SetParent(g.rt, true);
+                parts.Add(img);
+            }
+            var hist = new List<Vector2>();
+            Vector2 Pos(float t) { float e = easeIn ? Ease.InQuad(t) * 0.6f + t * 0.4f : t; var p = Vector2.Lerp(a, b, e); p.y += arc * 4 * e * (1 - e); return p; }
+            g.tick = (it, p) =>
+            {
+                var at = Pos(p) - a; hist.Insert(0, at); if (hist.Count > trail + 1) hist.RemoveAt(hist.Count - 1);
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    var rt = parts[i].rectTransform;
+                    if (i >= hist.Count) { parts[i].color = Hdr(col, 0); continue; }
+                    float k = 1 - (float)i / (trail + 1);
+                    rt.anchoredPosition = hist[i]; rt.sizeDelta = Vector2.one * size * (i == 0 ? 1.15f : 0.35f + 0.65f * k);
+                    parts[i].color = Hdr(i == 0 ? Color.Lerp(col, Color.white, 0.5f) : col, i == 0 ? 1 : 0.7f * k * k);
+                }
+            };
+            g.done = _ => arrive?.Invoke();
+            return g;
+        }
+
+        /// <summary>
+        /// Clones every visible Image under <paramref name="root"/> into a layer as flat-colour silhouettes, matching
+        /// their on-screen place. Used by impact frames (the struck target in white).
+        /// </summary>
+        public static void Silhouette(RectTransform root, FxLayer layer, Color col, Transform into, float intensity = 1.5f)
+        {
+            if (S == null || root == null) return;
+            var dst = into != null ? into : S.Layer(layer);
+            foreach (var src in root.GetComponentsInChildren<Image>(false))
+            {
+                if (!src.enabled || src.color.a < 0.05f) continue;
+                var go = new GameObject("sil", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(dst, false);
+                var s = src.rectTransform;
+                rt.pivot = s.pivot; rt.sizeDelta = s.rect.size; rt.position = s.position; rt.rotation = s.rotation;
+                var ls = s.lossyScale; var ps = dst.lossyScale; rt.localScale = new Vector3(ls.x / ps.x, ls.y / ps.y, 1);
+                var img = go.GetComponent<Image>(); img.sprite = src.sprite; img.type = src.type; img.preserveAspect = src.preserveAspect;
+                img.material = FxMat.Silhouette(intensity); img.color = col; img.raycastTarget = false;
+            }
+        }
+
+        /// <summary>
+        /// Two-tone impact frame (spec section 2): a fill colour over everything, the targets as silhouettes, and 10 to 16
+        /// brush-stroke wedges from the contact point. <paramref name="frames"/> at 60 fps; <paramref name="inverse"/> adds
+        /// one white frame with dark silhouettes for finishers. Counts against the flash cap; falls back to a local glow.
+        /// </summary>
+        public static void ImpactFrame(Color fill, Vector2 contact, Color stroke, RectTransform[] targets, int frames = 2, bool inverse = false, float fillAlpha = 0.85f)
+        {
+            if (S == null) return;
+            if (!S.FlashOk()) { Glow(FxLayer.Impact, contact, stroke, 420, 0.12f, 4f); return; }
+            float life = frames / 60f;
+            var g = S.Group(FxLayer.Screen, Vector2.zero, life + (inverse ? 1 / 60f : 0), null, 0, true);
+            g.rt.anchoredPosition = Vector2.zero; g.rt.pivot = Vector2.zero; g.rt.anchorMin = Vector2.zero; g.rt.anchorMax = Vector2.one; g.rt.offsetMin = g.rt.offsetMax = Vector2.zero;
+            var bg = new GameObject("if_fill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var brt = (RectTransform)bg.transform; brt.SetParent(g.rt, false); brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one; brt.offsetMin = new Vector2(-300, -300); brt.offsetMax = new Vector2(300, 300);
+            var bimg = bg.GetComponent<Image>(); bimg.color = Hdr(fill, fillAlpha); bimg.raycastTarget = false;
+            var silRoot = new GameObject("if_sil", typeof(RectTransform)).transform; silRoot.SetParent(g.rt, false);
+            if (targets != null) foreach (var t in targets) Silhouette(t, FxLayer.Screen, Color.white, silRoot, 2.5f);
+            int n = 10 + rng.Next(7);
+            var strokes = new List<Image>();
+            for (int i = 0; i < n; i++)
+            {
+                var go = new GameObject("if_stroke", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0, 0.5f);
+                float ang = i * 360f / n + Rand(-12, 12);
+                rt.anchoredPosition = contact + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * Rand(40, 120);
+                rt.localRotation = Quaternion.Euler(0, 0, ang); rt.sizeDelta = new Vector2(Rand(500, 1500), Rand(26, 54));
+                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Wedge); img.material = FxMat.Add(3f); img.color = stroke; img.raycastTarget = false;
+                strokes.Add(img);
+            }
+            if (inverse)
+                g.tick = (it, p) =>
+                {
+                    bool inv = it.age >= life;
+                    bimg.color = inv ? Hdr(Color.white, 0.9f) : Hdr(fill, fillAlpha);
+                    foreach (var im in silRoot.GetComponentsInChildren<Image>()) im.color = inv ? new Color(0.04f, 0.035f, 0.06f) : Color.white;
+                    foreach (var s in strokes) s.color = inv ? new Color(0.04f, 0.035f, 0.06f, 0.9f) : stroke;
+                };
+        }
+
+        /// <summary>Full-screen dim (alpha a over life with in and out ramps). For cutscenes and megas.</summary>
+        public static FxItem Dim(FxLayer layer, Color col, float a, float life, float rampIn = 0.15f, float rampOut = 0.2f, bool real = false)
+        {
+            if (S == null) return null;
+            return S.Sprite(layer, null, S.size / 2, S.size * 1.3f, Hdr(col, 0), FxMat.Alpha(), life, (it, p) =>
+            {
+                float t = it.age, k = Mathf.Min(rampIn > 0 ? t / rampIn : 1, rampOut > 0 ? (it.life - t) / rampOut : 1);
+                it.img.color = Hdr(col, a * Mathf.Clamp01(k));
+            }, 0, real);
+        }
+    }
+}

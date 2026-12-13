@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace Heroes.VFX
+{
+    /// <summary>
+    /// Sorting layers for effects. Each is a nested Canvas (override sorting) under the play rect, so effects shake and
+    /// zoom with the game. Particles in a layer render at its order + 1. The game UI itself is order 0; the background
+    /// sits at <see cref="Back"/> - 5 so boss auras can go behind the boss.
+    /// </summary>
+    public enum FxLayer { Back = -5, BoardFx = 10, Travel = 20, CineBack = 30, CineMid = 35, CineFront = 40, Impact = 50, Numbers = 60, Screen = 70 }
+
+    /// <summary>One running sprite effect, ticked on the effect clock (or real time) until its life ends.</summary>
+    public sealed class FxItem
+    {
+        public GameObject go; public RectTransform rt; public Image img;
+        public float age, life, delay; public bool real, started;
+        public Action<FxItem, float> tick; public Action<FxItem> done;
+        public Vector2 a, b; public Color col; public float f0, f1; public object data;
+        public bool Alive => go != null;
+    }
+
+    /// <summary>
+    /// The effect stage: layer canvases, the sprite-effect list, screen shake, camera punch, flashes and the post
+    /// volume. One per game, made by the presentation code with <see cref="Create"/>. Everything reads
+    /// <see cref="FxClock"/>; nothing here touches the rules.
+    /// </summary>
+    public sealed class FxStage : MonoBehaviour
+    {
+        public static FxStage I { get; private set; }
+        public FxFeel feel;
+        public RectTransform play;
+        public Vector2 size = new Vector2(1080, 2400);
+
+        readonly Dictionary<FxLayer, RectTransform> layers = new Dictionary<FxLayer, RectTransform>();
+        readonly List<FxItem> items = new List<FxItem>();
+        readonly List<ParticleSystem> systems = new List<ParticleSystem>();
+
+        // camera
+        float shakeAmp; Vector2 shakeDir; int leanLeft; Vector2 shakeOff;
+        float punchT = -1, punchAmt; Vector2 punchFocus;
+        /// <summary>Zoom (1 = none) and focus point in play px, read by the play-fit code.</summary>
+        public float Zoom { get; private set; } = 1f;
+        public Vector2 Focus { get; private set; }
+        public Vector2 ShakeOffset => shakeOff;
+        /// <summary>Extra zoom a cutscene holds (added to the punch), and its focus.</summary>
+        public float holdZoom; public Vector2 holdFocus;
+
+        // post
+        Volume volume; Bloom bloom; ChromaticAberration chroma; Vignette vignette; ColorAdjustments adjust;
+        float bloomPulse, chromaPulse; public float vignetteHold; public Color vignetteColor = Color.black; public float saturationHold;
+        readonly List<float> flashTimes = new List<float>();
+
+        public static FxStage Create(RectTransform play, FxFeel feel)
+        {
+            var go = new GameObject("FxStage");
+            var s = go.AddComponent<FxStage>();
+            s.play = play; s.feel = feel != null ? feel : ScriptableObject.CreateInstance<FxFeel>();
+            s.size = play.sizeDelta;
+            s.Focus = s.size / 2; s.holdFocus = s.size / 2;
+            foreach (FxLayer l in Enum.GetValues(typeof(FxLayer))) s.MakeLayer(l);
+            s.MakeVolume();
+            I = s;
+            FxClock.Reset();
+            return s;
+        }
+
+        void OnDestroy() { if (I == this) I = null; if (volume != null) Destroy(volume.gameObject); }
+
+        void MakeLayer(FxLayer l)
+        {
+            var go = new GameObject("Fx_" + l, typeof(RectTransform));
+            var rt = (RectTransform)go.transform; rt.SetParent(play, false);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.pivot = Vector2.zero;
+            var c = go.AddComponent<Canvas>(); c.overrideSorting = true; c.sortingOrder = (int)l;
+            layers[l] = rt;
+        }
+
+        public RectTransform Layer(FxLayer l) => layers[l];
+        public static int Order(FxLayer l) => (int)l + 1;
+
+        void MakeVolume()
+        {
+            var go = new GameObject("FxVolume");
+            volume = go.AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 10;
+            var p = ScriptableObject.CreateInstance<VolumeProfile>();
+            bloom = p.Add<Bloom>(true); chroma = p.Add<ChromaticAberration>(true); vignette = p.Add<Vignette>(true); adjust = p.Add<ColorAdjustments>(true);
+            bloom.threshold.Override(feel.bloomThreshold); bloom.scatter.Override(feel.bloomScatter); bloom.intensity.Override(feel.bloomBase);
+            bloom.highQualityFiltering.Override(true);
+            chroma.intensity.Override(0); vignette.intensity.Override(0); vignette.smoothness.Override(0.45f); adjust.saturation.Override(0);
+            volume.sharedProfile = p;
+        }
+
+        // ------------------------------------------------------------------ frame
+
+        void Update()
+        {
+            FxClock.Tick(Mathf.Min(Time.deltaTime, 0.1f));
+            float dt = FxClock.Dt, rdt = FxClock.RealDt;
+
+            for (int i = items.Count - 1; i >= 0; i--)
+            {
+                var it = items[i];
+                if (it.go == null) { items.RemoveAt(i); continue; }
+                float step = it.real ? rdt : dt;
+                if (it.delay > 0) { it.delay -= step; if (it.delay > 0) { if (it.go.activeSelf) it.go.SetActive(false); continue; } step = -it.delay; it.delay = 0; }
+                if (!it.started) { it.started = true; it.go.SetActive(true); }
+                it.age += step;
+                float p = it.life > 0 ? Mathf.Clamp01(it.age / it.life) : 1;
+                try { it.tick?.Invoke(it, p); } catch (Exception e) { Debug.LogException(e); it.age = it.life; }
+                if (it.age >= it.life) { try { it.done?.Invoke(it); } catch (Exception e) { Debug.LogException(e); } Destroy(it.go); items.RemoveAt(i); }
+            }
+
+            // particles follow the effect clock, so hit-stop freezes them too
+            float sim = FxClock.Stopped ? 0f : FxClock.Slow;
+            for (int i = systems.Count - 1; i >= 0; i--)
+            {
+                var ps = systems[i];
+                if (ps == null) { systems.RemoveAt(i); continue; }
+                var m = ps.main; if (m.simulationSpeed != sim * Speed(ps)) m.simulationSpeed = sim * Speed(ps);
+            }
+
+            UpdateCamera(rdt);
+            UpdatePost(rdt);
+        }
+
+        readonly Dictionary<ParticleSystem, float> speeds = new Dictionary<ParticleSystem, float>();
+        float Speed(ParticleSystem ps) => speeds.TryGetValue(ps, out var s) ? s : 1f;
+
+        /// <summary>Puts a particle system on the effect clock and the system budget.</summary>
+        public void Track(ParticleSystem ps, float speed = 1f, bool oneShot = true)
+        {
+            speeds[ps] = speed;
+            systems.Add(ps);
+            if (oneShot)
+            {
+                int alive = 0; for (int i = 0; i < systems.Count; i++) if (systems[i] != null) alive++;
+                if (alive > feel.maxSystems) for (int i = 0; i < systems.Count; i++) if (systems[i] != null && systems[i] != ps && systems[i].main.stopAction == ParticleSystemStopAction.Destroy) { Destroy(systems[i].gameObject); break; }
+            }
+        }
+
+        void UpdateCamera(float rdt)
+        {
+            bool rm = feel.reducedMotion;
+            // shake: lean along the push for a few frames, then random, decaying
+            if (shakeAmp > 0 && !rm)
+            {
+                if (leanLeft > 0) { leanLeft--; shakeOff = shakeDir * shakeAmp; }
+                else shakeOff = new Vector2(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-1f, 1f)) * shakeAmp;
+                if (!FxClock.Stopped) shakeAmp = Mathf.Max(0, shakeAmp - feel.shakeDecay * rdt);
+            }
+            else { shakeOff = Vector2.zero; shakeAmp = 0; }
+
+            float punch = 0;
+            if (punchT >= 0 && !rm)
+            {
+                punchT += rdt;
+                punch = punchT < feel.punchIn ? Ease.OutCubic(punchT / feel.punchIn) : 1 - Ease.InOutSine((punchT - feel.punchIn) / feel.punchOut);
+                punch *= punchAmt;
+                if (punchT > feel.punchIn + feel.punchOut) punchT = -1;
+            }
+            float hz = rm ? 0 : holdZoom;
+            Zoom = 1 + punch + hz;
+            float tot = punch + hz;
+            Focus = tot > 0.0001f ? (punchFocus * punch + holdFocus * hz) / tot : size / 2;
+        }
+
+        void UpdatePost(float rdt)
+        {
+            bloomPulse = Mathf.MoveTowards(bloomPulse, 0, rdt * feel.bloomImpact / Mathf.Max(0.01f, feel.bloomFade));
+            chromaPulse = Mathf.MoveTowards(chromaPulse, 0, rdt * feel.chromaImpact / Mathf.Max(0.01f, feel.chromaFade));
+            bloom.intensity.value = feel.bloomBase + bloomPulse;
+            bloom.threshold.value = feel.bloomThreshold;
+            chroma.intensity.value = Mathf.Clamp01(chromaPulse);
+            vignette.intensity.value = Mathf.Clamp01(vignetteHold);
+            vignette.color.value = vignetteColor;
+            adjust.saturation.value = Mathf.Clamp(saturationHold, -100, 100);
+        }
+
+        // ------------------------------------------------------------------ camera API
+
+        /// <summary>Screen shake by tier S0..S6. Never adds: takes the larger. Optional push direction (play px).</summary>
+        public void Shake(int tier, Vector2 dir = default)
+        {
+            tier = Mathf.Clamp(tier, 0, feel.shake.Length - 1);
+            float a = feel.shake[tier];
+            if (a <= shakeAmp) return;
+            shakeAmp = a;
+            if (dir.sqrMagnitude > 0.0001f) { shakeDir = dir.normalized; leanLeft = feel.shakeLeanFrames; }
+        }
+
+        /// <summary>Hit-stop by tier H0..H5.</summary>
+        public void HitStop(int tier) { tier = Mathf.Clamp(tier, 0, feel.hitStop.Length - 1); FxClock.HitStop(feel.hitStop[tier]); }
+
+        /// <summary>Camera punch toward a point in play px. <paramref name="scale"/> multiplies the feel's punch zoom.</summary>
+        public void Punch(Vector2 focus, float scale = 1f) { punchT = 0; punchAmt = feel.punchZoom * scale; punchFocus = focus; }
+
+        /// <summary>Bloom and chromatic split pulse for an impact (0..1 strength).</summary>
+        public void PostPulse(float strength = 1f) { bloomPulse = Mathf.Max(bloomPulse, feel.bloomImpact * strength); chromaPulse = Mathf.Max(chromaPulse, feel.chromaImpact * strength); }
+
+        /// <summary>True (and counted) if a full-screen flash is allowed now under the flashes-per-second cap.</summary>
+        public bool FlashOk()
+        {
+            float now = FxClock.RealT;
+            flashTimes.RemoveAll(t => now - t > 1f);
+            if (flashTimes.Count >= feel.flashesPerSecond) return false;
+            flashTimes.Add(now); return true;
+        }
+
+        // ------------------------------------------------------------------ sprite effects
+
+        /// <summary>
+        /// Spawns a UI image in a layer, centred at <paramref name="pos"/> (play px), ticked by <paramref name="tick"/>
+        /// with progress 0..1 over <paramref name="life"/> seconds of the effect clock (or real time).
+        /// </summary>
+        public FxItem Sprite(FxLayer layer, Sprite sp, Vector2 pos, Vector2 size, Color col, Material mat, float life, Action<FxItem, float> tick = null, float delay = 0, bool real = false)
+        {
+            var go = new GameObject(sp != null ? sp.name : "fx", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(layers[layer], false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos; rt.sizeDelta = size;
+            var img = go.GetComponent<Image>(); img.sprite = sp; img.color = col; img.material = mat; img.raycastTarget = false;
+            var it = new FxItem { go = go, rt = rt, img = img, life = life, tick = tick, delay = delay, real = real, a = pos, col = col };
+            if (delay > 0) go.SetActive(false); else it.started = true;
+            items.Add(it);
+            return it;
+        }
+
+        /// <summary>An empty timed container (for groups of children or pure timers).</summary>
+        public FxItem Group(FxLayer layer, Vector2 pos, float life, Action<FxItem, float> tick = null, float delay = 0, bool real = false)
+        {
+            var go = new GameObject("fxgroup", typeof(RectTransform));
+            var rt = (RectTransform)go.transform; rt.SetParent(layers[layer], false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = pos; rt.sizeDelta = Vector2.zero;
+            var it = new FxItem { go = go, rt = rt, life = life, tick = tick, delay = delay, real = real, a = pos };
+            if (delay > 0) go.SetActive(false); else it.started = true;
+            items.Add(it);
+            return it;
+        }
+
+        /// <summary>Runs <paramref name="act"/> after <paramref name="delay"/> seconds of the effect clock.</summary>
+        public void After(float delay, Action act, bool real = false)
+        {
+            if (delay <= 0) { act(); return; }
+            Group(FxLayer.Screen, Vector2.zero, 0, null, delay, real).done = _ => act();
+        }
+
+        /// <summary>Removes every running effect (new fight).</summary>
+        public void Clear()
+        {
+            foreach (var it in items) if (it.go != null) Destroy(it.go);
+            items.Clear();
+            foreach (var ps in systems) if (ps != null && ps.main.stopAction == ParticleSystemStopAction.Destroy) Destroy(ps.gameObject);
+            systems.RemoveAll(p => p == null);
+            shakeAmp = 0; punchT = -1; holdZoom = 0; vignetteHold = 0; saturationHold = 0; bloomPulse = chromaPulse = 0;
+            FxClock.Reset();
+        }
+
+        public int LiveItems => items.Count;
+    }
+}

@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef30f0c9a161f6c43b80906401b9d838, type: 3}
+  m_Name: HeroesFxAssets
+  m_EditorClassIdentifier: Heroes.VFX::Heroes.VFX.FxAssets
+  fxShader: {fileID: 4800000, guid: 84d65d8896f37eb4694decbe70cdcd4c, type: 3}
+  feel: {fileID: 11400000, guid: 398e66d57635c7044968affbb296536b, type: 2}
