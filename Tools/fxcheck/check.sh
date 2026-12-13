@@ -6,7 +6,7 @@
 # workers can run it at once (each run uses its own temp folder).
 HERE=$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd); ROOT=$(cd "$HERE/../.." && pwd -W 2>/dev/null || pwd)
 U="C:/Program Files/Unity/Hub/Editor/6000.3.6f1/Editor/Data"; OUT="$ROOT/_run/fxcheck/$$"; mkdir -p "$OUT"
-SA="$ROOT/Library/ScriptAssemblies"
+SA="${HEROES_SA:-$ROOT/Library/ScriptAssemblies}"   # worktrees without a Library: HEROES_SA=<main repo>/Library/ScriptAssemblies
 build() { # name, source dir, extra package refs, extra dll
   RSP="$OUT/$1.rsp"
   {
