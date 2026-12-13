@@ -1,0 +1,195 @@
+// Needs "Heroes.Presentation" in the references of Heroes.Tests.EditMode.asmdef (it is not there yet).
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using Heroes.Logic;
+using Heroes.Presentation;
+
+namespace Heroes.Tests.EditMode
+{
+    public class SettingsAndDataTests
+    {
+        const string Prefix = "test.settings.";
+
+        static HeroesCatalog CatalogFromCode()
+        {
+            var cat = ScriptableObject.CreateInstance<HeroesCatalog>();
+            for (int c = 0; c < Data.Heroes.Length; c++)
+                for (int p = 0; p < Data.Heroes[c].Length; p++)
+                { var a = ScriptableObject.CreateInstance<HeroAsset>(); a.FillFromCode(HeroesCatalog.CodeHero(c, p), c, p); cat.heroes.Add(a); }
+            for (int i = 0; i < Data.Bosses.Length; i++)
+            { var a = ScriptableObject.CreateInstance<BossAsset>(); a.FillFromCode(HeroesCatalog.CodeBoss(i)); cat.bosses.Add(a); }
+            return cat;
+        }
+
+        static string Dump(HeroDef h) => $"{h.Name}|{h.R}|{h.Hp}|{h.Atk}|{h.Need}|{h.Passive}|{h.Want}|{h.Sp.Name}|{h.Sp.Kind}|{h.Sp.Text}|{h.Sp.Pow}|{h.Sp.Hit}|{h.Sp.Rest}|{h.Sp.Heal}";
+        static string Dump(BossDef b) =>
+            $"{b.Name}|{b.Line}|{b.Rule}|{b.Body}|{b.Rim}|{b.Eye}|{b.El}|{b.First}|{b.Turns}|{b.Par}|{b.PieceAt}|{b.Ice}|{b.Thaw}|{b.SlashThaw}|{b.HushMoves}" +
+            $"|{string.Join(";", b.Traits ?? new string[0])}|{string.Join(";", b.Pat ?? new string[0])}|{string.Join(";", b.Pieces ?? new string[0])}" +
+            $"|{b.Solo?.Hp}|{b.Solo?.Dmg}|{b.Solo?.Par}|{b.Mega?.Name}|{b.Mega?.Kind}|{b.Mega?.Mul}|{b.Mega?.T}|{b.Mega?.Ice}|{b.Mega?.Hush}" +
+            $"|{b.MegaBreak}|{b.Hp}|{b.Strike}|{b.Sweep}|{b.Frost}|{b.Slash}|{b.Rush}|{b.Grow}|{b.Drain}|{b.DrainAll}|{b.Spike}";
+
+        static List<string> DumpAll()
+        {
+            var l = new List<string>();
+            foreach (var col in Data.Heroes) foreach (var h in col) l.Add(Dump(h));
+            foreach (var b in Data.Bosses) l.Add(Dump(b));
+            return l;
+        }
+
+        [Test]
+        public void CatalogFromCodeDefaultsChangesNothing()
+        {
+            var before = DumpAll();
+            var cat = CatalogFromCode();
+            int n = cat.ApplyToLogic();
+            Assert.AreEqual(Data.Heroes[0].Length + Data.Heroes[1].Length + Data.Heroes[2].Length + Data.Heroes[3].Length + Data.Heroes[4].Length + Data.Bosses.Length, n);
+            CollectionAssert.AreEqual(before, DumpAll());
+        }
+
+        [Test]
+        public void CatalogTunedHeroChangesLogicThenRestores()
+        {
+            var cat = CatalogFromCode();
+            var def = Data.Heroes[0][0]; var was = def.Hp; var strikeWas = Data.Bosses[0].Strike;
+            try
+            {
+                cat.Hero(def.Name).hp = was + 11; cat.Boss(Data.Bosses[0].Name).strike = strikeWas + 1;
+                cat.ApplyToLogic();
+                Assert.AreEqual(was + 11, def.Hp); Assert.AreEqual(strikeWas + 1, Data.Bosses[0].Strike);
+            }
+            finally { cat.Hero(def.Name).hp = was; cat.Boss(Data.Bosses[0].Name).strike = strikeWas; cat.ApplyToLogic(); }
+            CollectionAssert.AreEqual(CodeDump(), DumpAll());
+        }
+
+        static List<string> CodeDump()
+        {
+            var l = new List<string>();
+            for (int c = 0; c < Data.Heroes.Length; c++) for (int p = 0; p < Data.Heroes[c].Length; p++) l.Add(Dump(HeroesCatalog.CodeHero(c, p)));
+            for (int i = 0; i < Data.Bosses.Length; i++) l.Add(Dump(HeroesCatalog.CodeBoss(i)));
+            return l;
+        }
+
+        static SettingsStore NewStore() { var s = new SettingsStore(HeroesSettings.CreateWithCodeDefaults(), Prefix); s.DeleteSaved(); return s.Load(); }
+
+        [TearDown] public void TearDown() { new SettingsStore(HeroesSettings.CreateWithCodeDefaults(), Prefix).DeleteSaved(); }
+
+        [Test]
+        public void StoreStartsAtDefaults()
+        {
+            var s = NewStore(); var d = s.Defaults;
+            Assert.IsTrue(s.GetBool("gate")); Assert.IsFalse(s.GetBool("fastfx")); Assert.IsFalse(s.GetBool("reducedmotion"));
+            foreach (var sw in Data.LabSwitches) Assert.IsFalse(s.GetBool(sw.Key), sw.Key);
+            Assert.AreEqual(1, s.GetInt("level")); Assert.AreEqual(0, s.GetInt("rank"));
+            Assert.AreEqual("moves", s.GetString("mode")); Assert.AreEqual("run", s.GetString("boss")); Assert.IsFalse(s.GetBool("timedbutton"));
+            Assert.AreEqual(0, s.Contracts().Length);
+            var o = s.BuildOptions(7); Assert.IsNull(o.Boss); Assert.AreEqual(5, o.Team.Length);
+        }
+
+        [Test]
+        public void StoreRoundTripsEveryKey()
+        {
+            var a = NewStore(); var contractsOn = 0;
+            foreach (var info in a.Defaults.All())
+            {
+                switch (info.kind)
+                {
+                    case SettingKind.Toggle:
+                        bool isCon = System.Array.Exists(Data.Contracts, c => c.Key == info.key);
+                        if (isCon && contractsOn >= Data.ConMax) { Assert.IsFalse(a.SetBool(info.key, true), "third contract must be refused"); break; }
+                        if (isCon) contractsOn++;
+                        Assert.IsTrue(a.SetBool(info.key, !info.defaultOn)); break;
+                    case SettingKind.Number: Assert.IsTrue(a.SetInt(info.key, info.max)); break;
+                    case SettingKind.Choice: Assert.IsTrue(a.SetString(info.key, info.choices[info.choices.Length - 1])); break;
+                }
+            }
+            a.Team = new[] { TeamPick.Pair(0, 2), TeamPick.Pair(0, 1), TeamPick.Of(3), TeamPick.Of(0), TeamPick.Of(2) };
+
+            var b = new SettingsStore(a.Defaults, Prefix).Load();
+            foreach (var info in a.Defaults.All())
+            {
+                switch (info.kind)
+                {
+                    case SettingKind.Toggle: Assert.AreEqual(a.GetBool(info.key), b.GetBool(info.key), info.key); break;
+                    case SettingKind.Number: Assert.AreEqual(a.GetInt(info.key), b.GetInt(info.key), info.key); break;
+                    case SettingKind.Choice: Assert.AreEqual(a.GetString(info.key), b.GetString(info.key), info.key); break;
+                }
+            }
+            Assert.AreEqual(50, b.GetInt("level")); Assert.AreEqual(5, b.GetInt("rank"));
+            var t = b.Team; Assert.AreEqual(5, t.Length);
+            Assert.IsTrue(t[0].IsPair && t[0].C == 0 && t[0].Pick == 2); Assert.IsTrue(!t[2].IsPair && t[2].Pick == 3);
+        }
+
+        [Test]
+        public void BuildOptionsMapsValues()
+        {
+            var s = NewStore();
+            s.SetBool("shapes", true); s.SetBool("break", true); s.SetBool("preview", true);
+            s.SetBool("bench", true); s.SetBool("sooner", true); Assert.IsFalse(s.SetBool("bosshp", true));
+            s.SetInt("level", 12); s.SetInt("rank", 3); s.SetInt("level", 99);
+            s.SetString("boss", "2"); s.SetString("mode", "timed"); Assert.IsFalse(s.SetString("mode", "nonsense"));
+            s.Team = TeamPick.Picks(0, 1, 2, 0, 1);
+            var o = s.BuildOptions(1234);
+            Assert.AreEqual(1234, o.Seed); Assert.AreEqual(2, o.Boss); Assert.AreEqual("timed", o.Mode);
+            Assert.AreEqual(50, o.Level); Assert.AreEqual(3, o.Rank);
+            Assert.IsTrue(o.Lab.shapes && o.Lab.@break && o.Lab.preview); Assert.IsFalse(o.Lab.boosts || o.Lab.freepick);
+            CollectionAssert.AreEqual(new[] { "sooner", "bench" }, o.Contracts);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 0, 1 }, System.Array.ConvertAll(o.Team, p => p.Pick));
+            s.SetString("boss", "run"); Assert.IsNull(s.BuildOptions(1).Boss);
+        }
+
+        [Test]
+        public void ResetToDefaultsRestoresAndRaisesChanged()
+        {
+            var s = NewStore(); var changed = new List<string>();
+            s.SetBool("gate", false); s.SetInt("level", 9);
+            s.Changed += k => changed.Add(k);
+            s.ResetToDefaults();
+            Assert.IsTrue(s.GetBool("gate")); Assert.AreEqual(1, s.GetInt("level"));
+            CollectionAssert.IsSupersetOf(changed, new[] { "gate", "level" });
+            Assert.IsTrue(new SettingsStore(s.Defaults, Prefix).Load().GetBool("gate"));
+        }
+
+        [Test]
+        public void BestsAndFeatsRoundTrip()
+        {
+            var s = NewStore();
+            string key = SettingsStore.BestKey(true, 1, new[] { "sooner", "bench" }, TeamPick.Picks(0, 1, 2, 0, 1), false, 3, 2);
+            Assert.AreEqual("b1|Cbench+sooner|01201|L3R2", key);
+            Assert.AreEqual("run|11111", SettingsStore.BestKey(false, 0, null, TeamPick.Picks(1, 1, 1, 1, 1), false, 1, 0));
+            var u = s.RecordFight(key, true, 5000, 2, 30, 400, 4);
+            Assert.IsTrue(u.NewScore && u.NewStars && u.NewMoves && u.NewHit && u.NewChain);
+            var u2 = s.RecordFight(key, true, 4000, 3, 35, 500, 3);
+            Assert.IsFalse(u2.NewScore); Assert.IsTrue(u2.NewStars); Assert.IsFalse(u2.NewMoves); Assert.IsTrue(u2.NewHit); Assert.IsFalse(u2.NewChain);
+            var fresh = s.AddFeats(new[] { "Pyra Flint", "Moss Tender" }); Assert.AreEqual(2, fresh.Count);
+            Assert.AreEqual(0, s.AddFeats(new[] { "Pyra Flint" }).Count);
+
+            var r = new SettingsStore(s.Defaults, Prefix).Load(); var b = r.GetBest(key);
+            Assert.AreEqual(5000, b.Score); Assert.AreEqual(3, b.Stars); Assert.AreEqual(30, b.Moves); Assert.AreEqual(500, b.Hit); Assert.AreEqual(4, b.Chain);
+            Assert.IsTrue(r.HasFeat("Pyra Flint") && r.HasFeat("Moss Tender") && !r.HasFeat("Vey Duskling"));
+        }
+
+        [Test]
+        public void EverySwitchAndContractHasASettingInfo()
+        {
+            foreach (var settings in new[] { HeroesSettings.CreateWithCodeDefaults(), HeroesSettings.I })
+            {
+                foreach (var sw in Data.LabSwitches)
+                {
+                    var i = settings.Info(sw.Key);
+                    Assert.IsNotNull(i, "no SettingInfo for Lab switch " + sw.Key);
+                    Assert.AreEqual(SettingKind.Toggle, i.kind); Assert.AreEqual(SettingGroup.Lab, i.group); Assert.IsFalse(string.IsNullOrEmpty(i.help));
+                }
+                foreach (var c in Data.Contracts)
+                {
+                    var i = settings.Info(c.Key);
+                    Assert.IsNotNull(i, "no SettingInfo for contract " + c.Key); Assert.AreEqual(SettingKind.Toggle, i.kind);
+                }
+                foreach (var k in new[] { "gate", "fastfx", "reducedmotion", "level", "rank", "mode", "boss", "timedbutton" }) Assert.IsNotNull(settings.Info(k), k);
+                var fav = settings.ShortPanel().ConvertAll(x => x.key);
+                CollectionAssert.IsSupersetOf(fav, new[] { "gate", "fastfx", "reducedmotion" });
+                StringAssert.DoesNotContain("15 heroes", settings.Info("freepick").help);
+            }
+        }
+    }
+}
