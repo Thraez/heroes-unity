@@ -40,6 +40,30 @@ namespace Heroes.Editor
             Selection.activeObject = s; EditorGUIUtility.PingObject(s);
         }
 
+        /// <summary>
+        /// Copies the favourite flag (the short Settings panel) and the default of each setting the code lists in
+        /// <see cref="CodeOwnedDefaults"/> from the code into the settings asset. BuildAll only adds missing rows, so a
+        /// changed favourites list needs this. Batchmode: -executeMethod Heroes.Editor.HeroesDataMenu.SyncFavourites
+        /// </summary>
+        [MenuItem("Heroes/Settings/Sync favourites from code")]
+        public static void SyncFavourites()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<HeroesSettings>(SettingsPath);
+            if (settings == null) { Build(false); settings = AssetDatabase.LoadAssetAtPath<HeroesSettings>(SettingsPath); }
+            foreach (var info in HeroesSettings.BuildCodeInfos())
+                foreach (var s in settings.settings)
+                {
+                    if (s == null || s.key != info.key) continue;
+                    s.favourite = info.favourite;
+                    if (Array.IndexOf(CodeOwnedDefaults, s.key) >= 0) { s.defaultOn = info.defaultOn; s.group = info.group; }
+                }
+            EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets(); HeroesSettings.ClearCache();
+            Debug.Log("[Heroes] Favourites synced from code: " + string.Join(", ", HeroesSettings.Favourites));
+        }
+
+        /// <summary>Settings whose default the user decided in chat, so the code value wins over the asset.</summary>
+        static readonly string[] CodeOwnedDefaults = { "preview" };
+
         [MenuItem("Heroes/Settings/Clear saved player settings")]
         static void ClearSaved()
         {

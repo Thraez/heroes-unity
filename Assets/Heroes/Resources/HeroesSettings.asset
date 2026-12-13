@@ -230,10 +230,10 @@ MonoBehaviour:
       in each column, so cascades can be planned'
     kind: 0
     group: 2
-    favourite: 1
+    favourite: 0
     min: 0
     max: 0
-    defaultOn: 1
+    defaultOn: 0
     defaultNumber: 0
     defaultChoice: 
     choices: []

@@ -189,7 +189,7 @@ namespace Heroes.Presentation
             HudBoss(same, sh);
             // HTML hud(): "Boss 1/3 85% · move 4" over "5/5 heroes standing"
             status.text = (g.single ? "Single fight" : "Boss " + (g.stage + 1) + "/" + Data.Run) + " <b>" + Mathf.CeilToInt((float)(100 * b.Hp / b.Max)) + "%</b> \u00B7 move " + g.made
-                + "\n" + Rules.Living(g).Count + "/5 heroes standing";
+                + "  \u00B7  " + Rules.Living(g).Count + "/5 heroes standing";
 
             for (int i = 0; i < 25; i++) RefreshCell(i);
             for (int i = 0; i < N; i++) RefreshHero(i);
@@ -291,7 +291,7 @@ namespace Heroes.Presentation
             var fit = pl.AddComponent<PlayFit>(); fit.parent = rr; fit.play = play; fit.owner = this;
 
             BuildBoss();
-            status = MakeText(play, "Status", 40, 2306, 1000, 90, 32, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.5f));
+            status = MakeText(play, "Status", 60, 2342, 820, 52, 28, TextAlignmentOptions.Left, new Color(1f, 0.9f, 0.5f));
             BuildBoard();
             BuildHeroes();
             BuildBanner();
