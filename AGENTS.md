@@ -11,8 +11,10 @@ anyone scripting the project.
 - Edit anything in `C:/Users/pvpro/Documents/lane-game-vfx`: it is the HTML source, read only, owned by other work.
 - Push, `git add -A`, stash, reset or switch branches. Stage files by path; other sessions may share this checkout.
 - Hand-write `.meta` files or asset YAML. Unity writes them on import, and invented GUIDs collide.
-- Use `Time.timeScale` or hold the rules for effects. The rules keep stepping during the 1.2 s cutscene window; effects
-  hold what is shown (`HeroesFx.Hold*`) instead.
+- Use `Time.timeScale`, or hold the rules anywhere except the cutscene hold. Effects hold what is shown
+  (`HeroesFx.Hold*`). The one exception matches the HTML game: `HeroesFx.HoldRules` skips whole fixed 1/60 rules steps
+  for the full-mode lead-in (0.9 s) and after-hit beat (0.3 s), off with Fast effects. The user asked for it on 13 Dec:
+  "unity should work the same way and be able to toggle the same settings".
 - Install the Android build module: not part of this project yet.
 
 ## Do

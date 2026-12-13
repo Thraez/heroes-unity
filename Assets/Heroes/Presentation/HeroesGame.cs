@@ -110,11 +110,23 @@ namespace Heroes.Presentation
 
         // ---------------------------------------------------------------- frame loop
 
+        const float RuleStep = 1f / 60f;
+        float stepAcc;
+
         void Update()
         {
             if (g == null || Paused) return;
+            // HTML frame(): dt clamped to 0.1 s, rules stepped at a fixed 1/60 from an accumulator, and the cutscene
+            // director may hold the steps (lead-in before a cast, a beat after the hit); see HeroesFx.HoldRules.
             float dt = Mathf.Min(Time.deltaTime, feel.maxStep);
-            Rules.Step(g, dt);
+            stepAcc += dt;
+            if (Director != null) Director.HoldTick(dt);
+            while (stepAcc >= RuleStep)
+            {
+                if (Director != null && Director.HoldRules()) { stepAcc = 0; break; }
+                Rules.Step(g, RuleStep);
+                stepAcc -= RuleStep;
+            }
             foreach (var e in g.ev) { if (Director != null) Director.Play(e); Play(e); }
             g.ev.Clear();
             if (Director != null) Director.LateTick(dt);

@@ -265,6 +265,17 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ frame
 
+        /// <summary>
+        /// Rules hold, as the HTML cutscene director's cdTick/cdHold (heroes.html, CUTSCENE DIRECTOR): HeroesGame calls
+        /// HoldTick once per unpaused frame with real seconds, then asks HoldRules before every fixed 1/60 rules step.
+        /// True skips the step (the frame's leftover time is dropped, like the HTML). Holding steps changes no rule and no
+        /// random draw, so parity and seeds never see it. Full mode (fast effects off, the default): hold A 0.9 s before
+        /// the cine runs and hold B 0.3 s after the hit; fast mode holds nothing.
+        /// </summary>
+        public void HoldTick(float dt) { }
+        /// <summary>See HoldTick. True: do not step the rules this frame.</summary>
+        public bool HoldRules() => false;
+
         /// <summary>Called by HeroesGame after the frame's events, before it redraws from state.</summary>
         public void LateTick(float dt)
         {
