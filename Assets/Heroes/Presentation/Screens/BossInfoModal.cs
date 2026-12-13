@@ -1,6 +1,7 @@
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using Heroes.Logic;
 
 namespace Heroes.Presentation
@@ -9,14 +10,23 @@ namespace Heroes.Presentation
     public sealed class BossInfoModal : MenuScreen
     {
         TextMeshProUGUI title, tag, traits, small; UiButton close;
+        RectTransform header, backdrop; Image bust;
+        const float BustSize = 190;
         public BossInfoModal(HeroesApp app) : base(app) { }
 
         public override void Build(RectTransform frame)
         {
             MakeModal(frame, "BossInfo", null, false);
-            title = UiKit.Text(Card, "", T.fontTitle, T.text, TextAlignmentOptions.TopLeft, FontStyles.Bold);
-            tag = UiKit.Text(Card, "", T.fontSmall, T.text, TextAlignmentOptions.TopLeft, FontStyles.Bold);
-            traits = UiKit.Text(Card, "", T.fontBody, T.text);
+            // The header holds the name, the element tag, the bust and the trait lines, so a painted splash can sit behind just them.
+            header = UiKit.VBox(Card, "Header", T.spacing, T.padding * 0.5f);
+            var top = UiKit.HBox(header, "Top", T.spacing, 0, TextAnchor.MiddleLeft);
+            var names = UiKit.VBox(top, "Names", 6, 0, TextAnchor.MiddleLeft); UiKit.Le(names.gameObject, flexW: 1);
+            title = UiKit.Text(names, "", T.fontTitle, T.text, TextAlignmentOptions.TopLeft, FontStyles.Bold);
+            tag = UiKit.Text(names, "", T.fontSmall, T.text, TextAlignmentOptions.TopLeft, FontStyles.Bold);
+            bust = UiKit.Img(top, "Bust", Color.white); bust.preserveAspect = true; bust.type = Image.Type.Simple;
+            UiKit.Le(bust.gameObject, minW: BustSize, minH: BustSize, prefW: BustSize, prefH: BustSize, flexW: 0);
+            bust.gameObject.SetActive(false);
+            traits = UiKit.Text(header, "", T.fontBody, T.text);
             small = UiKit.Text(Card, "", T.fontHelp, T.textMuted);
             close = UiKit.Button(Card, "Close", T, true, () => app.CloseBossInfo());
         }
@@ -46,6 +56,12 @@ namespace Heroes.Presentation
             var s2 = new StringBuilder(MegaLine(b)).Append("\n\n").Append(PatternLine(d));
             if (g.lab.@break) s2.Append("\n\nBreak meter: strong-element damage and every ability fill it. Full, the boss skips its next attack, takes 50% more for 2 moves, and a mega in progress is cancelled.");
             small.text = s2.ToString();
+
+            var art = HeroArtLibrary.BossArt(d.Name);
+            bust.sprite = art != null ? art.bust : null; bust.gameObject.SetActive(bust.sprite != null);
+            if (backdrop != null) { backdrop.SetParent(null, false); Object.Destroy(backdrop.gameObject); backdrop = null; }
+            backdrop = UiKit.Backdrop(header, art != null ? art.splash : null, T.panel, 0.55f, 0);
+            if (backdrop != null) backdrop.SetAsFirstSibling();
         }
     }
 }

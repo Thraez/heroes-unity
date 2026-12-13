@@ -171,6 +171,55 @@ namespace Heroes.Presentation
         public static RectTransform Card(Transform parent, string name, Color fill, Color edge, float radius, float border)
         { return Card(parent, name, fill, edge, radius, border, out _, out _); }
 
+        // ---- painted backdrops ----
+        static Sprite gradient;
+        /// <summary>A 1 x 64 white sprite whose alpha runs from 1 at the top to 0 at the bottom. Tint it with Image.color.</summary>
+        public static Sprite FadeDown()
+        {
+            if (gradient != null) return gradient;
+            var tex = new Texture2D(1, 64, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            var px = new Color32[64];
+            for (int y = 0; y < 64; y++) px[y] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * y / 63f));   // row 0 is the bottom
+            tex.SetPixels32(px); tex.Apply(false, true);
+            gradient = Sprite.Create(tex, new Rect(0, 0, 1, 64), new Vector2(0.5f, 0.5f), 100f);
+            gradient.hideFlags = HideFlags.DontSave;
+            return gradient;
+        }
+
+        /// <summary>
+        /// An image that fills its parent and keeps its aspect: scaled up until both sides are covered, the overflow cropped by a mask.
+        /// Returns the masked container (stretched to the parent); the picture is its only child.
+        /// </summary>
+        public static RectTransform CoverImage(Transform parent, string name, Sprite sprite, Color tint)
+        {
+            var box = Rect(parent, name); Stretch(box);
+            box.gameObject.AddComponent<RectMask2D>();
+            var im = Img(box, "Picture", tint);
+            im.sprite = sprite; im.preserveAspect = false;
+            var r = im.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f); r.anchoredPosition = Vector2.zero; r.sizeDelta = Vector2.zero;
+            var fit = im.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = sprite != null && sprite.rect.height > 0 ? sprite.rect.width / sprite.rect.height : 1f;
+            return box;
+        }
+
+        /// <summary>
+        /// A darkened painted backdrop that fills a panel: the picture cover-fitted, a flat dim over it, and a fade into the panel
+        /// colour at the bottom so text there stays easy to read. Ignores layout. Returns null when there is no sprite.
+        /// </summary>
+        public static RectTransform Backdrop(RectTransform parent, Sprite sprite, Color panelColour, float dim, float inset)
+        {
+            if (sprite == null) return null;
+            var box = Rect(parent, "Backdrop");
+            box.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Stretch(box, inset, inset, inset, inset);
+            CoverImage(box, "Cover", sprite, Color.white);
+            var d = Img(box, "Dim", new Color(0.03f, 0.04f, 0.07f, dim)); Stretch(d.rectTransform);
+            var f = Img(box, "Fade", panelColour, FadeDown()); f.type = Image.Type.Simple; Stretch(f.rectTransform);
+            f.rectTransform.localScale = new Vector3(1, -1, 1);   // FadeDown is opaque at the top, this wants opaque at the bottom
+            return box;
+        }
+
         // ---- text ----
         public static TextMeshProUGUI Text(Transform parent, string s, float size, Color c, TextAlignmentOptions align = TextAlignmentOptions.TopLeft, FontStyles style = FontStyles.Normal)
         {

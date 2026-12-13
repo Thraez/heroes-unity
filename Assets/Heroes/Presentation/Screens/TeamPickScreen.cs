@@ -18,6 +18,28 @@ namespace Heroes.Presentation
 
         ScrollRect scroll; RectTransform list; UiButton bossBtn, fightBtn, backBtn;
         TextMeshProUGUI power; bool contractsOpen;
+        int inspC = -1, inspI = -1;
+
+        /// <summary>The hero whose splash is the panel backdrop: the last one tapped, else the first picked hero that has a splash.</summary>
+        public void Inspect(int c, int i) { inspC = c; inspI = i; }
+
+        Sprite BackdropSplash()
+        {
+            if (inspC >= 0 && inspC < Data.Heroes.Length && inspI >= 0 && inspI < Data.Heroes[inspC].Length)
+            {
+                var a = HeroArtLibrary.HeroArt(Data.Heroes[inspC][inspI].Name);
+                if (a != null && a.splash != null) return a.splash;
+            }
+            bool free = Store.GetBool("freepick");
+            for (int s = 0; s < 5; s++)
+            {
+                int c = free ? app.FreeTeam[s][0] : s, i = free ? app.FreeTeam[s][1] : app.PickTeam[s];
+                if (c < 0 || c >= Data.Heroes.Length || i < 0 || i >= Data.Heroes[c].Length) continue;
+                var a = HeroArtLibrary.HeroArt(Data.Heroes[c][i].Name);
+                if (a != null && a.splash != null) return a.splash;
+            }
+            return null;
+        }
 
         public TeamPickScreen(HeroesApp app) : base(app) { }
 
@@ -44,6 +66,7 @@ namespace Heroes.Presentation
             float y = list.anchoredPosition.y;
             UiKit.Clear(list);
             bool free = Store.GetBool("freepick");
+            SetBackdrop(BackdropSplash(), 0.6f);
 
             if (!free)
                 Muted(list, RulesText + (Store.GetBool("shapes") ? ShapesText : ""));
@@ -115,7 +138,7 @@ namespace Heroes.Presentation
             var btn = rt.gameObject.AddComponent<Button>(); btn.targetGraphic = fill;
             var cb = btn.colors; cb.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f); cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f); btn.colors = cb;
             int cc = c, ii = i;
-            btn.onClick.AddListener(() => app.TapHero(cc, ii));
+            btn.onClick.AddListener(() => { Inspect(cc, ii); app.TapHero(cc, ii); });
 
             var art = HeroArtLibrary.HeroArt(H.Name);
             if (art != null && art.bust != null)

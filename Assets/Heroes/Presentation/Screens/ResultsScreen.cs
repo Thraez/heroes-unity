@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using Heroes.Logic;
 
 namespace Heroes.Presentation
@@ -8,7 +9,8 @@ namespace Heroes.Presentation
     /// <summary>Win or loss, header, summary, score and stars, bests, feats, Copy result (daily fights), Fight again and Change team.</summary>
     public sealed class ResultsScreen : MenuScreen
     {
-        TextMeshProUGUI verdict, header, summary, stats; UiButton copy; string copyText;
+        TextMeshProUGUI verdict, header, summary, stats; UiButton copy; string copyText; Image breakArt;
+        const float BreakHeight = 460;
         Game shown; string statText;
 
         public ResultsScreen(HeroesApp app) : base(app) { }
@@ -17,6 +19,10 @@ namespace Heroes.Presentation
         {
             MakeModal(frame, "Results", null, false);
             verdict = UiKit.Text(Card, "", T.fontTitle, T.text, TextAlignmentOptions.Center, FontStyles.Bold);
+            // The boss's broken art, shown on a win only. Hidden until a boss has some, so the screen is unchanged without it.
+            breakArt = UiKit.Img(Card, "BreakArt", Color.white); breakArt.preserveAspect = true; breakArt.type = Image.Type.Simple;
+            UiKit.Le(breakArt.gameObject, minH: BreakHeight, prefH: BreakHeight, flexW: 1);
+            breakArt.gameObject.SetActive(false);
             header = UiKit.Text(Card, "", T.fontHeading, T.text, TextAlignmentOptions.Center, FontStyles.Bold);
             summary = UiKit.Text(Card, "", T.fontHelp, T.textMuted, TextAlignmentOptions.Center);
             stats = UiKit.Text(Card, "", T.fontBody, T.text);
@@ -43,6 +49,8 @@ namespace Heroes.Presentation
                 statText = FightText.Stats(g, T, u, fe, fresh);
             }
             verdict.text = g.won ? UiKit.Tint("VICTORY", T.toggleOn) : UiKit.Tint("DEFEAT", T.danger);
+            var art = g.won && g.boss != null ? HeroArtLibrary.BossArt(g.boss.D.Name) : null;
+            breakArt.sprite = art != null ? art.broken : null; breakArt.gameObject.SetActive(breakArt.sprite != null);
             header.text = FightText.Header(g);
             summary.text = FightText.Summary(g);
             stats.text = statText;

@@ -33,12 +33,29 @@ namespace Heroes.Presentation
             return "Strong: " + Names(1.5) + " hit x1.5" + (weak.Length > 0 ? ". Weak: " + weak + " hit x0.75." : ".");
         }
 
+        const float BustSize = 150;
+        /// <summary>The boss bust at the right of a row, with room kept for it so the text never runs under it. No bust, no change.</summary>
+        void AddBust(UiButton b, HeroArtLibrary.Entry art)
+        {
+            if (art == null || art.bust == null) return;
+            var im = UiKit.Img(b.rt, "Bust", Color.white); im.sprite = art.bust; im.preserveAspect = true; im.type = Image.Type.Simple;
+            UiKit.Le(im.gameObject).ignoreLayout = true;
+            var r = im.rectTransform; r.anchorMin = new Vector2(1, 0.5f); r.anchorMax = new Vector2(1, 0.5f); r.pivot = new Vector2(1, 0.5f);
+            r.sizeDelta = new Vector2(BustSize, BustSize); r.anchoredPosition = new Vector2(-(T.borderWidth + 16), 0);
+            var v = b.rt.GetComponent<VerticalLayoutGroup>();
+            if (v != null) v.padding = new RectOffset(v.padding.left, v.padding.right + (int)BustSize + 16, v.padding.top, v.padding.bottom);
+        }
+
         public void Rebuild()
         {
             if (list == null) return;
             float y = list.anchoredPosition.y;
             UiKit.Clear(list);
             bool el = Store.GetBool("elements");
+            // The chosen boss (the first one before any choice) lends its splash to the panel.
+            int featured = int.TryParse(Store.GetString(HeroesSettings.Boss), out var fi) && fi >= 0 && fi < Data.Bosses.Length ? fi : 0;
+            var fart = HeroArtLibrary.BossArt(Data.Bosses[featured].Name);
+            SetBackdrop(fart != null ? fart.splash : null, 0.62f);
             for (int i = 0; i < Data.Bosses.Length; i++)
             {
                 int idx = i; var d = Data.Bosses[i];
@@ -51,6 +68,7 @@ namespace Heroes.Presentation
                 sb.Append("</size>");
                 var b = UiKit.Button(list, sb.ToString(), T, false, () => app.ChooseBoss(idx.ToString()), T.rowHeight, T.fontBody, TextAlignmentOptions.TopLeft);
                 if (el) b.edge.color = T.Element(d.El);
+                AddBust(b, HeroArtLibrary.BossArt(d.Name));
             }
             var run = UiKit.Button(list, "<b>All three in a row</b>\n<size=" + T.fontHelp + ">" + UiKit.Tint("The full run: the Colossus, the Warden and the Tyrant, one after another.", T.textMuted) + "</size>",
                 T, false, () => app.ChooseBoss("run"), T.rowHeight, T.fontBody, TextAlignmentOptions.TopLeft);
