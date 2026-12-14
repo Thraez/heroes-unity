@@ -158,7 +158,7 @@ namespace Heroes.Presentation.Abilities
                 it.img.color = Fx.Hdr(Gold, 0.6f * k);
             }, 0, true)));
             if (s.fx != null && s.fx.Numbers != null)
-                s.fx.Numbers.Pop("+" + Mathf.RoundToInt((float)s.sp.Pow) + " MOVES", halo + new Vector2(0, 90), Gold, 46, 0.55f, 40, 1.5f, FxLayer.Numbers, 0.14f);
+                s.fx.Numbers.Pop("+" + Mathf.RoundToInt((float)s.sp.Pow) + " MOVES", halo + new Vector2(0, -70), Gold, 46, 0.55f, 40, 1.5f, FxLayer.Numbers, 0.14f);
             Fx.Flash(White, 0.6f);
         }
     }
