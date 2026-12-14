@@ -12,14 +12,16 @@ namespace Heroes.Presentation.Abilities
     /// a painted -fx plate is an extra layer when the hero has one.
     /// Strike: the sun-disc hammer lands on the middle of the board frame's bottom edge. A white-gold to gold clang and
     /// star sit on the strike, a shock dome (the upper half of a ring, white-gold at its leading edge, gold and forge
-    /// orange behind) opens over the board, and sun rays fan up from the strike, cut at the board edge. Nothing goes below
+    /// orange behind) opens over the board, and sun rays fan up from the strike, gold to orange along their length, cut at the board edge. Nothing goes below
     /// the frame, where the card names are.
     /// Rush: the board frame becomes a bar of hot metal. The heat runs from the strike round both sides to the top, each
     /// stretch flashing white-gold as the heat reaches it and settling to gold, then cooling to orange as Rush runs down
     /// and to a flickering deep red in its last seconds. The bar throws small sparks, every match throws forge sparks from
     /// the cells it cleared and makes the whole rim flare, and when Rush ends the rim is quenched in a puff of steam.
-    /// Every big shape is alpha blended at a brightness near 1 so gold stays gold; only the small sparks are additive.
-    /// The dome, the bar and the plate are private mesh graphics, since the kit has no arc, strip or masked sprite.
+    /// Every big shape is alpha blended at a brightness near 1 so gold stays gold; only the small sparks, the hammer's halo
+    /// and the thin heat band round the rim are additive, all at brightness 1.
+    /// The dome, the rays, the hammer's sun disc, the bar and the plate are private mesh graphics, since the kit has no
+    /// arc, gradient ray, ringed disc, strip or masked sprite.
     /// </summary>
     public static class ForgeSig
     {
@@ -86,10 +88,16 @@ namespace Heroes.Presentation.Abilities
                 arc.SetVerticesDirty();
             };
 
-            // sun rays fanning up from the strike, each cut where it would leave the board, gold and amber in turn
+            // sun rays fanning up from the strike, each cut where it would leave the board. One mesh, so each ray can run
+            // from gold at the root to forge orange at the tip, with soft sides; alpha blended at a peak of rayPeakAlpha
             int n = Mathf.Max(1, u.domeRays);
-            float w = u.domeRayWidth, len = u.domeRayLength, grow = Mathf.Max(0.01f, u.domeRayGrow), alpha = u.domeRayAlpha, top = u.domeRayTop;
+            float w = u.domeRayWidth, len = u.domeRayLength, grow = Mathf.Max(0.01f, u.domeRayGrow), top = u.domeRayTop;
             float halfW = u.rimHalf - 20;
+            var rg = S.Group(FxLayer.Impact, Vector2.zero, Mathf.Max(0.05f, u.rayLife), null, 0, true);
+            Anchor(rg.rt);
+            var rays = NewGfx<RaysGfx>(rg.rt, FxMat.Alpha(1f));
+            rays.centre = at; rays.width = w; rays.cRoot = u.rayRoot; rays.cTip = u.rayTip;
+            rays.ang = new float[n]; rays.len = new float[n];
             for (int i = 0; i < n; i++)
             {
                 float ang = 12 + (180 - 24) * (n == 1 ? 0.5f : (float)i / (n - 1)) + Fx.Rand(-3, 3);
@@ -97,17 +105,16 @@ namespace Heroes.Presentation.Abilities
                 float lim = len * (i % 2 == 0 ? 1f : 0.78f);
                 if (sin > 0.01f) lim = Mathf.Min(lim, (top - at.y) / sin);
                 if (cos > 0.01f) lim = Mathf.Min(lim, halfW / cos);
-                Color col = i % 2 == 0 ? u.heatGold : u.amber;
-                float l = lim;
-                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Wedge), at, new Vector2(0, w), Fx.Hdr(col, 0), FxMat.Alpha(1f), u.domeRayLife, (it, p) =>
-                {
-                    it.rt.pivot = new Vector2(0, 0.5f);
-                    it.rt.anchoredPosition = at;
-                    it.rt.localRotation = Quaternion.Euler(0, 0, ang);
-                    it.rt.sizeDelta = new Vector2(l * Ease.OutCubic(it.age / grow), w * (1 - 0.4f * p));
-                    it.img.color = Fx.Hdr(col, alpha * (1 - Ease.InQuad(Ease.Win(p, 0.4f, 1))));
-                }, 0, true);
+                rays.ang[i] = rad; rays.len[i] = lim;
             }
+            float peak = u.rayPeakAlpha;
+            rg.tick = (it, p) =>
+            {
+                rays.grow = Ease.OutCubic(Mathf.Clamp01(it.age / grow));
+                rays.thin = 1 - 0.4f * p;
+                rays.alpha = peak * (1 - Ease.InQuad(Ease.Win(p, 0.3f, 1)));
+                rays.SetVerticesDirty();
+            };
         }
 
         /// <summary>
@@ -146,6 +153,52 @@ namespace Heroes.Presentation.Abilities
             var sp = Fx.Sparks(a, b); sp.intensity = u.sparkBright; return sp;
         }
 
+        /// <summary>
+        /// One short falling or rushing streak: fallLength long and fallWidth wide, hot orange cooling to forge orange,
+        /// additive at brightness 1. Its head leads and its tail trails along the velocity; it fades out as the head reaches
+        /// fallClipY, so no streak ever crosses the frame line onto the card names. Real time.
+        /// </summary>
+        public static FxItem Streak(ForgeTuning u, Vector2 pos, Vector2 v, float grav, float life)
+        {
+            var S = FxStage.I; if (S == null) return null;
+            float len = Fx.Rand(u.fallLength.x, u.fallLength.y), wd = u.fallWidth, clip = u.fallClipY, fe = Mathf.Max(1, u.fallFeather);
+            Color hot = u.fallHot, cold = u.fallCold;
+            if (pos.y <= clip) return null;
+            return S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), pos, new Vector2(len, wd), Fx.Hdr(hot, 0), FxMat.Add(1f), Mathf.Max(0.05f, life), (it, p) =>
+            {
+                float t = it.age;
+                var vel = v + Vector2.down * grav * t;
+                var head = pos + v * t + 0.5f * Vector2.down * grav * t * t;
+                // the streak texture is fat at its left end: that end sits on the head, the point trails behind
+                it.rt.pivot = new Vector2(0, 0.5f);
+                it.rt.anchoredPosition = head;
+                it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-vel.y, -vel.x) * Mathf.Rad2Deg);
+                float cut = Mathf.Clamp01((head.y - clip) / fe);
+                it.img.color = Fx.Hdr(Color.Lerp(hot, cold, p), Ease.Win(p, 0, 0.1f) * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))) * cut);
+            }, 0, true);
+        }
+
+        /// <summary>
+        /// The sun disc of the hammer as one mesh under <paramref name="parent"/>, centred on it: a #FFC83A rim, a #FFE7A0
+        /// face and a #B8741A inner ring, every edge feathered over discFeather px. Set its colour alpha to fade it.
+        /// </summary>
+        public static Graphic SunDisc(RectTransform parent, ForgeTuning u)
+        {
+            var go = new GameObject("sundisc", typeof(RectTransform), typeof(CanvasRenderer));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero; rt.sizeDelta = Vector2.one * u.discSize;
+            var d = go.AddComponent<DiscGfx>();
+            d.raycastTarget = false; d.material = FxMat.Alpha(1f);
+            float R = u.discSize * 0.5f, f = Mathf.Max(0.5f, u.discFeather), rim = u.discRim, ringR = R * u.discRingAt, ringH = u.discRingWidth * 0.5f;
+            Color face = u.discFaceColour, rc = u.discRimColour, ring = u.discRingColour, clear = new Color(rc.r, rc.g, rc.b, 0);
+            // radius and colour stops from the centre out; the colour runs linearly between two stops
+            d.r = new[] { 0, ringR - ringH - f, ringR - ringH, ringR + ringH, ringR + ringH + f, R - rim - f, R - rim, R - f, R };
+            d.c = new[] { face, face, ring, ring, face, face, rc, rc, clear };
+            d.color = new Color(1, 1, 1, 0);
+            return d;
+        }
+
         // ------------------------------------------------------------------ the hot metal rim
 
         static Rim current;
@@ -172,7 +225,7 @@ namespace Heroes.Presentation.Abilities
         {
             readonly HeroesFx fx; public readonly Game game; readonly int slot; public readonly bool preview;
             readonly FxItem item;
-            readonly EdgeStrip[] glow = new EdgeStrip[4], body = new EdgeStrip[4], core = new EdgeStrip[4];
+            readonly EdgeStrip[] glow = new EdgeStrip[4], band = new EdgeStrip[4], body = new EdgeStrip[4], core = new EdgeStrip[4], line = new EdgeStrip[4];
             float top, last = -1, fakeLeft, runAt, flareAt = -9, sparkAcc;
             public bool ending; float endAge;
             int[] prevGems; Res lastRes; int lastChain;
@@ -191,10 +244,12 @@ namespace Heroes.Presentation.Abilities
                 item = S.Group(FxLayer.BoardFx, Vector2.zero, 1e6f, null, 0, true);
                 Anchor(item.rt);
                 int n = Mathf.Max(4, u.rimSamples);
-                // back to front: soft glow, the bar, its hot core
+                // back to front: soft glow, the additive heat band outside it, the bar, its hot core, the pale inner line
                 for (int i = 0; i < 4; i++) glow[i] = NewStrip(item.rt, FxMat.Alpha(1f), n);
+                for (int i = 0; i < 4; i++) band[i] = NewStrip(item.rt, FxMat.Add(1f), n);
                 for (int i = 0; i < 4; i++) body[i] = NewStrip(item.rt, FxMat.Alpha(1f), n);
                 for (int i = 0; i < 4; i++) core[i] = NewStrip(item.rt, FxMat.Alpha(1f), n);
+                for (int i = 0; i < 4; i++) line[i] = NewStrip(item.rt, FxMat.Alpha(1f), n);
                 prevGems = game.gems != null ? (int[])game.gems.Clone() : null;
                 item.tick = (it, p) => Tick(it);
                 item.done = _ => current = current == this ? null : current;
@@ -255,7 +310,12 @@ namespace Heroes.Presentation.Abilities
                 float runT = Mathf.Max(0.01f, u.rimRunTime), flashT = Mathf.Max(0.01f, u.rimFlashTime);
                 float head = 0.5f * Mathf.Clamp01(run / runT);
                 float h = u.rimHalf; var c = u.boardCentre; int n = Mathf.Max(4, u.rimSamples);
-                float bar = u.rimBar, coreW = u.rimCore, gw = u.rimGlowWidth, gOut = u.rimGlowOut, glowA = u.rimGlowAlpha, coreA = u.rimCoreAlpha;
+                float bar = u.rimBar, coreW = u.rimCore, gw = u.rimGlowWidth, gOut = u.rimGlowOut, coreA = u.rimCoreAlpha;
+                // the glow breathes between rimBreathLow and 1 of its alpha
+                float glowA = u.rimGlowAlpha * Mathf.Lerp(u.rimBreathLow, 1f, 0.5f + 0.5f * Mathf.Sin(age * u.rimBreathHz * 2 * Mathf.PI));
+                float bOut = u.rimBandOut, bW = u.rimBand, bA = u.rimBandAlpha, lineW = u.rimLine, lineA = u.rimLineAlpha;
+                // the band runs further past each corner than the bar, by its outward offset, so the corners do not notch
+                float bExt = bar * 0.5f + bOut;
                 for (int e = 0; e < 4; e++)
                 {
                     Vector2 A = c + EdgeA[e] * h, B = c + EdgeB[e] * h, nrm = EdgeN[e], dir = (B - A).normalized;
@@ -265,6 +325,7 @@ namespace Heroes.Presentation.Abilities
                         float k = (float)i / (n - 1);
                         // the bar runs past each corner by half its width, so the corners close
                         var pos = Vector2.Lerp(A - dir * ext, B + dir * ext, k);
+                        var bPos = Vector2.Lerp(A - dir * bExt, B + dir * bExt, k) + nrm * bOut;
                         float kc = Mathf.Clamp01(Vector2.Dot(pos - A, dir) / (2 * h));
                         float uu = Mathf.Repeat((e == 0 ? 7 : 1 + 2 * (e - 1)) / 8f + kc / 4f, 1f);
                         float sd = Mathf.Abs(uu - 0.5f);   // 0 at the strike, 0.5 at the top middle
@@ -286,9 +347,12 @@ namespace Heroes.Presentation.Abilities
                         body[e].Set(i, pos, bar, Fx.Hdr(col, a));
                         core[e].Set(i, pos, coreW, Fx.Hdr(Heat(u, heat + u.rimCoreLift), a * coreA * Mathf.Clamp01(heat * 2.5f)));
                         glow[e].Set(i, pos + nrm * gOut, gw, Fx.Hdr(col, fade * glowA * Mathf.Clamp01(heat * 1.4f)));
+                        band[e].Set(i, bPos, bW, Fx.Hdr(u.rimBandColour, fade * bA * Mathf.Clamp01(heat * 1.4f)));
+                        // the pale line shows while the metal is gold or orange and goes as it cools to red
+                        line[e].Set(i, pos, lineW, Fx.Hdr(u.rimLineColour, a * lineA * Mathf.Clamp01((heat - 0.45f) / 0.3f)));
                     }
-                    body[e].count = core[e].count = glow[e].count = n;
-                    body[e].SetVerticesDirty(); core[e].SetVerticesDirty(); glow[e].SetVerticesDirty();
+                    body[e].count = core[e].count = glow[e].count = band[e].count = line[e].count = n;
+                    body[e].SetVerticesDirty(); core[e].SetVerticesDirty(); glow[e].SetVerticesDirty(); band[e].SetVerticesDirty(); line[e].SetVerticesDirty();
                 }
                 if (ending) return;
 
@@ -307,10 +371,10 @@ namespace Heroes.Presentation.Abilities
             }
 
             /// <summary>
-            /// A match step happened when the rules' resolve chain counted up. The cells it cleared are found by comparing
-            /// the board with last frame: in each column the lowest cell that changed is where the match was.
-            /// Hook wanted in HeroesFx or BoardLook (tracks J1, J2): a public match callback with the cells, which would
-            /// make this exact for matches whose refill happens to repeat a colour.
+            /// A match step happened when the rules' resolve chain counted up. The rules clear and refill in the same step, so
+            /// the cleared cells are found on last frame's board: every run of three or more of one colour in a row or a
+            /// column. When that finds none (a shape or a fusion), the lowest changed cell of each column stands in.
+            /// Hook wanted in HeroesFx or BoardLook (tracks J1, J2): a public match callback with the cells.
             /// </summary>
             void WatchMatches(ForgeTuning u)
             {
@@ -320,15 +384,26 @@ namespace Heroes.Presentation.Abilities
                 lastRes = res; lastChain = res != null ? res.Chain : 0;
                 if (step && prevGems != null && prevGems.Length == gems.Length)
                 {
-                    int cols = 5, rows = gems.Length / cols, shown = 0;
-                    for (int x = 0; x < cols && shown < u.matchMaxPoints; x++)
-                        for (int r = rows - 1; r >= 0; r--)
-                        {
-                            int j = r * cols + x;
-                            if (gems[j] == prevGems[j]) continue;
-                            MatchSpark(u, HeroesFx.Cell(j)); shown++;
-                            break;
-                        }
+                    int cols = 5, rows = gems.Length / cols, shown = 0, max = Mathf.Max(1, u.matchMaxCells);
+                    var hit = RunCells(prevGems, cols, rows);
+                    // the first step can come in the same frame as the swap, so last frame's board is still the one before
+                    // it: try again with the two swapped cells traded
+                    if (System.Array.IndexOf(hit, true) < 0 && res.A >= 0 && res.B >= 0 && res.A != res.B && res.A < prevGems.Length && res.B < prevGems.Length)
+                    {
+                        var sw = (int[])prevGems.Clone(); int t = sw[res.A]; sw[res.A] = sw[res.B]; sw[res.B] = t;
+                        hit = RunCells(sw, cols, rows);
+                    }
+                    for (int j = 0; j < hit.Length && shown < max; j++)
+                        if (hit[j]) { MatchSpark(u, HeroesFx.Cell(j)); shown++; }
+                    if (shown == 0)
+                        for (int x = 0; x < cols && shown < max; x++)
+                            for (int r = rows - 1; r >= 0; r--)
+                            {
+                                int j = r * cols + x;
+                                if (gems[j] == prevGems[j]) continue;
+                                MatchSpark(u, HeroesFx.Cell(j)); shown++;
+                                break;
+                            }
                     if (shown > 0) flareAt = item.age;
                 }
                 if (prevGems == null || prevGems.Length != gems.Length) prevGems = (int[])gems.Clone();
@@ -339,15 +414,19 @@ namespace Heroes.Presentation.Abilities
             {
                 ending = true; endAge = 0;
                 var c = u.boardCentre; float h = u.rimHalf;
-                // the quench: steam puffs off the edge while the bar goes dark, and the corners spit a last few sparks
-                int n = Mathf.Max(1, u.steamPuffs);
-                for (int i = 0; i < n; i++)
-                {
-                    var pos = Perim(c, h, (i + Fx.Rand(0.2f, 0.8f)) / n, out var dir);
-                    var st = Fx.Smoke(u.steamColour); st.count = u.steamCount; st.sizeMin = u.steamSize * 0.6f; st.sizeMax = u.steamSize; st.radius = 30; st.gravity = -260;
-                    st.lifeMin = 0.5f; st.lifeMax = 0.8f;
-                    Fx.Emit(FxLayer.BoardFx, pos + new Vector2(-dir.y, dir.x) * 16, st);
-                }
+                // the quench: steam puffs rise off every edge while the bar goes dark, and the corners spit a last few sparks
+                int n = Mathf.Max(1, u.steamPerSide);
+                for (int e = 0; e < 4; e++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        // e: 0 top, 1 right, 2 bottom, 3 left; the puffs sit a little inside the board so the bottom ones
+                        // stay off the card names and the side ones off the screen edge
+                        float k = (i + 0.5f + Fx.Rand(-0.25f, 0.25f)) / n * 2 - 1, vis = Fx.Rand(u.steamVisible.x, u.steamVisible.y);
+                        float inset = e == 2 ? vis * 0.5f : e == 0 ? vis * 0.3f : vis * 0.4f;
+                        var pos = e == 0 ? c + new Vector2(k * h, h - inset) : e == 1 ? c + new Vector2(h - inset, k * h)
+                                : e == 2 ? c + new Vector2(k * h, -h + inset) : c + new Vector2(-h + inset, k * h);
+                        Steam(u, pos, vis, Fx.Rand(0, 0.08f));
+                    }
                 foreach (var d in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, -1), new Vector2(-1, 1) })
                 {
                     var sp = Sparks(u, u.heatOrange, u.heatRed); sp.count = 8; sp.speedMin = 300; sp.speedMax = 700; sp.sizeMin = 8; sp.sizeMax = 16;
@@ -381,28 +460,72 @@ namespace Heroes.Presentation.Abilities
             }, 0, true);
         }
 
-        /// <summary>Forge sparks from a matched cell: a hot glow, a gold star and a fountain of sparks.</summary>
+        /// <summary>
+        /// Forge sparks from a matched cell: a #FF8A2A glow, a gold star and 10 to 14 chunky sparks. On the Travel layer, so
+        /// they sit over the shared white match rings (BoardFx) and under the numbers.
+        /// </summary>
         static void MatchSpark(ForgeTuning u, Vector2 at)
         {
             var S = FxStage.I; if (S == null) return;
-            float gs = u.matchGlowSize, ga = u.matchGlowAlpha, ss = u.matchStarSize, life = Mathf.Max(0.05f, u.matchLife);
-            Color gold = u.heatGold, orange = u.heatOrange;
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * gs, Fx.Hdr(orange, 0), FxMat.Alpha(1f), life * 1.4f, (it, p) =>
+            float gs = u.cellGlowSize, ga = u.cellGlowAlpha, ss = u.matchStarSize, life = Mathf.Max(0.05f, u.matchLife);
+            Color glow = u.cellGlowColour, gold = u.heatGold;
+            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), at, Vector2.one * gs, Fx.Hdr(glow, 0), FxMat.Alpha(1f), life * 1.4f, (it, p) =>
             {
-                it.rt.sizeDelta = Vector2.one * gs * (0.7f + 0.3f * Ease.OutCubic(p));
-                it.img.color = Fx.Hdr(Color.Lerp(gold, orange, p), ga * Ease.Bump(p, 0.15f));
+                it.rt.sizeDelta = Vector2.one * gs * (0.75f + 0.25f * Ease.OutCubic(p));
+                it.img.color = Fx.Hdr(glow, ga * Ease.Bump(p, 0.15f));
             }, 0, true);
             float spin = Fx.Rand(-20, 20);
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Star), at, Vector2.zero, Fx.Hdr(gold, 0), FxMat.Alpha(1f), life, (it, p) =>
+            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Star), at, Vector2.zero, Fx.Hdr(gold, 0), FxMat.Alpha(1f), life, (it, p) =>
             {
                 it.rt.sizeDelta = Vector2.one * ss * (0.4f + 0.6f * Ease.OutBack(Ease.Win(p, 0, 0.3f)));
                 it.rt.localRotation = Quaternion.Euler(0, 0, spin + 30 * p);
                 it.img.color = Fx.Hdr(gold, 1 - Ease.InQuad(Ease.Win(p, 0.3f, 1)));
             }, 0, true);
-            var b = Sparks(u, gold, orange); b.count = u.matchSparkCount; b.angle = 90; b.arc = 150;
-            b.speedMin = u.matchSparkSpeed.x; b.speedMax = u.matchSparkSpeed.y; b.sizeMin = u.matchSparkSize.x; b.sizeMax = u.matchSparkSize.y;
-            b.gravity = u.matchSparkGravity; b.lifeMin = 0.3f; b.lifeMax = 0.55f;
-            Fx.Emit(FxLayer.BoardFx, at, b);
+            // round dots, a little stretched along the flight, so 8 to 14 px reads as a real spark and not a hairline
+            var b = Fx.Sparks(u.cellSparkHot, u.cellSparkCold);
+            b.shape = FxShape.Dot; b.stretchScale = 0.03f; b.intensity = u.cellSparkBright; b.drag = 0; b.shrink = false;   // the colour gradient fades them; shrinking lost the size
+            b.count = Random.Range(u.cellSparks.x, u.cellSparks.y + 1); b.angle = 90; b.arc = 150; b.radius = 20;
+            b.speedMin = u.cellSparkSpeed.x; b.speedMax = u.cellSparkSpeed.y; b.sizeMin = u.cellSparkSize.x; b.sizeMax = u.cellSparkSize.y;
+            b.gravity = u.cellSparkGravity; b.lifeMin = b.lifeMax = u.cellSparkLife;
+            Fx.Emit(FxLayer.Travel, at, b);
+        }
+
+        /// <summary>The cells in a run of three or more of one colour, in a row or a column, on a board <paramref name="g"/>.</summary>
+        static bool[] RunCells(int[] g, int cols, int rows)
+        {
+            var hit = new bool[g.Length];
+            for (int r = 0; r < rows; r++)
+                for (int x = 0; x < cols;)
+                {
+                    int k = g[r * cols + x], e = x + 1;
+                    while (e < cols && g[r * cols + e] == k) e++;
+                    if (k >= 0 && e - x >= 3) for (int q = x; q < e; q++) hit[r * cols + q] = true;
+                    x = e;
+                }
+            for (int x = 0; x < cols; x++)
+                for (int r = 0; r < rows;)
+                {
+                    int k = g[r * cols + x], e = r + 1;
+                    while (e < rows && g[e * cols + x] == k) e++;
+                    if (k >= 0 && e - r >= 3) for (int q = r; q < e; q++) hit[q * cols + x] = true;
+                    r = e;
+                }
+            return hit;
+        }
+
+        /// <summary>One steam puff of visible size <paramref name="vis"/>: pale #E8EEF5 at steamAlpha, rising steamRise px over steamLife.</summary>
+        static void Steam(ForgeTuning u, Vector2 at, float vis, float delay)
+        {
+            var S = FxStage.I; if (S == null) return;
+            float q = vis * Mathf.Max(1, u.steamTexScale), rise = u.steamRise, a0 = u.steamAlpha, spin = Fx.Rand(-40, 40), rot = Fx.Rand(0, 360);
+            Color c = u.steamTint;
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Smoke), at, Vector2.one * q, Fx.Hdr(c, 0), FxMat.Alpha(1f), Mathf.Max(0.1f, u.steamLife), (it, p) =>
+            {
+                it.rt.anchoredPosition = at + Vector2.up * rise * Ease.OutCubic(p);
+                it.rt.sizeDelta = Vector2.one * q * (0.85f + 0.35f * Ease.OutCubic(p));
+                it.rt.localRotation = Quaternion.Euler(0, 0, rot + spin * p);
+                it.img.color = Fx.Hdr(c, a0 * Ease.Win(p, 0, 0.2f) * (1 - Ease.InQuad(Ease.Win(p, 0.4f, 1))));
+            }, delay, true);
         }
 
         // ------------------------------------------------------------------ private mesh graphics (no kit primitive for these)
@@ -442,6 +565,79 @@ namespace Heroes.Presentation.Abilities
                         {
                             int a = (s - 1) * rowN + k, b = s * rowN + k;
                             vh.AddTriangle(a, b, b + 1); vh.AddTriangle(a, b + 1, a + 1);
+                        }
+                }
+            }
+        }
+
+        /// <summary>
+        /// The sun rays as one mesh in play px: each ray a tapered spike from <see cref="centre"/>, gold at the root running
+        /// to orange at the tip, four vertices across (clear, full, full, clear) so the sides are soft.
+        /// </summary>
+        sealed class RaysGfx : MaskableGraphic
+        {
+            const int Steps = 6;
+            [System.NonSerialized] public Vector2 centre; [System.NonSerialized] public float width, grow, thin = 1, alpha;
+            [System.NonSerialized] public float[] ang, len; [System.NonSerialized] public Color cRoot, cTip;
+            static readonly float[] Across = { -1, -0.45f, 0.45f, 1 }, AcrossA = { 0, 1, 1, 0 };
+
+            protected override void OnPopulateMesh(VertexHelper vh)
+            {
+                vh.Clear();
+                if (ang == null || alpha <= 0.001f || grow <= 0) return;
+                int vi = 0;
+                for (int r = 0; r < ang.Length; r++)
+                {
+                    var d = new Vector2(Mathf.Cos(ang[r]), Mathf.Sin(ang[r])); var nn = new Vector2(-d.y, d.x);
+                    float L = len[r] * grow;
+                    for (int s = 0; s <= Steps; s++)
+                    {
+                        float t = (float)s / Steps;
+                        // starts 20 px out so the roots do not pile up into a blob on the strike
+                        var p = centre + d * (20 + (L - 20) * t);
+                        float hw = 0.5f * width * thin * (1 - t) + 1;
+                        var c = Color.Lerp(cRoot, cTip, t);
+                        float ta = alpha * (1 - 0.6f * t * t);
+                        for (int k = 0; k < Across.Length; k++)
+                        {
+                            var cc = c; cc.a = ta * AcrossA[k];
+                            vh.AddVert(p + nn * hw * Across[k], cc, Vector4.zero);
+                        }
+                        if (s > 0)
+                            for (int k = 0; k < Across.Length - 1; k++)
+                            {
+                                int a = vi + (s - 1) * Across.Length + k, b = vi + s * Across.Length + k;
+                                vh.AddTriangle(a, b, b + 1); vh.AddTriangle(a, b + 1, a + 1);
+                            }
+                    }
+                    vi += (Steps + 1) * Across.Length;
+                }
+            }
+        }
+
+        /// <summary>
+        /// A disc of rings from colour stops <see cref="r"/> (radius) and <see cref="c"/> (colour), drawn in local space round
+        /// the pivot. The graphic's colour tints it (its alpha fades the whole disc).
+        /// </summary>
+        sealed class DiscGfx : MaskableGraphic
+        {
+            const int Seg = 64;
+            [System.NonSerialized] public float[] r; [System.NonSerialized] public Color[] c;
+
+            protected override void OnPopulateMesh(VertexHelper vh)
+            {
+                vh.Clear();
+                if (r == null || c == null || r.Length != c.Length || color.a <= 0.001f) return;
+                int n = r.Length; var tint = color;
+                for (int s = 0; s <= Seg; s++)
+                {
+                    float a = 2 * Mathf.PI * s / Seg; var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                    for (int k = 0; k < n; k++) vh.AddVert(d * Mathf.Max(0, r[k]), c[k] * tint, Vector4.zero);
+                    if (s > 0)
+                        for (int k = 0; k < n - 1; k++)
+                        {
+                            int i0 = (s - 1) * n + k, i1 = s * n + k;
+                            vh.AddTriangle(i0, i1, i1 + 1); vh.AddTriangle(i0, i1 + 1, i0 + 1);
                         }
                 }
             }
