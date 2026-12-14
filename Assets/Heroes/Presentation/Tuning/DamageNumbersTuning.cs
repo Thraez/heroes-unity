@@ -74,6 +74,23 @@ namespace Heroes.Presentation
         public PopLook barLost = new PopLook { offset = new Vector2(0, -240), size = 30, life = 0.9f, rise = 40, popFrom = 1.2f };
         public Color barLostColour = new Color(1f, 0.75f, 0.5f);
 
+        [Header("Hero card hits, part 9 (heroes.html fxB_num)")]
+        [Tooltip("Font size of a number from a boss mega.")] public float heroSizeMega = 84;
+        [Tooltip("Size of the down chevron left of a damage number, as a share of the font size.")] public float chevronSize = 0.5f;
+        [Tooltip("Gap between the chevron and the number, as a share of the font size.")] public float chevronGap = 0.34f;
+        [Tooltip("Canvas pixels of dark edge round the chevron.")] public float chevronEdge = 8;
+        [Tooltip("Hexagon size behind a blocked number, as a multiple of the font size; it grows for wide numbers.")] public float hexPerSize = 2.1f;
+        [Tooltip("Hexagon size as a multiple of the number's text width, when that is bigger.")] public float hexPerWidth = 1.5f;
+        public Color hexFill = new Color(0.05f, 0.04f, 0.08f, 0.82f);
+        public float hexEdgeBright = 1.6f;
+        [Tooltip("Font size of the shield-blocked number in its hexagon.")] public float hexNumberSize = 46;
+        [Tooltip("Font size of the 0 when the shield took the whole hit.")] public float fullBlockSize = 42;
+        [Tooltip("Font size of the word blocked under a full block, as a share of fullBlockSize.")] public float blockedWord = 0.62f;
+        [Tooltip("Shown instead of the number when the hit downs the hero.")] public PopLook down = new PopLook { size = 74, life = 1.2f, rise = 110, popFrom = 1.7f };
+        public Color downColour = new Color(1f, 0.35f, 0.35f);
+        public Color downEdge = new Color(1f, 1f, 1f);
+        public float downOutline = 0.3f;
+
         [Header("Heal")]
         public PopLook heal = new PopLook { offset = new Vector2(0, -60), size = 50, life = 0.9f, rise = 160, popFrom = 1.4f };
         public Color healColour = new Color(0.45f, 1f, 0.5f);
@@ -85,6 +102,20 @@ namespace Heroes.Presentation
         public float chainLife = 0.8f;
         public float chainRise = 40;
         public float chainPopFrom = 1.7f;
+
+        [Header("Chain burst (chain 5 and up, behind the counter)")]
+        [Tooltip("Chain step from which the burst plays.")] public int chainBurstFrom = 5;
+        [Tooltip("Canvas pixels from chainAt to the burst centre (the counter is right aligned, so this sits under its middle).")] public Vector2 chainBurstOffset = new Vector2(-175, 0);
+        public Color chainBurstColour = new Color(1f, 0.6f, 0.24f);
+        [Tooltip("Rays at chain 5; one more per step after, up to chainRaysMax.")] public int chainRays = 8;
+        public int chainRaysMax = 14;
+        [Tooltip("Canvas pixels: ray length and width.")] public Vector2 chainRaySize = new Vector2(300, 34);
+        [Tooltip("Canvas pixels the rays start out from the centre.")] public float chainRayStart = 40;
+        public float chainBurstLife = 0.42f;
+        public float chainRayBright = 3f;
+        public float chainGlowSize = 520, chainGlowBright = 2.5f;
+        public float chainRingFrom = 50, chainRingTo = 330, chainRingBright = 2.5f;
+        [Tooltip("Sparks thrown with the rays.")] public int chainSparks = 10;
 
         [Header("Stamp (mega names, BROKEN)")]
         public float stampRise = 20;

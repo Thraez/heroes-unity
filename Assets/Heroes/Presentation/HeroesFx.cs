@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.VFX;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Heroes.Presentation
 {
@@ -42,31 +43,92 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ card reactions (read by HeroesGame)
 
-        sealed class CardFx { public Vector2 shove; public float shoveT, flashT, tintT, tintLen = 0.2f, tilt, glowT; }
+        // shoveAge and flashAge count up from the hit (-1 = none). The shove's way out runs on real time and its way back
+        // on the effect clock, so a hit-stop holds the struck card at full shove (vfx-spec: hit-stop holds the struck card).
+        sealed class CardFx
+        {
+            public Vector2 shove; public float shoveT, flashT, tintT, tintLen = 0.2f, tilt, glowT;
+            public float shoveAge = -1, flashAge = -1, flashHold, pulseAge = -1, pulseAmp, flareT, downK;
+        }
         readonly CardFx[] cards = { new CardFx(), new CardFx(), new CardFx(), new CardFx(), new CardFx() };
 
-        /// <summary>Shove offset for a card this frame (play px).</summary>
-        public Vector2 CardOffset(int s) { var c = cards[s]; float k = c.shoveT > 0 ? Ease.OutCubic(c.shoveT / Tuning<HeroesFxTuning>.I.shoveTime) : 0; return c.shove * k; }
-        public float CardTilt(int s) { var c = cards[s]; return c.shoveT > 0 ? c.tilt * (c.shoveT / Tuning<HeroesFxTuning>.I.shoveTime) : 0; }
-        /// <summary>0..1 white flash amount.</summary>
-        public float CardFlash(int s) => cards[s].flashT > 0 ? 1 : 0;
+        bool Calm => S != null && S.feel != null && S.feel.reducedMotion;
+
+        // heroes.html fxB_cardPose: 50 ms out, then a squared fall over the rest of the 300 ms
+        static float ShoveEnv(float e, HeroesFxTuning tk)
+        {
+            if (e < 0 || e >= tk.shoveTime) return 0;
+            if (e < tk.shoveIn) return e / Mathf.Max(0.001f, tk.shoveIn);
+            float q = 1 - (e - tk.shoveIn) / Mathf.Max(0.001f, tk.shoveTime - tk.shoveIn);
+            return q * q;
+        }
+
+        /// <summary>Shove offset for a card this frame (play px), plus the drop of a downed card.</summary>
+        public Vector2 CardOffset(int s)
+        {
+            if (s < 0 || s >= 5 || Calm) return Vector2.zero;
+            var c = cards[s]; var tk = Tuning<HeroesFxTuning>.I;
+            return c.shove * ShoveEnv(c.shoveAge, tk) + new Vector2(0, -tk.downDrop * c.downK);
+        }
+        /// <summary>Tilt in degrees: a heavy hit's lean, plus the lean of a downed card.</summary>
+        public float CardTilt(int s)
+        {
+            if (s < 0 || s >= 5 || Calm) return 0;
+            var c = cards[s]; var tk = Tuning<HeroesFxTuning>.I;
+            // heroes.html leans the three right cards clockwise and the two left ones the other way
+            return c.tilt * ShoveEnv(c.shoveAge, tk) + (s >= 2 ? -tk.downTilt : tk.downTilt) * c.downK;
+        }
+        /// <summary>0..1 white flash amount: full for the hit's frames, then a short fade; also the flare of a big match.</summary>
+        public float CardFlash(int s)
+        {
+            if (s < 0 || s >= 5) return 0;
+            var c = cards[s]; var tk = Tuning<HeroesFxTuning>.I; float w = 0;
+            if (c.flashAge >= 0 && c.flashHold > 0 && !Calm)
+            {
+                // half a frame of slack: the flash is set and aged in the same frame before the card redraws
+                if (c.flashAge <= c.flashHold + 0.5f / 60f) w = 1;
+                else if (c.flashAge < c.flashHold + 0.5f / 60f + tk.flashFade) w = tk.flashFadeFrom * (1 - (c.flashAge - c.flashHold - 0.5f / 60f) / Mathf.Max(0.001f, tk.flashFade));
+            }
+            if (c.flareT > 0) w = Mathf.Max(w, tk.pulseFlareFrom * c.flareT / Mathf.Max(0.001f, tk.pulseFlareLife));
+            return w;
+        }
         /// <summary>0..1 red hurt tint.</summary>
         public float CardTint(int s) { var c = cards[s]; return c.tintT > 0 ? c.tintT / c.tintLen : 0; }
+        /// <summary>
+        /// Scale for a card this frame (1 = none): the bump when match orbs land (heroes.html fxC_pulse, 4, 6 or 8% over
+        /// 0.22 s). HeroesGame does not read it yet; the card art would apply it as its local scale.
+        /// </summary>
+        public float CardScale(int s)
+        {
+            if (s < 0 || s >= 5 || Calm) return 1;
+            var c = cards[s]; var tk = Tuning<HeroesFxTuning>.I;
+            if (c.pulseAge < 0 || c.pulseAge > tk.pulseTime) return 1;
+            return 1 + c.pulseAmp * Mathf.Sin(Mathf.PI * c.pulseAge / Mathf.Max(0.001f, tk.pulseTime));
+        }
 
         /// <summary>
         /// A hit on a card: weight 0 light, 1 normal, 2 heavy (spec section 5). <paramref name="from"/> is where the hit
         /// came from (play px), so the card shoves away from it.
         /// </summary>
-        public void CardHit(int s, int weight, Vector2 from)
+        public void CardHit(int s, int weight, Vector2 from) => CardHitBlocked(s, weight, from, false);
+
+        /// <summary>
+        /// <see cref="CardHit"/> with the shield known: when a shield took part of the hit the shove and tilt are halved
+        /// (vfx-spec section 9, Absorb). Heavy hits also crack the card for 0.4 s.
+        /// </summary>
+        public void CardHitBlocked(int s, int weight, Vector2 from, bool shielded)
         {
             if (s < 0 || s >= 5) return;
             var tk = Tuning<HeroesFxTuning>.I;
             var c = cards[s]; var at = CardTop(s);
             var dir = (at - from); dir = dir.sqrMagnitude > 1 ? dir.normalized : Vector2.down;
             float px = weight == 0 ? tk.shovePx.x : weight == 1 ? tk.shovePx.y : tk.shovePx.z;
-            c.shove = dir * px; c.shoveT = tk.shoveTime; c.tilt = weight >= 2 ? (dir.x >= 0 ? -tk.tiltDeg : tk.tiltDeg) : 0;
-            c.flashT = weight == 0 ? 0 : weight == 1 ? tk.flashTime.x : tk.flashTime.y;
+            float half = shielded ? tk.shieldShove : 1f;
+            c.shove = dir * px * half; c.shoveT = tk.shoveTime; c.shoveAge = 0;
+            c.tilt = weight >= 2 ? (dir.x >= 0 ? -tk.tiltDeg : tk.tiltDeg) * half : 0;
+            c.flashT = c.flashHold = weight == 0 ? 0 : weight == 1 ? tk.flashTime.x : tk.flashTime.y; c.flashAge = 0;
             c.tintLen = c.tintT = weight == 0 ? tk.tintTime.x : weight == 1 ? tk.tintTime.y : tk.tintTime.z;
+            if (weight >= 2) Crack(s);
             if (weight > 0)
             {
                 var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : Color.white;
@@ -75,6 +137,129 @@ namespace Heroes.Presentation
                 Fx.Emit(FxLayer.Impact, at, b);
                 Fx.Glow(FxLayer.Impact, at, Color.Lerp(acc, Color.white, tk.hitGlowWhite), weight == 1 ? tk.hitGlowSize.x : tk.hitGlowSize.y, tk.hitGlowLife, tk.hitGlowBright);
             }
+        }
+
+        /// <summary>Half the size of card <paramref name="s"/> in play px (from the HUD card when there is one).</summary>
+        Vector2 CardHalf(int s)
+        {
+            var r = game != null ? CardRect(s) : null;
+            return r != null && r.rect.width > 1 ? r.rect.size * 0.5f : new Vector2(96, 235);
+        }
+
+        /// <summary>
+        /// Heavy hit (heroes.html fxB_crack): two bright zigzag cracks with a dark edge run down the card in 0.08 s and
+        /// fade over 0.4 s. They ride the card's shove, so they stay on it.
+        /// </summary>
+        void Crack(int s)
+        {
+            if (S == null) return;
+            var tk = Tuning<HeroesFxTuning>.I;
+            var half = CardHalf(s); var home = Card(s);
+            var g = S.Group(FxLayer.Impact, home, tk.crackLife, null, 0, true);
+            var segs = new List<(RectTransform rt, Image img, Vector2 a, Vector2 b, bool dark)>();
+            void Zig(int seed, Vector2 shift)
+            {
+                // seeded by slot, as the HTML, so a card always cracks the same way
+                uint r = (uint)(seed * 9301 + 49297);
+                float Rnd() { r = r * 1103515245u + 12345u; return (r & 0x7fffffff) / (float)0x7fffffff; }
+                var pts = new List<Vector2>(); float px = 0.55f;
+                pts.Add(new Vector2(px, 0));
+                for (int i = 1; i <= 6; i++) { px = Mathf.Clamp(px + (Rnd() - 0.5f) * tk.crackWander, 0.1f, 0.9f); pts.Add(new Vector2(px, i / 6f)); }
+                Vector2 P(Vector2 q) => new Vector2((q.x - 0.5f) * half.x * 2, (0.5f - q.y) * half.y * 2) + shift;
+                var lines = new List<(Vector2, Vector2)>();
+                for (int i = 1; i < pts.Count; i++) lines.Add((P(pts[i - 1]), P(pts[i])));
+                var bp = pts[3]; lines.Add((P(bp), P(bp + new Vector2(Rnd() < 0.5f ? -0.3f : 0.3f, 0.22f))));
+                foreach (bool dark in new[] { true, false })
+                    foreach (var (a, b) in lines)
+                    {
+                        var go = new GameObject(dark ? "crack_edge" : "crack", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                        var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0, 0.5f);
+                        var img = go.GetComponent<Image>(); img.raycastTarget = false;
+                        img.material = dark ? FxMat.Alpha() : FxMat.Add(tk.crackBright);
+                        segs.Add((rt, img, a, b, dark));
+                    }
+            }
+            Zig(s + 5, Vector2.zero);
+            Zig(s + 17, new Vector2(-half.x * 0.8f, -half.y * 0.5f));
+            g.tick = (it, p) =>
+            {
+                it.rt.anchoredPosition = home + CardOffset(s);
+                it.rt.localRotation = Quaternion.Euler(0, 0, CardTilt(s));
+                float grow = Mathf.Clamp01(it.age / Mathf.Max(0.001f, tk.crackGrow)), fade = 1 - p;
+                for (int i = 0; i < segs.Count; i++)
+                {
+                    var q = segs[i];
+                    // each Zig adds 7 dark edges then the same 7 bright lines: 6 legs from the top, then a branch off
+                    // the third joint; leg k grows once the crack has run k sixths of the way down
+                    int leg = i % 7; float show = Mathf.Clamp01(grow * 6 - (leg < 6 ? leg : 3));
+                    var d = q.b - q.a; float len = d.magnitude * show;
+                    q.rt.anchoredPosition = q.a; q.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                    q.rt.sizeDelta = new Vector2(len + (q.dark ? 4 : 0), q.dark ? tk.crackWidth.y : tk.crackWidth.x);
+                    q.img.color = q.dark ? Fx.Hdr(tk.crackDark, tk.crackDark.a * fade) : Fx.Hdr(tk.crackColour, fade);
+                }
+            };
+        }
+
+        /// <summary>
+        /// Match orbs landed on a card (heroes.html fxC_pulse): a glow where they land, the border lit, a scale bump
+        /// (<see cref="CardScale"/>), an outline ring that grows off the card for 4 and up, and a white flare for 5 and up.
+        /// </summary>
+        void CardPulse(int s, int n, Color col)
+        {
+            if (s < 0 || s >= 5 || S == null) return;
+            var tk = Tuning<HeroesFxTuning>.I; var c = cards[s];
+            c.pulseAge = 0; c.pulseAmp = n >= 5 ? tk.pulseScale.z : n == 4 ? tk.pulseScale.y : tk.pulseScale.x;
+            CardGlow(s, tk.pulseBorder);
+            Fx.Glow(FxLayer.Impact, Card(s) + tk.orbCardOffset, Color.Lerp(col, Color.white, 0.35f), n >= 5 ? tk.pulseGlowSize.z : n == 4 ? tk.pulseGlowSize.y : tk.pulseGlowSize.x, tk.pulseGlowLife, tk.pulseGlowBright);
+            if (n >= 5) c.flareT = tk.pulseFlareLife;
+            if (n < 4) return;
+            var half = CardHalf(s); var home = Card(s); float wid = tk.pulseRingWidth, grow = tk.pulseRingGrow;
+            var g = S.Group(FxLayer.Impact, home, tk.pulseRingLife, null, 0, true);
+            var bars = new Image[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var go = new GameObject("pulse_edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+                bars[i] = go.GetComponent<Image>(); bars[i].raycastTarget = false; bars[i].material = FxMat.Add(tk.pulseRingBright);
+            }
+            g.tick = (it, p) =>
+            {
+                it.rt.anchoredPosition = home + CardOffset(s);
+                float o = grow * Ease.OutCubic(p), hx = half.x + o, hy = half.y + o;
+                var cc = Fx.Hdr(col, 0.95f * (1 - Ease.InQuad(p)));
+                bars[0].rectTransform.anchoredPosition = new Vector2(0, hy); bars[0].rectTransform.sizeDelta = new Vector2(hx * 2 + wid, wid);
+                bars[1].rectTransform.anchoredPosition = new Vector2(0, -hy); bars[1].rectTransform.sizeDelta = new Vector2(hx * 2 + wid, wid);
+                bars[2].rectTransform.anchoredPosition = new Vector2(-hx, 0); bars[2].rectTransform.sizeDelta = new Vector2(wid, hy * 2 - wid);
+                bars[3].rectTransform.anchoredPosition = new Vector2(hx, 0); bars[3].rectTransform.sizeDelta = new Vector2(wid, hy * 2 - wid);
+                foreach (var b in bars) b.color = cc;
+            };
+        }
+
+        /// <summary>
+        /// The gem-to-card leg of a match hit (heroes.html fxC_orbs): one orb per gem flies to the hero card; five or
+        /// more gather into one bright orb first. A downed hero's orbs are grey. Returns the real time they land.
+        /// </summary>
+        float MatchOrbs(MatchInfo m)
+        {
+            var tk = Tuning<HeroesFxTuning>.I;
+            if (S == null || !tk.orbViaCard || m.pts == null || m.pts.Length == 0 || m.slot < 0 || m.slot >= 5) return -1;
+            var glow = m.alive ? HeroesPalette.Glow(m.c) : tk.orbDeadColour;
+            var to = Card(m.slot) + tk.orbCardOffset;
+            float d0 = tk.orbDelay, fly = tk.orbToCard;
+            if (m.n >= 5)
+            {
+                float g1 = fly * tk.orbMergeAt;
+                foreach (var p in m.pts) Fx.Bolt(FxLayer.Travel, p, m.at, glow, g1, tk.orbGemSize.y, 0, null, FxShape.Dot, tk.orbGemBright, tk.orbGemTrail, d0, true, true);
+                Fx.Bolt(FxLayer.Travel, m.at, to, Color.Lerp(glow, Color.white, 0.3f), fly - g1, tk.orbMergeSize, 0, null, FxShape.Dot, tk.orbGemBright + 1, tk.orbGemTrail + 2, d0 + g1, true, true);
+            }
+            else
+            {
+                float size = m.n >= 4 ? tk.orbGemSize.y : tk.orbGemSize.x;
+                foreach (var p in m.pts) Fx.Bolt(FxLayer.Travel, p, to, glow, fly, size, 0, null, FxShape.Dot, tk.orbGemBright, tk.orbGemTrail, d0, true, true);
+            }
+            float land = d0 + fly; int slot = m.slot, n = m.n; bool alive = m.alive;
+            S.After(land, () => { if (alive) CardPulse(slot, n, glow); else Fx.Glow(FxLayer.Impact, to, glow, tk.pulseGlowSize.x, tk.pulseGlowLife, 1.5f); }, true);
+            return Now + land;
         }
 
         /// <summary>Lights a card's border for a moment (ability ready, buffs landing).</summary>
@@ -107,7 +292,7 @@ namespace Heroes.Presentation
             Board.Reset();
             Numbers.Reset();
             Boss.Reset();
-            foreach (var c in cards) { c.shoveT = c.flashT = c.tintT = c.glowT = 0; }
+            foreach (var c in cards) { c.shoveT = c.flashT = c.tintT = c.glowT = c.flareT = c.downK = 0; c.shoveAge = c.flashAge = c.pulseAge = -1; }
             shown.Snap(G);
             matchesThisFrame.Clear();
             lossStarted = false; lossSeenAt = -1; attackKind = null;
@@ -134,7 +319,12 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ events
 
         /// <summary>A match played this frame, so the boss hit it causes can fly from it.</summary>
-        public struct MatchInfo { public int c, n, slot; public Vector2 at; }
+        public struct MatchInfo
+        {
+            public int c, n, slot; public Vector2 at;
+            /// <summary>Gem centres (play px), whether the colour's hero stands, and when its orbs reach the card (real time, -1 none).</summary>
+            public Vector2[] pts; public bool alive; public float cardAt;
+        }
         readonly List<MatchInfo> matchesThisFrame = new List<MatchInfo>();
         /// <summary>When the current boss attack lands (real time) and the per-card stagger for sweeps.</summary>
         string attackKind; bool lossStarted; float lossSeenAt = -1;
@@ -155,7 +345,10 @@ namespace Heroes.Presentation
                     {
                         var cells = e.Ints("cells"); int c = e.Int("c");
                         Vector2 at = Vector2.zero; if (cells != null && cells.Count > 0) { foreach (var j in cells) at += Cell(j); at /= cells.Count; }
-                        matchesThisFrame.Add(new MatchInfo { c = c, n = e.Int("n"), slot = e.Int("slot"), at = at });
+                        var pts = new Vector2[cells != null ? cells.Count : 0]; for (int i = 0; i < pts.Length; i++) pts[i] = Cell(cells[i]);
+                        var mi = new MatchInfo { c = c, n = Mathf.Max(e.Int("n"), pts.Length), slot = e.Int("slot"), at = at, pts = pts, alive = !e.Has("alive") || e.Bool("alive"), cardAt = -1 };
+                        mi.cardAt = MatchOrbs(mi);   // the gem-to-card leg flies for every match, a downed hero's too (grey)
+                        matchesThisFrame.Add(mi);
                         Board.Match(e);
                         break;
                     }
@@ -167,7 +360,15 @@ namespace Heroes.Presentation
                 case "shuffle": Board.Shuffle(); break;
                 case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
-                case "chain": Numbers.Chain(e.Int("n")); break;
+                case "chain":
+                    {
+                        // heroes.html fxC_chain: S1 for chain 2 and 3, S2 and H1 from 4; the counter bursts from 5 (DamageNumbers)
+                        int n = e.Int("n");
+                        Numbers.Chain(n);
+                        if (n >= 2 && S != null) S.Shake(n >= tk.chainStopFrom ? tk.chainShake.y : tk.chainShake.x);
+                        if (n >= tk.chainStopFrom && S != null) S.HitStop(1);
+                        break;
+                    }
                 case "bosshit": BossHit(e); break;
                 case "hurt": Hurt(e); break;
                 case "guard": { int s = e.Int("slot"); CardGlow(s, tk.guardGlow); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), tk.guardRingFrom, tk.guardRingTo, tk.guardRingLife, tk.guardRingBright); break; }
@@ -288,18 +489,22 @@ namespace Heroes.Presentation
             if (mi >= 0)
             {
                 var m = matchesThisFrame[mi]; matchesThisFrame.RemoveAt(mi);
-                float travel = tk.orbTravel;
-                HoldBoss(travel);
+                // heroes.html: the orbs reach the card first, then a bolt leaves the card for the boss
+                bool viaCard = m.cardAt >= 0 && m.alive;
+                float wait = viaCard ? Mathf.Max(0, m.cardAt - Now) : 0;
+                float travel = viaCard ? tk.cardToBoss : tk.orbTravel;
+                var from = viaCard ? Card(m.slot) + tk.orbCardOffset : m.at;
+                HoldBoss(wait + travel);
                 var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
                 var to = BossCentre + new Vector2(Fx.Rand(tk.orbJitterX.x, tk.orbJitterX.y), Fx.Rand(tk.orbJitterY.x, tk.orbJitterY.y));
-                Fx.Bolt(FxLayer.Travel, m.at, to, glow, travel, tk.orbWidth + tk.orbWidthStep * Mathf.Min(m.n, 6), tk.orbArc * (m.at.x < 540 ? 1 : -1) * 0.5f, () =>
+                Fx.Bolt(FxLayer.Travel, from, to, glow, travel, tk.orbWidth + tk.orbWidthStep * Mathf.Min(m.n, 6), tk.orbArc * (from.x < 540 ? 1 : -1) * 0.5f, () =>
                 {
                     Numbers.BossHit(d, c, big, to);
                     if (Boss.View != null) Boss.View.Hit(d, big, c);
                     Fx.Glow(FxLayer.Impact, to, core, big ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
                     Fx.Emit(FxLayer.Impact, to, Fx.Sparks(core, glow).Count(big ? tk.orbSparksBig : tk.orbSparksSmall));
                     if (big) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }
-                }, FxShape.Glow, tk.orbBright, 8, 0, true, true);
+                }, FxShape.Glow, tk.orbBright, 8, wait, true, true);
             }
             else
             {
@@ -322,12 +527,15 @@ namespace Heroes.Presentation
                 else if (s != attackTarget) delay += Tuning<HeroesFxTuning>.I.guardLag;   // guard: lands on the guard card a beat later
             }
             int w = attackWeight; var from = BossCentre;
+            bool mega = attackKind == "mega" && attackLand > Now;
             HoldHero(s, delay);
             S.After(delay, () =>
             {
-                CardHit(s, w, from);
+                // the rules already applied the hit, so a hero at 0 here was downed by it: DOWN replaces the number
+                bool down = G != null && G.team != null && s < G.team.Length && G.team[s].Hp <= 0;
+                CardHitBlocked(s, w, from, blocked > 0);
                 Rares.Hurt(s, w);
-                Numbers.HeroHit(s, d, blocked, lost, w);
+                Numbers.HeroHitFull(s, d, blocked, lost, w, mega, down);
             }, true);
         }
 
@@ -354,8 +562,18 @@ namespace Heroes.Presentation
         public void LateTick(float dt)
         {
             float rdt = FxClock.RealDt;
-            foreach (var c in cards)
+            var tk = Tuning<HeroesFxTuning>.I;
+            for (int s = 0; s < cards.Length; s++)
             {
+                var c = cards[s];
+                // out on real time, back on the effect clock (frozen in hit-stop and pause)
+                if (c.shoveAge >= 0) { c.shoveAge += c.shoveAge < tk.shoveIn ? rdt : FxClock.Dt; if (c.shoveAge >= tk.shoveTime) c.shoveAge = -1; }
+                if (c.flashAge >= 0) { c.flashAge += rdt; if (c.flashAge > c.flashHold + tk.flashFade + 0.05f) c.flashAge = -1; }
+                if (c.pulseAge >= 0) { c.pulseAge += rdt; if (c.pulseAge > tk.pulseTime) c.pulseAge = -1; }
+                if (c.flareT > 0) c.flareT = Mathf.Max(0, c.flareT - rdt);
+                // a downed card leans and drops over 0.3 s and stands up the same way (heroes.html fxB_cardPose)
+                bool downNow = shown.ready && game != null && G != null && G.team != null && s < G.team.Length && shown.hp[s] <= 0;
+                c.downK = Mathf.MoveTowards(c.downK, downNow ? 1 : 0, rdt / Mathf.Max(0.01f, tk.downPoseTime));
                 if (c.shoveT > 0) c.shoveT = Mathf.Max(0, c.shoveT - rdt);
                 if (c.flashT > 0) c.flashT = Mathf.Max(0, c.flashT - rdt);
                 if (c.tintT > 0) c.tintT = Mathf.Max(0, c.tintT - rdt);

@@ -13,6 +13,7 @@ namespace Heroes.VFX
         public float[] shake = { 0f, 9f, 14f, 26f, 35f, 46f, 52f };
         [Tooltip("Shake decay, canvas px per second.")] public float shakeDecay = 115f;
         [Tooltip("Frames a directional shake leans along its push before going random.")] public int shakeLeanFrames = 2;
+        [Tooltip("Share of the shake used while it leans along its push (heroes.html: 60%).")] [Range(0, 1)] public float shakeLean = 0.6f;
 
         [Header("Hit-stop (seconds), tiers H0 to H5")]
         public float[] hitStop = { 0f, 0.033f, 0.06f, 0.09f, 0.12f, 0.14f };

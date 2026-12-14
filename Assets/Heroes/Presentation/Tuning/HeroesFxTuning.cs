@@ -10,7 +10,7 @@ namespace Heroes.Presentation
     {
         [Header("Card hit")]
         [Tooltip("Canvas pixels a card shoves for a light, normal and heavy hit.")] public Vector3 shovePx = new Vector3(8, 16, 26);
-        [Tooltip("Seconds the shove takes to settle.")] public float shoveTime = 0.18f;
+        [Tooltip("Seconds the whole shove lasts: out in shoveIn, then a squared fall back (heroes.html: 300 ms).")] public float shoveTime = 0.3f;
         [Tooltip("Degrees a card tilts on a heavy hit.")] public float tiltDeg = 4;
         [Tooltip("Seconds of white flash for a normal and a heavy hit (light hits do not flash).")] public Vector2 flashTime = new Vector2(1 / 60f, 2 / 60f);
         [Tooltip("Seconds of red tint for a light, normal and heavy hit.")] public Vector3 tintTime = new Vector3(0.12f, 0.2f, 0.3f);
@@ -20,6 +20,54 @@ namespace Heroes.Presentation
         [Tooltip("Glow size for a normal and a heavy hit.")] public Vector2 hitGlowSize = new Vector2(260, 380);
         public float hitGlowWhite = 0.5f, hitGlowLife = 0.18f, hitGlowBright = 2.5f;
         [Tooltip("Seconds of border glow that read as full.")] public float borderGlowFull = 0.5f;
+
+        [Header("Card hit, part 9 (heroes.html fxB_cardPose)")]
+        [Tooltip("Seconds the shove takes to reach full size. This part runs on real time, so a hit-stop holds the card at full shove.")] public float shoveIn = 0.05f;
+        [Tooltip("Shove and tilt are multiplied by this when a shield took part of the hit.")] [Range(0, 1)] public float shieldShove = 0.5f;
+        [Tooltip("Seconds the white flash fades after its full frames.")] public float flashFade = 0.08f;
+        [Tooltip("White amount at the start of the flash fade.")] [Range(0, 1)] public float flashFadeFrom = 0.6f;
+        [Tooltip("Seconds a heavy hit's crack stays on the card.")] public float crackLife = 0.4f;
+        [Tooltip("Seconds the crack takes to run from the top of the card to the bottom.")] public float crackGrow = 0.08f;
+        [Tooltip("Canvas pixels: width of the bright crack line and of its dark edge.")] public Vector2 crackWidth = new Vector2(5, 11);
+        public Color crackColour = new Color(1f, 0.89f, 0.85f);
+        public Color crackDark = new Color(0.05f, 0.03f, 0.05f, 0.85f);
+        public float crackBright = 2.5f;
+        [Tooltip("How far the crack zigzags sideways, as a share of the card width.")] public float crackWander = 0.42f;
+
+        [Header("Downed card pose")]
+        [Tooltip("Degrees a downed card leans (heroes.html: 8).")] public float downTilt = 8;
+        [Tooltip("Canvas pixels a downed card drops.")] public float downDrop = 17;
+        [Tooltip("Seconds a card takes to fall into the down pose, and to stand up again.")] public float downPoseTime = 0.3f;
+
+        [Header("Match orbs: gems to the hero card")]
+        [Tooltip("Off: match hits fly straight from the gems to the boss, as before part 9.")] public bool orbViaCard = true;
+        [Tooltip("Seconds after the match before the orbs leave the gems.")] public float orbDelay = 0.03f;
+        [Tooltip("Seconds the orbs fly from the gems to the card (heroes.html: 300 ms).")] public float orbToCard = 0.3f;
+        [Tooltip("Seconds the bolt flies from the card to the boss (heroes.html: 180 ms).")] public float cardToBoss = 0.18f;
+        [Tooltip("Canvas pixels from the card centre where the orbs land (the portrait).")] public Vector2 orbCardOffset = new Vector2(0, 120);
+        [Tooltip("Orb size for a match of 3, and of 4.")] public Vector2 orbGemSize = new Vector2(70, 92);
+        [Tooltip("Size of the one bright orb five or more gems merge into.")] public float orbMergeSize = 150;
+        [Tooltip("Share of the flight spent gathering five or more gems into one orb.")] [Range(0, 1)] public float orbMergeAt = 0.4f;
+        public float orbGemBright = 3f;
+        public int orbGemTrail = 6;
+        [Tooltip("Orb colour for a hero who is down.")] public Color orbDeadColour = new Color(0.53f, 0.58f, 0.67f);
+
+        [Header("Card pulse when the orbs land")]
+        [Tooltip("Seconds of the scale bump CardScale reports.")] public float pulseTime = 0.22f;
+        [Tooltip("Scale bump for a match of 3, 4 and 5 or more (0.04 = 4%).")] public Vector3 pulseScale = new Vector3(0.04f, 0.06f, 0.08f);
+        [Tooltip("Glow size at the landing point for a match of 3, 4 and 5 or more.")] public Vector3 pulseGlowSize = new Vector3(260, 340, 440);
+        public float pulseGlowLife = 0.24f, pulseGlowBright = 3f;
+        [Tooltip("Seconds of card border glow on landing.")] public float pulseBorder = 0.35f;
+        [Tooltip("Seconds the outline ring takes to grow off a card (matches of 4 and up).")] public float pulseRingLife = 0.32f;
+        [Tooltip("Canvas pixels the outline ring grows past the card edge.")] public float pulseRingGrow = 46;
+        [Tooltip("Canvas pixels wide the outline ring is.")] public float pulseRingWidth = 9;
+        public float pulseRingBright = 2.5f;
+        [Tooltip("Seconds of white flare over the card for matches of 5 and up.")] public float pulseFlareLife = 0.42f;
+        [Tooltip("White amount at the start of the flare.")] [Range(0, 1)] public float pulseFlareFrom = 0.5f;
+
+        [Header("Chain feel (heroes.html fxC_chain)")]
+        [Tooltip("Shake tier for chain 2 and 3, and for chain 4 and up.")] public Vector2Int chainShake = new Vector2Int(1, 2);
+        [Tooltip("Chain step from which the chain also hit-stops H1.")] public int chainStopFrom = 4;
 
         [Header("Hit timing")]
         [Tooltip("Seconds between neighbouring cards when a sweep hits the team.")] public float sweepStagger = 0.045f;
