@@ -67,7 +67,12 @@ namespace Heroes.Presentation
             return n;
         }
 
+        // The rules tuning (boosts, shapes, wants, rarities, team-up) is applied here too, so both land before the first scene.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void ApplyAtStart() { var c = I; if (c != null) c.ApplyToLogic(); }
+        static void ApplyAtStart()
+        {
+            var c = I; if (c != null) c.ApplyToLogic();
+            var t = RulesTuning.I; if (t != null) t.ApplyToLogic();
+        }
     }
 }

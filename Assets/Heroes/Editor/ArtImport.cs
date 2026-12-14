@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Heroes.Presentation;
 using UnityEditor;
@@ -6,9 +7,10 @@ using UnityEngine;
 namespace Heroes.Editor
 {
     /// <summary>
-    /// Copies painted hero art from the lane-game-vfx repo (read only, owned by another session) and boss art from
-    /// Art/Bosses into the project, sets sprite import settings and rebuilds Resources/HeroArtLibrary.asset.
-    /// Safe to rerun. Batchmode: -executeMethod Heroes.Editor.ArtImport.Run
+    /// Copies painted hero art from the lane-game-vfx repo (read only, owned by another session, two hero slugs, the
+    /// owner's PC only) into the project, sets sprite import settings and merges Resources/HeroArtLibrary.asset.
+    /// Safe to rerun. Batchmode: -executeMethod Heroes.Editor.ArtImport.Run. On any other machine use the art inbox or
+    /// Heroes/Setup/Rebuild Art Library.
     /// </summary>
     public static class ArtImport
     {
@@ -18,9 +20,11 @@ namespace Heroes.Editor
         const string BossDir = "Assets/Heroes/Art/Bosses";
         const string LibPath = "Assets/Heroes/Resources/HeroArtLibrary.asset";
         static readonly string[] HeroSlugs = { "vessa-coalheart", "thorne-mossback" };
-        static readonly string[] Opaque = { "bg", "cutin", "splash" };
 
-        [MenuItem("Heroes/Setup/Import Art")]
+        [MenuItem("Heroes/Setup/Rebuild Art Library (merge, keeps hand-set sprites)")]
+        static void RebuildMenu() { Rebuild(); }
+
+        [MenuItem("Heroes/Setup/Import Art (one-off copy from lane-game-vfx)")]
         public static void Run()
         {
             // 1. copy hero files (only when newer or missing, so reruns are cheap)
@@ -35,12 +39,14 @@ namespace Heroes.Editor
         }
 
         /// <summary>
-        /// Imports whatever art is already in Art/Cutscenes, Art/Portraits and Art/Bosses (sprite settings) and rebuilds the
-        /// library, without copying from lane-game-vfx. An art inbox calls this after routing its files, so inbox hero
-        /// files are never overwritten. Boss slots match docs/boss-chatgpt-messages.md: Art/Bosses/slug/slug.png (bust),
-        /// slug-splash, -cutin, -figure, -fx, -bg, -break.
+        /// Imports whatever art is already in Art/Cutscenes, Art/Portraits and Art/Bosses (sprite settings) and merges it into
+        /// the library, without copying from lane-game-vfx. Boss slots match docs/boss-chatgpt-messages.md:
+        /// Art/Bosses/slug/slug.png (bust), slug-splash, -cutin, -figure, -fx, -bg, -break.
+        /// Merge, never clear: entries and sprites set by hand in the Inspector stay. A folder file goes into its slot when
+        /// the slot is empty, already holds that file, points into Art/Inbox/Replaced, or the file is in routed (files the
+        /// art inbox just moved in, which always win). A hero with only a bust in Art/Portraits gets an entry too.
         /// </summary>
-        public static void Rebuild()
+        public static void Rebuild(params string[] routed)
         {
             Directory.CreateDirectory(BossDir); Directory.CreateDirectory(CutDir); Directory.CreateDirectory(PortraitDir);
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -52,28 +58,52 @@ namespace Heroes.Editor
             // 3. library
             var lib = AssetDatabase.LoadAssetAtPath<HeroArtLibrary>(LibPath);
             if (lib == null) { lib = ScriptableObject.CreateInstance<HeroArtLibrary>(); AssetDatabase.CreateAsset(lib, LibPath); }
-            lib.heroes.Clear(); lib.bosses.Clear();
+            Undo.RecordObject(lib, "Rebuild art library");
+            var fresh = new HashSet<string>();
+            if (routed != null) foreach (var r in routed) if (!string.IsNullOrEmpty(r)) fresh.Add(r.Replace('\\', '/'));
+            int kept = 0;
             foreach (var dir in Directory.GetDirectories(CutDir))
             {
-                var slug = Path.GetFileName(dir);
-                var e = new HeroArtLibrary.Entry { slug = slug };
-                e.bg = Load($"{dir}/{slug}-bg.png"); e.@char = Load($"{dir}/{slug}-char.png"); e.fx = Load($"{dir}/{slug}-fx.png");
-                e.figure = Load($"{dir}/{slug}-figure.png"); e.cutin = Load($"{dir}/{slug}-cutin.png"); e.splash = Load($"{dir}/{slug}-splash.png");
-                e.bust = Load($"{PortraitDir}/{slug}.png");
-                lib.heroes.Add(e);
+                var slug = Path.GetFileName(dir); var d = dir.Replace('\\', '/');
+                var e = EntryFor(lib.heroes, slug);
+                foreach (var slot in HeroArtLibrary.HeroSlots) kept += Merge(e, slot, $"{d}/{slug}-{slot}.png", fresh);
+            }
+            foreach (var file in Directory.GetFiles(PortraitDir, "*.png"))
+            {
+                var slug = Path.GetFileNameWithoutExtension(file);
+                kept += Merge(EntryFor(lib.heroes, slug), "bust", $"{PortraitDir}/{slug}.png", fresh);
             }
             foreach (var dir in Directory.GetDirectories(BossDir))
             {
-                var slug = Path.GetFileName(dir);
-                var e = new HeroArtLibrary.Entry { slug = slug };
-                e.bg = Load($"{dir}/{slug}-bg.png"); e.figure = Load($"{dir}/{slug}-figure.png"); e.broken = Load($"{dir}/{slug}-break.png");
-                e.cutin = Load($"{dir}/{slug}-cutin.png"); e.fx = Load($"{dir}/{slug}-fx.png");
-                e.splash = Load($"{dir}/{slug}-splash.png"); e.bust = Load($"{dir}/{slug}.png");
-                lib.bosses.Add(e);
+                var slug = Path.GetFileName(dir); var d = dir.Replace('\\', '/');
+                var e = EntryFor(lib.bosses, slug);
+                foreach (var slot in HeroArtLibrary.BossSlots) kept += Merge(e, slot, $"{d}/{slug}-{(slot == "broken" ? "break" : slot)}.png", fresh);
+                kept += Merge(e, "bust", $"{d}/{slug}.png", fresh);
             }
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[HeroesArt] library: {lib.heroes.Count} heroes, {lib.bosses.Count} bosses");
+            Debug.Log($"[HeroesArt] library: {lib.heroes.Count} heroes, {lib.bosses.Count} bosses" + (kept > 0 ? $", {kept} hand-set sprites kept over folder files" : ""));
+        }
+
+        static HeroArtLibrary.Entry EntryFor(List<HeroArtLibrary.Entry> list, string slug)
+        {
+            foreach (var x in list) if (x != null && x.slug == slug) return x;
+            var e = new HeroArtLibrary.Entry { slug = slug };
+            list.Add(e);
+            return e;
+        }
+
+        // Returns 1 when a hand-set sprite was kept over the folder file, else 0.
+        static int Merge(HeroArtLibrary.Entry e, string slot, string path, HashSet<string> fresh)
+        {
+            var s = Load(path);
+            if (s == null) return 0;
+            var cur = e.Get(slot);
+            if (cur == null || cur == s || fresh.Contains(path)) { e.Set(slot, s); return 0; }
+            var curPath = AssetDatabase.GetAssetPath(cur);
+            if (string.IsNullOrEmpty(curPath) || curPath.StartsWith(ArtInbox.InboxDir + "/")) { e.Set(slot, s); return 0; }
+            Debug.Log($"[HeroesArt] {e.slug} {slot}: kept the hand-set sprite {curPath}; the folder file {path} is not used. Clear the slot to use it.");
+            return 1;
         }
 
         static void Copy(string from, string to)
@@ -86,18 +116,8 @@ namespace Heroes.Editor
         static void Setup(string path)
         {
             var ti = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (ti == null) return;
-            string name = Path.GetFileNameWithoutExtension(path);
-            bool opaque = false; foreach (var o in Opaque) if (name.EndsWith("-" + o)) opaque = true;
-            bool dirty = ti.textureType != TextureImporterType.Sprite || ti.alphaIsTransparency == opaque || ti.mipmapEnabled || ti.maxTextureSize != 2048;
-            if (!dirty) return;
-            ti.textureType = TextureImporterType.Sprite;
-            ti.spriteImportMode = SpriteImportMode.Single;
-            ti.alphaIsTransparency = !opaque;
-            ti.alphaSource = opaque ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
-            ti.mipmapEnabled = false;
-            ti.maxTextureSize = 2048;
-            ti.textureCompression = TextureImporterCompression.CompressedHQ;
+            if (ti == null || !ArtPostprocessor.NeedsSetup(ti, path)) return;
+            ArtPostprocessor.Apply(ti, path);
             ti.SaveAndReimport();
         }
 

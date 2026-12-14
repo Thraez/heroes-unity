@@ -1,0 +1,166 @@
+using System;
+using UnityEngine;
+using Heroes.Logic;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The rules data in Logic/Data.cs that is not const: boost names and text, spell shape numbers and text, wants text,
+    /// rarity names and costs, the team-up numbers and the boost offer thresholds. Applied at start beside the catalog
+    /// (HeroesCatalog.ApplyAtStart), matched by key. The const values (revive need, piece fuse, mega every 4 and the rest)
+    /// stay locked by the parity rule and are not here. Built from the code by Heroes/Data/Build assets from code defaults
+    /// into Resources/RulesTuning.asset; an asset built that way changes nothing.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Heroes/Rules Tuning", fileName = "RulesTuning")]
+    public sealed class RulesTuning : ScriptableObject
+    {
+        [Serializable]
+        public sealed class Boost
+        {
+            [Tooltip("Rules key. Do not change: it finds the boost.")] public string key;
+            public string name;
+            [TextArea(1, 3)] public string text;
+        }
+
+        [Serializable]
+        public sealed class Shape
+        {
+            [Tooltip("Rules key (square, L, T). Do not change: it finds the shape.")] public string key;
+            public string name;
+            [Tooltip("Short line on the shape card.")] public string shortText;
+            [TextArea(1, 3)] public string text;
+            [Min(0), Tooltip("Heal, as a share of the hero's health (square).")] public double heal;
+            [Min(0), Tooltip("Extra hit, in multiples of attack (L).")] public double hit;
+            [Min(0), Tooltip("Shield on every hero (T).")] public double shield;
+            [Min(0), Tooltip("Moves the boss waits longer (L).")] public int wait;
+        }
+
+        [Serializable]
+        public sealed class Want
+        {
+            [Tooltip("Rules key. Do not change: heroes name it.")] public string key;
+            [Tooltip("Short text on the pick cards.")] public string shortText;
+            [Tooltip("Longer text.")] public string text;
+        }
+
+        [Serializable]
+        public sealed class Rarity
+        {
+            public string name;
+            [Min(0), Tooltip("Team cost. The team budget is 12 (locked).")] public int cost;
+        }
+
+        [Tooltip("Boost offers, matched by key. The order and the effects stay in the rules.")] public Boost[] boosts = new Boost[0];
+        [Tooltip("Spell shapes (Spell shapes switch), matched by key. The cell layout stays in the rules.")] public Shape[] shapes = new Shape[0];
+        [Tooltip("Wants text (Wants switch), matched by key.")] public Want[] wants = new Want[0];
+        [Tooltip("Rarities in order: Common, Rare, Epic, Legendary.")] public Rarity[] rarities = new Rarity[0];
+
+        [Header("Team-up (Team-up switch)")]
+        [Min(0), Tooltip("Extra damage per extra hero firing on the same move, with abilities firing on their own.")] public double teamupAuto;
+        [Min(0), Tooltip("Extra damage per extra hero firing on the same move, with Tap to fire.")] public double teamupTap;
+        [Min(0), Tooltip("Joint finisher hit for three or more heroes, in multiples of attack.")] public double teamupFinisher;
+
+        [Header("Boosts")]
+        [Tooltip("Boss health shares (0 to 1) where a boost is offered. Only as many entries as the rules have are used.")] public double[] boostAt = new double[0];
+
+        static RulesTuning cached; static bool tried;
+        public static RulesTuning I
+        {
+            get
+            {
+                if (cached == null && !tried) { tried = true; cached = Resources.Load<RulesTuning>("RulesTuning"); }
+                return cached;
+            }
+        }
+
+        /// <summary>Forget the cached asset (tests, and after the editor builds it).</summary>
+        public static void ClearCache() { cached = null; tried = false; }
+
+        // The code values, copied before the first write so a rebuild after a tuned play session and the tests can restore them.
+        static RulesTuning snap;
+
+        static void Snapshot()
+        {
+            if (snap != null) return;
+            snap = CreateInstance<RulesTuning>(); snap.hideFlags = HideFlags.HideAndDontSave;
+            snap.ReadLive();
+        }
+
+        /// <summary>Set every field from the code values (the snapshot taken before any tuning was applied).</summary>
+        public void FillFromCode() { Snapshot(); CopyFrom(snap); }
+
+        /// <summary>Write the code values back into the rules data.</summary>
+        public static void RestoreCodeDefaults() { Snapshot(); snap.WriteLive(); }
+
+        /// <summary>Write this asset into the rules data. Entries whose key matches nothing are skipped. Returns how many entries were applied.</summary>
+        public int ApplyToLogic() { Snapshot(); return WriteLive(); }
+
+        void ReadLive()
+        {
+            boosts = new Boost[Data.Boosts.Length];
+            for (int i = 0; i < boosts.Length; i++) { var b = Data.Boosts[i]; boosts[i] = new Boost { key = b.Key, name = b.Name, text = b.Text }; }
+            shapes = new Shape[Data.Shapes.Count]; int n = 0;
+            foreach (var kv in Data.Shapes)
+            {
+                var s = kv.Value;
+                shapes[n++] = new Shape { key = kv.Key, name = s.Name, shortText = s.Short, text = s.Text, heal = s.Heal, hit = s.Hit, shield = s.Shield, wait = s.Wait };
+            }
+            wants = new Want[Data.Wants.Count]; n = 0;
+            foreach (var kv in Data.Wants) wants[n++] = new Want { key = kv.Key, shortText = kv.Value.Short, text = kv.Value.Text };
+            rarities = new Rarity[Data.Rar.Length];
+            for (int i = 0; i < rarities.Length; i++) rarities[i] = new Rarity { name = Data.Rar[i].Name, cost = Data.Rar[i].Cost };
+            teamupAuto = Data.TeamupAuto; teamupTap = Data.TeamupTap; teamupFinisher = Data.TeamupFinisher;
+            boostAt = (double[])Data.BoostAt.Clone();
+        }
+
+        int WriteLive()
+        {
+            int n = 0;
+            if (boosts != null)
+                foreach (var b in boosts)
+                {
+                    if (b == null) continue;
+                    foreach (var d in Data.Boosts) if (d.Key == b.key) { d.Name = b.name; d.Text = b.text; n++; break; }
+                }
+            if (shapes != null)
+                foreach (var s in shapes)
+                {
+                    if (s == null || s.key == null || !Data.Shapes.TryGetValue(s.key, out var d)) continue;
+                    d.Name = s.name; d.Short = s.shortText; d.Text = s.text; d.Heal = s.heal; d.Hit = s.hit; d.Shield = s.shield; d.Wait = s.wait; n++;
+                }
+            if (wants != null)
+                foreach (var w in wants)
+                {
+                    if (w == null || w.key == null || !Data.Wants.TryGetValue(w.key, out var d)) continue;
+                    d.Short = w.shortText; d.Text = w.text; n++;
+                }
+            if (rarities != null)
+                for (int i = 0; i < rarities.Length && i < Data.Rar.Length; i++)
+                {
+                    if (rarities[i] == null) continue;
+                    Data.Rar[i].Name = rarities[i].name; Data.Rar[i].Cost = rarities[i].cost; n++;
+                }
+            Data.TeamupAuto = teamupAuto; Data.TeamupTap = teamupTap; Data.TeamupFinisher = teamupFinisher;
+            if (boostAt != null) for (int i = 0; i < boostAt.Length && i < Data.BoostAt.Length; i++) Data.BoostAt[i] = boostAt[i];
+            return n;
+        }
+
+        void CopyFrom(RulesTuning o)
+        {
+            boosts = new Boost[o.boosts.Length];
+            for (int i = 0; i < boosts.Length; i++) { var b = o.boosts[i]; boosts[i] = new Boost { key = b.key, name = b.name, text = b.text }; }
+            shapes = new Shape[o.shapes.Length];
+            for (int i = 0; i < shapes.Length; i++)
+            {
+                var s = o.shapes[i];
+                shapes[i] = new Shape { key = s.key, name = s.name, shortText = s.shortText, text = s.text, heal = s.heal, hit = s.hit, shield = s.shield, wait = s.wait };
+            }
+            wants = new Want[o.wants.Length];
+            for (int i = 0; i < wants.Length; i++) { var w = o.wants[i]; wants[i] = new Want { key = w.key, shortText = w.shortText, text = w.text }; }
+            rarities = new Rarity[o.rarities.Length];
+            for (int i = 0; i < rarities.Length; i++) rarities[i] = new Rarity { name = o.rarities[i].name, cost = o.rarities[i].cost };
+            teamupAuto = o.teamupAuto; teamupTap = o.teamupTap; teamupFinisher = o.teamupFinisher;
+            boostAt = (double[])o.boostAt.Clone();
+        }
+    }
+}
