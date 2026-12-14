@@ -58,7 +58,8 @@ namespace Heroes.Presentation
         // seconds from the hit to the end of the beat (FX_T end minus hit)
         static float Tail(string kind)
         {
-            switch (kind) { case "strike": return 0.36f; case "sweep": return 0.42f; case "frost": return 0.5f; case "slash": return 0.54f; case "silence": return 0.43f; case "drain": return 0.7f; case "mega": return 0.8f; case "fizzle": return 0.25f; default: return 0.2f; }
+            var t = Tuning<BossStageTuning>.I;
+            switch (kind) { case "strike": return t.tailStrike; case "sweep": return t.tailSweep; case "frost": return t.tailFrost; case "slash": return t.tailSlash; case "silence": return t.tailSilence; case "drain": return t.tailDrain; case "mega": return t.tailMega; case "fizzle": return t.tailFizzle; default: return t.tailOther; }
         }
 
         string FlightLabel()
@@ -323,6 +324,7 @@ namespace Heroes.Presentation
         void UpdateMarker(bool planOn, int tg, bool sweepy, bool locked, BossState b)
         {
             aimOn = false;
+            var tk = Tuning<BossStageTuning>.I;
             // while a beat shows, the marker stays on that attack in Fire; otherwise it shows the next plan
             bool fire = beatOn && HeroesFx.Now < beat.end && beat.kind != "fizzle" && beat.kind != "piece" && !InTransition;
             // a piece turn has no card chosen: only the kind chip shows, above the boss
@@ -336,19 +338,19 @@ namespace Heroes.Presentation
             string state = fire ? "fire" : locked ? "lock" : "watch";
             if (state != markState) { markState = state; markStateAt = HeroesFx.Now; }
             float el = HeroesFx.Now - markStateAt;
-            Vector2 c = pieceTurn ? fx.BossCentre + new Vector2(0, 260) : row ? new Vector2(540, 325) : HeroesFx.Card(target);
-            Vector2 half = row ? new Vector2(505, 245) : new Vector2(105, 245);
+            Vector2 c = pieceTurn ? fx.BossCentre + new Vector2(0, tk.pieceChipRise) : row ? tk.rowCentre : HeroesFx.Card(target);
+            Vector2 half = row ? tk.rowHalf : tk.cardHalf;
             markerLast = c; markerHalf = half; markerLastAt = HeroesFx.Now;
             // Lock closes 6 px over 120 ms and pulses at 3 Hz; Fire snaps in over 80 ms (HTML fxDrawMarker)
-            float inset = state == "watch" ? 0 : state == "lock" ? -6 * Mathf.Min(1, el / 0.12f) : -6 - 2 * Mathf.Min(1, el / 0.08f);
-            float pulse = state == "lock" ? 1 + 0.03f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6) : 1;
-            marker.anchoredPosition = pieceTurn ? c : Vector2.Lerp(marker.anchoredPosition == Vector2.zero ? c : marker.anchoredPosition, c, 0.35f);
+            float inset = state == "watch" ? 0 : state == "lock" ? -tk.lockInset * Mathf.Min(1, el / tk.lockClose) : -tk.lockInset - tk.fireExtraInset * Mathf.Min(1, el / tk.fireSnap);
+            float pulse = state == "lock" ? 1 + tk.lockPulse * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6) : 1;
+            marker.anchoredPosition = pieceTurn ? c : Vector2.Lerp(marker.anchoredPosition == Vector2.zero ? c : marker.anchoredPosition, c, tk.follow);
             marker.localScale = Vector3.one * pulse;
             // alpha: Watch is dim, Lock and Fire full, and a Fire fades out after the hit
-            float a = state == "watch" && !pieceTurn ? 0.4f : 1f;
-            if (fire && HeroesFx.Now > beat.hit) a *= Mathf.Clamp01(1 - (HeroesFx.Now - beat.hit) / Mathf.Max(0.05f, beat.end - beat.hit));
+            float a = state == "watch" && !pieceTurn ? tk.watchAlpha : 1f;
+            if (fire && HeroesFx.Now > beat.hit) a *= Mathf.Clamp01(1 - (HeroesFx.Now - beat.hit) / Mathf.Max(tk.fireFadeMin, beat.end - beat.hit));
             var col = Fx.Hdr(View.pal.accent, pieceTurn ? 0 : a);
-            float arm = 46, th = state == "watch" ? 5 : 8;
+            float arm = tk.armLength, th = state == "watch" ? tk.armThickWatch : tk.armThick;
             for (int k = 0; k < 4; k++)
             {
                 float sx = (k & 1) == 0 ? -1 : 1, sy = (k & 2) == 0 ? -1 : 1;
@@ -359,12 +361,12 @@ namespace Heroes.Presentation
                 v.sizeDelta = new Vector2(th, arm); v.anchoredPosition = corner + vr;
                 corners[k * 2].color = col; corners[k * 2 + 1].color = col;
                 var ch = cores[k * 2].rectTransform; var cv = cores[k * 2 + 1].rectTransform;
-                ch.sizeDelta = new Vector2(arm, 2); ch.anchoredPosition = corner + hr;
-                cv.sizeDelta = new Vector2(2, arm); cv.anchoredPosition = corner + vr;
+                ch.sizeDelta = new Vector2(arm, tk.coreThick); ch.anchoredPosition = corner + hr;
+                cv.sizeDelta = new Vector2(tk.coreThick, arm); cv.anchoredPosition = corner + vr;
                 var wc = state == "watch" || pieceTurn ? new Color(1, 1, 1, 0) : Fx.Hdr(Color.white, a);
                 cores[k * 2].color = wc; cores[k * 2 + 1].color = wc;
                 // a mega doubles the brackets: a second pass 12 px out
-                var corner2 = new Vector2(sx * (half.x + inset + 12), sy * (half.y + inset + 12));
+                var corner2 = new Vector2(sx * (half.x + inset + tk.megaPassGap), sy * (half.y + inset + tk.megaPassGap));
                 var h2 = corners2[k * 2].rectTransform; var v2 = corners2[k * 2 + 1].rectTransform;
                 h2.sizeDelta = new Vector2(arm, th); h2.anchoredPosition = corner2 + hr;
                 v2.sizeDelta = new Vector2(th, arm); v2.anchoredPosition = corner2 + vr;
@@ -376,34 +378,34 @@ namespace Heroes.Presentation
                 : b.Kind == "mega" ? b.D.Mega.Name : char.ToUpperInvariant(b.Kind[0]) + b.Kind.Substring(1);
             chip.text = (state == "lock" ? "NEXT  " : "") + kind.ToUpperInvariant();
             bool dim = state == "watch" && !pieceTurn;
-            chip.color = dim ? new Color(1, 1, 1, 0.6f) : Color.Lerp(View.pal.accent, Color.white, 0.5f) * new Color(1, 1, 1, a);
+            chip.color = dim ? new Color(1, 1, 1, tk.chipDimAlpha) : Color.Lerp(View.pal.accent, Color.white, 0.5f) * new Color(1, 1, 1, a);
             // under the card: above it sits the next-gem preview pill
-            var chipAt = pieceTurn ? Vector2.zero : new Vector2(0, -(half.y + 36));
-            chip.rectTransform.anchoredPosition = chipAt + new Vector2(22, 0);
-            float pw = Mathf.Min(900, chip.preferredWidth) + 78;
-            chipBack.rectTransform.sizeDelta = new Vector2(pw, 50); chipBack.rectTransform.anchoredPosition = chipAt;
-            chipBack.color = new Color(0.05f, 0.04f, 0.08f, 0.9f * a);
+            var chipAt = pieceTurn ? Vector2.zero : new Vector2(0, -(half.y + tk.chipBelow));
+            chip.rectTransform.anchoredPosition = chipAt + new Vector2(tk.chipTextShift, 0);
+            float pw = Mathf.Min(tk.chipMaxWidth, chip.preferredWidth) + tk.chipPad;
+            chipBack.rectTransform.sizeDelta = new Vector2(pw, tk.chipHeight); chipBack.rectTransform.anchoredPosition = chipAt;
+            chipBack.color = new Color(0.05f, 0.04f, 0.08f, tk.chipBackAlpha * a);
             chipIcon.sprite = IconFor(kindKey, out float fill);
-            chipIcon.rectTransform.sizeDelta = Vector2.one * (isMega && !fire && !pieceTurn ? 46 : 34);
+            chipIcon.rectTransform.sizeDelta = Vector2.one * (isMega && !fire && !pieceTurn ? tk.iconSizeMega : tk.iconSize);
             chipIcon.type = fill < 1 ? Image.Type.Filled : Image.Type.Simple;
             if (fill < 1) { chipIcon.fillMethod = Image.FillMethod.Radial360; chipIcon.fillOrigin = 2; chipIcon.fillAmount = fill; }
             chipIcon.rectTransform.localRotation = Quaternion.Euler(0, 0, fill < 1 ? fill * 180f : 0);
-            chipIcon.rectTransform.anchoredPosition = chipAt + new Vector2(-pw / 2 + 28, 0);
-            chipIcon.color = Color.Lerp(View.pal.accent, Color.white, 0.3f) * new Color(1, 1, 1, dim ? 0.6f : a);
+            chipIcon.rectTransform.anchoredPosition = chipAt + new Vector2(-pw / 2 + tk.iconInset, 0);
+            chipIcon.color = Color.Lerp(View.pal.accent, Color.white, 0.3f) * new Color(1, 1, 1, dim ? tk.chipDimAlpha : a);
             // the moves left before the mega, dark on the star
             bool num = isMega && !fire && !pieceTurn;
             chipNum.gameObject.SetActive(num);
             if (num) { chipNum.text = b.Timer.ToString(); chipNum.rectTransform.anchoredPosition = chipIcon.rectTransform.anchoredPosition; }
 
             // aim line: dashed at Lock, solid early in Fire; none for a row, a piece or a spike
-            float fireAim = beatOn ? Mathf.Min(0.2f, 0.6f * Mathf.Max(0, beat.hit - beat.t0)) : 0;
+            float fireAim = beatOn ? Mathf.Min(tk.fireAimMax, tk.fireAimShare * Mathf.Max(0, beat.hit - beat.t0)) : 0;
             bool lineFire = fire && !row && HeroesFx.Now < beat.t0 + fireAim + 0.001f;
             bool lineLock = !fire && state == "lock" && !row && !pieceTurn;
             if (lineFire || lineLock)
             {
                 aimOn = true; aimFire = lineFire; aimCol = lineFire ? Color.white : View.pal.accent;
-                aimA = lineFire ? 1 : 0.8f;
-                aimTo = c + new Vector2(0, half.y + 4);
+                aimA = lineFire ? 1 : tk.lockLineAlpha;
+                aimTo = c + new Vector2(0, half.y + tk.aimEndRise);
             }
         }
 
@@ -416,20 +418,21 @@ namespace Heroes.Presentation
         {
             aimRoot.gameObject.SetActive(aimOn);
             if (!aimOn) return;
-            var from = fx.BossCentre + new Vector2(0, -Mathf.Min(170, View.Size * 0.3f));
+            var tk = Tuning<BossStageTuning>.I;
+            var from = fx.BossCentre + new Vector2(0, -Mathf.Min(tk.aimStartMax, View.Size * tk.aimStartShare));
             var d = aimTo - from; float len = d.magnitude; if (len < 1) { aimRoot.gameObject.SetActive(false); return; }
             aimRoot.anchoredPosition = from;
             aimRoot.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
             aimSolid.gameObject.SetActive(aimFire);
-            if (aimFire) { aimSolid.rectTransform.anchoredPosition = Vector2.zero; aimSolid.rectTransform.sizeDelta = new Vector2(len, 4); aimSolid.color = Fx.Hdr(aimCol, aimA); }
-            float crawl = Mathf.Repeat(HeroesFx.Now * 40f, 12f);   // dash 6, gap 6, crawling toward the card
+            if (aimFire) { aimSolid.rectTransform.anchoredPosition = Vector2.zero; aimSolid.rectTransform.sizeDelta = new Vector2(len, tk.aimThick); aimSolid.color = Fx.Hdr(aimCol, aimA); }
+            float crawl = Mathf.Repeat(HeroesFx.Now * tk.dashSpeed, tk.dashPitch);   // dash 6, gap 6, crawling toward the card
             for (int i = 0; i < aimDashes.Length; i++)
             {
-                float x = i * 12f + crawl - 12f;
-                bool show = !aimFire && x >= 0 && x + 6 <= len;
+                float x = i * tk.dashPitch + crawl - tk.dashPitch;
+                bool show = !aimFire && x >= 0 && x + tk.dashLength <= len;
                 aimDashes[i].gameObject.SetActive(show);
                 if (!show) continue;
-                aimDashes[i].rectTransform.anchoredPosition = new Vector2(x, 0); aimDashes[i].rectTransform.sizeDelta = new Vector2(6, 4);
+                aimDashes[i].rectTransform.anchoredPosition = new Vector2(x, 0); aimDashes[i].rectTransform.sizeDelta = new Vector2(tk.dashLength, tk.aimThick);
                 aimDashes[i].color = Fx.Hdr(aimCol, aimA);
             }
         }
