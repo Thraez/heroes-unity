@@ -66,7 +66,6 @@ namespace Heroes.Presentation.Abilities
             float side = home.x < 540 ? -1 : home.x > 540 ? 1 : (i % 2 == 0 ? -1 : 1);
             var p1 = (p0 + land) * 0.5f + new Vector2(side * k.arcBow, k.arcLift);
             float start = k.releaseAt + 0.01f * (i % 5);
-            Color sea = k.sea, foam = k.foam;
             float liftAt = k.liftAt + lag0, liftDone = k.liftDone, lift = k.liftHeight, d0 = k.dropStart, dg = k.dropGrow, sw = k.dropSwell;
             float release = k.releaseAt, landAt = k.landAt, streamSize = k.streamSize, haloScale = k.haloScale, haloAlpha = k.haloAlpha;
             float full = (d0 + dg) * (1 + sw);
@@ -92,30 +91,39 @@ namespace Heroes.Presentation.Abilities
                 return t < landAt;
             }
 
-            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), home, Vector2.one, Fx.Hdr(sea, 0), FxMat.Add(2f), 9f, (it, p) =>
+            // all alpha blended, so a droplet keeps its colour over the bright cut-in band as well as the dark board:
+            // a deep blue halo, the trail, then the drop's blue body with a pale rim on top
+            Color bodyC = k.dropBody, rimC = k.dropRim, haloC = k.dropHalo; float rimA = k.rimAlpha;
+            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), home, Vector2.one, Fx.Hdr(haloC, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 bool on = State(s.t, out var pos, out var size, out _, out var a);
                 it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * size * haloScale;
-                it.img.color = Fx.Hdr(sea, on ? haloAlpha * a : 0);
+                it.img.color = Fx.Hdr(haloC, on ? haloAlpha * a : 0);
             }, 0, true));
 
             for (int q = k.trail; q >= 1; q--)
             {
-                float lag = q * k.trailLag, scale = Mathf.Pow(k.trailShrink, q), fade = 0.85f * (1 - q / (k.trail + 1f));
-                s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.Drop, home, Vector2.one, Fx.Hdr(foam, 0), FxMat.Add(2f), 9f, (it, p) =>
+                float lag = q * k.trailLag, scale = Mathf.Pow(k.trailShrink, q), fade = Mathf.Clamp01(k.trailAlpha - (q - 1) * k.trailFadeStep);
+                s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.DropBody, home, Vector2.one, Fx.Hdr(bodyC, 0), FxMat.Alpha(), 9f, (it, p) =>
                 {
                     float t = s.t - lag;
-                    if (s.t < release || t < start || !State(t, out var pos, out var size, out var rot, out _)) { it.img.color = Fx.Hdr(foam, 0); return; }
+                    if (s.t < release || t < start || !State(t, out var pos, out var size, out var rot, out _)) { it.img.color = Fx.Hdr(bodyC, 0); return; }
                     it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * size * scale; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                    it.img.color = Fx.Hdr(Color.Lerp(sea, foam, 0.4f), fade);
+                    it.img.color = Fx.Hdr(bodyC, fade);
                 }, 0, true));
             }
 
-            s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.Drop, home, Vector2.one, Fx.Hdr(foam, 0), FxMat.Add(2.4f), 9f, (it, p) =>
+            s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.DropBody, home, Vector2.one, Fx.Hdr(bodyC, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 bool on = State(s.t, out var pos, out var size, out var rot, out var a);
                 it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * size; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                it.img.color = Fx.Hdr(Color.Lerp(sea, foam, 0.55f + 0.45f * Mathf.Sin(s.t * 14f + ph)), on ? a : 0);
+                it.img.color = Fx.Hdr(bodyC, on ? a : 0);
+            }, 0, true));
+            s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.DropRim, home, Vector2.one, Fx.Hdr(rimC, 0), FxMat.Alpha(), 9f, (it, p) =>
+            {
+                bool on = State(s.t, out var pos, out var size, out var rot, out var a);
+                it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * size; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
+                it.img.color = Fx.Hdr(rimC, on ? rimA * a * (0.85f + 0.15f * Mathf.Sin(s.t * 14f + ph)) : 0);
             }, 0, true));
         }
 
@@ -129,7 +137,6 @@ namespace Heroes.Presentation.Abilities
             cutAngle = Angle(BezD(c0, c1, c2, 1)) - 90;
             float from = k.crescentAt, hit = 0.9f;
             Vector2 sFrom = k.crescentFrom, sTo = k.crescentTo;
-            Color sea = k.sea, foam = k.foam;
 
             bool State(float t, out Vector2 pos, out Vector2 size, out float rot, out float a)
             {
@@ -141,27 +148,30 @@ namespace Heroes.Presentation.Abilities
                 return t >= from && t < hit;
             }
 
-            for (int e = k.crescentEchoes; e >= 0; e--)
+            // fading copies behind (blue body only), then the head: a solid blue body with foam only on its inner edge
+            Color bodyC = k.crescentBody, foamC = k.crescentFoam; float bodyA = k.crescentBodyAlpha, foamB = k.crescentFoamBright;
+            for (int e = k.crescentEchoes; e >= 1; e--)
             {
-                float lag = e * 0.025f, fade = e == 0 ? 1 : 0.5f / e, shrink = 1 - 0.08f * e; bool head = e == 0;
-                if (e == 0)
+                float lag = e * 0.025f, fade = 0.5f / e, shrink = 1 - 0.08f * e;
+                s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), c0, Vector2.one, Fx.Hdr(bodyC, 0), FxMat.Alpha(), 9f, (it, p) =>
                 {
-                    // the head has a deep blue body under its bright core
-                    s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), c0, Vector2.one, Fx.Hdr(sea, 0), FxMat.Alpha(1.3f), 9f, (it, p) =>
-                    {
-                        bool on = State(s.t, out var pos, out var size, out var rot, out var a);
-                        it.rt.anchoredPosition = pos - (Vector2)(Quaternion.Euler(0, 0, rot) * Vector2.up) * size.y * 0.12f;
-                        it.rt.sizeDelta = size * 1.12f; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                        it.img.color = Fx.Hdr(sea, on ? 0.85f * a : 0);
-                    }, 0, true));
-                }
-                s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), c0, Vector2.one, Fx.Hdr(foam, 0), FxMat.Add(3f), 9f, (it, p) =>
-                {
-                    if (s.t < from || s.t >= hit || !State(s.t - lag, out var pos, out var size, out var rot, out var a)) { it.img.color = Fx.Hdr(foam, 0); return; }
+                    if (s.t < from || s.t >= hit || !State(s.t - lag, out var pos, out var size, out var rot, out var a)) { it.img.color = Fx.Hdr(bodyC, 0); return; }
                     it.rt.anchoredPosition = pos; it.rt.sizeDelta = size * shrink; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                    it.img.color = Fx.Hdr(head ? foam : Color.Lerp(sea, foam, 0.5f), fade * a);
+                    it.img.color = Fx.Hdr(bodyC, bodyA * fade * a);
                 }, 0, true));
             }
+            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), c0, Vector2.one, Fx.Hdr(bodyC, 0), FxMat.Alpha(), 9f, (it, p) =>
+            {
+                bool on = State(s.t, out var pos, out var size, out var rot, out var a);
+                it.rt.anchoredPosition = pos; it.rt.sizeDelta = size; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
+                it.img.color = Fx.Hdr(bodyC, on ? bodyA * a : 0);
+            }, 0, true));
+            s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.CrescentFoam, c0, Vector2.one, Fx.Hdr(foamC, 0), FxMat.Add(foamB), 9f, (it, p) =>
+            {
+                bool on = State(s.t, out var pos, out var size, out var rot, out var a);
+                it.rt.anchoredPosition = pos; it.rt.sizeDelta = size; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
+                it.img.color = Fx.Hdr(foamC, on ? a : 0);
+            }, 0, true));
         }
 
         /// <summary>The wave across the card row: code body, the painted wave from the -fx plate when there is one, foam and a lit front.</summary>
@@ -169,8 +179,11 @@ namespace Heroes.Presentation.Abilities
         {
             float W = k.waveSize.x, H = k.waveSize.y;
             var grp = s.Own(s.S.Group(FxLayer.Impact, new Vector2(k.waveFromX, k.waveY), 9f, null, 0, true));
-            var plate = s.art != null ? HealXSig.PlateWave(s.art.fx, k.plateCrop) : null;
-            var body = KindsBKit.Child(grp.rt, null, new Vector2(-W / 2, 0), new Vector2(W, H), Fx.Hdr(k.sea, 0), FxMat.Alpha(1.2f));
+            var plate = s.art != null ? HealXSig.PlateWave(s.art.fx, k.plateCrop, k.featherTop, k.featherLead, k.featherTrail, k.featherBottom) : null;
+            // with no painted wave the code wave is drawn taller (bottom kept), so its crest peaks where the painted one would
+            float bh = plate != null ? H : Mathf.Max(H, k.noPlateHeight), by = (bh - H) / 2;
+            Color bodyC = plate != null ? k.sea : k.noPlateBody;
+            var body = KindsBKit.Child(grp.rt, null, new Vector2(-W / 2, by), new Vector2(W, bh), Fx.Hdr(bodyC, 0), FxMat.Alpha(1.2f));
             body.sprite = HealXSig.WaveBody;
             UnityEngine.UI.Image paint = null, crest = null;
             if (plate != null)
@@ -181,22 +194,22 @@ namespace Heroes.Presentation.Abilities
             }
             else
             {
-                crest = KindsBKit.Child(grp.rt, null, new Vector2(-W / 2, 0), new Vector2(W, H), Fx.Hdr(k.foam, 0), FxMat.Add(2.6f));
+                crest = KindsBKit.Child(grp.rt, null, new Vector2(-W / 2, by), new Vector2(W, bh), Fx.Hdr(k.foam, 0), FxMat.Add(k.crestBright));
                 crest.sprite = HealXSig.WaveFoam;
             }
             var front = KindsBKit.Child(grp.rt, FxShape.Glow, new Vector2(-60, H * 0.22f), new Vector2(300, 460), Fx.Hdr(k.foam, 0), FxMat.Add(2f));
 
             float at = k.waveAt, end = k.waveEnd, fadeLen = k.waveFade, y0 = k.waveY;
-            float bodyA = plate != null ? k.bodyUnderPlate : k.bodyAlpha, plateA = k.plateAlpha;
-            Color sea = k.sea, foam = k.foam;
+            float bodyA = plate != null ? k.bodyUnderPlate : k.bodyAlpha, plateA = k.plateAlpha, crestA = k.crestAlpha;
+            Color foam = k.foam;
             grp.tick = (it, p) =>
             {
                 float t = s.t;
                 float a = t < at ? 0 : Ease.Win(t, at, at + 0.03f) * (1 - Ease.InQuad(Ease.Win(t, end - fadeLen, end)));
                 it.rt.anchoredPosition = new Vector2(FrontX(k, t), y0 + Mathf.Sin(t * 20f) * 6f);
-                body.color = Fx.Hdr(sea, bodyA * a);
+                body.color = Fx.Hdr(bodyC, bodyA * a);
                 if (paint != null) paint.color = new Color(1, 1, 1, plateA * a);
-                if (crest != null) crest.color = Fx.Hdr(foam, a);
+                if (crest != null) crest.color = Fx.Hdr(foam, crestA * a);
                 front.color = Fx.Hdr(foam, 0.55f * a);
             };
         }
@@ -228,7 +241,7 @@ namespace Heroes.Presentation.Abilities
                 foreach (int slot in landSlots)
                 {
                     var top = HeroesFx.CardTop(slot) + new Vector2(0, -55);
-                    Fx.Ring(FxLayer.Impact, top, k.foam, 20, 130, 0.3f, 2.5f, true);
+                    Fx.Ring(FxLayer.Impact, top, k.landRing, 20, 130, 0.3f, 1f, true);   // soft blue, not a white circle on the card
                     var sp = Fx.Sparks(k.foam, k.sea); sp.count = 10; sp.shape = FxShape.Dot; sp.angle = 90; sp.arc = 120; sp.speedMin = 250; sp.speedMax = 600; sp.gravity = 2000; sp.sizeMin = 8; sp.sizeMax = 14; sp.lifeMax = 0.5f;
                     Fx.Emit(FxLayer.Impact, top, sp);
                 }
@@ -264,9 +277,11 @@ namespace Heroes.Presentation.Abilities
                 radius = 80, angle = 90, arc = 30, gravity = -420, noise = 20, shape = FxShape.Dot, intensity = 2.5f,
             }.Cols(k.foam, k.sea);
             Fx.Emit(FxLayer.Impact, c + new Vector2(0, -120), fine);
-            int plus = Mathf.Max(1, Mathf.RoundToInt(k.plusMax * kk));
+            // a few small plus glyphs beside the heal number (left, right, left...), clear of the name at the top
+            int plus = Mathf.Clamp(k.plusCount, 1, Mathf.Max(1, k.plusMax));
             for (int q = 0; q < plus; q++)
-                KindsBKit.Plus(c + new Vector2(Fx.Rand(-50, 50), Fx.Rand(-40, 100)), k.mend, 38 + 10 * kk, 0.5f, 120, 0.05f + q * 0.07f, 2.5f, true);
+                KindsBKit.Plus(c + new Vector2((q % 2 == 0 ? -1 : 1) * k.plusSide, k.plusY + Fx.Rand(-10, 10)), k.mend, k.plusSize, 0.5f, k.plusRise, 0.05f + q * 0.07f, k.plusBright, true);
+            NumberBacking(k, i);
             s.fx.CardGlow(i, 0.5f);
         }
 
@@ -278,9 +293,9 @@ namespace Heroes.Presentation.Abilities
             var g = S.Group(FxLayer.Impact, HeroesFx.Card(i), k.fillLife, null, 0, true);
             var water = KindsBKit.Child(g.rt, null, new Vector2(0, -sz.y / 2), new Vector2(sz.x, 0), Fx.Hdr(k.sea, 0), FxMat.Alpha(1.2f));
             water.rectTransform.pivot = new Vector2(0.5f, 0);
-            var sheen = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, new Vector2(sz.x * 1.5f, 120), Fx.Hdr(k.foam, 0), FxMat.Add(1.8f));
-            var line = KindsBKit.Child(g.rt, null, Vector2.zero, new Vector2(sz.x + 8, 10), Fx.Hdr(k.foam, 0), FxMat.Add(2.6f));
-            Color sea = k.sea, foam = k.foam; float level = k.fillLevel, aMax = k.fillAlpha;
+            var sheen = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, new Vector2(sz.x * 1.5f, k.sheenHeight), Fx.Hdr(k.waterline, 0), FxMat.Add(1f));
+            var line = KindsBKit.Child(g.rt, null, Vector2.zero, new Vector2(sz.x, k.waterlineThick), Fx.Hdr(k.waterline, 0), FxMat.Alpha());
+            Color sea = k.sea, lineC = k.waterline; float level = k.fillLevel, aMax = k.fillAlpha, lineA = k.waterlineAlpha, sheenA = k.sheenAlpha;
             g.tick = (it, p) =>
             {
                 float rise = Ease.OutCubic(Ease.Win(p, 0, 0.25f));
@@ -291,10 +306,30 @@ namespace Heroes.Presentation.Abilities
                 float y = -sz.y / 2 + h + Mathf.Sin(it.age * 18f) * 4f;
                 line.rectTransform.anchoredPosition = new Vector2(0, y);
                 line.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(it.age * 11f) * 2.5f);
-                line.color = Fx.Hdr(foam, rise > 0.02f ? fade : 0);
+                line.color = Fx.Hdr(lineC, rise > 0.02f ? lineA * fade : 0);
                 sheen.rectTransform.anchoredPosition = new Vector2(0, y);
-                sheen.color = Fx.Hdr(foam, 0.5f * fade * rise);
+                sheen.color = Fx.Hdr(lineC, sheenA * fade * rise);
             };
+        }
+
+        /// <summary>
+        /// A soft dark disc under card i's heal number while it shows (the number is on the Numbers layer above this one),
+        /// so the green reads on the blue water. Follows the number's own hold, rise and fade from DamageNumbersTuning.
+        /// The number pops when the shown bar's hold ends, about 0.03 s after the wave reaches the card. Real time.
+        /// </summary>
+        static void NumberBacking(HealXTuning k, int i)
+        {
+            var S = FxStage.I; if (S == null) return;
+            var dn = Tuning<DamageNumbersTuning>.I; var h = dn.heal;
+            var at = HeroesFx.Card(i) + h.offset;
+            float life = h.life, rise = h.rise, hold = Mathf.Max(dn.minHold, life - dn.fadeTime);
+            Color col = k.numberBacking; float aMax = k.numberBackingAlpha;
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), at, k.numberBackingSize, Fx.Hdr(col, 0), FxMat.Alpha(), life, (it, p) =>
+            {
+                float out01 = Mathf.Clamp01((it.age - hold) / Mathf.Max(0.01f, life - hold));
+                it.rt.anchoredPosition = at + new Vector2(0, rise * Ease.OutQuad(out01));
+                it.img.color = Fx.Hdr(col, aMax * (1 - out01));
+            }, 0.03f, true);
         }
 
         /// <summary>A crescent of water cutting across a point: sweeps wider along its bulge and fades. Real time.</summary>
@@ -302,22 +337,23 @@ namespace Heroes.Presentation.Abilities
         {
             var S = FxStage.I; if (S == null) return;
             var dir = (Vector2)(Quaternion.Euler(0, 0, rot) * Vector2.up);
-            Color sea = k.sea, foam = k.foam;
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at, size, Fx.Hdr(sea, 0), FxMat.Alpha(1.3f), life, (it, p) =>
-            {
-                float grow = Ease.OutCubic(Ease.Win(p, 0, 0.4f));
-                it.rt.anchoredPosition = at + dir * (90 * grow - size.y * 0.12f);
-                it.rt.sizeDelta = new Vector2(size.x * 1.1f * (0.55f + 0.6f * grow), size.y * 1.15f);
-                it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                it.img.color = Fx.Hdr(sea, 0.8f * Ease.Bump(p, 0.12f));
-            }, delay, true);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at, size, Fx.Hdr(foam, 0), FxMat.Add(3.2f), life, (it, p) =>
+            Color bodyC = k.crescentBody, foamC = k.crescentFoam; float bodyA = k.crescentBodyAlpha, foamB = k.crescentFoamBright;
+            // a solid blue body with foam only on its inner edge, both on the same transform
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at, size, Fx.Hdr(bodyC, 0), FxMat.Alpha(), life, (it, p) =>
             {
                 float grow = Ease.OutCubic(Ease.Win(p, 0, 0.4f));
                 it.rt.anchoredPosition = at + dir * 90 * grow;
                 it.rt.sizeDelta = new Vector2(size.x * (0.55f + 0.6f * grow), size.y);
                 it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                it.img.color = Fx.Hdr(foam, Ease.Bump(p, 0.12f));
+                it.img.color = Fx.Hdr(bodyC, bodyA * Ease.Bump(p, 0.12f));
+            }, delay, true);
+            S.Sprite(FxLayer.Impact, HealXSig.CrescentFoam, at, size, Fx.Hdr(foamC, 0), FxMat.Add(foamB), life, (it, p) =>
+            {
+                float grow = Ease.OutCubic(Ease.Win(p, 0, 0.4f));
+                it.rt.anchoredPosition = at + dir * 90 * grow;
+                it.rt.sizeDelta = new Vector2(size.x * (0.55f + 0.6f * grow), size.y);
+                it.rt.localRotation = Quaternion.Euler(0, 0, rot);
+                it.img.color = Fx.Hdr(foamC, Ease.Bump(p, 0.12f));
             }, delay, true);
         }
 

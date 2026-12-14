@@ -47,7 +47,9 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Setup(true);
             yield return FxShowcase.Fire(Slot);
-            yield return At(0.55f, "p9_h2_lift");        // teardrops up off every Tide gem
+            // teardrops up off every Tide gem, just as they leave: at 0.66 the cut-in band is closing (0.6 to 0.7), so the
+            // board shows round it, and the droplets (Impact layer, above the band) are still near their gems
+            yield return At(0.66f, "p9_h2_lift");
             yield return At(0.78f, "p9_h2_stream");      // droplets mid-arc to the cards, the crescent on its way to the boss
             yield return At(0.93f, "p9_h2_cut");         // the crescent cutting across the boss, drops falling
             yield return At(1.0f, "p9_h2_wave");         // the wave front mid row, the first cards filled blue
