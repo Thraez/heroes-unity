@@ -5,11 +5,12 @@ using UnityEngine;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// stash (Quill Marrow, Stash). Storyboard section 5, FAST column: ink curls gather on her hand with a sly glint; at
-    /// the cut a quill flicks off the card in a quick, thin streak to the boss; a small hit (IF 1 in plum, S3, H1, a few
-    /// ink flecks). The real beat is the pickpocket: the chosen gem's ghost pops up out of its cell, spins, and is
-    /// flicked in a high arc into her card, which winks and stamps "STASHED"; the cell gets a refill glint. With no free
-    /// gem (no <c>cell</c> extra) only the jab plays.
+    /// stash (Quill Marrow, Stash). Storyboard section 5, FAST column: ink curls gather on the hand with a sly glint; at
+    /// the cut a violet quill flies nib first off the card to the boss with an ink trail; a small hit (IF 1 in plum, S3,
+    /// H1, an ink blot with violet stars and ink flecks). The real beat is the pickpocket (part 10, StashSig): the quill
+    /// dives to the chosen gem and draws a violet ink circle round it, the gem lifts and floats into a pocket of ink and
+    /// stars on the card, which stamps "STASHED". The gem bobs there, clearly held, until the stash is placed, then
+    /// drops into its new cell with an ink splash. With no free gem (no <c>cell</c> extra) only the jab plays.
     /// </summary>
     public sealed class Stash : AbilityFx
     {
@@ -49,10 +50,9 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(0.62f, "release"))
             {
-                // the quill: a thin fast streak, no flare to speak of, a flick rather than a shot
+                // the quill: a violet feather thrown nib first with an ink trail, a flick rather than a shot
                 var from = s.CardTop + u.fromOffset;
-                Fx.Ring(FxLayer.Impact, from, u.dusk, u.ringR0, u.ringR1, u.ringLife, u.ringIntensity, true);
-                quill = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss + u.hitOffset, u.gleam, u.quillLife, u.quillWidth, -90, null, FxShape.Spark, u.quillIntensity, 10, 0, true, true));
+                quill = s.Own(StashSig.QuillFlight(from, s.Boss + u.hitOffset, u.quillLife, u));
                 s.S.Shake(1, Vector2.up);
             }
         }
@@ -66,64 +66,18 @@ namespace Heroes.Presentation.Abilities
             s.S.Shake(3, Vector2.up);
             s.S.HitStop(1);
             s.S.PostPulse(0.5f);
-            Fx.Glow(FxLayer.Impact, at, u.gleam, u.hitGlowSize, u.hitGlowLife, u.hitGlowIntensity, 0, u.hitGlowPeak);
-            Fx.Ring(FxLayer.Impact, at, u.dusk, u.hitRingR0, u.hitRingR1, u.hitRingLife, u.hitRingIntensity, true);
+            // the quill's mark: an ink blot with violet stars, under the number so the number reads on dark ink
+            StashSig.BossSplat(at, u);
             var flecks = new FxBurst { count = u.fleckCount, lifeMin = u.fleckLifeMin, lifeMax = u.fleckLifeMax, speedMin = u.fleckSpeedMin, speedMax = u.fleckSpeedMax, sizeMin = u.fleckSizeMin, sizeMax = u.fleckSizeMax, gravity = u.fleckGravity, shape = FxShape.Dot, additive = false, intensity = u.fleckIntensity }.Cols(u.ink, u.fleckInk);
             Fx.Emit(FxLayer.Impact, at, flecks);
 
-            if (!sp.Has("cell")) return;
-            int j = sp.Int("cell");
-            if (j < 0 || j >= 25) return;
-            var cell = HeroesFx.Cell(j);
-            var card = s.CardTop + u.cardOffset;
-            var core = HeroesPalette.Core(s.c);
-            // the lift: a ghost of the gem pops up out of its cell (the board already shows the refill underneath)
-            Fx.Ring(FxLayer.Impact, cell, u.gleam, u.cellRingR0, u.cellRingR1, u.cellRingLife, u.cellRingIntensity, true);
-            Fx.Emit(FxLayer.Impact, cell, Fx.Glints(u.gleam, u.dusk).Count(u.cellGlintCount));
-            const float lift = 0.08f, fly = 0.24f;
-            float peak = Mathf.Max(cell.y, card.y) + u.arcPeak;
-            Vector2 Path(float since)
-            {
-                if (since < lift) return cell + new Vector2(0, u.liftHeight * Ease.OutCubic(since / lift));
-                float arc = Mathf.Clamp01((since - lift) / fly);
-                var a = cell + new Vector2(0, u.liftHeight);
-                var mid = new Vector2((a.x + card.x) / 2, peak);
-                return Vector2.Lerp(Vector2.Lerp(a, mid, arc), Vector2.Lerp(mid, card, arc), arc);
-            }
-            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), cell, Vector2.one * 10, Fx.Hdr(u.dusk, 0), FxMat.Add(u.ghostIntensity), 9f, (it, p) =>
-            {
-                float since = s.SinceImpact;
-                float gone = since > lift + fly ? 0 : 1;
-                it.rt.anchoredPosition = Path(since);
-                it.rt.sizeDelta = Vector2.one * u.ghostSize;
-                it.img.color = Fx.Hdr(u.dusk, u.ghostAlpha * gone);
-            }, 0, true));
-            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Gem), cell, Vector2.one * 10, core, FxMat.Alpha(u.gemMat), 9f, (it, p) =>
-            {
-                float since = s.SinceImpact;
-                float gone = since > lift + fly ? 0 : 1;
-                float arc = Mathf.Clamp01((since - lift) / fly);
-                it.rt.anchoredPosition = Path(since);
-                it.rt.localRotation = Quaternion.Euler(0, 0, -u.gemSpin * Ease.InQuad(arc));
-                it.rt.sizeDelta = Vector2.one * Mathf.Lerp(u.gemSizeStart, u.gemSizeEnd, arc) * (since < lift ? 1 + u.gemPop * Ease.Bump(since / lift, 0.5f) : 1);
-                it.img.color = new Color(core.r, core.g, core.b, gone);
-            }, 0, true));
-            // a sparkle trail behind the flicked gem
-            for (int i = 0; i < u.trailSteps; i++)
-            {
-                float when = lift + fly * (i + 0.5f) / u.trailSteps;
-                s.S.After(when, () => Fx.Emit(FxLayer.Impact, Path(when), Fx.Glints(u.gleam, u.dusk).Count(u.trailGlintCount)), true);
-            }
-            // the catch: the card winks, a ring snaps shut on it, and the word lands
-            s.S.After(lift + fly, () =>
-            {
-                Fx.Glow(FxLayer.Impact, card, u.gleam, u.catchGlowSize, u.catchGlowLife, u.catchGlowIntensity);
-                Fx.Ring(FxLayer.Impact, card, u.dusk, u.catchRingR0, u.catchRingR1, u.catchRingLife, u.catchRingIntensity, true);
-                Fx.Emit(FxLayer.Impact, card, Fx.Glints(u.gleam, u.dusk).Count(u.catchGlintCount));
-                if (s.fx != null) { s.fx.CardGlow(s.slot, u.cardGlow); if (s.fx.Numbers != null) s.fx.Numbers.Pop("STASHED", card + u.wordOffset, u.gleam, u.wordSize, u.wordLife, u.wordRise, u.wordPop); }
-            }, true);
-            // the refill under the old cell gets its own small glint so the swap reads
-            s.S.After(0.1f, () => Fx.Glow(FxLayer.Impact, cell, u.gleam, u.refillGlowSize, u.refillGlowLife, u.refillGlowIntensity), true);
+            int j = sp.Has("cell") ? sp.Int("cell") : -1;
+            bool cell = j >= 0 && j < 25;
+            // the pickpocket: the quill dives to the gem and rings it in violet ink, the gem lifts out and floats to a
+            // pocket of ink and stars on the card, where it waits until the stash is placed (StashSig.Pocket)
+            StashSig.Circle(at, cell ? HeroesFx.Cell(j) : (Vector2?)null, u);
+            if (!cell) return;
+            StashSig.StartPocket(s.fx, s.slot, s.G != null && s.G.stash.HasValue ? s.G.stash.Value : s.c, j, s.preview, s.art != null ? s.art.fx : null);
         }
     }
 }
