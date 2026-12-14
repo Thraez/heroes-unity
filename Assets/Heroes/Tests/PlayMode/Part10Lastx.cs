@@ -55,11 +55,13 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Load(true, 0.45);
             yield return FxShowcase.Fire(4);
-            // both cuts are drawn by 0.66 + 0.05 + 0.08 = 0.79; 0.87 is the still beat, the dusk at its deepest
-            yield return ShotWhen("still", s => !s.impacted && s.t >= 0.87f);
+            // both cuts are drawn by 0.66 + 0.05 + 0.08 = 0.79; 0.84 is inside the still beat (the hit is at 0.9), with a
+            // few frames of margin so the shot cannot be skipped
+            yield return ShotWhen("still", s => !s.impacted && s.t >= 0.84f);
             yield return ShotWhen("open", Open);
-            // closing: the light is three quarters of its height, the rays fading, the big number up
-            yield return ShotWhen("settle", s => s.impacted && s.SinceImpact >= 0.27f);
+            // closing (closeAt 0.22 to 0.42): the light at about 84% of its height, the rays about a third, the dusk
+            // lifting, the big number up; before the end fade starts at timeline 1.26 (0.36 after the hit)
+            yield return ShotWhen("settle", s => s.impacted && s.SinceImpact >= 0.34f);
             yield return FxCapture.Frames(60);
             Assert.Pass();
         }

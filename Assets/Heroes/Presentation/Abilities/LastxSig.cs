@@ -24,7 +24,7 @@ namespace Heroes.Presentation.Abilities
 
         // shape kinds: hard edged body, soft gaussian light, and the lit outer rim of the body
         const int Hard = 0, Soft = 1, Rim = 2;
-        public const float BladeThick = 0.2f, GlowThick = 0.42f, BodyThick = 0.2f, CoreThick = 0.06f;
+        public const float BladeThick = 0.2f, GlowThick = 0.6f, BodyThick = 0.32f, CoreThick = 0.08f;
 
         static readonly Dictionary<string, Sprite> shapes = new Dictionary<string, Sprite>();
 
