@@ -396,13 +396,65 @@ namespace Heroes.Presentation
             if (!awaitingHit || shot == null || e.Int("slot") != shot.slot) return false;
             awaitingHit = false;
             double d = e.Num("d");
+            double hpBefore = fx.shown.bossHp;
             fx.Numbers.BossHit(d, shot.c, true, fx.BossCentre);
             if (fx.Boss.View != null) fx.Boss.View.Hit(d, true, shot.c);
             // a killing hit swaps g.boss in the same frame: drop the old boss's bar to zero now, the death plays after
             if (fx.G.boss.D != fx.shown.bossDef) fx.shown.SetBoss(0, fx.shown.bossMax);
             else fx.shown.SetBoss(fx.G.boss.Hp, fx.G.boss.Max);
             fx.shown.bossHold = 0;
+            double hpAfter = fx.G.boss.D != fx.shown.bossDef ? 0 : fx.G.boss.Hp;
+            BuildHitBar(shot, hpBefore, hpAfter, fx.shown.bossMax, fx.shown.bossDef != null ? fx.shown.bossDef.Name : "");
+            if (shot.kind == "nuke" && shot.sp != null)
+                fx.Numbers.Stamp(shot.sp.Name.ToUpperInvariant(), fx.BossCentre + new Vector2(0, -110), new Color(1f, 0.82f, 0.48f), 38, 0.9f);
             return true;
+        }
+
+        /// <summary>
+        /// A boss bar inside the top letterbox (HTML fin_nkHud): drains from the old to the new HP with a white ghost
+        /// segment, because the HUD bar sits under the letterbox for the whole result.
+        /// </summary>
+        void BuildHitBar(CineShot s, double before, double after, double max, string name)
+        {
+            if (max <= 0) return;
+            const float W = 1000, H = 36; const float X = 40;
+            float y = S.size.y - 60;
+            float dur = s.full ? 0.45f : 0.14f;
+            float elapsed = 0;
+            float Frac(double v) => (float)Math.Max(0, Math.Min(1, v / max));
+            FxItem Bar(Color col, Action<FxItem> each)
+            {
+                var it = s.Own(S.Sprite(FxLayer.Screen, null, new Vector2(X, y), new Vector2(W, H), col, null, 9f, (i, p) =>
+                {
+                    float fade = 1 - Ease.InOutSine(s.Win(1.05f, 1.2f));
+                    each(i);
+                    var c = i.img.color; c.a *= fade; i.img.color = c;
+                }, 0, true));
+                it.rt.pivot = new Vector2(0, 0.5f); it.rt.anchoredPosition = new Vector2(X, y);
+                return it;
+            }
+            float Shown() => Mathf.Lerp(Frac(before), Frac(after), Ease.OutCubic(Mathf.Clamp01(elapsed / dur)));
+            Bar(new Color(0.05f, 0.04f, 0.07f, 0.9f), i => { });   // back plate
+            var ghost = Bar(Color.white, i =>
+            {
+                float hold = Mathf.Clamp01((elapsed - dur) / 0.25f);
+                i.rt.sizeDelta = new Vector2(W * Mathf.Lerp(Frac(before), Frac(after), Ease.OutQuad(hold)), H);
+                i.img.color = new Color(1, 1, 1, 0.85f);
+            });
+            var fill = Bar(new Color(0.9f, 0.2f, 0.2f, 1), i => { elapsed += FxClock.RealDt; i.rt.sizeDelta = new Vector2(W * Shown(), H); });
+            var go = new GameObject("hitBarText", typeof(RectTransform));
+            var rt = (RectTransform)go.transform; rt.SetParent(fill.rt.parent, false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0, 0.5f); rt.anchoredPosition = new Vector2(X, y); rt.sizeDelta = new Vector2(W, H);
+            var tm = go.AddComponent<TextMeshProUGUI>();
+            tm.fontSize = 26; tm.fontStyle = FontStyles.Bold; tm.alignment = TextAlignmentOptions.Center; tm.raycastTarget = false;
+            tm.textWrappingMode = TextWrappingModes.NoWrap; tm.color = Color.white; DamageNumbers.Outline(tm, 0.18f, new Color(0.04f, 0.02f, 0.05f));
+            s.Own(go);
+            var drv = s.Own(S.Sprite(FxLayer.Screen, null, new Vector2(-500, -500), Vector2.one, new Color(0, 0, 0, 0), null, 9f, (i, p) =>
+            {
+                double now = before + (after - before) * Ease.OutCubic(Mathf.Clamp01(elapsed / dur));
+                tm.text = name + "  " + Mathf.CeilToInt((float)Math.Max(0, now)) + " / " + Mathf.RoundToInt((float)max);
+                tm.alpha = 1 - Ease.InOutSine(s.Win(1.05f, 1.2f));
+            }, 0, true));
         }
 
         public void Teamup(GameEvent e)
@@ -463,7 +515,9 @@ namespace Heroes.Presentation
                 s.Own(S.Sprite(FxLayer.Screen, null, Vector2.zero, new Vector2(1400, 230), Color.black, null, 9f, (it, p) =>
                 {
                     float k = Ease.OutCubic(s.Win(0, 0.3f)) * (1 - Ease.InOutSine(s.Win(1.05f, 1.2f)));
-                    float y = top ? S.size.y + 115 - 230 * k : -115 + 230 * k;
+                    // the bottom bar eases down to 120 px for kinds whose result lands on the cards, so the card row stays in view
+                    float h = top || !LandsOnCards(s.kind) ? 230 : Mathf.Lerp(230, 120, Ease.InOutSine(s.Win(0.9f, 1.0f)));
+                    float y = top ? S.size.y + 115 - 230 * k : -115 + h * k;
                     it.rt.anchoredPosition = new Vector2(540, y);
                 }, 0, true));
             }
@@ -616,8 +670,15 @@ namespace Heroes.Presentation
             { "forge", "Rush: free swaps that hit 50% harder" }, { "stash", "Lifts a gem into the stash" },
         };
 
+        static string Fmt(double v) => Math.Abs(v - Math.Round(v)) < 0.005 ? ((long)Math.Round(v)).ToString() : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Kinds whose result plays on the hero cards, so the camera and the bottom bar leave the card row clear.</summary>
+        static bool LandsOnCards(string kind) => kind == "shield" || kind == "selfshield" || kind == "healx" || kind == "rally" || kind == "revive";
+
         static string CapFor(CineShot s)
         {
+            if (s.sp != null && s.kind == "nuke") return "One huge hit: " + Fmt(s.sp.Hit) + "x attack";
+            if (s.sp != null && s.kind == "shield") return "A " + Mathf.RoundToInt((float)s.sp.Pow) + " point shield on every hero";
             if (s.kind != null && Caps.TryGetValue(s.kind, out var c)) return c;
             return s.sp != null && !string.IsNullOrEmpty(s.sp.Text) ? s.sp.Text : "";
         }
@@ -628,7 +689,10 @@ namespace Heroes.Presentation
             // camera: push on the card side through the wind-up, cut to the boss at release, settle at the end
             float push = (s.full ? 0.14f : 0.06f) * Ease.OutCubic(Ease.Win(t, 0, 0.9f)) * (1 - Ease.InOutSine(Ease.Win(t, 1.0f, 1.2f)));
             S.holdZoom = push;
-            S.holdFocus = t < 0.62f ? Vector2.Lerp(S.size / 2, BandCentre, 0.5f) : fx.BossCentre;
+            Vector2 after = fx.BossCentre;
+            // results that land on the cards keep the camera on the card row (HTML focus), 15% toward the boss
+            if (LandsOnCards(s.kind)) after = Vector2.Lerp(new Vector2(540, HeroesFx.Card(s.slot).y), fx.BossCentre, 0.15f);
+            S.holdFocus = t < 0.62f ? Vector2.Lerp(S.size / 2, BandCentre, 0.5f) : after;
             S.vignetteHold = S.feel.cineVignette * Ease.Win(t, 0, 0.3f) * (1 - Ease.Win(t, 1.05f, 1.2f));
             if (t < 0.62f) S.vignetteColor = Color.Lerp(Color.black, s.shadow, 0.8f); else S.vignetteColor = Color.black;
             // slow-motion on the effect clock only (cosmetic particles and items), last part of the wind-up

@@ -136,8 +136,7 @@ namespace Heroes.Presentation.Abilities
                 it.rt.sizeDelta = new Vector2(190, 100) * k;
                 it.img.color = Fx.Hdr(Color.Lerp(Violet, Lilac, 0.4f), Mathf.Clamp01(k) * pulse);
             }, 0, true)));
-            if (s.fx != null && s.fx.Numbers != null)
-                s.fx.Numbers.Pop("x1.5", mark + new Vector2(150, 90), Lilac, 54, 0.5f, 40, 1.5f, FxLayer.Numbers, 0.1f);
+            // the x1.5 chip comes from DamageNumbers.BossHit while hex is on, so no second one here
             Fx.Flash(Violet, 0.18f);
         }
     }
