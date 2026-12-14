@@ -8,7 +8,7 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// A UI graphic whose mesh is built in code by <see cref="build"/>, with per-vertex colour and an optional texture.
-    /// Bulwark uses it for shapes the kit has no sprite for: the tower shield, the stepped sandstone slabs, their gold
+    /// Bulwark uses it for shapes the kit has no sprite for: the tower shield, the broken-topped sandstone slabs, their amber
     /// cracks and the guard link arcs. Its colour tints every vertex, so a fade or a flare is one colour set.
     /// Coordinates are the parent's local space. A copy of the Bark Ward mesh, kept here so the two tracks never share a type.
     /// </summary>
@@ -45,12 +45,13 @@ namespace Heroes.Presentation.Abilities
 
     /// <summary>
     /// The Bulwark payoff pieces (Orrin Stonevow, Sun), drawn in code so they stand without painted art: the tower
-    /// shield (a sandstone face under an arched top, a gold trim with a dark edge, a carved sun compass and glowing gold
-    /// cracks), the stepped sandstone slabs that rise round it (taller on their outer side, like the wall on his -fx
-    /// plate), and the guard link, a short gold arc from his card to a neighbour he protects. When the hero has painted
-    /// plates they are an extra layer: the shield face is the shield cut from his -char plate (its slanted outline mapped
-    /// onto the upright code shield, edges feathered by vertex alpha) and the slab faces sample the cracked sandstone of
-    /// his -fx wall. Bodies are alpha blended; the only additive parts are the soft crack glows, kept near brightness 1.
+    /// shield (a sandstone face with a radial shade under an arched top, a #C8901E rim with a dark edge, a carved sun
+    /// compass and amber cracks), the sandstone slabs that rise round it (broken tops, a stone rim, a soft shadow and
+    /// amber cracks), and the guard link, a short gold arc across the gap from his card to a neighbour he protects, with
+    /// a chevron at the neighbour's end. When the hero has a -char plate, the shield face is the shield cut from it (its
+    /// slanted outline mapped onto the upright code shield, edges feathered by vertex alpha). The slabs no longer sample
+    /// the -fx plate: its baked lemon cracks could not be recoloured, so the slabs are code stone with code cracks.
+    /// Bodies are alpha blended; the only additive parts are the soft crack and link glows, kept at alpha 0.6 or less.
     /// Every piece sits in a container whose origin is its bottom centre, so the caller can move and squash it there.
     /// </summary>
     static class SelfShieldSig
@@ -68,25 +69,56 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ mesh helpers
 
-        /// <summary>A convex polygon as a fan from its centroid, one colour, or a colour per vertex from <paramref name="col"/>.</summary>
-        static void Fan(VertexHelper vh, List<Vector2> poly, Func<Vector2, Color32> col)
+        /// <summary>A star shaped polygon as a fan from <paramref name="mid"/>, a colour per vertex from <paramref name="col"/>.</summary>
+        static void Fan(VertexHelper vh, List<Vector2> poly, Vector2 mid, Func<Vector2, Color32> col)
         {
             if (poly.Count < 3) return;
-            var mid = Vector2.zero; foreach (var p in poly) mid += p; mid /= poly.Count;
             int start = vh.currentVertCount;
             vh.AddVert(mid, col(mid), Vector4.zero);
             foreach (var p in poly) vh.AddVert(p, col(p), Vector4.zero);
             for (int i = 0; i < poly.Count; i++) vh.AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % poly.Count);
         }
 
-        static void Quad(VertexHelper vh, Rect r, Color32 bottom, Color32 top)
+        /// <summary>A convex polygon as a fan from its centroid.</summary>
+        static void Fan(VertexHelper vh, List<Vector2> poly, Func<Vector2, Color32> col)
         {
-            int s = vh.currentVertCount;
-            vh.AddVert(new Vector2(r.xMin, r.yMin), bottom, Vector4.zero);
-            vh.AddVert(new Vector2(r.xMax, r.yMin), bottom, Vector4.zero);
-            vh.AddVert(new Vector2(r.xMax, r.yMax), top, Vector4.zero);
-            vh.AddVert(new Vector2(r.xMin, r.yMax), top, Vector4.zero);
-            vh.AddTriangle(s, s + 1, s + 2); vh.AddTriangle(s, s + 2, s + 3);
+            var mid = Vector2.zero; foreach (var p in poly) mid += p; mid /= Mathf.Max(1, poly.Count);
+            Fan(vh, poly, mid, col);
+        }
+
+        /// <summary>
+        /// The polygon pushed out <paramref name="d"/> px along its corner normals (counter-clockwise order, y up), the
+        /// miter capped at 2.5 d so a sharp broken top does not spike; points are kept at or above <paramref name="floor"/>.
+        /// </summary>
+        static List<Vector2> Grow(List<Vector2> p, float d, float floor, Vector2 shift = default)
+        {
+            int n = p.Count; var r = new List<Vector2>(n);
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = p[(i - 1 + n) % n], b = p[i], c = p[(i + 1) % n];
+                var e1 = (b - a).normalized; var e2 = (c - b).normalized;
+                var n1 = new Vector2(e1.y, -e1.x); var n2 = new Vector2(e2.y, -e2.x);
+                float den = 1 + Vector2.Dot(n1, n2);
+                var off = den > 0.05f ? (n1 + n2) / den * d : (n1 + n2).normalized * d;
+                if (off.magnitude > 2.5f * d) off = off.normalized * 2.5f * d;
+                var q = b + off + shift; if (q.y < floor) q.y = floor;
+                r.Add(q);
+            }
+            return r;
+        }
+
+        /// <summary>A filled polygon with a soft border: <paramref name="inner"/> at full colour fading to nothing at <paramref name="outer"/> (same point count).</summary>
+        static void Halo(VertexHelper vh, List<Vector2> inner, List<Vector2> outer, Vector2 mid, Color32 col)
+        {
+            Fan(vh, inner, mid, _ => col);
+            var clear = new Color32(col.r, col.g, col.b, 0);
+            int s = vh.currentVertCount, n = inner.Count;
+            for (int i = 0; i < n; i++) { vh.AddVert(inner[i], col, Vector4.zero); vh.AddVert(outer[i], clear, Vector4.zero); }
+            for (int i = 0; i < n; i++)
+            {
+                int k = s + i * 2, m = s + ((i + 1) % n) * 2;
+                vh.AddTriangle(k, k + 1, m + 1); vh.AddTriangle(k, m + 1, m);
+            }
         }
 
         /// <summary>
@@ -157,11 +189,26 @@ namespace Heroes.Presentation.Abilities
             return pts.ToArray();
         }
 
+        /// <summary>The crack strokes: a thin dark bed under the amber core (alpha blended, no pale centre line, so it never reads lemon).</summary>
+        static void CrackLines(VertexHelper vh, List<Vector2[]> cracks, float coreHalf, Color32 core, Color32 dark)
+        {
+            foreach (var c in cracks) Line(vh, c, c.Length, coreHalf + 1.5f, dark, 0.6f, 0.3f);
+            foreach (var c in cracks) Line(vh, c, c.Length, coreHalf, core, 1, 0.3f);
+        }
+
+        /// <summary>A single pulse: 0 before <paramref name="at"/>, up to 1 and back down once over <paramref name="len"/> seconds.</summary>
+        public static float Pulse(float t, float at, float len)
+        {
+            if (t < at || len <= 0) return 0;
+            float f = (t - at) / len;
+            return f >= 1 ? 0 : Mathf.Sin(f * Mathf.PI);
+        }
+
         // ------------------------------------------------------------------ the tower shield
 
         /// <summary>
         /// Orrin's tower shield, bottom centre at the container origin. <see cref="Set"/> each frame with the body alpha,
-        /// the trim flare (0 rest, 1 white-gold at the slam) and the crack glow (0..1).
+        /// the rim flare (0 rest, 1 white-gold at the slam) and the crack glow (1 = crackGlowAlpha, more in the slam pulse).
         /// </summary>
         public sealed class Shield
         {
@@ -192,9 +239,9 @@ namespace Heroes.Presentation.Abilities
             {
                 var sh = new Shield { root = Node(parent, "BulwarkShield") };
                 float w = u.shieldSize.x, h = u.shieldSize.y, arch = u.shieldArch, rim = u.shieldTrim, ed = u.shieldEdge;
-                sh.trimRest = u.goldTrim; sh.trimHot = u.goldHot; sh.glowCol = u.crackGlow; sh.glowMax = u.crackGlowAlpha;
+                sh.trimRest = u.shieldRim; sh.trimHot = u.goldHot; sh.glowCol = u.crackGlow; sh.glowMax = u.crackGlowAlpha;
 
-                // dark edge, then the gold trim, then the face: each a slightly smaller arch on top of the last
+                // dark edge, then the rim, then the face: each a slightly smaller arch on top of the last
                 sh.edge = SelfShieldMesh.Make(sh.root, FxMat.Alpha());
                 var edgeCol = C(u.goldDeep);
                 var edgePoly = Outline(w + 2 * (rim + ed), h + rim + ed, arch + (rim + ed) * 0.5f, -(rim + ed));
@@ -203,10 +250,13 @@ namespace Heroes.Presentation.Abilities
                 var trimPoly = Outline(w + 2 * rim, h + rim, arch + rim * 0.5f, -rim);
                 var white = new Color32(255, 255, 255, 255);
                 sh.trim.build = vh => Fan(vh, trimPoly, _ => white);
+                // the face: a radial shade, pale sandstone in the middle to dark sand at the rim (a fan from the centre
+                // blends the two colours along every spoke)
                 sh.face = SelfShieldMesh.Make(sh.root, FxMat.Alpha());
                 var facePoly = Outline(w, h, arch, 0);
-                Color lo = u.sand, hi = u.sandLit;
-                sh.face.build = vh => Fan(vh, facePoly, p => C(Color.Lerp(lo, hi, Mathf.Clamp01(p.y / h))));
+                var faceMid = new Vector2(0, h * 0.5f);
+                Color32 fc = C(u.faceCentre), fe = C(u.faceEdge);
+                sh.face.build = vh => Fan(vh, facePoly, faceMid, p => p == faceMid ? fc : fe);
 
                 bool painted = charPlate != null && charPlate.texture != null;
                 if (painted)
@@ -216,7 +266,7 @@ namespace Heroes.Presentation.Abilities
                     var outer = UnityEngine.Sprites.DataUtility.GetOuterUV(charPlate);
                     Vector2 UV(Vector2 q) => new Vector2(Mathf.Lerp(outer.x, outer.z, q.x), Mathf.Lerp(outer.y, outer.w, q.y));
                     Vector2 bl = UV(u.plateBL), br = UV(u.plateBR), tl = UV(u.plateTL), tr = UV(u.plateTR);
-                    float fe = Mathf.Clamp(u.plateFeather, 0.01f, 0.5f), inset = u.plateInset, pa = u.plateAlpha;
+                    float fe2 = Mathf.Clamp(u.plateFeather, 0.01f, 0.5f), inset = u.plateInset, pa = u.plateAlpha;
                     sh.plate = SelfShieldMesh.Make(sh.root, FxMat.Alpha(), charPlate.texture);
                     sh.plate.build = vh =>
                     {
@@ -230,7 +280,7 @@ namespace Heroes.Presentation.Abilities
                                 float top = ArchTop(px, w, h, arch) - inset;
                                 float py = Mathf.Lerp(inset * 0.5f, top, fy);
                                 var uv = Vector2.Lerp(Vector2.Lerp(bl, br, fx), Vector2.Lerp(tl, tr, fx), fy);
-                                float a = Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Min(fx, 1 - fx) / fe)) * Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Min(fy, 1 - fy) / fe));
+                                float a = Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Min(fx, 1 - fx) / fe2)) * Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Min(fy, 1 - fy) / fe2));
                                 vh.AddVert(new Vector3(px, py), new Color(1, 1, 1, a * pa), new Vector4(uv.x, uv.y));
                             }
                         for (int y = 0; y < ny; y++)
@@ -248,7 +298,7 @@ namespace Heroes.Presentation.Abilities
                 if (!painted)
                 {
                     var rng = new System.Random(u.crackSeed);
-                    bool Inside(Vector2 p) => Mathf.Abs(p.x) < w / 2 - 6 && p.y > 6 && p.y < ArchTop(p.x, w, h, arch) - 6;
+                    bool Inside(Vector2 p) => Mathf.Abs(p.x) < w / 2 - 5 && p.y > 5 && p.y < ArchTop(p.x, w, h, arch) - 5;
                     foreach (float deg in u.crackAngles)
                     {
                         var from = ec + new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad)) * (r1 + u.emblemSpike * 0.3f);
@@ -256,15 +306,13 @@ namespace Heroes.Presentation.Abilities
                         if (c.Length > 1) cracks.Add(c);
                     }
                 }
-                var core = C(u.crackCore); var hot = C(u.crackHot); var dark = C(u.goldDeep);
+                var core = C(u.crackCore); var dark = C(u.goldDeep);
                 var gold = C(u.goldTrim); var goldShade = C(Color.Lerp(u.goldTrim, u.goldDeep, 0.45f));
                 float cw = u.crackWidth * 0.5f;
                 sh.carve = SelfShieldMesh.Make(sh.root, FxMat.Alpha());
                 sh.carve.build = vh =>
                 {
-                    foreach (var c in cracks) Line(vh, c, c.Length, cw + 1.5f, dark, 0.6f, 0.3f);
-                    foreach (var c in cracks) Line(vh, c, c.Length, cw, core, 1, 0.3f);
-                    foreach (var c in cracks) Line(vh, c, c.Length, Mathf.Max(0.8f, cw * 0.35f), hot, 0.4f, 0.3f);
+                    CrackLines(vh, cracks, cw, core, dark);
                     if (painted) return;
                     for (int i = 0; i < 4; i++)
                     {
@@ -296,124 +344,125 @@ namespace Heroes.Presentation.Abilities
                 face.color = new Color(1, 1, 1, a);
                 if (plate != null) plate.color = new Color(1, 1, 1, a);
                 carve.color = new Color(1, 1, 1, a);
-                glow.color = Fx.Hdr(glowCol, a * glowMax * Mathf.Clamp01(glowAmt));
+                glow.color = Fx.Hdr(glowCol, a * Mathf.Clamp01(glowMax * Mathf.Max(0, glowAmt)));
             }
         }
 
-        // ------------------------------------------------------------------ the stepped slabs
+        // ------------------------------------------------------------------ the slabs
 
         /// <summary>
-        /// One sandstone slab, bottom centre at the container origin: three stacked blocks stepping up towards its
-        /// <paramref name="outward"/> side (+1 right, -1 left), each with a dark edge, a gold trim, a face (code sand, or
-        /// the cracked sandstone of the -fx wall) and a lit top. Without a plate two gold cracks run down it.
+        /// One sandstone slab, bottom centre at the container origin: a block with a broken top of four points, higher
+        /// next to the shield and lower on its <paramref name="outward"/> side (+1 right, -1 left), so the wall steps down
+        /// away from the shield. Under it a soft shadow; round its sides and top a dark edge and a stone rim; a sand face
+        /// shaded dark at the foot to sunlit at the top, a sunlit lip along the broken top and two amber cracks with a
+        /// soft additive glow. The bottom has no rim: it stands on the floor.
         /// </summary>
         public sealed class Slab
         {
             public RectTransform root;
-            SelfShieldMesh edge, trim, face, carve, glow;
-            Color trimRest, trimHot, glowCol; float glowMax;
+            SelfShieldMesh shadow, edge, rim, face, carve, glow;
+            Color rimRest, rimHot, glowCol; float glowMax, shadowMax;
 
-            public static Slab Build(RectTransform parent, Vector2 size, float outward, int seed, Sprite fxPlate, SelfShieldTuning u)
+            public static Slab Build(RectTransform parent, Vector2 size, float outward, Vector4 topShares, int seed, SelfShieldTuning u)
             {
                 var sl = new Slab { root = Node(parent, "BulwarkSlab") };
-                sl.trimRest = u.goldTrim; sl.trimHot = u.goldHot; sl.glowCol = u.crackGlow; sl.glowMax = u.crackGlowAlpha;
+                sl.rimRest = u.slabRim; sl.rimHot = Color.Lerp(u.slabRim, u.goldHot, 0.6f); sl.glowCol = u.crackGlow; sl.glowMax = u.crackGlowAlpha; sl.shadowMax = u.slabShadowAlpha;
                 float w = size.x, h = size.y, o = outward >= 0 ? 1 : -1;
-                Rect Tier(float share, float height) => o > 0 ? new Rect(w / 2 - w * share, 0, w * share, h * height) : new Rect(-w / 2, 0, w * share, h * height);
-                var tiers = new[] { Tier(1f, u.slabSteps.x), Tier(u.slabStepWidths.x, u.slabSteps.y), Tier(u.slabStepWidths.y, 1f) };
-                float trimPx = u.slabTrim, edgePx = u.slabEdge, bevel = u.slabBevel;
-                Rect Grow(Rect r, float g) => new Rect(r.xMin - g, r.yMin - g, r.width + 2 * g, r.height + 2 * g);
+                var rng = new System.Random(seed);
+                float J() => (float)(rng.NextDouble() * 2 - 1);
+
+                // the broken top, from the shield side (inner) to the outer side; the two middle points wander a little
+                var shares = new[] { topShares.x, topShares.y, topShares.z, topShares.w };
+                var top = new Vector2[4];
+                for (int i = 0; i < 4; i++)
+                {
+                    float f = i / 3f;                                   // 0 inner edge .. 1 outer edge
+                    float x = o * Mathf.Lerp(-w / 2, w / 2, f);
+                    float sh = shares[i];
+                    if (i == 1 || i == 2) { x += J() * w * 0.07f; sh += J() * u.topJitter; }
+                    top[i] = new Vector2(x, h * Mathf.Clamp(sh, 0.2f, 1f));
+                }
+                // counter-clockwise outline (y up): bottom left, bottom right, then the top from right to left
+                var poly = new List<Vector2> { new Vector2(-w / 2, 0), new Vector2(w / 2, 0) };
+                if (o > 0) for (int i = 3; i >= 0; i--) poly.Add(top[i]);
+                else for (int i = 0; i < 4; i++) poly.Add(top[i]);
+                var mid = new Vector2(0, h * 0.35f);
+
+                float rimPx = u.slabRimWidth, edgePx = u.slabEdge;
+                var rimPoly = Grow(poly, rimPx, 0);
+                var edgePoly = Grow(poly, rimPx + edgePx, 0);
+                var shift = new Vector2(o * u.slabShadowOffset.x, u.slabShadowOffset.y);
+                var shadowIn = Grow(poly, rimPx + edgePx, 0, shift);
+                var shadowOut = Grow(poly, rimPx + edgePx + u.slabShadow, 0, shift);
 
                 var dark = C(u.goldDeep); var white = new Color32(255, 255, 255, 255);
+                sl.shadow = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
+                var black = new Color32(0, 0, 0, 255);
+                sl.shadow.build = vh => Halo(vh, shadowIn, shadowOut, mid + shift, black);
                 sl.edge = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
-                sl.edge.build = vh => { foreach (var r in tiers) Quad(vh, Grow(r, trimPx + edgePx), dark, dark); };
-                sl.trim = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
-                sl.trim.build = vh => { foreach (var r in tiers) Quad(vh, Grow(r, trimPx), white, white); };
+                sl.edge.build = vh => Fan(vh, edgePoly, mid, _ => dark);
+                sl.rim = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
+                sl.rim.build = vh => Fan(vh, rimPoly, mid, _ => white);
 
-                bool painted = fxPlate != null && fxPlate.texture != null;
-                var lit = C(u.sandLit); var lo = C(u.sand); var shade = C(Color.Lerp(u.sand, u.sandDark, 0.35f));
-                if (painted)
+                Color lit = u.sandLit, lo = Color.Lerp(u.sand, u.sandDark, 0.45f);
+                var litLip = C(Color.Lerp(u.sandLit, u.sunWhite, 0.35f));
+                var lip = new Vector2[4];
+                for (int i = 0; i < 4; i++) lip[i] = top[i] + Vector2.down * (u.slabLip * 0.5f + 1);
+                sl.face = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
+                sl.face.build = vh =>
                 {
-                    var outer = UnityEngine.Sprites.DataUtility.GetOuterUV(fxPlate);
-                    var tr = u.slabTexRect;
-                    sl.face = SelfShieldMesh.Make(sl.root, FxMat.Alpha(), fxPlate.texture);
-                    sl.face.build = vh =>
-                    {
-                        foreach (var r in tiers)
-                        {
-                            int s = vh.currentVertCount;
-                            foreach (var p in new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax) })
-                            {
-                                float fx = (p.x + w / 2) / w, fy = p.y / h;
-                                if (o < 0) fx = 1 - fx;   // the left slabs are the right ones mirrored, so the cracks differ
-                                float uu = Mathf.Lerp(outer.x, outer.z, tr.xMin + tr.width * fx), vv = Mathf.Lerp(outer.y, outer.w, tr.yMin + tr.height * fy);
-                                vh.AddVert(p, white, new Vector4(uu, vv));
-                            }
-                            vh.AddTriangle(s, s + 1, s + 2); vh.AddTriangle(s, s + 2, s + 3);
-                        }
-                        // lit top lip of each block, untextured: it reads as the sunlit edge of the step
-                        foreach (var r in tiers) Quad(vh, new Rect(r.xMin, r.yMax - bevel, r.width, bevel), lit, lit);
-                    };
-                }
-                else
-                {
-                    sl.face = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
-                    sl.face.build = vh =>
-                    {
-                        foreach (var r in tiers) Quad(vh, r, shade, lo);
-                        foreach (var r in tiers) Quad(vh, new Rect(r.xMin, r.yMax - bevel, r.width, bevel), lit, lit);
-                    };
-                }
-
-                // cracks: down from the tall outer block and from the low inner block (code only, the plate has its own)
-                var cracks = new List<Vector2[]>();
-                if (!painted)
-                {
-                    var rng = new System.Random(seed);
-                    bool Inside(Vector2 p)
-                    {
-                        if (p.y < 4) return false;
-                        foreach (var r in tiers) if (p.x > r.xMin + 5 && p.x < r.xMax - 5 && p.y < r.yMax - bevel - 3) return true;
-                        return false;
-                    }
-                    var tall = tiers[2];
-                    cracks.Add(Crack(rng, new Vector2(tall.center.x, tall.yMax - bevel - 6), -90 - o * 12, 10, u.crackStep * 0.8f, u.crackJitter, Inside));
-                    var low = tiers[0];
-                    cracks.Add(Crack(rng, new Vector2(-o * w * 0.28f, low.yMax - bevel - 6), -90 + o * 18, 8, u.crackStep * 0.8f, u.crackJitter, Inside));
-                    cracks.RemoveAll(c => c.Length < 2);
-                }
-                var core = C(u.crackCore); var hot = C(u.crackHot); float cw = u.crackWidth * 0.5f;
-                sl.carve = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
-                sl.carve.build = vh =>
-                {
-                    foreach (var c in cracks) Line(vh, c, c.Length, cw + 1.5f, dark, 0.6f, 0.3f);
-                    foreach (var c in cracks) Line(vh, c, c.Length, cw, core, 1, 0.3f);
-                    foreach (var c in cracks) Line(vh, c, c.Length, Mathf.Max(0.8f, cw * 0.35f), hot, 0.4f, 0.3f);
+                    Fan(vh, poly, mid, p => C(Color.Lerp(lo, lit, Mathf.Clamp01(p.y / h))));
+                    Line(vh, lip, 4, u.slabLip * 0.5f, litLip, 0.5f);
                 };
+
+                // two cracks: down from the high point next to the shield, and across the lower outer part
+                var sorted = (Vector2[])top.Clone(); Array.Sort(sorted, (p, q) => p.x.CompareTo(q.x));
+                float TopAt(float x)
+                {
+                    // the broken top's height at x, by straight lines between its points
+                    if (x <= sorted[0].x) return sorted[0].y;
+                    for (int i = 0; i < 3; i++)
+                        if (x <= sorted[i + 1].x) return Mathf.Lerp(sorted[i].y, sorted[i + 1].y, (x - sorted[i].x) / Mathf.Max(0.01f, sorted[i + 1].x - sorted[i].x));
+                    return sorted[3].y;
+                }
+                bool Inside(Vector2 p) => p.y > 4 && Mathf.Abs(p.x) < w / 2 - 4 && p.y < TopAt(p.x) - u.slabLip - 2;
+                var cracks = new List<Vector2[]>
+                {
+                    Crack(rng, new Vector2(top[1].x, top[1].y - u.slabLip - 4), -90 + o * 10, 10, u.crackStep * 0.8f, u.crackJitter, Inside),
+                    Crack(rng, new Vector2(o * w * 0.15f, h * 0.5f), -90 + o * 35, 7, u.crackStep * 0.8f, u.crackJitter, Inside),
+                };
+                cracks.RemoveAll(c => c.Length < 2);
+                var core = C(u.crackCore); float cw = u.crackWidth * 0.5f;
+                sl.carve = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
+                sl.carve.build = vh => CrackLines(vh, cracks, cw, core, dark);
                 float gw = u.crackGlowWidth * 0.5f;
                 sl.glow = SelfShieldMesh.Make(sl.root, FxMat.Add(1f));
                 sl.glow.build = vh => { foreach (var c in cracks) Line(vh, c, c.Length, gw, white, 0, 0.3f); };
-                foreach (var m in new[] { sl.edge, sl.trim, sl.face, sl.carve, sl.glow }) m.SetVerticesDirty();
+                foreach (var m in new[] { sl.shadow, sl.edge, sl.rim, sl.face, sl.carve, sl.glow }) m.SetVerticesDirty();
                 return sl;
             }
 
+            /// <summary>Body alpha, rim flare (0..1) and crack glow (1 = crackGlowAlpha, more in the pulse).</summary>
             public void Set(float alpha, float flare, float glowAmt)
             {
                 var a = Mathf.Clamp01(alpha);
+                shadow.color = new Color(1, 1, 1, a * shadowMax);
                 edge.color = new Color(1, 1, 1, a);
-                var t = Color.Lerp(trimRest, trimHot, Mathf.Clamp01(flare)); t.a = a; trim.color = t;
+                var t = Color.Lerp(rimRest, rimHot, Mathf.Clamp01(flare)); t.a = a; rim.color = t;
                 face.color = new Color(1, 1, 1, a);
                 carve.color = new Color(1, 1, 1, a);
-                glow.color = Fx.Hdr(glowCol, a * glowMax * Mathf.Clamp01(glowAmt));
+                glow.color = Fx.Hdr(glowCol, a * Mathf.Clamp01(glowMax * Mathf.Max(0, glowAmt)));
             }
         }
 
         // ------------------------------------------------------------------ the guard link
 
         /// <summary>
-        /// The guard link: a short gold arc over the card tops from Orrin (<paramref name="a"/>) to a neighbour
-        /// (<paramref name="b"/>), rising <paramref name="rise"/> px at its middle. A soft gold glow under a dark edged gold
-        /// strip with a pale highlight, a stud at each end and a gold clasp at the top. Grows from Orrin's end; a bright
-        /// bead can run along it. Positions are in the parent's local space.
+        /// The guard link: a low gold arc across the gap between Orrin's card (<paramref name="a"/>) and a neighbour's
+        /// (<paramref name="b"/>), rising <paramref name="rise"/> px at its middle: a 6 px gold line with a thin dark edge
+        /// over a soft additive glow, a stud at Orrin's end, a small clasp at the top and a chevron at the neighbour's end
+        /// pointing at the hero it guards. Grows from Orrin's end; a bead of light can run along it. Positions are in the
+        /// parent's local space.
         /// </summary>
         public sealed class Link
         {
@@ -437,8 +486,9 @@ namespace Heroes.Presentation.Abilities
                     float t = (float)i / (ln.pts.Length - 1);
                     ln.pts[i] = (1 - t) * (1 - t) * a + 2 * (1 - t) * t * ctl + t * t * b;
                 }
-                var dark = C(u.goldDeep); var gold = C(u.goldTrim); var hot = C(u.goldHot); var white = new Color32(255, 255, 255, 255);
-                float core = u.linkWidth * 0.5f, ed = u.linkEdge, gw = u.linkGlowWidth * 0.5f, stud = u.linkStud * 0.5f, cl = u.linkClasp * 0.5f;
+                var dark = C(u.goldDeep); var gold = C(u.linkCore); var hot = C(u.goldHot); var white = new Color32(255, 255, 255, 255);
+                float core = u.linkWidth * 0.5f, ed = u.linkEdge, gw = u.linkGlowWidth * 0.5f + core, stud = u.linkStud * 0.5f, cl = u.linkClasp * 0.5f;
+                var chev = u.linkChevron;
                 ln.glow = SelfShieldMesh.Make(ln.root, FxMat.Add(1f));
                 ln.glow.build = vh => Line(vh, ln.cut, ln.count, gw, white, 0);
                 ln.body = SelfShieldMesh.Make(ln.root, FxMat.Alpha());
@@ -447,13 +497,16 @@ namespace Heroes.Presentation.Abilities
                     if (ln.count < 2) return;
                     Line(vh, ln.cut, ln.count, core + ed, dark, 1);
                     Line(vh, ln.cut, ln.count, core, gold, 1);
-                    Line(vh, ln.cut, ln.count, Mathf.Max(1, core * 0.3f), hot, 0.5f);
-                    // studs where the link meets each card (the far one once the arc has reached it)
                     Diamond(vh, ln.pts[0], stud + ed, dark); Diamond(vh, ln.pts[0], stud, gold);
-                    if (ln.grow >= 1) { var e = ln.pts[ln.pts.Length - 1]; Diamond(vh, e, stud + ed, dark); Diamond(vh, e, stud, gold); }
+                    if (ln.grow >= 1)
+                    {
+                        // the chevron at the neighbour's end, along the arc's last direction
+                        var e = ln.pts[ln.pts.Length - 1]; var dir = (e - ln.pts[ln.pts.Length - 3]).normalized;
+                        Chevron(vh, e, dir, chev.x + ed * 2, chev.y * 0.5f + ed * 1.5f, dark);
+                        Chevron(vh, e, dir, chev.x, chev.y * 0.5f, gold);
+                    }
                     if (ln.clasp > 0)
                     {
-                        // the clasp: a small sun compass at the top of the arc, popping in as the arc passes it
                         var m = ln.At(0.5f); float s = cl * ln.clasp;
                         Diamond(vh, m, s + ed, dark); Diamond(vh, m, s, gold); Diamond(vh, m, s * 0.45f, hot);
                     }
@@ -467,6 +520,17 @@ namespace Heroes.Presentation.Abilities
                 int s = vh.currentVertCount;
                 vh.AddVert(c + new Vector2(0, r), col, Vector4.zero); vh.AddVert(c + new Vector2(r * 0.8f, 0), col, Vector4.zero);
                 vh.AddVert(c + new Vector2(0, -r), col, Vector4.zero); vh.AddVert(c + new Vector2(-r * 0.8f, 0), col, Vector4.zero);
+                vh.AddTriangle(s, s + 1, s + 2); vh.AddTriangle(s, s + 2, s + 3);
+            }
+
+            /// <summary>An arrow head centred on <paramref name="c"/> pointing along <paramref name="dir"/>, <paramref name="len"/> long and 2 x <paramref name="half"/> wide, notched at the back.</summary>
+            static void Chevron(VertexHelper vh, Vector2 c, Vector2 dir, float len, float half, Color32 col)
+            {
+                var n = new Vector2(-dir.y, dir.x);
+                var tip = c + dir * len * 0.55f; var back = c - dir * len * 0.45f; var notch = c - dir * len * 0.1f;
+                int s = vh.currentVertCount;
+                vh.AddVert(tip, col, Vector4.zero); vh.AddVert(back + n * half, col, Vector4.zero);
+                vh.AddVert(notch, col, Vector4.zero); vh.AddVert(back - n * half, col, Vector4.zero);
                 vh.AddTriangle(s, s + 1, s + 2); vh.AddTriangle(s, s + 2, s + 3);
             }
 
@@ -490,7 +554,38 @@ namespace Heroes.Presentation.Abilities
                 body.color = new Color(1, 1, 1, a);
                 bool show = beadAt >= 0 && beadAt <= 1 && beadAt <= grow;
                 bead.rectTransform.anchoredPosition = At(beadAt);
-                var bc = bead.color; bc.a = show ? a * Mathf.Sin(Mathf.Clamp01(beadAt) * Mathf.PI) : 0; bead.color = bc;
+                var bc = bead.color; bc.a = show ? a * 0.8f * Mathf.Sin(Mathf.Clamp01(beadAt) * Mathf.PI) : 0; bead.color = bc;
+            }
+        }
+
+        // ------------------------------------------------------------------ the card shake
+
+        /// <summary>
+        /// Shakes a hero card at the slam by adding an offset to its position after the HUD has posed it this frame
+        /// (HeroesGame sets the card position in Update; this runs in LateUpdate). It takes back last frame's offset only
+        /// when the card is still where it left it, so it never drifts whether or not the HUD re-posed the card, and it
+        /// takes the offset back when the payoff is destroyed. The offset comes from <see cref="offset"/> (zero = still).
+        /// </summary>
+        public sealed class CardShake : MonoBehaviour
+        {
+            public RectTransform card;
+            public Func<Vector2> offset;
+            Vector2 applied, lastSet; bool has;
+
+            void LateUpdate()
+            {
+                if (card == null || offset == null) return;
+                var p = card.anchoredPosition;
+                if (has && p == lastSet) p -= applied;
+                applied = offset();
+                p += applied;
+                card.anchoredPosition = p; lastSet = p; has = true;
+            }
+
+            void OnDestroy()
+            {
+                if (card != null && has && card.anchoredPosition == lastSet) card.anchoredPosition -= applied;
+                has = false;
             }
         }
     }
