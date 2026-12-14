@@ -144,4 +144,37 @@ file:line, severity (bug, risk, nit), problem, a concrete failure scenario, sugg
 at in the code; say plainly when there are none in an area.""",
         "docs/part8/sdk-review.md").replace("{model}", MODEL_NAMES[mod]))
 
+    # ---- part 9 review batch (14 Dec): read-only bug reviews of the part 9 code, one small test fix
+    mod = m("opus")
+    REVIEW9 = """Review the part 9 code of this area for bugs a player would hit. Part 9 (docs/part9-plan.md) was built
+by workers who could not run Unity, then fixed twice from screenshots, so nobody has read it for correctness. Area:
+{area}. See what changed with: git log --oneline 3d548d1..HEAD -- {paths} and git diff 3d548d1 HEAD -- {paths}; read the
+code around each change, not only the diff. Look for: null references when art, a hero slot or the boss view is missing;
+effects, GameObjects, meshes, materials, textures or RenderTextures that are created per cast or per frame and never
+destroyed or released; work that allocates every frame; effects that never end, or that keep running after the fight
+ends, on pause, on restart or when the cutscene is skipped by Fast effects; anything that ignores hit-stop, pause or
+Reduced motion; a full-screen flash outside ImpactFrame; coordinates that assume a hero slot or a board size; anything
+that breaks the AGENTS.md rules (Time.timeScale, holding the rules, Logic/ edits); tuning fields that are read nowhere.
+Write {out}: a short intro, then one table with columns file:line, severity (bug, risk, nit), problem, a concrete
+failure scenario, suggested fix (specific enough for another worker to apply without design work). Only findings you
+can point at in the code; say plainly when an area is clean. Sort bugs first."""
+    for key, area, paths in [
+        ("heroes", "the five signature ability payoffs", f"{P}/Abilities/Nuke.cs {P}/Abilities/NukeSig.cs {P}/Abilities/HealX.cs {P}/Abilities/HealXSig.cs {P}/Abilities/Shield.cs {P}/Abilities/ShieldSig.cs {P}/Abilities/Frenzy.cs {P}/Abilities/FrenzySig.cs {P}/Abilities/Ban.cs {P}/Abilities/BanSig.cs"),
+        ("bosses", "the boss stage, the shared telegraph and the four boss views", f"{P}/Boss"),
+        ("juice", "the board effects, the effects director, damage numbers, the effect kit, the fight HUD and the menus", f"{P}/BoardFx.cs {P}/BoardLook.cs {P}/BoardLookGems.cs {P}/HeroesFx.cs {P}/DamageNumbers.cs Assets/Heroes/VFX {P}/HeroesGame.cs {P}/HeroesGame.Hud.cs {P}/HeroesGame.Input.cs {P}/HeroesGame.Flow.cs {P}/Screens"),
+    ]:
+        out = f"docs/part9/review-{key}.md"
+        t[f"review9-{key}"] = dict(batch="review9", kind="audit", model=mod, prompt=auditor(
+            REVIEW9.format(area=area, paths=paths, out=out), out).replace("{model}", MODEL_NAMES[mod]))
+
+    mod = m("sonnet")
+    t["review9-menushots"] = dict(batch="review9", kind="code", model=mod, prompt=worker(
+        """Your job: make the menu screenshots repeatable. The PlayMode test Assets/Heroes/Tests/PlayMode/MenuShots.cs
+captures menu-*.png, but the fight behind the menus starts on a random seed (HeroesGame.seed is 0), so its board and
+the boss's strike target differ between runs and the screenshot diff (Tools/shotdiff) reports changes that are not
+real. Give the fight a fixed seed from the test only (find how other PlayMode tests set a seed, for example
+Part9Soak.cs or FxCapture.cs), without changing how the game picks a seed for a player. Check every menu shot in the
+file is covered, including any that open over a running fight.""",
+        "Assets/Heroes/Tests/PlayMode/MenuShots.cs", MODEL_NAMES[mod]))
+
     return t

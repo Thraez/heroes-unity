@@ -234,7 +234,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["list", "run", "spent"])
     ap.add_argument("tasks", nargs="*", help="task names (see list)")
-    ap.add_argument("--batch", help="run every task in a batch: polish, migrate, audit, smoke")
+    ap.add_argument("--batch", help="run every task in a batch: polish, migrate, audit, review9, smoke")
     ap.add_argument("--model", choices=list(MODEL_NAMES), help="one model for every task (default: each task's own)")
     ap.add_argument("--base", default="main", help="branch or commit the worktrees start from (default main)")
     ap.add_argument("--budget", type=float, default=20.0, help="max US dollars per task (default 20)")
