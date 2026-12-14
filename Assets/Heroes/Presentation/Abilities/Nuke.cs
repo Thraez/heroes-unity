@@ -106,7 +106,7 @@ namespace Heroes.Presentation.Abilities
             NukeSig.FallingEmbers(at, u);
             // last, over every additive piece under it: the gold core, then the dark disc under the number
             NukeSig.FireCore(at, u);
-            NukeSig.NumberBacking(at, u);
+            if (!s.preview) NukeSig.NumberBacking(at, u);   // a Lab preview pops no number
             // result: smoke rolls up off the boss
             s.S.After(0.1f, () =>
             {

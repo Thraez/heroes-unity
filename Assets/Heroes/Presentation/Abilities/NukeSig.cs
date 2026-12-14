@@ -274,12 +274,13 @@ namespace Heroes.Presentation.Abilities
                 float ang = inCone ? fwd + Mathf.Lerp(-u.tongueConeSpread, u.tongueConeSpread, cone > 1 ? (float)i / (cone - 1) : 0.5f) + Fx.Rand(-8, 8)
                                    : fwd + 180 + Fx.Rand(-110, 110);
                 float len = inCone ? Fx.Rand(u.tongueLenMin, u.tongueLenMax) : Fx.Rand(u.tongueBackLenMin, u.tongueBackLenMax);
-                len = Mathf.Min(len, Room(Dir(ang), u) / 1.15f - 30);   // 1.15: the swell below; 30: the root sits off the centre
+                len = Mathf.Min(len, Room(Dir(ang), u) / 1.15f - u.tongueRoot);   // 1.15: the swell below; the root sits off the centre
                 if (len < 40) continue;
                 float w = Fx.Rand(u.tongueWidthMin, u.tongueWidthMax) * (inCone ? 1 : 0.7f);
                 float delay = inCone ? 0 : 0.02f;
-                Color hot = u.fireCoreColour, mid = u.shockColour, end = u.shockEndColour;
-                var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), at + Dir(ang) * 30, new Vector2(1, w), Fx.Hdr(hot, 1), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
+                // orange from the start (not the gold core colour): several overlapping roots added up to white round the core
+                Color hot = u.shockColour, mid = u.heat, end = u.shockEndColour;
+                var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), at + Dir(ang) * u.tongueRoot, new Vector2(1, w), Fx.Hdr(hot, 1), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
                 {
                     float t = it.age;
                     float grow = Ease.OutExpo(t / u.tongueIn);
@@ -339,8 +340,9 @@ namespace Heroes.Presentation.Abilities
         /// <summary>
         /// Burning shards: small jagged 1.8:1 chunks (long side 18 to 34 px) thrown all round from the boss at 250 to 450
         /// px/s that spin and fall under gravity 900. Each is a #FFE0A0 body inside a #FF6A1E glowing edge (the same shape
-        /// drawn a few pixels bigger behind it, additive) at the spawn; the body cools through orange to #3A1408 coal by
-        /// shardCoolTime before its end, and spends that last stretch dark with a #FF5A1A edge, then both fade out.
+        /// drawn a few pixels bigger behind it, additive) from the spawn to shardHotHold (0.45 s: the shards capture at
+        /// 0.45 s still sees them hot); the body then cools through orange to #3A1408 coal by shardCoolTime before its
+        /// end, and spends that last stretch dark with a #FF5A1A edge, then both fade out.
         /// Cool capture (1.0 s of effect clock): every shard is in its dark stretch, and one thrown at vertical speed vy
         /// sits vy - 450 px from where it started, so every one thrown slower than 195 px/s upward is below the boss feet
         /// (255 px under the centre).
@@ -352,7 +354,7 @@ namespace Heroes.Presentation.Abilities
             var shape = JaggedShard();
             for (int i = 0; i < n; i++)
             {
-                // all thrown up and out, so they arc back down near the boss or leave by the sides instead of raining on the board
+                // thrown all round, slowly, so gravity pulls most of them down past the boss feet while they cool
                 float ang = Fx.Rand(u.shardAngleMin, u.shardAngleMax);
                 float spd = Fx.Rand(u.shardSpeedMin, u.shardSpeedMax);
                 var v = Dir(ang) * spd;
@@ -363,6 +365,7 @@ namespace Heroes.Presentation.Abilities
                 float rot0 = Fx.Rand(0, 360), spin = Fx.Rand(-u.shardSpin, u.shardSpin);
                 Color hot = u.shardHotColour, mid = u.shardRimHot, cold = u.coalColour, rimHot = u.shardRimHot, rim = u.shardRimColour; float g = u.shardGravity;
                 float coolAt = Mathf.Max(0.05f, life - u.shardCoolTime);   // fully coal from here
+                float hotTo = Mathf.Min(u.shardHotHold, coolAt - 0.05f);   // #FFE0A0 until here
                 float fadeFrom = Mathf.Max(0, life - u.shardRimFade);
                 // the root is the edge glow (drawn first, so behind); the body and the halo are its children, over it
                 var it0 = S.Sprite(FxLayer.Impact, shape, p0, rimSize, Fx.Hdr(rimHot, 1), FxMat.Add(u.shardRimIntensity), life, null);
@@ -378,7 +381,7 @@ namespace Heroes.Presentation.Abilities
                     it.rt.anchoredPosition = p0 + v * t + new Vector2(0, -0.5f * g * t * t);
                     it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + spin * t);
                     float a = 1 - Ease.InQuad(Mathf.Clamp01((t - fadeFrom) / Mathf.Max(0.01f, life - fadeFrom)));
-                    float c = Mathf.Clamp01(t / coolAt);   // 0 at the spawn, 1 once fully coal
+                    float c = Mathf.Clamp01((t - hotTo) / Mathf.Max(0.05f, coolAt - hotTo));   // 0 while hot, 1 once fully coal
                     bim.color = Fx.Hdr(Cool(hot, mid, cold, c, 0.3f, 1f), a);
                     it.img.color = Fx.Hdr(Color.Lerp(rimHot, rim, c), a);
                     him.color = Fx.Hdr(Color.Lerp(hot, mid, Mathf.Clamp01(c * 2)), (1 - Ease.OutQuad(c)) * 0.6f);

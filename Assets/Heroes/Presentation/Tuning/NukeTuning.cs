@@ -104,7 +104,7 @@ namespace Heroes.Presentation
 
         [Header("Part 9: bolt heat underlay and ember trail")]
         [Tooltip("Unused since the part 9 round 3 fix (the underlay is the tapered sleeve now).")] public float boltUnderSize = 360;
-        [Tooltip("Brightness of the heat bolt (additive); its alpha 0.9 is folded in here, and above about 1.2 the orange clips to yellow.")] public float boltUnderIntensity = 0.9f;
+        [Tooltip("Unused since the part 9 round 3 fix (the sleeve uses sleeveIntensity).")] public float boltUnderIntensity = 0.9f;
         [Tooltip("Colour of the heat bolt under the hot core and of the sleeve.")] public Color boltUnderColour = new Color(1f, 0.416f, 0f);
         [Tooltip("Unused since the part 9 round 3 fix.")] public int boltUnderTrail = 12;
         [Tooltip("Most length of the heat sleeve stretched behind the bolt head, canvas pixels.")] public float sleeveLength = 460;
@@ -161,7 +161,8 @@ namespace Heroes.Presentation
         public float tongueWidthMax = 170;
         [Tooltip("Seconds a tongue takes to shoot out.")] public float tongueIn = 0.07f;
         [Tooltip("Seconds a tongue is on screen.")] public float tongueLife = 0.42f;
-        public float tongueIntensity = 1.3f;
+        [Tooltip("Brightness of the tongues (additive); kept at 1 since overlapping roots add up.")] public float tongueIntensity = 1f;
+        [Tooltip("Canvas pixels from the boss centre to a tongue's root, out under the edge of the gold core.")] public float tongueRoot = 60;
         [Tooltip("Canvas pixels above the boss centre fire may reach (the boss panel top, under the name and HP bar).")] public float fireRoomUp = 320;
         [Tooltip("Canvas pixels below the boss centre fire may reach (the board starts under it).")] public float fireRoomDown = 270;
         [Tooltip("Canvas pixels each side of the boss centre fire may reach.")] public float fireRoomSide = 520;
@@ -190,6 +191,7 @@ namespace Heroes.Presentation
         [Tooltip("Brightness of the edge glow (additive).")] public float shardRimIntensity = 1f;
         [Tooltip("Seconds at the end of a shard's life the body and edge fade out over.")] public float shardRimFade = 0.2f;
         [Tooltip("Seconds at the end of a shard's life it shows as dark coal with a glowing edge.")] public float shardCoolTime = 0.5f;
+        [Tooltip("Seconds from the spawn a shard stays hot (#FFE0A0 body) before it starts to cool.")] public float shardHotHold = 0.45f;
         [Tooltip("Launch speed, canvas pixels per second.")] public float shardSpeedMin = 250;
         public float shardSpeedMax = 450;
         [Tooltip("Launch directions, degrees (0 right, 90 up); 0 to 360 throws them all round.")] public float shardAngleMin = 0;
