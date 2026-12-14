@@ -58,12 +58,14 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(40);
             // strike: chain in flight (0.28 s), then hook bitten in just after the 2 frame impact frame (0.40 s)
             yield return Attack("strike", 1, (17, "strike_travel"), (24, "strike_bite"));
-            // silence: padlock shut, loops tight, the hero's gem lifted clear above the card on its plum-banded chain (0.83 s,
-            // after the stage's SILENCED ring has gone; the chain and padlock hold to about 0.9 s)
+            // silence: padlock shut, loops tight, the white SILENCED word above the card, the hero's gem lifted clear of it and
+            // of the damage number on the plum chain (0.83 s; the chain and padlock hold to about 0.9 s)
             yield return Attack("silence", 3, (50, "silence_seal"));
-            // drain: hero-coloured beads and gems halfway up the threads, bars flashing, -40% on every charge bar (0.45 s)
+            // drain: 40 px hero-coloured beads and gems halfway up the hero-coloured threads, the stage's gold bolts dimmed,
+            // bars flashing, -40% on every charge bar (0.45 s)
             yield return Attack("drain", -1, (27, "drain_siphon"));
-            // mega: the painted plate on the card after the impact frames, padlock popping, coins (0.6 s)
+            // mega: the painted plate on the card after the impact frames, padlock popping, coins, no white ring or white
+            // beam on the card, 'bar -N' held back until after the padlock (0.6 s)
             yield return Attack("mega", 2, (36, "mega_plate"));
             Assert.Pass();
         }
