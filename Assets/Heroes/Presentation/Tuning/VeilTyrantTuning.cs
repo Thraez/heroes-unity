@@ -90,10 +90,14 @@ namespace Heroes.Presentation
         public float glowSize = 120;
         [Tooltip("Brightness of the rose glow under the chain (0 to 1).")]
         [Range(0, 1)] public float glowAlpha = 0.55f;
-        [Tooltip("Size of the rose hook at the chain head at scale 1.")]
-        public Vector2 hookSize = new Vector2(150, 190);
+        [Tooltip("Size the hook sprite is drawn at, at chain scale 1. The painted J hook fills about 80% of it across and 93% of it down, so 176 x 220 shows a hook about 150 x 200.")]
+        public Vector2 hookSize = new Vector2(176, 220);
+        [Tooltip("Colour of the painted hook (painted once per run, so a change shows on the next run).")]
+        public Color hookColour = new Color(0.910f, 0.690f, 0.251f, 1f);
+        [Tooltip("Colour of the edge line around the painted hook.")]
+        public Color hookEdge = new Color(0.816f, 0.341f, 0.498f, 1f);
         [Tooltip("Size of the bright flare on the hook while the chain flies.")]
-        public float hookFlare = 230;
+        public float hookFlare = 160;
         [Tooltip("Canvas pixels the chain bends sideways on its way to the card.")]
         public float bend = 170;
         [Tooltip("Canvas pixels the chain sags as it goes slack and is pulled back.")]
@@ -125,9 +129,11 @@ namespace Heroes.Presentation
         [Tooltip("Chain scale for silence.")]
         public float silenceScale = 0.85f;
         [Tooltip("Darkness of the plum band that trails under the silence chain (0 to 1).")]
-        [Range(0, 1)] public float shroudAlpha = 0.6f;
-        [Tooltip("Colour of the plum band under the silence chain.")]
-        public Color shroudColour = new Color(0.227f, 0.059f, 0.180f, 1f);
+        [Range(0, 1)] public float shroudAlpha = 0.8f;
+        [Tooltip("Colour of the plum band under the silence chain. It must be lighter than the dark board or it does not show.")]
+        public Color shroudColour = new Color(0.416f, 0.165f, 0.369f, 1f);
+        [Tooltip("Plum laid over every silence link, so the silence chain reads plum and not like the gold strike chain. Alpha is the strength.")]
+        public Color silenceLinkTint = new Color(0.690f, 0.353f, 0.604f, 0.55f);
         [Tooltip("Width of the plum band under the silence chain, canvas pixels.")]
         public float shroudWidth = 160;
         [Tooltip("Colour of the glow under the silence chain (strike uses rose), so silence reads plum.")]
@@ -158,14 +164,30 @@ namespace Heroes.Presentation
         public float silenceHold = 0.55f;
         [Tooltip("Seconds the silence chain takes to be pulled back.")]
         public float silenceRetract = 0.3f;
+        [Tooltip("Canvas pixels from the card centre to the white SILENCED word, which sits above the card clear of the chain loops. The shared rose SILENCED pop and ring of the stage are hidden while the padlock shows.")]
+        public Vector2 silencedAt = new Vector2(0, 315);
+        [Tooltip("Font size of the SILENCED word.")]
+        public float silencedSize = 44;
+        [Tooltip("Seconds the SILENCED word lasts.")]
+        public float silencedLife = 1.1f;
+        [Tooltip("Colour of the SILENCED word.")]
+        public Color silencedColour = new Color(1f, 1f, 1f, 1f);
+        [Tooltip("Outline colour of the SILENCED word.")]
+        public Color silencedOutline = new Color(0.06f, 0.03f, 0.06f, 1f);
+        [Tooltip("Outline width of the SILENCED word (TextMeshPro units, 0.3 is about 3 px at this size).")]
+        public float silencedOutlineWidth = 0.3f;
+        [Tooltip("Seconds after the padlock has faded before the card's 'bar -N' line shows, so the card does not stack every label at once.")]
+        public float barLostWait = 0.3f;
         [Tooltip("Size of the hero's gem torn out of the silenced card.")]
         public float silenceToken = 92;
 
         [Header("Stolen gem (silence, drain, strike, mega)")]
         [Tooltip("Canvas pixels from the card centre to its ability bar, where the stolen gem comes from.")]
         public Vector2 barOffset = new Vector2(0, 65);
-        [Tooltip("Canvas pixels the gem torn out by silence and the mega rises above the bar, clear of the padlock, before it is carried off.")]
-        public float tokenLift = 230;
+        [Tooltip("Canvas pixels the gem torn out by silence and the mega rises above the bar, clear of the padlock, the SILENCED word and the damage number, before it is carried off.")]
+        public float tokenLift = 330;
+        [Tooltip("Canvas pixels the lifted gem moves sideways (negative is left), away from the damage number, which sits right of the card centre.")]
+        public float tokenSide = -60;
         [Tooltip("Seconds the stolen gem takes to pop out of the bar.")]
         public float tokenPop = 0.08f;
         [Tooltip("Seconds the gem takes to sink into the boss after it arrives.")]
@@ -176,14 +198,24 @@ namespace Heroes.Presentation
         [Header("Drain (siphon)")]
         [Tooltip("Beads of the hero's colour that flow up each thread, fewest (empty bar) and most (full bar).")]
         public Vector2Int beads = new Vector2Int(4, 9);
-        [Tooltip("Size of one bead.")]
-        public float beadSize = 34;
+        [Tooltip("Size of one bead sprite. The dot is solid to about 70% of its size, so 56 shows a solid bead about 40 px across.")]
+        public float beadSize = 56;
+        [Tooltip("Share a bead shrinks by on its way up (0 keeps its size).")]
+        [Range(0, 1)] public float beadShrink = 0.1f;
         [Tooltip("Size of the hero-coloured glow around each bead.")]
-        public float beadGlow = 60;
+        public float beadGlow = 80;
         [Tooltip("Opacity of the glow around each bead (0 to 1).")]
         [Range(0, 1)] public float beadGlowAlpha = 0.7f;
         [Tooltip("Opacity of each siphon thread, drawn in its hero's colour (0 to 1).")]
-        [Range(0, 1)] public float threadAlpha = 0.5f;
+        [Range(0, 1)] public float threadAlpha = 0.75f;
+        [Tooltip("Width of the solid siphon thread in the hero's colour, canvas pixels.")]
+        public float threadWidth = 10;
+        [Tooltip("Width of the soft glow around each siphon thread, canvas pixels.")]
+        public float threadGlowWidth = 40;
+        [Tooltip("Opacity of the soft glow around each siphon thread (0 to 1).")]
+        [Range(0, 1)] public float threadGlowAlpha = 0.35f;
+        [Tooltip("Opacity the stage's shared pale gold drain bolts keep under the Veil's own siphon (0 to 1).")]
+        [Range(0, 1)] public float drainBoltAlpha = 0.3f;
         [Tooltip("Size of the fill flash inside each drained ability bar (width, height).")]
         public Vector2 barFlashSize = new Vector2(168, 30);
         [Tooltip("Seconds the fill flash in the drained bar lasts.")]
@@ -228,6 +260,14 @@ namespace Heroes.Presentation
         public float plateHold = 0.12f;
         [Tooltip("Seconds the plate takes to fade after the hold.")]
         public float plateFade = 0.3f;
+        [Tooltip("Width of the thin core line of the verdict beam, canvas pixels.")]
+        public float beamCoreWidth = 14;
+        [Tooltip("Colour of the thin core line of the verdict beam.")]
+        public Color beamCoreColour = new Color(1f, 0.478f, 0.690f, 1f);
+        [Tooltip("Opacity of the thin core line of the verdict beam (0 to 1).")]
+        [Range(0, 1)] public float beamCoreAlpha = 0.5f;
+        [Tooltip("Glow strength of the core line (1 is plain, higher blooms toward white).")]
+        public float beamCoreBright = 1.5f;
         [Tooltip("Chain scale for the code-drawn mega (no painted plate).")]
         public float megaScale = 1.6f;
         [Tooltip("Padlock scale for the mega seal.")]
