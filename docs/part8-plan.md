@@ -208,7 +208,10 @@ review. Art sessions: about 10 minutes of ChatGPT time per bust with variants, s
 Each has a default the script uses unless the user says otherwise (pass `args.decisions`).
 
 - **D1 Go**, per stage: `prep` now, `polish` and `migrate` after the lead's review of the stage before.
-- **D2 Art scope.** Default: busts only for all 12 (`artFull: []`). Alternative: name heroes for the full 7-slot set, for
+- **D2 Art scope.** Decided 14 Dec, the user: "all art will come from chatgpt, for now we can stick with 4 heroes of the
+  same rarity just to have it in the game", then picked 4 Commons. So: full 7-slot sets for Pyra Flint, Pell Shoreling,
+  Moss Tender and Dawn Kestrel (Ember, Tide, Grove, Sun); Vey Duskling and the other 7 wait. Prep was already running
+  with bust messages for all 12; the lead adds messages 2 to 7 for the four after prep. Old default: busts only for all 12 (`artFull: []`). Alternative: name heroes for the full 7-slot set, for
   example the three Legendaries; each full set is about seven more images and a cutscene that uses them.
 - **D3 Art picks.** Default: the user picks from contact sheets. Alternative: the session picks and the user vetoes.
 - **D4 Lab previews from boss select.** Default: start a quiet stand-in fight behind the Lab panel. Alternative: hide the
