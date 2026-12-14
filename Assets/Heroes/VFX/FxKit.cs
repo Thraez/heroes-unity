@@ -17,6 +17,8 @@ namespace Heroes.VFX
         public static float Slow = 1f;
         static float stopLeft;
         public static bool Stopped => stopLeft > 0;
+        /// <summary>Seconds of hit-stop still to run (0 when the clock runs).</summary>
+        public static float StopLeft => stopLeft > 0 ? stopLeft : 0;
 
         public static void Tick(float realDt)
         {
@@ -47,7 +49,7 @@ namespace Heroes.VFX
     }
 
     /// <summary>Procedural textures for effects, made once at start. White RGB, the shape in alpha.</summary>
-    public enum FxShape { Dot, Glow, Ring, RingThin, Streak, Shard, Smoke, Spark, Star, Moth, Square, Leaf, Flake, Wedge, Slash, Gem }
+    public enum FxShape { Dot, Glow, Ring, RingThin, Streak, Shard, Smoke, Spark, Star, Moth, Square, Leaf, Flake, Wedge, Slash, Gem, Hex, HexRing, Chevron }
 
     public static class FxTex
     {
@@ -153,9 +155,26 @@ namespace Heroes.VFX
                         float d = Mathf.Max(Mathf.Abs(u) * 0.92f + Mathf.Abs(v) * 0.38f, Mathf.Abs(v) * 0.92f + Mathf.Abs(u) * 0.38f);
                         return Mathf.SmoothStep(1, 0, Mathf.Clamp01((d - 0.86f) / 0.06f));
                     }
+                case FxShape.Hex:
+                    {   // filled hexagon, point up (shield-blocked numbers)
+                        float d = HexDist(u, v);
+                        return Mathf.SmoothStep(1, 0, Mathf.Clamp01((d - 0.8f) / 0.05f));
+                    }
+                case FxShape.HexRing:
+                    {   // hexagon outline, point up, the same size as Hex
+                        float d = HexDist(u, v);
+                        return Band(d, 0.76f, 0.05f, 0.03f);
+                    }
+                case FxShape.Chevron:
+                    {   // filled triangle pointing down (the mark beside damage taken)
+                        return Inside(new Vector2(u, v), new Vector2(-0.9f, 0.62f), new Vector2(0.9f, 0.62f), new Vector2(0f, -0.88f)) ? 1 : 0;
+                    }
             }
             return 0;
         }
+
+        // distance to a point-up hexagon's sides (flat sides left and right), 1 = the apothem of the unit square
+        static float HexDist(float u, float v) => Mathf.Max(Mathf.Abs(u), Mathf.Max(Mathf.Abs(0.5f * u + 0.866f * v), Mathf.Abs(0.5f * u - 0.866f * v)));
 
         static float Band(float r, float mid, float half, float soft = 0.05f) => Mathf.SmoothStep(1, 0, Mathf.Clamp01((Mathf.Abs(r - mid) - half) / soft));
 

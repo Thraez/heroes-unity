@@ -160,7 +160,7 @@ namespace Heroes.VFX
             // shake: lean along the push for a few frames, then random, decaying
             if (shakeAmp > 0 && !rm)
             {
-                if (leanLeft > 0) { leanLeft--; shakeOff = shakeDir * shakeAmp; }
+                if (leanLeft > 0) { leanLeft--; shakeOff = shakeDir * shakeAmp * feel.shakeLean; }
                 else shakeOff = new Vector2(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-1f, 1f)) * shakeAmp;
                 if (!FxClock.Stopped) shakeAmp = Mathf.Max(0, shakeAmp - feel.shakeDecay * rdt);
             }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Heroes.VFX;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Heroes.Presentation
 {
@@ -140,19 +141,109 @@ namespace Heroes.Presentation
             };
         }
 
-        /// <summary>Damage to a hero card: red number, a blocked line above it, a bar-lost line below.</summary>
-        public void HeroHit(int s, double d, double blocked, double lost, int weight)
+        /// <summary>
+        /// Damage to a hero card (heroes.html fxB_apply and fxB_num): a red <c>-N</c> with a down chevron, the shield's
+        /// share as a number in a hexagon above it, a hexagon with 0 and "blocked" when the shield took it all, DOWN in
+        /// place of the number when the hit downs the hero, and the bar-lost line under the card. Mega hits are bigger.
+        /// </summary>
+        public void HeroHitFull(int s, double d, double blocked, double lost, int weight, bool mega, bool down)
         {
             var k = Tuning<DamageNumbersTuning>.I;
             heroAlt ^= 1;
             var top = HeroesFx.CardTop(s) + new Vector2(0, heroAlt == 0 ? k.heroRows.x : k.heroRows.y);
-            float size = weight >= 2 ? k.heroSizeHeavy : k.heroSizeLight;
+            float size = mega ? k.heroSizeMega : weight >= 2 ? k.heroSizeHeavy : k.heroSizeLight;
             var hd = k.heroDamage; var hs = k.heroShield; var bl = k.barLost;
-            if (d > 0) Pop("-" + Mathf.RoundToInt((float)d), top, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom);
-            if (blocked > 0) Pop("<size=70%>shield</size> " + Mathf.RoundToInt((float)blocked), top + new Vector2(0, d > 0 ? k.heroShieldStep : 0), k.shieldColour, hs.size, hs.life, hs.rise, hs.popFrom);
-            if (d <= 0 && blocked <= 0) Pop("blocked", top, k.shieldColour, k.blockedSize);
+            if (down)
+            {
+                var dn = k.down;
+                Pop("DOWN", top + dn.offset, k.downColour, dn.size, dn.life, dn.rise, dn.popFrom, FxLayer.Numbers, 0, k.downEdge, k.downOutline);
+            }
+            else if (d > 0) Chevron(Pop("-" + Mathf.RoundToInt((float)d), top, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom), size, k);
+            else if (blocked > 0) HexBadge("0", top, k.fullBlockSize, hd, "blocked", k);
+            if (blocked > 0 && (d > 0 || down)) HexBadge(Mathf.RoundToInt((float)blocked).ToString(), top + new Vector2(0, k.heroShieldStep), k.hexNumberSize, hs, null, k);
+            if (d <= 0 && blocked <= 0 && !down) Pop("blocked", top, k.shieldColour, k.blockedSize);
             if (lost > 0.05) Pop("bar -" + lost.ToString("0.0"), HeroesFx.Card(s) + bl.offset, k.barLostColour, bl.size, bl.life, bl.rise, bl.popFrom);
         }
+
+        static float TextWidth(TextMeshProUGUI t, string text, float size)
+        {
+            float w = 0;
+            try { if (t.font != null) w = t.GetPreferredValues(text).x; } catch (System.Exception) { w = 0; }
+            return w > 1 ? w : size * 0.58f * text.Length;
+        }
+
+        /// <summary>A red down-pointing triangle with a dark edge left of a damage number; the number moves right to make room.</summary>
+        void Chevron(FxItem it, float size, DamageNumbersTuning k)
+        {
+            if (it == null || !(it.data is TextMeshProUGUI t)) return;
+            float tw = TextWidth(t, t.text, size), off = size * 0.22f;
+            it.a += new Vector2(off, 0); it.rt.anchoredPosition = it.a;
+            float cs = size * k.chevronSize, x = -tw / 2 - size * k.chevronGap - cs * 0.25f;
+            Image Part(Color c, float grow)
+            {
+                var go = new GameObject("chevron", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(it.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = new Vector2(x, 0); rt.sizeDelta = Vector2.one * (cs + grow);
+                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Chevron); img.color = c; img.raycastTarget = false;
+                return img;
+            }
+            var edge = Part(k.outlineColour, k.chevronEdge); var fill = Part(k.heroDamageColour, 0);
+            var baseTick = it.tick;
+            it.tick = (x2, p) =>
+            {
+                baseTick?.Invoke(x2, p);
+                float a = t.color.a;
+                edge.color = Fx.Hdr(k.outlineColour, a); fill.color = Fx.Hdr(k.heroDamageColour, a);
+            };
+        }
+
+        /// <summary>
+        /// A pale blue number inside a hexagon (shield-blocked damage). The hexagon is its own item placed behind every
+        /// number and moved with this one each frame, since a child would draw over the text. <paramref name="sub"/> puts
+        /// a small word under it.
+        /// </summary>
+        FxItem HexBadge(string text, Vector2 at, float size, DamageNumbersTuning.PopLook look, string sub, DamageNumbersTuning k)
+        {
+            var it = Pop(text, at, k.shieldColour, size, look.life, look.rise, look.popFrom);
+            if (it == null || !(it.data is TextMeshProUGUI t) || S == null) return it;
+            float dia = Mathf.Max(size * k.hexPerSize, TextWidth(t, text, size) * k.hexPerWidth);
+            var back = S.Sprite(FxLayer.Numbers, FxTex.Get(FxShape.Hex), at, new Vector2(dia, dia), k.hexFill, FxMat.Alpha(), look.life, null, 0, true);
+            back.rt.SetAsFirstSibling();
+            var ego = new GameObject("hex_edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var ert = (RectTransform)ego.transform; ert.SetParent(back.rt, false); ert.anchorMin = Vector2.zero; ert.anchorMax = Vector2.one; ert.offsetMin = ert.offsetMax = Vector2.zero;
+            var edge = ego.GetComponent<Image>(); edge.sprite = FxTex.Get(FxShape.HexRing); edge.material = FxMat.Add(k.hexEdgeBright); edge.color = k.shieldColour; edge.raycastTarget = false;
+            TextMeshProUGUI word = null; bool wordLined = false;
+            if (!string.IsNullOrEmpty(sub))
+            {
+                var wgo = new GameObject("hex_word", typeof(RectTransform));
+                var wrt = (RectTransform)wgo.transform; wrt.SetParent(it.rt, false); wrt.anchorMin = wrt.anchorMax = new Vector2(0.5f, 0.5f);
+                wrt.pivot = new Vector2(0.5f, 0.5f); wrt.anchoredPosition = new Vector2(0, -dia * 0.5f - size * k.blockedWord * 0.55f); wrt.sizeDelta = new Vector2(k.boxWidth, size * k.boxHeightPerSize);
+                word = wgo.AddComponent<TextMeshProUGUI>();
+                word.text = sub; word.fontSize = size * k.blockedWord; word.alignment = TextAlignmentOptions.Center; word.color = k.shieldColour; word.fontStyle = FontStyles.Bold;
+                word.raycastTarget = false; word.textWrappingMode = TextWrappingModes.NoWrap; word.overflowMode = TextOverflowModes.Overflow;
+                wordLined = Outline(word, 0.25f, k.outlineColour);
+            }
+            var baseTick = it.tick;
+            it.tick = (x, p) =>
+            {
+                baseTick?.Invoke(x, p);
+                float a = t.color.a;
+                if (back.go != null)
+                {
+                    back.rt.anchoredPosition = x.rt.anchoredPosition; back.rt.localScale = x.rt.localScale;
+                    back.img.color = Fx.Hdr(k.hexFill, k.hexFill.a * a); edge.color = Fx.Hdr(k.shieldColour, a);
+                }
+                if (word != null)
+                {
+                    if (!wordLined) wordLined = Outline(word, 0.25f, k.outlineColour);
+                    var wc = word.color; wc.a = a; word.color = wc;
+                }
+            };
+            return it;
+        }
+
+        /// <summary>Damage to a hero card: red number, a blocked line above it, a bar-lost line below (see <see cref="HeroHitFull"/>).</summary>
+        public void HeroHit(int s, double d, double blocked, double lost, int weight) => HeroHitFull(s, d, blocked, lost, weight, false, false);
 
         public void Heal(int s, double amt)
         {
@@ -167,6 +258,47 @@ namespace Heroes.Presentation
             int lv = Mathf.Clamp(n, 0, 5);
             var it = Pop("CHAIN x" + n, k.chainAt, k.chainColours[lv], k.chainSizes[lv], k.chainLife, k.chainRise, k.chainPopFrom);
             if (it != null && it.data is TextMeshProUGUI t) { t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f); }
+            if (n >= k.chainBurstFrom) ChainBurst(n, k);
+        }
+
+        /// <summary>
+        /// Chain 5 and up (heroes.html fxC_chain): orange rays, a glow, a ring and sparks burst from behind the counter
+        /// on the Impact layer, which draws under the Numbers layer, so the counter stays on top and readable.
+        /// </summary>
+        void ChainBurst(int n, DamageNumbersTuning k)
+        {
+            if (S == null) return;
+            var at = k.chainAt + k.chainBurstOffset; var col = k.chainBurstColour; var hot = Color.Lerp(col, Color.white, 0.45f);
+            float life = k.chainBurstLife;
+            Fx.Glow(FxLayer.Impact, at, col, k.chainGlowSize, life, k.chainGlowBright, 0, 0.12f);
+            Fx.Ring(FxLayer.Impact, at, hot, k.chainRingFrom, k.chainRingTo, life, k.chainRingBright);
+            int rays = Mathf.Min(k.chainRaysMax, k.chainRays + (n - k.chainBurstFrom));
+            var g = S.Group(FxLayer.Impact, at, life, null, 0, true);
+            var parts = new List<(RectTransform rt, Image img, float ang, float len)>();
+            for (int i = 0; i < rays; i++)
+            {
+                // even spokes with a little jitter, the HTML's 8 directions at 45 degrees from 11 degrees
+                float ang = i * 360f / rays + 11f + Fx.Rand(-6, 6);
+                var go = new GameObject("chain_ray", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0, 0.5f);
+                rt.localRotation = Quaternion.Euler(0, 0, ang);
+                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Wedge); img.material = FxMat.Add(k.chainRayBright); img.raycastTarget = false;
+                parts.Add((rt, img, ang, k.chainRaySize.x * Fx.Rand(0.75f, 1.15f)));
+            }
+            float start = k.chainRayStart, wid = k.chainRaySize.y;
+            g.tick = (it, p) =>
+            {
+                float grow = Ease.OutCubic(Mathf.Clamp01(p / 0.45f)), fade = 1 - Ease.InQuad(p);
+                foreach (var q in parts)
+                {
+                    var dir = new Vector2(Mathf.Cos(q.ang * Mathf.Deg2Rad), Mathf.Sin(q.ang * Mathf.Deg2Rad));
+                    q.rt.anchoredPosition = dir * (start + q.len * 0.35f * p);
+                    q.rt.sizeDelta = new Vector2(q.len * grow, wid * (1 - 0.4f * p));
+                    q.img.color = Fx.Hdr(Color.Lerp(hot, col, p), fade);
+                }
+            };
+            var b = Fx.Sparks(hot, col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = 600; b.speedMax = 1100; b.sizeMin = 16; b.sizeMax = 30;
+            Fx.Emit(FxLayer.Impact, at, b);
         }
 
         /// <summary>A big word stamped over a point: 140% to 100%, held, then faded (mega names, BROKEN).</summary>
