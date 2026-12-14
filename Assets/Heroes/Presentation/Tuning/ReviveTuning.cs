@@ -55,7 +55,7 @@ namespace Heroes.Presentation
         [Tooltip("Degrees the lantern tilts each way while it sweeps.")] public float lanternTilt = 9f;
         [Tooltip("Alpha of the lantern glass.")] [Range(0, 1)] public float glassAlpha = 0.95f;
         [Tooltip("Size of the flame inside the lantern.")] public Vector2 wickSize = new Vector2(52, 112);
-        [Tooltip("Size of the additive warm halo behind the lantern.")] public float haloSize = 360;
+        [Tooltip("Size of the additive warm halo behind the lantern.")] public float haloSize = 420;
         [Tooltip("Halo alpha at rest and at its peaks (release and the hit).")] [Range(0, 1)] public float haloAlpha = 0.6f;
         [Range(0, 1)] public float haloPeak = 0.72f;
         [Tooltip("Size of Brann's painted fx plate behind the lantern, when he has one.")] public float plateSize = 380;
@@ -74,8 +74,8 @@ namespace Heroes.Presentation
         [Tooltip("Soft edge of the beam, canvas pixels on each side.")] public float beamSoft = 40;
 
         [Header("Glow column on each fallen card (additive)")]
-        [Tooltip("Column size (width, height); its foot sits on the card top.")] public Vector2 columnSize = new Vector2(200, 620);
-        [Tooltip("Peak alpha of the column.")] [Range(0, 1)] public float columnAlpha = 0.75f;
+        [Tooltip("Column size (width, height); its foot sits on the card top.")] public Vector2 columnSize = new Vector2(240, 640);
+        [Tooltip("Peak alpha of the column (0.45 plus the crown 0.3 plus its inner copy 0.25 stays at 1 where they overlap).")] [Range(0, 1)] public float columnAlpha = 0.45f;
         [Tooltip("Seconds to grow to full height.")] public float columnGrow = 0.25f;
         [Tooltip("Seconds from the start until the column begins to fade (grow 0.25 plus hold 0.5).")] public float columnHold = 0.75f;
         [Tooltip("Seconds of the whole column (fade out 0.4).")] public float columnLife = 1.15f;
@@ -83,6 +83,25 @@ namespace Heroes.Presentation
         [Tooltip("Seconds between columns, card to card.")] public float columnStagger = 0.05f;
         [Tooltip("Ember lip along the card top: size and alpha. Its bottom edge sits on the card top.")] public Vector2 lipSize = new Vector2(206, 26);
         [Range(0, 1)] public float lipAlpha = 0.7f;
+
+        [Header("Card hop and flame crown on each fallen card")]
+        [Tooltip("How far a fallen card hops up, canvas pixels.")] public float hopHeight = 34;
+        [Tooltip("Seconds of the hop (up in 0.14, back down over the rest).")] public float hopLife = 0.4f;
+        [Tooltip("Centre tongue size (width, height); its foot sits on the card top.")] public Vector2 riseTongue = new Vector2(130, 300);
+        [Tooltip("Side tongue size (width, height).")] public Vector2 riseSide = new Vector2(100, 230);
+        [Tooltip("Degrees the side tongues lean out.")] public float riseAngle = 22;
+        [Tooltip("Alpha of an outer tongue (additive).")] [Range(0, 1)] public float riseAlpha = 0.3f;
+        [Tooltip("Alpha of the inner copy of a tongue (additive), drawn gold.")] [Range(0, 1)] public float riseInner = 0.25f;
+        [Tooltip("Size of the inner copy against its tongue.")] public float riseInnerScale = 0.55f;
+        [Tooltip("Seconds the tongues take to stand up, hold, then shrink and fade.")] public Vector3 riseTimes = new Vector3(0.15f, 0.3f, 0.35f);
+        [Tooltip("Ember shock ring on the card top: start size, end size, seconds.")] public Vector2 shockFrom = new Vector2(240, 60);
+        public Vector2 shockTo = new Vector2(420, 110);
+        public float shockTime = 0.3f;
+        [Range(0, 1)] public float shockAlpha = 0.55f;
+        [Tooltip("Warm wash on the portrait of a risen card: size, colour (#FFB347), peak alpha, seconds to peak and to fade.")] public float washSize = 210;
+        public Color washColor = new Color(1f, 0.702f, 0.278f);
+        [Range(0, 1)] public float washAlpha = 0.45f;
+        public Vector2 washTimes = new Vector2(0.1f, 0.5f);
 
         [Header("Rising embers in the column (round additive dots)")]
         public int columnEmbers = 50;
@@ -99,7 +118,12 @@ namespace Heroes.Presentation
         [Tooltip("Seconds of the heal glow.")] public float healLife = 1.0f;
         [Tooltip("Seconds the heal glow holds at full before it fades.")] public float healHold = 0.45f;
         [Tooltip("Delay after the hit, seconds.")] public float healDelay = 0.05f;
-        [Tooltip("Additive motes rising off each healed card.")] public int healMotes = 3;
+        [Tooltip("Additive motes rising off each healed card.")] public int healMotes = 5;
+        [Tooltip("Glint along the hp bar: size, alpha (alpha blended), travel in canvas pixels, seconds, extra delay after the heal delay.")] public Vector2 glintSize = new Vector2(160, 44);
+        [Range(0, 1)] public float glintAlpha = 0.5f;
+        public float glintTravel = 168;
+        public float glintTime = 0.3f;
+        public float glintDelay = 0.1f;
         [Tooltip("Mote diameter range, canvas pixels.")] public Vector2 healMoteSize = new Vector2(10, 16);
         [Tooltip("How far a heal mote rises, canvas pixels.")] public float healMoteRise = 120;
 
