@@ -76,22 +76,36 @@ namespace Heroes.Presentation
         [Tooltip("Size in body pixels of the spinning flake star on the crown tip or the hands.")] public float gatherStar = 120;
         [Tooltip("Strength of the gather glow while the marker is locked, before the attack fires, 0 to 1.")]
         [Range(0, 1)] public float lockGlow = 0.75f;
-        [Tooltip("Pulses per second of the gather glow while the marker is locked.")] public float lockPulse = 1.6f;
+        [Tooltip("Pulses per second of the gather glow and the hilt glow while the marker is locked (1.91 is the telegraph's own 12 radians a second).")] public float lockPulse = 1.91f;
+        [Tooltip("Colour of the gather glow, the hand glow and the hilt glow.")] public Color gatherColor = new Color(0.498f, 0.847f, 1f, 1f);
+        [Tooltip("Light intensity of the gather glow and the hand glow (1 keeps the colour; above 1 blows out to white).")] public float gatherIntensity = 1f;
+        [Tooltip("Size of the white core in the middle of the gather glow and the frost burst, as a share of the glow size.")]
+        [Range(0, 1)] public float gatherCore = 0.3f;
+        [Tooltip("Size in canvas pixels of the glow on the sword hilt while the marker is locked (the image drawn is 2.1 times this, as the glow fades from its middle).")]
+        public float hiltGlow = 200;
+        [Tooltip("Strength of the hilt glow at the top of its pulse, 0 to 1.")]
+        [Range(0, 1)] public float hiltGlowAlpha = 0.8f;
+        [Tooltip("Motes that drift up around the hilt while the marker is locked.")] public int hiltMotes = 6;
+        [Tooltip("Size of a hilt mote in canvas pixels.")] public float hiltMoteSize = 18;
+        [Tooltip("Canvas pixels the hilt motes spread to each side and climb over one drift.")] public Vector2 hiltMoteDrift = new Vector2(70, 150);
 
         [Header("Part 9: ice lance (strike)")]
-        [Tooltip("Width at the base and length of the thrown lance in canvas pixels (a fat three-facet ice lance).")] public Vector2 lanceSize = new Vector2(70, 420);
-        [Tooltip("Width and length of the blue halo behind the giant Whiteout lance, as multiples of the giant lance size.")] public Vector2 lanceHalo = new Vector2(3.4f, 1.15f);
-        [Tooltip("Width of the cyan halo that shows behind the strike lance in canvas pixels (the glow image drawn is 2.1 times this); its length is the lance length times lanceHalo y.")] public float lanceHaloW = 160;
+        [Tooltip("Width at the base and length of the thrown lance in canvas pixels (a fat three-facet ice lance).")] public Vector2 lanceSize = new Vector2(90, 460);
+        [Tooltip("y: length of the lance halo as a multiple of the lance length (the strike and the giant lance). x is no longer read: the halo width is lanceHaloW (times megaHaloScale for the giant lance).")] public Vector2 lanceHalo = new Vector2(3.4f, 1.15f);
+        [Tooltip("Width of the cyan halo that shows behind the strike lance in canvas pixels (the glow image drawn is 2.1 times this); its length is the lance length times lanceHalo y.")] public float lanceHaloW = 220;
         [Tooltip("Colour of the strike lance halo.")] public Color lanceHaloColor = new Color(0.498f, 0.847f, 1f, 1f);
-        [Tooltip("Strength of the strike lance halo in flight, 0 to 1 (drawn over the board like paint, not as light).")]
-        [Range(0, 1)] public float lanceHaloAlpha = 0.6f;
-        [Tooltip("Size in canvas pixels of each frost puff the strike lance sheds.")] public float lancePuffSize = 60;
+        [Tooltip("Strength of the strike lance halo in flight, 0 to 1.")]
+        [Range(0, 1)] public float lanceHaloAlpha = 0.7f;
+        [Tooltip("Light intensity of the lance halo (an added light, so it shows cyan over the dark board).")] public float lanceHaloIntensity = 1.5f;
+        [Tooltip("Size in canvas pixels of each frost puff that trails the strike lance.")] public float lancePuffSize = 70;
+        [Tooltip("Canvas pixels between the lance's tail and the first puff, and between one puff and the next.")] public float lancePuffGap = 55;
+        [Tooltip("Seconds a lance puff stays before it has faded.")] public float lancePuffLife = 0.4f;
         [Tooltip("Strength of the strike lance frost puffs, 0 to 1.")]
         [Range(0, 1)] public float lancePuffAlpha = 0.7f;
         [Tooltip("Canvas y (from the bottom) that no thrown lance reaches above, so the lances stay under the boss name and hp bar (2240 is 160 px below the top).")]
         public float lanceCeiling = 2240;
         [Tooltip("Canvas pixels from the crown tip to where the lance hangs while it forms and turns to aim; x goes toward the target's side, so it hangs beside the helm and stays on screen.")] public Vector2 lanceFrom = new Vector2(110, 0);
-        [Tooltip("Puffs of frost the lance sheds along its path; they drift and fade after it passes.")] public int lanceWakePuffs = 4;
+        [Tooltip("Puffs of frost that trail behind the lance's tail in flight, drifting and fading as it goes.")] public int lanceWakePuffs = 4;
         [Tooltip("Ice spikes that burst out of the struck card (rooted 60 px below its top, so they stay off the board).")] public int strikeSpikes = 6;
         [Tooltip("Shortest and longest strike spike in canvas pixels.")] public Vector2 strikeSpikeLen = new Vector2(100, 170);
         [Tooltip("Width of a strike spike in canvas pixels.")] public float strikeSpikeW = 32;
@@ -107,15 +121,16 @@ namespace Heroes.Presentation
         [Header("Part 9: frost cast")]
         [Tooltip("Seconds after the start that the cold bursts from the hands; the front then falls to the hero row and lands at the hit.")]
         public float frostCastAt = 0.16f;
-        [Tooltip("Width and height of the falling frost front in canvas pixels.")] public Vector2 frostFront = new Vector2(1300, 220);
+        [Tooltip("Width and height of the falling frost front in canvas pixels (1020 wide spans x 30 to 1050, inside the screen edges).")] public Vector2 frostFront = new Vector2(1020, 220);
         [Tooltip("Canvas pixels the top and bottom of the frost front fade over.")] public float frostFrontSoft = 70;
         [Tooltip("Strength of the frost front while it crosses the board, 0 to 1.")]
         [Range(0, 1)] public float frostFrontAlpha = 0.65f;
         [Tooltip("Height in canvas pixels of the bright line along the front's leading (lower) edge.")] public float frostEdge = 12;
         [Tooltip("Colour of the frost front's leading edge.")] public Color frostEdgeColor = new Color(0.91f, 0.973f, 1f, 1f);
         [Tooltip("Flakes carried inside the falling front.")] public int frostFrontFlakes = 20;
-        [Tooltip("Shortest and longest flake in the falling front, canvas pixels.")] public Vector2 frostFlakeSize = new Vector2(24, 40);
-        [Tooltip("Sleet lines falling with the front.")] public int frostFrontStreaks = 8;
+        [Tooltip("Shortest and longest flake in the falling front, canvas pixels.")] public Vector2 frostFlakeSize = new Vector2(30, 46);
+        [Tooltip("Sleet lines falling with the front (0: they read as vertical scratches; the flakes carry the front).")] public int frostFrontStreaks = 0;
+        [Tooltip("Size in canvas pixels of the cold burst glow image on the hands when the frost is cast, in gatherColor at gatherIntensity; a white core gatherCore of this size sits in its middle.")] public float frostBurst = 420;
         [Tooltip("Small ice spikes on each hero card as the cold lands.")] public int frostCardSpikes = 3;
         [Tooltip("Shortest and longest card spike in canvas pixels.")] public Vector2 frostSpikeLen = new Vector2(60, 100);
         [Tooltip("Width and height of the rime glaze left along the card tops.")] public Vector2 rimeBand = new Vector2(1040, 140);
@@ -127,15 +142,23 @@ namespace Heroes.Presentation
         [Tooltip("Width and height of the blade arc that forms above the boss.")] public Vector2 slashArc = new Vector2(580, 240);
         [Tooltip("Canvas pixels the blade arc sits above the boss centre.")] public float slashArcRise = 330;
         [Tooltip("Canvas y where the vertical smear starts, at the bottom of the boss panel.")] public float smearTop = 1640;
-        [Tooltip("Width of the vertical smear down the column in canvas pixels.")] public float smearWidth = 110;
-        [Tooltip("Strength of the smear over the board after its first two frames, 0 to 1 (under 0.4 keeps the gems readable).")]
-        [Range(0, 1)] public float smearBoardAlpha = 0.35f;
-        [Tooltip("Seconds the smear takes to fade after the hit.")] public float smearFade = 0.3f;
+        [Tooltip("Width of the blade streak down the column in canvas pixels.")] public float smearWidth = 20;
+        [Tooltip("Strength of the blade streak, 0 to 1 (painted, not light, so the gems read through it).")]
+        [Range(0, 1)] public float smearBoardAlpha = 0.5f;
+        [Tooltip("Seconds the blade streak takes to fade once it reaches the card; it runs down in 0.06 s, so 0.06 here gives a 0.12 s life.")] public float smearFade = 0.06f;
+        [Tooltip("Width of the glow and of the bright core of the diagonal cut across the card, canvas pixels.")] public Vector2 slashCutW = new Vector2(110, 36);
+        [Tooltip("Strength of the cut's cyan glow (painted) and light intensity of its core.")] public Vector2 slashCutA = new Vector2(0.5f, 2f);
+        [Tooltip("Size in canvas pixels of the impact glow image on the struck card.")] public float slashGlow = 360;
+        [Tooltip("Highest strength of the impact glow on the struck card, 0 to 1 (painted in gatherColor, so the card stays readable).")]
+        [Range(0, 1)] public float slashGlowAlpha = 0.5f;
+        [Tooltip("Strength of the frost patch the slash leaves on the card, 0 to 1 (under patchAlpha, so the struck card stays readable).")]
+        [Range(0, 1)] public float slashPatchAlpha = 0.3f;
         [Tooltip("Ice spikes that jut out of the cut on the card.")] public int slashSpikes = 5;
         [Tooltip("Shortest and longest slash spike in canvas pixels.")] public Vector2 slashSpikeLen = new Vector2(70, 130);
         [Tooltip("Seconds the frozen glaze down the column stays.")] public float columnGlazeLife = 0.6f;
-        [Tooltip("Strength of the frozen glaze down the column, 0 to 1.")]
-        [Range(0, 1)] public float columnGlazeAlpha = 0.22f;
+        [Tooltip("Strength of the frozen glaze down the column, 0 to 1 (0, the default, draws none: it read as a white pillar).")]
+        [Range(0, 1)] public float columnGlazeAlpha = 0f;
+        [Tooltip("Width of the frozen glaze down the column in canvas pixels.")] public float columnGlazeW = 20;
 
         [Header("Part 9: sleet (sweep)")]
         [Tooltip("Canvas y of the middle of the sleet wall (the card row, below the board).")] public float sleetY = 400;
@@ -153,7 +176,8 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float sleetBandAlpha = 0.55f;
 
         [Header("Part 9: Whiteout")]
-        [Tooltip("Width and length of the giant lance in canvas pixels.")] public Vector2 megaLanceSize = new Vector2(110, 560);
+        [Tooltip("Width and length of the giant lance in canvas pixels (1.6 times the strike lance). Its halo is the strike halo at megaHaloScale.")] public Vector2 megaLanceSize = new Vector2(144, 736);
+        [Tooltip("The giant lance's halo is the strike lance halo (colour, strength, intensity) scaled by this.")] public float megaHaloScale = 1.6f;
         [Tooltip("Canvas pixels from the crown tip to where the giant lance hangs while it forms; x goes toward the target's side.")] public Vector2 megaLanceFrom = new Vector2(170, -60);
         [Tooltip("Where the bright burst sits in the -fx painting, u from the left and v from the bottom.")] public Vector2 fxBurstUV = new Vector2(0.68f, 0.54f);
         [Tooltip("Width of the -fx blizzard as a multiple of the 1080 canvas width.")] public float fxScale = 1.1f;
@@ -172,7 +196,10 @@ namespace Heroes.Presentation
         [Tooltip("Highest strength of the blizzard over the card row, 0 to 1.")]
         [Range(0, 1)] public float fxCardCap = 0.55f;
         [Tooltip("Strength of the white wash when the -fx blizzard plays (the code-body fallback keeps its own 0.6).")]
-        [Range(0, 1)] public float washAlpha = 0.3f;
+        [Range(0, 1)] public float washAlpha = 0.2f;
+        [Tooltip("Canvas y (from the bottom) of the top of the white wash: 1640 is the bottom of the boss panel, so the HUD and boss bar keep their colours.")]
+        public float washTop = 1640;
+        [Tooltip("Canvas pixels the top of the white wash fades over.")] public float washSoft = 80;
         [Tooltip("Ice spikes that burst out of the card the Whiteout hits.")] public int megaSpikes = 9;
         [Tooltip("Shortest and longest Whiteout spike in canvas pixels.")] public Vector2 megaSpikeLen = new Vector2(170, 300);
         [Tooltip("Width of a Whiteout spike in canvas pixels.")] public float megaSpikeW = 54;

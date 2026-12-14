@@ -70,13 +70,15 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(40);
         }
 
-        // strike: first the lock (the gather glow and flake star on the crown tip while the marker is locked), then the lance
-        // halfway down its flight (wind 0.18 + half of travel 0.16), the cyan halo and frost puffs behind it
+        // strike: first the lock (the cyan glow and motes on the sword hilt while the marker is locked), then the lance three
+        // quarters down its flight (wind 0.18 + 0.75 of travel 0.16 = 0.30). On card 4 the lance hangs near play (690, 2006)
+        // and stops near (908, 730), so its centre is at y 2006 - 0.75 x 1276 = about 1050: tip near 820, tail near 1280 and
+        // the four puffs up to about 1530, the whole trail over the board (play y 600 to 1640) with the cyan halo around it
         [UnityTest]
         public IEnumerator Strike()
         {
             yield return Fresh();
-            yield return Attack("strike", 4, new[] { 0.27f }, new[] { "p9_b2_strike_travel" }, "p9_b2_strike_lock");
+            yield return Attack("strike", 4, new[] { 0.30f }, new[] { "p9_b2_strike_travel" }, "p9_b2_strike_lock");
             Assert.Pass();
         }
 
@@ -105,12 +107,13 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        // slash: after the impact frame and the H3 hit-stop (land 0.26 + 0.09): the cut on the card with spikes, the column smear fading, the glaze
+        // slash: first the thin blade streak halfway down the column (it runs 0.20 to 0.26 and is gone by 0.32), then after the
+        // impact frame and the H3 hit-stop (land 0.26 + 0.09): the cut on the card with spikes and the capped cyan impact glow
         [UnityTest]
         public IEnumerator Slash()
         {
             yield return Fresh();
-            yield return Attack("slash", 3, new[] { 0.38f }, new[] { "p9_b2_slash_cut" });
+            yield return Attack("slash", 3, new[] { 0.235f, 0.38f }, new[] { "p9_b2_slash_streak", "p9_b2_slash_cut" });
             Assert.Pass();
         }
 
