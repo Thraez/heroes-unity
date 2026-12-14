@@ -21,7 +21,10 @@ namespace Heroes.Presentation
             MakeModal(frame, "BossSelect", "Pick a boss", true);
             Muted(Card, "Fight one boss, or all three in a row. Open the Lab below to switch on elements and set hero level and rank.");
             list = ScrollArea(out scroll);
-            UiKit.Button(Card, "Lab and advanced", T, false, () => app.OpenLab());
+            var row = UiKit.HBox(Card, "SettingsRow", 12);
+            var sb = UiKit.Button(row, "Settings", T, false, () => app.OpenSettings());
+            var lb = UiKit.Button(row, "Lab and advanced", T, false, () => app.OpenLab());
+            UiKit.Le(sb.rt.gameObject, flexW: 1); UiKit.Le(lb.rt.gameObject, flexW: 1);
             Rebuild();
         }
 
