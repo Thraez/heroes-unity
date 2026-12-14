@@ -39,21 +39,7 @@ MonoBehaviour:
   moteSizeMax: 12
   fromOffset: {x: 0, y: 20}
   hitOffset: {x: 30, y: -20}
-  ringR0: 20
-  ringR1: 110
-  ringLife: 0.18
-  ringIntensity: 2.6
   quillLife: 0.27
-  quillWidth: 40
-  quillIntensity: 4
-  hitGlowSize: 320
-  hitGlowLife: 0.2
-  hitGlowIntensity: 3.5
-  hitGlowPeak: 0.08
-  hitRingR0: 24
-  hitRingR1: 200
-  hitRingLife: 0.25
-  hitRingIntensity: 3
   fleckCount: 12
   fleckLifeMin: 0.3
   fleckLifeMax: 0.5
@@ -63,38 +49,106 @@ MonoBehaviour:
   fleckSizeMax: 20
   fleckGravity: 1200
   fleckIntensity: 1
-  cardOffset: {x: 0, y: -60}
-  cellRingR0: 30
-  cellRingR1: 110
-  cellRingLife: 0.2
-  cellRingIntensity: 3
-  cellGlintCount: 4
-  liftHeight: 70
-  arcPeak: 260
-  ghostIntensity: 2.4
-  ghostSize: 190
-  ghostAlpha: 0.8
-  gemMat: 1.2
-  gemSpin: 540
-  gemSizeStart: 130
-  gemSizeEnd: 80
-  gemPop: 0.2
-  trailSteps: 6
-  trailGlintCount: 2
-  catchGlowSize: 300
-  catchGlowLife: 0.22
-  catchGlowIntensity: 3.5
-  catchRingR0: 120
-  catchRingR1: 30
-  catchRingLife: 0.18
-  catchRingIntensity: 3
-  catchGlintCount: 6
   cardGlow: 0.5
-  wordOffset: {x: 0, y: 120}
+  wordOffset: {x: 0, y: 112}
   wordSize: 40
   wordLife: 0.5
   wordRise: 50
   wordPop: 1.4
-  refillGlowSize: 200
-  refillGlowLife: 0.2
-  refillGlowIntensity: 2.6
+  violet: {r: 0.612, g: 0.42, b: 1, a: 1}
+  lilac: {r: 0.878, g: 0.784, b: 1, a: 1}
+  inkBody: {r: 0.1, g: 0.04, b: 0.16, a: 1}
+  pocketViolet: {r: 0.69, g: 0.486, b: 1, a: 1}
+  pocketInk: {r: 0.102, g: 0.059, b: 0.18, a: 1}
+  quillSize: {x: 76, y: 290}
+  quillHover: {x: 540, y: 1180}
+  quillBow: 140
+  quillGlowSize: 220
+  quillGlowAlpha: 0.45
+  quillTrailLength: 420
+  trailWidth: 26
+  trailAlpha: 0.9
+  trailUnderExtra: 12
+  trailUnderAlpha: 0.7
+  quillLean: 35
+  quillToPocket: 0.2
+  quillDip: 0.3
+  quillDipFrom: {x: 34, y: 92}
+  quillDipTo: {x: 24, y: 22}
+  splatStars: 7
+  splatStarDist: {x: 130, y: 230}
+  splatStarSize: {x: 34, y: 60}
+  splatStarLife: 0.5
+  diveTime: 0.14
+  drawTime: 0.2
+  flareTime: 0.06
+  circleFade: 0.15
+  circleRadius: 104
+  circleStart: 120
+  circleSweep: 385
+  circleWidth: 20
+  circleUnderExtra: 10
+  circleUnderAlpha: 0.8
+  cellCover: {r: 0.105, g: 0.11, b: 0.16, a: 1}
+  cellShow: 0.3
+  cellCoverSize: 200
+  dashAlpha: 0.4
+  dashCount: 12
+  dashFill: 0.55
+  dashWidth: 6
+  markFadeIn: 0.15
+  markHold: 0.5
+  markFadeOut: 0.4
+  flyTime: 0.45
+  flyArc: 200
+  gemBoardSize: 176
+  gemHeldScale: 0.6
+  gemPop: 0.1
+  gemGlowScale: 1.35
+  gemGlowAlpha: 0.5
+  flyTrailWidth: 18
+  flyTrailAlpha: 0.8
+  flyStarRate: 40
+  flyStarSize: {x: 22, y: 40}
+  flyStarLife: 0.35
+  pocketOffset: {x: 0, y: 295}
+  pocketSize: 150
+  pocketAlpha: 0.9
+  rimWidth: 5
+  rimAlpha: 1
+  pocketOpen: 0.22
+  pocketSquash: 0.12
+  pocketStars: 5
+  pocketStarSize: {x: 14, y: 24}
+  pocketStarAlpha: 0.9
+  starTwinkle: 3.2
+  bob: 6
+  bobHz: 1.2
+  tilt: 6
+  heldGlowSize: 180
+  heldGlowAlpha: 0.5
+  orbitRadius: {x: 66, y: 22}
+  orbitStarSize: 20
+  orbitPeriod: 1.6
+  orbitAlpha: 0.9
+  catchStars: 6
+  catchStarDist: {x: 90, y: 160}
+  catchStarSize: {x: 26, y: 44}
+  catchStarLife: 0.45
+  previewHold: 1.6
+  dropTime: 0.35
+  dropRise: 120
+  pocketClose: 0.25
+  splashRings: 3
+  splashRadius: {x: 40, y: 120}
+  splashGap: 0.07
+  splashLife: 0.32
+  splashWidth: {x: 10, y: 3}
+  splashAlpha: 0.9
+  splashStars: 4
+  splashStarDist: {x: 110, y: 170}
+  plateHeight: 190
+  plateAlpha: 0.5
+  plateLife: 0.6
+  plateFeather: 0.5
+  plateMaskRes: 512

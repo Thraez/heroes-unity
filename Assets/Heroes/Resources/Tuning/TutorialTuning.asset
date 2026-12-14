@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4540d27a54bcb243a23eaba34aa03e8, type: 3}
+  m_Name: TutorialTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.TutorialTuning
+  seed: 7
+  boss: 0
+  team: 0100000001000000010000000100000001000000
+  hintFights: 5
+  stepWaitLimit: 10
+  swapText: Swipe these two gems to line up three.
+  heroText: Your match made this hero attack and fill its bar.
+  lineText: This line shows who the boss hits next, and when.
+  fillText: Keep matching. Fill a hero's bar to the top.
+  castTapText: Full bar! Tap the hero to cast.
+  castAutoText: A full bar casts the hero's ability on its own.
+  specialSwapText: Swap here to match four. That makes a special gem.
+  specialText: Match four or more at once to make a special gem.
+  breakText: Damage fills this break bar. Full, the boss skips a hit.
+  downText: Heroes fall at zero health. Lose all five and you lose.
+  doneText: Well done. Now beat the boss!
+  nextLabel: Next
+  lastLabel: Got it
+  skipLabel: Skip tutorial
+  stepLabel: Step {0} of {1}
+  hintSpecial: Special gem! Match it to set it off.
+  hintMega: Mega coming! Deal the damage shown to break it.
+  hintDown: A hero is down. Lose all five and the fight is lost.
+  hintBreak: Boss broken! It skips its next hit.
+  hintBlocked: A swap only counts if it makes a match.
+  hintSeconds: 3.5
+  hintFade: 0.4
+  hintY: 1960
+  hintWidth: 1000
+  panelTopY: 2010
+  panelMidY: 1180
+  panelWidth: 1000
+  dim: {r: 0, g: 0, b: 0, a: 0.62}
+  pointer: {r: 1, g: 0.843, b: 0.369, a: 1}
+  holePad: 12
+  ringPad: 18
+  ringThick: 8
+  ringPulse: {x: 0.75, y: 0.25}
+  ringSpeed: 1.6
+  arrowSize: {x: 70, y: 60}
+  arrowBob: 12
+  handPeriod: 1.5
+  handSize: 74
+  hand: {r: 1, g: 1, b: 1, a: 0.95}
+  handEdge: {r: 0.08, g: 0.1, b: 0.16, a: 0.9}
+  handTrail: {r: 1, g: 1, b: 1, a: 0.35}

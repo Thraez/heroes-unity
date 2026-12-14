@@ -12,115 +12,80 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28ac708512a2d574bb2dee9999148783, type: 3}
   m_Name: RallyTuning
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.RallyTuning
-  leaf: {r: 0.42, g: 0.86, b: 0.4, a: 1}
-  spring: {r: 0.82, g: 1, b: 0.6, a: 1}
-  gold: {r: 1, g: 0.86, b: 0.42, a: 1}
-  soil: {r: 0.32, g: 0.22, b: 0.12, a: 1}
-  clod: {r: 0.5, g: 0.36, b: 0.2, a: 1}
-  dustColour: {r: 0.3, g: 0.22, b: 0.12, a: 0.55}
+  lime: {r: 0.72, g: 0.93, b: 0.29, a: 1}
+  limeDeep: {r: 0.42, g: 0.76, b: 0.2, a: 1}
+  dropRim: {r: 0.435, g: 0.627, b: 0.165, a: 1}
+  dropShine: {r: 0.94, g: 1, b: 0.8, a: 1}
+  canBody: {r: 0.306, g: 0.541, b: 0.227, a: 1}
+  canShade: {r: 0.184, g: 0.353, b: 0.133, a: 1}
+  canTrim: {r: 0.91, g: 0.761, b: 0.353, a: 1}
+  canEdge: {r: 0.1, g: 0.2, b: 0.07, a: 1}
+  canShine: {r: 0.8, g: 0.93, b: 0.62, a: 1}
+  stem: {r: 0.3, g: 0.6, b: 0.16, a: 1}
+  leaf: {r: 0.55, g: 0.86, b: 0.24, a: 1}
+  gold: {r: 1, g: 0.82, b: 0.38, a: 1}
+  barGlint: {r: 0.937, g: 1, b: 0.753, a: 1}
   shade: {r: 0.09, g: 0.23, b: 0.12, a: 1}
-  bannerOffset: {x: 0, y: 120}
-  hornOffset: {x: 60, y: 60}
-  poleMat: 2.5
-  clothMat: 2.2
-  haloMat: 1.6
-  poleSize: {x: 8, y: 10}
-  clothSize: {x: 10, y: 70}
-  clothPos: {x: 4, y: 60}
-  haloPos: {x: 0, y: 40}
-  poleWidth: 8
-  poleHeight: 200
-  poleRise: 100
-  poleDrop: 100
-  clothRise: 200
-  clothDrop: 140
-  clothX: 4
-  clothLength: 150
-  clothHeight: 70
-  clothFlutter: 6
-  haloSize: 340
-  haloAlpha: 0.5
-  swayDeg: 6
-  clothMixBase: 0.3
-  clothMixSwing: 0.3
-  hornRingFrom: 30
-  hornRingToBase: 260
-  hornRingToStep: 60
-  hornRingLife: 0.4
-  hornRingIntensity: 2.4
-  hornGlowSize: 200
-  hornGlowLife: 0.2
-  hornGlowIntensity: 2.5
-  hornCardGlow: 0.3
-  moteCount: 20
-  moteInward: 240
-  moteOrbit: 180
-  moteSizeMin: 8
-  moteSizeMax: 16
-  moteLifeMin: 0.4
-  moteLifeMax: 0.5
-  releaseGlowSize: 360
-  releaseGlowLife: 0.22
-  releaseGlowIntensity: 3
-  releaseRingFrom: 30
-  releaseRingTo: 220
-  releaseRingLife: 0.25
-  releaseRingIntensity: 3
-  seedSpread: 30
-  seedWidthMid: 46
-  seedWidthSide: 34
-  seedArcBase: 120
-  seedArcPerDist: 0.25
-  seedArcPerSeed: 30
-  seedIntensity: 3
-  seedTrail: 9
-  aloneRingFrom: 40
-  aloneRingTo: 300
-  aloneRingLife: 0.35
-  aloneRingIntensity: 2
-  clodGlowSize: 420
-  clodGlowLife: 0.25
-  clodGlowIntensity: 2.8
-  clodRingFrom: 40
-  clodRingTo: 320
-  clodRingLife: 0.3
-  clodRingIntensity: 2.5
-  clodShards: 12
-  dustCount: 5
-  dustLifeMin: 0.4
-  dustLifeMax: 0.6
-  surgeMat: 3
-  surgeLife: 0.32
-  surgeStartSize: {x: 40, y: 60}
-  surgeTravel: 84
-  surgeWidthBase: 90
-  surgeWidthGain: 80
-  surgeHeight: 70
-  barSize: {x: 176, y: 38}
-  barMat: 2.4
-  barLife: 0.35
-  barAlpha: 0.7
-  chevronFrom: {x: 0, y: -170}
-  chevronLife: 0.4
-  chevronRise: 360
-  chevronMat: 2.8
-  chevronSize: {x: 70, y: 16}
-  chevronGap: 26
-  chevronTilt: 35
-  leafCount: 10
-  leafAngle: 90
-  leafArc: 150
-  leafSpeedMin: 200
-  leafSpeedMax: 520
-  leafGravity: 700
-  leafSpin: 540
-  leafSizeMin: 12
-  leafSizeMax: 22
-  leafIntensity: 2
+  canSize: {x: 260, y: 195}
+  canHover: {x: 0, y: 140}
+  canClampX: {x: 190, y: 890}
+  canRise: 80
+  canIn: {x: 0.5, y: 0.6}
+  canTip: {x: 0.56, y: 0.62}
+  canTilt: 35
+  canWobble: 3
+  canOut: {x: 0.88, y: 0.96, z: 0.92, w: 1.08}
+  canShineAlpha: 0.45
+  plateScale: 1.9
+  plateAlpha: 0.5
+  plateFeather: 0.45
+  dropsPerCard: 6
+  pourStart: 0.62
+  dropGap: 0.05
+  cardLag: 0.015
+  dropTravel: 0.2
+  dropSize: {x: 14, y: 36}
+  dropRimWidth: 2
+  apexAbove: 250
+  landOffset: {x: 0, y: 10}
+  landJitter: 56
+  dropAlpha: 0.95
+  dropShineAlpha: 0.85
+  mistRate: 50
+  mistSize: {x: 6, y: 11}
+  mistSpeed: {x: 90, y: 220}
+  splashDrops: 4
+  splashSize: {x: 8, y: 13}
+  splashSpeed: {x: 150, y: 260}
+  splashSpread: 36
+  splashLife: 0.3
+  crownDrops: 14
+  crownSize: {x: 34, y: 64}
+  crownSpeed: {x: 380, y: 760}
+  crownLife: 0.6
+  crownGravity: 1600
+  splashGlowSize: 380
+  splashGlowAlpha: 0.45
+  splashGlowLife: 0.35
+  bossLeaves: 10
+  sproutStep: 0.04
+  sproutAt: {x: 88, y: 75}
+  stemSize: {x: 14, y: 52}
+  leafSize: {x: 40, y: 22}
+  leafAngle: 26
+  sproutPop: {x: 0.15, y: 0.25}
+  sproutPeak: 1.2
+  sproutFade: {x: 0.9, y: 1.2}
+  glintSize: 50
+  glintAlpha: 0.6
+  leafBurst: 4
+  leafBurstSpeed: {x: 80, y: 200}
   cardGlow: 0.5
-  readyRingFrom: 60
-  readyRingTo: 260
-  readyRingLife: 0.4
-  readyRingIntensity: 3
-  readyFrameLife: 0.4
-  readyFrameIntensity: 2.8
+  fillRun: 0.3
+  fillHold: 0.2
+  fillFade: 0.3
+  fillAlpha: 0.85
+  barGlintSize: {x: 44, y: 30}
+  barGlintAlpha: 0.95
+  readyFrameLife: 0.45
+  readyFrameIntensity: 1.2

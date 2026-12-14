@@ -18,37 +18,54 @@ MonoBehaviour:
   iron: {r: 0.16, g: 0.12, b: 0.1, a: 1}
   goldFill: {r: 0.29, g: 0.2, b: 0.06, a: 1}
   smokeColour: {r: 0.2, g: 0.15, b: 0.1, a: 0.55}
+  amber: {r: 1, g: 0.624, b: 0.11, a: 1}
+  heatDark: {r: 0.29, g: 0.086, b: 0.024, a: 1}
+  heatRed: {r: 0.76, g: 0.22, b: 0.055, a: 1}
+  heatOrange: {r: 1, g: 0.48, b: 0.12, a: 1}
+  heatGold: {r: 1, g: 0.76, b: 0.23, a: 1}
+  heatWhite: {r: 1, g: 0.94, b: 0.78, a: 1}
   boardCentre: {x: 540, y: 1100}
   boardSize: {x: 1010, y: 1010}
-  anvil: {x: 540, y: 594}
+  anvil: {x: 540, y: 598}
   hammerTop: 1560
   hammerRise: 220
-  hammerStop: 65
   hammerX: 540
-  faceOffset: {x: 0, y: -30}
-  faceWidth: 1200
-  faceHeight: 200
-  faceHitGain: 120
-  rimWidth: 980
-  rimHeight: 10
-  rimHitGain: 10
-  auraSize: {x: 520, y: 420}
-  haftOffset: {x: 0, y: 150}
-  haftSize: {x: 34, y: 260}
-  headSize: {x: 260, y: 130}
-  faceMarkOffset: {x: 0, y: -50}
-  faceMarkSize: {x: 250, y: 26}
-  sunOffset: {x: 0, y: 5}
-  sunSize: {x: 150, y: 150}
+  faceOffset: {x: 0, y: 40}
+  faceWidth: 1100
+  faceHeight: 120
+  faceHitGain: 40
+  faceAlpha: 0.45
+  rimWidth: 1000
+  rimHeight: 16
+  rimHitGain: 8
+  discStop: 112
+  discSize: 220
+  discRim: 18
+  discRingAt: 0.52
+  discRingWidth: 10
+  discFeather: 3
+  discRimColour: {r: 1, g: 0.784, b: 0.227, a: 1}
+  discFaceColour: {r: 1, g: 0.906, b: 0.627, a: 1}
+  discRingColour: {r: 0.722, g: 0.455, b: 0.102, a: 1}
+  discRays: 8
+  discRayRoot: 80
+  discRayReach: 150
+  discRayWidth: 48
+  sunSpin: 40
+  haloSize: 420
+  haloColour: {r: 1, g: 0.824, b: 0.478, a: 1}
+  haloAlpha: 0.5
+  shaftSize: {x: 26, y: 300}
+  shaftOffset: {x: 0, y: 250}
+  shaftColour: {r: 0.42, g: 0.227, b: 0.102, a: 1}
+  capSize: 46
+  headFade: 0.06
   tiltStart: -25
   windBack: 12
-  heatBase: 0.4
-  heatPulse: 0.3
-  heatSpeed: 20
   smearStart: {x: 240, y: 300}
-  smearSize: {x: 220, y: 420}
-  smearLift: 200
-  smearAlpha: 0.45
+  smearSize: {x: 240, y: 440}
+  smearLift: 210
+  smearAlpha: 0.4
   rainAt: {x: 540, y: 1680}
   rainRate: 40
   rainDuration: 0.45
@@ -63,57 +80,138 @@ MonoBehaviour:
   rainLifeMax: 0.7
   rainSizeMin: 8
   rainSizeMax: 16
+  fallLength: {x: 60, y: 140}
+  fallWidth: 10
+  fallHot: {r: 1, g: 0.702, b: 0.278, a: 1}
+  fallCold: {r: 1, g: 0.416, b: 0.118, a: 1}
+  fallClipY: 604
+  fallFeather: 24
+  inLineReach: {x: 420, y: 1000}
+  inLineSpeed: 1600
+  inLineLife: 0.3
+  sparkBright: 1.3
   glintGlowSize: 300
-  releaseGlowSize: 300
+  releaseGlowSize: 260
+  releaseGlowAlpha: 0.6
   speedLines: 16
-  speedLineLength: 300
-  speedLineReach: 1300
   bossGlowSize: 460
-  bossRingFrom: 40
-  bossRingTo: 360
+  bossGlowBright: 1.2
   bossSparkCount: 14
-  strikeGlowSize: 700
-  ringAFrom: 60
-  ringATo: 900
-  ringBFrom: 40
-  ringBTo: 640
-  ringCOffset: {x: 0, y: 40}
-  ringCFrom: 30
-  ringCTo: 260
+  strikePulse: 0
+  strikeGlowSize: 420
+  strikeGlowAlpha: 0.85
+  strikeStarSize: 200
+  strikeLift: 75
+  strikeLife: 0.32
   fanOffset: {x: 0, y: 20}
   fanCount: 30
-  fanAngleRight: 12
-  fanAngleLeft: 168
-  fanArc: 36
+  fanAngleRight: 22
+  fanAngleLeft: 158
+  fanArc: 30
   fanSpeedMin: 900
   fanSpeedMax: 1900
-  fanGravity: 1300
+  fanGravity: 900
   fanLifeMin: 0.35
   fanLifeMax: 0.6
+  fanSizeMin: 12
+  fanSizeMax: 26
   fountainOffset: {x: 0, y: 30}
-  fountainCount: 26
+  fountainCount: 30
   fountainAngle: 90
   fountainArc: 70
   fountainSpeedMin: 700
   fountainSpeedMax: 1500
   fountainGravity: 1600
   fountainLifeMin: 0.4
-  fountainLifeMax: 0.6
-  smokeOffset: {x: 0, y: 40}
+  fountainLifeMax: 0.65
+  smokeOffset: {x: 0, y: 180}
   smokeCount: 6
   smokeRadius: 160
   smokeLifeMin: 0.4
   smokeLifeMax: 0.6
   smokeGravity: -200
+  domeFrom: 60
+  domeTo: 1080
+  domeAspect: 0.92
+  domeThick: {x: 110, y: 40}
+  domeLife: 0.5
+  domeAlpha: 0.92
+  domeHot: 0.3
+  domeRays: 14
+  domeRayLength: 900
+  domeRayWidth: 64
+  domeRayGrow: 0.1
+  rayRoot: {r: 1, g: 0.761, b: 0.29, a: 1}
+  rayTip: {r: 1, g: 0.541, b: 0.165, a: 1}
+  rayPeakAlpha: 0.7
+  rayLife: 0.32
+  domeRayTop: 1580
+  plateWidth: 1000
+  plateAlpha: 0.6
+  plateFeather: 0.55
+  plateLife: 0.6
+  plateSlam: 1.25
   frameDelay: 0.03
   frameDelayPer200: 0.025
-  frameAlpha: 0.4
-  cardGlowSize: 220
-  glintCount: 3
-  glintRadius: 60
-  glintSizeMin: 40
-  glintSizeMax: 64
-  rimThickness: 14
-  rimGlowScale: 1.5
-  rimGlowAlpha: 0.3
-  rimPulse: 0.025
+  frameLife: 0.45
+  frameBright: 1.2
+  frameColour: {r: 1, g: 0.784, b: 0.227, a: 0.6}
+  frameGlow: 1
+  rimHalf: 502
+  rimBar: 30
+  rimCore: 10
+  rimCoreLift: 0.22
+  rimCoreAlpha: 0.85
+  rimGlowWidth: 70
+  rimGlowOut: 14
+  rimGlowAlpha: 0.5
+  rimBreathLow: 0.7
+  rimBreathHz: 2
+  rimLine: 6
+  rimLineColour: {r: 1, g: 0.953, b: 0.753, a: 1}
+  rimLineAlpha: 0.9
+  rimBand: 43
+  rimBandOut: 30
+  rimBandColour: {r: 1, g: 0.541, b: 0.165, a: 1}
+  rimBandAlpha: 0.3
+  rimSamples: 36
+  rimRunTime: 0.32
+  rimFlashTime: 0.6
+  rimHeatStart: 0.84
+  rimHeatEnd: 0.6
+  rimWarnAt: 1.5
+  rimWarnHeat: 0.32
+  rimFlicker: 0.12
+  rimFlickerHz: 7
+  rimShimmer: 0.09
+  rimMatchFlare: 0.16
+  rimFlareTime: 0.3
+  rimSparkRate: 16
+  rimSparkSize: {x: 30, y: 8}
+  rimSparkSpeed: {x: 140, y: 340}
+  rimSparkGravity: 700
+  rimSparkLife: {x: 0.3, y: 0.55}
+  rimHeadSparks: 2
+  rimPreviewRush: 6
+  endLife: 0.55
+  steamTint: {r: 0.91, g: 0.933, b: 0.961, a: 1}
+  steamAlpha: 0.5
+  steamPerSide: 6
+  steamVisible: {x: 120, y: 200}
+  steamTexScale: 1.8
+  steamRise: 150
+  steamLife: 0.8
+  matchMaxCells: 10
+  cellGlowSize: 300
+  cellGlowColour: {r: 1, g: 0.541, b: 0.165, a: 1}
+  cellGlowAlpha: 0.7
+  matchStarSize: 120
+  matchLife: 0.28
+  cellSparks: {x: 10, y: 14}
+  cellSparkSize: {x: 11, y: 19}
+  cellSparkSpeed: {x: 300, y: 550}
+  cellSparkGravity: 1200
+  cellSparkLife: 0.35
+  cellSparkHot: {r: 1, g: 0.906, b: 0.627, a: 1}
+  cellSparkCold: {r: 1, g: 0.416, b: 0.118, a: 1}
+  cellSparkBright: 1

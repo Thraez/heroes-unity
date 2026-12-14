@@ -14,113 +14,139 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.NukexTuning
   deep: {r: 0.16, g: 0.52, b: 1, a: 1}
   crest: {r: 0.75, g: 0.95, b: 1, a: 1}
-  life: {r: 0.45, g: 1, b: 0.6, a: 1}
+  life: {r: 0.36, g: 0.94, b: 0.69, a: 1}
+  navy: {r: 0.04, g: 0.165, b: 0.4, a: 1}
+  sea: {r: 0.086, g: 0.408, b: 0.784, a: 1}
+  shallow: {r: 0.21, g: 0.706, b: 0.925, a: 1}
+  foam: {r: 0.82, g: 0.956, b: 1, a: 1}
+  waveTop: {r: 0.247, g: 0.663, b: 0.961, a: 1}
+  waveBase: {r: 0.055, g: 0.247, b: 0.478, a: 1}
+  lipFoam: {r: 0.91, g: 0.98, b: 1, a: 1}
   maw: {x: 0, y: 180}
   swirlCount: 8
-  swirlMat: 3
   spinBase: 200
   spinGain: 500
   squash: 0.55
   radiusStart: 330
   radiusClose: 170
-  toothSize: {x: 34, y: 54}
+  toothSize: {x: 48, y: 100}
   toothScaleMin: 0.7
   toothScaleGain: 0.5
-  glowMat: 2.2
   glowSize: 150
   glowGain: 420
-  glowAlpha: 0.8
+  glowAlpha: 0.5
   vignetteDim: 0.45
-  flareGlowSize: 230
-  flareGlowLife: 0.2
-  flareGlowIntensity: 3.5
-  flareGlowFade: 0.25
-  flareRingFrom: 30
-  flareRingTo: 120
-  flareRingLife: 0.22
-  flareRingIntensity: 3
-  aimJitterX: 50
-  aimJitterY: 40
-  toothWidth: 54
-  toothArc: 140
-  toothIntensity: 4
-  toothTrail: 8
+  flareAt: 0.6
+  flareStep: 0.012
+  maxTeeth: 14
+  gemGlowSize: 210
+  gemGlowAlpha: 0.55
+  gemDrops: 5
+  throwSize: {x: 70, y: 110}
+  riseTime: 0.05
+  riseHeight: 70
+  arriveAt: 0.86
+  throwBow: 260
+  arriveScale: 0.75
+  trailLife: 0.2
+  trailWidth: {x: 30, y: 4}
+  trailAlpha: 0.6
+  trailPoints: 14
+  toothRimAlpha: 0.95
   thinLife: 0.27
   thinWidth: 40
   thinArc: 60
-  thinIntensity: 3
+  thinIntensity: 1
   thinTrail: 6
-  glowCrestBase: 500
-  glowCrestGain: 500
-  glowCrestLife: 0.32
-  glowCrestIntensity: 4
-  glowCrestFade: 0.08
-  glowDeepBase: 800
-  glowDeepGain: 600
-  glowDeepLife: 0.45
-  glowDeepIntensity: 2.2
-  glowDeepFade: 0.1
-  waveOffset: {x: 0, y: -150}
-  waveFrom: 60
-  waveToBase: 420
-  waveToGain: 360
-  waveLife: 0.45
-  waveIntensity: 3
-  waveFade: 0.35
-  ringFrom: 40
-  ringToBase: 300
-  ringToGain: 240
-  ringLife: 0.32
-  ringIntensity: 3.5
-  curlMat: 3
-  curlLife: 0.32
-  curlOffset: {x: 0, y: 60}
-  curlSize: {x: 500, y: 220}
-  curlWidthBase: 500
-  curlWidthGain: 500
-  curlHeightBase: 200
-  curlHeightGain: 120
-  curlScaleMin: 0.6
-  curlScaleGain: 0.6
-  curlRise: 80
-  sprayCount: 20
-  sprayCountGain: 30
-  sprayLifeMin: 0.4
-  sprayLifeMax: 0.7
-  spraySpeedMin: 500
-  spraySpeedMaxBase: 1200
-  spraySpeedMaxGain: 500
+  thinWaveScale: 0.7
+  waveWidthMin: 700
+  waveWidthMax: 860
+  waveAspect: 0.625
+  waveBottom: 1662
+  frontStart: 330
+  frontExit: 0.35
+  formAt: 0.74
+  formDone: 0.88
+  formFrom: 0.3
+  sweepLife: 0.62
+  sweepSink: 0.45
+  waveAlpha: 0.85
+  foamWidth: 20
+  lipSprayCount: 12
+  lipSpraySize: {x: 8, y: 16}
+  lipSprayAlpha: 0.85
+  frontDrops: 2
+  frontDropLife: {x: 0.25, y: 0.4}
+  maskLeft: 40
+  maskRight: 1040
+  maskSideFeather: 60
+  maskBottomFeather: 80
+  labelTop: 1800
+  labelFeather: 40
+  labelAlpha: 0.35
+  panelX: {x: 45, y: 1035}
+  panelY: {x: 1662, y: 2340}
+  panelFade: 30
+  plateAlpha: 0.6
+  plateScale: 1.1
+  plateFeather: 0.55
+  plateMaskRes: 512
+  clawsMin: 2
+  clawHeight: 0.2
+  clawInset: 0.28
+  rakeCount: 3
+  rakeSize: {x: 440, y: 70}
+  rakeGap: 80
+  rakeLift: 90
+  rakeAngle: -10
+  rakeLife: 0.55
+  rakeAlpha: 0.95
+  sprayCount: 16
+  sprayGain: 20
+  spraySpeedMin: 400
+  spraySpeedMax: 1000
   spraySizeMin: 12
-  spraySizeMax: 26
-  sprayAngle: 90
-  sprayArc: 200
-  sprayGravity: 2200
-  sprayDrag: 0.04
-  sprayIntensity: 2.5
-  shardCount: 8
-  shardCountGain: 10
-  foamCount: 10
-  foamLifeMin: 0.3
-  foamLifeMax: 0.45
-  foamSpeedMin: 100
-  foamSpeedMax: 260
-  foamSizeMin: 14
-  foamSizeMax: 28
-  foamAngle: -90
-  foamArc: 50
-  foamRadius: 70
-  foamGravity: 1400
-  foamIntensity: 2
-  foamOffset: {x: 0, y: 160}
-  cardGlowSize: 260
-  cardGlowLife: 0.3
-  cardGlowIntensity: 2.8
-  cardGlowFade: 0.12
-  motesCount: 6
-  motesCountGain: 10
-  motesRadius: 60
-  motesGravity: -300
-  motesLifeMin: 0.35
-  motesLifeMax: 0.55
-  flashBase: 0.2
-  flashGain: 0.2
+  spraySizeMax: 28
+  sprayGravity: 1800
+  sprayLife: {x: 0.22, y: 0.3}
+  tornCount: 4
+  tornGain: 6
+  tornSize: {x: 30, y: 60}
+  tornGravity: 1600
+  tornLife: {x: 0.2, y: 0.3}
+  backDelay: 0.45
+  backTravel: 0.34
+  backStep: 0.03
+  backDropSize: 78
+  backArc: 160
+  backTrail: 3
+  frameWidth: 10
+  frameInflate: 2
+  frameLife: 0.9
+  frameAlpha: 0.95
+  bubblesPerSide: 3
+  bubbleSize: {x: 12, y: 22}
+  bubbleAlpha: 0.75
+  splashDrops: {x: 2, y: 3}
+  splashColour: {r: 0.498, g: 0.831, b: 1, a: 1}
+  splashSize: {x: 10, y: 16}
+  splashAlpha: 0.6
+  splashLife: 0.3
+  splashGravity: 900
+  splashSpeed: {x: 200, y: 300}
+  healDisc: {r: 0.043, g: 0.165, b: 0.227, a: 1}
+  healDiscSize: {x: 160, y: 90}
+  healDiscAlpha: 0.6
+  healDiscLife: 0.8
+  healText: {r: 0.875, g: 1, b: 0.941, a: 1}
+  healTextSize: 64
+  healEdge: {r: 0.055, g: 0.353, b: 0.29, a: 1}
+  healEdgePx: 3
+  numberBacking: {r: 0.024, g: 0.094, b: 0.227, a: 1}
+  numberBackingAlpha: 0.55
+  numberBackingSize: {x: 320, y: 160}
+  numberBackingLife: 0.75
+  punchBase: 0.8
+  punchGain: 0.6
+  postBase: 0.6
+  postGain: 0.4

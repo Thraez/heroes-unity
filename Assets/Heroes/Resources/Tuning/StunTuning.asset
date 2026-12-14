@@ -15,7 +15,7 @@ MonoBehaviour:
   gold: {r: 1, g: 0.82, b: 0.3, a: 1}
   white: {r: 1, g: 0.98, b: 0.9, a: 1}
   vignetteDim: 0.6
-  pipWhite: 0.3
+  bandGlintIntensity: 1.2
   mirror: {x: 80, y: 260}
   flareIntensity: 2.2
   flareBase: 200
@@ -27,61 +27,119 @@ MonoBehaviour:
   raysBase: 120
   raysGain: 560
   raysSecond: 0.7
-  fromOffset: {x: 0, y: 20}
-  fromGlowSize: 360
-  fromGlowLife: 0.2
-  fromGlowIntensity: 4
-  beamIntensity: 2.4
-  beamWidth: 70
-  beamWidthGain: 60
-  beamAlpha: 0.9
-  coreIntensity: 4
-  coreWidth: 8
-  coreWidthGain: 8
-  coreFlickBase: 0.8
-  coreFlickRange: 0.2
-  spotIntensity: 4
-  spotBase: 120
-  spotGain: 260
-  spotSpin: 120
-  whiteGlowSize: 1100
-  whiteGlowLife: 0.3
-  whiteGlowIntensity: 4
-  whiteGlowPeak: 0.06
-  goldGlowSize: 1500
-  goldGlowLife: 0.45
-  goldGlowIntensity: 2
-  goldGlowPeak: 0.1
-  whiteRingR0: 50
-  whiteRingR1: 480
-  whiteRingLife: 0.3
-  whiteRingIntensity: 3.5
-  goldRingR0: 40
-  goldRingR1: 360
-  goldRingLife: 0.35
-  goldRingIntensity: 3
+  sunGold: {r: 1, g: 0.76, b: 0.23, a: 1}
+  sunAmber: {r: 1, g: 0.62, b: 0.11, a: 1}
+  sunCream: {r: 1, g: 0.93, b: 0.7, a: 1}
+  bronze: {r: 0.69, g: 0.48, b: 0.15, a: 1}
+  bronzeDark: {r: 0.36, g: 0.22, b: 0.06, a: 1}
+  glintIntensity: 1.05
+  shieldOffset: {x: 0, y: 125}
+  shieldSize: 190
+  shieldSquash: 0.8
+  shieldFlashSize: 300
+  shieldFadeFrom: 0.12
+  shieldFadeTime: 0.16
+  beamStartWidth: 52
+  beamEndWidth: 56
+  beamHitGrow: 4
+  beamEdgeSoft: 8
+  beamBodyAlpha: 0.85
+  beamCoreColour: {r: 1, g: 0.953, b: 0.753, a: 1}
+  beamCoreWidth: 16
+  beamWidthStart: 64
+  beamWidthEnd: 120
+  beamGrow: 34
+  beamSoft: 20
+  beamAlpha: 0.85
+  coreWidth: 24
+  coreAlpha: 0.95
+  beamGlints: 5
+  beamGlintSize: 54
+  beamGlintSpeed: 2.4
+  eyeOffset: {x: 0, y: 130}
+  glareBase: 160
+  glareGain: 170
+  glareFlare: 1.3
+  glareShrink: 0.32
+  glareAlpha: 0.9
+  glareGlowAlpha: 0.45
+  glareGlowScale: 1.4
+  glareCoreShare: 0.4
+  glareSpin: 40
+  impactGlowSize: 560
+  impactGlowLife: 0.35
+  impactGlowAlpha: 0.5
+  impactGlowIntensity: 1
+  sunRayCount: 14
+  rayCount: 14
+  rayLenMin: 150
+  rayLenMax: 320
+  rayWidthMin: 26
+  rayWidthMax: 42
+  rayLife: 0.45
+  roomTop: 2265
+  roomBottom: 1800
   glintCount: 12
-  rayCount: 22
-  raySpeedMin: 900
-  raySpeedMax: 1600
-  rayLifeMax: 0.4
-  flashAlpha: 0.6
-  haloOffset: {x: 0, y: 240}
-  pips: 5
-  pipIntensity: 3.5
-  pipOrbit: 420
-  pipRadiusX: 150
-  pipRadiusY: 36
-  pipSize: 46
-  pipSizeFront: 14
-  pipSpin: 300
-  pipAlpha: 0.75
-  pipAlphaFront: 0.25
-  haloIntensity: 2.4
-  haloSize: {x: 320, y: 80}
-  haloAlpha: 0.6
-  chipOffset: {x: 0, y: -70}
-  chipSize: 46
-  chipLife: 0.55
-  chipRise: 40
+  hitFlashAlpha: 0.22
+  flashAlpha: 0.22
+  numberBacking: {r: 0.16, g: 0.09, b: 0.02, a: 1}
+  numberBackingAlpha: 0.55
+  numberBackingSize: {x: 340, y: 170}
+  numberBackingOffset: {x: 0, y: 0}
+  numberBackingLife: 0.8
+  numberBackingFade: 0.3
+  dazeRadiusX: 120
+  dazeRadiusY: 40
+  dazeSunSize: 96
+  dazeDelay: 0.03
+  dazeOpen: 0.1
+  orbitLift: 40
+  orbitTopMax: 2195
+  orbitRadiusX: 190
+  orbitRadiusY: 38
+  sunSize: 80
+  sunFrontGrow: 0.22
+  orbitSpeed: 160
+  sunSpin: 90
+  maxSuns: 4
+  twinkles: 3
+  twinkleSize: 44
+  trailWidth: 7
+  trailAlpha: 0.4
+  orbitDelay: 0.06
+  orbitIn: 0.14
+  dropTime: 0.45
+  dropFall: 80
+  orbitFade: 0.4
+  previewLife: 1.4
+  movesChipOffset: {x: 300, y: 70}
+  movesChipSize: 54
+  movesChipPop: 1.5
+  chipOffset: {x: 300, y: 70}
+  chipSize: 54
   chipPop: 1.5
+  chipDelay: 0.1
+  chipHold: 0.4
+  chipWaitMax: 3
+  chipFly: 0.38
+  chipBow: {x: 170, y: 60}
+  chipLand: 70
+  chipEndScale: 0.7
+  lineLife: 1.8
+  lineGlintSize: 86
+  lineGlintGap: 66
+  linePulses: 3
+  underlineWidth: 7
+  underlineGap: 6
+  underlineAlpha: 0.9
+  underlineWipe: 0.22
+  lineSweepTime: 0.3
+  lineSweepWidth: 44
+  lineSweepLean: 14
+  lineSweepAlpha: 0.6
+  lineNumberPop: 1.3
+  lineNumberRise: 0.06
+  lineNumberHold: 0.12
+  lineNumberSettle: 0.3
+  lineNumberFade: 0.4
+  lineNumberOutline: 0.25

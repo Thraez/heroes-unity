@@ -14,15 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HexTuning
   violet: {r: 0.62, g: 0.36, b: 1, a: 1}
   lilac: {r: 0.88, g: 0.78, b: 1, a: 1}
+  plum: {r: 0.36, g: 0.16, b: 0.62, a: 1}
   soot: {r: 0.12, g: 0.06, b: 0.16, a: 1}
+  ink: {r: 0.1, g: 0.05, b: 0.16, a: 1}
   stub: {x: -60, y: 200}
-  flank: {x: 70, y: 30}
-  scribbleIntensity: 2.6
-  scribbleJitter: 4
-  scribbleTilt: 30
-  scribbleLength: 380
-  scribbleHeight: 200
-  scribbleAlphaRamp: 3
+  fromOffset: {x: 0, y: 20}
+  brandSpot: {x: 0.085, y: 0.1}
+  doodleSize: 300
+  doodleTilt: 20
+  doodleJitter: 3
+  drawFrom: 0.18
+  drawTo: 0.46
+  fillFrom: 0.26
+  fillTo: 0.52
+  doodleLineAlpha: 0.95
+  doodleBodyAlpha: 0.92
+  doodleBackScale: 1.5
+  doodleBackAlpha: 0.55
   vignetteMul: 0.35
   dustStepX: 120
   dustStartX: -120
@@ -33,64 +41,95 @@ MonoBehaviour:
   dustLifeMax: 0.5
   dustSpeedMin: 30
   dustSpeedMax: 120
-  dustSizeMin: 8
-  dustSizeMax: 16
+  dustSizeMin: 10
+  dustSizeMax: 18
   dustRadius: 30
   dustGravity: 300
-  dustIntensity: 2
-  fromOffset: {x: 0, y: 20}
-  throwGlowSize: 220
+  dustIntensity: 1
+  throwGlowSize: 260
   throwGlowLife: 0.16
-  throwGlowIntensity: 3
-  thrownSize: {x: 180, y: 96}
-  thrownIntensity: 3.2
+  throwGlowIntensity: 1
+  throwGlowAlpha: 0.6
   arc: 140
-  spin: 1400
-  thrownMix: 0.3
-  boltLife: 0.27
-  boltWidth: 50
-  boltIntensity: 2.4
-  boltHead: 8
+  spin: 720
+  trailColour: {r: 0.69, g: 0.486, b: 1, a: 1}
+  trailWidth: 40
+  trailTail: 8
+  trailAlpha: 0.6
+  trailLife: 0.25
+  trailDustChance: 0.3
+  trailDustSizeMin: 10
+  trailDustSizeMax: 18
   punch: 0.7
-  glowSize: 420
-  glowLife: 0.24
-  glowIntensity: 3.5
-  ringFrom: 30
-  ringTo: 260
-  ringLife: 0.3
-  ringWidth: 3
+  postPulse: 0.6
+  inkSize: 320
+  inkAlpha: 0.65
+  inkLife: 0.6
+  stampGlowSize: 320
+  stampGlowAlpha: 0.6
+  stampGlowLife: 0.25
+  stampGlowIntensity: 1
+  shardCount: 7
+  shardSizeMin: 56
+  shardSizeMax: 84
+  shardDistMin: 150
+  shardDistMax: 230
+  shardSpin: 540
+  shardLife: 0.5
+  shardFall: 100
+  runeSize: 250
+  runeMaxSize: 280
+  runeAlpha: 0.85
+  runeLife: 0.6
+  runeTurn: 50
   puffAlpha: 0.6
   puffCount: 5
   puffRadius: 60
   puffSizeMin: 60
   puffSizeMax: 110
-  fleckCount: 18
+  fleckCount: 14
   fleckLifeMin: 0.3
   fleckLifeMax: 0.5
   fleckSpeedMin: 300
-  fleckSpeedMax: 700
-  fleckSizeMin: 10
-  fleckSizeMax: 20
+  fleckSpeedMax: 600
+  fleckSizeMin: 18
+  fleckSizeMax: 30
   fleckGravity: 600
   fleckSpin: 400
-  fleckIntensity: 2.5
+  fleckIntensity: 1
   flashAlpha: 0.18
-  markPin: 5
-  discSize: 300
-  discAlpha: 0.55
-  ringIntensity: 3
-  ringSize: 230
-  ringPulse: 0.06
-  ringPulseSpeed: 22
-  runeCount: 6
-  runeIntensity: 3
-  runeStep: 60
-  runeTurn: 70
-  runeRadius: 115
-  runeSize: 34
-  brandIntensity: 3.5
-  brandTilt: 30
-  brandSize: {x: 190, y: 100}
-  brandPulseBase: 0.85
-  brandPulse: 0.15
-  brandMix: 0.4
+  brandSize: 150
+  brandTilt: 20
+  stampFrom: 1.35
+  stampTime: 0.12
+  coolTime: 0.35
+  stampGlowHold: 0.35
+  backScale: 1.55
+  backAlpha: 0.6
+  edgeSteady: 0.6
+  edgeBreath: 0.15
+  breathSpeed: 2.6
+  breathScale: 0.03
+  fallbackMoves: 5
+  grace: 1
+  endTime: 0.45
+  endDust: 14
+  maxPips: 6
+  pipSize: 18
+  pipRadius: 112
+  pipStep: 15
+  pulseIgnore: 0.3
+  pulseLife: 0.35
+  pulseScale: 0.25
+  pulseGlowSize: 260
+  pulseGlowAlpha: 0.55
+  pulseRuneSize: 240
+  pulseRuneAlpha: 0.85
+  pulseDust: 8
+  glassFadeFrom: 0
+  glassFadeTime: 0.2
+  chipColour: {r: 0.878, g: 0.784, b: 1, a: 1}
+  chipBigSize: 76
+  chipBigFrom: 50
+  chipOutline: 0.25
+  chipOutlineColour: {r: 0.227, g: 0.102, b: 0.376, a: 1}

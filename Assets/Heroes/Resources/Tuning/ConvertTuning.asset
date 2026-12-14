@@ -14,9 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ConvertTuning
   leaf: {r: 0.4, g: 0.9, b: 0.4, a: 1}
   sap: {r: 0.82, g: 1, b: 0.6, a: 1}
-  bark: {r: 0.2, g: 0.14, b: 0.08, a: 1}
-  dustAlpha: 0.4
   vignetteDim: 0.35
+  vineDark: {r: 0.17, g: 0.36, b: 0.12, a: 1}
+  vineLight: {r: 0.52, g: 0.82, b: 0.3, a: 1}
+  thornColour: {r: 0.12, g: 0.24, b: 0.08, a: 1}
+  petalColour: {r: 0.298, g: 0.78, b: 0.392, a: 1}
+  petalTipColour: {r: 0.784, g: 0.941, b: 0.627, a: 1}
+  pollenColour: {r: 0.96, g: 0.88, b: 0.4, a: 1}
+  chipColour: {r: 0.42, g: 0.27, b: 0.16, a: 1}
   bow: {x: -40, y: 220}
   bowLength: 520
   bowBase: 120
@@ -29,57 +34,130 @@ MonoBehaviour:
   leafSizeMin: 16
   leafSizeMax: 28
   leafSpin: 300
-  srcOffset: {x: 0, y: 20}
-  srcGlowSize: 240
+  srcOffset: {x: 0, y: 70}
+  srcGlowSize: 160
+  srcGlowAlpha: 0.5
   snapCount: 10
   snapLifeMin: 0.3
   snapLifeMax: 0.5
   snapSpeedMin: 200
   snapSpeedMax: 500
-  snapSizeMin: 14
-  snapSizeMax: 24
+  snapSizeMin: 18
+  snapSizeMax: 30
   snapArc: 120
   snapGravity: 600
   snapSpin: 500
-  snapIntensity: 2
-  arrowWidth: 44
-  arrowArc: 40
-  markRingFrom: 40
-  markRingTo: 92
-  markGlowSize: 170
-  markStagger: 0.012
-  runnerDrop: 96
-  runnerStartX: 50
-  runnerEndX: 1030
-  runnerWidth: 26
-  impactGlowSize: 420
-  impactRingFrom: 30
-  impactRingTo: 280
+  arrowShaft: {x: 200, y: 16}
+  arrowShaftColour: {r: 0.42, g: 0.267, b: 0.157, a: 1}
+  arrowHead: {x: 50, y: 40}
+  arrowHeadColour: {r: 0.247, g: 0.749, b: 0.353, a: 1}
+  arrowGlowSize: 120
+  arrowGlowColour: {r: 0.486, g: 1, b: 0.541, a: 1}
+  arrowGlowAlpha: 0.6
+  arrowFletch: 60
+  arrowLeaves: 3
+  arrowFletchColour: {r: 0.35, g: 0.83, b: 0.42, a: 1}
+  arrowLob: 500
+  arrowSide: 120
+  arrowTrailLength: 420
+  arrowTrailWidth: 26
+  arrowTrailColour: {r: 0.52, g: 0.82, b: 0.3, a: 1}
+  arrowTrailAlpha: 0.55
+  stuckLife: 1
+  stuckFade: 0.3
+  quiverDeg: 7
+  quiverHz: 7
+  quiverDecay: 6
+  landThorns: 8
+  landThornLength: 120
+  landThornWidth: 48
+  landThornFrom: 30
+  landLife: 0.55
+  landLeafCount: 10
+  chipCount: 8
+  lashWidth: 36
+  lashTipWidth: 16
+  lashBow: 140
+  lashBelowBoss: 40
+  lashFadeY: 1620
+  lashTopAlpha: 0.4
+  lashGrow: 0.05
+  lashHold: 0.22
+  lashFade: 0.25
+  lashThornEvery: 55
+  lashThornSize: {x: 24, y: 38}
+  bossThorns: 10
+  bossThornFrom: 90
+  bossThornLength: 82
+  bossThornWidth: 40
+  bossThornDown: 0.5
+  bossThornColour: {r: 0.36, g: 0.68, b: 0.24, a: 1}
+  bossGlowSize: 380
+  bossGlowAlpha: 0.35
   hitLeafCount: 16
   hitLeafLifeMin: 0.35
   hitLeafLifeMax: 0.6
   hitLeafSpeedMin: 300
   hitLeafSpeedMax: 800
-  hitLeafSizeMin: 16
-  hitLeafSizeMax: 30
+  hitLeafSizeMin: 20
+  hitLeafSizeMax: 34
   hitLeafGravity: 900
   hitLeafSpin: 600
-  hitLeafIntensity: 2
-  sweepOffset: {x: 0, y: 100}
-  cellGlowSize: 240
-  cellRingFrom: 20
-  cellRingTo: 110
-  cellLeafCount: 7
-  cellLeafLifeMin: 0.3
-  cellLeafLifeMax: 0.5
+  markThorns: 4
+  markFrom: 160
+  markTo: 108
+  markThornSize: {x: 36, y: 58}
+  markColour: {r: 0.361, g: 0.839, b: 0.431, a: 1}
+  markAlpha: 0.9
+  markStagger: 0.012
+  vineWidth: 26
+  vineStripe: 7
+  vineSoft: 3
+  vineWobble: 22
+  vineSpeed: 3000
+  waveMax: 0.26
+  vineThornEvery: 40
+  vineThornSize: {x: 20, y: 32}
+  vineLeafEvery: 90
+  vineLeafSize: 46
+  vineHold: 0.25
+  vineFade: 0.2
+  oldGemSize: 176
+  oldGemScale: 1.04
+  coilRadius: 86
+  coilTightRadius: 64
+  coilTurns: 1.35
+  coilWidth: 20
+  coilTime: 0.07
+  squeezeTime: 0.08
+  coilLeaves: 3
+  petals: 6
+  petalBase: 10
+  petalSize: {x: 46, y: 66}
+  innerPetalScale: 0.5
+  petalAlpha: 0.95
+  openTime: 0.12
+  bloomHold: 0.08
+  bloomFade: 0.15
+  bloomLife: 0.6
+  petalDrift: 8
+  pollenSize: 30
+  bloomGlowSize: 120
+  bloomGlowAlpha: 0.45
+  cellLeafCount: 6
+  cellLeafLifeMin: 0.35
+  cellLeafLifeMax: 0.6
   cellLeafSpeedMin: 160
   cellLeafSpeedMax: 380
-  cellLeafSizeMin: 14
-  cellLeafSizeMax: 24
+  cellLeafSizeMin: 20
+  cellLeafSizeMax: 32
   cellLeafGravity: 500
   cellLeafSpin: 600
-  cellLeafIntensity: 2
-  dustCount: 4
-  dustRadius: 80
-  dustSizeMin: 60
-  dustSizeMax: 100
+  cellLeafIntensity: 1
+  plateCentre: {x: 540, y: 1100}
+  plateSize: 860
+  plateAlpha: 0.5
+  plateFeather: 0.55
+  plateIn: 0.08
+  plateHold: 0.35
+  plateFade: 0.4

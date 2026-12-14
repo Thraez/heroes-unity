@@ -12,80 +12,128 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e1488613a9badf4198ca09b37ae1dd3, type: 3}
   m_Name: SiphonTuning
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.SiphonTuning
-  water: {r: 0.36, g: 0.78, b: 1, a: 1}
-  foam: {r: 0.8, g: 0.96, b: 1, a: 1}
-  life: {r: 0.45, g: 1, b: 0.6, a: 1}
+  water: {r: 0.18, g: 0.61, b: 0.92, a: 1}
+  foam: {r: 0.82, g: 0.96, b: 1, a: 1}
+  life: {r: 0.32, g: 0.9, b: 0.6, a: 1}
+  lifeLight: {r: 0.82, g: 1, b: 0.9, a: 1}
+  reedColour: {r: 0.66, g: 0.78, b: 0.4, a: 1}
   vignetteDim: 0.35
   pipe: {x: -120, y: 260}
   beads: 16
-  beadIntensity: 2.4
   windupReach: 0.45
-  fromOffset: {x: 0, y: 20}
   bend: 120
   waveAmp: 24
-  beadSizeBase: 22
-  beadSizeTwinkle: 14
-  beadAlpha: 0.85
+  beadSizeBase: 30
+  beadSizeTwinkle: 12
+  beadAlpha: 0.9
   moteCount: 16
   moteInward: 200
   moteOrbit: -180
   moteLifeMin: 0.35
   moteLifeMax: 0.45
-  moteSizeMin: 8
-  moteSizeMax: 16
+  moteSizeMin: 10
+  moteSizeMax: 18
   pipeGlowSize: 200
   pipeGlowLife: 0.3
-  pipeGlowIntensity: 3
+  pipeGlowIntensity: 1.2
   pipeGlowPeak: 0.4
-  jabGlowSize: 240
-  jabGlowLife: 0.16
-  jabGlowIntensity: 3.5
-  jabRingR0: 20
-  jabRingR1: 140
-  jabRingLife: 0.2
-  jabRingIntensity: 3
-  needleLife: 0.27
-  needleWidth: 46
-  needleIntensity: 4.5
-  glowSize: 520
-  glowLife: 0.25
-  glowIntensity: 3.5
-  glowPeak: 0.08
-  ringR0: 40
-  ringR1: 340
-  ringLife: 0.3
-  ringIntensity: 3
-  foamRingR0: 30
-  foamRingR1: 240
-  splashCount: 30
-  splashLifeMin: 0.35
-  splashLifeMax: 0.6
-  splashSpeedMin: 400
-  splashSpeedMax: 1000
-  splashSizeMin: 10
-  splashSizeMax: 22
-  splashGravity: 2000
-  splashDrag: 0.05
-  splashIntensity: 2.5
-  flashAlpha: 0.22
-  landOffset: {x: 0, y: -40}
-  streamBend: 120
-  streamLife: 0.2
-  streamLeadWidth: 46
-  streamWidth: 30
-  streamIntensity: 3
-  woundSpreadX: 30
-  woundSpreadYMin: -40
-  landGlowSize: 260
-  landGlowLife: 0.25
-  landGlowIntensity: 3
-  landRingR0: 30
-  landRingR1: 150
-  landRingLife: 0.25
-  landRingIntensity: 2.5
-  healCount: 12
-  healRadius: 60
-  healGravity: -320
-  healLifeMin: 0.35
-  healLifeMax: 0.6
-  cardGlow: 0.45
+  reedBase: {x: 0, y: 60}
+  reedSize: {x: 60, y: 260}
+  reedIn: 0.58
+  reedOut: 1.12
+  reedJab: 22
+  jetAt: 0.64
+  jetArrive: 0.83
+  jetHold: 0.09
+  jetDrained: 1.1
+  jetHit: {x: 0, y: -50}
+  jetBow: 50
+  jetBodyWidth: 64
+  jetEdge: {r: 0.18, g: 0.561, b: 0.878, a: 1}
+  jetCoreColour: {r: 0.624, g: 0.89, b: 1, a: 1}
+  jetCoreWidth: 18.7
+  jetWobble: 0.14
+  jetAlpha: 0.92
+  jetCoreAlpha: 0.85
+  jetSegments: 40
+  jetFoam: {r: 0.875, g: 0.965, b: 1, a: 1}
+  foamHeadSize: 60
+  fleckGap: 60
+  fleckSize: {x: 16, y: 9}
+  fleckFlow: 600
+  fleckAlpha: 0.85
+  jetBandAlpha: 0.45
+  shedCount: 3
+  textBand: {x: 1670, y: 1805}
+  bandMargin: 20
+  crownBody: {r: 0.247, g: 0.663, b: 0.961, a: 1}
+  crownLight: {r: 0.875, g: 0.965, b: 1, a: 1}
+  crownDrops: 18
+  crownDropSize: {x: 20, y: 40}
+  crownThrow: {x: 150, y: 300}
+  crownOut: 0.3
+  crownGravity: 900
+  crownArc: {x: 15, y: 165}
+  crownLife: {x: 0.45, y: 0.6}
+  ringColour: {r: 0.498, g: 0.831, b: 1, a: 1}
+  ringRadius: {x: 40, y: 260}
+  ringThick: {x: 18, y: 4}
+  ringAlpha: 0.6
+  ringGrow: 0.2
+  ringLife: 0.4
+  ringSquash: 0.3
+  ringLift: 10
+  ringSegments: 48
+  gatherCount: 18
+  gatherSize: {x: 14, y: 26}
+  gatherLift: 40
+  gatherReach: 110
+  gatherOrbit: 200
+  bossBacking: {r: 0.02, g: 0.08, b: 0.18, a: 1}
+  bossBackingAlpha: 0.55
+  bossBackingSize: {x: 380, y: 190}
+  plateWidth: 640
+  plateFull: 0.45
+  plateAlpha: 0.85
+  plateLife: 0.5
+  plateFrom: 0.7
+  ribbonStart: 0.2
+  ribbonStagger: 0.035
+  ribbonTravel: 0.24
+  ribbonHold: 0.1
+  ribbonRetract: 0.2
+  fullStretch: 1.5
+  ribbonFeetY: -275
+  ribbonFan: 0.18
+  ribbonLandY: 40
+  ribbonBow: 150
+  ribbonWave: 18
+  ribbonWidth: 76
+  ribbonTail: 0.45
+  ribbonTwist: 7
+  ribbonFlow: 10
+  ribbonAlpha: 0.92
+  ribbonCore: 0.32
+  ribbonCoreAlpha: 0.6
+  ribbonBandAlpha: 0.3
+  ribbonSegments: 36
+  ribbonMotes: 4
+  ribbonMoteSize: 16
+  ribbonMoteColour: {r: 0.812, g: 1, b: 0.918, a: 1}
+  ribbonMoteTrip: 0.4
+  ribbonMoteHalo: 36
+  ribbonMoteHaloAlpha: 0.35
+  landDrops: 8
+  landDropSize: {x: 16, y: 28}
+  cardGlowColour: {r: 0.373, g: 0.878, b: 0.753, a: 1}
+  cardGlowWidth: 30
+  cardGlowAlpha: 0.45
+  cardGlowLife: 0.5
+  backing: {r: 0.03, g: 0.12, b: 0.16, a: 1}
+  backingAlpha: 0.6
+  backingSize: {x: 220, y: 110}
+  riseDrops: 4
+  riseDropSize: 26
+  riseX: 84
+  riseY: {x: -175, y: -20}
+  riseLife: 0.6

@@ -17,7 +17,22 @@ MonoBehaviour:
   charColour: {r: 0.22, g: 0.07, b: 0.04, a: 1}
   smokeAlpha: 0.55
   vignetteDim: 0.55
-  tongueMix: 0.35
+  flameBase: {r: 1, g: 0.878, b: 0.541, a: 1}
+  flameMid: {r: 1, g: 0.478, b: 0.118, a: 1}
+  flameTip: {r: 0.784, g: 0.196, b: 0.102, a: 1}
+  flameCore: {r: 1, g: 0.902, b: 0.627, a: 1}
+  bodyAlpha: 0.8
+  coreAlpha: 0.7
+  coreSize: {x: 0.6, y: 0.45}
+  coreAt: 0.13
+  flamePivot: 0.06
+  wispAlpha: 0.7
+  flickerAmount: 0.15
+  flickerHz: 6
+  sparkHot: {r: 1, g: 0.824, b: 0.478, a: 1}
+  sparkCold: {r: 1, g: 0.416, b: 0.118, a: 1}
+  sparkGravity: 1400
+  moteSize: {x: 8, y: 14}
   hand: {x: 150, y: 220}
   sparkBase: 40
   sparkGain: 260
@@ -35,61 +50,133 @@ MonoBehaviour:
   fanGravity: 1400
   fanLifeMin: 0.25
   fanLifeMax: 0.45
+  fanBright: 1.4
   strikeGlow: 220
   strikeGlowStep: 60
-  fromOffset: {x: 0, y: 20}
-  fromGlowSize: 260
-  skipSparkCount: 10
-  skipSparkAngle: 80
-  skipSparkArc: 50
-  skipSparkSpeedMax: 900
-  skipSparkGravity: 1200
-  skipSparkLifeMax: 0.4
-  landOffset: {x: -40, y: -30}
-  boltWidth: 70
-  boltArc: -160
-  crackleCount: 3
-  crackleRadius: 10
-  crackleLifeMin: 0.2
-  crackleLifeMax: 0.35
-  crackleGravity: -60
-  impactGlowSize: 620
-  impactRingFrom: 40
-  impactRingTo: 380
-  burstCount: 28
-  burstSpeedMax: 1300
-  pinOffset: {x: 0, y: -20}
-  sigilGlowStart: 200
-  sigilGlowSize: 260
-  sigilGlowAlpha: 0.9
-  sigilStarSize: 150
-  sigilStarAngle: 45
-  sigilStarSpin: 20
-  sigilRingFrom: 30
-  sigilRingTo: 120
-  notchRadius: 105
-  notchAngle: 45
-  notchAngleStep: 90
-  notchStart: {x: 30, y: 60}
-  notchSize: {x: 34, y: 70}
-  tongueRate: 40
-  tongueDuration: 0.32
-  tongueLifeMin: 0.25
-  tongueLifeMax: 0.4
-  tongueSpeedMin: 160
-  tongueSpeedMax: 320
-  tongueAngle: 90
-  tongueArc: 30
-  tongueRadius: 170
-  tongueSizeMin: 40
-  tongueSizeMax: 80
-  tongueGravity: -300
-  tongueIntensity: 2.5
-  tongueOffset: {x: 0, y: -120}
-  riseCount: 26
-  riseRadius: 180
-  riseGravity: -280
-  smokeCount: 6
-  smokeRadius: 120
+  strikeGlowBright: 1.5
+  fistBody: {r: 0.353, g: 0.227, b: 0.157, a: 1}
+  fistEdge: {r: 1, g: 0.69, b: 0.25, a: 1}
+  fistSize: {x: 128, y: 160}
+  fistFrom: {x: 0, y: -140}
+  fistTo: {x: 0, y: 60}
+  fistRise: 0.15
+  knuckles: {x: 0, y: 62}
+  fistGlowSize: 170
+  fistGlowAlpha: 0.5
+  strikeJab: 28
+  strikeFade: 0.25
+  flashSize: 90
+  flashLife: 0.1
+  strikeSparkCount: {x: 20, y: 30}
+  strikeSparkSize: {x: 30, y: 4}
+  strikeCone: 70
+  strikeSparkSpeed: {x: 600, y: 1100}
+  strikeSparkLife: 0.35
+  landOffset: {x: 0, y: 45}
+  emberArc: 100
+  coalBody: {r: 1, g: 0.416, b: 0.118, a: 1}
+  coalBodySize: 70
+  coalCoreSize: 30
+  coalHalo: {r: 1, g: 0.353, b: 0.102, a: 1}
+  coalHaloSize: 120
+  coalHaloAlpha: 0.5
+  trailRate: 32
+  trailSize: {x: 6, y: 10}
+  trailLife: 0.25
+  shedColour: {r: 1, g: 0.69, b: 0.25, a: 1}
+  shedSize: {x: 18, y: 6}
+  shedLife: 0.3
+  shedRate: 20
+  shedSpeed: 120
+  shedGravity: 600
+  catchRadius: 150
+  catchGlowOffset: {x: 0, y: 0}
+  catchGlowSize: {x: 300, y: 260}
+  catchGlowAlpha: 0.5
+  catchLife: 0.6
+  catchTongues: 6
+  catchSpread: 65
+  catchLen: {x: 80, y: 125}
+  catchWidth: {x: 60, y: 90}
+  catchRoot: 10
+  catchIn: 0.07
+  catchHold: 0.28
+  catchSparkArc: 300
+  catchSparkCount: 18
+  catchSparkSpeed: {x: 250, y: 420}
+  catchSparkLife: 0.3
+  catchMotes: 8
+  catchMoteSpread: 60
+  catchMoteRise: {x: 60, y: 140}
+  flameMaxX: 780
+  flameMaxY: 2200
+  backing: {r: 0.23, g: 0.07, b: 0.02, a: 1}
+  backingSize: {x: 300, y: 150}
+  backingOffset: {x: 0, y: 0}
+  backingAlpha: 0.6
+  backingLife: 0.9
+  backingFade: 0.3
+  smokeCount: 4
+  smokeRadius: 80
   smokeGravity: -240
-  smokeOffset: {x: 0, y: 80}
+  smokeOffset: {x: 0, y: 60}
+  plateFeather: 0.6
+  plateHeight: 420
+  plateMaxWidth: 600
+  plateAlpha: 0.7
+  plateLife: 0.55
+  tongueBases:
+  - {x: -50, y: -85}
+  - {x: 65, y: -82}
+  - {x: -150, y: -70}
+  - {x: 160, y: -66}
+  tongueSize:
+  - {x: 115, y: 220}
+  - {x: 110, y: 205}
+  - {x: 95, y: 180}
+  - {x: 92, y: 170}
+  tongueLeans:
+  - -3
+  - 4
+  - -10
+  - 10
+  lickBases:
+  - {x: -100, y: -88}
+  - {x: 112, y: -86}
+  lickSize: {x: 66, y: 145}
+  lickLeans:
+  - -8
+  - 8
+  heatSize: {x: 420, y: 260}
+  heatOffset: {x: 0, y: 0}
+  heatAlpha: 0.3
+  blazeIn: 0.25
+  weakAt1: 0.7
+  wispRate: 5
+  wispSize: {x: 46, y: 76}
+  dimUnderCine: 0.2
+  flareIn: 0.04
+  flareHold: 0.16
+  flareOut: 0.15
+  flareGrow: 0.4
+  flareWiden: 0.2
+  gutterLife: 0.5
+  spentRise: 200
+  spentScale: 0.6
+  tickSmoke: 3
+  tickBloomSize: {x: 380, y: 240}
+  tickBloomAlpha: 0.4
+  tickSparks: 14
+  tickSparkArc: 100
+  tickSparkSpeed: {x: 300, y: 650}
+  tickNumberOffset: {x: -240, y: 15}
+  tickNumberColour: {r: 1, g: 0.478, b: 0.165, a: 1}
+  tickNumberSize: 64
+  tickNumberPopFrom: 1.3
+  tickNumberPopTime: 0.15
+  tickNumberLife: 0.9
+  tickNumberRise: 70
+  tickNumberWait: 0.4
+  stackMinX: 700
+  previewFirstTick: 1.4
+  previewTickEvery: 0.8

@@ -14,46 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.SelfShieldTuning
   sun: {r: 1, g: 0.78, b: 0.3, a: 1}
   sunWhite: {r: 1, g: 0.95, b: 0.78, a: 1}
-  sand: {r: 0.72, g: 0.58, b: 0.38, a: 1}
+  sand: {r: 0.74, g: 0.58, b: 0.42, a: 1}
+  sandLit: {r: 0.88, g: 0.75, b: 0.57, a: 1}
   sandDark: {r: 0.46, g: 0.35, b: 0.2, a: 1}
-  brass: {r: 0.85, g: 0.62, b: 0.3, a: 1}
+  goldTrim: {r: 0.88, g: 0.66, b: 0.23, a: 1}
+  goldHot: {r: 1, g: 0.91, b: 0.66, a: 1}
+  goldDeep: {r: 0.29, g: 0.18, b: 0.05, a: 1}
+  crackCore: {r: 1, g: 0.722, b: 0.188, a: 1}
+  crackGlow: {r: 1, g: 0.604, b: 0.102, a: 1}
+  shieldRim: {r: 0.784, g: 0.565, b: 0.118, a: 1}
+  faceCentre: {r: 0.91, g: 0.784, b: 0.565, a: 1}
+  faceEdge: {r: 0.627, g: 0.471, b: 0.251, a: 1}
+  slabRim: {r: 0.541, g: 0.416, b: 0.227, a: 1}
   goldFill: {r: 0.29, g: 0.2, b: 0.06, a: 1}
-  hazeMat: 1.8
+  hazeMat: 1
   hazeSize: {x: 320, y: 520}
   hazeScaleBase: 0.5
   hazeScaleGain: 0.5
   hazeFlicker: 0.06
-  hazeAlpha: 0.8
-  pillarLeft: {x: -100, y: -40}
-  pillarRight: {x: 100, y: -40}
-  pillarSize: {x: 54, y: 330}
-  pillarFall: 700
-  slabLand: {x: 0, y: 10}
-  slabSize: {x: 200, y: 300}
-  slabFall: 900
-  releaseGlowSize: 300
-  releaseGlowLife: 0.2
-  releaseGlowIntensity: 3
-  shadowWidth: 1.6
-  shadowHeight: 60
-  shadowAlpha: 0.45
-  faceScale: 0.84
-  faceDrop: 4
-  squashAmount: 0.08
-  sunMat: 2.6
-  sunOffset: {x: 0, y: 20}
-  sunScale: 0.75
-  crackMat: 3
-  crack1Pos: {x: -30, y: -50}
-  crack1Size: {x: 110, y: 14}
-  crack1Angle: 115
-  crack2Pos: {x: 35, y: -10}
-  crack2Size: {x: 90, y: 12}
-  crack2Angle: -60
-  litBase: 0.35
-  litGain: 0.65
-  crackBase: 0.5
-  crackGain: 0.5
+  hazeAlpha: 0.6
   gritCount: 18
   gritInward: 220
   gritOrbit: 90
@@ -62,75 +41,141 @@ MonoBehaviour:
   gritLifeMin: 0.4
   gritLifeMax: 0.5
   gritIntensity: 2
-  thudLeft: {x: -100, y: -205}
-  thudRight: {x: 100, y: -205}
-  thudBig: {x: 0, y: -200}
+  releaseGlowOffset: {x: 0, y: -60}
+  releaseGlowSize: 260
+  releaseGlowLife: 0.2
+  releaseGlowIntensity: 1
+  floorY: 120
+  settleFloor: 92
+  settle: {x: 1.05, y: 1.16}
+  fade: {x: 1.24, y: 1.34}
+  shieldSize: {x: 147, y: 182}
+  shieldLift: 14
+  shieldArch: 34
+  shieldTrim: 12
+  shieldEdge: 3
+  shieldFall: 700
+  fallStart: 0.66
+  squash: 0.08
+  squashTime: 0.1
+  flareTime: 0.3
+  shieldDim: 0.35
+  shieldDimTime: {x: 0.97, y: 1.17}
+  shadowWidth: 1.3
+  shadowHeight: 50
+  shadowAlpha: 0.5
+  emblemOffset: {x: 0, y: 105}
+  emblemRing: 22
+  emblemRingWidth: 7
+  emblemSpike: 28
+  emblemSpikeWidth: 11
+  crackAngles:
+  - -160
+  - -115
+  - -70
+  - -25
+  - 20
+  - 160
+  crackSeed: 11
+  crackStep: 16
+  crackJitter: 28
+  crackWidth: 4
+  crackGlowWidth: 28
+  crackGlowAlpha: 0.6
+  crackGlowRest: 1
+  crackGlowFalling: 0.5
+  crackSlamPulse: 0.6
+  crackPulseTime: 0.12
+  plateTL: {x: 0.5908, y: 0.7591}
+  plateTR: {x: 0.9668, y: 0.7591}
+  plateBL: {x: 0.4297, y: 0.3945}
+  plateBR: {x: 0.9619, y: 0.388}
+  plateFeather: 0.1
+  plateInset: 4
+  plateAlpha: 1
+  innerX: 92
+  innerSize: {x: 56, y: 122}
+  outerX: 110
+  outerSize: {x: 36, y: 92}
+  innerTop: {x: 0.92, y: 1, z: 0.84, w: 0.62}
+  outerTop: {x: 0.95, y: 1, z: 0.62, w: 0.4}
+  topJitter: 0.05
+  innerTilt: 1.5
+  outerTilt: 2
+  innerRise: {x: 0.9, y: 0.97}
+  outerRise: {x: 0.92, y: 0.99}
+  riseBack: 1.6
+  slabRimWidth: 6
+  slabEdge: 2
+  slabShadow: 20
+  slabShadowAlpha: 0.4
+  slabShadowOffset: {x: 2, y: -3}
+  slabLip: 5
+  slabSink: 0
+  riseChips: 5
+  linkInset: 70
+  linkY: 532
+  linkRise: 18
+  linkCore: {r: 1, g: 0.784, b: 0.227, a: 1}
+  linkWidth: 6
+  linkEdge: 1.5
+  linkGlowWidth: 16
+  linkGlowColour: {r: 1, g: 0.824, b: 0.478, a: 1}
+  linkGlowAlpha: 0.5
+  linkStud: 10
+  linkClasp: 14
+  linkChevron: {x: 18, y: 20}
+  linkBead: 22
+  linkGrow: {x: 0.94, y: 1.02}
+  linkBeadRun: {x: 1.02, y: 1.16}
+  ringColour: {r: 0.847, g: 0.722, b: 0.502, a: 1}
+  ringAlpha: 0.6
+  ringFrom: {x: 280, y: 80}
+  ringTo: {x: 420, y: 120}
+  ringTime: 0.3
+  ringLift: 6
+  cardShake: 6
+  cardShakeTime: 0.12
+  dustY: 240
+  dustSpread: 110
   dustColour: {r: 0.55, g: 0.44, b: 0.28, a: 1}
-  dustAlphaSmall: 0.5
-  dustAlphaBig: 0.7
-  dustCountSmall: 4
-  dustCountBig: 10
-  dustRadiusSmall: 40
-  dustRadiusBig: 120
-  dustSizeMinSmall: 50
-  dustSizeMinBig: 80
-  dustSizeMaxSmall: 80
-  dustSizeMaxBig: 150
+  dustAlpha: 0.6
+  dustCount: 5
+  dustRadius: 30
+  dustSizeMin: 70
+  dustSizeMax: 120
   dustLifeMin: 0.35
-  dustLifeMaxSmall: 0.45
-  dustLifeMaxBig: 0.6
-  dustGravity: -60
-  dustAngle: 90
-  dustArc: 160
-  dustSpeedMinSmall: 80
-  dustSpeedMinBig: 150
-  dustSpeedMaxSmall: 200
-  dustSpeedMaxBig: 420
-  chipCountSmall: 5
-  chipCountBig: 12
-  chipAngle: 90
-  chipArc: 140
+  dustLifeMax: 0.6
+  dustGravity: -40
+  dustArc: 40
+  dustSpeedMin: 150
+  dustSpeedMax: 380
+  chipCount: 5
+  chipArc: 50
   chipSizeMin: 8
   chipSizeMax: 18
-  chipSpeedMaxSmall: 500
-  chipSpeedMaxBig: 800
-  bossGlowSize: 520
+  chipSpeedMin: 250
+  chipSpeedMax: 600
+  moteAt: 0.97
+  moteY: 250
+  moteSpread: 150
+  moteCount: 12
+  moteArc: 60
+  moteSpeedMin: 60
+  moteSpeedMax: 180
+  moteGravity: -80
+  moteSizeMin: 6
+  moteSizeMax: 12
+  moteLifeMin: 0.5
+  moteLifeMax: 0.8
+  moteIntensity: 1
+  bossGlowSize: 420
   bossGlowLife: 0.3
-  bossGlowIntensity: 3
-  bossRingFrom: 50
-  bossRingTo: 420
-  bossRingLife: 0.35
-  bossRingIntensity: 3
-  bossChips: 10
-  groundRingOffset: {x: 0, y: -205}
-  groundRingFrom: 60
-  groundRingTo: 420
-  groundRingLife: 0.4
-  groundRingIntensity: 2.8
-  groundRingFade: 0.25
-  slamRingFrom: 60
-  slamRingTo: 260
-  slamRingLife: 0.3
-  slamRingIntensity: 3
-  slamGlowSize: 520
-  slamGlowLife: 0.3
-  slamGlowIntensity: 3.2
-  slamGlowFade: 0.1
-  rayCount: 9
-  raySpacing: 22
-  rayJitter: 6
-  rayLenMin: 260
-  rayLenMax: 420
-  rayOffset: {x: 0, y: 20}
-  rayWidth: 34
-  rayMat: 2.8
-  rayLife: 0.38
-  rayThin: 0.6
-  sparkCount: 16
-  sparkAngle: 90
-  sparkArc: 140
-  sparkSpeedMax: 1000
+  bossGlowIntensity: 1
+  bossChips: 14
+  bossChipSizeMin: 22
+  bossChipSizeMax: 44
+  bossSparks: 12
+  sparkIntensity: 1.2
+  bossSparkSpeed: 900
   cardGlow: 0.6
-  frameLife: 0.45
-  frameIntensity: 1.5
-  frameThick: 4
