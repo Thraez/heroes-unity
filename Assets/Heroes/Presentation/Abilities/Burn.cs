@@ -10,15 +10,16 @@ namespace Heroes.Presentation.Abilities
     /// skips to the boss on a low arc; IF 1 in ember fill, S5, H2, a spark burst; then the ember sigil pins on the boss
     /// with four flame notches (one per burn tick to come) and flames lick up its body while embers rise. The ticks
     /// themselves arrive later as ordinary boss hits, so this only has to read as "ignited".
-    /// Part 10 payoff (BurnSig): at the release her flint gauntlet strikes over her card (a swipe of flame licks, a gold
-    /// flash, sparks sprayed at the boss); the struck ember flies as a real flame, shedding wisps; at the hit it catches on
-    /// the boss's lower body as a fan of flame tongues; then flames keep licking the boss for as long as the rules say the
-    /// burn lasts, one big tongue per move left, and every burn tick flares them and puts one tongue out.
+    /// Part 10 payoff (BurnSig): from 0.47 her flint gauntlet rises out of her card, and at the release (0.62) it strikes
+    /// a cone of sparks at the boss; the struck coal flies to the boss's chest with a trail of sparks; at the hit it
+    /// catches there as a small fan of flame tongues; then flames keep licking the boss body for as long as the rules say
+    /// the burn lasts, one big tongue per move left, and every burn tick flares them, puts one tongue out and pops the
+    /// tick number at the boss's left.
     /// </summary>
     public sealed class Burn : AbilityFx
     {
         public override string Kind => "burn";
-        FxItem ember;
+        FxItem ember, gauntlet;
 
         Vector2 HandAt(CineShot s) => s.charImg != null ? s.ToPlay(s.charImg, Tuning<BurnTuning>.I.hand) : s.CardTop;
 
@@ -66,13 +67,16 @@ namespace Heroes.Presentation.Abilities
                 }
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, Ember * u.vignetteDim, s.Win(0.15f, 0.5f));
 
+            // the gauntlet rises out of her card over 0.15 s, so it is up and hovering by the release
+            if (s.At(0.47f, "gauntlet")) gauntlet = s.Own(BurnSig.Gauntlet(s.CardTop, u));
             if (s.At(0.62f, "release"))
             {
-                // the gauntlet strikes over her card (a swipe of flame, a gold flash, sparks toward the boss), and the
-                // ember she struck flies to the boss's lower body, landing on the hit at 0.89 on either clock
-                var from = s.CardTop + u.fromOffset;
-                BurnSig.Strike(from, s.Boss + u.landOffset, s.slot <= 2, u);
-                ember = s.Own(BurnSig.ThrowEmber(from, s.Boss + u.landOffset, u.emberArc, s.Real(0.62f, 0.89f), u));
+                // the gauntlet strikes (sparks in a cone at the boss), and the coal it struck flies to the boss's chest,
+                // landing on the hit at 0.89 on either clock
+                var to = s.Boss + u.landOffset;
+                var from = BurnSig.Knuckles(gauntlet, s.CardTop, u);
+                BurnSig.Strike(gauntlet, s.CardTop, to, u);
+                ember = s.Own(BurnSig.ThrowEmber(from, to, u.emberArc, s.Real(0.62f, 0.89f), u));
                 s.S.Shake(1, Vector2.up);
             }
         }
@@ -84,14 +88,14 @@ namespace Heroes.Presentation.Abilities
             var at = s.Boss;
             var land = at + u.landOffset;
             // her painted plate, if she ever gets one, goes behind the catch; the code-drawn fire stands on its own
-            BurnSig.Plate(s.art != null ? s.art.fx : null, land + new Vector2(0, 120), u);
+            BurnSig.Plate(s.art != null ? s.art.fx : null, land, u);
             Fx.ImpactFrame(s.shadow, land, u.ember, s.BossTargets, 1, kit: true);
             s.S.Shake(5, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(land, 1.0f);
             s.S.PostPulse(0.8f);
 
-            // the ember catches: a fan of flame tongues leaps up the body, sparks and motes fly, smoke rolls up
+            // the coal catches on the chest: a small fan of flame tongues, gold sparks and motes, a little smoke
             BurnSig.Catch(land, u);
             s.S.After(0.06f, () =>
             {
