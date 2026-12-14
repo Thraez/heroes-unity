@@ -132,8 +132,11 @@ namespace Heroes.Presentation
             if (weight > 0)
             {
                 var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : Color.white;
+                // small, slow and narrow, so the shards stay inside the struck card instead of spraying over its neighbours
                 var b = Fx.Shards(acc, Color.Lerp(acc, Color.white, tk.shardWhite)).Count(weight == 1 ? tk.shards.x : tk.shards.y);
                 b.angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg; b.arc = tk.shardArc;
+                b.speedMin = tk.shardSpeed.x; b.speedMax = tk.shardSpeed.y; b.lifeMin = tk.shardLife.x; b.lifeMax = tk.shardLife.y;
+                b.sizeMin = tk.shardSize.x; b.sizeMax = tk.shardSize.y; b.gravity = tk.shardGravity;
                 Fx.Emit(FxLayer.Impact, at, b);
                 Fx.Glow(FxLayer.Impact, at, Color.Lerp(acc, Color.white, tk.hitGlowWhite), weight == 1 ? tk.hitGlowSize.x : tk.hitGlowSize.y, tk.hitGlowLife, tk.hitGlowBright);
             }
@@ -147,16 +150,20 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// Heavy hit (heroes.html fxB_crack): two bright zigzag cracks with a dark edge run down the card in 0.08 s and
-        /// fade over 0.4 s. They ride the card's shove, so they stay on it.
+        /// Heavy hit (heroes.html fxB_crack): two dark zigzag cracks with a thin light edge run down the card in 0.08 s
+        /// and fade over 0.4 s. They start under the hp bar (crackTopInset below the card top), so the name and hp stay
+        /// readable, and ride the card's shove, so they stay on it.
         /// </summary>
         void Crack(int s)
         {
             if (S == null) return;
             var tk = Tuning<HeroesFxTuning>.I;
             var half = CardHalf(s); var home = Card(s);
+            // the crack box: the card from crackTopInset under its top edge down to its bottom edge (card-centre px)
+            float yTop = half.y - Mathf.Clamp(tk.crackTopInset, 0, half.y * 2 - 20), yBot = -half.y;
+            Vector2 lo = new Vector2(-half.x, yBot), hi = new Vector2(half.x, yTop);
             var g = S.Group(FxLayer.Impact, home, tk.crackLife, null, 0, true);
-            var segs = new List<(RectTransform rt, Image img, Vector2 a, Vector2 b, bool dark)>();
+            var segs = new List<(RectTransform rt, Image img, Vector2 a, Vector2 b, bool edge)>();
             void Zig(int seed, Vector2 shift)
             {
                 // seeded by slot, as the HTML, so a card always cracks the same way
@@ -165,22 +172,23 @@ namespace Heroes.Presentation
                 var pts = new List<Vector2>(); float px = 0.55f;
                 pts.Add(new Vector2(px, 0));
                 for (int i = 1; i <= 6; i++) { px = Mathf.Clamp(px + (Rnd() - 0.5f) * tk.crackWander, 0.1f, 0.9f); pts.Add(new Vector2(px, i / 6f)); }
-                Vector2 P(Vector2 q) => new Vector2((q.x - 0.5f) * half.x * 2, (0.5f - q.y) * half.y * 2) + shift;
+                Vector2 P(Vector2 q) => new Vector2((q.x - 0.5f) * half.x * 2, Mathf.Lerp(yTop, yBot, q.y)) + shift;
                 var lines = new List<(Vector2, Vector2)>();
-                for (int i = 1; i < pts.Count; i++) lines.Add(Clip(P(pts[i - 1]), P(pts[i]), half));
-                var bp = pts[3]; lines.Add(Clip(P(bp), P(bp + new Vector2(Rnd() < 0.5f ? -0.3f : 0.3f, 0.22f)), half));
-                foreach (bool dark in new[] { true, false })
+                for (int i = 1; i < pts.Count; i++) lines.Add(Clip(P(pts[i - 1]), P(pts[i]), lo, hi));
+                var bp = pts[3]; lines.Add(Clip(P(bp), P(bp + new Vector2(Rnd() < 0.5f ? -0.3f : 0.3f, 0.22f)), lo, hi));
+                // the light edge first (wider, behind), then the dark core over it, so 1 px of edge shows each side
+                foreach (bool edge in new[] { true, false })
                     foreach (var (a, b) in lines)
                     {
-                        var go = new GameObject(dark ? "crack_edge" : "crack", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                        var go = new GameObject(edge ? "crack_edge" : "crack", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                         var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0, 0.5f);
                         var img = go.GetComponent<Image>(); img.raycastTarget = false;
-                        img.material = dark ? FxMat.Alpha() : FxMat.Add(tk.crackBright);
-                        segs.Add((rt, img, a, b, dark));
+                        img.material = FxMat.Alpha();
+                        segs.Add((rt, img, a, b, edge));
                     }
             }
             Zig(s + 5, Vector2.zero);
-            Zig(s + 17, new Vector2(-half.x * 0.8f, -half.y * 0.5f));
+            Zig(s + 17, new Vector2(-half.x * 0.8f, -(yTop - yBot) * 0.25f));
             g.tick = (it, p) =>
             {
                 it.rt.anchoredPosition = home + CardOffset(s);
@@ -189,19 +197,21 @@ namespace Heroes.Presentation
                 for (int i = 0; i < segs.Count; i++)
                 {
                     var q = segs[i];
-                    // each Zig adds 7 dark edges then the same 7 bright lines: 6 legs from the top, then a branch off
+                    // each Zig adds 7 edge lines then the same 7 core lines: 6 legs from the top, then a branch off
                     // the third joint; leg k grows once the crack has run k sixths of the way down
                     int leg = i % 7; float show = Mathf.Clamp01(grow * 6 - (leg < 6 ? leg : 3));
                     var d = q.b - q.a; float len = d.magnitude * show;
-                    q.rt.anchoredPosition = q.a; q.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-                    q.rt.sizeDelta = len < 0.5f ? Vector2.zero : new Vector2(len + (q.dark ? 4 : 0), q.dark ? tk.crackWidth.y : tk.crackWidth.x);
-                    q.img.color = q.dark ? Fx.Hdr(tk.crackDark, tk.crackDark.a * fade) : Fx.Hdr(tk.crackColour, fade);
+                    float rim = (tk.crackWidth.y - tk.crackWidth.x) * 0.5f;
+                    q.rt.anchoredPosition = q.a - (q.edge && d.sqrMagnitude > 0.01f ? d.normalized * rim : Vector2.zero);
+                    q.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                    q.rt.sizeDelta = len < 0.5f ? Vector2.zero : new Vector2(len + (q.edge ? rim * 2 : 0), q.edge ? tk.crackWidth.y : tk.crackWidth.x);
+                    q.img.color = q.edge ? Fx.Hdr(tk.crackColour, tk.crackColour.a * fade) : Fx.Hdr(tk.crackDark, tk.crackDark.a * fade);
                 }
             };
         }
 
-        /// <summary>Clips the segment a to b to the card box (+-half), as the HTML clips its cracks; an outside segment becomes zero length.</summary>
-        static (Vector2, Vector2) Clip(Vector2 a, Vector2 b, Vector2 half)
+        /// <summary>Clips the segment a to b to the box lo..hi, as the HTML clips its cracks; an outside segment becomes zero length.</summary>
+        static (Vector2, Vector2) Clip(Vector2 a, Vector2 b, Vector2 lo, Vector2 hi)
         {
             float t0 = 0, t1 = 1; var d = b - a;
             bool Edge(float p, float q)
@@ -212,23 +222,24 @@ namespace Heroes.Presentation
                 else { if (r < t0) return false; if (r < t1) t1 = r; }
                 return true;
             }
-            if (Edge(-d.x, a.x + half.x) && Edge(d.x, half.x - a.x) && Edge(-d.y, a.y + half.y) && Edge(d.y, half.y - a.y))
+            if (Edge(-d.x, a.x - lo.x) && Edge(d.x, hi.x - a.x) && Edge(-d.y, a.y - lo.y) && Edge(d.y, hi.y - a.y))
                 return (a + d * t0, a + d * t1);
             return (a, a);
         }
 
         /// <summary>
         /// Match orbs landed on a card (heroes.html fxC_pulse): a glow where they land, the border lit, a scale bump
-        /// (<see cref="CardScale"/>), an outline ring that grows off the card for 4 and up, and a white flare for 5 and up.
+        /// (<see cref="CardScale"/>), an outline ring in the hero colour that grows off the card for 4 and up, and a
+        /// hero tinted flare over the portrait only for 5 and up (the name and bars stay readable).
         /// </summary>
         void CardPulse(int s, int n, Color col)
         {
             if (s < 0 || s >= 5 || S == null) return;
             var tk = Tuning<HeroesFxTuning>.I; var c = cards[s];
-            c.pulseAge = 0; c.pulseAmp = n >= 5 ? tk.pulseScale.z : n == 4 ? tk.pulseScale.y : tk.pulseScale.x;
+            c.pulseAmp = n >= 5 ? tk.pulseScale.z : n == 4 ? tk.pulseScale.y : tk.pulseScale.x; c.pulseAge = 0;
             CardGlow(s, tk.pulseBorder);
-            Fx.Glow(FxLayer.Impact, Card(s) + tk.orbCardOffset, Color.Lerp(col, Color.white, 0.35f), n >= 5 ? tk.pulseGlowSize.z : n == 4 ? tk.pulseGlowSize.y : tk.pulseGlowSize.x, tk.pulseGlowLife, tk.pulseGlowBright);
-            if (n >= 5) c.flareT = tk.pulseFlareLife;
+            Fx.Glow(FxLayer.Impact, Card(s) + tk.orbCardOffset, col, n >= 5 ? tk.pulseGlowSize.z : n == 4 ? tk.pulseGlowSize.y : tk.pulseGlowSize.x, tk.pulseGlowLife, tk.pulseGlowBright);
+            if (n >= 5) PortraitFlare(s, col, tk);
             if (n < 4) return;
             var half = CardHalf(s); var home = Card(s); float wid = tk.pulseRingWidth, grow = tk.pulseRingGrow;
             var g = S.Group(FxLayer.Impact, home, tk.pulseRingLife, null, 0, true);
@@ -237,13 +248,14 @@ namespace Heroes.Presentation
             {
                 var go = new GameObject("pulse_edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
-                bars[i] = go.GetComponent<Image>(); bars[i].raycastTarget = false; bars[i].material = FxMat.Add(tk.pulseRingBright);
+                // alpha blended, so the outline shows the hero colour itself instead of adding up to white
+                bars[i] = go.GetComponent<Image>(); bars[i].raycastTarget = false; bars[i].material = FxMat.Alpha(tk.pulseRingBright);
             }
             g.tick = (it, p) =>
             {
                 it.rt.anchoredPosition = home + CardOffset(s);
                 float o = grow * Ease.OutCubic(p), hx = half.x + o, hy = half.y + o;
-                var cc = Fx.Hdr(col, 0.95f * (1 - Ease.InQuad(p)));
+                var cc = Fx.Hdr(col, 1 - Ease.InQuad(p));
                 bars[0].rectTransform.anchoredPosition = new Vector2(0, hy); bars[0].rectTransform.sizeDelta = new Vector2(hx * 2 + wid, wid);
                 bars[1].rectTransform.anchoredPosition = new Vector2(0, -hy); bars[1].rectTransform.sizeDelta = new Vector2(hx * 2 + wid, wid);
                 bars[2].rectTransform.anchoredPosition = new Vector2(-hx, 0); bars[2].rectTransform.sizeDelta = new Vector2(wid, hy * 2 - wid);
@@ -253,29 +265,120 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
+        /// The flare of a 5 and up match: a hero tinted wash over the portrait rect only, alpha pulseFlareFrom fading to
+        /// 0 over pulseFlareLife. It rides the card's shove.
+        /// </summary>
+        void PortraitFlare(int s, Color col, HeroesFxTuning tk)
+        {
+            var home = Card(s) + tk.flareOffset; var c = Color.Lerp(col, Color.white, tk.flareWhite); float a0 = tk.pulseFlareFrom;
+            S.Sprite(FxLayer.Impact, null, home, tk.flareSize, Fx.Hdr(c, a0), FxMat.Alpha(), tk.pulseFlareLife, (it, p) =>
+            {
+                it.rt.anchoredPosition = home + CardOffset(s);
+                it.img.color = Fx.Hdr(c, a0 * (1 - Ease.OutQuad(p)));
+            }, 0, true);
+        }
+
+        /// <summary>
+        /// A hero coloured orb from a to b (play px) over <paramref name="time"/> real seconds: a solid body in the hero
+        /// colour with a white core <c>orbCoreShare</c> of its width, a soft halo, a trail of shrinking dots and a streak,
+        /// all in the hero colour, so the player can see whose match fed whom. The body and trail are alpha blended so
+        /// they keep their colour over white pop ghosts. <paramref name="bend"/> bows the path sideways (px at the
+        /// middle). <paramref name="fade"/> scales each part's alpha by where it is (the bolt to the boss is fainter over
+        /// the board). <paramref name="streakW"/> is the streak width (-1: half the orb size).
+        /// </summary>
+        FxItem HeroOrb(Vector2 a, Vector2 b, Color col, float time, float size, float bend, float delay, System.Func<Vector2, float> fade, System.Action arrive, float streakW = -1)
+        {
+            if (S == null) return null;
+            var tk = Tuning<HeroesFxTuning>.I;
+            var g = S.Group(FxLayer.Travel, a, time, null, delay, true);
+            Image Part(string name, FxShape shape, Material mat)
+            {
+                var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = Vector2.zero;
+                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(shape); img.material = mat; img.raycastTarget = false; img.color = Fx.Hdr(col, 0);
+                return img;
+            }
+            // draw order: streak, trail, halo, body, core (later draws on top)
+            var streak = Part("orb_streak", FxShape.Streak, FxMat.Alpha(tk.orbBodyBright));
+            var trail = new Image[Mathf.Max(0, tk.orbGemTrail)];
+            for (int i = 0; i < trail.Length; i++) trail[i] = Part("orb_trail", FxShape.Dot, FxMat.Alpha(tk.orbBodyBright));
+            var halo = Part("orb_halo", FxShape.Glow, FxMat.Add(tk.orbHaloBright));
+            var body = Part("orb_body", FxShape.Dot, FxMat.Alpha(tk.orbBodyBright));
+            var core = Part("orb_core", FxShape.Dot, FxMat.Add(tk.orbCoreBright));
+            float sw = streakW > 0 ? streakW : size * 0.5f;
+            var d = b - a; var side = d.sqrMagnitude > 1 ? new Vector2(-d.y, d.x).normalized : Vector2.zero;
+            // same ease as the kit bolt: slow start, fast arrival
+            Vector2 Pos(float t) { float e = Ease.InQuad(t) * 0.6f + t * 0.4f; return d * e + side * (bend * 4 * e * (1 - e)); }
+            float A(Vector2 rel) => fade != null ? Mathf.Clamp01(fade(a + rel)) : 1f;
+            void Put(Image img, Vector2 at, float sz, Color c, float al) { img.rectTransform.anchoredPosition = at; img.rectTransform.sizeDelta = Vector2.one * sz; img.color = Fx.Hdr(c, al); }
+            var hist = new List<Vector2>();
+            g.tick = (it, p) =>
+            {
+                var at = Pos(p); hist.Insert(0, at); if (hist.Count > trail.Length + 1) hist.RemoveAt(hist.Count - 1);
+                float ha = A(at);
+                Put(body, at, size, col, ha);
+                Put(halo, at, size * tk.orbHaloScale, col, tk.orbHaloAlpha * ha);
+                Put(core, at, size * tk.orbCoreShare, Color.white, ha);
+                for (int i = 0; i < trail.Length; i++)
+                {
+                    if (i + 1 >= hist.Count) { trail[i].color = Fx.Hdr(col, 0); continue; }
+                    var q = hist[i + 1]; float k = 1 - (i + 1f) / (trail.Length + 1);
+                    Put(trail[i], q, size * (0.3f + 0.5f * k), col, 0.7f * k * k * A(q));
+                }
+                var tail = hist[Mathf.Min(hist.Count - 1, 5)];
+                var dir = at - tail; float len = dir.magnitude;
+                if (len > 1f)
+                {
+                    var mid = (at + tail) * 0.5f; var srt = streak.rectTransform;
+                    srt.anchoredPosition = mid;
+                    srt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 180f);   // the streak root (fat end) leads
+                    srt.sizeDelta = new Vector2(len + size * 0.4f, sw);
+                    streak.color = Fx.Hdr(col, tk.orbStreakAlpha * A(mid));
+                }
+                else streak.color = Fx.Hdr(col, 0);
+            };
+            g.done = _ => arrive?.Invoke();
+            return g;
+        }
+
+        /// <summary>
+        /// Alpha share for the bolt to the boss at a point: boltBoardAlpha over the board band (boardBottomY to
+        /// boardTopY, play px), 1 outside it, blended over boardFadeEdge px so the bolt does not pop.
+        /// </summary>
+        static float BoardFade(Vector2 p)
+        {
+            var tk = Tuning<HeroesFxTuning>.I;
+            float inside = Mathf.Min(p.y - tk.boardBottomY, tk.boardTopY - p.y);
+            if (inside <= 0) return 1;
+            return Mathf.Lerp(1, tk.boltBoardAlpha, Mathf.Clamp01(inside / Mathf.Max(1, tk.boardFadeEdge)));
+        }
+
+        /// <summary>
         /// The gem-to-card leg of a match hit (heroes.html fxC_orbs): one orb per gem flies to the hero card; five or
-        /// more gather into one bright orb first. A downed hero's orbs are grey. Returns the real time they land.
+        /// more gather into one orb first. The orbs are the hero's colour; a downed hero's are grey. Returns the real
+        /// time they land.
         /// </summary>
         float MatchOrbs(MatchInfo m)
         {
             var tk = Tuning<HeroesFxTuning>.I;
             if (S == null || !tk.orbViaCard || m.pts == null || m.pts.Length == 0 || m.slot < 0 || m.slot >= 5) return -1;
-            var glow = m.alive ? HeroesPalette.Glow(m.c) : tk.orbDeadColour;
+            var col = m.alive ? HeroesPalette.Core(m.c) : tk.orbDeadColour;
             var to = Card(m.slot) + tk.orbCardOffset;
             float d0 = tk.orbDelay, fly = tk.orbToCard;
             if (m.n >= 5)
             {
                 float g1 = fly * tk.orbMergeAt;
-                foreach (var p in m.pts) Fx.Bolt(FxLayer.Travel, p, m.at, glow, g1, tk.orbGemSize.y, 0, null, FxShape.Dot, tk.orbGemBright, tk.orbGemTrail, d0, true, true);
-                Fx.Bolt(FxLayer.Travel, m.at, to, Color.Lerp(glow, Color.white, 0.3f), fly - g1, tk.orbMergeSize, 0, null, FxShape.Dot, tk.orbGemBright + 1, tk.orbGemTrail + 2, d0 + g1, true, true);
+                foreach (var p in m.pts) HeroOrb(p, m.at, col, g1, tk.orbGemSize.y, 0, d0, null, null);
+                HeroOrb(m.at, to, col, fly - g1, tk.orbMergeSize, 0, d0 + g1, null, null);
             }
             else
             {
                 float size = m.n >= 4 ? tk.orbGemSize.y : tk.orbGemSize.x;
-                foreach (var p in m.pts) Fx.Bolt(FxLayer.Travel, p, to, glow, fly, size, 0, null, FxShape.Dot, tk.orbGemBright, tk.orbGemTrail, d0, true, true);
+                foreach (var p in m.pts) HeroOrb(p, to, col, fly, size, 0, d0, null, null);
             }
             float land = d0 + fly; int slot = m.slot, n = m.n; bool alive = m.alive;
-            S.After(land, () => { if (alive) CardPulse(slot, n, glow); else Fx.Glow(FxLayer.Impact, to, glow, tk.pulseGlowSize.x, tk.pulseGlowLife, 1.5f); }, true);
+            S.After(land, () => { if (alive) CardPulse(slot, n, col); else Fx.Glow(FxLayer.Impact, to, col, tk.pulseGlowSize.x, tk.pulseGlowLife, tk.pulseGlowBright); }, true);
             return Now + land;
         }
 
@@ -514,14 +617,15 @@ namespace Heroes.Presentation
                 HoldBoss(wait + travel);
                 var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
                 var to = BossCentre + new Vector2(Fx.Rand(tk.orbJitterX.x, tk.orbJitterX.y), Fx.Rand(tk.orbJitterY.x, tk.orbJitterY.y));
-                Fx.Bolt(FxLayer.Travel, from, to, glow, travel, tk.orbWidth + tk.orbWidthStep * Mathf.Min(m.n, 6), tk.orbArc * (from.x < 540 ? 1 : -1) * 0.5f, () =>
+                // a thin bolt in the hero's colour, faint over the board so it does not hide the gems, full above it
+                HeroOrb(from, to, core, travel, tk.boltHead, tk.orbArc * (from.x < 540 ? 1 : -1) * 0.5f, wait, BoardFade, () =>
                 {
                     Numbers.BossHit(d, c, big, to);
                     if (Boss.View != null) Boss.View.Hit(d, big, c);
                     Fx.Glow(FxLayer.Impact, to, core, big ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
                     Fx.Emit(FxLayer.Impact, to, Fx.Sparks(core, glow).Count(big ? tk.orbSparksBig : tk.orbSparksSmall));
                     if (big) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }
-                }, FxShape.Glow, tk.orbBright, 8, wait, true, true);
+                }, tk.boltWidth);
             }
             else
             {
