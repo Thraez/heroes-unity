@@ -75,21 +75,21 @@ const RESULT = {
 // The seven file groups, shared by polish and migrate (plan section 5).
 const TRACKS = [
   { key: 'W1', name: 'boss stage and Colossus', files: [`${P}/Boss/BossView.cs`, `${P}/Boss/BossStage.cs`, `${P}/Boss/BossPaint.cs`, `${P}/Boss/Colossus.cs`],
-    polish: 'Also: the painted views read the boss rim colour through the existing HeroesPalette boss entry (BossAsset feeds it) as a rim light or outline where it reads, for Colossus here. You may add members to BossView and BossStage but rename nothing and change no signature RimeWarden, VeilTyrant or CinderSwarm use.',
+    polish: 'You may add members to BossView and BossStage but rename nothing and change no signature RimeWarden, VeilTyrant or CinderSwarm use.',
     migrate: 'Colossus painted path only (landmarks, figure scale and offset, -bg dim and tint, cutin band, break timing), plus BossStage marker, aim line and beat numbers. Fallback body geometry stays.' },
   { key: 'W2', name: 'Rime Warden', files: [`${P}/Boss/RimeWarden.cs`], boss: true,
-    polish: 'Also: the -fx image (Art/Bosses/rime-warden/rime-warden-fx.png) covers the right 40% fully opaque; use it masked or faded where it belongs, or leave it unused and say why in a code comment. Read the rim colour from the HeroesPalette boss entry where it reads.',
+    polish: '',
     migrate: 'Painted path only (landmarks, figure scale and offset, -bg dim and tint, cutin band, break timing). Fallback body geometry stays.' },
   { key: 'W3', name: 'Veil Tyrant', files: [`${P}/Boss/VeilTyrant.cs`], boss: true,
-    polish: 'Also: use the unused -fx image where docs/boss-chatgpt-messages.md says it belongs, or leave it unused and say why in a code comment. Read the rim colour from the HeroesPalette boss entry where it reads.',
+    polish: '',
     migrate: 'Painted path only (landmarks, figure scale and offset, -bg dim and tint, cutin band, break timing). Fallback body geometry stays.' },
   { key: 'W4', name: 'Cinder Swarm', files: [`${P}/Boss/CinderSwarm.cs`], boss: true,
-    polish: 'Also: the stray white arc at the top of the mega cutin (${REPO}/_run/fx/part7_cinder_mega_cutin.png, or the same name under ${REPO}/_run/p8/base-a/; find what draws it and remove or tint it). Use the unused -fx image or say why not in a code comment. Read the rim colour from the HeroesPalette boss entry where it reads.',
+    polish: '',
     migrate: 'Painted path only (landmarks, figure scale and offset, -bg dim and tint, cutin band, break timing). Fallback body geometry stays.' },
   { key: 'W5', name: 'cutscene and abilities', files: [`${P}/Cutscene.cs`, `${P}/CutinBeat.cs`, `${P}/Abilities/*.cs`],
     polish: '', migrate: 'Timings, positions, sizes, colours and counts in each ability file and the cutscene director. Base cutscene length and hit time are locked by parity (designer guide, Locked values): leave those.' },
   { key: 'W6', name: 'board and kit', files: [`${P}/BoardFx.cs`, `${P}/BoardLook.cs`, `${P}/BoardLookGems.cs`, `${P}/DamageNumbers.cs`, `${P}/HeroesFx.cs`, `${P}/RareKit.cs`, 'Assets/Heroes/VFX/*.cs'],
-    polish: 'Also: the part 7 board effects branch (commit f0c00aa) merged with no worker notes; the judge rows on pieces_*.png (in ${REPO}/_run/p8/base-a/) are yours.',
+    polish: 'Also: the part 7 board effects branch (commit f0c00aa) merged with no worker notes; the judge rows on pieces_*.png (in ${REPO}/_run/p8/base-a/) are yours. No capture shows a placed boss piece yet: your Part8W6.cs adds shots with pieces placed (place, crack, spike boom).',
     migrate: 'Board looks, special and piece effects, damage numbers, director timings, the Rare kit. VFX/FxFeel is already an asset: leave it.' },
   { key: 'W7', name: 'HUD and menus', files: [`${P}/HeroesGame.cs`, `${P}/HeroesGame.Hud.cs`, `${P}/HeroesGame.Input.cs`, `${P}/HeroesGame.Flow.cs`, `${P}/HeroesFeel.cs`, `${P}/Screens/*.cs`, `${P}/Settings/*.cs`],
     polish: D.previews === 'standin'
@@ -177,7 +177,7 @@ ${UNITY_HEAD}
    then copy _run/fx/ to ${out}/.
 4. python Tools/shotdiff/shotdiff.py ${compare} ${out} --noise _run/p8/noise.csv --out ${out}-diff.md
    ${STAGE === 'migrate'
-     ? 'The migration must not change any picture: every PNG over its noise floor is a regression to list by name.'
+     ? 'The migration must not change any picture. _run/p8/noise.md showed two identical runs differ on 494 of 500 PNGs (effect shots are not deterministic), so: the diff verdict counts only for the shots that were identical in noise.csv (the menu shots); any change there is a regression to list. For every other shot, build side-by-side contact sheets (polish left, migrate right) per name prefix into ' + out + '-sheets/ with PIL for the lead to judge by eye, and say so in diff.'
      : 'Polish changes pictures on purpose: list the changed PNGs so the lead can check each against the polish list.'}
    If _run/p8/noise.csv says the captures are too noisy to diff, say so in diff and skip the verdict.
 On a compile error, fix only that error in the file it names (never in Assets/Heroes/Logic/, never .meta or asset YAML),

@@ -136,7 +136,9 @@ the handover say so).
 noise floor per shot; captures already run at a fixed 60 fps and fixed seed (`Tests/PlayMode/FxCapture.cs`). After
 `migrate`, the same diff runs against the `polish` captures. A shot above its noise floor is a regression to look at.
 If P1 shows the captures are too noisy to diff (unseeded particles), the check falls back to contact sheets judged by
-the lead, and the migrate verify says so instead of passing.
+the lead, and the migrate verify says so instead of passing. Result on 14 Dec: two identical runs differed on 494 of 500
+PNGs (only the 6 menu shots matched), so the diff counts for the menu shots and the effect shots go to side-by-side
+contact sheets (`_run/p8/noise.md`).
 
 ## 5. Tracks and files
 
