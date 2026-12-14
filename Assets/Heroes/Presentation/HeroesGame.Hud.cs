@@ -422,6 +422,8 @@ namespace Heroes.Presentation
             var cine = Director != null ? Director.Cine : null;
             if (!same || g.over || (cine != null && cine.Active)) { bossLine.text = ""; return; }
             bossLine.text = BossLineText(b, D, out bool soon);
+            string flying = BossStage.InFlight;   // the attack whose beat is showing replaces the next plan (heroes.html fxBossLine)
+            if (flying != null) { bossLine.text = flying; soon = true; }
             bossLine.color = soon ? HHex("#ff7070") : b.Kind == "mega" ? HHex("#ffb347") : HHex("#c9b8e6");
             bossLine.fontSizeMax = soon ? 38 : 34;
         }

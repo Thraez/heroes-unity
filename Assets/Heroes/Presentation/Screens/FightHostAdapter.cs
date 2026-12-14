@@ -34,6 +34,14 @@ namespace Heroes.Presentation
             return game.Director.Cine.Preview(kind);
         }
 
+        public bool PreviewAllCutscenes()
+        {
+            if (game == null || game.Director == null || game.Director.Cine == null) return false;
+            return game.Director.Cine.PreviewAll();
+        }
+
+        public bool PreviewBossAttack(string kind) { return game != null && BossStage.PreviewAttack(kind); }
+
         bool CineOn { get { var d = game != null ? game.Director : null; return d != null && d.Cine != null && d.Cine.Active; } }
 
         public bool Busy => game != null && game.Busy;

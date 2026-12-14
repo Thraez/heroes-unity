@@ -33,6 +33,8 @@ Main scene**.
 
 ## Common changes
 
+The full walkthrough for editing in the Editor is in [docs/designer-guide.md](docs/designer-guide.md).
+
 **Change a hero or boss.** Select its asset in `Assets/Heroes/Data/Heroes` or `Data/Bosses` and edit it in the
 Inspector. Hover a field for what it does. The catalog writes your values into the rules when Play starts. Leave the
 name field alone: it is how the asset finds its rules entry. **Heroes > Data > Reset to code defaults** puts an asset

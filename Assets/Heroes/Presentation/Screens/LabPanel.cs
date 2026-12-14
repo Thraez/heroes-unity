@@ -75,6 +75,20 @@ namespace Heroes.Presentation
                 var b = UiKit.Button(row, k, T, false, () => { if (app.Host == null || !app.MidFight) return; app.Resume(); app.Host.PreviewCutscene(k); });
                 UiKit.Le(b.rt.gameObject, flexW: 1);
             }
+            // previews stay mid-fight only: they need a running fight for the stand-in hero and the boss view
+            row = UiKit.HBox(content, "PreviewRowAll", 12);
+            var all = UiKit.Button(row, "Play every cutscene", T, false, () => { if (app.Host == null || !app.MidFight) return; app.Resume(); app.Host.PreviewAllCutscenes(); });
+            UiKit.Le(all.rt.gameObject, flexW: 1);
+            var fin = UiKit.Button(row, "Preview finisher", T, false, () => { if (app.Host == null || !app.MidFight) return; app.Resume(); app.Host.PreviewCutscene("finisher"); });
+            UiKit.Le(fin.rt.gameObject, flexW: 1);
+            UiKit.Heading(content, T, "Boss attack preview");
+            row = UiKit.HBox(content, "PreviewRowBoss", 12);
+            foreach (var kind in new[] { "strike", "sweep", "open", "piece" })
+            {
+                string k = kind;
+                var b = UiKit.Button(row, k, T, false, () => { if (app.Host == null || !app.MidFight) return; app.Resume(); app.Host.PreviewBossAttack(k); });
+                UiKit.Le(b.rt.gameObject, flexW: 1);
+            }
         }
 
         protected override void OnShow() { rows.Refresh(); }

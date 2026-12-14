@@ -21,5 +21,9 @@ namespace Heroes.Presentation
         event Action<Game> FightOver;
         /// <summary>Play the cutscene for an ability kind on a stand-in hero, without touching the rules (Lab Dev tool). False if it cannot.</summary>
         bool PreviewCutscene(string kind);
+        /// <summary>Queue every cutscene one after another on the current fight (Lab Dev tool). False if it cannot.</summary>
+        bool PreviewAllCutscenes();
+        /// <summary>Play a boss attack beat (strike, sweep, open, piece) on the current boss view, without touching the rules. False if it cannot.</summary>
+        bool PreviewBossAttack(string kind);
     }
 }
