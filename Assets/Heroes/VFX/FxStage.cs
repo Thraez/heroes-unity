@@ -18,7 +18,7 @@ namespace Heroes.VFX
     public sealed class FxItem
     {
         public GameObject go; public RectTransform rt; public Image img;
-        public float age, life, delay; public bool real, started;
+        public float age, life, delay; public bool real, started, guarded;
         public Action<FxItem, float> tick; public Action<FxItem> done;
         public Vector2 a, b; public Color col; public float f0, f1; public object data;
         public bool Alive => go != null;
@@ -120,6 +120,8 @@ namespace Heroes.VFX
                 float step = it.real ? rdt : dt;
                 if (it.delay > 0) { it.delay -= step; if (it.delay > 0) { if (it.go.activeSelf) it.go.SetActive(false); continue; } step = -it.delay; it.delay = 0; }
                 if (!it.started) { it.started = true; it.go.SetActive(true); }
+                // first tick after the item was made (its parts exist by now): guard its code-drawn meshes
+                if (!it.guarded) { it.guarded = true; FxMeshGuard.AddTo(it.go); }
                 it.age += step;
                 float p = it.life > 0 ? Mathf.Clamp01(it.age / it.life) : 1;
                 try { it.tick?.Invoke(it, p); } catch (Exception e) { Debug.LogException(e); it.age = it.life; }
@@ -305,6 +307,70 @@ namespace Heroes.VFX
             if (tonemap == null) tonemap = volume.sharedProfile.Add<Tonemapping>(true);
             tonemap.active = mode >= 0;
             if (mode >= 0) tonemap.mode.Override((TonemappingMode)mode);
+        }
+    }
+
+    /// <summary>
+    /// Second line of defence for the code-drawn effect meshes (ribbons, strips, beams in the ability signatures). One
+    /// NaN or infinite vertex makes the canvas assert "Invalid AABB" every frame until the graphic dies, so a mesh with
+    /// one is cleared (nothing draws that frame) and the graphic is named in one error per type. The real fix belongs
+    /// where the bad value is made; this only keeps one bad frame from breaking the canvas. Added by
+    /// <see cref="FxStage"/> to the custom graphics under each effect item when it starts.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class FxMeshGuard : MonoBehaviour, IMeshModifier
+    {
+        static readonly List<Graphic> found = new List<Graphic>();
+        static readonly List<Vector3> verts = new List<Vector3>();
+        static readonly HashSet<string> told = new HashSet<string>();
+
+        /// <summary>Puts a guard on every graphic under <paramref name="root"/> made by this project (not plain Images or text).</summary>
+        public static void AddTo(GameObject root)
+        {
+            root.GetComponentsInChildren(true, found);
+            for (int i = 0; i < found.Count; i++)
+            {
+                var g = found[i];
+                var ns = g.GetType().Namespace;
+                if (ns == null || !ns.StartsWith("Heroes")) continue;
+                if (g.GetComponent<FxMeshGuard>() == null) g.gameObject.AddComponent<FxMeshGuard>();
+            }
+            found.Clear();
+        }
+
+        public void ModifyMesh(Mesh mesh)
+        {
+            mesh.GetVertices(verts);
+            // Clear keeps the old (NaN) bounds, and SetMesh reads the bounds: reset them too
+            if (!AllFinite()) { Tell(); mesh.Clear(); mesh.bounds = new Bounds(); }
+            verts.Clear();
+        }
+
+        public void ModifyMesh(VertexHelper vh)
+        {
+            var v = new UIVertex();
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                if (!Finite(v.position)) { Tell(); vh.Clear(); return; }
+            }
+        }
+
+        static bool Finite(Vector3 p) => float.IsFinite(p.x) && float.IsFinite(p.y) && float.IsFinite(p.z);
+
+        static bool AllFinite()
+        {
+            for (int i = 0; i < verts.Count; i++) if (!Finite(verts[i])) return false;
+            return true;
+        }
+
+        void Tell()
+        {
+            var g = GetComponent<Graphic>();
+            string key = g != null ? g.GetType().FullName : name;
+            if (!told.Add(key)) return;
+            var parent = transform.parent != null ? transform.parent.name : "-";
+            Debug.LogError("[FxMeshGuard] non-finite vertex in " + key + " on '" + name + "' (parent '" + parent + "'); mesh skipped. Fix the value where it is made.");
         }
     }
 }

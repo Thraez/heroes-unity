@@ -182,7 +182,7 @@ namespace Heroes.Presentation.Abilities
                     }
                     else if (t < close)
                     {
-                        float k = Ease.InOutSine((t - dive) / draw);
+                        float k = Ease.InOutSine((t - dive) / Mathf.Max(0.01f, draw));
                         tip = OnRing(c, a0 - sweep * k, R); dir = lean + Dir(t * 900) * 0.08f;
                     }
                     else if (t < close + toPocket)
@@ -199,7 +199,8 @@ namespace Heroes.Presentation.Abilities
                         tip = Vector2.Lerp(dipFrom, dipTo, Ease.OutQuad(k)); dir = lean; qa = 1 - Ease.InQuad(k);
                     }
                     // the ink: drawn to the quill's angle, flares when it closes, then fades as the dashed ring comes in
-                    float drawn = Mathf.Clamp01((t - dive) / draw);
+                    // a zero drawTime would make this 0 / 0 = NaN at t == dive (Clamp01 passes NaN through): draw it at once instead
+                    float drawn = Mathf.Clamp01((t - dive) / Mathf.Max(0.01f, draw));
                     float flare = Ease.Bump(Mathf.Clamp01((t - dive - draw) / Mathf.Max(0.01f, u.flareTime + 0.1f)), 0.35f);
                     float fade = 1 - Ease.InQuad(Mathf.Clamp01((t - close) / Mathf.Max(0.01f, u.circleFade)));
                     FillCircle(under, c, R, a0, sweep * Ease.InOutSine(drawn), sweep, (u.circleWidth + u.circleUnderExtra) * (1 + 0.3f * flare), OnRing);
