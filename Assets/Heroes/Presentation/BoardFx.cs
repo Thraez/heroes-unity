@@ -26,6 +26,8 @@ namespace Heroes.Presentation
         // this frame's match groups (match events come before born in one rules step) and borns waiting for the fall
         readonly List<IReadOnlyList<int>> groups = new List<IReadOnlyList<int>>();
         readonly List<(int j, int kind, IReadOnlyList<int> group)> pendingBorn = new List<(int, int, IReadOnlyList<int>)>();
+        // this frame's pop ghosts and glows by cell, so a new special's cell can drop its own pop (it would hide the special)
+        readonly List<(int j, FxItem it)> pops = new List<(int, FxItem)>();
         int[] lastFall;
 
         public BoardFx(HeroesFx fx) { this.fx = fx; }
@@ -34,7 +36,16 @@ namespace Heroes.Presentation
         public void Reset()
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
-            groups.Clear(); pendingBorn.Clear(); lastFall = null;
+            groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
+        }
+
+        /// <summary>BoardLook notes each pop sprite and glow it spawns on cell j this frame.</summary>
+        internal void NotePop(int j, FxItem it) { if (it != null) pops.Add((j, it)); }
+
+        /// <summary>Removes this frame's pop ghost, flash and glow on cell j (the birth cell of a new special).</summary>
+        void DropPops(int j)
+        {
+            foreach (var p in pops) if (p.j == j && p.it != null && p.it.go != null) UnityEngine.Object.Destroy(p.it.go);
         }
 
         // ------------------------------------------------------------------ read by HeroesGame
@@ -105,7 +116,7 @@ namespace Heroes.Presentation
             var tk = Tuning<BoardFxTuning>.I;
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
             foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
-            pendingBorn.Clear(); groups.Clear(); lastFall = null;
+            pendingBorn.Clear(); groups.Clear(); pops.Clear(); lastFall = null;
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
@@ -184,13 +195,15 @@ namespace Heroes.Presentation
             failTo[a] = pb - pa; failT[a] = 0;
             failTo[b] = pa - pb; failT[b] = 0;
             if (S == null) return;
-            var mid = (pa + pb) / 2; var col = tk.failGlow; float life = tk.failGlowLife, size = tk.failGlowSize;
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), mid, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(tk.failGlowBright), life, (it, p) =>
+            // drawn over the gems, not added to them, so the red stays red: a soft disc where they touch and a thin ring
+            var mid = (pa + pb) / 2; var col = tk.failGlow; float life = tk.failGlowLife, size = tk.failGlowSize, ga = tk.failGlowAlpha, delay = tk.failOut * 0.4f;
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Dot), mid, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Alpha(tk.failGlowBright), life, (it, p) =>
             {
                 float k = Ease.Bump(p, 0.25f);
                 it.rt.sizeDelta = Vector2.one * size * (0.5f + 0.5f * k);
-                it.img.color = Fx.Hdr(col, k);
-            }, tk.failOut * 0.4f, true);
+                it.img.color = Fx.Hdr(col, ga * k);
+            }, delay, true);
+            BoardLook.LineRing(S, FxLayer.BoardFx, mid, col, tk.failRingFrom, tk.failRingTo, tk.failRingWidth, tk.failRingLife, tk.failRingAlpha, delay, true);
         }
 
         public void Swap(int a, int b)
@@ -225,6 +238,7 @@ namespace Heroes.Presentation
             var tk = Tuning<BoardFxTuning>.I;
             slamT[j] = 0;
             if (S == null) return;
+            DropPops(from);
             var at = HeroesFx.Cell(j);
             var g = fx.G;
             int c = g != null && g.gems != null && j < g.gems.Length ? g.gems[j] : -1;
@@ -242,11 +256,11 @@ namespace Heroes.Presentation
             // a glow that swells at the cell as the light arrives
             float g0 = tk.gatherGlowFrom, g1 = tk.gatherGlowTo;
             float fade = tk.gatherGlowFade;
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * g0, Fx.Hdr(light, 0), FxMat.Add(tk.gatherGlowBright), gather + fade, (it, p) =>
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * g0, Fx.Hdr(glow, 0), FxMat.Add(tk.gatherGlowBright), gather + fade, (it, p) =>
             {
                 float t = it.age / gather;
                 it.rt.sizeDelta = Vector2.one * Mathf.Lerp(g0, g1, Ease.InQuad(Mathf.Clamp01(t)));
-                it.img.color = Fx.Hdr(light, t < 1 ? 0.4f + 0.6f * t : 1 - (it.age - gather) / fade);
+                it.img.color = Fx.Hdr(glow, t < 1 ? 0.4f + 0.6f * t : 1 - (it.age - gather) / fade);
             }, 0, true);
             // the slam: a white flash of the special's own shape, shrinking with it
             var sp = BoardLook.Gem(c >= 0 ? c : 0, sg);
@@ -257,6 +271,22 @@ namespace Heroes.Presentation
                     it.rt.localScale = Vector3.one * Mathf.Lerp(from0 * 1.08f, 1.02f, Ease.OutCubic(p));
                     it.img.color = Fx.Hdr(Color.white, 0.95f * (1 - Ease.InQuad(p)));
                 }, gather, true);
+            // the special itself, drawn a sort step above the board effects while it gathers and slams, so no glow,
+            // ring or ghost covers it; it follows the cell's own offset and scale and hides once the slam has settled and
+            // the white slam flash under it has faded, so the flash never washes over the special
+            var spc = BoardLook.Gem(c >= 0 ? c : 0, sg);
+            if (spc != null && c >= 0 && c < 5)
+            {
+                float end = gather + Mathf.Max(tk.slamTime, flashLife), size = tk.specialSize; int jj = j;
+                var copy = S.Sprite(FxLayer.BoardFx, spc, at, Vector2.one * size, Color.white, FxMat.Alpha(1f), end + 0.1f, (it, p) =>
+                {
+                    bool on = slamT[jj] < end;
+                    it.rt.anchoredPosition = at + Offset(jj);
+                    var sc = Scale(jj); it.rt.localScale = new Vector3(sc.x, sc.y, 1);
+                    it.img.color = new Color(1, 1, 1, on ? 1 : 0);
+                }, 0, true);
+                var cv = copy.go.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = (int)FxLayer.BoardFx + tk.specialSort;
+            }
             S.After(gather, () =>
             {
                 var rc = kind == 2 ? Color.white : tk.bornColour;

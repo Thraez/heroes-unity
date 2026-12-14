@@ -35,8 +35,10 @@ namespace Heroes.Presentation
         [Tooltip("Shake back swings per second.")] public float failHz = 6f;
         [Tooltip("How fast the shake back dies away, per second.")] public float failDecay = 11f;
         [Tooltip("Squash along the swap line when the gems bump (0.22 = 22%).")] public float failSquash = 0.22f;
-        public Color failGlow = new Color(1f, 0.42f, 0.38f);
-        [Tooltip("Red bump glow: size in canvas pixels, seconds, brightness. Above about 1.5 the red clips to white.")] public float failGlowSize = 260, failGlowLife = 0.22f, failGlowBright = 1.4f;
+        [Tooltip("Colour of the red bump disc and ring, drawn over the gems (not added), so it stays red.")] public Color failGlow = new Color(1f, 0.3f, 0.25f);
+        [Tooltip("Red bump disc between the two cells: size in canvas pixels, seconds, HDR boost of the alpha-blended colour (1 = as is).")] public float failGlowSize = 200, failGlowLife = 0.22f, failGlowBright = 1f;
+        [Tooltip("Peak alpha of the red bump disc.")] public float failGlowAlpha = 0.7f;
+        [Tooltip("Thin red ring from the bump: start and end radius in canvas pixels, line width, seconds, peak alpha.")] public float failRingFrom = 120, failRingTo = 200, failRingWidth = 6, failRingLife = 0.2f, failRingAlpha = 1f;
 
         [Header("New special: light gathers, then it slams in (part 9, HTML fxC_born)")]
         [Tooltip("Seconds the matched gems' light takes to pull into the new special's cell.")] public float gather = 0.12f;
@@ -44,12 +46,14 @@ namespace Heroes.Presentation
         public float gatherMoteWidth = 84, gatherMoteBright = 3.4f;
         public int gatherTrail = 6;
         [Tooltip("Glow at the new special's cell while the light gathers: start and end size in canvas pixels.")] public float gatherGlowFrom = 120, gatherGlowTo = 380;
-        public float gatherGlowBright = 2.6f;
+        [Tooltip("Brightness of the gather glow, in the special's own colour. Above about 1.5 it clips to white.")] public float gatherGlowBright = 1f;
         [Tooltip("Seconds the slam takes to settle from slamFrom to full size.")] public float slamTime = 0.16f;
         [Tooltip("Scale the new special slams in from.")] public float slamFrom = 1.45f;
         public float slamFlashLife = 0.24f, slamFlashBright = 2.6f;
         [Tooltip("Size of the white flash of the special's shape in canvas pixels (the gem is 176).")] public float slamFlashSize = 176;
         [Tooltip("Seconds the gather glow takes to fade once the special has slammed in.")] public float gatherGlowFade = 0.08f;
+        [Tooltip("Size of the copy of the new special drawn over the board effects while it gathers and slams (the gem is 176).")] public float specialSize = 176;
+        [Tooltip("Sort steps above the board effects layer for that copy, so no pop ghost, glow or ring covers the special.")] public int specialSort = 1;
         public float slamRingFrom = 50, slamRingTo = 150, slamRingLife = 0.28f, slamRingBright = 3.4f;
         public float slamRing2From = 40, slamRing2To = 250, slamRing2Life = 0.36f, slamRing2Bright = 2.4f;
         [Tooltip("Seconds after the slam before a prism's second ring.")] public float prismRingDelay = 0.06f;
