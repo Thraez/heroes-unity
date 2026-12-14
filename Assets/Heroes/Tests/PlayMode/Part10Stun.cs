@@ -69,19 +69,19 @@ namespace Heroes.Tests.PlayMode
             // the dazed ring at full size: two suns (one per move gained) and sparkles round the head, the +2 MOVES chip
             // beside the number, the number on its dark backing
             yield return At(1.12f, "p10_stun_dazed");
-            // the +2 moves on the line itself: the chip has flown into the end of the next-attack line (it flies 0.38 s
-            // once the line is back) and the payoff started. Shot 0.16 s into it: the gold glint just past the number,
-            // over "moves" (a little over half way, InOutSine of 0.53), the gold number still held at 1.3 (it holds
-            // from 0.06 to 0.18), glints at both text ends and the underline drawn out (it wipes in 0.22 s)
+            // the +2 moves on the line itself: the chip has flown into the end of the next-attack line and the count-up
+            // started. The shot is at the middle tick (pow * 0.07 = 0.14 s for 2 moves): the gold number has just
+            // ticked up and sits at its 1.6 pop with six glints dropping off it, the gold glint is sweeping "moves",
+            // glints sit at both text ends and the underline is drawn out
             yield return AfterCine(0);
-            yield return LinePayoff(0.16f);
+            yield return LinePayoff(0.14f);
             float payoffAge = Stun.LinePayoffAge; string popped = Stun.LinePayoffNumber;
             FxCapture.Shot("p10_stun_line");
             Debug.Log("[Part10Stun] line payoff at " + payoffAge + " s, number popped: " + (popped ?? "(none)"));
             // two seconds on, no move made: the two suns still circle the head while the line reads the later attack
             yield return FxCapture.Frames(120);
             FxCapture.Shot("p10_stun_dazed_late");
-            Assert.GreaterOrEqual(payoffAge, 0.16f, "the chip never landed on the next-attack line");
+            Assert.GreaterOrEqual(payoffAge, 0.14f, "the chip never landed on the next-attack line");
             Assert.IsNotNull(popped, "the next-attack line had no 'in N moves' to sweep and pop");
             Assert.Pass();
         }

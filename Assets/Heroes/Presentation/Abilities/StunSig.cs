@@ -90,6 +90,8 @@ namespace Heroes.Presentation.Abilities
             if (S == null) return null;
             var at = ShieldAt(s, u);
             var g = S.Group(FxLayer.Impact, at, 9f, null, 0, true);
+            // behind everything: a slowly turning gold ray burst, so the coin reads as a sun mirror
+            var rays = Child(g.rt, BurstSprite(), Vector2.one * u.shieldBurstSize, Fx.Hdr(u.sunGold, 0), FxMat.Alpha());
             var glow = Child(g.rt, FxTex.Get(FxShape.Glow), Vector2.one * u.shieldSize * 1.7f, Fx.Hdr(u.sunGold, 0), FxMat.Alpha());
             var body = Child(g.rt, MirrorSprite(u), Vector2.one * u.shieldSize, new Color(1, 1, 1, 0), FxMat.Alpha());
             var flash = Child(g.rt, FxTex.Get(FxShape.Star), Vector2.one * u.shieldFlashSize, Fx.Hdr(u.sunCream, 0), FxMat.Add(u.glintIntensity));
@@ -105,6 +107,8 @@ namespace Heroes.Presentation.Abilities
                 body.rectTransform.sizeDelta = new Vector2(u.shieldSquash, 1) * u.shieldSize * pop;
                 body.color = new Color(1, 1, 1, a);
                 glow.color = Fx.Hdr(u.sunGold, 0.5f * a);
+                rays.rectTransform.localRotation = Quaternion.Euler(0, 0, s.t * u.shieldBurstSpin);
+                rays.color = Fx.Hdr(u.sunGold, 0.5f * a * Mathf.Clamp01(s.Win(u.shieldBurstFrom, u.shieldBurstFrom + 0.04f)));
                 // two flashes: the beam leaving (0.62) and the hit (0.9)
                 float f = Mathf.Max(Ease.Bump(s.Win(0.6f, 0.74f), 0.2f), s.impacted ? Ease.Bump(Ease.Win(s.SinceImpact, 0, 0.2f), 0.2f) : 0);
                 flash.rectTransform.sizeDelta = Vector2.one * u.shieldFlashSize * (0.5f + 0.5f * f);
@@ -125,6 +129,7 @@ namespace Heroes.Presentation.Abilities
             var from = ShieldAt(s, u);
             var g = S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true);
             Anchor(g.rt);
+            var halo = NewStrip(g.rt, FxMat.Add(1f), 3, false, 40f);   // soft gold volume under the body
             var body = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.beamEdgeSoft);
             var core = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.beamCoreWidth * 0.35f);
             int n = Mathf.Max(0, u.beamGlints);
@@ -139,6 +144,11 @@ namespace Heroes.Presentation.Abilities
                 float grow = u.beamHitGrow * s.Win(0.66f, 0.9f);
                 var end = Vector2.Lerp(from, to, reach);
                 var mid = Vector2.Lerp(from, end, 0.12f);
+                // halo: the same points and life as the body, wide and faint (additive at 0.25, so it stays under 1)
+                Lay(halo, 0, from, u.beamHaloWidth * 0.6f, Fx.Hdr(u.sunGold, 0.6f));
+                Lay(halo, 1, mid, u.beamHaloWidth, Fx.Hdr(u.sunGold, 1));
+                Lay(halo, 2, end, u.beamHaloWidth, Fx.Hdr(u.sunGold, 1));
+                halo.count = 3; halo.color = new Color(1, 1, 1, u.beamHaloAlpha * fade); halo.SetVerticesDirty();
                 // body: sun gold (#FFC23A) edges, alpha blended; 52 px at the shield to 56 at the eyes, plus 4 by the hit,
                 // with an 8 px soft edge inside each side, so it reads 44 to 52 px wide and is never over 60. A soft start
                 // on the shield, full width from 12% on.
@@ -237,6 +247,26 @@ namespace Heroes.Presentation.Abilities
                 it0.rt.pivot = new Vector2(0, 0.5f);
                 it0.rt.localRotation = Quaternion.Euler(0, 0, ang);
             }
+        }
+
+        /// <summary>
+        /// A soft gold wash over the boss head at the hit: alpha blended (it cannot clip to white), up to washAlpha in
+        /// washIn seconds, held washHold, then out over washOut. Follows the eyes. Effect clock, not owned.
+        /// </summary>
+        public static void Wash(EyeFinder eyes, StunTuning u)
+        {
+            if (S == null || eyes == null) return;
+            var at = eyes.At;
+            if (!Ok(at)) return;
+            float tin = Mathf.Max(0.01f, u.washIn), hold = Mathf.Max(0, u.washHold), tout = Mathf.Max(0.01f, u.washOut);
+            float life = tin + hold + tout;
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.washSize, Fx.Hdr(u.sunGold, 0), FxMat.Alpha(), life, (it, p) =>
+            {
+                var e = eyes.At;
+                if (Ok(e)) it.rt.anchoredPosition = e;
+                float a = it.age < tin ? it.age / tin : it.age < tin + hold ? 1 : 1 - Mathf.Clamp01((it.age - tin - hold) / tout);
+                it.img.color = Fx.Hdr(u.sunGold, u.washAlpha * a);
+            });
         }
 
         /// <summary>
@@ -476,7 +506,7 @@ namespace Heroes.Presentation.Abilities
                 if (q >= 1 && landAt < 0)
                 {
                     landAt = age; x.life = age + 0.16f;
-                    LineGlints(u);
+                    LineGlints(u, pow);
                     var gl = Fx.Glints(u.sunCream, u.sunGold); gl.intensity = u.glintIntensity; gl.count = Scaled(8);
                     Fx.Emit(FxLayer.Impact, to, gl);
                 }
@@ -498,10 +528,10 @@ namespace Heroes.Presentation.Abilities
         /// holds lineNumberHold, settles back to 1 in lineNumberSettle and fades into the white number. The HUD text is
         /// never changed. Stun.LinePayoffAge reports the payoff's age so the capture test can shoot it at its peak.
         /// </summary>
-        public static void LineGlints(StunTuning u)
+        public static void LineGlints(StunTuning u, int pow)
         {
             if (S == null) return;
-            var g = S.Group(FxLayer.Impact, Vector2.zero, u.lineLife);
+            var g = S.Group(FxLayer.Impact, Vector2.zero, u.lineLife + Mathf.Max(0, pow) * Mathf.Max(0, u.lineTickStep));
             g.go.name = "StunLinePayoff";
             Anchor(g.rt);
             Stun.LinePayoffAge = 0;
@@ -528,11 +558,12 @@ namespace Heroes.Presentation.Abilities
                 gl[i] = Part(g.rt, sunSp, Vector2.zero, Vector2.one * u.lineGlintSize * 0.6f, new Color(1, 1, 1, 0), FxMat.Alpha());
                 sp[i] = Part(g.rt, FxTex.Get(FxShape.Star), Vector2.zero, Vector2.one * u.lineGlintSize, Fx.Hdr(u.sunCream, 0), FxMat.Add(u.glintIntensity));
             }
+            int ticksDone = 0;
             g.tick = (it, p) =>
             {
                 Stun.LinePayoffAge = it.age;
                 if (!edged) edged = DamageNumbers.Outline(numTx, u.lineNumberOutline, u.bronzeDark);
-                LinePayoff(it.age, sweep, sweepTip, numRt, numTx, u);
+                LinePayoff(it.age, sweep, sweepTip, numRt, numTx, u, pow, ref ticksDone);
                 bool shown = Line(out var left, out var right, out float bottom);
                 float fade = 1 - Ease.Win(p, 0.66f, 1f);
                 float pulse = 0.6f + 0.4f * Mathf.Cos(p * Mathf.Max(1, u.linePulses) * 2 * Mathf.PI);
@@ -560,7 +591,7 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>One frame of the sweep and the number pop on "in N moves" (see LineGlints). Hidden when the line
         /// has no such phrase.</summary>
-        static void LinePayoff(float age, Strip sweep, Image tip, RectTransform numRt, TextMeshProUGUI numTx, StunTuning u)
+        static void LinePayoff(float age, Strip sweep, Image tip, RectTransform numRt, TextMeshProUGUI numTx, StunTuning u, int pow, ref int ticksDone)
         {
             bool has = MoveSpan(out float x0, out float x1, out float yLo, out float yHi, out string num, out Vector2 numAt);
             // sweep: from just left of "in" to just right of "moves" over lineSweepTime, faded in and out at the ends
@@ -578,6 +609,34 @@ namespace Heroes.Presentation.Abilities
             tip.rectTransform.anchoredPosition = hi;
             tip.rectTransform.sizeDelta = Vector2.one * 40 * (0.6f + 0.4f * on);
             tip.color = Fx.Hdr(u.sunCream, 0.8f * on);
+            // count-up: the gold copy starts pow below the HUD's number and ticks up one per lineTickStep (the boss's
+            // attack waits that many moves); each tick pops and drops glints. When the number cannot be read, or
+            // there is nothing to count, it is today's single pop.
+            float step = Mathf.Max(0.01f, u.lineTickStep), tickPop = Mathf.Max(1f, u.lineTickPop);
+            int total = 0, first = 0;
+            if (has && pow > 0 && int.TryParse(num, out int target)) { first = Mathf.Max(0, target - pow); total = target - first; }
+            float countEnd = total > 0 ? total * step + 0.12f : 0;
+            if (total > 0 && age < countEnd)
+            {
+                int k = Mathf.Min(total, Mathf.FloorToInt(age / step));
+                float local = age - k * step;
+                if (k > ticksDone)
+                {
+                    ticksDone = k;
+                    var gl = Fx.Glints(u.sunCream, u.sunCream); gl.intensity = u.glintIntensity; gl.count = Scaled(6); gl.sizeMin = 30; gl.sizeMax = 50;
+                    Fx.Emit(FxLayer.Impact, numAt, gl);
+                }
+                float tsc = k == 0 ? 1 : Mathf.Lerp(tickPop, 1, Ease.OutCubic(Mathf.Clamp01(local / 0.12f)));
+                Stun.LinePayoffNumber = num;
+                string shown = (first + k).ToString();
+                if (numTx.text != shown) numTx.text = shown;
+                if (line != null) numTx.fontSize = line.fontSize;
+                numRt.anchoredPosition = numAt;
+                numRt.localScale = Vector3.one * tsc;
+                numTx.color = new Color(u.sunGold.r, u.sunGold.g, u.sunGold.b, 1);
+                return;
+            }
+            if (total > 0) { age -= countEnd; if (numTx.text != num) numTx.text = num; }
             // number pop: rise to lineNumberPop, hold, settle to 1, then fade into the HUD's white number
             float rise = Mathf.Max(0.01f, u.lineNumberRise), hold = rise + Mathf.Max(0, u.lineNumberHold);
             float settle = hold + Mathf.Max(0.01f, u.lineNumberSettle), gone = settle + Mathf.Max(0.01f, u.lineNumberFade);

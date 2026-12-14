@@ -40,9 +40,9 @@ namespace Heroes.Presentation
 
         [Header("Mirror shield over her card")]
         [Tooltip("Canvas pixels from her card top to the shield centre (keeps it off her name).")] public Vector2 shieldOffset = new Vector2(0, 125);
-        [Tooltip("Shield diameter, canvas pixels.")] public float shieldSize = 190;
+        [Tooltip("Shield diameter, canvas pixels.")] public float shieldSize = 250;
         [Tooltip("Width share of the shield across the beam line, so it reads as tilted toward the boss.")] [Range(0.3f, 1f)] public float shieldSquash = 0.8f;
-        [Tooltip("Size of the gold flash on the shield when the beam fires.")] public float shieldFlashSize = 300;
+        [Tooltip("Size of the gold flash on the shield when the beam fires.")] public float shieldFlashSize = 420;
         [Tooltip("Timeline seconds after the hit the shield starts to fade.")] public float shieldFadeFrom = 0.12f;
         [Tooltip("Timeline seconds the shield takes to fade.")] public float shieldFadeTime = 0.16f;
 
@@ -66,6 +66,20 @@ namespace Heroes.Presentation
         [Tooltip("Sparkles running up the beam at one time.")] public int beamGlints = 5;
         public float beamGlintSize = 54;
         [Tooltip("Beam lengths per second a sparkle travels.")] public float beamGlintSpeed = 2.4f;
+
+        [Header("Beam halo and mirror burst (fix round 2)")]
+        [Tooltip("Width of the soft gold strip under the beam body, canvas pixels.")] public float beamHaloWidth = 150;
+        [Tooltip("Alpha of that strip (additive, so it stays well under 1 over the core).")] [Range(0, 1)] public float beamHaloAlpha = 0.25f;
+        [Tooltip("Size of the turning ray burst behind the mirror, canvas pixels.")] public float shieldBurstSize = 420;
+        [Tooltip("Degrees per second that burst turns.")] public float shieldBurstSpin = 40f;
+        [Tooltip("Timeline second the burst starts to show.")] public float shieldBurstFrom = 0.58f;
+
+        [Header("Dazzle wash on the boss head (fix round 2)")]
+        public float washSize = 420;
+        [Range(0, 1)] public float washAlpha = 0.45f;
+        [Tooltip("Seconds it takes to come up.")] public float washIn = 0.06f;
+        public float washHold = 0.25f;
+        [Tooltip("Seconds it takes to fade out.")] public float washOut = 0.49f;
 
         [Header("Glare on the boss eyes")]
         [Tooltip("Where the eyes are when the boss has no eye part, canvas pixels from the boss centre.")] public Vector2 eyeOffset = new Vector2(0, 130);
@@ -106,9 +120,9 @@ namespace Heroes.Presentation
         public float numberBackingFade = 0.3f;
 
         [Header("Dazed suns (fix round)")]
-        [Tooltip("Half width of the orbit ellipse, canvas pixels.")] public float dazeRadiusX = 120;
-        [Tooltip("Half height of the orbit ellipse, canvas pixels.")] public float dazeRadiusY = 40;
-        [Tooltip("Sun diameter, canvas pixels.")] public float dazeSunSize = 96;
+        [Tooltip("Half width of the orbit ellipse, canvas pixels.")] public float dazeRadiusX = 210;
+        [Tooltip("Half height of the orbit ellipse, canvas pixels.")] public float dazeRadiusY = 58;
+        [Tooltip("Sun diameter, canvas pixels.")] public float dazeSunSize = 150;
         [Tooltip("Seconds after the hit the orbit starts.")] public float dazeDelay = 0.03f;
         [Tooltip("Seconds the orbit takes to open.")] public float dazeOpen = 0.1f;
 
@@ -119,13 +133,13 @@ namespace Heroes.Presentation
         [Tooltip("Half height of the orbit ellipse, canvas pixels.")] public float orbitRadiusY = 38;
         [Tooltip("Sun diameter, canvas pixels.")] public float sunSize = 80;
         [Tooltip("Extra size share on the near side of the orbit.")] public float sunFrontGrow = 0.22f;
-        [Tooltip("Degrees per second the suns go round.")] public float orbitSpeed = 160f;
+        [Tooltip("Degrees per second the suns go round.")] public float orbitSpeed = 120f;
         [Tooltip("Degrees per second each sun turns.")] public float sunSpin = 90f;
         [Tooltip("Most suns shown (one per move gained).")] public int maxSuns = 4;
         [Tooltip("Small sparkles between the suns.")] public int twinkles = 3;
-        public float twinkleSize = 44;
-        [Tooltip("Width of the faint orbit trail, canvas pixels.")] public float trailWidth = 7;
-        [Range(0, 1)] public float trailAlpha = 0.4f;
+        public float twinkleSize = 60;
+        [Tooltip("Width of the faint orbit trail, canvas pixels.")] public float trailWidth = 12;
+        [Range(0, 1)] public float trailAlpha = 0.6f;
         [Tooltip("Seconds after the hit the orbit starts.")] public float orbitDelay = 0.06f;
         [Tooltip("Seconds the orbit takes to open.")] public float orbitIn = 0.14f;
         [Tooltip("Seconds a sun takes to drop off when a gained move is spent.")] public float dropTime = 0.45f;
@@ -134,8 +148,8 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the orbit shows in a Lab preview, where no move is gained.")] public float previewLife = 1.4f;
 
         [Header("+N MOVES chip (fix round names)")]
-        [Tooltip("Canvas pixels from the boss centre where the chip pops (right of the big number).")] public Vector2 movesChipOffset = new Vector2(300, 70);
-        [Tooltip("Font size, canvas pixels.")] public float movesChipSize = 54;
+        [Tooltip("Canvas pixels from the boss centre where the chip pops (right of the big number).")] public Vector2 movesChipOffset = new Vector2(190, 120);
+        [Tooltip("Font size, canvas pixels.")] public float movesChipSize = 60;
         public float movesChipPop = 1.5f;
 
         [Header("+N MOVES chip")]
@@ -152,10 +166,12 @@ namespace Heroes.Presentation
 
         [Header("Next-attack line glints")]
         [Tooltip("Seconds the glints and underline stay on the line.")] public float lineLife = 1.8f;
-        public float lineGlintSize = 86;
+        [Tooltip("Seconds between the ticks of the count-up on the line (one tick per move gained).")] public float lineTickStep = 0.14f;
+        [Tooltip("Scale the gold number pops to on each tick before it drops back to 1.")] public float lineTickPop = 1.6f;
+        public float lineGlintSize = 120;
         [Tooltip("Canvas pixels outside each text end where a glint sits (the dark pill reaches 30).")] public float lineGlintGap = 66;
         [Tooltip("Times the glints pulse.")] public int linePulses = 3;
-        [Tooltip("Underline thickness, canvas pixels.")] public float underlineWidth = 7;
+        [Tooltip("Underline thickness, canvas pixels.")] public float underlineWidth = 9;
         [Tooltip("Canvas pixels below the text box.")] public float underlineGap = 6;
         [Range(0, 1)] public float underlineAlpha = 0.9f;
         [Tooltip("Seconds the underline takes to draw out from the right end.")] public float underlineWipe = 0.22f;
