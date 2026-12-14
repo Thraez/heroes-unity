@@ -1,0 +1,93 @@
+using System;
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>Look numbers of DamageNumbers.cs. Defaults are the values the code used before part 8.</summary>
+    public sealed class DamageNumbersTuning : TuningAsset
+    {
+        /// <summary>One kind of popped number: where it sits, how big, how long, how far it rises, how big it starts.</summary>
+        [Serializable]
+        public sealed class PopLook
+        {
+            [Tooltip("Canvas pixels from the anchor (boss centre or stack spot).")] public Vector2 offset;
+            [Tooltip("Font size in canvas pixels.")] public float size = 58;
+            [Tooltip("Seconds on screen.")] public float life = 0.9f;
+            [Tooltip("Canvas pixels it rises while fading out.")] public float rise = 70;
+            [Tooltip("Starting scale of the pop (1.5 = 150%).")] public float popFrom = 1.5f;
+        }
+
+        [Header("Every popped number")]
+        [Tooltip("Width of the text box in canvas pixels.")] public float boxWidth = 900;
+        [Tooltip("Box height as a multiple of the font size.")] public float boxHeightPerSize = 1.4f;
+        [Tooltip("Default edge colour of a number.")] public Color outlineColour = new Color(0.05f, 0.03f, 0.06f, 1f);
+        [Tooltip("Seconds the pop takes to settle from its start scale to 100%.")] public float popTime = 0.1f;
+        [Tooltip("Seconds of fade and rise at the end of a number's life.")] public float fadeTime = 0.5f;
+        [Tooltip("Shortest time a number holds before it fades.")] public float minHold = 0.1f;
+
+        [Header("Finisher underlay (dark halo behind big numbers)")]
+        public Color underlayColour = new Color(0.03f, 0.01f, 0.03f, 0.6f);
+        public float underlayDilate = 0.4f;
+        public float underlaySoftness = 0.4f;
+
+        [Header("Boss hits, big")]
+        public PopLook bigNumber = new PopLook { offset = new Vector2(0, 40), size = 150, life = 1.1f, rise = 150, popFrom = 1.8f };
+        public PopLook bigChip = new PopLook { offset = new Vector2(0, 175), size = 56, life = 1.1f, rise = 150, popFrom = 1.5f };
+        [Tooltip("Edge width of the big number.")] public float bigOutline = 0.28f;
+
+        [Header("Boss hits, small (stacked beside the boss)")]
+        public PopLook smallNumber = new PopLook { size = 58, life = 0.9f, rise = 70, popFrom = 1.5f };
+        public PopLook smallChip = new PopLook { offset = new Vector2(-125, 4), size = 36, life = 0.9f, rise = 70, popFrom = 1.4f };
+        [Tooltip("Most small numbers in the column; the oldest fades out early past this.")] public int stackMax = 6;
+        [Tooltip("Seconds left on a number pushed out of the column.")] public float stackFadeOut = 0.15f;
+        [Tooltip("Canvas pixels each new number pushes the column up.")] public float stackStep = 64;
+        [Tooltip("Canvas x of the column.")] public float stackX = 870;
+        [Tooltip("Random spread of the column x, canvas pixels each way.")] public float stackJitter = 20;
+        [Tooltip("Canvas pixels the column sits below the boss centre.")] public float stackBelow = 80;
+
+        [Header("Multiplier chip")]
+        [Tooltip("Colour of the x1.5 style chip next to a boss hit.")] public Color chipColour = new Color(1f, 0.89f, 0.48f);
+
+        [Header("Running total")]
+        [Tooltip("Seconds without a hit before the total starts again.")] public float totalReset = 1.4f;
+        [Tooltip("Pop timer set by each hit, seconds.")] public float totalPopTime = 0.12f;
+        [Tooltip("Extra scale at the start of the total pop (0.25 = 25%).")] public float totalPopScale = 0.25f;
+        public Vector2 totalAt = new Vector2(840, 1795);
+        public Vector2 totalBox = new Vector2(420, 80);
+        public float totalLife = 2.0f;
+        public float totalSize = 50;
+        public Color totalColour = new Color(1f, 0.851f, 0.851f);
+        public float totalOutline = 0.2f;
+        public Color totalOutlineColour = new Color(0.165f, 0.039f, 0.071f);
+        [Tooltip("Seconds over which the total fades out at the end of its life.")] public float totalFade = 0.4f;
+
+        [Header("Hero card hits")]
+        [Tooltip("Canvas pixels above the card top for the two alternating rows.")] public Vector2 heroRows = new Vector2(30, 70);
+        public float heroSizeHeavy = 72;
+        public float heroSizeLight = 58;
+        public PopLook heroDamage = new PopLook { size = 58, life = 0.95f, rise = 110, popFrom = 1.6f };
+        public Color heroDamageColour = new Color(1f, 0.32f, 0.3f);
+        public PopLook heroShield = new PopLook { size = 40, life = 0.95f, rise = 110, popFrom = 1.4f };
+        [Tooltip("Canvas pixels the shield line sits above the damage line.")] public float heroShieldStep = 70;
+        public Color shieldColour = new Color(0.65f, 0.85f, 1f);
+        public float blockedSize = 40;
+        public PopLook barLost = new PopLook { offset = new Vector2(0, -240), size = 30, life = 0.9f, rise = 40, popFrom = 1.2f };
+        public Color barLostColour = new Color(1f, 0.75f, 0.5f);
+
+        [Header("Heal")]
+        public PopLook heal = new PopLook { offset = new Vector2(0, -60), size = 50, life = 0.9f, rise = 160, popFrom = 1.4f };
+        public Color healColour = new Color(0.45f, 1f, 0.5f);
+
+        [Header("Chain counter")]
+        public Vector2 chainAt = new Vector2(1030, 1640);
+        [Tooltip("Font size per chain level 0 to 5.")] public float[] chainSizes = { 44, 44, 44, 55, 66, 78 };
+        [Tooltip("Colour per chain level 0 to 5.")] public Color[] chainColours = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };
+        public float chainLife = 0.8f;
+        public float chainRise = 40;
+        public float chainPopFrom = 1.7f;
+
+        [Header("Stamp (mega names, BROKEN)")]
+        public float stampRise = 20;
+        public float stampPopFrom = 1.4f;
+    }
+}

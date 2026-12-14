@@ -46,8 +46,8 @@ namespace Heroes.Presentation
         readonly CardFx[] cards = { new CardFx(), new CardFx(), new CardFx(), new CardFx(), new CardFx() };
 
         /// <summary>Shove offset for a card this frame (play px).</summary>
-        public Vector2 CardOffset(int s) { var c = cards[s]; float k = c.shoveT > 0 ? Ease.OutCubic(c.shoveT / 0.18f) : 0; return c.shove * k; }
-        public float CardTilt(int s) { var c = cards[s]; return c.shoveT > 0 ? c.tilt * (c.shoveT / 0.18f) : 0; }
+        public Vector2 CardOffset(int s) { var c = cards[s]; float k = c.shoveT > 0 ? Ease.OutCubic(c.shoveT / Tuning<HeroesFxTuning>.I.shoveTime) : 0; return c.shove * k; }
+        public float CardTilt(int s) { var c = cards[s]; return c.shoveT > 0 ? c.tilt * (c.shoveT / Tuning<HeroesFxTuning>.I.shoveTime) : 0; }
         /// <summary>0..1 white flash amount.</summary>
         public float CardFlash(int s) => cards[s].flashT > 0 ? 1 : 0;
         /// <summary>0..1 red hurt tint.</summary>
@@ -60,25 +60,26 @@ namespace Heroes.Presentation
         public void CardHit(int s, int weight, Vector2 from)
         {
             if (s < 0 || s >= 5) return;
+            var tk = Tuning<HeroesFxTuning>.I;
             var c = cards[s]; var at = CardTop(s);
             var dir = (at - from); dir = dir.sqrMagnitude > 1 ? dir.normalized : Vector2.down;
-            float px = weight == 0 ? 8 : weight == 1 ? 16 : 26;
-            c.shove = dir * px; c.shoveT = 0.18f; c.tilt = weight >= 2 ? (dir.x >= 0 ? -4 : 4) : 0;
-            c.flashT = weight == 0 ? 0 : weight == 1 ? 1 / 60f : 2 / 60f;
-            c.tintLen = c.tintT = weight == 0 ? 0.12f : weight == 1 ? 0.2f : 0.3f;
+            float px = weight == 0 ? tk.shovePx.x : weight == 1 ? tk.shovePx.y : tk.shovePx.z;
+            c.shove = dir * px; c.shoveT = tk.shoveTime; c.tilt = weight >= 2 ? (dir.x >= 0 ? -tk.tiltDeg : tk.tiltDeg) : 0;
+            c.flashT = weight == 0 ? 0 : weight == 1 ? tk.flashTime.x : tk.flashTime.y;
+            c.tintLen = c.tintT = weight == 0 ? tk.tintTime.x : weight == 1 ? tk.tintTime.y : tk.tintTime.z;
             if (weight > 0)
             {
                 var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : Color.white;
-                var b = Fx.Shards(acc, Color.Lerp(acc, Color.white, 0.4f)).Count(weight == 1 ? 12 : 20);
-                b.angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg; b.arc = 160;
+                var b = Fx.Shards(acc, Color.Lerp(acc, Color.white, tk.shardWhite)).Count(weight == 1 ? tk.shards.x : tk.shards.y);
+                b.angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg; b.arc = tk.shardArc;
                 Fx.Emit(FxLayer.Impact, at, b);
-                Fx.Glow(FxLayer.Impact, at, Color.Lerp(acc, Color.white, 0.5f), weight == 1 ? 260 : 380, 0.18f, 2.5f);
+                Fx.Glow(FxLayer.Impact, at, Color.Lerp(acc, Color.white, tk.hitGlowWhite), weight == 1 ? tk.hitGlowSize.x : tk.hitGlowSize.y, tk.hitGlowLife, tk.hitGlowBright);
             }
         }
 
         /// <summary>Lights a card's border for a moment (ability ready, buffs landing).</summary>
         public void CardGlow(int s, float t = 0.5f) { if (s >= 0 && s < 5) cards[s].glowT = Mathf.Max(cards[s].glowT, t); }
-        public float CardGlowAmt(int s) => Mathf.Clamp01(cards[s].glowT / 0.5f);
+        public float CardGlowAmt(int s) => Mathf.Clamp01(cards[s].glowT / Tuning<HeroesFxTuning>.I.borderGlowFull);
 
         // ------------------------------------------------------------------ setup
 
@@ -147,6 +148,7 @@ namespace Heroes.Presentation
 
         void PlayInner(GameEvent e)
         {
+            var tk = Tuning<HeroesFxTuning>.I;
             switch (e.T)
             {
                 case "match":
@@ -168,15 +170,15 @@ namespace Heroes.Presentation
                 case "chain": Numbers.Chain(e.Int("n")); break;
                 case "bosshit": BossHit(e); break;
                 case "hurt": Hurt(e); break;
-                case "guard": { int s = e.Int("slot"); CardGlow(s, 0.6f); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), 30, 160, 0.3f, 2.5f); break; }
+                case "guard": { int s = e.Int("slot"); CardGlow(s, tk.guardGlow); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), tk.guardRingFrom, tk.guardRingTo, tk.guardRingLife, tk.guardRingBright); break; }
                 case "cine": Rares.Cast(e.Int("slot")); Cine.Begin(e.Int("slot")); break;
                 case "special": Cine.Special(e); break;
                 case "teamup":
                     {
                         Cine.Teamup(e);
-                        Fx.Flash(new Color(1f, 0.89f, 0.48f), 0.22f, 0.12f);
+                        Fx.Flash(tk.teamupColour, tk.teamupFlash, tk.teamupFlashLife);
                         var slots = e.Ints("slots");
-                        if (slots != null) foreach (var s in slots) if (s >= 0 && s < 5) Fx.Ring(FxLayer.Impact, Card(s), new Color(1f, 0.89f, 0.48f), 40, 230, 0.6f, 2.5f);
+                        if (slots != null) foreach (var s in slots) if (s >= 0 && s < 5) Fx.Ring(FxLayer.Impact, Card(s), tk.teamupColour, tk.teamupRingFrom, tk.teamupRingTo, tk.teamupRingLife, tk.teamupRingBright);
                         break;
                     }
                 case "bossatk":
@@ -184,17 +186,17 @@ namespace Heroes.Presentation
                         string kind = e.Str("kind"); int target = e.Int("target"); bool sweep = e.Bool("sweep");
                         bool mega = kind == "mega";   // g.boss.Kind is already the next planned attack here
                         float land = Boss.Attack(kind, target, sweep, mega);
-                        attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = 0.045f; attackTarget = target;
+                        attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = tk.sweepStagger; attackTarget = target;
                         attackWeight = mega || kind == "slash" ? 2 : 1;
-                        HoldTeam(land + (attackSweep ? 0.25f : 0.05f));
+                        HoldTeam(land + (attackSweep ? tk.holdAfter.x : tk.holdAfter.y));
                         break;
                     }
                 case "frost":
                     {
                         var cells = e.Ints("cells"); if (cells == null) break;
-                        float baseT = Mathf.Max(0, attackLand - Now) + 0.12f;
+                        float baseT = Mathf.Max(0, attackLand - Now) + tk.frostLead;
                         if (attackKind == "frost") S.After(Mathf.Max(0, attackLand - Now), () => S.HitStop(1), true);   // the cast lands as H1 (other kinds carry their own)
-                        for (int i = 0; i < cells.Count; i++) { float t = baseT + i * 0.06f; HideIce(cells[i], t); Board.FrostCrystal(cells[i], t, Boss.View != null ? Boss.View.pal : null); }
+                        for (int i = 0; i < cells.Count; i++) { float t = baseT + i * tk.frostStep; HideIce(cells[i], t); Board.FrostCrystal(cells[i], t, Boss.View != null ? Boss.View.pal : null); }
                         break;
                     }
                 case "hush": Boss.Hush(e.Int("slot"), Mathf.Max(0, attackLand - Now)); break;
@@ -202,13 +204,13 @@ namespace Heroes.Presentation
                 case "megabreak": Boss.MegaBreak(); break;
                 case "megafizz": Boss.Fizz(); break;
                 case "break": Boss.Break(e.Bool("mega")); break;
-                case "ready": { int s = e.Int("slot"); CardGlow(s, 0.8f); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), 60, 190, 0.4f, 2.5f); Rares.Ready(s); break; }
+                case "ready": { int s = e.Int("slot"); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); break; }
                 case "down":
                     {
-                        int s = e.Int("slot"); float d = Mathf.Max(0, attackLand - Now) + 0.05f;
+                        int s = e.Int("slot"); float d = Mathf.Max(0, attackLand - Now) + tk.downDelay;
                         S.After(d, () =>
                         {
-                            Fx.Emit(FxLayer.Impact, Card(s), Fx.Smoke(new Color(0.2f, 0.2f, 0.24f, 0.8f))); Fx.Ring(FxLayer.Impact, Card(s), new Color(0.6f, 0.6f, 0.65f), 40, 220, 0.4f, 1.2f);
+                            Fx.Emit(FxLayer.Impact, Card(s), Fx.Smoke(tk.downSmoke)); Fx.Ring(FxLayer.Impact, Card(s), tk.downRing, tk.downRingFrom, tk.downRingTo, tk.downRingLife, tk.downRingBright);
                             // heroes.html fxB_hit: a downed card is H4, S4 and a one-frame impact frame on that card
                             DownBeat(s);
                         }, true);
@@ -217,7 +219,7 @@ namespace Heroes.Presentation
                 case "unhush":
                     {
                         int s = e.Int("slot"), c = e.Int("c");
-                        Fx.Ring(FxLayer.Impact, Card(s), HeroesPalette.Glow(c), 40, 190, 0.5f, 2.5f);
+                        Fx.Ring(FxLayer.Impact, Card(s), HeroesPalette.Glow(c), tk.unhushRingFrom, tk.unhushRingTo, tk.unhushRingLife, tk.unhushRingBright);
                         Fx.Emit(FxLayer.Impact, Card(s), Fx.Glints(HeroesPalette.Core(c), HeroesPalette.Glow(c)));
                         break;
                     }
@@ -225,25 +227,25 @@ namespace Heroes.Presentation
                 case "unban":
                     {
                         var g = HeroesPalette.Glow(e.Int("c"));
-                        Fx.Ring(FxLayer.BoardFx, new Vector2(540, 1500), g, 80, 620, 0.5f, 2.2f, true);
-                        Fx.Glow(FxLayer.BoardFx, new Vector2(540, 1500), g, 900, 0.4f, 1.2f);
+                        Fx.Ring(FxLayer.BoardFx, tk.unbanAt, g, tk.unbanRingFrom, tk.unbanRingTo, tk.unbanRingLife, tk.unbanRingBright, true);
+                        Fx.Glow(FxLayer.BoardFx, tk.unbanAt, g, tk.unbanGlowSize, tk.unbanGlowLife, tk.unbanGlowBright);
                         break;
                     }
                 case "places":
                     {
-                        foreach (var s in new[] { e.Int("a"), e.Int("b") }) if (s >= 0 && s < 5) Fx.Ring(FxLayer.Impact, Card(s), Color.white, 40, 200, 0.5f, 2.2f);
+                        foreach (var s in new[] { e.Int("a"), e.Int("b") }) if (s >= 0 && s < 5) Fx.Ring(FxLayer.Impact, Card(s), Color.white, tk.placesRingFrom, tk.placesRingTo, tk.placesRingLife, tk.placesRingBright);
                         break;
                     }
                 case "revive":
                     {
                         int s = e.Int("slot"); var g = HeroesPalette.Glow(3);
-                        Fx.Ring(FxLayer.Impact, Card(s), g, 40, 260, 0.5f, 3f); Fx.Emit(FxLayer.Impact, Card(s), Fx.Embers(g, HeroesPalette.Core(3)).Count(24));
+                        Fx.Ring(FxLayer.Impact, Card(s), g, tk.reviveRingFrom, tk.reviveRingTo, tk.reviveRingLife, tk.reviveRingBright); Fx.Emit(FxLayer.Impact, Card(s), Fx.Embers(g, HeroesPalette.Core(3)).Count(tk.reviveEmbers));
                         break;
                     }
                 case "piece":
                     {
                         // a placement arrives before its bossatk, whose beat lands 0.2 s later (BossStage.Attack "piece")
-                        if (e.Str("op") == "place") { const float beat = 0.22f; HidePiece(e.Int("j"), beat); Board.PlaceFlight(e, beat); S.After(beat, () => Board.Piece(e), true); }
+                        if (e.Str("op") == "place") { float beat = tk.placeBeat; HidePiece(e.Int("j"), beat); Board.PlaceFlight(e, beat); S.After(beat, () => Board.Piece(e), true); }
                         else Board.Piece(e);
                         break;
                     }
@@ -254,21 +256,24 @@ namespace Heroes.Presentation
         void DownBeat(int s)
         {
             var v = Boss != null ? Boss.View : null;
-            var fill = v != null ? v.pal.outline : new Color(0.05f, 0.04f, 0.08f);
+            var tk = Tuning<HeroesFxTuning>.I;
+            var fill = v != null ? v.pal.outline : tk.downFrame;
             var stroke = v != null ? v.pal.accent : Color.white;
-            S.HitStop(4); S.Shake(4, Vector2.down);
+            S.HitStop(tk.downStop); S.Shake(tk.downShake, Vector2.down);
             Fx.ImpactFrame(fill, CardTop(s), stroke, new[] { CardRect(s) }, 1);
         }
 
         /// <summary>The boss's Rush tick hit the whole team (HTML 'sweep' fx plus S3): a band sweeps across the cards.</summary>
         void RushHit()
         {
-            var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : new Color(1f, 0.5f, 0.3f);
-            S.Shake(3, Vector2.right);
-            var y = Card(0).y + 60;
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), new Vector2(-300, y), new Vector2(700, 260), acc, FxMat.Add(2.5f), 0.25f, (it, p) =>
+            var tk = Tuning<HeroesFxTuning>.I;
+            var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : tk.rushColour;
+            S.Shake(tk.rushShake, Vector2.right);
+            var y = Card(0).y + tk.rushLift;
+            float fromX = tk.rushFromX, toX = tk.rushToX;
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), new Vector2(fromX, y), tk.rushSize, acc, FxMat.Add(tk.rushBright), tk.rushLife, (it, p) =>
             {
-                it.rt.anchoredPosition = new Vector2(Mathf.Lerp(-300, 1380, Ease.OutQuad(p)), y);
+                it.rt.anchoredPosition = new Vector2(Mathf.Lerp(fromX, toX, Ease.OutQuad(p)), y);
                 it.img.color = Fx.Hdr(acc, acc.a * (1 - Ease.InQuad(p)));
             }, 0, true);
         }
@@ -277,27 +282,28 @@ namespace Heroes.Presentation
         {
             double d = e.Num("d"); int c = e.Int("c"); bool big = e.Bool("big"); int slot = e.Int("slot");
             if (Cine.TakesHit(e)) return;    // the cutscene shows its own impact and number
+            var tk = Tuning<HeroesFxTuning>.I;
             // a match hit flies from its match to the boss as an orb, and the bar waits for it
             int mi = -1; for (int i = 0; i < matchesThisFrame.Count; i++) if (matchesThisFrame[i].c == c && matchesThisFrame[i].slot == slot) { mi = i; break; }
             if (mi >= 0)
             {
                 var m = matchesThisFrame[mi]; matchesThisFrame.RemoveAt(mi);
-                float travel = 0.32f;
+                float travel = tk.orbTravel;
                 HoldBoss(travel);
                 var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
-                var to = BossCentre + new Vector2(Fx.Rand(-80, 80), Fx.Rand(-40, 60));
-                Fx.Bolt(FxLayer.Travel, m.at, to, glow, travel, 50 + 10 * Mathf.Min(m.n, 6), 160 * (m.at.x < 540 ? 1 : -1) * 0.5f, () =>
+                var to = BossCentre + new Vector2(Fx.Rand(tk.orbJitterX.x, tk.orbJitterX.y), Fx.Rand(tk.orbJitterY.x, tk.orbJitterY.y));
+                Fx.Bolt(FxLayer.Travel, m.at, to, glow, travel, tk.orbWidth + tk.orbWidthStep * Mathf.Min(m.n, 6), tk.orbArc * (m.at.x < 540 ? 1 : -1) * 0.5f, () =>
                 {
                     Numbers.BossHit(d, c, big, to);
                     if (Boss.View != null) Boss.View.Hit(d, big, c);
-                    Fx.Glow(FxLayer.Impact, to, core, big ? 320 : 200, 0.2f, 3f);
-                    Fx.Emit(FxLayer.Impact, to, Fx.Sparks(core, glow).Count(big ? 24 : 10));
-                    if (big) { S.Shake(2, Vector2.up); S.HitStop(1); }
-                }, FxShape.Glow, 3f, 8, 0, true, true);
+                    Fx.Glow(FxLayer.Impact, to, core, big ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
+                    Fx.Emit(FxLayer.Impact, to, Fx.Sparks(core, glow).Count(big ? tk.orbSparksBig : tk.orbSparksSmall));
+                    if (big) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }
+                }, FxShape.Glow, tk.orbBright, 8, 0, true, true);
             }
             else
             {
-                var at = BossCentre + new Vector2(Fx.Rand(-60, 60), 0);
+                var at = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
                 Numbers.BossHit(d, c, big, at);
                 if (Boss.View != null) Boss.View.Hit(d, big, c);
             }
@@ -313,7 +319,7 @@ namespace Heroes.Presentation
             {
                 delay = attackLand - Now;
                 if (attackSweep) delay += attackStagger * s;
-                else if (s != attackTarget) delay += 0.05f;   // guard: lands on the guard card a beat later
+                else if (s != attackTarget) delay += Tuning<HeroesFxTuning>.I.guardLag;   // guard: lands on the guard card a beat later
             }
             int w = attackWeight; var from = BossCentre;
             HoldHero(s, delay);
@@ -342,7 +348,7 @@ namespace Heroes.Presentation
         /// A boss beat has not reached recovery (HTML fxBusy): its attack has not landed plus a short follow-through, or
         /// a boss swap is playing. A full-mode cutscene waits for this (at most 2.5 s) before its lead-in starts.
         /// </summary>
-        public bool BeatBusy => Now < attackLand + 0.15f || (Boss != null && Boss.InTransition);
+        public bool BeatBusy => Now < attackLand + Tuning<HeroesFxTuning>.I.beatFollow || (Boss != null && Boss.InTransition);
 
         /// <summary>Called by HeroesGame after the frame's events, before it redraws from state.</summary>
         public void LateTick(float dt)
@@ -367,19 +373,21 @@ namespace Heroes.Presentation
         /// <summary>HTML nextboss: a flash and a green ring on every card, held until the cutscene ended (it runs when the swap starts).</summary>
         void NextBossLook()
         {
-            Fx.Flash(Color.white, 0.3f, 0.3f);
-            for (int s = 0; s < 5; s++) Fx.Ring(FxLayer.Impact, Card(s), new Color(0.435f, 0.88f, 0.54f), 40, 220, 0.8f, 2.2f);
+            var tk = Tuning<HeroesFxTuning>.I;
+            Fx.Flash(Color.white, tk.nextFlash, tk.nextFlashLife);
+            for (int s = 0; s < 5; s++) Fx.Ring(FxLayer.Impact, Card(s), tk.nextRing, tk.nextRingFrom, tk.nextRingTo, tk.nextRingLife, tk.nextRingBright);
         }
 
         void UpdateShown(float rdt)
         {
             var g = G; float now = Now;
+            var tk = Tuning<HeroesFxTuning>.I;
             // loss: after the killing beat reaches recovery the screen drains to grey (HTML fxDrawLoss); 2.5 s failsafe
             if (g.over && !g.won && !lossStarted)
             {
                 if (lossSeenAt < 0) lossSeenAt = now;
                 bool held = false; for (int s = 0; s < 5; s++) if (now < shown.heroHold[s]) held = true;
-                if ((!BeatBusy && !Cine.Active && !held) || now - lossSeenAt > 2.5f) { lossStarted = true; S.LossDrain(0.6f); }
+                if ((!BeatBusy && !Cine.Active && !held) || now - lossSeenAt > tk.lossFailsafe) { lossStarted = true; S.LossDrain(tk.lossDrain); }
             }
             // boss: hold, then follow; a new boss waits for the old one's death
             if (Boss.InTransition) { }

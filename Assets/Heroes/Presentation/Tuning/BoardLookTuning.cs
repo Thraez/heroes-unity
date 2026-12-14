@@ -1,0 +1,162 @@
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>Look numbers of BoardLook.cs. Defaults are the values the code used before part 8.</summary>
+    public sealed class BoardLookTuning : TuningAsset
+    {
+        [Header("Timing")]
+        [Tooltip("Canvas pixels per second a blast wave travels.")] public float sweep = 4400f;
+        [Tooltip("Longest stagger of a cell pop in seconds; new gems land 0.12 to 0.27 s after a clear.")] public float maxStagger = 0.18f;
+
+        [Header("Cell pop")]
+        public float gemSize = 176;
+        [Tooltip("Seconds the still copy waits before the wave reaches it; shorter waits skip the copy.")] public float holdMin = 0.03f;
+        public float ghostLife = 0.2f;
+        [Tooltip("How far the pop flash leans to white at chain 1 (0 to 1).")] public float flashWhite = 0.25f;
+        [Tooltip("Extra whitening of the flash at full chain heat.")] public float flashHeat = 0.6f;
+        public float flashLife = 0.17f, flashBright = 2f, flashAlpha = 0.9f, flashBump = 0.2f;
+        [Tooltip("The flash swells this many times as much as the ghost.")] public float flashSwell = 1.25f;
+        public float popGlowSize = 210, popGlowHeat = 40, popGlowLife = 0.2f, popGlowBright = 2f, popGlowBrightHeat = 0.6f;
+        public float sparkSpeedMin = 250, sparkSpeedMax = 760, sparkSizeMin = 8, sparkSizeMax = 16, sparkGravity = 1200, sparkLifeMin = 0.3f, sparkLifeMax = 0.55f;
+
+        [Header("Match")]
+        [Tooltip("Chains above this count do not whiten more; chain 1 is 0 heat, this plus 1 is full.")] public float heatChains = 4f;
+        [Tooltip("Seconds of stagger per 200 px between a cell and the match centre.")] public float matchStagger = 0.014f;
+        public int sparksBig = 8, sparksSmall = 6;
+        public float swellBase = 0.32f, swellStep = 0.05f;
+        public float threeRingFrom = 40, threeRingTo = 118, threeRingLife = 0.2f, threeRingBright = 2f;
+        public float fourRingFrom = 60, fourRingTo = 310, fourRingLife = 0.34f, fourRingBright = 2.5f;
+        public float fourRing2From = 40, fourRing2To = 220, fourRing2Life = 0.22f, fourRing2Bright = 2.5f;
+        public float fourGlowSize = 440, fourGlowLife = 0.24f, fourGlowBright = 2.4f;
+        public int fourSparks = 26;
+        public float fourRadius = 70, fourSpeedMin = 600, fourSpeedMax = 1300, fourSizeMin = 10, fourSizeMax = 20, fourLifeMin = 0.3f, fourLifeMax = 0.6f, fourGravity = 900;
+        public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 4f, fiveGlowDelay = 0.1f;
+        public float fiveGlow2Size = 760, fiveGlow2Life = 0.36f, fiveGlow2Bright = 2.4f, fiveGlow2Delay = 0.15f;
+        public float fiveFlareSize = 760, fiveFlareLife = 0.3f, fiveFlareBright = 3.5f;
+        public float fiveRingFrom = 80, fiveRingTo = 430, fiveRingLife = 0.4f, fiveRingBright = 3f;
+        public float fiveRing2From = 40, fiveRing2To = 340, fiveRing2Life = 0.28f, fiveRing2Bright = 3.5f;
+        public int fiveSparks = 40;
+        public float fiveRadius = 90, fiveSpeedMin = 700, fiveSpeedMax = 1600, fiveLifeMin = 0.35f, fiveLifeMax = 0.7f;
+        public float fivePulse = 0.2f;
+        [Header("Match, cascade")]
+        public float chainRingFrom = 50, chainRingTo = 180, chainRingStep = 30, chainRingLife = 0.3f, chainRingBright = 2.2f, chainRingHeat = 0.8f, chainRingDelay = 0.03f;
+        public int chainCap = 6;
+        public float chainGlowBase = 0.2f, chainGlowStep = 0.06f;
+
+        [Header("Chain streak")]
+        public float streakTravelMax = 520, streakTravelBase = 220, streakTravelStep = 50;
+        public float streakLenBase = 150, streakLenStep = 50, streakWidth = 44, streakLife = 0.28f, streakDelay = 0.02f;
+        public float streakBright = 2.2f, streakCoreBright = 3.5f;
+        public float streakThinFrom = 0.35f, streakThinGain = 0.65f, streakBodyWidth = 46, streakCoreWidth = 16;
+
+        [Header("Star flare")]
+        public float flareTurn = 20, flareFrom = 0.6f, flareGrow = 0.5f, flareBump = 0.12f;
+
+        [Header("Blast, shared")]
+        public Color fire = new Color(1f, 0.62f, 0.3f);
+        public float stampLift = 70, stampSize = 48, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.45f;
+        public Color frameDark = new Color(0.16f, 0.06f, 0.03f);
+        public float prismRayDivisor = 5600f;
+        public float beamLife = 0.2f, beamOvershoot = 60, beamCoreShare = 0.32f, beamThin = 0.7f, beamFade = 0.6f;
+        public float beamBright = 2.4f, beamCoreBright = 3.5f, beamStarSize = 150, beamStarBright = 3.5f, beamStarExtra = 0.06f;
+        public float bandLife = 0.36f, bandBright = 1.8f, bandAlpha = 0.7f, bandOpen = 0.4f, bandStretch = 1.4f, bandNarrow = 0.4f;
+
+        [Header("Blast gem (kind 1)")]
+        public float b1Mix = 0.35f;
+        public float b1GlowSize = 360, b1GlowLife = 0.2f, b1GlowBright = 3.5f, b1GlowDelay = 0.1f;
+        public float b1RingFrom = 40, b1RingTo = 200, b1RingLife = 0.26f, b1RingBright = 3f;
+        public float b1Beam = 74;
+        public int b1Shake = 2, b1Stop = 1;
+
+        [Header("Wide blast (kind 3)")]
+        public float b3White = 0.2f;
+        public float b3GlowSize = 720, b3GlowLife = 0.28f, b3GlowBright = 4f, b3GlowDelay = 0.1f;
+        public Color b3Flare = new Color(1f, 0.9f, 0.7f);
+        public float b3FlareSize = 1100, b3FlareLife = 0.34f, b3FlareBright = 3.5f;
+        public float b3RingFrom = 60, b3RingTo = 560, b3RingLife = 0.42f, b3RingBright = 3f;
+        [Tooltip("Width of the cross bands in canvas pixels.")] public float b3BandWidth = 620;
+        [Tooltip("Extra length of the cross bands beyond the board.")] public float b3BandExtra = 80;
+        public float b3BeamWhite = 0.3f, b3Beam = 120;
+        public int b3Shake = 4, b3Stop = 2;
+        public float b3Pulse = 0.35f;
+
+        [Header("Prism (kind 2)")]
+        public float b2GlowSize = 420, b2GlowLife = 0.3f, b2GlowBright = 3.5f, b2GlowDelay = 0.12f;
+        public float b2RingFrom = 40, b2RingTo = 200, b2RingStep = 70, b2RingLife = 0.32f, b2RingBright = 2.6f, b2RingGap = 0.04f;
+        public float b2RingSat = 0.45f;
+        public float b2FlareSize = 520, b2FlareLife = 0.3f, b2FlareBright = 3.5f;
+        public float b2RayBase = 0.05f, b2RaySat = 0.4f, b2RayMix = 0.3f, b2RayWidth = 42, b2RayBright = 3f;
+        public int b2Shake = 3, b2Stop = 2;
+
+        [Header("Board clear (kind 4)")]
+        public float b4WashSize = 1500, b4WashLife = 0.3f, b4WashBright = 1.6f, b4WashDelay = 0.1f;
+        public float b4GlowSize = 900, b4GlowLife = 0.32f, b4GlowBright = 4f, b4GlowDelay = 0.1f;
+        public float b4FlareSize = 1300, b4FlareLife = 0.4f, b4FlareBright = 3.5f;
+        public float b4RingFrom = 80, b4RingTo = 1300, b4RingLife = 0.5f, b4RingBright = 3f;
+        public float b4Ring2From = 60, b4Ring2To = 900, b4Ring2Step = 150, b4Ring2Life = 0.45f, b4Ring2Bright = 2.4f, b4Ring2Hue = 0.1f, b4Ring2Sat = 0.5f, b4Ring2Delay = 0.03f, b4Ring2Gap = 0.04f;
+        public Color b4Glint = new Color(0.85f, 0.9f, 1f);
+        public int b4Glints = 14;
+        public float b4GlintRadius = 300, b4GlintSpeed = 260;
+        public int b4Shake = 5, b4Stop = 4;
+        public float b4Pulse = 0.6f;
+        public float b4TintReach = 1100, b4TintSat = 0.35f;
+
+        [Header("Blast cell pops")]
+        public float blastPopHeat = 0.5f, blastPopSwell = 0.4f;
+        public int blastPopSparks = 6;
+
+        [Header("Spell, shape trace")]
+        public float traceSize = 180, traceLife = 0.32f, traceBright = 1.8f, traceAlpha = 0.45f, traceBump = 0.25f, traceDelay = 0.06f, traceStep = 0.025f;
+
+        [Header("Spell, Mend (square)")]
+        public Color mendGreen = new Color(0.6f, 1f, 0.7f);
+        public float mendMix = 0.5f;
+        public float mendGlowSize = 520, mendGlowLife = 0.4f, mendGlowBright = 2.2f, mendGlowDelay = 0.08f;
+        public int mendLeaves = 18;
+        public float mendRadius = 150, mendGravity = -420, mendSizeMin = 14, mendSizeMax = 26, mendSpin = 180, mendLifeMin = 0.6f, mendLifeMax = 1f;
+        public float mendFly = 0.32f, mendWidth = 60, mendArc = 140, mendBright = 3f, mendDelay = 0.12f;
+        public float mendRingFrom = 60, mendRingTo = 230, mendRingLife = 0.4f, mendRingBright = 2.5f;
+        public float mendHitGlowSize = 320, mendHitGlowLife = 0.3f, mendHitGlowBright = 2.4f;
+        public int mendHitEmbers = 16;
+        public float mendHitRadius = 80, mendCardGlow = 0.6f;
+
+        [Header("Spell, Bolt (L)")]
+        public float boltDelay = 0.06f, boltWhite = 0.3f;
+        public float boltGlowSize = 360, boltGlowLife = 0.2f, boltGlowBright = 3.5f, boltGlowDelay = 0.1f;
+        public float boltGlow2Size = 520, boltGlow2Life = 0.3f, boltGlow2Bright = 2.5f;
+        public float boltSparkDelay = 0.1f;
+        public int boltSparks = 22;
+        public float boltRingWhite = 0.5f;
+        public float boltRingFrom = 240, boltRingTo = 90, boltRingLife = 0.5f, boltRingBright = 2.2f, boltRingDelay = 0.2f;
+        public float boltRing2From = 300, boltRing2To = 110, boltRing2Bright = 1.8f, boltRing2Delay = 0.3f;
+        public float lightningJitter = 70, lightningLife = 0.22f, lightningBody = 34, lightningCore = 10, lightningBright = 2.6f, lightningCoreBright = 4f;
+
+        [Header("Spell, Ward (T)")]
+        public float wardMix = 0.5f;
+        public float wardRingFrom = 60, wardRingTo = 280, wardRingLife = 0.4f, wardRingBright = 2.6f, wardDelay = 0.06f;
+        public float wardRing2From = 40, wardRing2To = 200, wardRing2Life = 0.3f, wardRing2Bright = 3f;
+        public float wardFlareWhite = 0.4f, wardFlareSize = 480, wardFlareLife = 0.3f, wardFlareBright = 3f;
+        public float wardFly = 0.26f, wardFlyStep = 0.03f, wardWidth = 44, wardArc = 80, wardBright = 3f, wardBoltDelay = 0.12f;
+        public float wardHitRingFrom = 40, wardHitRingTo = 170, wardHitRingLife = 0.34f, wardHitRingBright = 2.6f;
+        public float wardHit2From = 30, wardHit2To = 120, wardHit2Life = 0.24f, wardHit2Bright = 3f;
+        public float wardCardGlow = 0.5f;
+
+        [Header("Frost crystal")]
+        public Color iceColour = new Color(0.75f, 0.92f, 1f);
+        public float iceMix = 0.5f;
+        [Tooltip("Flights shorter than this land at once.")] public float frostInstant = 0.04f;
+        public float frostTravelMax = 0.34f, frostArc = 110;
+        public float frostBoltWidth = 44, frostBoltBright = 2.4f;
+        public Vector2 crystalSize = new Vector2(64, 104);
+        public float crystalBright = 1.25f, crystalFrom = 0.7f, crystalTo = 1.15f;
+        public float landGlowSize = 220, landGlowLife = 0.18f, landGlowBright = 3f;
+        public float landRingFrom = 40, landRingTo = 130, landRingLife = 0.3f, landRingBright = 2.2f;
+        public float landRing2From = 30, landRing2To = 160, landRing2Life = 0.26f, landRing2Bright = 3f;
+        public float landFlakeSize = 200, landFlakeLife = 0.35f, landFlakeBright = 2.2f, landFlakeTurn = 30, landFlakeFrom = 150, landFlakeGrow = 80, landFlakeBump = 0.1f;
+        public int landShards = 10;
+        public float landShardMin = 10, landShardMax = 22, landAngle = 90, landArc = 220, landSpeedMin = 300, landSpeedMax = 800, landGravity = 1800;
+        public int landGlints = 3;
+        public float landGlintRadius = 60, landGlintMin = 26, landGlintMax = 44;
+    }
+}

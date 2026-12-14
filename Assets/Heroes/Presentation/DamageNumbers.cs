@@ -39,21 +39,22 @@ namespace Heroes.Presentation
         public FxItem Pop(string text, Vector2 at, Color col, float size, float life = 0.9f, float rise = 120, float popFrom = 1.6f, FxLayer layer = FxLayer.Numbers, float delay = 0, Color? outline = null, float outlineW = 0.22f, bool finisher = false)
         {
             if (S == null) return null;
+            var tk = Tuning<DamageNumbersTuning>.I;
             var it = S.Group(layer, at, life, null, delay, true);
-            it.rt.sizeDelta = new Vector2(900, size * 1.4f);
+            it.rt.sizeDelta = new Vector2(tk.boxWidth, size * tk.boxHeightPerSize);
             var t = it.go.AddComponent<TextMeshProUGUI>();
             t.text = text; t.fontSize = size; t.alignment = TextAlignmentOptions.Center; t.color = col; t.fontStyle = finisher ? FontStyles.Bold | FontStyles.Italic : FontStyles.Bold;
             t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Overflow;
-            var oc = outline ?? new Color(0.05f, 0.03f, 0.06f, 1f);
+            var oc = outline ?? tk.outlineColour;
             bool lined = Outline(t, outlineW, oc), under = false;
             it.data = t;
-            float hold = Mathf.Max(0.1f, life - 0.5f);
+            float hold = Mathf.Max(tk.minHold, life - tk.fadeTime), popTime = tk.popTime;
             it.tick = (x, p) =>
             {
                 if (!lined) lined = Outline(t, outlineW, oc);
-                if (finisher && lined && !under) under = Underlay(t);
+                if (finisher && lined && !under) under = Underlay(t, tk);
                 float a = x.age;
-                float s = a < 0.1f ? Mathf.Lerp(popFrom, 1f, Ease.OutCubic(a / 0.1f)) : 1f;
+                float s = a < popTime ? Mathf.Lerp(popFrom, 1f, Ease.OutCubic(a / popTime)) : 1f;
                 x.rt.localScale = Vector3.one * s;
                 float out01 = Mathf.Clamp01((a - hold) / Mathf.Max(0.01f, life - hold));
                 x.rt.anchoredPosition = x.a + new Vector2(0, rise * Ease.OutQuad(out01));
@@ -63,13 +64,13 @@ namespace Heroes.Presentation
         }
 
         /// <summary>A soft dark halo behind a finisher number so it holds against additive glow and bloom. False until the material exists.</summary>
-        static bool Underlay(TextMeshProUGUI t)
+        static bool Underlay(TextMeshProUGUI t, DamageNumbersTuning tk)
         {
             var m = t.fontMaterial; if (m == null || !m.HasProperty(ShaderUtilities.ID_UnderlayColor)) return true;
             m.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-            m.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0.03f, 0.01f, 0.03f, 0.6f));
+            m.SetColor(ShaderUtilities.ID_UnderlayColor, tk.underlayColour);
             m.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f); m.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, 0f);
-            m.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.4f); m.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.4f);
+            m.SetFloat(ShaderUtilities.ID_UnderlayDilate, tk.underlayDilate); m.SetFloat(ShaderUtilities.ID_UnderlaySoftness, tk.underlaySoftness);
             return true;
         }
 
@@ -80,13 +81,15 @@ namespace Heroes.Presentation
             string s = Mathf.RoundToInt((float)d).ToString();
             AddTotal(d);
             // multiplier chip (HTML fxC_mulChip): only hex and an open break are known here
+            var k = Tuning<DamageNumbersTuning>.I;
             double mul = (fx.G.hex > 0 ? 1.5 : 1) * (fx.G.vuln > 0 ? Heroes.Logic.Data.BrkVuln : 1);
             string chip = mul > 1 ? "x" + mul.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : null;
             if (big)
             {
-                if (chip != null) Pop(chip, fx.BossCentre + new Vector2(0, 175), new Color(1f, 0.89f, 0.48f), 56, 1.1f, 150, 1.5f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+                var bc = k.bigChip; var bn = k.bigNumber;
+                if (chip != null) Pop(chip, fx.BossCentre + bc.offset, k.chipColour, bc.size, bc.life, bc.rise, bc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
                 // white at the top to the glow colour at the bottom, thick dark edge, italic (HTML fin_num, 3681-3684)
-                var it = Pop(s, fx.BossCentre + new Vector2(0, 40), Color.white, 150, 1.1f, 150, 1.8f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c), 0.28f, true);
+                var it = Pop(s, fx.BossCentre + bn.offset, Color.white, bn.size, bn.life, bn.rise, bn.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c), k.bigOutline, true);
                 if (it != null && it.data is TextMeshProUGUI bt)
                 {
                     var low = HeroesPalette.Glow(c);
@@ -95,20 +98,22 @@ namespace Heroes.Presentation
                 return;
             }
             stack.RemoveAll(x => !x.Alive);
-            while (stack.Count >= 6) { var old = stack[0]; stack.RemoveAt(0); if (old.Alive) old.age = Mathf.Max(old.age, old.life - 0.15f); }
+            while (stack.Count >= k.stackMax) { var old = stack[0]; stack.RemoveAt(0); if (old.Alive) old.age = Mathf.Max(old.age, old.life - k.stackFadeOut); }
             // push the column up, newest at the bottom
-            foreach (var x in stack) x.a += new Vector2(0, 64);
-            var p = new Vector2(870 + Fx.Rand(-20, 20), fx.BossCentre.y - 80);
-            var n = Pop(s, p, col, 58, 0.9f, 70, 1.5f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+            foreach (var x in stack) x.a += new Vector2(0, k.stackStep);
+            var p = new Vector2(k.stackX + Fx.Rand(-k.stackJitter, k.stackJitter), fx.BossCentre.y - k.stackBelow);
+            var sn = k.smallNumber; var sc = k.smallChip;
+            var n = Pop(s, p + sn.offset, col, sn.size, sn.life, sn.rise, sn.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
             if (n != null) stack.Add(n);
-            if (chip != null) Pop(chip, p + new Vector2(-125, 4), new Color(1f, 0.89f, 0.48f), 36, 0.9f, 70, 1.4f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+            if (chip != null) Pop(chip, p + sc.offset, k.chipColour, sc.size, sc.life, sc.rise, sc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
         }
 
         void AddTotal(double d)
         {
+            var k = Tuning<DamageNumbersTuning>.I;
             float now = HeroesFx.Now;
-            if (now - totalLast > 1.4f) { totalSum = 0; totalHits = 0; }
-            totalSum += d; totalLast = now; totalPop = 0.12f; totalHits++;
+            if (now - totalLast > k.totalReset) { totalSum = 0; totalHits = 0; }
+            totalSum += d; totalLast = now; totalPop = k.totalPopTime; totalHits++;
             if (totalHits < 2) return;   // one hit needs no total
             if (total == null || !total.Alive) MakeTotal();
             if (totalText != null) totalText.text = "-" + Mathf.RoundToInt((float)totalSum).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
@@ -119,50 +124,54 @@ namespace Heroes.Presentation
         {
             if (S == null) return;
             // under the per-hit stack on the right, clear of the boss line (y 1680) in the centre
-            total = S.Group(FxLayer.Numbers, new Vector2(840, 1795), 2.0f, null, 0, true);
-            total.rt.sizeDelta = new Vector2(420, 80);
+            var tk = Tuning<DamageNumbersTuning>.I;
+            total = S.Group(FxLayer.Numbers, tk.totalAt, tk.totalLife, null, 0, true);
+            total.rt.sizeDelta = tk.totalBox;
             var t = total.go.AddComponent<TextMeshProUGUI>();
-            t.fontSize = 50; t.alignment = TextAlignmentOptions.Center; t.color = new Color(1f, 0.851f, 0.851f); t.fontStyle = FontStyles.Bold;
-            t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; Outline(t, 0.2f, new Color(0.165f, 0.039f, 0.071f));
+            t.fontSize = tk.totalSize; t.alignment = TextAlignmentOptions.Center; t.color = tk.totalColour; t.fontStyle = FontStyles.Bold;
+            t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; Outline(t, tk.totalOutline, tk.totalOutlineColour);
+            float popTime = tk.totalPopTime, popScale = tk.totalPopScale, fade = tk.totalFade;
             totalText = t;
             total.tick = (x, p) =>
             {
-                float k = totalPop > 0 ? 1 + 0.25f * (totalPop / 0.12f) : 1;
+                float k = totalPop > 0 ? 1 + popScale * (totalPop / popTime) : 1;
                 x.rt.localScale = Vector3.one * k;
-                var c = t.color; c.a = Mathf.Clamp01((x.life - x.age) / 0.4f); t.color = c;
+                var c = t.color; c.a = Mathf.Clamp01((x.life - x.age) / fade); t.color = c;
             };
         }
 
         /// <summary>Damage to a hero card: red number, a blocked line above it, a bar-lost line below.</summary>
         public void HeroHit(int s, double d, double blocked, double lost, int weight)
         {
+            var k = Tuning<DamageNumbersTuning>.I;
             heroAlt ^= 1;
-            var top = HeroesFx.CardTop(s) + new Vector2(0, heroAlt == 0 ? 30 : 70);
-            float size = weight >= 2 ? 72 : 58;
-            if (d > 0) Pop("-" + Mathf.RoundToInt((float)d), top, new Color(1f, 0.32f, 0.3f), size, 0.95f, 110, 1.6f);
-            if (blocked > 0) Pop("<size=70%>shield</size> " + Mathf.RoundToInt((float)blocked), top + new Vector2(0, d > 0 ? 70 : 0), new Color(0.65f, 0.85f, 1f), 40, 0.95f, 110, 1.4f);
-            if (d <= 0 && blocked <= 0) Pop("blocked", top, new Color(0.65f, 0.85f, 1f), 40);
-            if (lost > 0.05) Pop("bar -" + lost.ToString("0.0"), HeroesFx.Card(s) + new Vector2(0, -240), new Color(1f, 0.75f, 0.5f), 30, 0.9f, 40, 1.2f);
+            var top = HeroesFx.CardTop(s) + new Vector2(0, heroAlt == 0 ? k.heroRows.x : k.heroRows.y);
+            float size = weight >= 2 ? k.heroSizeHeavy : k.heroSizeLight;
+            var hd = k.heroDamage; var hs = k.heroShield; var bl = k.barLost;
+            if (d > 0) Pop("-" + Mathf.RoundToInt((float)d), top, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom);
+            if (blocked > 0) Pop("<size=70%>shield</size> " + Mathf.RoundToInt((float)blocked), top + new Vector2(0, d > 0 ? k.heroShieldStep : 0), k.shieldColour, hs.size, hs.life, hs.rise, hs.popFrom);
+            if (d <= 0 && blocked <= 0) Pop("blocked", top, k.shieldColour, k.blockedSize);
+            if (lost > 0.05) Pop("bar -" + lost.ToString("0.0"), HeroesFx.Card(s) + bl.offset, k.barLostColour, bl.size, bl.life, bl.rise, bl.popFrom);
         }
 
         public void Heal(int s, double amt)
         {
-            Pop("+" + Mathf.RoundToInt((float)amt), HeroesFx.Card(s) + new Vector2(0, -60), new Color(0.45f, 1f, 0.5f), 50, 0.9f, 160, 1.4f);
+            var h = Tuning<DamageNumbersTuning>.I.heal;
+            Pop("+" + Mathf.RoundToInt((float)amt), HeroesFx.Card(s) + h.offset, Tuning<DamageNumbersTuning>.I.healColour, h.size, h.life, h.rise, h.popFrom);
         }
 
         public void Chain(int n)
         {
             // top right corner of the board, right aligned, sized and coloured by chain level (HTML 3258-3262)
+            var k = Tuning<DamageNumbersTuning>.I;
             int lv = Mathf.Clamp(n, 0, 5);
-            float[] px = { 44, 44, 44, 55, 66, 78 };
-            Color[] cols = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };
-            var it = Pop("CHAIN x" + n, new Vector2(1030, 1640), cols[lv], px[lv], 0.8f, 40, 1.7f);
+            var it = Pop("CHAIN x" + n, k.chainAt, k.chainColours[lv], k.chainSizes[lv], k.chainLife, k.chainRise, k.chainPopFrom);
             if (it != null && it.data is TextMeshProUGUI t) { t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f); }
         }
 
         /// <summary>A big word stamped over a point: 140% to 100%, held, then faded (mega names, BROKEN).</summary>
         public FxItem Stamp(string text, Vector2 at, Color col, float size, float life = 1.0f, Color? outline = null)
-            => Pop(text, at, col, size, life, 20, 1.4f, FxLayer.Numbers, 0, outline);
+            { var k = Tuning<DamageNumbersTuning>.I; return Pop(text, at, col, size, life, k.stampRise, k.stampPopFrom, FxLayer.Numbers, 0, outline); }
 
         public void Tick(float dt) { if (totalPop > 0) totalPop -= dt; }
     }

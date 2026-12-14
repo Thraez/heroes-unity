@@ -19,7 +19,6 @@ namespace Heroes.Presentation
         readonly Vector2[] swapFrom = new Vector2[25]; readonly float[] swapT = new float[25];
         readonly float[] bornT = new float[25];
         readonly bool[] prevIce = new bool[25];
-        const float Gravity = 27400f, SwapTime = 0.12f, BornTime = 0.16f, Bounce = 0.08f;
 
         public BoardFx(HeroesFx fx) { this.fx = fx; }
         FxStage S => fx.S;
@@ -32,44 +31,46 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ read by HeroesGame
 
         /// <summary>Top edge of the board in play px (row 0 centre plus half a cell).</summary>
-        const float BoardTop = 1600f;
 
         public Vector2 Offset(int j)
         {
+            var tk = Tuning<BoardFxTuning>.I;
             var o = Vector2.zero;
             if (fallH[j] > 0)
             {
                 float t = fallT[j], land = fallLand[j];
-                if (t < land) o.y += fallH[j] - 0.5f * Gravity * t * t;
-                else if (t < land + Bounce) o.y += 14f * Mathf.Sin(Mathf.PI * (t - land) / Bounce) * Mathf.Min(1, fallH[j] / 400f);
+                if (t < land) o.y += fallH[j] - 0.5f * tk.gravity * t * t;
+                else if (t < land + tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * (t - land) / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
             }
-            if (swapT[j] < SwapTime) o += swapFrom[j] * (1 - Ease.OutCubic(swapT[j] / SwapTime));
+            if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - Ease.OutCubic(swapT[j] / tk.swapTime));
             return o;
         }
 
         public Vector2 Scale(int j)
         {
+            var tk = Tuning<BoardFxTuning>.I;
             var s = Vector2.one;
             if (fallH[j] > 0)
             {
                 float t = fallT[j] - fallLand[j];
-                if (t >= 0 && t < Bounce) { float k = Mathf.Sin(Mathf.PI * t / Bounce) * Mathf.Min(1, fallH[j] / 400f); s = new Vector2(1 + 0.08f * k, 1 - 0.1f * k); }
+                if (t >= 0 && t < tk.bounce) { float k = Mathf.Sin(Mathf.PI * t / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt); s = new Vector2(1 + tk.squashX * k, 1 - tk.squashY * k); }
             }
-            if (bornT[j] < BornTime) s *= Mathf.Lerp(1.3f, 1f, Ease.OutBack(bornT[j] / BornTime));
+            if (bornT[j] < tk.bornTime) s *= Mathf.Lerp(tk.bornFrom, 1f, Ease.OutBack(bornT[j] / tk.bornTime));
             // refills fall from above the board: grow them in as they cross the top edge so none is drawn over the boss
             if (fallH[j] > 0)
             {
-                float above = HeroesFx.Cell(j).y + Offset(j).y - BoardTop;
-                if (above > 0) s *= Mathf.Clamp01(1 - above / 140f);
+                float above = HeroesFx.Cell(j).y + Offset(j).y - tk.boardTop;
+                if (above > 0) s *= Mathf.Clamp01(1 - above / tk.edgeGrow);
             }
             return s;
         }
 
         public void Tick(float dt)
         {
+            var tk = Tuning<BoardFxTuning>.I;
             for (int j = 0; j < 25; j++)
             {
-                if (fallH[j] > 0) { fallT[j] += dt; if (fallT[j] > fallLand[j] + Bounce) fallH[j] = 0; }
+                if (fallH[j] > 0) { fallT[j] += dt; if (fallT[j] > fallLand[j] + tk.bounce) fallH[j] = 0; }
                 if (swapT[j] < 99) swapT[j] += dt;
                 if (bornT[j] < 99) bornT[j] += dt;
             }
@@ -82,11 +83,12 @@ namespace Heroes.Presentation
         public void Fall(IReadOnlyList<int> fall)
         {
             if (fall == null) return;
+            var tk = Tuning<BoardFxTuning>.I;
             for (int j = 0; j < 25 && j < fall.Count; j++)
             {
                 if (fall[j] <= 0) continue;
-                float h = fall[j] * 200f;
-                fallH[j] = h; fallT[j] = 0; fallLand[j] = Mathf.Sqrt(2 * h / Gravity);
+                float h = fall[j] * tk.fallPerCell;
+                fallH[j] = h; fallT[j] = 0; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
             }
         }
 
@@ -100,27 +102,30 @@ namespace Heroes.Presentation
         public void Born(int j, int kind)
         {
             if (j < 0 || j >= 25) return;
+            var tk = Tuning<BoardFxTuning>.I;
             bornT[j] = 0;
-            var c = kind == 2 ? Color.white : new Color(1f, 0.6f, 0.3f);
-            Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(j), c, 40, 150, 0.3f, 3f);
-            Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), c, 260, 0.25f, 2.5f);
-            if (kind == 2) Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), Fx.Glints(Color.white, new Color(0.8f, 0.9f, 1f)));
+            var c = kind == 2 ? Color.white : tk.bornColour;
+            Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(j), c, tk.bornRingFrom, tk.bornRingTo, tk.bornRingLife, tk.bornRingBright);
+            Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), c, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
+            if (kind == 2) Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), Fx.Glints(Color.white, tk.bornGlint));
         }
 
         /// <summary>Pop ghosts: a gem-shaped copy that swells and fades, a light core and a few sparks per cell.</summary>
         public void PopCell(int j, int c, float delay = 0, float sparks = 1f)
         {
             if (S == null || c < 0 || c > 4) return;
+            var tk = Tuning<BoardFxTuning>.I;
             var at = HeroesFx.Cell(j); var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Gem), at, new Vector2(176, 176), core, FxMat.Alpha(1.6f), 0.22f, (it, p) =>
+            float swell = tk.popSwell, white = tk.popWhite;
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Gem), at, new Vector2(tk.popSize, tk.popSize), core, FxMat.Alpha(tk.popBright), tk.popLife, (it, p) =>
             {
-                it.rt.localScale = Vector3.one * (1 + 0.35f * Ease.OutCubic(p));
-                it.img.color = Fx.Hdr(Color.Lerp(core, Color.white, p * 0.6f), 1 - Ease.InQuad(p));
+                it.rt.localScale = Vector3.one * (1 + swell * Ease.OutCubic(p));
+                it.img.color = Fx.Hdr(Color.Lerp(core, Color.white, p * white), 1 - Ease.InQuad(p));
             }, delay);
-            Fx.Glow(FxLayer.BoardFx, at, glow, 220, 0.2f, 2.2f, delay);
+            Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize, tk.popGlowLife, tk.popGlowBright, delay);
             if (sparks > 0)
             {
-                var b = Fx.Sparks(glow, core).Count(Mathf.RoundToInt(6 * sparks)); b.speedMin = 250; b.speedMax = 700; b.sizeMin = 8; b.sizeMax = 16; b.gravity = 1200;
+                var b = Fx.Sparks(glow, core).Count(Mathf.RoundToInt(tk.popSparks * sparks)); b.speedMin = tk.sparkSpeedMin; b.speedMax = tk.sparkSpeedMax; b.sizeMin = tk.sparkSizeMin; b.sizeMax = tk.sparkSizeMax; b.gravity = tk.sparkGravity;
                 if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, b); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, b));
             }
         }
@@ -135,25 +140,27 @@ namespace Heroes.Presentation
         {
             var cells = e.Ints("cells"); int c = e.Int("c"), n = e.Int("n"), chain = e.Int("chain");
             if (cells == null) return;
+            var tk = Tuning<BoardFxTuning>.I;
             Vector2 mid = Vector2.zero; foreach (var j in cells) mid += HeroesFx.Cell(j); mid /= Mathf.Max(1, cells.Count);
             foreach (var j in cells) PopCell(j, c);
             var glow = HeroesPalette.Glow(c);
-            if (n >= 4) Fx.Ring(FxLayer.BoardFx, mid, glow, 60, 200 + 40 * (n - 4), 0.3f, 2.5f);
-            if (n >= 5) { Fx.Ring(FxLayer.BoardFx, mid, Color.white, 40, 320, 0.36f, 3f, true, 0.05f); S.Shake(1); }
+            if (n >= 4) Fx.Ring(FxLayer.BoardFx, mid, glow, tk.matchRingFrom, tk.matchRingTo + tk.matchRingStep * (n - 4), tk.matchRingLife, tk.matchRingBright);
+            if (n >= 5) { Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.bigRingFrom, tk.bigRingTo, tk.bigRingLife, tk.bigRingBright, true, tk.bigRingDelay); S.Shake(1); }
         }
 
         public void BlastBasic(GameEvent e)
         {
             int at = e.Int("at"), kind = e.Int("kind"); var cells = e.Ints("cells"); var ks = e.Ints("ks");
             if (at < 0 || at >= 25) return;
+            var tk = Tuning<BoardFxTuning>.I;
             var p = HeroesFx.Cell(at);
-            Fx.Glow(FxLayer.BoardFx, p, new Color(1f, 0.8f, 0.5f), 420, 0.25f, 3f);
-            Fx.Ring(FxLayer.BoardFx, p, new Color(1f, 0.7f, 0.4f), 40, 420, 0.35f, 3f);
+            Fx.Glow(FxLayer.BoardFx, p, tk.blastGlow, tk.blastGlowSize, tk.blastGlowLife, tk.blastGlowBright);
+            Fx.Ring(FxLayer.BoardFx, p, tk.blastRing, tk.blastRingFrom, tk.blastRingTo, tk.blastRingLife, tk.blastRingBright);
             if (cells != null)
                 for (int i = 0; i < cells.Count; i++)
                 {
-                    int j = cells[i]; float d = Vector2.Distance(HeroesFx.Cell(j), p) / 2400f;
-                    PopCell(j, ks != null && i < ks.Count ? ks[i] : 0, d, 0.6f);
+                    int j = cells[i]; float d = Vector2.Distance(HeroesFx.Cell(j), p) / tk.blastReach;
+                    PopCell(j, ks != null && i < ks.Count ? ks[i] : 0, d, tk.blastSparks);
                 }
             S.Shake(2); S.HitStop(1);
         }
@@ -162,8 +169,9 @@ namespace Heroes.Presentation
         {
             var cells = e.Ints("cells"); int c = e.Int("c");
             if (cells == null) return;
+            var tk = Tuning<BoardFxTuning>.I;
             var glow = HeroesPalette.Glow(c);
-            for (int i = 0; i < cells.Count; i++) Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), glow, 300, 0.35f, 3f, i * 0.03f);
+            for (int i = 0; i < cells.Count; i++) Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), glow, tk.spellGlowSize, tk.spellGlowLife, tk.spellGlowBright, i * tk.spellGlowStep);
         }
 
         /// <summary>
@@ -174,8 +182,9 @@ namespace Heroes.Presentation
         public void Fusion(int a, int b, string what)
         {
             if (S == null || a < 0 || b < 0 || a >= 25 || b >= 25) return;
+            var tk = Tuning<BoardFxTuning>.I;
             Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b), mid = (pa + pb) / 2;
-            const float Pull = 0.16f, Size = 168, Line = 7;
+            float Pull = tk.fusePull, Size = tk.fuseSize, Line = tk.fuseLine, cross = tk.fuseCross, split = tk.fuseSplit, shrink = tk.fuseShrink, fuseA = tk.fuseAlpha;
             foreach (var from in new[] { pa, pb })
             {
                 var g = S.Group(FxLayer.BoardFx, from, Pull, null, 0, true);
@@ -184,7 +193,7 @@ namespace Heroes.Presentation
                 {
                     var o = new GameObject("fuse", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
                     var r = (RectTransform)o.transform; r.SetParent(g.rt, false);
-                    var im = o.GetComponent<UnityEngine.UI.Image>(); im.color = Fx.Hdr(Color.white, 1); im.material = FxMat.Add(2.2f); im.raycastTarget = false;
+                    var im = o.GetComponent<UnityEngine.UI.Image>(); im.color = Fx.Hdr(Color.white, 1); im.material = FxMat.Add(tk.fuseBright); im.raycastTarget = false;
                     bars[i] = im;
                 }
                 // outline: top, bottom, left, right; cross: across, down (70% of the square, as the HTML)
@@ -192,36 +201,38 @@ namespace Heroes.Presentation
                 bars[1].rectTransform.anchoredPosition = new Vector2(0, -Size / 2); bars[1].rectTransform.sizeDelta = new Vector2(Size, Line);
                 bars[2].rectTransform.anchoredPosition = new Vector2(-Size / 2, 0); bars[2].rectTransform.sizeDelta = new Vector2(Line, Size);
                 bars[3].rectTransform.anchoredPosition = new Vector2(Size / 2, 0); bars[3].rectTransform.sizeDelta = new Vector2(Line, Size);
-                bars[4].rectTransform.sizeDelta = new Vector2(Size * 0.7f, Line);
-                bars[5].rectTransform.sizeDelta = new Vector2(Line, Size * 0.7f);
+                bars[4].rectTransform.sizeDelta = new Vector2(Size * cross, Line);
+                bars[5].rectTransform.sizeDelta = new Vector2(Line, Size * cross);
                 var start = from;
                 g.tick = (it, p) =>
                 {
-                    float k = Ease.InOutSine(Mathf.Clamp01(p / 0.75f));
+                    float k = Ease.InOutSine(Mathf.Clamp01(p / split));
                     it.rt.anchoredPosition = Vector2.Lerp(start, mid, k);
-                    it.rt.localScale = Vector3.one * (1 - 0.25f * k);
-                    float alpha = p < 0.75f ? 0.9f : 0.9f * (1 - (p - 0.75f) / 0.25f);
+                    it.rt.localScale = Vector3.one * (1 - shrink * k);
+                    float alpha = p < split ? fuseA : fuseA * (1 - (p - split) / (1 - split));
                     foreach (var im in bars) im.color = Fx.Hdr(Color.white, alpha);
                 };
             }
             // the flare where they meet, then a ring and a few glints
-            Fx.Glow(FxLayer.BoardFx, mid, Color.white, 520, 0.28f, 3.2f, Pull * 0.75f);
-            Fx.Ring(FxLayer.BoardFx, mid, Color.white, 40, 360, 0.3f, 3f, false, Pull * 0.75f);
-            S.After(Pull * 0.75f, () => { Fx.Emit(FxLayer.BoardFx, mid, Fx.Glints(Color.white, new Color(0.85f, 0.92f, 1f))); S.Shake(2); }, true);
-            if (!string.IsNullOrEmpty(what)) S.After(0.12f, () => fx.Numbers.Stamp(what + "!", mid + new Vector2(0, 110), Color.white, 56, 1.0f), true);
+            Fx.Glow(FxLayer.BoardFx, mid, Color.white, tk.fuseGlowSize, tk.fuseGlowLife, tk.fuseGlowBright, Pull * split);
+            Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fuseRingFrom, tk.fuseRingTo, tk.fuseRingLife, tk.fuseRingBright, false, Pull * split);
+            S.After(Pull * split, () => { Fx.Emit(FxLayer.BoardFx, mid, Fx.Glints(Color.white, tk.fuseGlint)); S.Shake(2); }, true);
+            if (!string.IsNullOrEmpty(what)) S.After(tk.fuseNameDelay, () => fx.Numbers.Stamp(what + "!", mid + tk.fuseNameOffset, Color.white, tk.fuseNameSize, tk.fuseNameLife), true);
         }
 
         public void Shuffle()
         {
-            for (int j = 0; j < 25; j++) { bornT[j] = 0; Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), Color.white, 160, 0.25f, 1.8f, (j % 5 + j / 5) * 0.02f); }
+            var tk = Tuning<BoardFxTuning>.I;
+            for (int j = 0; j < 25; j++) { bornT[j] = 0; Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), Color.white, tk.shuffleGlowSize, tk.shuffleGlowLife, tk.shuffleGlowBright, (j % 5 + j / 5) * tk.shuffleStep); }
         }
 
         public void Thaw()
         {
+            var tk = Tuning<BoardFxTuning>.I;
             for (int j = 0; j < 25; j++)
             {
                 if (!prevIce[j]) continue;
-                var b = Fx.Shards(new Color(0.8f, 0.95f, 1f), Color.white).Count(8); b.sizeMin = 12; b.sizeMax = 26;
+                var b = Fx.Shards(tk.thawShard, Color.white).Count(tk.thawCount); b.sizeMin = tk.thawSizeMin; b.sizeMax = tk.thawSizeMax;
                 Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), b);
             }
         }
@@ -230,27 +241,29 @@ namespace Heroes.Presentation
         public void FrostBasic(int j, float delay, HeroesPalette.BossCols pal)
         {
             if (S == null || j < 0 || j >= 25) return;
+            var tk = Tuning<BoardFxTuning>.I;
             var to = HeroesFx.Cell(j); var from = fx.BossCentre;
-            var col = pal != null ? pal.second : new Color(0.75f, 0.92f, 1f);
-            float travel = Mathf.Min(0.22f, delay);
-            Fx.Bolt(FxLayer.Travel, from, to, col, travel, 70, 0, () =>
+            var col = pal != null ? pal.second : tk.frostColour;
+            float travel = Mathf.Min(tk.frostTravel, delay);
+            Fx.Bolt(FxLayer.Travel, from, to, col, travel, tk.frostBoltWidth, 0, () =>
             {
-                Fx.Ring(FxLayer.BoardFx, to, col, 30, 140, 0.25f, 2.5f);
-                var b = Fx.Shards(col, Color.white).Count(8); b.sizeMin = 10; b.sizeMax = 22;
+                Fx.Ring(FxLayer.BoardFx, to, col, tk.frostRingFrom, tk.frostRingTo, tk.frostRingLife, tk.frostRingBright);
+                var b = Fx.Shards(col, Color.white).Count(tk.frostShards); b.sizeMin = tk.frostSizeMin; b.sizeMax = tk.frostSizeMax;
                 Fx.Emit(FxLayer.BoardFx, to, b);
-            }, FxShape.Flake, 3f, 6, Mathf.Max(0, delay - travel), true, true);
+            }, FxShape.Flake, tk.frostBoltBright, 6, Mathf.Max(0, delay - travel), true, true);
         }
 
         // ------------------------------------------------------------------ boss pieces
 
         static Color PieceColour(string k)
         {
+            var tk = Tuning<BoardFxTuning>.I;
             switch (k)
             {
-                case "spike": return new Color(1f, 0.3f, 0.3f);
-                case "shell": return new Color(0.95f, 0.82f, 0.5f);
-                case "lock": return new Color(0.7f, 0.82f, 1f);
-                case "eye": return new Color(0.82f, 0.5f, 1f);
+                case "spike": return tk.spikeColour;
+                case "shell": return tk.shellColour;
+                case "lock": return tk.lockColour;
+                case "eye": return tk.eyeColour;
                 default: return Color.white;
             }
         }
@@ -263,11 +276,12 @@ namespace Heroes.Presentation
         public void PlaceFlight(GameEvent e, float beat)
         {
             int j = e.Int("j"); if (S == null || j < 0 || j >= 25) return;
+            var tk = Tuning<BoardFxTuning>.I;
             var accent = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
             var from = fx.BossCentre; var to = HeroesFx.Cell(j);
             var col = PieceColour(e.Str("k"));
-            Fx.Bolt(FxLayer.Travel, from, to, col, beat, 64, 180, null, FxShape.Glow, 3f, 4, 0, false, true);
-            Fx.Bolt(FxLayer.Travel, from, to, accent, beat, 34, 180, null, FxShape.Glow, 4f, 0, 0, false, true);
+            Fx.Bolt(FxLayer.Travel, from, to, col, beat, tk.flightMoteWidth, tk.flightArc, null, FxShape.Glow, tk.flightMoteBright, 4, 0, false, true);
+            Fx.Bolt(FxLayer.Travel, from, to, accent, beat, tk.flightDartWidth, tk.flightArc, null, FxShape.Glow, tk.flightDartBright, 0, 0, false, true);
         }
 
 
@@ -282,6 +296,7 @@ namespace Heroes.Presentation
             if (op == "free") { PieceFree(); return; }
             int j = e.Int("j"); if (j < 0 || j >= 25) return;
             string k = e.Str("k");
+            var tk = Tuning<BoardFxTuning>.I;
             var at = HeroesFx.Cell(j);
             var accent = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
             var col = k == "" ? accent : PieceColour(k);
@@ -290,14 +305,15 @@ namespace Heroes.Presentation
                 case "place":
                     {
                         // the outline settles in from 140 percent, a ring closes on it and a few glints mark the arrival
-                        Fx.Ring(FxLayer.BoardFx, at, col, 170, 50, 0.26f, 3f);
-                        Fx.Glow(FxLayer.BoardFx, at, Color.Lerp(col, accent, 0.4f), 260, 0.28f, 2.6f);
-                        S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, new Vector2(176, 176), Fx.Hdr(col, 0), FxMat.Add(2.4f), 0.14f, (it, p) =>
+                        float settleFrom = tk.placeSettleFrom, settleA = tk.placeSettleAlpha;
+                        Fx.Ring(FxLayer.BoardFx, at, col, tk.placeRingFrom, tk.placeRingTo, tk.placeRingLife, tk.placeRingBright);
+                        Fx.Glow(FxLayer.BoardFx, at, Color.Lerp(col, accent, tk.placeAccent), tk.placeGlowSize, tk.placeGlowLife, tk.placeGlowBright);
+                        S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, new Vector2(tk.popSize, tk.popSize), Fx.Hdr(col, 0), FxMat.Add(tk.placeSettleBright), tk.placeSettleLife, (it, p) =>
                         {
-                            it.rt.localScale = Vector3.one * Mathf.Lerp(1.4f, 1f, Ease.OutCubic(p));
-                            it.img.color = Fx.Hdr(col, 0.9f * (1 - Ease.InQuad(p)));
+                            it.rt.localScale = Vector3.one * Mathf.Lerp(settleFrom, 1f, Ease.OutCubic(p));
+                            it.img.color = Fx.Hdr(col, settleA * (1 - Ease.InQuad(p)));
                         });
-                        var b = Fx.Glints(col, Color.white).Count(6); b.radius = 50; b.speedMax = 220;
+                        var b = Fx.Glints(col, Color.white).Count(tk.placeGlints); b.radius = tk.placeGlintRadius; b.speedMax = tk.placeGlintSpeed;
                         Fx.Emit(FxLayer.BoardFx, at, b);
                         break;
                     }
@@ -305,10 +321,11 @@ namespace Heroes.Presentation
                 case "dent":
                     {
                         // a white crack line runs across the shell and fades over 0.42 s, four sand chips fall (HTML 2554-2556)
-                        Fx.Ring(FxLayer.BoardFx, at, col, 40, 130, 0.2f, 2.4f, true);
-                        PolyLine(at, 0.42f, 5f, Color.white, 4, p => new[] { new Vector2(-W4 * 0.4f, W4 * 0.3f), new Vector2(-W4 * 0.1f, 0), new Vector2(W4 * 0.1f, W4 * 0.12f), new Vector2(W4 * 0.4f, -W4 * 0.3f) }, p => 0.8f * (1 - p));
-                        var chip = new Color(0.878f, 0.812f, 0.604f);
-                        var b = Fx.Shards(chip, chip).Count(4); b.sizeMin = 8; b.sizeMax = 14; b.speedMax = 400;
+                        Fx.Ring(FxLayer.BoardFx, at, col, tk.dentRingFrom, tk.dentRingTo, tk.dentRingLife, tk.dentRingBright, true);
+                        float dentA = tk.dentAlpha;
+                        PolyLine(at, tk.dentLife, tk.dentWidth, Color.white, 4, p => new[] { new Vector2(-W4 * 0.4f, W4 * 0.3f), new Vector2(-W4 * 0.1f, 0), new Vector2(W4 * 0.1f, W4 * 0.12f), new Vector2(W4 * 0.4f, -W4 * 0.3f) }, p => dentA * (1 - p));
+                        var chip = tk.dentChip;
+                        var b = Fx.Shards(chip, chip).Count(tk.dentChips); b.sizeMin = tk.dentChipSizeMin; b.sizeMax = tk.dentChipSizeMax; b.speedMax = tk.dentChipSpeed;
                         Fx.Emit(FxLayer.BoardFx, at, b);
                         S.Shake(1);
                         break;
@@ -316,36 +333,36 @@ namespace Heroes.Presentation
                 case "crack":
                     {
                         // the shell splits: a white flash, a burst of shards and a charge mote to the hero it fed
-                        Fx.Glow(FxLayer.BoardFx, at, Color.white, 360, 0.2f, 3.4f, 0, 0.1f);
-                        Fx.Ring(FxLayer.BoardFx, at, col, 40, 260, 0.32f, 3f);
-                        var b = Fx.Shards(col, Color.white).Count(16); b.sizeMin = 12; b.sizeMax = 28; b.speedMax = 900;
+                        Fx.Glow(FxLayer.BoardFx, at, Color.white, tk.crackGlowSize, tk.crackGlowLife, tk.crackGlowBright, 0, tk.crackGlowDelay);
+                        Fx.Ring(FxLayer.BoardFx, at, col, tk.crackRingFrom, tk.crackRingTo, tk.crackRingLife, tk.crackRingBright);
+                        var b = Fx.Shards(col, Color.white).Count(tk.crackShards); b.sizeMin = tk.crackSizeMin; b.sizeMax = tk.crackSizeMax; b.speedMax = tk.crackSpeed;
                         Fx.Emit(FxLayer.BoardFx, at, b);
                         ShellHalves(at);
                         S.Shake(1); S.HitStop(1);
                         // two gold motes, 90 ms apart, rise to the card the shell fed (HTML 2557-2561)
                         int slot = e.Int("slot");
                         if (slot >= 0 && slot < 5)
-                            for (int m = 0; m < 2; m++)
+                            for (int m = 0; m < tk.crackMotes; m++)
                             {
                                 bool last = m == 1;
-                                Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(slot) + new Vector2(0, 80), new Color(1f, 0.89f, 0.48f), 0.42f, 44, 0, last ? () => fx.CardGlow(slot, 0.5f) : (System.Action)null, FxShape.Glow, 3.2f, 5, m * 0.09f, false, true);
+                                Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(slot) + tk.crackMoteTo, tk.crackMote, tk.crackMoteLife, tk.crackMoteWidth, 0, last ? () => fx.CardGlow(slot, tk.crackGlowCard) : (System.Action)null, FxShape.Glow, tk.crackMoteBright, 5, m * tk.crackMoteGap, false, true);
                             }
                         break;
                     }
                 case "clear":
                     {
                         // an eye closes and lifts away, a lock springs open; anything else just fades up
-                        var up = Fx.Glints(col, Color.white).Count(10); up.radius = 40; up.speedMax = 300;
+                        var up = Fx.Glints(col, Color.white).Count(tk.clearGlints); up.radius = tk.clearGlintRadius; up.speedMax = tk.clearGlintSpeed;
                         Fx.Emit(FxLayer.BoardFx, at, up);
-                        Fx.Glow(FxLayer.BoardFx, at, col, 320, 0.3f, 2.8f);
+                        Fx.Glow(FxLayer.BoardFx, at, col, tk.clearGlowSize, tk.clearGlowLife, tk.clearGlowBright);
                         if (k == "lock")
                         {
-                            Fx.Ring(FxLayer.BoardFx, at, col, 30, 190, 0.28f, 2.6f, true);
-                            var b = Fx.Shards(col, Color.white).Count(8); b.sizeMin = 8; b.sizeMax = 18;
+                            Fx.Ring(FxLayer.BoardFx, at, col, tk.lockRingFrom, tk.lockRingTo, tk.lockRingLife, tk.lockRingBright, true);
+                            var b = Fx.Shards(col, Color.white).Count(tk.lockShards); b.sizeMin = tk.lockSizeMin; b.sizeMax = tk.lockSizeMax;
                             Fx.Emit(FxLayer.BoardFx, at, b);
                             // the shackle springs up half a cell as it fades (HTML 2565-2567)
-                            var gold = new Color(1f, 0.82f, 0.29f);
-                            PolyLine(at, 0.42f, 7f, gold, 12, p =>
+                            var gold = tk.shackle;
+                            PolyLine(at, tk.shackleLife, tk.shackleWidth, gold, 12, p =>
                             {
                                 var pts = new Vector2[13]; float cy = W4 * (0.12f + 0.5f * Ease.OutCubic(p));
                                 for (int i = 0; i <= 12; i++) { float a = Mathf.PI * i / 12f; pts[i] = new Vector2(Mathf.Cos(a) * W4 * 0.2f, cy + Mathf.Sin(a) * W4 * 0.2f); }
@@ -353,27 +370,27 @@ namespace Heroes.Presentation
                             }, p => 1 - Mathf.Clamp01((p - 0.4f) / 0.6f));
                         }
                         else if (k == "eye") EyeLids(at);
-                        else Fx.Ring(FxLayer.BoardFx, at, col, 120, 40, 0.3f, 2.6f, true);
+                        else Fx.Ring(FxLayer.BoardFx, at, col, tk.otherRingFrom, tk.otherRingTo, tk.otherRingLife, tk.otherRingBright, true);
                         break;
                     }
                 case "defuse":
                     {
                         // the spike cracks, the red fuse badge flies off up and right, six grey shards (HTML 2568-2570).
                         // No "Defused" stamp: the badge says it (vfx-spec.md 323).
-                        Fx.Ring(FxLayer.BoardFx, at, Color.white, 180, 30, 0.26f, 3f);
-                        PolyLine(at, 0.36f, 5f, new Color(1f, 0.48f, 0.48f), 4, p => new[] { new Vector2(-W4 * 0.4f, -W4 * 0.1f), new Vector2(-W4 * 0.1f, W4 * 0.15f), new Vector2(W4 * 0.1f, -W4 * 0.1f), new Vector2(W4 * 0.4f, W4 * 0.2f) }, p => 1 - p);
-                        var badge = new Color(0.69f, 0.094f, 0.094f);
+                        Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.defuseRingFrom, tk.defuseRingTo, tk.defuseRingLife, tk.defuseRingBright);
+                        PolyLine(at, tk.defuseLineLife, tk.defuseLineWidth, tk.defuseLine, 4, p => new[] { new Vector2(-W4 * 0.4f, -W4 * 0.1f), new Vector2(-W4 * 0.1f, W4 * 0.15f), new Vector2(W4 * 0.1f, -W4 * 0.1f), new Vector2(W4 * 0.4f, W4 * 0.2f) }, p => 1 - p);
+                        var badge = tk.defuseBadge;
                         S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Dot), at, new Vector2(W4 * 0.4f, W4 * 0.4f), badge, null, 0.36f, (it, p) =>
                         {
                             it.rt.anchoredPosition = at + new Vector2(W4 * 0.24f, W4 * 0.24f + W4 * 0.5f * Ease.OutCubic(p));
                             it.img.color = new Color(badge.r, badge.g, badge.b, 1 - p);
                         });
-                        var grey = new Color(0.604f, 0.627f, 0.69f);
-                        var b = Fx.Shards(grey, grey).Count(6); b.sizeMin = 8; b.sizeMax = 14; b.speedMax = 500;
+                        var grey = tk.defuseShard;
+                        var b = Fx.Shards(grey, grey).Count(tk.defuseShards); b.sizeMin = tk.defuseSizeMin; b.sizeMax = tk.defuseSizeMax; b.speedMax = tk.defuseSpeed;
                         Fx.Emit(FxLayer.BoardFx, at, b);
                         break;
                     }
-                default: Fx.Ring(FxLayer.BoardFx, at, col, 30, 150, 0.3f, 2.5f); break;
+                default: Fx.Ring(FxLayer.BoardFx, at, col, tk.defaultRingFrom, tk.defaultRingTo, tk.defaultRingLife, tk.defaultRingBright); break;
             }
         }
 
@@ -412,11 +429,12 @@ namespace Heroes.Presentation
         /// <summary>An eye clear: the two lids close over 120 ms and fade out, with a puff of motes in the boss colour (HTML 2562-2564).</summary>
         void EyeLids(Vector2 at)
         {
-            var lid = new Color(0.835f, 0.549f, 1f);
+            var lid = Tuning<BoardFxTuning>.I.lidColour;
+            float lidLife = Tuning<BoardFxTuning>.I.lidLife, lidWidth = Tuning<BoardFxTuning>.I.lidWidth;
             foreach (float sign in new[] { 1f, -1f })
             {
                 float sg = sign;
-                PolyLine(at, 0.36f, 5f, Color.Lerp(lid, Color.white, 0.5f), 10, p =>
+                PolyLine(at, lidLife, lidWidth, Color.Lerp(lid, Color.white, 0.5f), 10, p =>
                 {
                     float k = Mathf.Clamp01(p / 0.33f); var pts = new Vector2[11];
                     for (int i = 0; i <= 10; i++)
@@ -434,8 +452,9 @@ namespace Heroes.Presentation
         /// <summary>The shell drops away in two sand halves that slide apart, tip and fade over 0.42 s (HTML 2557-2561).</summary>
         void ShellHalves(Vector2 at)
         {
-            const float W = 168f, Life = 0.42f;
-            var fill = new Color(0.878f, 0.812f, 0.604f); var edge = new Color(0.478f, 0.416f, 0.227f);
+            var tk = Tuning<BoardFxTuning>.I;
+            float W = tk.shellSize, Life = tk.shellLife, ol = tk.shellOutline;
+            var fill = tk.shellFill; var edge = tk.shellEdge;
             foreach (int sd in new[] { -1, 1 })
             {
                 int side = sd;
@@ -444,7 +463,7 @@ namespace Heroes.Presentation
                 {
                     var o = new GameObject("half", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
                     var r = (RectTransform)o.transform; r.SetParent(g.rt, false);
-                    r.sizeDelta = outline ? new Vector2(W * 0.5f + 8, W * 0.8f + 8) : new Vector2(W * 0.5f, W * 0.8f);
+                    r.sizeDelta = outline ? new Vector2(W * 0.5f + ol, W * 0.8f + ol) : new Vector2(W * 0.5f, W * 0.8f);
                     var im = o.GetComponent<UnityEngine.UI.Image>(); im.sprite = FxTex.Get(FxShape.Square); im.color = outline ? edge : fill; im.raycastTarget = false;
                 }
                 g.tick = (it, p) =>
@@ -462,12 +481,13 @@ namespace Heroes.Presentation
         /// <summary>Every shell and lock the free event clears: the last frame's snapshot, since the rules have already removed them.</summary>
         void PieceFree()
         {
+            var tk = Tuning<BoardFxTuning>.I;
             for (int j = 0; j < 25; j++)
             {
                 var k = prevPiece[j]; if (k != "shell" && k != "lock") continue;
-                var col = PieceColour(k); var at = HeroesFx.Cell(j); float d = (j % 5 + j / 5) * 0.02f;
-                Fx.Ring(FxLayer.BoardFx, at, col, 40, 190, 0.3f, 2.6f, false, d);
-                Fx.Glow(FxLayer.BoardFx, at, col, 260, 0.25f, 2.4f, d);
+                var col = PieceColour(k); var at = HeroesFx.Cell(j); float d = (j % 5 + j / 5) * tk.freeStep;
+                Fx.Ring(FxLayer.BoardFx, at, col, tk.freeRingFrom, tk.freeRingTo, tk.freeRingLife, tk.freeRingBright, false, d);
+                Fx.Glow(FxLayer.BoardFx, at, col, tk.freeGlowSize, tk.freeGlowLife, tk.freeGlowBright, d);
             }
         }
 
@@ -488,18 +508,19 @@ namespace Heroes.Presentation
             var at = HeroesFx.Cell(j);
             if (slot < 0 || slot >= 5) slot = j % 5;
             var top = HeroesFx.CardTop(slot);
-            Fx.Glow(FxLayer.Impact, at, col, 400, 0.3f, 3f, 0, 0.3f);
-            Fx.Glow(FxLayer.Impact, at, Color.white, 150, 0.14f, 4f);
-            const int n = 14; const float flare = 0.1f, run = 0.12f;
+            var tk = Tuning<BoardFxTuning>.I;
+            Fx.Glow(FxLayer.Impact, at, col, tk.boomGlowSize, tk.boomGlowLife, tk.boomGlowBright, 0, tk.boomGlowDelay);
+            Fx.Glow(FxLayer.Impact, at, Color.white, tk.boomCoreSize, tk.boomCoreLife, tk.boomCoreBright);
+            const int n = 14; float flare = tk.boomFlare, run = tk.boomRun;
             var pts = new Vector2[n + 1];
             for (int i = 0; i <= n; i++)
             {
                 float f = i / (float)n;
-                float zig = i == 0 || i == n ? 0 : (i % 2 == 1 ? 1 : -1) * 22f;
+                float zig = i == 0 || i == n ? 0 : (i % 2 == 1 ? 1 : -1) * tk.boomZig;
                 pts[i] = new Vector2(at.x + zig, Mathf.Lerp(at.y, top.y, f));
             }
             for (int i = 0; i < n; i++)
-                Streak(pts[i], pts[i + 1], col, 18, 0.2f, flare + run * i / n, true);
+                Streak(pts[i], pts[i + 1], col, tk.boomStreakWidth, tk.boomStreakLife, flare + run * i / n, true);
             S.After(flare, () =>
             {
                 // the frame is the struck card on the boss colour, and only when the hero really took the hit (HTML 927-935);
@@ -508,11 +529,11 @@ namespace Heroes.Presentation
                 bool hit = team == null || slot >= team.Length || team[slot] == null || team[slot].Hp > 0;
                 var v = fx.Boss.View;
                 if (hit)
-                    Fx.ImpactFrame(v != null ? v.pal.outline : new Color(0.18f, 0.03f, 0.03f), top, v != null ? v.pal.accent : col, new[] { fx.CardRect(slot) }, 1);
-                Fx.Ring(FxLayer.Impact, top, col, 30, 220, 0.3f, 3f);
-                var b = Fx.Sparks(col, Color.white).Count(14); b.speedMax = 900;
+                    Fx.ImpactFrame(v != null ? v.pal.outline : tk.boomFrameDark, top, v != null ? v.pal.accent : col, new[] { fx.CardRect(slot) }, 1);
+                Fx.Ring(FxLayer.Impact, top, col, tk.boomRingFrom, tk.boomRingTo, tk.boomRingLife, tk.boomRingBright);
+                var b = Fx.Sparks(col, Color.white).Count(tk.boomSparks); b.speedMax = tk.boomSparkSpeed;
                 Fx.Emit(FxLayer.Impact, top, b);
-                fx.CardGlow(slot, 0.8f);
+                fx.CardGlow(slot, tk.boomCardGlow);
                 if (hit) { S.Shake(3); S.HitStop(2); } else S.Shake(1);
             }, true);
         }

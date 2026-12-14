@@ -1,0 +1,152 @@
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>Look numbers of BoardFx.cs. Defaults are the values the code used before part 8.</summary>
+    public sealed class BoardFxTuning : TuningAsset
+    {
+        [Header("Gem motion")]
+        [Tooltip("Fall acceleration in canvas pixels per second squared.")] public float gravity = 27400f;
+        [Tooltip("Seconds a swapped gem slides.")] public float swapTime = 0.12f;
+        [Tooltip("Seconds a new gem grows in.")] public float bornTime = 0.16f;
+        [Tooltip("Seconds of bounce after a gem lands.")] public float bounce = 0.08f;
+        [Tooltip("Canvas pixels a gem starts above its cell per cell fallen.")] public float fallPerCell = 200f;
+        [Tooltip("Canvas pixels of the landing bounce.")] public float bounceHeight = 14f;
+        [Tooltip("Fall height in canvas pixels at which the bounce is full size.")] public float bounceFullAt = 400f;
+        [Tooltip("Sideways stretch of the landing squash (0.08 = 8%).")] public float squashX = 0.08f;
+        [Tooltip("Height squash of the landing (0.1 = 10%).")] public float squashY = 0.1f;
+        [Tooltip("Start scale of a new gem.")] public float bornFrom = 1.3f;
+        [Tooltip("Canvas y of the board top edge; refills grow in as they cross it.")] public float boardTop = 1600f;
+        [Tooltip("Canvas pixels over which a refill grows in above the board top.")] public float edgeGrow = 140f;
+
+        [Header("New gem (born)")]
+        public Color bornColour = new Color(1f, 0.6f, 0.3f);
+        public Color bornGlint = new Color(0.8f, 0.9f, 1f);
+        public float bornRingFrom = 40, bornRingTo = 150, bornRingLife = 0.3f, bornRingBright = 3f;
+        public float bornGlowSize = 260, bornGlowLife = 0.25f, bornGlowBright = 2.5f;
+
+        [Header("Pop ghost")]
+        public float popSize = 176;
+        public float popLife = 0.22f;
+        public float popBright = 1.6f;
+        [Tooltip("Extra scale the ghost swells by (0.35 = 35%).")] public float popSwell = 0.35f;
+        [Tooltip("How far the ghost lightens towards white (0 to 1).")] public float popWhite = 0.6f;
+        public float popGlowSize = 220, popGlowLife = 0.2f, popGlowBright = 2.2f;
+        public int popSparks = 6;
+        public float sparkSpeedMin = 250, sparkSpeedMax = 700, sparkSizeMin = 8, sparkSizeMax = 16, sparkGravity = 1200;
+
+        [Header("Plain match, blast, spell")]
+        public float matchRingFrom = 60, matchRingTo = 200, matchRingStep = 40, matchRingLife = 0.3f, matchRingBright = 2.5f;
+        public float bigRingFrom = 40, bigRingTo = 320, bigRingLife = 0.36f, bigRingBright = 3f, bigRingDelay = 0.05f;
+        public Color blastGlow = new Color(1f, 0.8f, 0.5f);
+        public float blastGlowSize = 420, blastGlowLife = 0.25f, blastGlowBright = 3f;
+        public Color blastRing = new Color(1f, 0.7f, 0.4f);
+        public float blastRingFrom = 40, blastRingTo = 420, blastRingLife = 0.35f, blastRingBright = 3f;
+        [Tooltip("Canvas pixels of distance that delay a blast pop by one second.")] public float blastReach = 2400f;
+        public float blastSparks = 0.6f;
+        public float spellGlowSize = 300, spellGlowLife = 0.35f, spellGlowBright = 3f, spellGlowStep = 0.03f;
+
+        [Header("Fusion")]
+        [Tooltip("Seconds the two specials take to pull together.")] public float fusePull = 0.16f;
+        public float fuseSize = 168, fuseLine = 7;
+        [Tooltip("Length of the cross as a share of the square.")] public float fuseCross = 0.7f;
+        [Tooltip("Share of the pull where the move ends and the fade starts.")] public float fuseSplit = 0.75f;
+        public float fuseShrink = 0.25f, fuseAlpha = 0.9f, fuseBright = 2.2f;
+        public float fuseGlowSize = 520, fuseGlowLife = 0.28f, fuseGlowBright = 3.2f;
+        public float fuseRingFrom = 40, fuseRingTo = 360, fuseRingLife = 0.3f, fuseRingBright = 3f;
+        public Color fuseGlint = new Color(0.85f, 0.92f, 1f);
+        [Tooltip("Seconds after the fusion before its name appears.")] public float fuseNameDelay = 0.12f;
+        public Vector2 fuseNameOffset = new Vector2(0, 110);
+        public float fuseNameSize = 56, fuseNameLife = 1.0f;
+
+        [Header("Shuffle and thaw")]
+        public float shuffleGlowSize = 160, shuffleGlowLife = 0.25f, shuffleGlowBright = 1.8f, shuffleStep = 0.02f;
+        public Color thawShard = new Color(0.8f, 0.95f, 1f);
+        public int thawCount = 8;
+        public float thawSizeMin = 12, thawSizeMax = 26;
+
+        [Header("Frost crystal")]
+        public Color frostColour = new Color(0.75f, 0.92f, 1f);
+        [Tooltip("Longest flight in seconds.")] public float frostTravel = 0.22f;
+        public float frostBoltWidth = 70, frostBoltBright = 3f;
+        public float frostRingFrom = 30, frostRingTo = 140, frostRingLife = 0.25f, frostRingBright = 2.5f;
+        public int frostShards = 8;
+        public float frostSizeMin = 10, frostSizeMax = 22;
+
+        [Header("Boss pieces, colours")]
+        public Color spikeColour = new Color(1f, 0.3f, 0.3f);
+        public Color shellColour = new Color(0.95f, 0.82f, 0.5f);
+        public Color lockColour = new Color(0.7f, 0.82f, 1f);
+        public Color eyeColour = new Color(0.82f, 0.5f, 1f);
+
+        [Header("Boss pieces, flight and place")]
+        public float flightMoteWidth = 64, flightDartWidth = 34, flightArc = 180;
+        public float flightMoteBright = 3f, flightDartBright = 4f;
+        public float placeRingFrom = 170, placeRingTo = 50, placeRingLife = 0.26f, placeRingBright = 3f;
+        public float placeGlowSize = 260, placeGlowLife = 0.28f, placeGlowBright = 2.6f;
+        [Tooltip("How far the glow colour leans to the boss accent (0 to 1).")] public float placeAccent = 0.4f;
+        public float placeSettleLife = 0.14f, placeSettleFrom = 1.4f, placeSettleAlpha = 0.9f, placeSettleBright = 2.4f;
+        public int placeGlints = 6;
+        public float placeGlintRadius = 50, placeGlintSpeed = 220;
+
+        [Header("Boss pieces, dent")]
+        public float dentRingFrom = 40, dentRingTo = 130, dentRingLife = 0.2f, dentRingBright = 2.4f;
+        public float dentLife = 0.42f, dentWidth = 5f, dentAlpha = 0.8f;
+        public Color dentChip = new Color(0.878f, 0.812f, 0.604f);
+        public int dentChips = 4;
+        public float dentChipSizeMin = 8, dentChipSizeMax = 14, dentChipSpeed = 400;
+
+        [Header("Boss pieces, crack")]
+        public float crackGlowSize = 360, crackGlowLife = 0.2f, crackGlowBright = 3.4f, crackGlowDelay = 0.1f;
+        public float crackRingFrom = 40, crackRingTo = 260, crackRingLife = 0.32f, crackRingBright = 3f;
+        public int crackShards = 16;
+        public float crackSizeMin = 12, crackSizeMax = 28, crackSpeed = 900;
+        public Color crackMote = new Color(1f, 0.89f, 0.48f);
+        public Vector2 crackMoteTo = new Vector2(0, 80);
+        public float crackMoteLife = 0.42f, crackMoteWidth = 44, crackMoteBright = 3.2f, crackMoteGap = 0.09f;
+        public int crackMotes = 2;
+        public float crackGlowCard = 0.5f;
+        public Color shellFill = new Color(0.878f, 0.812f, 0.604f);
+        public Color shellEdge = new Color(0.478f, 0.416f, 0.227f);
+        public float shellSize = 168, shellLife = 0.42f, shellOutline = 8;
+
+        [Header("Boss pieces, clear")]
+        public int clearGlints = 10;
+        public float clearGlintRadius = 40, clearGlintSpeed = 300;
+        public float clearGlowSize = 320, clearGlowLife = 0.3f, clearGlowBright = 2.8f;
+        public float lockRingFrom = 30, lockRingTo = 190, lockRingLife = 0.28f, lockRingBright = 2.6f;
+        public int lockShards = 8;
+        public float lockSizeMin = 8, lockSizeMax = 18;
+        public Color shackle = new Color(1f, 0.82f, 0.29f);
+        public float shackleLife = 0.42f, shackleWidth = 7f;
+        public float otherRingFrom = 120, otherRingTo = 40, otherRingLife = 0.3f, otherRingBright = 2.6f;
+        public Color lidColour = new Color(0.835f, 0.549f, 1f);
+        public float lidLife = 0.36f, lidWidth = 5f;
+
+        [Header("Boss pieces, defuse")]
+        public float defuseRingFrom = 180, defuseRingTo = 30, defuseRingLife = 0.26f, defuseRingBright = 3f;
+        public Color defuseLine = new Color(1f, 0.48f, 0.48f);
+        public float defuseLineLife = 0.36f, defuseLineWidth = 5f;
+        public Color defuseBadge = new Color(0.69f, 0.094f, 0.094f);
+        public Color defuseShard = new Color(0.604f, 0.627f, 0.69f);
+        public int defuseShards = 6;
+        public float defuseSizeMin = 8, defuseSizeMax = 14, defuseSpeed = 500;
+
+        [Header("Boss pieces, free and default")]
+        public float freeRingFrom = 40, freeRingTo = 190, freeRingLife = 0.3f, freeRingBright = 2.6f;
+        public float freeGlowSize = 260, freeGlowLife = 0.25f, freeGlowBright = 2.4f, freeStep = 0.02f;
+        public float defaultRingFrom = 30, defaultRingTo = 150, defaultRingLife = 0.3f, defaultRingBright = 2.5f;
+
+        [Header("Spike boom")]
+        public float boomGlowSize = 400, boomGlowLife = 0.3f, boomGlowBright = 3f, boomGlowDelay = 0.3f;
+        public float boomCoreSize = 150, boomCoreLife = 0.14f, boomCoreBright = 4f;
+        [Tooltip("Seconds the spike flares before the spear runs.")] public float boomFlare = 0.1f;
+        [Tooltip("Seconds the spear takes up the column.")] public float boomRun = 0.12f;
+        public float boomZig = 22f, boomStreakWidth = 18, boomStreakLife = 0.2f;
+        public float boomRingFrom = 30, boomRingTo = 220, boomRingLife = 0.3f, boomRingBright = 3f;
+        public int boomSparks = 14;
+        public float boomSparkSpeed = 900;
+        public float boomCardGlow = 0.8f;
+        public Color boomFrameDark = new Color(0.18f, 0.03f, 0.03f);
+    }
+}
