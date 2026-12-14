@@ -54,6 +54,54 @@ namespace Heroes.Tests.EditMode
             Assert.Greater(SoundBank.Render(SoundId.Match, SoundBank.MatchVariant(5, 0)).Length, SoundBank.Render(SoundId.Match, SoundBank.MatchVariant(3, 0)).Length, "a 5-gem match rings longer");
         }
 
+        // The sounds that play on nearly every move, or several times in one cascade. Long or loud ones pile up into a wash.
+        static readonly SoundId[] Frequent = { SoundId.Match, SoundId.GemLand, SoundId.GemSwap, SoundId.OrbArrive, SoundId.UiClick, SoundId.UiBack };
+        static readonly SoundId[] Big = { SoundId.MegaImpact, SoundId.BossDeath, SoundId.BossBreak, SoundId.Win, SoundId.BoardClear };
+
+        [Test]
+        public void FrequentSoundsAreShortAndBelowTheBigOnes()
+        {
+            var problems = new List<string>();
+            float quietestBig = 1;
+            foreach (var id in Big) for (int v = 0; v < SoundBank.Variants(id); v++) quietestBig = Math.Min(quietestBig, Synth.Peak(SoundBank.Render(id, v)));
+            foreach (var id in Frequent)
+                for (int v = 0; v < SoundBank.Variants(id); v++)
+                {
+                    var a = SoundBank.Render(id, v); double sec = (double)a.Length / Synth.Rate; float peak = Synth.Peak(a);
+                    if (sec > 0.25) problems.Add(id + " variant " + v + ": " + sec.ToString("0.000") + " s, over 0.25 s");
+                    if (peak > 0.45f) problems.Add(id + " variant " + v + ": peak " + peak + " over 0.45");
+                    if (peak > quietestBig * 0.6f) problems.Add(id + " variant " + v + ": peak " + peak + " too close to the quietest big sound (" + quietestBig + ")");
+                }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        /// <summary>Every match chime sits on its equal-tempered scale step: far more energy there than a quarter tone either side.</summary>
+        [Test]
+        public void MatchChimesAreInTune()
+        {
+            var p = new SoundParams();
+            for (int step = 0; step < SoundBank.MatchSteps; step++)
+                foreach (int size in new[] { 3, 4, 5 })
+                {
+                    var a = SoundBank.Render(SoundId.Match, SoundBank.MatchVariant(size, step), p);
+                    double f = Synth.Semi(p.matchBaseHz, p.matchScale[step]);
+                    int n = Math.Min(a.Length, Synth.Len(0.15));
+                    double on = Goertzel(a, f, n), off = Math.Max(Goertzel(a, Synth.Semi(f, -0.5), n), Goertzel(a, Synth.Semi(f, 0.5), n));
+                    Assert.Greater(on, off * 4, "step " + step + " size " + size + " is off its note (" + f.ToString("0.0") + " Hz)");
+                }
+        }
+
+        static double Goertzel(float[] x, double f, int n)
+        {
+            double c = 2 * Math.Cos(2 * Math.PI * f / Synth.Rate), s1 = 0, s2 = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double hann = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (n - 1));
+                double s = x[i] * hann + c * s1 - s2; s2 = s1; s1 = s;
+            }
+            return s1 * s1 + s2 * s2 - c * s1 * s2;
+        }
+
         [Test]
         public void MusicLoopsHaveNoSeam()
         {

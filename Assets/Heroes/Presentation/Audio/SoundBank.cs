@@ -162,35 +162,36 @@ namespace Heroes.Presentation.Audio
 
         /// <summary>
         /// The heart of the game: a soft glassy chime on the chain's scale step. 3 gems: one note. 4: adds the fifth just
-        /// after. 5: a quick three-note sparkle up to the octave and a longer ring.
+        /// after. 5: adds the octave as a quick sparkle and a warm low note. It plays on nearly every move and a cascade
+        /// plays several, so every size stays under 0.25 s and well below the rare big sounds; size shows in the added
+        /// notes, not in a longer ring.
         /// </summary>
         static float[] Match(int step, int size, SoundParams p, int seed)
         {
             int semis = p.matchScale != null && p.matchScale.Length > 0 ? p.matchScale[Math.Min(step, p.matchScale.Length - 1)] : step * 2;
             double f = S.Semi(p.matchBaseHz, semis);
-            double len = size == 3 ? 0.45 : size == 4 ? 0.6 : 0.8;
+            double len = size == 3 ? 0.16 : size == 4 ? 0.18 : 0.2, decay = size == 3 ? 0.045 : size == 4 ? 0.05 : 0.055;
             var b = S.Buffer(len);
             // gem pop: a short soft tick so it reads as something breaking, not only a note
             S.Noise(b, 0, 0.03, 0.16, S.Env.Ad(0.001, 0.008), seed, 4500, 2000, 400);
-            Chime(b, 0, len, f, 0.55);
-            if (size >= 4) Chime(b, 0.035, len - 0.035, f * 1.5, 0.34);
+            Chime(b, 0, len, f, 0.55, decay);
+            if (size >= 4) Chime(b, 0.03, len - 0.03, f * 1.5, 0.34, decay);
             if (size >= 5)
             {
-                Chime(b, 0.07, len - 0.07, f * 2, 0.28);
-                S.Sine(b, 0, len, f * 0.5, f * 0.5, 0.18, S.Env.Ad(0.01, 0.25));     // a warm floor under the big match
-                S.Noise(b, 0.02, 0.4, 0.05, S.Env.Swell(0.4), seed + 1, 9000, 6000, 4000);   // light shimmer
+                Chime(b, 0.055, len - 0.055, f * 2, 0.28, decay);
+                S.Sine(b, 0, len, f * 0.5, f * 0.5, 0.18, S.Env.Ad(0.008, decay * 1.2));     // a warm floor under the big match
             }
-            S.LowPass(b, 7000);
-            var o = S.Echo(b, 0.11, 0.25, size >= 5 ? 0.22 : 0.14, 0.25);
-            return S.Finish(o, size == 3 ? 0.5 : size == 4 ? 0.56 : 0.62, 0.002, 0.06);
+            S.LowPass(b, 6000);
+            var o = S.Echo(b, 0.07, 0.2, size >= 5 ? 0.16 : 0.1, 0.03);
+            return S.Finish(o, size == 3 ? 0.31 : size == 4 ? 0.34 : 0.37, 0.002, 0.04);
         }
 
-        /// <summary>Glass chime: sine with a soft octave and a gentle FM edge that fades fast.</summary>
-        static void Chime(float[] b, double at, double dur, double f, double amp)
+        /// <summary>Glass chime: sine with a soft octave and a gentle FM edge that fades fast. decay: seconds to about 37%.</summary>
+        static void Chime(float[] b, double at, double dur, double f, double amp, double decay)
         {
-            S.Sine(b, at, dur, f, f, amp, S.Env.Ad(0.004, 0.22));
-            S.Sine(b, at, dur, f * 2, f * 2, amp * 0.22, S.Env.Ad(0.003, 0.09));
-            S.Fm(b, at, Math.Min(dur, 0.25), f, 3.0, 1.2, 0.04, amp * 0.25, S.Env.Ad(0.002, 0.06));
+            S.Sine(b, at, dur, f, f, amp, S.Env.Ad(0.004, decay));
+            S.Sine(b, at, dur, f * 2, f * 2, amp * 0.22, S.Env.Ad(0.003, decay * 0.45));
+            S.Fm(b, at, Math.Min(dur, 0.25), f, 3.0, 1.2, 0.04, amp * 0.25, S.Env.Ad(0.002, decay * 0.3));
         }
 
         static float[] SpecialBorn(int v, int seed)
@@ -206,9 +207,11 @@ namespace Heroes.Presentation.Audio
         static float[] Blast(int v, int seed)
         {
             var b = S.Buffer(0.6); double k = 1 - 0.07 * v;
-            S.Sine(b, 0, 0.5, 130 * k, 45 * k, 0.9, S.Env.Ad(0.004, 0.14));
+            S.Sine(b, 0, 0.5, 130 * k, 45 * k, 0.55, S.Env.Ad(0.004, 0.14));
             S.Noise(b, 0, 0.45, 0.55, S.Env.Ad(0.003, 0.09), seed, 1800, 300);
             S.Noise(b, 0, 0.02, 0.3, S.Env.Ad(0.0005, 0.006), seed + 1, 4000, 3000);
+            Body(b, 0.45, 200 * k, 0.55, seed + 2);
+            S.Drive(b, 2.5);   // harmonics so the low boom reads on small speakers
             S.LowPass(b, 3500);
             return S.Finish(b, 0.68, 0.002, 0.08);
         }
@@ -347,12 +350,24 @@ namespace Heroes.Presentation.Audio
             double len = 0.35 + 0.25 * weight, k = 1 - 0.05 * v;
             var b = S.Buffer(len);
             double f0 = (150 - 30 * weight) * k, f1 = (60 - 12 * weight) * k;
-            S.Sine(b, 0, len, f0, f1, 0.9, S.Env.Ad(0.003, 0.08 + 0.06 * weight));
+            S.Sine(b, 0, len, f0, f1, 0.55, S.Env.Ad(0.003, 0.08 + 0.06 * weight));
             S.Noise(b, 0, len * 0.7, 0.4 + 0.1 * weight, S.Env.Ad(0.002, 0.05 + 0.03 * weight), seed, 2200 - 300 * weight, 250);
             S.Noise(b, 0, 0.015, 0.25, S.Env.Ad(0.0005, 0.004), seed + 5, 5000, 3000);
+            Body(b, len * 0.8, (240 - 30 * weight) * k, 0.45 + 0.1 * weight, seed + 6);
+            S.Drive(b, 2.5 + 0.5 * weight);
             S.LowPass(b, 4000);
             var o = weight == 2 ? S.Reverb(b, 0.6, 0.25, 1500) : b;
             return S.Finish(o, 0.52 + 0.14 * weight, 0.001, 0.06);
+        }
+
+        /// <summary>
+        /// The mid-range body of a hit: a falling triangle and a crunch of noise between about 250 and 1500 Hz. The sub thump
+        /// under it is felt on headphones; this part is what a laptop or phone speaker actually plays.
+        /// </summary>
+        static void Body(float[] b, double dur, double f, double amp, int seed)
+        {
+            S.Tri(b, 0, dur, f, f * 0.55, amp, S.Env.Ad(0.003, dur * 0.25));
+            S.Noise(b, 0, dur, amp * 0.9, S.Env.Ad(0.002, dur * 0.2), seed, 1600, 450, 250);
         }
 
         static float[] MegaWarning(int seed)
@@ -371,10 +386,12 @@ namespace Heroes.Presentation.Audio
         static float[] MegaImpact(int seed)
         {
             var b = S.Buffer(2.0);
-            S.Sine(b, 0, 1.8, 85, 30, 1.0, S.Env.Ad(0.004, 0.35));
+            S.Sine(b, 0, 1.8, 85, 30, 0.6, S.Env.Ad(0.004, 0.35));
             S.Noise(b, 0, 1.6, 0.7, S.Env.Ad(0.003, 0.25), seed, 3000, 150);
             S.Noise(b, 0, 0.02, 0.4, S.Env.Ad(0.0005, 0.006), seed + 1, 6000, 3000);
             S.Sine(b, 0, 0.4, 220, 110, 0.25, S.Env.Ad(0.003, 0.1));
+            Body(b, 1.2, 200, 0.8, seed + 2);
+            S.Drive(b, 3);
             S.LowPass(b, 3500);
             var o = S.Reverb(b, 1.2, 0.3, 1200);
             return S.Finish(o, 0.86, 0.001, 0.3);
@@ -398,9 +415,11 @@ namespace Heroes.Presentation.Audio
         static float[] BossDeath(int seed)
         {
             var b = S.Buffer(2.6);
-            S.Sine(b, 0, 2.4, 90, 28, 0.9, S.Env.Ad(0.01, 0.7));
+            S.Sine(b, 0, 2.4, 90, 28, 0.55, S.Env.Ad(0.01, 0.7));
             S.Noise(b, 0, 2.2, 0.6, S.Env.Ahd(0.02, 0.2, 0.5), seed, 2000, 120);
             S.Tri(b, 0.1, 1.8, 220, 110, 0.2, S.Env.Ad(0.05, 0.6));
+            Body(b, 1.8, 180, 0.9, seed + 2);
+            S.Drive(b, 3);
             S.LowPass(b, 2500);
             var o = S.Reverb(b, 1.5, 0.35, 1200);
             return S.Finish(o, 0.86, 0.002, 0.4);
@@ -414,6 +433,7 @@ namespace Heroes.Presentation.Audio
             S.Sine(b, 0, 0.2, 160 * k, 80 * k, 0.6, S.Env.Ad(0.002, 0.05));
             S.Tri(b, 0.01, 0.25, 420 * k, 250 * k, 0.3, S.Env.Ad(0.006, 0.08));
             S.Noise(b, 0, 0.08, 0.25, S.Env.Ad(0.001, 0.02), seed, 2500, 800);
+            S.Drive(b, 2);
             S.LowPass(b, 3000);
             return S.Finish(b, 0.5, 0.001, 0.05);
         }
@@ -586,7 +606,7 @@ namespace Heroes.Presentation.Audio
             for (int i = 0; i < N; i++) b[i] *= (float)(1 - depth + depth * Math.Cos(2 * Math.PI * cycles * i / N));
             S.LoopLowPass(b, id == MusicId.Mega ? 1400 : 2400);
             S.LoopEcho(b, id == MusicId.Menu ? 0.6 : 0.45, 0.45, 0.3, 5);
-            S.Normalize(b, id == MusicId.Mega ? 0.5 : 0.42);
+            S.Normalize(b, id == MusicId.Mega ? 0.4 : 0.42);   // the mega pulse reads louder than its peak, so it sits a little lower
             return b;
         }
     }

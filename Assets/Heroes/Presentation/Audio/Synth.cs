@@ -146,6 +146,18 @@ namespace Heroes.Presentation.Audio
             for (int i = 0; i < b.Length; i++) { y = a * (y + b[i] - px); px = b[i]; b[i] = (float)y; }
         }
 
+        /// <summary>
+        /// Soft saturation, in place: scales the buffer to a peak of 1 and bends it through tanh. On a low thump this adds
+        /// harmonics two to five times the pitch, so a 40 to 90 Hz hit still reads on laptop and phone speakers that play
+        /// nothing that low. drive 1 is barely bent, 3 is a firm growl.
+        /// </summary>
+        public static void Drive(float[] b, double drive)
+        {
+            float pk = Peak(b); if (pk < 1e-6 || drive <= 0) return;
+            double n = Math.Tanh(drive);
+            for (int i = 0; i < b.Length; i++) b[i] = (float)(Math.Tanh(drive * b[i] / pk) / n);
+        }
+
         /// <summary>Feedback echo. Returns a buffer longer by tail seconds so the repeats ring out.</summary>
         public static float[] Echo(float[] b, double delay, double feedback, double mix, double tail)
         {
