@@ -143,19 +143,24 @@ namespace Heroes.Presentation
         {
             float u = fallT[j] - fallLand[j];
             if (u < 0 || u > tk.settle) return 0;
-            float amp = Mathf.Min(1, fallH[j] / tk.bounceFullAt);
+            // reduced motion: the first squash only, no stretch and no wobble after it
+            if (ReducedMotion && u > tk.landQuarter) return 0;
+            float amp = Mathf.Min(1, fallH[j] / tk.squashFullAt);
             float fade = u > tk.settle * 0.7f ? 1 - (u - tk.settle * 0.7f) / (tk.settle * 0.3f) : 1;   // reach exactly 1 x 1 at the end
             return amp * fade * Mathf.Exp(-tk.landDecay * u) * Mathf.Cos(0.5f * Mathf.PI * u / tk.landQuarter);
         }
 
         /// <summary>Failed swap travel as a share of the lunge: out to 1 by failOut, then a dying shake back through 0.</summary>
-        static float FailCurve(float t, BoardFxTuning tk)
+        float FailCurve(float t, BoardFxTuning tk)
         {
             if (t < tk.failOut) return Ease.OutQuad(t / tk.failOut);
             float u = t - tk.failOut;
             if (u > tk.failBack) return 0;
+            if (ReducedMotion) return 1 - Ease.OutQuad(u / tk.failBack);   // one ease back, no shake
             return Mathf.Exp(-tk.failDecay * u) * Mathf.Cos(2 * Mathf.PI * tk.failHz * u) * (1 - u / tk.failBack);
         }
+
+        bool ReducedMotion => S != null && S.feel != null && S.feel.reducedMotion;
 
         /// <summary>The cell a gem at pre-gravity cell j ended on: same column, the row whose fall count leads back to j's row.</summary>
         int LandedCell(int j)
@@ -185,7 +190,7 @@ namespace Heroes.Presentation
                 float k = Ease.Bump(p, 0.25f);
                 it.rt.sizeDelta = Vector2.one * size * (0.5f + 0.5f * k);
                 it.img.color = Fx.Hdr(col, k);
-            }, tk.failOut * 0.8f, true);
+            }, tk.failOut * 0.4f, true);
         }
 
         public void Swap(int a, int b)
@@ -236,17 +241,18 @@ namespace Heroes.Presentation
                 }
             // a glow that swells at the cell as the light arrives
             float g0 = tk.gatherGlowFrom, g1 = tk.gatherGlowTo;
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * g0, Fx.Hdr(light, 0), FxMat.Add(tk.gatherGlowBright), gather + 0.08f, (it, p) =>
+            float fade = tk.gatherGlowFade;
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * g0, Fx.Hdr(light, 0), FxMat.Add(tk.gatherGlowBright), gather + fade, (it, p) =>
             {
                 float t = it.age / gather;
                 it.rt.sizeDelta = Vector2.one * Mathf.Lerp(g0, g1, Ease.InQuad(Mathf.Clamp01(t)));
-                it.img.color = Fx.Hdr(light, t < 1 ? 0.4f + 0.6f * t : 1 - (it.age - gather) / 0.08f);
+                it.img.color = Fx.Hdr(light, t < 1 ? 0.4f + 0.6f * t : 1 - (it.age - gather) / fade);
             }, 0, true);
             // the slam: a white flash of the special's own shape, shrinking with it
             var sp = BoardLook.Gem(c >= 0 ? c : 0, sg);
             float from0 = tk.slamFrom, flashLife = tk.slamFlashLife;
             if (sp != null)
-                S.Sprite(FxLayer.BoardFx, sp, at, new Vector2(176, 176), Fx.Hdr(Color.white, 0), FxMat.Silhouette(tk.slamFlashBright, true), flashLife, (it, p) =>
+                S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * tk.slamFlashSize, Fx.Hdr(Color.white, 0), FxMat.Silhouette(tk.slamFlashBright, true), flashLife, (it, p) =>
                 {
                     it.rt.localScale = Vector3.one * Mathf.Lerp(from0 * 1.08f, 1.02f, Ease.OutCubic(p));
                     it.img.color = Fx.Hdr(Color.white, 0.95f * (1 - Ease.InQuad(p)));
@@ -259,8 +265,8 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
                 if (kind == 2)
                 {
-                    Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.bornRingFrom, tk.bornRingTo + 60, tk.bornRingLife, tk.bornRingBright, true, tk.prismRingDelay);
-                    var b = Fx.Sparks(Color.white, light).Count(tk.prismSparks); b.speedMin = tk.prismSparkSpeed * 0.7f; b.speedMax = tk.prismSparkSpeed; b.gravity = 0; b.radius = 30;
+                    Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.bornRingFrom, tk.bornRingTo + tk.prismRingExtra, tk.bornRingLife, tk.bornRingBright, true, tk.prismRingDelay);
+                    var b = Fx.Sparks(Color.white, light).Count(tk.prismSparks); b.speedMin = tk.prismSparkSpeed * 0.7f; b.speedMax = tk.prismSparkSpeed; b.gravity = 0; b.radius = tk.prismSparkRadius;
                     Fx.Emit(FxLayer.BoardFx, at, b);
                     S.Shake(tk.prismSlamShake);
                 }

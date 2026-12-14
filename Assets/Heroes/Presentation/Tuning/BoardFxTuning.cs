@@ -23,6 +23,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds from the landing to the end of the first squash; the gem then stretches and settles.")] public float landQuarter = 0.05f;
         [Tooltip("How fast the squash and stretch wobble dies away, per second.")] public float landDecay = 9f;
         [Tooltip("Seconds the landing wobble lasts in all.")] public float settle = 0.24f;
+        [Tooltip("Fall height in canvas pixels at which the landing squash is full size (200 = one cell).")] public float squashFullAt = 200f;
         [Tooltip("Half a gem's height in canvas pixels; a squash pushes the gem down by this times the squash so it stays on the cell floor.")] public float gemHalf = 80f;
         [Tooltip("Height stretch of a falling gem at full speed (0.1 = 10%).")] public float fallStretch = 0.1f;
         [Tooltip("Fall speed in canvas pixels per second at which the stretch is full.")] public float fallStretchAt = 4500f;
@@ -47,11 +48,14 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the slam takes to settle from slamFrom to full size.")] public float slamTime = 0.16f;
         [Tooltip("Scale the new special slams in from.")] public float slamFrom = 1.45f;
         public float slamFlashLife = 0.24f, slamFlashBright = 2.6f;
+        [Tooltip("Size of the white flash of the special's shape in canvas pixels (the gem is 176).")] public float slamFlashSize = 176;
+        [Tooltip("Seconds the gather glow takes to fade once the special has slammed in.")] public float gatherGlowFade = 0.08f;
         public float slamRingFrom = 50, slamRingTo = 150, slamRingLife = 0.28f, slamRingBright = 3.4f;
         public float slamRing2From = 40, slamRing2To = 250, slamRing2Life = 0.36f, slamRing2Bright = 2.4f;
         [Tooltip("Seconds after the slam before a prism's second ring.")] public float prismRingDelay = 0.06f;
         public int prismSparks = 8;
-        public float prismSparkSpeed = 900;
+        public float prismSparkSpeed = 900, prismSparkRadius = 30;
+        [Tooltip("How much wider the prism's second ring grows than the born ring, canvas pixels.")] public float prismRingExtra = 60;
         [Tooltip("Shake tier at the slam of a blast gem and of a prism (HTML S1 and S2).")] public int blastSlamShake = 1, prismSlamShake = 2;
 
         [Header("New gem (born)")]

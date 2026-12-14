@@ -45,7 +45,7 @@ namespace Heroes.Presentation
             }
             if (n == 3 && tk.threeSparks > 0)
             {
-                var sp3 = Fx.Sparks(glow, core).Count(tk.threeSparks); sp3.radius = 60; sp3.speedMin = tk.sparkSpeedMin; sp3.speedMax = tk.sparkSpeedMax * 1.2f; sp3.sizeMin = tk.sparkSizeMin; sp3.sizeMax = tk.sparkSizeMax; sp3.gravity = tk.sparkGravity; sp3.lifeMin = tk.sparkLifeMin; sp3.lifeMax = tk.sparkLifeMax;
+                var sp3 = Fx.Sparks(glow, core).Count(tk.threeSparks); sp3.radius = tk.threeSparkRadius; sp3.speedMin = tk.sparkSpeedMin; sp3.speedMax = tk.sparkSpeedMax * 1.2f; sp3.sizeMin = tk.sparkSizeMin; sp3.sizeMax = tk.sparkSizeMax; sp3.gravity = tk.sparkGravity; sp3.lifeMin = tk.sparkLifeMin; sp3.lifeMax = tk.sparkLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, sp3);
             }
             // a white outline round a big group; from a high chain every group gets one in its hot colour
@@ -141,7 +141,7 @@ namespace Heroes.Presentation
             var glow = HeroesPalette.Glow(c); var core = HeroesPalette.Core(c);
             var b = Fx.Shards(Color.Lerp(glow, Color.white, 0.3f), core).Count(count);
             float sp = 1 + tk.shardSpeedStep * speedStep, sz = tk.shardSizeStep * sizeStep;
-            b.additive = true; b.intensity = tk.shardBright; b.radius = 40;
+            b.additive = true; b.intensity = tk.shardBright; b.radius = tk.shardRadius;
             b.sizeMin = tk.shardSizeMin + sz; b.sizeMax = tk.shardSizeMax + sz;
             b.speedMin = tk.shardSpeedMin * sp; b.speedMax = tk.shardSpeedMax * sp;
             b.gravity = tk.shardGravity; b.lifeMin = tk.shardLifeMin; b.lifeMax = tk.shardLifeMax;
@@ -313,7 +313,7 @@ namespace Heroes.Presentation
                         for (int j = 0; j < 25; j++)
                         {
                             var cp = HeroesFx.Cell(j); float dist = Vector2.Distance(cp, p);
-                            CellFlash(S, cp, Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat + 0.2f, 1f), tk.b4SpokeLife + dist / tk.b4CellSweep);
+                            CellFlash(S, cp, Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat + tk.b4CellSat, 1f), tk.b4SpokeLife + dist / tk.b4CellSweep);
                         }
                         var chunks = Fx.Shards(Color.white, tk.b4Glint).Count(tk.b4Shards); chunks.radius = tk.b4ShardRadius; chunks.additive = true; chunks.intensity = tk.shardBright;
                         chunks.sizeMin = tk.blastShardSizeMin; chunks.sizeMax = tk.blastShardSizeMax; chunks.speedMax = tk.blastShardSpeed;
@@ -336,7 +336,7 @@ namespace Heroes.Presentation
                 else if (kind == 2) tint = Color.white;
                 int sparks = kind == 4 ? 0 : (i & 1) == 0 ? tk.blastPopSparks : 0;
                 // the other cells throw gem chips instead, so it stays one particle system per cell
-                var chips = kind == 4 || (i & 1) == 0 ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
+                var chips = kind == 4 || (i & 1) == 0 || count > tk.chipCellsMax ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
                 Pop(S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
             }
         }
@@ -418,7 +418,7 @@ namespace Heroes.Presentation
         static void OriginShards(Vector2 p, Color a, Color b, int count, BoardLookTuning tk)
         {
             if (count <= 0) return;
-            var sh = Fx.Shards(Color.Lerp(a, Color.white, 0.3f), b).Count(count); sh.additive = true; sh.intensity = tk.shardBright; sh.radius = 50;
+            var sh = Fx.Shards(Color.Lerp(a, Color.white, 0.3f), b).Count(count); sh.additive = true; sh.intensity = tk.shardBright; sh.radius = tk.blastShardRadius;
             sh.sizeMin = tk.blastShardSizeMin; sh.sizeMax = tk.blastShardSizeMax; sh.speedMin = tk.blastShardSpeed * 0.45f; sh.speedMax = tk.blastShardSpeed;
             Fx.Emit(FxLayer.BoardFx, p, sh);
         }

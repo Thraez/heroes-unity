@@ -149,6 +149,8 @@ namespace Heroes.Presentation
         [Tooltip("Shard size in canvas pixels; each match size step past 3 adds shardSizeStep.")] public float shardSizeMin = 14, shardSizeMax = 30, shardSizeStep = 5;
         [Tooltip("Shard speed in canvas pixels per second; each match size step past 3 and each chain step adds this share.")] public float shardSpeedMin = 380, shardSpeedMax = 950, shardSpeedStep = 0.12f;
         public float shardGravity = 1900, shardLifeMin = 0.38f, shardLifeMax = 0.7f, shardBright = 1.8f;
+        [Tooltip("Spawn circle radius of a cell's chips, canvas pixels.")] public float shardRadius = 40;
+        [Tooltip("Spawn circle radius of the match of 3 spark burst.")] public float threeSparkRadius = 60;
         [Tooltip("Spark burst at the middle of a match of 3 (bigger matches have their own burst).")] public int threeSparks = 12;
         [Tooltip("Extra swell of the pop ghost per chain step past 1 (counted up to 4 steps).")] public float chainSwell = 0.05f;
 
@@ -167,7 +169,8 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the burnt-in afterglow stays on a blasted line.")] public float afterLife = 0.6f;
         public float afterAlpha = 0.3f, afterWidth = 130, afterBright = 1.6f;
         [Tooltip("Shards thrown from the blast origin (blast gem, wide blast).")] public int b1Shards = 18, b3Shards = 28;
-        public float blastShardSizeMin = 18, blastShardSizeMax = 40, blastShardSpeed = 1300;
+        public float blastShardSizeMin = 18, blastShardSizeMax = 40, blastShardSpeed = 1300, blastShardRadius = 50;
+        [Tooltip("Blasts touching more cells than this throw no chips from the cells, so the particle systems stay under the cap.")] public int chipCellsMax = 12;
         [Tooltip("Wide blast: width of the beams on the side rows and columns.")] public float b3SideBeam = 74;
 
         [Header("Prism rays (part 9): a line from the prism to each gem it takes")]
@@ -179,8 +182,9 @@ namespace Heroes.Presentation
         [Header("Board clear, top tier (part 9)")]
         [Tooltip("Spokes that rush in to the origin before the board goes off (HTML 80 ms).")] public int b4Spokes = 8;
         public float b4SpokeFrom = 460, b4SpokeLen = 170, b4SpokeWidth = 28, b4SpokeLife = 0.09f, b4SpokeBright = 3.2f;
-        [Tooltip("Every cell lights as a rainbow square, the wave travelling out from the origin at this speed (canvas pixels per second).")] public float b4CellSweep = 2600;
+        [Tooltip("Every cell lights as a rainbow square, the wave travelling out from the origin at this speed (canvas pixels per second).")] public float b4CellSweep = 8000;
         public float b4CellSize = 196, b4CellLife = 0.28f, b4CellAlpha = 0.6f, b4CellBright = 2f;
+        [Tooltip("Extra saturation of the cell wave over the pop tint (b4TintSat).")] public float b4CellSat = 0.2f;
         public int b4Shards = 40;
         public float b4ShardRadius = 380;
 
