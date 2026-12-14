@@ -30,13 +30,13 @@ namespace Heroes.Presentation
 
         [Header("Failed swap (part 9)")]
         [Tooltip("Seconds the two gems lunge at each other.")] public float failOut = 0.08f;
-        [Tooltip("Share of a cell each gem lunges toward the other (0.2 = 40 px).")] public float failLunge = 0.2f;
+        [Tooltip("Share of a cell each gem lunges toward the other (0.28 = 56 px).")] public float failLunge = 0.28f;
         [Tooltip("Seconds of the shake back after the lunge.")] public float failBack = 0.32f;
         [Tooltip("Shake back swings per second.")] public float failHz = 6f;
         [Tooltip("How fast the shake back dies away, per second.")] public float failDecay = 11f;
-        [Tooltip("Squash along the swap line when the gems bump (0.14 = 14%).")] public float failSquash = 0.14f;
+        [Tooltip("Squash along the swap line when the gems bump (0.22 = 22%).")] public float failSquash = 0.22f;
         public Color failGlow = new Color(1f, 0.42f, 0.38f);
-        public float failGlowSize = 200, failGlowLife = 0.22f, failGlowBright = 2.4f;
+        [Tooltip("Red bump glow: size in canvas pixels, seconds, brightness. Above about 1.5 the red clips to white.")] public float failGlowSize = 260, failGlowLife = 0.22f, failGlowBright = 1.4f;
 
         [Header("New special: light gathers, then it slams in (part 9, HTML fxC_born)")]
         [Tooltip("Seconds the matched gems' light takes to pull into the new special's cell.")] public float gather = 0.12f;
@@ -69,7 +69,7 @@ namespace Heroes.Presentation
         public float popLife = 0.22f;
         public float popBright = 1.6f;
         [Tooltip("Extra scale the ghost swells by (0.35 = 35%).")] public float popSwell = 0.35f;
-        [Tooltip("How far the ghost lightens towards white (0 to 1).")] public float popWhite = 0.6f;
+        [Tooltip("How far the ghost lightens towards white (0 to 1). Keep it low so a popped gem keeps its colour.")] public float popWhite = 0.25f;
         public float popGlowSize = 220, popGlowLife = 0.2f, popGlowBright = 2.2f;
         public int popSparks = 6;
         public float sparkSpeedMin = 250, sparkSpeedMax = 700, sparkSizeMin = 8, sparkSizeMax = 16, sparkGravity = 1200;

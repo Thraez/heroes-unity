@@ -389,7 +389,8 @@ namespace Heroes.Presentation
             Fx.Glow(FxLayer.BoardFx, mid, Color.white, tk.fuseGlowSize, tk.fuseGlowLife, tk.fuseGlowBright, Pull * split);
             Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fuseRingFrom, tk.fuseRingTo, tk.fuseRingLife, tk.fuseRingBright, false, Pull * split);
             S.After(Pull * split, () => { Fx.Emit(FxLayer.BoardFx, mid, Fx.Glints(Color.white, tk.fuseGlint)); S.Shake(2); }, true);
-            if (!string.IsNullOrEmpty(what)) S.After(tk.fuseNameDelay, () => fx.Numbers.Stamp(what + "!", mid + tk.fuseNameOffset, Color.white, tk.fuseNameSize, tk.fuseNameLife), true);
+            // prism + prism is the board clear, which shows its own single name
+            if (!string.IsNullOrEmpty(what) && !what.StartsWith("Prism + prism")) S.After(tk.fuseNameDelay, () => fx.Numbers.Stamp(what + "!", mid + tk.fuseNameOffset, Color.white, tk.fuseNameSize, tk.fuseNameLife), true);
         }
 
         public void Shuffle()
