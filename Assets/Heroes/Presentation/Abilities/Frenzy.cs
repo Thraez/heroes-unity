@@ -8,10 +8,12 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// frenzy (Sola Brightstep, Quickstep). Storyboard section 7, FAST column, airy not heavy: two gold ribbons whirl
     /// round her card while stuttering afterimages of the card blur sideways, and the world drains of colour. At the cut
-    /// golden speed lines start streaking across the board and a clock ring of 24 beads winds itself round the board.
-    /// Impact: time stops. A white pop and a one-beat gold frame on the boss, the boss holds as a pale frozen silhouette,
-    /// the clock hand sweeps one full turn and stops at twelve, every bead flares, and each standing card throws gold
-    /// afterimages to the side (they move free now). S2, H1. Colour seeps back over the aftermath.
+    /// the colour comes back, a burst of sun rays fires from her card and three ribbons (gold, coral, amber) sweep across
+    /// the board and wrap its edge, while a clock ring of 24 beads winds itself round the board (FrenzySig, part 9 H4).
+    /// Impact: time stops. A one-beat gold frame on the boss, the boss holds as a pale frozen silhouette, her painted
+    /// clock plate slams over the board and stops, the clock hand sweeps one full turn and stops at twelve, every bead
+    /// flares, a wave of glints runs over the gems, and each standing card throws gold afterimages to the side. S4, H1.
+    /// Then the Rush rim takes over the board edge for as long as Rush lasts (FrenzySig.StartRim).
     /// </summary>
     public sealed class Frenzy : AbilityFx
     {
@@ -54,16 +56,18 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<FrenzyTuning>.I; Color Gold = u.gold, Pale = u.pale;
             // the world drains of colour into the stop, then seeps back
-            if (!s.impacted) s.S.saturationHold = u.drainBefore * s.Win(0.15f, 0.6f);
+            // the drain lifts at the release, so the gold payoff is not greyed by the post effect
+            if (!s.impacted) s.S.saturationHold = u.drainBefore * s.Win(0.15f, 0.6f) * (1 - s.Win(0.62f, 0.7f));
             else s.S.saturationHold = s.t < 1.28f ? u.drainAfter * (1 - Ease.InOutSine(Mathf.Clamp01(s.SinceImpact / 0.35f))) : 0;
             if (s.t >= 0.12f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.goldFill, s.Win(0.12f, 0.45f));
 
             if (s.At(0.62f, "release"))
             {
-                Fx.Glow(FxLayer.Impact, s.CardTop, Pale, u.releaseGlowSize, 0.2f, 3f);
+                Fx.Glow(FxLayer.Impact, s.CardTop, u.amber, u.releaseGlowSize, 0.2f, 3f);
                 Fx.Ring(FxLayer.Impact, s.CardTop, Gold, u.releaseRingFrom, u.releaseRingTo, 0.25f, 3f, true);
+                FrenzySig.SunBurst(s, s.CardTop);
+                FrenzySig.Ribbons(s, s.CardTop);
                 BuildClock(s);
-                BuildSpeedLines(s);
             }
         }
 
@@ -96,36 +100,15 @@ namespace Heroes.Presentation.Abilities
             }, 0, true));
         }
 
-        void BuildSpeedLines(CineShot s)
-        {
-            var u = Tuning<FrenzyTuning>.I; Color Gold = u.gold, Pale = u.pale;
-            // gold streaks racing across the board right to left, each looping, till the aftermath ends
-            for (int i = 0; i < u.lineCount; i++)
-            {
-                float y = u.lineStartY + i * u.lineGap + Fx.Rand(-u.lineJitter, u.lineJitter);
-                float spd = Fx.Rand(u.lineSpeedMin, u.lineSpeedMax), len = Fx.Rand(u.lineLenMin, u.lineLenMax), ph = Fx.Rand(0, 1);
-                s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), new Vector2(u.lineStartX, y), new Vector2(len, u.lineWidth), Fx.Hdr(Gold, 0), FxMat.Add(2.4f), 9f, (it, p) =>
-                {
-                    float run = (s.t - 0.62f) * spd / u.lineTrack + ph;                // laps of a 1600 px track
-                    float x = u.lineStartX - (run - Mathf.Floor(run)) * u.lineTrack;
-                    it.rt.anchoredPosition = new Vector2(x, y);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, 180);              // tip leading to the left
-                    float on = s.Win(0.62f, 0.7f) * (1 - s.Win(1.1f, 1.28f));
-                    float stop = s.impacted ? 1 + 1.2f * (1 - Mathf.Clamp01(s.SinceImpact / 0.2f)) : 1;
-                    it.img.color = Fx.Hdr(Color.Lerp(Gold, Pale, u.lineTint), on * u.lineAlpha * Mathf.Min(1.4f, stop));
-                }, 0, true));
-            }
-        }
-
         public override void Impact(CineShot s, GameEvent sp)
         {
             var u = Tuning<FrenzyTuning>.I; Color Gold = u.gold, Pale = u.pale;
             Color Frost = u.frost; Vector2 BoardC = u.boardCentre; float ClockR = u.clockRadius;
             var at = s.Boss;
-            // time stops: white pop, a gold beat on the boss, then the boss holds as a pale frozen silhouette
-            Fx.Flash(Pale, 0.3f, 0.12f);
+            // time stops: a gold beat on the boss, then the boss holds as a pale frozen silhouette (no full-screen flash:
+            // the impact frame is the only one, part 9 rule)
             Fx.ImpactFrame(u.goldFill, at, Pale, s.BossTargets, 1, false, 0.6f, kit: true);
-            s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.6f);
+            s.S.Shake(u.impactShake, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.6f);
             Fx.Ring(FxLayer.Impact, at, Pale, u.impactRingFrom, u.impactRingTo, 0.35f, 3f, true);
             Fx.Glow(FxLayer.Impact, at, Gold, u.impactGlowSize, 0.3f, 2.5f);
             var targets = s.BossTargets;
@@ -149,6 +132,11 @@ namespace Heroes.Presentation.Abilities
             }, 0, true));
             Fx.Glow(FxLayer.Impact, BoardC, Pale, u.handGlowSize, 0.3f, 3f);
             Fx.Ring(FxLayer.Impact, BoardC, Gold, ClockR * u.handRingFrom, ClockR * u.handRingTo, 0.35f, 2.2f, true);
+
+            // the signature: her painted clock stops over the board, the gems glint, and the Rush rim takes the board edge
+            FrenzySig.Plate(s);
+            FrenzySig.Glints(s, s.CardTop);
+            FrenzySig.StartRim(s.fx, s.slot, s.preview);
 
             // the star: every standing card throws gold afterimages, free to move
             var g = s.G;
