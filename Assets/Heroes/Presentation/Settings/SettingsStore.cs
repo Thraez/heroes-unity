@@ -16,15 +16,17 @@ namespace Heroes.Presentation
     /// <summary>
     /// The live setting values. Saved in PlayerPrefs under the HTML key names: heroes.lab (JSON: the Lab switch keys plus level
     /// and rank), heroes.gate, heroes.fastfx, heroes.best, heroes.feats, and for the Unity side heroes.contracts, heroes.boss,
-    /// heroes.team, heroes.reducedmotion, heroes.mode, heroes.timedbutton. A missing key falls back to HeroesSettings.
+    /// heroes.team, heroes.reducedmotion, heroes.mode, heroes.timedbutton, heroes.sound, heroes.soundvolume, heroes.music, heroes.musicvolume. A missing key falls back to HeroesSettings.
     /// Keys given to the getters and setters are the SettingInfo keys (gate, fastfx, shapes, level, boss, ...).
     /// </summary>
     public sealed class SettingsStore
     {
         public const string PrefLab = "heroes.lab", PrefGate = "heroes.gate", PrefFastFx = "heroes.fastfx", PrefBest = "heroes.best", PrefFeats = "heroes.feats",
             PrefContracts = "heroes.contracts", PrefBoss = "heroes.boss", PrefTeam = "heroes.team", PrefReducedMotion = "heroes.reducedmotion",
-            PrefMode = "heroes.mode", PrefTimedButton = "heroes.timedbutton";
-        public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton };
+            PrefMode = "heroes.mode", PrefTimedButton = "heroes.timedbutton",
+            PrefSound = "heroes.sound", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume";
+        public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton,
+            PrefSound, PrefSoundVolume, PrefMusic, PrefMusicVolume };
 
         static SettingsStore instance;
         /// <summary>The shared store, loaded on first use.</summary>
@@ -153,6 +155,8 @@ namespace Heroes.Presentation
             Put(PrefLab, lab);
             Put(PrefGate, GetBool(HeroesSettings.Gate)); Put(PrefFastFx, GetBool(HeroesSettings.FastFx));
             Put(PrefReducedMotion, GetBool(HeroesSettings.ReducedMotion)); Put(PrefTimedButton, GetBool(HeroesSettings.TimedButton));
+            Put(PrefSound, GetBool(HeroesSettings.Sound)); Put(PrefSoundVolume, GetInt(HeroesSettings.SoundVolume));
+            Put(PrefMusic, GetBool(HeroesSettings.Music)); Put(PrefMusicVolume, GetInt(HeroesSettings.MusicVolume));
             var con = new List<object>(); foreach (var c in Contracts()) con.Add(c);
             Put(PrefContracts, con);
             Put(PrefBoss, GetString(HeroesSettings.Boss)); Put(PrefMode, GetString(HeroesSettings.Mode));
@@ -181,6 +185,10 @@ namespace Heroes.Presentation
             if (Get(PrefFastFx) is bool f) bools[HeroesSettings.FastFx] = f;
             if (Get(PrefReducedMotion) is bool rm) bools[HeroesSettings.ReducedMotion] = rm;
             if (Get(PrefTimedButton) is bool tb) bools[HeroesSettings.TimedButton] = tb;
+            if (Get(PrefSound) is bool so) bools[HeroesSettings.Sound] = so;
+            if (Get(PrefMusic) is bool mu) bools[HeroesSettings.Music] = mu;
+            if (Get(PrefSoundVolume) is double sv) ints[HeroesSettings.SoundVolume] = Clamp(HeroesSettings.SoundVolume, (int)Math.Round(sv));
+            if (Get(PrefMusicVolume) is double mv) ints[HeroesSettings.MusicVolume] = Clamp(HeroesSettings.MusicVolume, (int)Math.Round(mv));
             foreach (var c in Data.Contracts) bools[c.Key] = false;
             if (Get(PrefContracts) is List<object> con) { int n = 0; foreach (var o in con) if (o is string s && IsContract(s) && n++ < Data.ConMax) bools[s] = true; }
             if (Get(PrefBoss) is string bs && Array.IndexOf(Defaults.Info(HeroesSettings.Boss).choices ?? new string[0], bs) >= 0) strings[HeroesSettings.Boss] = bs;
