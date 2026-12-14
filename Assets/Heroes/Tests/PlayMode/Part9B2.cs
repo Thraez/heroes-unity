@@ -86,12 +86,12 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        // slash: just after the impact frame: the cut on the card with spikes, the column smear fading, the glaze
+        // slash: after the impact frame and the H3 hit-stop (land 0.26 + 0.09): the cut on the card with spikes, the column smear fading, the glaze
         [UnityTest]
         public IEnumerator Slash()
         {
             yield return Fresh();
-            yield return Attack("slash", 3, new[] { 0.32f }, new[] { "p9_b2_slash_cut" });
+            yield return Attack("slash", 3, new[] { 0.38f }, new[] { "p9_b2_slash_cut" });
             Assert.Pass();
         }
 
@@ -104,13 +104,13 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        // Whiteout: the wind-up (blizzard plate sliding in, the giant lance formed on the crown, the figure veiled in frost),
-        // then the hit after the impact frames (spikes, rings, the plate at its peak, the wake)
+        // Whiteout: the wind-up (blizzard plate sliding in, the giant lance formed beside the helm, the figure veiled in frost);
+        // then the hit after the impact frames and the H4 hit-stop (land 0.5 + 0.12): spikes, rings, the fading plate, the wake
         [UnityTest]
         public IEnumerator Whiteout()
         {
             yield return Fresh();
-            yield return Attack("mega", 3, new[] { 0.3f, 0.6f }, new[] { "p9_b2_whiteout_windup", "p9_b2_whiteout_hit" });
+            yield return Attack("mega", 3, new[] { 0.3f, 0.68f }, new[] { "p9_b2_whiteout_windup", "p9_b2_whiteout_hit" });
             Assert.Pass();
         }
 

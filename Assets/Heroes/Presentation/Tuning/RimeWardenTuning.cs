@@ -69,9 +69,9 @@ namespace Heroes.Presentation
 
         [Header("Part 9: wind-up on the figure")]
         [Tooltip("Strength of the frost veil laid over the whole figure at the peak of a plain attack's wind-up, 0 to 1.")]
-        [Range(0, 1)] public float rimPeak = 0.45f;
+        [Range(0, 1)] public float rimPeak = 0.32f;
         [Tooltip("Strength of the frost veil at the peak of the Whiteout wind-up, 0 to 1.")]
-        [Range(0, 1)] public float rimPeakMega = 0.7f;
+        [Range(0, 1)] public float rimPeakMega = 0.5f;
         [Tooltip("Size in body pixels of the gather glow on the attack's landmark (crown tip, hands, blade or feet).")] public float gatherGlow = 200;
         [Tooltip("Size in body pixels of the spinning flake star on the crown tip or the hands.")] public float gatherStar = 120;
         [Tooltip("Strength of the gather glow while the marker is locked, before the attack fires, 0 to 1.")]
@@ -83,7 +83,7 @@ namespace Heroes.Presentation
         [Tooltip("Width and length of the blue halo behind the lance, as multiples of the lance size.")] public Vector2 lanceHalo = new Vector2(3.4f, 1.15f);
         [Tooltip("Canvas pixels from the crown tip to where the lance hangs while it forms and turns to aim; x goes toward the target's side, so it hangs beside the helm and stays on screen.")] public Vector2 lanceFrom = new Vector2(110, 0);
         [Tooltip("Puffs of frost the lance sheds along its path; they drift and fade after it passes.")] public int lanceWakePuffs = 4;
-        [Tooltip("Ice spikes that burst out of the struck card.")] public int strikeSpikes = 6;
+        [Tooltip("Ice spikes that burst out of the struck card (rooted 60 px below its top, so they stay off the board).")] public int strikeSpikes = 6;
         [Tooltip("Shortest and longest strike spike in canvas pixels.")] public Vector2 strikeSpikeLen = new Vector2(100, 170);
         [Tooltip("Width of a strike spike in canvas pixels.")] public float strikeSpikeW = 32;
         [Tooltip("Seconds the strike spikes stay before they melt away.")] public float strikeSpikeLife = 0.55f;
@@ -148,7 +148,7 @@ namespace Heroes.Presentation
         [Tooltip("Ice spikes that burst out of the card the Whiteout hits.")] public int megaSpikes = 9;
         [Tooltip("Shortest and longest Whiteout spike in canvas pixels.")] public Vector2 megaSpikeLen = new Vector2(170, 300);
         [Tooltip("Width of a Whiteout spike in canvas pixels.")] public float megaSpikeW = 54;
-        [Tooltip("Seconds the Whiteout spikes stay before they shatter.")] public float megaSpikeLife = 0.8f;
+        [Tooltip("Seconds the Whiteout spikes stay before they shatter.")] public float megaSpikeLife = 0.6f;
         [Tooltip("Width of the frost wake the giant lance leaves in canvas pixels.")] public float wakeWidth = 130;
         [Tooltip("Seconds the frost wake lingers after the hit.")] public float wakeLinger = 0.35f;
         [Tooltip("Strength of the frost wake over the board, 0 to 1.")]
