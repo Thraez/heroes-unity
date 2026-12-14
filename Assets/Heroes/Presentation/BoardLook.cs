@@ -40,7 +40,7 @@ namespace Heroes.Presentation
             {
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), mid) / 200f * tk.matchStagger;
                 var chips = ShardBurst(c, shards, size, size + steps, tk);
-                Pop(S, cells[i], c, d, heat, 0, swell, null, chips);
+                Pop(b, S, cells[i], c, d, heat, 0, swell, null, chips, chain >= tk.outlineChainAt);
                 if (n == 3) Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), hot, tk.threeRingFrom, tk.threeRingTo, tk.threeRingLife, tk.threeRingBright + heat, true, d);
             }
             if (n == 3 && tk.threeSparks > 0)
@@ -61,7 +61,7 @@ namespace Heroes.Presentation
                 if (fx.Numbers != null)
                 {
                     var at = HeroesFx.Cell(cells[0]) + new Vector2(0, tk.tagLift);
-                    if (alive) fx.Numbers.Pop(tag, at, tagCol, tk.tagSize, tk.tagLife, tk.tagRise, tk.tagPop, FxLayer.Numbers, 0, tk.labelEdge, tk.tagOutline);
+                    if (alive) EdgedLabel(fx, tag, at, tagCol, tk.tagSize, tk.tagLife, tk.tagRise, tk.tagPop, tk.labelEdge, tk.tagEdgePx, tk.tagOutline);
                     else fx.Numbers.Pop(tag, at, tagCol, tk.tagSize, tk.tagLife, tk.tagRise, tk.tagPop, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
                 }
             }
@@ -104,27 +104,30 @@ namespace Heroes.Presentation
         /// One cleared gem: a copy of its sprite swells and fades while a lit silhouette of it flashes over the top, a
         /// soft core glow and a few sparks. <paramref name="heat"/> 0..1 whitens the flash (chain escalation).
         /// </summary>
-        static void Pop(FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null)
+        static void Pop(BoardFx b, FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null, bool hot = false)
         {
             if (j < 0 || j >= 25 || c < 0 || c > 4) return;
             var tk = Tuning<BoardLookTuning>.I;
             var GemSize = new Vector2(tk.gemSize, tk.gemSize);
             var at = HeroesFx.Cell(j); var sp = Gem(c, 0);
             // the board cleared the gem already: hold a still copy until the wave reaches it
-            if (delay > tk.holdMin) S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Color.white, FxMat.Alpha(1f), delay); var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
-            var flash = tint ?? Color.Lerp(glow, Color.white, tk.flashWhite + tk.flashHeat * heat);
-            float flashSwell = tk.flashSwell, flashAlpha = tk.flashAlpha, flashBump = tk.flashBump;
-            S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Color.white, FxMat.Alpha(1f), tk.ghostLife, (it, p) =>
+            if (delay > tk.holdMin) b.NotePop(j, S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Color.white, FxMat.Alpha(1f), delay)); var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
+            // the flash: a silhouette of the gem drawn over it in its own core colour (or the tint), so it keeps its
+            // colour; only a hot chain (4 and up) gets the added white flash that blooms
+            var flash = hot ? Color.Lerp(glow, Color.white, tk.flashWhite + tk.flashHeat * heat) : tint ?? core;
+            float flashSwell = tk.flashSwell, flashAlpha = hot ? tk.flashAlpha : tk.flashSoftAlpha, flashBump = tk.flashBump, ghostA = tk.ghostAlpha;
+            b.NotePop(j, S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Color.white, FxMat.Alpha(1f), tk.ghostLife, (it, p) =>
             {
                 it.rt.localScale = Vector3.one * (1 + swell * Ease.OutCubic(p));
-                it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(p));
-            }, delay);
-            S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Fx.Hdr(flash, 0), FxMat.Silhouette(tk.flashBright + heat, true), tk.flashLife, (it, p) =>
+                it.img.color = new Color(1, 1, 1, ghostA * (1 - Ease.InQuad(p)));
+            }, delay));
+            var flashMat = hot ? FxMat.Silhouette(tk.flashBright + heat, true) : FxMat.Silhouette(tk.flashSoftBright, false);
+            b.NotePop(j, S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Fx.Hdr(flash, 0), flashMat, tk.flashLife, (it, p) =>
             {
                 it.rt.localScale = Vector3.one * (1 + swell * flashSwell * Ease.OutCubic(p));
                 it.img.color = Fx.Hdr(flash, flashAlpha * Ease.Bump(p, flashBump));
-            }, delay);
-            Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize + tk.popGlowHeat * heat, tk.popGlowLife, tk.popGlowBright + tk.popGlowBrightHeat * heat, delay);
+            }, delay));
+            b.NotePop(j, Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize + tk.popGlowHeat * heat, tk.popGlowLife, tk.popGlowBright + tk.popGlowBrightHeat * heat, delay));
             if (chips != null)
             {
                 // one particle system per cell: the gem chips take the place of the sparks
@@ -251,12 +254,15 @@ namespace Heroes.Presentation
                         Fx.Ring(FxLayer.BoardFx, p, col, tk.b1RingFrom, tk.b1RingTo, tk.b1RingLife, tk.b1RingBright);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), col, tk.b1Beam);
                         // weight: a soft band of light along the row and column, a burnt-in afterglow, chunks thrown from the origin
-                        Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2((BoardR - BoardL) * 0.75f, tk.b1BandWidth), true, tk.b1BandColour, tk.b1BandAlpha);
-                        Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b1BandWidth, (BoardT - BoardB) * 0.75f), false, tk.b1BandColour, tk.b1BandAlpha);   // the band opens to 1.4 times this, about the board
+                        // warm bands drawn over the board (not added), so they stay orange instead of going white
+                        Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2((BoardR - BoardL) * 0.75f, tk.b1BandWidth), true, tk.b1BandColour, tk.b1BandAlpha, true);
+                        Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b1BandWidth, (BoardT - BoardB) * 0.75f), false, tk.b1BandColour, tk.b1BandAlpha, true);   // the band opens to 1.4 times this, about the board
                         Afterglow(S, p, true, col); Afterglow(S, p, false, col);
                         OriginShards(p, col, kg, tk.b1Shards, tk);
                         S.Shake(tk.b1Shake); S.HitStop(tk.b1Stop);
-                        Stamp(fx, p, "Blast!", col, tk.b1StampLift);
+                        // the name in gold with a dark edge on the Numbers layer, clear of the origin's ghost
+                        var dn1 = Tuning<DamageNumbersTuning>.I;
+                        EdgedLabel(fx, "Blast!", p + new Vector2(0, tk.b1StampLift), tk.b1LabelColour, tk.b1LabelSize, tk.stampLife, dn1.stampRise, dn1.stampPopFrom, tk.labelEdge, tk.b1LabelEdgePx, tk.tagOutline);
                         break;
                     }
                 case 3:
@@ -285,20 +291,23 @@ namespace Heroes.Presentation
                 case 2:
                     {
                         // prism: a white-rainbow burst at the prism, then a quick ray to each gem of colour k
-                        Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b2GlowSize, tk.b2GlowLife, tk.b2GlowBright, 0, tk.b2GlowDelay);
+                        // the centre glow and flare in the colour the prism eats, kept low so they do not clip to white
+                        Fx.Glow(FxLayer.BoardFx, p, kg, tk.b2GlowSize, tk.b2GlowLife, tk.b2GlowBright, 0, tk.b2GlowDelay);
                         for (int r = 0; r < 3; r++) Fx.Ring(FxLayer.BoardFx, p, Color.HSVToRGB(r / 3f, tk.b2RingSat, 1f), tk.b2RingFrom, tk.b2RingTo + tk.b2RingStep * r, tk.b2RingLife, tk.b2RingBright, true, r * tk.b2RingGap);
-                        Flare(S, p, Color.white, tk.b2FlareSize, tk.b2FlareLife, tk.b2FlareBright);
+                        Flare(S, p, kg, tk.b2FlareSize, tk.b2FlareLife, tk.b2FlareBright);
                         for (int i = 0; i < count; i++)
                         {
                             int j = cells[i]; var to = HeroesFx.Cell(j);
                             float t = Mathf.Min(MaxStagger, tk.b2RayBase + Vector2.Distance(to, p) / tk.prismRayDivisor);
                             // each ray in the colour of the gem it takes (b2RayMix below 1 leans it to a pastel rainbow)
-                            var gc = HeroesPalette.Glow(ks != null && i < ks.Count ? ks[i] : k);
+                            int gk = Mathf.Clamp(ks != null && i < ks.Count ? ks[i] : k, 0, 4);
+                            var gc = HeroesPalette.Glow(gk);
                             var hue = Color.HSVToRGB(Mathf.Repeat(i / (float)Mathf.Max(1, count) + 0.05f, 1), tk.b2RaySat, 1f);
                             var rc = Color.Lerp(hue, gc, tk.b2RayMix);
+                            var body = Color.Lerp(hue, HeroesPalette.Core(gk), tk.b2RayMix);
                             Fx.Bolt(FxLayer.Travel, p, to, rc, t, tk.b2RayWidth, 0, null, FxShape.Star, tk.b2RayBright, 5, 0, false);
                             // the ray stays drawn from the prism to the gem for a moment once it lands, with a small ring there
-                            Ray(S, p, to, rc, t);
+                            Ray(S, p, to, rc, body, t);
                             Fx.Ring(FxLayer.BoardFx, to, rc, tk.rayRingFrom, tk.rayRingTo, tk.rayRingLife, tk.rayRingBright, true, t);
                         }
                         OriginShards(p, kg, HeroesPalette.Core(k), tk.prismShards, tk);
@@ -312,8 +321,11 @@ namespace Heroes.Presentation
                         Fx.Glow(FxLayer.BoardFx, new Vector2((BoardL + BoardR) / 2, (BoardB + BoardT) / 2), Color.white, tk.b4WashSize, tk.b4WashLife, tk.b4WashBright, 0, tk.b4WashDelay);
                         Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b4GlowSize, tk.b4GlowLife, tk.b4GlowBright, 0, tk.b4GlowDelay);
                         Flare(S, p, Color.white, tk.b4FlareSize, tk.b4FlareLife, tk.b4FlareBright);
-                        Fx.Ring(FxLayer.BoardFx, p, Color.white, tk.b4RingFrom, tk.b4RingTo, tk.b4RingLife, tk.b4RingBright);
-                        for (int r = 0; r < 3; r++) Fx.Ring(FxLayer.BoardFx, p, Color.HSVToRGB(r / 3f + tk.b4Ring2Hue, tk.b4Ring2Sat, 1f), tk.b4Ring2From, tk.b4Ring2To + tk.b4Ring2Step * r, tk.b4Ring2Life, tk.b4Ring2Bright, true, tk.b4Ring2Delay + r * tk.b4Ring2Gap);
+                        // gold line rings drawn over the board (not added, so they stay gold), from the board centre so a
+                        // 560 px ring stays between the boss panel and the hero names
+                        var mid4 = new Vector2((BoardL + BoardR) / 2, (BoardB + BoardT) / 2);
+                        LineRing(S, FxLayer.BoardFx, mid4, tk.b4RingColour, tk.b4RingFrom, Mathf.Min(tk.b4RingTo, tk.b4RingMax), tk.b4RingWidth, tk.b4RingLife, tk.b4RingAlpha, 0, false, FxMat.Alpha(tk.b4RingBright));
+                        for (int r = 0; r < 3; r++) LineRing(S, FxLayer.BoardFx, mid4, tk.b4RingColour, tk.b4Ring2From, Mathf.Min(tk.b4Ring2To + tk.b4Ring2Step * r, tk.b4RingMax), tk.b4RingWidth, tk.b4Ring2Life, tk.b4RingAlpha, tk.b4Ring2Delay + r * tk.b4Ring2Gap, false, FxMat.Alpha(tk.b4Ring2Bright));
                         var burst = Fx.Glints(Color.white, tk.b4Glint).Count(tk.b4Glints); burst.radius = tk.b4GlintRadius; burst.speedMax = tk.b4GlintSpeed;
                         Fx.Emit(FxLayer.BoardFx, p, burst);
                         // top tier: spokes rush in to the origin, then every cell lights in a rainbow wave and the board throws chunks
@@ -329,11 +341,13 @@ namespace Heroes.Presentation
                         S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
                         S.Shake(tk.b4Shake); S.HitStop(tk.b4Stop); S.PostPulse(tk.b4Pulse);
                         Frame(fx, p, Color.white, 2);
-                        // one name for the whole move, gold at the board centre (the fusion skips its own name for prism + prism)
+                        // one name for the whole move, gold at the board centre (the fusion skips its own name for prism + prism):
+                        // a dark plate behind it and a solid dark edge, so it holds over the white of the board
                         if (fx.Numbers != null)
                         {
                             var dn = Tuning<DamageNumbersTuning>.I;
-                            fx.Numbers.Pop("BOARD CLEAR", centre, tk.b4LabelColour, tk.b4LabelSize, tk.b4LabelLife, dn.stampRise, dn.stampPopFrom, FxLayer.Numbers, 0, tk.labelEdge, tk.b4LabelOutline);
+                            Plate(S, centre, tk.b4PlateSize, tk.b4PlateColour, tk.b4LabelLife, dn.stampRise, dn);
+                            EdgedLabel(fx, "BOARD CLEAR", centre, tk.b4LabelColour, tk.b4LabelSize, tk.b4LabelLife, dn.stampRise, dn.stampPopFrom, tk.b4LabelEdge, tk.b4LabelEdgePx, tk.b4LabelOutline);
                         }
                         break;
                     }
@@ -350,7 +364,7 @@ namespace Heroes.Presentation
                 int sparks = kind == 4 ? 0 : (i & 1) == 0 ? tk.blastPopSparks : 0;
                 // the other cells throw gem chips instead, so it stays one particle system per cell
                 var chips = kind == 4 || (i & 1) == 0 || count > tk.chipCellsMax ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
-                Pop(S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
+                Pop(b, S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
             }
         }
 
@@ -400,12 +414,17 @@ namespace Heroes.Presentation
             });
         }
 
-        /// <summary>A soft wide band across the board (the wide cross), opening along its long axis.</summary>
-        static void Band(FxStage S, Vector2 centre, Vector2 size, bool horizontal, Color col, float alphaOverride = -1)
+        /// <summary>
+        /// A band across the board, opening along its long axis: a soft added glow (the wide cross), or with
+        /// <paramref name="solid"/> a flat band drawn over the board at its full width in pixels (the blast gem), so its colour holds.
+        /// </summary>
+        static void Band(FxStage S, Vector2 centre, Vector2 size, bool horizontal, Color col, float alphaOverride = -1, bool solid = false)
         {
             var tk = Tuning<BoardLookTuning>.I;
             float open = tk.bandOpen, stretch = tk.bandStretch, narrow = tk.bandNarrow, alpha = alphaOverride >= 0 ? alphaOverride : tk.bandAlpha;
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), centre, size, Fx.Hdr(col, 0), FxMat.Add(tk.bandBright), tk.bandLife, (it, p) =>
+            // the square texture fills 0.9 of its quad, so the cross axis is grown to show the asked width
+            if (solid) size = horizontal ? new Vector2(size.x, size.y / 0.9f) : new Vector2(size.x / 0.9f, size.y);
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(solid ? FxShape.Square : FxShape.Glow), centre, size, Fx.Hdr(col, 0), solid ? FxMat.Alpha(1f) : FxMat.Add(tk.bandBright), tk.bandLife, (it, p) =>
             {
                 float g = Ease.OutCubic(Mathf.Clamp01(p / open));
                 it.rt.sizeDelta = horizontal ? new Vector2(size.x * g * stretch, size.y * (1 - narrow * p)) : new Vector2(size.x * (1 - narrow * p), size.y * g * stretch);
@@ -438,20 +457,23 @@ namespace Heroes.Presentation
             Fx.Emit(FxLayer.BoardFx, p, sh);
         }
 
-        /// <summary>A prism ray drawn as a straight line from the prism to a gem, appearing as its bolt lands, holding, then fading.</summary>
-        static void Ray(FxStage S, Vector2 from, Vector2 to, Color col, float delay)
+        /// <summary>
+        /// A prism ray drawn as a straight line from the prism to a gem, appearing as its bolt lands, holding, then fading:
+        /// a body in the gem's core colour drawn over the board (not added, so it keeps its colour) and a thin added core.
+        /// </summary>
+        static void Ray(FxStage S, Vector2 from, Vector2 to, Color col, Color bodyCol, float delay)
         {
             var tk = Tuning<BoardLookTuning>.I;
             var d = to - from; float len = d.magnitude; if (len < 1) return;
-            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, life = tk.rayLife, hold = tk.rayHold / Mathf.Max(0.01f, life);
+            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, life = tk.rayLife, hold = tk.rayHold / Mathf.Max(0.01f, life), bodyA = tk.rayBodyAlpha;
             var tex = FxTex.Get(FxShape.Dot); var coreCol = Color.Lerp(col, Color.white, tk.rayCoreWhite);
             for (int layer = 0; layer < 2; layer++)
             {
                 bool core = layer == 1; float w = core ? tk.rayCore : tk.rayWidth;
-                var it0 = S.Sprite(FxLayer.Travel, tex, (from + to) / 2, new Vector2(len + 20, w), Fx.Hdr(col, 0), FxMat.Add(core ? tk.rayCoreBright : tk.rayBright), life, (it, p) =>
+                var it0 = S.Sprite(FxLayer.Travel, tex, (from + to) / 2, new Vector2(len + 20, w), Fx.Hdr(core ? coreCol : bodyCol, 0), core ? FxMat.Add(tk.rayCoreBright) : FxMat.Alpha(tk.rayBright), life, (it, p) =>
                 {
                     float k = p < hold ? 1 : 1 - Ease.InQuad((p - hold) / (1 - hold));
-                    it.img.color = Fx.Hdr(core ? coreCol : col, k);
+                    it.img.color = core ? Fx.Hdr(coreCol, k) : Fx.Hdr(bodyCol, bodyA * k);
                     it.rt.sizeDelta = new Vector2(len + 20, w * (0.6f + 0.4f * k));
                 }, delay);
                 it0.rt.localRotation = Quaternion.Euler(0, 0, ang);
@@ -645,6 +667,71 @@ namespace Heroes.Presentation
         public static Sprite Gem(int c, int sg) => BoardLookGems.Get(c, sg);
 
         // ================================================================== helpers
+
+        /// <summary>
+        /// A label with a solid dark edge: eight copies in <paramref name="edge"/> offset <paramref name="edgePx"/> canvas
+        /// pixels round it, then the label on top, all on the Numbers layer so no board effect covers them.
+        /// </summary>
+        static void EdgedLabel(HeroesFx fx, string text, Vector2 at, Color col, float size, float life, float rise, float popFrom, Color edge, float edgePx, float outlineW)
+        {
+            if (fx == null || fx.Numbers == null) return;
+            if (edgePx > 0)
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i * Mathf.PI / 4;
+                    fx.Numbers.Pop(text, at + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * edgePx, edge, size, life, rise, popFrom, FxLayer.Numbers, 0, edge, outlineW);
+                }
+            fx.Numbers.Pop(text, at, col, size, life, rise, popFrom, FxLayer.Numbers, 0, edge, outlineW);
+        }
+
+        /// <summary>A dark plate on the Numbers layer behind a label, rising and fading with it (DamageNumbers.Pop timing).</summary>
+        static void Plate(FxStage S, Vector2 at, Vector2 size, Color col, float life, float rise, DamageNumbersTuning dn)
+        {
+            if (S == null) return;
+            float hold = Mathf.Max(dn.minHold, life - dn.fadeTime), a0 = col.a;
+            // the square texture fills 0.9 of its quad
+            S.Sprite(FxLayer.Numbers, FxTex.Get(FxShape.Square), at, size / 0.9f, col, FxMat.Alpha(1f), life, (it, p) =>
+            {
+                float out01 = Mathf.Clamp01((it.age - hold) / Mathf.Max(0.01f, life - hold));
+                it.rt.anchoredPosition = at + new Vector2(0, rise * Ease.OutQuad(out01));
+                it.img.color = Fx.Hdr(col, a0 * (1 - out01));
+            }, 0, true);
+        }
+
+        /// <summary>
+        /// A ring drawn as a line of short straight pieces, <paramref name="width"/> canvas pixels wide whatever its radius,
+        /// growing from r0 to r1 and fading from <paramref name="alpha"/>. Alpha blended unless <paramref name="mat"/> says otherwise.
+        /// </summary>
+        internal static FxItem LineRing(FxStage S, FxLayer layer, Vector2 at, Color col, float r0, float r1, float width, float life, float alpha, float delay = 0, bool real = false, Material mat = null)
+        {
+            if (S == null) return null;
+            int n = Mathf.Clamp(Mathf.CeilToInt(2 * Mathf.PI * Mathf.Max(r0, r1) / 40f), 16, 96);
+            var g = S.Group(layer, at, life, null, delay, real);
+            var segs = new UnityEngine.UI.Image[n]; var tex = FxTex.Get(FxShape.Square); var m = mat != null ? mat : FxMat.Alpha(1f);
+            for (int i = 0; i < n; i++)
+            {
+                var o = new GameObject("ring", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+                var r = (RectTransform)o.transform; r.SetParent(g.rt, false);
+                var im = o.GetComponent<UnityEngine.UI.Image>(); im.sprite = tex; im.material = m; im.raycastTarget = false; im.color = Fx.Hdr(col, 0);
+                r.localRotation = Quaternion.Euler(0, 0, i * 360f / n + 90);
+                segs[i] = im;
+            }
+            g.tick = (it, p) =>
+            {
+                float rad = Mathf.Lerp(r0, r1, Ease.OutCubic(p)), a = alpha * (1 - Ease.InQuad(p));
+                // each piece is one chord of the circle plus a pixel; the square texture fills 0.9 of its quad
+                float chord = 2 * rad * Mathf.Sin(Mathf.PI / n) + 1;
+                for (int i = 0; i < n; i++)
+                {
+                    float ang = i * 2 * Mathf.PI / n;
+                    var r = segs[i].rectTransform;
+                    r.anchoredPosition = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * rad;
+                    r.sizeDelta = new Vector2(chord / 0.9f, width / 0.9f);
+                    segs[i].color = Fx.Hdr(col, a);
+                }
+            };
+            return g;
+        }
 
         static Vector2 Centroid(IReadOnlyList<int> cells)
         {
