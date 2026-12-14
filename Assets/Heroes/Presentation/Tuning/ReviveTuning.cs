@@ -42,8 +42,8 @@ namespace Heroes.Presentation
         [Tooltip("Lantern size, canvas pixels (frame, handle included).")] public Vector2 lanternSize = new Vector2(140, 210);
         [Tooltip("Lantern centre at the start of the lift, from the caster's card centre.")] public Vector2 lanternFrom = new Vector2(0, 360);
         [Tooltip("Lantern centre once lifted, from the caster's card centre.")] public Vector2 lanternTo = new Vector2(0, 440);
-        [Tooltip("Timeline seconds: lift starts, lift ends.")] public Vector2 lanternLift = new Vector2(0.45f, 0.66f);
-        [Tooltip("Timeline seconds: the lantern fades out over this window.")] public Vector2 lanternOut = new Vector2(1.02f, 1.2f);
+        [Tooltip("Timeline seconds: lift starts, lift ends. Starts as the name card slides out (0.58 to 0.68), which it would cover.")] public Vector2 lanternLift = new Vector2(0.6f, 0.74f);
+        [Tooltip("Timeline seconds: the lantern fades out over this window (the fast shot ends at 1.35).")] public Vector2 lanternOut = new Vector2(1.2f, 1.33f);
         [Tooltip("Degrees the lantern tilts each way while it sweeps.")] public float lanternTilt = 9f;
         [Tooltip("Alpha of the lantern glass.")] [Range(0, 1)] public float glassAlpha = 0.95f;
         [Tooltip("Size of the flame inside the lantern.")] public Vector2 wickSize = new Vector2(46, 86);
@@ -55,7 +55,7 @@ namespace Heroes.Presentation
         [Tooltip("Plate feather: full inside this share of the radius, soft to the edge.")] [Range(0, 1)] public float plateFeather = 0.45f;
 
         [Header("Light sweep across the card row")]
-        [Tooltip("Timeline seconds: the sweep runs from the first card to the last.")] public Vector2 sweepTime = new Vector2(0.62f, 0.88f);
+        [Tooltip("Timeline seconds: the sweep runs from the first card to the last.")] public Vector2 sweepTime = new Vector2(0.64f, 0.88f);
         [Tooltip("Canvas pixels the sweep starts before the first card and ends after the last.")] public float sweepOver = 70;
         [Tooltip("Size of the soft light band on the cards.")] public Vector2 sweepSize = new Vector2(270, 430);
         [Tooltip("Centre y of the light band (portrait height; its top fades before the names).")] public float sweepY = 300;

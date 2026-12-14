@@ -64,9 +64,9 @@ namespace Heroes.Tests.PlayMode
             yield return Setup(false);
             yield return FxShowcase.Fire(Slot);
             // 0.74: the band has nearly closed, the lantern is lifted over Brann's card (y about 660 to 870), its beam and
-            // the light band sit near the middle card (x about 480), the coals on cards 2 and 4 still dim red
+            // the light band sit between cards 1 and 2 (x about 420), the coals on cards 2 and 4 still dim red
             yield return At(0.74f, "p10_revive_sweep");
-            // 0.87: the light has passed both fallen cards (card 4 at about 0.83), both coals flared orange with gold cracks
+            // 0.87: the light has passed both fallen cards (card 2 at about 0.76, card 4 at about 0.83), both coals flared orange with gold cracks
             yield return At(0.87f, "p10_revive_catch");
             yield return UntilImpact();
             // 14 frames: the columns on cards 2 and 4 at full height (they grow in 0.14 s, the second 0.05 s later), the

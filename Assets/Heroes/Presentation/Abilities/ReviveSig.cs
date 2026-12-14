@@ -87,7 +87,7 @@ namespace Heroes.Presentation.Abilities
             if (r.plate != null) r.plate.preserveAspect = true;
             r.halo = Part(r.group.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * u.haloSize, Fx.Hdr(u.gold, 0), FxMat.Alpha(1f));
             r.glass = Part(r.group.rt, Glass, Vector2.zero, u.lanternSize, Fx.Hdr(u.gold, 0), FxMat.Alpha(1f));
-            r.wick = Part(r.group.rt, Flame, Vector2.zero, u.wickSize, Fx.Hdr(u.emberHot, 0), FxMat.Add(1f));
+            r.wick = Part(r.group.rt, Flame, Vector2.zero, u.wickSize, Fx.Hdr(u.emberHot, 0), FxMat.Alpha(1f));   // added on the gold glass it went lemon
             r.frame = Part(r.group.rt, Frame, Vector2.zero, u.lanternSize, Fx.Hdr(u.iron, 0), FxMat.Alpha(1f));
             return r;
         }

@@ -9,7 +9,7 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// revive (Brann Ashward, Rekindle; Ember, Legendary). Part 10 payoff, after the cut-in band: during the band the
     /// portraits of the fallen cards smoulder as dim coal and a few embers drift off them. Brann's lantern lifts above his
-    /// card (from 0.45), and at the cut (0.62 to 0.88) a beam from it sweeps a band of warm light along the card row from
+    /// card as the name card slides out (0.6), and at the cut (0.64 to 0.88) a beam from it sweeps a band of warm light along the card row from
     /// left to right; each fallen card the light reaches catches like a coal being blown on, its cracks flaring gold. At
     /// the hit the fallen stand up in a column of flame rooted on their card top, their portrait rising in it as a figure
     /// that catches from char to ember, with embers streaming upward; the living get a soft amber glow round the card
@@ -96,7 +96,7 @@ namespace Heroes.Presentation.Abilities
             var centre = home + Vector2.Lerp(u.lanternFrom, u.lanternTo, Ease.OutBack(lift, 1.3f)) + new Vector2(0, 6 * Mathf.Sin(s.t * 5f));
             float la = s.Win(u.lanternLift.x, u.lanternLift.x + 0.08f) * (1 - s.Win(u.lanternOut.x, u.lanternOut.y));
             float lean = on > 0 ? -u.lanternTilt * Mathf.Clamp((xs - centre.x) / 400f, -1, 1) * on : 0;
-            float glow = Mathf.Clamp01(Mathf.Max(1 - Mathf.Abs(s.t - 0.64f) / 0.08f, 1 - Mathf.Abs(s.t - 0.92f) / 0.1f));
+            float glow = Mathf.Clamp01(Mathf.Max(1 - Mathf.Abs(s.t - 0.7f) / 0.08f, 1 - Mathf.Abs(s.t - 0.92f) / 0.1f));
             float flick = 0.5f + 0.5f * Mathf.Sin(s.t * 29f) * Mathf.Sin(s.t * 11f);
             ReviveSig.Pose(lantern, u, centre, 0.7f + 0.3f * Ease.OutCubic(lift), lean, la, glow, flick);
 
