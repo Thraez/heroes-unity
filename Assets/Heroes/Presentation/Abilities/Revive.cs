@@ -2,21 +2,20 @@ using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.VFX;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// revive (Brann Ashward, Rekindle; Ember, Legendary). Part 10 payoff, after the cut-in band: during the band the
-    /// portraits of the fallen cards smoulder as dim coal and a few embers drift off them. Brann's lantern lifts above his
-    /// card as the name card slides out (0.6), and at the cut (0.64 to 0.88) a beam from it sweeps a band of warm light along the card row from
-    /// left to right; each fallen card the light reaches catches like a coal being blown on, its cracks flaring gold. At
-    /// the hit the fallen stand up in a column of flame rooted on their card top, their portrait rising in it as a figure
-    /// that catches from char to ember, with embers streaming upward; the living get a soft amber glow round the card
-    /// edge (the heal number reads on top). The boss takes a small ember flare. With nobody down the column rises on
-    /// Brann's own card so the cast still reads. Shapes and helpers are in <see cref="ReviveSig"/>; numbers in
-    /// <see cref="ReviveTuning"/>. No text is covered: bodies stay on the portrait square and above the card top, and
-    /// only loose embers cross the name line.
+    /// portraits of the fallen cards smoulder as dim coal and a few embers drift off them. Brann's lantern lifts to just
+    /// above his card as the name card slides out (0.6), with an additive halo, and at the cut (0.64 to 0.88) an additive
+    /// beam from it sweeps a band of warm light along the card row from left to right; each fallen card the light
+    /// crosses catches: a coal glow pulses twice on its portrait and sparks are thrown up. At the hit each fallen card
+    /// gets an additive glow column standing on its card top with round embers rising through it; the living get a
+    /// feathered amber glow round the card edge and a few rising motes (the heal number reads on top). The boss takes a
+    /// small ember flare. With nobody down the column rises on Brann's own card so the cast still reads. Shapes and
+    /// helpers are in <see cref="ReviveSig"/>; numbers in <see cref="ReviveTuning"/>. No text is covered: the column
+    /// starts at the card top, above the name, and the light over text is additive.
     /// </summary>
     public sealed class Revive : AbilityFx
     {
@@ -94,7 +93,7 @@ namespace Heroes.Presentation.Abilities
             var home = s.Card;
             float lift = s.Win(u.lanternLift.x, u.lanternLift.y);
             var centre = home + Vector2.Lerp(u.lanternFrom, u.lanternTo, Ease.OutBack(lift, 1.3f)) + new Vector2(0, 6 * Mathf.Sin(s.t * 5f));
-            float la = s.Win(u.lanternLift.x, u.lanternLift.x + 0.08f) * (1 - s.Win(u.lanternOut.x, u.lanternOut.y));
+            float la = s.Win(u.lanternLift.x, u.lanternLift.x + 0.04f) * (1 - s.Win(u.lanternOut.x, u.lanternOut.y));
             float lean = on > 0 ? -u.lanternTilt * Mathf.Clamp((xs - centre.x) / 400f, -1, 1) * on : 0;
             float glow = Mathf.Clamp01(Mathf.Max(1 - Mathf.Abs(s.t - 0.7f) / 0.08f, 1 - Mathf.Abs(s.t - 0.92f) / 0.1f));
             float flick = 0.5f + 0.5f * Mathf.Sin(s.t * 29f) * Mathf.Sin(s.t * 11f);
@@ -115,26 +114,8 @@ namespace Heroes.Presentation.Abilities
                     var c = HeroesFx.Card(i);
                     if (xs < c.x || caughtT[i] >= 0) continue;
                     caughtT[i] = s.t;
-                    int k = Mathf.Max(1, Mathf.RoundToInt(u.catchEmbers * (s.S.feel != null ? s.S.feel.particleScale : 1)));
-                    for (int q = 0; q < k; q++)
-                        ReviveSig.Ember(c + u.portraitOffset + new Vector2(Fx.Rand(-80, 80), Fx.Rand(20, 90)), new Vector2(Fx.Rand(-30, 30), Fx.Rand(160, 320)), 120, 10,
-                            Fx.Rand(12, 22), Fx.Rand(0.4f, 0.7f), u.emberHot, u.ember, u.coal, u.emberIntensity, Fx.Rand(0, 0.08f));
+                    ReviveSig.Catch(c + u.portraitOffset, u);
                 }
-        }
-
-        /// <summary>The sprite on a hero card's portrait (the HUD's "Portrait" child), or null.</summary>
-        static Sprite PortraitOf(CineShot s, int i)
-        {
-            try
-            {
-                var card = s.fx.CardRect(i);
-                if (card == null) return null;
-                var p = card.Find("Portrait");
-                if (p == null) return null;
-                var img = p.GetComponent<Image>();
-                return img != null ? img.sprite : null;
-            }
-            catch (System.Exception) { return null; }
         }
 
         public override void Impact(CineShot s, GameEvent sp)
@@ -148,15 +129,15 @@ namespace Heroes.Presentation.Abilities
             var ash = Fx.Smoke(u.ash); ash.count = u.ashCount; ash.lifeMin = 0.5f; ash.lifeMax = 0.7f;
             Fx.Emit(FxLayer.Impact, at, ash);
 
-            // the star: the fallen stand up in a column of flame, left to right
+            // the star: a glow column on each fallen card, left to right
             if (fallen.Count > 0)
                 for (int q = 0; q < fallen.Count; q++)
                 {
                     int i = fallen[q]; var c = HeroesFx.Card(i); float d = q * u.columnStagger;
                     ReviveSig.AfterCoal(c + u.portraitOffset, d, u);
-                    ReviveSig.Column(c + u.columnBase, c, PortraitOf(s, i), 1f, d, u);
+                    ReviveSig.Column(c + u.columnBase, 1f, d, u);
                 }
-            else ReviveSig.Column(s.Card + u.columnBase, s.Card, PortraitOf(s, s.slot), u.aloneScale, 0, u);
+            else ReviveSig.Column(s.Card + u.columnBase, u.aloneScale, 0, u);
 
             // a soft amber heal on everyone still standing
             foreach (int i in standing)

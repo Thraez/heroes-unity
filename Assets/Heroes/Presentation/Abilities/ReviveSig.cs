@@ -7,21 +7,23 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// The Rekindle payoff pieces (part 10, Brann Ashward), drawn in code so the ability reads with no painted art: a
-    /// flame tongue (the shape every flame and ember fleck here is cut from), a coal bed with glowing cracks for the
-    /// portrait of a fallen card, a soft light band for the sweep, the lantern (glass, iron frame and handle), a light
-    /// beam mesh from the lantern to the cards, a glow that hugs a card's edge for the heal, ember flecks that rise and
-    /// cool, and the column of flame a fallen hero stands up in. Shapes are white with the shape in alpha, like FxTex,
-    /// so they take any tint. Bodies are alpha blended so they keep the ember colour; only small flecks and glints are
-    /// additive, at brightness 1. Everything after the hit runs on the effect clock and is not owned by the shot, so it
-    /// finishes when the fast cutscene ends first, and hit-stop and the pause freeze it.
-    /// Self-contained on purpose: the private helpers (texture maker, ember sprite, feathered plate copy) are copies of
-    /// the kind NukeSig and HealXSig hold, so a change in those files cannot break this one.
+    /// flame tongue (the lantern wick and the boss flare), a coal bed with glowing cracks for the portrait of a fallen
+    /// card, a soft light band for the sweep, the lantern (glass, iron frame and handle), a light beam mesh from the
+    /// lantern to the cards, a glow that hugs a card's edge for the heal, round ember dots that rise and cool, and the
+    /// glow column a fallen hero is raised in. Shapes are white with the shape in alpha, like FxTex, so they take any
+    /// tint; the column alone has its colour baked in, foot orange to gold. Bodies over the cards keep their colour:
+    /// the coal is alpha blended, and the light (column, beam, halo, embers) is additive at brightness 1 and peak
+    /// alpha 0.75 or less, so it does not clip to white and text under it stays readable. Everything after the hit runs
+    /// on the effect clock and is not owned by the shot, so it finishes when the fast cutscene ends first, and hit-stop
+    /// and the pause freeze it.
+    /// Self-contained on purpose: the private helpers (texture maker, feathered plate copy) are copies of the kind
+    /// NukeSig and HealXSig hold, so a change in those files cannot break this one.
     /// </summary>
     static class ReviveSig
     {
         static FxStage S => FxStage.I;
 
-        static Sprite flame, coalBody, coalVeins, band, glass, frame;
+        static Sprite flame, coalBody, coalVeins, band, glass, frame, dot, soft, column;
         static readonly Dictionary<int, Sprite> edges = new Dictionary<int, Sprite>();
         static readonly Dictionary<Sprite, Sprite> feathered = new Dictionary<Sprite, Sprite>();
 
@@ -37,24 +39,51 @@ namespace Heroes.Presentation.Abilities
         public static Sprite Glass => glass != null ? glass : glass = Make("revive_glass", 128, 192, GlassAlpha);
         /// <summary>The lantern's iron: side bars, top and bottom rims, foot, cap, knob and handle.</summary>
         public static Sprite Frame => frame != null ? frame : frame = Make("revive_frame", 128, 192, FrameAlpha);
+        /// <summary>A round soft dot: a full core to 35% of the radius, then soft to the edge. For the embers.</summary>
+        public static Sprite Dot => dot != null ? dot : dot = Make("revive_dot", 32, 32, DotAlpha);
+        /// <summary>A wide soft glow, much fuller than FxShape.Glow: about 0.45 at half the radius, 0 at the edge.</summary>
+        public static Sprite Soft => soft != null ? soft : soft = Make("revive_soft", 128, 128, SoftAlpha);
 
         /// <summary>
-        /// A glow that hugs a card (<see cref="KindsBKit.CardSize"/>): brightest on its edge, fading to nothing
-        /// <paramref name="pad"/> canvas px outside it and 18 px inside it, so the card's text stays clear. The sprite is the
-        /// card plus the pad on every side, at half resolution.
+        /// The glow column, colour baked in: <see cref="ReviveTuning.columnFoot"/> at the foot running to
+        /// <see cref="ReviveTuning.gold"/> by 40% of its height, then fading to nothing at the top. Soft on both sides and
+        /// narrowing upward; its bottom 3% fades in, so nothing shows below the foot. Tint it white. 64 x 256.
+        /// </summary>
+        public static Sprite Column(ReviveTuning u)
+        {
+            if (column != null) return column;
+            Color foot = u.columnFoot, mid = u.gold;
+            column = MakeRgba("revive_column", 64, 256, (x, y, w, h) =>
+            {
+                float cu = (x + 0.5f) / w, v = (y + 0.5f) / h;
+                float half = 1 - 0.35f * v;                                                 // narrows toward the top
+                float side = Mathf.Pow(1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Abs(cu - 0.5f) * 2 / half)), 1.3f);
+                float vert = Mathf.SmoothStep(0, 1, Mathf.Clamp01(v / 0.03f)) * (1 - Mathf.SmoothStep(0.35f, 1f, v));
+                var c = Color.Lerp(foot, mid, Mathf.Clamp01(v / 0.4f));
+                c.a = side * vert;
+                return c;
+            });
+            return column;
+        }
+
+        /// <summary>
+        /// A glow that hugs a card (<see cref="KindsBKit.CardSize"/>): brightest on its edge, feathered smoothly to nothing
+        /// <paramref name="pad"/> canvas px outside it (the outer contours are rounded, no square corner) and 12 px inside
+        /// it, so the card's text stays clear. The sprite is the card plus the pad and 4 px on every side, at half
+        /// resolution, so its own rect edge is always clear.
         /// </summary>
         public static Sprite EdgeGlow(float pad)
         {
             int key = Mathf.RoundToInt(pad);
             if (edges.TryGetValue(key, out var s) && s != null) return s;
-            var card = KindsBKit.CardSize; float p = Mathf.Max(4, pad);
-            int w = Mathf.CeilToInt((card.x + 2 * p) / 2), h = Mathf.CeilToInt((card.y + 2 * p) / 2);
+            var card = KindsBKit.CardSize; float p = Mathf.Max(4, pad), m = p + 4;
+            int w = Mathf.CeilToInt((card.x + 2 * m) / 2), h = Mathf.CeilToInt((card.y + 2 * m) / 2);
             s = Make("revive_edge", w, h, (x, y, tw, th) =>
             {
-                float cx = (x + 0.5f) * 2 - (card.x / 2 + p), cy = (y + 0.5f) * 2 - (card.y / 2 + p);   // canvas px from the card centre
+                float cx = (x + 0.5f) * 2 - w, cy = (y + 0.5f) * 2 - h;                                    // canvas px from the card centre
                 float d = RoundRect(cx, cy, card.x / 2, card.y / 2, 14);                                    // > 0 outside
-                if (d >= 0) return Mathf.Pow(1 - Mathf.SmoothStep(0, 1, d / p), 1.6f);
-                return 1 - Mathf.SmoothStep(0, 1, -d / 18f);
+                if (d >= 0) return 1 - Mathf.SmoothStep(0, 1, d / p);
+                return 1 - Mathf.SmoothStep(0, 1, -d / 12f);
             });
             edges[key] = s;
             return s;
@@ -71,7 +100,7 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>
-        /// Builds the lantern (painted plate behind it when the hero has one, a warm halo, the gold glass, the flame inside
+        /// Builds the lantern (painted plate behind it when the hero has one, an additive warm halo, the gold glass, the flame inside
         /// and the iron over all) on the Impact layer, hidden; the caller moves and lights it every frame through
         /// <see cref="Pose"/>. Owned by the shot.
         /// </summary>
@@ -85,7 +114,7 @@ namespace Heroes.Presentation.Abilities
             try { plate = s.art != null && s.art.fx != null ? Feathered(s.art.fx, u.plateFeather, 512) : null; } catch (System.Exception) { plate = null; }
             if (plate != null) r.plate = Part(r.group.rt, plate, Vector2.zero, Vector2.one * u.plateSize, new Color(1, 1, 1, 0), FxMat.Alpha(1f));
             if (r.plate != null) r.plate.preserveAspect = true;
-            r.halo = Part(r.group.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * u.haloSize, Fx.Hdr(u.gold, 0), FxMat.Alpha(1f));
+            r.halo = Part(r.group.rt, Soft, Vector2.zero, Vector2.one * u.haloSize, Fx.Hdr(u.gold, 0), FxMat.Add(1f));   // additive light, under the alpha blended glass
             r.glass = Part(r.group.rt, Glass, Vector2.zero, u.lanternSize, Fx.Hdr(u.gold, 0), FxMat.Alpha(1f));
             r.wick = Part(r.group.rt, Flame, Vector2.zero, u.wickSize, Fx.Hdr(u.emberHot, 0), FxMat.Alpha(1f));   // added on the gold glass it went lemon
             r.frame = Part(r.group.rt, Frame, Vector2.zero, u.lanternSize, Fx.Hdr(u.iron, 0), FxMat.Alpha(1f));
@@ -121,7 +150,8 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// A beam of light from the lantern down to the cards: a trapezoid mesh, soft on both long sides (vertex alpha 0 on
-        /// the very edge), its alpha running from the lantern end to the card end. Set it every frame with <see cref="Set"/>.
+        /// the very edge), its alpha running from the lantern end to the card end. Additive, so the names it crosses stay
+        /// readable. Set it every frame with <see cref="Set"/>.
         /// </summary>
         public sealed class Beam : MaskableGraphic
         {
@@ -166,107 +196,100 @@ namespace Heroes.Presentation.Abilities
             var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false);
             Anchor(rt); rt.sizeDelta = new Vector2(1080, 2400);   // the play area, so nothing culls it; vertices are play px
             var b = go.AddComponent<Beam>();
-            b.raycastTarget = false; b.material = FxMat.Alpha(1f); b.color = col; b.soft = u.beamSoft;
+            b.raycastTarget = false; b.material = FxMat.Add(1f); b.color = col; b.soft = u.beamSoft;
             return b;
         }
 
         // ------------------------------------------------------------------ embers
 
         /// <summary>
-        /// One ember fleck (a small flame tongue) on the effect clock: thrown with <paramref name="v"/>, pulled up by
-        /// <paramref name="lift"/>, wobbling sideways, pointing along its path; hot to mid to cold, then out. Additive at
-        /// brightness <paramref name="intensity"/> (keep it near 1 so the colour holds).
+        /// One round ember on the effect clock: rises <paramref name="rise"/> canvas px over its life (fast at first, then
+        /// slowing), drifts <paramref name="drift"/> sideways with a small wobble, shrinks a little and cools from
+        /// <paramref name="hot"/> to <paramref name="cold"/> as it fades. Additive at brightness 1 so it keeps its colour.
         /// </summary>
-        public static void Ember(Vector2 at, Vector2 v, float lift, float wobble, float h, float life, Color hot, Color mid, Color cold, float intensity, float delay = 0)
+        public static void Mote(Vector2 at, float rise, float drift, float size, float life, Color hot, Color cold, float delay = 0)
         {
             if (S == null) return;
-            float ph = Fx.Rand(0, 6.28f), freq = Fx.Rand(6f, 11f);
-            var size = new Vector2(h * 0.5f, h);
-            S.Sprite(FxLayer.Impact, Flame, at, size, Fx.Hdr(hot, 0), FxMat.Add(intensity), life, (it, p) =>
+            float ph = Fx.Rand(0, 6.28f), freq = Fx.Rand(5f, 9f), wob = Fx.Rand(3f, 8f);
+            S.Sprite(FxLayer.Impact, Dot, at, Vector2.one * size, Fx.Hdr(hot, 0), FxMat.Add(1f), life, (it, p) =>
+            {
+                float up = rise * (1 - Mathf.Pow(1 - p, 1.6f));
+                float side = drift * p + wob * (Mathf.Sin(it.age * freq + ph) - Mathf.Sin(ph));
+                it.rt.anchoredPosition = at + new Vector2(side, up);
+                it.rt.sizeDelta = Vector2.one * size * (1 - 0.35f * p);
+                float a = Mathf.Clamp01(p / 0.08f) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.6f) / 0.4f)));
+                it.img.color = Fx.Hdr(Color.Lerp(hot, cold, Ease.OutQuad(p)), a);
+            }, delay);
+        }
+
+        /// <summary>
+        /// The catch on a fallen card as the light crosses it: a coal glow on the portrait that pulses
+        /// <see cref="ReviveTuning.catchPulse"/> times and then fades, and a few sparks thrown up off it. Alpha blended
+        /// glow (it is the coal's body), additive sparks. Effect clock, not owned.
+        /// </summary>
+        public static void Catch(Vector2 portrait, ReviveTuning u)
+        {
+            if (S == null) return;
+            float hz = Mathf.Max(0.1f, u.catchPulse.y), pulses = Mathf.Max(0, u.catchPulse.x), beat = pulses / hz, tail = Mathf.Max(0.01f, u.catchGlowTail);
+            float size = u.catchGlowSize, peak = u.catchGlowAlpha; Color col = u.catchGlow;
+            S.Sprite(FxLayer.Impact, Soft, portrait, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Alpha(1f), beat + tail, (it, p) =>
             {
                 float t = it.age;
-                var vel = v + new Vector2(wobble * freq * Mathf.Cos(t * freq + ph), lift * t);
-                it.rt.anchoredPosition = at + v * t + new Vector2(wobble * Mathf.Sin(t * freq + ph) - wobble * Mathf.Sin(ph), 0.5f * lift * t * t);
-                it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg - 90);
-                it.rt.sizeDelta = size * (1 - 0.45f * p);
-                float a = Mathf.Clamp01(p / 0.08f) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.55f) / 0.45f)));
-                it.img.color = Fx.Hdr(Cool(hot, mid, cold, p, 0.3f, 0.85f), a);
-            }, delay);
+                float pulse = t < beat ? 0.7f + 0.3f * Mathf.Cos(2 * Mathf.PI * hz * t) : 1f;   // starts and ends each beat at the peak
+                float fade = Mathf.Clamp01(t / 0.03f) * (1 - Ease.InQuad(Mathf.Clamp01((t - beat) / tail)));
+                it.rt.sizeDelta = Vector2.one * size * (0.94f + 0.06f * pulse);
+                it.img.color = Fx.Hdr(col, peak * pulse * fade);
+            });
+            int n = Scaled(u.catchSparks);
+            for (int i = 0; i < n; i++)
+                Mote(portrait + new Vector2(Fx.Rand(-70, 70), Fx.Rand(-40, 20)), Fx.Rand(u.catchSparkRise.x, u.catchSparkRise.y), Fx.Rand(-30, 30),
+                    Fx.Rand(6, 12), Fx.Rand(0.45f, 0.7f), u.moteHot, u.moteCold, Fx.Rand(0, 0.06f));
         }
 
         // ------------------------------------------------------------------ the column
 
         /// <summary>
-        /// The column of flame a fallen hero stands up in, rooted on the card top (<paramref name="foot"/>, just above the
-        /// name): a deep ember body with two leaning side tongues, a gold inner tongue and a hot core, all alpha blended; an ember lip along the card top; the hero's portrait as a figure that rises in the flames, charred dark
-        /// at first and catching to glowing ember; and a stream of ember flecks rising out of the card. Grows in
-        /// columnGrow, holds at full height until columnHold, then thins and fades by columnLife.
+        /// The glow column a fallen hero is raised in, its foot on the card top (<paramref name="foot"/>, above the name):
+        /// one additive column (<see cref="Column(ReviveTuning)"/>) that grows up from the foot in columnGrow, holds until
+        /// columnHold, then thins, lifts a little and fades by columnLife; a soft ember lip whose bottom edge sits on the
+        /// card top; and round embers rising out of the foot through the column. Nothing is drawn below the foot, so the
+        /// name and hp stay clear.
         /// </summary>
-        public static void Column(Vector2 foot, Vector2 cardCentre, Sprite portrait, float scale, float delay, ReviveTuning u)
+        public static void Column(Vector2 foot, float scale, float delay, ReviveTuning u)
         {
             if (S == null) return;
-            float life = u.columnLife, grow = Mathf.Max(0.01f, u.columnGrow), hold = u.columnHold, flick = u.columnFlicker;
-            void Tongue(Vector2 size, Vector2 off, float lean, Color col, float alpha, Material mat, float phase)
+            float life = u.columnLife, grow = Mathf.Max(0.01f, u.columnGrow), hold = u.columnHold, flick = u.columnFlicker, peak = u.columnAlpha;
+            var sz = u.columnSize * scale;
+            var col = S.Sprite(FxLayer.Impact, Column(u), foot, new Vector2(sz.x, 1), new Color(1, 1, 1, 0), FxMat.Add(1f), life, (it, p) =>
             {
-                var sz = size * scale; var at = foot + off * scale;
-                var it0 = S.Sprite(FxLayer.Impact, Flame, at, new Vector2(sz.x, 1), Fx.Hdr(col, 0), mat, life, (it, p) =>
-                {
-                    float t = it.age;
-                    float up = Ease.OutCubic(Mathf.Clamp01(t / grow));
-                    float late = Ease.InQuad(Mathf.Clamp01((t - hold) / Mathf.Max(0.01f, life - hold)));
-                    float f = Mathf.Sin(t * 19f + phase) * 0.6f + Mathf.Sin(t * 31f + phase * 1.7f) * 0.4f;
-                    float hgt = sz.y * (0.15f + 0.85f * up) * (1 + flick * f) * (1 + 0.15f * late);
-                    float wid = sz.x * (1 - 0.55f * late) * (1 - 0.5f * flick * f);
-                    it.rt.sizeDelta = new Vector2(wid, hgt);
-                    it.rt.anchoredPosition = at + new Vector2(0, 40 * late * scale);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, lean + 2.5f * f);
-                    it.img.color = Fx.Hdr(col, alpha * Mathf.Clamp01(t / 0.04f) * (1 - late));
-                }, delay);
-                it0.rt.pivot = new Vector2(0.5f, 0.04f);   // the round bottom of the flame sits on the card top
-            }
-            var alpha = FxMat.Alpha(1f);
-            Tongue(u.sideSize, new Vector2(-u.sideSpread.x, 0), u.sideSpread.y, u.deep, u.bodyAlpha, alpha, 1.3f);
-            Tongue(u.sideSize, new Vector2(u.sideSpread.x, 0), -u.sideSpread.y, u.deep, u.bodyAlpha, alpha, 4.1f);
-            Tongue(u.bodySize, Vector2.zero, 0, u.deep, u.bodyAlpha, alpha, 0f);
-            Tongue(u.innerSize, Vector2.zero, 0, u.gold, u.innerAlpha, alpha, 2.2f);
-            Tongue(u.coreSize, Vector2.zero, 0, u.emberHot, u.coreAlpha, alpha, 3.3f);   // alpha blended too: added on the gold it went lemon
+                float t = it.age;
+                float up = Ease.OutCubic(Mathf.Clamp01(t / grow));
+                float late = Ease.InQuad(Mathf.Clamp01((t - hold) / Mathf.Max(0.01f, life - hold)));
+                float f = Mathf.Sin(t * 17f) * 0.6f + Mathf.Sin(t * 29f + 1.3f) * 0.4f;
+                it.rt.sizeDelta = new Vector2(sz.x * (0.8f + 0.2f * up) * (1 - 0.35f * late), sz.y * (0.3f + 0.7f * up) * (1 + 0.1f * late));
+                it.rt.anchoredPosition = foot + new Vector2(0, 30 * late * scale);
+                it.img.color = new Color(1, 1, 1, peak * Mathf.Clamp01(t / 0.06f) * (1 - late) * (1 - flick * (0.5f + 0.5f * f)));
+            }, delay);
+            col.rt.pivot = new Vector2(0.5f, 0f);   // the foot of the column sits on the card top
+            col.rt.anchoredPosition = foot;
 
-            // the ember lip along the card top, like the edge of burning paper
-            var lip = u.lipSize * new Vector2(1, scale);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), foot, lip, Fx.Hdr(u.deep, 0), FxMat.Alpha(1f), life * 0.8f, (it, p) =>
+            // the ember lip along the card top, like the edge of burning paper; it sits on the card top, not over the name
+            var lip = u.lipSize * new Vector2(scale, 1);
+            var lipAt = foot + new Vector2(0, lip.y * 0.5f);
+            S.Sprite(FxLayer.Impact, Soft, lipAt, lip, Fx.Hdr(u.deep, 0), FxMat.Alpha(1f), life * 0.8f, (it, p) =>
             {
                 float t = it.age;
                 it.img.color = Fx.Hdr(Color.Lerp(u.gold, u.deep, p), u.lipAlpha * Mathf.Clamp01(t / 0.05f) * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
-                it.rt.sizeDelta = new Vector2(lip.x, lip.y * (1 + 0.3f * Mathf.Sin(t * 23f)));
             }, delay);
 
-            // the fallen hero standing up in the flames
-            if (portrait != null)
-            {
-                float flife = u.figureLife, fs = u.figureSize * scale; var r0 = u.figureRise * scale;
-                Color dark = u.charred, lit = u.ember; float peak = u.figureAlpha, catchAt = Mathf.Max(0.05f, u.figureCatch);
-                var fig = S.Sprite(FxLayer.Impact, portrait, foot + new Vector2(0, r0.x), Vector2.one * fs, Fx.Hdr(dark, 0), FxMat.Silhouette(1f), flife, (it, p) =>
-                {
-                    float rise = Ease.OutCubic(p);
-                    it.rt.anchoredPosition = foot + new Vector2(0, Mathf.Lerp(r0.x, r0.y, rise));
-                    it.rt.sizeDelta = Vector2.one * fs * (0.9f + 0.2f * rise);
-                    float a = peak * Mathf.Clamp01(p / 0.1f) * (1 - Ease.InQuad(Ease.Win(p, 0.55f, 1)));
-                    it.img.color = Fx.Hdr(Color.Lerp(dark, lit, Ease.InOutSine(Mathf.Clamp01(p / catchAt))), a);
-                }, delay + 0.03f);
-                fig.img.preserveAspect = true;
-            }
-
-            // ember flecks: most rise from the card top into the column, some out of the portrait under the name
+            // round embers rising out of the foot through the column
             int n = Scaled(Mathf.RoundToInt(u.columnEmbers * scale));
             for (int i = 0; i < n; i++)
             {
-                bool fromCard = i < n * u.emberFromCard;
-                var at = fromCard
-                    ? cardCentre + u.portraitOffset + new Vector2(Fx.Rand(-u.emberSpread, u.emberSpread) * 0.8f, Fx.Rand(-40, 70))
-                    : foot + new Vector2(Fx.Rand(-u.emberSpread, u.emberSpread) * scale, Fx.Rand(-6, 30));
-                var v = new Vector2(Fx.Rand(-40, 40), Fx.Rand(u.emberSpeed.x, u.emberSpeed.y));
-                float h = Fx.Rand(u.emberSize.x, u.emberSize.y) * Mathf.Lerp(1, scale, 0.5f);
-                Ember(at, v, u.emberLift, u.emberWobble, h, Fx.Rand(u.emberLifeRange.x, u.emberLifeRange.y), u.emberHot, u.ember, u.coal, u.emberIntensity, delay + Fx.Rand(0, u.emberSpan));
+                var at = foot + new Vector2(Fx.Rand(-u.emberSpread, u.emberSpread) * scale, Fx.Rand(6, 60));
+                float rise = Fx.Rand(u.emberRise.x, u.emberRise.y) * Mathf.Lerp(1, scale, 0.5f);
+                float d = Fx.Rand(u.emberSize.x, u.emberSize.y);
+                Mote(at, rise, Fx.Rand(-40, 40), d, Fx.Rand(u.emberLifeRange.x, u.emberLifeRange.y), u.moteHot, u.moteCold, delay + Fx.Rand(0, u.emberSpan));
             }
         }
 
@@ -286,8 +309,9 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>
-        /// The soft amber heal on a standing card: a glow hugging the card's edge, a faint warm wash on the portrait (the
-        /// heal number is drawn above it on the Numbers layer), and a few pale motes rising up the card's sides.
+        /// The soft amber heal on a standing card: a feathered glow hugging the card's edge, a faint warm wash on the
+        /// portrait (the heal number is drawn above it on the Numbers layer), and a few round additive motes rising off
+        /// the card's sides and top.
         /// </summary>
         public static void Heal(Vector2 card, float delay, ReviveTuning u)
         {
@@ -295,7 +319,7 @@ namespace Heroes.Presentation.Abilities
             float life = u.healLife, hold = u.healHold; Color col = u.heal;
             float Fade(float t) => Mathf.Clamp01(t / 0.12f) * (1 - Ease.InQuad(Mathf.Clamp01((t - hold) / Mathf.Max(0.01f, life - hold))));
             var edge = EdgeGlow(u.healPad);
-            var size = KindsBKit.CardSize + Vector2.one * 2 * u.healPad;
+            var size = new Vector2(edge.texture.width, edge.texture.height) * 2;   // the card plus the pad and margin, canvas px
             float ea = u.healEdgeAlpha, wa = u.healWashAlpha;
             S.Sprite(FxLayer.Impact, edge, card, size, Fx.Hdr(col, 0), FxMat.Alpha(1f), life, (it, p) =>
             {
@@ -309,15 +333,18 @@ namespace Heroes.Presentation.Abilities
             var half = KindsBKit.CardSize * 0.5f;
             for (int i = 0; i < n; i++)
             {
-                float side = i % 2 == 0 ? -1 : 1;
-                var at = card + new Vector2(side * (half.x + Fx.Rand(-6, 14)), Fx.Rand(-half.y * 0.7f, half.y * 0.2f));
-                Ember(at, new Vector2(0, Fx.Rand(90, 170)), 60, 8, Fx.Rand(u.healMoteSize.x, u.healMoteSize.y), Fx.Rand(0.6f, 0.9f), u.healMote, col, u.deep, 1f, delay + Fx.Rand(0, 0.3f));
+                // left side, right side, then the top corners in turn
+                int k = i % 3; float side = k == 0 ? -1 : k == 1 ? 1 : (i / 3 % 2 == 0 ? -0.6f : 0.6f);
+                var at = k < 2 ? card + new Vector2(side * (half.x + Fx.Rand(-4, 6)), Fx.Rand(-half.y * 0.5f, half.y * 0.1f))
+                               : card + new Vector2(side * half.x, half.y + Fx.Rand(0, 10));
+                Mote(at, u.healMoteRise, 0, Fx.Rand(u.healMoteSize.x, u.healMoteSize.y), Fx.Rand(0.8f, 1.0f), u.healMote, col, delay + Fx.Rand(0, 0.25f));
             }
         }
 
         /// <summary>
-        /// The small hit on the boss: a warm glow, flame tongues licking out all round (shorter upward so they stay under
-        /// the boss name bar) and ember flecks that rise and cool. Alpha blended bodies, effect clock.
+        /// The small hit on the boss: a warm glow, additive flame tongues licking out all round (shorter upward so they
+        /// stay under the boss name bar, and shorter downward so they stop above the caption) and round embers that rise
+        /// and cool. Effect clock.
         /// </summary>
         public static void BossFlare(Vector2 at, ReviveTuning u)
         {
@@ -329,15 +356,16 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < n; i++)
             {
                 float ang = i * 360f / n + Fx.Rand(-12, 12) + 90;
-                float up = Mathf.Max(0, Mathf.Sin(ang * Mathf.Deg2Rad));
-                float len = Fx.Rand(u.bossTongueLen.x, u.bossTongueLen.y) * (1 - 0.35f * up);
+                float sn = Mathf.Sin(ang * Mathf.Deg2Rad), up = Mathf.Max(0, sn), down = Mathf.Max(0, -sn);
+                float len = Fx.Rand(u.bossTongueLen.x, u.bossTongueLen.y) * (1 - 0.35f * up) * (1 - u.bossTongueDown * down);
+                float ta = u.bossTongueAlpha;
                 float w = u.bossTongueWidth * Fx.Rand(0.8f, 1.1f);
                 Color c0 = i % 2 == 0 ? u.deep : u.gold;
-                var it0 = S.Sprite(FxLayer.Impact, Flame, at, new Vector2(w, 1), Fx.Hdr(c0, 0), FxMat.Alpha(1f), life, (it, p) =>
+                var it0 = S.Sprite(FxLayer.Impact, Flame, at, new Vector2(w, 1), Fx.Hdr(c0, 0), FxMat.Add(1f), life, (it, p) =>
                 {
                     float g = Ease.OutCubic(Mathf.Clamp01(it.age / 0.1f));
                     it.rt.sizeDelta = new Vector2(w * (1 - 0.5f * p), len * (0.2f + 0.8f * g));
-                    it.img.color = Fx.Hdr(Color.Lerp(c0, u.coal, Ease.InQuad(p)), 0.9f * (1 - Ease.InQuad(p)));
+                    it.img.color = Fx.Hdr(Color.Lerp(c0, u.coal, Ease.InQuad(p)), ta * (1 - Ease.InQuad(p)));
                 });
                 it0.rt.pivot = new Vector2(0.5f, 0.05f);
                 it0.rt.localRotation = Quaternion.Euler(0, 0, ang - 90);
@@ -347,17 +375,13 @@ namespace Heroes.Presentation.Abilities
             {
                 float ang = Fx.Rand(0, 360) * Mathf.Deg2Rad;
                 var d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
-                Ember(at + d * Fx.Rand(20, 90), d * Fx.Rand(120, 300) + new Vector2(0, 80), 160, 12, Fx.Rand(14, 26), Fx.Rand(0.5f, 0.9f), u.emberHot, u.ember, u.coal, u.emberIntensity, Fx.Rand(0, 0.08f));
+                Mote(at + d * Fx.Rand(20, 90), Fx.Rand(80, 180), d.x * Fx.Rand(60, 140), Fx.Rand(8, 14), Fx.Rand(0.5f, 0.9f), u.moteHot, u.moteCold, Fx.Rand(0, 0.08f));
             }
         }
 
         // ------------------------------------------------------------------ private helpers
 
         static int Scaled(int n) => S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
-
-        /// <summary>Three-step colour over life: hot to mid by <paramref name="k1"/>, mid to cold by <paramref name="k2"/>.</summary>
-        static Color Cool(Color hot, Color mid, Color cold, float p, float k1, float k2)
-            => p < k1 ? Color.Lerp(hot, mid, p / Mathf.Max(0.001f, k1)) : Color.Lerp(mid, cold, Mathf.Clamp01((p - k1) / Mathf.Max(0.001f, k2 - k1)));
 
         static void Anchor(RectTransform rt)
         {
@@ -388,6 +412,35 @@ namespace Heroes.Presentation.Abilities
             sp.name = name;
             return sp;
         }
+
+        delegate Color RgbaFn(int x, int y, int w, int h);
+
+        static Sprite MakeRgba(string name, int w, int h, RgbaFn fn)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var c = fn(x, y, w, h);
+                    c.r = Mathf.Clamp01(c.r); c.g = Mathf.Clamp01(c.g); c.b = Mathf.Clamp01(c.b); c.a = Mathf.Clamp01(c.a);
+                    px[y * w + x] = c;
+                }
+            tex.SetPixels(px); tex.Apply(false, true);
+            var sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            sp.name = name;
+            return sp;
+        }
+
+        static float Radius(int x, int y, int w, int h)
+        {
+            float dx = ((x + 0.5f) / w - 0.5f) * 2, dy = ((y + 0.5f) / h - 0.5f) * 2;
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
+        static float DotAlpha(int x, int y, int w, int h) => 1 - Mathf.SmoothStep(0.35f, 1f, Mathf.Clamp01(Radius(x, y, w, h)));
+
+        static float SoftAlpha(int x, int y, int w, int h) => Mathf.Pow(1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01(Radius(x, y, w, h))), 1.2f);
 
         // signed distance (px) to a rounded rectangle of half size hx, hy centred on 0: > 0 outside
         static float RoundRect(float x, float y, float hx, float hy, float r)
