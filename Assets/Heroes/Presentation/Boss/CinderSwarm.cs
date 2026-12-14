@@ -29,6 +29,34 @@ namespace Heroes.Presentation.Bosses
         ParticleSystem stream;
         System.Random rnd;
 
+        /// <summary>Use the painted art from <see cref="HeroArtLibrary"/> when it is there. False forces the code-painted body
+        /// (tests flip it for a fallback capture). Each slot is checked on its own, so a missing bg or cutin just drops that part.</summary>
+        public static bool UseArt = true;
+
+        // ------------------------------------------------------------------ painted art
+        // The figure and break images are 1024x1536 cut-outs of a soft glowing cloud, drawn at ArtW x ArtH body px with the hive
+        // core pinned on CoreAt (a swarm has no feet, so the core is the anchor). Landmarks are normalized image points (u from
+        // the left, v from the bottom) read off the art. The break pose scatters the moths and leaves a small ember, so it has
+        // its own core point and the code embers carry it.
+        const float ArtW = 460, ArtH = 690;
+        static readonly Vector2 FigCoreUV = new Vector2(0.497f, 0.505f);   // hive core, px (509, 760)
+        static readonly Vector2 BrkCoreUV = new Vector2(0.490f, 0.590f);   // the last ember, px (502, 630)
+        const float CutinHeadV = 1f - 465f / 1024f;                         // the big moth's head in the -cutin, from the bottom
+        /// <summary>Multiply tint for the -bg backdrop: the painting is brighter than the fight wants, and a little warm.</summary>
+        static readonly Color BgTint = new Color(0.5f, 0.4f, 0.38f, 1f);
+        /// <summary>Seconds the -break pose stays after a mega break.</summary>
+        const float BreakHold = 1.6f;
+
+        HeroArtLibrary.Entry art; bool painted, showBroken, dead; float brokenUntil = -1, megaSeen = -9, nextBrokenEmber, awayFrac;
+        RectTransform holder; Image figure, brokenImg, artFlash; RawImage bgImg;
+        /// <summary>True when the painted figure replaces the code body (art found and <see cref="UseArt"/> on).</summary>
+        public bool Painted => painted;
+
+        // telegraph markers (live under the board fx layer, owned by this view): tether from the core to the target card, a
+        // lock ring and glow on the card, a pulse on the core, and a line along the hero row for a sweep
+        RectTransform tele; Image tether, cardGlow, cardRing, coreMark, sweepLine, sweepGlow;
+        string teleKind = ""; int teleTarget = -1; bool teleLocked; float teleSeen = -9, strikeP, sweepP, megaP, lastDt = 0.016f;
+
         // per moth state (positions are body px from the body centre)
         Vector2[] mp, mv, jit, jitGoal, cloudOff;
         float[] jitT, ang, rad, spin, phase, size, rotA, away;
@@ -42,7 +70,26 @@ namespace Heroes.Presentation.Bosses
         {
             if (coreSp == null) Paint(pal);
             rnd = new System.Random(3171);
-            aura = Part("Aura", FxTex.Get(FxShape.Glow), CoreAt, new Vector2(720, 600), null, FxMat.Add(1.3f), null, Fx.Hdr(pal.accent, 0.45f));
+            art = UseArt ? HeroArtLibrary.BossArt(BossName) : null;
+            painted = art != null && art.figure != null;
+            if (painted && art.bg != null) BuildBg();
+            aura = Part("Aura", FxTex.Get(FxShape.Glow), CoreAt, new Vector2(720, 600), null, FxMat.Add(1.3f), null, Fx.Hdr(pal.accent, painted ? 0.3f : 0.45f));
+            if (painted)
+            {
+                // one holder on the core so the painted cloud sways and swells about it; made right after the aura so the halo,
+                // moths and sparks draw over the painting
+                var hg = new GameObject("Painted", typeof(RectTransform));
+                holder = (RectTransform)hg.transform; holder.SetParent(body, false);
+                holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0f); holder.pivot = new Vector2(0.5f, 0.5f);
+                holder.sizeDelta = Vector2.zero; holder.anchoredPosition = CoreAt + new Vector2(0, Size / 2);
+                figure = Part("Figure", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), FigCoreUV, null, holder);
+                if (art.broken != null)
+                {
+                    brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(ArtW, ArtH), BrkCoreUV, null, holder);
+                    brokenImg.enabled = false;
+                }
+                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), FigCoreUV, FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
+            }
             coreHalo = Part("CoreHalo", FxTex.Get(FxShape.Glow), CoreAt, new Vector2(380, 380), null, FxMat.Add(2.4f), null, Fx.Hdr(pal.accent, 0.8f));
             glowRt = Container("MothGlows");
             core = Part("Core", coreSp, CoreAt, new Vector2(200, 220));
@@ -60,14 +107,16 @@ namespace Heroes.Presentation.Bosses
                 rad[i] = R(150, 235);
                 spin[i] = R(0.9f, 1.6f) * (i % 5 == 0 ? -1 : 1);
                 phase[i] = R(0, 10);
-                size[i] = R(30, 46);
+                size[i] = R(45, 69);   // 1.5x: at 30 to 46 px they did not read over the painting
                 float ca = R(0, Mathf.PI * 2), cr = Mathf.Sqrt(R(0.05f, 1f)) * 240;
                 cloudOff[i] = new Vector2(Mathf.Cos(ca) * cr, Mathf.Sin(ca) * cr * 0.75f + 30);
                 mp[i] = CoreAt + new Vector2(Mathf.Cos(ang[i]), Mathf.Sin(ang[i])) * rad[i];
-                mothGlow[i] = Part("Glow" + i, FxTex.Get(FxShape.Glow), mp[i], Vector2.one * size[i] * 1.6f, null, FxMat.Add(2f), glowRt, Fx.Hdr(pal.accent, 0.5f));
+                mothGlow[i] = Part("Glow" + i, FxTex.Get(FxShape.Glow), mp[i], Vector2.one * size[i] * 1.7f, null, FxMat.Add(2.4f), glowRt, Fx.Hdr(pal.accent, 0.8f));
                 moth[i] = Part("Moth" + i, mothSp, mp[i], Vector2.one * size[i], null, null, swarmRt);
             }
-            Targets = new[] { core.rectTransform, swarmRt };
+            if (painted) { core.enabled = false; coreFlash.enabled = false; }   // the painting has its own hive core
+            Targets = painted ? new[] { figure.rectTransform, swarmRt } : new[] { core.rectTransform, swarmRt };
+            BuildTele();
 
             // rising sparks off the core
             var em = Fx.Embers(pal.second, pal.accent); em.rate = 16; em.radius = 70; em.gravity = -140; em.speedMin = 20; em.speedMax = 90;
@@ -210,6 +259,8 @@ namespace Heroes.Presentation.Bosses
             flare = Mathf.MoveTowards(flare, 0, dt * 1.6f); scatter = Mathf.MoveTowards(scatter, 0, dt * 1.4f); stun = Mathf.MoveTowards(stun, 0, dt * 0.8f);
             if (dying) dieT += dt;
 
+            lastDt = dt;
+            int awayN = 0;
             float jitAmp = (1 - 0.6f * tight) * (1 + stun + 0.6f * buzz), k = 320f, damp = 22f;
             float sdt = Mathf.Min(dt, 1f / 30f);   // explicit spring: a long frame would fling the moths
             for (int i = 0; i < N; i++)
@@ -218,7 +269,7 @@ namespace Heroes.Presentation.Bosses
                 if (away[i] > 0)
                 {
                     // out on an attack: hidden, parked on the core so it bursts back out of it
-                    away[i] -= dt;
+                    away[i] -= dt; awayN++;
                     m.enabled = gl.enabled = false;
                     mp[i] = CoreAt; float a0 = R(0, Mathf.PI * 2); mv[i] = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * 500;
                     continue;
@@ -244,28 +295,191 @@ namespace Heroes.Presentation.Bosses
                 float fade = dying ? Mathf.Clamp01(1 - dieT / 0.9f) : 1;
                 m.color = new Color(1, 1, 1, fade);
                 float flick = 0.75f + 0.25f * Mathf.PerlinNoise(t * 6 + phase[i], 0.5f);
-                gl.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, heat * 0.7f), (0.4f + 0.12f * heat + 0.5f * flash) * flick * fade);   // moths bunch at the core when hot: keep their glow flat so the charge does not blow out
+                gl.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, heat * 0.7f), (0.75f + 0.12f * heat + 0.5f * flash) * flick * fade);   // moths bunch at the core when hot: keep their glow flat so the charge does not blow out
                 gl.rectTransform.localScale = Vector3.one * (1 + 0.15f * heat);
             }
 
+            awayFrac = Mathf.Lerp(awayFrac, (float)awayN / N, 1 - Mathf.Exp(-dt * 12));
             // core: fast flicker, heats and swells with the mega charge and attack flares
             float fl = 0.8f + 0.2f * Mathf.PerlinNoise(t * 7, 0.3f);
             float hot = Mathf.Clamp01(heat + flare);
             float dieFade = dying ? Mathf.Clamp01(1 - dieT / 1.0f) : 1;
-            coreHalo.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, hot * 0.6f), (0.6f + 0.5f * hot) * fl * dieFade);
+            float bk = showBroken ? 0.45f : 1f;   // the break pose is a guttering ember: the code core glow drops with it
+            coreHalo.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, hot * 0.6f), (0.6f + 0.5f * hot) * fl * dieFade * bk);
             coreHalo.rectTransform.localScale = Vector3.one * (1 + 0.45f * heat + 0.25f * flare);
-            coreHeat.color = Fx.Hdr(pal.second, (0.3f + 0.6f * hot) * fl * dieFade);
+            coreHeat.color = Fx.Hdr(pal.second, (0.3f + 0.6f * hot) * fl * dieFade * bk);
             coreHeat.rectTransform.localScale = Vector3.one * (1 + 0.6f * hot);
-            coreSpark.color = Fx.Hdr(Color.Lerp(pal.second, Color.white, 0.5f + 0.5f * hot), (0.7f + 0.3f * fl) * dieFade);
+            coreSpark.color = Fx.Hdr(Color.Lerp(pal.second, Color.white, 0.5f + 0.5f * hot), (0.7f + 0.3f * fl) * dieFade * bk);
             coreSpark.rectTransform.localScale = Vector3.one * (1 + 0.6f * hot + 0.15f * Mathf.Sin(t * 23));
             core.rectTransform.localScale = Vector3.one * (1 + 0.03f * Mathf.Sin(t * 9) - 0.08f * tight + 0.05f * flare);
             coreFlash.rectTransform.localScale = core.rectTransform.localScale;
             coreFlash.color = new Color(1, 1, 1, flash * 0.8f);
-            aura.color = Fx.Hdr(pal.accent, (0.4f + 0.3f * heat) * dieFade);
+            aura.color = Fx.Hdr(pal.accent, ((painted ? 0.28f : 0.4f) + 0.3f * heat) * dieFade);
+            if (painted)
+            {
+                // the cloud sways and swells about the core; it thins while the moths are out on an attack or crushed into the sun
+                holder.localRotation = Quaternion.Euler(0, 0, 2.5f * Mathf.Sin(t * 0.9f));
+                float sw = 1 + 0.02f * Mathf.Sin(t * 3.1f) + 0.04f * flare - 0.1f * tight;
+                holder.localScale = new Vector3(sw, sw, 1);
+                float figA = (1 - 0.5f * tight) * (1 - 0.45f * awayFrac) * dieFade;
+                figure.color = new Color(1, 1, 1, figA);
+                if (brokenImg != null) brokenImg.color = new Color(1, 1, 1, dieFade);
+                artFlash.color = new Color(1, 1, 1, flash * 0.8f);
+                SetBroken(dead || time < brokenUntil);
+                // the break painting is sparse: code embers keep it alive
+                if (showBroken && !dead && time >= nextBrokenEmber)
+                {
+                    nextBrokenEmber = time + 0.12f;
+                    var be = Fx.Embers(pal.second, pal.accent).Count(6); be.radius = 150; be.speedMax = 200; be.gravity = -90;
+                    Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt + new Vector2(R(-40, 40), R(-30, 50))), be);
+                }
+            }
+            TickTele(dt);
+        }
+
+        // ------------------------------------------------------------------ painted parts
+
+        /// <summary>The -bg painting behind the boss, cropped to the boss panel (1000x700 play px centred 65 px above the boss
+        /// centre) by uvRect, with the cracked ground and horizon low in the crop, and tinted darker.</summary>
+        void BuildBg()
+        {
+            var go = new GameObject("Backdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            var rt = (RectTransform)go.transform; rt.SetParent(root, false); rt.SetAsFirstSibling();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(1000, 700); rt.anchoredPosition = new Vector2(0, 65);
+            bgImg = go.GetComponent<RawImage>(); bgImg.raycastTarget = false;
+            var tex = art.bg.texture; var tr = art.bg.textureRect;
+            bgImg.texture = tex;
+            // 1000 px wide shows the whole width; 700 px tall is 717 of 1536 rows. Rows 380..1097 from the top: the smoke beams
+            // above, the burning horizon (row 905) and the cracked ground below it.
+            float h = 700f / (1000f * tr.height / tr.width);
+            float y0 = 1f - 1097f / 1536f;
+            bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
+            bgImg.color = BgTint;
+        }
+
+        /// <summary>Shows the break pose (or the standing cloud) at once. Instant, so an impact frame taken on the same frame
+        /// silhouettes the right pose.</summary>
+        void SetBroken(bool on)
+        {
+            if (!painted || brokenImg == null || showBroken == on) return;
+            showBroken = on;
+            figure.enabled = !on; brokenImg.enabled = on;
+            artFlash.sprite = on ? art.broken : art.figure;
+            artFlash.rectTransform.pivot = on ? BrkCoreUV : FigCoreUV;
+            Targets = new[] { (on ? brokenImg : figure).rectTransform, swarmRt };
+            flash = Mathf.Max(flash, 0.7f);   // a white pop hides the swap
+        }
+
+        /// <summary>The -cutin painting as a 0.6 s letterbox band over the boss panel when a mega starts charging: it snaps open,
+        /// pans a little, and closes, cropped (not squashed) by uvRect around the big moth's head. The mega name stamp draws over it.</summary>
+        void PlayCutin()
+        {
+            const float life = 0.6f, full = 300f, w = 1080f;
+            var sp = art.cutin; var tex = sp.texture; var tr = sp.textureRect;
+            float imgH = w * tr.height / tr.width;                 // 720 px tall at full width
+            var grp = S.Group(FxLayer.CineFront, new Vector2(540, Centre.y + 20), life, null, 0, true);
+            var go = new GameObject("CinderCutin", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            var rt = (RectTransform)go.transform; rt.SetParent(grp.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = Vector2.zero;
+            var ri = go.GetComponent<RawImage>(); ri.texture = tex; ri.raycastTarget = false;
+            Image Edge()
+            {
+                var e = new GameObject("edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var ert = (RectTransform)e.transform; ert.SetParent(grp.rt, false); ert.anchorMin = ert.anchorMax = new Vector2(0.5f, 0.5f);
+                ert.sizeDelta = Vector2.zero;
+                var im = e.GetComponent<Image>(); im.sprite = FxTex.Get(FxShape.Square); im.material = FxMat.Add(3f); im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+                return im;
+            }
+            var top = Edge(); var bot = Edge();
+            var pop = new GameObject("pop", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var prt = (RectTransform)pop.transform; prt.SetParent(grp.rt, false); prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f); prt.sizeDelta = Vector2.zero;
+            var pim = pop.GetComponent<Image>(); pim.sprite = FxTex.Get(FxShape.Square); pim.material = FxMat.Add(2f); pim.raycastTarget = false;
+            grp.tick = (it, p) =>
+            {
+                float t = p * life;
+                float open = t < 0.08f ? Ease.OutCubic(t / 0.08f) : t > life - 0.12f ? 1 - Ease.InQuad((t - (life - 0.12f)) / 0.12f) : 1;
+                float h = full * open;
+                rt.sizeDelta = new Vector2(w, h);
+                float uw = 0.92f, uh = h / imgH * uw, ux = 0.02f + 0.06f * p;   // slow pan to the right
+                float uy = Mathf.Clamp(CutinHeadV - uh / 2, 0, 1 - uh);
+                ri.uvRect = new Rect((tr.x + ux * tr.width) / tex.width, (tr.y + uy * tr.height) / tex.height, uw * tr.width / tex.width, uh * tr.height / tex.height);
+                var edgeCol = Fx.Hdr(Color.Lerp(pal.second, Color.white, 0.3f), open > 0.02f ? 0.9f : 0);
+                top.rectTransform.sizeDelta = bot.rectTransform.sizeDelta = new Vector2(w, 6);
+                top.rectTransform.anchoredPosition = new Vector2(0, h / 2 + 3); bot.rectTransform.anchoredPosition = new Vector2(0, -h / 2 - 3);
+                top.color = bot.color = edgeCol;
+                prt.sizeDelta = new Vector2(w, h);
+                pim.color = Fx.Hdr(new Color(1f, 0.9f, 0.7f), 0.7f * (1 - Mathf.Clamp01(t / 0.12f)));
+            };
+        }
+
+        // ------------------------------------------------------------------ telegraph markers
+
+        sealed class TeleOwner : MonoBehaviour { public GameObject owned; void OnDestroy() { if (owned != null) Destroy(owned); } }
+
+        void BuildTele()
+        {
+            var go = new GameObject("CinderTele", typeof(RectTransform));
+            tele = (RectTransform)go.transform; tele.SetParent(S.Layer(FxLayer.BoardFx), false);
+            tele.anchorMin = tele.anchorMax = Vector2.zero; tele.pivot = new Vector2(0.5f, 0.5f); tele.anchoredPosition = Vector2.zero;
+            root.gameObject.AddComponent<TeleOwner>().owned = go;   // dies with the boss view
+            tether = TeleImg("tether", FxShape.Square, 2.6f); cardGlow = TeleImg("cardGlow", FxShape.Glow, 2.5f);
+            cardRing = TeleImg("cardRing", FxShape.RingThin, 3f); coreMark = TeleImg("coreMark", FxShape.Glow, 3f);
+            sweepLine = TeleImg("sweepLine", FxShape.Square, 3f); sweepGlow = TeleImg("sweepGlow", FxShape.Glow, 2.5f);
+        }
+
+        Image TeleImg(string name, FxShape sh, float intensity)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(tele, false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f);
+            var im = go.GetComponent<Image>(); im.sprite = FxTex.Get(sh); im.material = FxMat.Add(intensity); im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+            return im;
+        }
+
+        /// <summary>The target and warning beats: an ember tether from the hive core to the locked card with a closing ring on it
+        /// (strike), a hot line along the hero row (sweep), a pulse on the core (all, strongest for the mega). Unlocked, they
+        /// show faintly so the glance reads before the lock. Goals come from Telegraph; a gap in calls fades them out.</summary>
+        void TickTele(float dt)
+        {
+            bool seen = time - teleSeen < 0.12f;
+            bool tgt = teleTarget >= 0 && teleTarget < 5;
+            bool strike = seen && teleKind == "strike" && tgt, sweep = seen && teleKind == "sweep", mega = seen && teleKind == "mega";
+            strikeP = Mathf.MoveTowards(strikeP, strike ? (teleLocked ? 1 : 0.3f) : 0, dt * (strike && teleLocked ? 3.5f : 6f));
+            sweepP = Mathf.MoveTowards(sweepP, sweep ? (teleLocked ? 1 : 0.25f) : 0, dt * (sweep && teleLocked ? 4f : 6f));
+            megaP = Mathf.MoveTowards(megaP, mega ? 1 : 0, dt * 4f);
+            float pul = 0.65f + 0.35f * Mathf.Sin(HeroesFx.Now * 14);
+            var c0 = BodyToPlay(CoreAt);
+            var hot = Color.Lerp(pal.accent, pal.second, 0.5f);
+
+            Vector2 at = tgt ? HeroesFx.CardTop(teleTarget) : c0;
+            var d = at - c0; float len = d.magnitude;
+            tether.rectTransform.anchoredPosition = (c0 + at) / 2;
+            tether.rectTransform.sizeDelta = new Vector2(len * Ease.OutCubic(Mathf.Clamp01(strikeP * 1.2f)), 3 + 4 * pul * strikeP);
+            tether.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            tether.color = Fx.Hdr(hot, 0.7f * strikeP * pul);
+            cardGlow.rectTransform.anchoredPosition = at + new Vector2(0, -12);
+            cardGlow.rectTransform.sizeDelta = new Vector2(240, 100) * (1 + 0.15f * Mathf.Sin(HeroesFx.Now * 14));
+            cardGlow.color = Fx.Hdr(pal.second, 0.7f * strikeP * pul);
+            cardRing.rectTransform.anchoredPosition = at;
+            cardRing.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(320, 170, strikeP);
+            cardRing.color = Fx.Hdr(pal.second, strikeP * strikeP * 0.9f);
+            coreMark.rectTransform.anchoredPosition = c0;
+            coreMark.rectTransform.sizeDelta = Vector2.one * (230 + 60 * megaP) * (1 + 0.2f * Mathf.Sin(HeroesFx.Now * 16));
+            coreMark.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, 0.6f), (0.35f * strikeP + 0.3f * sweepP + 0.6f * megaP) * pul);
+
+            float y = HeroesFx.CardTop(2).y, w = 1000 * Ease.OutCubic(sweepP);
+            sweepLine.rectTransform.anchoredPosition = new Vector2(540, y);
+            sweepLine.rectTransform.sizeDelta = new Vector2(w, 4);
+            sweepLine.color = Fx.Hdr(pal.second, sweepP > 0.001f ? 0.9f * pul : 0);
+            sweepGlow.rectTransform.anchoredPosition = new Vector2(540, y);
+            sweepGlow.rectTransform.sizeDelta = new Vector2(w * 1.1f, 70);
+            sweepGlow.color = Fx.Hdr(pal.accent, sweepP * 0.5f * pul);
         }
 
         public override void Telegraph(string kind, int target, bool locked)
         {
+            teleSeen = time; teleKind = kind ?? ""; teleTarget = target; teleLocked = locked;
             leanGoal = 0; sheetGoal = 0; buzz = locked ? 1 : 0;
             if (!locked || kind == "mega") return;   // the mega shape comes from MegaCharge
             if (kind == "sweep") sheetGoal = 1;
@@ -274,6 +488,10 @@ namespace Heroes.Presentation.Bosses
 
         public override void MegaCharge(float charge, float cracks)
         {
+            // BossStage calls this every frame while a mega is planned; a gap means a new mega just started (the same frame
+            // BossStage stamps its name)
+            if (time - megaSeen > 0.5f && painted && art.cutin != null) PlayCutin();
+            megaSeen = time;
             tightGoal = Mathf.Max(tightGoal, 0.35f + 0.65f * charge);
             heatGoal = Mathf.Max(heatGoal, 0.3f + 0.7f * charge);
             buzz = Mathf.Max(buzz, cracks);   // damage shakes moths loose from the sun
@@ -295,10 +513,14 @@ namespace Heroes.Presentation.Bosses
 
         public override void OnMegaBreak()
         {
+            brokenUntil = time + BreakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak();
             tight = tightGoal = 0; heat = heatGoal = 0; scatter = 1; Kick(900);
             var sp = Fx.Sparks(pal.accent, pal.outline).Count(18); sp.radius = 80;
             Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt), sp);
+            // the break painting is sparse, so a burst of code embers fills it
+            var em = Fx.Embers(pal.second, pal.accent).Count(36); em.radius = 170; em.speedMax = 300; em.gravity = -60;
+            Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt), em);
         }
 
         public override void OnFizz() { base.OnFizz(); heatGoal = 0; scatter = Mathf.Max(scatter, 0.4f); }
@@ -307,6 +529,7 @@ namespace Heroes.Presentation.Bosses
 
         public override float Die()
         {
+            dead = true; SetBroken(true);   // before base.Die takes its impact frame
             dying = true; dieT = 0; Kick(700);
             if (stream != null) stream.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var em = Fx.Embers(pal.second, pal.accent).Count(40); em.radius = 120; em.speedMax = 420;
@@ -356,7 +579,7 @@ namespace Heroes.Presentation.Bosses
                     var from = BodyToPlay(mp[m]);
                     away[m] = travel + 0.3f;
                     var to = at + new Vector2((jj - 1) * 26, 0);
-                    Dart(from, to, side * (jj - 1) * 120, travel, 56, jj == 0 ? (Action)null : () =>
+                    Dart(from, to, side * (jj - 1) * 120, travel, 78, jj == 0 ? (Action)null : () =>
                     {
                         Fx.Glow(FxLayer.Impact, to, pal.second, 200, 0.16f, 2.5f);
                         var sp = Fx.Sparks(pal.second, pal.accent).Count(6); sp.angle = 90; sp.arc = 140; sp.speedMax = 800;
@@ -389,7 +612,7 @@ namespace Heroes.Presentation.Bosses
                 for (int j = 0; j < picks.Count; j++)
                 {
                     var from = BodyToPlay(mp[picks[j]]);
-                    Dart(from, new Vector2(enter, 500 + (j - 2.5f) * 40), new Vector2(-120, 60 + j * 20), diveT, 46, null);
+                    Dart(from, new Vector2(enter, 500 + (j - 2.5f) * 40), new Vector2(-120, 60 + j * 20), diveT, 66, null);
                 }
             }, true);
             Band(t0, enter, 500, 110, 20, 0.42f);
@@ -415,7 +638,7 @@ namespace Heroes.Presentation.Bosses
             // wind-up: the sky darkens, the swarm crushes into a white-hot sun, every mote snaps inward
             tight = tightGoal = 1; heat = heatGoal = 1; flare = 1;
             Key(new BossPose { dy = 46, sy = 0.06f }, rear, 0.06f, 0.45f);
-            S.Sprite(FxLayer.Back, null, S.size / 2, S.size * 1.3f, new Color(0, 0, 0, 0), FxMat.Alpha(), 1.3f, (it, p) => it.img.color = new Color(0, 0, 0, 0.6f * Ease.Bump(p, 0.3f)), 0, true);
+            Fx.Dim(FxLayer.Back, Color.black, 0.6f, 1.3f, 0.3f, 0.3f, true);
             var mo = Fx.Motes(pal.second, pal.accent).Count(30); mo.lifeMin = 0.25f; mo.lifeMax = 0.33f; mo.inward = 320;
             Fx.Emit(FxLayer.Impact, corePlay, mo);
             Fx.Ring(FxLayer.Impact, corePlay, pal.second, 280, 50, rear, 3f, true);
@@ -435,7 +658,7 @@ namespace Heroes.Presentation.Bosses
                 {
                     var from = corePlay + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-40, 40));
                     var to = HeroesFx.CardTop(card) + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-140, 0));
-                    Dart(from, to, new Vector2((jj % 2 == 0 ? -1 : 1) * Fx.Rand(60, 160), 0), travel, 60, null);
+                    Dart(from, to, new Vector2((jj % 2 == 0 ? -1 : 1) * Fx.Rand(60, 160), 0), travel, 84, null);
                 }, true);
             }
             Wall(t0, enter);
@@ -519,7 +742,7 @@ namespace Heroes.Presentation.Bosses
             var back = new float[count]; var dy = new float[count]; var ph = new float[count]; var sz = new float[count];
             for (int i = 0; i < count; i++)
             {
-                back[i] = Fx.Rand(0, 420); dy[i] = Fx.Rand(-spread, spread); ph[i] = Fx.Rand(0, 10); sz[i] = Fx.Rand(36, 54);
+                back[i] = Fx.Rand(0, 420); dy[i] = Fx.Rand(-spread, spread); ph[i] = Fx.Rand(0, 10); sz[i] = Fx.Rand(50, 76);
                 glows[i] = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(2.4f), Vector2.one * sz[i] * 1.8f, Fx.Hdr(pal.accent, 0));
             }
             for (int i = 0; i < count; i++) ms[i] = Img(g.rt, mothSp, null, Vector2.one * sz[i], new Color(1, 1, 1, 0));
