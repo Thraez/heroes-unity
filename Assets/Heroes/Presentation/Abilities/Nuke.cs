@@ -57,13 +57,13 @@ namespace Heroes.Presentation.Abilities
                 // muzzle flare off the casting card, then one slow bolt to the boss
                 var from = s.CardTop + u.muzzleOffset;
                 Fx.Glow(FxLayer.Impact, from, u.whiteHot, u.muzzleGlowSize, u.muzzleGlowLife, u.muzzleGlowIntensity);
-                Fx.Ring(FxLayer.Impact, from, u.heat, u.muzzleRingFrom, u.muzzleRingTo, u.muzzleRingLife, u.muzzleRingWidth);
+                Fx.Ring(FxLayer.Impact, from, u.muzzleRingColour, u.muzzleRingFrom, u.muzzleRingTo, u.muzzleRingLife, u.muzzleRingWidth);
                 var spray = Fx.Sparks(u.heat, u.whiteHot); spray.count = u.sprayCount; spray.angle = u.sprayAngle; spray.arc = u.sprayArc; spray.gravity = u.sprayGravity;
                 Fx.Emit(FxLayer.Impact, from, spray);
                 // a wide heat bolt under the white-hot one, and the sleeve with its ember trail under both
                 sleeve = s.Own(NukeSig.EmberTrail(from, s.Boss, u.boltTrail, u));
-                under = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss, u.heat, u.boltLife, u.boltUnderSize, u.boltTrail, null, FxShape.Glow, u.boltUnderIntensity, u.boltUnderTrail, 0, true, true));
-                bolt = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss, u.whiteHot, u.boltLife, u.boltWidth, u.boltTrail, null, FxShape.Glow, u.boltIntensity, u.boltHead, 0, true, true));
+                under = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss, u.boltUnderColour, u.boltLife, u.boltUnderSize, u.boltTrail, null, FxShape.Glow, u.boltUnderIntensity, u.boltUnderTrail, 0, true, true));
+                bolt = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss, u.fireCoreColour, u.boltLife, u.boltWidth, u.boltTrail, null, FxShape.Glow, u.boltIntensity, u.boltHead, 0, true, true));
                 boltFrom = from; released = true;
                 s.S.Shake(2, Vector2.up);
             }
@@ -76,8 +76,9 @@ namespace Heroes.Presentation.Abilities
             var at = s.Boss;
             var boltDir = at - (released ? boltFrom : s.CardTop + u.muzzleOffset);
             if (boltDir.sqrMagnitude < 1) boltDir = Vector2.up;
-            // the boss lit orange goes in first, so the plate and the fire sit over it
-            NukeSig.BossLit(s.BossTargets, u);
+            // the boss lit orange comes on once the impact frame and the slam are past, over the plate so it shows
+            var targets = s.BossTargets;
+            s.S.After(u.litDelay, () => NukeSig.BossLit(targets, u));
             // Vessa's painted fireburst, turned along the bolt; heroes with no plate get the code-drawn burst alone
             NukeSig.PlateSlam(s.art != null ? s.art.fx : null, at, boltDir, u);
             Fx.ImpactFrame(u.oxblood, at, u.whiteHot, s.BossTargets, 2, kit: true);
@@ -86,22 +87,21 @@ namespace Heroes.Presentation.Abilities
             s.S.Punch(at, u.punch);
             s.S.PostPulse(1f);
 
-            Fx.Glow(FxLayer.Impact, at, u.whiteHot, u.whiteGlowSize, u.whiteGlowLife, u.whiteGlowIntensity, 0, 0.08f);
-            Fx.Glow(FxLayer.Impact, at, u.heat, u.heatGlowSize, u.heatGlowLife, u.heatGlowIntensity, 0, 0.1f);
+            Fx.Glow(FxLayer.Impact, at, u.fireCoreColour, u.whiteGlowSize, u.whiteGlowLife, u.whiteGlowIntensity, 0, 0.08f);
+            Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.heat, u.heatGlowAlpha), u.heatGlowSize, u.heatGlowLife, u.heatGlowIntensity, 0, 0.1f);
             NukeSig.Fireball(at, u);
             NukeSig.FlameTongues(at, boltDir, u);
             NukeSig.Shockwave(at, u);
-            // ground shock ring (flattened) plus two round rings 60 ms apart
+            // ground shock ring (flattened) plus two round rings 60 ms apart, all kept inside the boss panel
             Fx.Ring(FxLayer.Impact, at + u.groundOffset, u.heat, u.groundFrom, u.groundTo, u.groundLife, u.groundWidth, false, 0, u.groundFlat);
-            Fx.Ring(FxLayer.Impact, at, u.whiteHot, u.whiteRingFrom, u.whiteRingTo, u.whiteRingLife, u.whiteRingWidth);
-            Fx.Ring(FxLayer.Impact, at, u.heat, u.heatRingFrom, u.heatRingTo, u.heatRingLife, u.heatRingWidth, true, 0.06f);
+            Fx.Ring(FxLayer.Impact, at, u.fireCoreColour, u.whiteRingFrom, u.whiteRingTo, u.whiteRingLife, u.whiteRingWidth);
+            Fx.Ring(FxLayer.Impact, at, u.shockColour, u.heatRingFrom, u.heatRingTo, u.heatRingLife, u.heatRingWidth, true, 0.06f);
 
             var sparks = Fx.Sparks(u.whiteHot, u.heat); sparks.count = u.sparkCount; sparks.speedMax = u.sparkSpeedMax;
             Fx.Emit(FxLayer.Impact, at, sparks);
             var embers = Fx.Embers(u.heat, u.whiteHot); embers.count = u.emberCount; embers.radius = u.emberRadius; embers.speedMax = u.emberSpeedMax;
             Fx.Emit(FxLayer.Impact, at, embers);
-            var chips = Fx.Shards(u.chipColour, u.heat).Count(u.chipCount);
-            Fx.Emit(FxLayer.Impact, at, chips);
+            if (u.chipCount > 0) Fx.Emit(FxLayer.Impact, at, Fx.Shards(u.chipColour, u.heat).Count(u.chipCount));
             NukeSig.Shards(at, u);
             NukeSig.FallingEmbers(at, u);
             // result: smoke rolls up off the boss

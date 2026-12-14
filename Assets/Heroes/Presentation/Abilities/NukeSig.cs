@@ -45,12 +45,12 @@ namespace Heroes.Presentation.Abilities
         public static FxItem EmberTrail(Vector2 from, Vector2 to, float arc, NukeTuning u)
         {
             if (S == null) return null;
-            var sleeve = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), from, Vector2.zero, Fx.Hdr(u.heat, 0), FxMat.Add(u.sleeveIntensity), u.boltLife, null, 0, true);
+            var sleeve = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), from, Vector2.zero, Fx.Hdr(u.boltUnderColour, 0), FxMat.Add(u.sleeveIntensity), u.boltLife, null, 0, true);
             sleeve.rt.pivot = new Vector2(0, 0.5f);
             sleeve.rt.SetAsFirstSibling();   // under the white bolt
             Vector2 last = from;
             int per = Scaled(u.trailEmbersPerFrame);
-            Color hot = u.whiteHot, mid = u.heat, cold = u.coolColour;
+            Color hot = u.emberHot, mid = Color.Lerp(u.emberHot, u.emberCold, 0.5f), cold = u.emberCold;
             sleeve.tick = (it, p) =>
             {
                 var head = BoltHead(from, to, arc, p);
@@ -61,7 +61,7 @@ namespace Heroes.Presentation.Abilities
                 it.rt.anchoredPosition = head;
                 it.rt.localRotation = Quaternion.Euler(0, 0, ang + 180);   // the streak's fat root sits on the head and tapers back
                 it.rt.sizeDelta = new Vector2(len, u.sleeveWidth * Mathf.Clamp01(flown / 120f));
-                it.img.color = Fx.Hdr(u.heat, 0.95f);
+                it.img.color = Fx.Hdr(u.boltUnderColour, u.sleeveAlpha);
                 // embers along the stretch flown this frame, so a fast frame leaves no gap
                 for (int i = 0; i < per; i++)
                 {
@@ -74,7 +74,7 @@ namespace Heroes.Presentation.Abilities
             return sleeve;
         }
 
-        /// <summary>One glowing ember on the effect clock: thrown with <paramref name="v"/>, pulled down by gravity, white to heat to a dying red, then out.</summary>
+        /// <summary>One glowing ember on the effect clock: thrown with <paramref name="v"/>, pulled down by gravity, hot to mid to cold, then out.</summary>
         static void Mote(Vector2 at, Vector2 v, float gravity, float size, float life, Color hot, Color mid, Color cold, float intensity)
         {
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), at, Vector2.one * size, Fx.Hdr(hot, 1), FxMat.Add(intensity), life, (it, p) =>
@@ -92,32 +92,84 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// The painted fireburst plate slammed over the boss: big at the hit (held there by the hit-stop), snaps to size,
-        /// swells a little and fades. Turned so the blast in the painting runs along the bolt's line. Null with no plate.
+        /// swells a little and fades. Turned so the blast in the painting runs along the bolt's line. Drawn from a
+        /// feathered copy (radial alpha mask), so the painting's straight edges never show. Null with no plate.
+        /// Sizes: at rest the feathered ellipse reaches at most half the plate height (plus the swell) from its centre in
+        /// any direction, so 600 x 1.05 / 2 = 315 canvas pixels round boss + 30: y 1650 to 2280, the boss panel.
         /// </summary>
         public static FxItem PlateSlam(Sprite plate, Vector2 at, Vector2 boltDir, NukeTuning u)
         {
             if (S == null || plate == null) return null;
+            var soft = Feathered(plate, u.plateFeather, u.plateMaskRes);
             float aspect = plate.rect.height > 0 ? plate.rect.width / plate.rect.height : 2f / 3f;
-            var size = new Vector2(u.plateHeight * aspect, u.plateHeight);
+            var size = new Vector2(u.plateHeight * Mathf.Min(1, aspect * u.plateStretch), u.plateHeight);
             float rot = Deg(boltDir) - u.plateArtAngle;
-            var it0 = S.Sprite(FxLayer.Impact, plate, at + u.plateOffset, size * u.plateFrom, Color.white, FxMat.Alpha(u.plateIntensity), u.plateLife, (it, p) =>
+            float peak = u.plateAlpha;
+            var it0 = S.Sprite(FxLayer.Impact, soft, at + u.plateOffset, size * u.plateFrom, new Color(1, 1, 1, peak), FxMat.Alpha(u.plateIntensity), u.plateLife, (it, p) =>
             {
                 float t = it.age;
                 float k = t < u.plateIn ? Mathf.Lerp(u.plateFrom, 1, Ease.OutCubic(t / u.plateIn)) : 1 + u.plateGrow * Ease.OutQuad((t - u.plateIn) / Mathf.Max(0.01f, u.plateLife - u.plateIn));
                 it.rt.sizeDelta = size * k;
                 float a = 1 - Ease.InQuad(Mathf.Clamp01((t - u.plateHold) / Mathf.Max(0.01f, u.plateLife - u.plateHold)));
-                it.img.color = new Color(1, 1, 1, a);
+                it.img.color = new Color(1, 1, 1, peak * a);
             });
             it0.rt.localRotation = Quaternion.Euler(0, 0, rot);
             it0.img.preserveAspect = false;
             return it0;
         }
 
-        /// <summary>A white-hot core over an orange fire body: solid discs that pop and shrink, the bold centre of the burst.</summary>
+        static readonly Dictionary<Sprite, Sprite> feathered = new Dictionary<Sprite, Sprite>();
+
+        /// <summary>
+        /// A copy of <paramref name="src"/> with a radial alpha mask: full inside <paramref name="from"/> of the radius
+        /// (1 at the rect edge, as an ellipse) and smoothly to 0 at the edge, corners clear. The source need not be
+        /// readable: it goes through a render texture. Made once per sprite, at most <paramref name="res"/> texels on the
+        /// long side.
+        /// </summary>
+        static Sprite Feathered(Sprite src, float from, int res)
+        {
+            if (feathered.TryGetValue(src, out var done) && done != null) return done;
+            var r = src.textureRect; var tex = src.texture;
+            float scale = Mathf.Min(1, res / Mathf.Max(1f, Mathf.Max(r.width, r.height)));
+            int w = Mathf.Max(8, Mathf.RoundToInt(r.width * scale)), h = Mathf.Max(8, Mathf.RoundToInt(r.height * scale));
+            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var prev = RenderTexture.active;
+            Graphics.Blit(tex, rt, new Vector2(r.width / tex.width, r.height / tex.height), new Vector2(r.x / tex.width, r.y / tex.height));
+            RenderTexture.active = rt;
+            var outTex = new Texture2D(w, h, TextureFormat.RGBA32, false, false) { name = src.name + "_soft", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            outTex.ReadPixels(new Rect(0, 0, w, h), 0, 0, false);
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            var px = outTex.GetPixels32();
+            float span = Mathf.Max(0.001f, 1 - from);
+            for (int y = 0; y < h; y++)
+            {
+                float dy = ((y + 0.5f) / h - 0.5f) * 2;
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = ((x + 0.5f) / w - 0.5f) * 2;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float m = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((d - from) / span));
+                    int i = y * w + x;
+                    px[i].a = (byte)Mathf.RoundToInt(px[i].a * m);
+                }
+            }
+            outTex.SetPixels32(px);
+            outTex.Apply(false, true);
+            var sp = Sprite.Create(outTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100);
+            sp.name = outTex.name;
+            feathered[src] = sp;
+            return sp;
+        }
+
+        /// <summary>
+        /// A small gold core over an orange fire body: discs that pop and shrink, the bold centre of the burst. Both
+        /// additive near brightness 1, so the body stays orange and the centre gold, not a white disc.
+        /// </summary>
         public static void Fireball(Vector2 at, NukeTuning u)
         {
             if (S == null) return;
-            var heat = u.heat; var white = u.whiteHot;
+            var heat = u.heat; var white = u.fireCoreColour;
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), at, Vector2.one * u.fireBodySize, Fx.Hdr(heat, 1), FxMat.Add(u.fireBodyIntensity), u.fireBodyLife, (it, p) =>
             {
                 it.rt.sizeDelta = Vector2.one * u.fireBodySize * (1.1f - 0.5f * Ease.InQuad(p));
@@ -132,7 +184,8 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// Flame tongues: tapered streaks from the boss, most in a cone that carries on along the bolt's line (the blast
-        /// punches through), a few short ones all round. They shoot out fast, then thin and fade from white to heat.
+        /// punches through), a few short ones all round. They shoot out fast, then thin and fade from gold through the
+        /// shockwave orange to its dark end colour. Each is cut short so its tip stays inside the boss panel.
         /// </summary>
         public static void FlameTongues(Vector2 at, Vector2 boltDir, NukeTuning u)
         {
@@ -145,43 +198,58 @@ namespace Heroes.Presentation.Abilities
                 float ang = inCone ? fwd + Mathf.Lerp(-u.tongueConeSpread, u.tongueConeSpread, cone > 1 ? (float)i / (cone - 1) : 0.5f) + Fx.Rand(-8, 8)
                                    : fwd + 180 + Fx.Rand(-110, 110);
                 float len = inCone ? Fx.Rand(u.tongueLenMin, u.tongueLenMax) : Fx.Rand(u.tongueBackLenMin, u.tongueBackLenMax);
+                len = Mathf.Min(len, Room(Dir(ang), u) / 1.15f - 30);   // 1.15: the swell below; 30: the root sits off the centre
+                if (len < 40) continue;
                 float w = Fx.Rand(u.tongueWidthMin, u.tongueWidthMax) * (inCone ? 1 : 0.7f);
                 float delay = inCone ? 0 : 0.02f;
-                var white = u.whiteHot; var heat = u.heat;
-                var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), at + Dir(ang) * 30, new Vector2(1, w), Fx.Hdr(white, 1), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
+                Color hot = u.fireCoreColour, mid = u.shockColour, end = u.shockEndColour;
+                var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), at + Dir(ang) * 30, new Vector2(1, w), Fx.Hdr(hot, 1), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
                 {
                     float t = it.age;
                     float grow = Ease.OutExpo(t / u.tongueIn);
                     float thin = 1 - 0.7f * Ease.InQuad(p);
                     it.rt.sizeDelta = new Vector2(len * (0.15f + 0.85f * grow) * (1 + 0.15f * p), w * thin);
-                    it.img.color = Fx.Hdr(Color.Lerp(white, heat, Ease.OutQuad(p * 1.6f)), 1 - Ease.InQuad(p));
+                    it.img.color = Fx.Hdr(Cool(hot, mid, end, p, 0.15f, 1f), 1 - Ease.InQuad(p));
                 }, delay);
                 it0.rt.pivot = new Vector2(0, 0.5f);   // the fat root on the boss, the point outward
                 it0.rt.localRotation = Quaternion.Euler(0, 0, ang);
             }
         }
 
-        /// <summary>The coal-orange shockwave: a thick ring (the thick texture, so it reads as a wave, not a line) that races out and fades.</summary>
+        /// <summary>Canvas pixels from the boss centre to the edge of the room fire may fill, along <paramref name="d"/> (unit).</summary>
+        static float Room(Vector2 d, NukeTuning u)
+        {
+            float ry = d.y >= 0 ? u.fireRoomUp : u.fireRoomDown;
+            float a = Mathf.Abs(d.y) > 0.001f ? ry / Mathf.Abs(d.y) : float.MaxValue;
+            float b = Mathf.Abs(d.x) > 0.001f ? u.fireRoomSide / Mathf.Abs(d.x) : float.MaxValue;
+            return Mathf.Min(a, b);
+        }
+
+        /// <summary>The coal-orange shockwave: a thick ring (the thick texture, so it reads as a wave, not a line) that races out, darkens from orange to
+        /// its end colour and fades. Alpha blend, so it stays orange over the bright plate. At 460 x 0.6 it reaches 276
+        /// canvas pixels above and below the boss centre: inside the boss panel, clear of the name and HP bar.</summary>
         public static void Shockwave(Vector2 at, NukeTuning u)
         {
             if (S == null) return;
             var col = u.shockColour;
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Ring), at, Vector2.one * u.shockFrom * 2, Fx.Hdr(col, 1), FxMat.Add(u.shockIntensity), u.shockLife, (it, p) =>
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Ring), at, Vector2.one * u.shockFrom * 2, Fx.Hdr(col, 1), FxMat.Alpha(u.shockIntensity), u.shockLife, (it, p) =>
             {
                 float r = Mathf.Lerp(u.shockFrom, u.shockTo, Ease.OutCubic(p));
                 it.rt.sizeDelta = new Vector2(r * 2, r * 2 * u.shockAspect);
-                it.img.color = Fx.Hdr(Color.Lerp(u.whiteHot, col, Mathf.Clamp01(p * 4)), 1 - Ease.InQuad(p));
+                it.img.color = Fx.Hdr(Color.Lerp(col, u.shockEndColour, p), 1 - Ease.InQuad(p));
             });
         }
 
         /// <summary>
-        /// Burning shards: chips thrown up and out from the boss that spin, arc down and cool from white through heat to
-        /// dark coal, with an additive glow on each that dies as it cools.
+        /// Burning shards: jagged 1.6:1 chunks thrown up and out from the boss that spin, arc down and cool from gold
+        /// through heat to dark coal. Each has a glowing edge (the same shape drawn a few pixels bigger behind it,
+        /// additive) that fades out over the last moments of its life, and a soft halo that dies as it cools.
         /// </summary>
         public static void Shards(Vector2 at, NukeTuning u)
         {
             if (S == null) return;
             int n = Scaled(u.shardCount);
+            var shape = JaggedShard();
             for (int i = 0; i < n; i++)
             {
                 // all thrown up and out, so they arc back down near the boss or leave by the sides instead of raining on the board
@@ -189,12 +257,19 @@ namespace Heroes.Presentation.Abilities
                 float spd = Fx.Rand(u.shardSpeedMin, u.shardSpeedMax);
                 var v = Dir(ang) * spd;
                 var p0 = at + Dir(ang) * Fx.Rand(0, u.shardSpawn);
-                float size = Fx.Rand(u.shardSizeMin, u.shardSizeMax), life = Fx.Rand(u.shardLifeMin, u.shardLifeMax);
+                float h = Fx.Rand(u.shardSizeMin, u.shardSizeMax), life = Fx.Rand(u.shardLifeMin, u.shardLifeMax);
+                var body = new Vector2(h * u.shardAspect, h);
+                var rimSize = body + Vector2.one * u.shardRim * 2;
                 float rot0 = Fx.Rand(0, 360), spin = Fx.Rand(-u.shardSpin, u.shardSpin);
-                Color hot = u.whiteHot, mid = u.heat, cold = u.coalColour; float g = u.shardGravity;
-                var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Shard), p0, Vector2.one * size, Fx.Hdr(hot, 1), FxMat.Alpha(u.shardIntensity), life, null);
+                Color hot = u.fireCoreColour, mid = u.heat, cold = u.coalColour, rim = u.shardRimColour; float g = u.shardGravity;
+                float rimFrom = Mathf.Max(0, life - u.shardRimFade);
+                // the root is the edge glow (drawn first, so behind); the body and the halo are its children, over it
+                var it0 = S.Sprite(FxLayer.Impact, shape, p0, rimSize, Fx.Hdr(rim, 1), FxMat.Add(u.shardRimIntensity), life, null);
+                var bgo = new GameObject("body", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var brt = (RectTransform)bgo.transform; brt.SetParent(it0.rt, false); brt.sizeDelta = body;
+                var bim = bgo.GetComponent<Image>(); bim.sprite = shape; bim.material = FxMat.Alpha(u.shardIntensity); bim.raycastTarget = false; bim.color = Fx.Hdr(hot, 1);
                 var halo = new GameObject("halo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                var hrt = (RectTransform)halo.transform; hrt.SetParent(it0.rt, false); hrt.sizeDelta = Vector2.one * size * u.shardHaloSize;
+                var hrt = (RectTransform)halo.transform; hrt.SetParent(it0.rt, false); hrt.sizeDelta = Vector2.one * h * u.shardHaloSize;
                 var him = halo.GetComponent<Image>(); him.sprite = FxTex.Get(FxShape.Glow); him.material = FxMat.Add(u.shardHaloIntensity); him.raycastTarget = false; him.color = Fx.Hdr(mid, 0);
                 it0.tick = (it, p) =>
                 {
@@ -202,13 +277,61 @@ namespace Heroes.Presentation.Abilities
                     it.rt.anchoredPosition = p0 + v * t + new Vector2(0, -0.5f * g * t * t);
                     it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + spin * t);
                     float a = 1 - Ease.InQuad(Mathf.Clamp01((p - 0.7f) / 0.3f));
-                    it.img.color = Fx.Hdr(Cool(hot, mid, cold, p, 0.15f, 0.65f), a);
+                    bim.color = Fx.Hdr(Cool(hot, mid, cold, p, 0.15f, 0.65f), a);
+                    it.img.color = Fx.Hdr(rim, 1 - Ease.InQuad(Mathf.Clamp01((t - rimFrom) / Mathf.Max(0.01f, life - rimFrom))));
                     him.color = Fx.Hdr(Color.Lerp(hot, mid, p * 2), (1 - Ease.OutQuad(Mathf.Clamp01(p / 0.6f))) * 0.9f);
                 };
             }
         }
 
-        /// <summary>Embers kicked up all round the boss that hang, fall and cool to a dying red.</summary>
+        static Sprite jagged;
+
+        /// <summary>
+        /// A jagged 1.6:1 chunk (a broken quad with notched sides), rasterised once with 4 x 4 supersampling. The shape
+        /// fills its rect to within a texel or two, so drawing it a few pixels bigger gives an even edge band.
+        /// </summary>
+        static Sprite JaggedShard()
+        {
+            if (jagged != null) return jagged;
+            const int w = 96, h = 60;
+            // outline in 0..1 across the rect, going round: notches on every side so it never reads as a triangle
+            var pts = new[]
+            {
+                new Vector2(0.02f, 0.34f), new Vector2(0.16f, 0.06f), new Vector2(0.40f, 0.16f), new Vector2(0.56f, 0.02f),
+                new Vector2(0.80f, 0.12f), new Vector2(0.98f, 0.40f), new Vector2(0.88f, 0.60f), new Vector2(0.97f, 0.86f),
+                new Vector2(0.70f, 0.97f), new Vector2(0.50f, 0.84f), new Vector2(0.27f, 0.98f), new Vector2(0.07f, 0.80f),
+                new Vector2(0.15f, 0.56f),
+            };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int hit = 0;
+                    for (int sy = 0; sy < 4; sy++)
+                        for (int sx = 0; sx < 4; sx++)
+                            if (InPoly(new Vector2((x + (sx + 0.5f) / 4) / w, (y + (sy + 0.5f) / 4) / h), pts)) hit++;
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(hit * 255 / 16));
+                }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false, false) { name = "nuke_shard", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            tex.SetPixels32(px); tex.Apply(false, true);
+            jagged = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100);
+            jagged.name = "nuke_shard";
+            return jagged;
+        }
+
+        /// <summary>Even-odd point in polygon.</summary>
+        static bool InPoly(Vector2 q, Vector2[] poly)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+            {
+                var a = poly[i]; var b = poly[j];
+                if ((a.y > q.y) != (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+            }
+            return inside;
+        }
+
+        /// <summary>Embers kicked up all round the boss that hang, fall and cool from amber to a dying red.</summary>
         public static void FallingEmbers(Vector2 at, NukeTuning u)
         {
             if (S == null) return;
@@ -217,20 +340,21 @@ namespace Heroes.Presentation.Abilities
             {
                 var p0 = at + Random.insideUnitCircle * u.fallRadius;
                 var v = new Vector2(Fx.Rand(-u.fallSide, u.fallSide), Fx.Rand(u.fallUpMin, u.fallUpMax));
-                Mote(p0, v, u.fallGravity, Fx.Rand(u.fallSizeMin, u.fallSizeMax), Fx.Rand(u.fallLifeMin, u.fallLifeMax), u.whiteHot, u.heat, u.coolColour, u.fallIntensity);
+                Mote(p0, v, u.fallGravity, Fx.Rand(u.fallSizeMin, u.fallSizeMax), Fx.Rand(u.fallLifeMin, u.fallLifeMax), u.emberHot, u.heat, u.coolColour, u.fallIntensity);
             }
         }
 
         /// <summary>
-        /// The boss lit orange: additive flat-colour copies of the boss parts that follow its pose (the hit dip included)
-        /// and fade out. The copies are kept in step with their source every frame.
+        /// The boss lit orange: additive flat-colour copies of the boss parts that follow its pose (the hit dip included),
+        /// hold, then fade out. The copies are kept in step with their source every frame. Called after the impact frame
+        /// and the slam, and drawn over the plate and the fire, so the orange is seen on the boss.
         /// </summary>
         public static void BossLit(RectTransform[] targets, NukeTuning u)
         {
             if (S == null || targets == null) return;
             var pairs = new List<(RectTransform src, RectTransform dst, Image img)>();
-            var g = S.Group(FxLayer.Impact, Vector2.zero, u.litLife);
-            g.rt.SetAsFirstSibling();   // under the plate and the fire
+            float hold = u.litHold, fade = u.litLife;
+            var g = S.Group(FxLayer.Impact, Vector2.zero, hold + fade);
             var mat = FxMat.Silhouette(u.litIntensity, true);
             foreach (var root in targets)
             {
@@ -259,7 +383,7 @@ namespace Heroes.Presentation.Abilities
                 }
             }
             Sync(peak);
-            g.tick = (it, p) => Sync(peak * (1 - Ease.OutQuad(p)));
+            g.tick = (it, p) => Sync(peak * (1 - Ease.OutQuad(Mathf.Clamp01((it.age - hold) / Mathf.Max(0.01f, fade)))));
         }
     }
 }
