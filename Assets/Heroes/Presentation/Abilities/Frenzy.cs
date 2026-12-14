@@ -64,7 +64,8 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(0.62f, "release"))
             {
-                Fx.Glow(FxLayer.Impact, s.CardTop, u.amber, u.releaseGlowSize, 0.2f, 3f);
+                // small and at brightness 1: a 320 px glow at 3 burned her name and HP to white
+                Fx.Glow(FxLayer.Impact, s.CardTop, Fx.Hdr(u.amber, u.releaseGlowAlpha), u.releaseGlowSize, 0.2f, u.releaseGlowBright);
                 Fx.Ring(FxLayer.Impact, s.CardTop, u.sunGold, u.releaseRingFrom, u.releaseRingTo, 0.25f, u.releaseRingBright, true);
                 FrenzySig.SunBurst(s, s.CardTop);
                 FrenzySig.Ribbons(s, s.CardTop);

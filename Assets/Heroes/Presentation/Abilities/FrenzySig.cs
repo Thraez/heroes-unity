@@ -27,8 +27,9 @@ namespace Heroes.Presentation.Abilities
         public static void SunBurst(CineShot s, Vector2 at)
         {
             var S = s.S; var u = Tuning<FrenzyTuning>.I;
-            // sun gold and amber at a brightness near 1: at 2.4 the rays clipped to lemon and white
-            Color gold = u.sunGold, amber = u.sunAmber, pale = u.softGold;
+            // sun gold and amber at a brightness near 1: at 2.4 the rays clipped to lemon and white. The rays are alpha
+            // blended, so the 14 roots overlapping at her card stay gold; added up they made a white disc over her name
+            Color gold = u.sunGold, amber = u.sunAmber;
             int n = Mathf.Max(1, u.sunRays); float len = u.sunRayLength, w = u.sunRayWidth, grow = Mathf.Max(0.01f, u.sunRayGrow), life = u.sunLife, spin = u.sunSpin;
             var g = s.Own(S.Group(FxLayer.Impact, Vector2.zero, life, null, 0, true));
             Anchor(g.rt);
@@ -39,13 +40,14 @@ namespace Heroes.Presentation.Abilities
                 // longer upward (over the board), shorter down (the cards and the letterbox are there)
                 float up = Mathf.Max(0, Mathf.Sin(ang * Mathf.Deg2Rad));
                 float k = (0.5f + 0.5f * up) * (i % 2 == 0 ? 1f : 0.72f);
-                var img = Part(g.rt, FxShape.Wedge, at, new Vector2(0, w), Fx.Hdr(gold, 0), FxMat.Add(u.sunRayBright));
+                var img = Part(g.rt, FxShape.Wedge, at, new Vector2(0, w), Fx.Hdr(gold, 0), FxMat.Alpha(u.sunRayBright));
                 img.rectTransform.pivot = new Vector2(0, 0.5f);
                 rays.Add((img, ang, k, i % 2 == 0 ? amber : gold));
             }
-            var core = Part(g.rt, FxShape.Glow, at, Vector2.one * u.sunCoreSize, Fx.Hdr(amber, 0), FxMat.Add(1.6f));
-            var star = Part(g.rt, FxShape.Star, at, Vector2.one * u.sunStarSize, Fx.Hdr(pale, 0), FxMat.Add(2f));
-            float coreSize = u.sunCoreSize, starSize = u.sunStarSize;
+            // the core: a small sun gold glow and star, alpha blended at sunCoreAlpha, so Brightstep and her HP read through
+            var core = Part(g.rt, FxShape.Glow, at, Vector2.one * u.sunCoreSize, Fx.Hdr(gold, 0), FxMat.Alpha(1f));
+            var star = Part(g.rt, FxShape.Star, at, Vector2.one * u.sunStarSize, Fx.Hdr(gold, 0), FxMat.Alpha(1f));
+            float coreSize = u.sunCoreSize, starSize = u.sunStarSize, coreA = u.sunCoreAlpha;
             g.tick = (it, p) =>
             {
                 float a = it.age;
@@ -61,10 +63,10 @@ namespace Heroes.Presentation.Abilities
                 }
                 float bump = Ease.Bump(p, 0.12f);
                 core.rectTransform.sizeDelta = Vector2.one * coreSize * (0.7f + 0.3f * bump);
-                core.color = Fx.Hdr(amber, 0.85f * bump);
+                core.color = Fx.Hdr(gold, coreA * bump);
                 star.rectTransform.localRotation = Quaternion.Euler(0, 0, 45 * p);
                 star.rectTransform.sizeDelta = Vector2.one * starSize * (0.5f + 0.5f * Ease.OutBack(Ease.Win(p, 0, 0.2f)));
-                star.color = Fx.Hdr(pale, fade);
+                star.color = Fx.Hdr(gold, coreA * fade);
             };
         }
 
@@ -150,7 +152,8 @@ namespace Heroes.Presentation.Abilities
         /// The painted -fx clock plate slammed over the board, turning to a stop. Does nothing with no plate. Drawn as a grid
         /// mesh with a radial alpha mask so the middle stays see through: plateCentreAlpha at the centre rising to
         /// plateMidAlpha at plateMid of the half width (the gems under it keep their colour), back to plateAlpha on the
-        /// painted ring by plateRing, and fading out past plateOuter (the square corners over the card row).
+        /// painted ring by plateRing, and fading out over plateFade past plateOuter (the art background over the card row).
+        /// Alpha blended: drawn additive, the bright ring band added onto the gems under it and blew them out to white.
         /// </summary>
         public static void Plate(CineShot s)
         {
@@ -162,7 +165,7 @@ namespace Heroes.Presentation.Abilities
             float slam = u.plateSlam, spin = u.plateSpin, slamT = Mathf.Max(0.01f, u.plateSlamTime);
             float life = s.full ? u.plateLifeFull : u.plateLifeFast;
             float aC = u.plateCentreAlpha, aM = u.plateMidAlpha, aR = u.plateAlpha;
-            float rM = Mathf.Max(0.01f, u.plateMid), rR = Mathf.Max(rM + 0.01f, u.plateRing), rO = Mathf.Max(rR, u.plateOuter);
+            float rM = Mathf.Max(0.01f, u.plateMid), rR = Mathf.Max(rM + 0.01f, u.plateRing), rO = Mathf.Max(rR, u.plateOuter), rF = Mathf.Max(0.01f, u.plateFade);
             // not owned: in fast mode the shot is cut 0.45 s after the hit and the plate should finish its own fade
             var g = s.S.Group(FxLayer.Impact, Vector2.zero, life, null, 0, true);
             Anchor(g.rt);
@@ -171,7 +174,7 @@ namespace Heroes.Presentation.Abilities
             rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = at; rt.sizeDelta = new Vector2(w, hgt);
             var pl = go.AddComponent<PlateGfx>();
-            pl.raycastTarget = false; pl.material = FxMat.Add(u.plateBright); pl.sp = sp;
+            pl.raycastTarget = false; pl.material = FxMat.Alpha(u.plateBright); pl.sp = sp;
             pl.centre = -u.plateOffset;   // the mask centres on the board, where the painted ring is
             pl.radius = w * 0.5f;
             pl.mask = r =>
@@ -179,7 +182,7 @@ namespace Heroes.Presentation.Abilities
                 if (r <= rM) return Mathf.Lerp(aC, aM, Ease.InOutSine(r / rM));
                 if (r <= rR) return Mathf.Lerp(aM, aR, Ease.InOutSine((r - rM) / (rR - rM)));
                 if (r <= rO) return aR;
-                return aR * (1 - Mathf.Clamp01((r - rO) / 0.2f));
+                return aR * (1 - Mathf.Clamp01((r - rO) / rF));
             };
             pl.color = new Color(1, 1, 1, 0);
             g.tick = (it, p) =>
@@ -440,20 +443,21 @@ namespace Heroes.Presentation.Abilities
             var S = FxStage.I; if (S == null) return;
             int per = Mathf.Max(1, u.endRays / 4);
             float baseAng = Mathf.Atan2(d.y, d.x * u.endRayLean) * Mathf.Rad2Deg;
-            float len = u.endRayLength, w = u.endRayWidth, growT = Mathf.Max(0.01f, u.endRayGrow), spread = u.endRaySpread;
-            Color col = u.sunGold;
+            float len = u.endRayLength, w = u.endRayWidth, growT = Mathf.Max(0.01f, u.endRayGrow), spread = u.endRaySpread, alpha = u.endRayAlpha;
             for (int j = 0; j < per; j++)
             {
                 float ang = baseAng + (per == 1 ? 0 : -spread * 0.5f + spread * j / (per - 1));
                 float l = len * (j == per / 2 ? 1f : 0.85f);
-                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Wedge), at, new Vector2(0, w), Fx.Hdr(col, 0), FxMat.Add(u.endRayBright), u.endRayLife, (it, p) =>
+                // sun gold to amber across the fan, alpha blended at endRayAlpha: thin additive spikes read as sparkles
+                Color rc = Color.Lerp(u.sunGold, u.sunAmber, per == 1 ? 0 : (float)j / (per - 1));
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Wedge), at, new Vector2(0, w), Fx.Hdr(rc, 0), FxMat.Alpha(u.endRayBright), u.endRayLife, (it, p) =>
                 {
                     it.rt.pivot = new Vector2(0, 0.5f);
                     it.rt.anchoredPosition = at;
                     it.rt.localRotation = Quaternion.Euler(0, 0, ang);
                     float grow = Ease.OutCubic(Mathf.Clamp01(it.age / growT));
                     it.rt.sizeDelta = new Vector2(l * grow, w * (1 - 0.4f * p));
-                    it.img.color = Fx.Hdr(col, 1 - Ease.InQuad(Ease.Win(p, 0.4f, 1)));
+                    it.img.color = Fx.Hdr(rc, alpha * (1 - Ease.InQuad(Ease.Win(p, 0.4f, 1))));
                 }, 0, true);
             }
         }

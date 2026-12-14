@@ -41,7 +41,9 @@ namespace Heroes.Presentation
         public float ribbonRadiusY = 230;
 
         [Header("Release")]
-        public float releaseGlowSize = 320;
+        [Tooltip("Size of the amber glow on her card top at the release, canvas pixels. Kept small so it does not hide her name.")] public float releaseGlowSize = 90;
+        [Tooltip("Alpha of the release glow.")] [Range(0, 1)] public float releaseGlowAlpha = 0.8f;
+        [Tooltip("HDR brightness of the release glow (additive, quarter steps). At 3 it burned her name to white.")] public float releaseGlowBright = 1f;
         public float releaseRingFrom = 30;
         public float releaseRingTo = 240;
 
@@ -54,9 +56,10 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the rays take to shoot out to full length.")] public float sunRayGrow = 0.14f;
         [Tooltip("Seconds the burst lasts (real time, the same in fast and full mode).")] public float sunLife = 0.55f;
         [Tooltip("Degrees per second the burst turns.")] public float sunSpin = 36f;
-        [Tooltip("Size of the sun core glow, canvas pixels.")] public float sunCoreSize = 460;
-        [Tooltip("Size of the four point star in the core, canvas pixels.")] public float sunStarSize = 340;
-        [Tooltip("HDR brightness of the rays. The shader rounds to quarter steps. 1 keeps them gold; at 1.5 the green clips and they turn lemon.")] public float sunRayBright = 1f;
+        [Tooltip("Size of the sun core glow, canvas pixels. Small and sun gold, so her name and HP read through.")] public float sunCoreSize = 90;
+        [Tooltip("Size of the four point star in the core, canvas pixels.")] public float sunStarSize = 90;
+        [Tooltip("Alpha of the core glow and star (alpha blended, sun gold #FFC23A).")] [Range(0, 1)] public float sunCoreAlpha = 0.8f;
+        [Tooltip("HDR brightness of the rays. The rays are alpha blended, so where their roots overlap they stay gold instead of adding up to white. 1 keeps them gold.")] public float sunRayBright = 1f;
 
         [Header("Ribbons across the board (release to impact)")]
         [Tooltip("Seconds a ribbon head takes from her card, across the board, onto the board rim (real time).")] public float sweepTravel = 0.4f;
@@ -85,13 +88,14 @@ namespace Heroes.Presentation
         [Tooltip("Starting scale of the slam (1.3 = 130%).")] public float plateSlam = 1.3f;
         [Tooltip("Degrees the plate turns as it stops (the clock stops).")] public float plateSpin = -28f;
         [Tooltip("Seconds the slam takes.")] public float plateSlamTime = 0.12f;
-        [Tooltip("Alpha of the plate on its painted ring and outer part.")] [Range(0, 1)] public float plateAlpha = 0.95f;
-        [Tooltip("Alpha cap inside the middle of the plate, so the gems under it keep their colour.")] [Range(0, 1)] public float plateMidAlpha = 0.55f;
-        [Tooltip("Alpha at the very centre of the plate; it rises to the mid cap at the edge of the middle.")] [Range(0, 1)] public float plateCentreAlpha = 0.3f;
+        [Tooltip("Alpha of the plate on its painted ring (alpha blended, so the gems under the ring take the art colour and never add up to white).")] [Range(0, 1)] public float plateAlpha = 0.8f;
+        [Tooltip("Alpha cap inside the middle of the plate, so the gems under it keep their colour.")] [Range(0, 1)] public float plateMidAlpha = 0.4f;
+        [Tooltip("Alpha at the very centre of the plate; it rises to the mid cap at the edge of the middle.")] [Range(0, 1)] public float plateCentreAlpha = 0.2f;
         [Tooltip("Radius of the capped middle as a share of half the plate width (0.6 = the middle 60%).")] [Range(0, 1)] public float plateMid = 0.6f;
         [Tooltip("Radius, share of half the plate width, where the alpha is back to full on the painted ring.")] [Range(0, 1.5f)] public float plateRing = 0.8f;
-        [Tooltip("Radius, share of half the plate width, past which the plate fades out (its square corners).")] public float plateOuter = 1.05f;
-        [Tooltip("HDR brightness of the plate (additive, quarter steps).")] public float plateBright = 1f;
+        [Tooltip("Radius, share of half the plate width, past which the plate fades out (just past the painted ring, so the art background does not cover the card row).")] public float plateOuter = 0.97f;
+        [Tooltip("Width of the fade past plateOuter, share of half the plate width.")] public float plateFade = 0.1f;
+        [Tooltip("HDR brightness of the plate (alpha blended, quarter steps).")] public float plateBright = 1f;
         [Tooltip("Seconds on screen in fast mode.")] public float plateLifeFast = 0.45f;
         [Tooltip("Seconds on screen in full mode.")] public float plateLifeFull = 0.7f;
 
@@ -180,19 +184,20 @@ namespace Heroes.Presentation
 
         [Header("Rush end beat")]
         [Tooltip("Seconds the rim takes to flare, open out and fade when Rush runs out.")] public float endLife = 0.35f;
-        [Tooltip("How far the rim opens out as it fades (0.06 = 6%).")] public float endGrow = 0.07f;
-        public float endRingFrom = 420;
-        public float endRingTo = 780;
+        [Tooltip("How far the rim opens out as it fades (0.02 = 2%: 502 to 512 px, so it stays inside the board).")] public float endGrow = 0.02f;
+        public float endRingFrom = 300;
+        [Tooltip("Largest end ring radius, canvas pixels. 480 keeps it inside the board (x 60 to 1020), off the card names and the Strike label.")] public float endRingTo = 480;
         public float endGlowSize = 760;
         [Range(0, 1)] public float endRingAlpha = 0.9f;
         [Tooltip("HDR brightness of the end ring (additive, quarter steps; above 1 it clips to lemon).")] public float endRingBright = 1f;
         [Tooltip("Gold rays thrown from the board corners at the end (shared out over the four corners).")] [Min(4)] public int endRays = 12;
-        [Tooltip("Length of each corner ray, canvas pixels.")] public float endRayLength = 120;
-        [Tooltip("Width of each corner ray at its root, canvas pixels.")] public float endRayWidth = 18;
+        [Tooltip("Length of each corner ray, canvas pixels.")] public float endRayLength = 160;
+        [Tooltip("Width of each corner ray at its root, canvas pixels.")] public float endRayWidth = 28;
         [Tooltip("Degrees the rays of one corner fan over, centred on the corner's outward direction (see endRayLean).")] public float endRaySpread = 40;
         [Tooltip("How far each corner fan leans off the vertical toward the diagonal (1 = the true diagonal). The board reaches almost to the screen sides, so a diagonal fan would leave the frame.")] [Range(0, 1)] public float endRayLean = 0.25f;
         [Tooltip("Seconds a corner ray takes to shoot out to full length.")] public float endRayGrow = 0.07f;
         [Tooltip("Seconds a corner ray lasts.")] public float endRayLife = 0.45f;
-        [Tooltip("HDR brightness of the corner rays and the end card frame (additive, quarter steps).")] public float endRayBright = 1f;
+        [Tooltip("HDR brightness of the corner rays (alpha blended) and the end card frame (additive), quarter steps.")] public float endRayBright = 1f;
+        [Tooltip("Alpha of the corner rays. Across one fan the colour runs from sun gold #FFC23A to amber #FF9F1C.")] [Range(0, 1)] public float endRayAlpha = 0.9f;
     }
 }
