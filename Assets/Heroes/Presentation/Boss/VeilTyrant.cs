@@ -36,46 +36,221 @@ namespace Heroes.Presentation.Bosses
         float chainSwing, chainVel, chainReach, veilOpen, veilWant;
         Vector2 look, lookWant; float lean, leanWant, eyePulse = 1, eyeNarrow = 1, eyeNarrowWant = 1;
         ParticleSystem dustPs; bool dead;
+        /// <summary>Use the painted art from <see cref="HeroArtLibrary"/> when it is there. False forces the code-painted body
+        /// (tests flip it for a fallback capture). Each slot is checked on its own, so a missing bg or cutin just drops that part.</summary>
+        public static bool UseArt = true;
+
+        // ------------------------------------------------------------------ painted art
+        // The figure and break images are cut-outs drawn at ArtW x ArtH body px, feet on the floor. Landmarks are normalized
+        // image points (u from the left, v from the bottom) measured on the PNGs: the mask's eye line, the bitten halo's
+        // centre, the crown tip and the hands (where the chains and padlocks gather). The break pose kneels, so it has its
+        // own feet row and landmarks.
+        const float ArtW = 440, ArtH = 660;
+        const float FigW = 1168, FigH = 1752, BrkW = 1210, BrkH = 1815;
+        const float FigFeetV = 1f - 1613f / FigH, BrkFeetV = 1f - 1606f / BrkH;        // lowest solid rows
+        static readonly Vector2 FigEyeUV = Px(577, 385, FigW, FigH);      // between the mask's eye slits
+        static readonly Vector2 FigHaloUV = Px(582, 348, FigW, FigH);     // centre of the bitten halo
+        static readonly Vector2 FigCrownUV = Px(585, 144, FigW, FigH);    // tip of the tall crown spike
+        static readonly Vector2 FigHandsUV = Px(585, 640, FigW, FigH);    // the chain bar and big padlock
+        static readonly Vector2 BrkEyeUV = Px(664, 686, BrkW, BrkH);      // the one lit eye in the cracked mask
+        static readonly Vector2 BrkHaloUV = Px(620, 460, BrkW, BrkH);
+        static readonly Vector2 BrkCrownUV = Px(708, 240, BrkW, BrkH);
+        static readonly Vector2 BrkHandsUV = Px(590, 1000, BrkW, BrkH);
+        static Vector2 Px(float x, float y, float w, float h) => new Vector2(x / w, 1f - y / h);
+        /// <summary>Multiply tint for the -bg backdrop: the hall is brighter than the fight wants.</summary>
+        static readonly Color BgTint = new Color(0.5f, 0.42f, 0.5f, 1f);
+        /// <summary>Seconds the -break pose stays after a mega break.</summary>
+        const float BreakHold = 1.6f;
+
+        HeroArtLibrary.Entry art; bool painted, showBroken; float brokenUntil = -1, megaSeen = -9;
+        RectTransform holder; Image figure, brokenImg, artFlash; RawImage bgImg;
+        Vector2 maskAt = MaskAt, coronaAt = CoronaAt, crownAt = new Vector2(0, 260), handsAt = new Vector2(0, -40);
+        float eyeDx = 19;
         float megaGlow, coronaBoost, inhale, inhaleWant, voidOpen, voidWant, thirdOpen, thirdWant, flicker, coronaScale = 1, chimeTimer = 2f;
 
         protected override void Build()
         {
             if (robeSp == null) Paint();
-            Part("Aura", FxTex.Get(FxShape.Glow), new Vector2(0, 20), new Vector2(760, 660), null, FxMat.Add(1.3f), null, Fx.Hdr(Color.Lerp(Plum, Rose, 0.35f), 0.55f));
+            art = UseArt ? HeroArtLibrary.BossArt(BossName) : null;
+            painted = art != null && art.figure != null;
+            if (painted)
+            {
+                SetLandmarks(false);
+                eyeDx = 10;
+                if (art.bg != null) BuildBg();
+            }
+            Part("Aura", FxTex.Get(FxShape.Glow), new Vector2(0, 20), new Vector2(760, 660), null, FxMat.Add(1.3f), null, Fx.Hdr(Color.Lerp(Plum, Rose, 0.35f), painted ? 0.45f : 0.55f));
             Part("Shadow", FxTex.Get(FxShape.Glow), new Vector2(0, -272), new Vector2(500, 90), null, FxMat.Alpha(), null, new Color(0, 0, 0, 0.7f));
-            coronaGlow = Part("Corona", FxTex.Get(FxShape.Glow), CoronaAt, new Vector2(620, 620), null, FxMat.Add(2.4f), null, Fx.Hdr(Rose, 0.8f));
-            voidDisc = Part("Void", FxTex.Get(FxShape.Dot), CoronaAt, new Vector2(340, 340), null, FxMat.Alpha(), null, new Color(0.02f, 0.01f, 0.02f, 0));
-            voidRim = Part("VoidRim", FxTex.Get(FxShape.RingThin), CoronaAt, new Vector2(360, 360), null, FxMat.Add(3f), null, Fx.Hdr(Gold, 0));
-            var halo = Part("Halo", haloSp, CoronaAt, new Vector2(330, 330));
-            haloRt = halo.rectTransform;
-            haloRim = Part("HaloRim", FxTex.Get(FxShape.Ring), Vector2.zero, new Vector2(370, 370), null, FxMat.Add(2f), haloRt, Fx.Hdr(Rose, 0.6f));
+            coronaGlow = Part("Corona", FxTex.Get(FxShape.Glow), coronaAt, painted ? new Vector2(520, 520) : new Vector2(620, 620), null, FxMat.Add(2.4f), null, Fx.Hdr(Rose, 0.8f));
+            if (!painted) BuildVoid();
+            if (!painted) BuildHalo();
             var robe = Part("Robe", robeSp, new Vector2(0, -52), new Vector2(380, 456));
             robeFlash = Part("RobeFlash", robeSp, new Vector2(0, -52), new Vector2(380, 456), null, FxMat.Silhouette(2f), null, new Color(1, 1, 1, 0));
+            if (painted)
+            {
+                // the painted parts share one holder so they pose together; it is made after the aura and shadow so it draws over them
+                var hg = new GameObject("Painted", typeof(RectTransform));
+                holder = (RectTransform)hg.transform; holder.SetParent(body, false);
+                holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0f); holder.pivot = new Vector2(0.5f, 0f);
+                holder.sizeDelta = Vector2.zero; holder.anchoredPosition = Vector2.zero;
+                robe.enabled = false; robeFlash.enabled = false;
+                figure = Part("Figure", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, FigFeetV), null, holder);
+                if (art.broken != null)
+                {
+                    brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, BrkFeetV), null, holder);
+                    brokenImg.enabled = false;
+                }
+                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, FigFeetV), FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
+                BuildHalo();
+                BuildVoid();
+            }
 
-            var mask = Part("Mask", maskSp, MaskAt, new Vector2(150, 188));
+            var mask = Part("Mask", maskSp, maskAt, new Vector2(150, 188));
             maskRt = mask.rectTransform;
             maskFlash = Part("MaskFlash", maskSp, Vector2.zero, new Vector2(150, 188), null, FxMat.Silhouette(2f), maskRt, new Color(1, 1, 1, 0));
-            eyeL = Part("EyeL", FxTex.Get(FxShape.Glow), new Vector2(-19, -5), new Vector2(46, 22), null, FxMat.Add(3.2f), maskRt, Fx.Hdr(EyePink, 1));
-            eyeR = Part("EyeR", FxTex.Get(FxShape.Glow), new Vector2(19, -5), new Vector2(46, 22), null, FxMat.Add(3.2f), maskRt, Fx.Hdr(EyePink, 1));
-            third = Part("ThirdEye", FxTex.Get(FxShape.Glow), new Vector2(0, 17), new Vector2(40, 26), null, FxMat.Add(4f), maskRt, Fx.Hdr(GoldLit, 1));
+            // the code mask is replaced by the painting, but the glowing eyes stay as children of its transform
+            if (painted) { mask.enabled = false; maskFlash.enabled = false; }
+            var eyeSize = painted ? new Vector2(30, 14) : new Vector2(46, 22);
+            eyeL = Part("EyeL", FxTex.Get(FxShape.Glow), new Vector2(-eyeDx, painted ? 0 : -5), eyeSize, null, FxMat.Add(3.2f), maskRt, Fx.Hdr(EyePink, 1));
+            eyeR = Part("EyeR", FxTex.Get(FxShape.Glow), new Vector2(eyeDx, painted ? 0 : -5), eyeSize, null, FxMat.Add(3.2f), maskRt, Fx.Hdr(EyePink, 1));
+            third = Part("ThirdEye", FxTex.Get(FxShape.Glow), new Vector2(0, painted ? 15 : 17), painted ? new Vector2(30, 20) : new Vector2(40, 26), null, FxMat.Add(4f), maskRt, Fx.Hdr(GoldLit, 1));
             third.rectTransform.localScale = new Vector3(1, 0, 1);
 
             // the veil: chains hang from a bar across the lower mask, so only the crowned brow and eyes show
+            // (painted: the figure already wears its chains, so the code chains and sceptre only keep their transforms)
             for (int i = 0; i < chains.Length; i++)
             {
                 var c = Part("Chain", chainSp, new Vector2(ChainX[i], BarY), new Vector2(28, ChainLen[i]), new Vector2(0.5f, 1f));
                 chains[i] = c.rectTransform;
+                if (painted) c.enabled = false;
             }
             var sc = Part("Sceptre", sceptreSp, Grip, new Vector2(72, 360), new Vector2(0.5f, 0.4f));
             sceptreRt = sc.rectTransform;
             sceptreFlash = Part("SceptreFlash", sceptreSp, Vector2.zero, new Vector2(72, 360), null, FxMat.Silhouette(2f), sceptreRt, new Color(1, 1, 1, 0));
-            var tg = new System.Collections.Generic.List<RectTransform> { robe.rectTransform, maskRt, sceptreRt, haloRt }; tg.AddRange(chains);
-            Targets = tg.ToArray();
+            if (painted) { sc.enabled = false; sceptreFlash.enabled = false; }
+            if (painted) Targets = new[] { figure.rectTransform };
+            else
+            {
+                var tg = new System.Collections.Generic.List<RectTransform> { robe.rectTransform, maskRt, sceptreRt, haloRt }; tg.AddRange(chains);
+                Targets = tg.ToArray();
+            }
 
             // gold dust drifts up through the corona
-            var dust = Fx.Embers(GoldLit, Gold); dust.rate = 3f; dust.radius = 160; dust.speedMin = 10; dust.speedMax = 40; dust.gravity = -40; dust.sizeMin = 5; dust.sizeMax = 10;
+            var dust = Fx.Embers(GoldLit, Gold); dust.rate = 3f; dust.radius = painted ? 110 : 160; dust.speedMin = 10; dust.speedMax = 40; dust.gravity = -40; dust.sizeMin = 5; dust.sizeMax = 10;
             dust.lifeMin = 2f; dust.lifeMax = 3f; dust.intensity = 2f;
-            dustPs = Fx.Attach(body, new Vector2(0, Size / 2 + CoronaAt.y), dust, 2);
+            dustPs = Fx.Attach(body, new Vector2(0, Size / 2 + coronaAt.y), dust, 2);
+        }
+
+        void BuildVoid()
+        {
+            float d = painted ? 190 : 340;
+            voidDisc = Part("Void", FxTex.Get(FxShape.Dot), coronaAt, new Vector2(d, d), null, FxMat.Alpha(), null, new Color(0.02f, 0.01f, 0.02f, 0));
+            voidRim = Part("VoidRim", FxTex.Get(FxShape.RingThin), coronaAt, new Vector2(d + 20, d + 20), null, FxMat.Add(3f), null, Fx.Hdr(Gold, 0));
+        }
+
+        void BuildHalo()
+        {
+            // painted: the bitten halo is in the figure, so this sprite is hidden and only its additive rim (it spins and pulses)
+            // is kept, sized to the painted halo
+            var halo = Part("Halo", haloSp, coronaAt, painted ? new Vector2(150, 150) : new Vector2(330, 330));
+            haloRt = halo.rectTransform; halo.enabled = !painted;
+            float r = painted ? 146 : 370;
+            haloRim = Part("HaloRim", FxTex.Get(FxShape.Ring), Vector2.zero, new Vector2(r, r), null, FxMat.Add(2f), haloRt, Fx.Hdr(Rose, painted ? 0.35f : 0.6f));
+        }
+
+        /// <summary>True when the painted figure replaces the code body (art found and <see cref="UseArt"/> on).</summary>
+        public bool Painted => painted;
+
+        /// <summary>Body px (from the body centre) of a normalized point on a painted pose whose feet row is <paramref name="feetV"/>.</summary>
+        static Vector2 ArtAtV(Vector2 uv, float feetV, float size) => new Vector2((uv.x - 0.5f) * ArtW, -size / 2 + (uv.y - feetV) * ArtH);
+
+        void SetLandmarks(bool broken)
+        {
+            maskAt = ArtAtV(broken ? BrkEyeUV : FigEyeUV, broken ? BrkFeetV : FigFeetV, Size);
+            coronaAt = ArtAtV(broken ? BrkHaloUV : FigHaloUV, broken ? BrkFeetV : FigFeetV, Size);
+            crownAt = ArtAtV(broken ? BrkCrownUV : FigCrownUV, broken ? BrkFeetV : FigFeetV, Size);
+            handsAt = ArtAtV(broken ? BrkHandsUV : FigHandsUV, broken ? BrkFeetV : FigFeetV, Size);
+        }
+
+        /// <summary>The -bg hall behind the boss, cropped to the boss panel (1000x700 play px centred 65 px above the boss
+        /// centre) by uvRect so the floor meets the boss's feet, and tinted darker.</summary>
+        void BuildBg()
+        {
+            var go = new GameObject("Backdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            var rt = (RectTransform)go.transform; rt.SetParent(root, false); rt.SetAsFirstSibling();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(1000, 700); rt.anchoredPosition = new Vector2(0, 65);
+            bgImg = go.GetComponent<RawImage>(); bgImg.raycastTarget = false;
+            var tex = art.bg.texture; var tr = art.bg.textureRect;
+            bgImg.texture = tex;
+            // 1000 px wide shows the whole width (1024); 700 px tall is 717 of 1536 rows. Rows 383..1100 from the top: the arches
+            // and the sun disc's lower edge up top, the dark floor at the bottom where the feet stand.
+            float h = 700f / (1000f * tr.height / tr.width);
+            float y0 = 1f - 1100f / 1536f;
+            bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
+            bgImg.color = BgTint;
+        }
+
+        /// <summary>Shows the break pose (or the standing figure) at once, moving the eyes, corona and crown to its landmarks.
+        /// Instant, so an impact frame taken on the same frame silhouettes the right pose.</summary>
+        void SetBroken(bool on)
+        {
+            if (!painted || brokenImg == null || showBroken == on) return;
+            showBroken = on;
+            figure.enabled = !on; brokenImg.enabled = on;
+            artFlash.sprite = on ? art.broken : art.figure;
+            artFlash.rectTransform.pivot = new Vector2(0.5f, on ? BrkFeetV : FigFeetV);
+            Targets = new[] { (on ? brokenImg : figure).rectTransform };
+            SetLandmarks(on);
+            var up = new Vector2(0, Size / 2);
+            coronaGlow.rectTransform.anchoredPosition = coronaAt + up;
+            voidDisc.rectTransform.anchoredPosition = coronaAt + up; voidRim.rectTransform.anchoredPosition = coronaAt + up;
+            // the cracked mask keeps one lit eye
+            eyeL.enabled = !on; eyeR.rectTransform.anchoredPosition = new Vector2(on ? 0 : eyeDx, 0);
+            flash = Mathf.Max(flash, 0.7f);   // a white pop hides the swap
+        }
+
+        /// <summary>The -cutin painting as a 0.6 s letterbox band over the boss panel when a mega starts charging: it snaps open,
+        /// pans a little, and closes, cropped (not squashed) by uvRect around the glowing eye. The mega name stamp draws over it.</summary>
+        void PlayCutin()
+        {
+            const float life = 0.6f, full = 300f, w = 1080f;
+            var sp = art.cutin; var tex = sp.texture; var tr = sp.textureRect;
+            float imgH = w * tr.height / tr.width;                 // 720 px tall at full width
+            const float eyeV = 1f - 271f / 1024f;                  // the bright eye, from the bottom
+            var grp = S.Group(FxLayer.CineFront, new Vector2(540, Centre.y + 20), life, null, 0, true);
+            var go = new GameObject("VeilCutin", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            var rt = (RectTransform)go.transform; rt.SetParent(grp.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = Vector2.zero;
+            var ri = go.GetComponent<RawImage>(); ri.texture = tex; ri.raycastTarget = false;
+            Image Edge()
+            {
+                var e = new GameObject("edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var ert = (RectTransform)e.transform; ert.SetParent(grp.rt, false); ert.anchorMin = ert.anchorMax = new Vector2(0.5f, 0.5f);
+                ert.sizeDelta = Vector2.zero;
+                var im = e.GetComponent<Image>(); im.sprite = FxTex.Get(FxShape.Square); im.material = FxMat.Add(3f); im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+                return im;
+            }
+            var top = Edge(); var bot = Edge();
+            var pop = new GameObject("pop", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var prt = (RectTransform)pop.transform; prt.SetParent(grp.rt, false); prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f); prt.sizeDelta = Vector2.zero;
+            var pim = pop.GetComponent<Image>(); pim.sprite = FxTex.Get(FxShape.Square); pim.material = FxMat.Add(2f); pim.raycastTarget = false;
+            grp.tick = (it, p) =>
+            {
+                float t = p * life;
+                float open = t < 0.08f ? Ease.OutCubic(t / 0.08f) : t > life - 0.12f ? 1 - Ease.InQuad((t - (life - 0.12f)) / 0.12f) : 1;
+                float h = full * open;
+                rt.sizeDelta = new Vector2(w, h);
+                float uw = 0.92f, uh = h / imgH * uw, ux = 0.08f - 0.06f * p;   // slow pan to the left, keeping the eye in frame
+                float uy = Mathf.Clamp(eyeV - uh / 2, 0, 1 - uh);
+                ri.uvRect = new Rect((tr.x + ux * tr.width) / tex.width, (tr.y + uy * tr.height) / tex.height, uw * tr.width / tex.width, uh * tr.height / tex.height);
+                var edgeCol = Fx.Hdr(Color.Lerp(Rose, Color.white, 0.3f), open > 0.02f ? 0.9f : 0);
+                top.rectTransform.sizeDelta = bot.rectTransform.sizeDelta = new Vector2(w, 6);
+                top.rectTransform.anchoredPosition = new Vector2(0, h / 2 + 3); bot.rectTransform.anchoredPosition = new Vector2(0, -h / 2 - 3);
+                top.color = bot.color = edgeCol;
+                prt.sizeDelta = new Vector2(w, h);
+                pim.color = Fx.Hdr(new Color(1f, 0.9f, 1f), 0.7f * (1 - Mathf.Clamp01(t / 0.12f)));
+            };
         }
 
         // ------------------------------------------------------------------ painting (once per run)
@@ -203,8 +378,8 @@ namespace Heroes.Presentation.Bosses
         // ------------------------------------------------------------------ motion
 
         Vector2 PartToPlay(RectTransform rt, Vector2 local) => S.Layer(FxLayer.Impact).InverseTransformPoint(rt.TransformPoint(local));
-        Vector2 Orb => PartToPlay(sceptreRt, new Vector2(0, 184));
-        Vector2 CoronaPlay => BodyToPlay(CoronaAt);
+        Vector2 Orb => painted ? BodyToPlay(crownAt + new Vector2(0, 8)) : PartToPlay(sceptreRt, new Vector2(0, 184));
+        Vector2 CoronaPlay => BodyToPlay(coronaAt);
 
         protected override BossPose Idle(float t)
         {
@@ -227,9 +402,10 @@ namespace Heroes.Presentation.Bosses
             eyeNarrow = Mathf.Lerp(eyeNarrow, eyeNarrowWant, 1 - Mathf.Exp(-dt * 18));
             inhale = Mathf.Lerp(inhale, inhaleWant, 1 - Mathf.Exp(-dt * 9));
             voidOpen = Mathf.Lerp(voidOpen, voidWant, 1 - Mathf.Exp(-dt * 7));
-            thirdOpen = Mathf.Lerp(thirdOpen, Mathf.Max(thirdWant, megaGlow * 0.35f), 1 - Mathf.Exp(-dt * 10));
-            maskRt.anchoredPosition = MaskAt + new Vector2(0, Size / 2) + look;
-            maskRt.localRotation = Quaternion.Euler(0, 0, -look.x * 0.5f);
+            thirdOpen = Mathf.Lerp(thirdOpen, showBroken ? 0 : Mathf.Max(thirdWant, megaGlow * 0.35f), 1 - Mathf.Exp(-dt * 10));
+            // the painted eyes are small slits, so the glance moves the glow less there
+            maskRt.anchoredPosition = maskAt + new Vector2(0, Size / 2) + (painted ? look * 0.25f : look);
+            maskRt.localRotation = painted ? Quaternion.identity : Quaternion.Euler(0, 0, -look.x * 0.5f);
 
             // chains sway and jangle; the veil parts outward and the side facing a silenced card reaches toward it
             chainVel += -chainSwing * 90f * dt - chainVel * 6f * dt; chainSwing += chainVel * dt;
@@ -244,16 +420,17 @@ namespace Heroes.Presentation.Bosses
 
             var fc = new Color(1, 1, 1, flash * 0.8f);
             robeFlash.color = fc; maskFlash.color = fc; sceptreFlash.color = fc;
+            if (painted) { artFlash.color = fc; SetBroken(dead || time < brokenUntil); }
             float pulse = 0.85f + 0.15f * Mathf.Sin(time * 2f);
             float fl = flicker > 0 ? (Mathf.Sin(time * 70f) > 0 ? 0.3f : 1f) : 1f;
             coronaGlow.color = Fx.Hdr(Rose, (0.7f + 0.6f * megaGlow + 0.8f * coronaBoost) * pulse * fl);
             float cs = coronaScale * (1 + 0.45f * megaGlow + 0.25f * coronaBoost - 0.22f * inhale);
             coronaGlow.rectTransform.localScale = Vector3.one * cs;
             haloRt.localScale = Vector3.one * coronaScale * (1 + 0.2f * megaGlow - 0.1f * inhale);
-            haloRt.anchoredPosition = CoronaAt + new Vector2(0, Size / 2) + look * 0.5f;
+            haloRt.anchoredPosition = coronaAt + new Vector2(0, Size / 2) + look * 0.5f;
             haloRt.localRotation = Quaternion.Euler(0, 0, time * 6f + 30f * megaGlow * Mathf.Sin(time * 3f));
             haloRim.color = Fx.Hdr(Rose, (0.5f + 0.7f * megaGlow + 0.6f * coronaBoost) * fl);
-            voidDisc.color = new Color(0.02f, 0.01f, 0.02f, 0.92f * voidOpen);
+            voidDisc.color = new Color(0.02f, 0.01f, 0.02f, (painted ? 0.6f : 0.92f) * voidOpen);   // painted: it sits over the face, so it stays see-through
             voidDisc.rectTransform.localScale = Vector3.one * (0.2f + 0.9f * voidOpen);
             voidRim.color = Fx.Hdr(Gold, 1.2f * voidOpen);
             voidRim.rectTransform.localScale = Vector3.one * (0.25f + 0.95f * voidOpen) * (1 + 0.03f * Mathf.Sin(time * 20));
@@ -272,7 +449,10 @@ namespace Heroes.Presentation.Bosses
                 chimeTimer = Random.Range(1.6f, 3.2f);
                 int i = Random.Range(0, chains.Length);
                 var g = Fx.Glints(Color.white, GoldLit).Count(1); g.sizeMin = 26; g.sizeMax = 40; g.speedMax = 20;
-                Fx.Emit(FxLayer.Impact, PartToPlay(chains[i], new Vector2(0, -Random.Range(60f, ChainLen[i] - 40))), g);
+                // painted: a glint somewhere on the hanging chains of the figure
+                var at = painted ? BodyToPlay(handsAt + new Vector2(Random.Range(-60f, 60f), -Random.Range(0f, 200f)))
+                                 : PartToPlay(chains[i], new Vector2(0, -Random.Range(60f, ChainLen[i] - 40)));
+                Fx.Emit(FxLayer.Impact, at, g);
             }
 
             megaGlow = Mathf.MoveTowards(megaGlow, 0, dt * 0.5f);
@@ -294,7 +474,14 @@ namespace Heroes.Presentation.Bosses
             eyePulse = locked ? 1 + 0.25f * Mathf.Sin(HeroesFx.Now * 12) : 1;
         }
 
-        public override void MegaCharge(float charge, float cracks) { megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge); }
+        public override void MegaCharge(float charge, float cracks)
+        {
+            // BossStage calls this every frame while a mega is planned; a gap means a new mega just started (the same frame
+            // BossStage stamps its name)
+            if (time - megaSeen > 0.5f && painted && art.cutin != null) PlayCutin();
+            megaSeen = time;
+            megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge);
+        }
 
         public override void Hit(double d, bool big, int c)
         {
@@ -310,6 +497,7 @@ namespace Heroes.Presentation.Bosses
 
         public override void OnMegaBreak()
         {
+            brokenUntil = time + BreakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak();
             voidWant = 0; thirdWant = 0; veilWant = 0; megaGlow = 0; flicker = 0.6f;
             var b = Fx.Shards(Gold, Rose).Count(12); b.radius = 140;
@@ -324,7 +512,8 @@ namespace Heroes.Presentation.Bosses
 
         public override float Die()
         {
-            dead = true; if (dustPs != null) dustPs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            dead = true; SetBroken(true);   // before base.Die takes its impact frame
+            if (dustPs != null) dustPs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             flicker = 1.2f; chainVel += 120; voidWant = 0; thirdWant = 0;
             S.Group(FxLayer.Screen, Vector2.zero, 0.9f, (it, p) => coronaScale = 1 - Ease.InQuad(p), 0, true);
             var b = Fx.Shards(Gold, Rose).Count(24); b.radius = 160;
@@ -414,7 +603,7 @@ namespace Heroes.Presentation.Bosses
             eyeNarrowWant = 0.25f; chainReach = sgn;
             S.After(land + 0.25f, () => { eyeNarrowWant = 1; chainReach = 0; }, true);
             // the tendril: a dark veil ribbon with a rose core along a bezier with one bend, drawn out from the veil's edge
-            var from = BodyToPlay(new Vector2(sgn * 110, -60));
+            var from = BodyToPlay(painted ? handsAt + new Vector2(sgn * 60, -40) : new Vector2(sgn * 110, -60));
             var to = card + new Vector2(0, 80);
             var mid = (from + to) * 0.5f; var perp = new Vector2(-(to - from).y, (to - from).x).normalized;
             var ctl = mid + perp * 220 * -sgn + new Vector2(0, 120);
