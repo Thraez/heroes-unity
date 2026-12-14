@@ -18,39 +18,49 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   results, daily fight. They reach the fight only through `IFightHost`.
 - **Fight flow** (`HeroesGame.Flow.cs`): `StartWith(GameOptions)` carries seed, team (incl. free picks), boss, Lab,
   contracts, level, rank and mode; real pause; no bare fight under the menus; the app's results screen replaces the
-  fight's own end panel; reduced motion reaches the effects live.
-- **Fight HUD** (`HeroesGame.Hud.cs`): boss caption, element tag, status tags, break bar, boost tick, next-attack line
-  with the HTML wording and mega numbers, strip row, card states (rarity, shape badge, down cross, revive bar, benched,
-  silenced, shield outline, tap ring), dead-colour and gate dimming, rush border, preview row, ice counts, piece
-  overlays, toasts.
+  fight's own end panel, shown once the cutscene has ended; reduced motion reaches the effects live. The app remembers
+  team, boss, mode and contracts between launches (the HTML forgets them on reload; a deliberate difference).
+- **Fight HUD** (`HeroesGame.Hud.cs`): hp bar in the top row, boss caption, element tag, status tags (plus ban and forge
+  tags), break bar, boost tick, next-attack line with the HTML wording and mega numbers (it names the attack while it
+  is in flight), strip row, card states (rarity, shape badge, down cross, revive bar, benched, silenced, shield
+  outline, tap ring), full-opacity busts, dead-colour and gate dimming, rush border, preview row, ice counts, piece
+  overlays, toasts, a readable blocked-move banner and a cast note under the boss.
 - **Fight input** (`HeroesGame.Input.cs`): tap and swipe swaps (swipe at 0.45 of a cell like the HTML), the input gate
-  with the 1.5 s held swap, blocked messages, tap to fire, swap places drag, stash drop.
-- **Effects**: effect kit (`VFX/`), director (`HeroesFx.cs`), a cutscene for every ability kind (`Abilities/`), board
-  gem tweens and looks, code-drawn views of all four bosses (`Boss/`), damage numbers.
-- **Art**: Vessa Coalheart, Thorne Mossback, Mirel Tidecall and Sola Brightstep (all slots) imported; the drop folder
-  `Art/Inbox/` routes new files (proven with Mirel and Sola)
-  (`Editor/ArtInbox.cs`).
-- **Docs**: README.md, AGENTS.md, this file, `docs/`.
+  with the 1.5 s held swap, blocked messages, tap to fire, swap places drag, stash drop. Input is dropped during a
+  cutscene or a Lab preview, and boss info stays shut during a cutscene or boost offer.
+- **Effects**: effect kit (`VFX/`), director (`HeroesFx.cs`), a cutscene for every ability kind (`Abilities/`) with
+  the effect line on the name card, board gem tweens and looks with heavier blasts and distinct piece effects,
+  damage numbers, grey loss drain, a beat for a downed hero, effects frozen while paused, reduced motion turning
+  impact frames into a local flash.
+- **Bosses** (`Boss/`): all four paint their fight (figure, break pose, backdrop, cutin band) from the art library,
+  with the code body as the fallback. Boss stage has the strike impact frame, the Fire marker with aim line and kind
+  icon, and `PreviewAttack`. `BossAsset` colours now feed the boss colours.
+- **Art**: 5 of 17 heroes have busts, four of them (Vessa Coalheart, Thorne Mossback, Mirel Tidecall, Sola Brightstep)
+  with all slots, and the four bosses have their slots; the drop folder `Art/Inbox/` routes new files (`Editor/ArtInbox.cs`).
+- **Editor tools**: Fight Launcher window, art library that merges instead of clearing (postprocessor and library
+  inspector), `UiTheme` and `HeroesPalette` assets, rule-word dropdowns and **Validate catalog**, a `RulesTuning`
+  asset with a parity test, **Play from Main**. Steps are in `docs/designer-guide.md`.
+- **Docs**: README.md, AGENTS.md, this file, `docs/` (including `designer-guide.md`).
 
 ## Open
 
-Closed on 14 Dec (part 6): HUD status line, boost modal wording, reason and click guard, pause gate and Fast effects
-switches, free-pick short names, preview row above the board (off by default, Lab only), fixed 1/60 rules loop, the
-full-mode cutscene hold like the HTML (0.9 s lead-in, 0.3 s after the hit; Fast effects turns it off), fusion effect,
-cutscene preview buttons, piece overlay reveal, painted Hollow Colossus in the fight (figure, break pose, dimmed
-backdrop, mega cutin band).
+Closed in part 7 (15 Dec): painted fight views for Rime Warden, Veil Tyrant and Cinder Swarm; strike impact frame, Fire
+marker and in-flight boss line; blocked-move banner; results after the cutscene; input lock; cast note; Settings on boss
+select; full-opacity busts; hp bar on top; effects freeze on pause; Lab previews for every cutscene, the finisher and
+boss attacks; the designer tools above. Not gaps: the finisher hold (the HTML leaves it undefined) and `nextboss`
+deferral (already waits for the cutscene). Decisions taken: OS reduced motion is dropped (the in-game setting stays),
+and Unity remembers team, boss, mode and contracts where the HTML forgets them.
 
-Still open against the HTML:
-- **Hero busts**: 5 of 17 heroes have art (the five Rares); the rest show an initial. Art work, not code.
-- **Boss art**: only The Hollow Colossus has painted art; Rime Warden, Veil Tyrant and Cinder Swarm are code-drawn
-  until the ChatGPT art lands (`ArtImport.Rebuild` after copying into `Art/Bosses/<slug>/`).
-- **Boss hp bar position**: in the boss panel, the HTML has it in the top row. Cosmetic.
-- **OS reduced motion** is not read; the setting works.
+Still open:
+- **Hero busts**: 12 of 17 heroes have no bust (they show an initial). Art work: ChatGPT sessions, prompts in
+  `docs/rare-heroes-chatgpt-messages.md`.
+- **Hard-coded numbers**: layout, cutscene and boss-view values (about 380 `Vector2`, 330 `new Color(`, 130 hex
+  strings) are still in code, not assets.
+- **Effects polish**: not yet judged by screenshot against the HTML.
+- **Unused art slots**: `-fx` and `-splash` on Rime, Veil and Cinder; `BossAsset` rim is read by no view.
+- **Lab previews** only work mid-fight; from the menus the buttons do nothing.
 - **Debug only**: `?fxslow`, `?fxdebug` have no Unity version.
-- **Unread Inspector fields**: `BossAsset` colours; boss views use `HeroesPalette`.
-- **Cutscene director gaps**: no finisher hold extension (Unity has no finisher beat), `nextboss`/`over` events are not
-  deferred to the cutscene end, previews do not lock input.
-- **Effects polish**: impact-frame strokes faint, Cinder moths small, the Colossus `-fx` image unused.
+- **Parity checklist**: sections 1 to 3 still carry 13 Dec status on rows that parts 5 and 6 built; re-audit them.
 
 ## Waiting on the user
 
@@ -59,6 +69,5 @@ Still open against the HTML:
 
 ## Next
 
-1. Screenshot review of the HUD, input and menus after stage 3; fix what the shots show.
-2. Cutscene preview buttons once the hook exists.
-3. Rare heroes and the Colossus to release quality, starting with whichever has art.
+Part 8: art for the 12 busts, moving the hard-coded numbers into assets one file at a time (checked by screenshot),
+effects polish, the unused art slots, previews that work from the menus.

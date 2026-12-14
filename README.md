@@ -23,7 +23,7 @@ Main scene**.
 | `Assets/Heroes/Logic/` | The rules: board, heroes, bosses, abilities, Lab switches. Plain C#, no Unity types. **Do not edit by hand**: it is the parity-proven port, and the EditMode parity tests compare it against recorded HTML games. Change numbers through the data assets instead. |
 | `Assets/Heroes/Data/Heroes/`, `Data/Bosses/` | One ScriptableObject per hero and boss. Edit numbers, text and ability values in the Inspector. |
 | `Assets/Heroes/Resources/` | `HeroesCatalog` (lists the hero and boss assets), `HeroesSettings` (every player setting), `HeroArtLibrary` (art per hero and boss), `HeroesFxAssets` (effect feel). |
-| `Assets/Heroes/Presentation/` | What you see: `HeroesGame*.cs` (the fight screen, split into Flow, Hud and Input parts), `Screens/` (menus), `Settings/`, `Data/` (the asset classes), `HeroesFx.cs` (effects director), `Abilities/` (one cutscene per ability kind), `Boss/` (code-drawn bosses). |
+| `Assets/Heroes/Presentation/` | What you see: `HeroesGame*.cs` (the fight screen, split into Flow, Hud and Input parts), `Screens/` (menus), `Settings/`, `Data/` (the asset classes), `HeroesFx.cs` (effects director), `Abilities/` (one cutscene per ability kind), `Boss/` (the four boss views: painted from the art library, with a code-drawn fallback). |
 | `Assets/Heroes/VFX/` | The effect kit: shader, particles, rings, flashes, screen shake, hit-stop. |
 | `Assets/Heroes/Art/` | Painted art. Drop new files in `Art/Inbox/` (see below). |
 | `Assets/Heroes/Editor/` | Menu commands under **Heroes** in the menu bar. |
@@ -61,6 +61,15 @@ The file moves to its slot, gets sprite import settings, and the art library upd
 moved to `Art/Inbox/Replaced/`, never thrown away. Names that match nothing stay in the inbox with a warning in the
 Console. `-char`, `-fx`, `-figure` and busts need a transparent background; `-bg`, `-cutin` and `-splash` are opaque.
 Heroes without art show a coloured placeholder.
+
+The menu commands for art are under **Heroes > Setup**: **Process Art Inbox** (runs the inbox by hand), **Rebuild Art
+Library (merge, keeps hand-set sprites)** (rescans `Art/` and keeps sprites you set by hand) and **Import Art (one-off
+copy from lane-game-vfx)** (the first copy from the HTML project; not needed again). Any PNG under `Art/` also gets
+sprite import settings on import.
+
+**Start a chosen fight.** **Heroes > Fight Launcher** picks boss, team, seed, Lab switches, level, rank and mode, then
+enters Play mode on that fight. **Heroes > Play > Play from Main** opens `Main.unity` and presses Play. **Heroes >
+Data > Validate catalog** reports typos in rule words and names on the hero and boss assets.
 
 **Tune the effects.** `Assets/Heroes/Resources/HeroesFxAssets` points at the `FxFeel` asset: shake strength, hit-stop
 length, bloom and flash caps, reduced motion.
