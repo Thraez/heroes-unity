@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
 using UnityEngine;
 using UnityEngine.UI;
@@ -514,6 +515,7 @@ namespace Heroes.Presentation
             }
             float land = d0 + fly; int slot = m.slot, n = m.n; bool alive = m.alive;
             S.After(land, () => { if (alive) CardPulse(slot, n, col); else Fx.Glow(FxLayer.Impact, to, col, tk.pulseGlowSize.x, tk.pulseGlowLife, tk.pulseGlowBright); }, true);
+            S.After(land, () => HeroesAudio.Play(SoundId.OrbArrive, 1, alive ? 1 : 0.5f, HeroesAudio.PanFor(slot / 4f)), true);
             return Now + land;
         }
 
@@ -529,6 +531,7 @@ namespace Heroes.Presentation
             var d = go.AddComponent<HeroesFx>();
             d.game = game; d.S = stage; I = d;
             if (stage != null) stage.IsPaused = () => d.game != null && d.game.Paused;   // effects stop with the game
+            HeroesAudio.IsPaused = () => d != null && d.game != null && d.game.Paused; HeroesAudio.PlayMusic(MusicId.Menu);   // fight sounds stop with the game; the app opens on the menus
             d.Numbers = new DamageNumbers(d);
             d.Board = new BoardFx(d);
             d.Cine = new CutsceneDirector(d);
@@ -552,6 +555,7 @@ namespace Heroes.Presentation
             matchesThisFrame.Clear();
             lossStarted = false; lossSeenAt = -1; attackKind = null;
             if (S != null) S.ClearLoss();
+            HeroesAudio.StopAll(); HeroesAudio.PlayMusic(MusicId.Fight);
         }
 
         // ------------------------------------------------------------------ holds
@@ -605,14 +609,15 @@ namespace Heroes.Presentation
                         mi.cardAt = MatchOrbs(mi);   // the gem-to-card leg flies for every match, a downed hero's too (grey)
                         matchesThisFrame.Add(mi);
                         Board.Match(e);
+                        HeroesAudio.Match(mi.n, Mathf.Max(1, e.Int("chain")), HeroesAudio.PanFor((at.x - 140) / 800f));
                         break;
                     }
-                case "blast": Board.Blast(e); break;
+                case "blast": Board.Blast(e); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
                 case "spell": Board.Spell(e); break;
                 case "fall": Board.Fall(e.Ints("fall")); break;
                 case "born": Board.Born(e.Int("j"), e.Int("kind")); break;
-                case "swap": Board.Swap(e.Int("a"), e.Int("b")); break;
-                case "shuffle": Board.Shuffle(); break;
+                case "swap": Board.Swap(e.Int("a"), e.Int("b")); HeroesAudio.Play(SoundId.GemSwap); break;
+                case "shuffle": Board.Shuffle(); HeroesAudio.Play(SoundId.BoardClear, 1, 0.7f); break;
                 case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
                 case "chain":
@@ -645,6 +650,7 @@ namespace Heroes.Presentation
                         attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = tk.sweepStagger; attackTarget = target;
                         attackWeight = mega || kind == "slash" ? 2 : 1;
                         HoldTeam(land + (attackSweep ? tk.holdAfter.x : tk.holdAfter.y));
+                        if (mega) S.After(land, () => HeroesAudio.Play(SoundId.MegaImpact), true);
                         break;
                     }
                 case "frost":
@@ -660,7 +666,7 @@ namespace Heroes.Presentation
                 case "megabreak": Boss.MegaBreak(); break;
                 case "megafizz": Boss.Fizz(); break;
                 case "break": Boss.Break(e.Bool("mega")); break;
-                case "ready": { int s = e.Int("slot"); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); break; }
+                case "ready": { int s = e.Int("slot"); HeroesAudio.Play(SoundId.AbilityReady, 1, 1, HeroesAudio.PanFor(s / 4f)); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); break; }
                 case "down":
                     {
                         int s = e.Int("slot"); float d = Mathf.Max(0, attackLand - Now) + tk.downDelay;
@@ -669,6 +675,7 @@ namespace Heroes.Presentation
                             Fx.Emit(FxLayer.Impact, Card(s), Fx.Smoke(tk.downSmoke)); Fx.Ring(FxLayer.Impact, Card(s), tk.downRing, tk.downRingFrom, tk.downRingTo, tk.downRingLife, tk.downRingBright);
                             // heroes.html fxB_hit: a downed card is H4, S4 and a one-frame impact frame on that card
                             DownBeat(s);
+                            HeroesAudio.Play(SoundId.HeroDown, 1, 1, HeroesAudio.PanFor(s / 4f));
                         }, true);
                         break;
                     }
@@ -695,6 +702,7 @@ namespace Heroes.Presentation
                 case "revive":
                     {
                         int s = e.Int("slot"); var g = HeroesPalette.Glow(3);
+                        HeroesAudio.Play(SoundId.Revive, 1, 1, HeroesAudio.PanFor(s / 4f));
                         Fx.Ring(FxLayer.Impact, Card(s), g, tk.reviveRingFrom, tk.reviveRingTo, tk.reviveRingLife, tk.reviveRingBright); Fx.Emit(FxLayer.Impact, Card(s), Fx.Embers(g, HeroesPalette.Core(3)).Count(tk.reviveEmbers));
                         break;
                     }
@@ -725,6 +733,7 @@ namespace Heroes.Presentation
             var tk = Tuning<HeroesFxTuning>.I;
             var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : tk.rushColour;
             S.Shake(tk.rushShake, Vector2.right);
+            HeroesAudio.BossHit(1);
             var y = Card(0).y + tk.rushLift;
             float fromX = tk.rushFromX, toX = tk.rushToX;
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), new Vector2(fromX, y), tk.rushSize, acc, FxMat.Add(tk.rushBright), tk.rushLife, (it, p) =>
@@ -793,6 +802,7 @@ namespace Heroes.Presentation
                 CardHitBlocked(s, w, from, blocked > 0);
                 Rares.Hurt(s, w);
                 Numbers.HeroHitFull(s, d, blocked, lost, w, mega, down);
+                if (!mega && delay > 0) HeroesAudio.BossHit(w, HeroesAudio.PanFor(s / 4f)); if (blocked > 0) HeroesAudio.Play(SoundId.ShieldBlock, 1, 1, HeroesAudio.PanFor(s / 4f)); if (d > 0) HeroesAudio.Play(SoundId.HeroHurt, 1, 1, HeroesAudio.PanFor(s / 4f));
             }, true);
         }
 
@@ -862,7 +872,7 @@ namespace Heroes.Presentation
             {
                 if (lossSeenAt < 0) lossSeenAt = now;
                 bool held = false; for (int s = 0; s < 5; s++) if (now < shown.heroHold[s]) held = true;
-                if ((!BeatBusy && !Cine.Active && !held) || now - lossSeenAt > tk.lossFailsafe) { lossStarted = true; S.LossDrain(tk.lossDrain); }
+                if ((!BeatBusy && !Cine.Active && !held) || now - lossSeenAt > tk.lossFailsafe) { lossStarted = true; S.LossDrain(tk.lossDrain); HeroesAudio.Play(SoundId.Loss); HeroesAudio.PlayMusic(MusicId.Menu); }
             }
             // boss: hold, then follow; a new boss waits for the old one's death
             if (Boss.InTransition) { }
@@ -873,7 +883,7 @@ namespace Heroes.Presentation
             else if (now >= shown.bossHold)
             {
                 shown.SetBoss(g.boss.Hp, g.boss.Max);
-                if (g.over && g.won && !Boss.Dead && !Cine.Active) Boss.Die();
+                if (g.over && g.won && !Boss.Dead && !Cine.Active) { Boss.Die(); S.After(HeroesAudio.WinAfterDeath, () => { HeroesAudio.Play(SoundId.Win); HeroesAudio.PlayMusic(MusicId.Menu); }, true); }
             }
             shown.DrainGhosts(rdt);
             for (int s = 0; s < 5 && s < g.team.Length; s++)
@@ -882,7 +892,7 @@ namespace Heroes.Presentation
                 var h = g.team[s];
                 double before = shown.hp[s];
                 shown.SetHero(s, h.Hp, h.Max, h.Shield);
-                if (h.Hp - before > 0.5 && before > 0 && shown.ready) Numbers.Heal(s, h.Hp - before);
+                if (h.Hp - before > 0.5 && before > 0 && shown.ready) { Numbers.Heal(s, h.Hp - before); HeroesAudio.Play(SoundId.Heal, 1, 1, HeroesAudio.PanFor(s / 4f)); }
             }
             shown.ready = true;
         }

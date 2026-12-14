@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
 using UnityEngine;
 
@@ -121,6 +122,7 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++)
             {
                 if (fallH[j] > 0) { fallT[j] += dt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
+                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - dt < fallLand[j]) HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f));   // first gem down this frame; the gap limit drops the rest
                 if (swapT[j] < 99) swapT[j] += dt;
                 if (bornT[j] < 99) bornT[j] += dt;
                 if (failT[j] < 99) failT[j] += dt;
@@ -194,6 +196,7 @@ namespace Heroes.Presentation
             Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b);
             failTo[a] = pb - pa; failT[a] = 0;
             failTo[b] = pa - pb; failT[b] = 0;
+            HeroesAudio.Play(SoundId.SwapFail, 1, 1, HeroesAudio.PanFor(((pa.x + pb.x) / 2 - 140) / 800f));
             if (S == null) return;
             // drawn over the gems, not added to them, so the red stays red: a soft disc where they touch and a thin ring
             var mid = (pa + pb) / 2; var col = tk.failGlow; float life = tk.failGlowLife, size = tk.failGlowSize, ga = tk.failGlowAlpha, delay = tk.failOut * 0.4f;
@@ -290,6 +293,7 @@ namespace Heroes.Presentation
             S.After(gather, () =>
             {
                 var rc = kind == 2 ? Color.white : tk.bornColour;
+                HeroesAudio.Play(SoundId.SpecialBorn, kind == 2 ? 1.12f : 1f, 1, HeroesAudio.PanFor((at.x - 140) / 800f));
                 Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.slamRingFrom, tk.slamRingTo, tk.slamRingLife, tk.slamRingBright);
                 Fx.Ring(FxLayer.BoardFx, at, kind == 2 ? light : Color.Lerp(rc, glow, 0.5f), tk.slamRing2From, tk.slamRing2To, tk.slamRing2Life, tk.slamRing2Bright, true);
                 Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);

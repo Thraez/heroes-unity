@@ -45,6 +45,8 @@ namespace Heroes.Presentation
 
         // Keys of the settings that are not Lab switches or contracts.
         public const string Gate = "gate", FastFx = "fastfx", ReducedMotion = "reducedmotion", Level = "level", Rank = "rank", Mode = "mode", Boss = "boss", TimedButton = "timedbutton";
+        /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
+        public const string Sound = "sound", SoundVolume = "soundvolume", Music = "music", MusicVolume = "musicvolume";
 
         static HeroesSettings cached; static bool tried; static List<SettingInfo> codeInfos;
 
@@ -83,6 +85,11 @@ namespace Heroes.Presentation
             }
             l.Add(Toggle(FastFx, "Fast effects", "Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.", SettingGroup.Lab, false, false));
             l.Add(Toggle(ReducedMotion, "Reduced motion", "No screen shake or tilt; impact frames become a local flash.", SettingGroup.Lab, false, false));
+            // Sound sits in the Lab group: the short panel is pinned to the user's six picks and holds at most seven rows.
+            l.Add(Toggle(Sound, "Sound", "Sound effects for gems, abilities, the boss and the menus.", SettingGroup.Lab, true, false));
+            l.Add(Number(SoundVolume, "Sound volume", "Loudness of the sound effects, 0 to 10.", SettingGroup.Lab, 0, 10, 8));
+            l.Add(Toggle(Music, "Music", "A quiet music loop under the fight and the menus. Off by default.", SettingGroup.Lab, false, false));
+            l.Add(Number(MusicVolume, "Music volume", "Loudness of the music, 0 to 10. Starts below the sound volume so it stays in the background.", SettingGroup.Lab, 0, 10, 4));
             l.Add(Number(Level, "Hero level", "Hero level, 1 to 50: +2% health and attack a level.", SettingGroup.Debug, 1, 50, 1));
             l.Add(Number(Rank, "Rank", "Rank, 0 to 5: +10% health, attack and ability strength a rank.", SettingGroup.Debug, 0, 5, 0));
             foreach (var c in Data.Contracts)
