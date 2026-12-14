@@ -10,7 +10,7 @@ namespace Heroes.Tests.PlayMode
     /// Part 10 review shots: Brann Ashward's Rekindle (revive) payoff. Two heroes (slots 2 and 4) are put down and the
     /// rest at half health before the cast, so there are coals to catch and columns to rise, and heal numbers on the
     /// living. Pre-hit shots wait on the cutscene timeline (Shot.t, 0.9 is the hit), post-hit shots count frames from the
-    /// impact (FxCapture runs at 60 fps; the hit-stop holds the first few). Run with -testCategory Part10; PNGs
+    /// impact (FxCapture runs at 60 fps; the tier 1 hit-stop holds the first 2). Run with -testCategory Part10; PNGs
     /// p10_revive_* go to _run/fx/.
     /// </summary>
     [Category("Part10")]
@@ -63,16 +63,22 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Setup(false);
             yield return FxShowcase.Fire(Slot);
-            // 0.74: the band has nearly closed, the lantern is lifted over Brann's card (y about 660 to 870), its beam and
-            // the light band sit between cards 1 and 2 (x about 420), the coals on cards 2 and 4 still dim red
-            yield return At(0.74f, "p10_revive_sweep");
-            // 0.87: the light has passed both fallen cards (card 2 at about 0.76, card 4 at about 0.83), both coals flared orange with gold cracks
-            yield return At(0.87f, "p10_revive_catch");
+            // 0.64: the start of the lift, the lantern fully faded in (0.6 to 0.64) and most of the way up over Brann's card
+            // (centre about y 680, foot just above the name), its additive halo lit
+            yield return At(0.64f, "p10_revive_lift");
+            // 0.76: the sweep half way (eased), the beam's foot and the light band over the middle card (x 540, Thorne),
+            // which catches on this frame
+            yield return At(0.76f, "p10_revive_sweep");
+            // 0.875: Wren (x 940) caught at about 0.84, Thorne (x 540) at 0.76. Both coal glows are between pulses at about
+            // 0.6 and 0.47 alpha (the 6 Hz pulse swings 0.8 down to 0.32, so no frame has both at a peak), Thorne's sparks
+            // risen, Wren's just thrown; both coals flared under the glow, the beam still on near Wren
+            yield return At(0.875f, "p10_revive_catch");
             yield return UntilImpact();
-            // 14 frames: the columns on cards 2 and 4 at full height (they grow in 0.14 s, the second 0.05 s later), the
-            // figures dark in the flames, embers streaming up, the amber edge glow on the three living cards
-            // 28 frames: the figures risen and caught to glowing ember, the heal glow still full, heal numbers on the living
-            yield return Shots((14, "p10_revive_column"), (28, "p10_revive_rise"));
+            // 22 frames (about 0.33 s of the effect clock after the 2 hit-stop frames): both glow columns at full height
+            // (they grow in 0.25 s, the second 0.05 s later), embers streaming up, the amber edge glow on the living cards
+            // 40 frames (about 0.63 s): columns still holding (they fade from 0.75 s), embers risen 300 px and more, the
+            // heal glow near full, the heal motes risen, heal numbers on the living
+            yield return Shots((22, "p10_revive_column"), (40, "p10_revive_rise"));
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }
@@ -84,7 +90,7 @@ namespace Heroes.Tests.PlayMode
             yield return Setup(true);
             yield return FxShowcase.Fire(Slot);
             yield return UntilImpact();
-            yield return Shots((14, "p10_revive_fast_column"));
+            yield return Shots((22, "p10_revive_fast_column"));
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }
@@ -96,7 +102,7 @@ namespace Heroes.Tests.PlayMode
             yield return Setup(true, anyDown: false);
             yield return FxShowcase.Fire(Slot);
             yield return UntilImpact();
-            yield return Shots((14, "p10_revive_alone"));
+            yield return Shots((22, "p10_revive_alone"));
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }
