@@ -83,8 +83,13 @@ Read `Tuning<T>.I` once into a local at the top of a method, then use the local:
 var k = Tuning<DamageNumbersTuning>.I;
 ```
 
-Do not call `Tuning<T>.I` per field or inside a per-frame tick. In a tick lambda, capture the local made outside the
-lambda. The lookup is cheap but not free, and one read per method keeps a method's values consistent.
+Do not call `Tuning<T>.I` once per field. A method that runs every frame (a `Tick`, a boss view update) reads it once
+into a local at its top, which is fine even per frame. In a tick lambda, use a local captured outside the lambda instead
+of reading `I` inside it. One read per method keeps a method's values consistent.
+
+Never store `I` in a field, a static or a field initialiser. Create tuning assets clears the caches and destroys the
+in-memory default, so a stored reference goes stale. `Resources.Load` is also refused from a MonoBehaviour field
+initialiser or constructor, so reading `I` there can fail.
 
 Default parameter values (`float life = 0.9f` in `DamageNumbers.Pop`) are compile time constants and cannot read an
 asset. Leave the signature as it is and pass tuned values from the call sites. If a default parameter itself is a look
@@ -93,7 +98,8 @@ number most callers rely on, write it in your notes instead of changing the sign
 ## Commits
 
 One commit per source file, message `Tuning: <file> numbers into <Class>`, staging the source file and its new tuning
-class by path. Then run `sh Tools/fxcheck/check.sh`.
+class by path. Then run `sh Tools/fxcheck/check.sh`; in a worktree with no `Library`, run
+`HEROES_SA=C:/Users/pvpro/Documents/heroes-unity/Library/ScriptAssemblies sh Tools/fxcheck/check.sh`.
 
 ## Worked example: `DamageNumbers.BossHit`
 
