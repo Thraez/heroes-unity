@@ -1,0 +1,120 @@
+using System.Collections;
+using Heroes.Logic;
+using Heroes.Presentation;
+using Heroes.Presentation.Bosses;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>
+    /// Part 9 track B4 review shots of the painted Cinder Swarm (not pass/fail): each attack at the frames where its
+    /// steps are at full size. Frames are counted from the frame the attack's beat starts (BossStage.InFlight turns on),
+    /// at a fixed 60 fps. Run with -testCategory Part9; PNGs p9_b4_* go to _run/fx/.
+    ///   strike_windup  locked strike: the moths bunched into a hot knot under the hive core, pointing at Sola's card
+    ///   strike_travel  frame 12: three burning moth streams on the board, the first about two thirds of the way down
+    ///   strike_impact  frame 22: the flare, star, shards and moth bits on the card, burn glow and cinders starting
+    ///   sweep_band     frame 28: the band of moths with its ember glow halfway across the row, swept cards smouldering
+    ///   wild_vortex    frame 14: the -fx plate turning about the white-hot sun on the boss, the screen dimmed
+    ///   wild_wall      frame 38: the -fx wall of moths over cards 2 and 3, cards 0 to 2 burning behind it
+    /// </summary>
+    [Category("Part9")]
+    public class Part9B4
+    {
+        static HeroesGame Hg => FxCapture.Game;
+        static BossState Boss => FxCapture.Game.Game.boss;
+
+        /// <summary>Waits until a move is allowed and no boss beat is showing.</summary>
+        static IEnumerator Ready()
+        {
+            var g = Hg.Game; float t = 0;
+            while ((!Rules.CanSwap(g) || BossStage.InFlight != null) && t < 6) { t += Time.deltaTime; yield return null; }
+        }
+
+        static IEnumerator Plan(string kind, int slot, int timer)
+        {
+            yield return Ready();
+            var b = Boss; b.Kind = kind; b.Target = slot; b.Timer = timer; b.Broken = false;
+        }
+
+        static bool TryAnySwap()
+        {
+            for (int a = 0; a < 25; a++)
+            {
+                if (a % 5 < 4 && Hg.TrySwap(a, a + 1)) return true;
+                if (a < 20 && Hg.TrySwap(a, a + 5)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Makes a move and returns on the frame the planned attack's beat starts.</summary>
+        static IEnumerator Fire()
+        {
+            Assert.IsTrue(TryAnySwap(), "no swap");
+            float t = 0;
+            while (BossStage.InFlight == null && t < 6) { t += Time.deltaTime; yield return null; }
+            Assert.IsNotNull(BossStage.InFlight, "the attack never started");
+        }
+
+        static IEnumerator Load()
+        {
+            yield return FxCapture.Load(seed: 5, boss: 3);
+            var v = Hg.Director.Boss.View as CinderSwarm;
+            Assert.IsNotNull(v, "boss 3 is not the Cinder Swarm");
+            Assert.IsTrue(v.Painted, "painted art not found in HeroArtLibrary");
+            yield return FxCapture.Frames(40);
+        }
+
+        /// <summary>Shots at the given frames after the beat starts; names[i] goes with frames[i].</summary>
+        static IEnumerator ShotsAt(int[] frames, string[] names)
+        {
+            int f = 0;
+            for (int i = 0; i < frames.Length; i++)
+            {
+                while (f < frames[i]) { yield return null; f++; }
+                FxCapture.Shot("p9_b4_" + names[i]);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Strike()
+        {
+            yield return Load();
+            yield return Plan("strike", 3, 1);
+            yield return FxCapture.Frames(45);
+            FxCapture.Shot("p9_b4_strike_windup");
+            yield return Fire();
+            yield return ShotsAt(new[] { 12, 22 }, new[] { "strike_travel", "strike_impact" });
+            Assert.Pass();
+        }
+
+        [UnityTest]
+        public IEnumerator Sweep()
+        {
+            yield return Load();
+            yield return Plan("sweep", -1, 1);
+            yield return FxCapture.Frames(30);
+            yield return Fire();
+            yield return ShotsAt(new[] { 28 }, new[] { "sweep_band" });
+            Assert.Pass();
+        }
+
+        [UnityTest]
+        public IEnumerator Wildfire()
+        {
+            yield return Load();
+            var b = Boss;
+            // a long charge first so the 0.6 s cutin band is over before the release
+            yield return Plan("mega", 2, 3);
+            b.MegaNeed = 100000; b.Mdmg = 0;
+            yield return FxCapture.Frames(60);
+            yield return Plan("mega", 2, 1);
+            b.MegaNeed = 100000; b.Mdmg = 0;
+            yield return FxCapture.Frames(20);
+            yield return Fire();
+            yield return ShotsAt(new[] { 14, 38 }, new[] { "wild_vortex", "wild_wall" });
+            Assert.Pass();
+        }
+    }
+}
