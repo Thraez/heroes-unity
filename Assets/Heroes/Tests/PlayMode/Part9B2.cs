@@ -38,8 +38,9 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>Plans <paramref name="kind"/> on <paramref name="slot"/> for after the next move, makes a move, and takes each
-        /// shot at its seconds after the attack starts.</summary>
-        static IEnumerator Attack(string kind, int slot, float[] at, string[] names)
+        /// shot at its seconds after the attack starts. <paramref name="lockShot"/> names a shot taken while the marker is
+        /// locked, before the move, when the gather glow on the attack's landmark has built up.</summary>
+        static IEnumerator Attack(string kind, int slot, float[] at, string[] names, string lockShot = null)
         {
             var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
             float w = 0;
@@ -48,6 +49,7 @@ namespace Heroes.Tests.PlayMode
             // a mega that the move's own match could break would fizzle instead of firing
             if (kind == "mega") { b.MegaNeed = 1000000; b.Mdmg = 0; }
             yield return FxCapture.Frames(30);   // the lock glow on the landmark builds up
+            if (lockShot != null) FxCapture.Shot(lockShot);
             Assert.IsTrue(TrySwap(hg), "no swap");
             w = 0;
             while (BossStage.InFlight == null && w < 6) { w += Time.deltaTime; yield return null; }
@@ -68,21 +70,38 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(40);
         }
 
-        // strike: the lance halfway down its flight, the halo and frost puffs behind it, the crown still lit
+        // strike: first the lock (the gather glow and flake star on the crown tip while the marker is locked), then the lance
+        // halfway down its flight (wind 0.18 + half of travel 0.16), the cyan halo and frost puffs behind it
         [UnityTest]
         public IEnumerator Strike()
         {
             yield return Fresh();
-            yield return Attack("strike", 4, new[] { 0.27f }, new[] { "p9_b2_strike_travel" });
+            yield return Attack("strike", 4, new[] { 0.27f }, new[] { "p9_b2_strike_travel" }, "p9_b2_strike_lock");
             Assert.Pass();
         }
 
-        // frost: the cold burst on the hands and the frost front falling over the board toward the row
+        // frost: the cold burst on the hands and the frost front falling over the board toward the row; then, on the first
+        // cell whose new ice shows, the crystals halfway through their 0.3 s growth
         [UnityTest]
         public IEnumerator Frost()
         {
             yield return Fresh();
+            var hg = FxCapture.Game; var g = hg.Game;
+            var had = new bool[25];
+            for (int j = 0; j < 25 && j < g.ice.Length; j++) had[j] = g.ice[j] > 0 && hg.Director.IceShown(j);
             yield return Attack("frost", 2, new[] { 0.25f }, new[] { "p9_b2_frost_front" });
+            int found = -1; float w = 0;
+            while (found < 0 && w < 4)
+            {
+                for (int j = 0; j < 25 && j < g.ice.Length && found < 0; j++)
+                    if (!had[j] && g.ice[j] > 0 && hg.Director.IceShown(j)) found = j;
+                if (found >= 0) break;
+                w += Time.deltaTime; yield return null;
+            }
+            if (found < 0) Debug.LogWarning("Part9B2.Frost: no new ice showed within 4 s; the growth shot is taken anyway");
+            float t0 = HeroesFx.Now;
+            while (HeroesFx.Now - t0 < 0.15f) yield return null;
+            FxCapture.Shot("p9_b2_ice_grow");
             Assert.Pass();
         }
 

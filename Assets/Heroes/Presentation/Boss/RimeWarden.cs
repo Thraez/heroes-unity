@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Heroes.VFX;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,7 +23,7 @@ namespace Heroes.Presentation.Bosses
         static readonly Color Hull = new Color(0.122f, 0.188f, 0.251f);      // #1f3040
         static readonly Color Ink = new Color(0.063f, 0.149f, 0.290f);       // #10264a
         static readonly Color IceDeep = new Color(0.17f, 0.37f, 0.53f);
-        static Sprite cloakSp, helmSp, bladeSp, icicleSp;
+        static Sprite cloakSp, helmSp, bladeSp, icicleSp, lanceSp;
 
         static readonly Vector2 HelmAt = new Vector2(0, 178), Shoulder = new Vector2(150, 112), SeamAt = new Vector2(0, -20);
         static readonly float[] CrownH = { 62, 90, 118, 90, 62 };
@@ -387,6 +388,24 @@ namespace Heroes.Presentation.Bosses
                     c.a = 1; return c;
                 }, 0.01f);
             icicleSp = ip.ToSprite("rime_icicle", new Vector2(0.5f, 0f));
+
+            // the thrown lance: a fat ice lance that fills its image width at the base and tapers to the point, cut in three
+            // facets (a shaded left face, a bright middle face, a lit right face) whose seams run up to the tip
+            var lp = new BossPaint(96, 512);
+            lp.Fill(p => BossPaint.Poly(p, new[] { new Vector2(-0.18f, -0.98f), new Vector2(0.18f, -0.98f), new Vector2(0.16f, -0.25f), new Vector2(0.015f, 0.99f), new Vector2(-0.015f, 0.99f), new Vector2(-0.16f, -0.25f) }),
+                (p, d, n) =>
+                {
+                    float t = (p.y + 1) * 0.5f;
+                    float hw = p.y < -0.25f ? Mathf.Lerp(0.18f, 0.16f, (p.y + 0.98f) / 0.73f) : Mathf.Lerp(0.16f, 0.015f, (p.y + 0.25f) / 1.24f);
+                    float u = p.x / Mathf.Max(0.01f, hw);
+                    Color c = u < -0.3f ? Color.Lerp(IceDeep, Glacier, 0.45f + 0.4f * t)
+                        : u < 0.3f ? Color.Lerp(Frost, Color.white, 0.3f + 0.4f * t)
+                        : Color.Lerp(Glacier, Frost, 0.45f + 0.45f * t);
+                    if (Mathf.Abs(Mathf.Abs(u) - 0.3f) < 0.06f) c = Color.Lerp(c, Color.white, 0.6f);   // the facet seams
+                    if (d > -0.012f) c = Color.Lerp(c, Color.white, 0.5f);                               // honed edge
+                    c.a = 1; return c;
+                }, 0.008f);
+            lanceSp = lp.ToSprite("rime_lance", new Vector2(0.5f, 0.5f));
         }
 
         // ------------------------------------------------------------------ motion
@@ -497,12 +516,15 @@ namespace Heroes.Presentation.Bosses
             }
         }
 
-        /// <summary>Faceted ice crystals grow up out of a cell in a fan, one after another, hold, then fade into the ice tile.</summary>
+        /// <summary>Faceted ice crystals grow up out of a cell in a fan, one after another (all grown in about 0.3 s), each
+        /// with a cyan rim so it reads over the white ice tile, hold, then fade into the tile. They draw on the Travel layer,
+        /// over the ring the board plays when the ice lands.</summary>
         void GrowCrystals(Vector2 at, int seed)
         {
             var k = Tuning<RimeWardenTuning>.I;
             int n = Mathf.Max(1, k.cellCrystals);
-            float step = k.cellCrystalStep, hold = k.cellCrystalHold, fade = k.cellCrystalFade, a = k.cellCrystalAlpha, w = k.cellCrystalW;
+            float step = k.cellCrystalStep, grow = Mathf.Max(0.01f, k.cellCrystalGrow), hold = k.cellCrystalHold, fade = k.cellCrystalFade, a = k.cellCrystalAlpha, w = k.cellCrystalW;
+            float rim = k.cellCrystalRim; var edge = k.cellCrystalEdge;
             var baseAt = at + new Vector2(0, -60);
             for (int i = 0; i < n; i++)
             {
@@ -511,17 +533,24 @@ namespace Heroes.Presentation.Bosses
                 float ang = Mathf.Lerp(-38f, 38f, u) + ((seed * 7 + i * 13) % 9 - 4);
                 float len = Mathf.Lerp(k.cellCrystalLen.x, k.cellCrystalLen.y, 1 - Mathf.Abs(u - 0.5f) * 2);
                 var root = baseAt + new Vector2(Mathf.Lerp(-55f, 55f, u), 0);
-                float delay = i * step, life = 0.09f + hold + fade;
-                S.Sprite(FxLayer.BoardFx, icicleSp, root, new Vector2(w, 0), new Color(1, 1, 1, 0), null, life, (it, p) =>
+                float delay = i * step, life = grow + hold + fade;
+                // layer 0 is the cyan rim (the same crystal drawn wider and longer as a flat silhouette), layer 1 the crystal
+                for (int layer = 0; layer < 2; layer++)
                 {
-                    float t = it.age, grow = Ease.OutBack(Mathf.Clamp01(t / 0.09f));
-                    it.rt.pivot = new Vector2(0.5f, 0f);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, -ang);
-                    it.rt.sizeDelta = new Vector2(w, len * grow);
-                    float out_ = Mathf.Clamp01((t - 0.09f - hold) / Mathf.Max(0.01f, fade));
-                    it.img.color = new Color(1, 1, 1, a * (1 - Ease.InQuad(out_)));
-                }, delay, true);
-                if (i == n - 1) Fx.Glow(FxLayer.BoardFx, at, Frost, 200, 0.25f, 2.2f, delay);
+                    bool back = layer == 0;
+                    float ww = back ? w + rim * 2.5f : w, ll = back ? len + rim * 2 : len;
+                    var col = back ? edge : Color.white;
+                    S.Sprite(FxLayer.Travel, icicleSp, root, new Vector2(ww, 0), new Color(col.r, col.g, col.b, 0), back ? FxMat.Silhouette(1.3f) : null, life, (it, p) =>
+                    {
+                        float t = it.age, gk = Ease.OutBack(Mathf.Clamp01(t / grow));
+                        it.rt.pivot = new Vector2(0.5f, 0f);
+                        it.rt.localRotation = Quaternion.Euler(0, 0, -ang);
+                        it.rt.sizeDelta = new Vector2(ww, ll * gk);
+                        float out_ = Mathf.Clamp01((t - grow - hold) / Mathf.Max(0.01f, fade));
+                        it.img.color = new Color(col.r, col.g, col.b, a * (1 - Ease.InQuad(out_)));
+                    }, delay, true);
+                }
+                if (i == n - 1) Fx.Glow(FxLayer.BoardFx, at, edge, 150, 0.25f, 1.6f, delay);
             }
         }
 
@@ -643,36 +672,65 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>
         /// A lance of ice that forms on the crown tip during the wind-up (grows from a stub, rises to <paramref name="from"/> and
-        /// swings from pointing up to aim at the card), then flies straight to <paramref name="stop"/> with a blue halo behind it.
-        /// <paramref name="heavy"/> eases in like the HTML's mega bolt.
+        /// swings from pointing up to aim at the card), then flies straight to <paramref name="stop"/> with a halo behind it.
+        /// <paramref name="heavy"/> eases in like the HTML's mega bolt. While it forms, no part of it rises above
+        /// <paramref name="ceiling"/> (play y), so it never covers the boss name and hp bar.
         /// </summary>
-        void ThrowLance(Vector2 tip, Vector2 from, Vector2 stop, float ang, Vector2 size, Vector2 halo, float wind, float travel, bool heavy)
+        void ThrowLance(Vector2 tip, Vector2 from, Vector2 stop, float ang, Vector2 size, Vector2 haloSize, Color haloCol, float haloA, Material haloMat,
+            float wind, float travel, bool heavy, float ceiling)
         {
+            float Rot(float t) => Mathf.LerpAngle(0, ang, Ease.OutBack(Mathf.Clamp01((t - wind * 0.3f) / (wind * 0.55f))));
+            float Grow(float t) => Ease.OutCubic(Mathf.Clamp01(t / (wind * 0.6f)));
+            Vector2 Body(float g) => new Vector2(size.x * (0.5f + 0.5f * g), size.y * (0.2f + 0.8f * g));
             Vector2 Pos(float t)
             {
-                if (t < wind) return Vector2.Lerp(tip, from, Ease.OutCubic(t / wind));
+                if (t < wind)
+                {
+                    var w = Vector2.Lerp(tip, from, Ease.OutCubic(t / wind));
+                    w.y = Mathf.Min(w.y, ceiling - Reach(Rot(t), Body(Grow(t))));
+                    return w;
+                }
                 float q = Mathf.Clamp01((t - wind) / travel);
                 return Vector2.Lerp(from, stop, heavy ? Ease.InQuad(q) * 0.6f + q * 0.4f : q);
             }
-            float Rot(float t) => Mathf.LerpAngle(0, ang, Ease.OutBack(Mathf.Clamp01((t - wind * 0.3f) / (wind * 0.55f))));
-            float Grow(float t) => Ease.OutCubic(Mathf.Clamp01(t / (wind * 0.6f)));
             float life = wind + travel;
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), tip, Vector2.zero, Fx.Hdr(Glacier, 0), FxMat.Add(2.4f), life, (it, p) =>
+            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), tip, Vector2.zero, Fx.Hdr(haloCol, 0), haloMat, life, (it, p) =>
             {
                 float t = it.age, g = Grow(t);
                 it.rt.anchoredPosition = Pos(t);
                 it.rt.localRotation = Quaternion.Euler(0, 0, Rot(t));
-                it.rt.sizeDelta = new Vector2(size.x * halo.x, size.y * halo.y) * (0.3f + 0.7f * g);
-                it.img.color = Fx.Hdr(Glacier, (t < wind ? 0.7f : 0.9f) * g);
+                it.rt.sizeDelta = haloSize * (0.3f + 0.7f * g);
+                it.img.color = Fx.Hdr(haloCol, haloA * (t < wind ? 0.78f : 1f) * g);
             }, 0, true);
-            S.Sprite(FxLayer.Travel, icicleSp, tip, Vector2.zero, Color.white, null, life, (it, p) =>
+            S.Sprite(FxLayer.Travel, lanceSp, tip, Vector2.zero, Color.white, null, life, (it, p) =>
             {
-                float t = it.age, g = Grow(t);
+                float t = it.age;
                 it.rt.pivot = new Vector2(0.5f, 0.5f);
                 it.rt.anchoredPosition = Pos(t);
                 it.rt.localRotation = Quaternion.Euler(0, 0, Rot(t));
-                it.rt.sizeDelta = new Vector2(size.x * (0.5f + 0.5f * g), size.y * (0.2f + 0.8f * g));
+                it.rt.sizeDelta = Body(Grow(t));
             }, 0, true);
+        }
+
+        /// <summary>How far above its centre a <paramref name="sz"/> rectangle turned by <paramref name="angDeg"/> reaches.</summary>
+        static float Reach(float angDeg, Vector2 sz)
+        {
+            float r = angDeg * Mathf.Deg2Rad;
+            return 0.5f * (Mathf.Abs(Mathf.Cos(r)) * sz.y + Mathf.Abs(Mathf.Sin(r)) * sz.x);
+        }
+
+        /// <summary>Lowers the place a lance hangs while it forms so the lance, aimed at <paramref name="at"/>, stays under
+        /// <paramref name="ceiling"/>; gives back the aim angle from the new place.</summary>
+        static Vector2 UnderCeiling(Vector2 from, Vector2 at, Vector2 size, float ceiling, out float ang)
+        {
+            ang = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                var d = (at - from).normalized; ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90;
+                from.y = Mathf.Min(from.y, ceiling - Reach(ang, size));
+            }
+            var e = (at - from).normalized; ang = Mathf.Atan2(e.y, e.x) * Mathf.Rad2Deg - 90;
+            return from;
         }
 
         /// <summary>Ice spikes burst out of a point in a fan from <paramref name="a0"/> to <paramref name="a1"/> degrees (0 right, 90
@@ -715,13 +773,16 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>Flakes and a wisp shed where a travelling body passed: they hang in the air a moment and drift down.</summary>
-        void ShedFrost(Vector2 at, float delay, int flakes)
+        /// <remarks><paramref name="puff"/> above 0 sheds two frost puffs of that size and strength <paramref name="puffA"/> instead of one faint wisp.</remarks>
+        void ShedFrost(Vector2 at, float delay, int flakes, float puff = 0, float puffA = 0.25f)
         {
             var f = new FxBurst { shape = FxShape.Flake, count = flakes, speedMin = 30, speedMax = 120, sizeMin = 10, sizeMax = 22, lifeMin = 0.6f, lifeMax = 1.0f, gravity = 80, drag = 0.05f, spin = 220, radius = 30, intensity = 2f }.Cols(Color.white, Frost);
+            var sm = Fx.Smoke(new Color(0.8f, 0.9f, 1f, puffA)).Count(puff > 0 ? 2 : 1);
+            if (puff > 0) { sm.sizeMin = puff * 0.85f; sm.sizeMax = puff * 1.15f; sm.radius = puff * 0.3f; }
             S.After(delay, () =>
             {
                 Fx.Emit(FxLayer.Travel, at, f);
-                Fx.Emit(FxLayer.Travel, at, Fx.Smoke(new Color(0.8f, 0.9f, 1f, 0.25f)).Count(1));
+                Fx.Emit(FxLayer.Travel, at, sm);
             }, true);
         }
 
@@ -739,14 +800,15 @@ namespace Heroes.Presentation.Bosses
             S.After(wind * 0.4f, () => Snap(2, true), true);
             var tip = CrownTip(2);
             float side = lx >= 0 ? 1 : -1;
-            var from = tip + new Vector2(k.lanceFrom.x * side, k.lanceFrom.y);
+            var from = UnderCeiling(tip + new Vector2(k.lanceFrom.x * side, k.lanceFrom.y), at, k.lanceSize, k.lanceCeiling, out float ang);
             var dir = (at - from).normalized; float h = k.lanceSize.y;
-            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90;
             var stop = at - dir * h * 0.42f;   // the tip, not the centre, lands on the card
-            ThrowLance(tip, from, stop, ang, k.lanceSize, k.lanceHalo, wind, travel, false);
+            // a cyan halo painted (alpha, not light) behind the lance, so it reads as ice over the dark board
+            ThrowLance(tip, from, stop, ang, k.lanceSize, new Vector2(k.lanceHaloW, h * k.lanceHalo.y), k.lanceHaloColor, k.lanceHaloAlpha, FxMat.Alpha(),
+                wind, travel, false, k.lanceCeiling);
             Fx.Bolt(FxLayer.Travel, from, at, Glacier, travel, 70, 0, null, FxShape.Glow, 2.2f, 6, wind, false, true);
             int puffs = Mathf.Max(0, k.lanceWakePuffs);
-            for (int i = 0; i < puffs; i++) { float u = (i + 0.5f) / puffs; ShedFrost(Vector2.Lerp(from, stop, u), wind + travel * u, 4); }
+            for (int i = 0; i < puffs; i++) { float u = (i + 0.5f) / puffs; ShedFrost(Vector2.Lerp(from, stop, u), wind + travel * u, 4, k.lancePuffSize, k.lancePuffAlpha); }
             S.After(land, () =>
             {
                 Land(at, 1);
@@ -808,29 +870,33 @@ namespace Heroes.Presentation.Bosses
             return wind;
         }
 
-        /// <summary>The frost front: a wide pale band with flakes and falling sleet lines that drops from the boss (y0) to the card
-        /// tops (y1) over <paramref name="fall"/>. Over the board it stays faint so the gems read through it.</summary>
+        /// <summary>The frost front: a flat pale band with a bright leading edge, flakes and falling sleet lines that drops from the
+        /// boss (y0) to the card tops (y1) over <paramref name="fall"/>. The band is painted (alpha), soft at its top and bottom.</summary>
         void FrostFront(float y0, float y1, float delay, float fall, RimeWardenTuning k)
         {
             float a = k.frostFrontAlpha, life = fall + 0.06f; var size = k.frostFront;
             float Y(float t) => Mathf.Lerp(y0, y1, Ease.InQuad(Mathf.Clamp01(t / fall)) * 0.5f + Mathf.Clamp01(t / fall) * 0.5f);
-            // strong above the board (boss panel) and on the card row, faint between: the board spans about y 600 to 1600
-            float Strength(float y, float t)
-            {
-                float over = Mathf.Clamp01(Mathf.Min((1640 - y) / 120f, (y - 620) / 120f));
-                float s = Mathf.Lerp(0.85f, a, over);
-                return s * (1 - Mathf.Clamp01((t - fall) / 0.06f));
-            }
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(540, y0), size, Fx.Hdr(Frost, 0), FxMat.Add(1.8f), life, (it, p) =>
+            // the same strength all the way down (a painted band, so it never covers the figure or the board outright)
+            float Strength(float y, float t) => a * (1 - Mathf.Clamp01((t - fall) / 0.06f));
+            var band = S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Square), new Vector2(540, y0), size, new Color(Frost.r, Frost.g, Frost.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
                 float y = Y(it.age); it.rt.anchoredPosition = new Vector2(540, y);
-                it.img.color = Fx.Hdr(Frost, Strength(y, it.age));
+                it.img.color = new Color(Frost.r, Frost.g, Frost.b, Strength(y, it.age));
             }, delay, true);
-            int n = Mathf.Max(0, k.frostFrontFlakes);
-            for (int i = 0; i < n; i++)
+            band.go.AddComponent<Feather>().edge = new Vector2(0, k.frostFrontSoft);
+            // the leading edge: a crisp bright line inside the soft lower border of the band
+            var ec = k.frostEdgeColor; float edgeY = -size.y * 0.5f + k.frostFrontSoft * 0.5f;
+            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Square), new Vector2(540, y0 + edgeY), new Vector2(size.x, k.frostEdge), new Color(ec.r, ec.g, ec.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
-                float x = Mathf.Lerp(60, 1020, (i + Fx.Rand(0.1f, 0.9f)) / Mathf.Max(1, n)), oy = Fx.Rand(-size.y * 0.35f, size.y * 0.35f), sz = Fx.Rand(26, 46), spin = Fx.Rand(-300f, 300f);
-                bool line = i % 2 == 1;
+                float y = Y(it.age); it.rt.anchoredPosition = new Vector2(540, y + edgeY);
+                it.img.color = new Color(ec.r, ec.g, ec.b, Mathf.Min(1, Strength(y, it.age) * 1.5f));
+            }, delay, true);
+            int streaks = Mathf.Max(0, k.frostFrontStreaks), flakes = Mathf.Max(0, k.frostFrontFlakes);
+            for (int i = 0; i < streaks + flakes; i++)
+            {
+                bool line = i < streaks; int slot = line ? i : i - streaks, count = Mathf.Max(1, line ? streaks : flakes);
+                float x = Mathf.Lerp(60, 1020, (slot + Fx.Rand(0.1f, 0.9f)) / count), oy = Fx.Rand(-size.y * 0.35f, size.y * 0.35f), spin = Fx.Rand(-300f, 300f);
+                float sz = line ? Fx.Rand(26, 46) : Fx.Rand(k.frostFlakeSize.x, k.frostFlakeSize.y);
                 S.Sprite(FxLayer.Travel, FxTex.Get(line ? FxShape.Streak : FxShape.Flake), new Vector2(x, y0 + oy), line ? new Vector2(sz * 4, 10) : Vector2.one * sz, Fx.Hdr(Color.white, 0), FxMat.Add(2.4f), life, (it, p) =>
                 {
                     float y = Y(it.age) + oy; it.rt.anchoredPosition = new Vector2(x, y);
@@ -977,6 +1043,13 @@ namespace Heroes.Presentation.Bosses
                 it.rt.anchoredPosition = new Vector2(X(it.age) + 30, y);
                 it.img.color = Fx.Hdr(Frost, 0.9f * Fade(it.age));
             }, rear, true);
+            // a solid frost band the height of the card row rides the front, under the bright edge, the streaks and the needles
+            var bandSz = k.sleetBand; float bandY = k.sleetBandY, bandLead = k.sleetBandLead, bandA = k.sleetBandAlpha; var bc = k.sleetBandColor;
+            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Square), new Vector2(X(0) + bandLead, bandY), bandSz, new Color(bc.r, bc.g, bc.b, 0), FxMat.Alpha(), life, (it, p) =>
+            {
+                it.rt.anchoredPosition = new Vector2(X(it.age) + bandLead, bandY);
+                it.img.color = new Color(bc.r, bc.g, bc.b, bandA * Fade(it.age));
+            }, rear, true);
             // the bright leading edge
             S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), new Vector2(70, wall.y * 0.9f), Fx.Hdr(Color.white, 1f), FxMat.Add(3f), life, (it, p) =>
             {
@@ -1062,12 +1135,11 @@ namespace Heroes.Presentation.Bosses
             // the giant lance forms on the crown, moves out beside the helm and turns to aim, then flies
             var tip = CrownTip(2);
             float side = lx >= 0 ? 1 : -1;
-            var from = tip + new Vector2(k.megaLanceFrom.x * side, k.megaLanceFrom.y);
+            var from = UnderCeiling(tip + new Vector2(k.megaLanceFrom.x * side, k.megaLanceFrom.y), at, k.megaLanceSize, k.lanceCeiling, out float ang);
             var dir = (at - from).normalized; float h = k.megaLanceSize.y;
-            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90;
             var stop = at - dir * h * 0.42f;
             FrostWake(from, stop, wind, travel, k);
-            ThrowLance(tip, from, stop, ang, k.megaLanceSize, k.lanceHalo, wind, travel, true);
+            ThrowLance(tip, from, stop, ang, k.megaLanceSize, Vector2.Scale(k.megaLanceSize, k.lanceHalo), Glacier, 0.9f, FxMat.Add(2.4f), wind, travel, true, k.lanceCeiling);
             Fx.Bolt(FxLayer.Travel, from, at, Glacier, travel, 230, 0, null, FxShape.Glow, 2.2f, 10, wind, true, true);
             Fx.Bolt(FxLayer.Travel, from, at, Frost, travel, 90, 0, null, FxShape.Glow, 3.5f, 6, wind, true, true);
             S.After(land, () =>
@@ -1106,7 +1178,7 @@ namespace Heroes.Presentation.Bosses
             var slide = new Vector2(k.fxSlide.x * flip, k.fxSlide.y);
             bool calm = S.feel != null && S.feel.reducedMotion;
             float a0 = k.fxAlpha * (calm ? 0.6f : 1), a1 = k.fxPeak * (calm ? 0.6f : 1), fade = Mathf.Max(0.05f, k.fxFade), arrive = Mathf.Max(0.05f, wind * 0.6f);
-            S.Sprite(FxLayer.Travel, sp, rest + (calm ? Vector2.zero : slide), new Vector2(W, H), new Color(1, 1, 1, 0), FxMat.Alpha(), land + fade, (it, p) =>
+            var plate = S.Sprite(FxLayer.Travel, sp, rest + (calm ? Vector2.zero : slide), new Vector2(W, H), new Color(1, 1, 1, 0), FxMat.Alpha(), land + fade, (it, p) =>
             {
                 float t = it.age;
                 float e = Ease.OutCubic(Mathf.Clamp01(t / land));
@@ -1115,7 +1187,12 @@ namespace Heroes.Presentation.Bosses
                 it.rt.localScale = new Vector3(flip * swell, swell, 1);
                 float a = t < land ? a0 * Mathf.Clamp01(t / arrive) : a1 * (1 - Ease.InQuad(Mathf.Clamp01((t - land) / fade)));
                 it.img.color = new Color(1, 1, 1, a);
+                it.img.SetVerticesDirty();   // the card-row cap line moves in the plate's own space as it slides and swells
             }, 0, true);
+            // the painting is opaque right up to its top, right and bottom borders: fade every border out, and hold the plate
+            // down over the card row so the hero names and hp read through it
+            var fe = plate.go.AddComponent<Feather>();
+            fe.edge = Vector2.one * Mathf.Max(0, k.fxFeather); fe.capY = k.fxCardY; fe.cap = k.fxCardCap; fe.rampU = k.fxRampU;
         }
 
         /// <summary>The frost wake behind the giant lance: a pale trail from the crown that stretches with the lance, lingers
@@ -1136,6 +1213,72 @@ namespace Heroes.Presentation.Bosses
                 it.img.color = Fx.Hdr(Frost, a * (1 - fade));
             }, wind, true);
             for (int i = 0; i < 6; i++) { float u = (i + 0.5f) / 6f; ShedFrost(Vector2.Lerp(from, stop, u), wind + travel * u, 5); }
+        }
+
+        /// <summary>
+        /// Rebuilds an Image's quad as a small grid whose border vertices are clear, so the picture fades out over
+        /// <see cref="edge"/> canvas px on each side (x for left and right, y for top and bottom). Below play y
+        /// <see cref="capY"/> its strength is held to <see cref="cap"/>, blending back to full over <see cref="capBlend"/> px.
+        /// When <see cref="rampU"/> is set (x below y), strength also climbs from 0 at image fraction x to full at y across the
+        /// width, which softens an edge drawn inside the painting itself.
+        /// The Heroes/Fx shader multiplies the texture by the vertex alpha, so this works on every FxMat material.
+        /// Assumes the Image sits on an effect layer at play px with a centre pivot, as S.Sprite makes it.
+        /// </summary>
+        sealed class Feather : BaseMeshEffect
+        {
+            public Vector2 edge;
+            public float capY = float.NegativeInfinity, cap = 1, capBlend = 80;
+            public Vector2 rampU;
+            static readonly List<float> xs = new List<float>(), ys = new List<float>();
+
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (!IsActive()) return;
+                var g = graphic; var rt = g.rectTransform; var r = rt.rect;
+                if (r.width <= 0 || r.height <= 0) return;
+                var img = g as Image;
+                var uv = img != null && img.sprite != null ? UnityEngine.Sprites.DataUtility.GetOuterUV(img.sprite) : new Vector4(0, 0, 1, 1);
+                float ex = Mathf.Clamp(edge.x, 0, r.width * 0.5f), ey = Mathf.Clamp(edge.y, 0, r.height * 0.5f);
+                float sy = Mathf.Abs(rt.localScale.y) < 1e-4f ? 1 : rt.localScale.y;
+                float capL = (capY - rt.anchoredPosition.y) / sy;   // the cap line in the image's own units
+                bool capped = cap < 1 && !float.IsInfinity(capL);
+                bool ramp = rampU.y > rampU.x;
+                float r0 = r.xMin + rampU.x * r.width, r1 = r.xMin + rampU.y * r.width;
+                Line(xs, r.xMin, r.xMax, ex, ramp ? r0 : float.NaN, r1 - r0);
+                Line(ys, r.yMin, r.yMax, ey, capped ? capL : float.NaN, capBlend);
+                var c = g.color;
+                vh.Clear();
+                int nx = xs.Count, ny = ys.Count;
+                for (int j = 0; j < ny; j++)
+                    for (int i = 0; i < nx; i++)
+                    {
+                        float x = xs[i], y = ys[j];
+                        float fx = ex > 0 ? Mathf.Clamp01(Mathf.Min(x - r.xMin, r.xMax - x) / ex) : 1;
+                        float fy = ey > 0 ? Mathf.Clamp01(Mathf.Min(y - r.yMin, r.yMax - y) / ey) : 1;
+                        float a = capped ? Mathf.Lerp(Mathf.Min(c.a, cap), c.a, Mathf.Clamp01((y - capL) / Mathf.Max(1, capBlend))) : c.a;
+                        if (ramp) a *= Mathf.Clamp01((x - r0) / Mathf.Max(1, r1 - r0));
+                        var u = new Vector2(Mathf.Lerp(uv.x, uv.z, (x - r.xMin) / r.width), Mathf.Lerp(uv.y, uv.w, (y - r.yMin) / r.height));
+                        vh.AddVert(new Vector3(x, y), new Color(c.r, c.g, c.b, a * Mathf.Min(fx, fy)), u);
+                    }
+                for (int j = 0; j < ny - 1; j++)
+                    for (int i = 0; i < nx - 1; i++)
+                    {
+                        int v = j * nx + i;
+                        vh.AddTriangle(v, v + nx, v + nx + 1);
+                        vh.AddTriangle(v, v + nx + 1, v + 1);
+                    }
+            }
+
+            /// <summary>The grid lines along one axis: both borders, the feather insets, and the cap line and its blend end.</summary>
+            static void Line(List<float> l, float lo, float hi, float e, float cut, float blend)
+            {
+                l.Clear(); l.Add(lo); l.Add(hi);
+                if (e > 0) { l.Add(lo + e); l.Add(hi - e); }
+                if (!float.IsNaN(cut)) { l.Add(cut); l.Add(cut + blend); }
+                for (int i = 0; i < l.Count; i++) l[i] = Mathf.Clamp(l[i], lo, hi);
+                l.Sort();
+                for (int i = l.Count - 1; i > 0; i--) if (l[i] - l[i - 1] < 0.01f) l.RemoveAt(i);
+            }
         }
     }
 }
