@@ -13,11 +13,14 @@ namespace Heroes.Tests.PlayMode
     /// steps are at full size. Frames are counted from the frame the attack's beat starts (BossStage.InFlight turns on),
     /// at a fixed 60 fps. Run with -testCategory Part9; PNGs p9_b4_* go to _run/fx/.
     ///   strike_windup  locked strike: the moths bunched into a hot knot under the hive core, pointing at Sola's card
-    ///   strike_travel  frame 12: three burning moth streams on the board, the first about two thirds of the way down
-    ///   strike_impact  frame 22: the flare, star, shards and moth bits on the card, burn glow and cinders starting
+    ///   strike_travel  frame 13: three burning moth streams 120 px apart, at about 77, 37 and 10 percent of their paths
+    ///                  (they leave at frames 5.4, 8.4 and 11.4 and take 9 frames; at frame 12 the third had barely left)
+    ///   strike_impact  frame 22: the flare on the card's top third, star, shards and moth bits, burn glow and cinders
     ///   sweep_band     frame 28: the band of moths with its ember glow halfway across the row, swept cards smouldering
     ///   wild_vortex    frame 14: the -fx plate turning about the white-hot sun on the boss, the screen dimmed
-    ///   wild_wall      frame 38: the -fx wall of moths over cards 2 and 3, cards 0 to 2 burning behind it
+    ///   wild_wall      frame 38: the -fx wall of moths over cards 2 and 3, cards 0 to 2 burning behind it. The hit front
+    ///                  reaches a new card every 2.7 frames and HeroesFx flashes each hit card white for 2 frames, so some
+    ///                  card is always mid flash while the wall crosses the row; that flash is shared, not this view's.
     /// </summary>
     [Category("Part9")]
     public class Part9B4
@@ -85,7 +88,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(45);
             FxCapture.Shot("p9_b4_strike_windup");
             yield return Fire();
-            yield return ShotsAt(new[] { 12, 22 }, new[] { "strike_travel", "strike_impact" });
+            yield return ShotsAt(new[] { 13, 22 }, new[] { "strike_travel", "strike_impact" });
             Assert.Pass();
         }
 

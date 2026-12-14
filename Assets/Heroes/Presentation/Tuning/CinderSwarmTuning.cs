@@ -28,6 +28,7 @@ namespace Heroes.Presentation
         [Header("Cut-in band (-cutin)")]
         [Tooltip("Big moth's head in the cut-in image, v from the bottom.")] public float cutinHeadV = 1f - 465f / 1024f;
         [Tooltip("Seconds the band stays.")] public float cutinLife = 0.6f;
+        [Tooltip("Canvas pixels the band centre sits above the boss centre. At 32 the band's bottom edge clears the mega warning label by about 12 px.")] public float cutinAbove = 32;
         [Tooltip("Band height when fully open, canvas pixels. At 420 its top edge is above the mega charge ring, so the ring's lit top segment no longer pokes out, and its bottom edge stays above the mega warning label.")] public float cutinHeight = 420;
         [Tooltip("Seconds the band takes to snap open.")] public float cutinOpen = 0.08f;
         [Tooltip("Seconds the band takes to close.")] public float cutinClose = 0.12f;
@@ -44,13 +45,17 @@ namespace Heroes.Presentation
         [Serializable]
         public sealed class StreamLook
         {
-            [Tooltip("Lead moth size, canvas pixels.")] public float leadSize = 112;
+            [Tooltip("Lead moth wingspan, canvas pixels.")] public float leadSize = 112;
             [Tooltip("Moths following the lead on the same path.")] [Range(0, 8)] public int followers = 3;
-            [Tooltip("Follower moth size, canvas pixels.")] public float followerSize = 72;
+            [Tooltip("Smallest follower wingspan, canvas pixels.")] public float followerSize = 70;
+            [Tooltip("Largest follower wingspan, canvas pixels.")] public float followerSizeMax = 90;
             [Tooltip("Seconds each follower trails the one before it.")] public float followerLag = 0.03f;
             [Tooltip("Canvas pixels the followers weave to each side of the path.")] public float followerSpread = 34;
             [Tooltip("Ribbon length behind the lead, as a fraction of the whole path.")] [Range(0, 1)] public float trailLength = 0.55f;
-            [Tooltip("Ribbon width at the lead, canvas pixels; it tapers to a third at the tail.")] public float trailWidth = 96;
+            [Tooltip("Ribbon width at the lead, canvas pixels; it tapers to a third at the tail.")] public float trailWidth = 40;
+            [Tooltip("Width of the white core down the middle of the ribbon at the lead, canvas pixels.")] public float trailCore = 10;
+            [Tooltip("Ribbon colour at the tail.")] public Color trailTail = new Color(1f, 0.478f, 0.102f, 1f);
+            [Tooltip("Ribbon colour at the lead.")] public Color trailHead = new Color(1f, 0.816f, 0.376f, 1f);
             [Tooltip("Seconds the ribbon takes to burn down after the lead lands.")] public float trailLinger = 0.26f;
             [Tooltip("Ribbon brightness.")] [Range(0, 1)] public float trailAlpha = 0.85f;
             [Tooltip("Pieces the ribbon is drawn with; more is smoother.")] [Range(2, 32)] public int segments = 16;
@@ -68,13 +73,30 @@ namespace Heroes.Presentation
         [Tooltip("Seconds between the small bursts of motes pulled into the knot.")] public float windupMoteEvery = 0.09f;
         [Tooltip("Motes per burst.")] public int windupMotes = 4;
 
+        [Header("Travelling moths (streams and bands)")]
+        [Tooltip("Colour of the additive glow behind every travelling moth.")] public Color mothGlow = new Color(1f, 0.69f, 0.251f, 1f);
+        [Tooltip("Glow size as a multiple of the moth's wingspan.")] public float mothGlowScale = 1.8f;
+        [Tooltip("Glow brightness.")] [Range(0, 1)] public float mothGlowAlpha = 0.7f;
+        [Tooltip("Strength of the glow material; above 1 it blooms, too high and it turns white.")] public float mothGlowBright = 1.6f;
+        [Tooltip("Brightness boost of the painted moth itself, so its ember edges read over the board (1 is as painted).")] public float mothBright = 1.4f;
+        [Tooltip("Narrowest a flapping moth gets, as a share of its wingspan.")] [Range(0, 1)] public float flapMin = 0.8f;
+        [Tooltip("Brightness boost of the ribbons (1 is flat colour).")] public float trailBright = 1.4f;
+
+        [Header("Impact glows (capped so cards stay readable)")]
+        [Tooltip("Ember orange for the impact glows and rings on the cards.")] public Color emberOrange = new Color(1f, 0.541f, 0.165f, 1f);
+        [Tooltip("Highest brightness of an impact glow, ring or band front on a card.")] [Range(0, 1)] public float impactAlphaCap = 0.5f;
+        [Tooltip("Strength of those glows' material; kept low so they bloom orange, not white.")] public float impactBright = 2f;
+
         [Header("Strike: three moth streams")]
+        [Tooltip("Canvas pixels between the three streams at the middle of their paths.")] public float strikeSpacing = 120;
         public StreamLook strikeStream = new StreamLook();
         [Tooltip("Canvas pixels the outer streams bow out to each side.")] public float strikeBend = 120;
         [Tooltip("Size of the hot flash on the knot as the moths are thrown.")] public float strikeReleaseGlow = 360;
 
         [Header("Strike: impact and aftermath")]
-        [Tooltip("Size of the white-hot flash on the card.")] public float strikeFlare = 440;
+        [Tooltip("Size of the hot flash on the card.")] public float strikeFlare = 440;
+        [Tooltip("Brightness of that flash.")] [Range(0, 1)] public float strikeFlareAlpha = 0.6f;
+        [Tooltip("Canvas pixels below the card top where the flash sits (the middle of the card's top third).")] public float strikeFlareDrop = 78;
         [Tooltip("Size of the four-point star at contact.")] public float strikeStar = 360;
         [Tooltip("Accent shards off the card (vfx-spec: 12).")] public int strikeShards = 12;
         [Tooltip("Small moth shapes that scatter off the card after the hit.")] public int strikeMothBits = 8;
@@ -85,7 +107,7 @@ namespace Heroes.Presentation
         [Tooltip("Smoke puffs after a strike.")] public int smokeCount = 4;
 
         [Header("Sweep: the swarm pours off the left edge")]
-        public StreamLook pourStream = new StreamLook { leadSize = 88, followers = 1, followerSize = 60, followerLag = 0.03f, followerSpread = 24, trailLength = 0.5f, trailWidth = 70, trailLinger = 0.2f, trailAlpha = 0.7f, segments = 12 };
+        public StreamLook pourStream = new StreamLook { leadSize = 88, followers = 1, followerSize = 60, followerSizeMax = 70, followerLag = 0.03f, followerSpread = 24, trailLength = 0.5f, trailWidth = 30, trailCore = 8, trailLinger = 0.2f, trailAlpha = 0.7f, segments = 12 };
         [Tooltip("Streams that pour from the swarm to the left edge before the band.")] public int pourCount = 8;
 
         [Header("Sweep: the band across the row")]
@@ -95,7 +117,8 @@ namespace Heroes.Presentation
         [Tooltip("Smallest band moth, canvas pixels.")] public float bandMothMin = 64;
         [Tooltip("Largest band moth, canvas pixels.")] public float bandMothMax = 100;
         [Tooltip("Width of the ember glow the band drags behind its front, canvas pixels.")] public float bandUnderglowWidth = 620;
-        [Tooltip("Brightness of that glow.")] [Range(0, 1)] public float bandUnderglowAlpha = 0.45f;
+        [Tooltip("Height of that glow, canvas pixels.")] public float bandUnderglowHeight = 180;
+        [Tooltip("Brightness of that glow.")] [Range(0, 1)] public float bandUnderglowAlpha = 0.6f;
         [Tooltip("Width of the hot front, canvas pixels.")] public float bandFrontWidth = 300;
         [Tooltip("Moth shapes that scatter off each card as the band passes.")] public int sweepMothBits = 5;
         [Tooltip("Seconds the burn glow stays on each swept card.")] public float sweepScorchLife = 0.55f;
@@ -115,7 +138,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the panel centre sits above the boss centre.")] public float panelAbove = 65;
 
         [Header("Wildfire: the moths dive")]
-        public StreamLook wildStream = new StreamLook { leadSize = 100, followers = 1, followerSize = 64, followerLag = 0.025f, followerSpread = 30, trailLength = 0.6f, trailWidth = 84, trailLinger = 0.24f, trailAlpha = 0.8f, segments = 10 };
+        public StreamLook wildStream = new StreamLook { leadSize = 112, followers = 1, followerSize = 70, followerSizeMax = 90, followerLag = 0.025f, followerSpread = 30, trailLength = 0.6f, trailWidth = 36, trailCore = 8, trailLinger = 0.24f, trailAlpha = 0.8f, segments = 10 };
         [Tooltip("Diving streams, spread over the five cards.")] public int wildDives = 13;
 
         [Header("Wildfire: the -fx plate as a wall of moths across the row (travel)")]
@@ -136,6 +159,9 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels between flame tongues.")] public float flameGap = 42;
         [Tooltip("Canvas y the flames rise from (cards span about 90 to 560).")] public float flameBaseY = 390;
         [Tooltip("Flame brightness; kept under 1 so the hp bars read through.")] [Range(0, 1)] public float flameAlpha = 0.6f;
+        [Tooltip("Flame colour at the root.")] public Color flameRoot = new Color(1f, 0.36f, 0.08f, 1f);
+        [Tooltip("Flame colour at the flicker peak.")] public Color flameTip = new Color(1f, 0.541f, 0.165f, 1f);
+        [Tooltip("Strength of the flame material; kept low so the tongues stay orange, not white.")] public float flameBright = 1.6f;
         [Tooltip("Cinders per second rising off each burning card.")] public float burnEmberRate = 30;
     }
 }
