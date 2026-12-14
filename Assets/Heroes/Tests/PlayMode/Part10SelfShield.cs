@@ -58,13 +58,17 @@ namespace Heroes.Tests.PlayMode
             yield return Cast(false, false);
             // the shield high over his card, falling, its shadow on the floor and its cracks warming
             yield return At(0.8f, "p10_selfshield_fall");
-            // just after the hit: shield landed and squashed, trim and cracks flared, dust rolling both ways, the inner
-            // slabs half out of the floor, the boss in its gold-fill bash
-            yield return At(0.93f, "p10_selfshield_slam");
-            // the hero frame: all four slabs up round the shield, gold cracks lit, both guard links drawn with their clasps
+            // 0.05 s after the hit: shield landed, rim flared, cracks at the peak of their one slam pulse, his card mid
+            // shake, the dust ring a sixth of the way through its spread (about 340 x 97 px at alpha 0.58, its bottom on
+            // the letterbox top at y 175), dust rolling both ways, the inner slabs most of the way up, the boss in its
+            // gold-fill bash
+            yield return At(0.95f, "p10_selfshield_slam");
+            // the hero frame: all four slabs up round the shield, cracks back at their 0.6 rest glow, both guard links
+            // drawn with their chevrons. Camera zoom about 1.13 here, so the 177 x 212 shield reads about 200 x 240, centred near
+            // shot y 2210
             yield return At(1.03f, "p10_selfshield_wall");
-            // settled: the wall has sunk with the floor so his HUD shield label (y 310 to 354) reads above it, the links
-            // still drawn over the card tops
+            // settled: the floor has sunk to canvas y 92, so the shield spans y 91 to 303 under his HUD shield label
+            // (y 310 to 354) at alpha 0.35, the slabs stand inside his card bottom, the links run at y 532 to 550
             yield return At(1.17f, "p10_selfshield_settled");
             yield return FxCapture.Frames(90);
             Assert.Pass();
