@@ -195,7 +195,8 @@ namespace Heroes.Presentation.Abilities
                 float delay = u.backDelay + u.backStep * i;
                 // hold the bar (and its + number) until the drop reaches this card
                 if (s.fx != null) s.fx.HoldHero(i, delay + u.backTravel + 0.02f);
-                var from = new Vector2(at.x + (i - 2) * 90, u.waveBottom + 40);
+                // born just under the panel floor, so no drop crosses the boss labels
+                var from = new Vector2(at.x + (i - 2) * 90, u.waveBottom - 30);
                 NukexSig.Backwash(s.fx, i, from, delay, u);
             }
         }

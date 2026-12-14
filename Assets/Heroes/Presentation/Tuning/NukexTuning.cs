@@ -150,7 +150,7 @@ namespace Heroes.Presentation
         [Tooltip("Splash drop colour (#7FD4FF).")] public Color splashColour = new Color(0.498f, 0.831f, 1f);
         public Vector2 splashSize = new Vector2(10, 16);
         [Range(0, 1)] public float splashAlpha = 0.6f;
-        [Tooltip("Seconds a splash drop lives; with splashGravity it stays above the card top, off the name line.")] public float splashLife = 0.25f;
+        [Tooltip("Seconds a splash drop lives; with splashGravity it stays above the card top, off the name line.")] public float splashLife = 0.3f;
         public float splashGravity = 900;
         [Tooltip("Splash drop speed range, canvas pixels a second.")] public Vector2 splashSpeed = new Vector2(200, 300);
 

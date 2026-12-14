@@ -232,6 +232,15 @@ namespace Heroes.Presentation.Abilities
             public readonly List<Image> spray = new List<Image>(); public readonly List<Vector3> sprayBase = new List<Vector3>();
             public float W, H, clawH;
             public Color clawCol, rimCol, sprayCol; public float rimAlpha, sprayAlpha;
+            public NukexTuning u;
+
+            // the panel fade at a child's canvas position (the group's position plus its local position times the scale)
+            float Edge(RectTransform child)
+            {
+                if (u == null || item == null || item.rt == null) return 1;
+                var sc = item.rt.localScale; var lp = child.anchoredPosition;
+                return PanelMask(item.rt.anchoredPosition + new Vector2(lp.x * sc.x, lp.y * sc.y), u);
+            }
 
             /// <summary>Sets the whole wave's alpha and each claw's share of it, and moves the lip spray. Call every frame.</summary>
             public void Show(float a, float claws, float plateAlpha)
@@ -240,8 +249,9 @@ namespace Heroes.Presentation.Abilities
                 if (plate != null) { plate.color = new Color(1, 1, 1, plateAlpha * a); plate.SetVerticesDirty(); }
                 for (int i = 0; i < clawBody.Count; i++)
                 {
-                    clawBody[i].color = Fx.Hdr(clawCol, a * claws);
-                    clawRim[i].color = Fx.Hdr(rimCol, rimAlpha * a * claws);
+                    float e = Edge(clawBody[i].rectTransform);
+                    clawBody[i].color = Fx.Hdr(clawCol, a * claws * e);
+                    clawRim[i].color = Fx.Hdr(rimCol, rimAlpha * a * claws * e);
                 }
                 float t = Time.unscaledTime;
                 for (int i = 0; i < spray.Count; i++)
@@ -249,7 +259,7 @@ namespace Heroes.Presentation.Abilities
                     // each dot bobs out and back along its own line off the lip; z holds its phase
                     var b = sprayBase[i]; var dir = new Vector2(b.x + W * 0.14f, b.y - H * 0.6f).normalized;
                     spray[i].rectTransform.anchoredPosition = new Vector2(b.x, b.y) + dir * (5f * Mathf.Sin(t * 9f + b.z));
-                    spray[i].color = Fx.Hdr(sprayCol, sprayAlpha * a);
+                    spray[i].color = Fx.Hdr(sprayCol, sprayAlpha * a * Edge(spray[i].rectTransform));
                 }
             }
         }
@@ -258,7 +268,7 @@ namespace Heroes.Presentation.Abilities
         public static Rig BuildWave(Vector2 front, float W, float H, int claws, Sprite plateArt, NukexTuning u, float life, bool real)
         {
             if (S == null) return null;
-            var r = new Rig { W = W, H = H, clawH = H * u.clawHeight, clawCol = u.foam, rimCol = u.navy, rimAlpha = 0.85f };
+            var r = new Rig { W = W, H = H, clawH = H * u.clawHeight, clawCol = u.foam, rimCol = u.navy, rimAlpha = 0.85f, u = u };
             r.item = S.Group(FxLayer.Impact, front, life, null, 0, real);
             if (plateArt != null)
             {
@@ -349,6 +359,9 @@ namespace Heroes.Presentation.Abilities
             rb.color = Fx.Hdr(trailC, trailA);
             tg.tick = (it, p) =>
             {
+                // the trails fade over the last 0.04 s before the teeth land, so the heads of teeth sharing a claw never
+                // stack up additively there
+                rb.color = Fx.Hdr(trailC, trailA * (1 - Ease.Win(s.t, arrive - 0.04f, arrive)));
                 int n = 0;
                 if (State(s.t, out _, out _, out _, out _))
                     for (int i = 0; i < pts; i++)
