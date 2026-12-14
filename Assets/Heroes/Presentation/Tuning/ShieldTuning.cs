@@ -27,14 +27,14 @@ namespace Heroes.Presentation
         [Header("Roots (grow from under the card row up the card sides)")]
         [Tooltip("Roots per card, half on each side.")] [Range(0, 8)] public int rootsPerCard = 4;
         [Tooltip("Straight pieces per root; more is smoother.")] [Range(2, 12)] public int rootSegments = 6;
-        [Tooltip("Root width at the foot, canvas px.")] public float rootWidth = 30;
-        [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 9;
-        [Tooltip("Width of the soft green halo round a root, times the root width.")] public float rootHalo = 2.2f;
-        [Tooltip("Alpha of the halo.")] [Range(0, 1)] public float rootHaloAlpha = 0.45f;
+        [Tooltip("Root width at the foot, canvas px.")] public float rootWidth = 40;
+        [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 14;
+        [Tooltip("Width of the soft green halo round a root, times the root width.")] public float rootHalo = 4f;
+        [Tooltip("Alpha of the halo.")] [Range(0, 1)] public float rootHaloAlpha = 0.5f;
         [Tooltip("Canvas y of the root feet (under the bottom letterbox).")] public float rootFootY = -40;
-        [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 108;
-        [Tooltip("Lowest tip height, canvas px above the card bottom.")] public float rootTipLow = 200;
-        [Tooltip("Highest tip height, canvas px above the card bottom.")] public float rootTipHigh = 430;
+        [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 104;
+        [Tooltip("Lowest tip height, canvas px above the card bottom.")] public float rootTipLow = 260;
+        [Tooltip("Highest tip height, canvas px above the card bottom.")] public float rootTipHigh = 470;
         [Tooltip("Canvas px the roots bow outward on the way up.")] public float rootBend = 80;
         [Tooltip("Seconds a root takes to reach its tip.")] public float rootGrow = 0.2f;
         [Tooltip("Seconds of delay per card away from Thorne.")] public float rootStagger = 0.03f;
@@ -72,7 +72,7 @@ namespace Heroes.Presentation
         [Tooltip("The plate starts bursting outward and fading (timeline seconds).")] public float wardOutFrom = 0.99f;
         [Tooltip("The plate is gone (timeline seconds).")] public float wardOutTo = 1.12f;
         [Tooltip("Extra scale as it bursts outward.")] public float wardBurst = 0.1f;
-        [Tooltip("Size of the code-drawn moss oval round the card row (stands alone with no painted plate).")] public Vector2 wardRing = new Vector2(1070, 730);
+        [Tooltip("Size of the code-drawn moss oval round the card row: an arch over the cards with its sides at the screen edges (stands alone with no painted plate).")] public Vector2 wardRing = new Vector2(1450, 740);
 
         [Header("Thrown bark slab (the small hit on the boss)")]
         [Tooltip("Slab size, canvas px (long side first).")] public Vector2 slabSize = new Vector2(190, 74);

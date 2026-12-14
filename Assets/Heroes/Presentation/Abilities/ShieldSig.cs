@@ -53,12 +53,12 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
-        /// <summary>A root from <c>foot</c> to <c>tip</c> along a bowed curve: a soft green halo, a dark body and a lit line.</summary>
+        /// <summary>A root from <c>foot</c> to <c>tip</c> along a bowed curve: a soft green halo, a dark edge, a bark body and a lit line.</summary>
         public sealed class Root
         {
-            Image[] halo, dark, light; Image leaf;
+            Image[] halo, dark, body, light; Image leaf;
             Vector2 foot, ctrl, tip; float w0, w1, haloK, haloA, leafRot;
-            Color mossC, darkC, litC, leafC;
+            Color mossC, darkC, barkC, litC, leafC;
             float lastGrow = -1;
 
             public static Root Build(RectTransform parent, Vector2 foot, Vector2 ctrl, Vector2 tip, ShieldTuning k)
@@ -67,11 +67,12 @@ namespace Heroes.Presentation.Abilities
                 var r = new Root
                 {
                     foot = foot, ctrl = ctrl, tip = tip, w0 = k.rootWidth, w1 = k.rootTipWidth, haloK = k.rootHalo, haloA = k.rootHaloAlpha,
-                    mossC = k.moss, darkC = k.barkDark, litC = k.barkLit, leafC = k.leaf,
-                    halo = new Image[n], dark = new Image[n], light = new Image[n],
+                    mossC = k.moss, darkC = k.barkDark, barkC = k.bark, litC = k.barkLit, leafC = k.leaf,
+                    halo = new Image[n], dark = new Image[n], body = new Image[n], light = new Image[n],
                 };
                 for (int i = 0; i < n; i++) r.halo[i] = KindsBKit.Child(parent, FxShape.Glow, foot, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Add(1.6f));
                 for (int i = 0; i < n; i++) r.dark[i] = KindsBKit.Child(parent, null, foot, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Alpha());
+                for (int i = 0; i < n; i++) r.body[i] = KindsBKit.Child(parent, null, foot, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Alpha());
                 for (int i = 0; i < n; i++) r.light[i] = KindsBKit.Child(parent, null, foot, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Alpha());
                 r.leaf = KindsBKit.Child(parent, FxShape.Leaf, tip, k.rootLeaf, new Color(1, 1, 1, 0), FxMat.Alpha());
                 var d = tip - ctrl; r.leafRot = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90 + (tip.x > foot.x ? -35 : 35);
@@ -95,7 +96,8 @@ namespace Heroes.Presentation.Abilities
                         float w = Mathf.Lerp(w0, w1, (float)i / (n - 1));
                         var mid = (prev + p) * 0.5f;
                         Place(dark[i], mid, new Vector2(len + w * 0.6f, w), rot);
-                        Place(light[i], mid, new Vector2(len + w * 0.3f, w * 0.32f), rot);
+                        Place(body[i], mid, new Vector2(len + w * 0.45f, w * 0.68f), rot);
+                        Place(light[i], mid, new Vector2(len + w * 0.3f, w * 0.22f), rot);
                         Place(halo[i], mid, new Vector2(len + w * haloK, w * haloK), rot);
                         prev = p;
                     }
@@ -108,6 +110,7 @@ namespace Heroes.Presentation.Abilities
                 for (int i = 0; i < n; i++)
                 {
                     dark[i].color = new Color(darkC.r, darkC.g, darkC.b, on ? a : 0);
+                    body[i].color = new Color(barkC.r, barkC.g, barkC.b, on ? a : 0);
                     light[i].color = new Color(litC.r, litC.g, litC.b, on ? 0.9f * a : 0);
                     halo[i].color = Fx.Hdr(mossC, on ? haloA * a : 0);
                 }

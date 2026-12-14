@@ -79,11 +79,11 @@ namespace Heroes.Presentation.Abilities
                 var dust = Fx.Smoke(new Color(0.3f, 0.24f, 0.14f, 0.6f)); dust.count = 6; dust.radius = 80; dust.sizeMin = 60; dust.sizeMax = 110; dust.lifeMin = 0.4f; dust.lifeMax = 0.6f;
                 Fx.Emit(FxLayer.Impact, foot, dust);
                 s.S.Shake(1, Vector2.down);
-                // build order is draw order: the ward ring at the back, then roots, then plates, then the slab in front
+                // build order is draw order: the ward ring at the back, then plates, then the roots binding them, then the slab
                 s.Own(ShieldSig.Ward(s, s.art != null ? s.art.fx : null, k));
                 for (int i = 0; i < g.team.Length; i++) if (KindsBKit.Standing(g, i)) warded.Add(i);
-                foreach (int i in warded) BuildRoots(s, i, k);
                 foreach (int i in warded) BuildPlates(s, i, k);
+                foreach (int i in warded) BuildRoots(s, i, k);
             }
             if (s.At(k.slabFrom, "slab")) BuildSlab(s, k);
 

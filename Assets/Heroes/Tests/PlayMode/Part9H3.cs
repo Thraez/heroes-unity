@@ -57,7 +57,11 @@ namespace Heroes.Tests.PlayMode
             int n = 0;
             while (d.Shot == null && n < 120) { n++; yield return null; }
             Assert.IsNotNull(d.Shot);
-            d.Shot.art = null;   // a hero with no painted plates: only the code-drawn ward
+            // a hero with no painted -fx plate: a copy of the art entry without it, so the band still draws and the
+            // library asset is not touched; the ward falls back to the code-drawn moss oval
+            var src = d.Shot.art;
+            if (src != null)
+                d.Shot.art = new HeroArtLibrary.Entry { slug = src.slug, bg = src.bg, @char = src.@char, figure = src.figure, cutin = src.cutin, splash = src.splash, bust = src.bust, broken = src.broken };
             yield return Until(0.98f); FxCapture.Shot("p9_h3_noplate");
             Assert.Pass();
         }
