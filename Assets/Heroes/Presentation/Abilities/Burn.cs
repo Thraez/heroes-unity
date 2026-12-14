@@ -10,6 +10,10 @@ namespace Heroes.Presentation.Abilities
     /// skips to the boss on a low arc; IF 1 in ember fill, S5, H2, a spark burst; then the ember sigil pins on the boss
     /// with four flame notches (one per burn tick to come) and flames lick up its body while embers rise. The ticks
     /// themselves arrive later as ordinary boss hits, so this only has to read as "ignited".
+    /// Part 10 payoff (BurnSig): at the release her flint gauntlet strikes over her card (a swipe of flame licks, a gold
+    /// flash, sparks sprayed at the boss); the struck ember flies as a real flame, shedding wisps; at the hit it catches on
+    /// the boss's lower body as a fan of flame tongues; then flames keep licking the boss for as long as the rules say the
+    /// burn lasts, one big tongue per move left, and every burn tick flares them and puts one tongue out.
     /// </summary>
     public sealed class Burn : AbilityFx
     {
@@ -55,103 +59,50 @@ namespace Heroes.Presentation.Abilities
                 if (s.At(strikes[i], "strike" + i))
                 {
                     var at = HandAt(s);
-                    var fan = Fx.Sparks(Flint, Ember); fan.count = u.fanCount + u.fanCountStep * i; fan.angle = u.fanAngle + u.fanAngleStep * i; fan.arc = u.fanArc; fan.speedMin = u.fanSpeedMin; fan.speedMax = u.fanSpeedMax; fan.gravity = u.fanGravity; fan.lifeMin = u.fanLifeMin; fan.lifeMax = u.fanLifeMax;
+                    var fan = Fx.Sparks(Flint, Ember); fan.count = u.fanCount + u.fanCountStep * i; fan.angle = u.fanAngle + u.fanAngleStep * i; fan.arc = u.fanArc; fan.speedMin = u.fanSpeedMin; fan.speedMax = u.fanSpeedMax; fan.gravity = u.fanGravity; fan.lifeMin = u.fanLifeMin; fan.lifeMax = u.fanLifeMax; fan.intensity = u.fanBright;
                     s.Own(Fx.Emit(FxLayer.CineFront, at, fan));
-                    s.Own(Fx.Glow(FxLayer.CineFront, at, Flint, u.strikeGlow + u.strikeGlowStep * i, 0.12f, 3.5f));
+                    s.Own(Fx.Glow(FxLayer.CineFront, at, Flint, u.strikeGlow + u.strikeGlowStep * i, 0.12f, u.strikeGlowBright));
                     s.S.Shake(1);
                 }
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, Ember * u.vignetteDim, s.Win(0.15f, 0.5f));
 
             if (s.At(0.62f, "release"))
             {
-                // the ember skips off the card on a low arc: small, bright, flickering
+                // the gauntlet strikes over her card (a swipe of flame, a gold flash, sparks toward the boss), and the
+                // ember she struck flies to the boss's lower body, landing on the hit at 0.89 on either clock
                 var from = s.CardTop + u.fromOffset;
-                Fx.Glow(FxLayer.Impact, from, Flint, u.fromGlowSize, 0.18f, 3.5f);
-                var flick = Fx.Sparks(Flint, Ember); flick.count = u.skipSparkCount; flick.angle = u.skipSparkAngle; flick.arc = u.skipSparkArc; flick.speedMax = u.skipSparkSpeedMax; flick.gravity = u.skipSparkGravity; flick.lifeMax = u.skipSparkLifeMax;
-                Fx.Emit(FxLayer.Impact, from, flick);
-                ember = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss + u.landOffset, Flint, 0.27f, u.boltWidth, u.boltArc, null, FxShape.Star, 4f, 9, 0, true, true));
+                BurnSig.Strike(from, s.Boss + u.landOffset, s.slot <= 2, u);
+                ember = s.Own(BurnSig.ThrowEmber(from, s.Boss + u.landOffset, u.emberArc, s.Real(0.62f, 0.89f), u));
                 s.S.Shake(1, Vector2.up);
             }
-            // a crackle of embers off the flying spark
-            if (ember != null && ember.Alive && ember.rt.childCount > 0 && Time.frameCount % 3 == 0)
-            {
-                var head = ember.rt.GetChild(0) as RectTransform;
-                if (head != null)
-                {
-                    var at = (Vector2)s.S.Layer(FxLayer.Impact).InverseTransformPoint(head.position);
-                    var bit = Fx.Embers(Ember, Flint); bit.count = u.crackleCount; bit.radius = u.crackleRadius; bit.lifeMin = u.crackleLifeMin; bit.lifeMax = u.crackleLifeMax; bit.gravity = u.crackleGravity;
-                    s.Own(Fx.Emit(FxLayer.Impact, at, bit));
-                }
-            }
-        }
-
-        // held marks fade over the last frames of the shot instead of popping off when it is cut at t 1.35
-        static FxItem Held(CineShot s, FxItem it)
-        {
-            if (it == null) return null;
-            var inner = it.tick;
-            it.tick = (x, p) => { inner?.Invoke(x, p); float k = 1 - s.Win(1.26f, 1.34f); if (k < 1) { var c = x.img.color; c.a *= k; x.img.color = c; } };
-            return it;
         }
 
         public override void Impact(CineShot s, GameEvent sp)
         {
-            var u = Tuning<BurnTuning>.I; Color Flint = u.flint, Ember = u.ember;
+            var u = Tuning<BurnTuning>.I;
             if (ember != null && ember.Alive) Object.Destroy(ember.go);
             var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, Ember, s.BossTargets, 1, kit: true);
+            var land = at + u.landOffset;
+            // her painted plate, if she ever gets one, goes behind the catch; the code-drawn fire stands on its own
+            BurnSig.Plate(s.art != null ? s.art.fx : null, land + new Vector2(0, 120), u);
+            Fx.ImpactFrame(s.shadow, land, u.ember, s.BossTargets, 1, kit: true);
             s.S.Shake(5, Vector2.up);
             s.S.HitStop(2);
-            s.S.Punch(at, 1.0f);
+            s.S.Punch(land, 1.0f);
             s.S.PostPulse(0.8f);
 
-            Fx.Glow(FxLayer.Impact, at, Flint, u.impactGlowSize, 0.28f, 4f, 0, 0.08f);
-            Fx.Ring(FxLayer.Impact, at, Ember, u.impactRingFrom, u.impactRingTo, 0.32f, 3f);
-            var burst = Fx.Sparks(Flint, Ember); burst.count = u.burstCount; burst.speedMax = u.burstSpeedMax;
-            Fx.Emit(FxLayer.Impact, at, burst);
-
-            // result: the ember sigil pins on the boss with four flame notches, and the body catches
-            var pin = at + u.pinOffset;
-            s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), pin, Vector2.one * u.sigilGlowStart, Fx.Hdr(Ember, 0), FxMat.Add(2.4f), 9f, (it, p) =>
-            {
-                float k = Ease.OutBack(Ease.Win(s.SinceImpact, 0.04f, 0.16f), 2f);
-                float flick = 0.85f + 0.15f * Mathf.PerlinNoise(s.t * 14f, 1.7f);
-                it.rt.sizeDelta = Vector2.one * u.sigilGlowSize * k * flick;
-                it.img.color = Fx.Hdr(Ember, u.sigilGlowAlpha * Mathf.Clamp01(k));
-            }, 0, true)));
-            s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), pin, Vector2.one * 10, Fx.Hdr(Flint, 0), FxMat.Add(3.5f), 9f, (it, p) =>
-            {
-                float k = Ease.OutBack(Ease.Win(s.SinceImpact, 0.04f, 0.16f), 2f);
-                it.rt.sizeDelta = Vector2.one * u.sigilStarSize * k;
-                it.rt.localRotation = Quaternion.Euler(0, 0, u.sigilStarAngle + s.t * u.sigilStarSpin);
-                it.img.color = Fx.Hdr(Flint, Mathf.Clamp01(k));
-            }, 0, true)));
-            s.Own(Fx.Ring(FxLayer.Impact, pin, Ember, u.sigilRingFrom, u.sigilRingTo, 0.25f, 3f, true, 0.06f));
-            for (int i = 0; i < 4; i++)
-            {
-                int n = i;
-                float ang = u.notchAngle + u.notchAngleStep * i;
-                var off = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * u.notchRadius;
-                s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Leaf), pin + off, u.notchStart, Fx.Hdr(Ember, 0), FxMat.Add(3f), 9f, (it, p) =>
-                {
-                    float k = Ease.OutBack(Ease.Win(s.SinceImpact, 0.08f + 0.04f * n, 0.18f + 0.04f * n), 2.5f);
-                    float flick = 0.8f + 0.2f * Mathf.PerlinNoise(s.t * 18f, n * 3.1f);
-                    it.rt.sizeDelta = new Vector2(u.notchSize.x, u.notchSize.y * flick) * k;
-                    it.img.color = Fx.Hdr(Color.Lerp(Ember, Flint, u.tongueMix), Mathf.Clamp01(k));
-                }, 0, true)));
-            }
-            // flames lick up the body: a short continuous stream of rising tongues and embers
+            // the ember catches: a fan of flame tongues leaps up the body, sparks and motes fly, smoke rolls up
+            BurnSig.Catch(land, u);
             s.S.After(0.06f, () =>
             {
-                var tongues = new FxBurst { rate = u.tongueRate, duration = u.tongueDuration, lifeMin = u.tongueLifeMin, lifeMax = u.tongueLifeMax, speedMin = u.tongueSpeedMin, speedMax = u.tongueSpeedMax, angle = u.tongueAngle, arc = u.tongueArc, radius = u.tongueRadius, sizeMin = u.tongueSizeMin, sizeMax = u.tongueSizeMax, shape = FxShape.Leaf, gravity = u.tongueGravity, intensity = u.tongueIntensity }.Cols(Flint, Ember);
-                Fx.Emit(FxLayer.Impact, at + u.tongueOffset, tongues);
-                var rise = Fx.Embers(Ember, Flint); rise.count = u.riseCount; rise.radius = u.riseRadius; rise.gravity = u.riseGravity;
-                Fx.Emit(FxLayer.Impact, at, rise);
                 var smoke = Fx.Smoke(new Color(u.charColour.r, u.charColour.g, u.charColour.b, u.smokeAlpha)); smoke.count = u.smokeCount; smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity;
                 Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke);
             }, true);
-            Fx.Flash(Ember, 0.25f);
-            // the held mark fades at t 1.26 to 1.34; the boss keeps a small one with the moves left (E19)
+            if (!s.preview) BurnSig.NumberBacking(at, u);   // a Lab preview pops no number
+            // and keeps burning: one big tongue per move left, a flare and one tongue out on every burn tick (BurnSig)
+            var fx = s.fx; bool preview = s.preview;
+            s.S.After(u.catchHold, () => BurnSig.Ignite(fx, s, preview));
+            // the boss keeps the small count mark too (E19), handed over as the shot ends
             var view = s.fx.Boss.View;
             s.S.After(Mathf.Max(0.02f, 1.26f - s.t), () => { if (view != null) view.PinMark("burn", 4); }, true);
         }
