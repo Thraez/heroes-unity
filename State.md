@@ -30,9 +30,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   tweens and looks, piece effects, damage numbers, loss drain, effects frozen while paused, reduced motion.
 - **Bosses** (`Boss/`): all four paint their fight (figure, break pose, backdrop, cutin band) from the art library, with
   the code body as the fallback. Boss stage has the strike impact frame, the Fire marker with aim line and kind icon.
-- **Art**: 6 of 17 heroes have a bust and every cutscene slot (Vessa Coalheart, Thorne Mossback, Mirel Tidecall, Sola
-  Brightstep, Orrin Stonevow, Wren Gloamweaver). The four bosses have their slots. The drop folder
-  `Art/Inbox/` routes new files.
+- **Art**: all 17 heroes have a card bust. Five (Vessa Coalheart, Thorne Mossback, Mirel Tidecall, Sola Brightstep,
+  Orrin Stonevow) have every slot, Wren Gloamweaver has her cutscene set, and the four bosses have their slots. The drop
+  folder `Art/Inbox/` routes new files (in batchmode run `-executeMethod Heroes.Editor.ArtInbox.Process`).
 - **Editor tools**: Fight Launcher, art library inspector, `UiTheme` and `HeroesPalette`, rule-word dropdowns and
   **Validate catalog**, `RulesTuning` with a parity test, **Play from Main**, Lab previews that also work from boss select
   (a quiet stand-in fight).
@@ -47,29 +47,33 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   frame impact flash landing a frame apart, and random boards. Tuning assets and metas committed (c4db508). Reset to
   code defaults now has a test (dd41bbd), EditMode 39/39.
 - **Docs**: README.md, AGENTS.md, this file, `docs/designer-guide.md` (final for part 8).
+- **Part 9** (14 Dec, `docs/part9-plan.md`, verdicts in `docs/part9/judge-*.md`): a signature payoff after the cut-in for
+  one hero per element (Kiln Burst fire slam, Undertow droplets and wave, Bark Ward roots and ring, Quickstep sun rays
+  and Rush rim, Eclipse moon and veiled gems; each in `Abilities/<Kind>Sig.cs`). Boss attacks have a wind-up, a
+  travelling body, an impact and an aftermath, with the boss `-fx` images in the megas, a stronger lock telegraph, the
+  guard chip, the hex overlay and the boss flash lengths. Board, director and HUD juice: landing squash, pops by match
+  size, match orbs, card shove by hit weight, hero damage numbers, button and screen motion, results stars drawn in code.
+  The soak test `Part9Soak` plays whole fights through the menus for every boss and hero; run it after every merge.
+  `TuningMenu.ResetAllToCodeDefaults` makes changed code defaults reach the tuning assets. After the first fix round:
+  EditMode 39/39, PlayMode 136/136, Part9Soak 10/10.
 
 ## Open
 
 - **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
   board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
   every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
-- **Hero busts**: 11 of 17 heroes have no bust (they show an initial). The user (14 Dec) wants the art we have for now;
-  prompts and steps are in `docs/hero-art-chatgpt-messages.md` and the designer guide.
+- **Painted bands**: 11 heroes have a bust only, so their cut-in band is code drawn. Cut-in and splash images are being
+  made (`heroes-art-raw/hero-picks-bands.json`).
+- **Signature effects** exist for five ability kinds (nuke, healx, shield, frenzy, ban); the other kinds keep the part 8
+  cutscenes.
 - **Still in code**: the menu screens' own layout beyond `UiTheme` and `UiKitTuning`, the fight flow and input files,
   the effect kit in `VFX/` (its feel is in `FxFeel`), and the code-drawn boss bodies.
 - **Boss rim colour**: stored on each boss asset but no boss view reads it.
-- **Polish rows tiered Later, not built**: the unused boss `-fx` images (S14 to S16) and real star glyphs on results
-  (S18, needs a font in the Editor).
 - **Debug only**: `?fxslow`, `?fxdebug` have no Unity version.
 - **Decided, not gaps**: OS reduced motion is dropped (the in-game setting stays). The finisher hold is left undefined,
   as in the HTML.
 
-## Waiting on the user
-
-- When the PC is free for the ChatGPT art sessions.
-- Sola Brightstep over Orrin Stonevow as the Sun Rare (assumed yes; her art is in).
-
 ## Next
 
-Part 8 is done. Next is part 9 (`docs/part9-plan.md`): signature hero
-effects, boss attacks you can read, and juice. It runs on the user's go.
+A second judge and fix round on part 9 (`_run/p9g/`), the painted bands for the 11 heroes, then signature effects for
+more ability kinds.
