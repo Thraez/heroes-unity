@@ -58,7 +58,9 @@ namespace Heroes.Presentation
             small.text = s2.ToString();
 
             var art = HeroArtLibrary.BossArt(d.Name);
-            bust.sprite = art != null ? art.bust : null; bust.gameObject.SetActive(bust.sprite != null);
+            // the splash already shows the boss behind the header, so the bust is only the fallback when there is no splash
+            bool hasSplash = art != null && art.splash != null;
+            bust.sprite = art != null && !hasSplash ? art.bust : null; bust.gameObject.SetActive(bust.sprite != null);
             if (backdrop != null) { backdrop.SetParent(null, false); Object.Destroy(backdrop.gameObject); backdrop = null; }
             backdrop = UiKit.Backdrop(header, art != null ? art.splash : null, T.panel, 0.55f, 0);
             if (backdrop != null) backdrop.SetAsFirstSibling();
