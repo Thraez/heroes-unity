@@ -457,9 +457,10 @@ namespace Heroes.Presentation.Bosses
             Vector2 at = tgt ? HeroesFx.CardTop(teleTarget) : c0;
             var d = at - c0; float len = d.magnitude;
             tether.rectTransform.anchoredPosition = (c0 + at) / 2;
-            tether.rectTransform.sizeDelta = new Vector2(len * Ease.OutCubic(Mathf.Clamp01(strikeP * 1.2f)), 3 + 4 * pul * strikeP);
+            // no tether line: BossStage's aim line (shown at Lock only) is the one line, as in the HTML game
+            tether.rectTransform.sizeDelta = new Vector2(0, 0);
             tether.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-            tether.color = Fx.Hdr(hot, 0.7f * strikeP * pul);
+            tether.color = Fx.Hdr(hot, 0);
             cardGlow.rectTransform.anchoredPosition = at + new Vector2(0, -12);
             cardGlow.rectTransform.sizeDelta = new Vector2(240, 100) * (1 + 0.15f * Mathf.Sin(HeroesFx.Now * 14));
             cardGlow.color = Fx.Hdr(pal.second, 0.7f * strikeP * pul);
@@ -644,7 +645,8 @@ namespace Heroes.Presentation.Bosses
             var mo = Fx.Motes(pal.second, pal.accent).Count(30); mo.lifeMin = 0.25f; mo.lifeMax = 0.33f; mo.inward = 320;
             Fx.Emit(FxLayer.Impact, corePlay, mo);
             Fx.Ring(FxLayer.Impact, corePlay, pal.second, 280, 50, rear, 3f, true);
-            Fx.Glow(FxLayer.Impact, corePlay, pal.second, 760, rear + 0.12f, 3.5f, 0, 0.75f);
+            // painted: a smaller, dimmer sun so the moth ring and the mega stamp stay readable around the white-hot core
+            Fx.Glow(FxLayer.Impact, corePlay, pal.second, painted ? 480 : 760, rear + 0.12f, painted ? 2.2f : 3.5f, 0, 0.75f);
             // release: every moth dives at once, two or three at each card, in card order with the wall
             S.After(rear, () =>
             {
