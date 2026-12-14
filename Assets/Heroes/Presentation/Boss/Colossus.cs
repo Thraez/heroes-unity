@@ -685,10 +685,11 @@ namespace Heroes.Presentation.Bosses
         void MegaFxOverlay(float land)
         {
             float w = 1080, h = w * 1.5f;
-            S.Sprite(FxLayer.Impact, art.fx, new Vector2(540, 1050), new Vector2(w * 1.08f, h * 1.08f), new Color(1, 1, 1, 0), FxMat.Alpha(), 0.85f, (i, p) =>
+            S.Sprite(FxLayer.Impact, art.fx, new Vector2(540, 1050), new Vector2(w * 1.08f, h * 1.08f), new Color(1, 1, 1, 0), FxMat.Alpha(), 0.6f, (i, p) =>
             {
-                float k = p < 0.15f ? p / 0.15f : 1 - Ease.InQuad((p - 0.15f) / 0.85f);
-                i.img.color = new Color(1, 1, 1, 0.9f * Mathf.Clamp01(k));
+                // peak 0.6, and gone by p 0.7 so the impact numbers are not hidden
+                float k = p < 0.15f ? p / 0.15f : 1 - Ease.InQuad(Mathf.Clamp01((p - 0.15f) / 0.55f));
+                i.img.color = new Color(1, 1, 1, 0.6f * Mathf.Clamp01(k));
                 i.rt.sizeDelta = new Vector2(w, h) * Mathf.Lerp(1.08f, 1f, Ease.OutCubic(Mathf.Min(1, p * 2)));
             }, Mathf.Max(0, land - 0.05f), true);
         }
