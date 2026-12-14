@@ -77,3 +77,13 @@ MonoBehaviour:
   endTitleFont: 96
   restartButton: {r: 0.25, g: 0.5, b: 0.3, a: 1}
   restartFont: 56
+  bossShakeMinShare: 0.03
+  bossShakeFullShare: 0.15
+  bossShakeAmp: {x: 10, y: 30}
+  bossShakeTime: 0.42
+  bossShakeHz: 22
+  bossTextPunch: 0.16
+  bossFlashTime: 0.2
+  bossFlashAlpha: {x: 0.8, y: 0.3}
+  bossGhostDrain: {r: 1, g: 0.88, b: 0.6, a: 0.85}
+  bossGhostTintTime: 0.45

@@ -154,3 +154,29 @@ MonoBehaviour:
   stateLabelColour: {r: 0.9019608, g: 0.92156863, b: 0.9607843, a: 1}
   abilityTint: {r: 0.85, g: 0.88, b: 0.95, a: 1}
   abilityAccentMix: 0.45
+  matchPulseDelay: 0.33
+  matchPulseTime: 0.28
+  matchPulseAmp: {x: 0.06, y: 0.09, z: 0.13}
+  matchRingTime: 0.42
+  matchRingGrow: {x: 4, y: 46}
+  matchRingThick: 9
+  matchRingAlpha: {x: 0.65, y: 0.9, z: 1}
+  matchRingWhiten: 0.3
+  matchFlareMin: 5
+  matchFlareAlpha: 0.55
+  matchFlareTime: 0.42
+  readyRimGrow: 8
+  readyRimFrom: 60
+  readyRimThick: 10
+  readyRimPulse: {x: 0.7, y: 0.3, z: 7}
+  readyRimWhiten: 0.35
+  readyPopTime: 0.35
+  readyPopScale: 1.8
+  chargeShineWidth: 56
+  chargeShineSpeed: 1.3
+  chargeShineAlpha: 0.8
+  hpFlashTime: 0.16
+  hpGhostDrain: {r: 1, g: 0.8, b: 0.68, a: 0.85}
+  hpGhostTintTime: 0.45
+  offerPopTime: 0.3
+  offerPopFrom: 0.85

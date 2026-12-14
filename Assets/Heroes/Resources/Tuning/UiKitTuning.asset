@@ -23,3 +23,28 @@ MonoBehaviour:
   stepButtonWidth: 120
   stepValueWidth: 100
   choiceWidth: 330
+  pressScale: 0.92
+  pressSpring: 700
+  pressDamping: 18
+  knobSpeed: 22
+  enterTime: 0.32
+  enterFadeShare: 0.6
+  enterRise: 110
+  enterScale: 0.9
+  enterOvershoot: 1.6
+  starSize: 150
+  starGap: 36
+  starWon: {r: 1, g: 0.84, b: 0.37, a: 1}
+  starEmpty: {r: 0.68, g: 0.73, b: 0.82, a: 0.45}
+  starRays: {r: 1, g: 0.9, b: 0.55, a: 1}
+  starFirst: 0.45
+  starStep: 0.32
+  starPopTime: 0.34
+  starPopFrom: 2.2
+  starRayTime: 0.6
+  starRayScale: 2.4
+  countDelay: 0.3
+  countTime: 1.1
+  scoreFont: 72
+  scorePunch: 0.22
+  scorePunchTime: 0.3

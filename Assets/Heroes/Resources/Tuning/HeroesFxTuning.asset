@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HeroesFxTuning
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroesFxTuning
   shovePx: {x: 8, y: 16, z: 26}
-  shoveTime: 0.18
+  shoveTime: 0.3
   tiltDeg: 4
   flashTime: {x: 0.016666668, y: 0.033333335}
   tintTime: {x: 0.12, y: 0.2, z: 0.3}
@@ -25,6 +25,45 @@ MonoBehaviour:
   hitGlowLife: 0.18
   hitGlowBright: 2.5
   borderGlowFull: 0.5
+  shoveIn: 0.05
+  shieldShove: 0.5
+  flashFade: 0.08
+  flashFadeFrom: 0.6
+  crackLife: 0.4
+  crackGrow: 0.08
+  crackWidth: {x: 5, y: 11}
+  crackColour: {r: 1, g: 0.89, b: 0.85, a: 1}
+  crackDark: {r: 0.05, g: 0.03, b: 0.05, a: 0.85}
+  crackBright: 2.5
+  crackWander: 0.42
+  downTilt: 3
+  downDrop: 17
+  downPoseTime: 0.3
+  orbViaCard: 1
+  orbDelay: 0.03
+  orbToCard: 0.3
+  cardToBoss: 0.18
+  orbCardOffset: {x: 0, y: -50}
+  orbGemSize: {x: 70, y: 92}
+  orbMergeSize: 150
+  orbMergeAt: 0.4
+  orbGemBright: 3
+  orbGemTrail: 6
+  orbDeadColour: {r: 0.53, g: 0.58, b: 0.67, a: 1}
+  pulseTime: 0.22
+  pulseScale: {x: 0.04, y: 0.06, z: 0.08}
+  pulseGlowSize: {x: 260, y: 340, z: 440}
+  pulseGlowLife: 0.24
+  pulseGlowBright: 3
+  pulseBorder: 0.35
+  pulseRingLife: 0.32
+  pulseRingGrow: 46
+  pulseRingWidth: 9
+  pulseRingBright: 2.5
+  pulseFlareLife: 0.42
+  pulseFlareFrom: 0.5
+  chainShake: {x: 1, y: 2}
+  chainStopFrom: 4
   sweepStagger: 0.045
   holdAfter: {x: 0.25, y: 0.05}
   guardLag: 0.05

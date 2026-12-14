@@ -15,132 +15,66 @@ MonoBehaviour:
   moss: {r: 0.56, g: 0.86, b: 0.25, a: 1}
   sap: {r: 0.86, g: 1, b: 0.55, a: 1}
   bark: {r: 0.36, g: 0.24, b: 0.13, a: 1}
-  barkLit: {r: 0.55, g: 0.39, b: 0.22, a: 1}
+  barkLit: {r: 0.62, g: 0.45, b: 0.26, a: 1}
+  barkDark: {r: 0.2, g: 0.12, b: 0.06, a: 1}
   forest: {r: 0.09, g: 0.23, b: 0.12, a: 1}
-  dust: {r: 0.3, g: 0.24, b: 0.14, a: 0.6}
+  leaf: {r: 0.56, g: 0.83, b: 0.35, a: 1}
+  leafDark: {r: 0.31, g: 0.56, b: 0.2, a: 1}
+  handOff: {r: 0.75, g: 0.9, b: 1, a: 1}
   acorn: {x: 76, y: 86}
-  runeL: {x: -280, y: 145}
-  runeR: {x: 423, y: 154}
-  runeSize: 220
-  runeIntensity: 2.2
-  acornSize: 320
-  acornIntensity: 3.2
-  kindleBase: 40
-  throb: 0.1
-  kindleBlend: 0.6
-  moteCount: 22
-  moteInward: 300
-  moteOrbit: 200
-  moteSizeMin: 14
-  moteSizeMax: 26
-  moteLifeMin: 0.4
-  moteLifeMax: 0.5
-  pulseLife: 0.35
-  pulseIntensity: 2.2
-  pulseThick: 6
-  pulseGlow: 0.4
-  footOffset: {x: 0, y: -200}
-  ringR0: 40
-  ringR1: 620
-  ringLife: 0.4
-  ringIntensity: 2.5
-  ringAspect: 0.22
-  glowSize: 320
-  glowLife: 0.22
-  glowIntensity: 3
-  dustCount: 6
-  dustRadius: 80
-  dustSizeMin: 60
-  dustSizeMax: 110
-  dustLifeMin: 0.4
-  dustLifeMax: 0.6
-  plates:
-  - at: {x: -98, y: -158}
-    size: {x: 46, y: 165}
-    rot: -4
-  - at: {x: -102, y: 4}
-    size: {x: 50, y: 165}
-    rot: 3
-  - at: {x: -98, y: 164}
-    size: {x: 46, y: 155}
-    rot: -2
-  - at: {x: 98, y: -158}
-    size: {x: 46, y: 165}
-    rot: 4
-  - at: {x: 102, y: 4}
-    size: {x: 50, y: 165}
-    rot: -3
-  - at: {x: 98, y: 164}
-    size: {x: 46, y: 155}
-    rot: 2
-  - at: {x: -48, y: 238}
-    size: {x: 106, y: 40}
-    rot: 2
-  - at: {x: 48, y: 238}
-    size: {x: 106, y: 40}
-    rot: -3
-  - at: {x: -48, y: -238}
-    size: {x: 106, y: 44}
-    rot: -2
-  - at: {x: 48, y: -238}
-    size: {x: 106, y: 44}
-    rot: 3
-  startSpreadX: 1.6
-  startBelow: 330
-  startRowStep: 40
-  spin: 70
-  startScale: 0.6
-  punch: 0.18
-  grainWidth: 0.4
-  grainHeight: 0.8
-  seamScale: 1.5
-  seamIntensity: 2.2
-  leafSize: 26
-  leafIntensity: 2
-  bodyAlpha: 0.95
-  grainAlpha: 0.7
-  seamBase: 0.35
-  leafBase: 0.4
-  bossGlowSize: 560
-  bossGlowLife: 0.3
-  bossGlowIntensity: 3
-  bossRingR0: 50
-  bossRingR1: 460
-  bossRingLife: 0.38
-  bossRingIntensity: 3
-  lowRingOffset: {x: 0, y: -160}
-  lowRingR1: 560
-  lowRingLife: 0.4
-  lowRingIntensity: 2.5
-  lowRingAspect: 0.3
-  chipCount: 10
-  leafCount: 14
-  leafRadius: 120
-  leafSpin: 360
-  leafSizeMin: 14
-  leafSizeMax: 24
-  leafLifeMin: 0.5
-  leafLifeMax: 0.8
-  lockFrameLife: 0.4
-  lockFrameIntensity: 3
-  lockFrameThick: 10
-  lockGlowSize: 360
-  lockGlowLife: 0.35
-  lockGlowIntensity: 1.8
-  lockGlowPeak: 0.15
-  glintCount: 4
-  glintRadius: 150
-  glintSpeedMax: 40
-  glintSizeMin: 34
-  glintSizeMax: 54
-  sparkCount: 10
-  sparkSpeedMin: 200
-  sparkSpeedMax: 500
-  sparkGravity: 500
-  sparkSpin: 540
-  sparkRadius: 90
-  sparkIntensity: 2
-  sparkSizeMin: 14
-  sparkSizeMax: 22
-  cardGlow: 0.5
-  flashAlpha: 0.15
+  runeLeft: {x: -280, y: 145}
+  runeRight: {x: 423, y: 154}
+  rootsPerCard: 4
+  rootSegments: 6
+  rootWidth: 40
+  rootTipWidth: 14
+  rootHalo: 4
+  rootHaloAlpha: 0.5
+  rootFootY: -40
+  rootSide: 104
+  rootTipLow: 260
+  rootTipHigh: 470
+  rootBend: 80
+  rootGrow: 0.2
+  rootStagger: 0.03
+  rootLeaf: {x: 26, y: 46}
+  plateFrom: 0.64
+  plateRise: 0.18
+  plateStagger: 0.025
+  plateSpread: 1.3
+  plateScale: 1.1
+  plateMoss: 9
+  lockAt: 0.9
+  lockStagger: 0.03
+  lockSnap: 0.07
+  lockPunch: 0.18
+  hotFade: 0.22
+  fadeFrom: 1.1
+  fadeTo: 1.28
+  lockLeaves: 12
+  lockGlowLeaves: 8
+  lockChips: 8
+  lockRing: 340
+  wardSize: {x: 760, y: 1300}
+  wardOffset: {x: 40, y: 22}
+  wardTurn: 90
+  wardIn: 0.78
+  wardFrom: 1.5
+  wardGhost: 0.55
+  wardHot: 0.9
+  wardOutFrom: 0.99
+  wardOutTo: 1.12
+  wardBurst: 0.1
+  wardRing: {x: 1450, y: 740}
+  slabSize: {x: 190, y: 74}
+  slabFrom: 0.64
+  slabArc: 260
+  slabSpin: 540
+  slabGrow: 0.7
+  slabTrail: {x: 300, y: 80}
+  slabCrumbEvery: 0.035
+  bossChips: 18
+  bossLeaves: 16
+  afterAt: 1.12
+  afterLife: 0.8
+  afterThick: 6

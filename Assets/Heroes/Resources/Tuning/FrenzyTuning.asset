@@ -14,12 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.FrenzyTuning
   gold: {r: 1, g: 0.82, b: 0.3, a: 1}
   pale: {r: 1, g: 0.96, b: 0.8, a: 1}
+  amber: {r: 1, g: 0.6, b: 0.12, a: 1}
+  coral: {r: 1, g: 0.38, b: 0.3, a: 1}
   frost: {r: 0.78, g: 0.84, b: 0.95, a: 1}
   goldFill: {r: 0.29, g: 0.2, b: 0.06, a: 1}
   frostAlpha: 0.5
   frostFadeAlpha: 0.55
   drainBefore: -50
-  drainAfter: -75
+  drainAfter: 0
   ghostCount: 3
   ghostShift: 30
   ghostShiftStep: 18
@@ -32,11 +34,38 @@ MonoBehaviour:
   releaseGlowSize: 320
   releaseRingFrom: 30
   releaseRingTo: 240
+  sunRays: 14
+  sunRayLength: 760
+  sunRayWidth: 66
+  sunRayGrow: 0.14
+  sunLife: 0.55
+  sunSpin: 36
+  sunCoreSize: 460
+  sunStarSize: 340
+  sweepTravel: 0.4
+  sweepFade: 0.3
+  sweepTrail: 820
+  sweepSegments: 24
+  sweepWidth: 74
+  sweepCore: 0.28
+  sweepTwist: 0.011
+  sweepRimShare: 0.34
+  glintSize: 150
+  glintLife: 0.32
+  glintSpeed: 3600
+  plateWidth: 1100
+  plateOffset: {x: 0, y: -74}
+  plateSlam: 1.3
+  plateSpin: -28
+  plateSlamTime: 0.12
+  plateAlpha: 0.95
+  plateLifeFast: 0.45
+  plateLifeFull: 0.7
   boardCentre: {x: 540, y: 1100}
   clockRadius: 540
   beads: 24
-  beadSize: 20
-  majorBeadSize: 46
+  beadSize: 30
+  majorBeadSize: 96
   beadFlare: 0.8
   dialScale: 2.05
   dialAlpha: 0.35
@@ -46,23 +75,11 @@ MonoBehaviour:
   handGlowSize: 220
   handRingFrom: 0.9
   handRingTo: 1.1
-  lineCount: 14
-  lineStartY: 640
-  lineGap: 68
-  lineJitter: 20
-  lineSpeedMin: 2600
-  lineSpeedMax: 3800
-  lineLenMin: 260
-  lineLenMax: 520
-  lineWidth: 12
-  lineStartX: 1300
-  lineTrack: 1600
-  lineAlpha: 0.6
-  lineTint: 0.3
   impactRingFrom: 50
   impactRingTo: 420
   impactGlowSize: 480
   frostScale: 1.2
+  impactShake: 4
   afterCount: 3
   stepOut: 34
   afterAlpha: 0.32
@@ -78,3 +95,35 @@ MonoBehaviour:
   streakRadius: 160
   streakLifeMin: 0.2
   streakLifeMax: 0.35
+  rimHalf: 502
+  rimLine: 14
+  rimTrack: 24
+  rimTrackColour: {r: 0.22, g: 0.14, b: 0.04, a: 0.9}
+  rimBright: 2.6
+  rimDrawIn: 0.3
+  rimFlareTime: 0.5
+  rimHaloDots: 64
+  rimHaloSize: 120
+  rimHaloAlpha: 0.32
+  rimTicks: 12
+  rimTickSize: 64
+  rimTickOffSize: 18
+  rimHeadSize: 110
+  rimPulse: 0.35
+  rimWarnAt: 1.5
+  rimPreviewRush: 4
+  moteRate: 24
+  moteLifeMin: 1.2
+  moteLifeMax: 2.1
+  moteSpeedMin: 20
+  moteSpeedMax: 70
+  moteSizeMin: 18
+  moteSizeMax: 40
+  moteRadius: 470
+  moteRise: 150
+  moteNoise: 26
+  endLife: 0.35
+  endGrow: 0.07
+  endRingFrom: 420
+  endRingTo: 780
+  endGlowSize: 760

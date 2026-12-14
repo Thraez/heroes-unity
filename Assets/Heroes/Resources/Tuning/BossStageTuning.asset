@@ -54,7 +54,55 @@ MonoBehaviour:
   aimEndRise: 4
   aimStartMax: 170
   aimStartShare: 0.3
-  aimThick: 4
-  dashLength: 6
-  dashPitch: 12
-  dashSpeed: 40
+  aimThick: 7
+  dashLength: 14
+  dashPitch: 24
+  dashSpeed: 110
+  watchPulseFar: 0.7
+  watchPulseNear: 1.6
+  watchPulseDepth: 0.45
+  lockArmThick: 12
+  lockArmLength: 64
+  cardWashSize: {x: 250, y: 560}
+  rowWashSize: {x: 1080, y: 560}
+  cardWashAlpha: 0.34
+  rowWashAlpha: 0.2
+  watchWashAlpha: 0.08
+  pingPeriod: 0.66
+  pingGrow: 40
+  pingAlpha: 0.9
+  stepPunch: 0.14
+  stepPunchTime: 0.3
+  chipLockScale: 1.18
+  fireFlashSize: 420
+  fireFlashLife: 0.22
+  aimGlowThick: 22
+  aimGlowAlpha: 0.22
+  beadSize: 54
+  beadTime: 0.55
+  fireAimThick: 9
+  guardChipSize: 72
+  guardChipY: 330
+  guardColour: {r: 0.75, g: 0.9, b: 1, a: 1}
+  guardChipFade: 0.5
+  guardFlareSize: 330
+  guardFlareLead: 0.04
+  guardFlareLife: 0.4
+  glassReach: 0.42
+  glassSteady: 0.5
+  glassFlash: 0.26
+  glassWidth: 5
+  glassShadow: 12
+  glassHex: {r: 0.62, g: 0.36, b: 1, a: 1}
+  glassVuln: {r: 1, g: 0.78, b: 0.35, a: 1}
+  flashBig: 0.3
+  flashSmall: 0.08
+  chargeGlowSize: 760
+  chargeGlowBase: 0.12
+  chargeGlowStep: 0.5
+  chargeGlowScale: 0.6
+  motesMin: 6
+  motesMax: 20
+  moteLife: 0.7
+  moteSize: 16
+  crackFlash: 0.25

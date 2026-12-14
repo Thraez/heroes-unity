@@ -65,3 +65,60 @@ MonoBehaviour:
   cutinFlash: {r: 1, g: 0.9, b: 1, a: 1}
   cutinFlashAlpha: 0.7
   cutinFlashFade: 0.12
+  linkSize: {x: 46, y: 62}
+  linkEdgeWidth: 0.42
+  linkStep: 40
+  glowEvery: 2
+  glowSize: 120
+  glowAlpha: 0.55
+  hookSize: {x: 104, y: 138}
+  hookFlare: 170
+  bend: 170
+  slack: 220
+  whip: 26
+  strikeScale: 1
+  gatherGlow: 260
+  strikeBite: 0.06
+  strikeRetract: 0.3
+  strikeDebris: 10
+  strikeToken: 58
+  silenceScale: 0.85
+  shroudAlpha: 0.6
+  wrapLinks: 14
+  wrapFrom: {x: 165, y: 70}
+  wrapTo: {x: 118, y: 46}
+  padlockSize: {x: 150, y: 132}
+  padlockOffset: {x: 0, y: -40}
+  padlockPop: 1.9
+  padlockClick: 0.12
+  padlockHold: 0.34
+  padlockFade: 0.2
+  silenceHold: 0.14
+  silenceRetract: 0.3
+  silenceToken: 92
+  barOffset: {x: 0, y: 65}
+  tokenLift: 110
+  tokenPop: 0.08
+  tokenSink: 0.18
+  tokenGlow: 2.2
+  beads: {x: 4, y: 9}
+  beadSize: 38
+  beadGap: 0.035
+  beadTravel: 0.3
+  drainToken: 64
+  drainLabel: 34
+  drainLabelUp: 50
+  coronaSip: 260
+  orbitLinks: 12
+  orbitFrom: 330
+  plateTipUV: {x: 0.29, y: 0.04}
+  plateTopUV: {x: 0.98, y: 1}
+  plateHeight: {x: 1050, y: 1450}
+  plateSlide: 760
+  plateAlpha: 0.95
+  plateHold: 0.12
+  plateFade: 0.3
+  megaScale: 1.6
+  megaPadlock: 1.25
+  megaCoins: 18
+  rowWave: 620

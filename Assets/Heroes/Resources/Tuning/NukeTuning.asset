@@ -82,3 +82,83 @@ MonoBehaviour:
   smokeOffset: {x: 0, y: 40}
   smokeEmberCount: 20
   flashAlpha: 0.35
+  boltUnderSize: 300
+  boltUnderIntensity: 2.5
+  boltUnderTrail: 12
+  sleeveLength: 460
+  sleeveWidth: 190
+  sleeveIntensity: 3
+  trailEmbersPerFrame: 3
+  trailEmberSizeMin: 14
+  trailEmberSizeMax: 30
+  trailEmberLifeMin: 0.45
+  trailEmberLifeMax: 0.8
+  trailEmberJitter: 34
+  trailEmberDrift: 140
+  trailEmberFall: 520
+  trailEmberIntensity: 3
+  coolColour: {r: 0.55, g: 0.08, b: 0.03, a: 1}
+  plateHeight: 1250
+  plateOffset: {x: 0, y: 40}
+  plateFrom: 1.2
+  plateIn: 0.08
+  plateGrow: 0.1
+  plateHold: 0.16
+  plateLife: 0.5
+  plateIntensity: 1.6
+  plateArtAngle: 56.3
+  fireCoreSize: 360
+  fireCoreLife: 0.28
+  fireCoreIntensity: 4.5
+  fireBodySize: 560
+  fireBodyLife: 0.42
+  fireBodyIntensity: 2.6
+  tongueCount: 10
+  tongueCone: 6
+  tongueConeSpread: 55
+  tongueLenMin: 380
+  tongueLenMax: 720
+  tongueBackLenMin: 200
+  tongueBackLenMax: 380
+  tongueWidthMin: 110
+  tongueWidthMax: 170
+  tongueIn: 0.07
+  tongueLife: 0.42
+  tongueIntensity: 3.2
+  shockColour: {r: 1, g: 0.42, b: 0.1, a: 1}
+  shockFrom: 90
+  shockTo: 640
+  shockAspect: 0.9
+  shockLife: 0.5
+  shockIntensity: 3
+  shardCount: 14
+  shardSizeMin: 34
+  shardSizeMax: 70
+  shardSpeedMin: 600
+  shardSpeedMax: 1250
+  shardAngleMin: 30
+  shardAngleMax: 150
+  shardGravity: 2300
+  shardSpin: 720
+  shardLifeMin: 0.75
+  shardLifeMax: 1.05
+  shardSpawn: 60
+  shardIntensity: 1.25
+  coalColour: {r: 0.2, g: 0.06, b: 0.04, a: 1}
+  shardHaloSize: 2.4
+  shardHaloIntensity: 2.5
+  fallCount: 28
+  fallRadius: 200
+  fallUpMin: 100
+  fallUpMax: 450
+  fallSide: 300
+  fallGravity: 500
+  fallLifeMin: 1
+  fallLifeMax: 1.5
+  fallSizeMin: 10
+  fallSizeMax: 22
+  fallIntensity: 3
+  litColour: {r: 1, g: 0.45, b: 0.12, a: 1}
+  litAlpha: 0.85
+  litLife: 0.6
+  litIntensity: 2

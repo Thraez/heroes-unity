@@ -19,11 +19,58 @@ MonoBehaviour:
   fallPerCell: 200
   bounceHeight: 14
   bounceFullAt: 400
-  squashX: 0.08
-  squashY: 0.1
+  squashX: 0.2
+  squashY: 0.24
   bornFrom: 1.3
   boardTop: 1600
   edgeGrow: 140
+  landQuarter: 0.05
+  landDecay: 9
+  settle: 0.24
+  squashFullAt: 200
+  gemHalf: 80
+  fallStretch: 0.1
+  fallStretchAt: 4500
+  failOut: 0.08
+  failLunge: 0.2
+  failBack: 0.32
+  failHz: 6
+  failDecay: 11
+  failSquash: 0.14
+  failGlow: {r: 1, g: 0.42, b: 0.38, a: 1}
+  failGlowSize: 200
+  failGlowLife: 0.22
+  failGlowBright: 2.4
+  gather: 0.12
+  gatherFrom: 0.45
+  gatherTo: 0.8
+  gatherMoteWidth: 84
+  gatherMoteBright: 3.4
+  gatherTrail: 6
+  gatherGlowFrom: 120
+  gatherGlowTo: 380
+  gatherGlowBright: 2.6
+  slamTime: 0.16
+  slamFrom: 1.45
+  slamFlashLife: 0.24
+  slamFlashBright: 2.6
+  slamFlashSize: 176
+  gatherGlowFade: 0.08
+  slamRingFrom: 50
+  slamRingTo: 150
+  slamRingLife: 0.28
+  slamRingBright: 3.4
+  slamRing2From: 40
+  slamRing2To: 250
+  slamRing2Life: 0.36
+  slamRing2Bright: 2.4
+  prismRingDelay: 0.06
+  prismSparks: 8
+  prismSparkSpeed: 900
+  prismSparkRadius: 30
+  prismRingExtra: 60
+  blastSlamShake: 1
+  prismSlamShake: 2
   bornColour: {r: 1, g: 0.6, b: 0.3, a: 1}
   bornGlint: {r: 0.8, g: 0.9, b: 1, a: 1}
   bornRingFrom: 40

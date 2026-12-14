@@ -23,7 +23,7 @@ MonoBehaviour:
   bgImageRows: 1536
   cutinHeadV: 0.54589844
   cutinLife: 0.6
-  cutinHeight: 300
+  cutinHeight: 420
   cutinOpen: 0.08
   cutinClose: 0.12
   cutinCropW: 0.92
@@ -32,3 +32,97 @@ MonoBehaviour:
   breakHold: 1.6
   brokenEmberGap: 0.12
   brokenGlow: 0.45
+  knotDistance: 150
+  knotGlowSize: 320
+  knotGlowAlpha: 0.85
+  sheetGlowSize: {x: 760, y: 190}
+  sheetBelow: 150
+  sheetGlowAlpha: 0.7
+  windupPulse: 18
+  figureDimOnWindup: 0.3
+  windupMoteEvery: 0.09
+  windupMotes: 4
+  strikeStream:
+    leadSize: 112
+    followers: 3
+    followerSize: 72
+    followerLag: 0.03
+    followerSpread: 34
+    trailLength: 0.55
+    trailWidth: 96
+    trailLinger: 0.26
+    trailAlpha: 0.85
+    segments: 16
+  strikeBend: 120
+  strikeReleaseGlow: 360
+  strikeFlare: 440
+  strikeStar: 360
+  strikeShards: 12
+  strikeMothBits: 8
+  scorchSize: {x: 300, y: 190}
+  scorchLife: 0.7
+  emberRate: 40
+  emberTime: 0.5
+  smokeCount: 4
+  pourStream:
+    leadSize: 88
+    followers: 1
+    followerSize: 60
+    followerLag: 0.03
+    followerSpread: 24
+    trailLength: 0.5
+    trailWidth: 70
+    trailLinger: 0.2
+    trailAlpha: 0.7
+    segments: 12
+  pourCount: 8
+  bandY: 420
+  bandSpread: 150
+  bandCount: 34
+  bandMothMin: 64
+  bandMothMax: 100
+  bandUnderglowWidth: 620
+  bandUnderglowAlpha: 0.45
+  bandFrontWidth: 300
+  sweepMothBits: 5
+  sweepScorchLife: 0.55
+  sweepEmberRate: 26
+  sweepEmberTime: 0.35
+  vortexHeight: 820
+  vortexScaleFrom: 2.2
+  vortexScaleTo: 1.7
+  vortexSpin: -160
+  vortexAlpha: 0.95
+  vortexGlowAlpha: 0.35
+  vortexBurst: 0.12
+  vortexEyeUV: {x: 0.25, y: 0.52}
+  panelSize: {x: 1000, y: 700}
+  panelAbove: 65
+  wildStream:
+    leadSize: 100
+    followers: 1
+    followerSize: 64
+    followerLag: 0.025
+    followerSpread: 30
+    trailLength: 0.6
+    trailWidth: 84
+    trailLinger: 0.24
+    trailAlpha: 0.8
+    segments: 10
+  wildDives: 13
+  wallHeight: 700
+  wallY: 280
+  wallLead: 40
+  wallAlpha: 0.9
+  wallGlowAlpha: 0.4
+  codeWallUnderPlate: 0.55
+  wallTrailFade: 150
+  burnRing: 260
+  burnMothBits: 7
+  burnLife: 0.75
+  flamesPerCard: 4
+  flameSize: {x: 74, y: 170}
+  flameGap: 42
+  flameBaseY: 390
+  flameAlpha: 0.6
+  burnEmberRate: 30

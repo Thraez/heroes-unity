@@ -47,3 +47,43 @@ MonoBehaviour:
   cutinEdgeIntensity: 0.9
   cutinPopIntensity: 0.7
   cutinPopFade: 0.12
+  lockLiftStrike: 60
+  lockLiftSweep: 70
+  gatherColour: {r: 0.76, g: 0.36, b: 1, a: 1}
+  gatherSize: 190
+  gatherGrow: 230
+  gatherAlpha: 0.9
+  lockBurstSize: 480
+  lockMotes: 18
+  eyeFlare: 0.9
+  releaseGlow: 420
+  rootWidthStrike: 58
+  rootWidthMega: 92
+  rootWidthSweep: 40
+  rootTaper: 0.6
+  rootOutline: 12
+  rootCore: 7
+  rootBark: {r: 0.42, g: 0.32, b: 0.22, a: 1}
+  rootDark: {r: 0.09, g: 0.06, b: 0.05, a: 1}
+  rootArc: 80
+  rootBow: 140
+  rootWobble: 9
+  reachTime: 0.12
+  retractHold: 0.1
+  retractTime: 0.26
+  fistStartY: 1640
+  fistStrike: 270
+  fistMega: 420
+  clubSweep: 220
+  clubY: 610
+  trailCopies: 4
+  trailGap: 0.05
+  cracksStrike: 6
+  cracksMega: 10
+  cracksSweep: 3
+  crackLenStrike: {x: 100, y: 190}
+  crackLenMega: {x: 170, y: 330}
+  crackLenSweep: {x: 50, y: 100}
+  crackWidth: 11
+  crackLife: 0.9
+  aftermathEmbers: 12

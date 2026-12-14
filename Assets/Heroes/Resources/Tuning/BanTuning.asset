@@ -19,6 +19,9 @@ MonoBehaviour:
   ribbonColour: {r: 0.14, g: 0.07, b: 0.2, a: 1}
   ribbonAlpha: 0.92
   vignetteDim: 0.3
+  moth: {r: 0.86, g: 0.72, b: 1, a: 1}
+  drained: {r: 0.3, g: 0.27, b: 0.38, a: 1}
+  panelDusk: {r: 0.05, g: 0.02, b: 0.1, a: 1}
   hand: {x: 60, y: 240}
   threadLength: 900
   threadWidth: 6
@@ -28,19 +31,24 @@ MonoBehaviour:
   skyOffset: {x: 0, y: 40}
   fromOffset: {x: 0, y: 20}
   fromGlowSize: 240
-  coronaSize: 560
-  coronaTotalityGain: 260
-  coronaAlphaBase: 0.7
+  coronaSize: 640
+  coronaTotalityGain: 300
+  coronaAlphaBase: 0.75
   coronaAlphaTotality: 0.3
-  coronaRingSize: 300
-  moonSize: 290
-  moonStart: {x: -360, y: 90}
-  diamondOffset: {x: 105, y: 95}
-  diamondGlowSize: 300
-  diamondStarSize: 340
+  coronaRingSize: 360
+  moonSize: 340
+  moonStart: {x: -420, y: 110}
+  duskAlpha: 0.55
+  duskAfter: 0.3
+  panelCentre: {x: 540, y: 2000}
+  panelSize: {x: 1000, y: 700}
+  markAt: 0.74
+  diamondOffset: {x: 120, y: 110}
+  diamondGlowSize: 320
+  diamondStarSize: 380
   diamondStarSpin: 40
   shadowRingFrom: 150
-  shadowRingTo: 520
+  shadowRingTo: 560
   coronaRingFrom: 40
   coronaRingTo: 320
   moteCount: 20
@@ -48,9 +56,37 @@ MonoBehaviour:
   moteGravity: 120
   moteLifeMin: 0.4
   moteLifeMax: 0.7
+  cutSize: {x: 820, y: 200}
+  cutAngle: -24
+  cutOpen: 0.05
+  cutFade: {x: 0.16, y: 0.34}
+  plateAlpha: 0.85
+  plateWidth: 1060
+  plateHole: {x: 0.5, y: 0.57}
+  plateFrom: 1.14
+  mothSize: {x: 78, y: 62}
+  perchSize: {x: 58, y: 46}
+  perch: {x: 52, y: 58}
+  mothTravel: 0.1
+  mothStagger: 0.01
+  mothSpread: 0.03
+  mothBend: 260
+  flap: 14
+  trail: 4
+  strays: 8
+  strayReach: 420
+  strayTravel: 0.3
+  boardGemSize: 176
+  haloScale: 1.16
+  drainAlpha: 0.78
+  veilIn: 0.04
+  tag: {x: 925, y: 1628}
+  tagBar: 250
+  tagTravel: 0.1
+  tagMothSize: {x: 104, y: 82}
   edge: 1612
-  ribbonX: 540
-  ribbonWidth: 1000
+  ribbonX: 415
+  ribbonWidth: 750
   ribbonHeight: 22
   ribbonSag: 24
   lineHeight: 4
@@ -64,3 +100,4 @@ MonoBehaviour:
   strikeHeight: 12
   strikeAngle: -40
   glintCount: 5
+  heldFade: {x: 1.26, y: 1.34}

@@ -325,6 +325,77 @@ MonoBehaviour:
   wardHit2Life: 0.24
   wardHit2Bright: 3
   wardCardGlow: 0.5
+  shards3: 5
+  shards4: 7
+  shards5: 10
+  shardsChain: 2
+  shardsChainStep: 1
+  shardsCap: 16
+  shardSizeMin: 14
+  shardSizeMax: 30
+  shardSizeStep: 5
+  shardSpeedMin: 380
+  shardSpeedMax: 950
+  shardSpeedStep: 0.12
+  shardGravity: 1900
+  shardLifeMin: 0.38
+  shardLifeMax: 0.7
+  shardBright: 1.8
+  shardRadius: 40
+  threeSparkRadius: 60
+  threeSparks: 12
+  chainSwell: 0.05
+  outlineAt: 5
+  outlineChainAt: 4
+  outlineWidth: 10
+  outlineGlowWidth: 38
+  outlineLife: 0.3
+  outlineBright: 3
+  outlineGlowAlpha: 0.45
+  tagSize: 46
+  tagLife: 0.9
+  tagRise: 90
+  tagPop: 1.5
+  tagLift: 30
+  b1BandWidth: 230
+  b1BandAlpha: 0.6
+  afterLife: 0.6
+  afterAlpha: 0.3
+  afterWidth: 130
+  afterBright: 1.6
+  b1Shards: 18
+  b3Shards: 28
+  blastShardSizeMin: 18
+  blastShardSizeMax: 40
+  blastShardSpeed: 1300
+  blastShardRadius: 50
+  chipCellsMax: 12
+  b3SideBeam: 74
+  rayHold: 0.06
+  rayLife: 0.22
+  rayWidth: 30
+  rayCore: 9
+  rayBright: 2.8
+  rayCoreBright: 3.6
+  rayRingFrom: 30
+  rayRingTo: 120
+  rayRingLife: 0.22
+  rayRingBright: 2.6
+  prismShards: 20
+  b4Spokes: 8
+  b4SpokeFrom: 460
+  b4SpokeLen: 170
+  b4SpokeWidth: 28
+  b4SpokeLife: 0.09
+  b4SpokeBright: 3.2
+  b4CellSweep: 8000
+  b4CellSize: 196
+  b4CellLife: 0.28
+  b4CellAlpha: 0.6
+  b4CellBright: 2
+  b4CellSat: 0.2
+  b4Shards: 40
+  b4ShardRadius: 380
   iceColour: {r: 0.75, g: 0.92, b: 1, a: 1}
   iceMix: 0.5
   frostInstant: 0.04

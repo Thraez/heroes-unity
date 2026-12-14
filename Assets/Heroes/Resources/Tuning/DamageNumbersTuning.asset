@@ -90,6 +90,26 @@ MonoBehaviour:
     rise: 40
     popFrom: 1.2
   barLostColour: {r: 1, g: 0.75, b: 0.5, a: 1}
+  heroSizeMega: 84
+  chevronSize: 0.5
+  chevronGap: 0.34
+  chevronEdge: 8
+  hexPerSize: 2.1
+  hexPerWidth: 1.5
+  hexFill: {r: 0.05, g: 0.04, b: 0.08, a: 0.82}
+  hexEdgeBright: 1.6
+  hexNumberSize: 46
+  fullBlockSize: 42
+  blockedWord: 0.62
+  down:
+    offset: {x: 0, y: 0}
+    size: 74
+    life: 1.2
+    rise: 110
+    popFrom: 1.7
+  downColour: {r: 1, g: 0.35, b: 0.35, a: 1}
+  downEdge: {r: 1, g: 1, b: 1, a: 1}
+  downOutline: 0.3
   heal:
     offset: {x: 0, y: -60}
     size: 50
@@ -115,5 +135,20 @@ MonoBehaviour:
   chainLife: 0.8
   chainRise: 40
   chainPopFrom: 1.7
+  chainBurstFrom: 5
+  chainBurstOffset: {x: -175, y: 0}
+  chainBurstColour: {r: 1, g: 0.6, b: 0.24, a: 1}
+  chainRays: 8
+  chainRaysMax: 14
+  chainRaySize: {x: 300, y: 34}
+  chainRayStart: 40
+  chainBurstLife: 0.42
+  chainRayBright: 3
+  chainGlowSize: 520
+  chainGlowBright: 2.5
+  chainRingFrom: 50
+  chainRingTo: 330
+  chainRingBright: 2.5
+  chainSparks: 10
   stampRise: 20
   stampPopFrom: 1.4
