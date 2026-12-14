@@ -13,9 +13,9 @@ namespace Heroes.Presentation
         public float gemSize = 176;
         [Tooltip("Seconds the still copy waits before the wave reaches it; shorter waits skip the copy.")] public float holdMin = 0.03f;
         public float ghostLife = 0.2f;
-        [Tooltip("How far the pop flash leans to white at chain 1 (0 to 1).")] public float flashWhite = 0.25f;
-        [Tooltip("Extra whitening of the flash at full chain heat.")] public float flashHeat = 0.6f;
-        public float flashLife = 0.17f, flashBright = 2f, flashAlpha = 0.9f, flashBump = 0.2f;
+        [Tooltip("How far the pop flash leans to white at chain 1 (0 to 1). Low, so the gem keeps its colour.")] public float flashWhite = 0.1f;
+        [Tooltip("Extra whitening of the flash at full chain heat (chain 5 and up).")] public float flashHeat = 0.35f;
+        public float flashLife = 0.17f, flashBright = 1.3f, flashAlpha = 0.9f, flashBump = 0.2f;
         [Tooltip("The flash swells this many times as much as the ghost.")] public float flashSwell = 1.25f;
         public float popGlowSize = 210, popGlowHeat = 40, popGlowLife = 0.2f, popGlowBright = 2f, popGlowBrightHeat = 0.6f;
         public float sparkSpeedMin = 250, sparkSpeedMax = 760, sparkSizeMin = 8, sparkSizeMax = 16, sparkGravity = 1200, sparkLifeMin = 0.3f, sparkLifeMax = 0.55f;
@@ -31,8 +31,10 @@ namespace Heroes.Presentation
         public float fourGlowSize = 440, fourGlowLife = 0.24f, fourGlowBright = 2.4f;
         public int fourSparks = 26;
         public float fourRadius = 70, fourSpeedMin = 600, fourSpeedMax = 1300, fourSizeMin = 10, fourSizeMax = 20, fourLifeMin = 0.3f, fourLifeMax = 0.6f, fourGravity = 900;
-        public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 4f, fiveGlowDelay = 0.1f;
+        [Tooltip("How far the five-match centre glow leans from the gem colour to white (0 to 1).")] public float fiveGlowWhite = 0.4f;
+        public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 2.4f, fiveGlowDelay = 0.1f;
         public float fiveGlow2Size = 760, fiveGlow2Life = 0.36f, fiveGlow2Bright = 2.4f, fiveGlow2Delay = 0.15f;
+        [Tooltip("How far the five-match star flare leans from the gem colour to white (0 to 1).")] public float fiveFlareWhite = 0.4f;
         public float fiveFlareSize = 760, fiveFlareLife = 0.3f, fiveFlareBright = 3.5f;
         public float fiveRingFrom = 80, fiveRingTo = 430, fiveRingLife = 0.4f, fiveRingBright = 3f;
         public float fiveRing2From = 40, fiveRing2To = 340, fiveRing2Life = 0.28f, fiveRing2Bright = 3.5f;
@@ -55,7 +57,8 @@ namespace Heroes.Presentation
 
         [Header("Blast, shared")]
         public Color fire = new Color(1f, 0.62f, 0.3f);
-        public float stampLift = 70, stampSize = 48, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.45f;
+        [Tooltip("Blast names: canvas pixels above the origin, size, big size, seconds, and how dark their edge is.")] public float stampLift = 70, stampSize = 48, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.75f;
+        [Tooltip("TMP outline width of the blast names (0 to 1); 0.67 at 48 px is about a 4 px edge.")] public float stampOutline = 0.67f;
         public Color frameDark = new Color(0.16f, 0.06f, 0.03f);
         public float prismRayDivisor = 5600f;
         public float beamLife = 0.2f, beamOvershoot = 60, beamCoreShare = 0.32f, beamThin = 0.7f, beamFade = 0.6f;
@@ -66,7 +69,8 @@ namespace Heroes.Presentation
         public float b1Mix = 0.35f;
         public float b1GlowSize = 360, b1GlowLife = 0.2f, b1GlowBright = 3.5f, b1GlowDelay = 0.1f;
         public float b1RingFrom = 40, b1RingTo = 200, b1RingLife = 0.26f, b1RingBright = 3f;
-        public float b1Beam = 74;
+        public float b1Beam = 110;
+        [Tooltip("Canvas pixels the 'Blast!' name sits above the origin cell, clear of the ring.")] public float b1StampLift = 120;
         public int b1Shake = 2, b1Stop = 1;
 
         [Header("Wide blast (kind 3)")]
@@ -86,12 +90,12 @@ namespace Heroes.Presentation
         public float b2RingFrom = 40, b2RingTo = 200, b2RingStep = 70, b2RingLife = 0.32f, b2RingBright = 2.6f, b2RingGap = 0.04f;
         public float b2RingSat = 0.45f;
         public float b2FlareSize = 520, b2FlareLife = 0.3f, b2FlareBright = 3.5f;
-        public float b2RayBase = 0.05f, b2RaySat = 0.4f, b2RayMix = 0.3f, b2RayWidth = 42, b2RayBright = 3f;
+        [Tooltip("Ray colour: b2RayMix 1 is the colour of the gems the prism takes, 0 a pastel rainbow of b2RaySat.")] public float b2RayBase = 0.05f, b2RaySat = 0.4f, b2RayMix = 1f, b2RayWidth = 42, b2RayBright = 3f;
         public int b2Shake = 3, b2Stop = 2;
 
         [Header("Board clear (kind 4)")]
-        public float b4WashSize = 1500, b4WashLife = 0.3f, b4WashBright = 1.6f, b4WashDelay = 0.1f;
-        public float b4GlowSize = 900, b4GlowLife = 0.32f, b4GlowBright = 4f, b4GlowDelay = 0.1f;
+        public float b4WashSize = 1500, b4WashLife = 0.3f, b4WashBright = 0.8f, b4WashDelay = 0.1f;
+        public float b4GlowSize = 900, b4GlowLife = 0.32f, b4GlowBright = 2.4f, b4GlowDelay = 0.1f;
         public float b4FlareSize = 1300, b4FlareLife = 0.4f, b4FlareBright = 3.5f;
         public float b4RingFrom = 80, b4RingTo = 1300, b4RingLife = 0.5f, b4RingBright = 3f;
         public float b4Ring2From = 60, b4Ring2To = 900, b4Ring2Step = 150, b4Ring2Life = 0.45f, b4Ring2Bright = 2.4f, b4Ring2Hue = 0.1f, b4Ring2Sat = 0.5f, b4Ring2Delay = 0.03f, b4Ring2Gap = 0.04f;
@@ -103,7 +107,7 @@ namespace Heroes.Presentation
         public float b4TintReach = 1100, b4TintSat = 0.35f;
 
         [Header("Blast cell pops")]
-        public float blastPopHeat = 0.5f, blastPopSwell = 0.4f;
+        [Tooltip("Chain heat given to blast cell pops: it whitens and brightens their flash, so keep it low.")] public float blastPopHeat = 0.2f, blastPopSwell = 0.4f;
         public int blastPopSparks = 6;
 
         [Header("Spell, shape trace")]
@@ -146,9 +150,11 @@ namespace Heroes.Presentation
         [Tooltip("Shards per cell for a match of 3, 4 and 5 or more (HTML 4, 6, 10).")] public int shards3 = 5, shards4 = 7, shards5 = 10;
         [Tooltip("Extra shards per cell from chain 3 (HTML 2), and one more for each chain step past 3.")] public int shardsChain = 2, shardsChainStep = 1;
         [Tooltip("Most shards per cell.")] public int shardsCap = 16;
-        [Tooltip("Shard size in canvas pixels; each match size step past 3 adds shardSizeStep.")] public float shardSizeMin = 14, shardSizeMax = 30, shardSizeStep = 5;
+        [Tooltip("Shard size in canvas pixels; each match size step past 3 adds shardSizeStep.")] public float shardSizeMin = 22, shardSizeMax = 44, shardSizeStep = 5;
         [Tooltip("Shard speed in canvas pixels per second; each match size step past 3 and each chain step adds this share.")] public float shardSpeedMin = 380, shardSpeedMax = 950, shardSpeedStep = 0.12f;
-        public float shardGravity = 1900, shardLifeMin = 0.38f, shardLifeMax = 0.7f, shardBright = 1.8f;
+        public float shardGravity = 1900, shardLifeMin = 0.38f, shardLifeMax = 0.7f, shardBright = 1.2f;
+        [Tooltip("Chips are drawn over the colour behind them (true adds light, which turns them white over a pop).")] public bool shardAdditive = false;
+        [Tooltip("Sort steps above the board effects layer, so chips draw over the pop ghost and flash.")] public int shardSort = 2;
         [Tooltip("Spawn circle radius of a cell's chips, canvas pixels.")] public float shardRadius = 40;
         [Tooltip("Spawn circle radius of the match of 3 spark burst.")] public float threeSparkRadius = 60;
         [Tooltip("Spark burst at the middle of a match of 3 (bigger matches have their own burst).")] public int threeSparks = 12;
@@ -160,12 +166,16 @@ namespace Heroes.Presentation
         public float outlineWidth = 10, outlineGlowWidth = 38, outlineLife = 0.3f, outlineBright = 3f, outlineGlowAlpha = 0.45f;
 
         [Header("Match tags (part 9): size and chain multipliers over the match")]
-        public float tagSize = 46, tagLife = 0.9f, tagRise = 90, tagPop = 1.5f;
-        [Tooltip("Canvas pixels the tag sits above the first matched cell.")] public float tagLift = 30;
+        public float tagSize = 64, tagLife = 0.9f, tagRise = 90, tagPop = 1.5f;
+        [Tooltip("Canvas pixels the tag sits above the first matched cell, clear of the pop ghost.")] public float tagLift = 110;
+        public Color tagColour = new Color(1f, 0.85f, 0.3f);
+        [Tooltip("Dark edge of the tags and the board clear name.")] public Color labelEdge = new Color(0.12f, 0.06f, 0.02f);
+        [Tooltip("TMP outline width (0 to 1, about 10 font atlas px at 1). 0.67 at 64 px is about a 5 px edge.")] public float tagOutline = 0.67f;
 
         [Header("Blast weight (part 9)")]
         [Tooltip("Blast gem: width of the soft light band along its row and column.")] public float b1BandWidth = 230;
-        public float b1BandAlpha = 0.6f;
+        public float b1BandAlpha = 0.8f;
+        [Tooltip("Colour of the blast gem's bands, the same warm light as BoardFx blastGlow.")] public Color b1BandColour = new Color(1f, 0.8f, 0.5f);
         [Tooltip("Seconds the burnt-in afterglow stays on a blasted line.")] public float afterLife = 0.6f;
         public float afterAlpha = 0.3f, afterWidth = 130, afterBright = 1.6f;
         [Tooltip("Shards thrown from the blast origin (blast gem, wide blast).")] public int b1Shards = 18, b3Shards = 28;
@@ -175,7 +185,8 @@ namespace Heroes.Presentation
 
         [Header("Prism rays (part 9): a line from the prism to each gem it takes")]
         [Tooltip("Seconds a ray holds full before it fades.")] public float rayHold = 0.06f;
-        public float rayLife = 0.22f, rayWidth = 30, rayCore = 9, rayBright = 2.8f, rayCoreBright = 3.6f;
+        public float rayLife = 0.22f, rayWidth = 30, rayCore = 9, rayBright = 1.6f, rayCoreBright = 2.4f;
+        [Tooltip("How far a ray's core leans from the gem colour to white (0 to 1).")] public float rayCoreWhite = 0.4f;
         public float rayRingFrom = 30, rayRingTo = 120, rayRingLife = 0.22f, rayRingBright = 2.6f;
         public int prismShards = 20;
 
@@ -183,8 +194,11 @@ namespace Heroes.Presentation
         [Tooltip("Spokes that rush in to the origin before the board goes off (HTML 80 ms).")] public int b4Spokes = 8;
         public float b4SpokeFrom = 460, b4SpokeLen = 170, b4SpokeWidth = 28, b4SpokeLife = 0.09f, b4SpokeBright = 3.2f;
         [Tooltip("Every cell lights as a rainbow square, the wave travelling out from the origin at this speed (canvas pixels per second).")] public float b4CellSweep = 8000;
-        public float b4CellSize = 196, b4CellLife = 0.28f, b4CellAlpha = 0.6f, b4CellBright = 2f;
-        [Tooltip("Extra saturation of the cell wave over the pop tint (b4TintSat).")] public float b4CellSat = 0.2f;
+        public float b4CellSize = 196, b4CellLife = 0.28f, b4CellAlpha = 0.45f, b4CellBright = 1.2f;
+        [Tooltip("Extra saturation of the cell wave over the pop tint (b4TintSat).")] public float b4CellSat = 0.6f;
+        [Tooltip("How white a wave cell starts before it settles to its rainbow colour (0 to 1).")] public float b4CellWhite = 0.2f;
+        [Tooltip("The one board clear name at the board centre: font size, seconds, TMP outline width (0.55 at 96 px is about 6 px).")] public float b4LabelSize = 96, b4LabelLife = 1.1f, b4LabelOutline = 0.55f;
+        public Color b4LabelColour = new Color(1f, 0.85f, 0.3f);
         public int b4Shards = 40;
         public float b4ShardRadius = 380;
 
