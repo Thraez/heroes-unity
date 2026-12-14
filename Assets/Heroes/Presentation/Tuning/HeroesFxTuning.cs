@@ -36,6 +36,14 @@ namespace Heroes.Presentation
         [Tooltip("Light edge of the crack; alpha is its opacity.")] public Color crackColour = new Color(1f, 0.89f, 0.85f, 0.7f);
         [Tooltip("Dark core of the crack.")] public Color crackDark = new Color(0.15f, 0.1f, 0.1f, 1f);
         [Tooltip("Canvas pixels under the card top where the crack starts, below the name and hp bar.")] public float crackTopInset = 180;
+        [Tooltip("On: a hit also washes the whole card white (CardFlash, the HUD's flash overlay), which hides the name and hp. Off: the hit mark below shows on the portrait and the card edge only.")] public bool cardFlashWhole = false;
+
+        [Header("Card hit mark (part 9 round 3: portrait flash and red edge instead of a whole-card wash)")]
+        [Tooltip("Seconds the hit mark lasts (normal and heavy hits).")] public float hitMarkLife = 0.15f;
+        [Tooltip("Share of hitMarkLife at full strength before it fades.")] [Range(0, 1)] public float hitMarkHold = 0.6f;
+        [Tooltip("Colour of the flash over the portrait rect (flareOffset, flareSize); alpha is its opacity. Skipped with Reduced motion.")] public Color hitFlashColour = new Color(1f, 1f, 1f, 0.3f);
+        [Tooltip("Colour of the border drawn just inside the card edge; alpha is its opacity.")] public Color hitBorderColour = new Color(1f, 0.3f, 0.3f, 0.9f);
+        [Tooltip("Canvas pixels wide the red hit border is.")] public float hitBorderWidth = 6;
         [Tooltip("How far the crack zigzags sideways, as a share of the card width.")] public float crackWander = 0.42f;
 
         [Header("Downed card pose")]
@@ -61,6 +69,8 @@ namespace Heroes.Presentation
         public float orbHaloBright = 1.2f;
         [Tooltip("Alpha of the streak behind the orb.")] [Range(0, 1)] public float orbStreakAlpha = 0.85f;
         [Tooltip("Orb colour for a hero who is down.")] public Color orbDeadColour = new Color(0.53f, 0.58f, 0.67f);
+        [Tooltip("Glow in the hero's Core colour where five or more gems gather, canvas px; it lights as the orbs meet.")] public float gatherGlowSize = 180;
+        public float gatherGlowLife = 0.25f, gatherGlowBright = 1.2f;
 
         [Header("Card pulse when the orbs land")]
         [Tooltip("Seconds of the scale bump CardScale reports.")] public float pulseTime = 0.22f;
@@ -68,6 +78,11 @@ namespace Heroes.Presentation
         [Tooltip("Glow size at the landing point for a match of 3, 4 and 5 or more.")] public Vector3 pulseGlowSize = new Vector3(200, 240, 280);
         public float pulseGlowLife = 0.24f, pulseGlowBright = 1.4f;
         [Tooltip("Seconds of card border glow on landing.")] public float pulseBorder = 0.35f;
+        [Tooltip("Sparks thrown on landing. They start within landSparkRadius of the portrait centre and move at most landSparkSpeed.y times landSparkLife.y, so they stay inside the card.")] public int landSparks = 6;
+        [Tooltip("Canvas pixels: spark size.")] public float landSparkSize = 12;
+        public float landSparkRadius = 30;
+        [Tooltip("Spark speed range, canvas px per second.")] public Vector2 landSparkSpeed = new Vector2(40, 120);
+        [Tooltip("Spark life range, seconds.")] public Vector2 landSparkLife = new Vector2(0.25f, 0.35f);
         [Tooltip("Seconds the outline ring takes to grow off a card (matches of 4 and up).")] public float pulseRingLife = 0.32f;
         [Tooltip("Canvas pixels the outline ring grows past the card edge.")] public float pulseRingGrow = 46;
         [Tooltip("Canvas pixels wide the outline ring is.")] public float pulseRingWidth = 10;
@@ -92,12 +107,17 @@ namespace Heroes.Presentation
         public float orbTravel = 0.32f;
         public Vector2 orbJitterX = new Vector2(-80, 80), orbJitterY = new Vector2(-40, 60);
         public float orbArc = 160;
-        [Tooltip("Canvas pixels wide the bolt from the card to the boss is (its streak and trail).")] public float boltWidth = 28;
-        [Tooltip("Canvas pixels: size of the bolt's head orb.")] public float boltHead = 40;
-        [Tooltip("Bolt alpha while it crosses the board; 1 above and below it.")] [Range(0, 1)] public float boltBoardAlpha = 0.5f;
+        [Tooltip("Canvas pixels wide the bolt's trail ribbon from the card to the boss is (at the head; it narrows to 55% at the tail).")] public float boltWidth = 28;
+        [Tooltip("Canvas pixels: size of the bolt's head orb, in the hero's Core colour.")] public float boltHead = 60;
+        [Tooltip("Canvas pixels: the soft halo round the bolt head, and its alpha.")] public float boltHalo = 120;
+        [Range(0, 1)] public float boltHaloAlpha = 0.5f;
+        [Tooltip("Trail alpha above and below the board.")] [Range(0, 1)] public float boltTrailAlpha = 0.8f;
+        [Tooltip("Trail alpha while it crosses the board, so the gems stay readable.")] [Range(0, 1)] public float boltBoardAlpha = 0.5f;
+        [Tooltip("Trail segments: one per frame of the bolt's past positions.")] public int boltTrailSegs = 8;
         [Tooltip("Board band in play px (bottom and top edge) where the bolt is faint.")] public float boardBottomY = 590, boardTopY = 1610;
         [Tooltip("Canvas pixels over which the bolt fades between full and board alpha.")] public float boardFadeEdge = 30;
-        public float orbGlowBig = 320, orbGlowSmall = 200, orbGlowLife = 0.2f, orbGlowBright = 3f;
+        [Tooltip("Hero coloured glow where the bolt lands on the boss, canvas px, for a big and a small hit.")] public float orbGlowBig = 320, orbGlowSmall = 240, orbGlowLife = 0.2f, orbGlowBright = 1.2f;
+        [Tooltip("Ring where the bolt lands: radius from and to (canvas px), seconds, line width (px) and HDR boost.")] public float boltRingFrom = 60, boltRingTo = 220, boltRingLife = 0.25f, boltRingWidth = 10, boltRingBright = 1.2f;
         public int orbSparksBig = 24, orbSparksSmall = 10;
         public int bigShake = 2;
         [Tooltip("Sideways spread of a hit number that has no match orb, canvas pixels each way.")] public float plainJitter = 60;

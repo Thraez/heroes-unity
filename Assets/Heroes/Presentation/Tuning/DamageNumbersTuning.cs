@@ -62,7 +62,10 @@ namespace Heroes.Presentation
         [Tooltip("Seconds over which the total fades out at the end of its life.")] public float totalFade = 0.4f;
 
         [Header("Hero card hits")]
-        [Tooltip("Canvas pixels above the card top for the two alternating rows.")] public Vector2 heroRows = new Vector2(30, 70);
+        [Tooltip("Canvas pixels above the card top for the two alternating rows of shield badges and the word blocked.")] public Vector2 heroRows = new Vector2(30, 70);
+        [Tooltip("Canvas pixels above CardTop (play y 540) where a damage number's baseline sits: 50 puts it at play y 590, 30 px above the drawn card top (560), clear of the hero name.")] public float heroBaseline = 50;
+        [Tooltip("Canvas pixels the second alternating row of damage numbers sits above the first.")] public float heroRowStep = 40;
+        [Tooltip("Baseline to text-box centre as a share of the font size (centre-aligned TextMeshPro text), so every size gets the same baseline.")] public float baselineShare = 0.345f;
         public float heroSizeHeavy = 72;
         public float heroSizeLight = 58;
         public PopLook heroDamage = new PopLook { size = 58, life = 0.95f, rise = 110, popFrom = 1.6f };
@@ -71,8 +74,9 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the shield line sits above the damage line.")] public float heroShieldStep = 70;
         public Color shieldColour = new Color(0.65f, 0.85f, 1f);
         public float blockedSize = 40;
-        public PopLook barLost = new PopLook { offset = new Vector2(0, -240), size = 30, life = 0.9f, rise = 40, popFrom = 1.2f };
-        public Color barLostColour = new Color(1f, 0.75f, 0.5f);
+        [Tooltip("Charge bar lost, shown as -0.4. Offset from the card centre: -145 is card bottom (play y 90) + 90, inside the card above the ability name.")] public PopLook barLost = new PopLook { offset = new Vector2(0, -145), size = 34, life = 0.9f, rise = 40, popFrom = 1.2f };
+        public Color barLostColour = new Color(1f, 0.62f, 0.3f);
+        [Tooltip("Charge losses below this are not shown.")] public float barLostMin = 0.05f;
 
         [Header("Hero card hits, part 9 (heroes.html fxB_num)")]
         [Tooltip("Font size of a number from a boss mega.")] public float heroSizeMega = 84;
@@ -88,6 +92,7 @@ namespace Heroes.Presentation
         [Tooltip("Font size of the word blocked above a full block's hexagon, canvas px.")] public float blockedWordSize = 30;
         [Tooltip("Canvas pixels between the top of the hexagon and the word blocked.")] public float blockedGap = 4;
         [Tooltip("TextMeshPro outline width of the word blocked (0 to 1); 0.5 is about 4 canvas px of dark edge at 30 px.")] public float blockedOutline = 0.5f;
+        [Tooltip("Canvas pixels of the dark edge drawn as 8 offset copies behind small words (blocked, the bar loss), so it shows over bright gems.")] public float smallEdge = 3;
         [Tooltip("Shown instead of the number when the hit downs the hero. Offset is from the card's top edge centre; the alternating rows do not apply.")] public PopLook down = new PopLook { offset = new Vector2(0, 40), size = 64, life = 1.2f, rise = 110, popFrom = 1.7f };
         [Tooltip("TextMeshPro character spacing of DOWN (negative is tighter), so it fits inside its own card.")] public float downSpacing = -3;
         public Color downColour = new Color(1f, 0.35f, 0.35f);
@@ -99,7 +104,8 @@ namespace Heroes.Presentation
         public Color healColour = new Color(0.45f, 1f, 0.5f);
 
         [Header("Chain counter")]
-        [Tooltip("Right edge of the counter, play px: the board's top right, clear of the boss panel and its telegraph line.")] public Vector2 chainAt = new Vector2(1030, 1500);
+        [Tooltip("Right edge of the counter, play px: the board's top right, clear of the boss panel and its telegraph line. At chain 5 the text is about 380 px wide, so its middle is near x 820.")] public Vector2 chainAt = new Vector2(1010, 1500);
+        [Tooltip("Canvas pixels of the counter's dark edge (8 offset copies behind it).")] public float chainEdge = 5;
         [Tooltip("Font size per chain level 0 to 5.")] public float[] chainSizes = { 44, 44, 44, 55, 66, 78 };
         [Tooltip("Colour per chain level 0 to 5.")] public Color[] chainColours = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };
         public float chainLife = 0.8f;
@@ -108,19 +114,19 @@ namespace Heroes.Presentation
 
         [Header("Chain burst (chain 5 and up, behind the counter)")]
         [Tooltip("Chain step from which the burst plays.")] public int chainBurstFrom = 5;
-        [Tooltip("Canvas pixels from chainAt to the burst centre (the counter is right aligned, so this sits under its middle).")] public Vector2 chainBurstOffset = new Vector2(-175, 0);
-        public Color chainBurstColour = new Color(1f, 0.55f, 0.2f);
-        [Tooltip("How far the ray roots lean to white (0 to 1). Low, so the rays read orange.")] [Range(0, 1)] public float chainHotWhite = 0.15f;
+        [Tooltip("Canvas pixels from chainAt to the burst centre (the counter is right aligned, so this sits under its middle, x 820).")] public Vector2 chainBurstOffset = new Vector2(-190, 0);
+        [Tooltip("Ray, glow and ring colour; the rays are alpha blended at this alpha, so they read orange, not cream.")] public Color chainBurstColour = new Color(1f, 0.5f, 0.15f, 0.9f);
+        [Tooltip("How far the ray roots lean to white (0 to 1). 0 keeps the rays orange.")] [Range(0, 1)] public float chainHotWhite = 0f;
         [Tooltip("Rays at chain 5; one more per step after, up to chainRaysMax.")] public int chainRays = 8;
         public int chainRaysMax = 14;
         [Tooltip("Canvas pixels: ray length and width.")] public Vector2 chainRaySize = new Vector2(200, 30);
-        [Tooltip("Canvas pixels: no ray reaches farther than this from the burst centre.")] public float chainRayReach = 260;
+        [Tooltip("Canvas pixels: no ray reaches farther than this from the burst centre (820 + 200 = 1020, short of the screen edge).")] public float chainRayReach = 200;
         [Tooltip("Play px: no ray reaches above this height (under the boss telegraph line).")] public float chainRayTopY = 1680;
         [Tooltip("Canvas pixels the rays start out from the centre.")] public float chainRayStart = 40;
         public float chainBurstLife = 0.42f;
-        public float chainRayBright = 1.6f;
-        public float chainGlowSize = 360, chainGlowBright = 1.4f;
-        public float chainRingFrom = 40, chainRingTo = 200, chainRingBright = 1.6f;
+        [Tooltip("HDR boost of the alpha blended rays; 1 keeps them out of bloom, which washed them cream.")] public float chainRayBright = 1f;
+        public float chainGlowSize = 360, chainGlowBright = 1f;
+        public float chainRingFrom = 40, chainRingTo = 200, chainRingBright = 1f;
         [Tooltip("Sparks thrown with the rays.")] public int chainSparks = 10;
         [Tooltip("Spark speed range, canvas px per second; with their 0.45 s life they travel at most 180 px.")] public Vector2 chainSparkSpeed = new Vector2(250, 400);
         [Tooltip("Spark size range, canvas px.")] public Vector2 chainSparkSize = new Vector2(10, 18);
