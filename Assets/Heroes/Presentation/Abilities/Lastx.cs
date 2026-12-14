@@ -5,18 +5,19 @@ using UnityEngine;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// lastx (Ione Duskward, Night Cut). Storyboard section 4, FAST column: the stage darkens in proportion to how hurt
-    /// the team is (up to 70% black), fallen cards glow faintly in the dark, a blade glint gathers on her; at the cut
-    /// everything goes still and a hairline of light crosses the boss (the silent beat); at impact the draw cut lands as
-    /// a crescent whose width runs from a thin line at full health to a huge arc near death, IF in plum black with lilac
-    /// strokes, shake S4 to S6 and hit-stop H2 to H3 with <c>miss</c>. Result: a seam of light across the boss closes,
-    /// with a small bonus chip when lost health added to the cut.
+    /// lastx (Ione Duskward, Night Cut). Wind-up as storyboard section 4: fallen cards glow faintly, a blade glint gathers on
+    /// her in the band. The payoff (pieces in <see cref="LastxSig"/>): as the band shuts the screen falls to dusk, violet
+    /// over plum black, deeper the more the team is hurt. One long silver crescent is drawn across the boss (a second and a
+    /// third at other angles as the team loses health), then a beat where nothing moves but the blade's edge. At the hit
+    /// every cut opens with violet light: a glow, a violet body and a pale lilac seam, rays of light out of both sides, the
+    /// boss washed violet and dusk shards thrown along the cut. Bigger cuts and more of them the more health is lost. IF in
+    /// plum and lilac, shake S4 to S6 and hit-stop H2 to H3 with <c>miss</c>; a small bonus chip shows what lost health added.
     /// </summary>
     public sealed class Lastx : AbilityFx
     {
         public override string Kind => "lastx";
-        // colours, the blade spot and the cut angle live in LastxTuning
         float miss;
+        int cuts;
 
         // the team's hp does not change during the cine, so this matches the rules' miss
         static float Miss(CineShot s)
@@ -30,27 +31,26 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<LastxTuning>.I;
             miss = Miss(s);
-            // the dark: a screen dim that deepens with miss, lifting after the cut
-            s.Own(s.S.Sprite(FxLayer.CineBack, null, s.S.size / 2, s.S.size * u.dimScale, new Color(0, 0, 0, 0), FxMat.Alpha(), 9f, (it, p) =>
-            {
-                float a = u.darkMax * miss * Ease.OutQuad(s.Win(0.05f, 0.45f));
-                if (s.impacted) a *= 1 - Ease.Win(s.SinceImpact, 0.05f, 0.3f);
-                it.img.color = new Color(u.plum.r, u.plum.g, u.plum.b, a);
-            }, 0, true));
-            // fallen team sigils glow in the dark
+            cuts = LastxSig.CutCount(u, miss);
+            // the dusk falls as the band shuts, under the band and the cut
+            LastxSig.Dusk(s, u, miss);
+            // fallen team sigils glow in the dark, alpha blended so the names and hp on the card still read through
             var g = s.G;
-            if (g != null)
+            if (g != null && g.team != null)
                 for (int i = 0; i < g.team.Length; i++)
                 {
                     if (g.team[i].Hp > 0) continue;
                     var col = HeroesPalette.Glow(g.team[i].C); var at = HeroesFx.Card(i);
-                    s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Star), at, Vector2.one * u.sigilStart, Fx.Hdr(col, 0), FxMat.Add(u.sigilIntensity), 9f, (it, p) =>
+                    s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Star), at, Vector2.one * u.sigilStart, Fx.Hdr(col, 0), FxMat.Alpha(), 9f, (it, p) =>
                     {
                         float k = s.Win(0.15f, 0.45f) * (1 - s.Win(0.85f, 1.0f));
                         it.rt.sizeDelta = Vector2.one * (u.sigilSize + u.sigilPulse * Mathf.Sin(s.t * u.sigilPulseSpeed));
                         it.img.color = Fx.Hdr(col, u.sigilAlpha * k);
                     }, 0, true));
                 }
+            // the silver cuts, laid now and drawn on the timeline from drawStart
+            for (int i = 0; i < cuts; i++) LastxSig.Blade(s, u, i, miss);
+
             if (s.charImg == null) return;
             var host = s.charImg;
             // a blade glint that draws itself along the edge, longer the more the team has lost
@@ -69,26 +69,13 @@ namespace Heroes.Presentation.Abilities
         public override void Tick(CineShot s)
         {
             var u = Tuning<LastxTuning>.I;
-            if (s.impacted) return;   // every beat here is wind-up or release
+            if (s.impacted) return;   // every beat here is wind-up; the cuts draw and hold on their own ticks
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.plum, u.vignetteMix);
             if (s.charImg != null && s.At(0.3f, "gather"))
             {
                 var at = s.ToPlay(s.charImg, u.blade);
                 var m = Fx.Motes(u.lilac, u.steel); m.count = u.moteCount + Mathf.RoundToInt(u.moteCountGain * miss); m.inward = u.moteInward; m.orbit = u.moteOrbit; m.lifeMin = u.moteLifeMin; m.lifeMax = u.moteLifeMax; m.sizeMin = u.moteSizeMin; m.sizeMax = u.moteSizeMax;
                 s.Own(Fx.Emit(FxLayer.CineFront, at, m));
-            }
-            if (s.At(0.62f, "beat"))
-            {
-                // the silent beat: one hairline of light lies across the boss along the coming cut
-                var at = s.Boss;
-                s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), at, new Vector2(10, 3), Fx.Hdr(u.steel, 0), FxMat.Add(u.hairIntensity), 9f, (it, p) =>
-                {
-                    if (s.impacted) { it.img.color = Fx.Hdr(u.steel, 0); return; }
-                    float k = Ease.OutCubic(s.Win(0.66f, 0.86f));
-                    it.rt.localRotation = Quaternion.Euler(0, 0, u.cutAngle);
-                    it.rt.sizeDelta = new Vector2(u.hairLengthMin + (u.hairLength + u.hairLengthGain * miss) * k, u.hairThick);
-                    it.img.color = Fx.Hdr(u.steel, u.hairAlpha * k);
-                }, 0, true));
             }
         }
 
@@ -97,7 +84,8 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<LastxTuning>.I;
             if (sp.Has("miss")) miss = Mathf.Clamp01((float)sp.Num("miss"));
             var at = s.Boss;
-            var dir = new Vector2(Mathf.Cos(u.cutAngle * Mathf.Deg2Rad), Mathf.Sin(u.cutAngle * Mathf.Deg2Rad));
+            float ang = u.cuts != null && u.cuts.Length > 0 && u.cuts[0] != null ? u.cuts[0].angle : -16f;
+            var dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
 
             Fx.ImpactFrame(u.plum, at, u.lilac, s.BossTargets, miss > 0.4f ? 3 : 2, miss > 0.6f, kit: true);
             s.S.Shake(4 + Mathf.RoundToInt(2 * miss), dir);
@@ -105,38 +93,21 @@ namespace Heroes.Presentation.Abilities
             s.S.Punch(at, u.punchMin + u.punchGain * miss);
             s.S.PostPulse(0.7f + 0.5f * miss);
 
-            // the cut: a crescent swept across the boss, sized by miss, with a hard white core line
-            float wide = u.wideMin + u.wideGain * miss, tall = u.tallMin + u.tallGain * miss;
-            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at, new Vector2(wide, tall), Fx.Hdr(u.lilac, 0), FxMat.Add(u.crescentIntensity), u.crescentLife, (it, p) =>
-            {
-                float k = Ease.OutExpo(Mathf.Clamp01(p * 3f));
-                it.rt.localRotation = Quaternion.Euler(0, 0, u.cutAngle);
-                it.rt.sizeDelta = new Vector2(wide * (0.3f + 0.7f * k), tall);
-                it.rt.anchoredPosition = at + dir * (1 - k) * u.crescentSlide;
-                it.img.color = Fx.Hdr(Color.Lerp(u.steel, u.lilac, p), 1 - Ease.InQuad(p));
-            }, 0, true));
-            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), at, new Vector2(wide, u.coreThick), Fx.Hdr(u.steel, 1), FxMat.Add(u.coreIntensity), u.coreLife, (it, p) =>
-            {
-                it.rt.localRotation = Quaternion.Euler(0, 0, u.cutAngle);
-                it.rt.sizeDelta = new Vector2(wide * u.coreLengthScale, (u.coreThick + u.coreThickGain * miss) * (1 - p));
-                it.img.color = Fx.Hdr(u.steel, 1 - p);
-            }, 0, true));
-            Fx.Glow(FxLayer.Impact, at, u.lilac, u.glowSize + u.glowSizeGain * miss, u.glowLife, u.glowIntensity, 0, 0.08f);
-            var sparks = Fx.Sparks(u.steel, u.lilac); sparks.count = u.sparkCount + Mathf.RoundToInt(u.sparkCountGain * miss); sparks.angle = u.cutAngle; sparks.arc = u.sparkArc; sparks.speedMax = u.sparkSpeedMax; sparks.gravity = u.sparkGravity;
-            Fx.Emit(FxLayer.Impact, at, sparks);
-            var back = sparks.Clone(); back.angle = u.cutAngle + 180;
-            Fx.Emit(FxLayer.Impact, at, back);
+            // back to front: the plate (when there is one), the boss washed violet, the light of each cut, then the rays,
+            // and the dark patch under the big number last so the number keeps its contrast
+            LastxSig.Plate(s, u);
+            LastxSig.BossLit(s, u);
+            for (int i = 0; i < cuts; i++) LastxSig.Open(s, u, i, miss);
+            for (int i = 0; i < cuts; i++) LastxSig.Rays(s, u, i, miss);
+            LastxSig.Backing(s, u);
 
-            // result: the seam of light across the boss holds, then closes from both ends
-            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Spark), at, new Vector2(10, 10), Fx.Hdr(u.lilac, 0), FxMat.Add(u.seamIntensity), 9f, (it, p) =>
-            {
-                float since = s.SinceImpact;
-                float open = Ease.Win(since, 0.03f, 0.08f) * (1 - Ease.InCubic(Ease.Win(since, 0.18f, 0.42f)));
-                it.rt.localRotation = Quaternion.Euler(0, 0, u.cutAngle);
-                it.rt.sizeDelta = new Vector2((u.seamLength + u.seamLengthGain * miss) * open, u.seamThick + u.seamThickGain * miss);
-                it.img.color = Fx.Hdr(Color.Lerp(u.steel, u.lilac, 0.5f), open);
-            }, 0, true));
+            // lilac sparks and dark dusk shards thrown both ways along the first cut
+            var sparks = Fx.Sparks(u.sparkCore, u.sparkGlow); sparks.count = u.sparkCount + Mathf.RoundToInt(u.sparkCountGain * miss); sparks.angle = ang; sparks.arc = u.sparkArc; sparks.speedMax = u.sparkSpeedMax; sparks.gravity = u.sparkGravity; sparks.intensity = u.sparkIntensity;
+            Fx.Emit(FxLayer.Impact, at, sparks);
+            var back = sparks.Clone(); back.angle = ang + 180;
+            Fx.Emit(FxLayer.Impact, at, back);
             var chips = Fx.Shards(u.chipColour, u.lilac).Count(u.chipCount + Mathf.RoundToInt(u.chipCountGain * miss));
+            chips.speedMax = u.shardSpeedMax;
             Fx.Emit(FxLayer.Impact, at, chips);
 
             if (miss > 0.05f && s.fx != null && s.fx.Numbers != null && s.sp.Hit > 0)
@@ -144,7 +115,6 @@ namespace Heroes.Presentation.Abilities
                 double mul = (s.sp.Hit + s.sp.Pow * miss) / s.sp.Hit;
                 s.fx.Numbers.Pop("NIGHT CUT x" + mul.ToString("0.0"), at + u.chipOffset, u.lilac, u.chipSize, u.chipLife, u.chipRise, u.chipPop, FxLayer.Numbers, u.chipDelay);
             }
-            Fx.Flash(u.lilac, u.flashAlpha + u.flashGain * miss);
         }
     }
 }
