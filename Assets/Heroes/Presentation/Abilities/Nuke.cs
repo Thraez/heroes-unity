@@ -14,86 +14,85 @@ namespace Heroes.Presentation.Abilities
     public sealed class Nuke : AbilityFx
     {
         public override string Kind => "nuke";
-        static readonly Color Heat = new Color(1f, 0.353f, 0.102f);   // #ff5a1a
-        static readonly Color WhiteHot = new Color(1f, 0.93f, 0.8f);
-        static readonly Color Oxblood = new Color(0.353f, 0.102f, 0.078f); // #5a1a14
-        // the lantern on her shoulder, in the char image's local px (1000 x 1500 rect, centre origin)
-        static readonly Vector2 Lantern = new Vector2(-250, 400);
+        // colours (heat #ff5a1a, oxblood #5a1a14) and the lantern spot on her shoulder live in NukeTuning
         FxItem bolt, core;
 
         public override void Begin(CineShot s)
         {
+            var u = Tuning<NukeTuning>.I;
             // the kiln core: grows and throbs on the lantern, follows the band art
             if (s.charImg != null)
             {
                 var host = s.charImg;
-                core = s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * 10, Fx.Hdr(WhiteHot, 0), FxMat.Add(3.5f), 9f, (it, p) =>
+                core = s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * 10, Fx.Hdr(u.whiteHot, 0), FxMat.Add(u.coreIntensity), 9f, (it, p) =>
                 {
                     if (host == null) return;
-                    it.rt.anchoredPosition = s.ToPlay(host, Lantern);
+                    it.rt.anchoredPosition = s.ToPlay(host, u.lantern);
                     float grow = Ease.OutCubic(s.Win(0.12f, 0.58f));
-                    float throb = 1 + 0.12f * Mathf.Sin(s.t * 38f) * grow;
+                    float throb = 1 + u.throbDepth * Mathf.Sin(s.t * u.throbSpeed) * grow;
                     float fade = 1 - s.Win(0.6f, 0.68f);
-                    it.rt.sizeDelta = Vector2.one * (60 + 420 * grow) * throb;
-                    it.img.color = Fx.Hdr(Color.Lerp(Heat, WhiteHot, grow), fade * Mathf.Min(1, grow * 1.5f));
+                    it.rt.sizeDelta = Vector2.one * (u.coreSizeMin + u.coreSizeGain * grow) * throb;
+                    it.img.color = Fx.Hdr(Color.Lerp(u.heat, u.whiteHot, grow), fade * Mathf.Min(1, grow * u.coreAlphaRamp));
                 }, 0, true));
             }
         }
 
         public override void Tick(CineShot s)
         {
+            var u = Tuning<NukeTuning>.I;
             if (s.charImg != null && s.At(0.18f, "motes"))
             {
-                var at = s.ToPlay(s.charImg, Lantern);
-                var m = Fx.Motes(Heat, WhiteHot); m.count = 24; m.inward = 320; m.orbit = 260; m.lifeMin = 0.4f; m.lifeMax = 0.5f; m.sizeMin = 10; m.sizeMax = 20;
+                var at = s.ToPlay(s.charImg, u.lantern);
+                var m = Fx.Motes(u.heat, u.whiteHot); m.count = u.moteCount; m.inward = u.moteInward; m.orbit = u.moteOrbit; m.lifeMin = u.moteLifeMin; m.lifeMax = u.moteLifeMax; m.sizeMin = u.moteSizeMin; m.sizeMax = u.moteSizeMax;
                 s.Own(Fx.Emit(FxLayer.CineFront, at, m));
             }
-            if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, Heat * 0.6f, s.Win(0.15f, 0.5f));
+            if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.heat * u.vignetteMul, s.Win(0.15f, 0.5f));
 
             if (s.At(0.62f, "release"))
             {
                 // muzzle flare off the casting card, then one slow bolt to the boss
-                var from = s.CardTop + new Vector2(0, 20);
-                Fx.Glow(FxLayer.Impact, from, WhiteHot, 420, 0.22f, 4f);
-                Fx.Ring(FxLayer.Impact, from, Heat, 30, 200, 0.25f, 3f);
-                var spray = Fx.Sparks(Heat, WhiteHot); spray.count = 16; spray.angle = 90; spray.arc = 70; spray.gravity = 600;
+                var from = s.CardTop + u.muzzleOffset;
+                Fx.Glow(FxLayer.Impact, from, u.whiteHot, u.muzzleGlowSize, u.muzzleGlowLife, u.muzzleGlowIntensity);
+                Fx.Ring(FxLayer.Impact, from, u.heat, u.muzzleRingFrom, u.muzzleRingTo, u.muzzleRingLife, u.muzzleRingWidth);
+                var spray = Fx.Sparks(u.heat, u.whiteHot); spray.count = u.sprayCount; spray.angle = u.sprayAngle; spray.arc = u.sprayArc; spray.gravity = u.sprayGravity;
                 Fx.Emit(FxLayer.Impact, from, spray);
-                bolt = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss, WhiteHot, 0.27f, 150, 60, null, FxShape.Glow, 4.5f, 14, 0, true, true));
+                bolt = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss, u.whiteHot, u.boltLife, u.boltWidth, u.boltTrail, null, FxShape.Glow, u.boltIntensity, u.boltHead, 0, true, true));
                 s.S.Shake(2, Vector2.up);
             }
         }
 
         public override void Impact(CineShot s, GameEvent sp)
         {
+            var u = Tuning<NukeTuning>.I;
             if (bolt != null && bolt.Alive) Object.Destroy(bolt.go);
             var at = s.Boss;
-            Fx.ImpactFrame(Oxblood, at, WhiteHot, s.BossTargets, 2, kit: true);
+            Fx.ImpactFrame(u.oxblood, at, u.whiteHot, s.BossTargets, 2, kit: true);
             s.S.Shake(6, Vector2.up);
             s.S.HitStop(3);
-            s.S.Punch(at, 1.4f);
+            s.S.Punch(at, u.punch);
             s.S.PostPulse(1f);
 
-            Fx.Glow(FxLayer.Impact, at, WhiteHot, 900, 0.35f, 4f, 0, 0.08f);
-            Fx.Glow(FxLayer.Impact, at, Heat, 1300, 0.5f, 2.2f, 0, 0.1f);
+            Fx.Glow(FxLayer.Impact, at, u.whiteHot, u.whiteGlowSize, u.whiteGlowLife, u.whiteGlowIntensity, 0, 0.08f);
+            Fx.Glow(FxLayer.Impact, at, u.heat, u.heatGlowSize, u.heatGlowLife, u.heatGlowIntensity, 0, 0.1f);
             // ground shock ring (flattened) plus two round rings 60 ms apart
-            Fx.Ring(FxLayer.Impact, at + new Vector2(0, -170), Heat, 60, 700, 0.45f, 3f, false, 0, 0.3f);
-            Fx.Ring(FxLayer.Impact, at, WhiteHot, 50, 520, 0.35f, 3.5f);
-            Fx.Ring(FxLayer.Impact, at, Heat, 40, 440, 0.35f, 3f, true, 0.06f);
+            Fx.Ring(FxLayer.Impact, at + u.groundOffset, u.heat, u.groundFrom, u.groundTo, u.groundLife, u.groundWidth, false, 0, u.groundFlat);
+            Fx.Ring(FxLayer.Impact, at, u.whiteHot, u.whiteRingFrom, u.whiteRingTo, u.whiteRingLife, u.whiteRingWidth);
+            Fx.Ring(FxLayer.Impact, at, u.heat, u.heatRingFrom, u.heatRingTo, u.heatRingLife, u.heatRingWidth, true, 0.06f);
 
-            var sparks = Fx.Sparks(WhiteHot, Heat); sparks.count = 36; sparks.speedMax = 1700;
+            var sparks = Fx.Sparks(u.whiteHot, u.heat); sparks.count = u.sparkCount; sparks.speedMax = u.sparkSpeedMax;
             Fx.Emit(FxLayer.Impact, at, sparks);
-            var embers = Fx.Embers(Heat, WhiteHot); embers.count = 40; embers.radius = 160; embers.speedMax = 320;
+            var embers = Fx.Embers(u.heat, u.whiteHot); embers.count = u.emberCount; embers.radius = u.emberRadius; embers.speedMax = u.emberSpeedMax;
             Fx.Emit(FxLayer.Impact, at, embers);
-            var chips = Fx.Shards(new Color(0.25f, 0.1f, 0.06f), Heat).Count(14);
+            var chips = Fx.Shards(u.chipColour, u.heat).Count(u.chipCount);
             Fx.Emit(FxLayer.Impact, at, chips);
             // result: smoke rolls up off the boss
             s.S.After(0.1f, () =>
             {
-                var smoke = Fx.Smoke(new Color(0.16f, 0.1f, 0.09f, 0.75f)); smoke.count = 12; smoke.radius = 140; smoke.gravity = -260;
-                Fx.Emit(FxLayer.Impact, at + new Vector2(0, 40), smoke);
-                Fx.Emit(FxLayer.Impact, at, Fx.Embers(Heat, WhiteHot).Count(20));
+                var smoke = Fx.Smoke(u.smokeColour); smoke.count = u.smokeCount; smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity;
+                Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke);
+                Fx.Emit(FxLayer.Impact, at, Fx.Embers(u.heat, u.whiteHot).Count(u.smokeEmberCount));
             });
-            Fx.Flash(Heat, 0.35f);
+            Fx.Flash(u.heat, u.flashAlpha);
         }
     }
 }

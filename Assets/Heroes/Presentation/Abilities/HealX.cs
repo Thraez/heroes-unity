@@ -15,9 +15,7 @@ namespace Heroes.Presentation.Abilities
     public sealed class HealX : AbilityFx
     {
         public override string Kind => "healx";
-        static readonly Color Sea = new Color(0.18f, 0.62f, 1f);      // Tide core, a touch deeper
-        static readonly Color Foam = new Color(0.82f, 0.97f, 1f);
-        static readonly Color Mend = new Color(0.55f, 1f, 0.78f);     // heal green-aqua for the plus glyphs
+        // the Sea, Foam and Mend colours live in HealXTuning
         readonly List<int> cells = new List<int>();
         readonly List<FxItem> drops = new List<FxItem>();
         readonly List<FxItem> bolts = new List<FxItem>();
@@ -25,46 +23,48 @@ namespace Heroes.Presentation.Abilities
 
         public override void Begin(CineShot s)
         {
+            var u = Tuning<HealXTuning>.I;
             var g = s.G;
             for (int j = 0; j < g.gems.Length && j < 25; j++) if (g.gems[j] == s.c) cells.Add(j);
             n = cells.Count;
             for (int i = 0; i < cells.Count; i++)
             {
-                int j = cells[i]; var home = HeroesFx.Cell(j); float ph = i * 0.73f;
+                int j = cells[i]; var home = HeroesFx.Cell(j); float ph = i * u.phaseStep;
                 // a droplet that lifts off its gem from 0.12, bobs, and swells toward the cut
-                drops.Add(s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), home, Vector2.one * 10, Fx.Hdr(Foam, 0), FxMat.Add(3f), 9f, (it, p) =>
+                drops.Add(s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), home, Vector2.one * 10, Fx.Hdr(u.foam, 0), FxMat.Add(u.dropIntensity), 9f, (it, p) =>
                 {
                     float up = Ease.OutCubic(s.Win(0.12f + 0.02f * (j % 5), 0.45f));
-                    float bob = Mathf.Sin(s.t * 9f + ph) * 8f * up;
-                    float swell = 1 + 0.35f * s.Win(0.4f, 0.6f);
-                    it.rt.anchoredPosition = home + new Vector2(0, 46 * up + bob);
-                    it.rt.sizeDelta = Vector2.one * (30 + 60 * up) * swell;
+                    float bob = Mathf.Sin(s.t * u.bobSpeed + ph) * u.bobAmount * up;
+                    float swell = 1 + u.swellGain * s.Win(0.4f, 0.6f);
+                    it.rt.anchoredPosition = home + new Vector2(0, u.lift * up + bob);
+                    it.rt.sizeDelta = Vector2.one * (u.dropSizeMin + u.dropSizeGain * up) * swell;
                     float a = up * (s.t < 0.62f ? 1 : 0);
-                    it.img.color = Fx.Hdr(Color.Lerp(Sea, Foam, 0.5f + 0.5f * Mathf.Sin(s.t * 14f + ph)), a);
+                    it.img.color = Fx.Hdr(Color.Lerp(u.sea, u.foam, 0.5f + 0.5f * Mathf.Sin(s.t * u.colourSpeed + ph)), a);
                 }, 0, true)));
             }
         }
 
         public override void Tick(CineShot s)
         {
+            var u = Tuning<HealXTuning>.I;
             var g = s.G;
-            if (s.t >= 0.12f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, Sea * 0.45f, s.Win(0.12f, 0.45f));
+            if (s.t >= 0.12f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.sea * u.vignetteMul, s.Win(0.12f, 0.45f));
             if (s.At(0.14f, "lift"))
             {
                 // each gem gives a small splash as its droplet lifts
                 foreach (int j in cells)
                 {
                     var at = HeroesFx.Cell(j);
-                    s.Own(Fx.Ring(FxLayer.Impact, at, Foam, 20, 90, 0.35f, 2f, true));
-                    var sp = Fx.Glints(Foam, Sea); sp.count = 3; sp.sizeMin = 18; sp.sizeMax = 30;
+                    s.Own(Fx.Ring(FxLayer.Impact, at, u.foam, u.liftRingFrom, u.liftRingTo, u.liftRingLife, u.liftRingWidth, true));
+                    var sp = Fx.Glints(u.foam, u.sea); sp.count = u.liftGlintCount; sp.sizeMin = u.liftGlintMin; sp.sizeMax = u.liftGlintMax;
                     s.Own(Fx.Emit(FxLayer.Impact, at, sp));
                 }
             }
             if (s.At(0.3f, "hum") && n > 0)
             {
                 // the caster's card answers the board: a soft tide glow on it
-                s.Own(Fx.Glow(FxLayer.Impact, s.Card, Sea, 260, 0.6f, 1.8f, 0, 0.5f));
-                s.fx.CardGlow(s.slot, 0.6f);
+                s.Own(Fx.Glow(FxLayer.Impact, s.Card, u.sea, u.humGlowSize, u.humGlowLife, u.humGlowIntensity, 0, u.humGlowFade));
+                s.fx.CardGlow(s.slot, u.humCardGlow);
             }
 
             if (s.At(0.62f, "release"))
@@ -74,21 +74,22 @@ namespace Heroes.Presentation.Abilities
                 if (targets.Count == 0) targets.Add(s.slot);
                 for (int i = 0; i < cells.Count; i++)
                 {
-                    var from = HeroesFx.Cell(cells[i]) + new Vector2(0, 46);
+                    var from = HeroesFx.Cell(cells[i]) + u.boltFromOffset;
                     int tgt = targets[i % targets.Count];
-                    var to = HeroesFx.Card(tgt) + new Vector2(Fx.Rand(-50, 50), Fx.Rand(40, 140));
+                    var to = HeroesFx.Card(tgt) + new Vector2(Fx.Rand(-u.landX, u.landX), Fx.Rand(u.landYMin, u.landYMax));
                     // fast cut: all land together at the impact, so every bolt takes the same 0.26 s
-                    bolts.Add(s.Own(Fx.Bolt(FxLayer.Impact, from, to, Foam, 0.26f, 46, 140 + 30 * (i % 3), null, FxShape.Glow, 3f, 8, 0, true, true)));
+                    bolts.Add(s.Own(Fx.Bolt(FxLayer.Impact, from, to, u.foam, u.boltLife, u.boltWidth, u.boltTrail + u.boltTrailStep * (i % 3), null, FxShape.Glow, u.boltIntensity, u.boltHead, 0, true, true)));
                 }
                 // the boss gets a ripple ring off the cast
-                Fx.Ring(FxLayer.Impact, s.Boss, Foam, 40, 380, 0.4f, 2f, true);
-                Fx.Ring(FxLayer.Impact, s.Boss, Sea, 30, 300, 0.4f, 2f, true, 0.07f);
-                Fx.Glow(FxLayer.Impact, s.CardTop, Foam, 300, 0.2f, 3f);
+                Fx.Ring(FxLayer.Impact, s.Boss, u.foam, u.bossRingFrom, u.bossRingTo, u.bossRingLife, u.bossRingWidth, true);
+                Fx.Ring(FxLayer.Impact, s.Boss, u.sea, u.bossRing2From, u.bossRing2To, u.bossRingLife, u.bossRingWidth, true, 0.07f);
+                Fx.Glow(FxLayer.Impact, s.CardTop, u.foam, u.bossGlowSize, u.bossGlowLife, u.bossGlowIntensity);
             }
         }
 
         public override void Impact(CineShot s, GameEvent sp)
         {
+            var u = Tuning<HealXTuning>.I;
             foreach (var b in bolts) if (b != null && b.Alive) Object.Destroy(b.go);
             int count = sp != null ? sp.Int("n") : n;
             if (count <= 0) count = n;
@@ -96,11 +97,11 @@ namespace Heroes.Presentation.Abilities
 
             // a light Tide hit on the boss: blue fill frame of one beat, a splash ring and spray
             var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, Foam, s.BossTargets, 1, false, 0.6f, kit: true);
+            Fx.ImpactFrame(s.shadow, at, u.foam, s.BossTargets, 1, false, 0.6f, kit: true);
             s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.5f);
-            Fx.Glow(FxLayer.Impact, at, Foam, 520, 0.28f, 3f);
-            Fx.Ring(FxLayer.Impact, at, Sea, 40, 360, 0.35f, 2.5f);
-            var spray = Fx.Sparks(Foam, Sea); spray.count = 18; spray.gravity = 1400; spray.shape = FxShape.Dot; spray.stretch = true; spray.speedMax = 1000;
+            Fx.Glow(FxLayer.Impact, at, u.foam, u.hitGlowSize, u.hitGlowLife, u.hitGlowIntensity);
+            Fx.Ring(FxLayer.Impact, at, u.sea, u.hitRingFrom, u.hitRingTo, u.hitRingLife, u.hitRingWidth);
+            var spray = Fx.Sparks(u.foam, u.sea); spray.count = u.sprayCount; spray.gravity = u.sprayGravity; spray.shape = FxShape.Dot; spray.stretch = true; spray.speedMax = u.spraySpeedMax;
             Fx.Emit(FxLayer.Impact, at, spray);
 
             // the star: water lands on every standing card
@@ -109,22 +110,22 @@ namespace Heroes.Presentation.Abilities
             {
                 if (!KindsBKit.Standing(g, i)) continue;
                 var c = HeroesFx.Card(i); var top = HeroesFx.CardTop(i);
-                float d = 0.03f * Mathf.Abs(i - s.slot);   // ripple outward from the caster
-                Fx.Ring(FxLayer.Impact, c + new Vector2(0, 60), Foam, 30, 150 + 60 * k, 0.4f, 2.5f, false, d);
-                Fx.Ring(FxLayer.Impact, c + new Vector2(0, -170), Sea, 30, 160, 0.4f, 2f, true, d, 0.3f);
-                KindsBKit.Pillar(c + new Vector2(0, -200), Color.Lerp(Sea, Mend, 0.4f), 120 + 60 * k, 420 + 160 * k, 0.45f, 2.2f, d);
-                Fx.Glow(FxLayer.Impact, c, Mend, 300 + 120 * k, 0.4f, 1.8f, d, 0.2f);
-                var splash = Fx.Sparks(Foam, Sea); splash.count = 8 + Mathf.RoundToInt(10 * k); splash.angle = 90; splash.arc = 80; splash.speedMin = 300; splash.speedMax = 700;
-                splash.gravity = 1800; splash.shape = FxShape.Dot; splash.sizeMin = 8; splash.sizeMax = 16; splash.lifeMax = 0.6f;
+                float d = u.rippleStep * Mathf.Abs(i - s.slot);   // ripple outward from the caster
+                Fx.Ring(FxLayer.Impact, c + u.ringUpOffset, u.foam, u.ringUpFrom, u.ringUpTo + u.ringUpGain * k, u.ringUpLife, u.ringUpWidth, false, d);
+                Fx.Ring(FxLayer.Impact, c + u.ringDownOffset, u.sea, u.ringDownFrom, u.ringDownTo, u.ringDownLife, u.ringDownWidth, true, d, u.ringDownFlat);
+                KindsBKit.Pillar(c + u.pillarOffset, Color.Lerp(u.sea, u.mend, u.pillarMend), u.pillarWidth + u.pillarWidthGain * k, u.pillarHeight + u.pillarHeightGain * k, u.pillarLife, u.pillarIntensity, d);
+                Fx.Glow(FxLayer.Impact, c, u.mend, u.cardGlowSize + u.cardGlowGain * k, u.cardGlowLife, u.cardGlowIntensity, d, u.cardGlowFade);
+                var splash = Fx.Sparks(u.foam, u.sea); splash.count = u.splashCount + Mathf.RoundToInt(u.splashCountGain * k); splash.angle = u.splashAngle; splash.arc = u.splashArc; splash.speedMin = u.splashSpeedMin; splash.speedMax = u.splashSpeedMax;
+                splash.gravity = u.splashGravity; splash.shape = FxShape.Dot; splash.sizeMin = u.splashSizeMin; splash.sizeMax = u.splashSizeMax; splash.lifeMax = u.splashLifeMax;
                 Fx.Emit(FxLayer.Impact, top, splash);
-                var motes = Fx.Embers(Mend, Foam); motes.count = 6 + Mathf.RoundToInt(10 * k); motes.radius = 70; motes.gravity = -300; motes.lifeMin = 0.5f; motes.lifeMax = 0.8f;
+                var motes = Fx.Embers(u.mend, u.foam); motes.count = u.moteCount + Mathf.RoundToInt(u.moteCountGain * k); motes.radius = u.moteRadius; motes.gravity = u.moteGravity; motes.lifeMin = u.moteLifeMin; motes.lifeMax = u.moteLifeMax;
                 Fx.Emit(FxLayer.Impact, c, motes);
-                int plus = 1 + Mathf.RoundToInt(2 * k);
+                int plus = u.plusCount + Mathf.RoundToInt(u.plusCountGain * k);
                 for (int q = 0; q < plus; q++)
-                    KindsBKit.Plus(c + new Vector2(Fx.Rand(-50, 50), Fx.Rand(-40, 100)), Mend, 34 + 10 * k, 0.45f, 110, d + q * 0.06f);
-                s.fx.CardGlow(i, 0.5f);
+                    KindsBKit.Plus(c + new Vector2(Fx.Rand(-u.plusX, u.plusX), Fx.Rand(u.plusYMin, u.plusYMax)), u.mend, u.plusSize + u.plusSizeGain * k, u.plusLife, u.plusRise, d + q * u.plusStep);
+                s.fx.CardGlow(i, u.cardGlowLevel);
             }
-            Fx.Flash(Sea, 0.12f + 0.12f * k);
+            Fx.Flash(u.sea, u.flashAlpha + u.flashGain * k);
         }
 
         public override float ResultShotDelay => 0.18f;

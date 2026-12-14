@@ -1,0 +1,62 @@
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>Look numbers of CutinBeat.cs (the eyes close-up that opens a painted cutscene). Defaults are the values the code
+    /// used before part 8. The per-hero colour and eye table stays in code (it builds colours from hex text).</summary>
+    public sealed class CutinBeatTuning : TuningAsset
+    {
+        [Header("Band")]
+        [Tooltip("Slant of the band in radians (it rises to the right).")] public float angle = 0.13f;
+        [Tooltip("Band width as a multiple of the play width.")] public float widthScale = 1.7f;
+        [Tooltip("Band height as a multiple of the play height, at most.")] public float heightOfScreen = 0.3f;
+        [Tooltip("Band height as a multiple of the play width, at most.")] public float heightOfWidth = 0.62f;
+        [Tooltip("Band centre height as a share of the play height from the bottom.")] [Range(0, 1)] public float centreY = 0.6f;
+        [Tooltip("Size of the dim behind the band as a multiple of the screen.")] public float dimScale = 1.3f;
+        [Tooltip("Peak alpha of the black dim.")] [Range(0, 1)] public float dimAlpha = 0.5f;
+        [Tooltip("Seconds the dim and the group live in timeline time.")] public float life = 0.4f;
+
+        [Header("Focus lines")]
+        public int lines = 22;
+        public float linesAlpha = 0.35f;
+        public float linesRadiusIn = 300;
+        public float linesRadiusOut = 1300;
+        public float linesWidth = 2f;
+
+        [Header("Plate framing")]
+        [Tooltip("Plate zoom at the start of the hold.")] public float zoomStart = 1.04f;
+        [Tooltip("Extra zoom gained over the hold.")] public float zoomGain = 0.07f;
+        [Tooltip("Sideways drift over the hold, in phone pixels.")] public float driftPx = 6;
+        [Tooltip("Alpha of the colour smear while the band snaps in.")] public float smearAlpha = 0.35f;
+        [Tooltip("How far the smear slides, as a share of the play width.")] public float smearSlide = 0.5f;
+
+        [Header("Frame")]
+        [Tooltip("Colour edge thickness, phone pixels.")] public float edgePx = 5;
+        [Tooltip("White line thickness, phone pixels.")] public float linePx = 1.5f;
+
+        [Header("Motes")]
+        public int moteCount = 18;
+        public float moteMat = 1.5f;
+        public float moteAlpha = 0.8f;
+        [Tooltip("Sideways spread of the motes as a multiple of the play width.")] public float moteSpread = 1.3f;
+        [Tooltip("Sideways wobble, phone pixels.")] public float moteWobblePx = 8;
+        [Tooltip("Smallest mote radius, phone pixels.")] public float moteMinPx = 2;
+        [Tooltip("Extra random mote radius, phone pixels.")] public float moteRangePx = 4;
+
+        [Header("Eye glints")]
+        [Tooltip("Seconds the glint lasts.")] public float glintLife = 0.16f;
+        [Tooltip("Smallest glint radius as a share of the play width.")] public float glintMin = 0.05f;
+        [Tooltip("Extra glint radius at the peak as a share of the play width.")] public float glintGain = 0.09f;
+        public float glowMat = 2f;
+        public float starMat = 2.5f;
+        public float coreMat = 3f;
+        public float glowScale = 1.4f;
+        public float starScale = 2f;
+        public float coreScale = 0.9f;
+
+        [Header("Heroes with no table entry")]
+        [Tooltip("The point framed on the band, as a share of the plate (y from the top).")] public Vector2 fallbackEye = new Vector2(0.5f, 0.4f);
+        public Vector2 fallbackEyeLeft = new Vector2(0.38f, 0.4f);
+        public Vector2 fallbackEyeRight = new Vector2(0.62f, 0.4f);
+    }
+}

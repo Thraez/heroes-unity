@@ -17,8 +17,7 @@ namespace Heroes.Presentation
     {
         public const float In = 0f, Out = 0.3f, Snap = 0.04f, Glint = 0.17f, ShotStart = 0.27f;
         const float K = 1080f / 390f;
-        const float Angle = 0.13f * Mathf.Rad2Deg;   // the band rises to the right
-        static readonly Vector2 Size = new Vector2(1080, 2400);
+                static readonly Vector2 Size = new Vector2(1080, 2400);
 
         /// <summary>Per-hero look and landmarks. eye is the point framed on the band, eyes get a glint (fractions of the plate, y from the top).</summary>
         public sealed class Look
@@ -48,7 +47,8 @@ namespace Heroes.Presentation
         public static Look LookFor(CineShot s)
         {
             if (Table.TryGetValue(HeroArtLibrary.Slug(s.hero.Name), out var l)) return l;
-            return new Look { col = s.core, hot = s.glow, deep = s.shadow, motes = new[] { s.glow, s.core, Color.white }, eye = new Vector2(0.5f, 0.4f), eyes = new[] { new Vector2(0.38f, 0.4f), new Vector2(0.62f, 0.4f) } };
+            var u = Tuning<CutinBeatTuning>.I;
+            return new Look { col = s.core, hot = s.glow, deep = s.shadow, motes = new[] { s.glow, s.core, Color.white }, eye = u.fallbackEye, eyes = new[] { u.fallbackEyeLeft, u.fallbackEyeRight } };
         }
 
         public static bool Has(CineShot s) => s.art != null && s.art.cutin != null;
@@ -78,20 +78,22 @@ namespace Heroes.Presentation
         public static void Build(CineShot s)
         {
             if (!Has(s)) return;
+            var u = Tuning<CutinBeatTuning>.I;
+            float Angle = u.angle * Mathf.Rad2Deg;   // the band rises to the right
             var S = s.S; var look = LookFor(s); var sprite = s.art.cutin;
-            float W = Size.x, bw = W * 1.7f, bh = Mathf.Min(Size.y * 0.3f, W * 0.62f);
-            var centre = new Vector2(W / 2, Size.y * 0.6f);   // 40% down from the top
+            float W = Size.x, bw = W * u.widthScale, bh = Mathf.Min(Size.y * u.heightOfScreen, W * u.heightOfWidth);
+            var centre = new Vector2(W / 2, Size.y * u.centreY);   // 40% down from the top
 
             float Ein(float t) => Ease.OutCubic(Mathf.Clamp01((t - In) / Snap));
             float Eout(float t) => Ease.InCubic(Mathf.Clamp01((t - (Out - Snap)) / Snap));
 
             // black dim behind it
-            s.Own(S.Sprite(FxLayer.CineBack, null, S.size / 2, S.size * 1.3f, new Color(0, 0, 0, 0), null, s.Real(0, 0.4f), (it, p) =>
-                it.img.color = new Color(0, 0, 0, 0.5f * Ein(s.t) * (1 - Eout(s.t))), 0, true));
+            s.Own(S.Sprite(FxLayer.CineBack, null, S.size / 2, S.size * u.dimScale, new Color(0, 0, 0, 0), null, s.Real(0, u.life), (it, p) =>
+                it.img.color = new Color(0, 0, 0, u.dimAlpha * Ein(s.t) * (1 - Eout(s.t))), 0, true));
             // thin focus lines on the eyes, pulsing with the beat
-            s.Own(Fx.SpeedLines(FxLayer.CineBack, centre, Fx.Hdr(look.hot, 0.35f), 22, s.Real(In, Out), 300, 1300, 2f));
+            s.Own(Fx.SpeedLines(FxLayer.CineBack, centre, Fx.Hdr(look.hot, u.linesAlpha), u.lines, s.Real(In, Out), u.linesRadiusIn, u.linesRadiusOut, u.linesWidth));
 
-            var root = s.Own(S.Group(FxLayer.CineMid, centre, s.Real(0, 0.4f), null, 0, true));
+            var root = s.Own(S.Group(FxLayer.CineMid, centre, s.Real(0, u.life), null, 0, true));
             root.rt.localRotation = Quaternion.Euler(0, 0, Angle);
 
             Image Add(Transform parent, string name, Sprite sp, Vector2 size, Color col, Material mat)
@@ -115,20 +117,20 @@ namespace Heroes.Presentation
             var prt = plate.rectTransform; prt.pivot = new Vector2(0, 1);
             Add(band, "Shade", Gradient(), new Vector2(bw, bh), look.deep, null);
 
-            const int Motes = 18;
+            int Motes = u.moteCount;
             var motes = new Image[Motes];
-            for (int i = 0; i < Motes; i++) motes[i] = Add(band, "Mote", FxTex.Get(FxShape.Glow), Vector2.zero, Color.clear, FxMat.Add(1.5f));
+            for (int i = 0; i < Motes; i++) motes[i] = Add(band, "Mote", FxTex.Get(FxShape.Glow), Vector2.zero, Color.clear, FxMat.Add(u.moteMat));
             var glints = new List<Image[]>();
             foreach (var _ in look.eyes)
                 glints.Add(new[]
                 {
-                    Add(band, "GlintGlow", FxTex.Get(FxShape.Glow), Vector2.zero, Color.clear, FxMat.Add(2f)),
-                    Add(band, "GlintStar", FxTex.Get(FxShape.Star), Vector2.zero, Color.clear, FxMat.Add(2.5f)),
-                    Add(band, "GlintCore", FxTex.Get(FxShape.Star), Vector2.zero, Color.clear, FxMat.Add(3f)),
+                    Add(band, "GlintGlow", FxTex.Get(FxShape.Glow), Vector2.zero, Color.clear, FxMat.Add(u.glowMat)),
+                    Add(band, "GlintStar", FxTex.Get(FxShape.Star), Vector2.zero, Color.clear, FxMat.Add(u.starMat)),
+                    Add(band, "GlintCore", FxTex.Get(FxShape.Star), Vector2.zero, Color.clear, FxMat.Add(u.coreMat)),
                 });
 
             // frame: 5 px band colour on the long edges with a 1.5 px white line just inside (unmasked)
-            float bd = 5 * K, wl = 1.5f * K;
+            float bd = u.edgePx * K, wl = u.linePx * K;
             var strips = new[]
             {
                 Add(root.rt, "EdgeT", null, new Vector2(bw, bd), look.col, null), Add(root.rt, "EdgeB", null, new Vector2(bw, bd), look.col, null),
@@ -143,34 +145,34 @@ namespace Heroes.Presentation
                 float hold = Mathf.Clamp01((T - In - Snap) / (Out - In - 2 * Snap));
                 float shift = (1 - ein) * -bw + eout * bw;
                 it.rt.anchoredPosition = centre + new Vector2(shift, 0);
-                smear.rectTransform.anchoredPosition = new Vector2(-W * 0.5f * (1 - ein), 0);
-                smear.color = Fx.Hdr(look.col, ein < 1 ? 0.35f : 0);
+                smear.rectTransform.anchoredPosition = new Vector2(-W * u.smearSlide * (1 - ein), 0);
+                smear.color = Fx.Hdr(look.col, ein < 1 ? u.smearAlpha : 0);
 
                 // cover-fit the plate, framed so the eye sits on the band centre where the plate allows
-                float k = Mathf.Max(bw / iw, bh / ih) * (1.04f + 0.07f * hold), dw = iw * k, dh = ih * k;
-                float dx = Mathf.Min(-bw / 2, Mathf.Max(bw / 2 - dw, -dw * look.eye.x)) - 6 * K * hold;
+                float k = Mathf.Max(bw / iw, bh / ih) * (u.zoomStart + u.zoomGain * hold), dw = iw * k, dh = ih * k;
+                float dx = Mathf.Min(-bw / 2, Mathf.Max(bw / 2 - dw, -dw * look.eye.x)) - u.driftPx * K * hold;
                 float dyTop = Mathf.Min(-bh / 2, Mathf.Max(bh / 2 - dh, -dh * look.eye.y));   // y down from the band centre, as in the HTML
                 prt.sizeDelta = new Vector2(dw, dh); prt.anchoredPosition = new Vector2(dx, -dyTop);
 
                 for (int i = 0; i < Motes; i++)
                 {
                     float life = (T * (0.35f + 0.3f * Rnd(i + 950)) + Rnd(i + 960)) % 1f;
-                    float x = (Rnd(i + 970) - 0.5f) * W * 1.3f + Mathf.Sin(T * 2 + i) * 8 * K, y = -bh / 2 + life * bh, r = (2 + 4 * Rnd(i + 980)) * K;
+                    float x = (Rnd(i + 970) - 0.5f) * W * u.moteSpread + Mathf.Sin(T * 2 + i) * u.moteWobblePx * K, y = -bh / 2 + life * bh, r = (u.moteMinPx + u.moteRangePx * Rnd(i + 980)) * K;
                     motes[i].rectTransform.anchoredPosition = new Vector2(x, y); motes[i].rectTransform.sizeDelta = Vector2.one * r * 4;
-                    motes[i].color = Fx.Hdr(look.motes[i % 3], 0.8f * Mathf.Sin(Mathf.PI * life));
+                    motes[i].color = Fx.Hdr(look.motes[i % 3], u.moteAlpha * Mathf.Sin(Mathf.PI * life));
                 }
 
-                float gk = (T - Glint) / 0.16f;
+                float gk = (T - Glint) / u.glintLife;
                 for (int e = 0; e < look.eyes.Length; e++)
                 {
                     bool on = gk > 0 && gk < 1;
                     var g = glints[e]; foreach (var im in g) im.enabled = on;
                     if (!on) continue;
-                    float a = Mathf.Sin(Mathf.PI * gk), r = W * 0.05f + W * 0.09f * a;
+                    float a = Mathf.Sin(Mathf.PI * gk), r = W * u.glintMin + W * u.glintGain * a;
                     var at = new Vector2(dx + dw * look.eyes[e].x, -(dyTop + dh * look.eyes[e].y));
-                    Place(g[0], at, r * 1.4f, Fx.Hdr(look.hot, a));
-                    Place(g[1], at, r * 2f, Fx.Hdr(look.hot, a));
-                    Place(g[2], at, r * 0.9f, Fx.Hdr(Color.white, a));
+                    Place(g[0], at, r * u.glowScale, Fx.Hdr(look.hot, a));
+                    Place(g[1], at, r * u.starScale, Fx.Hdr(look.hot, a));
+                    Place(g[2], at, r * u.coreScale, Fx.Hdr(Color.white, a));
                 }
             };
         }

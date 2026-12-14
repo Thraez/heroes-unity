@@ -34,9 +34,10 @@ namespace Heroes.Presentation.Abilities
         public static FxItem Plus(Vector2 at, Color col, float size, float life = 0.45f, float rise = 90, float delay = 0, float intensity = 2.5f, bool real = false)
         {
             var S = FxStage.I; if (S == null) return null;
+            var u = Tuning<KindsBKitTuning>.I;
             var g = S.Group(FxLayer.Impact, at, life, null, delay, real);
-            var h = Child(g.rt, null, Vector2.zero, new Vector2(size, size * 0.3f), Fx.Hdr(col, 0), FxMat.Add(intensity));
-            var v = Child(g.rt, null, Vector2.zero, new Vector2(size * 0.3f, size), Fx.Hdr(col, 0), FxMat.Add(intensity));
+            var h = Child(g.rt, null, Vector2.zero, new Vector2(size, size * u.plusThickness), Fx.Hdr(col, 0), FxMat.Add(intensity));
+            var v = Child(g.rt, null, Vector2.zero, new Vector2(size * u.plusThickness, size), Fx.Hdr(col, 0), FxMat.Add(intensity));
             g.tick = (it, p) =>
             {
                 float pop = Ease.OutBack(Ease.Win(p, 0, 0.25f), 2.2f);
@@ -52,10 +53,11 @@ namespace Heroes.Presentation.Abilities
         public static FxItem Pillar(Vector2 foot, Color col, float w, float h, float life = 0.4f, float intensity = 2.5f, float delay = 0, bool real = false)
         {
             var S = FxStage.I; if (S == null) return null;
-            return S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), foot, new Vector2(w, 10), Fx.Hdr(col, 0), FxMat.Add(intensity), life, (it, p) =>
+            var u = Tuning<KindsBKitTuning>.I;
+            return S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), foot, new Vector2(w, u.pillarStartHeight), Fx.Hdr(col, 0), FxMat.Add(intensity), life, (it, p) =>
             {
                 float grow = Ease.OutCubic(Ease.Win(p, 0, 0.35f));
-                float thin = 1 - 0.7f * Ease.InQuad(Ease.Win(p, 0.4f, 1));
+                float thin = 1 - u.pillarThin * Ease.InQuad(Ease.Win(p, 0.4f, 1));
                 it.rt.sizeDelta = new Vector2(w * thin, h * grow);
                 it.rt.anchoredPosition = foot + Vector2.up * h * grow * 0.5f;
                 it.img.color = Fx.Hdr(col, col.a * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
@@ -66,6 +68,7 @@ namespace Heroes.Presentation.Abilities
         public static FxItem CardFrame(int slot, Color col, float life = 0.45f, float intensity = 3f, float thick = 8, float delay = 0, bool real = true)
         {
             var S = FxStage.I; if (S == null) return null;
+            var u = Tuning<KindsBKitTuning>.I;
             var c = HeroesFx.Card(slot); var sz = CardSize;
             var g = S.Group(FxLayer.Impact, c, life, null, delay, real);
             var bars = new[]
@@ -78,7 +81,7 @@ namespace Heroes.Presentation.Abilities
             g.tick = (it, p) =>
             {
                 float a = Ease.Bump(p, 0.15f);
-                it.rt.localScale = Vector3.one * (1 + 0.06f * (1 - Ease.OutCubic(p)));
+                it.rt.localScale = Vector3.one * (1 + u.frameFlare * (1 - Ease.OutCubic(p)));
                 foreach (var b in bars) b.color = Fx.Hdr(col, col.a * a);
             };
             return g;
