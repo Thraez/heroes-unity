@@ -57,9 +57,10 @@ namespace Heroes.Presentation
                 Fx.Ring(FxLayer.BoardFx, mid, Color.white, 40, 340, 0.28f, 3.5f, true);
                 var burst = Fx.Sparks(Color.white, glow).Count(40); burst.radius = 90; burst.speedMin = 700; burst.speedMax = 1600; burst.lifeMin = 0.35f; burst.lifeMax = 0.7f;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
-                S.Shake(1); S.PostPulse(0.2f);
+                S.Shake(1); S.HitStop(1); S.PostPulse(0.2f);
             }
 
+            if (chain >= 3) S.HitStop(1);
             if (chain >= 2)
             {
                 // cascade: a ring per step and a streak toward the colour's hero; brighter and longer as the chain climbs
@@ -158,6 +159,7 @@ namespace Heroes.Presentation
                         Fx.Ring(FxLayer.BoardFx, p, col, 40, 200, 0.26f, 3f);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), col, 74);
                         S.Shake(2); S.HitStop(1);
+                        Stamp(fx, p, "Blast!", col);
                         break;
                     }
                 case 3:
@@ -169,7 +171,9 @@ namespace Heroes.Presentation
                         Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2(BoardR - BoardL + 80, 620), true, col);
                         Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(620, BoardT - BoardB + 80), false, col);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), Color.Lerp(col, Color.white, 0.3f), 120);
-                        S.Shake(3); S.HitStop(2); S.PostPulse(0.35f);
+                        S.Shake(4); S.HitStop(2); S.PostPulse(0.35f);
+                        Frame(fx, p, col, 1);
+                        Stamp(fx, p, "Wide blast!", col);
                         break;
                     }
                 case 2:
@@ -185,7 +189,8 @@ namespace Heroes.Presentation
                             var hue = Color.HSVToRGB(Mathf.Repeat(i / (float)Mathf.Max(1, count) + 0.05f, 1), 0.4f, 1f);
                             Fx.Bolt(FxLayer.Travel, p, to, Color.Lerp(hue, kg, 0.3f), t, 42, 0, null, FxShape.Star, 3f, 5, 0, false);
                         }
-                        S.Shake(2); S.HitStop(1);
+                        S.Shake(3); S.HitStop(2);
+                        Stamp(fx, p, "Prism!", kg);
                         break;
                     }
                 case 4:
@@ -198,7 +203,9 @@ namespace Heroes.Presentation
                         for (int r = 0; r < 3; r++) Fx.Ring(FxLayer.BoardFx, p, Color.HSVToRGB(r / 3f + 0.1f, 0.5f, 1f), 60, 900 + 150 * r, 0.45f, 2.4f, true, 0.03f + r * 0.04f);
                         var burst = Fx.Glints(Color.white, new Color(0.85f, 0.9f, 1f)).Count(14); burst.radius = 300; burst.speedMax = 260;
                         Fx.Emit(FxLayer.BoardFx, p, burst);
-                        S.Shake(4); S.HitStop(2); S.PostPulse(0.6f);
+                        S.Shake(5); S.HitStop(4); S.PostPulse(0.6f);
+                        Frame(fx, p, Color.white, 2);
+                        Stamp(fx, p, "Board clear!", Color.white);
                         break;
                     }
             }
@@ -215,6 +222,18 @@ namespace Heroes.Presentation
                 int sparks = kind == 4 ? 0 : (i & 1) == 0 ? 6 : 0;
                 Pop(S, j, kc, delay, 0.5f, sparks, 0.4f, tint);
             }
+        }
+
+        /// <summary>An impact frame for a heavy blast (HTML fxImpactFrame n 1 or 2), stroked in the blast colour.</summary>
+        static void Frame(HeroesFx fx, Vector2 p, Color stroke, int frames)
+        {
+            Fx.ImpactFrame(new Color(0.16f, 0.06f, 0.03f), p, stroke, fx.Boss.View != null ? fx.Boss.View.Targets : null, frames);
+        }
+
+        /// <summary>The blast's name stamped over its origin (HTML text "Blast!", "Wide blast!", "Prism!", "Board clear!").</summary>
+        static void Stamp(HeroesFx fx, Vector2 p, string text, Color edge)
+        {
+            fx.Numbers.Stamp(text, p + new Vector2(0, 70), Color.white, text == "Board clear!" ? 64 : 48, 0.9f, Color.Lerp(edge, Color.black, 0.45f));
         }
 
         /// <summary>Distance from p to the board edge in direction a*90 degrees (0 right, 1 up, 2 left, 3 down).</summary>

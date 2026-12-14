@@ -73,7 +73,7 @@ namespace Heroes.Presentation
                 if (swapT[j] < 99) swapT[j] += dt;
                 if (bornT[j] < 99) bornT[j] += dt;
             }
-            var g = fx.G;
+            SnapPieces();
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
         }
 
@@ -241,13 +241,169 @@ namespace Heroes.Presentation
             }, FxShape.Flake, 3f, 6, Mathf.Max(0, delay - travel), true, true);
         }
 
+        // ------------------------------------------------------------------ boss pieces
+
+        static Color PieceColour(string k)
+        {
+            switch (k)
+            {
+                case "spike": return new Color(1f, 0.3f, 0.3f);
+                case "shell": return new Color(0.95f, 0.82f, 0.5f);
+                case "lock": return new Color(0.7f, 0.82f, 1f);
+                case "eye": return new Color(0.82f, 0.5f, 1f);
+                default: return Color.white;
+            }
+        }
+
+        /// <summary>
+        /// Boss piece events, one look per op (HTML fxA_place, fxA_boom and the piece ops at 299 to 304, 583, 731):
+        /// place settles in, boom runs a spear up the column, dent and crack break the shell, clear lifts an eye or a lock,
+        /// defuse snuffs a spike, free rings every shell and lock that was on the board.
+        /// </summary>
         public void Piece(GameEvent e)
         {
-            int j = e.Int("j"); if (j < 0 || j >= 25) return;
             string op = e.Str("op");
-            var col = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
-            if (op == "boom") { Fx.Glow(FxLayer.Impact, HeroesFx.Cell(j), col, 400, 0.3f, 3f); S.Shake(3); }
-            else Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(j), col, 30, 150, 0.3f, 2.5f);
+            if (op == "free") { PieceFree(); return; }
+            int j = e.Int("j"); if (j < 0 || j >= 25) return;
+            string k = e.Str("k");
+            var at = HeroesFx.Cell(j);
+            var accent = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
+            var col = k == "" ? accent : PieceColour(k);
+            switch (op)
+            {
+                case "place":
+                    {
+                        // the outline settles in from 140 percent, a ring closes on it and a few glints mark the arrival
+                        Fx.Ring(FxLayer.BoardFx, at, col, 170, 50, 0.26f, 3f);
+                        Fx.Glow(FxLayer.BoardFx, at, Color.Lerp(col, accent, 0.4f), 260, 0.28f, 2.6f);
+                        S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, new Vector2(176, 176), Fx.Hdr(col, 0), FxMat.Add(2.4f), 0.14f, (it, p) =>
+                        {
+                            it.rt.localScale = Vector3.one * Mathf.Lerp(1.4f, 1f, Ease.OutCubic(p));
+                            it.img.color = Fx.Hdr(col, 0.9f * (1 - Ease.InQuad(p)));
+                        });
+                        var b = Fx.Glints(col, Color.white).Count(6); b.radius = 50; b.speedMax = 220;
+                        Fx.Emit(FxLayer.BoardFx, at, b);
+                        break;
+                    }
+                case "boom": SpikeBoom(j, e.Int("slot"), col); break;
+                case "dent":
+                    {
+                        Fx.Ring(FxLayer.BoardFx, at, col, 40, 130, 0.2f, 2.4f, true);
+                        var b = Fx.Shards(col, Color.white).Count(5); b.sizeMin = 8; b.sizeMax = 16;
+                        Fx.Emit(FxLayer.BoardFx, at, b);
+                        S.Shake(1);
+                        break;
+                    }
+                case "crack":
+                    {
+                        // the shell splits: a white flash, a burst of shards and a charge mote to the hero it fed
+                        Fx.Glow(FxLayer.BoardFx, at, Color.white, 360, 0.2f, 3.4f, 0, 0.1f);
+                        Fx.Ring(FxLayer.BoardFx, at, col, 40, 260, 0.32f, 3f);
+                        var b = Fx.Shards(col, Color.white).Count(16); b.sizeMin = 12; b.sizeMax = 28; b.speedMax = 900;
+                        Fx.Emit(FxLayer.BoardFx, at, b);
+                        for (int a = 0; a < 3; a++)
+                        {
+                            float ang = (a * 120 + 30) * Mathf.Deg2Rad; var d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                            Streak(at - d * 20, at + d * 110, Color.white, 6, 0.16f);
+                        }
+                        S.Shake(1); S.HitStop(1);
+                        int slot = e.Int("slot");
+                        if (slot >= 0 && slot < 5) Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(slot), col, 0.28f, 50, 0, () => fx.CardGlow(slot, 0.5f), FxShape.Star, 3f, 6, 0.05f, true);
+                        break;
+                    }
+                case "clear":
+                    {
+                        // an eye closes and lifts away, a lock springs open; anything else just fades up
+                        var up = Fx.Glints(col, Color.white).Count(10); up.radius = 40; up.speedMax = 300;
+                        Fx.Emit(FxLayer.BoardFx, at, up);
+                        Fx.Glow(FxLayer.BoardFx, at, col, 320, 0.3f, 2.8f);
+                        if (k == "lock")
+                        {
+                            Fx.Ring(FxLayer.BoardFx, at, col, 30, 190, 0.28f, 2.6f, true);
+                            var b = Fx.Shards(col, Color.white).Count(8); b.sizeMin = 8; b.sizeMax = 18;
+                            Fx.Emit(FxLayer.BoardFx, at, b);
+                        }
+                        else Fx.Ring(FxLayer.BoardFx, at, col, 120, 40, 0.3f, 2.6f, true);
+                        break;
+                    }
+                case "defuse":
+                    {
+                        // the spike is snuffed: a cold ring closes on it, the red drains to white
+                        Fx.Ring(FxLayer.BoardFx, at, Color.white, 180, 30, 0.26f, 3f);
+                        Fx.Glow(FxLayer.BoardFx, at, new Color(0.7f, 1f, 0.8f), 300, 0.26f, 2.6f);
+                        var b = Fx.Sparks(Color.white, col).Count(10); b.speedMax = 500;
+                        Fx.Emit(FxLayer.BoardFx, at, b);
+                        fx.Numbers.Stamp("Defused", at + new Vector2(0, 80), new Color(0.75f, 1f, 0.85f), 40, 0.8f);
+                        break;
+                    }
+                default: Fx.Ring(FxLayer.BoardFx, at, col, 30, 150, 0.3f, 2.5f); break;
+            }
+        }
+
+        /// <summary>Every shell and lock the free event clears: the last frame's snapshot, since the rules have already removed them.</summary>
+        void PieceFree()
+        {
+            for (int j = 0; j < 25; j++)
+            {
+                var k = prevPiece[j]; if (k != "shell" && k != "lock") continue;
+                var col = PieceColour(k); var at = HeroesFx.Cell(j); float d = (j % 5 + j / 5) * 0.02f;
+                Fx.Ring(FxLayer.BoardFx, at, col, 40, 190, 0.3f, 2.6f, false, d);
+                Fx.Glow(FxLayer.BoardFx, at, col, 260, 0.25f, 2.4f, d);
+            }
+        }
+
+        readonly string[] prevPiece = new string[25];
+
+        void SnapPieces()
+        {
+            var g = fx.G; var arr = g != null ? g.piece : null;
+            for (int j = 0; j < 25; j++) prevPiece[j] = arr != null && j < arr.Length && arr[j] != null ? arr[j].K : null;
+        }
+
+        /// <summary>
+        /// Spike boom (HTML fxA_boom): the spike flares for 100 ms, a jagged red spear runs up the column to the hero's
+        /// card, and an impact frame lands as it hits (S3, H2, one impact frame).
+        /// </summary>
+        void SpikeBoom(int j, int slot, Color col)
+        {
+            var at = HeroesFx.Cell(j);
+            if (slot < 0 || slot >= 5) slot = j % 5;
+            var top = HeroesFx.CardTop(slot);
+            Fx.Glow(FxLayer.Impact, at, col, 400, 0.3f, 3f, 0, 0.3f);
+            Fx.Glow(FxLayer.Impact, at, Color.white, 150, 0.14f, 4f);
+            const int n = 14; const float flare = 0.1f, run = 0.12f;
+            var pts = new Vector2[n + 1];
+            for (int i = 0; i <= n; i++)
+            {
+                float f = i / (float)n;
+                float zig = i == 0 || i == n ? 0 : (i % 2 == 1 ? 1 : -1) * 22f;
+                pts[i] = new Vector2(at.x + zig, Mathf.Lerp(at.y, top.y, f));
+            }
+            for (int i = 0; i < n; i++)
+                Streak(pts[i], pts[i + 1], col, 18, 0.2f, flare + run * i / n, true);
+            S.After(flare, () =>
+            {
+                Fx.ImpactFrame(new Color(0.18f, 0.03f, 0.03f), top, col, fx.Boss.View != null ? fx.Boss.View.Targets : null, 1);
+                Fx.Ring(FxLayer.Impact, top, col, 30, 220, 0.3f, 3f);
+                var b = Fx.Sparks(col, Color.white).Count(14); b.speedMax = 900;
+                Fx.Emit(FxLayer.Impact, top, b);
+                fx.CardGlow(slot, 0.8f);
+                S.Shake(3); S.HitStop(2);
+            }, true);
+        }
+
+        /// <summary>A straight bolt segment from a to b: a wide soft stroke over a thin white core that fades out.</summary>
+        void Streak(Vector2 a, Vector2 b, Color col, float width, float life, float delay = 0, bool core = true)
+        {
+            var d = b - a; float len = d.magnitude; if (len < 1f) return;
+            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            for (int layer = 0; layer < (core ? 2 : 1); layer++)
+            {
+                bool white = layer == 1;
+                var it = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), a, new Vector2(len + 8, white ? width * 0.3f : width), Fx.Hdr(col, 0), FxMat.Add(white ? 3.5f : 2.4f), life, (q, p) =>
+                    q.img.color = Fx.Hdr(white ? Color.white : col, 1 - Ease.InQuad(p)), delay);
+                it.rt.pivot = new Vector2(0, 0.5f); it.rt.localRotation = Quaternion.Euler(0, 0, ang);
+            }
         }
     }
 }

@@ -48,6 +48,8 @@ namespace Heroes.Presentation
         public bool impacted; public GameEvent special; public float impactAt;
         /// <summary>A Lab preview: no rules cine behind it, the director fires the impact itself.</summary>
         public bool preview;
+        /// <summary>A Lab finisher preview: the nuke shot with the team-up finisher stamp at the hit (HTML cdStartTest 'finisher').</summary>
+        public bool finisher;
         /// <summary>Full mode: the timeline is stretched over the 2.4 s cutscene clock (fast effects off).</summary>
         public bool full;
         /// <summary>The cutscene clock in real seconds (HTML cdTime): equals <see cref="t"/> in fast mode.</summary>
@@ -130,7 +132,12 @@ namespace Heroes.Presentation
         FxStage S => fx.S;
         public CineShot Shot => shot;
         /// <summary>True while a cutscene is on screen (its rules window has not ended).</summary>
-        public bool Active => shot != null && shot.t < Data.Cine;
+        public bool Active => (shot != null && shot.t < Data.Cine) || (hold != null && hold.preview) || queue.Count > 0;
+
+        // preview queue (HTML CDQ): kinds waiting to play one after another
+        readonly Queue<string> queue = new Queue<string>();
+        /// <summary>Kinds PreviewAll plays: every hero kind in the HTML's order, the boss-only kinds, then the finisher.</summary>
+        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "finisher" };
 
         // ------------------------------------------------------------------ rules hold (HTML cdSync, cdHold, cdTick, cdTime)
 
@@ -231,7 +238,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>A new fight: forget the hold (the rules' cine objects are new).</summary>
-        public void ResetHold() { hold = null; seenCine = null; pendingSlot = -1; }
+        public void ResetHold() { hold = null; seenCine = null; pendingSlot = -1; queue.Clear(); }
 
         // ------------------------------------------------------------------ registry
 
@@ -282,21 +289,55 @@ namespace Heroes.Presentation
         /// </summary>
         public bool Preview(string kind)
         {
+            bool finisher = kind == "finisher";
+            if (finisher) kind = "nuke";   // the finisher preview is the nuke shot plus the finisher stamp
             HeroDef def = null; int c = -1;
             for (int i = 0; i < Data.Heroes.Length && def == null; i++)
                 foreach (var hd in Data.Heroes[i]) if (hd.Sp.Kind == kind) { def = hd; c = i; break; }
             var g = fx.G;
-            if (def == null || g == null || g.team.Length == 0) return false;
+            if (kind == null || g == null || g.team.Length == 0) return false;
             int slot = 0;
-            for (int s = 0; s < g.team.Length; s++) if (g.team[s].C == c) { slot = s; break; }
-            var stand = new Hero { C = c, Slot = slot, R = def.R, Name = def.Name, Passive = def.Passive, Want = def.Want, Hp = def.Hp, Max = def.Hp, Atk = def.Atk, Need = def.Need, Sp = def.Sp.Clone() };
+            Hero stand;
+            if (def == null)
+            {
+                // strike, sweep, open, piece: no hero has them, so a stand-in plays the generic shot (HTML cdTestHero)
+                c = 2;
+                for (int s = 0; s < g.team.Length; s++) if (g.team[s].C == c) { slot = s; break; }
+                string nm = char.ToUpperInvariant(kind[0]) + kind.Substring(1);
+                stand = new Hero { C = c, Slot = slot, R = 0, Name = "Stand-in", Passive = "", Want = "", Hp = 100, Max = 100, Atk = 25, Need = 1, Sp = new SpDef { Name = nm, Kind = kind, Hit = 10, Pow = 1 } };
+            }
+            else
+            {
+                for (int s = 0; s < g.team.Length; s++) if (g.team[s].C == c) { slot = s; break; }
+                stand = new Hero { C = c, Slot = slot, R = def.R, Name = def.Name, Passive = def.Passive, Want = def.Want, Hp = def.Hp, Max = def.Hp, Atk = def.Atk, Need = def.Need, Sp = def.Sp.Clone() };
+            }
             // a preview holds the rules the whole way (HTML CD.test), on the full or fast clock
             bool full = !FastMode;
             hold = new Hold { preview = true, full = full, A = full ? HoldA : 0, B = full ? HoldB : 0 };
             if (g.cine != null) seenCine = g.cine;
             Start(slot, stand, int.MinValue);
-            if (shot != null) shot.preview = true;
+            if (shot != null) { shot.preview = true; shot.finisher = finisher; }
             return shot != null;
+        }
+
+        /// <summary>
+        /// Queues a preview of every kind (the 17 hero kinds, strike, sweep, open, piece and the finisher), one after
+        /// another on the current fight (HTML cdTest). Returns false when there is no fight or a cutscene is already on.
+        /// </summary>
+        public bool PreviewAll()
+        {
+            var g = fx.G;
+            if (g == null || g.team.Length == 0 || Active) return false;
+            queue.Clear();
+            foreach (var k in AllKinds) queue.Enqueue(k);
+            return true;
+        }
+
+        /// <summary>Starts the next queued preview once the last one has finished and gone.</summary>
+        void NextQueued()
+        {
+            if (queue.Count == 0 || shot != null || hold != null) return;
+            while (queue.Count > 0) if (Preview(queue.Dequeue())) return;
         }
 
         static GameEvent PreviewSpecial(CineShot s)
@@ -343,6 +384,7 @@ namespace Heroes.Presentation
             awaitingHit = true;
             try { ability.Impact(shot, e); }
             catch (Exception ex) { Debug.LogException(ex); }
+            if (shot.finisher) Teamup(new GameEvent("teamup").Add("n", 5).Add("finisher", true));
         }
 
         /// <summary>
@@ -374,6 +416,7 @@ namespace Heroes.Presentation
         {
             Sync();
             var g = fx.G;
+            NextQueued();
             if (pendingSlot >= 0)
             {
                 if (hold == null || hold.preview) pendingSlot = -1;
@@ -530,6 +573,25 @@ namespace Heroes.Presentation
             var ab = T(s.sp.Name, new Vector2(-270, 62), 104, Color.white, FontStyles.Bold | FontStyles.Italic);
             var hn = T(s.hero.Name, new Vector2(-266, -42), 42, Color.Lerp(s.glow, Color.white, 0.4f), FontStyles.Bold);
             var rar = T(Data.Rar[Mathf.Clamp(s.hero.R, 0, 3)].Name.ToUpperInvariant(), new Vector2(-266, -92), 30, s.rarity, FontStyles.Bold);
+            // the effect line: a pill under the name, in what the ability does (HTML CINE_CAP)
+            string cap = CapFor(s);
+            Image pill = null; TextMeshProUGUI capT = null;
+            if (!string.IsNullOrEmpty(cap))
+            {
+                capT = T(cap, new Vector2(-250, -160), 36, Color.white, FontStyles.Bold);
+                capT.rectTransform.sizeDelta = new Vector2(1000, 60); capT.fontStyle = FontStyles.Bold;
+                capT.ForceMeshUpdate();
+                float w = Mathf.Min(1000, capT.preferredWidth) + 44;
+                var po = new GameObject("pill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var prt = (RectTransform)po.transform; prt.SetParent(root.rt, false); prt.SetSiblingIndex(0);
+                prt.pivot = new Vector2(0, 0.5f); prt.anchoredPosition = new Vector2(-272, -160); prt.sizeDelta = new Vector2(w, 58);
+                pill = po.GetComponent<Image>(); pill.color = new Color(0.04f, 0.05f, 0.08f, 0.9f); pill.raycastTarget = false;
+                var ring = new GameObject("pillEdge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rrt = (RectTransform)ring.transform; rrt.SetParent(prt, false); rrt.anchorMin = Vector2.zero; rrt.anchorMax = new Vector2(1, 0); rrt.pivot = new Vector2(0.5f, 0);
+                rrt.sizeDelta = new Vector2(0, 4);
+                var rim = ring.GetComponent<Image>(); rim.color = Fx.Hdr(s.glow, 1); rim.material = FxMat.Add(2f); rim.raycastTarget = false;
+                s.Own(po);
+            }
             root.tick = (it, p) =>
             {
                 float k = Ease.OutBack(s.Win(0.03f, 0.45f), 1.4f);
@@ -537,14 +599,34 @@ namespace Heroes.Presentation
                 it.rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(-700, 330, k) - 900 * outK, 925);
                 float a = 1 - outK;
                 ab.alpha = hn.alpha = rar.alpha = a; eim.color = Fx.Hdr(s.rarity, a);
+                if (capT != null) { capT.alpha = a; pill.color = new Color(0.04f, 0.05f, 0.08f, 0.9f * a); }
             };
+        }
+
+        // the name card's effect line, by ability kind (HTML CINE_CAP); the ability's own text wins when the kind has none here
+        static readonly Dictionary<string, string> Caps = new Dictionary<string, string>
+        {
+            { "strike", "A sharp single hit" }, { "sweep", "Hits in a wide arc" }, { "nuke", "One huge hit" },
+            { "nukex", "Harder for every Tide gem, heals the team" }, { "lastx", "Harder the more health the team has lost" },
+            { "burn", "Hit, then the boss burns for 4 moves" }, { "hex", "The boss takes 50% more damage" },
+            { "stun", "The boss attack waits" }, { "ban", "One colour stops falling" }, { "convert", "Turns a colour into Grove" },
+            { "open", "Opens the boss to more damage" }, { "piece", "Works a piece on the board" }, { "siphon", "A hit that heals the team" },
+            { "shield", "A shield on every hero" }, { "selfshield", "A shield on the caster" }, { "healx", "Heals the team for every Tide gem" },
+            { "rally", "Fills every other hero's bar" }, { "revive", "Raises the fallen, heals the rest" }, { "frenzy", "Rush: free swaps" },
+            { "forge", "Rush: free swaps that hit 50% harder" }, { "stash", "Lifts a gem into the stash" },
+        };
+
+        static string CapFor(CineShot s)
+        {
+            if (s.kind != null && Caps.TryGetValue(s.kind, out var c)) return c;
+            return s.sp != null && !string.IsNullOrEmpty(s.sp.Text) ? s.sp.Text : "";
         }
 
         void TickShared(CineShot s)
         {
             float t = s.t;
             // camera: push on the card side through the wind-up, cut to the boss at release, settle at the end
-            float push = 0.06f * Ease.OutCubic(Ease.Win(t, 0, 0.9f)) * (1 - Ease.InOutSine(Ease.Win(t, 1.0f, 1.2f)));
+            float push = (s.full ? 0.14f : 0.06f) * Ease.OutCubic(Ease.Win(t, 0, 0.9f)) * (1 - Ease.InOutSine(Ease.Win(t, 1.0f, 1.2f)));
             S.holdZoom = push;
             S.holdFocus = t < 0.62f ? Vector2.Lerp(S.size / 2, BandCentre, 0.5f) : fx.BossCentre;
             S.vignetteHold = S.feel.cineVignette * Ease.Win(t, 0, 0.3f) * (1 - Ease.Win(t, 1.05f, 1.2f));
