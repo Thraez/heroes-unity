@@ -6,8 +6,8 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// Shapes for Moss Tender's Rally that the effect kit does not have, drawn in code once and cached: a side-view
-    /// watering can (body, dark outline, brass trim, a shine stripe), a teardrop and its highlight, a sprout (curved stem,
-    /// leaf with a midrib vein, soil mound). White RGB with the shape in alpha, like FxTex, so they take any tint and the kit's
+    /// watering can (body, shadow side, dark outline, brass trim, a shine stripe), a teardrop and its highlight, a sprout
+    /// (curved stem, leaf with a midrib vein). White RGB with the shape in alpha, like FxTex, so they take any tint and the kit's
     /// materials. Also a round-feathered copy of a painted plate, for a hero who has one, so no rectangle edge shows.
     /// </summary>
     static class RallySig
@@ -18,10 +18,13 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The rose's offset from the can sprite's centre, as a share of the sprite size (x right, y up).</summary>
         public static Vector2 RoseShare => new Vector2((RoseX - CanW * 0.5f) / CanW, (RoseY - CanH * 0.5f) / CanH);
 
-        static Sprite can, canOutline, canTrim, canShine, drop, dropShine, stem, leaf, mound;
+        static Sprite can, canShade, canOutline, canTrim, canShine, drop, dropShine, stem, leaf;
         static readonly Dictionary<Sprite, Sprite> plates = new Dictionary<Sprite, Sprite>();
 
         public static Sprite Can => can != null ? can : can = Make("rally_can", CanW, CanH, (x, y) => Fill(CanDist(x, y)));
+        /// <summary>The shadow side, light from the top left: the right of the barrel, its base, and the underside of the
+        /// spout, each with a soft edge into the lit body.</summary>
+        public static Sprite CanShade => canShade != null ? canShade : canShade = Make("rally_can_shade", CanW, CanH, ShadeAlpha);
         /// <summary>A dark edge about 4 texels thick, just inside the can's silhouette, so the can reads on any backdrop.</summary>
         public static Sprite CanOutline => canOutline != null ? canOutline : canOutline = Make("rally_can_edge", CanW, CanH, (x, y) => { float d = CanDist(x, y); return Fill(d) * Mathf.Clamp01((d + 4.5f) / 1.2f); });
         /// <summary>The brass parts: the top rim band, the collar where the spout meets the rose, and the rose face with holes.</summary>
@@ -40,8 +43,6 @@ namespace Heroes.Presentation.Abilities
         public static Sprite Stem => stem != null ? stem : stem = Make("rally_stem", 32, 128, StemAlpha);
         /// <summary>A leaf 128 x 64 texels, base on the left, tip on the right, with a vein down the middle.</summary>
         public static Sprite Leaf => leaf != null ? leaf : leaf = Make("rally_leaf", 128, 64, LeafAlpha);
-        /// <summary>A low soil mound 128 x 48 texels, flat at the bottom.</summary>
-        public static Sprite Mound => mound != null ? mound : mound = Make("rally_mound", 128, 48, MoundAlpha);
 
         /// <summary>A child image of <paramref name="parent"/>, centred, alpha blended.</summary>
         public static Image Part(RectTransform parent, Sprite sp, Vector2 pos, Vector2 size, Color col, Material mat, Vector2? pivot = null)
@@ -149,6 +150,20 @@ namespace Heroes.Presentation.Abilities
             return Mathf.Min(Mathf.Min(body, handle), Mathf.Min(spout, rose));
         }
 
+        static float ShadeAlpha(float x, float y)
+        {
+            float inside = Fill(CanDist(x, y));
+            float hw = Mathf.Lerp(56, 48, Mathf.InverseLerp(20, 120, y));
+            float body = Fill(Box(x, y, 104, 70, hw, 50, 14));
+            float side = body * Mathf.SmoothStep(0, 1, (x - 112) / 34f);
+            float baseShade = body * Mathf.Clamp01((44 - y) / 22f) * 0.8f;
+            // spout: the half under its axis
+            var ab = SpoutB - SpoutA;
+            float cross = (ab.x * (y - SpoutA.y) - ab.y * (x - SpoutA.x)) / ab.magnitude;
+            float spout = Fill(Tube(x, y, SpoutA, SpoutB, 11, 6.5f)) * Mathf.Clamp01(-cross / 3f) * (1 - body);
+            return inside * Mathf.Max(Mathf.Max(side, baseShade), spout);
+        }
+
         static float TrimAlpha(float x, float y)
         {
             float rim = Box(x, y, 104, 114, 50, 6, 3);
@@ -203,20 +218,6 @@ namespace Heroes.Presentation.Abilities
             float a = Fill(d);
             // midrib: a slight alpha dip along the middle, from the base to near the tip, that reads as a vein
             if (u > 0.06f && u < 0.86f) a *= Mathf.Lerp(0.62f, 1f, Mathf.Clamp01((Mathf.Abs(y - mid) - 1f) / 1.5f));
-            return a;
-        }
-
-        static float MoundAlpha(float x, float y)
-        {
-            float dx = (x - 64) / 60f, dy = (y - 6) / 36f;
-            float d = Mathf.Sqrt(dx * dx + dy * dy) - 1;
-            float a = Mathf.Clamp01(-d * 30f) * Mathf.Clamp01((y - 1) / 6f);
-            // a few pebble bumps on the crest
-            for (int i = 0; i < 3; i++)
-            {
-                float bx = 40 + i * 24, by = 6 + 36 * Mathf.Sqrt(Mathf.Max(0, 1 - ((bx - 64) / 60f) * ((bx - 64) / 60f)));
-                a = Mathf.Max(a, Fill(Circle(x, y, bx, by - 2, 7)));
-            }
             return a;
         }
     }

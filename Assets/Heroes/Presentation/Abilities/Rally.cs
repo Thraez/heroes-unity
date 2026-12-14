@@ -9,16 +9,18 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// rally (Moss Tender, Rally), part 10 signature payoff. Everything before the hit runs on the cutscene timeline, so it
     /// is the same picture in the fast and the full cutscene.
-    /// Can (0.5): a moss green watering can with brass trim pops up over her card as the cut-in band closes and tips to pour
-    /// toward the side with more heroes.
-    /// Pour (0.62): from its rose an arc of lime drops streams to every other standing hero's card, a stream per card,
-    /// landing on the portrait with small splashes; a big water drop with a trail arcs to the boss and lands on the hit.
-    /// Impact (0.9): a light Grove hit (IF 1, S2, H1): the drop bursts into a crown of lime drops and leaves on the boss.
-    /// Then on each other card a sprout pops out of a soil mound on the portrait (under the charge bar, clear of the name
-    /// and health), and the charge bar fills: the new 30% is held dark and a lime fill runs into it from the old level with
-    /// a bright bead at its edge, then fades into the hero colour the HUD already shows. A card this made ready gets a gold
-    /// frame. The caster's own card gets nothing. If the hero has a painted -fx plate it glows, round-feathered, behind the
-    /// can; Moss Tender has none, so the code shapes (RallySig) carry it alone.
+    /// Can (0.5): a shaded moss green watering can with brass bands pops up just above her card (canvas y 680, clear of
+    /// the cut-in band) and tips 35 degrees toward the side with more heroes.
+    /// Pour (0.62 to 0.89): from its rose the can throws lime drops on true parabolas to every other standing hero's card,
+    /// six per card 0.05 s apart, each peaking about 250 px above the card tops and landing on the card's top edge, where
+    /// it bursts into a small crown of droplets thrown upward (away from the name). Drops vary in size and carry a darker
+    /// rim. The can rights itself and is gone 0.2 s after the last drop leaves.
+    /// Impact (0.9): a light Grove hit (IF 1, S2, H1): a crown of lime drops and leaves on the boss. On each other card a
+    /// small sprout pops up on the right end of the charge bar (clear of the bar text and the hp number) and fades by
+    /// 1.2 s, and the charge bar fills: drawn inside the HUD's own bar, under its text, the new 30% is held dark and a lime
+    /// fill with a pale glint runs into it from the old level, then fades into the hero colour the HUD already shows. A
+    /// card this made ready gets a gold frame. The caster's own card gets nothing. If the hero has a painted -fx plate it
+    /// glows, round-feathered, behind the can; Moss Tender has none, so the code shapes (RallySig) carry it alone.
     /// </summary>
     public sealed class Rally : AbilityFx
     {
@@ -28,8 +30,6 @@ namespace Heroes.Presentation.Abilities
         readonly List<(float t, Vector2 at, string key)> landings = new List<(float, Vector2, string)>();
         Vector2 home; int dir = 1;
 
-        static Vector2 Bez(Vector2 a, Vector2 b, Vector2 c, float u) { float v = 1 - u; return v * v * a + 2 * v * u * b + u * u * c; }
-        static Vector2 BezD(Vector2 a, Vector2 b, Vector2 c, float u) => 2 * (1 - u) * (b - a) + 2 * u * (c - b);
         static Vector2 Rot(Vector2 v, float deg) { float r = deg * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r); return new Vector2(c * v.x - s * v.y, s * v.x + c * v.y); }
         /// <summary>Z rotation that turns a teardrop (tip up) so its tip trails a motion along <paramref name="d"/>.</summary>
         static float Trail(Vector2 d) => d.sqrMagnitude < 1e-6f ? 0 : Mathf.Atan2(d.x, -d.y) * Mathf.Rad2Deg;
@@ -42,7 +42,7 @@ namespace Heroes.Presentation.Abilities
             float rise = Ease.OutCubic(Ease.Win(t, u.canIn.x, u.canIn.y));
             pos = home - Vector2.up * u.canRise * (1 - rise);
             float tip = Ease.OutBack(Ease.Win(t, u.canTip.x, u.canTip.y), 1.4f) * (1 - Ease.InOutSine(Ease.Win(t, u.canOut.x, u.canOut.y)));
-            float wob = Mathf.Sin(t * 40f) * u.canWobble * Ease.Win(t, u.pourStart, u.pourStart + 0.04f) * (1 - Ease.Win(t, 0.86f, 0.9f));
+            float wob = Mathf.Sin(t * 40f) * u.canWobble * Ease.Win(t, u.pourStart, u.pourStart + 0.04f) * (1 - Ease.Win(t, u.canOut.x - 0.04f, u.canOut.x));
             ang = -dir * (u.canTilt * tip + wob);
             scale = Mathf.Max(0.01f, Ease.OutBack(Ease.Win(t, u.canIn.x, u.canIn.y), 1.8f));
             alpha = Ease.Win(t, u.canIn.x, u.canIn.x + 0.03f) * (1 - Ease.Win(t, u.canOut.z, u.canOut.w));
@@ -72,7 +72,6 @@ namespace Heroes.Presentation.Abilities
 
             BuildCan(s, u);
             foreach (int k in others) BuildStream(s, u, k);
-            BuildBomb(s, u);
         }
 
         void BuildCan(CineShot s, RallyTuning u)
@@ -84,11 +83,13 @@ namespace Heroes.Presentation.Abilities
             {
                 float w = u.canSize.x * u.plateScale, h = w * plate.rect.height / Mathf.Max(1f, plate.rect.width);
                 var pl = s.Own(S.Sprite(FxLayer.Impact, plate, home, new Vector2(w, h), Fx.Hdr(Color.white, 0), FxMat.Alpha(1f), 8f, null, 0, true));
-                pl.tick = (it, p) => it.img.color = Fx.Hdr(Color.white, u.plateAlpha * Ease.Win(s.t, u.canIn.x, u.canIn.y) * (1 - Ease.Win(s.t, u.canOut.x, u.canOut.w)));
+                pl.tick = (it, p) => it.img.color = Fx.Hdr(Color.white, u.plateAlpha * Ease.Win(s.t, u.canIn.x, u.canIn.y) * (1 - Ease.Win(s.t, u.canOut.z, u.canOut.w)));
             }
             var grp = s.Own(S.Group(FxLayer.Impact, home, 8f, null, 0, true));
             var size = u.canSize;
+            // layer order: body, shadow side, light stripe, brass, dark edge
             var body = RallySig.Part(grp.rt, RallySig.Can, Vector2.zero, size, Fx.Hdr(u.canBody, 0), FxMat.Alpha(1f));
+            var shadow = RallySig.Part(grp.rt, RallySig.CanShade, Vector2.zero, size, Fx.Hdr(u.canShade, 0), FxMat.Alpha(1f));
             var shine = RallySig.Part(grp.rt, RallySig.CanShine, Vector2.zero, size, Fx.Hdr(u.canShine, 0), FxMat.Alpha(1f));
             var trim = RallySig.Part(grp.rt, RallySig.CanTrim, Vector2.zero, size, Fx.Hdr(u.canTrim, 0), FxMat.Alpha(1f));
             var edge = RallySig.Part(grp.rt, RallySig.CanOutline, Vector2.zero, size, Fx.Hdr(u.canEdge, 0), FxMat.Alpha(1f));
@@ -98,57 +99,56 @@ namespace Heroes.Presentation.Abilities
                 it.rt.anchoredPosition = pos;
                 it.rt.localRotation = Quaternion.Euler(0, 0, ang);
                 it.rt.localScale = new Vector3(dir * sc, sc, 1);
-                body.color = Fx.Hdr(u.canBody, a); trim.color = Fx.Hdr(u.canTrim, a);
+                body.color = Fx.Hdr(u.canBody, a); shadow.color = Fx.Hdr(u.canShade, a); trim.color = Fx.Hdr(u.canTrim, a);
                 shine.color = Fx.Hdr(u.canShine, u.canShineAlpha * a); edge.color = Fx.Hdr(u.canEdge, a);
             };
         }
 
-        /// <summary>One card's stream: drops leave the rose one after another and arc down onto the portrait.</summary>
+        /// <summary>One card's drops: thrown from the rose one after another, each on a parabola that peaks
+        /// <see cref="RallyTuning.apexAbove"/> over the card tops and lands on the card's top edge.</summary>
         void BuildStream(CineShot s, RallyTuning u, int k)
         {
-            var land = HeroesFx.Card(k) + u.sproutBase;
+            var top = HeroesFx.CardTop(k);
             float lag = Order(s, k) * u.cardLag;
             for (int q = 0; q < u.dropsPerCard; q++)
             {
                 float t0 = u.pourStart + lag + q * u.dropGap, t1 = t0 + u.dropTravel;
                 var p0 = Rose(u, t0);
-                var p2 = land + new Vector2(Fx.Rand(-u.landJitter, u.landJitter), Fx.Rand(-10, 10));
-                var p1 = (p0 + p2) * 0.5f + Vector2.up * (u.arcBase + u.arcPerDist * Mathf.Abs(p2.x - p0.x));
-                p1.y = Mathf.Max(p1.y, Mathf.Max(p0.y, p2.y) + u.arcBase * 0.5f);
-                float size = q % 2 == 0 ? u.dropSize : u.dropSizeSmall;
-                Drop(s, u, p0, p1, p2, t0, t1, size);
-                if (q % 2 == 0) landings.Add((t1, p2, "land" + k + "_" + q));
+                var p2 = top + u.landOffset + new Vector2(Fx.Rand(-u.landJitter, u.landJitter), 0);
+                float apex = Mathf.Max(top.y + u.apexAbove + Fx.Rand(-14, 14), Mathf.Max(p0.y, p2.y) + 40);
+                float size = q == 0 ? u.dropSize.y : Fx.Rand(u.dropSize.x, u.dropSize.y);
+                Drop(s, u, p0, p2, apex, t0, t1, size);
+                landings.Add((t1, p2, "land" + k + "_" + q));
             }
         }
 
-        /// <summary>A drop on a timeline path from <paramref name="t0"/> to <paramref name="t1"/>, hidden outside it.</summary>
-        void Drop(CineShot s, RallyTuning u, Vector2 p0, Vector2 p1, Vector2 p2, float t0, float t1, float size, float trailLag = 0)
+        /// <summary>
+        /// A drop thrown from <paramref name="p0"/> to <paramref name="p2"/> on a true parabola (steady sideways speed, one
+        /// gravity) whose top is at canvas y <paramref name="apex"/>, on the timeline from <paramref name="t0"/> to
+        /// <paramref name="t1"/> and hidden outside it. A darker drop a rim wider sits behind the lime one.
+        /// </summary>
+        void Drop(CineShot s, RallyTuning u, Vector2 p0, Vector2 p2, float apex, float t0, float t1, float size)
         {
-            var it = s.Own(s.S.Sprite(FxLayer.Impact, RallySig.Drop, p0, new Vector2(size, size), Fx.Hdr(u.lime, 0), FxMat.Alpha(1f), 8f, null, 0, true));
+            // y(w) = apex - kk (w - a)^2 passes p0 at w 0 and p2 at w 1 when a = r0 / (r0 + r2), r = sqrt(height under apex)
+            float r0 = Mathf.Sqrt(Mathf.Max(1f, apex - p0.y)), r2 = Mathf.Sqrt(Mathf.Max(1f, apex - p2.y));
+            float a = r0 / (r0 + r2), kk = (apex - p0.y) / (a * a);
+            var rimSize = Vector2.one * (size + 2 * u.dropRimWidth);
+            var it = s.Own(s.S.Sprite(FxLayer.Impact, RallySig.Drop, p0, rimSize, Fx.Hdr(u.dropRim, 0), FxMat.Alpha(1f), 8f, null, 0, true));
+            var body = RallySig.Part(it.rt, RallySig.Drop, Vector2.zero, new Vector2(size, size), Fx.Hdr(u.lime, 0), FxMat.Alpha(1f));
             var shine = RallySig.Part(it.rt, RallySig.DropShine, Vector2.zero, new Vector2(size, size), Fx.Hdr(u.dropShine, 0), FxMat.Alpha(1f));
             it.tick = (x, p) =>
             {
-                float w = Ease.Win(s.t, t0, t1) - trailLag;
-                bool on = s.t >= t0 && s.t < t1 && w > 0;
-                if (!on) { x.img.color = Fx.Hdr(u.lime, 0); shine.color = Fx.Hdr(u.dropShine, 0); return; }
-                var d = BezD(p0, p1, p2, w);
-                x.rt.anchoredPosition = Bez(p0, p1, p2, w);
-                x.rt.localRotation = Quaternion.Euler(0, 0, Trail(d));
-                float pop = 0.45f + 0.55f * Ease.OutCubic(Ease.Win(w, 0, 0.2f));
-                x.rt.localScale = new Vector3(pop, pop * (1 + 0.22f * Mathf.Sin(Mathf.PI * w)), 1);
-                x.img.color = Fx.Hdr(u.lime, u.dropAlpha);
+                float w = Ease.Win(s.t, t0, t1);
+                bool on = s.t >= t0 && s.t < t1;
+                if (!on) { x.img.color = Fx.Hdr(u.dropRim, 0); body.color = Fx.Hdr(u.lime, 0); shine.color = Fx.Hdr(u.dropShine, 0); return; }
+                x.rt.anchoredPosition = new Vector2(Mathf.Lerp(p0.x, p2.x, w), apex - kk * (w - a) * (w - a));
+                x.rt.localRotation = Quaternion.Euler(0, 0, Trail(new Vector2(p2.x - p0.x, -2 * kk * (w - a))));
+                float pop = 0.6f + 0.4f * Ease.OutCubic(Ease.Win(w, 0, 0.15f));
+                x.rt.localScale = Vector3.one * pop;
+                x.img.color = Fx.Hdr(u.dropRim, u.dropAlpha);
+                body.color = Fx.Hdr(u.lime, u.dropAlpha);
                 shine.color = Fx.Hdr(u.dropShine, u.dropShineAlpha);
             };
-        }
-
-        /// <summary>The big drop to the boss and its trail, landing on the hit.</summary>
-        void BuildBomb(CineShot s, RallyTuning u)
-        {
-            var p0 = Rose(u, u.bombAt); var p2 = s.Boss;
-            var p1 = (p0 + p2) * 0.5f + new Vector2(-dir * 120, u.bombArc);
-            const float hit = 0.9f;
-            for (int i = u.bombTrail; i >= 0; i--)
-                Drop(s, u, p0, p1, p2, u.bombAt, hit, u.bombSize * Mathf.Pow(0.72f, i), i * u.bombTrailLag);
         }
 
         public override void Tick(CineShot s)
@@ -161,26 +161,40 @@ namespace Heroes.Presentation.Abilities
                 float spout = 48f - u.canTilt;
                 var m = Fx.Sparks(u.lime, u.limeDeep);
                 m.shape = FxShape.Dot; m.stretch = false; m.additive = false; m.intensity = 1f;
-                m.rate = u.mistRate; m.duration = s.Real(u.pourStart, 0.86f); m.count = 40;
+                m.rate = u.mistRate; m.duration = s.Real(u.pourStart, u.canOut.x); m.count = 30;
                 m.angle = dir > 0 ? spout : 180 - spout; m.arc = 50; m.speedMin = u.mistSpeed.x; m.speedMax = u.mistSpeed.y;
-                m.sizeMin = u.mistSize.x; m.sizeMax = u.mistSize.y; m.gravity = 900; m.lifeMin = 0.25f; m.lifeMax = 0.45f;
+                m.sizeMin = u.mistSize.x; m.sizeMax = u.mistSize.y; m.gravity = 900; m.lifeMin = 0.2f; m.lifeMax = 0.35f;
                 s.Own(Fx.Emit(FxLayer.Impact, Rose(u, u.pourStart + 0.05f), m));
             }
             foreach (var l in landings)
-                if (s.At(l.t, l.key))
+                if (s.At(l.t, l.key)) Splash(s.S, u, l.at);
+        }
+
+        /// <summary>A small crown of droplets thrown upward where a drop lands (the card name sits just below). Real time.</summary>
+        static void Splash(FxStage S, RallyTuning u, Vector2 at)
+        {
+            int n = Mathf.Max(1, u.splashDrops);
+            for (int i = 0; i < n; i++)
+            {
+                float deg = 90 + (i - (n - 1) * 0.5f) * u.splashSpread + Fx.Rand(-8, 8);
+                var v = new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad)) * Fx.Rand(u.splashSpeed.x, u.splashSpeed.y);
+                float size = Fx.Rand(u.splashSize.x, u.splashSize.y);
+                const float grav = 1400;
+                S.Sprite(FxLayer.Impact, RallySig.Drop, at, new Vector2(size, size), Fx.Hdr(u.lime, 0), FxMat.Alpha(1f), u.splashLife, (x, p) =>
                 {
-                    var f = Fx.Sparks(u.lime, u.limeDeep);
-                    f.shape = FxShape.Dot; f.stretch = false; f.additive = false; f.intensity = 1f; f.count = u.landFlecks;
-                    f.angle = 90; f.arc = 120; f.speedMin = 120; f.speedMax = 260; f.gravity = 900; f.sizeMin = 8; f.sizeMax = 14; f.lifeMin = 0.2f; f.lifeMax = 0.35f;
-                    Fx.Emit(FxLayer.Impact, l.at, f);
-                }
+                    float t = x.age;
+                    x.rt.anchoredPosition = at + v * t + Vector2.down * 0.5f * grav * t * t;
+                    x.rt.localRotation = Quaternion.Euler(0, 0, Trail(v + Vector2.down * grav * t));
+                    x.img.color = Fx.Hdr(u.lime, u.dropAlpha * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
+                }, 0, true);
+            }
         }
 
         public override void Impact(CineShot s, GameEvent sp)
         {
             var u = Tuning<RallyTuning>.I;
             var S = s.S;
-            // the boss: a light Grove hit, the big drop bursting into a crown of lime drops and leaves
+            // the boss: a light Grove hit, a crown of lime drops and leaves
             var at = s.Boss;
             Fx.ImpactFrame(u.shade, at, u.lime, s.BossTargets, 1, false, 0.6f, kit: true);
             S.Shake(2, Vector2.up); S.HitStop(1); S.PostPulse(0.5f);
@@ -233,78 +247,98 @@ namespace Heroes.Presentation.Abilities
             };
         }
 
-        /// <summary>A sprout on card k's portrait: a soil mound, a stem that shoots up, two leaves that pop open. Real time,
-        /// so it outlives the shot.</summary>
+        /// <summary>
+        /// A small sprout (about 80 px) standing on the right end of card k's charge bar: a stem and two leaves that pop in
+        /// together, scale 0 to <see cref="RallyTuning.sproutPeak"/> to 1, then fade out. No soil, nothing on the portrait.
+        /// Real time, so it outlives the shot. Card-relative canvas px at scale 1: base (88, 75) on the bar top, leaves from
+        /// x 50 to 123 and y 120 to 147; the hp digits end near x 55 below y 131 and the name starts near y 155.
+        /// </summary>
         static void Sprout(CineShot s, RallyTuning u, int k, float delay)
         {
             var S = s.S;
-            var at = HeroesFx.Card(k) + u.sproutBase;
-            float life = u.sproutHold + u.sproutFade;
+            var at = HeroesFx.Card(k) + u.sproutAt;
+            float life = u.sproutFade.y;
             var grp = S.Group(FxLayer.Impact, at, life, null, delay, true);
-            var mound = RallySig.Part(grp.rt, RallySig.Mound, new Vector2(0, -u.moundSize.y * 0.3f), u.moundSize, Fx.Hdr(u.soil, 0), FxMat.Alpha(1f), new Vector2(0.5f, 0));
             var stem = RallySig.Part(grp.rt, RallySig.Stem, Vector2.zero, u.stemSize, Fx.Hdr(u.stem, 0), FxMat.Alpha(1f), new Vector2(0.5f, 0));
             var lr = RallySig.Part(grp.rt, RallySig.Leaf, Vector2.zero, u.leafSize, Fx.Hdr(u.leaf, 0), FxMat.Alpha(1f), new Vector2(0, 0.5f));
             var ll = RallySig.Part(grp.rt, RallySig.Leaf, Vector2.zero, u.leafSize, Fx.Hdr(u.leaf, 0), FxMat.Alpha(1f), new Vector2(0, 0.5f));
-            mound.transform.SetAsFirstSibling();
             float topX = -3f * u.stemSize.x / 28f;
+            var tip = new Vector2(topX, u.stemSize.y * 0.96f);
+            lr.rectTransform.anchoredPosition = ll.rectTransform.anchoredPosition = tip;
+            grp.rt.localScale = Vector3.one * 0.01f;
             grp.tick = (it, p) =>
             {
                 float a = it.age;
-                float grow = Ease.OutBack(Mathf.Clamp01(a / Mathf.Max(0.01f, u.stemGrow)), 1.4f);
-                float pop = Mathf.Max(0.01f, Ease.OutBack(Ease.Win(a, u.leafPop.x, u.leafPop.y), 2.2f));
-                float fade = 1 - Ease.Win(a, u.sproutHold, u.sproutHold + u.sproutFade);
+                float sc = a < u.sproutPop.x
+                    ? u.sproutPeak * Ease.OutCubic(a / Mathf.Max(0.01f, u.sproutPop.x))
+                    : Mathf.Lerp(u.sproutPeak, 1f, Ease.InOutSine(Ease.Win(a, u.sproutPop.x, u.sproutPop.y)));
+                it.rt.localScale = Vector3.one * Mathf.Max(0.01f, sc);
+                float fade = 1 - Ease.Win(a, u.sproutFade.x, u.sproutFade.y);
                 float sway = Mathf.Sin(a * 6f) * 4f;
-                mound.rectTransform.localScale = Vector3.one * Mathf.Max(0.01f, Ease.OutBack(Ease.Win(a, 0, 0.1f), 1.6f));
-                stem.rectTransform.localScale = new Vector3(1, Mathf.Max(0.01f, grow), 1);
-                var tip = new Vector2(topX, u.stemSize.y * 0.96f * Mathf.Min(grow, 1.05f));
-                lr.rectTransform.anchoredPosition = ll.rectTransform.anchoredPosition = tip;
                 lr.rectTransform.localRotation = Quaternion.Euler(0, 0, u.leafAngle + sway);
-                lr.rectTransform.localScale = Vector3.one * pop;
                 ll.rectTransform.localRotation = Quaternion.Euler(0, 0, -(u.leafAngle - sway));
-                ll.rectTransform.localScale = new Vector3(-pop, pop, 1);
-                mound.color = Fx.Hdr(u.soil, 0.95f * fade); stem.color = Fx.Hdr(u.stem, fade);
+                ll.rectTransform.localScale = new Vector3(-1, 1, 1);
+                stem.color = Fx.Hdr(u.stem, fade);
                 lr.color = ll.color = Fx.Hdr(u.leaf, fade);
             };
-            var top = at + new Vector2(topX, u.stemSize.y * 0.96f);
-            Fx.Glow(FxLayer.Impact, top, Fx.Hdr(u.lime, u.glintAlpha), u.glintSize, 0.3f, 1f, delay + u.leafPop.x);
-            S.After(delay + u.leafPop.x, () =>
+            var top = at + tip;
+            Fx.Glow(FxLayer.Impact, top, Fx.Hdr(u.lime, u.glintAlpha), u.glintSize, 0.3f, 1f, delay + u.sproutPop.x * 0.5f);
+            S.After(delay + u.sproutPop.x * 0.5f, () =>
             {
                 var b = Fx.Sparks(u.leaf, u.limeDeep); b.shape = FxShape.Leaf; b.stretch = false; b.additive = false; b.intensity = 1f;
-                b.count = u.leafBurst; b.angle = 90; b.arc = 150; b.speedMin = u.leafBurstSpeed.x; b.speedMax = u.leafBurstSpeed.y;
-                b.gravity = 700; b.spin = 540; b.sizeMin = 12; b.sizeMax = 22;
+                b.count = u.leafBurst; b.angle = 60; b.arc = 90; b.speedMin = u.leafBurstSpeed.x; b.speedMax = u.leafBurstSpeed.y;
+                b.gravity = 700; b.spin = 540; b.sizeMin = 10; b.sizeMax = 16;
                 Fx.Emit(FxLayer.Impact, top, b);
             }, true);
         }
 
         /// <summary>
         /// Card k's charge bar filling from <paramref name="was"/> to <paramref name="now"/> (shares of the bar). The HUD
-        /// already shows the new level, so the new part is held dark and a lime fill runs into it with a bead at its edge,
-        /// then the lime fades into the hero colour under it. The bar geometry mirrors HeroesGame's card layout (168 x 30,
-        /// centred at <see cref="KindsBKit.ChargeBar"/>).
+        /// already shows the new level, so the new part is held dark and a lime fill runs into it with a pale glint at its
+        /// edge, then the lime fades into the hero colour under it. Everything is parented inside the HUD's own bar ("Ch"
+        /// under the card), after its fill and before its text, so the numbers and READY stay on top; anchors in shares of
+        /// the bar, so it follows any card pop. With no bar found it falls back to a 168 x 30 box on the effect layer.
         /// </summary>
         static void Fill(CineShot s, RallyTuning u, int k, float was, float now, float delay)
         {
-            const float BarW = 168, BarH = 30;
             var S = s.S;
-            var c = HeroesFx.Card(k) + KindsBKit.ChargeBar;
             var back = Tuning<HeroesGameTuning>.I.chargeBack; back.a = 1;
             float life = u.fillRun + u.fillHold + u.fillFade;
-            var grp = S.Group(FxLayer.Impact, c, life, null, delay, true);
-            var mask = RallySig.Part(grp.rt, null, Vector2.zero, new Vector2(0, BarH), back, FxMat.Alpha(1f), new Vector2(0, 0.5f));
-            var fill = RallySig.Part(grp.rt, null, Vector2.zero, new Vector2(0, BarH), Fx.Hdr(u.lime, 0), FxMat.Alpha(1f), new Vector2(0, 0.5f));
-            var head = RallySig.Part(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * u.headSize, Fx.Hdr(u.lime, 0), FxMat.Add(1f));
-            float x0 = -BarW / 2 + was * BarW, x1 = -BarW / 2 + now * BarW;
+            var grp = S.Group(FxLayer.Impact, HeroesFx.Card(k) + KindsBKit.ChargeBar, life, null, delay, true);
+            grp.rt.sizeDelta = new Vector2(168, 30);
+            var card = s.fx.CardRect(k);
+            var bar = card != null ? card.Find("Ch") as RectTransform : null;
+            if (bar != null)
+            {
+                var old = bar.Find("RallyFill"); if (old != null) Object.Destroy(old.gameObject);
+                grp.go.name = "RallyFill";
+                grp.rt.SetParent(bar, false);
+                grp.rt.SetAsLastSibling();
+                grp.rt.anchorMin = Vector2.zero; grp.rt.anchorMax = Vector2.one; grp.rt.pivot = new Vector2(0.5f, 0.5f);
+                grp.rt.offsetMin = grp.rt.offsetMax = Vector2.zero;
+                grp.rt.localRotation = Quaternion.identity; grp.rt.localScale = Vector3.one;
+            }
+            Image Span(Color c)
+            {
+                var img = RallySig.Part(grp.rt, null, Vector2.zero, Vector2.zero, c, FxMat.Alpha(1f));
+                var r = img.rectTransform; r.anchorMin = new Vector2(was, 0); r.anchorMax = new Vector2(was, 1); r.offsetMin = r.offsetMax = Vector2.zero;
+                return img;
+            }
+            var mask = Span(back);
+            var fill = Span(Fx.Hdr(u.lime, 0));
+            var glint = RallySig.Part(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, u.barGlintSize, Fx.Hdr(u.barGlint, 0), FxMat.Alpha(1f));
+            var gr = glint.rectTransform; gr.anchorMin = gr.anchorMax = new Vector2(was, 0.5f);
             grp.tick = (it, p) =>
             {
                 float a = it.age;
                 float run = Ease.OutCubic(Ease.Win(a, 0, u.fillRun));
-                float x = Mathf.Lerp(x0, x1, run);
-                mask.rectTransform.anchoredPosition = new Vector2(x, 0); mask.rectTransform.sizeDelta = new Vector2(Mathf.Max(0, x1 - x), BarH);
+                float x = Mathf.Lerp(was, now, run);
+                mask.rectTransform.anchorMin = new Vector2(x, 0); mask.rectTransform.anchorMax = new Vector2(now, 1);
                 mask.color = run < 1 ? back : Fx.Hdr(back, 0);
-                fill.rectTransform.anchoredPosition = new Vector2(x0, 0); fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(0, x - x0), BarH);
+                fill.rectTransform.anchorMax = new Vector2(x, 1);
                 fill.color = Fx.Hdr(u.lime, u.fillAlpha * (1 - Ease.Win(a, u.fillRun + u.fillHold, life)));
-                head.rectTransform.anchoredPosition = new Vector2(x, 0);
-                head.color = Fx.Hdr(u.lime, u.headAlpha * Ease.Win(a, 0, 0.04f) * (1 - Ease.Win(a, u.fillRun, u.fillRun + 0.15f)));
+                gr.anchorMin = gr.anchorMax = new Vector2(x, 0.5f); gr.anchoredPosition = Vector2.zero;
+                glint.color = Fx.Hdr(u.barGlint, u.barGlintAlpha * Ease.Win(a, 0, 0.04f) * (1 - Ease.Win(a, u.fillRun - 0.04f, u.fillRun + 0.06f)));
             };
         }
 
