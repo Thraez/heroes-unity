@@ -551,7 +551,7 @@ namespace Heroes.Presentation.Bosses
         Vector2 Hands => BodyToPlay(painted ? handsAt : new Vector2(0, BarY - 230));
 
         /// <summary>A straight beam from a to b that grows over <paramref name="grow"/>, holds and thins out.</summary>
-        void Beam(Vector2 a, Vector2 b, Color col, float width, float intensity, float grow, float hold, float fade, float delay, Sprite tex = null)
+        void Beam(Vector2 a, Vector2 b, Color col, float width, float intensity, float grow, float hold, float fade, float delay, Sprite tex = null, float alpha = 1)
         {
             var dir = (b - a); float len = dir.magnitude; dir /= Mathf.Max(1, len);
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
@@ -563,7 +563,7 @@ namespace Heroes.Presentation.Bosses
                 it.rt.anchoredPosition = a + dir * l * 0.5f;
                 it.rt.localRotation = Quaternion.Euler(0, 0, ang);
                 it.rt.sizeDelta = new Vector2(Mathf.Max(1, l + width * 0.3f), width * (1 - 0.8f * f));
-                it.img.color = Fx.Hdr(col, 1 - f);
+                it.img.color = Fx.Hdr(col, alpha * (1 - f));
             }, delay, true);
         }
 
@@ -646,16 +646,27 @@ namespace Heroes.Presentation.Bosses
         /// chain travels with the hook and is pulled back the same way. A rose glow (and for silence a dark veil) runs under
         /// it so it reads on the board. <paramref name="drive"/> sets the state from the seconds since the chain started.
         /// </summary>
-        ChainState ChainBody(float scale, float maxLen, float life, float delay, float shroud, System.Action<ChainState, float> drive)
+        ChainState ChainBody(float scale, float maxLen, float life, float delay, float shroud, System.Action<ChainState, float> drive, Color? glowTint = null)
         {
             var k = Tuning<VeilTyrantTuning>.I;
+            var hud = Tuning<HeroesGameHudTuning>.I;
+            var glowCol = glowTint ?? Rose;
+            var bandCol = k.shroudColour; float bandW = k.shroudWidth;
+            // the boss warning label box (play px, y up): links inside it fade so they never cover its text
+            float lblHalf = k.labelHalfWidth, lblY0 = hud.linePos.y, lblY1 = hud.linePos.y + hud.lineSize.y;
+            float lblPad = k.labelFeather.x, lblRamp = Mathf.Max(1, k.labelFeather.y), lblFade = k.labelFade;
+            float LabelK(Vector2 q)
+            {
+                float d = Mathf.Max(Mathf.Abs(q.x - 540) - lblHalf, Mathf.Max(lblY0 - q.y, q.y - lblY1));   // below 0 inside the box
+                return Mathf.Lerp(1, lblFade, Mathf.Clamp01((lblPad - d) / lblRamp));
+            }
             var st = new ChainState();
             float step = Mathf.Max(8, k.linkStep * scale);
             int n = Mathf.Clamp(Mathf.CeilToInt(maxLen / step) + 2, 4, 90), every = Mathf.Max(1, k.glowEvery);
             var faceSz = k.linkSize * scale; var edgeSz = new Vector2(faceSz.x * k.linkEdgeWidth, faceSz.y);
             var hookSz = k.hookSize * scale; float glowSz = k.glowSize * scale, glowA = k.glowAlpha, flareSz = k.hookFlare * scale, whipPx = k.whip * scale;
             var grp = S.Group(FxLayer.Travel, Vector2.zero, life, null, delay, true);
-            var shrouds = new Image[shroud > 0 ? (n + every - 1) / every : 0];
+            var shrouds = new Image[shroud > 0 ? n : 0];   // one soft plum segment per link, so they merge into a band
             for (int i = 0; i < shrouds.Length; i++) shrouds[i] = Kid(grp.rt, "veil", FxTex.Get(FxShape.Glow), FxMat.Alpha());
             var glows = new Image[(n + every - 1) / every];
             for (int i = 0; i < glows.Length; i++) glows[i] = Kid(grp.rt, "glow", FxTex.Get(FxShape.Glow), FxMat.Add(2.2f));
@@ -687,22 +698,22 @@ namespace Heroes.Presentation.Bosses
                     if (!show)
                     {
                         links[i].color = clear;
-                        if (i % every == 0) { glows[i / every].color = clear; if (shrouds.Length > 0) shrouds[i / every].color = clear; }
+                        if (i % every == 0) glows[i / every].color = clear;
+                        if (shrouds.Length > 0) shrouds[i].color = clear;
                         continue;
                     }
                     var pt = At(s, out var tan); float rot = Mathf.Atan2(tan.y, tan.x) * Mathf.Rad2Deg + 90;
-                    Place(links[i], pt, (i & 1) == 0 ? faceSz : edgeSz, rot, new Color(1, 1, 1, al));
-                    if (i % every == 0)
-                    {
-                        Place(glows[i / every], pt, Vector2.one * glowSz, 0, Fx.Hdr(Rose, glowA * al));
-                        if (shrouds.Length > 0) Place(shrouds[i / every], pt, Vector2.one * glowSz * 1.6f, 0, new Color(Plum.r * 0.6f, Plum.g * 0.6f, Plum.b * 0.6f, shroud * al));
-                    }
+                    float lk = LabelK(pt);
+                    Place(links[i], pt, (i & 1) == 0 ? faceSz : edgeSz, rot, new Color(1, 1, 1, al * lk));
+                    if (i % every == 0) Place(glows[i / every], pt, Vector2.one * glowSz, 0, Fx.Hdr(glowCol, glowA * al * lk));
+                    if (shrouds.Length > 0) Place(shrouds[i], pt, new Vector2(bandW, step * 2.4f), rot, new Color(bandCol.r, bandCol.g, bandCol.b, shroud * al * lk));
                 }
                 if (!on) { hook.color = clear; flare.color = clear; return; }
                 var hp = At(vis, out var ht); st.head = hp;
                 float hr = Mathf.Atan2(ht.y, ht.x) * Mathf.Rad2Deg + 90;
-                Place(hook, hp + ht * hookSz.y * 0.1f, hookSz, hr + st.hookSpin, new Color(1, 1, 1, al));
-                Place(flare, hp, Vector2.one * flareSz * (0.8f + 0.2f * Mathf.Sin(it.age * 40f)), 0, Fx.Hdr(Color.Lerp(Rose, Color.white, 0.35f), Mathf.Clamp01(st.flare) * al));
+                float hk = LabelK(hp);
+                Place(hook, hp + ht * hookSz.y * 0.1f, hookSz, hr + st.hookSpin, new Color(1, 1, 1, al * hk));
+                Place(flare, hp, Vector2.one * flareSz * (0.8f + 0.2f * Mathf.Sin(it.age * 40f)), 0, Fx.Hdr(Color.Lerp(glowCol, Color.white, 0.35f), Mathf.Clamp01(st.flare) * al * hk));
             };
             return st;
         }
@@ -735,8 +746,7 @@ namespace Heroes.Presentation.Bosses
                 {
                     clicked = true;
                     var g = Fx.Glints(Color.white, GoldLit).Count(6); g.sizeMin = 34; g.sizeMax = 60;
-                    Fx.Emit(FxLayer.Impact, at + new Vector2(0, yRest), g);
-                    Fx.Glow(FxLayer.Impact, at + new Vector2(0, yRest * 0.5f), Color.white, 220 * scale, 0.18f, 3f);
+                    Fx.Emit(FxLayer.Impact, at + new Vector2(0, yRest), g);   // glints only: a white glow here read as a ring over the card
                 }
                 float sy = Mathf.Lerp(yUp, yRest, Ease.InQuad(Mathf.Clamp01((t - click + 0.04f) / 0.04f)));
                 Place(glow, Vector2.zero, Vector2.one * 300 * scale * s, 0, Fx.Hdr(Rose, (0.7f + (clicked ? 0.5f * sq / 0.08f : 0)) * a));
@@ -779,7 +789,7 @@ namespace Heroes.Presentation.Bosses
         void WrapLoop(Vector2 at, float tiltDeg, float spinDir, float life, float delay)
         {
             var k = Tuning<VeilTyrantTuning>.I;
-            int n = Mathf.Max(6, k.wrapLinks); var from = k.wrapFrom; var to = k.wrapTo;
+            int n = Mathf.Max(6, k.wrapLinks); var from = k.wrapFrom; var to = k.wrapTo; float peak = k.wrapAlpha;
             var faceSz = k.linkSize * 0.72f; var edgeSz = new Vector2(faceSz.x * k.linkEdgeWidth, faceSz.y);
             var grp = S.Group(FxLayer.Impact, at, life, null, delay, true);
             var links = new Image[n];
@@ -790,7 +800,7 @@ namespace Heroes.Presentation.Bosses
                 float e = Ease.OutCubic(Mathf.Clamp01(p * 2.2f));
                 var r = Vector2.Lerp(from, to, e);
                 float spin = spinDir * (1 - e) * 1.2f + it.age * 0.6f * spinDir;
-                float a = Mathf.Clamp01(it.age / 0.04f) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.7f) / 0.3f)));
+                float a = peak * Mathf.Clamp01(it.age / 0.04f) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.7f) / 0.3f)));
                 for (int i = 0; i < n; i++)
                 {
                     float th = Mathf.PI * 2 * i / n + spin;
@@ -940,14 +950,15 @@ namespace Heroes.Presentation.Bosses
                     c.alpha = 1 - Ease.InQuad(Mathf.Clamp01((r - 0.75f) / 0.25f));
                 }
                 c.ctl = (c.a + c.b) * 0.5f + perp * bend * -sgn + new Vector2(0, 120) + Vector2.down * slack * sl;
-            });
+            }, k.silenceGlow);
 
             // IMPACT: the bite, the wrap and the padlock
             S.After(land, () =>
             {
                 Land(to, 1);
-                WrapLoop(card + new Vector2(0, 30), 18, 1, 0.5f, 0);
-                WrapLoop(card + new Vector2(0, 30), -18, -1, 0.5f, 0.05f);
+                float wl = Mathf.Max(0.1f, k.wrapLife);
+                WrapLoop(card + new Vector2(0, 30), 18, 1, wl, 0);
+                WrapLoop(card + new Vector2(0, 30), -18, -1, wl - 0.05f, 0.05f);
                 var m = Fx.Motes(Rose, Plum).Count(12); m.inward = 170; m.intensity = 2f;
                 Fx.Emit(FxLayer.Impact, card + new Vector2(0, 40), m);
                 Padlock(card + k.padlockOffset, 1f, 0.02f);   // made after the loops so it draws over them
@@ -994,15 +1005,17 @@ namespace Heroes.Presentation.Bosses
                 int slot = s; var h = TeamHero(slot);
                 if (h != null && h.Hp <= 0) continue;   // a downed hero has no bar to drain
                 var bar = HeroesFx.Card(slot) + k.barOffset;
-                Beam(corona, bar, Gold, 8, 2.4f, reach, 0.35f, 0.15f, 0.02f * slot, FxTex.Get(FxShape.Square));
-                Beam(corona, bar, Gold, 40, 1.4f, reach, 0.35f, 0.15f, 0.02f * slot);
+                // the thread in the hero's colour (a queued, safe bar keeps a pale gold thread)
+                var tc = h != null && !h.Queued ? HeroesPalette.Glow(h.C) : GoldLit;
+                Beam(corona, bar, tc, 8, 1.6f, reach, 0.35f, 0.15f, 0.02f * slot, FxTex.Get(FxShape.Square), k.threadAlpha);
+                Beam(corona, bar, tc, 40, 1.1f, reach, 0.35f, 0.15f, 0.02f * slot, null, k.threadAlpha * 0.6f);
                 float tHit = reach + 0.045f * slot;
                 if (h == null || h.Queued)
                 {
                     // a queued ability keeps its bar: the thread touches and glints off
                     S.After(tHit, () =>
                     {
-                        Fx.Ring(FxLayer.Impact, bar, Color.white, 40, 150, 0.3f, 2.5f, true);
+                        BarFlash(bar, Color.white, 0.5f);
                         Fx.Emit(FxLayer.Impact, bar, Fx.Glints(Color.white, GoldLit).Count(5));
                     }, true);
                     continue;
@@ -1010,28 +1023,32 @@ namespace Heroes.Presentation.Bosses
                 int c = h.C; var col = HeroesPalette.Glow(c);
                 S.After(tHit, () =>
                 {
-                    Fx.Ring(FxLayer.Impact, bar, col, 50, 190, 0.3f, 2.4f, true);
-                    Fx.Glow(FxLayer.Impact, bar, col, 260, 0.3f, 2.4f);
+                    BarFlash(bar, col, 1);
                     var mo = Fx.Embers(GoldLit, Gold).Count(6); mo.gravity = -500; mo.radius = 50; mo.lifeMin = 0.4f; mo.lifeMax = 0.6f;
                     Fx.Emit(FxLayer.Impact, bar, mo);
                 }, true);
-                fx.Numbers.Pop(share, bar + new Vector2(0, k.drainLabelUp), col, k.drainLabel, 0.8f, 40, 1.4f, FxLayer.Numbers, tHit, HeroesPalette.Shadow(c));
+                fx.Numbers.Pop(share, bar + new Vector2(0, k.drainLabelUp), k.drainLabelColour, k.drainLabel, 0.8f, k.drainLabelRise, 1.4f, FxLayer.Numbers, tHit, k.drainLabelOutline, 0.3f);
                 // the siphon: beads, sized by what was in the bar, then the hero's gem last
                 float left = (float)(h.Charge / System.Math.Max(1, h.Need));
                 float took = Mathf.Clamp01(left * (float)(D.DrainAll / System.Math.Max(0.01, 1 - D.DrainAll)));
                 int nb = Mathf.RoundToInt(Mathf.Lerp(k.beads.x, k.beads.y, took));
                 float bt = Mathf.Max(0.05f, k.beadTravel);
                 var dir = corona - bar; var perp = new Vector2(-dir.y, dir.x).normalized;
+                float bs = k.beadSize, bg = k.beadGlow, bga = k.beadGlowAlpha;
                 for (int i = 0; i < nb; i++)
                 {
-                    float wave = (i & 1) == 0 ? 22 : -22, bs = k.beadSize * (0.8f + 0.4f * took);
-                    S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), bar, Vector2.zero, Fx.Hdr(col, 0), FxMat.Add(3f), bt, (it, p) =>
+                    float wave = (i & 1) == 0 ? 22 : -22;
+                    // a solid bead in the hero's colour inside a soft glow of the same colour
+                    var bead = S.Group(FxLayer.Travel, Vector2.zero, bt, null, tHit + 0.03f + i * k.beadGap, true);
+                    var halo = Kid(bead.rt, "beadGlow", FxTex.Get(FxShape.Glow), FxMat.Add(1.4f));
+                    var dot = Kid(bead.rt, "bead", FxTex.Get(FxShape.Dot), null);
+                    bead.tick = (it, p) =>
                     {
-                        float e = Ease.InQuad(p);
-                        it.rt.anchoredPosition = Vector2.Lerp(bar, corona, e) + perp * wave * Mathf.Sin(p * Mathf.PI);
-                        it.rt.sizeDelta = Vector2.one * bs * (1 - 0.45f * p);
-                        it.img.color = Fx.Hdr(col, Mathf.Clamp01(it.age / 0.03f));
-                    }, tHit + 0.03f + i * k.beadGap, true);
+                        float e = Ease.InQuad(p), a = Mathf.Clamp01(it.age / 0.03f), sz = 1 - 0.3f * p;
+                        var pos = Vector2.Lerp(bar, corona, e) + perp * wave * Mathf.Sin(p * Mathf.PI);
+                        Place(halo, pos, Vector2.one * bg * sz, 0, Fx.Hdr(col, bga * a));
+                        Place(dot, pos, Vector2.one * bs * sz, 0, new Color(col.r, col.g, col.b, a));
+                    };
                 }
                 float gemStart = tHit + 0.02f, gemFly = tHit + 0.03f + nb * k.beadGap - gemStart;
                 StolenGem(c, k.drainToken, gemStart, gemFly + bt + k.tokenSink, t =>
@@ -1052,6 +1069,16 @@ namespace Heroes.Presentation.Bosses
                 Fx.Emit(FxLayer.Impact, CoronaPlay, dust);
             }, true);
             return reach;
+        }
+
+        /// <summary>A fill flash inside one ability bar only: a bar-sized block in <paramref name="col"/> that fades over
+        /// <c>barFlashLife</c>, holding full for the first third.</summary>
+        void BarFlash(Vector2 bar, Color col, float strength)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            float life = Mathf.Max(0.05f, k.barFlashLife), peak = k.barFlashAlpha * strength;
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), bar, k.barFlashSize, new Color(col.r, col.g, col.b, peak), FxMat.Alpha(), life, (it, p) =>
+                it.img.color = new Color(col.r, col.g, col.b, peak * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.33f) / 0.67f)))), 0, true);
         }
 
         // ------------------------------------------------------------------ mega
