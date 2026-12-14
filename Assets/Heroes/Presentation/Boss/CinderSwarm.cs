@@ -28,7 +28,7 @@ namespace Heroes.Presentation.Bosses
         Image aura, coreHalo, core, coreFlash, coreHeat, coreSpark, knotGlow, sheetGlow;
         float nextWindMote;
         RectTransform glowRt, swarmRt;
-        Image[] moth, mothGlow;
+        Image[] moth, mothGlow, mothLit;
         ParticleSystem stream;
         System.Random rnd;
 
@@ -98,8 +98,12 @@ namespace Heroes.Presentation.Bosses
             knotGlow = Part("KnotGlow", FxTex.Get(FxShape.Glow), CoreAt, Vector2.one * 300, null, FxMat.Add(2.8f), null, Fx.Hdr(pal.second, 0));
             sheetGlow = Part("SheetGlow", FxTex.Get(FxShape.Glow), CoreAt, new Vector2(700, 180), null, FxMat.Add(2.4f), null, Fx.Hdr(pal.accent, 0));
             swarmRt = Container("Swarm");
+            // an ember colour layer over each cloud moth, lit while the moths gather into the strike knot, so the clump reads
+            // as glowing moths instead of dark specks (alpha blended: stacked moths never add up to white)
+            var litRt = Container("MothLights");
+            var litMat = FxMat.Silhouette(Mathf.Max(1f, Tuning<CinderSwarmTuning>.I.mothLightBright));
 
-            moth = new Image[N]; mothGlow = new Image[N];
+            moth = new Image[N]; mothGlow = new Image[N]; mothLit = new Image[N];
             mp = new Vector2[N]; mv = new Vector2[N]; jit = new Vector2[N]; jitGoal = new Vector2[N]; cloudOff = new Vector2[N];
             jitT = new float[N]; ang = new float[N]; rad = new float[N]; spin = new float[N]; phase = new float[N]; size = new float[N]; rotA = new float[N]; away = new float[N];
             for (int i = 0; i < N; i++)
@@ -114,6 +118,7 @@ namespace Heroes.Presentation.Bosses
                 mp[i] = CoreAt + new Vector2(Mathf.Cos(ang[i]), Mathf.Sin(ang[i])) * rad[i];
                 mothGlow[i] = Part("Glow" + i, FxTex.Get(FxShape.Glow), mp[i], Vector2.one * size[i] * 1.7f, null, FxMat.Add(2.4f), glowRt, Fx.Hdr(pal.accent, 0.8f));
                 moth[i] = Part("Moth" + i, mothSp, mp[i], Vector2.one * size[i], null, null, swarmRt);
+                mothLit[i] = Part("MothLit" + i, mothSp, mp[i], Vector2.one * size[i], null, litMat, litRt, new Color(1, 1, 1, 0));
             }
             if (painted) { core.enabled = false; coreFlash.enabled = false; }   // the painting has its own hive core
             Targets = painted ? new[] { figure.rectTransform, swarmRt } : new[] { core.rectTransform, swarmRt };
@@ -232,8 +237,10 @@ namespace Heroes.Presentation.Bosses
             if (leanW > 0.001f)
             {
                 // a fist: a tight knot pushed out toward the locked card, stretched along the line to it
+                // about 220 px across at the defaults: knotRadius 95 round the line, knotLength 60 along it
+                var kt = Tuning<CinderSwarmTuning>.I;
                 float fa = ang[i] * 1.7f + t * 9f;
-                var fist = CoreAt + leanDir * (150 + 70 * u) + new Vector2(Mathf.Cos(fa), Mathf.Sin(fa)) * (40 + 20 * Mathf.Abs(Mathf.Sin(phase[i])));
+                var fist = CoreAt + leanDir * (kt.knotDistance + kt.knotLength * 0.5f * u) + new Vector2(Mathf.Cos(fa), Mathf.Sin(fa)) * (kt.knotRadius * (0.45f + 0.55f * Mathf.Abs(Mathf.Sin(phase[i]))));
                 p = Vector2.Lerp(p, fist, leanW);
             }
             if (sheetW > 0.001f)
@@ -273,11 +280,11 @@ namespace Heroes.Presentation.Bosses
                 {
                     // out on an attack: hidden, parked on the core so it bursts back out of it
                     away[i] -= dt; awayN++;
-                    m.enabled = gl.enabled = false;
+                    m.enabled = gl.enabled = mothLit[i].enabled = false;
                     mp[i] = CoreAt; float a0 = R(0, Mathf.PI * 2); mv[i] = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * 500;
                     continue;
                 }
-                m.enabled = gl.enabled = true;
+                m.enabled = gl.enabled = mothLit[i].enabled = true;
                 // twitch: every 0.08 to 0.35 s each moth darts to a new offset
                 jitT[i] -= dt;
                 if (jitT[i] <= 0) { jitT[i] = R(0.08f, 0.35f); float ja = R(0, Mathf.PI * 2), jr = R(6, 28); jitGoal[i] = new Vector2(Mathf.Cos(ja), Mathf.Sin(ja)) * jr; }
@@ -294,7 +301,10 @@ namespace Heroes.Presentation.Bosses
                 if (mv[i].sqrMagnitude > 1600) rotA[i] = Mathf.LerpAngle(rotA[i], Mathf.Atan2(mv[i].y, mv[i].x) * Mathf.Rad2Deg - 90, 1 - Mathf.Exp(-dt * 18));
                 rt.localRotation = Quaternion.Euler(0, 0, rotA[i]);
                 float flap = 0.45f + 0.55f * Mathf.Abs(Mathf.Sin(t * (38 - 20 * stun) + phase[i]));
-                rt.localScale = new Vector3(flap, 1, 1);
+                float grow = 1 + tk.knotMothGrow * leanW;   // the gathered moths swell so the knot reads at a glance
+                rt.localScale = new Vector3(flap * grow, grow, 1);
+                var lt = mothLit[i].rectTransform;
+                lt.anchoredPosition = mp[i]; lt.localRotation = rt.localRotation; lt.localScale = rt.localScale;
                 float fade = dying ? Mathf.Clamp01(1 - dieT / 0.9f) : 1;
                 // painted: the painting already has the resting moths, so code moths only show as the swarm crushes into the sun
                 // or gathers into a wind-up shape (the strike knot, the sweep sheet)
@@ -302,9 +312,17 @@ namespace Heroes.Presentation.Bosses
                 // under Wildfire's painted vortex the crushed moths would pile up as dark shapes on the sun: the plate is the swarm there
                 paintA *= 1 - underPlate;
                 m.color = new Color(1, 1, 1, fade * paintA);
+                mothLit[i].color = Fx.Hdr(tk.mothGlow, tk.knotMothLight * leanW * fade * paintA);
                 float flick = 0.75f + 0.25f * Mathf.PerlinNoise(t * 6 + phase[i], 0.5f);
-                gl.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, heat * 0.7f), (0.75f + 0.12f * heat + 0.5f * flash) * flick * fade * (painted ? 0.35f + 0.65f * paintA : 1));   // moths bunch at the core when hot: keep their glow flat so the charge does not blow out
-                gl.rectTransform.localScale = Vector3.one * (1 + 0.15f * heat);
+                // moths bunch at the core when hot: keep their glow flat so the charge does not blow out; under the vortex
+                // plate the glow goes too, or 34 glows stack the sun to white
+                float glA = (0.75f + 0.12f * heat + 0.5f * flash) * flick * fade * (painted ? 0.35f * (1 - underPlate) + 0.65f * paintA : 1);
+                var glC = Color.Lerp(pal.accent, pal.second, heat * 0.7f);
+                // gathered in the knot: the travelling moths' glow (mothGlow at knotMothGlow), scaled from their material
+                // strength to this one's 2.4 so it reads the same
+                float knotA = tk.knotMothGlow * tk.mothGlowBright / 2.4f * flick * fade;
+                gl.color = Fx.Hdr(Color.Lerp(glC, tk.mothGlow, leanW), Mathf.Lerp(glA, knotA, leanW));
+                gl.rectTransform.localScale = Vector3.one * (1 + 0.15f * heat) * grow;
             }
 
             awayFrac = Mathf.Lerp(awayFrac, (float)awayN / N, 1 - Mathf.Exp(-dt * 12));
@@ -313,11 +331,13 @@ namespace Heroes.Presentation.Bosses
             float hot = Mathf.Clamp01(heat + flare);
             float dieFade = dying ? Mathf.Clamp01(1 - dieT / 1.0f) : 1;
             float bk = showBroken ? tk.brokenGlow : 1f;   // the break pose is a guttering ember: the code core glow drops with it
-            coreHalo.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, hot * 0.6f), (0.6f + 0.5f * hot) * fl * dieFade * bk);
+            // painted, the Wildfire sun glow is the sun: the code core glows fade as the swarm heats, or they stack it to a white disc
+            float hush = painted ? 1 - tk.coreHushOnHeat * heat : 1;
+            coreHalo.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, hot * 0.6f), (0.6f + 0.5f * hot) * fl * dieFade * bk * hush);
             coreHalo.rectTransform.localScale = Vector3.one * (1 + 0.45f * heat + 0.25f * flare);
-            coreHeat.color = Fx.Hdr(pal.second, (0.3f + 0.6f * hot) * fl * dieFade * bk);
+            coreHeat.color = Fx.Hdr(pal.second, (0.3f + 0.6f * hot) * fl * dieFade * bk * hush);
             coreHeat.rectTransform.localScale = Vector3.one * (1 + 0.6f * hot);
-            coreSpark.color = Fx.Hdr(Color.Lerp(pal.second, Color.white, 0.5f + 0.5f * hot), (0.7f + 0.3f * fl) * dieFade * bk);
+            coreSpark.color = Fx.Hdr(Color.Lerp(pal.second, Color.white, 0.5f + 0.5f * hot), (0.7f + 0.3f * fl) * dieFade * bk * hush);
             coreSpark.rectTransform.localScale = Vector3.one * (1 + 0.6f * hot + 0.15f * Mathf.Sin(t * 23));
             core.rectTransform.localScale = Vector3.one * (1 + 0.03f * Mathf.Sin(t * 9) - 0.08f * tight + 0.05f * flare);
             coreFlash.rectTransform.localScale = core.rectTransform.localScale;
@@ -408,6 +428,8 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>The -cutin painting as a 0.6 s letterbox band over the boss panel when a mega starts charging: it snaps open,
         /// pans a little, and closes, cropped (not squashed) by uvRect around the big moth's head. The mega name stamp draws over it.</summary>
+        List<RectTransform> hiddenRing; float cutinEnd = -9;
+
         void PlayCutin()
         {
             // the band reaches above the top of BossStage's mega charge ring (an ellipse 430 px tall around the boss) while it is
@@ -434,8 +456,21 @@ namespace Heroes.Presentation.Bosses
             var pop = new GameObject("pop", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             var prt = (RectTransform)pop.transform; prt.SetParent(grp.rt, false); prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f); prt.sizeDelta = Vector2.zero;
             var pim = pop.GetComponent<Image>(); pim.sprite = FxTex.Get(FxShape.Square); pim.material = FxMat.Add(2f); pim.raycastTarget = false;
+            // BossStage's mega charge ring (ring, cracks, segment stars, glow) pokes out below the band as a white fragment:
+            // shrink those parts to nothing while the band is up and give them back when it closes. The name line stays.
+            var ringParts = ChargeRingParts();
+            void ShowRing(bool on)
+            {
+                if (!on && ringParts.Count == 0) ringParts = ChargeRingParts();
+                foreach (var r in ringParts) if (r != null) r.localScale = on ? Vector3.one : Vector3.zero;
+                hiddenRing = on ? null : ringParts;
+            }
+            cutinEnd = HeroesFx.Now + life;
+            ShowRing(false);
+            grp.done = _ => ShowRing(true);
             grp.tick = (it, p) =>
             {
+                ShowRing(false);
                 float t = p * life;
                 float open = t < openT ? Ease.OutCubic(t / openT) : t > life - closeT ? 1 - Ease.InQuad((t - (life - closeT)) / closeT) : 1;
                 float h = full * open;
@@ -450,6 +485,18 @@ namespace Heroes.Presentation.Bosses
                 prt.sizeDelta = new Vector2(w, h);
                 pim.color = Fx.Hdr(new Color(1f, 0.9f, 0.7f), 0.7f * (1 - Mathf.Clamp01(t / 0.12f)));
             };
+        }
+
+        /// <summary>The parts of BossStage's mega charge ring under the board fx layer, found by name (MegaRing: ring, cracks,
+        /// dot, chargeGlow); the mega name line is left out. Empty when the ring is not built.</summary>
+        List<RectTransform> ChargeRingParts()
+        {
+            var list = new List<RectTransform>();
+            var mr = S.Layer(FxLayer.BoardFx).Find("MegaRing");
+            if (mr == null) return list;
+            foreach (Transform c in mr)
+                if (c.name == "ring" || c.name == "cracks" || c.name == "dot" || c.name == "chargeGlow") list.Add((RectTransform)c);
+            return list;
         }
 
         // ------------------------------------------------------------------ telegraph markers
@@ -506,12 +553,15 @@ namespace Heroes.Presentation.Bosses
             cardRing.color = Fx.Hdr(pal.second, strikeP * strikeP * 0.9f);
             coreMark.rectTransform.anchoredPosition = c0;
             coreMark.rectTransform.sizeDelta = Vector2.one * (230 + 60 * megaP) * (1 + 0.2f * Mathf.Sin(HeroesFx.Now * 16));
-            coreMark.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, 0.6f), (0.35f * strikeP + 0.3f * sweepP + 0.6f * megaP) * pul);
+            coreMark.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, 0.6f), (0.35f * strikeP + 0.3f * sweepP + Tuning<CinderSwarmTuning>.I.megaMarkAlpha * megaP) * pul);
 
             float y = HeroesFx.CardTop(2).y, w = 1000 * Ease.OutCubic(sweepP);
             sweepLine.rectTransform.anchoredPosition = new Vector2(540, y);
             sweepLine.rectTransform.sizeDelta = new Vector2(w, 4);
-            sweepLine.color = Fx.Hdr(pal.second, sweepP > 0.001f ? 0.9f * pul : 0);
+            // the hot line only once the sweep is locked: the unlocked glance (sweepP 0.25) showed it as a 4 px white line
+            // across the card names, 578 px wide, for the whole strike when the next planned attack was a sweep
+            float lineA = Mathf.Clamp01((sweepP - 0.25f) / 0.75f);
+            sweepLine.color = Fx.Hdr(pal.second, 0.9f * pul * lineA);
             sweepGlow.rectTransform.anchoredPosition = new Vector2(540, y);
             sweepGlow.rectTransform.sizeDelta = new Vector2(w * 1.1f, 70);
             sweepGlow.color = Fx.Hdr(pal.accent, sweepP * 0.5f * pul);
@@ -532,6 +582,8 @@ namespace Heroes.Presentation.Bosses
             // BossStage stamps its name)
             if (time - megaSeen > 0.5f && painted && art.cutin != null) PlayCutin();
             megaSeen = time;
+            // safety: if the band was cleared before its end ran, give the charge ring back
+            if (hiddenRing != null && HeroesFx.Now > cutinEnd + 0.1f) { foreach (var r in hiddenRing) if (r != null) r.localScale = Vector3.one; hiddenRing = null; }
             tightGoal = Mathf.Max(tightGoal, 0.35f + 0.65f * charge);
             heatGoal = Mathf.Max(heatGoal, 0.3f + 0.7f * charge);
             buzz = Mathf.Max(buzz, cracks);   // damage shakes moths loose from the sun
@@ -627,7 +679,7 @@ namespace Heroes.Presentation.Bosses
                 S.After(rear + gap * j, () =>
                 {
                     // the moths of this stream leave the cloud, so the knot thins as each stream goes
-                    var picks = Nearest(knotLocal, per);
+                    var picks = Nearest(knotLocal, Mathf.Min(per, 8));   // the cloud keeps some moths; the stream draws its own
                     foreach (var m in picks) away[m] = travel + 0.3f;
                     // the outer streams leave and land a little apart (0.35 and 0.4 of the spacing, about 0.375 on average)
                     // and a quadratic arc's middle sits half its bend off the line between its ends, so a bend of 1.25 x the
@@ -647,12 +699,13 @@ namespace Heroes.Presentation.Bosses
             // first contact on its own timer so it lands exactly when the director expects
             S.After(land, () =>
             {
-                Land(at, 1);
+                LandCapped(at);
                 Fx.Ring(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 30, 220, 0.3f, k.impactBright);
                 // the hot flash and star sit on the top third of the card, under the name, and stay under full white so the card reads
                 var flareAt = at + new Vector2(0, -k.strikeFlareDrop);
-                Fx.Glow(FxLayer.Impact, flareAt, Fx.Hdr(Color.Lerp(pal.second, k.emberOrange, 0.4f), k.strikeFlareAlpha), k.strikeFlare, 0.22f, 1.5f, 0, 0.1f);
-                Star(flareAt, k.strikeStar, 0.2f, k.strikeFlareAlpha);
+                float flareA = Mathf.Min(k.strikeFlareAlpha, k.impactAlphaCap);
+                Fx.Glow(FxLayer.Impact, flareAt, Fx.Hdr(Color.Lerp(pal.second, k.emberOrange, 0.4f), flareA), k.strikeFlare, 0.22f, k.impactBright, 0, 0.1f);
+                Star(flareAt, k.strikeStar, 0.2f, flareA);
                 var sp = Fx.Sparks(pal.second, pal.accent).Count(14); sp.angle = 90; sp.arc = 160; sp.speedMax = 1000;
                 Fx.Emit(FxLayer.Impact, at, sp);
                 var sh = Fx.Shards(pal.accent, pal.second).Count(Mathf.Max(1, k.strikeShards)); sh.angle = 90; sh.arc = 170; sh.speedMin = 380; sh.speedMax = 900; sh.sizeMin = 14; sh.sizeMax = 30;
@@ -728,12 +781,24 @@ namespace Heroes.Presentation.Bosses
             Fx.Emit(FxLayer.Impact, corePlay, mo);
             Fx.Ring(FxLayer.Impact, corePlay, pal.second, 280, 50, rear, 3f, true);
             // painted: a smaller, dimmer sun so the moth ring and the mega stamp stay readable around the white-hot core
-            Fx.Glow(FxLayer.Impact, corePlay, pal.second, painted ? 480 : 760, rear + 0.12f, painted ? 2.2f : 3.5f, 0, 0.75f);
+            // painted: the sun is #FFB040 at a capped strength with a white core sunCoreShare of its size, so it stays a gold
+            // sun instead of a 220 px white disc (0.65 x 1.5 = 0.98 of the colour at its middle; the core adds 0.9 white)
+            if (painted)
+            {
+                Fx.Glow(FxLayer.Impact, corePlay, Fx.Hdr(k.sunColour, k.sunAlpha), k.sunSize, rear + 0.12f, k.sunBright, 0, 0.75f);
+                Fx.Glow(FxLayer.Impact, corePlay, Fx.Hdr(Color.white, k.sunCoreAlpha), k.sunSize * k.sunCoreShare, rear + 0.12f, k.sunBright, 0, 0.75f);
+            }
+            else Fx.Glow(FxLayer.Impact, corePlay, pal.second, 760, rear + 0.12f, 3.5f, 0, 0.75f);
             // release: every moth dives at once, two or three at each card, in card order with the wall
             S.After(rear, () =>
             {
                 for (int i = 0; i < N; i++) away[i] = 1.1f;
-                Fx.Glow(FxLayer.Impact, corePlay, Color.white, 520, 0.18f, 4f);
+                if (painted)
+                {
+                    Fx.Glow(FxLayer.Impact, corePlay, Fx.Hdr(k.sunColour, k.sunAlpha), 520, 0.18f, k.sunBright);
+                    Fx.Glow(FxLayer.Impact, corePlay, Fx.Hdr(Color.white, k.sunCoreAlpha), 520 * k.sunCoreShare, 0.18f, k.sunBright);
+                }
+                else Fx.Glow(FxLayer.Impact, corePlay, Color.white, 520, 0.18f, 4f);
             }, true);
             float travel = 0.15f;
             int dives = Mathf.Max(0, k.wildDives);
@@ -763,7 +828,7 @@ namespace Heroes.Presentation.Bosses
                 S.After(land + 0.045f * s, () =>
                 {
                     var at = HeroesFx.Card(c) + new Vector2(0, 80);
-                    Fx.Glow(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 400, 0.25f, k.impactBright);
+                    Fx.Glow(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, Mathf.Min(k.burnGlowAlpha, k.impactAlphaCap)), 400, 0.25f, k.impactBright);
                     Fx.Ring(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 40, k.burnRing, 0.35f, k.impactBright);
                     var em = Fx.Embers(pal.second, pal.accent).Count(18); em.radius = 90; em.speedMin = 120; em.speedMax = 420; em.angle = 90; em.arc = 120;
                     Fx.Emit(FxLayer.Impact, at, em);
@@ -801,7 +866,10 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<CinderSwarmTuning>.I;
             int nf = Mathf.Max(0, look.followers), ns = Mathf.Max(2, look.segments);
-            float linger = Mathf.Max(0.01f, look.trailLinger), life = travel + Mathf.Max(linger, look.followerLag * nf + 0.04f);
+            // many followers fly as one pack: the lag between them shrinks so the whole pack trails the lead by at most
+            // followerTrail (strike: 15 followers in 0.1 s, so about 10 of the 16 moths are in the air at once mid path)
+            float lag = nf > 0 ? Mathf.Min(look.followerLag, Mathf.Max(0.001f, look.followerTrail) / nf) : look.followerLag;
+            float linger = Mathf.Max(0.01f, look.trailLinger), life = travel + Mathf.Max(linger, lag * nf + 0.04f);
             var g = S.Group(FxLayer.Travel, Vector2.zero, life, null, 0, true);
             var glowSp = FxTex.Get(FxShape.Glow); var dotSp = FxTex.Get(FxShape.Dot);
             // the ribbon: a solid ember band (alpha blend, so the overlapping pieces do not stack into white) with a thin
@@ -811,44 +879,51 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < ns; i++) outer[i] = Img(g.rt, dotSp, ribbonMat, Vector2.zero, Fx.Hdr(look.trailTail, 0));
             for (int i = 0; i < ns; i++) inner[i] = Img(g.rt, dotSp, ribbonMat, Vector2.zero, Fx.Hdr(Color.white, 0));
             // moths are sized by wingspan; the sprite is a little larger than the wings. Each gets a soft ember glow under it.
-            var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = MothMat(k);
-            var fGlow = new Image[nf]; var fol = new Image[nf];
+            // over each moth a flat ember colour layer (alpha blended) so the dark painted wings read #FFB040 on the board
+            var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = MothMat(k); var litMat = LitMat(k);
+            var fGlow = new Image[nf]; var fol = new Image[nf]; var fLit = new Image[nf]; var fOff = new float[nf];
             for (int i = 0; i < nf; i++)
             {
                 float fs = Fx.Rand(look.followerSize, Mathf.Max(look.followerSize, look.followerSizeMax));
                 fGlow[i] = Img(g.rt, glowSp, glowMat, Vector2.one * fs * k.mothGlowScale, Fx.Hdr(k.mothGlow, 0));
                 fol[i] = Img(g.rt, mothSp, mothMat, Vector2.one * fs / MothSpan, new Color(1, 1, 1, 0));
+                fLit[i] = Img(g.rt, mothSp, litMat, Vector2.one * fs / MothSpan, Fx.Hdr(k.mothGlow, 0));
+                fOff[i] = Fx.Rand(-1f, 1f);   // each follower keeps its own lane in the pack
             }
             var hGlow = Img(g.rt, glowSp, glowMat, Vector2.one * look.leadSize * k.mothGlowScale, Fx.Hdr(k.mothGlow, 0));
             var head = Img(g.rt, mothSp, mothMat, Vector2.one * look.leadSize / MothSpan, new Color(1, 1, 1, 0));
+            var hLit = Img(g.rt, mothSp, litMat, Vector2.one * look.leadSize / MothSpan, Fx.Hdr(k.mothGlow, 0));
             var ctrl = (a + b) / 2 + bend;
             var ab = b - a; var side = ab.sqrMagnitude > 1 ? new Vector2(-ab.y, ab.x).normalized : Vector2.right;
             float ph = Fx.Rand(0, 10); bool landed = false;
-            float flapMin = Mathf.Clamp01(k.flapMin), glowA = k.mothGlowAlpha;
+            float flapMin = Mathf.Clamp01(k.flapMin), glowA = k.mothGlowAlpha, litA = k.mothLight;
             Vector2 P(float u) { float v = 1 - u; return v * v * a + 2 * v * u * ctrl + u * u * b; }
             Vector2 T(float u) => 2 * (1 - u) * (ctrl - a) + 2 * u * (b - ctrl);
             float E(float t) { t = Mathf.Clamp01(t); return Ease.InQuad(t) * 0.55f + t * 0.45f; }
-            void Place(Image m, Image gl, Vector2 pos, Vector2 tan, float age, float phase)
+            void Place(Image m, Image gl, Image lit, Vector2 pos, Vector2 tan, float age, float phase)
             {
-                m.rectTransform.anchoredPosition = pos; gl.rectTransform.anchoredPosition = pos;
-                m.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(tan.y, tan.x) * Mathf.Rad2Deg - 90);
-                m.rectTransform.localScale = new Vector3(flapMin + (1 - flapMin) * Mathf.Abs(Mathf.Sin(age * 40 + phase)), 1, 1);
+                m.rectTransform.anchoredPosition = pos; gl.rectTransform.anchoredPosition = pos; lit.rectTransform.anchoredPosition = pos;
+                m.rectTransform.localRotation = lit.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(tan.y, tan.x) * Mathf.Rad2Deg - 90);
+                m.rectTransform.localScale = lit.rectTransform.localScale = new Vector3(flapMin + (1 - flapMin) * Mathf.Abs(Mathf.Sin(age * 40 + phase)), 1, 1);
                 m.color = Color.white;
                 gl.color = Fx.Hdr(k.mothGlow, glowA);
+                lit.color = Fx.Hdr(k.mothGlow, litA);
             }
             g.tick = (it, p) =>
             {
                 float age = it.age, e = E(age / travel);
                 if (!landed && age >= travel) { landed = true; arrive?.Invoke(); }
-                if (age < travel) Place(head, hGlow, P(e), T(e), age, ph);
-                else { head.color = new Color(1, 1, 1, 0); hGlow.color = Fx.Hdr(k.mothGlow, 0); }
+                if (age < travel) Place(head, hGlow, hLit, P(e), T(e), age, ph);
+                else { head.color = new Color(1, 1, 1, 0); hGlow.color = hLit.color = Fx.Hdr(k.mothGlow, 0); }
                 for (int f = 0; f < nf; f++)
                 {
-                    float tf = (age - look.followerLag * (f + 1)) / travel;
-                    if (tf <= 0 || tf >= 1) { fol[f].color = new Color(1, 1, 1, 0); fGlow[f].color = Fx.Hdr(k.mothGlow, 0); continue; }
+                    float tf = (age - lag * (f + 1)) / travel;
+                    if (tf <= 0 || tf >= 1) { fol[f].color = new Color(1, 1, 1, 0); fGlow[f].color = fLit[f].color = Fx.Hdr(k.mothGlow, 0); continue; }
                     float u = E(tf);
-                    var pos = P(u) + side * Mathf.Sin(age * 24 + f * 2.1f + ph) * look.followerSpread * (1 - 0.6f * u);
-                    Place(fol[f], fGlow[f], pos, T(u), age, ph + f * 1.3f);
+                    // a lane of its own plus a weave, narrowing as the pack closes on the target
+                    float sway = 0.6f * fOff[f] + 0.4f * Mathf.Sin(age * 24 + f * 2.1f + ph);
+                    var pos = P(u) + side * sway * look.followerSpread * (1 - 0.6f * u);
+                    Place(fol[f], fGlow[f], fLit[f], pos, T(u), age, ph + f * 1.3f);
                 }
                 // the ribbon: tail to lead while flying; after landing the tail runs down to the target and it fades
                 float burn = age > travel ? Mathf.Clamp01((age - travel) / linger) : 0;
@@ -891,7 +966,12 @@ namespace Heroes.Presentation.Bosses
                 back[i] = Fx.Rand(0, 420); dy[i] = Fx.Rand(-spread, spread); ph[i] = Fx.Rand(0, 10); sz[i] = Fx.Rand(szMin, szMax);
                 glows[i] = Img(g.rt, FxTex.Get(FxShape.Glow), glowMat, Vector2.one * sz[i] * k.mothGlowScale, Fx.Hdr(k.mothGlow, 0));
             }
-            for (int i = 0; i < count; i++) ms[i] = Img(g.rt, mothSp, mothMat, Vector2.one * sz[i] / MothSpan, new Color(1, 1, 1, 0));
+            var lits = new Image[count]; var litMat = LitMat(k); float litA = k.mothLight;
+            for (int i = 0; i < count; i++)
+            {
+                ms[i] = Img(g.rt, mothSp, mothMat, Vector2.one * sz[i] / MothSpan, new Color(1, 1, 1, 0));
+                lits[i] = Img(g.rt, mothSp, litMat, Vector2.one * sz[i] / MothSpan, Fx.Hdr(k.mothGlow, 0));
+            }
             // the hot front: ember orange and capped, so it never blows out to a white blob over the names and hp bars
             var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(k.impactBright), new Vector2(k.bandFrontWidth, spread * 2.6f), Fx.Hdr(k.emberOrange, 0));
             float frontA = k.impactAlphaCap, glowA = k.mothGlowAlpha;
@@ -907,10 +987,11 @@ namespace Heroes.Presentation.Bosses
                     float x = fx0 - back[i] * (0.6f + 0.4f * Mathf.Clamp01(it.age / 0.1f)) + 14 * Mathf.Sin(it.age * 30 + ph[i]);
                     var pos = new Vector2(x, y + dy[i] + 18 * Mathf.Sin(it.age * 22 + ph[i] * 2));
                     float a = (1 - back[i] / 520f) * fade;
-                    ms[i].rectTransform.anchoredPosition = pos; glows[i].rectTransform.anchoredPosition = pos;
-                    ms[i].rectTransform.localRotation = Quaternion.Euler(0, 0, -90 + 10 * Mathf.Sin(it.age * 17 + ph[i]));
-                    ms[i].rectTransform.localScale = new Vector3(flapMin + (1 - flapMin) * Mathf.Abs(Mathf.Sin(it.age * 42 + ph[i])), 1, 1);
+                    ms[i].rectTransform.anchoredPosition = pos; glows[i].rectTransform.anchoredPosition = pos; lits[i].rectTransform.anchoredPosition = pos;
+                    ms[i].rectTransform.localRotation = lits[i].rectTransform.localRotation = Quaternion.Euler(0, 0, -90 + 10 * Mathf.Sin(it.age * 17 + ph[i]));
+                    ms[i].rectTransform.localScale = lits[i].rectTransform.localScale = new Vector3(flapMin + (1 - flapMin) * Mathf.Abs(Mathf.Sin(it.age * 42 + ph[i])), 1, 1);
                     ms[i].color = new Color(1, 1, 1, a);
+                    lits[i].color = Fx.Hdr(k.mothGlow, litA * a);
                     glows[i].color = Fx.Hdr(k.mothGlow, glowA * a);
                 }
                 front.rectTransform.anchoredPosition = new Vector2(fx0 - 60, y);
@@ -929,11 +1010,11 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < cols; i++)
             {
                 back[i] = i * 70 + Fx.Rand(0, 30); ph[i] = Fx.Rand(0, 10);
-                fire[i] = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(2.5f), new Vector2(240, h), Fx.Hdr(pal.accent, 0));
+                fire[i] = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(k.wallColumnBright), new Vector2(240, h), Fx.Hdr(pal.accent, 0));
             }
             // the front glow runs over the card being hit: ember orange and capped, so the card under it stays readable
             var hotFront = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(k.impactBright), new Vector2(200, h * 0.9f), Fx.Hdr(k.emberOrange, 0));
-            float frontA = k.impactAlphaCap;
+            float frontA = k.impactAlphaCap, colA = k.wallColumnAlpha;
             g.tick = (it, p) =>
             {
                 float fx0 = enter + it.age * CardStep;
@@ -944,7 +1025,9 @@ namespace Heroes.Presentation.Bosses
                     var rt = fire[i].rectTransform;
                     rt.anchoredPosition = new Vector2(fx0 - back[i], y + 30 * Mathf.Sin(it.age * 18 + ph[i]));
                     rt.localScale = new Vector3(1, fl * (1 - 0.06f * i), 1);
-                    fire[i].color = Fx.Hdr(Color.Lerp(pal.second, pal.accent, (float)i / cols), (0.9f - 0.08f * i) * fl * fade);
+                    // the columns are 240 px wide and 70 px apart, so about three overlap on a card: at wallColumnAlpha 0.25 their
+                    // sum stays near a 0.35 tint (x 0.55 more under the painted wall) and the names read through
+                    fire[i].color = Fx.Hdr(Color.Lerp(pal.second, pal.accent, (float)i / cols), colA * (1 - 0.09f * i) * fl * fade);
                 }
                 hotFront.rectTransform.anchoredPosition = new Vector2(fx0 + 20, y);
                 hotFront.color = Fx.Hdr(k.emberOrange, frontA * fade);
@@ -1072,11 +1155,28 @@ namespace Heroes.Presentation.Bosses
             Fx.Emit(FxLayer.Impact, at, em);
         }
 
+        /// <summary>BossView.Land for the strike, with its contact glow capped: the shared one is a 320 px glow at strength 3,
+        /// accent lerped to white, which left a 120 px white core over the hit card's name. Here it is the boss accent mixed
+        /// with ember orange at impactAlphaCap (0.5) and impactBright (1). Shake, hit stop and the 2 frame impact frame are
+        /// the same as Land's, so the hit reads and times as before.</summary>
+        void LandCapped(Vector2 at)
+        {
+            var k = Tuning<CinderSwarmTuning>.I;
+            Fx.Glow(FxLayer.Impact, at, Fx.Hdr(Color.Lerp(pal.accent, k.emberOrange, 0.5f), k.impactAlphaCap), 320, 0.2f, k.impactBright);
+            S.Shake(2, Vector2.down); S.HitStop(2);
+            if (AtkKind != "strike" || AtkMega) return;
+            int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
+            var card = slot >= 0 && slot < 5 && fx != null ? fx.CardRect(slot) : null;
+            Fx.ImpactFrame(pal.outline, at, pal.accent, card != null ? new[] { card } : null, 2);
+        }
+
         /// <summary>A four-point star that pops open and fades at a contact point.</summary>
         void Star(Vector2 at, float size, float life, float alpha)
         {
-            var col = Color.Lerp(pal.second, Color.white, 0.3f); float rot0 = Fx.Rand(0, 45);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), at, Vector2.one * size * 0.5f, Fx.Hdr(col, alpha), FxMat.Add(2f), life, (it, p) =>
+            // ember tinted at the impact cap, so the star never adds a white core over the card name
+            var k = Tuning<CinderSwarmTuning>.I;
+            var col = Color.Lerp(pal.second, k.emberOrange, 0.5f); float rot0 = Fx.Rand(0, 45);
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), at, Vector2.one * size * 0.5f, Fx.Hdr(col, alpha), FxMat.Add(k.impactBright), life, (it, p) =>
             {
                 it.rt.sizeDelta = Vector2.one * size * (0.5f + 0.7f * Ease.OutCubic(p));
                 it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + 30 * p);
@@ -1086,6 +1186,10 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>The painted moth with a small brightness boost, so its ember edges read over the board.</summary>
         static Material MothMat(CinderSwarmTuning k) => FxMat.Alpha(Mathf.Max(1f, k.mothBright));
+
+        /// <summary>The flat ember colour layer laid over a moth: its silhouette, alpha blended. At mothLight 0.55 and strength
+        /// 1.5 over a dark wing (about 0.35, 0.21, 0.14) it lands near (0.98, 0.66, 0.27), the #FFB040 of mothGlow.</summary>
+        static Material LitMat(CinderSwarmTuning k) => FxMat.Silhouette(Mathf.Max(1f, k.mothLightBright));
 
         static Image Img(RectTransform parent, Sprite sp, Material mat, Vector2 size, Color col)
         {
