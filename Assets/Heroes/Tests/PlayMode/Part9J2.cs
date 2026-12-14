@@ -31,8 +31,9 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>
-        /// A five gem match for slot 2's colour: the orbs gather (f07), one bright orb lands on the card with the white
-        /// flare and the outline ring and the bolt leaves for the boss (f23), the bolt nears the boss (f29).
+        /// A five gem match for slot 2's colour: the hero coloured orbs gather (f07), the gathered orb lands on the card
+        /// with the portrait flare and the hero coloured outline ring and the bolt leaves for the boss (f23), the bolt's
+        /// head is past the board's top edge at full alpha with its faint trail over the board (f30; it lands at f30.6).
         /// </summary>
         [UnityTest]
         public IEnumerator MatchOrbsToCardThenBoss()
@@ -45,13 +46,13 @@ namespace Heroes.Tests.PlayMode
             for (int j = 0; j < 25 && cells.Count < 5; j++) if (!cells.Contains(j)) cells.Add(j);   // a thin board: pad to five
             Fx.Play(new GameEvent("match").Add("cells", cells).Add("c", c).Add("slot", slot).Add("n", 5).Add("sm", 2).Add("cm", 1.0).Add("chain", 1).Add("alive", true).Add("rev", false));
             Fx.Play(new GameEvent("bosshit").Add("d", 64.0).Add("c", c).Add("big", false).Add("slot", slot));
-            yield return Shots("p9_j2_orbs", 7, 23, 29);
+            yield return Shots("p9_j2_orbs", 7, 23, 30);
             Assert.Pass();
         }
 
         /// <summary>
         /// Card hits by weight near full shove (f04, the shove peaks at f03 and the crack is mostly grown): light on slot 0 (no flash), normal with part shielded on slot 2 (half
-        /// shove, hexagon number over the red one), heavy on slot 4 (tilt and the bright zigzag crack).
+        /// shove, hexagon number over the red one), heavy on slot 4 (tilt and the dark zigzag crack under the hp bar).
         /// </summary>
         [UnityTest]
         public IEnumerator CardHitsByWeight()
@@ -67,7 +68,7 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>
-        /// Every hero number at full size (f18): a plain hit with its chevron, a full block (hexagon, 0, "blocked"), a
+        /// Every hero number at full size (f18): a plain hit with its chevron, a full block (hexagon, 0, "blocked" above), a
         /// shielded hit, DOWN on a card that leans and drops into the down pose, and a bigger mega hit.
         /// </summary>
         [UnityTest]
@@ -86,7 +87,7 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        /// <summary>Chain 6: the counter pops at the board's top right with orange rays, glow and ring bursting behind it (f06).</summary>
+        /// <summary>Chain 6: the counter pops in the board's top right with orange rays, glow and ring bursting behind it, clear of the boss panel (f06).</summary>
         [UnityTest]
         public IEnumerator ChainBurst()
         {

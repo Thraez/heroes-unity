@@ -155,8 +155,11 @@ namespace Heroes.Presentation
             var hd = k.heroDamage; var hs = k.heroShield; var bl = k.barLost;
             if (down)
             {
+                // centred on its own card at a fixed height (not the alternating rows), small and tight enough to stay
+                // inside the card's width and clear of the neighbour's number
                 var dn = k.down;
-                Pop("DOWN", top + dn.offset, k.downColour, dn.size, dn.life, dn.rise, dn.popFrom, FxLayer.Numbers, 0, k.downEdge, k.downOutline);
+                var it = Pop("DOWN", HeroesFx.CardTop(s) + dn.offset, k.downColour, dn.size, dn.life, dn.rise, dn.popFrom, FxLayer.Numbers, 0, k.downEdge, k.downOutline);
+                if (it != null && it.data is TextMeshProUGUI dt) dt.characterSpacing = k.downSpacing;
             }
             else if (d > 0) Chevron(Pop("-" + Mathf.RoundToInt((float)d), top, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom), size, k);
             else if (blocked > 0) HexBadge("0", top, k.fullBlockSize, hd, "blocked", k);
@@ -200,7 +203,7 @@ namespace Heroes.Presentation
         /// <summary>
         /// A pale blue number inside a hexagon (shield-blocked damage). The hexagon is its own item placed behind every
         /// number and moved with this one each frame, since a child would draw over the text. <paramref name="sub"/> puts
-        /// a small word under it.
+        /// a small word above it (below it would land on the card's name).
         /// </summary>
         FxItem HexBadge(string text, Vector2 at, float size, DamageNumbersTuning.PopLook look, string sub, DamageNumbersTuning k)
         {
@@ -217,11 +220,11 @@ namespace Heroes.Presentation
             {
                 var wgo = new GameObject("hex_word", typeof(RectTransform));
                 var wrt = (RectTransform)wgo.transform; wrt.SetParent(it.rt, false); wrt.anchorMin = wrt.anchorMax = new Vector2(0.5f, 0.5f);
-                wrt.pivot = new Vector2(0.5f, 0.5f); wrt.anchoredPosition = new Vector2(0, -dia * 0.5f - size * k.blockedWord * 0.55f); wrt.sizeDelta = new Vector2(k.boxWidth, size * k.boxHeightPerSize);
+                wrt.pivot = new Vector2(0.5f, 0.5f); wrt.anchoredPosition = new Vector2(0, dia * 0.5f + k.blockedGap + k.blockedWordSize * 0.5f); wrt.sizeDelta = new Vector2(k.boxWidth, k.blockedWordSize * k.boxHeightPerSize);
                 word = wgo.AddComponent<TextMeshProUGUI>();
-                word.text = sub; word.fontSize = size * k.blockedWord; word.alignment = TextAlignmentOptions.Center; word.color = k.shieldColour; word.fontStyle = FontStyles.Bold;
+                word.text = sub; word.fontSize = k.blockedWordSize; word.alignment = TextAlignmentOptions.Center; word.color = k.shieldColour; word.fontStyle = FontStyles.Bold;
                 word.raycastTarget = false; word.textWrappingMode = TextWrappingModes.NoWrap; word.overflowMode = TextOverflowModes.Overflow;
-                wordLined = Outline(word, 0.25f, k.outlineColour);
+                wordLined = Outline(word, k.blockedOutline, k.outlineColour);
             }
             var baseTick = it.tick;
             it.tick = (x, p) =>
@@ -235,7 +238,7 @@ namespace Heroes.Presentation
                 }
                 if (word != null)
                 {
-                    if (!wordLined) wordLined = Outline(word, 0.25f, k.outlineColour);
+                    if (!wordLined) wordLined = Outline(word, k.blockedOutline, k.outlineColour);
                     var wc = word.color; wc.a = a; word.color = wc;
                 }
             };
@@ -263,18 +266,20 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// Chain 5 and up (heroes.html fxC_chain): orange rays, a glow, a ring and sparks burst from behind the counter
-        /// on the Impact layer, which draws under the Numbers layer, so the counter stays on top and readable.
+        /// on the Impact layer, which draws under the Numbers layer, so the counter stays on top and readable. The burst
+        /// sits in the board's top right; no ray reaches past chainRayReach, nor above chainRayTopY, so the boss panel
+        /// and its telegraph line stay clear.
         /// </summary>
         void ChainBurst(int n, DamageNumbersTuning k)
         {
             if (S == null) return;
-            var at = k.chainAt + k.chainBurstOffset; var col = k.chainBurstColour; var hot = Color.Lerp(col, Color.white, 0.45f);
+            var at = k.chainAt + k.chainBurstOffset; var col = k.chainBurstColour; var hot = Color.Lerp(col, Color.white, k.chainHotWhite);
             float life = k.chainBurstLife;
             Fx.Glow(FxLayer.Impact, at, col, k.chainGlowSize, life, k.chainGlowBright, 0, 0.12f);
-            Fx.Ring(FxLayer.Impact, at, hot, k.chainRingFrom, k.chainRingTo, life, k.chainRingBright);
+            Fx.Ring(FxLayer.Impact, at, col, k.chainRingFrom, k.chainRingTo, life, k.chainRingBright, true);
             int rays = Mathf.Min(k.chainRaysMax, k.chainRays + (n - k.chainBurstFrom));
             var g = S.Group(FxLayer.Impact, at, life, null, 0, true);
-            var parts = new List<(RectTransform rt, Image img, float ang, float len)>();
+            var parts = new List<(RectTransform rt, Image img, float ang, float len, float reach)>();
             for (int i = 0; i < rays; i++)
             {
                 // even spokes with a little jitter, the HTML's 8 directions at 45 degrees from 11 degrees
@@ -283,7 +288,10 @@ namespace Heroes.Presentation
                 var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0, 0.5f);
                 rt.localRotation = Quaternion.Euler(0, 0, ang);
                 var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Wedge); img.material = FxMat.Add(k.chainRayBright); img.raycastTarget = false;
-                parts.Add((rt, img, ang, k.chainRaySize.x * Fx.Rand(0.75f, 1.15f)));
+                // the farthest this ray may reach from the centre: the cap, and for upward rays the height limit
+                float up = Mathf.Sin(ang * Mathf.Deg2Rad), reach = k.chainRayReach;
+                if (up > 0.01f) reach = Mathf.Min(reach, (k.chainRayTopY - at.y) / up);
+                parts.Add((rt, img, ang, k.chainRaySize.x * Fx.Rand(0.75f, 1.15f), Mathf.Max(0, reach)));
             }
             float start = k.chainRayStart, wid = k.chainRaySize.y;
             g.tick = (it, p) =>
@@ -292,12 +300,13 @@ namespace Heroes.Presentation
                 foreach (var q in parts)
                 {
                     var dir = new Vector2(Mathf.Cos(q.ang * Mathf.Deg2Rad), Mathf.Sin(q.ang * Mathf.Deg2Rad));
-                    q.rt.anchoredPosition = dir * (start + q.len * 0.35f * p);
-                    q.rt.sizeDelta = new Vector2(q.len * grow, wid * (1 - 0.4f * p));
+                    float off = Mathf.Min(start + q.len * 0.35f * p, q.reach), len = Mathf.Min(q.len * grow, q.reach - off);
+                    q.rt.anchoredPosition = dir * off;
+                    q.rt.sizeDelta = len < 0.5f ? Vector2.zero : new Vector2(len, wid * (1 - 0.4f * p));
                     q.img.color = Fx.Hdr(Color.Lerp(hot, col, p), fade);
                 }
             };
-            var b = Fx.Sparks(hot, col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = 600; b.speedMax = 1100; b.sizeMin = 16; b.sizeMax = 30;
+            var b = Fx.Sparks(hot, col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = k.chainSparkSpeed.x; b.speedMax = k.chainSparkSpeed.y; b.sizeMin = k.chainSparkSize.x; b.sizeMax = k.chainSparkSize.y;
             Fx.Emit(FxLayer.Impact, at, b);
         }
 
