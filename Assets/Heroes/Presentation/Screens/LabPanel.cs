@@ -6,12 +6,12 @@ using Heroes.Logic;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// Lab and advanced: every setting the short panel does not show, under small headings (Rules switches,
+    /// Lab and advanced: every setting the short panel does not show, under small headings (Rules switches, Effects,
     /// Contracts, Other, Dev). Each row is a switch or a stepper with its help line under it. Scrolls.
     /// </summary>
     public sealed class LabPanel : MenuScreen
     {
-        public static readonly string[] Sections = { "Rules switches", "Contracts", "Other", "Dev" };
+        public static readonly string[] Sections = { "Rules switches", "Effects", "Contracts", "Other", "Dev" };
         SettingRowSet rows; ScrollRect scroll;
 
         public LabPanel(HeroesApp app) : base(app) { }
@@ -28,10 +28,11 @@ namespace Heroes.Presentation
         public static string SectionOf(SettingInfo i)
         {
             // Dev: hero level, rank, mode and the timed button (the user's 13 Dec call: tools, not player settings).
-            foreach (var c in Data.Contracts) if (c.Key == i.key) return Sections[1];
-            if (i.group == SettingGroup.Debug || i.key == HeroesSettings.Level || i.key == HeroesSettings.Rank) return Sections[3];
+            foreach (var c in Data.Contracts) if (c.Key == i.key) return Sections[2];
+            if (i.key == HeroesSettings.FastFx || i.key == HeroesSettings.ReducedMotion) return Sections[1];   // how it looks, not how it plays
+            if (i.group == SettingGroup.Debug || i.key == HeroesSettings.Level || i.key == HeroesSettings.Rank) return Sections[4];
             if (i.kind == SettingKind.Toggle && (i.group == SettingGroup.Lab || i.group == SettingGroup.Settings)) return Sections[0];
-            return Sections[2];
+            return Sections[3];
         }
 
         public override void Build(RectTransform frame)

@@ -60,7 +60,9 @@ namespace Heroes.Presentation
 
         // boss panel parts
         Bar hBrk; Image hBrkFill; RectTransform hBoost, hPill; Image hPillShape;
-        TextMeshProUGUI hCaption, hTagL, hTagR;
+        TextMeshProUGUI hCaption, hTagL, hTagR, hTagB;
+        // cast note under the boss (heroes.html 1651-1664)
+        RectTransform hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife;
         // strip row
         Bar hStripBar; Image hStripFill, hStripBack; GameObject hStripBarRoot;
         TextMeshProUGUI hStripText, hSwapText, hStashText, hBanText;
@@ -178,6 +180,8 @@ namespace Heroes.Presentation
                     t = 0.9f; break;
                 case "shuffle": s = "No plays left: gems reshuffled"; t = 0.9f; break;
                 case "rushend": s = "Rush over"; t = 0.8f; break;
+                case "unban": s = Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name + " gems fall again"; t = 0.9f; break;
+                case "special": CastNote(e); break;
                 case "piece":
                     {
                         string op = e.Str("op"), k = e.Str("k");
@@ -192,21 +196,69 @@ namespace Heroes.Presentation
             if (s != null) { hudSay = s; hudSayT = t; }
         }
 
+        // ------------------------------------------------------------------ cast note
+
+        /// <summary>The one line the HTML shows after a cast ("Rush! Swap fast", "Boss burning", "Healed 24% (3 gems)"). Null when the kind has none.</summary>
+        public static string CastNoteText(GameEvent e)
+        {
+            int n = e.Int("n"); string k = e.Str("kind");
+            switch (k)
+            {
+                case "healx": return "Healed " + JsMath.Round(8.0 * n) + "% (" + n + " gems)";
+                case "revive": return "Team rekindled";
+                case "shield": return "Team shielded";
+                case "stun": return "Boss dazzled";
+                case "burn": return "Boss burning";
+                case "hex": return "Boss marked";
+                case "frenzy": return "Rush! Swap fast";
+                case "forge": return "Rush! Boss frozen, +50%";
+                case "rally": return "Bars rallied";
+                case "siphon": return "Team siphons";
+                case "nukex": return n + " " + Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name + " gems, healed " + JsMath.Round(4.0 * n) + "%";
+                case "lastx": return "+" + JsMath.Round(100.0 * e.Num("miss")) + "% for lost health";
+                case "ban": return e.Has("ban") ? "No " + Data.Cols[Mathf.Clamp(e.Int("ban"), 0, 4)].Name + " gems" : null;
+                case "convert": return e.Has("from") ? Data.Cols[Mathf.Clamp(e.Int("from"), 0, 4)].Name + " turns " + Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name : null;
+                default: return null;
+            }
+        }
+
+        void CastNote(GameEvent e)
+        {
+            string s = CastNoteText(e);
+            if (string.IsNullOrEmpty(s) || hNoteText == null) return;
+            Note(s, cols[Mathf.Clamp(e.Int("c"), 0, 4)], 1.5f);
+        }
+
+        /// <summary>Shows the cast note line under the boss in the caster's colour for a while. Public so a test can show one.</summary>
+        public void Note(string text, Color col, float seconds)
+        {
+            if (hNoteText == null) return;
+            hNoteText.text = text; hNoteText.color = Color.Lerp(col, Color.white, 0.35f); hNoteT = hNoteLife = seconds;
+        }
+
         // ------------------------------------------------------------------ builders (called from the Build* methods)
 
         void HudBuildBoss()
         {
             // break meter under the health bar
-            hBrk = MakeBar(play, "BossBreak", 60, 2196, 960, 10, new Color(0.16f, 0.14f, 0.07f), HHex("#f2c14e"));
+            hBrk = MakeBar(play, "BossBreak", 60, 2268, 960, 10, new Color(0.16f, 0.14f, 0.07f), HHex("#f2c14e"));
             hBrkFill = hBrk.fill.GetComponent<Image>(); hBrk.fill.parent.gameObject.SetActive(false);
             // boost tick at 50% of the bar
-            hBoost = HBox(play, "BossBoostTick", 60 + 960 * (float)Data.BoostAt[0] - 3, 2212, 6, 46, new Color(1, 1, 1, 0.55f)); hBoost.gameObject.SetActive(false);
+            hBoost = HBox(play, "BossBoostTick", 60 + 960 * (float)Data.BoostAt[0] - 3, 2284, 6, 52, new Color(1, 1, 1, 0.55f)); hBoost.gameObject.SetActive(false);
             // caption pill with the element shape, tags to either side
-            hPill = HBox(play, "BossPill", 310, 2164, 460, 32, new Color(0.05f, 0.04f, 0.08f, 0.75f));
+            hPill = HBox(play, "BossPill", 310, 2236, 460, 32, new Color(0.05f, 0.04f, 0.08f, 0.75f));
             hPillShape = HBox(hPill, "Shape", 12, 4, 24, 24, Color.white).GetComponent<Image>(); hPillShape.gameObject.SetActive(false);
             hCaption = MakeText(hPill, "Caption", 0, 0, 460, 32, 26, TextAlignmentOptions.Center, HHex("#c9b8e6"));
-            hTagL = MakeText(play, "BossTagL", 60, 2164, 300, 32, 26, TextAlignmentOptions.Left, Color.white); hTagL.fontStyle = FontStyles.Bold;
-            hTagR = MakeText(play, "BossTagR", 720, 2164, 300, 32, 26, TextAlignmentOptions.Right, Color.white); hTagR.fontStyle = FontStyles.Bold;
+            hTagL = MakeText(play, "BossTagL", 60, 2236, 300, 32, 26, TextAlignmentOptions.Left, Color.white); hTagL.fontStyle = FontStyles.Bold;
+            hTagR = MakeText(play, "BossTagR", 720, 2236, 300, 32, 26, TextAlignmentOptions.Right, Color.white); hTagR.fontStyle = FontStyles.Bold;
+            // second tag row for the effects that last on the team: gem ban and forge
+            hTagB = MakeText(play, "BossTagB", 60, 2200, 960, 32, 26, TextAlignmentOptions.Center, Color.white); hTagB.fontStyle = FontStyles.Bold;
+            hTagB.outlineWidth = 0.25f; hTagB.outlineColor = new Color32(0, 0, 0, 255);
+            // the cast note: a dark pill with one line, low in the boss panel above the next-attack line
+            hNoteBox = HBox(play, "CastNote", 190, 1742, 700, 52, new Color(0.04f, 0.05f, 0.1f, 0.8f));
+            hNoteText = MakeText(hNoteBox, "T", 0, 0, 700, 52, 34, TextAlignmentOptions.Center, Color.white); hNoteText.fontStyle = FontStyles.Bold;
+            hNoteText.enableAutoSizing = true; hNoteText.fontSizeMin = 20; hNoteText.fontSizeMax = 34;
+            hNoteBox.gameObject.SetActive(false);
             // the next-attack line, one row at the foot of the boss panel
             bossLine = MakeText(play, "BossLine", 60, 1680, 960, 56, 34, TextAlignmentOptions.Center, HHex("#c9b8e6"));
             bossLine.fontStyle = FontStyles.Bold; bossLine.enableAutoSizing = true; bossLine.fontSizeMin = 20; bossLine.fontSizeMax = 34;
@@ -338,7 +390,7 @@ namespace Heroes.Presentation
                 hBrk.Set(g.vuln > 0 ? 1 : (b.BrkMax > 0 ? b.Brk / b.BrkMax : 0));
                 hBrkFill.color = g.vuln > 0 ? HHex("#fff2b0") : HHex("#f2c14e");
             }
-            float sy = brk ? 2164 : 2178;
+            float sy = brk ? 2236 : 2250;
             hPill.anchoredPosition = new Vector2(310, sy); hTagL.rectTransform.anchoredPosition = new Vector2(60, sy); hTagR.rectTransform.anchoredPosition = new Vector2(720, sy);
             string sub = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + Data.Run;
             if (lab.elements)
@@ -359,6 +411,11 @@ namespace Heroes.Presentation
             if (g.hex > 0) Tag(ref l, ref r, ref n, "Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), Data.Cols[4].Col);
             if (g.burns.Count > 0) Tag(ref l, ref r, ref n, "Burning", Data.Cols[0].Col);
             hTagL.text = l; hTagR.text = r;
+            // team effects that last as long as the rules keep them: ban while g.ban is set, forge while the forge rush runs
+            string bt = "";
+            if (g.ban != null) bt = "<color=" + Data.Cols[g.ban.C].Col + ">No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps") + "</color>";
+            if (g.forge && g.rush > 0) bt += (bt.Length > 0 ? "   " : "") + "<color=" + Data.Cols[3].Col + ">Forge +50%</color>";
+            hTagB.text = bt;
             hPill.gameObject.SetActive(true);
 
             // next-attack line
@@ -453,6 +510,12 @@ namespace Heroes.Presentation
                     hPrevShape[c].sprite = HudShape(k); hPrevShape[c].color = col;
                 }
 
+            // cast note
+            if (hNoteT > 0) hNoteT -= Time.deltaTime;
+            bool noteOn = hNoteT > 0 && !g.over;
+            hNoteBox.gameObject.SetActive(noteOn);
+            if (noteOn) { float na = Mathf.Clamp01(hNoteT / 0.3f); hNoteBox.GetComponent<Image>().color = new Color(0.04f, 0.05f, 0.1f, 0.8f * na); var nc = hNoteText.color; nc.a = na; hNoteText.color = nc; }
+
             // message line: a queued toast wins, then fade over the last 0.3 s
             if (hudSay != null) { Say(hudSay, hudSayT); hudSay = null; }
             float f = Mathf.Clamp01(bannerT / 0.3f);
@@ -511,7 +574,7 @@ namespace Heroes.Presentation
             hh.badgeShape.sprite = HudShape(h.C); hh.badgeShape.color = col;
             // down: red cross and grey portrait
             hh.cross.SetActive(down);
-            if (v.portrait != null) v.portrait.color = down ? new Color(0.4f, 0.4f, 0.4f, 0.55f) : new Color(1, 1, 1, 0.55f);
+            if (v.portrait != null) v.portrait.color = down ? new Color(0.4f, 0.4f, 0.4f, 1f) : Color.white;
             HudIdle(i, h, v, down);
             // health bar, or the revive bar on a downed card when revive is on
             if (down && g.lab.revive)
@@ -526,6 +589,8 @@ namespace Heroes.Presentation
             bool full = h.Queued || held;
             hh.chFill.color = full ? Color.white : col;
             if (full) v.chBar.Set(1);
+            // a queued hero (or one held for a tap) pulses its glow while it waits, like heroes.html 2189
+            if (full && !down) v.glow.color = Heroes.VFX.Fx.Hdr(col, Mathf.Max(Director.CardGlowAmt(i), 0.45f + 0.25f * Mathf.Sin((float)g.t * 10f)) * 0.9f);
             // tap-fire ring and label
             float pulse = 0.6f + 0.4f * Mathf.Sin((float)g.t * 10f);
             hh.tapF.Show(held); hh.tapG.SetActive(held);

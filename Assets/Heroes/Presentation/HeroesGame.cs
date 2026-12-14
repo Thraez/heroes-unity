@@ -46,7 +46,7 @@ namespace Heroes.Presentation
         int selected = -1;
 
         // boss panel
-        TextMeshProUGUI bossName, bossHpText, bossTimer, bossNext, bossLine, status;
+        TextMeshProUGUI bossHpText, bossTimer, bossNext, bossLine, status;
         Bar bossBar, bossGhost;
         // overlays
         RectTransform offerPanel, endPanel;
@@ -57,7 +57,7 @@ namespace Heroes.Presentation
         readonly List<Floater> floaters = new List<Floater>();
 
         class CellView { public Image border, gem, mark, ice, flash; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
-        class HeroView { public Image bg, flash, glow, portrait; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar, ghostBar; public float hurtT; public Color baseCol; public Vector2 basePos; }
+        class HeroView { public Image bg, flash, glow, portrait; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar, ghostBar; public float hurtT; public double lastHp = -1; public bool bigHit; public Color baseCol; public Vector2 basePos; }
         class Floater { public TextMeshProUGUI t; public float age, life; public Vector2 from; }
         class Bar
         {
@@ -90,7 +90,7 @@ namespace Heroes.Presentation
             selected = -1; bannerT = 0;
             foreach (var f in floaters) Destroy(f.t.gameObject);
             floaters.Clear();
-            foreach (var h in heroes) h.hurtT = 0;
+            foreach (var h in heroes) { h.hurtT = 0; h.lastHp = -1; }
             foreach (var c in cells) c.flashT = 0;
             if (Director != null) Director.ResetFight();
             RefreshPortraits();
@@ -159,7 +159,10 @@ namespace Heroes.Presentation
             }
         }
 
-        void Banner(string text, Color col) { bannerText.text = text; bannerCol = col; bannerT = feel.bannerTime; }
+        /// <summary>The message box colour: dark, so the white text reads. Callers pass a tint for the text that the box ignores.</summary>
+        static readonly Color BannerBox = new Color(0.04f, 0.05f, 0.1f);
+
+        void Banner(string text, Color col) { bannerText.text = text; bannerCol = BannerBox; bannerT = feel.bannerTime; }
 
         void Float(string text, Vector2 at, Color col, float scale)
         {
@@ -182,10 +185,10 @@ namespace Heroes.Presentation
             bool same = sh.bossDef == b.D;
             var def = sh.bossDef ?? b.D;
             HudBegin();
-            bossName.text = def.Name;
             double max = sh.bossMax > 0 ? sh.bossMax : b.Max;
             bossBar.Set(sh.bossHp / max); bossGhost.Set(sh.bossGhost / max);
-            bossHpText.text = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)) + " / " + Mathf.RoundToInt((float)max);
+            // HTML 2160: the name and the numbers sit inside the bar
+            bossHpText.text = "<b>" + def.Name + "</b>   " + Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)) + " / " + Mathf.RoundToInt((float)max);
             HudBoss(same, sh);
             // HTML hud(): "Boss 1/3 85% · move 4" over "5/5 heroes standing"
             status.text = (g.single ? "Single fight" : "Boss " + (g.stage + 1) + "/" + Data.Run) + " <b>" + Mathf.CeilToInt((float)(100 * b.Hp / b.Max)) + "%</b> \u00B7 move " + g.made
@@ -263,6 +266,12 @@ namespace Heroes.Presentation
             v.bg.color = bc;
             v.name.text = ShortNames() ? ShortName(h.Name) : h.Name;
             v.hpBar.Set(hpShown / h.Max); v.ghostBar.Set(sh.ghost[i] / h.Max);
+            // a drop in the shown health (so it lands with the boss beat) flashes the number red for HeroesFeel.hurtFlashTime
+            if (v.lastHp >= 0 && hpShown < v.lastHp - 0.5) { v.hurtT = feel.hurtFlashTime; v.bigHit = v.lastHp - hpShown >= 0.2 * h.Max; }
+            v.lastHp = hpShown;
+            float hf = feel.hurtFlashTime > 0 ? Mathf.Clamp01(v.hurtT / feel.hurtFlashTime) : 0f;
+            v.hp.color = Color.Lerp(Color.white, new Color(1f, 0.3f, 0.3f), hf);
+            v.hp.fontSize = 24f * (v.bigHit ? 1f + (feel.bigHitScale - 1f) * hf : 1f);
             v.hp.text = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)) + "/" + Mathf.RoundToInt((float)h.Max);
             v.chBar.Set(h.Charge / h.Need);
             v.charge.text = h.Charge >= h.Need ? "READY" : Mathf.FloorToInt((float)h.Charge) + "/" + Mathf.RoundToInt((float)h.Need);
@@ -323,13 +332,14 @@ namespace Heroes.Presentation
             var bl = new GameObject("BossLayer", typeof(RectTransform));
             bossLayer = (RectTransform)bl.transform; bossLayer.SetParent(play, false);
             bossLayer.anchorMin = Vector2.zero; bossLayer.anchorMax = Vector2.one; bossLayer.offsetMin = bossLayer.offsetMax = Vector2.zero; bossLayer.pivot = Vector2.zero;
-            bossName = MakeText(play, "BossName", 60, 2270, 960, 70, 50, TextAlignmentOptions.Left, Color.white); bossName.fontStyle = FontStyles.Bold;
-            var bar = MakeBar(play, "BossHp", 60, 2212, 960, 46, new Color(0.15f, 0.04f, 0.05f), new Color(1f, 1f, 1f, 0.85f));
+            // the hp bar is the top row of the panel, with the name and numbers inside it (heroes.html 2156-2160)
+            var bar = MakeBar(play, "BossHp", 60, 2284, 960, 52, new Color(0.15f, 0.04f, 0.05f), new Color(1f, 1f, 1f, 0.85f));
             bossGhost = bar;
-            var fill = MakeBar(bar.fill.parent, "Fill2", 0, 0, 960, 46, new Color(0, 0, 0, 0), new Color(0.85f, 0.15f, 0.2f));
+            var fill = MakeBar(bar.fill.parent, "Fill2", 0, 0, 960, 52, new Color(0, 0, 0, 0), new Color(0.85f, 0.15f, 0.2f));
             fill.fill.parent.GetComponent<Image>().enabled = false;
             bossBar = fill;
-            bossHpText = MakeText(play, "BossHpText", 60, 2212, 960, 46, 32, TextAlignmentOptions.Center, Color.white);
+            bossHpText = MakeText(play, "BossHpText", 60, 2284, 960, 52, 34, TextAlignmentOptions.Center, Color.white);
+            bossHpText.enableAutoSizing = true; bossHpText.fontSizeMin = 22; bossHpText.fontSizeMax = 34;
             HudBuildBoss();
         }
 
@@ -367,7 +377,7 @@ namespace Heroes.Presentation
                 v.bg = card.GetComponent<Image>(); v.bg.raycastTarget = false; v.basePos = card.anchoredPosition;
                 card.pivot = new Vector2(0.5f, 0.5f); card.anchoredPosition = v.basePos = v.basePos + new Vector2(96, 235);
                 var pt = Box(card, "Portrait", 0, 90, 192, 192, Color.white); v.portrait = pt.GetComponent<Image>();
-                v.portrait.preserveAspect = true; v.portrait.raycastTarget = false; v.portrait.color = new Color(1, 1, 1, 0.55f);
+                v.portrait.preserveAspect = true; v.portrait.raycastTarget = false; v.portrait.color = Color.white;
                 var gl = Box(card, "Glow", -30, -30, 252, 530, Color.white); v.glow = gl.GetComponent<Image>(); v.glow.raycastTarget = false;
                 v.glow.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); v.glow.material = Heroes.VFX.FxMat.Add(2f); v.glow.color = new Color(0, 0, 0, 0);
                 var stripImg = Box(card, "Strip", 0, 456, 192, 14, cols[i]).GetComponent<Image>();

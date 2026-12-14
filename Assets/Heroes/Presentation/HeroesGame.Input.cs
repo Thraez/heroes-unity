@@ -82,7 +82,7 @@ namespace Heroes.Presentation
         void GemSwap(int a, int b)
         {
             if (g == null) return;
-            if (g.cine != null) { selected = -1; return; }                // a cutscene plays: dropped, never held
+            if (g.cine != null || CineLocked) { selected = -1; return; }   // a cutscene plays (or a Lab preview): dropped, never held
             if (GateHeld) { selected = a; heldOn = true; heldA = a; heldB = b; heldT = FxClock.RealT; return; }
             heldOn = false;
             if (!Rules.BoardFree(g)) return;
@@ -95,7 +95,7 @@ namespace Heroes.Presentation
         void InputTick()
         {
             if (!heldOn) return;
-            if (g == null || g.over || g.offer != null || g.cine != null || selected != heldA || FxClock.RealT - heldT >= SwapHoldLife) { heldOn = false; return; }
+            if (g == null || g.over || g.offer != null || g.cine != null || CineLocked || selected != heldA || FxClock.RealT - heldT >= SwapHoldLife) { heldOn = false; return; }
             if (GateHeld) return;
             heldOn = false; selected = -1; GemSwap(heldA, heldB);
         }
@@ -104,7 +104,7 @@ namespace Heroes.Presentation
         {
             if (g == null) return;
             EnsureInput();
-            if (g.cine != null) return;
+            if (g.cine != null || CineLocked) return;
             if (g.stash != null)
             {
                 if (GateHeld) return;                                   // held while the boss attack plays
@@ -161,7 +161,20 @@ namespace Heroes.Presentation
             gameObject.AddComponent<InputPump>().owner = this;
         }
 
-        bool InputOpen => g != null && !g.over && g.offer == null && g.cine == null;
+        /// <summary>A cutscene is on screen or holding the rules (casts, and Lab previews). heroes.html cdLock: input is dropped, never buffered.</summary>
+        bool CineLocked
+        {
+            get
+            {
+                var c = Director != null ? Director.Cine : null;
+                return c != null && (c.Active || c.Holding);
+            }
+        }
+
+        /// <summary>True while a boost offer or a cutscene owns the screen: the menus should not open the boss info over it.</summary>
+        public bool Busy => g != null && (g.offer != null || CineLocked);
+
+        bool InputOpen => g != null && !g.over && g.offer == null && g.cine == null && !CineLocked;
 
         int CardAt(Vector2 screen)
         {

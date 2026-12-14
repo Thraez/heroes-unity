@@ -34,6 +34,10 @@ namespace Heroes.Presentation
             return game.Director.Cine.Preview(kind);
         }
 
+        bool CineOn { get { var d = game != null ? game.Director : null; return d != null && d.Cine != null && d.Cine.Active; } }
+
+        public bool Busy => game != null && game.Busy;
+
         public bool Paused
         {
             get => paused;
@@ -45,7 +49,8 @@ namespace Heroes.Presentation
             if (pendingStart != null && game != null && game.Started) { var o = pendingStart; pendingStart = null; StartFight(o); }
             var g = Game; if (g == null) return;
             if (!ReferenceEquals(g, watched)) { watched = g; raised = false; }
-            if (g.over && !raised) { raised = true; FightOver?.Invoke(g); }
+            // The results timer starts when the cutscene is over, so an ability kill is seen out before the results (heroes.html 859).
+            if (g.over && !raised && !CineOn) { raised = true; FightOver?.Invoke(g); }
         }
     }
 }

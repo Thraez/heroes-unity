@@ -69,7 +69,8 @@ namespace Heroes.Presentation
             LoadTeam();
             Store.Changed += OnStoreChanged;
             Host.FightOver += OnFightOver;
-            OpenBossSelect();
+            var pending = TakePending();
+            if (pending != null) LaunchOptions(pending); else OpenBossSelect();
         }
 
         void OnDestroy()
@@ -112,7 +113,7 @@ namespace Heroes.Presentation
                 if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily); ShowOnly(results); }
             }
             bool live = fightStarted && Host.Game != null && !Host.Game.over && !AnyMenuOpen;
-            pauseBtn.SetActive(live); bossZone.SetActive(live);
+            pauseBtn.SetActive(live); bossZone.SetActive(live && !Host.Busy);
         }
 
         // ---------------------------------------------------------------- store changes
@@ -211,7 +212,7 @@ namespace Heroes.Presentation
 
         public void OpenBossInfo()
         {
-            if (Host.Game == null || Host.Game.over || AnyMenuOpen) return;
+            if (Host.Game == null || Host.Game.over || AnyMenuOpen || Host.Busy) return;
             infoWasPaused = Host.Paused; HoldFight(true);
             info.Present(Host.Game); info.Show();
         }
@@ -223,6 +224,56 @@ namespace Heroes.Presentation
         public void StartDaily() { Launch(DailyFight.Today()); }
         public void RestartFight() { Launch(daily); }
         public void FightAgain() { Launch(daily); }
+
+        /// <summary>
+        /// Set by the Fight Launcher window (Heroes, Fight Launcher). The next HeroesApp that starts runs this fight instead of
+        /// showing boss select, then clears it. The launcher also keeps a copy in the Editor session, because entering Play mode
+        /// reloads scripts and a static does not survive that.
+        /// </summary>
+        public static GameOptions PendingOptions;
+
+        /// <summary>The serialisable form of the options, for the Editor session copy (GameOptions itself is not Unity-serialisable).</summary>
+        [Serializable]
+        public sealed class PendingFight
+        {
+            public int seed, level = 1, rank, boss = -1;
+            public string mode = "moves", lab = "";
+            public int[] teamC, teamPick; public bool pairs;
+            public string[] contracts = new string[0];
+
+            public GameOptions ToOptions()
+            {
+                var t = new TeamPick[teamPick != null ? teamPick.Length : 0];
+                for (int i = 0; i < t.Length; i++) t[i] = pairs ? TeamPick.Pair(teamC[i], teamPick[i]) : TeamPick.Of(teamPick[i]);
+                return new GameOptions { Seed = seed, Team = t, Mode = mode, Lab = Lab.Parse(lab), Contracts = contracts ?? new string[0], Boss = boss >= 0 ? (int?)boss : null, Level = level, Rank = rank };
+            }
+        }
+
+        public const string PendingKey = "Heroes.PendingFight";
+
+        static GameOptions TakePending()
+        {
+            var o = PendingOptions; PendingOptions = null;
+#if UNITY_EDITOR
+            string json = UnityEditor.SessionState.GetString(PendingKey, "");
+            if (json.Length > 0)
+            {
+                UnityEditor.SessionState.EraseString(PendingKey);
+                if (o == null) { try { o = JsonUtility.FromJson<PendingFight>(json).ToOptions(); } catch (Exception e) { Debug.LogWarning("Fight Launcher options unreadable: " + e.Message); } }
+            }
+#endif
+            return o;
+        }
+
+        /// <summary>Start a fight from ready-made options (the launcher). Settings, team and bests the player stored are left alone.</summary>
+        void LaunchOptions(GameOptions o)
+        {
+            daily = null; resultsPending = false;
+            HideAll();
+            Host.StartFight(o);
+            HoldFight(false);
+            fightStarted = true;
+        }
 
         void Launch(DayInfo day)
         {

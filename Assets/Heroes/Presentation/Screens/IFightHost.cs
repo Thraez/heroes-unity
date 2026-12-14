@@ -13,6 +13,8 @@ namespace Heroes.Presentation
         void StartFight(GameOptions options);
         /// <summary>True while the rules are held (menus open). Set it to hold or release the fight.</summary>
         bool Paused { get; set; }
+        /// <summary>True while a boost offer or a cutscene is on screen: the boss info must not open over it.</summary>
+        bool Busy { get; }
         /// <summary>The running fight, or null before the first one.</summary>
         Game Game { get; }
         /// <summary>Raised once per fight when Game.over becomes true.</summary>
