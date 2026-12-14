@@ -10,12 +10,16 @@ namespace Heroes.Presentation.Abilities
     /// trail and a muzzle flare crosses to the boss; impact frame in oxblood with the boss as a white silhouette, S6 shake,
     /// H3 hit-stop, a ground shock ring, rays, 36 sparks, then smoke rolling up off the boss. One bolt, one number.
     /// This is the quality bar the other kinds follow.
+    /// Part 9 payoff (NukeSig): a heat sleeve and a fat ember trail behind the bolt, Vessa's painted fireburst plate
+    /// slammed over the boss when she has one, a white-hot fireball with flame tongues thrown on along the bolt's line, a
+    /// coal-orange shockwave, burning shards and embers that fall and cool, and the boss lit orange for a moment.
     /// </summary>
     public sealed class Nuke : AbilityFx
     {
         public override string Kind => "nuke";
         // colours (heat #ff5a1a, oxblood #5a1a14) and the lantern spot on her shoulder live in NukeTuning
-        FxItem bolt, core;
+        FxItem bolt, under, sleeve, core;
+        Vector2 boltFrom; bool released;
 
         public override void Begin(CineShot s)
         {
@@ -56,7 +60,11 @@ namespace Heroes.Presentation.Abilities
                 Fx.Ring(FxLayer.Impact, from, u.heat, u.muzzleRingFrom, u.muzzleRingTo, u.muzzleRingLife, u.muzzleRingWidth);
                 var spray = Fx.Sparks(u.heat, u.whiteHot); spray.count = u.sprayCount; spray.angle = u.sprayAngle; spray.arc = u.sprayArc; spray.gravity = u.sprayGravity;
                 Fx.Emit(FxLayer.Impact, from, spray);
+                // a wide heat bolt under the white-hot one, and the sleeve with its ember trail under both
+                sleeve = s.Own(NukeSig.EmberTrail(from, s.Boss, u.boltTrail, u));
+                under = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss, u.heat, u.boltLife, u.boltUnderSize, u.boltTrail, null, FxShape.Glow, u.boltUnderIntensity, u.boltUnderTrail, 0, true, true));
                 bolt = s.Own(Fx.Bolt(FxLayer.Impact, from, s.Boss, u.whiteHot, u.boltLife, u.boltWidth, u.boltTrail, null, FxShape.Glow, u.boltIntensity, u.boltHead, 0, true, true));
+                boltFrom = from; released = true;
                 s.S.Shake(2, Vector2.up);
             }
         }
@@ -64,8 +72,14 @@ namespace Heroes.Presentation.Abilities
         public override void Impact(CineShot s, GameEvent sp)
         {
             var u = Tuning<NukeTuning>.I;
-            if (bolt != null && bolt.Alive) Object.Destroy(bolt.go);
+            foreach (var b in new[] { bolt, under, sleeve }) if (b != null && b.Alive) Object.Destroy(b.go);
             var at = s.Boss;
+            var boltDir = at - (released ? boltFrom : s.CardTop + u.muzzleOffset);
+            if (boltDir.sqrMagnitude < 1) boltDir = Vector2.up;
+            // the boss lit orange goes in first, so the plate and the fire sit over it
+            NukeSig.BossLit(s.BossTargets, u);
+            // Vessa's painted fireburst, turned along the bolt; heroes with no plate get the code-drawn burst alone
+            NukeSig.PlateSlam(s.art != null ? s.art.fx : null, at, boltDir, u);
             Fx.ImpactFrame(u.oxblood, at, u.whiteHot, s.BossTargets, 2, kit: true);
             s.S.Shake(6, Vector2.up);
             s.S.HitStop(3);
@@ -74,6 +88,9 @@ namespace Heroes.Presentation.Abilities
 
             Fx.Glow(FxLayer.Impact, at, u.whiteHot, u.whiteGlowSize, u.whiteGlowLife, u.whiteGlowIntensity, 0, 0.08f);
             Fx.Glow(FxLayer.Impact, at, u.heat, u.heatGlowSize, u.heatGlowLife, u.heatGlowIntensity, 0, 0.1f);
+            NukeSig.Fireball(at, u);
+            NukeSig.FlameTongues(at, boltDir, u);
+            NukeSig.Shockwave(at, u);
             // ground shock ring (flattened) plus two round rings 60 ms apart
             Fx.Ring(FxLayer.Impact, at + u.groundOffset, u.heat, u.groundFrom, u.groundTo, u.groundLife, u.groundWidth, false, 0, u.groundFlat);
             Fx.Ring(FxLayer.Impact, at, u.whiteHot, u.whiteRingFrom, u.whiteRingTo, u.whiteRingLife, u.whiteRingWidth);
@@ -85,6 +102,8 @@ namespace Heroes.Presentation.Abilities
             Fx.Emit(FxLayer.Impact, at, embers);
             var chips = Fx.Shards(u.chipColour, u.heat).Count(u.chipCount);
             Fx.Emit(FxLayer.Impact, at, chips);
+            NukeSig.Shards(at, u);
+            NukeSig.FallingEmbers(at, u);
             // result: smoke rolls up off the boss
             s.S.After(0.1f, () =>
             {
