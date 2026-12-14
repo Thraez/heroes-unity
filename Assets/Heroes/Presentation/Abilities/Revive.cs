@@ -11,7 +11,7 @@ namespace Heroes.Presentation.Abilities
     /// above his card as the name card slides out (0.6), with an additive halo, and at the cut (0.64 to 0.88) an additive
     /// beam from it sweeps a band of warm light along the card row from left to right; each fallen card the light
     /// crosses catches: a coal glow pulses twice on its portrait and sparks are thrown up. At the hit each fallen card
-    /// gets an additive glow column standing on its card top with round embers rising through it; the living get a
+    /// hops up, gets a flame crown, an ember shock, a warm wash on the portrait and an additive glow column standing on its card top with round embers rising through it; the living get a
     /// feathered amber glow round the card edge and a few rising motes (the heal number reads on top). The boss takes a
     /// small ember flare. With nobody down the column rises on Brann's own card so the cast still reads. Shapes and
     /// helpers are in <see cref="ReviveSig"/>; numbers in <see cref="ReviveTuning"/>. No text is covered: the column
@@ -134,10 +134,16 @@ namespace Heroes.Presentation.Abilities
                 for (int q = 0; q < fallen.Count; q++)
                 {
                     int i = fallen[q]; var c = HeroesFx.Card(i); float d = q * u.columnStagger;
-                    ReviveSig.AfterCoal(c + u.portraitOffset, d, u);
+                    ReviveSig.Wash(c + u.portraitOffset, d, u);
+                    ReviveSig.Hop(s, i, d, u);
+                    ReviveSig.Rise(c + u.columnBase, d, u);
                     ReviveSig.Column(c + u.columnBase, 1f, d, u);
                 }
-            else ReviveSig.Column(s.Card + u.columnBase, u.aloneScale, 0, u);
+            else
+            {
+                ReviveSig.Rise(s.Card + u.columnBase, 0, u, u.aloneScale);
+                ReviveSig.Column(s.Card + u.columnBase, u.aloneScale, 0, u);
+            }
 
             // a soft amber heal on everyone still standing
             foreach (int i in standing)

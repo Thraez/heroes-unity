@@ -74,11 +74,11 @@ namespace Heroes.Tests.PlayMode
             // risen, Wren's just thrown; both coals flared under the glow, the beam still on near Wren
             yield return At(0.875f, "p10_revive_catch");
             yield return UntilImpact();
-            // 22 frames (about 0.33 s of the effect clock after the 2 hit-stop frames): both glow columns at full height
-            // (they grow in 0.25 s, the second 0.05 s later), embers streaming up, the amber edge glow on the living cards
-            // 40 frames (about 0.63 s): columns still holding (they fade from 0.75 s), embers risen 300 px and more, the
-            // heal glow near full, the heal motes risen, heal numbers on the living
-            yield return Shots((22, "p10_revive_column"), (40, "p10_revive_rise"));
+            // 9 frames (impact + 0.12 s of the effect clock, after the 2 hit-stop frames): the fallen cards at the top of
+            // the hop, the flame crowns at full, the ember ring spreading, the column growing, the warm wash rising
+            // 29 frames (impact + 0.45 s): cards back down, crowns shrinking and fading, columns holding, the warm wash
+            // fading, the hp glint and motes on the living, heal numbers on the living
+            yield return Shots((9, "p10_revive_rise_peak"), (29, "p10_revive_rise"));
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }
@@ -90,7 +90,7 @@ namespace Heroes.Tests.PlayMode
             yield return Setup(true);
             yield return FxShowcase.Fire(Slot);
             yield return UntilImpact();
-            yield return Shots((22, "p10_revive_fast_column"));
+            yield return Shots((9, "p10_revive_fast_column"));
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }
@@ -102,7 +102,7 @@ namespace Heroes.Tests.PlayMode
             yield return Setup(true, anyDown: false);
             yield return FxShowcase.Fire(Slot);
             yield return UntilImpact();
-            yield return Shots((22, "p10_revive_alone"));
+            yield return Shots((9, "p10_revive_alone"));
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }

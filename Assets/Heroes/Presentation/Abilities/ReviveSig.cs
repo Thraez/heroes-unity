@@ -294,18 +294,88 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>
-        /// The coal on a card's portrait after the hit: starts at full heat and cools to coal red as it fades. Effect
-        /// clock, not owned.
+        /// A warm wash on the portrait of a risen card (relight, not char): additive soft glow, rises to its peak
+        /// quickly after the hit and fades. Effect clock, not owned.
         /// </summary>
-        public static void AfterCoal(Vector2 at, float delay, ReviveTuning u)
+        public static void Wash(Vector2 at, float delay, ReviveTuning u)
         {
             if (S == null) return;
-            float life = u.coalAfterLife, size = u.coalSize;
-            Color hot = u.deep, cold = u.coal, glint = u.gold; float a0 = u.coalHotAlpha, g0 = u.coalGlintAlpha;
-            S.Sprite(FxLayer.Impact, CoalBody, at, Vector2.one * size, Fx.Hdr(hot, a0), FxMat.Alpha(1f), life, (it, p) =>
-                it.img.color = Fx.Hdr(Color.Lerp(hot, cold, Ease.OutQuad(p)), a0 * (1 - Ease.InQuad(p))), delay);
-            S.Sprite(FxLayer.Impact, CoalVeins, at, Vector2.one * size, Fx.Hdr(glint, g0), FxMat.Add(1f), life * 0.7f, (it, p) =>
-                it.img.color = Fx.Hdr(glint, g0 * (1 - p) * (0.85f + 0.15f * Mathf.Sin(it.age * 27f))), delay);
+            float up = Mathf.Max(0.01f, u.washTimes.x), down = Mathf.Max(0.01f, u.washTimes.y), peak = u.washAlpha; Color col = u.washColor;
+            S.Sprite(FxLayer.Impact, Soft, at, Vector2.one * Mathf.Max(0.01f, u.washSize), Fx.Hdr(col, 0), FxMat.Add(1f), up + down + 0.02f, (it, p) =>
+            {
+                float t = it.age;
+                it.img.color = Fx.Hdr(col, peak * Ease.OutQuad(Mathf.Clamp01(t / up)) * (1 - Ease.InOutSine(Mathf.Clamp01((t - up) / down))));
+            }, delay);
+        }
+
+        /// <summary>
+        /// The fallen card hops up and settles back: a short group whose card shake component moves the card rectangle
+        /// and puts it back when the group ends. No hop under Reduced motion.
+        /// </summary>
+        public static void Hop(CineShot s, int slot, float delay, ReviveTuning u)
+        {
+            if (S == null) return;
+            RectTransform card = null;
+            try { card = s.fx.CardRect(slot); } catch (System.Exception) { card = null; }
+            if (card == null) return;
+            float height = u.hopHeight, life = Mathf.Max(0.01f, u.hopLife);
+            var g = S.Group(FxLayer.Impact, Vector2.zero, life + delay + 0.05f);
+            var shake = g.go.AddComponent<SelfShieldSig.CardShake>();
+            shake.card = card;
+            shake.offset = () =>
+            {
+                if (S.feel != null && S.feel.reducedMotion) return Vector2.zero;
+                float t = g.age - delay;
+                return new Vector2(0, height * Ease.OutBack(Ease.Win(t, 0, 0.14f), 1.4f) * (1 - Ease.InOutSine(Ease.Win(t, 0.14f, life))));
+            };
+        }
+
+        /// <summary>
+        /// The flame crown on the card top: three tongues (centre, and two leaning out) with a gold inner copy each, that
+        /// stand up, hold, then shrink and fade, and an alpha blended ember ring whose bottom edge sits on the card top.
+        /// Additive at low alpha so the sum with the column stays under 1. Effect clock, not owned.
+        /// </summary>
+        public static void Rise(Vector2 foot, float delay, ReviveTuning u, float scale = 1f)
+        {
+            if (S == null) return;
+            float stand = Mathf.Max(0.01f, u.riseTimes.x), hold = u.riseTimes.y, fade = Mathf.Max(0.01f, u.riseTimes.z);
+            float life = stand + hold + fade;
+            var tongues = new (Vector2 size, float angle)[] { (u.riseTongue, 0), (u.riseSide, u.riseAngle), (u.riseSide, -u.riseAngle) };
+            foreach (var (size0, angle) in tongues)
+            {
+                float ph = Fx.Rand(0, 6.28f);
+                for (int k = 0; k < 2; k++)
+                {
+                    bool inner = k == 1;
+                    float m = (inner ? u.riseInnerScale : 1f) * scale;
+                    var size = size0 * m;
+                    Color col = inner ? u.gold : u.columnFoot;
+                    float a0 = inner ? u.riseInner : u.riseAlpha;
+                    var it0 = S.Sprite(FxLayer.Impact, Flame, foot, new Vector2(Mathf.Max(0.01f, size.x), 0.01f), Fx.Hdr(col, 0), FxMat.Add(1f), life, (it, p) =>
+                    {
+                        float t = it.age;
+                        float up = Ease.OutBack(Mathf.Clamp01(t / stand), 1.4f);
+                        float late = Mathf.Clamp01((t - stand - hold) / fade);
+                        float flick = 1 + 0.1f * Mathf.Sin(t * 6.2832f * 7f + ph);
+                        float h = size.y * up * Mathf.Lerp(1f, 0.6f, late) * flick;
+                        it.rt.sizeDelta = new Vector2(Mathf.Max(0.01f, size.x * Mathf.Lerp(1f, 0.6f, late)), Mathf.Max(0.01f, h));
+                        it.img.color = Fx.Hdr(col, a0 * Mathf.Clamp01(t / 0.04f) * (1 - Ease.InQuad(late)));
+                    }, delay);
+                    it0.rt.pivot = new Vector2(0.5f, 0f);
+                    it0.rt.anchoredPosition = foot;
+                    it0.rt.localRotation = Quaternion.Euler(0, 0, angle);
+                }
+            }
+            // the ember shock: a ring spreading along the card top, its bottom edge on the card top (never over the name)
+            var from = u.shockFrom * scale; var to = u.shockTo * scale;
+            float st = Mathf.Max(0.01f, u.shockTime), sa = u.shockAlpha; Color rc = u.columnFoot;
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Ring), foot + new Vector2(0, from.y * 0.5f), from, Fx.Hdr(rc, 0), FxMat.Alpha(1f), st, (it, p) =>
+            {
+                var sz = Vector2.Lerp(from, to, Ease.OutCubic(p));
+                it.rt.sizeDelta = new Vector2(Mathf.Max(0.01f, sz.x), Mathf.Max(0.01f, sz.y));
+                it.rt.anchoredPosition = foot + new Vector2(0, sz.y * 0.5f);
+                it.img.color = Fx.Hdr(rc, sa * (1 - Ease.InQuad(p)));
+            }, delay);
         }
 
         /// <summary>
@@ -329,6 +399,13 @@ namespace Heroes.Presentation.Abilities
             }, delay);
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), card + u.portraitOffset, Vector2.one * u.coalSize, Fx.Hdr(col, 0), FxMat.Alpha(1f), life, (it, p) =>
                 it.img.color = Fx.Hdr(col, wa * Fade(it.age)), delay);
+            // one glint running along the hp bar, under the hp number
+            var bar = card + KindsBKit.HpBar; float travel = u.glintTravel * 0.5f, gt = Mathf.Max(0.01f, u.glintTime), ga = u.glintAlpha; Color gc = u.healMote;
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), bar - new Vector2(travel, 0), new Vector2(Mathf.Max(0.01f, u.glintSize.x), Mathf.Max(0.01f, u.glintSize.y)), Fx.Hdr(gc, 0), FxMat.Alpha(1f), gt, (it, p) =>
+            {
+                it.rt.anchoredPosition = bar + new Vector2(Mathf.Lerp(-travel, travel, Ease.InOutSine(p)), 0);
+                it.img.color = Fx.Hdr(gc, ga * Mathf.Sin(Mathf.PI * Mathf.Clamp01(p)));
+            }, delay + u.glintDelay);
             int n = Scaled(u.healMotes);
             var half = KindsBKit.CardSize * 0.5f;
             for (int i = 0; i < n; i++)
