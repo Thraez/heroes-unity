@@ -532,10 +532,14 @@ namespace Heroes.Presentation.Bosses
         }
 
         // ------------------------------------------------------------------ attacks
+        // Part 9: every attack has four readable steps. Wind-up on the figure (hands, eyes, corona), a travelling body in the
+        // boss's own material (a gold chain with a rose hook), an impact sized by weight, and an aftermath (falling links,
+        // coins, the hero's stolen gem carried back). Hit times are unchanged: each method returns the same seconds as before.
 
         public override float Attack(string kind, int target, bool sweep, bool mega)
         {
             if (target < 0 || target > 4) target = 2;
+            if (linkFaceSp == null) PaintAttack();
             // the rules send Void Verdict as kind "mega"; the mega flag alone can be stale (next plan), so dispatch on kind
             switch (kind)
             {
@@ -547,6 +551,9 @@ namespace Heroes.Presentation.Bosses
         }
 
         static float Lx(Vector2 at) => Mathf.Clamp((at.x - 540) / 400f, -1, 1);
+
+        /// <summary>Play px of the hands, where the chains gather (painted: the chain bar and padlock; code: the bottom of the veil).</summary>
+        Vector2 Hands => BodyToPlay(painted ? handsAt : new Vector2(0, BarY - 230));
 
         /// <summary>A straight beam from a to b that grows over <paramref name="grow"/>, holds and thins out.</summary>
         void Beam(Vector2 a, Vector2 b, Color col, float width, float intensity, float grow, float hold, float fade, float delay, Sprite tex = null)
@@ -565,37 +572,348 @@ namespace Heroes.Presentation.Bosses
             }, delay, true);
         }
 
-        /// <summary>Strike: the sceptre rises, its rose orb flares and a gold judgment ray lands on the card.</summary>
+        // ------------------------------------------------------------------ attack parts: chain, padlock, stolen gem
+
+        static Sprite linkFaceSp, linkEdgeSp, hookSp, lockBodySp, lockShackleSp;
+
+        /// <summary>Paints the attack parts once per run: a face-on and an edge-on gold link, the rose hook, and a padlock
+        /// in two pieces (body and shackle) so the shackle can snap shut.</summary>
+        static void PaintAttack()
+        {
+            BossPaint.Shade gold = (p, d, n) =>
+            {
+                var c = BossPaint.Lit(Gold, BossPaint.Fbm(p * 9, 3, 71), d, n, 0.12f, GoldLit, 0.05f);
+                if (BossPaint.Fbm(p * 6, 3, 73) > 0.64f) c = Color.Lerp(c, Umber, 0.45f);   // tarnish
+                return c;
+            };
+            var lf = new BossPaint(48, 64);
+            lf.Fill(p => Mathf.Abs(BossPaint.Ellipse(p, Vector2.zero, new Vector2(0.5f, 0.86f))) - 0.16f, gold, 0.03f);
+            linkFaceSp = lf.ToSprite("veil_link_face", new Vector2(0.5f, 0.5f));
+            var le = new BossPaint(24, 64);
+            le.Fill(p => BossPaint.Box(p, Vector2.zero, new Vector2(0.17f, 0.88f), 0.15f), gold, 0.03f);
+            linkEdgeSp = le.ToSprite("veil_link_edge", new Vector2(0.5f, 0.5f));
+
+            // the hook points down (the chain runs up from its ring): a gold socket and a rose crescent blade
+            var hk = new BossPaint(96, 128);
+            hk.Fill(p => BossPaint.Union(BossPaint.Box(p, new Vector2(-0.12f, 0.52f), new Vector2(0.17f, 0.36f), 0.07f),
+                                         Mathf.Abs(BossPaint.Circle(p, new Vector2(-0.12f, 0.86f), 0.12f)) - 0.05f), gold, 0.02f);
+            hk.Fill(p => BossPaint.Inter(BossPaint.Sub(BossPaint.Circle(p, new Vector2(0.02f, -0.28f), 0.62f), BossPaint.Circle(p, new Vector2(0.30f, -0.12f), 0.56f)), p.y - 0.25f),
+                (p, d, n) => BossPaint.Lit(Rose, 0.6f + 0.4f * BossPaint.Fbm(p * 8, 2, 79), d, n, 0.08f, EyePink, 0.03f), 0.02f);
+            hookSp = hk.ToSprite("veil_hook", new Vector2(0.5f, 0.5f));
+
+            var lb = new BossPaint(128, 112);
+            lb.Fill(p => BossPaint.Box(p, Vector2.zero, new Vector2(0.95f, 0.8f), 0.14f), (p, d, n) =>
+            {
+                var c = gold(p, d, n);
+                if (Mathf.Abs(Mathf.Abs(p.x) - 0.62f) < 0.04f || Mathf.Abs(Mathf.Abs(p.y) - 0.52f) < 0.04f) c *= 0.72f;   // engraved frame
+                c.a = 1; return c;
+            }, 0.02f);
+            lb.Fill(p => BossPaint.Union(BossPaint.Circle(p, new Vector2(0, 0.12f), 0.17f), BossPaint.Box(p, new Vector2(0, -0.22f), new Vector2(0.07f, 0.28f), 0.02f)),
+                (p, d, n) => new Color(0.09f, 0.03f, 0.06f, 1), 0.02f);
+            lockBodySp = lb.ToSprite("veil_lock_body", new Vector2(0.5f, 0.5f));
+            var ls = new BossPaint(128, 128);
+            ls.Fill(p => BossPaint.Union(BossPaint.Inter(Mathf.Abs(BossPaint.Circle(p, new Vector2(0, 0.1f), 0.55f)) - 0.13f, 0.1f - p.y),
+                                         BossPaint.Union(BossPaint.Box(p, new Vector2(-0.55f, -0.35f), new Vector2(0.13f, 0.46f)), BossPaint.Box(p, new Vector2(0.55f, -0.35f), new Vector2(0.13f, 0.46f)))), gold, 0.02f);
+            lockShackleSp = ls.ToSprite("veil_lock_shackle", new Vector2(0.5f, 0.5f));
+        }
+
+        /// <summary>A child image of an effect group, placed in play px (the group sits at the play origin), clear until its first tick.</summary>
+        static Image Kid(RectTransform parent, string name, Sprite sp, Material mat)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f); rt.sizeDelta = Vector2.zero;
+            var im = go.GetComponent<Image>(); im.sprite = sp; im.material = mat; im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+            return im;
+        }
+
+        static void Place(Image im, Vector2 at, Vector2 size, float rotDeg, Color col)
+        {
+            var rt = im.rectTransform; rt.anchoredPosition = at; rt.sizeDelta = size; rt.localRotation = Quaternion.Euler(0, 0, rotDeg); im.color = col;
+        }
+
+        static Vector2 Bez(Vector2 a, Vector2 c, Vector2 b, float u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
+
+        /// <summary>Where a thrown chain is this frame. The driver sets the boss end <c>a</c>, the target <c>b</c>, the bend
+        /// control <c>ctl</c>, how much of the path is out (<c>reach</c> 0..1), opacity, sideways whip (0..1), extra hook turn and the
+        /// hook flare. The layout writes back <c>head</c>, the hook's play px, so a stolen gem can ride it.</summary>
+        sealed class ChainState
+        {
+            public Vector2 a, b, ctl, head; public float reach, alpha = 1, whip, hookSpin, flare;
+        }
+
+        const int PathSteps = 24;
+        readonly Vector2[] pathPts = new Vector2[PathSteps + 1];
+        readonly float[] pathLen = new float[PathSteps + 1];
+
+        /// <summary>
+        /// A gold chain with a rose hook thrown along a curve. Links are laid from the head back to the boss end, so the whole
+        /// chain travels with the hook and is pulled back the same way. A rose glow (and for silence a dark veil) runs under
+        /// it so it reads on the board. <paramref name="drive"/> sets the state from the seconds since the chain started.
+        /// </summary>
+        ChainState ChainBody(float scale, float maxLen, float life, float delay, float shroud, System.Action<ChainState, float> drive)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            var st = new ChainState();
+            float step = Mathf.Max(8, k.linkStep * scale);
+            int n = Mathf.Clamp(Mathf.CeilToInt(maxLen / step) + 2, 4, 90), every = Mathf.Max(1, k.glowEvery);
+            var faceSz = k.linkSize * scale; var edgeSz = new Vector2(faceSz.x * k.linkEdgeWidth, faceSz.y);
+            var hookSz = k.hookSize * scale; float glowSz = k.glowSize * scale, glowA = k.glowAlpha, flareSz = k.hookFlare * scale, whipPx = k.whip * scale;
+            var grp = S.Group(FxLayer.Travel, Vector2.zero, life, null, delay, true);
+            var shrouds = new Image[shroud > 0 ? (n + every - 1) / every : 0];
+            for (int i = 0; i < shrouds.Length; i++) shrouds[i] = Kid(grp.rt, "veil", FxTex.Get(FxShape.Glow), FxMat.Alpha());
+            var glows = new Image[(n + every - 1) / every];
+            for (int i = 0; i < glows.Length; i++) glows[i] = Kid(grp.rt, "glow", FxTex.Get(FxShape.Glow), FxMat.Add(2.2f));
+            var links = new Image[n];
+            for (int i = 0; i < n; i++) links[i] = Kid(grp.rt, "link", (i & 1) == 0 ? linkFaceSp : linkEdgeSp, null);
+            var flare = Kid(grp.rt, "flare", FxTex.Get(FxShape.Glow), FxMat.Add(3f));
+            var hook = Kid(grp.rt, "hook", hookSp, null);
+            var clear = new Color(1, 1, 1, 0);
+            grp.tick = (it, p) =>
+            {
+                drive(st, it.age);
+                float L = 0; var prev = st.a; pathPts[0] = prev; pathLen[0] = 0;
+                for (int i = 1; i <= PathSteps; i++) { var q = Bez(st.a, st.ctl, st.b, i / (float)PathSteps); L += (q - prev).magnitude; pathPts[i] = q; pathLen[i] = L; prev = q; }
+                float vis = L * Mathf.Clamp01(st.reach), al = Mathf.Clamp01(st.alpha);
+                bool on = vis > 1 && al > 0.001f;
+                Vector2 At(float s, out Vector2 tan)
+                {
+                    int j = 0; while (j < PathSteps - 1 && pathLen[j + 1] < s) j++;
+                    float seg = Mathf.Max(0.001f, pathLen[j + 1] - pathLen[j]);
+                    tan = (pathPts[j + 1] - pathPts[j]) / seg;
+                    var pt = Vector2.Lerp(pathPts[j], pathPts[j + 1], Mathf.Clamp01((s - pathLen[j]) / seg));
+                    float w = whipPx * st.whip * Mathf.Sin(s * 0.011f - it.age * 26f) * Mathf.Clamp01(s / Mathf.Max(1, vis));
+                    return pt + new Vector2(-tan.y, tan.x) * w;
+                }
+                for (int i = 0; i < n; i++)
+                {
+                    float s = vis - hookSz.y * 0.3f - i * step;
+                    bool show = on && s >= 0;
+                    if (!show)
+                    {
+                        links[i].color = clear;
+                        if (i % every == 0) { glows[i / every].color = clear; if (shrouds.Length > 0) shrouds[i / every].color = clear; }
+                        continue;
+                    }
+                    var pt = At(s, out var tan); float rot = Mathf.Atan2(tan.y, tan.x) * Mathf.Rad2Deg + 90;
+                    Place(links[i], pt, (i & 1) == 0 ? faceSz : edgeSz, rot, new Color(1, 1, 1, al));
+                    if (i % every == 0)
+                    {
+                        Place(glows[i / every], pt, Vector2.one * glowSz, 0, Fx.Hdr(Rose, glowA * al));
+                        if (shrouds.Length > 0) Place(shrouds[i / every], pt, Vector2.one * glowSz * 1.6f, 0, new Color(Plum.r * 0.6f, Plum.g * 0.6f, Plum.b * 0.6f, shroud * al));
+                    }
+                }
+                if (!on) { hook.color = clear; flare.color = clear; return; }
+                var hp = At(vis, out var ht); st.head = hp;
+                float hr = Mathf.Atan2(ht.y, ht.x) * Mathf.Rad2Deg + 90;
+                Place(hook, hp + ht * hookSz.y * 0.1f, hookSz, hr + st.hookSpin, new Color(1, 1, 1, al));
+                Place(flare, hp, Vector2.one * flareSz * (0.8f + 0.2f * Mathf.Sin(it.age * 40f)), 0, Fx.Hdr(Color.Lerp(Rose, Color.white, 0.35f), Mathf.Clamp01(st.flare) * al));
+            };
+            return st;
+        }
+
+        /// <summary>
+        /// The padlock seal on a card: it slams in large, the shackle snaps shut with a glint at <c>padlockClick</c>, it holds,
+        /// then fades so the HUD's small lock takes over. A rose glow and the keyhole light sit behind and in it.
+        /// </summary>
+        void Padlock(Vector2 at, float scale, float delay)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            var bodySz = k.padlockSize * scale; float shSz = k.padlockSize.x * 0.72f * scale;
+            float yRest = 0.8f * bodySz.y * 0.5f - 10 * scale + 0.8f * shSz * 0.5f, yUp = yRest + 30 * scale;
+            float pop = k.padlockPop, click = k.padlockClick, hold = k.padlockHold, fade = Mathf.Max(0.01f, k.padlockFade);
+            var grp = S.Group(FxLayer.Impact, at, hold + fade, null, delay, true);
+            var glow = Kid(grp.rt, "lockGlow", FxTex.Get(FxShape.Glow), FxMat.Add(2.4f));
+            var shackle = Kid(grp.rt, "shackle", lockShackleSp, null);
+            var body = Kid(grp.rt, "lock", lockBodySp, null);
+            var hole = Kid(grp.rt, "keyhole", FxTex.Get(FxShape.Glow), FxMat.Add(3f));
+            bool clicked = false;
+            grp.tick = (it, p) =>
+            {
+                float t = it.age;
+                float s = 1 + (pop - 1) * (1 - Ease.OutCubic(Mathf.Clamp01(t / 0.1f)));
+                float a = 1 - Mathf.Clamp01((t - hold) / fade);
+                s *= Mathf.Lerp(0.85f, 1f, a);
+                // a little squash as the shackle lands
+                float sq = t > click ? 0.08f * (1 - Mathf.Clamp01((t - click) / 0.12f)) : 0;
+                if (t >= click && !clicked)
+                {
+                    clicked = true;
+                    var g = Fx.Glints(Color.white, GoldLit).Count(6); g.sizeMin = 34; g.sizeMax = 60;
+                    Fx.Emit(FxLayer.Impact, at + new Vector2(0, yRest), g);
+                    Fx.Glow(FxLayer.Impact, at + new Vector2(0, yRest * 0.5f), Color.white, 220 * scale, 0.18f, 3f);
+                }
+                float sy = Mathf.Lerp(yUp, yRest, Ease.InQuad(Mathf.Clamp01((t - click + 0.04f) / 0.04f)));
+                Place(glow, Vector2.zero, Vector2.one * 300 * scale * s, 0, Fx.Hdr(Rose, (0.7f + (clicked ? 0.5f * sq / 0.08f : 0)) * a));
+                Place(shackle, new Vector2(0, sy * s), Vector2.one * shSz * s, 0, new Color(1, 1, 1, a));
+                Place(body, Vector2.zero, new Vector2(bodySz.x * s * (1 + sq), bodySz.y * s * (1 - sq)), 0, new Color(1, 1, 1, a));
+                Place(hole, new Vector2(0, 0.06f * bodySz.y * s), Vector2.one * 46 * scale * s, 0, Fx.Hdr(EyePink, (clicked ? 1f : 0.4f) * a));
+            };
+        }
+
+        /// <summary>
+        /// What the boss took: the hero's own gem (its element colour) pops out of the card's ability bar and is carried to the
+        /// boss along <paramref name="where"/> (play px for the seconds since it started), then darkens and sinks there with a
+        /// small rose ring.
+        /// </summary>
+        void StolenGem(int c, float size, float delay, float life, System.Func<float, Vector2> where)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            float popT = Mathf.Max(0.01f, k.tokenPop), sink = Mathf.Clamp(k.tokenSink, 0.01f, life * 0.5f), glowK = k.tokenGlow;
+            var gem = BoardLook.Gem(c, 0);
+            var col = HeroesPalette.Glow(c); var core = HeroesPalette.Core(c);
+            var grp = S.Group(FxLayer.Impact, Vector2.zero, life, null, delay, true);
+            var glow = Kid(grp.rt, "gemGlow", FxTex.Get(FxShape.Glow), FxMat.Add(2.6f));
+            var img = Kid(grp.rt, "gem", gem != null ? gem : FxTex.Get(FxShape.Gem), null);
+            var tint = gem != null ? Color.white : core;
+            grp.tick = (it, p) =>
+            {
+                float t = it.age;
+                float s = t < popT ? Ease.OutBack(t / popT, 2.2f) : 1;
+                float d = Mathf.Clamp01((t - (life - sink)) / sink);          // 0 until it sinks into the boss
+                s *= 1 - 0.75f * Ease.InQuad(d);
+                var pos = where(t);
+                var gc = Color.Lerp(tint, new Color(0.35f, 0.25f, 0.32f), d); gc.a = 1 - Ease.InQuad(d) * 0.8f;
+                Place(img, pos, Vector2.one * size * s, 8 * Mathf.Sin(t * 9f), gc);
+                Place(glow, pos, Vector2.one * size * glowK * s, 0, Fx.Hdr(Color.Lerp(col, Rose, d), 0.9f * (1 - d)));
+            };
+            S.After(delay + life - sink, () => Fx.Ring(FxLayer.Impact, where(life - sink), Rose, 20, 130, 0.3f, 2.5f, true), true);
+        }
+
+        /// <summary>A loop of links that closes around a card and pulls tight, tilted and spinning in.</summary>
+        void WrapLoop(Vector2 at, float tiltDeg, float spinDir, float life, float delay)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            int n = Mathf.Max(6, k.wrapLinks); var from = k.wrapFrom; var to = k.wrapTo;
+            var faceSz = k.linkSize * 0.72f; var edgeSz = new Vector2(faceSz.x * k.linkEdgeWidth, faceSz.y);
+            var grp = S.Group(FxLayer.Impact, at, life, null, delay, true);
+            var links = new Image[n];
+            for (int i = 0; i < n; i++) links[i] = Kid(grp.rt, "wrap", (i & 1) == 0 ? linkFaceSp : linkEdgeSp, null);
+            var rotQ = Quaternion.Euler(0, 0, tiltDeg);
+            grp.tick = (it, p) =>
+            {
+                float e = Ease.OutCubic(Mathf.Clamp01(p * 2.2f));
+                var r = Vector2.Lerp(from, to, e);
+                float spin = spinDir * (1 - e) * 1.2f + it.age * 0.6f * spinDir;
+                float a = Mathf.Clamp01(it.age / 0.04f) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.7f) / 0.3f)));
+                for (int i = 0; i < n; i++)
+                {
+                    float th = Mathf.PI * 2 * i / n + spin;
+                    Vector2 pt = rotQ * new Vector2(r.x * Mathf.Cos(th), r.y * Mathf.Sin(th));
+                    Vector2 tan = rotQ * new Vector2(-r.x * Mathf.Sin(th), r.y * Mathf.Cos(th));
+                    Place(links[i], pt, (i & 1) == 0 ? faceSz : edgeSz, Mathf.Atan2(tan.y, tan.x) * Mathf.Rad2Deg + 90, new Color(1, 1, 1, a));
+                }
+            };
+        }
+
+        /// <summary>Broken gold links that burst off a hit and fall.</summary>
+        static void LinkDebris(Vector2 at, int count, float speed)
+        {
+            var b = Fx.Shards(GoldLit, Gold).Count(count); b.shape = FxShape.RingThin; b.sizeMin = 18; b.sizeMax = 32; b.angle = 90; b.arc = 160;
+            b.speedMin = 300 * speed; b.speedMax = 800 * speed; b.gravity = 2000; b.spin = 600;
+            Fx.Emit(FxLayer.Impact, at, b);
+        }
+
+        Heroes.Logic.Hero TeamHero(int slot) { var g = G; return g != null && g.team != null && slot >= 0 && slot < g.team.Length ? g.team[slot] : null; }
+
+        /// <summary>Share of the bar a plain strike took from the hero (the rules drain D.Drain of it unless the ability is
+        /// queued, a shield took the whole hit, or a guard stepped in), as a share of the full bar; -1 when nothing was taken.</summary>
+        float StrikeTook(int slot)
+        {
+            var h = TeamHero(slot); var g = G;
+            if (h == null || D.Drain <= 0 || D.Drain >= 1 || h.Hp <= 0 || h.Queued || h.Charge <= 0 || h.Shield > 0) return -1;
+            foreach (int dd in new[] { -1, 1 })
+            {
+                int s = slot + dd; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
+                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) return -1;
+            }
+            return Mathf.Clamp01((float)(h.Charge * D.Drain / (1 - D.Drain) / System.Math.Max(1, h.Need)));
+        }
+
+        // ------------------------------------------------------------------ strike
+
+        /// <summary>
+        /// Strike, the judgment chain. Wind-up: the sceptre rises, the crown flares and rose light gathers at the hands with a
+        /// rattle of the veil. Travel: a gold chain with a rose hook is thrown on a bent path to the card. Impact: the hook
+        /// bites (weight 1, the plain strike frame), links burst off. Aftermath: the chain goes slack and is pulled back,
+        /// carrying the bit of the hero's bar a strike drains.
+        /// </summary>
         float Judgment(int target)
         {
+            var k = Tuning<VeilTyrantTuning>.I;
             float wind = 0.18f, travel = 0.16f, land = wind + travel;
             var at = HeroesFx.CardTop(target); float lx = Lx(at);
             look = lookWant = new Vector2(lx * 16, -9);
             Key(new BossPose { dy = 10, sy = -0.06f, dx = lx * 16, rot = -lx * 4 }, wind * 0.8f, wind * 0.2f + 0.05f, 0.35f);
-            sceptreTarget = 18;
+            sceptreTarget = 18; chainVel += 45;
             S.After(wind, () => { sceptreTarget = -lx * 22; S.After(0.3f, () => sceptreTarget = 0, true); }, true);
             S.After(wind * 0.6f, () => Fx.Glow(FxLayer.Impact, Orb, Rose, 200, wind * 0.6f, 3f), true);
-            S.After(wind, () =>
+            // WIND-UP: rose light and gold motes gather where the chains hang
+            Fx.Glow(FxLayer.Impact, Hands, Rose, k.gatherGlow, wind + 0.04f, 2.6f, 0, 0.8f);
+            var gm = Fx.Motes(GoldLit, Gold).Count(14); gm.inward = 150; gm.lifeMin = gm.lifeMax = wind; gm.sizeMin = 10; gm.sizeMax = 18;
+            Fx.Emit(FxLayer.Impact, Hands, gm);
+
+            // TRAVEL: the chain, bent outward, whipping as it flies; it bites, then sags and is pulled back
+            float side = target < 2 ? -1 : 1, scale = k.strikeScale, bite = k.strikeBite, retract = Mathf.Max(0.05f, k.strikeRetract);
+            float maxLen = (Hands - at).magnitude * 1.4f + 200;
+            float bend = k.bend, slack = k.slack;
+            var st = ChainBody(scale, maxLen, travel + bite + retract, wind, 0, (c, t) =>
             {
-                var from = Orb;
-                Beam(from, at, Gold, 110, 2f, travel, 0.08f, 0.15f, 0);
-                Beam(from, at, GoldLit, 26, 3.6f, travel, 0.08f, 0.12f, 0, FxTex.Get(FxShape.Square));
-                Fx.Bolt(FxLayer.Travel, from, at, Rose, travel, 80, 0, null, FxShape.Star, 3f, 6, 0, true, true);
-            }, true);
+                c.a = Hands; c.b = at;
+                var d = c.b - c.a; var perp = new Vector2(-d.y, d.x).normalized;
+                float sl = 0;
+                if (t < travel) { float q = t / travel; c.reach = Mathf.Pow(q, 1.4f); c.whip = 1 - 0.6f * q; c.flare = 1; c.hookSpin = 0; }
+                else if (t < travel + bite) { c.reach = 1; c.whip = 0; c.flare = 1 - (t - travel) / bite; c.hookSpin = -side * 18 * Ease.OutCubic((t - travel) / bite); }
+                else
+                {
+                    float r = Mathf.Clamp01((t - travel - bite) / retract);
+                    c.reach = 1 - Ease.InQuad(r); c.flare = 0; c.hookSpin = -side * 18 * (1 - r);
+                    sl = Ease.OutCubic(Mathf.Min(1, r * 2));
+                    c.alpha = 1 - Ease.InQuad(Mathf.Clamp01((r - 0.7f) / 0.3f));
+                }
+                c.ctl = (c.a + c.b) * 0.5f + perp * bend * side + Vector2.down * slack * sl;
+            });
+
+            // IMPACT and AFTERMATH
             S.After(land, () =>
             {
                 Land(at, 1);
                 Fx.Ring(FxLayer.Impact, at, Rose, 30, 240, 0.3f, 2.5f, true);
+                Fx.Glow(FxLayer.Impact, at, Rose, 300, 0.25f, 3f);
                 var sh = Fx.Shards(Gold, Rose).Count(12); sh.angle = 90; sh.arc = 200;
                 Fx.Emit(FxLayer.Impact, at, sh);
                 Fx.Emit(FxLayer.Impact, at, Fx.Glints(Color.white, GoldLit).Count(6));
+                LinkDebris(at, k.strikeDebris, 1f);
+                var em = Fx.Embers(Rose, Plum).Count(8); em.gravity = -60; em.lifeMin = 0.5f; em.lifeMax = 0.8f;
+                Fx.Emit(FxLayer.Impact, at, em);
             }, true);
+            // what the strike drained rides back on the hook
+            float took = StrikeTook(target); var h = TeamHero(target);
+            if (took >= 0 && h != null)
+            {
+                var bar = HeroesFx.Card(target) + k.barOffset;
+                float start = land + 0.02f, carry = wind + travel + bite - start;   // seconds from the gem's start to the pull back
+                StolenGem(h.C, k.strikeToken * (0.8f + 0.4f * took), start, wind + travel + bite + retract - start + k.tokenSink, t =>
+                {
+                    var hold = bar + new Vector2(0, 26);
+                    if (t < carry) return Vector2.Lerp(bar, hold, Ease.OutCubic(t / 0.08f));
+                    return Vector2.Lerp(hold, st.head, Ease.OutCubic(Mathf.Clamp01((t - carry) / 0.07f)));
+                });
+            }
             return land;
         }
 
-        /// <summary>Silence: the eyes narrow, the veil reaches down in a curved tendril and wraps the card.</summary>
+        // ------------------------------------------------------------------ silence
+
+        /// <summary>
+        /// Silence. Wind-up: the eyes narrow and flare, the veil leans toward the card. Travel: a thinner chain under a dark
+        /// plum veil curls down to the card's ability bar. Impact: the hook bites, two loops of chain wrap the card and a
+        /// padlock slams on and clicks shut. Aftermath: the chain is pulled back carrying the hero's own gem (its element
+        /// colour) out of the card to the boss, where it darkens and sinks. That gem is what was taken and from whom.
+        /// </summary>
         float Silence(int target)
         {
+            var k = Tuning<VeilTyrantTuning>.I;
             float wind = 0.16f, travel = 0.16f, land = wind + travel;
             var card = HeroesFx.Card(target); float lx = Lx(card);
             float sgn = lx < -0.05f ? -1 : lx > 0.05f ? 1 : (target < 2 ? -1 : 1);
@@ -603,85 +921,156 @@ namespace Heroes.Presentation.Bosses
             Key(new BossPose { dy = 6, sy = -0.03f, dx = lx * 20, rot = -lx * 5 }, wind, travel, 0.4f);
             eyeNarrowWant = 0.25f; chainReach = sgn;
             S.After(land + 0.25f, () => { eyeNarrowWant = 1; chainReach = 0; }, true);
-            // the tendril: a dark veil ribbon with a rose core along a bezier with one bend, drawn out from the veil's edge
-            var from = BodyToPlay(painted ? handsAt + new Vector2(sgn * 60, -40) : new Vector2(sgn * 110, -60));
-            var to = card + new Vector2(0, 80);
-            var mid = (from + to) * 0.5f; var perp = new Vector2(-(to - from).y, (to - from).x).normalized;
-            var ctl = mid + perp * 220 * -sgn + new Vector2(0, 120);
-            const int N = 22;
-            for (int i = 0; i < N; i++)
+            // WIND-UP: the narrowed eyes flare rose, a hush ring closes on the mask
+            var eyes = PartToPlay(maskRt, Vector2.zero);
+            Fx.Glow(FxLayer.Impact, eyes, EyePink, 190, wind + 0.06f, 3f, 0, 0.7f);
+            Fx.Ring(FxLayer.Impact, eyes, Rose, 150, 40, wind, 2.5f, true);
+
+            // TRAVEL: the chain from the veil's edge, curled, with the dark veil trailing under it
+            var to = card + k.barOffset + new Vector2(0, 15);
+            float scale = k.silenceScale, holdT = k.silenceHold, retract = Mathf.Max(0.05f, k.silenceRetract), bend = k.bend * 1.3f, slack = k.slack;
+            System.Func<Vector2> from = () => BodyToPlay(painted ? handsAt + new Vector2(sgn * 60, -40) : new Vector2(sgn * 110, -160));
+            float maxLen = (from() - to).magnitude * 1.5f + 200;
+            var st = ChainBody(scale, maxLen, travel + holdT + retract, wind, k.shroudAlpha, (c, t) =>
             {
-                float u = (i + 1f) / N, appear = wind + travel * u;
-                var pt = (1 - u) * (1 - u) * from + 2 * (1 - u) * u * ctl + u * u * to;
-                float w = Mathf.Lerp(80, 40, u);
-                float gone = land + 0.15f + 0.3f * (1 - u);   // retracts from the boss end
-                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Dot), pt, new Vector2(w, w), new Color(Plum.r, Plum.g, Plum.b, 0), FxMat.Alpha(), gone - appear + 0.15f, (it, p) =>
+                c.a = from(); c.b = to;
+                var d = c.b - c.a; var perp = new Vector2(-d.y, d.x).normalized;
+                float sl = 0;
+                if (t < travel) { float q = t / travel; c.reach = Mathf.Pow(q, 1.3f); c.whip = 1 - 0.5f * q; c.flare = 1; }
+                else if (t < travel + holdT) { c.reach = 1; c.whip = 0; c.flare = 0.6f * (1 - (t - travel) / holdT); }
+                else
                 {
-                    float a = Mathf.Clamp01(it.age / 0.04f) * (1 - Mathf.Clamp01((it.age - (gone - appear)) / 0.15f));
-                    it.img.color = new Color(Plum.r * 0.8f, Plum.g * 0.8f, Plum.b * 0.8f, 0.85f * a);
-                    it.rt.anchoredPosition = pt + perp * 8 * Mathf.Sin(it.age * 18 + u * 9);
-                }, appear, true);
-                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), pt, new Vector2(w * 0.55f, w * 0.55f), Fx.Hdr(Rose, 0), FxMat.Add(2.4f), gone - appear + 0.15f, (it, p) =>
-                {
-                    float a = Mathf.Clamp01(it.age / 0.04f) * (1 - Mathf.Clamp01((it.age - (gone - appear)) / 0.15f));
-                    it.img.color = Fx.Hdr(Rose, a);
-                    it.rt.anchoredPosition = pt + perp * 8 * Mathf.Sin(it.age * 18 + u * 9);
-                }, appear, true);
-            }
+                    float r = Mathf.Clamp01((t - travel - holdT) / retract);
+                    c.reach = 1 - Ease.InQuad(r); c.flare = 0; sl = Ease.OutCubic(Mathf.Min(1, r * 2));
+                    c.alpha = 1 - Ease.InQuad(Mathf.Clamp01((r - 0.75f) / 0.25f));
+                }
+                c.ctl = (c.a + c.b) * 0.5f + perp * bend * -sgn + new Vector2(0, 120) + Vector2.down * slack * sl;
+            });
+
+            // IMPACT: the bite, the wrap and the padlock
             S.After(land, () =>
             {
                 Land(to, 1);
-                // the veil wraps the card twice: two tilted ellipses that spin in and tighten
-                for (int k = 0; k < 2; k++)
-                {
-                    float tiltDeg = k == 0 ? 18 : -18, ph = k * 3.1f, spinDir = k == 0 ? 1 : -1;
-                    S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), card + new Vector2(0, 40), new Vector2(300, 110), Fx.Hdr(Rose, 1), FxMat.Add(2.4f), 0.5f, (it, p) =>
-                    {
-                        float e = Ease.OutCubic(p);
-                        it.rt.sizeDelta = new Vector2(Mathf.Lerp(320, 230, e), Mathf.Lerp(130, 70, e) * (0.7f + 0.3f * Mathf.Sin(it.age * 30 + ph)));
-                        it.rt.localRotation = Quaternion.Euler(0, 0, tiltDeg + 40 * (1 - e) * spinDir);
-                        it.img.color = Fx.Hdr(Color.Lerp(Rose, Gold, p), 1 - Ease.InQuad(p));
-                    }, k * 0.05f, true);
-                }
-                var m = Fx.Motes(Rose, Plum).Count(10); m.inward = 160; m.intensity = 2f;
+                WrapLoop(card + new Vector2(0, 30), 18, 1, 0.5f, 0);
+                WrapLoop(card + new Vector2(0, 30), -18, -1, 0.5f, 0.05f);
+                var m = Fx.Motes(Rose, Plum).Count(12); m.inward = 170; m.intensity = 2f;
                 Fx.Emit(FxLayer.Impact, card + new Vector2(0, 40), m);
+                Padlock(card + k.padlockOffset, 1f, 0.02f);   // made after the loops so it draws over them
             }, true);
+
+            // AFTERMATH: the hero's gem rides the hook back to the boss
+            var h = TeamHero(target);
+            if (h != null)
+            {
+                var bar = card + k.barOffset;
+                float start = land + 0.04f, carry = wind + travel + holdT - start;
+                StolenGem(h.C, k.silenceToken, start, wind + travel + holdT + retract - start + k.tokenSink, t =>
+                {
+                    var hold = bar + new Vector2(0, k.tokenLift + 6 * Mathf.Sin(t * 14f));
+                    if (t < carry) return Vector2.Lerp(bar, hold, Ease.OutCubic(t / 0.1f));
+                    return Vector2.Lerp(hold, st.head, Ease.OutCubic(Mathf.Clamp01((t - carry) / 0.08f)));
+                });
+            }
             return land;
         }
 
-        /// <summary>Drain: the corona inhales, gold threads reach every card and a pulse runs across the row.</summary>
+        // ------------------------------------------------------------------ drain
+
+        /// <summary>
+        /// Drain. Wind-up: the corona inhales and the figure rises. Travel: gold threads reach every living card's ability bar.
+        /// Impact (light, S1): each bar flashes in its hero's colour and shows the share taken. Aftermath (the siphon): beads in
+        /// the hero's colour, led by that hero's gem, flow up each thread into the corona, which flares in each colour as it
+        /// drinks. A queued ability is safe: its thread only glints white.
+        /// </summary>
         float Drain()
         {
+            var k = Tuning<VeilTyrantTuning>.I;
             float reach = 0.2f;
             look = lookWant = new Vector2(0, 8);
             Key(new BossPose { dy = 22, sy = 0.05f }, reach, 0.4f, 0.4f);
             veilWant = 0.35f; inhaleWant = 1; sceptreTarget = 25;
             S.After(0.6f, () => { veilWant = 0; inhaleWant = 0; sceptreTarget = 0; coronaBoost = 1; Fx.Glow(FxLayer.Impact, CoronaPlay, Rose, 520, 0.35f, 2.5f); }, true);
             var corona = CoronaPlay;
+            var pull = Fx.Motes(Rose, GoldLit).Count(16); pull.inward = 260; pull.lifeMin = pull.lifeMax = reach + 0.05f;
+            Fx.Emit(FxLayer.Impact, corona, pull);
+            string share = "-" + Mathf.RoundToInt((float)D.DrainAll * 100) + "%";
             for (int s = 0; s < 5; s++)
             {
-                int k = s;
-                var bar = HeroesFx.CardTop(k) + new Vector2(0, -40);
-                Beam(corona, bar, Gold, 8, 2.4f, reach, 0.35f, 0.15f, 0.02f * k, FxTex.Get(FxShape.Square));
-                Beam(corona, bar, Gold, 40, 1.4f, reach, 0.35f, 0.15f, 0.02f * k);
-                S.After(reach + 0.045f * k, () =>
+                int slot = s; var h = TeamHero(slot);
+                if (h != null && h.Hp <= 0) continue;   // a downed hero has no bar to drain
+                var bar = HeroesFx.Card(slot) + k.barOffset;
+                Beam(corona, bar, Gold, 8, 2.4f, reach, 0.35f, 0.15f, 0.02f * slot, FxTex.Get(FxShape.Square));
+                Beam(corona, bar, Gold, 40, 1.4f, reach, 0.35f, 0.15f, 0.02f * slot);
+                float tHit = reach + 0.045f * slot;
+                if (h == null || h.Queued)
                 {
-                    var at = HeroesFx.Card(k) + new Vector2(0, 60);
-                    Fx.Ring(FxLayer.Impact, at, Rose, 60, 200, 0.3f, 2.2f, true);
-                    Fx.Glow(FxLayer.Impact, at, Gold, 240, 0.25f, 2f);
+                    // a queued ability keeps its bar: the thread touches and glints off
+                    S.After(tHit, () =>
+                    {
+                        Fx.Ring(FxLayer.Impact, bar, Color.white, 40, 150, 0.3f, 2.5f, true);
+                        Fx.Emit(FxLayer.Impact, bar, Fx.Glints(Color.white, GoldLit).Count(5));
+                    }, true);
+                    continue;
+                }
+                int c = h.C; var col = HeroesPalette.Glow(c);
+                S.After(tHit, () =>
+                {
+                    Fx.Ring(FxLayer.Impact, bar, col, 50, 190, 0.3f, 2.4f, true);
+                    Fx.Glow(FxLayer.Impact, bar, col, 260, 0.3f, 2.4f);
                     var mo = Fx.Embers(GoldLit, Gold).Count(6); mo.gravity = -500; mo.radius = 50; mo.lifeMin = 0.4f; mo.lifeMax = 0.6f;
-                    Fx.Emit(FxLayer.Impact, at, mo);
+                    Fx.Emit(FxLayer.Impact, bar, mo);
                 }, true);
+                fx.Numbers.Pop(share, bar + new Vector2(0, k.drainLabelUp), col, k.drainLabel, 0.8f, 40, 1.4f, FxLayer.Numbers, tHit, HeroesPalette.Shadow(c));
+                // the siphon: beads, sized by what was in the bar, then the hero's gem last
+                float left = (float)(h.Charge / System.Math.Max(1, h.Need));
+                float took = Mathf.Clamp01(left * (float)(D.DrainAll / System.Math.Max(0.01, 1 - D.DrainAll)));
+                int nb = Mathf.RoundToInt(Mathf.Lerp(k.beads.x, k.beads.y, took));
+                float bt = Mathf.Max(0.05f, k.beadTravel);
+                var dir = corona - bar; var perp = new Vector2(-dir.y, dir.x).normalized;
+                for (int i = 0; i < nb; i++)
+                {
+                    float wave = (i & 1) == 0 ? 22 : -22, bs = k.beadSize * (0.8f + 0.4f * took);
+                    S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), bar, Vector2.zero, Fx.Hdr(col, 0), FxMat.Add(3f), bt, (it, p) =>
+                    {
+                        float e = Ease.InQuad(p);
+                        it.rt.anchoredPosition = Vector2.Lerp(bar, corona, e) + perp * wave * Mathf.Sin(p * Mathf.PI);
+                        it.rt.sizeDelta = Vector2.one * bs * (1 - 0.45f * p);
+                        it.img.color = Fx.Hdr(col, Mathf.Clamp01(it.age / 0.03f));
+                    }, tHit + 0.03f + i * k.beadGap, true);
+                }
+                float gemStart = tHit + 0.02f, gemFly = tHit + 0.03f + nb * k.beadGap - gemStart;
+                StolenGem(c, k.drainToken, gemStart, gemFly + bt + k.tokenSink, t =>
+                {
+                    if (t < gemFly) return bar + new Vector2(0, 30 * Ease.OutCubic(t / 0.08f));
+                    float q = Ease.InQuad(Mathf.Clamp01((t - gemFly) / bt));
+                    return Vector2.Lerp(bar + new Vector2(0, 30), corona, q);
+                });
+                Fx.Glow(FxLayer.Impact, corona, col, k.coronaSip, 0.3f, 2.5f, tHit + 0.03f + bt);
             }
             // a slow rumble, not a jolt
             S.After(reach, () => S.Shake(1), true);
             S.After(reach + 0.33f, () => S.Shake(1), true);
+            // gold dust settles from the sated corona
+            S.After(0.62f, () =>
+            {
+                var dust = Fx.Embers(GoldLit, Rose).Count(14); dust.gravity = 120; dust.radius = 120; dust.lifeMin = 0.6f; dust.lifeMax = 1f;
+                Fx.Emit(FxLayer.Impact, CoronaPlay, dust);
+            }, true);
             return reach;
         }
 
-        /// <summary>Void Verdict: the veil parts, the brow eye opens, the corona opens into a void and fires a verdict beam.</summary>
+        // ------------------------------------------------------------------ mega
+
+        /// <summary>
+        /// Void Verdict. Wind-up: the veil parts, the brow eye opens, the corona opens into a void that swallows a ring of
+        /// gold links while the scene darkens. Travel: the painted -fx chain (hook, padlock, bitten halo) is thrown down the
+        /// verdict beam so its hook lands on the card (code fallback: a heavy code chain). Impact (weight 2): impact frames,
+        /// a padlock seals the card, coins and links burst, a flat shockwave crosses the row. Aftermath: the hero's gem is
+        /// torn out and pulled into the void while coins rain down.
+        /// </summary>
         float Verdict(int target)
         {
+            var k = Tuning<VeilTyrantTuning>.I;
             float wind = 0.35f, travel = 0.15f, land = wind + travel;
             var at = HeroesFx.CardTop(target); float lx = Lx(at);
             look = lookWant = new Vector2(lx * 12, 6);
@@ -694,16 +1083,32 @@ namespace Heroes.Presentation.Bosses
             var m = Fx.Motes(GoldLit, Gold).Count(30); m.inward = 480; m.lifeMin = m.lifeMax = wind;
             Fx.Emit(FxLayer.Impact, corona, m);
             Fx.Ring(FxLayer.Impact, corona, Rose, 380, 120, wind, 2.5f, true);
+            OrbitLinks(wind);
+            bool plate = painted && art != null && art.fx != null;
             S.After(wind, () =>
             {
                 var from = CoronaPlay;
                 float hold = 0.3f;
-                Beam(from, at, Rose, 300, 1.6f, travel, hold, 0.2f, 0);
+                Beam(from, at, Rose, plate ? 240 : 300, 1.6f, travel, hold, 0.2f, 0);
                 Beam(from, at, Gold, 170, 2.4f, travel, hold, 0.2f, 0);
                 Beam(from, at, Color.Lerp(GoldLit, Color.white, 0.5f), 44, 4f, travel, hold, 0.18f, 0, FxTex.Get(FxShape.Square));
                 Fx.Glow(FxLayer.Impact, from, Gold, 420, 0.3f, 3f);
                 Fx.SpeedLines(FxLayer.Impact, from, Gold, 16, 0.3f, 200, 900, 2f);
             }, true);
+            if (plate) PlateThrow(at, wind, travel);
+            else
+            {
+                float scale = k.megaScale, retract = 0.35f, holdT = 0.3f;
+                float maxLen = (CoronaPlay - at).magnitude * 1.2f + 200;
+                ChainBody(scale, maxLen, travel + holdT + retract, wind, 0, (c, t) =>
+                {
+                    c.a = CoronaPlay; c.b = at;
+                    if (t < travel) { c.reach = Mathf.Pow(t / travel, 1.2f); c.whip = 0.4f; c.flare = 1; }
+                    else if (t < travel + holdT) { c.reach = 1; c.whip = 0; c.flare = 1 - (t - travel) / holdT; }
+                    else { float r = Mathf.Clamp01((t - travel - holdT) / retract); c.reach = 1 - Ease.InQuad(r); c.flare = 0; c.alpha = 1 - Ease.InQuad(Mathf.Clamp01((r - 0.6f) / 0.4f)); }
+                    c.ctl = (c.a + c.b) * 0.5f + Vector2.down * k.slack * 0.6f * Mathf.Clamp01((t - travel - holdT) / retract);
+                });
+            }
             S.After(land, () =>
             {
                 Land(at, 2);
@@ -711,11 +1116,93 @@ namespace Heroes.Presentation.Bosses
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(1f);
                 Fx.Ring(FxLayer.Impact, at, Gold, 60, 480, 0.4f, 3f);
                 Fx.Ring(FxLayer.Impact, at, Rose, 40, 340, 0.35f, 2.5f, true, 0.04f);
+                Fx.Ring(FxLayer.Impact, HeroesFx.Card(target) + new Vector2(0, 120), Rose, 80, k.rowWave, 0.45f, 2.5f, true, 0.06f, 0.22f);
                 var sh = Fx.Shards(Gold, Rose).Count(26); sh.angle = 90; sh.arc = 200;
                 Fx.Emit(FxLayer.Impact, at, sh);
                 Fx.Emit(FxLayer.Impact, at, Fx.Glints(Color.white, GoldLit).Count(10));
+                LinkDebris(at, k.strikeDebris + 6, 1.3f);
+                var coins = Fx.Shards(GoldLit, Gold).Count(k.megaCoins); coins.shape = FxShape.Ring; coins.sizeMin = 22; coins.sizeMax = 38;
+                coins.angle = 90; coins.arc = 140; coins.speedMin = 500; coins.speedMax = 1150; coins.gravity = 2100; coins.spin = 0; coins.lifeMin = 0.7f; coins.lifeMax = 1.1f;
+                Fx.Emit(FxLayer.Impact, at, coins);
             }, true);
+            // Void Verdict silences the hero it hits (MegaDef.Hush): the seal and the stolen gem, pulled into the void
+            var h = TeamHero(target);
+            if (D.Mega != null && D.Mega.Hush && h != null && h.Hp > 0)
+            {
+                var card = HeroesFx.Card(target);
+                Padlock(card + k.padlockOffset, k.megaPadlock, land + 0.06f);
+                var bar = card + k.barOffset;
+                float start = land + 0.1f, hold = 0.2f, fly = 0.32f;
+                StolenGem(h.C, k.silenceToken * 1.1f, start, hold + fly + k.tokenSink, t =>
+                {
+                    var up = bar + new Vector2(0, k.tokenLift);
+                    if (t < hold) return Vector2.Lerp(bar, up, Ease.OutCubic(t / 0.1f));
+                    float q = Ease.InQuad(Mathf.Clamp01((t - hold) / fly));
+                    var dst = CoronaPlay; var ctl = new Vector2((up.x + dst.x) * 0.5f + (up.x < 540 ? -180 : 180), (up.y + dst.y) * 0.5f);
+                    return Bez(up, ctl, dst, q);
+                });
+            }
             return land;
+        }
+
+        /// <summary>Wind-up of the mega: a ring of gold links circles the corona and spirals into the opening void.</summary>
+        void OrbitLinks(float wind)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            int n = Mathf.Max(4, k.orbitLinks); float r0 = k.orbitFrom;
+            var faceSz = k.linkSize * 0.9f; var edgeSz = new Vector2(faceSz.x * k.linkEdgeWidth, faceSz.y);
+            var grp = S.Group(FxLayer.Impact, Vector2.zero, wind, null, 0, true);
+            var links = new Image[n];
+            for (int i = 0; i < n; i++) links[i] = Kid(grp.rt, "orbit", (i & 1) == 0 ? linkFaceSp : linkEdgeSp, null);
+            grp.tick = (it, p) =>
+            {
+                var c = CoronaPlay;
+                float r = Mathf.Lerp(r0, 24, Ease.InQuad(p)), spin = p * 4.5f;
+                float a = Mathf.Clamp01(p / 0.15f) * (1 - Mathf.Clamp01((p - 0.85f) / 0.15f));
+                for (int i = 0; i < n; i++)
+                {
+                    float th = Mathf.PI * 2 * i / n + spin;
+                    var pt = c + new Vector2(Mathf.Cos(th), Mathf.Sin(th)) * r;
+                    Place(links[i], pt, ((i & 1) == 0 ? faceSz : edgeSz) * (1 - 0.6f * p), th * Mathf.Rad2Deg, new Color(1, 1, 1, a));
+                }
+            };
+        }
+
+        /// <summary>
+        /// The painted Void Verdict plate (the -fx image: a gold chain from the top right ending in a rose hook, a padlock and
+        /// the bitten halo on it). Pivoted on the hook tip and turned so its chain points back up the beam to the boss
+        /// (mirrored for cards right of the boss), it slides down its own chain during travel so the hook lands on the card at
+        /// the hit, holds, and fades. Sized so the chain reaches back to the boss.
+        /// </summary>
+        void PlateThrow(Vector2 at, float wind, float travel)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            var sp = art.fx; var tr = sp.textureRect; float aspect = tr.width / tr.height;
+            var tip = k.plateTipUV; var top = k.plateTopUV;
+            // the chain axis in image units of height (x scaled by the aspect), and its lean from straight up, clockwise
+            var axis = new Vector2((top.x - tip.x) * aspect, top.y - tip.y);
+            float axisPerH = Mathf.Max(0.1f, axis.magnitude), lean = Mathf.Atan2(axis.x, axis.y) * Mathf.Rad2Deg;
+            var boss = CoronaPlay; var toBoss = boss - at;
+            float want = Mathf.Atan2(toBoss.x, toBoss.y) * Mathf.Rad2Deg;        // clockwise from straight up
+            bool mirror = want < 0;
+            float rot = mirror ? -lean - want : lean - want;                     // counter-clockwise turn so the chain points at the boss
+            float h = Mathf.Clamp(toBoss.magnitude / axisPerH, k.plateHeight.x, k.plateHeight.y), w = h * aspect;
+            var dir = toBoss.normalized; float slide = k.plateSlide, peak = k.plateAlpha, hold = k.plateHold, fade = Mathf.Max(0.05f, k.plateFade);
+            float life = travel + hold + fade, start = wind - 0.02f;
+            var it0 = S.Sprite(FxLayer.Impact, sp, at, new Vector2(w, h), new Color(1, 1, 1, 0), FxMat.Alpha(), life + 0.02f, (it, p) =>
+            {
+                float t = it.age - 0.02f;
+                float e = Ease.OutCubic(Mathf.Clamp01(t / travel));
+                float a = Mathf.Clamp01((t + 0.02f) / 0.06f) * (1 - Ease.InQuad(Mathf.Clamp01((t - travel - hold) / fade)));
+                float punch = t > travel ? 1 + 0.05f * (1 - Mathf.Clamp01((t - travel) / 0.12f)) : 1;
+                it.rt.anchoredPosition = at + dir * slide * (1 - e);
+                it.rt.sizeDelta = new Vector2(w, h) * punch;
+                it.img.color = new Color(1, 1, 1, peak * a);
+            }, start, true);
+            it0.rt.pivot = tip;
+            it0.rt.localRotation = Quaternion.Euler(0, 0, rot);
+            it0.rt.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
+            it0.rt.anchoredPosition = at + dir * slide;
         }
     }
 }
