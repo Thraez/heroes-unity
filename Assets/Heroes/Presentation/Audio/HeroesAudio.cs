@@ -33,6 +33,7 @@ namespace Heroes.Presentation.Audio
         /// <summary>Plays one sound. pitch 1 is as built; volume 0 to 1 on top of the group volume; pan -1 left to 1 right; variant -1 picks one.</summary>
         public static void Play(SoundId id, float pitch = 1, float volume = 1, float pan = 0, int variant = -1)
         {
+            if ((int)id >= 0 && (int)id < Requested.Length) Requested[(int)id]++;
             var d = Ensure(); if (d == null) return;
             try { d.PlayNow(id, pitch, volume, pan, variant); } catch (Exception e) { d.Fail(e); }
         }
@@ -43,7 +44,6 @@ namespace Heroes.Presentation.Audio
         /// </summary>
         public static void Match(int size, int chain, float pan = 0)
         {
-            if (Ensure() == null) return;
             var tk = Tuning<AudioTuning>.I;
             int step = Mathf.Clamp(chain - tk.chainForFirstStep, 0, SoundBank.MatchSteps - 1);
             Play(SoundId.Match, 1, 1, pan, SoundBank.MatchVariant(size, step));
@@ -77,6 +77,15 @@ namespace Heroes.Presentation.Audio
         /// <summary>A results star: index 0, 1, 2 for the first, second, third star (each a step higher).</summary>
         public static void Star(int index) { Play(SoundId.Star, 1, 1, 0, Mathf.Clamp(index, 0, SoundBank.StarCount - 1)); }
 
+        /// <summary>True for a button label that closes or goes back (Close, Back, Resume, Cancel), which gets the back sound.</summary>
+        public static bool IsBackLabel(string label)
+        {
+            if (string.IsNullOrEmpty(label)) return false;
+            var t = label.TrimStart();
+            return t.StartsWith("Close", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Back", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Resume", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Cancel", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static void UiClick() { Play(SoundId.UiClick); }
         public static void UiBack() { Play(SoundId.UiBack); }
         public static void ScreenOpen() { Play(SoundId.ScreenOpen); }
@@ -98,8 +107,29 @@ namespace Heroes.Presentation.Audio
             foreach (var v in instance.voices) { v.src.Stop(); v.pausedByUs = false; }
         }
 
-        /// <summary>True when the director may exist: Play mode, not batchmode, not quitting.</summary>
-        public static bool Allowed => Application.isPlaying && !Application.isBatchMode && !quitting;
+        /// <summary>True when the director may exist: Play mode, not batchmode (unless a test allows it), not quitting.</summary>
+        public static bool Allowed => Application.isPlaying && (!Application.isBatchMode || AllowInBatchmode) && !quitting;
+
+        // ---------------- counters (for tests and the soak) ----------------
+
+        /// <summary>Seconds from the boss death sound to the win fanfare, so the two do not land on top of each other.</summary>
+        public const float WinAfterDeath = 0.6f;
+
+        /// <summary>A test sets this to run the director in batchmode too. Off in the game.</summary>
+        public static bool AllowInBatchmode;
+
+        /// <summary>Calls per SoundId since the last ResetCounters, counted before any limit, setting or pause drops them, and with no director too.</summary>
+        public static readonly int[] Requested = new int[Enum.GetValues(typeof(SoundId)).Length];
+
+        /// <summary>Most voices playing at once, and most copies of one sound playing at once, since the last ResetCounters.</summary>
+        public static int PeakVoices, PeakSame;
+
+        /// <summary>The pool size, the most voices that can ever play at once (0 with no director).</summary>
+        public static int VoiceLimit => instance != null ? instance.voices.Count : 0;
+
+        public static int RequestedCount(SoundId id) => Requested[(int)id];
+
+        public static void ResetCounters() { Array.Clear(Requested, 0, Requested.Length); PeakVoices = 0; PeakSame = 0; }
 
         /// <summary>The director, created on first use. Null when not allowed.</summary>
         public static HeroesAudio Ensure()
@@ -186,7 +216,7 @@ namespace Heroes.Presentation.Audio
         void OnApplicationQuit() { quitting = true; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { instance = null; quitting = false; failed = false; pausedFlag = false; IsPaused = null; }
+        static void ResetStatics() { instance = null; quitting = false; failed = false; pausedFlag = false; IsPaused = null; ResetCounters(); }
 
         void Fail(Exception e)
         {
@@ -274,6 +304,8 @@ namespace Heroes.Presentation.Audio
             voice.src.clip = clip; voice.src.pitch = pitch; voice.src.panStereo = Mathf.Clamp(pan, -1, 1);
             voice.src.volume = VoiceVolume(voice, tk, now);
             voice.src.Play();
+            int playing = 0, copies = 0; foreach (var x in voices) if (x.src.isPlaying) { playing++; if (x.id == id) copies++; }
+            PeakVoices = Mathf.Max(PeakVoices, playing); PeakSame = Mathf.Max(PeakSame, copies);
             if (voice.big) { duckUntil = now + tk.duckHold; duckEnd = duckUntil + tk.duckRelease; }
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Heroes.Presentation.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -111,6 +112,7 @@ namespace Heroes.Presentation
         {
             if (!restSet) { rest = panel.anchoredPosition; restSet = true; }
             reduced = reducedMotion; t = 0; enabled = true; Apply(0);
+            HeroesAudio.ScreenOpen();
         }
 
         public void Finish()
@@ -436,6 +438,7 @@ namespace Heroes.Presentation
             UiPress.On(b.button);
             b.label = Text(rt, label, fontSize > 0 ? fontSize : t.fontButton, t.text, align, go ? FontStyles.Bold : FontStyles.Normal);
             if (click != null) b.button.onClick.AddListener(() => click());
+            b.button.onClick.AddListener(() => { if (HeroesAudio.IsBackLabel(b.label.text)) HeroesAudio.UiBack(); else HeroesAudio.UiClick(); });
             return b;
         }
 
@@ -518,6 +521,7 @@ namespace Heroes.Presentation
             var cb = r.button.colors; var uk = Tuning<UiKitTuning>.I; cb.highlightedColor = uk.buttonHighlight; cb.pressedColor = uk.toggleRowPressed; cb.disabledColor = Color.white; r.button.colors = cb;
             UiPress.On(r.button);
             r.button.onClick.AddListener(() => { bool nv = !sw.On; sw.Set(nv); r.onChange?.Invoke(nv); });
+            r.button.onClick.AddListener(HeroesAudio.UiClick);
             return r;
         }
 

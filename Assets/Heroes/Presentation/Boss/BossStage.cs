@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
 using TMPro;
 using UnityEngine;
@@ -141,6 +142,7 @@ namespace Heroes.Presentation
             InTransition = true;
             fx.shown.SetBoss(0, fx.shown.bossMax);
             float len = View != null ? View.Die() : 0.5f;
+            HeroesAudio.Play(SoundId.BossDeath);
             S.After(len, () =>
             {
                 Swap(G.boss.D);
@@ -151,7 +153,7 @@ namespace Heroes.Presentation
             }, true);
         }
 
-        public void Die() { if (Dead) return; Dead = true; View?.Die(); }
+        public void Die() { if (Dead) return; Dead = true; View?.Die(); HeroesAudio.Play(SoundId.BossDeath); }
 
         public float Attack(string kind, int target, bool sweep, bool mega)
         {
@@ -235,6 +237,7 @@ namespace Heroes.Presentation
         public void MegaBreak()
         {
             View?.OnMegaBreak();
+            HeroesAudio.Play(SoundId.BossBreak); HeroesAudio.PlayMusic(MusicId.Fight);
             Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
             S.HitStop(3); S.Shake(4);
             var b = Fx.Shards(Color.white, View != null ? View.pal.accent : Color.white).Count(16); b.radius = 300;
@@ -278,7 +281,7 @@ namespace Heroes.Presentation
             fx.Numbers.Pop("fizzle", fx.BossCentre + new Vector2(0, 120), new Color(0.7f, 0.7f, 0.75f), 40);
         }
 
-        public void Break(bool mega) { View?.OnBreak(); fx.Numbers.Stamp("STAGGER", fx.BossCentre + new Vector2(0, 160), Color.white, 72, 0.9f); }
+        public void Break(bool mega) { View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f); fx.Numbers.Stamp("STAGGER", fx.BossCentre + new Vector2(0, 160), Color.white, 72, 0.9f); }
 
         // ------------------------------------------------------------------ per frame
 
@@ -451,6 +454,7 @@ namespace Heroes.Presentation
                 if (state == "fire" && !row && target >= 0 && target < 5)
                     Fx.Glow(FxLayer.BoardFx, HeroesFx.Card(target), Color.Lerp(View.pal.accent, Color.white, 0.3f), tk.fireFlashSize, tk.fireFlashLife, 3f);
                 markState = state; markStateAt = HeroesFx.Now;
+                if (state == "lock" && !pieceTurn) HeroesAudio.Telegraph(isMega ? 3 : 2);
             }
             float el = HeroesFx.Now - markStateAt;
             Vector2 c = pieceTurn ? fx.BossCentre + new Vector2(0, tk.pieceChipRise) : row ? tk.rowCentre : HeroesFx.Card(target);
@@ -783,6 +787,7 @@ namespace Heroes.Presentation
             if (on && !megaWas)
             {
                 megaOnAt = HeroesFx.Now; ringShown = 0;
+                HeroesAudio.Play(SoundId.MegaWarning); HeroesAudio.PlayMusic(MusicId.Mega);
                 // the stamp lands 0.12 s after the band's white pop, in the accent with the boss's dark edge
                 var name = b.D.Mega.Name.ToUpperInvariant(); var v = View;
                 var edge = StampEdge.TryGetValue(b.D.Name, out var ec) ? ec : v.pal.outline;
@@ -793,6 +798,7 @@ namespace Heroes.Presentation
                     if (it != null && it.data is TMP_Text tt) tt.outlineWidth = 0.3f;
                 }, true);
             }
+            if (!on && megaWas && !G.over) HeroesAudio.PlayMusic(MusicId.Fight);
             megaWas = on;
             megaRoot.gameObject.SetActive(on);
             if (!fx.Cine.Active) { bool warn = on && b.Timer <= 1; S.vignetteHold = warn ? 0.25f : 0; if (warn) S.vignetteColor = View.pal.accent * 0.5f; }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
 using TMPro;
 using UnityEngine;
@@ -362,6 +363,7 @@ namespace Heroes.Presentation
             {
                 BuildShared(shot, ability.ShowsBand);
                 ability.Begin(shot);
+                HeroesAudio.Cast(h.C, HeroesAudio.PanFor(slot / 4f));   // the cut-in starts
             }
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -384,6 +386,7 @@ namespace Heroes.Presentation
             awaitingHit = true;
             try { ability.Impact(shot, e); }
             catch (Exception ex) { Debug.LogException(ex); }
+            HeroesAudio.Cast(shot.c);   // and again as it hits
             if (shot.finisher) Teamup(new GameEvent("teamup").Add("n", 5).Add("finisher", true));
         }
 
