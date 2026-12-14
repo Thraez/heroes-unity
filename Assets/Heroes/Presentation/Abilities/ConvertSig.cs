@@ -50,17 +50,23 @@ namespace Heroes.Presentation.Abilities
         {
             var parts = new List<Image>();
             float shaft = u.arrowShaft.x, head = u.arrowHead.x;
-            // fletching: two leaves at the tail, swept back
-            for (int i = 0; i < 2; i++)
+            // a soft Grove light round the head, under everything else, so the point reads from across the board
+            var glow = Part(parent, FxTex.Get(FxShape.Glow), new Vector2(-head * 0.5f, 0), Vector2.one * u.arrowGlowSize, Fx.Hdr(u.arrowGlowColour, u.arrowGlowAlpha), FxMat.Alpha());
+            parts.Add(glow);
+            // fletching: leaves trailing from the tail, fanned back and stepped along it (one straight back, the rest to
+            // either side)
+            int nl = Mathf.Max(1, u.arrowLeaves);
+            for (int i = 0; i < nl; i++)
             {
-                var f = Part(parent, FxTex.Get(FxShape.Leaf), new Vector2(-head - shaft + u.arrowFletch * 0.35f, (i == 0 ? 1 : -1) * u.arrowFletch * 0.22f), Vector2.one * u.arrowFletch, u.arrowFletchColour, FxMat.Alpha());
-                f.rectTransform.localRotation = Quaternion.Euler(0, 0, i == 0 ? 155 : -155);
+                float side = nl == 1 ? 0 : (i / (float)(nl - 1)) * 2 - 1;   // -1 .. 1
+                var f = Part(parent, FxTex.Get(FxShape.Leaf), new Vector2(-head - shaft + u.arrowFletch * (0.3f + 0.25f * Mathf.Abs(side)) - u.arrowFletch * 0.2f * (1 - Mathf.Abs(side)), side * u.arrowFletch * 0.24f), Vector2.one * u.arrowFletch, u.arrowFletchColour, FxMat.Alpha());
+                f.rectTransform.localRotation = Quaternion.Euler(0, 0, 180 - side * 32);
                 parts.Add(f);
             }
             var sh = Part(parent, null, new Vector2(-head - shaft * 0.5f + 4, 0), new Vector2(shaft, u.arrowShaft.y), u.arrowShaftColour, FxMat.Alpha());
             parts.Add(sh);
-            // a lighter grain line along the shaft so it reads as wood on the dark board
-            parts.Add(Part(parent, null, new Vector2(-head - shaft * 0.5f + 4, u.arrowShaft.y * 0.18f), new Vector2(shaft * 0.9f, Mathf.Max(2, u.arrowShaft.y * 0.28f)), Color.Lerp(u.arrowShaftColour, Color.white, 0.35f), FxMat.Alpha()));
+            // a thin lighter grain line along the top of the shaft so it reads as wood on the dark board
+            parts.Add(Part(parent, null, new Vector2(-head - shaft * 0.5f + 4, u.arrowShaft.y * 0.22f), new Vector2(shaft * 0.9f, Mathf.Max(2, u.arrowShaft.y * 0.15f)), Color.Lerp(u.arrowShaftColour, Color.white, 0.25f), FxMat.Alpha()));
             // the thorn head: the thorn sprite lies along +x with its base at the shaft end
             var h = Part(parent, Thorn, new Vector2(-head, 0), new Vector2(u.arrowHead.y, head), u.arrowHeadColour, FxMat.Alpha(), new Vector2(0.5f, 0));
             h.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
@@ -68,9 +74,15 @@ namespace Heroes.Presentation.Abilities
             return parts;
         }
 
+        /// <summary>Sets every part's alpha to <paramref name="a"/>; the head light (part 0) keeps its own share of it.</summary>
         public static void ArrowAlpha(List<Image> parts, float a)
         {
-            foreach (var p in parts) if (p != null) { var c = p.color; c.a = a; p.color = c; }
+            var u = Tuning<ConvertTuning>.I;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var p = parts[i]; if (p == null) continue;
+                var c = p.color; c.a = i == 0 ? a * u.arrowGlowAlpha : a; p.color = c;
+            }
         }
 
         /// <summary>
@@ -187,10 +199,12 @@ namespace Heroes.Presentation.Abilities
                 for (int i = 0; i < n; i++)
                 {
                     float k = (float)i / (n - 1), uu = e * k;
-                    body.pos[i] = stripe.pos[i] = Bez(from, c, to, uu);
+                    var pp = Bez(from, c, to, uu);
+                    body.pos[i] = stripe.pos[i] = pp;
                     float w = Mathf.Lerp(u.lashWidth, u.lashTipWidth, k);
                     body.wid[i] = w; stripe.wid[i] = Mathf.Max(3, w * 0.24f);
-                    body.alpha[i] = a; stripe.alpha[i] = a * 0.9f;
+                    float top = LashTop(pp.y, u);
+                    body.alpha[i] = a * top; stripe.alpha[i] = a * 0.9f * top;
                 }
                 body.count = stripe.count = n; body.SetVerticesDirty(); stripe.SetVerticesDirty();
                 foreach (var (img, at, side) in thorns)
@@ -202,10 +216,14 @@ namespace Heroes.Presentation.Abilities
                     float w = Mathf.Lerp(u.lashWidth, u.lashTipWidth, at / Mathf.Max(0.001f, e));
                     img.rectTransform.anchoredPosition = pos + nn * w * 0.35f;
                     img.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(nn * 0.8f + tan * 0.6f) - 90);
-                    img.color = Fx.Hdr(u.thornColour, on ? a : 0);
+                    img.color = Fx.Hdr(u.thornColour, on ? a * LashTop(pos.y, u) : 0);
                 }
             };
         }
+
+        /// <summary>The lash's alpha share at canvas height <paramref name="y"/>: 1 over the board, easing down to
+        /// <c>lashTopAlpha</c> over the 60 px above <c>lashFadeY</c>, so it stays faint over the boss label and number.</summary>
+        static float LashTop(float y, ConvertTuning u) => Mathf.Lerp(1, u.lashTopAlpha, Mathf.SmoothStep(0, 1, Mathf.Clamp01((y - u.lashFadeY) / 60f)));
 
         /// <summary>
         /// The boss's share of the hit: thorns burst out all round it in a mid green that shows on a dark backdrop, a soft
@@ -225,9 +243,12 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < n; i++)
             {
                 float ang = a0 + i * 360f / n + Fx.Rand(-8, 8);
-                var img = Part(g.rt, Thorn, at + Dir(ang) * u.bossThornFrom, new Vector2(u.bossThornWidth, 0), u.bossThornColour, FxMat.Alpha(), new Vector2(0.5f, 0));
+                var dir = Dir(ang);
+                // thorns pointing down are shortened and start nearer, so the ring stays off the label under the boss
+                float down = Mathf.Lerp(1, u.bossThornDown, Mathf.Max(0, -dir.y));
+                var img = Part(g.rt, Thorn, at + dir * u.bossThornFrom * down, new Vector2(u.bossThornWidth, 0), u.bossThornColour, FxMat.Alpha(), new Vector2(0.5f, 0));
                 img.rectTransform.localRotation = Quaternion.Euler(0, 0, ang - 90);
-                list.Add((img, u.bossThornLength * Fx.Rand(0.8f, 1.1f)));
+                list.Add((img, Mathf.Min(90, u.bossThornLength * Fx.Rand(0.8f, 1.1f)) * down));
             }
             g.tick = (it, p) =>
             {
@@ -492,9 +513,11 @@ namespace Heroes.Presentation.Abilities
                 float openIn = t < start + 0.03f ? 0 : Ease.OutBack(Mathf.Clamp01((t - start - 0.03f) / Mathf.Max(0.001f, u.openTime)), 1.5f);
                 float fadeAt = start + u.openTime + u.bloomHold;
                 float f = Mathf.Clamp01((t - fadeAt) / Mathf.Max(0.001f, u.bloomFade));
+                // a hard end as well, so no flower is left over the board when the next cascade starts
+                if (t - start >= u.bloomLife) f = 1;
                 float a = u.petalAlpha * (1 - Ease.InQuad(f));
                 float drift = u.petalDrift * Ease.OutQuad(f);
-                float swell = 1 + 0.15f * f;
+                const float swell = 1;   // no swell: the flower stays inside its cell (petalBase + drift + petal length)
                 int n = outer.Count;
                 for (int i = 0; i < n; i++)
                 {
@@ -540,7 +563,7 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < n; i++)
             {
                 float ang = a0 + i * 360f / n;
-                list.Add((Part(g.rt, Thorn, at, Vector2.zero, u.thornColour, FxMat.Alpha(), new Vector2(0.5f, 0)), ang));
+                list.Add((Part(g.rt, Thorn, at, Vector2.zero, u.markColour, FxMat.Alpha(), new Vector2(0.5f, 0)), ang));
             }
             g.tick = (it, p) =>
             {
@@ -553,7 +576,7 @@ namespace Heroes.Presentation.Abilities
                     img.rectTransform.anchoredPosition = at + d * r;
                     img.rectTransform.localRotation = Quaternion.Euler(0, 0, ang + 90);   // base out, tip towards the gem
                     img.rectTransform.sizeDelta = new Vector2(u.markThornSize.x, u.markThornSize.y * Mathf.Max(0.2f, k));
-                    img.color = Fx.Hdr(u.thornColour, a);
+                    img.color = Fx.Hdr(u.markColour, a * u.markAlpha);
                 }
             };
             return g;
