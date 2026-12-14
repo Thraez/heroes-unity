@@ -84,17 +84,22 @@ namespace Heroes.Presentation
 
         [Header("Painted -fx plate over the boss panel (skipped when the hero has none)")]
         [Tooltip("Peak alpha of the plate, added over the boss panel.")] [Range(0, 1)] public float plateAlpha = 0.85f;
+        [Tooltip("Canvas y the plate stops at, so its art stays under the boss HP bar (the panel itself reaches 2350).")] public float plateTop = 2260;
         [Tooltip("Plate width, canvas pixels (height follows the art).")] public float plateWidth = 1060;
         [Tooltip("Point of the plate (0..1 of its width and height) laid over the moon: the plate's dark hole.")] public Vector2 plateHole = new Vector2(0.5f, 0.57f);
         [Tooltip("Starting scale of the plate slam.")] public float plateFrom = 1.14f;
 
         [Header("Moths")]
-        [Tooltip("Moth sprite size in flight, canvas pixels. The wings span 96% of the width, so 94 gives a 90 px moth.")] public Vector2 mothSize = new Vector2(94, 94);
-        [Tooltip("Moth sprite size once perched on a gem.")] public Vector2 perchSize = new Vector2(76, 76);
+        [Tooltip("Moth sprite size in flight, canvas pixels. Keep it near the 1.31 to 1 shape of the cut butterfly, which fills almost all of the sprite.")] public Vector2 mothSize = new Vector2(110, 84);
+        [Tooltip("Moth sprite size once perched on a gem.")] public Vector2 perchSize = new Vector2(80, 61);
+        [Tooltip("The butterfly cut from the hero's painted -fx plate for every moth, as fractions of the plate (x, y from bottom left, width, height). Zero width uses the code-drawn moth.")] public Rect mothCut = new Rect(0.78125f, 0.38542f, 0.13086f, 0.06641f);
+        [Tooltip("Tint laid on the cut plate butterfly (#B07CFF). The code-drawn moth keeps its own colours.")] public Color mothTint = new Color(176 / 255f, 124 / 255f, 1f);
+        [Tooltip("Rim of the code-drawn moth's wings, 3 px (#E0C8FF).")] public Color wingRim = new Color(224 / 255f, 200 / 255f, 1f);
+        [Tooltip("Canvas y no moth path goes above (the boss HP bar text sits above it).")] public float mothTop = 2260;
         [Tooltip("Wings next to the body (#B07CFF).")] public Color wingInner = new Color(176 / 255f, 124 / 255f, 1f);
         [Tooltip("Wing tips and rims (#5B2E8C).")] public Color wingOuter = new Color(91 / 255f, 46 / 255f, 140 / 255f);
         [Tooltip("Moth body (#2A1838).")] public Color mothBody = new Color(42 / 255f, 24 / 255f, 56 / 255f);
-        [Tooltip("Upper wing size as a multiple of the lower wing.")] public float upperWing = 1.3f;
+        [Tooltip("Upper wing length as a multiple of the lower wing (code-drawn moth only).")] public float upperWing = 1.67f;
         [Tooltip("Soft glow under each moth (#9C6BFF).")] public Color mothGlow = new Color(156 / 255f, 107 / 255f, 1f);
         [Tooltip("Glow box under a moth of mothSize, canvas pixels (bigger moths scale it up). The glow texture falls off as the cube of the radius, so a 240 box shows about 120 px of glow.")] public float mothGlowSize = 240;
         [Tooltip("Alpha of the glow under a moth.")] [Range(0, 1)] public float mothGlowAlpha = 0.4f;
@@ -112,20 +117,28 @@ namespace Heroes.Presentation
 
         [Header("Veil on the banned gems")]
         [Tooltip("Board gem size, canvas pixels (the board draws gems at 176).")] public float boardGemSize = 176;
-        [Tooltip("Soft violet halo around a veiled gem, as a scale of the gem.")] public float haloScale = 1.2f;
-        [Tooltip("Halo colour (#7A4FD0).")] public Color haloColour = new Color(122 / 255f, 79 / 255f, 208 / 255f);
-        [Range(0, 1)] public float haloAlpha = 0.45f;
+        [Tooltip("Soft violet halo around a veiled gem, as a scale of the gem.")] public float haloScale = 1.4f;
+        [Tooltip("Halo colour (#7A4FD0), added as light under the gem.")] public Color haloColour = new Color(122 / 255f, 79 / 255f, 208 / 255f);
+        [Range(0, 1)] public float haloAlpha = 0.7f;
         [Tooltip("Violet outline round a veiled gem, as a scale of the gem: 1.07 of 176 leaves about 6 px each side.")] public float outlineScale = 1.07f;
         [Tooltip("Outline colour (#B07CFF).")] public Color veilOutline = new Color(176 / 255f, 124 / 255f, 1f);
-        [Tooltip("Alpha of the drained tint over a veiled gem.")] [Range(0, 1)] public float drainAlpha = 0.7f;
+        [Tooltip("Alpha of the drained tint over a veiled gem.")] [Range(0, 1)] public float drainAlpha = 0.78f;
+        [Tooltip("The gem copy under the tint is first turned grey (its colour's own hue taken out), then multiplied by this, so the tint lands violet on any colour.")] public Color veilCopyTint = new Color(0.9f, 0.85f, 1f);
         [Tooltip("Timeline seconds the veil takes to settle once its moth lands.")] public float veilIn = 0.04f;
 
         [Header("Ban tag (strip row, right of the board top)")]
         [Tooltip("Centre of the ban tag text the moth trail hits.")] public Vector2 tag = new Vector2(925, 1628);
         [Tooltip("Width of the light bar drawn under the tag on the hit.")] public float tagBar = 250;
         [Tooltip("Timeline seconds the tag moth takes from the moon.")] public float tagTravel = 0.1f;
-        [Tooltip("Size of the tag moth sprite (bigger than the gem moths).")] public Vector2 tagMothSize = new Vector2(116, 116);
+        [Tooltip("Size of the tag moth sprite (bigger than the gem moths).")] public Vector2 tagMothSize = new Vector2(136, 104);
         [Tooltip("Final width and height of the ellipse that opens round the tag, canvas pixels. Kept inside the screen's right edge.")] public Vector2 tagRing = new Vector2(330, 70);
+        [Tooltip("Line width of the tag ellipse, canvas pixels.")] public float tagRingWidth = 4;
+        [Tooltip("Alpha of the tag ellipse (#B07CFF, alpha blended).")] [Range(0, 1)] public float tagRingAlpha = 0.7f;
+        [Tooltip("Timeline seconds the tag ellipse takes to open once the moth lands.")] public float tagRingOpen = 0.08f;
+        [Tooltip("Where the tag moth lands, from the left end of the tag ellipse, so it never covers the tag text.")] public Vector2 tagLandOffset = new Vector2(-10, 0);
+        [Tooltip("Glow box of the small burst where the tag moth lands, canvas pixels (about half of it shows).")] public float tagBurstGlow = 160;
+        [Tooltip("Radius the glints of the tag moth burst spread to, canvas pixels.")] public float tagBurstReach = 60;
+        [Tooltip("Peak alpha of the soft glow along the tag bar (added light over the tag text, so keep it low).")] [Range(0, 1)] public float tagGlowAlpha = 0.45f;
 
         [Header("Ribbon")]
         [Tooltip("Canvas y of the board's top edge, just above the top row.")] public float edge = 1612;

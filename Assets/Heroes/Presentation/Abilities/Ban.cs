@@ -10,9 +10,10 @@ namespace Heroes.Presentation.Abilities
     /// the band shuts the gems of the colour about to be banned get a violet warning ring, a pale corona opens over the
     /// boss, the boss panel falls to dusk and a black moon slides across the light, reaching totality on the impact with a
     /// diamond-ring flare, a crescent cut across the boss and the painted -fx plate added over the panel (IF 1 in plum,
-    /// S4, H2). Then moths stream out of the moon: one to every gem of the banned colour, which it veils in violet and
-    /// drains of colour before perching on it, and one with a long trail to the ban tag in the strip row, so the player
-    /// sees where the rule lives. A dark thread ribbon snaps taut along the board's top edge carrying the banned gem,
+    /// S4, H2). Then moths (the butterfly cut from her -fx plate, tinted violet, or a code-drawn
+    /// moth when there is no plate) stream out of the moon: one to every gem of the banned colour, which it veils in violet and
+    /// drains of colour before perching on it, and one with a long trail to the ban tag in the strip row, where a violet
+    /// ellipse opens round the tag, so the player sees where the rule lives. A dark thread ribbon snaps taut along the board's top edge carrying the banned gem,
     /// struck through. No ban (the extra is absent): the eclipse, the cut and the stray moths play alone. The painted
     /// plate is an extra layer; every other piece is drawn in code. Numbers in <see cref="BanTuning"/>.
     /// </summary>
@@ -212,6 +213,13 @@ namespace Heroes.Presentation.Abilities
             var game = s.G; var cells = CellsOf(game, c);
             float stagger = cells.Count > 1 ? Mathf.Min(u.mothStagger, u.mothSpread / (cells.Count - 1)) : 0;
             var mothC = u.moth;
+            // every halo first, so a halo reaching into the next banned cell stays under that gem's veil
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int j = cells[i];
+                int sg = game.sg != null && j < game.sg.Length ? game.sg[j] : 0;
+                BanSig.VeilHalo(s, u, j, c, sg, stagger * i + u.mothTravel);
+            }
             for (int i = 0; i < cells.Count; i++)
             {
                 int j = cells[i]; var cell = HeroesFx.Cell(j);
@@ -228,18 +236,27 @@ namespace Heroes.Presentation.Abilities
                 });
             }
 
-            // the tag moth: a bigger moth with a long trail that hits the ban tag in the strip row
+            // the tag moth: a bigger moth with a long trail that flies to the left end of the ellipse round the ban tag in the
+            // strip row and bursts there, so neither it nor its glow sits on the tag text. The ellipse (tagRing, centre held
+            // in so it never runs off the right edge) opens round the text as it lands and holds to the end of the shot.
             var tag = u.tag; float bar = u.tagBar, tagLand = u.tagTravel;
-            BanSig.Moth(s, u, sky + new Vector2(u.moonSize * 0.45f, -u.moonSize * 0.2f), tag, -u.mothBend, 0, u.tagTravel, u.tagMothSize, false, () =>
+            var ell = u.tagRing; float rx = Mathf.Max(1, ell.x * 0.5f);
+            var ringAt = new Vector2(Mathf.Min(tag.x, s.S.size.x - rx - 4), tag.y);
+            var tagAt = ringAt + new Vector2(-rx, 0) + u.tagLandOffset;
+            BanSig.Moth(s, u, sky + new Vector2(u.moonSize * 0.45f, -u.moonSize * 0.2f), tagAt, -u.mothBend, 0, u.tagTravel, u.tagMothSize, false, () =>
             {
-                Fx.Glow(FxLayer.Impact, tag, Dusk, 380, 0.3f, 3f, 0, 0.1f);
-                // an ellipse opening round the tag text to tagRing, its centre held in so it never runs off the right edge
-                var ell = u.tagRing; float rx = Mathf.Max(1, ell.x * 0.5f);
-                var ringAt = new Vector2(Mathf.Min(tag.x, s.S.size.x - rx - 4), tag.y);
-                Fx.Ring(FxLayer.Impact, ringAt, Fx.Hdr(u.ringViolet, 1f), rx * 0.4f, rx, 0.32f, 1.2f, true, 0, ell.y / Mathf.Max(1, ell.x));
-                var gl = Fx.Glints(mothC, Dusk).Count(6); gl.radius = 90;
-                Fx.Emit(FxLayer.Impact, tag, gl);
+                Fx.Glow(FxLayer.Impact, tagAt, Dusk, u.tagBurstGlow, 0.3f, 1.5f, 0, 0.1f);
+                var gl = Fx.Glints(mothC, Dusk).Count(6); gl.radius = u.tagBurstReach;
+                Fx.Emit(FxLayer.Impact, tagAt, gl);
             });
+            var tagC = u.ringViolet; float ringA = u.tagRingAlpha, ringOpen = Mathf.Max(0.01f, u.tagRingOpen);
+            var ellBox = BanSig.EllipseBox(ell, u.tagRingWidth);
+            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, BanSig.EllipseSprite(ell, u.tagRingWidth), ringAt, ellBox, new Color(tagC.r, tagC.g, tagC.b, 0), FxMat.Alpha(), 9f, (it, p) =>
+            {
+                float k = Ease.Win(s.SinceImpact, tagLand, tagLand + ringOpen);
+                it.rt.localScale = Vector3.one * (0.85f + 0.15f * Ease.OutCubic(k));
+                it.img.color = new Color(tagC.r, tagC.g, tagC.b, ringA * Mathf.Min(1, k * 2));
+            }, 0, true)));
             // the light bar under the tag, drawn out from its middle on the hit and held to the end of the shot
             s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), tag + new Vector2(0, -24), new Vector2(10, 6), Fx.Hdr(Dusk, 0), FxMat.Add(3f), 9f, (it, p) =>
             {
@@ -247,10 +264,11 @@ namespace Heroes.Presentation.Abilities
                 it.rt.sizeDelta = new Vector2(bar * w, 6);
                 it.img.color = Fx.Hdr(Dusk, w);
             }, 0, true)));
+            float glowA = u.tagGlowAlpha;
             s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), tag, new Vector2(bar * 1.4f, 120), Fx.Hdr(Dusk, 0), FxMat.Add(1.6f), 9f, (it, p) =>
             {
                 float w = Ease.Win(s.SinceImpact, tagLand, tagLand + 0.05f) * (1 - 0.5f * Ease.Win(s.SinceImpact, tagLand + 0.1f, tagLand + 0.25f));
-                it.img.color = Fx.Hdr(Dusk, 0.7f * w);
+                it.img.color = Fx.Hdr(Dusk, glowA * w);
             }, 0, true)));
         }
 
