@@ -7,15 +7,17 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// siphon (Pell Shoreling, Siphon), part 10 payoff.
     /// Wind-up (in the cut-in band): a thread of water drops beads up at the reed pipe and wavers out toward the boss.
-    /// Release (0.62): a reed pipe stands over Pell's card and jabs; a solid blue water jet (deep at the pipe, a foam core,
-    /// a drop at its head) runs from the pipe to the boss, shedding drops, and reaches it on the hit.
-    /// Impact (0.9): IF 1 in navy with water strokes, S5, H2. The jet drains into a water splat on the boss (a see-through
-    /// pool with droplet-tipped spikes), drops fly off, and green life motes pull into the wound.
-    /// Result: one twisting ribbon per standing hero flows from the boss to that card, water blue at the boss turning life
-    /// green at the card, with bright drops flowing down it; each lands just above its card, the card gets a green frame,
-    /// small life drops rise up its sides and the heal number pops on a dark backing (the shown bar is held until then).
-    /// The ribbons run on real time and outlive the shot, so they play in full in the fast cutscene too. Everything is
-    /// alpha blended in the element's colours; only the card frame and the pipe glow are additive, near brightness 1.
+    /// Release (0.62): a reed pipe stands over Pell's card and jabs; a solid blue water jet (48 px across, a light core,
+    /// foam flecks running along it every 60 px and a foam head) runs from the pipe and reaches the boss chest at 0.83,
+    /// where it holds until the hit.
+    /// Impact (0.9): IF 1 in navy with water strokes, S5, H2. The jet drains into the boss, which throws up a water crown:
+    /// teardrop drops fanned up and out under gravity and one flat ring, all kept above the label band under the boss.
+    /// Green life motes pull into the wound.
+    /// Result: after the crown (0.2 s), one twisting ribbon per standing hero flows from the boss's feet to that card, water
+    /// blue at the boss turning life green at the card, with bright motes running down it; each lands just above its card,
+    /// the card gets a soft green inner glow, small life drops rise up its sides and the heal number pops on a dark backing
+    /// (the shown bar is held until then). The ribbons run on real time and outlive the shot, so they play in full in the
+    /// fast cutscene too. Everything is alpha blended in the element's colours; only the pipe glow is additive, near 1.
     /// </summary>
     public sealed class Siphon : AbilityFx
     {
@@ -111,8 +113,9 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// The water jet as one continuous strip from the pipe's mouth to the boss, driven by the timeline: the head leaves
-        /// at jetAt and reaches the boss on the hit; after the hit the tail drains into the boss by jetDrained. A foam core
-        /// runs down its middle and a water drop leads it.
+        /// at jetAt, reaches the boss chest at jetArrive and holds there until the hit; after the hit the tail drains into the
+        /// boss by jetDrained. A light core runs down its middle, foam flecks run along it toward the boss and a foam head
+        /// leads it. After the hit it dims inside the label band so the labels read.
         /// </summary>
         void BuildJet(CineShot s, SiphonTuning u)
         {
@@ -121,19 +124,24 @@ namespace Heroes.Presentation.Abilities
             SiphonSig.Anchor(g.rt);
             var body = SiphonSig.NewStrip(g.rt, FxMat.Alpha(), n);
             var core = SiphonSig.NewStrip(g.rt, FxMat.Alpha(), n);
-            var head = SiphonSig.Part(g.rt, SiphonSig.Drop, Vector2.zero, new Vector2(u.headDrop * 0.75f, u.headDrop), Fx.Hdr(u.water, 0), FxMat.Alpha());
-            var headLit = SiphonSig.Part(g.rt, SiphonSig.Drop, Vector2.zero, new Vector2(u.headDrop * 0.4f, u.headDrop * 0.53f), Fx.Hdr(u.foam, 0), FxMat.Alpha());
+            float gap = Mathf.Max(10, u.fleckGap);
+            int nf = Mathf.Clamp(Mathf.CeilToInt(1800 / gap) + 2, 1, 64);
+            var flecks = new UnityEngine.UI.Image[nf];
+            for (int k = 0; k < nf; k++) flecks[k] = SiphonSig.Part(g.rt, FxTex.Get(FxShape.Dot), Vector2.zero, u.fleckSize, Color.clear, FxMat.Alpha());
+            var head = SiphonSig.Part(g.rt, SiphonSig.Foam, Vector2.zero, Vector2.one * u.foamHeadSize, Color.clear, FxMat.Alpha());
+            var pts = new Vector2[n]; var cum = new float[n];
             float side = s.slot <= 2 ? 1 : -1;
             g.tick = (it, p) =>
             {
                 float t = s.t;
-                float hp = t < u.jetAt ? 0 : s.impacted ? 1 : Travel(Ease.Win(t, u.jetAt, 0.9f));
+                float hp = t < u.jetAt ? 0 : s.impacted ? 1 : Travel(Ease.Win(t, u.jetAt, Mathf.Min(u.jetArrive, 0.9f)));
                 float tp = s.impacted ? Ease.InQuad(Ease.Win(t, s.impactAt + u.jetHold, u.jetDrained)) : 0;
                 float fade = 1 - Ease.Win(t, u.jetDrained - 0.03f, u.jetDrained + 0.02f);
                 if (hp <= 0.001f || fade <= 0 || tp >= 0.999f)
                 {
                     body.count = core.count = 0; body.SetVerticesDirty(); core.SetVerticesDirty();
-                    head.color = headLit.color = Color.clear; headOn = false;
+                    foreach (var f in flecks) f.color = Color.clear;
+                    head.color = Color.clear; headOn = false;
                     return;
                 }
                 var a = Mouth(s, u, Jab(s, u));
@@ -144,23 +152,50 @@ namespace Heroes.Presentation.Abilities
                     float f = (float)i / (n - 1);
                     float w = Mathf.Lerp(tp, hp, f);
                     var pos = SiphonSig.Bez(a, mid, c, w);
+                    pts[i] = pos; cum[i] = i == 0 ? 0 : cum[i - 1] + Vector2.Distance(pts[i - 1], pos);
                     float wob = 1 + u.jetWobble * Mathf.Sin(w * 26f - t * 60f);
-                    float cap = Mathf.Sin(Mathf.Clamp01((n - 1 - i + 0.5f) / 3f) * Mathf.PI * 0.5f);   // round head
-                    float wd = u.jetWidth * Mathf.Lerp(u.jetMouth, 1, w) * wob * cap;
-                    body.Set(i, pos, wd, Fx.Hdr(Color.Lerp(u.deep, u.water, w), u.jetAlpha * fade));
-                    core.Set(i, pos + Vector2.Perpendicular(SiphonSig.BezD(a, mid, c, w).normalized) * wd * 0.12f, wd * u.jetCore, Fx.Hdr(u.foam, u.jetCoreAlpha * fade * (0.4f + 0.6f * f)));
+                    float cap = Mathf.Sin(Mathf.Clamp01((n - 1 - i + 0.5f) / 3f) * Mathf.PI * 0.5f);   // round head under the foam
+                    float band = s.impacted ? Band(pos.y, u.textBand, u.jetBandAlpha) : 1;
+                    body.Set(i, pos, u.jetBodyWidth * wob * cap, Fx.Hdr(u.jetEdge, u.jetAlpha * fade * band));
+                    core.Set(i, pos, u.jetCoreWidth * wob * cap, Fx.Hdr(u.jetCoreColour, u.jetCoreAlpha * fade * band * (0.5f + 0.5f * f)));
                 }
                 body.count = core.count = n; body.SetVerticesDirty(); core.SetVerticesDirty();
-                // the head drop leads until the hit, tip trailing
-                var hpos = SiphonSig.Bez(a, mid, c, hp); var vel = SiphonSig.BezD(a, mid, c, hp);
+
+                // foam flecks every fleckGap px, running toward the boss; none under the foam head
+                float total = cum[n - 1], end = total - (s.impacted ? 0 : u.foamHeadSize * 0.5f);
+                float off = Mathf.Repeat(t * u.fleckFlow, gap);
+                int seg = 0;
+                for (int k = 0; k < nf; k++)
+                {
+                    float d = off + k * gap;
+                    if (d > end) { flecks[k].color = Color.clear; continue; }
+                    while (seg < n - 2 && cum[seg + 1] < d) seg++;
+                    float sl = cum[seg + 1] - cum[seg];
+                    var tan = pts[seg + 1] - pts[seg];
+                    var fp = Vector2.Lerp(pts[seg], pts[seg + 1], sl > 1e-4f ? (d - cum[seg]) / sl : 0);
+                    var nrm = tan.sqrMagnitude > 1e-6f ? Vector2.Perpendicular(tan.normalized) : Vector2.zero;
+                    fp += nrm * (k % 2 == 0 ? 1 : -1) * u.jetBodyWidth * 0.15f;
+                    flecks[k].rectTransform.anchoredPosition = fp;
+                    flecks[k].rectTransform.localRotation = Quaternion.Euler(0, 0, SiphonSig.Angle(tan));
+                    float band = s.impacted ? Band(fp.y, u.textBand, u.jetBandAlpha) : 1;
+                    flecks[k].color = Fx.Hdr(u.jetFoam, u.fleckAlpha * fade * band);
+                }
+
+                // the foam head leads until the hit, then the crown takes over
+                var hpos = SiphonSig.Bez(a, mid, c, hp);
                 headPos = hpos; headOn = !s.impacted;
-                float rot = SiphonSig.Angle(-vel) - 90;
-                head.rectTransform.anchoredPosition = hpos; head.rectTransform.localRotation = Quaternion.Euler(0, 0, rot);
-                headLit.rectTransform.anchoredPosition = hpos + vel.normalized * u.headDrop * 0.08f; headLit.rectTransform.localRotation = Quaternion.Euler(0, 0, rot);
-                float ha = s.impacted ? 0 : fade;
-                head.color = Fx.Hdr(u.water, ha);
-                headLit.color = Fx.Hdr(u.foam, ha * 0.55f);
+                head.rectTransform.anchoredPosition = hpos;
+                head.rectTransform.localRotation = Quaternion.Euler(0, 0, t * 240f);
+                head.rectTransform.localScale = Vector3.one * (1 + 0.08f * Mathf.Sin(t * 40f));
+                head.color = Fx.Hdr(u.jetFoam, s.impacted ? 0 : 0.95f * fade);
             };
+        }
+
+        /// <summary>Alpha share for a point at canvas <paramref name="y"/>: <paramref name="inside"/> in the label band, 1 from 15 px outside it.</summary>
+        static float Band(float y, Vector2 band, float inside)
+        {
+            float d = y < band.x ? band.x - y : y > band.y ? y - band.y : 0;
+            return Mathf.Lerp(inside, 1, Mathf.Clamp01(d / 15f));
         }
 
         public override void Tick(CineShot s)
@@ -210,14 +245,14 @@ namespace Heroes.Presentation.Abilities
             s.S.Punch(at, 0.9f);
             s.S.PostPulse(0.7f);
 
-            Splash(s, u, at);
+            Crown(s, u, at);
             Plate(s, u, at);
             BossNumberBacking(s, u);
 
-            // life is pulled into the wound before the ribbons carry it out
-            var m = Fx.Motes(u.life, u.lifeLight); m.count = u.gatherCount; m.sizeMin = u.gatherSize.x; m.sizeMax = u.gatherSize.y; m.inward = u.gatherInward; m.orbit = u.gatherOrbit;
+            // life is pulled into the wound before the ribbons carry it out; kept above the label band
+            var m = Fx.Motes(u.life, u.lifeLight); m.count = u.gatherCount; m.sizeMin = u.gatherSize.x; m.sizeMax = u.gatherSize.y; m.inward = u.gatherReach; m.orbit = u.gatherOrbit;
             m.lifeMin = 0.25f; m.lifeMax = 0.35f; m.additive = false; m.intensity = 1f;
-            Fx.Emit(FxLayer.Impact, s.Boss + new Vector2(0, u.ribbonFromY), m);
+            Fx.Emit(FxLayer.Impact, at + new Vector2(0, u.gatherLift), m);
 
             // one ribbon of life per standing hero, staggered out from Pell's card
             var g = s.G;
@@ -226,10 +261,10 @@ namespace Heroes.Presentation.Abilities
             {
                 if (!KindsBKit.Standing(g, i)) continue;
                 int slot = i;
-                float delay = (u.ribbonDelay + u.ribbonStagger * Mathf.Abs(slot - s.slot)) * k;
+                float delay = (u.ribbonStart + u.ribbonStagger * Mathf.Abs(slot - s.slot)) * k;
                 float travel = Mathf.Max(0.05f, u.ribbonTravel * k), hold = u.ribbonHold * k, retract = Mathf.Max(0.05f, u.ribbonRetract * k);
                 var card = HeroesFx.CardTop(slot);
-                var from = s.Boss + new Vector2((card.x - 540) * u.ribbonFan, u.ribbonFromY);
+                var from = s.Boss + new Vector2((card.x - 540) * u.ribbonFan, u.ribbonFeetY);
                 var to = card + new Vector2(0, u.ribbonLandY);
                 // hold the bar (and its + number) until this card's ribbon lands
                 if (s.fx != null) s.fx.HoldHero(slot, delay + travel + 0.02f);
@@ -237,57 +272,81 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
-        /// <summary>The jet bursts on the boss: a deep-water drench, the splat with foam spray over it, and thrown drops. Real time.</summary>
-        static void Splash(CineShot s, SiphonTuning u, Vector2 at)
+        /// <summary>
+        /// The jet bursts on the boss as a water crown: teardrop drops (water body, foam highlight) fanned up and out
+        /// over crownArc, slowing as they reach their throw while gravity pulls them down, and one flat ring (a crown seen
+        /// from the side) growing and thinning. Nothing goes into the label band: the arc never points down, the ring is
+        /// squashed to stay above it, and a drop fades out as it falls toward it. Real time.
+        /// </summary>
+        static void Crown(CineShot s, SiphonTuning u, Vector2 at)
         {
-            var S = s.S;
-            float life = Mathf.Max(0.1f, u.splatLife), grow = Mathf.Clamp(u.splatGrow, 0.05f, 0.9f), size = u.splatSize;
-            Color deep = u.deep, water = u.water, foam = u.foam;
-            float drA = u.drenchAlpha, spA = u.splatAlpha, foA = u.foamAlpha, foS = u.foamScale;
-            float rot = Fx.Rand(-20, 20);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.drenchSize, Fx.Hdr(deep, 0), FxMat.Alpha(), life, (it, p) =>
+            int n = Mathf.Max(1, u.crownDrops);
+            float life = Mathf.Max(u.crownLife.y, u.ringLife) + 0.05f;
+            var g = s.S.Group(FxLayer.Impact, Vector2.zero, life, null, 0, true);
+            SiphonSig.Anchor(g.rt);
+            int segs = Mathf.Max(12, u.ringSegments);
+            var ring = SiphonSig.NewStrip(g.rt, FxMat.Alpha(), segs + 1);
+            var dir = new Vector2[n]; var dist = new float[n]; var size = new float[n]; var dl = new float[n];
+            var body = new UnityEngine.UI.Image[n]; var lit = new UnityEngine.UI.Image[n];
+            for (int q = 0; q < n; q++)
             {
-                it.img.color = Fx.Hdr(deep, drA * Ease.Win(p, 0, 0.08f) * (1 - Ease.InQuad(Ease.Win(p, 0.3f, 1))));
-            }, 0, true);
-            S.Sprite(FxLayer.Impact, SiphonSig.Splat, at, Vector2.one * size * 0.35f, Fx.Hdr(water, 0), FxMat.Alpha(), life, (it, p) =>
-            {
-                float sc = Mathf.Lerp(0.35f, 1f, Ease.OutBack(Ease.Win(p, 0, grow), 1.6f)) + 0.06f * Ease.Win(p, grow, 1);
-                it.rt.sizeDelta = Vector2.one * size * sc;
-                it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                it.img.color = Fx.Hdr(water, spA * (1 - Ease.InQuad(Ease.Win(p, 0.45f, 1))));
-            }, 0, true);
-            var foamAt = at + u.foamOffset;
-            S.Sprite(FxLayer.Impact, SiphonSig.Splat, foamAt, Vector2.one * size * foS * 0.35f, Fx.Hdr(foam, 0), FxMat.Alpha(), life * 0.8f, (it, p) =>
-            {
-                float sc = Mathf.Lerp(0.35f, 1f, Ease.OutBack(Ease.Win(p, 0, grow * 1.2f), 1.6f));
-                it.rt.sizeDelta = Vector2.one * size * foS * sc;
-                it.rt.localRotation = Quaternion.Euler(0, 0, rot + 24);
-                it.img.color = Fx.Hdr(foam, foA * (1 - Ease.InQuad(Ease.Win(p, 0.35f, 1))));
-            }, 0, true);
-
-            // thrown drops, tip trailing, falling under gravity
-            int count = Mathf.Max(0, u.dropCount);
-            for (int q = 0; q < count; q++)
-            {
-                float ang = (q / (float)Mathf.Max(1, count)) * 360f + Fx.Rand(-12, 12);
-                float spd = Fx.Rand(u.dropSpeed.x, u.dropSpeed.y), sz = Fx.Rand(u.dropSize.x, u.dropSize.y), dl = Fx.Rand(u.dropLife.x, u.dropLife.y);
-                var v0 = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * spd + new Vector2(0, 180);
-                var p0 = at + v0.normalized * size * 0.12f;
-                float gr = u.dropGravity; Color col = q % 3 == 0 ? foam : water;
-                S.Sprite(FxLayer.Impact, SiphonSig.Drop, p0, new Vector2(sz * 0.75f, sz), Fx.Hdr(col, 0), FxMat.Alpha(), dl, (it, p) =>
-                {
-                    float tt = it.age;
-                    var vel = v0 + new Vector2(0, -gr * tt);
-                    it.rt.anchoredPosition = p0 + v0 * tt + new Vector2(0, -0.5f * gr * tt * tt);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, SiphonSig.Angle(-vel) - 90);
-                    it.img.color = Fx.Hdr(col, 0.95f * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))));
-                }, 0, true);
+                float ang = Mathf.Lerp(u.crownArc.x, u.crownArc.y, (q + 0.5f) / n) + Fx.Rand(-6, 6);
+                dir[q] = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
+                dist[q] = Fx.Rand(u.crownThrow.x, u.crownThrow.y);
+                size[q] = Fx.Rand(u.crownDropSize.x, u.crownDropSize.y);
+                dl[q] = Fx.Rand(u.crownLife.x, u.crownLife.y);
+                body[q] = SiphonSig.Part(g.rt, SiphonSig.Drop, at, new Vector2(size[q] * 0.75f, size[q]), Color.clear, FxMat.Alpha());
             }
+            // highlights after every body, so each draws on top
+            for (int q = 0; q < n; q++)
+                lit[q] = SiphonSig.Part(g.rt, SiphonSig.Drop, at, new Vector2(size[q] * 0.3f * 0.75f, size[q] * 0.3f), Color.clear, FxMat.Alpha());
+            Color bodyC = u.crownBody, litC = u.crownLight, ringC = u.ringColour;
+            float outT = Mathf.Max(0.05f, u.crownOut), grav = u.crownGravity, bandTop = u.textBand.y, margin = Mathf.Max(1, u.bandMargin);
+            Vector2 rR = u.ringRadius, rT = u.ringThick; float rA = u.ringAlpha, rGrow = Mathf.Max(0.02f, u.ringGrow), rLife = Mathf.Max(0.05f, u.ringLife), squash = u.ringSquash;
+            var ringAt = at + new Vector2(0, u.ringLift);
+            g.tick = (it, p) =>
+            {
+                float age = it.age;
+                // the ring: grows fast, thins and fades over its life
+                float rp = Mathf.Clamp01(age / rLife);
+                if (rp >= 1) ring.count = 0;
+                else
+                {
+                    float rr = Mathf.Lerp(rR.x, rR.y, Ease.OutCubic(age / rGrow));
+                    float th = Mathf.Lerp(rT.x, rT.y, rp) / 0.75f;   // the strip's soft edge is at half alpha at 0.75 of its width
+                    var col = Fx.Hdr(ringC, rA * (1 - rp) * Ease.Win(age, 0, 0.02f));
+                    for (int i = 0; i <= segs; i++)
+                    {
+                        float a = (float)i / segs * Mathf.PI * 2;
+                        ring.Set(i, ringAt + new Vector2(Mathf.Cos(a) * rr, Mathf.Sin(a) * rr * squash), th, col);
+                    }
+                    ring.count = segs + 1;
+                }
+                ring.SetVerticesDirty();
+                // the drops: thrown out, slowing, falling, tip trailing
+                for (int q = 0; q < n; q++)
+                {
+                    if (age >= dl[q]) { body[q].color = lit[q].color = Color.clear; continue; }
+                    float k = Mathf.Clamp01(age / outT), e = 1 - (1 - k) * (1 - k) * (1 - k);
+                    float de = k < 1 ? 3 * (1 - k) * (1 - k) / outT : 0;
+                    var pos = at + dir[q] * (20 + dist[q] * e) + new Vector2(0, -0.5f * grav * age * age);
+                    var vel = dir[q] * dist[q] * de + new Vector2(0, -grav * age);
+                    var vd = vel.sqrMagnitude > 1e-4f ? vel.normalized : Vector2.down;
+                    var rot = Quaternion.Euler(0, 0, SiphonSig.Angle(-vel) - 90);
+                    float a = Ease.Win(age, 0, 0.03f) * (1 - Ease.InQuad(Ease.Win(age, dl[q] * 0.6f, dl[q]))) * Mathf.Clamp01((pos.y - bandTop) / margin);
+                    body[q].rectTransform.anchoredPosition = pos; body[q].rectTransform.localRotation = rot;
+                    body[q].color = Fx.Hdr(bodyC, 0.95f * a);
+                    // the highlight sits on the round body, which leads (the tip trails), a little to one side
+                    lit[q].rectTransform.anchoredPosition = pos + vd * size[q] * 0.2f + Vector2.Perpendicular(vd) * size[q] * 0.1f;
+                    lit[q].rectTransform.localRotation = rot;
+                    lit[q].color = Fx.Hdr(litC, 0.9f * a);
+                }
+            };
         }
 
         /// <summary>
         /// A soft navy disc where the big boss number pops (numbers draw on the layer above), following its hold and rise
-        /// from DamageNumbersTuning, so the number reads over the splat. Real time.
+        /// from DamageNumbersTuning, so the number reads over the crown. Real time.
         /// </summary>
         static void BossNumberBacking(CineShot s, SiphonTuning u)
         {
@@ -311,7 +370,7 @@ namespace Heroes.Presentation.Abilities
             float life = Mathf.Max(0.1f, u.plateLife), from = u.plateFrom, aMax = u.plateAlpha;
             var g = s.S.Group(FxLayer.Impact, at, life, null, 0, true);
             var pl = SiphonSig.NewPlate(g.rt, sp, u.plateWidth, u.plateFull, FxMat.Alpha());
-            // drawn first in the group's layer order is not guaranteed, so put it under the splat by sibling order
+            // drawn first in the group's layer order is not guaranteed, so put it under the crown by sibling order
             g.rt.SetAsFirstSibling();
             g.tick = (it, p) =>
             {
@@ -322,8 +381,9 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// One ribbon of life from the boss to a card: a continuous strip whose head runs down a bowed curve, twisting as it
-        /// flows, water blue at the boss shading to life green at the card, with a light core and bright drops flowing
-        /// down it. After it lands it holds, then the tail pours down into the card. Real time, not owned by the shot.
+        /// flows, water blue at the boss shading to life green at the card, with a light core and bright motes running
+        /// down it from the boss to the card. Inside the label band it drops to ribbonBandAlpha. After it lands it holds,
+        /// then the tail pours down into the card. Real time, not owned by the shot.
         /// </summary>
         static void Ribbon(CineShot s, SiphonTuning u, int slot, Vector2 from, Vector2 to, float delay, float travel, float hold, float retract)
         {
@@ -337,13 +397,14 @@ namespace Heroes.Presentation.Abilities
             SiphonSig.Anchor(g.rt);
             var body = SiphonSig.NewStrip(g.rt, FxMat.Alpha(), n);
             var core = SiphonSig.NewStrip(g.rt, FxMat.Alpha(), n);
-            int nb = Mathf.Max(0, u.ribbonBeads);
-            var beads = new UnityEngine.UI.Image[nb];
-            for (int b = 0; b < nb; b++)
-                beads[b] = SiphonSig.Part(g.rt, SiphonSig.Drop, from, new Vector2(u.ribbonBeadSize * 0.75f, u.ribbonBeadSize), Fx.Hdr(u.lifeLight, 0), FxMat.Alpha());
-            Color water = u.water, lifeC = u.life, foam = u.foam, lifeLight = u.lifeLight;
+            int nb = Mathf.Max(0, u.ribbonMotes);
+            var halos = new UnityEngine.UI.Image[nb]; var motes = new UnityEngine.UI.Image[nb];
+            for (int b = 0; b < nb; b++) halos[b] = SiphonSig.Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.ribbonMoteHalo, Color.clear, FxMat.Alpha());
+            for (int b = 0; b < nb; b++) motes[b] = SiphonSig.Part(g.rt, FxTex.Get(FxShape.Dot), from, Vector2.one * u.ribbonMoteSize, Color.clear, FxMat.Alpha());
+            Color water = u.water, lifeC = u.life, foam = u.foam, lifeLight = u.lifeLight, moteC = u.ribbonMoteColour;
             float width = u.ribbonWidth, tailW = u.ribbonTail, twist = u.ribbonTwist, flow = u.ribbonFlow, wave = u.ribbonWave;
-            float alpha = u.ribbonAlpha, coreK = u.ribbonCore, coreA = u.ribbonCoreAlpha, beadSpeed = u.ribbonBeadSpeed;
+            float alpha = u.ribbonAlpha, coreK = u.ribbonCore, coreA = u.ribbonCoreAlpha, trip = Mathf.Max(0.05f, u.ribbonMoteTrip);
+            float bandA = u.ribbonBandAlpha, haloA = u.ribbonMoteHaloAlpha; Vector2 band = u.textBand;
 
             Vector2 At(float w, float age)
             {
@@ -370,31 +431,38 @@ namespace Heroes.Presentation.Abilities
                     float tw = 0.5f + 0.5f * Mathf.Abs(Mathf.Cos(w * twist - age * flow + phase));
                     float wd = width * Mathf.Lerp(tailW, 1, w) * tw * capHead * capTail;
                     float hue = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.15f, 0.8f, w));
-                    body.Set(i, pos, wd, Fx.Hdr(Color.Lerp(water, lifeC, hue), alpha * fade));
-                    core.Set(i, pos, wd * coreK, Fx.Hdr(Color.Lerp(foam, lifeLight, hue), coreA * fade * tw));
+                    float bk = Band(pos.y, band, bandA);
+                    body.Set(i, pos, wd, Fx.Hdr(Color.Lerp(water, lifeC, hue), alpha * fade * bk));
+                    core.Set(i, pos, wd * coreK, Fx.Hdr(Color.Lerp(foam, lifeLight, hue), coreA * fade * tw * bk));
                 }
                 body.count = core.count = n; body.SetVerticesDirty(); core.SetVerticesDirty();
-                for (int b = 0; b < beads.Length; b++)
+                // the motes run boss to card in ribbonMoteTrip seconds, evenly spaced, fading in and out at the ends
+                for (int b = 0; b < nb; b++)
                 {
-                    float q = Mathf.Repeat(age * beadSpeed + (float)b / Mathf.Max(1, beads.Length), 1f);
-                    float w = Mathf.Lerp(tail, head, q);
-                    var pos = At(w, age); var ahead = At(Mathf.Min(1, w + 0.02f), age);
-                    beads[b].rectTransform.anchoredPosition = pos;
-                    beads[b].rectTransform.localRotation = Quaternion.Euler(0, 0, SiphonSig.Angle(pos - ahead) - 90);
-                    beads[b].color = Fx.Hdr(lifeLight, 0.9f * fade * Mathf.Sin(q * Mathf.PI) * (head > 0.05f ? 1 : 0));
+                    float q = Mathf.Repeat(age / trip + (float)b / nb, 1f);
+                    var pos = At(Mathf.Lerp(tail, head, q), age);
+                    float a = fade * Mathf.Clamp01(Mathf.Min(q, 1 - q) * 10f) * (head > 0.05f ? 1 : 0) * Band(pos.y, band, bandA);
+                    halos[b].rectTransform.anchoredPosition = pos; motes[b].rectTransform.anchoredPosition = pos;
+                    halos[b].color = Fx.Hdr(moteC, haloA * a);
+                    motes[b].color = Fx.Hdr(moteC, a);
                 }
             };
             S.After(delay + travel, () => Land(s, u, slot, to), true);
         }
 
-        /// <summary>A ribbon reaches card <paramref name="slot"/>: a small green splash above the card, a green frame,
-        /// life drops rising up its sides and a dark backing under its heal number. Real time.</summary>
+        /// <summary>A ribbon reaches card <paramref name="slot"/>: a small green splash above the card, a soft green glow inside
+        /// the card's edge, life drops rising up its sides and a dark backing under its heal number. Real time.</summary>
         static void Land(CineShot s, SiphonTuning u, int slot, Vector2 at)
         {
             var S = FxStage.I; if (S == null) return;
             Fx.Emit(FxLayer.Impact, at, Drops(u.life, u.lifeLight, u.landDrops, 90, 150, 200, 450, 1500, u.landDropSize.x, u.landDropSize.y, 0.25f, 0.4f));
-            KindsBKit.CardFrame(slot, Fx.Hdr(u.life, u.frameAlpha), u.frameLife, u.frameIntensity, u.frameThick, 0, true);
-            if (s.fx != null) s.fx.CardGlow(slot, u.cardGlow);
+
+            // a soft inner glow (no hard frame line), fading out over cardGlowLife
+            Color gc = u.cardGlowColour; float gA = u.cardGlowAlpha, gLife = Mathf.Max(0.05f, u.cardGlowLife);
+            S.Sprite(FxLayer.Impact, SiphonSig.CardGlow(KindsBKit.CardSize, u.cardGlowWidth), HeroesFx.Card(slot), KindsBKit.CardSize, Color.clear, FxMat.Alpha(), gLife, (it, p) =>
+            {
+                it.img.color = Fx.Hdr(gc, gA * Ease.Win(it.age, 0, 0.05f) * (1 - p));
+            }, 0, true);
 
             var c = HeroesFx.Card(slot);
             int rise = Mathf.Max(0, u.riseDrops);

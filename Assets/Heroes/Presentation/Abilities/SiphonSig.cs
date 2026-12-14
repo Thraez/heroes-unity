@@ -6,20 +6,21 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// Shapes and mesh pieces for Pell Shoreling's Siphon that the effect kit does not have, made in code once and cached:
-    /// a water drop (tip up), a water splat seen from the front (a pool with droplet-tipped spikes), a reed pipe with nodes
-    /// and finger holes, a continuous strip mesh for the jet and the life ribbons, and an optional painted -fx plate drawn
+    /// a water drop (tip up), a lumpy foam blob for the jet's head, a card-shaped inner glow (soft at the edges, clear in
+    /// the middle), a reed pipe with nodes and finger holes, a continuous strip mesh for the jet and the life ribbons, and an optional painted -fx plate drawn
     /// as a grid mesh with a feathered radial alpha mask (so no rectangle edge shows). Shape sprites are white RGB with the
     /// shape in alpha, so they take any tint; the reed is grey shading in RGB so its tint keeps the darker nodes.
     /// </summary>
     static class SiphonSig
     {
-        static Sprite drop, splat, reed;
+        static Sprite drop, foam, reed, cardGlow;
+        static Vector3 cardGlowKey;
         static Texture2D profileTex;
 
         /// <summary>A water drop, tip at the top: a solid body with a soft edge and a slightly denser rim.</summary>
         public static Sprite Drop => drop != null ? drop : drop = Make("siphon_drop", 96, 128, DropAlpha, false);
-        /// <summary>A water splat seen from the front: a see-through pool in the middle and nine spikes with drops at their tips.</summary>
-        public static Sprite Splat => splat != null ? splat : splat = Make("siphon_splat", 256, 256, SplatAlpha, false);
+        /// <summary>A foam head: a few round lumps run together, dense in the middle with a soft edge.</summary>
+        public static Sprite Foam => foam != null ? foam : foam = Make("siphon_foam", 96, 96, FoamAlpha, false);
         /// <summary>Pell's reed pipe standing up (mouth at the top), grey shading for a tint: nodes and finger holes darker.</summary>
         public static Sprite Reed => reed != null ? reed : reed = Make("siphon_reed", 48, 256, ReedPixel, true);
 
@@ -60,37 +61,36 @@ namespace Heroes.Presentation.Abilities
             return new Color(1, 1, 1, a * rim);
         }
 
-        // nine spikes: angle in degrees, reach (share of the half size) and tip drop radius
-        static readonly float[] SpikeA = { 8, 46, 82, 118, 160, 200, 238, 284, 322 };
-        static readonly float[] SpikeL = { 0.78f, 0.62f, 0.92f, 0.66f, 0.84f, 0.58f, 0.74f, 0.88f, 0.64f };
-        static readonly float[] SpikeR = { 0.085f, 0.07f, 0.1f, 0.075f, 0.09f, 0.065f, 0.08f, 0.095f, 0.07f };
+        // five lumps in -1..1: centre x, centre y, radius
+        static readonly float[] LumpX = { 0f, -0.42f, 0.4f, -0.18f, 0.24f };
+        static readonly float[] LumpY = { 0f, 0.12f, 0.1f, -0.38f, -0.34f };
+        static readonly float[] LumpR = { 0.56f, 0.4f, 0.42f, 0.36f, 0.34f };
 
-        static Color SplatAlpha(float u01, float v01)
+        static Color FoamAlpha(float u01, float v01)
         {
-            float u = u01 * 2 - 1, v = v01 * 2 - 1;
-            float r = Mathf.Sqrt(u * u + v * v), th = Mathf.Atan2(v, u);
-            // the pool: a wobbly disc, see-through in the middle and denser at its rim, so the boss and its number read through
-            float poolR = 0.3f + 0.035f * Mathf.Sin(th * 5f + 0.6f);
-            float pool = Edge(poolR - r, 0.04f);
-            float poolA = pool * Mathf.Lerp(0.35f, 0.95f, Mathf.SmoothStep(0, 1, Mathf.Clamp01((r - poolR * 0.55f) / (poolR * 0.45f))));
-            float best = poolA;
-            for (int i = 0; i < SpikeA.Length; i++)
+            float u = u01 * 2 - 1, v = v01 * 2 - 1, best = -1;
+            for (int i = 0; i < LumpX.Length; i++)
+                best = Mathf.Max(best, LumpR[i] - Mathf.Sqrt((u - LumpX[i]) * (u - LumpX[i]) + (v - LumpY[i]) * (v - LumpY[i])));
+            return new Color(1, 1, 1, Edge(best, 0.12f));
+        }
+
+        /// <summary>
+        /// A card's inner glow: alpha 1 at the card's edge falling to 0 at <paramref name="width"/> px in (squared, so it
+        /// is soft), clear in the middle, no hard line anywhere. Built for one card size in px; rebuilt if the size or width changes.
+        /// </summary>
+        public static Sprite CardGlow(Vector2 size, float width)
+        {
+            var key = new Vector3(size.x, size.y, width);
+            if (cardGlow != null && cardGlowKey == key) return cardGlow;
+            cardGlowKey = key;
+            float w = Mathf.Max(1, width), sx = size.x, sy = size.y;
+            cardGlow = Make("siphon_cardglow", Mathf.Max(8, Mathf.RoundToInt(sx / 2)), Mathf.Max(8, Mathf.RoundToInt(sy / 2)), (u01, v01) =>
             {
-                float a = SpikeA[i] * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                float L = SpikeL[i], tr = SpikeR[i];
-                // distance along and across the spike
-                float along = u * dir.x + v * dir.y, across = Mathf.Abs(-u * dir.y + v * dir.x);
-                float s = Mathf.Clamp01(along / L);
-                float half = Mathf.Lerp(0.12f, 0.03f, s);
-                float body = along > 0 && along < L ? Edge(half - across, 0.03f) : 0;
-                var tip = dir * L; float dt = Vector2.Distance(new Vector2(u, v), tip);
-                float tipA = Edge(tr - dt, 0.03f);
-                // a loose drop flying off past every other spike
-                float loose = 0;
-                if (i % 2 == 0) { var fly = dir * Mathf.Min(0.96f, L + tr + 0.07f); loose = Edge(tr * 0.55f - Vector2.Distance(new Vector2(u, v), fly), 0.03f); }
-                best = Mathf.Max(best, Mathf.Max(body, Mathf.Max(tipA, loose)));
-            }
-            return new Color(1, 1, 1, best);
+                float d = Mathf.Min(Mathf.Min(u01 * sx, (1 - u01) * sx), Mathf.Min(v01 * sy, (1 - v01) * sy));
+                float k = Mathf.Clamp01(1 - d / w);
+                return new Color(1, 1, 1, k * k);
+            }, false);
+            return cardGlow;
         }
 
         // reed pipe along v (mouth at the top): a slightly tapering tube, cylinder shading, two darker nodes, three holes
