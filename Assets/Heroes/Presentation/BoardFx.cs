@@ -399,6 +399,8 @@ namespace Heroes.Presentation
                 var q = pts(p); float a = alpha(p);
                 for (int i = 0; i < segs; i++)
                 {
+                    // n points make n - 1 segments; any spare segment stays hidden
+                    if (i + 1 >= q.Length) { segsIm[i].color = Fx.Hdr(col, 0); continue; }
                     var d = q[i + 1] - q[i]; var r = segsIm[i].rectTransform;
                     r.anchoredPosition = q[i]; r.sizeDelta = new Vector2(d.magnitude + width, width);
                     r.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);

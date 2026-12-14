@@ -185,7 +185,7 @@ namespace Heroes.Presentation
             var game = G;
             var main = burn ? new Color(1f, 0.42f, 0.16f) : new Color(0.62f, 0.36f, 1f);
             var lit = burn ? new Color(1f, 0.78f, 0.42f) : new Color(0.88f, 0.78f, 1f);
-            var side = new Vector2(burn ? -0.3f : 0.3f, -0.3f) * Size;
+            var side = new Vector2(burn ? -0.3f : 0.3f, -0.08f) * Size; // mid flank, clear of the strike telegraph under the boss
             var glow = FxTex.Get(FxShape.Glow); var core = FxTex.Get(burn ? FxShape.Star : FxShape.Slash); var pipTex = FxTex.Get(burn ? FxShape.Leaf : FxShape.Dot);
             const int MaxPips = 6;
             var halo = new Image[1]; var mark = new Image[1]; var pips = new Image[MaxPips];
@@ -208,19 +208,19 @@ namespace Heroes.Presentation
                 halo[0].rectTransform.sizeDelta = Vector2.one * 110 * k * flick; halo[0].color = Fx.Hdr(main, 0.55f * Mathf.Clamp01(k));
                 mark[0].rectTransform.sizeDelta = (burn ? new Vector2(52, 52) : new Vector2(78, 42)) * k;
                 mark[0].rectTransform.localRotation = Quaternion.Euler(0, 0, burn ? 45 + it.age * 20f : 30);
-                mark[0].color = Fx.Hdr(lit, Mathf.Clamp01(k));
+                mark[0].color = Fx.Hdr(Color.Lerp(main, lit, 0.3f), Mathf.Clamp01(k));
                 for (int i = 0; i < MaxPips; i++)
                 {
                     var im = pips[i]; bool on = i < Mathf.Min(n, MaxPips);
                     float x = (i - (Mathf.Min(n, MaxPips) - 1) * 0.5f) * 22f;
                     im.rectTransform.anchoredPosition = new Vector2(x, -44);
                     im.rectTransform.sizeDelta = burn ? new Vector2(16, 30 * flick) : new Vector2(11, 11);
-                    im.color = Fx.Hdr(Color.Lerp(main, lit, 0.35f), on ? Mathf.Clamp01(k) : 0);
+                    im.color = Fx.Hdr(main, on ? Mathf.Clamp01(k) : 0);
                 }
             }, 0, true);
-            kid("Halo", glow, main, 2.2f, out halo[0]).SetParent(pin.rt, false);
-            kid("Mark", core, lit, 3.2f, out mark[0]).SetParent(pin.rt, false);
-            for (int i = 0; i < MaxPips; i++) kid("Pip" + i, pipTex, main, 3f, out pips[i]).SetParent(pin.rt, false);
+            kid("Halo", glow, main, 1.2f, out halo[0]).SetParent(pin.rt, false);
+            kid("Mark", core, main, 1.4f, out mark[0]).SetParent(pin.rt, false);
+            for (int i = 0; i < MaxPips; i++) kid("Pip" + i, pipTex, main, 1.4f, out pips[i]).SetParent(pin.rt, false);
             if (burn) burnPin = pin; else hexPin = pin;
         }
 
