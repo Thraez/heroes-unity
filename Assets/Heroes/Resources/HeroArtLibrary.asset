@@ -58,6 +58,15 @@ MonoBehaviour:
     splash: {fileID: 21300000, guid: 6bce7855ece680c4f8062c4d0c29176f, type: 3}
     bust: {fileID: 21300000, guid: 3509c46dc1d39354bb30366742b25f7f, type: 3}
     broken: {fileID: 0}
+  - slug: orrin-stonevow
+    bg: {fileID: 21300000, guid: 34a486cbf9e28bc45ad0e6e73c1f39a6, type: 3}
+    char: {fileID: 21300000, guid: dcc8a4b14a5a5074ab89f05e553b6972, type: 3}
+    fx: {fileID: 21300000, guid: e90b70b7caddae94c902c8e9c572b437, type: 3}
+    figure: {fileID: 21300000, guid: a5419fcc8704e94429b9892c9253ae94, type: 3}
+    cutin: {fileID: 21300000, guid: a8cf2eef1cdf53140be7561724c4de8f, type: 3}
+    splash: {fileID: 21300000, guid: 20e4a9f2e8e4c744ba027c0942a793eb, type: 3}
+    bust: {fileID: 21300000, guid: 89aa5b5542ac485449002ac6ae3d5eb0, type: 3}
+    broken: {fileID: 0}
   bosses:
   - slug: cinder-swarm
     bg: {fileID: 21300000, guid: 31ebbe44d2bf6cb48a39271dfadb2a92, type: 3}

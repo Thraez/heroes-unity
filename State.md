@@ -35,7 +35,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Bosses** (`Boss/`): all four paint their fight (figure, break pose, backdrop, cutin band) from the art library,
   with the code body as the fallback. Boss stage has the strike impact frame, the Fire marker with aim line and kind
   icon, and `PreviewAttack`. `BossAsset` colours now feed the boss colours.
-- **Art**: 5 of 17 heroes have busts, four of them (Vessa Coalheart, Thorne Mossback, Mirel Tidecall, Sola Brightstep)
+- **Art**: 6 of 17 heroes have busts, five of them (with Orrin Stonevow) (Vessa Coalheart, Thorne Mossback, Mirel Tidecall, Sola Brightstep)
   with all slots, and the four bosses have their slots; the drop folder `Art/Inbox/` routes new files (`Editor/ArtInbox.cs`).
 - **Editor tools**: Fight Launcher window, art library that merges instead of clearing (postprocessor and library
   inspector), `UiTheme` and `HeroesPalette` assets, rule-word dropdowns and **Validate catalog**, a `RulesTuning`
@@ -61,7 +61,7 @@ board, sawtooth spike frame, a shorter boss HP bar clear of pause, a pill behind
 boss select (a quiet stand-in fight). Parity sections 1 to 3 were re-audited.
 
 Still open:
-- **Hero busts**: 12 of 17 heroes have no bust (they show an initial). The user (14 Dec) wants the art we have for now;
+- **Hero busts**: 11 of 17 heroes have no bust (Orrin Stonevow got his full set on 14 Dec) (they show an initial). The user (14 Dec) wants the art we have for now;
   bust prompts are in `docs/hero-art-chatgpt-messages.md`.
 - **Hard-coded numbers**: layout, cutscene and boss-view values are still in code. Part 8 `migrate` moves them into
   `Resources/Tuning/` assets (framework: `Presentation/Tuning/TuningAsset.cs`, `docs/part8/tuning-pattern.md`).
