@@ -22,7 +22,7 @@ namespace Heroes.Presentation
         public Vector2 bossBarPos = new Vector2(60, 2284);
         public float bossBarHeight = 52;
         public Color bossBarBack = new Color(0.15f, 0.04f, 0.05f);
-        [Tooltip("The ghost bar that trails the health bar.")] public Color bossBarGhost = new Color(1f, 1f, 1f, 0.85f);
+        [Tooltip("The ghost bar that trails the health bar.")] public Color bossBarGhost = new Color(1f, 0.85f, 0.6f, 0.8f);
         public Color bossBarFill = new Color(0.85f, 0.15f, 0.2f);
         public float bossHpFont = 34;
         public float bossHpFontMin = 22;
@@ -49,10 +49,13 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float cardHurtAmount = 0.8f;
         [Range(0, 1)] public float cardFlashAlpha = 0.9f;
         [Range(0, 1)] public float cardGlowAlpha = 0.9f;
-        public Color hpLabelHurt = new Color(1f, 0.3f, 0.3f);
+        [Tooltip("Not used since the part 9 fix round: the hp number stays white and its edge turns to hpEdgeHurt instead.")] public Color hpLabelHurt = new Color(1f, 0.3f, 0.3f);
+        [Tooltip("Canvas pixels of the dark edge round the hero hp number (eight offset copies, so a true pixel width).")] public float hpEdge = 3;
+        public Color hpEdgeColour = new Color(0.04f, 0.04f, 0.07f, 1f);
+        [Tooltip("Edge colour at the start of the hurt flash, fading back to hpEdgeColour.")] public Color hpEdgeHurt = new Color(0.45f, 0.04f, 0.04f, 1f);
         public float hpLabelFont = 24;
         public Color hpGhostBack = new Color(0.15f, 0.05f, 0.05f);
-        public Color hpGhostFill = new Color(1f, 0.85f, 0.6f, 1f);
+        public Color hpGhostFill = new Color(1f, 0.85f, 0.6f, 0.8f);
         public Color hpFill = new Color(0.3f, 0.85f, 0.35f);
         public Color chargeBack = new Color(0.08f, 0.08f, 0.15f);
         public float nameFont = 32;
@@ -88,10 +91,11 @@ namespace Heroes.Presentation
         [Tooltip("Shakes per second.")] public float bossShakeHz = 22f;
         [Tooltip("Scale bump of the name and numbers on a big hit.")] public float bossTextPunch = 0.16f;
         [Tooltip("Seconds the white flash over the bar fill lasts.")] public float bossFlashTime = 0.2f;
-        [Tooltip("Flash alpha for a big hit and for any smaller drop, 0 to 1.")] public Vector2 bossFlashAlpha = new Vector2(0.45f, 0.3f);
-        [Tooltip("Outline of the boss name and numbers in the bar, in TMP SDF units (0 to 1).")] public float bossTextOutline = 0.5f;
-        public Color bossTextOutlineColour = new Color(0.05f, 0.02f, 0.04f, 1f);
-        [Tooltip("The boss's lagging bar colour as it drains (the ghost starts at the ghost colour above).")] public Color bossGhostDrain = new Color(1f, 0.88f, 0.6f, 0.85f);
+        [Tooltip("Flash alpha for a big hit and for any smaller drop, 0 to 1.")] public Vector2 bossFlashAlpha = new Vector2(0.25f, 0.18f);
+        [Tooltip("TMP SDF outline of the boss name and numbers (0 to 1). Off by default: it does not show at this size; bossTextEdge does the job.")] public float bossTextOutline = 0f;
+        [Tooltip("Canvas pixels of the dark edge round the boss name and numbers (eight offset copies in bossTextOutlineColour).")] public float bossTextEdge = 3;
+        [Tooltip("Colour of the dark edge round the boss name and numbers.")] public Color bossTextOutlineColour = new Color(0.05f, 0.02f, 0.04f, 1f);
+        [Tooltip("The boss's lagging bar colour as it drains (the ghost starts at the ghost colour above).")] public Color bossGhostDrain = new Color(1f, 0.85f, 0.6f, 0.8f);
         [Tooltip("Seconds the boss's lagging bar takes to reach the drain colour.")] public float bossGhostTintTime = 0.45f;
     }
 }

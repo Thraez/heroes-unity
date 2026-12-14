@@ -20,7 +20,7 @@ namespace Heroes.Presentation
         Game shown; string statText;
 
         RectTransform starRow;
-        readonly Image[] starFull = new Image[3], starHollow = new Image[3], rayA = new Image[3], rayB = new Image[3];
+        readonly Image[] starFull = new Image[3], starHollow = new Image[3], rayA = new Image[3], rayB = new Image[3], glow = new Image[3];
         UiTicker ticker; float t; int starsWon; double scoreTarget; string scoreTail = "";
 
         public ResultsScreen(HeroesApp app) : base(app) { }
@@ -37,6 +37,9 @@ namespace Heroes.Presentation
             {
                 var slot = UiKit.Rect(starRow, "Star" + i);
                 UiKit.Le(slot.gameObject, minW: k.starSize, minH: k.starSize, prefW: k.starSize, prefH: k.starSize, flexW: 0);
+                // behind the rays: a soft gold glow, starGlowSize across, that blooms as the star lands
+                glow[i] = Centred(slot, "Glow", Heroes.VFX.FxTex.Get(FxShape.Glow), k.starGlow, 0);
+                glow[i].rectTransform.sizeDelta = new Vector2(k.starGlowSize, k.starGlowSize);
                 rayA[i] = Centred(slot, "RaysA", Heroes.VFX.FxTex.Get(FxShape.Star), k.starRays, 0);
                 rayB[i] = Centred(slot, "RaysB", Heroes.VFX.FxTex.Get(FxShape.Star), k.starRays, 45);
                 starHollow[i] = Centred(slot, "Hollow", UiKit.Star(true), k.starEmpty, 0);
@@ -49,7 +52,7 @@ namespace Heroes.Presentation
             breakArt.gameObject.SetActive(false);
             header = UiKit.Text(Card, "", T.fontHeading, T.text, TextAlignmentOptions.Center, FontStyles.Bold);
             summary = UiKit.Text(Card, "", T.fontHelp, T.textMuted, TextAlignmentOptions.Center);
-            stats = UiKit.Text(Card, "", T.fontBody, T.text);
+            stats = UiKit.Text(Card, "", T.fontBody, T.text, TextAlignmentOptions.Center);   // centred under the centred header
             stats.lineSpacing = 12;
             copy = UiKit.Button(Card, "Copy result", T, false, () =>
             {
@@ -121,7 +124,7 @@ namespace Heroes.Presentation
                 bool won = i < starsWon;
                 starHollow[i].color = k.starEmpty;
                 starFull[i].gameObject.SetActive(won);
-                if (!won) { rayA[i].gameObject.SetActive(false); rayB[i].gameObject.SetActive(false); continue; }
+                if (!won) { rayA[i].gameObject.SetActive(false); rayB[i].gameObject.SetActive(false); glow[i].gameObject.SetActive(false); continue; }
                 float start = k.starFirst + i * k.starStep;
                 float q = (t - start) / Mathf.Max(0.01f, k.starPopTime);
                 var fr = starFull[i].rectTransform;
@@ -136,13 +139,15 @@ namespace Heroes.Presentation
                 float land = start + k.starPopTime * 0.55f;
                 float r = (t - land) / Mathf.Max(0.01f, k.starRayTime);
                 bool rays = r > 0 && r < 1;
-                rayA[i].gameObject.SetActive(rays); rayB[i].gameObject.SetActive(rays);
+                rayA[i].gameObject.SetActive(rays); rayB[i].gameObject.SetActive(rays); glow[i].gameObject.SetActive(rays);
                 if (rays)
                 {
+                    var gc = k.starGlow; gc.a *= 1f - Ease.InQuad(r); glow[i].color = gc;
+                    float gs = 0.7f + 0.3f * Ease.OutCubic(r); glow[i].rectTransform.localScale = new Vector3(gs, gs, 1);
                     float rs = 0.6f + (k.starRayScale - 0.6f) * Ease.OutCubic(r);
                     var rc = k.starRays; rc.a *= 1f - Ease.InQuad(r);
                     rayA[i].color = rc; rayB[i].color = rc;
-                    rayA[i].rectTransform.localScale = new Vector3(rs, rs, 1); rayB[i].rectTransform.localScale = new Vector3(rs * 0.7f, rs * 0.7f, 1);
+                    rayA[i].rectTransform.localScale = new Vector3(rs, rs, 1); rayB[i].rectTransform.localScale = new Vector3(rs * k.starRayInner, rs * k.starRayInner, 1);
                     rayA[i].rectTransform.localRotation = Quaternion.Euler(0, 0, 25f * r); rayB[i].rectTransform.localRotation = Quaternion.Euler(0, 0, 45f - 25f * r);
                 }
             }

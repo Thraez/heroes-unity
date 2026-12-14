@@ -107,6 +107,7 @@ namespace Heroes.Presentation
             if (slot < 0 || slot >= N || heroHud[slot] == null) return;
             var k = Tuning<HeroesGameHudTuning>.I; var hh = heroHud[slot];
             float amp = n >= 5 ? k.matchPulseAmp.z : n == 4 ? k.matchPulseAmp.y : k.matchPulseAmp.x;
+            if (slot > 0 && slot < N - 1) amp = Mathf.Min(amp, k.matchPulseMidMax);   // middle cards have neighbours on both sides
             if (hh.pulseAt >= 0 && hudClock - hh.pulseAt < k.matchPulseTime && hh.pulseAmp > amp) return;
             hh.pulseAt = hudClock + k.matchPulseDelay; hh.pulseAmp = amp;
             hh.ringAlpha = n >= 5 ? k.matchRingAlpha.z : n == 4 ? k.matchRingAlpha.y : k.matchRingAlpha.x;
@@ -228,7 +229,13 @@ namespace Heroes.Presentation
             switch (e.T)
             {
                 case "places": s = FirstOf(e.Int("a")) + " and " + FirstOf(e.Int("b")) + " swap places"; t = 0.9f; break;
-                case "fusion": s = e.Str("what") + "!"; t = 1.1f; break;
+                case "fusion":
+                    {
+                        // prism + prism clears the board and BOARD CLEAR is its stamp, so no fusion message for it
+                        string what = e.Str("what") ?? "";
+                        if (!what.StartsWith("Prism + prism", System.StringComparison.OrdinalIgnoreCase)) { s = what + "!"; t = 1.1f; }
+                        break;
+                    }
                 case "megabreak": s = "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = "The mega fizzles"; t = 1.1f; break;
                 case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Break! The boss skips its attack"; t = 1.5f; break;
@@ -775,7 +782,7 @@ namespace Heroes.Presentation
                 float pop = still ? 1f : Heroes.VFX.Ease.OutCubic(pq);
                 HGrow(hh.rim, Mathf.Lerp(k.readyRimFrom, k.readyRimGrow, pop));
                 var rc = Color.Lerp(col, Color.white, k.readyRimWhiten);
-                rc.a = pq < 1 ? Mathf.Lerp(1f, k.readyRimPulse.x, pq) : k.readyRimPulse.x + k.readyRimPulse.y * Mathf.Sin((hudClock - hh.readyAt - k.readyPopTime) * k.readyRimPulse.z);
+                rc.a = pq < 1 ? Mathf.Lerp(Mathf.Min(1f, k.readyRimPulse.x + k.readyRimPulse.y), k.readyRimPulse.x, pq) : k.readyRimPulse.x + k.readyRimPulse.y * Mathf.Sin((hudClock - hh.readyAt - k.readyPopTime) * k.readyRimPulse.z);
                 hh.rim.color = rc;
                 if (pq < 1) front = true;
                 // READY pops from its centre; the start scale is capped so it never gets wider than readyMaxWidth (the card is 192)

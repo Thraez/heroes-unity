@@ -45,6 +45,25 @@ namespace Heroes.Presentation
         void Update() { tick?.Invoke(MenuMotion.Dt); }
     }
 
+    /// <summary>
+    /// Keeps a strip on the bottom edge of a sibling rect, out of the layout: the scroll fade, which sits after the scroll
+    /// view (outside its mask) so it draws over the list's cut edge. Placed after layout each frame, in the parent's space.
+    /// </summary>
+    public sealed class UiEdgeFollow : MonoBehaviour
+    {
+        public RectTransform target; public float height;
+        void LateUpdate() { Place(); }
+        public void Place()
+        {
+            if (target == null) return;
+            var r = (RectTransform)transform; var tr = target.rect; Vector3 lp = target.localPosition;
+            r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0.5f, 0.5f);
+            r.sizeDelta = new Vector2(tr.width, height);
+            // centred pivot, so the flip that makes the gradient opaque at the bottom turns it in place
+            r.localPosition = new Vector3(lp.x + tr.center.x, lp.y + tr.yMin + height * 0.5f, lp.z);
+        }
+    }
+
     /// <summary>A button that sinks while held and springs back past its size on release. Rests at scale 1, so a still menu is unchanged.</summary>
     public sealed class UiPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
@@ -439,16 +458,22 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// A fade into the panel colour along the bottom edge of a scroll view, drawn over the list, so a row cut by the edge
-        /// fades out instead of stopping mid-line. The list gets the same space at its end, so the last row can still scroll clear.
+        /// fades out instead of stopping mid-line. It is the scroll view's next sibling, not its child, so the list's mask never
+        /// clips it and it draws after everything in the list. It stays out of the panel layout and follows the view's bottom
+        /// edge. The list gets the same space at its end, so the last row can still scroll clear.
         /// </summary>
         public static Image ScrollFade(ScrollRect sr, Color panelColour)
         {
             float h = Tuning<UiKitTuning>.I.scrollFade;
-            var f = Img(sr.viewport != null ? sr.viewport : (RectTransform)sr.transform, "BottomFade", panelColour, FadeDown()); f.type = Image.Type.Simple; f.raycastTarget = false;
-            // a strip h high along the bottom edge; FadeDown is opaque at the top, so it is flipped to be opaque at the edge
-            var r = f.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(1, 0); r.pivot = new Vector2(0.5f, 0.5f);
-            r.sizeDelta = new Vector2(0, h); r.anchoredPosition = new Vector2(0, h * 0.5f); r.localScale = new Vector3(1, -1, 1);
-            r.SetAsLastSibling();
+            var view = (RectTransform)sr.transform;
+            var host = view.parent != null ? view.parent : view;
+            var f = Img(host, "BottomFade", panelColour, FadeDown()); f.type = Image.Type.Simple; f.raycastTarget = false;
+            var le = f.gameObject.AddComponent<LayoutElement>(); le.ignoreLayout = true;
+            // a strip h high along the bottom edge, panel colour from alpha 0 at its top to 1 at the edge; FadeDown is opaque
+            // at the top, so it is flipped
+            var r = f.rectTransform; r.localScale = new Vector3(1, -1, 1);
+            if (host != view) r.SetSiblingIndex(view.GetSiblingIndex() + 1);
+            var follow = f.gameObject.AddComponent<UiEdgeFollow>(); follow.target = view; follow.height = h; follow.Place();
             var v = sr.content != null ? sr.content.GetComponent<VerticalLayoutGroup>() : null;
             if (v != null) { var p = v.padding; v.padding = new RectOffset(p.left, p.right, p.top, p.bottom + Mathf.RoundToInt(h)); }
             return f;

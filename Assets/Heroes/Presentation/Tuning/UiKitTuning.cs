@@ -22,7 +22,7 @@ namespace Heroes.Presentation
         public float stepValueWidth = 100;
         public float choiceWidth = 330;
         [Tooltip("Canvas pixels of the switch pill height. The row may be taller; the switch stays this high, centred.")] public float switchHeight = 60;
-        [Tooltip("Canvas pixels of the fade at the bottom of a long scroll list, into the panel colour, so a row cut by the edge fades instead of stopping mid-line.")] public float scrollFade = 40;
+        [Tooltip("Canvas pixels of the fade at the bottom of a long scroll list, into the panel colour, so a row cut by the edge fades instead of stopping mid-line.")] public float scrollFade = 60;
 
         [Header("Button press (part 9)")]
         [Range(0.5f, 1), Tooltip("Scale a button sinks to while held.")] public float pressScale = 0.92f;
@@ -42,13 +42,16 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels between stars.")] public float starGap = 36f;
         [Tooltip("Colour of a won star.")] public Color starWon = new Color(1f, 0.84f, 0.37f, 1f);
         [Tooltip("Colour of the outline of a star not won.")] public Color starEmpty = new Color(0.68f, 0.73f, 0.82f, 0.45f);
-        [Tooltip("Colour of the rays behind a won star as it lands.")] public Color starRays = new Color(1f, 0.85f, 0.35f, 0.8f);
+        [Tooltip("Colour of the rays behind a won star as it lands.")] public Color starRays = new Color(1f, 0.85f, 0.35f, 1f);
+        [Tooltip("Colour of the soft glow behind a landing star, under its rays.")] public Color starGlow = new Color(1f, 0.8f, 0.3f, 0.5f);
+        [Tooltip("Canvas pixels across that glow at full size.")] public float starGlowSize = 220f;
         [Tooltip("Seconds after the results open before the first star pops.")] public float starFirst = 0.45f;
         [Tooltip("Seconds between star pops.")] public float starStep = 0.32f;
         [Tooltip("Seconds a star takes to pop in.")] public float starPopTime = 0.34f;
-        [Tooltip("Scale a star pops in from, before it settles at 1.")] public float starPopFrom = 2.2f;
-        [Tooltip("Seconds the rays behind a landing star last.")] public float starRayTime = 0.6f;
-        [Tooltip("Ray burst size as a multiple of the star size at its widest. 1.87 puts the ray tips 140 px from the star centre (150 px star).")] public float starRayScale = 1.87f;
+        [Tooltip("Scale a star pops in from, before it settles at 1. Kept at 1.3 or less so the stamp stays clear of the score line.")] public float starPopFrom = 1.3f;
+        [Tooltip("Seconds the rays behind a landing star last.")] public float starRayTime = 0.9f;
+        [Tooltip("Ray burst size as a multiple of the star size at its widest. 2.6 puts the ray tips 195 px from the star centre (150 px star).")] public float starRayScale = 2.6f;
+        [Tooltip("Size of the second set of four rays (turned 45 degrees, so eight in all) against the first.")] public float starRayInner = 0.85f;
         [Tooltip("Seconds after the results open before the score starts counting.")] public float countDelay = 0.3f;
         [Tooltip("Seconds the score takes to count up.")] public float countTime = 1.1f;
         public float scoreFont = 72f;

@@ -118,9 +118,10 @@ namespace Heroes.Tests.PlayMode
             while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null;
             Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
             var k = Tuning<UiKitTuning>.I;
-            // 0.40 s after the stars start: the second star still big (about 1.5x) on its way in, the first star's gold rays
-            // out, the score still counting
-            const float AfterStarsStart = 0.40f;
+            // 0.70 s after the stars start: both won stars have landed (the stamp is 0.34 s, the second starts at 0.32 s) and
+            // both ray bursts are out with their gold glow (rays 0.9 s from each landing: the first at about 0.57 of its life,
+            // tips near 180 px out, the second at about 0.21, still bright); the score still counting (1.1 s from 0.3 s)
+            const float AfterStarsStart = 0.70f;
             yield return FxCapture.Frames(Mathf.RoundToInt((k.starFirst + AfterStarsStart) * 60f));
             FxCapture.Shot("p9_j3_results_star");
             yield return FxCapture.Frames(150);
