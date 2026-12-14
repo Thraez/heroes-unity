@@ -33,7 +33,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds Fire takes to snap in.")] public float fireSnap = 0.08f;
         [Tooltip("How much the marker swells and shrinks while locked (0.03 = 3%).")] public float lockPulse = 0.03f;
         [Tooltip("Share of the way the marker moves to its new spot each frame.")] [Range(0, 1)] public float follow = 0.35f;
-        [Tooltip("Marker alpha while only watching.")] [Range(0, 1)] public float watchAlpha = 0.4f;
+        [Tooltip("Marker alpha while only watching, at the top of its pulse (part 9 fix: was 0.4; Lock is 1).")] [Range(0, 1)] public float watchAlpha = 0.6f;
         [Tooltip("Shortest time over which a Fire marker fades out after the hit.")] public float fireFadeMin = 0.05f;
 
         [Header("Kind chip")]
@@ -42,6 +42,8 @@ namespace Heroes.Presentation
         [Tooltip("Longest the chip text counts as, in pixels.")] public float chipMaxWidth = 900;
         [Tooltip("Padding added to the chip text width for the pill and icon.")] public float chipPad = 78;
         [Tooltip("Height of the chip pill.")] public float chipHeight = 50;
+        [Tooltip("Canvas x range the chip centre is kept inside (part 9 fix), so the chip on an end card stays on screen.")] public Vector2 chipClampX = new Vector2(120, 960);
+        [Tooltip("Pixels the chip pill keeps clear of the screen edges (part 9 fix).")] public float chipEdgePad = 8;
         [Tooltip("Alpha of the dark pill behind the chip.")] [Range(0, 1)] public float chipBackAlpha = 0.9f;
         [Tooltip("Alpha of the chip text while only watching.")] [Range(0, 1)] public float chipDimAlpha = 0.6f;
         [Tooltip("Icon size.")] public float iconSize = 34;
@@ -66,11 +68,13 @@ namespace Heroes.Presentation
         [Tooltip("Share of the watching alpha that pulses (0 = steady).")] [Range(0, 1)] public float watchPulseDepth = 0.45f;
         [Tooltip("Bracket thickness while locked (the last move before the hit).")] public float lockArmThick = 12;
         [Tooltip("Bracket arm length while locked.")] public float lockArmLength = 64;
-        [Tooltip("Size of the coloured wash over the marked card while locked.")] public Vector2 cardWashSize = new Vector2(250, 560);
-        [Tooltip("Size of the wash over the whole row while a sweep is locked.")] public Vector2 rowWashSize = new Vector2(1080, 560);
-        [Tooltip("Peak brightness of the card wash while locked.")] [Range(0, 1)] public float cardWashAlpha = 0.34f;
+        [Tooltip("Size of the flat coloured wash over the marked card (part 9 fix: the card, was a 250 x 560 soft glow).")] public Vector2 cardWashSize = new Vector2(192, 470);
+        [Tooltip("Size of the flat wash over the whole row while a sweep is locked (part 9 fix: was 1080 x 560).")] public Vector2 rowWashSize = new Vector2(992, 470);
+        [Tooltip("Peak alpha of the card wash while locked (part 9 fix: was 0.34 additive; now a flat alpha fill).")] [Range(0, 1)] public float cardWashAlpha = 0.46f;
+        [Tooltip("Share of the locked wash peak at the bottom of its 3 Hz throb, so Lock never dips below the watch peak.")] [Range(0, 1)] public float cardWashLow = 0.7f;
         [Tooltip("Peak brightness of the row wash while locked.")] [Range(0, 1)] public float rowWashAlpha = 0.2f;
-        [Tooltip("Brightness of the wash while only watching, two moves out.")] [Range(0, 1)] public float watchWashAlpha = 0.08f;
+        [Tooltip("Alpha of the wash at the top of its pulse while only watching, two moves out (part 9 fix: was 0.08).")] [Range(0, 1)] public float watchWashAlpha = 0.32f;
+        [Tooltip("Alpha of the watch wash at the bottom of its pulse (part 9 fix).")] [Range(0, 1)] public float watchWashMin = 0.18f;
         [Tooltip("Seconds between the bracket pings that ripple out of a locked marker.")] public float pingPeriod = 0.66f;
         [Tooltip("Pixels a ping travels outward before it fades.")] public float pingGrow = 40;
         [Tooltip("Starting alpha of a ping.")] [Range(0, 1)] public float pingAlpha = 0.9f;
@@ -91,11 +95,15 @@ namespace Heroes.Presentation
         [Tooltip("Pixels over which the aim line blends from full to faded at the board edge.")] public float aimDimSoft = 16;
 
         [Header("Guard chip and bend (Orrin)")]
-        [Tooltip("Shield chip size, the small hex with an arrow in the gap between the guard and the card it covers.")] public float guardChipSize = 72;
-        [Tooltip("Canvas y of the shield chip.")] public float guardChipY = 330;
+        [Tooltip("Shield chip size, the small hex with an arrow inside the marked card's top corner on the guard's side (part 9 fix: was 72).")] public float guardChipSize = 56;
+        [Tooltip("Canvas y of the shield chip (part 9 fix: 520 is screen row 1880, inside the card top; was 330).")] public float guardChipY = 520;
+        [Tooltip("Canvas pixels from the marked card's centre to the chip centre, toward the guard (part 9 fix).")] public float guardChipFromCentre = 62;
         [Tooltip("Colour of the chip rim, the arrow and the shield flare.")] public Color guardColour = new Color(0.75f, 0.9f, 1f);
         [Tooltip("Seconds the chip takes to fade after the guarded hit lands.")] public float guardChipFade = 0.5f;
-        [Tooltip("Size of the hex flare on the guard card where the shot bends in.")] public float guardFlareSize = 330;
+        [Tooltip("Size of the hex flare on the guard card where the shot bends in (part 9 fix: was 330).")] public float guardFlareSize = 140;
+        [Tooltip("Colour of the hex flare (part 9 fix: #B060FF, was the pale guard colour).")] public Color guardFlareColour = new Color(0.69f, 0.376f, 1f);
+        [Tooltip("Peak alpha of the hex flare (part 9 fix).")] [Range(0, 1)] public float guardFlareAlpha = 0.5f;
+        [Tooltip("Material brightness of the hex flare (part 9 fix: was 2.6, which clipped it to white).")] public float guardFlareIntensity = 1f;
         [Tooltip("Seconds the flare starts before the hit.")] public float guardFlareLead = 0.04f;
         [Tooltip("Seconds the flare lasts.")] public float guardFlareLife = 0.4f;
 
@@ -103,7 +111,7 @@ namespace Heroes.Presentation
         [Tooltip("Reach of the cracks as a share of the boss size.")] public float glassReach = 0.42f;
         [Tooltip("Alpha of the cracks while the boss is hexed or vulnerable.")] [Range(0, 1)] public float glassSteady = 0.5f;
         [Tooltip("Seconds the cracks flare bright after a hit lands on a hexed or vulnerable boss.")] public float glassFlash = 0.26f;
-        [Tooltip("Width of the white crack line.")] public float glassWidth = 5;
+        [Tooltip("Width of the white crack line (part 9 fix: was 5).")] public float glassWidth = 4;
         [Tooltip("Width of the dark line under it.")] public float glassShadow = 12;
         [Tooltip("Glow colour of the cracks while hexed.")] public Color glassHex = new Color(0.62f, 0.36f, 1f);
         [Tooltip("Glow colour of the cracks while only vulnerable (after a break).")] public Color glassVuln = new Color(1f, 0.78f, 0.35f);

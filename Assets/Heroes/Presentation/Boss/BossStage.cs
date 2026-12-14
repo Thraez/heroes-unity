@@ -196,18 +196,22 @@ namespace Heroes.Presentation
             return -1;
         }
 
-        /// <summary>The guard card flares a pale shield hex where the shot bends in, from just before the hit (heroes.html fxA_over).</summary>
+        /// <summary>
+        /// The guard card flares a small violet shield hex where the shot bends in, from just before the hit (heroes.html
+        /// fxA_over). Part 9 fix: 140 px, #B060FF at alpha 0.5 and brightness 1 (it was a 330 px ring at 2.6 that clipped to
+        /// a white hexagon over the next card), with a soft glow of the same size at half that alpha.
+        /// </summary>
         void GuardFlare(int slot, float land)
         {
             var k = Tuning<BossStageTuning>.I; EnsureGuardSprites();
-            var at = HeroesFx.Card(slot); var col = k.guardColour; float size = k.guardFlareSize;
+            var at = HeroesFx.Card(slot); var col = k.guardFlareColour; float size = k.guardFlareSize, al = k.guardFlareAlpha;
             float delay = Mathf.Max(0, land - k.guardFlareLead);
-            S.Sprite(FxLayer.Impact, hexRingSp, at, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(2.6f), k.guardFlareLife, (it, p) =>
+            S.Sprite(FxLayer.Impact, hexRingSp, at, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(k.guardFlareIntensity), k.guardFlareLife, (it, p) =>
             {
-                it.rt.sizeDelta = Vector2.one * size * (0.9f + 0.3f * Ease.OutCubic(p));
-                it.img.color = Fx.Hdr(col, 0.95f * (1 - p));
+                it.rt.sizeDelta = Vector2.one * size * (0.85f + 0.15f * Ease.OutCubic(p));   // grows to guardFlareSize, no more
+                it.img.color = Fx.Hdr(col, al * (1 - p));
             }, delay, true);
-            Fx.Glow(FxLayer.Impact, at, col, size * 1.3f, k.guardFlareLife, 2.2f, delay);
+            Fx.Glow(FxLayer.Impact, at, Fx.Hdr(col, al * 0.5f), size, k.guardFlareLife, k.guardFlareIntensity, delay);
         }
 
         public void OnHit(double d) { }
@@ -320,7 +324,8 @@ namespace Heroes.Presentation
             // the wash goes first so the brackets draw over it
             var wg = new GameObject("wash", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             ((RectTransform)wg.transform).SetParent(marker, false);
-            wash = wg.GetComponent<Image>(); wash.sprite = FxTex.Get(FxShape.Glow); wash.material = FxMat.Add(2f); wash.raycastTarget = false; wash.color = new Color(1, 1, 1, 0);
+            // a flat alpha fill the size of the card (part 9 fix: the soft additive glow hid its alpha, so the watch wash read as nothing)
+            wash = wg.GetComponent<Image>(); wash.sprite = FxTex.Get(FxShape.Square); wash.material = FxMat.Alpha(); wash.raycastTarget = false; wash.color = new Color(1, 1, 1, 0);
             corners = new Image[8]; cores = new Image[8];
             for (int i = 0; i < 8; i++)
             {
@@ -466,12 +471,14 @@ namespace Heroes.Presentation
             var col = Fx.Hdr(View.pal.accent, pieceTurn ? 0 : a);
             bool lockOn = state == "lock" && !pieceTurn;
             float arm = lockOn ? tk.lockArmLength : tk.armLength, th = state == "watch" ? tk.armThickWatch : lockOn ? tk.lockArmThick : tk.armThick;
-            // the wash: a soft accent glow on the marked card (or row) that throbs at 3 Hz while locked, faint two moves out
+            // the wash: a flat tint over the marked card (or row) in the boss's wash colour. Two moves out it pulses from
+            // watchWashMin to watchWashAlpha (0.18 to 0.32) with the watch pulse; locked it throbs at 3 Hz between
+            // cardWashLow and 1 of cardWashAlpha (0.32 to 0.46), so Lock never dips below the watch peak.
             float lockBeat = 0.5f + 0.5f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6);
-            float washA = pieceTurn ? 0 : lockOn ? (row ? tk.rowWashAlpha : tk.cardWashAlpha) * (0.55f + 0.45f * lockBeat)
-                : state == "watch" && b.Timer == 2 ? tk.watchWashAlpha * (0.5f + 0.5f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 2 * watchHz)) : 0;
+            float washA = pieceTurn ? 0 : lockOn ? (row ? tk.rowWashAlpha : tk.cardWashAlpha) * Mathf.Lerp(tk.cardWashLow, 1f, lockBeat)
+                : state == "watch" && b.Timer == 2 ? Mathf.Lerp(tk.watchWashMin, tk.watchWashAlpha, 0.5f + 0.5f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 2 * watchHz)) : 0;
             wash.rectTransform.anchoredPosition = Vector2.zero; wash.rectTransform.sizeDelta = row ? tk.rowWashSize : tk.cardWashSize;
-            wash.color = Fx.Hdr(View.pal.accent, washA);
+            wash.color = Fx.Hdr(View.TelegraphWash, washA);
             // pings: bracket ghosts that ripple outward from a locked marker, one every pingPeriod
             float pp = Mathf.Repeat(HeroesFx.Now - markStateAt, Mathf.Max(0.05f, tk.pingPeriod)) / Mathf.Max(0.05f, tk.pingPeriod);
             var pingCol = lockOn ? Fx.Hdr(Color.Lerp(View.pal.accent, Color.white, 0.35f), tk.pingAlpha * (1 - pp) * (1 - pp)) : new Color(1, 1, 1, 0);
@@ -526,6 +533,17 @@ namespace Heroes.Presentation
             chipIcon.rectTransform.localRotation = Quaternion.Euler(0, 0, fill < 1 ? fill * 180f : 0);
             chipIcon.rectTransform.anchoredPosition = chipAt + new Vector2(-pw / 2 + tk.iconInset * cs, 0);
             chipIcon.color = Color.Lerp(View.pal.accent, Color.white, 0.3f) * new Color(1, 1, 1, dim ? tk.chipDimAlpha : a);
+            // keep the whole pill on screen (part 9 fix: "NEXT  STRIKE" ran past x 1080 on the fifth card, and a mega name
+            // past x 0 on the first): its canvas centre stays inside chipClampX and half a pill from each edge. The chip is a
+            // child of the lerped, scaled marker, so the shift is worked out in canvas pixels and divided by the scale.
+            if (!pieceTurn)
+            {
+                float mx = marker.anchoredPosition.x, scl = Mathf.Max(0.01f, marker.localScale.x), halfPill = pw * scl * 0.5f;
+                float lo = Mathf.Max(tk.chipClampX.x, tk.chipEdgePad + halfPill), hi = Mathf.Min(tk.chipClampX.y, 1080f - tk.chipEdgePad - halfPill);
+                float want = lo <= hi ? Mathf.Clamp(mx, lo, hi) : 540f;
+                var shift = new Vector2((want - mx) / scl, 0);
+                chip.rectTransform.anchoredPosition += shift; chipBack.rectTransform.anchoredPosition += shift; chipIcon.rectTransform.anchoredPosition += shift;
+            }
             // the moves left before the mega, dark on the star
             bool num = isMega && !fire && !pieceTurn;
             chipNum.gameObject.SetActive(num);
@@ -612,8 +630,10 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The shield chip in the gap between the guard and the card it covers, arrow toward that card (heroes.html
-        /// fxA_marker): while a guarded strike is locked, and through the guarded beat until it fades after the hit.
+        /// The shield chip inside the marked card's top corner on the guard's side, arrow toward the guard who takes the hit
+        /// (heroes.html fxA_marker): while a guarded strike is locked, and through the guarded beat until it fades after the
+        /// hit. Part 9 fix: 56 px at canvas y 520 (screen row 1880), 62 px from the card centre, so it sits inside the card
+        /// (inner edge of the lock bracket is 93 px out, top arm from y 558) instead of on the card border.
         /// </summary>
         void UpdateGuardChip(bool live)
         {
@@ -630,8 +650,8 @@ namespace Heroes.Presentation
             bool on = gs >= 0 && ts >= 0 && al > 0.001f;
             guardRoot.gameObject.SetActive(on);
             if (!on) return;
-            float dir = ts > gs ? 1 : -1;
-            guardRoot.anchoredPosition = new Vector2(40 + 200 * Mathf.Max(gs, ts), k.guardChipY);
+            float dir = gs > ts ? 1 : -1;
+            guardRoot.anchoredPosition = new Vector2(HeroesFx.Card(ts).x + dir * k.guardChipFromCentre, k.guardChipY);
             float sz = k.guardChipSize * (1 + 0.06f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6));
             guardHex.rectTransform.sizeDelta = Vector2.one * sz; guardHex.color = new Color(k.guardColour.r, k.guardColour.g, k.guardColour.b, al);
             guardArrow.rectTransform.sizeDelta = Vector2.one * sz * 0.42f; guardArrow.rectTransform.anchoredPosition = new Vector2(dir * sz * 0.04f, 0);
@@ -808,7 +828,8 @@ namespace Heroes.Presentation
             var k = Tuning<BossStageTuning>.I;
             sh = Mathf.Clamp01(sh);
             chargeGlow.rectTransform.anchoredPosition = Vector2.zero; chargeGlow.rectTransform.sizeDelta = Vector2.one * k.chargeGlowSize;
-            chargeGlow.color = Fx.Hdr(acc, Mathf.Min(0.9f, k.chargeGlowBase + k.chargeGlowStep * sh) * k.chargeGlowScale);
+            // a boss may tint and cap the glow so its painted figure stays readable (the Colossus: violet, half)
+            chargeGlow.color = Fx.Hdr(View.ChargeGlowColour, Mathf.Min(0.9f, k.chargeGlowBase + k.chargeGlowStep * sh) * k.chargeGlowScale * Mathf.Clamp01(View.ChargeGlowShare));
             bool still = S.feel != null && S.feel.reducedMotion;
             if (still || sh <= 0) { moteAcc = 0; return; }
             moteAcc += tickDt * (k.motesMin + (k.motesMax - k.motesMin) * sh) / Mathf.Max(0.05f, k.moteLife);

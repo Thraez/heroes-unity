@@ -15,6 +15,11 @@ namespace Heroes.Presentation.Bosses
     public sealed class Colossus : BossView
     {
         public override string BossName => "The Hollow Colossus";
+        // part 9 fix: the stage's card wash and mega charge glow go violet, and the charge glow keeps only a share so the
+        // painted figure is not bleached white under it
+        public override Color TelegraphWash => Tuning<ColossusTuning>.I.washColour;
+        public override Color ChargeGlowColour => Tuning<ColossusTuning>.I.chargeGlowColour;
+        public override float ChargeGlowShare => Tuning<ColossusTuning>.I.chargeGlowShare;
 
         static readonly Color Bark = new Color(0.30f, 0.24f, 0.18f), BarkDark = new Color(0.13f, 0.10f, 0.08f);
         static readonly Color Moss = new Color(0.36f, 0.56f, 0.22f), MossLit = new Color(0.56f, 0.83f, 0.37f);
@@ -79,7 +84,7 @@ namespace Heroes.Presentation.Bosses
             }
             rotLight = PartP("RotLight", FxTex.Get(FxShape.Glow), hollowAt, painted ? k.rotLightSize : new Vector2(260, 330), FxMat.Add(2.6f), Fx.Hdr(Rot, 0.9f));
             trunk = Part("Trunk", trunkSp, new Vector2(-20, -20), new Vector2(390, 520));
-            trunkFlash = Part("TrunkFlash", trunkSp, new Vector2(-20, -20), new Vector2(390, 520), null, FxMat.Silhouette(2f), null, new Color(1, 1, 1, 0));
+            trunkFlash = Part("TrunkFlash", trunkSp, new Vector2(-20, -20), new Vector2(390, 520), null, FxMat.Silhouette(k.flashIntensity), null, new Color(1, 1, 1, 0));
             if (painted)
             {
                 figure = Part("Figure", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.figFeetV), null, holder);
@@ -88,7 +93,7 @@ namespace Heroes.Presentation.Bosses
                     brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.brkFeetV), null, holder);
                     brokenImg.enabled = false;
                 }
-                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.figFeetV), FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
+                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.figFeetV), FxMat.Silhouette(k.flashIntensity), holder, new Color(1, 1, 1, 0));
             }
             // the hollow's inner glow sits over the dark cavity (the painted hollow already glows, so it is softer there)
             var hollowGlow = PartP("HollowGlow", FxTex.Get(FxShape.Glow), hollowAt + new Vector2(0, -30), painted ? k.hollowGlowSize : new Vector2(150, 200), FxMat.Add(3f), Fx.Hdr(Rot, painted ? k.hollowGlowIntensity : 0.8f));
@@ -100,7 +105,7 @@ namespace Heroes.Presentation.Bosses
             gatherCore = PartP("GatherCore", FxTex.Get(FxShape.Glow), shoulderAt, Vector2.zero, FxMat.Add(k.gatherIntensity), new Color(1, 1, 1, 0));
             arm = Part("Arm", armSp, Shoulder, new Vector2(240, 480), new Vector2(0.5f, 0.92f));
             armRt = arm.rectTransform;
-            armFlash = Part("ArmFlash", armSp, Vector2.zero, new Vector2(240, 480), null, FxMat.Silhouette(2f), armRt, new Color(1, 1, 1, 0));
+            armFlash = Part("ArmFlash", armSp, Vector2.zero, new Vector2(240, 480), null, FxMat.Silhouette(k.flashIntensity), armRt, new Color(1, 1, 1, 0));
             armFlash.rectTransform.anchorMin = armFlash.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             Targets = painted ? new[] { figure.rectTransform } : new[] { trunk.rectTransform, armRt };
 
@@ -108,8 +113,9 @@ namespace Heroes.Presentation.Bosses
             lf.lifeMin = 2.5f; lf.lifeMax = 3.5f; lf.spin = 200; lf.additive = false; lf.intensity = 1f; lf.radius = 120; lf.noise = 30;
             leaves = Fx.Attach(body, crownAt + new Vector2(0, Size / 2 + 5), lf, 2);
 
-            // cracks over the trunk (hidden until a mega charges)
-            var addRot = FxMat.Add(3f); var addMoss = FxMat.Add(2.5f);
+            // cracks over the trunk (hidden until a mega charges); part 9 fix: brightness 1.2 and 1.3, not 3 and 2.5, so the
+            // charged figure keeps its violet and green instead of clipping to white
+            var addRot = FxMat.Add(k.chargeCrackIntensity); var addMoss = FxMat.Add(k.splitCrackIntensity);
             if (painted)
             {
                 // drawn along bark in the figure (image px), clear of the painted hollow and the moss
@@ -369,6 +375,8 @@ namespace Heroes.Presentation.Bosses
             // Knuckles are 70 px circles (radius 35/135 = 0.26) with a 6 px (0.044) #4A3220 outline; moss grows only on the
             // top third; a separate rim sprite on the same canvas carries the 24 px (0.178) violet glow.
             var outline = Tuning<ColossusTuning>.I.fistOutline; outline.a = 1;   // painted once per run
+            float mossRagged = Tuning<ColossusTuning>.I.fistMossRagged;
+            float mossEdge = 1f - 1.8f * Mathf.Clamp01(Tuning<ColossusTuning>.I.fistMossTop);   // the drawn fist is 1.8 units tall
             const float KnR = 0.26f, Ol = 0.044f, Rim = 0.178f;
             var kn = new[] { new Vector2(-0.4f, -0.5f), new Vector2(0f, -0.5f), new Vector2(0.4f, -0.5f) };
             BossPaint.Sdf hand = p => BossPaint.Smooth(BossPaint.Box(p, new Vector2(0, -0.05f), new Vector2(0.6f, 0.4f), 0.18f),
@@ -383,11 +391,16 @@ namespace Heroes.Presentation.Bosses
             {
                 float grain = BossPaint.Fbm(new Vector2(p.x * 12, p.y * 3f), 4, 11);
                 var c = BossPaint.Lit(Bark, grain, d, n, 0.1f, new Color(0.62f, 0.5f, 0.36f), 0.02f);
-                // moss only on the top third of the fist (it spans y -0.76 to 0.35 below the stump), never on the knuckles
-                if (p.y > 0f)
+                // moss only on the top mossTop share of the drawn fist (it spans y -0.8 to the canvas top at 1), above a ragged
+                // edge that wanders mossRagged up and down, with bark showing through in patches (part 9 fix: the moss was a
+                // flat block over the top half)
+                float edge = mossEdge + (BossPaint.Fbm(new Vector2(p.x * 7f, 1.3f), 3, 41) - 0.5f) * 2f * mossRagged;
+                if (p.y > edge)
                 {
-                    float m = BossPaint.Fbm(p * 8, 4, 31) + Mathf.Max(0, n.y) * 0.3f + Mathf.Clamp01(p.y * 0.6f);
-                    if (m > 0.68f) c = Color.Lerp(c, Color.Lerp(Moss, MossLit, BossPaint.Fbm(p * 22, 2, 2)), Mathf.Clamp01((m - 0.68f) * 8));
+                    float patch = BossPaint.Fbm(p * 9, 3, 31);
+                    float m = Mathf.Clamp01((p.y - edge) * 14f) * Mathf.Clamp01((patch - 0.3f) * 5f);
+                    var mc = Color.Lerp(Moss, MossLit, BossPaint.Fbm(p * 22, 2, 2)) * (0.8f + 0.35f * Mathf.Max(0, n.y));
+                    c = Color.Lerp(c, new Color(mc.r, mc.g, mc.b, c.a), m);
                 }
                 return c;
             };
@@ -425,7 +438,10 @@ namespace Heroes.Presentation.Bosses
             armVel += (want - armRot) * k * dt - armVel * damp * dt;
             armRot += armVel * dt;
             armRt.localRotation = Quaternion.Euler(0, 0, armRot);
-            trunkFlash.color = new Color(1, 1, 1, flash * 0.8f); armFlash.color = new Color(1, 1, 1, flash * 0.8f);
+            // the hit flash: a violet tint capped at flashCap (part 9 fix: it was white at brightness 2 and bleached the figure)
+            var ck = Tuning<ColossusTuning>.I;
+            var flashCol = new Color(ck.flashTint.r, ck.flashTint.g, ck.flashTint.b, Mathf.Min(ck.flashCap, flash * 0.8f));
+            trunkFlash.color = flashCol; armFlash.color = flashCol;
             if (painted)
             {
                 // the painted arm cannot swing, so the whole figure leans back about the feet as the arm spring rears (strikes,
@@ -433,12 +449,13 @@ namespace Heroes.Presentation.Bosses
                 float lean = Mathf.Clamp(armRot * 0.035f, -4f, 7f);
                 holder.localRotation = Quaternion.Euler(0, 0, lean);
                 holder.localScale = new Vector3(1, 1 + Mathf.Clamp(armRot, 0, 180) * 0.00025f, 1);
-                artFlash.color = new Color(1, 1, 1, flash * 0.8f);
+                artFlash.color = flashCol;
                 SetBroken(dead || time < brokenUntil);
             }
             float pulse = 0.85f + 0.15f * Mathf.Sin(time * 2.2f);
-            rotLight.color = Fx.Hdr(Rot, (0.7f + 0.6f * megaGlow + 0.5f * chargeLvl) * pulse);
-            rotLight.rectTransform.localScale = Vector3.one * (1 + 0.5f * megaGlow);
+            // capped (part 9 fix): uncapped it ran past alpha 1 at brightness 2.6 behind the whole figure while a mega charged
+            rotLight.color = Fx.Hdr(Rot, Mathf.Min(ck.rotLightMax, (0.7f + 0.6f * megaGlow + 0.5f * chargeLvl) * pulse));
+            rotLight.rectTransform.localScale = Vector3.one * (1 + ck.rotLightGrow * megaGlow);
             // the painted eye socket is small, so the glance moves the glow less there
             var look = painted ? eyeOff * 0.5f : eyeOff;
             eye.rectTransform.anchoredPosition = eyeAt + new Vector2(0, Size / 2) + look;
@@ -466,7 +483,7 @@ namespace Heroes.Presentation.Bosses
             gather.rectTransform.sizeDelta = Vector2.one * gs;
             gather.color = Fx.Hdr(k.gatherColour, Mathf.Min(k.gatherAlpha, k.gatherAlpha * w * (0.7f + 0.3f * beat)));
             gatherCore.rectTransform.sizeDelta = Vector2.one * gs * k.gatherCoreShare;
-            gatherCore.color = Fx.Hdr(Color.white, Mathf.Min(k.gatherAlpha, k.gatherAlpha * w));
+            gatherCore.color = Fx.Hdr(Color.Lerp(k.gatherColour, Color.white, k.gatherCoreWhite), Mathf.Min(k.gatherAlpha, k.gatherAlpha * w));
         }
 
         /// <summary>The frame the marker locks on a strike or sweep: the shoulder bursts, motes rush in, the knot flares, the trunk rears.</summary>
@@ -554,7 +571,7 @@ namespace Heroes.Presentation.Bosses
             armLift = Mathf.MoveTowards(armLift, liftGoal, dt * 160);
 
             if (strike) { float tx = HeroesFx.Card(target).x; teleX = Mathf.Abs(teleX - tx) > 300 || crackP < 0.02f ? tx : Mathf.Lerp(teleX, tx, 0.3f); }
-            crackP = Mathf.MoveTowards(crackP, locked && strike ? 1 : 0, dt * (locked ? 3.2f : 6f));
+            crackP = Mathf.MoveTowards(crackP, locked && strike ? 1 : 0, dt * (locked ? k.teleCrackSpeed : 6f));
             sweepP = Mathf.MoveTowards(sweepP, locked && sweep ? 1 : 0, dt * (locked ? 4f : 6f));
             // once an attack plays, its warning crack and sweep line are spent: gone at once, not left over the cards
             if (time < teleOffUntil) { crackP = 0; sweepP = 0; }
@@ -563,8 +580,10 @@ namespace Heroes.Presentation.Bosses
 
         float teleOffUntil = -1;
 
-        // a rot-violet root crack crawls in from the screen edge along the gap between the board and the cards and pulses
-        // on the target's top edge; it stays in the gap so it never crosses a card name
+        // a rot-violet root crack crawls in from near the screen edge along the gap between the board and the cards to the
+        // target card's centre x and pulses on its top edge; it stays in the gap so it never crosses a card name. Part 9 fix:
+        // it starts on screen (teleCrackStartX, 1040 on the right, 40 on the left), is a steady 6 px #B060FF line at alpha
+        // 0.8 and brightness 1 (it was a 2 px pink squiggle running off the right edge), and wobbles only 2 px.
         void DrawCrack()
         {
             var k = Tuning<ColossusTuning>.I;
@@ -572,7 +591,8 @@ namespace Heroes.Presentation.Bosses
             bool on = crackP > 0.001f;
             float pul = 0.65f + 0.35f * Mathf.Sin(HeroesFx.Now * 14);
             float y0 = k.teleCrackY0, yEnd = k.teleCrackYEnd;
-            float sx = teleX < 540 ? -30 : 1110;
+            float sx = teleX < 540 ? 1080f - k.teleCrackStartX : k.teleCrackStartX;
+            var cc = k.teleCrackColour;
             var prev = new Vector2(sx, y0);
             float front = crackP * n;
             for (int i = 0; i < n; i++)
@@ -582,20 +602,21 @@ namespace Heroes.Presentation.Bosses
                 var d = pt - prev; var im = crackSeg[i];
                 float vis = Mathf.Clamp01(front - i);
                 im.rectTransform.anchoredPosition = (prev + pt) / 2;
-                im.rectTransform.sizeDelta = new Vector2(d.magnitude + 3, Mathf.Lerp(3, 8, t) * (0.6f + 0.4f * pul));
+                im.rectTransform.sizeDelta = new Vector2(d.magnitude + k.teleCrackWidth * 0.5f, k.teleCrackWidth);
                 im.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-                im.color = Fx.Hdr(Rot, on ? vis * (0.55f + 0.45f * pul) : 0);
+                im.color = Fx.Hdr(cc, on ? cc.a * vis : 0);
                 prev = pt;
             }
+            // a small violet glow on the crawling tip, gone once it arrives
             float hx = Mathf.Lerp(sx, teleX, Mathf.Clamp01(crackP));
             crackHead.rectTransform.anchoredPosition = new Vector2(hx, y0 + (yEnd - y0) * crackP * crackP);
-            crackHead.rectTransform.sizeDelta = Vector2.one * 44;
-            crackHead.color = Fx.Hdr(Color.Lerp(Rot, Color.white, 0.25f), on && crackP < 0.98f ? 0.9f : 0);
+            crackHead.rectTransform.sizeDelta = Vector2.one * 36;
+            crackHead.color = Fx.Hdr(cc, on && crackP < 0.98f ? cc.a * 0.8f : 0);
             // it pulses on the card's top edge once it arrives (a flat glow, 36 px tall, kept in the gap)
             float arrive = Mathf.Clamp01((crackP - 0.8f) / 0.2f);
             crackPulse.rectTransform.anchoredPosition = new Vector2(teleX, yEnd);
             crackPulse.rectTransform.sizeDelta = new Vector2(230, 36) * (1 + 0.15f * Mathf.Sin(HeroesFx.Now * 14));
-            crackPulse.color = Fx.Hdr(Rot, arrive * (0.5f + 0.5f * pul));
+            crackPulse.color = Fx.Hdr(cc, arrive * cc.a * (0.4f + 0.4f * pul));
         }
 
         // a thin violet line along the whole hero row, in the gap above the cards
@@ -829,12 +850,20 @@ namespace Heroes.Presentation.Bosses
                 var im = go.GetComponent<Image>(); im.sprite = sp; im.material = mat; im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
                 return im;
             }
-            // draw order, back to front: fist rim glow, arm outline, bark, bark streaks, rot seam, moss tufts, trail, fist
+            // draw order, back to front: fist rim glow, side twigs and their leaves (their roots hide under the arm), arm
+            // outline, bark, knots, the dark shadow edge, bark streak dashes, rot seam, moss tufts, trail, fist
+            int nKnot = Mathf.Clamp(k.rootKnots, 0, 6), nTwig = Mathf.Clamp(k.rootTwigs, 0, 2);
             var rim = Kid("rim", fistGlowSp, FxMat.Add(1f));
-            var dark = new Image[N]; var bark = new Image[N]; var core = new Image[N]; var streak = new Image[nStreak, N];
-            var sq = FxTex.Get(FxShape.Square);
+            var sq = FxTex.Get(FxShape.Square); var dot = FxTex.Get(FxShape.Dot); var leaf = FxTex.Get(FxShape.Leaf);
+            var twigDark = new Image[nTwig]; var twigBark = new Image[nTwig]; var twigLeaves = new Image[nTwig, 2];
+            for (int i = 0; i < nTwig; i++) { twigDark[i] = Kid("twigDark", sq, FxMat.Alpha()); twigBark[i] = Kid("twig", sq, FxMat.Alpha()); }
+            for (int i = 0; i < nTwig; i++) for (int j = 0; j < 2; j++) twigLeaves[i, j] = Kid("twigLeaf", leaf, FxMat.Alpha());
+            var dark = new Image[N]; var bark = new Image[N]; var core = new Image[N]; var streak = new Image[nStreak, N]; var shadow = new Image[N];
             for (int i = 0; i < N; i++) dark[i] = Kid("dark", sq, FxMat.Alpha());
             for (int i = 0; i < N; i++) bark[i] = Kid("bark", sq, FxMat.Alpha());
+            var knotDark = new Image[nKnot]; var knotBark = new Image[nKnot]; var knotEye = new Image[nKnot];
+            for (int i = 0; i < nKnot; i++) { knotDark[i] = Kid("knotDark", dot, FxMat.Alpha()); knotBark[i] = Kid("knot", dot, FxMat.Alpha()); knotEye[i] = Kid("knotEye", dot, FxMat.Alpha()); }
+            for (int i = 0; i < N; i++) shadow[i] = Kid("shadow", sq, FxMat.Alpha());
             for (int j = 0; j < nStreak; j++) for (int i = 0; i < N; i++) streak[j, i] = Kid("streak", sq, FxMat.Alpha());
             // the seam is a dark rot line, alpha blended: the old additive violet seam clipped to white and read as a road line
             for (int i = 0; i < N; i++) core[i] = Kid("seam", sq, FxMat.Alpha());
@@ -843,9 +872,10 @@ namespace Heroes.Presentation.Bosses
             var trail = new Image[nTrail];
             for (int i = nTrail - 1; i >= 0; i--) trail[i] = Kid("trail", fistSp, FxMat.Alpha());
             var fistIm = Kid("fist", fistSp, FxMat.Alpha());
-            // streaks sit at these shares of the half width from the centre line, each broken where (i + j) % 3 == 0 so they
-            // read as bark grain, not rails
+            // streaks sit at these shares of the half width from the centre line, broken into one 20 to 50 px dash per arm
+            // segment at a fixed random spot, so they read as bark grain, not rails (part 9 fix)
             float[] streakAt = { -0.55f, 0.42f, -0.18f };
+            float Hash(int a, int b) { float v = Mathf.Sin(a * 12.9898f + b * 78.233f) * 43758.5453f; return v - Mathf.Floor(v); }
             float rot = 0;
             float FistRot(float t, Vector2 h)
             {
@@ -867,6 +897,7 @@ namespace Heroes.Presentation.Bosses
                 var darkC = new Color(k.rootDark.r, k.rootDark.g, k.rootDark.b, al);
                 var seamC = new Color(k.rootSeam.r, k.rootSeam.g, k.rootSeam.b, k.rootSeam.a * al);
                 var strC = new Color(k.rootStreak.r, k.rootStreak.g, k.rootStreak.b, k.rootStreak.a * al);
+                var shC = new Color(k.rootShadow.r, k.rootShadow.g, k.rootShadow.b, k.rootShadow.a * al);
                 for (int i = 0; i < N; i++)
                 {
                     float u0 = (float)i / N, u1 = (float)(i + 1) / N, um = (u0 + u1) * 0.5f;
@@ -878,13 +909,62 @@ namespace Heroes.Presentation.Bosses
                     Seg(bark[i], p0, p1, wd, new Color(k.rootBark.r * shade, k.rootBark.g * shade, k.rootBark.b * shade, al));
                     // the local side direction of this segment, so streaks follow the curve
                     var sd = p1 - p0; var sp = sd.sqrMagnitude > 0.01f ? new Vector2(-sd.y, sd.x).normalized : perp;
+                    // the shadow edge: a 4 px #4A3220 line just inside the bark edge on one side
+                    var so = -sp * (wd * 0.5f - k.rootShadowWidth * 0.5f);
+                    Seg(shadow[i], p0 + so, p1 + so, k.rootShadowWidth, shC);
+                    float segL = sd.magnitude;
                     for (int j = 0; j < nStreak; j++)
                     {
                         var off = sp * (wd * 0.5f * streakAt[j]);
-                        bool gap = (i + j) % 3 == 0;
-                        Seg(streak[j, i], p0 + off, p1 + off, k.rootStreakWidth, gap ? Color.clear : strC);
+                        // one dash per segment: 20 to 50 px, never more than half the segment, so a gap at least as long follows
+                        float dl = Mathf.Min(Mathf.Lerp(k.streakDash.x, k.streakDash.y, Hash(i, j)), segL * 0.5f);
+                        float f0 = segL > 0.01f ? Hash(j + 7, i + 3) * (1 - dl / segL) : 0, f1 = segL > 0.01f ? f0 + dl / segL : 0;
+                        Seg(streak[j, i], Vector2.Lerp(p0, p1, f0) + off, Vector2.Lerp(p0, p1, f1) + off, k.rootStreakWidth, dl > 2 ? strC : Color.clear);
                     }
                     Seg(core[i], p0, p1, k.rootCore, seamC);
+                }
+                // knots: rounded bulges knotBulge px past the arm on each side, a darker bark with a dark eye, spread along the arm
+                var knotC = new Color(k.rootBark.r * 0.78f, k.rootBark.g * 0.78f, k.rootBark.b * 0.78f, al);
+                for (int i = 0; i < nKnot; i++)
+                {
+                    float u = 0.12f + 0.76f * (i + 0.5f) / nKnot;
+                    var q = Pt(u); var dq = Pt(Mathf.Min(1, u + 0.01f)) - Pt(Mathf.Max(0, u - 0.01f));
+                    float ang = Mathf.Atan2(dq.y, dq.x) * Mathf.Rad2Deg, wd = Mathf.Lerp(width, wrist, u);
+                    // a Dot is solid to about 0.78 of its rect, so each rect is the wanted size over 0.78
+                    float across = wd + 2 * k.knotBulge, along = wd * 0.6f + 10;
+                    var kd = knotDark[i].rectTransform; kd.anchoredPosition = q; kd.localRotation = Quaternion.Euler(0, 0, ang);
+                    kd.sizeDelta = new Vector2(along + k.rootOutline, across + k.rootOutline) / 0.78f;
+                    knotDark[i].color = darkC;
+                    var kb = knotBark[i].rectTransform; kb.anchoredPosition = q; kb.localRotation = Quaternion.Euler(0, 0, ang);
+                    kb.sizeDelta = new Vector2(along, across) / 0.78f;
+                    knotBark[i].color = knotC;
+                    var ke = knotEye[i].rectTransform; ke.anchoredPosition = q; ke.localRotation = Quaternion.Euler(0, 0, ang);
+                    ke.sizeDelta = new Vector2(along * 0.35f, across * 0.3f) / 0.78f;
+                    knotEye[i].color = darkC;
+                }
+                // side twigs off alternate sides, angled toward the fist, each with two leaves
+                for (int i = 0; i < nTwig; i++)
+                {
+                    float u = i == 0 ? 0.32f : 0.62f, side = i % 2 == 0 ? 1 : -1;
+                    var q = Pt(u); var dq = Pt(Mathf.Min(1, u + 0.01f)) - Pt(Mathf.Max(0, u - 0.01f));
+                    var fwd = dq.sqrMagnitude > 0.0001f ? dq.normalized : Vector2.down; var nrm = new Vector2(-fwd.y, fwd.x) * side;
+                    float wd = Mathf.Lerp(width, wrist, u), len = Mathf.Lerp(k.twigLen.x, k.twigLen.y, i == 0 ? 1f : 0.4f);
+                    var tdir = (fwd * 0.57f + nrm * 0.82f).normalized;   // 55 degrees off the arm
+                    var b0 = q + nrm * wd * 0.3f; var b1 = b0 + tdir * (len + wd * 0.2f);
+                    Seg(twigDark[i], b0, b1, k.twigWidth + 4, darkC);
+                    Seg(twigBark[i], b0, b1, k.twigWidth, new Color(k.rootBark.r, k.rootBark.g, k.rootBark.b, al));
+                    for (int j = 0; j < 2; j++)
+                    {
+                        var at = Vector2.Lerp(b0, b1, j == 0 ? 1f : 0.6f);
+                        float la = Mathf.Atan2(tdir.y, tdir.x) * Mathf.Rad2Deg + (j == 0 ? 20f : -40f) * side;
+                        var ld = new Vector2(Mathf.Cos(la * Mathf.Deg2Rad), Mathf.Sin(la * Mathf.Deg2Rad));
+                        var lr = twigLeaves[i, j].rectTransform;
+                        // the leaf sprite is long along its local y, so turn local y onto the leaf direction
+                        lr.anchoredPosition = at + ld * k.twigLeaf.x * 0.45f; lr.sizeDelta = new Vector2(k.twigLeaf.y, k.twigLeaf.x);
+                        lr.localRotation = Quaternion.Euler(0, 0, la - 90f);
+                        var lc = j == 0 ? MossLit : Moss;
+                        twigLeaves[i, j].color = new Color(lc.r, lc.g, lc.b, al);
+                    }
                 }
                 for (int i = 0; i < tufts.Length; i++)
                 {
