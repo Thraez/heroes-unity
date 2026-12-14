@@ -79,7 +79,7 @@ namespace Heroes.Presentation
 
         [Header("Look: element-true colours (these win over the HeroesPalette boss colours)")]
         [Tooltip("Main body tone. Feeds HeroesPalette body.")] public Color body = Color.gray;
-        [Tooltip("Rim light colour. Feeds HeroesPalette rim.")] public Color rim = Color.white;
+        [Tooltip("Rim light colour. Feeds HeroesPalette rim, but no boss view reads that yet, so changing it shows nothing today.")] public Color rim = Color.white;
         [Tooltip("VFX accent: markers, shards, rays, impact strokes. Feeds HeroesPalette accent.")] public Color accent = Color.white;
         [Tooltip("Core, eye or corona colour. Feeds HeroesPalette second.")] public Color core = Color.white;
         [TextArea(2, 6), Tooltip("Designer note. Not used by the game.")] public string note;

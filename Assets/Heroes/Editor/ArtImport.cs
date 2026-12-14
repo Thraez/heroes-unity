@@ -46,7 +46,10 @@ namespace Heroes.Editor
         /// the slot is empty, already holds that file, points into Art/Inbox/Replaced, or the file is in routed (files the
         /// art inbox just moved in, which always win). A hero with only a bust in Art/Portraits gets an entry too.
         /// </summary>
-        public static void Rebuild(params string[] routed)
+        public static void Rebuild() { Rebuild(new string[0]); }
+
+        /// <summary>Rebuild, where the files in routed always take their slot.</summary>
+        public static void Rebuild(string[] routed)
         {
             Directory.CreateDirectory(BossDir); Directory.CreateDirectory(CutDir); Directory.CreateDirectory(PortraitDir);
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
