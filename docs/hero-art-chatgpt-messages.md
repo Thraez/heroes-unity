@@ -5,7 +5,8 @@ Brann Ashward (Ember); Pell Shoreling, Oska Deepfang (Tide); Moss Tender, Lio Br
 Stonevow, Garro Sunhammer (Sun); Vey Duskling, Quill Marrow, Ione Duskward (Dusk). Same format, style block and fix
 messages as `lane-game-vfx/docs/chatgpt-messages.md` and `docs/rare-heroes-chatgpt-messages.md`, so they sit beside the
 five Rares that already have art. This round is card busts only (decision D2): message 1 for each hero, no splash,
-cut-in, cutscene layers or figure. Prompts describe style traits only and never name a game, studio, artist or
+cut-in, cutscene layers or figure. The exception is Orrin Stonevow, the one Rare without art: Chat 8 has his full
+seven-image set. Prompts describe style traits only and never name a game, studio, artist or
 character.
 
 How to run it:
@@ -267,6 +268,50 @@ STYLE (use for every image in this chat): Premium anime-style gacha game charact
 CHARACTER: Orrin Stonevow, a broad, blocky man in his forties, a sworn gate guard of the Sun element who takes the hit meant for you. A square sandstone helm built in stepped layers, with a visor covering his face down to the cheekbones; a jagged crack runs diagonally across the visor over his left eye, warm gold light glowing from inside it, and his eyes show as two glowing white-gold slits. Below the visor: a square jaw, short grey-brown stubble, a firm calm mouth, dark brown skin. Sandstone armour made of stepped square plates like a terraced wall, stepped pauldrons, brass trim with gold filigree in square step patterns, gold light glowing faintly through small cracks in the stone. A long weathered verdigris-teal cloth tabard hangs from his chest plate, its frayed edges stirring in the wind. Signature: a tower shield as tall as he is, a sandstone slab with a brass rim, a ring with four short rays carved in relief at its centre, and thin glowing gold crack lines running through it. Dust motes and small gold glints drift around him. Colours: sandstone, brass, burnt umber shadows, verdigris teal, gold glow. Expression: steady, protective, immovable.
 
 IMAGE 1: Square image. Card portrait: head and shoulders, cropped mid-chest, three-quarter view, his body turned 30 degrees to the left and his face toward the viewer, eyes on the upper third line. The top of the tower shield rises beside him as a tall flat vertical slab with its carved sun sign, inside the frame; his square helm and stepped pauldrons make a blocky silhouette; the visor crack glows gold; the teal tabard shows at his chest; gold rim light on the right edge of his helm. Leave about 10% empty margin on every side and nothing important in the bottom 15%. Transparent background, no cast shadow, only him.
+```
+
+Orrin is the one Rare without art, so he gets the full Rare set (user decision, 14 Dec): messages 2 to 7 below, in the
+format of `docs/rare-heroes-chatgpt-messages.md`. Send them in this same chat after the user picks the bust. He must
+read apart from Sola Brightstep, the other Sun Rare: she is small, airy and open, he is a broad, closed sandstone block
+that never leaves the ground. Cutscene: the `-char` layer is him slamming the tower shield down in front of him toward
+the camera, braced behind it, gold light bursting through its cracks. The `-fx` layer is Bulwark itself: sandstone
+slabs stacking up round the frame edges into a stepped wall with gold light in the joints, plus one brass guard line
+reaching sideways, so the read is "he walls himself in and takes the hit for his neighbours", never an attack.
+
+### Message 2: splash art (save as `orrin-stonevow-splash.png`)
+
+```text
+Same character as the bust you just made, keep his helm, cracked visor, armour, teal tabard and colours exactly. Tall 2:3 portrait image. Full character splash art, the big reveal image when he is unlocked: a heroic low-angle shot of him kneeling on one knee behind the tower shield planted in the ground in front of him, one gauntlet braced on its brass rim, at the top of a sandstone city gate. A storm of dark shadowy strikes crashes into the front of the shield and breaks apart; sunlight bursts out through the glowing cracks in the shield in hard white-gold beams. Behind him, two smaller allies shelter in the shield's shadow, only their outlines in soft focus. Dust and chips of stone fly, his teal tabard whips in the wind, a dawn sky of burnt umber and gold behind the gate towers, heavy bloom, light rays, out-of-focus dust and gold glints in the foreground. Strong diagonal composition from lower left to upper right, his visor crack glowing gold and sharp. Fills the frame edge to edge.
+```
+
+### Message 3: ultimate cut-in (save as `orrin-stonevow-cutin.png`)
+
+```text
+Same character, keep his helm, visor crack and stubble exactly. Wide 3:2 landscape image. Ultimate ability cut-in close-up: an extreme close-up of his helm and jaw from the visor slits to the chin, turned slightly toward the viewer, the instant he raises the shield. His eyes blaze white-gold through the visor slits, the diagonal crack over his left eye pouring gold light, a firm set mouth under the stubble, the brass rim of the tower shield rising across the edge of the frame, dust and stone chips flying past. Half his face lit bright gold from the side, the other half in deep burnt umber shadow. Painted speed streaks in gold and verdigris teal sweep across the background like a falling wall, over a dark blur of sandstone. High-energy, dramatic, anime cut-in style.
+```
+
+### Message 4: cutscene pose layer (save as `orrin-stonevow-char.png`)
+
+```text
+Same character, keep everything identical. Tall 2:3 portrait image. Cutscene action pose, strong perspective and foreshortening, camera low and close: he slams the tower shield down in front of him toward the viewer, its bottom edge striking the ground, the shield huge in the foreground with its carved sun sign and every crack blazing white-gold, his square helm and stepped pauldrons braced behind its top edge, the visor crack glowing, one gauntlet gripping the brass rim, his teal tabard snapping sideways. Lit only by the gold light from the shield cracks, near-black umber shadows on the far side. The whole figure and shield in frame. Transparent background, no detached effects, no floor, no cast shadow, only him.
+```
+
+### Message 5: cutscene effect layer (save as `orrin-stonevow-fx.png`)
+
+```text
+Match this chat's colours, but do not draw the character. Tall 2:3 portrait image. Effect layer only, no people: a wall building itself. Square sandstone slabs fly in from the edges and stack into a stepped wall along the bottom and both sides of the image, each slab edged in brass with glowing gold light pouring from the joints between them and a ring with four short rays carved on the largest one. A wide hexagon of faint gold light hangs over the centre like a shield bubble. From one side a single bright brass line shoots sideways out of the frame, as if reaching to protect someone next to him. Dust bursts and stone chips scatter toward the viewer, bloom and light rays, the centre left fairly clear. Transparent background.
+```
+
+### Message 6: cutscene background (save as `orrin-stonevow-bg.png`)
+
+```text
+Match this chat's colours, but do not draw the character. Tall 2:3 portrait image. Background only, no people: the inside of a huge sandstone city gate at dawn, stepped walls and terraced arches, a massive brass-banded gate barred shut, worn verdigris-teal banners hanging still, brass braziers glowing gold, dust drifting through shafts of low golden sunlight from arrow slits. Mostly dark, lit by burnt umber and gold glow. Low detail in the centre where a character will stand, extra empty space at every edge for a slow camera push, a little softer and darker than the character art.
+```
+
+### Message 7: full figure for the game body (save as `orrin-stonevow-figure.png`)
+
+```text
+Same character, keep everything identical. Tall 2:3 portrait image. Full body, helm to boots, standing square and planted in a calm three-quarter pose, feet wide, the tower shield resting on the ground beside him as tall as he is with one gauntlet on its brass rim, the visor crack glowing gold, the teal tabard hanging down the front of his stepped armour, a little dust settling around his boots. Whole figure and shield in frame with margin, feet visible. Transparent background, no floor, no cast shadow, only him.
 ```
 
 ## Chat 9: Garro Sunhammer (Sun)
