@@ -39,6 +39,7 @@ namespace Heroes.Presentation
         {
             MakeModal(frame, "LabPanel", "Lab and advanced", true);
             var content = ScrollArea(out scroll);
+            UiKit.ScrollFade(scroll, T.panel);   // a row cut by the bottom edge fades out instead of stopping mid-line
             rows = new SettingRowSet(app);
             var list = Entries(Store.Defaults);
             foreach (var sec in Sections)

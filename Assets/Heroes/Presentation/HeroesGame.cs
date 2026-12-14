@@ -184,11 +184,11 @@ namespace Heroes.Presentation
         // ---------------------------------------------------------------- part 9: boss bar on hits
 
         RectTransform bossBarRoot; Vector2 bossBarRest, bossTextRest; Image bossFlash, bossGhostFill;
-        double bossLastHp = -1; float bossHitAge = 99f, bossShakeAge = 99f, bossShakeAmp, bossFlashA;
+        double bossLastHp = -1; float bossHitAge = 99f, bossShakeAge = 99f, bossShakeAmp, bossFlashA; bool bossTextLined;
         float offerAge = 99f;
 
         /// <summary>
-        /// A drop in the shown boss health flashes the bar white. A big one (a share of max past bossShakeMinShare) also
+        /// A drop in the shown boss health flashes the bar fill white (only the fill, under the text). A big one (a share of max past bossShakeMinShare) also
         /// shakes the bar with its name and numbers and punches the text. The lagging bar fades from white to a pale gold
         /// as it drains. Local to the bar: no screen shake, and still under Reduced motion apart from the flash.
         /// </summary>
@@ -207,6 +207,7 @@ namespace Heroes.Presentation
                 else bossFlashA = bossShakeAge < gt.bossFlashTime ? Mathf.Max(bossFlashA, gt.bossFlashAlpha.y) : gt.bossFlashAlpha.y;   // a small drop never dims a big flash still playing
             }
             bossLastHp = same ? hp : -1;
+            if (!bossTextLined) bossTextLined = TextOutline(bossHpText, gt.bossTextOutline, gt.bossTextOutlineColour);
             float fq = bossHitAge / Mathf.Max(0.01f, gt.bossFlashTime);
             bossFlash.color = new Color(1, 1, 1, fq < 1 ? bossFlashA * (1f - fq) : 0f);
             bossGhostFill.color = Color.Lerp(gt.bossBarGhost, gt.bossGhostDrain, Mathf.Clamp01(bossHitAge / Mathf.Max(0.01f, gt.bossGhostTintTime)));
@@ -398,7 +399,8 @@ namespace Heroes.Presentation
             bossBar = fill;
             bossBarRoot = bar.fill.parent as RectTransform; bossBarRest = bossBarRoot.anchoredPosition;
             bossGhostFill = bar.fill.GetComponent<Image>();
-            bossFlash = Box(bossBarRoot, "HitFlash", 0, 0, 0, 0, new Color(1, 1, 1, 0)).GetComponent<Image>(); bossFlash.raycastTarget = false;
+            // the hit flash lives on the red fill only (it follows the fill's width), under the name and numbers, so the text stays readable
+            bossFlash = Box(fill.fill, "HitFlash", 0, 0, 0, 0, new Color(1, 1, 1, 0)).GetComponent<Image>(); bossFlash.raycastTarget = false;
             var bfr = bossFlash.rectTransform; bfr.anchorMin = Vector2.zero; bfr.anchorMax = Vector2.one; bfr.offsetMin = bfr.offsetMax = Vector2.zero;
             bossHpText = MakeText(play, "BossHpText", gt.bossBarPos.x, gt.bossBarPos.y, BossBarW, gt.bossBarHeight, gt.bossHpFont, TextAlignmentOptions.Center, Color.white);
             bossHpText.enableAutoSizing = true; bossHpText.fontSizeMin = gt.bossHpFontMin; bossHpText.fontSizeMax = gt.bossHpFont;
@@ -509,6 +511,16 @@ namespace Heroes.Presentation
             bt.pivot = new Vector2(0.5f, 0.5f); bt.anchoredPosition += new Vector2(200, 75); UiPress.On(btn);
             var l = MakeText(bt, "L", 0, 0, 400, 150, gt.restartFont, TextAlignmentOptions.Center, Color.white); l.text = "Restart"; l.raycastTarget = false;
             endPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Sets a TMP outline. It makes a material instance, which fails on a text that is not live yet; returns false then, so the caller tries again next frame.</summary>
+        static bool TextOutline(TMP_Text t, float w, Color c)
+        {
+            if (t == null || !t.gameObject.activeInHierarchy) return false;
+            if (t.font == null && TMP_Settings.defaultFontAsset != null) t.font = TMP_Settings.defaultFontAsset;
+            if (t.font == null || t.fontSharedMaterial == null) return false;
+            t.outlineWidth = w; t.outlineColor = c;
+            return true;
         }
 
         // Rect with its origin at the parent's bottom-left corner.

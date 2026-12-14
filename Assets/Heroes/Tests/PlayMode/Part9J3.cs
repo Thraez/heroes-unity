@@ -11,7 +11,7 @@ namespace Heroes.Tests.PlayMode
     /// <summary>
     /// Part 9, track J3 (HUD and menus feel), for review. Shots go to _run/fx/ as p9_j3_*, each at the frame its effect is
     /// biggest: the match pulse on three cards (sizes 3, 4 and 5), the ready rim snapping in with READY popping, the boss
-    /// bar shaking and flashing on a big hit with the white lagging bars on two hurt cards, the pause screen coming in with
+    /// bar shaking with its fill flashing on a big hit and the warm lagging bars on two hurt cards, the pause screen coming in with
     /// Resume held down, and the results stars landing and then at rest. Menu motion is off in tests unless
     /// MenuMotion.ForceInTests is set, so the Menus shots stay finished; this test sets it and clears it in TearDown.
     /// </summary>
@@ -39,7 +39,8 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(30);
             var hg = FxCapture.Game;
             hg.PulseCard(0, 3); hg.PulseCard(2, 4); hg.PulseCard(4, 5);
-            // the pulse starts 0.33 s after the match and peaks 0.14 s later; the ring is a third of the way out then
+            // the pulse starts 0.33 s after the match and peaks 0.14 s later; the ring is a third of the way out then. The
+            // white flare on the 5-match (0.12 s) is over by this frame, so the portraits show clean.
             var k = Tuning<HeroesGameHudTuning>.I;
             yield return FxCapture.Frames(Mathf.RoundToInt((k.matchPulseDelay + k.matchPulseTime * 0.5f) * 60f));
             FxCapture.Shot("p9_j3_card_pulse");
@@ -66,10 +67,14 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 7, boss: 0);
             yield return FxCapture.Frames(30);
             var g = FxCapture.Game.Game;
-            g.boss.Hp -= g.boss.Max * 0.14;          // a big hit: the bar shakes, flashes and punches its numbers
-            g.team[0].Hp -= g.team[0].Max * 0.45;    // two hurt cards: white flash on the fill, white lagging bar
+            // two hurt cards first: by the shot (frame 12) their quick white flash (0.08 s) is gone and the warm lagging bar
+            // still holds the lost part (it holds 0.3 s before it drains)
+            g.team[0].Hp -= g.team[0].Max * 0.45;
             g.team[2].Hp -= g.team[2].Max * 0.3;
-            yield return FxCapture.Frames(4);
+            yield return FxCapture.Frames(9);
+            // then a big boss hit, 3 frames before the shot: the bar mid shake, the fill flash (0.2 s) still on under the text
+            g.boss.Hp -= g.boss.Max * 0.14;
+            yield return FxCapture.Frames(3);
             FxCapture.Shot("p9_j3_hit_bars");
         }
 
@@ -113,9 +118,10 @@ namespace Heroes.Tests.PlayMode
             while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null;
             Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
             var k = Tuning<UiKitTuning>.I;
-            // second star landing: its rays at their widest, the first star settled, the score still counting
-            float land2 = k.starFirst + k.starStep + k.starPopTime * 0.55f + k.starRayTime * 0.2f;
-            yield return FxCapture.Frames(Mathf.RoundToInt(land2 * 60f));
+            // 0.40 s after the stars start: the second star still big (about 1.5x) on its way in, the first star's gold rays
+            // out, the score still counting
+            const float AfterStarsStart = 0.40f;
+            yield return FxCapture.Frames(Mathf.RoundToInt((k.starFirst + AfterStarsStart) * 60f));
             FxCapture.Shot("p9_j3_results_star");
             yield return FxCapture.Frames(150);
             FxCapture.Shot("p9_j3_results_done");
