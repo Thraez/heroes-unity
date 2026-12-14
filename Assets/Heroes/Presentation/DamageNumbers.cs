@@ -36,6 +36,57 @@ namespace Heroes.Presentation
 
         public void Reset() { stack.Clear(); total = null; totalSum = 0; }
 
+        /// <summary>
+        /// A pixel-true dark edge for a text: 8 copies in <paramref name="edge"/> offset <paramref name="px"/> canvas px
+        /// in the 8 directions, with a face copy on top, all children of the text's own object (as the HUD's READY
+        /// label). The original text stops drawing and the copies follow its text, size, style, alignment, colour and
+        /// alpha every frame through the item's tick, so callers keep changing the original as before.
+        /// </summary>
+        internal static void DarkEdge(FxItem it, TextMeshProUGUI t, float px, Color edge)
+        {
+            if (it == null || t == null || px <= 0) return;
+            var copies = new TextMeshProUGUI[9];
+            int n = 0;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    copies[n++] = Copy(t, "text_edge", new Vector2(dx, dy) * px);
+                }
+            copies[8] = Copy(t, "text_face", Vector2.zero);
+            void Sync()
+            {
+                var col = t.color;
+                for (int i = 0; i < 9; i++)
+                {
+                    var c = copies[i];
+                    if (c == null) continue;
+                    if (t.font != null && c.font != t.font) c.font = t.font;
+                    c.text = t.text; c.fontSize = t.fontSize; c.fontStyle = t.fontStyle; c.alignment = t.alignment; c.characterSpacing = t.characterSpacing;
+                    if (i < 8) c.color = new Color(edge.r, edge.g, edge.b, edge.a * col.a);
+                    else
+                    {
+                        c.color = col; c.enableVertexGradient = t.enableVertexGradient;
+                        if (t.enableVertexGradient) c.colorGradient = t.colorGradient;
+                    }
+                }
+            }
+            t.enabled = false;
+            Sync();
+            var baseTick = it.tick;
+            it.tick = (x, p) => { baseTick?.Invoke(x, p); Sync(); };
+        }
+
+        static TextMeshProUGUI Copy(TextMeshProUGUI t, string name, Vector2 off)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rt = (RectTransform)go.transform; rt.SetParent(t.rectTransform, false);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.pivot = new Vector2(0.5f, 0.5f); rt.offsetMin = off; rt.offsetMax = off;
+            var c = go.AddComponent<TextMeshProUGUI>();
+            c.raycastTarget = false; c.textWrappingMode = TextWrappingModes.NoWrap; c.overflowMode = TextOverflowModes.Overflow;
+            return c;
+        }
+
         /// <summary>A plain text item that pops in, holds and rises out. Returns the item; the text is item.data.</summary>
         public FxItem Pop(string text, Vector2 at, Color col, float size, float life = 0.9f, float rise = 120, float popFrom = 1.6f, FxLayer layer = FxLayer.Numbers, float delay = 0, Color? outline = null, float outlineW = 0.22f, bool finisher = false)
         {
@@ -152,6 +203,9 @@ namespace Heroes.Presentation
             heroAlt ^= 1;
             var top = HeroesFx.CardTop(s) + new Vector2(0, heroAlt == 0 ? k.heroRows.x : k.heroRows.y);
             float size = mega ? k.heroSizeMega : weight >= 2 ? k.heroSizeHeavy : k.heroSizeLight;
+            // the damage number's baseline at CardTop + heroBaseline (play y 590, 30 px above the drawn card top), or a
+            // row higher on alternate hits; the text box is centred, so its centre sits baselineShare x size above that
+            var dmg = HeroesFx.CardTop(s) + new Vector2(0, k.heroBaseline + (heroAlt == 0 ? 0 : k.heroRowStep) + k.baselineShare * size);
             var hd = k.heroDamage; var hs = k.heroShield; var bl = k.barLost;
             if (down)
             {
@@ -161,11 +215,21 @@ namespace Heroes.Presentation
                 var it = Pop("DOWN", HeroesFx.CardTop(s) + dn.offset, k.downColour, dn.size, dn.life, dn.rise, dn.popFrom, FxLayer.Numbers, 0, k.downEdge, k.downOutline);
                 if (it != null && it.data is TextMeshProUGUI dt) dt.characterSpacing = k.downSpacing;
             }
-            else if (d > 0) Chevron(Pop("-" + Mathf.RoundToInt((float)d), top, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom), size, k);
+            else if (d > 0) Chevron(Pop("-" + Mathf.RoundToInt((float)d), dmg, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom), size, k);
             else if (blocked > 0) HexBadge("0", top, k.fullBlockSize, hd, "blocked", k);
-            if (blocked > 0 && (d > 0 || down)) HexBadge(Mathf.RoundToInt((float)blocked).ToString(), top + new Vector2(0, k.heroShieldStep), k.hexNumberSize, hs, null, k);
-            if (d <= 0 && blocked <= 0 && !down) Pop("blocked", top, k.shieldColour, k.blockedSize);
-            if (lost > 0.05) Pop("bar -" + lost.ToString("0.0"), HeroesFx.Card(s) + bl.offset, k.barLostColour, bl.size, bl.life, bl.rise, bl.popFrom);
+            // the shield's share sits above the damage number when there is one, above the card top otherwise (DOWN)
+            if (blocked > 0 && (d > 0 || down)) HexBadge(Mathf.RoundToInt((float)blocked).ToString(), (d > 0 && !down ? dmg : top) + new Vector2(0, k.heroShieldStep), k.hexNumberSize, hs, null, k);
+            if (d <= 0 && blocked <= 0 && !down)
+            {
+                var bw = Pop("blocked", top, k.shieldColour, k.blockedSize);
+                if (bw != null) DarkEdge(bw, bw.data as TextMeshProUGUI, k.smallEdge, k.outlineColour);
+            }
+            if (lost > k.barLostMin)
+            {
+                // inside the card, above the ability name, with a dark edge so it reads over the portrait
+                var bt = Pop("-" + lost.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), HeroesFx.Card(s) + bl.offset, k.barLostColour, bl.size, bl.life, bl.rise, bl.popFrom);
+                if (bt != null) DarkEdge(bt, bt.data as TextMeshProUGUI, k.smallEdge, k.outlineColour);
+            }
         }
 
         static float TextWidth(TextMeshProUGUI t, string text, float size)
@@ -242,6 +306,8 @@ namespace Heroes.Presentation
                     var wc = word.color; wc.a = a; word.color = wc;
                 }
             };
+            // after the tick above, so the edge copies pick up the word's alpha in the same frame
+            if (word != null) DarkEdge(it, word, k.smallEdge, k.outlineColour);
             return it;
         }
 
@@ -260,15 +326,20 @@ namespace Heroes.Presentation
             var k = Tuning<DamageNumbersTuning>.I;
             int lv = Mathf.Clamp(n, 0, 5);
             var it = Pop("CHAIN x" + n, k.chainAt, k.chainColours[lv], k.chainSizes[lv], k.chainLife, k.chainRise, k.chainPopFrom);
-            if (it != null && it.data is TextMeshProUGUI t) { t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f); }
+            if (it != null && it.data is TextMeshProUGUI t)
+            {
+                t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f);
+                DarkEdge(it, t, k.chainEdge, k.outlineColour);   // full alpha text over a 5 px dark edge, in front of the rays
+            }
             if (n >= k.chainBurstFrom) ChainBurst(n, k);
         }
 
         /// <summary>
         /// Chain 5 and up (heroes.html fxC_chain): orange rays, a glow, a ring and sparks burst from behind the counter
-        /// on the Impact layer, which draws under the Numbers layer, so the counter stays on top and readable. The burst
-        /// sits in the board's top right; no ray reaches past chainRayReach, nor above chainRayTopY, so the boss panel
-        /// and its telegraph line stay clear.
+        /// on the Impact layer, which draws under the Numbers layer, so the counter stays on top and readable. The rays
+        /// are alpha blended at chainBurstColour's alpha (0.9) with no HDR boost, so bloom does not wash them cream. The
+        /// burst sits under the counter's middle (x 820); no ray reaches past chainRayReach (200 px, so x 1020 at most),
+        /// nor above chainRayTopY, so the boss panel, its telegraph line and the screen edge stay clear.
         /// </summary>
         void ChainBurst(int n, DamageNumbersTuning k)
         {
@@ -287,7 +358,7 @@ namespace Heroes.Presentation
                 var go = new GameObject("chain_ray", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0, 0.5f);
                 rt.localRotation = Quaternion.Euler(0, 0, ang);
-                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Wedge); img.material = FxMat.Add(k.chainRayBright); img.raycastTarget = false;
+                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Wedge); img.material = FxMat.Alpha(k.chainRayBright); img.raycastTarget = false;
                 // the farthest this ray may reach from the centre: the cap, and for upward rays the height limit
                 float up = Mathf.Sin(ang * Mathf.Deg2Rad), reach = k.chainRayReach;
                 if (up > 0.01f) reach = Mathf.Min(reach, (k.chainRayTopY - at.y) / up);
@@ -303,7 +374,7 @@ namespace Heroes.Presentation
                     float off = Mathf.Min(start + q.len * 0.35f * p, q.reach), len = Mathf.Min(q.len * grow, q.reach - off);
                     q.rt.anchoredPosition = dir * off;
                     q.rt.sizeDelta = len < 0.5f ? Vector2.zero : new Vector2(len, wid * (1 - 0.4f * p));
-                    q.img.color = Fx.Hdr(Color.Lerp(hot, col, p), fade);
+                    q.img.color = Fx.Hdr(Color.Lerp(hot, col, p), col.a * fade);
                 }
             };
             var b = Fx.Sparks(hot, col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = k.chainSparkSpeed.x; b.speedMax = k.chainSparkSpeed.y; b.sizeMin = k.chainSparkSize.x; b.sizeMax = k.chainSparkSize.y;

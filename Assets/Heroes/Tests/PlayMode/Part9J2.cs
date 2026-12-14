@@ -31,9 +31,11 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>
-        /// A five gem match for slot 2's colour: the hero coloured orbs gather (f07), the gathered orb lands on the card
-        /// with the portrait flare and the hero coloured outline ring and the bolt leaves for the boss (f23), the bolt's
-        /// head is past the board's top edge at full alpha with its faint trail over the board (f30; it lands at f30.6).
+        /// A five gem match for slot 2's colour: the hero coloured orbs gather (f07; the white glow there is BoardLook five-match light, J1), the gathered
+        /// orb lands on the card with the portrait flare, six sparks inside the card and the hero coloured outline ring,
+        /// and the bolt leaves for the boss (f23), the bolt's 60 px head is past the board's top edge with its 28 px trail
+        /// (0.8 above the board, 0.5 over it) behind it (f30; it lands at f30.6), and the impact on the boss: the hero
+        /// coloured glow near its peak and the 10 px ring about two thirds grown (f34, 0.057 s after landing).
         /// </summary>
         [UnityTest]
         public IEnumerator MatchOrbsToCardThenBoss()
@@ -46,13 +48,16 @@ namespace Heroes.Tests.PlayMode
             for (int j = 0; j < 25 && cells.Count < 5; j++) if (!cells.Contains(j)) cells.Add(j);   // a thin board: pad to five
             Fx.Play(new GameEvent("match").Add("cells", cells).Add("c", c).Add("slot", slot).Add("n", 5).Add("sm", 2).Add("cm", 1.0).Add("chain", 1).Add("alive", true).Add("rev", false));
             Fx.Play(new GameEvent("bosshit").Add("d", 64.0).Add("c", c).Add("big", false).Add("slot", slot));
-            yield return Shots("p9_j2_orbs", 7, 23, 30);
+            yield return Shots("p9_j2_orbs", 7, 23, 30, 34);
             Assert.Pass();
         }
 
         /// <summary>
-        /// Card hits by weight near full shove (f04, the shove peaks at f03 and the crack is mostly grown): light on slot 0 (no flash), normal with part shielded on slot 2 (half
-        /// shove, hexagon number over the red one), heavy on slot 4 (tilt and the dark zigzag crack under the hp bar).
+        /// Card hits by weight near full shove (f04, the shove peaks at f03 and the crack is mostly grown): light on slot 0
+        /// (no hit mark), normal with part shielded on slot 2 (half shove, hexagon number over the red one), heavy on slot 4
+        /// (tilt and the dark zigzag crack under the hp bar). Normal and heavy hits show the hit mark at full strength (it
+        /// holds for 0.09 s): a white flash on the portrait only and a 6 px red edge, so names and hp stay readable. Damage
+        /// numbers sit with their baseline at play y 590 or a row higher; the bar loss reads -0.4 inside the card.
         /// </summary>
         [UnityTest]
         public IEnumerator CardHitsByWeight()
@@ -87,7 +92,7 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        /// <summary>Chain 6: the counter pops in the board's top right with orange rays, glow and ring bursting behind it, clear of the boss panel (f06).</summary>
+        /// <summary>Chain 6: the counter pops in the board's top right with a 5 px dark edge, orange rays (alpha blended), glow and ring bursting behind it from x 820, clear of the boss panel and the screen edge (f06).</summary>
         [UnityTest]
         public IEnumerator ChainBurst()
         {
