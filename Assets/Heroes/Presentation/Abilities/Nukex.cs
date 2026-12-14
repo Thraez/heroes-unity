@@ -131,6 +131,7 @@ namespace Heroes.Presentation.Abilities
             if (s.impacted) return;   // every beat here is wind-up or release
             var u = Tuning<NukexTuning>.I;
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.deep * u.vignetteDim, s.Win(0.15f, 0.5f));
+            if (s.t >= 0.6f) FadeIntroLines(s);
 
             for (int i = 0; i < shownCells.Count; i++)
                 if (s.At(u.flareAt + i * u.flareStep, "flare" + i)) NukexSig.GemFlare(s, HeroesFx.Cell(shownCells[i]), u);
@@ -142,6 +143,27 @@ namespace Heroes.Presentation.Abilities
                 s.Own(Fx.Bolt(FxLayer.Impact, s.CardTop, to, u.deep, u.thinLife, u.thinWidth, u.thinArc, null, FxShape.Glow, u.thinIntensity, u.thinTrail, 0, true, true));
             }
             if (s.At(0.62f, "rel")) s.S.Shake(shownCells.Count >= 6 ? 2 : 1, Vector2.up);
+        }
+
+        /// <summary>
+        /// The cutscene's speed lines toward the band (Cutscene.cs and CutinBeat.cs, Fx.SpeedLines on CineBack) can still
+        /// be faintly up as the teeth fly, crossing the board as thin grey lines. At the release they fade out over
+        /// 0.04 s through a CanvasGroup on their group, so the board is clear for the teeth. Only groups made of "line"
+        /// children are touched; their own ticks and lives run on.
+        /// </summary>
+        static void FadeIntroLines(CineShot s)
+        {
+            var layer = s.S.Layer(FxLayer.CineBack);
+            if (layer == null) return;
+            float a = 1 - s.Win(0.6f, 0.64f);
+            for (int i = 0; i < layer.childCount; i++)
+            {
+                var ch = layer.GetChild(i);
+                if (ch.childCount == 0 || ch.GetChild(0).name != "line") continue;
+                var cg = ch.GetComponent<CanvasGroup>();
+                if (cg == null) { cg = ch.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false; cg.interactable = false; }
+                cg.alpha = Mathf.Min(cg.alpha, a);
+            }
         }
 
         public override void Impact(CineShot s, GameEvent sp)

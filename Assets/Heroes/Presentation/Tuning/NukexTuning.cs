@@ -18,6 +18,9 @@ namespace Heroes.Presentation
         [Tooltip("Middle water: the wave's body and tooth bodies.")] public Color sea = new Color(0.086f, 0.408f, 0.784f);
         [Tooltip("Lit water near the wave's top.")] public Color shallow = new Color(0.21f, 0.706f, 0.925f);
         [Tooltip("Foam along the wave's lip and on its claws.")] public Color foam = new Color(0.82f, 0.956f, 1f);
+        [Tooltip("Top of the wave body and the thrown teeth' body (#3FA9F5).")] public Color waveTop = new Color(0.247f, 0.663f, 0.961f);
+        [Tooltip("Base of the wave body (#0E3F7A).")] public Color waveBase = new Color(0.055f, 0.247f, 0.478f);
+        [Tooltip("Foam strip on the curl lip, its spray dots and the thrown teeth' edge (#E8FAFF).")] public Color lipFoam = new Color(0.91f, 0.98f, 1f);
 
         [Header("Riptide swirl (in the band)")]
         [Tooltip("Canvas pixels above the card centre where the swirl is centred.")] public Vector2 maw = new Vector2(0, 180);
@@ -46,15 +49,16 @@ namespace Heroes.Presentation
         [Tooltip("Water drops thrown up off each gem as its tooth leaves.")] public int gemDrops = 5;
 
         [Header("Thrown teeth (timeline)")]
-        [Tooltip("Size of a thrown tooth at full size, canvas pixels (width, height).")] public Vector2 throwSize = new Vector2(74, 150);
+        [Tooltip("Size of a thrown tooth at full size, canvas pixels (width, height): a hooked fang about 1.6 to 1.")] public Vector2 throwSize = new Vector2(70, 110);
         [Tooltip("Timeline seconds a tooth rises off its gem before it flies.")] public float riseTime = 0.05f;
         [Tooltip("Canvas pixels a tooth rises off its gem.")] public float riseHeight = 70;
         [Tooltip("Timeline second every tooth reaches the wave (the claws pop in then).")] public float arriveAt = 0.86f;
         [Tooltip("Sideways bow of a tooth's flight, canvas pixels: the teeth spiral in.")] public float throwBow = 260;
         [Tooltip("Size of a tooth when it joins the wave, share of its full size.")] public float arriveScale = 0.75f;
-        [Tooltip("Copies trailing each tooth.")] public int throwTrail = 3;
-        [Tooltip("Timeline seconds between trail copies.")] public float throwTrailLag = 0.016f;
-        [Range(0, 1)] public float throwTrailAlpha = 0.45f;
+        [Tooltip("Timeline seconds of path the glow trail behind each tooth covers.")] public float trailLife = 0.2f;
+        [Tooltip("Trail width at the tooth and at its tail, canvas pixels.")] public Vector2 trailWidth = new Vector2(30, 4);
+        [Range(0, 1)] [Tooltip("Trail alpha at the tooth (additive, in the wave-top blue, so it stays blue).")] public float trailAlpha = 0.6f;
+        [Tooltip("Points along each trail.")] public int trailPoints = 14;
         [Range(0, 1)] public float toothRimAlpha = 0.95f;
 
         [Header("Thin hit (no Tide gems)")]
@@ -77,9 +81,25 @@ namespace Heroes.Presentation
         [Tooltip("Wave scale when it starts to rise.")] public float formFrom = 0.3f;
         [Tooltip("Effect seconds the wave takes to tear across the boss and out.")] public float sweepLife = 0.62f;
         [Tooltip("How far the wave sinks as it leaves (share of its height lost).")] public float sweepSink = 0.45f;
-        [Range(0, 1)] [Tooltip("Body alpha: high, so the boss shows only faintly through it.")] public float waveAlpha = 0.93f;
-        [Tooltip("Texels of foam along the lip on the 512 x 320 wave texture.")] public float foamTexels = 7;
+        [Range(0, 1)] [Tooltip("Body alpha: high, so the boss shows only faintly through it.")] public float waveAlpha = 0.85f;
+        [Tooltip("Width of the foam strip along the curl lip, canvas pixels.")] public float foamWidth = 20;
+        [Tooltip("Foam spray dots just outside the curl lip.")] public int lipSprayCount = 12;
+        [Tooltip("Size range of a lip spray dot, canvas pixels.")] public Vector2 lipSpraySize = new Vector2(8, 16);
+        [Range(0, 1)] public float lipSprayAlpha = 0.85f;
         [Tooltip("Drops flung off the front per frame while the wave runs.")] public int frontDrops = 2;
+        [Tooltip("Life range of a drop flung off the front, seconds.")] public Vector2 frontDropLife = new Vector2(0.25f, 0.4f);
+
+        [Header("Wave edges and the boss labels (canvas pixels)")]
+        [Tooltip("Canvas x where the wave is fully gone at the left (the panel's left edge).")] public float maskLeft = 40;
+        [Tooltip("Canvas x where the wave is fully gone at the right (the panel's right edge).")] public float maskRight = 1040;
+        [Tooltip("Width of the soft fade inside the left and right edges.")] public float maskSideFeather = 60;
+        [Tooltip("Height of the soft fade above the wave's floor.")] public float maskBottomFeather = 80;
+        [Tooltip("Canvas y the boss labels (gems healed, strike in) reach up to; the wave is faint below it.")] public float labelTop = 1800;
+        [Tooltip("Height of the blend from faint to full above labelTop.")] public float labelFeather = 40;
+        [Range(0, 1)] [Tooltip("Wave alpha over the boss labels.")] public float labelAlpha = 0.35f;
+        [Tooltip("Spray and drops thrown in the boss panel fade out at its edges: x from, x to (canvas).")] public Vector2 panelX = new Vector2(45, 1035);
+        [Tooltip("Panel floor and top, canvas y.")] public Vector2 panelY = new Vector2(1662, 2340);
+        [Tooltip("Canvas pixels over which a drop fades as it nears a panel edge.")] public float panelFade = 30;
         [Range(0, 1)] [Tooltip("Hero's painted -fx plate behind the wave, when there is one.")] public float plateAlpha = 0.6f;
         [Tooltip("Plate size, share of the wave height.")] public float plateScale = 1.1f;
         [Tooltip("Plate feather: full inside this share of its radius, fading to 0 at the edge.")] public float plateFeather = 0.55f;
@@ -93,8 +113,9 @@ namespace Heroes.Presentation
         [Header("Tear on the boss (effect clock)")]
         [Tooltip("Claw tears left on the boss as the front passes it.")] public int rakeCount = 3;
         [Tooltip("Size of one tear, canvas pixels.")] public Vector2 rakeSize = new Vector2(440, 70);
-        [Tooltip("Canvas pixels between tears.")] public float rakeGap = 95;
-        [Tooltip("Tilt of the tears, degrees.")] public float rakeAngle = -16;
+        [Tooltip("Canvas pixels between tears.")] public float rakeGap = 80;
+        [Tooltip("Canvas pixels the middle tear sits above the boss centre, so the lowest stays over the labels.")] public float rakeLift = 90;
+        [Tooltip("Tilt of the tears, degrees.")] public float rakeAngle = -10;
         public float rakeLife = 0.55f;
         [Range(0, 1)] public float rakeAlpha = 0.95f;
         [Tooltip("Spray drops at the tear on a thin board; more are added for a flooded one.")] public int sprayCount = 16;
@@ -104,13 +125,15 @@ namespace Heroes.Presentation
         public float spraySizeMin = 12;
         public float spraySizeMax = 28;
         public float sprayGravity = 1800;
+        [Tooltip("Life range of a spray drop, seconds (gone by the tear plus 0.3 s).")] public Vector2 sprayLife = new Vector2(0.22f, 0.3f);
         [Tooltip("Small teeth torn off the boss and flung.")] public int tornCount = 4;
         public int tornGain = 6;
         public Vector2 tornSize = new Vector2(30, 60);
         public float tornGravity = 1600;
+        [Tooltip("Life range of a torn tooth, seconds; it fades over its whole life.")] public Vector2 tornLife = new Vector2(0.2f, 0.3f);
 
         [Header("Backwash heal on the cards (real time)")]
-        [Tooltip("Seconds after the hit the water falls back toward the cards.")] public float backDelay = 0.3f;
+        [Tooltip("Seconds after the hit the water falls back toward the cards (after the wave has passed the boss).")] public float backDelay = 0.45f;
         [Tooltip("Seconds a drop takes from the boss to a card.")] public float backTravel = 0.34f;
         [Tooltip("Extra seconds per card slot, so the drops land left to right.")] public float backStep = 0.03f;
         [Tooltip("Size of a falling drop, canvas pixels.")] public float backDropSize = 78;
@@ -123,7 +146,23 @@ namespace Heroes.Presentation
         [Tooltip("Bubbles rising up each side of a healed card.")] public int bubblesPerSide = 3;
         public Vector2 bubbleSize = new Vector2(12, 22);
         [Range(0, 1)] public float bubbleAlpha = 0.75f;
-        public int splashDrops = 8;
+        [Tooltip("Drops splashed up off a card's top edge as the water lands (2 or 3).")] public Vector2Int splashDrops = new Vector2Int(2, 3);
+        [Tooltip("Splash drop colour (#7FD4FF).")] public Color splashColour = new Color(0.498f, 0.831f, 1f);
+        public Vector2 splashSize = new Vector2(10, 16);
+        [Range(0, 1)] public float splashAlpha = 0.6f;
+        [Tooltip("Seconds a splash drop lives; with splashGravity it stays above the card top, off the name line.")] public float splashLife = 0.25f;
+        public float splashGravity = 900;
+        [Tooltip("Splash drop speed range, canvas pixels a second.")] public Vector2 splashSpeed = new Vector2(200, 300);
+
+        [Header("Heal number on the cards")]
+        [Tooltip("Dark disc under each card's heal number for its first moments (#0B2A3A).")] public Color healDisc = new Color(0.043f, 0.165f, 0.227f);
+        public Vector2 healDiscSize = new Vector2(160, 90);
+        [Range(0, 1)] public float healDiscAlpha = 0.6f;
+        public float healDiscLife = 0.8f;
+        [Tooltip("Heal number colour (#DFFFF0).")] public Color healText = new Color(0.875f, 1f, 0.941f);
+        public float healTextSize = 64;
+        [Tooltip("Heal number edge colour (#0E5A4A).")] public Color healEdge = new Color(0.055f, 0.353f, 0.29f);
+        [Tooltip("Heal number edge width, canvas pixels.")] public float healEdgePx = 3;
 
         [Header("Number backing")]
         [Tooltip("Dark disc under the big hit number for its first moments, so it reads over the wave.")] public Color numberBacking = new Color(0.024f, 0.094f, 0.227f);
