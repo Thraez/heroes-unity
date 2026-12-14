@@ -12,13 +12,21 @@ namespace Heroes.Tests.PlayMode
     /// PlayModeSetup turns HeroesApp.AutoOpen off for the other tests; these tests call Init() themselves.</summary>
     public class MenuShots
     {
+        /// <summary>HeroesApp picks a fight seed from UnityEngine.Random when the player starts one (HeroesGame.seed stays 0 for players).
+        /// The tests fix the Random state instead, so the board and the boss's strike target are the same every run and the
+        /// screenshot diff only shows real changes. The game's own seed logic is not touched.</summary>
+        const int ShotSeed = 7;
+        static void FixSeed() { Random.InitState(ShotSeed); }
+
         static IEnumerator OpenApp(System.Action<HeroesApp> got)
         {
             SettingsStore.ClearSavedPlayerSettings();
-            yield return FxCapture.Load();
+            FixSeed();
+            yield return FxCapture.Load(ShotSeed);
             HeroesApp app = null;
             for (int i = 0; i < 60 && app == null; i++) { app = Object.FindFirstObjectByType<HeroesApp>(); yield return null; }
             Assert.IsNotNull(app, "HeroesApp missing from Main scene");
+            FixSeed();
             app.Init();
             yield return FxCapture.Frames(3);
             got(app);
@@ -36,6 +44,7 @@ namespace Heroes.Tests.PlayMode
             app.OpenSettings(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-3-settings");
             app.OpenLab(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-4-lab");
             app.CloseLab(); app.CloseSettings();
+            FixSeed();   // StartFightNow draws its fight seed from UnityEngine.Random
             app.StartFightNow(); yield return FxCapture.Frames(90); FxCapture.Shot("menu-5-fight");
             app.OpenPause(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-6-pause");
             // OpenBossInfo does nothing while a menu is open, so close the pause menu first.
