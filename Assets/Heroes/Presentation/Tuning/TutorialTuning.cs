@@ -62,7 +62,7 @@ namespace Heroes.Presentation
         [Tooltip("Swap step: gap between the two gems and the one ring round both.")] public float swapRingPad = 8;
         [Tooltip("Hero step: canvas height of the tip of the arrow under the hero's ability bar (x is the card's centre).")] public float heroArrowTipY = 385;
         [Tooltip("Break step: the lit area, canvas x, y, width, height. It covers the break bar and the tag row under it, so the Open +50% tag is lit too.")] public Rect breakHole = new Rect(50, 2236, 830, 42);
-        [Tooltip("Break step: ring gap and thickness, small so the ring stays off the health bar text.")] public float breakRingPad = 2;
+        [Tooltip("Break step: gap to the ring's inner edge, and its thickness. Small and still, so the ring stays off the health bar text.")] public float breakRingPad = 2;
         public float breakRingThick = 4;
         [Tooltip("Ring alpha: base and swing of its breathing.")] public Vector2 ringPulse = new Vector2(0.75f, 0.25f);
         [Tooltip("Breaths a second.")] public float ringSpeed = 1.6f;

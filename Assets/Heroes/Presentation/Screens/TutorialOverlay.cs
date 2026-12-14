@@ -30,7 +30,7 @@ namespace Heroes.Presentation
         float clock;
 
         // the pointer this frame
-        Rect? ringAt; float ringPadNow, ringThickNow; bool arrowUp; Rect arrowAt; bool arrowOn, arrowTip; Vector2 arrowTipAt;
+        Rect? ringAt; float ringPadNow, ringThickNow; bool ringBreathes = true; bool arrowUp; Rect arrowAt; bool arrowOn, arrowTip; Vector2 arrowTipAt;
         Vector2 handFrom, handTo; bool handOn, handGoalOn;
 
         public RectTransform Panel => panel;
@@ -156,11 +156,14 @@ namespace Heroes.Presentation
             Place(dims[3].rectTransform, x1, y0, W - x1, y1 - y0);     // right
         }
 
-        /// <summary>A ring round the subject. pad and thick below zero use the tuning's ringPad and ringThick.</summary>
-        public void SetRing(Rect? around, float pad = -1, float thick = -1)
+        /// <summary>
+        /// A ring round the subject. pad is the gap to the ring's outer edge; the band is drawn inward from there. pad and thick
+        /// below zero use the tuning's ringPad and ringThick. breathe off keeps its size still (its alpha still pulses).
+        /// </summary>
+        public void SetRing(Rect? around, float pad = -1, float thick = -1, bool breathe = true)
         {
             var k = Tuning<TutorialTuning>.I;
-            ringAt = around; ring.gameObject.SetActive(around != null);
+            ringAt = around; ring.gameObject.SetActive(around != null); ringBreathes = breathe;
             ringPadNow = pad >= 0 ? pad : k.ringPad;
             float t = thick > 0 ? thick : k.ringThick;
             if (t != ringThickNow) { ringThickNow = t; ring.pixelsPerUnitMultiplier = RingTex / Mathf.Max(1f, t); }
@@ -196,7 +199,7 @@ namespace Heroes.Presentation
             if (ringAt != null)
             {
                 float pulse = still ? 0f : Mathf.Sin(clock * k.ringSpeed * 2f * Mathf.PI);
-                var r = Grow(ringAt.Value, ringPadNow + (still ? 0f : 4f * pulse));
+                var r = Grow(ringAt.Value, ringPadNow + (still || !ringBreathes ? 0f : 4f * pulse));
                 Place(ring.rectTransform, r.x, r.y, r.width, r.height);
                 var c = k.pointer; c.a = Mathf.Clamp01(k.ringPulse.x + k.ringPulse.y * pulse); ring.color = c;
             }

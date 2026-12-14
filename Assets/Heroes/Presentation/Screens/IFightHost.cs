@@ -48,6 +48,8 @@ namespace Heroes.Presentation
         /// <summary>True while a tutorial panel is up: the message line ("Break!" and the like) is hidden and its time stops, and it
         /// shows once this is false again. Only the message line waits; the rules never do.</summary>
         bool MessagesWait { get; set; }
+        /// <summary>True while the message line has a toast up or queued (the tutorial lets it play out before the next step).</summary>
+        bool MessageShowing { get; }
     }
 
     /// <summary>The parts of the fight screen a menu may point at.</summary>

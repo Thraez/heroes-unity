@@ -21,9 +21,9 @@ namespace Heroes.Presentation
     ///  break   a ring round the break bar and its Open +50% tag, and an arrow at the bar. If the boss breaks before
     ///          special, break moves up to show right after cast (or next, if cast is past), so it is taught when it happens
     ///  down    a ring round the five heroes: heroes fall, all down loses
-    /// Steps that explain end on a tap anywhere or Next; Skip ends the tutorial on any step. While a step is up or the next
-    /// one is coming, the fight's message line waits (IFightHost.MessagesWait), so a toast such as "Break!" never sits
-    /// under the dim; it shows once the panel closes.
+    /// Steps that explain end on a tap anywhere or Next; Skip ends the tutorial on any step. A step waits for the fight's
+    /// message line to finish before it shows, and while a panel is up the message line waits (IFightHost.MessagesWait),
+    /// so a toast such as "Break!" never sits under the dim.
     ///
     /// Hints, for the first TutorialTuning.hintFights fights while TutorialGate.On: one line, once each, the first time a
     /// special gem is made, a move is refused, a mega is planned, the boss breaks and a hero goes down.
@@ -148,8 +148,8 @@ namespace Heroes.Presentation
             if (ov.root.gameObject.activeSelf == menu) ov.root.gameObject.SetActive(!menu);
             if (menu) return;
             if (Running) TickTutorial(g, dt);
-            // the message line waits while a step is up or the next one is coming; it plays in the free step and after the tutorial
-            bool wait = Running && !awaiting && !free && g != null && ReferenceEquals(g, bound);
+            // the message line waits while a panel with the dim is up; it plays between steps, in the free step and after the tutorial
+            bool wait = Showing && !free && g != null && ReferenceEquals(g, bound);
             if (host.MessagesWait != wait) host.MessagesWait = wait;
             TickHints(g, dt);
             ov.Tick(dt);
@@ -206,7 +206,7 @@ namespace Heroes.Presentation
 
         bool Ready(string id, Game g)
         {
-            if (!host.Settled) return false;
+            if (!host.Settled || host.MessageShowing) return false;   // a toast such as "Break!" plays out in the open first
             if (id == "cast" && g.lab.tapfire) return castSlot >= 0 && Rules.CanFire(g, castSlot);
             return true;
         }
@@ -278,7 +278,7 @@ namespace Heroes.Presentation
         {
             var k = K;
             Rect? hole = null; bool dim = true; Rect? ring = null; Rect? arrow = null; bool up = true; Vector2? hFrom = null, hTo = null, tip = null;
-            float holePad = k.holePad, ringPad = -1, ringThick = -1;
+            float holePad = k.holePad, ringPad = -1, ringThick = -1; bool breathe = true;
             switch (id)
             {
                 case "swap":
@@ -305,9 +305,12 @@ namespace Heroes.Presentation
                 case "cast": hole = Part(FightPart.Hero, castSlot); ring = hole; break;
                 case "break":
                     {
-                        // the bar and the tag row under it (Open +50%), with a thin, tight ring that stays off the health bar text
-                        arrow = Part(FightPart.BreakBar, 0); up = true;
-                        if (arrow != null) { hole = k.breakHole; ring = hole; holePad = 0; ringPad = k.breakRingPad; ringThick = k.breakRingThick; }
+                        // the bar and the tag row under it (Open +50%), with a thin, still ring that stays off the health bar text
+                        if (Part(FightPart.BreakBar, 0) != null)
+                        {
+                            hole = k.breakHole; ring = hole; arrow = hole; up = true; holePad = 0;
+                            ringPad = k.breakRingPad + k.breakRingThick; ringThick = k.breakRingThick; breathe = false;
+                        }
                         break;
                     }
                 default:
@@ -319,7 +322,7 @@ namespace Heroes.Presentation
                     }
             }
             ov.SetHole(hole != null ? TutorialOverlay.Grow(hole.Value, holePad) : (Rect?)null, dim);
-            ov.SetRing(ring, ringPad, ringThick);
+            ov.SetRing(ring, ringPad, ringThick, breathe);
             if (tip != null) ov.SetArrowTip(tip); else ov.SetArrow(arrow, up);
             ov.SetHand(hFrom, hTo, ring == null);
         }

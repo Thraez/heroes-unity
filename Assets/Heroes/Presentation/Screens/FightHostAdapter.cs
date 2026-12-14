@@ -58,6 +58,8 @@ namespace Heroes.Presentation
             set { if (game != null) game.MessagesWait = value; }
         }
 
+        public bool MessageShowing => game != null && game.MessageShowing;
+
         public bool Settled
         {
             get

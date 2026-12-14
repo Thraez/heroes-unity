@@ -29,6 +29,8 @@ namespace Heroes.Presentation
         public RectTransform BoardPart => cells[0] != null ? cells[0].border.rectTransform.parent as RectTransform : null;
         /// <summary>Set by the tutorial while its panel is up: the message line hides and its time stops until this is false.</summary>
         public bool MessagesWait;
+        /// <summary>True while the message line has a toast up or queued.</summary>
+        public bool MessageShowing => bannerT > 0 || hudSay != null;
 
         // ------------------------------------------------------------------ small uGUI helpers
 
