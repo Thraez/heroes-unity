@@ -35,7 +35,7 @@ namespace Heroes.Presentation
         [Tooltip("How far the crack zigzags sideways, as a share of the card width.")] public float crackWander = 0.42f;
 
         [Header("Downed card pose")]
-        [Tooltip("Degrees a downed card leans (heroes.html: 8).")] public float downTilt = 8;
+        [Tooltip("Degrees a downed card leans. heroes.html uses 8 on a square card; the tall Unity card would then cover its neighbours' corners.")] public float downTilt = 3;
         [Tooltip("Canvas pixels a downed card drops.")] public float downDrop = 17;
         [Tooltip("Seconds a card takes to fall into the down pose, and to stand up again.")] public float downPoseTime = 0.3f;
 
@@ -44,7 +44,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds after the match before the orbs leave the gems.")] public float orbDelay = 0.03f;
         [Tooltip("Seconds the orbs fly from the gems to the card (heroes.html: 300 ms).")] public float orbToCard = 0.3f;
         [Tooltip("Seconds the bolt flies from the card to the boss (heroes.html: 180 ms).")] public float cardToBoss = 0.18f;
-        [Tooltip("Canvas pixels from the card centre where the orbs land (the portrait).")] public Vector2 orbCardOffset = new Vector2(0, 120);
+        [Tooltip("Canvas pixels from the card centre where the orbs land (the portrait).")] public Vector2 orbCardOffset = new Vector2(0, -50);
         [Tooltip("Orb size for a match of 3, and of 4.")] public Vector2 orbGemSize = new Vector2(70, 92);
         [Tooltip("Size of the one bright orb five or more gems merge into.")] public float orbMergeSize = 150;
         [Tooltip("Share of the flight spent gathering five or more gems into one orb.")] [Range(0, 1)] public float orbMergeAt = 0.4f;

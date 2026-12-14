@@ -167,8 +167,8 @@ namespace Heroes.Presentation
                 for (int i = 1; i <= 6; i++) { px = Mathf.Clamp(px + (Rnd() - 0.5f) * tk.crackWander, 0.1f, 0.9f); pts.Add(new Vector2(px, i / 6f)); }
                 Vector2 P(Vector2 q) => new Vector2((q.x - 0.5f) * half.x * 2, (0.5f - q.y) * half.y * 2) + shift;
                 var lines = new List<(Vector2, Vector2)>();
-                for (int i = 1; i < pts.Count; i++) lines.Add((P(pts[i - 1]), P(pts[i])));
-                var bp = pts[3]; lines.Add((P(bp), P(bp + new Vector2(Rnd() < 0.5f ? -0.3f : 0.3f, 0.22f))));
+                for (int i = 1; i < pts.Count; i++) lines.Add(Clip(P(pts[i - 1]), P(pts[i]), half));
+                var bp = pts[3]; lines.Add(Clip(P(bp), P(bp + new Vector2(Rnd() < 0.5f ? -0.3f : 0.3f, 0.22f)), half));
                 foreach (bool dark in new[] { true, false })
                     foreach (var (a, b) in lines)
                     {
@@ -194,10 +194,27 @@ namespace Heroes.Presentation
                     int leg = i % 7; float show = Mathf.Clamp01(grow * 6 - (leg < 6 ? leg : 3));
                     var d = q.b - q.a; float len = d.magnitude * show;
                     q.rt.anchoredPosition = q.a; q.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-                    q.rt.sizeDelta = new Vector2(len + (q.dark ? 4 : 0), q.dark ? tk.crackWidth.y : tk.crackWidth.x);
+                    q.rt.sizeDelta = len < 0.5f ? Vector2.zero : new Vector2(len + (q.dark ? 4 : 0), q.dark ? tk.crackWidth.y : tk.crackWidth.x);
                     q.img.color = q.dark ? Fx.Hdr(tk.crackDark, tk.crackDark.a * fade) : Fx.Hdr(tk.crackColour, fade);
                 }
             };
+        }
+
+        /// <summary>Clips the segment a to b to the card box (+-half), as the HTML clips its cracks; an outside segment becomes zero length.</summary>
+        static (Vector2, Vector2) Clip(Vector2 a, Vector2 b, Vector2 half)
+        {
+            float t0 = 0, t1 = 1; var d = b - a;
+            bool Edge(float p, float q)
+            {
+                if (Mathf.Abs(p) < 1e-5f) return q >= 0;
+                float r = q / p;
+                if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+                else { if (r < t0) return false; if (r < t1) t1 = r; }
+                return true;
+            }
+            if (Edge(-d.x, a.x + half.x) && Edge(d.x, half.x - a.x) && Edge(-d.y, a.y + half.y) && Edge(d.y, half.y - a.y))
+                return (a + d * t0, a + d * t1);
+            return (a, a);
         }
 
         /// <summary>

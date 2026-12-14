@@ -32,8 +32,7 @@ namespace Heroes.Tests.PlayMode
 
         /// <summary>
         /// A five gem match for slot 2's colour: the orbs gather (f07), one bright orb lands on the card with the white
-        /// flare and the outline ring and the bolt leaves for the boss (f23), the bolt nears the boss (f29), the hit
-        /// lands with its number (f33).
+        /// flare and the outline ring and the bolt leaves for the boss (f23), the bolt nears the boss (f29).
         /// </summary>
         [UnityTest]
         public IEnumerator MatchOrbsToCardThenBoss()
@@ -46,12 +45,12 @@ namespace Heroes.Tests.PlayMode
             for (int j = 0; j < 25 && cells.Count < 5; j++) if (!cells.Contains(j)) cells.Add(j);   // a thin board: pad to five
             Fx.Play(new GameEvent("match").Add("cells", cells).Add("c", c).Add("slot", slot).Add("n", 5).Add("sm", 2).Add("cm", 1.0).Add("chain", 1).Add("alive", true).Add("rev", false));
             Fx.Play(new GameEvent("bosshit").Add("d", 64.0).Add("c", c).Add("big", false).Add("slot", slot));
-            yield return Shots("p9_j2_orbs", 7, 23, 29, 33);
+            yield return Shots("p9_j2_orbs", 7, 23, 29);
             Assert.Pass();
         }
 
         /// <summary>
-        /// Card hits by weight at full shove (f06): light on slot 0 (no flash), normal with part shielded on slot 2 (half
+        /// Card hits by weight near full shove (f04, the shove peaks at f03 and the crack is mostly grown): light on slot 0 (no flash), normal with part shielded on slot 2 (half
         /// shove, hexagon number over the red one), heavy on slot 4 (tilt and the bright zigzag crack).
         /// </summary>
         [UnityTest]
@@ -63,7 +62,7 @@ namespace Heroes.Tests.PlayMode
             Fx.CardHitBlocked(0, 0, from, false); Fx.Numbers.HeroHitFull(0, 6, 0, 0, 0, false, false);
             Fx.CardHitBlocked(2, 1, from, true); Fx.Numbers.HeroHitFull(2, 18, 12, 0.4, 1, false, false);
             Fx.CardHitBlocked(4, 2, from, false); Fx.Numbers.HeroHitFull(4, 42, 0, 1.2, 2, false, false);
-            yield return Shots("p9_j2_cards", 3, 6);
+            yield return Shots("p9_j2_cards", 4);
             Assert.Pass();
         }
 
