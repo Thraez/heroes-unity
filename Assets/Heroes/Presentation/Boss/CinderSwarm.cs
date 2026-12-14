@@ -293,9 +293,11 @@ namespace Heroes.Presentation.Bosses
                 float flap = 0.45f + 0.55f * Mathf.Abs(Mathf.Sin(t * (38 - 20 * stun) + phase[i]));
                 rt.localScale = new Vector3(flap, 1, 1);
                 float fade = dying ? Mathf.Clamp01(1 - dieT / 0.9f) : 1;
-                m.color = new Color(1, 1, 1, fade);
+                // painted: the painting already has the resting moths, so code moths only show as the swarm crushes into the sun
+                float paintA = painted ? Mathf.Clamp01(tight + scatter) : 1;
+                m.color = new Color(1, 1, 1, fade * paintA);
                 float flick = 0.75f + 0.25f * Mathf.PerlinNoise(t * 6 + phase[i], 0.5f);
-                gl.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, heat * 0.7f), (0.75f + 0.12f * heat + 0.5f * flash) * flick * fade);   // moths bunch at the core when hot: keep their glow flat so the charge does not blow out
+                gl.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, heat * 0.7f), (0.75f + 0.12f * heat + 0.5f * flash) * flick * fade * (painted ? 0.35f + 0.65f * paintA : 1));   // moths bunch at the core when hot: keep their glow flat so the charge does not blow out
                 gl.rectTransform.localScale = Vector3.one * (1 + 0.15f * heat);
             }
 

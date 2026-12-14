@@ -429,7 +429,8 @@ namespace Heroes.Presentation.Bosses
             haloRt.localScale = Vector3.one * coronaScale * (1 + 0.2f * megaGlow - 0.1f * inhale);
             haloRt.anchoredPosition = coronaAt + new Vector2(0, Size / 2) + look * 0.5f;
             haloRt.localRotation = Quaternion.Euler(0, 0, time * 6f + 30f * megaGlow * Mathf.Sin(time * 3f));
-            haloRim.color = Fx.Hdr(Rose, (0.5f + 0.7f * megaGlow + 0.6f * coronaBoost) * fl);
+            // painted: the art has its own halo, so the code rim only rises with the mega glow and corona beats
+            haloRim.color = Fx.Hdr(Rose, ((painted ? 0.12f : 0.5f) + 0.7f * megaGlow + 0.6f * coronaBoost) * fl);
             voidDisc.color = new Color(0.02f, 0.01f, 0.02f, (painted ? 0.6f : 0.92f) * voidOpen);   // painted: it sits over the face, so it stays see-through
             voidDisc.rectTransform.localScale = Vector3.one * (0.2f + 0.9f * voidOpen);
             voidRim.color = Fx.Hdr(Gold, 1.2f * voidOpen);

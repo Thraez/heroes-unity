@@ -22,6 +22,8 @@ namespace Heroes.Presentation
             Muted(Card, "Fight one boss, or all three in a row. Open the Lab below to switch on elements and set hero level and rank.");
             list = ScrollArea(out scroll);
             var row = UiKit.HBox(Card, "SettingsRow", 12);
+            // Same pin as TeamPickScreen: a force-expand row reports flexible height and took half the modal from the list.
+            UiKit.Le(row.gameObject, minH: T.buttonHeight, prefH: T.buttonHeight, flexH: 0);
             var sb = UiKit.Button(row, "Settings", T, false, () => app.OpenSettings());
             var lb = UiKit.Button(row, "Lab and advanced", T, false, () => app.OpenLab());
             UiKit.Le(sb.rt.gameObject, flexW: 1); UiKit.Le(lb.rt.gameObject, flexW: 1);
