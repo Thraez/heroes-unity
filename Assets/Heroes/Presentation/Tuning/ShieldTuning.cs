@@ -95,7 +95,8 @@ namespace Heroes.Presentation
         [Tooltip("The plate starts bursting outward and fading (timeline seconds).")] public float wardOutFrom = 1.06f;
         [Tooltip("The plate is gone (timeline seconds).")] public float wardOutTo = 1.18f;
         [Tooltip("Extra scale as it bursts outward.")] public float wardBurst = 0.1f;
-        [Tooltip("Size of the code-drawn moss oval round the card row; its top stays under the board (stands alone with no painted plate).")] public Vector2 wardRing = new Vector2(1400, 520);
+        [Tooltip("Size of the code-drawn moss oval round the card row, drawn only with no painted plate; its top stays under the board and near the card tops at the outer cards.")] public Vector2 wardRing = new Vector2(1700, 520);
+        [Tooltip("Alpha of the moss oval line (intensity 1, so it stays a soft green line).")] [Range(0, 1)] public float wardRingAlpha = 0.45f;
 
         [Header("Thrown bark slab (the small hit on the boss)")]
         [Tooltip("Slab size, canvas px.")] public Vector2 slabSize = new Vector2(260, 180);

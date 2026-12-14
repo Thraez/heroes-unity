@@ -17,7 +17,19 @@ namespace Heroes.Presentation.Abilities
         public Texture tex;
         public Action<VertexHelper> build;
         public override Texture mainTexture => tex != null ? tex : s_WhiteTexture;
-        protected override void OnPopulateMesh(VertexHelper vh) { vh.Clear(); build?.Invoke(vh); }
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            build?.Invoke(vh);
+            // a graphic's colour only reaches the screen through its vertices: tint every vertex by it, so fades and tints work
+            var tint = color; var v = new UIVertex();
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                Color c = v.color; v.color = new Color(c.r * tint.r, c.g * tint.g, c.b * tint.b, c.a * tint.a);
+                vh.SetUIVertex(v, i);
+            }
+        }
 
         public static ShieldMesh Make(RectTransform parent, Material mat, Texture tex = null)
         {
@@ -332,7 +344,7 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ ward plate
 
         /// <summary>
-        /// The ward over the card row: a moss oval (always) and, when <paramref name="plate"/> is given, the painted bark
+        /// The ward over the card row: a soft moss glow (always), a moss oval line when there is no plate, and, when <paramref name="plate"/> is given, the painted bark
         /// ring turned to lie along the row with its hole over the cards. Its top fades out over <c>wardFeather</c> px and
         /// is gone by canvas y <c>wardTopY</c>, so the bottom gem row stays clear at every scale. Closes in from
         /// <c>wardIn</c>, slams at <c>lockAt</c> with a hot copy, then bursts outward and fades by <c>wardOutTo</c>.
@@ -342,7 +354,7 @@ namespace Heroes.Presentation.Abilities
             var S = s.S; if (S == null) return null;
             var row = new Vector2(540, HeroesFx.Card(0).y);
             var g = S.Group(FxLayer.Impact, row, 9f, null, 0, true);
-            var oval = KindsBKit.Child(g.rt, FxShape.Ring, Vector2.zero, k.wardRing, Fx.Hdr(k.moss, 0), FxMat.Add(2.4f));
+            var oval = KindsBKit.Child(g.rt, FxShape.Ring, Vector2.zero, k.wardRing, Fx.Hdr(k.moss, 0), FxMat.Add(1f));
             var ovalGlow = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, k.wardRing * 1.15f, Fx.Hdr(k.moss, 0), FxMat.Add(1.2f));
             ovalGlow.transform.SetAsFirstSibling();
             ShieldMesh art = null, hot = null;
@@ -404,8 +416,9 @@ namespace Heroes.Presentation.Abilities
                 if (t < k.wardIn) a = 0;
                 it.rt.localScale = Vector3.one * scale;
                 it.rt.localRotation = Quaternion.Euler(0, 0, twist);
-                oval.color = Fx.Hdr(k.moss, a * (0.55f + 0.45f * heat));
-                ovalGlow.color = Fx.Hdr(k.moss, a * 0.35f * (0.4f + 0.6f * heat));
+                // with the painted ring on screen the oval line would cross the names, so only its soft glow stays
+                oval.color = Fx.Hdr(k.moss, art != null ? 0 : a * k.wardRingAlpha * (0.6f + 0.4f * heat));
+                ovalGlow.color = Fx.Hdr(k.moss, a * 0.3f * (0.4f + 0.6f * heat));
                 if (art != null)
                 {
                     // the fade line is fixed on screen, so move it in plate space as the group scales
