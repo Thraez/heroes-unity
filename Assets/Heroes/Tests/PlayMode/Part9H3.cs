@@ -1,0 +1,69 @@
+using System.Collections;
+using Heroes.Presentation;
+using NUnit.Framework;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>
+    /// Part 9 track H3 review shots: Thorne Mossback's Bark Ward payoff on the fast timeline. Release (roots climbing,
+    /// plates rising, the bark slab over the board), the slab near the boss with the painted ring closing in, the hit
+    /// (slab breaks on the boss, ring slams, Thorne's card locks), every card locked, the after frame once the shot has
+    /// ended, and the code-drawn path with no painted plate. Run with -testCategory Part9; PNGs p9_h3_* go to _run/fx/.
+    /// </summary>
+    [Category("Part9")]
+    public class Part9H3
+    {
+        const int Slot = 2;
+
+        static IEnumerator Cast()
+        {
+            var team = new[] { 1, 1, 1, 1, 1 };   // pick 1 of Grove is Thorne, in the middle so the stagger runs both ways
+            yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: team);
+            yield return FxCapture.Frames(30);
+            Assert.AreEqual("shield", FxCapture.Game.Game.team[Slot].Sp.Kind, "Thorne should be in slot " + Slot);
+            yield return FxShowcase.Fire(Slot);
+        }
+
+        static IEnumerator Until(float t)
+        {
+            var d = FxCapture.Game.Director.Cine;
+            int n = 0;
+            while ((d.Shot == null || d.Shot.t < t) && n < 600) { n++; yield return null; }
+            Assert.IsNotNull(d.Shot, "the cutscene ended before t " + t);
+        }
+
+        [UnityTest]
+        public IEnumerator BarkWard()
+        {
+            yield return Cast();
+            yield return Until(0.76f); FxCapture.Shot("p9_h3_release");
+            yield return Until(0.86f); FxCapture.Shot("p9_h3_slab");
+            yield return Until(0.93f); FxCapture.Shot("p9_h3_hit");
+            yield return Until(1.0f); FxCapture.Shot("p9_h3_locked");
+            var d = FxCapture.Game.Director.Cine;
+            int n = 0;
+            while (d.Shot != null && n < 300) { n++; yield return null; }
+            yield return FxCapture.Frames(4);
+            FxCapture.Shot("p9_h3_after");
+            Assert.Pass();
+        }
+
+        [UnityTest]
+        public IEnumerator NoPlate()
+        {
+            yield return Cast();
+            var d = FxCapture.Game.Director.Cine;
+            int n = 0;
+            while (d.Shot == null && n < 120) { n++; yield return null; }
+            Assert.IsNotNull(d.Shot);
+            // a hero with no painted -fx plate: a copy of the art entry without it, so the band still draws and the
+            // library asset is not touched; the ward falls back to the code-drawn moss oval
+            var src = d.Shot.art;
+            if (src != null)
+                d.Shot.art = new HeroArtLibrary.Entry { slug = src.slug, bg = src.bg, @char = src.@char, figure = src.figure, cutin = src.cutin, splash = src.splash, bust = src.bust, broken = src.broken };
+            yield return Until(0.98f); FxCapture.Shot("p9_h3_noplate");
+            Assert.Pass();
+        }
+    }
+}

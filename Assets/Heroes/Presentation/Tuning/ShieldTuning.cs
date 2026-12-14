@@ -1,151 +1,93 @@
-using System;
 using UnityEngine;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Look numbers of Abilities/Shield.cs (Thorne, Bark Ward). Defaults are the values the code used before part 8.
-    /// Timeline windows stay in code.</summary>
+    /// <summary>
+    /// Look numbers of Abilities/Shield.cs and ShieldSig.cs (Thorne Mossback, Bark Ward). Times are cutscene timeline
+    /// seconds (0.62 release, 0.9 impact, 1.2 end), positions are canvas pixels of the 1080 x 2400 design.
+    /// </summary>
     public sealed class ShieldTuning : TuningAsset
     {
-        /// <summary>One bark plate: where it locks on the card, its size and its angle.</summary>
-        [Serializable]
-        public sealed class PlateLook
-        {
-            [Tooltip("Canvas pixels from the card centre where the plate locks.")] public Vector2 at;
-            [Tooltip("Canvas pixels.")] public Vector2 size;
-            [Tooltip("Degrees at rest.")] public float rot;
-        }
-
         [Header("Colours")]
-        [Tooltip("Rune green from the art.")] public Color moss = new Color(0.56f, 0.86f, 0.25f);
-        public Color sap = new Color(0.86f, 1f, 0.55f);
-        public Color bark = new Color(0.36f, 0.24f, 0.13f);
-        public Color barkLit = new Color(0.55f, 0.39f, 0.22f);
-        [Tooltip("Vignette and impact frame colour (#173a20).")] public Color forest = new Color(0.09f, 0.23f, 0.12f);
-        [Tooltip("Dust colour of the shove.")] public Color dust = new Color(0.3f, 0.24f, 0.14f, 0.6f);
+        [Tooltip("Rune green: seams, rings, glows.")] public Color moss = new Color(0.56f, 0.86f, 0.25f);
+        [Tooltip("Pale sap green: hot flares and glints.")] public Color sap = new Color(0.86f, 1f, 0.55f);
+        [Tooltip("Bark plate body.")] public Color bark = new Color(0.36f, 0.24f, 0.13f);
+        [Tooltip("Lit bark: grain highlights, knots, the light line in a root.")] public Color barkLit = new Color(0.62f, 0.45f, 0.26f);
+        [Tooltip("Dark bark: grain lines and the root body.")] public Color barkDark = new Color(0.2f, 0.12f, 0.06f);
+        [Tooltip("Vignette and impact frame fill.")] public Color forest = new Color(0.09f, 0.23f, 0.12f);
+        [Tooltip("Solid leaves (not glowing).")] public Color leaf = new Color(0.56f, 0.83f, 0.35f);
+        [Tooltip("Dark side of the solid leaves.")] public Color leafDark = new Color(0.31f, 0.56f, 0.2f);
+        [Tooltip("The card's own shield outline colour (HUD, #bfe6ff): the after frame fades into it.")] public Color handOff = new Color(0.75f, 0.9f, 1f);
 
-        [Header("Landmarks on his image")]
-        [Tooltip("Local pixels on the 1000 x 1500 char image, centre origin.")] public Vector2 acorn = new Vector2(76, 86);
-        public Vector2 runeL = new Vector2(-280, 145);
-        public Vector2 runeR = new Vector2(423, 154);
+        [Header("Band landmarks (his char image, local px of the 1000 x 1500 rect, centre origin)")]
+        public Vector2 acorn = new Vector2(76, 86);
+        public Vector2 runeLeft = new Vector2(-280, 145);
+        public Vector2 runeRight = new Vector2(423, 154);
 
-        [Header("Kindle glows")]
-        public float runeSize = 220;
-        public float runeIntensity = 2.2f;
-        public float acornSize = 320;
-        public float acornIntensity = 3.2f;
-        [Tooltip("Canvas pixels added to every glow.")] public float kindleBase = 40;
-        [Tooltip("Throb amount of the glow.")] public float throb = 0.1f;
-        [Tooltip("Share of the colour blend towards sap.")] public float kindleBlend = 0.6f;
+        [Header("Roots (grow from under the card row up the card sides)")]
+        [Tooltip("Roots per card, half on each side.")] [Range(0, 8)] public int rootsPerCard = 4;
+        [Tooltip("Straight pieces per root; more is smoother.")] [Range(2, 12)] public int rootSegments = 6;
+        [Tooltip("Root width at the foot, canvas px.")] public float rootWidth = 40;
+        [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 14;
+        [Tooltip("Width of the soft green halo round a root, times the root width.")] public float rootHalo = 4f;
+        [Tooltip("Alpha of the halo.")] [Range(0, 1)] public float rootHaloAlpha = 0.5f;
+        [Tooltip("Canvas y of the root feet (under the bottom letterbox).")] public float rootFootY = -40;
+        [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 104;
+        [Tooltip("Lowest tip height, canvas px above the card bottom.")] public float rootTipLow = 260;
+        [Tooltip("Highest tip height, canvas px above the card bottom.")] public float rootTipHigh = 470;
+        [Tooltip("Canvas px the roots bow outward on the way up.")] public float rootBend = 80;
+        [Tooltip("Seconds a root takes to reach its tip.")] public float rootGrow = 0.2f;
+        [Tooltip("Seconds of delay per card away from Thorne.")] public float rootStagger = 0.03f;
+        [Tooltip("Size of the leaf on a root tip.")] public Vector2 rootLeaf = new Vector2(26, 46);
 
-        [Header("Leaf motes into the acorn")]
-        public int moteCount = 22;
-        public float moteInward = 300;
-        public float moteOrbit = 200;
-        public float moteSizeMin = 14;
-        public float moteSizeMax = 26;
-        public float moteLifeMin = 0.4f;
-        public float moteLifeMax = 0.5f;
+        [Header("Bark plates (ten per card, rise from below, lock round the card)")]
+        [Tooltip("First plate starts rising (timeline seconds).")] public float plateFrom = 0.64f;
+        [Tooltip("Seconds a plate takes to rise.")] public float plateRise = 0.18f;
+        [Tooltip("Seconds of delay per card away from Thorne.")] public float plateStagger = 0.025f;
+        [Tooltip("Before the lock the plates hover this much further out from the card centre (1.3 = 130%).")] public float plateSpread = 1.3f;
+        [Tooltip("Scale of every plate (1 = the code layout).")] public float plateScale = 1.1f;
+        [Tooltip("Canvas px of the moss rim on each plate's outer edge.")] public float plateMoss = 9;
+        [Tooltip("The caster's card locks at this timeline second (the impact is at 0.9).")] public float lockAt = 0.9f;
+        [Tooltip("Seconds of delay per card away from Thorne before it locks.")] public float lockStagger = 0.03f;
+        [Tooltip("Seconds the plates take to slam from hover to the card.")] public float lockSnap = 0.07f;
+        [Tooltip("Extra scale of a plate at the moment it locks.")] public float lockPunch = 0.18f;
+        [Tooltip("Seconds the white-hot lock glow takes to fade.")] public float hotFade = 0.22f;
+        [Tooltip("Roots and plates start to fade (timeline seconds).")] public float fadeFrom = 1.1f;
+        [Tooltip("Roots and plates are gone (timeline seconds).")] public float fadeTo = 1.28f;
 
-        [Header("Card frame pulse")]
-        public float pulseLife = 0.35f;
-        public float pulseIntensity = 2.2f;
-        public float pulseThick = 6;
-        public float pulseGlow = 0.4f;
+        [Header("Lock burst on each card")]
+        [Tooltip("Solid leaves thrown out when a card locks.")] public int lockLeaves = 12;
+        [Tooltip("Glowing leaves drifting up when a card locks.")] public int lockGlowLeaves = 8;
+        [Tooltip("Bark chips thrown out when a card locks.")] public int lockChips = 8;
+        [Tooltip("Largest ring radius on Thorne's card; other cards get 75% of it.")] public float lockRing = 340;
 
-        [Header("Shove shockwave")]
-        [Tooltip("Canvas pixels below the caster card.")] public Vector2 footOffset = new Vector2(0, -200);
-        public float ringR0 = 40;
-        public float ringR1 = 620;
-        public float ringLife = 0.4f;
-        public float ringIntensity = 2.5f;
-        public float ringAspect = 0.22f;
-        public float glowSize = 320;
-        public float glowLife = 0.22f;
-        public float glowIntensity = 3f;
-        public int dustCount = 6;
-        public float dustRadius = 80;
-        public float dustSizeMin = 60;
-        public float dustSizeMax = 110;
-        public float dustLifeMin = 0.4f;
-        public float dustLifeMax = 0.6f;
+        [Header("Ward plate (the painted -fx bark ring over the whole card row)")]
+        [Tooltip("Width x height of the plate before its 90 degree turn, canvas px (so x is the height on screen).")] public Vector2 wardSize = new Vector2(760, 1300);
+        [Tooltip("Plate centre from the card row centre (540, 325), canvas px; puts the painted hole over the cards.")] public Vector2 wardOffset = new Vector2(40, 22);
+        [Tooltip("Turn of the plate in degrees; 90 lays the tall plate along the row.")] public float wardTurn = 90;
+        [Tooltip("The plate starts closing in (timeline seconds).")] public float wardIn = 0.78f;
+        [Tooltip("Scale the plate closes in from.")] public float wardFrom = 1.5f;
+        [Tooltip("Alpha of the plate while it closes in, before the slam.")] [Range(0, 1)] public float wardGhost = 0.55f;
+        [Tooltip("Strength of the white-hot copy at the slam.")] public float wardHot = 0.9f;
+        [Tooltip("The plate starts bursting outward and fading (timeline seconds).")] public float wardOutFrom = 0.99f;
+        [Tooltip("The plate is gone (timeline seconds).")] public float wardOutTo = 1.12f;
+        [Tooltip("Extra scale as it bursts outward.")] public float wardBurst = 0.1f;
+        [Tooltip("Size of the code-drawn moss oval round the card row: an arch over the cards with its sides at the screen edges (stands alone with no painted plate).")] public Vector2 wardRing = new Vector2(1450, 740);
 
-        [Header("Bark plates")]
-        public PlateLook[] plates =
-        {
-            new PlateLook { at = new Vector2(-98, -158), size = new Vector2(46, 165), rot = -4 },
-            new PlateLook { at = new Vector2(-102, 4), size = new Vector2(50, 165), rot = 3 },
-            new PlateLook { at = new Vector2(-98, 164), size = new Vector2(46, 155), rot = -2 },
-            new PlateLook { at = new Vector2(98, -158), size = new Vector2(46, 165), rot = 4 },
-            new PlateLook { at = new Vector2(102, 4), size = new Vector2(50, 165), rot = -3 },
-            new PlateLook { at = new Vector2(98, 164), size = new Vector2(46, 155), rot = 2 },
-            new PlateLook { at = new Vector2(-48, 238), size = new Vector2(106, 40), rot = 2 },
-            new PlateLook { at = new Vector2(48, 238), size = new Vector2(106, 40), rot = -3 },
-            new PlateLook { at = new Vector2(-48, -238), size = new Vector2(106, 44), rot = -2 },
-            new PlateLook { at = new Vector2(48, -238), size = new Vector2(106, 44), rot = 3 },
-        };
-        [Tooltip("Plates start this far sideways, as a multiple of their lock x.")] public float startSpreadX = 1.6f;
-        [Tooltip("Canvas pixels below the card the plates start.")] public float startBelow = 330;
-        [Tooltip("Extra canvas pixels below, per row step of three.")] public float startRowStep = 40;
-        [Tooltip("Degrees of spin the plates lose while rising.")] public float spin = 70;
-        public float startScale = 0.6f;
-        public float punch = 0.18f;
-        public float grainWidth = 0.4f;
-        public float grainHeight = 0.8f;
-        public float seamScale = 1.5f;
-        public float seamIntensity = 2.2f;
-        public float leafSize = 26;
-        public float leafIntensity = 2f;
-        public float bodyAlpha = 0.95f;
-        public float grainAlpha = 0.7f;
-        public float seamBase = 0.35f;
-        public float leafBase = 0.4f;
+        [Header("Thrown bark slab (the small hit on the boss)")]
+        [Tooltip("Slab size, canvas px (long side first).")] public Vector2 slabSize = new Vector2(190, 74);
+        [Tooltip("The slab leaves Thorne's card (timeline seconds); it lands on the impact.")] public float slabFrom = 0.64f;
+        [Tooltip("Canvas px the flight bows sideways.")] public float slabArc = 260;
+        [Tooltip("Degrees the slab turns in flight.")] public float slabSpin = 540;
+        [Tooltip("Extra scale it gains by the time it reaches the boss.")] public float slabGrow = 0.7f;
+        [Tooltip("Length and width of the green streak behind it.")] public Vector2 slabTrail = new Vector2(300, 80);
+        [Tooltip("Timeline seconds between crumbs of leaves and bark dropped in flight.")] public float slabCrumbEvery = 0.035f;
+        [Tooltip("Bark shards when it breaks on the boss.")] public int bossChips = 18;
+        [Tooltip("Leaves when it breaks on the boss.")] public int bossLeaves = 16;
 
-        [Header("Boss shove")]
-        public float bossGlowSize = 560;
-        public float bossGlowLife = 0.3f;
-        public float bossGlowIntensity = 3f;
-        public float bossRingR0 = 50;
-        public float bossRingR1 = 460;
-        public float bossRingLife = 0.38f;
-        public float bossRingIntensity = 3f;
-        public Vector2 lowRingOffset = new Vector2(0, -160);
-        public float lowRingR1 = 560;
-        public float lowRingLife = 0.4f;
-        public float lowRingIntensity = 2.5f;
-        public float lowRingAspect = 0.3f;
-        public int chipCount = 10;
-        public int leafCount = 14;
-        public float leafRadius = 120;
-        public float leafSpin = 360;
-        public float leafSizeMin = 14;
-        public float leafSizeMax = 24;
-        public float leafLifeMin = 0.5f;
-        public float leafLifeMax = 0.8f;
-
-        [Header("Ward lock on each card")]
-        public float lockFrameLife = 0.4f;
-        public float lockFrameIntensity = 3f;
-        public float lockFrameThick = 10;
-        public float lockGlowSize = 360;
-        public float lockGlowLife = 0.35f;
-        public float lockGlowIntensity = 1.8f;
-        public float lockGlowPeak = 0.15f;
-        public int glintCount = 4;
-        public float glintRadius = 150;
-        public float glintSpeedMax = 40;
-        public float glintSizeMin = 34;
-        public float glintSizeMax = 54;
-        public int sparkCount = 10;
-        public float sparkSpeedMin = 200;
-        public float sparkSpeedMax = 500;
-        public float sparkGravity = 500;
-        public float sparkSpin = 540;
-        public float sparkRadius = 90;
-        public float sparkIntensity = 2f;
-        public float sparkSizeMin = 14;
-        public float sparkSizeMax = 22;
-        public float cardGlow = 0.5f;
-        public float flashAlpha = 0.15f;
+        [Header("After frame (bridges the plates to the card's shield outline)")]
+        [Tooltip("Timeline second it appears, as the plates fade.")] public float afterAt = 1.12f;
+        [Tooltip("Real seconds it stays; it outlives the cutscene.")] public float afterLife = 0.8f;
+        [Tooltip("Line width, canvas px.")] public float afterThick = 6;
     }
 }
