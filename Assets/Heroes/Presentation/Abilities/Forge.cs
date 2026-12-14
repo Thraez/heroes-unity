@@ -107,7 +107,7 @@ namespace Heroes.Presentation.Abilities
         {
             // the boss: a heavy gold impact frame (storyboard IF 2), the rest of the weight lands on the anvil
             var at = s.Boss;
-            Fx.ImpactFrame(GoldFill, at, WhiteGold, s.BossTargets, 2, false, 0.85f);
+            Fx.ImpactFrame(GoldFill, at, WhiteGold, s.BossTargets, 2, false, 0.85f, kit: true);
             Fx.Glow(FxLayer.Impact, at, Gold, 460, 0.3f, 2.6f);
             Fx.Ring(FxLayer.Impact, at, Gold, 40, 360, 0.35f, 2.6f);
             var bs = Fx.Sparks(WhiteGold, Gold); bs.count = 14; Fx.Emit(FxLayer.Impact, at, bs);

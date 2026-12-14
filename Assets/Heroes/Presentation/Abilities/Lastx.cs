@@ -100,7 +100,7 @@ namespace Heroes.Presentation.Abilities
             var at = s.Boss;
             var dir = new Vector2(Mathf.Cos(CutAngle * Mathf.Deg2Rad), Mathf.Sin(CutAngle * Mathf.Deg2Rad));
 
-            Fx.ImpactFrame(Plum, at, Lilac, s.BossTargets, miss > 0.4f ? 3 : 2, miss > 0.6f);
+            Fx.ImpactFrame(Plum, at, Lilac, s.BossTargets, miss > 0.4f ? 3 : 2, miss > 0.6f, kit: true);
             s.S.Shake(4 + Mathf.RoundToInt(2 * miss), dir);
             s.S.HitStop(miss > 0.5f ? 3 : 2);
             s.S.Punch(at, 1.0f + 0.6f * miss);

@@ -51,16 +51,23 @@ boss attacks; the designer tools above. Not gaps: the finisher hold (the HTML le
 deferral (already waits for the cutscene). Decisions taken: OS reduced motion is dropped (the in-game setting stays),
 and Unity remembers team, boss, mode and contracts where the HTML forgets them.
 
+Closed in part 8 polish (14 Dec, `docs/part8/polish-list.md`, all Must and Should rows except W3, which had none):
+mega warning waits for the attack's beat, segmented mega ring in the boss colour with cracks, doubled mega brackets,
+piece chip, marker drops on a break, Cinder's single aim line, smaller Rime frost and Cinder Wildfire glows, shorter
+Hollow Crush overlay, cutscene focus on the cards for shields and heals, a boss bar inside the letterbox, name card
+numbers, finisher-style big numbers, coloured small hits, total and chain moved off the boss line, thin big rings, short
+impact frame wedges, blast plus, spike boom on the struck card, shell halves, piece place flight, gems clipped to the
+board, sawtooth spike frame, a shorter boss HP bar clear of pause, a pill behind the boss line, and Lab previews from
+boss select (a quiet stand-in fight). Parity sections 1 to 3 were re-audited.
+
 Still open:
-- **Hero busts**: 12 of 17 heroes have no bust (they show an initial). Art work: ChatGPT sessions, prompts in
-  `docs/rare-heroes-chatgpt-messages.md`.
-- **Hard-coded numbers**: layout, cutscene and boss-view values (about 380 `Vector2`, 330 `new Color(`, 130 hex
-  strings) are still in code, not assets.
-- **Effects polish**: not yet judged by screenshot against the HTML.
-- **Unused art slots**: `-fx` and `-splash` on Rime, Veil and Cinder; `BossAsset` rim is read by no view.
-- **Lab previews** only work mid-fight; from the menus the buttons do nothing.
+- **Hero busts**: 12 of 17 heroes have no bust (they show an initial). The user (14 Dec) wants the art we have for now;
+  bust prompts are in `docs/hero-art-chatgpt-messages.md`.
+- **Hard-coded numbers**: layout, cutscene and boss-view values are still in code. Part 8 `migrate` moves them into
+  `Resources/Tuning/` assets (framework: `Presentation/Tuning/TuningAsset.cs`, `docs/part8/tuning-pattern.md`).
+- **Polish rows tiered Later** (E17 to E19, S14 to S18): piece clear effects, team-up rings, pinned burn and hex marks,
+  the unused `-fx` images, the doubled bust in boss info, and real star glyphs on results (needs a font in the Editor).
 - **Debug only**: `?fxslow`, `?fxdebug` have no Unity version.
-- **Parity checklist**: sections 1 to 3 still carry 13 Dec status on rows that parts 5 and 6 built; re-audit them.
 
 ## Waiting on the user
 
@@ -69,5 +76,5 @@ Still open:
 
 ## Next
 
-Part 8: art for the 12 busts, moving the hard-coded numbers into assets one file at a time (checked by screenshot),
-effects polish, the unused art slots, previews that work from the menus.
+Part 8 `migrate`: numbers into tuning assets one file at a time, checked against the polish screenshots in
+`_run/p8/polish/`, then the final designer guide and README. Runs on the user's go.

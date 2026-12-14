@@ -105,7 +105,7 @@ namespace Heroes.Presentation.Abilities
         {
             // the boss: a gold-fill shield bash, light
             var at = s.Boss;
-            Fx.ImpactFrame(GoldFill, at, SunWhite, s.BossTargets, 1);
+            Fx.ImpactFrame(GoldFill, at, SunWhite, s.BossTargets, 1, kit: true);
             s.S.HitStop(1); s.S.PostPulse(0.6f);
             Fx.Glow(FxLayer.Impact, at, Sun, 520, 0.3f, 3f);
             Fx.Ring(FxLayer.Impact, at, SunWhite, 50, 420, 0.35f, 3f);

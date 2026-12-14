@@ -98,7 +98,7 @@ namespace Heroes.Presentation.Abilities
         public override void Impact(CineShot s, GameEvent sp)
         {
             var at = s.Boss; var sky = Sky(s);
-            Fx.ImpactFrame(s.shadow, at, Dusk, s.BossTargets, 1);
+            Fx.ImpactFrame(s.shadow, at, Dusk, s.BossTargets, 1, kit: true);
             s.S.Shake(4, Vector2.down);
             s.S.HitStop(2);
             s.S.Punch(at, 0.7f);

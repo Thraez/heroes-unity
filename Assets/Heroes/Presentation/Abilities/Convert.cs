@@ -110,7 +110,7 @@ namespace Heroes.Presentation.Abilities
         {
             if (arrow != null && arrow.Alive) Object.Destroy(arrow.go);
             var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, Leaf, s.BossTargets, 1);
+            Fx.ImpactFrame(s.shadow, at, Leaf, s.BossTargets, 1, kit: true);
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
             s.S.PostPulse(0.7f);

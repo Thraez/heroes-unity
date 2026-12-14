@@ -78,7 +78,7 @@ namespace Heroes.Presentation.Abilities
         {
             if (needle != null && needle.Alive) Object.Destroy(needle.go);
             var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, Water, s.BossTargets, 1);
+            Fx.ImpactFrame(s.shadow, at, Water, s.BossTargets, 1, kit: true);
             s.S.Shake(5, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(at, 0.9f);

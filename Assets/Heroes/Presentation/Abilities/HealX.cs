@@ -96,7 +96,7 @@ namespace Heroes.Presentation.Abilities
 
             // a light Tide hit on the boss: blue fill frame of one beat, a splash ring and spray
             var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, Foam, s.BossTargets, 1, false, 0.6f);
+            Fx.ImpactFrame(s.shadow, at, Foam, s.BossTargets, 1, false, 0.6f, kit: true);
             s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.5f);
             Fx.Glow(FxLayer.Impact, at, Foam, 520, 0.28f, 3f);
             Fx.Ring(FxLayer.Impact, at, Sea, 40, 360, 0.35f, 2.5f);

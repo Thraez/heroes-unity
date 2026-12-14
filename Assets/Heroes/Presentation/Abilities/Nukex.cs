@@ -106,7 +106,7 @@ namespace Heroes.Presentation.Abilities
             float w = Mathf.Clamp01(n / 10f);   // 0 thin .. 1 flooded
             var at = s.Boss;
 
-            Fx.ImpactFrame(s.shadow, at, Crest, s.BossTargets, n >= 6 ? 2 : 1);
+            Fx.ImpactFrame(s.shadow, at, Crest, s.BossTargets, n >= 6 ? 2 : 1, kit: true);
             s.S.Shake(n >= 8 ? 6 : n >= 4 ? 5 : 4, Vector2.down);
             s.S.HitStop(n >= 8 ? 3 : 2);
             s.S.Punch(at, 0.8f + 0.6f * w);

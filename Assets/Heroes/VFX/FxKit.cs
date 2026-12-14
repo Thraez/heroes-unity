@@ -70,7 +70,8 @@ namespace Heroes.VFX
             int w = 128, h = 128;
             if (s == FxShape.Streak || s == FxShape.Spark || s == FxShape.Slash) { w = 256; h = 64; }
             if (s == FxShape.Wedge) { w = 256; h = 32; }
-            if (s == FxShape.Glow || s == FxShape.Ring || s == FxShape.RingThin) { w = h = 256; }
+            if (s == FxShape.Glow || s == FxShape.Ring) { w = h = 256; }
+            if (s == FxShape.RingThin) { w = h = 512; }
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "fx_" + s, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[w * h];
             var rng = new System.Random(1234 + (int)s);
@@ -95,7 +96,7 @@ namespace Heroes.VFX
                 case FxShape.Dot: return Mathf.SmoothStep(1, 0, Mathf.Clamp01((r - 0.55f) / 0.45f));
                 case FxShape.Glow: { float g = Mathf.Clamp01(1 - r); return g * g * g; }
                 case FxShape.Ring: return Band(r, 0.82f, 0.1f);
-                case FxShape.RingThin: return Band(r, 0.9f, 0.035f);
+                case FxShape.RingThin: return Band(r, 0.94f, 0.008f, 0.016f);   // a line, so a 500 px ring stays about 12 px wide
                 case FxShape.Streak:
                     {   // tapered wedge, fat at the left (root), point at the right (tip)
                         float t = (u + 1) / 2, half = 0.9f * (1 - t) * Mathf.SmoothStep(0, 1, t * 8);
@@ -156,7 +157,7 @@ namespace Heroes.VFX
             return 0;
         }
 
-        static float Band(float r, float mid, float half) => Mathf.SmoothStep(1, 0, Mathf.Clamp01((Mathf.Abs(r - mid) - half) / 0.05f));
+        static float Band(float r, float mid, float half, float soft = 0.05f) => Mathf.SmoothStep(1, 0, Mathf.Clamp01((Mathf.Abs(r - mid) - half) / soft));
 
         static bool Inside(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
         {

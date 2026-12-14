@@ -124,7 +124,7 @@ namespace Heroes.Presentation.Abilities
         {
             // the boss: a forest-fill forearm shove, light
             var at = s.Boss;
-            Fx.ImpactFrame(Forest, at, Sap, s.BossTargets, 1);
+            Fx.ImpactFrame(Forest, at, Sap, s.BossTargets, 1, kit: true);
             s.S.Shake(3, Vector2.up); s.S.HitStop(1); s.S.Punch(at, 0.6f); s.S.PostPulse(0.6f);
             Fx.Glow(FxLayer.Impact, at, Sap, 560, 0.3f, 3f);
             Fx.Ring(FxLayer.Impact, at, Moss, 50, 460, 0.38f, 3f);

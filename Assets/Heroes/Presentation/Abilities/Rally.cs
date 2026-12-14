@@ -94,7 +94,7 @@ namespace Heroes.Presentation.Abilities
             foreach (var b in streams) if (b != null && b.Alive) Object.Destroy(b.go);
             // the boss: a light clod hit
             var at = s.Boss;
-            Fx.ImpactFrame(new Color(0.09f, 0.23f, 0.12f), at, Spring, s.BossTargets, 1, false, 0.6f);
+            Fx.ImpactFrame(new Color(0.09f, 0.23f, 0.12f), at, Spring, s.BossTargets, 1, false, 0.6f, kit: true);
             s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.5f);
             Fx.Glow(FxLayer.Impact, at, Spring, 420, 0.25f, 2.8f);
             Fx.Ring(FxLayer.Impact, at, Leaf, 40, 320, 0.3f, 2.5f);

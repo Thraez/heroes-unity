@@ -106,7 +106,7 @@ namespace Heroes.Presentation
         public override void Impact(CineShot s, GameEvent sp)
         {
             if (bolt != null && bolt.Alive) UnityEngine.Object.Destroy(bolt.go);
-            Fx.ImpactFrame(s.shadow, s.Boss, s.glow, s.BossTargets, 2);
+            Fx.ImpactFrame(s.shadow, s.Boss, s.glow, s.BossTargets, 2, kit: true);
             Fx.Ring(FxLayer.Impact, s.Boss, s.glow, 40, 360, 0.35f, 3f);
             Fx.Emit(FxLayer.Impact, s.Boss, Fx.Sparks(s.core, s.glow));
             s.S.Shake(4, Vector2.up); s.S.HitStop(2); s.S.PostPulse(0.7f);
@@ -418,7 +418,7 @@ namespace Heroes.Presentation
         {
             if (max <= 0) return;
             const float W = 1000, H = 36; const float X = 40;
-            float y = S.size.y - 60;
+            float y = S.size.y - 190;   // inside the visible part of the top letterbox, which can run past the screen top on tall views
             float dur = s.full ? 0.45f : 0.14f;
             float elapsed = 0;
             float Frac(double v) => (float)Math.Max(0, Math.Min(1, v / max));

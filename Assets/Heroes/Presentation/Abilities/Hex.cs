@@ -84,7 +84,7 @@ namespace Heroes.Presentation.Abilities
             if (thrown != null && thrown.Alive) Object.Destroy(thrown.go);
             var at = s.Boss;
             var mark = at + Flank;
-            Fx.ImpactFrame(s.shadow, mark, Lilac, s.BossTargets, 1);
+            Fx.ImpactFrame(s.shadow, mark, Lilac, s.BossTargets, 1, kit: true);
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(mark, 0.7f);

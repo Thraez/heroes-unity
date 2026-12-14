@@ -124,7 +124,7 @@ namespace Heroes.Presentation.Abilities
             var at = s.Boss;
             // time stops: white pop, a gold beat on the boss, then the boss holds as a pale frozen silhouette
             Fx.Flash(Pale, 0.3f, 0.12f);
-            Fx.ImpactFrame(new Color(0.29f, 0.2f, 0.06f), at, Pale, s.BossTargets, 1, false, 0.6f);
+            Fx.ImpactFrame(new Color(0.29f, 0.2f, 0.06f), at, Pale, s.BossTargets, 1, false, 0.6f, kit: true);
             s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.6f);
             Fx.Ring(FxLayer.Impact, at, Pale, 50, 420, 0.35f, 3f, true);
             Fx.Glow(FxLayer.Impact, at, Gold, 480, 0.3f, 2.5f);

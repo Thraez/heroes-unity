@@ -101,7 +101,7 @@ namespace Heroes.Presentation.Abilities
         {
             if (ember != null && ember.Alive) Object.Destroy(ember.go);
             var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, Ember, s.BossTargets, 1);
+            Fx.ImpactFrame(s.shadow, at, Ember, s.BossTargets, 1, kit: true);
             s.S.Shake(5, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(at, 1.0f);

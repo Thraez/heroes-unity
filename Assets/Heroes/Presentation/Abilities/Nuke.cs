@@ -67,7 +67,7 @@ namespace Heroes.Presentation.Abilities
         {
             if (bolt != null && bolt.Alive) Object.Destroy(bolt.go);
             var at = s.Boss;
-            Fx.ImpactFrame(Oxblood, at, WhiteHot, s.BossTargets, 2);
+            Fx.ImpactFrame(Oxblood, at, WhiteHot, s.BossTargets, 2, kit: true);
             s.S.Shake(6, Vector2.up);
             s.S.HitStop(3);
             s.S.Punch(at, 1.4f);

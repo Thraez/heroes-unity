@@ -469,7 +469,7 @@ namespace Heroes.Presentation
             megaRoot = (RectTransform)go.transform; megaRoot.SetParent(S.Layer(FxLayer.BoardFx), false);
             megaRoot.anchorMin = megaRoot.anchorMax = Vector2.zero; megaRoot.anchoredPosition = HeroesFx.BossHome;
             ringRoot = NewRoot("ring"); crackRoot = NewRoot("cracks");
-            ringTrack = new LinePool(ringRoot, FxMat.Add(2f)); ringFill = new LinePool(ringRoot, FxMat.Add(2.5f)); ringCore = new LinePool(ringRoot, FxMat.Add(3f));
+            ringTrack = new LinePool(ringRoot, FxMat.Alpha()); ringFill = new LinePool(ringRoot, FxMat.Alpha()); ringCore = new LinePool(ringRoot, FxMat.Add(1.5f));   // plain blend so the ring reads in the boss accent, not washed to white
             crackDark = new LinePool(crackRoot, FxMat.Alpha()); crackWhite = new LinePool(crackRoot, FxMat.Alpha());
             dots = new Image[8];
             for (int i = 0; i < dots.Length; i++)

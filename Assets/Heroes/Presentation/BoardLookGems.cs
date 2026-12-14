@@ -215,8 +215,10 @@ namespace Heroes.Presentation
                 col = Color.Lerp(col, fire, Mathf.Clamp01(0.75f + k));
             }
             // a white plus, the shape of the row and column the blast clears (HTML 2241-2243)
-            float rays = Mathf.Max(Mathf.Clamp01(1 - Mathf.Abs(q.x) / 0.05f), Mathf.Clamp01(1 - Mathf.Abs(q.y) / 0.05f)) * Mathf.Clamp01(1 - r / 0.7f) * (r > 0.33f ? 1 : 0);
-            return Color.Lerp(col, Color.white, 0.9f * rays);
+            // a dark edge first so the white arms read on the yellow and orange gems
+            float d = Mathf.Min(Mathf.Abs(q.x), Mathf.Abs(q.y)), len = r > 0.33f ? Mathf.Clamp01((0.78f - r) / 0.2f) : 0;
+            col = Color.Lerp(col, new Color(0.13f, 0.06f, 0.04f), 0.75f * Mathf.Clamp01((0.075f - d) / 0.015f) * len);
+            return Color.Lerp(col, Color.white, Mathf.Clamp01((0.045f - d) / 0.015f) * len);
         }
 
         /// <summary>The prism's colour pip: a lit disc of colour c in a dark ring, big enough to read at cell size.</summary>

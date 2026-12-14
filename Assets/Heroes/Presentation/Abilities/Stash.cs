@@ -63,7 +63,7 @@ namespace Heroes.Presentation.Abilities
         {
             if (quill != null && quill.Alive) Object.Destroy(quill.go);
             var at = s.Boss + new Vector2(30, -20);
-            Fx.ImpactFrame(s.shadow, at, Dusk, s.BossTargets, 1);
+            Fx.ImpactFrame(s.shadow, at, Dusk, s.BossTargets, 1, kit: true);
             s.S.Shake(3, Vector2.up);
             s.S.HitStop(1);
             s.S.PostPulse(0.5f);

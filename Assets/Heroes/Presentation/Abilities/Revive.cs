@@ -126,7 +126,7 @@ namespace Heroes.Presentation.Abilities
             foreach (var b in sparks) if (b != null && b.Alive) Object.Destroy(b.go);
             // the boss: cinders, light
             var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, Flame, s.BossTargets, 1, false, 0.7f);
+            Fx.ImpactFrame(s.shadow, at, Flame, s.BossTargets, 1, false, 0.7f, kit: true);
             s.S.Shake(3, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.7f);
             Fx.Glow(FxLayer.Impact, at, Flame, 520, 0.3f, 3f);
             Fx.Ring(FxLayer.Impact, at, Ember, 40, 380, 0.35f, 3f);
