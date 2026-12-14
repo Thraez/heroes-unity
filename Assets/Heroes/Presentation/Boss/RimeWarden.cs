@@ -47,23 +47,6 @@ namespace Heroes.Presentation.Bosses
         // normalized image points (u from the left, v from the bottom) read off the art: the visor eyes, the crown tip, the
         // clasped hands and the sword blade that hangs point down in front. The break pose kneels, so it has its own feet
         // row and landmarks.
-        const float ArtW = 400, ArtH = 600;
-        const float FigFeetV = 0.0143f, BrkFeetV = 0.0677f;                  // lowest solid row: 1514 and 1432 of 1536
-        static readonly Vector2 FigEyeUV = new Vector2(0.502f, 0.796f);      // between the eyes, px (514, 314)
-        static readonly Vector2 FigCrownUV = new Vector2(0.502f, 0.984f);    // tallest crown spike, px (514, 24)
-        static readonly Vector2 FigHandsUV = new Vector2(0.502f, 0.661f);    // clasped hands on the hilt, px (514, 520)
-        static readonly Vector2 FigBladeUV = new Vector2(0.502f, 0.349f);    // middle of the hanging blade, px (514, 1000)
-        static readonly Vector2 BrkEyeUV = new Vector2(0.547f, 0.618f);      // eyes in the kneeling pose, px (560, 586)
-        static readonly Vector2 BrkCrownUV = new Vector2(0.479f, 0.941f);    // the lifted crown spike, px (490, 90)
-        static readonly Vector2 BrkHandsUV = new Vector2(0.270f, 0.518f);    // fist on the short broken blade, px (276, 740)
-        static readonly Vector2 BrkBladeUV = new Vector2(0.254f, 0.414f);    // the broken blade, px (260, 900)
-        // five crown spike tips (u, v) read off the standing figure, left to right
-        static readonly Vector2[] FigCrownTipsUV = { new Vector2(0.375f, 0.874f), new Vector2(0.434f, 0.902f), new Vector2(0.502f, 0.984f), new Vector2(0.572f, 0.902f), new Vector2(0.631f, 0.874f) };
-        /// <summary>Multiply tint for the -bg backdrop: the painting is brighter than the fight wants.</summary>
-        static readonly Color BgTint = new Color(0.50f, 0.56f, 0.72f, 1f);
-        /// <summary>Seconds the -break pose stays after a mega break.</summary>
-        const float BreakHold = 1.6f;
-
         HeroArtLibrary.Entry art; bool painted, showBroken; float brokenUntil = -1;
         RectTransform holder; Image figure, brokenImg, artFlash, handGlow; RawImage bgImg;
         Vector2 eyeAt = HelmAt, crownAt = new Vector2(0, 240), handsAt, bladeAt;
@@ -72,13 +55,14 @@ namespace Heroes.Presentation.Bosses
 
         protected override void Build()
         {
+            var k = Tuning<RimeWardenTuning>.I;
             if (cloakSp == null) Paint();
             art = UseArt ? HeroArtLibrary.BossArt(BossName) : null;
             painted = art != null && art.figure != null;
             if (painted)
             {
-                SetLandmarks(false);
-                if (art.bg != null) BuildBg();
+                SetLandmarks(false, k);
+                if (art.bg != null) BuildBg(k);
             }
             Part("Aura", FxTex.Get(FxShape.Glow), new Vector2(0, 10), new Vector2(780, 660), null, FxMat.Add(1.3f), null, Fx.Hdr(IceDeep, 0.6f));
             Part("Shadow", FxTex.Get(FxShape.Glow), new Vector2(0, -272), new Vector2(520, 90), null, FxMat.Alpha(), null, new Color(0, 0, 0, 0.7f));
@@ -98,20 +82,20 @@ namespace Heroes.Presentation.Bosses
                 holder = (RectTransform)hg.transform; holder.SetParent(body, false);
                 holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0f); holder.pivot = new Vector2(0.5f, 0f);
                 holder.sizeDelta = Vector2.zero; holder.anchoredPosition = Vector2.zero;
-                figure = Part("Figure", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, FigFeetV), null, holder);
+                figure = Part("Figure", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.figFeetV), null, holder);
                 if (art.broken != null)
                 {
-                    brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, BrkFeetV), null, holder);
+                    brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.brkFeetV), null, holder);
                     brokenImg.enabled = false;
                 }
-                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, FigFeetV), FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
+                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.figFeetV), FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
             }
             var cloak = Part("Cloak", cloakSp, new Vector2(0, -40), new Vector2(360, 480));
             cloakFlash = Part("CloakFlash", cloakSp, new Vector2(0, -40), new Vector2(360, 480), null, FxMat.Silhouette(2f), null, new Color(1, 1, 1, 0));
             seam = painted
-                ? PartP("Seam", FxTex.Get(FxShape.Glow), bladeAt, new Vector2(46, 360), FxMat.Add(2.6f), Fx.Hdr(Glacier, 0.8f))
+                ? PartP("Seam", FxTex.Get(FxShape.Glow), bladeAt, k.seamSize, FxMat.Add(2.6f), Fx.Hdr(Glacier, 0.8f))
                 : Part("Seam", FxTex.Get(FxShape.Glow), SeamAt, new Vector2(70, 360), null, FxMat.Add(2.6f), null, Fx.Hdr(Glacier, 0.8f));
-            if (painted) handGlow = PartP("HandGlow", FxTex.Get(FxShape.Glow), handsAt, new Vector2(120, 120), FxMat.Add(3f), Fx.Hdr(Frost, 0));
+            if (painted) handGlow = PartP("HandGlow", FxTex.Get(FxShape.Glow), handsAt, k.handGlowSize, FxMat.Add(3f), Fx.Hdr(Frost, 0));
 
             var blade = Part("Blade", bladeSp, Shoulder, new Vector2(110, 440), new Vector2(0.5f, 0.92f));
             bladeRt = blade.rectTransform;
@@ -129,9 +113,9 @@ namespace Heroes.Presentation.Bosses
             if (painted)
             {
                 // the painted visor already glows, so the eye lights are small and sit on its two eyes
-                eyeBaseL = eyeAt + new Vector2(-11, 0) + new Vector2(0, Size / 2); eyeBaseR = eyeAt + new Vector2(11, 0) + new Vector2(0, Size / 2);
-                eyeL = Part("EyeL", FxTex.Get(FxShape.Glow), eyeBaseL, new Vector2(44, 26), null, FxMat.Add(3.2f), holder, Fx.Hdr(Frost, 1));
-                eyeR = Part("EyeR", FxTex.Get(FxShape.Glow), eyeBaseR, new Vector2(44, 26), null, FxMat.Add(3.2f), holder, Fx.Hdr(Frost, 1));
+                eyeBaseL = eyeAt + new Vector2(-k.eyeSpread, 0) + new Vector2(0, Size / 2); eyeBaseR = eyeAt + new Vector2(k.eyeSpread, 0) + new Vector2(0, Size / 2);
+                eyeL = Part("EyeL", FxTex.Get(FxShape.Glow), eyeBaseL, k.eyeSize, null, FxMat.Add(3.2f), holder, Fx.Hdr(Frost, 1));
+                eyeR = Part("EyeR", FxTex.Get(FxShape.Glow), eyeBaseR, k.eyeSize, null, FxMat.Add(3.2f), holder, Fx.Hdr(Frost, 1));
                 Targets = new[] { figure.rectTransform };
                 cloak.enabled = cloakFlash.enabled = false; blade.enabled = bladeFlash.enabled = false; helm.enabled = helmFlash.enabled = false;
                 foreach (var c in crown) c.enabled = false;
@@ -152,7 +136,7 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>Body px (from the body centre) of a normalized point on a painted pose whose feet row is <paramref name="feetV"/>.</summary>
-        Vector2 ArtAt(Vector2 uv, float feetV) => new Vector2((uv.x - 0.5f) * ArtW, -Size / 2 + (uv.y - feetV) * ArtH);
+        Vector2 ArtAt(Vector2 uv, float feetV, RimeWardenTuning k) => new Vector2((uv.x - 0.5f) * k.artW, -Size / 2 + (uv.y - feetV) * k.artH);
 
         /// <summary>A part at body px <paramref name="pos"/>: under the painted holder (so it leans with the figure) when the art is
         /// on, else straight under the body. Both place it the same way, from the body's bottom centre.</summary>
@@ -160,37 +144,37 @@ namespace Heroes.Presentation.Bosses
             => painted ? Part(name, sp, pos + new Vector2(0, Size / 2), size, null, mat, holder, col) : Part(name, sp, pos, size, null, mat, null, col);
 
         /// <summary>Reads the landmark set of the standing or the kneeling pose into the working positions.</summary>
-        void SetLandmarks(bool broken)
+        void SetLandmarks(bool broken, RimeWardenTuning k)
         {
-            float f = broken ? BrkFeetV : FigFeetV;
-            eyeAt = ArtAt(broken ? BrkEyeUV : FigEyeUV, f);
-            crownAt = ArtAt(broken ? BrkCrownUV : FigCrownUV, f);
-            handsAt = ArtAt(broken ? BrkHandsUV : FigHandsUV, f);
-            bladeAt = ArtAt(broken ? BrkBladeUV : FigBladeUV, f);
+            float f = broken ? k.brkFeetV : k.figFeetV;
+            eyeAt = ArtAt(broken ? k.brkEye : k.figEye, f, k);
+            crownAt = ArtAt(broken ? k.brkCrown : k.figCrown, f, k);
+            handsAt = ArtAt(broken ? k.brkHands : k.figHands, f, k);
+            bladeAt = ArtAt(broken ? k.brkBlade : k.figBlade, f, k);
             for (int i = 0; i < 5; i++)
             {
                 // the kneeling crown is bent and lower: spread the five tips around its lifted spike
-                crownTips[i] = broken ? crownAt + new Vector2((i - 2) * 26, -10 - 8 * Mathf.Abs(i - 2)) : ArtAt(FigCrownTipsUV[i], f);
+                crownTips[i] = broken ? crownAt + new Vector2((i - 2) * k.brkTipGap, -k.brkTipDrop - k.brkTipSag * Mathf.Abs(i - 2)) : ArtAt(k.figCrownTips[i], f, k);
             }
         }
 
         /// <summary>The -bg painting behind the boss, cropped to the boss panel (1000x700 play px centred 65 px above the boss
         /// centre) by uvRect, with the frozen lake at the boss's feet, and tinted darker.</summary>
-        void BuildBg()
+        void BuildBg(RimeWardenTuning k)
         {
             var go = new GameObject("Backdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             var rt = (RectTransform)go.transform; rt.SetParent(root, false); rt.SetAsFirstSibling();
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(1000, 700); rt.anchoredPosition = new Vector2(0, 65);
+            rt.sizeDelta = k.bgSize; rt.anchoredPosition = new Vector2(0, k.bgRise);
             bgImg = go.GetComponent<RawImage>(); bgImg.raycastTarget = false;
             var tex = art.bg.texture; var tr = art.bg.textureRect;
             bgImg.texture = tex;
             // 1000 px wide shows the whole width; 700 px tall is 717 of 1536 rows. Rows 330..1047 from the top: the cliffs and
             // aurora up top (the horizon sits near row 400), the ice floor at the bottom where the feet stand.
-            float h = 700f / (1000f * tr.height / tr.width);
-            float y0 = 1f - 1047f / 1536f;
+            float h = k.bgSize.y / (k.bgSize.x * tr.height / tr.width);
+            float y0 = 1f - k.bgBottomRow / k.bgRows;
             bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
-            bgImg.color = BgTint;
+            bgImg.color = k.bgTint;
         }
 
         /// <summary>Shows the break pose (or the standing figure) at once, moving the landmarks. Instant, so an impact frame taken
@@ -198,16 +182,17 @@ namespace Heroes.Presentation.Bosses
         void SetBroken(bool on)
         {
             if (!painted || brokenImg == null || showBroken == on) return;
+            var k = Tuning<RimeWardenTuning>.I;
             showBroken = on;
             figure.enabled = !on; brokenImg.enabled = on;
             artFlash.sprite = on ? art.broken : art.figure;
-            artFlash.rectTransform.pivot = new Vector2(0.5f, on ? BrkFeetV : FigFeetV);
+            artFlash.rectTransform.pivot = new Vector2(0.5f, on ? k.brkFeetV : k.figFeetV);
             Targets = new[] { (on ? brokenImg : figure).rectTransform };
-            SetLandmarks(on);
-            eyeBaseL = eyeAt + new Vector2(-11, 0) + new Vector2(0, Size / 2); eyeBaseR = eyeAt + new Vector2(11, 0) + new Vector2(0, Size / 2);
+            SetLandmarks(on, k);
+            eyeBaseL = eyeAt + new Vector2(-k.eyeSpread, 0) + new Vector2(0, Size / 2); eyeBaseR = eyeAt + new Vector2(k.eyeSpread, 0) + new Vector2(0, Size / 2);
             var off = new Vector2(0, Size / 2);
             seam.rectTransform.anchoredPosition = bladeAt + off;
-            seam.rectTransform.sizeDelta = on ? new Vector2(40, 150) : new Vector2(46, 360);
+            seam.rectTransform.sizeDelta = on ? k.seamSizeBroken : k.seamSize;
             handGlow.rectTransform.anchoredPosition = handsAt + off;
             flash = Mathf.Max(flash, 0.7f);   // a white pop hides the swap
         }
@@ -216,11 +201,12 @@ namespace Heroes.Presentation.Bosses
         /// pans a little, and closes, cropped (not squashed) by uvRect around the eyes. The mega name stamp draws over it.</summary>
         void PlayCutin()
         {
-            const float life = 0.6f, full = 300f, w = 1080f;
+            var k = Tuning<RimeWardenTuning>.I;
+            float life = k.cutinLife, full = k.cutinHeight, w = k.cutinWidth;
             var sp = art.cutin; var tex = sp.texture; var tr = sp.textureRect;
             float imgH = w * tr.height / tr.width;                 // 720 px tall at full width
-            const float eyeV = 1f - 410f / 1024f;                  // the bright eyes, from the bottom
-            var grp = S.Group(FxLayer.CineFront, new Vector2(540, Centre.y + 20), life, null, 0, true);
+            float eyeV = k.cutinEyeV;                              // the bright eyes, from the bottom
+            var grp = S.Group(FxLayer.CineFront, new Vector2(540, Centre.y + k.cutinRise), life, null, 0, true);
             var go = new GameObject("RimeCutin", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             var rt = (RectTransform)go.transform; rt.SetParent(grp.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = Vector2.zero;
@@ -240,18 +226,18 @@ namespace Heroes.Presentation.Bosses
             grp.tick = (it, p) =>
             {
                 float t = p * life;
-                float open = t < 0.08f ? Ease.OutCubic(t / 0.08f) : t > life - 0.12f ? 1 - Ease.InQuad((t - (life - 0.12f)) / 0.12f) : 1;
+                float open = t < k.cutinOpen ? Ease.OutCubic(t / k.cutinOpen) : t > life - k.cutinClose ? 1 - Ease.InQuad((t - (life - k.cutinClose)) / k.cutinClose) : 1;
                 float h = full * open;
                 rt.sizeDelta = new Vector2(w, h);
-                float uw = 0.92f, uh = h / imgH * uw, ux = 0.06f - 0.05f * p;   // slow pan to the left
+                float uw = k.cutinCropW, uh = h / imgH * uw, ux = k.cutinPanStart - k.cutinPan * p;   // slow pan to the left
                 float uy = Mathf.Clamp(eyeV - uh / 2, 0, 1 - uh);
                 ri.uvRect = new Rect((tr.x + ux * tr.width) / tex.width, (tr.y + uy * tr.height) / tex.height, uw * tr.width / tex.width, uh * tr.height / tex.height);
                 var edgeCol = Fx.Hdr(Color.Lerp(Frost, Color.white, 0.3f), open > 0.02f ? 0.9f : 0);
-                top.rectTransform.sizeDelta = bot.rectTransform.sizeDelta = new Vector2(w, 6);
+                top.rectTransform.sizeDelta = bot.rectTransform.sizeDelta = new Vector2(w, k.cutinEdge);
                 top.rectTransform.anchoredPosition = new Vector2(0, h / 2 + 3); bot.rectTransform.anchoredPosition = new Vector2(0, -h / 2 - 3);
                 top.color = bot.color = edgeCol;
                 prt.sizeDelta = new Vector2(w, h);
-                pim.color = Fx.Hdr(new Color(0.9f, 0.97f, 1f), 0.7f * (1 - Mathf.Clamp01(t / 0.12f)));
+                pim.color = Fx.Hdr(new Color(0.9f, 0.97f, 1f), k.cutinPopGlow * (1 - Mathf.Clamp01(t / k.cutinPopFade)));
             };
         }
 
@@ -380,6 +366,7 @@ namespace Heroes.Presentation.Bosses
 
         protected override void TickParts(float dt)
         {
+            var tn = Tuning<RimeWardenTuning>.I;
             float idle = 2f * Mathf.Sin(time * 1.1f);
             bladeVel += ((bladeTarget + idle) - bladeRot) * 120f * dt - bladeVel * 16f * dt;
             bladeRot += bladeVel * dt;
@@ -401,7 +388,7 @@ namespace Heroes.Presentation.Bosses
                 holder.localScale = new Vector3(1, 1 + Mathf.Clamp(bladeRot, 0, 180) * 0.00022f, 1);
                 artFlash.color = fc;
                 eyeL.rectTransform.anchoredPosition = eyeBaseL + look * 0.3f; eyeR.rectTransform.anchoredPosition = eyeBaseR + look * 0.3f;
-                if (bgImg != null) bgImg.color = BgTint * new Color(1 - 0.4f * megaGlow, 1 - 0.4f * megaGlow, 1 - 0.3f * megaGlow, 1);
+                if (bgImg != null) bgImg.color = tn.bgTint * new Color(1 - tn.bgDimRG * megaGlow, 1 - tn.bgDimRG * megaGlow, 1 - tn.bgDimB * megaGlow, 1);
                 handGlow.color = Fx.Hdr(Frost, 1.0f * castGlow + 0.6f * megaGlow);
                 SetBroken(dead || time < brokenUntil);
             }
@@ -490,7 +477,7 @@ namespace Heroes.Presentation.Bosses
 
         public override void OnMegaBreak()
         {
-            brokenUntil = time + BreakHold; SetBroken(true);   // before the impact frame BossStage takes next
+            brokenUntil = time + Tuning<RimeWardenTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak(); ShatterGround(); for (int i = 0; i < 5; i++) Snap(i, true);
         }
 
