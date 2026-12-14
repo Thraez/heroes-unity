@@ -55,9 +55,69 @@ namespace Heroes.Presentation
         [Tooltip("Pixels above the card top where the line ends.")] public float aimEndRise = 4;
         [Tooltip("Most pixels below the boss centre where the line starts.")] public float aimStartMax = 170;
         [Tooltip("Share of the boss size below its centre where the line starts, when that is under the max.")] public float aimStartShare = 0.3f;
-        [Tooltip("Thickness of the solid line and the dashes.")] public float aimThick = 4;
-        [Tooltip("Length of one dash.")] public float dashLength = 6;
-        [Tooltip("Distance from the start of one dash to the next.")] public float dashPitch = 12;
-        [Tooltip("Pixels per second the dashes crawl toward the card.")] public float dashSpeed = 40;
+        [Tooltip("Thickness of the dashes of the locked line (part 9: was 4).")] public float aimThick = 7;
+        [Tooltip("Length of one dash (part 9: was 6).")] public float dashLength = 14;
+        [Tooltip("Distance from the start of one dash to the next (part 9: was 12).")] public float dashPitch = 24;
+        [Tooltip("Pixels per second the dashes crawl toward the card (part 9: was 40).")] public float dashSpeed = 110;
+
+        [Header("Urgency: the marker as the attack nears (part 9)")]
+        [Tooltip("Pulses per second of a watching marker three or more moves out.")] public float watchPulseFar = 0.7f;
+        [Tooltip("Pulses per second of a watching marker two moves out.")] public float watchPulseNear = 1.6f;
+        [Tooltip("Share of the watching alpha that pulses (0 = steady).")] [Range(0, 1)] public float watchPulseDepth = 0.45f;
+        [Tooltip("Bracket thickness while locked (the last move before the hit).")] public float lockArmThick = 12;
+        [Tooltip("Bracket arm length while locked.")] public float lockArmLength = 64;
+        [Tooltip("Size of the coloured wash over the marked card while locked.")] public Vector2 cardWashSize = new Vector2(250, 560);
+        [Tooltip("Size of the wash over the whole row while a sweep is locked.")] public Vector2 rowWashSize = new Vector2(1080, 560);
+        [Tooltip("Peak brightness of the card wash while locked.")] [Range(0, 1)] public float cardWashAlpha = 0.34f;
+        [Tooltip("Peak brightness of the row wash while locked.")] [Range(0, 1)] public float rowWashAlpha = 0.2f;
+        [Tooltip("Brightness of the wash while only watching, two moves out.")] [Range(0, 1)] public float watchWashAlpha = 0.08f;
+        [Tooltip("Seconds between the bracket pings that ripple out of a locked marker.")] public float pingPeriod = 0.66f;
+        [Tooltip("Pixels a ping travels outward before it fades.")] public float pingGrow = 40;
+        [Tooltip("Starting alpha of a ping.")] [Range(0, 1)] public float pingAlpha = 0.9f;
+        [Tooltip("Extra scale the marker jumps by when the countdown drops a step, easing back.")] public float stepPunch = 0.14f;
+        [Tooltip("Seconds the countdown punch takes to settle.")] public float stepPunchTime = 0.3f;
+        [Tooltip("Scale of the kind chip while locked.")] public float chipLockScale = 1.18f;
+        [Tooltip("Size of the glow that pops on the card when Fire snaps in.")] public float fireFlashSize = 420;
+        [Tooltip("Seconds the Fire pop lasts.")] public float fireFlashLife = 0.22f;
+
+        [Header("Urgency: the aim line while locked (part 9)")]
+        [Tooltip("Thickness of the soft glow under the locked line.")] public float aimGlowThick = 22;
+        [Tooltip("Brightness of the soft glow under the locked line.")] [Range(0, 1)] public float aimGlowAlpha = 0.22f;
+        [Tooltip("Size of the bright bead that runs down the locked line.")] public float beadSize = 54;
+        [Tooltip("Seconds a bead takes from the boss to the card.")] public float beadTime = 0.55f;
+        [Tooltip("Thickness of the solid Fire line.")] public float fireAimThick = 9;
+
+        [Header("Guard chip and bend (Orrin)")]
+        [Tooltip("Shield chip size, the small hex with an arrow in the gap between the guard and the card it covers.")] public float guardChipSize = 72;
+        [Tooltip("Canvas y of the shield chip.")] public float guardChipY = 330;
+        [Tooltip("Colour of the chip rim, the arrow and the shield flare.")] public Color guardColour = new Color(0.75f, 0.9f, 1f);
+        [Tooltip("Seconds the chip takes to fade after the guarded hit lands.")] public float guardChipFade = 0.5f;
+        [Tooltip("Size of the hex flare on the guard card where the shot bends in.")] public float guardFlareSize = 330;
+        [Tooltip("Seconds the flare starts before the hit.")] public float guardFlareLead = 0.04f;
+        [Tooltip("Seconds the flare lasts.")] public float guardFlareLife = 0.4f;
+
+        [Header("Hex and vulnerable: cracked glass on the boss")]
+        [Tooltip("Reach of the cracks as a share of the boss size.")] public float glassReach = 0.42f;
+        [Tooltip("Alpha of the cracks while the boss is hexed or vulnerable.")] [Range(0, 1)] public float glassSteady = 0.5f;
+        [Tooltip("Seconds the cracks flare bright after a hit lands on a hexed or vulnerable boss.")] public float glassFlash = 0.26f;
+        [Tooltip("Width of the white crack line.")] public float glassWidth = 5;
+        [Tooltip("Width of the dark line under it.")] public float glassShadow = 12;
+        [Tooltip("Glow colour of the cracks while hexed.")] public Color glassHex = new Color(0.62f, 0.36f, 1f);
+        [Tooltip("Glow colour of the cracks while only vulnerable (after a break).")] public Color glassVuln = new Color(1f, 0.78f, 0.35f);
+
+        [Header("Boss flash")]
+        [Tooltip("Seconds of white flash on the boss after a big hit.")] public float flashBig = 0.3f;
+        [Tooltip("Seconds of white flash on the boss after a small hit.")] public float flashSmall = 0.08f;
+
+        [Header("Mega charge")]
+        [Tooltip("Size of the accent glow on the boss that steps up with each charged segment.")] public float chargeGlowSize = 760;
+        [Tooltip("Glow at the start of the charge.")] public float chargeGlowBase = 0.12f;
+        [Tooltip("Glow added by a full charge.")] public float chargeGlowStep = 0.5f;
+        [Tooltip("Scale on the glow so the painted boss stays readable under it.")] [Range(0, 1)] public float chargeGlowScale = 0.6f;
+        [Tooltip("Motes per 0.7 s drifting inward at the start of the charge.")] public float motesMin = 6;
+        [Tooltip("Motes per 0.7 s drifting inward when fully charged.")] public float motesMax = 20;
+        [Tooltip("Seconds a mote takes to reach the boss.")] public float moteLife = 0.7f;
+        [Tooltip("Mote size.")] public float moteSize = 16;
+        [Tooltip("Seconds the ring cracks stay thick after a hit grows them.")] public float crackFlash = 0.25f;
     }
 }

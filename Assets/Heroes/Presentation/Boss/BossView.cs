@@ -35,6 +35,10 @@ namespace Heroes.Presentation
         protected float time;
         /// <summary>0..1 white hit flash, decays; subclasses tint parts with it.</summary>
         protected float flash;
+        /// <summary>Seconds of hit flash left (heroes.html bossFlash): 0.3 after a big hit, 0.08 after a small one. While it
+        /// runs, <see cref="flash"/> is at least min(1, 4 x the seconds left), so a big hit stays full white for 50 ms and
+        /// fades over 250 ms, and a small one is a faint 80 ms blink.</summary>
+        float flashLeft;
         protected FxStage S => fx.S;
         protected Game G => fx.G;
 
@@ -64,6 +68,7 @@ namespace Heroes.Presentation
         public void Tick(float dt)
         {
             time += dt; if (flash > 0) flash = Mathf.Max(0, flash - dt * 8);
+            if (flashLeft > 0) { flashLeft = Mathf.Max(0, flashLeft - dt); flash = Mathf.Max(flash, Mathf.Min(1, flashLeft * 4)); }
             var p = Idle(time);
             for (int i = keys.Count - 1; i >= 0; i--)
             {
@@ -100,7 +105,10 @@ namespace Heroes.Presentation
 
         public virtual void Hit(double d, bool big, int c)
         {
-            flash = 1;
+            var k = Tuning<BossStageTuning>.I;
+            flashLeft = Mathf.Max(flashLeft, big ? k.flashBig : k.flashSmall);
+            flash = Mathf.Max(flash, Mathf.Min(1, flashLeft * 4));
+            LastHitAt = HeroesFx.Now; LastHitBig = big;
             Key(big ? new BossPose { dy = 14, sx = 0.05f, sy = -0.06f, rot = UnityEngine.Random.Range(-3f, 3f) } : new BossPose { dy = 5, sy = -0.02f }, 0.04f, big ? 0.06f : 0.02f, big ? 0.3f : 0.15f);
         }
 
@@ -149,6 +157,26 @@ namespace Heroes.Presentation
         public string AtkKind { get; internal set; }
         public int AtkTarget { get; internal set; } = -1;
         public bool AtkMega { get; internal set; }
+        /// <summary>
+        /// The guard hero's slot when a guard (Orrin) takes this strike for a neighbour, else -1. <see cref="AtkTarget"/> stays
+        /// the slot that was aimed at; a view that draws a shot bends it into this slot at 70% of the travel
+        /// (<see cref="GuardPath"/>). Set by BossStage just before <see cref="Attack"/>.
+        /// </summary>
+        public int AtkGuard { get; internal set; } = -1;
+        /// <summary>Real time (HeroesFx.Now) of the last <see cref="Hit"/>, and whether it was big. Read by the hex overlay.</summary>
+        public float LastHitAt { get; private set; } = -9;
+        public bool LastHitBig { get; private set; }
+
+        /// <summary>
+        /// A point on a shot's straight path from <paramref name="a"/> to <paramref name="aim"/> at <paramref name="q"/> (0..1).
+        /// With a guard it runs to 70% of the way, then bends into <paramref name="guard"/> (heroes.html fxA_pos).
+        /// </summary>
+        public static Vector2 GuardPath(Vector2 a, Vector2 aim, Vector2 guard, bool bend, float q)
+        {
+            if (!bend) return Vector2.Lerp(a, aim, q);
+            var b = Vector2.Lerp(a, aim, 0.7f);
+            return q < 0.7f ? Vector2.Lerp(a, b, q / 0.7f) : Vector2.Lerp(b, guard, (q - 0.7f) / 0.3f);
+        }
         float lastStrikeFrame = -9;
 
         /// <summary>
@@ -161,7 +189,8 @@ namespace Heroes.Presentation
             if (AtkKind != "strike" || AtkMega) return;
             if (HeroesFx.Now - lastStrikeFrame < 0.25f) return;
             lastStrikeFrame = HeroesFx.Now;
-            var card = AtkTarget >= 0 && AtkTarget < 5 && fx != null ? fx.CardRect(AtkTarget) : null;
+            int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
+            var card = slot >= 0 && slot < 5 && fx != null ? fx.CardRect(slot) : null;
             Fx.ImpactFrame(pal.outline, at, pal.accent, card != null ? new[] { card } : null, 2);
         }
 

@@ -47,6 +47,8 @@ namespace Heroes.Presentation.Bosses
         readonly List<Vector2> crackMids = new List<Vector2>();
         float chargeLvl, splitLvl, megaSeen = -9, limpUntil, flickerUntil, dieT = -1;
         Image dieSplit;
+        // part 9 wind-up: a glow gathering at the big arm's shoulder while an attack is locked, peaking in the rear
+        Image gather, gatherCore; float windup, windGoal, eyeFlare, rearUntil = -1; bool armedWas;
         static readonly Vector2 Shoulder = new Vector2(120, 120), EyeAt = new Vector2(10, 150), Hollow = new Vector2(-20, 10);
 
         protected override void Build()
@@ -93,6 +95,8 @@ namespace Heroes.Presentation.Bosses
             hollowGlowRt = hollowGlow.rectTransform;
             eye = PartP("Knot", FxTex.Get(FxShape.Glow), eyeAt, painted ? k.eyeSize : new Vector2(120, 120), FxMat.Add(3f), Fx.Hdr(Rot, 1));
             eyeCore = PartP("KnotCore", FxTex.Get(FxShape.Dot), eyeAt, painted ? k.eyeCoreSize : new Vector2(30, 30), FxMat.Add(4f), Fx.Hdr(new Color(1f, 0.85f, 1f), 1));
+            gather = PartP("Gather", FxTex.Get(FxShape.Glow), shoulderAt, Vector2.zero, FxMat.Add(3f), new Color(1, 1, 1, 0));
+            gatherCore = PartP("GatherCore", FxTex.Get(FxShape.Dot), shoulderAt, Vector2.zero, FxMat.Add(4f), new Color(1, 1, 1, 0));
             arm = Part("Arm", armSp, Shoulder, new Vector2(240, 480), new Vector2(0.5f, 0.92f));
             armRt = arm.rectTransform;
             armFlash = Part("ArmFlash", armSp, Vector2.zero, new Vector2(240, 480), null, FxMat.Silhouette(2f), armRt, new Color(1, 1, 1, 0));
@@ -404,7 +408,50 @@ namespace Heroes.Presentation.Bosses
             float fl = time < flickerUntil ? (Random.value > 0.45f ? 1f : 0.12f) : 1f;
             if (showBroken) fl *= 0.5f;   // the break pose's eye is half shut
             eye.color = Fx.Hdr(Rot, fl); eyeCore.color = Fx.Hdr(new Color(1f, 0.85f, 1f), fl);
+            TickGather(dt);
             TickCracks(dt);
+        }
+
+        /// <summary>The shoulder glow: grows while an attack is locked, blazes through the rear, gone after the release.</summary>
+        void TickGather(float dt)
+        {
+            var k = Tuning<ColossusTuning>.I;
+            float goal = time < rearUntil ? 1.5f : windGoal;
+            windup = Mathf.MoveTowards(windup, goal, dt * (goal > windup ? 3f : 5f));
+            eyeFlare = Mathf.MoveTowards(eyeFlare, 0, dt * 2.5f);
+            float beat = 0.5f + 0.5f * Mathf.Sin(time * Mathf.PI * 2 * (1.5f + 2.5f * Mathf.Min(1, windup)));
+            float w = Mathf.Max(0, windup);
+            gather.rectTransform.sizeDelta = Vector2.one * (k.gatherSize + k.gatherGrow * w) * (0.88f + 0.18f * beat);
+            gather.color = Fx.Hdr(k.gatherColour, Mathf.Min(1.2f, k.gatherAlpha * w * (0.7f + 0.3f * beat)));
+            gatherCore.rectTransform.sizeDelta = Vector2.one * (24 + 46 * w) * (0.9f + 0.2f * beat);
+            gatherCore.color = Fx.Hdr(Color.Lerp(k.gatherColour, Color.white, 0.7f), Mathf.Min(1, 0.95f * w));
+        }
+
+        /// <summary>The frame the marker locks on a strike or sweep: the shoulder bursts, motes rush in, the knot flares, the trunk rears.</summary>
+        void LockBurst(bool sweep)
+        {
+            var k = Tuning<ColossusTuning>.I;
+            var at = BodyToPlay(shoulderAt);
+            Fx.Glow(FxLayer.Impact, at, k.gatherColour, k.lockBurstSize, 0.45f, 3f);
+            Fx.Ring(FxLayer.Impact, at, Color.Lerp(k.gatherColour, Color.white, 0.4f), k.lockBurstSize * 0.6f, 60, 0.35f, 3f, true);
+            var m = Fx.Motes(Rot, MossLit).Count(k.lockMotes); m.inward = k.lockBurstSize * 0.55f;
+            Fx.Emit(FxLayer.Impact, at, m);
+            Fx.Glow(FxLayer.Impact, BodyToPlay(eyeAt), Rot, 280, 0.35f, 3.5f);
+            eyeFlare = 1;
+            Key(new BossPose { dy = 10, sy = 0.035f, rot = sweep ? -3f : 2.5f }, 0.12f, 0.15f, 0.35f);
+        }
+
+        /// <summary>The arm lets go at the end of the rear: a green flash at the shoulder and bark flung toward the target.</summary>
+        void Release(Vector2 toward, bool mega)
+        {
+            var k = Tuning<ColossusTuning>.I;
+            if (body == null) return;
+            var at = BodyToPlay(shoulderAt);
+            Fx.Glow(FxLayer.Impact, at, MossLit, k.releaseGlow * (mega ? 1.4f : 1f), 0.22f, 3f);
+            var d = toward - at;
+            var sp = Fx.Shards(Bark, Moss).Count(mega ? 14 : 8); sp.angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; sp.arc = 70; sp.speedMin = 300; sp.speedMax = 800; sp.sizeMin = 14; sp.sizeMax = 30;
+            Fx.Emit(FxLayer.Impact, at, sp);
+            eyeFlare = 1;
         }
 
         void TickCracks(float dt)
@@ -449,11 +496,19 @@ namespace Heroes.Presentation.Bosses
             Vector2 want = Vector2.zero;
             if (tgt && !sweep) want = (HeroesFx.Card(target) - Centre).normalized * (locked ? 12 : 5);
             eyeOff = Vector2.Lerp(eyeOff, want, locked ? 0.15f : 0.03f);
+            var k = Tuning<ColossusTuning>.I;
             float pulse = locked ? 1 + 0.25f * Mathf.Sin(HeroesFx.Now * 12) : 1;
-            eye.rectTransform.localScale = Vector3.one * pulse;
+            eye.rectTransform.localScale = Vector3.one * pulse * (1 + k.eyeFlare * eyeFlare);
 
-            // the arm lifts a little for a locked strike, draws back for a locked sweep
-            float liftGoal = locked ? (sweep ? 70 : strike ? 22 : 0) : 0;
+            // WIND-UP: the frame the marker locks, the shoulder bursts; while locked it keeps gathering
+            // a broken mega fizzles on its turn, so it gets no wind-up
+            bool brokenMega = kind == "mega" && G != null && G.boss != null && G.boss.Broken;
+            bool armed = locked && (strike || sweep) && !brokenMega;
+            if (armed && !armedWas) LockBurst(sweep);
+            armedWas = armed; windGoal = armed ? 1 : 0;
+
+            // the arm lifts for a locked strike (the painted figure leans back with it), draws back for a locked sweep
+            float liftGoal = locked && !brokenMega ? (sweep ? k.lockLiftSweep : strike ? k.lockLiftStrike : 0) : 0;
             armLift = Mathf.MoveTowards(armLift, liftGoal, dt * 160);
 
             if (strike) { float tx = HeroesFx.Card(target).x; teleX = Mathf.Abs(teleX - tx) > 300 || crackP < 0.02f ? tx : Mathf.Lerp(teleX, tx, 0.3f); }
@@ -585,16 +640,28 @@ namespace Heroes.Presentation.Bosses
 
         static readonly Color Dust = new Color(0.42f, 0.36f, 0.26f, 0.6f);
 
+        /// <summary>
+        /// Strike and Hollow Crush in four steps. Wind-up: the shoulder has been gathering since the marker locked; in the
+        /// rear the knot swivels to the card, the trunk rears and the shoulder blazes. Travel: the fist reaches out of the
+        /// shoulder to the top of the slot's column on a bark arm, then drops down the column (bent into the guard's card at
+        /// 70% when Orrin takes it). Impact: rings, bark shards, a crater and ground cracks, sized by weight. Aftermath: the
+        /// fist rests in the crater, the arm pulls back into the shoulder, dust settles and rot embers rise from the cracks.
+        /// </summary>
         float Strike(int target, bool mega)
         {
+            var k = Tuning<ColossusTuning>.I;
             if (target < 0 || target > 4) target = 2;
             float rear = mega ? 0.35f : 0.18f, travel = mega ? 0.15f : 0.16f, land = rear + travel;
-            var at = HeroesFx.CardTop(target);
-            // knot swivels, trunk rears, arm comes up overhead
-            eyeOff = (HeroesFx.Card(target) - Centre).normalized * 16;
+            int guard = AtkGuard >= 0 && AtkGuard < 5 && AtkGuard != target ? AtkGuard : -1;
+            int slot = guard >= 0 ? guard : target;
+            var aim = HeroesFx.CardTop(target); var at = HeroesFx.CardTop(slot);
+            // WIND-UP: knot swivels, trunk rears, arm comes up overhead, the shoulder blazes until the release
+            eyeOff = (HeroesFx.Card(target) - Centre).normalized * 16; eyeFlare = 1;
             Key(new BossPose { dy = mega ? 30 : 18, sy = mega ? 0.06f : 0.03f, rot = target < 2 ? 4 : target > 2 ? -4 : 0 }, rear * 0.8f, rear * 0.2f, 0.4f);
             armTarget = mega ? 165 : 140;
-            S.After(rear, () => { armTarget = -10; Key(new BossPose { dy = -14, sy = -0.06f }, 0.06f, 0.05f, 0.3f); }, true);
+            rearUntil = time + rear;
+            var aimCard = HeroesFx.Card(target);
+            S.After(rear, () => { armTarget = -10; Key(new BossPose { dy = -14, sy = -0.06f }, 0.06f, 0.05f, 0.3f); Release(aimCard, mega); }, true);
             if (mega)
             {
                 Fx.Dim(FxLayer.Back, Color.black, 0.6f, 1.3f, 0.3f, 0.3f, true);   // background to 60 percent, like Rime and Veil
@@ -602,9 +669,9 @@ namespace Heroes.Presentation.Bosses
                 var burn = Fx.Embers(MossLit, new Color(0.9f, 1f, 0.5f)); burn.count = 40; burn.radius = 160;
                 Fx.Emit(FxLayer.Impact, BodyToPlay(shoulderAt), burn);
             }
-            float w = mega ? 330 : 220;
+            float w = mega ? k.fistMega : k.fistStrike;
 
-            // WARNING: a dark fist shadow grows on the card from nothing to full size at land, over a faint glow in the ground crack
+            // WARNING: a dark fist shadow grows on the card that will be hit from nothing to full size at land, over a faint glow
             var sat = at + new Vector2(0, -30);
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), sat, Vector2.zero, Color.black, FxMat.Alpha(), land, (it, p) =>
             {
@@ -616,7 +683,6 @@ namespace Heroes.Presentation.Bosses
             {
                 float g = Ease.InQuad(p);
                 it.rt.sizeDelta = new Vector2(w, w * 0.7f) * g;
-                it.rt.localRotation = Quaternion.Euler(0, 0, 180);
                 it.img.color = new Color(0.03f, 0.01f, 0.05f, 0.8f * g);
             }, 0, true);
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at + new Vector2(0, 8), Vector2.zero, Rot, FxMat.Add(2.5f), land, (it, p) =>
@@ -626,45 +692,37 @@ namespace Heroes.Presentation.Bosses
                 it.img.color = Fx.Hdr(Rot, 0.5f * g * (0.8f + 0.2f * Mathf.Sin(it.age * 40)));
             }, 0, true);
 
-            // SHOT: the giant fist drops down the slot's column, trailing motion streaks and leaves
-            var from = new Vector2(at.x, 1520);
-            Vector2 FistAt(float k) => Vector2.Lerp(from, at + new Vector2(0, w * 0.3f), Ease.InQuad(k));
-            S.Sprite(FxLayer.Travel, fistSp, from, new Vector2(w, w), Color.white, null, travel, (it, p) =>
+            // TRAVEL: the fist leaves the shoulder in the last reachTime of the rear, reaches the top of the column, then drops
+            // down it with the knuckles leading; the bark arm runs from the shoulder to the fist the whole way
+            var colTop = new Vector2(aim.x, k.fistStartY);
+            var aimEnd = aim + new Vector2(0, w * 0.3f); var hitEnd = at + new Vector2(0, w * 0.3f);
+            float reach = Mathf.Min(k.reachTime, rear * 0.7f), start = rear - reach;
+            float total = land + k.retractHold + k.retractTime;
+            Vector2 Head(float t)
             {
-                it.rt.anchoredPosition = FistAt(p);
-                it.img.color = new Color(1, 1, 1, Mathf.Clamp01(p * 4));
-                it.rt.localRotation = Quaternion.Euler(0, 0, 180);
-            }, rear, true);
-            for (int s = -1; s <= 1; s++)
-            {
-                int side = s; float len = side == 0 ? 520 : 340;
-                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Streak), from, new Vector2(len, side == 0 ? 46 : 30), Color.white, FxMat.Add(2.4f), travel + 0.05f, (it, p) =>
-                {
-                    float k = Mathf.Clamp01(it.age / travel);
-                    var f = FistAt(k);
-                    float l = len * Mathf.Clamp01(k * 3);
-                    it.rt.sizeDelta = new Vector2(l, it.rt.sizeDelta.y);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, 90);
-                    it.rt.anchoredPosition = f + new Vector2(side * w * 0.3f, w * 0.38f + l / 2);
-                    it.img.color = Fx.Hdr(Color.Lerp(MossLit, Color.white, 0.35f), 0.75f * (1 - Ease.InQuad((it.age - travel) / 0.05f)));
-                }, rear, true);
+                if (t < rear) return Vector2.Lerp(ShoulderNow(), colTop, Ease.OutCubic(Mathf.Clamp01((t - start) / reach)));
+                if (t < land) return GuardPath(colTop, aimEnd, hitEnd, guard >= 0, Ease.InQuad((t - rear) / travel));
+                float back = t - land - k.retractHold;
+                return back <= 0 ? hitEnd : Vector2.Lerp(hitEnd, ShoulderNow(), Ease.InQuad(Mathf.Clamp01(back / k.retractTime)));
             }
-            Fx.Bolt(FxLayer.Travel, from, at, Moss, travel, w * 0.7f, 0, null, FxShape.Glow, 2f, 6, rear, false, true);
+            float Alpha(float t) => Mathf.Clamp01((t - start) / 0.05f) * (1 - Mathf.Clamp01((t - (total - 0.08f)) / 0.08f));
+            float HeadScale(float t) => t < rear ? Mathf.Lerp(0.5f, 1f, Ease.OutCubic(Mathf.Clamp01((t - start) / reach))) : t < land + k.retractHold ? 1 : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((t - land - k.retractHold) / k.retractTime));
+            BarkArm(start, total, mega ? k.rootWidthMega : k.rootWidthStrike, w, Head, Alpha, HeadScale, t => t >= rear && t < land, null, true);
             for (int i = 0; i < 4; i++)
             {
-                float t = i * 0.035f; var pos = FistAt(Mathf.Clamp01(t / travel));
-                S.After(rear + t, () =>
+                float t = rear + i * 0.035f; var pos = Head(t);
+                S.After(t, () =>
                 {
                     var lf = Fx.Embers(MossLit, Moss); lf.shape = FxShape.Leaf; lf.count = mega ? 3 : 2; lf.gravity = 180; lf.speedMin = 30; lf.speedMax = 140; lf.sizeMin = 16; lf.sizeMax = 26;
                     lf.lifeMin = 0.5f; lf.lifeMax = 0.9f; lf.spin = 320; lf.additive = false; lf.intensity = 1f; lf.radius = w * 0.35f; lf.noise = 15; lf.shrink = false;
-                    Fx.Emit(FxLayer.Travel, pos + new Vector2(0, w * 0.3f), lf);
+                    Fx.Emit(FxLayer.Travel, pos, lf);
                 }, true);
             }
 
             // the painted Hollow Crush effect layer (bark fist, shockwave, splinters) flashes over the screen at the mega's landing
             if (mega && painted && art.fx != null) MegaFxOverlay(land);
 
-            // IMPACT: ring, shards, smoke, shake, then a crater dent ring and dust settling
+            // IMPACT: ring, shards, smoke, shake, a crater dent ring and ground cracks; AFTERMATH: dust settles, embers rise
             S.After(land, () =>
             {
                 Land(at, mega ? 2 : 1);
@@ -674,9 +732,170 @@ namespace Heroes.Presentation.Bosses
                 Fx.Emit(FxLayer.Impact, at, sp);
                 Fx.Emit(FxLayer.Impact, at, Fx.Smoke(new Color(0.25f, 0.22f, 0.16f, 0.6f)).Count(6));
                 Crater(at, w, mega ? 1.3f : 1f);
-                if (mega) { Fx.ImpactFrame(new Color(0.09f, 0.16f, 0.08f), at, Rot, new[] { fx.CardRect(target) }, 3, true); S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.8f); }
+                CrackStar(at, mega ? k.cracksMega : k.cracksStrike, mega ? k.crackLenMega : k.crackLenStrike, k.crackWidth * (mega ? 1.5f : 1f), -172, -8);
+                Aftermath(at, w, mega ? k.aftermathEmbers * 2 : k.aftermathEmbers);
+                if (mega) { Fx.ImpactFrame(new Color(0.09f, 0.16f, 0.08f), at, Rot, new[] { fx.CardRect(slot) }, 3, true); S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.8f); }
             }, true);
             return land;
+        }
+
+        Vector2 shoulderLast;
+        /// <summary>Play px of the big arm's shoulder this frame (follows the pose), or where it last was once the view is gone.</summary>
+        Vector2 ShoulderNow() { if (body != null) shoulderLast = BodyToPlay(shoulderAt); return shoulderLast; }
+
+        static void Seg(Image im, Vector2 p, Vector2 q, float w, Color c)
+        {
+            var d = q - p; float len = d.magnitude;
+            im.rectTransform.anchoredPosition = (p + q) * 0.5f;
+            im.rectTransform.sizeDelta = new Vector2(len + w * 0.5f, w);
+            im.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            im.color = c;
+        }
+
+        /// <summary>
+        /// The Colossus's travelling body: a tapered bark arm (dark outline, bark, a rot-violet seam, moss tufts) from the
+        /// shoulder to a bark fist at <paramref name="head"/>, redrawn every frame from <paramref name="t0"/> to
+        /// <paramref name="t1"/> seconds after the attack began. Overhand arms rise over the boss and come down onto the head
+        /// (strikes); otherwise the arm bows in a shallow curve (sweeps). Fading copies of the fist trail it while
+        /// <paramref name="trailOn"/>; <paramref name="fixedRot"/> holds the fist's rotation, else the knuckles lead the motion.
+        /// </summary>
+        void BarkArm(float t0, float t1, float width, float fist, System.Func<float, Vector2> head, System.Func<float, float> alpha, System.Func<float, float> scale,
+            System.Func<float, bool> trailOn, System.Func<float, float?> fixedRot, bool overhand)
+        {
+            var k = Tuning<ColossusTuning>.I;
+            const int N = 16; int nTrail = Mathf.Max(0, k.trailCopies);
+            var g = S.Group(FxLayer.Travel, Vector2.zero, t1 - t0, null, t0, true);
+            Image Kid(string n, Sprite sp, Material mat)
+            {
+                var go = new GameObject(n, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var r = (RectTransform)go.transform; r.SetParent(g.rt, false); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0.5f, 0.5f);
+                var im = go.GetComponent<Image>(); im.sprite = sp; im.material = mat; im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+                return im;
+            }
+            var glow = Kid("glow", FxTex.Get(FxShape.Glow), FxMat.Add(2.2f));
+            var dark = new Image[N]; var bark = new Image[N]; var core = new Image[N];
+            var sq = FxTex.Get(FxShape.Square);
+            for (int i = 0; i < N; i++) dark[i] = Kid("dark", sq, FxMat.Alpha());
+            for (int i = 0; i < N; i++) bark[i] = Kid("bark", sq, FxMat.Alpha());
+            var tufts = new Image[4];
+            for (int i = 0; i < tufts.Length; i++) tufts[i] = Kid("moss", FxTex.Get(FxShape.Leaf), FxMat.Alpha());
+            for (int i = 0; i < N; i++) core[i] = Kid("seam", sq, FxMat.Add(2.6f));
+            var trail = new Image[nTrail];
+            for (int i = nTrail - 1; i >= 0; i--) trail[i] = Kid("trail", fistSp, FxMat.Alpha());
+            var fistIm = Kid("fist", fistSp, FxMat.Alpha());
+            float rot = 0;
+            float FistRot(float t, Vector2 h)
+            {
+                var fr = fixedRot != null ? fixedRot(t) : null;
+                if (fr.HasValue) return fr.Value;
+                var d = h - head(t - 0.02f);
+                if (d.sqrMagnitude > 4f) rot = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f;   // the knuckles (the sprite's bottom) lead
+                return rot;
+            }
+            g.tick = (it, p) =>
+            {
+                float t = t0 + it.age, al = alpha(t);
+                var h = head(t); var a = ShoulderNow();
+                var c = overhand ? new Vector2(Mathf.Lerp(a.x, h.x, 0.85f), Mathf.Max(a.y, h.y) + k.rootArc)
+                                 : (a + h) * 0.5f + new Vector2(0, k.rootBow);
+                Vector2 Bez(float u) { float v = 1 - u; return v * v * a + 2 * v * u * c + u * u * h; }
+                var span = h - a; var perp = span.sqrMagnitude > 1 ? new Vector2(-span.y, span.x).normalized : Vector2.up;
+                Vector2 Pt(float u) => Bez(u) + perp * Mathf.Sin(u * Mathf.PI) * Mathf.Sin(u * 9f + t * 7f) * k.rootWobble;
+                float pulse = 0.75f + 0.25f * Mathf.Sin(t * 30f);
+                var darkC = new Color(k.rootDark.r, k.rootDark.g, k.rootDark.b, al);
+                for (int i = 0; i < N; i++)
+                {
+                    float u0 = (float)i / N, u1 = (float)(i + 1) / N, um = (u0 + u1) * 0.5f;
+                    var p0 = Pt(u0); var p1 = Pt(u1);
+                    float wd = width * Mathf.Lerp(1f, k.rootTaper, um);
+                    float shade = 0.85f + 0.3f * Mathf.PerlinNoise(um * 6f, 1.7f);
+                    Seg(dark[i], p0, p1, wd + k.rootOutline, darkC);
+                    Seg(bark[i], p0, p1, wd, new Color(k.rootBark.r * shade, k.rootBark.g * shade, k.rootBark.b * shade, al));
+                    Seg(core[i], p0, p1, k.rootCore * Mathf.Lerp(1f, 0.6f, um), Fx.Hdr(Rot, 0.85f * al * pulse));
+                }
+                for (int i = 0; i < tufts.Length; i++)
+                {
+                    float u = 0.18f + 0.2f * i; var q = Pt(u);
+                    float wd = width * Mathf.Lerp(1f, k.rootTaper, u);
+                    var tr = tufts[i].rectTransform;
+                    tr.anchoredPosition = q + perp * wd * (i % 2 == 0 ? 0.45f : -0.45f);
+                    tr.sizeDelta = new Vector2(wd * 0.7f, wd * 0.45f);
+                    tr.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(perp.y, perp.x) * Mathf.Rad2Deg + (i % 2 == 0 ? 0 : 180));
+                    tufts[i].color = new Color(MossLit.r, MossLit.g, MossLit.b, al);
+                }
+                float sc = scale(t), r = FistRot(t, h);
+                var fr2 = fistIm.rectTransform;
+                fr2.anchoredPosition = h; fr2.sizeDelta = Vector2.one * fist * sc; fr2.localRotation = Quaternion.Euler(0, 0, r);
+                fistIm.color = new Color(1, 1, 1, al);
+                bool tr2 = trailOn(t);
+                for (int i = 0; i < trail.Length; i++)
+                {
+                    float ti = t - (i + 1) * k.trailGap;
+                    bool on = tr2 && ti >= t0;
+                    trail[i].color = new Color(1, 1, 1, on ? 0.42f * al * (1 - (float)i / (trail.Length + 1)) : 0);
+                    if (!on) continue;
+                    var tt = trail[i].rectTransform;
+                    tt.anchoredPosition = head(ti); tt.sizeDelta = Vector2.one * fist * scale(ti) * (1 - 0.06f * (i + 1)); tt.localRotation = Quaternion.Euler(0, 0, r);
+                }
+                glow.rectTransform.anchoredPosition = h; glow.rectTransform.sizeDelta = Vector2.one * fist * 1.6f * sc;
+                glow.color = Fx.Hdr(Color.Lerp(MossLit, Rot, 0.35f), (tr2 ? 0.7f : 0.25f) * al);
+            };
+        }
+
+        /// <summary>
+        /// Ground cracks from an impact: <paramref name="n"/> jagged dark lines with a glowing rot seam, spread between the
+        /// angles <paramref name="a0"/> and <paramref name="a1"/> (degrees), running out in 0.1 s, lingering, then fading.
+        /// </summary>
+        void CrackStar(Vector2 at, int n, Vector2 lenRange, float width, float a0, float a1)
+        {
+            var k = Tuning<ColossusTuning>.I;
+            if (n <= 0) return;
+            var g = S.Group(FxLayer.Impact, Vector2.zero, k.crackLife, null, 0, true);
+            var sq = FxTex.Get(FxShape.Square);
+            var pts = new Vector2[n, 4]; var dk = new Image[n, 3]; var sm = new Image[n, 3];
+            for (int i = 0; i < n; i++)
+            {
+                float an = Mathf.Lerp(a0, a1, (i + 0.5f) / n) + Fx.Rand(-8, 8);
+                var dir = new Vector2(Mathf.Cos(an * Mathf.Deg2Rad), Mathf.Sin(an * Mathf.Deg2Rad)); var pp = new Vector2(-dir.y, dir.x);
+                float L = Fx.Rand(lenRange.x, lenRange.y);
+                pts[i, 0] = at; pts[i, 1] = at + dir * L * 0.38f + pp * Fx.Rand(-16, 16);
+                pts[i, 2] = at + dir * L * 0.7f + pp * Fx.Rand(-16, 16); pts[i, 3] = at + dir * L;
+            }
+            Image Kid(Material mat)
+            {
+                var go = new GameObject("crack", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var r = (RectTransform)go.transform; r.SetParent(g.rt, false); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+                var im = go.GetComponent<Image>(); im.sprite = sq; im.material = mat; im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+                return im;
+            }
+            for (int i = 0; i < n; i++) for (int j = 0; j < 3; j++) dk[i, j] = Kid(FxMat.Alpha());
+            for (int i = 0; i < n; i++) for (int j = 0; j < 3; j++) sm[i, j] = Kid(FxMat.Add(3f));
+            g.tick = (it, p) =>
+            {
+                float grow = Ease.OutCubic(it.age / 0.1f) * 3f;
+                float fade = 1 - Ease.InQuad((p - 0.6f) / 0.4f);
+                float hot = 1 - Mathf.Clamp01(it.age / 0.5f);
+                for (int i = 0; i < n; i++)
+                    for (int j = 0; j < 3; j++)
+                    {
+                        float f = Mathf.Clamp01(grow - j);
+                        var a = pts[i, j]; var b = Vector2.Lerp(a, pts[i, j + 1], f);
+                        float wj = width * (1 - 0.25f * j);
+                        Seg(dk[i, j], a, b, wj, new Color(0.07f, 0.04f, 0.03f, f > 0 ? 0.92f * fade : 0));
+                        Seg(sm[i, j], a, b, wj * 0.38f, Fx.Hdr(Color.Lerp(Rot, Color.white, 0.5f * hot), f > 0 ? (0.5f + 0.5f * hot) * fade : 0));
+                    }
+            };
+        }
+
+        /// <summary>What lingers after a hit: rot embers rising slowly from the cracks and bark chips that tumble and settle.</summary>
+        void Aftermath(Vector2 at, float w, int embers)
+        {
+            var up = Fx.Embers(Rot, new Color(1f, 0.85f, 1f)).Count(embers); up.radius = w * 0.4f; up.gravity = -110; up.speedMin = 30; up.speedMax = 110;
+            up.lifeMin = 0.8f; up.lifeMax = 1.4f; up.sizeMin = 6; up.sizeMax = 14;
+            Fx.Emit(FxLayer.Impact, at + new Vector2(0, -20), up);
+            var chips = Fx.Shards(Bark, BarkDark).Count(Mathf.Max(4, embers / 2)); chips.angle = 90; chips.arc = 120; chips.speedMin = 150; chips.speedMax = 420; chips.gravity = 1500;
+            chips.lifeMin = 0.7f; chips.lifeMax = 1.1f; chips.sizeMin = 10; chips.sizeMax = 22;
+            Fx.Emit(FxLayer.Impact, at, chips);
         }
 
         /// <summary>The -fx art (2:3, transparent) fitted to the screen width, fading in just before the landing and out after it.</summary>
@@ -713,12 +932,20 @@ namespace Heroes.Presentation.Bosses
             Fx.Emit(FxLayer.Impact, p0, d);
         }
 
+        /// <summary>
+        /// Sweep in four steps. Wind-up: the shoulder has gathered since the lock; in the rear the trunk twists back and a
+        /// bark club on the arm swings out to the left end of the hero row and waits there, cocked. Travel: the club rides the
+        /// front across the row, knuckles first, the arm bowing behind it, with the bright arc and splinters. Impact: each
+        /// card in turn. Aftermath: small cracks on each card, the club flies off the right edge and the arm pulls back.
+        /// </summary>
         float Sweep(bool mega)
         {
+            var k = Tuning<ColossusTuning>.I;
             float rear = 0.22f, travel = 0.16f, land = rear + travel, stag = 0.045f;
             Key(new BossPose { dy = 26, sy = 0.04f, rot = -6 }, rear, 0.05f, 0.4f);
             armTarget = 100;
-            S.After(rear, () => { armTarget = -70; S.After(0.35f, () => armTarget = 0, true); }, true);
+            rearUntil = time + rear;
+            S.After(rear, () => { armTarget = -70; S.After(0.35f, () => armTarget = 0, true); Release(HeroesFx.Card(0), mega); }, true);
             // the arc's front reaches card k exactly when the hit on card k lands (land + stag * k)
             float speed = 200f / stag;
             float End = land + stag * 4 + 0.04f;
@@ -733,6 +960,23 @@ namespace Heroes.Presentation.Bosses
                 it.rt.anchoredPosition = new Vector2(Front(t) + 230, 325);
                 it.img.color = new Color(0, 0, 0, 0.6f * Mathf.Clamp01(it.age / 0.08f) * (1 - Ease.InQuad((t - land - stag * 3) / (stag * 2))));
             }, rear, true);
+
+            // TRAVEL: the bark club on its arm: out of the shoulder to the left end of the row during the rear, then riding the
+            // front, then off the right edge while the arm pulls back
+            float reach = Mathf.Min(k.reachTime + 0.04f, rear * 0.8f), start = rear - reach;
+            var rest = new Vector2(60, k.clubY + 40);
+            float exit = End + 0.06f, total = exit + k.retractTime;
+            Vector2 Head(float t)
+            {
+                if (t < rear) return Vector2.Lerp(ShoulderNow(), rest, Ease.OutCubic(Mathf.Clamp01((t - start) / reach)));
+                if (t < exit) return new Vector2(Mathf.Max(rest.x, Front(t) - 30), Mathf.Lerp(rest.y, k.clubY, Mathf.Clamp01((t - rear) / travel)));
+                var off = new Vector2(Mathf.Max(rest.x, Front(exit) - 30), k.clubY);
+                return Vector2.Lerp(off, ShoulderNow(), Ease.InQuad(Mathf.Clamp01((t - exit) / k.retractTime)));
+            }
+            float Alpha(float t) => Mathf.Clamp01((t - start) / 0.05f) * (1 - Mathf.Clamp01((t - (total - 0.08f)) / 0.08f));
+            float Scale(float t) => t < rear ? Mathf.Lerp(0.5f, 1f, Ease.OutCubic(Mathf.Clamp01((t - start) / reach))) : t < exit ? 1 : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((t - exit) / k.retractTime));
+            BarkArm(start, total, k.rootWidthSweep * (mega ? 1.4f : 1f), k.clubSweep * (mega ? 1.3f : 1f), Head, Alpha, Scale,
+                t => t >= land - 0.06f && t < End, t => t >= rear && t < exit ? 90f : (float?)null, false);
 
             // SHOT: a bright double arc with a hot leading edge and splinters trailing behind it
             float life = End - rear;
@@ -772,20 +1016,28 @@ namespace Heroes.Presentation.Bosses
                 }, true);
             }
 
-            // IMPACT: each card in turn
+            // IMPACT: each card in turn, each left with a few short cracks
             for (int s = 0; s < 5; s++)
             {
-                int k = s; float t = land + stag * s;
+                int c = s; float t = land + stag * s;
                 S.After(t, () =>
                 {
-                    var at = HeroesFx.CardTop(k);
+                    var at = HeroesFx.CardTop(c);
                     Fx.Glow(FxLayer.Impact, at, MossLit, 260, 0.18f, 2.5f);
                     Fx.Ring(FxLayer.Impact, at, Rot, 20, 130, 0.25f, 3f, true, 0, 0.4f);
                     var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, sp);
                     Crater(at, 150, 0.5f);
-                    if (k == 0) { S.HitStop(1); S.Shake(3, Vector2.right); }
+                    CrackStar(at, k.cracksSweep, k.crackLenSweep * (mega ? 1.4f : 1f), k.crackWidth * 0.7f, -150, -30);
+                    if (c == 0) { S.HitStop(1); S.Shake(3, Vector2.right); }
                 }, true);
             }
+            // AFTERMATH: leaves shaken loose drift down over the row
+            S.After(End, () =>
+            {
+                var lf = Fx.Embers(MossLit, Moss); lf.shape = FxShape.Leaf; lf.count = mega ? 18 : 10; lf.gravity = 140; lf.speedMin = 20; lf.speedMax = 90; lf.sizeMin = 16; lf.sizeMax = 26;
+                lf.lifeMin = 0.9f; lf.lifeMax = 1.4f; lf.spin = 260; lf.additive = false; lf.intensity = 1f; lf.radius = 480; lf.noise = 25; lf.shrink = false;
+                Fx.Emit(FxLayer.Impact, new Vector2(540, 600), lf);
+            }, true);
             return land;
         }
     }

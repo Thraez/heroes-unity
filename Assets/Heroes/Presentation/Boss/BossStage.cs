@@ -28,7 +28,7 @@ namespace Heroes.Presentation
         RectTransform aimRoot; Image aimSolid; Image[] aimDashes;
         string markState = ""; float markStateAt;
         // the beat that is showing (HTML fxPinBeat): set by Attack and Fizz, read by the marker and InFlight
-        struct Beat { public string kind; public int target; public bool sweep, mega; public float t0, hit, end; }
+        struct Beat { public string kind; public int target, guard; public bool sweep, mega; public float t0, hit, end; }
         Beat beat; bool beatOn;
         static BossStage current;
         // mega ring
@@ -38,6 +38,19 @@ namespace Heroes.Presentation
         // the second bracket pass a mega draws 12 px outside the first, and the moves-left number on the chip star
         Image[] corners2; TextMeshProUGUI chipNum;
         Vector2 markerLast, markerHalf; float markerLastAt = -9;
+        // part 9 urgency: a wash over the marked card, bracket pings while locked, a punch when the countdown drops, and a
+        // glow and a running bead on the locked aim line
+        Image wash; Image[] pings; Image aimGlow, aimBead;
+        int lastTimer = -1; float punchAt = -9;
+        // guard (Orrin): the prediction made from the plan each frame (the rules have already dealt the hit by the time the
+        // bossatk event arrives, so Attack reads the frame before), the shield chip and its sprites
+        int planGuard = -1, planGuardFrom = -1; float planGuardAt = -9;
+        RectTransform guardRoot; Image guardHex, guardArrow;
+        static Sprite hexFillSp, hexRingSp, arrowSp;
+        // hex and vulnerable: cracked glass over the boss body, rebuilt for each new view
+        BossView glassView; RectTransform glassRoot; LinePool glassDark, glassWhite; Image glassGlow;
+        // mega charge: the accent glow that steps up per segment, inward motes, and the ring cracks thickening after a hit
+        Image chargeGlow; float moteAcc, lastCracks = -1, crackFlashAt = -9;
         // the boss's dark edge colour for the mega name stamp (heroes.html FXA_DK)
         static readonly Dictionary<string, Color> StampEdge = new Dictionary<string, Color>
         {
@@ -143,15 +156,58 @@ namespace Heroes.Presentation
         public float Attack(string kind, int target, bool sweep, bool mega)
         {
             if (View == null) return 0.3f;
-            View.AtkKind = kind; View.AtkTarget = target; View.AtkMega = mega;
+            int guard = GuardOf(kind, target, mega);
+            View.AtkKind = kind; View.AtkTarget = target; View.AtkMega = mega; View.AtkGuard = guard;
             float land;
             if (kind == "piece") { View.Key(new BossPose { dy = 12 }, 0.1f, 0.05f, 0.2f); land = 0.2f; }
             else land = View.Attack(kind, target, sweep, mega);
             bool row = sweep || kind == "sweep" || kind == "frost" || kind == "drain";
             float t0 = HeroesFx.Now;
-            beat = new Beat { kind = mega ? "mega" : kind, target = target, sweep = row, mega = mega, t0 = t0, hit = t0 + land, end = t0 + land + Tail(mega ? "mega" : kind) };
+            beat = new Beat { kind = mega ? "mega" : kind, target = target, guard = guard, sweep = row, mega = mega, t0 = t0, hit = t0 + land, end = t0 + land + Tail(mega ? "mega" : kind) };
             beatOn = true;
+            if (guard >= 0) GuardFlare(guard, land);
             return land;
+        }
+
+        /// <summary>
+        /// The guard slot that takes this attack, or -1. Only strikes and strike megas are guarded. The rules have already
+        /// applied the hit when bossatk arrives (the guard's health is the hit-after value), so the prediction the marker
+        /// made on the frame before wins; a direct call (lab preview, tests) with no fresh prediction checks the team now.
+        /// </summary>
+        int GuardOf(string kind, int target, bool mega)
+        {
+            if (G == null || target < 0 || target >= 5) return -1;
+            bool strikeLike = kind == "strike" || (mega && G.boss.D.Mega.Kind == "strike");
+            if (!strikeLike) return -1;
+            if (planGuardFrom == target && HeroesFx.Now - planGuardAt < 0.5f) return planGuard;
+            return GuardFor(target);
+        }
+
+        /// <summary>heroes.html guard rule as the marker reads it: a living guard hero next to the target, above 30% health.</summary>
+        int GuardFor(int target)
+        {
+            var team = G.team; if (team == null) return -1;
+            foreach (int dd in new[] { -1, 1 })
+            {
+                int s = target + dd; if (s < 0 || s >= team.Length) continue;
+                var x = team[s];
+                if (x != null && x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) return s;
+            }
+            return -1;
+        }
+
+        /// <summary>The guard card flares a pale shield hex where the shot bends in, from just before the hit (heroes.html fxA_over).</summary>
+        void GuardFlare(int slot, float land)
+        {
+            var k = Tuning<BossStageTuning>.I; EnsureGuardSprites();
+            var at = HeroesFx.Card(slot); var col = k.guardColour; float size = k.guardFlareSize;
+            float delay = Mathf.Max(0, land - k.guardFlareLead);
+            S.Sprite(FxLayer.Impact, hexRingSp, at, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(2.6f), k.guardFlareLife, (it, p) =>
+            {
+                it.rt.sizeDelta = Vector2.one * size * (0.9f + 0.3f * Ease.OutCubic(p));
+                it.img.color = Fx.Hdr(col, 0.95f * (1 - p));
+            }, delay, true);
+            Fx.Glow(FxLayer.Impact, at, col, size * 1.3f, k.guardFlareLife, 2.2f, delay);
         }
 
         public void OnHit(double d) { }
@@ -233,14 +289,27 @@ namespace Heroes.Presentation
             bool sweepy = b.Kind == "sweep" || b.Kind == "frost" || b.Kind == "drain" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");
             bool locked = b.Timer <= 1;
             View.Telegraph(b.Kind, tg, locked && live);
+            PlanGuard(b, tg, locked);
             UpdateMarker(live && !(b.Kind == "mega" && b.Broken), tg, sweepy, locked, b);
             UpdateAim();
+            UpdateGuardChip(live);
+            UpdateGlass(live);
             // the warning waits for the previous attack's beat to finish; a charge that is already running stays on
             bool mega = live && b.Kind == "mega" && !b.Broken && (megaWas || !beatOn);
             float charge = mega ? Mathf.Clamp01(1f - (b.Timer - 1f) / Mathf.Max(1, b.D.Mega.T)) : 0;
             float cracks = mega && b.MegaNeed > 0 ? Mathf.Clamp01((float)(b.Mdmg / b.MegaNeed)) : 0;
             if (mega) View.MegaCharge(charge, cracks);
+            if (!mega) lastCracks = -1;
+            else { if (lastCracks >= 0 && cracks > lastCracks + 0.001f) crackFlashAt = HeroesFx.Now; lastCracks = cracks; }
             UpdateMega(mega, charge, cracks, b);
+        }
+
+        /// <summary>Each frame while a strike or strike mega is locked: who would take it (see <see cref="GuardOf"/>).</summary>
+        void PlanGuard(BossState b, int tg, bool locked)
+        {
+            bool strikeLike = b.Kind == "strike" || (b.Kind == "mega" && b.D.Mega.Kind == "strike" && !b.Broken);
+            if (!strikeLike || !locked || tg < 0 || tg >= 5) { planGuard = -1; planGuardFrom = -1; return; }
+            planGuardFrom = tg; planGuard = GuardFor(tg); planGuardAt = HeroesFx.Now;
         }
 
         void BuildMarker()
@@ -248,6 +317,10 @@ namespace Heroes.Presentation
             var go = new GameObject("Marker", typeof(RectTransform));
             marker = (RectTransform)go.transform; marker.SetParent(S.Layer(FxLayer.BoardFx), false);
             marker.anchorMin = marker.anchorMax = Vector2.zero; marker.pivot = new Vector2(0.5f, 0.5f);
+            // the wash goes first so the brackets draw over it
+            var wg = new GameObject("wash", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            ((RectTransform)wg.transform).SetParent(marker, false);
+            wash = wg.GetComponent<Image>(); wash.sprite = FxTex.Get(FxShape.Glow); wash.material = FxMat.Add(2f); wash.raycastTarget = false; wash.color = new Color(1, 1, 1, 0);
             corners = new Image[8]; cores = new Image[8];
             for (int i = 0; i < 8; i++)
             {
@@ -269,6 +342,13 @@ namespace Heroes.Presentation
                 var rt = (RectTransform)c.transform; rt.SetParent(marker, false);
                 corners2[i] = c.GetComponent<Image>(); corners2[i].material = FxMat.Add(2f); corners2[i].raycastTarget = false;
             }
+            pings = new Image[8];
+            for (int i = 0; i < 8; i++)
+            {
+                var c = new GameObject("ping", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                ((RectTransform)c.transform).SetParent(marker, false);
+                pings[i] = c.GetComponent<Image>(); pings[i].material = FxMat.Add(2.2f); pings[i].raycastTarget = false; pings[i].color = new Color(1, 1, 1, 0);
+            }
             var bk = new GameObject("chipBack", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             ((RectTransform)bk.transform).SetParent(marker, false);
             chipBack = bk.GetComponent<Image>(); chipBack.sprite = FxTex.Get(FxShape.Square); chipBack.material = FxMat.Alpha(); chipBack.raycastTarget = false;
@@ -289,6 +369,9 @@ namespace Heroes.Presentation
             var ar = new GameObject("Aim", typeof(RectTransform));
             aimRoot = (RectTransform)ar.transform; aimRoot.SetParent(S.Layer(FxLayer.BoardFx), false);
             aimRoot.anchorMin = aimRoot.anchorMax = Vector2.zero; aimRoot.pivot = new Vector2(0, 0.5f);
+            var gl = new GameObject("glow", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var grt = (RectTransform)gl.transform; grt.SetParent(aimRoot, false); grt.anchorMin = grt.anchorMax = new Vector2(0, 0.5f); grt.pivot = new Vector2(0, 0.5f);
+            aimGlow = gl.GetComponent<Image>(); aimGlow.sprite = FxTex.Get(FxShape.Square); aimGlow.material = FxMat.Add(1.6f); aimGlow.raycastTarget = false;
             var sol = new GameObject("solid", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             var srt = (RectTransform)sol.transform; srt.SetParent(aimRoot, false); srt.anchorMin = srt.anchorMax = new Vector2(0, 0.5f); srt.pivot = new Vector2(0, 0.5f);
             aimSolid = sol.GetComponent<Image>(); aimSolid.sprite = FxTex.Get(FxShape.Square); aimSolid.material = FxMat.Add(3f); aimSolid.raycastTarget = false;
@@ -299,7 +382,25 @@ namespace Heroes.Presentation
                 var drt = (RectTransform)d.transform; drt.SetParent(aimRoot, false); drt.anchorMin = drt.anchorMax = new Vector2(0, 0.5f); drt.pivot = new Vector2(0, 0.5f);
                 aimDashes[i] = d.GetComponent<Image>(); aimDashes[i].sprite = FxTex.Get(FxShape.Square); aimDashes[i].material = FxMat.Add(2.5f); aimDashes[i].raycastTarget = false;
             }
+            var bd = new GameObject("bead", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var brt = (RectTransform)bd.transform; brt.SetParent(aimRoot, false); brt.anchorMin = brt.anchorMax = new Vector2(0, 0.5f); brt.pivot = new Vector2(0.5f, 0.5f);
+            aimBead = bd.GetComponent<Image>(); aimBead.sprite = FxTex.Get(FxShape.Glow); aimBead.material = FxMat.Add(3f); aimBead.raycastTarget = false;
             aimRoot.gameObject.SetActive(false);
+
+            // the guard's shield chip: a dark hex with a pale rim and an arrow toward the card it covers
+            EnsureGuardSprites();
+            var gr = new GameObject("GuardChip", typeof(RectTransform));
+            guardRoot = (RectTransform)gr.transform; guardRoot.SetParent(S.Layer(FxLayer.BoardFx), false);
+            guardRoot.anchorMin = guardRoot.anchorMax = Vector2.zero; guardRoot.pivot = new Vector2(0.5f, 0.5f); guardRoot.sizeDelta = Vector2.zero;
+            Image GuardImg(string n, Sprite sp)
+            {
+                var go = new GameObject(n, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var r = (RectTransform)go.transform; r.SetParent(guardRoot, false); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+                var im = go.GetComponent<Image>(); im.sprite = sp; im.material = FxMat.Alpha(); im.raycastTarget = false;
+                return im;
+            }
+            guardHex = GuardImg("hex", hexFillSp); guardArrow = GuardImg("arrow", arrowSp);
+            guardRoot.gameObject.SetActive(false);
         }
 
         // aim line request, filled by UpdateMarker and drawn by UpdateAim
@@ -332,11 +433,20 @@ namespace Heroes.Presentation
             bool on = fire || planOn;
             int target = fire ? beat.target : tg;
             bool row = fire ? beat.sweep : sweepy;
+            // the countdown dropping a step punches the marker (read even while hidden so a punch is never stale)
+            if (lastTimer >= 0 && b.Timer < lastTimer) punchAt = HeroesFx.Now;
+            lastTimer = b.Timer;
             marker.gameObject.SetActive(on && (pieceTurn || row || (target >= 0 && target < 5)));
             if (!marker.gameObject.activeSelf) return;
             bool isMega = fire ? beat.mega : b.Kind == "mega";
             string state = fire ? "fire" : locked ? "lock" : "watch";
-            if (state != markState) { markState = state; markStateAt = HeroesFx.Now; }
+            if (state != markState)
+            {
+                // Fire snapping in on a card pops a glow on it: the moment the plan becomes the attack
+                if (state == "fire" && !row && target >= 0 && target < 5)
+                    Fx.Glow(FxLayer.BoardFx, HeroesFx.Card(target), Color.Lerp(View.pal.accent, Color.white, 0.3f), tk.fireFlashSize, tk.fireFlashLife, 3f);
+                markState = state; markStateAt = HeroesFx.Now;
+            }
             float el = HeroesFx.Now - markStateAt;
             Vector2 c = pieceTurn ? fx.BossCentre + new Vector2(0, tk.pieceChipRise) : row ? tk.rowCentre : HeroesFx.Card(target);
             Vector2 half = row ? tk.rowHalf : tk.cardHalf;
@@ -345,12 +455,26 @@ namespace Heroes.Presentation
             float inset = state == "watch" ? 0 : state == "lock" ? -tk.lockInset * Mathf.Min(1, el / tk.lockClose) : -tk.lockInset - tk.fireExtraInset * Mathf.Min(1, el / tk.fireSnap);
             float pulse = state == "lock" ? 1 + tk.lockPulse * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6) : 1;
             marker.anchoredPosition = pieceTurn ? c : Vector2.Lerp(marker.anchoredPosition == Vector2.zero ? c : marker.anchoredPosition, c, tk.follow);
+            float since = HeroesFx.Now - punchAt;
+            if (!fire && since >= 0 && since < tk.stepPunchTime) pulse *= 1 + tk.stepPunch * (1 - Ease.OutCubic(since / tk.stepPunchTime));
             marker.localScale = Vector3.one * pulse;
-            // alpha: Watch is dim, Lock and Fire full, and a Fire fades out after the hit
+            // alpha: Watch is dim and breathes faster as the attack nears, Lock and Fire full, and a Fire fades out after the hit
             float a = state == "watch" && !pieceTurn ? tk.watchAlpha : 1f;
+            float watchHz = b.Timer >= 3 ? tk.watchPulseFar : tk.watchPulseNear;
+            if (state == "watch" && !pieceTurn) a *= 1 - tk.watchPulseDepth * 0.5f * (1 - Mathf.Sin(HeroesFx.Now * Mathf.PI * 2 * watchHz));
             if (fire && HeroesFx.Now > beat.hit) a *= Mathf.Clamp01(1 - (HeroesFx.Now - beat.hit) / Mathf.Max(tk.fireFadeMin, beat.end - beat.hit));
             var col = Fx.Hdr(View.pal.accent, pieceTurn ? 0 : a);
-            float arm = tk.armLength, th = state == "watch" ? tk.armThickWatch : tk.armThick;
+            bool lockOn = state == "lock" && !pieceTurn;
+            float arm = lockOn ? tk.lockArmLength : tk.armLength, th = state == "watch" ? tk.armThickWatch : lockOn ? tk.lockArmThick : tk.armThick;
+            // the wash: a soft accent glow on the marked card (or row) that throbs at 3 Hz while locked, faint two moves out
+            float lockBeat = 0.5f + 0.5f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6);
+            float washA = pieceTurn ? 0 : lockOn ? (row ? tk.rowWashAlpha : tk.cardWashAlpha) * (0.55f + 0.45f * lockBeat)
+                : state == "watch" && b.Timer == 2 ? tk.watchWashAlpha * (0.5f + 0.5f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 2 * watchHz)) : 0;
+            wash.rectTransform.anchoredPosition = Vector2.zero; wash.rectTransform.sizeDelta = row ? tk.rowWashSize : tk.cardWashSize;
+            wash.color = Fx.Hdr(View.pal.accent, washA);
+            // pings: bracket ghosts that ripple outward from a locked marker, one every pingPeriod
+            float pp = Mathf.Repeat(HeroesFx.Now - markStateAt, Mathf.Max(0.05f, tk.pingPeriod)) / Mathf.Max(0.05f, tk.pingPeriod);
+            var pingCol = lockOn ? Fx.Hdr(Color.Lerp(View.pal.accent, Color.white, 0.35f), tk.pingAlpha * (1 - pp) * (1 - pp)) : new Color(1, 1, 1, 0);
             for (int k = 0; k < 4; k++)
             {
                 float sx = (k & 1) == 0 ? -1 : 1, sy = (k & 2) == 0 ? -1 : 1;
@@ -372,6 +496,12 @@ namespace Heroes.Presentation
                 v2.sizeDelta = new Vector2(th, arm); v2.anchoredPosition = corner2 + vr;
                 var c2 = isMega && !pieceTurn ? col : new Color(1, 1, 1, 0);
                 corners2[k * 2].color = c2; corners2[k * 2 + 1].color = c2;
+                float po = inset + tk.pingGrow * Ease.OutCubic(pp);
+                var corner3 = new Vector2(sx * (half.x + po), sy * (half.y + po));
+                var h3 = pings[k * 2].rectTransform; var v3 = pings[k * 2 + 1].rectTransform;
+                h3.sizeDelta = new Vector2(arm, th * 0.6f); h3.anchoredPosition = corner3 + hr;
+                v3.sizeDelta = new Vector2(th * 0.6f, arm); v3.anchoredPosition = corner3 + vr;
+                pings[k * 2].color = pingCol; pings[k * 2 + 1].color = pingCol;
             }
             string kindKey = fire ? beat.kind : b.Kind == "mega" ? "mega" : b.Kind;
             string kind = pieceTurn ? PieceName(b.Pk) : fire ? (beat.mega ? b.D.Mega.Name : char.ToUpperInvariant(beat.kind[0]) + beat.kind.Substring(1))
@@ -379,18 +509,22 @@ namespace Heroes.Presentation
             chip.text = (state == "lock" ? "NEXT  " : "") + kind.ToUpperInvariant();
             bool dim = state == "watch" && !pieceTurn;
             chip.color = dim ? new Color(1, 1, 1, tk.chipDimAlpha) : Color.Lerp(View.pal.accent, Color.white, 0.5f) * new Color(1, 1, 1, a);
+            // locked: the chip is bigger and flashes between the accent and white at 3 Hz
+            if (lockOn) chip.color = Color.Lerp(Color.Lerp(View.pal.accent, Color.white, 0.35f), Color.white, lockBeat);
+            float cs = lockOn ? tk.chipLockScale : 1f;
+            chip.rectTransform.localScale = Vector3.one * cs; chipIcon.rectTransform.localScale = Vector3.one * cs; chipNum.rectTransform.localScale = Vector3.one * cs;
             // under the card: above it sits the next-gem preview pill
-            var chipAt = pieceTurn ? Vector2.zero : new Vector2(0, -(half.y + tk.chipBelow));
-            chip.rectTransform.anchoredPosition = chipAt + new Vector2(tk.chipTextShift, 0);
-            float pw = Mathf.Min(tk.chipMaxWidth, chip.preferredWidth) + tk.chipPad;
-            chipBack.rectTransform.sizeDelta = new Vector2(pw, tk.chipHeight); chipBack.rectTransform.anchoredPosition = chipAt;
+            var chipAt = pieceTurn ? Vector2.zero : new Vector2(0, -(half.y + tk.chipBelow * cs));
+            chip.rectTransform.anchoredPosition = chipAt + new Vector2(tk.chipTextShift * cs, 0);
+            float pw = (Mathf.Min(tk.chipMaxWidth, chip.preferredWidth) + tk.chipPad) * cs;
+            chipBack.rectTransform.sizeDelta = new Vector2(pw, tk.chipHeight * cs); chipBack.rectTransform.anchoredPosition = chipAt;
             chipBack.color = new Color(0.05f, 0.04f, 0.08f, tk.chipBackAlpha * a);
             chipIcon.sprite = IconFor(kindKey, out float fill);
             chipIcon.rectTransform.sizeDelta = Vector2.one * (isMega && !fire && !pieceTurn ? tk.iconSizeMega : tk.iconSize);
             chipIcon.type = fill < 1 ? Image.Type.Filled : Image.Type.Simple;
             if (fill < 1) { chipIcon.fillMethod = Image.FillMethod.Radial360; chipIcon.fillOrigin = 2; chipIcon.fillAmount = fill; }
             chipIcon.rectTransform.localRotation = Quaternion.Euler(0, 0, fill < 1 ? fill * 180f : 0);
-            chipIcon.rectTransform.anchoredPosition = chipAt + new Vector2(-pw / 2 + tk.iconInset, 0);
+            chipIcon.rectTransform.anchoredPosition = chipAt + new Vector2(-pw / 2 + tk.iconInset * cs, 0);
             chipIcon.color = Color.Lerp(View.pal.accent, Color.white, 0.3f) * new Color(1, 1, 1, dim ? tk.chipDimAlpha : a);
             // the moves left before the mega, dark on the star
             bool num = isMega && !fire && !pieceTurn;
@@ -424,17 +558,137 @@ namespace Heroes.Presentation
             aimRoot.anchoredPosition = from;
             aimRoot.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
             aimSolid.gameObject.SetActive(aimFire);
-            if (aimFire) { aimSolid.rectTransform.anchoredPosition = Vector2.zero; aimSolid.rectTransform.sizeDelta = new Vector2(len, tk.aimThick); aimSolid.color = Fx.Hdr(aimCol, aimA); }
-            float crawl = Mathf.Repeat(HeroesFx.Now * tk.dashSpeed, tk.dashPitch);   // dash 6, gap 6, crawling toward the card
+            if (aimFire) { aimSolid.rectTransform.anchoredPosition = Vector2.zero; aimSolid.rectTransform.sizeDelta = new Vector2(len, tk.fireAimThick); aimSolid.color = Fx.Hdr(aimCol, aimA); }
+            // locked (the last move before the hit): longer, thicker dashes crawling fast over a soft glow, and a bright bead
+            // running down the line to the card
+            float pitch = Mathf.Max(1, tk.dashPitch), dl = tk.dashLength, dth = tk.aimThick;
+            float beat3 = 0.5f + 0.5f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6);
+            aimGlow.rectTransform.anchoredPosition = Vector2.zero; aimGlow.rectTransform.sizeDelta = new Vector2(len, tk.aimGlowThick);
+            aimGlow.color = Fx.Hdr(aimCol, aimFire ? tk.aimGlowAlpha * 1.6f : tk.aimGlowAlpha * (0.6f + 0.4f * beat3));
+            float crawl = Mathf.Repeat(HeroesFx.Now * tk.dashSpeed, pitch);   // crawling toward the card
             for (int i = 0; i < aimDashes.Length; i++)
             {
-                float x = i * tk.dashPitch + crawl - tk.dashPitch;
-                bool show = !aimFire && x >= 0 && x + tk.dashLength <= len;
+                float x = i * pitch + crawl - pitch;
+                bool show = !aimFire && x >= 0 && x + dl <= len;
                 aimDashes[i].gameObject.SetActive(show);
                 if (!show) continue;
-                aimDashes[i].rectTransform.anchoredPosition = new Vector2(x, 0); aimDashes[i].rectTransform.sizeDelta = new Vector2(tk.dashLength, tk.aimThick);
+                aimDashes[i].rectTransform.anchoredPosition = new Vector2(x, 0); aimDashes[i].rectTransform.sizeDelta = new Vector2(dl, dth);
                 aimDashes[i].color = Fx.Hdr(aimCol, aimA);
             }
+            aimBead.gameObject.SetActive(!aimFire);
+            if (!aimFire)
+            {
+                float u = Mathf.Repeat(HeroesFx.Now / Mathf.Max(0.05f, tk.beadTime), 1f);
+                aimBead.rectTransform.anchoredPosition = new Vector2(len * Ease.InQuad(u), 0);
+                aimBead.rectTransform.sizeDelta = Vector2.one * tk.beadSize * (0.7f + 0.5f * u);
+                aimBead.color = Fx.Hdr(Color.Lerp(aimCol, Color.white, 0.5f), Ease.Bump(u, 0.15f));
+            }
+        }
+
+        // ------------------------------------------------------------------ guard chip (Orrin)
+
+        /// <summary>Paints the guard chip's hex, the flare's hex ring and the arrow once (white, tinted by the image colour).</summary>
+        static void EnsureGuardSprites()
+        {
+            if (hexFillSp != null) return;
+            var hex = new Vector2[6];
+            for (int i = 0; i < 6; i++) { float an = (90 + 60 * i) * Mathf.Deg2Rad; hex[i] = new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * 0.9f; }
+            var hp = new BossPaint(96, 96);
+            hp.Fill(p => BossPaint.Poly(p, hex), (p, d, n) => d > -0.16f ? Color.white : new Color(0.05f, 0.04f, 0.08f, 0.92f), 0.03f);
+            hexFillSp = hp.ToSprite("guard_hex", new Vector2(0.5f, 0.5f));
+            var rp = new BossPaint(160, 160);
+            rp.Fill(p => Mathf.Abs(BossPaint.Poly(p, hex)) - 0.045f, (p, d, n) => Color.white, 0.02f);
+            hexRingSp = rp.ToSprite("guard_ring", new Vector2(0.5f, 0.5f));
+            var ap = new BossPaint(64, 64);
+            ap.Fill(p => BossPaint.Poly(p, new[] { new Vector2(-0.55f, -0.62f), new Vector2(0.7f, 0f), new Vector2(-0.55f, 0.62f) }), (p, d, n) => Color.white, 0.04f);
+            arrowSp = ap.ToSprite("guard_arrow", new Vector2(0.5f, 0.5f));
+        }
+
+        /// <summary>
+        /// The shield chip in the gap between the guard and the card it covers, arrow toward that card (heroes.html
+        /// fxA_marker): while a guarded strike is locked, and through the guarded beat until it fades after the hit.
+        /// </summary>
+        void UpdateGuardChip(bool live)
+        {
+            if (guardRoot == null) return;
+            var k = Tuning<BossStageTuning>.I;
+            int gs = -1, ts = -1; float al = 0;
+            bool fire = beatOn && HeroesFx.Now < beat.end;
+            if (fire && beat.guard >= 0 && HeroesFx.Now < beat.hit + k.guardChipFade)
+            {
+                gs = beat.guard; ts = beat.target;
+                al = HeroesFx.Now < beat.hit ? 1 : 1 - (HeroesFx.Now - beat.hit) / Mathf.Max(0.01f, k.guardChipFade);
+            }
+            else if (!fire && live && planGuard >= 0 && planGuardFrom >= 0) { gs = planGuard; ts = planGuardFrom; al = 1; }
+            bool on = gs >= 0 && ts >= 0 && al > 0.001f;
+            guardRoot.gameObject.SetActive(on);
+            if (!on) return;
+            float dir = ts > gs ? 1 : -1;
+            guardRoot.anchoredPosition = new Vector2(40 + 200 * Mathf.Max(gs, ts), k.guardChipY);
+            float sz = k.guardChipSize * (1 + 0.06f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6));
+            guardHex.rectTransform.sizeDelta = Vector2.one * sz; guardHex.color = new Color(k.guardColour.r, k.guardColour.g, k.guardColour.b, al);
+            guardArrow.rectTransform.sizeDelta = Vector2.one * sz * 0.42f; guardArrow.rectTransform.anchoredPosition = new Vector2(dir * sz * 0.04f, 0);
+            guardArrow.rectTransform.localScale = new Vector3(dir, 1, 1);
+            guardArrow.color = new Color(k.guardColour.r, k.guardColour.g, k.guardColour.b, al);
+        }
+
+        // ------------------------------------------------------------------ hex and vulnerable: cracked glass
+
+        // heroes.html fxC_bossFx crack lines, in units of the reach, y up (x, y pairs)
+        static readonly float[][] GlassLines =
+        {
+            new[] { 0f, 0.2f, 0.3f, 0.5f, 0.35f, 0.9f }, new[] { 0f, 0.2f, -0.35f, 0.4f, -0.7f, 0.45f }, new[] { 0f, 0.2f, 0.1f, -0.2f, 0.5f, -0.55f },
+            new[] { 0.1f, -0.2f, -0.25f, -0.5f, -0.3f, -0.9f }, new[] { 0.3f, 0.5f, 0.75f, 0.35f }, new[] { 0.1f, -0.2f, 0.62f, -0.12f },
+        };
+
+        void BuildGlass()
+        {
+            glassView = View; glassRoot = null;
+            if (View == null || View.body == null) return;
+            var go = new GameObject("HexGlass", typeof(RectTransform));
+            glassRoot = (RectTransform)go.transform; glassRoot.SetParent(View.body, false);   // follows the body pose
+            glassRoot.anchorMin = glassRoot.anchorMax = new Vector2(0.5f, 0.5f); glassRoot.pivot = new Vector2(0.5f, 0.5f);
+            glassRoot.sizeDelta = Vector2.zero; glassRoot.anchoredPosition = Vector2.zero; glassRoot.SetAsLastSibling();
+            var gg = new GameObject("glow", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var grt = (RectTransform)gg.transform; grt.SetParent(glassRoot, false); grt.anchorMin = grt.anchorMax = new Vector2(0.5f, 0.5f);
+            glassGlow = gg.GetComponent<Image>(); glassGlow.sprite = FxTex.Get(FxShape.Glow); glassGlow.material = FxMat.Add(2f); glassGlow.raycastTarget = false;
+            glassDark = new LinePool(glassRoot, FxMat.Alpha()); glassWhite = new LinePool(glassRoot, FxMat.Add(2.2f));
+            glassRoot.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// While the boss is hexed or vulnerable: white cracks over a dark under-line across the body, glowing violet for a
+        /// hex and amber for vulnerable, steady at glassSteady and flaring to full for glassFlash seconds on every hit.
+        /// </summary>
+        void UpdateGlass(bool live)
+        {
+            if (View == null) return;
+            if (glassView != View) BuildGlass();
+            if (glassRoot == null) return;
+            var k = Tuning<BossStageTuning>.I;
+            bool on = live && (G.hex > 0 || G.vuln > 0);
+            float since = HeroesFx.Now - View.LastHitAt;
+            float fl = on && since >= 0 && since < k.glassFlash ? 1 - since / k.glassFlash : 0;
+            float a = on ? Mathf.Max(k.glassSteady, fl) : 0;
+            glassRoot.gameObject.SetActive(a > 0.001f);
+            if (a <= 0.001f) return;
+            glassRoot.SetAsLastSibling();
+            float r = View.Size * k.glassReach;
+            var tint = G.hex > 0 ? k.glassHex : k.glassVuln;
+            glassGlow.rectTransform.anchoredPosition = new Vector2(0, 0.2f * r); glassGlow.rectTransform.sizeDelta = Vector2.one * r * (0.9f + 0.6f * fl);
+            glassGlow.color = Fx.Hdr(tint, 0.25f * a + 0.5f * fl);
+            glassDark.Begin(); glassWhite.Begin();
+            float wd = k.glassShadow * (1 + 0.3f * fl), ww = k.glassWidth * (1 + 0.4f * fl);
+            var dark = new Color(0.06f, 0.03f, 0.08f, 0.75f * a);
+            var white = Fx.Hdr(Color.Lerp(tint, Color.white, 0.55f + 0.45f * fl), a);
+            for (int pass = 0; pass < 2; pass++)   // all dark lines first so every white line draws over them
+                foreach (var L in GlassLines)
+                    for (int i = 2; i + 1 < L.Length; i += 2)
+                    {
+                        var p0 = new Vector2(L[i - 2], L[i - 1]) * r; var p1 = new Vector2(L[i], L[i + 1]) * r;
+                        if (pass == 0) glassDark.Add(p0, p1, wd, dark); else glassWhite.Add(p0, p1, ww * (i == 2 ? 1f : 0.75f), white);
+                    }
+            glassDark.End(); glassWhite.End();
         }
 
         /// <summary>A pool of thin rotated bars used as line segments; lazily grown, the unused tail is hidden each frame.</summary>
@@ -471,6 +725,9 @@ namespace Heroes.Presentation
             var go = new GameObject("MegaRing", typeof(RectTransform));
             megaRoot = (RectTransform)go.transform; megaRoot.SetParent(S.Layer(FxLayer.BoardFx), false);
             megaRoot.anchorMin = megaRoot.anchorMax = Vector2.zero; megaRoot.anchoredPosition = HeroesFx.BossHome;
+            var cg = new GameObject("chargeGlow", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var cgr = (RectTransform)cg.transform; cgr.SetParent(megaRoot, false); cgr.anchorMin = cgr.anchorMax = new Vector2(0.5f, 0.5f);
+            chargeGlow = cg.GetComponent<Image>(); chargeGlow.sprite = FxTex.Get(FxShape.Glow); chargeGlow.material = FxMat.Add(2f); chargeGlow.raycastTarget = false;
             ringRoot = NewRoot("ring"); crackRoot = NewRoot("cracks");
             ringTrack = new LinePool(ringRoot, FxMat.Alpha()); ringFill = new LinePool(ringRoot, FxMat.Alpha()); ringCore = new LinePool(ringRoot, FxMat.Add(1.5f));   // plain blend so the ring reads in the boss accent, not washed to white
             crackDark = new LinePool(crackRoot, FxMat.Alpha()); crackWhite = new LinePool(crackRoot, FxMat.Alpha());
@@ -521,6 +778,7 @@ namespace Heroes.Presentation
             var acc = View.pal.accent;
             DrawRing(total, ringShown, reveal, acc);
             DrawCracks(cracks);
+            ChargeGlowAndMotes(ringShown / total, acc, View.pal.second);
             int n = Mathf.Clamp(total, 1, dots.Length), lit = Mathf.Clamp(total - b.Timer + 1, 0, n);
             for (int i = 0; i < dots.Length; i++)
             {
@@ -532,6 +790,34 @@ namespace Heroes.Presentation
             }
             megaName.text = b.D.Mega.Name + "  <size=70%>in " + b.Timer + "</size>   <size=60%>BREAK " + Mathf.RoundToInt(cracks * 100) + "%</size>";
             megaName.color = Color.Lerp(View.pal.accent, Color.white, 0.4f);
+        }
+
+        /// <summary>
+        /// heroes.html fxA_bossFx: the boss glows one step brighter per charged segment, and 6 to 20 motes per 0.7 s drift
+        /// in from the ring toward it, more as it fills. Reduced motion keeps the glow and drops the motes.
+        /// </summary>
+        void ChargeGlowAndMotes(float sh, Color acc, Color sec)
+        {
+            var k = Tuning<BossStageTuning>.I;
+            sh = Mathf.Clamp01(sh);
+            chargeGlow.rectTransform.anchoredPosition = Vector2.zero; chargeGlow.rectTransform.sizeDelta = Vector2.one * k.chargeGlowSize;
+            chargeGlow.color = Fx.Hdr(acc, Mathf.Min(0.9f, k.chargeGlowBase + k.chargeGlowStep * sh) * k.chargeGlowScale);
+            bool still = S.feel != null && S.feel.reducedMotion;
+            if (still || sh <= 0) { moteAcc = 0; return; }
+            moteAcc += tickDt * (k.motesMin + (k.motesMax - k.motesMin) * sh) / Mathf.Max(0.05f, k.moteLife);
+            int guard = 0;
+            while (moteAcc >= 1 && guard++ < 8)
+            {
+                moteAcc -= 1;
+                float an = Fx.Rand(0, Mathf.PI * 2);
+                var home = HeroesFx.BossHome; var from = home + new Vector2(Mathf.Cos(an) * RingRx * 1.05f, Mathf.Sin(an) * RingRy * 1.05f);
+                var col = Fx.Rand(0, 1) < 0.5f ? sec : acc; float size = k.moteSize * Fx.Rand(0.7f, 1.2f);
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Dot), from, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(3f), k.moteLife, (it, p) =>
+                {
+                    it.rt.anchoredPosition = Vector2.Lerp(from, home, Ease.InQuad(p) * 0.85f);
+                    it.img.color = Fx.Hdr(col, Ease.Bump(p, 0.2f));
+                }, 0, true);
+            }
         }
 
         // one arc segment per move: a dim track, then the filled part in the accent with a white core
@@ -566,6 +852,9 @@ namespace Heroes.Presentation
         void DrawCracks(float crack)
         {
             crackDark.Begin(); crackWhite.Begin();
+            // a hit that grew the cracks thickens them for a moment (heroes.html crackT)
+            bool hot = HeroesFx.Now - crackFlashAt < Tuning<BossStageTuning>.I.crackFlash;
+            float wDark = hot ? 13 : 8, wWhite = hot ? 5 : 3;
             if (crack > 0.02f)
             {
                 for (int i = 0; i < CrackAng.Length; i++)
@@ -578,8 +867,8 @@ namespace Heroes.Presentation
                     {
                         float u = k / 5f, j = ((k * 7 + i * 3) % 5 - 2) * 5f;
                         var q = start + new Vector2(nx * len * u + tx * j, ny * len * u + ty * j);
-                        crackDark.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), 8, new Color(0.1f, 0.07f, 0.13f, 1f));
-                        crackWhite.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), 3, Color.white);
+                        crackDark.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), wDark, new Color(0.1f, 0.07f, 0.13f, 1f));
+                        crackWhite.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), wWhite, Color.white);
                         prev = q;
                     }
                 }
