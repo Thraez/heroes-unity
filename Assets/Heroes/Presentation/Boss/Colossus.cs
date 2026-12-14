@@ -599,7 +599,7 @@ namespace Heroes.Presentation.Bosses
             S.After(rear, () => { armTarget = -10; Key(new BossPose { dy = -14, sy = -0.06f }, 0.06f, 0.05f, 0.3f); }, true);
             if (mega)
             {
-                fx.S.Sprite(FxLayer.Back, null, S.size / 2, S.size * 1.3f, new Color(0, 0, 0, 0), FxMat.Alpha(), 1.2f, (it, p) => it.img.color = new Color(0, 0, 0, 0.6f * Ease.Bump(p, 0.35f)), 0, true);
+                Fx.Dim(FxLayer.Back, Color.black, 0.6f, 1.3f, 0.3f, 0.3f, true);   // background to 60 percent, like Rime and Veil
                 megaGlow = 1;
                 var burn = Fx.Embers(MossLit, new Color(0.9f, 1f, 0.5f)); burn.count = 40; burn.radius = 160;
                 Fx.Emit(FxLayer.Impact, BodyToPlay(shoulderAt), burn);
@@ -663,6 +663,9 @@ namespace Heroes.Presentation.Bosses
                 }, true);
             }
 
+            // the painted Hollow Crush effect layer (bark fist, shockwave, splinters) flashes over the screen at the mega's landing
+            if (mega && painted && art.fx != null) MegaFxOverlay(land);
+
             // IMPACT: ring, shards, smoke, shake, then a crater dent ring and dust settling
             S.After(land, () =>
             {
@@ -676,6 +679,18 @@ namespace Heroes.Presentation.Bosses
                 if (mega) { Fx.ImpactFrame(new Color(0.09f, 0.16f, 0.08f), at, Rot, new[] { fx.CardRect(target) }, 3, true); S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.8f); }
             }, true);
             return land;
+        }
+
+        /// <summary>The -fx art (2:3, transparent) fitted to the screen width, fading in just before the landing and out after it.</summary>
+        void MegaFxOverlay(float land)
+        {
+            float w = 1080, h = w * 1.5f;
+            S.Sprite(FxLayer.Impact, art.fx, new Vector2(540, 1050), new Vector2(w * 1.08f, h * 1.08f), new Color(1, 1, 1, 0), FxMat.Alpha(), 0.85f, (i, p) =>
+            {
+                float k = p < 0.15f ? p / 0.15f : 1 - Ease.InQuad((p - 0.15f) / 0.85f);
+                i.img.color = new Color(1, 1, 1, 0.9f * Mathf.Clamp01(k));
+                i.rt.sizeDelta = new Vector2(w, h) * Mathf.Lerp(1.08f, 1f, Ease.OutCubic(Mathf.Min(1, p * 2)));
+            }, Mathf.Max(0, land - 0.05f), true);
         }
 
         /// <summary>A dent ring that spreads and darkens the card, a lit crack under it, and dust that drifts down and settles.</summary>
