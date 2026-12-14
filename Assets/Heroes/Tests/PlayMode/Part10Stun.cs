@@ -1,5 +1,6 @@
 using System.Collections;
 using Heroes.Presentation;
+using Heroes.Presentation.Abilities;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -47,6 +48,14 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(frames);
         }
 
+        /// <summary>Waits until the line payoff (sweep and number pop) is at least age seconds old, or 10 s at most.
+        /// No assert here, so the later shots are still taken; the test checks at its end.</summary>
+        static IEnumerator LinePayoff(float age)
+        {
+            int n = 0;
+            while (Stun.LinePayoffAge < age && n < 600) { n++; yield return null; }
+        }
+
         [UnityTest]
         public IEnumerator Full()
         {
@@ -60,13 +69,20 @@ namespace Heroes.Tests.PlayMode
             // the dazed ring at full size: two suns (one per move gained) and sparkles round the head, the +2 MOVES chip
             // beside the number, the number on its dark backing
             yield return At(1.12f, "p10_stun_dazed");
-            // the chip has flown into the end of the next-attack line (it flies 0.38 s once the line is back): glints at
-            // both text ends and the gold underline drawn out under the line
-            yield return AfterCine(36);
+            // the +2 moves on the line itself: the chip has flown into the end of the next-attack line (it flies 0.38 s
+            // once the line is back) and the payoff started. Shot 0.16 s into it: the gold glint just past the number,
+            // over "moves" (a little over half way, InOutSine of 0.53), the gold number still held at 1.3 (it holds
+            // from 0.06 to 0.18), glints at both text ends and the underline drawn out (it wipes in 0.22 s)
+            yield return AfterCine(0);
+            yield return LinePayoff(0.16f);
+            float payoffAge = Stun.LinePayoffAge; string popped = Stun.LinePayoffNumber;
             FxCapture.Shot("p10_stun_line");
+            Debug.Log("[Part10Stun] line payoff at " + payoffAge + " s, number popped: " + (popped ?? "(none)"));
             // two seconds on, no move made: the two suns still circle the head while the line reads the later attack
             yield return FxCapture.Frames(120);
             FxCapture.Shot("p10_stun_dazed_late");
+            Assert.GreaterOrEqual(payoffAge, 0.16f, "the chip never landed on the next-attack line");
+            Assert.IsNotNull(popped, "the next-attack line had no 'in N moves' to sweep and pop");
             Assert.Pass();
         }
 

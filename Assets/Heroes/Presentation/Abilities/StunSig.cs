@@ -25,7 +25,12 @@ namespace Heroes.Presentation.Abilities
     {
         static FxStage S => FxStage.I;
 
-        static float Deg(Vector2 d) => Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+        /// <summary>Angle of d in degrees; 0 for a zero-length or non-finite d, so nothing turns to NaN.</summary>
+        static float Deg(Vector2 d) => Ok(d) && d.sqrMagnitude > 1e-6f ? Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg : 0;
+        /// <summary>True for a finite point inside any sane play px range. A NaN or infinite size or position on a UI
+        /// graphic makes Unity assert "Invalid AABB" every frame, so every computed point is checked before use.</summary>
+        static bool Ok(Vector2 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && Mathf.Abs(v.x) < 1e5f && Mathf.Abs(v.y) < 1e5f;
+        static bool Ok(float f) => float.IsFinite(f) && Mathf.Abs(f) < 1e5f;
         static Vector2 Dir(float deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
         static int Scaled(int n) => S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
 
@@ -54,10 +59,17 @@ namespace Heroes.Presentation.Abilities
                 get
                 {
                     var fallback = (fx != null ? fx.BossCentre : HeroesFx.BossHome) + offset;
+                    if (!Ok(fallback)) fallback = HeroesFx.BossHome + offset;
                     if (S == null || eyes.Count == 0) return fallback;
                     var layer = S.Layer(FxLayer.Impact);
+                    if (layer == null) return fallback;
                     Vector2 sum = Vector2.zero; int n = 0;
-                    foreach (var e in eyes) if (e != null && e.gameObject.activeInHierarchy) { sum += (Vector2)layer.InverseTransformPoint(e.position); n++; }
+                    foreach (var e in eyes)
+                        if (e != null && e.gameObject.activeInHierarchy)
+                        {
+                            Vector2 p = layer.InverseTransformPoint(e.position);
+                            if (Ok(p)) { sum += p; n++; }   // a part with a zero scale gives no point
+                        }
                     return n > 0 ? sum / n : fallback;
                 }
             }
@@ -89,7 +101,7 @@ namespace Heroes.Presentation.Abilities
                 float a = Mathf.Clamp01(s.Win(0.56f, 0.6f)) * fade;
                 it.rt.anchoredPosition = at + new Vector2(0, -40 * (1 - Ease.OutCubic(s.Win(0.56f, 0.62f))));
                 var d = eyes.At - at;
-                body.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(d));
+                body.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(d));   // Deg gives 0 for a zero d
                 body.rectTransform.sizeDelta = new Vector2(u.shieldSquash, 1) * u.shieldSize * pop;
                 body.color = new Color(1, 1, 1, a);
                 glow.color = Fx.Hdr(u.sunGold, 0.5f * a);
@@ -113,8 +125,8 @@ namespace Heroes.Presentation.Abilities
             var from = ShieldAt(s, u);
             var g = S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true);
             Anchor(g.rt);
-            var body = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.beamSoft);
-            var core = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.coreWidth * 0.35f);
+            var body = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.beamEdgeSoft);
+            var core = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.beamCoreWidth * 0.35f);
             int n = Mathf.Max(0, u.beamGlints);
             var glints = new Image[n];
             for (int i = 0; i < n; i++) glints[i] = Part(g.rt, FxTex.Get(FxShape.Star), from, Vector2.one * u.beamGlintSize, Fx.Hdr(u.sunCream, 0), FxMat.Add(u.glintIntensity));
@@ -124,20 +136,24 @@ namespace Heroes.Presentation.Abilities
                 var to = eyes.At;
                 float reach = Ease.OutExpo(s.Win(0.62f, 0.66f));
                 float fade = s.impacted ? 1 - Ease.Win(s.SinceImpact, 0.02f, 0.12f) : 1;
-                float grow = u.beamGrow * s.Win(0.66f, 0.9f);
+                float grow = u.beamHitGrow * s.Win(0.66f, 0.9f);
                 var end = Vector2.Lerp(from, to, reach);
                 var mid = Vector2.Lerp(from, end, 0.12f);
-                // body: soft start on the shield, full width from 12% on, widest at the eyes
-                Lay(body, 0, from, u.beamWidthStart * 0.8f + grow, Fx.Hdr(u.sunGold, 0.55f));
-                Lay(body, 1, mid, u.beamWidthStart + grow, Fx.Hdr(u.sunGold, 1));
-                Lay(body, 2, end, u.beamWidthEnd + grow, Fx.Hdr(u.sunAmber, 1));
-                body.count = 3; body.color = new Color(1, 1, 1, u.beamAlpha * fade); body.SetVerticesDirty();
+                // body: sun gold (#FFC23A) edges, alpha blended; 52 px at the shield to 56 at the eyes, plus 4 by the hit,
+                // with an 8 px soft edge inside each side, so it reads 44 to 52 px wide and is never over 60. A soft start
+                // on the shield, full width from 12% on.
+                Lay(body, 0, from, u.beamStartWidth * 0.9f + grow, Fx.Hdr(u.sunGold, 0.55f));
+                Lay(body, 1, mid, u.beamStartWidth + grow, Fx.Hdr(u.sunGold, 1));
+                Lay(body, 2, end, u.beamEndWidth + grow, Fx.Hdr(Color.Lerp(u.sunGold, u.sunAmber, 0.25f), 1));
+                body.count = 3; body.color = new Color(1, 1, 1, u.beamBodyAlpha * fade); body.SetVerticesDirty();
+                // core: pale gold #FFF3C0, 16 to about 21 px, about a third of the body, so the gold edges show either side
                 float flick = 0.85f + 0.15f * Mathf.PerlinNoise(s.t * 30f, 0.5f);
-                float cw = (u.coreWidth + grow * 0.3f) * flick;
-                Lay(core, 0, from, cw * 0.7f, Fx.Hdr(u.sunCream, 0.6f));
-                Lay(core, 1, mid, cw, Fx.Hdr(u.sunCream, 1));
-                Lay(core, 2, end, cw * 1.2f, Fx.Hdr(u.sunCream, 1));
+                float cw = (u.beamCoreWidth + grow * 0.3f) * flick;
+                Lay(core, 0, from, cw * 0.7f, Fx.Hdr(u.beamCoreColour, 0.6f));
+                Lay(core, 1, mid, cw, Fx.Hdr(u.beamCoreColour, 1));
+                Lay(core, 2, end, cw * 1.2f, Fx.Hdr(u.beamCoreColour, 1));
                 core.count = 3; core.color = new Color(1, 1, 1, u.coreAlpha * fade); core.SetVerticesDirty();
+                if (!Ok(end)) return;
                 // sparkles evenly spaced along the beam, running toward the boss
                 for (int i = 0; i < n; i++)
                 {
@@ -167,6 +183,7 @@ namespace Heroes.Presentation.Abilities
             g.tick = (it, p) =>
             {
                 var at = eyes.At;
+                if (!Ok(at)) return;
                 it.rt.anchoredPosition = at;
                 float k = Ease.OutCubic(s.Win(0.65f, 0.9f));
                 float size = u.glareBase + u.glareGain * k;
@@ -200,8 +217,8 @@ namespace Heroes.Presentation.Abilities
         /// </summary>
         public static void SunRays(Vector2 at, StunTuning u)
         {
-            if (S == null) return;
-            int n = Scaled(u.rayCount);
+            if (S == null || !Ok(at)) return;
+            int n = Scaled(u.sunRayCount);
             for (int i = 0; i < n; i++)
             {
                 float ang = i * 360f / n + Fx.Rand(-8, 8);
@@ -213,7 +230,7 @@ namespace Heroes.Presentation.Abilities
                 Color hot = u.sunGold, end = u.sunAmber;
                 var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Wedge), at + d * 30, new Vector2(1, w), Fx.Hdr(hot, 1), FxMat.Alpha(), u.rayLife, (it, p) =>
                 {
-                    float grow = Ease.OutExpo(it.age / 0.08f);
+                    float grow = Ease.OutExpo(Mathf.Clamp01(it.age / 0.08f));
                     it.rt.sizeDelta = new Vector2(len * (0.2f + 0.8f * grow), w * (1 - 0.6f * Ease.InQuad(p)));
                     it.img.color = Fx.Hdr(Color.Lerp(hot, end, p), 0.95f * (1 - Ease.InQuad(p)));
                 });
@@ -263,13 +280,13 @@ namespace Heroes.Presentation.Abilities
             int suns = live ? Mathf.Clamp(boss.Timer - baseTimer, 1, Mathf.Max(1, u.maxSuns)) : Mathf.Clamp(pow, 1, Mathf.Max(1, u.maxSuns));
             int tw = Mathf.Max(0, u.twinkles);
 
-            var g = S.Group(FxLayer.Impact, Vector2.zero, 600f, null, u.orbitDelay);
+            var g = S.Group(FxLayer.Impact, Vector2.zero, 600f, null, u.dazeDelay);
             Anchor(g.rt);
             const int ringPts = 48;
             var trail = NewStrip(g.rt, FxMat.Alpha(), ringPts, true, u.trailWidth * 0.4f);
             var sunSp = SunSprite(u);
             var sunImg = new Image[suns]; var dropAt = new float[suns];
-            for (int i = 0; i < suns; i++) { sunImg[i] = Part(g.rt, sunSp, Vector2.zero, Vector2.one * u.sunSize, new Color(1, 1, 1, 0), FxMat.Alpha()); dropAt[i] = -1; }
+            for (int i = 0; i < suns; i++) { sunImg[i] = Part(g.rt, sunSp, Vector2.zero, Vector2.one * u.dazeSunSize, new Color(1, 1, 1, 0), FxMat.Alpha()); dropAt[i] = -1; }
             var twImg = new Image[tw];
             for (int i = 0; i < tw; i++) twImg[i] = Part(g.rt, FxTex.Get(FxShape.Star), Vector2.zero, Vector2.one * u.twinkleSize, Fx.Hdr(u.sunCream, 0), FxMat.Add(u.glintIntensity));
             var dropFrom = new Vector2[suns];
@@ -295,12 +312,12 @@ namespace Heroes.Presentation.Abilities
                 for (int i = 0; i < suns; i++) if (dropAt[i] < 0 || age - dropAt[i] < u.dropTime) anyUp = true;
                 if (!anyUp && endAt < 0) { endAt = age; it.life = age + u.orbitFade; }
                 float ringFade = endAt < 0 ? 1 : 1 - Ease.Win(age, endAt, endAt + u.orbitFade);
-                float open = Ease.OutBack(Ease.Win(age, 0, u.orbitIn), 1.6f);
+                float open = Ease.OutBack(Ease.Win(age, 0, u.dazeOpen), 1.6f);
 
                 var e = eyes.At;
                 var c = e + new Vector2(0, u.orbitLift);
-                c.y = Mathf.Min(c.y, u.orbitTopMax - u.orbitRadiusY - u.sunSize * (1 + u.sunFrontGrow) * 0.5f);
-                float rx = u.orbitRadiusX * open, ry = u.orbitRadiusY * open;
+                c.y = Mathf.Min(c.y, u.orbitTopMax - u.dazeRadiusY - u.dazeSunSize * (1 + u.sunFrontGrow) * 0.5f);
+                float rx = u.dazeRadiusX * open, ry = u.dazeRadiusY * open;
                 for (int i = 0; i < ringPts; i++)
                 {
                     float a = i * 2 * Mathf.PI / ringPts;
@@ -318,7 +335,7 @@ namespace Heroes.Presentation.Abilities
                     float ang = spin + i * 360f / suns;
                     float front = -Mathf.Sin(ang * Mathf.Deg2Rad);   // 1 on the near (lower) side
                     var pos = c + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad) * rx, Mathf.Sin(ang * Mathf.Deg2Rad) * ry);
-                    float size = u.sunSize * (1 + u.sunFrontGrow * front) * Mathf.Clamp01(open);
+                    float size = u.dazeSunSize * (1 + u.sunFrontGrow * front) * Mathf.Clamp01(open);
                     float alpha = (0.8f + 0.2f * front) * Mathf.Clamp01(open * 2);
                     float rot = age * u.sunSpin;
                     if (dropAt[i] >= 0)
@@ -372,11 +389,56 @@ namespace Heroes.Presentation.Abilities
             var b = line.textBounds;
             float x0 = r.center.x - 160, x1 = r.center.x + 160;
             if (b.size.x > 1) { x0 = b.min.x; x1 = b.max.x; }
+            if (!Ok(x0) || !Ok(x1) || x1 < x0) { x0 = r.center.x - 160; x1 = r.center.x + 160; }   // bounds not built yet
             var layer = S.Layer(FxLayer.Impact);
+            if (layer == null) return false;
             left = layer.InverseTransformPoint(rt.TransformPoint(new Vector3(x0, r.center.y, 0)));
             right = layer.InverseTransformPoint(rt.TransformPoint(new Vector3(x1, r.center.y, 0)));
             bottom = ((Vector2)layer.InverseTransformPoint(rt.TransformPoint(new Vector3(r.center.x, r.yMin, 0)))).y;
+            if (!Ok(left) || !Ok(right) || !Ok(bottom)) { left = right = Vector2.zero; bottom = 0; return false; }
             return true;
+        }
+
+        /// <summary>
+        /// Where "in N moves" sits on the next-attack line, from the line's own laid-out glyphs: the play px box of the
+        /// whole phrase (x0, x1, its descender and ascender), the number's text, and the number's centre on its baseline.
+        /// False when the line is empty or has no "in N" (it reads "after this move", "now" or a rush wait).
+        /// </summary>
+        static bool MoveSpan(out float x0, out float x1, out float yLo, out float yHi, out string num, out Vector2 numAt)
+        {
+            x0 = x1 = yLo = yHi = 0; num = null; numAt = Vector2.zero;
+            if (!Line(out _, out _, out _)) return false;
+            var ti = line.textInfo;
+            if (ti == null || ti.characterCount < 4 || ti.characterInfo == null) return false;
+            int n = Mathf.Min(ti.characterCount, ti.characterInfo.Length);
+            var chars = new char[n];
+            for (int i = 0; i < n; i++) chars[i] = ti.characterInfo[i].character;
+            var txt = new string(chars);
+            int k = -1;
+            for (int from = 0; ; )
+            {
+                int at = txt.IndexOf(" in ", from, System.StringComparison.Ordinal);
+                if (at < 0) break;
+                if (at + 4 < n && char.IsDigit(txt[at + 4])) { k = at; break; }
+                from = at + 1;
+            }
+            if (k < 0) return false;
+            int d0 = k + 4, d1 = d0;
+            while (d1 + 1 < n && char.IsDigit(txt[d1 + 1])) d1++;
+            int e = d1;   // last glyph of the phrase: the end of "moves" after the space, or the number itself
+            if (e + 1 < n && txt[e + 1] == ' ') { int f = e + 2; while (f < n && char.IsLetter(txt[f])) { e = f; f++; } }
+            var ci = ti.characterInfo;
+            var rt = line.rectTransform; var layer = S.Layer(FxLayer.Impact);
+            Vector2 P(float x, float y) => layer.InverseTransformPoint(rt.TransformPoint(new Vector3(x, y, 0)));
+            float lx0 = ci[k + 1].bottomLeft.x, lx1 = ci[e].topRight.x;
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int i = k + 1; i <= e; i++) { lo = Mathf.Min(lo, ci[i].descender); hi = Mathf.Max(hi, ci[i].ascender); }
+            var a = P(lx0, lo); var b = P(lx1, hi);
+            float nx = (ci[d0].bottomLeft.x + ci[d1].topRight.x) * 0.5f;
+            numAt = P(nx, ci[d0].baseLine);
+            num = txt.Substring(d0, d1 - d0 + 1);
+            x0 = a.x; x1 = b.x; yLo = a.y; yHi = b.y;
+            return Ok(a) && Ok(b) && Ok(numAt) && x1 > x0 && yHi > yLo;
         }
 
         /// <summary>
@@ -387,8 +449,8 @@ namespace Heroes.Presentation.Abilities
         public static void MovesChip(CineShot s, int pow, StunTuning u)
         {
             if (S == null || s.fx == null || s.fx.Numbers == null) return;
-            var start = s.Boss + u.chipOffset;
-            var it = s.fx.Numbers.Pop("+" + pow + (pow == 1 ? " MOVE" : " MOVES"), start, u.sunGold, u.chipSize, 60f, 0, u.chipPop, FxLayer.Numbers, u.chipDelay);
+            var start = s.Boss + u.movesChipOffset;
+            var it = s.fx.Numbers.Pop("+" + pow + (pow == 1 ? " MOVE" : " MOVES"), start, u.sunGold, u.movesChipSize, 60f, 0, u.movesChipPop, FxLayer.Numbers, u.chipDelay);
             if (it == null) return;
             var inner = it.tick;
             float flyAt = -1, landAt = -1; Vector2 from = start;
@@ -398,6 +460,7 @@ namespace Heroes.Presentation.Abilities
                 float age = x.age;
                 bool shown = Line(out _, out var right, out _);
                 var to = right + new Vector2(u.chipLand, 0);
+                if (!Ok(to)) { shown = false; to = Vector2.zero; }
                 if (flyAt < 0)
                 {
                     if (age >= u.chipHold && (shown || age >= u.chipWaitMax)) { flyAt = age; from = x.rt.anchoredPosition; }
@@ -429,12 +492,34 @@ namespace Heroes.Presentation.Abilities
         /// letters) and a gold underline below the text box that draws out from the right end, where the move count is.
         /// They pulse linePulses times and fade over the last third of lineLife. They follow the line and hide while it
         /// is empty (a new cutscene). Effect clock.
+        /// The payoff on the words themselves (fix round): a slanted sun gold (#FFC23A) glint sweeps left to right over
+        /// "in N moves" in lineSweepTime (0.3 s), alpha blended and feathered on both sides so the letters stay readable
+        /// through it, and a gold copy of the number pops over the HUD's own: 1 to lineNumberPop (1.3) in lineNumberRise,
+        /// holds lineNumberHold, settles back to 1 in lineNumberSettle and fades into the white number. The HUD text is
+        /// never changed. Stun.LinePayoffAge reports the payoff's age so the capture test can shoot it at its peak.
         /// </summary>
         public static void LineGlints(StunTuning u)
         {
             if (S == null) return;
             var g = S.Group(FxLayer.Impact, Vector2.zero, u.lineLife);
+            g.go.name = "StunLinePayoff";
             Anchor(g.rt);
+            Stun.LinePayoffAge = 0;
+            g.done = _ => Stun.LinePayoffAge = -1;
+            // the sweep: a four point strip leaning right, as wide as lineSweepWidth and soft over its whole half width,
+            // clear at both ends so it has no hard cut above or below the letters
+            var sweep = NewStrip(g.rt, FxMat.Alpha(), 4, false, u.lineSweepWidth * 0.5f);
+            var sweepTip = Part(g.rt, FxTex.Get(FxShape.Star), Vector2.zero, Vector2.one * 40, Fx.Hdr(u.sunCream, 0), FxMat.Add(u.glintIntensity));
+            // the gold number, laid out like the HUD's (same font, size and bold), its baseline on the rect centre
+            var numGo = new GameObject("StunLineNumber", typeof(RectTransform));
+            var numRt = (RectTransform)numGo.transform; numRt.SetParent(g.rt, false);
+            numRt.anchorMin = numRt.anchorMax = Vector2.zero; numRt.pivot = new Vector2(0.5f, 0.5f); numRt.sizeDelta = new Vector2(240, 120);
+            var numTx = numGo.AddComponent<TextMeshProUGUI>();
+            numTx.raycastTarget = false; numTx.textWrappingMode = TextWrappingModes.NoWrap; numTx.alignment = TextAlignmentOptions.Baseline;
+            numTx.fontStyle = FontStyles.Bold; numTx.color = new Color(u.sunGold.r, u.sunGold.g, u.sunGold.b, 0); numTx.text = "";
+            if (line != null) { numTx.font = line.font; numTx.fontSharedMaterial = line.fontSharedMaterial; }
+            // a dark edge on its own material instance (never the HUD's shared one), so the gold number reads on the glint
+            bool edged = DamageNumbers.Outline(numTx, u.lineNumberOutline, u.bronzeDark);
             var under = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.underlineWidth * 0.35f);
             var sunSp = SunSprite(u);
             var gl = new Image[2]; var sp = new Image[2];
@@ -445,6 +530,9 @@ namespace Heroes.Presentation.Abilities
             }
             g.tick = (it, p) =>
             {
+                Stun.LinePayoffAge = it.age;
+                if (!edged) edged = DamageNumbers.Outline(numTx, u.lineNumberOutline, u.bronzeDark);
+                LinePayoff(it.age, sweep, sweepTip, numRt, numTx, u);
                 bool shown = Line(out var left, out var right, out float bottom);
                 float fade = 1 - Ease.Win(p, 0.66f, 1f);
                 float pulse = 0.6f + 0.4f * Mathf.Cos(p * Mathf.Max(1, u.linePulses) * 2 * Mathf.PI);
@@ -468,6 +556,44 @@ namespace Heroes.Presentation.Abilities
                     sp[i].color = Fx.Hdr(u.sunCream, a * pulse);
                 }
             };
+        }
+
+        /// <summary>One frame of the sweep and the number pop on "in N moves" (see LineGlints). Hidden when the line
+        /// has no such phrase.</summary>
+        static void LinePayoff(float age, Strip sweep, Image tip, RectTransform numRt, TextMeshProUGUI numTx, StunTuning u)
+        {
+            bool has = MoveSpan(out float x0, out float x1, out float yLo, out float yHi, out string num, out Vector2 numAt);
+            // sweep: from just left of "in" to just right of "moves" over lineSweepTime, faded in and out at the ends
+            float q = Mathf.Clamp01(age / Mathf.Max(0.01f, u.lineSweepTime));
+            float on = has && age < u.lineSweepTime ? Mathf.Sin(q * Mathf.PI) : 0;
+            float half = u.lineSweepWidth * 0.5f;
+            float x = Mathf.Lerp(x0 - half, x1 + half, Ease.InOutSine(q));
+            float lean = u.lineSweepLean;
+            Vector2 lo = new Vector2(x - lean, yLo - 8), hi = new Vector2(x + lean, yHi + 8);
+            Lay(sweep, 0, lo, u.lineSweepWidth * 0.6f, Fx.Hdr(u.sunGold, 0));
+            Lay(sweep, 1, Vector2.Lerp(lo, hi, 0.3f), u.lineSweepWidth, Fx.Hdr(u.sunGold, 1));
+            Lay(sweep, 2, Vector2.Lerp(lo, hi, 0.7f), u.lineSweepWidth, Fx.Hdr(u.sunGold, 1));
+            Lay(sweep, 3, hi, u.lineSweepWidth * 0.6f, Fx.Hdr(u.sunGold, 0));
+            sweep.count = has ? 4 : 0; sweep.color = new Color(1, 1, 1, u.lineSweepAlpha * on); sweep.SetVerticesDirty();
+            tip.rectTransform.anchoredPosition = hi;
+            tip.rectTransform.sizeDelta = Vector2.one * 40 * (0.6f + 0.4f * on);
+            tip.color = Fx.Hdr(u.sunCream, 0.8f * on);
+            // number pop: rise to lineNumberPop, hold, settle to 1, then fade into the HUD's white number
+            float rise = Mathf.Max(0.01f, u.lineNumberRise), hold = rise + Mathf.Max(0, u.lineNumberHold);
+            float settle = hold + Mathf.Max(0.01f, u.lineNumberSettle), gone = settle + Mathf.Max(0.01f, u.lineNumberFade);
+            float sc = age < rise ? Mathf.Lerp(1, u.lineNumberPop, Ease.OutCubic(age / rise))
+                     : age < hold ? u.lineNumberPop
+                     : Mathf.Lerp(u.lineNumberPop, 1, Ease.OutCubic(Ease.Win(age, hold, settle)));
+            float na = has ? 1 - Ease.Win(age, settle, gone) : 0;
+            if (has && line != null)
+            {
+                Stun.LinePayoffNumber = num;
+                if (numTx.text != num) numTx.text = num;
+                numTx.fontSize = line.fontSize;   // the HUD auto sizes the line; match what it drew
+                numRt.anchoredPosition = numAt;
+                numRt.localScale = Vector3.one * sc;
+            }
+            numTx.color = new Color(u.sunGold.r, u.sunGold.g, u.sunGold.b, na);
         }
 
         // ------------------------------------------------------------------ rasterised sprites (no image files)
@@ -569,7 +695,9 @@ namespace Heroes.Presentation.Abilities
                 float len = (idx & 1) == 0 ? 0.98f : 0.66f;
                 float hw = 0.16f * Mathf.Clamp01(1 - d / len);
                 float ray = d < len && Mathf.Abs(k) < hw ? Mathf.Clamp01((hw - Mathf.Abs(k)) / Mathf.Max(0.001f, hw) * 3) * (1 - d / len * 0.7f) : 0;
-                float core = 1 - Mathf.SmoothStep(0.22f, 0.36f, d);
+                // Unity's SmoothStep(from, to, t) blends from..to by t (not the shader smoothstep), so the edge goes
+                // through InverseLerp; the first build passed d as t and filled the whole square at about 0.7 alpha
+                float core = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.22f, 0.36f, d));
                 float a = Mathf.Clamp01(Mathf.Max(ray, core));
                 return new Color(1, 1, 1, a);
             }, 2);
@@ -592,7 +720,10 @@ namespace Heroes.Presentation.Abilities
             {
                 vh.Clear();
                 int n = count;
-                if (pos == null || n < 2) return;
+                if (pos == null || wid == null || col == null || n < 2) return;
+                n = Mathf.Min(n, pos.Length);
+                // one NaN or infinite vertex makes the canvas assert "Invalid AABB" every frame: draw nothing instead
+                for (int i = 0; i < n; i++) if (!Ok(pos[i]) || !Ok(wid[i])) return;
                 var tint = color;
                 for (int i = 0; i < n; i++)
                 {
