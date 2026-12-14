@@ -2,22 +2,32 @@ using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.VFX;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// convert (Lio Briarshot, Overgrowth). Storyboard section 5, FAST column: the bow draws up in the portrait while
-    /// leaves spiral in; as the band shuts the target gems flash their old colour once (the player sees what is about
-    /// to change) and a thin vine arrow leaves the card; at impact the arrow hits the boss (IF 1 in forest fill, S4,
-    /// H2) and growth sweeps the board outward from the caster's card, cell by cell by distance: each converted cell
-    /// bursts into a ring of leaves and a Grove flare as its gem flips. The board is the payoff here, not the boss.
+    /// convert (Lio Briarshot, Overgrowth). Storyboard section 5, part 10 payoff.
+    /// Wind-up: the bow draws up in the portrait while leaves spiral in. As the band shuts, thorns close in on every gem
+    /// of the colour about to turn, and Lio looses a thorn arrow (wood shaft, thorn head, leaf fletching) that lobs up from
+    /// the card and dives into the middle of those gems, landing on the hit.
+    /// Impact (0.9): the arrow sticks in the board and quivers, a ring of thorns springs out round it, and a thorny lash
+    /// whips from it to the boss (IF 1 in forest fill, S4, H2), which bursts with thorns and leaves.
+    /// Result: vines race out from the arrow cell to cell, coil round each old gem, squeeze it out, and a Grove flower
+    /// opens where it was and falls away to show the Grove gem, in a wave outward from the arrow. The wave runs on the
+    /// effect clock and is not owned by the shot, so it plays out whole in the fast cutscene as well.
+    /// Code-drawn only (Lio has no painted plates yet); if an -fx plate is added to the art library it shows feathered
+    /// over the board under the vines.
     /// </summary>
     public sealed class Convert : AbilityFx
     {
         public override string Kind => "convert";
         readonly List<int> targets = new List<int>();
+        readonly List<FxItem> marks = new List<FxItem>();
         int from = -1;
+        int land = 12;
         FxItem arrow;
+        Vector2 arrowA, arrowC, arrowB;
 
         // the board is frozen during the cine: this is the colour and the cells the rules will pick
         void Scan(CineShot s)
@@ -32,11 +42,23 @@ namespace Heroes.Presentation.Abilities
                 if (k > n) { n = k; from = c; }
             }
             if (from >= 0) for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == from) targets.Add(j);
+            land = Centre(targets);
+        }
+
+        // the converted cell nearest the middle of them all, so the wave spreads out evenly; the board centre with none
+        static int Centre(List<int> cells)
+        {
+            if (cells.Count == 0) return 12;
+            var m = Vector2.zero; foreach (var j in cells) m += HeroesFx.Cell(j); m /= cells.Count;
+            int best = cells[0]; float bd = float.MaxValue;
+            foreach (var j in cells) { float d = (HeroesFx.Cell(j) - m).sqrMagnitude; if (d < bd) { bd = d; best = j; } }
+            return best;
         }
 
         public override void Begin(CineShot s)
         {
             Scan(s);
+            marks.Clear(); arrow = null;
             if (s.charImg == null) return;
             var u = Tuning<ConvertTuning>.I; Color Leaf = u.leaf, Sap = u.sap;
             var host = s.charImg;
@@ -68,83 +90,88 @@ namespace Heroes.Presentation.Abilities
             if (s.At(0.62f, "release"))
             {
                 var src = s.CardTop + u.srcOffset;
-                Fx.Glow(FxLayer.Impact, src, Sap, u.srcGlowSize, 0.16f, 3f);
-                var snap = new FxBurst { count = u.snapCount, lifeMin = u.snapLifeMin, lifeMax = u.snapLifeMax, speedMin = u.snapSpeedMin, speedMax = u.snapSpeedMax, sizeMin = u.snapSizeMin, sizeMax = u.snapSizeMax, angle = 90, arc = u.snapArc, gravity = u.snapGravity, shape = FxShape.Leaf, spin = u.snapSpin, intensity = u.snapIntensity }.Cols(Leaf, Sap);
+                s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), src, Vector2.one * u.srcGlowSize, Fx.Hdr(Leaf, u.srcGlowAlpha), FxMat.Alpha(), 0.2f, (it, p) =>
+                    it.img.color = Fx.Hdr(Leaf, u.srcGlowAlpha * (1 - Ease.InQuad(p))));
+                var snap = new FxBurst { count = u.snapCount, lifeMin = u.snapLifeMin, lifeMax = u.snapLifeMax, speedMin = u.snapSpeedMin, speedMax = u.snapSpeedMax, sizeMin = u.snapSizeMin, sizeMax = u.snapSizeMax, angle = 90, arc = u.snapArc, gravity = u.snapGravity, shape = FxShape.Leaf, spin = u.snapSpin, additive = false, intensity = 1f, shrink = false }.Cols(u.petalColour, u.vineLight);
+                snap.end = new Color(u.vineLight.r, u.vineLight.g, u.vineLight.b, 0);
                 Fx.Emit(FxLayer.Impact, src, snap);
-                arrow = s.Own(Fx.Bolt(FxLayer.Impact, src, s.Boss, Sap, 0.27f, u.arrowWidth, u.arrowArc, null, FxShape.Leaf, 3.5f, 12, 0, true, true));
+                arrow = s.Own(Flight(s, src, HeroesFx.Cell(land), u));
                 s.S.Shake(1, Vector2.up);
             }
-            // the marked gems flash their old colour once, in a quick ripple, as the band shuts
+            // thorns close in on every gem about to turn, in a quick ripple, as the band shuts
             if (s.At(0.7f, "mark") && from >= 0)
-            {
-                var old = HeroesPalette.Glow(from);
                 for (int i = 0; i < targets.Count; i++)
-                {
-                    var at = HeroesFx.Cell(targets[i]);
-                    float delay = u.markStagger * i;
-                    s.Own(Fx.Ring(FxLayer.Impact, at, old, u.markRingFrom, u.markRingTo, 0.18f, 2.6f, true, delay));
-                    s.Own(Fx.Glow(FxLayer.Impact, at, old, u.markGlowSize, 0.14f, 2.4f, delay, 0.3f));
-                }
-                // board wind-up: a vine runner races out from the caster's column along the lower edge of every row
-                // that holds a target, both ways, nearest row first, all reaching the board edge by the impact
-                var rows = new HashSet<int>(); foreach (var j in targets) rows.Add(j / 5);
-                var origin = s.CardTop;
-                foreach (int r in rows)
-                {
-                    float y = HeroesFx.Cell(r * 5).y - u.runnerDrop;
-                    float d0 = u.markStagger * (4 - r);   // row 4 is the bottom row, nearest the cards
-                    var a = new Vector2(origin.x, y);
-                    foreach (float endX in new[] { u.runnerStartX, u.runnerEndX })
-                    {
-                        if (Mathf.Abs(endX - a.x) < 120) continue;
-                        float time = 0.07f + 0.08f * Mathf.Abs(endX - a.x) / 900f;
-                        s.Own(Fx.Bolt(FxLayer.Impact, a, new Vector2(endX, y), Leaf, time, u.runnerWidth, 0, null, FxShape.Leaf, 2.4f, 10, d0, false, true));
-                    }
-                }
-            }
+                    marks.Add(s.Own(ConvertSig.MarkThorns(s, HeroesFx.Cell(targets[i]), u.markStagger * i, u)));
         }
+
+        /// <summary>
+        /// The arrow in flight, placed from the shot's timeline (0.62 to 0.9), so it lands on the hit in the fast and
+        /// the full cutscene alike: a lob up past the board and a dive into the landing cell, turned along its path, with
+        /// a green streak behind it.
+        /// </summary>
+        FxItem Flight(CineShot s, Vector2 a, Vector2 b, ConvertTuning u)
+        {
+            arrowA = a; arrowB = b; arrowC = ConvertSig.LobControl(a, b, u);
+            var host = s.S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true);
+            ConvertSig.Anchor(host.rt);
+            var trail = ConvertSig.Trail(host.rt, u);
+            var body = s.S.Group(FxLayer.Impact, a, 9f, null, 0, true);
+            body.rt.SetParent(host.rt, true);
+            body.rt.anchorMin = body.rt.anchorMax = Vector2.zero;
+            var parts = ConvertSig.Arrow(body.rt, u);
+            Vector2 A = a, B = b, C = arrowC;
+            host.tick = (it, p) =>
+            {
+                float k = s.Win(0.62f, 0.9f);
+                float e = k * 0.75f + 0.25f * k * k;   // a touch faster into the dive
+                var at = Bez(A, C, B, e);
+                var d = BezD(A, C, B, Mathf.Max(0.01f, e));
+                body.rt.anchoredPosition = at;
+                body.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                ConvertSig.ArrowAlpha(parts, Mathf.Clamp01(k * 12));
+                ConvertSig.LayTrail(trail, A, C, B, e, u.arrowTrailLength, u.arrowTrailWidth);
+            };
+            return host;
+        }
+
+        static Vector2 Bez(Vector2 a, Vector2 b, Vector2 c, float t) { float v = 1 - t; return v * v * a + 2 * v * t * b + t * t * c; }
+        static Vector2 BezD(Vector2 a, Vector2 b, Vector2 c, float t) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
 
         public override void Impact(CineShot s, GameEvent sp)
         {
-            var u = Tuning<ConvertTuning>.I; Color Leaf = u.leaf, Sap = u.sap;
+            var u = Tuning<ConvertTuning>.I; Color Leaf = u.leaf;
             if (arrow != null && arrow.Alive) Object.Destroy(arrow.go);
-            var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, Leaf, s.BossTargets, 1, kit: true);
+            foreach (var m in marks) if (m != null && m.Alive) Object.Destroy(m.go);
+            marks.Clear();
+
+            // the cells the rules turned (the scan is the fallback for a Lab preview)
+            var cells = sp != null ? sp.Ints("cells") : null;
+            var list = new List<int>();
+            if (cells != null) foreach (var j in cells) list.Add(j); else list.AddRange(targets);
+            int old = sp != null && sp.Has("from") ? sp.Int("from") : from;
+            var landAt = HeroesFx.Cell(land);
+
+            // the painted plate first, so everything else draws over it
+            if (s.art != null && s.art.fx != null) ConvertSig.Plate(s.art.fx, u);
+
+            // the boss: a short impact frame, thorns and a lash from the arrow
+            var boss = s.Boss;
+            Fx.ImpactFrame(s.shadow, boss, Leaf, s.BossTargets, 1, kit: true);
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
             s.S.PostPulse(0.7f);
-            Fx.Glow(FxLayer.Impact, at, Sap, u.impactGlowSize, 0.25f, 3.5f, 0, 0.08f);
-            Fx.Ring(FxLayer.Impact, at, Leaf, u.impactRingFrom, u.impactRingTo, 0.3f, 3f);
-            var hitLeaves = new FxBurst { count = u.hitLeafCount, lifeMin = u.hitLeafLifeMin, lifeMax = u.hitLeafLifeMax, speedMin = u.hitLeafSpeedMin, speedMax = u.hitLeafSpeedMax, sizeMin = u.hitLeafSizeMin, sizeMax = u.hitLeafSizeMax, gravity = u.hitLeafGravity, shape = FxShape.Leaf, spin = u.hitLeafSpin, intensity = u.hitLeafIntensity }.Cols(Leaf, Sap);
-            Fx.Emit(FxLayer.Impact, at, hitLeaves);
+            ConvertSig.BossThorns(boss, u);
+            ConvertSig.Lash(landAt, boss - new Vector2(0, u.lashBelowBoss), u);
+            var hitLeaves = new FxBurst { count = u.hitLeafCount, lifeMin = u.hitLeafLifeMin, lifeMax = u.hitLeafLifeMax, speedMin = u.hitLeafSpeedMin, speedMax = u.hitLeafSpeedMax, sizeMin = u.hitLeafSizeMin, sizeMax = u.hitLeafSizeMax, gravity = u.hitLeafGravity, shape = FxShape.Leaf, spin = u.hitLeafSpin, additive = false, intensity = 1f, shrink = false }.Cols(u.petalColour, u.vineLight);
+            hitLeaves.end = new Color(u.vineLight.r, u.vineLight.g, u.vineLight.b, 0);
+            Fx.Emit(FxLayer.Impact, boss, hitLeaves);
 
-            // the sweep: growth spreads from the caster's card, each cell flipping when the wave reaches it
-            var cells = sp.Ints("cells");
-            var list = new List<int>();
-            if (cells != null) foreach (var j in cells) list.Add(j); else list.AddRange(targets);
-            if (list.Count == 0) { Fx.Flash(Leaf, 0.18f); return; }
-            var origin = s.CardTop + u.sweepOffset;
-            float far = 0; foreach (var j in list) far = Mathf.Max(far, Vector2.Distance(origin, HeroesFx.Cell(j)));
-            var grove = HeroesPalette.Glow(s.c);
-            int old = sp.Has("from") ? sp.Int("from") : from;
-            var board = s.fx != null ? s.fx.Board : null;
-            foreach (var j in list)
-            {
-                var cell = HeroesFx.Cell(j); int jj = j;
-                float delay = 0.04f + 0.2f * Vector2.Distance(origin, cell) / Mathf.Max(1, far);
-                s.S.After(delay, () =>
-                {
-                    // the board redraws the gem as Grove at once; a ghost of the old gem swells and sheds off it here
-                    if (board != null && old >= 0) board.PopCell(jj, old, 0, 0.5f);
-                    Fx.Glow(FxLayer.Impact, cell, grove, u.cellGlowSize, 0.22f, 3f, 0, 0.2f);
-                    Fx.Ring(FxLayer.Impact, cell, Leaf, u.cellRingFrom, u.cellRingTo, 0.24f, 2.8f, true);
-                    var burst = new FxBurst { count = u.cellLeafCount, lifeMin = u.cellLeafLifeMin, lifeMax = u.cellLeafLifeMax, speedMin = u.cellLeafSpeedMin, speedMax = u.cellLeafSpeedMax, sizeMin = u.cellLeafSizeMin, sizeMax = u.cellLeafSizeMax, gravity = u.cellLeafGravity, shape = FxShape.Leaf, spin = u.cellLeafSpin, intensity = u.cellLeafIntensity }.Cols(Leaf, Sap);
-                    Fx.Emit(FxLayer.Impact, cell, burst);
-                }, true);
-            }
-            var dust = Fx.Smoke(new Color(u.bark.r, u.bark.g, u.bark.b, u.dustAlpha)); dust.count = u.dustCount; dust.radius = u.dustRadius; dust.sizeMin = u.dustSizeMin; dust.sizeMax = u.dustSizeMax;
-            Fx.Emit(FxLayer.Impact, at, dust);
-            Fx.Flash(Leaf, 0.18f);
+            // the board: the arrow sticks where it dived, thorns spring up round it, and the growth wave runs out from it
+            var dir = BezD(arrowA, arrowC, arrowB, 1);
+            float angle = dir.sqrMagnitude > 1e-4f ? Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg : -90;
+            ConvertSig.LandBurst(landAt, u);
+            ConvertSig.Overgrowth(land, list, old, s.G != null ? s.G.sg : null, s.G != null ? s.G.ice : null, u);
+            ConvertSig.Stuck(landAt, angle, u);
         }
     }
 }
