@@ -54,5 +54,51 @@ namespace Heroes.Presentation
         [Tooltip("Brightness of the top and bottom edge lines.")] public float cutinEdgeIntensity = 0.9f;
         [Tooltip("Peak brightness of the white pop when the band opens.")] public float cutinPopIntensity = 0.7f;
         [Tooltip("Seconds the white pop fades over.")] public float cutinPopFade = 0.12f;
+
+        [Header("Wind-up: the shoulder gathers while an attack is locked (part 9)")]
+        [Tooltip("Degrees the arm spring lifts while a strike is locked; the painted figure leans back with it.")] public float lockLiftStrike = 60;
+        [Tooltip("Degrees the arm spring draws back while a sweep is locked.")] public float lockLiftSweep = 70;
+        [Tooltip("Colour of the glow gathering at the big arm's shoulder.")] public Color gatherColour = new Color(0.76f, 0.36f, 1f);
+        [Tooltip("Size of the shoulder glow at rest of the wind-up.")] public float gatherSize = 190;
+        [Tooltip("Size the shoulder glow adds when fully wound up.")] public float gatherGrow = 230;
+        [Tooltip("Peak brightness of the shoulder glow.")] public float gatherAlpha = 0.9f;
+        [Tooltip("Size of the burst at the shoulder on the frame the marker locks.")] public float lockBurstSize = 480;
+        [Tooltip("Motes pulled into the shoulder when the marker locks.")] public int lockMotes = 18;
+        [Tooltip("Extra scale of the knot eye when it flares (lock and release).")] public float eyeFlare = 0.9f;
+        [Tooltip("Size of the green flash at the shoulder as the arm lets go.")] public float releaseGlow = 420;
+
+        [Header("The bark arm: a root from the shoulder to the fist (part 9)")]
+        [Tooltip("Arm width at the shoulder for a strike.")] public float rootWidthStrike = 58;
+        [Tooltip("Arm width at the shoulder for Hollow Crush.")] public float rootWidthMega = 92;
+        [Tooltip("Arm width at the shoulder for a sweep.")] public float rootWidthSweep = 40;
+        [Tooltip("Arm width at the fist as a share of the width at the shoulder.")] [Range(0, 1)] public float rootTaper = 0.6f;
+        [Tooltip("Pixels of dark outline added around the bark.")] public float rootOutline = 12;
+        [Tooltip("Width of the rot-violet seam down the arm.")] public float rootCore = 7;
+        [Tooltip("Bark colour of the arm.")] public Color rootBark = new Color(0.42f, 0.32f, 0.22f);
+        [Tooltip("Outline colour of the arm.")] public Color rootDark = new Color(0.09f, 0.06f, 0.05f);
+        [Tooltip("Pixels the overhand arm rises above the shoulder before it comes down the column.")] public float rootArc = 80;
+        [Tooltip("Pixels the sweep arm bows upward.")] public float rootBow = 140;
+        [Tooltip("Pixels the arm ripples sideways while it moves.")] public float rootWobble = 9;
+        [Tooltip("Seconds the fist takes to reach from the shoulder to the top of the column (inside the wind-up).")] public float reachTime = 0.12f;
+        [Tooltip("Seconds the fist stays in the crater before the arm pulls back.")] public float retractHold = 0.1f;
+        [Tooltip("Seconds the arm takes to pull back into the shoulder.")] public float retractTime = 0.26f;
+        [Tooltip("Canvas y where the fist starts its drop down the column (just under the boss panel).")] public float fistStartY = 1640;
+
+        [Header("Fist and impact (part 9)")]
+        [Tooltip("Fist size for a strike.")] public float fistStrike = 270;
+        [Tooltip("Fist size for Hollow Crush (about 1.5 cards wide).")] public float fistMega = 420;
+        [Tooltip("Size of the bark club at the head of a sweep.")] public float clubSweep = 220;
+        [Tooltip("Canvas y of the sweep club as it crosses the cards.")] public float clubY = 610;
+        [Tooltip("Fading copies trailing the fist as it drops.")] public int trailCopies = 4;
+        [Tooltip("Seconds between trail copies.")] public float trailGap = 0.05f;
+        [Tooltip("Ground cracks from a strike.")] public int cracksStrike = 6;
+        [Tooltip("Ground cracks from Hollow Crush.")] public int cracksMega = 10;
+        [Tooltip("Ground cracks per card from a sweep.")] public int cracksSweep = 3;
+        [Tooltip("Shortest and longest crack of a strike, in pixels.")] public Vector2 crackLenStrike = new Vector2(100, 190);
+        [Tooltip("Shortest and longest crack of Hollow Crush, in pixels.")] public Vector2 crackLenMega = new Vector2(170, 330);
+        [Tooltip("Shortest and longest crack of a sweep, in pixels.")] public Vector2 crackLenSweep = new Vector2(50, 100);
+        [Tooltip("Crack width of a strike (the mega is 1.5 times).")] public float crackWidth = 11;
+        [Tooltip("Seconds the cracks stay, fading over the last 40%.")] public float crackLife = 0.9f;
+        [Tooltip("Rot-violet embers rising from the crater after a strike (twice for the mega).")] public int aftermathEmbers = 12;
     }
 }
