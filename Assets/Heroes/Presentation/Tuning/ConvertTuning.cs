@@ -13,8 +13,8 @@ namespace Heroes.Presentation
         [Tooltip("Vine body, alpha blended.")] public Color vineDark = new Color(0.17f, 0.36f, 0.12f);
         [Tooltip("The light stripe down the middle of each vine.")] public Color vineLight = new Color(0.52f, 0.82f, 0.3f);
         [Tooltip("Thorns on the vines, round marked gems and where the arrow lands.")] public Color thornColour = new Color(0.12f, 0.24f, 0.08f);
-        [Tooltip("Grove petals and leaves (the Grove gem green).")] public Color petalColour = new Color(0.35f, 0.83f, 0.42f);
-        [Tooltip("Inner petals and the light at a flower's heart.")] public Color petalTipColour = new Color(0.78f, 1f, 0.6f);
+        [Tooltip("Grove petals (their outer edge) and leaves, #4CC764.")] public Color petalColour = new Color(0.298f, 0.78f, 0.392f);
+        [Tooltip("Inner petals and the light at a flower's heart, #C8F0A0.")] public Color petalTipColour = new Color(0.784f, 0.941f, 0.627f);
         [Tooltip("The dot at a flower's heart.")] public Color pollenColour = new Color(0.96f, 0.88f, 0.4f);
         [Tooltip("Bark chips thrown where the arrow lands.")] public Color chipColour = new Color(0.42f, 0.27f, 0.16f);
 
@@ -33,7 +33,7 @@ namespace Heroes.Presentation
         public float leafSpin = 300;
 
         [Header("Release")]
-        [Tooltip("Canvas pixels above the card top where the arrow leaves.")] public Vector2 srcOffset = new Vector2(0, 20);
+        [Tooltip("Canvas pixels above the card top where the arrow leaves.")] public Vector2 srcOffset = new Vector2(0, 70);
         [Tooltip("Soft green light on the card as the arrow leaves, canvas pixels across.")] public float srcGlowSize = 160;
         [Range(0, 1)] public float srcGlowAlpha = 0.5f;
         public int snapCount = 10;
@@ -48,15 +48,19 @@ namespace Heroes.Presentation
         public float snapSpin = 500;
 
         [Header("Thorn arrow")]
-        [Tooltip("Shaft length and thickness, canvas pixels.")] public Vector2 arrowShaft = new Vector2(230, 16);
-        public Color arrowShaftColour = new Color(0.6f, 0.4f, 0.22f);
-        [Tooltip("Thorn head length and width, canvas pixels.")] public Vector2 arrowHead = new Vector2(70, 44);
-        public Color arrowHeadColour = new Color(0.16f, 0.34f, 0.1f);
-        [Tooltip("Size of each leaf of the fletching, canvas pixels.")] public float arrowFletch = 72;
+        [Tooltip("Shaft length and thickness, canvas pixels.")] public Vector2 arrowShaft = new Vector2(200, 16);
+        [Tooltip("Bark brown, #6B4428.")] public Color arrowShaftColour = new Color(0.42f, 0.267f, 0.157f);
+        [Tooltip("Thorn head length and width, canvas pixels.")] public Vector2 arrowHead = new Vector2(50, 40);
+        [Tooltip("Grove green, #3FBF5A.")] public Color arrowHeadColour = new Color(0.247f, 0.749f, 0.353f);
+        [Tooltip("Soft light round the head, canvas pixels across (alpha blended).")] public float arrowGlowSize = 120;
+        [Tooltip("#7CFF8A.")] public Color arrowGlowColour = new Color(0.486f, 1f, 0.541f);
+        [Range(0, 1)] public float arrowGlowAlpha = 0.6f;
+        [Tooltip("Size of each leaf of the fletching, canvas pixels.")] public float arrowFletch = 60;
+        [Tooltip("Leaves trailing at the tail.")] public int arrowLeaves = 3;
         public Color arrowFletchColour = new Color(0.35f, 0.83f, 0.42f);
-        [Tooltip("How far above the higher end the lob's control point sits, canvas pixels.")] public float arrowLob = 700;
-        [Tooltip("How far the lob bows to the side, canvas pixels.")] public float arrowSide = 260;
-        [Tooltip("Length of the green streak behind the arrow, canvas pixels.")] public float arrowTrailLength = 280;
+        [Tooltip("How far above the higher end the lob's control point sits, canvas pixels.")] public float arrowLob = 500;
+        [Tooltip("How far the lob bows to the side, canvas pixels.")] public float arrowSide = 120;
+        [Tooltip("Length of the green streak behind the arrow, canvas pixels.")] public float arrowTrailLength = 420;
         public float arrowTrailWidth = 26;
         public Color arrowTrailColour = new Color(0.52f, 0.82f, 0.3f);
         [Range(0, 1)] public float arrowTrailAlpha = 0.55f;
@@ -80,6 +84,8 @@ namespace Heroes.Presentation
         public float lashTipWidth = 16;
         [Tooltip("Sideways bow of the lash, canvas pixels.")] public float lashBow = 140;
         [Tooltip("The lash ends this far below the boss centre, canvas pixels.")] public float lashBelowBoss = 40;
+        [Tooltip("Above this canvas y (the top of the board) the lash fades, so it stays off the boss label and number.")] public float lashFadeY = 1620;
+        [Range(0, 1)] public float lashTopAlpha = 0.4f;
         [Tooltip("Seconds (real time) to reach full length.")] public float lashGrow = 0.05f;
         public float lashHold = 0.22f;
         public float lashFade = 0.25f;
@@ -88,9 +94,10 @@ namespace Heroes.Presentation
 
         [Header("Boss hit")]
         public int bossThorns = 10;
-        [Tooltip("Radius the thorns burst out from, canvas pixels.")] public float bossThornFrom = 120;
-        public float bossThornLength = 120;
-        public float bossThornWidth = 50;
+        [Tooltip("Radius the thorns burst out from, canvas pixels.")] public float bossThornFrom = 90;
+        [Tooltip("Longest thorn, canvas pixels (each is 0.8 to 1.1 of this, capped at 90).")] public float bossThornLength = 82;
+        public float bossThornWidth = 40;
+        [Tooltip("Thorns pointing straight down are this share of the length, so they stay off the label under the boss.")] [Range(0, 1)] public float bossThornDown = 0.5f;
         public Color bossThornColour = new Color(0.36f, 0.68f, 0.24f);
         [Tooltip("Soft Grove light on the boss, canvas pixels across (alpha blended).")] public float bossGlowSize = 380;
         [Range(0, 1)] public float bossGlowAlpha = 0.35f;
@@ -109,6 +116,8 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels from the gem centre the thorns start at.")] public float markFrom = 160;
         [Tooltip("Canvas pixels from the gem centre they close to.")] public float markTo = 108;
         public Vector2 markThornSize = new Vector2(36, 58);
+        [Tooltip("Bright Grove green, #5CD66E, so the marks read on the dark board.")] public Color markColour = new Color(0.361f, 0.839f, 0.431f);
+        [Range(0, 1)] public float markAlpha = 0.9f;
         [Tooltip("Timeline seconds between neighbouring marked gems.")] public float markStagger = 0.012f;
 
         [Header("Vines")]
@@ -122,8 +131,8 @@ namespace Heroes.Presentation
         public Vector2 vineThornSize = new Vector2(20, 32);
         [Tooltip("Canvas pixels between leaves along a vine.")] public float vineLeafEvery = 90;
         public float vineLeafSize = 46;
-        [Tooltip("Seconds the vines stay after the last gem is wrapped.")] public float vineHold = 0.45f;
-        public float vineFade = 0.3f;
+        [Tooltip("Seconds the vines stay after the last gem is wrapped.")] public float vineHold = 0.25f;
+        public float vineFade = 0.2f;
 
         [Header("Wrap (each converted gem)")]
         [Tooltip("Size of the old gem drawn over the cell until the vine takes it (the board gem is 176).")] public float oldGemSize = 176;
@@ -138,16 +147,17 @@ namespace Heroes.Presentation
 
         [Header("Bloom (each converted gem)")]
         public int petals = 6;
-        [Tooltip("Canvas pixels from the gem centre to a petal's base.")] public float petalBase = 22;
-        [Tooltip("Outer petal width and length, canvas pixels.")] public Vector2 petalSize = new Vector2(74, 104);
-        public float innerPetalScale = 0.68f;
+        [Tooltip("Canvas pixels from the gem centre to a petal's base.")] public float petalBase = 10;
+        [Tooltip("Outer petal width and length, canvas pixels.")] public Vector2 petalSize = new Vector2(46, 66);
+        public float innerPetalScale = 0.5f;
         [Range(0, 1)] public float petalAlpha = 0.95f;
-        [Tooltip("Seconds for a flower to open.")] public float openTime = 0.16f;
-        [Tooltip("Seconds it stays open.")] public float bloomHold = 0.3f;
-        [Tooltip("Seconds for its petals to fall away and show the Grove gem.")] public float bloomFade = 0.28f;
-        [Tooltip("Canvas pixels the petals drift out as they fall away.")] public float petalDrift = 40;
-        public float pollenSize = 46;
-        [Tooltip("Small additive light at the heart, canvas pixels across.")] public float bloomGlowSize = 170;
+        [Tooltip("Seconds for a flower to open.")] public float openTime = 0.12f;
+        [Tooltip("Seconds it stays open.")] public float bloomHold = 0.08f;
+        [Tooltip("Seconds for its petals to fall away and show the Grove gem.")] public float bloomFade = 0.15f;
+        [Tooltip("Hard cap on a flower's life from when it starts to open, seconds.")] public float bloomLife = 0.6f;
+        [Tooltip("Canvas pixels the petals drift out as they fall away.")] public float petalDrift = 8;
+        public float pollenSize = 30;
+        [Tooltip("Small additive light at the heart, canvas pixels across.")] public float bloomGlowSize = 120;
         [Range(0, 1)] public float bloomGlowAlpha = 0.45f;
         public int cellLeafCount = 6;
         public float cellLeafLifeMin = 0.35f;
