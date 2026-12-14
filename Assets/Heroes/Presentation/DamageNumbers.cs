@@ -67,8 +67,12 @@ namespace Heroes.Presentation
             var col = Color.Lerp(HeroesPalette.Glow(c), Color.white, 0.35f);
             string s = Mathf.RoundToInt((float)d).ToString();
             AddTotal(d);
+            // multiplier chip (HTML fxC_mulChip): only hex and an open break are known here
+            double mul = (fx.G.hex > 0 ? 1.5 : 1) * (fx.G.vuln > 0 ? Heroes.Logic.Data.BrkVuln : 1);
+            string chip = mul > 1 ? "x" + mul.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : null;
             if (big)
             {
+                if (chip != null) Pop(chip, fx.BossCentre + new Vector2(0, 175), new Color(1f, 0.89f, 0.48f), 56, 1.1f, 150, 1.5f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
                 var it = Pop(s, fx.BossCentre + new Vector2(0, 40), col, 132, 1.1f, 150, 1.8f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
                 return;
             }
@@ -79,6 +83,7 @@ namespace Heroes.Presentation
             var p = new Vector2(870 + Fx.Rand(-20, 20), fx.BossCentre.y - 80);
             var n = Pop(s, p, col, 58, 0.9f, 70, 1.5f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
             if (n != null) stack.Add(n);
+            if (chip != null) Pop(chip, p + new Vector2(-125, 4), new Color(1f, 0.89f, 0.48f), 36, 0.9f, 70, 1.4f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
         }
 
         void AddTotal(double d)

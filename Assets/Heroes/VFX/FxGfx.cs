@@ -158,6 +158,12 @@ namespace Heroes.VFX
         public static void ImpactFrame(Color fill, Vector2 contact, Color stroke, RectTransform[] targets, int frames = 2, bool inverse = false, float fillAlpha = 0.95f)
         {
             if (S == null) return;
+            // reduced motion: no full-screen frame, only a soft local flash at the contact point, not counted against the cap
+            if (S.feel != null && S.feel.reducedMotion)
+            {
+                Glow(FxLayer.Impact, contact, Color.Lerp(stroke, Color.white, 0.3f), 360, 0.2f, 2f);
+                return;
+            }
             if (!S.FlashOk()) { Glow(FxLayer.Impact, contact, stroke, 420, 0.12f, 4f); return; }
             // an item made during another script's Update is aged in that same frame, so half a frame more keeps
             // 'frames' rendered frames on screen instead of one fewer

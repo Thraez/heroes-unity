@@ -55,6 +55,16 @@ namespace Heroes.VFX
         float bloomPulse, chromaPulse; public float vignetteHold; public Color vignetteColor = Color.black; public float saturationHold;
         readonly List<float> flashTimes = new List<float>();
 
+        /// <summary>Asked every frame: true freezes the effect clock (the game is paused), so effects do not finish behind a menu.</summary>
+        public Func<bool> IsPaused;
+        public bool Frozen { get; private set; }
+
+        // loss drain: grey over 600 ms of the effect clock (frozen while paused), started by LossDrain
+        float lossT = -1, lossLen = 0.6f; Image lossVeil;
+        /// <summary>0..1 how far the screen has drained to grey.</summary>
+        public float LossAmount => lossT < 0 ? 0 : Mathf.Clamp01((FxClock.RealT - lossT) / Mathf.Max(0.01f, lossLen));
+        public bool LossActive => lossT >= 0;
+
         public static FxStage Create(RectTransform play, FxFeel feel)
         {
             var go = new GameObject("FxStage");
@@ -99,7 +109,8 @@ namespace Heroes.VFX
 
         void Update()
         {
-            FxClock.Tick(Mathf.Min(Time.deltaTime, 0.1f));
+            Frozen = IsPaused != null && IsPaused();
+            FxClock.Tick(Frozen ? 0f : Mathf.Min(Time.deltaTime, 0.1f));
             float dt = FxClock.Dt, rdt = FxClock.RealDt;
 
             for (int i = items.Count - 1; i >= 0; i--)
@@ -116,7 +127,7 @@ namespace Heroes.VFX
             }
 
             // particles follow the effect clock, so hit-stop freezes them too
-            float sim = FxClock.Stopped ? 0f : FxClock.Slow;
+            float sim = FxClock.Stopped || Frozen ? 0f : FxClock.Slow;
             for (int i = systems.Count - 1; i >= 0; i--)
             {
                 var ps = systems[i];
@@ -178,7 +189,31 @@ namespace Heroes.VFX
             chroma.intensity.value = Mathf.Clamp01(chromaPulse);
             vignette.intensity.value = Mathf.Clamp01(vignetteHold);
             vignette.color.value = vignetteColor;
-            adjust.saturation.value = Mathf.Clamp(saturationHold, -100, 100);
+            float grey = LossAmount;
+            adjust.saturation.value = Mathf.Clamp(saturationHold - 100f * grey, -100, 100);
+            if (lossVeil != null) lossVeil.color = new Color(0.02f, 0.024f, 0.04f, 0.35f * grey);
+        }
+
+        /// <summary>
+        /// Loss drain (heroes.html fxDrawLoss): the screen goes grey over <paramref name="sec"/> seconds with a 35 percent
+        /// dark veil on top. Runs on the real clock, so hit-stop does not slow it and a pause freezes it. Stays until
+        /// <see cref="ClearLoss"/> or <see cref="Clear"/>. Starting it twice keeps the first start.
+        /// </summary>
+        public void LossDrain(float sec = 0.6f)
+        {
+            if (lossT >= 0) return;
+            lossT = FxClock.RealT; lossLen = sec;
+            var go = new GameObject("loss_veil", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(layers[FxLayer.Screen], false);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = new Vector2(-300, -300); rt.offsetMax = new Vector2(300, 300);
+            rt.SetAsFirstSibling();
+            lossVeil = go.GetComponent<Image>(); lossVeil.raycastTarget = false; lossVeil.color = new Color(0.02f, 0.024f, 0.04f, 0);
+        }
+
+        public void ClearLoss()
+        {
+            lossT = -1;
+            if (lossVeil != null) { Destroy(lossVeil.gameObject); lossVeil = null; }
         }
 
         // ------------------------------------------------------------------ camera API
@@ -256,6 +291,7 @@ namespace Heroes.VFX
             items.Clear();
             foreach (var ps in systems) if (ps != null && ps.main.stopAction == ParticleSystemStopAction.Destroy) Destroy(ps.gameObject);
             systems.RemoveAll(p => p == null);
+            ClearLoss();
             shakeAmp = 0; punchT = -1; holdZoom = 0; vignetteHold = 0; saturationHold = 0; bloomPulse = chromaPulse = 0;
             FxClock.Reset();
         }
