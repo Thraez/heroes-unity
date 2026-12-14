@@ -650,6 +650,7 @@ namespace Heroes.Presentation
                         attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = tk.sweepStagger; attackTarget = target;
                         attackWeight = mega || kind == "slash" ? 2 : 1;
                         HoldTeam(land + (attackSweep ? tk.holdAfter.x : tk.holdAfter.y));
+                        if (mega) S.After(land, () => HeroesAudio.Play(SoundId.MegaImpact), true);
                         break;
                     }
                 case "frost":
@@ -801,7 +802,7 @@ namespace Heroes.Presentation
                 CardHitBlocked(s, w, from, blocked > 0);
                 Rares.Hurt(s, w);
                 Numbers.HeroHitFull(s, d, blocked, lost, w, mega, down);
-                if (mega) HeroesAudio.Play(SoundId.MegaImpact); else if (delay > 0) HeroesAudio.BossHit(w, HeroesAudio.PanFor(s / 4f)); if (blocked > 0) HeroesAudio.Play(SoundId.ShieldBlock, 1, 1, HeroesAudio.PanFor(s / 4f)); if (d > 0) HeroesAudio.Play(SoundId.HeroHurt, 1, 1, HeroesAudio.PanFor(s / 4f));
+                if (!mega && delay > 0) HeroesAudio.BossHit(w, HeroesAudio.PanFor(s / 4f)); if (blocked > 0) HeroesAudio.Play(SoundId.ShieldBlock, 1, 1, HeroesAudio.PanFor(s / 4f)); if (d > 0) HeroesAudio.Play(SoundId.HeroHurt, 1, 1, HeroesAudio.PanFor(s / 4f));
             }, true);
         }
 
