@@ -175,15 +175,16 @@ namespace Heroes.Presentation
         [Header("Hero cards: match pulse (part 9)")]
         [Tooltip("Seconds from the match to the card pulse. The HTML waits for its match orbs (0.33 s); line this up with the orb flight in HeroesFx.")] public float matchPulseDelay = 0.33f;
         [Tooltip("Seconds the card scale bump lasts.")] public float matchPulseTime = 0.28f;
-        [Tooltip("Card scale bump for a match of 3, 4 and 5 or more (0.1 = 10% bigger at the peak). The HTML uses 0.04, 0.06, 0.08.")] public Vector3 matchPulseAmp = new Vector3(0.06f, 0.09f, 0.13f);
+        [Tooltip("Card scale bump for a match of 3, 4 and 5 or more (0.1 = 10% bigger at the peak). The HTML uses 0.04, 0.06, 0.08.")] public Vector3 matchPulseAmp = new Vector3(0.05f, 0.07f, 0.10f);
+        [Tooltip("The first and last cards grow from their outer edge, so the pulse and its ring stay on screen.")] public bool matchPulseEdgePivot = true;
         [Tooltip("Seconds the colour ring takes to spread out from the card.")] public float matchRingTime = 0.42f;
-        [Tooltip("Canvas pixels outside the card edge where the ring starts and where it ends.")] public Vector2 matchRingGrow = new Vector2(4, 46);
+        [Tooltip("Canvas pixels outside the card edge where the ring starts and where it ends.")] public Vector2 matchRingGrow = new Vector2(4, 30);
         [Tooltip("Canvas pixels of ring line.")] public float matchRingThick = 9;
         [Tooltip("Ring alpha for a match of 3, 4 and 5 or more.")] public Vector3 matchRingAlpha = new Vector3(0.65f, 0.9f, 1f);
         [Range(0, 1), Tooltip("How far the ring colour goes from the hero colour toward white.")] public float matchRingWhiten = 0.3f;
         [Tooltip("Smallest match that also flashes the card white.")] public int matchFlareMin = 5;
-        [Range(0, 1), Tooltip("Alpha of that white flash at its start.")] public float matchFlareAlpha = 0.55f;
-        [Tooltip("Seconds of that white flash.")] public float matchFlareTime = 0.42f;
+        [Range(0, 1), Tooltip("Alpha of that white flash at its start.")] public float matchFlareAlpha = 0.35f;
+        [Tooltip("Seconds of that white flash.")] public float matchFlareTime = 0.12f;
 
         [Header("Hero cards: ability ready (part 9)")]
         [Tooltip("Canvas pixels outside the card edge of the ready rim at rest.")] public float readyRimGrow = 8;
@@ -192,14 +193,19 @@ namespace Heroes.Presentation
         [Tooltip("Rim alpha pulse: base, amount, radians per second.")] public Vector3 readyRimPulse = new Vector3(0.7f, 0.3f, 7f);
         [Range(0, 1), Tooltip("How far the rim colour goes from the hero colour toward white.")] public float readyRimWhiten = 0.35f;
         [Tooltip("Seconds of the snap-in when the hero becomes ready (rim closes in, READY pops).")] public float readyPopTime = 0.35f;
-        [Tooltip("Scale READY pops in from.")] public float readyPopScale = 1.8f;
-        [Tooltip("Canvas pixels of the shine that runs along a full charge bar.")] public float chargeShineWidth = 56;
+        [Tooltip("Scale READY pops in from. Clamped so READY never gets wider than readyMaxWidth.")] public float readyPopScale = 1.8f;
+        [Tooltip("Canvas pixels of the READY label, centred on the card over the charge bar.")] public float readyFont = 40;
+        [Range(0, 1), Tooltip("How far READY goes from the hero colour toward white. 0 is the plain hero colour.")] public float readyWhiten = 0f;
+        [Tooltip("Canvas pixels of the dark outline round READY (drawn as offset copies, so it is a true pixel width).")] public float readyOutline = 4;
+        public Color readyOutlineColour = new Color(0.04f, 0.04f, 0.07f, 1f);
+        [Tooltip("Widest READY may get while it pops, canvas pixels (the card is 192 wide).")] public float readyMaxWidth = 190;
+        [Tooltip("Canvas pixels of the shine that runs along a full charge bar.")] public float chargeShineWidth = 40;
         [Tooltip("Shine runs per second.")] public float chargeShineSpeed = 1.3f;
-        [Range(0, 1)] public float chargeShineAlpha = 0.8f;
+        [Range(0, 1)] public float chargeShineAlpha = 0.5f;
 
         [Header("Hero cards: health drop (part 9)")]
-        [Tooltip("Seconds the health fill flashes white after a drop.")] public float hpFlashTime = 0.16f;
-        [Tooltip("The lagging bar colour as it drains away: pale, so the lost part reads apart from the bar.")] public Color hpGhostDrain = new Color(1f, 0.8f, 0.68f, 0.85f);
+        [Tooltip("Seconds the health fill flashes white after a drop.")] public float hpFlashTime = 0.08f;
+        [Tooltip("The lagging bar colour as it drains away: warm and solid, so the lost part reads apart from the bar and the white flash.")] public Color hpGhostDrain = new Color(1f, 0.85f, 0.6f, 1f);
         [Tooltip("Seconds the lagging bar takes to go from its hit colour (HeroesGameTuning.hpGhostFill) to the drain colour.")] public float hpGhostTintTime = 0.45f;
 
         [Header("Boost offer pop (part 9)")]

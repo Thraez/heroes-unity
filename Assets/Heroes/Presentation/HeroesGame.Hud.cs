@@ -52,6 +52,8 @@ namespace Heroes.Presentation
             public CanvasGroup marks;
             // part 9 feel: match pulse ring, ready rim, charge shine, the lagging bar fill
             public Image ring, rim, shine, ghostFill;
+            // READY: its own label centred on the card over the charge bar, with dark copies behind it as a pixel-true outline
+            public RectTransform ready; public TextMeshProUGUI readyT; public TextMeshProUGUI[] readyLine;
             public float pulseAt = -1, pulseAmp, ringAlpha; public bool flare;
             public float readyAt = -1; public bool wasReady;
             public float hitAge = 99f;
@@ -464,6 +466,17 @@ namespace Heroes.Presentation
             hh.ring = HRing(card, "MatchRing", k.matchRingThick);
             var sh = HBox(v.chBar.fill.parent, "Shine", 0, 0, k.chargeShineWidth, 30, Color.white);
             hh.shine = sh.GetComponent<Image>(); hh.shine.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); sh.gameObject.SetActive(false);
+            // READY sits centred on the card (x 96) over the charge bar (y 280 to 310), above the bar text, and pops from that centre
+            hh.ready = HNode(card, "Ready", 0, 0, 192, 60); hh.ready.pivot = new Vector2(0.5f, 0.5f); hh.ready.anchoredPosition = new Vector2(96, 295);
+            var offs = new[] { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(0, -1), new Vector2(0, 1), new Vector2(-0.7071f, -0.7071f), new Vector2(0.7071f, -0.7071f), new Vector2(-0.7071f, 0.7071f), new Vector2(0.7071f, 0.7071f) };
+            hh.readyLine = new TextMeshProUGUI[offs.Length];
+            for (int o = 0; o < offs.Length; o++)
+            {
+                var lt = MakeText(hh.ready, "Line" + o, 0, 0, 192, 60, k.readyFont, TextAlignmentOptions.Center, k.readyOutlineColour);
+                lt.rectTransform.anchoredPosition = offs[o] * k.readyOutline; lt.text = "READY"; lt.fontStyle = FontStyles.Bold; hh.readyLine[o] = lt;
+            }
+            hh.readyT = MakeText(hh.ready, "T", 0, 0, 192, 60, k.readyFont, TextAlignmentOptions.Center, Color.white); hh.readyT.text = "READY"; hh.readyT.fontStyle = FontStyles.Bold;
+            hh.ready.gameObject.SetActive(false);
         }
 
         // ------------------------------------------------------------------ per frame
@@ -695,10 +708,10 @@ namespace Heroes.Presentation
                 v.hp.text = Mathf.FloorToInt((float)h.Rev) + "/" + (int)Data.RevNeed;
             }
             else hh.hpFill.color = h.Max > 0 && sh.hp[i] / h.Max < k.hpLowShare ? k.hpLowColour : k.hpGoodColour;
-            // charge bar: white and full when queued or held
+            // charge bar: full when queued or held, in the hero colour (part 9: no longer white, so READY and the shine read on it)
             bool held = g.lab.tapfire && !down && h.Charge >= h.Need;
             bool full = h.Queued || held;
-            hh.chFill.color = full ? Color.white : col;
+            hh.chFill.color = col;
             if (full) v.chBar.Set(1);
             // a queued hero (or one held for a tap) pulses its glow while it waits, like heroes.html 2189
             if (full && !down) v.glow.color = Heroes.VFX.Fx.Hdr(col, Mathf.Max(Director.CardGlowAmt(i), 0.45f + 0.25f * Mathf.Sin((float)g.t * 10f)) * 0.9f);
@@ -720,7 +733,7 @@ namespace Heroes.Presentation
         /// <summary>
         /// Part 9 card feel, drawn from state and the HUD clock: the scale bump, colour ring and flash when the card's colour
         /// matches; the ready rim that snaps in and breathes while the ability waits, with READY popping and a shine running
-        /// along the full charge bar; the health fill flashing white on a drop and the lagging bar going from white to pale.
+        /// along the full charge bar; the health fill flashing white on a drop over the warm lagging bar.
         /// </summary>
         void HudFeel(int i, Hero h, HeroView v, bool down, bool ready, Color col)
         {
@@ -746,6 +759,8 @@ namespace Heroes.Presentation
             }
             else hh.ring.gameObject.SetActive(false);
             card.localScale = new Vector3(sc, sc, 1);
+            // the first and last cards grow from their outer edge (the card pivot stays in the middle for the director's tilt and aim)
+            if (sc != 1f && k.matchPulseEdgePivot && (i == 0 || i == N - 1)) card.anchoredPosition += new Vector2((i == 0 ? 1f : -1f) * card.rect.width * 0.5f * (sc - 1f), 0);
             if (sc > 1f) front = true;
 
             // ready: the rim snaps in from wide, then breathes; READY pops; a shine runs along the full charge bar
@@ -753,6 +768,7 @@ namespace Heroes.Presentation
             hh.wasReady = ready;
             hh.rim.gameObject.SetActive(ready);
             hh.shine.gameObject.SetActive(ready);
+            hh.ready.gameObject.SetActive(ready);   // on before its width is read below
             if (ready)
             {
                 float pq = Mathf.Clamp01((hudClock - hh.readyAt) / Mathf.Max(0.01f, k.readyPopTime));
@@ -762,15 +778,21 @@ namespace Heroes.Presentation
                 rc.a = pq < 1 ? Mathf.Lerp(1f, k.readyRimPulse.x, pq) : k.readyRimPulse.x + k.readyRimPulse.y * Mathf.Sin((hudClock - hh.readyAt - k.readyPopTime) * k.readyRimPulse.z);
                 hh.rim.color = rc;
                 if (pq < 1) front = true;
-                float cs = still ? 1f : Mathf.Lerp(k.readyPopScale, 1f, Heroes.VFX.Ease.OutBack(pq));
-                v.charge.rectTransform.localScale = new Vector3(cs, cs, 1);
+                // READY pops from its centre; the start scale is capped so it never gets wider than readyMaxWidth (the card is 192)
+                var rcol = Color.Lerp(col, Color.white, k.readyWhiten); rcol.a = 1f; hh.readyT.color = rcol;
+                float wide = hh.readyT.preferredWidth + 2f * k.readyOutline;
+                float cap = wide > 1f ? Mathf.Max(1f, k.readyMaxWidth / wide) : 1f;
+                float cs = still ? 1f : Mathf.LerpUnclamped(Mathf.Min(k.readyPopScale, cap), 1f, Heroes.VFX.Ease.OutBack(pq));
+                cs = Mathf.Min(cs, cap);
+                hh.ready.localScale = new Vector3(cs, cs, 1);
                 float run = Mathf.Repeat((hudClock - hh.readyAt) * k.chargeShineSpeed, 1f);
                 var sr = hh.shine.rectTransform; sr.anchoredPosition = new Vector2(run * (168f - k.chargeShineWidth), 0);
                 hh.shine.color = new Color(1, 1, 1, k.chargeShineAlpha * Mathf.Sin(Mathf.PI * run));
             }
-            else v.charge.rectTransform.localScale = Vector3.one;
+            v.charge.enabled = !ready;
+            v.charge.rectTransform.localScale = Vector3.one;
 
-            // health drop: the fill flashes white, the lagging bar goes from the hit colour to a pale drain colour
+            // health drop: the fill flashes white briefly, the lagging bar goes from its hit colour to its drain colour (both warm by default)
             hh.hitAge += Time.deltaTime;
             if (!(down && g.lab.revive))
             {

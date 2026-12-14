@@ -48,6 +48,7 @@ namespace Heroes.Presentation
             MakeModal(frame, "TeamPick", "Pick your team", true);
             bossBtn = UiKit.Button(Card, "", T, false, () => app.OpenBossSelect(), T.buttonHeight, T.fontBody);
             list = ScrollArea(out scroll);
+            UiKit.ScrollFade(scroll, T.panel);   // a row cut by the bottom edge fades out instead of stopping mid-line
             power = UiKit.Text(Card, "", T.fontBody, T.text, TextAlignmentOptions.Center);
             var row = UiKit.HBox(Card, "Row", T.spacing);
             // A horizontal group with child force-expand height reports flexible height 1 to its parent, which split the spare room with the hero list. Pin it to the button height.

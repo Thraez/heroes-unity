@@ -437,6 +437,23 @@ namespace Heroes.Presentation
             return content;
         }
 
+        /// <summary>
+        /// A fade into the panel colour along the bottom edge of a scroll view, drawn over the list, so a row cut by the edge
+        /// fades out instead of stopping mid-line. The list gets the same space at its end, so the last row can still scroll clear.
+        /// </summary>
+        public static Image ScrollFade(ScrollRect sr, Color panelColour)
+        {
+            float h = Tuning<UiKitTuning>.I.scrollFade;
+            var f = Img(sr.viewport != null ? sr.viewport : (RectTransform)sr.transform, "BottomFade", panelColour, FadeDown()); f.type = Image.Type.Simple; f.raycastTarget = false;
+            // a strip h high along the bottom edge; FadeDown is opaque at the top, so it is flipped to be opaque at the edge
+            var r = f.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(1, 0); r.pivot = new Vector2(0.5f, 0.5f);
+            r.sizeDelta = new Vector2(0, h); r.anchoredPosition = new Vector2(0, h * 0.5f); r.localScale = new Vector3(1, -1, 1);
+            r.SetAsLastSibling();
+            var v = sr.content != null ? sr.content.GetComponent<VerticalLayoutGroup>() : null;
+            if (v != null) { var p = v.padding; v.padding = new RectOffset(p.left, p.right, p.top, p.bottom + Mathf.RoundToInt(h)); }
+            return f;
+        }
+
         public static void Clear(RectTransform rt)
         {
             for (int i = rt.childCount - 1; i >= 0; i--) { var c = rt.GetChild(i); c.SetParent(null, false); UnityEngine.Object.Destroy(c.gameObject); }
@@ -461,10 +478,15 @@ namespace Heroes.Presentation
             r.rt = RowCard(parent, t, out r.label, out r.help, out _, labelText, helpText);
             r.group = r.rt.gameObject.AddComponent<CanvasGroup>();
             var sw = new UiSwitch(t); r.sw = sw;
-            var track = Img(r.rt, "Switch", t.toggleOff, Rounded(t.toggleSize.y / 2f), false); sw.track = track; sw.rt = track.rectTransform;
-            Le(track.gameObject, minW: t.toggleSize.x, minH: t.toggleSize.y, prefW: t.toggleSize.x, prefH: t.toggleSize.y, flexW: 0);
-            var knob = Img(track.transform, "Knob", t.knob, Rounded((t.toggleSize.y - 16) / 2f), false);
-            var kr = knob.rectTransform; kr.anchorMin = kr.anchorMax = new Vector2(0, 0.5f); kr.pivot = new Vector2(0, 0.5f); kr.sizeDelta = new Vector2(t.toggleSize.y - 16, t.toggleSize.y - 16);
+            // the row's layout stretches its children to the row height, so the switch sits in a slot that takes the stretch and
+            // keeps its own fixed height, centred (it grew to about 150 x 140 on rows with two lines of help)
+            float swH = Tuning<UiKitTuning>.I.switchHeight;
+            var slot = Rect(r.rt, "SwitchSlot");
+            Le(slot.gameObject, minW: t.toggleSize.x, minH: swH, prefW: t.toggleSize.x, prefH: swH, flexW: 0);
+            var track = Img(slot, "Switch", t.toggleOff, Rounded(swH / 2f), false); sw.track = track; sw.rt = track.rectTransform;
+            sw.rt.anchorMin = new Vector2(0, 0.5f); sw.rt.anchorMax = new Vector2(1, 0.5f); sw.rt.pivot = new Vector2(0.5f, 0.5f); sw.rt.sizeDelta = new Vector2(0, swH); sw.rt.anchoredPosition = Vector2.zero;
+            var knob = Img(track.transform, "Knob", t.knob, Rounded((swH - 16) / 2f), false);
+            var kr = knob.rectTransform; kr.anchorMin = kr.anchorMax = new Vector2(0, 0.5f); kr.pivot = new Vector2(0, 0.5f); kr.sizeDelta = new Vector2(swH - 16, swH - 16);
             sw.knob = kr; sw.Set(value);
             var fill = r.rt.GetChild(0).GetComponent<Image>();
             r.button = r.rt.gameObject.AddComponent<Button>(); r.button.targetGraphic = fill;

@@ -52,7 +52,7 @@ namespace Heroes.Presentation
         public Color hpLabelHurt = new Color(1f, 0.3f, 0.3f);
         public float hpLabelFont = 24;
         public Color hpGhostBack = new Color(0.15f, 0.05f, 0.05f);
-        public Color hpGhostFill = new Color(1f, 1f, 1f, 0.8f);
+        public Color hpGhostFill = new Color(1f, 0.85f, 0.6f, 1f);
         public Color hpFill = new Color(0.3f, 0.85f, 0.35f);
         public Color chargeBack = new Color(0.08f, 0.08f, 0.15f);
         public float nameFont = 32;
@@ -87,8 +87,10 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the shake lasts.")] public float bossShakeTime = 0.42f;
         [Tooltip("Shakes per second.")] public float bossShakeHz = 22f;
         [Tooltip("Scale bump of the name and numbers on a big hit.")] public float bossTextPunch = 0.16f;
-        [Tooltip("Seconds the white flash over the bar lasts.")] public float bossFlashTime = 0.2f;
-        [Tooltip("Flash alpha for a big hit and for any smaller drop, 0 to 1.")] public Vector2 bossFlashAlpha = new Vector2(0.8f, 0.3f);
+        [Tooltip("Seconds the white flash over the bar fill lasts.")] public float bossFlashTime = 0.2f;
+        [Tooltip("Flash alpha for a big hit and for any smaller drop, 0 to 1.")] public Vector2 bossFlashAlpha = new Vector2(0.45f, 0.3f);
+        [Tooltip("Outline of the boss name and numbers in the bar, in TMP SDF units (0 to 1).")] public float bossTextOutline = 0.5f;
+        public Color bossTextOutlineColour = new Color(0.05f, 0.02f, 0.04f, 1f);
         [Tooltip("The boss's lagging bar colour as it drains (the ghost starts at the ghost colour above).")] public Color bossGhostDrain = new Color(1f, 0.88f, 0.6f, 0.85f);
         [Tooltip("Seconds the boss's lagging bar takes to reach the drain colour.")] public float bossGhostTintTime = 0.45f;
     }
