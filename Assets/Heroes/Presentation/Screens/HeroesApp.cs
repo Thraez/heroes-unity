@@ -123,6 +123,8 @@ namespace Heroes.Presentation
             // a Lab preview on the stand-in fight: the pause button gives the way back, and the Lab returns when the preview ends
             bool standing = Host.StandIn && !AnyMenuOpen;
             if (standing && !Host.PreviewRunning) EndPreviewView();
+            // the Lab's stand-in fight is not a real fight: the menu music stays, even when a boss preview asks for the mega or fight loop
+            if (Host.StandIn && Heroes.Presentation.Audio.HeroesAudio.WantedMusic != Heroes.Presentation.Audio.MusicId.Menu) Heroes.Presentation.Audio.HeroesAudio.PlayMusic(Heroes.Presentation.Audio.MusicId.Menu);
             pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy && (coach == null || !coach.Blocking));
         }
 
@@ -200,6 +202,7 @@ namespace Heroes.Presentation
         {
             foreach (var x in all) if (x != s) x.Hide();
             s.Show();
+            if (s != pause) Heroes.Presentation.Audio.HeroesAudio.PlayMusic(Heroes.Presentation.Audio.MusicId.Menu);   // any menu screen but pause (a fight is still on behind it)
         }
 
         void HideAll() { foreach (var x in all) x.Hide(); }

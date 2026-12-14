@@ -555,7 +555,7 @@ namespace Heroes.Presentation
             matchesThisFrame.Clear();
             lossStarted = false; lossSeenAt = -1; attackKind = null;
             if (S != null) S.ClearLoss();
-            HeroesAudio.StopAll(); HeroesAudio.PlayMusic(MusicId.Fight);
+            HeroesAudio.StopAll();   // the fight music starts with a real fight (FightHostAdapter.StartFight), not with the Lab's stand-in
         }
 
         // ------------------------------------------------------------------ holds

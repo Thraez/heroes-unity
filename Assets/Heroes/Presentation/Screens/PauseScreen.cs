@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Pause menu: Resume, the gate and fast effects switches (as on the HTML pause screen), Settings, Change team, Restart, Lab.</summary>
+    /// <summary>Pause menu: Resume, the gate, fast effects and sound switches (as on the HTML pause screen), Settings, Change team, Restart, Lab.</summary>
     public sealed class PauseScreen : MenuScreen
     {
         SettingRowSet rows;
@@ -15,6 +15,7 @@ namespace Heroes.Presentation
             UiKit.Button(Card, "Resume", T, true, () => app.Resume());
             rows.Add(Card, Row(HeroesSettings.Gate, "Wait for boss hits to land"));
             rows.Add(Card, Row(HeroesSettings.FastFx, "Fast effects (short cutscenes)"));
+            rows.Add(Card, Row(HeroesSettings.Sound, "Sound"));
             UiKit.Button(Card, "Settings", T, false, () => app.OpenSettings());
             UiKit.Button(Card, "Change team", T, false, () => app.OpenTeamPick());
             UiKit.Button(Card, "Restart", T, false, () => app.RestartFight());

@@ -109,8 +109,11 @@ namespace Heroes.Presentation
 
         void Tick(float dt)
         {
-            t += dt; Apply();
             var k = Tuning<UiKitTuning>.I;
+            float before = t;
+            t += dt; Apply();
+            // one star sound as each won star appears (only the animated count-up gets here, so a held screen stays quiet)
+            for (int i = 0; i < starsWon; i++) { float at = k.starFirst + i * k.starStep; if (before < at && t >= at) Heroes.Presentation.Audio.HeroesAudio.Star(i); }
             float end = Mathf.Max(k.countDelay + k.countTime + k.scorePunchTime, k.starFirst + 2 * k.starStep + Mathf.Max(k.starPopTime, k.starRayTime));
             if (t > end) { t = 1e6f; Apply(); ticker.enabled = false; }
         }

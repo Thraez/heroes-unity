@@ -97,6 +97,9 @@ namespace Heroes.Presentation.Audio
             d.wantMusic = id;
         }
 
+        /// <summary>The music loop last asked for, whether or not Music is on.</summary>
+        public static MusicId WantedMusic => instance != null ? instance.wantMusic : MusicId.None;
+
         /// <summary>Pan for a board or screen x given as 0 (left edge) to 1 (right edge): a gentle spread, never hard left or right.</summary>
         public static float PanFor(float x01) => Mathf.Clamp(x01 * 2 - 1, -1, 1) * 0.5f;
 
