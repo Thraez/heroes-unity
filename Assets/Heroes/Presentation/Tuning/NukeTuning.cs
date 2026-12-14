@@ -48,13 +48,20 @@ namespace Heroes.Presentation
         public float sprayArc = 70;
         public float sprayGravity = 600;
         [Tooltip("Seconds the bolt flies.")] public float boltLife = 0.27f;
-        [Tooltip("Width of the hot core bolt, canvas pixels; kept narrow so the orange underlay shows round it.")] public float boltWidth = 90;
-        public float boltTrail = 60;
-        public float boltIntensity = 1.6f;
-        public int boltHead = 14;
+        [Tooltip("Width of the hot core at the bolt head, canvas pixels; kept narrow so the orange underlay shows round it.")] public float boltWidth = 44;
+        [Tooltip("Arc height of the bolt path, canvas pixels.")] public float boltTrail = 60;
+        [Tooltip("Brightness of the hot core (alpha blend, so it keeps its #FFD08A tint over the orange under it).")] public float boltIntensity = 1f;
+        [Tooltip("Unused since the part 9 round 3 fix (the core is a tapered ribbon now).")] public int boltHead = 14;
+        [Tooltip("Length of the hot core behind the head, canvas pixels.")] public float boltCoreLength = 240;
+        [Tooltip("Core width at its tail, as a share of its width at the head.")] [Range(0, 1)] public float boltCoreTail = 0.2f;
+        [Tooltip("Soft edge each side of the core, canvas pixels.")] public float boltCoreSoft = 10;
+        [Tooltip("Fireball glow riding the bolt head, canvas pixels.")] public float boltHeadGlowSize = 160;
+        [Tooltip("Colour of the fireball at the bolt head (#FF8A2A).")] public Color boltHeadGlowColour = new Color(1f, 0.541f, 0.165f);
+        [Tooltip("Brightness of the head fireball (additive).")] public float boltHeadGlowIntensity = 1f;
 
         [Header("Impact glows")]
         [Tooltip("Hot glow at the hit, canvas pixels; drawn in the fire core colour.")] public float whiteGlowSize = 420;
+        [Tooltip("Alpha of the hot glow; capped so the stacked additive layers do not blow the centre to white.")] [Range(0, 1)] public float whiteGlowAlpha = 0.7f;
         public float whiteGlowLife = 0.35f;
         public float whiteGlowIntensity = 1.2f;
         public float heatGlowSize = 800;
@@ -96,12 +103,14 @@ namespace Heroes.Presentation
         public float flashAlpha = 0.35f;
 
         [Header("Part 9: bolt heat underlay and ember trail")]
-        [Tooltip("Size of the wide heat-coloured bolt flown under the white-hot one, canvas pixels.")] public float boltUnderSize = 360;
-        [Tooltip("Brightness of the heat bolt (additive); its alpha 0.9 is folded in here, and above about 1.2 the orange clips to yellow.")] public float boltUnderIntensity = 0.9f;
+        [Tooltip("Unused since the part 9 round 3 fix (the underlay is the tapered sleeve now).")] public float boltUnderSize = 360;
+        [Tooltip("Unused since the part 9 round 3 fix (the sleeve uses sleeveIntensity).")] public float boltUnderIntensity = 0.9f;
         [Tooltip("Colour of the heat bolt under the hot core and of the sleeve.")] public Color boltUnderColour = new Color(1f, 0.416f, 0f);
-        [Tooltip("Glow copies in the heat bolt's trail.")] public int boltUnderTrail = 12;
+        [Tooltip("Unused since the part 9 round 3 fix.")] public int boltUnderTrail = 12;
         [Tooltip("Most length of the heat sleeve stretched behind the bolt head, canvas pixels.")] public float sleeveLength = 460;
-        [Tooltip("Width of the heat sleeve at the head, canvas pixels.")] public float sleeveWidth = 190;
+        [Tooltip("Width of the heat sleeve at the head, canvas pixels; the head end is rounded.")] public float sleeveWidth = 190;
+        [Tooltip("Sleeve width at its tail, as a share of its width at the head.")] [Range(0, 1)] public float sleeveTail = 0.4f;
+        [Tooltip("Soft edge each side of the sleeve, canvas pixels.")] public float sleeveSoft = 28;
         public float sleeveIntensity = 1f;
         [Range(0, 1)] public float sleeveAlpha = 0.9f;
         [Tooltip("Embers dropped from the bolt every frame it flies.")] public int trailEmbersPerFrame = 3;
@@ -128,15 +137,16 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the plate is on screen in all.")] public float plateLife = 0.5f;
         [Tooltip("Brightness of the painting (alpha blend); above 1 blows its centre to white over the boss and the number.")] public float plateIntensity = 1f;
         [Tooltip("Peak alpha of the plate.")] [Range(0, 1)] public float plateAlpha = 0.9f;
-        [Tooltip("Radius (1 at the plate edge, as an ellipse) where the feather starts; alpha falls to 0 at the edge, so no straight edge shows.")] [Range(0, 1)] public float plateFeather = 0.75f;
+        [Tooltip("Radius (1 at the plate edge, as an ellipse) where the feather starts; alpha falls to 0 at the edge, so no straight edge shows.")] [Range(0, 1)] public float plateFeather = 0.6f;
         [Tooltip("Longest side of the feathered plate texture, texels.")] public int plateMaskRes = 768;
         [Tooltip("Angle of the blast in the painting, degrees from the right edge going anticlockwise; the plate turns so it lines up with the bolt.")] public float plateArtAngle = 56.3f;
 
         [Header("Part 9: fireball and flame tongues")]
-        [Tooltip("White-hot core disc, canvas pixels.")] public float fireCoreSize = 200;
+        [Tooltip("Hot core disc, canvas pixels; alpha blended and drawn over the rest of the burst, so it shows its tint, not white.")] public float fireCoreSize = 200;
+        [Tooltip("Peak alpha of the hot core disc.")] [Range(0, 1)] public float fireCoreAlpha = 0.9f;
         [Tooltip("Tint of the hot core, the hot glow and the hot ring.")] public Color fireCoreColour = new Color(1f, 0.816f, 0.541f);
         public float fireCoreLife = 0.28f;
-        public float fireCoreIntensity = 1.2f;
+        public float fireCoreIntensity = 1f;
         [Tooltip("Orange fire body disc behind the core, canvas pixels.")] public float fireBodySize = 380;
         public float fireBodyLife = 0.42f;
         public float fireBodyIntensity = 1.2f;
@@ -151,7 +161,8 @@ namespace Heroes.Presentation
         public float tongueWidthMax = 170;
         [Tooltip("Seconds a tongue takes to shoot out.")] public float tongueIn = 0.07f;
         [Tooltip("Seconds a tongue is on screen.")] public float tongueLife = 0.42f;
-        public float tongueIntensity = 1.3f;
+        [Tooltip("Brightness of the tongues (additive); kept at 1 since overlapping roots add up.")] public float tongueIntensity = 1f;
+        [Tooltip("Canvas pixels from the boss centre to a tongue's root, out under the edge of the gold core.")] public float tongueRoot = 60;
         [Tooltip("Canvas pixels above the boss centre fire may reach (the boss panel top, under the name and HP bar).")] public float fireRoomUp = 320;
         [Tooltip("Canvas pixels below the boss centre fire may reach (the board starts under it).")] public float fireRoomDown = 270;
         [Tooltip("Canvas pixels each side of the boss centre fire may reach.")] public float fireRoomSide = 520;
@@ -164,29 +175,36 @@ namespace Heroes.Presentation
         [Tooltip("Height over width of the wave (1 round).")] public float shockAspect = 0.6f;
         public float shockLife = 0.5f;
         [Tooltip("Brightness of the wave (alpha blend, so it stays orange over the plate).")] public float shockIntensity = 1f;
+        [Tooltip("Width of the ring band, canvas pixels, the same at every size and all round the ellipse.")] public float shockWidth = 36;
+        [Tooltip("Soft edge inside each side of the band, canvas pixels.")] public float shockSoft = 12;
+        [Tooltip("Alpha at the start radius; falls with the radius to 0 at the end radius.")] [Range(0, 1)] public float shockAlpha = 0.85f;
 
         [Header("Part 9: burning shards")]
         public int shardCount = 18;
-        [Tooltip("Shard height, canvas pixels; the width is shardAspect times this.")] public float shardSizeMin = 26;
-        public float shardSizeMax = 50;
-        [Tooltip("Width over height of a jagged shard.")] public float shardAspect = 1.6f;
-        [Tooltip("Glowing edge round a shard, canvas pixels each side.")] public float shardRim = 6;
-        public Color shardRimColour = new Color(1f, 0.353f, 0.102f);
-        [Tooltip("Brightness of the edge glow (additive).")] public float shardRimIntensity = 1.4f;
-        [Tooltip("Seconds at the end of a shard's life the edge glow fades over.")] public float shardRimFade = 0.3f;
-        [Tooltip("Launch speed, canvas pixels per second.")] public float shardSpeedMin = 600;
-        public float shardSpeedMax = 1250;
-        [Tooltip("Launch directions, degrees (0 right, 90 up).")] public float shardAngleMin = 30;
-        public float shardAngleMax = 150;
-        [Tooltip("Canvas pixels per second squared.")] public float shardGravity = 2300;
+        [Tooltip("Shard long side, canvas pixels; the short side is this over shardAspect.")] public float shardSizeMin = 18;
+        public float shardSizeMax = 34;
+        [Tooltip("Long side over short side of a jagged shard.")] public float shardAspect = 1.8f;
+        [Tooltip("Glowing edge round a shard, canvas pixels each side.")] public float shardRim = 3;
+        [Tooltip("Edge colour once cooled (#FF5A1A).")] public Color shardRimColour = new Color(1f, 0.353f, 0.102f);
+        [Tooltip("Edge colour at the spawn (#FF6A1E).")] public Color shardRimHot = new Color(1f, 0.416f, 0.118f);
+        [Tooltip("Body colour at the spawn (#FFE0A0).")] public Color shardHotColour = new Color(1f, 0.878f, 0.627f);
+        [Tooltip("Brightness of the edge glow (additive).")] public float shardRimIntensity = 1f;
+        [Tooltip("Seconds at the end of a shard's life the body and edge fade out over.")] public float shardRimFade = 0.2f;
+        [Tooltip("Seconds at the end of a shard's life it shows as dark coal with a glowing edge.")] public float shardCoolTime = 0.5f;
+        [Tooltip("Seconds from the spawn a shard stays hot (#FFE0A0 body) before it starts to cool.")] public float shardHotHold = 0.45f;
+        [Tooltip("Launch speed, canvas pixels per second.")] public float shardSpeedMin = 250;
+        public float shardSpeedMax = 450;
+        [Tooltip("Launch directions, degrees (0 right, 90 up); 0 to 360 throws them all round.")] public float shardAngleMin = 0;
+        public float shardAngleMax = 360;
+        [Tooltip("Canvas pixels per second squared.")] public float shardGravity = 900;
         [Tooltip("Most spin, degrees per second.")] public float shardSpin = 720;
-        public float shardLifeMin = 0.75f;
-        public float shardLifeMax = 1.05f;
+        public float shardLifeMin = 1.15f;
+        public float shardLifeMax = 1.4f;
         [Tooltip("Canvas pixels from the boss centre a shard can start.")] public float shardSpawn = 60;
-        [Tooltip("Body brightness (alpha blend), so a cooled shard reads dark.")] public float shardIntensity = 1.25f;
-        [Tooltip("Colour a shard cools to.")] public Color coalColour = new Color(0.2f, 0.06f, 0.04f);
-        [Tooltip("Glow round a hot shard, as a multiple of its size.")] public float shardHaloSize = 2.4f;
-        public float shardHaloIntensity = 1.2f;
+        [Tooltip("Body brightness (alpha blend), so a cooled shard reads dark.")] public float shardIntensity = 1f;
+        [Tooltip("Colour a shard cools to (#3A1408).")] public Color coalColour = new Color(0.227f, 0.078f, 0.031f);
+        [Tooltip("Glow round a hot shard, as a multiple of its long side.")] public float shardHaloSize = 2.4f;
+        public float shardHaloIntensity = 1f;
 
         [Header("Part 9: falling embers")]
         public int fallCount = 28;
@@ -203,10 +221,18 @@ namespace Heroes.Presentation
 
         [Header("Part 9: boss lit orange")]
         public Color litColour = new Color(1f, 0.478f, 0.118f);
-        [Tooltip("Seconds after the hit the orange comes on, once the impact frame and the slam are past.")] public float litDelay = 0.1f;
-        [Tooltip("Seconds the orange holds at full strength.")] public float litHold = 0.35f;
+        [Tooltip("Seconds after the hit the orange comes on; late enough that the plate has mostly faded, since additive orange over the bright plate reads white.")] public float litDelay = 0.3f;
+        [Tooltip("Seconds the orange holds at full strength.")] public float litHold = 0.5f;
         [Tooltip("Strength of the orange on the boss right after the hit.")] [Range(0, 1)] public float litAlpha = 0.55f;
         [Tooltip("Seconds the orange takes to fade off the boss after the hold.")] public float litLife = 0.6f;
         [Tooltip("Brightness of the orange (additive); above about 1.2 it clips to yellow.")] public float litIntensity = 1f;
+
+        [Header("Part 9: backing under the damage number")]
+        [Tooltip("Soft dark disc under the big number (#3A1206), so the pale number reads on the bright burst.")] public Color numberBacking = new Color(0.227f, 0.071f, 0.024f);
+        [Range(0, 1)] public float numberBackingAlpha = 0.6f;
+        [Tooltip("Size of the backing disc, canvas pixels.")] public Vector2 numberBackingSize = new Vector2(300, 150);
+        [Tooltip("Canvas pixels from the big number's own spot (boss centre plus its offset) to the disc centre.")] public Vector2 numberBackingOffset = new Vector2(0, 25);
+        [Tooltip("Seconds the backing is on screen (real time, like the number).")] public float numberBackingLife = 0.6f;
+        [Tooltip("Seconds at the end of its life the backing fades over.")] public float numberBackingFade = 0.15f;
     }
 }
