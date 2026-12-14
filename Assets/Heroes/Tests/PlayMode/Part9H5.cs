@@ -9,7 +9,7 @@ namespace Heroes.Tests.PlayMode
     /// <summary>
     /// Part 9 track H5 review shots: Wren Gloamweaver's Eclipse payoff (ban), on the Colossus. Fast mode: the warning
     /// rings on the gems about to be banned, the moon covering the corona over the darkened boss panel, the hit (crescent
-    /// cut, diamond ring, painted plate), the moths in flight, and the settled result (veiled gems with perched moths, the
+    /// cut, diamond ring, painted plate), the moths in flight, the ellipse round the ban tag, and the settled result (veiled gems with perched moths, the
     /// lit ban tag, the ribbon). Then the eclipse and the result in full mode, and the hit and result with the painted
     /// plate taken away to show the code-drawn effect on its own. Shots wait on the cutscene timeline, not frame counts.
     /// Run with -testCategory Part9; PNGs p9_h5_* go to _run/fx/.
@@ -56,7 +56,10 @@ namespace Heroes.Tests.PlayMode
             yield return ShotWhen("mark", s => s.t >= 0.85f);
             yield return ShotWhen("eclipse", s => s.t >= 0.87f);
             yield return ShotWhen("cut", s => s.SinceImpact >= 0.05f);
-            yield return ShotWhen("moths", s => s.SinceImpact >= 0.09f);
+            // gem moths leave between 0 and 0.03 after the hit and take 0.1, so at 0.08 every one is still in flight (and it is a later frame than the cut shot at 0.05)
+            yield return ShotWhen("moths", s => s.SinceImpact >= 0.08f);
+            // the tag moth lands at tagTravel (0.1) and the ellipse round the tag is fully open 0.08 later
+            yield return ShotWhen("tag", s => s.SinceImpact >= 0.19f);
             yield return ShotWhen("veil", Settled);
             yield return FxCapture.Frames(40);
             Assert.Pass();
