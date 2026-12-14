@@ -13,8 +13,10 @@ namespace Heroes.Tests.PlayMode
     /// Shots go to _run/fx/ as p9_b1_*:
     /// strike_watch (two moves out: the dim marker at the top of its 1.6 Hz pulse with the faint card wash, so the ramp
     /// from watch to lock can be judged), strike_lock (the marker locks on Thorne with Orrin beside him: shoulder burst and gather, card wash, bracket ping,
-    /// bead on the aim line, the guard chip), strike_travel (the fist on its bark arm halfway down the column),
-    /// strike_after (the guarded hit landed on Orrin: shield flare, cracks, dust, the arm pulling back), sweep_travel (the
+    /// bead on the aim line, the guard chip inside Thorne's card), strike_travel (the fist on its bark arm coming down
+    /// Thorne's column), strike_after (the hit landed on Thorne, the bracketed card: fist, crack star, ring and dust centred
+    /// on x 540, the arm pulling back; the guard is taken off before the strike so the fist does not bend into the next
+    /// card, part 9 fix round 2), sweep_travel (the
     /// club crossing the row on a bowed arm), mega_lock_hex (Hollow Crush locked and charged, ring cracks, motes, the
     /// boss hexed and just hit: cracked glass and flash), mega_travel (the giant fist on a thick arm just before it lands).
     /// The attacks are played straight through BossStage.Attack so the shots are timed from its return value and do not
@@ -33,12 +35,14 @@ namespace Heroes.Tests.PlayMode
             b.Kind = kind; b.Target = slot; b.Timer = timer; b.Broken = false;
         }
 
-        /// <summary>Orrin's guard passive on slot 3, so strikes on slots 2 and 4 bend into him.</summary>
-        static void MakeGuard(int slot)
+        /// <summary>Orrin's guard passive on slot 3, so strikes on slots 2 and 4 bend into him. Returns the passive it replaced.</summary>
+        static string MakeGuard(int slot)
         {
             var h = FxCapture.Game.Game.team[slot];
+            string was = h.Passive;
             h.Passive = "guard"; h.Hp = h.Max;
             Assert.AreEqual("guard", FxCapture.Game.Game.team[slot].Passive);
+            return was;
         }
 
         /// <summary>Plays an attack through the boss stage and shoots at the given seconds from its landing (negative is
@@ -60,7 +64,7 @@ namespace Heroes.Tests.PlayMode
         {
             yield return FxCapture.Load(seed: 5, boss: 0);
             Assert.IsNotNull(Dir.Boss.View as Colossus, "boss 0 is not the Colossus");
-            MakeGuard(3);
+            string sideWas = MakeGuard(3);
             yield return Plan("strike", 2, 2);
             yield return FxCapture.Frames(40);
             // two moves out: wait for the peak of the watch pulse (the marker and the wash both peak when the sine is 1)
@@ -71,6 +75,9 @@ namespace Heroes.Tests.PlayMode
             yield return Plan("strike", 2, 1);
             yield return FxCapture.Frames(9);
             FxCapture.Shot("p9_b1_strike_lock");
+            // the guard steps off before the strike, so the fist, crack star and ring land on Thorne, the bracketed card (the
+            // stage re-reads the guard every locked frame, so 30 frames clear its prediction)
+            FxCapture.Game.Game.team[3].Passive = sideWas;
             yield return FxCapture.Frames(30);
             yield return Fire("strike", 2, false, false, new[] { ("strike_travel", -0.05f), ("strike_after", 0.14f) });
             Assert.Pass();

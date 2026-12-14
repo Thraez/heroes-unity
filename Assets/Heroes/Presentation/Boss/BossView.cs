@@ -117,6 +117,12 @@ namespace Heroes.Presentation
 
         /// <summary>Per frame: the planned attack (<paramref name="locked"/> when it fires after the next move).</summary>
         public virtual void Telegraph(string kind, int target, bool locked) { }
+        /// <summary>Colour of the boss stage's wash over the marked card (part 9). The accent unless a boss picks its own.</summary>
+        public virtual Color TelegraphWash => pal.accent;
+        /// <summary>Colour of the boss stage's mega charge glow over the boss (part 9). The accent unless a boss picks its own.</summary>
+        public virtual Color ChargeGlowColour => pal.accent;
+        /// <summary>Share of the boss stage's mega charge glow this boss keeps, so a painted figure is not washed out (part 9).</summary>
+        public virtual float ChargeGlowShare => 1f;
         /// <summary>Per frame while a mega is planned: 0..1 charge and 0..1 break progress.</summary>
         public virtual void MegaCharge(float charge, float cracks) { }
         public virtual void OnMegaBreak() { Key(new BossPose { dy = 16, sy = -0.08f, rot = 4 }, 0.05f, 0.1f, 0.4f); }
