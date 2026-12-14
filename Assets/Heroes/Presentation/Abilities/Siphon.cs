@@ -128,7 +128,7 @@ namespace Heroes.Presentation.Abilities
             {
                 float t = s.t;
                 float hp = t < u.jetAt ? 0 : s.impacted ? 1 : Travel(Ease.Win(t, u.jetAt, 0.9f));
-                float tp = s.impacted ? Ease.InQuad(Ease.Win(t, s.impactAt, u.jetDrained)) : 0;
+                float tp = s.impacted ? Ease.InQuad(Ease.Win(t, s.impactAt + u.jetHold, u.jetDrained)) : 0;
                 float fade = 1 - Ease.Win(t, u.jetDrained - 0.03f, u.jetDrained + 0.02f);
                 if (hp <= 0.001f || fade <= 0 || tp >= 0.999f)
                 {
@@ -212,6 +212,7 @@ namespace Heroes.Presentation.Abilities
 
             Splash(s, u, at);
             Plate(s, u, at);
+            BossNumberBacking(s, u);
 
             // life is pulled into the wound before the ribbons carry it out
             var m = Fx.Motes(u.life, u.lifeLight); m.count = u.gatherCount; m.sizeMin = u.gatherSize.x; m.sizeMax = u.gatherSize.y; m.inward = u.gatherInward; m.orbit = u.gatherOrbit;
@@ -255,7 +256,8 @@ namespace Heroes.Presentation.Abilities
                 it.rt.localRotation = Quaternion.Euler(0, 0, rot);
                 it.img.color = Fx.Hdr(water, spA * (1 - Ease.InQuad(Ease.Win(p, 0.45f, 1))));
             }, 0, true);
-            S.Sprite(FxLayer.Impact, SiphonSig.Splat, at, Vector2.one * size * foS * 0.35f, Fx.Hdr(foam, 0), FxMat.Alpha(), life * 0.8f, (it, p) =>
+            var foamAt = at + u.foamOffset;
+            S.Sprite(FxLayer.Impact, SiphonSig.Splat, foamAt, Vector2.one * size * foS * 0.35f, Fx.Hdr(foam, 0), FxMat.Alpha(), life * 0.8f, (it, p) =>
             {
                 float sc = Mathf.Lerp(0.35f, 1f, Ease.OutBack(Ease.Win(p, 0, grow * 1.2f), 1.6f));
                 it.rt.sizeDelta = Vector2.one * size * foS * sc;
@@ -281,6 +283,24 @@ namespace Heroes.Presentation.Abilities
                     it.img.color = Fx.Hdr(col, 0.95f * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))));
                 }, 0, true);
             }
+        }
+
+        /// <summary>
+        /// A soft navy disc where the big boss number pops (numbers draw on the layer above), following its hold and rise
+        /// from DamageNumbersTuning, so the number reads over the splat. Real time.
+        /// </summary>
+        static void BossNumberBacking(CineShot s, SiphonTuning u)
+        {
+            var dn = Tuning<DamageNumbersTuning>.I; var bn = dn.bigNumber;
+            var at = s.Boss + bn.offset;
+            float life = bn.life, rise = bn.rise, hold = Mathf.Max(dn.minHold, life - dn.fadeTime);
+            Color col = u.bossBacking; float aMax = u.bossBackingAlpha;
+            s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), at, u.bossBackingSize, Fx.Hdr(col, 0), FxMat.Alpha(), life, (it, p) =>
+            {
+                float out01 = Mathf.Clamp01((it.age - hold) / Mathf.Max(0.01f, life - hold));
+                it.rt.anchoredPosition = at + new Vector2(0, rise * Ease.OutQuad(out01));
+                it.img.color = Fx.Hdr(col, aMax * Ease.Win(it.age, 0, 0.04f) * (1 - out01));
+            }, 0, true);
         }
 
         /// <summary>The hero's painted -fx plate, feathered round, swelling over the hit. Only when the hero has one. Real time.</summary>

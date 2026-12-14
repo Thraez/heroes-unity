@@ -66,7 +66,7 @@ namespace Heroes.Tests.PlayMode
             // the band has gone: the reed pipe stands over Pell's card and the blue jet is about two thirds of the way to the boss
             yield return UntilT(0.84f, "p10_siphon_jet");
             yield return UntilImpact();
-            // hit +5 frames: the splat at full size on the boss, drops flying, the jet draining into it.
+            // hit +5 frames: pipe, full-length jet (held 0.09 s after the hit) and the splat at full size on the boss, drops flying.
             // +22 (0.37 s): every ribbon spans boss to card (Pell's landed at 0.30 and holds to 0.40, the far right one is
             // 96% of the way down). +37 (0.62 s): every ribbon has landed, heal numbers up on dark backings, green frames
             // and life drops on the cards, the last ribbons pouring in.
