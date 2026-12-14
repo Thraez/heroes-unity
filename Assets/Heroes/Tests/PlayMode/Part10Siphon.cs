@@ -63,14 +63,16 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Setup(true);
             yield return FxShowcase.Fire(Slot);
-            // the band has gone: the reed pipe stands over Pell's card and the blue jet is about two thirds of the way to the boss
-            yield return UntilT(0.84f, "p10_siphon_jet");
+            // the band has gone: the reed pipe stands over Pell's card and the 48 px jet has just reached the boss chest
+            // (its head arrives at jetArrive 0.83 and holds there until the hit), foam head on the boss
+            yield return UntilT(0.85f, "p10_siphon_jet");
             yield return UntilImpact();
-            // hit +5 frames: pipe, full-length jet (held 0.09 s after the hit) and the splat at full size on the boss, drops flying.
-            // +22 (0.37 s): every ribbon spans boss to card (Pell's landed at 0.30 and holds to 0.40, the far right one is
-            // 96% of the way down). +37 (0.62 s): every ribbon has landed, heal numbers up on dark backings, green frames
-            // and life drops on the cards, the last ribbons pouring in.
-            yield return Shots((5, "p10_siphon_hit"), (22, "p10_siphon_ribbons"), (37, "p10_siphon_heal"));
+            // hit +8 frames (0.133 s): the water crown at full burst: the ring at 96% of its radius (252 px, about 13 px
+            // thick, alpha 0.4), the drops 83% of the way out (124 to 248 px), the jet still whole; no ribbon yet (they leave
+            // at 0.2 s). +31 (0.52 s): every ribbon spans boss's feet to card (Pell's landed at 0.44 and holds to 0.54, the
+            // far right one is 99% of the way down). +46 (0.77 s): every ribbon has landed, heal numbers up on dark
+            // backings, soft green glows inside the cards and life drops on them, the last ribbons pouring in.
+            yield return Shots((8, "p10_siphon_hit"), (31, "p10_siphon_ribbons"), (46, "p10_siphon_heal"));
             yield return FxCapture.Frames(60);
             Assert.Pass();
         }
@@ -81,10 +83,11 @@ namespace Heroes.Tests.PlayMode
             // the same payoff on the full cutscene (fast effects off): ribbon times stretch by fullStretch (1.5)
             yield return Setup(false);
             yield return FxShowcase.Fire(Slot);
-            yield return UntilT(0.84f, "p10_siphon_full_jet");
+            yield return UntilT(0.85f, "p10_siphon_full_jet");
             yield return UntilImpact();
-            // +33 (0.55 s): Pell's ribbon landed at 0.45 and holds to 0.6, the far right one is 97% of the way down
-            yield return Shots((33, "p10_siphon_full_ribbons"));
+            // +46 (0.77 s): ribbons leave at 0.3 s and travel 0.36 s; Pell's landed at 0.66 and holds to 0.81, the far
+            // right one is 98% of the way down
+            yield return Shots((46, "p10_siphon_full_ribbons"));
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }
