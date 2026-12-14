@@ -8,7 +8,8 @@ namespace Heroes.Presentation
 {
     /// <summary>
     /// What the tutorial draws on the menu layer: a dim with a hole over the subject, a tap catcher for steps that only
-    /// explain, a ring, an arrow, a hand that shows a swipe, the coach panel (step count, one line, Skip and Next) and the
+    /// explain, a ring, an arrow, a hand that shows a swipe, the coach panel (step count, one line, a small Skip at its top
+    /// right and Next on steps that only explain) and the
     /// hint line. All in the 1080 x 2400 design frame, origin at the bottom left. It only draws; TutorialCoach decides.
     /// </summary>
     public sealed class TutorialOverlay
@@ -22,14 +23,15 @@ namespace Heroes.Presentation
         readonly Image ring, arrow;
         readonly RectTransform hand, handTip, handEdge, handTrail, handGoal;
         readonly Image handTipImg, handEdgeImg, handTrailImg, handGoalImg;
-        readonly RectTransform panel, hintBox;
+        readonly RectTransform panel, hintBox, buttonRow;
         readonly TextMeshProUGUI stepText, lineText, hintText;
         readonly UiButton next, skip;
         readonly CanvasGroup hintGroup, panelGroup;
         float clock;
 
         // the pointer this frame
-        Rect? ringAt; bool arrowUp; Rect arrowAt; bool arrowOn; Vector2 handFrom, handTo; bool handOn;
+        Rect? ringAt; float ringPadNow, ringThickNow; bool ringBreathes = true; bool arrowUp; Rect arrowAt; bool arrowOn, arrowTip; Vector2 arrowTipAt;
+        Vector2 handFrom, handTo; bool handOn, handGoalOn;
 
         public RectTransform Panel => panel;
         public GameObject SkipButton => skip.rt.gameObject;
@@ -47,18 +49,20 @@ namespace Heroes.Presentation
             var cb = c.gameObject.AddComponent<Button>(); cb.transition = Selectable.Transition.None; cb.targetGraphic = c; cb.onClick.AddListener(() => onNext());
             catcher = c.gameObject;
 
-            ring = UiKit.Img(root, "Ring", k.pointer); ring.sprite = RingSprite(); ring.type = Image.Type.Sliced; ring.pixelsPerUnitMultiplier = RingTex / Mathf.Max(1f, k.ringThick);
+            ring = UiKit.Img(root, "Ring", k.pointer); ring.sprite = RingSprite(); ring.type = Image.Type.Sliced;
+            ringPadNow = k.ringPad; ringThickNow = k.ringThick; ring.pixelsPerUnitMultiplier = RingTex / Mathf.Max(1f, k.ringThick);
             arrow = UiKit.Img(root, "Arrow", k.pointer); arrow.sprite = Triangle(); arrow.type = Image.Type.Simple;
             Place(arrow.rectTransform, 0, 0, k.arrowSize.x, k.arrowSize.y);
 
             hand = UiKit.Rect(root, "Hand"); Place(hand, 0, 0, W, H);
             handTrailImg = UiKit.Img(hand, "Trail", k.handTrail, UiKit.Rounded(8)); handTrail = handTrailImg.rectTransform;
             handGoalImg = UiKit.Img(hand, "Goal", k.pointer); handGoalImg.sprite = RingSprite(); handGoalImg.type = Image.Type.Sliced; handGoalImg.pixelsPerUnitMultiplier = RingTex / 6f; handGoal = handGoalImg.rectTransform;
-            handEdgeImg = UiKit.Img(hand, "Edge", k.handEdge, UiKit.Rounded(k.handSize * 0.5f + 6)); handEdge = handEdgeImg.rectTransform;
+            // the rim is a hollow circle, so the gem under the see-through fingertip still shows
+            handEdgeImg = UiKit.Img(hand, "Edge", k.handEdge); handEdgeImg.sprite = CircleRing(); handEdgeImg.type = Image.Type.Simple; handEdge = handEdgeImg.rectTransform;
             handTipImg = UiKit.Img(hand, "Tip", k.hand, UiKit.Rounded(k.handSize * 0.5f)); handTip = handTipImg.rectTransform;
             foreach (var r in new[] { handTrail, handGoal, handEdge, handTip }) { r.anchorMin = r.anchorMax = Vector2.zero; r.pivot = new Vector2(0.5f, 0.5f); }
 
-            // the coach panel: step count, the line, then Skip and Next
+            // the coach panel: step count and the line, Next under them on steps that only explain, Skip small at the top right
             panel = UiKit.Card(root, "TutorialPanel", T.panel, T.accent, T.corner, T.borderWidth);
             panel.anchorMin = panel.anchorMax = Vector2.zero; panel.pivot = new Vector2(0.5f, 0.5f);
             panel.sizeDelta = new Vector2(k.panelWidth, 0);
@@ -66,10 +70,17 @@ namespace Heroes.Presentation
             panelGroup = panel.gameObject.AddComponent<CanvasGroup>();
             stepText = UiKit.Text(panel, "", T.fontHelp, T.accent, TextAlignmentOptions.TopLeft, FontStyles.Bold);
             lineText = UiKit.Text(panel, "", T.fontHeading, T.text, TextAlignmentOptions.TopLeft, FontStyles.Bold);
-            var row = UiKit.HBox(panel, "TutorialButtons", 16);
+            var row = UiKit.HBox(panel, "TutorialButtons", 16); buttonRow = row;
             UiKit.Le(row.gameObject, minH: T.buttonHeight, prefH: T.buttonHeight, flexH: 0);
-            skip = UiKit.Button(row, k.skipLabel, T, false, () => onSkip()); skip.rt.name = "TutorialSkip"; UiKit.Le(skip.rt.gameObject, flexW: 1);
             next = UiKit.Button(row, k.nextLabel, T, true, () => onNext()); next.rt.name = "TutorialNext"; UiKit.Le(next.rt.gameObject, flexW: 1);
+            // Skip is a plain text button outside the layout, so it never looks like an answer to the step
+            skip = UiKit.Button(panel, k.skipLabel, T, false, () => onSkip(), k.skipSize.y, T.fontHelp, TextAlignmentOptions.Center, 4); skip.rt.name = "TutorialSkip";
+            UiKit.Le(skip.rt.gameObject).ignoreLayout = true;
+            skip.rt.anchorMin = skip.rt.anchorMax = new Vector2(0f, 1f); skip.rt.pivot = new Vector2(0.5f, 0.5f);
+            skip.rt.sizeDelta = k.skipSize;
+            skip.rt.anchoredPosition = new Vector2(k.skipAt.x - (W - k.panelWidth) / 2f, -k.skipAt.y);
+            skip.SetColors(new Color(0, 0, 0, 0), new Color(0, 0, 0, 0));
+            skip.label.color = T.textMuted; skip.label.fontStyle = FontStyles.Underline;
 
             // the hint line: one short line, taps go through it
             Image hintEdge, hintFill;
@@ -112,7 +123,7 @@ namespace Heroes.Presentation
             panel.gameObject.SetActive(true); SetStepVisible(true);
             stepText.text = string.Format(k.stepLabel, n, of);
             lineText.text = line;
-            next.SetActive(explain);
+            next.SetActive(explain); buttonRow.gameObject.SetActive(explain);   // no Next: the panel loses its button row and shrinks
             next.SetLabel(last ? k.lastLabel : k.nextLabel);
             catcher.SetActive(explain);
             panel.anchoredPosition = new Vector2(W / 2f, centreY);
@@ -124,7 +135,7 @@ namespace Heroes.Presentation
         {
             panel.gameObject.SetActive(false); catcher.SetActive(false);
             SetHole(null, false);
-            ringAt = null; arrowOn = false; handOn = false;
+            ringAt = null; arrowOn = false; arrowTip = false; handOn = false;
             ring.gameObject.SetActive(false); arrow.gameObject.SetActive(false); hand.gameObject.SetActive(false);
         }
 
@@ -145,20 +156,39 @@ namespace Heroes.Presentation
             Place(dims[3].rectTransform, x1, y0, W - x1, y1 - y0);     // right
         }
 
-        public void SetRing(Rect? around) { ringAt = around; ring.gameObject.SetActive(around != null); }
+        /// <summary>
+        /// A ring round the subject. pad is the gap to the ring's outer edge; the band is drawn inward from there. pad and thick
+        /// below zero use the tuning's ringPad and ringThick. breathe off keeps its size still (its alpha still pulses).
+        /// </summary>
+        public void SetRing(Rect? around, float pad = -1, float thick = -1, bool breathe = true)
+        {
+            var k = Tuning<TutorialTuning>.I;
+            ringAt = around; ring.gameObject.SetActive(around != null); ringBreathes = breathe;
+            ringPadNow = pad >= 0 ? pad : k.ringPad;
+            float t = thick > 0 ? thick : k.ringThick;
+            if (t != ringThickNow) { ringThickNow = t; ring.pixelsPerUnitMultiplier = RingTex / Mathf.Max(1f, t); }
+        }
 
         /// <summary>An arrow beside the subject pointing at it: from below (up) or from above (down).</summary>
         public void SetArrow(Rect? subject, bool pointUp)
         {
-            arrowOn = subject != null; arrow.gameObject.SetActive(arrowOn);
+            arrowOn = subject != null; arrowTip = false; arrow.gameObject.SetActive(arrowOn);
             if (arrowOn) { arrowAt = subject.Value; arrowUp = pointUp; }
         }
 
-        /// <summary>The hand swiping from one point to another (centres of the two gems).</summary>
-        public void SetHand(Vector2? from, Vector2? to)
+        /// <summary>An up arrow whose tip reaches this point at the end of each bob (null hides it).</summary>
+        public void SetArrowTip(Vector2? tip)
+        {
+            arrowOn = tip != null; arrowTip = arrowOn; arrow.gameObject.SetActive(arrowOn);
+            if (arrowOn) { arrowTipAt = tip.Value; arrowUp = true; }
+        }
+
+        /// <summary>The hand swiping from one point to another (centres of the two gems). goal puts a small ring on the second gem.</summary>
+        public void SetHand(Vector2? from, Vector2? to, bool goal = true)
         {
             handOn = from != null && to != null; hand.gameObject.SetActive(handOn);
             if (handOn) { handFrom = from.Value; handTo = to.Value; }
+            handGoalOn = goal; if (handGoal.gameObject.activeSelf != goal) handGoal.gameObject.SetActive(goal);
         }
 
         /// <summary>Per frame: breathing ring, bobbing arrow, the swipe loop, the hint fade.</summary>
@@ -169,7 +199,7 @@ namespace Heroes.Presentation
             if (ringAt != null)
             {
                 float pulse = still ? 0f : Mathf.Sin(clock * k.ringSpeed * 2f * Mathf.PI);
-                var r = Grow(ringAt.Value, k.ringPad + (still ? 0f : 4f * pulse));
+                var r = Grow(ringAt.Value, ringPadNow + (still || !ringBreathes ? 0f : 4f * pulse));
                 Place(ring.rectTransform, r.x, r.y, r.width, r.height);
                 var c = k.pointer; c.a = Mathf.Clamp01(k.ringPulse.x + k.ringPulse.y * pulse); ring.color = c;
             }
@@ -180,7 +210,8 @@ namespace Heroes.Presentation
                 a.pivot = new Vector2(0.5f, 0.5f); a.sizeDelta = new Vector2(w, h);
                 // the tip touches the gap at the end of each bob; the triangle is drawn pointing up, so a down arrow is turned over
                 float off = gap + h / 2f + k.arrowBob - bob;
-                a.anchoredPosition = new Vector2(arrowAt.center.x, arrowUp ? arrowAt.yMin - off : arrowAt.yMax + off);
+                if (arrowTip) a.anchoredPosition = new Vector2(arrowTipAt.x, arrowTipAt.y - h / 2f - (k.arrowBob - bob));
+                else a.anchoredPosition = new Vector2(arrowAt.center.x, arrowUp ? arrowAt.yMin - off : arrowAt.yMax + off);
                 a.localRotation = Quaternion.Euler(0, 0, arrowUp ? 0f : 180f);
             }
             if (handOn) TickHand(k);
@@ -196,7 +227,8 @@ namespace Heroes.Presentation
             Vector2 at = Vector2.Lerp(handFrom, handTo, slide);
             float s = k.handSize;
             handTip.anchoredPosition = at; handTip.sizeDelta = new Vector2(s, s) * press;
-            handEdge.anchoredPosition = at; handEdge.sizeDelta = new Vector2(s + 12, s + 12) * press;
+            float rim = Mathf.Max(1f, k.handEdgeWidth);
+            handEdge.anchoredPosition = at; handEdge.sizeDelta = new Vector2(s + 2 * rim, s + 2 * rim) * press;
             var tc = k.hand; tc.a *= alpha; handTipImg.color = tc;
             var ec = k.handEdge; ec.a *= alpha; handEdgeImg.color = ec;
             // the trail runs from the first gem to the fingertip
@@ -204,7 +236,8 @@ namespace Heroes.Presentation
             handTrail.anchoredPosition = (handFrom + at) / 2f; handTrail.sizeDelta = new Vector2(len + 16, 16);
             handTrail.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
             var trc = k.handTrail; trc.a *= alpha; handTrailImg.color = trc;
-            // a ring on the gem the swipe goes to
+            // a ring on the gem the swipe goes to (off when a step rings both gems)
+            if (!handGoalOn) return;
             float gs = s * 1.5f;
             handGoal.anchoredPosition = handTo; handGoal.sizeDelta = new Vector2(gs, gs);
             var gc = k.pointer; gc.a = 0.5f + 0.4f * slide; handGoalImg.color = gc;
@@ -225,7 +258,27 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ sprites
 
         const int RingTex = 8;
-        static Sprite ringSprite, triSprite;
+        static Sprite ringSprite, triSprite, circleSprite;
+
+        /// <summary>A hollow circle, the rim is an eighth of its size: the dark edge round the fingertip.</summary>
+        static Sprite CircleRing()
+        {
+            if (circleSprite != null) return circleSprite;
+            const int S = 64; const float R = S / 2f, Rim = S / 8f;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "TutorialCircleRing", hideFlags = HideFlags.DontSave };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float d = R - Mathf.Sqrt((x + 0.5f - R) * (x + 0.5f - R) + (y + 0.5f - R) * (y + 0.5f - R));
+                    float a = Mathf.Clamp01(d + 0.5f) * Mathf.Clamp01(Rim - d + 0.5f);
+                    px[y * S + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255));
+                }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            circleSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
+            circleSprite.hideFlags = HideFlags.DontSave;
+            return circleSprite;
+        }
 
         /// <summary>A rounded hollow frame, 9-sliced, so one sprite rings a subject of any size.</summary>
         static Sprite RingSprite()

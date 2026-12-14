@@ -52,6 +52,14 @@ namespace Heroes.Presentation
             game.SwapGate = swap; game.FireGate = fire;
         }
 
+        public bool MessagesWait
+        {
+            get => game != null && game.MessagesWait;
+            set { if (game != null) game.MessagesWait = value; }
+        }
+
+        public bool MessageShowing => game != null && game.MessageShowing;
+
         public bool Settled
         {
             get
