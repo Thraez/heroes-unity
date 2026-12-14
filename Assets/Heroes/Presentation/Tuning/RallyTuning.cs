@@ -25,7 +25,7 @@ namespace Heroes.Presentation
         [Tooltip("Dark green of the vignette and the impact frame.")] public Color shade = new Color(0.09f, 0.23f, 0.12f);
 
         [Header("Watering can")]
-        [Tooltip("Drawn size in canvas px (the sprite is 4:3).")] public Vector2 canSize = new Vector2(260, 195);
+        [Tooltip("Drawn size in canvas px (the sprite is 4:3).")] public Vector2 canSize = new Vector2(300, 225);
         [Tooltip("Where the can hovers, from the caster's card top (canvas px, y up).")] public Vector2 canHover = new Vector2(0, 140);
         [Tooltip("Canvas x range the can's centre is kept in, so it stays on screen over the edge cards.")] public Vector2 canClampX = new Vector2(190, 890);
         [Tooltip("The can rises from this far under its hover spot.")] public float canRise = 80;
@@ -40,12 +40,12 @@ namespace Heroes.Presentation
         [Tooltip("Where the plate's round feather starts, a share of its radius.")] public float plateFeather = 0.45f;
 
         [Header("Pour")]
-        [Tooltip("Lime drops thrown to each other card.")] public int dropsPerCard = 6;
+        [Tooltip("Lime drops thrown to each other card.")] public int dropsPerCard = 3;
         [Tooltip("Timeline: the first drop leaves the rose.")] public float pourStart = 0.62f;
         [Tooltip("Timeline seconds between drops to one card.")] public float dropGap = 0.05f;
         [Tooltip("Timeline seconds each card further from the caster starts later.")] public float cardLag = 0.015f;
         [Tooltip("Timeline seconds each drop flies from the rose to its card.")] public float dropTravel = 0.2f;
-        [Tooltip("Drop size range, canvas px; the first drop to each card is the biggest.")] public Vector2 dropSize = new Vector2(14, 36);
+        [Tooltip("Drop size range, canvas px; the first drop to each card is the biggest.")] public Vector2 dropSize = new Vector2(18, 30);
         [Tooltip("Canvas px of the rim showing round each drop.")] public float dropRimWidth = 2;
         [Tooltip("Top of each drop's arc, canvas px above the card tops.")] public float apexAbove = 250;
         [Tooltip("Where drops land, from the card's top edge centre.")] public Vector2 landOffset = new Vector2(0, 10);
@@ -55,19 +55,31 @@ namespace Heroes.Presentation
         [Tooltip("Fine spray from the rose: drops per second, sizes, speeds.")] public float mistRate = 50;
         public Vector2 mistSize = new Vector2(6, 11);
         public Vector2 mistSpeed = new Vector2(90, 220);
-        [Tooltip("Droplets thrown up in a crown where each drop lands: count, size, speed, degrees between them, life.")] public int splashDrops = 4;
-        public Vector2 splashSize = new Vector2(8, 13);
-        public Vector2 splashSpeed = new Vector2(150, 260);
+        [Tooltip("Droplets thrown up in a crown where each drop lands: count, size, speed, degrees between them, life.")] public int splashDrops = 7;
+        public Vector2 splashSize = new Vector2(14, 22);
+        public Vector2 splashSpeed = new Vector2(200, 340);
         public float splashSpread = 36;
         public float splashLife = 0.3f;
+        [Tooltip("Lime glow at each landing (alpha blended): size, alpha at its peak, life in seconds.")] public float landGlowSize = 160;
+        public float landGlowAlpha = 0.5f;
+        public float landGlowLife = 0.25f;
+
+        [Header("Water arc")]
+        [Tooltip("The ribbon of water along each drop's parabola: samples, width at the rose and at the card, alpha.")] public int ribbonSamples = 24;
+        public Vector2 ribbonWidth = new Vector2(34, 22);
+        public float ribbonAlpha = 0.85f;
+        [Tooltip("Timeline seconds the ribbon's tail leaves after its head.")] public float ribbonLag = 0.12f;
+        [Tooltip("Samples at the head end that fade to clear.")] public int ribbonFadeSamples = 3;
+        [Tooltip("The pale strip inside the ribbon: width and alpha.")] public float ribbonCoreWidth = 10;
+        public float ribbonCoreAlpha = 0.6f;
 
         [Header("Boss splash")]
-        [Tooltip("Splash crown at the boss: drop count, sizes, speeds, life, gravity.")] public int crownDrops = 14;
+        [Tooltip("Splash crown at the boss: drop count, sizes, speeds, life, gravity.")] public int crownDrops = 18;
         public Vector2 crownSize = new Vector2(34, 64);
         public Vector2 crownSpeed = new Vector2(380, 760);
         public float crownLife = 0.6f;
         public float crownGravity = 1600;
-        [Tooltip("Soft lime light under the splash (alpha blended).")] public float splashGlowSize = 380;
+        [Tooltip("Soft lime light under the splash (alpha blended).")] public float splashGlowSize = 460;
         public float splashGlowAlpha = 0.45f;
         public float splashGlowLife = 0.35f;
         public int bossLeaves = 10;
@@ -88,11 +100,19 @@ namespace Heroes.Presentation
         public float cardGlow = 0.5f;
 
         [Header("Charge bar fill")]
-        [Tooltip("Seconds the lime and its glint run from the old fill to the new one.")] public float fillRun = 0.3f;
-        [Tooltip("Seconds the lime stays after it arrives, then fades into the hero colour.")] public float fillHold = 0.2f;
+        [Tooltip("Seconds the lime and its glint run from the old fill to the new one.")] public float fillRun = 0.5f;
+        [Tooltip("Seconds the lime stays after it arrives, then fades into the hero colour.")] public float fillHold = 0.35f;
         public float fillFade = 0.3f;
+        [Tooltip("Lime glow riding the running fill edge, canvas px, alpha blended; it fades this many seconds after the run.")] public Vector2 fillGlowSize = new Vector2(220, 90);
+        public float fillGlowAlpha = 0.55f;
+        public float fillGlowFade = 0.2f;
+
+        [Header("Gain number")]
+        [Tooltip("The +N over each portrait: size, colour, outline.")] public float gainSize = 68;
+        public Color gainColour = new Color(0.722f, 0.941f, 0.29f);
+        public Color gainOutline = new Color(0.118f, 0.227f, 0.063f);
         [Tooltip("Alpha of the lime segment, drawn under the bar text.")] public float fillAlpha = 0.85f;
-        [Tooltip("The glint at the running edge, canvas px, alpha blended.")] public Vector2 barGlintSize = new Vector2(44, 30);
+        [Tooltip("The glint at the running edge, canvas px, alpha blended.")] public Vector2 barGlintSize = new Vector2(70, 44);
         public float barGlintAlpha = 0.95f;
         [Tooltip("Gold frame round a card this filled to ready.")] public float readyFrameLife = 0.45f;
         public float readyFrameIntensity = 1.2f;
