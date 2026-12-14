@@ -142,6 +142,27 @@ namespace Heroes.Presentation
         {
             Fx.Glow(FxLayer.Impact, at, Color.Lerp(pal.accent, Color.white, 0.4f), weight >= 2 ? 520 : 320, 0.2f, 3f);
             S.Shake(weight >= 2 ? 5 : 2, Vector2.down); S.HitStop(weight >= 2 ? 4 : 2);
+            StrikeFrame(at);
+        }
+
+        /// <summary>The attack being played, set by BossStage just before <see cref="Attack"/> (read only for subclasses).</summary>
+        public string AtkKind { get; internal set; }
+        public int AtkTarget { get; internal set; } = -1;
+        public bool AtkMega { get; internal set; }
+        float lastStrikeFrame = -9;
+
+        /// <summary>
+        /// A plain strike lands with a 2 frame impact frame, like FX_T strike in the HTML (ifr 2). Slashes and megas play
+        /// their own frames in the subclass, sweeps have none, so only "strike" gets it here. The time check keeps a
+        /// subclass that lands twice from stacking two frames.
+        /// </summary>
+        void StrikeFrame(Vector2 at)
+        {
+            if (AtkKind != "strike" || AtkMega) return;
+            if (HeroesFx.Now - lastStrikeFrame < 0.25f) return;
+            lastStrikeFrame = HeroesFx.Now;
+            var card = AtkTarget >= 0 && AtkTarget < 5 && fx != null ? fx.CardRect(AtkTarget) : null;
+            Fx.ImpactFrame(pal.outline, at, pal.accent, card != null ? new[] { card } : null, 2);
         }
 
         public void Destroy() { if (root != null) UnityEngine.Object.Destroy(root.gameObject); }
