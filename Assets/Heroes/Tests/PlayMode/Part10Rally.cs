@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Part 10 review shots: Moss Tender's Rally payoff (watering can, lime drops, sprouts, bar fill). Shots before the
+    /// Part 10 review shots: Moss Tender's Rally payoff (watering can, water arcs, +N numbers, bar fill). Shots before the
     /// hit are taken on the cutscene timeline (Shot.t: 0.9 is the hit), so they land on the same moment in the fast and the
     /// full cutscene. The other heroes start at 20%, 50%, 75% and 0% charge so each bar shows its 30% run from a different
     /// level and Sola's (75%) fills to ready. Run with -testCategory Part10; PNGs p10_rally_* go to _run/fx/.
@@ -46,17 +46,17 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Setup(true);
             yield return FxShowcase.Fire(Slot);
-            // the band shut at 0.70: the shaded can tipped 35 degrees over her card, the first three drops arcing out
+            // the band shut at 0.70: the shaded can tipped 35 degrees over her card, the first drops and their water arcs leaving the rose
             yield return At(0.72f, "p10_rally_can");
-            // the full fan: five drops on their parabolas to each of the four other cards, the first ones splashing on the card tops
+            // the full fan: all four water arcs in flight to the other cards, the first ones splashing on the card tops
             yield return At(0.84f, "p10_rally_pour");
-            // the crown of lime drops and leaves on the boss; sprouts popping on the bars, the last drops landing
+            // the crown of lime drops and leaves on the boss, the last drops landing
             yield return At(1.0f, "p10_rally_splash");
-            // the can gone (faded by 1.08), sprouts at full size on the bar ends, the lime and its glint running along each bar
-            yield return At(1.12f, "p10_rally_fill");
-            // about 0.55 s after the hit: every bar filled by its 30% with its text on top, Sola's card framed gold and ready,
-            // the sprouts still standing (they fade 0.9 to 1.2 s)
-            yield return FxCapture.Frames(20);
+            // about 0.25 s after the hit: each fill edge mid-run with its glow, the +N numbers rising over the portraits
+            yield return new WaitForSecondsRealtime(0.15f);
+            FxCapture.Shot("p10_rally_fill");
+            // about 0.85 s after the hit: the glow and ribbons gone, every bar filled with its text on top, Sola's card framed gold
+            yield return new WaitForSecondsRealtime(0.6f);
             FxCapture.Shot("p10_rally_filled");
             yield return FxCapture.Frames(90);
             Assert.Pass();

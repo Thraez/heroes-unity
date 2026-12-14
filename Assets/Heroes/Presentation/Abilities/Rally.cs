@@ -12,12 +12,11 @@ namespace Heroes.Presentation.Abilities
     /// Can (0.5): a shaded moss green watering can with brass bands pops up just above her card (canvas y 680, clear of
     /// the cut-in band) and tips 35 degrees toward the side with more heroes.
     /// Pour (0.62 to 0.89): from its rose the can throws lime drops on true parabolas to every other standing hero's card,
-    /// six per card 0.05 s apart, each peaking about 250 px above the card tops and landing on the card's top edge, where
+    /// three per card 0.05 s apart, with a ribbon of water along the first one's arc, each peaking about 250 px above the card tops and landing on the card's top edge, where
     /// it bursts into a small crown of droplets thrown upward (away from the name). Drops vary in size and carry a darker
     /// rim. The can rights itself and is gone 0.2 s after the last drop leaves.
     /// Impact (0.9): a light Grove hit (IF 1, S2, H1): a crown of lime drops and leaves on the boss. On each other card a
-    /// small sprout pops up on the right end of the charge bar (clear of the bar text and the hp number) and fades by
-    /// 1.2 s, and the charge bar fills: drawn inside the HUD's own bar, under its text, the new 30% is held dark and a lime
+    /// "+N" rises over the portrait and the charge bar fills, with a lime glow riding the running edge: drawn inside the HUD's own bar, under its text, the new 30% is held dark and a lime
     /// fill with a pale glint runs into it from the old level, then fades into the hero colour the HUD already shows. A
     /// card this made ready gets a gold frame. The caster's own card gets nothing. If the hero has a painted -fx plate it
     /// glows, round-feathered, behind the can; Moss Tender has none, so the code shapes (RallySig) carry it alone.
@@ -110,6 +109,7 @@ namespace Heroes.Presentation.Abilities
         {
             var top = HeroesFx.CardTop(k);
             float lag = Order(s, k) * u.cardLag;
+            Vector2 f0 = default, f2 = default; float fApex = 0, fT0 = 0;
             for (int q = 0; q < u.dropsPerCard; q++)
             {
                 float t0 = u.pourStart + lag + q * u.dropGap, t1 = t0 + u.dropTravel;
@@ -117,9 +117,41 @@ namespace Heroes.Presentation.Abilities
                 var p2 = top + u.landOffset + new Vector2(Fx.Rand(-u.landJitter, u.landJitter), 0);
                 float apex = Mathf.Max(top.y + u.apexAbove + Fx.Rand(-14, 14), Mathf.Max(p0.y, p2.y) + 40);
                 float size = q == 0 ? u.dropSize.y : Fx.Rand(u.dropSize.x, u.dropSize.y);
+                if (q == 0) { f0 = p0; f2 = p2; fApex = apex; fT0 = t0; }
                 Drop(s, u, p0, p2, apex, t0, t1, size);
                 landings.Add((t1, p2, "land" + k + "_" + q));
             }
+            if (u.dropsPerCard > 0) Ribbon(s, u, f0, f2, fApex, fT0);
+        }
+
+        /// <summary>The water arc: one ribbon on the first drop's parabola, from the tail (leaving the rose
+        /// <see cref="RallyTuning.ribbonLag"/> after the head) to the head, wider at the rose, with a pale strip inside.</summary>
+        void Ribbon(CineShot s, RallyTuning u, Vector2 p0, Vector2 p2, float apex, float t0)
+        {
+            int n = Mathf.Max(4, u.ribbonSamples);
+            float r0 = Mathf.Sqrt(Mathf.Max(1f, apex - p0.y)), r2 = Mathf.Sqrt(Mathf.Max(1f, apex - p2.y));
+            float a = r0 / Mathf.Max(0.001f, r0 + r2), kk = (apex - p0.y) / Mathf.Max(0.0001f, a * a);
+            var g = s.Own(s.S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true));
+            SiphonSig.Anchor(g.rt);
+            var body = SiphonSig.NewStrip(g.rt, FxMat.Alpha(1f), n);
+            var core = SiphonSig.NewStrip(g.rt, FxMat.Alpha(1f), n);
+            float travel = Mathf.Max(0.01f, u.dropTravel);
+            g.tick = (it, p) =>
+            {
+                float hw = Ease.Win(s.t, t0, t0 + travel);
+                float tw = Ease.Win(s.t, t0 + u.ribbonLag, t0 + u.ribbonLag + travel);
+                if (s.t < t0 || tw >= 1f || hw <= tw + 0.001f) { body.count = core.count = 0; body.SetVerticesDirty(); core.SetVerticesDirty(); return; }
+                for (int i = 0; i < n; i++)
+                {
+                    float w = Mathf.Lerp(tw, hw, i / (float)(n - 1));
+                    var pt = new Vector2(Mathf.Lerp(p0.x, p2.x, w), apex - kk * (w - a) * (w - a));
+                    float fade = Mathf.Clamp01((n - 1 - i) / (float)Mathf.Max(1, u.ribbonFadeSamples));
+                    float wd = Mathf.Lerp(u.ribbonWidth.x, u.ribbonWidth.y, w);
+                    body.Set(i, pt, wd, Fx.Hdr(u.lime, u.ribbonAlpha * fade));
+                    core.Set(i, pt, Mathf.Min(u.ribbonCoreWidth, wd), Fx.Hdr(u.barGlint, u.ribbonCoreAlpha * fade));
+                }
+                body.count = core.count = n; body.SetVerticesDirty(); core.SetVerticesDirty();
+            };
         }
 
         /// <summary>
@@ -174,6 +206,8 @@ namespace Heroes.Presentation.Abilities
         static void Splash(FxStage S, RallyTuning u, Vector2 at)
         {
             int n = Mathf.Max(1, u.splashDrops);
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.landGlowSize, Fx.Hdr(u.lime, 0), FxMat.Alpha(), Mathf.Max(0.05f, u.landGlowLife), (it, p) =>
+                it.img.color = Fx.Hdr(u.lime, u.landGlowAlpha * Ease.Bump(p, 0.2f)), 0, true);
             for (int i = 0; i < n; i++)
             {
                 float deg = 90 + (i - (n - 1) * 0.5f) * u.splashSpread + Fx.Rand(-8, 8);
@@ -209,16 +243,18 @@ namespace Heroes.Presentation.Abilities
             lv.count = u.bossLeaves; lv.angle = 90; lv.arc = 200; lv.speedMin = 250; lv.speedMax = 600; lv.gravity = 900; lv.spin = 540; lv.sizeMin = 18; lv.sizeMax = 30;
             Fx.Emit(FxLayer.Impact, at, lv);
 
-            // every other card: a sprout and its bar filling
+            // every other card: its bar filling and the gain number
             var g = s.G;
             foreach (int k in others)
             {
                 float d = Order(s, k) * u.sproutStep;
-                Sprout(s, u, k, d);
                 var h = g.team[k];
                 double need = h.Need > 0 ? h.Need : 1;
                 float was = Mathf.Clamp01((float)(before[k] / need)), now = Mathf.Clamp01((float)(h.Charge / need));
                 if (now - was > 0.005f) Fill(s, u, k, was, now, d);
+                int gain = Mathf.RoundToInt((float)(h.Charge - before[k]));
+                if (gain > 0)
+                    s.fx.Numbers.Pop("+" + gain, HeroesFx.Card(k) + new Vector2(0, -49), u.gainColour, u.gainSize, 0.9f, 90, 1.6f, FxLayer.Numbers, d + u.fillRun * 0.5f, outline: u.gainOutline);
                 s.fx.CardGlow(k, u.cardGlow);
                 if (h.Charge >= h.Need && before[k] < h.Need)
                     KindsBKit.CardFrame(k, u.gold, u.readyFrameLife, u.readyFrameIntensity, 8, d + u.fillRun);
@@ -245,51 +281,6 @@ namespace Heroes.Presentation.Abilities
                 x.img.color = Fx.Hdr(u.lime, u.dropAlpha * fade);
                 shine.color = Fx.Hdr(u.dropShine, u.dropShineAlpha * fade);
             };
-        }
-
-        /// <summary>
-        /// A small sprout (about 80 px) standing on the right end of card k's charge bar: a stem and two leaves that pop in
-        /// together, scale 0 to <see cref="RallyTuning.sproutPeak"/> to 1, then fade out. No soil, nothing on the portrait.
-        /// Real time, so it outlives the shot. Card-relative canvas px at scale 1: base (88, 75) on the bar top, leaves from
-        /// x 50 to 123 and y 120 to 147; the hp digits end near x 55 below y 131 and the name starts near y 155.
-        /// </summary>
-        static void Sprout(CineShot s, RallyTuning u, int k, float delay)
-        {
-            var S = s.S;
-            var at = HeroesFx.Card(k) + u.sproutAt;
-            float life = u.sproutFade.y;
-            var grp = S.Group(FxLayer.Impact, at, life, null, delay, true);
-            var stem = RallySig.Part(grp.rt, RallySig.Stem, Vector2.zero, u.stemSize, Fx.Hdr(u.stem, 0), FxMat.Alpha(1f), new Vector2(0.5f, 0));
-            var lr = RallySig.Part(grp.rt, RallySig.Leaf, Vector2.zero, u.leafSize, Fx.Hdr(u.leaf, 0), FxMat.Alpha(1f), new Vector2(0, 0.5f));
-            var ll = RallySig.Part(grp.rt, RallySig.Leaf, Vector2.zero, u.leafSize, Fx.Hdr(u.leaf, 0), FxMat.Alpha(1f), new Vector2(0, 0.5f));
-            float topX = -3f * u.stemSize.x / 28f;
-            var tip = new Vector2(topX, u.stemSize.y * 0.96f);
-            lr.rectTransform.anchoredPosition = ll.rectTransform.anchoredPosition = tip;
-            grp.rt.localScale = Vector3.one * 0.01f;
-            grp.tick = (it, p) =>
-            {
-                float a = it.age;
-                float sc = a < u.sproutPop.x
-                    ? u.sproutPeak * Ease.OutCubic(a / Mathf.Max(0.01f, u.sproutPop.x))
-                    : Mathf.Lerp(u.sproutPeak, 1f, Ease.InOutSine(Ease.Win(a, u.sproutPop.x, u.sproutPop.y)));
-                it.rt.localScale = Vector3.one * Mathf.Max(0.01f, sc);
-                float fade = 1 - Ease.Win(a, u.sproutFade.x, u.sproutFade.y);
-                float sway = Mathf.Sin(a * 6f) * 4f;
-                lr.rectTransform.localRotation = Quaternion.Euler(0, 0, u.leafAngle + sway);
-                ll.rectTransform.localRotation = Quaternion.Euler(0, 0, -(u.leafAngle - sway));
-                ll.rectTransform.localScale = new Vector3(-1, 1, 1);
-                stem.color = Fx.Hdr(u.stem, fade);
-                lr.color = ll.color = Fx.Hdr(u.leaf, fade);
-            };
-            var top = at + tip;
-            Fx.Glow(FxLayer.Impact, top, Fx.Hdr(u.lime, u.glintAlpha), u.glintSize, 0.3f, 1f, delay + u.sproutPop.x * 0.5f);
-            S.After(delay + u.sproutPop.x * 0.5f, () =>
-            {
-                var b = Fx.Sparks(u.leaf, u.limeDeep); b.shape = FxShape.Leaf; b.stretch = false; b.additive = false; b.intensity = 1f;
-                b.count = u.leafBurst; b.angle = 60; b.arc = 90; b.speedMin = u.leafBurstSpeed.x; b.speedMax = u.leafBurstSpeed.y;
-                b.gravity = 700; b.spin = 540; b.sizeMin = 10; b.sizeMax = 16;
-                Fx.Emit(FxLayer.Impact, top, b);
-            }, true);
         }
 
         /// <summary>
@@ -328,6 +319,15 @@ namespace Heroes.Presentation.Abilities
             var fill = Span(Fx.Hdr(u.lime, 0));
             var glint = RallySig.Part(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, u.barGlintSize, Fx.Hdr(u.barGlint, 0), FxMat.Alpha(1f));
             var gr = glint.rectTransform; gr.anchorMin = gr.anchorMax = new Vector2(was, 0.5f);
+            var gc = HeroesFx.Card(k) + KindsBKit.ChargeBar;
+            float glowLife = u.fillRun + Mathf.Max(0.05f, u.fillGlowFade);
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), gc, u.fillGlowSize, Fx.Hdr(u.lime, 0), FxMat.Alpha(1f), glowLife, (it, p) =>
+            {
+                float a = it.age;
+                float x = Mathf.Lerp(was, now, Ease.OutCubic(Ease.Win(a, 0, u.fillRun)));
+                it.rt.anchoredPosition = new Vector2(gc.x - 84f + x * 168f, gc.y);
+                it.img.color = Fx.Hdr(u.lime, u.fillGlowAlpha * (1 - Ease.Win(a, u.fillRun, glowLife)));
+            }, delay, true);
             grp.tick = (it, p) =>
             {
                 float a = it.age;
