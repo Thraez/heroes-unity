@@ -30,6 +30,11 @@ namespace Heroes.Tests.PlayMode
 
         static CineShot Shot => FxCapture.Game.Director.Cine.Shot;
 
+        // The result shots wait until the cutscene's own boss hit bar (Cutscene.BuildHitBar, faded over timeline 1.05 to
+        // 1.2) is gone: once the top letterbox opens, its fading copy of the boss name and HP sat over the ban tag in the
+        // boss panel. The veils, perched moths and tag bar hold at full until the held fade starts at 1.26.
+        static bool Settled(CineShot s) => s.impacted && s.t >= 1.21f;
+
         /// <summary>Waits (at most 6 s of frames) until <paramref name="ready"/> holds for the running shot, then saves a PNG.</summary>
         static IEnumerator ShotWhen(string name, Func<CineShot, bool> ready, Action<CineShot> each = null)
         {
@@ -47,11 +52,12 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Load(true);
             yield return FxShowcase.Fire(4);
-            yield return ShotWhen("mark", s => s.t >= 0.8f);
+            // every warning ring has popped in to full size by then (last ring starts about markAt + 0.05, in 0.05)
+            yield return ShotWhen("mark", s => s.t >= 0.85f);
             yield return ShotWhen("eclipse", s => s.t >= 0.87f);
             yield return ShotWhen("cut", s => s.SinceImpact >= 0.05f);
             yield return ShotWhen("moths", s => s.SinceImpact >= 0.09f);
-            yield return ShotWhen("veil", s => s.SinceImpact >= 0.25f);
+            yield return ShotWhen("veil", Settled);
             yield return FxCapture.Frames(40);
             Assert.Pass();
         }
@@ -62,7 +68,7 @@ namespace Heroes.Tests.PlayMode
             yield return Load(false);
             yield return FxShowcase.Fire(4);
             yield return ShotWhen("full_eclipse", s => !s.impacted && s.t >= 0.86f);
-            yield return ShotWhen("full_veil", s => s.SinceImpact >= 0.25f);
+            yield return ShotWhen("full_veil", Settled);
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }
@@ -75,7 +81,7 @@ namespace Heroes.Tests.PlayMode
             // as for a hero with no painted plates: the code-drawn payoff alone (the band and cut-in have already used the art)
             Action<CineShot> drop = s => { if (s.t >= 0.8f) s.art = null; };
             yield return ShotWhen("noplate_cut", s => s.SinceImpact >= 0.05f, drop);
-            yield return ShotWhen("noplate_veil", s => s.SinceImpact >= 0.25f, drop);
+            yield return ShotWhen("noplate_veil", Settled, drop);
             yield return FxCapture.Frames(40);
             Assert.Pass();
         }

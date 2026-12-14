@@ -69,18 +69,35 @@ namespace Heroes.Presentation.Abilities
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.dusk * u.vignetteDim, s.Win(0.15f, 0.5f));
             if (s.At(0.62f, "eclipse")) Eclipse(s, u);
 
-            // the warning: every gem of the colour about to be banned rings once in violet, in a quick ripple
+            // the warning: every gem of the colour about to be banned gets a violet ring over a soft glow, popping in as a
+            // quick ripple, pulsing until the veils land after the hit
             if (s.At(u.markAt, "mark"))
             {
                 guess = BanSig.Predict(s.G, s.hero);
                 var cells = CellsOf(s.G, guess);
-                for (int i = 0; i < cells.Count; i++)
-                {
-                    var at = HeroesFx.Cell(cells[i]); float d = 0.015f * i;
-                    s.Own(Fx.Ring(FxLayer.Impact, at, u.dusk, 50, 115, 0.24f, 2.8f, true, d));
-                    s.Own(Fx.Glow(FxLayer.Impact, at, u.dusk, 200, 0.2f, 2.4f, d, 0.3f));
-                }
+                for (int i = 0; i < cells.Count; i++) Mark(s, u, HeroesFx.Cell(cells[i]), u.markAt + 0.015f * i);
             }
+        }
+
+        /// <summary>One warning ring on a gem from timeline second <paramref name="from"/>: a 6 px violet line that pulses in alpha, and a glow behind it.</summary>
+        static void Mark(CineShot s, BanTuning u, Vector2 at, float from)
+        {
+            Color ring = u.markRing, glowC = u.markGlow; float lo = u.markAlphaMin, hz = u.markPulseHz, ga = u.markGlowAlpha; var o = u.markOut;
+            float In(float t) => Ease.Win(t, from, from + 0.05f);
+            float Out() => s.impacted ? 1 - Ease.Win(s.SinceImpact, o.x, o.y) : 1;
+            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.markGlowSize, Fx.Hdr(glowC, 0), FxMat.Add(1f), 9f, (it, p) =>
+            {
+                it.img.color = Fx.Hdr(glowC, ga * In(s.t) * Out());
+            }, 0, true)));
+            float box = BanSig.RingBox(u.markRingSize, u.markRingWidth);
+            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, BanSig.RingSprite(u.markRingSize, u.markRingWidth), at, Vector2.one * box, new Color(ring.r, ring.g, ring.b, 0), FxMat.Alpha(), 9f, (it, p) =>
+            {
+                float k = In(s.t);
+                // pops from 0.8 to full size as it fades in; the pulse starts at its brightest
+                it.rt.localScale = Vector3.one * (0.8f + 0.2f * Ease.OutBack(k, 2f));
+                float pulse = Mathf.Lerp(lo, 1, 0.5f + 0.5f * Mathf.Cos(2 * Mathf.PI * hz * Mathf.Max(0, s.t - from)));
+                it.img.color = new Color(ring.r, ring.g, ring.b, pulse * k * Out());
+            }, 0, true)));
         }
 
         void Eclipse(CineShot s, BanTuning u)
@@ -126,7 +143,7 @@ namespace Heroes.Presentation.Abilities
 
         public override void Impact(CineShot s, GameEvent sp)
         {
-            var u = Tuning<BanTuning>.I; Color Corona = u.corona, Dusk = u.dusk, Moon = u.moon;
+            var u = Tuning<BanTuning>.I; Color Corona = u.corona, Dusk = u.dusk;
             var at = s.Boss; var sky = Sky(s, u);
             Fx.ImpactFrame(s.shadow, at, Dusk, s.BossTargets, 1, kit: true);
             s.S.Shake(4, Vector2.down);
@@ -137,25 +154,27 @@ namespace Heroes.Presentation.Abilities
             // the painted plate first, so everything below draws over it
             BanSig.Plate(s, u, sky);
 
-            // the crescent cut: a dark curved slash across the boss with a pale lit edge, swept open in a few frames
+            // the crescent cut: a dark violet curved slash across the boss with a pale violet lit edge along its outer side,
+            // swept open in a few frames. The lit copy sits under the body, moved out by the edge width, so only that much
+            // of it shows. Both alpha blended in their own colours, so the cut stays dark instead of blooming white.
             var cut = u.cutSize; float ang = u.cutAngle, open = Mathf.Max(0.01f, u.cutOpen); var cf = u.cutFade;
-            var edgeOff = (Vector2)(Quaternion.Euler(0, 0, ang) * new Vector2(0, cut.y * 0.2f));
-            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at, cut, new Color(Moon.r, Moon.g, Moon.b, 0), FxMat.Alpha(), 9f, (it, p) =>
+            Color body = u.cutBody, edge = u.cutEdge;
+            var edgeOff = (Vector2)(Quaternion.Euler(0, 0, ang) * new Vector2(0, u.cutEdgeWidth));
+            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at + edgeOff, cut, new Color(edge.r, edge.g, edge.b, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 float w = Ease.OutExpo(Ease.Win(s.SinceImpact, 0, open));
                 float fade = 1 - Ease.Win(s.SinceImpact, cf.x, cf.y);
                 it.rt.localRotation = Quaternion.Euler(0, 0, ang);
                 it.rt.sizeDelta = new Vector2(cut.x * (0.3f + 0.7f * w), cut.y);
-                it.img.color = new Color(Moon.r, Moon.g, Moon.b, 0.9f * fade);
+                it.img.color = new Color(edge.r, edge.g, edge.b, fade);
             }, 0, true)));
-            var lit = Color.Lerp(Corona, Dusk, 0.3f);
-            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at + edgeOff, cut, Fx.Hdr(lit, 0), FxMat.Add(4f), 9f, (it, p) =>
+            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at, cut, new Color(body.r, body.g, body.b, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 float w = Ease.OutExpo(Ease.Win(s.SinceImpact, 0, open));
                 float fade = 1 - Ease.Win(s.SinceImpact, cf.x, cf.y);
                 it.rt.localRotation = Quaternion.Euler(0, 0, ang);
-                it.rt.sizeDelta = new Vector2(cut.x * (0.3f + 0.7f * w) * 0.96f, cut.y * 0.5f);
-                it.img.color = Fx.Hdr(lit, fade);
+                it.rt.sizeDelta = new Vector2(cut.x * (0.3f + 0.7f * w), cut.y);
+                it.img.color = new Color(body.r, body.g, body.b, fade);
             }, 0, true)));
 
             // totality: the diamond ring flare on the moon's edge, and a ring of shadow rolling out
@@ -168,8 +187,10 @@ namespace Heroes.Presentation.Abilities
                 it.rt.localRotation = Quaternion.Euler(0, 0, 15 + p * u.diamondStarSpin);
                 it.img.color = Fx.Hdr(Corona, k);
             }, 0, true)));
-            Fx.Ring(FxLayer.Impact, sky, Dusk, u.shadowRingFrom, u.shadowRingTo, 0.4f, 2.6f);
-            Fx.Ring(FxLayer.Impact, at, Corona, u.coronaRingFrom, u.coronaRingTo, 0.3f, 3f, true, 0.04f);
+            // both rings violet at partial alpha with no bloom boost, so they read as dusk light, not white lines over the HUD
+            var ringC = Fx.Hdr(u.ringViolet, u.ringAlpha);
+            Fx.Ring(FxLayer.Impact, sky, ringC, u.shadowRingFrom, u.shadowRingTo, 0.4f, 1f);
+            Fx.Ring(FxLayer.Impact, at, ringC, u.coronaRingFrom, u.coronaRingTo, 0.3f, 1f, true, 0.04f);
             var motes = Fx.Embers(Dusk, Corona); motes.count = u.moteCount; motes.radius = u.moteRadius; motes.gravity = u.moteGravity; motes.lifeMin = u.moteLifeMin; motes.lifeMax = u.moteLifeMax;
             Fx.Emit(FxLayer.Impact, at, motes);
 
@@ -201,7 +222,7 @@ namespace Heroes.Presentation.Abilities
                 BanSig.Veil(s, u, j, c, sg, land);
                 BanSig.Moth(s, u, sky + dir * u.moonSize * 0.45f, to, (cell.x < sky.x ? -1 : 1) * u.mothBend * 0.5f, launch, u.mothTravel, u.mothSize, true, () =>
                 {
-                    Fx.Ring(FxLayer.Impact, cell, Dusk, 40, 135, 0.24f, 2.8f, true);
+                    Fx.Ring(FxLayer.Impact, cell, ringC, 40, 135, 0.24f, 1f, true);
                     var dust = Fx.Glints(mothC, Dusk).Count(3); dust.sizeMin = 20; dust.sizeMax = 36;
                     Fx.Emit(FxLayer.Impact, cell, dust);
                 });
@@ -212,7 +233,10 @@ namespace Heroes.Presentation.Abilities
             BanSig.Moth(s, u, sky + new Vector2(u.moonSize * 0.45f, -u.moonSize * 0.2f), tag, -u.mothBend, 0, u.tagTravel, u.tagMothSize, false, () =>
             {
                 Fx.Glow(FxLayer.Impact, tag, Dusk, 380, 0.3f, 3f, 0, 0.1f);
-                Fx.Ring(FxLayer.Impact, tag, Dusk, 60, 300, 0.32f, 3f, true, 0, 0.32f);
+                // an ellipse opening round the tag text to tagRing, its centre held in so it never runs off the right edge
+                var ell = u.tagRing; float rx = Mathf.Max(1, ell.x * 0.5f);
+                var ringAt = new Vector2(Mathf.Min(tag.x, s.S.size.x - rx - 4), tag.y);
+                Fx.Ring(FxLayer.Impact, ringAt, Fx.Hdr(u.ringViolet, 1f), rx * 0.4f, rx, 0.32f, 1.2f, true, 0, ell.y / Mathf.Max(1, ell.x));
                 var gl = Fx.Glints(mothC, Dusk).Count(6); gl.radius = 90;
                 Fx.Emit(FxLayer.Impact, tag, gl);
             });
