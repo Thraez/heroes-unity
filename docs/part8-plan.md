@@ -208,9 +208,9 @@ review. Art sessions: about 10 minutes of ChatGPT time per bust with variants, s
 Each has a default the script uses unless the user says otherwise (pass `args.decisions`).
 
 - **D1 Go**, per stage: `prep` now, `polish` and `migrate` after the lead's review of the stage before.
-- **D2 Art scope.** Decided 14 Dec, the user: "all art will come from chatgpt", then "then do all rare". The game
-  sticks with the Rares for now. Five already have full art; Orrin Stonevow, the last Rare, gets a full 7-slot set. The
-  Commons, Epics and Legendaries wait (their bust messages are in `docs/hero-art-chatgpt-messages.md`).
+- **D2 Art scope.** Decided 14 Dec, the user: "i prefer to use the art we have and make sure the game works first".
+  No new art in part 8. The bust messages for the 12 artless heroes stay in `docs/hero-art-chatgpt-messages.md` for later;
+  the art sessions in section 2 wait until the user asks.
 - **D3 Art picks.** Default: the user picks from contact sheets. Alternative: the session picks and the user vetoes.
 - **D4 Lab previews from boss select.** Default: start a quiet stand-in fight behind the Lab panel. Alternative: hide the
   preview buttons outside a fight.
