@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Heroes.VFX;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,8 +32,9 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ shapes
 
-        static Sprite tooth, toothRim, drop, wave;
+        static Sprite tooth, toothRim, drop, wave, fang, fangRim;
         const int ToothW = 64, ToothH = 128;
+        const int FangW = 80, FangH = 128;   // 1.6 to 1 less the root, so a 70 x 110 tooth is not stretched
 
         /// <summary>
         /// A fang, tip at the top, its point hooking to the right (clockwise, the way the wave curls), with a rounded root
@@ -43,6 +45,50 @@ namespace Heroes.Presentation.Abilities
         public static Sprite ToothRim => toothRim != null ? toothRim : toothRim = MakeTooth(true);
         /// <summary>A round water drop with a short tip at the top.</summary>
         public static Sprite Drop => drop != null ? drop : drop = MakeDrop();
+        /// <summary>
+        /// The thrown tooth: a stout fang whose upper half hooks hard to the right, 80 x 128 texels so it draws at about
+        /// 1.6 to 1 (70 x 110 canvas px) unstretched. White, shape in alpha. Pivot (0.4, 0.35), inside the body.
+        /// </summary>
+        public static Sprite Fang => fang != null ? fang : fang = MakeFang(false);
+        /// <summary>The fang's edge only: 3.5 texels, about 3 canvas px on a 70 px wide fang.</summary>
+        public static Sprite FangRim => fangRim != null ? fangRim : fangRim = MakeFang(true);
+
+        static Vector2[] FangPoly()
+        {
+            const int n = 16;
+            var right = new List<Vector2>(); var left = new List<Vector2>();
+            for (int i = 0; i <= n; i++)
+            {
+                float s = (float)i / n;
+                // centre line: straight up from the root, then bending right ever harder toward the tip (the hook)
+                var c = new Vector2(FangW * (0.34f + 0.50f * Mathf.Pow(s, 2.6f)), FangH * (0.07f + 0.86f * s));
+                var t = new Vector2(FangW * 0.50f * 2.6f * Mathf.Pow(Mathf.Max(s, 0.0001f), 1.6f), FangH * 0.86f);
+                var nl = new Vector2(-t.y, t.x).normalized;
+                float hw = 24f * Mathf.Pow(1 - s, 0.8f);
+                right.Add(c - nl * hw); left.Add(c + nl * hw);
+            }
+            var pts = new List<Vector2>(right);
+            for (int i = n; i >= 0; i--) pts.Add(left[i]);
+            var bc = new Vector2(FangW * 0.34f, FangH * 0.07f);
+            for (int i = 1; i < 10; i++)
+            {
+                float a = Mathf.PI + Mathf.PI * i / 10f;
+                pts.Add(bc + new Vector2(Mathf.Cos(a) * 24f, Mathf.Sin(a) * 8f));
+            }
+            return pts.ToArray();
+        }
+
+        static Sprite MakeFang(bool rimOnly)
+        {
+            const float rim = 3.5f;
+            var tex = Raster(rimOnly ? "nukex_fang_rim" : "nukex_fang", FangW, FangH, FangPoly(), 4, (x, y, cov, d) =>
+            {
+                if (!rimOnly) return new Color(1, 1, 1, cov);
+                float band = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((d - rim + 0.75f) / 1.5f));
+                return new Color(1, 1, 1, cov * band);
+            });
+            return ToSprite(tex, new Vector2(0.4f, 0.35f));
+        }
 
         static Vector2[] ToothPoly()
         {
@@ -122,28 +168,24 @@ namespace Heroes.Presentation.Abilities
         const int WaveTW = 512, WaveTH = 320;
 
         /// <summary>
-        /// The wave, coloured in the texture (tinted white when drawn): navy at the foot through sea blue to shallow blue
-        /// at the top, lighter curl lines round the barrel, and foam along the crest and lip. The tail and foot fade out so
-        /// no straight edge shows. Built once from the tuning colours of the first Riptide.
+        /// The wave, coloured in the texture (tinted white when drawn): shaded from waveBase at the foot to waveTop at the
+        /// crest at waveAlpha, faint foam streaks on the back slope, and a foamWidth strip of lipFoam along the crest and
+        /// curl lip. The canvas-space fades (panel edges, floor, boss labels) are done per vertex by <see cref="WaveMesh"/>.
+        /// Built once from the tuning values of the first Riptide.
         /// </summary>
         public static Sprite Wave(NukexTuning u)
         {
             if (wave != null) return wave;
             var poly = new Vector2[WavePoly.Length];
             for (int i = 0; i < poly.Length; i++) poly[i] = new Vector2(WavePoly[i].x * WaveTW, WavePoly[i].y * WaveTH);
-            Color navy = u.navy, sea = u.sea, shallow = u.shallow, foam = u.foam; float foamPx = u.foamTexels, bodyA = u.waveAlpha;
+            Color baseC = u.waveBase, top = u.waveTop, foam = u.lipFoam; float bodyA = u.waveAlpha;
+            // the foam strip in texels: foamWidth canvas px on a wave of middle width
+            float foamPx = u.foamWidth * WaveTW / Mathf.Max(1f, (u.waveWidthMin + u.waveWidthMax) * 0.5f);
             var tex = Raster("nukex_wave", WaveTW, WaveTH, poly, 2, (x, y, cov, d) =>
             {
                 if (cov <= 0) return new Color(0, 0, 0, 0);
                 float uu = x / WaveTW, vv = y / WaveTH;
-                var col = vv < 0.55f ? Color.Lerp(navy, sea, vv / 0.55f) : Color.Lerp(sea, shallow, (vv - 0.55f) / 0.45f);
-                // curl lines: arcs round the barrel's centre on its upper side, so the eye follows the curl
-                float dx = x - 0.86f * WaveTW, dy = y - 0.58f * WaveTH, r = Mathf.Sqrt(dx * dx + dy * dy) / WaveTH;
-                if (r > 0.12f && r < 0.42f && dy > -0.06f * WaveTH)
-                {
-                    float line = Mathf.Pow(Mathf.Max(0, Mathf.Cos((r - 0.12f) * Mathf.PI * 2 / 0.075f)), 6);
-                    col = Color.Lerp(col, shallow, 0.5f * line * Mathf.Clamp01((0.42f - r) / 0.12f));
-                }
+                var col = Color.Lerp(baseC, top, Mathf.SmoothStep(0, 1, vv));
                 // streaks of foam lying along the back slope
                 float back = Mathf.Pow(Mathf.Max(0, Mathf.Sin(uu * 38f + vv * 9f)), 18) * Mathf.SmoothStep(0, 1, (vv - 0.3f) / 0.3f) * (1 - uu) * 0.35f;
                 col = Color.Lerp(col, foam, back);
@@ -152,7 +194,7 @@ namespace Heroes.Presentation.Abilities
                 float f = (1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((d - foamPx + 1.5f) / 3f))) * crest;
                 col = Color.Lerp(col, foam, f);
                 float fade = Mathf.SmoothStep(0, 1, Mathf.Clamp01(uu / 0.14f)) * Mathf.SmoothStep(0, 1, Mathf.Clamp01(vv / 0.07f));
-                col.a = cov * fade * Mathf.Lerp(bodyA, 1, f);
+                col.a = cov * fade * bodyA;
                 return col;
             });
             wave = ToSprite(tex, new Vector2(1, 0));
@@ -180,22 +222,44 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ the wave rig
 
-        /// <summary>The wave as drawn: a group whose origin is the front foot, the body, an optional plate under it, and claws.</summary>
+        /// <summary>
+        /// The wave as drawn: a group whose origin is the front foot, the body and an optional plate under it (both
+        /// <see cref="WaveMesh"/>, faded per vertex in canvas space), foam spray dots off the curl lip, and claws.
+        /// </summary>
         public sealed class Rig
         {
-            public FxItem item; public Image body, plate; public readonly List<Image> clawBody = new List<Image>(), clawRim = new List<Image>();
+            public FxItem item; public WaveMesh body, plate; public readonly List<Image> clawBody = new List<Image>(), clawRim = new List<Image>();
+            public readonly List<Image> spray = new List<Image>(); public readonly List<Vector3> sprayBase = new List<Vector3>();
             public float W, H, clawH;
-            public Color clawCol, rimCol; public float rimAlpha;
+            public Color clawCol, rimCol, sprayCol; public float rimAlpha, sprayAlpha;
+            public NukexTuning u;
 
-            /// <summary>Sets the whole wave's alpha and each claw's share of it.</summary>
+            // the panel fade at a child's canvas position (the group's position plus its local position times the scale)
+            float Edge(RectTransform child)
+            {
+                if (u == null || item == null || item.rt == null) return 1;
+                var sc = item.rt.localScale; var lp = child.anchoredPosition;
+                return PanelMask(item.rt.anchoredPosition + new Vector2(lp.x * sc.x, lp.y * sc.y), u);
+            }
+
+            /// <summary>Sets the whole wave's alpha and each claw's share of it, and moves the lip spray. Call every frame.</summary>
             public void Show(float a, float claws, float plateAlpha)
             {
-                if (body != null) body.color = new Color(1, 1, 1, a);
-                if (plate != null) plate.color = new Color(1, 1, 1, plateAlpha * a);
+                if (body != null) { body.color = new Color(1, 1, 1, a); body.SetVerticesDirty(); }
+                if (plate != null) { plate.color = new Color(1, 1, 1, plateAlpha * a); plate.SetVerticesDirty(); }
                 for (int i = 0; i < clawBody.Count; i++)
                 {
-                    clawBody[i].color = Fx.Hdr(clawCol, a * claws);
-                    clawRim[i].color = Fx.Hdr(rimCol, rimAlpha * a * claws);
+                    float e = Edge(clawBody[i].rectTransform);
+                    clawBody[i].color = Fx.Hdr(clawCol, a * claws * e);
+                    clawRim[i].color = Fx.Hdr(rimCol, rimAlpha * a * claws * e);
+                }
+                float t = Time.unscaledTime;
+                for (int i = 0; i < spray.Count; i++)
+                {
+                    // each dot bobs out and back along its own line off the lip; z holds its phase
+                    var b = sprayBase[i]; var dir = new Vector2(b.x + W * 0.14f, b.y - H * 0.6f).normalized;
+                    spray[i].rectTransform.anchoredPosition = new Vector2(b.x, b.y) + dir * (5f * Mathf.Sin(t * 9f + b.z));
+                    spray[i].color = Fx.Hdr(sprayCol, sprayAlpha * a * Edge(spray[i].rectTransform));
                 }
             }
         }
@@ -204,15 +268,29 @@ namespace Heroes.Presentation.Abilities
         public static Rig BuildWave(Vector2 front, float W, float H, int claws, Sprite plateArt, NukexTuning u, float life, bool real)
         {
             if (S == null) return null;
-            var r = new Rig { W = W, H = H, clawH = H * u.clawHeight, clawCol = u.foam, rimCol = u.navy, rimAlpha = 0.85f };
+            var r = new Rig { W = W, H = H, clawH = H * u.clawHeight, clawCol = u.foam, rimCol = u.navy, rimAlpha = 0.85f, u = u };
             r.item = S.Group(FxLayer.Impact, front, life, null, 0, real);
             if (plateArt != null)
             {
                 var soft = Feathered(plateArt, u.plateFeather, u.plateMaskRes);
                 float ph = H * u.plateScale, pw = ph * (plateArt.rect.height > 0 ? plateArt.rect.width / plateArt.rect.height : 1);
-                r.plate = Part(r.item.rt, soft, new Vector2(-W * 0.2f, H * 0.55f), new Vector2(pw, ph), new Color(1, 1, 1, 0), FxMat.Alpha(), new Vector2(0.5f, 0.5f));
+                if (soft != null) r.plate = NewWaveMesh(r.item.rt, soft.texture, new Rect(-W * 0.2f - pw * 0.5f, H * 0.55f - ph * 0.5f, pw, ph), u);
             }
-            r.body = Part(r.item.rt, Wave(u), Vector2.zero, new Vector2(W, H), new Color(1, 1, 1, 0), FxMat.Alpha(), new Vector2(1, 0));
+            r.body = NewWaveMesh(r.item.rt, Wave(u).texture, new Rect(-W, 0, W, H), u);
+            // foam spray just off the curl lip, along its outer curve (outline points 12 to 19)
+            r.sprayCol = u.lipFoam; r.sprayAlpha = u.lipSprayAlpha;
+            int dots = Mathf.Max(0, u.lipSprayCount);
+            for (int i = 0; i < dots; i++)
+            {
+                float k = 12 + 7f * (i + 0.5f) / Mathf.Max(1, dots);
+                int a0 = Mathf.FloorToInt(k); var q = Vector2.Lerp(WavePoly[a0], WavePoly[Mathf.Min(a0 + 1, WavePoly.Length - 1)], k - a0);
+                var local = new Vector2((q.x - 1) * W, q.y * H);
+                var outDir = (local - new Vector2(-W * 0.14f, H * 0.6f)).normalized;
+                var at = local + outDir * Fx.Rand(8, 22);
+                float size = Fx.Rand(u.lipSpraySize.x, u.lipSpraySize.y);
+                r.spray.Add(Part(r.item.rt, FxTex.Get(FxShape.Dot), at, Vector2.one * size, Fx.Hdr(r.sprayCol, 0), FxMat.Alpha(), new Vector2(0.5f, 0.5f)));
+                r.sprayBase.Add(new Vector3(at.x, at.y, Fx.Rand(0, 6.28f)));
+            }
             for (int i = 0; i < Mathf.Clamp(claws, 0, MaxClaws); i++)
             {
                 ClawPose(i, W, H, r.clawH, u.clawInset, out var at, out var deg);
@@ -238,8 +316,8 @@ namespace Heroes.Presentation.Abilities
         /// <summary>
         /// One tooth thrown by a Tide gem: from <paramref name="flare"/> it rises riseHeight off the gem pointing up and
         /// swells, then flies a bowed path (tip first) and lands on <paramref name="target"/> at arriveAt, shrinking to
-        /// arriveScale, where it becomes a claw of the wave. Alpha blended: a sea-blue body with a foam rim, a few fading
-        /// copies behind. Returns the items so the shot owns them.
+        /// arriveScale, where it becomes a claw of the wave. Alpha blended: a hooked <see cref="Fang"/> in waveTop blue with a
+        /// 3 px lipFoam edge, over a tapering additive glow trail (trailWidth, trailLife of path). The shot owns them.
         /// </summary>
         public static void ThrowTooth(CineShot s, Vector2 home, Vector2 target, float flare, float side, NukexTuning u)
         {
@@ -269,29 +347,46 @@ namespace Heroes.Presentation.Abilities
                 return true;
             }
 
-            Color body = u.sea, rimC = u.foam; float rimA = u.toothRimAlpha;
-            for (int q = u.throwTrail; q >= 1; q--)
+            Color body = u.waveTop, rimC = u.lipFoam; float rimA = u.toothRimAlpha;
+
+            // the glow trail: the tooth's own path over the last trailLife timeline seconds, read back from State, so it
+            // needs no history; drawn first so it sits under the tooth
+            int pts = Mathf.Clamp(u.trailPoints, 2, 64);
+            float trailLife = Mathf.Max(0.02f, u.trailLife), w0 = u.trailWidth.x, w1 = u.trailWidth.y, trailA = u.trailAlpha; Color trailC = u.waveTop;
+            var tg = s.Own(s.S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true));
+            Anchor(tg.rt);
+            var rb = NewRibbon(tg.rt, FxMat.Add(1f), pts, false, 15f);
+            rb.color = Fx.Hdr(trailC, trailA);
+            tg.tick = (it, p) =>
             {
-                float lag = q * u.throwTrailLag, sc = Mathf.Pow(0.86f, q), fade = u.throwTrailAlpha / q;
-                s.Own(s.S.Sprite(FxLayer.Impact, Tooth, home, full, Fx.Hdr(u.deep, 0), FxMat.Alpha(), 9f, (it, p) =>
-                {
-                    if (s.t - lag < riseEnd || !State(s.t - lag, out var pos, out var k, out var rot, out _)) { it.img.color = Fx.Hdr(u.deep, 0); return; }
-                    it.rt.anchoredPosition = pos; it.rt.sizeDelta = full * k * sc; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                    it.img.color = Fx.Hdr(u.deep, fade);
-                }, 0, true)).rt.pivot = new Vector2(0.4f, 0.4f);
-            }
-            s.Own(s.S.Sprite(FxLayer.Impact, Tooth, home, full, Fx.Hdr(body, 0), FxMat.Alpha(), 9f, (it, p) =>
+                // the trails fade over the last 0.04 s before the teeth land, so the heads of teeth sharing a claw never
+                // stack up additively there
+                rb.color = Fx.Hdr(trailC, trailA * (1 - Ease.Win(s.t, arrive - 0.04f, arrive)));
+                int n = 0;
+                if (State(s.t, out _, out _, out _, out _))
+                    for (int i = 0; i < pts; i++)
+                    {
+                        float f = i / (float)(pts - 1);
+                        if (!State(s.t - trailLife * f, out var pos, out var k, out _, out var a)) break;
+                        rb.pos[n] = pos; rb.wid[n] = Mathf.Lerp(w0, w1, f) * Mathf.Max(0.4f, k); rb.alpha[n] = a * (1 - f);
+                        n++;
+                    }
+                rb.count = n;
+                rb.SetVerticesDirty();
+            };
+
+            s.Own(s.S.Sprite(FxLayer.Impact, Fang, home, full, Fx.Hdr(body, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 bool on = State(s.t, out var pos, out var k, out var rot, out var a);
                 it.rt.anchoredPosition = pos; it.rt.sizeDelta = full * k; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
                 it.img.color = Fx.Hdr(body, on ? a : 0);
-            }, 0, true)).rt.pivot = new Vector2(0.4f, 0.4f);
-            s.Own(s.S.Sprite(FxLayer.Impact, ToothRim, home, full, Fx.Hdr(rimC, 0), FxMat.Alpha(), 9f, (it, p) =>
+            }, 0, true)).rt.pivot = new Vector2(0.4f, 0.35f);
+            s.Own(s.S.Sprite(FxLayer.Impact, FangRim, home, full, Fx.Hdr(rimC, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 bool on = State(s.t, out var pos, out var k, out var rot, out var a);
                 it.rt.anchoredPosition = pos; it.rt.sizeDelta = full * k; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
                 it.img.color = Fx.Hdr(rimC, on ? rimA * a : 0);
-            }, 0, true)).rt.pivot = new Vector2(0.4f, 0.4f);
+            }, 0, true)).rt.pivot = new Vector2(0.4f, 0.35f);
         }
 
         /// <summary>A flaring gem: a soft blue glow under it and a few drops thrown up, all alpha blended.</summary>
@@ -338,8 +433,9 @@ namespace Heroes.Presentation.Abilities
                 if (FxClock.Dt > 0 && p < 0.8f)
                     for (int i = 0; i < perFrame; i++)
                     {
-                        var lip = new Vector2(x - W * 0.05f, start.y + H * sy * Fx.Rand(0.45f, 0.95f));
-                        Flung(lip, Dir(Fx.Rand(-10, 70)) * Fx.Rand(300, 700), 1600, Drop, Fx.Rand(14, 26), Fx.Rand(0.3f, 0.5f), Color.Lerp(u.shallow, u.foam, Fx.Rand(0.2f, 1f)), 0.95f, 0, false);
+                        // off the upper lip only, so they start above the boss labels; they fade out at the panel's edges
+                        var lip = new Vector2(x - W * 0.05f, start.y + H * sy * Fx.Rand(0.6f, 0.95f));
+                        Flung(lip, Dir(Fx.Rand(-10, 70)) * Fx.Rand(300, 700), 1600, Drop, Fx.Rand(14, 26), Fx.Rand(u.frontDropLife.x, u.frontDropLife.y), Color.Lerp(u.shallow, u.foam, Fx.Rand(0.2f, 1f)), 0.95f, 0, false, u);
                     }
                 if (!tore && x >= boss.x) { tore = true; Tear(boss, w, u); }
             };
@@ -352,7 +448,7 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < n; i++)
             {
                 float off = (i - (n - 1) * 0.5f) * u.rakeGap;
-                var at = boss + new Vector2(Fx.Rand(-30, 30) - u.rakeSize.x * 0.5f, off);
+                var at = boss + new Vector2(Fx.Rand(-30, 30) - u.rakeSize.x * 0.5f, off + u.rakeLift);
                 float delay = 0.025f * i, life = u.rakeLife, peak = u.rakeAlpha; var size = u.rakeSize; float ang = u.rakeAngle;
                 Color shade = u.navy, lit = u.foam, sea = u.sea;
                 var sh = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at, size, Fx.Hdr(shade, 0), FxMat.Alpha(), life, (it, p) =>
@@ -373,12 +469,13 @@ namespace Heroes.Presentation.Abilities
             int spray = Scaled(u.sprayCount + Mathf.RoundToInt(u.sprayGain * w));
             for (int i = 0; i < spray; i++)
                 Flung(boss + Random.insideUnitCircle * 80, Dir(Fx.Rand(10, 100)) * Fx.Rand(u.spraySpeedMin, u.spraySpeedMax), u.sprayGravity, Drop,
-                      Fx.Rand(u.spraySizeMin, u.spraySizeMax), Fx.Rand(0.45f, 0.8f), Color.Lerp(u.sea, u.foam, Fx.Rand(0, 1)), 0.95f, 0, false);
+                      Fx.Rand(u.spraySizeMin, u.spraySizeMax), Fx.Rand(u.sprayLife.x, u.sprayLife.y), Color.Lerp(u.sea, u.foam, Fx.Rand(0, 1)), 0.95f, 0, false, u, 0.3f);
             int torn = Scaled(u.tornCount + Mathf.RoundToInt(u.tornGain * w));
             for (int i = 0; i < torn; i++)
             {
                 float h = Fx.Rand(u.tornSize.x, u.tornSize.y);
-                var it0 = Flung(boss + Random.insideUnitCircle * 60, Dir(Fx.Rand(-20, 160)) * Fx.Rand(300, 700), u.tornGravity, Tooth, h, Fx.Rand(0.6f, 0.9f), u.sea, 1f, Fx.Rand(-540, 540), false);
+                // gone by the tear plus tornLife.y (0.3 s), fading over the whole life, so no chips are left over the labels
+                var it0 = Flung(boss + Random.insideUnitCircle * 60, Dir(Fx.Rand(-20, 160)) * Fx.Rand(300, 700), u.tornGravity, Tooth, h, Fx.Rand(u.tornLife.x, u.tornLife.y), u.sea, 1f, Fx.Rand(-540, 540), false, u, 0f);
                 if (it0 == null) continue;
                 var rim = new GameObject("rim", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 var rrt = (RectTransform)rim.transform; rrt.SetParent(it0.rt, false);
@@ -391,9 +488,10 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// One sprite thrown with <paramref name="v"/>, pulled down by <paramref name="g"/>, its tip turned along its
-        /// motion (or spinning at <paramref name="spin"/> degrees a second), fading over its last 40%. Alpha blended.
+        /// motion (or spinning at <paramref name="spin"/> degrees a second), fading from <paramref name="fadeFrom"/> of its
+        /// life. With <paramref name="panel"/> it also fades out at the boss panel's edges. Alpha blended.
         /// </summary>
-        static FxItem Flung(Vector2 at, Vector2 v, float g, Sprite sp, float size, float life, Color col, float alpha, float spin, bool real)
+        static FxItem Flung(Vector2 at, Vector2 v, float g, Sprite sp, float size, float life, Color col, float alpha, float spin, bool real, NukexTuning panel = null, float fadeFrom = 0.6f)
         {
             if (S == null) return null;
             float aspect = sp != null && sp.rect.height > 0 ? sp.rect.width / sp.rect.height : 1;
@@ -403,10 +501,36 @@ namespace Heroes.Presentation.Abilities
             {
                 float t = it.age;
                 var vel = v + new Vector2(0, -g * t);
-                it.rt.anchoredPosition = at + v * t + new Vector2(0, -0.5f * g * t * t);
+                var pos = at + v * t + new Vector2(0, -0.5f * g * t * t);
+                it.rt.anchoredPosition = pos;
                 it.rt.localRotation = Quaternion.Euler(0, 0, spin != 0 ? rot0 + spin * t : Deg(-vel) - 90);
-                it.img.color = Fx.Hdr(col, alpha * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))));
+                float edge = panel != null ? PanelMask(pos, panel) : 1;
+                it.img.color = Fx.Hdr(col, alpha * edge * (1 - Ease.InQuad(Ease.Win(p, fadeFrom, 1))));
             }, 0, real);
+        }
+
+        /// <summary>1 inside the boss panel, falling to 0 over panelFade canvas px at its sides, floor and top.</summary>
+        static float PanelMask(Vector2 q, NukexTuning u)
+        {
+            float f = Mathf.Max(1f, u.panelFade);
+            float x = Mathf.Min(Mathf.Clamp01((q.x - u.panelX.x) / f), Mathf.Clamp01((u.panelX.y - q.x) / f));
+            float y = Mathf.Min(Mathf.Clamp01((q.y - u.panelY.x) / f), Mathf.Clamp01((u.panelY.y - q.y) / f));
+            return x * y;
+        }
+
+        /// <summary>
+        /// The wave body's alpha share at canvas point <paramref name="q"/>: 0 at the panel's sides fading in over
+        /// maskSideFeather, 0 at the wave floor fading in over maskBottomFeather, and held to labelAlpha (of the body's
+        /// waveAlpha) below labelTop so the boss labels read through it.
+        /// </summary>
+        static float WaveMask(Vector2 q, NukexTuning u)
+        {
+            float side = Mathf.Max(1f, u.maskSideFeather);
+            float x = Mathf.SmoothStep(0, 1, Mathf.Clamp01((q.x - u.maskLeft) / side)) * Mathf.SmoothStep(0, 1, Mathf.Clamp01((u.maskRight - q.x) / side));
+            float floor = Mathf.SmoothStep(0, 1, Mathf.Clamp01((q.y - u.waveBottom) / Mathf.Max(1f, u.maskBottomFeather)));
+            float low = Mathf.Clamp01(u.labelAlpha / Mathf.Max(0.01f, u.waveAlpha));
+            float label = Mathf.Lerp(low, 1, Mathf.SmoothStep(0, 1, Mathf.Clamp01((q.y - u.labelTop) / Mathf.Max(1f, u.labelFeather))));
+            return x * Mathf.Min(floor, label);
         }
 
         // ------------------------------------------------------------------ backwash heal (real time, like the heal number)
@@ -445,9 +569,15 @@ namespace Heroes.Presentation.Abilities
             if (S == null) return;
             HealLanded = true;
             var top = HeroesFx.CardTop(slot) + new Vector2(0, 14);
-            int n = Scaled(u.splashDrops);
+            // two or three filled drops hop up off the card's top edge; at splashGravity and splashLife they stay above
+            // it (y = vy t - g t^2 / 2 is still above 0 at the end of their life), clear of the name line under it
+            int n = Mathf.Max(1, Scaled(Random.Range(u.splashDrops.x, u.splashDrops.y + 1)));
             for (int i = 0; i < n; i++)
-                Flung(top, Dir(Fx.Rand(40, 140)) * Fx.Rand(200, 420), 1600, Drop, Fx.Rand(12, 22), Fx.Rand(0.3f, 0.45f), Color.Lerp(u.life, u.foam, Fx.Rand(0, 0.5f)), 0.95f, 0, true);
+            {
+                float ang = n == 1 ? 90 : Mathf.Lerp(55, 125, i / (float)(n - 1)) + Fx.Rand(-6, 6);
+                Flung(top, Dir(ang) * Fx.Rand(u.splashSpeed.x, u.splashSpeed.y), u.splashGravity, Drop, Fx.Rand(u.splashSize.x, u.splashSize.y), u.splashLife, u.splashColour, u.splashAlpha, 0, true);
+            }
+            StyleHealNumber(slot, u);
             CardFrame(slot, u);
             Bubbles(slot, u);
             if (fx != null) fx.CardGlow(slot, 0.6f);
@@ -545,7 +675,136 @@ namespace Heroes.Presentation.Abilities
             }, 0, true);
         }
 
+        /// <summary>
+        /// Makes card <paramref name="slot"/>'s heal number read over its portrait: the HUD pops it a moment after the
+        /// drop lands (its hold ends), so this looks for it on the Numbers layer for half a second. Once found it turns
+        /// healText at healTextSize with a healEdgePx healEdge edge (eight offset copies, as DamageNumbers' DarkEdge),
+        /// over a healDisc disc for healDiscLife seconds on the Impact layer, under the number. Real time.
+        /// </summary>
+        static void StyleHealNumber(int slot, NukexTuning u)
+        {
+            var layer = S.Layer(FxLayer.Numbers);
+            if (layer == null) return;
+            var heal = Tuning<DamageNumbersTuning>.I.heal;
+            var want = HeroesFx.Card(slot) + heal.offset;
+            bool found = false;
+            var poll = S.Group(FxLayer.Screen, Vector2.zero, 0.5f, null, 0, true);
+            poll.tick = (it, p) =>
+            {
+                if (found) return;
+                for (int i = layer.childCount - 1; i >= 0; i--)
+                {
+                    var ch = layer.GetChild(i) as RectTransform;
+                    if (ch == null || ch.name == "nukex_heal") continue;
+                    var t = ch.GetComponent<TextMeshProUGUI>();
+                    if (t == null || string.IsNullOrEmpty(t.text) || t.text[0] != '+') continue;
+                    if ((ch.anchoredPosition - want).sqrMagnitude > 90f * 90f) continue;
+                    found = true; ch.name = "nukex_heal";
+                    Restyle(ch, t, heal.life + 0.2f, u);
+                    break;
+                }
+            };
+        }
+
+        static void Restyle(RectTransform rt, TextMeshProUGUI t, float life, NukexTuning u)
+        {
+            t.fontSize = u.healTextSize;
+            var face = u.healText; face.a = t.color.a; t.color = face;
+            Color edge = u.healEdge; float px = u.healEdgePx;
+            var copies = new TextMeshProUGUI[9];
+            int n = 0;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    copies[n++] = CopyText(t, "heal_edge", new Vector2(dx, dy) * px);
+                }
+            copies[8] = CopyText(t, "heal_face", Vector2.zero);
+            void Sync()
+            {
+                if (t == null) return;
+                var col = t.color;
+                for (int i = 0; i < 9; i++)
+                {
+                    var c = copies[i];
+                    if (c == null) continue;
+                    if (t.font != null && c.font != t.font) c.font = t.font;
+                    c.text = t.text; c.fontSize = t.fontSize; c.fontStyle = t.fontStyle; c.alignment = t.alignment; c.characterSpacing = t.characterSpacing;
+                    c.color = i < 8 ? new Color(edge.r, edge.g, edge.b, edge.a * col.a) : col;
+                }
+            }
+            t.enabled = false;
+            Sync();
+            S.Group(FxLayer.Screen, Vector2.zero, life, (it, p) => Sync(), 0, true);
+
+            Color disc = u.healDisc; float peak = u.healDiscAlpha;
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), rt.anchoredPosition, u.healDiscSize, Fx.Hdr(disc, peak), FxMat.Alpha(), u.healDiscLife, (it, p) =>
+            {
+                if (rt != null) it.rt.anchoredPosition = rt.anchoredPosition;   // follows the number as it rises
+                it.rt.SetAsLastSibling();   // over the card frames, still under the Numbers layer
+                it.img.color = Fx.Hdr(disc, peak * (1 - Ease.InQuad(Ease.Win(p, 0.7f, 1))));
+            }, 0, true);
+        }
+
+        static TextMeshProUGUI CopyText(TextMeshProUGUI t, string name, Vector2 off)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rt = (RectTransform)go.transform; rt.SetParent(t.rectTransform, false);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.pivot = new Vector2(0.5f, 0.5f); rt.offsetMin = off; rt.offsetMax = off;
+            var c = go.AddComponent<TextMeshProUGUI>();
+            c.raycastTarget = false; c.textWrappingMode = TextWrappingModes.NoWrap; c.overflowMode = TextOverflowModes.Overflow;
+            return c;
+        }
+
         // ------------------------------------------------------------------ private helpers
+
+        /// <summary>
+        /// A textured quad drawn as a grid of vertices whose alpha comes from <see cref="WaveMask"/> at each vertex's canvas
+        /// position (the group's position and scale applied), so the wave fades at the panel's sides, its floor and over
+        /// the boss labels wherever it sits and however it is scaled. Rebuilt every frame by <see cref="Rig.Show"/>.
+        /// </summary>
+        public sealed class WaveMesh : MaskableGraphic
+        {
+            [System.NonSerialized] public Texture tex; [System.NonSerialized] public Rect local; [System.NonSerialized] public RectTransform origin;
+            [System.NonSerialized] public NukexTuning u;
+            const int N = 24;   // about 36 canvas px between columns on the widest wave, finer than the 60 px side fade
+            public override Texture mainTexture => tex != null ? tex : s_WhiteTexture;
+
+            protected override void OnPopulateMesh(VertexHelper vh)
+            {
+                vh.Clear();
+                if (origin == null || u == null) return;
+                var o = origin.anchoredPosition; var sc = origin.localScale; var tint = color;
+                for (int j = 0; j < N; j++)
+                    for (int i = 0; i < N; i++)
+                    {
+                        float uu = i / (N - 1f), vv = j / (N - 1f);
+                        var lp = new Vector2(local.xMin + uu * local.width, local.yMin + vv * local.height);
+                        var c = tint; c.a *= WaveMask(o + new Vector2(lp.x * sc.x, lp.y * sc.y), u);
+                        vh.AddVert(lp, c, new Vector4(uu, vv, 0, 0));
+                    }
+                for (int j = 0; j < N - 1; j++)
+                    for (int i = 0; i < N - 1; i++)
+                    {
+                        int k = j * N + i;
+                        vh.AddTriangle(k, k + N, k + N + 1); vh.AddTriangle(k, k + N + 1, k + 1);
+                    }
+            }
+        }
+
+        static WaveMesh NewWaveMesh(RectTransform parent, Texture tex, Rect local, NukexTuning u)
+        {
+            var go = new GameObject(tex != null ? tex.name : "wave", typeof(RectTransform), typeof(CanvasRenderer));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+            // at the group's origin, so the vertices are in the group's local canvas px
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.anchoredPosition = Vector2.zero;
+            rt.pivot = new Vector2(local.width > 0 ? -local.xMin / local.width : 0.5f, local.height > 0 ? -local.yMin / local.height : 0.5f);
+            rt.sizeDelta = local.size;
+            var m = go.AddComponent<WaveMesh>();
+            m.raycastTarget = false; m.material = FxMat.Alpha(); m.tex = tex; m.local = local; m.origin = parent; m.u = u;
+            m.color = new Color(1, 1, 1, 0);
+            return m;
+        }
 
         delegate Color Shade(float x, float y, float coverage, float edgeDist);
 
