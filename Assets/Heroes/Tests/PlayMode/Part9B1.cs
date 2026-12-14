@@ -11,7 +11,8 @@ namespace Heroes.Tests.PlayMode
     /// <summary>
     /// Part 9 track B1 for review (not pass/fail): the Hollow Colossus attacks in four steps and the shared telegraph.
     /// Shots go to _run/fx/ as p9_b1_*:
-    /// strike_lock (the marker locks on Thorne with Orrin beside him: shoulder burst and gather, card wash, bracket ping,
+    /// strike_watch (two moves out: the dim marker at the top of its 1.6 Hz pulse with the faint card wash, so the ramp
+    /// from watch to lock can be judged), strike_lock (the marker locks on Thorne with Orrin beside him: shoulder burst and gather, card wash, bracket ping,
     /// bead on the aim line, the guard chip), strike_travel (the fist on its bark arm halfway down the column),
     /// strike_after (the guarded hit landed on Orrin: shield flare, cracks, dust, the arm pulling back), sweep_travel (the
     /// club crossing the row on a bowed arm), mega_lock_hex (Hollow Crush locked and charged, ring cracks, motes, the
@@ -62,6 +63,10 @@ namespace Heroes.Tests.PlayMode
             MakeGuard(3);
             yield return Plan("strike", 2, 2);
             yield return FxCapture.Frames(40);
+            // two moves out: wait for the peak of the watch pulse (the marker and the wash both peak when the sine is 1)
+            float hz = Tuning<BossStageTuning>.I.watchPulseNear; int wait = 0;
+            while (Mathf.Sin(HeroesFx.Now * Mathf.PI * 2 * hz) < 0.95f && wait++ < 90) yield return null;
+            FxCapture.Shot("p9_b1_strike_watch");
             // the countdown drops to the last move: Lock, the shoulder burst and the guard chip
             yield return Plan("strike", 2, 1);
             yield return FxCapture.Frames(9);
@@ -78,7 +83,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(30);
             yield return Plan("sweep", 2, 1);
             yield return FxCapture.Frames(40);
-            yield return Fire("sweep", -1, true, false, new[] { ("sweep_travel", 0.06f) });
+            yield return Fire("sweep", -1, true, false, new[] { ("sweep_travel", 0.03f) });
             Assert.Pass();
         }
 

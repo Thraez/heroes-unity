@@ -557,31 +557,38 @@ namespace Heroes.Presentation
             var d = aimTo - from; float len = d.magnitude; if (len < 1) { aimRoot.gameObject.SetActive(false); return; }
             aimRoot.anchoredPosition = from;
             aimRoot.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-            aimSolid.gameObject.SetActive(aimFire);
-            if (aimFire) { aimSolid.rectTransform.anchoredPosition = Vector2.zero; aimSolid.rectTransform.sizeDelta = new Vector2(len, tk.fireAimThick); aimSolid.color = Fx.Hdr(aimCol, aimA); }
+            // full strength only between the board and the card: over the board cells and the warning label the line keeps
+            // aimDimAlpha of its alpha. Dim(x) is that share at x pixels along the line from the boss.
+            float dirY = d.y / len, soft = Mathf.Max(1, tk.aimDimSoft);
+            float Dim(float x) => Mathf.Lerp(1f, tk.aimDimAlpha, Mathf.Clamp01((from.y + dirY * x - tk.aimFullBelowY) / soft));
+            // the Fire line is drawn as short touching pieces from the dash pool so each piece can fade on its own
+            aimSolid.gameObject.SetActive(false);
+            float piece = Mathf.Max(24f, len / aimDashes.Length);
             // locked (the last move before the hit): longer, thicker dashes crawling fast over a soft glow, and a bright bead
             // running down the line to the card
-            float pitch = Mathf.Max(1, tk.dashPitch), dl = tk.dashLength, dth = tk.aimThick;
+            float pitch = aimFire ? piece : Mathf.Max(1, tk.dashPitch), dl = aimFire ? piece + 1 : tk.dashLength, dth = aimFire ? tk.fireAimThick : tk.aimThick;
             float beat3 = 0.5f + 0.5f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6);
             aimGlow.rectTransform.anchoredPosition = Vector2.zero; aimGlow.rectTransform.sizeDelta = new Vector2(len, tk.aimGlowThick);
-            aimGlow.color = Fx.Hdr(aimCol, aimFire ? tk.aimGlowAlpha * 1.6f : tk.aimGlowAlpha * (0.6f + 0.4f * beat3));
-            float crawl = Mathf.Repeat(HeroesFx.Now * tk.dashSpeed, pitch);   // crawling toward the card
+            aimGlow.color = Fx.Hdr(aimCol, tk.aimDimAlpha * (aimFire ? tk.aimGlowAlpha * 1.6f : tk.aimGlowAlpha * (0.6f + 0.4f * beat3)));
+            float crawl = aimFire ? 0 : Mathf.Repeat(HeroesFx.Now * tk.dashSpeed, pitch);   // crawling toward the card
             for (int i = 0; i < aimDashes.Length; i++)
             {
-                float x = i * pitch + crawl - pitch;
-                bool show = !aimFire && x >= 0 && x + dl <= len;
+                float x = aimFire ? i * pitch : i * pitch + crawl - pitch;
+                bool show = x >= 0 && x < len && (aimFire || x + dl <= len);
                 aimDashes[i].gameObject.SetActive(show);
                 if (!show) continue;
-                aimDashes[i].rectTransform.anchoredPosition = new Vector2(x, 0); aimDashes[i].rectTransform.sizeDelta = new Vector2(dl, dth);
-                aimDashes[i].color = Fx.Hdr(aimCol, aimA);
+                float dlen = Mathf.Min(dl, len - x);
+                aimDashes[i].rectTransform.anchoredPosition = new Vector2(x, 0); aimDashes[i].rectTransform.sizeDelta = new Vector2(dlen, dth);
+                aimDashes[i].color = Fx.Hdr(aimCol, aimA * Dim(x + dlen * 0.5f));
             }
             aimBead.gameObject.SetActive(!aimFire);
             if (!aimFire)
             {
                 float u = Mathf.Repeat(HeroesFx.Now / Mathf.Max(0.05f, tk.beadTime), 1f);
-                aimBead.rectTransform.anchoredPosition = new Vector2(len * Ease.InQuad(u), 0);
+                float bx = len * Ease.InQuad(u);
+                aimBead.rectTransform.anchoredPosition = new Vector2(bx, 0);
                 aimBead.rectTransform.sizeDelta = Vector2.one * tk.beadSize * (0.7f + 0.5f * u);
-                aimBead.color = Fx.Hdr(Color.Lerp(aimCol, Color.white, 0.5f), Ease.Bump(u, 0.15f));
+                aimBead.color = Fx.Hdr(Color.Lerp(aimCol, Color.white, 0.5f), Ease.Bump(u, 0.15f) * Dim(bx));
             }
         }
 

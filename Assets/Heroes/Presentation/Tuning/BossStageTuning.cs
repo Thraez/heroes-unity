@@ -86,6 +86,9 @@ namespace Heroes.Presentation
         [Tooltip("Size of the bright bead that runs down the locked line.")] public float beadSize = 54;
         [Tooltip("Seconds a bead takes from the boss to the card.")] public float beadTime = 0.55f;
         [Tooltip("Thickness of the solid Fire line.")] public float fireAimThick = 9;
+        [Tooltip("Canvas y (up from the bottom) of the board's bottom edge. The aim line is full strength only below it, in the gap between the board and the card; above it, over the board cells and the warning label, it fades.")] public float aimFullBelowY = 592;
+        [Tooltip("Share of its alpha the aim line keeps over the board and the warning label.")] [Range(0, 1)] public float aimDimAlpha = 0.35f;
+        [Tooltip("Pixels over which the aim line blends from full to faded at the board edge.")] public float aimDimSoft = 16;
 
         [Header("Guard chip and bend (Orrin)")]
         [Tooltip("Shield chip size, the small hex with an arrow in the gap between the guard and the card it covers.")] public float guardChipSize = 72;
