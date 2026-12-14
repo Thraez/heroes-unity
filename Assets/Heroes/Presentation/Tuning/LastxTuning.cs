@@ -31,28 +31,37 @@ namespace Heroes.Presentation
         public CutLook[] cuts =
         {
             new CutLook { angle = -16, offset = new Vector2(0, 0), scale = 1f, flip = false, from = 0f },
-            new CutLook { angle = 17, offset = new Vector2(10, -40), scale = 0.86f, flip = true, from = 0.3f },
-            new CutLook { angle = -2, offset = new Vector2(-10, 55), scale = 0.74f, flip = false, from = 0.6f },
+            new CutLook { angle = 17, offset = new Vector2(10, -145), scale = 0.86f, flip = true, from = 0.3f },
+            new CutLook { angle = -2, offset = new Vector2(-10, -95), scale = 0.74f, flip = false, from = 0.6f },
         };
+        // Three cuts at most, the third laid between the other two. Across the boss face (canvas x 470 to 620) the middle
+        // lines sit 3 to 46 above the boss centre (first), 68 to 76 below (third) and 150 to 194 below (second), so they
+        // are at least 69 px apart, and the first cut's 55 px half glow stops under the face (105 above the centre).
         [Tooltip("Blade spot on her in the character image's local pixels.")] public Vector2 blade = new Vector2(120, 120);
 
         [Header("Dusk")]
-        [Tooltip("Dusk colour at the top of the screen.")] public Color duskTop = new Color(0.23f, 0.14f, 0.4f);
-        [Tooltip("Dusk colour at the bottom of the screen.")] public Color duskBottom = new Color(0.05f, 0.03f, 0.09f);
-        [Tooltip("Dusk alpha at full health.")] [Range(0, 1)] public float duskBase = 0.4f;
-        [Tooltip("Dusk alpha added at full lost health.")] [Range(0, 1)] public float duskGain = 0.3f;
-        [Tooltip("Dusk alpha added for the still beat before the hit.")] [Range(0, 1)] public float duskStill = 0.08f;
+        [Tooltip("Dusk colour (alpha blended), #120A2A.")] public Color duskColour = new Color(0.07f, 0.04f, 0.165f);
+        [Tooltip("Dusk alpha over the boss panel at full health; the cards get duskCards of it.")] [Range(0, 1)] public float duskBase = 0.45f;
+        [Tooltip("Dusk alpha added at full lost health.")] [Range(0, 1)] public float duskGain = 0.15f;
+        [Tooltip("Dusk alpha added for the still beat before the hit.")] [Range(0, 1)] public float duskStill = 0.07f;
+        [Tooltip("Share of the boss panel's dusk alpha left over the cards (0.35 of 0.6).")] [Range(0, 1)] public float duskCards = 0.583f;
+        [Tooltip("Canvas y the dusk is at full strength above (the boss panel starts at 1650).")] public float duskFullAbove = 1650;
+        [Tooltip("Canvas y the dusk is at its card strength below (the hero cards end about 550).")] public float duskLowBelow = 550;
         [Tooltip("Timeline seconds the dusk falls over.")] public Vector2 duskIn = new Vector2(0.55f, 0.7f);
         [Tooltip("Seconds after the hit the dusk lifts over.")] public Vector2 duskLift = new Vector2(0.22f, 0.44f);
         [Tooltip("Share of plum in the vignette during the wind-up.")] [Range(0, 1)] public float vignetteMix = 0.7f;
         [Tooltip("Size of the dusk as a multiple of the screen.")] public float dimScale = 1.3f;
 
         [Header("Silver cut (before the hit)")]
-        [Tooltip("Silver of the blade body (alpha blended).")] public Color bladeSilver = new Color(0.74f, 0.76f, 0.86f);
-        [Tooltip("Lit outer edge of the blade (a small added highlight).")] public Color bladeEdge = new Color(0.93f, 0.91f, 1f);
-        [Tooltip("Alpha of the lit edge.")] [Range(0, 1)] public float bladeEdgeAlpha = 0.75f;
+        [Tooltip("Silver of the blade body (alpha blended), #B8C4E0.")] public Color bladeSilver = new Color(0.722f, 0.769f, 0.878f);
+        [Tooltip("Leading (outer) edge of the blade, alpha blended, #FFFFFF.")] public Color bladeEdge = Color.white;
+        [Tooltip("Alpha of the leading edge.")] [Range(0, 1)] public float bladeEdgeAlpha = 1f;
+        [Tooltip("Thickness of the leading edge, canvas pixels.")] public float bladeEdgePx = 4;
+        [Tooltip("Cool light round the blade (added, brightness 1), #D8E4FF.")] public Color bladeGlow = new Color(0.847f, 0.894f, 1f);
+        [Tooltip("Alpha of the light round the blade.")] [Range(0, 1)] public float bladeGlowAlpha = 0.4f;
+        [Tooltip("How far the light reaches out from each side of the blade, canvas pixels.")] public float bladeGlowPx = 30;
         [Tooltip("Length of the first cut at full health, canvas pixels.")] public float bladeLength = 820;
-        [Tooltip("Length added at full lost health.")] public float bladeLengthGain = 240;
+        [Tooltip("Length added at full lost health (820 + 160 caps the first cut at 980).")] public float bladeLengthGain = 160;
         [Tooltip("Box height of the blade sprite; the belly is about a fifth of it and the bulge about 0.3 of it.")] public float bladeHeight = 220;
         [Tooltip("Box height added at full lost health.")] public float bladeHeightGain = 60;
         [Tooltip("Timeline second the first cut starts to draw.")] public float drawStart = 0.66f;
@@ -60,35 +69,29 @@ namespace Heroes.Presentation
         [Tooltip("Timeline seconds one cut takes to draw across.")] public float drawTime = 0.08f;
         [Tooltip("Glint that runs along the tip of the cut as it draws.")] public Color glintColour = new Color(0.9f, 0.87f, 1f);
         [Tooltip("Size of the tip glint, canvas pixels (length along the cut, thickness).")] public Vector2 glintSize = new Vector2(150, 40);
-        [Tooltip("How much the blade edge shimmers in the still beat (0 to 1).")] [Range(0, 1)] public float stillShimmer = 0.25f;
+        [Tooltip("How much the blade edge shimmers in the still beat (0 to 1).")] [Range(0, 1)] public float stillShimmer = 0.15f;
+        [Tooltip("Timeline seconds the sheen glint takes to run along a drawn cut, tip to tip (it starts as that cut is drawn).")] public float sheenRun = 0.15f;
+        [Tooltip("Size of the sheen glint, canvas pixels (length along the cut, thickness).")] public Vector2 sheenSize = new Vector2(190, 34);
+        [Tooltip("Alpha of the sheen glint (added, brightness 1).")] [Range(0, 1)] public float sheenAlpha = 0.95f;
 
         [Header("Opening (at the hit)")]
-        [Tooltip("Soft violet light round the open cut.")] public Color woundGlow = new Color(0.42f, 0.21f, 0.85f);
-        [Tooltip("Alpha of the soft light.")] [Range(0, 1)] public float woundGlowAlpha = 0.85f;
-        [Tooltip("Violet body of the open cut.")] public Color woundBody = new Color(0.64f, 0.42f, 1f);
-        [Tooltip("Alpha of the violet body.")] [Range(0, 1)] public float woundBodyAlpha = 0.95f;
-        [Tooltip("Pale lilac line down the middle of the open cut.")] public Color woundCore = new Color(0.9f, 0.83f, 1f);
-        [Tooltip("Alpha of the middle line.")] [Range(0, 1)] public float woundCoreAlpha = 0.9f;
-        [Tooltip("Box height of the open cut at full health, canvas pixels; the violet body is about 0.32 of it thick at the belly, the soft light 0.6.")] public float woundHeight = 380;
-        [Tooltip("Box height added at full lost health.")] public float woundHeightGain = 160;
-        [Tooltip("Open cut length as a multiple of the blade.")] public float woundLength = 1.06f;
+        [Tooltip("Soft violet light round the open cut (alpha blended), #5A1FCC.")] public Color woundGlow = new Color(0.353f, 0.122f, 0.8f);
+        [Tooltip("Alpha of the soft light.")] [Range(0, 1)] public float woundGlowAlpha = 0.5f;
+        [Tooltip("Thickness of the soft light at the belly, canvas pixels.")] public float woundGlowPx = 110;
+        [Tooltip("Violet light spilling out of the cut (added, brightness 1), #7A3CFF.")] public Color woundSpill = new Color(0.478f, 0.235f, 1f);
+        [Tooltip("Alpha of the spill.")] [Range(0, 1)] public float woundSpillAlpha = 0.45f;
+        [Tooltip("Thickness of the spill as a multiple of the body.")] public float woundSpillScale = 1.6f;
+        [Tooltip("Violet body of the open cut (added, brightness 1), #9B5CFF.")] public Color woundBody = new Color(0.608f, 0.361f, 1f);
+        [Tooltip("Alpha of the violet body.")] [Range(0, 1)] public float woundBodyAlpha = 0.7f;
+        [Tooltip("Thickness of the violet body at the belly, canvas pixels.")] public float woundBodyPx = 40;
+        [Tooltip("Pale lilac line down the middle of the open cut (added, brightness 1), #F0E6FF.")] public Color woundCore = new Color(0.941f, 0.902f, 1f);
+        [Tooltip("Alpha of the middle line.")] [Range(0, 1)] public float woundCoreAlpha = 1f;
+        [Tooltip("Thickness of the middle line, canvas pixels.")] public float woundCorePx = 10;
+        [Tooltip("Open cut length as a multiple of the blade (1 keeps the near-death cut at 980 or less).")] public float woundLength = 1f;
         [Tooltip("Seconds after the hit the cut takes to open.")] public float openTime = 0.07f;
-        [Tooltip("Share of its height the cut opens from (about the blade height over the open height, so it starts on the blade).")] [Range(0, 1)] public float openFrom = 0.6f;
+        [Tooltip("Share of its full thickness the cut opens from. The open cut lies on the blade's own box, so this also bends it a little; keep it near 1.")] [Range(0, 1)] public float openFrom = 0.8f;
         [Tooltip("Seconds after the hit between one cut opening and the next.")] public float openStagger = 0.03f;
-        [Tooltip("Seconds after the hit the cut closes over.")] public Vector2 closeAt = new Vector2(0.22f, 0.42f);
-
-        [Header("Light rays out of the cut")]
-        [Tooltip("Violet of the rays (alpha blended).")] public Color rayColour = new Color(0.6f, 0.38f, 0.98f);
-        [Tooltip("Alpha of the rays.")] [Range(0, 1)] public float rayAlpha = 0.85f;
-        [Tooltip("Rays on each side of a cut at full health.")] public int rayCount = 4;
-        [Tooltip("Rays added on each side at full lost health.")] public int rayCountGain = 4;
-        [Tooltip("Ray length range at full health, canvas pixels.")] public Vector2 rayLength = new Vector2(150, 280);
-        [Tooltip("Ray length added at full lost health.")] public float rayLengthGain = 140;
-        [Tooltip("Ray width at its root, canvas pixels.")] public float rayWidth = 46;
-        [Tooltip("Seconds after the hit a ray takes to shoot out.")] public float rayIn = 0.08f;
-        [Tooltip("Seconds after the hit the rays fade over.")] public Vector2 rayFade = new Vector2(0.18f, 0.38f);
-        [Tooltip("Canvas y no light goes above (the boss name and HP bar sit above it).")] public float lightTop = 2240;
-        [Tooltip("Canvas y no light goes below (the boss panel starts at 1650, the HUD line sits just under it).")] public float lightBottom = 1660;
+        [Tooltip("Seconds after the hit the cut closes and fades out over; it is gone by the end, well before the captions settle.")] public Vector2 closeAt = new Vector2(0.16f, 0.3f);
 
         [Header("Boss lit violet")]
         [Tooltip("Violet laid over the boss after the hit (alpha blended copy of the boss).")] public Color litColour = new Color(0.55f, 0.33f, 0.95f);
@@ -150,10 +153,10 @@ namespace Heroes.Presentation
         [Tooltip("Fastest dusk shard, canvas pixels a second.")] public float shardSpeedMax = 700;
 
         [Header("Bonus chip")]
-        public Vector2 chipOffset = new Vector2(0, -230);
+        [Tooltip("Canvas pixels from the boss centre. 115 below keeps it clear of the HUD's lost-health line (about 182 below) and, after its rise, of the big number (bottom about 35 below).")] public Vector2 chipOffset = new Vector2(0, -115);
         public float chipSize = 40;
         public float chipLife = 0.6f;
-        public float chipRise = 60;
+        public float chipRise = 30;
         public float chipPop = 1.3f;
         public float chipDelay = 0.12f;
 

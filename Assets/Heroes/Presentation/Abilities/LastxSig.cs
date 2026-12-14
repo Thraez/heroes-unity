@@ -8,8 +8,9 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// The pieces of Ione's Night Cut payoff (Lastx.cs): the dusk that falls over the screen, the long silver crescents
     /// drawn across the boss before the hit, and the violet light that opens out of them at the hit. Every shape is drawn
-    /// once in code here (no asset), all alpha blended in its own colour so nothing clips to white; only the glint and the
-    /// blade's lit edge are added light, at brightness 1. Every item runs on the shot's timeline (s.t and
+    /// once in code here (no asset). The silver blade is alpha blended with a white leading edge, a faint added cool glow
+    /// and a sheen glint; the open cut is light: a soft alpha blended violet glow under an added spill, body and pale core,
+    /// all at brightness 1 and thin enough that the boss shows through. Every item runs on the shot's timeline (s.t and
     /// <see cref="CineShot.SinceImpact"/>), so it stretches with full mode, and fades over <see cref="LastxTuning.endFade"/>
     /// before the shot is cut at 1.35.
     /// </summary>
@@ -22,20 +23,26 @@ namespace Heroes.Presentation.Abilities
         const float SagTop = 0.2f, SagEnd = -0.4f;
         static float Mid(float u) => (SagTop - SagEnd) * (1 - u * u) + SagEnd;
 
-        // shape kinds: hard edged body, soft gaussian light, and the lit outer rim of the body
-        const int Hard = 0, Soft = 1, Rim = 2;
-        public const float BladeThick = 0.2f, GlowThick = 0.6f, BodyThick = 0.32f, CoreThick = 0.08f;
+        // shape kinds: hard edged body, soft gaussian light, and a thin line along the outer (bulge) edge of the body
+        const int Hard = 0, Soft = 1, Edge = 2;
+        // blade body thickness at the belly as a share of its box height (about 50 px on a 250 px box)
+        public const float BladeThick = 0.2f;
+
+        // Every crescent is drawn in the blade's own box, so all the layers of one cut share the same middle line. A shape
+        // thickness in canvas pixels on a box this tall is px / tall (the full thickness at the belly is thick * tall),
+        // rounded to 0.005 so the cache stays small.
+        static float ThickOf(float px, float tall) => Mathf.Round(Mathf.Max(0.005f, px / Mathf.Max(1f, tall)) * 200f) / 200f;
 
         static readonly Dictionary<string, Sprite> shapes = new Dictionary<string, Sprite>();
 
         /// <summary>
         /// A crescent sprite (white, shape in alpha), 768 x 256 texels. <paramref name="thick"/> is the half thickness at
         /// the belly in v units (1 is half the box height). Hard: a crisp body; Soft: a gaussian glow of that half width;
-        /// Rim: only the outer (upper) third of the hard body.
+        /// Edge: a line <paramref name="edge"/> v units thick along the outer (upper, bulge) edge of the hard body.
         /// </summary>
-        static Sprite Crescent(int kind, float thick)
+        static Sprite Crescent(int kind, float thick, float edge = 0)
         {
-            string key = kind + "_" + thick.ToString("F3");
+            string key = kind + "_" + thick.ToString("F3") + "_" + edge.ToString("F3");
             if (shapes.TryGetValue(key, out var sp) && sp != null) return sp;
             const int W = 768, H = 256;
             float e = 2.5f / (H * 0.5f);   // edge softness: 2.5 texels
@@ -57,7 +64,8 @@ namespace Heroes.Presentation.Abilities
                     else
                     {
                         a = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((Mathf.Abs(d) - h + e) / (2 * e)));
-                        if (kind == Rim) a *= Mathf.SmoothStep(0, 1, Mathf.Clamp01((d / Mathf.Max(1e-4f, h) - 0.25f) / 0.5f));
+                        // the edge line: from edge below the outer rim up to the rim, with a one texel soft inner side
+                        if (kind == Edge) a *= Mathf.SmoothStep(0, 1, Mathf.Clamp01((d - (h - edge) + e * 0.4f) / (e * 0.8f)));
                     }
                     px[y * W + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255));
                 }
@@ -87,34 +95,43 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ dusk
 
-        static Sprite sky; static Color skyTop, skyBottom;
+        static Sprite sky; static Vector4 skyKey; static Color skyColour;
 
-        /// <summary>A tall gradient from <paramref name="top"/> (alpha 0.8) down to <paramref name="bottom"/> (alpha 1). Cached per colour pair.</summary>
-        static Sprite Sky(Color top, Color bottom)
+        /// <summary>
+        /// The dusk sprite for a stage <paramref name="canvasH"/> tall drawn at <paramref name="scale"/> of it round the
+        /// screen centre: one flat colour, alpha 1 above canvas y <paramref name="fullAbove"/> (the boss panel), easing to
+        /// <paramref name="low"/> below <paramref name="lowBelow"/> (the hero cards). Cached per setting.
+        /// </summary>
+        static Sprite Sky(Color col, float low, float fullAbove, float lowBelow, float canvasH, float scale)
         {
-            if (sky != null && top == skyTop && bottom == skyBottom) return sky;
+            var key = new Vector4(low, fullAbove, lowBelow, canvasH * 1000f + scale);
+            if (sky != null && key == skyKey && col == skyColour) return sky;
             const int H = 256;
             var tex = new Texture2D(4, H, TextureFormat.RGBA32, false) { name = "lastx_dusk", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color[4 * H];
             for (int y = 0; y < H; y++)
             {
-                float k = (y + 0.5f) / H;
-                var c = Color.Lerp(bottom, top, Ease.InOutSine(k)); c.a = Mathf.Lerp(1f, 0.8f, k);
+                // the texel's canvas y: the sprite spans canvasH * scale round the screen centre
+                float cy = canvasH * 0.5f + ((y + 0.5f) / H - 0.5f) * canvasH * scale;
+                float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(lowBelow, fullAbove, cy));
+                var c = col; c.a = Mathf.Lerp(low, 1f, k);
                 for (int x = 0; x < 4; x++) px[y * 4 + x] = c;
             }
             tex.SetPixels(px); tex.Apply(false, true);
             sky = Sprite.Create(tex, new Rect(0, 0, 4, H), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-            sky.name = "lastx_dusk"; skyTop = top; skyBottom = bottom;
+            sky.name = "lastx_dusk"; skyKey = key; skyColour = col;
             return sky;
         }
 
         /// <summary>
-        /// The dusk: a violet to plum-black gradient over the whole screen (under the band and the cut), deeper the more the
-        /// team is hurt, one step deeper in the still beat, lifting after the hit.
+        /// The dusk: a dark violet wash over the whole screen (under the band and the cut), strongest over the boss panel
+        /// and lighter over the board and the cards (<see cref="LastxTuning.duskCards"/> of it), deeper the more the team is
+        /// hurt, one step deeper in the still beat, lifting after the hit. At 45% health in the still beat it is about 0.6
+        /// over the boss and 0.35 over the cards.
         /// </summary>
         public static void Dusk(CineShot s, LastxTuning u, float miss)
         {
-            var sp = Sky(u.duskTop, u.duskBottom);
+            var sp = Sky(u.duskColour, u.duskCards, u.duskFullAbove, u.duskLowBelow, s.S.size.y, u.dimScale);
             s.Own(s.S.Sprite(FxLayer.CineBack, sp, s.S.size / 2, s.S.size * u.dimScale, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 float a = (u.duskBase + u.duskGain * miss) * Ease.OutQuad(s.Win(u.duskIn.x, u.duskIn.y));
@@ -139,20 +156,26 @@ namespace Heroes.Presentation.Abilities
 
         public static float Length(LastxTuning u, int i, float miss) => (u.bladeLength + u.bladeLengthGain * miss) * Look(u, i).scale;
 
+        /// <summary>Box height of every crescent of a cut, canvas pixels (the blade's; the open light uses the same box).</summary>
+        static float Tall(LastxTuning u, float miss) => u.bladeHeight + u.bladeHeightGain * miss;
+
         /// <summary>
         /// The silver crescent of cut <paramref name="i"/>, drawn across the boss from its left tip to its right over
-        /// <see cref="LastxTuning.drawTime"/> (a fill wipe), with an added glint riding the drawing tip. It then lies still,
-        /// its lit edge shimmering a little, and at the hit it swells, turns lilac and fades as the violet light takes over.
+        /// <see cref="LastxTuning.drawTime"/> (a fill wipe), with an added glint riding the drawing tip. Back to front: a
+        /// faint added cool glow reaching <see cref="LastxTuning.bladeGlowPx"/> out of each side, the alpha blended silver
+        /// body and a white leading edge <see cref="LastxTuning.bladeEdgePx"/> thick on its bulge. Once drawn, a sheen glint
+        /// runs along it tip to tip in <see cref="LastxTuning.sheenRun"/>; the edge shimmers a little in the still beat. At
+        /// the hit it turns lilac and fades as the violet light takes over.
         /// </summary>
         public static void Blade(CineShot s, LastxTuning u, int i, float miss)
         {
             var look = Look(u, i);
             var at = s.Boss + look.offset;
-            float len = Length(u, i, miss), tall = u.bladeHeight + u.bladeHeightGain * miss, ang = look.angle;
+            float len = Length(u, i, miss), tall = Tall(u, miss), ang = look.angle;
             bool flip = look.flip;
             float t0 = u.drawStart + u.drawStagger * i, t1 = t0 + Mathf.Max(0.01f, u.drawTime);
             float open0 = u.openStagger * i;
-            var silver = u.bladeSilver; var edge = u.bladeEdge; var lilac = u.lilac;
+            var silver = u.bladeSilver; var edge = u.bladeEdge; var lilac = u.lilac; var glow = u.bladeGlow;
 
             FxItem Part(Sprite sp, Material mat)
             {
@@ -163,23 +186,27 @@ namespace Heroes.Presentation.Abilities
                 it.rt.localScale = new Vector3(1, flip ? -1 : 1, 1);
                 return it;
             }
+            float bodyHalfPx = BladeThick * tall * 0.5f;
+            var halo = Part(Crescent(Soft, ThickOf(2 * (bodyHalfPx + u.bladeGlowPx), tall)), FxMat.Add(1f));
             var body = Part(Crescent(Hard, BladeThick), FxMat.Alpha());
-            var rim = Part(Crescent(Rim, BladeThick), FxMat.Add(1f));
-            if (body == null || rim == null) return;
+            var rim = Part(Crescent(Edge, BladeThick, ThickOf(2 * u.bladeEdgePx, tall)), FxMat.Alpha());
+            if (halo == null || body == null || rim == null) return;
+            // 0 before the hit; after it each piece fades as the cut opens
+            float Gone(float a, float b) => s.impacted ? Ease.Win(s.SinceImpact - open0, a, b) : 0;
+            float glowA = u.bladeGlowAlpha;
+            halo.tick = (it, p) =>
+            {
+                float k = Ease.InOutSine(s.Win(t0, t1));
+                it.img.fillAmount = k;
+                it.img.color = Fx.Hdr(glow, (k > 0 ? glowA : 0) * (1 - Gone(0, 0.08f)) * EndFade(s, u));
+            };
             body.tick = (it, p) =>
             {
                 float k = Ease.InOutSine(s.Win(t0, t1));
                 it.img.fillAmount = k;
-                float swell = 0, fade = 1; var col = silver;
-                if (s.impacted)
-                {
-                    float si = s.SinceImpact - open0;
-                    swell = Ease.OutCubic(Ease.Win(si, 0, 0.08f));
-                    fade = 1 - Ease.Win(si, 0.02f, 0.14f);
-                    col = Color.Lerp(silver, lilac, swell);
-                }
-                it.rt.sizeDelta = new Vector2(len, tall * (1 + 0.25f * swell));
-                it.img.color = new Color(col.r, col.g, col.b, (k > 0 ? 0.97f : 0) * fade * EndFade(s, u));
+                float swell = s.impacted ? Ease.OutCubic(Gone(0, 0.08f)) : 0;
+                var col = Color.Lerp(silver, lilac, swell);
+                it.img.color = new Color(col.r, col.g, col.b, (k > 0 ? 0.97f : 0) * (1 - Gone(0.02f, 0.14f)) * EndFade(s, u));
             };
             float shim = u.stillShimmer, edgeA = u.bladeEdgeAlpha;
             rim.tick = (it, p) =>
@@ -188,8 +215,7 @@ namespace Heroes.Presentation.Abilities
                 it.img.fillAmount = k;
                 float still = s.Win(t1, 0.9f);
                 float a = edgeA * (1 - shim * still * (0.5f + 0.5f * Mathf.Sin(s.t * 70f + i)));
-                if (s.impacted) a *= 1 - Ease.Win(s.SinceImpact - open0, 0, 0.06f);
-                it.rt.sizeDelta = body.rt != null ? body.rt.sizeDelta : it.rt.sizeDelta;
+                a *= 1 - Gone(0, 0.06f);
                 it.img.color = new Color(edge.r, edge.g, edge.b, (k > 0 ? a : 0) * EndFade(s, u));
             };
 
@@ -206,81 +232,62 @@ namespace Heroes.Presentation.Abilities
                 it.rt.sizeDelta = gs * (0.8f + 0.4f * Mathf.Sin(Mathf.PI * k));
                 it.img.color = Fx.Hdr(gc, 0.9f * on);
             }, 0, true));
+
+            // the sheen: once the cut is drawn, a glint runs along it from the left tip to the right in sheenRun, riding
+            // just inside the white edge, brightest mid way; gone at the hit. With two cuts the still frame at 0.84 finds
+            // the first two thirds along and the second a third along.
+            float r0 = t1, r1 = t1 + Mathf.Max(0.01f, u.sheenRun); var ss = u.sheenSize; float sa = u.sheenAlpha;
+            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Spark), at, ss, Fx.Hdr(edge, 0), FxMat.Add(1f), 9f, (it, p) =>
+            {
+                float k = s.Win(r0, r1);
+                float on = s.t >= r0 && s.t <= r1 && !s.impacted ? Mathf.Sin(Mathf.PI * k) : 0;
+                float uu = Mathf.Lerp(-0.92f, 0.92f, k);
+                var pt = ArcPoint(at, ang, len, tall, flip, uu, out var n);
+                // the body's half thickness here, so the glint sits two thirds of the way out to the edge
+                float half = bodyHalfPx * Mathf.Pow(Mathf.Max(0, 1 - uu * uu), 0.9f);
+                it.rt.anchoredPosition = pt + n * (half * 0.66f);
+                it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(n.y, n.x) * Mathf.Rad2Deg - 90);
+                it.rt.sizeDelta = new Vector2(ss.x * (0.6f + 0.4f * on), ss.y);
+                it.img.color = Fx.Hdr(edge, sa * on * EndFade(s, u));
+            }, 0, true));
         }
 
         /// <summary>
-        /// The cut opening at the hit: three layers on the same crescent line, a soft deep-violet glow, a violet body and a
-        /// pale lilac line down its middle, all alpha blended. They open from <see cref="LastxTuning.openFrom"/> of their
-        /// height in <see cref="LastxTuning.openTime"/>, hold, then close and fade over <see cref="LastxTuning.closeAt"/>.
+        /// The cut opening at the hit, on the blade's own box so it lies on the blade's line. Back to front: a soft alpha
+        /// blended deep-violet glow (<see cref="LastxTuning.woundGlowPx"/> thick), an added violet spill
+        /// (<see cref="LastxTuning.woundSpillScale"/> of the body), an added violet body
+        /// (<see cref="LastxTuning.woundBodyPx"/>) and an added pale core line (<see cref="LastxTuning.woundCorePx"/>), all
+        /// at brightness 1. They open from <see cref="LastxTuning.openFrom"/> of their thickness in
+        /// <see cref="LastxTuning.openTime"/>, hold, then thin and fade to nothing over <see cref="LastxTuning.closeAt"/>.
+        /// Called twice per cut: <paramref name="light"/> false lays the alpha blended glow, true the added layers, so the
+        /// caller can lay every cut's glow before any cut's light and a crossing cut's glow never dims another's core.
         /// </summary>
-        public static void Open(CineShot s, LastxTuning u, int i, float miss)
+        public static void Open(CineShot s, LastxTuning u, int i, float miss, bool light)
         {
             var look = Look(u, i);
             var at = s.Boss + look.offset;
-            float len = Length(u, i, miss) * u.woundLength, tall = u.woundHeight + u.woundHeightGain * miss, ang = look.angle;
+            float len = Length(u, i, miss) * u.woundLength, tall = Tall(u, miss), ang = look.angle;
             float open0 = u.openStagger * i, ot = Mathf.Max(0.01f, u.openTime), from = u.openFrom; var close = u.closeAt;
-            void Layer(Sprite sp, Color col, float alpha, float grow)
+            void Layer(Sprite sp, Color col, float alpha, Material mat)
             {
-                var it = s.Own(s.S.Sprite(FxLayer.Impact, sp, at, new Vector2(len, tall), Fx.Hdr(col, 0), FxMat.Alpha(), 9f, (x, p) =>
+                var it = s.Own(s.S.Sprite(FxLayer.Impact, sp, at, new Vector2(len, tall), Fx.Hdr(col, 0), mat, 9f, (x, p) =>
                 {
                     float si = s.SinceImpact - open0;
                     if (si < 0) { x.img.color = Fx.Hdr(col, 0); return; }
                     float k = Ease.OutExpo(Ease.Win(si, 0, ot));
                     float c = Ease.InCubic(Ease.Win(si, close.x, close.y));
-                    float h = tall * (from + (1 - from) * k) * (1 + grow * k) * (1 - 0.75f * c);
+                    float h = tall * (from + (1 - from) * k) * (1 - 0.3f * c);
                     x.rt.sizeDelta = new Vector2(len * (0.9f + 0.1f * k), h);
-                    x.img.color = Fx.Hdr(col, alpha * Mathf.Min(1, si / 0.02f + 0.3f) * (1 - Ease.InQuad(Ease.Win(si, close.x + 0.04f, close.y))) * EndFade(s, u));
+                    x.img.color = Fx.Hdr(col, alpha * Mathf.Min(1, si / 0.02f + 0.3f) * (1 - Ease.InQuad(Ease.Win(si, close.x, close.y))) * EndFade(s, u));
                 }, 0, true));
                 if (it == null) return;
                 it.rt.localRotation = Quaternion.Euler(0, 0, ang);
                 it.rt.localScale = new Vector3(1, look.flip ? -1 : 1, 1);
             }
-            Layer(Crescent(Soft, GlowThick), u.woundGlow, u.woundGlowAlpha, 0.1f);
-            Layer(Crescent(Hard, BodyThick), u.woundBody, u.woundBodyAlpha, 0);
-            Layer(Crescent(Hard, CoreThick), u.woundCore, u.woundCoreAlpha, 0);
-        }
-
-        /// <summary>
-        /// Violet light shooting out of both sides of cut <paramref name="i"/>: tapered rays (the kit streak, alpha blended)
-        /// along the bulge's normals from points spread along the cut. Each ray is cut short so its tip stays between
-        /// <see cref="LastxTuning.lightBottom"/> and <see cref="LastxTuning.lightTop"/>.
-        /// </summary>
-        public static void Rays(CineShot s, LastxTuning u, int i, float miss)
-        {
-            var look = Look(u, i);
-            var at = s.Boss + look.offset;
-            float len = Length(u, i, miss) * u.woundLength, tall = u.woundHeight + u.woundHeightGain * miss;
-            int per = Mathf.Max(1, u.rayCount + Mathf.RoundToInt(u.rayCountGain * miss));
-            float open0 = u.openStagger * i, rin = Mathf.Max(0.01f, u.rayIn); var fade = u.rayFade;
-            var col = u.rayColour; float alpha = u.rayAlpha;
-            for (int side = 0; side < 2; side++)
-                for (int r = 0; r < per; r++)
-                {
-                    // spread along the middle 70% of the cut, where it is thick
-                    float uu = Mathf.Lerp(-0.7f, 0.7f, (r + 0.5f) / per) + Fx.Rand(-0.05f, 0.05f);
-                    var root = ArcPoint(at, look.angle, len, tall, look.flip, uu, out var n);
-                    if (side == 1) n = -n;
-                    n = (Vector2)(Quaternion.Euler(0, 0, Fx.Rand(-14, 14)) * n);
-                    float want = Fx.Rand(u.rayLength.x, u.rayLength.y) + u.rayLengthGain * miss;
-                    want *= 1 - 0.45f * Mathf.Abs(uu);
-                    float room = want;
-                    if (n.y > 0.01f) room = Mathf.Min(room, (u.lightTop - root.y) / n.y);
-                    if (n.y < -0.01f) room = Mathf.Min(room, (u.lightBottom - root.y) / n.y);
-                    float rl = Mathf.Max(0, room);
-                    if (rl < 40) continue;
-                    float w = u.rayWidth * Fx.Rand(0.75f, 1.1f), delay = open0 + Fx.Rand(0, 0.04f);
-                    var it = s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), root, new Vector2(1, w), Fx.Hdr(col, 0), FxMat.Alpha(), 9f, (x, p) =>
-                    {
-                        float si = s.SinceImpact - delay;
-                        if (si < 0) { x.img.color = Fx.Hdr(col, 0); return; }
-                        float k = Ease.OutCubic(Ease.Win(si, 0, rin));
-                        x.rt.sizeDelta = new Vector2(rl * k, w * (1 - 0.4f * Ease.Win(si, fade.x, fade.y)));
-                        x.img.color = Fx.Hdr(col, alpha * (1 - Ease.InQuad(Ease.Win(si + delay - open0, fade.x, fade.y))) * EndFade(s, u));
-                    }, 0, true));
-                    if (it == null) continue;
-                    it.rt.pivot = new Vector2(0, 0.5f);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(n.y, n.x) * Mathf.Rad2Deg);
-                }
+            if (!light) { Layer(Crescent(Soft, ThickOf(u.woundGlowPx, tall)), u.woundGlow, u.woundGlowAlpha, FxMat.Alpha()); return; }
+            Layer(Crescent(Soft, ThickOf(u.woundBodyPx * u.woundSpillScale, tall)), u.woundSpill, u.woundSpillAlpha, FxMat.Add(1f));
+            Layer(Crescent(Hard, ThickOf(u.woundBodyPx, tall)), u.woundBody, u.woundBodyAlpha, FxMat.Add(1f));
+            Layer(Crescent(Hard, ThickOf(u.woundCorePx, tall)), u.woundCore, u.woundCoreAlpha, FxMat.Add(1f));
         }
 
         // ------------------------------------------------------------------ boss and number

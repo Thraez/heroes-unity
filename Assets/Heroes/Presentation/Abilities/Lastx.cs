@@ -8,9 +8,11 @@ namespace Heroes.Presentation.Abilities
     /// lastx (Ione Duskward, Night Cut). Wind-up as storyboard section 4: fallen cards glow faintly, a blade glint gathers on
     /// her in the band. The payoff (pieces in <see cref="LastxSig"/>): as the band shuts the screen falls to dusk, violet
     /// over plum black, deeper the more the team is hurt. One long silver crescent is drawn across the boss (a second and a
-    /// third at other angles as the team loses health), then a beat where nothing moves but the blade's edge. At the hit
-    /// every cut opens with violet light: a glow, a violet body and a pale lilac seam, rays of light out of both sides, the
-    /// boss washed violet and dusk shards thrown along the cut. Bigger cuts and more of them the more health is lost. IF in
+    /// third at other angles as the team loses health), then a beat where nothing moves but a sheen running along the
+    /// blade. At the hit every cut opens with violet light: a soft deep-violet glow, an added violet spill and body and a
+    /// pale lilac core, thin enough that the boss shows through, the boss washed violet and dusk shards thrown along the
+    /// cut. The light is gone before the captions settle. Longer cuts and more of them (three at most) the more health is
+    /// lost. IF in
     /// plum and lilac, shake S4 to S6 and hit-stop H2 to H3 with <c>miss</c>; a small bonus chip shows what lost health added.
     /// </summary>
     public sealed class Lastx : AbilityFx
@@ -93,12 +95,12 @@ namespace Heroes.Presentation.Abilities
             s.S.Punch(at, u.punchMin + u.punchGain * miss);
             s.S.PostPulse(0.7f + 0.5f * miss);
 
-            // back to front: the plate (when there is one), the boss washed violet, the light of each cut, then the rays,
-            // and the dark patch under the big number last so the number keeps its contrast
+            // back to front: the plate (when there is one), the boss washed violet, every cut's soft glow, then every cut's
+            // added light, and the dark patch under the big number last so the number keeps its contrast
             LastxSig.Plate(s, u);
             LastxSig.BossLit(s, u);
-            for (int i = 0; i < cuts; i++) LastxSig.Open(s, u, i, miss);
-            for (int i = 0; i < cuts; i++) LastxSig.Rays(s, u, i, miss);
+            for (int i = 0; i < cuts; i++) LastxSig.Open(s, u, i, miss, false);
+            for (int i = 0; i < cuts; i++) LastxSig.Open(s, u, i, miss, true);
             LastxSig.Backing(s, u);
 
             // lilac sparks and dark dusk shards thrown both ways along the first cut
