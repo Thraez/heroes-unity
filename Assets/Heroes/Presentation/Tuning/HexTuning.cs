@@ -17,8 +17,8 @@ namespace Heroes.Presentation
         [Header("Positions")]
         [Tooltip("Where the doodle is drawn, in the band figure's local pixels.")] public Vector2 stub = new Vector2(-60, 200);
         [Tooltip("Throw start, canvas pixels from the card top, used only when the band has no figure.")] public Vector2 fromOffset = new Vector2(0, 20);
-        [Tooltip("Where the brand sits on the boss, as a share of the boss size from its body centre (x right, y up). Right of the big number, left of the small number column.")]
-        public Vector2 brandSpot = new Vector2(0.3f, -0.14f);
+        [Tooltip("Where the brand sits on the boss, as a share of the boss size from its body centre (x right, y up). On the chest: about canvas (590, 400) on the Colossus, well above the HUD lines under the boss and 250 px left of the small number column.")]
+        public Vector2 brandSpot = new Vector2(0.085f, 0.1f);
 
         [Header("Doodle on the band")]
         [Tooltip("Canvas pixels across.")] public float doodleSize = 300;
@@ -57,17 +57,19 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float throwGlowAlpha = 0.6f;
         [Tooltip("Sideways bow of the flight path, canvas pixels.")] public float arc = 140;
         [Tooltip("Spin in degrees per second.")] public float spin = 720f;
-        [Tooltip("A fading copy is left every this many frames.")] public int ghostEvery = 2;
-        [Range(0, 1)] public float ghostAlpha = 0.35f;
-        [Tooltip("Seconds a fading copy lasts.")] public float ghostLife = 0.14f;
-        [Tooltip("Chance per copy of a couple of dusk motes.")] [Range(0, 1)] public float trailDustChance = 0.6f;
+        [Tooltip("Colour of the light trail behind the flying crescent (additive, so keep it at brightness 1).")] public Color trailColour = new Color(0.69f, 0.486f, 1f);
+        [Tooltip("Canvas pixels across a trail stroke when it is laid down.")] public float trailWidth = 40;
+        [Tooltip("Canvas pixels across a trail stroke at the end of its life.")] public float trailTail = 8;
+        [Range(0, 1)] public float trailAlpha = 0.6f;
+        [Tooltip("Seconds a trail stroke lasts, real time.")] public float trailLife = 0.25f;
+        [Tooltip("Chance per frame of a couple of dusk motes.")] [Range(0, 1)] public float trailDustChance = 0.3f;
         public float trailDustSizeMin = 10;
         public float trailDustSizeMax = 18;
 
         [Header("Stamp")]
         public float punch = 0.7f;
         public float postPulse = 0.6f;
-        [Tooltip("Canvas pixels across the dark ink blot under the brand.")] public float inkSize = 420;
+        [Tooltip("Canvas pixels across the dark ink blot under the brand.")] public float inkSize = 320;
         [Range(0, 1)] public float inkAlpha = 0.65f;
         public float inkLife = 0.6f;
         public float stampGlowSize = 320;
@@ -77,12 +79,13 @@ namespace Heroes.Presentation
         [Tooltip("Small crescents knocked off the brand.")] public int shardCount = 7;
         public float shardSizeMin = 56;
         public float shardSizeMax = 84;
-        [Tooltip("Canvas pixels they fly out.")] public float shardDistMin = 170;
-        public float shardDistMax = 300;
+        [Tooltip("Canvas pixels they fly out.")] public float shardDistMin = 150;
+        public float shardDistMax = 230;
         [Tooltip("Degrees per second, either way.")] public float shardSpin = 540;
         public float shardLife = 0.5f;
-        [Tooltip("Canvas pixels they drop by the end of their life.")] public float shardFall = 160;
-        [Tooltip("Canvas pixels across the rune circle that snaps open at the stamp.")] public float runeSize = 300;
+        [Tooltip("Canvas pixels they drop by the end of their life.")] public float shardFall = 100;
+        [Tooltip("Canvas pixels across the rune circle that snaps open at the stamp.")] public float runeSize = 250;
+        [Tooltip("Canvas pixels across the rune circle at most, overshoot included (radius 140).")] public float runeMaxSize = 280;
         [Range(0, 1)] public float runeAlpha = 0.85f;
         public float runeLife = 0.6f;
         [Tooltip("Degrees per second the rune circles turn.")] public float runeTurn = 50f;
@@ -104,7 +107,7 @@ namespace Heroes.Presentation
         public float flashAlpha = 0.18f;
 
         [Header("Brand on the boss")]
-        [Tooltip("Canvas pixels across the crescent once it has settled.")] public float brandSize = 190;
+        [Tooltip("Canvas pixels across the crescent once it has settled.")] public float brandSize = 150;
         [Tooltip("Degrees.")] public float brandTilt = 20;
         [Tooltip("Size at the moment of the stamp, as a multiple of brandSize.")] public float stampFrom = 1.35f;
         [Tooltip("Seconds to snap down to size.")] public float stampTime = 0.12f;
@@ -124,8 +127,8 @@ namespace Heroes.Presentation
         [Header("Brand: moves left")]
         public int maxPips = 6;
         [Tooltip("Canvas pixels across a pip.")] public float pipSize = 18;
-        public float pipGap = 28;
-        [Tooltip("Pip row below the brand centre, as a share of brandSize.")] public float pipBelow = 0.62f;
+        [Tooltip("Canvas pixels from the brand centre to the pip arc; the lowest pip sits this far straight down.")] public float pipRadius = 112;
+        [Tooltip("Degrees between pips along the arc.")] public float pipStep = 15;
 
         [Header("Brand: pulse on a hit")]
         [Tooltip("Hits this soon after the stamp (seconds) do not pulse: the cutscene's own hit lands with the stamp.")] public float pulseIgnore = 0.3f;
@@ -133,8 +136,17 @@ namespace Heroes.Presentation
         [Tooltip("Share of size added at the top of a pulse.")] public float pulseScale = 0.25f;
         public float pulseGlowSize = 260;
         [Range(0, 1)] public float pulseGlowAlpha = 0.55f;
-        [Tooltip("Canvas pixels across the rune flash.")] public float pulseRuneSize = 280;
+        [Tooltip("Canvas pixels across the rune flash.")] public float pulseRuneSize = 240;
         [Range(0, 1)] public float pulseRuneAlpha = 0.85f;
         public int pulseDust = 8;
+
+        [Header("Brand: the rest of the hex readout")]
+        [Tooltip("Seconds after the stamp the boss stage's cracked glass lines start to fade (the brand is the readout).")] public float glassFadeFrom = 0f;
+        [Tooltip("Seconds they take to fade out.")] public float glassFadeTime = 0.2f;
+        [Tooltip("Colour of the x1.5 chips while the boss is hexed.")] public Color chipColour = new Color(0.878f, 0.784f, 1f);
+        [Tooltip("Font size the big hit's chip is raised to (its letters then stand about 56 px).")] public float chipBigSize = 76;
+        [Tooltip("Chips at this font size or more count as the big hit's chip.")] public float chipBigFrom = 50;
+        [Tooltip("TMP outline width of the chips (about 3 px on the big chip).")] [Range(0, 1)] public float chipOutline = 0.25f;
+        public Color chipOutlineColour = new Color(0.227f, 0.102f, 0.376f);
     }
 }
