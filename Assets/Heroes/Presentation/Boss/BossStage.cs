@@ -32,7 +32,18 @@ namespace Heroes.Presentation
         Beat beat; bool beatOn;
         static BossStage current;
         // mega ring
-        RectTransform megaRoot; Image breakRing; Image[] dots; TextMeshProUGUI megaName; bool megaWas;
+        RectTransform megaRoot, ringRoot, crackRoot; Image[] dots; TextMeshProUGUI megaName; bool megaWas;
+        LinePool ringTrack, ringFill, ringCore, crackDark, crackWhite;
+        float ringShown, megaOnAt, tickDt;
+        // the second bracket pass a mega draws 12 px outside the first, and the moves-left number on the chip star
+        Image[] corners2; TextMeshProUGUI chipNum;
+        Vector2 markerLast, markerHalf; float markerLastAt = -9;
+        // the boss's dark edge colour for the mega name stamp (heroes.html FXA_DK)
+        static readonly Dictionary<string, Color> StampEdge = new Dictionary<string, Color>
+        {
+            { "The Hollow Colossus", new Color32(0x17, 0x3a, 0x20, 255) }, { "The Rime Warden", new Color32(0x10, 0x26, 0x4a, 255) },
+            { "The Veil Tyrant", new Color32(0x4a, 0x34, 0x10, 255) }, { "The Cinder Swarm", new Color32(0x5a, 0x1a, 0x14, 255) },
+        };
 
         public BossStage(HeroesFx fx) { this.fx = fx; current = this; }
 
@@ -168,6 +179,32 @@ namespace Heroes.Presentation
             var b = Fx.Shards(Color.white, View != null ? View.pal.accent : Color.white).Count(16); b.radius = 300;
             Fx.Emit(FxLayer.Impact, fx.BossCentre, b);
             fx.Numbers.Stamp("BROKEN", fx.BossCentre, Color.white, 110, 1.0f);
+            DropBrackets();
+        }
+
+        // the marker's four corner pairs fall off the card after a break: dy = 630 t^2 + 50 t, dx = +-100 t (HTML values x 2.1)
+        void DropBrackets()
+        {
+            if (View == null || HeroesFx.Now - markerLastAt > 1f) return;
+            Vector2 at = markerLast, half = markerHalf;
+            var col = View.pal.accent;
+            for (int k = 0; k < 4; k++)
+            {
+                float sx = (k & 1) == 0 ? -1 : 1, sy = (k & 2) == 0 ? -1 : 1;
+                var corner = at + new Vector2(sx * half.x, sy * half.y);
+                for (int j = 0; j < 2; j++)
+                {
+                    bool horiz = j == 0; float arm = 46, th = 8;
+                    var off = horiz ? new Vector2(-sx * arm / 2, 0) : new Vector2(0, -sy * arm / 2);
+                    var start = corner + off; float dir = sx;
+                    S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Square), start, horiz ? new Vector2(arm, th) : new Vector2(th, arm), col, FxMat.Add(2f), 0.8f, (i, p) =>
+                    {
+                        float t = p * 0.8f;
+                        i.rt.anchoredPosition = start + new Vector2(dir * 100f * t, -(630f * t * t + 50f * t));
+                        i.img.color = Fx.Hdr(col, 1 - p);
+                    }, 0, true);
+                }
+            }
         }
 
         public void Fizz()
@@ -187,7 +224,7 @@ namespace Heroes.Presentation
         public void Tick(float dt)
         {
             if (View == null) return;
-            View.Tick(dt);
+            View.Tick(dt); tickDt = dt;
             var b = G.boss;
             bool live = !G.over && !InTransition && b.D == fx.shown.bossDef;
             if (beatOn && HeroesFx.Now >= beat.end) beatOn = false;
@@ -195,9 +232,10 @@ namespace Heroes.Presentation
             bool sweepy = b.Kind == "sweep" || b.Kind == "frost" || b.Kind == "drain" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");
             bool locked = b.Timer <= 1;
             View.Telegraph(b.Kind, tg, locked && live);
-            UpdateMarker(live && b.Kind != "piece", tg, sweepy, locked, b);
+            UpdateMarker(live && !(b.Kind == "mega" && b.Broken), tg, sweepy, locked, b);
             UpdateAim();
-            bool mega = live && b.Kind == "mega" && !b.Broken;
+            // the warning waits for the previous attack's beat to finish; a charge that is already running stays on
+            bool mega = live && b.Kind == "mega" && !b.Broken && (megaWas || !beatOn);
             float charge = mega ? Mathf.Clamp01(1f - (b.Timer - 1f) / Mathf.Max(1, b.D.Mega.T)) : 0;
             float cracks = mega && b.MegaNeed > 0 ? Mathf.Clamp01((float)(b.Mdmg / b.MegaNeed)) : 0;
             if (mega) View.MegaCharge(charge, cracks);
@@ -223,6 +261,13 @@ namespace Heroes.Presentation
                 var rt = (RectTransform)c.transform; rt.SetParent(marker, false);
                 cores[i] = c.GetComponent<Image>(); cores[i].material = FxMat.Add(2.5f); cores[i].raycastTarget = false;
             }
+            corners2 = new Image[8];
+            for (int i = 0; i < 8; i++)
+            {
+                var c = new GameObject("c2", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)c.transform; rt.SetParent(marker, false);
+                corners2[i] = c.GetComponent<Image>(); corners2[i].material = FxMat.Add(2f); corners2[i].raycastTarget = false;
+            }
             var bk = new GameObject("chipBack", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             ((RectTransform)bk.transform).SetParent(marker, false);
             chipBack = bk.GetComponent<Image>(); chipBack.sprite = FxTex.Get(FxShape.Square); chipBack.material = FxMat.Alpha(); chipBack.raycastTarget = false;
@@ -234,6 +279,11 @@ namespace Heroes.Presentation
             t.fontSize = 30; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold; t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap;
             DamageNumbers.Outline(t, 0.2f, Color.black);
             chip = t;
+            var nm = new GameObject("chipNum", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            nm.rectTransform.SetParent(marker, false); nm.rectTransform.sizeDelta = new Vector2(60, 40);
+            nm.fontSize = 26; nm.alignment = TextAlignmentOptions.Center; nm.fontStyle = FontStyles.Bold; nm.raycastTarget = false; nm.textWrappingMode = TextWrappingModes.NoWrap;
+            nm.color = new Color(0.08f, 0.05f, 0.1f, 1f);
+            chipNum = nm;
 
             var ar = new GameObject("Aim", typeof(RectTransform));
             aimRoot = (RectTransform)ar.transform; aimRoot.SetParent(S.Layer(FxLayer.BoardFx), false);
@@ -275,25 +325,29 @@ namespace Heroes.Presentation
             aimOn = false;
             // while a beat shows, the marker stays on that attack in Fire; otherwise it shows the next plan
             bool fire = beatOn && HeroesFx.Now < beat.end && beat.kind != "fizzle" && beat.kind != "piece" && !InTransition;
+            // a piece turn has no card chosen: only the kind chip shows, above the boss
+            bool pieceTurn = !fire && planOn && b.Kind == "piece";
             bool on = fire || planOn;
             int target = fire ? beat.target : tg;
             bool row = fire ? beat.sweep : sweepy;
-            marker.gameObject.SetActive(on && (row || (target >= 0 && target < 5)));
+            marker.gameObject.SetActive(on && (pieceTurn || row || (target >= 0 && target < 5)));
             if (!marker.gameObject.activeSelf) return;
+            bool isMega = fire ? beat.mega : b.Kind == "mega";
             string state = fire ? "fire" : locked ? "lock" : "watch";
             if (state != markState) { markState = state; markStateAt = HeroesFx.Now; }
             float el = HeroesFx.Now - markStateAt;
-            Vector2 c = row ? new Vector2(540, 325) : HeroesFx.Card(target);
+            Vector2 c = pieceTurn ? fx.BossCentre + new Vector2(0, 260) : row ? new Vector2(540, 325) : HeroesFx.Card(target);
             Vector2 half = row ? new Vector2(505, 245) : new Vector2(105, 245);
+            markerLast = c; markerHalf = half; markerLastAt = HeroesFx.Now;
             // Lock closes 6 px over 120 ms and pulses at 3 Hz; Fire snaps in over 80 ms (HTML fxDrawMarker)
             float inset = state == "watch" ? 0 : state == "lock" ? -6 * Mathf.Min(1, el / 0.12f) : -6 - 2 * Mathf.Min(1, el / 0.08f);
             float pulse = state == "lock" ? 1 + 0.03f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6) : 1;
-            marker.anchoredPosition = Vector2.Lerp(marker.anchoredPosition == Vector2.zero ? c : marker.anchoredPosition, c, 0.35f);
+            marker.anchoredPosition = pieceTurn ? c : Vector2.Lerp(marker.anchoredPosition == Vector2.zero ? c : marker.anchoredPosition, c, 0.35f);
             marker.localScale = Vector3.one * pulse;
             // alpha: Watch is dim, Lock and Fire full, and a Fire fades out after the hit
-            float a = state == "watch" ? 0.4f : 1f;
+            float a = state == "watch" && !pieceTurn ? 0.4f : 1f;
             if (fire && HeroesFx.Now > beat.hit) a *= Mathf.Clamp01(1 - (HeroesFx.Now - beat.hit) / Mathf.Max(0.05f, beat.end - beat.hit));
-            var col = Fx.Hdr(View.pal.accent, a);
+            var col = Fx.Hdr(View.pal.accent, pieceTurn ? 0 : a);
             float arm = 46, th = state == "watch" ? 5 : 8;
             for (int k = 0; k < 4; k++)
             {
@@ -307,37 +361,55 @@ namespace Heroes.Presentation
                 var ch = cores[k * 2].rectTransform; var cv = cores[k * 2 + 1].rectTransform;
                 ch.sizeDelta = new Vector2(arm, 2); ch.anchoredPosition = corner + hr;
                 cv.sizeDelta = new Vector2(2, arm); cv.anchoredPosition = corner + vr;
-                var wc = state == "watch" ? new Color(1, 1, 1, 0) : Fx.Hdr(Color.white, a);
+                var wc = state == "watch" || pieceTurn ? new Color(1, 1, 1, 0) : Fx.Hdr(Color.white, a);
                 cores[k * 2].color = wc; cores[k * 2 + 1].color = wc;
+                // a mega doubles the brackets: a second pass 12 px out
+                var corner2 = new Vector2(sx * (half.x + inset + 12), sy * (half.y + inset + 12));
+                var h2 = corners2[k * 2].rectTransform; var v2 = corners2[k * 2 + 1].rectTransform;
+                h2.sizeDelta = new Vector2(arm, th); h2.anchoredPosition = corner2 + hr;
+                v2.sizeDelta = new Vector2(th, arm); v2.anchoredPosition = corner2 + vr;
+                var c2 = isMega && !pieceTurn ? col : new Color(1, 1, 1, 0);
+                corners2[k * 2].color = c2; corners2[k * 2 + 1].color = c2;
             }
             string kindKey = fire ? beat.kind : b.Kind == "mega" ? "mega" : b.Kind;
-            string kind = fire ? (beat.mega ? b.D.Mega.Name : char.ToUpperInvariant(beat.kind[0]) + beat.kind.Substring(1))
+            string kind = pieceTurn ? PieceName(b.Pk) : fire ? (beat.mega ? b.D.Mega.Name : char.ToUpperInvariant(beat.kind[0]) + beat.kind.Substring(1))
                 : b.Kind == "mega" ? b.D.Mega.Name : char.ToUpperInvariant(b.Kind[0]) + b.Kind.Substring(1);
             chip.text = (state == "lock" ? "NEXT  " : "") + kind.ToUpperInvariant();
-            chip.color = state == "watch" ? new Color(1, 1, 1, 0.6f) : Color.Lerp(View.pal.accent, Color.white, 0.5f) * new Color(1, 1, 1, a);
+            bool dim = state == "watch" && !pieceTurn;
+            chip.color = dim ? new Color(1, 1, 1, 0.6f) : Color.Lerp(View.pal.accent, Color.white, 0.5f) * new Color(1, 1, 1, a);
             // under the card: above it sits the next-gem preview pill
-            var chipAt = new Vector2(0, -(half.y + 36));
+            var chipAt = pieceTurn ? Vector2.zero : new Vector2(0, -(half.y + 36));
             chip.rectTransform.anchoredPosition = chipAt + new Vector2(22, 0);
             float pw = Mathf.Min(900, chip.preferredWidth) + 78;
             chipBack.rectTransform.sizeDelta = new Vector2(pw, 50); chipBack.rectTransform.anchoredPosition = chipAt;
             chipBack.color = new Color(0.05f, 0.04f, 0.08f, 0.9f * a);
             chipIcon.sprite = IconFor(kindKey, out float fill);
+            chipIcon.rectTransform.sizeDelta = Vector2.one * (isMega && !fire && !pieceTurn ? 46 : 34);
             chipIcon.type = fill < 1 ? Image.Type.Filled : Image.Type.Simple;
             if (fill < 1) { chipIcon.fillMethod = Image.FillMethod.Radial360; chipIcon.fillOrigin = 2; chipIcon.fillAmount = fill; }
             chipIcon.rectTransform.localRotation = Quaternion.Euler(0, 0, fill < 1 ? fill * 180f : 0);
             chipIcon.rectTransform.anchoredPosition = chipAt + new Vector2(-pw / 2 + 28, 0);
-            chipIcon.color = Color.Lerp(View.pal.accent, Color.white, 0.3f) * new Color(1, 1, 1, state == "watch" ? 0.6f : a);
+            chipIcon.color = Color.Lerp(View.pal.accent, Color.white, 0.3f) * new Color(1, 1, 1, dim ? 0.6f : a);
+            // the moves left before the mega, dark on the star
+            bool num = isMega && !fire && !pieceTurn;
+            chipNum.gameObject.SetActive(num);
+            if (num) { chipNum.text = b.Timer.ToString(); chipNum.rectTransform.anchoredPosition = chipIcon.rectTransform.anchoredPosition; }
 
             // aim line: dashed at Lock, solid early in Fire; none for a row, a piece or a spike
             float fireAim = beatOn ? Mathf.Min(0.2f, 0.6f * Mathf.Max(0, beat.hit - beat.t0)) : 0;
             bool lineFire = fire && !row && HeroesFx.Now < beat.t0 + fireAim + 0.001f;
-            bool lineLock = !fire && state == "lock" && !row;
+            bool lineLock = !fire && state == "lock" && !row && !pieceTurn;
             if (lineFire || lineLock)
             {
                 aimOn = true; aimFire = lineFire; aimCol = lineFire ? Color.white : View.pal.accent;
                 aimA = lineFire ? 1 : 0.8f;
                 aimTo = c + new Vector2(0, half.y + 4);
             }
+        }
+
+        static string PieceName(string pk)
+        {
+            switch (pk) { case "spike": return "Spike"; case "shell": return "Shell"; case "eye": return "Eye"; case "lock": return "Lock"; default: return "Piece"; }
         }
 
         void UpdateAim()
@@ -362,15 +434,43 @@ namespace Heroes.Presentation
             }
         }
 
+        /// <summary>A pool of thin rotated bars used as line segments; lazily grown, the unused tail is hidden each frame.</summary>
+        sealed class LinePool
+        {
+            readonly List<Image> items = new List<Image>(); readonly RectTransform parent; readonly Material mat; int n;
+            public LinePool(RectTransform parent, Material mat) { this.parent = parent; this.mat = mat; }
+            public void Begin() { n = 0; }
+            public void Add(Vector2 p, Vector2 q, float w, Color col)
+            {
+                if (n == items.Count)
+                {
+                    var go = new GameObject("seg", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                    var rt = (RectTransform)go.transform; rt.SetParent(parent, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                    var im = go.GetComponent<Image>(); im.sprite = FxTex.Get(FxShape.Square); im.material = mat; im.raycastTarget = false;
+                    items.Add(im);
+                }
+                var it = items[n++]; it.gameObject.SetActive(true);
+                var d = q - p; float len = d.magnitude;
+                it.rectTransform.anchoredPosition = (p + q) * 0.5f;
+                it.rectTransform.sizeDelta = new Vector2(len + w * 0.5f, w);
+                it.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                it.color = col;
+            }
+            public void End() { for (int i = n; i < items.Count; i++) if (items[i].gameObject.activeSelf) items[i].gameObject.SetActive(false); }
+        }
+
+        // the charge ring: an ellipse of 610 x 430 px (heroes.html fxA_ring: rx 1.45, ry 1.02 cells), top first, clockwise
+        const float RingRx = 305, RingRy = 215, RingGap = 0.14f;
+        static Vector2 RingPt(float a) => new Vector2(Mathf.Cos(a) * RingRx, -Mathf.Sin(a) * RingRy);
+
         void BuildMega()
         {
             var go = new GameObject("MegaRing", typeof(RectTransform));
             megaRoot = (RectTransform)go.transform; megaRoot.SetParent(S.Layer(FxLayer.BoardFx), false);
             megaRoot.anchorMin = megaRoot.anchorMax = Vector2.zero; megaRoot.anchoredPosition = HeroesFx.BossHome;
-            var r = new GameObject("break", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            var rrt = (RectTransform)r.transform; rrt.SetParent(megaRoot, false); rrt.sizeDelta = Vector2.one * 600;
-            breakRing = r.GetComponent<Image>(); breakRing.sprite = FxTex.Get(FxShape.RingThin); breakRing.type = Image.Type.Filled;
-            breakRing.fillMethod = Image.FillMethod.Radial360; breakRing.fillOrigin = 2; breakRing.material = FxMat.Add(3f); breakRing.raycastTarget = false;
+            ringRoot = NewRoot("ring"); crackRoot = NewRoot("cracks");
+            ringTrack = new LinePool(ringRoot, FxMat.Add(2f)); ringFill = new LinePool(ringRoot, FxMat.Add(2.5f)); ringCore = new LinePool(ringRoot, FxMat.Add(3f));
+            crackDark = new LinePool(crackRoot, FxMat.Alpha()); crackWhite = new LinePool(crackRoot, FxMat.Alpha());
             dots = new Image[8];
             for (int i = 0; i < dots.Length; i++)
             {
@@ -385,25 +485,103 @@ namespace Heroes.Presentation
             megaRoot.gameObject.SetActive(false);
         }
 
+        RectTransform NewRoot(string name)
+        {
+            var g = new GameObject(name, typeof(RectTransform)); var rt = (RectTransform)g.transform; rt.SetParent(megaRoot, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.sizeDelta = Vector2.zero; return rt;
+        }
+
         void UpdateMega(bool on, float charge, float cracks, BossState b)
         {
             if (on && !megaWas)
-                fx.Numbers.Stamp(b.D.Mega.Name.ToUpperInvariant(), fx.BossCentre + new Vector2(0, 60), Color.Lerp(View.pal.accent, Color.white, 0.5f), 84, 1.2f, View.pal.outline);
+            {
+                megaOnAt = HeroesFx.Now; ringShown = 0;
+                // the stamp lands 0.12 s after the band's white pop, in the accent with the boss's dark edge
+                var name = b.D.Mega.Name.ToUpperInvariant(); var v = View;
+                var edge = StampEdge.TryGetValue(b.D.Name, out var ec) ? ec : v.pal.outline;
+                S.After(0.12f, () =>
+                {
+                    if (View != v || v == null) return;
+                    var it = fx.Numbers.Stamp(name, fx.BossCentre + new Vector2(0, 60), v.pal.accent, 84, 1.2f, edge);
+                    if (it != null && it.data is TMP_Text tt) tt.outlineWidth = 0.3f;
+                }, true);
+            }
             megaWas = on;
             megaRoot.gameObject.SetActive(on);
             if (!fx.Cine.Active) { bool warn = on && b.Timer <= 1; S.vignetteHold = warn ? 0.25f : 0; if (warn) S.vignetteColor = View.pal.accent * 0.5f; }
             if (!on) return;
-            int n = Mathf.Clamp(b.D.Mega.T, 1, dots.Length), lit = Mathf.Clamp(b.D.Mega.T - b.Timer + 1, 0, n);
+            int total = Mathf.Max(1, b.D.Mega.T);
+            float target = Mathf.Clamp(total - (b.Timer - 1), 0, total);
+            ringShown += (target - ringShown) * Mathf.Clamp01(tickDt / 0.16f);
+            if (Mathf.Abs(target - ringShown) < 0.01f) ringShown = target;
+            float reveal = Mathf.Clamp01((HeroesFx.Now - megaOnAt) / 0.3f);
+            var acc = View.pal.accent;
+            DrawRing(total, ringShown, reveal, acc);
+            DrawCracks(cracks);
+            int n = Mathf.Clamp(total, 1, dots.Length), lit = Mathf.Clamp(total - b.Timer + 1, 0, n);
             for (int i = 0; i < dots.Length; i++)
             {
                 dots[i].gameObject.SetActive(i < n);
-                float a = Mathf.PI / 2 + Mathf.PI * 2 * i / n;
-                dots[i].rectTransform.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 300;
+                // one dot at the middle of each segment, on the ellipse
+                float a = -Mathf.PI / 2 + Mathf.PI * 2 * (i + 0.5f) / n;
+                dots[i].rectTransform.anchoredPosition = RingPt(a);
                 dots[i].color = i < lit ? Fx.Hdr(View.pal.second, 1) : new Color(1, 1, 1, 0.25f);
             }
-            breakRing.fillAmount = cracks; breakRing.color = Fx.Hdr(Color.white, 0.9f);
             megaName.text = b.D.Mega.Name + "  <size=70%>in " + b.Timer + "</size>   <size=60%>BREAK " + Mathf.RoundToInt(cracks * 100) + "%</size>";
             megaName.color = Color.Lerp(View.pal.accent, Color.white, 0.4f);
+        }
+
+        // one arc segment per move: a dim track, then the filled part in the accent with a white core
+        void DrawRing(int total, float fill, float reveal, Color acc)
+        {
+            ringTrack.Begin(); ringFill.Begin(); ringCore.Begin();
+            float per = Mathf.PI * 2 / total;
+            for (int i = 0; i < total; i++)
+            {
+                if (i * per / (Mathf.PI * 2) > reveal) continue;
+                float a0 = -Mathf.PI / 2 + i * per + RingGap / 2, a1 = a0 + per - RingGap, f = Mathf.Clamp01(fill - i);
+                Arc(ringTrack, a0, a1, 4, Fx.Hdr(acc, 0.4f));
+                if (f > 0)
+                {
+                    float am = a0 + (a1 - a0) * f;
+                    Arc(ringFill, a0, am, 10, Fx.Hdr(acc, 1f));
+                    Arc(ringCore, a0, am, 4, Fx.Hdr(Color.white, 0.6f));
+                }
+            }
+            ringTrack.End(); ringFill.End(); ringCore.End();
+        }
+
+        static void Arc(LinePool pool, float a0, float a1, float w, Color col)
+        {
+            int steps = Mathf.Max(1, Mathf.CeilToInt((a1 - a0) / 0.1f));
+            var prev = RingPt(a0);
+            for (int k = 1; k <= steps; k++) { var q = RingPt(Mathf.Lerp(a0, a1, (float)k / steps)); pool.Add(prev, q, w, col); prev = q; }
+        }
+
+        // five cracks run inward from the ring; their length is the break damage so far (heroes.html fxA_ring)
+        static readonly float[] CrackAng = { -1.25f, 0.25f, 1.45f, 2.55f, 3.85f };
+        void DrawCracks(float crack)
+        {
+            crackDark.Begin(); crackWhite.Begin();
+            if (crack > 0.02f)
+            {
+                for (int i = 0; i < CrackAng.Length; i++)
+                {
+                    float a = CrackAng[i], len = crack * 130f * (i % 2 == 1 ? 0.8f : 1f);
+                    float nx = -Mathf.Cos(a), ny = -Mathf.Sin(a), tx = -ny, ty = nx;   // inward, in HTML screen axes (y down)
+                    var start = new Vector2(Mathf.Cos(a) * RingRx, Mathf.Sin(a) * RingRy);
+                    var prev = start;
+                    for (int k = 1; k <= 5; k++)
+                    {
+                        float u = k / 5f, j = ((k * 7 + i * 3) % 5 - 2) * 5f;
+                        var q = start + new Vector2(nx * len * u + tx * j, ny * len * u + ty * j);
+                        crackDark.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), 8, new Color(0.1f, 0.07f, 0.13f, 1f));
+                        crackWhite.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), 3, Color.white);
+                        prev = q;
+                    }
+                }
+            }
+            crackDark.End(); crackWhite.End();
         }
     }
 }
