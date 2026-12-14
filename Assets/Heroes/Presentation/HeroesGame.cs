@@ -91,7 +91,8 @@ namespace Heroes.Presentation
             if (o.Seed == 0) o.Seed = Random.Range(1, int.MaxValue);
             g = Rules.NewGame(o);
             if (Fx != null) Fx.Clear();
-            selected = -1; bannerT = 0;
+            selected = -1; bannerT = 0; bossLastHp = -1; bossHitAge = 99f; bossShakeAge = 99f;
+            foreach (var hh in heroHud) if (hh != null) { hh.pulseAt = -1; hh.wasReady = false; hh.hitAge = 99f; }
             foreach (var f in floaters) Destroy(f.t.gameObject);
             floaters.Clear();
             foreach (var h in heroes) { h.hurtT = 0; h.lastHp = -1; }
@@ -151,6 +152,7 @@ namespace Heroes.Presentation
 
         void Tick(float dt)
         {
+            hudClock += dt; offerAge += dt; bossHitAge += dt; bossShakeAge += dt;
             if (bannerT > 0) bannerT -= dt;
             foreach (var c in cells) if (c.flashT > 0) c.flashT -= dt;
             foreach (var h in heroes) if (h.hurtT > 0) h.hurtT -= dt;
@@ -179,6 +181,48 @@ namespace Heroes.Presentation
             return char.ToUpperInvariant(k[0]) + k.Substring(1);
         }
 
+        // ---------------------------------------------------------------- part 9: boss bar on hits
+
+        RectTransform bossBarRoot; Vector2 bossBarRest, bossTextRest; Image bossFlash, bossGhostFill;
+        double bossLastHp = -1; float bossHitAge = 99f, bossShakeAge = 99f, bossShakeAmp, bossFlashA;
+        float offerAge = 99f;
+
+        /// <summary>
+        /// A drop in the shown boss health flashes the bar white. A big one (a share of max past bossShakeMinShare) also
+        /// shakes the bar with its name and numbers and punches the text. The lagging bar fades from white to a pale gold
+        /// as it drains. Local to the bar: no screen shake, and still under Reduced motion apart from the flash.
+        /// </summary>
+        void BossBarFeel(bool same, double hp, double max)
+        {
+            var gt = Tuning<HeroesGameTuning>.I;
+            if (same && bossLastHp >= 0 && hp < bossLastHp - 0.5 && max > 0)
+            {
+                float share = (float)((bossLastHp - hp) / max);
+                bossHitAge = 0;
+                if (share >= gt.bossShakeMinShare)
+                {
+                    bossShakeAge = 0; bossFlashA = gt.bossFlashAlpha.x;
+                    bossShakeAmp = Mathf.Lerp(gt.bossShakeAmp.x, gt.bossShakeAmp.y, Mathf.InverseLerp(gt.bossShakeMinShare, gt.bossShakeFullShare, share));
+                }
+                else bossFlashA = bossShakeAge < gt.bossFlashTime ? Mathf.Max(bossFlashA, gt.bossFlashAlpha.y) : gt.bossFlashAlpha.y;   // a small drop never dims a big flash still playing
+            }
+            bossLastHp = same ? hp : -1;
+            float fq = bossHitAge / Mathf.Max(0.01f, gt.bossFlashTime);
+            bossFlash.color = new Color(1, 1, 1, fq < 1 ? bossFlashA * (1f - fq) : 0f);
+            bossGhostFill.color = Color.Lerp(gt.bossBarGhost, gt.bossGhostDrain, Mathf.Clamp01(bossHitAge / Mathf.Max(0.01f, gt.bossGhostTintTime)));
+            float sq = bossShakeAge / Mathf.Max(0.01f, gt.bossShakeTime);
+            Vector2 off = Vector2.zero; float punch = 1f;
+            if (sq < 1 && !ReducedMotion)
+            {
+                float d = (1f - sq) * (1f - sq), w = 2f * Mathf.PI * gt.bossShakeHz * bossShakeAge;
+                off = new Vector2(Mathf.Sin(w), 0.45f * Mathf.Cos(w * 1.37f)) * bossShakeAmp * d;
+                punch = 1f + gt.bossTextPunch * Mathf.Sin(Mathf.PI * Mathf.Clamp01(sq * 2.5f));
+            }
+            bossBarRoot.anchoredPosition = bossBarRest + off;
+            bossHpText.rectTransform.anchoredPosition = bossTextRest + off;
+            bossHpText.rectTransform.localScale = new Vector3(punch, punch, 1);
+        }
+
         // ---------------------------------------------------------------- redraw from state
 
         void Refresh()
@@ -189,6 +233,7 @@ namespace Heroes.Presentation
             HudBegin();
             double max = sh.bossMax > 0 ? sh.bossMax : b.Max;
             bossBar.Set(sh.bossHp / max); bossGhost.Set(sh.bossGhost / max);
+            BossBarFeel(same, sh.bossHp, max);
             // HTML 2160: the name and the numbers sit inside the bar
             bossHpText.text = "<b>" + def.Name + "</b>   " + Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)) + " / " + Mathf.RoundToInt((float)max);
             HudBoss(same, sh);
@@ -200,8 +245,15 @@ namespace Heroes.Presentation
             for (int i = 0; i < N; i++) RefreshHero(i);
 
             bool offer = g.offer != null;
-            if (offer && !offerPanel.gameObject.activeSelf) offerOpenAt = Time.unscaledTime;   // HTML boostOpenAt
+            if (offer && !offerPanel.gameObject.activeSelf) { offerOpenAt = Time.unscaledTime; offerAge = 0; }   // HTML boostOpenAt
             offerPanel.gameObject.SetActive(offer);
+            if (offer)
+            {
+                // part 9: the offer pops in from a little smaller (taps are still ignored for the first 0.5 s, as before)
+                var ht = Tuning<HeroesGameHudTuning>.I;
+                float op = ReducedMotion ? 1f : Mathf.LerpUnclamped(ht.offerPopFrom, 1f, Ease.OutBack(offerAge / Mathf.Max(0.01f, ht.offerPopTime)));
+                offerPanel.localScale = new Vector3(op, op, 1);
+            }
             if (offer) offerWhy.text = g.offerWhy;
             if (offer)
                 for (int i = 0; i < 2; i++)
@@ -271,7 +323,7 @@ namespace Heroes.Presentation
             v.name.text = ShortNames() ? ShortName(h.Name) : h.Name;
             v.hpBar.Set(hpShown / h.Max); v.ghostBar.Set(sh.ghost[i] / h.Max);
             // a drop in the shown health (so it lands with the boss beat) flashes the number red for HeroesFeel.hurtFlashTime
-            if (v.lastHp >= 0 && hpShown < v.lastHp - 0.5) { v.hurtT = feel.hurtFlashTime; v.bigHit = v.lastHp - hpShown >= 0.2 * h.Max; }
+            if (v.lastHp >= 0 && hpShown < v.lastHp - 0.5) { v.hurtT = feel.hurtFlashTime; v.bigHit = v.lastHp - hpShown >= 0.2 * h.Max; HudHeroHit(i); }
             v.lastHp = hpShown;
             float hf = feel.hurtFlashTime > 0 ? Mathf.Clamp01(v.hurtT / feel.hurtFlashTime) : 0f;
             v.hp.color = Color.Lerp(Color.white, gt.hpLabelHurt, hf);
@@ -344,8 +396,14 @@ namespace Heroes.Presentation
             var fill = MakeBar(bar.fill.parent, "Fill2", 0, 0, BossBarW, gt.bossBarHeight, new Color(0, 0, 0, 0), gt.bossBarFill);
             fill.fill.parent.GetComponent<Image>().enabled = false;
             bossBar = fill;
+            bossBarRoot = bar.fill.parent as RectTransform; bossBarRest = bossBarRoot.anchoredPosition;
+            bossGhostFill = bar.fill.GetComponent<Image>();
+            bossFlash = Box(bossBarRoot, "HitFlash", 0, 0, 0, 0, new Color(1, 1, 1, 0)).GetComponent<Image>(); bossFlash.raycastTarget = false;
+            var bfr = bossFlash.rectTransform; bfr.anchorMin = Vector2.zero; bfr.anchorMax = Vector2.one; bfr.offsetMin = bfr.offsetMax = Vector2.zero;
             bossHpText = MakeText(play, "BossHpText", gt.bossBarPos.x, gt.bossBarPos.y, BossBarW, gt.bossBarHeight, gt.bossHpFont, TextAlignmentOptions.Center, Color.white);
             bossHpText.enableAutoSizing = true; bossHpText.fontSizeMin = gt.bossHpFontMin; bossHpText.fontSizeMax = gt.bossHpFont;
+            bossTextRest = bossHpText.rectTransform.anchoredPosition; bossHpText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            bossTextRest += new Vector2(BossBarW * 0.5f, gt.bossBarHeight * 0.5f); bossHpText.rectTransform.anchoredPosition = bossTextRest;
             HudBuildBoss();
         }
 
@@ -424,6 +482,7 @@ namespace Heroes.Presentation
         {
             var gt = Tuning<HeroesGameTuning>.I;
             offerPanel = Box(play, "Offer", 40, 780, 1000, 640, gt.offerPanel);
+            offerPanel.pivot = new Vector2(0.5f, 0.5f); offerPanel.anchoredPosition = new Vector2(40 + 500, 780 + 320);   // centre pivot so the pop grows from the middle
             var t = MakeText(offerPanel, "Title", 0, 560, 1000, 80, 52, TextAlignmentOptions.Center, Color.white); t.text = "Boost: pick one";
             offerWhy = MakeText(offerPanel, "Why", 40, 470, 920, 60, 34, TextAlignmentOptions.Center, gt.offerWhyColour);
             for (int i = 0; i < 2; i++)
@@ -431,6 +490,7 @@ namespace Heroes.Presentation
                 int idx = i; float ignoreFor = gt.offerIgnoreSeconds;
                 var bt = Box(offerPanel, "Opt" + i, 60 + i * 480, 80, 440, 420, gt.offerButton);
                 var btn = bt.gameObject.AddComponent<Button>(); btn.targetGraphic = bt.GetComponent<Image>();
+                bt.pivot = new Vector2(0.5f, 0.5f); bt.anchoredPosition += new Vector2(220, 210); UiPress.On(btn);   // centre pivot so the press sinks in place
                 btn.onClick.AddListener(() => { if (g != null && g.offer != null && Time.unscaledTime - offerOpenAt >= ignoreFor) Rules.PickBoost(g, idx); });   // HTML: clicks inside 500 ms of opening are ignored
                 offerLabels[i] = MakeText(bt, "L", 20, 20, 400, 380, gt.offerLabelFont, TextAlignmentOptions.Center, Color.white);
                 offerLabels[i].textWrappingMode = TextWrappingModes.Normal; offerLabels[i].raycastTarget = false;
@@ -446,6 +506,7 @@ namespace Heroes.Presentation
             var bt = Box(endPanel, "Restart", 200, 80, 400, 150, gt.restartButton);
             var btn = bt.gameObject.AddComponent<Button>(); btn.targetGraphic = bt.GetComponent<Image>();
             btn.onClick.AddListener(StartGame);
+            bt.pivot = new Vector2(0.5f, 0.5f); bt.anchoredPosition += new Vector2(200, 75); UiPress.On(btn);
             var l = MakeText(bt, "L", 0, 0, 400, 150, gt.restartFont, TextAlignmentOptions.Center, Color.white); l.text = "Restart"; l.raycastTarget = false;
             endPanel.gameObject.SetActive(false);
         }

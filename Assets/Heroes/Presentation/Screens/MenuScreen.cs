@@ -22,7 +22,22 @@ namespace Heroes.Presentation
         public abstract void Build(RectTransform frame);
         protected virtual void OnShow() { }
 
-        public void Show() { Root.gameObject.SetActive(true); Root.SetAsLastSibling(); OnShow(); }
+        /// <summary>Opens the screen. A screen that was closed comes in with the entrance (fade, rise, grow); one already open only redraws.</summary>
+        public void Show()
+        {
+            bool was = Root.gameObject.activeSelf;
+            Root.gameObject.SetActive(true); Root.SetAsLastSibling(); OnShow();
+            if (was) return;
+            var e = Root.GetComponent<UiEnter>();
+            if (e == null)
+            {
+                e = Root.gameObject.AddComponent<UiEnter>(); e.panel = Card;
+                e.group = Root.GetComponent<CanvasGroup>(); if (e.group == null) e.group = Root.gameObject.AddComponent<CanvasGroup>();
+            }
+            if (MenuMotion.Plays) e.Play(MenuMotion.Reduced); else e.Finish();
+        }
+
+        /// <summary>Closes at once (AnyMenuOpen and the pause button read activeSelf right after).</summary>
         public void Hide() { if (Root != null) Root.gameObject.SetActive(false); }
 
         /// <summary>Make the dim root and the panel. tall: a fixed-height panel that holds a scroll area; otherwise the panel grows to fit.</summary>

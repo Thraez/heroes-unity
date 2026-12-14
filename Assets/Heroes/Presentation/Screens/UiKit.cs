@@ -20,6 +20,124 @@ namespace Heroes.Presentation
         }
     }
 
+    /// <summary>
+    /// Whether menu motion plays: screen entrances, the results count-up and star pops, switch knobs that slide. It is off
+    /// while PlayMode tests drive the app (HeroesApp.AutoOpen off), because the menu screenshots are taken 3 frames after a
+    /// screen opens and must show the finished screen. A capture test that wants the motion sets ForceInTests and clears it
+    /// after. With motion off every screen lands at once on its rest state. Button presses are not gated: they only move
+    /// while a pointer is down and rest at scale 1.
+    /// </summary>
+    public static class MenuMotion
+    {
+        /// <summary>Set by a capture test to see the motion while HeroesApp.AutoOpen is off.</summary>
+        public static bool ForceInTests;
+        public static bool Plays => HeroesApp.AutoOpen || ForceInTests;
+        /// <summary>The Reduced motion setting: fades stay, slides, scale pops and shakes go.</summary>
+        public static bool Reduced => SettingsStore.I.GetBool(HeroesSettings.ReducedMotion);
+        /// <summary>Frame step for menu motion. Time.deltaTime, so a capture test at a fixed 60 fps sees N frames as N/60 s.</summary>
+        public static float Dt => Mathf.Min(Time.deltaTime, 0.05f);
+    }
+
+    /// <summary>Calls tick with the frame step every frame while its GameObject is active. Menus are plain classes, so they borrow this for timelines.</summary>
+    public sealed class UiTicker : MonoBehaviour
+    {
+        public Action<float> tick;
+        void Update() { tick?.Invoke(MenuMotion.Dt); }
+    }
+
+    /// <summary>A button that sinks while held and springs back past its size on release. Rests at scale 1, so a still menu is unchanged.</summary>
+    public sealed class UiPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    {
+        public Selectable target;
+        // stays enabled (uGUI sends pointer events only to enabled components); live says whether Update has work
+        bool down, live; float s = 1, v;
+        /// <summary>Current scale, for tests.</summary>
+        public float Scale => s;
+
+        public void OnPointerDown(PointerEventData e) { if (target != null && !target.IsInteractable()) return; down = true; live = true; }
+        public void OnPointerUp(PointerEventData e) { down = false; }
+        public void OnPointerExit(PointerEventData e) { down = false; }
+
+        void Update()
+        {
+            if (!live) return;
+            var k = Tuning<UiKitTuning>.I; float dt = MenuMotion.Dt;
+            float goal = down ? k.pressScale : 1f;
+            // a damped spring: quick to sink, and a small overshoot on the way back
+            v += (k.pressSpring * (goal - s) - k.pressDamping * v) * dt;
+            s += v * dt;
+            if (!down && Mathf.Abs(s - 1f) < 0.002f && Mathf.Abs(v) < 0.02f) { Rest(); return; }
+            transform.localScale = new Vector3(s, s, 1);
+        }
+
+        void Rest() { s = 1; v = 0; live = false; transform.localScale = Vector3.one; }
+        void OnDisable() { down = false; Rest(); }
+
+        /// <summary>Add the press motion to a button's rect.</summary>
+        public static UiPress On(Selectable sel)
+        {
+            var p = sel.gameObject.GetComponent<UiPress>(); if (p == null) p = sel.gameObject.AddComponent<UiPress>();
+            p.target = sel; return p;
+        }
+    }
+
+    /// <summary>A screen entrance: the root (scrim and all) fades in while the panel rises and grows into place. Hide stays instant.</summary>
+    public sealed class UiEnter : MonoBehaviour
+    {
+        public CanvasGroup group; public RectTransform panel;
+        Vector2 rest; bool restSet, reduced; float t = -1;
+        public bool Running => t >= 0;
+
+        public void Play(bool reducedMotion)
+        {
+            if (!restSet) { rest = panel.anchoredPosition; restSet = true; }
+            reduced = reducedMotion; t = 0; enabled = true; Apply(0);
+        }
+
+        public void Finish()
+        {
+            if (!restSet && panel != null) { rest = panel.anchoredPosition; restSet = true; }
+            t = -1; enabled = false;
+            if (group != null) group.alpha = 1;
+            if (panel != null) { panel.anchoredPosition = rest; panel.localScale = Vector3.one; }
+        }
+
+        void Update()
+        {
+            if (t < 0) { enabled = false; return; }
+            t += MenuMotion.Dt;
+            float d = Mathf.Max(0.01f, Tuning<UiKitTuning>.I.enterTime);
+            if (t >= d) { Finish(); return; }
+            Apply(t / d);
+        }
+
+        void Apply(float p)
+        {
+            var k = Tuning<UiKitTuning>.I;
+            group.alpha = Heroes.VFX.Ease.OutCubic(p / Mathf.Max(0.01f, k.enterFadeShare));
+            if (reduced) { panel.anchoredPosition = rest; panel.localScale = Vector3.one; return; }
+            panel.anchoredPosition = rest + new Vector2(0, -k.enterRise * (1 - Heroes.VFX.Ease.OutCubic(p)));
+            float sc = Mathf.LerpUnclamped(k.enterScale, 1f, Heroes.VFX.Ease.OutBack(p, k.enterOvershoot));
+            panel.localScale = new Vector3(sc, sc, 1);
+        }
+
+        void OnDisable() { if (t >= 0) Finish(); }
+    }
+
+    /// <summary>Moves a rect to a goal position with an easing step each frame, then stops. Used by the switch knob.</summary>
+    public sealed class UiSlide : MonoBehaviour
+    {
+        public Vector2 goal;
+        void Update()
+        {
+            var rt = (RectTransform)transform;
+            float a = 1f - Mathf.Exp(-Tuning<UiKitTuning>.I.knobSpeed * MenuMotion.Dt);
+            rt.anchoredPosition = Vector2.Lerp(rt.anchoredPosition, goal, a);
+            if ((rt.anchoredPosition - goal).sqrMagnitude < 0.25f) { rt.anchoredPosition = goal; enabled = false; }
+        }
+        void OnDisable() { ((RectTransform)transform).anchoredPosition = goal; }
+    }
+
     /// <summary>A button made by UiKit: border, fill, label.</summary>
     public sealed class UiButton
     {
@@ -37,9 +155,17 @@ namespace Heroes.Presentation
         public UiSwitch(UiTheme theme) { t = theme; }
         public void Set(bool on)
         {
+            bool changed = On != on;
             On = on; track.color = on ? t.toggleOn : t.toggleOff;
             float pad = 8, kw = knob.sizeDelta.x;
-            knob.anchoredPosition = new Vector2(on ? t.toggleSize.x - kw - pad : pad, 0);
+            var goal = new Vector2(on ? t.toggleSize.x - kw - pad : pad, 0);
+            // a tap on a shown switch slides the knob over; a hidden one, or menus without motion, snap
+            var sl = knob.GetComponent<UiSlide>(); if (sl == null) sl = knob.gameObject.AddComponent<UiSlide>();
+            sl.goal = goal;
+            // a refresh with the same value (the store redraws the rows the frame after a tap) leaves a running slide alone
+            if (!changed && sl.enabled && knob.gameObject.activeInHierarchy) return;
+            if (changed && MenuMotion.Plays && !MenuMotion.Reduced && knob.gameObject.activeInHierarchy) sl.enabled = true;
+            else { sl.enabled = false; knob.anchoredPosition = goal; }
         }
     }
 
@@ -220,6 +346,52 @@ namespace Heroes.Presentation
             return box;
         }
 
+        // ---- drawn stars (results), so no font needs the star glyph ----
+        static Sprite starFull, starHollow;
+
+        /// <summary>A five-point star drawn into a 128 px sprite, white in alpha. hollow: only an outline band, inner star at 62%.</summary>
+        public static Sprite Star(bool hollow)
+        {
+            if (!hollow && starFull != null) return starFull;
+            if (hollow && starHollow != null) return starHollow;
+            const int S = 128;
+            var outer = StarPoints(0.48f, 0.2f); var inner = StarPoints(0.48f * 0.62f, 0.2f * 0.62f);
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    int hit = 0;
+                    for (int sy = 0; sy < 4; sy++)
+                        for (int sx = 0; sx < 4; sx++)
+                        {
+                            float fx = (x + (sx + 0.5f) / 4f) / S, fy = (y + (sy + 0.5f) / 4f) / S;
+                            if (InPoly(outer, fx, fy) && !(hollow && InPoly(inner, fx, fy))) hit++;
+                        }
+                    px[y * S + x] = new Color32(255, 255, 255, (byte)Mathf.Min(255, hit * 16));
+                }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            var s = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
+            s.hideFlags = HideFlags.DontSave;
+            if (hollow) starHollow = s; else starFull = s;
+            return s;
+        }
+
+        static Vector2[] StarPoints(float ro, float ri)
+        {
+            var p = new Vector2[10];
+            for (int i = 0; i < 10; i++) { float a = Mathf.PI / 2 + i * Mathf.PI / 5, r = i % 2 == 0 ? ro : ri; p[i] = new Vector2(0.5f + r * Mathf.Cos(a), 0.47f + r * Mathf.Sin(a)); }
+            return p;
+        }
+
+        static bool InPoly(Vector2[] p, float x, float y)
+        {
+            bool inside = false;
+            for (int i = 0, j = p.Length - 1; i < p.Length; j = i++)
+                if ((p[i].y > y) != (p[j].y > y) && x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) inside = !inside;
+            return inside;
+        }
+
         // ---- text ----
         public static TextMeshProUGUI Text(Transform parent, string s, float size, Color c, TextAlignmentOptions align = TextAlignmentOptions.TopLeft, FontStyles style = FontStyles.Normal)
         {
@@ -242,6 +414,7 @@ namespace Heroes.Presentation
             b.button = rt.gameObject.AddComponent<Button>(); b.button.targetGraphic = b.fill;
             var cb = b.button.colors; cb.normalColor = Color.white; var uk = Tuning<UiKitTuning>.I; cb.highlightedColor = uk.buttonHighlight; cb.pressedColor = uk.buttonPressed; cb.disabledColor = uk.buttonDisabled; cb.fadeDuration = uk.buttonFade;
             b.button.colors = cb;
+            UiPress.On(b.button);
             b.label = Text(rt, label, fontSize > 0 ? fontSize : t.fontButton, t.text, align, go ? FontStyles.Bold : FontStyles.Normal);
             if (click != null) b.button.onClick.AddListener(() => click());
             return b;
@@ -296,6 +469,7 @@ namespace Heroes.Presentation
             var fill = r.rt.GetChild(0).GetComponent<Image>();
             r.button = r.rt.gameObject.AddComponent<Button>(); r.button.targetGraphic = fill;
             var cb = r.button.colors; var uk = Tuning<UiKitTuning>.I; cb.highlightedColor = uk.buttonHighlight; cb.pressedColor = uk.toggleRowPressed; cb.disabledColor = Color.white; r.button.colors = cb;
+            UiPress.On(r.button);
             r.button.onClick.AddListener(() => { bool nv = !sw.On; sw.Set(nv); r.onChange?.Invoke(nv); });
             return r;
         }

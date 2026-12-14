@@ -137,6 +137,7 @@ namespace Heroes.Presentation
             UiKit.Le(rt.gameObject, minH: T.rowHeight, flexW: 1);
             var btn = rt.gameObject.AddComponent<Button>(); btn.targetGraphic = fill;
             var cb = btn.colors; cb.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f); cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f); btn.colors = cb;
+            UiPress.On(btn);
             int cc = c, ii = i;
             btn.onClick.AddListener(() => { Inspect(cc, ii); app.TapHero(cc, ii); });
 

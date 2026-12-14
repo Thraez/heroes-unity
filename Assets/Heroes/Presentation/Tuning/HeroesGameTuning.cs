@@ -79,5 +79,17 @@ namespace Heroes.Presentation
         public float endTitleFont = 96;
         public Color restartButton = new Color(0.25f, 0.5f, 0.3f);
         public float restartFont = 56;
+
+        [Header("Boss health bar on hits (part 9)")]
+        [Range(0, 1), Tooltip("Share of the boss's max health one drop must take to shake the bar.")] public float bossShakeMinShare = 0.03f;
+        [Range(0, 1), Tooltip("Share at which the shake reaches its largest size.")] public float bossShakeFullShare = 0.15f;
+        [Tooltip("Canvas pixels of the shake at the smallest and at the largest big hit.")] public Vector2 bossShakeAmp = new Vector2(10, 30);
+        [Tooltip("Seconds the shake lasts.")] public float bossShakeTime = 0.42f;
+        [Tooltip("Shakes per second.")] public float bossShakeHz = 22f;
+        [Tooltip("Scale bump of the name and numbers on a big hit.")] public float bossTextPunch = 0.16f;
+        [Tooltip("Seconds the white flash over the bar lasts.")] public float bossFlashTime = 0.2f;
+        [Tooltip("Flash alpha for a big hit and for any smaller drop, 0 to 1.")] public Vector2 bossFlashAlpha = new Vector2(0.8f, 0.3f);
+        [Tooltip("The boss's lagging bar colour as it drains (the ghost starts at the ghost colour above).")] public Color bossGhostDrain = new Color(1f, 0.88f, 0.6f, 0.85f);
+        [Tooltip("Seconds the boss's lagging bar takes to reach the drain colour.")] public float bossGhostTintTime = 0.45f;
     }
 }

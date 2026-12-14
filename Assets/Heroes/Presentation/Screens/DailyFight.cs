@@ -94,16 +94,27 @@ namespace Heroes.Presentation
             return sb.ToString();
         }
 
-        /// <summary>The stat block under the results header (rich text), as heroes.html showRecords writes it.</summary>
-        public static string Stats(Game g, UiTheme t, BestUpdate u, IList<string> feats, IList<string> fresh)
+        /// <summary>" (2 contracts, +50%)" after the score when contracts were on, else empty.</summary>
+        public static string ContractNote(Game g)
+        {
+            return g.nCon > 0 ? " (" + g.nCon + (g.nCon > 1 ? " contracts" : " contract") + ", +" + 25 * g.nCon + "%)" : "";
+        }
+
+        /// <summary>"2 of 3": stars as words, since the results draw the stars themselves and the default font lacks the glyph.</summary>
+        public static string StarWords(int n) { return Math.Max(0, n) + " of 3"; }
+
+        /// <summary>
+        /// The stat block under the results header (rich text), as heroes.html showRecords writes it. scoreAbove: the results
+        /// screen shows the score as its own big counting line, so the block leaves it out.
+        /// </summary>
+        public static string Stats(Game g, UiTheme t, BestUpdate u, IList<string> feats, IList<string> fresh, bool scoreAbove = false)
         {
             string nb(bool f) => f ? "  " + UiKit.Tint("new best", t.accent) : "";
             var sb = new StringBuilder();
             if (g.won)
             {
-                sb.Append("Score ").Append(Num(g.score)).Append(nb(u.NewScore));
-                if (g.nCon > 0) sb.Append(" (").Append(g.nCon).Append(g.nCon > 1 ? " contracts" : " contract").Append(", +").Append(25 * g.nCon).Append("%)");
-                sb.Append("\nStars ").Append(UiKit.Tint(t.Stars(g.stars), t.accent)).Append(nb(u.NewStars)).Append("\n<size=80%>").Append(UiKit.Tint("win, no hero down, " + g.par + " moves or fewer", t.textMuted)).Append("</size>");
+                if (!scoreAbove) sb.Append("Score ").Append(Num(g.score)).Append(nb(u.NewScore)).Append(ContractNote(g)).Append('\n');
+                sb.Append("Stars ").Append(UiKit.Tint(StarWords(g.stars), t.accent)).Append(nb(u.NewStars)).Append("\n<size=80%>").Append(UiKit.Tint("win, no hero down, " + g.par + " moves or fewer", t.textMuted)).Append("</size>");
                 sb.Append("\nMoves ").Append(g.made).Append(nb(u.NewMoves)).Append('\n');
             }
             sb.Append("Biggest hit ").Append(Num(g.bestHit)).Append(nb(u.NewHit)).Append("\nLongest chain ").Append(g.maxChain).Append(nb(u.NewChain));
@@ -113,7 +124,7 @@ namespace Heroes.Presentation
                 if (fresh.Count > 0) sb.Append(" (new: ").Append(string.Join(", ", fresh)).Append(')');
             }
             var b = u.Best;
-            sb.Append("\n<size=80%>").Append(UiKit.Tint("Best for this team: " + (b.Score > 0 ? "score " + Num(b.Score) + ", " : "") + (b.Stars > 0 ? t.Stars(b.Stars) + ", " : "") + (b.Moves > 0 ? b.Moves + " moves, " : "") + "hit " + Num(b.Hit) + ", chain " + b.Chain, t.textMuted)).Append("</size>");
+            sb.Append("\n<size=80%>").Append(UiKit.Tint("Best for this team: " + (b.Score > 0 ? "score " + Num(b.Score) + ", " : "") + (b.Stars > 0 ? b.Stars + (b.Stars == 1 ? " star, " : " stars, ") : "") + (b.Moves > 0 ? b.Moves + " moves, " : "") + "hit " + Num(b.Hit) + ", chain " + b.Chain, t.textMuted)).Append("</size>");
             return sb.ToString();
         }
     }

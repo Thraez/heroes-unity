@@ -21,5 +21,36 @@ namespace Heroes.Presentation
         public float stepButtonWidth = 120;
         public float stepValueWidth = 100;
         public float choiceWidth = 330;
+
+        [Header("Button press (part 9)")]
+        [Range(0.5f, 1), Tooltip("Scale a button sinks to while held.")] public float pressScale = 0.92f;
+        [Tooltip("Spring strength pulling the button to its goal size. Higher is snappier.")] public float pressSpring = 700f;
+        [Tooltip("Spring damping. Lower gives a bigger bounce past full size on release.")] public float pressDamping = 18f;
+        [Tooltip("How fast a switch knob slides to its side (per second, exponential).")] public float knobSpeed = 22f;
+
+        [Header("Screen entrance (part 9)")]
+        [Tooltip("Seconds a menu screen takes to come in.")] public float enterTime = 0.32f;
+        [Range(0.05f, 1), Tooltip("Share of the entrance the fade takes.")] public float enterFadeShare = 0.6f;
+        [Tooltip("Canvas pixels the panel rises from below its place.")] public float enterRise = 110f;
+        [Range(0.5f, 1), Tooltip("Panel scale at the start of the entrance.")] public float enterScale = 0.9f;
+        [Tooltip("Overshoot of the panel scale (OutBack strength). 0 for none.")] public float enterOvershoot = 1.6f;
+
+        [Header("Results: drawn stars and score count-up (part 9)")]
+        [Tooltip("Canvas pixels of one star.")] public float starSize = 150f;
+        [Tooltip("Canvas pixels between stars.")] public float starGap = 36f;
+        [Tooltip("Colour of a won star.")] public Color starWon = new Color(1f, 0.84f, 0.37f, 1f);
+        [Tooltip("Colour of the outline of a star not won.")] public Color starEmpty = new Color(0.68f, 0.73f, 0.82f, 0.45f);
+        [Tooltip("Colour of the rays behind a won star as it lands.")] public Color starRays = new Color(1f, 0.9f, 0.55f, 1f);
+        [Tooltip("Seconds after the results open before the first star pops.")] public float starFirst = 0.45f;
+        [Tooltip("Seconds between star pops.")] public float starStep = 0.32f;
+        [Tooltip("Seconds a star takes to pop in.")] public float starPopTime = 0.34f;
+        [Tooltip("Scale a star pops in from, before it settles at 1.")] public float starPopFrom = 2.2f;
+        [Tooltip("Seconds the rays behind a landing star last.")] public float starRayTime = 0.6f;
+        [Tooltip("Ray burst size as a multiple of the star size at its widest.")] public float starRayScale = 2.4f;
+        [Tooltip("Seconds after the results open before the score starts counting.")] public float countDelay = 0.3f;
+        [Tooltip("Seconds the score takes to count up.")] public float countTime = 1.1f;
+        public float scoreFont = 72f;
+        [Tooltip("Scale bump of the score when it lands on its value.")] public float scorePunch = 0.22f;
+        [Tooltip("Seconds of that bump.")] public float scorePunchTime = 0.3f;
     }
 }
