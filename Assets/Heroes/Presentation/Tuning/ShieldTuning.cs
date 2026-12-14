@@ -28,7 +28,7 @@ namespace Heroes.Presentation
         [Header("Roots (two curved roots per card side, climbing from under the row and bending over the top corner)")]
         [Tooltip("Roots per card, half on each side.")] [Range(0, 8)] public int rootsPerCard = 4;
         [Tooltip("Points along each root curve; more is smoother.")] [Range(2, 32)] public int rootSegments = 16;
-        [Tooltip("Root width at the foot, canvas px.")] public float rootWidth = 18;
+        [Tooltip("Root width at the foot, canvas px.")] public float rootWidth = 24;
         [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 3;
         [Tooltip("Not drawn since the part 9 rework (the halo blew out to white); kept so saved assets still load.")] public float rootHalo = 4f;
         [Tooltip("Not drawn since the part 9 rework; kept so saved assets still load.")] [Range(0, 1)] public float rootHaloAlpha = 0.5f;
@@ -36,7 +36,10 @@ namespace Heroes.Presentation
         [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 112;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipLow = 260;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipHigh = 470;
-        [Tooltip("Canvas px the roots bow outward halfway up.")] public float rootBend = 16;
+        [Tooltip("Canvas px the curve's first control point (at card mid-height) sits outward of the root's foot, so the root bows out and curls over the corner.")] public float rootBend = 60;
+        [Tooltip("Canvas y of that first control point, from the card centre (0 = card mid-height).")] public float rootBowY = 0;
+        [Tooltip("Dark edge on each side of a root, canvas px.")] public float rootEdgePx = 2;
+        [Tooltip("Root edge colour (#2B1A0E).")] public Color rootEdge = new Color(0.169f, 0.102f, 0.055f);
         [Tooltip("Canvas px above the card top of the curve's last control point: where the root turns over the corner.")] public float rootOver = 30;
         [Tooltip("Tip of the outer and the inner root: canvas px from the card centre (x) and above the card top (y).")] public Vector2 rootTipOuter = new Vector2(46, 8);
         [Tooltip("Tip of the inner root, as rootTipOuter.")] public Vector2 rootTipInner = new Vector2(74, 16);
@@ -49,13 +52,13 @@ namespace Heroes.Presentation
         [Header("Bark frame (four tapered bark strips round each card, closing bottom up)")]
         [Tooltip("Frame rectangle round the card centre, canvas px (the HUD shield outline is 198 x 476).")] public Vector2 frameSize = new Vector2(198, 476);
         [Tooltip("Strip width at its base (middle of the bottom and top, foot of the sides), canvas px.")] public float frameBase = 22;
-        [Tooltip("Strip width at the corners, canvas px.")] public float frameTip = 8;
+        [Tooltip("Strip width at the corners, canvas px.")] public float frameTip = 10;
         [Tooltip("Dark edge round each strip, canvas px.")] public float frameEdgePx = 3;
-        [Tooltip("Moss line on the outer side of each strip, canvas px.")] public float frameMossPx = 3;
+        [Tooltip("Moss line on the outer side of each strip, canvas px.")] public float frameMossPx = 4;
         [Tooltip("Sine wobble across the strip, canvas px.")] public float frameWobble = 3;
         [Tooltip("Wobble wavelength along the strip, canvas px.")] public float frameWave = 70;
         [Tooltip("Seconds each side takes to close: bottom, left, right, top, ending on the card's lock.")] public float frameSide = 0.06f;
-        [Tooltip("Strip body (#5A3A22).")] public Color frameBark = new Color(0.353f, 0.227f, 0.133f);
+        [Tooltip("Strip body (#6B4428).")] public Color frameBark = new Color(0.42f, 0.267f, 0.157f);
         [Tooltip("Strip edge (#2B1A0E).")] public Color frameEdge = new Color(0.169f, 0.102f, 0.055f);
         [Tooltip("Moss line outside the strip (#8CC152).")] public Color frameMoss = new Color(0.549f, 0.757f, 0.322f);
         [Tooltip("Sap tint over the strips at the lock (#E8F5B0).")] public Color coverTint = new Color(0.91f, 0.96f, 0.69f);
@@ -76,8 +79,10 @@ namespace Heroes.Presentation
         [Tooltip("Roots and frames are gone (timeline seconds).")] public float fadeTo = 1.28f;
 
         [Header("Lock burst on each card")]
-        [Tooltip("Solid leaves thrown out when a card locks.")] public int lockLeaves = 12;
-        [Tooltip("Glowing leaves drifting up when a card locks.")] public int lockGlowLeaves = 8;
+        [Tooltip("Solid leaves thrown out when a card locks; they fall from the card's lower part, away from the shield label.")] public int lockLeaves = 6;
+        [Tooltip("Glowing leaves drifting up when a card locks, from above the shield label.")] public int lockGlowLeaves = 4;
+        [Tooltip("Centre of the card's shield label line, canvas px from the card centre (the label sits near canvas y 300).")] public float labelY = -35;
+        [Tooltip("Band round the shield label that the lock leaves, chips and glints keep out of, canvas px.")] public Vector2 labelBand = new Vector2(200, 50);
         [Tooltip("Bark chips thrown out when a card locks.")] public int lockChips = 8;
         [Tooltip("Largest ring radius on Thorne's card; other cards get 75% of it.")] public float lockRing = 260;
         [Tooltip("Lock ring colour and alpha (#8CC152 at 0.3, drawn at intensity 1 so it stays green).")] public Color lockRingColour = new Color(0.549f, 0.757f, 0.322f, 0.3f);
@@ -92,8 +97,14 @@ namespace Heroes.Presentation
         [Tooltip("Scale the plate closes in from.")] public float wardFrom = 1.5f;
         [Tooltip("Alpha of the plate while it closes in, before the slam.")] [Range(0, 1)] public float wardGhost = 0.55f;
         [Tooltip("Strength of the hot copy at the slam.")] public float wardHot = 0.9f;
-        [Tooltip("The plate starts bursting outward and fading (timeline seconds).")] public float wardOutFrom = 1.06f;
-        [Tooltip("The plate is gone (timeline seconds).")] public float wardOutTo = 1.18f;
+        [Tooltip("The plate starts bursting outward and fading (timeline seconds).")] public float wardOutFrom = 1.2f;
+        [Tooltip("The plate is gone (timeline seconds).")] public float wardOutTo = 1.32f;
+        [Tooltip("Alpha of the plate inside the card row rectangle, so its side bands never hide names, HP or portraits.")] [Range(0, 1)] public float wardCardAlpha = 0.35f;
+        [Tooltip("Canvas px outside the card row over which the plate comes back to full alpha.")] public float wardCardSoft = 16;
+        [Tooltip("Seconds of the whole-plate pulse (arch included) at the last card's lock.")] public float wardPulse = 0.25f;
+        [Tooltip("Part of the pulse spent rising to its peak (0..1).")] [Range(0.05f, 0.95f)] public float wardPulseRise = 0.4f;
+        [Tooltip("Peak alpha of the whole plate in the pulse.")] [Range(0, 1)] public float wardPulsePeak = 0.85f;
+        [Tooltip("Canvas px over which the top of the whole plate fades out in the pulse.")] public float wardPulseFeather = 120;
         [Tooltip("Extra scale as it bursts outward.")] public float wardBurst = 0.1f;
         [Tooltip("Size of the code-drawn moss oval round the card row, drawn only with no painted plate; its top stays under the board and near the card tops at the outer cards.")] public Vector2 wardRing = new Vector2(1700, 520);
         [Tooltip("Alpha of the moss oval line (intensity 1, so it stays a soft green line).")] [Range(0, 1)] public float wardRingAlpha = 0.45f;
@@ -112,11 +123,13 @@ namespace Heroes.Presentation
         [Tooltip("Gap between trail leaves, as a fraction of the flight path.")] public float slabLeafGap = 0.05f;
         [Tooltip("Size of the first trail leaf; each one after is a little smaller.")] public Vector2 slabLeafSize = new Vector2(30, 44);
         [Tooltip("Timeline seconds between crumbs of leaves and bark dropped in flight.")] public float slabCrumbEvery = 0.035f;
-        [Tooltip("Bark shards when it breaks on the boss.")] public int bossChips = 18;
+        [Tooltip("Not used since the part 9 fix round (the shard particles read as confetti; the chips are bark chunks now, see hitChips); kept so saved assets still load.")] public int bossChips = 18;
         [Tooltip("Leaves when it breaks on the boss.")] public int bossLeaves = 16;
 
         [Header("Bark chips thrown off the boss at the hit")]
-        [Tooltip("Number of big bark chips.")] [Range(0, 24)] public int hitChips = 10;
+        [Tooltip("Number of big bark chips: jagged seven point chunks like the no-plate slab.")] [Range(0, 24)] public int hitChips = 14;
+        [Tooltip("Boss hit ring colour and alpha (#8CC152 at 0.5, intensity 1 so it stays green).")] public Color bossRingColour = new Color(0.549f, 0.757f, 0.322f, 0.5f);
+        [Tooltip("Largest radius of the boss hit ring, canvas px (300 keeps it off the board).")] public float bossRing = 300;
         [Tooltip("Chip colour (#6B4428).")] public Color hitChipColour = new Color(0.42f, 0.267f, 0.157f);
         [Tooltip("Smallest and largest chip, canvas px.")] public Vector2 hitChipSize = new Vector2(30, 50);
         [Tooltip("Shortest and longest throw, canvas px.")] public Vector2 hitChipThrow = new Vector2(200, 400);

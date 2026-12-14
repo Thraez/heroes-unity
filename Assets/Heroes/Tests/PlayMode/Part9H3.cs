@@ -9,7 +9,7 @@ namespace Heroes.Tests.PlayMode
     /// Part 9 track H3 review shots: Thorne Mossback's Bark Ward payoff on the fast timeline. Release (roots climbing,
     /// bark frames closing bottom up, the slab cut from the painted ring over the board), the slab near the boss with the
     /// painted ring closing in, the hit 0.13 s after impact, about 0.1 s of effect clock after the hit-stop (bark chips
-    /// thrown clear of the boss, ring slammed, Thorne's frame locked), every card locked as the ring starts to burst, the after frame once the shot has ended, and the
+    /// thrown clear of the boss, ring slammed, Thorne's frame locked), every card locked with the whole painted ring (arch included) at the peak of its pulse, the after frame once the shot has ended, and the
     /// code-drawn path with no painted plate (jagged bark chunk in flight, moss oval). Run with -testCategory Part9;
     /// PNGs p9_h3_* go to _run/fx/.
     /// </summary>
@@ -42,7 +42,8 @@ namespace Heroes.Tests.PlayMode
             yield return Until(0.76f); FxCapture.Shot("p9_h3_release");
             yield return Until(0.86f); FxCapture.Shot("p9_h3_slab");
             yield return Until(1.03f); FxCapture.Shot("p9_h3_hit");
-            yield return Until(1.08f); FxCapture.Shot("p9_h3_locked");
+            // 1.06: the whole plate pulse is at its peak (last lock 0.96, rising for 0.1 s of its 0.25 s)
+            yield return Until(1.06f); FxCapture.Shot("p9_h3_locked");
             var d = FxCapture.Game.Director.Cine;
             int n = 0;
             while (d.Shot != null && n < 300) { n++; yield return null; }

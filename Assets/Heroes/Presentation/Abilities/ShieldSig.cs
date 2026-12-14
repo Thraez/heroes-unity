@@ -234,14 +234,16 @@ namespace Heroes.Presentation.Abilities
                     }
                     r.grow[j] = -1;
                 }
-                var col = C(k.rootColour);
+                var col = C(k.rootColour); var edge = C(k.rootEdge); float ep = Mathf.Max(0, k.rootEdgePx);
                 r.mesh = ShieldMesh.Make(parent, FxMat.Alpha());
                 r.mesh.build = vh =>
                 {
+                    // each root gets its dark edge, then its body, so a root crossing another stays outlined
                     for (int j = 0; j < r.pts.Length; j++)
                     {
                         if (r.grow[j] <= 0.001f) continue;
                         int c = Trim(r.pts[j], r.ws[j], r.grow[j], r.tp, r.tw);
+                        if (ep > 0) Band(vh, r.tp, r.tw, c, edge, -ep, -0.5f, ep, 0.5f);
                         Band(vh, r.tp, r.tw, c, col, 0, -0.5f, 0, 0.5f);
                     }
                 };
@@ -315,15 +317,25 @@ namespace Heroes.Presentation.Abilities
                 return m;
             }
             // no plate: a jagged seven point chunk
+            return Chunk(parent, k.slabSize, k.slabBark, k.frameEdge, k.barkLit, 0);
+        }
+
+        /// <summary>
+        /// A jagged seven point bark chunk of <paramref name="size"/> centred on the parent: a dark edge, the body and a lit
+        /// patch. Seed 0 is the no-plate slab; other seeds change the jag a little (the bark chips thrown off the boss).
+        /// </summary>
+        public static ShieldMesh Chunk(RectTransform parent, Vector2 size, Color body, Color edge, Color lit, int seed)
+        {
+            var hs = size * 0.5f;
             var pts = new Vector2[7];
             for (int i = 0; i < 7; i++)
             {
-                float ang = (i + 0.18f * Mathf.Sin(i * 2.3f)) / 7f * Mathf.PI * 2;
-                float rr = 0.78f + 0.22f * (i % 2 == 0 ? 1 : 0.35f + 0.3f * Mathf.Sin(i * 5.1f));
+                float ang = (i + 0.18f * Mathf.Sin(i * 2.3f + seed * 1.7f)) / 7f * Mathf.PI * 2;
+                float rr = 0.78f + 0.22f * (i % 2 == 0 ? 1 : 0.35f + 0.3f * Mathf.Sin(i * 5.1f + seed * 2.9f));
                 pts[i] = new Vector2(Mathf.Cos(ang) * hs.x, Mathf.Sin(ang) * hs.y) * rr;
             }
             var poly = ShieldMesh.Make(parent, FxMat.Alpha());
-            Color32 bodyC = C(k.slabBark), edgeC = C(k.frameEdge), litC = C(k.barkLit);
+            Color32 bodyC = C(body), edgeC = C(edge), litC = C(lit);
             poly.build = vh =>
             {
                 void Fan(float scale, Vector2 shift, Color32 c)
@@ -347,9 +359,11 @@ namespace Heroes.Presentation.Abilities
         /// The ward over the card row: a soft moss glow (always), a moss oval line when there is no plate, and, when <paramref name="plate"/> is given, the painted bark
         /// ring turned to lie along the row with its hole over the cards. Its top fades out over <c>wardFeather</c> px and
         /// is gone by canvas y <c>wardTopY</c>, so the bottom gem row stays clear at every scale. Closes in from
-        /// <c>wardIn</c>, slams at <c>lockAt</c> with a hot copy, then bursts outward and fades by <c>wardOutTo</c>.
+        /// <c>wardIn</c>, slams at <c>lockAt</c> with a hot copy, then bursts outward and fades by <c>wardOutTo</c>. Inside the
+        /// card row rectangle it drops to <c>wardCardAlpha</c> so its bands never hide a card. At <paramref name="pulseAt"/>
+        /// (the last card's lock) the whole plate, arch included, pulses once for <c>wardPulse</c> seconds.
         /// </summary>
-        public static FxItem Ward(CineShot s, Sprite plate, ShieldTuning k)
+        public static FxItem Ward(CineShot s, Sprite plate, ShieldTuning k, float pulseAt = -1)
         {
             var S = s.S; if (S == null) return null;
             var row = new Vector2(540, HeroesFx.Card(0).y);
@@ -357,8 +371,14 @@ namespace Heroes.Presentation.Abilities
             var oval = KindsBKit.Child(g.rt, FxShape.Ring, Vector2.zero, k.wardRing, Fx.Hdr(k.moss, 0), FxMat.Add(1f));
             var ovalGlow = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, k.wardRing * 1.15f, Fx.Hdr(k.moss, 0), FxMat.Add(1.2f));
             ovalGlow.transform.SetAsFirstSibling();
-            ShieldMesh art = null, hot = null;
-            float cutFull = 1e5f, cutZero = 1e5f;
+            ShieldMesh art = null, hot = null, whole = null;
+            float cutFull = 1e5f, cutZero = 1e5f, sc = 1;
+            // the card row rectangle on screen: inside it the plate drops to wardCardAlpha so its bands never hide a card
+            var team = s.G != null ? s.G.team : null;
+            int last = team != null ? Mathf.Max(0, team.Length - 1) : 4;
+            float cardL = HeroesFx.Card(0).x - KindsBKit.CardSize.x * 0.5f, cardR = HeroesFx.Card(last).x + KindsBKit.CardSize.x * 0.5f;
+            float cardB = row.y - KindsBKit.CardSize.y * 0.5f, cardT = row.y + KindsBKit.CardSize.y * 0.5f;
+            float soft = Mathf.Max(1, k.wardCardSoft);
             if (plate != null && plate.texture != null)
             {
                 var outer = UnityEngine.Sprites.DataUtility.GetOuterUV(plate);
@@ -367,36 +387,69 @@ namespace Heroes.Presentation.Abilities
                 var size = k.wardSize; var off = k.wardOffset;
                 // on screen the plate is axis aligned: a quarter turn swaps width and height
                 float hw = (q % 2 == 1 ? size.y : size.x) * 0.5f, hh = (q % 2 == 1 ? size.x : size.y) * 0.5f;
-                void Build(VertexHelper vh)
+                // plate-frame point (x, y) to canvas px: the group sits on the row centre at scale sc, the plate is offset by off
+                float ScreenX(float x) => row.x + sc * (x + off.x);
+                float ScreenY(float y) => row.y + sc * (y + off.y);
+                float PlateX(float X) => (X - row.x) / sc - off.x;
+                float PlateY(float Y) => (Y - row.y) / sc - off.y;
+                float CardFactor(float X, float Y)
                 {
-                    if (cutZero <= -hh) return;
-                    var rows = new List<float> { -hh };
-                    if (cutFull > -hh && cutFull < hh) rows.Add(cutFull);
-                    float top = Mathf.Min(cutZero, hh);
-                    if (top > rows[rows.Count - 1] + 0.01f) rows.Add(top);
-                    float span = Mathf.Max(0.01f, cutZero - cutFull);
-                    foreach (float y in rows)
+                    float dx = Mathf.Max(cardL - X, X - cardR, 0), dy = Mathf.Max(cardB - Y, Y - cardT, 0);
+                    return Mathf.Lerp(Mathf.Clamp01(k.wardCardAlpha), 1, Mathf.Clamp01(Mathf.Max(dx, dy) / soft));
+                }
+                // a grid over the plate from y0 to y1 (plate frame) with lines wherever the alpha bends: the cut or
+                // feather rows, and the card rectangle with its soft rim, so vertex alpha draws both fades
+                void Grid(VertexHelper vh, float y0, float y1, float[] bendY, Func<float, float> ay)
+                {
+                    if (y1 <= y0 + 0.01f) return;
+                    var xs = new List<float> { -hw, hw };
+                    foreach (float X in new[] { cardL - soft, cardL, cardR, cardR + soft }) xs.Add(PlateX(X));
+                    var ys = new List<float> { y0, y1 };
+                    foreach (float Y in new[] { cardB - soft, cardB, cardT, cardT + soft }) ys.Add(PlateY(Y));
+                    foreach (float y in bendY) ys.Add(y);
+                    xs.RemoveAll(x => x < -hw || x > hw); ys.RemoveAll(y => y < y0 || y > y1);
+                    xs.Sort(); ys.Sort();
+                    for (int i = xs.Count - 1; i > 0; i--) if (xs[i] - xs[i - 1] < 0.01f) xs.RemoveAt(i);
+                    for (int i = ys.Count - 1; i > 0; i--) if (ys[i] - ys[i - 1] < 0.01f) ys.RemoveAt(i);
+                    int nx = xs.Count, start = vh.currentVertCount;
+                    foreach (float y in ys)
                     {
-                        float a = Mathf.Clamp01((cutZero - y) / span);
-                        foreach (float x in new[] { -hw, hw })
+                        float a = ay(y);
+                        foreach (float x in xs)
                         {
                             // screen point to the plate's own frame (undo the turn), then to the sprite's uv
                             float lx = x * cos + y * sin, ly = -x * sin + y * cos;
                             float u = 0.5f + lx / size.x, v = 0.5f + ly / size.y;
-                            vh.AddVert(new Vector3(x + off.x, y + off.y), new Color(1, 1, 1, a), new Vector4(Mathf.Lerp(outer.x, outer.z, u), Mathf.Lerp(outer.y, outer.w, v)));
+                            float f = a * CardFactor(ScreenX(x), ScreenY(y));
+                            vh.AddVert(new Vector3(x + off.x, y + off.y), new Color(1, 1, 1, f), new Vector4(Mathf.Lerp(outer.x, outer.z, u), Mathf.Lerp(outer.y, outer.w, v)));
                         }
                     }
-                    for (int r = 0; r < rows.Count - 1; r++)
-                    {
-                        int i = r * 2;
-                        vh.AddTriangle(i, i + 2, i + 3);
-                        vh.AddTriangle(i, i + 3, i + 1);
-                    }
+                    for (int r = 0; r < ys.Count - 1; r++)
+                        for (int c = 0; c < nx - 1; c++)
+                        {
+                            int i = start + r * nx + c;
+                            vh.AddTriangle(i, i + nx, i + nx + 1);
+                            vh.AddTriangle(i, i + nx + 1, i + 1);
+                        }
                 }
-                art = ShieldMesh.Make(g.rt, FxMat.Alpha(1.1f), plate.texture); art.build = Build;
-                hot = ShieldMesh.Make(g.rt, FxMat.Add(1.2f), plate.texture); hot.build = Build;
+                // the cut plate: full below cutFull, fading to nothing at cutZero (fixed on screen at wardTopY)
+                void Cut(VertexHelper vh)
+                {
+                    float span = Mathf.Max(0.01f, cutZero - cutFull);
+                    Grid(vh, -hh, Mathf.Min(cutZero, hh), new[] { cutFull }, y => Mathf.Clamp01((cutZero - y) / span));
+                }
+                // the whole plate, arch included, its top wardPulseFeather canvas px feathered out
+                void Whole(VertexHelper vh)
+                {
+                    float fe = Mathf.Max(1, k.wardPulseFeather) / sc;
+                    Grid(vh, -hh, hh, new[] { hh - fe }, y => Mathf.Clamp01((hh - y) / fe));
+                }
+                art = ShieldMesh.Make(g.rt, FxMat.Alpha(1.1f), plate.texture); art.build = Cut;
+                whole = ShieldMesh.Make(g.rt, FxMat.Alpha(1.1f), plate.texture); whole.build = Whole;
+                hot = ShieldMesh.Make(g.rt, FxMat.Add(1.2f), plate.texture); hot.build = Cut;
             }
             float lastScale = -1;
+            float pulseLen = Mathf.Max(0.01f, k.wardPulse), rise = Mathf.Clamp(k.wardPulseRise, 0.05f, 0.95f);
             g.tick = (it, p) =>
             {
                 float t = s.t;
@@ -414,6 +467,9 @@ namespace Heroes.Presentation.Abilities
                 scale += k.wardBurst * Ease.OutCubic(o);
                 a *= 1 - Ease.InQuad(o);
                 if (t < k.wardIn) a = 0;
+                // one pulse of the whole plate at the last card's lock: up to its peak, then back down to the cut plate
+                float pu = (t - pulseAt) / pulseLen, pw = 0;
+                if (pulseAt >= 0 && pu >= 0 && pu <= 1) pw = pu < rise ? Mathf.SmoothStep(0, 1, pu / rise) : 1 - Mathf.SmoothStep(0, 1, (pu - rise) / (1 - rise));
                 it.rt.localScale = Vector3.one * scale;
                 it.rt.localRotation = Quaternion.Euler(0, 0, twist);
                 // with the painted ring on screen the oval line would cross the names, so only its soft glow stays
@@ -425,12 +481,14 @@ namespace Heroes.Presentation.Abilities
                     if (!Mathf.Approximately(scale, lastScale))
                     {
                         lastScale = scale;
-                        float sc = Mathf.Max(0.01f, scale);
+                        sc = Mathf.Max(0.01f, scale);
                         cutZero = (k.wardTopY - row.y) / sc - k.wardOffset.y;
                         cutFull = (k.wardTopY - k.wardFeather - row.y) / sc - k.wardOffset.y;
-                        art.SetVerticesDirty(); hot.SetVerticesDirty();
+                        art.SetVerticesDirty(); hot.SetVerticesDirty(); whole.SetVerticesDirty();
                     }
-                    art.color = new Color(1, 1, 1, a);
+                    // the cut plate gives way to the whole one while it pulses, so the two never stack
+                    art.color = new Color(1, 1, 1, a * (1 - pw));
+                    whole.color = new Color(1, 1, 1, Mathf.Clamp01(k.wardPulsePeak) * pw * (1 - Ease.InQuad(o)));
                     hot.color = Fx.Hdr(k.sap, a * k.wardHot * heat);
                 }
             };

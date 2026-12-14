@@ -12,9 +12,9 @@ namespace Heroes.Presentation.Abilities
     /// row, two curved roots per card side grow up out of the bottom bar and bend over the top corners with a leaf on each
     /// tip, and Thorne throws a spinning bark slab (cut from the top arc of his painted ring) that arcs over the board to
     /// the boss with a trail of leaves. Each card's bark frame closes bottom, left, right, top, landing on that card's lock
-    /// (0.9 for Thorne, then out from him). Impact (0.9): the slab breaks on the boss (forest impact frame, big bark chips
+    /// (0.9 for Thorne, then out from him). Impact (0.9): the slab breaks on the boss (forest impact frame, a green ring, jagged bark chunks
     /// thrown clear, leaves, S3 and H1), the painted bark ring slams shut over the card row with its top faded out under
-    /// the board, and each frame swells and takes a pale sap tint that stays off the name and HP. Aftermath: the ring
+    /// the board and faint over the cards, at the last card's lock the whole ring, arch included, pulses once, and each frame swells and takes a pale sap tint that stays off the name and HP. Aftermath: the ring
     /// bursts outward and fades, the frames and roots fade, and a thin frame on each card fades from moss into the card's
     /// own shield outline. Times are timeline seconds, so Fast effects keeps every beat.
     /// </summary>
@@ -75,8 +75,10 @@ namespace Heroes.Presentation.Abilities
                 Fx.Emit(FxLayer.Impact, foot, dust);
                 s.S.Shake(1, Vector2.down);
                 // build order is draw order: the ward ring at the back, then the bark frames, then the roots binding them, then the slab
-                s.Own(ShieldSig.Ward(s, s.art != null ? s.art.fx : null, k));
                 for (int i = 0; i < g.team.Length; i++) if (KindsBKit.Standing(g, i)) warded.Add(i);
+                float lastLock = k.lockAt;
+                foreach (int i in warded) lastLock = Mathf.Max(lastLock, LockT(s, i, k));
+                s.Own(ShieldSig.Ward(s, s.art != null ? s.art.fx : null, k, lastLock));
                 foreach (int i in warded) BuildFrame(s, i, k);
                 foreach (int i in warded) BuildRoots(s, i, k);
             }
@@ -108,7 +110,9 @@ namespace Heroes.Presentation.Abilities
                 // foot under the row, bow outward up the card side, then over the top corner and in along the top edge:
                 // the end tangent (tip minus the third point) turns well past 40 degrees from the climb
                 var p0 = new Vector2(c.x + side * (k.rootSide - 8 + 10 * inner), k.rootFootY);
-                var p1 = new Vector2(c.x + side * (k.rootSide + k.rootBend * (0.7f + 0.6f * h)), Mathf.Lerp(k.rootFootY, top, 0.55f));
+                // the first control point sits at card mid-height, rootBend px outward of the foot, so the root bows out
+                // low and its curl starts near canvas y 300 instead of bending only in the top few px
+                var p1 = new Vector2(p0.x + side * k.rootBend * (0.85f + 0.3f * h), c.y + k.rootBowY);
                 var p2 = new Vector2(c.x + side * (k.rootSide - 4 * inner), top + k.rootOver + 6 * inner);
                 var p3 = new Vector2(c.x + side * tipAt.x, top + tipAt.y);
                 ctrl.Add(new[] { p0, p1, p2, p3 });
@@ -224,26 +228,33 @@ namespace Heroes.Presentation.Abilities
             bool me = i == s.slot;
             // the flash stays low on the card and at intensity 1 so names and HP never wash out
             s.Own(KindsBKit.CardFrame(i, k.coverTint, 0.35f, 1.2f, 4));
-            Fx.Glow(FxLayer.Impact, c + new Vector2(0, -80), k.moss, 280, 0.3f, 1.2f, 0, 0.15f);
+            // the shield label line (canvas y about 300) stays clear: the glow, glints, chips and solid leaves sit and fly
+            // below it, the glowing leaves start above it and only rise
+            float labelLo = c.y + k.labelY - k.labelBand.y * 0.5f, labelHi = c.y + k.labelY + k.labelBand.y * 0.5f;
+            var low = new Vector2(c.x, labelLo - 90);
+            Fx.Glow(FxLayer.Impact, low + new Vector2(0, -20), k.moss, 220, 0.3f, 1.2f, 0, 0.15f);
             Fx.Ring(FxLayer.Impact, c, k.lockRingColour, 60, k.lockRing * (me ? 1 : 0.75f), 0.38f, 1f, true);
             var half = k.frameSize * 0.5f;
             foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
                 Fx.Glow(FxLayer.Impact, c + Vector2.Scale(half, corner), k.sap, 90, 0.22f, 1.6f);
             var lv = Fx.Sparks(k.leaf, k.leafDark); lv.shape = FxShape.Leaf; lv.stretch = false; lv.additive = false; lv.intensity = 1.15f; lv.shrink = false;
-            lv.count = k.lockLeaves; lv.speedMin = 250; lv.speedMax = 650; lv.gravity = 700; lv.drag = 0.04f; lv.spin = 540; lv.radius = 110; lv.sizeMin = 16; lv.sizeMax = 28; lv.lifeMin = 0.5f; lv.lifeMax = 0.9f;
-            Fx.Emit(FxLayer.Impact, c, lv);
-            var gl = Fx.Embers(k.moss, k.sap); gl.shape = FxShape.Leaf; gl.count = k.lockGlowLeaves; gl.radius = 120; gl.spin = 360; gl.sizeMin = 14; gl.sizeMax = 22; gl.lifeMin = 0.6f; gl.lifeMax = 0.9f; gl.intensity = 1.4f;
-            Fx.Emit(FxLayer.Impact, c + new Vector2(0, 120), gl);
-            var ch = Fx.Shards(k.bark, k.barkLit).Count(k.lockChips); ch.sizeMin = 10; ch.sizeMax = 22; ch.speedMin = 300; ch.speedMax = 700; ch.radius = 100;
-            Fx.Emit(FxLayer.Impact, c, ch);
-            var cl = Fx.Glints(k.sap, k.moss); cl.count = 4; cl.radius = 150; cl.speedMax = 40; cl.sizeMin = 30; cl.sizeMax = 44; cl.intensity = 1.6f;
-            Fx.Emit(FxLayer.Impact, c + new Vector2(0, -60), cl);
+            // thrown downward only (arc 160 round straight down), so with gravity they never climb back to the label
+            lv.count = k.lockLeaves; lv.angle = -90; lv.arc = 160; lv.speedMin = 250; lv.speedMax = 650; lv.gravity = 700; lv.drag = 0.04f; lv.spin = 540; lv.radius = 40; lv.sizeMin = 16; lv.sizeMax = 28; lv.lifeMin = 0.5f; lv.lifeMax = 0.9f;
+            Fx.Emit(FxLayer.Impact, low, lv);
+            // start 60 px over the label band and only rise (upward arc, negative gravity), wobble 40 px at most
+            var gl = Fx.Embers(k.moss, k.sap); gl.shape = FxShape.Leaf; gl.count = k.lockGlowLeaves; gl.angle = 90; gl.arc = 160; gl.radius = 40; gl.spin = 360; gl.sizeMin = 14; gl.sizeMax = 22; gl.lifeMin = 0.6f; gl.lifeMax = 0.9f; gl.intensity = 1.4f;
+            Fx.Emit(FxLayer.Impact, new Vector2(c.x, labelHi + 100), gl);
+            var ch = Fx.Shards(k.bark, k.barkLit).Count(k.lockChips); ch.angle = -90; ch.arc = 180; ch.sizeMin = 10; ch.sizeMax = 22; ch.speedMin = 300; ch.speedMax = 700; ch.radius = 40;
+            Fx.Emit(FxLayer.Impact, low, ch);
+            var cl = Fx.Glints(k.sap, k.moss); cl.count = 4; cl.radius = 50; cl.speedMax = 40; cl.sizeMin = 30; cl.sizeMax = 44; cl.intensity = 1.6f;
+            Fx.Emit(FxLayer.Impact, low, cl);
             s.fx.CardGlow(i, 0.5f);
         }
 
         /// <summary>
-        /// Big bark chips thrown off the boss: each flies straight out <c>hitChipThrow</c> px in <c>hitChipFly</c> seconds,
-        /// spinning, then drops and fades. Placed by hand (not particles) so every chip reaches its full throw.
+        /// Big bark chips thrown off the boss: jagged seven point bark chunks (the no-plate slab's shape, each jagged a
+        /// little differently), <c>hitChipSize</c> px. Each flies straight out <c>hitChipThrow</c> px in <c>hitChipFly</c>
+        /// seconds, spinning, then drops and fades. Placed by hand (not particles) so every chip reaches its full throw.
         /// </summary>
         static void BarkChips(Vector2 at, ShieldTuning k)
         {
@@ -258,15 +269,18 @@ namespace Heroes.Presentation.Abilities
                 float dist = Mathf.Lerp(k.hitChipThrow.x, k.hitChipThrow.y, h2);
                 float sz = Mathf.Lerp(k.hitChipSize.x, k.hitChipSize.y, h3);
                 float spin = (h1 - 0.5f) * 1400, rot0 = h2 * 360;
-                var col = k.hitChipColour;
-                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Shard), at, new Vector2(sz, sz * 0.8f), new Color(col.r, col.g, col.b, 1), FxMat.Alpha(), life, (it, p) =>
+                var g = S.Group(FxLayer.Impact, at, life);
+                var chunk = ShieldSig.Chunk(g.rt, new Vector2(sz, sz * 0.8f), k.hitChipColour, k.frameEdge, k.barkLit, j + 1);
+                chunk.SetVerticesDirty();
+                chunk.color = Color.white;
+                g.tick = (it, p) =>
                 {
                     float out01 = Ease.OutCubic(p / fly);
                     float after = Mathf.Max(0, p - fly) * life;
                     it.rt.anchoredPosition = at + dir * dist * out01 + Vector2.down * 900 * after * after;
                     it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + spin * p * life);
-                    it.img.color = new Color(col.r, col.g, col.b, 1 - Ease.InQuad(Ease.Win(p, 0.6f, 1)));
-                });
+                    chunk.color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, 0.6f, 1)));
+                };
             }
         }
 
@@ -278,11 +292,9 @@ namespace Heroes.Presentation.Abilities
             Fx.ImpactFrame(k.forest, at, k.sap, s.BossTargets, 1, kit: true);
             s.S.Shake(3, Vector2.up); s.S.HitStop(1); s.S.Punch(at, 0.6f); s.S.PostPulse(0.6f);
             Fx.Glow(FxLayer.Impact, at, k.sap, 520, 0.3f, 3f);
-            Fx.Ring(FxLayer.Impact, at, k.moss, 50, 460, 0.38f, 3f);
-            var chips = Fx.Shards(k.bark, k.barkLit).Count(k.bossChips); chips.sizeMin = 22; chips.sizeMax = 50; chips.radius = 40;
-            Fx.Emit(FxLayer.Impact, at, chips);
-            var dark = Fx.Shards(k.barkDark, k.bark).Count(k.bossChips / 2); dark.sizeMin = 14; dark.sizeMax = 30; dark.speedMin = 600; dark.speedMax = 1200;
-            Fx.Emit(FxLayer.Impact, at, dark);
+            // green at intensity 1 (additive at 3 washed it to cream) and capped at bossRing so it stays off the board
+            Fx.Ring(FxLayer.Impact, at, k.bossRingColour, 50, Mathf.Max(60, k.bossRing), 0.38f, 1f, true);
+            // the bark chips are jagged chunks (BarkChips); the old triangle shard particles read as confetti
             var dust = Fx.Smoke(new Color(0.32f, 0.25f, 0.15f, 0.55f)); dust.count = 7; dust.radius = 70; dust.sizeMin = 90; dust.sizeMax = 160; dust.lifeMin = 0.5f; dust.lifeMax = 0.8f;
             Fx.Emit(FxLayer.Impact, at, dust);
             var leaves = Fx.Sparks(k.leaf, k.leafDark); leaves.shape = FxShape.Leaf; leaves.stretch = false; leaves.additive = false; leaves.intensity = 1.15f; leaves.shrink = false;
