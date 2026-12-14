@@ -13,6 +13,9 @@ namespace Heroes.Presentation
     {
         public HeroesGame game;
         bool paused; GameOptions pendingStart; Game watched; bool raised;
+        // Lab previews from boss select (no fight running): a quiet stand-in fight behind the panel, with default boss and team.
+        // Nothing the player saved is read or written; it is closed when the Lab closes (or a real fight starts).
+        bool standIn, previewed; int standReadyFrame; System.Func<bool> pendingPreview; float pendingUntil, previewAt;
 
         public event Action<Game> FightOver;
         public Game Game => game != null ? game.Game : null;
@@ -22,25 +25,67 @@ namespace Heroes.Presentation
         public void StartFight(GameOptions o)
         {
             if (game == null) return;
-            if (!game.Started) { pendingStart = o; return; }   // HeroesGame has not built its UI yet; start on the first Update after it has
+            if (!game.UiReady) { pendingStart = o; return; }   // HeroesGame has not built its UI yet; start on the first Update after it has
+            standIn = false; pendingPreview = null; previewed = false;
             game.StartWith(o);
             raised = false; watched = game.Game;
             game.Paused = paused;
         }
 
-        public bool PreviewCutscene(string kind)
+        public bool PreviewCutscene(string kind) { return Preview(() => game.Director != null && game.Director.Cine != null && game.Director.Cine.Preview(kind)); }
+
+        public bool PreviewAllCutscenes() { return Preview(() => game.Director != null && game.Director.Cine != null && game.Director.Cine.PreviewAll()); }
+
+        public bool PreviewBossAttack(string kind) { return Preview(() => BossStage.PreviewAttack(kind)); }
+
+        /// <summary>Runs a preview now, or (on a stand-in fight that has only just started) as soon as the fight and the boss view exist.</summary>
+        bool Preview(System.Func<bool> play)
         {
-            if (game == null || game.Director == null || game.Director.Cine == null) return false;
-            return game.Director.Cine.Preview(kind);
+            if (game == null) return false;
+            if (standIn && (Time.frameCount < standReadyFrame || !game.UiReady || game.Game == null))
+            {
+                pendingPreview = play; pendingUntil = Time.unscaledTime + 3f; return true;
+            }
+            bool ok = play();
+            if (ok) { previewed = true; previewAt = Time.unscaledTime; }
+            else if (standIn) { pendingPreview = play; pendingUntil = Time.unscaledTime + 3f; return true; }
+            return ok;
         }
 
-        public bool PreviewAllCutscenes()
+        public bool StandIn => standIn;
+
+        public void StartStandIn()
         {
-            if (game == null || game.Director == null || game.Director.Cine == null) return false;
-            return game.Director.Cine.PreviewAll();
+            if (game == null) return;
+            if (standIn && game.Game != null && !game.Game.over) return;   // keep the one already behind the Lab
+            var team = new TeamPick[5]; for (int i = 0; i < 5; i++) team[i] = TeamPick.Of(1);
+            var o = new GameOptions { Seed = 7, Team = team, Mode = "moves", Lab = new Lab(), Contracts = new string[0], Boss = 0, Level = 1, Rank = 0 };
+            pendingStart = null;
+            if (!game.UiReady) { pendingStart = o; standIn = true; raised = true; standReadyFrame = Time.frameCount + 3; return; }
+            game.StartWith(o);
+            standIn = true; raised = true; watched = game.Game; previewed = false; pendingPreview = null;
+            standReadyFrame = Time.frameCount + 3;
+            game.Paused = paused;
         }
 
-        public bool PreviewBossAttack(string kind) { return game != null && BossStage.PreviewAttack(kind); }
+        public void EndStandIn()
+        {
+            if (!standIn) return;
+            standIn = false; pendingPreview = null; previewed = false;
+            if (game != null) game.Paused = true;
+        }
+
+        /// <summary>True from the press of a preview button until its cutscene or boss beat is over.</summary>
+        public bool PreviewRunning
+        {
+            get
+            {
+                if (pendingPreview != null) return true;
+                if (!previewed) return false;
+                if (Time.unscaledTime - previewAt < 0.5f) return true;
+                return CineOn || (game != null && game.Busy) || BossStage.InFlight != null;
+            }
+        }
 
         bool CineOn { get { var d = game != null ? game.Director : null; return d != null && d.Cine != null && d.Cine.Active; } }
 
@@ -54,7 +99,16 @@ namespace Heroes.Presentation
 
         void Update()
         {
-            if (pendingStart != null && game != null && game.Started) { var o = pendingStart; pendingStart = null; StartFight(o); }
+            if (pendingStart != null && game != null && game.UiReady)
+            {
+                var o = pendingStart; pendingStart = null;
+                if (standIn) { standIn = false; StartStandIn(); } else StartFight(o);
+            }
+            if (pendingPreview != null && game != null && game.UiReady && game.Game != null && Time.frameCount >= standReadyFrame && !paused)
+            {
+                if (pendingPreview()) { pendingPreview = null; previewed = true; previewAt = Time.unscaledTime; }
+                else if (Time.unscaledTime > pendingUntil) pendingPreview = null;
+            }
             var g = Game; if (g == null) return;
             if (!ReferenceEquals(g, watched)) { watched = g; raised = false; }
             // The results timer starts when the cutscene is over, so an ability kill is seen out before the results (heroes.html 859).

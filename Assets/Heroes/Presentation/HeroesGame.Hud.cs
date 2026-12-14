@@ -62,7 +62,7 @@ namespace Heroes.Presentation
         Bar hBrk; Image hBrkFill; RectTransform hBoost, hPill; Image hPillShape;
         TextMeshProUGUI hCaption, hTagL, hTagR, hTagB;
         // cast note under the boss (heroes.html 1651-1664)
-        RectTransform hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife;
+        RectTransform hLinePill, hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife;
         // strip row
         Bar hStripBar; Image hStripFill, hStripBack; GameObject hStripBarRoot;
         TextMeshProUGUI hStripText, hSwapText, hStashText, hBanText;
@@ -241,10 +241,10 @@ namespace Heroes.Presentation
         void HudBuildBoss()
         {
             // break meter under the health bar
-            hBrk = MakeBar(play, "BossBreak", 60, 2268, 960, 10, new Color(0.16f, 0.14f, 0.07f), HHex("#f2c14e"));
+            hBrk = MakeBar(play, "BossBreak", 60, 2268, BossBarW, 10, new Color(0.16f, 0.14f, 0.07f), HHex("#f2c14e"));
             hBrkFill = hBrk.fill.GetComponent<Image>(); hBrk.fill.parent.gameObject.SetActive(false);
             // boost tick at 50% of the bar
-            hBoost = HBox(play, "BossBoostTick", 60 + 960 * (float)Data.BoostAt[0] - 3, 2284, 6, 52, new Color(1, 1, 1, 0.55f)); hBoost.gameObject.SetActive(false);
+            hBoost = HBox(play, "BossBoostTick", 60 + BossBarW * (float)Data.BoostAt[0] - 3, 2284, 6, 52, new Color(1, 1, 1, 0.55f)); hBoost.gameObject.SetActive(false);
             // caption pill with the element shape, tags to either side
             hPill = HBox(play, "BossPill", 310, 2236, 460, 32, new Color(0.05f, 0.04f, 0.08f, 0.75f));
             hPillShape = HBox(hPill, "Shape", 12, 4, 24, 24, Color.white).GetComponent<Image>(); hPillShape.gameObject.SetActive(false);
@@ -260,6 +260,8 @@ namespace Heroes.Presentation
             hNoteText.enableAutoSizing = true; hNoteText.fontSizeMin = 20; hNoteText.fontSizeMax = 34;
             hNoteBox.gameObject.SetActive(false);
             // the next-attack line, one row at the foot of the boss panel
+            // a dark pill behind it so the text reads over the painted boss art (like the cast note)
+            hLinePill = HBox(play, "BossLinePill", 60, 1680, 960, 56, new Color(0.04f, 0.05f, 0.1f, 0.6f)); hLinePill.gameObject.SetActive(false);
             bossLine = MakeText(play, "BossLine", 60, 1680, 960, 56, 34, TextAlignmentOptions.Center, HHex("#c9b8e6"));
             bossLine.fontStyle = FontStyles.Bold; bossLine.enableAutoSizing = true; bossLine.fontSizeMin = 20; bossLine.fontSizeMax = 34;
 
@@ -292,6 +294,30 @@ namespace Heroes.Presentation
             }
         }
 
+        /// <summary>Sawtooth outline for the spike piece (heroes.html 2267-2270): 12 teeth a side, 0.07 of the cell deep. Each tooth is two short bars forming a point.</summary>
+        static void HSawFrame(Transform parent, float w, Color c)
+        {
+            const int teeth = 12; float depth = w * 0.07f, step = w / teeth, len = Mathf.Sqrt(step * step / 4f + depth * depth), ang = Mathf.Atan2(depth, step / 2f) * Mathf.Rad2Deg;
+            var root = HNode(parent, "Saw", 0, 0, w, w);
+            for (int side = 0; side < 4; side++)
+                for (int i = 0; i < teeth; i++)
+                    for (int h = 0; h < 2; h++)
+                    {
+                        // along the bottom edge, pointing inward; then rotate the point about the centre for the other sides
+                        float x0 = i * step + h * step / 2f, x1 = x0 + step / 2f;
+                        float y0 = h == 0 ? 0 : depth, y1 = h == 0 ? depth : 0;
+                        Vector2 a = new Vector2(x0, y0), b = new Vector2(x1, y1), m = (a + b) / 2f;
+                        Vector2 mid = Rot(m - new Vector2(w / 2f, w / 2f), side * 90f) + new Vector2(w / 2f, w / 2f);
+                        HBar(root, "T", mid.x, mid.y, len, 5, (h == 0 ? ang : -ang) + side * 90f, c);
+                    }
+        }
+
+        static Vector2 Rot(Vector2 v, float deg)
+        {
+            float r = deg * Mathf.Deg2Rad, cs = Mathf.Cos(r), sn = Mathf.Sin(r);
+            return new Vector2(v.x * cs - v.y * sn, v.x * sn + v.y * cs);
+        }
+
         void HudBuildCell(int j, RectTransform root, CellView v)
         {
             var ch = new CellHud(); cellHud[j] = ch;
@@ -309,7 +335,7 @@ namespace Heroes.Presentation
             var o = ch.over; const float w = 176;
             // spike: red frame with a fuse badge
             ch.spike = HNode(o, "Spike", 0, 0, w, w).gameObject;
-            new HFrame(ch.spike.transform, "F", 0, 0, w, w, 5, HHex("#ff3b3b"));
+            HSawFrame(ch.spike.transform, w, HHex("#ff3b3b"));
             ch.spikeBadge = HDot(ch.spike.transform, "Badge", 130, 130, 74, 74, HHex("#b01818"));
             ch.spikeN = MakeText(ch.spikeBadge.transform, "N", 0, 0, 74, 74, 52, TextAlignmentOptions.Center, Color.white); ch.spikeN.fontStyle = FontStyles.Bold;
             // shell: sand frame, rivets, hits left
@@ -420,12 +446,19 @@ namespace Heroes.Presentation
 
             // next-attack line
             var cine = Director != null ? Director.Cine : null;
-            if (!same || g.over || (cine != null && cine.Active)) { bossLine.text = ""; return; }
+            if (!same || g.over || (cine != null && cine.Active)) { bossLine.text = ""; hLinePill.gameObject.SetActive(false); return; }
             bossLine.text = BossLineText(b, D, out bool soon);
             string flying = BossStage.InFlight;   // the attack whose beat is showing replaces the next plan (heroes.html fxBossLine)
             if (flying != null) { bossLine.text = flying; soon = true; }
             bossLine.color = soon ? HHex("#ff7070") : b.Kind == "mega" ? HHex("#ffb347") : HHex("#c9b8e6");
             bossLine.fontSizeMax = soon ? 38 : 34;
+            bool has = !string.IsNullOrEmpty(bossLine.text);
+            hLinePill.gameObject.SetActive(has);
+            if (has)
+            {
+                float pw = Mathf.Min(1000f, bossLine.GetPreferredValues(bossLine.text, 2000f, 56f).x + 60f);
+                hLinePill.sizeDelta = new Vector2(pw, 56); hLinePill.anchoredPosition = new Vector2((W - pw) / 2f, 1680);
+            }
         }
 
         static void Tag(ref string l, ref string r, ref int n, string text, string hex)
