@@ -50,6 +50,65 @@ namespace Heroes.Presentation
             public TextMeshProUGUI lockT, tapT;
             public Image[] rar = new Image[4];
             public CanvasGroup marks;
+            // part 9 feel: match pulse ring, ready rim, charge shine, the lagging bar fill
+            public Image ring, rim, shine, ghostFill;
+            public float pulseAt = -1, pulseAmp, ringAlpha; public bool flare;
+            public float readyAt = -1; public bool wasReady;
+            public float hitAge = 99f;
+        }
+
+        /// <summary>Seconds of fight shown so far (stops while paused). Drives the card pulses and the boss bar shake.</summary>
+        float hudClock;
+
+        // A rounded hollow frame, 9-sliced, so one sprite draws a ring of any size around a card.
+        static Sprite ringSprite;
+        const int RingTexThick = 8;
+        static Sprite RingSprite()
+        {
+            if (ringSprite != null) return ringSprite;
+            const int S = 64; const float R = 22f;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "HudRing", hideFlags = HideFlags.DontSave };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float fx = x + 0.5f, fy = y + 0.5f;
+                    float cx = Mathf.Clamp(fx, R, S - R), cy = Mathf.Clamp(fy, R, S - R);
+                    float d = R - Mathf.Sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy));   // distance inside the rounded edge
+                    float a = Mathf.Clamp01(d + 0.5f) * Mathf.Clamp01(RingTexThick - d + 0.5f);
+                    px[y * S + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255));
+                }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            ringSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(R + 2, R + 2, R + 2, R + 2));
+            ringSprite.hideFlags = HideFlags.DontSave;
+            return ringSprite;
+        }
+
+        static Image HRing(Transform card, string name, float thick)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(card, false);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.pivot = new Vector2(0.5f, 0.5f); rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var im = go.GetComponent<Image>(); im.sprite = RingSprite(); im.type = Image.Type.Sliced; im.raycastTarget = false;
+            im.pixelsPerUnitMultiplier = RingTexThick / Mathf.Max(1f, thick);
+            go.SetActive(false);
+            return im;
+        }
+
+        static void HGrow(Image im, float by) { var rt = im.rectTransform; rt.offsetMin = new Vector2(-by, -by); rt.offsetMax = new Vector2(by, by); }
+
+        bool ReducedMotion => fxFeel != null && fxFeel.reducedMotion;
+
+        /// <summary>Starts the card pulse for a match of n gems on slot, after the match pulse delay. A stronger pulse that is still playing is kept (heroes.html fxC_pulse).</summary>
+        public void PulseCard(int slot, int n)
+        {
+            if (slot < 0 || slot >= N || heroHud[slot] == null) return;
+            var k = Tuning<HeroesGameHudTuning>.I; var hh = heroHud[slot];
+            float amp = n >= 5 ? k.matchPulseAmp.z : n == 4 ? k.matchPulseAmp.y : k.matchPulseAmp.x;
+            if (hh.pulseAt >= 0 && hudClock - hh.pulseAt < k.matchPulseTime && hh.pulseAmp > amp) return;
+            hh.pulseAt = hudClock + k.matchPulseDelay; hh.pulseAmp = amp;
+            hh.ringAlpha = n >= 5 ? k.matchRingAlpha.z : n == 4 ? k.matchRingAlpha.y : k.matchRingAlpha.x;
+            hh.flare = n >= k.matchFlareMin;
         }
 
         readonly CellHud[] cellHud = new CellHud[25];
@@ -182,6 +241,7 @@ namespace Heroes.Presentation
                 case "rushend": s = "Rush over"; t = 0.8f; break;
                 case "unban": s = Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name + " gems fall again"; t = 0.9f; break;
                 case "special": CastNote(e); break;
+                case "match": if (e.Bool("alive")) PulseCard(e.Int("slot"), e.Int("n")); break;
                 case "piece":
                     {
                         string op = e.Str("op"), k = e.Str("k");
@@ -398,6 +458,12 @@ namespace Heroes.Presentation
             hh.tapT = MakeText(hh.tapG.transform, "T", 0, 94, 192, 40, k.tapFont, TextAlignmentOptions.Center, k.tapColour); hh.tapT.text = "TAP"; hh.tapT.fontStyle = FontStyles.Bold;
             hh.cross.SetActive(false); hh.lockG.SetActive(false); hh.tapG.SetActive(false);
             hh.chFill = v.chBar.fill.GetComponent<Image>(); hh.hpFill = v.hpBar.fill.GetComponent<Image>();
+            hh.ghostFill = v.ghostBar.fill.GetComponent<Image>();
+            // part 9: the match ring and the ready rim sit just outside the card; the shine runs inside the charge bar
+            hh.rim = HRing(card, "ReadyRim", k.readyRimThick);
+            hh.ring = HRing(card, "MatchRing", k.matchRingThick);
+            var sh = HBox(v.chBar.fill.parent, "Shine", 0, 0, k.chargeShineWidth, 30, Color.white);
+            hh.shine = sh.GetComponent<Image>(); hh.shine.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); sh.gameObject.SetActive(false);
         }
 
         // ------------------------------------------------------------------ per frame
@@ -648,6 +714,81 @@ namespace Heroes.Presentation
             // state label: only the bench is named (down shows the cross, silence the padlock)
             v.state.text = h.Bench ? "benched" : "";
             v.state.color = k.stateLabelColour;
+            HudFeel(i, h, v, down, full || h.Charge >= h.Need, col);
         }
+
+        /// <summary>
+        /// Part 9 card feel, drawn from state and the HUD clock: the scale bump, colour ring and flash when the card's colour
+        /// matches; the ready rim that snaps in and breathes while the ability waits, with READY popping and a shine running
+        /// along the full charge bar; the health fill flashing white on a drop and the lagging bar going from white to pale.
+        /// </summary>
+        void HudFeel(int i, Hero h, HeroView v, bool down, bool ready, Color col)
+        {
+            var hh = heroHud[i]; var k = Tuning<HeroesGameHudTuning>.I; bool still = ReducedMotion;
+            var card = v.bg.rectTransform; bool front = false;
+            // match pulse: scale bump, ring spreading out, white flash for the biggest matches
+            float sc = 1f;
+            if (hh.pulseAt >= 0)
+            {
+                float a = hudClock - hh.pulseAt;
+                float q = a / Mathf.Max(0.01f, k.matchPulseTime), rq = a / Mathf.Max(0.01f, k.matchRingTime), fq = a / Mathf.Max(0.01f, k.matchFlareTime);
+                if (q > 0 && q < 1 && !still && !down) sc = 1f + hh.pulseAmp * Mathf.Sin(Mathf.PI * q);
+                bool ringOn = rq > 0 && rq < 1 && !down;
+                hh.ring.gameObject.SetActive(ringOn);
+                if (ringOn)
+                {
+                    HGrow(hh.ring, Mathf.Lerp(k.matchRingGrow.x, k.matchRingGrow.y, Heroes.VFX.Ease.OutCubic(rq)));
+                    var rc = Color.Lerp(col, Color.white, k.matchRingWhiten); rc.a = hh.ringAlpha * (1f - Heroes.VFX.Ease.InQuad(rq)); hh.ring.color = rc;
+                    front = true;
+                }
+                if (hh.flare && fq > 0 && fq < 1 && !down) { var fc = v.flash.color; fc.a = Mathf.Max(fc.a, k.matchFlareAlpha * (1f - fq)); v.flash.color = fc; }
+                if (a > Mathf.Max(k.matchPulseTime, Mathf.Max(k.matchRingTime, k.matchFlareTime))) { hh.pulseAt = -1; hh.ring.gameObject.SetActive(false); }
+            }
+            else hh.ring.gameObject.SetActive(false);
+            card.localScale = new Vector3(sc, sc, 1);
+            if (sc > 1f) front = true;
+
+            // ready: the rim snaps in from wide, then breathes; READY pops; a shine runs along the full charge bar
+            if (ready && !hh.wasReady) hh.readyAt = hudClock;
+            hh.wasReady = ready;
+            hh.rim.gameObject.SetActive(ready);
+            hh.shine.gameObject.SetActive(ready);
+            if (ready)
+            {
+                float pq = Mathf.Clamp01((hudClock - hh.readyAt) / Mathf.Max(0.01f, k.readyPopTime));
+                float pop = still ? 1f : Heroes.VFX.Ease.OutCubic(pq);
+                HGrow(hh.rim, Mathf.Lerp(k.readyRimFrom, k.readyRimGrow, pop));
+                var rc = Color.Lerp(col, Color.white, k.readyRimWhiten);
+                rc.a = pq < 1 ? Mathf.Lerp(1f, k.readyRimPulse.x, pq) : k.readyRimPulse.x + k.readyRimPulse.y * Mathf.Sin((hudClock - hh.readyAt - k.readyPopTime) * k.readyRimPulse.z);
+                hh.rim.color = rc;
+                if (pq < 1) front = true;
+                float cs = still ? 1f : Mathf.Lerp(k.readyPopScale, 1f, Heroes.VFX.Ease.OutBack(pq));
+                v.charge.rectTransform.localScale = new Vector3(cs, cs, 1);
+                float run = Mathf.Repeat((hudClock - hh.readyAt) * k.chargeShineSpeed, 1f);
+                var sr = hh.shine.rectTransform; sr.anchoredPosition = new Vector2(run * (168f - k.chargeShineWidth), 0);
+                hh.shine.color = new Color(1, 1, 1, k.chargeShineAlpha * Mathf.Sin(Mathf.PI * run));
+            }
+            else v.charge.rectTransform.localScale = Vector3.one;
+
+            // health drop: the fill flashes white, the lagging bar goes from the hit colour to a pale drain colour
+            hh.hitAge += Time.deltaTime;
+            if (!(down && g.lab.revive))
+            {
+                float hf = 1f - Mathf.Clamp01(hh.hitAge / Mathf.Max(0.01f, k.hpFlashTime));
+                if (hf > 0) hh.hpFill.color = Color.Lerp(hh.hpFill.color, Color.white, hf);
+            }
+            hh.ghostFill.color = Color.Lerp(k.hpGhostHit, k.hpGhostDrain, Mathf.Clamp01(hh.hitAge / Mathf.Max(0.01f, k.hpGhostTintTime)));
+
+            // a card that grows past its slot draws over its neighbours (cards are consecutive children of the play rect)
+            if (front)
+            {
+                int last = card.GetSiblingIndex();
+                for (int j = 0; j < N; j++) if (heroes[j] != null) last = Mathf.Max(last, heroes[j].bg.rectTransform.GetSiblingIndex());
+                if (card.GetSiblingIndex() != last) card.SetSiblingIndex(last);
+            }
+        }
+
+        /// <summary>Called when a hero's shown health drops: restarts the white flash and the lagging bar tint.</summary>
+        void HudHeroHit(int i) { if (i >= 0 && i < N && heroHud[i] != null) heroHud[i].hitAge = 0; }
     }
 }
