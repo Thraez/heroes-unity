@@ -47,10 +47,10 @@ namespace Heroes.Presentation
         [Tooltip("Timeline seconds the shield takes to fade.")] public float shieldFadeTime = 0.16f;
 
         [Header("Beam (fix round: 40 to 60 px, gold edges, pale core)")]
-        [Tooltip("Width at the shield, canvas pixels.")] public float beamStartWidth = 44;
-        [Tooltip("Width at the boss eyes, canvas pixels.")] public float beamEndWidth = 52;
-        [Tooltip("Width added to both ends by the time of the hit, canvas pixels.")] public float beamHitGrow = 6;
-        [Tooltip("Soft edge inside each side, canvas pixels.")] public float beamEdgeSoft = 12;
+        [Tooltip("Width at the shield, canvas pixels.")] public float beamStartWidth = 52;
+        [Tooltip("Width at the boss eyes, canvas pixels.")] public float beamEndWidth = 56;
+        [Tooltip("Width added to both ends by the time of the hit, canvas pixels.")] public float beamHitGrow = 4;
+        [Tooltip("Soft edge inside each side, canvas pixels.")] public float beamEdgeSoft = 8;
         [Tooltip("Alpha of the gold body (alpha blended).")] [Range(0, 1)] public float beamBodyAlpha = 0.85f;
         [Tooltip("Colour of the beam's pale core (#FFF3C0).")] public Color beamCoreColour = new Color(1f, 0.953f, 0.753f);
         [Tooltip("Width of the pale core, canvas pixels.")] public float beamCoreWidth = 16;
@@ -170,5 +170,6 @@ namespace Heroes.Presentation
         [Tooltip("Seconds it holds at the pop scale.")] public float lineNumberHold = 0.12f;
         [Tooltip("Seconds it takes to settle back to 1.")] public float lineNumberSettle = 0.3f;
         [Tooltip("Seconds the gold copy of the number then takes to fade into the white one.")] public float lineNumberFade = 0.4f;
+        [Tooltip("Dark outline on the gold number (TMP outline width, 0 to 1), so it does not melt into the gold glint.")] public float lineNumberOutline = 0.25f;
     }
 }

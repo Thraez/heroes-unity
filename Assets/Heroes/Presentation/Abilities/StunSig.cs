@@ -139,8 +139,9 @@ namespace Heroes.Presentation.Abilities
                 float grow = u.beamHitGrow * s.Win(0.66f, 0.9f);
                 var end = Vector2.Lerp(from, to, reach);
                 var mid = Vector2.Lerp(from, end, 0.12f);
-                // body: sun gold (#FFC23A) edges, alpha blended; 44 px at the shield to 52 at the eyes, plus 6 by the hit,
-                // so it stays 40 to 60 px wide. A soft start on the shield, full width from 12% on.
+                // body: sun gold (#FFC23A) edges, alpha blended; 52 px at the shield to 56 at the eyes, plus 4 by the hit,
+                // with an 8 px soft edge inside each side, so it reads 44 to 52 px wide and is never over 60. A soft start
+                // on the shield, full width from 12% on.
                 Lay(body, 0, from, u.beamStartWidth * 0.9f + grow, Fx.Hdr(u.sunGold, 0.55f));
                 Lay(body, 1, mid, u.beamStartWidth + grow, Fx.Hdr(u.sunGold, 1));
                 Lay(body, 2, end, u.beamEndWidth + grow, Fx.Hdr(Color.Lerp(u.sunGold, u.sunAmber, 0.25f), 1));
@@ -505,8 +506,9 @@ namespace Heroes.Presentation.Abilities
             Anchor(g.rt);
             Stun.LinePayoffAge = 0;
             g.done = _ => Stun.LinePayoffAge = -1;
-            // the sweep: a two point strip leaning right, as wide as lineSweepWidth and soft over its whole half width
-            var sweep = NewStrip(g.rt, FxMat.Alpha(), 2, false, u.lineSweepWidth * 0.5f);
+            // the sweep: a four point strip leaning right, as wide as lineSweepWidth and soft over its whole half width,
+            // clear at both ends so it has no hard cut above or below the letters
+            var sweep = NewStrip(g.rt, FxMat.Alpha(), 4, false, u.lineSweepWidth * 0.5f);
             var sweepTip = Part(g.rt, FxTex.Get(FxShape.Star), Vector2.zero, Vector2.one * 40, Fx.Hdr(u.sunCream, 0), FxMat.Add(u.glintIntensity));
             // the gold number, laid out like the HUD's (same font, size and bold), its baseline on the rect centre
             var numGo = new GameObject("StunLineNumber", typeof(RectTransform));
@@ -516,6 +518,8 @@ namespace Heroes.Presentation.Abilities
             numTx.raycastTarget = false; numTx.textWrappingMode = TextWrappingModes.NoWrap; numTx.alignment = TextAlignmentOptions.Baseline;
             numTx.fontStyle = FontStyles.Bold; numTx.color = new Color(u.sunGold.r, u.sunGold.g, u.sunGold.b, 0); numTx.text = "";
             if (line != null) { numTx.font = line.font; numTx.fontSharedMaterial = line.fontSharedMaterial; }
+            // a dark edge on its own material instance (never the HUD's shared one), so the gold number reads on the glint
+            bool edged = DamageNumbers.Outline(numTx, u.lineNumberOutline, u.bronzeDark);
             var under = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.underlineWidth * 0.35f);
             var sunSp = SunSprite(u);
             var gl = new Image[2]; var sp = new Image[2];
@@ -527,6 +531,7 @@ namespace Heroes.Presentation.Abilities
             g.tick = (it, p) =>
             {
                 Stun.LinePayoffAge = it.age;
+                if (!edged) edged = DamageNumbers.Outline(numTx, u.lineNumberOutline, u.bronzeDark);
                 LinePayoff(it.age, sweep, sweepTip, numRt, numTx, u);
                 bool shown = Line(out var left, out var right, out float bottom);
                 float fade = 1 - Ease.Win(p, 0.66f, 1f);
@@ -564,10 +569,13 @@ namespace Heroes.Presentation.Abilities
             float half = u.lineSweepWidth * 0.5f;
             float x = Mathf.Lerp(x0 - half, x1 + half, Ease.InOutSine(q));
             float lean = u.lineSweepLean;
-            Lay(sweep, 0, new Vector2(x - lean, yLo - 4), u.lineSweepWidth, Fx.Hdr(u.sunGold, 1));
-            Lay(sweep, 1, new Vector2(x + lean, yHi + 4), u.lineSweepWidth, Fx.Hdr(u.sunGold, 1));
-            sweep.count = has ? 2 : 0; sweep.color = new Color(1, 1, 1, u.lineSweepAlpha * on); sweep.SetVerticesDirty();
-            tip.rectTransform.anchoredPosition = new Vector2(x + lean, yHi + 4);
+            Vector2 lo = new Vector2(x - lean, yLo - 8), hi = new Vector2(x + lean, yHi + 8);
+            Lay(sweep, 0, lo, u.lineSweepWidth * 0.6f, Fx.Hdr(u.sunGold, 0));
+            Lay(sweep, 1, Vector2.Lerp(lo, hi, 0.3f), u.lineSweepWidth, Fx.Hdr(u.sunGold, 1));
+            Lay(sweep, 2, Vector2.Lerp(lo, hi, 0.7f), u.lineSweepWidth, Fx.Hdr(u.sunGold, 1));
+            Lay(sweep, 3, hi, u.lineSweepWidth * 0.6f, Fx.Hdr(u.sunGold, 0));
+            sweep.count = has ? 4 : 0; sweep.color = new Color(1, 1, 1, u.lineSweepAlpha * on); sweep.SetVerticesDirty();
+            tip.rectTransform.anchoredPosition = hi;
             tip.rectTransform.sizeDelta = Vector2.one * 40 * (0.6f + 0.4f * on);
             tip.color = Fx.Hdr(u.sunCream, 0.8f * on);
             // number pop: rise to lineNumberPop, hold, settle to 1, then fade into the HUD's white number
