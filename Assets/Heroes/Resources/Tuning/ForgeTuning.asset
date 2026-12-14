@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ec1d2548cd263c4ba90983458379dd3, type: 3}
+  m_Name: ForgeTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ForgeTuning
+  gold: {r: 1, g: 0.76, b: 0.26, a: 1}
+  whiteGold: {r: 1, g: 0.95, b: 0.8, a: 1}
+  orange: {r: 1, g: 0.45, b: 0.12, a: 1}
+  iron: {r: 0.16, g: 0.12, b: 0.1, a: 1}
+  goldFill: {r: 0.29, g: 0.2, b: 0.06, a: 1}
+  smokeColour: {r: 0.2, g: 0.15, b: 0.1, a: 0.55}
+  boardCentre: {x: 540, y: 1100}
+  boardSize: {x: 1010, y: 1010}
+  anvil: {x: 540, y: 594}
+  hammerTop: 1560
+  hammerRise: 220
+  hammerStop: 65
+  hammerX: 540
+  faceOffset: {x: 0, y: -30}
+  faceWidth: 1200
+  faceHeight: 200
+  faceHitGain: 120
+  rimWidth: 980
+  rimHeight: 10
+  rimHitGain: 10
+  auraSize: {x: 520, y: 420}
+  haftOffset: {x: 0, y: 150}
+  haftSize: {x: 34, y: 260}
+  headSize: {x: 260, y: 130}
+  faceMarkOffset: {x: 0, y: -50}
+  faceMarkSize: {x: 250, y: 26}
+  sunOffset: {x: 0, y: 5}
+  sunSize: {x: 150, y: 150}
+  tiltStart: -25
+  windBack: 12
+  heatBase: 0.4
+  heatPulse: 0.3
+  heatSpeed: 20
+  smearStart: {x: 240, y: 300}
+  smearSize: {x: 220, y: 420}
+  smearLift: 200
+  smearAlpha: 0.45
+  rainAt: {x: 540, y: 1680}
+  rainRate: 40
+  rainDuration: 0.45
+  rainCount: 1
+  rainRadius: 520
+  rainAngle: 270
+  rainArc: 30
+  rainSpeedMin: 300
+  rainSpeedMax: 600
+  rainGravity: 1400
+  rainLifeMin: 0.4
+  rainLifeMax: 0.7
+  rainSizeMin: 8
+  rainSizeMax: 16
+  glintGlowSize: 300
+  releaseGlowSize: 300
+  speedLines: 16
+  speedLineLength: 300
+  speedLineReach: 1300
+  bossGlowSize: 460
+  bossRingFrom: 40
+  bossRingTo: 360
+  bossSparkCount: 14
+  strikeGlowSize: 700
+  ringAFrom: 60
+  ringATo: 900
+  ringBFrom: 40
+  ringBTo: 640
+  ringCOffset: {x: 0, y: 40}
+  ringCFrom: 30
+  ringCTo: 260
+  fanOffset: {x: 0, y: 20}
+  fanCount: 30
+  fanAngleRight: 12
+  fanAngleLeft: 168
+  fanArc: 36
+  fanSpeedMin: 900
+  fanSpeedMax: 1900
+  fanGravity: 1300
+  fanLifeMin: 0.35
+  fanLifeMax: 0.6
+  fountainOffset: {x: 0, y: 30}
+  fountainCount: 26
+  fountainAngle: 90
+  fountainArc: 70
+  fountainSpeedMin: 700
+  fountainSpeedMax: 1500
+  fountainGravity: 1600
+  fountainLifeMin: 0.4
+  fountainLifeMax: 0.6
+  smokeOffset: {x: 0, y: 40}
+  smokeCount: 6
+  smokeRadius: 160
+  smokeLifeMin: 0.4
+  smokeLifeMax: 0.6
+  smokeGravity: -200
+  frameDelay: 0.03
+  frameDelayPer200: 0.025
+  frameAlpha: 0.4
+  cardGlowSize: 220
+  glintCount: 3
+  glintRadius: 60
+  glintSizeMin: 40
+  glintSizeMax: 64
+  rimThickness: 14
+  rimGlowScale: 1.5
+  rimGlowAlpha: 0.3
+  rimPulse: 0.025

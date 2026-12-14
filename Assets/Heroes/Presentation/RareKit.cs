@@ -37,20 +37,16 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class RareKit
     {
-        // The table. Slug is the hero name in lower case with hyphens.
+        // The table. Slug is the hero name in lower case with hyphens. It picks the style; the colours and idle rate
+        // of each hero live in RareKitTuning.heroes.
         public static readonly RareSpec[] Table =
         {
-            new RareSpec { slug = "vessa-coalheart", style = RareStyle.Ember, hot = new Color(1f, 0.93f, 0.8f), mid = new Color(1f, 0.42f, 0.1f), alt = new Color(1f, 0.62f, 0.2f), idleRate = 1.5f },
-            new RareSpec { slug = "mirel-tidecall", style = RareStyle.Tide, hot = new Color(0.85f, 0.97f, 1f), mid = new Color(0.25f, 0.65f, 1f), alt = new Color(0.5f, 0.85f, 1f), idleRate = 1.6f },
-            new RareSpec { slug = "thorne-mossback", style = RareStyle.Grove, hot = new Color(0.75f, 1f, 0.55f), mid = new Color(0.35f, 0.75f, 0.28f), alt = new Color(0.45f, 0.3f, 0.16f), idleRate = 0.67f },
-            new RareSpec { slug = "sola-brightstep", style = RareStyle.Sun, hot = new Color(1f, 0.98f, 0.85f), mid = new Color(1f, 0.8f, 0.25f), alt = new Color(1f, 0.9f, 0.5f), idleRate = 1.5f },
-            new RareSpec { slug = "wren-gloamweaver", style = RareStyle.Dusk, hot = new Color(0.82f, 0.62f, 1f), mid = new Color(0.55f, 0.28f, 0.95f), alt = new Color(0.12f, 0.05f, 0.22f), idleRate = 1.2f },
+            new RareSpec { slug = "vessa-coalheart", style = RareStyle.Ember },
+            new RareSpec { slug = "mirel-tidecall", style = RareStyle.Tide },
+            new RareSpec { slug = "thorne-mossback", style = RareStyle.Grove },
+            new RareSpec { slug = "sola-brightstep", style = RareStyle.Sun },
+            new RareSpec { slug = "wren-gloamweaver", style = RareStyle.Dusk },
         };
-
-        /// <summary>Idle rate multiplier when the hero's bar is full.</summary>
-        public const float ReadyBoost = 3f;
-        /// <summary>The card, in play px, as the effects see it: half width and half height around Card(slot).</summary>
-        const float HalfW = 90, HalfH = 205;
 
         sealed class Slot
         {
@@ -69,7 +65,15 @@ namespace Heroes.Presentation
         public static RareSpec Find(string name)
         {
             string s = Slug(name);
-            foreach (var r in Table) if (r.slug == s) return r;
+            foreach (var r in Table)
+            {
+                if (r.slug != s) continue;
+                // the colours and idle rate come from the tuning asset; a hero with no row there gets no kit
+                foreach (var look in Tuning<RareKitTuning>.I.heroes)
+                    if (look != null && look.slug == s)
+                        return new RareSpec { slug = r.slug, style = r.style, hot = look.hot, mid = look.mid, alt = look.alt, idleRate = look.idleRate };
+                return null;
+            }
             return null;
         }
 
@@ -92,30 +96,32 @@ namespace Heroes.Presentation
         public void Tick(float realDt)
         {
             var g = fx.G; if (g == null || S == null) return;
+            var tk = Tuning<RareKitTuning>.I;
+            float hh = tk.cardHalf.y;
             for (int s = 0; s < 5 && s < g.team.Length; s++)
             {
                 var sl = slots[s]; var h = g.team[s];
                 Resolve(sl, h);
-                if (sl.spec == null) { SetGlow(sl, s, 0); continue; }
+                if (sl.spec == null) { SetGlow(sl, s, 0, tk); continue; }
                 bool alive = h.Hp > 0 && !h.Bench;
                 bool ready = alive && (h.Charge >= h.Need || h.Queued);
                 bool still = !alive || Reduced;
                 float now = HeroesFx.Now;
 
                 // the soft glow behind the card: fades in when ready, still (no pulse) under reduced motion
-                sl.glowK = Mathf.MoveTowards(sl.glowK, ready ? 1 : 0, realDt * 4f);
-                sl.pulse = Mathf.Max(0, sl.pulse - realDt * 2f);
-                float wave = Reduced ? 0.85f : 0.8f + 0.2f * Mathf.Sin(now * 3.2f + s);
-                SetGlow(sl, s, sl.glowK * (0.34f * wave + 0.3f * sl.pulse));
+                sl.glowK = Mathf.MoveTowards(sl.glowK, ready ? 1 : 0, realDt * tk.glowFade);
+                sl.pulse = Mathf.Max(0, sl.pulse - realDt * tk.pulseFade);
+                float wave = Reduced ? tk.glowStill : tk.glowBase + tk.glowSwing * Mathf.Sin(now * tk.glowSpeed + s);
+                SetGlow(sl, s, sl.glowK * (tk.glowAlpha * wave + tk.glowPulseAlpha * sl.pulse), tk);
 
                 // ember base glow, a slow warm pulse while idle
-                BaseGlow(sl, s, !still, now);
+                BaseGlow(sl, s, !still, now, tk);
                 if (still) { sl.acc = 0; continue; }
 
-                float boost = ready ? ReadyBoost : 1f;
+                float boost = ready ? tk.readyBoost : 1f;
                 sl.acc += sl.spec.idleRate * boost * realDt;
                 int n = 0;
-                while (sl.acc >= 1 && n < 2) { sl.acc -= 1; n++; Idle(sl, s); }
+                while (sl.acc >= 1 && n < 2) { sl.acc -= 1; n++; Idle(sl, s, tk); }
                 if (sl.acc > 1) sl.acc = 1;
 
                 if (sl.spec.style == RareStyle.Tide)
@@ -123,8 +129,8 @@ namespace Heroes.Presentation
                     sl.ripple -= realDt * boost;
                     if (sl.ripple <= 0)
                     {
-                        sl.ripple = 2.5f;
-                        Fx.Ring(FxLayer.BoardFx, new Vector2(HeroesFx.Card(s).x, HeroesFx.Card(s).y - HalfH + 14), Mid(sl), 24, 100, 0.9f, 1.6f, true, 0, 0.28f);
+                        sl.ripple = tk.rippleEvery;
+                        Fx.Ring(FxLayer.BoardFx, new Vector2(HeroesFx.Card(s).x, HeroesFx.Card(s).y - hh + tk.rippleLift), Mid(sl), tk.rippleFrom, tk.rippleTo, tk.rippleLife, tk.rippleBright, true, 0, tk.rippleAlpha);
                     }
                 }
             }
@@ -140,27 +146,27 @@ namespace Heroes.Presentation
             return img;
         }
 
-        void SetGlow(Slot sl, int s, float alpha)
+        void SetGlow(Slot sl, int s, float alpha, RareKitTuning tk)
         {
             if (alpha <= 0.002f) { if (sl.glow != null && sl.glow.gameObject.activeSelf) sl.glow.gameObject.SetActive(false); return; }
-            if (sl.glow == null) sl.glow = MakeImage(sl, "rare_glow_" + s, FxLayer.BoardFx, 2f);
+            if (sl.glow == null) sl.glow = MakeImage(sl, "rare_glow_" + s, FxLayer.BoardFx, tk.glowBright);
             if (!sl.glow.gameObject.activeSelf) sl.glow.gameObject.SetActive(true);
             var c = HeroesFx.Card(s);
-            sl.glow.rectTransform.anchoredPosition = c; sl.glow.rectTransform.sizeDelta = new Vector2(400, 560);
-            sl.glow.color = Fx.Hdr(Color.Lerp(Mid(sl), sl.spec.hot, 0.25f), alpha);
+            sl.glow.rectTransform.anchoredPosition = c; sl.glow.rectTransform.sizeDelta = tk.glowSize;
+            sl.glow.color = Fx.Hdr(Color.Lerp(Mid(sl), sl.spec.hot, tk.glowMix), alpha);
         }
 
-        void BaseGlow(Slot sl, int s, bool on, float now)
+        void BaseGlow(Slot sl, int s, bool on, float now, RareKitTuning tk)
         {
             bool want = on && sl.spec.style == RareStyle.Ember;
             if (!want) { if (sl.bas != null && sl.bas.gameObject.activeSelf) sl.bas.gameObject.SetActive(false); return; }
-            if (sl.bas == null) sl.bas = MakeImage(sl, "rare_base_" + s, FxLayer.BoardFx, 2f);
+            if (sl.bas == null) sl.bas = MakeImage(sl, "rare_base_" + s, FxLayer.BoardFx, tk.baseBright);
             if (!sl.bas.gameObject.activeSelf) sl.bas.gameObject.SetActive(true);
             var c = HeroesFx.Card(s);
-            sl.bas.rectTransform.anchoredPosition = new Vector2(c.x, c.y - HalfH + 10);
-            sl.bas.rectTransform.sizeDelta = new Vector2(240, 110);
-            float pulse = 0.5f + 0.5f * Mathf.Sin(now * 1.6f + s * 1.7f);
-            sl.bas.color = Fx.Hdr(sl.spec.alt, 0.1f + 0.1f * pulse);
+            sl.bas.rectTransform.anchoredPosition = new Vector2(c.x, c.y - tk.cardHalf.y + tk.baseLift);
+            sl.bas.rectTransform.sizeDelta = tk.baseSize;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(now * tk.baseSpeed + s * 1.7f);
+            sl.bas.color = Fx.Hdr(sl.spec.alt, tk.baseAlphaLow + tk.baseAlphaSwing * pulse);
         }
 
         // ------------------------------------------------------------------ idle
@@ -170,69 +176,75 @@ namespace Heroes.Presentation
         FxItem Mote(FxShape shape, Material mat, Vector2 pos, float size, float life, Action<FxItem, float> tick) =>
             S.Sprite(FxLayer.BoardFx, FxTex.Get(shape), pos, Vector2.one * size, new Color(1, 1, 1, 0), mat, life, tick);
 
-        void Idle(Slot sl, int s)
+        void Idle(Slot sl, int s, RareKitTuning tk)
         {
+            float HalfW = tk.cardHalf.x, HalfH = tk.cardHalf.y;
             var sp = sl.spec; var c = HeroesFx.Card(s); var mid = Mid(sl);
             switch (sp.style)
             {
                 case RareStyle.Ember:
                     {   // an ember lifting off the lower edge
-                        var p0 = new Vector2(c.x + Fx.Rand(-HalfW + 14, HalfW - 14), c.y - HalfH + 12);
-                        float size = Fx.Rand(7, 13), rise = Fx.Rand(130, 210), life = Fx.Rand(1.1f, 1.7f), sway = Fx.Rand(8, 20), ph = Fx.Rand(0, 6.28f);
-                        Mote(FxShape.Dot, FxMat.Add(2.5f), p0, size, life, (it, p) =>
+                        var p0 = new Vector2(c.x + Fx.Rand(-HalfW + tk.emberInset, HalfW - tk.emberInset), c.y - HalfH + tk.emberLift);
+                        float size = Fx.Rand(tk.emberSize.x, tk.emberSize.y), rise = Fx.Rand(tk.emberRise.x, tk.emberRise.y), life = Fx.Rand(tk.emberLife.x, tk.emberLife.y), sway = Fx.Rand(tk.emberSway.x, tk.emberSway.y), ph = Fx.Rand(0, 6.28f);
+                        float shrink = tk.emberShrink, bump = tk.emberBump;
+                        Mote(FxShape.Dot, FxMat.Add(tk.emberBright), p0, size, life, (it, p) =>
                         {
                             it.rt.anchoredPosition = p0 + new Vector2(Mathf.Sin(p * 6 + ph) * sway, rise * Ease.OutQuad(p));
-                            it.rt.sizeDelta = Vector2.one * size * (1 - 0.6f * p);
-                            it.img.color = Fx.Hdr(Color.Lerp(sp.hot, mid, Mathf.Clamp01(p * 2)), Ease.Bump(p, 0.12f));
+                            it.rt.sizeDelta = Vector2.one * size * (1 - shrink * p);
+                            it.img.color = Fx.Hdr(Color.Lerp(sp.hot, mid, Mathf.Clamp01(p * 2)), Ease.Bump(p, bump));
                         });
                         break;
                     }
                 case RareStyle.Tide:
                     {   // a small bubble rising with a wobble
-                        var p0 = new Vector2(c.x + Fx.Rand(-HalfW + 20, HalfW - 20), c.y - HalfH + Fx.Rand(10, 60));
-                        float size = Fx.Rand(10, 20), rise = Fx.Rand(110, 190), life = Fx.Rand(2f, 2.8f), wob = Fx.Rand(8, 16), ph = Fx.Rand(0, 6.28f);
-                        Mote(FxShape.Ring, FxMat.Add(1.6f), p0, size, life, (it, p) =>
+                        var p0 = new Vector2(c.x + Fx.Rand(-HalfW + tk.tideInset, HalfW - tk.tideInset), c.y - HalfH + Fx.Rand(tk.tideLift.x, tk.tideLift.y));
+                        float size = Fx.Rand(tk.tideSize.x, tk.tideSize.y), rise = Fx.Rand(tk.tideRise.x, tk.tideRise.y), life = Fx.Rand(tk.tideLife.x, tk.tideLife.y), wob = Fx.Rand(tk.tideWobble.x, tk.tideWobble.y), ph = Fx.Rand(0, 6.28f);
+                        float tMix = tk.tideMix, tAlpha = tk.tideAlpha, tBump = tk.tideBump;
+                        Mote(FxShape.Ring, FxMat.Add(tk.tideBright), p0, size, life, (it, p) =>
                         {
                             it.rt.anchoredPosition = p0 + new Vector2(Mathf.Sin(p * 11 + ph) * wob, rise * p);
-                            it.img.color = Fx.Hdr(Color.Lerp(mid, sp.hot, 0.5f), 0.7f * Ease.Bump(p, 0.15f));
+                            it.img.color = Fx.Hdr(Color.Lerp(mid, sp.hot, tMix), tAlpha * Ease.Bump(p, tBump));
                         });
                         break;
                     }
                 case RareStyle.Grove:
                     {   // a leaf drifting down past the card
-                        var p0 = new Vector2(c.x + Fx.Rand(-HalfW, HalfW), c.y + HalfH - 30);
-                        float size = Fx.Rand(22, 32), fall = HalfH * 2 - 30, life = Fx.Rand(2.2f, 3f), sway = Fx.Rand(24, 42), ph = Fx.Rand(0, 6.28f), spin = Fx.Rand(-140, 140);
-                        var col = Color.Lerp(mid, sp.hot, Fx.Rand(0, 0.5f));
+                        var p0 = new Vector2(c.x + Fx.Rand(-HalfW, HalfW), c.y + HalfH - tk.groveEdge);
+                        float size = Fx.Rand(tk.groveSize.x, tk.groveSize.y), fall = HalfH * 2 - tk.groveEdge, life = Fx.Rand(tk.groveLife.x, tk.groveLife.y), sway = Fx.Rand(tk.groveSway.x, tk.groveSway.y), ph = Fx.Rand(0, 6.28f), spin = Fx.Rand(tk.groveSpin.x, tk.groveSpin.y);
+                        var col = Color.Lerp(mid, sp.hot, Fx.Rand(tk.groveMix.x, tk.groveMix.y));
+                        float tilt = tk.groveTilt, gAlpha = tk.groveAlpha, gBump = tk.groveBump;
                         Mote(FxShape.Leaf, FxMat.Alpha(1f), p0, size, life, (it, p) =>
                         {
                             it.rt.anchoredPosition = p0 + new Vector2(Mathf.Sin(p * 7 + ph) * sway, -fall * p);
-                            it.rt.localRotation = Quaternion.Euler(0, 0, spin * p * life + Mathf.Sin(p * 7 + ph) * 25);
-                            it.img.color = Fx.Hdr(col, 0.85f * Ease.Bump(p, 0.1f));
+                            it.rt.localRotation = Quaternion.Euler(0, 0, spin * p * life + Mathf.Sin(p * 7 + ph) * tilt);
+                            it.img.color = Fx.Hdr(col, gAlpha * Ease.Bump(p, gBump));
                         });
                         break;
                     }
                 case RareStyle.Sun:
                     {   // a glint twinkling on the card
-                        var p0 = Rand(c, HalfW - 10, HalfH - 20);
-                        float size = Fx.Rand(30, 54), life = Fx.Rand(0.35f, 0.55f), rot = Fx.Rand(0, 90);
-                        Mote(FxShape.Star, FxMat.Add(3.5f), p0, size, life, (it, p) =>
+                        var p0 = Rand(c, HalfW - tk.sunInsetX, HalfH - tk.sunInsetY);
+                        float size = Fx.Rand(tk.sunSize.x, tk.sunSize.y), life = Fx.Rand(tk.sunLife.x, tk.sunLife.y), rot = Fx.Rand(tk.sunRot.x, tk.sunRot.y);
+                        float sBump = tk.sunBump, sFrom = tk.sunFrom, sGrow = tk.sunGrow, sSpin = tk.sunSpin, sMix = tk.sunMix;
+                        Mote(FxShape.Star, FxMat.Add(tk.sunBright), p0, size, life, (it, p) =>
                         {
-                            float k = Ease.Bump(p, 0.35f);
-                            it.rt.sizeDelta = Vector2.one * size * (0.3f + 0.7f * k);
-                            it.rt.localRotation = Quaternion.Euler(0, 0, rot + p * 40);
-                            it.img.color = Fx.Hdr(Color.Lerp(mid, sp.hot, 0.6f), k);
+                            float k = Ease.Bump(p, sBump);
+                            it.rt.sizeDelta = Vector2.one * size * (sFrom + sGrow * k);
+                            it.rt.localRotation = Quaternion.Euler(0, 0, rot + p * sSpin);
+                            it.img.color = Fx.Hdr(Color.Lerp(mid, sp.hot, sMix), k);
                         });
                         break;
                     }
                 case RareStyle.Dusk:
                     {   // a violet mote drifting sideways
                         float dir = Fx.Rand(0, 1) < 0.5f ? -1 : 1;
-                        var p0 = new Vector2(c.x - dir * (HalfW + 6), c.y + Fx.Rand(-HalfH + 30, HalfH - 30));
-                        float size = Fx.Rand(10, 20), drift = Fx.Rand(130, 220), life = Fx.Rand(2.4f, 3.4f), bob = Fx.Rand(8, 18), ph = Fx.Rand(0, 6.28f);
-                        Mote(FxShape.Glow, FxMat.Add(2.2f), p0, size * 2, life, (it, p) =>
+                        var p0 = new Vector2(c.x - dir * (HalfW + tk.duskOut), c.y + Fx.Rand(-HalfH + tk.duskEdge, HalfH - tk.duskEdge));
+                        float size = Fx.Rand(tk.duskSize.x, tk.duskSize.y), drift = Fx.Rand(tk.duskDrift.x, tk.duskDrift.y), life = Fx.Rand(tk.duskLife.x, tk.duskLife.y), bob = Fx.Rand(tk.duskBob.x, tk.duskBob.y), ph = Fx.Rand(0, 6.28f);
+                        float dMix = tk.duskMix, dAlpha = tk.duskAlpha, dBump = tk.duskBump;
+                        Mote(FxShape.Glow, FxMat.Add(tk.duskBright), p0, size * 2, life, (it, p) =>
                         {
                             it.rt.anchoredPosition = p0 + new Vector2(dir * drift * p, Mathf.Sin(p * 5 + ph) * bob);
-                            it.img.color = Fx.Hdr(Color.Lerp(mid, sp.hot, 0.4f), 0.8f * Ease.Bump(p, 0.2f));
+                            it.img.color = Fx.Hdr(Color.Lerp(mid, sp.hot, dMix), dAlpha * Ease.Bump(p, dBump));
                         });
                         break;
                     }
@@ -245,20 +257,21 @@ namespace Heroes.Presentation
         public void Ready(int slot)
         {
             if (slot < 0 || slot >= 5) return;
+            var tk = Tuning<RareKitTuning>.I;
             var sl = slots[slot]; var g = fx.G;
             if (g != null && slot < g.team.Length) Resolve(sl, g.team[slot]);
             if (sl.spec == null) return;
             sl.pulse = 1;
             if (Reduced) return;
-            for (int i = 0; i < 3; i++) Idle(sl, slot);
+            for (int i = 0; i < tk.readyBits; i++) Idle(sl, slot, tk);
         }
 
-        float Scale(int weight) => (weight <= 0 ? 0.6f : weight == 1 ? 1f : 1.5f) * (Reduced ? 0.5f : 1f);
+        float Scale(int weight, RareKitTuning tk) => (weight <= 0 ? tk.hitScale.x : weight == 1 ? tk.hitScale.y : tk.hitScale.z) * (Reduced ? tk.reducedScale : 1f);
         int N(int n, float k) => Mathf.Max(1, Mathf.RoundToInt(n * k));
 
-        static FxBurst Drops(Color core, Color glow, int n)
+        static FxBurst Drops(Color core, Color glow, int n, RareKitTuning tk)
         {
-            var b = new FxBurst { count = n, lifeMin = 0.3f, lifeMax = 0.55f, speedMin = 350, speedMax = 800, sizeMin = 8, sizeMax = 16, gravity = 1900, radius = 14, shape = FxShape.Dot, intensity = 2.5f, angle = 90, arc = 140 };
+            var b = new FxBurst { count = n, lifeMin = tk.dropLife.x, lifeMax = tk.dropLife.y, speedMin = tk.dropSpeed.x, speedMax = tk.dropSpeed.y, sizeMin = tk.dropSize.x, sizeMax = tk.dropSize.y, gravity = tk.dropGravity, radius = tk.dropRadius, shape = FxShape.Dot, intensity = tk.dropBright, angle = tk.dropAngle, arc = tk.dropArc };
             return b.Cols(core, glow);
         }
 
@@ -269,75 +282,78 @@ namespace Heroes.Presentation
             var g = fx.G; if (g == null || slot >= g.team.Length) return;
             var sl = slots[slot]; Resolve(sl, g.team[slot]);
             if (sl.spec == null) return;
+            var tk = Tuning<RareKitTuning>.I;
             var sp = sl.spec; var c = HeroesFx.Card(slot); var mid = Mid(sl);
-            float k = Reduced ? 0.5f : 1f;
+            float k = Reduced ? tk.reducedScale : 1f;
             const FxLayer L = FxLayer.Impact;
             switch (sp.style)
             {
                 case RareStyle.Ember:
                     {
-                        Fx.Glow(L, c, Color.Lerp(sp.hot, mid, 0.35f), 480 * k + 120, 0.36f, 3.6f);
-                        var b = Fx.Embers(sp.hot, mid).Count(N(24, k));
-                        b.angle = 90; b.arc = 80; b.speedMin = 260; b.speedMax = 640; b.lifeMin = 0.4f; b.lifeMax = 0.75f; b.gravity = 100; b.radius = 70; b.noise = 20; b.sizeMin = 8; b.sizeMax = 16;
-                        Fx.Emit(L, new Vector2(c.x, c.y - 60), b);
+                        Fx.Glow(L, c, Color.Lerp(sp.hot, mid, tk.emberCastMix), tk.emberCastSize * k + tk.emberCastAdd, tk.emberCastLife, tk.emberCastBright);
+                        var b = Fx.Embers(sp.hot, mid).Count(N(tk.emberCastCount, k));
+                        b.angle = tk.emberCastAngle; b.arc = tk.emberCastArc; b.speedMin = tk.emberCastSpeed.x; b.speedMax = tk.emberCastSpeed.y; b.lifeMin = tk.emberCastLifeSpan.x; b.lifeMax = tk.emberCastLifeSpan.y; b.gravity = tk.emberCastGravity; b.radius = tk.emberCastRadius; b.noise = tk.emberCastNoise; b.sizeMin = tk.emberCastBit.x; b.sizeMax = tk.emberCastBit.y;
+                        Fx.Emit(L, new Vector2(c.x, c.y - tk.emberCastDrop), b);
                         break;
                     }
                 case RareStyle.Tide:
                     {
-                        var b = Drops(sp.hot, mid, N(22, k)); b.arc = 150; b.speedMin = 450; b.speedMax = 900;
-                        Fx.Emit(L, new Vector2(c.x, c.y - 90), b);
-                        Fx.Ring(L, new Vector2(c.x, c.y - 90), mid, 30, 210 * k + 40, 0.38f, 3f);
-                        Fx.Glow(L, c, sp.alt, 300 * k + 100, 0.25f, 2.5f);
+                        var b = Drops(sp.hot, mid, N(tk.tideCastCount, k), tk); b.arc = tk.tideCastArc; b.speedMin = tk.tideCastSpeed.x; b.speedMax = tk.tideCastSpeed.y;
+                        Fx.Emit(L, new Vector2(c.x, c.y - tk.tideCastDrop), b);
+                        Fx.Ring(L, new Vector2(c.x, c.y - tk.tideCastDrop), mid, tk.tideRingFrom, tk.tideRingSize * k + tk.tideRingAdd, tk.tideRingLife, tk.tideRingBright);
+                        Fx.Glow(L, c, sp.alt, tk.tideGlowSize * k + tk.tideGlowAdd, tk.tideGlowLife, tk.tideGlowBright);
                         break;
                     }
                 case RareStyle.Grove:
                     {
-                        var b = Fx.Motes(sp.hot, mid).Count(N(14, k));
-                        b.shape = FxShape.Leaf; b.additive = false; b.intensity = 1.2f; b.inward = 230; b.orbit = 320; b.lifeMin = 0.34f; b.lifeMax = 0.4f; b.sizeMin = 20; b.sizeMax = 32; b.shrink = false;
+                        var b = Fx.Motes(sp.hot, mid).Count(N(tk.groveCastCount, k));
+                        b.shape = FxShape.Leaf; b.additive = false; b.intensity = tk.groveCastBright; b.inward = tk.groveCastInward; b.orbit = tk.groveCastOrbit; b.lifeMin = tk.groveCastLife.x; b.lifeMax = tk.groveCastLife.y; b.sizeMin = tk.groveCastBit.x; b.sizeMax = tk.groveCastBit.y; b.shrink = false;
                         Fx.Emit(L, c, b);
-                        Fx.Ring(L, c, Color.Lerp(mid, sp.alt, 0.35f), 40, 190 * k + 30, 0.38f, 2.2f);
+                        Fx.Ring(L, c, Color.Lerp(mid, sp.alt, tk.groveRingMix), tk.groveRingFrom, tk.groveRingSize * k + tk.groveRingAdd, tk.groveRingLife, tk.groveRingBright);
                         break;
                     }
                 case RareStyle.Sun:
                     {
                         // starburst: a four-point star, eight short rays and a gold ring
-                        S.Sprite(L, FxTex.Get(FxShape.Star), c, Vector2.one * 60, new Color(1, 1, 1, 0), FxMat.Add(4f), 0.3f, (it, p) =>
+                        float starFrom = tk.sunStarFrom, starTo = tk.sunStarSize * k + tk.sunStarAdd, starTurn = tk.sunStarTurn;
+                        S.Sprite(L, FxTex.Get(FxShape.Star), c, Vector2.one * tk.sunStarStart, new Color(1, 1, 1, 0), FxMat.Add(tk.sunStarBright), tk.sunStarLife, (it, p) =>
                         {
                             float e = Ease.OutCubic(p);
-                            it.rt.sizeDelta = Vector2.one * Mathf.Lerp(80, 520 * k + 100, e);
-                            it.rt.localRotation = Quaternion.Euler(0, 0, 25 * e);
+                            it.rt.sizeDelta = Vector2.one * Mathf.Lerp(starFrom, starTo, e);
+                            it.rt.localRotation = Quaternion.Euler(0, 0, starTurn * e);
                             it.img.color = Fx.Hdr(Color.Lerp(sp.hot, mid, p), 1 - Ease.InQuad(p));
                         });
-                        int rays = Reduced ? 6 : 10;
+                        int rays = Reduced ? tk.sunRaysReduced : tk.sunRays;
+                        float rayFrom = tk.sunRayFrom.x, rayTo = tk.sunRayFrom.y, rayW = tk.sunRayWidth, rayWMin = tk.sunRayWidthMin;
                         for (int i = 0; i < rays; i++)
                         {
-                            float ang = i * 360f / rays + 9;
-                            var it = S.Sprite(L, FxTex.Get(FxShape.Wedge), c, new Vector2(10, 14), new Color(1, 1, 1, 0), FxMat.Add(3f), 0.3f, null);
+                            float ang = i * 360f / rays + tk.sunRayOffset;
+                            var it = S.Sprite(L, FxTex.Get(FxShape.Wedge), c, tk.sunRayBase, new Color(1, 1, 1, 0), FxMat.Add(tk.sunRayBright), tk.sunRayLife, null);
                             it.rt.pivot = new Vector2(0, 0.5f); it.rt.localRotation = Quaternion.Euler(0, 0, ang);
-                            float len = Fx.Rand(150, 240) * (0.5f + 0.5f * k);
+                            float len = Fx.Rand(tk.sunRayLen.x, tk.sunRayLen.y) * (tk.sunRayKeep + (1 - tk.sunRayKeep) * k);
                             it.tick = (x, p) =>
                             {
                                 float e = Ease.OutCubic(p);
-                                x.rt.anchoredPosition = c + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * Mathf.Lerp(30, 90, e);
-                                x.rt.sizeDelta = new Vector2(len * e, 16 * (1 - p) + 4);
+                                x.rt.anchoredPosition = c + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * Mathf.Lerp(rayFrom, rayTo, e);
+                                x.rt.sizeDelta = new Vector2(len * e, rayW * (1 - p) + rayWMin);
                                 x.img.color = Fx.Hdr(Color.Lerp(sp.hot, mid, p), 1 - Ease.InQuad(p));
                             };
                         }
-                        Fx.Ring(L, c, sp.alt, 40, 210 * k + 30, 0.36f, 3f);
+                        Fx.Ring(L, c, sp.alt, tk.sunRingFrom, tk.sunRingSize * k + tk.sunRingAdd, tk.sunRingLife, tk.sunRingBright);
                         break;
                     }
                 case RareStyle.Dusk:
                     {
                         // eclipse: a dark disc growing with a violet rim glow around it
-                        float r1 = 150 * k + 40;
-                        S.Sprite(L, FxTex.Get(FxShape.Dot), c, Vector2.one * 40, new Color(1, 1, 1, 0), FxMat.Alpha(1f), 0.38f, (it, p) =>
+                        float r1 = tk.duskRadius * k + tk.duskRadiusAdd, discFrom = tk.duskDiscFrom, discAlpha = tk.duskDiscAlpha;
+                        S.Sprite(L, FxTex.Get(FxShape.Dot), c, Vector2.one * tk.duskDiscSize, new Color(1, 1, 1, 0), FxMat.Alpha(1f), tk.duskDiscLife, (it, p) =>
                         {
-                            float r = Mathf.Lerp(20, r1, Ease.OutCubic(p));
+                            float r = Mathf.Lerp(discFrom, r1, Ease.OutCubic(p));
                             it.rt.sizeDelta = Vector2.one * r * 2;
-                            it.img.color = Fx.Hdr(sp.alt, 0.9f * (1 - Ease.InQuad(p)));
+                            it.img.color = Fx.Hdr(sp.alt, discAlpha * (1 - Ease.InQuad(p)));
                         });
-                        Fx.Ring(L, c, sp.hot, 24, r1 + 14, 0.38f, 3.4f);
-                        Fx.Glow(L, c, mid, r1 * 2.6f, 0.3f, 3f);
+                        Fx.Ring(L, c, sp.hot, tk.duskRingFrom, r1 + tk.duskRingExtra, tk.duskRingLife, tk.duskRingBright);
+                        Fx.Glow(L, c, mid, r1 * tk.duskGlowScale, tk.duskGlowLife, tk.duskGlowBright);
                         break;
                     }
             }
@@ -350,8 +366,9 @@ namespace Heroes.Presentation
             var g = fx.G; if (g == null || slot >= g.team.Length) return;
             var sl = slots[slot]; Resolve(sl, g.team[slot]);
             if (sl.spec == null) return;
-            var sp = sl.spec; var at = HeroesFx.CardTop(slot) + new Vector2(0, -20); var mid = Mid(sl);
-            float k = Scale(weight);
+            var tk = Tuning<RareKitTuning>.I;
+            var sp = sl.spec; var at = HeroesFx.CardTop(slot) + tk.hitAt; var mid = Mid(sl);
+            float k = Scale(weight, tk);
             const FxLayer L = FxLayer.Impact;
             switch (sp.style)
             {
@@ -359,46 +376,46 @@ namespace Heroes.Presentation
                     {
                         for (int side = 0; side < 2; side++)
                         {
-                            var b = Fx.Sparks(sp.hot, mid).Count(N(6, k));
-                            b.angle = side == 0 ? 10 : 170; b.arc = 40; b.speedMin = 350; b.speedMax = 900; b.lifeMin = 0.2f; b.lifeMax = 0.4f; b.gravity = 1400;
+                            var b = Fx.Sparks(sp.hot, mid).Count(N(tk.emberHitCount, k));
+                            b.angle = side == 0 ? tk.emberHitAngleA : tk.emberHitAngleB; b.arc = tk.emberHitArc; b.speedMin = tk.emberHitSpeed.x; b.speedMax = tk.emberHitSpeed.y; b.lifeMin = tk.emberHitLife.x; b.lifeMax = tk.emberHitLife.y; b.gravity = tk.emberHitGravity;
                             Fx.Emit(L, at, b);
                         }
-                        var e = Fx.Embers(sp.hot, mid).Count(N(6, k)); e.lifeMin = 0.35f; e.lifeMax = 0.6f; e.speedMin = 80; e.speedMax = 240; e.sizeMin = 8; e.sizeMax = 14;
+                        var e = Fx.Embers(sp.hot, mid).Count(N(tk.emberBitCount, k)); e.lifeMin = tk.emberBitLife.x; e.lifeMax = tk.emberBitLife.y; e.speedMin = tk.emberBitSpeed.x; e.speedMax = tk.emberBitSpeed.y; e.sizeMin = tk.emberBitSize.x; e.sizeMax = tk.emberBitSize.y;
                         Fx.Emit(L, at, e);
                         break;
                     }
                 case RareStyle.Tide:
                     {
-                        var b = Drops(sp.hot, mid, N(12, k)); b.angle = 90; b.arc = 220; b.speedMin = 250; b.speedMax = 600;
+                        var b = Drops(sp.hot, mid, N(tk.tideHitCount, k), tk); b.angle = tk.tideHitAngle; b.arc = tk.tideHitArc; b.speedMin = tk.tideHitSpeed.x; b.speedMax = tk.tideHitSpeed.y;
                         Fx.Emit(L, at, b);
-                        Fx.Ring(L, at, mid, 16, 100 * Mathf.Sqrt(k) + 20, 0.34f, 2.6f, true, 0, 0.6f);
+                        Fx.Ring(L, at, mid, tk.tideHitRingFrom, tk.tideHitRingSize * Mathf.Sqrt(k) + tk.tideHitRingAdd, tk.tideHitRingLife, tk.tideHitRingBright, true, 0, tk.tideHitRingAlpha);
                         break;
                     }
                 case RareStyle.Grove:
                     {
-                        var chips = Fx.Shards(sp.alt, sp.alt).Count(N(7, k));
-                        chips.core = sp.alt; chips.glow = Color.Lerp(sp.alt, mid, 0.6f); chips.end = new Color(chips.glow.r, chips.glow.g, chips.glow.b, 0);
-                        chips.sizeMin = 9; chips.sizeMax = 20; chips.speedMin = 250; chips.speedMax = 640; chips.lifeMin = 0.3f; chips.lifeMax = 0.55f; chips.angle = 90; chips.arc = 220; chips.gravity = 1800;
+                        var chips = Fx.Shards(sp.alt, sp.alt).Count(N(tk.groveChips, k));
+                        chips.core = sp.alt; chips.glow = Color.Lerp(sp.alt, mid, tk.groveChipMix); chips.end = new Color(chips.glow.r, chips.glow.g, chips.glow.b, 0);
+                        chips.sizeMin = tk.groveChipSize.x; chips.sizeMax = tk.groveChipSize.y; chips.speedMin = tk.groveChipSpeed.x; chips.speedMax = tk.groveChipSpeed.y; chips.lifeMin = tk.groveChipLife.x; chips.lifeMax = tk.groveChipLife.y; chips.angle = tk.groveChipAngle; chips.arc = tk.groveChipArc; chips.gravity = tk.groveChipGravity;
                         Fx.Emit(L, at, chips);
-                        var leaves = Fx.Shards(mid, sp.hot).Count(N(4, k));
-                        leaves.shape = FxShape.Leaf; leaves.sizeMin = 16; leaves.sizeMax = 26; leaves.speedMin = 150; leaves.speedMax = 420; leaves.lifeMin = 0.4f; leaves.lifeMax = 0.6f; leaves.gravity = 500; leaves.arc = 250; leaves.angle = 90; leaves.spin = 360;
+                        var leaves = Fx.Shards(mid, sp.hot).Count(N(tk.groveLeaves, k));
+                        leaves.shape = FxShape.Leaf; leaves.sizeMin = tk.groveLeafSize.x; leaves.sizeMax = tk.groveLeafSize.y; leaves.speedMin = tk.groveLeafSpeed.x; leaves.speedMax = tk.groveLeafSpeed.y; leaves.lifeMin = tk.groveLeafLife.x; leaves.lifeMax = tk.groveLeafLife.y; leaves.gravity = tk.groveLeafGravity; leaves.arc = tk.groveLeafArc; leaves.angle = tk.groveLeafAngle; leaves.spin = tk.groveLeafSpin;
                         Fx.Emit(L, at, leaves);
                         break;
                     }
                 case RareStyle.Sun:
                     {
-                        var b = Fx.Sparks(sp.hot, mid).Count(N(12, k));
-                        b.angle = 90; b.arc = 300; b.speedMin = 350; b.speedMax = 950; b.lifeMin = 0.2f; b.lifeMax = 0.4f; b.gravity = 700;
+                        var b = Fx.Sparks(sp.hot, mid).Count(N(tk.sunHitCount, k));
+                        b.angle = tk.sunHitAngle; b.arc = tk.sunHitArc; b.speedMin = tk.sunHitSpeed.x; b.speedMax = tk.sunHitSpeed.y; b.lifeMin = tk.sunHitLife.x; b.lifeMax = tk.sunHitLife.y; b.gravity = tk.sunHitGravity;
                         Fx.Emit(L, at, b);
-                        Fx.Glow(L, at, Color.Lerp(Color.white, sp.alt, 0.35f), 300 * Mathf.Sqrt(k) + 60, 0.14f, 4f);
+                        Fx.Glow(L, at, Color.Lerp(Color.white, sp.alt, tk.sunHitGlowMix), tk.sunHitGlowSize * Mathf.Sqrt(k) + tk.sunHitGlowAdd, tk.sunHitGlowLife, tk.sunHitGlowBright);
                         break;
                     }
                 case RareStyle.Dusk:
                     {
-                        var b = Fx.Smoke(new Color(sp.alt.r + 0.12f, sp.alt.g + 0.04f, sp.alt.b + 0.22f, 0.85f)).Count(N(4, k));
-                        b.lifeMin = 0.35f; b.lifeMax = 0.6f; b.sizeMin = 60; b.sizeMax = 110; b.speedMin = 120; b.speedMax = 300; b.gravity = -40; b.sizeGrow = 1.4f; b.angle = 90; b.arc = 220; b.radius = 20;
+                        var b = Fx.Smoke(new Color(sp.alt.r + tk.duskSmokeAdd.r, sp.alt.g + tk.duskSmokeAdd.g, sp.alt.b + tk.duskSmokeAdd.b, tk.duskSmokeAlpha)).Count(N(tk.duskHitCount, k));
+                        b.lifeMin = tk.duskHitLife.x; b.lifeMax = tk.duskHitLife.y; b.sizeMin = tk.duskHitSize.x; b.sizeMax = tk.duskHitSize.y; b.speedMin = tk.duskHitSpeed.x; b.speedMax = tk.duskHitSpeed.y; b.gravity = tk.duskHitGravity; b.sizeGrow = tk.duskHitGrow; b.angle = tk.duskHitAngle; b.arc = tk.duskHitArc; b.radius = tk.duskHitRadius;
                         Fx.Emit(L, at, b);
-                        Fx.Glow(L, at, mid, 220 * Mathf.Sqrt(k) + 40, 0.2f, 2.5f);
+                        Fx.Glow(L, at, mid, tk.duskHitGlowSize * Mathf.Sqrt(k) + tk.duskHitGlowAdd, tk.duskHitGlowLife, tk.duskHitGlowBright);
                         break;
                     }
             }

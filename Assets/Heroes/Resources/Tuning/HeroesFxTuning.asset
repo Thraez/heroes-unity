@@ -1,0 +1,114 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ffaee102846ad14e8917b0a90fc0498, type: 3}
+  m_Name: HeroesFxTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroesFxTuning
+  shovePx: {x: 8, y: 16, z: 26}
+  shoveTime: 0.18
+  tiltDeg: 4
+  flashTime: {x: 0.016666668, y: 0.033333335}
+  tintTime: {x: 0.12, y: 0.2, z: 0.3}
+  shards: {x: 12, y: 20}
+  shardWhite: 0.4
+  shardArc: 160
+  hitGlowSize: {x: 260, y: 380}
+  hitGlowWhite: 0.5
+  hitGlowLife: 0.18
+  hitGlowBright: 2.5
+  borderGlowFull: 0.5
+  sweepStagger: 0.045
+  holdAfter: {x: 0.25, y: 0.05}
+  guardLag: 0.05
+  beatFollow: 0.15
+  orbTravel: 0.32
+  orbJitterX: {x: -80, y: 80}
+  orbJitterY: {x: -40, y: 60}
+  orbWidth: 50
+  orbWidthStep: 10
+  orbArc: 160
+  orbBright: 3
+  orbGlowBig: 320
+  orbGlowSmall: 200
+  orbGlowLife: 0.2
+  orbGlowBright: 3
+  orbSparksBig: 24
+  orbSparksSmall: 10
+  bigShake: 2
+  plainJitter: 60
+  frostLead: 0.12
+  frostStep: 0.06
+  guardGlow: 0.6
+  guardRingFrom: 30
+  guardRingTo: 160
+  guardRingLife: 0.3
+  guardRingBright: 2.5
+  teamupColour: {r: 1, g: 0.89, b: 0.48, a: 1}
+  teamupFlash: 0.22
+  teamupFlashLife: 0.12
+  teamupRingFrom: 40
+  teamupRingTo: 230
+  teamupRingLife: 0.6
+  teamupRingBright: 2.5
+  readyGlow: 0.8
+  readyRingFrom: 60
+  readyRingTo: 190
+  readyRingLife: 0.4
+  readyRingBright: 2.5
+  unhushRingFrom: 40
+  unhushRingTo: 190
+  unhushRingLife: 0.5
+  unhushRingBright: 2.5
+  placesRingFrom: 40
+  placesRingTo: 200
+  placesRingLife: 0.5
+  placesRingBright: 2.2
+  reviveRingFrom: 40
+  reviveRingTo: 260
+  reviveRingLife: 0.5
+  reviveRingBright: 3
+  reviveEmbers: 24
+  downDelay: 0.05
+  downSmoke: {r: 0.2, g: 0.2, b: 0.24, a: 0.8}
+  downRing: {r: 0.6, g: 0.6, b: 0.65, a: 1}
+  downRingFrom: 40
+  downRingTo: 220
+  downRingLife: 0.4
+  downRingBright: 1.2
+  downFrame: {r: 0.05, g: 0.04, b: 0.08, a: 1}
+  downStop: 4
+  downShake: 4
+  unbanAt: {x: 540, y: 1500}
+  unbanRingFrom: 80
+  unbanRingTo: 620
+  unbanRingLife: 0.5
+  unbanRingBright: 2.2
+  unbanGlowSize: 900
+  unbanGlowLife: 0.4
+  unbanGlowBright: 1.2
+  rushColour: {r: 1, g: 0.5, b: 0.3, a: 1}
+  rushShake: 3
+  rushLift: 60
+  rushSize: {x: 700, y: 260}
+  rushFromX: -300
+  rushToX: 1380
+  rushBright: 2.5
+  rushLife: 0.25
+  nextFlash: 0.3
+  nextFlashLife: 0.3
+  nextRing: {r: 0.435, g: 0.88, b: 0.54, a: 1}
+  nextRingFrom: 40
+  nextRingTo: 220
+  nextRingLife: 0.8
+  nextRingBright: 2.2
+  lossFailsafe: 2.5
+  lossDrain: 0.6
+  placeBeat: 0.22

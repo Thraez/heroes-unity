@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbba31800f949f94f9601b367e3a800e, type: 3}
+  m_Name: HeroesGameHudTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroesGameHudTuning
+  breakBarPos: {x: 60, y: 2268}
+  breakBarHeight: 10
+  breakBack: {r: 0.16, g: 0.14, b: 0.07, a: 1}
+  breakFill: {r: 0.9490196, g: 0.75686276, b: 0.30588236, a: 1}
+  breakFillOpen: {r: 1, g: 0.9490196, b: 0.6901961, a: 1}
+  boostTickY: 2284
+  boostTickWidth: 6
+  boostTickHeight: 52
+  boostTickColour: {r: 1, g: 1, b: 1, a: 0.55}
+  tagsYWithBreak: 2236
+  tagsYNoBreak: 2250
+  pillX: 310
+  pillSize: {x: 460, y: 32}
+  pillColour: {r: 0.05, g: 0.04, b: 0.08, a: 0.75}
+  pillShapePos: {x: 12, y: 4}
+  pillShapeSize: 24
+  captionShiftX: 20
+  captionFont: 26
+  captionColour: {r: 0.7882353, g: 0.72156864, b: 0.9019608, a: 1}
+  tagLeftX: 60
+  tagRightX: 720
+  tagSize: {x: 300, y: 32}
+  tagFont: 26
+  tagRowPos: {x: 60, y: 2200}
+  tagRowSize: {x: 960, y: 32}
+  tagRowOutline: 0.25
+  notePos: {x: 190, y: 1742}
+  noteSize: {x: 700, y: 52}
+  noteColour: {r: 0.04, g: 0.05, b: 0.1, a: 0.8}
+  noteFont: 34
+  noteFontMin: 20
+  noteFade: 0.3
+  noteWhiten: 0.35
+  noteSeconds: 1.5
+  linePos: {x: 60, y: 1680}
+  lineSize: {x: 960, y: 56}
+  linePillColour: {r: 0.04, g: 0.05, b: 0.1, a: 0.6}
+  lineFont: 34
+  lineFontMin: 20
+  lineFontSoon: 38
+  lineColour: {r: 0.7882353, g: 0.72156864, b: 0.9019608, a: 1}
+  lineSoonColour: {r: 1, g: 0.4392157, b: 0.4392157, a: 1}
+  lineMegaColour: {r: 1, g: 0.7019608, b: 0.2784314, a: 1}
+  linePillPad: 60
+  linePillMaxWidth: 1000
+  stripBarPos: {x: 50, y: 1618}
+  stripBarSize: {x: 280, y: 24}
+  stripBack: {r: 0.14901961, g: 0.1882353, b: 0.2901961, a: 1}
+  stripFill: {r: 1, g: 0.8235294, b: 0.2901961, a: 1}
+  rushFrozenColour: {r: 0.7490196, g: 0.9019608, b: 1, a: 1}
+  clockFill: {r: 0.53333336, g: 0.5764706, b: 0.6666667, a: 1}
+  clockText: {r: 0.68235296, g: 0.7254902, b: 0.8235294, a: 1}
+  stripTextY: 1610
+  stripTextHeight: 36
+  stripFont: 26
+  stripFontMin: 16
+  stripMainX: {x: 345, y: 480}
+  stripSwapX: {x: 50, y: 280}
+  stripStashX: {x: 240, y: 600}
+  stripBanX: {x: 760, y: 270}
+  swapUsedColour: {r: 0.48235294, g: 0.5176471, b: 0.6, a: 1}
+  swapReadyColour: {r: 0.5568628, g: 0.9019608, b: 0.6431373, a: 1}
+  rushFrameGrow: 6
+  rushFrameSize: 1012
+  rushFrameThick: 8
+  rushPulseBase: 0.6
+  rushPulseAmp: 0.4
+  rushPulseSpeed: 12
+  previewY: 1650
+  previewHeight: 26
+  previewTileX: 40
+  previewTileWidth: 112
+  previewShapePos: {x: 46, y: 3}
+  previewShapeSize: 20
+  previewTileAlpha: 0.2
+  bannerColour: {r: 0.04, g: 0.05, b: 0.1, a: 1}
+  bannerAlpha: 0.85
+  bannerFade: 0.3
+  iceFont: 40
+  iceColour: {r: 0.043137256, g: 0.1254902, b: 0.1882353, a: 1}
+  icePos: {x: -6, y: 2}
+  iceSize: {x: 184, y: 70}
+  crackColour: {r: 1, g: 1, b: 1, a: 0.85}
+  gemDeadAlpha: 0.35
+  gemLockedAlpha: 0.8
+  overSize: 176
+  overCentre: {x: 96, y: 96}
+  spikeColour: {r: 1, g: 0.23137255, b: 0.23137255, a: 1}
+  spikeBadgePos: {x: 130, y: 130}
+  spikeBadgeSize: 74
+  spikeBadgeColour: {r: 0.6901961, g: 0.09411765, b: 0.09411765, a: 1}
+  spikeBadgeUrgent: {r: 1, g: 0.1254902, b: 0.1254902, a: 1}
+  spikeFont: 52
+  shellFill: {r: 0.84705883, g: 0.78431374, b: 0.6039216, a: 0.6}
+  shellFrameThick: 10
+  shellFrame: {r: 0.9490196, g: 0.9019608, b: 0.7490196, a: 1}
+  shellInnerThick: 4
+  shellInner: {r: 0.54901963, g: 0.47843137, b: 0.2901961, a: 1}
+  rivetSize: 12
+  rivetColour: {r: 0.3529412, g: 0.2901961, b: 0.15686275, a: 1}
+  shellFont: 46
+  shellTextHeight: 56
+  shellTextColour: {r: 0.22745098, g: 0.18431373, b: 0.078431375, a: 1}
+  eyeFrameThick: 4
+  eyeFrame: {r: 0.63529414, g: 0.29411766, b: 1, a: 1}
+  almondSize: {x: 120, y: 46}
+  almondColour: {r: 0.95686275, g: 0.9019608, b: 1, a: 1}
+  irisSize: 38
+  irisColour: {r: 0.47843137, g: 0.12156863, b: 0.81960785, a: 1}
+  pupilSize: 16
+  lockFrameThick: 5
+  lockColour: {r: 1, g: 0.8235294, b: 0.2901961, a: 1}
+  lockHole: {r: 0.47843137, g: 0.3529412, b: 0, a: 1}
+  markDotSize: 18
+  markFirst: {x: 24, y: 266}
+  markStep: 28
+  badgePos: {x: 156, y: 252}
+  badgeSize: 44
+  badgeColour: {r: 0.04, g: 0.05, b: 0.08, a: 0.87}
+  badgeShapeSize: 30
+  marksDownAlpha: 0.5
+  crossColour: {r: 1, g: 0.41960785, b: 0.41960785, a: 1}
+  crossLength: 110
+  crossThick: 9
+  hushVeil: {r: 0, g: 0, b: 0, a: 0.67}
+  hushColour: {r: 1, g: 0.6039216, b: 0.7529412, a: 1}
+  hushHole: {r: 0.3529412, g: 0.1254902, b: 0.21960784, a: 1}
+  hushFont: 26
+  shieldColour: {r: 0.7490196, g: 0.9019608, b: 1, a: 1}
+  shieldThick: 4
+  tapColour: {r: 1, g: 0.8862745, b: 0.47843137, a: 1}
+  tapRingThick: 5
+  tapFont: 30
+  tapPulse: {x: 0.6, y: 0.4, z: 10}
+  hpLowColour: {r: 1, g: 0.41960785, b: 0.41960785, a: 1}
+  hpGoodColour: {r: 0.43529412, g: 0.8784314, b: 0.5411765, a: 1}
+  hpLowShare: 0.3
+  reviveBarAlpha: 0.55
+  downPortrait: {r: 0.4, g: 0.4, b: 0.4, a: 1}
+  stateLabelColour: {r: 0.9019608, g: 0.92156863, b: 0.9607843, a: 1}
+  abilityTint: {r: 0.85, g: 0.88, b: 0.95, a: 1}
+  abilityAccentMix: 0.45

@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 578f1fb44c4942f4eb1c9d3e6ba61035, type: 3}
+  m_Name: NukeTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.NukeTuning
+  heat: {r: 1, g: 0.353, b: 0.102, a: 1}
+  whiteHot: {r: 1, g: 0.93, b: 0.8, a: 1}
+  oxblood: {r: 0.353, g: 0.102, b: 0.078, a: 1}
+  chipColour: {r: 0.25, g: 0.1, b: 0.06, a: 1}
+  smokeColour: {r: 0.16, g: 0.1, b: 0.09, a: 0.75}
+  lantern: {x: -250, y: 400}
+  coreIntensity: 3.5
+  coreSizeMin: 60
+  coreSizeGain: 420
+  throbDepth: 0.12
+  throbSpeed: 38
+  coreAlphaRamp: 1.5
+  vignetteMul: 0.6
+  moteCount: 24
+  moteInward: 320
+  moteOrbit: 260
+  moteLifeMin: 0.4
+  moteLifeMax: 0.5
+  moteSizeMin: 10
+  moteSizeMax: 20
+  muzzleOffset: {x: 0, y: 20}
+  muzzleGlowSize: 420
+  muzzleGlowLife: 0.22
+  muzzleGlowIntensity: 4
+  muzzleRingFrom: 30
+  muzzleRingTo: 200
+  muzzleRingLife: 0.25
+  muzzleRingWidth: 3
+  sprayCount: 16
+  sprayAngle: 90
+  sprayArc: 70
+  sprayGravity: 600
+  boltLife: 0.27
+  boltWidth: 150
+  boltTrail: 60
+  boltIntensity: 4.5
+  boltHead: 14
+  whiteGlowSize: 900
+  whiteGlowLife: 0.35
+  whiteGlowIntensity: 4
+  heatGlowSize: 1300
+  heatGlowLife: 0.5
+  heatGlowIntensity: 2.2
+  punch: 1.4
+  groundOffset: {x: 0, y: -170}
+  groundFrom: 60
+  groundTo: 700
+  groundLife: 0.45
+  groundWidth: 3
+  groundFlat: 0.3
+  whiteRingFrom: 50
+  whiteRingTo: 520
+  whiteRingLife: 0.35
+  whiteRingWidth: 3.5
+  heatRingFrom: 40
+  heatRingTo: 440
+  heatRingLife: 0.35
+  heatRingWidth: 3
+  sparkCount: 36
+  sparkSpeedMax: 1700
+  emberCount: 40
+  emberRadius: 160
+  emberSpeedMax: 320
+  chipCount: 14
+  smokeCount: 12
+  smokeRadius: 140
+  smokeGravity: -260
+  smokeOffset: {x: 0, y: 40}
+  smokeEmberCount: 20
+  flashAlpha: 0.35

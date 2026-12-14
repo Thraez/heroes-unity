@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d3452dfab0e43048980483f740a681d, type: 3}
+  m_Name: BanTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BanTuning
+  corona: {r: 1, g: 0.9, b: 0.75, a: 1}
+  dusk: {r: 0.6, g: 0.4, b: 1, a: 1}
+  moon: {r: 0.03, g: 0.015, b: 0.05, a: 1}
+  strikeTint: {r: 1, g: 0.35, b: 0.4, a: 1}
+  ribbonColour: {r: 0.14, g: 0.07, b: 0.2, a: 1}
+  ribbonAlpha: 0.92
+  vignetteDim: 0.3
+  hand: {x: 60, y: 240}
+  threadLength: 900
+  threadWidth: 6
+  threadSwing: 8
+  handGlowBase: 100
+  handGlowGain: 160
+  skyOffset: {x: 0, y: 40}
+  fromOffset: {x: 0, y: 20}
+  fromGlowSize: 240
+  coronaSize: 560
+  coronaTotalityGain: 260
+  coronaAlphaBase: 0.7
+  coronaAlphaTotality: 0.3
+  coronaRingSize: 300
+  moonSize: 290
+  moonStart: {x: -360, y: 90}
+  diamondOffset: {x: 105, y: 95}
+  diamondGlowSize: 300
+  diamondStarSize: 340
+  diamondStarSpin: 40
+  shadowRingFrom: 150
+  shadowRingTo: 520
+  coronaRingFrom: 40
+  coronaRingTo: 320
+  moteCount: 20
+  moteRadius: 160
+  moteGravity: 120
+  moteLifeMin: 0.4
+  moteLifeMax: 0.7
+  edge: 1612
+  ribbonX: 540
+  ribbonWidth: 1000
+  ribbonHeight: 22
+  ribbonSag: 24
+  lineHeight: 4
+  lineLift: 11
+  gemOffset: {x: 0, y: -6}
+  gemGlowSize: 220
+  gemGlowAlpha: 0.8
+  gemSize: 110
+  gemDim: 0.35
+  strikeLength: 170
+  strikeHeight: 12
+  strikeAngle: -40
+  glintCount: 5

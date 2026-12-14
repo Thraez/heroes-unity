@@ -1,0 +1,128 @@
+using System;
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>Look numbers of Cutscene.cs (the shared cutscene layers). Defaults are the values the code used before part 8.
+    /// The base cutscene length, hit time and hold times are locked by the rules parity and stay in code.</summary>
+    public sealed class CutsceneTuning : TuningAsset
+    {
+        [Header("Dim behind the cutscene")]
+        [Tooltip("Colour of the dim (alpha is set by the fields below).")] public Color dimColour = new Color(0.02f, 0.01f, 0.03f);
+        [Tooltip("Dim alpha once faded in.")] [Range(0, 1)] public float dimAlpha = 0.62f;
+        [Tooltip("Dim alpha after the cut to the boss.")] [Range(0, 1)] public float dimAlphaBoss = 0.22f;
+        [Tooltip("Size of the dim sprite as a multiple of the screen.")] public float dimScale = 1.3f;
+        [Tooltip("Size of the element wash behind the band, canvas pixels.")] public Vector2 washSize = new Vector2(2200, 1400);
+        [Tooltip("Brightness of the wash material.")] public float washMat = 1.2f;
+        [Tooltip("Peak alpha of the wash.")] [Range(0, 1)] public float washAlpha = 0.35f;
+
+        [Header("Letterbox")]
+        [Tooltip("Width of a letterbox bar, canvas pixels.")] public float letterW = 1400;
+        [Tooltip("Height of a letterbox bar, canvas pixels.")] public float letterH = 230;
+        [Tooltip("Height the bottom bar eases down to for kinds whose result lands on the cards.")] public float letterBottomCards = 120;
+
+        [Header("Speed lines")]
+        public int speedLines = 22;
+        [Tooltip("Inner radius, canvas pixels.")] public float speedRadiusIn = 420;
+        [Tooltip("Outer radius, canvas pixels.")] public float speedRadiusOut = 1500;
+        [Tooltip("Line width.")] public float speedWidth = 2.2f;
+
+        [Header("Portrait band")]
+        public float bandW = 1700;
+        public float bandH = 760;
+        [Tooltip("Slant of the band, degrees.")] public float bandRot = 7f;
+        [Tooltip("Centre of the band, canvas pixels.")] public Vector2 bandCentre = new Vector2(540, 1180);
+        [Tooltip("Plate size as a multiple of the band width and height.")] public Vector2 plateScale = new Vector2(1.3f, 2f);
+        [Tooltip("How far the plate colour is darkened toward black.")] [Range(0, 1)] public float plateDark = 0.3f;
+        public Vector2 bgSize = new Vector2(1200, 1800);
+        public float bgY = -200;
+        public Color bgColour = new Color(0.85f, 0.85f, 0.85f);
+        public float backGlowSize = 1300;
+        [Tooltip("Sideways offset of the back glow toward the figure.")] public float backGlowX = 200;
+        public float backGlowHdr = 0.7f;
+        public float backGlowMat = 1.6f;
+        public Vector2 charSize = new Vector2(1000, 1500);
+        [Tooltip("Sideways offset of the figure from the band centre (sign flips with the side).")] public float charX = 230;
+        public float charY = -300;
+        public float sigilSize = 700;
+        public float sigilHdr = 0.9f;
+        public float sigilMat = 2f;
+        public float initialBox = 500;
+        public float initialFont = 380;
+        public Color initialColour = new Color(1, 1, 1, 0.9f);
+        public Vector2 fxSize = new Vector2(1250, 1875);
+        public float fxX = 120;
+        public float fxY = -150;
+        public float fxMat = 1.4f;
+        [Tooltip("Thickness of the edge light along the band, canvas pixels.")] public float edgeThick = 10;
+        public float edgeMat = 3f;
+        [Tooltip("How far off screen the band starts, canvas pixels.")] public float slideDist = 1800;
+        [Tooltip("Overshoot of the slide in.")] public float slideBack = 1.2f;
+        [Tooltip("Canvas pixels the band drifts per timeline second.")] public float drift = 40f;
+        [Tooltip("How much of the band's offset the background and fx layers copy.")] public float parallax = 0.6f;
+        [Tooltip("Extra canvas pixels per second the fx layer drifts.")] public float fxDrift = 60f;
+        [Tooltip("Extra scale the figure grows by over the shot.")] public float charGrow = 0.05f;
+
+        [Header("Name card")]
+        public Vector2 cardPos = new Vector2(330, 925);
+        [Tooltip("Card x before it slides in.")] public float cardStartX = -700;
+        [Tooltip("Canvas pixels the card slides left on the way out.")] public float cardOutDist = 900;
+        public Vector2 cardEdgePos = new Vector2(-270, 0);
+        public Vector2 cardEdgeSize = new Vector2(620, 8);
+        public float cardEdgeMat = 2.5f;
+        public Vector2 abilityPos = new Vector2(-270, 62);
+        public float abilitySize = 104;
+        public Vector2 heroPos = new Vector2(-266, -42);
+        public float heroSize = 42;
+        [Tooltip("How far the hero name colour is lightened toward white.")] [Range(0, 1)] public float heroWhite = 0.4f;
+        public Vector2 rarityPos = new Vector2(-266, -92);
+        public float raritySize = 30;
+        public Color outlineColour = new Color(0.04f, 0.02f, 0.05f);
+        public float outlineWidth = 0.18f;
+        public Vector2 capPos = new Vector2(-250, -160);
+        public float capSize = 36;
+        public Vector2 capBox = new Vector2(1000, 60);
+        [Tooltip("Extra pill width around the text.")] public float capPad = 44;
+        public Vector2 pillPos = new Vector2(-272, -160);
+        public float pillH = 58;
+        public Color pillColour = new Color(0.04f, 0.05f, 0.08f, 0.9f);
+        public float pillEdge = 4;
+        public float pillEdgeMat = 2f;
+
+        [Header("Boss bar in the letterbox")]
+        public float hitBarW = 1000;
+        public float hitBarH = 36;
+        public float hitBarX = 40;
+        [Tooltip("Canvas pixels below the screen top.")] public float hitBarBelowTop = 190;
+        [Tooltip("Seconds the bar drains in full mode.")] public float hitBarDurFull = 0.45f;
+        [Tooltip("Seconds the bar drains in fast mode.")] public float hitBarDurFast = 0.14f;
+        public Color hitBarBack = new Color(0.05f, 0.04f, 0.07f, 0.9f);
+        public Color hitBarFill = new Color(0.9f, 0.2f, 0.2f, 1);
+        public float hitBarGhostDelay = 0.25f;
+        [Range(0, 1)] public float hitBarGhostAlpha = 0.85f;
+        public float hitBarFont = 26;
+
+        [Header("Stamps")]
+        [Tooltip("Canvas pixels below the boss centre for the nuke name stamp.")] public float nukeStampBelow = 110;
+        public Color nukeStampColour = new Color(1f, 0.82f, 0.48f);
+        public float nukeStampSize = 38;
+        public float nukeStampLife = 0.9f;
+        public float teamupX = 540;
+        [Tooltip("Canvas pixels below the boss centre for the team-up stamp.")] public float teamupBelow = 295;
+        public Color teamupColour = new Color(1f, 0.9f, 0.55f);
+        public float teamupSizeFinisher = 84;
+        public float teamupSize = 64;
+        public float teamupLife = 1.0f;
+        public float finisherRingFrom = 60;
+        public float finisherRingTo = 520;
+        public float finisherRingLife = 0.45f;
+
+        [Header("Camera")]
+        [Tooltip("Zoom push through the wind-up in full mode.")] public float pushFull = 0.14f;
+        [Tooltip("Zoom push through the wind-up in fast mode.")] public float pushFast = 0.06f;
+        [Tooltip("How far the camera stays toward the boss when the result lands on the cards.")] [Range(0, 1)] public float cardsFocusBoss = 0.15f;
+        [Tooltip("How far the wind-up focus sits from screen centre toward the band.")] [Range(0, 1)] public float focusBand = 0.5f;
+        [Tooltip("How far the wind-up vignette colour moves from black toward the hero's shadow colour.")] [Range(0, 1)] public float vignetteTint = 0.8f;
+        [Tooltip("Effect clock speed during the last part of the wind-up.")] public float windupSlow = 0.5f;
+    }
+}

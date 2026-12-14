@@ -89,6 +89,34 @@ namespace Heroes.Tests.EditMode
             Assert.AreNotSame(ex, Tuning<ExampleTuning>.I, "ClearAllCaches makes a fresh read");
         }
 
+        [Test]
+        public void ResetToCodeDefaultsPutsEveryFieldBack()
+        {
+            foreach (var t in AllTypes())
+            {
+                var a = (TuningAsset)ScriptableObject.CreateInstance(t);
+                var fresh = ScriptableObject.CreateInstance(t);
+                try
+                {
+                    a.name = "Kept name";
+                    string want = JsonUtility.ToJson(fresh);
+                    int changed = 0;
+                    foreach (var f in t.GetFields(BindingFlags.Instance | BindingFlags.Public))
+                    {
+                        if (f.FieldType == typeof(float)) { f.SetValue(a, (float)f.GetValue(a) + 7.5f); changed++; }
+                        else if (f.FieldType == typeof(int)) { f.SetValue(a, (int)f.GetValue(a) + 7); changed++; }
+                        else if (f.FieldType == typeof(Color)) { f.SetValue(a, new Color(0.1f, 0.2f, 0.3f, 0.4f)); changed++; }
+                        else if (f.FieldType == typeof(Vector2)) { f.SetValue(a, (Vector2)f.GetValue(a) + Vector2.one * 3); changed++; }
+                    }
+                    if (changed > 0) Assert.AreNotEqual(want, JsonUtility.ToJson(a), t.Name + " was changed before the reset");
+                    Heroes.Editor.TuningMenu.ResetToCodeDefaults(a);
+                    Assert.AreEqual(want, JsonUtility.ToJson(a), t.Name + " is back to its code defaults");
+                    Assert.AreEqual("Kept name", a.name, t.Name + " keeps its own name");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(a); UnityEngine.Object.DestroyImmediate(fresh); }
+            }
+        }
+
         // Serialized fields only (public or [SerializeField], not [NonSerialized]). UnityEngine.Object references may be
         // empty (a tuning should hold numbers, but a sprite slot left empty is a valid default).
         static void CheckFields(object obj, Type type, string path, List<string> problems, int depth)

@@ -120,13 +120,13 @@ namespace Heroes.Presentation.Abilities
             var cell = HeroesFx.Cell(j);
             var sp = BoardLook.Gem(c, sg); if (sp == null) sp = FxTex.Get(FxShape.Gem);
             var duskC = k.dusk; var dr = k.drained; float vin = Mathf.Max(0.01f, k.veilIn), drain = k.drainAlpha;
-            s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * k.gemSize * k.haloScale, Fx.Hdr(duskC, 0), FxMat.Silhouette(2.6f, true), 9f, (it, p) =>
+            s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * k.boardGemSize * k.haloScale, Fx.Hdr(duskC, 0), FxMat.Silhouette(2.6f, true), 9f, (it, p) =>
             {
                 float v = Ease.Win(s.SinceImpact, at, at + vin);
                 it.rt.localScale = Vector3.one * (1 + 0.18f * (1 - Ease.OutCubic(v)));
                 it.img.color = Fx.Hdr(duskC, 0.95f * v);
             }, 0, true)));
-            s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * k.gemSize, new Color(dr.r, dr.g, dr.b, 0), FxMat.Silhouette(1f), 9f, (it, p) =>
+            s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * k.boardGemSize, new Color(dr.r, dr.g, dr.b, 0), FxMat.Silhouette(1f), 9f, (it, p) =>
             {
                 float v = Ease.Win(s.SinceImpact, at, at + vin * 1.5f);
                 it.img.color = new Color(dr.r, dr.g, dr.b, drain * Ease.OutQuad(v));

@@ -33,18 +33,7 @@ namespace Heroes.Presentation.Bosses
         // The figure and break images are 1024x1536 cut-outs drawn at ArtW x ArtH body px, feet on the floor. Landmarks are
         // normalized image points (u from the left, v from the bottom) read off the art: the knot eye, the hollow, the
         // shoulder of the big arm and the crown tip. The break pose sags, so it has its own feet row and landmarks.
-        const float ArtW = 400, ArtH = 600;
-        const float FigFeetV = 0.0423f, BrkFeetV = 0.0840f;                 // lowest solid row: 1471 and 1407 of 1536
-        static readonly Vector2 FigEyeUV = new Vector2(0.586f, 0.779f);      // knot eye centre, px (600, 339)
-        static readonly Vector2 FigHollowUV = new Vector2(0.611f, 0.578f);   // hollow centre, px (626, 648)
-        static readonly Vector2 FigShoulderUV = new Vector2(0.293f, 0.740f); // big arm shoulder, px (300, 400)
-        static readonly Vector2 FigCrownUV = new Vector2(0.586f, 0.928f);    // crown splinters, px (600, 110)
-        static readonly Vector2 BrkEyeUV = new Vector2(0.750f, 0.608f);      // knot eye in the break pose, px (768, 602)
-        static readonly Vector2 BrkHollowUV = new Vector2(0.527f, 0.492f);   // split hollow in the break pose, px (540, 780)
-        /// <summary>Multiply tint for the -bg backdrop: the painting is brighter and greener than the fight wants.</summary>
-        static readonly Color BgTint = new Color(0.42f, 0.36f, 0.48f, 1f);
-        /// <summary>Seconds the -break pose stays after a mega break.</summary>
-        const float BreakHold = 1.6f;
+        // The numbers (figure size, feet rows, landmarks, backdrop, cutin band, break hold) live in ColossusTuning.
 
         HeroArtLibrary.Entry art; bool painted, showBroken, dead; float brokenUntil = -1;
         RectTransform holder; Image figure, brokenImg, artFlash; RawImage bgImg;
@@ -65,15 +54,16 @@ namespace Heroes.Presentation.Bosses
             if (trunkSp == null) Paint();
             art = UseArt ? HeroArtLibrary.BossArt(BossName) : null;
             painted = art != null && art.figure != null;
+            var k = Tuning<ColossusTuning>.I;
             if (painted)
             {
-                eyeAt = ArtAt(FigEyeUV, FigFeetV); hollowAt = ArtAt(FigHollowUV, FigFeetV);
-                shoulderAt = ArtAt(FigShoulderUV, FigFeetV); crownAt = ArtAt(FigCrownUV, FigFeetV);
+                eyeAt = ArtAt(k.figEye, k.figFeetV); hollowAt = ArtAt(k.figHollow, k.figFeetV);
+                shoulderAt = ArtAt(k.figShoulder, k.figFeetV); crownAt = ArtAt(k.figCrown, k.figFeetV);
                 if (art.bg != null) BuildBg();
             }
             // a dim rot-violet rim behind the painted figure so it reads over the backdrop; the code body keeps its moss aura
             aura = painted
-                ? Part("Aura", FxTex.Get(FxShape.Glow), new Vector2(0, 0), new Vector2(720, 760), null, FxMat.Add(1.3f), null, Fx.Hdr(new Color(0.32f, 0.16f, 0.42f), 0.5f))
+                ? Part("Aura", FxTex.Get(FxShape.Glow), k.auraPos, k.auraSize, null, FxMat.Add(1.3f), null, Fx.Hdr(k.auraColour, k.auraIntensity))
                 : Part("Aura", FxTex.Get(FxShape.Glow), new Vector2(0, 10), new Vector2(760, 640), null, FxMat.Add(1.3f), null, Fx.Hdr(new Color(0.25f, 0.4f, 0.15f), 0.55f));
             Part("Shadow", FxTex.Get(FxShape.Glow), new Vector2(10, -270), new Vector2(520, 90), null, FxMat.Alpha(), null, new Color(0, 0, 0, 0.7f));
             if (painted)
@@ -85,24 +75,24 @@ namespace Heroes.Presentation.Bosses
                 holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0f); holder.pivot = new Vector2(0.5f, 0f);
                 holder.sizeDelta = Vector2.zero; holder.anchoredPosition = Vector2.zero;
             }
-            rotLight = PartP("RotLight", FxTex.Get(FxShape.Glow), hollowAt, painted ? new Vector2(210, 300) : new Vector2(260, 330), FxMat.Add(2.6f), Fx.Hdr(Rot, 0.9f));
+            rotLight = PartP("RotLight", FxTex.Get(FxShape.Glow), hollowAt, painted ? k.rotLightSize : new Vector2(260, 330), FxMat.Add(2.6f), Fx.Hdr(Rot, 0.9f));
             trunk = Part("Trunk", trunkSp, new Vector2(-20, -20), new Vector2(390, 520));
             trunkFlash = Part("TrunkFlash", trunkSp, new Vector2(-20, -20), new Vector2(390, 520), null, FxMat.Silhouette(2f), null, new Color(1, 1, 1, 0));
             if (painted)
             {
-                figure = Part("Figure", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, FigFeetV), null, holder);
+                figure = Part("Figure", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.figFeetV), null, holder);
                 if (art.broken != null)
                 {
-                    brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, BrkFeetV), null, holder);
+                    brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.brkFeetV), null, holder);
                     brokenImg.enabled = false;
                 }
-                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), new Vector2(0.5f, FigFeetV), FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
+                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.figFeetV), FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
             }
             // the hollow's inner glow sits over the dark cavity (the painted hollow already glows, so it is softer there)
-            var hollowGlow = PartP("HollowGlow", FxTex.Get(FxShape.Glow), hollowAt + new Vector2(0, -30), painted ? new Vector2(120, 180) : new Vector2(150, 200), FxMat.Add(3f), Fx.Hdr(Rot, painted ? 0.35f : 0.8f));
+            var hollowGlow = PartP("HollowGlow", FxTex.Get(FxShape.Glow), hollowAt + new Vector2(0, -30), painted ? k.hollowGlowSize : new Vector2(150, 200), FxMat.Add(3f), Fx.Hdr(Rot, painted ? k.hollowGlowIntensity : 0.8f));
             hollowGlowRt = hollowGlow.rectTransform;
-            eye = PartP("Knot", FxTex.Get(FxShape.Glow), eyeAt, painted ? new Vector2(96, 96) : new Vector2(120, 120), FxMat.Add(3f), Fx.Hdr(Rot, 1));
-            eyeCore = PartP("KnotCore", FxTex.Get(FxShape.Dot), eyeAt, painted ? new Vector2(22, 22) : new Vector2(30, 30), FxMat.Add(4f), Fx.Hdr(new Color(1f, 0.85f, 1f), 1));
+            eye = PartP("Knot", FxTex.Get(FxShape.Glow), eyeAt, painted ? k.eyeSize : new Vector2(120, 120), FxMat.Add(3f), Fx.Hdr(Rot, 1));
+            eyeCore = PartP("KnotCore", FxTex.Get(FxShape.Dot), eyeAt, painted ? k.eyeCoreSize : new Vector2(30, 30), FxMat.Add(4f), Fx.Hdr(new Color(1f, 0.85f, 1f), 1));
             arm = Part("Arm", armSp, Shoulder, new Vector2(240, 480), new Vector2(0.5f, 0.92f));
             armRt = arm.rectTransform;
             armFlash = Part("ArmFlash", armSp, Vector2.zero, new Vector2(240, 480), null, FxMat.Silhouette(2f), armRt, new Color(1, 1, 1, 0));
@@ -144,13 +134,17 @@ namespace Heroes.Presentation.Bosses
         RectTransform hollowGlowRt;
 
         /// <summary>Body px (from the body centre) of a normalized point on a painted pose whose feet row is <paramref name="feetV"/>.</summary>
-        Vector2 ArtAt(Vector2 uv, float feetV) => new Vector2((uv.x - 0.5f) * ArtW, -Size / 2 + (uv.y - feetV) * ArtH);
+        Vector2 ArtAt(Vector2 uv, float feetV)
+        {
+            var k = Tuning<ColossusTuning>.I;
+            return new Vector2((uv.x - 0.5f) * k.artW, -Size / 2 + (uv.y - feetV) * k.artH);
+        }
 
         /// <summary>Body px of figure image px pairs (x, y from the top), for crack lines drawn on the painting.</summary>
         Vector2[] Img(params float[] xy)
         {
             var r = new Vector2[xy.Length / 2];
-            for (int i = 0; i < r.Length; i++) r[i] = ArtAt(new Vector2(xy[i * 2] / 1024f, 1f - xy[i * 2 + 1] / 1536f), FigFeetV);
+            for (int i = 0; i < r.Length; i++) r[i] = ArtAt(new Vector2(xy[i * 2] / 1024f, 1f - xy[i * 2 + 1] / 1536f), Tuning<ColossusTuning>.I.figFeetV);
             return r;
         }
 
@@ -163,19 +157,20 @@ namespace Heroes.Presentation.Bosses
         /// centre) by uvRect, with the forest floor at the boss's feet, and tinted darker and less green.</summary>
         void BuildBg()
         {
+            var k = Tuning<ColossusTuning>.I;
             var go = new GameObject("Backdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             var rt = (RectTransform)go.transform; rt.SetParent(root, false); rt.SetAsFirstSibling();
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(1000, 700); rt.anchoredPosition = new Vector2(0, 65);
+            rt.sizeDelta = k.bgSize; rt.anchoredPosition = k.bgOffset;
             bgImg = go.GetComponent<RawImage>(); bgImg.raycastTarget = false;
             var tex = art.bg.texture; var tr = art.bg.textureRect;
             bgImg.texture = tex;
             // 1000 px wide shows the whole width; 700 px tall is 717 of 1536 rows. Rows 380..1097 from the top: the canopy light
             // up top, the mossy clearing at the bottom where the feet stand.
-            float h = 700f / (1000f * tr.height / tr.width);
-            float y0 = 1f - 1097f / 1536f;
+            float h = k.bgSize.y / (k.bgSize.x * tr.height / tr.width);
+            float y0 = 1f - k.bgBottomRow / 1536f;
             bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
-            bgImg.color = BgTint;
+            bgImg.color = k.bgTint;
         }
 
         /// <summary>Shows the break pose (or the standing figure) at once, moving the knot and hollow to its landmarks. Instant,
@@ -183,13 +178,14 @@ namespace Heroes.Presentation.Bosses
         void SetBroken(bool on)
         {
             if (!painted || brokenImg == null || showBroken == on) return;
+            var k = Tuning<ColossusTuning>.I;
             showBroken = on;
             figure.enabled = !on; brokenImg.enabled = on;
             artFlash.sprite = on ? art.broken : art.figure;
-            artFlash.rectTransform.pivot = new Vector2(0.5f, on ? BrkFeetV : FigFeetV);
+            artFlash.rectTransform.pivot = new Vector2(0.5f, on ? k.brkFeetV : k.figFeetV);
             Targets = new[] { (on ? brokenImg : figure).rectTransform };
-            eyeAt = on ? ArtAt(BrkEyeUV, BrkFeetV) : ArtAt(FigEyeUV, FigFeetV);
-            hollowAt = on ? ArtAt(BrkHollowUV, BrkFeetV) : ArtAt(FigHollowUV, FigFeetV);
+            eyeAt = on ? ArtAt(k.brkEye, k.brkFeetV) : ArtAt(k.figEye, k.figFeetV);
+            hollowAt = on ? ArtAt(k.brkHollow, k.brkFeetV) : ArtAt(k.figHollow, k.figFeetV);
             rotLight.rectTransform.anchoredPosition = hollowAt + new Vector2(0, Size / 2);
             hollowGlowRt.anchoredPosition = hollowAt + new Vector2(0, Size / 2 - 30);
             flash = Mathf.Max(flash, 0.7f);   // a white pop hides the swap
@@ -199,10 +195,12 @@ namespace Heroes.Presentation.Bosses
         /// pans a little, and closes, cropped (not squashed) by uvRect around the knot eye. The mega name stamp draws over it.</summary>
         void PlayCutin()
         {
-            const float life = 0.6f, full = 300f, w = 1080f;
+            var k = Tuning<ColossusTuning>.I;
+            float life = k.cutinLife, full = k.cutinHeight, w = 1080f;
+            float openT = k.cutinOpen, closeT = k.cutinClose;
             var sp = art.cutin; var tex = sp.texture; var tr = sp.textureRect;
             float imgH = w * tr.height / tr.width;                 // 720 px tall at full width
-            const float eyeV = 1f - 415f / 1024f;                  // the bright eye, from the bottom
+            float eyeV = 1f - k.cutinEyeRow / 1024f;                 // the bright eye, from the bottom
             var grp = S.Group(FxLayer.CineFront, new Vector2(540, Centre.y + 20), life, null, 0, true);
             var go = new GameObject("ColossusCutin", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             var rt = (RectTransform)go.transform; rt.SetParent(grp.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -223,18 +221,18 @@ namespace Heroes.Presentation.Bosses
             grp.tick = (it, p) =>
             {
                 float t = p * life;
-                float open = t < 0.08f ? Ease.OutCubic(t / 0.08f) : t > life - 0.12f ? 1 - Ease.InQuad((t - (life - 0.12f)) / 0.12f) : 1;
+                float open = t < openT ? Ease.OutCubic(t / openT) : t > life - closeT ? 1 - Ease.InQuad((t - (life - closeT)) / closeT) : 1;
                 float h = full * open;
                 rt.sizeDelta = new Vector2(w, h);
-                float uw = 0.92f, uh = h / imgH * uw, ux = 0.02f + 0.06f * p;   // slow pan to the right
+                float uw = k.cutinWidthShare, uh = h / imgH * uw, ux = k.cutinPanStart + k.cutinPanSpan * p;   // slow pan to the right
                 float uy = Mathf.Clamp(eyeV - uh / 2, 0, 1 - uh);
                 ri.uvRect = new Rect((tr.x + ux * tr.width) / tex.width, (tr.y + uy * tr.height) / tex.height, uw * tr.width / tex.width, uh * tr.height / tex.height);
-                var edgeCol = Fx.Hdr(Color.Lerp(Rot, Color.white, 0.3f), open > 0.02f ? 0.9f : 0);
+                var edgeCol = Fx.Hdr(Color.Lerp(Rot, Color.white, 0.3f), open > 0.02f ? k.cutinEdgeIntensity : 0);
                 top.rectTransform.sizeDelta = bot.rectTransform.sizeDelta = new Vector2(w, 6);
                 top.rectTransform.anchoredPosition = new Vector2(0, h / 2 + 3); bot.rectTransform.anchoredPosition = new Vector2(0, -h / 2 - 3);
                 top.color = bot.color = edgeCol;
                 prt.sizeDelta = new Vector2(w, h);
-                pim.color = Fx.Hdr(new Color(1f, 0.9f, 1f), 0.7f * (1 - Mathf.Clamp01(t / 0.12f)));
+                pim.color = Fx.Hdr(new Color(1f, 0.9f, 1f), k.cutinPopIntensity * (1 - Mathf.Clamp01(t / k.cutinPopFade)));
             };
         }
 
@@ -542,7 +540,7 @@ namespace Heroes.Presentation.Bosses
 
         public override void OnMegaBreak()
         {
-            brokenUntil = time + BreakHold; SetBroken(true);   // before the impact frame BossStage takes next
+            brokenUntil = time + Tuning<ColossusTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak();
             armTarget = 0; armVel -= 400; limpUntil = time + 1.5f; flickerUntil = time + 1.4f;
             CrackBurst(7, 1f);

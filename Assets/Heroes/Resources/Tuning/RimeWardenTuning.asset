@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1b21486e8dc57c4aa47a24485add10c, type: 3}
+  m_Name: RimeWardenTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.RimeWardenTuning
+  artW: 400
+  artH: 600
+  figFeetV: 0.0143
+  brkFeetV: 0.0677
+  figEye: {x: 0.502, y: 0.796}
+  figCrown: {x: 0.502, y: 0.984}
+  figHands: {x: 0.502, y: 0.661}
+  figBlade: {x: 0.502, y: 0.349}
+  figCrownTips:
+  - {x: 0.375, y: 0.874}
+  - {x: 0.434, y: 0.902}
+  - {x: 0.502, y: 0.984}
+  - {x: 0.572, y: 0.902}
+  - {x: 0.631, y: 0.874}
+  brkEye: {x: 0.547, y: 0.618}
+  brkCrown: {x: 0.479, y: 0.941}
+  brkHands: {x: 0.27, y: 0.518}
+  brkBlade: {x: 0.254, y: 0.414}
+  brkTipGap: 26
+  brkTipDrop: 10
+  brkTipSag: 8
+  eyeSpread: 11
+  eyeSize: {x: 44, y: 26}
+  seamSize: {x: 46, y: 360}
+  seamSizeBroken: {x: 40, y: 150}
+  handGlowSize: {x: 120, y: 120}
+  bgSize: {x: 1000, y: 700}
+  bgRise: 65
+  bgBottomRow: 1047
+  bgRows: 1536
+  bgTint: {r: 0.5, g: 0.56, b: 0.72, a: 1}
+  bgDimRG: 0.4
+  bgDimB: 0.3
+  cutinLife: 0.6
+  cutinHeight: 300
+  cutinWidth: 1080
+  cutinRise: 20
+  cutinEyeV: 0.5996094
+  cutinOpen: 0.08
+  cutinClose: 0.12
+  cutinCropW: 0.92
+  cutinPanStart: 0.06
+  cutinPan: 0.05
+  cutinEdge: 6
+  cutinPopGlow: 0.7
+  cutinPopFade: 0.12
+  breakHold: 1.6

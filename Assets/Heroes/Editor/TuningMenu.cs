@@ -59,15 +59,21 @@ namespace Heroes.Editor
                     "This puts every number in " + target.name + " back to the default written in the code. Changes made in the Inspector are lost (Undo brings them back). Continue?",
                     "Reset", "Cancel"))
                 return;
+            Undo.RecordObject(target, "Reset to code defaults");
+            ResetToCodeDefaults(target);
+            EditorUtility.SetDirty(target);
+            AssetDatabase.SaveAssetIfDirty(target);
+        }
+
+        /// <summary>Puts every field of the tuning back to its code default and keeps the object's own name. No dialog, no save; TuningTests calls it.</summary>
+        public static void ResetToCodeDefaults(TuningAsset target)
+        {
             var fresh = ScriptableObject.CreateInstance(target.GetType());
             try
             {
-                Undo.RecordObject(target, "Reset to code defaults");
                 string name = target.name;
                 EditorUtility.CopySerialized(fresh, target);
                 target.name = name;   // CopySerialized copies the name too, and the asset file must keep its own
-                EditorUtility.SetDirty(target);
-                AssetDatabase.SaveAssetIfDirty(target);
             }
             finally { Object.DestroyImmediate(fresh); }
         }

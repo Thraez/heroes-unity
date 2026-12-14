@@ -1,0 +1,160 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74bd0c2f577ac7e47a5896b5713b9696, type: 3}
+  m_Name: ReviveTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ReviveTuning
+  ember: {r: 1, g: 0.42, b: 0.16, a: 1}
+  flame: {r: 1, g: 0.72, b: 0.32, a: 1}
+  whiteGold: {r: 1, g: 0.94, b: 0.78, a: 1}
+  ash: {r: 0.2, g: 0.12, b: 0.1, a: 1}
+  ashAlpha: 0.6
+  mend: {r: 1, g: 0.82, b: 0.55, a: 1}
+  figureMat: 2.2
+  figureWidth: 150
+  figureHeightBase: 160
+  figureHeightGain: 300
+  figureScaleBase: 0.95
+  figureScaleFlick: 0.05
+  figureDrop: -120
+  figureRise: 150
+  flickBase: 0.8
+  flickSwing: 0.2
+  figureColourMix: 0.6
+  figureAlpha: 0.85
+  coreOffset: {x: 0, y: 40}
+  coreMat: 3.5
+  coreSizeBase: 30
+  coreSizeGain: 90
+  corePulse: 0.15
+  vignetteDim: 0.4
+  ashRate: 60
+  ashDuration: 0.5
+  ashRadius: 80
+  ashGravity: -500
+  ashLifeMin: 0.5
+  ashLifeMax: 0.8
+  ashSizeMin: 8
+  ashSizeMax: 16
+  ashOffset: {x: 0, y: -180}
+  moteCount: 24
+  moteInward: 200
+  moteOrbit: 160
+  moteLifeMin: 0.45
+  moteLifeMax: 0.55
+  moteOffset: {x: 0, y: 40}
+  lanternSize: 260
+  lanternLife: 0.6
+  lanternIntensity: 2.2
+  lanternFade: 0.5
+  washSize: 300
+  washLife: 0.5
+  washIntensity: 1.4
+  washFade: 0.6
+  sparkFromOffset: {x: 0, y: 30}
+  releaseGlowSize: 340
+  releaseGlowLife: 0.22
+  releaseGlowIntensity: 3.5
+  releaseRingFrom: 30
+  releaseRingTo: 220
+  releaseRingLife: 0.25
+  releaseRingIntensity: 3
+  sparkToOffset: {x: 0, y: 40}
+  sparkLife: 0.27
+  sparkWidth: 70
+  sparkArc: 380
+  sparkIntensity: 4
+  sparkTrail: 14
+  rippleFrom: 40
+  rippleTo: 180
+  rippleLife: 0.4
+  rippleIntensity: 1.8
+  pillarOffset: {x: 0, y: -230}
+  flamePillarWidth: 170
+  flamePillarHeight: 720
+  flamePillarLife: 0.5
+  flamePillarIntensity: 2.8
+  goldPillarWidth: 70
+  goldPillarHeight: 560
+  goldPillarLife: 0.4
+  goldPillarIntensity: 3.6
+  phoenixRingFrom: 50
+  phoenixRingTo: 300
+  phoenixRingLife: 0.4
+  phoenixRingIntensity: 3
+  emberRingOffset: {x: 0, y: -225}
+  emberRingFrom: 40
+  emberRingTo: 260
+  emberRingLife: 0.4
+  emberRingIntensity: 2.5
+  emberRingFade: 0.3
+  wingRoot: {x: 0, y: 60}
+  wingMat: 3
+  wingLife: 0.45
+  wingBack: -10
+  wingSwing: 45
+  wingWidth: 260
+  wingHeight: 130
+  wingHeightBase: 0.6
+  wingHeightGain: 0.4
+  fountainOffset: {x: 0, y: -120}
+  fountainCount: 22
+  fountainArc: 50
+  fountainGravity: 700
+  fountainSpeedMin: 600
+  fountainSpeedMax: 1200
+  phoenixEmbers: 30
+  phoenixEmberRadius: 100
+  phoenixEmberGravity: -320
+  phoenixEmberLifeMin: 0.5
+  phoenixEmberLifeMax: 0.9
+  phoenixGlowSize: 420
+  phoenixGlowLife: 0.3
+  phoenixGlowIntensity: 3.2
+  phoenixGlowFade: 0.1
+  frameLife: 0.45
+  frameIntensity: 3
+  frameThick: 10
+  phoenixCardGlow: 0.5
+  bossGlowSize: 520
+  bossGlowLife: 0.3
+  bossGlowIntensity: 3
+  bossRingFrom: 40
+  bossRingTo: 380
+  bossRingLife: 0.35
+  bossRingIntensity: 3
+  cinderCount: 24
+  cinderRadius: 140
+  cinderSpeedMax: 420
+  cinderLifeMin: 0.5
+  cinderLifeMax: 0.9
+  ashCount: 6
+  ashPuffLifeMin: 0.5
+  ashPuffLifeMax: 0.7
+  flashAlpha: 0.25
+  healRingFrom: 40
+  healRingTo: 200
+  healRingLife: 0.4
+  healRingIntensity: 2
+  healGlowSize: 280
+  healGlowLife: 0.35
+  healGlowIntensity: 1.8
+  healGlowFade: 0.2
+  plusOffset: {x: 0, y: 30}
+  plusSize: 36
+  plusLife: 0.45
+  plusRise: 100
+  healEmbers: 8
+  healEmberRadius: 70
+  healEmberGravity: -260
+  healEmberLifeMin: 0.4
+  healEmberLifeMax: 0.7
+  healCardGlow: 0.4

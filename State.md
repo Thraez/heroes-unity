@@ -1,7 +1,7 @@
 # State
 
 What is done, what is open, what is next. Update it when a stage lands. Detail per HTML feature is in
-`docs/parity-checklist.md`.
+`docs/parity-checklist.md`. Editor Play mode is the only target.
 
 ## Done
 
@@ -21,53 +21,48 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   fight's own end panel, shown once the cutscene has ended; reduced motion reaches the effects live. The app remembers
   team, boss, mode and contracts between launches (the HTML forgets them on reload; a deliberate difference).
 - **Fight HUD** (`HeroesGame.Hud.cs`): hp bar in the top row, boss caption, element tag, status tags (plus ban and forge
-  tags), break bar, boost tick, next-attack line with the HTML wording and mega numbers (it names the attack while it
-  is in flight), strip row, card states (rarity, shape badge, down cross, revive bar, benched, silenced, shield
-  outline, tap ring), full-opacity busts, dead-colour and gate dimming, rush border, preview row, ice counts, piece
-  overlays, toasts, a readable blocked-move banner and a cast note under the boss.
-- **Fight input** (`HeroesGame.Input.cs`): tap and swipe swaps (swipe at 0.45 of a cell like the HTML), the input gate
-  with the 1.5 s held swap, blocked messages, tap to fire, swap places drag, stash drop. Input is dropped during a
-  cutscene or a Lab preview, and boss info stays shut during a cutscene or boost offer.
-- **Effects**: effect kit (`VFX/`), director (`HeroesFx.cs`), a cutscene for every ability kind (`Abilities/`) with
-  the effect line on the name card, board gem tweens and looks with heavier blasts and distinct piece effects,
-  damage numbers, grey loss drain, a beat for a downed hero, effects frozen while paused, reduced motion turning
-  impact frames into a local flash.
-- **Bosses** (`Boss/`): all four paint their fight (figure, break pose, backdrop, cutin band) from the art library,
-  with the code body as the fallback. Boss stage has the strike impact frame, the Fire marker with aim line and kind
-  icon, and `PreviewAttack`. `BossAsset` colours now feed the boss colours.
-- **Art**: 6 of 17 heroes have busts, five of them (Vessa Coalheart, Thorne Mossback, Mirel Tidecall, Sola Brightstep, Orrin Stonevow)
-  with all slots, and the four bosses have their slots; the drop folder `Art/Inbox/` routes new files (`Editor/ArtInbox.cs`).
-- **Editor tools**: Fight Launcher window, art library that merges instead of clearing (postprocessor and library
-  inspector), `UiTheme` and `HeroesPalette` assets, rule-word dropdowns and **Validate catalog**, a `RulesTuning`
-  asset with a parity test, **Play from Main**. Steps are in `docs/designer-guide.md`.
-- **Docs**: README.md, AGENTS.md, this file, `docs/` (including `designer-guide.md`).
+  tags), break bar, boost tick, next-attack line with the HTML wording and mega numbers, strip row, card states, busts,
+  dead-colour and gate dimming, rush border, preview row, ice counts, piece overlays, toasts, blocked-move banner, cast
+  note under the boss.
+- **Fight input** (`HeroesGame.Input.cs`): tap and swipe swaps, the input gate with the 1.5 s held swap, blocked
+  messages, tap to fire, swap places drag, stash drop. Input is dropped during a cutscene or a Lab preview.
+- **Effects**: effect kit (`VFX/`), director (`HeroesFx.cs`), a cutscene for every ability kind (`Abilities/`), board gem
+  tweens and looks, piece effects, damage numbers, loss drain, effects frozen while paused, reduced motion.
+- **Bosses** (`Boss/`): all four paint their fight (figure, break pose, backdrop, cutin band) from the art library, with
+  the code body as the fallback. Boss stage has the strike impact frame, the Fire marker with aim line and kind icon.
+- **Art**: 6 of 17 heroes have a bust and every cutscene slot (Vessa Coalheart, Thorne Mossback, Mirel Tidecall, Sola
+  Brightstep, Orrin Stonevow, Wren Gloamweaver). The four bosses have their slots. The drop folder
+  `Art/Inbox/` routes new files.
+- **Editor tools**: Fight Launcher, art library inspector, `UiTheme` and `HeroesPalette`, rule-word dropdowns and
+  **Validate catalog**, `RulesTuning` with a parity test, **Play from Main**, Lab previews that also work from boss select
+  (a quiet stand-in fight).
+- **Part 8 polish** (14 Dec, `docs/part8/polish-list.md`): every Must and Should row. Parity sections 1 to 3 re-audited.
+- **Part 8 migrate** (14 Dec): the look and feel numbers of 34 source files moved into tuning assets, one class per file
+  in `Presentation/Tuning/`, one asset each in `Resources/Tuning/`. That covers the fight screen and HUD, menu kit, board
+  looks and effects, damage numbers, the effects director, the Rare kit, the shared cutscene layers and cutin beat, all
+  17 ability cutscenes, the boss stage and the painted placement and landmarks of all four bosses. Defaults equal the old
+  code values. `TuningTests` checks every class. Steps are in `docs/designer-guide.md`, "Layout and timing".
+- **Verify after migrate**: EditMode 38/38 (`_run/p8-migrate-edit.xml`), PlayMode 87/87 (`_run/p8-migrate-play.xml`).
+  The lead judged the side by side sheets (`_run/p8/migrate-sheets/`): no change came from migrate, only shake, a one
+  frame impact flash landing a frame apart, and random boards. Tuning assets and metas committed (c4db508). Reset to
+  code defaults now has a test (dd41bbd), EditMode 39/39.
+- **Docs**: README.md, AGENTS.md, this file, `docs/designer-guide.md` (final for part 8).
 
 ## Open
 
-Closed in part 7 (15 Dec): painted fight views for Rime Warden, Veil Tyrant and Cinder Swarm; strike impact frame, Fire
-marker and in-flight boss line; blocked-move banner; results after the cutscene; input lock; cast note; Settings on boss
-select; full-opacity busts; hp bar on top; effects freeze on pause; Lab previews for every cutscene, the finisher and
-boss attacks; the designer tools above. Not gaps: the finisher hold (the HTML leaves it undefined) and `nextboss`
-deferral (already waits for the cutscene). Decisions taken: OS reduced motion is dropped (the in-game setting stays),
-and Unity remembers team, boss, mode and contracts where the HTML forgets them.
-
-Closed in part 8 polish (14 Dec, `docs/part8/polish-list.md`, all Must and Should rows except W3, which had none):
-mega warning waits for the attack's beat, segmented mega ring in the boss colour with cracks, doubled mega brackets,
-piece chip, marker drops on a break, Cinder's single aim line, smaller Rime frost and Cinder Wildfire glows, shorter
-Hollow Crush overlay, cutscene focus on the cards for shields and heals, a boss bar inside the letterbox, name card
-numbers, finisher-style big numbers, coloured small hits, total and chain moved off the boss line, thin big rings, short
-impact frame wedges, blast plus, spike boom on the struck card, shell halves, piece place flight, gems clipped to the
-board, sawtooth spike frame, a shorter boss HP bar clear of pause, a pill behind the boss line, and Lab previews from
-boss select (a quiet stand-in fight). Parity sections 1 to 3 were re-audited.
-
-Still open:
+- **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
+  board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
+  every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
 - **Hero busts**: 11 of 17 heroes have no bust (they show an initial). The user (14 Dec) wants the art we have for now;
-  bust prompts are in `docs/hero-art-chatgpt-messages.md`.
-- **Hard-coded numbers**: layout, cutscene and boss-view values are still in code. Part 8 `migrate` moves them into
-  `Resources/Tuning/` assets (framework: `Presentation/Tuning/TuningAsset.cs`, `docs/part8/tuning-pattern.md`).
+  prompts and steps are in `docs/hero-art-chatgpt-messages.md` and the designer guide.
+- **Still in code**: the menu screens' own layout beyond `UiTheme` and `UiKitTuning`, the fight flow and input files,
+  the effect kit in `VFX/` (its feel is in `FxFeel`), and the code-drawn boss bodies.
+- **Boss rim colour**: stored on each boss asset but no boss view reads it.
 - **Polish rows tiered Later, not built**: the unused boss `-fx` images (S14 to S16) and real star glyphs on results
-  (S18, needs a font in the Editor). E17 to E19 and S17 were built after the polish run.
+  (S18, needs a font in the Editor).
 - **Debug only**: `?fxslow`, `?fxdebug` have no Unity version.
+- **Decided, not gaps**: OS reduced motion is dropped (the in-game setting stays). The finisher hold is left undefined,
+  as in the HTML.
 
 ## Waiting on the user
 
@@ -76,5 +71,5 @@ Still open:
 
 ## Next
 
-Part 8 `migrate`: numbers into tuning assets one file at a time, checked against the polish screenshots in
-`_run/p8/polish/`, then the final designer guide and README. Runs on the user's go.
+Part 8 is done. Next is part 9 (`docs/part9-plan.md`): signature hero
+effects, boss attacks you can read, and juice. It runs on the user's go.

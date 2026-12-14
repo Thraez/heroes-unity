@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64beb82fb2fa0ec4bb7d6077a0f958c4, type: 3}
+  m_Name: UiKitTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.UiKitTuning
+  buttonHighlight: {r: 1.1, g: 1.1, b: 1.1, a: 1}
+  buttonPressed: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+  buttonDisabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.6}
+  buttonFade: 0.05
+  toggleRowPressed: {r: 0.8, g: 0.8, b: 0.8, a: 1}
+  disabledRowAlpha: 0.5
+  backdropDim: {r: 0.03, g: 0.04, b: 0.07, a: 1}
+  scrollSensitivity: 70
+  stepButtonWidth: 120
+  stepValueWidth: 100
+  choiceWidth: 330

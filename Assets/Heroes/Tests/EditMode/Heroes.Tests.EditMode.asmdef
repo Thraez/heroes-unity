@@ -1,7 +1,7 @@
 {
   "name": "Heroes.Tests.EditMode",
   "rootNamespace": "Heroes.Tests.EditMode",
-  "references": ["Heroes.Logic","Heroes.Presentation","Heroes.VFX","UnityEngine.UI","Unity.TextMeshPro","UnityEngine.TestRunner","UnityEditor.TestRunner"],
+  "references": ["Heroes.Logic","Heroes.Presentation","Heroes.VFX","Heroes.Editor","UnityEngine.UI","Unity.TextMeshPro","UnityEngine.TestRunner","UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

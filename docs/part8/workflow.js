@@ -351,7 +351,9 @@ If you have no rows and the brief adds nothing, return skipped: true.`)
 
 // ---------------------------------------------------------------- migrate
 if (STAGE === 'migrate') {
-  const built = await build(t => `Stage: migrate. Track ${t.key} (${t.name}).
+  // args.branches: [{ key, branch, commit }] built elsewhere (the Agent SDK runner's sdk/migrate-*): merge, verify and
+  // write docs without starting workers, so the build never runs twice.
+  const built = A.branches ? (log(`Using ${A.branches.length} prebuilt branches`), { ok: A.branches, left: [] }) : await build(t => `Stage: migrate. Track ${t.key} (${t.name}).
 ${filesText(t)} New files allowed: one ${P}/Tuning/<Source>Tuning.cs per source file you migrate${t.key === 'W7' ? ' (or new fields in Screens/UiTheme.cs instead)' : ''}.
 Follow docs/part8/tuning-pattern.md exactly; read it first, then ${P}/Tuning/TuningAsset.cs.
 What to move: ${t.migrate}

@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdf1a7371c90a564a825329550932a72, type: 3}
+  m_Name: StunTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.StunTuning
+  gold: {r: 1, g: 0.82, b: 0.3, a: 1}
+  white: {r: 1, g: 0.98, b: 0.9, a: 1}
+  vignetteDim: 0.6
+  pipWhite: 0.3
+  mirror: {x: 80, y: 260}
+  flareIntensity: 2.2
+  flareBase: 200
+  flareGain: 700
+  flareAlpha: 0.85
+  raysIntensity: 3.5
+  raysSpin: 60
+  raysOffset: 45
+  raysBase: 120
+  raysGain: 560
+  raysSecond: 0.7
+  fromOffset: {x: 0, y: 20}
+  fromGlowSize: 360
+  fromGlowLife: 0.2
+  fromGlowIntensity: 4
+  beamIntensity: 2.4
+  beamWidth: 70
+  beamWidthGain: 60
+  beamAlpha: 0.9
+  coreIntensity: 4
+  coreWidth: 8
+  coreWidthGain: 8
+  coreFlickBase: 0.8
+  coreFlickRange: 0.2
+  spotIntensity: 4
+  spotBase: 120
+  spotGain: 260
+  spotSpin: 120
+  whiteGlowSize: 1100
+  whiteGlowLife: 0.3
+  whiteGlowIntensity: 4
+  whiteGlowPeak: 0.06
+  goldGlowSize: 1500
+  goldGlowLife: 0.45
+  goldGlowIntensity: 2
+  goldGlowPeak: 0.1
+  whiteRingR0: 50
+  whiteRingR1: 480
+  whiteRingLife: 0.3
+  whiteRingIntensity: 3.5
+  goldRingR0: 40
+  goldRingR1: 360
+  goldRingLife: 0.35
+  goldRingIntensity: 3
+  glintCount: 12
+  rayCount: 22
+  raySpeedMin: 900
+  raySpeedMax: 1600
+  rayLifeMax: 0.4
+  flashAlpha: 0.6
+  haloOffset: {x: 0, y: 240}
+  pips: 5
+  pipIntensity: 3.5
+  pipOrbit: 420
+  pipRadiusX: 150
+  pipRadiusY: 36
+  pipSize: 46
+  pipSizeFront: 14
+  pipSpin: 300
+  pipAlpha: 0.75
+  pipAlphaFront: 0.25
+  haloIntensity: 2.4
+  haloSize: {x: 320, y: 80}
+  haloAlpha: 0.6
+  chipOffset: {x: 0, y: -70}
+  chipSize: 46
+  chipLife: 0.55
+  chipRise: 40
+  chipPop: 1.5

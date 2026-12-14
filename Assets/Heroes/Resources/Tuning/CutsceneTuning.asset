@@ -1,0 +1,116 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db9d9b9a8aca14d46a255feba06a7729, type: 3}
+  m_Name: CutsceneTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.CutsceneTuning
+  dimColour: {r: 0.02, g: 0.01, b: 0.03, a: 1}
+  dimAlpha: 0.62
+  dimAlphaBoss: 0.22
+  dimScale: 1.3
+  washSize: {x: 2200, y: 1400}
+  washMat: 1.2
+  washAlpha: 0.35
+  letterW: 1400
+  letterH: 230
+  letterBottomCards: 120
+  speedLines: 22
+  speedRadiusIn: 420
+  speedRadiusOut: 1500
+  speedWidth: 2.2
+  bandW: 1700
+  bandH: 760
+  bandRot: 7
+  bandCentre: {x: 540, y: 1180}
+  plateScale: {x: 1.3, y: 2}
+  plateDark: 0.3
+  bgSize: {x: 1200, y: 1800}
+  bgY: -200
+  bgColour: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  backGlowSize: 1300
+  backGlowX: 200
+  backGlowHdr: 0.7
+  backGlowMat: 1.6
+  charSize: {x: 1000, y: 1500}
+  charX: 230
+  charY: -300
+  sigilSize: 700
+  sigilHdr: 0.9
+  sigilMat: 2
+  initialBox: 500
+  initialFont: 380
+  initialColour: {r: 1, g: 1, b: 1, a: 0.9}
+  fxSize: {x: 1250, y: 1875}
+  fxX: 120
+  fxY: -150
+  fxMat: 1.4
+  edgeThick: 10
+  edgeMat: 3
+  slideDist: 1800
+  slideBack: 1.2
+  drift: 40
+  parallax: 0.6
+  fxDrift: 60
+  charGrow: 0.05
+  cardPos: {x: 330, y: 925}
+  cardStartX: -700
+  cardOutDist: 900
+  cardEdgePos: {x: -270, y: 0}
+  cardEdgeSize: {x: 620, y: 8}
+  cardEdgeMat: 2.5
+  abilityPos: {x: -270, y: 62}
+  abilitySize: 104
+  heroPos: {x: -266, y: -42}
+  heroSize: 42
+  heroWhite: 0.4
+  rarityPos: {x: -266, y: -92}
+  raritySize: 30
+  outlineColour: {r: 0.04, g: 0.02, b: 0.05, a: 1}
+  outlineWidth: 0.18
+  capPos: {x: -250, y: -160}
+  capSize: 36
+  capBox: {x: 1000, y: 60}
+  capPad: 44
+  pillPos: {x: -272, y: -160}
+  pillH: 58
+  pillColour: {r: 0.04, g: 0.05, b: 0.08, a: 0.9}
+  pillEdge: 4
+  pillEdgeMat: 2
+  hitBarW: 1000
+  hitBarH: 36
+  hitBarX: 40
+  hitBarBelowTop: 190
+  hitBarDurFull: 0.45
+  hitBarDurFast: 0.14
+  hitBarBack: {r: 0.05, g: 0.04, b: 0.07, a: 0.9}
+  hitBarFill: {r: 0.9, g: 0.2, b: 0.2, a: 1}
+  hitBarGhostDelay: 0.25
+  hitBarGhostAlpha: 0.85
+  hitBarFont: 26
+  nukeStampBelow: 110
+  nukeStampColour: {r: 1, g: 0.82, b: 0.48, a: 1}
+  nukeStampSize: 38
+  nukeStampLife: 0.9
+  teamupX: 540
+  teamupBelow: 295
+  teamupColour: {r: 1, g: 0.9, b: 0.55, a: 1}
+  teamupSizeFinisher: 84
+  teamupSize: 64
+  teamupLife: 1
+  finisherRingFrom: 60
+  finisherRingTo: 520
+  finisherRingLife: 0.45
+  pushFull: 0.14
+  pushFast: 0.06
+  cardsFocusBoss: 0.15
+  focusBand: 0.5
+  vignetteTint: 0.8
+  windupSlow: 0.5

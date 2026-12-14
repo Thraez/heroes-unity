@@ -1,0 +1,83 @@
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>Look numbers of HeroesGame.cs (boss panel, board backing, hero cards, message box, boost offer and end panel). Defaults are the values the code used before part 8. Positions are canvas pixels of the 1080 x 2400 design, from the bottom left.</summary>
+    public sealed class HeroesGameTuning : TuningAsset
+    {
+        [Header("Screen")]
+        public Color screenBack = new Color(0.07f, 0.07f, 0.12f);
+        public Color statusColour = new Color(1f, 0.9f, 0.5f);
+        public Vector2 statusPos = new Vector2(60, 2342);
+        public Vector2 statusSize = new Vector2(820, 52);
+        public float statusFont = 28;
+
+        [Header("Boss panel")]
+        public Color bossPanelColour = new Color(0.09f, 0.09f, 0.14f);
+        public Vector2 bossPanelPos = new Vector2(40, 1650);
+        public Vector2 bossPanelSize = new Vector2(1000, 700);
+        public Vector2 bossGlowPos = new Vector2(140, 1660);
+        public Vector2 bossGlowSize = new Vector2(800, 640);
+        public Color bossGlowColour = new Color(0.25f, 0.28f, 0.4f, 0.5f);
+        public Vector2 bossBarPos = new Vector2(60, 2284);
+        public float bossBarHeight = 52;
+        public Color bossBarBack = new Color(0.15f, 0.04f, 0.05f);
+        [Tooltip("The ghost bar that trails the health bar.")] public Color bossBarGhost = new Color(1f, 1f, 1f, 0.85f);
+        public Color bossBarFill = new Color(0.85f, 0.15f, 0.2f);
+        public float bossHpFont = 34;
+        public float bossHpFontMin = 22;
+
+        [Header("Board")]
+        public float boardBackGrow = 10;
+        public Color boardBackColour = new Color(0.04f, 0.04f, 0.07f);
+        public Color cellColour = new Color(0.08f, 0.08f, 0.12f);
+        [Tooltip("Border of the selected cell.")] public Color cellSelectedColour = Color.white;
+        public Color iceFill = new Color(0.8f, 0.95f, 1f, 0.6f);
+        public Color iceLabel = new Color(0.1f, 0.3f, 0.5f);
+        public float iceLabelFont = 30;
+        public float markFont = 64;
+        public Color markBombBack = new Color(0.1f, 0.1f, 0.15f, 0.85f);
+        public Color markPowerBack = new Color(1f, 1f, 1f, 0.9f);
+
+        [Header("Hero cards")]
+        public float cardY = 90;
+        public Color cardDarkMix = new Color(0.1f, 0.1f, 0.15f);
+        [Range(0, 1), Tooltip("How far a card goes from its colour toward the dark mix.")] public float cardDarkAmount = 0.65f;
+        public Color cardDownColour = new Color(0.25f, 0.25f, 0.28f);
+        [Range(0, 1)] public float cardDownAmount = 0.8f;
+        public Color cardHurtColour = new Color(0.95f, 0.1f, 0.1f);
+        [Range(0, 1)] public float cardHurtAmount = 0.8f;
+        [Range(0, 1)] public float cardFlashAlpha = 0.9f;
+        [Range(0, 1)] public float cardGlowAlpha = 0.9f;
+        public Color hpLabelHurt = new Color(1f, 0.3f, 0.3f);
+        public float hpLabelFont = 24;
+        public Color hpGhostBack = new Color(0.15f, 0.05f, 0.05f);
+        public Color hpGhostFill = new Color(1f, 1f, 1f, 0.8f);
+        public Color hpFill = new Color(0.3f, 0.85f, 0.35f);
+        public Color chargeBack = new Color(0.08f, 0.08f, 0.15f);
+        public float nameFont = 32;
+        public float nameFontMin = 16;
+        public float nameFontMax = 30;
+        public Color shieldTextColour = new Color(0.6f, 0.85f, 1f);
+        public float shieldTextFont = 30;
+        public Color stateTextColour = new Color(1f, 0.6f, 0.6f);
+        public float stateTextFont = 36;
+        public float abilityFont = 26;
+        public Color abilityTextColour = new Color(0.85f, 0.88f, 0.95f);
+
+        [Header("Message box, offer and end panel")]
+        public Vector2 bannerPos = new Vector2(40, 1385);
+        public Vector2 bannerSize = new Vector2(1000, 110);
+        public float bannerFont = 54;
+        public float bannerFontMin = 26;
+        public Color offerPanel = new Color(0.05f, 0.05f, 0.1f, 0.96f);
+        public Color offerWhyColour = new Color(0.8f, 0.85f, 0.95f);
+        public Color offerButton = new Color(0.25f, 0.3f, 0.5f);
+        public float offerLabelFont = 48;
+        [Tooltip("Seconds after the offer opens during which taps are ignored (the HTML waits 0.5).")] public float offerIgnoreSeconds = 0.5f;
+        public Color endPanel = new Color(0.03f, 0.03f, 0.06f, 0.96f);
+        public float endTitleFont = 96;
+        public Color restartButton = new Color(0.25f, 0.5f, 0.3f);
+        public float restartFont = 56;
+    }
+}

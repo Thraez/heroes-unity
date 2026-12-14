@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 943ce7ce405f1384591aba7f680ffeca, type: 3}
+  m_Name: BoardLookGemsTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BoardLookGemsTuning
+  iceCore: {r: 0.62, g: 0.85, b: 1, a: 1}
+  iceGlow: {r: 0.92, g: 0.98, b: 1, a: 1}
+  iceDark: {r: 0.12, g: 0.24, b: 0.4, a: 1}
+  prismCore: {r: 0.85, g: 0.85, b: 0.95, a: 1}
+  prismDark: {r: 0.14, g: 0.12, b: 0.22, a: 1}
+  prismTableSat: 0.22
+  prismTableMix: 0.6
+  prismFacetSat: 0.55
+  prismFacetLow: 0.72
+  prismFacetGain: 0.28
+  prismHueShift: 0.08
+  light: {x: -0.55, y: 0.83}
+  outlineBlack: 0.45
+  outlineWidth: 0.05
+  sparkleSwing: 0.1
+  crownDarken: 0.14
+  tableGlow: 0.15
+  tableGlowGain: 0.45
+  noiseBase: 0.94
+  noiseGain: 0.12
+  noiseScale: 3.2
+  ridgePx: 1.3
+  tableSeamPx: 1.2
+  stepSeam: 0.7
+  stepSeamPx: 1.1
+  seamStrength: 0.45
+  seamLight: 0.4
+  rimWidth: 0.05
+  rimStrength: 0.55
+  streakAt: {x: -0.26, y: 0.3}
+  streakSize: {x: 0.24, y: 0.1}
+  streakAngle: -35
+  streakStrength: 0.8
+  dotAt: {x: 0.26, y: -0.3}
+  dotSize: 0.07
+  dotStrength: 0.55
+  blastFuse: {r: 0.13, g: 0.06, b: 0.04, a: 1}
+  blastRingAt: 0.31
+  blastRingHalf: 0.035
+  blastRingSoft: 0.015
+  blastRingStrength: 0.9
+  blastCoreRadius: 0.29
+  blastFireOuter: {r: 1, g: 0.85, b: 0.6, a: 1}
+  blastFireInner: {r: 1, g: 0.97, b: 0.78, a: 1}
+  blastFireBase: 0.75
+  plusStart: 0.33
+  plusEnd: 0.78
+  plusFade: 0.2
+  plusEdge: 0.075
+  plusEdgeSoft: 0.015
+  plusEdgeStrength: 0.75
+  plusWhite: 0.045
+  plusWhiteSoft: 0.015
+  pipRing: {r: 0.08, g: 0.06, b: 0.12, a: 1}
+  pipRadius: 0.3
+  pipRingHalf: 0.03
+  pipRingSoft: 0.015
+  pipRingStrength: 0.92
+  pipInset: 0.02
+  pipLiftBase: 0.25
+  pipLiftGain: 0.7
+  pipHighlightAt: {x: -0.09, y: 0.1}
+  pipHighlightSize: 0.1
+  pipHighlightStrength: 0.7
+  sparkleAt: {x: -0.3, y: 0.34}
+  sparkleSize: 0.42
+  sparkleArm: 9
+  sparkleCore: 0.18

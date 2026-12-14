@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a428ca355cd02846b156837c2cf54ba, type: 3}
+  m_Name: HealXTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HealXTuning
+  sea: {r: 0.18, g: 0.62, b: 1, a: 1}
+  foam: {r: 0.82, g: 0.97, b: 1, a: 1}
+  mend: {r: 0.55, g: 1, b: 0.78, a: 1}
+  phaseStep: 0.73
+  dropIntensity: 3
+  bobSpeed: 9
+  bobAmount: 8
+  lift: 46
+  swellGain: 0.35
+  dropSizeMin: 30
+  dropSizeGain: 60
+  colourSpeed: 14
+  vignetteMul: 0.45
+  liftRingFrom: 20
+  liftRingTo: 90
+  liftRingLife: 0.35
+  liftRingWidth: 2
+  liftGlintCount: 3
+  liftGlintMin: 18
+  liftGlintMax: 30
+  humGlowSize: 260
+  humGlowLife: 0.6
+  humGlowIntensity: 1.8
+  humGlowFade: 0.5
+  humCardGlow: 0.6
+  boltFromOffset: {x: 0, y: 46}
+  landX: 50
+  landYMin: 40
+  landYMax: 140
+  boltLife: 0.26
+  boltWidth: 46
+  boltTrail: 140
+  boltTrailStep: 30
+  boltIntensity: 3
+  boltHead: 8
+  bossRingFrom: 40
+  bossRingTo: 380
+  bossRingLife: 0.4
+  bossRingWidth: 2
+  bossRing2From: 30
+  bossRing2To: 300
+  bossGlowSize: 300
+  bossGlowLife: 0.2
+  bossGlowIntensity: 3
+  hitGlowSize: 520
+  hitGlowLife: 0.28
+  hitGlowIntensity: 3
+  hitRingFrom: 40
+  hitRingTo: 360
+  hitRingLife: 0.35
+  hitRingWidth: 2.5
+  sprayCount: 18
+  sprayGravity: 1400
+  spraySpeedMax: 1000
+  rippleStep: 0.03
+  ringUpOffset: {x: 0, y: 60}
+  ringUpFrom: 30
+  ringUpTo: 150
+  ringUpGain: 60
+  ringUpLife: 0.4
+  ringUpWidth: 2.5
+  ringDownOffset: {x: 0, y: -170}
+  ringDownFrom: 30
+  ringDownTo: 160
+  ringDownLife: 0.4
+  ringDownWidth: 2
+  ringDownFlat: 0.3
+  pillarOffset: {x: 0, y: -200}
+  pillarMend: 0.4
+  pillarWidth: 120
+  pillarWidthGain: 60
+  pillarHeight: 420
+  pillarHeightGain: 160
+  pillarLife: 0.45
+  pillarIntensity: 2.2
+  cardGlowSize: 300
+  cardGlowGain: 120
+  cardGlowLife: 0.4
+  cardGlowIntensity: 1.8
+  cardGlowFade: 0.2
+  cardGlowLevel: 0.5
+  splashCount: 8
+  splashCountGain: 10
+  splashAngle: 90
+  splashArc: 80
+  splashSpeedMin: 300
+  splashSpeedMax: 700
+  splashGravity: 1800
+  splashSizeMin: 8
+  splashSizeMax: 16
+  splashLifeMax: 0.6
+  moteCount: 6
+  moteCountGain: 10
+  moteRadius: 70
+  moteGravity: -300
+  moteLifeMin: 0.5
+  moteLifeMax: 0.8
+  plusCount: 1
+  plusCountGain: 2
+  plusX: 50
+  plusYMin: -40
+  plusYMax: 100
+  plusSize: 34
+  plusSizeGain: 10
+  plusLife: 0.45
+  plusRise: 110
+  plusStep: 0.06
+  flashAlpha: 0.12
+  flashGain: 0.12

@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57a3f9eee0a8751448d92c5e93b082cd, type: 3}
+  m_Name: ColossusTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ColossusTuning
+  artW: 400
+  artH: 600
+  figFeetV: 0.0423
+  brkFeetV: 0.084
+  figEye: {x: 0.586, y: 0.779}
+  figHollow: {x: 0.611, y: 0.578}
+  figShoulder: {x: 0.293, y: 0.74}
+  figCrown: {x: 0.586, y: 0.928}
+  brkEye: {x: 0.75, y: 0.608}
+  brkHollow: {x: 0.527, y: 0.492}
+  breakHold: 1.6
+  bgTint: {r: 0.42, g: 0.36, b: 0.48, a: 1}
+  bgSize: {x: 1000, y: 700}
+  bgOffset: {x: 0, y: 65}
+  bgBottomRow: 1097
+  rotLightSize: {x: 210, y: 300}
+  hollowGlowSize: {x: 120, y: 180}
+  hollowGlowIntensity: 0.35
+  eyeSize: {x: 96, y: 96}
+  eyeCoreSize: {x: 22, y: 22}
+  auraSize: {x: 720, y: 760}
+  auraPos: {x: 0, y: 0}
+  auraColour: {r: 0.32, g: 0.16, b: 0.42, a: 1}
+  auraIntensity: 0.5
+  cutinLife: 0.6
+  cutinHeight: 300
+  cutinOpen: 0.08
+  cutinClose: 0.12
+  cutinEyeRow: 415
+  cutinWidthShare: 0.92
+  cutinPanStart: 0.02
+  cutinPanSpan: 0.06
+  cutinEdgeIntensity: 0.9
+  cutinPopIntensity: 0.7
+  cutinPopFade: 0.12

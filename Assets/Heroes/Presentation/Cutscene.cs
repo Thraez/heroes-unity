@@ -406,7 +406,10 @@ namespace Heroes.Presentation
             double hpAfter = fx.G.boss.D != fx.shown.bossDef ? 0 : fx.G.boss.Hp;
             BuildHitBar(shot, hpBefore, hpAfter, fx.shown.bossMax, fx.shown.bossDef != null ? fx.shown.bossDef.Name : "");
             if (shot.kind == "nuke" && shot.sp != null)
-                fx.Numbers.Stamp(shot.sp.Name.ToUpperInvariant(), fx.BossCentre + new Vector2(0, -110), new Color(1f, 0.82f, 0.48f), 38, 0.9f);
+            {
+                var k = Tuning<CutsceneTuning>.I;
+                fx.Numbers.Stamp(shot.sp.Name.ToUpperInvariant(), fx.BossCentre + new Vector2(0, -k.nukeStampBelow), k.nukeStampColour, k.nukeStampSize, k.nukeStampLife);
+            }
             return true;
         }
 
@@ -417,9 +420,10 @@ namespace Heroes.Presentation
         void BuildHitBar(CineShot s, double before, double after, double max, string name)
         {
             if (max <= 0) return;
-            const float W = 1000, H = 36; const float X = 40;
-            float y = S.size.y - 190;   // inside the visible part of the top letterbox, which can run past the screen top on tall views
-            float dur = s.full ? 0.45f : 0.14f;
+            var k = Tuning<CutsceneTuning>.I;
+            float W = k.hitBarW, H = k.hitBarH; float X = k.hitBarX;
+            float y = S.size.y - k.hitBarBelowTop;   // inside the visible part of the top letterbox, which can run past the screen top on tall views
+            float dur = s.full ? k.hitBarDurFull : k.hitBarDurFast;
             float elapsed = 0;
             float Frac(double v) => (float)Math.Max(0, Math.Min(1, v / max));
             FxItem Bar(Color col, Action<FxItem> each)
@@ -434,20 +438,20 @@ namespace Heroes.Presentation
                 return it;
             }
             float Shown() => Mathf.Lerp(Frac(before), Frac(after), Ease.OutCubic(Mathf.Clamp01(elapsed / dur)));
-            Bar(new Color(0.05f, 0.04f, 0.07f, 0.9f), i => { });   // back plate
+            Bar(k.hitBarBack, i => { });   // back plate
             var ghost = Bar(Color.white, i =>
             {
-                float hold = Mathf.Clamp01((elapsed - dur) / 0.25f);
+                float hold = Mathf.Clamp01((elapsed - dur) / k.hitBarGhostDelay);
                 i.rt.sizeDelta = new Vector2(W * Mathf.Lerp(Frac(before), Frac(after), Ease.OutQuad(hold)), H);
-                i.img.color = new Color(1, 1, 1, 0.85f);
+                i.img.color = new Color(1, 1, 1, k.hitBarGhostAlpha);
             });
-            var fill = Bar(new Color(0.9f, 0.2f, 0.2f, 1), i => { elapsed += FxClock.RealDt; i.rt.sizeDelta = new Vector2(W * Shown(), H); });
+            var fill = Bar(k.hitBarFill, i => { elapsed += FxClock.RealDt; i.rt.sizeDelta = new Vector2(W * Shown(), H); });
             var go = new GameObject("hitBarText", typeof(RectTransform));
             var rt = (RectTransform)go.transform; rt.SetParent(fill.rt.parent, false);
             rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0, 0.5f); rt.anchoredPosition = new Vector2(X, y); rt.sizeDelta = new Vector2(W, H);
             var tm = go.AddComponent<TextMeshProUGUI>();
-            tm.fontSize = 26; tm.fontStyle = FontStyles.Bold; tm.alignment = TextAlignmentOptions.Center; tm.raycastTarget = false;
-            tm.textWrappingMode = TextWrappingModes.NoWrap; tm.color = Color.white; DamageNumbers.Outline(tm, 0.18f, new Color(0.04f, 0.02f, 0.05f));
+            tm.fontSize = k.hitBarFont; tm.fontStyle = FontStyles.Bold; tm.alignment = TextAlignmentOptions.Center; tm.raycastTarget = false;
+            tm.textWrappingMode = TextWrappingModes.NoWrap; tm.color = Color.white; DamageNumbers.Outline(tm, k.outlineWidth, k.outlineColour);
             s.Own(go);
             var drv = s.Own(S.Sprite(FxLayer.Screen, null, new Vector2(-500, -500), Vector2.one, new Color(0, 0, 0, 0), null, 9f, (i, p) =>
             {
@@ -459,10 +463,11 @@ namespace Heroes.Presentation
 
         public void Teamup(GameEvent e)
         {
+            var k = Tuning<CutsceneTuning>.I;
             int n = e.Int("n"); bool fin = e.Bool("finisher");
             // just under the boss (about y 1640), so the stamp stays off the board; HeroesFx adds the flash and member rings
-            fx.Numbers.Stamp(fin ? "TEAM-UP FINISHER" : "TEAM-UP x" + n, new Vector2(540, fx.BossCentre.y - 295), new Color(1f, 0.9f, 0.55f), fin ? 84 : 64, 1.0f);
-            if (fin) { Fx.Ring(FxLayer.Impact, fx.BossCentre, Color.white, 60, 520, 0.45f, 3f); S.Shake(4); S.PostPulse(0.8f); }
+            fx.Numbers.Stamp(fin ? "TEAM-UP FINISHER" : "TEAM-UP x" + n, new Vector2(k.teamupX, fx.BossCentre.y - k.teamupBelow), k.teamupColour, fin ? k.teamupSizeFinisher : k.teamupSize, k.teamupLife);
+            if (fin) { Fx.Ring(FxLayer.Impact, fx.BossCentre, Color.white, k.finisherRingFrom, k.finisherRingTo, k.finisherRingLife, 3f); S.Shake(4); S.PostPulse(0.8f); }
         }
 
         public void Tick()
@@ -492,39 +497,38 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ shared layers
 
-        const float BandW = 1700, BandH = 760, BandRot = 7f;
-        static readonly Vector2 BandCentre = new Vector2(540, 1180);
-
         void BuildShared(CineShot s, bool band)
         {
+            var k = Tuning<CutsceneTuning>.I;
+            var BandCentre = k.bandCentre;
             // dim: board and cards fall to about 40%; lifts a little at the cut to the boss
-            s.Own(S.Sprite(FxLayer.CineBack, null, S.size / 2, S.size * 1.3f, new Color(0, 0, 0, 0), FxMat.Alpha(), 9f, (it, p) =>
+            s.Own(S.Sprite(FxLayer.CineBack, null, S.size / 2, S.size * k.dimScale, new Color(0, 0, 0, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
-                float a = 0.62f * Ease.OutQuad(s.Win(0, 0.3f));
-                if (s.t > 0.62f) a = Mathf.Lerp(a, 0.22f, s.Win(0.62f, 0.72f));
+                float a = k.dimAlpha * Ease.OutQuad(s.Win(0, 0.3f));
+                if (s.t > 0.62f) a = Mathf.Lerp(a, k.dimAlphaBoss, s.Win(0.62f, 0.72f));
                 a *= 1 - s.Win(1.05f, 1.2f);
-                it.img.color = new Color(0.02f, 0.01f, 0.03f, a);
+                { var dc = k.dimColour; dc.a = a; it.img.color = dc; }
             }, 0, true));
             // a faint element wash behind the band
-            s.Own(S.Sprite(FxLayer.CineBack, FxTex.Get(FxShape.Glow), BandCentre, new Vector2(2200, 1400), Fx.Hdr(s.core, 0), FxMat.Add(1.2f), 9f, (it, p) =>
-                it.img.color = Fx.Hdr(s.core, 0.35f * s.Win(0.03f, 0.3f) * (1 - s.Win(0.6f, 0.75f))), 0, true));
+            s.Own(S.Sprite(FxLayer.CineBack, FxTex.Get(FxShape.Glow), BandCentre, k.washSize, Fx.Hdr(s.core, 0), FxMat.Add(k.washMat), 9f, (it, p) =>
+                it.img.color = Fx.Hdr(s.core, k.washAlpha * s.Win(0.03f, 0.3f) * (1 - s.Win(0.6f, 0.75f))), 0, true));
 
             // letterbox
             for (int i = 0; i < 2; i++)
             {
                 bool top = i == 0;
-                s.Own(S.Sprite(FxLayer.Screen, null, Vector2.zero, new Vector2(1400, 230), Color.black, null, 9f, (it, p) =>
+                s.Own(S.Sprite(FxLayer.Screen, null, Vector2.zero, new Vector2(k.letterW, k.letterH), Color.black, null, 9f, (it, p) =>
                 {
-                    float k = Ease.OutCubic(s.Win(0, 0.3f)) * (1 - Ease.InOutSine(s.Win(1.05f, 1.2f)));
+                    float kk = Ease.OutCubic(s.Win(0, 0.3f)) * (1 - Ease.InOutSine(s.Win(1.05f, 1.2f)));
                     // the bottom bar eases down to 120 px for kinds whose result lands on the cards, so the card row stays in view
-                    float h = top || !LandsOnCards(s.kind) ? 230 : Mathf.Lerp(230, 120, Ease.InOutSine(s.Win(0.9f, 1.0f)));
-                    float y = top ? S.size.y + 115 - 230 * k : -115 + h * k;
+                    float h = top || !LandsOnCards(s.kind) ? k.letterH : Mathf.Lerp(k.letterH, k.letterBottomCards, Ease.InOutSine(s.Win(0.9f, 1.0f)));
+                    float y = top ? S.size.y + k.letterH / 2 - k.letterH * kk : -k.letterH / 2 + h * kk;
                     it.rt.anchoredPosition = new Vector2(540, y);
                 }, 0, true));
             }
 
             // speed lines toward the band, in element colour
-            s.Own(Fx.SpeedLines(FxLayer.CineBack, BandCentre, s.core, 22, s.Real(0.05f, 0.6f), 420, 1500, 2.2f, s.Real(0, 0.05f)));
+            s.Own(Fx.SpeedLines(FxLayer.CineBack, BandCentre, s.core, k.speedLines, s.Real(0.05f, 0.6f), k.speedRadiusIn, k.speedRadiusOut, k.speedWidth, s.Real(0, 0.05f)));
 
             if (band) { BuildBand(s); CutinBeat.Build(s); }
             BuildNameCard(s);
@@ -532,6 +536,8 @@ namespace Heroes.Presentation
 
         void BuildBand(CineShot s)
         {
+            var k = Tuning<CutsceneTuning>.I;
+            float BandW = k.bandW, BandH = k.bandH, BandRot = k.bandRot; var BandCentre = k.bandCentre;
             float lead = CutinBeat.Lead(s);   // the eyes close-up plays first, then this band slides in
             bool fromLeft = s.slot <= 2;
             var go = new GameObject("CineBand", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Mask));
@@ -555,29 +561,29 @@ namespace Heroes.Presentation
                 return im;
             }
 
-            Add("Plate", null, new Vector2(BandW * 1.3f, BandH * 2f), Vector2.zero, Color.Lerp(s.shadow, Color.black, 0.3f), null);
+            Add("Plate", null, new Vector2(BandW * k.plateScale.x, BandH * k.plateScale.y), Vector2.zero, Color.Lerp(s.shadow, Color.black, k.plateDark), null);
             var art = s.art;
-            if (art != null && art.bg != null) s.bgImg = Add("Bg", art.bg, new Vector2(1200, 1800), new Vector2(0, -200), new Color(0.85f, 0.85f, 0.85f), null).rectTransform;
-            Add("Back glow", FxTex.Get(FxShape.Glow), new Vector2(1300, 1300), new Vector2(fromLeft ? 200 : -200, 0), Fx.Hdr(s.core, 0.7f), FxMat.Add(1.6f));
+            if (art != null && art.bg != null) s.bgImg = Add("Bg", art.bg, k.bgSize, new Vector2(0, k.bgY), k.bgColour, null).rectTransform;
+            Add("Back glow", FxTex.Get(FxShape.Glow), new Vector2(k.backGlowSize, k.backGlowSize), new Vector2(fromLeft ? k.backGlowX : -k.backGlowX, 0), Fx.Hdr(s.core, k.backGlowHdr), FxMat.Add(k.backGlowMat));
             if (art != null && art.@char != null)
-                s.charImg = Add("Char", art.@char, new Vector2(1000, 1500), new Vector2(fromLeft ? 230 : -230, -300), Color.white, null).rectTransform;
+                s.charImg = Add("Char", art.@char, k.charSize, new Vector2(fromLeft ? k.charX : -k.charX, k.charY), Color.white, null).rectTransform;
             else
             {
                 // no art yet: a bold element sigil and the hero's initial
-                var sig = Add("Sigil", FxTex.Get(FxShape.Star), new Vector2(700, 700), new Vector2(fromLeft ? 230 : -230, 0), Fx.Hdr(s.glow, 0.9f), FxMat.Add(2f));
+                var sig = Add("Sigil", FxTex.Get(FxShape.Star), new Vector2(k.sigilSize, k.sigilSize), new Vector2(fromLeft ? k.charX : -k.charX, 0), Fx.Hdr(s.glow, k.sigilHdr), FxMat.Add(k.sigilMat));
                 s.charImg = sig.rectTransform;
                 var t = new GameObject("Initial", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-                t.rectTransform.SetParent(sig.rectTransform, false); t.rectTransform.sizeDelta = new Vector2(500, 500);
-                t.text = s.hero.Name.Substring(0, 1); t.fontSize = 380; t.alignment = TextAlignmentOptions.Center; t.color = new Color(1, 1, 1, 0.9f); t.fontStyle = FontStyles.Bold | FontStyles.Italic;
+                t.rectTransform.SetParent(sig.rectTransform, false); t.rectTransform.sizeDelta = new Vector2(k.initialBox, k.initialBox);
+                t.text = s.hero.Name.Substring(0, 1); t.fontSize = k.initialFont; t.alignment = TextAlignmentOptions.Center; t.color = k.initialColour; t.fontStyle = FontStyles.Bold | FontStyles.Italic;
             }
             if (art != null && art.fx != null)
-                s.fxImg = Add("Fx", art.fx, new Vector2(1250, 1875), new Vector2(fromLeft ? 120 : -120, -150), Color.white, FxMat.Alpha(1.4f)).rectTransform;
+                s.fxImg = Add("Fx", art.fx, k.fxSize, new Vector2(fromLeft ? k.fxX : -k.fxX, k.fxY), Color.white, FxMat.Alpha(k.fxMat)).rectTransform;
 
             // edge light along the band's long sides (outside the mask, same transform)
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? 1 : -1;
-                var e = S.Sprite(FxLayer.CineFront, null, BandCentre, new Vector2(BandW, 10), Fx.Hdr(s.glow, 0), FxMat.Add(3f), 9f, null, 0, true);
+                var e = S.Sprite(FxLayer.CineFront, null, BandCentre, new Vector2(BandW, k.edgeThick), Fx.Hdr(s.glow, 0), FxMat.Add(k.edgeMat), 9f, null, 0, true);
                 e.rt.localRotation = Quaternion.Euler(0, 0, BandRot);
                 s.Own(e);
                 var bandRt = rt;
@@ -596,65 +602,66 @@ namespace Heroes.Presentation
             {
                 if (rt == null) return;
                 // slide in 0.03..0.42 with a little overshoot, drift, then wipe shut 0.6..0.7
-                float k = Ease.OutBack(s.Win(0.03f + lead, 0.42f), 1.2f);
-                float drift = s.t * 40f;
-                float x = Mathf.LerpUnclamped(BandCentre.x + dir * 1800, BandCentre.x, k) - dir * drift;
+                float kk = Ease.OutBack(s.Win(0.03f + lead, 0.42f), k.slideBack);
+                float drift = s.t * k.drift;
+                float x = Mathf.LerpUnclamped(BandCentre.x + dir * k.slideDist, BandCentre.x, kk) - dir * drift;
                 rt.anchoredPosition = new Vector2(x, BandCentre.y);
                 float shut = Ease.InCubic(s.Win(0.6f, 0.7f));
                 rt.sizeDelta = new Vector2(BandW, BandH * (1 - shut));
                 float off = (x - BandCentre.x);
-                if (s.bgImg != null) s.bgImg.anchoredPosition = new Vector2(-off * 0.6f, -200);       // parallax 0.4x
-                if (s.fxImg != null) s.fxImg.anchoredPosition = new Vector2((fromLeft ? 120 : -120) + off * 0.6f + dir * s.t * 60f, -150); // parallax 1.6x
-                if (s.charImg != null) s.charImg.localScale = Vector3.one * (1 + 0.05f * s.Win(0.1f, 0.6f));
+                if (s.bgImg != null) s.bgImg.anchoredPosition = new Vector2(-off * k.parallax, k.bgY);       // parallax 0.4x
+                if (s.fxImg != null) s.fxImg.anchoredPosition = new Vector2((fromLeft ? k.fxX : -k.fxX) + off * k.parallax + dir * s.t * k.fxDrift, k.fxY); // parallax 1.6x
+                if (s.charImg != null) s.charImg.localScale = Vector3.one * (1 + k.charGrow * s.Win(0.1f, 0.6f));
             }, 0, true));
         }
 
         void BuildNameCard(CineShot s)
         {
-            var root = S.Group(FxLayer.CineFront, new Vector2(330, 925), 9f, null, 0, true);
+            var k = Tuning<CutsceneTuning>.I;
+            var root = S.Group(FxLayer.CineFront, k.cardPos, 9f, null, 0, true);
             s.Own(root);
-            root.rt.localRotation = Quaternion.Euler(0, 0, BandRot);
+            root.rt.localRotation = Quaternion.Euler(0, 0, k.bandRot);
             TextMeshProUGUI T(string text, Vector2 pos, float size, Color col, FontStyles st)
             {
                 var go = new GameObject("t", typeof(RectTransform));
                 var r = (RectTransform)go.transform; r.SetParent(root.rt, false); r.anchoredPosition = pos; r.sizeDelta = new Vector2(900, size * 1.3f); r.pivot = new Vector2(0, 0.5f);
                 var t = go.AddComponent<TextMeshProUGUI>(); t.text = text; t.fontSize = size; t.color = col; t.fontStyle = st; t.alignment = TextAlignmentOptions.Left;
-                t.textWrappingMode = TextWrappingModes.NoWrap; t.raycastTarget = false; DamageNumbers.Outline(t, 0.18f, new Color(0.04f, 0.02f, 0.05f));
+                t.textWrappingMode = TextWrappingModes.NoWrap; t.raycastTarget = false; DamageNumbers.Outline(t, k.outlineWidth, k.outlineColour);
                 return t;
             }
             var edge = new GameObject("edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            var ert = (RectTransform)edge.transform; ert.SetParent(root.rt, false); ert.pivot = new Vector2(0, 0.5f); ert.anchoredPosition = new Vector2(-270, 0); ert.sizeDelta = new Vector2(620, 8);
-            var eim = edge.GetComponent<Image>(); eim.color = Fx.Hdr(s.rarity, 1); eim.material = FxMat.Add(2.5f); eim.raycastTarget = false;
-            var ab = T(s.sp.Name, new Vector2(-270, 62), 104, Color.white, FontStyles.Bold | FontStyles.Italic);
-            var hn = T(s.hero.Name, new Vector2(-266, -42), 42, Color.Lerp(s.glow, Color.white, 0.4f), FontStyles.Bold);
-            var rar = T(Data.Rar[Mathf.Clamp(s.hero.R, 0, 3)].Name.ToUpperInvariant(), new Vector2(-266, -92), 30, s.rarity, FontStyles.Bold);
+            var ert = (RectTransform)edge.transform; ert.SetParent(root.rt, false); ert.pivot = new Vector2(0, 0.5f); ert.anchoredPosition = k.cardEdgePos; ert.sizeDelta = k.cardEdgeSize;
+            var eim = edge.GetComponent<Image>(); eim.color = Fx.Hdr(s.rarity, 1); eim.material = FxMat.Add(k.cardEdgeMat); eim.raycastTarget = false;
+            var ab = T(s.sp.Name, k.abilityPos, k.abilitySize, Color.white, FontStyles.Bold | FontStyles.Italic);
+            var hn = T(s.hero.Name, k.heroPos, k.heroSize, Color.Lerp(s.glow, Color.white, k.heroWhite), FontStyles.Bold);
+            var rar = T(Data.Rar[Mathf.Clamp(s.hero.R, 0, 3)].Name.ToUpperInvariant(), k.rarityPos, k.raritySize, s.rarity, FontStyles.Bold);
             // the effect line: a pill under the name, in what the ability does (HTML CINE_CAP)
             string cap = CapFor(s);
             Image pill = null; TextMeshProUGUI capT = null;
             if (!string.IsNullOrEmpty(cap))
             {
-                capT = T(cap, new Vector2(-250, -160), 36, Color.white, FontStyles.Bold);
-                capT.rectTransform.sizeDelta = new Vector2(1000, 60); capT.fontStyle = FontStyles.Bold;
+                capT = T(cap, k.capPos, k.capSize, Color.white, FontStyles.Bold);
+                capT.rectTransform.sizeDelta = k.capBox; capT.fontStyle = FontStyles.Bold;
                 capT.ForceMeshUpdate();
-                float w = Mathf.Min(1000, capT.preferredWidth) + 44;
+                float w = Mathf.Min(1000, capT.preferredWidth) + k.capPad;
                 var po = new GameObject("pill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 var prt = (RectTransform)po.transform; prt.SetParent(root.rt, false); prt.SetSiblingIndex(0);
-                prt.pivot = new Vector2(0, 0.5f); prt.anchoredPosition = new Vector2(-272, -160); prt.sizeDelta = new Vector2(w, 58);
-                pill = po.GetComponent<Image>(); pill.color = new Color(0.04f, 0.05f, 0.08f, 0.9f); pill.raycastTarget = false;
+                prt.pivot = new Vector2(0, 0.5f); prt.anchoredPosition = k.pillPos; prt.sizeDelta = new Vector2(w, k.pillH);
+                pill = po.GetComponent<Image>(); pill.color = k.pillColour; pill.raycastTarget = false;
                 var ring = new GameObject("pillEdge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 var rrt = (RectTransform)ring.transform; rrt.SetParent(prt, false); rrt.anchorMin = Vector2.zero; rrt.anchorMax = new Vector2(1, 0); rrt.pivot = new Vector2(0.5f, 0);
-                rrt.sizeDelta = new Vector2(0, 4);
-                var rim = ring.GetComponent<Image>(); rim.color = Fx.Hdr(s.glow, 1); rim.material = FxMat.Add(2f); rim.raycastTarget = false;
+                rrt.sizeDelta = new Vector2(0, k.pillEdge);
+                var rim = ring.GetComponent<Image>(); rim.color = Fx.Hdr(s.glow, 1); rim.material = FxMat.Add(k.pillEdgeMat); rim.raycastTarget = false;
                 s.Own(po);
             }
             root.tick = (it, p) =>
             {
-                float k = Ease.OutBack(s.Win(0.03f, 0.45f), 1.4f);
+                float kk = Ease.OutBack(s.Win(0.03f, 0.45f), 1.4f);
                 float outK = Ease.InCubic(s.Win(0.58f, 0.68f));
-                it.rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(-700, 330, k) - 900 * outK, 925);
+                it.rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(k.cardStartX, k.cardPos.x, kk) - k.cardOutDist * outK, k.cardPos.y);
                 float a = 1 - outK;
                 ab.alpha = hn.alpha = rar.alpha = a; eim.color = Fx.Hdr(s.rarity, a);
-                if (capT != null) { capT.alpha = a; pill.color = new Color(0.04f, 0.05f, 0.08f, 0.9f * a); }
+                if (capT != null) { capT.alpha = a; pill.color = new Color(k.pillColour.r, k.pillColour.g, k.pillColour.b, k.pillColour.a * a); }
             };
         }
 
@@ -686,18 +693,20 @@ namespace Heroes.Presentation
 
         void TickShared(CineShot s)
         {
+            var k = Tuning<CutsceneTuning>.I;
+            var BandCentre = k.bandCentre;
             float t = s.t;
             // camera: push on the card side through the wind-up, cut to the boss at release, settle at the end
-            float push = (s.full ? 0.14f : 0.06f) * Ease.OutCubic(Ease.Win(t, 0, 0.9f)) * (1 - Ease.InOutSine(Ease.Win(t, 1.0f, 1.2f)));
+            float push = (s.full ? k.pushFull : k.pushFast) * Ease.OutCubic(Ease.Win(t, 0, 0.9f)) * (1 - Ease.InOutSine(Ease.Win(t, 1.0f, 1.2f)));
             S.holdZoom = push;
             Vector2 after = fx.BossCentre;
             // results that land on the cards keep the camera on the card row (HTML focus), 15% toward the boss
-            if (LandsOnCards(s.kind)) after = Vector2.Lerp(new Vector2(540, HeroesFx.Card(s.slot).y), fx.BossCentre, 0.15f);
-            S.holdFocus = t < 0.62f ? Vector2.Lerp(S.size / 2, BandCentre, 0.5f) : after;
+            if (LandsOnCards(s.kind)) after = Vector2.Lerp(new Vector2(540, HeroesFx.Card(s.slot).y), fx.BossCentre, k.cardsFocusBoss);
+            S.holdFocus = t < 0.62f ? Vector2.Lerp(S.size / 2, BandCentre, k.focusBand) : after;
             S.vignetteHold = S.feel.cineVignette * Ease.Win(t, 0, 0.3f) * (1 - Ease.Win(t, 1.05f, 1.2f));
-            if (t < 0.62f) S.vignetteColor = Color.Lerp(Color.black, s.shadow, 0.8f); else S.vignetteColor = Color.black;
+            if (t < 0.62f) S.vignetteColor = Color.Lerp(Color.black, s.shadow, k.vignetteTint); else S.vignetteColor = Color.black;
             // slow-motion on the effect clock only (cosmetic particles and items), last part of the wind-up
-            FxClock.Slow = !s.impacted && t >= 0.45f && t < 0.9f ? 0.5f : 1f;
+            FxClock.Slow = !s.impacted && t >= 0.45f && t < 0.9f ? k.windupSlow : 1f;
         }
     }
 }
