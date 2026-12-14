@@ -38,14 +38,7 @@ namespace Heroes.Presentation.Bosses
         // core pinned on CoreAt (a swarm has no feet, so the core is the anchor). Landmarks are normalized image points (u from
         // the left, v from the bottom) read off the art. The break pose scatters the moths and leaves a small ember, so it has
         // its own core point and the code embers carry it.
-        const float ArtW = 460, ArtH = 690;
-        static readonly Vector2 FigCoreUV = new Vector2(0.497f, 0.505f);   // hive core, px (509, 760)
-        static readonly Vector2 BrkCoreUV = new Vector2(0.490f, 0.590f);   // the last ember, px (502, 630)
-        const float CutinHeadV = 1f - 465f / 1024f;                         // the big moth's head in the -cutin, from the bottom
-        /// <summary>Multiply tint for the -bg backdrop: the painting is brighter than the fight wants, and a little warm.</summary>
-        static readonly Color BgTint = new Color(0.5f, 0.4f, 0.38f, 1f);
-        /// <summary>Seconds the -break pose stays after a mega break.</summary>
-        const float BreakHold = 1.6f;
+        // Numbers for the painted path (figure size and landmarks, backdrop, cut-in band, break timing) live in CinderSwarmTuning.
 
         HeroArtLibrary.Entry art; bool painted, showBroken, dead; float brokenUntil = -1, megaSeen = -9, nextBrokenEmber, awayFrac;
         RectTransform holder; Image figure, brokenImg, artFlash; RawImage bgImg;
@@ -69,10 +62,11 @@ namespace Heroes.Presentation.Bosses
         protected override void Build()
         {
             if (coreSp == null) Paint(pal);
+            var k = Tuning<CinderSwarmTuning>.I;
             rnd = new System.Random(3171);
             art = UseArt ? HeroArtLibrary.BossArt(BossName) : null;
             painted = art != null && art.figure != null;
-            if (painted && art.bg != null) BuildBg();
+            if (painted && art.bg != null) BuildBg(k);
             aura = Part("Aura", FxTex.Get(FxShape.Glow), CoreAt, new Vector2(720, 600), null, FxMat.Add(1.3f), null, Fx.Hdr(pal.accent, painted ? 0.3f : 0.45f));
             if (painted)
             {
@@ -82,13 +76,13 @@ namespace Heroes.Presentation.Bosses
                 holder = (RectTransform)hg.transform; holder.SetParent(body, false);
                 holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0f); holder.pivot = new Vector2(0.5f, 0.5f);
                 holder.sizeDelta = Vector2.zero; holder.anchoredPosition = CoreAt + new Vector2(0, Size / 2);
-                figure = Part("Figure", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), FigCoreUV, null, holder);
+                figure = Part("Figure", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), k.figCoreUV, null, holder);
                 if (art.broken != null)
                 {
-                    brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(ArtW, ArtH), BrkCoreUV, null, holder);
+                    brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(k.artW, k.artH), k.brkCoreUV, null, holder);
                     brokenImg.enabled = false;
                 }
-                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(ArtW, ArtH), FigCoreUV, FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
+                artFlash = Part("FigureFlash", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), k.figCoreUV, FxMat.Silhouette(2f), holder, new Color(1, 1, 1, 0));
             }
             coreHalo = Part("CoreHalo", FxTex.Get(FxShape.Glow), CoreAt, new Vector2(380, 380), null, FxMat.Add(2.4f), null, Fx.Hdr(pal.accent, 0.8f));
             glowRt = Container("MothGlows");
@@ -252,6 +246,7 @@ namespace Heroes.Presentation.Bosses
 
         protected override void TickParts(float dt)
         {
+            var tn = Tuning<CinderSwarmTuning>.I;
             float t = time, e = 1 - Mathf.Exp(-dt * 14);
             leanW = Mathf.Lerp(leanW, leanGoal, e); sheetW = Mathf.Lerp(sheetW, sheetGoal, e);
             tight = Mathf.Lerp(tight, tightGoal, 1 - Mathf.Exp(-dt * 10)); heat = Mathf.Lerp(heat, heatGoal, e);
@@ -306,7 +301,7 @@ namespace Heroes.Presentation.Bosses
             float fl = 0.8f + 0.2f * Mathf.PerlinNoise(t * 7, 0.3f);
             float hot = Mathf.Clamp01(heat + flare);
             float dieFade = dying ? Mathf.Clamp01(1 - dieT / 1.0f) : 1;
-            float bk = showBroken ? 0.45f : 1f;   // the break pose is a guttering ember: the code core glow drops with it
+            float bk = showBroken ? tn.brokenGlow : 1f;   // the break pose is a guttering ember: the code core glow drops with it
             coreHalo.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, hot * 0.6f), (0.6f + 0.5f * hot) * fl * dieFade * bk);
             coreHalo.rectTransform.localScale = Vector3.one * (1 + 0.45f * heat + 0.25f * flare);
             coreHeat.color = Fx.Hdr(pal.second, (0.3f + 0.6f * hot) * fl * dieFade * bk);
@@ -331,7 +326,7 @@ namespace Heroes.Presentation.Bosses
                 // the break painting is sparse: code embers keep it alive
                 if (showBroken && !dead && time >= nextBrokenEmber)
                 {
-                    nextBrokenEmber = time + 0.12f;
+                    nextBrokenEmber = time + tn.brokenEmberGap;
                     var be = Fx.Embers(pal.second, pal.accent).Count(6); be.radius = 150; be.speedMax = 200; be.gravity = -90;
                     Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt + new Vector2(R(-40, 40), R(-30, 50))), be);
                 }
@@ -343,21 +338,21 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>The -bg painting behind the boss, cropped to the boss panel (1000x700 play px centred 65 px above the boss
         /// centre) by uvRect, with the cracked ground and horizon low in the crop, and tinted darker.</summary>
-        void BuildBg()
+        void BuildBg(CinderSwarmTuning k)
         {
             var go = new GameObject("Backdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             var rt = (RectTransform)go.transform; rt.SetParent(root, false); rt.SetAsFirstSibling();
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(1000, 700); rt.anchoredPosition = new Vector2(0, 65);
+            rt.sizeDelta = k.bgSize; rt.anchoredPosition = k.bgOffset;
             bgImg = go.GetComponent<RawImage>(); bgImg.raycastTarget = false;
             var tex = art.bg.texture; var tr = art.bg.textureRect;
             bgImg.texture = tex;
             // 1000 px wide shows the whole width; 700 px tall is 717 of 1536 rows. Rows 380..1097 from the top: the smoke beams
             // above, the burning horizon (row 905) and the cracked ground below it.
-            float h = 700f / (1000f * tr.height / tr.width);
-            float y0 = 1f - 1097f / 1536f;
+            float h = k.bgSize.y / (k.bgSize.x * tr.height / tr.width);
+            float y0 = 1f - k.bgCropRow / k.bgImageRows;
             bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
-            bgImg.color = BgTint;
+            bgImg.color = k.bgTint;
         }
 
         /// <summary>Shows the break pose (or the standing cloud) at once. Instant, so an impact frame taken on the same frame
@@ -365,10 +360,11 @@ namespace Heroes.Presentation.Bosses
         void SetBroken(bool on)
         {
             if (!painted || brokenImg == null || showBroken == on) return;
+            var k = Tuning<CinderSwarmTuning>.I;
             showBroken = on;
             figure.enabled = !on; brokenImg.enabled = on;
             artFlash.sprite = on ? art.broken : art.figure;
-            artFlash.rectTransform.pivot = on ? BrkCoreUV : FigCoreUV;
+            artFlash.rectTransform.pivot = on ? k.brkCoreUV : k.figCoreUV;
             Targets = new[] { (on ? brokenImg : figure).rectTransform, swarmRt };
             flash = Mathf.Max(flash, 0.7f);   // a white pop hides the swap
         }
@@ -377,7 +373,9 @@ namespace Heroes.Presentation.Bosses
         /// pans a little, and closes, cropped (not squashed) by uvRect around the big moth's head. The mega name stamp draws over it.</summary>
         void PlayCutin()
         {
-            const float life = 0.6f, full = 300f, w = 1080f;
+            var k = Tuning<CinderSwarmTuning>.I;
+            float life = k.cutinLife, full = k.cutinHeight; const float w = 1080f;
+            float openT = k.cutinOpen, closeT = k.cutinClose, headV = k.cutinHeadV;
             var sp = art.cutin; var tex = sp.texture; var tr = sp.textureRect;
             float imgH = w * tr.height / tr.width;                 // 720 px tall at full width
             var grp = S.Group(FxLayer.CineFront, new Vector2(540, Centre.y + 20), life, null, 0, true);
@@ -400,11 +398,11 @@ namespace Heroes.Presentation.Bosses
             grp.tick = (it, p) =>
             {
                 float t = p * life;
-                float open = t < 0.08f ? Ease.OutCubic(t / 0.08f) : t > life - 0.12f ? 1 - Ease.InQuad((t - (life - 0.12f)) / 0.12f) : 1;
+                float open = t < openT ? Ease.OutCubic(t / openT) : t > life - closeT ? 1 - Ease.InQuad((t - (life - closeT)) / closeT) : 1;
                 float h = full * open;
                 rt.sizeDelta = new Vector2(w, h);
-                float uw = 0.92f, uh = h / imgH * uw, ux = 0.02f + 0.06f * p;   // slow pan to the right
-                float uy = Mathf.Clamp(CutinHeadV - uh / 2, 0, 1 - uh);
+                float uw = k.cutinCropW, uh = h / imgH * uw, ux = k.cutinPanStart + k.cutinPanDist * p;   // slow pan to the right
+                float uy = Mathf.Clamp(headV - uh / 2, 0, 1 - uh);
                 ri.uvRect = new Rect((tr.x + ux * tr.width) / tex.width, (tr.y + uy * tr.height) / tex.height, uw * tr.width / tex.width, uh * tr.height / tex.height);
                 var edgeCol = Fx.Hdr(Color.Lerp(pal.second, Color.white, 0.3f), open > 0.02f ? 0.9f : 0);
                 top.rectTransform.sizeDelta = bot.rectTransform.sizeDelta = new Vector2(w, 6);
@@ -516,7 +514,7 @@ namespace Heroes.Presentation.Bosses
 
         public override void OnMegaBreak()
         {
-            brokenUntil = time + BreakHold; SetBroken(true);   // before the impact frame BossStage takes next
+            brokenUntil = time + Tuning<CinderSwarmTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak();
             tight = tightGoal = 0; heat = heatGoal = 0; scatter = 1; Kick(900);
             var sp = Fx.Sparks(pal.accent, pal.outline).Count(18); sp.radius = 80;
