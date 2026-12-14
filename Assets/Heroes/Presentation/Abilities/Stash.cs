@@ -6,11 +6,13 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// stash (Quill Marrow, Stash). Storyboard section 5, FAST column: ink curls gather on the hand with a sly glint; at
-    /// the cut a violet quill flies nib first off the card to the boss with an ink trail; a small hit (IF 1 in plum, S3,
-    /// H1, an ink blot with violet stars and ink flecks). The real beat is the pickpocket (part 10, StashSig): the quill
-    /// dives to the chosen gem and draws a violet ink circle round it, the gem lifts and floats into a pocket of ink and
-    /// stars on the card, which stamps "STASHED". The gem bobs there, clearly held, until the stash is placed, then
-    /// drops into its new cell with an ink splash. With no free gem (no <c>cell</c> extra) only the jab plays.
+    /// the cut a violet quill flies nib first off the card with an ink trail and waits over the board (it never goes up on
+    /// the boss); a small hit on the boss (IF 1 in plum, S3, H1, violet stars and ink flecks). The real beat is the
+    /// pickpocket (part 10, StashSig): the quill dives to the chosen gem and draws a violet ink circle round it; when the
+    /// circle closes the gem flies on an arc to an ink pocket with sparkles just above Quill's card, the quill dips its
+    /// nib in and fades, and the emptied cell stays dimmed in a dashed ring for a moment. The gem bobs in the pocket in a
+    /// violet glow until the stash is placed, then arcs down into its new cell with a three ring violet splash. With no
+    /// free gem (no <c>cell</c> extra) only the jab plays.
     /// </summary>
     public sealed class Stash : AbilityFx
     {
@@ -50,9 +52,9 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(0.62f, "release"))
             {
-                // the quill: a violet feather thrown nib first with an ink trail, a flick rather than a shot
+                // the quill: a violet feather thrown nib first with an ink trail to wait over the board, a flick rather than a shot
                 var from = s.CardTop + u.fromOffset;
-                quill = s.Own(StashSig.QuillFlight(from, s.Boss + u.hitOffset, u.quillLife, u));
+                quill = s.Own(StashSig.QuillFlight(from, u.quillHover, u.quillLife, u));
                 s.S.Shake(1, Vector2.up);
             }
         }
@@ -66,16 +68,16 @@ namespace Heroes.Presentation.Abilities
             s.S.Shake(3, Vector2.up);
             s.S.HitStop(1);
             s.S.PostPulse(0.5f);
-            // the quill's mark: an ink blot with violet stars, under the number so the number reads on dark ink
-            StashSig.BossSplat(at, u);
+            // the hit on the boss: violet stars and ink flecks, no blot, so the only ink pocket is the one by the card
+            StashSig.BossStars(at, u);
             var flecks = new FxBurst { count = u.fleckCount, lifeMin = u.fleckLifeMin, lifeMax = u.fleckLifeMax, speedMin = u.fleckSpeedMin, speedMax = u.fleckSpeedMax, sizeMin = u.fleckSizeMin, sizeMax = u.fleckSizeMax, gravity = u.fleckGravity, shape = FxShape.Dot, additive = false, intensity = u.fleckIntensity }.Cols(u.ink, u.fleckInk);
             Fx.Emit(FxLayer.Impact, at, flecks);
 
             int j = sp.Has("cell") ? sp.Int("cell") : -1;
             bool cell = j >= 0 && j < 25;
-            // the pickpocket: the quill dives to the gem and rings it in violet ink, the gem lifts out and floats to a
-            // pocket of ink and stars on the card, where it waits until the stash is placed (StashSig.Pocket)
-            StashSig.Circle(at, cell ? HeroesFx.Cell(j) : (Vector2?)null, u);
+            // the pickpocket: the quill dives from over the board to the gem and rings it in violet ink, the gem flies to
+            // a pocket of ink and sparkles just above the card, where it waits until the stash is placed (StashSig.Pocket)
+            StashSig.Circle(u.quillHover, cell ? HeroesFx.Cell(j) : (Vector2?)null, StashSig.PocketAt(s.slot, u), u);
             if (!cell) return;
             StashSig.StartPocket(s.fx, s.slot, s.G != null && s.G.stash.HasValue ? s.G.stash.Value : s.c, j, s.preview, s.art != null ? s.art.fx : null);
         }

@@ -8,33 +8,36 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// The Stash payoff pieces (part 10), drawn in code so the ability reads with or without painted art.
-    /// The quill is a violet feather with a lilac spine and an ink trail. It flies nib first to the boss, where an ink
-    /// blot splats with violet stars. Then it dives to the chosen gem and draws a brush stroke circle round it in violet
-    /// ink. The gem (the board's own Dusk gem sprite) lifts out of the circle and floats in an arc to a pocket of ink and
-    /// stars on Quill's card portrait. It bobs there for as long as the rules hold the stash. When the stash is placed,
-    /// it drops into the cell it went to with an ink splash.
+    /// The quill is a violet feather with a lilac spine and an ink trail. It is thrown from Quill's card to wait over the
+    /// board (never up on the boss); at the hit violet stars burst on the boss, and the quill dives to the chosen gem and
+    /// draws a brush stroke circle round it in violet ink. When the circle closes, a copy of the gem (the board's own Dusk
+    /// gem sprite) flies on an arc to an ink pocket with sparkles just above Quill's card, while the quill dips its nib in
+    /// the pocket and fades. The emptied cell stays dimmed inside a dashed violet ring for a moment. The gem bobs in the
+    /// pocket in a violet glow for as long as the rules hold the stash. When the stash is placed, it arcs down into the
+    /// tapped cell with a three ring violet splash and the pocket closes.
     /// Everything after the hit runs on the effect clock (hit-stop and the pause freeze it) and is not owned by the shot,
-    /// so it outlives the fast cutscene. The shapes (feather, spine, ink blot and its rim) are made once in code, white
-    /// with the shape in alpha like FxTex, and the bodies are alpha blended so they keep the Dusk colour. Additive is
-    /// used only for small stars and soft glows at brightness 1.
+    /// so it outlives the fast cutscene. The shapes (feather, spine, pocket blob) are made once in code, white with the
+    /// shape in alpha like FxTex, and the bodies are alpha blended so they keep the Dusk colour. Additive is used only for
+    /// small stars and soft glows at brightness 1.
     /// </summary>
     static class StashSig
     {
         static FxStage S => FxStage.I;
-        static Sprite vane, spine, blot, blotRim;
+        static Sprite vane, spine, blob;
 
         /// <summary>The quill's feather: a curved vane with barb notches on a shaft, nib at the bottom of the sprite.</summary>
         public static Sprite Vane => vane != null ? vane : vane = Make("stash_quill_vane", 64, 256, VaneAlpha);
         /// <summary>The quill's shaft, a thin tapering line along the same centre line as <see cref="Vane"/>.</summary>
         public static Sprite Spine => spine != null ? spine : spine = Make("stash_quill_spine", 64, 256, SpineAlpha);
-        /// <summary>An ink blot: a lobed body with a few satellite drops.</summary>
-        public static Sprite Blot => blot != null ? blot : blot = Make("stash_blot", 128, 128, BlotAlpha);
-        /// <summary>Only the lit rim of the main <see cref="Blot"/> body, to lay over it.</summary>
-        public static Sprite BlotRim => blotRim != null ? blotRim : blotRim = Make("stash_blot_rim", 128, 128, BlotRimAlpha);
+        /// <summary>The pocket's body: a soft wobbly ink blob whose edge is <see cref="PocketEdge"/>.</summary>
+        public static Sprite Blob => blob != null ? blob : blob = Make("stash_pocket", 128, 128, BlobAlpha);
 
         static int Scaled(int n) => S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
         static float Deg(Vector2 d) => Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
         static Vector2 Dir(float deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
+
+        /// <summary>Seconds after the hit when the ink circle has closed and flared: the gem leaves the cell then.</summary>
+        static float CloseAt(StashTuning u) => u.diveTime + u.drawTime + u.flareTime;
 
         /// <summary>Puts the quill's two images with the nib tip at <paramref name="tip"/>, the feather running back along -<paramref name="dir"/>.</summary>
         static void PlaceQuill(Image body, Image line, Vector2 tip, Vector2 dir, Vector2 size)
@@ -50,9 +53,9 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ release
 
         /// <summary>
-        /// The quill thrown at the boss: nib first on a bowed path from <paramref name="from"/> to <paramref name="to"/>
-        /// over <paramref name="time"/> real seconds (the same as the flick it replaces), with a violet ink trail over a
-        /// darker ink underlay and a soft violet glow behind it. Returns the driver; the caller owns it and kills it at the hit.
+        /// The quill thrown from the card: nib first on a bowed path from <paramref name="from"/> to <paramref name="to"/>
+        /// (a point over the board) over <paramref name="time"/> real seconds, with a violet ink trail over a darker ink
+        /// underlay and a soft violet glow behind it. Returns the driver; the caller owns it and kills it at the hit.
         /// </summary>
         public static FxItem QuillFlight(Vector2 from, Vector2 to, float time, StashTuning u)
         {
@@ -60,8 +63,8 @@ namespace Heroes.Presentation.Abilities
             var g = S.Group(FxLayer.Impact, Vector2.zero, time + 0.1f, null, 0, true);
             Anchor(g.rt);
             const int samples = 24;
-            var under = NewRibbon(g.rt, FxMat.Alpha(1f), samples, false, 4); under.color = Fx.Hdr(u.inkBody, u.trailUnderAlpha);
-            var trail = NewRibbon(g.rt, FxMat.Alpha(1f), samples, false, 3); trail.color = Fx.Hdr(u.violet, u.trailAlpha);
+            var under = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 4); under.color = Fx.Hdr(u.inkBody, u.trailUnderAlpha);
+            var trail = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 3); trail.color = Fx.Hdr(u.violet, u.trailAlpha);
             var glow = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.quillGlowSize, Fx.Hdr(u.violet, 0), FxMat.Add(1f));
             var body = Part(g.rt, Vane, from, u.quillSize, Fx.Hdr(u.violet, 0), FxMat.Alpha(1f));
             var line = Part(g.rt, Spine, from, u.quillSize, Fx.Hdr(u.lilac, 0), FxMat.Alpha(1f));
@@ -103,31 +106,13 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ the hit
 
         /// <summary>
-        /// The quill's hit on the boss: an ink blot (dark body, violet rim) that pops, holds and fades, and violet stars
-        /// thrown out of it. The blot sits under the Numbers layer, so the big number reads on dark ink.
+        /// The hit on the boss: lilac stars thrown out from <paramref name="at"/>. No ink blot there any more, so the only
+        /// ink pocket on screen is the one beside Quill's card.
         /// </summary>
-        public static void BossSplat(Vector2 at, StashTuning u)
+        public static void BossStars(Vector2 at, StashTuning u)
         {
             if (S == null) return;
-            Splat(FxLayer.Impact, at, u.splatSize, u.splatLife, u.splatAlpha, u);
             Stars(FxLayer.Impact, at, Scaled(u.splatStars), u.splatStarDist, u.splatStarSize, u.splatStarLife, u);
-        }
-
-        /// <summary>An ink blot that pops to size, holds, and fades while it spreads a little.</summary>
-        static void Splat(FxLayer layer, Vector2 at, float size, float life, float alpha, StashTuning u)
-        {
-            float rot = Fx.Rand(0, 360);
-            Color ink = u.inkBody, rim = u.violet; float rimA = u.splatRimAlpha;
-            System.Action<FxItem, float, float, Color> look = (it, p, peak, col) =>
-            {
-                float k = Ease.OutBack(Mathf.Clamp01(it.age / 0.08f)) * (1 + 0.12f * p);
-                it.rt.sizeDelta = Vector2.one * size * k;
-                it.img.color = Fx.Hdr(col, peak * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.45f) / 0.55f))));
-            };
-            var b = S.Sprite(layer, Blot, at, Vector2.one * size * 0.5f, Fx.Hdr(ink, alpha), FxMat.Alpha(1f), life, (it, p) => look(it, p, alpha, ink));
-            b.rt.localRotation = Quaternion.Euler(0, 0, rot);
-            var r = S.Sprite(layer, BlotRim, at, Vector2.one * size * 0.5f, Fx.Hdr(rim, rimA), FxMat.Alpha(1f), life, (it, p) => look(it, p, rimA, rim));
-            r.rt.localRotation = Quaternion.Euler(0, 0, rot);
         }
 
         /// <summary>Lilac four point stars thrown out from <paramref name="at"/>, spinning and shrinking.</summary>
@@ -151,28 +136,29 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ the circle
 
         /// <summary>
-        /// After the hit the quill dives from the boss to the chosen <paramref name="cell"/> and draws a brush circle round
-        /// the gem in violet ink over a dark ink underlay, sitting in the gutter between gems. The circle flares when it
-        /// closes, the quill flicks away, and when the gem lifts the circle shrinks and rises after it. With no cell the
-        /// quill just springs back off the boss and fades.
+        /// After the hit the quill dives from <paramref name="from"/> (its wait point over the board) to the chosen
+        /// <paramref name="cell"/> and draws a brush circle round the gem in violet ink over a dark ink underlay, sitting in
+        /// the gutter between gems. The circle flares when it closes and then fades as the dashed ring takes its place,
+        /// while the quill flies to the pocket at <paramref name="pocket"/>, dips its nib in and fades there. With no cell
+        /// the quill just springs up and fades where it waits.
         /// </summary>
-        public static void Circle(Vector2 hit, Vector2? cell, StashTuning u)
+        public static void Circle(Vector2 from, Vector2? cell, Vector2 pocket, StashTuning u)
         {
             if (S == null) return;
-            float dive = u.diveTime, draw = u.drawTime, off = u.quillOffTime;
-            float life = cell.HasValue ? u.liftAt + u.liftTime + 0.1f : 0.3f;
+            float dive = u.diveTime, draw = u.drawTime, close = CloseAt(u), toPocket = u.quillToPocket, dip = u.quillDip;
+            float life = cell.HasValue ? close + toPocket + dip + 0.05f : 0.3f;
             var g = S.Group(FxLayer.Impact, Vector2.zero, life);
             Anchor(g.rt);
             const int samples = 64;
             Ribbon under = null, ring = null;
             if (cell.HasValue)
             {
-                under = NewRibbon(g.rt, FxMat.Alpha(1f), samples, false, 3); under.color = Fx.Hdr(u.inkBody, u.circleUnderAlpha);
-                ring = NewRibbon(g.rt, FxMat.Alpha(1f), samples, false, 2.5f); ring.color = Fx.Hdr(u.violet, 1);
+                under = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 3); under.color = Fx.Hdr(u.inkBody, u.circleUnderAlpha);
+                ring = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 2.5f); ring.color = Fx.Hdr(u.violet, 1);
             }
-            var glow = Part(g.rt, FxTex.Get(FxShape.Glow), hit, Vector2.one * u.quillGlowSize, Fx.Hdr(u.violet, 0), FxMat.Add(1f));
-            var body = Part(g.rt, Vane, hit, u.quillSize, Fx.Hdr(u.violet, 1), FxMat.Alpha(1f));
-            var line = Part(g.rt, Spine, hit, u.quillSize, Fx.Hdr(u.lilac, 1), FxMat.Alpha(1f));
+            var glow = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.quillGlowSize, Fx.Hdr(u.violet, 0), FxMat.Add(1f));
+            var body = Part(g.rt, Vane, from, u.quillSize, Fx.Hdr(u.violet, 1), FxMat.Alpha(1f));
+            var line = Part(g.rt, Spine, from, u.quillSize, Fx.Hdr(u.lilac, 1), FxMat.Alpha(1f));
             float a0 = u.circleStart, sweep = u.circleSweep, R = u.circleRadius;
             Vector2 lean = Dir(-90 - u.quillLean);   // nib direction while drawing: down, leaning so the feather sits up and right
             Vector2 OnRing(Vector2 c, float deg, float rr) => c + Dir(deg) * rr * (1 + 0.035f * Mathf.Sin(deg * Mathf.Deg2Rad * 3 + 0.7f));
@@ -182,37 +168,42 @@ namespace Heroes.Presentation.Abilities
                 Vector2 tip, dir; float qa = 1;
                 if (!cell.HasValue)
                 {
-                    // spring back off the boss and fade
                     float k = Ease.OutCubic(t / 0.3f);
-                    tip = hit + new Vector2(90, 160) * k; dir = Dir(-60 + 200 * k); qa = 1 - k;
+                    tip = from + new Vector2(60, 120) * k; dir = Dir(-60 + 200 * k); qa = 1 - k;
                 }
                 else
                 {
-                    var c = cell.Value; var start = OnRing(c, a0, R);
+                    var c = cell.Value; var start = OnRing(c, a0, R); var end = OnRing(c, a0 - sweep, R);
+                    var dipFrom = pocket + u.quillDipFrom; var dipTo = pocket + u.quillDipTo;
                     if (t < dive)
                     {
                         float k = Ease.OutQuad(t / dive);
-                        tip = Vector2.Lerp(hit, start, k); dir = Vector2.Lerp(start - hit, lean, k * k);
+                        tip = Vector2.Lerp(from, start, k); dir = Vector2.Lerp(start - from, lean, k * k);
                     }
-                    else if (t < dive + draw + u.flareTime)
+                    else if (t < close)
                     {
                         float k = Ease.InOutSine((t - dive) / draw);
                         tip = OnRing(c, a0 - sweep * k, R); dir = lean + Dir(t * 900) * 0.08f;
                     }
+                    else if (t < close + toPocket)
+                    {
+                        // over the board to just above the pocket, on a low arc, nib still leaning down
+                        float k = Ease.InOutSine((t - close) / Mathf.Max(0.01f, toPocket));
+                        tip = Vector2.Lerp(end, dipFrom, k) + new Vector2(0, 90 * 4 * k * (1 - k));
+                        dir = lean;
+                    }
                     else
                     {
-                        float k = Ease.OutCubic((t - dive - draw - u.flareTime) / Mathf.Max(0.01f, off));
-                        tip = OnRing(c, a0 - sweep, R) + new Vector2(140, 120) * k; dir = Dir(-90 - u.quillLean + 120 * k); qa = 1 - k;
+                        // the dip: the nib sinks into the ink (the pocket draws over it) and the quill fades
+                        float k = Mathf.Clamp01((t - close - toPocket) / Mathf.Max(0.01f, dip));
+                        tip = Vector2.Lerp(dipFrom, dipTo, Ease.OutQuad(k)); dir = lean; qa = 1 - Ease.InQuad(k);
                     }
-                    // the ink: drawn to the quill's angle, flares when it closes, then shrinks up after the lifted gem
+                    // the ink: drawn to the quill's angle, flares when it closes, then fades as the dashed ring comes in
                     float drawn = Mathf.Clamp01((t - dive) / draw);
                     float flare = Ease.Bump(Mathf.Clamp01((t - dive - draw) / Mathf.Max(0.01f, u.flareTime + 0.1f)), 0.35f);
-                    float lift = Mathf.Clamp01((t - u.liftAt) / Mathf.Max(0.01f, u.liftTime + 0.1f));
-                    var cc = c + new Vector2(0, u.liftRise * Ease.OutCubic(lift));
-                    float rr = R * Mathf.Lerp(1, 0.55f, Ease.InQuad(lift));
-                    float fade = 1 - Ease.InQuad(lift);
-                    FillCircle(under, cc, rr, a0, sweep * Ease.InOutSine(drawn), sweep, (u.circleWidth + u.circleUnderExtra) * (1 + 0.3f * flare), OnRing);
-                    FillCircle(ring, cc, rr, a0, sweep * Ease.InOutSine(drawn), sweep, u.circleWidth * (1 + 0.3f * flare), OnRing);
+                    float fade = 1 - Ease.InQuad(Mathf.Clamp01((t - close) / Mathf.Max(0.01f, u.circleFade)));
+                    FillCircle(under, c, R, a0, sweep * Ease.InOutSine(drawn), sweep, (u.circleWidth + u.circleUnderExtra) * (1 + 0.3f * flare), OnRing);
+                    FillCircle(ring, c, R, a0, sweep * Ease.InOutSine(drawn), sweep, u.circleWidth * (1 + 0.3f * flare), OnRing);
                     under.color = Fx.Hdr(u.inkBody, u.circleUnderAlpha * fade);
                     ring.color = Fx.Hdr(Color.Lerp(u.violet, u.lilac, flare * 0.6f), fade);
                 }
@@ -234,10 +225,44 @@ namespace Heroes.Presentation.Abilities
                 float deg = a0 - done * f;
                 float s = done * f / Mathf.Max(1, total);   // share of the whole stroke
                 r.pos[i] = onRing(c, deg, rr);
-                r.wid[i] = w * Mathf.Lerp(0.3f, 1, Mathf.Sqrt(Mathf.Sin(Mathf.PI * Mathf.Clamp01(s))));
+                // Sin(PI) comes out a hair below zero; clamp before the root, or the width is NaN and the mesh bounds break
+                r.wid[i] = w * Mathf.Lerp(0.3f, 1, Mathf.Sqrt(Mathf.Max(0, Mathf.Sin(Mathf.PI * Mathf.Clamp01(s)))));
                 r.alpha[i] = 1;
             }
             r.count = n; r.SetVerticesDirty();
+        }
+
+        /// <summary>A closed loop through <paramref name="pt"/> (by degrees), even width and alpha.</summary>
+        static void FillLoop(Ribbon r, System.Func<float, Vector2> pt, float w)
+        {
+            int n = r.pos.Length;
+            for (int i = 0; i < n; i++)
+            {
+                r.pos[i] = pt(360f * i / (n - 1));
+                r.wid[i] = w; r.alpha[i] = 1;
+            }
+            r.count = n; r.SetVerticesDirty();
+        }
+
+        /// <summary>A dashed circle of radius <paramref name="rr"/> round <paramref name="c"/>: five points per dash, with
+        /// zero alpha at both ends so the joins between dashes do not draw. Needs a ribbon of at least dashes x 5 points.</summary>
+        static void FillDashes(Ribbon r, Vector2 c, float rr, int dashes, float fill, float w)
+        {
+            dashes = Mathf.Clamp(dashes, 1, r.pos.Length / 5);
+            float slot = 360f / dashes, len = slot * Mathf.Clamp(fill, 0.1f, 0.9f);
+            int k = 0;
+            for (int d = 0; d < dashes; d++)
+            {
+                float s = 90 - d * slot;
+                for (int j = 0; j < 5; j++)
+                {
+                    float f = j == 0 ? 0 : j == 4 ? 1 : (j - 1) / 2f;
+                    r.pos[k] = c + Dir(s - len * f) * rr;
+                    r.wid[k] = w; r.alpha[k] = j == 0 || j == 4 ? 0 : 1;
+                    k++;
+                }
+            }
+            r.count = k; r.SetVerticesDirty();
         }
 
         // ------------------------------------------------------------------ the pocket
@@ -248,9 +273,12 @@ namespace Heroes.Presentation.Abilities
         /// <summary>True while a stashed gem shows in its pocket by the card.</summary>
         public static bool PocketShowing => current != null && current.Alive;
 
+        /// <summary>Where the pocket sits for the hero in <paramref name="slot"/>: just above the card top.</summary>
+        public static Vector2 PocketAt(int slot, StashTuning u) => HeroesFx.Card(slot) + u.pocketOffset;
+
         /// <summary>
-        /// Starts the gem's journey at the hit: it waits in its <paramref name="cell"/> while the circle is drawn, lifts,
-        /// floats to the pocket by the card in <paramref name="slot"/> and stays there while the rules hold the stash.
+        /// Starts the gem's journey at the hit: a copy waits in its <paramref name="cell"/> while the circle is drawn, then
+        /// flies to the pocket beside the card in <paramref name="slot"/> and stays there while the rules hold the stash.
         /// A preview (no rules stash) holds for <c>previewHold</c> seconds and drops back into the same cell.
         /// </summary>
         public static void StartPocket(HeroesFx fx, int slot, int c, int cell, bool preview, Sprite plate)
@@ -260,46 +288,70 @@ namespace Heroes.Presentation.Abilities
             current = new Pocket(fx, slot, c, cell, preview, plate);
         }
 
+        /// <summary>
+        /// The emptied cell: a cover in the board tile colour (solid while the gem copy still sits on it, so the gem the
+        /// rules put there does not peek out, then thinned so that gem shows dimmed) inside a dashed violet ring. Lives
+        /// on BoardFx, under the cutscene dims, and fades on its own once the gem is in the pocket.
+        /// </summary>
+        static void CellMark(Vector2 at, StashTuning u)
+        {
+            float close = CloseAt(u), end = close + u.flyTime + u.markHold, life = end + u.markFadeOut;
+            var g = S.Group(FxLayer.BoardFx, Vector2.zero, life);
+            Anchor(g.rt);
+            var cover = Part(g.rt, FxTex.Get(FxShape.Square), at, Vector2.one * u.cellCoverSize, Fx.Hdr(u.cellCover, 1), FxMat.Alpha(1f));
+            var dash = NewRibbon(g.rt, FxMat.Alpha(1f), Mathf.Max(5, u.dashCount * 5), 1.5f);
+            dash.color = Fx.Hdr(u.pocketViolet, 0);
+            FillDashes(dash, at, u.circleRadius, u.dashCount, u.dashFill, u.dashWidth);
+            g.tick = (it, p) =>
+            {
+                float t = it.age;
+                float inK = Ease.OutQuad((t - close) / Mathf.Max(0.01f, u.markFadeIn));
+                float outK = 1 - Ease.InQuad((t - end) / Mathf.Max(0.01f, u.markFadeOut));
+                cover.color = Fx.Hdr(u.cellCover, Mathf.Lerp(1, 1 - u.cellShow, inK) * outK);
+                dash.color = Fx.Hdr(u.pocketViolet, u.dashAlpha * inK * outK);
+            };
+        }
+
         sealed class Pocket
         {
             readonly HeroesFx fx; readonly Game game; readonly int slot, c, cell; readonly bool preview; readonly Sprite plate;
             readonly FxItem item; readonly RectTransform pocket;
-            readonly Image glow, body, inner, rim, gem, gemGlow; readonly Image[] stars, orbit;
+            readonly Image body, gem, gemGlow; readonly Image[] stars, orbit;
+            readonly Ribbon rim, trail;
             readonly Vector2[] starAt; readonly float[] starPhase, starSize;
-            readonly Ribbon trail;
             readonly int[] seen;
-            float dropAt = -1, starAcc; int dropCell = -1; Vector2 dropFrom; float dropRot; bool arrived, moved;
-            float dodge;
+            float dropAt = -1, starAcc; int dropCell = -1; Vector2 dropFrom; float dropRot, dropSize; bool arrived, moved;
             public bool Alive => item != null && item.Alive;
 
             public Pocket(HeroesFx fx, int slot, int c, int cell, bool preview, Sprite plate)
             {
                 this.fx = fx; game = fx.G; this.slot = slot; this.c = c; this.cell = cell; this.preview = preview; this.plate = plate;
                 var u = Tuning<StashTuning>.I;
+                CellMark(HeroesFx.Cell(cell), u);
                 item = S.Group(FxLayer.Impact, Vector2.zero, 1e6f, null, 0, false);
                 Anchor(item.rt);
-                trail = NewRibbon(item.rt, FxMat.Alpha(1f), 24, false, 3); trail.color = Fx.Hdr(u.violet, u.flyTrailAlpha);
-                // the pocket: a group placed at the card, scaled open and shut
+                trail = NewRibbon(item.rt, FxMat.Alpha(1f), 24, 3); trail.color = Fx.Hdr(u.violet, u.flyTrailAlpha);
+                // the pocket: a group placed beside the card, scaled open and shut; children sit in px round its centre
                 var pg = new GameObject("stash_pocket", typeof(RectTransform));
                 pocket = (RectTransform)pg.transform; pocket.SetParent(item.rt, false);
                 pocket.anchorMin = pocket.anchorMax = Vector2.zero; pocket.pivot = new Vector2(0.5f, 0.5f); pocket.sizeDelta = Vector2.zero;
-                pocket.anchoredPosition = Home(u); pocket.localScale = Vector3.zero;
-                glow = Part(pocket, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * u.pocketGlowSize, Fx.Hdr(u.violet, u.pocketGlowAlpha), FxMat.Add(1f));
-                body = Part(pocket, Blot, Vector2.zero, u.pocketSize, Fx.Hdr(u.inkBody, u.pocketAlpha), FxMat.Alpha(1f));
-                inner = Part(pocket, Blot, new Vector2(4, -6), u.pocketSize * 0.68f, Fx.Hdr(u.plum, u.pocketInnerAlpha), FxMat.Alpha(1f));
-                inner.rectTransform.localRotation = Quaternion.Euler(0, 0, 140);
-                rim = Part(pocket, BlotRim, Vector2.zero, u.pocketSize, Fx.Hdr(u.violet, u.pocketRimAlpha), FxMat.Alpha(1f));
-                int n = Mathf.Max(0, u.pocketStars);
+                pocket.anchoredPosition = PocketAt(slot, u); pocket.localScale = Vector3.zero;
+                // the blob sprite's edge averages BlobBase of its half size, so scale it up to make pocketSize across
+                body = Part(pocket, Blob, Vector2.zero, Vector2.one * u.pocketSize / BlobBase, Fx.Hdr(u.pocketInk, u.pocketAlpha), FxMat.Alpha(1f));
+                rim = NewRibbon(pocket, FxMat.Alpha(1f), 73, 1.2f); rim.color = Fx.Hdr(u.pocketViolet, u.rimAlpha);
+                float half = u.pocketSize * 0.5f;
+                FillLoop(rim, deg => Dir(deg) * half * PocketEdge(deg * Mathf.Deg2Rad) / BlobBase, u.rimWidth);
+                int n = Mathf.Clamp(u.pocketStars, 0, 8);
                 stars = new Image[n]; starAt = new Vector2[n]; starPhase = new float[n]; starSize = new float[n];
                 for (int i = 0; i < n; i++)
                 {
                     float ang = 360f * i / Mathf.Max(1, n) + 25 + Fx.Rand(-12, 12);
-                    starAt[i] = Vector2.Scale(Dir(ang), u.pocketSize * 0.5f) * Fx.Rand(0.45f, 0.72f);
+                    starAt[i] = Dir(ang) * half * Fx.Rand(0.5f, 0.72f);
                     starPhase[i] = Fx.Rand(0, 6.28f); starSize[i] = Fx.Rand(u.pocketStarSize.x, u.pocketStarSize.y);
                     stars[i] = Part(pocket, FxTex.Get(FxShape.Star), starAt[i], Vector2.one * starSize[i], Fx.Hdr(u.lilac, 0), FxMat.Add(1f));
                 }
-                // the gem and its glow ride on the item root, in play px
-                gemGlow = Part(item.rt, FxTex.Get(FxShape.Glow), HeroesFx.Cell(cell), Vector2.one * u.gemBoardSize * u.gemGlowScale, Fx.Hdr(u.violet, 0), FxMat.Add(1f));
+                // the gem and its glow ride on the item root, in play px, drawn over the pocket
+                gemGlow = Part(item.rt, FxTex.Get(FxShape.Glow), HeroesFx.Cell(cell), Vector2.one * u.gemBoardSize * u.gemGlowScale, Fx.Hdr(u.pocketViolet, 0), FxMat.Alpha(1f));
                 var gs = BoardLook.Gem(c, 0);
                 gem = Part(item.rt, gs != null ? gs : FxTex.Get(FxShape.Gem), HeroesFx.Cell(cell), Vector2.one * u.gemBoardSize, gs != null ? Color.white : HeroesPalette.Core(c), FxMat.Alpha(1f));
                 gem.preserveAspect = true;
@@ -310,8 +362,6 @@ namespace Heroes.Presentation.Abilities
                 item.tick = (it, p) => Tick(it);
                 item.done = _ => { if (current == this) current = null; };
             }
-
-            Vector2 Home(StashTuning u) => HeroesFx.Card(slot) + u.pocketOffset + u.shieldDrop * dodge;
 
             public void Kill()
             {
@@ -334,35 +384,32 @@ namespace Heroes.Presentation.Abilities
                 var u = Tuning<StashTuning>.I;
                 if (fx == null || fx.G != game || game.over) { Kill(); return; }
                 float t = it.age, dt = FxClock.Dt;
-                float tLift = u.liftAt, tFly = tLift + u.liftTime, tArrive = tFly + u.flyTime;
+                float tFly = CloseAt(u), tArrive = tFly + u.flyTime;
+                float heldSize = u.gemBoardSize * u.gemHeldScale;
                 var cellAt = HeroesFx.Cell(cell);
-                var hero = slot >= 0 && slot < game.team.Length ? game.team[slot] : null;
-                dodge = Mathf.MoveTowards(dodge, hero != null && hero.Shield > 0 ? 1 : 0, dt * 4);
-                var home = Home(u);
-                float dodgeScale = Mathf.Lerp(1, u.shieldScale, dodge);
+                var home = PocketAt(slot, u);
 
                 // the drop: the rules no longer hold the stash (or the preview's hold ran out)
-                if (dropAt < 0 && t >= tLift)
+                if (dropAt < 0 && t >= tFly)
                 {
                     bool gone = preview ? t >= tArrive + u.previewHold : game.stash == null;
                     if (gone)
                     {
-                        dropAt = t; dropCell = preview ? cell : FindDrop(); dropFrom = gem.rectTransform.anchoredPosition; dropRot = gem.rectTransform.localEulerAngles.z;
+                        dropAt = t; dropCell = preview ? cell : FindDrop();
+                        dropFrom = gem.rectTransform.anchoredPosition; dropRot = gem.rectTransform.localEulerAngles.z; dropSize = gem.rectTransform.sizeDelta.x;
                         if (dropCell < 0) dropCell = cell;
                     }
                     else if (game.gems != null && seen != null && seen.Length == game.gems.Length) System.Array.Copy(game.gems, seen, seen.Length);
                 }
 
-                // the pocket opens as the gem leaves the board and squashes when it lands
-                float open = Ease.OutBack(Mathf.Clamp01((t - tFly - 0.04f) / Mathf.Max(0.01f, u.pocketOpen)));
+                // the pocket opens as the circle closes, squashes when the gem lands, and closes when the gem drops out
+                float open = Ease.OutBack(Mathf.Clamp01((t - tFly) / Mathf.Max(0.01f, u.pocketOpen)));
                 float squash = t >= tArrive ? 1 + u.pocketSquash * (1 - Ease.OutCubic((t - tArrive) / 0.22f)) : 1;
-                float close = dropAt >= 0 ? 1 - Ease.InQuad((t - dropAt) / 0.25f) : 1;
-                float scale = open * squash * close * dodgeScale;
+                float close = dropAt >= 0 ? 1 - Ease.InQuad((t - dropAt) / Mathf.Max(0.01f, u.pocketClose)) : 1;
+                float scale = open * squash * close;
                 pocket.anchoredPosition = home;
                 pocket.localScale = new Vector3(scale, scale * (2 - squash), 1);
                 pocket.localRotation = Quaternion.Euler(0, 0, 4 * Mathf.Sin(t * 0.9f));
-                inner.rectTransform.localRotation = Quaternion.Euler(0, 0, 140 - t * 12);
-                glow.color = Fx.Hdr(u.violet, u.pocketGlowAlpha * (0.8f + 0.2f * Mathf.Sin(t * 2.4f)));
                 for (int i = 0; i < stars.Length; i++)
                 {
                     float tw = 0.35f + 0.65f * Mathf.Abs(Mathf.Sin(t * u.starTwinkle + starPhase[i]));
@@ -372,59 +419,60 @@ namespace Heroes.Presentation.Abilities
                 }
 
                 // the gem
-                Vector2 at; float size, rot = 0, glowA;
-                var bob = new Vector2(0, u.bob * Mathf.Sin(t * u.bobHz * 2 * Mathf.PI));
-                var lifted = cellAt + new Vector2(0, u.liftRise);
+                Vector2 at; float size, rot = 0, glowSize, glowA;
+                var bob = new Vector2(0, u.bob * Mathf.Sin((t - tArrive) * u.bobHz * 2 * Mathf.PI));
                 if (dropAt >= 0)
                 {
+                    // the drop: an arc from the pocket down into the tapped cell, growing back to board size
                     float k = Mathf.Clamp01((t - dropAt) / Mathf.Max(0.01f, u.dropTime));
                     var to = HeroesFx.Cell(dropCell);
                     at = Vector2.Lerp(dropFrom, to, Ease.InQuad(k)) + new Vector2(0, u.dropRise * 4 * k * (1 - k));
-                    size = Mathf.Lerp(u.gemHeldSize, u.gemBoardSize, k); rot = Mathf.LerpAngle(dropRot, 0, k); glowA = u.gemGlowAlpha;
+                    size = Mathf.Lerp(dropSize, u.gemBoardSize, k); rot = Mathf.LerpAngle(dropRot, 0, k);
+                    glowSize = size * u.gemGlowScale; glowA = u.gemGlowAlpha;
                     if (k >= 1) { Splash(to, u); Kill(); return; }
-                }
-                else if (t < tLift)
-                {
-                    at = cellAt; size = u.gemBoardSize * (1 + u.gemPop * Ease.Bump(Mathf.Clamp01((t - u.diveTime - u.drawTime) / 0.2f), 0.4f));
-                    glowA = u.gemGlowAlpha * Mathf.Clamp01((t - u.diveTime) / 0.1f);
                 }
                 else if (t < tFly)
                 {
-                    at = Vector2.Lerp(cellAt, lifted, Ease.OutCubic((t - tLift) / Mathf.Max(0.01f, u.liftTime))); size = u.gemBoardSize; glowA = u.gemGlowAlpha;
+                    // in the cell while the circle is drawn, popping a little as it closes
+                    at = cellAt; size = u.gemBoardSize * (1 + u.gemPop * Ease.Bump(Mathf.Clamp01((t - u.diveTime - u.drawTime) / 0.2f), 0.4f));
+                    glowSize = size * u.gemGlowScale; glowA = u.gemGlowAlpha * Mathf.Clamp01((t - u.diveTime) / 0.1f);
                 }
                 else if (t < tArrive)
                 {
+                    // the arc to the pocket, shrinking to the held size
                     float k = Ease.InOutSine((t - tFly) / Mathf.Max(0.01f, u.flyTime));
-                    at = Fly(lifted, home, k, u); size = Mathf.Lerp(u.gemBoardSize, u.gemHeldSize, k); rot = -360 * k; glowA = u.gemGlowAlpha;
-                    // the flown path as a fading violet thread, and a few stars shed along it
+                    at = Fly(cellAt, home, k, u); size = Mathf.Lerp(u.gemBoardSize, heldSize, k); rot = -360 * k;
+                    glowSize = Mathf.Lerp(size * u.gemGlowScale, u.heldGlowSize, k); glowA = Mathf.Lerp(u.gemGlowAlpha, u.heldGlowAlpha, k);
                     float span = Mathf.Min(k, 0.3f);
-                    FillPath(trail, q => Fly(lifted, home, q, u), k, span, u.flyTrailWidth);
+                    FillPath(trail, q => Fly(cellAt, home, q, u), k, span, u.flyTrailWidth);
                     starAcc += dt * u.flyStarRate;
                     while (starAcc >= 1) { starAcc -= 1; Shed(at, u); }
                 }
                 else
                 {
+                    // held: bobbing in the pocket in its violet glow
                     if (!arrived) { arrived = true; Catch(home, u); }
                     if (trail.count > 0) { trail.count = 0; trail.SetVerticesDirty(); }
-                    at = home + bob; size = u.gemHeldSize * dodgeScale; rot = u.tilt * Mathf.Sin(t * u.bobHz * Mathf.PI); glowA = u.gemGlowAlpha;
+                    at = home + bob; size = heldSize; rot = u.tilt * Mathf.Sin((t - tArrive) * u.bobHz * Mathf.PI);
+                    glowSize = u.heldGlowSize; glowA = u.heldGlowAlpha;
                     // once the cutscene is over the pocket moves under the cutscene layers, so a later cutscene's dim covers it
                     if (!moved && t >= tArrive + 0.4f) { moved = true; item.rt.SetParent(S.Layer(FxLayer.Travel), false); }
                 }
                 if (dropAt >= 0 && trail.count > 0) { trail.count = 0; trail.SetVerticesDirty(); }
                 gem.rectTransform.anchoredPosition = at; gem.rectTransform.sizeDelta = Vector2.one * size; gem.rectTransform.localRotation = Quaternion.Euler(0, 0, rot);
-                gemGlow.rectTransform.anchoredPosition = at; gemGlow.rectTransform.sizeDelta = Vector2.one * size * u.gemGlowScale; gemGlow.color = Fx.Hdr(u.violet, glowA);
+                gemGlow.rectTransform.anchoredPosition = at; gemGlow.rectTransform.sizeDelta = Vector2.one * glowSize; gemGlow.color = Fx.Hdr(u.pocketViolet, glowA);
                 bool held = t >= tArrive && dropAt < 0;
                 for (int i = 0; i < orbit.Length; i++)
                 {
                     float ang = t * 360f / Mathf.Max(0.1f, u.orbitPeriod) + i * 180;
-                    var o = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad) * u.orbitRadius.x, Mathf.Sin(ang * Mathf.Deg2Rad) * u.orbitRadius.y) * dodgeScale;
+                    var o = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad) * u.orbitRadius.x, Mathf.Sin(ang * Mathf.Deg2Rad) * u.orbitRadius.y);
                     orbit[i].rectTransform.anchoredPosition = at + o;
                     orbit[i].rectTransform.localRotation = Quaternion.Euler(0, 0, ang);
                     orbit[i].color = Fx.Hdr(u.lilac, held ? u.orbitAlpha * Mathf.Clamp01((t - tArrive) / 0.2f) : 0);
                 }
             }
 
-            /// <summary>The flight from above the cell to the pocket: a curve that rises over the board first, then drops to the card.</summary>
+            /// <summary>The flight from the cell to the pocket: a curve that rises over the board first, then drops to the pocket.</summary>
             static Vector2 Fly(Vector2 a, Vector2 b, float k, StashTuning u)
             {
                 var mid = new Vector2((a.x + b.x) * 0.5f, Mathf.Max(a.y, b.y) + u.flyArc);
@@ -445,7 +493,7 @@ namespace Heroes.Presentation.Abilities
                 });
             }
 
-            /// <summary>The catch: stars pop out of the pocket, the card glows, STASHED lands above the card, and a painted plate shows behind if the hero has one.</summary>
+            /// <summary>The catch: stars pop out of the pocket, the card glows, STASHED lands over the pocket, and a painted plate shows behind if the hero has one.</summary>
             void Catch(Vector2 home, StashTuning u)
             {
                 Stars(FxLayer.Impact, home, Scaled(u.catchStars), u.catchStarDist, u.catchStarSize, u.catchStarLife, u);
@@ -453,17 +501,32 @@ namespace Heroes.Presentation.Abilities
                 if (fx != null)
                 {
                     fx.CardGlow(slot, u.cardGlow);
-                    if (fx.Numbers != null) fx.Numbers.Pop("STASHED", HeroesFx.CardTop(slot) + u.cardOffset + u.wordOffset, u.gleam, u.wordSize, u.wordLife, u.wordRise, u.wordPop);
+                    if (fx.Numbers != null) fx.Numbers.Pop("STASHED", home + u.wordOffset, u.gleam, u.wordSize, u.wordLife, u.wordRise, u.wordPop);
                 }
             }
 
-            /// <summary>The drop's landing: an ink splash in the cell, stars and ink flecks.</summary>
+            /// <summary>The drop's landing: three violet ink rings spread from the cell one after another, and a few stars.</summary>
             static void Splash(Vector2 at, StashTuning u)
             {
-                Splat(FxLayer.BoardFx, at, u.splashSize, u.splashLife, u.splashAlpha, u);
+                int n = Mathf.Clamp(u.splashRings, 1, 6);
+                float life = u.splashGap * (n - 1) + u.splashLife;
+                var g = S.Group(FxLayer.BoardFx, Vector2.zero, life);
+                Anchor(g.rt);
+                var rings = new Ribbon[n]; var phase = new float[n];
+                for (int i = 0; i < n; i++) { rings[i] = NewRibbon(g.rt, FxMat.Alpha(1f), 49, 1.5f); rings[i].color = Fx.Hdr(u.pocketViolet, 0); phase[i] = Fx.Rand(0, 6.28f); }
+                g.tick = (it, p) =>
+                {
+                    for (int i = 0; i < n; i++)
+                    {
+                        float k = Mathf.Clamp01((it.age - i * u.splashGap) / Mathf.Max(0.01f, u.splashLife));
+                        if (k <= 0 || k >= 1) { rings[i].count = 0; rings[i].SetVerticesDirty(); continue; }
+                        float rr = Mathf.Lerp(u.splashRadius.x, u.splashRadius.y, Ease.OutCubic(k));
+                        float ph = phase[i];
+                        FillLoop(rings[i], deg => at + Dir(deg) * rr * (1 + 0.04f * Mathf.Sin(deg * Mathf.Deg2Rad * 4 + ph)), Mathf.Lerp(u.splashWidth.x, u.splashWidth.y, k));
+                        rings[i].color = Fx.Hdr(u.pocketViolet, u.splashAlpha * (1 - Ease.InQuad(k)));
+                    }
+                };
                 Stars(FxLayer.BoardFx, at, Scaled(u.splashStars), u.splashStarDist, u.catchStarSize, u.catchStarLife, u);
-                var flecks = new FxBurst { count = u.splashFlecks, lifeMin = u.fleckLifeMin, lifeMax = u.fleckLifeMax, speedMin = u.fleckSpeedMin * 0.6f, speedMax = u.fleckSpeedMax * 0.6f, sizeMin = u.fleckSizeMin, sizeMax = u.fleckSizeMax, gravity = u.fleckGravity, shape = FxShape.Dot, additive = false, intensity = u.fleckIntensity }.Cols(u.ink, u.fleckInk);
-                Fx.Emit(FxLayer.BoardFx, at, flecks);
             }
         }
 
@@ -578,30 +641,16 @@ namespace Heroes.Presentation.Abilities
             return edge * ends;
         }
 
-        static float BlotEdge(float th) => 0.64f + 0.07f * Mathf.Sin(3 * th + 0.6f) + 0.05f * Mathf.Sin(5 * th + 2.1f) + 0.025f * Mathf.Sin(11 * th + 0.3f);
+        /// <summary>Mean of <see cref="PocketEdge"/>: the blob's edge sits this far out of the sprite's half size on average.</summary>
+        const float BlobBase = 0.88f;
 
-        static readonly Vector3[] drops = { new Vector3(0.5f, 0.86f, 0.06f), new Vector3(1.9f, 0.84f, 0.045f), new Vector3(3.0f, 0.9f, 0.05f), new Vector3(4.2f, 0.85f, 0.07f), new Vector3(5.4f, 0.88f, 0.04f) };
+        /// <summary>The pocket's wobbly edge as a share of the sprite's half size, by angle in radians. Stays under 0.96 so the soft edge fits the sprite.</summary>
+        static float PocketEdge(float th) => BlobBase + 0.04f * Mathf.Sin(3 * th + 0.6f) + 0.025f * Mathf.Sin(5 * th + 2.1f);
 
-        static float BlotAlpha(float u01, float v01)
+        static float BlobAlpha(float u01, float v01)
         {
             float x = u01 * 2 - 1, y = v01 * 2 - 1, r = Mathf.Sqrt(x * x + y * y), th = Mathf.Atan2(y, x);
-            float a = Mathf.Clamp01((BlotEdge(th) - r) / 0.03f + 0.5f);
-            foreach (var d in drops)
-            {
-                float cx = Mathf.Cos(d.x) * d.y, cy = Mathf.Sin(d.x) * d.y;
-                float dd = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
-                a = Mathf.Max(a, Mathf.Clamp01((d.z - dd) / 0.025f + 0.5f));
-            }
-            return a;
-        }
-
-        static float BlotRimAlpha(float u01, float v01)
-        {
-            float x = u01 * 2 - 1, y = v01 * 2 - 1, r = Mathf.Sqrt(x * x + y * y), th = Mathf.Atan2(y, x);
-            float d = BlotEdge(th) - r;   // inside distance
-            float outer = Mathf.Clamp01(d / 0.02f + 0.5f);
-            float inner = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((d - 0.03f) / 0.05f));
-            return outer * inner;
+            return Mathf.Clamp01((PocketEdge(th) - r) / 0.03f + 0.5f);
         }
 
         // ------------------------------------------------------------------ kit helpers (private: the kit has no ribbon)
@@ -640,7 +689,7 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
-        static Ribbon NewRibbon(RectTransform parent, Material mat, int cap, bool closed, float soft)
+        static Ribbon NewRibbon(RectTransform parent, Material mat, int cap, float soft)
         {
             var go = new GameObject("ribbon", typeof(RectTransform), typeof(CanvasRenderer));
             var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
