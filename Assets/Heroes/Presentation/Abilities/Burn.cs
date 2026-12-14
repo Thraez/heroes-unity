@@ -153,6 +153,9 @@ namespace Heroes.Presentation.Abilities
                 Fx.Emit(FxLayer.Impact, at + new Vector2(0, 80), smoke);
             }, true);
             Fx.Flash(Ember, 0.25f);
+            // the held mark fades at t 1.26 to 1.34; the boss keeps a small one with the moves left (E19)
+            var view = s.fx.Boss.View;
+            s.S.After(Mathf.Max(0.02f, 1.26f - s.t), () => { if (view != null) view.PinMark("burn", 4); }, true);
         }
     }
 }

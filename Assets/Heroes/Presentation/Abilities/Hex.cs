@@ -138,6 +138,9 @@ namespace Heroes.Presentation.Abilities
             }, 0, true)));
             // the x1.5 chip comes from DamageNumbers.BossHit while hex is on, so no second one here
             Fx.Flash(Violet, 0.18f);
+            // the held mark fades at t 1.26 to 1.34; the boss keeps a small one with the moves left (E19)
+            var view = s.fx.Boss.View;
+            s.S.After(Mathf.Max(0.02f, 1.26f - s.t), () => { if (view != null) view.PinMark("hex", 5); }, true);
         }
     }
 }

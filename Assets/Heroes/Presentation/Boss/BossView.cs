@@ -165,6 +165,67 @@ namespace Heroes.Presentation
             Fx.ImpactFrame(pal.outline, at, pal.accent, card != null ? new[] { card } : null, 2);
         }
 
+        // ------------------------------------------------------------------ pinned status marks (polish E19)
+
+        FxItem burnPin, hexPin;
+
+        /// <summary>
+        /// Hands a cutscene's burn sigil or hex crescent to the boss after the shot: a small mark on a lower flank that
+        /// follows the body pose and shows the moves left (flame notches for burn from the longest <c>g.burns</c> Left,
+        /// pips for hex from <c>g.hex</c>). It goes away by itself when the rules count reaches 0, or when the game is
+        /// replaced. For a short grace window the rules count may not have landed yet, so <paramref name="fallback"/>
+        /// shows instead (previews and showcases).
+        /// </summary>
+        public void PinMark(string kind, int fallback)
+        {
+            bool burn = kind == "burn";
+            if (!burn && kind != "hex") return;
+            var old = burn ? burnPin : hexPin;
+            if (old != null && old.Alive) UnityEngine.Object.Destroy(old.go);
+            var game = G;
+            var main = burn ? new Color(1f, 0.42f, 0.16f) : new Color(0.62f, 0.36f, 1f);
+            var lit = burn ? new Color(1f, 0.78f, 0.42f) : new Color(0.88f, 0.78f, 1f);
+            var side = new Vector2(burn ? -0.3f : 0.3f, -0.3f) * Size;
+            var glow = FxTex.Get(FxShape.Glow); var core = FxTex.Get(burn ? FxShape.Star : FxShape.Slash); var pipTex = FxTex.Get(burn ? FxShape.Leaf : FxShape.Dot);
+            const int MaxPips = 6;
+            var halo = new Image[1]; var mark = new Image[1]; var pips = new Image[MaxPips];
+            RectTransform kid(string n, Sprite sp, Color c, float add, out Image im)
+            {
+                var go = new GameObject(n, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var r = (RectTransform)go.transform; r.pivot = new Vector2(0.5f, 0.5f); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+                im = go.GetComponent<Image>(); im.sprite = sp; im.material = FxMat.Add(add); im.raycastTarget = false; im.color = Fx.Hdr(c, 0);
+                return r;
+            }
+            var pin = S.Group(FxLayer.Impact, BodyToPlay(side), 3600f, (it, p) =>
+            {
+                int n = 0;
+                if (game == fx.G && root != null) n = burn ? MaxLeft(game) : game.hex;
+                if (n <= 0 && it.age < 0.8f) n = fallback;
+                if (n <= 0 || root == null) { UnityEngine.Object.Destroy(it.go); return; }
+                it.rt.anchoredPosition = BodyToPlay(side);
+                float k = Ease.OutBack(Mathf.Clamp01(it.age / 0.18f), 2f);
+                float flick = burn ? 0.85f + 0.15f * Mathf.PerlinNoise(it.age * 12f, 2.3f) : 0.9f + 0.1f * Mathf.Sin(it.age * 4f);
+                halo[0].rectTransform.sizeDelta = Vector2.one * 110 * k * flick; halo[0].color = Fx.Hdr(main, 0.55f * Mathf.Clamp01(k));
+                mark[0].rectTransform.sizeDelta = (burn ? new Vector2(52, 52) : new Vector2(78, 42)) * k;
+                mark[0].rectTransform.localRotation = Quaternion.Euler(0, 0, burn ? 45 + it.age * 20f : 30);
+                mark[0].color = Fx.Hdr(lit, Mathf.Clamp01(k));
+                for (int i = 0; i < MaxPips; i++)
+                {
+                    var im = pips[i]; bool on = i < Mathf.Min(n, MaxPips);
+                    float x = (i - (Mathf.Min(n, MaxPips) - 1) * 0.5f) * 22f;
+                    im.rectTransform.anchoredPosition = new Vector2(x, -44);
+                    im.rectTransform.sizeDelta = burn ? new Vector2(16, 30 * flick) : new Vector2(11, 11);
+                    im.color = Fx.Hdr(Color.Lerp(main, lit, 0.35f), on ? Mathf.Clamp01(k) : 0);
+                }
+            }, 0, true);
+            kid("Halo", glow, main, 2.2f, out halo[0]).SetParent(pin.rt, false);
+            kid("Mark", core, lit, 3.2f, out mark[0]).SetParent(pin.rt, false);
+            for (int i = 0; i < MaxPips; i++) kid("Pip" + i, pipTex, main, 3f, out pips[i]).SetParent(pin.rt, false);
+            if (burn) burnPin = pin; else hexPin = pin;
+        }
+
+        static int MaxLeft(Game g) { int m = 0; foreach (var b in g.burns) if (b.Left > m) m = b.Left; return m; }
+
         public void Destroy() { if (root != null) UnityEngine.Object.Destroy(root.gameObject); }
     }
 
