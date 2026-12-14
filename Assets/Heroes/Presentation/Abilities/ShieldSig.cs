@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Heroes.VFX;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,145 +7,396 @@ using UnityEngine.UI;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// Code-drawn pieces of Bark Ward (Shield.cs): a bark slab built from flat parts (body, grain, moss rim, knots and a
-    /// white-hot cover for the lock), a root that grows along a curve, and the ward plate over the card row (the painted
-    /// -fx bark ring when the hero has one, over a moss oval that stands on its own). Every piece is a child of an FxItem
-    /// group the caller owns, so the shot cleans it up.
+    /// A UI graphic whose mesh is built in code by <see cref="build"/>, with per-vertex colour and an optional texture.
+    /// Bark Ward uses it for shapes the kit has no sprite for: tapered wobbly bark strips, curved roots, a jagged bark
+    /// chunk, and the painted plate with a top that fades out by vertex alpha (the kit shader has no clip rect and the
+    /// art is not readable, so this is the one way to feather it). Coordinates are the parent's local space.
+    /// </summary>
+    sealed class ShieldMesh : MaskableGraphic
+    {
+        public Texture tex;
+        public Action<VertexHelper> build;
+        public override Texture mainTexture => tex != null ? tex : s_WhiteTexture;
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            build?.Invoke(vh);
+            // a graphic's colour only reaches the screen through its vertices: tint every vertex by it, so fades and tints work
+            var tint = color; var v = new UIVertex();
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                Color c = v.color; v.color = new Color(c.r * tint.r, c.g * tint.g, c.b * tint.b, c.a * tint.a);
+                vh.SetUIVertex(v, i);
+            }
+        }
+
+        public static ShieldMesh Make(RectTransform parent, Material mat, Texture tex = null)
+        {
+            var go = new GameObject("shieldmesh", typeof(RectTransform), typeof(CanvasRenderer));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero; rt.sizeDelta = Vector2.zero;
+            var m = go.AddComponent<ShieldMesh>();
+            m.tex = tex; m.material = mat; m.raycastTarget = false; m.color = new Color(1, 1, 1, 0);
+            return m;
+        }
+    }
+
+    /// <summary>
+    /// Code-drawn pieces of Bark Ward (Shield.cs): the bark frame round a card (four tapered strips with a dark edge and
+    /// a moss line outside), the curved roots, the thrown slab (cut from the top arc of the painted -fx ring, or a jagged
+    /// bark chunk with no art), and the ward plate over the card row (the painted bark ring with its top feathered out
+    /// below the board, over a moss oval that stands on its own). Every piece is a child of an FxItem group the caller
+    /// owns, so the shot cleans it up.
     /// </summary>
     static class ShieldSig
     {
-        /// <summary>One bark slab. Long side along the larger size axis; the moss rim sits on the <c>outward</c> side.</summary>
-        public sealed class Slab
+        // ------------------------------------------------------------------ mesh helpers
+
+        /// <summary>
+        /// A band along the polyline <paramref name="p"/> (first <paramref name="n"/> points) with width <paramref name="w"/>
+        /// per point. It spans from <c>a0 + a1 * w</c> to <c>b0 + b1 * w</c> along the left normal, so the same points give
+        /// the body, a wider edge behind it, or a thin line off to one side.
+        /// </summary>
+        static void Band(VertexHelper vh, Vector2[] p, float[] w, int n, Color32 c, float a0, float a1, float b0, float b1)
         {
-            public RectTransform root;
-            Image body, grainA, grainB, moss, knotA, knotB, hot;
-            Color bark, lit, dark, mossC, sap;
-
-            public static Slab Build(RectTransform parent, Vector2 size, Vector2 outward, float mossPx, ShieldTuning k)
+            if (n < 2) return;
+            int start = vh.currentVertCount;
+            for (int i = 0; i < n; i++)
             {
-                var s = new Slab { bark = k.bark, lit = k.barkLit, dark = k.barkDark, mossC = k.leaf, sap = k.sap };
-                var go = new GameObject("slab", typeof(RectTransform));
-                s.root = (RectTransform)go.transform; s.root.SetParent(parent, false);
-                s.root.anchorMin = s.root.anchorMax = new Vector2(0.5f, 0.5f); s.root.sizeDelta = Vector2.zero;
-                bool tall = size.y > size.x;
-                float len = tall ? size.y : size.x, th = tall ? size.x : size.y;
-                // in the slab's own frame: long axis x, thickness y; turned 90 degrees when tall
-                if (tall) s.root.localRotation = Quaternion.Euler(0, 0, 90);
-                // outward in the slab frame: a tall slab's outward x becomes -y after the turn
-                float side = tall ? (outward.x >= 0 ? -1 : 1) : (outward.y >= 0 ? 1 : -1);
-                Image P(FxShape? sh, Vector2 pos, Vector2 sz, Material m) => KindsBKit.Child(s.root, sh, pos, sz, new Color(1, 1, 1, 0), m);
-                s.body = P(null, Vector2.zero, new Vector2(len, th), FxMat.Alpha());
-                s.grainA = P(null, new Vector2(-len * 0.08f, -th * 0.08f), new Vector2(len * 0.55f, Mathf.Max(3, th * 0.12f)), FxMat.Alpha());
-                s.grainB = P(null, new Vector2(len * 0.12f, -th * 0.3f * side), new Vector2(len * 0.4f, Mathf.Max(2, th * 0.09f)), FxMat.Alpha());
-                s.moss = P(null, new Vector2(0, side * (th / 2 - mossPx / 2)), new Vector2(len * 0.86f, mossPx), FxMat.Alpha());
-                s.knotA = P(FxShape.Dot, new Vector2(-len / 2 + th * 0.45f, 0), Vector2.one * th * 0.42f, FxMat.Alpha());
-                s.knotB = P(FxShape.Dot, new Vector2(len / 2 - th * 0.45f, 0), Vector2.one * th * 0.42f, FxMat.Alpha());
-                s.hot = P(null, Vector2.zero, new Vector2(len, th), FxMat.Add(2.5f));
-                return s;
+                var t = p[Mathf.Min(i + 1, n - 1)] - p[Mathf.Max(i - 1, 0)];
+                if (t.sqrMagnitude < 1e-6f) t = Vector2.up;
+                t.Normalize();
+                var nrm = new Vector2(-t.y, t.x);
+                vh.AddVert(p[i] + nrm * (a0 + a1 * w[i]), c, Vector4.zero);
+                vh.AddVert(p[i] + nrm * (b0 + b1 * w[i]), c, Vector4.zero);
             }
-
-            /// <summary>Alpha of the whole slab and how white-hot it is (0..1).</summary>
-            public void Set(float a, float heat)
+            for (int i = 0; i < n - 1; i++)
             {
-                body.color = new Color(bark.r, bark.g, bark.b, a);
-                grainA.color = grainB.color = new Color(dark.r, dark.g, dark.b, 0.9f * a);
-                moss.color = new Color(mossC.r, mossC.g, mossC.b, a);
-                knotA.color = knotB.color = new Color(lit.r, lit.g, lit.b, a);
-                hot.color = Fx.Hdr(sap, a * Mathf.Clamp01(heat) * 0.85f);
+                int k = start + i * 2;
+                vh.AddTriangle(k, k + 1, k + 3);
+                vh.AddTriangle(k, k + 3, k + 2);
             }
         }
 
-        /// <summary>A root from <c>foot</c> to <c>tip</c> along a bowed curve: a soft green halo, a dark edge, a bark body and a lit line.</summary>
-        public sealed class Root
+        /// <summary>Copies the first <paramref name="grow"/> (0..1) of a sampled curve into dst, ending on an in-between point. Returns the count.</summary>
+        static int Trim(Vector2[] src, float[] wsrc, float grow, Vector2[] dst, float[] wdst)
         {
-            Image[] halo, dark, body, light; Image leaf;
-            Vector2 foot, ctrl, tip; float w0, w1, haloK, haloA, leafRot;
-            Color mossC, darkC, barkC, litC, leafC;
-            float lastGrow = -1;
-
-            public static Root Build(RectTransform parent, Vector2 foot, Vector2 ctrl, Vector2 tip, ShieldTuning k)
+            int n = src.Length;
+            float f = Mathf.Clamp01(grow) * (n - 1);
+            int k = Mathf.FloorToInt(f);
+            for (int i = 0; i <= k && i < n; i++) { dst[i] = src[i]; wdst[i] = wsrc[i]; }
+            int cnt = Mathf.Min(k + 1, n);
+            if (k < n - 1 && f - k > 1e-4f)
             {
-                int n = Mathf.Max(2, k.rootSegments);
-                var r = new Root
+                float u = f - k;
+                dst[cnt] = Vector2.Lerp(src[k], src[k + 1], u); wdst[cnt] = Mathf.Lerp(wsrc[k], wsrc[k + 1], u); cnt++;
+            }
+            return cnt;
+        }
+
+        static Color32 C(Color c) => new Color(c.r, c.g, c.b, 1);
+
+        // ------------------------------------------------------------------ bark frame
+
+        /// <summary>
+        /// The bark frame round one card: six strips (bottom halves from the middle out, the two sides from the bottom
+        /// corner up, top halves from the middle out), each 22 px at its base and 8 px at the corner, with a sine wobble,
+        /// a dark edge and a moss line on the outside. A second mesh lays the sap tint over the bottom and the sides below
+        /// the name and HP. Call <see cref="Set"/> each frame.
+        /// </summary>
+        public sealed class Frame
+        {
+            sealed class Strip { public Vector2[] p; public float[] w; public float side; public float grow = -1; public int part; }
+            readonly List<Strip> strips = new List<Strip>();
+            ShieldMesh bark, cover;
+            float coverY, swell = -1;
+            Vector2[] tp; float[] tw;
+
+            public static Frame Build(RectTransform parent, Vector2 c, ShieldTuning k, int seed)
+            {
+                var f = new Frame();
+                var half = k.frameSize * 0.5f;
+                float phase = seed * 1.37f;
+                void Add(Vector2 a, Vector2 b, Vector2 outward, int part)
                 {
-                    foot = foot, ctrl = ctrl, tip = tip, w0 = k.rootWidth, w1 = k.rootTipWidth, haloK = k.rootHalo, haloA = k.rootHaloAlpha,
-                    mossC = k.moss, darkC = k.barkDark, barkC = k.bark, litC = k.barkLit, leafC = k.leaf,
-                    halo = new Image[n], dark = new Image[n], body = new Image[n], light = new Image[n],
+                    float len = (b - a).magnitude;
+                    int n = Mathf.Max(4, Mathf.CeilToInt(len / 12f) + 1);
+                    var s = new Strip { p = new Vector2[n], w = new float[n], part = part };
+                    for (int i = 0; i < n; i++)
+                    {
+                        float u = (float)i / (n - 1);
+                        float d = u * len;
+                        s.p[i] = Vector2.Lerp(a, b, u) + outward * k.frameWobble * Mathf.Sin(d / Mathf.Max(1, k.frameWave) * Mathf.PI * 2 + phase + part);
+                        s.w[i] = Mathf.Lerp(k.frameBase, k.frameTip, u);
+                    }
+                    var dir = (s.p[1] - s.p[0]).normalized;
+                    s.side = Vector2.Dot(new Vector2(-dir.y, dir.x), outward) >= 0 ? 1 : -1;
+                    f.strips.Add(s);
+                }
+                Vector2 bl = c + new Vector2(-half.x, -half.y), br = c + new Vector2(half.x, -half.y);
+                Vector2 tl = c + new Vector2(-half.x, half.y), tr = c + new Vector2(half.x, half.y);
+                Vector2 bm = c + new Vector2(0, -half.y), tm = c + new Vector2(0, half.y);
+                Add(bm, bl, Vector2.down, 0); Add(bm, br, Vector2.down, 0);
+                Add(bl, tl, Vector2.left, 1);
+                Add(br, tr, Vector2.right, 2);
+                Add(tm, tl, Vector2.up, 3); Add(tm, tr, Vector2.up, 3);
+                int max = 0; foreach (var s in f.strips) max = Mathf.Max(max, s.p.Length + 1);
+                f.tp = new Vector2[max]; f.tw = new float[max];
+                f.coverY = c.y + half.y - k.coverTop;
+
+                var edge = C(k.frameEdge); var body = C(k.frameBark); var moss = C(k.frameMoss);
+                float e = k.frameEdgePx, m = k.frameMossPx;
+                f.bark = ShieldMesh.Make(parent, FxMat.Alpha());
+                f.bark.build = vh =>
+                {
+                    float sw = Mathf.Max(1, f.swell);
+                    // moss lines first, then every edge, then every body, so the corners join cleanly
+                    foreach (var s in f.strips)
+                    {
+                        int n = f.Get(s, sw); if (n < 2) continue;
+                        if (s.side > 0) Band(vh, f.tp, f.tw, n, moss, e, 0.5f, e + m, 0.5f);
+                        else Band(vh, f.tp, f.tw, n, moss, -e - m, -0.5f, -e, -0.5f);
+                    }
+                    foreach (var s in f.strips) { int n = f.Get(s, sw); Band(vh, f.tp, f.tw, n, edge, -e, -0.5f, e, 0.5f); }
+                    foreach (var s in f.strips) { int n = f.Get(s, sw); Band(vh, f.tp, f.tw, n, body, 0, -0.5f, 0, 0.5f); }
                 };
-                for (int i = 0; i < n; i++) r.halo[i] = KindsBKit.Child(parent, FxShape.Glow, foot, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Add(1.6f));
-                for (int i = 0; i < n; i++) r.dark[i] = KindsBKit.Child(parent, null, foot, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Alpha());
-                for (int i = 0; i < n; i++) r.body[i] = KindsBKit.Child(parent, null, foot, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Alpha());
-                for (int i = 0; i < n; i++) r.light[i] = KindsBKit.Child(parent, null, foot, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Alpha());
-                r.leaf = KindsBKit.Child(parent, FxShape.Leaf, tip, k.rootLeaf, new Color(1, 1, 1, 0), FxMat.Alpha());
-                var d = tip - ctrl; r.leafRot = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90 + (tip.x > foot.x ? -35 : 35);
+                f.cover = ShieldMesh.Make(parent, FxMat.Alpha());
+                f.cover.build = vh =>
+                {
+                    float sw = Mathf.Max(1, f.swell);
+                    var white = new Color32(255, 255, 255, 255);
+                    foreach (var s in f.strips)
+                    {
+                        if (s.part == 3) continue;            // the top strip runs along the name: never tinted
+                        int n = f.Get(s, sw);
+                        int keep = 0; while (keep < n && f.tp[keep].y <= f.coverY) keep++;
+                        Band(vh, f.tp, f.tw, keep, white, 0, -0.5f, 0, 0.5f);
+                    }
+                };
+                return f;
+            }
+
+            int Get(Strip s, float swell)
+            {
+                int n = Trim(s.p, s.w, s.grow, tp, tw);
+                if (swell != 1) for (int i = 0; i < n; i++) tw[i] *= swell;
+                return n;
+            }
+
+            /// <summary>
+            /// Grow of each side (bottom, left, right, top; 0..1), width swell (1 = rest), frame alpha, and the sap tint
+            /// colour with its alpha.
+            /// </summary>
+            public void Set(float gBottom, float gLeft, float gRight, float gTop, float swellNow, float a, Color tint)
+            {
+                bool dirty = !Mathf.Approximately(swellNow, swell);
+                foreach (var s in strips)
+                {
+                    float g = s.part == 0 ? gBottom : s.part == 1 ? gLeft : s.part == 2 ? gRight : gTop;
+                    if (!Mathf.Approximately(g, s.grow)) { s.grow = g; dirty = true; }
+                }
+                swell = swellNow;
+                if (dirty) { bark.SetVerticesDirty(); cover.SetVerticesDirty(); }
+                bark.color = new Color(1, 1, 1, a);
+                cover.color = tint;
+            }
+        }
+
+        // ------------------------------------------------------------------ roots
+
+        /// <summary>
+        /// The roots of one card as one mesh: each a cubic curve from under the row up the card side and over the top
+        /// corner, 18 px at the foot to 3 px at the tip, with a leaf on the tip. Call <see cref="Set"/> with each root's
+        /// grow (0..1).
+        /// </summary>
+        public sealed class Roots
+        {
+            Vector2[][] pts; float[][] ws; float[] grow; Image[] leaves; float[] leafRot;
+            Vector2[] tp; float[] tw;
+            ShieldMesh mesh;
+
+            /// <summary>Each root is four control points: foot, bow, over the corner, tip.</summary>
+            public static Roots Build(RectTransform parent, IList<Vector2[]> ctrl, ShieldTuning k)
+            {
+                int n = ctrl.Count, m = Mathf.Max(2, k.rootSegments);
+                var r = new Roots { pts = new Vector2[n][], ws = new float[n][], grow = new float[n], leaves = new Image[n], leafRot = new float[n], tp = new Vector2[m + 1], tw = new float[m + 1] };
+                for (int j = 0; j < n; j++)
+                {
+                    var q = ctrl[j];
+                    r.pts[j] = new Vector2[m]; r.ws[j] = new float[m];
+                    for (int i = 0; i < m; i++)
+                    {
+                        float u = (float)i / (m - 1), v = 1 - u;
+                        r.pts[j][i] = v * v * v * q[0] + 3 * v * v * u * q[1] + 3 * v * u * u * q[2] + u * u * u * q[3];
+                        r.ws[j][i] = Mathf.Lerp(k.rootWidth, k.rootTipWidth, u);
+                    }
+                    r.grow[j] = -1;
+                }
+                var col = C(k.rootColour);
+                r.mesh = ShieldMesh.Make(parent, FxMat.Alpha());
+                r.mesh.build = vh =>
+                {
+                    for (int j = 0; j < r.pts.Length; j++)
+                    {
+                        if (r.grow[j] <= 0.001f) continue;
+                        int c = Trim(r.pts[j], r.ws[j], r.grow[j], r.tp, r.tw);
+                        Band(vh, r.tp, r.tw, c, col, 0, -0.5f, 0, 0.5f);
+                    }
+                };
+                for (int j = 0; j < n; j++)
+                {
+                    r.leaves[j] = KindsBKit.Child(parent, FxShape.Leaf, ctrl[j][3], k.rootLeaf, new Color(1, 1, 1, 0), FxMat.Alpha());
+                    var d = ctrl[j][3] - ctrl[j][2];
+                    r.leafRot[j] = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90;
+                }
                 return r;
             }
 
-            Vector2 At(float u) { float v = 1 - u; return v * v * foot + 2 * v * u * ctrl + u * u * tip; }
-
-            /// <summary>Grows the root to <paramref name="grow"/> (0..1) with alpha <paramref name="a"/>.</summary>
-            public void Set(float grow, float a)
+            public void Set(float[] growNow, float a, Color leafC)
             {
-                int n = dark.Length;
-                if (!Mathf.Approximately(grow, lastGrow))
+                bool dirty = false;
+                for (int j = 0; j < grow.Length; j++)
                 {
-                    lastGrow = grow;
-                    var prev = At(0);
-                    for (int i = 0; i < n; i++)
-                    {
-                        var p = At((i + 1f) / n * grow);
-                        var dir = p - prev; float len = dir.magnitude, rot = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-                        float w = Mathf.Lerp(w0, w1, (float)i / (n - 1));
-                        var mid = (prev + p) * 0.5f;
-                        Place(dark[i], mid, new Vector2(len + w * 0.6f, w), rot);
-                        Place(body[i], mid, new Vector2(len + w * 0.45f, w * 0.68f), rot);
-                        Place(light[i], mid, new Vector2(len + w * 0.3f, w * 0.22f), rot);
-                        Place(halo[i], mid, new Vector2(len + w * haloK, w * haloK), rot);
-                        prev = p;
-                    }
-                    var tipNow = At(grow);
-                    leaf.rectTransform.anchoredPosition = tipNow;
-                    leaf.rectTransform.localRotation = Quaternion.Euler(0, 0, leafRot);
-                    leaf.rectTransform.localScale = Vector3.one * Mathf.Clamp01((grow - 0.55f) / 0.35f);
+                    if (Mathf.Approximately(growNow[j], grow[j])) continue;
+                    grow[j] = growNow[j]; dirty = true;
+                    var arr = pts[j];
+                    float f = Mathf.Clamp01(grow[j]) * (arr.Length - 1); int i0 = Mathf.Min(Mathf.FloorToInt(f), arr.Length - 2);
+                    var lt = leaves[j].rectTransform;
+                    lt.anchoredPosition = Vector2.Lerp(arr[i0], arr[i0 + 1], f - i0);
+                    lt.localRotation = Quaternion.Euler(0, 0, leafRot[j]);
+                    lt.localScale = Vector3.one * Mathf.Clamp01((grow[j] - 0.6f) / 0.3f);
                 }
-                bool on = grow > 0.001f;
-                for (int i = 0; i < n; i++)
-                {
-                    dark[i].color = new Color(darkC.r, darkC.g, darkC.b, on ? a : 0);
-                    body[i].color = new Color(barkC.r, barkC.g, barkC.b, on ? a : 0);
-                    light[i].color = new Color(litC.r, litC.g, litC.b, on ? 0.9f * a : 0);
-                    halo[i].color = Fx.Hdr(mossC, on ? haloA * a : 0);
-                }
-                leaf.color = new Color(leafC.r, leafC.g, leafC.b, grow > 0.55f ? a : 0);
-            }
-
-            static void Place(Image im, Vector2 at, Vector2 size, float rot)
-            {
-                var rt = im.rectTransform; rt.anchoredPosition = at; rt.sizeDelta = size; rt.localRotation = Quaternion.Euler(0, 0, rot);
+                if (dirty) mesh.SetVerticesDirty();
+                mesh.color = new Color(1, 1, 1, a);
+                for (int j = 0; j < grow.Length; j++) leaves[j].color = new Color(leafC.r, leafC.g, leafC.b, grow[j] > 0.6f ? a : 0);
             }
         }
 
+        // ------------------------------------------------------------------ the thrown slab
+
         /// <summary>
-        /// The ward over the card row: a moss oval (always) and, when <paramref name="plate"/> is given, the painted bark
-        /// ring turned to lie along the row with its hole over the cards. Closes in from <c>wardIn</c>, slams at
-        /// <c>lockAt</c> with a white-hot copy, then bursts outward and fades by <c>wardOutTo</c>.
+        /// The slab Thorne throws: a <c>slabSize</c> piece cut from the top arc of his painted -fx ring with a soft round
+        /// rim (vertex alpha), or with no plate a jagged seven point bark chunk with a dark edge. Centred on the parent.
+        /// </summary>
+        public static ShieldMesh Slab(RectTransform parent, Sprite plate, ShieldTuning k)
+        {
+            var hs = k.slabSize * 0.5f;
+            if (plate != null && plate.texture != null)
+            {
+                var outer = UnityEngine.Sprites.DataUtility.GetOuterUV(plate);
+                var cut = k.slabCut;
+                float u0 = Mathf.Lerp(outer.x, outer.z, cut.xMin), u1 = Mathf.Lerp(outer.x, outer.z, cut.xMax);
+                float v0 = Mathf.Lerp(outer.y, outer.w, cut.yMin), v1 = Mathf.Lerp(outer.y, outer.w, cut.yMax);
+                float fe = Mathf.Clamp(k.slabFeather, 0.01f, 1);
+                var m = ShieldMesh.Make(parent, FxMat.Alpha(1.1f), plate.texture);
+                m.build = vh =>
+                {
+                    const int nx = 12, ny = 9;
+                    for (int y = 0; y <= ny; y++)
+                        for (int x = 0; x <= nx; x++)
+                        {
+                            float fx = (float)x / nx, fy = (float)y / ny;
+                            float ex = fx * 2 - 1, ey = fy * 2 - 1;
+                            float r = Mathf.Sqrt(ex * ex + ey * ey);   // 1 on the ellipse inside the rect
+                            float a = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1 - fe, 1, r));
+                            vh.AddVert(new Vector3(ex * hs.x, ey * hs.y), new Color(1, 1, 1, a), new Vector4(Mathf.Lerp(u0, u1, fx), Mathf.Lerp(v0, v1, fy)));
+                        }
+                    for (int y = 0; y < ny; y++)
+                        for (int x = 0; x < nx; x++)
+                        {
+                            int i = y * (nx + 1) + x;
+                            vh.AddTriangle(i, i + nx + 1, i + nx + 2);
+                            vh.AddTriangle(i, i + nx + 2, i + 1);
+                        }
+                };
+                m.SetVerticesDirty();
+                return m;
+            }
+            // no plate: a jagged seven point chunk
+            var pts = new Vector2[7];
+            for (int i = 0; i < 7; i++)
+            {
+                float ang = (i + 0.18f * Mathf.Sin(i * 2.3f)) / 7f * Mathf.PI * 2;
+                float rr = 0.78f + 0.22f * (i % 2 == 0 ? 1 : 0.35f + 0.3f * Mathf.Sin(i * 5.1f));
+                pts[i] = new Vector2(Mathf.Cos(ang) * hs.x, Mathf.Sin(ang) * hs.y) * rr;
+            }
+            var poly = ShieldMesh.Make(parent, FxMat.Alpha());
+            Color32 bodyC = C(k.slabBark), edgeC = C(k.frameEdge), litC = C(k.barkLit);
+            poly.build = vh =>
+            {
+                void Fan(float scale, Vector2 shift, Color32 c)
+                {
+                    int s0 = vh.currentVertCount;
+                    vh.AddVert((Vector3)shift, c, Vector4.zero);
+                    for (int i = 0; i < 7; i++) vh.AddVert((Vector3)(pts[i] * scale + shift), c, Vector4.zero);
+                    for (int i = 0; i < 7; i++) vh.AddTriangle(s0, s0 + 1 + i, s0 + 1 + (i + 1) % 7);
+                }
+                Fan(1.08f, Vector2.zero, edgeC);
+                Fan(1f, Vector2.zero, bodyC);
+                Fan(0.45f, new Vector2(-hs.x * 0.15f, hs.y * 0.18f), new Color32(litC.r, litC.g, litC.b, 140));
+            };
+            poly.SetVerticesDirty();
+            return poly;
+        }
+
+        // ------------------------------------------------------------------ ward plate
+
+        /// <summary>
+        /// The ward over the card row: a soft moss glow (always), a moss oval line when there is no plate, and, when <paramref name="plate"/> is given, the painted bark
+        /// ring turned to lie along the row with its hole over the cards. Its top fades out over <c>wardFeather</c> px and
+        /// is gone by canvas y <c>wardTopY</c>, so the bottom gem row stays clear at every scale. Closes in from
+        /// <c>wardIn</c>, slams at <c>lockAt</c> with a hot copy, then bursts outward and fades by <c>wardOutTo</c>.
         /// </summary>
         public static FxItem Ward(CineShot s, Sprite plate, ShieldTuning k)
         {
             var S = s.S; if (S == null) return null;
             var row = new Vector2(540, HeroesFx.Card(0).y);
             var g = S.Group(FxLayer.Impact, row, 9f, null, 0, true);
-            var oval = KindsBKit.Child(g.rt, FxShape.Ring, Vector2.zero, k.wardRing, Fx.Hdr(k.moss, 0), FxMat.Add(2.4f));
+            var oval = KindsBKit.Child(g.rt, FxShape.Ring, Vector2.zero, k.wardRing, Fx.Hdr(k.moss, 0), FxMat.Add(1f));
             var ovalGlow = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, k.wardRing * 1.15f, Fx.Hdr(k.moss, 0), FxMat.Add(1.2f));
             ovalGlow.transform.SetAsFirstSibling();
-            Image art = null, hot = null;
-            if (plate != null)
+            ShieldMesh art = null, hot = null;
+            float cutFull = 1e5f, cutZero = 1e5f;
+            if (plate != null && plate.texture != null)
             {
-                art = KindsBKit.Child(g.rt, null, k.wardOffset, k.wardSize, new Color(1, 1, 1, 0), FxMat.Alpha(1.1f), k.wardTurn);
-                art.sprite = plate;
-                hot = KindsBKit.Child(g.rt, null, k.wardOffset, k.wardSize, Fx.Hdr(k.sap, 0), FxMat.Add(2f), k.wardTurn);
-                hot.sprite = plate;
+                var outer = UnityEngine.Sprites.DataUtility.GetOuterUV(plate);
+                int q = ((Mathf.RoundToInt(k.wardTurn / 90f) % 4) + 4) % 4;
+                float cos = q == 0 ? 1 : q == 2 ? -1 : 0, sin = q == 1 ? 1 : q == 3 ? -1 : 0;
+                var size = k.wardSize; var off = k.wardOffset;
+                // on screen the plate is axis aligned: a quarter turn swaps width and height
+                float hw = (q % 2 == 1 ? size.y : size.x) * 0.5f, hh = (q % 2 == 1 ? size.x : size.y) * 0.5f;
+                void Build(VertexHelper vh)
+                {
+                    if (cutZero <= -hh) return;
+                    var rows = new List<float> { -hh };
+                    if (cutFull > -hh && cutFull < hh) rows.Add(cutFull);
+                    float top = Mathf.Min(cutZero, hh);
+                    if (top > rows[rows.Count - 1] + 0.01f) rows.Add(top);
+                    float span = Mathf.Max(0.01f, cutZero - cutFull);
+                    foreach (float y in rows)
+                    {
+                        float a = Mathf.Clamp01((cutZero - y) / span);
+                        foreach (float x in new[] { -hw, hw })
+                        {
+                            // screen point to the plate's own frame (undo the turn), then to the sprite's uv
+                            float lx = x * cos + y * sin, ly = -x * sin + y * cos;
+                            float u = 0.5f + lx / size.x, v = 0.5f + ly / size.y;
+                            vh.AddVert(new Vector3(x + off.x, y + off.y), new Color(1, 1, 1, a), new Vector4(Mathf.Lerp(outer.x, outer.z, u), Mathf.Lerp(outer.y, outer.w, v)));
+                        }
+                    }
+                    for (int r = 0; r < rows.Count - 1; r++)
+                    {
+                        int i = r * 2;
+                        vh.AddTriangle(i, i + 2, i + 3);
+                        vh.AddTriangle(i, i + 3, i + 1);
+                    }
+                }
+                art = ShieldMesh.Make(g.rt, FxMat.Alpha(1.1f), plate.texture); art.build = Build;
+                hot = ShieldMesh.Make(g.rt, FxMat.Add(1.2f), plate.texture); hot.build = Build;
             }
+            float lastScale = -1;
             g.tick = (it, p) =>
             {
                 float t = s.t;
@@ -163,16 +416,30 @@ namespace Heroes.Presentation.Abilities
                 if (t < k.wardIn) a = 0;
                 it.rt.localScale = Vector3.one * scale;
                 it.rt.localRotation = Quaternion.Euler(0, 0, twist);
-                oval.color = Fx.Hdr(k.moss, a * (0.55f + 0.45f * heat));
-                ovalGlow.color = Fx.Hdr(k.moss, a * 0.35f * (0.4f + 0.6f * heat));
-                if (art != null) { art.color = new Color(1, 1, 1, a); hot.color = Fx.Hdr(k.sap, a * k.wardHot * heat); }
+                // with the painted ring on screen the oval line would cross the names, so only its soft glow stays
+                oval.color = Fx.Hdr(k.moss, art != null ? 0 : a * k.wardRingAlpha * (0.6f + 0.4f * heat));
+                ovalGlow.color = Fx.Hdr(k.moss, a * 0.3f * (0.4f + 0.6f * heat));
+                if (art != null)
+                {
+                    // the fade line is fixed on screen, so move it in plate space as the group scales
+                    if (!Mathf.Approximately(scale, lastScale))
+                    {
+                        lastScale = scale;
+                        float sc = Mathf.Max(0.01f, scale);
+                        cutZero = (k.wardTopY - row.y) / sc - k.wardOffset.y;
+                        cutFull = (k.wardTopY - k.wardFeather - row.y) / sc - k.wardOffset.y;
+                        art.SetVerticesDirty(); hot.SetVerticesDirty();
+                    }
+                    art.color = new Color(1, 1, 1, a);
+                    hot.color = Fx.Hdr(k.sap, a * k.wardHot * heat);
+                }
             };
             return g;
         }
 
         /// <summary>
         /// A thin frame round a card, real time, not owned by the shot: it outlives the cutscene and fades from moss into
-        /// the HUD's own pale shield outline, so the eye keeps the ward on the card after the plates have gone.
+        /// the HUD's own pale shield outline, so the eye keeps the ward on the card after the bark frame has gone.
         /// </summary>
         public static FxItem AfterFrame(int slot, ShieldTuning k)
         {

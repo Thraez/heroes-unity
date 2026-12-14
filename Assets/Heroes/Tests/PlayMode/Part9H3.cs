@@ -7,9 +7,11 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Part 9 track H3 review shots: Thorne Mossback's Bark Ward payoff on the fast timeline. Release (roots climbing,
-    /// plates rising, the bark slab over the board), the slab near the boss with the painted ring closing in, the hit
-    /// (slab breaks on the boss, ring slams, Thorne's card locks), every card locked, the after frame once the shot has
-    /// ended, and the code-drawn path with no painted plate. Run with -testCategory Part9; PNGs p9_h3_* go to _run/fx/.
+    /// bark frames closing bottom up, the slab cut from the painted ring over the board), the slab near the boss with the
+    /// painted ring closing in, the hit 0.13 s after impact, about 0.1 s of effect clock after the hit-stop (bark chips
+    /// thrown clear of the boss, ring slammed, Thorne's frame locked), every card locked as the ring starts to burst, the after frame once the shot has ended, and the
+    /// code-drawn path with no painted plate (jagged bark chunk in flight, moss oval). Run with -testCategory Part9;
+    /// PNGs p9_h3_* go to _run/fx/.
     /// </summary>
     [Category("Part9")]
     public class Part9H3
@@ -39,8 +41,8 @@ namespace Heroes.Tests.PlayMode
             yield return Cast();
             yield return Until(0.76f); FxCapture.Shot("p9_h3_release");
             yield return Until(0.86f); FxCapture.Shot("p9_h3_slab");
-            yield return Until(0.93f); FxCapture.Shot("p9_h3_hit");
-            yield return Until(1.0f); FxCapture.Shot("p9_h3_locked");
+            yield return Until(1.03f); FxCapture.Shot("p9_h3_hit");
+            yield return Until(1.08f); FxCapture.Shot("p9_h3_locked");
             var d = FxCapture.Game.Director.Cine;
             int n = 0;
             while (d.Shot != null && n < 300) { n++; yield return null; }
@@ -58,11 +60,12 @@ namespace Heroes.Tests.PlayMode
             while (d.Shot == null && n < 120) { n++; yield return null; }
             Assert.IsNotNull(d.Shot);
             // a hero with no painted -fx plate: a copy of the art entry without it, so the band still draws and the
-            // library asset is not touched; the ward falls back to the code-drawn moss oval
+            // library asset is not touched; the ward falls back to the code-drawn moss oval and the slab to the jagged
+            // bark chunk, caught mid flight
             var src = d.Shot.art;
             if (src != null)
                 d.Shot.art = new HeroArtLibrary.Entry { slug = src.slug, bg = src.bg, @char = src.@char, figure = src.figure, cutin = src.cutin, splash = src.splash, bust = src.bust, broken = src.broken };
-            yield return Until(0.98f); FxCapture.Shot("p9_h3_noplate");
+            yield return Until(0.84f); FxCapture.Shot("p9_h3_noplate");
             Assert.Pass();
         }
     }
