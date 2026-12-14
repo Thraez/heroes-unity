@@ -83,10 +83,10 @@ namespace Heroes.Presentation
         [Tooltip("Share the crack glow throbs by after the slam.")] public float crackPulse = 0.12f;
 
         [Header("Painted shield (from the -char plate, when the hero has one)")]
-        [Tooltip("Plate point (0..1 across, 0..1 up from the bottom) that maps to the face's top left corner.")] public Vector2 plateTL = new Vector2(0.576f, 0.727f);
-        public Vector2 plateTR = new Vector2(0.962f, 0.727f);
-        public Vector2 plateBL = new Vector2(0.322f, 0.0755f);
-        public Vector2 plateBR = new Vector2(0.952f, 0.056f);
+        [Tooltip("Plate point (0..1 across, 0..1 up from the bottom) that maps to the face's top left corner. The four points frame the upper half of the painted shield round its sun compass, at about the face's own aspect.")] public Vector2 plateTL = new Vector2(0.5908f, 0.7591f);
+        public Vector2 plateTR = new Vector2(0.9668f, 0.7591f);
+        public Vector2 plateBL = new Vector2(0.4297f, 0.3945f);
+        public Vector2 plateBR = new Vector2(0.9619f, 0.388f);
         [Tooltip("Share of the painted face, at each edge, that fades into the code face under it.")] [Range(0, 0.5f)] public float plateFeather = 0.1f;
         [Tooltip("Pixels the painted face sits in from the trim.")] public float plateInset = 4;
         [Range(0, 1)] public float plateAlpha = 1f;
@@ -111,15 +111,15 @@ namespace Heroes.Presentation
         [Tooltip("Chips kicked up where each slab breaks the floor.")] public int riseChips = 5;
 
         [Header("Guard link (to each neighbour he protects)")]
-        [Tooltip("Pixels in from each card centre where the arc meets the card top.")] public float linkInset = 62;
+        [Tooltip("Pixels in from each card centre where the arc meets the card top.")] public float linkInset = 25;
         [Tooltip("Canvas y of the arc's ends, just above the card tops (560).")] public float linkY = 572;
         [Tooltip("Pixels the arc rises at its middle.")] public float linkRise = 60;
-        [Tooltip("Gold strip width, pixels.")] public float linkWidth = 10;
+        [Tooltip("Gold strip width, pixels.")] public float linkWidth = 14;
         public float linkEdge = 3;
-        [Tooltip("Width of the soft light under the arc.")] public float linkGlowWidth = 34;
+        [Tooltip("Width of the soft light under the arc.")] public float linkGlowWidth = 40;
         public Color linkGlowColour = new Color(1f, 0.62f, 0.12f);
         [Range(0, 1)] public float linkGlowAlpha = 0.45f;
-        [Tooltip("Size of the stud at each end, pixels.")] public float linkStud = 16;
+        [Tooltip("Size of the stud at each end, pixels.")] public float linkStud = 18;
         [Tooltip("Size of the clasp at the top of the arc, pixels.")] public float linkClasp = 28;
         [Tooltip("Size of the bead of light that runs along the arc.")] public float linkBead = 30;
         [Tooltip("Timeline seconds the arc grows from his card to the neighbour.")] public Vector2 linkGrow = new Vector2(0.94f, 1.02f);

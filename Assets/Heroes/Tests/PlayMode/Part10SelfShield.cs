@@ -8,7 +8,7 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Part 10 review shots: Orrin Stonevow's Bulwark (selfshield) payoff. Orrin (Sun pick 3) is patched onto slot 3,
-    /// guard passive included, so Sola's neighbours Thorne (slot 2) and the slot 4 hero get guard links. Shots are taken
+    /// guard passive included, so both neighbours (slots 2 and 4) get guard links. Shots are taken
     /// on the cutscene timeline (Shot.t: 0.9 is the hit), so a name means the same moment in the full and the fast
     /// cutscene. Run with -testCategory Part10; PNGs p10_selfshield_* go to _run/fx/.
     /// </summary>
@@ -63,8 +63,8 @@ namespace Heroes.Tests.PlayMode
             yield return At(0.93f, "p10_selfshield_slam");
             // the hero frame: all four slabs up round the shield, gold cracks lit, both guard links drawn with their clasps
             yield return At(1.03f, "p10_selfshield_wall");
-            // settled: the wall has sunk with the floor so his HUD shield label (y 310 to 354) reads above it, the bead
-            // running along the links
+            // settled: the wall has sunk with the floor so his HUD shield label (y 310 to 354) reads above it, the links
+            // still drawn over the card tops
             yield return At(1.17f, "p10_selfshield_settled");
             yield return FxCapture.Frames(90);
             Assert.Pass();
