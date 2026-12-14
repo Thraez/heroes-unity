@@ -67,6 +67,105 @@ MonoBehaviour:
     splash: {fileID: 21300000, guid: 20e4a9f2e8e4c744ba027c0942a793eb, type: 3}
     bust: {fileID: 21300000, guid: 89aa5b5542ac485449002ac6ae3d5eb0, type: 3}
     broken: {fileID: 0}
+  - slug: brann-ashward
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: e1066a275320e764c9a600882923bf1e, type: 3}
+    broken: {fileID: 0}
+  - slug: dawn-kestrel
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: ae8e65354a916034baa249665fa7ba3a, type: 3}
+    broken: {fileID: 0}
+  - slug: garro-sunhammer
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: eba52710a43e3484ba2267679f048d45, type: 3}
+    broken: {fileID: 0}
+  - slug: ione-duskward
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: d2fd91f349a59724bb4c163c9f725844, type: 3}
+    broken: {fileID: 0}
+  - slug: lio-briarshot
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: 8a5a38c21096ba54b9467ac1d8cb408b, type: 3}
+    broken: {fileID: 0}
+  - slug: moss-tender
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: b2610d7618a34d840bb4bc2851cd703c, type: 3}
+    broken: {fileID: 0}
+  - slug: oska-deepfang
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: 31b6905f871af0c42ad33e4125482666, type: 3}
+    broken: {fileID: 0}
+  - slug: pell-shoreling
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: ac12faafd87753d46942af8d857f0b4d, type: 3}
+    broken: {fileID: 0}
+  - slug: pyra-flint
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: fea629d05b8dfc9439824e243b8a31c9, type: 3}
+    broken: {fileID: 0}
+  - slug: quill-marrow
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: 1859288b88429e04eb5469c8583a8168, type: 3}
+    broken: {fileID: 0}
+  - slug: vey-duskling
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 0}
+    cutin: {fileID: 0}
+    splash: {fileID: 0}
+    bust: {fileID: 21300000, guid: fe089cce8f568334588ba775e45a9030, type: 3}
+    broken: {fileID: 0}
   bosses:
   - slug: cinder-swarm
     bg: {fileID: 21300000, guid: 31ebbe44d2bf6cb48a39271dfadb2a92, type: 3}
