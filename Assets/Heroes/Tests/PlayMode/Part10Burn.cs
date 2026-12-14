@@ -12,11 +12,11 @@ namespace Heroes.Tests.PlayMode
     /// Part 10 review shots: Pyra Flint's Kindle (burn) payoff on the Colossus. Pyra has no painted plates, so every shot
     /// shows the code-drawn fire alone. Run with -testCategory Part10; PNGs p10_burn_* go to _run/fx/. FxCapture runs at
     /// 60 fps and starts in Fast effects (the 1.2 s cutscene).
-    /// p10_burn_strike (Fast): the gauntlet strike over her card, the flame swipe at full size, sparks flying at the boss.
-    /// p10_burn_ember (Fast): the thrown ember near the boss, its wisp tail and falling sparks behind it.
-    /// p10_burn_catch (Fast): the ember caught on the boss, the fan of flame tongues at full height, the dark disc under the number.
-    /// p10_burn_blaze (Fast): after the cutscene, four big tongues and the small licks burning on the boss's lower body.
-    /// p10_burn_tick (Fast): a burn tick after a move: every flame flared, the ember bloom and sparks, one tongue going out.
+    /// p10_burn_strike (Fast): her flint gauntlet over her card just after the strike, the cone of sparks flying at the boss.
+    /// p10_burn_ember (Fast): the coal in flight between the board top and the boss (about y 1600 up, 800 on screen), its spark trail behind it.
+    /// p10_burn_catch (Fast): the coal caught on the boss's chest, the small fan of flame tongues at full height, the dark disc under the number.
+    /// p10_burn_blaze (Fast): after the cutscene, four big tongues and two licks burning on the boss body, clear of 'Boss burning'.
+    /// p10_burn_tick (Fast): a burn tick after a move: every flame flared to 1.4x, one tongue going out, the tick number at the boss's left.
     /// p10_burn_full_catch: the catch on the full cutscene (Fast effects off), the same moment after the hit.
     /// </summary>
     [Category("Part10")]
@@ -72,10 +72,12 @@ namespace Heroes.Tests.PlayMode
             yield return Setup(true);
             var hg = FxCapture.Game; var g = hg.Game;
             yield return FxShowcase.Fire(Slot);
-            // the release is at 0.62: by 0.74 the swipe has run its arc and its licks are full, the sparks halfway up
-            yield return At(0.74f, "p10_burn_strike");
-            // the ember lands at 0.89; at 0.84 it is 80% of the way, its tail of wisps strung out behind it
-            yield return At(0.84f, "p10_burn_ember");
+            // the gauntlet rises 0.47 to 0.62 and strikes at the release; at 0.72 it is still up (it fades from 0.74)
+            // and the sparks are 0.1 s out, 60 to 110 px along their cone
+            yield return At(0.72f, "p10_burn_strike");
+            // the coal flies 0.62 to 0.89 from the knuckles (y about 660) to the chest (y 1980); at 0.82 it is 74% of the
+            // way in time, near y 1600 (about 800 on screen), between the board top and the boss
+            yield return At(0.82f, "p10_burn_ember");
             yield return UntilImpact();
             // 2 frames of impact frame and a 2-step hit-stop, then the tongues leap in 0.07 s and hold to 0.28 s
             yield return FxCapture.Frames(10);
@@ -96,7 +98,8 @@ namespace Heroes.Tests.PlayMode
             n = 0;
             while (MaxLeft(g) >= 4 && n++ < 900) yield return null;
             Assert.AreEqual(3, MaxLeft(g), "the burn should tick once after one move");
-            // the flare rises in 0.07 s and holds 0.2 s (effect clock); 10 frames lands in the hold
+            // the flare rises in 0.04 s and holds 0.16 s (effect clock); 10 frames lands in the hold, and the tick
+            // number has popped at the boss's left and settled from 1.3x
             yield return FxCapture.Frames(10);
             FxCapture.Shot("p10_burn_tick");
             Assert.AreEqual(3, BurnSig.Tongues, "a tongue should go out on the tick");
