@@ -46,15 +46,16 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Setup(true);
             yield return FxShowcase.Fire(Slot);
-            // the can tipped over her card, the first drops leaving the rose as the band shuts
-            yield return At(0.68f, "p10_rally_can");
-            // the full fan: a lime stream arcing to each of the four other cards, the big drop on its way to the boss
-            yield return At(0.80f, "p10_rally_pour");
-            // the drop burst on the boss into a crown of lime drops and leaves; sprouts shooting up on the cards
+            // the band shut at 0.70: the shaded can tipped 35 degrees over her card, the first three drops arcing out
+            yield return At(0.72f, "p10_rally_can");
+            // the full fan: five drops on their parabolas to each of the four other cards, the first ones splashing on the card tops
+            yield return At(0.84f, "p10_rally_pour");
+            // the crown of lime drops and leaves on the boss; sprouts popping on the bars, the last drops landing
             yield return At(1.0f, "p10_rally_splash");
-            // leaves open on every sprout, the lime running along each charge bar with its bead
+            // the can gone (faded by 1.08), sprouts at full size on the bar ends, the lime and its glint running along each bar
             yield return At(1.12f, "p10_rally_fill");
-            // 0.45 s after the hit: every bar filled by its 30%, Sola's card framed gold and ready, sprouts standing
+            // about 0.55 s after the hit: every bar filled by its 30% with its text on top, Sola's card framed gold and ready,
+            // the sprouts still standing (they fade 0.9 to 1.2 s)
             yield return FxCapture.Frames(20);
             FxCapture.Shot("p10_rally_filled");
             yield return FxCapture.Frames(90);
@@ -67,7 +68,7 @@ namespace Heroes.Tests.PlayMode
             // the same pour on the full (fast effects off) cutscene, stretched but the same picture
             yield return Setup(false);
             yield return FxShowcase.Fire(Slot);
-            yield return At(0.80f, "p10_rally_full_pour");
+            yield return At(0.84f, "p10_rally_full_pour");
             yield return FxCapture.Frames(150);
             Assert.Pass();
         }
