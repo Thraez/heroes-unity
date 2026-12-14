@@ -304,8 +304,11 @@ namespace Heroes.Presentation
                 case "boom": SpikeBoom(j, e.Int("slot"), col); break;
                 case "dent":
                     {
+                        // a white crack line runs across the shell and fades over 0.42 s, four sand chips fall (HTML 2554-2556)
                         Fx.Ring(FxLayer.BoardFx, at, col, 40, 130, 0.2f, 2.4f, true);
-                        var b = Fx.Shards(col, Color.white).Count(5); b.sizeMin = 8; b.sizeMax = 16;
+                        PolyLine(at, 0.42f, 5f, Color.white, 4, p => new[] { new Vector2(-W4 * 0.4f, W4 * 0.3f), new Vector2(-W4 * 0.1f, 0), new Vector2(W4 * 0.1f, W4 * 0.12f), new Vector2(W4 * 0.4f, -W4 * 0.3f) }, p => 0.8f * (1 - p));
+                        var chip = new Color(0.878f, 0.812f, 0.604f);
+                        var b = Fx.Shards(chip, chip).Count(4); b.sizeMin = 8; b.sizeMax = 14; b.speedMax = 400;
                         Fx.Emit(FxLayer.BoardFx, at, b);
                         S.Shake(1);
                         break;
@@ -340,21 +343,89 @@ namespace Heroes.Presentation
                             Fx.Ring(FxLayer.BoardFx, at, col, 30, 190, 0.28f, 2.6f, true);
                             var b = Fx.Shards(col, Color.white).Count(8); b.sizeMin = 8; b.sizeMax = 18;
                             Fx.Emit(FxLayer.BoardFx, at, b);
+                            // the shackle springs up half a cell as it fades (HTML 2565-2567)
+                            var gold = new Color(1f, 0.82f, 0.29f);
+                            PolyLine(at, 0.42f, 7f, gold, 12, p =>
+                            {
+                                var pts = new Vector2[13]; float cy = W4 * (0.12f + 0.5f * Ease.OutCubic(p));
+                                for (int i = 0; i <= 12; i++) { float a = Mathf.PI * i / 12f; pts[i] = new Vector2(Mathf.Cos(a) * W4 * 0.2f, cy + Mathf.Sin(a) * W4 * 0.2f); }
+                                return pts;
+                            }, p => 1 - Mathf.Clamp01((p - 0.4f) / 0.6f));
                         }
+                        else if (k == "eye") EyeLids(at);
                         else Fx.Ring(FxLayer.BoardFx, at, col, 120, 40, 0.3f, 2.6f, true);
                         break;
                     }
                 case "defuse":
                     {
-                        // the spike is snuffed: a cold ring closes on it, the red drains to white
+                        // the spike cracks, the red fuse badge flies off up and right, six grey shards (HTML 2568-2570).
+                        // No "Defused" stamp: the badge says it (vfx-spec.md 323).
                         Fx.Ring(FxLayer.BoardFx, at, Color.white, 180, 30, 0.26f, 3f);
-                        Fx.Glow(FxLayer.BoardFx, at, new Color(0.7f, 1f, 0.8f), 300, 0.26f, 2.6f);
-                        var b = Fx.Sparks(Color.white, col).Count(10); b.speedMax = 500;
+                        PolyLine(at, 0.36f, 5f, new Color(1f, 0.48f, 0.48f), 4, p => new[] { new Vector2(-W4 * 0.4f, -W4 * 0.1f), new Vector2(-W4 * 0.1f, W4 * 0.15f), new Vector2(W4 * 0.1f, -W4 * 0.1f), new Vector2(W4 * 0.4f, W4 * 0.2f) }, p => 1 - p);
+                        var badge = new Color(0.69f, 0.094f, 0.094f);
+                        S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Dot), at, new Vector2(W4 * 0.4f, W4 * 0.4f), badge, null, 0.36f, (it, p) =>
+                        {
+                            it.rt.anchoredPosition = at + new Vector2(W4 * 0.24f, W4 * 0.24f + W4 * 0.5f * Ease.OutCubic(p));
+                            it.img.color = new Color(badge.r, badge.g, badge.b, 1 - p);
+                        });
+                        var grey = new Color(0.604f, 0.627f, 0.69f);
+                        var b = Fx.Shards(grey, grey).Count(6); b.sizeMin = 8; b.sizeMax = 14; b.speedMax = 500;
                         Fx.Emit(FxLayer.BoardFx, at, b);
-                        fx.Numbers.Stamp("Defused", at + new Vector2(0, 80), new Color(0.75f, 1f, 0.85f), 40, 0.8f);
                         break;
                     }
                 default: Fx.Ring(FxLayer.BoardFx, at, col, 30, 150, 0.3f, 2.5f); break;
+            }
+        }
+
+        const float W4 = 168f; // 0.84 of a 200 px cell, the HTML's w
+
+        /// <summary>
+        /// Draws a thin glowing polyline for <paramref name="life"/> seconds. <paramref name="pts"/> gives the points (relative to
+        /// the cell centre) for progress p, <paramref name="alpha"/> the opacity. Used for the piece cracks, lids and shackle.
+        /// </summary>
+        void PolyLine(Vector2 at, float life, float width, Color col, int segs, System.Func<float, Vector2[]> pts, System.Func<float, float> alpha)
+        {
+            var g = S.Group(FxLayer.BoardFx, at, life, null, 0, true);
+            var segsIm = new UnityEngine.UI.Image[segs];
+            for (int i = 0; i < segs; i++)
+            {
+                var o = new GameObject("seg", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+                var r = (RectTransform)o.transform; r.SetParent(g.rt, false); r.pivot = new Vector2(0, 0.5f);
+                var im = o.GetComponent<UnityEngine.UI.Image>(); im.sprite = FxTex.Get(FxShape.Streak); im.raycastTarget = false;
+                im.material = FxMat.Add(2.4f); segsIm[i] = im;
+            }
+            g.tick = (it, p) =>
+            {
+                var q = pts(p); float a = alpha(p);
+                for (int i = 0; i < segs; i++)
+                {
+                    var d = q[i + 1] - q[i]; var r = segsIm[i].rectTransform;
+                    r.anchoredPosition = q[i]; r.sizeDelta = new Vector2(d.magnitude + width, width);
+                    r.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                    segsIm[i].color = Fx.Hdr(col, a);
+                }
+            };
+        }
+
+        /// <summary>An eye clear: the two lids close over 120 ms and fade out, with a puff of motes in the boss colour (HTML 2562-2564).</summary>
+        void EyeLids(Vector2 at)
+        {
+            var lid = new Color(0.835f, 0.549f, 1f);
+            foreach (float sign in new[] { 1f, -1f })
+            {
+                float sg = sign;
+                PolyLine(at, 0.36f, 5f, Color.Lerp(lid, Color.white, 0.5f), 10, p =>
+                {
+                    float k = Mathf.Clamp01(p / 0.33f); var pts = new Vector2[11];
+                    for (int i = 0; i <= 10; i++)
+                    {
+                        float t = i / 10f; // quadratic bezier from -0.4w to +0.4w, control sg * 0.4w * (1 - k)
+                        float x = Mathf.Lerp(-W4 * 0.4f, W4 * 0.4f, t);
+                        float y = 2 * t * (1 - t) * sg * W4 * 0.4f * (1 - k);
+                        pts[i] = new Vector2(x, y);
+                    }
+                    return pts;
+                }, p => 1 - Mathf.Clamp01((p - 0.5f) / 0.5f));
             }
         }
 
