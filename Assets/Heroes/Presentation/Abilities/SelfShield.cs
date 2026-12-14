@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.VFX;
 using UnityEngine;
@@ -6,11 +7,16 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// selfshield (Orrin Stonevow, Bulwark). Storyboard section 6, FAST column: a dusty sun haze gathers on his own card
-    /// only while sandstone grit drifts in. At the cut two sandstone pillars drop either side of his card (small thuds at
-    /// 0.76 and 0.83), then a heavy sun-carved slab falls from high above and slams onto the card at the impact: dust
-    /// rolls out along the floor, gold rays burst through the cracks round the slab, a flattened ground ring. The boss
-    /// takes a gold-fill shield bash (one beat, S3, H1). Neighbour cards get only a faint brass outline (his guard
-    /// passive): every other card stays untouched, which is the point.
+    /// while sandstone grit drifts in. Part 10 payoff (SelfShieldSig): at the release his tower shield appears high over
+    /// his card and drops, landing on the hit; it slams down in front of his card (squash, trim flaring white-gold, the
+    /// gold cracks and carved sun lighting up), dust rolls out along the floor both ways and four stepped sandstone
+    /// slabs rise round it, inner pair first, their gold cracks lighting as they rise. A short gold arc, the guard link,
+    /// grows over the card tops from his card to each standing neighbour he protects (only while his guard passive holds,
+    /// above 30% health), with a clasp at its top and a bead of light running along it. As the letterbox leaves, the
+    /// wall and shield settle down into the floor so the HUD shield label above them reads, then fade as the shot ends
+    /// and the HUD shield outline carries the state on. The boss takes a gold-fill shield bash with sandstone chips.
+    /// Everything is kept under his HP bar (canvas y 430) and off the names; nothing is additive above brightness 1.
+    /// The painted -char shield and the -fx wall, when the hero has them, are extra layers on the code shapes.
     /// </summary>
     public sealed class SelfShield : AbilityFx
     {
@@ -30,42 +36,6 @@ namespace Heroes.Presentation.Abilities
             }, 0, true));
         }
 
-        /// <summary>A falling stone block (body, lighter face, carved sun) that lands on <paramref name="land"/> at <paramref name="t1"/>.</summary>
-        void Slab(CineShot s, Vector2 land, Vector2 size, float t0, float t1, float fallH, bool carved)
-        {
-            var u = Tuning<SelfShieldTuning>.I;
-            var grp = s.Own(s.S.Group(FxLayer.Impact, land + Vector2.up * fallH, 9f, null, 0, true));
-            var shadow = KindsBKit.Child(grp.rt, FxShape.Glow, new Vector2(0, -size.y * 0.5f), new Vector2(size.x * u.shadowWidth, u.shadowHeight), new Color(0, 0, 0, 0), FxMat.Alpha());
-            var body = KindsBKit.Child(grp.rt, FxShape.Square, Vector2.zero, size, new Color(u.sandDark.r, u.sandDark.g, u.sandDark.b, 0), FxMat.Alpha());
-            var face = KindsBKit.Child(grp.rt, FxShape.Square, new Vector2(0, u.faceDrop), size * u.faceScale, new Color(u.sand.r, u.sand.g, u.sand.b, 0), FxMat.Alpha());
-            UnityEngine.UI.Image sun = null, crack1 = null, crack2 = null;
-            if (carved)
-            {
-                sun = KindsBKit.Child(grp.rt, FxShape.Star, u.sunOffset, Vector2.one * size.x * u.sunScale, Fx.Hdr(u.sun, 0), FxMat.Add(u.sunMat));
-                crack1 = KindsBKit.Child(grp.rt, FxShape.Streak, u.crack1Pos, u.crack1Size, Fx.Hdr(u.sunWhite, 0), FxMat.Add(u.crackMat), u.crack1Angle);
-                crack2 = KindsBKit.Child(grp.rt, FxShape.Streak, u.crack2Pos, u.crack2Size, Fx.Hdr(u.sunWhite, 0), FxMat.Add(u.crackMat), u.crack2Angle);
-            }
-            grp.tick = (it, p) =>
-            {
-                float k = Ease.InQuad(s.Win(t0, t1));                       // accelerates into the card
-                float landed = s.t >= t1 ? s.t - t1 : -1;
-                float squash = landed >= 0 ? 1 - u.squashAmount * (1 - Ease.OutCubic(Mathf.Clamp01(landed / 0.1f))) : 1;
-                it.rt.anchoredPosition = land + Vector2.up * fallH * (1 - k);
-                it.rt.localScale = new Vector3(2 - squash, squash, 1);
-                float a = (s.t >= t0 ? 1 : 0) * (1 - s.Win(1.1f, 1.32f));
-                body.color = new Color(u.sandDark.r, u.sandDark.g, u.sandDark.b, a);
-                face.color = new Color(u.sand.r, u.sand.g, u.sand.b, a);
-                shadow.color = new Color(0, 0, 0, u.shadowAlpha * a * k);
-                if (carved)
-                {
-                    float burst = landed >= 0 ? 1 - Ease.OutCubic(Mathf.Clamp01(landed / 0.35f)) : 0;
-                    float lit = u.litBase + u.litGain * burst;
-                    sun.color = Fx.Hdr(Color.Lerp(u.sun, u.sunWhite, burst), a * lit);
-                    crack1.color = crack2.color = Fx.Hdr(u.sunWhite, a * (landed >= 0 ? u.crackBase + u.crackGain * burst : 0));
-                }
-            };
-        }
-
         public override void Tick(CineShot s)
         {
             var u = Tuning<SelfShieldTuning>.I;
@@ -77,67 +47,152 @@ namespace Heroes.Presentation.Abilities
             }
             if (s.At(0.62f, "release"))
             {
-                var c = s.Card;
-                Fx.Glow(FxLayer.Impact, s.CardTop, u.sunWhite, u.releaseGlowSize, u.releaseGlowLife, u.releaseGlowIntensity);
-                Slab(s, c + u.pillarLeft, u.pillarSize, 0.62f, 0.76f, u.pillarFall, false);
-                Slab(s, c + u.pillarRight, u.pillarSize, 0.66f, 0.83f, u.pillarFall, false);
-                Slab(s, c + u.slabLand, u.slabSize, 0.7f, 0.9f, u.slabFall, true);
+                Fx.Glow(FxLayer.Impact, s.Card + u.releaseGlowOffset, u.sun, u.releaseGlowSize, u.releaseGlowLife, u.releaseGlowIntensity);
+                Build(s);
             }
-            if (s.At(0.76f, "thudL")) Thud(s, s.Card + u.thudLeft, false);
-            if (s.At(0.83f, "thudR")) Thud(s, s.Card + u.thudRight, false);
+            for (int i = 0; i < 2; i++)
+            {
+                var w = i == 0 ? u.innerRise : u.outerRise;
+                if (s.At(w.x, i == 0 ? "riseIn" : "riseOut"))
+                    for (int side = -1; side <= 1; side += 2) Chips(s, s.Card.x + side * (i == 0 ? u.innerX : u.outerX), u.dustY, u.riseChips);
+            }
+            if (s.At(u.moteAt, "motes"))
+            {
+                var m = Fx.Sparks(u.goldHot, u.sun); m.count = u.moteCount; m.shape = FxShape.Dot; m.stretch = false; m.radius = u.moteSpread;
+                m.angle = 90; m.arc = u.moteArc; m.speedMin = u.moteSpeedMin; m.speedMax = u.moteSpeedMax; m.gravity = u.moteGravity; m.drag = 0;
+                m.sizeMin = u.moteSizeMin; m.sizeMax = u.moteSizeMax; m.lifeMin = u.moteLifeMin; m.lifeMax = u.moteLifeMax; m.intensity = u.moteIntensity;
+                Fx.Emit(FxLayer.Impact, new Vector2(s.Card.x, u.moteY), m);
+            }
         }
 
-        void Thud(CineShot s, Vector2 at, bool big)
+        /// <summary>
+        /// The payoff bodies: shield, four slabs and the guard links, built at the release and driven by the cutscene
+        /// timeline (s.t) so they hold the same pose in the fast and the full cutscene. Owned by the shot.
+        /// </summary>
+        void Build(CineShot s)
         {
             var u = Tuning<SelfShieldTuning>.I;
-            var dust = Fx.Smoke(new Color(u.dustColour.r, u.dustColour.g, u.dustColour.b, big ? u.dustAlphaBig : u.dustAlphaSmall)); dust.count = big ? u.dustCountBig : u.dustCountSmall; dust.radius = big ? u.dustRadiusBig : u.dustRadiusSmall;
-            dust.sizeMin = big ? u.dustSizeMinBig : u.dustSizeMinSmall; dust.sizeMax = big ? u.dustSizeMaxBig : u.dustSizeMaxSmall; dust.lifeMin = u.dustLifeMin; dust.lifeMax = big ? u.dustLifeMaxBig : u.dustLifeMaxSmall; dust.gravity = u.dustGravity;
-            dust.angle = u.dustAngle; dust.arc = u.dustArc; dust.speedMin = big ? u.dustSpeedMinBig : u.dustSpeedMinSmall; dust.speedMax = big ? u.dustSpeedMaxBig : u.dustSpeedMaxSmall;
-            Fx.Emit(FxLayer.Impact, at, dust);
-            var grit = Fx.Shards(u.sandDark, u.sand).Count(big ? u.chipCountBig : u.chipCountSmall); grit.angle = u.chipAngle; grit.arc = u.chipArc; grit.sizeMin = u.chipSizeMin; grit.sizeMax = u.chipSizeMax; grit.speedMax = big ? u.chipSpeedMaxBig : u.chipSpeedMaxSmall;
-            Fx.Emit(FxLayer.Impact, at, grit);
-            s.S.Shake(big ? 3 : 1, Vector2.down);
+            float cx = s.Card.x;
+            // the painted plates are read here, not in Begin, so a test can take them away before the payoff is built
+            var charPlate = s.art != null ? s.art.@char : null;
+            var fxPlate = s.art != null ? s.art.fx : null;
+            var grp = s.Own(s.S.Group(FxLayer.Impact, new Vector2(cx, 0), 9f, null, 0, true));
+
+            // guard links first, so the slabs and shield draw over their ends if they ever meet
+            var links = new List<SelfShieldSig.Link>();
+            // the guard passive holds above 30% health (Rules.cs, guard)
+            bool guard = s.hero != null && s.hero.Passive == "guard" && s.hero.Hp > 0 && s.hero.Hp > s.hero.Max * 0.3;
+            if (guard)
+                for (int d = -1; d <= 1; d += 2)
+                {
+                    int n = s.slot + d;
+                    if (!KindsBKit.Standing(s.G, n)) continue;
+                    float nx = HeroesFx.Card(n).x - cx;
+                    var a = new Vector2(d * u.linkInset, u.linkY);
+                    var b = new Vector2(nx - d * u.linkInset, u.linkY);
+                    links.Add(SelfShieldSig.Link.Build(grp.rt, a, b, u.linkRise, u));
+                }
+
+            // slabs: inner pair, outer pair; each steps up on its outer side
+            var slabs = new List<(SelfShieldSig.Slab sl, float x, Vector2 rise, float tilt, float h)>();
+            for (int i = 0; i < 2; i++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    bool inner = i == 0;
+                    var size = inner ? u.innerSize : u.outerSize;
+                    var sl = SelfShieldSig.Slab.Build(grp.rt, size, side, u.crackSeed + 7 * i + side, fxPlate, u);
+                    slabs.Add((sl, side * (inner ? u.innerX : u.outerX), inner ? u.innerRise : u.outerRise, side * (inner ? u.innerTilt : u.outerTilt), size.y));
+                }
+            var shield = SelfShieldSig.Shield.Build(grp.rt, charPlate, u);
+            var shadow = KindsBKit.Child(grp.rt, FxShape.Glow, new Vector2(0, u.dustY), new Vector2(u.shieldSize.x * u.shadowWidth, u.shadowHeight), new Color(0, 0, 0, 0), FxMat.Alpha());
+            shadow.transform.SetSiblingIndex(0);
+
+            grp.tick = (it, p) =>
+            {
+                float t = s.t;
+                // the floor: the bottom letterbox edge at 120 px, then down to the screen edge as the bars leave, so the
+                // wall settles into the ground and the shield top drops below the HUD shield label
+                float ground = u.floorY * (1 - Ease.InOutSine(Ease.Win(t, u.settle.x, u.settle.y)));
+                float fade = 1 - Ease.InQuad(Ease.Win(t, u.fade.x, u.fade.y));
+
+                // shield: falls from fallStart, accelerating into the card on the hit, then squashes and settles
+                float k = Ease.InQuad(Ease.Win(t, u.fallStart, 0.9f));
+                bool shown = t >= u.fallStart;
+                float since = t - 0.9f;
+                float squash = since >= 0 ? 1 - u.squash * (1 - Ease.OutCubic(Mathf.Clamp01(since / u.squashTime))) : 1;
+                float y = ground + u.shieldLift + u.shieldFall * (1 - k);
+                shield.root.anchoredPosition = new Vector2(0, y);
+                shield.root.localScale = new Vector3(2 - squash, squash, 1);
+                float flare = since >= 0 ? 1 - Ease.OutCubic(Mathf.Clamp01(since / u.flareTime)) : 0;
+                float glow = since >= 0 ? Mathf.Lerp(u.crackGlowRest, 1, flare) * (1 + u.crackPulse * Mathf.Sin(t * 18f)) : u.crackGlowFalling * k;
+                shield.Set(shown ? fade : 0, flare, glow);
+                shadow.color = new Color(0, 0, 0, shown && since < 0 ? u.shadowAlpha * k : 0);
+                shadow.rectTransform.sizeDelta = new Vector2(u.shieldSize.x * u.shadowWidth * (0.5f + 0.5f * k), u.shadowHeight);
+
+                // slabs rise out of the floor with a small overshoot, lighting their cracks as they come up
+                foreach (var (sl, x, rise, tilt, h) in slabs)
+                {
+                    float r = Ease.Win(t, rise.x, rise.y);
+                    float up = Ease.OutBack(r, u.riseBack);
+                    sl.root.anchoredPosition = new Vector2(x, ground - h * (1 - up) - u.slabSink);
+                    sl.root.localRotation = Quaternion.Euler(0, 0, -tilt * r);
+                    float slFlare = t >= rise.y ? 1 - Ease.OutCubic(Mathf.Clamp01((t - rise.y) / u.flareTime)) : r;
+                    sl.Set(t >= rise.x ? fade : 0, slFlare * 0.7f, Mathf.Lerp(u.crackGlowRest, 1, slFlare) * r);
+                }
+
+                // the guard links: grow from his card, a bead runs along, fade with the rest
+                foreach (var ln in links)
+                {
+                    float g = Ease.OutCubic(Ease.Win(t, u.linkGrow.x, u.linkGrow.y));
+                    float bead = t >= u.linkBeadRun.x && t <= u.linkBeadRun.y ? Ease.Win(t, u.linkBeadRun.x, u.linkBeadRun.y) : -1;
+                    ln.Set(g, fade, bead);
+                }
+            };
+        }
+
+        /// <summary>Sandstone chips kicked up where a slab breaks the floor.</summary>
+        void Chips(CineShot s, float x, float y, int n)
+        {
+            var u = Tuning<SelfShieldTuning>.I;
+            var grit = Fx.Shards(u.sandDark, u.sand).Count(n); grit.angle = 90; grit.arc = u.chipArc; grit.sizeMin = u.chipSizeMin; grit.sizeMax = u.chipSizeMax; grit.speedMin = u.chipSpeedMin; grit.speedMax = u.chipSpeedMax;
+            Fx.Emit(FxLayer.Impact, new Vector2(x, y), grit);
+        }
+
+        /// <summary>Dust rolling out along the floor from the shield's foot, both ways, with a few chips.</summary>
+        void Dust(CineShot s)
+        {
+            var u = Tuning<SelfShieldTuning>.I;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var at = new Vector2(s.Card.x + side * u.dustSpread, u.dustY);
+                var dust = Fx.Smoke(new Color(u.dustColour.r, u.dustColour.g, u.dustColour.b, u.dustAlpha));
+                dust.count = u.dustCount; dust.radius = u.dustRadius; dust.sizeMin = u.dustSizeMin; dust.sizeMax = u.dustSizeMax;
+                dust.lifeMin = u.dustLifeMin; dust.lifeMax = u.dustLifeMax; dust.gravity = u.dustGravity;
+                dust.angle = side > 0 ? 0 : 180; dust.arc = u.dustArc; dust.speedMin = u.dustSpeedMin; dust.speedMax = u.dustSpeedMax;
+                Fx.Emit(FxLayer.Impact, at, dust);
+                var grit = Fx.Shards(u.sandDark, u.sand).Count(u.chipCount); grit.angle = side > 0 ? 35 : 145; grit.arc = u.chipArc; grit.sizeMin = u.chipSizeMin; grit.sizeMax = u.chipSizeMax; grit.speedMin = u.chipSpeedMin; grit.speedMax = u.chipSpeedMax;
+                Fx.Emit(FxLayer.Impact, at, grit);
+            }
         }
 
         public override void Impact(CineShot s, GameEvent sp)
         {
-            // the boss: a gold-fill shield bash, light
+            // the boss: a gold-fill shield bash, light; sandstone chips and a few gold sparks, no rings
             var u = Tuning<SelfShieldTuning>.I;
             var at = s.Boss;
             Fx.ImpactFrame(u.goldFill, at, u.sunWhite, s.BossTargets, 1, kit: true);
             s.S.HitStop(1); s.S.PostPulse(0.6f);
             Fx.Glow(FxLayer.Impact, at, u.sun, u.bossGlowSize, u.bossGlowLife, u.bossGlowIntensity);
-            Fx.Ring(FxLayer.Impact, at, u.sunWhite, u.bossRingFrom, u.bossRingTo, u.bossRingLife, u.bossRingIntensity);
-            var chips = Fx.Shards(u.sandDark, u.sand).Count(u.bossChips);
+            var chips = Fx.Shards(u.sandDark, u.sand).Count(u.bossChips); chips.sizeMin = u.bossChipSizeMin; chips.sizeMax = u.bossChipSizeMax;
             Fx.Emit(FxLayer.Impact, at, chips);
+            var sparks = Fx.Sparks(u.goldHot, u.sun); sparks.count = u.bossSparks; sparks.intensity = u.sparkIntensity; sparks.speedMax = u.bossSparkSpeed;
+            Fx.Emit(FxLayer.Impact, at, sparks);
 
-            // the star: the slab lands on his card
-            var c = s.Card;
-            Thud(s, c + u.thudBig, true);
-            s.S.Punch(c, 0.5f);
-            Fx.Ring(FxLayer.Impact, c + u.groundRingOffset, u.sun, u.groundRingFrom, u.groundRingTo, u.groundRingLife, u.groundRingIntensity, false, 0, u.groundRingFade);
-            Fx.Ring(FxLayer.Impact, c, u.sunWhite, u.slamRingFrom, u.slamRingTo, u.slamRingLife, u.slamRingIntensity, true);
-            Fx.Glow(FxLayer.Impact, c, u.sunWhite, u.slamGlowSize, u.slamGlowLife, u.slamGlowIntensity, 0, u.slamGlowFade);
-            // gold rays through the cracks
-            for (int i = 0; i < u.rayCount; i++)
-            {
-                float ang = 90 + (i - 4) * u.raySpacing + Fx.Rand(-u.rayJitter, u.rayJitter);
-                float len = Fx.Rand(u.rayLenMin, u.rayLenMax);
-                s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), c + u.rayOffset, new Vector2(len, u.rayWidth), Fx.Hdr(u.sun, 0), FxMat.Add(u.rayMat), u.rayLife, (it, p) =>
-                {
-                    float grow = Ease.OutCubic(Ease.Win(p, 0, 0.3f));
-                    it.rt.pivot = new Vector2(0, 0.5f);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, ang);
-                    it.rt.sizeDelta = new Vector2(len * grow, u.rayWidth * (1 - u.rayThin * p));
-                    it.img.color = Fx.Hdr(Color.Lerp(u.sunWhite, u.sun, p), 1 - Ease.InQuad(p));
-                }, 0, true);
-            }
-            var sparks = Fx.Sparks(u.sunWhite, u.sun); sparks.count = u.sparkCount; sparks.angle = u.sparkAngle; sparks.arc = u.sparkArc; sparks.speedMax = u.sparkSpeedMax;
-            Fx.Emit(FxLayer.Impact, c, sparks);
+            // the star: the shield lands on his card (drawn by Build), dust along the floor, a heavy shake
+            Dust(s);
+            s.S.Shake(3, Vector2.down);
+            s.S.Punch(s.Card, 0.5f);
             s.fx.CardGlow(s.slot, u.cardGlow);
-            // the guard passive: a faint brass outline on the neighbours, nothing more
-            for (int d = -1; d <= 1; d += 2)
-                if (KindsBKit.Standing(s.G, s.slot + d)) s.Own(KindsBKit.CardFrame(s.slot + d, u.brass, u.frameLife, u.frameIntensity, u.frameThick, 0.08f));
         }
 
         public override float ResultShotDelay => 0.15f;
