@@ -460,7 +460,8 @@ namespace Heroes.Presentation
         public void Teamup(GameEvent e)
         {
             int n = e.Int("n"); bool fin = e.Bool("finisher");
-            fx.Numbers.Stamp(fin ? "TEAM-UP FINISHER" : "TEAM-UP x" + n, new Vector2(540, 1300), new Color(1f, 0.9f, 0.55f), fin ? 84 : 64, 1.0f);
+            // just under the boss (about y 1640), so the stamp stays off the board; HeroesFx adds the flash and member rings
+            fx.Numbers.Stamp(fin ? "TEAM-UP FINISHER" : "TEAM-UP x" + n, new Vector2(540, fx.BossCentre.y - 295), new Color(1f, 0.9f, 0.55f), fin ? 84 : 64, 1.0f);
             if (fin) { Fx.Ring(FxLayer.Impact, fx.BossCentre, Color.white, 60, 520, 0.45f, 3f); S.Shake(4); S.PostPulse(0.8f); }
         }
 
