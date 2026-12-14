@@ -7,7 +7,7 @@ namespace Heroes.Presentation
 {
     /// <summary>
     /// Damage, heal and status numbers. Small boss hits stack in a column beside the boss (at most 6 on screen) instead of
-    /// piling up, a running total sits under the boss, and big hits get a large centred number with a pop
+    /// piling up, a running total sits under the boss line on the right, the chain counter sits at the board's top right corner, and big hits get a large centred number with a pop
     /// (160% to 100% in 0.1 s, hold, then rise and fade).
     /// </summary>
     public sealed class DamageNumbers
@@ -36,21 +36,22 @@ namespace Heroes.Presentation
         public void Reset() { stack.Clear(); total = null; totalSum = 0; }
 
         /// <summary>A plain text item that pops in, holds and rises out. Returns the item; the text is item.data.</summary>
-        public FxItem Pop(string text, Vector2 at, Color col, float size, float life = 0.9f, float rise = 120, float popFrom = 1.6f, FxLayer layer = FxLayer.Numbers, float delay = 0, Color? outline = null)
+        public FxItem Pop(string text, Vector2 at, Color col, float size, float life = 0.9f, float rise = 120, float popFrom = 1.6f, FxLayer layer = FxLayer.Numbers, float delay = 0, Color? outline = null, float outlineW = 0.22f, bool finisher = false)
         {
             if (S == null) return null;
             var it = S.Group(layer, at, life, null, delay, true);
             it.rt.sizeDelta = new Vector2(900, size * 1.4f);
             var t = it.go.AddComponent<TextMeshProUGUI>();
-            t.text = text; t.fontSize = size; t.alignment = TextAlignmentOptions.Center; t.color = col; t.fontStyle = FontStyles.Bold;
+            t.text = text; t.fontSize = size; t.alignment = TextAlignmentOptions.Center; t.color = col; t.fontStyle = finisher ? FontStyles.Bold | FontStyles.Italic : FontStyles.Bold;
             t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Overflow;
             var oc = outline ?? new Color(0.05f, 0.03f, 0.06f, 1f);
-            bool lined = Outline(t, 0.22f, oc);
+            bool lined = Outline(t, outlineW, oc), under = false;
             it.data = t;
             float hold = Mathf.Max(0.1f, life - 0.5f);
             it.tick = (x, p) =>
             {
-                if (!lined) lined = Outline(t, 0.22f, oc);
+                if (!lined) lined = Outline(t, outlineW, oc);
+                if (finisher && lined && !under) under = Underlay(t);
                 float a = x.age;
                 float s = a < 0.1f ? Mathf.Lerp(popFrom, 1f, Ease.OutCubic(a / 0.1f)) : 1f;
                 x.rt.localScale = Vector3.one * s;
@@ -61,10 +62,21 @@ namespace Heroes.Presentation
             return it;
         }
 
+        /// <summary>A soft dark halo behind a finisher number so it holds against additive glow and bloom. False until the material exists.</summary>
+        static bool Underlay(TextMeshProUGUI t)
+        {
+            var m = t.fontMaterial; if (m == null || !m.HasProperty(ShaderUtilities.ID_UnderlayColor)) return true;
+            m.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+            m.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0.03f, 0.01f, 0.03f, 0.6f));
+            m.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f); m.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, 0f);
+            m.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.4f); m.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.4f);
+            return true;
+        }
+
         /// <summary>Boss damage: big hits centred and large, small hits stacked beside the boss.</summary>
         public void BossHit(double d, int c, bool big, Vector2 at)
         {
-            var col = Color.Lerp(HeroesPalette.Glow(c), Color.white, 0.35f);
+            var col = HeroesPalette.Core(c);   // the hero's own colour, so the player can see who hit (HTML 3434)
             string s = Mathf.RoundToInt((float)d).ToString();
             AddTotal(d);
             // multiplier chip (HTML fxC_mulChip): only hex and an open break are known here
@@ -73,7 +85,13 @@ namespace Heroes.Presentation
             if (big)
             {
                 if (chip != null) Pop(chip, fx.BossCentre + new Vector2(0, 175), new Color(1f, 0.89f, 0.48f), 56, 1.1f, 150, 1.5f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
-                var it = Pop(s, fx.BossCentre + new Vector2(0, 40), col, 132, 1.1f, 150, 1.8f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+                // white at the top to the glow colour at the bottom, thick dark edge, italic (HTML fin_num, 3681-3684)
+                var it = Pop(s, fx.BossCentre + new Vector2(0, 40), Color.white, 150, 1.1f, 150, 1.8f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c), 0.28f, true);
+                if (it != null && it.data is TextMeshProUGUI bt)
+                {
+                    var low = HeroesPalette.Glow(c);
+                    bt.enableVertexGradient = true; bt.colorGradient = new VertexGradient(Color.white, Color.white, low, low);
+                }
                 return;
             }
             stack.RemoveAll(x => !x.Alive);
@@ -93,18 +111,19 @@ namespace Heroes.Presentation
             totalSum += d; totalLast = now; totalPop = 0.12f; totalHits++;
             if (totalHits < 2) return;   // one hit needs no total
             if (total == null || !total.Alive) MakeTotal();
-            if (totalText != null) totalText.text = "<size=60%>TOTAL</size>  " + Mathf.RoundToInt((float)totalSum);
+            if (totalText != null) totalText.text = "-" + Mathf.RoundToInt((float)totalSum).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
             total.age = 0;
         }
 
         void MakeTotal()
         {
             if (S == null) return;
-            total = S.Group(FxLayer.Numbers, new Vector2(540, 1745), 2.0f, null, 0, true);
-            total.rt.sizeDelta = new Vector2(700, 80);
+            // under the per-hit stack on the right, clear of the boss line (y 1680) in the centre
+            total = S.Group(FxLayer.Numbers, new Vector2(840, 1795), 2.0f, null, 0, true);
+            total.rt.sizeDelta = new Vector2(420, 80);
             var t = total.go.AddComponent<TextMeshProUGUI>();
-            t.fontSize = 54; t.alignment = TextAlignmentOptions.Center; t.color = new Color(1f, 0.93f, 0.7f); t.fontStyle = FontStyles.Bold;
-            t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; Outline(t, 0.2f, new Color(0.1f, 0.05f, 0.02f));
+            t.fontSize = 50; t.alignment = TextAlignmentOptions.Center; t.color = new Color(1f, 0.851f, 0.851f); t.fontStyle = FontStyles.Bold;
+            t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; Outline(t, 0.2f, new Color(0.165f, 0.039f, 0.071f));
             totalText = t;
             total.tick = (x, p) =>
             {
@@ -133,7 +152,12 @@ namespace Heroes.Presentation
 
         public void Chain(int n)
         {
-            Pop("CHAIN x" + n, new Vector2(540, 1655), new Color(1f, 0.88f, 0.45f), 54 + 6 * Mathf.Min(n, 6), 0.8f, 40, 1.7f);
+            // top right corner of the board, right aligned, sized and coloured by chain level (HTML 3258-3262)
+            int lv = Mathf.Clamp(n, 0, 5);
+            float[] px = { 44, 44, 44, 55, 66, 78 };
+            Color[] cols = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };
+            var it = Pop("CHAIN x" + n, new Vector2(1030, 1640), cols[lv], px[lv], 0.8f, 40, 1.7f);
+            if (it != null && it.data is TextMeshProUGUI t) { t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f); }
         }
 
         /// <summary>A big word stamped over a point: 140% to 100%, held, then faded (mega names, BROKEN).</summary>
