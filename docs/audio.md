@@ -100,10 +100,15 @@ Four settings in `HeroesSettings`, read through `SettingsStore.I` every frame, s
 | `musicvolume` | 4 (0 to 10) | Below the sound volume, so music stays in the background. |
 
 They are in the Lab group. The short Settings panel is pinned to the user's six picks and holds at most seven rows, so
-they cannot go there without a decision from the user. In the Lab panel, `LabPanel.SectionOf` files the two toggles
-under "Rules switches" and the two volumes under "Other"; a "Sound" heading there would read better (Screens owner).
+they cannot go there without a decision from the user. The Lab panel files all four under their own "Sound" heading
+(`LabPanel.SectionOf`). The pause panel also has a Sound on or off row, next to the gate and fast effects rows.
 
 ## Music
+
+The music follows the screen. Any menu screen except pause plays `Menu` (`HeroesApp.ShowOnly`), so leaving a fight by
+Change team or Restart to menu switches at once. A real fight starts `Fight` (`FightHostAdapter.StartFight`). The Lab's
+stand-in fight never does: while it runs, `HeroesApp.Update` keeps asking for `Menu`, even when a boss preview asks for
+the mega loop.
 
 Three loops, each one slow pad progression with a soft bass under it, written so the end flows into the start (notes,
 filter and echo all wrap round):
@@ -111,3 +116,37 @@ filter and echo all wrap round):
 - `Fight`: 32 s, A minor (Am F C G Am F Dm E), sparse bells.
 - `Menu`: 32 s, calmer (Cmaj7 Am7 Fmaj7 G6), fewer bells.
 - `Mega`: 16 s, low D minor with a 2 Hz pulse, for a mega charge.
+
+## Test and soak members of HeroesAudio
+
+- `Requested` and `RequestedCount(SoundId)`: calls per id since the last reset, counted before any limit, setting or
+  pause drops them and even with no director. `ResetCounters()` clears them and the peaks.
+- `PeakVoices`, `PeakSame`, `VoiceLimit`: most voices at once, most copies of one id at once, and the pool size.
+- `AllowInBatchmode`: a test sets it so the director runs in batchmode. Off in the game.
+- `IsBackLabel(string)`: true for a button label starting Close, Back, Resume or Cancel, which gets `UiBack` instead of
+  `UiClick` (used by `UiKit.Button`).
+- `WinAfterDeath` (0.6 s): the gap between the boss death sound and the win fanfare.
+- `WantedMusic`: the loop last asked for, whether or not Music is on.
+
+`AudioSoak` (PlayMode category) plays one bot fight with these on. It holds the boss above 60 percent hp until a hero
+was hurt or blocked, so the boss always strikes, then checks that match, cast, boss hit, hero hurt or shield block and
+UI sounds were all asked for.
+
+## How to judge it by ear
+
+Turn Sound on and Music on in the Lab panel (Sound heading), then play one fight with headphones.
+
+- Menu: calm pad music. Click a few buttons; clicks should be short and soft, Close or Back a little lower.
+- Start a fight: the music changes to the darker fight loop, with no gap or pop.
+- Swaps tick, gems land with a soft patter that does not turn into a roar. A cascade should climb the scale, one
+  step per chain, never harsh.
+- A 4 or 5 match should sound bigger than a 3 match, and a special gem should sound different when made and when it goes off.
+- Each of the five elements has its own cast voice. Check that none is much louder than the others.
+- Boss strikes: light, normal and heavy should differ in weight. Telegraph ticks rise in pitch as the strike nears.
+  Shield hits sound different from a hero taking damage.
+- Mega: a warning, the mega loop under it, then a heavy impact, then back to the fight loop.
+- Big moments (boss break, boss death, win, loss) should dip the music for a moment and then bring it back.
+- Win: the boss dies, the fanfare follows a beat later, then the menu music. Results stars chime one per star, each higher.
+- Pause: fight sounds stop and the music drops. Change team from pause switches to the menu music.
+- Lab preview of a cutscene or boss attack: the music stays on the menu loop.
+- Nothing should clip, crackle or pile up into a loud wall during a long cascade.

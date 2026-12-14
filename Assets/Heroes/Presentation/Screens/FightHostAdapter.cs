@@ -76,6 +76,7 @@ namespace Heroes.Presentation
             standIn = false; pendingPreview = null; previewed = false;
             game.SwapGate = null; game.FireGate = null;   // a new fight starts with no tutorial limits; the tutorial sets its own
             game.StartWith(o);
+            Heroes.Presentation.Audio.HeroesAudio.PlayMusic(Heroes.Presentation.Audio.MusicId.Fight);
             raised = false; watched = game.Game;
             game.Paused = paused;
         }

@@ -100,7 +100,9 @@ namespace Heroes.Tests.PlayMode
                 if (hg.Busy || BossStage.InFlight != null || !Rules.BoardFree(g)) continue;
                 if (g.made > MaxMoves) Assert.Fail("the fight did not end after " + MaxMoves + " moves");
                 if (g.made >= 2 && TopUp(g)) continue;
-                if (!shrunk && g.made >= 8 && AllFired(g)) { g.boss.Hp = System.Math.Min(g.boss.Hp, 40); shrunk = true; }
+                // the boss has to strike before it dies, or the hurt sounds are never asked for: keep it above 60% until a hero was hurt or blocked
+                if (!Struck() && g.boss.Hp < g.boss.Max * 0.6) g.boss.Hp = g.boss.Max * 0.6;
+                if (!shrunk && g.made >= 8 && AllFired(g) && Struck()) { g.boss.Hp = System.Math.Min(g.boss.Hp, 40); shrunk = true; }
                 if (g.stash != null && Rules.CanSwap(g)) { for (int k = 0; k < g.gems.Length; k++) if (Rules.PlaceStash(g, k)) break; continue; }
                 if (!Rules.CanSwap(g)) continue;
                 if (Move(hg, g, rnd)) stuck = 0;
@@ -115,6 +117,7 @@ namespace Heroes.Tests.PlayMode
             Assert.Greater(HeroesAudio.RequestedCount(SoundId.Match), 0, "no match sound was asked for. " + counts);
             Assert.Greater(casts, 0, "no cast sound was asked for. " + counts);
             Assert.Greater(hits, 0, "no boss hit sound was asked for. " + counts);
+            Assert.Greater(HeroesAudio.RequestedCount(SoundId.HeroHurt) + HeroesAudio.RequestedCount(SoundId.ShieldBlock), 0, "no hero hurt or shield block sound was asked for. " + counts);
             Assert.Greater(HeroesAudio.RequestedCount(SoundId.UiClick), 0, "no UI click was asked for. " + counts);
             Assert.Greater(HeroesAudio.RequestedCount(SoundId.UiBack), 0, "no UI back was asked for. " + counts);
             Assert.IsEmpty(problems, "errors while the sound ran:\n" + string.Join("\n", problems));
@@ -124,6 +127,8 @@ namespace Heroes.Tests.PlayMode
             Assert.LessOrEqual(HeroesAudio.PeakSame, Mathf.Max(1, Mathf.Max(tk.maxSame, tk.maxSameMatch)), "more copies of one sound at once than the limit");
             Debug.Log("[AudioSoak] ok: " + (g.won ? "won" : "lost") + " in " + g.made + " moves, " + frames + " frames, peak voices " + HeroesAudio.PeakVoices + " of " + HeroesAudio.VoiceLimit + ", peak copies " + HeroesAudio.PeakSame + ". " + counts);
         }
+
+        static bool Struck() => HeroesAudio.RequestedCount(SoundId.HeroHurt) + HeroesAudio.RequestedCount(SoundId.ShieldBlock) > 0;
 
         /// <summary>UiKit.Button through reflection: its optional alignment parameter is a TextMeshPro type this test assembly does not reference.</summary>
         static UiButton MakeButton(Transform parent, string label)
