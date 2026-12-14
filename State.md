@@ -43,17 +43,16 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   17 ability cutscenes, the boss stage and the painted placement and landmarks of all four bosses. Defaults equal the old
   code values. `TuningTests` checks every class. Steps are in `docs/designer-guide.md`, "Layout and timing".
 - **Verify after migrate**: EditMode 38/38 (`_run/p8-migrate-edit.xml`), PlayMode 87/87 (`_run/p8-migrate-play.xml`).
+  The lead judged the side by side sheets (`_run/p8/migrate-sheets/`): no change came from migrate, only shake, a one
+  frame impact flash landing a frame apart, and random boards. Tuning assets and metas committed (c4db508). Reset to
+  code defaults now has a test (dd41bbd), EditMode 39/39.
 - **Docs**: README.md, AGENTS.md, this file, `docs/designer-guide.md` (final for part 8).
 
 ## Open
 
-- **Screenshot diff after migrate** (`_run/p8/migrate-diff.md`): 553 shots compared, 62 changed. Three shots that are
-  stable run to run changed slightly: `menu-1-boss-select`, `menu-2-team-pick` and `menu-2b-team-pick-inspect` (about
-  0.15% of pixels, max difference 41 of 255). `menu-6-pause` (0.76%) and `menu-7-boss-info` (2.35%) changed too but are
-  not on the stable list. The other 54 are effect shots that differ between runs anyway. Side by side sheets wait for the
-  lead's eye in `_run/p8/migrate-sheets/`. Until judged, a tuning default may not equal the old value on those menus.
-- **Uncommitted**: the 34 tuning assets in `Resources/Tuning/` and the `.meta` files of the tuning classes wait for the
-  lead to commit them by path.
+- **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
+  board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
+  every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
 - **Hero busts**: 11 of 17 heroes have no bust (they show an initial). The user (14 Dec) wants the art we have for now;
   prompts and steps are in `docs/hero-art-chatgpt-messages.md` and the designer guide.
 - **Still in code**: the menu screens' own layout beyond `UiTheme` and `UiKitTuning`, the fight flow and input files,
@@ -72,5 +71,5 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Next
 
-The lead judges the migrate diff and commits the tuning assets. Then part 9 (`docs/part9-plan.md`): signature hero
+Part 8 is done. Next is part 9 (`docs/part9-plan.md`): signature hero
 effects, boss attacks you can read, and juice. It runs on the user's go.
