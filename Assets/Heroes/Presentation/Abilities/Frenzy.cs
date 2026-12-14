@@ -93,7 +93,7 @@ namespace Heroes.Presentation.Abilities
                 }, 0, true));
             }
             // the faint dial ring under the beads: soft gold, never past ringSoftAlpha, so it is light and not a white circle
-            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), BoardC, Vector2.one * ClockR * u.dialScale, Fx.Hdr(Soft, 0), FxMat.Add(1.2f), 9f, (it, p) =>
+            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), BoardC, Vector2.one * ClockR * u.dialScale, Fx.Hdr(Soft, 0), FxMat.Add(1f), 9f, (it, p) =>
             {
                 float on = s.Win(0.62f, 0.8f) * (1 - s.Win(1.12f, 1.3f));
                 float flare = s.impacted ? 1 - Ease.OutCubic(Mathf.Clamp01(s.SinceImpact / 0.3f)) : 0;
@@ -111,7 +111,7 @@ namespace Heroes.Presentation.Abilities
             Fx.ImpactFrame(u.goldFill, at, Pale, s.BossTargets, 1, false, 0.6f, kit: true);
             s.S.Shake(u.impactShake, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.6f);
             // the ring on the boss is soft gold at ringSoftAlpha (it was a pale 840 px circle that read as white)
-            Fx.Ring(FxLayer.Impact, at, Fx.Hdr(u.softGold, u.ringSoftAlpha), u.impactRingFrom, u.impactRingTo, 0.35f, 1.2f, true);
+            Fx.Ring(FxLayer.Impact, at, Fx.Hdr(u.softGold, u.ringSoftAlpha), u.impactRingFrom, u.impactRingTo, 0.35f, 1f, true);
             Fx.Glow(FxLayer.Impact, at, Gold, u.impactGlowSize, 0.3f, 2.5f);
             var targets = s.BossTargets;
             if (targets != null)
@@ -134,8 +134,8 @@ namespace Heroes.Presentation.Abilities
                 it.rt.localRotation = Quaternion.Euler(0, 0, 90 - 360 * (1 - sweep));
                 it.img.color = Fx.Hdr(HandCol, 1 - Ease.InQuad(Ease.Win(p, 0.5f, 1)));
             }, 0, true));
-            Fx.Glow(FxLayer.Impact, BoardC, Fx.Hdr(u.softGold, u.handGlowAlpha), u.handGlowSize, 0.3f, 1.4f);
-            Fx.Ring(FxLayer.Impact, BoardC, Fx.Hdr(u.softGold, u.ringSoftAlpha), ClockR * u.handRingFrom, ClockR * u.handRingTo, 0.35f, 1.2f, true);
+            Fx.Glow(FxLayer.Impact, BoardC, Fx.Hdr(u.softGold, u.handGlowAlpha), u.handGlowSize, 0.3f, 1f);
+            Fx.Ring(FxLayer.Impact, BoardC, Fx.Hdr(u.softGold, u.ringSoftAlpha), ClockR * u.handRingFrom, ClockR * u.handRingTo, 0.35f, 1f, true);
 
             // the signature: her painted clock stops over the board, the gems glint, and the Rush rim takes the board edge
             FrenzySig.Plate(s);

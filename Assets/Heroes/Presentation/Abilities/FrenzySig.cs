@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.VFX;
 using UnityEngine;
+using UnityEngine.Sprites;
 using UnityEngine.UI;
 
 namespace Heroes.Presentation.Abilities
@@ -114,7 +115,9 @@ namespace Heroes.Presentation.Abilities
             var g = s.Own(S.Group(FxLayer.Impact, Vector2.zero, travel + fadeT, null, delay, true));
             Anchor(g.rt);
             var body = NewStrip(g.rt, FxMat.Alpha(u.sweepBright), n);
-            var core = NewStrip(g.rt, FxMat.Add(u.sweepCoreBright), n);
+            // the core is alpha blended too: added over a body whose red is already full it only adds green and blue,
+            // which drew a pale lemon stripe
+            var core = NewStrip(g.rt, FxMat.Alpha(u.sweepCoreBright), n);
             g.tick = (it, p) =>
             {
                 float a = it.age;
@@ -207,7 +210,7 @@ namespace Heroes.Presentation.Abilities
                     it.rt.localRotation = Quaternion.Euler(0, 0, 45 * p + spin);
                     it.img.color = Fx.Hdr(Color.Lerp(pale, gold, p), peak * k);
                 }, d, true);
-                s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * size * 1.2f, Fx.Hdr(gold, 0), FxMat.Add(1.2f), life * 1.3f, (it, p) =>
+                s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * size * 1.2f, Fx.Hdr(gold, 0), FxMat.Add(1f), life * 1.3f, (it, p) =>
                     it.img.color = Fx.Hdr(gold, 0.3f * peak * Ease.Bump(p, 0.2f)), d, true);
             }
         }
@@ -256,11 +259,11 @@ namespace Heroes.Presentation.Abilities
                 for (int i = 0; i < 5; i++) { track[i] = Part(item.rt, null, Vector2.zero, Vector2.zero, u.rimTrackColour, null); track[i].rectTransform.pivot = new Vector2(0, 0.5f); }
                 for (int i = 0; i < 5; i++)
                 {
-                    glow[i] = Part(item.rt, null, Vector2.zero, Vector2.zero, Fx.Hdr(u.sunGold, 0), FxMat.Add(1.2f));
+                    glow[i] = Part(item.rt, null, Vector2.zero, Vector2.zero, Fx.Hdr(u.sunGold, 0), FxMat.Add(1f));
                     glow[i].sprite = ProfileSprite(); glow[i].rectTransform.pivot = new Vector2(0, 0.5f);
                 }
                 halo = new Image[u.rimHaloAlpha > 0 ? Mathf.Max(4, u.rimHaloDots) : 0];
-                for (int i = 0; i < halo.Length; i++) halo[i] = Part(item.rt, FxShape.Glow, Vector2.zero, Vector2.one * u.rimHaloSize, Fx.Hdr(u.sunGold, 0), FxMat.Add(1.4f));
+                for (int i = 0; i < halo.Length; i++) halo[i] = Part(item.rt, FxShape.Glow, Vector2.zero, Vector2.one * u.rimHaloSize, Fx.Hdr(u.sunGold, 0), FxMat.Add(1f));
                 // the lit line is alpha blended at a brightness near 1, so #FFC23A and #FF6A3D land as themselves
                 for (int i = 0; i < 5; i++) { lit[i] = Part(item.rt, null, Vector2.zero, Vector2.zero, Fx.Hdr(u.sunGold, 0), FxMat.Alpha(u.rimBright)); lit[i].rectTransform.pivot = new Vector2(0, 0.5f); }
                 ticks = new Image[Mathf.Max(1, u.rimTicks)]; tickOn = new bool[ticks.Length];
@@ -340,8 +343,9 @@ namespace Heroes.Presentation.Abilities
                     thick = u.rimLine * (1.8f - 0.8f * k);
                     if (k >= 1) { Kill(); return; }
                 }
-                float gw = Mathf.Max(u.rimGlowWidth, thick * 2);
-                float glowA = Mathf.Clamp01(u.rimGlowAlpha * alpha * (1 + 0.5f * flare));
+                // the glow is wider than the line by rimGlowWidth, so its soft edges show past the opaque line
+                float gw = thick + u.rimGlowWidth;
+                float glowA = Mathf.Clamp01(u.rimGlowAlpha * (1 + 0.5f * flare)) * (ending ? alpha : 1);
                 var c = u.boardCentre;
                 float P = 8 * half;
                 // the five straight runs clockwise from twelve: top right half, right, bottom, left, top left half
@@ -382,8 +386,8 @@ namespace Heroes.Presentation.Abilities
                     if (tickOn[i] && !on && age > u.rimDrawIn && !ending)
                     {
                         // the hour mark goes out with a small pop: the clock ticking off
-                        Fx.Glow(FxLayer.BoardFx, pos, col, u.rimTickSize * 2.4f, 0.3f, 1.6f);
-                        Fx.Ring(FxLayer.BoardFx, pos, col, 8, u.rimTickSize, 0.3f, 1.4f);
+                        Fx.Glow(FxLayer.BoardFx, pos, col, u.rimTickSize * 2.4f, 0.3f, 1f);
+                        Fx.Ring(FxLayer.BoardFx, pos, col, 8, u.rimTickSize, 0.3f, 1f);
                     }
                     tickOn[i] = on;
                     var tr = ticks[i].rectTransform; tr.anchoredPosition = pos;
@@ -407,7 +411,7 @@ namespace Heroes.Presentation.Abilities
                 // the end beat: the whole rim flares gold, opens out and fades; a gold ring and a soft glow leave the
                 // board; each corner throws a fan of gold rays and a few glints, and her card gets a gold frame
                 Fx.Ring(FxLayer.BoardFx, c, Fx.Hdr(u.sunGold, u.endRingAlpha), u.endRingFrom, u.endRingTo, 0.45f, u.endRingBright, true);
-                Fx.Glow(FxLayer.BoardFx, c, u.amber, u.endGlowSize, 0.35f, 1.6f, 0, 0.1f);
+                Fx.Glow(FxLayer.BoardFx, c, Fx.Hdr(u.amber, 0.35f), u.endGlowSize, 0.35f, 1f, 0, 0.1f);
                 float h = u.rimHalf;
                 foreach (var d in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, -1), new Vector2(-1, 1) })
                 {
@@ -513,8 +517,8 @@ namespace Heroes.Presentation.Abilities
             {
                 vh.Clear();
                 if (sp == null || mask == null) return;
-                var uvs = sp.uv; Vector2 lo = new Vector2(1, 1), hi = Vector2.zero;
-                foreach (var q in uvs) { lo = Vector2.Min(lo, q); hi = Vector2.Max(hi, q); }
+                // the sprite's outer UV rect (what Image uses), not its mesh bounds, so a tight mesh does not stretch the art
+                var o = DataUtility.GetOuterUV(sp); Vector2 lo = new Vector2(o.x, o.y), hi = new Vector2(o.z, o.w);
                 var r = rectTransform.rect; var tint = color;
                 for (int y = 0; y <= N; y++)
                     for (int x = 0; x <= N; x++)
@@ -584,7 +588,8 @@ namespace Heroes.Presentation.Abilities
                     px[y * W + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255 * Mathf.Clamp01(Mathf.Max(c, g))));
                 }
             tex.SetPixels32(px); tex.Apply(false, true);
-            moteMat = new Material(FxMat.Add(bright)) { name = "frenzy_mote", mainTexture = tex };
+            // alpha blended: additive gold over a gem went white
+            moteMat = new Material(FxMat.Alpha(bright)) { name = "frenzy_mote", mainTexture = tex };
             moteMatKey = key;
             return moteMat;
         }
