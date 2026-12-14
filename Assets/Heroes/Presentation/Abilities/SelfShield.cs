@@ -8,17 +8,15 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// selfshield (Orrin Stonevow, Bulwark). Storyboard section 6, FAST column: a dusty sun haze gathers on his own card
     /// while sandstone grit drifts in. Part 10 payoff (SelfShieldSig): at the release his tower shield appears high over
-    /// his card and drops, landing on the hit; it slams down in front of his card (squash, rim flaring white-gold, the
-    /// amber cracks pulsing once), his card shakes, a dust ring spreads at the shield's foot, dust rolls out along the
-    /// floor both ways and four sandstone slabs with broken tops rise round it, inner pair first, tucked behind the
-    /// shield and kept within 40 px of his card's sides. A short gold arc, the guard link, grows across the gap under the
-    /// card tops from his card to each standing neighbour he protects (only while his guard passive holds, above 30%
-    /// health), with a clasp at its top and a chevron at the neighbour's end. After the slam the shield dims to 0.35 so
-    /// his portrait shows through; as the letterbox leaves, the wall settles to just above his card bottom (canvas y 92)
-    /// with the shield top under the HUD shield label (y 310), then everything fades as the shot ends and the HUD shield
-    /// outline carries the state on. The boss takes a gold-fill shield bash with sandstone chips. Everything is kept
-    /// under his HP bar and off the names; nothing additive goes above alpha 0.6. The painted -char shield, when the hero
-    /// has one, is an extra layer on the code shield.
+    /// the board and drops, landing on the hit on the card tops (canvas y slamFloor, nothing covered); it squashes, the
+    /// rim flares white-gold, the amber cracks pulse once, his card shakes, a dust ring spreads at the foot and four
+    /// sandstone slabs rise round it, inner pair first. While his guard passive holds (above 30% health) a stone wing
+    /// grows from the shield's shoulder to a gold dome on each standing neighbour's card top, and a boss shard falls on
+    /// each dome, glances off and runs along the wing into the shield, which is knocked aside and cracks again. Then the
+    /// slabs sink, the shield dims, shrinks and slides into the HUD shield label, and everything fades; the HUD outline
+    /// carries the state on. The boss takes a gold-fill shield bash with sandstone chips. Nothing sits over the names
+    /// before 1.14 (all at y 560 and above) and the settling shield stays under his HP bar. The painted -char shield, when
+    /// the hero has one, is an extra layer on the code shield.
     /// </summary>
     public sealed class SelfShield : AbilityFx
     {
@@ -80,10 +78,17 @@ namespace Heroes.Presentation.Abilities
             float cx = s.Card.x;
             // the painted plate is read here, not in Begin, so a test can take it away before the payoff is built
             var charPlate = s.art != null ? s.art.@char : null;
+            // the wings first (play px group), so the shield and slabs draw over their feet
+            var wg = s.Own(s.S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true));
+            SiphonSig.Anchor(wg.rt);
             var grp = s.Own(s.S.Group(FxLayer.Impact, new Vector2(cx, 0), 9f, null, 0, true));
+            // the shards draw over the shield (play px group)
+            var sg = s.Own(s.S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true));
+            SiphonSig.Anchor(sg.rt);
 
-            // guard links first, so the slabs and shield draw over their ends if they ever meet
-            var links = new List<SelfShieldSig.Link>();
+            var wings = new List<SelfShieldSig.Wing>();
+            var hits = new List<(SelfShieldSig.Redirect r, int side, bool done)>();
+            var shieldCentre = new Vector2(cx, u.slamFloor + u.shardTarget);
             // the guard passive holds above 30% health (Rules.cs, guard)
             bool guard = s.hero != null && s.hero.Passive == "guard" && s.hero.Hp > 0 && s.hero.Hp > s.hero.Max * 0.3;
             if (guard)
@@ -91,10 +96,12 @@ namespace Heroes.Presentation.Abilities
                 {
                     int n = s.slot + d;
                     if (!KindsBKit.Standing(s.G, n)) continue;
-                    float nx = HeroesFx.Card(n).x - cx;
-                    var a = new Vector2(d * u.linkInset, u.linkY);
-                    var b = new Vector2(nx - d * u.linkInset, u.linkY);
-                    links.Add(SelfShieldSig.Link.Build(grp.rt, a, b, u.linkRise, u));
+                    float nx = HeroesFx.Card(n).x;
+                    var a = new Vector2(cx + d * u.wingShoulder.x, u.slamFloor + u.wingShoulder.y);
+                    var b = new Vector2(nx, u.slamFloor + u.wingEnd);
+                    var wing = SelfShieldSig.Wing.Build(wg.rt, grp.rt, a, b, cx, u);
+                    wings.Add(wing);
+                    hits.Add((new SelfShieldSig.Redirect(sg.rt, new Vector2(nx, u.shardTop), wing.Mid, shieldCentre, u.redirectAt, u), d, false));
                 }
 
             // slabs: the inner pair first (tucked behind the shield), the outer pair over them; each steps down outward
@@ -108,7 +115,7 @@ namespace Heroes.Presentation.Abilities
                     slabs.Add((sl, side * (inner ? u.innerX : u.outerX), inner ? u.innerRise : u.outerRise, side * (inner ? u.innerTilt : u.outerTilt), size.y));
                 }
             var shield = SelfShieldSig.Shield.Build(grp.rt, charPlate, u);
-            var shadow = KindsBKit.Child(grp.rt, FxShape.Glow, new Vector2(0, u.dustY), new Vector2(u.shieldSize.x * u.shadowWidth, u.shadowHeight), new Color(0, 0, 0, 0), FxMat.Alpha());
+            var shadow = KindsBKit.Child(grp.rt, FxShape.Glow, new Vector2(0, u.slamFloor), new Vector2(u.shieldSize.x * u.shadowWidth, u.shadowHeight), new Color(0, 0, 0, 0), FxMat.Alpha());
             shadow.transform.SetSiblingIndex(0);
             // the dust ring at the shield's foot, over everything else in the group (dust kicked up in front of the foot)
             var ring = KindsBKit.Child(grp.rt, FxShape.Ring, new Vector2(0, u.floorY), u.ringFrom, new Color(0, 0, 0, 0), FxMat.Alpha());
@@ -132,9 +139,8 @@ namespace Heroes.Presentation.Abilities
             grp.tick = (it, p) =>
             {
                 float t = s.t;
-                // the floor: the bottom letterbox edge at 120 px, then down to settleFloor as the bars leave, so the wall
-                // stays inside his card and the shield top stays under the HUD shield label
-                float ground = Mathf.Lerp(u.floorY, u.settleFloor, Ease.InOutSine(Ease.Win(t, u.settle.x, u.settle.y)));
+                // the floor: the card tops (slamFloor) until 1.12, then down to settleFloor over the settle window
+                float ground = Mathf.Lerp(u.slamFloor, u.settleFloor, Ease.InOutSine(Ease.Win(t, u.settle.x, u.settle.y)));
                 float fade = 1 - Ease.InQuad(Ease.Win(t, u.fade.x, u.fade.y));
 
                 // shield: falls from fallStart, accelerating into the card on the hit, then squashes and settles; after
@@ -143,27 +149,43 @@ namespace Heroes.Presentation.Abilities
                 bool shown = t >= u.fallStart;
                 float since = t - 0.9f;
                 float squash = since >= 0 ? 1 - u.squash * (1 - Ease.OutCubic(Mathf.Clamp01(since / u.squashTime))) : 1;
-                float y = ground + u.shieldLift + u.shieldFall * (1 - kf);
-                shield.root.anchoredPosition = new Vector2(0, y);
-                shield.root.localScale = new Vector3(2 - squash, squash, 1);
+                // after the slam it shrinks about its foot and slides so its middle reaches the HUD shield label
+                float go = Ease.InOutSine(Ease.Win(t, u.shieldDimTime.x, u.shieldDimTime.y));
+                float shrink = Mathf.Lerp(1, u.settleScale, go);
+                float footSlam = u.slamFloor + u.shieldLift;
+                float footEnd = u.settleFloor + u.settleSlide - u.settleScale * u.shieldSize.y * 0.5f;
+                float y = Mathf.Lerp(footSlam, footEnd, go) + u.shieldFall * (1 - kf);
+                // each redirected shard knocks it toward the far side, once, and cracks it again
+                float knockX = 0, extra = 0;
+                foreach (var (r, side, _) in hits)
+                {
+                    knockX -= side * u.knock * SelfShieldSig.Pulse(t, r.ArriveAt, u.knockTime);
+                    extra += u.crackSlamPulse * SelfShieldSig.Pulse(t, r.ArriveAt, u.crackPulseTime);
+                }
+                shield.root.anchoredPosition = new Vector2(knockX, y);
+                shield.root.localScale = new Vector3((2 - squash) * shrink, squash * shrink, 1);
                 float flare = since >= 0 ? 1 - Ease.OutCubic(Mathf.Clamp01(since / u.flareTime)) : 0;
                 // the cracks: warming through the fall, then one pulse at the slam, then a steady glow
-                float glow = since >= 0 ? u.crackGlowRest + u.crackSlamPulse * SelfShieldSig.Pulse(t, 0.9f, u.crackPulseTime) : u.crackGlowFalling * kf;
-                float dim = Mathf.Lerp(1, u.shieldDim, Ease.InOutSine(Ease.Win(t, u.shieldDimTime.x, u.shieldDimTime.y)));
+                float glow = since >= 0 ? u.crackGlowRest + u.crackSlamPulse * SelfShieldSig.Pulse(t, 0.9f, u.crackPulseTime) + extra : u.crackGlowFalling * kf;
+                float dim = Mathf.Lerp(1, u.shieldDim, go);
                 shield.Set(shown ? fade * dim : 0, flare, glow);
                 shadow.color = new Color(0, 0, 0, shown && since < 0 ? u.shadowAlpha * kf : 0);
                 shadow.rectTransform.sizeDelta = new Vector2(u.shieldSize.x * u.shadowWidth * (0.5f + 0.5f * kf), u.shadowHeight);
+                shadow.rectTransform.anchoredPosition = new Vector2(0, ground + u.shadowHeight * 0.5f);
 
-                // slabs rise out of the floor with a small overshoot; their cracks pulse once with the shield's at the slam
+                // slabs grow up from their foot on the card tops with a small overshoot (so none dips below the floor and
+                // over the text), their cracks pulse once with the shield's at the slam; from 1.12 they sink back the same way
+                float sink = Ease.InQuad(Ease.Win(t, u.slabSinkTime.x, u.slabSinkTime.y));
                 foreach (var (sl, x, rise, tilt, h) in slabs)
                 {
                     float r = Ease.Win(t, rise.x, rise.y);
-                    float up = Ease.OutBack(r, u.riseBack);
-                    sl.root.anchoredPosition = new Vector2(x, ground - h * (1 - up) - u.slabSink);
+                    float up = Ease.OutBack(r, u.riseBack) * (1 - sink);
+                    sl.root.anchoredPosition = new Vector2(x, u.slamFloor - u.slabSink);
+                    sl.root.localScale = new Vector3(1, Mathf.Max(0.001f, up), 1);
                     sl.root.localRotation = Quaternion.Euler(0, 0, -tilt * r);
                     float slFlare = t >= rise.y ? 1 - Ease.OutCubic(Mathf.Clamp01((t - rise.y) / u.flareTime)) : r;
                     float slGlow = r * (u.crackGlowRest + u.crackSlamPulse * SelfShieldSig.Pulse(t, 0.9f, u.crackPulseTime));
-                    sl.Set(t >= rise.x ? fade : 0, slFlare * 0.7f, slGlow);
+                    sl.Set(t >= rise.x && sink < 1 ? fade : 0, slFlare * 0.7f, slGlow);
                 }
 
                 // the dust ring: from the slam it spreads from ringFrom to ringTo and fades, its bottom edge on the visible
@@ -174,18 +196,29 @@ namespace Heroes.Presentation.Abilities
                 {
                     float bar = Mathf.Lerp(k.letterH, k.letterBottomCards, Ease.InOutSine(Ease.Win(t, 0.9f, 1.0f)));
                     var size = Vector2.Lerp(u.ringFrom, u.ringTo, Ease.OutCubic(rf));
-                    ring.rectTransform.anchoredPosition = new Vector2(0, Mathf.Max(ground, bar) + u.ringLift + size.y * 0.5f);
+                    ring.rectTransform.anchoredPosition = new Vector2(0, (t < 1.12f ? ground : Mathf.Max(ground, bar)) + u.ringLift + size.y * 0.5f);
                     ring.rectTransform.sizeDelta = size;
                     ring.color = new Color(u.ringColour.r, u.ringColour.g, u.ringColour.b, u.ringAlpha * (1 - Ease.InQuad(rf)));
                 }
                 else ring.color = new Color(0, 0, 0, 0);
 
-                // the guard links: grow from his card, a bead runs along, fade with the rest
-                foreach (var ln in links)
+                // the wings: grow from the shield to each neighbour, a dome lights on its card top as they arrive
+                foreach (var w in wings)
                 {
-                    float g = Ease.OutCubic(Ease.Win(t, u.linkGrow.x, u.linkGrow.y));
-                    float bead = t >= u.linkBeadRun.x && t <= u.linkBeadRun.y ? Ease.Win(t, u.linkBeadRun.x, u.linkBeadRun.y) : -1;
-                    ln.Set(g, fade, bead);
+                    float g = Ease.OutCubic(Ease.Win(t, u.wingGrow.x, u.wingGrow.y));
+                    w.Set(g, fade, Ease.Win(t, u.wingGrow.y - 0.04f, u.wingGrow.y));
+                }
+                // the boss shards: fall, glance off the dome, run along the wing; sparks where they reach the shield
+                for (int i = 0; i < hits.Count; i++)
+                {
+                    var (r, side, done) = hits[i];
+                    r.Set(t, fade);
+                    if (!done && t >= r.ArriveAt)
+                    {
+                        hits[i] = (r, side, true);
+                        var m = Fx.Sparks(u.goldHot, u.goldTrim); m.count = u.shardSparks; m.sizeMin = u.shardSparkSizeMin; m.sizeMax = u.shardSparkSizeMax; m.intensity = 1f; m.additive = false;
+                        Fx.Emit(FxLayer.Impact, shieldCentre, m);
+                    }
                 }
             };
         }

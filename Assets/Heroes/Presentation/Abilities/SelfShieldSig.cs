@@ -545,7 +545,7 @@ namespace Heroes.Presentation.Abilities
             }
 
             /// <summary>An arrow head centred on <paramref name="c"/> pointing along <paramref name="dir"/>, <paramref name="len"/> long and 2 x <paramref name="half"/> wide, notched at the back.</summary>
-            static void Chevron(VertexHelper vh, Vector2 c, Vector2 dir, float len, float half, Color32 col)
+            internal static void Chevron(VertexHelper vh, Vector2 c, Vector2 dir, float len, float half, Color32 col)
             {
                 var n = new Vector2(-dir.y, dir.x);
                 var tip = c + dir * len * 0.55f; var back = c - dir * len * 0.45f; var notch = c - dir * len * 0.1f;
@@ -576,6 +576,174 @@ namespace Heroes.Presentation.Abilities
                 bool show = beadAt >= 0 && beadAt <= 1 && beadAt <= grow;
                 bead.rectTransform.anchoredPosition = At(beadAt);
                 var bc = bead.color; bc.a = show ? a * 0.8f * Mathf.Sin(Mathf.Clamp01(beadAt) * Mathf.PI) : 0; bead.color = bc;
+            }
+        }
+
+        // ------------------------------------------------------------------ the guard wings
+
+        static Sprite halfGlow;
+
+        /// <summary>The upper half of the Glow sprite, pivot at its bottom centre: a half dome that sits on a card top.</summary>
+        static Sprite HalfGlow()
+        {
+            if (halfGlow != null) return halfGlow;
+            var g = FxTex.Get(FxShape.Glow);
+            if (g == null || g.texture == null) return g;
+            var r = g.rect;
+            halfGlow = Sprite.Create(g.texture, new Rect(r.x, r.y + r.height * 0.5f, r.width, r.height * 0.5f), new Vector2(0.5f, 0), Mathf.Max(1f, g.pixelsPerUnit));
+            return halfGlow;
+        }
+
+        /// <summary>Direction to degrees, 0 when the direction is almost zero.</summary>
+        static float Angle(Vector2 d) => d.sqrMagnitude < 1e-6f ? 0 : Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+
+        /// <summary>
+        /// A guard wing: a thick stone arc from the shield's shoulder to above a neighbour's card top, three strips (a wide
+        /// additive light, a dark edge, the sand body), a half dome of gold light on the neighbour's card top and a chevron at
+        /// the arc's end. The strips and the dome are in play px under an anchored group; the chevron is a mesh in the
+        /// shield group's own space (origin at the card centre x). It grows from the shield end.
+        /// </summary>
+        public sealed class Wing
+        {
+            SiphonSig.Strip light, edge, body;
+            Image dome;
+            SelfShieldMesh chev;
+            readonly Vector2[] pts;
+            float relX;
+            bool chevOn;
+            Color lightCol, edgeCol, bodyCol, domeCol, gold, dark;
+            float lightW, edgeW, bodyW, ed, lightA, bodyA, domeA;
+            Vector2 chevSize;
+
+            /// <summary>The wing's middle point (play px).</summary>
+            public Vector2 Mid => pts[pts.Length / 2];
+
+            public static Wing Build(RectTransform abs, RectTransform rel, Vector2 a, Vector2 b, float cardX, SelfShieldTuning u)
+            {
+                int n = Mathf.Max(4, u.wingSamples);
+                var w = new Wing(n) { relX = cardX };
+                // a quadratic arc whose middle sits wingRaise px above the chord's middle (the control is twice that)
+                var ctl = (a + b) * 0.5f + Vector2.up * u.wingRaise * 2;
+                for (int i = 0; i < n; i++)
+                {
+                    float t = (float)i / (n - 1);
+                    w.pts[i] = (1 - t) * (1 - t) * a + 2 * (1 - t) * t * ctl + t * t * b;
+                }
+                w.lightCol = u.wingLightColour; w.edgeCol = u.wingEdgeColour; w.bodyCol = u.wingBodyColour; w.domeCol = u.domeColour;
+                w.gold = u.linkCore; w.dark = u.goldDeep; w.ed = u.linkEdge; w.chevSize = u.linkChevron;
+                w.lightA = u.wingLightAlpha; w.bodyA = u.wingBodyAlpha; w.domeA = u.domeAlpha;
+                w.lightW = u.wingLightWidth; w.edgeW = u.wingEdgeWidth; w.bodyW = u.wingBodyWidth;
+                w.light = SiphonSig.NewStrip(abs, FxMat.Add(1f), n);
+                w.edge = SiphonSig.NewStrip(abs, FxMat.Alpha(), n);
+                w.body = SiphonSig.NewStrip(abs, FxMat.Alpha(), n);
+                w.dome = SiphonSig.Part(abs, HalfGlow(), new Vector2(b.x, u.slamFloor), u.domeSize, new Color(w.domeCol.r, w.domeCol.g, w.domeCol.b, 0), FxMat.Alpha());
+                w.dome.rectTransform.pivot = new Vector2(0.5f, 0);
+                w.dome.rectTransform.anchoredPosition = new Vector2(b.x, u.slamFloor);
+                w.chev = SelfShieldMesh.Make(rel, FxMat.Alpha());
+                var end = b; var dir = b - w.pts[n - 3];
+                dir = dir.sqrMagnitude < 1e-6f ? Vector2.down : dir.normalized;
+                w.chev.build = vh =>
+                {
+                    if (!w.chevOn) return;
+                    var e = end - new Vector2(w.relX, 0);
+                    Link.Chevron(vh, e, dir, w.chevSize.x + w.ed * 2, w.chevSize.y * 0.5f + w.ed * 1.5f, C(w.dark));
+                    Link.Chevron(vh, e, dir, w.chevSize.x, w.chevSize.y * 0.5f, C(w.gold));
+                };
+                return w;
+            }
+
+            Wing(int n) { pts = new Vector2[n]; }
+
+            /// <summary>Grow (0..1 along the arc), alpha share of the wing (the fade), strength of the dome (0..1).</summary>
+            public void Set(float grow, float alpha, float domeAmt)
+            {
+                int n = pts.Length;
+                grow = Mathf.Clamp01(grow);
+                float f = grow * (n - 1);
+                int k = Mathf.Min(Mathf.FloorToInt(f), n - 1);
+                int count = 0;
+                float a = Mathf.Clamp01(alpha);
+                var strips = new[] { light, edge, body };
+                for (int i = 0; i <= k; i++) { AddSample(count, pts[i], a); count++; }
+                if (k < n - 1 && f - k > 1e-4f) { AddSample(count, Vector2.Lerp(pts[k], pts[k + 1], f - k), a); count++; }
+                foreach (var st in strips) { st.count = count < 2 ? 0 : count; st.SetVerticesDirty(); }
+                bool on = grow >= 1 && a > 0;
+                if (on != chevOn) { chevOn = on; chev.SetVerticesDirty(); }
+                chev.color = new Color(1, 1, 1, a);
+                dome.color = new Color(domeCol.r, domeCol.g, domeCol.b, Mathf.Clamp01(domeA * Mathf.Clamp01(domeAmt) * a));
+            }
+
+            void AddSample(int slot, Vector2 p, float a)
+            {
+                light.Set(slot, p, lightW, Fx.Hdr(lightCol, lightA * a));
+                edge.Set(slot, p, edgeW, Fx.Hdr(edgeCol, bodyA * a));
+                body.Set(slot, p, bodyW, Fx.Hdr(bodyCol, bodyA * a));
+            }
+        }
+
+        // ------------------------------------------------------------------ the redirected boss shards
+
+        /// <summary>
+        /// A boss shard that the guard takes: it falls from <c>from</c> straight down to a spot just over the neighbour's
+        /// dome (0.08 s), glances off it and runs along the wing (a quadratic Bezier through <c>via</c>, the wing's middle
+        /// as control) into the shield centre <c>to</c> (0.1 s). Alpha blended body with an additive head. Hidden before
+        /// <c>t0</c> and after it arrives; <see cref="ArriveAt"/> is the arrival time on the cutscene timeline.
+        /// </summary>
+        public sealed class Redirect
+        {
+            readonly Image shard, head;
+            readonly Vector2 from, glance, via, to;
+            readonly float t0, drop, run, alpha, headAlpha, len;
+            readonly Color shardCol, headCol;
+
+            public float ArriveAt => t0 + drop + run;
+
+            public Redirect(RectTransform group, Vector2 from, Vector2 via, Vector2 to, float t0, SelfShieldTuning u)
+            {
+                this.from = from; this.via = via; this.to = to; this.t0 = t0;
+                glance = new Vector2(from.x, u.slamFloor + u.shardLand);
+                drop = Mathf.Max(1e-4f, u.shardDropTime); run = Mathf.Max(1e-4f, u.shardRunTime);
+                shardCol = u.shardColour; headCol = u.shardHeadColour; alpha = u.shardAlpha; headAlpha = u.shardHeadAlpha;
+                len = u.shardSize.x;
+                shard = SiphonSig.Part(group, FxTex.Get(FxShape.Spark), from, u.shardSize, new Color(shardCol.r, shardCol.g, shardCol.b, 0), FxMat.Alpha());
+                head = SiphonSig.Part(group, FxTex.Get(FxShape.Glow), from, Vector2.one * u.shardHeadSize, new Color(headCol.r, headCol.g, headCol.b, 0), FxMat.Add(1f));
+            }
+
+            /// <summary>The position and direction at timeline second <paramref name="t"/> (a shard on its way).</summary>
+            void At(float t, out Vector2 pos, out Vector2 dir)
+            {
+                float since = t - t0;
+                if (since < drop)
+                {
+                    float k = Ease.InQuad(Mathf.Clamp01(since / drop));
+                    pos = Vector2.Lerp(from, glance, k); dir = glance - from;
+                }
+                else
+                {
+                    float k = Ease.InQuad(Mathf.Clamp01((since - drop) / run));
+                    float m = 1 - k;
+                    pos = m * m * glance + 2 * m * k * via + k * k * to;
+                    dir = 2 * m * (via - glance) + 2 * k * (to - via);
+                }
+            }
+
+            public void Set(float t, float fade)
+            {
+                bool live = t >= t0 && t < ArriveAt;
+                if (!live)
+                {
+                    shard.color = new Color(shardCol.r, shardCol.g, shardCol.b, 0);
+                    head.color = new Color(headCol.r, headCol.g, headCol.b, 0);
+                    return;
+                }
+                At(t, out var pos, out var dir);
+                float ang = Angle(dir);
+                var fwd = dir.sqrMagnitude < 1e-6f ? Vector2.down : dir.normalized;
+                shard.rectTransform.anchoredPosition = pos; shard.rectTransform.localRotation = Quaternion.Euler(0, 0, ang);
+                head.rectTransform.anchoredPosition = pos + fwd * len * 0.35f;
+                float a = Mathf.Clamp01(fade);
+                shard.color = new Color(shardCol.r, shardCol.g, shardCol.b, alpha * a);
+                head.color = new Color(headCol.r, headCol.g, headCol.b, headAlpha * a);
             }
         }
 

@@ -8,7 +8,7 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Part 10 review shots: Orrin Stonevow's Bulwark (selfshield) payoff. Orrin (Sun pick 3) is patched onto slot 3,
-    /// guard passive included, so both neighbours (slots 2 and 4) get guard links. Shots are taken
+    /// guard passive included, so both neighbours (slots 2 and 4) get guard wings. Shots are taken
     /// on the cutscene timeline (Shot.t: 0.9 is the hit), so a name means the same moment in the full and the fast
     /// cutscene. Run with -testCategory Part10; PNGs p10_selfshield_* go to _run/fx/.
     /// </summary>
@@ -58,18 +58,16 @@ namespace Heroes.Tests.PlayMode
             yield return Cast(false, false);
             // the shield high over his card, falling, its shadow on the floor and its cracks warming
             yield return At(0.8f, "p10_selfshield_fall");
-            // 0.05 s after the hit: shield landed, rim flared, cracks at the peak of their one slam pulse, his card mid
-            // shake, the dust ring a sixth of the way through its spread (about 340 x 97 px at alpha 0.58, its bottom on
-            // the letterbox top at y 175), dust rolling both ways, the inner slabs most of the way up, the boss in its
-            // gold-fill bash
-            yield return At(0.95f, "p10_selfshield_slam");
-            // the hero frame: all four slabs up round the shield, cracks back at their 0.6 rest glow, both guard links
-            // drawn with their chevrons. Camera zoom about 1.13 here, so the 177 x 212 shield reads about 200 x 240, centred near
-            // shot y 2210
-            yield return At(1.03f, "p10_selfshield_wall");
-            // settled: the floor has sunk to canvas y 92, so the shield spans y 91 to 303 under his HUD shield label
-            // (y 310 to 354) at alpha 0.35, the slabs stand inside his card bottom, the links run at y 532 to 550
-            yield return At(1.17f, "p10_selfshield_settled");
+            // 0.02 s after the hit: the 250 x 300 shield has landed on the card tops (canvas y 575), rim flared, cracks at
+            // the start of their slam pulse, his card shaking, the dust ring starting, the inner slabs coming up
+            yield return At(0.92f, "p10_selfshield_slam");
+            // the hero frame: all four slabs up, the stone wings grown to both neighbours with a gold dome on each card
+            // top and a chevron at the end
+            yield return At(1.0f, "p10_selfshield_wall");
+            // the boss shards falling on the domes and running along the wings into the shield
+            yield return At(1.12f, "p10_selfshield_redirect");
+            // settled: slabs sunk, shield shrunk into the HUD shield label and faded; only the HUD outline is left
+            yield return At(1.33f, "p10_selfshield_settled");
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }
