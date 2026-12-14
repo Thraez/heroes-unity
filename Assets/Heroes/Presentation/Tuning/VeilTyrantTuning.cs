@@ -1,9 +1,15 @@
+using System;
 using UnityEngine;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Look numbers of the painted path of Boss/VeilTyrant.cs. Defaults are the values the code used before part 8.
-    /// The code-drawn fallback body keeps its numbers in code.</summary>
+    /// <summary>
+    /// Look numbers of Boss/VeilTyrant.cs. The first groups are the painted path (figure, landmarks, parts, backdrop,
+    /// cut-in band); the rest are the attacks (thrown gold chain, padlock seal, drain siphon, Void Verdict plate), which
+    /// part 9 split into four readable steps (wind-up, travel, impact, aftermath). Positions and sizes are canvas or body
+    /// pixels, times are seconds. Hit times and beat lengths are not here: the rules and BossStage own them. The
+    /// code-drawn fallback body keeps its numbers in code.
+    /// </summary>
     public sealed class VeilTyrantTuning : TuningAsset
     {
         [Header("Painted figure")]
@@ -70,5 +76,131 @@ namespace Heroes.Presentation
         [Tooltip("Colour of the opening flash.")] public Color cutinFlash = new Color(1f, 0.9f, 1f);
         [Tooltip("Brightness of the opening flash.")] public float cutinFlashAlpha = 0.7f;
         [Tooltip("Seconds the opening flash fades over.")] public float cutinFlashFade = 0.12f;
+
+        [Header("Chain body (strike, silence, code mega)")]
+        [Tooltip("Size of one face-on chain link at chain scale 1 (x across the chain, y along it). Edge-on links are narrower.")]
+        public Vector2 linkSize = new Vector2(46, 62);
+        [Tooltip("Width of an edge-on link as a share of the face-on width.")]
+        [Range(0.2f, 1f)] public float linkEdgeWidth = 0.42f;
+        [Tooltip("Canvas pixels between links along the chain at scale 1.")]
+        public float linkStep = 40;
+        [Tooltip("A rose glow sits under every this many links, so the chain reads on the dark board.")]
+        public int glowEvery = 2;
+        [Tooltip("Size of the rose glow under the chain at scale 1.")]
+        public float glowSize = 120;
+        [Tooltip("Brightness of the rose glow under the chain (0 to 1).")]
+        [Range(0, 1)] public float glowAlpha = 0.55f;
+        [Tooltip("Size of the rose hook at the chain head at scale 1.")]
+        public Vector2 hookSize = new Vector2(104, 138);
+        [Tooltip("Size of the bright flare on the hook while the chain flies.")]
+        public float hookFlare = 170;
+        [Tooltip("Canvas pixels the chain bends sideways on its way to the card.")]
+        public float bend = 170;
+        [Tooltip("Canvas pixels the chain sags as it goes slack and is pulled back.")]
+        public float slack = 220;
+        [Tooltip("Canvas pixels the chain whips sideways while it flies; it settles as it lands.")]
+        public float whip = 26;
+
+        [Header("Strike (judgment chain)")]
+        [Tooltip("Chain scale for a plain strike.")]
+        public float strikeScale = 1f;
+        [Tooltip("Size of the rose glow that gathers at the hands during the wind-up.")]
+        public float gatherGlow = 260;
+        [Tooltip("Seconds the hook stays bitten into the card before the chain is pulled back.")]
+        public float strikeBite = 0.06f;
+        [Tooltip("Seconds the chain takes to be pulled back to the boss.")]
+        public float strikeRetract = 0.3f;
+        [Tooltip("Number of broken gold links that fall off the card at the hit.")]
+        public int strikeDebris = 10;
+        [Tooltip("Size of the hero's gem the hook tears off (a strike drains part of the bar).")]
+        public float strikeToken = 58;
+
+        [Header("Silence (chain wrap and padlock)")]
+        [Tooltip("Chain scale for silence.")]
+        public float silenceScale = 0.85f;
+        [Tooltip("Darkness of the plum veil that trails under the silence chain (0 to 1).")]
+        [Range(0, 1)] public float shroudAlpha = 0.6f;
+        [Tooltip("Links in each loop of chain that wraps the silenced card.")]
+        public int wrapLinks = 14;
+        [Tooltip("Half width and half height of the wrapping loop when it first closes.")]
+        public Vector2 wrapFrom = new Vector2(165, 70);
+        [Tooltip("Half width and half height of the wrapping loop once it has pulled tight.")]
+        public Vector2 wrapTo = new Vector2(118, 46);
+        [Tooltip("Size of the padlock body that seals the card.")]
+        public Vector2 padlockSize = new Vector2(150, 132);
+        [Tooltip("Canvas pixels from the card centre to the padlock.")]
+        public Vector2 padlockOffset = new Vector2(0, -40);
+        [Tooltip("Scale the padlock slams in from.")]
+        public float padlockPop = 1.9f;
+        [Tooltip("Seconds after the hit when the shackle snaps shut.")]
+        public float padlockClick = 0.12f;
+        [Tooltip("Seconds after the hit when the padlock starts to fade (the HUD lock takes over).")]
+        public float padlockHold = 0.34f;
+        [Tooltip("Seconds the padlock takes to fade.")]
+        public float padlockFade = 0.2f;
+        [Tooltip("Seconds the chain stays on the card before it is pulled back carrying the hero's gem.")]
+        public float silenceHold = 0.14f;
+        [Tooltip("Seconds the silence chain takes to be pulled back.")]
+        public float silenceRetract = 0.3f;
+        [Tooltip("Size of the hero's gem torn out of the silenced card.")]
+        public float silenceToken = 92;
+
+        [Header("Stolen gem (silence, drain, strike, mega)")]
+        [Tooltip("Canvas pixels from the card centre to its ability bar, where the stolen gem comes from.")]
+        public Vector2 barOffset = new Vector2(0, 65);
+        [Tooltip("Canvas pixels the gem torn out by silence and the mega rises above the bar, clear of the padlock, before it is carried off.")]
+        public float tokenLift = 110;
+        [Tooltip("Seconds the stolen gem takes to pop out of the bar.")]
+        public float tokenPop = 0.08f;
+        [Tooltip("Seconds the gem takes to sink into the boss after it arrives.")]
+        public float tokenSink = 0.18f;
+        [Tooltip("Size of the hero-coloured glow around a stolen gem, as a share of the gem size.")]
+        public float tokenGlow = 2.2f;
+
+        [Header("Drain (siphon)")]
+        [Tooltip("Beads of the hero's colour that flow up each thread, fewest (empty bar) and most (full bar).")]
+        public Vector2Int beads = new Vector2Int(4, 9);
+        [Tooltip("Size of one bead.")]
+        public float beadSize = 38;
+        [Tooltip("Seconds between beads on one thread.")]
+        public float beadGap = 0.035f;
+        [Tooltip("Seconds a bead takes from the bar to the corona.")]
+        public float beadTravel = 0.3f;
+        [Tooltip("Size of the hero's gem that leads each siphon.")]
+        public float drainToken = 64;
+        [Tooltip("Font size of the share taken, shown at each drained bar (-40%).")]
+        public float drainLabel = 34;
+        [Tooltip("Canvas pixels above the bar where the share taken pops.")]
+        public float drainLabelUp = 50;
+        [Tooltip("Size of the coloured flare at the corona as each hero's share arrives.")]
+        public float coronaSip = 260;
+
+        [Header("Void Verdict (mega)")]
+        [Tooltip("Gold links that circle the corona and are swallowed by the void during the wind-up.")]
+        public int orbitLinks = 12;
+        [Tooltip("Radius the orbiting links start at.")]
+        public float orbitFrom = 330;
+        [Tooltip("Painted -fx plate: the hook tip, as a point of the image (u from the left, v from the bottom).")]
+        public Vector2 plateTipUV = new Vector2(0.29f, 0.04f);
+        [Tooltip("Painted -fx plate: where the chain leaves the top of the image (u, v).")]
+        public Vector2 plateTopUV = new Vector2(0.98f, 1f);
+        [Tooltip("Shortest and tallest the plate is drawn; it is sized so its chain reaches from the card back to the boss.")]
+        public Vector2 plateHeight = new Vector2(1050, 1450);
+        [Tooltip("Canvas pixels the plate slides along its chain while it is thrown.")]
+        public float plateSlide = 760;
+        [Tooltip("Strongest opacity of the plate (0 to 1).")]
+        [Range(0, 1)] public float plateAlpha = 0.95f;
+        [Tooltip("Seconds the plate stays at full strength after the hit.")]
+        public float plateHold = 0.12f;
+        [Tooltip("Seconds the plate takes to fade after the hold.")]
+        public float plateFade = 0.3f;
+        [Tooltip("Chain scale for the code-drawn mega (no painted plate).")]
+        public float megaScale = 1.6f;
+        [Tooltip("Padlock scale for the mega seal.")]
+        public float megaPadlock = 1.25f;
+        [Tooltip("Gold coins that burst off the card at the mega hit.")]
+        public int megaCoins = 18;
+        [Tooltip("Half width the flat rose shockwave reaches across the card row.")]
+        public float rowWave = 620;
     }
 }
