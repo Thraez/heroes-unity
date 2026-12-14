@@ -192,15 +192,15 @@ namespace Heroes.Presentation.Abilities
         public static void StartRim(HeroesFx fx, int slot, bool preview)
         {
             if (fx == null || fx.G == null || FxStage.I == null) return;
-            if (current != null && current.Alive && current.game == fx.G && !current.ending) { current.Flare(); return; }
+            if (current != null && current.Alive && current.game == fx.G && !current.ending && current.preview == preview) { current.Flare(); return; }
             if (current != null) current.Kill();
             current = new Rim(fx, slot, preview);
         }
 
         sealed class Rim
         {
-            readonly HeroesFx fx; public readonly Game game; readonly int slot; readonly bool preview;
-            readonly FxItem item; readonly ParticleSystem motes;
+            readonly HeroesFx fx; public readonly Game game; readonly int slot; public readonly bool preview;
+            readonly FxItem item; ParticleSystem motes;
             readonly Image[] track = new Image[5], lit = new Image[5], halo, ticks; readonly bool[] tickOn;
             readonly Image head, headGlow;
             float top, last = -1, flareAt, fakeLeft;
@@ -226,7 +226,7 @@ namespace Heroes.Presentation.Abilities
                 var b = new FxBurst
                 {
                     rate = u.moteRate, lifeMin = u.moteLifeMin, lifeMax = u.moteLifeMax, speedMin = u.moteSpeedMin, speedMax = u.moteSpeedMax,
-                    sizeMin = u.moteSizeMin, sizeMax = u.moteSizeMax, radius = u.moteRadius, gravity = -u.moteRise, noise = u.moteNoise, intensity = 3f, shape = FxShape.Dot,
+                    count = Mathf.CeilToInt(u.moteRate * u.moteLifeMax) + 8, sizeMin = u.moteSizeMin, sizeMax = u.moteSizeMax, radius = u.moteRadius, gravity = -u.moteRise, noise = u.moteNoise, intensity = 3f, shape = FxShape.Dot,
                 }.Cols(u.pale, u.gold);
                 motes = Fx.Attach(item.rt, u.boardCentre, b, FxStage.Order(FxLayer.BoardFx));
                 item.tick = (it, p) => Tick(it);
@@ -359,6 +359,7 @@ namespace Heroes.Presentation.Abilities
                     motes.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                     motes.transform.SetParent(FxStage.I.Layer(FxLayer.BoardFx), true);
                     Object.Destroy(motes.gameObject, u.moteLifeMax + 0.2f);
+                    motes = null;   // they drift on after the rim is gone; Kill must not cut them
                 }
             }
         }

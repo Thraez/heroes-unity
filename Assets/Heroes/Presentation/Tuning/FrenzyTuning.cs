@@ -134,13 +134,13 @@ namespace Heroes.Presentation
         [Tooltip("Seconds of fake Rush in a Lab preview, where the rules do not run.")] public float rimPreviewRush = 4f;
 
         [Header("Rush motes (rise off the board while Rush lasts)")]
-        [Tooltip("Motes per second.")] public float moteRate = 16;
+        [Tooltip("Motes per second.")] public float moteRate = 24;
         public float moteLifeMin = 1.2f;
         public float moteLifeMax = 2.1f;
         public float moteSpeedMin = 20;
         public float moteSpeedMax = 70;
-        public float moteSizeMin = 9;
-        public float moteSizeMax = 22;
+        public float moteSizeMin = 18;
+        public float moteSizeMax = 40;
         [Tooltip("Radius of the disc the motes start in, canvas pixels from the board centre.")] public float moteRadius = 470;
         [Tooltip("Upward pull, canvas pixels per second squared.")] public float moteRise = 150;
         [Tooltip("Wobble, canvas pixels.")] public float moteNoise = 26;

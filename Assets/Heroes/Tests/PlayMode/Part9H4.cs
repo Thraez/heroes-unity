@@ -41,7 +41,7 @@ namespace Heroes.Tests.PlayMode
             var g = FxCapture.Game.Game;
             yield return FxShowcase.Fire(Slot);
             yield return FxCapture.Frames(46); FxCapture.Shot("p9_h4_rays");
-            yield return FxCapture.Frames(15); FxCapture.Shot("p9_h4_hit");
+            yield return FxCapture.Frames(18); FxCapture.Shot("p9_h4_hit");
             Assert.IsTrue(FrenzySig.RimShowing, "the Rush rim should start at the hit");
             yield return Until(() => g.cine == null && g.rush > 0 && g.rush <= 4.2);
             FxCapture.Shot("p9_h4_rim");
@@ -60,7 +60,7 @@ namespace Heroes.Tests.PlayMode
             // a name with no art library entry, so the shot has no painted plates and the code shapes must carry it
             FxCapture.Game.Game.team[Slot].Name = "Stand In";
             yield return FxShowcase.Fire(Slot);
-            yield return FxCapture.Frames(61); FxCapture.Shot("p9_h4_noart_hit");
+            yield return FxCapture.Frames(64); FxCapture.Shot("p9_h4_noart_hit");
         }
     }
 }
