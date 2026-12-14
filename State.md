@@ -56,6 +56,17 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   The soak test `Part9Soak` plays whole fights through the menus for every boss and hero; run it after every merge.
   `TuningMenu.ResetAllToCodeDefaults` makes changed code defaults reach the tuning assets. After the first fix round:
   EditMode 39/39, PlayMode 136/136, Part9Soak 10/10.
+- **Part 10** (15 Dec, verdicts in `docs/part10/judge-*.md`): a signature payoff for the other 12 ability kinds (burn,
+  siphon, rally, stun, hex, nukex, convert, stash, revive, forge, lastx, selfshield), so every kind has a `Sig.cs`.
+- **Sound** (15 Dec, `docs/audio.md`): 34 sounds and 3 music loops made in code (`Presentation/Audio/`), hooked to
+  matches, casts, boss telegraphs and hits, results stars and the menus. Music follows the screen and is off by default.
+  Settings sit in the Lab under Sound, with a Sound row on the pause panel. Numbers in `AudioTuning`.
+- **Tutorial** (15 Dec, `docs/tutorial-judge.md`): the first launch starts a guided fight of up to 8 steps, and the
+  first 5 fights show one-line hints. The Lab has Replay tutorial and Reset first run. Off under tests
+  (`TutorialGate`); numbers in `TutorialTuning`; shots from PlayMode category `Tutorial`.
+- **Invalid AABB** (15 Dec): the stash ink circle took the square root of a tiny negative number and gave a NaN width.
+  Fixed in `StashSig.cs`; `FxMeshGuard` in `VFX/FxStage.cs` now drops any code-drawn effect mesh with a bad vertex and
+  logs one named error. Full pass after it: EditMode 49/49, PlayMode 167/167, `Part9Soak;AudioSoak` 11/11 twice.
 
 ## Open
 
@@ -64,8 +75,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
 - **Painted bands**: 11 heroes have a bust only, so their cut-in band is code drawn. Cut-in and splash images are being
   made (`heroes-art-raw/hero-picks-bands.json`).
-- **Signature effects** exist for five ability kinds (nuke, healx, shield, frenzy, ban); the other kinds keep the part 8
-  cutscenes.
+- **Sound has not been heard**: it was measured, never listened to. `docs/audio.md` has a list of what to listen for.
+- **Bug hunt not run**: `docs/bug-hunt-spec.md` is the spec; the owner runs it.
+- **Modest payoffs**: Glare (stun), Rally, Bulwark (selfshield) and Rekindle (revive) work but look plain.
 - **Still in code**: the menu screens' own layout beyond `UiTheme` and `UiKitTuning`, the fight flow and input files,
   the effect kit in `VFX/` (its feel is in `FxFeel`), and the code-drawn boss bodies.
 - **Boss rim colour**: stored on each boss asset but no boss view reads it.
@@ -75,5 +87,5 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Next
 
-A second judge and fix round on part 9 (`_run/p9g/`), the painted bands for the 11 heroes, then signature effects for
-more ability kinds.
+Land the splash and cut-in images for the 11 heroes, listen to the sound, run the bug hunt, then lift the four modest
+payoffs.

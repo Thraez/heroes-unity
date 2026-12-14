@@ -18,22 +18,23 @@ MonoBehaviour:
   hintFights: 5
   stepWaitLimit: 10
   swapText: Swipe these two gems to line up three.
-  heroText: Your match made this hero attack and fill its bar.
-  lineText: This line shows who the boss hits next, and when.
+  heroText: Gems power the hero of their colour. This one attacked and filled its
+    bar.
+  lineText: This line shows who the boss hits next, and when. Corners mark that hero.
   fillText: Keep matching. Fill a hero's bar to the top.
   castTapText: Full bar! Tap the hero to cast.
-  castAutoText: A full bar casts the hero's ability on its own.
+  castAutoText: Its bar filled, so this hero cast its ability on its own.
   specialSwapText: Swap here to match four. That makes a special gem.
   specialText: Match four or more at once to make a special gem.
-  breakText: Damage fills this break bar. Full, the boss skips a hit.
-  downText: Heroes fall at zero health. Lose all five and you lose.
-  doneText: Well done. Now beat the boss!
+  breakText: Damage fills this bar. Full, the boss skips a hit and takes 50% more.
+  downText: A hero falls at zero health. If all five fall, you lose.
+  doneText: Well done. Bring the boss's health to zero to win!
   nextLabel: Next
   lastLabel: Got it
   skipLabel: Skip tutorial
   stepLabel: Step {0} of {1}
   hintSpecial: Special gem! Match it to set it off.
-  hintMega: Mega coming! Deal the damage shown to break it.
+  hintMega: Mega soon! Deal the damage shown to stop it.
   hintDown: A hero is down. Lose all five and the fight is lost.
   hintBreak: Boss broken! It skips its next hit.
   hintBlocked: A swap only counts if it makes a match.
@@ -44,17 +45,30 @@ MonoBehaviour:
   panelTopY: 2010
   panelMidY: 1180
   panelWidth: 1000
+  skipSize: {x: 260, y: 70}
+  skipAt: {x: 880, y: 50}
   dim: {r: 0, g: 0, b: 0, a: 0.62}
   pointer: {r: 1, g: 0.843, b: 0.369, a: 1}
   holePad: 12
   ringPad: 18
   ringThick: 8
+  swapRingPad: 8
+  heroArrowTipY: 385
+  breakHole:
+    serializedVersion: 2
+    x: 50
+    y: 2236
+    width: 830
+    height: 42
+  breakRingPad: 2
+  breakRingThick: 4
   ringPulse: {x: 0.75, y: 0.25}
   ringSpeed: 1.6
   arrowSize: {x: 70, y: 60}
   arrowBob: 12
   handPeriod: 1.5
   handSize: 74
-  hand: {r: 1, g: 1, b: 1, a: 0.95}
-  handEdge: {r: 0.08, g: 0.1, b: 0.16, a: 0.9}
+  hand: {r: 1, g: 1, b: 1, a: 0.7}
+  handEdge: {r: 0.03, g: 0.04, b: 0.08, a: 0.95}
+  handEdgeWidth: 7
   handTrail: {r: 1, g: 1, b: 1, a: 0.35}

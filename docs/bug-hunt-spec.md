@@ -125,14 +125,14 @@ one worker per file group so merges stay clean; after it, rerun the runtime chec
 
 ## Known leads (start here, these are real)
 
-1. **Invalid AABB.** PlayMode tests fail now and then with `[Assert] Invalid AABB inAABB` from
-   `Canvas.SendWillRenderCanvases`: a UI Graphic or RectTransform got a NaN or infinite value. Logs: `_run/p10-play.log`
-   (26 tests in one run, starting at `Part10Stun` and `Part10Stash`, then unrelated tests after them),
-   `_run/tut-build-c.log` (`Part9Soak.Fight_Cinder_TeamD_Win_Fast` again, after the part 10 fixes). A trace was started
-   on 15 Dec; check `git log --grep AABB` for its fix before repeating it, then try to break the fix.
-2. **Boss hit sound never asked for.** `AudioSoak` reported matches, casts, breaks and death but no `BossHit`, `HeroHurt`
-   or `ShieldBlock` in a whole fight. Either the hook in the hurt path of `HeroesFx.cs` is not reached or the bot won
-   before the boss struck. A fix was started on 15 Dec; verify it with a fight where the boss lands hits.
+1. **Invalid AABB (fixed 15 Dec, commits 4186431 and 0e9286a).** The stash ink circle took `Mathf.Sqrt` of
+   `Mathf.Sin(Mathf.PI)`, which is a tiny negative float, and gave a NaN ribbon width (`StashSig.cs`, `FillCircle`).
+   `FxMeshGuard` in `VFX/FxStage.cs` now drops a code-drawn effect mesh with a non-finite vertex and logs one named
+   error. Still to do: read the other custom mesh graphics (about 18) for the same class of bug, which the fixer did
+   not do line by line, and treat any `[FxMeshGuard]` line in a log as a finding.
+2. **Boss hit sound (test fixed 15 Dec, commit 132bad9).** The hook was fine; the soak fight ended before the boss
+   struck. The test now waits for a hit, but it asserts only `HeroHurt` or `ShieldBlock`, not `BossHit`. Check that the
+   boss hit sound itself is asked for when an attack lands, light, normal and heavy.
 3. **Telegraph and hit disagree.** In `_run/p9g/shots/p9_b1_strike_after.png` the Colossus fist lands on Sola (x 740)
    while the brackets, label and chip name Thorne (x 540). Check every boss: marker, travelling body, impact and the
    damage number must use the same slot.
@@ -141,8 +141,10 @@ one worker per file group so merges stay clean; after it, rerun the runtime chec
 5. **Stale card effects.** Judges saw a blue ellipse under Mirel's card after Quickstep ended, and a second pale copy of
    the boss name bar during Eclipse. Both were "fixed" unseen. Look for effect objects parented to cards or the boss bar
    that are not cleared when the cutscene ends.
-6. **Music state.** Music only went back to the menu track on a win or loss; leaving a fight through pause or opening
-   the Lab stand-in fight left the fight track on. Check after the 15 Dec fix.
+6. **Music state (changed 15 Dec, commit 132bad9).** Music now follows the screen: `HeroesApp.ShowOnly` asks for the
+   menu track, `FightHostAdapter.StartFight` for the fight track, and the Lab stand-in fight keeps the menu track. None
+   of it has been heard. Check every screen change, the mega loop starting and ending, and a fight started any other
+   way than through the adapter (it would get no fight music).
 7. **Tutorial and saved state.** The tutorial fight records a best score and results like a normal Colossus fight, and
    its first-run flag lives in PlayerPrefs. Check a first launch with existing saves, a launch after "Reset first run",
    and that Fight Launcher fights never trigger it.
