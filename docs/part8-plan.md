@@ -21,7 +21,10 @@ Art runs beside the stages as ChatGPT sessions in the user's Chrome, not as work
 2. Close the Unity Editor and tell any session working in this checkout.
 3. `Workflow({ scriptPath: "C:/Users/pvpro/Documents/heroes-unity/docs/part8/workflow.js", args: { stage: "prep" } })`.
 4. Lead after `prep`: read the noise report, trim and approve `docs/part8/polish-list.md`, review and merge the framework
-   branch, review and commit the prompt doc, copy script and parity sections. Tell the user the art prompts are ready.
+   branch, review the prompt doc, copy script, `shotdiff.py` and parity sections, and commit all of it by path before the
+   next go: worktree workers only see committed main. Polish rows that change a value already held in an asset
+   (`UiTheme`, `HeroesPalette`, `RulesTuning`, `HeroesFxAssets`, `HeroesFeel`, `FxFeel`) are the lead's asset edits in
+   Unity, not worker rows. Tell the user the art prompts are ready.
 5. Go for `polish` (`args: { stage: "polish" }`), then judge `_run/p8/polish-diff.md` and the `p8_*` shots, one fix
    round, rerun PlayMode and copy `_run/fx/` over `_run/p8/polish/` (the migrate diff compares against it), commit metas
    by path.

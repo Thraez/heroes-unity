@@ -45,7 +45,7 @@ const RULES = `Rules, each with its reason:
 
 const NO_UNITY = `- Never launch Unity: one instance per project, and a single verify agent runs it after the merge.`
 
-const WORKER = (stageText) => `You are one worker of up to seven on the Heroes Unity project (a match-3 hero boss fight
+const WORKER = (stageText, author = 'Claude Sonnet 5.5') => `You are one worker of up to seven on the Heroes Unity project (a match-3 hero boss fight
 ported from one HTML file to Unity 6000.3.6f1). You run in your own git worktree of ${REPO}. Read AGENTS.md, then
 docs/part8-plan.md sections 4 and 5 (your track, its files and the contracts).
 ${RULES}
@@ -56,7 +56,7 @@ ${stageText}
 Done means: from your worktree root, HEROES_SA=${REPO}/Library/ScriptAssemblies sh Tools/fxcheck/check.sh prints
 "fxcheck OK" (it compiles VFX, Presentation, Editor and both test assemblies). Keep going until it does; stop early only
 if blocked. Then stage your files by path and commit on your worktree branch with plain messages ending in the line
-"Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>". Return branch, commit, files, the fxcheck line and notes.
+"Co-Authored-By: ${author} <noreply@anthropic.com>". Return branch, commit, files, the fxcheck line and notes.
 Mention extra ideas in notes instead of building them. If the stage gives your track nothing to do, change nothing and
 return skipped: true.`
 
@@ -84,12 +84,12 @@ const TRACKS = [
     polish: 'Also: use the unused -fx image where docs/boss-chatgpt-messages.md says it belongs, or leave it unused and say why in a code comment. Read the rim colour from the HeroesPalette boss entry where it reads.',
     migrate: 'Painted path only (landmarks, figure scale and offset, -bg dim and tint, cutin band, break timing). Fallback body geometry stays.' },
   { key: 'W4', name: 'Cinder Swarm', files: [`${P}/Boss/CinderSwarm.cs`], boss: true,
-    polish: 'Also: the stray white arc at the top of the mega cutin (_run/fx/part7_cinder_mega_cutin.png; find what draws it and remove or tint it). Use the unused -fx image or say why not in a code comment. Read the rim colour from the HeroesPalette boss entry where it reads.',
+    polish: 'Also: the stray white arc at the top of the mega cutin (${REPO}/_run/fx/part7_cinder_mega_cutin.png, or the same name under ${REPO}/_run/p8/base-a/; find what draws it and remove or tint it). Use the unused -fx image or say why not in a code comment. Read the rim colour from the HeroesPalette boss entry where it reads.',
     migrate: 'Painted path only (landmarks, figure scale and offset, -bg dim and tint, cutin band, break timing). Fallback body geometry stays.' },
   { key: 'W5', name: 'cutscene and abilities', files: [`${P}/Cutscene.cs`, `${P}/CutinBeat.cs`, `${P}/Abilities/*.cs`],
     polish: '', migrate: 'Timings, positions, sizes, colours and counts in each ability file and the cutscene director. Base cutscene length and hit time are locked by parity (designer guide, Locked values): leave those.' },
   { key: 'W6', name: 'board and kit', files: [`${P}/BoardFx.cs`, `${P}/BoardLook.cs`, `${P}/BoardLookGems.cs`, `${P}/DamageNumbers.cs`, `${P}/HeroesFx.cs`, `${P}/RareKit.cs`, 'Assets/Heroes/VFX/*.cs'],
-    polish: 'Also: the part 7 board effects branch (commit f0c00aa) merged with no worker notes; the judge rows on _run/fx/pieces_*.png are yours.',
+    polish: 'Also: the part 7 board effects branch (commit f0c00aa) merged with no worker notes; the judge rows on pieces_*.png (in ${REPO}/_run/p8/base-a/) are yours.',
     migrate: 'Board looks, special and piece effects, damage numbers, director timings, the Rare kit. VFX/FxFeel is already an asset: leave it.' },
   { key: 'W7', name: 'HUD and menus', files: [`${P}/HeroesGame.cs`, `${P}/HeroesGame.Hud.cs`, `${P}/HeroesGame.Input.cs`, `${P}/HeroesGame.Flow.cs`, `${P}/HeroesFeel.cs`, `${P}/Screens/*.cs`, `${P}/Settings/*.cs`],
     polish: D.previews === 'standin'
@@ -162,7 +162,8 @@ const VERIFY = {
 const UNITY_HEAD = `Unity allows one instance per project: first check tasklist for Unity.exe with this project open; if it
 is open, stop and report that instead of running anything. From the repo root in Git Bash:
 U="/c/Program Files/Unity/Hub/Editor/6000.3.6f1/Editor/Unity.exe"; P="$(pwd -W)". Give each Unity command a 600000 ms
-timeout. After each run grep its log for "error CS" and "Shader error" (a run can exit 0 with compile errors).
+timeout; a PlayMode run with Showcase writes about 540 PNGs and may take longer, so if a command can outlast that,
+start it with run_in_background and wait until its -testResults XML exists and the Unity process has exited. After each run grep its log for "error CS" and "Shader error" (a run can exit 0 with compile errors).
 _run/ is git-ignored scratch output: empty _run/fx/ before each PlayMode run so only fresh PNGs are copied.`
 
 async function verify(out, compare) {
@@ -238,7 +239,8 @@ ${RULES}
 ${UNITY_HEAD}
 0. Write Tools/shotdiff/shotdiff.py (Python 3.12 with PIL, both are installed): shotdiff.py A B [--noise CSV] --out REPORT.md.
    For every PNG name in both folders: share of pixels whose largest channel difference is over 8, and the largest
-   difference. With --noise, a PNG counts as changed only when its share is over twice its noise share plus 0.001.
+   difference. With --noise, a PNG counts as changed only when its share is over twice its noise share plus 0.001; a PNG missing
+   from the noise file (new shots) uses the median noise share.
    Report: a headline, the changed PNGs sorted worst first, PNGs only in one folder. Also a mode
    shotdiff.py A B --make-noise CSV that writes the per-PNG noise shares. Test it on two copies of one folder (zero
    changes) and on one edited PNG (one change).
@@ -267,7 +269,8 @@ docs/part8/tuning-pattern.md.
    once, else creates an in-memory default with HideFlags.DontSave (copy the pattern of Screens/UiTheme.cs I). Code must
    run the same with no asset on disk. Check the runtime asmdef so it lands in the Presentation assembly.
 2. TuningMenu.cs: Heroes > Data > Create tuning assets makes Assets/Heroes/Resources/Tuning/<T name>.asset for every
-   non-abstract TuningAsset subclass found by reflection, never overwriting; a "Reset to code defaults" context menu item
+   non-abstract TuningAsset subclass found by reflection in the Presentation runtime assembly only (so a test-only
+   subclass never gets an asset), never overwriting; a "Reset to code defaults" context menu item
    on any TuningAsset (asks first). BuildAll calls the create step.
 3. TuningTests.cs (EditMode): every subclass makes a default instance with no null reference fields; Tuning<T>.I returns
    non-null with no asset. Add one small example subclass inside the test file only if no real subclass exists yet.
@@ -276,7 +279,9 @@ docs/part8/tuning-pattern.md.
    in plain words, [Range] when obvious, nested [Serializable] groups for repeated shapes, how the source reads a value
    (cache Tuning<T>.I in a local at the top of a method, not per frame per field), one commit per source file, and a
    worked before and after example on a real 10 to 20 line excerpt from DamageNumbers.cs (doc only: do not edit that
-   file). Say why polish lands before migration (an asset on disk beats the code default).`),
+   file). Say why polish lands before migration (an asset on disk beats the code default).
+A Unity batchmode run may be using the project while you work and can lock or rewrite Library/ScriptAssemblies: if
+fxcheck fails on a missing or locked DLL rather than your code, wait a few minutes and retry.`, 'Claude Opus 5.5'),
       { label: 'prep:framework', phase: 'Prep', isolation: 'worktree', model: 'opus', schema: RESULT }),
 
     () => agent(`You write the ChatGPT image messages for the 12 Heroes heroes that have no art, and the script that copies
@@ -331,8 +336,11 @@ ${filesText(t)} New files allowed: Assets/Heroes/Tests/PlayMode/Part8${t.key}.cs
 that show your changes (pattern: Assets/Heroes/Tests/PlayMode/FxCapture.cs and ShowcaseColossus.cs; PNG names start with
 p8_${t.key.toLowerCase()}_).
 Your rows: every row in docs/part8/polish-list.md whose track is ${t.key} and whose tier is ${tiers}. Each row names the
-problem, the evidence (PNG in _run/p8/base-a/ and heroes.html:LINE) and the fix. Look at the PNG before you change the code.
+problem, the evidence (PNG in ${REPO}/_run/p8/base-a/, which is git-ignored and so only in the main checkout, and heroes.html:LINE) and the fix. Look at the PNG before you change the code.
 ${t.polish}
+Some values already live in assets on disk that beat the code default: Resources/UiTheme, HeroesPalette, RulesTuning,
+HeroesFxAssets, Presentation/HeroesFeel.asset and VFX/FxFeel.asset. Changing a field initializer in those classes changes
+nothing on screen; list such fixes in notes as an asset change for the lead instead of editing the default.
 Change only what the rows and this brief ask. Do not move numbers into assets in this stage (that is the next stage).
 If you have no rows and the brief adds nothing, return skipped: true.`)
   const merged = await integrate(built.ok)
