@@ -21,8 +21,9 @@ namespace Heroes.Presentation
         [Tooltip("Shard life range, seconds.")] public Vector2 shardLife = new Vector2(0.25f, 0.4f);
         [Tooltip("Shard size range, canvas px.")] public Vector2 shardSize = new Vector2(12, 16);
         [Tooltip("Shard fall, canvas px per second squared.")] public float shardGravity = 600;
-        [Tooltip("Glow size for a normal and a heavy hit.")] public Vector2 hitGlowSize = new Vector2(260, 380);
-        public float hitGlowWhite = 0.5f, hitGlowLife = 0.18f, hitGlowBright = 2.5f;
+        [Tooltip("Glow size for a normal and a heavy hit. Kept small enough that, from hitGlowLift over the card top, it does not light the hero name.")] public Vector2 hitGlowSize = new Vector2(220, 300);
+        public float hitGlowWhite = 0.5f, hitGlowLife = 0.18f, hitGlowBright = 1.5f;
+        [Tooltip("Canvas pixels above CardTop where the hit glow sits (over the board's bottom edge, behind the damage number).")] public float hitGlowLift = 110;
         [Tooltip("Seconds of border glow that read as full.")] public float borderGlowFull = 0.5f;
 
         [Header("Card hit, part 9 (heroes.html fxB_cardPose)")]
@@ -69,8 +70,6 @@ namespace Heroes.Presentation
         public float orbHaloBright = 1.2f;
         [Tooltip("Alpha of the streak behind the orb.")] [Range(0, 1)] public float orbStreakAlpha = 0.85f;
         [Tooltip("Orb colour for a hero who is down.")] public Color orbDeadColour = new Color(0.53f, 0.58f, 0.67f);
-        [Tooltip("Glow in the hero's Core colour where five or more gems gather, canvas px; it lights as the orbs meet.")] public float gatherGlowSize = 180;
-        public float gatherGlowLife = 0.25f, gatherGlowBright = 1.2f;
 
         [Header("Card pulse when the orbs land")]
         [Tooltip("Seconds of the scale bump CardScale reports.")] public float pulseTime = 0.22f;

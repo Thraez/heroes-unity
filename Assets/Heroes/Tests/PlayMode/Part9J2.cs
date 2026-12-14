@@ -31,7 +31,7 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>
-        /// A five gem match for slot 2's colour: the hero coloured orbs gather over a small Core glow (f07), the gathered
+        /// A five gem match for slot 2's colour: the hero coloured orbs gather (f07; the white glow there is BoardLook five-match light, J1), the gathered
         /// orb lands on the card with the portrait flare, six sparks inside the card and the hero coloured outline ring,
         /// and the bolt leaves for the boss (f23), the bolt's 60 px head is past the board's top edge with its 28 px trail
         /// (0.8 above the board, 0.5 over it) behind it (f30; it lands at f30.6), and the impact on the boss: the hero

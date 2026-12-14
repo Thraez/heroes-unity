@@ -143,7 +143,9 @@ namespace Heroes.Presentation
                 b.speedMin = tk.shardSpeed.x; b.speedMax = tk.shardSpeed.y; b.lifeMin = tk.shardLife.x; b.lifeMax = tk.shardLife.y;
                 b.sizeMin = tk.shardSize.x; b.sizeMax = tk.shardSize.y; b.gravity = tk.shardGravity;
                 Fx.Emit(FxLayer.Impact, at, b);
-                Fx.Glow(FxLayer.Impact, at, Color.Lerp(acc, Color.white, tk.hitGlowWhite), weight == 1 ? tk.hitGlowSize.x : tk.hitGlowSize.y, tk.hitGlowLife, tk.hitGlowBright);
+                // above the card, not on it: a heavy glow at f04 is 0.9 x 300 = 270 px wide, so from 110 px over CardTop
+                // its edge stops short of the name line (play y 525, 125 px away), and name and hp stay readable
+                Fx.Glow(FxLayer.Impact, at + new Vector2(0, tk.hitGlowLift), Color.Lerp(acc, Color.white, tk.hitGlowWhite), weight == 1 ? tk.hitGlowSize.x : tk.hitGlowSize.y, tk.hitGlowLife, tk.hitGlowBright);
             }
         }
 
@@ -503,8 +505,6 @@ namespace Heroes.Presentation
             {
                 float g1 = fly * tk.orbMergeAt;
                 foreach (var p in m.pts) HeroOrb(p, m.at, col, g1, tk.orbGemSize.y, 0, d0, null, null);
-                // where they meet: a small glow in the hero colour (BoardFx, under the orbs)
-                Fx.Glow(FxLayer.BoardFx, m.at, col, tk.gatherGlowSize, tk.gatherGlowLife, tk.gatherGlowBright, d0 + g1 * 0.5f);
                 HeroOrb(m.at, to, col, fly - g1, tk.orbMergeSize, 0, d0 + g1, null, null);
             }
             else
