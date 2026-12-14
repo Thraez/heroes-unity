@@ -589,9 +589,9 @@ namespace Heroes.Presentation.Bosses
             {
                 castGlow = 1.3f;
                 var c = BodyToPlay((painted ? handsAt : HelmAt + new Vector2(0, 40)));
-                Fx.Ring(FxLayer.Impact, c, Frost, 60, 540, 0.45f, 2.5f);
-                Fx.Ring(FxLayer.Impact, c, Glacier, 40, 380, 0.4f, 2f, true, 0.05f);
-                Fx.Glow(FxLayer.Impact, c, Frost, 640, 0.35f, 2.3f);
+                Fx.Ring(FxLayer.Impact, c, Frost, 60, 300, 0.45f, 2.5f, true);
+                Fx.Ring(FxLayer.Impact, c, Glacier, 40, 240, 0.4f, 2f, true, 0.05f);
+                Fx.Glow(FxLayer.Impact, c, Frost, 420, 0.35f, 2.3f);
                 var fl = new FxBurst { shape = FxShape.Flake, count = 40, speedMin = 300, speedMax = 950, sizeMin = 14, sizeMax = 30, lifeMin = 0.6f, lifeMax = 1.1f, drag = 0.06f, gravity = 200, spin = 300, angle = 90, arc = 220, intensity = 2f }.Cols(Frost, Glacier);
                 Fx.Emit(FxLayer.Impact, c, fl);
                 S.Shake(3);
