@@ -78,7 +78,7 @@ namespace Heroes.Presentation
             {
                 Fx.Glow(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveGlowWhite), tk.fiveGlowSize, tk.fiveGlowLife, tk.fiveGlowBright, 0, tk.fiveGlowDelay);
                 Fx.Glow(FxLayer.BoardFx, mid, glow, tk.fiveGlow2Size, tk.fiveGlow2Life, tk.fiveGlow2Bright, 0, tk.fiveGlow2Delay);
-                Flare(S, mid, Color.Lerp(Color.white, glow, 0.25f), tk.fiveFlareSize, tk.fiveFlareLife, tk.fiveFlareBright);
+                Flare(S, mid, Color.Lerp(glow, Color.white, tk.fiveFlareWhite), tk.fiveFlareSize, tk.fiveFlareLife, tk.fiveFlareBright);
                 Fx.Ring(FxLayer.BoardFx, mid, glow, tk.fiveRingFrom, tk.fiveRingTo, tk.fiveRingLife, tk.fiveRingBright);
                 Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fiveRing2From, tk.fiveRing2To, tk.fiveRing2Life, tk.fiveRing2Bright, true);
                 var burst = Fx.Sparks(Color.white, glow).Count(tk.fiveSparks); burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
@@ -324,7 +324,7 @@ namespace Heroes.Presentation
                             var cp = HeroesFx.Cell(j); float dist = Vector2.Distance(cp, p);
                             CellFlash(S, cp, Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat + tk.b4CellSat, 1f), tk.b4SpokeLife + dist / tk.b4CellSweep);
                         }
-                        var chunks = Fx.Shards(Color.white, tk.b4Glint).Count(tk.b4Shards); chunks.radius = tk.b4ShardRadius; chunks.additive = true; chunks.intensity = tk.shardBright;
+                        var chunks = Fx.Shards(Color.white, tk.b4Glint).Count(tk.b4Shards); chunks.radius = tk.b4ShardRadius; chunks.additive = tk.shardAdditive; chunks.sortOffset = tk.shardSort; chunks.intensity = tk.shardBright;
                         chunks.sizeMin = tk.blastShardSizeMin; chunks.sizeMax = tk.blastShardSizeMax; chunks.speedMax = tk.blastShardSpeed;
                         S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
                         S.Shake(tk.b4Shake); S.HitStop(tk.b4Stop); S.PostPulse(tk.b4Pulse);
@@ -346,7 +346,7 @@ namespace Heroes.Presentation
                 var cp = HeroesFx.Cell(j); float dist = Vector2.Distance(cp, p);
                 float delay = kind == 2 ? Mathf.Min(MaxStagger, tk.b2RayBase + dist / tk.prismRayDivisor) : Mathf.Min(MaxStagger, dist / Sweep);
                 Color? tint = null;
-                if (kind == 4) tint = Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat, 1f);
+                if (kind == 4) tint = Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat + tk.b4CellSat, 1f);   // the same rainbow as the cell wave
                 int sparks = kind == 4 ? 0 : (i & 1) == 0 ? tk.blastPopSparks : 0;
                 // the other cells throw gem chips instead, so it stays one particle system per cell
                 var chips = kind == 4 || (i & 1) == 0 || count > tk.chipCellsMax ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
@@ -363,8 +363,10 @@ namespace Heroes.Presentation
         /// <summary>The blast's name stamped over its origin (HTML text "Blast!", "Wide blast!", "Prism!", "Board clear!").</summary>
         static void Stamp(HeroesFx fx, Vector2 p, string text, Color edge, float lift = -1)
         {
-            var tk = Tuning<BoardLookTuning>.I;
-            fx.Numbers.Stamp(text, p + new Vector2(0, lift >= 0 ? lift : tk.stampLift), Color.white, text == "Board clear!" ? tk.stampBigSize : tk.stampSize, tk.stampLife, Color.Lerp(edge, Color.black, tk.stampDark));
+            if (fx.Numbers == null) return;
+            var tk = Tuning<BoardLookTuning>.I; var dn = Tuning<DamageNumbersTuning>.I;
+            // white text with a wide dark edge in the blast colour, so it reads over a white beam
+            fx.Numbers.Pop(text, p + new Vector2(0, lift >= 0 ? lift : tk.stampLift), Color.white, text == "Board clear!" ? tk.stampBigSize : tk.stampSize, tk.stampLife, dn.stampRise, dn.stampPopFrom, FxLayer.Numbers, 0, Color.Lerp(edge, Color.black, tk.stampDark), tk.stampOutline);
         }
 
         /// <summary>Distance from p to the board edge in direction a*90 degrees (0 right, 1 up, 2 left, 3 down).</summary>

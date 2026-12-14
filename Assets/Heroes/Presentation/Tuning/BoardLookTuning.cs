@@ -32,8 +32,9 @@ namespace Heroes.Presentation
         public int fourSparks = 26;
         public float fourRadius = 70, fourSpeedMin = 600, fourSpeedMax = 1300, fourSizeMin = 10, fourSizeMax = 20, fourLifeMin = 0.3f, fourLifeMax = 0.6f, fourGravity = 900;
         [Tooltip("How far the five-match centre glow leans from the gem colour to white (0 to 1).")] public float fiveGlowWhite = 0.4f;
-        public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 4f, fiveGlowDelay = 0.1f;
+        public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 2.4f, fiveGlowDelay = 0.1f;
         public float fiveGlow2Size = 760, fiveGlow2Life = 0.36f, fiveGlow2Bright = 2.4f, fiveGlow2Delay = 0.15f;
+        [Tooltip("How far the five-match star flare leans from the gem colour to white (0 to 1).")] public float fiveFlareWhite = 0.4f;
         public float fiveFlareSize = 760, fiveFlareLife = 0.3f, fiveFlareBright = 3.5f;
         public float fiveRingFrom = 80, fiveRingTo = 430, fiveRingLife = 0.4f, fiveRingBright = 3f;
         public float fiveRing2From = 40, fiveRing2To = 340, fiveRing2Life = 0.28f, fiveRing2Bright = 3.5f;
@@ -56,7 +57,8 @@ namespace Heroes.Presentation
 
         [Header("Blast, shared")]
         public Color fire = new Color(1f, 0.62f, 0.3f);
-        [Tooltip("Blast names: canvas pixels above the origin, size, big size, seconds, and how dark their edge is.")] public float stampLift = 70, stampSize = 48, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.45f;
+        [Tooltip("Blast names: canvas pixels above the origin, size, big size, seconds, and how dark their edge is.")] public float stampLift = 70, stampSize = 48, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.75f;
+        [Tooltip("TMP outline width of the blast names (0 to 1); 0.67 at 48 px is about a 4 px edge.")] public float stampOutline = 0.67f;
         public Color frameDark = new Color(0.16f, 0.06f, 0.03f);
         public float prismRayDivisor = 5600f;
         public float beamLife = 0.2f, beamOvershoot = 60, beamCoreShare = 0.32f, beamThin = 0.7f, beamFade = 0.6f;
@@ -92,8 +94,8 @@ namespace Heroes.Presentation
         public int b2Shake = 3, b2Stop = 2;
 
         [Header("Board clear (kind 4)")]
-        public float b4WashSize = 1500, b4WashLife = 0.3f, b4WashBright = 1.6f, b4WashDelay = 0.1f;
-        public float b4GlowSize = 900, b4GlowLife = 0.32f, b4GlowBright = 4f, b4GlowDelay = 0.1f;
+        public float b4WashSize = 1500, b4WashLife = 0.3f, b4WashBright = 0.8f, b4WashDelay = 0.1f;
+        public float b4GlowSize = 900, b4GlowLife = 0.32f, b4GlowBright = 2.4f, b4GlowDelay = 0.1f;
         public float b4FlareSize = 1300, b4FlareLife = 0.4f, b4FlareBright = 3.5f;
         public float b4RingFrom = 80, b4RingTo = 1300, b4RingLife = 0.5f, b4RingBright = 3f;
         public float b4Ring2From = 60, b4Ring2To = 900, b4Ring2Step = 150, b4Ring2Life = 0.45f, b4Ring2Bright = 2.4f, b4Ring2Hue = 0.1f, b4Ring2Sat = 0.5f, b4Ring2Delay = 0.03f, b4Ring2Gap = 0.04f;
@@ -105,7 +107,7 @@ namespace Heroes.Presentation
         public float b4TintReach = 1100, b4TintSat = 0.35f;
 
         [Header("Blast cell pops")]
-        public float blastPopHeat = 0.5f, blastPopSwell = 0.4f;
+        [Tooltip("Chain heat given to blast cell pops: it whitens and brightens their flash, so keep it low.")] public float blastPopHeat = 0.2f, blastPopSwell = 0.4f;
         public int blastPopSparks = 6;
 
         [Header("Spell, shape trace")]

@@ -62,7 +62,7 @@ namespace Heroes.Tests.PlayMode
         /// frame takes three shots. p9_j1_gather: the prism small at half its gather (scale 0.625 of 0.45 to 0.8, about
         /// 0.06 s in) with the motes halfway along. p9_j1_five_f04: pops at full size with chips, the outline and the "x3"
         /// tag. p9_j1_slam: the first frame the prism is above 1.05 (the slam from 1.45, about 0.12 s after its fall
-        /// event), and p9_j1_slam2 three frames later while it is still big.
+        /// event), and p9_j1_slam2 two frames later while it is still big (about 1.15).
         /// </summary>
         [UnityTest]
         public IEnumerator FiveAndSlam()
@@ -82,10 +82,12 @@ namespace Heroes.Tests.PlayMode
                 if (!gather && s >= 0.62f && s < 1f) { FxCapture.Shot("p9_j1_gather"); gather = true; }
                 if (!five && frame >= 4) { FxCapture.Shot("p9_j1_five_f04"); five = true; }
                 if (slam < 0 && s > 1.05f) { FxCapture.Shot("p9_j1_slam"); slam = frame; }
-                if (slam >= 0 && frame == slam + 3) { FxCapture.Shot("p9_j1_slam2"); break; }
+                if (slam >= 0 && frame == slam + 2) { FxCapture.Shot("p9_j1_slam2"); break; }
                 yield return null;
             }
             Assert.IsTrue(five, "no five-match frame");
+            Assert.IsTrue(gather, "the prism never sat at half its gather (scale 0.62 to 1)");
+            Assert.IsTrue(slam >= 0, "the prism never slammed in above scale 1.05");
             Assert.Pass();
         }
 
