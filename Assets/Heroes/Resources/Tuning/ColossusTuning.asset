@@ -49,10 +49,12 @@ MonoBehaviour:
   cutinPopFade: 0.12
   lockLiftStrike: 60
   lockLiftSweep: 70
-  gatherColour: {r: 0.76, g: 0.36, b: 1, a: 1}
+  gatherColour: {r: 0.69, g: 0.376, b: 1, a: 1}
   gatherSize: 190
   gatherGrow: 230
   gatherAlpha: 0.9
+  gatherCoreShare: 0.3
+  gatherIntensity: 1
   lockBurstSize: 480
   lockMotes: 18
   eyeFlare: 0.9
@@ -60,9 +62,15 @@ MonoBehaviour:
   rootWidthStrike: 58
   rootWidthMega: 92
   rootWidthSweep: 40
+  rootWristStrike: 34
+  rootWristMega: 56
   rootTaper: 0.6
   rootOutline: 12
-  rootCore: 7
+  rootCore: 6
+  rootSeam: {r: 0.227, g: 0.102, b: 0.29, a: 0.8}
+  rootStreaks: 3
+  rootStreak: {r: 0.541, g: 0.416, b: 0.29, a: 1}
+  rootStreakWidth: 3
   rootBark: {r: 0.42, g: 0.32, b: 0.22, a: 1}
   rootDark: {r: 0.09, g: 0.06, b: 0.05, a: 1}
   rootArc: 80
@@ -72,7 +80,10 @@ MonoBehaviour:
   retractHold: 0.1
   retractTime: 0.26
   fistStartY: 1640
+  fistLandY: 500
   fistStrike: 270
+  fistOutline: {r: 0.29, g: 0.196, b: 0.125, a: 1}
+  fistRim: {r: 0.76, g: 0.36, b: 1, a: 0.5}
   fistMega: 420
   clubSweep: 220
   clubY: 610
@@ -81,9 +92,18 @@ MonoBehaviour:
   cracksStrike: 6
   cracksMega: 10
   cracksSweep: 3
-  crackLenStrike: {x: 100, y: 190}
-  crackLenMega: {x: 170, y: 330}
-  crackLenSweep: {x: 50, y: 100}
+  crackLenStrike: {x: 70, y: 120}
+  crackLenMega: {x: 90, y: 150}
+  crackLenSweep: {x: 40, y: 80}
   crackWidth: 11
+  crackArtY: {x: 120, y: 370}
+  crackArtHalfW: 88
+  crackSeam: {r: 0.784, g: 0.627, b: 1, a: 0.7}
+  crackDarkAlpha: 0.7
   crackLife: 0.9
   aftermathEmbers: 12
+  sweepArc: {r: 0.604, g: 0.824, b: 0.478, a: 0.35}
+  teleCrackY0: 583
+  teleCrackYEnd: 574
+  teleCrackWobble: 4
+  teleIntensity: 1.2

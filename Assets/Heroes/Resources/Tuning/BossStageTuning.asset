@@ -81,6 +81,9 @@ MonoBehaviour:
   beadSize: 54
   beadTime: 0.55
   fireAimThick: 9
+  aimFullBelowY: 592
+  aimDimAlpha: 0.35
+  aimDimSoft: 16
   guardChipSize: 72
   guardChipY: 330
   guardColour: {r: 0.75, g: 0.9, b: 1, a: 1}

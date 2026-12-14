@@ -65,8 +65,14 @@ MonoBehaviour:
   gatherStar: 120
   lockGlow: 0.75
   lockPulse: 1.6
-  lanceSize: {x: 64, y: 320}
+  lanceSize: {x: 70, y: 420}
   lanceHalo: {x: 3.4, y: 1.15}
+  lanceHaloW: 160
+  lanceHaloColor: {r: 0.498, g: 0.847, b: 1, a: 1}
+  lanceHaloAlpha: 0.6
+  lancePuffSize: 60
+  lancePuffAlpha: 0.7
+  lanceCeiling: 2240
   lanceFrom: {x: 110, y: 0}
   lanceWakePuffs: 4
   strikeSpikes: 6
@@ -78,9 +84,14 @@ MonoBehaviour:
   patchAlpha: 0.5
   patchFlakes: 8
   frostCastAt: 0.16
-  frostFront: {x: 1300, y: 280}
-  frostFrontAlpha: 0.38
-  frostFrontFlakes: 16
+  frostFront: {x: 1300, y: 220}
+  frostFrontSoft: 70
+  frostFrontAlpha: 0.65
+  frostEdge: 12
+  frostEdgeColor: {r: 0.91, g: 0.973, b: 1, a: 1}
+  frostFrontFlakes: 20
+  frostFlakeSize: {x: 24, y: 40}
+  frostFrontStreaks: 8
   frostCardSpikes: 3
   frostSpikeLen: {x: 60, y: 100}
   rimeBand: {x: 1040, y: 140}
@@ -102,6 +113,11 @@ MonoBehaviour:
   sleetNeedles: 8
   sleetNeedle: {x: 26, y: 120}
   sleetCardSpikes: 3
+  sleetBand: {x: 140, y: 470}
+  sleetBandY: 325
+  sleetBandLead: 60
+  sleetBandColor: {r: 0.812, g: 0.937, b: 1, a: 1}
+  sleetBandAlpha: 0.55
   megaLanceSize: {x: 110, y: 560}
   megaLanceFrom: {x: 170, y: -60}
   fxBurstUV: {x: 0.68, y: 0.54}
@@ -109,7 +125,11 @@ MonoBehaviour:
   fxSlide: {x: 520, y: 700}
   fxAlpha: 0.55
   fxPeak: 0.8
-  fxFade: 0.45
+  fxFade: 0.3
+  fxFeather: 140
+  fxCardY: 570
+  fxRampU: {x: 0, y: 0}
+  fxCardCap: 0.55
   washAlpha: 0.3
   megaSpikes: 9
   megaSpikeLen: {x: 170, y: 300}
@@ -121,9 +141,12 @@ MonoBehaviour:
   snowLife: 0.8
   snowRate: 60
   cellCrystals: 5
-  cellCrystalLen: {x: 60, y: 120}
-  cellCrystalW: 26
-  cellCrystalStep: 0.035
+  cellCrystalLen: {x: 50, y: 80}
+  cellCrystalW: 44
+  cellCrystalStep: 0.045
+  cellCrystalGrow: 0.12
+  cellCrystalEdge: {r: 0.498, g: 0.847, b: 1, a: 1}
+  cellCrystalRim: 7
   cellCrystalHold: 0.3
   cellCrystalFade: 0.35
   cellCrystalAlpha: 0.85

@@ -23,6 +23,7 @@ MonoBehaviour:
   bgImageRows: 1536
   cutinHeadV: 0.54589844
   cutinLife: 0.6
+  cutinAbove: 32
   cutinHeight: 420
   cutinOpen: 0.08
   cutinClose: 0.12
@@ -42,20 +43,37 @@ MonoBehaviour:
   figureDimOnWindup: 0.3
   windupMoteEvery: 0.09
   windupMotes: 4
+  mothGlow: {r: 1, g: 0.69, b: 0.251, a: 1}
+  mothGlowScale: 1.8
+  mothGlowAlpha: 0.7
+  mothGlowBright: 3
+  mothBright: 1.4
+  flapMin: 0.8
+  trailBright: 1.4
+  emberOrange: {r: 1, g: 0.541, b: 0.165, a: 1}
+  impactAlphaCap: 0.5
+  impactBright: 1
+  strikeSpacing: 120
   strikeStream:
     leadSize: 112
     followers: 3
-    followerSize: 72
+    followerSize: 70
+    followerSizeMax: 90
     followerLag: 0.03
     followerSpread: 34
     trailLength: 0.55
-    trailWidth: 96
+    trailWidth: 40
+    trailCore: 10
+    trailTail: {r: 1, g: 0.478, b: 0.102, a: 1}
+    trailHead: {r: 1, g: 0.816, b: 0.376, a: 1}
     trailLinger: 0.26
     trailAlpha: 0.85
     segments: 16
   strikeBend: 120
   strikeReleaseGlow: 360
   strikeFlare: 440
+  strikeFlareAlpha: 0.6
+  strikeFlareDrop: 58
   strikeStar: 360
   strikeShards: 12
   strikeMothBits: 8
@@ -68,10 +86,14 @@ MonoBehaviour:
     leadSize: 88
     followers: 1
     followerSize: 60
+    followerSizeMax: 70
     followerLag: 0.03
     followerSpread: 24
     trailLength: 0.5
-    trailWidth: 70
+    trailWidth: 30
+    trailCore: 8
+    trailTail: {r: 1, g: 0.478, b: 0.102, a: 1}
+    trailHead: {r: 1, g: 0.816, b: 0.376, a: 1}
     trailLinger: 0.2
     trailAlpha: 0.7
     segments: 12
@@ -82,7 +104,8 @@ MonoBehaviour:
   bandMothMin: 64
   bandMothMax: 100
   bandUnderglowWidth: 620
-  bandUnderglowAlpha: 0.45
+  bandUnderglowHeight: 180
+  bandUnderglowAlpha: 0.6
   bandFrontWidth: 300
   sweepMothBits: 5
   sweepScorchLife: 0.55
@@ -99,13 +122,17 @@ MonoBehaviour:
   panelSize: {x: 1000, y: 700}
   panelAbove: 65
   wildStream:
-    leadSize: 100
+    leadSize: 112
     followers: 1
-    followerSize: 64
+    followerSize: 70
+    followerSizeMax: 90
     followerLag: 0.025
     followerSpread: 30
     trailLength: 0.6
-    trailWidth: 84
+    trailWidth: 36
+    trailCore: 8
+    trailTail: {r: 1, g: 0.478, b: 0.102, a: 1}
+    trailHead: {r: 1, g: 0.816, b: 0.376, a: 1}
     trailLinger: 0.24
     trailAlpha: 0.8
     segments: 10
@@ -125,4 +152,7 @@ MonoBehaviour:
   flameGap: 42
   flameBaseY: 390
   flameAlpha: 0.6
+  flameRoot: {r: 1, g: 0.36, b: 0.08, a: 1}
+  flameTip: {r: 1, g: 0.541, b: 0.165, a: 1}
+  flameBright: 1.6
   burnEmberRate: 30

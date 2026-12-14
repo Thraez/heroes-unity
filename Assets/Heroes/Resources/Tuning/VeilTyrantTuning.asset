@@ -71,11 +71,14 @@ MonoBehaviour:
   glowEvery: 2
   glowSize: 120
   glowAlpha: 0.55
-  hookSize: {x: 104, y: 138}
-  hookFlare: 170
+  hookSize: {x: 150, y: 190}
+  hookFlare: 230
   bend: 170
   slack: 220
   whip: 26
+  labelHalfWidth: 260
+  labelFade: 0.4
+  labelFeather: {x: 20, y: 24}
   strikeScale: 1
   gatherGlow: 260
   strikeBite: 0.06
@@ -84,30 +87,44 @@ MonoBehaviour:
   strikeToken: 58
   silenceScale: 0.85
   shroudAlpha: 0.6
+  shroudColour: {r: 0.227, g: 0.059, b: 0.18, a: 1}
+  shroudWidth: 160
+  silenceGlow: {r: 0.541, g: 0.227, b: 0.478, a: 1}
   wrapLinks: 14
   wrapFrom: {x: 165, y: 70}
   wrapTo: {x: 118, y: 46}
+  wrapAlpha: 0.6
+  wrapLife: 0.75
   padlockSize: {x: 150, y: 132}
   padlockOffset: {x: 0, y: -40}
   padlockPop: 1.9
   padlockClick: 0.12
-  padlockHold: 0.34
+  padlockHold: 0.6
   padlockFade: 0.2
-  silenceHold: 0.14
+  silenceHold: 0.55
   silenceRetract: 0.3
   silenceToken: 92
   barOffset: {x: 0, y: 65}
-  tokenLift: 110
+  tokenLift: 230
   tokenPop: 0.08
   tokenSink: 0.18
   tokenGlow: 2.2
   beads: {x: 4, y: 9}
-  beadSize: 38
+  beadSize: 34
+  beadGlow: 60
+  beadGlowAlpha: 0.7
+  threadAlpha: 0.5
+  barFlashSize: {x: 168, y: 30}
+  barFlashLife: 0.25
+  barFlashAlpha: 0.9
   beadGap: 0.035
   beadTravel: 0.3
   drainToken: 64
-  drainLabel: 34
-  drainLabelUp: 50
+  drainLabel: 40
+  drainLabelUp: -5
+  drainLabelRise: 10
+  drainLabelColour: {r: 1, g: 1, b: 1, a: 1}
+  drainLabelOutline: {r: 0.06, g: 0.03, b: 0.06, a: 1}
   coronaSip: 260
   orbitLinks: 12
   orbitFrom: 330
@@ -119,6 +136,6 @@ MonoBehaviour:
   plateHold: 0.12
   plateFade: 0.3
   megaScale: 1.6
-  megaPadlock: 1.25
+  megaPadlock: 0.9
   megaCoins: 18
   rowWave: 620

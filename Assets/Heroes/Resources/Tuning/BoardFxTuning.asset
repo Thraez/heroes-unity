@@ -32,15 +32,15 @@ MonoBehaviour:
   fallStretch: 0.1
   fallStretchAt: 4500
   failOut: 0.08
-  failLunge: 0.2
+  failLunge: 0.28
   failBack: 0.32
   failHz: 6
   failDecay: 11
-  failSquash: 0.14
+  failSquash: 0.22
   failGlow: {r: 1, g: 0.42, b: 0.38, a: 1}
-  failGlowSize: 200
+  failGlowSize: 260
   failGlowLife: 0.22
-  failGlowBright: 2.4
+  failGlowBright: 1.4
   gather: 0.12
   gatherFrom: 0.45
   gatherTo: 0.8
@@ -84,7 +84,7 @@ MonoBehaviour:
   popLife: 0.22
   popBright: 1.6
   popSwell: 0.35
-  popWhite: 0.6
+  popWhite: 0.25
   popGlowSize: 220
   popGlowLife: 0.2
   popGlowBright: 2.2

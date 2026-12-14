@@ -100,13 +100,16 @@ MonoBehaviour:
   hexEdgeBright: 1.6
   hexNumberSize: 46
   fullBlockSize: 42
-  blockedWord: 0.62
+  blockedWordSize: 30
+  blockedGap: 4
+  blockedOutline: 0.5
   down:
-    offset: {x: 0, y: 0}
-    size: 74
+    offset: {x: 0, y: 40}
+    size: 64
     life: 1.2
     rise: 110
     popFrom: 1.7
+  downSpacing: -3
   downColour: {r: 1, g: 0.35, b: 0.35, a: 1}
   downEdge: {r: 1, g: 1, b: 1, a: 1}
   downOutline: 0.3
@@ -117,7 +120,7 @@ MonoBehaviour:
     rise: 160
     popFrom: 1.4
   healColour: {r: 0.45, g: 1, b: 0.5, a: 1}
-  chainAt: {x: 1030, y: 1640}
+  chainAt: {x: 1030, y: 1500}
   chainSizes:
   - 44
   - 44
@@ -137,18 +140,23 @@ MonoBehaviour:
   chainPopFrom: 1.7
   chainBurstFrom: 5
   chainBurstOffset: {x: -175, y: 0}
-  chainBurstColour: {r: 1, g: 0.6, b: 0.24, a: 1}
+  chainBurstColour: {r: 1, g: 0.55, b: 0.2, a: 1}
+  chainHotWhite: 0.15
   chainRays: 8
   chainRaysMax: 14
-  chainRaySize: {x: 300, y: 34}
+  chainRaySize: {x: 200, y: 30}
+  chainRayReach: 260
+  chainRayTopY: 1680
   chainRayStart: 40
   chainBurstLife: 0.42
-  chainRayBright: 3
-  chainGlowSize: 520
-  chainGlowBright: 2.5
-  chainRingFrom: 50
-  chainRingTo: 330
-  chainRingBright: 2.5
+  chainRayBright: 1.6
+  chainGlowSize: 360
+  chainGlowBright: 1.4
+  chainRingFrom: 40
+  chainRingTo: 200
+  chainRingBright: 1.6
   chainSparks: 10
+  chainSparkSpeed: {x: 250, y: 400}
+  chainSparkSize: {x: 10, y: 18}
   stampRise: 20
   stampPopFrom: 1.4

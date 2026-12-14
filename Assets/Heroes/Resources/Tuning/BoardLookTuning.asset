@@ -17,10 +17,10 @@ MonoBehaviour:
   gemSize: 176
   holdMin: 0.03
   ghostLife: 0.2
-  flashWhite: 0.25
-  flashHeat: 0.6
+  flashWhite: 0.1
+  flashHeat: 0.35
   flashLife: 0.17
-  flashBright: 2
+  flashBright: 1.3
   flashAlpha: 0.9
   flashBump: 0.2
   flashSwell: 1.25
@@ -66,14 +66,16 @@ MonoBehaviour:
   fourLifeMin: 0.3
   fourLifeMax: 0.6
   fourGravity: 900
+  fiveGlowWhite: 0.4
   fiveGlowSize: 560
   fiveGlowLife: 0.26
-  fiveGlowBright: 4
+  fiveGlowBright: 2.4
   fiveGlowDelay: 0.1
   fiveGlow2Size: 760
   fiveGlow2Life: 0.36
   fiveGlow2Bright: 2.4
   fiveGlow2Delay: 0.15
+  fiveFlareWhite: 0.4
   fiveFlareSize: 760
   fiveFlareLife: 0.3
   fiveFlareBright: 3.5
@@ -125,7 +127,8 @@ MonoBehaviour:
   stampSize: 48
   stampBigSize: 64
   stampLife: 0.9
-  stampDark: 0.45
+  stampDark: 0.75
+  stampOutline: 0.67
   frameDark: {r: 0.16, g: 0.06, b: 0.03, a: 1}
   prismRayDivisor: 5600
   beamLife: 0.2
@@ -153,7 +156,8 @@ MonoBehaviour:
   b1RingTo: 200
   b1RingLife: 0.26
   b1RingBright: 3
-  b1Beam: 74
+  b1Beam: 110
+  b1StampLift: 120
   b1Shake: 2
   b1Stop: 1
   b3White: 0.2
@@ -192,18 +196,18 @@ MonoBehaviour:
   b2FlareBright: 3.5
   b2RayBase: 0.05
   b2RaySat: 0.4
-  b2RayMix: 0.3
+  b2RayMix: 1
   b2RayWidth: 42
   b2RayBright: 3
   b2Shake: 3
   b2Stop: 2
   b4WashSize: 1500
   b4WashLife: 0.3
-  b4WashBright: 1.6
+  b4WashBright: 0.8
   b4WashDelay: 0.1
   b4GlowSize: 900
   b4GlowLife: 0.32
-  b4GlowBright: 4
+  b4GlowBright: 2.4
   b4GlowDelay: 0.1
   b4FlareSize: 1300
   b4FlareLife: 0.4
@@ -230,7 +234,7 @@ MonoBehaviour:
   b4Pulse: 0.6
   b4TintReach: 1100
   b4TintSat: 0.35
-  blastPopHeat: 0.5
+  blastPopHeat: 0.2
   blastPopSwell: 0.4
   blastPopSparks: 6
   traceSize: 180
@@ -331,8 +335,8 @@ MonoBehaviour:
   shardsChain: 2
   shardsChainStep: 1
   shardsCap: 16
-  shardSizeMin: 14
-  shardSizeMax: 30
+  shardSizeMin: 22
+  shardSizeMax: 44
   shardSizeStep: 5
   shardSpeedMin: 380
   shardSpeedMax: 950
@@ -340,7 +344,9 @@ MonoBehaviour:
   shardGravity: 1900
   shardLifeMin: 0.38
   shardLifeMax: 0.7
-  shardBright: 1.8
+  shardBright: 1.2
+  shardAdditive: 0
+  shardSort: 2
   shardRadius: 40
   threeSparkRadius: 60
   threeSparks: 12
@@ -352,13 +358,17 @@ MonoBehaviour:
   outlineLife: 0.3
   outlineBright: 3
   outlineGlowAlpha: 0.45
-  tagSize: 46
+  tagSize: 64
   tagLife: 0.9
   tagRise: 90
   tagPop: 1.5
-  tagLift: 30
+  tagLift: 110
+  tagColour: {r: 1, g: 0.85, b: 0.3, a: 1}
+  labelEdge: {r: 0.12, g: 0.06, b: 0.02, a: 1}
+  tagOutline: 0.67
   b1BandWidth: 230
-  b1BandAlpha: 0.6
+  b1BandAlpha: 0.8
+  b1BandColour: {r: 1, g: 0.8, b: 0.5, a: 1}
   afterLife: 0.6
   afterAlpha: 0.3
   afterWidth: 130
@@ -375,8 +385,9 @@ MonoBehaviour:
   rayLife: 0.22
   rayWidth: 30
   rayCore: 9
-  rayBright: 2.8
-  rayCoreBright: 3.6
+  rayBright: 1.6
+  rayCoreBright: 2.4
+  rayCoreWhite: 0.4
   rayRingFrom: 30
   rayRingTo: 120
   rayRingLife: 0.22
@@ -391,9 +402,14 @@ MonoBehaviour:
   b4CellSweep: 8000
   b4CellSize: 196
   b4CellLife: 0.28
-  b4CellAlpha: 0.6
-  b4CellBright: 2
-  b4CellSat: 0.2
+  b4CellAlpha: 0.45
+  b4CellBright: 1.2
+  b4CellSat: 0.6
+  b4CellWhite: 0.2
+  b4LabelSize: 96
+  b4LabelLife: 1.1
+  b4LabelOutline: 0.55
+  b4LabelColour: {r: 1, g: 0.85, b: 0.3, a: 1}
   b4Shards: 40
   b4ShardRadius: 380
   iceColour: {r: 0.75, g: 0.92, b: 1, a: 1}

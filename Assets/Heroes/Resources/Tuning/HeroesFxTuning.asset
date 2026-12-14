@@ -17,9 +17,13 @@ MonoBehaviour:
   tiltDeg: 4
   flashTime: {x: 0.016666668, y: 0.033333335}
   tintTime: {x: 0.12, y: 0.2, z: 0.3}
-  shards: {x: 12, y: 20}
+  shards: {x: 6, y: 10}
   shardWhite: 0.4
-  shardArc: 160
+  shardArc: 50
+  shardSpeed: {x: 150, y: 300}
+  shardLife: {x: 0.25, y: 0.4}
+  shardSize: {x: 12, y: 16}
+  shardGravity: 600
   hitGlowSize: {x: 260, y: 380}
   hitGlowWhite: 0.5
   hitGlowLife: 0.18
@@ -31,10 +35,10 @@ MonoBehaviour:
   flashFadeFrom: 0.6
   crackLife: 0.4
   crackGrow: 0.08
-  crackWidth: {x: 5, y: 11}
-  crackColour: {r: 1, g: 0.89, b: 0.85, a: 1}
-  crackDark: {r: 0.05, g: 0.03, b: 0.05, a: 0.85}
-  crackBright: 2.5
+  crackWidth: {x: 4, y: 6}
+  crackColour: {r: 1, g: 0.89, b: 0.85, a: 0.7}
+  crackDark: {r: 0.15, g: 0.1, b: 0.1, a: 1}
+  crackTopInset: 180
   crackWander: 0.42
   downTilt: 3
   downDrop: 17
@@ -47,21 +51,30 @@ MonoBehaviour:
   orbGemSize: {x: 70, y: 92}
   orbMergeSize: 150
   orbMergeAt: 0.4
-  orbGemBright: 3
   orbGemTrail: 6
+  orbBodyBright: 1.4
+  orbCoreShare: 0.3
+  orbCoreBright: 1.4
+  orbHaloScale: 1.7
+  orbHaloAlpha: 0.35
+  orbHaloBright: 1.2
+  orbStreakAlpha: 0.85
   orbDeadColour: {r: 0.53, g: 0.58, b: 0.67, a: 1}
   pulseTime: 0.22
   pulseScale: {x: 0.04, y: 0.06, z: 0.08}
-  pulseGlowSize: {x: 260, y: 340, z: 440}
+  pulseGlowSize: {x: 200, y: 240, z: 280}
   pulseGlowLife: 0.24
-  pulseGlowBright: 3
+  pulseGlowBright: 1.4
   pulseBorder: 0.35
   pulseRingLife: 0.32
   pulseRingGrow: 46
-  pulseRingWidth: 9
-  pulseRingBright: 2.5
+  pulseRingWidth: 10
+  pulseRingBright: 1.2
   pulseFlareLife: 0.42
-  pulseFlareFrom: 0.5
+  pulseFlareFrom: 0.35
+  flareOffset: {x: 0, y: -48}
+  flareSize: {x: 176, y: 186}
+  flareWhite: 0.5
   chainShake: {x: 1, y: 2}
   chainStopFrom: 4
   sweepStagger: 0.045
@@ -71,10 +84,13 @@ MonoBehaviour:
   orbTravel: 0.32
   orbJitterX: {x: -80, y: 80}
   orbJitterY: {x: -40, y: 60}
-  orbWidth: 50
-  orbWidthStep: 10
   orbArc: 160
-  orbBright: 3
+  boltWidth: 28
+  boltHead: 40
+  boltBoardAlpha: 0.5
+  boardBottomY: 590
+  boardTopY: 1610
+  boardFadeEdge: 30
   orbGlowBig: 320
   orbGlowSmall: 200
   orbGlowLife: 0.2

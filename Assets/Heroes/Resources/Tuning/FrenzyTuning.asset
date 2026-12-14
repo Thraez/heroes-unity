@@ -18,6 +18,11 @@ MonoBehaviour:
   coral: {r: 1, g: 0.38, b: 0.3, a: 1}
   frost: {r: 0.78, g: 0.84, b: 0.95, a: 1}
   goldFill: {r: 0.29, g: 0.2, b: 0.06, a: 1}
+  sunGold: {r: 1, g: 0.761, b: 0.227, a: 1}
+  sunAmber: {r: 1, g: 0.624, b: 0.11, a: 1}
+  ribbonCoral: {r: 1, g: 0.478, b: 0.349, a: 1}
+  softGold: {r: 1, g: 0.827, b: 0.42, a: 1}
+  ringSoftAlpha: 0.3
   frostAlpha: 0.5
   frostFadeAlpha: 0.55
   drainBefore: -50
@@ -34,6 +39,7 @@ MonoBehaviour:
   releaseGlowSize: 320
   releaseRingFrom: 30
   releaseRingTo: 240
+  releaseRingBright: 1
   sunRays: 14
   sunRayLength: 760
   sunRayWidth: 66
@@ -42,15 +48,22 @@ MonoBehaviour:
   sunSpin: 36
   sunCoreSize: 460
   sunStarSize: 340
+  sunRayBright: 1
   sweepTravel: 0.4
   sweepFade: 0.3
   sweepTrail: 820
-  sweepSegments: 24
+  sweepSegments: 48
   sweepWidth: 74
   sweepCore: 0.28
   sweepTwist: 0.011
+  sweepBright: 1
+  sweepCoreBright: 1
+  sweepCoreAlpha: 0.5
+  sweepCoreLight: 0.35
   sweepRimShare: 0.34
-  glintSize: 150
+  glintSize: 60
+  glintAlpha: 0.8
+  glintBright: 2
   glintLife: 0.32
   glintSpeed: 3600
   plateWidth: 1100
@@ -59,6 +72,12 @@ MonoBehaviour:
   plateSpin: -28
   plateSlamTime: 0.12
   plateAlpha: 0.95
+  plateMidAlpha: 0.55
+  plateCentreAlpha: 0.3
+  plateMid: 0.6
+  plateRing: 0.8
+  plateOuter: 1.05
+  plateBright: 1
   plateLifeFast: 0.45
   plateLifeFull: 0.7
   boardCentre: {x: 540, y: 1100}
@@ -68,11 +87,13 @@ MonoBehaviour:
   majorBeadSize: 96
   beadFlare: 0.8
   dialScale: 2.05
-  dialAlpha: 0.35
-  dialFlareAlpha: 0.65
+  dialAlpha: 0.15
+  dialFlareAlpha: 0.15
   handLength: 0.92
-  handWidth: 26
-  handGlowSize: 220
+  handWidth: 8
+  handBright: 1
+  handGlowSize: 120
+  handGlowAlpha: 0.5
   handRingFrom: 0.9
   handRingTo: 1.1
   impactRingFrom: 50
@@ -82,8 +103,9 @@ MonoBehaviour:
   impactShake: 4
   afterCount: 3
   stepOut: 34
-  afterAlpha: 0.32
-  afterAlphaStep: 0.07
+  afterAlpha: 0.12
+  afterAlphaStep: 0.03
+  afterBright: 1
   afterDelay: 0.02
   slotDelay: 0.02
   frameAlpha: 0.32
@@ -96,29 +118,38 @@ MonoBehaviour:
   streakLifeMin: 0.2
   streakLifeMax: 0.35
   rimHalf: 502
-  rimLine: 14
+  rimLine: 20
+  rimGlowWidth: 40
+  rimGlowAlpha: 0.4
   rimTrack: 24
-  rimTrackColour: {r: 0.22, g: 0.14, b: 0.04, a: 0.9}
-  rimBright: 2.6
+  rimTrackColour: {r: 0.353, g: 0.227, b: 0.063, a: 0.8}
+  rimBright: 1
   rimDrawIn: 0.3
   rimFlareTime: 0.5
   rimHaloDots: 64
   rimHaloSize: 120
-  rimHaloAlpha: 0.32
+  rimHaloAlpha: 0
   rimTicks: 12
   rimTickSize: 64
   rimTickOffSize: 18
   rimHeadSize: 110
   rimPulse: 0.35
   rimWarnAt: 1.5
+  rimWarnColour: {r: 1, g: 0.416, b: 0.239, a: 1}
+  rimWarnTrack: {r: 0.45, g: 0.17, b: 0.09, a: 0.9}
+  rimWarnWidth: {x: 20, y: 30}
+  rimWarnHz: 4
   rimPreviewRush: 4
   moteRate: 24
   moteLifeMin: 1.2
   moteLifeMax: 2.1
   moteSpeedMin: 20
   moteSpeedMax: 70
-  moteSizeMin: 18
-  moteSizeMax: 40
+  moteSizeMin: 14
+  moteSizeMax: 28
+  moteGlow: 2
+  moteBright: 1
+  moteDeep: {r: 1, g: 0.69, b: 0.125, a: 1}
   moteRadius: 470
   moteRise: 150
   moteNoise: 26
@@ -127,3 +158,13 @@ MonoBehaviour:
   endRingFrom: 420
   endRingTo: 780
   endGlowSize: 760
+  endRingAlpha: 0.9
+  endRingBright: 1
+  endRays: 12
+  endRayLength: 120
+  endRayWidth: 18
+  endRaySpread: 40
+  endRayLean: 0.25
+  endRayGrow: 0.07
+  endRayLife: 0.45
+  endRayBright: 1

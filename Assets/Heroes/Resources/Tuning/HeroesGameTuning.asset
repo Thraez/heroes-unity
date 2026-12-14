@@ -52,7 +52,7 @@ MonoBehaviour:
   hpLabelHurt: {r: 1, g: 0.3, b: 0.3, a: 1}
   hpLabelFont: 24
   hpGhostBack: {r: 0.15, g: 0.05, b: 0.05, a: 1}
-  hpGhostFill: {r: 1, g: 1, b: 1, a: 0.8}
+  hpGhostFill: {r: 1, g: 0.85, b: 0.6, a: 1}
   hpFill: {r: 0.3, g: 0.85, b: 0.35, a: 1}
   chargeBack: {r: 0.08, g: 0.08, b: 0.15, a: 1}
   nameFont: 32
@@ -84,6 +84,8 @@ MonoBehaviour:
   bossShakeHz: 22
   bossTextPunch: 0.16
   bossFlashTime: 0.2
-  bossFlashAlpha: {x: 0.8, y: 0.3}
+  bossFlashAlpha: {x: 0.45, y: 0.3}
+  bossTextOutline: 0.5
+  bossTextOutlineColour: {r: 0.05, g: 0.02, b: 0.04, a: 1}
   bossGhostDrain: {r: 1, g: 0.88, b: 0.6, a: 0.85}
   bossGhostTintTime: 0.45

@@ -39,80 +39,91 @@ MonoBehaviour:
   muzzleRingFrom: 30
   muzzleRingTo: 200
   muzzleRingLife: 0.25
-  muzzleRingWidth: 3
+  muzzleRingWidth: 1
+  muzzleRingColour: {r: 1, g: 0.541, b: 0.165, a: 1}
   sprayCount: 16
   sprayAngle: 90
   sprayArc: 70
   sprayGravity: 600
   boltLife: 0.27
-  boltWidth: 150
+  boltWidth: 90
   boltTrail: 60
-  boltIntensity: 4.5
+  boltIntensity: 1.6
   boltHead: 14
-  whiteGlowSize: 900
+  whiteGlowSize: 420
   whiteGlowLife: 0.35
-  whiteGlowIntensity: 4
-  heatGlowSize: 1300
+  whiteGlowIntensity: 1.2
+  heatGlowSize: 800
   heatGlowLife: 0.5
   heatGlowIntensity: 2.2
+  heatGlowAlpha: 0.5
   punch: 1.4
   groundOffset: {x: 0, y: -170}
   groundFrom: 60
-  groundTo: 700
+  groundTo: 380
   groundLife: 0.45
-  groundWidth: 3
+  groundWidth: 1.2
   groundFlat: 0.3
   whiteRingFrom: 50
-  whiteRingTo: 520
+  whiteRingTo: 280
   whiteRingLife: 0.35
-  whiteRingWidth: 3.5
+  whiteRingWidth: 1.2
   heatRingFrom: 40
-  heatRingTo: 440
+  heatRingTo: 260
   heatRingLife: 0.35
-  heatRingWidth: 3
+  heatRingWidth: 1.2
   sparkCount: 36
   sparkSpeedMax: 1700
   emberCount: 40
   emberRadius: 160
   emberSpeedMax: 320
-  chipCount: 14
+  chipCount: 0
   smokeCount: 12
   smokeRadius: 140
   smokeGravity: -260
   smokeOffset: {x: 0, y: 40}
   smokeEmberCount: 20
   flashAlpha: 0.35
-  boltUnderSize: 300
-  boltUnderIntensity: 2.5
+  boltUnderSize: 360
+  boltUnderIntensity: 0.9
+  boltUnderColour: {r: 1, g: 0.416, b: 0, a: 1}
   boltUnderTrail: 12
   sleeveLength: 460
   sleeveWidth: 190
-  sleeveIntensity: 3
+  sleeveIntensity: 1
+  sleeveAlpha: 0.9
   trailEmbersPerFrame: 3
   trailEmberSizeMin: 14
-  trailEmberSizeMax: 30
+  trailEmberSizeMax: 22
   trailEmberLifeMin: 0.45
   trailEmberLifeMax: 0.8
   trailEmberJitter: 34
   trailEmberDrift: 140
   trailEmberFall: 520
-  trailEmberIntensity: 3
+  trailEmberIntensity: 1.1
+  emberHot: {r: 1, g: 0.702, b: 0.278, a: 1}
+  emberCold: {r: 0.878, g: 0.275, b: 0.102, a: 1}
   coolColour: {r: 0.55, g: 0.08, b: 0.03, a: 1}
-  plateHeight: 1250
-  plateOffset: {x: 0, y: 40}
+  plateHeight: 600
+  plateStretch: 1.25
+  plateOffset: {x: 0, y: 30}
   plateFrom: 1.2
   plateIn: 0.08
-  plateGrow: 0.1
+  plateGrow: 0.05
   plateHold: 0.16
   plateLife: 0.5
-  plateIntensity: 1.6
+  plateIntensity: 1
+  plateAlpha: 0.9
+  plateFeather: 0.75
+  plateMaskRes: 768
   plateArtAngle: 56.3
-  fireCoreSize: 360
+  fireCoreSize: 200
+  fireCoreColour: {r: 1, g: 0.816, b: 0.541, a: 1}
   fireCoreLife: 0.28
-  fireCoreIntensity: 4.5
-  fireBodySize: 560
+  fireCoreIntensity: 1.2
+  fireBodySize: 380
   fireBodyLife: 0.42
-  fireBodyIntensity: 2.6
+  fireBodyIntensity: 1.2
   tongueCount: 10
   tongueCone: 6
   tongueConeSpread: 55
@@ -124,16 +135,25 @@ MonoBehaviour:
   tongueWidthMax: 170
   tongueIn: 0.07
   tongueLife: 0.42
-  tongueIntensity: 3.2
-  shockColour: {r: 1, g: 0.42, b: 0.1, a: 1}
+  tongueIntensity: 1.3
+  fireRoomUp: 320
+  fireRoomDown: 270
+  fireRoomSide: 520
+  shockColour: {r: 1, g: 0.478, b: 0.118, a: 1}
+  shockEndColour: {r: 0.722, g: 0.196, b: 0.102, a: 1}
   shockFrom: 90
-  shockTo: 640
-  shockAspect: 0.9
+  shockTo: 460
+  shockAspect: 0.6
   shockLife: 0.5
-  shockIntensity: 3
-  shardCount: 14
-  shardSizeMin: 34
-  shardSizeMax: 70
+  shockIntensity: 1
+  shardCount: 18
+  shardSizeMin: 26
+  shardSizeMax: 50
+  shardAspect: 1.6
+  shardRim: 6
+  shardRimColour: {r: 1, g: 0.353, b: 0.102, a: 1}
+  shardRimIntensity: 1.4
+  shardRimFade: 0.3
   shardSpeedMin: 600
   shardSpeedMax: 1250
   shardAngleMin: 30
@@ -146,7 +166,7 @@ MonoBehaviour:
   shardIntensity: 1.25
   coalColour: {r: 0.2, g: 0.06, b: 0.04, a: 1}
   shardHaloSize: 2.4
-  shardHaloIntensity: 2.5
+  shardHaloIntensity: 1.2
   fallCount: 28
   fallRadius: 200
   fallUpMin: 100
@@ -157,8 +177,10 @@ MonoBehaviour:
   fallLifeMax: 1.5
   fallSizeMin: 10
   fallSizeMax: 22
-  fallIntensity: 3
-  litColour: {r: 1, g: 0.45, b: 0.12, a: 1}
-  litAlpha: 0.85
+  fallIntensity: 1.2
+  litColour: {r: 1, g: 0.478, b: 0.118, a: 1}
+  litDelay: 0.1
+  litHold: 0.35
+  litAlpha: 0.55
   litLife: 0.6
-  litIntensity: 2
+  litIntensity: 1
