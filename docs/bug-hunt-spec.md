@@ -1,7 +1,7 @@
 # Bug hunt spec: everything built on 14 and 15 Dec
 
-For a bug hunt run by agents. It lists what to test, how, and what to hand back. Run it after part 10, sound and the
-tutorial have landed on `main` (see `State.md`), so the code stands still while it is read.
+For a bug hunt run by agents. It lists what to test, how, and what to hand back. Part 10, sound and the tutorial are on
+`main` as of 15 Dec, so the code can be read as it stands. The last section has one ready brief per agent.
 
 ## Why
 
@@ -122,6 +122,122 @@ One file per area, `docs/hunt/<area letter>-<name>.md`: a short intro, then one 
 
 Only findings that can be pointed at in code or reproduced. Say plainly when an area is clean. Fixes are a second pass,
 one worker per file group so merges stay clean; after it, rerun the runtime checks and the new `Hunt` tests.
+
+## Known leads (start here, these are real)
+
+1. **Invalid AABB.** PlayMode tests fail now and then with `[Assert] Invalid AABB inAABB` from
+   `Canvas.SendWillRenderCanvases`: a UI Graphic or RectTransform got a NaN or infinite value. Logs: `_run/p10-play.log`
+   (26 tests in one run, starting at `Part10Stun` and `Part10Stash`, then unrelated tests after them),
+   `_run/tut-build-c.log` (`Part9Soak.Fight_Cinder_TeamD_Win_Fast` again, after the part 10 fixes). A trace was started
+   on 15 Dec; check `git log --grep AABB` for its fix before repeating it, then try to break the fix.
+2. **Boss hit sound never asked for.** `AudioSoak` reported matches, casts, breaks and death but no `BossHit`, `HeroHurt`
+   or `ShieldBlock` in a whole fight. Either the hook in the hurt path of `HeroesFx.cs` is not reached or the bot won
+   before the boss struck. A fix was started on 15 Dec; verify it with a fight where the boss lands hits.
+3. **Telegraph and hit disagree.** In `_run/p9g/shots/p9_b1_strike_after.png` the Colossus fist lands on Sola (x 740)
+   while the brackets, label and chip name Thorne (x 540). Check every boss: marker, travelling body, impact and the
+   damage number must use the same slot.
+4. **Failed swap shake is never called.** `BoardFx.SwapFail` exists; the judges found no caller. Find where a refused
+   swap is decided (`HeroesGame.Input.cs`, the new `SwapRefused` event) and whether the shake and its sound play.
+5. **Stale card effects.** Judges saw a blue ellipse under Mirel's card after Quickstep ended, and a second pale copy of
+   the boss name bar during Eclipse. Both were "fixed" unseen. Look for effect objects parented to cards or the boss bar
+   that are not cleared when the cutscene ends.
+6. **Music state.** Music only went back to the menu track on a win or loss; leaving a fight through pause or opening
+   the Lab stand-in fight left the fight track on. Check after the 15 Dec fix.
+7. **Tutorial and saved state.** The tutorial fight records a best score and results like a normal Colossus fight, and
+   its first-run flag lives in PlayerPrefs. Check a first launch with existing saves, a launch after "Reset first run",
+   and that Fight Launcher fights never trigger it.
+
+## Order and cost
+
+Read-only review first (cheap, parallel, no Unity), then the runtime tests (one Unity at a time), then fixes.
+
+| Step | Agents | Model | Needs Unity | Rough size |
+|---|---|---|---|---|
+| 1. Code review, areas A1, A2, B, C+D, E, F, G+H | 7 in parallel | Opus (judgment: is this a real bug) | no | 1 to 3 hours each of agent time |
+| 2. Write the five `Hunt` tests | 1 or 2 | Sonnet (the spec below is complete) | fxcheck only | small |
+| 3. Run everything, collect failures | 1 | Sonnet | yes | 30 to 40 minutes of Unity |
+| 4. Triage: merge the review tables and test failures into one ranked list | 1 | Opus | no | small |
+| 5. Fix, one worker per file group | up to 8 in parallel | Sonnet for fixes the table spells out, Opus for the AABB class of bug | fxcheck only | medium |
+| 6. Rerun step 3 | 1 | Sonnet | yes | 30 to 40 minutes |
+
+The repo has a runner for the API credit: `python Tools/sdk-runner/run.py` (see its README). It gives each task its own
+worktree and branch `sdk/<task>`, refuses edits to `Logic/`, `.meta` and asset files, and never launches Unity. New
+tasks go in `Tools/sdk-runner/tasks.py`; the batch `review9` there is an older, narrower version of step 1. On 14 Dec
+every task failed with "Invalid API key", so check the key in `HEROES_SDK_KEY` first with `run.py run smoke`.
+
+## Ready briefs
+
+Each brief stands alone. Give every agent this header first:
+
+> You are an unattended reviewer on the Heroes Unity project: the owner's own match-3 hero boss fight, ported from one
+> HTML file to Unity 6000.3.6f1, repo `C:/Users/pvpro/Documents/heroes-unity`. Nobody will answer questions. Read
+> `AGENTS.md`, then `docs/bug-hunt-spec.md` whole: "What to look for" applies to you, "Known leads" may sit in your
+> area, "Hand back" is your output format. Never edit `Assets/Heroes/Logic/`, never write `.meta` or asset files, never
+> launch Unity, never push, stash, reset or switch branches. Write only your one output file and commit it by path.
+> Baseline for "what changed": `git diff 3d548d1 HEAD -- <your paths>`; read the code around each change. Report only
+> what you can point at in code, with a concrete way to trigger it and a fix another worker can apply without design
+> work. Say plainly when something is clean.
+
+**A1. Abilities, first half.** Paths: `Assets/Heroes/Presentation/Abilities/` files Nuke, NukeSig, HealX, HealXSig,
+Shield, ShieldSig, Frenzy, FrenzySig, Ban, BanSig, Burn, BurnSig, Siphon, SiphonSig, Rally, RallySig, and their tuning
+classes. Output `docs/hunt/A1-abilities.md`. Extra checks: every `Graphics.Blit`, `RenderTexture.GetTemporary`, `new
+Texture2D`, `new Mesh` and `new Material` has a matching release or a cache keyed by sprite; every effect made at the
+impact ends on its own when the Fast effects cutscene stops 0.45 s after the hit; lasting states (Rush rim, ban veil,
+shield frames, burn flames) are removed when the rules state ends and when a new fight starts; nothing divides by a
+duration, distance or count that can be zero; the cutscene hit time and length match the Locked values in
+`docs/designer-guide.md`; the kind works for a hero with no plates.
+
+**A2. Abilities, second half.** Same as A1 for Stun, StunSig, Hex, HexSig, Nukex, NukexSig, Convert, ConvertSig, Stash,
+StashSig, Revive, ReviveSig, Forge, ForgeSig, Lastx, LastxSig, SelfShield, SelfShieldSig, plus `KindsBKit.cs`,
+`RareKit.cs`, `Cutscene.cs`, `CutinBeat.cs`. Output `docs/hunt/A2-abilities.md`. Known lead 1 started in StunSig and
+StashSig. Extra: Stash holds a gem across moves, so check the held gem's display against the rules state on pause,
+restart and fight end; Convert and Nukex walk the board, so check an empty colour and a board mid-cascade; Revive with
+nobody down; SelfShield's guard links with Orrin in slot 0 and slot 4.
+
+**B. Bosses.** Paths: `Assets/Heroes/Presentation/Boss/`, the boss tuning classes. Output `docs/hunt/B-bosses.md`.
+Known lead 3. Extra: for each boss and each attack kind, follow the target from the rules event to the marker, the
+travelling body, the impact and the number; attack objects are cleared on break, mega break, boss death, the next-boss
+transition and restart; the code-body fallback still works with no art; the guard bend with a downed guard; the hex
+overlay ends with the hex; boss flash lengths.
+
+**C+D. Board, director, numbers, kit.** Paths: `BoardFx.cs`, `BoardLook.cs`, `BoardLookGems.cs`, `HeroesFx.cs`,
+`DamageNumbers.cs`, `Assets/Heroes/VFX/`. Output `docs/hunt/CD-board-director.md`. Known leads 2 and 4. Extra: gem
+tweens never change what the rules resolved or how long input is gated; hit-stop takes the longest remaining and never
+adds; the flash cap of 3 per second; number stacks and chips are capped on a 10-chain; pooled objects are reset before
+reuse; `ResetFight` clears everything a previous fight left, including audio and holds.
+
+**E. HUD, input, flow, menus.** Paths: `HeroesGame.cs`, `HeroesGame.Hud.cs`, `HeroesGame.Input.cs`,
+`HeroesGame.Flow.cs`, `HeroesFeel.cs`, `HeroesApp.cs`, `Screens/` (not Tutorial files), `Settings/`. Output
+`docs/hunt/E-hud-menus.md`. Extra: every path between screens (boss select, team pick, fight, pause, restart, change
+team, results, daily, Lab from boss select and from pause, boss info) leaves no tween running, no input gate set and no
+stand-in fight alive; menus touch the fight only through `IFightHost`; saved choices survive; card pulse, ready rim, hp
+lag and bar flash never hide names or numbers and stop when the fight ends; results count-up runs once.
+
+**F. Sound.** Paths: `Presentation/Audio/`, `Tuning/AudioTuning.cs`, every `HeroesAudio.` call site (`grep -rn
+"HeroesAudio\." Assets/Heroes`), `Tests/EditMode/AudioTests.cs`, `Tests/PlayMode/AudioSoak.cs`, `docs/audio.md`. Output
+`docs/hunt/F-sound.md`. Known leads 2 and 6. Extra: every call site fires once per event and never per frame or per
+gem; the voice and same-sound limits hold; Sound off and volume 0 make nothing play and build nothing costly; clips are
+built once, off the main thread or spread over frames, and the first cast does not hitch; pause silences fight sounds
+and resume does not replay them; the director survives scene reload without doubling; the listener it adds does not
+clash with a scene listener; music loops have no seam and stop with their setting.
+
+**G+H. Tutorial, tuning, editor.** Paths: `Screens/Tutorial*.cs`, `Tuning/TutorialTuning.cs`, the tutorial hooks (`git
+log --grep -i tutorial`), `Tests/PlayMode/TutorialShots.cs`, `Tuning/TuningAsset.cs`, `Editor/TuningMenu.cs`,
+`Tests/EditMode/TuningTests.cs`. Output `docs/hunt/GH-tutorial-tuning.md`. Known lead 7. Extra: the input gate is
+always cleared (skip, finish, fight end, restart, pause then change team, a step that times out); the dim and pointers
+follow the layout on other aspect ratios; a step whose subject is missing (break meter setting off, a downed hero) is
+skipped cleanly; hints fire once each and never during a cutscene; `TutorialGate` keeps it off in batchmode and tests;
+`ResetAllToCodeDefaults` keeps GUIDs and touches only `Resources/Tuning`.
+
+**Test writer (step 2).** Model Sonnet. Write the five tests of "Runtime checks" as
+`Assets/Heroes/Tests/PlayMode/HuntLeak.cs`, `HuntInterrupt.cs`, `HuntTeams.cs`, `HuntSettings.cs`, `HuntTutorial.cs`,
+category `Hunt`, reusing the helpers and bot in `Part9Soak.cs` and `TutorialShots.cs`. A test fails on any exception,
+`LogType.Error` or `Assert` log, including the Invalid AABB one. Done when `sh Tools/fxcheck/check.sh` prints `fxcheck
+OK`. These tests are expected to fail where the game has a bug: do not weaken them to pass.
+
+**Runner (step 3).** Model Sonnet, the only agent that launches Unity. Run the commands under "Runtime checks", plus
+`-testCategory "Hunt"`, plus the two soak categories three times in a row. Report every failure with the test name, the
+first error line and the log file; fix nothing.
 
 ## Rules for the agents
 
