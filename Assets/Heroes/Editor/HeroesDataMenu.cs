@@ -21,7 +21,7 @@ namespace Heroes.Editor
         const string ThemePath = ResDir + "/UiTheme.asset", PalettePath = ResDir + "/HeroesPalette.asset", TuningPath = ResDir + "/RulesTuning.asset";
 
         [MenuItem("Heroes/Data/Build assets from code defaults")]
-        public static void BuildAll() { Build(false); }
+        public static void BuildAll() { Build(false); TuningMenu.CreateMissing(); }
 
         [MenuItem("Heroes/Data/Reset to code defaults")]
         static void ResetMenu()
