@@ -36,6 +36,8 @@ namespace Heroes.Tests.PlayMode
             app.OpenSettings(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-3-settings");
             app.OpenLab(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-4-lab");
             app.CloseLab(); app.CloseSettings();
+            // The app picks the fight seed with UnityEngine.Random, so fix that state first: the same board every run.
+            UnityEngine.Random.InitState(11);
             app.StartFightNow(); yield return FxCapture.Frames(90); FxCapture.Shot("menu-5-fight");
             app.OpenPause(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-6-pause");
             // OpenBossInfo does nothing while a menu is open, so close the pause menu first.
