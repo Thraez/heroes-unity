@@ -81,7 +81,7 @@ namespace Heroes.Presentation
         [Header("Part 9: ice lance (strike)")]
         [Tooltip("Width at the base and length of the thrown lance in canvas pixels (a fat three-facet ice lance).")] public Vector2 lanceSize = new Vector2(70, 420);
         [Tooltip("Width and length of the blue halo behind the giant Whiteout lance, as multiples of the giant lance size.")] public Vector2 lanceHalo = new Vector2(3.4f, 1.15f);
-        [Tooltip("Width of the cyan halo behind the strike lance in canvas pixels; its length is the lance length times lanceHalo y.")] public float lanceHaloW = 160;
+        [Tooltip("Width of the cyan halo that shows behind the strike lance in canvas pixels (the glow image drawn is 2.1 times this); its length is the lance length times lanceHalo y.")] public float lanceHaloW = 160;
         [Tooltip("Colour of the strike lance halo.")] public Color lanceHaloColor = new Color(0.498f, 0.847f, 1f, 1f);
         [Tooltip("Strength of the strike lance halo in flight, 0 to 1 (drawn over the board like paint, not as light).")]
         [Range(0, 1)] public float lanceHaloAlpha = 0.6f;
@@ -163,12 +163,12 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float fxAlpha = 0.55f;
         [Tooltip("Strength of the blizzard on the hit, 0 to 1.")]
         [Range(0, 1)] public float fxPeak = 0.8f;
-        [Tooltip("Seconds after the hit until the blizzard is gone (it fades fast first, then slowly).")] public float fxFade = 0.3f;
+        [Tooltip("Seconds after the hit until the blizzard is gone (an even fade from its hit strength).")] public float fxFade = 0.3f;
         [Tooltip("Canvas pixels every border of the blizzard plate fades over, so no hard edge of the painting shows.")] public float fxFeather = 140;
         [Tooltip("Canvas y (from the bottom) under which the blizzard is held to fxCardCap, so the hero names and hp stay readable (570 is the card tops).")]
         public float fxCardY = 570;
-        [Tooltip("Across the -fx painting's width (0 left, 1 right, before any mirroring) the blizzard climbs from clear at x to full at y, softening the line where the painting's clear left half meets the storm (about 0.45 to 0.6). Set y at or below x to turn it off.")]
-        public Vector2 fxRampU = new Vector2(0.4f, 0.66f);
+        [Tooltip("Across the -fx painting's width (0 left, 1 right, before any mirroring) the blizzard climbs from clear at x to full at y. Off while y is at or below x (the default): a mock-up showed a ramp wide enough to soften the storm line at about 0.56 also loses the loose shards on the left that make the plate read.")]
+        public Vector2 fxRampU = new Vector2(0, 0);
         [Tooltip("Highest strength of the blizzard over the card row, 0 to 1.")]
         [Range(0, 1)] public float fxCardCap = 0.55f;
         [Tooltip("Strength of the white wash when the -fx blizzard plays (the code-body fallback keeps its own 0.6).")]

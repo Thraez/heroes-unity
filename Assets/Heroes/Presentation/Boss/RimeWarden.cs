@@ -803,8 +803,9 @@ namespace Heroes.Presentation.Bosses
             var from = UnderCeiling(tip + new Vector2(k.lanceFrom.x * side, k.lanceFrom.y), at, k.lanceSize, k.lanceCeiling, out float ang);
             var dir = (at - from).normalized; float h = k.lanceSize.y;
             var stop = at - dir * h * 0.42f;   // the tip, not the centre, lands on the card
-            // a cyan halo painted (alpha, not light) behind the lance, so it reads as ice over the dark board
-            ThrowLance(tip, from, stop, ang, k.lanceSize, new Vector2(k.lanceHaloW, h * k.lanceHalo.y), k.lanceHaloColor, k.lanceHaloAlpha, FxMat.Alpha(),
+            // a cyan halo painted (alpha, not light) behind the lance, so it reads as ice over the dark board. The Glow texture
+            // falls as (1 - r)^3, down to 15 percent at 47 percent of its radius, so the quad is 2.1 times the size that shows
+            ThrowLance(tip, from, stop, ang, k.lanceSize, new Vector2(k.lanceHaloW, h * k.lanceHalo.y) * 2.1f, k.lanceHaloColor, k.lanceHaloAlpha, FxMat.Alpha(),
                 wind, travel, false, k.lanceCeiling);
             Fx.Bolt(FxLayer.Travel, from, at, Glacier, travel, 70, 0, null, FxShape.Glow, 2.2f, 6, wind, false, true);
             int puffs = Mathf.Max(0, k.lanceWakePuffs);
@@ -878,15 +879,15 @@ namespace Heroes.Presentation.Bosses
             float Y(float t) => Mathf.Lerp(y0, y1, Ease.InQuad(Mathf.Clamp01(t / fall)) * 0.5f + Mathf.Clamp01(t / fall) * 0.5f);
             // the same strength all the way down (a painted band, so it never covers the figure or the board outright)
             float Strength(float y, float t) => a * (1 - Mathf.Clamp01((t - fall) / 0.06f));
-            var band = S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Square), new Vector2(540, y0), size, new Color(Frost.r, Frost.g, Frost.b, 0), FxMat.Alpha(), life, (it, p) =>
+            var band = S.Sprite(FxLayer.Travel, null, new Vector2(540, y0), size, new Color(Frost.r, Frost.g, Frost.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
                 float y = Y(it.age); it.rt.anchoredPosition = new Vector2(540, y);
                 it.img.color = new Color(Frost.r, Frost.g, Frost.b, Strength(y, it.age));
             }, delay, true);
             band.go.AddComponent<Feather>().edge = new Vector2(0, k.frostFrontSoft);
-            // the leading edge: a crisp bright line inside the soft lower border of the band
-            var ec = k.frostEdgeColor; float edgeY = -size.y * 0.5f + k.frostFrontSoft * 0.5f;
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Square), new Vector2(540, y0 + edgeY), new Vector2(size.x, k.frostEdge), new Color(ec.r, ec.g, ec.b, 0), FxMat.Alpha(), life, (it, p) =>
+            // the leading edge: a crisp bright line along the bottom of the band (null sprite: a solid quad)
+            var ec = k.frostEdgeColor; float edgeY = -size.y * 0.5f + k.frostEdge * 0.5f;
+            S.Sprite(FxLayer.Travel, null, new Vector2(540, y0 + edgeY), new Vector2(size.x, k.frostEdge), new Color(ec.r, ec.g, ec.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
                 float y = Y(it.age); it.rt.anchoredPosition = new Vector2(540, y + edgeY);
                 it.img.color = new Color(ec.r, ec.g, ec.b, Mathf.Min(1, Strength(y, it.age) * 1.5f));
@@ -1045,7 +1046,7 @@ namespace Heroes.Presentation.Bosses
             }, rear, true);
             // a solid frost band the height of the card row rides the front, under the bright edge, the streaks and the needles
             var bandSz = k.sleetBand; float bandY = k.sleetBandY, bandLead = k.sleetBandLead, bandA = k.sleetBandAlpha; var bc = k.sleetBandColor;
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Square), new Vector2(X(0) + bandLead, bandY), bandSz, new Color(bc.r, bc.g, bc.b, 0), FxMat.Alpha(), life, (it, p) =>
+            S.Sprite(FxLayer.Travel, null, new Vector2(X(0) + bandLead, bandY), bandSz, new Color(bc.r, bc.g, bc.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age) + bandLead, bandY);
                 it.img.color = new Color(bc.r, bc.g, bc.b, bandA * Fade(it.age));
@@ -1185,7 +1186,7 @@ namespace Heroes.Presentation.Bosses
                 it.rt.anchoredPosition = rest + (calm ? Vector2.zero : slide * (1 - e));
                 float swell = t < land ? 1 : 1 + 0.06f * Ease.OutCubic(Mathf.Clamp01((t - land) / 0.15f));
                 it.rt.localScale = new Vector3(flip * swell, swell, 1);
-                float a = t < land ? a0 * Mathf.Clamp01(t / arrive) : a1 * (1 - Ease.InQuad(Mathf.Clamp01((t - land) / fade)));
+                float a = t < land ? a0 * Mathf.Clamp01(t / arrive) : a1 * (1 - Mathf.Clamp01((t - land) / fade));
                 it.img.color = new Color(1, 1, 1, a);
                 it.img.SetVerticesDirty();   // the card-row cap line moves in the plate's own space as it slides and swells
             }, 0, true);
