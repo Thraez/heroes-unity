@@ -62,7 +62,7 @@ MonoBehaviour:
   logicBody: '#2b2338'
   logicRim: '#5b4a78'
   logicEye: '#c25bff'
-  body: {r: 0.16470589, g: 0.22745098, b: 0.13333334, a: 1}
+  body: {r: 0.22745098, g: 0.19607843, b: 0.14901961, a: 1}
   rim: {r: 0.56078434, g: 0.83137256, b: 0.36862746, a: 1}
   accent: {r: 0.56078434, g: 0.83137256, b: 0.36862746, a: 1}
   core: {r: 0.7607843, g: 0.35686275, b: 1, a: 1}
@@ -72,4 +72,4 @@ MonoBehaviour:
     heavy: one big strike every 4 moves, aimed at whoever dealt the most damage over
     the last 5 moves.","Every 4th attack is the Hollow Crush, a mega worth 3 strikes.
     Deal enough damage while it charges to break it."],"hp":10500.0,"solo":{"hp":7200.0,"dmg":2.3,"par":70},"first":5,"turns":4,"par":70,"grow":1.008,"pattern":["strike","strike","sweep"],"strike":15.0,"sweep":9.0,"frost":0.0,"slash":0.0,"drain":0.15,"drainAll":0.0,"rush":2.0,"ice":0,"thaw":0,"slashThaw":0,"hushMoves":0,"mega":{"name":"Hollow
-    Crush","kind":"strike","mul":3.0,"turns":5,"ice":0,"hush":false},"megaBreak":0.06,"pieces":["spike","shell"],"pieceAt":1,"spike":1.5,"logicBody":"#2b2338","logicRim":"#5b4a78","logicEye":"#c25bff","body":{"r":0.16470588743686677,"g":0.22745098173618318,"b":0.13333334028720857,"a":1.0},"rim":{"r":0.5607843399047852,"g":0.8313725590705872,"b":0.3686274588108063,"a":1.0},"accent":{"r":0.5607843399047852,"g":0.8313725590705872,"b":0.3686274588108063,"a":1.0},"core":{"r":0.7607843279838562,"g":0.35686275362968447,"b":1.0,"a":1.0},"note":"","codeBaseline":""}'
+    Crush","kind":"strike","mul":3.0,"turns":5,"ice":0,"hush":false},"megaBreak":0.06,"pieces":["spike","shell"],"pieceAt":1,"spike":1.5,"logicBody":"#2b2338","logicRim":"#5b4a78","logicEye":"#c25bff","body":{"r":0.22745098173618318,"g":0.19607843458652497,"b":0.14901961386203767,"a":1.0},"rim":{"r":0.5607843399047852,"g":0.8313725590705872,"b":0.3686274588108063,"a":1.0},"accent":{"r":0.5607843399047852,"g":0.8313725590705872,"b":0.3686274588108063,"a":1.0},"core":{"r":0.7607843279838562,"g":0.35686275362968447,"b":1.0,"a":1.0},"note":"","codeBaseline":""}'

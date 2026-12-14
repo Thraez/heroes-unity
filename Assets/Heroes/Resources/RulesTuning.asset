@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 847834de0d9e5904cb5dc7c25bf1a7cf, type: 3}
+  m_Name: RulesTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.RulesTuning
+  boosts:
+  - key: atk
+    name: Sharpen
+    text: All heroes hit 20% harder.
+  - key: heal
+    name: Second wind
+    text: Heal the team 40%.
+  - key: moves
+    name: Breather
+    text: The boss's next attack waits 3 more moves.
+  - key: charge
+    name: Overflow
+    text: Every bar fills by half.
+  - key: ward
+    name: Ward
+    text: Every hero gets a 60 point shield.
+  - key: chain
+    name: Echo
+    text: Chains give +30% a step instead of +15%.
+  shapes:
+  - key: square
+    name: Mend
+    shortText: heal 10%
+    text: 'A square of 4: heals that colour''s hero 10% of its health.'
+    heal: 0.1
+    hit: 0
+    shield: 0
+    wait: 0
+  - key: L
+    name: Bolt
+    shortText: 2x, wait 1
+    text: 'An L of 5: an extra 2x hit, and the boss waits one more move.'
+    heal: 0
+    hit: 2
+    shield: 0
+    wait: 1
+  - key: T
+    name: Ward
+    shortText: shield 15
+    text: 'A T of 5 (or a plus): every hero gets a 15 point shield.'
+    heal: 0
+    hit: 0
+    shield: 15
+    wait: 0
+  wants:
+  - key: big
+    shortText: matches of 4 or more (+50%)
+    text: a match of 4 or more
+  - key: hurt
+    shortText: allies getting hurt (+1)
+    text: an ally taking damage
+  - key: column
+    shortText: matches in its own column (+50%)
+    text: a match in its own column
+  - key: chain
+    shortText: chains, step 2 and up (+50%)
+    text: a chain of 2 or more
+  - key: special
+    shortText: blasts and prisms (+50%)
+    text: a blast or prism shatter
+  - key: ability
+    shortText: other abilities firing (+1.5)
+    text: another hero firing
+  rarities:
+  - name: Common
+    cost: 1
+  - name: Rare
+    cost: 2
+  - name: Epic
+    cost: 3
+  - name: Legendary
+    cost: 4
+  teamupAuto: 0.25
+  teamupTap: 0.15
+  teamupFinisher: 4
+  boostAt:
+  - 0.5
