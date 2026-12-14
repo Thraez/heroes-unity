@@ -58,10 +58,12 @@ namespace Heroes.Presentation
         [Header("Wind-up: the shoulder gathers while an attack is locked (part 9)")]
         [Tooltip("Degrees the arm spring lifts while a strike is locked; the painted figure leans back with it.")] public float lockLiftStrike = 60;
         [Tooltip("Degrees the arm spring draws back while a sweep is locked.")] public float lockLiftSweep = 70;
-        [Tooltip("Colour of the glow gathering at the big arm's shoulder.")] public Color gatherColour = new Color(0.76f, 0.36f, 1f);
+        [Tooltip("Colour of the glow gathering at the big arm's shoulder (part 9 fix: #B060FF, drawn at intensity 1 so it stays violet).")] public Color gatherColour = new Color(0.69f, 0.376f, 1f);
         [Tooltip("Size of the shoulder glow at rest of the wind-up.")] public float gatherSize = 190;
         [Tooltip("Size the shoulder glow adds when fully wound up.")] public float gatherGrow = 230;
-        [Tooltip("Peak brightness of the shoulder glow.")] public float gatherAlpha = 0.9f;
+        [Tooltip("Peak brightness of the shoulder glow.")] [Range(0, 1)] public float gatherAlpha = 0.9f;
+        [Tooltip("Size of the white core of the shoulder glow as a share of the glow's size.")] [Range(0, 1)] public float gatherCoreShare = 0.3f;
+        [Tooltip("Material brightness of the shoulder glow and the lock burst. Above 1 the violet clips to white.")] public float gatherIntensity = 1f;
         [Tooltip("Size of the burst at the shoulder on the frame the marker locks.")] public float lockBurstSize = 480;
         [Tooltip("Motes pulled into the shoulder when the marker locks.")] public int lockMotes = 18;
         [Tooltip("Extra scale of the knot eye when it flares (lock and release).")] public float eyeFlare = 0.9f;
@@ -71,9 +73,15 @@ namespace Heroes.Presentation
         [Tooltip("Arm width at the shoulder for a strike.")] public float rootWidthStrike = 58;
         [Tooltip("Arm width at the shoulder for Hollow Crush.")] public float rootWidthMega = 92;
         [Tooltip("Arm width at the shoulder for a sweep.")] public float rootWidthSweep = 40;
-        [Tooltip("Arm width at the fist as a share of the width at the shoulder.")] [Range(0, 1)] public float rootTaper = 0.6f;
+        [Tooltip("Arm width at the wrist for a strike.")] public float rootWristStrike = 34;
+        [Tooltip("Arm width at the wrist for Hollow Crush.")] public float rootWristMega = 56;
+        [Tooltip("Sweep arm width at the fist as a share of the width at the shoulder.")] [Range(0, 1)] public float rootTaper = 0.6f;
         [Tooltip("Pixels of dark outline added around the bark.")] public float rootOutline = 12;
-        [Tooltip("Width of the rot-violet seam down the arm.")] public float rootCore = 7;
+        [Tooltip("Width of the dark rot seam down the arm.")] public float rootCore = 6;
+        [Tooltip("Colour of the rot seam (#3A1A4A); its alpha is the seam's opacity.")] public Color rootSeam = new Color(0.227f, 0.102f, 0.290f, 0.8f);
+        [Tooltip("Bark streaks running along the arm beside the seam.")] [Range(0, 3)] public int rootStreaks = 3;
+        [Tooltip("Colour of the bark streaks (#8A6A4A).")] public Color rootStreak = new Color(0.541f, 0.416f, 0.290f, 1f);
+        [Tooltip("Width of one bark streak.")] public float rootStreakWidth = 3;
         [Tooltip("Bark colour of the arm.")] public Color rootBark = new Color(0.42f, 0.32f, 0.22f);
         [Tooltip("Outline colour of the arm.")] public Color rootDark = new Color(0.09f, 0.06f, 0.05f);
         [Tooltip("Pixels the overhand arm rises above the shoulder before it comes down the column.")] public float rootArc = 80;
@@ -83,9 +91,12 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the fist stays in the crater before the arm pulls back.")] public float retractHold = 0.1f;
         [Tooltip("Seconds the arm takes to pull back into the shoulder.")] public float retractTime = 0.26f;
         [Tooltip("Canvas y where the fist starts its drop down the column (just under the boss panel).")] public float fistStartY = 1640;
+        [Tooltip("Canvas y (up from the bottom) of the fist centre when it lands: 500 is the top third of the card, screen row 1900.")] public float fistLandY = 500;
 
         [Header("Fist and impact (part 9)")]
         [Tooltip("Fist size for a strike.")] public float fistStrike = 270;
+        [Tooltip("Outline colour of the fist and its knuckles (#4A3220).")] public Color fistOutline = new Color(0.290f, 0.196f, 0.125f, 1f);
+        [Tooltip("Colour of the rim glow around the fist; its alpha is the glow's opacity.")] public Color fistRim = new Color(0.76f, 0.36f, 1f, 0.5f);
         [Tooltip("Fist size for Hollow Crush (about 1.5 cards wide).")] public float fistMega = 420;
         [Tooltip("Size of the bark club at the head of a sweep.")] public float clubSweep = 220;
         [Tooltip("Canvas y of the sweep club as it crosses the cards.")] public float clubY = 610;
@@ -94,11 +105,24 @@ namespace Heroes.Presentation
         [Tooltip("Ground cracks from a strike.")] public int cracksStrike = 6;
         [Tooltip("Ground cracks from Hollow Crush.")] public int cracksMega = 10;
         [Tooltip("Ground cracks per card from a sweep.")] public int cracksSweep = 3;
-        [Tooltip("Shortest and longest crack of a strike, in pixels.")] public Vector2 crackLenStrike = new Vector2(100, 190);
-        [Tooltip("Shortest and longest crack of Hollow Crush, in pixels.")] public Vector2 crackLenMega = new Vector2(170, 330);
-        [Tooltip("Shortest and longest crack of a sweep, in pixels.")] public Vector2 crackLenSweep = new Vector2(50, 100);
+        [Tooltip("Shortest and longest crack of a strike, in pixels.")] public Vector2 crackLenStrike = new Vector2(70, 120);
+        [Tooltip("Shortest and longest crack of Hollow Crush, in pixels.")] public Vector2 crackLenMega = new Vector2(90, 150);
+        [Tooltip("Shortest and longest crack of a sweep, in pixels.")] public Vector2 crackLenSweep = new Vector2(40, 80);
         [Tooltip("Crack width of a strike (the mega is 1.5 times).")] public float crackWidth = 11;
+        [Tooltip("Canvas y band (up from the bottom) the cracks stay inside: the card art, screen rows 2030 to 2280.")] public Vector2 crackArtY = new Vector2(120, 370);
+        [Tooltip("Half width the cracks stay inside around the card centre (the mega is 1.6 times).")] public float crackArtHalfW = 88;
+        [Tooltip("Colour of the glowing crack seam (#C8A0FF); its alpha is the seam's opacity.")] public Color crackSeam = new Color(0.784f, 0.627f, 1f, 0.7f);
+        [Tooltip("Opacity of the dark line under each crack.")] [Range(0, 1)] public float crackDarkAlpha = 0.7f;
         [Tooltip("Seconds the cracks stay, fading over the last 40%.")] public float crackLife = 0.9f;
         [Tooltip("Rot-violet embers rising from the crater after a strike (twice for the mega).")] public int aftermathEmbers = 12;
+
+        [Header("Sweep arc (part 9 fix)")]
+        [Tooltip("Colour of the arc and glow that ride the sweep front (#9AD27A); its alpha is their opacity.")] public Color sweepArc = new Color(0.604f, 0.824f, 0.478f, 0.35f);
+
+        [Header("Lock telegraph: the root crack in the gap above the cards (part 9 fix)")]
+        [Tooltip("Canvas y of the crack at the screen edge; the gap between the board and the cards is about 562 to 590.")] public float teleCrackY0 = 583;
+        [Tooltip("Canvas y of the crack where it reaches the marked card.")] public float teleCrackYEnd = 574;
+        [Tooltip("Pixels the crack zigzags up and down.")] public float teleCrackWobble = 4;
+        [Tooltip("Material brightness of the crack, the sweep line and their glows. Above about 1.3 the violet clips to white.")] public float teleIntensity = 1.2f;
     }
 }
