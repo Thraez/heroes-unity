@@ -21,9 +21,17 @@ namespace Heroes.Presentation.Abilities
         public override string Kind => "stun";
         StunSig.EyeFinder eyes;
 
+        /// <summary>Effect seconds since the gold sweep and number pop on the next-attack line started, or -1 when none
+        /// is running. Read only by the capture test (Part10Stun), so it can shoot the line at the payoff's peak.</summary>
+        public static float LinePayoffAge { get; internal set; } = -1;
+        /// <summary>The move number the line payoff popped ("3" for "in 3 moves"), or null when the line had no such
+        /// phrase. For the capture test.</summary>
+        public static string LinePayoffNumber { get; internal set; }
+
         public override void Begin(CineShot s)
         {
             eyes = null;   // one instance plays every Glare; the boss may have changed since the last
+            LinePayoffAge = -1; LinePayoffNumber = null;
             if (s.charImg == null) return;
             var u = Tuning<StunTuning>.I;
             var host = s.charImg;
@@ -108,7 +116,7 @@ namespace Heroes.Presentation.Abilities
             int pow = Mathf.Max(1, Mathf.RoundToInt((float)s.sp.Pow));
             StunSig.DazeOrbit(s, eyes, pow, u);
             StunSig.MovesChip(s, pow, u);
-            Fx.Flash(u.sunGold, u.flashAlpha);
+            Fx.Flash(u.sunGold, u.hitFlashAlpha);
         }
     }
 }
