@@ -142,6 +142,52 @@ namespace Heroes.Presentation
         public float wardHit2From = 30, wardHit2To = 120, wardHit2Life = 0.24f, wardHit2Bright = 3f;
         public float wardCardGlow = 0.5f;
 
+        [Header("Match shards (part 9): gem chips per popped cell, by match size and chain")]
+        [Tooltip("Shards per cell for a match of 3, 4 and 5 or more (HTML 4, 6, 10).")] public int shards3 = 5, shards4 = 7, shards5 = 10;
+        [Tooltip("Extra shards per cell from chain 3 (HTML 2), and one more for each chain step past 3.")] public int shardsChain = 2, shardsChainStep = 1;
+        [Tooltip("Most shards per cell.")] public int shardsCap = 16;
+        [Tooltip("Shard size in canvas pixels; each match size step past 3 adds shardSizeStep.")] public float shardSizeMin = 14, shardSizeMax = 30, shardSizeStep = 5;
+        [Tooltip("Shard speed in canvas pixels per second; each match size step past 3 and each chain step adds this share.")] public float shardSpeedMin = 380, shardSpeedMax = 950, shardSpeedStep = 0.12f;
+        public float shardGravity = 1900, shardLifeMin = 0.38f, shardLifeMax = 0.7f, shardBright = 1.8f;
+        [Tooltip("Spawn circle radius of a cell's chips, canvas pixels.")] public float shardRadius = 40;
+        [Tooltip("Spawn circle radius of the match of 3 spark burst.")] public float threeSparkRadius = 60;
+        [Tooltip("Spark burst at the middle of a match of 3 (bigger matches have their own burst).")] public int threeSparks = 12;
+        [Tooltip("Extra swell of the pop ghost per chain step past 1 (counted up to 4 steps).")] public float chainSwell = 0.05f;
+
+        [Header("Match outline (part 9, HTML fxC_outline)")]
+        [Tooltip("Matches of this size or more get a white outline round the group.")] public int outlineAt = 5;
+        [Tooltip("From this chain step every match gets an outline in its hot colour.")] public int outlineChainAt = 4;
+        public float outlineWidth = 10, outlineGlowWidth = 38, outlineLife = 0.3f, outlineBright = 3f, outlineGlowAlpha = 0.45f;
+
+        [Header("Match tags (part 9): size and chain multipliers over the match")]
+        public float tagSize = 46, tagLife = 0.9f, tagRise = 90, tagPop = 1.5f;
+        [Tooltip("Canvas pixels the tag sits above the first matched cell.")] public float tagLift = 30;
+
+        [Header("Blast weight (part 9)")]
+        [Tooltip("Blast gem: width of the soft light band along its row and column.")] public float b1BandWidth = 230;
+        public float b1BandAlpha = 0.6f;
+        [Tooltip("Seconds the burnt-in afterglow stays on a blasted line.")] public float afterLife = 0.6f;
+        public float afterAlpha = 0.3f, afterWidth = 130, afterBright = 1.6f;
+        [Tooltip("Shards thrown from the blast origin (blast gem, wide blast).")] public int b1Shards = 18, b3Shards = 28;
+        public float blastShardSizeMin = 18, blastShardSizeMax = 40, blastShardSpeed = 1300, blastShardRadius = 50;
+        [Tooltip("Blasts touching more cells than this throw no chips from the cells, so the particle systems stay under the cap.")] public int chipCellsMax = 12;
+        [Tooltip("Wide blast: width of the beams on the side rows and columns.")] public float b3SideBeam = 74;
+
+        [Header("Prism rays (part 9): a line from the prism to each gem it takes")]
+        [Tooltip("Seconds a ray holds full before it fades.")] public float rayHold = 0.06f;
+        public float rayLife = 0.22f, rayWidth = 30, rayCore = 9, rayBright = 2.8f, rayCoreBright = 3.6f;
+        public float rayRingFrom = 30, rayRingTo = 120, rayRingLife = 0.22f, rayRingBright = 2.6f;
+        public int prismShards = 20;
+
+        [Header("Board clear, top tier (part 9)")]
+        [Tooltip("Spokes that rush in to the origin before the board goes off (HTML 80 ms).")] public int b4Spokes = 8;
+        public float b4SpokeFrom = 460, b4SpokeLen = 170, b4SpokeWidth = 28, b4SpokeLife = 0.09f, b4SpokeBright = 3.2f;
+        [Tooltip("Every cell lights as a rainbow square, the wave travelling out from the origin at this speed (canvas pixels per second).")] public float b4CellSweep = 8000;
+        public float b4CellSize = 196, b4CellLife = 0.28f, b4CellAlpha = 0.6f, b4CellBright = 2f;
+        [Tooltip("Extra saturation of the cell wave over the pop tint (b4TintSat).")] public float b4CellSat = 0.2f;
+        public int b4Shards = 40;
+        public float b4ShardRadius = 380;
+
         [Header("Frost crystal")]
         public Color iceColour = new Color(0.75f, 0.92f, 1f);
         public float iceMix = 0.5f;

@@ -7,8 +7,9 @@ namespace Heroes.Presentation
 {
     /// <summary>
     /// Board motion and board effects. HeroesGame reads <see cref="Offset"/> and <see cref="Scale"/> per cell when it
-    /// redraws the gems. Fall: gems start fall*200 px up and drop under gravity with a small bounce, landing inside the
-    /// 0.33 s resolve step. Match, clear and gravity happen in the same rules step, so pop ghosts are spawned at the
+    /// redraws the gems. Fall: gems start fall*200 px up and drop under gravity, stretched by their speed; on landing they
+    /// squash, stretch and settle (part 9), landing inside the 0.33 s resolve step. A new special gathers the matched
+    /// gems' light and slams in; a refused swap bumps and shakes back (<see cref="SwapFail"/>). All display only. Match, clear and gravity happen in the same rules step, so pop ghosts are spawned at the
     /// matched cells in the matched colour from the event, never read back from the board.
     /// </summary>
     public sealed class BoardFx
@@ -19,13 +20,21 @@ namespace Heroes.Presentation
         readonly Vector2[] swapFrom = new Vector2[25]; readonly float[] swapT = new float[25];
         readonly float[] bornT = new float[25];
         readonly bool[] prevIce = new bool[25];
+        // failed swap: direction to the other gem and the clock; a new special: gather and slam clock (99 = idle)
+        readonly Vector2[] failTo = new Vector2[25]; readonly float[] failT = new float[25];
+        readonly float[] slamT = new float[25];
+        // this frame's match groups (match events come before born in one rules step) and borns waiting for the fall
+        readonly List<IReadOnlyList<int>> groups = new List<IReadOnlyList<int>>();
+        readonly List<(int j, int kind, IReadOnlyList<int> group)> pendingBorn = new List<(int, int, IReadOnlyList<int>)>();
+        int[] lastFall;
 
         public BoardFx(HeroesFx fx) { this.fx = fx; }
         FxStage S => fx.S;
 
         public void Reset()
         {
-            for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; }
+            for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
+            groups.Clear(); pendingBorn.Clear(); lastFall = null;
         }
 
         // ------------------------------------------------------------------ read by HeroesGame
@@ -40,9 +49,17 @@ namespace Heroes.Presentation
             {
                 float t = fallT[j], land = fallLand[j];
                 if (t < land) o.y += fallH[j] - 0.5f * tk.gravity * t * t;
-                else if (t < land + tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * (t - land) / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
+                else
+                {
+                    // a squash keeps the gem's base on the cell floor; the stretch after it lifts the top
+                    o.y -= tk.gemHalf * tk.squashY * Wobble(j, tk);
+                    // the small hop starts as the first squash ends
+                    float h = t - land - tk.landQuarter;
+                    if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
+                }
             }
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - Ease.OutCubic(swapT[j] / tk.swapTime));
+            if (failT[j] < tk.failOut + tk.failBack) o += failTo[j] * tk.failLunge * FailCurve(failT[j], tk);
             return o;
         }
 
@@ -53,9 +70,27 @@ namespace Heroes.Presentation
             if (fallH[j] > 0)
             {
                 float t = fallT[j] - fallLand[j];
-                if (t >= 0 && t < tk.bounce) { float k = Mathf.Sin(Mathf.PI * t / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt); s = new Vector2(1 + tk.squashX * k, 1 - tk.squashY * k); }
+                if (t >= 0) { float k = Wobble(j, tk); s = new Vector2(1 + tk.squashX * k, 1 - tk.squashY * k); }
+                else
+                {
+                    // falling: stretched along the fall by its speed
+                    float k = tk.fallStretch * Mathf.Clamp01(tk.gravity * fallT[j] / tk.fallStretchAt);
+                    s = new Vector2(1 - 0.5f * k, 1 + k);
+                }
             }
             if (bornT[j] < tk.bornTime) s *= Mathf.Lerp(tk.bornFrom, 1f, Ease.OutBack(bornT[j] / tk.bornTime));
+            if (slamT[j] < tk.gather + tk.slamTime)
+            {
+                // a new special: small while the light gathers into it, then it slams in from big
+                float t = slamT[j];
+                s *= t < tk.gather ? Mathf.Lerp(tk.gatherFrom, tk.gatherTo, t / tk.gather) : Mathf.Lerp(tk.slamFrom, 1f, Ease.OutBack((t - tk.gather) / tk.slamTime, 1.2f));
+            }
+            if (failT[j] < tk.failOut + tk.failBack)
+            {
+                // the two gems bump: squashed along the swap line while they touch
+                float k = tk.failSquash * Mathf.Clamp01(FailCurve(failT[j], tk));
+                if (Mathf.Abs(failTo[j].x) > Mathf.Abs(failTo[j].y)) s.x *= 1 - k; else s.y *= 1 - k;
+            }
             // refills fall from above the board: grow them in as they cross the top edge so none is drawn over the boss
             if (fallH[j] > 0)
             {
@@ -68,11 +103,17 @@ namespace Heroes.Presentation
         public void Tick(float dt)
         {
             var tk = Tuning<BoardFxTuning>.I;
+            // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
+            foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
+            pendingBorn.Clear(); groups.Clear(); lastFall = null;
+            float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
-                if (fallH[j] > 0) { fallT[j] += dt; if (fallT[j] > fallLand[j] + tk.bounce) fallH[j] = 0; }
+                if (fallH[j] > 0) { fallT[j] += dt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
                 if (swapT[j] < 99) swapT[j] += dt;
                 if (bornT[j] < 99) bornT[j] += dt;
+                if (failT[j] < 99) failT[j] += dt;
+                if (slamT[j] < 99) slamT[j] += dt;
             }
             SnapPieces();
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
@@ -90,6 +131,66 @@ namespace Heroes.Presentation
                 float h = fall[j] * tk.fallPerCell;
                 fallH[j] = h; fallT[j] = 0; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
             }
+            lastFall = new int[25];
+            for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+        }
+
+        /// <summary>
+        /// Landing wobble, 1 at the landing (full squash), through a stretch, dying away over <c>settle</c>; scaled by
+        /// how far the gem fell. Positive squashes, negative stretches.
+        /// </summary>
+        float Wobble(int j, BoardFxTuning tk)
+        {
+            float u = fallT[j] - fallLand[j];
+            if (u < 0 || u > tk.settle) return 0;
+            // reduced motion: the first squash only, no stretch and no wobble after it
+            if (ReducedMotion && u > tk.landQuarter) return 0;
+            float amp = Mathf.Min(1, fallH[j] / tk.squashFullAt);
+            float fade = u > tk.settle * 0.7f ? 1 - (u - tk.settle * 0.7f) / (tk.settle * 0.3f) : 1;   // reach exactly 1 x 1 at the end
+            return amp * fade * Mathf.Exp(-tk.landDecay * u) * Mathf.Cos(0.5f * Mathf.PI * u / tk.landQuarter);
+        }
+
+        /// <summary>Failed swap travel as a share of the lunge: out to 1 by failOut, then a dying shake back through 0.</summary>
+        float FailCurve(float t, BoardFxTuning tk)
+        {
+            if (t < tk.failOut) return Ease.OutQuad(t / tk.failOut);
+            float u = t - tk.failOut;
+            if (u > tk.failBack) return 0;
+            if (ReducedMotion) return 1 - Ease.OutQuad(u / tk.failBack);   // one ease back, no shake
+            return Mathf.Exp(-tk.failDecay * u) * Mathf.Cos(2 * Mathf.PI * tk.failHz * u) * (1 - u / tk.failBack);
+        }
+
+        bool ReducedMotion => S != null && S.feel != null && S.feel.reducedMotion;
+
+        /// <summary>The cell a gem at pre-gravity cell j ended on: same column, the row whose fall count leads back to j's row.</summary>
+        int LandedCell(int j)
+        {
+            if (lastFall == null) return j;
+            int c = j % 5, r0 = j / 5;
+            for (int r = 4; r >= 0; r--) { int d = r * 5 + c; if (r - lastFall[d] == r0) return d; }
+            return j;
+        }
+
+        /// <summary>
+        /// A swap the rules refused (no match there): the two gems lunge at each other, bump, and shake back to their
+        /// cells with a small red glow where they touched. The rules never moved them, so this is display only. The game
+        /// calls it where it shows "No match there".
+        /// </summary>
+        public void SwapFail(int a, int b)
+        {
+            if (a < 0 || b < 0 || a >= 25 || b >= 25 || a == b) return;
+            var tk = Tuning<BoardFxTuning>.I;
+            Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b);
+            failTo[a] = pb - pa; failT[a] = 0;
+            failTo[b] = pa - pb; failT[b] = 0;
+            if (S == null) return;
+            var mid = (pa + pb) / 2; var col = tk.failGlow; float life = tk.failGlowLife, size = tk.failGlowSize;
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), mid, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(tk.failGlowBright), life, (it, p) =>
+            {
+                float k = Ease.Bump(p, 0.25f);
+                it.rt.sizeDelta = Vector2.one * size * (0.5f + 0.5f * k);
+                it.img.color = Fx.Hdr(col, k);
+            }, tk.failOut * 0.4f, true);
         }
 
         public void Swap(int a, int b)
@@ -99,15 +200,82 @@ namespace Heroes.Presentation
             swapFrom[b] = HeroesFx.Cell(a) - HeroesFx.Cell(b); swapT[b] = 0;
         }
 
+        /// <summary>
+        /// A new special (HTML fxC_born). The rules place it at once and gravity may drop it in the same step, so the look
+        /// waits for this frame's fall event and plays in <see cref="Tick"/> on the cell the special landed on.
+        /// </summary>
         public void Born(int j, int kind)
         {
             if (j < 0 || j >= 25) return;
+            IReadOnlyList<int> group = null;
+            foreach (var gr in groups) if (gr != null && Contains(gr, j)) { group = gr; break; }
+            pendingBorn.Add((j, kind, group));
+        }
+
+        static bool Contains(IReadOnlyList<int> list, int j) { for (int i = 0; i < list.Count; i++) if (list[i] == j) return true; return false; }
+
+        /// <summary>
+        /// The matched gems' light pulls into the new special's cell over <c>gather</c> seconds while the special sits
+        /// small, then it slams in from big with a white flash of its shape, rings and a shake (S1 blast, S2 prism plus
+        /// sparks). Everything runs on real time so it meets the gem tween even through a hit-stop.
+        /// </summary>
+        void Slam(int j, int kind, IReadOnlyList<int> group, int from)
+        {
+            if (j < 0 || j >= 25) return;
             var tk = Tuning<BoardFxTuning>.I;
-            bornT[j] = 0;
-            var c = kind == 2 ? Color.white : tk.bornColour;
-            Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(j), c, tk.bornRingFrom, tk.bornRingTo, tk.bornRingLife, tk.bornRingBright);
-            Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), c, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
-            if (kind == 2) Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), Fx.Glints(Color.white, tk.bornGlint));
+            slamT[j] = 0;
+            if (S == null) return;
+            var at = HeroesFx.Cell(j);
+            var g = fx.G;
+            int c = g != null && g.gems != null && j < g.gems.Length ? g.gems[j] : -1;
+            int sg = kind == 2 ? 2 : 1;
+            var glow = c >= 0 && c < 5 ? HeroesPalette.Glow(c) : Color.white;
+            var light = Color.Lerp(glow, Color.white, 0.5f);
+            float gather = tk.gather;
+            // the light: a bright mote from every other matched cell, accelerating into the special
+            if (group != null)
+                foreach (var m in group)
+                {
+                    if (m == from || m < 0 || m >= 25) continue;
+                    Fx.Bolt(FxLayer.BoardFx, HeroesFx.Cell(m), at, light, gather, tk.gatherMoteWidth, 0, null, FxShape.Glow, tk.gatherMoteBright, tk.gatherTrail, 0, true, true);
+                }
+            // a glow that swells at the cell as the light arrives
+            float g0 = tk.gatherGlowFrom, g1 = tk.gatherGlowTo;
+            float fade = tk.gatherGlowFade;
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * g0, Fx.Hdr(light, 0), FxMat.Add(tk.gatherGlowBright), gather + fade, (it, p) =>
+            {
+                float t = it.age / gather;
+                it.rt.sizeDelta = Vector2.one * Mathf.Lerp(g0, g1, Ease.InQuad(Mathf.Clamp01(t)));
+                it.img.color = Fx.Hdr(light, t < 1 ? 0.4f + 0.6f * t : 1 - (it.age - gather) / fade);
+            }, 0, true);
+            // the slam: a white flash of the special's own shape, shrinking with it
+            var sp = BoardLook.Gem(c >= 0 ? c : 0, sg);
+            float from0 = tk.slamFrom, flashLife = tk.slamFlashLife;
+            if (sp != null)
+                S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * tk.slamFlashSize, Fx.Hdr(Color.white, 0), FxMat.Silhouette(tk.slamFlashBright, true), flashLife, (it, p) =>
+                {
+                    it.rt.localScale = Vector3.one * Mathf.Lerp(from0 * 1.08f, 1.02f, Ease.OutCubic(p));
+                    it.img.color = Fx.Hdr(Color.white, 0.95f * (1 - Ease.InQuad(p)));
+                }, gather, true);
+            S.After(gather, () =>
+            {
+                var rc = kind == 2 ? Color.white : tk.bornColour;
+                Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.slamRingFrom, tk.slamRingTo, tk.slamRingLife, tk.slamRingBright);
+                Fx.Ring(FxLayer.BoardFx, at, kind == 2 ? light : Color.Lerp(rc, glow, 0.5f), tk.slamRing2From, tk.slamRing2To, tk.slamRing2Life, tk.slamRing2Bright, true);
+                Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
+                if (kind == 2)
+                {
+                    Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.bornRingFrom, tk.bornRingTo + tk.prismRingExtra, tk.bornRingLife, tk.bornRingBright, true, tk.prismRingDelay);
+                    var b = Fx.Sparks(Color.white, light).Count(tk.prismSparks); b.speedMin = tk.prismSparkSpeed * 0.7f; b.speedMax = tk.prismSparkSpeed; b.gravity = 0; b.radius = tk.prismSparkRadius;
+                    Fx.Emit(FxLayer.BoardFx, at, b);
+                    S.Shake(tk.prismSlamShake);
+                }
+                else
+                {
+                    Fx.Ring(FxLayer.BoardFx, at, rc, tk.bornRingFrom, tk.bornRingTo, tk.bornRingLife, tk.bornRingBright);
+                    S.Shake(tk.blastSlamShake);
+                }
+            }, true);
         }
 
         /// <summary>Pop ghosts: a gem-shaped copy that swells and fades, a light core and a few sparks per cell.</summary>
@@ -130,7 +298,11 @@ namespace Heroes.Presentation
             }
         }
 
-        public void Match(GameEvent e) => BoardLook.Match(this, e);
+        public void Match(GameEvent e)
+        {
+            var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
+            BoardLook.Match(this, e);
+        }
         public void Blast(GameEvent e) => BoardLook.Blast(this, e);
         public void Spell(GameEvent e) => BoardLook.Spell(this, e);
         public void FrostCrystal(int j, float delay, HeroesPalette.BossCols pal) => BoardLook.Frost(this, j, delay, pal);
