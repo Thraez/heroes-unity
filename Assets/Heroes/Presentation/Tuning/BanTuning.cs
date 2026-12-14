@@ -54,7 +54,7 @@ namespace Heroes.Presentation
         [Tooltip("Alpha pulses between this and 1.")] [Range(0, 1)] public float markAlphaMin = 0.5f;
         [Tooltip("Alpha pulses per second.")] public float markPulseHz = 3;
         [Tooltip("Violet glow behind each ring (#9C6BFF).")] public Color markGlow = new Color(156 / 255f, 107 / 255f, 1f);
-        public float markGlowSize = 200;
+        [Tooltip("Glow box, canvas pixels. The falloff leaves about half of it visible, so 380 shows a glow about 200 px across.")] public float markGlowSize = 380;
         [Range(0, 1)] public float markGlowAlpha = 0.35f;
         [Tooltip("Timeline seconds after the hit the rings start to fade (x) and are gone (y), as the veils land.")] public Vector2 markOut = new Vector2(0.1f, 0.16f);
 
@@ -96,7 +96,7 @@ namespace Heroes.Presentation
         [Tooltip("Moth body (#2A1838).")] public Color mothBody = new Color(42 / 255f, 24 / 255f, 56 / 255f);
         [Tooltip("Upper wing size as a multiple of the lower wing.")] public float upperWing = 1.3f;
         [Tooltip("Soft glow under each moth (#9C6BFF).")] public Color mothGlow = new Color(156 / 255f, 107 / 255f, 1f);
-        [Tooltip("Glow size under a moth of mothSize, canvas pixels (bigger moths scale it up).")] public float mothGlowSize = 120;
+        [Tooltip("Glow box under a moth of mothSize, canvas pixels (bigger moths scale it up). The glow texture falls off as the cube of the radius, so a 240 box shows about 120 px of glow.")] public float mothGlowSize = 240;
         [Tooltip("Alpha of the glow under a moth.")] [Range(0, 1)] public float mothGlowAlpha = 0.4f;
         [Tooltip("Alpha of the first trail ghost; later ghosts fade from it.")] [Range(0, 1)] public float trailAlpha = 0.35f;
         [Tooltip("Where a moth perches, from the gem centre.")] public Vector2 perch = new Vector2(52, 58);

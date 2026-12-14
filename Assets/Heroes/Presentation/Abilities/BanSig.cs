@@ -215,7 +215,8 @@ namespace Heroes.Presentation.Abilities
         public static void Veil(CineShot s, BanTuning k, int j, int c, int sg, float at)
         {
             var cell = HeroesFx.Cell(j);
-            var sp = BoardLook.Gem(c, sg); if (sp == null) sp = FxTex.Get(FxShape.Gem);
+            var sp = BoardLook.Gem(c, sg); var face = Color.white;
+            if (sp == null) { sp = FxTex.Get(FxShape.Gem); face = HeroesPalette.Core(c); }   // the board tints the plain shape when there is no gem art
             var dr = k.drained; float vin = Mathf.Max(0.01f, k.veilIn), drain = k.drainAlpha, gem = k.boardGemSize;
             var halo = k.haloColour; float haloA = k.haloAlpha; var line = k.veilOutline;
             s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * gem * k.haloScale, new Color(halo.r, halo.g, halo.b, 0), FxMat.Silhouette(1f), 9f, (it, p) =>
@@ -229,10 +230,10 @@ namespace Heroes.Presentation.Abilities
                 float v = Ease.Win(s.SinceImpact, at, at + vin);
                 it.img.color = new Color(line.r, line.g, line.b, v);
             }, 0, true)));
-            s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * gem, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
+            s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * gem, new Color(face.r, face.g, face.b, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 float v = Ease.Win(s.SinceImpact, at, at + vin);
-                it.img.color = new Color(1, 1, 1, v);
+                it.img.color = new Color(face.r, face.g, face.b, v);
             }, 0, true)));
             s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * gem, new Color(dr.r, dr.g, dr.b, 0), FxMat.Silhouette(1f), 9f, (it, p) =>
             {
