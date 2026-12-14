@@ -100,6 +100,8 @@ namespace Heroes.Presentation
         public StreamLook strikeStream = new StreamLook { leadSize = 112, followers = 15, followerSize = 64, followerSizeMax = 92, followerLag = 0.03f, followerSpread = 46, followerTrail = 0.1f, trailLength = 0.5f, trailWidth = 28, trailCore = 0, trailLinger = 0.22f, trailAlpha = 0.5f, segments = 16 };
         [Tooltip("Canvas pixels the outer streams bow out to each side.")] public float strikeBend = 120;
         [Tooltip("Size of the hot flash on the knot as the moths are thrown.")] public float strikeReleaseGlow = 360;
+        [Tooltip("Brightness of that flash.")] [Range(0, 1)] public float strikeReleaseAlpha = 0.7f;
+        [Tooltip("Strength of that flash's material; kept low so it stays ember gold, not white.")] public float strikeReleaseBright = 1.5f;
 
         [Header("Strike: impact and aftermath")]
         [Tooltip("Size of the hot flash on the card.")] public float strikeFlare = 440;

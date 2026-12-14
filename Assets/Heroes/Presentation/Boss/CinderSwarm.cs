@@ -467,6 +467,8 @@ namespace Heroes.Presentation.Bosses
             }
             cutinEnd = HeroesFx.Now + life;
             ShowRing(false);
+            // if the band is torn down early (the fx stage cleared, a new fight) the ring still comes back
+            grp.rt.gameObject.AddComponent<RingKeeper>().parts = () => ringParts;
             grp.done = _ => ShowRing(true);
             grp.tick = (it, p) =>
             {
@@ -485,6 +487,13 @@ namespace Heroes.Presentation.Bosses
                 prt.sizeDelta = new Vector2(w, h);
                 pim.color = Fx.Hdr(new Color(1f, 0.9f, 0.7f), 0.7f * (1 - Mathf.Clamp01(t / 0.12f)));
             };
+        }
+
+        /// <summary>Gives the charge ring parts back their size when the cutin band is destroyed, however that happens.</summary>
+        sealed class RingKeeper : MonoBehaviour
+        {
+            public Func<List<RectTransform>> parts;
+            void OnDestroy() { var l = parts?.Invoke(); if (l != null) foreach (var r in l) if (r != null) r.localScale = Vector3.one; }
         }
 
         /// <summary>The parts of BossStage's mega charge ring under the board fx layer, found by name (MegaRing: ring, cracks,
@@ -670,7 +679,8 @@ namespace Heroes.Presentation.Bosses
             Key(new BossPose { dx = dir.x * 20, dy = -8, sy = -0.06f, rot = -dir.x * 4 }, rear * 0.8f, 0.05f, 0.25f);
             // the knot the moths gathered into flares white-hot as it is thrown
             var knotLocal = CoreAt + dir * k.knotDistance;
-            Fx.Glow(FxLayer.Impact, BodyToPlay(knotLocal), Color.Lerp(pal.second, Color.white, 0.3f), k.strikeReleaseGlow, rear + 0.1f, 3f, 0, 0.6f);
+            // ember gold at a capped strength, so the knot reads as a hot clump of moths, not a white disc
+            Fx.Glow(FxLayer.Impact, BodyToPlay(knotLocal), Fx.Hdr(Color.Lerp(pal.second, k.emberOrange, 0.4f), k.strikeReleaseAlpha), k.strikeReleaseGlow, rear + 0.1f, k.strikeReleaseBright, 0, 0.6f);
             var side = new Vector2(-dir.y, dir.x);
             int per = 1 + Mathf.Max(0, k.strikeStream.followers);
             for (int j = 0; j < 3; j++)
@@ -779,7 +789,9 @@ namespace Heroes.Presentation.Bosses
             if (plate) Vortex(rear, k);
             var mo = Fx.Motes(pal.second, pal.accent).Count(30); mo.lifeMin = 0.25f; mo.lifeMax = 0.33f; mo.inward = 320;
             Fx.Emit(FxLayer.Impact, corePlay, mo);
-            Fx.Ring(FxLayer.Impact, corePlay, pal.second, 280, 50, rear, 3f, true);
+            // the inward ring closes on the sun: painted, it is the sun's gold at the sun's capped strength, not white
+            if (painted) Fx.Ring(FxLayer.Impact, corePlay, Fx.Hdr(k.sunColour, k.sunAlpha), 280, 50, rear, k.sunBright, true);
+            else Fx.Ring(FxLayer.Impact, corePlay, pal.second, 280, 50, rear, 3f, true);
             // painted: a smaller, dimmer sun so the moth ring and the mega stamp stay readable around the white-hot core
             // painted: the sun is #FFB040 at a capped strength with a white core sunCoreShare of its size, so it stays a gold
             // sun instead of a 220 px white disc (0.65 x 1.5 = 0.98 of the colour at its middle; the core adds 0.9 white)
