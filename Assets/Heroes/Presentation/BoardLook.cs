@@ -31,11 +31,33 @@ namespace Heroes.Presentation
             var hot = Color.Lerp(glow, Color.white, 0.55f * heat);
             var mid = Centroid(cells);
 
+            // shards per cell grow with the match size and the chain (HTML 4, 6, 10, plus 2 from chain 3)
+            int size = Mathf.Clamp(n - 3, 0, 2), steps = Mathf.Clamp(chain - 1, 0, 4);
+            int shards = (n >= 5 ? tk.shards5 : n == 4 ? tk.shards4 : tk.shards3) + (chain >= 3 ? tk.shardsChain + tk.shardsChainStep * (chain - 3) : 0);
+            shards = Mathf.Min(shards, tk.shardsCap);
+            float swell = tk.swellBase + tk.swellStep * Mathf.Min(n - 3, 3) + tk.chainSwell * steps;
             for (int i = 0; i < cells.Count; i++)
             {
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), mid) / 200f * tk.matchStagger;
-                Pop(S, cells[i], c, d, heat, n >= 5 ? tk.sparksBig : tk.sparksSmall, tk.swellBase + tk.swellStep * Mathf.Min(n - 3, 3));
+                var chips = ShardBurst(c, shards, size, size + steps, tk);
+                Pop(S, cells[i], c, d, heat, 0, swell, null, chips);
                 if (n == 3) Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), hot, tk.threeRingFrom, tk.threeRingTo, tk.threeRingLife, tk.threeRingBright + heat, true, d);
+            }
+            if (n == 3 && tk.threeSparks > 0)
+            {
+                var sp3 = Fx.Sparks(glow, core).Count(tk.threeSparks); sp3.radius = 60; sp3.speedMin = tk.sparkSpeedMin; sp3.speedMax = tk.sparkSpeedMax * 1.2f; sp3.sizeMin = tk.sparkSizeMin; sp3.sizeMax = tk.sparkSizeMax; sp3.gravity = tk.sparkGravity; sp3.lifeMin = tk.sparkLifeMin; sp3.lifeMax = tk.sparkLifeMax;
+                Fx.Emit(FxLayer.BoardFx, mid, sp3);
+            }
+            // a white outline round a big group; from a high chain every group gets one in its hot colour
+            if (n >= tk.outlineAt) Outline(S, cells, Color.white, 0);
+            else if (chain >= tk.outlineChainAt) Outline(S, cells, hot, 0);
+            // size and chain tags (HTML "x2 +15%"), and a dead colour's "down" or "revive"
+            int sm = e.Int("sm"); double cm = e.Num("cm");
+            if (sm > 1 || cm > 1.0001 || !alive)
+            {
+                string tag = !alive ? (e.Bool("rev") ? "revive" : "down") : ((sm > 1 ? "x" + sm : "") + (sm > 1 && cm > 1.0001 ? " " : "") + (cm > 1.0001 ? "+" + Mathf.RoundToInt((float)((cm - 1) * 100)) + "%" : ""));
+                var tagCol = alive ? Color.Lerp(glow, Color.white, 0.3f) : new Color(0.53f, 0.58f, 0.67f);
+                if (fx.Numbers != null) fx.Numbers.Pop(tag, HeroesFx.Cell(cells[0]) + new Vector2(0, tk.tagLift), tagCol, tk.tagSize, tk.tagLife, tk.tagRise, tk.tagPop, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
             }
 
             if (n == 4)
@@ -76,7 +98,7 @@ namespace Heroes.Presentation
         /// One cleared gem: a copy of its sprite swells and fades while a lit silhouette of it flashes over the top, a
         /// soft core glow and a few sparks. <paramref name="heat"/> 0..1 whitens the flash (chain escalation).
         /// </summary>
-        static void Pop(FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null)
+        static void Pop(FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null)
         {
             if (j < 0 || j >= 25 || c < 0 || c > 4) return;
             var tk = Tuning<BoardLookTuning>.I;
@@ -97,10 +119,65 @@ namespace Heroes.Presentation
                 it.img.color = Fx.Hdr(flash, flashAlpha * Ease.Bump(p, flashBump));
             }, delay);
             Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize + tk.popGlowHeat * heat, tk.popGlowLife, tk.popGlowBright + tk.popGlowBrightHeat * heat, delay);
-            if (sparks > 0)
+            if (chips != null)
+            {
+                // one particle system per cell: the gem chips take the place of the sparks
+                if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, chips); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, chips));
+            }
+            else if (sparks > 0)
             {
                 var bu = Fx.Sparks(glow, core).Count(sparks); bu.speedMin = tk.sparkSpeedMin; bu.speedMax = tk.sparkSpeedMax; bu.sizeMin = tk.sparkSizeMin; bu.sizeMax = tk.sparkSizeMax; bu.gravity = tk.sparkGravity; bu.lifeMin = tk.sparkLifeMin; bu.lifeMax = tk.sparkLifeMax;
                 if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, bu); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, bu));
+            }
+        }
+
+        /// <summary>
+        /// Gem chips for one popped cell: lit chunks in the gem's colours that fly out and fall. <paramref name="sizeStep"/>
+        /// and <paramref name="speedStep"/> (match size and chain steps) make them bigger and faster.
+        /// </summary>
+        static FxBurst ShardBurst(int c, int count, int sizeStep, int speedStep, BoardLookTuning tk)
+        {
+            c = Mathf.Clamp(c, 0, 4);
+            var glow = HeroesPalette.Glow(c); var core = HeroesPalette.Core(c);
+            var b = Fx.Shards(Color.Lerp(glow, Color.white, 0.3f), core).Count(count);
+            float sp = 1 + tk.shardSpeedStep * speedStep, sz = tk.shardSizeStep * sizeStep;
+            b.additive = true; b.intensity = tk.shardBright; b.radius = 40;
+            b.sizeMin = tk.shardSizeMin + sz; b.sizeMax = tk.shardSizeMax + sz;
+            b.speedMin = tk.shardSpeedMin * sp; b.speedMax = tk.shardSpeedMax * sp;
+            b.gravity = tk.shardGravity; b.lifeMin = tk.shardLifeMin; b.lifeMax = tk.shardLifeMax;
+            return b;
+        }
+
+        /// <summary>
+        /// An outline round a group of cells, only its outer edges (HTML fxC_outline): a hard line over a soft wide one,
+        /// full for half its life, then fading.
+        /// </summary>
+        static void Outline(FxStage S, IReadOnlyList<int> cells, Color col, float delay)
+        {
+            var tk = Tuning<BoardLookTuning>.I;
+            var set = new HashSet<int>(cells);
+            float life = tk.outlineLife, ga = tk.outlineGlowAlpha;
+            var tex = FxTex.Get(FxShape.Square);
+            foreach (int j in cells)
+            {
+                if (j < 0 || j >= 25) continue;
+                int r = j / 5, c = j % 5; var p = HeroesFx.Cell(j);
+                // row 0 is the top row: its top edge is +y
+                if (r == 0 || !set.Contains(j - 5)) Edge(p + new Vector2(0, 100), true);
+                if (r == 4 || !set.Contains(j + 5)) Edge(p + new Vector2(0, -100), true);
+                if (c == 0 || !set.Contains(j - 1)) Edge(p + new Vector2(-100, 0), false);
+                if (c == 4 || !set.Contains(j + 1)) Edge(p + new Vector2(100, 0), false);
+            }
+            void Edge(Vector2 at, bool horizontal)
+            {
+                for (int layer = 0; layer < 2; layer++)
+                {
+                    bool soft = layer == 0; float w = soft ? tk.outlineGlowWidth : tk.outlineWidth;
+                    float a = soft ? ga : 1f;
+                    var size = horizontal ? new Vector2(200 + w, w) : new Vector2(w, 200 + w);
+                    S.Sprite(FxLayer.BoardFx, soft ? FxTex.Get(FxShape.Glow) : tex, at, size, Fx.Hdr(col, 0), FxMat.Add(tk.outlineBright), life, (it, p) =>
+                        it.img.color = Fx.Hdr(col, a * (p < 0.5f ? 1 : 1 - (p - 0.5f) * 2)), delay);
+                }
             }
         }
 
@@ -166,6 +243,11 @@ namespace Heroes.Presentation
                         Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b1GlowSize, tk.b1GlowLife, tk.b1GlowBright, 0, tk.b1GlowDelay);
                         Fx.Ring(FxLayer.BoardFx, p, col, tk.b1RingFrom, tk.b1RingTo, tk.b1RingLife, tk.b1RingBright);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), col, tk.b1Beam);
+                        // weight: a soft band of light along the row and column, a burnt-in afterglow, chunks thrown from the origin
+                        Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2((BoardR - BoardL) * 0.75f, tk.b1BandWidth), true, col, tk.b1BandAlpha);
+                        Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b1BandWidth, (BoardT - BoardB) * 0.75f), false, col, tk.b1BandAlpha);   // the band opens to 1.4 times this, about the board
+                        Afterglow(S, p, true, col); Afterglow(S, p, false, col);
+                        OriginShards(p, col, kg, tk.b1Shards, tk);
                         S.Shake(tk.b1Shake); S.HitStop(tk.b1Stop);
                         Stamp(fx, p, "Blast!", col);
                         break;
@@ -179,6 +261,15 @@ namespace Heroes.Presentation
                         Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2(BoardR - BoardL + tk.b3BandExtra, tk.b3BandWidth), true, col);
                         Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b3BandWidth, BoardT - BoardB + tk.b3BandExtra), false, col);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), Color.Lerp(col, Color.white, tk.b3BeamWhite), tk.b3Beam);
+                        // the side rows and columns it also clears get their own beams, from the cell beside the origin
+                        foreach (int side in new[] { -1, 1 })
+                        {
+                            var ph = p + new Vector2(0, side * 200); var pv = p + new Vector2(side * 200, 0);
+                            if (ph.y > BoardB && ph.y < BoardT) { Beam(S, ph, 0, EdgeDist(ph, 0), col, tk.b3SideBeam); Beam(S, ph, 180, EdgeDist(ph, 2), col, tk.b3SideBeam); Afterglow(S, ph, true, col); }
+                            if (pv.x > BoardL && pv.x < BoardR) { Beam(S, pv, 90, EdgeDist(pv, 1), col, tk.b3SideBeam); Beam(S, pv, 270, EdgeDist(pv, 3), col, tk.b3SideBeam); Afterglow(S, pv, false, col); }
+                        }
+                        Afterglow(S, p, true, col); Afterglow(S, p, false, col);
+                        OriginShards(p, col, Color.white, tk.b3Shards, tk);
                         S.Shake(tk.b3Shake); S.HitStop(tk.b3Stop); S.PostPulse(tk.b3Pulse);
                         Frame(fx, p, col, 1);
                         Stamp(fx, p, "Wide blast!", col);
@@ -195,8 +286,13 @@ namespace Heroes.Presentation
                             int j = cells[i]; var to = HeroesFx.Cell(j);
                             float t = Mathf.Min(MaxStagger, tk.b2RayBase + Vector2.Distance(to, p) / tk.prismRayDivisor);
                             var hue = Color.HSVToRGB(Mathf.Repeat(i / (float)Mathf.Max(1, count) + 0.05f, 1), tk.b2RaySat, 1f);
-                            Fx.Bolt(FxLayer.Travel, p, to, Color.Lerp(hue, kg, tk.b2RayMix), t, tk.b2RayWidth, 0, null, FxShape.Star, tk.b2RayBright, 5, 0, false);
+                            var rc = Color.Lerp(hue, kg, tk.b2RayMix);
+                            Fx.Bolt(FxLayer.Travel, p, to, rc, t, tk.b2RayWidth, 0, null, FxShape.Star, tk.b2RayBright, 5, 0, false);
+                            // the ray stays drawn from the prism to the gem for a moment once it lands, with a small ring there
+                            Ray(S, p, to, rc, t);
+                            Fx.Ring(FxLayer.BoardFx, to, rc, tk.rayRingFrom, tk.rayRingTo, tk.rayRingLife, tk.rayRingBright, true, t);
                         }
+                        OriginShards(p, Color.white, kg, tk.prismShards, tk);
                         S.Shake(tk.b2Shake); S.HitStop(tk.b2Stop);
                         Stamp(fx, p, "Prism!", kg);
                         break;
@@ -211,6 +307,17 @@ namespace Heroes.Presentation
                         for (int r = 0; r < 3; r++) Fx.Ring(FxLayer.BoardFx, p, Color.HSVToRGB(r / 3f + tk.b4Ring2Hue, tk.b4Ring2Sat, 1f), tk.b4Ring2From, tk.b4Ring2To + tk.b4Ring2Step * r, tk.b4Ring2Life, tk.b4Ring2Bright, true, tk.b4Ring2Delay + r * tk.b4Ring2Gap);
                         var burst = Fx.Glints(Color.white, tk.b4Glint).Count(tk.b4Glints); burst.radius = tk.b4GlintRadius; burst.speedMax = tk.b4GlintSpeed;
                         Fx.Emit(FxLayer.BoardFx, p, burst);
+                        // top tier: spokes rush in to the origin, then every cell lights in a rainbow wave and the board throws chunks
+                        Spokes(S, p);
+                        var centre = new Vector2((BoardL + BoardR) / 2, (BoardB + BoardT) / 2);
+                        for (int j = 0; j < 25; j++)
+                        {
+                            var cp = HeroesFx.Cell(j); float dist = Vector2.Distance(cp, p);
+                            CellFlash(S, cp, Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat + 0.2f, 1f), tk.b4SpokeLife + dist / tk.b4CellSweep);
+                        }
+                        var chunks = Fx.Shards(Color.white, tk.b4Glint).Count(tk.b4Shards); chunks.radius = tk.b4ShardRadius; chunks.additive = true; chunks.intensity = tk.shardBright;
+                        chunks.sizeMin = tk.blastShardSizeMin; chunks.sizeMax = tk.blastShardSizeMax; chunks.speedMax = tk.blastShardSpeed;
+                        S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
                         S.Shake(tk.b4Shake); S.HitStop(tk.b4Stop); S.PostPulse(tk.b4Pulse);
                         Frame(fx, p, Color.white, 2);
                         Stamp(fx, p, "Board clear!", Color.white);
@@ -228,7 +335,9 @@ namespace Heroes.Presentation
                 if (kind == 4) tint = Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat, 1f);
                 else if (kind == 2) tint = Color.white;
                 int sparks = kind == 4 ? 0 : (i & 1) == 0 ? tk.blastPopSparks : 0;
-                Pop(S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint);
+                // the other cells throw gem chips instead, so it stays one particle system per cell
+                var chips = kind == 4 || (i & 1) == 0 ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
+                Pop(S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
             }
         }
 
@@ -277,16 +386,92 @@ namespace Heroes.Presentation
         }
 
         /// <summary>A soft wide band across the board (the wide cross), opening along its long axis.</summary>
-        static void Band(FxStage S, Vector2 centre, Vector2 size, bool horizontal, Color col)
+        static void Band(FxStage S, Vector2 centre, Vector2 size, bool horizontal, Color col, float alphaOverride = -1)
         {
             var tk = Tuning<BoardLookTuning>.I;
-            float open = tk.bandOpen, stretch = tk.bandStretch, narrow = tk.bandNarrow, alpha = tk.bandAlpha;
+            float open = tk.bandOpen, stretch = tk.bandStretch, narrow = tk.bandNarrow, alpha = alphaOverride >= 0 ? alphaOverride : tk.bandAlpha;
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), centre, size, Fx.Hdr(col, 0), FxMat.Add(tk.bandBright), tk.bandLife, (it, p) =>
             {
                 float g = Ease.OutCubic(Mathf.Clamp01(p / open));
                 it.rt.sizeDelta = horizontal ? new Vector2(size.x * g * stretch, size.y * (1 - narrow * p)) : new Vector2(size.x * (1 - narrow * p), size.y * g * stretch);
                 it.img.color = Fx.Hdr(col, alpha * (1 - Ease.InQuad(p)));
             });
+        }
+
+        /// <summary>A dim band of light left burnt into a blasted row (horizontal) or column through p, fading slowly.</summary>
+        static void Afterglow(FxStage S, Vector2 p, bool horizontal, Color col)
+        {
+            var tk = Tuning<BoardLookTuning>.I;
+            float a = tk.afterAlpha, w = tk.afterWidth;
+            var centre = horizontal ? new Vector2((BoardL + BoardR) / 2, p.y) : new Vector2(p.x, (BoardB + BoardT) / 2);
+            var size = horizontal ? new Vector2(BoardR - BoardL, w) : new Vector2(w, BoardT - BoardB);
+            var warm = Color.Lerp(col, new Color(1f, 0.45f, 0.2f), 0.4f);
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), centre, size, Fx.Hdr(warm, 0), FxMat.Add(tk.afterBright), tk.afterLife, (it, q) =>
+            {
+                float k = q < 0.15f ? q / 0.15f : 1 - Ease.OutQuad((q - 0.15f) / 0.85f);
+                it.img.color = Fx.Hdr(warm, a * k);
+                it.rt.sizeDelta = horizontal ? new Vector2(size.x, size.y * (1 - 0.5f * q)) : new Vector2(size.x * (1 - 0.5f * q), size.y);
+            }, tk.beamLife * 0.5f);
+        }
+
+        /// <summary>Big chunks thrown from a blast origin: one particle system.</summary>
+        static void OriginShards(Vector2 p, Color a, Color b, int count, BoardLookTuning tk)
+        {
+            if (count <= 0) return;
+            var sh = Fx.Shards(Color.Lerp(a, Color.white, 0.3f), b).Count(count); sh.additive = true; sh.intensity = tk.shardBright; sh.radius = 50;
+            sh.sizeMin = tk.blastShardSizeMin; sh.sizeMax = tk.blastShardSizeMax; sh.speedMin = tk.blastShardSpeed * 0.45f; sh.speedMax = tk.blastShardSpeed;
+            Fx.Emit(FxLayer.BoardFx, p, sh);
+        }
+
+        /// <summary>A prism ray drawn as a straight line from the prism to a gem, appearing as its bolt lands, holding, then fading.</summary>
+        static void Ray(FxStage S, Vector2 from, Vector2 to, Color col, float delay)
+        {
+            var tk = Tuning<BoardLookTuning>.I;
+            var d = to - from; float len = d.magnitude; if (len < 1) return;
+            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, life = tk.rayLife, hold = tk.rayHold / Mathf.Max(0.01f, life);
+            var tex = FxTex.Get(FxShape.Dot);
+            for (int layer = 0; layer < 2; layer++)
+            {
+                bool core = layer == 1; float w = core ? tk.rayCore : tk.rayWidth;
+                var it0 = S.Sprite(FxLayer.Travel, tex, (from + to) / 2, new Vector2(len + 20, w), Fx.Hdr(col, 0), FxMat.Add(core ? tk.rayCoreBright : tk.rayBright), life, (it, p) =>
+                {
+                    float k = p < hold ? 1 : 1 - Ease.InQuad((p - hold) / (1 - hold));
+                    it.img.color = Fx.Hdr(core ? Color.white : col, k);
+                    it.rt.sizeDelta = new Vector2(len + 20, w * (0.6f + 0.4f * k));
+                }, delay);
+                it0.rt.localRotation = Quaternion.Euler(0, 0, ang);
+            }
+        }
+
+        /// <summary>Board clear lead-in (HTML 80 ms): white spokes rush in from a ring to the origin.</summary>
+        static void Spokes(FxStage S, Vector2 p)
+        {
+            var tk = Tuning<BoardLookTuning>.I;
+            int n = Mathf.Max(1, tk.b4Spokes); float r0 = tk.b4SpokeFrom, len = tk.b4SpokeLen, life = tk.b4SpokeLife;
+            var tex = FxTex.Get(FxShape.Streak);
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * 360f / n; var dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+                var it0 = S.Sprite(FxLayer.BoardFx, tex, p + dir * r0, new Vector2(len, tk.b4SpokeWidth), Fx.Hdr(Color.white, 0), FxMat.Add(tk.b4SpokeBright), life, (it, q) =>
+                {
+                    it.rt.anchoredPosition = p + dir * (r0 * (1 - Ease.InQuad(q)) + 20);
+                    it.img.color = Fx.Hdr(Color.white, 0.9f);
+                });
+                // the fat root leads inward
+                it0.rt.pivot = new Vector2(0, 0.5f); it0.rt.localRotation = Quaternion.Euler(0, 0, a + 180);
+            }
+        }
+
+        /// <summary>One cell of the board clear wave: a rounded square of light that flashes in and fades.</summary>
+        static void CellFlash(FxStage S, Vector2 at, Color col, float delay)
+        {
+            var tk = Tuning<BoardLookTuning>.I;
+            float a = tk.b4CellAlpha, size = tk.b4CellSize;
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Square), at, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(tk.b4CellBright), tk.b4CellLife, (it, p) =>
+            {
+                it.img.color = Fx.Hdr(Color.Lerp(Color.white, col, p), a * Ease.Bump(p, 0.15f));
+                it.rt.sizeDelta = Vector2.one * size * (1.08f - 0.12f * p);
+            }, delay);
         }
 
         // ================================================================== spell

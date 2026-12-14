@@ -1,0 +1,131 @@
+using System.Collections;
+using Heroes.Logic;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>
+    /// Part 9 J1 review shots (board juice): a match of five with its chips, outline and tag while the light gathers
+    /// into the new prism; the prism slamming in as the refills land and squash; a failed swap bumping; a blast gem with
+    /// its bands and afterglow; prism rays; the board clear. Every board is set by hand so each shot is the same every
+    /// run. Run with -testCategory Part9; PNGs p9_j1_* go to _run/fx/. Frame numbers count from the frame the match fired.
+    /// </summary>
+    [Category("Part9")]
+    public class Part9J1
+    {
+        /// <summary>
+        /// A board with no line of three anywhere: colour (2 * row + column) mod 5. Row 3 reads 1 2 3 4 0 and cell 12
+        /// (row 2, column 2) is colour 1; each test edits a few cells from here.
+        /// </summary>
+        static void Plain(Game g)
+        {
+            for (int j = 0; j < 25; j++)
+            {
+                g.gems[j] = (2 * (j / 5) + j % 5) % 5; g.sg[j] = 0; g.ice[j] = 0;
+                if (g.piece != null) g.piece[j] = null;
+            }
+        }
+
+        static IEnumerator Ready(string lab = "")
+        {
+            yield return FxCapture.Load(seed: 7, boss: 0, lab: lab);
+            yield return FxCapture.Frames(30);
+            var g = FxCapture.Game.Game;
+            float t = 0;
+            while (!Rules.CanSwap(g) && t < 6) { t += Time.deltaTime; yield return null; }
+        }
+
+        static IEnumerator WaitResolve(Game g)
+        {
+            float t = 0;
+            while (g.res != null && g.res.Chain < 1 && t < 3) { t += Time.deltaTime; yield return null; }
+        }
+
+        static IEnumerator Shots(string prefix, params int[] frames)
+        {
+            int frame = 0;
+            foreach (int f in frames)
+            {
+                while (frame < f) { yield return null; frame++; }
+                FxCapture.Shot(prefix + "_f" + f.ToString("00"));
+            }
+        }
+
+        /// <summary>
+        /// Row 3 becomes 1 1 3 1 1; swapping cells 12 and 17 makes a line of five Tide gems, so a prism is born on cell 17
+        /// and every other column drops one cell. f04: pops at full size with chips, the white outline, the "x3" tag and
+        /// the four motes on their way in. f08: the prism slams in from big with its white flash while the refills land squashed.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FiveAndSlam()
+        {
+            yield return Ready();
+            var hg = FxCapture.Game; var g = hg.Game;
+            Plain(g); g.gems[16] = 1; g.gems[18] = 1; g.gems[19] = 1;
+            yield return FxCapture.Frames(2);
+            Assert.IsTrue(hg.TrySwap(12, 17), "swap refused");
+            yield return WaitResolve(g);
+            yield return Shots("p9_j1_five", 4);
+            yield return FxCapture.Frames(4);
+            FxCapture.Shot("p9_j1_slam_f08");
+            Assert.Pass();
+        }
+
+        /// <summary>
+        /// Cells 0 and 1 do not make a line, so the rules refuse the swap. The game does not call SwapFail yet (it lives in
+        /// HeroesGame.Input), so the test calls it as the game would. f05: the two gems bumped together, squashed, with a
+        /// red glow between them.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SwapFail()
+        {
+            yield return Ready();
+            var hg = FxCapture.Game; var g = hg.Game;
+            Plain(g);
+            yield return FxCapture.Frames(2);
+            Assert.IsFalse(hg.TrySwap(0, 1), "the swap should be refused");
+            hg.Director.Board.SwapFail(0, 1);
+            yield return Shots("p9_j1_swapfail", 5);
+            Assert.Pass();
+        }
+
+        /// <summary>Row 3 becomes 0 1 3 1 0 with a special on cell 16; swapping 12 and 17 matches 16, 17, 18 and fires it.</summary>
+        static IEnumerator Special(string prefix, int sg, params int[] frames)
+        {
+            yield return Ready();
+            var hg = FxCapture.Game; var g = hg.Game;
+            Plain(g); g.gems[15] = 0; g.gems[16] = 1; g.gems[18] = 1; g.sg[16] = sg;
+            yield return FxCapture.Frames(2);
+            Assert.IsTrue(hg.TrySwap(12, 17), "swap refused");
+            yield return WaitResolve(g);
+            yield return Shots(prefix, frames);
+        }
+
+        /// <summary>Blast gem on cell 16. f07: the beams near the edges with the bands of light, chips thrown from the origin.</summary>
+        [UnityTest]
+        public IEnumerator Blast() { yield return Special("p9_j1_blast", 1, 7); Assert.Pass(); }
+
+        /// <summary>Prism on cell 16. f09: a held ray line from the prism to each Tide gem, rings on the gems hit.</summary>
+        [UnityTest]
+        public IEnumerator Prism() { yield return Special("p9_j1_prism", 2, 9); Assert.Pass(); }
+
+        /// <summary>
+        /// Two prisms on cells 12 and 17 swapped with the fusion switch on: the board clear. The hit-stop (H4, about 7
+        /// frames) holds the start; f16: every cell lit in the rainbow wave, the big ring and chunks thrown from the centre.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator BoardClear()
+        {
+            yield return Ready("fusion");
+            var hg = FxCapture.Game; var g = hg.Game;
+            Plain(g); g.sg[12] = 2; g.sg[17] = 2;
+            yield return FxCapture.Frames(2);
+            Assert.IsTrue(hg.TrySwap(12, 17), "fusion swap refused");
+            yield return WaitResolve(g);
+            yield return Shots("p9_j1_clear", 16);
+            Assert.Pass();
+        }
+    }
+}

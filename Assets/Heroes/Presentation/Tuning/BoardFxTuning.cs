@@ -13,11 +13,46 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels a gem starts above its cell per cell fallen.")] public float fallPerCell = 200f;
         [Tooltip("Canvas pixels of the landing bounce.")] public float bounceHeight = 14f;
         [Tooltip("Fall height in canvas pixels at which the bounce is full size.")] public float bounceFullAt = 400f;
-        [Tooltip("Sideways stretch of the landing squash (0.08 = 8%).")] public float squashX = 0.08f;
-        [Tooltip("Height squash of the landing (0.1 = 10%).")] public float squashY = 0.1f;
+        [Tooltip("Sideways stretch of the landing squash at its peak (0.2 = 20%), for a fall of bounceFullAt or more.")] public float squashX = 0.2f;
+        [Tooltip("Height squash of the landing at its peak (0.24 = 24%), for a fall of bounceFullAt or more.")] public float squashY = 0.24f;
         [Tooltip("Start scale of a new gem.")] public float bornFrom = 1.3f;
         [Tooltip("Canvas y of the board top edge; refills grow in as they cross it.")] public float boardTop = 1600f;
         [Tooltip("Canvas pixels over which a refill grows in above the board top.")] public float edgeGrow = 140f;
+
+        [Header("Gem motion, landing settle (part 9)")]
+        [Tooltip("Seconds from the landing to the end of the first squash; the gem then stretches and settles.")] public float landQuarter = 0.05f;
+        [Tooltip("How fast the squash and stretch wobble dies away, per second.")] public float landDecay = 9f;
+        [Tooltip("Seconds the landing wobble lasts in all.")] public float settle = 0.24f;
+        [Tooltip("Half a gem's height in canvas pixels; a squash pushes the gem down by this times the squash so it stays on the cell floor.")] public float gemHalf = 80f;
+        [Tooltip("Height stretch of a falling gem at full speed (0.1 = 10%).")] public float fallStretch = 0.1f;
+        [Tooltip("Fall speed in canvas pixels per second at which the stretch is full.")] public float fallStretchAt = 4500f;
+
+        [Header("Failed swap (part 9)")]
+        [Tooltip("Seconds the two gems lunge at each other.")] public float failOut = 0.08f;
+        [Tooltip("Share of a cell each gem lunges toward the other (0.2 = 40 px).")] public float failLunge = 0.2f;
+        [Tooltip("Seconds of the shake back after the lunge.")] public float failBack = 0.32f;
+        [Tooltip("Shake back swings per second.")] public float failHz = 6f;
+        [Tooltip("How fast the shake back dies away, per second.")] public float failDecay = 11f;
+        [Tooltip("Squash along the swap line when the gems bump (0.14 = 14%).")] public float failSquash = 0.14f;
+        public Color failGlow = new Color(1f, 0.42f, 0.38f);
+        public float failGlowSize = 200, failGlowLife = 0.22f, failGlowBright = 2.4f;
+
+        [Header("New special: light gathers, then it slams in (part 9, HTML fxC_born)")]
+        [Tooltip("Seconds the matched gems' light takes to pull into the new special's cell.")] public float gather = 0.12f;
+        [Tooltip("Scale of the new special while the light gathers, at the start and at the end.")] public float gatherFrom = 0.45f, gatherTo = 0.8f;
+        public float gatherMoteWidth = 84, gatherMoteBright = 3.4f;
+        public int gatherTrail = 6;
+        [Tooltip("Glow at the new special's cell while the light gathers: start and end size in canvas pixels.")] public float gatherGlowFrom = 120, gatherGlowTo = 380;
+        public float gatherGlowBright = 2.6f;
+        [Tooltip("Seconds the slam takes to settle from slamFrom to full size.")] public float slamTime = 0.16f;
+        [Tooltip("Scale the new special slams in from.")] public float slamFrom = 1.45f;
+        public float slamFlashLife = 0.24f, slamFlashBright = 2.6f;
+        public float slamRingFrom = 50, slamRingTo = 150, slamRingLife = 0.28f, slamRingBright = 3.4f;
+        public float slamRing2From = 40, slamRing2To = 250, slamRing2Life = 0.36f, slamRing2Bright = 2.4f;
+        [Tooltip("Seconds after the slam before a prism's second ring.")] public float prismRingDelay = 0.06f;
+        public int prismSparks = 8;
+        public float prismSparkSpeed = 900;
+        [Tooltip("Shake tier at the slam of a blast gem and of a prism (HTML S1 and S2).")] public int blastSlamShake = 1, prismSlamShake = 2;
 
         [Header("New gem (born)")]
         public Color bornColour = new Color(1f, 0.6f, 0.3f);
