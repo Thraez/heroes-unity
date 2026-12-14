@@ -24,7 +24,7 @@ MonoBehaviour:
   stepValueWidth: 100
   choiceWidth: 330
   switchHeight: 60
-  scrollFade: 40
+  scrollFade: 60
   pressScale: 0.92
   pressSpring: 700
   pressDamping: 18
@@ -38,13 +38,16 @@ MonoBehaviour:
   starGap: 36
   starWon: {r: 1, g: 0.84, b: 0.37, a: 1}
   starEmpty: {r: 0.68, g: 0.73, b: 0.82, a: 0.45}
-  starRays: {r: 1, g: 0.85, b: 0.35, a: 0.8}
+  starRays: {r: 1, g: 0.85, b: 0.35, a: 1}
+  starGlow: {r: 1, g: 0.8, b: 0.3, a: 0.5}
+  starGlowSize: 220
   starFirst: 0.45
   starStep: 0.32
   starPopTime: 0.34
-  starPopFrom: 2.2
-  starRayTime: 0.6
-  starRayScale: 1.87
+  starPopFrom: 1.3
+  starRayTime: 0.9
+  starRayScale: 2.6
+  starRayInner: 0.85
   countDelay: 0.3
   countTime: 1.1
   scoreFont: 72

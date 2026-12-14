@@ -35,7 +35,12 @@ MonoBehaviour:
   brokenGlow: 0.45
   knotDistance: 150
   knotGlowSize: 320
-  knotGlowAlpha: 0.85
+  knotGlowAlpha: 0.55
+  knotRadius: 95
+  knotLength: 60
+  knotMothGrow: 0.4
+  knotMothGlow: 0.7
+  knotMothLight: 0.55
   sheetGlowSize: {x: 760, y: 190}
   sheetBelow: 150
   sheetGlowAlpha: 0.7
@@ -45,8 +50,10 @@ MonoBehaviour:
   windupMotes: 4
   mothGlow: {r: 1, g: 0.69, b: 0.251, a: 1}
   mothGlowScale: 1.8
-  mothGlowAlpha: 0.7
-  mothGlowBright: 3
+  mothGlowAlpha: 0.85
+  mothGlowBright: 1.5
+  mothLight: 0.55
+  mothLightBright: 1.5
   mothBright: 1.4
   flapMin: 0.8
   trailBright: 1.4
@@ -56,23 +63,26 @@ MonoBehaviour:
   strikeSpacing: 120
   strikeStream:
     leadSize: 112
-    followers: 3
-    followerSize: 70
-    followerSizeMax: 90
+    followers: 15
+    followerSize: 64
+    followerSizeMax: 92
     followerLag: 0.03
-    followerSpread: 34
-    trailLength: 0.55
-    trailWidth: 40
-    trailCore: 10
+    followerSpread: 46
+    followerTrail: 0.1
+    trailLength: 0.5
+    trailWidth: 28
+    trailCore: 0
     trailTail: {r: 1, g: 0.478, b: 0.102, a: 1}
     trailHead: {r: 1, g: 0.816, b: 0.376, a: 1}
-    trailLinger: 0.26
-    trailAlpha: 0.85
+    trailLinger: 0.22
+    trailAlpha: 0.5
     segments: 16
   strikeBend: 120
   strikeReleaseGlow: 360
+  strikeReleaseAlpha: 0.7
+  strikeReleaseBright: 1.5
   strikeFlare: 440
-  strikeFlareAlpha: 0.6
+  strikeFlareAlpha: 0.5
   strikeFlareDrop: 58
   strikeStar: 360
   strikeShards: 12
@@ -89,6 +99,7 @@ MonoBehaviour:
     followerSizeMax: 70
     followerLag: 0.03
     followerSpread: 24
+    followerTrail: 0.1
     trailLength: 0.5
     trailWidth: 30
     trailCore: 8
@@ -119,6 +130,14 @@ MonoBehaviour:
   vortexGlowAlpha: 0.35
   vortexBurst: 0.12
   vortexEyeUV: {x: 0.25, y: 0.52}
+  sunColour: {r: 1, g: 0.69, b: 0.251, a: 1}
+  sunSize: 480
+  sunAlpha: 0.65
+  sunBright: 1.5
+  sunCoreShare: 0.3
+  sunCoreAlpha: 0.6
+  coreHushOnHeat: 0.8
+  megaMarkAlpha: 0.25
   panelSize: {x: 1000, y: 700}
   panelAbove: 65
   wildStream:
@@ -128,6 +147,7 @@ MonoBehaviour:
     followerSizeMax: 90
     followerLag: 0.025
     followerSpread: 30
+    followerTrail: 0.1
     trailLength: 0.6
     trailWidth: 36
     trailCore: 8
@@ -141,18 +161,21 @@ MonoBehaviour:
   wallY: 280
   wallLead: 40
   wallAlpha: 0.9
-  wallGlowAlpha: 0.4
+  wallGlowAlpha: 0.2
+  wallColumnAlpha: 0.25
+  wallColumnBright: 1
   codeWallUnderPlate: 0.55
   wallTrailFade: 150
   burnRing: 260
+  burnGlowAlpha: 0.3
   burnMothBits: 7
   burnLife: 0.75
   flamesPerCard: 4
   flameSize: {x: 74, y: 170}
   flameGap: 42
   flameBaseY: 390
-  flameAlpha: 0.6
+  flameAlpha: 0.45
   flameRoot: {r: 1, g: 0.36, b: 0.08, a: 1}
   flameTip: {r: 1, g: 0.541, b: 0.165, a: 1}
-  flameBright: 1.6
+  flameBright: 1.2
   burnEmberRate: 30

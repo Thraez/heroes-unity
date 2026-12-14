@@ -71,8 +71,10 @@ MonoBehaviour:
   glowEvery: 2
   glowSize: 120
   glowAlpha: 0.55
-  hookSize: {x: 150, y: 190}
-  hookFlare: 230
+  hookSize: {x: 176, y: 220}
+  hookColour: {r: 0.91, g: 0.69, b: 0.251, a: 1}
+  hookEdge: {r: 0.816, g: 0.341, b: 0.498, a: 1}
+  hookFlare: 160
   bend: 170
   slack: 220
   whip: 26
@@ -86,8 +88,9 @@ MonoBehaviour:
   strikeDebris: 10
   strikeToken: 58
   silenceScale: 0.85
-  shroudAlpha: 0.6
-  shroudColour: {r: 0.227, g: 0.059, b: 0.18, a: 1}
+  shroudAlpha: 0.8
+  shroudColour: {r: 0.416, g: 0.165, b: 0.369, a: 1}
+  silenceLinkTint: {r: 0.69, g: 0.353, b: 0.604, a: 0.55}
   shroudWidth: 160
   silenceGlow: {r: 0.541, g: 0.227, b: 0.478, a: 1}
   wrapLinks: 14
@@ -103,17 +106,30 @@ MonoBehaviour:
   padlockFade: 0.2
   silenceHold: 0.55
   silenceRetract: 0.3
+  silencedAt: {x: 0, y: 315}
+  silencedSize: 44
+  silencedLife: 1.1
+  silencedColour: {r: 1, g: 1, b: 1, a: 1}
+  silencedOutline: {r: 0.06, g: 0.03, b: 0.06, a: 1}
+  silencedOutlineWidth: 0.3
+  barLostWait: 0.3
   silenceToken: 92
   barOffset: {x: 0, y: 65}
-  tokenLift: 230
+  tokenLift: 330
+  tokenSide: -60
   tokenPop: 0.08
   tokenSink: 0.18
   tokenGlow: 2.2
   beads: {x: 4, y: 9}
-  beadSize: 34
-  beadGlow: 60
+  beadSize: 56
+  beadShrink: 0.1
+  beadGlow: 80
   beadGlowAlpha: 0.7
-  threadAlpha: 0.5
+  threadAlpha: 0.75
+  threadWidth: 10
+  threadGlowWidth: 40
+  threadGlowAlpha: 0.35
+  drainBoltAlpha: 0.3
   barFlashSize: {x: 168, y: 30}
   barFlashLife: 0.25
   barFlashAlpha: 0.9
@@ -135,6 +151,10 @@ MonoBehaviour:
   plateAlpha: 0.95
   plateHold: 0.12
   plateFade: 0.3
+  beamCoreWidth: 14
+  beamCoreColour: {r: 1, g: 0.478, b: 0.69, a: 1}
+  beamCoreAlpha: 0.5
+  beamCoreBright: 1.5
   megaScale: 1.6
   megaPadlock: 0.9
   megaCoins: 18

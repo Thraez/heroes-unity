@@ -36,13 +36,15 @@ MonoBehaviour:
   fireSnap: 0.08
   lockPulse: 0.03
   follow: 0.35
-  watchAlpha: 0.4
+  watchAlpha: 0.6
   fireFadeMin: 0.05
   chipBelow: 36
   chipTextShift: 22
   chipMaxWidth: 900
   chipPad: 78
   chipHeight: 50
+  chipClampX: {x: 120, y: 960}
+  chipEdgePad: 8
   chipBackAlpha: 0.9
   chipDimAlpha: 0.6
   iconSize: 34
@@ -63,11 +65,13 @@ MonoBehaviour:
   watchPulseDepth: 0.45
   lockArmThick: 12
   lockArmLength: 64
-  cardWashSize: {x: 250, y: 560}
-  rowWashSize: {x: 1080, y: 560}
-  cardWashAlpha: 0.34
+  cardWashSize: {x: 192, y: 470}
+  rowWashSize: {x: 992, y: 470}
+  cardWashAlpha: 0.46
+  cardWashLow: 0.7
   rowWashAlpha: 0.2
-  watchWashAlpha: 0.08
+  watchWashAlpha: 0.32
+  watchWashMin: 0.18
   pingPeriod: 0.66
   pingGrow: 40
   pingAlpha: 0.9
@@ -84,17 +88,21 @@ MonoBehaviour:
   aimFullBelowY: 592
   aimDimAlpha: 0.35
   aimDimSoft: 16
-  guardChipSize: 72
-  guardChipY: 330
+  guardChipSize: 56
+  guardChipY: 520
+  guardChipFromCentre: 62
   guardColour: {r: 0.75, g: 0.9, b: 1, a: 1}
   guardChipFade: 0.5
-  guardFlareSize: 330
+  guardFlareSize: 140
+  guardFlareColour: {r: 0.69, g: 0.376, b: 1, a: 1}
+  guardFlareAlpha: 0.5
+  guardFlareIntensity: 1
   guardFlareLead: 0.04
   guardFlareLife: 0.4
   glassReach: 0.42
   glassSteady: 0.5
   glassFlash: 0.26
-  glassWidth: 5
+  glassWidth: 4
   glassShadow: 12
   glassHex: {r: 0.62, g: 0.36, b: 1, a: 1}
   glassVuln: {r: 1, g: 0.78, b: 0.35, a: 1}

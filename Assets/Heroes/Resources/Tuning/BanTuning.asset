@@ -75,15 +75,25 @@ MonoBehaviour:
   cutEdge: {r: 0.7882353, g: 0.6509804, b: 1, a: 1}
   cutEdgeWidth: 6
   plateAlpha: 0.85
+  plateTop: 2260
   plateWidth: 1060
   plateHole: {x: 0.5, y: 0.57}
   plateFrom: 1.14
-  mothSize: {x: 94, y: 94}
-  perchSize: {x: 76, y: 76}
+  mothSize: {x: 110, y: 84}
+  perchSize: {x: 80, y: 61}
+  mothCut:
+    serializedVersion: 2
+    x: 0.78125
+    y: 0.38542
+    width: 0.13086
+    height: 0.06641
+  mothTint: {r: 0.6901961, g: 0.4862745, b: 1, a: 1}
+  wingRim: {r: 0.8784314, g: 0.78431374, b: 1, a: 1}
+  mothTop: 2260
   wingInner: {r: 0.6901961, g: 0.4862745, b: 1, a: 1}
   wingOuter: {r: 0.35686275, g: 0.18039216, b: 0.54901963, a: 1}
   mothBody: {r: 0.16470589, g: 0.09411765, b: 0.21960784, a: 1}
-  upperWing: 1.3
+  upperWing: 1.67
   mothGlow: {r: 0.6117647, g: 0.41960785, b: 1, a: 1}
   mothGlowSize: 240
   mothGlowAlpha: 0.4
@@ -99,18 +109,26 @@ MonoBehaviour:
   strayReach: 420
   strayTravel: 0.3
   boardGemSize: 176
-  haloScale: 1.2
+  haloScale: 1.4
   haloColour: {r: 0.47843137, g: 0.30980393, b: 0.8156863, a: 1}
-  haloAlpha: 0.45
+  haloAlpha: 0.7
   outlineScale: 1.07
   veilOutline: {r: 0.6901961, g: 0.4862745, b: 1, a: 1}
-  drainAlpha: 0.7
+  drainAlpha: 0.78
+  veilCopyTint: {r: 0.9, g: 0.85, b: 1, a: 1}
   veilIn: 0.04
   tag: {x: 925, y: 1628}
   tagBar: 250
   tagTravel: 0.1
-  tagMothSize: {x: 116, y: 116}
+  tagMothSize: {x: 136, y: 104}
   tagRing: {x: 330, y: 70}
+  tagRingWidth: 4
+  tagRingAlpha: 0.7
+  tagRingOpen: 0.08
+  tagLandOffset: {x: -40, y: 0}
+  tagBurstGlow: 160
+  tagBurstReach: 60
+  tagGlowAlpha: 0.45
   edge: 1612
   ribbonX: 415
   ribbonWidth: 750

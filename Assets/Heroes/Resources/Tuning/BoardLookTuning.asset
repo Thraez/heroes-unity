@@ -17,17 +17,20 @@ MonoBehaviour:
   gemSize: 176
   holdMin: 0.03
   ghostLife: 0.2
+  ghostAlpha: 0.7
   flashWhite: 0.1
   flashHeat: 0.35
   flashLife: 0.17
   flashBright: 1.3
   flashAlpha: 0.9
   flashBump: 0.2
+  flashSoftBright: 1
+  flashSoftAlpha: 0.55
   flashSwell: 1.25
   popGlowSize: 210
   popGlowHeat: 40
   popGlowLife: 0.2
-  popGlowBright: 2
+  popGlowBright: 1.2
   popGlowBrightHeat: 0.6
   sparkSpeedMin: 250
   sparkSpeedMax: 760
@@ -157,7 +160,10 @@ MonoBehaviour:
   b1RingLife: 0.26
   b1RingBright: 3
   b1Beam: 110
-  b1StampLift: 120
+  b1StampLift: 170
+  b1LabelSize: 64
+  b1LabelColour: {r: 1, g: 0.82, b: 0.25, a: 1}
+  b1LabelEdgePx: 4
   b1Shake: 2
   b1Stop: 1
   b3White: 0.2
@@ -182,7 +188,7 @@ MonoBehaviour:
   b3Pulse: 0.35
   b2GlowSize: 420
   b2GlowLife: 0.3
-  b2GlowBright: 3.5
+  b2GlowBright: 1.2
   b2GlowDelay: 0.12
   b2RingFrom: 40
   b2RingTo: 200
@@ -193,7 +199,7 @@ MonoBehaviour:
   b2RingSat: 0.45
   b2FlareSize: 520
   b2FlareLife: 0.3
-  b2FlareBright: 3.5
+  b2FlareBright: 1.2
   b2RayBase: 0.05
   b2RaySat: 0.4
   b2RayMix: 1
@@ -205,26 +211,30 @@ MonoBehaviour:
   b4WashLife: 0.3
   b4WashBright: 0.8
   b4WashDelay: 0.1
-  b4GlowSize: 900
+  b4GlowSize: 600
   b4GlowLife: 0.32
-  b4GlowBright: 2.4
+  b4GlowBright: 1
   b4GlowDelay: 0.1
   b4FlareSize: 1300
   b4FlareLife: 0.4
   b4FlareBright: 3.5
   b4RingFrom: 80
-  b4RingTo: 1300
+  b4RingTo: 560
   b4RingLife: 0.5
-  b4RingBright: 3
+  b4RingBright: 1
   b4Ring2From: 60
-  b4Ring2To: 900
-  b4Ring2Step: 150
+  b4Ring2To: 380
+  b4Ring2Step: 90
   b4Ring2Life: 0.45
-  b4Ring2Bright: 2.4
+  b4Ring2Bright: 1
   b4Ring2Hue: 0.1
   b4Ring2Sat: 0.5
   b4Ring2Delay: 0.03
   b4Ring2Gap: 0.04
+  b4RingColour: {r: 1, g: 0.82, b: 0.3, a: 1}
+  b4RingMax: 560
+  b4RingAlpha: 0.5
+  b4RingWidth: 10
   b4Glint: {r: 0.85, g: 0.9, b: 1, a: 1}
   b4Glints: 14
   b4GlintRadius: 300
@@ -362,13 +372,14 @@ MonoBehaviour:
   tagLife: 0.9
   tagRise: 90
   tagPop: 1.5
-  tagLift: 110
+  tagLift: 140
+  tagEdgePx: 4
   tagColour: {r: 1, g: 0.85, b: 0.3, a: 1}
   labelEdge: {r: 0.12, g: 0.06, b: 0.02, a: 1}
   tagOutline: 0.67
-  b1BandWidth: 230
-  b1BandAlpha: 0.8
-  b1BandColour: {r: 1, g: 0.8, b: 0.5, a: 1}
+  b1BandWidth: 110
+  b1BandAlpha: 0.6
+  b1BandColour: {r: 1, g: 0.6, b: 0.25, a: 1}
   afterLife: 0.6
   afterAlpha: 0.3
   afterWidth: 130
@@ -383,10 +394,11 @@ MonoBehaviour:
   b3SideBeam: 74
   rayHold: 0.06
   rayLife: 0.22
-  rayWidth: 30
-  rayCore: 9
-  rayBright: 1.6
-  rayCoreBright: 2.4
+  rayWidth: 26
+  rayCore: 8
+  rayBright: 1
+  rayCoreBright: 1.4
+  rayBodyAlpha: 0.85
   rayCoreWhite: 0.4
   rayRingFrom: 30
   rayRingTo: 120
@@ -409,7 +421,11 @@ MonoBehaviour:
   b4LabelSize: 96
   b4LabelLife: 1.1
   b4LabelOutline: 0.55
-  b4LabelColour: {r: 1, g: 0.85, b: 0.3, a: 1}
+  b4LabelColour: {r: 1, g: 0.82, b: 0.25, a: 1}
+  b4LabelEdge: {r: 0.1, g: 0.05, b: 0.02, a: 1}
+  b4LabelEdgePx: 8
+  b4PlateColour: {r: 0, g: 0, b: 0, a: 0.45}
+  b4PlateSize: {x: 900, y: 150}
   b4Shards: 40
   b4ShardRadius: 380
   iceColour: {r: 0.75, g: 0.92, b: 1, a: 1}

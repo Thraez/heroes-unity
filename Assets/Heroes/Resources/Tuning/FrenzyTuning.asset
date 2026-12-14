@@ -36,7 +36,9 @@ MonoBehaviour:
   ribbonSpin: 14
   ribbonRadiusX: 130
   ribbonRadiusY: 230
-  releaseGlowSize: 320
+  releaseGlowSize: 90
+  releaseGlowAlpha: 0.8
+  releaseGlowBright: 1
   releaseRingFrom: 30
   releaseRingTo: 240
   releaseRingBright: 1
@@ -46,8 +48,9 @@ MonoBehaviour:
   sunRayGrow: 0.14
   sunLife: 0.55
   sunSpin: 36
-  sunCoreSize: 460
-  sunStarSize: 340
+  sunCoreSize: 90
+  sunStarSize: 90
+  sunCoreAlpha: 0.8
   sunRayBright: 1
   sweepTravel: 0.4
   sweepFade: 0.3
@@ -71,12 +74,13 @@ MonoBehaviour:
   plateSlam: 1.3
   plateSpin: -28
   plateSlamTime: 0.12
-  plateAlpha: 0.95
-  plateMidAlpha: 0.55
-  plateCentreAlpha: 0.3
+  plateAlpha: 0.8
+  plateMidAlpha: 0.4
+  plateCentreAlpha: 0.2
   plateMid: 0.6
   plateRing: 0.8
-  plateOuter: 1.05
+  plateOuter: 0.97
+  plateFade: 0.1
   plateBright: 1
   plateLifeFast: 0.45
   plateLifeFull: 0.7
@@ -154,17 +158,18 @@ MonoBehaviour:
   moteRise: 150
   moteNoise: 26
   endLife: 0.35
-  endGrow: 0.07
-  endRingFrom: 420
-  endRingTo: 780
+  endGrow: 0.02
+  endRingFrom: 300
+  endRingTo: 480
   endGlowSize: 760
   endRingAlpha: 0.9
   endRingBright: 1
   endRays: 12
-  endRayLength: 120
-  endRayWidth: 18
+  endRayLength: 160
+  endRayWidth: 28
   endRaySpread: 40
   endRayLean: 0.25
   endRayGrow: 0.07
   endRayLife: 0.45
   endRayBright: 1
+  endRayAlpha: 0.9

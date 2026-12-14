@@ -65,6 +65,9 @@ MonoBehaviour:
   totalOutlineColour: {r: 0.165, g: 0.039, b: 0.071, a: 1}
   totalFade: 0.4
   heroRows: {x: 30, y: 70}
+  heroBaseline: 50
+  heroRowStep: 40
+  baselineShare: 0.345
   heroSizeHeavy: 72
   heroSizeLight: 58
   heroDamage:
@@ -84,12 +87,13 @@ MonoBehaviour:
   shieldColour: {r: 0.65, g: 0.85, b: 1, a: 1}
   blockedSize: 40
   barLost:
-    offset: {x: 0, y: -240}
-    size: 30
+    offset: {x: 0, y: -145}
+    size: 34
     life: 0.9
     rise: 40
     popFrom: 1.2
-  barLostColour: {r: 1, g: 0.75, b: 0.5, a: 1}
+  barLostColour: {r: 1, g: 0.62, b: 0.3, a: 1}
+  barLostMin: 0.05
   heroSizeMega: 84
   chevronSize: 0.5
   chevronGap: 0.34
@@ -103,6 +107,7 @@ MonoBehaviour:
   blockedWordSize: 30
   blockedGap: 4
   blockedOutline: 0.5
+  smallEdge: 3
   down:
     offset: {x: 0, y: 40}
     size: 64
@@ -120,7 +125,8 @@ MonoBehaviour:
     rise: 160
     popFrom: 1.4
   healColour: {r: 0.45, g: 1, b: 0.5, a: 1}
-  chainAt: {x: 1030, y: 1500}
+  chainAt: {x: 1010, y: 1500}
+  chainEdge: 5
   chainSizes:
   - 44
   - 44
@@ -139,22 +145,22 @@ MonoBehaviour:
   chainRise: 40
   chainPopFrom: 1.7
   chainBurstFrom: 5
-  chainBurstOffset: {x: -175, y: 0}
-  chainBurstColour: {r: 1, g: 0.55, b: 0.2, a: 1}
-  chainHotWhite: 0.15
+  chainBurstOffset: {x: -190, y: 0}
+  chainBurstColour: {r: 1, g: 0.5, b: 0.15, a: 0.9}
+  chainHotWhite: 0
   chainRays: 8
   chainRaysMax: 14
   chainRaySize: {x: 200, y: 30}
-  chainRayReach: 260
+  chainRayReach: 200
   chainRayTopY: 1680
   chainRayStart: 40
   chainBurstLife: 0.42
-  chainRayBright: 1.6
+  chainRayBright: 1
   chainGlowSize: 360
-  chainGlowBright: 1.4
+  chainGlowBright: 1
   chainRingFrom: 40
   chainRingTo: 200
-  chainRingBright: 1.6
+  chainRingBright: 1
   chainSparks: 10
   chainSparkSpeed: {x: 250, y: 400}
   chainSparkSize: {x: 10, y: 18}

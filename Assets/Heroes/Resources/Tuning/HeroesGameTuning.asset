@@ -26,7 +26,7 @@ MonoBehaviour:
   bossBarPos: {x: 60, y: 2284}
   bossBarHeight: 52
   bossBarBack: {r: 0.15, g: 0.04, b: 0.05, a: 1}
-  bossBarGhost: {r: 1, g: 1, b: 1, a: 0.85}
+  bossBarGhost: {r: 1, g: 0.85, b: 0.6, a: 0.8}
   bossBarFill: {r: 0.85, g: 0.15, b: 0.2, a: 1}
   bossHpFont: 34
   bossHpFontMin: 22
@@ -50,9 +50,12 @@ MonoBehaviour:
   cardFlashAlpha: 0.9
   cardGlowAlpha: 0.9
   hpLabelHurt: {r: 1, g: 0.3, b: 0.3, a: 1}
+  hpEdge: 3
+  hpEdgeColour: {r: 0.04, g: 0.04, b: 0.07, a: 1}
+  hpEdgeHurt: {r: 0.45, g: 0.04, b: 0.04, a: 1}
   hpLabelFont: 24
   hpGhostBack: {r: 0.15, g: 0.05, b: 0.05, a: 1}
-  hpGhostFill: {r: 1, g: 0.85, b: 0.6, a: 1}
+  hpGhostFill: {r: 1, g: 0.85, b: 0.6, a: 0.8}
   hpFill: {r: 0.3, g: 0.85, b: 0.35, a: 1}
   chargeBack: {r: 0.08, g: 0.08, b: 0.15, a: 1}
   nameFont: 32
@@ -84,8 +87,9 @@ MonoBehaviour:
   bossShakeHz: 22
   bossTextPunch: 0.16
   bossFlashTime: 0.2
-  bossFlashAlpha: {x: 0.45, y: 0.3}
-  bossTextOutline: 0.5
+  bossFlashAlpha: {x: 0.25, y: 0.18}
+  bossTextOutline: 0
+  bossTextEdge: 3
   bossTextOutlineColour: {r: 0.05, g: 0.02, b: 0.04, a: 1}
-  bossGhostDrain: {r: 1, g: 0.88, b: 0.6, a: 0.85}
+  bossGhostDrain: {r: 1, g: 0.85, b: 0.6, a: 0.8}
   bossGhostTintTime: 0.45

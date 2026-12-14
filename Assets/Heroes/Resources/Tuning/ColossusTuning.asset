@@ -50,6 +50,7 @@ MonoBehaviour:
   lockLiftStrike: 60
   lockLiftSweep: 70
   gatherColour: {r: 0.69, g: 0.376, b: 1, a: 1}
+  gatherCoreWhite: 0.4
   gatherSize: 190
   gatherGrow: 230
   gatherAlpha: 0.9
@@ -71,6 +72,15 @@ MonoBehaviour:
   rootStreaks: 3
   rootStreak: {r: 0.541, g: 0.416, b: 0.29, a: 1}
   rootStreakWidth: 3
+  rootKnots: 5
+  knotBulge: 12
+  rootTwigs: 2
+  twigLen: {x: 40, y: 70}
+  twigWidth: 8
+  twigLeaf: {x: 30, y: 18}
+  rootShadowWidth: 4
+  rootShadow: {r: 0.29, g: 0.196, b: 0.125, a: 1}
+  streakDash: {x: 20, y: 50}
   rootBark: {r: 0.42, g: 0.32, b: 0.22, a: 1}
   rootDark: {r: 0.09, g: 0.06, b: 0.05, a: 1}
   rootArc: 80
@@ -84,7 +94,9 @@ MonoBehaviour:
   fistStrike: 270
   fistOutline: {r: 0.29, g: 0.196, b: 0.125, a: 1}
   fistRim: {r: 0.76, g: 0.36, b: 1, a: 0.5}
-  fistMega: 420
+  fistMega: 335
+  fistMossTop: 0.25
+  fistMossRagged: 0.12
   clubSweep: 220
   clubY: 610
   trailCopies: 4
@@ -103,7 +115,21 @@ MonoBehaviour:
   crackLife: 0.9
   aftermathEmbers: 12
   sweepArc: {r: 0.604, g: 0.824, b: 0.478, a: 0.35}
+  flashTint: {r: 0.69, g: 0.376, b: 1, a: 1}
+  flashCap: 0.5
+  flashIntensity: 1
+  rotLightMax: 0.75
+  rotLightGrow: 0.25
+  chargeCrackIntensity: 1.2
+  splitCrackIntensity: 1.3
+  chargeGlowColour: {r: 0.69, g: 0.376, b: 1, a: 1}
+  chargeGlowShare: 0.5
+  washColour: {r: 0.69, g: 0.376, b: 1, a: 1}
   teleCrackY0: 583
   teleCrackYEnd: 574
-  teleCrackWobble: 4
-  teleIntensity: 1.2
+  teleCrackWobble: 2
+  teleCrackStartX: 1040
+  teleCrackWidth: 6
+  teleCrackColour: {r: 0.69, g: 0.376, b: 1, a: 0.8}
+  teleCrackSpeed: 10
+  teleIntensity: 1

@@ -24,10 +24,11 @@ MonoBehaviour:
   shardLife: {x: 0.25, y: 0.4}
   shardSize: {x: 12, y: 16}
   shardGravity: 600
-  hitGlowSize: {x: 260, y: 380}
+  hitGlowSize: {x: 220, y: 300}
   hitGlowWhite: 0.5
   hitGlowLife: 0.18
-  hitGlowBright: 2.5
+  hitGlowBright: 1.5
+  hitGlowLift: 110
   borderGlowFull: 0.5
   shoveIn: 0.05
   shieldShove: 0.5
@@ -39,6 +40,12 @@ MonoBehaviour:
   crackColour: {r: 1, g: 0.89, b: 0.85, a: 0.7}
   crackDark: {r: 0.15, g: 0.1, b: 0.1, a: 1}
   crackTopInset: 180
+  cardFlashWhole: 0
+  hitMarkLife: 0.15
+  hitMarkHold: 0.6
+  hitFlashColour: {r: 1, g: 1, b: 1, a: 0.3}
+  hitBorderColour: {r: 1, g: 0.3, b: 0.3, a: 0.9}
+  hitBorderWidth: 6
   crackWander: 0.42
   downTilt: 3
   downDrop: 17
@@ -66,6 +73,11 @@ MonoBehaviour:
   pulseGlowLife: 0.24
   pulseGlowBright: 1.4
   pulseBorder: 0.35
+  landSparks: 6
+  landSparkSize: 12
+  landSparkRadius: 30
+  landSparkSpeed: {x: 40, y: 120}
+  landSparkLife: {x: 0.25, y: 0.35}
   pulseRingLife: 0.32
   pulseRingGrow: 46
   pulseRingWidth: 10
@@ -86,15 +98,24 @@ MonoBehaviour:
   orbJitterY: {x: -40, y: 60}
   orbArc: 160
   boltWidth: 28
-  boltHead: 40
+  boltHead: 60
+  boltHalo: 120
+  boltHaloAlpha: 0.5
+  boltTrailAlpha: 0.8
   boltBoardAlpha: 0.5
+  boltTrailSegs: 8
   boardBottomY: 590
   boardTopY: 1610
   boardFadeEdge: 30
   orbGlowBig: 320
-  orbGlowSmall: 200
+  orbGlowSmall: 240
   orbGlowLife: 0.2
-  orbGlowBright: 3
+  orbGlowBright: 1.2
+  boltRingFrom: 60
+  boltRingTo: 220
+  boltRingLife: 0.25
+  boltRingWidth: 10
+  boltRingBright: 1.2
   orbSparksBig: 24
   orbSparksSmall: 10
   bigShake: 2

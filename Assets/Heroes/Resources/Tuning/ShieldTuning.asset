@@ -26,7 +26,7 @@ MonoBehaviour:
   runeRight: {x: 423, y: 154}
   rootsPerCard: 4
   rootSegments: 16
-  rootWidth: 18
+  rootWidth: 24
   rootTipWidth: 3
   rootHalo: 4
   rootHaloAlpha: 0.5
@@ -34,7 +34,10 @@ MonoBehaviour:
   rootSide: 112
   rootTipLow: 260
   rootTipHigh: 470
-  rootBend: 16
+  rootBend: 60
+  rootBowY: 0
+  rootEdgePx: 2
+  rootEdge: {r: 0.169, g: 0.102, b: 0.055, a: 1}
   rootOver: 30
   rootTipOuter: {x: 46, y: 8}
   rootTipInner: {x: 74, y: 16}
@@ -45,13 +48,13 @@ MonoBehaviour:
   tipLeaf: {r: 0.5, g: 0.7, b: 0.29, a: 1}
   frameSize: {x: 198, y: 476}
   frameBase: 22
-  frameTip: 8
+  frameTip: 10
   frameEdgePx: 3
-  frameMossPx: 3
+  frameMossPx: 4
   frameWobble: 3
   frameWave: 70
   frameSide: 0.06
-  frameBark: {r: 0.353, g: 0.227, b: 0.133, a: 1}
+  frameBark: {r: 0.42, g: 0.267, b: 0.157, a: 1}
   frameEdge: {r: 0.169, g: 0.102, b: 0.055, a: 1}
   frameMoss: {r: 0.549, g: 0.757, b: 0.322, a: 1}
   coverTint: {r: 0.91, g: 0.96, b: 0.69, a: 1}
@@ -70,8 +73,10 @@ MonoBehaviour:
   hotFade: 0.22
   fadeFrom: 1.1
   fadeTo: 1.28
-  lockLeaves: 12
-  lockGlowLeaves: 8
+  lockLeaves: 6
+  lockGlowLeaves: 4
+  labelY: -35
+  labelBand: {x: 200, y: 50}
   lockChips: 8
   lockRing: 260
   lockRingColour: {r: 0.549, g: 0.757, b: 0.322, a: 0.3}
@@ -84,8 +89,14 @@ MonoBehaviour:
   wardFrom: 1.5
   wardGhost: 0.55
   wardHot: 0.9
-  wardOutFrom: 1.06
-  wardOutTo: 1.18
+  wardOutFrom: 1.2
+  wardOutTo: 1.32
+  wardCardAlpha: 0.35
+  wardCardSoft: 16
+  wardPulse: 0.25
+  wardPulseRise: 0.4
+  wardPulsePeak: 0.85
+  wardPulseFeather: 120
   wardBurst: 0.1
   wardRing: {x: 1700, y: 520}
   wardRingAlpha: 0.45
@@ -109,7 +120,9 @@ MonoBehaviour:
   slabCrumbEvery: 0.035
   bossChips: 18
   bossLeaves: 16
-  hitChips: 10
+  hitChips: 14
+  bossRingColour: {r: 0.549, g: 0.757, b: 0.322, a: 0.5}
+  bossRing: 300
   hitChipColour: {r: 0.42, g: 0.267, b: 0.157, a: 1}
   hitChipSize: {x: 30, y: 50}
   hitChipThrow: {x: 200, y: 400}

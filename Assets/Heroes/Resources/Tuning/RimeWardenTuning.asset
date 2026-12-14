@@ -64,13 +64,24 @@ MonoBehaviour:
   gatherGlow: 200
   gatherStar: 120
   lockGlow: 0.75
-  lockPulse: 1.6
-  lanceSize: {x: 70, y: 420}
+  lockPulse: 1.91
+  gatherColor: {r: 0.498, g: 0.847, b: 1, a: 1}
+  gatherIntensity: 1
+  gatherCore: 0.3
+  hiltGlow: 200
+  hiltGlowAlpha: 0.8
+  hiltMotes: 6
+  hiltMoteSize: 18
+  hiltMoteDrift: {x: 70, y: 150}
+  lanceSize: {x: 90, y: 460}
   lanceHalo: {x: 3.4, y: 1.15}
-  lanceHaloW: 160
+  lanceHaloW: 220
   lanceHaloColor: {r: 0.498, g: 0.847, b: 1, a: 1}
-  lanceHaloAlpha: 0.6
-  lancePuffSize: 60
+  lanceHaloAlpha: 0.7
+  lanceHaloIntensity: 1.5
+  lancePuffSize: 70
+  lancePuffGap: 55
+  lancePuffLife: 0.4
   lancePuffAlpha: 0.7
   lanceCeiling: 2240
   lanceFrom: {x: 110, y: 0}
@@ -84,14 +95,15 @@ MonoBehaviour:
   patchAlpha: 0.5
   patchFlakes: 8
   frostCastAt: 0.16
-  frostFront: {x: 1300, y: 220}
+  frostFront: {x: 1020, y: 220}
   frostFrontSoft: 70
   frostFrontAlpha: 0.65
   frostEdge: 12
   frostEdgeColor: {r: 0.91, g: 0.973, b: 1, a: 1}
   frostFrontFlakes: 20
-  frostFlakeSize: {x: 24, y: 40}
-  frostFrontStreaks: 8
+  frostFlakeSize: {x: 30, y: 46}
+  frostFrontStreaks: 0
+  frostBurst: 420
   frostCardSpikes: 3
   frostSpikeLen: {x: 60, y: 100}
   rimeBand: {x: 1040, y: 140}
@@ -100,13 +112,19 @@ MonoBehaviour:
   slashArc: {x: 580, y: 240}
   slashArcRise: 330
   smearTop: 1640
-  smearWidth: 110
-  smearBoardAlpha: 0.35
-  smearFade: 0.3
+  smearWidth: 20
+  smearBoardAlpha: 0.5
+  smearFade: 0.06
+  slashCutW: {x: 110, y: 36}
+  slashCutA: {x: 0.5, y: 2}
+  slashGlow: 360
+  slashGlowAlpha: 0.5
+  slashPatchAlpha: 0.3
   slashSpikes: 5
   slashSpikeLen: {x: 70, y: 130}
   columnGlazeLife: 0.6
-  columnGlazeAlpha: 0.22
+  columnGlazeAlpha: 0
+  columnGlazeW: 20
   sleetY: 400
   sleetWall: {x: 340, y: 520}
   sleetStreaks: 24
@@ -118,7 +136,8 @@ MonoBehaviour:
   sleetBandLead: 60
   sleetBandColor: {r: 0.812, g: 0.937, b: 1, a: 1}
   sleetBandAlpha: 0.55
-  megaLanceSize: {x: 110, y: 560}
+  megaLanceSize: {x: 144, y: 736}
+  megaHaloScale: 1.6
   megaLanceFrom: {x: 170, y: -60}
   fxBurstUV: {x: 0.68, y: 0.54}
   fxScale: 1.1
@@ -130,7 +149,9 @@ MonoBehaviour:
   fxCardY: 570
   fxRampU: {x: 0, y: 0}
   fxCardCap: 0.55
-  washAlpha: 0.3
+  washAlpha: 0.2
+  washTop: 1640
+  washSoft: 80
   megaSpikes: 9
   megaSpikeLen: {x: 170, y: 300}
   megaSpikeW: 54

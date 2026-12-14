@@ -46,11 +46,18 @@ MonoBehaviour:
   sprayArc: 70
   sprayGravity: 600
   boltLife: 0.27
-  boltWidth: 90
+  boltWidth: 44
   boltTrail: 60
-  boltIntensity: 1.6
+  boltIntensity: 1
   boltHead: 14
+  boltCoreLength: 240
+  boltCoreTail: 0.2
+  boltCoreSoft: 10
+  boltHeadGlowSize: 160
+  boltHeadGlowColour: {r: 1, g: 0.541, b: 0.165, a: 1}
+  boltHeadGlowIntensity: 1
   whiteGlowSize: 420
+  whiteGlowAlpha: 0.7
   whiteGlowLife: 0.35
   whiteGlowIntensity: 1.2
   heatGlowSize: 800
@@ -90,6 +97,8 @@ MonoBehaviour:
   boltUnderTrail: 12
   sleeveLength: 460
   sleeveWidth: 190
+  sleeveTail: 0.4
+  sleeveSoft: 28
   sleeveIntensity: 1
   sleeveAlpha: 0.9
   trailEmbersPerFrame: 3
@@ -114,13 +123,14 @@ MonoBehaviour:
   plateLife: 0.5
   plateIntensity: 1
   plateAlpha: 0.9
-  plateFeather: 0.75
+  plateFeather: 0.6
   plateMaskRes: 768
   plateArtAngle: 56.3
   fireCoreSize: 200
+  fireCoreAlpha: 0.9
   fireCoreColour: {r: 1, g: 0.816, b: 0.541, a: 1}
   fireCoreLife: 0.28
-  fireCoreIntensity: 1.2
+  fireCoreIntensity: 1
   fireBodySize: 380
   fireBodyLife: 0.42
   fireBodyIntensity: 1.2
@@ -135,7 +145,8 @@ MonoBehaviour:
   tongueWidthMax: 170
   tongueIn: 0.07
   tongueLife: 0.42
-  tongueIntensity: 1.3
+  tongueIntensity: 1
+  tongueRoot: 60
   fireRoomUp: 320
   fireRoomDown: 270
   fireRoomSide: 520
@@ -146,27 +157,34 @@ MonoBehaviour:
   shockAspect: 0.6
   shockLife: 0.5
   shockIntensity: 1
+  shockWidth: 36
+  shockSoft: 12
+  shockAlpha: 0.85
   shardCount: 18
-  shardSizeMin: 26
-  shardSizeMax: 50
-  shardAspect: 1.6
-  shardRim: 6
+  shardSizeMin: 18
+  shardSizeMax: 34
+  shardAspect: 1.8
+  shardRim: 3
   shardRimColour: {r: 1, g: 0.353, b: 0.102, a: 1}
-  shardRimIntensity: 1.4
-  shardRimFade: 0.3
-  shardSpeedMin: 600
-  shardSpeedMax: 1250
-  shardAngleMin: 30
-  shardAngleMax: 150
-  shardGravity: 2300
+  shardRimHot: {r: 1, g: 0.416, b: 0.118, a: 1}
+  shardHotColour: {r: 1, g: 0.878, b: 0.627, a: 1}
+  shardRimIntensity: 1
+  shardRimFade: 0.2
+  shardCoolTime: 0.5
+  shardHotHold: 0.45
+  shardSpeedMin: 250
+  shardSpeedMax: 450
+  shardAngleMin: 0
+  shardAngleMax: 360
+  shardGravity: 900
   shardSpin: 720
-  shardLifeMin: 0.75
-  shardLifeMax: 1.05
+  shardLifeMin: 1.15
+  shardLifeMax: 1.4
   shardSpawn: 60
-  shardIntensity: 1.25
-  coalColour: {r: 0.2, g: 0.06, b: 0.04, a: 1}
+  shardIntensity: 1
+  coalColour: {r: 0.227, g: 0.078, b: 0.031, a: 1}
   shardHaloSize: 2.4
-  shardHaloIntensity: 1.2
+  shardHaloIntensity: 1
   fallCount: 28
   fallRadius: 200
   fallUpMin: 100
@@ -179,8 +197,14 @@ MonoBehaviour:
   fallSizeMax: 22
   fallIntensity: 1.2
   litColour: {r: 1, g: 0.478, b: 0.118, a: 1}
-  litDelay: 0.1
-  litHold: 0.35
+  litDelay: 0.3
+  litHold: 0.5
   litAlpha: 0.55
   litLife: 0.6
   litIntensity: 1
+  numberBacking: {r: 0.227, g: 0.071, b: 0.024, a: 1}
+  numberBackingAlpha: 0.6
+  numberBackingSize: {x: 300, y: 150}
+  numberBackingOffset: {x: 0, y: 25}
+  numberBackingLife: 0.6
+  numberBackingFade: 0.15

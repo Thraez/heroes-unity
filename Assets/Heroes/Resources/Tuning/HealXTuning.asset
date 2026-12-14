@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HealXTuning
   sea: {r: 0.18, g: 0.62, b: 1, a: 1}
   foam: {r: 0.82, g: 0.97, b: 1, a: 1}
-  mend: {r: 0.55, g: 1, b: 0.78, a: 1}
+  mend: {r: 0.486, g: 1, b: 0.69, a: 1}
   dropBody: {r: 0.31, g: 0.765, b: 1, a: 1}
   dropRim: {r: 0.875, g: 0.965, b: 1, a: 1}
   dropHalo: {r: 0.165, g: 0.55, b: 1, a: 1}
@@ -43,12 +43,14 @@ MonoBehaviour:
   crescentFrom: {x: 300, y: 80}
   crescentTo: {x: 640, y: 170}
   crescentBow: 220
-  crescentEchoes: 3
+  crescentEchoes: 0
   slashSize: {x: 940, y: 250}
   slashLife: 0.45
   bossDrops: 26
   crescentBodyAlpha: 0.95
-  crescentFoamBright: 1.6
+  crescentFoamBright: 1
+  crescentFoamAlpha: 0.8
+  bossFlash: {r: 0.498, g: 0.831, b: 1, a: 0.6}
   waveAt: 0.88
   waveEnd: 1.14
   waveFromX: -40
@@ -61,13 +63,20 @@ MonoBehaviour:
   plateCrop: 0.42
   waveFade: 0.14
   featherTop: 0.3
-  featherLead: 0.15
+  featherLead: 0.3
   featherTrail: 0.15
   featherBottom: 0.06
   noPlateBody: {r: 0.184, g: 0.498, b: 0.847, a: 1}
   noPlateHeight: 700
-  crestAlpha: 0.9
-  crestBright: 1.6
+  crestAlpha: 0.85
+  crestBright: 1
+  crestColor: {r: 0.91, g: 0.98, b: 1, a: 1}
+  crestPx: 20
+  waveSlant: 30
+  waveFeatherPx: 60
+  edgeFoamPx: 24
+  edgeFoamAlpha: 0.8
+  frontGlowAlpha: 0.3
   fillLife: 1
   fillAlpha: 0.45
   fillLevel: 0.7
@@ -80,13 +89,22 @@ MonoBehaviour:
   numberBackingAlpha: 0.8
   numberBackingSize: {x: 170, y: 100}
   landRing: {r: 0.498, g: 0.831, b: 1, a: 0.35}
-  bubbles: 10
-  bubblesPerTen: 12
+  bubbles: 8
+  bubblesPerTen: 6
+  bubbleColor: {r: 0.875, g: 0.965, b: 1, a: 0.6}
+  bubbleSize: {x: 8, y: 18}
+  bubbleRise: {x: -175, y: 75}
+  bubbleSpreadX: 80
+  bubbleStagger: 0.05
+  bubbleLife: 0.8
+  bubbleClear: {x: 180, y: 100}
   spray: 12
+  sprayColor: {r: 0.31, g: 0.765, b: 1, a: 0.5}
   plusMax: 3
   plusCount: 2
   plusSize: 40
-  plusBright: 1.1
+  plusBright: 1
+  plusAlpha: 0.9
   plusSide: 66
   plusY: -20
   plusRise: 70
