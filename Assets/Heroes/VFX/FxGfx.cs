@@ -13,11 +13,11 @@ namespace Heroes.VFX
 
         public static Color Hdr(Color c, float a) => new Color(c.r, c.g, c.b, a);
 
-        /// <summary>Expanding ring: radius r0 to r1 (play px) over life, fading. Thin or thick texture.</summary>
+        /// <summary>Expanding ring: radius r0 to r1 (play px) over life, fading. Thin or thick texture; a ring that grows past 250 px always uses the thin one, so a big ring stays a line.</summary>
         public static FxItem Ring(FxLayer layer, Vector2 pos, Color col, float r0, float r1, float life = 0.35f, float intensity = 3f, bool thin = false, float delay = 0, float aspect = 1f)
         {
             if (S == null) return null;
-            return S.Sprite(layer, FxTex.Get(thin ? FxShape.RingThin : FxShape.Ring), pos, Vector2.one * r0 * 2, col, FxMat.Add(intensity), life, (it, p) =>
+            return S.Sprite(layer, FxTex.Get(thin || r1 > 250 ? FxShape.RingThin : FxShape.Ring), pos, Vector2.one * r0 * 2, col, FxMat.Add(intensity), life, (it, p) =>
             {
                 float r = Mathf.Lerp(r0, r1, Ease.OutCubic(p));
                 it.rt.sizeDelta = new Vector2(r * 2, r * 2 * aspect);
@@ -153,9 +153,9 @@ namespace Heroes.VFX
         /// <summary>
         /// Two-tone impact frame (spec section 2): a fill colour over everything, the targets as silhouettes, and 10 to 16
         /// brush-stroke wedges from the contact point. <paramref name="frames"/> at 60 fps; <paramref name="inverse"/> adds
-        /// one white frame with dark silhouettes for finishers. Counts against the flash cap; falls back to a local glow.
+        /// one white frame with dark silhouettes for finishers. The wedges are short, as the HTML's (a cell or so); <paramref name="kit"/> gives the longer cutscene wedges. Counts against the flash cap; falls back to a local glow.
         /// </summary>
-        public static void ImpactFrame(Color fill, Vector2 contact, Color stroke, RectTransform[] targets, int frames = 2, bool inverse = false, float fillAlpha = 0.95f)
+        public static void ImpactFrame(Color fill, Vector2 contact, Color stroke, RectTransform[] targets, int frames = 2, bool inverse = false, float fillAlpha = 0.95f, bool kit = false)
         {
             if (S == null) return;
             // reduced motion: no full-screen frame, only a soft local flash at the contact point, not counted against the cap
@@ -182,8 +182,9 @@ namespace Heroes.VFX
                 var go = new GameObject("if_stroke", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0, 0.5f);
                 float ang = i * 360f / n + Rand(-12, 12);
-                rt.anchoredPosition = contact + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * Rand(40, 120);
-                rt.localRotation = Quaternion.Euler(0, 0, ang); rt.sizeDelta = new Vector2(Rand(500, 1500), Rand(26, 54));
+                rt.anchoredPosition = contact + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * Rand(10, 40);
+                rt.localRotation = Quaternion.Euler(0, 0, ang);
+                rt.sizeDelta = kit ? new Vector2(Rand(190, 580), Rand(18, 26)) : new Vector2(Rand(80, 290), Rand(14, 20));
                 var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Wedge); img.material = FxMat.Add(3f); img.color = stroke; img.raycastTarget = false;
                 strokes.Add(img);
             }

@@ -256,6 +256,22 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
+        /// A placed piece's flight (HTML fxA_place): a mote in the piece's colour, led by a small dart in the boss accent,
+        /// arcs from the boss to the cell over <paramref name="beat"/>. HeroesFx calls it as the beat starts and runs
+        /// <see cref="Piece"/> (the settle) when the beat ends.
+        /// </summary>
+        public void PlaceFlight(GameEvent e, float beat)
+        {
+            int j = e.Int("j"); if (S == null || j < 0 || j >= 25) return;
+            var accent = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
+            var from = fx.BossCentre; var to = HeroesFx.Cell(j);
+            var col = PieceColour(e.Str("k"));
+            Fx.Bolt(FxLayer.Travel, from, to, col, beat, 64, 180, null, FxShape.Glow, 3f, 4, 0, false, true);
+            Fx.Bolt(FxLayer.Travel, from, to, accent, beat, 34, 180, null, FxShape.Glow, 4f, 0, 0, false, true);
+        }
+
+
+        /// <summary>
         /// Boss piece events, one look per op (HTML fxA_place, fxA_boom and the piece ops at 299 to 304, 583, 731):
         /// place settles in, boom runs a spear up the column, dent and crack break the shell, clear lifts an eye or a lock,
         /// defuse snuffs a spike, free rings every shell and lock that was on the board.
@@ -301,14 +317,16 @@ namespace Heroes.Presentation
                         Fx.Ring(FxLayer.BoardFx, at, col, 40, 260, 0.32f, 3f);
                         var b = Fx.Shards(col, Color.white).Count(16); b.sizeMin = 12; b.sizeMax = 28; b.speedMax = 900;
                         Fx.Emit(FxLayer.BoardFx, at, b);
-                        for (int a = 0; a < 3; a++)
-                        {
-                            float ang = (a * 120 + 30) * Mathf.Deg2Rad; var d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
-                            Streak(at - d * 20, at + d * 110, Color.white, 6, 0.16f);
-                        }
+                        ShellHalves(at);
                         S.Shake(1); S.HitStop(1);
+                        // two gold motes, 90 ms apart, rise to the card the shell fed (HTML 2557-2561)
                         int slot = e.Int("slot");
-                        if (slot >= 0 && slot < 5) Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(slot), col, 0.28f, 50, 0, () => fx.CardGlow(slot, 0.5f), FxShape.Star, 3f, 6, 0.05f, true);
+                        if (slot >= 0 && slot < 5)
+                            for (int m = 0; m < 2; m++)
+                            {
+                                bool last = m == 1;
+                                Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(slot) + new Vector2(0, 80), new Color(1f, 0.89f, 0.48f), 0.42f, 44, 0, last ? () => fx.CardGlow(slot, 0.5f) : (System.Action)null, FxShape.Glow, 3.2f, 5, m * 0.09f, false, true);
+                            }
                         break;
                     }
                 case "clear":
@@ -337,6 +355,34 @@ namespace Heroes.Presentation
                         break;
                     }
                 default: Fx.Ring(FxLayer.BoardFx, at, col, 30, 150, 0.3f, 2.5f); break;
+            }
+        }
+
+        /// <summary>The shell drops away in two sand halves that slide apart, tip and fade over 0.42 s (HTML 2557-2561).</summary>
+        void ShellHalves(Vector2 at)
+        {
+            const float W = 168f, Life = 0.42f;
+            var fill = new Color(0.878f, 0.812f, 0.604f); var edge = new Color(0.478f, 0.416f, 0.227f);
+            foreach (int sd in new[] { -1, 1 })
+            {
+                int side = sd;
+                var g = S.Group(FxLayer.BoardFx, at, Life, null, 0, true);
+                foreach (bool outline in new[] { true, false })
+                {
+                    var o = new GameObject("half", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+                    var r = (RectTransform)o.transform; r.SetParent(g.rt, false);
+                    r.sizeDelta = outline ? new Vector2(W * 0.5f + 8, W * 0.8f + 8) : new Vector2(W * 0.5f, W * 0.8f);
+                    var im = o.GetComponent<UnityEngine.UI.Image>(); im.sprite = FxTex.Get(FxShape.Square); im.color = outline ? edge : fill; im.raycastTarget = false;
+                }
+                g.tick = (it, p) =>
+                {
+                    float x = side * W * 0.25f * Ease.OutCubic(p);
+                    float y = -W * 0.9f * p * p;
+                    it.rt.anchoredPosition = at + new Vector2(x, y);
+                    it.rt.localRotation = Quaternion.Euler(0, 0, -side * p * 0.9f * Mathf.Rad2Deg);
+                    float a = 1 - p;
+                    foreach (var im in it.rt.GetComponentsInChildren<UnityEngine.UI.Image>()) { var c = im.color; c.a = a; im.color = c; }
+                };
             }
         }
 
@@ -383,12 +429,18 @@ namespace Heroes.Presentation
                 Streak(pts[i], pts[i + 1], col, 18, 0.2f, flare + run * i / n, true);
             S.After(flare, () =>
             {
-                Fx.ImpactFrame(new Color(0.18f, 0.03f, 0.03f), top, col, fx.Boss.View != null ? fx.Boss.View.Targets : null, 1);
+                // the frame is the struck card on the boss colour, and only when the hero really took the hit (HTML 927-935);
+                // a hero already down gets a light shake and no frame
+                var team = fx.G != null ? fx.G.team : null;
+                bool hit = team == null || slot >= team.Length || team[slot] == null || team[slot].Hp > 0;
+                var v = fx.Boss.View;
+                if (hit)
+                    Fx.ImpactFrame(v != null ? v.pal.outline : new Color(0.18f, 0.03f, 0.03f), top, v != null ? v.pal.accent : col, new[] { fx.CardRect(slot) }, 1);
                 Fx.Ring(FxLayer.Impact, top, col, 30, 220, 0.3f, 3f);
                 var b = Fx.Sparks(col, Color.white).Count(14); b.speedMax = 900;
                 Fx.Emit(FxLayer.Impact, top, b);
                 fx.CardGlow(slot, 0.8f);
-                S.Shake(3); S.HitStop(2);
+                if (hit) { S.Shake(3); S.HitStop(2); } else S.Shake(1);
             }, true);
         }
 

@@ -202,7 +202,7 @@ namespace Heroes.Presentation
         static Color Ramp(Color dark, Color core, Color glow, float x) =>
             x < 0.5f ? Color.Lerp(Color.Lerp(dark, core, 0.45f), core, x * 2) : Color.Lerp(core, glow, (x - 0.5f) * 1.6f);
 
-        /// <summary>The blast mark: a dark fuse ring holding a white-hot core with four short rays.</summary>
+        /// <summary>The blast mark: a dark fuse ring holding a white-hot core with a white plus through the cell.</summary>
         static Color BlastCore(Color col, Vector2 q)
         {
             float r = q.magnitude;
@@ -211,12 +211,12 @@ namespace Heroes.Presentation
             if (r < 0.29f)
             {
                 float k = 1 - r / 0.29f;
-                var fire = Color.Lerp(new Color(1f, 0.42f, 0.1f), new Color(1f, 0.97f, 0.78f), Mathf.Pow(k, 0.8f));
+                var fire = Color.Lerp(new Color(1f, 0.85f, 0.6f), new Color(1f, 0.97f, 0.78f), Mathf.Pow(k, 0.8f));
                 col = Color.Lerp(col, fire, Mathf.Clamp01(0.75f + k));
             }
-            var d = BossPaint.Rot(q, 45f);
-            float rays = Mathf.Max(Mathf.Clamp01(1 - Mathf.Abs(d.x) / 0.035f), Mathf.Clamp01(1 - Mathf.Abs(d.y) / 0.035f)) * Mathf.Clamp01(1 - r / 0.5f) * (r > 0.33f ? 1 : 0);
-            return Color.Lerp(col, new Color(1f, 0.9f, 0.6f), 0.85f * rays);
+            // a white plus, the shape of the row and column the blast clears (HTML 2241-2243)
+            float rays = Mathf.Max(Mathf.Clamp01(1 - Mathf.Abs(q.x) / 0.05f), Mathf.Clamp01(1 - Mathf.Abs(q.y) / 0.05f)) * Mathf.Clamp01(1 - r / 0.7f) * (r > 0.33f ? 1 : 0);
+            return Color.Lerp(col, Color.white, 0.9f * rays);
         }
 
         /// <summary>The prism's colour pip: a lit disc of colour c in a dark ring, big enough to read at cell size.</summary>

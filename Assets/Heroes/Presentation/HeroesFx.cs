@@ -243,7 +243,7 @@ namespace Heroes.Presentation
                 case "piece":
                     {
                         // a placement arrives before its bossatk, whose beat lands 0.2 s later (BossStage.Attack "piece")
-                        if (e.Str("op") == "place") { const float beat = 0.22f; HidePiece(e.Int("j"), beat); S.After(beat, () => Board.Piece(e), true); }
+                        if (e.Str("op") == "place") { const float beat = 0.22f; HidePiece(e.Int("j"), beat); Board.PlaceFlight(e, beat); S.After(beat, () => Board.Piece(e), true); }
                         else Board.Piece(e);
                         break;
                     }
