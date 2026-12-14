@@ -46,11 +46,12 @@ namespace Heroes.Presentation
         public sealed class StreamLook
         {
             [Tooltip("Lead moth wingspan, canvas pixels.")] public float leadSize = 112;
-            [Tooltip("Moths following the lead on the same path.")] [Range(0, 8)] public int followers = 3;
+            [Tooltip("Moths following the lead on the same path.")] [Range(0, 24)] public int followers = 3;
             [Tooltip("Smallest follower wingspan, canvas pixels.")] public float followerSize = 70;
             [Tooltip("Largest follower wingspan, canvas pixels.")] public float followerSizeMax = 90;
             [Tooltip("Seconds each follower trails the one before it.")] public float followerLag = 0.03f;
             [Tooltip("Canvas pixels the followers weave to each side of the path.")] public float followerSpread = 34;
+            [Tooltip("Longest time in seconds the whole pack of followers trails behind the lead. With many followers the lag between them shrinks to fit, so the stream flies as one swarm instead of a line that is still leaving when the lead lands.")] public float followerTrail = 0.1f;
             [Tooltip("Ribbon length behind the lead, as a fraction of the whole path.")] [Range(0, 1)] public float trailLength = 0.55f;
             [Tooltip("Ribbon width at the lead, canvas pixels; it tapers to a third at the tail.")] public float trailWidth = 40;
             [Tooltip("Width of the white core down the middle of the ribbon at the lead, canvas pixels.")] public float trailCore = 10;
@@ -64,7 +65,12 @@ namespace Heroes.Presentation
         [Header("Wind-up on the figure (while the attack is locked)")]
         [Tooltip("Canvas pixels from the hive core to the glowing knot the moths gather into before a strike.")] public float knotDistance = 150;
         [Tooltip("Size of the knot glow, canvas pixels.")] public float knotGlowSize = 320;
-        [Tooltip("Knot glow brightness at full lean.")] [Range(0, 1)] public float knotGlowAlpha = 0.85f;
+        [Tooltip("Knot glow brightness at full lean.")] [Range(0, 1)] public float knotGlowAlpha = 0.55f;
+        [Tooltip("Radius of the clump of moths in the knot, canvas pixels (about 220 px across at 95 with the length below).")] public float knotRadius = 95;
+        [Tooltip("Canvas pixels the clump stretches along the line to the target card.")] public float knotLength = 60;
+        [Tooltip("How much the gathered moths grow at full lean (0.4 is 40 percent bigger).")] public float knotMothGrow = 0.4f;
+        [Tooltip("Glow brightness under each gathered moth at full lean, as the travelling moths' glow.")] [Range(0, 1)] public float knotMothGlow = 0.7f;
+        [Tooltip("Opacity of the ember colour layer on each gathered moth at full lean (see mothLight).")] [Range(0, 1)] public float knotMothLight = 0.55f;
         [Tooltip("Size of the glow under the flat sheet the moths form before a sweep.")] public Vector2 sheetGlowSize = new Vector2(760, 190);
         [Tooltip("Canvas pixels the sheet sits below the hive core.")] public float sheetBelow = 150;
         [Tooltip("Sheet glow brightness at full spread.")] [Range(0, 1)] public float sheetGlowAlpha = 0.7f;
@@ -76,8 +82,10 @@ namespace Heroes.Presentation
         [Header("Travelling moths (streams and bands)")]
         [Tooltip("Colour of the additive glow behind every travelling moth.")] public Color mothGlow = new Color(1f, 0.69f, 0.251f, 1f);
         [Tooltip("Glow size as a multiple of the moth's wingspan.")] public float mothGlowScale = 1.8f;
-        [Tooltip("Glow brightness.")] [Range(0, 1)] public float mothGlowAlpha = 0.7f;
-        [Tooltip("Strength of the glow material; above 1 it blooms, too high and it turns white.")] public float mothGlowBright = 3f;
+        [Tooltip("Glow brightness.")] [Range(0, 1)] public float mothGlowAlpha = 0.85f;
+        [Tooltip("Strength of the glow material; above 1 it blooms, too high and it turns white.")] public float mothGlowBright = 1.5f;
+        [Tooltip("Opacity of the flat mothGlow colour laid over each travelling moth, so the dark painted wings read ember gold (#FFB040) instead of black. Alpha blended, so stacked moths never add up to white.")] [Range(0, 1)] public float mothLight = 0.55f;
+        [Tooltip("Strength of that colour layer (1 is the flat colour).")] public float mothLightBright = 1.5f;
         [Tooltip("Brightness boost of the painted moth itself, so its ember edges read over the board (1 is as painted).")] public float mothBright = 1.4f;
         [Tooltip("Narrowest a flapping moth gets, as a share of its wingspan.")] [Range(0, 1)] public float flapMin = 0.8f;
         [Tooltip("Brightness boost of the ribbons (1 is flat colour).")] public float trailBright = 1.4f;
@@ -89,13 +97,15 @@ namespace Heroes.Presentation
 
         [Header("Strike: three moth streams")]
         [Tooltip("Canvas pixels between the three streams at the middle of their paths.")] public float strikeSpacing = 120;
-        public StreamLook strikeStream = new StreamLook();
+        public StreamLook strikeStream = new StreamLook { leadSize = 112, followers = 15, followerSize = 64, followerSizeMax = 92, followerLag = 0.03f, followerSpread = 46, followerTrail = 0.1f, trailLength = 0.5f, trailWidth = 28, trailCore = 0, trailLinger = 0.22f, trailAlpha = 0.5f, segments = 16 };
         [Tooltip("Canvas pixels the outer streams bow out to each side.")] public float strikeBend = 120;
         [Tooltip("Size of the hot flash on the knot as the moths are thrown.")] public float strikeReleaseGlow = 360;
+        [Tooltip("Brightness of that flash.")] [Range(0, 1)] public float strikeReleaseAlpha = 0.7f;
+        [Tooltip("Strength of that flash's material; kept low so it stays ember gold, not white.")] public float strikeReleaseBright = 1.5f;
 
         [Header("Strike: impact and aftermath")]
         [Tooltip("Size of the hot flash on the card.")] public float strikeFlare = 440;
-        [Tooltip("Brightness of that flash and of the contact star.")] [Range(0, 1)] public float strikeFlareAlpha = 0.6f;
+        [Tooltip("Brightness of that flash and of the contact star (never above impactAlphaCap).")] [Range(0, 1)] public float strikeFlareAlpha = 0.5f;
         [Tooltip("Canvas pixels below CardTop (y 540) where the flash and star sit. Cards span y 90 to 560, so the top third (403 to 560) centres at 482.")] public float strikeFlareDrop = 58;
         [Tooltip("Size of the four-point star at contact.")] public float strikeStar = 360;
         [Tooltip("Accent shards off the card (vfx-spec: 12).")] public int strikeShards = 12;
@@ -134,6 +144,14 @@ namespace Heroes.Presentation
         [Tooltip("Brightness of the additive copy that makes the plate glow.")] [Range(0, 1)] public float vortexGlowAlpha = 0.35f;
         [Tooltip("Seconds the vortex takes to burst outward and vanish at the release.")] public float vortexBurst = 0.12f;
         [Tooltip("The dark eye of the -fx painting, as a point of the image (u from the left, v from the bottom); the plate turns about it.")] public Vector2 vortexEyeUV = new Vector2(0.25f, 0.52f);
+        [Tooltip("Colour of the white-hot sun the swarm crushes into (#FFB040).")] public Color sunColour = new Color(1f, 0.69f, 0.251f, 1f);
+        [Tooltip("Size of the sun glow on the painted path, canvas pixels.")] public float sunSize = 480;
+        [Tooltip("Sun glow brightness.")] [Range(0, 1)] public float sunAlpha = 0.65f;
+        [Tooltip("Strength of the sun glow material; capped so the sun stays gold, not a white disc.")] public float sunBright = 1.5f;
+        [Tooltip("White core of the sun as a share of its size.")] [Range(0, 1)] public float sunCoreShare = 0.3f;
+        [Tooltip("White core brightness.")] [Range(0, 1)] public float sunCoreAlpha = 0.6f;
+        [Tooltip("How much the code core glows (halo, heat, spark) fade as the painted swarm heats into the sun, so they do not stack the sun to white (1 gone at full heat).")] [Range(0, 1)] public float coreHushOnHeat = 0.8f;
+        [Tooltip("Brightness of the telegraph pulse on the core while a mega charges.")] [Range(0, 1)] public float megaMarkAlpha = 0.25f;
         [Tooltip("The boss panel the vortex is clipped to, canvas pixels.")] public Vector2 panelSize = new Vector2(1000, 700);
         [Tooltip("Canvas pixels the panel centre sits above the boss centre.")] public float panelAbove = 65;
 
@@ -146,22 +164,25 @@ namespace Heroes.Presentation
         [Tooltip("Canvas y of the wall's middle. Low enough that its bottom (a hard edge of the painting) is below the screen.")] public float wallY = 280;
         [Tooltip("Canvas pixels the wall's leading edge runs ahead of the hit front.")] public float wallLead = 40;
         [Tooltip("Wall opacity.")] [Range(0, 1)] public float wallAlpha = 0.9f;
-        [Tooltip("Brightness of the additive copy behind the wall.")] [Range(0, 1)] public float wallGlowAlpha = 0.4f;
+        [Tooltip("Brightness of the additive copy behind the wall.")] [Range(0, 1)] public float wallGlowAlpha = 0.2f;
+        [Tooltip("Brightness of the front code flame column. About three columns overlap on a card, so 0.25 keeps their sum near a 0.35 tint and the names stay readable.")] [Range(0, 1)] public float wallColumnAlpha = 0.25f;
+        [Tooltip("Strength of the code flame column material.")] public float wallColumnBright = 1f;
         [Tooltip("Brightness of the code flame columns when the painted wall runs in front of them (1 without the plate).")] [Range(0, 1)] public float codeWallUnderPlate = 0.55f;
         [Tooltip("Canvas pixels before the left screen edge over which the wall fades out, so its trailing border (a hard edge of the painting) never shows.")] public float wallTrailFade = 150;
 
         [Header("Wildfire: the burning row (impact and aftermath)")]
         [Tooltip("Radius the fire ring on each card grows to, canvas pixels.")] public float burnRing = 260;
+        [Tooltip("Brightness of the ember glow on each card as the wall hits it.")] [Range(0, 1)] public float burnGlowAlpha = 0.3f;
         [Tooltip("Moth shapes that scatter off each card.")] public int burnMothBits = 7;
         [Tooltip("Seconds each card burns after its hit.")] public float burnLife = 0.75f;
         [Tooltip("Flame tongues per card.")] public int flamesPerCard = 4;
         [Tooltip("Flame tongue size, canvas pixels (width, height).")] public Vector2 flameSize = new Vector2(74, 170);
         [Tooltip("Canvas pixels between flame tongues.")] public float flameGap = 42;
         [Tooltip("Canvas y the flames rise from (cards span about 90 to 560).")] public float flameBaseY = 390;
-        [Tooltip("Flame brightness; kept under 1 so the hp bars read through.")] [Range(0, 1)] public float flameAlpha = 0.6f;
+        [Tooltip("Flame brightness; kept under 1 so the hp bars read through.")] [Range(0, 1)] public float flameAlpha = 0.45f;
         [Tooltip("Flame colour at the root.")] public Color flameRoot = new Color(1f, 0.36f, 0.08f, 1f);
         [Tooltip("Flame colour at the flicker peak.")] public Color flameTip = new Color(1f, 0.541f, 0.165f, 1f);
-        [Tooltip("Strength of the flame material; kept low so the tongues stay orange, not white.")] public float flameBright = 1.6f;
+        [Tooltip("Strength of the flame material; kept low so the tongues stay orange, not white.")] public float flameBright = 1.2f;
         [Tooltip("Cinders per second rising off each burning card.")] public float burnEmberRate = 30;
     }
 }

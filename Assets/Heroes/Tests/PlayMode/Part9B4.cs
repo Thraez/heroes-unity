@@ -14,7 +14,9 @@ namespace Heroes.Tests.PlayMode
     /// at a fixed 60 fps. Run with -testCategory Part9; PNGs p9_b4_* go to _run/fx/.
     ///   strike_windup  locked strike: the moths bunched into a hot knot under the hive core, pointing at Sola's card
     ///   strike_travel  frame 13: three burning moth streams 120 px apart, at about 77, 37 and 10 percent of their paths
-    ///                  (they leave at frames 5.4, 8.4 and 11.4 and take 9 frames; at frame 12 the third had barely left)
+    ///                  (they leave at frames 5.4, 8.4 and 11.4 and take 9 frames; at frame 12 the third had barely left).
+    ///                  Each stream is a lead and 15 followers trailing it by at most 6 frames, so at frame 13 about 16,
+    ///                  12 and 4 moths are in the air; frame 14 would be fuller but sits 0.4 frames before first contact
     ///   strike_impact  frame 22: the flare on the card's top third, star, shards and moth bits, burn glow and cinders
     ///   sweep_band     frame 28: the band of moths with its ember glow halfway across the row, swept cards smouldering
     ///   wild_vortex    frame 14: the -fx plate turning about the white-hot sun on the boss, the screen dimmed
