@@ -107,8 +107,8 @@ namespace Heroes.Presentation.Abilities
             float upL = 68f, upA = 35 * Mathf.Deg2Rad;
             float loL = upL / Mathf.Max(1f, k.upperWing), loA = -40 * Mathf.Deg2Rad;
             var upRoot = new Vector2(3, 4); var loRoot = new Vector2(3, -3);
-            // antennae: from the head, 25 degrees out from straight up
-            float antA = 25 * Mathf.Deg2Rad;
+            // antennae: from the head, 12 degrees out from straight up, so they stand clear of the upper wings
+            float antA = 12 * Mathf.Deg2Rad;
             var antFrom = new Vector2(1.5f, 21f); var antTo = antFrom + new Vector2(Mathf.Sin(antA), Mathf.Cos(antA)) * antLen;
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -307,7 +307,7 @@ namespace Heroes.Presentation.Abilities
         /// the lowest channel of the colour over that channel, then by <see cref="BanTuning.veilCopyTint"/>), and the
         /// drained tint (#6E5A8A at <see cref="BanTuning.drainAlpha"/>) over that copy. On the green gem, a pixel of
         /// (130, 219, 128) becomes about (117, 75, 92) and ends about (111, 88, 126) under the tint, against (110, 92, 135)
-        /// for the tint alone; with the plain copy it ended (116, 130, 133), grey-teal. The halo is laid first by
+        /// for the tint alone (estimates from the measured pixel); with the plain copy it ended (116, 130, 133), grey-teal. The halo is laid first by
         /// <see cref="VeilHalo"/>.
         /// </summary>
         public static void Veil(CineShot s, BanTuning k, int j, int c, int sg, float at)

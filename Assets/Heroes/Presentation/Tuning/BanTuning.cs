@@ -135,7 +135,7 @@ namespace Heroes.Presentation
         [Tooltip("Line width of the tag ellipse, canvas pixels.")] public float tagRingWidth = 4;
         [Tooltip("Alpha of the tag ellipse (#B07CFF, alpha blended).")] [Range(0, 1)] public float tagRingAlpha = 0.7f;
         [Tooltip("Timeline seconds the tag ellipse takes to open once the moth lands.")] public float tagRingOpen = 0.08f;
-        [Tooltip("Where the tag moth lands, from the left end of the tag ellipse, so it never covers the tag text.")] public Vector2 tagLandOffset = new Vector2(-10, 0);
+        [Tooltip("Where the tag moth lands, from the left end of the tag ellipse, so it never covers the tag text.")] public Vector2 tagLandOffset = new Vector2(-40, 0);
         [Tooltip("Glow box of the small burst where the tag moth lands, canvas pixels (about half of it shows).")] public float tagBurstGlow = 160;
         [Tooltip("Radius the glints of the tag moth burst spread to, canvas pixels.")] public float tagBurstReach = 60;
         [Tooltip("Peak alpha of the soft glow along the tag bar (added light over the tag text, so keep it low).")] [Range(0, 1)] public float tagGlowAlpha = 0.45f;

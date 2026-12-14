@@ -56,8 +56,8 @@ namespace Heroes.Tests.PlayMode
             yield return ShotWhen("mark", s => s.t >= 0.85f);
             yield return ShotWhen("eclipse", s => s.t >= 0.87f);
             yield return ShotWhen("cut", s => s.SinceImpact >= 0.05f);
-            // gem moths leave between 0 and 0.03 after the hit and take 0.1, so at 0.06 every one is still in flight
-            yield return ShotWhen("moths", s => s.SinceImpact >= 0.06f);
+            // gem moths leave between 0 and 0.03 after the hit and take 0.1, so at 0.08 every one is still in flight (and it is a later frame than the cut shot at 0.05)
+            yield return ShotWhen("moths", s => s.SinceImpact >= 0.08f);
             // the tag moth lands at tagTravel (0.1) and the ellipse round the tag is fully open 0.08 later
             yield return ShotWhen("tag", s => s.SinceImpact >= 0.19f);
             yield return ShotWhen("veil", Settled);
