@@ -23,7 +23,8 @@ Validate catalog**.
 
 [docs/designer-guide.md](docs/designer-guide.md) is the full guide for editing in the Editor without code: heroes and
 bosses, rules text, settings, colours, layout and timing, art, effect feel, the Lab previews, and what to do when
-something looks wrong. [State.md](State.md) says what is done, what is open and what is next.
+something looks wrong. [State.md](State.md) says what is done, what is open and what is next. Plans, the parity checklist and art prompts are in
+[docs/](docs/).
 
 ## Where things are
 

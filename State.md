@@ -62,6 +62,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Polish rows tiered Later, not built**: the unused boss `-fx` images (S14 to S16) and real star glyphs on results
   (S18, needs a font in the Editor).
 - **Debug only**: `?fxslow`, `?fxdebug` have no Unity version.
+- **Decided, not gaps**: OS reduced motion is dropped (the in-game setting stays). The finisher hold is left undefined,
+  as in the HTML.
 
 ## Waiting on the user
 

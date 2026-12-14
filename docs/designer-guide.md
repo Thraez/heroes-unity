@@ -91,7 +91,7 @@ Run **Build assets from code defaults** once after pulling new code, then Valida
 
 ## Layout and timing
 
-Every position, size, timing, colour and count you see in a fight now lives in an asset in
+Most positions, sizes, timings, colours and counts you see in a fight now live in an asset in
 `Assets/Heroes/Resources/Tuning/`, one per source file. Select one, change a field, and look. Hover a field for what it
 changes and its unit. Positions are canvas pixels of the 1080 x 2400 design, measured from the bottom left, unless the
 tooltip says otherwise.
@@ -142,7 +142,8 @@ missing asset is made from the code defaults by **Heroes > Data > Create tuning 
 defaults**; neither overwrites an asset that exists.
 
 What stays in code on purpose: the shapes of code-drawn bodies, anchors, maths constants, the menu screens' own layout
-beyond `UiTheme` and `UiKitTuning`, the effect kit in `VFX/` (its feel is in `FxFeel`), and every rules number.
+beyond `UiTheme` and `UiKitTuning`, the fight flow and input files, the effect kit in `VFX/` (its feel is in `FxFeel`),
+and every rules number.
 
 ## Art
 
@@ -160,7 +161,7 @@ into a slot. **Heroes > Setup > Rebuild Art Library (merge, keeps hand-set sprit
 sprites you set by hand. **Import Art (one-off copy from lane-game-vfx)** is the first-time import only.
 
 **Boss paintings.** The four painted boss views (Colossus, Rime Warden, Veil Tyrant, Cinder Swarm) use `figure`, `break`,
-`bg` and `cutin`. A boss with no figure falls back to the code-drawn body. Where the eyes, feet, halo and core sit on a
+`bg` and `cutin`; Colossus also shows its `fx` image over a mega. A boss with no figure falls back to the code-drawn body. Where the eyes, feet, halo and core sit on a
 painting is in that boss's tuning asset, so new art for one of these four needs no programmer: drop it in the inbox, then
 move the landmarks until the glows sit on the painting. Mind the units, they differ per boss:
 
@@ -180,8 +181,9 @@ A fifth boss still needs a programmer, since each boss has its own view code.
    `Art/Inbox/` with the right names.
 5. Back in Unity the inbox routes them. Run **Process Art Inbox** if Unity was already open.
 
-A hero with only a bust keeps the code-drawn cutscene. The other slots (splash, cutin, char, fx, bg, figure) follow the
-same steps with messages 2 to 7.
+A hero with only a bust keeps the code-drawn cutscene. The doc has bust prompts only for these 11 heroes. The other slots
+(splash, cutin, char, fx, bg, figure) need new messages written on the model of Orrin's chat in that doc or
+`docs/rare-heroes-chatgpt-messages.md`; then the same steps apply.
 
 ## Effect feel
 
@@ -211,6 +213,6 @@ on boss select with the Lab open. Closing the Lab ends the stand-in fight.
 - **A new default does nothing.** A saved player choice hides it. **Heroes > Settings > Clear saved player settings**.
 - **A code change does nothing.** The tuning asset on disk wins. Use **Reset to code defaults** on that asset.
 - **A hero or boss acts oddly, or a word shows red.** Run **Heroes > Data > Validate catalog** and fix what it lists.
-- **The parity tests fail.** A data or tuning change reached the rules. Undo it, or put the asset back with **Heroes > Data
-  > Reset to code defaults**.
+- **The parity tests fail.** A hero, boss or `RulesTuning` change reached the rules (the look tuning assets cannot).
+  Undo it in that asset. **Heroes > Data > Reset to code defaults** puts back every hero, boss and settings asset at once.
 - **A glow sits off a boss painting.** Move the landmarks in that boss's tuning asset (see Boss paintings above).
