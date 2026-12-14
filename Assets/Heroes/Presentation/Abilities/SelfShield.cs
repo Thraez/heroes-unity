@@ -11,7 +11,7 @@ namespace Heroes.Presentation.Abilities
     /// his card and drops, landing on the hit; it slams down in front of his card (squash, rim flaring white-gold, the
     /// amber cracks pulsing once), his card shakes, a dust ring spreads at the shield's foot, dust rolls out along the
     /// floor both ways and four sandstone slabs with broken tops rise round it, inner pair first, tucked behind the
-    /// shield and kept within 45 px of his card's sides. A short gold arc, the guard link, grows across the gap under the
+    /// shield and kept within 40 px of his card's sides. A short gold arc, the guard link, grows across the gap under the
     /// card tops from his card to each standing neighbour he protects (only while his guard passive holds, above 30%
     /// health), with a clasp at its top and a chevron at the neighbour's end. After the slam the shield dims to 0.35 so
     /// his portrait shows through; as the letterbox leaves, the wall settles to just above his card bottom (canvas y 92)
@@ -154,7 +154,7 @@ namespace Heroes.Presentation.Abilities
                 shadow.color = new Color(0, 0, 0, shown && since < 0 ? u.shadowAlpha * kf : 0);
                 shadow.rectTransform.sizeDelta = new Vector2(u.shieldSize.x * u.shadowWidth * (0.5f + 0.5f * kf), u.shadowHeight);
 
-                // slabs rise out of the floor with a small overshoot; their cracks pulse once as each lands
+                // slabs rise out of the floor with a small overshoot; their cracks pulse once with the shield's at the slam
                 foreach (var (sl, x, rise, tilt, h) in slabs)
                 {
                     float r = Ease.Win(t, rise.x, rise.y);
@@ -162,18 +162,20 @@ namespace Heroes.Presentation.Abilities
                     sl.root.anchoredPosition = new Vector2(x, ground - h * (1 - up) - u.slabSink);
                     sl.root.localRotation = Quaternion.Euler(0, 0, -tilt * r);
                     float slFlare = t >= rise.y ? 1 - Ease.OutCubic(Mathf.Clamp01((t - rise.y) / u.flareTime)) : r;
-                    float slGlow = r * (u.crackGlowRest + u.crackSlamPulse * SelfShieldSig.Pulse(t, rise.y, u.crackPulseTime));
+                    float slGlow = r * (u.crackGlowRest + u.crackSlamPulse * SelfShieldSig.Pulse(t, 0.9f, u.crackPulseTime));
                     sl.Set(t >= rise.x ? fade : 0, slFlare * 0.7f, slGlow);
                 }
 
-                // the dust ring: from the slam it spreads from ringFrom to ringTo and fades, riding the visible floor (the
-                // top of the bottom letterbox bar, which eases from letterH down to letterBottomCards over 0.9 to 1.0)
+                // the dust ring: from the slam it spreads from ringFrom to ringTo and fades, its bottom edge on the visible
+                // floor (the top of the bottom letterbox bar, which eases from letterH down to letterBottomCards over 0.9
+                // to 1.0), so the whole ellipse shows above the bar
                 float rf = Ease.Win(t, 0.9f, 0.9f + u.ringTime);
                 if (since >= 0 && rf < 1)
                 {
                     float bar = Mathf.Lerp(k.letterH, k.letterBottomCards, Ease.InOutSine(Ease.Win(t, 0.9f, 1.0f)));
-                    ring.rectTransform.anchoredPosition = new Vector2(0, Mathf.Max(ground, bar) + u.ringLift);
-                    ring.rectTransform.sizeDelta = Vector2.Lerp(u.ringFrom, u.ringTo, Ease.OutCubic(rf));
+                    var size = Vector2.Lerp(u.ringFrom, u.ringTo, Ease.OutCubic(rf));
+                    ring.rectTransform.anchoredPosition = new Vector2(0, Mathf.Max(ground, bar) + u.ringLift + size.y * 0.5f);
+                    ring.rectTransform.sizeDelta = size;
                     ring.color = new Color(u.ringColour.r, u.ringColour.g, u.ringColour.b, u.ringAlpha * (1 - Ease.InQuad(rf)));
                 }
                 else ring.color = new Color(0, 0, 0, 0);

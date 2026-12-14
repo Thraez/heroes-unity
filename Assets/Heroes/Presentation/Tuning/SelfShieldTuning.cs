@@ -87,7 +87,7 @@ namespace Heroes.Presentation
         [Tooltip("Crack glow once settled, as a share of crackGlowAlpha.")] public float crackGlowRest = 1f;
         [Tooltip("Crack glow while falling, at the end of the fall (share of crackGlowAlpha).")] public float crackGlowFalling = 0.5f;
         [Tooltip("Extra share of crackGlowAlpha in the single pulse at the slam (0.6 lifts 0.6 to about 0.96).")] public float crackSlamPulse = 0.6f;
-        [Tooltip("Seconds the slam pulse takes, up and back down once.")] public float crackPulseTime = 0.3f;
+        [Tooltip("Seconds the slam pulse takes, up and back down once (from the hit at 0.9, so it is over by the wall frame at 1.03).")] public float crackPulseTime = 0.12f;
 
         [Header("Painted shield (from the -char plate, when the hero has one)")]
         [Tooltip("Plate point (0..1 across, 0..1 up from the bottom) that maps to the face's top left corner. The four points frame the upper half of the painted shield round its sun compass, at about the face's own aspect.")] public Vector2 plateTL = new Vector2(0.5908f, 0.7591f);
@@ -99,9 +99,9 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float plateAlpha = 1f;
 
         [Header("Sandstone slabs")]
-        [Tooltip("Pixels from his card centre to each inner slab. The inner slabs tuck behind the shield, the outer ones stand in front of them; with the rim they reach at most 142 px out (the card edge is 97), clear of the neighbours' ability names.")] public float innerX = 92;
+        [Tooltip("Pixels from his card centre to each inner slab. The inner slabs tuck behind the shield, the outer ones stand in front of them; with the rim they reach at most 136 px out (the card edge is 97), clear of the neighbours' ability names (which end about 141 px out).")] public float innerX = 92;
         [Tooltip("Inner slab size, pixels (90 to 140 px tall on screen).")] public Vector2 innerSize = new Vector2(56, 122);
-        [Tooltip("Pixels from his card centre to each outer slab.")] public float outerX = 116;
+        [Tooltip("Pixels from his card centre to each outer slab.")] public float outerX = 110;
         public Vector2 outerSize = new Vector2(36, 92);
         [Tooltip("Heights of the four broken top points as shares of the slab height, from the side next to the shield to the outer side.")] public Vector4 innerTop = new Vector4(0.92f, 1f, 0.84f, 0.62f);
         public Vector4 outerTop = new Vector4(0.95f, 1f, 0.62f, 0.4f);
@@ -115,7 +115,7 @@ namespace Heroes.Presentation
         [Tooltip("Dark edge outside the rim, pixels.")] public float slabEdge = 2;
         [Tooltip("Width of the soft shadow round each slab, pixels.")] public float slabShadow = 20;
         [Range(0, 1)] public float slabShadowAlpha = 0.4f;
-        [Tooltip("Shadow offset, pixels; x is outward.")] public Vector2 slabShadowOffset = new Vector2(5, -3);
+        [Tooltip("Shadow offset, pixels; x is outward.")] public Vector2 slabShadowOffset = new Vector2(2, -3);
         [Tooltip("Width of the sunlit lip along each broken top, pixels.")] public float slabLip = 5;
         [Tooltip("Extra pixels the slabs sit down into the floor.")] public float slabSink = 0;
         [Tooltip("Chips kicked up where each slab breaks the floor.")] public int riseChips = 5;
@@ -143,7 +143,7 @@ namespace Heroes.Presentation
         [Tooltip("Ellipse size at the slam, pixels.")] public Vector2 ringFrom = new Vector2(280, 80);
         [Tooltip("Ellipse size it spreads to.")] public Vector2 ringTo = new Vector2(420, 120);
         [Tooltip("Seconds it spreads and fades.")] public float ringTime = 0.3f;
-        [Tooltip("Pixels the ring sits above the visible floor (the top of the bottom letterbox bar).")] public float ringLift = 6;
+        [Tooltip("Pixels the ring's bottom edge sits above the visible floor (the top of the bottom letterbox bar).")] public float ringLift = 6;
         [Tooltip("Pixels his card shakes at the slam.")] public float cardShake = 6;
         [Tooltip("Seconds the card shake lasts.")] public float cardShakeTime = 0.12f;
 

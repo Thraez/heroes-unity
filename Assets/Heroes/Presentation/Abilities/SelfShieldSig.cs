@@ -204,6 +204,22 @@ namespace Heroes.Presentation.Abilities
             return f >= 1 ? 0 : Mathf.Sin(f * Mathf.PI);
         }
 
+        /// <summary>
+        /// The band between two closed outlines with the same point count (<paramref name="outer"/> round
+        /// <paramref name="inner"/>), so a rim does not lie over the face: when the shield dims, each pixel is covered by
+        /// one layer only and the dim alpha is the alpha seen.
+        /// </summary>
+        static void Band(VertexHelper vh, List<Vector2> outer, List<Vector2> inner, Color32 col)
+        {
+            int s = vh.currentVertCount, n = Mathf.Min(outer.Count, inner.Count);
+            for (int i = 0; i < n; i++) { vh.AddVert(outer[i], col, Vector4.zero); vh.AddVert(inner[i], col, Vector4.zero); }
+            for (int i = 0; i < n; i++)
+            {
+                int k = s + i * 2, m = s + ((i + 1) % n) * 2;
+                vh.AddTriangle(k, m, m + 1); vh.AddTriangle(k, m + 1, k + 1);
+            }
+        }
+
         // ------------------------------------------------------------------ the tower shield
 
         /// <summary>
@@ -241,19 +257,20 @@ namespace Heroes.Presentation.Abilities
                 float w = u.shieldSize.x, h = u.shieldSize.y, arch = u.shieldArch, rim = u.shieldTrim, ed = u.shieldEdge;
                 sh.trimRest = u.shieldRim; sh.trimHot = u.goldHot; sh.glowCol = u.crackGlow; sh.glowMax = u.crackGlowAlpha;
 
-                // dark edge, then the rim, then the face: each a slightly smaller arch on top of the last
+                // dark edge, then the rim, then the face: three arches nested without overlap (the edge and rim are
+                // bands between them), so the dimmed shield shows its dim alpha and not three layers stacked
+                var edgePoly = Outline(w + 2 * (rim + ed), h + rim + ed, arch + (rim + ed) * 0.5f, -(rim + ed));
+                var trimPoly = Outline(w + 2 * rim, h + rim, arch + rim * 0.5f, -rim);
+                var facePoly = Outline(w, h, arch, 0);
                 sh.edge = SelfShieldMesh.Make(sh.root, FxMat.Alpha());
                 var edgeCol = C(u.goldDeep);
-                var edgePoly = Outline(w + 2 * (rim + ed), h + rim + ed, arch + (rim + ed) * 0.5f, -(rim + ed));
-                sh.edge.build = vh => Fan(vh, edgePoly, _ => edgeCol);
+                sh.edge.build = vh => Band(vh, edgePoly, trimPoly, edgeCol);
                 sh.trim = SelfShieldMesh.Make(sh.root, FxMat.Alpha());
-                var trimPoly = Outline(w + 2 * rim, h + rim, arch + rim * 0.5f, -rim);
                 var white = new Color32(255, 255, 255, 255);
-                sh.trim.build = vh => Fan(vh, trimPoly, _ => white);
+                sh.trim.build = vh => Band(vh, trimPoly, facePoly, white);
                 // the face: a radial shade, pale sandstone in the middle to dark sand at the rim (a fan from the centre
                 // blends the two colours along every spoke)
                 sh.face = SelfShieldMesh.Make(sh.root, FxMat.Alpha());
-                var facePoly = Outline(w, h, arch, 0);
                 var faceMid = new Vector2(0, h * 0.5f);
                 Color32 fc = C(u.faceCentre), fe = C(u.faceEdge);
                 sh.face.build = vh => Fan(vh, facePoly, faceMid, p => p == faceMid ? fc : fe);
@@ -309,6 +326,15 @@ namespace Heroes.Presentation.Abilities
                 var core = C(u.crackCore); var dark = C(u.goldDeep);
                 var gold = C(u.goldTrim); var goldShade = C(Color.Lerp(u.goldTrim, u.goldDeep, 0.45f));
                 float cw = u.crackWidth * 0.5f;
+                // the glow goes under the carved lines, so the alpha blended amber core stays amber on top of it
+                float gw = u.crackGlowWidth * 0.5f;
+                sh.glow = SelfShieldMesh.Make(sh.root, FxMat.Add(1f));
+                var gc = new Color32(255, 255, 255, 255);
+                sh.glow.build = vh =>
+                {
+                    foreach (var c in cracks) Line(vh, c, c.Length, gw, gc, 0, 0.3f);
+                    if (!painted) Annulus(vh, ec, r0 - gw * 0.5f, r1 + gw * 0.5f, gc);
+                };
                 sh.carve = SelfShieldMesh.Make(sh.root, FxMat.Alpha());
                 sh.carve.build = vh =>
                 {
@@ -324,14 +350,6 @@ namespace Heroes.Presentation.Abilities
                     Annulus(vh, ec, r0, r1, gold);
                     Annulus(vh, ec, r1 - u.emblemRingWidth * 0.35f, r1, goldShade);
                 };
-                float gw = u.crackGlowWidth * 0.5f;
-                sh.glow = SelfShieldMesh.Make(sh.root, FxMat.Add(1f));
-                var gc = new Color32(255, 255, 255, 255);
-                sh.glow.build = vh =>
-                {
-                    foreach (var c in cracks) Line(vh, c, c.Length, gw, gc, 0, 0.3f);
-                    if (!painted) Annulus(vh, ec, r0 - gw * 0.5f, r1 + gw * 0.5f, gc);
-                };
                 foreach (var m in new[] { sh.edge, sh.trim, sh.face, sh.plate, sh.carve, sh.glow }) if (m != null) m.SetVerticesDirty();
                 return sh;
             }
@@ -341,8 +359,10 @@ namespace Heroes.Presentation.Abilities
                 var a = Mathf.Clamp01(alpha);
                 edge.color = new Color(1, 1, 1, a);
                 var t = Color.Lerp(trimRest, trimHot, Mathf.Clamp01(flare)); t.a = a; trim.color = t;
-                face.color = new Color(1, 1, 1, a);
-                if (plate != null) plate.color = new Color(1, 1, 1, a);
+                // the painted face lies over the code face: each takes the alpha that, stacked, comes to a
+                float fa = plate != null ? 1 - Mathf.Sqrt(1 - a) : a;
+                face.color = new Color(1, 1, 1, fa);
+                if (plate != null) plate.color = new Color(1, 1, 1, fa);
                 carve.color = new Color(1, 1, 1, a);
                 glow.color = Fx.Hdr(glowCol, a * Mathf.Clamp01(glowMax * Mathf.Max(0, glowAmt)));
             }
@@ -433,11 +453,12 @@ namespace Heroes.Presentation.Abilities
                 };
                 cracks.RemoveAll(c => c.Length < 2);
                 var core = C(u.crackCore); float cw = u.crackWidth * 0.5f;
-                sl.carve = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
-                sl.carve.build = vh => CrackLines(vh, cracks, cw, core, dark);
+                // the glow goes under the carved lines, so the amber core stays amber on top of it
                 float gw = u.crackGlowWidth * 0.5f;
                 sl.glow = SelfShieldMesh.Make(sl.root, FxMat.Add(1f));
                 sl.glow.build = vh => { foreach (var c in cracks) Line(vh, c, c.Length, gw, white, 0, 0.3f); };
+                sl.carve = SelfShieldMesh.Make(sl.root, FxMat.Alpha());
+                sl.carve.build = vh => CrackLines(vh, cracks, cw, core, dark);
                 foreach (var m in new[] { sl.shadow, sl.edge, sl.rim, sl.face, sl.carve, sl.glow }) m.SetVerticesDirty();
                 return sl;
             }
