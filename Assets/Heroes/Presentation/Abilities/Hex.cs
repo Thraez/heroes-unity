@@ -10,11 +10,13 @@ namespace Heroes.Presentation.Abilities
     /// lilac strokes, S4, H2; then the mark brands the boss. Light and cursed rather than heavy: the brand is the payoff,
     /// not the blast.
     /// Part 10 payoff (HexSig): the crescent is drawn on the band as a chalk doodle (a hand line sweeping round, the
-    /// violet body filling in behind it), then that same doodle flies to the boss leaving fading violet copies; at the
-    /// hit it stamps a violet crescent brand on the boss's right flank with an ink blot, small crescents knocked loose and
-    /// a rune circle snapping open. The brand stays on the boss for as long as the hex lasts, with the moves left as
-    /// pips under it, and pulses with a rune flash on every hit the boss takes. It sits right of the big number and left
-    /// of the small number column. The x1.5 chip comes from DamageNumbers.BossHit while hex is on.
+    /// violet body filling in behind it), then that same doodle flies to the boss leaving a thin tapering violet light
+    /// trail; at the hit it stamps a violet crescent brand on the boss's chest with an ink blot, small crescents knocked
+    /// loose and a rune circle snapping open. The brand stays on the boss for as long as the hex lasts, with the moves
+    /// left as pips on an arc under it, and pulses with a rune flash on every hit the boss takes. It sits on the Impact
+    /// layer, under every number, well above the HUD lines under the boss and left of the small number column. The x1.5
+    /// chip comes from DamageNumbers.BossHit while hex is on; the brand restyles it in lilac and fades the boss stage's
+    /// cracked glass lines, since the brand is now the hex readout.
     /// </summary>
     public sealed class Hex : AbilityFx
     {
@@ -53,7 +55,7 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(0.62f, "release"))
             {
-                // the doodle itself is flung, spinning, to the brand spot on the boss's flank
+                // the doodle itself is flung, spinning, to the brand spot on the boss's chest
                 var from = doodleSeen ? doodleAt : s.CardTop + u.fromOffset;
                 var to = HexSig.Spot(s.fx, u.brandSpot);
                 Fx.Glow(FxLayer.Impact, from, Fx.Hdr(u.violet, u.throwGlowAlpha), u.throwGlowSize, u.throwGlowLife, u.throwGlowIntensity);

@@ -77,8 +77,9 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// The doodle flung to the boss: it spins on a bowed path from <paramref name="from"/> to <paramref name="to"/>
-        /// over timeline 0.62 to 0.9, shrinking from the doodle size to the stamp size, leaving fading violet copies of
-        /// itself (real time, so the wind-up slow motion does not pile them into a smear) and dusk motes behind. The caller owns it and kills it at the impact.
+        /// over timeline 0.62 to 0.9, shrinking from the doodle size to the stamp size, leaving a thin violet light trail
+        /// (soft additive strokes from its last spot to this one that taper and fade on real time, so the wind-up slow
+        /// motion does not pile them into a smear) and a few dusk motes. The caller owns it and kills it at the impact.
         /// </summary>
         public static FxItem Fling(CineShot s, Vector2 from, Vector2 to, HexTuning u)
         {
@@ -87,8 +88,7 @@ namespace Heroes.Presentation.Abilities
             var fill = Part(g.rt, Body, from, Vector2.one * u.doodleSize, Fx.Hdr(u.violet, 1), FxMat.Alpha());
             var line = Part(g.rt, Doodle, from, Vector2.one * u.doodleSize, Fx.Hdr(u.lilac, u.doodleLineAlpha), FxMat.Alpha());
             var side = new Vector2(-(to - from).y, (to - from).x).normalized;
-            int frame = 0;
-            float ghostSize = u.doodleSize;
+            Vector2 prev = from; bool started = false;
             g.tick = (it, p) =>
             {
                 float q = s.Win(0.62f, 0.9f);
@@ -99,16 +99,11 @@ namespace Heroes.Presentation.Abilities
                 fill.rectTransform.anchoredPosition = line.rectTransform.anchoredPosition = pos;
                 fill.rectTransform.localRotation = line.rectTransform.localRotation = rot;
                 fill.rectTransform.sizeDelta = line.rectTransform.sizeDelta = Vector2.one * size;
-                ghostSize = size;
-                if (q > 0 && q < 1 && (frame++ % Mathf.Max(1, u.ghostEvery)) == 0)
+                if (q > 0 && q < 1)
                 {
-                    float z = rot.eulerAngles.z; float gs = ghostSize;
-                    S.Sprite(FxLayer.Impact, Body, pos, Vector2.one * gs, Fx.Hdr(u.violet, u.ghostAlpha), FxMat.Alpha(), u.ghostLife, (gi, gp) =>
-                    {
-                        gi.img.color = Fx.Hdr(Color.Lerp(u.violet, u.plum, gp), u.ghostAlpha * (1 - gp));
-                        gi.rt.sizeDelta = Vector2.one * gs * (1 - 0.25f * gp);
-                    }, 0, true).rt.localRotation = Quaternion.Euler(0, 0, z);
-                    g.rt.SetAsLastSibling();   // the live crescent stays over its copies
+                    if (started) TrailBit(prev, pos, u);
+                    prev = pos; started = true;
+                    g.rt.SetAsLastSibling();   // the live crescent stays over its trail
                     if (Fx.Rand(0, 1) < u.trailDustChance)
                     {
                         var d = new FxBurst { count = 2, lifeMin = 0.25f, lifeMax = 0.45f, speedMin = 20, speedMax = 90, sizeMin = u.trailDustSizeMin, sizeMax = u.trailDustSizeMax, radius = size * 0.3f, gravity = 200, shape = FxShape.Dot, additive = false, intensity = 1f }.Cols(u.lilac, u.violet);
@@ -119,11 +114,31 @@ namespace Heroes.Presentation.Abilities
             return g;
         }
 
+        /// <summary>
+        /// One stroke of the flight trail from <paramref name="a"/> to <paramref name="b"/>: a soft dot stretched along
+        /// the path, additive violet at brightness 1, thinning from trailWidth to trailTail and fading to nothing over
+        /// trailLife. Strokes from one frame to the next overlap, so the trail reads as one tapering ribbon.
+        /// </summary>
+        static void TrailBit(Vector2 a, Vector2 b, HexTuning u)
+        {
+            var d = b - a; float len = d.magnitude;
+            if (len < 0.5f) return;
+            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            var it = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), (a + b) * 0.5f, new Vector2(len + u.trailWidth, u.trailWidth), Fx.Hdr(u.trailColour, u.trailAlpha), FxMat.Add(1f), u.trailLife, (ti, tp) =>
+            {
+                float w = Mathf.Lerp(u.trailWidth, u.trailTail, tp);
+                ti.rt.sizeDelta = new Vector2(len + w, w);
+                ti.img.color = Fx.Hdr(u.trailColour, u.trailAlpha * (1 - tp));
+            }, 0, true);
+            it.rt.localRotation = Quaternion.Euler(0, 0, ang);
+        }
+
         // ------------------------------------------------------------------ the stamp
 
         /// <summary>
         /// The burst at the stamp: a dark ink blot under the mark, a short violet glow, small crescents knocked off the
-        /// mark that spin out and fall, and the sigil circle that snaps open round the mark and turns while it fades.
+        /// mark that spin up and out and fall, and the sigil circle that snaps open round the mark (radius 140 at most)
+        /// and turns while it fades.
         /// All on the effect clock, so the hit-stop holds them.
         /// </summary>
         public static void Stamp(Vector2 at, HexTuning u)
@@ -139,7 +154,8 @@ namespace Heroes.Presentation.Abilities
             int n = Scaled(u.shardCount);
             for (int i = 0; i < n; i++)
             {
-                float ang = (i + Fx.Rand(-0.3f, 0.3f)) / n * 360f + 15f;
+                // out over the top half and the sides only (-10 to 190 degrees), then falling: none fly down onto the HUD lines
+                float ang = (i + 0.5f + Fx.Rand(-0.3f, 0.3f)) / n * 200f - 10f;
                 var dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
                 float dist = Fx.Rand(u.shardDistMin, u.shardDistMax), size = Fx.Rand(u.shardSizeMin, u.shardSizeMax);
                 float spin0 = Fx.Rand(0, 360), spin = Fx.Rand(-u.shardSpin, u.shardSpin);
@@ -154,14 +170,17 @@ namespace Heroes.Presentation.Abilities
             RuneFlash(FxLayer.Impact, at, u.runeSize, u.runeAlpha, u.runeLife, u.runeTurn, u);
         }
 
-        /// <summary>The sigil circle snapping open (0.7 to 1 of <paramref name="size"/>) and turning while it fades.</summary>
+        /// <summary>
+        /// The sigil circle snapping open (0.7 to 1 of <paramref name="size"/>) and turning while it fades. Its overshoot
+        /// never takes it past runeMaxSize across, so it stays off the HUD lines under the boss.
+        /// </summary>
         static FxItem RuneFlash(FxLayer layer, Vector2 at, float size, float alpha, float life, float turn, HexTuning u)
         {
             float a0 = Fx.Rand(0, 360);
             return S.Sprite(layer, Runes, at, Vector2.one * size * 0.7f, Fx.Hdr(u.violet, 0), FxMat.Alpha(), life, (it, p) =>
             {
                 float open = Ease.OutBack(Mathf.Clamp01(p / 0.22f), 1.6f);
-                it.rt.sizeDelta = Vector2.one * size * (0.7f + 0.3f * open);
+                it.rt.sizeDelta = Vector2.one * Mathf.Min(u.runeMaxSize, size * (0.7f + 0.3f * open));
                 it.rt.localRotation = Quaternion.Euler(0, 0, a0 + turn * it.age);
                 it.img.color = Fx.Hdr(Color.Lerp(u.lilac, u.violet, Mathf.Clamp01(p * 2)), alpha * Mathf.Clamp01(open) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.5f) / 0.5f))));
             });
@@ -173,7 +192,11 @@ namespace Heroes.Presentation.Abilities
         /// Stamps the lasting brand on the boss and returns it (a long-lived group on the Impact layer, not owned by the
         /// shot). It replaces an earlier brand. While <c>g.hex</c> is above 0 (or for <c>u.grace</c> seconds while the
         /// rules count lands, showing <c>u.fallbackMoves</c>) it follows the body at <c>u.brandSpot</c>; it goes when the
-        /// count runs out, the boss view changes or a new game starts.
+        /// count runs out, the boss view changes or a new game starts. While it lives it also takes over two pieces of
+        /// the hex readout that sit on the same spot: it fades out the boss stage's cracked glass lines (BossStage
+        /// "HexGlass", through a CanvasGroup so BossStage's own drawing is untouched; they come back for vulnerable or
+        /// when the brand ends), and it restyles the x1.5 chips the damage numbers pop while the boss is hexed, in the
+        /// hex's own lilac with a dark plum edge.
         /// </summary>
         public static FxItem Brand(HeroesFx fx, HexTuning u)
         {
@@ -200,7 +223,7 @@ namespace Heroes.Presentation.Abilities
             g.tick = (it, p) =>
             {
                 float age = it.age;
-                if (game != fx.G) { Object.Destroy(it.go); return; }
+                if (game != fx.G) { GlassAlpha(view, 1); Object.Destroy(it.go); return; }
                 var v = fx.Boss != null ? fx.Boss.View : null;
                 int n = v == view && view != null && view.root != null ? game.hex : 0;
                 if (n <= 0 && age < u.grace && v == view) n = u.fallbackMoves;
@@ -212,6 +235,11 @@ namespace Heroes.Presentation.Abilities
                 }
                 if (endAt < 0 && view != null && view.root != null && view.body != null) last = Spot(fx, u.brandSpot);
                 it.rt.anchoredPosition = last;
+
+                // the brand is the hex readout now: the glass lines fade out after the stamp, the x1.5 chips turn lilac
+                bool vuln = game.vuln > 0;
+                GlassAlpha(view, vuln || endAt >= 0 ? 1 : 1 - Mathf.Clamp01((age - u.glassFadeFrom) / Mathf.Max(0.01f, u.glassFadeTime)));
+                if (n > 0 && !vuln) RestyleChips(u);
 
                 // stamp in: big and lilac hot, snapping down to size and cooling to violet
                 float stamp = Ease.OutBack(Mathf.Clamp01(age / u.stampTime), 2f);
@@ -232,7 +260,7 @@ namespace Heroes.Presentation.Abilities
                 float bump = pq >= 0 && pq < 1 ? Ease.Bump(pq, 0.2f) : 0;
                 float breath = Mathf.Sin(age * u.breathSpeed);
                 float end = endAt < 0 ? 0 : Mathf.Clamp01((age - endAt) / Mathf.Max(0.01f, u.endTime));
-                if (end >= 1) { Object.Destroy(it.go); return; }
+                if (end >= 1) { GlassAlpha(view, 1); Object.Destroy(it.go); return; }
                 float a = 1 - Ease.InQuad(end);
                 float sz = u.brandSize * scale * (1 + u.breathScale * breath + u.pulseScale * bump) * (1 + 0.25f * end);
                 var rot = Quaternion.Euler(0, 0, u.brandTilt);
@@ -252,15 +280,14 @@ namespace Heroes.Presentation.Abilities
                 float lit = Mathf.Max(u.edgeSteady + u.edgeBreath * breath, bump, 1 - cool);
                 line.color = Fx.Hdr(u.lilac, Mathf.Clamp01(lit) * a);
 
-                // moves left: dots in a row under the mark, each on a dark backing
+                // moves left: dots on an arc under the mark (a smile round its centre), each on a dark backing
                 int shown = Mathf.Clamp(n, 0, maxPips);
-                float y = -u.brandSize * u.pipBelow;
                 for (int i = 0; i < maxPips; i++)
                 {
                     bool on = i < shown;
-                    float x = (i - (shown - 1) * 0.5f) * u.pipGap;
+                    float pa = (-90f + (i - (shown - 1) * 0.5f) * u.pipStep) * Mathf.Deg2Rad;
                     float pk = Ease.OutBack(Mathf.Clamp01((age - u.stampTime - 0.04f * i) / 0.15f), 2f);
-                    pipBack[i].rectTransform.anchoredPosition = pips[i].rectTransform.anchoredPosition = new Vector2(x, y);
+                    pipBack[i].rectTransform.anchoredPosition = pips[i].rectTransform.anchoredPosition = new Vector2(Mathf.Cos(pa), Mathf.Sin(pa)) * u.pipRadius;
                     pipBack[i].rectTransform.sizeDelta = Vector2.one * (u.pipSize + 8) * pk;
                     pips[i].rectTransform.sizeDelta = Vector2.one * u.pipSize * pk;
                     pipBack[i].color = Fx.Hdr(u.ink, on ? 0.8f * a : 0);
@@ -272,6 +299,39 @@ namespace Heroes.Presentation.Abilities
         }
 
         // ------------------------------------------------------------------ helpers
+
+        /// <summary>Fades the boss stage's cracked glass (a child named HexGlass on the body) without touching BossStage.</summary>
+        static void GlassAlpha(BossView view, float a)
+        {
+            if (view == null || view.body == null) return;
+            var glass = view.body.Find("HexGlass");
+            if (glass == null) return;
+            var cg = glass.GetComponent<CanvasGroup>();
+            if (cg == null) { if (a >= 1) return; cg = glass.gameObject.AddComponent<CanvasGroup>(); cg.interactable = false; cg.blocksRaycasts = false; }
+            if (!Mathf.Approximately(cg.alpha, a)) cg.alpha = a;
+        }
+
+        /// <summary>
+        /// The x1.5 chips on the Numbers layer (DamageNumbers.BossHit pops them while the boss is hexed) in hex lilac with a
+        /// dark plum edge; the big hit's chip is raised to chipBigSize. Runs every frame, as the number's own first-frame
+        /// outline can land after this.
+        /// </summary>
+        static void RestyleChips(HexTuning u)
+        {
+            var layer = S.Layer(FxLayer.Numbers);
+            if (layer == null) return;
+            Color32 edge = u.chipOutlineColour;
+            foreach (var t in layer.GetComponentsInChildren<TMPro.TextMeshProUGUI>())
+            {
+                if (t.text != "x1.5" || t.name.StartsWith("text_")) continue;   // not the edge copies of a dark-edged text
+                var c = u.chipColour; c.a = t.color.a;
+                if (t.color != c) t.color = c;
+                if (t.fontSize >= u.chipBigFrom && t.fontSize < u.chipBigSize) t.fontSize = u.chipBigSize;
+                if (t.fontSharedMaterial == null || !t.gameObject.activeInHierarchy) continue;
+                var oc = t.outlineColor;
+                if (oc.r != edge.r || oc.g != edge.g || oc.b != edge.b || !Mathf.Approximately(t.outlineWidth, u.chipOutline)) { t.outlineWidth = u.chipOutline; t.outlineColor = edge; }
+            }
+        }
 
         static void Radial(Image im)
         {
