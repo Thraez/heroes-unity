@@ -18,7 +18,7 @@ namespace Heroes.Presentation
     public sealed class MegaData
     {
         public string name;
-        [Tooltip("strike (one hero) or sweep (the whole team).")] public string kind;
+        [RuleWord(RuleWords.MegaKind), Tooltip("strike (one hero) or sweep (the whole team).")] public string kind;
         [Min(0), Tooltip("Damage multiplier on the normal hit.")] public double mul;
         [Min(1), Tooltip("Moves of charging before it lands.")] public int turns;
         [Min(0), Tooltip("Gems it ices when it lands.")] public int ice;
@@ -38,7 +38,7 @@ namespace Heroes.Presentation
         [Tooltip("File and art key: name lowercased, hyphens, no leading the-.")] public string slug;
         [Range(0, 4), Tooltip("Element colour: 0 Ember, 1 Tide, 2 Grove, 3 Sun, 4 Dusk.")] public int element;
         [TextArea(1, 3), Tooltip("One short line on the boss select screen.")] public string line;
-        [Tooltip("Rule tag from the rules, such as topdmg. Do not change unless the rules do.")] public string rule;
+        [RuleWord(RuleWords.Rule), Tooltip("Rule tag from the rules, such as topdmg. Do not change unless the rules do.")] public string rule;
         [TextArea(1, 4), Tooltip("Trait lines shown on the boss card.")] public string[] traits;
 
         [Header("Health and pace")]
@@ -48,7 +48,7 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("Moves between attacks (the wait).")] public int turns;
         [Min(0), Tooltip("Par moves in the run of three.")] public int par;
         [Min(1), Tooltip("Damage growth per attack. 1.01 is 1% more each time.")] public double grow;
-        [Tooltip("Attack pattern, cycled: strike, sweep, frost, slash, silence, drain.")] public string[] pattern;
+        [RuleWord(RuleWords.Pattern), Tooltip("Attack pattern, cycled: strike, sweep, frost, slash, silence, drain.")] public string[] pattern;
 
         [Header("Damage and effects")]
         [Min(0), Tooltip("Damage of a strike on one hero.")] public double strike;
@@ -68,35 +68,37 @@ namespace Heroes.Presentation
         [Range(0f, 1f), Tooltip("Share of boss health to deal while it charges to break the mega.")] public double megaBreak;
 
         [Header("Board pieces")]
-        [Tooltip("Piece kinds this boss places: spike, shell, eye, lock.")] public string[] pieces;
+        [RuleWord(RuleWords.Piece), Tooltip("Piece kinds this boss places: spike, shell, eye, lock.")] public string[] pieces;
         [Min(0), Tooltip("Place in the attack pattern where the boss puts a piece (with Boss pieces on).")] public int pieceAt;
         [Min(0), Tooltip("Spike damage as a multiple of strike. 0 means 1.5.")] public double spike;
 
         [Header("Logic colours (as in the rules, off-element for two bosses)")]
-        public string logicBody;
-        public string logicRim;
-        public string logicEye;
+        [Tooltip("Not read by the game. Kept so the rules data round-trips; edit the Look colours below instead.")] public string logicBody;
+        [Tooltip("Not read by the game. Kept so the rules data round-trips; edit the Look colours below instead.")] public string logicRim;
+        [Tooltip("Boss eye tint on the menu screens.")] public string logicEye;
 
-        [Header("Look: element-true colours")]
-        [Tooltip("Body colour.")] public Color body = Color.gray;
-        [Tooltip("Rim light colour.")] public Color rim = Color.white;
-        [Tooltip("Accent colour for the name, bars and effects.")] public Color accent = Color.white;
-        [Tooltip("Core or eye colour.")] public Color core = Color.white;
+        [Header("Look: element-true colours (these win over the HeroesPalette boss colours)")]
+        [Tooltip("Main body tone. Feeds HeroesPalette body.")] public Color body = Color.gray;
+        [Tooltip("Rim light colour. Feeds HeroesPalette rim, but no boss view reads that yet, so changing it shows nothing today.")] public Color rim = Color.white;
+        [Tooltip("VFX accent: markers, shards, rays, impact strokes. Feeds HeroesPalette accent.")] public Color accent = Color.white;
+        [Tooltip("Core, eye or corona colour. Feeds HeroesPalette second.")] public Color core = Color.white;
         [TextArea(2, 6), Tooltip("Designer note. Not used by the game.")] public string note;
 
         /// <summary>Editor bookkeeping: the code defaults this asset was last built from, so a refresh can tell what you changed.</summary>
         [HideInInspector] public string codeBaseline;
 
-        // Element-true presentation colours from lane-game-vfx docs/art-direction.md section 3, keyed by boss name.
+        // Element-true presentation colours, keyed by boss name. Accent and core follow lane-game-vfx docs/art-direction.md
+        // section 3; body matches the HeroesPalette code defaults the boss views were tuned against, so feeding these into
+        // the palette does not change the look.
         static void Look(string name, out Color body, out Color rim, out Color accent, out Color core)
         {
             Color C(string h) => HeroAsset.HexColour(h, Color.white);
             switch (name)
             {
-                case "The Hollow Colossus": body = C("#2a3a22"); rim = C("#8fd45e"); accent = C("#8fd45e"); core = C("#c25bff"); break;      // moss, violet core
+                case "The Hollow Colossus": body = C("#3a3226"); rim = C("#8fd45e"); accent = C("#8fd45e"); core = C("#c25bff"); break;      // moss, violet core
                 case "The Rime Warden": body = C("#1f3040"); rim = C("#5aa7d6"); accent = C("#5aa7d6"); core = C("#bfe6ff"); break;            // glacier
-                case "The Veil Tyrant": body = C("#4a3410"); rim = C("#d9a93e"); accent = C("#d9a93e"); core = C("#d0577f"); break;           // tarnished gold, rose corona
-                case "The Cinder Swarm": body = C("#3a2118"); rim = C("#e0703a"); accent = C("#e0703a"); core = C("#ffc46b"); break;          // ember
+                case "The Veil Tyrant": body = C("#331d2a"); rim = C("#d9a93e"); accent = C("#d9a93e"); core = C("#d0577f"); break;           // tarnished gold, rose corona
+                case "The Cinder Swarm": body = C("#2a1a14"); rim = C("#e0703a"); accent = C("#e0703a"); core = C("#ffc46b"); break;          // ember
                 default: body = Color.gray; rim = Color.white; accent = Color.white; core = Color.white; break;
             }
         }
@@ -124,6 +126,13 @@ namespace Heroes.Presentation
             if (d.Mega != null && mega != null) { d.Mega.Name = mega.name; d.Mega.Kind = mega.kind; d.Mega.Mul = mega.mul; d.Mega.T = mega.turns; d.Mega.Ice = mega.ice; d.Mega.Hush = mega.hush; }
             d.MegaBreak = megaBreak; d.Pieces = Copy(pieces); d.PieceAt = pieceAt; d.Spike = spike;
             d.Body = logicBody; d.Rim = logicRim; d.Eye = logicEye;
+        }
+
+        // Warn when the name no longer finds a rules boss: the catalog then skips this asset and its numbers do nothing.
+        void OnValidate()
+        {
+            if (!string.IsNullOrEmpty(bossName) && !RuleWords.IsBossName(bossName))
+                Debug.LogWarning($"[Heroes] Boss asset '{name}': bossName '{bossName}' matches no boss in the rules, so the game ignores it. Use the exact rules name.", this);
         }
 
         static string[] Copy(string[] a) => a == null ? null : (string[])a.Clone();

@@ -1,0 +1,51 @@
+using System.IO;
+using UnityEditor;
+
+namespace Heroes.Editor
+{
+    /// <summary>
+    /// Gives every PNG under Assets/Heroes/Art/ the sprite import settings on its first import, so a file dragged straight
+    /// into the Project window can go into an art library slot without running Import Art first. Files that already have
+    /// import settings (a .meta) are left alone, so a setting changed by hand stays.
+    /// Cut-out slots keep alpha; files ending in -bg, -cutin or -splash are opaque.
+    /// </summary>
+    public sealed class ArtPostprocessor : AssetPostprocessor
+    {
+        public const string ArtRoot = "Assets/Heroes/Art/";
+        static readonly string[] Opaque = { "bg", "cutin", "splash" };
+
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith(ArtRoot) || !assetPath.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase)) return;
+            if (!assetImporter.importSettingsMissing) return;
+            if (assetImporter is TextureImporter ti) Apply(ti, assetPath);
+        }
+
+        /// <summary>True when the importer does not have the sprite settings for this file yet.</summary>
+        public static bool NeedsSetup(TextureImporter ti, string path)
+        {
+            bool opaque = IsOpaque(path);
+            return ti.textureType != TextureImporterType.Sprite || ti.alphaIsTransparency == opaque || ti.mipmapEnabled || ti.maxTextureSize != 2048;
+        }
+
+        /// <summary>Set the sprite import settings. Does not reimport; the caller does when outside an import.</summary>
+        public static void Apply(TextureImporter ti, string path)
+        {
+            bool opaque = IsOpaque(path);
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.alphaIsTransparency = !opaque;
+            ti.alphaSource = opaque ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
+            ti.mipmapEnabled = false;
+            ti.maxTextureSize = 2048;
+            ti.textureCompression = TextureImporterCompression.CompressedHQ;
+        }
+
+        static bool IsOpaque(string path)
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+            foreach (var o in Opaque) if (name.EndsWith("-" + o)) return true;
+            return false;
+        }
+    }
+}

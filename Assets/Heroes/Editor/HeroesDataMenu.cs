@@ -9,8 +9,8 @@ using Heroes.Presentation;
 namespace Heroes.Editor
 {
     /// <summary>
-    /// Builds the tunable data assets from Logic.Data: one HeroAsset per hero, one BossAsset per boss, the HeroesCatalog and
-    /// HeroesSettings. A refresh never overwrites a value you changed: each asset remembers the code defaults it was built
+    /// Builds the tunable data assets from Logic.Data: one HeroAsset per hero, one BossAsset per boss, the HeroesCatalog,
+    /// HeroesSettings, RulesTuning, and the colour assets UiTheme and HeroesPalette (made once, never overwritten). A refresh never overwrites a value you changed: each asset remembers the code defaults it was built
     /// from, and only fields still equal to those are updated. "Reset to code defaults" overwrites everything.
     /// Batchmode: -executeMethod Heroes.Editor.HeroesDataMenu.BuildAll
     /// </summary>
@@ -18,6 +18,7 @@ namespace Heroes.Editor
     {
         const string HeroDir = "Assets/Heroes/Data/Heroes", BossDir = "Assets/Heroes/Data/Bosses", ResDir = "Assets/Heroes/Resources";
         const string CatalogPath = ResDir + "/HeroesCatalog.asset", SettingsPath = ResDir + "/HeroesSettings.asset";
+        const string ThemePath = ResDir + "/UiTheme.asset", PalettePath = ResDir + "/HeroesPalette.asset", TuningPath = ResDir + "/RulesTuning.asset";
 
         [MenuItem("Heroes/Data/Build assets from code defaults")]
         public static void BuildAll() { Build(false); }
@@ -45,11 +46,21 @@ namespace Heroes.Editor
         /// <see cref="CodeOwnedDefaults"/> from the code into the settings asset. BuildAll only adds missing rows, so a
         /// changed favourites list needs this. Batchmode: -executeMethod Heroes.Editor.HeroesDataMenu.SyncFavourites
         /// </summary>
-        [MenuItem("Heroes/Settings/Sync favourites from code")]
+        [MenuItem("Heroes/Settings/Sync favourites from code (overwrites Inspector ticks)")]
         public static void SyncFavourites()
         {
             var settings = AssetDatabase.LoadAssetAtPath<HeroesSettings>(SettingsPath);
             if (settings == null) { Build(false); settings = AssetDatabase.LoadAssetAtPath<HeroesSettings>(SettingsPath); }
+            // Ask before a favourite tick set in the Inspector is lost. Batchmode has no one to ask and goes ahead.
+            var changes = new System.Collections.Generic.List<string>();
+            foreach (var info in HeroesSettings.BuildCodeInfos())
+                foreach (var s in settings.settings)
+                    if (s != null && s.key == info.key && s.favourite != info.favourite)
+                        changes.Add((string.IsNullOrEmpty(s.label) ? s.key : s.label) + (info.favourite ? ": becomes a favourite" : ": stops being a favourite"));
+            if (changes.Count > 0 && !Application.isBatchMode
+                && !EditorUtility.DisplayDialog("Sync favourites from code",
+                    "This overwrites favourite ticks you set in the Inspector:\n\n" + string.Join("\n", changes) + "\n\nContinue?", "Overwrite", "Cancel"))
+                return;
             foreach (var info in HeroesSettings.BuildCodeInfos())
                 foreach (var s in settings.settings)
                 {
@@ -99,9 +110,79 @@ namespace Heroes.Editor
             else foreach (var info in HeroesSettings.BuildCodeInfos()) { bool has = false; foreach (var s in settings.settings) if (s != null && s.key == info.key) { has = true; break; } if (!has) settings.settings.Add(info); }
             EditorUtility.SetDirty(settings);
 
+            BuildTuning(reset);
+            CreateColourAssets();
+
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
-            HeroesSettings.ClearCache(); HeroesCatalog.ClearCache();
-            Debug.Log("[Heroes] Data assets " + (reset ? "reset to code defaults" : "built") + ": " + heroes.Count + " heroes, " + bosses.Count + " bosses, catalog and settings.");
+            HeroesSettings.ClearCache(); HeroesCatalog.ClearCache(); RulesTuning.ClearCache();
+            Debug.Log("[Heroes] Data assets " + (reset ? "reset to code defaults" : "built") + ": " + heroes.Count + " heroes, " + bosses.Count + " bosses, catalog, settings, rules tuning and colour assets.");
+        }
+
+        /// <summary>
+        /// Creates Resources/RulesTuning.asset from the code values when it is missing. A reset overwrites it with the code
+        /// values; a normal build keeps what you changed. Batchmode: part of BuildAll.
+        /// </summary>
+        static void BuildTuning(bool reset)
+        {
+            var t = AssetDatabase.LoadAssetAtPath<RulesTuning>(TuningPath);
+            if (t == null)
+            {
+                t = ScriptableObject.CreateInstance<RulesTuning>(); t.FillFromCode(); AssetDatabase.CreateAsset(t, TuningPath);
+                Debug.Log("[Heroes] Created " + TuningPath + " from the code values.");
+            }
+            else if (reset) { t.FillFromCode(); EditorUtility.SetDirty(t); }
+        }
+
+        /// <summary>
+        /// Creates Resources/UiTheme.asset and Resources/HeroesPalette.asset from the code defaults when they are missing.
+        /// Never overwrites an existing one. Called by BuildAll; batchmode: -executeMethod Heroes.Editor.HeroesDataMenu.CreateColourAssets
+        /// </summary>
+        [MenuItem("Heroes/Data/Create colour assets (UiTheme, HeroesPalette)")]
+        public static void CreateColourAssets()
+        {
+            EnsureFolder(ResDir);
+            bool made = false;
+            if (AssetDatabase.LoadAssetAtPath<UiTheme>(ThemePath) == null)
+            { AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<UiTheme>(), ThemePath); Debug.Log("[Heroes] Created " + ThemePath + " from the code defaults."); made = true; }
+            if (AssetDatabase.LoadAssetAtPath<HeroesPalette>(PalettePath) == null)
+            { AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<HeroesPalette>(), PalettePath); Debug.Log("[Heroes] Created " + PalettePath + " from the code defaults."); made = true; }
+            if (made) AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Checks the catalog: every hero and boss name must match a rules entry, and every rules word (ability kind, passive,
+        /// want, attack pattern, mega kind, pieces, rule) must be one the rules know. Logs each problem and shows a summary.
+        /// Batchmode: -executeMethod Heroes.Editor.HeroesDataMenu.ValidateCatalog
+        /// </summary>
+        [MenuItem("Heroes/Data/Validate catalog")]
+        public static void ValidateCatalog()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<HeroesCatalog>(CatalogPath);
+            var problems = new System.Collections.Generic.List<string>();
+            if (catalog == null) problems.Add("No catalog at " + CatalogPath + ". Run Heroes/Data/Build assets from code defaults.");
+            else
+            {
+                foreach (var h in catalog.heroes)
+                {
+                    if (h == null) { problems.Add("The catalog has an empty hero slot."); continue; }
+                    string at = "Hero " + h.name;
+                    if (!RuleWords.IsHeroName(h.heroName)) problems.Add($"{at}: heroName '{h.heroName}' matches no hero in the rules, so the game ignores this asset.");
+                    RuleWords.Check(h, at, problems);
+                }
+                foreach (var b in catalog.bosses)
+                {
+                    if (b == null) { problems.Add("The catalog has an empty boss slot."); continue; }
+                    string at = "Boss " + b.name;
+                    if (!RuleWords.IsBossName(b.bossName)) problems.Add($"{at}: bossName '{b.bossName}' matches no boss in the rules, so the game ignores this asset.");
+                    if (b.pattern == null || b.pattern.Length == 0) problems.Add($"{at}: the attack pattern is empty.");
+                    if (b.pieces == null || b.pieces.Length == 0) problems.Add($"{at}: pieces is empty (Boss pieces needs at least one).");
+                    RuleWords.Check(b, at, problems);
+                }
+            }
+            foreach (var p in problems) Debug.LogWarning("[Heroes] Validate catalog: " + p, catalog);
+            string summary = problems.Count == 0 ? "No problems: every name and rules word matches the rules." : problems.Count + " problem(s), listed in the Console.";
+            Debug.Log("[Heroes] Validate catalog: " + summary);
+            if (!Application.isBatchMode) EditorUtility.DisplayDialog("Validate catalog", summary, "OK");
         }
 
         static T LoadOrCreate<T>(string path) where T : ScriptableObject

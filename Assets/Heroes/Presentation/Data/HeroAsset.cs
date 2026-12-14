@@ -9,7 +9,7 @@ namespace Heroes.Presentation
     public sealed class AbilityData
     {
         public string name;
-        [Tooltip("Rules kind: burn, nuke, revive, siphon, healx, nukex, rally, shield, convert, stun, frenzy, forge, selfshield, hex, ban, lastx, stash. Do not change unless you also change the rules.")]
+        [RuleWord(RuleWords.Kind), Tooltip("Rules kind: burn, nuke, revive, siphon, healx, nukex, rally, shield, convert, stun, frenzy, forge, selfshield, hex, ban, lastx, stash. Do not change unless you also change the rules.")]
         public string kind;
         [TextArea(1, 4), Tooltip("Text shown to the player. #hit and #pow are replaced by the numbers below.")]
         public string text;
@@ -42,8 +42,8 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("Health at level 1.")] public double hp;
         [Min(0), Tooltip("The hit of a plain 3-match.")] public double atk;
         [Min(1), Tooltip("Ability bar size. A plain 3-match adds 1.")] public double need;
-        [Tooltip("Passive: empty, or guard.")] public string passive;
-        [Tooltip("Want (Wants switch): big, hurt, column, chain, special, ability, or empty for none.")] public string want;
+        [RuleWord(RuleWords.Passive), Tooltip("Passive: empty, or guard.")] public string passive;
+        [RuleWord(RuleWords.Want), Tooltip("Want (Wants switch): big, hurt, column, chain, special, ability, or empty for none.")] public string want;
         public AbilityData ability = new AbilityData();
 
         [Header("Look")]
@@ -74,6 +74,13 @@ namespace Heroes.Presentation
             d.Want = string.IsNullOrEmpty(want) ? null : want;
             var s = d.Sp; var a = ability ?? new AbilityData();
             s.Name = a.name; s.Kind = a.kind; s.Text = a.text; s.Pow = a.pow; s.Hit = a.hit; s.Rest = a.rest; s.Heal = a.heal;
+        }
+
+        // Warn when the name no longer finds a rules hero: the catalog then skips this asset and its numbers do nothing.
+        void OnValidate()
+        {
+            if (!string.IsNullOrEmpty(heroName) && !RuleWords.IsHeroName(heroName))
+                Debug.LogWarning($"[Heroes] Hero asset '{name}': heroName '{heroName}' matches no hero in the rules, so the game ignores it. Use the exact rules name.", this);
         }
 
         public static Color HexColour(string hex, Color fallback) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : fallback;

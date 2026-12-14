@@ -16,6 +16,7 @@ namespace Heroes.Editor
     ///   boss slot     hollow-colossus-break.png    -> Art/Bosses/hollow-colossus/     (slots: bg, figure, break, cutin, fx, splash)
     /// The slug is the name lowercased with spaces as hyphens and a leading "The " dropped (HeroArtLibrary.Slug).
     /// A file that already sits in the slot is kept: it moves to Art/Inbox/Replaced/ with a time stamp, so nothing is lost.
+    /// The library is merged, not rebuilt: sprites set by hand in other slots stay.
     /// Names that match no hero or boss stay in the inbox with a warning in the Console.
     /// Rerun by hand: menu Heroes/Setup/Process Art Inbox.
     /// </summary>
@@ -60,7 +61,7 @@ namespace Heroes.Editor
             if (Directory.Exists(CutDir)) foreach (var d in Directory.GetDirectories(CutDir)) heroes.Add(Path.GetFileName(d));
             if (Directory.Exists(BossDir)) foreach (var d in Directory.GetDirectories(BossDir)) bosses.Add(Path.GetFileName(d));
 
-            int routed = 0;
+            var routed = new List<string>();
             foreach (var file in Directory.GetFiles(InboxDir, "*.png"))
             {
                 var src = file.Replace('\\', '/');
@@ -82,9 +83,10 @@ namespace Heroes.Editor
                 var err = AssetDatabase.MoveAsset(src, dest);
                 if (!string.IsNullOrEmpty(err)) { Debug.LogError("[HeroesArt] Inbox: could not move " + src + ": " + err); continue; }
                 Debug.Log($"[HeroesArt] Inbox: {name}.png -> {dest}");
-                routed++;
+                routed.Add(dest);
             }
-            if (routed > 0) ArtImport.Rebuild();
+            // The files just routed always take their slot, even over a sprite set by hand (the drop says what you want).
+            if (routed.Count > 0) ArtImport.Rebuild(routed.ToArray());
         }
 
         /// <summary>Slot path for an inbox file name (without extension), or null when it matches nothing.</summary>
