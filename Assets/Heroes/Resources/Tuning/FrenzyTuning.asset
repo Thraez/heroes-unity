@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4cf6249308b8d74aa63ee7b09db1892, type: 3}
+  m_Name: FrenzyTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.FrenzyTuning
+  gold: {r: 1, g: 0.82, b: 0.3, a: 1}
+  pale: {r: 1, g: 0.96, b: 0.8, a: 1}
+  frost: {r: 0.78, g: 0.84, b: 0.95, a: 1}
+  goldFill: {r: 0.29, g: 0.2, b: 0.06, a: 1}
+  frostAlpha: 0.5
+  frostFadeAlpha: 0.55
+  drainBefore: -50
+  drainAfter: -75
+  ghostCount: 3
+  ghostShift: 30
+  ghostShiftStep: 18
+  ghostAlpha: 0.22
+  ghostAlphaStep: 0.05
+  ribbonSize: {x: 260, y: 90}
+  ribbonSpin: 14
+  ribbonRadiusX: 130
+  ribbonRadiusY: 230
+  releaseGlowSize: 320
+  releaseRingFrom: 30
+  releaseRingTo: 240
+  boardCentre: {x: 540, y: 1100}
+  clockRadius: 540
+  beads: 24
+  beadSize: 20
+  majorBeadSize: 46
+  beadFlare: 0.8
+  dialScale: 2.05
+  dialAlpha: 0.35
+  dialFlareAlpha: 0.65
+  handLength: 0.92
+  handWidth: 26
+  handGlowSize: 220
+  handRingFrom: 0.9
+  handRingTo: 1.1
+  lineCount: 14
+  lineStartY: 640
+  lineGap: 68
+  lineJitter: 20
+  lineSpeedMin: 2600
+  lineSpeedMax: 3800
+  lineLenMin: 260
+  lineLenMax: 520
+  lineWidth: 12
+  lineStartX: 1300
+  lineTrack: 1600
+  lineAlpha: 0.6
+  lineTint: 0.3
+  impactRingFrom: 50
+  impactRingTo: 420
+  impactGlowSize: 480
+  frostScale: 1.2
+  afterCount: 3
+  stepOut: 34
+  afterAlpha: 0.32
+  afterAlphaStep: 0.07
+  afterDelay: 0.02
+  slotDelay: 0.02
+  frameAlpha: 0.32
+  streakCount: 8
+  streakAngle: 180
+  streakArc: 20
+  streakSpeedMin: 900
+  streakSpeedMax: 1500
+  streakRadius: 160
+  streakLifeMin: 0.2
+  streakLifeMax: 0.35

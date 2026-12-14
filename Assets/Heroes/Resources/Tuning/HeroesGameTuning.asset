@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc27524a1dab16747ac571a9b854acac, type: 3}
+  m_Name: HeroesGameTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroesGameTuning
+  screenBack: {r: 0.07, g: 0.07, b: 0.12, a: 1}
+  statusColour: {r: 1, g: 0.9, b: 0.5, a: 1}
+  statusPos: {x: 60, y: 2342}
+  statusSize: {x: 820, y: 52}
+  statusFont: 28
+  bossPanelColour: {r: 0.09, g: 0.09, b: 0.14, a: 1}
+  bossPanelPos: {x: 40, y: 1650}
+  bossPanelSize: {x: 1000, y: 700}
+  bossGlowPos: {x: 140, y: 1660}
+  bossGlowSize: {x: 800, y: 640}
+  bossGlowColour: {r: 0.25, g: 0.28, b: 0.4, a: 0.5}
+  bossBarPos: {x: 60, y: 2284}
+  bossBarHeight: 52
+  bossBarBack: {r: 0.15, g: 0.04, b: 0.05, a: 1}
+  bossBarGhost: {r: 1, g: 1, b: 1, a: 0.85}
+  bossBarFill: {r: 0.85, g: 0.15, b: 0.2, a: 1}
+  bossHpFont: 34
+  bossHpFontMin: 22
+  boardBackGrow: 10
+  boardBackColour: {r: 0.04, g: 0.04, b: 0.07, a: 1}
+  cellColour: {r: 0.08, g: 0.08, b: 0.12, a: 1}
+  cellSelectedColour: {r: 1, g: 1, b: 1, a: 1}
+  iceFill: {r: 0.8, g: 0.95, b: 1, a: 0.6}
+  iceLabel: {r: 0.1, g: 0.3, b: 0.5, a: 1}
+  iceLabelFont: 30
+  markFont: 64
+  markBombBack: {r: 0.1, g: 0.1, b: 0.15, a: 0.85}
+  markPowerBack: {r: 1, g: 1, b: 1, a: 0.9}
+  cardY: 90
+  cardDarkMix: {r: 0.1, g: 0.1, b: 0.15, a: 1}
+  cardDarkAmount: 0.65
+  cardDownColour: {r: 0.25, g: 0.25, b: 0.28, a: 1}
+  cardDownAmount: 0.8
+  cardHurtColour: {r: 0.95, g: 0.1, b: 0.1, a: 1}
+  cardHurtAmount: 0.8
+  cardFlashAlpha: 0.9
+  cardGlowAlpha: 0.9
+  hpLabelHurt: {r: 1, g: 0.3, b: 0.3, a: 1}
+  hpLabelFont: 24
+  hpGhostBack: {r: 0.15, g: 0.05, b: 0.05, a: 1}
+  hpGhostFill: {r: 1, g: 1, b: 1, a: 0.8}
+  hpFill: {r: 0.3, g: 0.85, b: 0.35, a: 1}
+  chargeBack: {r: 0.08, g: 0.08, b: 0.15, a: 1}
+  nameFont: 32
+  nameFontMin: 16
+  nameFontMax: 30
+  shieldTextColour: {r: 0.6, g: 0.85, b: 1, a: 1}
+  shieldTextFont: 30
+  stateTextColour: {r: 1, g: 0.6, b: 0.6, a: 1}
+  stateTextFont: 36
+  abilityFont: 26
+  abilityTextColour: {r: 0.85, g: 0.88, b: 0.95, a: 1}
+  bannerPos: {x: 40, y: 1385}
+  bannerSize: {x: 1000, y: 110}
+  bannerFont: 54
+  bannerFontMin: 26
+  offerPanel: {r: 0.05, g: 0.05, b: 0.1, a: 0.96}
+  offerWhyColour: {r: 0.8, g: 0.85, b: 0.95, a: 1}
+  offerButton: {r: 0.25, g: 0.3, b: 0.5, a: 1}
+  offerLabelFont: 48
+  offerIgnoreSeconds: 0.5
+  endPanel: {r: 0.03, g: 0.03, b: 0.06, a: 0.96}
+  endTitleFont: 96
+  restartButton: {r: 0.25, g: 0.5, b: 0.3, a: 1}
+  restartFont: 56

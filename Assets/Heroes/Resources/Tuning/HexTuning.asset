@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c51a0e3719a1ed44ab57a6d2e2978772, type: 3}
+  m_Name: HexTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HexTuning
+  violet: {r: 0.62, g: 0.36, b: 1, a: 1}
+  lilac: {r: 0.88, g: 0.78, b: 1, a: 1}
+  soot: {r: 0.12, g: 0.06, b: 0.16, a: 1}
+  stub: {x: -60, y: 200}
+  flank: {x: 70, y: 30}
+  scribbleIntensity: 2.6
+  scribbleJitter: 4
+  scribbleTilt: 30
+  scribbleLength: 380
+  scribbleHeight: 200
+  scribbleAlphaRamp: 3
+  vignetteMul: 0.35
+  dustStepX: 120
+  dustStartX: -120
+  dustStartY: 40
+  dustStepY: 30
+  dustCount: 8
+  dustLifeMin: 0.3
+  dustLifeMax: 0.5
+  dustSpeedMin: 30
+  dustSpeedMax: 120
+  dustSizeMin: 8
+  dustSizeMax: 16
+  dustRadius: 30
+  dustGravity: 300
+  dustIntensity: 2
+  fromOffset: {x: 0, y: 20}
+  throwGlowSize: 220
+  throwGlowLife: 0.16
+  throwGlowIntensity: 3
+  thrownSize: {x: 180, y: 96}
+  thrownIntensity: 3.2
+  arc: 140
+  spin: 1400
+  thrownMix: 0.3
+  boltLife: 0.27
+  boltWidth: 50
+  boltIntensity: 2.4
+  boltHead: 8
+  punch: 0.7
+  glowSize: 420
+  glowLife: 0.24
+  glowIntensity: 3.5
+  ringFrom: 30
+  ringTo: 260
+  ringLife: 0.3
+  ringWidth: 3
+  puffAlpha: 0.6
+  puffCount: 5
+  puffRadius: 60
+  puffSizeMin: 60
+  puffSizeMax: 110
+  fleckCount: 18
+  fleckLifeMin: 0.3
+  fleckLifeMax: 0.5
+  fleckSpeedMin: 300
+  fleckSpeedMax: 700
+  fleckSizeMin: 10
+  fleckSizeMax: 20
+  fleckGravity: 600
+  fleckSpin: 400
+  fleckIntensity: 2.5
+  flashAlpha: 0.18
+  markPin: 5
+  discSize: 300
+  discAlpha: 0.55
+  ringIntensity: 3
+  ringSize: 230
+  ringPulse: 0.06
+  ringPulseSpeed: 22
+  runeCount: 6
+  runeIntensity: 3
+  runeStep: 60
+  runeTurn: 70
+  runeRadius: 115
+  runeSize: 34
+  brandIntensity: 3.5
+  brandTilt: 30
+  brandSize: {x: 190, y: 100}
+  brandPulseBase: 0.85
+  brandPulse: 0.15
+  brandMix: 0.4

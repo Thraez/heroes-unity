@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e2082046c5c38d468361005cded0b81, type: 3}
+  m_Name: DamageNumbersTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.DamageNumbersTuning
+  boxWidth: 900
+  boxHeightPerSize: 1.4
+  outlineColour: {r: 0.05, g: 0.03, b: 0.06, a: 1}
+  popTime: 0.1
+  fadeTime: 0.5
+  minHold: 0.1
+  underlayColour: {r: 0.03, g: 0.01, b: 0.03, a: 0.6}
+  underlayDilate: 0.4
+  underlaySoftness: 0.4
+  bigNumber:
+    offset: {x: 0, y: 40}
+    size: 150
+    life: 1.1
+    rise: 150
+    popFrom: 1.8
+  bigChip:
+    offset: {x: 0, y: 175}
+    size: 56
+    life: 1.1
+    rise: 150
+    popFrom: 1.5
+  bigOutline: 0.28
+  smallNumber:
+    offset: {x: 0, y: 0}
+    size: 58
+    life: 0.9
+    rise: 70
+    popFrom: 1.5
+  smallChip:
+    offset: {x: -125, y: 4}
+    size: 36
+    life: 0.9
+    rise: 70
+    popFrom: 1.4
+  stackMax: 6
+  stackFadeOut: 0.15
+  stackStep: 64
+  stackX: 870
+  stackJitter: 20
+  stackBelow: 80
+  chipColour: {r: 1, g: 0.89, b: 0.48, a: 1}
+  totalReset: 1.4
+  totalPopTime: 0.12
+  totalPopScale: 0.25
+  totalAt: {x: 840, y: 1795}
+  totalBox: {x: 420, y: 80}
+  totalLife: 2
+  totalSize: 50
+  totalColour: {r: 1, g: 0.851, b: 0.851, a: 1}
+  totalOutline: 0.2
+  totalOutlineColour: {r: 0.165, g: 0.039, b: 0.071, a: 1}
+  totalFade: 0.4
+  heroRows: {x: 30, y: 70}
+  heroSizeHeavy: 72
+  heroSizeLight: 58
+  heroDamage:
+    offset: {x: 0, y: 0}
+    size: 58
+    life: 0.95
+    rise: 110
+    popFrom: 1.6
+  heroDamageColour: {r: 1, g: 0.32, b: 0.3, a: 1}
+  heroShield:
+    offset: {x: 0, y: 0}
+    size: 40
+    life: 0.95
+    rise: 110
+    popFrom: 1.4
+  heroShieldStep: 70
+  shieldColour: {r: 0.65, g: 0.85, b: 1, a: 1}
+  blockedSize: 40
+  barLost:
+    offset: {x: 0, y: -240}
+    size: 30
+    life: 0.9
+    rise: 40
+    popFrom: 1.2
+  barLostColour: {r: 1, g: 0.75, b: 0.5, a: 1}
+  heal:
+    offset: {x: 0, y: -60}
+    size: 50
+    life: 0.9
+    rise: 160
+    popFrom: 1.4
+  healColour: {r: 0.45, g: 1, b: 0.5, a: 1}
+  chainAt: {x: 1030, y: 1640}
+  chainSizes:
+  - 44
+  - 44
+  - 44
+  - 55
+  - 66
+  - 78
+  chainColours:
+  - {r: 0.9, g: 0.92, b: 0.96, a: 1}
+  - {r: 0.9, g: 0.92, b: 0.96, a: 1}
+  - {r: 0.9, g: 0.92, b: 0.96, a: 1}
+  - {r: 1, g: 0.82, b: 0.29, a: 1}
+  - {r: 1, g: 0.6, b: 0.24, a: 1}
+  - {r: 1, g: 0.42, b: 0.29, a: 1}
+  chainLife: 0.8
+  chainRise: 40
+  chainPopFrom: 1.7
+  stampRise: 20
+  stampPopFrom: 1.4

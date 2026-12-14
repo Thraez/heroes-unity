@@ -1,0 +1,146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24b06b044d2baf14ab46c96208509781, type: 3}
+  m_Name: ShieldTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ShieldTuning
+  moss: {r: 0.56, g: 0.86, b: 0.25, a: 1}
+  sap: {r: 0.86, g: 1, b: 0.55, a: 1}
+  bark: {r: 0.36, g: 0.24, b: 0.13, a: 1}
+  barkLit: {r: 0.55, g: 0.39, b: 0.22, a: 1}
+  forest: {r: 0.09, g: 0.23, b: 0.12, a: 1}
+  dust: {r: 0.3, g: 0.24, b: 0.14, a: 0.6}
+  acorn: {x: 76, y: 86}
+  runeL: {x: -280, y: 145}
+  runeR: {x: 423, y: 154}
+  runeSize: 220
+  runeIntensity: 2.2
+  acornSize: 320
+  acornIntensity: 3.2
+  kindleBase: 40
+  throb: 0.1
+  kindleBlend: 0.6
+  moteCount: 22
+  moteInward: 300
+  moteOrbit: 200
+  moteSizeMin: 14
+  moteSizeMax: 26
+  moteLifeMin: 0.4
+  moteLifeMax: 0.5
+  pulseLife: 0.35
+  pulseIntensity: 2.2
+  pulseThick: 6
+  pulseGlow: 0.4
+  footOffset: {x: 0, y: -200}
+  ringR0: 40
+  ringR1: 620
+  ringLife: 0.4
+  ringIntensity: 2.5
+  ringAspect: 0.22
+  glowSize: 320
+  glowLife: 0.22
+  glowIntensity: 3
+  dustCount: 6
+  dustRadius: 80
+  dustSizeMin: 60
+  dustSizeMax: 110
+  dustLifeMin: 0.4
+  dustLifeMax: 0.6
+  plates:
+  - at: {x: -98, y: -158}
+    size: {x: 46, y: 165}
+    rot: -4
+  - at: {x: -102, y: 4}
+    size: {x: 50, y: 165}
+    rot: 3
+  - at: {x: -98, y: 164}
+    size: {x: 46, y: 155}
+    rot: -2
+  - at: {x: 98, y: -158}
+    size: {x: 46, y: 165}
+    rot: 4
+  - at: {x: 102, y: 4}
+    size: {x: 50, y: 165}
+    rot: -3
+  - at: {x: 98, y: 164}
+    size: {x: 46, y: 155}
+    rot: 2
+  - at: {x: -48, y: 238}
+    size: {x: 106, y: 40}
+    rot: 2
+  - at: {x: 48, y: 238}
+    size: {x: 106, y: 40}
+    rot: -3
+  - at: {x: -48, y: -238}
+    size: {x: 106, y: 44}
+    rot: -2
+  - at: {x: 48, y: -238}
+    size: {x: 106, y: 44}
+    rot: 3
+  startSpreadX: 1.6
+  startBelow: 330
+  startRowStep: 40
+  spin: 70
+  startScale: 0.6
+  punch: 0.18
+  grainWidth: 0.4
+  grainHeight: 0.8
+  seamScale: 1.5
+  seamIntensity: 2.2
+  leafSize: 26
+  leafIntensity: 2
+  bodyAlpha: 0.95
+  grainAlpha: 0.7
+  seamBase: 0.35
+  leafBase: 0.4
+  bossGlowSize: 560
+  bossGlowLife: 0.3
+  bossGlowIntensity: 3
+  bossRingR0: 50
+  bossRingR1: 460
+  bossRingLife: 0.38
+  bossRingIntensity: 3
+  lowRingOffset: {x: 0, y: -160}
+  lowRingR1: 560
+  lowRingLife: 0.4
+  lowRingIntensity: 2.5
+  lowRingAspect: 0.3
+  chipCount: 10
+  leafCount: 14
+  leafRadius: 120
+  leafSpin: 360
+  leafSizeMin: 14
+  leafSizeMax: 24
+  leafLifeMin: 0.5
+  leafLifeMax: 0.8
+  lockFrameLife: 0.4
+  lockFrameIntensity: 3
+  lockFrameThick: 10
+  lockGlowSize: 360
+  lockGlowLife: 0.35
+  lockGlowIntensity: 1.8
+  lockGlowPeak: 0.15
+  glintCount: 4
+  glintRadius: 150
+  glintSpeedMax: 40
+  glintSizeMin: 34
+  glintSizeMax: 54
+  sparkCount: 10
+  sparkSpeedMin: 200
+  sparkSpeedMax: 500
+  sparkGravity: 500
+  sparkSpin: 540
+  sparkRadius: 90
+  sparkIntensity: 2
+  sparkSizeMin: 14
+  sparkSizeMax: 22
+  cardGlow: 0.5
+  flashAlpha: 0.15

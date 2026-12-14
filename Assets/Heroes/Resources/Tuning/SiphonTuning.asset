@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e1488613a9badf4198ca09b37ae1dd3, type: 3}
+  m_Name: SiphonTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.SiphonTuning
+  water: {r: 0.36, g: 0.78, b: 1, a: 1}
+  foam: {r: 0.8, g: 0.96, b: 1, a: 1}
+  life: {r: 0.45, g: 1, b: 0.6, a: 1}
+  vignetteDim: 0.35
+  pipe: {x: -120, y: 260}
+  beads: 16
+  beadIntensity: 2.4
+  windupReach: 0.45
+  fromOffset: {x: 0, y: 20}
+  bend: 120
+  waveAmp: 24
+  beadSizeBase: 22
+  beadSizeTwinkle: 14
+  beadAlpha: 0.85
+  moteCount: 16
+  moteInward: 200
+  moteOrbit: -180
+  moteLifeMin: 0.35
+  moteLifeMax: 0.45
+  moteSizeMin: 8
+  moteSizeMax: 16
+  pipeGlowSize: 200
+  pipeGlowLife: 0.3
+  pipeGlowIntensity: 3
+  pipeGlowPeak: 0.4
+  jabGlowSize: 240
+  jabGlowLife: 0.16
+  jabGlowIntensity: 3.5
+  jabRingR0: 20
+  jabRingR1: 140
+  jabRingLife: 0.2
+  jabRingIntensity: 3
+  needleLife: 0.27
+  needleWidth: 46
+  needleIntensity: 4.5
+  glowSize: 520
+  glowLife: 0.25
+  glowIntensity: 3.5
+  glowPeak: 0.08
+  ringR0: 40
+  ringR1: 340
+  ringLife: 0.3
+  ringIntensity: 3
+  foamRingR0: 30
+  foamRingR1: 240
+  splashCount: 30
+  splashLifeMin: 0.35
+  splashLifeMax: 0.6
+  splashSpeedMin: 400
+  splashSpeedMax: 1000
+  splashSizeMin: 10
+  splashSizeMax: 22
+  splashGravity: 2000
+  splashDrag: 0.05
+  splashIntensity: 2.5
+  flashAlpha: 0.22
+  landOffset: {x: 0, y: -40}
+  streamBend: 120
+  streamLife: 0.2
+  streamLeadWidth: 46
+  streamWidth: 30
+  streamIntensity: 3
+  woundSpreadX: 30
+  woundSpreadYMin: -40
+  landGlowSize: 260
+  landGlowLife: 0.25
+  landGlowIntensity: 3
+  landRingR0: 30
+  landRingR1: 150
+  landRingLife: 0.25
+  landRingIntensity: 2.5
+  healCount: 12
+  healRadius: 60
+  healGravity: -320
+  healLifeMin: 0.35
+  healLifeMax: 0.6
+  cardGlow: 0.45

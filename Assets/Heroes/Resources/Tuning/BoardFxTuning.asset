@@ -1,0 +1,242 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 717f8c0adc5663a4f8b910931d340c85, type: 3}
+  m_Name: BoardFxTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BoardFxTuning
+  gravity: 27400
+  swapTime: 0.12
+  bornTime: 0.16
+  bounce: 0.08
+  fallPerCell: 200
+  bounceHeight: 14
+  bounceFullAt: 400
+  squashX: 0.08
+  squashY: 0.1
+  bornFrom: 1.3
+  boardTop: 1600
+  edgeGrow: 140
+  bornColour: {r: 1, g: 0.6, b: 0.3, a: 1}
+  bornGlint: {r: 0.8, g: 0.9, b: 1, a: 1}
+  bornRingFrom: 40
+  bornRingTo: 150
+  bornRingLife: 0.3
+  bornRingBright: 3
+  bornGlowSize: 260
+  bornGlowLife: 0.25
+  bornGlowBright: 2.5
+  popSize: 176
+  popLife: 0.22
+  popBright: 1.6
+  popSwell: 0.35
+  popWhite: 0.6
+  popGlowSize: 220
+  popGlowLife: 0.2
+  popGlowBright: 2.2
+  popSparks: 6
+  sparkSpeedMin: 250
+  sparkSpeedMax: 700
+  sparkSizeMin: 8
+  sparkSizeMax: 16
+  sparkGravity: 1200
+  matchRingFrom: 60
+  matchRingTo: 200
+  matchRingStep: 40
+  matchRingLife: 0.3
+  matchRingBright: 2.5
+  bigRingFrom: 40
+  bigRingTo: 320
+  bigRingLife: 0.36
+  bigRingBright: 3
+  bigRingDelay: 0.05
+  blastGlow: {r: 1, g: 0.8, b: 0.5, a: 1}
+  blastGlowSize: 420
+  blastGlowLife: 0.25
+  blastGlowBright: 3
+  blastRing: {r: 1, g: 0.7, b: 0.4, a: 1}
+  blastRingFrom: 40
+  blastRingTo: 420
+  blastRingLife: 0.35
+  blastRingBright: 3
+  blastReach: 2400
+  blastSparks: 0.6
+  spellGlowSize: 300
+  spellGlowLife: 0.35
+  spellGlowBright: 3
+  spellGlowStep: 0.03
+  fusePull: 0.16
+  fuseSize: 168
+  fuseLine: 7
+  fuseCross: 0.7
+  fuseSplit: 0.75
+  fuseShrink: 0.25
+  fuseAlpha: 0.9
+  fuseBright: 2.2
+  fuseGlowSize: 520
+  fuseGlowLife: 0.28
+  fuseGlowBright: 3.2
+  fuseRingFrom: 40
+  fuseRingTo: 360
+  fuseRingLife: 0.3
+  fuseRingBright: 3
+  fuseGlint: {r: 0.85, g: 0.92, b: 1, a: 1}
+  fuseNameDelay: 0.12
+  fuseNameOffset: {x: 0, y: 110}
+  fuseNameSize: 56
+  fuseNameLife: 1
+  shuffleGlowSize: 160
+  shuffleGlowLife: 0.25
+  shuffleGlowBright: 1.8
+  shuffleStep: 0.02
+  thawShard: {r: 0.8, g: 0.95, b: 1, a: 1}
+  thawCount: 8
+  thawSizeMin: 12
+  thawSizeMax: 26
+  frostColour: {r: 0.75, g: 0.92, b: 1, a: 1}
+  frostTravel: 0.22
+  frostBoltWidth: 70
+  frostBoltBright: 3
+  frostRingFrom: 30
+  frostRingTo: 140
+  frostRingLife: 0.25
+  frostRingBright: 2.5
+  frostShards: 8
+  frostSizeMin: 10
+  frostSizeMax: 22
+  spikeColour: {r: 1, g: 0.3, b: 0.3, a: 1}
+  shellColour: {r: 0.95, g: 0.82, b: 0.5, a: 1}
+  lockColour: {r: 0.7, g: 0.82, b: 1, a: 1}
+  eyeColour: {r: 0.82, g: 0.5, b: 1, a: 1}
+  flightMoteWidth: 64
+  flightDartWidth: 34
+  flightArc: 180
+  flightMoteBright: 3
+  flightDartBright: 4
+  placeRingFrom: 170
+  placeRingTo: 50
+  placeRingLife: 0.26
+  placeRingBright: 3
+  placeGlowSize: 260
+  placeGlowLife: 0.28
+  placeGlowBright: 2.6
+  placeAccent: 0.4
+  placeSettleLife: 0.14
+  placeSettleFrom: 1.4
+  placeSettleAlpha: 0.9
+  placeSettleBright: 2.4
+  placeGlints: 6
+  placeGlintRadius: 50
+  placeGlintSpeed: 220
+  dentRingFrom: 40
+  dentRingTo: 130
+  dentRingLife: 0.2
+  dentRingBright: 2.4
+  dentLife: 0.42
+  dentWidth: 5
+  dentAlpha: 0.8
+  dentChip: {r: 0.878, g: 0.812, b: 0.604, a: 1}
+  dentChips: 4
+  dentChipSizeMin: 8
+  dentChipSizeMax: 14
+  dentChipSpeed: 400
+  crackGlowSize: 360
+  crackGlowLife: 0.2
+  crackGlowBright: 3.4
+  crackGlowDelay: 0.1
+  crackRingFrom: 40
+  crackRingTo: 260
+  crackRingLife: 0.32
+  crackRingBright: 3
+  crackShards: 16
+  crackSizeMin: 12
+  crackSizeMax: 28
+  crackSpeed: 900
+  crackMote: {r: 1, g: 0.89, b: 0.48, a: 1}
+  crackMoteTo: {x: 0, y: 80}
+  crackMoteLife: 0.42
+  crackMoteWidth: 44
+  crackMoteBright: 3.2
+  crackMoteGap: 0.09
+  crackMotes: 2
+  crackGlowCard: 0.5
+  shellFill: {r: 0.878, g: 0.812, b: 0.604, a: 1}
+  shellEdge: {r: 0.478, g: 0.416, b: 0.227, a: 1}
+  shellSize: 168
+  shellLife: 0.42
+  shellOutline: 8
+  clearGlints: 10
+  clearGlintRadius: 40
+  clearGlintSpeed: 300
+  clearGlowSize: 320
+  clearGlowLife: 0.3
+  clearGlowBright: 2.8
+  lockRingFrom: 30
+  lockRingTo: 190
+  lockRingLife: 0.28
+  lockRingBright: 2.6
+  lockShards: 8
+  lockSizeMin: 8
+  lockSizeMax: 18
+  shackle: {r: 1, g: 0.82, b: 0.29, a: 1}
+  shackleLife: 0.42
+  shackleWidth: 7
+  otherRingFrom: 120
+  otherRingTo: 40
+  otherRingLife: 0.3
+  otherRingBright: 2.6
+  lidColour: {r: 0.835, g: 0.549, b: 1, a: 1}
+  lidLife: 0.36
+  lidWidth: 5
+  defuseRingFrom: 180
+  defuseRingTo: 30
+  defuseRingLife: 0.26
+  defuseRingBright: 3
+  defuseLine: {r: 1, g: 0.48, b: 0.48, a: 1}
+  defuseLineLife: 0.36
+  defuseLineWidth: 5
+  defuseBadge: {r: 0.69, g: 0.094, b: 0.094, a: 1}
+  defuseShard: {r: 0.604, g: 0.627, b: 0.69, a: 1}
+  defuseShards: 6
+  defuseSizeMin: 8
+  defuseSizeMax: 14
+  defuseSpeed: 500
+  freeRingFrom: 40
+  freeRingTo: 190
+  freeRingLife: 0.3
+  freeRingBright: 2.6
+  freeGlowSize: 260
+  freeGlowLife: 0.25
+  freeGlowBright: 2.4
+  freeStep: 0.02
+  defaultRingFrom: 30
+  defaultRingTo: 150
+  defaultRingLife: 0.3
+  defaultRingBright: 2.5
+  boomGlowSize: 400
+  boomGlowLife: 0.3
+  boomGlowBright: 3
+  boomGlowDelay: 0.3
+  boomCoreSize: 150
+  boomCoreLife: 0.14
+  boomCoreBright: 4
+  boomFlare: 0.1
+  boomRun: 0.12
+  boomZig: 22
+  boomStreakWidth: 18
+  boomStreakLife: 0.2
+  boomRingFrom: 30
+  boomRingTo: 220
+  boomRingLife: 0.3
+  boomRingBright: 3
+  boomSparks: 14
+  boomSparkSpeed: 900
+  boomCardGlow: 0.8
+  boomFrameDark: {r: 0.18, g: 0.03, b: 0.03, a: 1}

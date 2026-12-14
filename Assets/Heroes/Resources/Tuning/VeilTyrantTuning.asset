@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70872b24be7d3b94b96a85590cbb6d20, type: 3}
+  m_Name: VeilTyrantTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.VeilTyrantTuning
+  artW: 440
+  artH: 660
+  figureOffset: {x: 0, y: 0}
+  figImage: {x: 1168, y: 1752}
+  figFeetRow: 1613
+  figEye: {x: 577, y: 385}
+  figHalo: {x: 582, y: 348}
+  figCrown: {x: 585, y: 144}
+  figHands: {x: 585, y: 640}
+  brkImage: {x: 1210, y: 1815}
+  brkFeetRow: 1606
+  brkEye: {x: 664, y: 686}
+  brkHalo: {x: 620, y: 460}
+  brkCrown: {x: 708, y: 240}
+  brkHands: {x: 590, y: 1000}
+  breakHold: 1.6
+  eyeDx: 10
+  eyeSize: {x: 30, y: 14}
+  thirdEyeAt: {x: 0, y: 15}
+  thirdEyeSize: {x: 30, y: 20}
+  coronaSize: 520
+  haloSize: 150
+  haloRimSize: 146
+  haloRimCalm: 0.35
+  haloRimIdle: 0.12
+  auraAlpha: 0.45
+  voidSize: 190
+  voidAlpha: 0.6
+  dustRadius: 110
+  lookScale: 0.25
+  orbRise: 8
+  bgTint: {r: 0.5, g: 0.42, b: 0.5, a: 1}
+  bgSize: {x: 1000, y: 700}
+  bgOffset: {x: 0, y: 65}
+  bgBottomRow: 1100
+  bgImageRows: 1536
+  cutinLife: 0.6
+  cutinHeight: 300
+  cutinWidth: 1080
+  cutinRise: 20
+  cutinEyeRow: 271
+  cutinImageRows: 1024
+  cutinOpen: 0.08
+  cutinClose: 0.12
+  cutinCropW: 0.92
+  cutinPanFrom: 0.08
+  cutinPanBy: 0.06
+  cutinEdge: 6
+  cutinEdgeAlpha: 0.9
+  cutinEdgeWhite: 0.3
+  cutinFlash: {r: 1, g: 0.9, b: 1, a: 1}
+  cutinFlashAlpha: 0.7
+  cutinFlashFade: 0.12

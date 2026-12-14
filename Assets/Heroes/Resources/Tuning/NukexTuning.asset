@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff4c41865e12c084ba4597ec8b8aefee, type: 3}
+  m_Name: NukexTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.NukexTuning
+  deep: {r: 0.16, g: 0.52, b: 1, a: 1}
+  crest: {r: 0.75, g: 0.95, b: 1, a: 1}
+  life: {r: 0.45, g: 1, b: 0.6, a: 1}
+  maw: {x: 0, y: 180}
+  swirlCount: 8
+  swirlMat: 3
+  spinBase: 200
+  spinGain: 500
+  squash: 0.55
+  radiusStart: 330
+  radiusClose: 170
+  toothSize: {x: 34, y: 54}
+  toothScaleMin: 0.7
+  toothScaleGain: 0.5
+  glowMat: 2.2
+  glowSize: 150
+  glowGain: 420
+  glowAlpha: 0.8
+  vignetteDim: 0.45
+  flareGlowSize: 230
+  flareGlowLife: 0.2
+  flareGlowIntensity: 3.5
+  flareGlowFade: 0.25
+  flareRingFrom: 30
+  flareRingTo: 120
+  flareRingLife: 0.22
+  flareRingIntensity: 3
+  aimJitterX: 50
+  aimJitterY: 40
+  toothWidth: 54
+  toothArc: 140
+  toothIntensity: 4
+  toothTrail: 8
+  thinLife: 0.27
+  thinWidth: 40
+  thinArc: 60
+  thinIntensity: 3
+  thinTrail: 6
+  glowCrestBase: 500
+  glowCrestGain: 500
+  glowCrestLife: 0.32
+  glowCrestIntensity: 4
+  glowCrestFade: 0.08
+  glowDeepBase: 800
+  glowDeepGain: 600
+  glowDeepLife: 0.45
+  glowDeepIntensity: 2.2
+  glowDeepFade: 0.1
+  waveOffset: {x: 0, y: -150}
+  waveFrom: 60
+  waveToBase: 420
+  waveToGain: 360
+  waveLife: 0.45
+  waveIntensity: 3
+  waveFade: 0.35
+  ringFrom: 40
+  ringToBase: 300
+  ringToGain: 240
+  ringLife: 0.32
+  ringIntensity: 3.5
+  curlMat: 3
+  curlLife: 0.32
+  curlOffset: {x: 0, y: 60}
+  curlSize: {x: 500, y: 220}
+  curlWidthBase: 500
+  curlWidthGain: 500
+  curlHeightBase: 200
+  curlHeightGain: 120
+  curlScaleMin: 0.6
+  curlScaleGain: 0.6
+  curlRise: 80
+  sprayCount: 20
+  sprayCountGain: 30
+  sprayLifeMin: 0.4
+  sprayLifeMax: 0.7
+  spraySpeedMin: 500
+  spraySpeedMaxBase: 1200
+  spraySpeedMaxGain: 500
+  spraySizeMin: 12
+  spraySizeMax: 26
+  sprayAngle: 90
+  sprayArc: 200
+  sprayGravity: 2200
+  sprayDrag: 0.04
+  sprayIntensity: 2.5
+  shardCount: 8
+  shardCountGain: 10
+  foamCount: 10
+  foamLifeMin: 0.3
+  foamLifeMax: 0.45
+  foamSpeedMin: 100
+  foamSpeedMax: 260
+  foamSizeMin: 14
+  foamSizeMax: 28
+  foamAngle: -90
+  foamArc: 50
+  foamRadius: 70
+  foamGravity: 1400
+  foamIntensity: 2
+  foamOffset: {x: 0, y: 160}
+  cardGlowSize: 260
+  cardGlowLife: 0.3
+  cardGlowIntensity: 2.8
+  cardGlowFade: 0.12
+  motesCount: 6
+  motesCountGain: 10
+  motesRadius: 60
+  motesGravity: -300
+  motesLifeMin: 0.35
+  motesLifeMax: 0.55
+  flashBase: 0.2
+  flashGain: 0.2

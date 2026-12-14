@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7360385b3666a034cac697056392858f, type: 3}
+  m_Name: ConvertTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ConvertTuning
+  leaf: {r: 0.4, g: 0.9, b: 0.4, a: 1}
+  sap: {r: 0.82, g: 1, b: 0.6, a: 1}
+  bark: {r: 0.2, g: 0.14, b: 0.08, a: 1}
+  dustAlpha: 0.4
+  vignetteDim: 0.35
+  bow: {x: -40, y: 220}
+  bowLength: 520
+  bowBase: 120
+  bowGain: 160
+  leafCount: 18
+  leafInward: 300
+  leafOrbit: 200
+  leafLifeMin: 0.4
+  leafLifeMax: 0.5
+  leafSizeMin: 16
+  leafSizeMax: 28
+  leafSpin: 300
+  srcOffset: {x: 0, y: 20}
+  srcGlowSize: 240
+  snapCount: 10
+  snapLifeMin: 0.3
+  snapLifeMax: 0.5
+  snapSpeedMin: 200
+  snapSpeedMax: 500
+  snapSizeMin: 14
+  snapSizeMax: 24
+  snapArc: 120
+  snapGravity: 600
+  snapSpin: 500
+  snapIntensity: 2
+  arrowWidth: 44
+  arrowArc: 40
+  markRingFrom: 40
+  markRingTo: 92
+  markGlowSize: 170
+  markStagger: 0.012
+  runnerDrop: 96
+  runnerStartX: 50
+  runnerEndX: 1030
+  runnerWidth: 26
+  impactGlowSize: 420
+  impactRingFrom: 30
+  impactRingTo: 280
+  hitLeafCount: 16
+  hitLeafLifeMin: 0.35
+  hitLeafLifeMax: 0.6
+  hitLeafSpeedMin: 300
+  hitLeafSpeedMax: 800
+  hitLeafSizeMin: 16
+  hitLeafSizeMax: 30
+  hitLeafGravity: 900
+  hitLeafSpin: 600
+  hitLeafIntensity: 2
+  sweepOffset: {x: 0, y: 100}
+  cellGlowSize: 240
+  cellRingFrom: 20
+  cellRingTo: 110
+  cellLeafCount: 7
+  cellLeafLifeMin: 0.3
+  cellLeafLifeMax: 0.5
+  cellLeafSpeedMin: 160
+  cellLeafSpeedMax: 380
+  cellLeafSizeMin: 14
+  cellLeafSizeMax: 24
+  cellLeafGravity: 500
+  cellLeafSpin: 600
+  cellLeafIntensity: 2
+  dustCount: 4
+  dustRadius: 80
+  dustSizeMin: 60
+  dustSizeMax: 100

@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fd5e45208a535a44a366eb35d20f988, type: 3}
+  m_Name: BurnTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BurnTuning
+  flint: {r: 1, g: 0.78, b: 0.42, a: 1}
+  ember: {r: 1, g: 0.42, b: 0.16, a: 1}
+  charColour: {r: 0.22, g: 0.07, b: 0.04, a: 1}
+  smokeAlpha: 0.55
+  vignetteDim: 0.55
+  tongueMix: 0.35
+  hand: {x: 150, y: 220}
+  sparkBase: 40
+  sparkGain: 260
+  sparkSpin: 90
+  glowBase: 120
+  glowGain: 340
+  glowAlpha: 0.8
+  fanCount: 10
+  fanCountStep: 4
+  fanAngle: -60
+  fanAngleStep: -20
+  fanArc: 80
+  fanSpeedMin: 400
+  fanSpeedMax: 1100
+  fanGravity: 1400
+  fanLifeMin: 0.25
+  fanLifeMax: 0.45
+  strikeGlow: 220
+  strikeGlowStep: 60
+  fromOffset: {x: 0, y: 20}
+  fromGlowSize: 260
+  skipSparkCount: 10
+  skipSparkAngle: 80
+  skipSparkArc: 50
+  skipSparkSpeedMax: 900
+  skipSparkGravity: 1200
+  skipSparkLifeMax: 0.4
+  landOffset: {x: -40, y: -30}
+  boltWidth: 70
+  boltArc: -160
+  crackleCount: 3
+  crackleRadius: 10
+  crackleLifeMin: 0.2
+  crackleLifeMax: 0.35
+  crackleGravity: -60
+  impactGlowSize: 620
+  impactRingFrom: 40
+  impactRingTo: 380
+  burstCount: 28
+  burstSpeedMax: 1300
+  pinOffset: {x: 0, y: -20}
+  sigilGlowStart: 200
+  sigilGlowSize: 260
+  sigilGlowAlpha: 0.9
+  sigilStarSize: 150
+  sigilStarAngle: 45
+  sigilStarSpin: 20
+  sigilRingFrom: 30
+  sigilRingTo: 120
+  notchRadius: 105
+  notchAngle: 45
+  notchAngleStep: 90
+  notchStart: {x: 30, y: 60}
+  notchSize: {x: 34, y: 70}
+  tongueRate: 40
+  tongueDuration: 0.32
+  tongueLifeMin: 0.25
+  tongueLifeMax: 0.4
+  tongueSpeedMin: 160
+  tongueSpeedMax: 320
+  tongueAngle: 90
+  tongueArc: 30
+  tongueRadius: 170
+  tongueSizeMin: 40
+  tongueSizeMax: 80
+  tongueGravity: -300
+  tongueIntensity: 2.5
+  tongueOffset: {x: 0, y: -120}
+  riseCount: 26
+  riseRadius: 180
+  riseGravity: -280
+  smokeCount: 6
+  smokeRadius: 120
+  smokeGravity: -240
+  smokeOffset: {x: 0, y: 80}

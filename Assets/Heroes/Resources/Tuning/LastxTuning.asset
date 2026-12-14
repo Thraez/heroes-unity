@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd626a8823aa2ca408c0e14adc7b6c1c, type: 3}
+  m_Name: LastxTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.LastxTuning
+  lilac: {r: 0.86, g: 0.74, b: 1, a: 1}
+  plum: {r: 0.06, g: 0.02, b: 0.09, a: 1}
+  steel: {r: 0.95, g: 0.93, b: 1, a: 1}
+  chipColour: {r: 0.18, g: 0.1, b: 0.26, a: 1}
+  cutAngle: -24
+  blade: {x: 120, y: 120}
+  darkMax: 0.7
+  vignetteMix: 0.7
+  dimScale: 1.3
+  sigilStart: 120
+  sigilIntensity: 2
+  sigilSize: 110
+  sigilPulse: 20
+  sigilPulseSpeed: 6
+  sigilAlpha: 0.6
+  glintIntensity: 3.5
+  glintTilt: 35
+  glintLengthMin: 160
+  glintLengthGain: 340
+  glintThickMin: 14
+  glintThickGain: 10
+  moteCount: 12
+  moteCountGain: 16
+  moteInward: 260
+  moteOrbit: 0
+  moteLifeMin: 0.3
+  moteLifeMax: 0.4
+  moteSizeMin: 6
+  moteSizeMax: 12
+  hairIntensity: 3
+  hairThick: 3
+  hairLengthMin: 80
+  hairLength: 420
+  hairLengthGain: 400
+  hairAlpha: 0.9
+  wideMin: 360
+  wideGain: 900
+  tallMin: 60
+  tallGain: 300
+  crescentIntensity: 3.5
+  crescentLife: 0.3
+  crescentSlide: -120
+  coreThick: 6
+  coreThickGain: 10
+  coreIntensity: 4.5
+  coreLife: 0.14
+  coreLengthScale: 1.1
+  punchMin: 1
+  punchGain: 0.6
+  glowSize: 500
+  glowSizeGain: 500
+  glowLife: 0.3
+  glowIntensity: 3
+  sparkCount: 16
+  sparkCountGain: 24
+  sparkArc: 40
+  sparkSpeedMax: 1600
+  sparkGravity: 400
+  chipCount: 6
+  chipCountGain: 10
+  seamIntensity: 3
+  seamLength: 300
+  seamLengthGain: 260
+  seamThick: 10
+  seamThickGain: 18
+  chipOffset: {x: 0, y: -230}
+  chipSize: 40
+  chipLife: 0.6
+  chipRise: 60
+  chipPop: 1.3
+  chipDelay: 0.12
+  flashAlpha: 0.15
+  flashGain: 0.2

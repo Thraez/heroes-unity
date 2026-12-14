@@ -1,0 +1,266 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e65728563178b544a5516150878c81b, type: 3}
+  m_Name: RareKitTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.RareKitTuning
+  heroes:
+  - slug: vessa-coalheart
+    hot: {r: 1, g: 0.93, b: 0.8, a: 1}
+    mid: {r: 1, g: 0.42, b: 0.1, a: 1}
+    alt: {r: 1, g: 0.62, b: 0.2, a: 1}
+    idleRate: 1.5
+  - slug: mirel-tidecall
+    hot: {r: 0.85, g: 0.97, b: 1, a: 1}
+    mid: {r: 0.25, g: 0.65, b: 1, a: 1}
+    alt: {r: 0.5, g: 0.85, b: 1, a: 1}
+    idleRate: 1.6
+  - slug: thorne-mossback
+    hot: {r: 0.75, g: 1, b: 0.55, a: 1}
+    mid: {r: 0.35, g: 0.75, b: 0.28, a: 1}
+    alt: {r: 0.45, g: 0.3, b: 0.16, a: 1}
+    idleRate: 0.67
+  - slug: sola-brightstep
+    hot: {r: 1, g: 0.98, b: 0.85, a: 1}
+    mid: {r: 1, g: 0.8, b: 0.25, a: 1}
+    alt: {r: 1, g: 0.9, b: 0.5, a: 1}
+    idleRate: 1.5
+  - slug: wren-gloamweaver
+    hot: {r: 0.82, g: 0.62, b: 1, a: 1}
+    mid: {r: 0.55, g: 0.28, b: 0.95, a: 1}
+    alt: {r: 0.12, g: 0.05, b: 0.22, a: 1}
+    idleRate: 1.2
+  cardHalf: {x: 90, y: 205}
+  readyBoost: 3
+  readyBits: 3
+  reducedScale: 0.5
+  hitScale: {x: 0.6, y: 1, z: 1.5}
+  glowSize: {x: 400, y: 560}
+  glowBright: 2
+  glowMix: 0.25
+  glowFade: 4
+  pulseFade: 2
+  glowBase: 0.8
+  glowSwing: 0.2
+  glowSpeed: 3.2
+  glowStill: 0.85
+  glowAlpha: 0.34
+  glowPulseAlpha: 0.3
+  baseSize: {x: 240, y: 110}
+  baseLift: 10
+  baseBright: 2
+  baseSpeed: 1.6
+  baseAlphaLow: 0.1
+  baseAlphaSwing: 0.1
+  rippleEvery: 2.5
+  rippleLift: 14
+  rippleFrom: 24
+  rippleTo: 100
+  rippleLife: 0.9
+  rippleBright: 1.6
+  rippleAlpha: 0.28
+  emberInset: 14
+  emberLift: 12
+  emberSize: {x: 7, y: 13}
+  emberRise: {x: 130, y: 210}
+  emberLife: {x: 1.1, y: 1.7}
+  emberSway: {x: 8, y: 20}
+  emberBright: 2.5
+  emberShrink: 0.6
+  emberBump: 0.12
+  tideInset: 20
+  tideLift: {x: 10, y: 60}
+  tideSize: {x: 10, y: 20}
+  tideRise: {x: 110, y: 190}
+  tideLife: {x: 2, y: 2.8}
+  tideWobble: {x: 8, y: 16}
+  tideBright: 1.6
+  tideAlpha: 0.7
+  tideMix: 0.5
+  tideBump: 0.15
+  groveEdge: 30
+  groveSize: {x: 22, y: 32}
+  groveLife: {x: 2.2, y: 3}
+  groveSway: {x: 24, y: 42}
+  groveSpin: {x: -140, y: 140}
+  groveMix: {x: 0, y: 0.5}
+  groveTilt: 25
+  groveAlpha: 0.85
+  groveBump: 0.1
+  sunInsetX: 10
+  sunInsetY: 20
+  sunSize: {x: 30, y: 54}
+  sunLife: {x: 0.35, y: 0.55}
+  sunRot: {x: 0, y: 90}
+  sunBright: 3.5
+  sunFrom: 0.3
+  sunGrow: 0.7
+  sunSpin: 40
+  sunMix: 0.6
+  sunBump: 0.35
+  duskOut: 6
+  duskEdge: 30
+  duskSize: {x: 10, y: 20}
+  duskDrift: {x: 130, y: 220}
+  duskLife: {x: 2.4, y: 3.4}
+  duskBob: {x: 8, y: 18}
+  duskBright: 2.2
+  duskAlpha: 0.8
+  duskMix: 0.4
+  duskBump: 0.2
+  emberCastMix: 0.35
+  emberCastSize: 480
+  emberCastAdd: 120
+  emberCastLife: 0.36
+  emberCastBright: 3.6
+  emberCastCount: 24
+  emberCastAngle: 90
+  emberCastArc: 80
+  emberCastGravity: 100
+  emberCastRadius: 70
+  emberCastNoise: 20
+  emberCastDrop: 60
+  emberCastSpeed: {x: 260, y: 640}
+  emberCastLifeSpan: {x: 0.4, y: 0.75}
+  emberCastBit: {x: 8, y: 16}
+  tideCastCount: 22
+  tideCastArc: 150
+  tideCastDrop: 90
+  tideCastSpeed: {x: 450, y: 900}
+  tideRingFrom: 30
+  tideRingSize: 210
+  tideRingAdd: 40
+  tideRingLife: 0.38
+  tideRingBright: 3
+  tideGlowSize: 300
+  tideGlowAdd: 100
+  tideGlowLife: 0.25
+  tideGlowBright: 2.5
+  groveCastCount: 14
+  groveCastBright: 1.2
+  groveCastInward: 230
+  groveCastOrbit: 320
+  groveCastLife: {x: 0.34, y: 0.4}
+  groveCastBit: {x: 20, y: 32}
+  groveRingMix: 0.35
+  groveRingFrom: 40
+  groveRingSize: 190
+  groveRingAdd: 30
+  groveRingLife: 0.38
+  groveRingBright: 2.2
+  sunStarStart: 60
+  sunStarBright: 4
+  sunStarLife: 0.3
+  sunStarFrom: 80
+  sunStarSize: 520
+  sunStarAdd: 100
+  sunStarTurn: 25
+  sunRays: 10
+  sunRaysReduced: 6
+  sunRayOffset: 9
+  sunRayBright: 3
+  sunRayLife: 0.3
+  sunRayBase: {x: 10, y: 14}
+  sunRayLen: {x: 150, y: 240}
+  sunRayFrom: {x: 30, y: 90}
+  sunRayKeep: 0.5
+  sunRayWidth: 16
+  sunRayWidthMin: 4
+  sunRingFrom: 40
+  sunRingSize: 210
+  sunRingAdd: 30
+  sunRingLife: 0.36
+  sunRingBright: 3
+  duskDiscFrom: 20
+  duskDiscSize: 40
+  duskDiscLife: 0.38
+  duskDiscAlpha: 0.9
+  duskRadius: 150
+  duskRadiusAdd: 40
+  duskRingFrom: 24
+  duskRingExtra: 14
+  duskRingLife: 0.38
+  duskRingBright: 3.4
+  duskGlowScale: 2.6
+  duskGlowLife: 0.3
+  duskGlowBright: 3
+  dropLife: {x: 0.3, y: 0.55}
+  dropSpeed: {x: 350, y: 800}
+  dropSize: {x: 8, y: 16}
+  dropGravity: 1900
+  dropRadius: 14
+  dropBright: 2.5
+  dropAngle: 90
+  dropArc: 140
+  hitAt: {x: 0, y: -20}
+  emberHitCount: 6
+  emberHitAngleA: 10
+  emberHitAngleB: 170
+  emberHitArc: 40
+  emberHitGravity: 1400
+  emberHitSpeed: {x: 350, y: 900}
+  emberHitLife: {x: 0.2, y: 0.4}
+  emberBitCount: 6
+  emberBitLife: {x: 0.35, y: 0.6}
+  emberBitSpeed: {x: 80, y: 240}
+  emberBitSize: {x: 8, y: 14}
+  tideHitCount: 12
+  tideHitAngle: 90
+  tideHitArc: 220
+  tideHitSpeed: {x: 250, y: 600}
+  tideHitRingFrom: 16
+  tideHitRingSize: 100
+  tideHitRingAdd: 20
+  tideHitRingLife: 0.34
+  tideHitRingBright: 2.6
+  tideHitRingAlpha: 0.6
+  groveChips: 7
+  groveChipMix: 0.6
+  groveChipAngle: 90
+  groveChipArc: 220
+  groveChipGravity: 1800
+  groveChipSize: {x: 9, y: 20}
+  groveChipSpeed: {x: 250, y: 640}
+  groveChipLife: {x: 0.3, y: 0.55}
+  groveLeaves: 4
+  groveLeafSize: {x: 16, y: 26}
+  groveLeafSpeed: {x: 150, y: 420}
+  groveLeafLife: {x: 0.4, y: 0.6}
+  groveLeafGravity: 500
+  groveLeafArc: 250
+  groveLeafAngle: 90
+  groveLeafSpin: 360
+  sunHitCount: 12
+  sunHitAngle: 90
+  sunHitArc: 300
+  sunHitGravity: 700
+  sunHitSpeed: {x: 350, y: 950}
+  sunHitLife: {x: 0.2, y: 0.4}
+  sunHitGlowMix: 0.35
+  sunHitGlowSize: 300
+  sunHitGlowAdd: 60
+  sunHitGlowLife: 0.14
+  sunHitGlowBright: 4
+  duskSmokeAdd: {r: 0.12, g: 0.04, b: 0.22, a: 0}
+  duskSmokeAlpha: 0.85
+  duskHitCount: 4
+  duskHitLife: {x: 0.35, y: 0.6}
+  duskHitSize: {x: 60, y: 110}
+  duskHitSpeed: {x: 120, y: 300}
+  duskHitGravity: -40
+  duskHitGrow: 1.4
+  duskHitAngle: 90
+  duskHitArc: 220
+  duskHitRadius: 20
+  duskHitGlowSize: 220
+  duskHitGlowAdd: 40
+  duskHitGlowLife: 0.2
+  duskHitGlowBright: 2.5

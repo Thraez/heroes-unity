@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1485a296c8797104998e0f5ce2ff5d52, type: 3}
+  m_Name: SelfShieldTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.SelfShieldTuning
+  sun: {r: 1, g: 0.78, b: 0.3, a: 1}
+  sunWhite: {r: 1, g: 0.95, b: 0.78, a: 1}
+  sand: {r: 0.72, g: 0.58, b: 0.38, a: 1}
+  sandDark: {r: 0.46, g: 0.35, b: 0.2, a: 1}
+  brass: {r: 0.85, g: 0.62, b: 0.3, a: 1}
+  goldFill: {r: 0.29, g: 0.2, b: 0.06, a: 1}
+  hazeMat: 1.8
+  hazeSize: {x: 320, y: 520}
+  hazeScaleBase: 0.5
+  hazeScaleGain: 0.5
+  hazeFlicker: 0.06
+  hazeAlpha: 0.8
+  pillarLeft: {x: -100, y: -40}
+  pillarRight: {x: 100, y: -40}
+  pillarSize: {x: 54, y: 330}
+  pillarFall: 700
+  slabLand: {x: 0, y: 10}
+  slabSize: {x: 200, y: 300}
+  slabFall: 900
+  releaseGlowSize: 300
+  releaseGlowLife: 0.2
+  releaseGlowIntensity: 3
+  shadowWidth: 1.6
+  shadowHeight: 60
+  shadowAlpha: 0.45
+  faceScale: 0.84
+  faceDrop: 4
+  squashAmount: 0.08
+  sunMat: 2.6
+  sunOffset: {x: 0, y: 20}
+  sunScale: 0.75
+  crackMat: 3
+  crack1Pos: {x: -30, y: -50}
+  crack1Size: {x: 110, y: 14}
+  crack1Angle: 115
+  crack2Pos: {x: 35, y: -10}
+  crack2Size: {x: 90, y: 12}
+  crack2Angle: -60
+  litBase: 0.35
+  litGain: 0.65
+  crackBase: 0.5
+  crackGain: 0.5
+  gritCount: 18
+  gritInward: 220
+  gritOrbit: 90
+  gritSizeMin: 6
+  gritSizeMax: 12
+  gritLifeMin: 0.4
+  gritLifeMax: 0.5
+  gritIntensity: 2
+  thudLeft: {x: -100, y: -205}
+  thudRight: {x: 100, y: -205}
+  thudBig: {x: 0, y: -200}
+  dustColour: {r: 0.55, g: 0.44, b: 0.28, a: 1}
+  dustAlphaSmall: 0.5
+  dustAlphaBig: 0.7
+  dustCountSmall: 4
+  dustCountBig: 10
+  dustRadiusSmall: 40
+  dustRadiusBig: 120
+  dustSizeMinSmall: 50
+  dustSizeMinBig: 80
+  dustSizeMaxSmall: 80
+  dustSizeMaxBig: 150
+  dustLifeMin: 0.35
+  dustLifeMaxSmall: 0.45
+  dustLifeMaxBig: 0.6
+  dustGravity: -60
+  dustAngle: 90
+  dustArc: 160
+  dustSpeedMinSmall: 80
+  dustSpeedMinBig: 150
+  dustSpeedMaxSmall: 200
+  dustSpeedMaxBig: 420
+  chipCountSmall: 5
+  chipCountBig: 12
+  chipAngle: 90
+  chipArc: 140
+  chipSizeMin: 8
+  chipSizeMax: 18
+  chipSpeedMaxSmall: 500
+  chipSpeedMaxBig: 800
+  bossGlowSize: 520
+  bossGlowLife: 0.3
+  bossGlowIntensity: 3
+  bossRingFrom: 50
+  bossRingTo: 420
+  bossRingLife: 0.35
+  bossRingIntensity: 3
+  bossChips: 10
+  groundRingOffset: {x: 0, y: -205}
+  groundRingFrom: 60
+  groundRingTo: 420
+  groundRingLife: 0.4
+  groundRingIntensity: 2.8
+  groundRingFade: 0.25
+  slamRingFrom: 60
+  slamRingTo: 260
+  slamRingLife: 0.3
+  slamRingIntensity: 3
+  slamGlowSize: 520
+  slamGlowLife: 0.3
+  slamGlowIntensity: 3.2
+  slamGlowFade: 0.1
+  rayCount: 9
+  raySpacing: 22
+  rayJitter: 6
+  rayLenMin: 260
+  rayLenMax: 420
+  rayOffset: {x: 0, y: 20}
+  rayWidth: 34
+  rayMat: 2.8
+  rayLife: 0.38
+  rayThin: 0.6
+  sparkCount: 16
+  sparkAngle: 90
+  sparkArc: 140
+  sparkSpeedMax: 1000
+  cardGlow: 0.6
+  frameLife: 0.45
+  frameIntensity: 1.5
+  frameThick: 4

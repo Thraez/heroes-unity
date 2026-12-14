@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6519f82a65f32ef4f9727a0429d41f08, type: 3}
+  m_Name: StashTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.StashTuning
+  ink: {r: 0.14, g: 0.06, b: 0.2, a: 1}
+  gleam: {r: 0.9, g: 0.82, b: 1, a: 1}
+  dusk: {r: 0.7, g: 0.48, b: 1, a: 1}
+  vignetteDim: 0.25
+  fleckInk: {r: 0.3, g: 0.15, b: 0.4, a: 1}
+  hand: {x: 120, y: 160}
+  glintIntensity: 4
+  glintSpin: 200
+  glintSize: 200
+  curlAlpha: 0.8
+  curlCount: 8
+  curlInward: 220
+  curlOrbit: 240
+  curlLifeMin: 0.4
+  curlLifeMax: 0.5
+  curlSizeMin: 50
+  curlSizeMax: 90
+  curlSizeGrow: 0.6
+  moteCount: 12
+  moteInward: 200
+  moteOrbit: 240
+  moteLifeMin: 0.4
+  moteLifeMax: 0.5
+  moteSizeMin: 6
+  moteSizeMax: 12
+  fromOffset: {x: 0, y: 20}
+  hitOffset: {x: 30, y: -20}
+  ringR0: 20
+  ringR1: 110
+  ringLife: 0.18
+  ringIntensity: 2.6
+  quillLife: 0.27
+  quillWidth: 40
+  quillIntensity: 4
+  hitGlowSize: 320
+  hitGlowLife: 0.2
+  hitGlowIntensity: 3.5
+  hitGlowPeak: 0.08
+  hitRingR0: 24
+  hitRingR1: 200
+  hitRingLife: 0.25
+  hitRingIntensity: 3
+  fleckCount: 12
+  fleckLifeMin: 0.3
+  fleckLifeMax: 0.5
+  fleckSpeedMin: 300
+  fleckSpeedMax: 700
+  fleckSizeMin: 10
+  fleckSizeMax: 20
+  fleckGravity: 1200
+  fleckIntensity: 1
+  cardOffset: {x: 0, y: -60}
+  cellRingR0: 30
+  cellRingR1: 110
+  cellRingLife: 0.2
+  cellRingIntensity: 3
+  cellGlintCount: 4
+  liftHeight: 70
+  arcPeak: 260
+  ghostIntensity: 2.4
+  ghostSize: 190
+  ghostAlpha: 0.8
+  gemMat: 1.2
+  gemSpin: 540
+  gemSizeStart: 130
+  gemSizeEnd: 80
+  gemPop: 0.2
+  trailSteps: 6
+  trailGlintCount: 2
+  catchGlowSize: 300
+  catchGlowLife: 0.22
+  catchGlowIntensity: 3.5
+  catchRingR0: 120
+  catchRingR1: 30
+  catchRingLife: 0.18
+  catchRingIntensity: 3
+  catchGlintCount: 6
+  cardGlow: 0.5
+  wordOffset: {x: 0, y: 120}
+  wordSize: 40
+  wordLife: 0.5
+  wordRise: 50
+  wordPop: 1.4
+  refillGlowSize: 200
+  refillGlowLife: 0.2
+  refillGlowIntensity: 2.6
