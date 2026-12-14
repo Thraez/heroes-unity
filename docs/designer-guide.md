@@ -20,7 +20,7 @@ Select an asset in `Assets/Heroes/Data/Heroes`. Hover any field for help.
 - Health, attack (`atk`), bar size (`need`), rarity (which sets the team cost), accent colour, idle bob and breathing.
 - **Ability**: its text, power, hit, heal. The text may use `#hit` and `#pow`, which the game fills with the numbers.
 - Never rename `heroName`. It is how the asset finds its rules entry. An asset whose name matches nothing is ignored.
-- **Heroes > Data > Reset to code defaults** puts every asset back to the HTML game's values.
+- **Heroes > Data > Reset to code defaults** puts every hero, boss and settings asset back to the HTML game's values.
 
 ## Bosses
 
@@ -56,8 +56,8 @@ The dropdowns read the live lists from the rules, so if this table and the dropd
 
 `Assets/Heroes/Resources/RulesTuning` holds the text and numbers that are not hero or boss fields: boost names and text,
 spell shapes, wants text, rarity names and costs, team-up numbers and the health points where boosts are offered. Entries are
-matched by `key`; do not change a key. **Heroes > Data > Reset to code defaults** restores it. A normal build keeps an
-existing asset, so new code entries only arrive after a reset.
+matched by `key`; do not change a key. **Heroes > Data > Reset to code defaults** restores it. **Build assets from code
+defaults** keeps an existing asset, so new code entries only arrive after a reset.
 
 ## Locked values
 
@@ -65,9 +65,9 @@ These come from the rules code and have no field, on purpose. The parity tests r
 of them changes, because the Unity game would then no longer play like the HTML game:
 
 team budget 12, run of three, mega every 4 moves, break fraction and break moves, revive need, piece fuse and piece max,
-shell hits, gem colours (5), contract limit (2), score base, and the base cutscene length and hit time. Changing one needs the HTML game
-changed first and the recordings redone. Heroes and bosses numbers, texts and the rules tuning above are fine to edit: the
-parity tests also run with the tuning applied and must stay green.
+shell hits, gem colours (5), contract limit (2), score base, and the base cutscene length and hit time. Changing one needs
+the HTML game changed first and the recordings redone. Heroes and bosses numbers, texts and the rules tuning above are
+fine to edit: the parity tests also run with the tuning applied and must stay green.
 
 ## Settings
 
@@ -82,11 +82,67 @@ player settings** wipes them on this PC.
 ## Colours
 
 - `Resources/HeroesPalette`: gem core, glow and shadow colours, rarity colours, and per-boss colours.
-- `Resources/UiTheme`: menu and HUD colours and timings, such as the delay before results open.
-- A boss asset's body, accent, core and rim win over the palette entry for that boss.
+- `Resources/UiTheme`: menu colours, font sizes, spacing, button and panel sizes, the pause button, and the delay before
+  results open.
+- A boss asset's body, accent and core win over the palette entry for that boss.
 
 Both assets are made by **Heroes > Data > Create colour assets** (also part of Build assets) and are never overwritten.
 Run **Build assets from code defaults** once after pulling new code, then Validate catalog.
+
+## Layout and timing
+
+Every position, size, timing, colour and count you see in a fight now lives in an asset in
+`Assets/Heroes/Resources/Tuning/`, one per source file. Select one, change a field, and look. Hover a field for what it
+changes and its unit. Positions are canvas pixels of the 1080 x 2400 design, measured from the bottom left, unless the
+tooltip says otherwise.
+
+| Asset | What it holds | Where you see it |
+|---|---|---|
+| `HeroesGameTuning` | Screen layout: boss panel, board backing, hero card places and sizes, message box, boost offer, end panel | The fight screen |
+| `HeroesGameHudTuning` | Break meter, boost tick, caption pill and tags, cast note, next-attack line, strip row, rush border, next-gem preview, ice and piece overlays, hero card marks and states | The fight HUD |
+| `UiKitTuning` | Button tints, backdrop dim, scroll feel, stepper and choice row widths | Every menu |
+| `UiTheme` (in `Resources/`, not `Tuning/`) | Menu colours, font sizes, spacing, corners, modal and button sizes, pause button, results delay | Every menu |
+| `BoardLookTuning` | Match, cascade, chain streak, blast and prism looks, board clear, spell shape traces, frost crystal | Board effects |
+| `BoardLookGemsTuning` | Painted gem shading, seams, highlights, blast mark, prism pip and sparkle, ice colours | The gems themselves |
+| `BoardFxTuning` | Gem motion, new gems, pop ghosts, fusion, shuffle and thaw, boss pieces (flight, dent, crack, clear, defuse), spike boom | Board motion and boss pieces |
+| `DamageNumbersTuning` | Boss hit numbers big and small, multiplier chip, running total, card hits, heals, chain counter, stamps | Floating numbers |
+| `HeroesFxTuning` | Card hits, boss hit orb, frost, card rings, hero down, ban lifted, rush band, next boss, loss drain, piece placement | General fight effects |
+| `RareKitTuning` | Per Rare hero colours, ready glow, idle motes, cast and hit looks | Rare hero cards |
+| `CutsceneTuning` | Dim, letterbox, speed lines, portrait band, name card, boss bar in the letterbox, stamps, camera | Every cutscene |
+| `CutinBeatTuning` | The eyes close-up band, focus lines, frame, motes, eye glints | The opening beat of a painted cutscene |
+| `KindsBKitTuning` | Shared plus glyph, pillar and card frame | Support cutscenes |
+| `BossStageTuning` | Beat tails after a boss hit, target marker, kind chip, aim line | Boss attacks |
+| `ColossusTuning`, `RimeWardenTuning`, `VeilTyrantTuning`, `CinderSwarmTuning` | Painted figure size and placement, landmarks, glows, backdrop tint and crop, cutin band, break pose timing | That boss's fight view |
+
+One asset per ability cutscene, named after the ability file:
+
+| Asset | Hero | Asset | Hero |
+|---|---|---|---|
+| `BanTuning` | Wren Gloamweaver | `NukeTuning` | Vessa Coalheart |
+| `BurnTuning` | Pyra Flint | `NukexTuning` | Oska Deepfang |
+| `ConvertTuning` | Lio Briarshot | `RallyTuning` | Moss Tender |
+| `ForgeTuning` | Garro Sunhammer | `ReviveTuning` | Brann Ashward |
+| `FrenzyTuning` | Sola Brightstep | `SelfShieldTuning` | Orrin Stonevow |
+| `HealXTuning` | Mirel Tidecall | `ShieldTuning` | Thorne Mossback |
+| `HexTuning` | Vey Duskling | `SiphonTuning` | Pell Shoreling |
+| `LastxTuning` | Ione Duskward | `StashTuning` | Quill Marrow |
+| | | `StunTuning` | Dawn Kestrel |
+
+**When a change shows.** Most effect values apply the next time the effect plays. Layout is built when a fight starts, so
+restart the fight. Gems are painted once per Play, so gem looks need the next Play. Edits made during Play stay, because
+you are editing the asset on disk.
+
+**Reset.** Right click a tuning asset's Inspector header, or use its gear menu, and pick **Reset to code defaults**. It asks
+first, and Undo brings your values back. **Heroes > Data > Reset to code defaults** does not touch tuning assets.
+`UiTheme` has no such item; Unity's own **Reset** in its gear menu puts the code values back.
+
+**The asset beats the code.** Once an asset exists on disk, the game reads it, and the default written in the code no
+longer reaches that value. If a programmer changes a default in code, you only see it after resetting that asset. A
+missing asset is made from the code defaults by **Heroes > Data > Create tuning assets** or **Build assets from code
+defaults**; neither overwrites an asset that exists.
+
+What stays in code on purpose: the shapes of code-drawn bodies, anchors, maths constants, the menu screens' own layout
+beyond `UiTheme` and `UiKitTuning`, the effect kit in `VFX/` (its feel is in `FxFeel`), and every rules number.
 
 ## Art
 
@@ -100,12 +156,32 @@ Run **Build assets from code defaults** once after pulling new code, then Valida
 
 **Library inspector.** Select `Resources/HeroArtLibrary`. Every hero and boss is listed with its slot count; empty slots show
 a red "empty". Use "Show only empty slots" to find gaps, "Add entry" for a hero with no art yet, or drag a sprite straight
-into a slot. **Heroes > Setup > Rebuild Art Library** re-scans the art folders and keeps sprites you set by hand.
-**Import Art (one-off copy from lane-game-vfx)** is the first-time import only.
+into a slot. **Heroes > Setup > Rebuild Art Library (merge, keeps hand-set sprites)** re-scans the art folders and keeps
+sprites you set by hand. **Import Art (one-off copy from lane-game-vfx)** is the first-time import only.
 
-Painted boss views (Colossus, Rime Warden, Veil Tyrant, Cinder Swarm) use `figure`, `break`, `bg`, `cutin` and `fx`. A boss
-with no figure falls back to the code-drawn body. Where the eyes, feet and halo sit on a new painting is set in that
-boss's view file, so new boss art needs a programmer to place its landmarks.
+**Boss paintings.** The four painted boss views (Colossus, Rime Warden, Veil Tyrant, Cinder Swarm) use `figure`, `break`,
+`bg` and `cutin`. A boss with no figure falls back to the code-drawn body. Where the eyes, feet, halo and core sit on a
+painting is in that boss's tuning asset, so new art for one of these four needs no programmer: drop it in the inbox, then
+move the landmarks until the glows sit on the painting. Mind the units, they differ per boss:
+
+- `ColossusTuning`, `RimeWardenTuning`, `CinderSwarmTuning`: u from the left and v from the bottom, 0 to 1.
+- `VeilTyrantTuning`: pixels of the source image, counted from the top left.
+
+A fifth boss still needs a programmer, since each boss has its own view code.
+
+**Art for a hero.** 11 of 17 heroes still show an initial instead of a bust. The prompts are in
+`docs/hero-art-chatgpt-messages.md`, with the full steps under "Art session steps":
+
+1. One ChatGPT chat per hero. Send message 1 for that hero and get three or four variants.
+2. Save each into `C:\Users\pvpro\Documents\heroes-art-raw\<slug>\` as `<slug>-v1.png`, `<slug>-v2.png` and so on.
+3. Make a contact sheet with `heroes-art-raw/_tools/sheet.py` and pick one per hero. Check it still reads at card size.
+4. Write the picks into a JSON file (slug, slot, source path) and run `python Tools/hero-art/copy_picks.py <picks.json>
+   --dry-run`, then again without `--dry-run`. It checks shape and transparency and copies the passing files into
+   `Art/Inbox/` with the right names.
+5. Back in Unity the inbox routes them. Run **Process Art Inbox** if Unity was already open.
+
+A hero with only a bust keeps the code-drawn cutscene. The other slots (splash, cutin, char, fx, bg, figure) follow the
+same steps with messages 2 to 7.
 
 ## Effect feel
 
@@ -117,9 +193,11 @@ boss's view file, so new boss art needs a programmer to place its landmarks.
 
 ## Try things in a fight
 
-The Lab panel has Cutscene preview buttons for each ability kind, **Play every cutscene**, **Preview
-finisher** and boss attack previews (strike, sweep, open, piece). They only work in a running fight: open the Lab from the
-pause menu, not from boss select.
+The Lab panel (**Lab and advanced**, on boss select, in Settings and from the pause menu) ends with preview buttons:
+Cutscene preview for each ability kind, **Play every cutscene**, **Preview finisher**, and boss attack previews (strike,
+sweep, open, piece). Mid-fight they play on the running fight. From boss select a quiet stand-in fight starts behind the
+panel with the default boss and team; nothing saved is touched. When the preview ends, or you press pause, you are back
+on boss select with the Lab open. Closing the Lab ends the stand-in fight.
 
 ## After any data change
 
@@ -127,3 +205,12 @@ pause menu, not from boss select.
 2. Play a fight, or use the Fight Launcher.
 3. Run the EditMode tests (Window > General > Test Runner). The parity tests must pass. If they fail, the change reached
    the rules in a way the HTML game would not play.
+
+## When something looks wrong
+
+- **A new default does nothing.** A saved player choice hides it. **Heroes > Settings > Clear saved player settings**.
+- **A code change does nothing.** The tuning asset on disk wins. Use **Reset to code defaults** on that asset.
+- **A hero or boss acts oddly, or a word shows red.** Run **Heroes > Data > Validate catalog** and fix what it lists.
+- **The parity tests fail.** A data or tuning change reached the rules. Undo it, or put the asset back with **Heroes > Data
+  > Reset to code defaults**.
+- **A glow sits off a boss painting.** Move the landmarks in that boss's tuning asset (see Boss paintings above).
