@@ -42,6 +42,52 @@ namespace Heroes.Editor
             return made;
         }
 
+        /// <summary>
+        /// Puts every asset in Resources/Tuning back to the code defaults of its class (the values of a fresh instance), keeping
+        /// the asset file and its GUID. Logs one line per asset. Batchmode: -executeMethod Heroes.Editor.TuningMenu.ResetAllToCodeDefaults
+        /// </summary>
+        public static void ResetAllToCodeDefaults() { ResetToCodeDefaults(); }
+
+        /// <summary>Same reset for the named tuning classes only (for example "NukeTuning"). With no names it resets every asset.</summary>
+        public static void ResetToCodeDefaults(params string[] classNames)
+        {
+            if (!AssetDatabase.IsValidFolder(Dir)) { Debug.Log("Tuning reset: no " + Dir + " folder, nothing to reset"); return; }
+            var wanted = classNames != null && classNames.Length > 0 ? new HashSet<string>(classNames) : null;
+            var seen = new HashSet<string>();
+            int n = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:TuningAsset", new[] { Dir }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var asset = AssetDatabase.LoadAssetAtPath<TuningAsset>(path);
+                if (asset == null) continue;
+                var type = asset.GetType();
+                if (wanted != null && !wanted.Contains(type.Name)) continue;
+                seen.Add(type.Name);
+                var fresh = ScriptableObject.CreateInstance(type);
+                try
+                {
+                    string name = asset.name;
+                    EditorUtility.CopySerialized(fresh, asset);
+                    asset.name = name;   // CopySerialized copies the name too, and the asset file must keep its own
+                    EditorUtility.SetDirty(asset);
+                }
+                finally { Object.DestroyImmediate(fresh); }
+                n++;
+                Debug.Log("Tuning reset: " + path + " (" + type.Name + ") back to code defaults");
+            }
+            if (wanted != null) foreach (var w in wanted) if (!seen.Contains(w)) Debug.LogWarning("Tuning reset: no asset for class " + w);
+            AssetDatabase.SaveAssets();
+            TuningAsset.ClearAllCaches();
+            Debug.Log("Tuning reset: " + n + " asset(s) reset");
+        }
+
+        [MenuItem("Heroes/Data/Reset all tuning assets to code defaults")]
+        static void ResetAllMenu()
+        {
+            if (!EditorUtility.DisplayDialog("Reset all tuning assets", "This puts every number in every tuning asset back to the default written in the code. Continue?", "Reset all", "Cancel")) return;
+            ResetAllToCodeDefaults();
+        }
+
         static void EnsureFolder()
         {
             if (AssetDatabase.IsValidFolder(Dir)) return;
