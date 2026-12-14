@@ -399,3 +399,56 @@ MonoBehaviour:
     defaultChoice: 
     choices: []
     choiceLabels: []
+  - key: sound
+    label: Sound
+    help: Sound effects for gems, abilities, the boss and the menus.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 1
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: soundvolume
+    label: Sound volume
+    help: Loudness of the sound effects, 0 to 10.
+    kind: 1
+    group: 2
+    favourite: 0
+    min: 0
+    max: 10
+    defaultOn: 0
+    defaultNumber: 8
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: music
+    label: Music
+    help: A quiet music loop under the fight and the menus. Off by default.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: musicvolume
+    label: Music volume
+    help: Loudness of the music, 0 to 10. Starts below the sound volume so it stays
+      in the background.
+    kind: 1
+    group: 2
+    favourite: 0
+    min: 0
+    max: 10
+    defaultOn: 0
+    defaultNumber: 4
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
