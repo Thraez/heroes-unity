@@ -61,7 +61,7 @@ namespace Heroes.Presentation
         readonly List<Floater> floaters = new List<Floater>();
 
         class CellView { public Image border, gem, mark, ice, flash; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
-        class HeroView { public Image bg, flash, glow, portrait; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar, ghostBar; public float hurtT; public double lastHp = -1; public bool bigHit; public Color baseCol; public Vector2 basePos; }
+        class HeroView { public Image bg, flash, glow, portrait; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar, ghostBar; public TextEdge hpEdge; public float hurtT; public double lastHp = -1; public bool bigHit; public Color baseCol; public Vector2 basePos; }
         class Floater { public TextMeshProUGUI t; public float age, life; public Vector2 from; }
         class Bar
         {
@@ -183,7 +183,7 @@ namespace Heroes.Presentation
 
         // ---------------------------------------------------------------- part 9: boss bar on hits
 
-        RectTransform bossBarRoot; Vector2 bossBarRest, bossTextRest; Image bossFlash, bossGhostFill;
+        RectTransform bossBarRoot; Vector2 bossBarRest, bossTextRest; Image bossFlash, bossGhostFill; TextEdge bossEdge;
         double bossLastHp = -1; float bossHitAge = 99f, bossShakeAge = 99f, bossShakeAmp, bossFlashA; bool bossTextLined;
         float offerAge = 99f;
 
@@ -237,6 +237,7 @@ namespace Heroes.Presentation
             BossBarFeel(same, sh.bossHp, max);
             // HTML 2160: the name and the numbers sit inside the bar
             bossHpText.text = "<b>" + def.Name + "</b>   " + Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)) + " / " + Mathf.RoundToInt((float)max);
+            bossEdge.Sync();   // after the text and the shake, so the dark edge follows both
             HudBoss(same, sh);
             // HTML hud(): "Boss 1/3 85% · move 4" over "5/5 heroes standing"
             status.text = (g.single ? "Single fight" : "Boss " + (g.stage + 1) + "/" + Data.Run) + " <b>" + Mathf.CeilToInt((float)(100 * b.Hp / b.Max)) + "%</b> \u00B7 move " + g.made
@@ -327,7 +328,9 @@ namespace Heroes.Presentation
             if (v.lastHp >= 0 && hpShown < v.lastHp - 0.5) { v.hurtT = feel.hurtFlashTime; v.bigHit = v.lastHp - hpShown >= 0.2 * h.Max; HudHeroHit(i); }
             v.lastHp = hpShown;
             float hf = feel.hurtFlashTime > 0 ? Mathf.Clamp01(v.hurtT / feel.hurtFlashTime) : 0f;
-            v.hp.color = Color.Lerp(Color.white, gt.hpLabelHurt, hf);
+            // the number stays white (a red number goes pink on the cream lagging bar); its dark edge goes deep red while hurt instead
+            v.hp.color = Color.white;
+            v.hpEdge.colour = Color.Lerp(gt.hpEdgeColour, gt.hpEdgeHurt, hf);
             v.hp.fontSize = gt.hpLabelFont * (v.bigHit ? 1f + (feel.bigHitScale - 1f) * hf : 1f);
             v.hp.text = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)) + "/" + Mathf.RoundToInt((float)h.Max);
             v.chBar.Set(h.Charge / h.Need);
@@ -335,6 +338,7 @@ namespace Heroes.Presentation
             v.shield.text = sh.shield[i] > 0 ? "Shield " + Mathf.CeilToInt((float)sh.shield[i]) : "";
             v.ability.text = h.Sp != null ? h.Sp.Name : "";
             HudHero(i, h, v, down, hush, sh);
+            v.hpEdge.Sync();   // after HudHero, which writes the revive count into the same label
         }
 
         // ---------------------------------------------------------------- UI building
@@ -406,6 +410,8 @@ namespace Heroes.Presentation
             bossHpText.enableAutoSizing = true; bossHpText.fontSizeMin = gt.bossHpFontMin; bossHpText.fontSizeMax = gt.bossHpFont;
             bossTextRest = bossHpText.rectTransform.anchoredPosition; bossHpText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             bossTextRest += new Vector2(BossBarW * 0.5f, gt.bossBarHeight * 0.5f); bossHpText.rectTransform.anchoredPosition = bossTextRest;
+            // a dark edge of bossTextEdge pixels round the name and numbers, so they read on the red fill, its flash and the pale lagging bar
+            bossEdge = new TextEdge(bossHpText, gt.bossTextEdge, gt.bossTextOutlineColour);
             HudBuildBoss();
         }
 
@@ -466,6 +472,9 @@ namespace Heroes.Presentation
                 v.ability.textWrappingMode = TextWrappingModes.Normal;
                 HudBuildHero(i, card, v); heroHud[i].strip = stripImg;
                 var fl = Box(card, "Flash", 0, 0, 192, 470, Color.white); v.flash = fl.GetComponent<Image>(); v.flash.raycastTarget = false; v.flash.color = new Color(1, 1, 1, 0);
+                // the hp number and its dark edge go on top of the card, above the lagging bar, the fill flash and the card flash
+                v.hpEdge = new TextEdge(v.hp, gt.hpEdge, gt.hpEdgeColour);
+                v.hpEdge.root.SetAsLastSibling(); v.hp.rectTransform.SetAsLastSibling();
                 heroes[i] = v;
             }
         }
@@ -511,6 +520,59 @@ namespace Heroes.Presentation
             bt.pivot = new Vector2(0.5f, 0.5f); bt.anchoredPosition += new Vector2(200, 75); UiPress.On(btn);
             var l = MakeText(bt, "L", 0, 0, 400, 150, gt.restartFont, TextAlignmentOptions.Center, Color.white); l.text = "Restart"; l.raycastTarget = false;
             endPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// A dark edge of a true pixel width round a label: eight copies of it at offsets of that width, drawn just under it.
+        /// A TMP SDF outline stays thin at small sizes; copies do not. Sync copies the text, size, position and scale, so
+        /// call it each frame after the label is written and moved.
+        /// </summary>
+        sealed class TextEdge
+        {
+            static readonly Vector2[] Offs = { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(0, -1), new Vector2(0, 1), new Vector2(-0.7071f, -0.7071f), new Vector2(0.7071f, -0.7071f), new Vector2(-0.7071f, 0.7071f), new Vector2(0.7071f, 0.7071f) };
+            readonly TextMeshProUGUI src; readonly TextMeshProUGUI[] copy;
+            public readonly RectTransform root;
+            public float width; public Color colour;
+
+            public TextEdge(TextMeshProUGUI src, float width, Color colour)
+            {
+                this.src = src; this.width = width; this.colour = colour;
+                var srt = src.rectTransform;
+                var go = new GameObject(src.name + "Edge", typeof(RectTransform));
+                root = (RectTransform)go.transform; root.SetParent(srt.parent, false);
+                root.anchorMin = Vector2.zero; root.anchorMax = Vector2.one; root.pivot = Vector2.zero; root.offsetMin = root.offsetMax = Vector2.zero;
+                root.SetSiblingIndex(srt.GetSiblingIndex());   // takes the label's place, so the label sits just above it
+                copy = new TextMeshProUGUI[Offs.Length];
+                for (int i = 0; i < Offs.Length; i++)
+                {
+                    var t = MakeText(root, "E" + i, 0, 0, srt.sizeDelta.x, srt.sizeDelta.y, src.fontSize, src.alignment, colour);
+                    if (src.font != null) t.font = src.font;
+                    copy[i] = t;
+                }
+                Sync();
+            }
+
+            public void Sync()
+            {
+                var srt = src.rectTransform;
+                bool on = width > 0 && src.enabled && src.gameObject.activeSelf && !string.IsNullOrEmpty(src.text);
+                if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
+                if (!on) return;
+                var c = colour; c.a *= src.color.a;
+                for (int i = 0; i < copy.Length; i++)
+                {
+                    var t = copy[i];
+                    if (t.text != src.text) t.text = src.text;
+                    t.fontStyle = src.fontStyle; t.alignment = src.alignment; t.textWrappingMode = src.textWrappingMode;
+                    t.enableAutoSizing = src.enableAutoSizing; t.fontSizeMin = src.fontSizeMin; t.fontSizeMax = src.fontSizeMax;
+                    if (!src.enableAutoSizing) t.fontSize = src.fontSize;
+                    t.color = c;
+                    var r = t.rectTransform;
+                    r.anchorMin = srt.anchorMin; r.anchorMax = srt.anchorMax; r.pivot = srt.pivot; r.sizeDelta = srt.sizeDelta;
+                    r.anchoredPosition = srt.anchoredPosition + Offs[i] * width;
+                    r.localScale = srt.localScale; r.localRotation = srt.localRotation;
+                }
+            }
         }
 
         /// <summary>Sets a TMP outline. It makes a material instance, which fails on a text that is not live yet; returns false then, so the caller tries again next frame.</summary>

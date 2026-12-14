@@ -88,7 +88,7 @@ namespace Heroes.Presentation
             if (!Rules.BoardFree(g)) return;
             if (g.ice[a] != 0 || g.ice[b] != 0) { selected = -1; Banner("Iced gems cannot move until they thaw or are matched", Color.white); return; }
             if (Rules.FixedCell(g, a) || Rules.FixedCell(g, b)) { selected = -1; Banner("Shells and locked gems cannot move", Color.white); return; }
-            if (!TrySwap(a, b)) Banner("No match there", Color.white);
+            if (!TrySwap(a, b)) { if (Director != null && Director.Board != null) Director.Board.SwapFail(a, b); Banner("No match there", Color.white); }
         }
 
         /// <summary>Per frame: run the swap the gate held once the gate opens, if its first gem is still selected.</summary>

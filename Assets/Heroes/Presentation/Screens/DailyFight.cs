@@ -116,7 +116,10 @@ namespace Heroes.Presentation
                 if (!scoreAbove) sb.Append("Score ").Append(Num(g.score)).Append(nb(u.NewScore)).Append(ContractNote(g)).Append('\n');
                 // on the results screen the drawn star row already shows the stars, so only their criteria line stays
                 if (!scoreAbove) sb.Append("Stars ").Append(UiKit.Tint(StarWords(g.stars), t.accent)).Append(nb(u.NewStars)).Append('\n');
-                sb.Append("<size=80%>").Append(UiKit.Tint("win, no hero down, " + g.par + " moves or fewer", t.textMuted)).Append("</size>");
+                // under the drawn stars the line says what it is: "3 stars:" in the star gold, then the criteria
+                sb.Append("<size=80%>");
+                if (scoreAbove) sb.Append(UiKit.Tint("3 stars: ", Tuning<UiKitTuning>.I.starWon));
+                sb.Append(UiKit.Tint("win, no hero down, " + g.par + " moves or fewer", t.textMuted)).Append("</size>");
                 sb.Append("\nMoves ").Append(g.made).Append(nb(u.NewMoves)).Append('\n');
             }
             sb.Append("Biggest hit ").Append(Num(g.bestHit)).Append(nb(u.NewHit)).Append("\nLongest chain ").Append(g.maxChain).Append(nb(u.NewChain));
