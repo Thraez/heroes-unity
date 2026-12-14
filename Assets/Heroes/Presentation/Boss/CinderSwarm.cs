@@ -409,8 +409,8 @@ namespace Heroes.Presentation.Bosses
         /// pans a little, and closes, cropped (not squashed) by uvRect around the big moth's head. The mega name stamp draws over it.</summary>
         void PlayCutin()
         {
-            // the band is tall enough to cover BossStage's mega charge ring (an ellipse 430 px tall around the boss) while it is
-            // up: at 300 px the ring's top and bottom arcs poked out above and below the band as stray white lines
+            // the band reaches above the top of BossStage's mega charge ring (an ellipse 430 px tall around the boss) while it is
+            // up: at 300 px the ring's lit top segment poked out above the band as a stray white arc
             const float life = 0.6f, w = 1080f;
             float full = Tuning<CinderSwarmTuning>.I.cutinHeight;
             var sp = art.cutin; var tex = sp.texture; var tr = sp.textureRect;
@@ -961,21 +961,25 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>
-        /// Wildfire travel on the painted path: the -fx painting as a wall of burning moths, its bright crescent edge leading
-        /// the hit front across the hero row, an additive copy behind it for the glow.
+        /// Wildfire travel on the painted path: the -fx painting as a wall of burning moths running with the hit front across
+        /// the hero row, an additive copy behind it for the glow. The painting's right and bottom borders are hard cuts
+        /// through the moths, so it is turned a quarter clockwise: its soft top edge (moth tips) leads, its soft left edge
+        /// (the dark eye, clear) is on top so the card names and hp bars stay readable, its right border sits below the
+        /// screen, and the wall fades before its trailing border (the painting's bottom) reaches the left screen edge.
         /// </summary>
         void PlateWall(float delay, float enter, float life, CinderSwarmTuning k)
         {
-            var sp = art.fx; float h = k.wallHeight, w = h * sp.rect.width / sp.rect.height;
+            var sp = art.fx; float h = k.wallHeight, len = h * sp.rect.height / sp.rect.width;   // on screen: h tall, len long
             var g = S.Group(FxLayer.Travel, Vector2.zero, life, null, delay, true);
-            var glow = Img(g.rt, sp, FxMat.Add(1.6f), new Vector2(w, h) * 1.08f, Fx.Hdr(pal.accent, 0));
-            var body = Img(g.rt, sp, FxMat.Alpha(1.4f), new Vector2(w, h), new Color(1, 1, 1, 0));
-            float lead = k.wallLead, y = k.wallY, alpha = k.wallAlpha, glowA = k.wallGlowAlpha;
+            var glow = Img(g.rt, sp, FxMat.Add(1.6f), new Vector2(h, len) * 1.06f, Fx.Hdr(pal.accent, 0));
+            var body = Img(g.rt, sp, FxMat.Alpha(1.4f), new Vector2(h, len), new Color(1, 1, 1, 0));
+            glow.rectTransform.localRotation = body.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
+            float lead = k.wallLead, y = k.wallY, alpha = k.wallAlpha, glowA = k.wallGlowAlpha, trailFade = Mathf.Max(1f, k.wallTrailFade);
             g.tick = (it, p) =>
             {
-                float fx0 = enter + it.age * CardStep;
-                float a = Mathf.Clamp01(it.age / 0.05f) * (1 - Ease.InQuad(Mathf.Clamp01((it.age - (life - 0.15f)) / 0.15f)));
-                var pos = new Vector2(fx0 + lead - w / 2, y + 14 * Mathf.Sin(it.age * 20));
+                float fx0 = enter + it.age * CardStep, tail = fx0 + lead - len;
+                float a = Mathf.Clamp01(it.age / 0.05f) * Mathf.Clamp01(-tail / trailFade) * (1 - Ease.InQuad(Mathf.Clamp01((it.age - (life - 0.1f)) / 0.1f)));
+                var pos = new Vector2(fx0 + lead - len / 2, y + 12 * Mathf.Sin(it.age * 20));
                 body.rectTransform.anchoredPosition = pos; glow.rectTransform.anchoredPosition = pos + new Vector2(-20, 0);
                 body.color = new Color(1, 1, 1, alpha * a);
                 glow.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, 0.4f), glowA * a);

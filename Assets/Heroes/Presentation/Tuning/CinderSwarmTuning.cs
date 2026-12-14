@@ -21,7 +21,7 @@ namespace Heroes.Presentation
             [Tooltip("Seconds each follower trails the one before it.")] public float followerLag = 0.03f;
             [Tooltip("Canvas pixels the followers weave to each side of the path.")] public float followerSpread = 34;
             [Tooltip("Ribbon length behind the lead, as a fraction of the whole path.")] [Range(0, 1)] public float trailLength = 0.55f;
-            [Tooltip("Ribbon width at the lead, canvas pixels; it tapers to a third at the tail.")] public float trailWidth = 58;
+            [Tooltip("Ribbon width at the lead, canvas pixels; it tapers to a third at the tail.")] public float trailWidth = 96;
             [Tooltip("Seconds the ribbon takes to burn down after the lead lands.")] public float trailLinger = 0.26f;
             [Tooltip("Ribbon brightness.")] [Range(0, 1)] public float trailAlpha = 0.85f;
             [Tooltip("Pieces the ribbon is drawn with; more is smoother.")] [Range(2, 32)] public int segments = 16;
@@ -56,7 +56,7 @@ namespace Heroes.Presentation
         [Tooltip("Smoke puffs after a strike.")] public int smokeCount = 4;
 
         [Header("Sweep: the swarm pours off the left edge")]
-        public StreamLook pourStream = new StreamLook { leadSize = 88, followers = 1, followerSize = 60, followerLag = 0.03f, followerSpread = 24, trailLength = 0.5f, trailWidth = 44, trailLinger = 0.2f, trailAlpha = 0.7f, segments = 12 };
+        public StreamLook pourStream = new StreamLook { leadSize = 88, followers = 1, followerSize = 60, followerLag = 0.03f, followerSpread = 24, trailLength = 0.5f, trailWidth = 70, trailLinger = 0.2f, trailAlpha = 0.7f, segments = 12 };
         [Tooltip("Streams that pour from the swarm to the left edge before the band.")] public int pourCount = 8;
 
         [Header("Sweep: the band across the row")]
@@ -75,8 +75,8 @@ namespace Heroes.Presentation
 
         [Header("Wildfire: the -fx plate as a vortex on the boss (wind-up)")]
         [Tooltip("Plate height at scale 1, canvas pixels.")] public float vortexHeight = 820;
-        [Tooltip("Plate scale when the wind-up starts.")] public float vortexScaleFrom = 1.35f;
-        [Tooltip("Plate scale at the release, when the swarm is crushed into the sun.")] public float vortexScaleTo = 0.6f;
+        [Tooltip("Plate scale when the wind-up starts.")] public float vortexScaleFrom = 2.2f;
+        [Tooltip("Plate scale at the release, when the swarm is crushed into the sun. Keep it at 1.7 or more: the painting's right and bottom borders are hard cuts and must stay outside the panel clip at every angle.")] public float vortexScaleTo = 1.7f;
         [Tooltip("Degrees the plate turns over the wind-up (negative is clockwise).")] public float vortexSpin = -160;
         [Tooltip("Plate opacity at full.")] [Range(0, 1)] public float vortexAlpha = 0.95f;
         [Tooltip("Brightness of the additive copy that makes the plate glow.")] [Range(0, 1)] public float vortexGlowAlpha = 0.35f;
@@ -86,16 +86,17 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the panel centre sits above the boss centre.")] public float panelAbove = 65;
 
         [Header("Wildfire: the moths dive")]
-        public StreamLook wildStream = new StreamLook { leadSize = 100, followers = 1, followerSize = 64, followerLag = 0.025f, followerSpread = 30, trailLength = 0.6f, trailWidth = 52, trailLinger = 0.24f, trailAlpha = 0.8f, segments = 10 };
+        public StreamLook wildStream = new StreamLook { leadSize = 100, followers = 1, followerSize = 64, followerLag = 0.025f, followerSpread = 30, trailLength = 0.6f, trailWidth = 84, trailLinger = 0.24f, trailAlpha = 0.8f, segments = 10 };
         [Tooltip("Diving streams, spread over the five cards.")] public int wildDives = 13;
 
         [Header("Wildfire: the -fx plate as a wall of moths across the row (travel)")]
-        [Tooltip("Wall height, canvas pixels.")] public float wallHeight = 680;
-        [Tooltip("Canvas y of the wall's middle.")] public float wallY = 300;
+        [Tooltip("Wall height on screen, canvas pixels. The painting is turned a quarter clockwise, so this is its width; the wall is 1.5 times as long.")] public float wallHeight = 700;
+        [Tooltip("Canvas y of the wall's middle. Low enough that its bottom (a hard edge of the painting) is below the screen.")] public float wallY = 280;
         [Tooltip("Canvas pixels the wall's leading edge runs ahead of the hit front.")] public float wallLead = 40;
         [Tooltip("Wall opacity.")] [Range(0, 1)] public float wallAlpha = 0.9f;
         [Tooltip("Brightness of the additive copy behind the wall.")] [Range(0, 1)] public float wallGlowAlpha = 0.4f;
         [Tooltip("Brightness of the code flame columns when the painted wall runs in front of them (1 without the plate).")] [Range(0, 1)] public float codeWallUnderPlate = 0.55f;
+        [Tooltip("Canvas pixels before the left screen edge over which the wall fades out, so its trailing border (a hard edge of the painting) never shows.")] public float wallTrailFade = 150;
 
         [Header("Wildfire: the burning row (impact and aftermath)")]
         [Tooltip("Radius the fire ring on each card grows to, canvas pixels.")] public float burnRing = 260;
@@ -109,6 +110,6 @@ namespace Heroes.Presentation
         [Tooltip("Cinders per second rising off each burning card.")] public float burnEmberRate = 30;
 
         [Header("Mega cutin band")]
-        [Tooltip("Height of the -cutin letterbox band, canvas pixels. Tall enough to cover the mega charge ring (430 px tall, 20 px below the band centre) while the band is up.")] public float cutinHeight = 490;
+        [Tooltip("Height of the -cutin letterbox band, canvas pixels. At 420 its top edge is above the mega charge ring, so the ring's lit top segment no longer pokes out, and its bottom edge stays above the mega warning label.")] public float cutinHeight = 420;
     }
 }
