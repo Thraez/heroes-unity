@@ -50,7 +50,7 @@ namespace Heroes.Presentation
         public string key; public Action<bool> onChange;
         public bool Value => sw.On;
         public void Set(bool on) { sw.Set(on); }
-        public void SetEnabled(bool on) { button.interactable = on; group.alpha = on ? 1f : 0.5f; }
+        public void SetEnabled(bool on) { button.interactable = on; group.alpha = on ? 1f : Tuning<UiKitTuning>.I.disabledRowAlpha; }
     }
 
     /// <summary>Row with a minus button, a number and a plus button.</summary>
@@ -214,7 +214,7 @@ namespace Heroes.Presentation
             box.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             Stretch(box, inset, inset, inset, inset);
             CoverImage(box, "Cover", sprite, Color.white);
-            var d = Img(box, "Dim", new Color(0.03f, 0.04f, 0.07f, dim)); Stretch(d.rectTransform);
+            var d = Img(box, "Dim", new Color(Tuning<UiKitTuning>.I.backdropDim.r, Tuning<UiKitTuning>.I.backdropDim.g, Tuning<UiKitTuning>.I.backdropDim.b, dim)); Stretch(d.rectTransform);
             var f = Img(box, "Fade", panelColour, FadeDown()); f.type = Image.Type.Simple; Stretch(f.rectTransform);
             f.rectTransform.localScale = new Vector3(1, -1, 1);   // FadeDown is opaque at the top, this wants opaque at the bottom
             return box;
@@ -240,7 +240,7 @@ namespace Heroes.Presentation
             Le(rt.gameObject, minH: height > 0 ? height : t.buttonHeight);
             b.rt = rt;
             b.button = rt.gameObject.AddComponent<Button>(); b.button.targetGraphic = b.fill;
-            var cb = b.button.colors; cb.normalColor = Color.white; cb.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f); cb.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1f); cb.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.6f); cb.fadeDuration = 0.05f;
+            var cb = b.button.colors; cb.normalColor = Color.white; var uk = Tuning<UiKitTuning>.I; cb.highlightedColor = uk.buttonHighlight; cb.pressedColor = uk.buttonPressed; cb.disabledColor = uk.buttonDisabled; cb.fadeDuration = uk.buttonFade;
             b.button.colors = cb;
             b.label = Text(rt, label, fontSize > 0 ? fontSize : t.fontButton, t.text, align, go ? FontStyles.Bold : FontStyles.Normal);
             if (click != null) b.button.onClick.AddListener(() => click());
@@ -260,7 +260,7 @@ namespace Heroes.Presentation
             content.sizeDelta = Vector2.zero; content.anchoredPosition = Vector2.zero;
             Vert(content, spacing, pad); FitHeight(content);
             sr.content = content; sr.viewport = root; sr.horizontal = false; sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Elastic; sr.scrollSensitivity = 70; sr.inertia = true;
+            sr.movementType = ScrollRect.MovementType.Elastic; sr.scrollSensitivity = Tuning<UiKitTuning>.I.scrollSensitivity; sr.inertia = true;
             return content;
         }
 
@@ -295,7 +295,7 @@ namespace Heroes.Presentation
             sw.knob = kr; sw.Set(value);
             var fill = r.rt.GetChild(0).GetComponent<Image>();
             r.button = r.rt.gameObject.AddComponent<Button>(); r.button.targetGraphic = fill;
-            var cb = r.button.colors; cb.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f); cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f); cb.disabledColor = Color.white; r.button.colors = cb;
+            var cb = r.button.colors; var uk = Tuning<UiKitTuning>.I; cb.highlightedColor = uk.buttonHighlight; cb.pressedColor = uk.toggleRowPressed; cb.disabledColor = Color.white; r.button.colors = cb;
             r.button.onClick.AddListener(() => { bool nv = !sw.On; sw.Set(nv); r.onChange?.Invoke(nv); });
             return r;
         }
@@ -305,9 +305,9 @@ namespace Heroes.Presentation
             var r = new UiStepperRow { key = key, min = min, max = max };
             r.rt = RowCard(parent, t, out r.label, out r.help, out _, labelText + "  (" + min + " to " + max + ")", helpText);
             int cur = value;
-            r.minus = Button(r.rt, "-", t, false, null, t.buttonHeight); Le(r.minus.rt.gameObject, minW: 120, minH: t.buttonHeight, prefW: 120, flexW: 0);
-            r.value = Text(r.rt, value.ToString(), t.fontHeading, t.accent, TextAlignmentOptions.Center, FontStyles.Bold); Le(r.value.gameObject, minW: 100, prefW: 100, flexW: 0);
-            r.plus = Button(r.rt, "+", t, false, null, t.buttonHeight); Le(r.plus.rt.gameObject, minW: 120, minH: t.buttonHeight, prefW: 120, flexW: 0);
+            r.minus = Button(r.rt, "-", t, false, null, t.buttonHeight); var uk = Tuning<UiKitTuning>.I; Le(r.minus.rt.gameObject, minW: uk.stepButtonWidth, minH: t.buttonHeight, prefW: uk.stepButtonWidth, flexW: 0);
+            r.value = Text(r.rt, value.ToString(), t.fontHeading, t.accent, TextAlignmentOptions.Center, FontStyles.Bold); Le(r.value.gameObject, minW: uk.stepValueWidth, prefW: uk.stepValueWidth, flexW: 0);
+            r.plus = Button(r.rt, "+", t, false, null, t.buttonHeight); Le(r.plus.rt.gameObject, minW: uk.stepButtonWidth, minH: t.buttonHeight, prefW: uk.stepButtonWidth, flexW: 0);
             r.minus.button.onClick.AddListener(() => { if (cur > min) { cur--; r.Set(cur); onChange?.Invoke(cur); } });
             r.plus.button.onClick.AddListener(() => { if (cur < max) { cur++; r.Set(cur); onChange?.Invoke(cur); } });
             r.Set(value);
@@ -318,7 +318,7 @@ namespace Heroes.Presentation
         {
             var r = new UiChoiceRow { key = key, values = values, names = names };
             r.rt = RowCard(parent, t, out r.label, out r.help, out _, labelText, helpText);
-            r.cycle = Button(r.rt, "", t, false, null, t.buttonHeight, t.fontSmall); Le(r.cycle.rt.gameObject, minW: 330, minH: t.buttonHeight, prefW: 330, flexW: 0);
+            r.cycle = Button(r.rt, "", t, false, null, t.buttonHeight, t.fontSmall); var uk = Tuning<UiKitTuning>.I; Le(r.cycle.rt.gameObject, minW: uk.choiceWidth, minH: t.buttonHeight, prefW: uk.choiceWidth, flexW: 0);
             r.cycle.button.onClick.AddListener(() =>
             {
                 int i = Array.IndexOf(values, r.current); i = (i + 1) % values.Length; r.Set(values[i]); onChange?.Invoke(values[i]);
