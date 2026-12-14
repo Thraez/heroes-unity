@@ -7,26 +7,57 @@ namespace Heroes.Presentation.Abilities
     /// Shapes for Undertow (healx) that the effect kit does not have, made in code once and cached: a glassy teardrop
     /// (solid body and a separate rim), a wave body seen from the side (front on the right), the foam line along its crest
     /// and face, and the foam on the inner edge of the kit's slash crescent. White RGB with the shape in alpha, like FxTex,
-    /// so they take any tint and the kit's materials. Also cuts the wave out of the bottom of a hero's painted -fx plate,
+    /// so they take any tint and the kit's materials. The wave shapes take their lean, edge fade and foam widths from the
+    /// caller (canvas sizes turned into shares of the sprite) and are cached per set of values. Also cuts the wave out of the bottom of a hero's painted -fx plate,
     /// for heroes that have one, with its cut edges feathered so it never shows as a rectangle.
     /// </summary>
     static class HealXSig
     {
-        static Sprite drop, dropBody, dropRim, body, foam, crescentFoam;
+        static Sprite drop, dropBody, dropRim, crescentFoam;
         static readonly Dictionary<Sprite, Sprite> plateWaves = new Dictionary<Sprite, Sprite>();
+        static readonly Dictionary<string, Sprite> waves = new Dictionary<string, Sprite>();
+        const int WaveW = 512, WaveH = 256;   // fine enough that a 900 x 700 wave shows no stair steps on its crest
 
         /// <summary>A teardrop, tip at the top: a bright rim, a softer inside and a small highlight.</summary>
         public static Sprite Drop => drop != null ? drop : drop = Make("healx_drop", 128, 128, DropAlpha);
         /// <summary>The same teardrop filled solid (alpha blended under the rim, so it reads on bright art too).</summary>
         public static Sprite DropBody => dropBody != null ? dropBody : dropBody = Make("healx_drop_body", 128, 128, DropBodyAlpha);
-        /// <summary>Only the teardrop's rim and highlight, to lay over <see cref="DropBody"/>.</summary>
+        /// <summary>Only the teardrop's thin rim (about 3 canvas px on a 130 to 150 px drop sprite) and highlight, to lay over <see cref="DropBody"/>.</summary>
         public static Sprite DropRim => dropRim != null ? dropRim : dropRim = Make("healx_drop_rim", 128, 128, DropRimAlpha);
         /// <summary>The inner 30% of the kit's Slash crescent (the concave edge), same 256 x 64 frame, for the foam line.</summary>
         public static Sprite CrescentFoam => crescentFoam != null ? crescentFoam : crescentFoam = Make("healx_crescent_foam", 256, 64, CrescentFoamAlpha);
-        /// <summary>The water body of a wave moving right: tall curling front on the right, thinning to a tail on the left.</summary>
-        public static Sprite WaveBody => body != null ? body : body = Make("healx_wave", 256, 128, BodyAlpha);
-        /// <summary>The foam line along the same wave's top and front face.</summary>
-        public static Sprite WaveFoam => foam != null ? foam : foam = Make("healx_foam", 256, 128, FoamAlpha);
+        /// <summary>The water body of a wave moving right with the default lean and edge fade (see <see cref="WaveBodyShaped"/>).</summary>
+        public static Sprite WaveBody => WaveBodyShaped(0.4f, 0.067f);
+        /// <summary>The continuous foam strip along the default wave's top (see <see cref="WaveFoamShaped"/>).</summary>
+        public static Sprite WaveFoam => WaveFoamShaped(0.4f, 0.067f, 0.03f, 0);
+
+        /// <summary>
+        /// The water body of a wave moving right: high at the front on the right, thinning to a tail on the left. Its
+        /// leading edge is a straight slant, the bottom ahead of the top by <paramref name="slant"/> of the sprite's width,
+        /// and fades in over <paramref name="feather"/> of the width, so it never shows as a hard vertical line.
+        /// </summary>
+        public static Sprite WaveBodyShaped(float slant, float feather)
+        {
+            string key = "b" + slant.ToString("F3") + "_" + feather.ToString("F3");
+            if (waves.TryGetValue(key, out var s) && s != null) return s;
+            s = Make("healx_wave", WaveW, WaveH, (u, v, w, h) => BodyAlpha(u, v, w, h, slant, feather));
+            waves[key] = s;
+            return s;
+        }
+
+        /// <summary>
+        /// Foam for the same wave (same <paramref name="slant"/> and <paramref name="feather"/>): one continuous strip
+        /// <paramref name="top"/> of the height thick along the top (fading into the soft front), and a strip
+        /// <paramref name="face"/> of the width wide along the slanted leading edge. Either can be 0.
+        /// </summary>
+        public static Sprite WaveFoamShaped(float slant, float feather, float top, float face)
+        {
+            string key = "f" + slant.ToString("F3") + "_" + feather.ToString("F3") + "_" + top.ToString("F3") + "_" + face.ToString("F3");
+            if (waves.TryGetValue(key, out var s) && s != null) return s;
+            s = Make("healx_foam", WaveW, WaveH, (u, v, w, h) => FoamAlpha(u, v, w, h, slant, feather, top, face));
+            waves[key] = s;
+            return s;
+        }
 
         /// <summary>
         /// The bottom <paramref name="crop"/> of a painted plate (where Mirel's -fx plate has its breaking wave) as its own
@@ -152,10 +183,12 @@ namespace Heroes.Presentation.Abilities
 
         static float DropRimAlpha(float u01, float v01, int w, int h)
         {
+            // the drop's half width is 1 unit = half the sprite, so on a 150 px sprite 0.04 units is 3 px: a thin glassy rim,
+            // not a cartoon outline (the old band of 0.11 units read as an 8 px white line)
             float d = DropDist(u01, v01);
-            if (d <= -0.03f) return 0;
-            float edge = Mathf.Clamp01((d + 0.03f) / 0.06f);
-            float rim = 1 - Mathf.Clamp01((d - 0.05f) / 0.06f);          // a band about 8% of the drop wide
+            if (d <= -0.015f) return 0;
+            float edge = Mathf.Clamp01((d + 0.015f) / 0.03f);
+            float rim = 1 - Mathf.Clamp01((d - 0.01f) / 0.025f);
             float u = u01 * 2 - 1, v = v01 * 2 - 1, hx = u + 0.22f, hy = v + 0.12f;
             float hi = Mathf.Clamp01(1 - Mathf.Sqrt(hx * hx + hy * hy) / 0.16f);
             return edge * Mathf.Max(rim, hi);
@@ -173,32 +206,43 @@ namespace Heroes.Presentation.Abilities
             return a;
         }
 
-        // wave profile shared by body and foam: top height at u, and the front face x at v (front on the right)
-        static float Top(float u) => 0.4f + 0.46f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.2f, 0.88f, u)) + 0.035f * Mathf.Sin(u * 21f) * (1 - u);
-        static float Face(float v) => 1f - 0.13f * Mathf.Pow(Mathf.Clamp01(v / 0.86f), 2f);
+        // wave profile shared by body and foam: top height at u, and the leading edge's u at height v (a straight slant,
+        // bottom ahead). The top's gentle ripple is low so the crest strip on it stays one smooth line.
+        static float Top(float u) => 0.4f + 0.46f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.2f, 0.88f, u)) + 0.015f * Mathf.Sin(u * 21f) * (1 - u);
+        static float Face(float v, float slant) => 1f - slant * v;
+        // 0 outside the leading edge rising smoothly to 1 at 'feather' (share of the width) inside it
+        static float Front(float u, float v, float slant, float feather) => Mathf.SmoothStep(0, 1, Mathf.Clamp01((Face(v, slant) - u) / Mathf.Max(0.001f, feather)));
 
-        static float BodyAlpha(float u, float v, int w, int h)
+        static float BodyAlpha(float u, float v, int w, int h, float slant, float feather)
         {
-            float dTop = (Top(u) - v) * h, dFace = (Face(v) - u) * w;   // texels inside
-            float d = Mathf.Min(dTop, dFace);
-            if (d <= -1.5f) return 0;
-            float edge = Mathf.Clamp01((d + 1.5f) / 3f);
+            float dTop = (Top(u) - v) * h;   // texels under the top
+            if (dTop <= -1.5f) return 0;
+            float edge = Mathf.Clamp01((dTop + 1.5f) / 3f) * Front(u, v, slant, feather);
             float tail = Mathf.SmoothStep(0, 1, Mathf.Clamp01(u / 0.12f));
             float depth = 0.8f + 0.2f * (1 - v);                            // a touch denser low down
             return edge * tail * (0.6f + 0.4f * Mathf.Pow(u, 1.3f)) * depth;
         }
 
-        static float FoamAlpha(float u, float v, int w, int h)
+        static float FoamAlpha(float u, float v, int w, int h, float slant, float feather, float top, float face)
         {
-            float dTop = (Top(u) - v) * h, dFace = (Face(v) - u) * w;
-            if (dTop < -2 || dFace < -2) return 0;
-            float top = Band(dTop, 5f), face = Band(dFace, 6f) * Mathf.SmoothStep(0, 1, v / 0.5f);
-            float ragged = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(u * 97f) * Mathf.Sin(u * 41f + v * 13f));
-            float tail = Mathf.SmoothStep(0, 1, Mathf.Clamp01(u / 0.25f));
-            return Mathf.Max(top, face) * ragged * tail;
+            float dTop = (Top(u) - v) * h;
+            if (dTop < -1.5f) return 0;
+            float crest = 0;
+            if (top > 0)
+            {
+                float tb = top * h;   // strip thickness in texels, measured down from the top line
+                crest = Mathf.Clamp01((dTop + 0.75f) / 1.5f) * Mathf.Clamp01((tb - dTop + 0.75f) / 1.5f)
+                        * Front(u, v, slant, feather) * Mathf.SmoothStep(0, 1, Mathf.Clamp01(u / 0.25f));
+            }
+            float edge = 0;
+            if (face > 0)
+            {
+                // centred in the soft front, soft on both sides, fading in from the bottom and out under the top line
+                float half = face * w * 0.5f, d = (Face(v, slant) - u) * w - feather * w * 0.5f;
+                edge = Mathf.SmoothStep(0, 1, Mathf.Clamp01(1 - Mathf.Abs(d) / Mathf.Max(0.5f, half)))
+                       * Mathf.SmoothStep(0, 1, Mathf.Clamp01(v / 0.1f)) * Mathf.Clamp01((dTop + 1.5f) / 6f);
+            }
+            return Mathf.Max(crest, edge);
         }
-
-        // 1 inside a band of 'width' texels just under an edge, soft both sides
-        static float Band(float d, float width) => d < 0 ? Mathf.Clamp01(1 + d / 2f) : Mathf.Clamp01(1 - (d - width) / 3f);
     }
 }

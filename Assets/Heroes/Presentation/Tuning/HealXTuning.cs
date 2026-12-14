@@ -12,7 +12,7 @@ namespace Heroes.Presentation
         [Header("Colours")]
         [Tooltip("Deep Tide blue: droplet bodies, the wave body, the card fill.")] public Color sea = new Color(0.18f, 0.62f, 1f);
         [Tooltip("Foam white-blue: droplet rims, the wave crest, spray and bubbles.")] public Color foam = new Color(0.82f, 0.97f, 1f);
-        [Tooltip("Heal green-aqua for the plus glyphs on the cards.")] public Color mend = new Color(0.55f, 1f, 0.78f);
+        [Tooltip("Heal green for the plus glyphs on the cards (#7CFFB0), alpha blended so it stays green on the blue water.")] public Color mend = new Color(0.486f, 1f, 0.69f);
         [Tooltip("Droplet body (#4FC3FF), alpha blended so it reads on the bright cut-in band and the dark board alike.")] public Color dropBody = new Color(0.31f, 0.765f, 1f);
         [Tooltip("Droplet rim and highlight (#DFF6FF).")] public Color dropRim = new Color(0.875f, 0.965f, 1f);
         [Tooltip("Halo behind each droplet (#2A8CFF), alpha blended.")] public Color dropHalo = new Color(0.165f, 0.55f, 1f);
@@ -47,12 +47,14 @@ namespace Heroes.Presentation
         [Tooltip("Crescent size as it leaves the card (width, height), canvas pixels.")] public Vector2 crescentFrom = new Vector2(300, 80);
         [Tooltip("Crescent size as it reaches the boss (width, height), canvas pixels.")] public Vector2 crescentTo = new Vector2(640, 170);
         [Tooltip("Canvas pixels the crescent's path bows to the side.")] public float crescentBow = 220;
-        [Tooltip("Fading copies trailing the crescent.")] public int crescentEchoes = 3;
+        [Tooltip("Fading copies trailing the crescent (0: none; at small sizes they read as flat smudges).")] public int crescentEchoes = 0;
         [Tooltip("Size of the crescent that cuts across the boss on the hit (width, height), canvas pixels.")] public Vector2 slashSize = new Vector2(940, 250);
         [Tooltip("Real seconds the cut across the boss stays.")] public float slashLife = 0.45f;
         [Tooltip("Water drops that fall off the boss on the hit.")] public int bossDrops = 26;
         [Range(0, 1)] [Tooltip("Alpha of the crescent body.")] public float crescentBodyAlpha = 0.95f;
-        [Tooltip("Additive strength of the crescent's foam edge.")] public float crescentFoamBright = 1.6f;
+        [Tooltip("HDR strength of the crescent's foam edge. Alpha blended, so 1 keeps it the foam colour, not white.")] public float crescentFoamBright = 1f;
+        [Range(0, 1)] [Tooltip("Alpha of the crescent's foam edge (its inner 30% only).")] public float crescentFoamAlpha = 0.8f;
+        [Tooltip("Tint of the soft glow on the boss at the hit (#7FD4FF, alpha 0.6), so the boss reads blue, not white.")] public Color bossFlash = new Color(0.498f, 0.831f, 1f, 0.6f);
 
         [Header("The wave across the card row")]
         [Tooltip("Timeline seconds the wave front enters at the left edge.")] public float waveAt = 0.88f;
@@ -67,13 +69,20 @@ namespace Heroes.Presentation
         [Range(0.1f, 1)] [Tooltip("Part of the -fx plate, from the bottom, used as the wave.")] public float plateCrop = 0.42f;
         [Tooltip("Timeline seconds before the end the wave starts to fade.")] public float waveFade = 0.14f;
         [Range(0, 1)] [Tooltip("Part of the painted wave's height, from its top (the cut line), that fades in.")] public float featherTop = 0.3f;
-        [Range(0, 1)] [Tooltip("Part of the painted wave's width at its leading (right) edge that fades out.")] public float featherLead = 0.15f;
+        [Range(0, 1)] [Tooltip("Part of the painted wave's width at its leading (right) edge that fades out.")] public float featherLead = 0.3f;
         [Range(0, 1)] [Tooltip("Part of the painted wave's width at its trailing (left) edge that fades out.")] public float featherTrail = 0.15f;
         [Range(0, 1)] [Tooltip("Part of the painted wave's height at its bottom that fades out.")] public float featherBottom = 0.06f;
         [Tooltip("Wave body colour when the hero has no painted wave (#2F7FD8).")] public Color noPlateBody = new Color(0.184f, 0.498f, 0.847f);
         [Tooltip("Wave height with no painted wave, canvas pixels, so its crest peaks near where the painted wave's top is (canvas y about 610). The bottom stays where waveSize puts it.")] public float noPlateHeight = 700;
-        [Range(0, 1)] [Tooltip("Alpha of the foam crest on the code-drawn wave.")] public float crestAlpha = 0.9f;
-        [Tooltip("Additive strength of the foam crest on the code-drawn wave.")] public float crestBright = 1.6f;
+        [Range(0, 1)] [Tooltip("Alpha of the foam crest on the code-drawn wave.")] public float crestAlpha = 0.85f;
+        [Tooltip("HDR strength of the foam crest and the foam strip on the leading edge. Alpha blended, so 1 keeps the foam colour.")] public float crestBright = 1f;
+        [Tooltip("Foam colour of the crest strip and the leading edge strip (#E8FAFF).")] public Color crestColor = new Color(0.91f, 0.98f, 1f);
+        [Tooltip("Thickness of the continuous foam strip along the code-drawn wave's top, canvas pixels.")] public float crestPx = 20;
+        [Tooltip("Degrees the wave's leading edge leans back from vertical (the bottom leads).")] public float waveSlant = 30;
+        [Tooltip("Width of the soft fade on the wave body's leading edge, canvas pixels.")] public float waveFeatherPx = 60;
+        [Tooltip("Width of the foam strip on the leading edge when the hero has a painted wave, canvas pixels.")] public float edgeFoamPx = 24;
+        [Range(0, 1)] [Tooltip("Alpha of the foam strip on the leading edge when the hero has a painted wave.")] public float edgeFoamAlpha = 0.8f;
+        [Range(0, 1)] [Tooltip("Alpha of the soft additive glow just behind the wave's leading edge.")] public float frontGlowAlpha = 0.3f;
 
         [Header("Each card as the wave reaches it")]
         [Tooltip("Real seconds the blue fill stays on a card.")] public float fillLife = 1.0f;
@@ -87,14 +96,23 @@ namespace Heroes.Presentation
         [Tooltip("Dark backing behind each card's heal number while the water is up (#0B2A40), so the green reads on the blue.")] public Color numberBacking = new Color(0.043f, 0.165f, 0.251f);
         [Range(0, 1)] [Tooltip("Alpha of the heal number backing.")] public float numberBackingAlpha = 0.8f;
         [Tooltip("Size of the heal number backing (a soft disc), canvas pixels.")] public Vector2 numberBackingSize = new Vector2(170, 100);
-        [Tooltip("Splash ring where the droplets land on a card (#7FD4FF, alpha 0.35).")] public Color landRing = new Color(0.498f, 0.831f, 1f, 0.35f);
-        [Tooltip("Ring bubbles rising per card at one Tide gem; more gems add up to bubblesPerTen more.")] public int bubbles = 10;
-        [Tooltip("Extra ring bubbles per card at ten or more Tide gems.")] public int bubblesPerTen = 12;
+        [Tooltip("Not drawn since part 9 round 3: the land rings crossed every card name and HP bar. Kept so saved assets still load.")] public Color landRing = new Color(0.498f, 0.831f, 1f, 0.35f);
+        [Tooltip("Bubbles rising per card at one Tide gem; more gems add up to bubblesPerTen more.")] public int bubbles = 8;
+        [Tooltip("Extra bubbles per card at ten or more Tide gems.")] public int bubblesPerTen = 6;
+        [Tooltip("Bubble colour and alpha (#DFF6FF, alpha 0.6), filled discs, alpha blended.")] public Color bubbleColor = new Color(0.875f, 0.965f, 1f, 0.6f);
+        [Tooltip("Bubble size range (smallest, largest), canvas pixels.")] public Vector2 bubbleSize = new Vector2(8, 18);
+        [Tooltip("Canvas y a bubble starts and ends at, against the card centre (the card centre is canvas y 325, so -175 to 75 is canvas 150 to 400).")] public Vector2 bubbleRise = new Vector2(-175, 75);
+        [Tooltip("Canvas pixels left and right of the card centre the bubbles spread.")] public float bubbleSpreadX = 80;
+        [Tooltip("Real seconds between one bubble and the next on a card.")] public float bubbleStagger = 0.05f;
+        [Tooltip("Real seconds each bubble rises for.")] public float bubbleLife = 0.8f;
+        [Tooltip("Box round the heal number (width, height), canvas pixels, that bubbles never show inside; it follows the number as it rises.")] public Vector2 bubbleClear = new Vector2(180, 100);
         [Tooltip("Spray drops thrown up off the crest at each card.")] public int spray = 12;
+        [Tooltip("Spray drop colour and alpha (#4FC3FF, alpha 0.5), alpha blended, so the spray reads as water and leaves no white marks on the card tops.")] public Color sprayColor = new Color(0.31f, 0.765f, 1f, 0.5f);
         [Tooltip("Upper limit on plus glyphs per card (plusCount is used up to this).")] public int plusMax = 3;
         [Tooltip("Plus glyphs rising per card.")] public int plusCount = 2;
         [Tooltip("Plus glyph size, canvas pixels.")] public float plusSize = 40;
-        [Tooltip("Additive strength of the plus glyphs (low keeps them green, not white).")] public float plusBright = 1.1f;
+        [Tooltip("HDR strength of the plus glyphs. Alpha blended, so 1 keeps them the mend green, not white.")] public float plusBright = 1f;
+        [Range(0, 1)] [Tooltip("Alpha of the plus glyphs.")] public float plusAlpha = 0.9f;
         [Tooltip("Canvas pixels the plus glyphs sit out from the card centre, left and right of the heal number.")] public float plusSide = 66;
         [Tooltip("Canvas y of the plus glyphs against the card centre as they appear.")] public float plusY = -20;
         [Tooltip("Canvas pixels a plus glyph rises over its life.")] public float plusRise = 70;
