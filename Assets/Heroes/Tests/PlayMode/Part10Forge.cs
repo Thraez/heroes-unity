@@ -12,11 +12,15 @@ namespace Heroes.Tests.PlayMode
     /// Part 10 review shots: Garro Sunhammer's Sunforge (forge) payoff, on the Colossus. Run with -testCategory Part10;
     /// PNGs p10_forge_* go to _run/fx/. Frames are fixed at 60 fps, and every payoff piece runs on real time, so a frame
     /// count after the impact is an exact age.
-    /// p10_forge_drop (full): the sun-disc hammer halfway down its drop over the board, the smear above it, the frame glowing.
-    /// p10_forge_strike (full, impact + 5 frames): the clang and star on the frame, the sun rays at full length, the shock dome opening.
+    /// p10_forge_drop (full): the sun-disc hammer halfway down its drop over the board, the smear above it, the frame glowing,
+    /// short orange spark streaks falling and none below the frame line.
+    /// p10_forge_strike (full, impact + 5 frames): the clang and star on the frame, the gold to orange sun rays at full
+    /// length, the shock dome opening; the hammer has faded out (0.06 s) so no head shows.
     /// p10_forge_dome (full, impact + 14 frames): the dome near the board top, the heat running round the frame in white-gold.
-    /// p10_forge_match (Rush): a match during the forge Rush: forge sparks and stars on the cleared cells, the rim flared gold.
-    /// p10_forge_quench (Rush over + 8 frames): the dark rim fading in steam, last sparks at the corners.
+    /// p10_forge_match (Rush): a match during the forge Rush: an orange glow, a star and sparks on every cleared cell over
+    /// the shared match rings, the rim flared gold with its pale inner line and orange outer band.
+    /// p10_forge_quench (Rush over + 18 frames): the dark rim fading, big pale steam puffs halfway up their rise, last
+    /// sparks at the corners.
     /// p10_forge_fast_strike (fast effects, impact + 6 frames): the same strike in the short version.
     /// </summary>
     [Category("Part10")]
@@ -84,7 +88,8 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(5); FxCapture.Shot("p10_forge_match");
 
             yield return Until(() => g.rush <= 0, "the end of Rush");
-            yield return FxCapture.Frames(8); FxCapture.Shot("p10_forge_quench");
+            // 0.3 s in: the puffs are at full alpha and about 115 px up their 150 px rise
+            yield return FxCapture.Frames(18); FxCapture.Shot("p10_forge_quench");
             yield return FxCapture.Frames(60);
             Assert.IsFalse(ForgeSig.RimShowing, "the rim should be gone after Rush ends");
         }
