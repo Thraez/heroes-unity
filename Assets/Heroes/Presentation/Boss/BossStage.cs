@@ -561,11 +561,11 @@ namespace Heroes.Presentation
             if (aimFire) { aimSolid.rectTransform.anchoredPosition = Vector2.zero; aimSolid.rectTransform.sizeDelta = new Vector2(len, tk.fireAimThick); aimSolid.color = Fx.Hdr(aimCol, aimA); }
             // locked (the last move before the hit): longer, thicker dashes crawling fast over a soft glow, and a bright bead
             // running down the line to the card
-            float pitch = aimFire ? tk.dashPitch : tk.lockDashPitch, dl = aimFire ? tk.dashLength : tk.lockDashLength, dth = aimFire ? tk.aimThick : tk.lockDashThick;
+            float pitch = Mathf.Max(1, tk.dashPitch), dl = tk.dashLength, dth = tk.aimThick;
             float beat3 = 0.5f + 0.5f * Mathf.Sin(HeroesFx.Now * Mathf.PI * 6);
             aimGlow.rectTransform.anchoredPosition = Vector2.zero; aimGlow.rectTransform.sizeDelta = new Vector2(len, tk.aimGlowThick);
             aimGlow.color = Fx.Hdr(aimCol, aimFire ? tk.aimGlowAlpha * 1.6f : tk.aimGlowAlpha * (0.6f + 0.4f * beat3));
-            float crawl = Mathf.Repeat(HeroesFx.Now * (aimFire ? tk.dashSpeed : tk.lockDashSpeed), pitch);   // crawling toward the card
+            float crawl = Mathf.Repeat(HeroesFx.Now * tk.dashSpeed, pitch);   // crawling toward the card
             for (int i = 0; i < aimDashes.Length; i++)
             {
                 float x = i * pitch + crawl - pitch;

@@ -55,10 +55,10 @@ namespace Heroes.Presentation
         [Tooltip("Pixels above the card top where the line ends.")] public float aimEndRise = 4;
         [Tooltip("Most pixels below the boss centre where the line starts.")] public float aimStartMax = 170;
         [Tooltip("Share of the boss size below its centre where the line starts, when that is under the max.")] public float aimStartShare = 0.3f;
-        [Tooltip("Thickness of the solid line and the dashes.")] public float aimThick = 4;
-        [Tooltip("Length of one dash.")] public float dashLength = 6;
-        [Tooltip("Distance from the start of one dash to the next.")] public float dashPitch = 12;
-        [Tooltip("Pixels per second the dashes crawl toward the card.")] public float dashSpeed = 40;
+        [Tooltip("Thickness of the dashes of the locked line (part 9: was 4).")] public float aimThick = 7;
+        [Tooltip("Length of one dash (part 9: was 6).")] public float dashLength = 14;
+        [Tooltip("Distance from the start of one dash to the next (part 9: was 12).")] public float dashPitch = 24;
+        [Tooltip("Pixels per second the dashes crawl toward the card (part 9: was 40).")] public float dashSpeed = 110;
 
         [Header("Urgency: the marker as the attack nears (part 9)")]
         [Tooltip("Pulses per second of a watching marker three or more moves out.")] public float watchPulseFar = 0.7f;
@@ -81,10 +81,6 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the Fire pop lasts.")] public float fireFlashLife = 0.22f;
 
         [Header("Urgency: the aim line while locked (part 9)")]
-        [Tooltip("Dash thickness while locked.")] public float lockDashThick = 7;
-        [Tooltip("Dash length while locked.")] public float lockDashLength = 14;
-        [Tooltip("Distance from one dash to the next while locked.")] public float lockDashPitch = 24;
-        [Tooltip("Pixels per second the dashes crawl while locked.")] public float lockDashSpeed = 110;
         [Tooltip("Thickness of the soft glow under the locked line.")] public float aimGlowThick = 22;
         [Tooltip("Brightness of the soft glow under the locked line.")] [Range(0, 1)] public float aimGlowAlpha = 0.22f;
         [Tooltip("Size of the bright bead that runs down the locked line.")] public float beadSize = 54;

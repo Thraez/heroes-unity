@@ -501,12 +501,14 @@ namespace Heroes.Presentation.Bosses
             eye.rectTransform.localScale = Vector3.one * pulse * (1 + k.eyeFlare * eyeFlare);
 
             // WIND-UP: the frame the marker locks, the shoulder bursts; while locked it keeps gathering
-            bool armed = locked && (strike || sweep);
+            // a broken mega fizzles on its turn, so it gets no wind-up
+            bool brokenMega = kind == "mega" && G != null && G.boss != null && G.boss.Broken;
+            bool armed = locked && (strike || sweep) && !brokenMega;
             if (armed && !armedWas) LockBurst(sweep);
             armedWas = armed; windGoal = armed ? 1 : 0;
 
             // the arm lifts for a locked strike (the painted figure leans back with it), draws back for a locked sweep
-            float liftGoal = locked ? (sweep ? k.lockLiftSweep : strike ? k.lockLiftStrike : 0) : 0;
+            float liftGoal = locked && !brokenMega ? (sweep ? k.lockLiftSweep : strike ? k.lockLiftStrike : 0) : 0;
             armLift = Mathf.MoveTowards(armLift, liftGoal, dt * 160);
 
             if (strike) { float tx = HeroesFx.Card(target).x; teleX = Mathf.Abs(teleX - tx) > 300 || crackP < 0.02f ? tx : Mathf.Lerp(teleX, tx, 0.3f); }
