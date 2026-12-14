@@ -52,8 +52,22 @@ namespace Heroes.Presentation
                     rows.Add(content, info);
                 }
             }
+            TutorialButtons(content);
             PreviewButtons(content);
             UiKit.Button(Card, "Close", T, true, () => app.CloseLab());
+        }
+
+        // Tutorial: play it again now, or forget it (and the hints) so the next launch starts with it like a first launch.
+        UiButton resetBtn;
+        void TutorialButtons(RectTransform content)
+        {
+            UiKit.Heading(content, T, "Tutorial");
+            var row = UiKit.HBox(content, "TutorialRow", 12);
+            var play = UiKit.Button(row, "Replay tutorial", T, false, () => app.ReplayTutorial()); play.rt.name = "ReplayTutorial";
+            UiKit.Le(play.rt.gameObject, flexW: 1);
+            resetBtn = UiKit.Button(row, "Reset first run", T, false, () => { app.ResetFirstRun(); resetBtn.SetLabel("First run reset"); });
+            resetBtn.rt.name = "ResetFirstRun";
+            UiKit.Le(resetBtn.rt.gameObject, flexW: 1);
         }
 
         /// <summary>Every ability kind a hero has, in hero order, once each.</summary>
@@ -92,7 +106,7 @@ namespace Heroes.Presentation
             }
         }
 
-        protected override void OnShow() { rows.Refresh(); }
+        protected override void OnShow() { rows.Refresh(); if (resetBtn != null) resetBtn.SetLabel("Reset first run"); }
         public void Refresh() { if (rows != null) rows.Refresh(); }
     }
 }

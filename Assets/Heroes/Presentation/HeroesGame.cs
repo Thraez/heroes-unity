@@ -140,10 +140,14 @@ namespace Heroes.Presentation
             if (!ShowOwnEndPanel) endPanel.gameObject.SetActive(false);
         }
 
+        /// <summary>Every rules event, after the HUD and input have heard it (the tutorial and hints listen through IFightHost).</summary>
+        public event System.Action<GameEvent> Seen;
+
         void Play(GameEvent e)
         {
             HudSee(e);
             InputSee(e);
+            Seen?.Invoke(e);
             switch (e.T)
             {
                 // fall, born, shuffle, thaw, blast, special, ready, down, offer, over: the board and panels are redrawn from state each frame

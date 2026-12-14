@@ -18,6 +18,16 @@ namespace Heroes.Presentation
         /// <summary>True while input is gated behind a boss beat (Input.cs): gems drop to 80% alpha.</summary>
         public bool InputHeld => GateHeld;
 
+        // Parts of the screen the tutorial points at (through IFightHost.PartRect).
+        /// <summary>The next-attack line: its dark pill while it shows, else the full line box.</summary>
+        public RectTransform BossLinePart => hLinePill != null && hLinePill.gameObject.activeSelf ? hLinePill : bossLine != null ? bossLine.rectTransform : null;
+        /// <summary>The break meter under the health bar (hidden when Break meter is off).</summary>
+        public RectTransform BreakBarPart => hBrk != null ? hBrk.fill.parent as RectTransform : null;
+        /// <summary>A board cell's square (it does not move with the gem tweens).</summary>
+        public RectTransform CellPart(int j) => j >= 0 && j < cells.Length && cells[j] != null ? cells[j].border.rectTransform : null;
+        /// <summary>The board square that clips the gems.</summary>
+        public RectTransform BoardPart => cells[0] != null ? cells[0].border.rectTransform.parent as RectTransform : null;
+
         // ------------------------------------------------------------------ small uGUI helpers
 
         sealed class HFrame
