@@ -73,8 +73,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
   board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
   every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
-- **Painted bands**: 11 heroes have a bust only, so their cut-in band is code drawn. Cut-in and splash images are being
-  made (`heroes-art-raw/hero-picks-bands.json`).
+- **Splash art to redo**: all 11 later heroes now have a painted cut-in and splash (15 Dec). Two splashes are weak:
+  Pell (small face, eyes closed) and Quill (round spectacles instead of the monocle). Their second cut-in beat still
+  shows the code-drawn letter plate, since they have no `fx` or `char` image yet.
 - **Sound has not been heard**: it was measured, never listened to. `docs/audio.md` has a list of what to listen for.
 - **Bug hunt not run**: `docs/bug-hunt-spec.md` is the spec; the owner runs it.
 - **Modest payoffs**: Glare (stun), Rally, Bulwark (selfshield) and Rekindle (revive) work but look plain.
@@ -87,5 +88,5 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Next
 
-Land the splash and cut-in images for the 11 heroes, listen to the sound, run the bug hunt, then lift the four modest
+Listen to the sound, run the bug hunt, then lift the four modest
 payoffs.
