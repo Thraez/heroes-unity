@@ -11,8 +11,8 @@ namespace Heroes.Tests.PlayMode
     /// p9_h4_rays: the sun burst from her card at full length, ribbons crossing the board.
     /// p9_h4_hit: the painted clock slammed over the board, ribbons on the board edge, the glint wave, the frozen boss.
     /// p9_h4_rim: Rush running, the gold rim part unwound with its head star, spent hour marks, motes rising.
-    /// p9_h4_rim_late: the last second of Rush, the rim gone coral and short.
-    /// p9_h4_end: the end beat as Rush runs out: the rim flares pale and opens out, a ring and corner glints.
+    /// p9_h4_rim_late: 0.75 s of Rush left, the whole rim coral at full alpha, the line at the top of its width pulse.
+    /// p9_h4_end: the end beat as Rush runs out: the rim flares gold and opens out, a gold ring, rays from the corners.
     /// p9_h4_noart_hit: the same hit with no painted plates (a hero with no art), code shapes only.
     /// </summary>
     [Category("Part9")]
@@ -45,7 +45,8 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(FrenzySig.RimShowing, "the Rush rim should start at the hit");
             yield return Until(() => g.cine == null && g.rush > 0 && g.rush <= 4.2);
             FxCapture.Shot("p9_h4_rim");
-            yield return Until(() => g.rush <= 0.8);
+            // 0.75 s left: the coral warning is on and its 4 Hz width pulse is at a peak (3 whole pulses since 1.5 s)
+            yield return Until(() => g.rush <= 0.75);
             FxCapture.Shot("p9_h4_rim_late");
             yield return Until(() => g.rush <= 0);
             yield return FxCapture.Frames(6); FxCapture.Shot("p9_h4_end");
