@@ -25,5 +25,13 @@ namespace Heroes.Presentation
         bool PreviewAllCutscenes();
         /// <summary>Play a boss attack beat (strike, sweep, open, piece) on the current boss view, without touching the rules. False if it cannot.</summary>
         bool PreviewBossAttack(string kind);
+        /// <summary>Start a quiet stand-in fight (default boss and team, nothing saved touched) so a Lab preview works from boss select. Does nothing if one is already up.</summary>
+        void StartStandIn();
+        /// <summary>Close the stand-in fight (the Lab closed or a real fight starts). Does nothing without one.</summary>
+        void EndStandIn();
+        /// <summary>True while a stand-in fight is up.</summary>
+        bool StandIn { get; }
+        /// <summary>True from a preview press until its cutscene or boss beat has finished.</summary>
+        bool PreviewRunning { get; }
     }
 }

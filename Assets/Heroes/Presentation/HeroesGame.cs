@@ -26,11 +26,15 @@ namespace Heroes.Presentation
         public HeroesFeel feel;
         public FxFeel fxFeel;
 
+        /// <summary>Boss bar width: ends 20 px left of the pause button (x 890).</summary>
+        const int BossBarW = 810;
         const int W = 1080, H = 2400, N = 5, CellPitch = 200, BoardX = 40, BoardTop = 1600;
 
         Game g;
         public Game Game => g;
         public bool Started => g != null;
+        /// <summary>True once Start has built the UI and the effects stage, so a fight can begin.</summary>
+        public bool UiReady => Director != null;
 
         RectTransform play;
         public RectTransform PlayRect => play;
@@ -333,12 +337,12 @@ namespace Heroes.Presentation
             bossLayer = (RectTransform)bl.transform; bossLayer.SetParent(play, false);
             bossLayer.anchorMin = Vector2.zero; bossLayer.anchorMax = Vector2.one; bossLayer.offsetMin = bossLayer.offsetMax = Vector2.zero; bossLayer.pivot = Vector2.zero;
             // the hp bar is the top row of the panel, with the name and numbers inside it (heroes.html 2156-2160)
-            var bar = MakeBar(play, "BossHp", 60, 2284, 960, 52, new Color(0.15f, 0.04f, 0.05f), new Color(1f, 1f, 1f, 0.85f));
+            var bar = MakeBar(play, "BossHp", 60, 2284, BossBarW, 52, new Color(0.15f, 0.04f, 0.05f), new Color(1f, 1f, 1f, 0.85f));
             bossGhost = bar;
-            var fill = MakeBar(bar.fill.parent, "Fill2", 0, 0, 960, 52, new Color(0, 0, 0, 0), new Color(0.85f, 0.15f, 0.2f));
+            var fill = MakeBar(bar.fill.parent, "Fill2", 0, 0, BossBarW, 52, new Color(0, 0, 0, 0), new Color(0.85f, 0.15f, 0.2f));
             fill.fill.parent.GetComponent<Image>().enabled = false;
             bossBar = fill;
-            bossHpText = MakeText(play, "BossHpText", 60, 2284, 960, 52, 34, TextAlignmentOptions.Center, Color.white);
+            bossHpText = MakeText(play, "BossHpText", 60, 2284, BossBarW, 52, 34, TextAlignmentOptions.Center, Color.white);
             bossHpText.enableAutoSizing = true; bossHpText.fontSizeMin = 22; bossHpText.fontSizeMax = 34;
             HudBuildBoss();
         }
@@ -346,12 +350,16 @@ namespace Heroes.Presentation
         void BuildBoard()
         {
             Box(play, "BoardBack", BoardX - 10, BoardTop - 1000 - 10, 1020, 1020, new Color(0.04f, 0.04f, 0.07f));
+            // gems that fall in from above the board are clipped to the board square (heroes.html 2231, cx.clip())
+            int boardY = BoardTop - 1000;
+            var clip = Box(play, "BoardClip", BoardX, boardY, 1000, 1000, new Color(0, 0, 0, 0));
+            clip.GetComponent<Image>().enabled = false; clip.gameObject.AddComponent<RectMask2D>();
             for (int j = 0; j < 25; j++)
             {
                 int r = j / N, c = j % N;
-                float x = BoardX + c * CellPitch, y = BoardTop - (r + 1) * CellPitch;
+                float x = c * CellPitch, y = 1000 - (r + 1) * CellPitch;
                 var v = new CellView();
-                var root = Box(play, "Cell" + j, x + 4, y + 4, 192, 192, new Color(0.08f, 0.08f, 0.12f));
+                var root = Box(clip, "Cell" + j, x + 4, y + 4, 192, 192, new Color(0.08f, 0.08f, 0.12f));
                 v.border = root.GetComponent<Image>();
                 var ci = root.gameObject.AddComponent<CellInput>(); ci.owner = this; ci.index = j;
                 v.gem = Box(root, "Gem", 8, 8, 176, 176, Color.white).GetComponent<Image>(); v.gem.raycastTarget = false;

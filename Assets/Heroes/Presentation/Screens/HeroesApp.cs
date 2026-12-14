@@ -36,7 +36,7 @@ namespace Heroes.Presentation
         DayInfo daily; bool fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
 
         /// <summary>True while a fight that this app started is still running.</summary>
-        public bool MidFight => fightStarted && Host != null && Host.Game != null && !Host.Game.over;
+        public bool MidFight => fightStarted && Host != null && !Host.StandIn && Host.Game != null && !Host.Game.over;
         public bool AnyMenuOpen { get { foreach (var s in all) if (s.Visible) return true; return false; } }
 
         /// <summary>When false (PlayMode tests set it), the menus wait for an explicit Init() and the fight starts on its own as before.</summary>
@@ -112,8 +112,11 @@ namespace Heroes.Presentation
                 resultsPending = false;
                 if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily); ShowOnly(results); }
             }
-            bool live = fightStarted && Host.Game != null && !Host.Game.over && !AnyMenuOpen;
-            pauseBtn.SetActive(live); bossZone.SetActive(live && !Host.Busy);
+            bool live = MidFight && !AnyMenuOpen;
+            // a Lab preview on the stand-in fight: the pause button gives the way back, and the Lab returns when the preview ends
+            bool standing = Host.StandIn && !AnyMenuOpen;
+            if (standing && !Host.PreviewRunning) EndPreviewView();
+            pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy);
         }
 
         // ---------------------------------------------------------------- store changes
@@ -198,11 +201,23 @@ namespace Heroes.Presentation
 
         public void OpenBossSelect() { HoldFight(true); bossSel.Rebuild(); ShowOnly(bossSel); }
         public void OpenTeamPick() { HoldFight(true); ShowOnly(teamPick); }
-        public void OpenPause() { if (!MidFight) return; HoldFight(true); ShowOnly(pause); }
+        /// <summary>Runs a Lab preview. With no fight running, a quiet stand-in fight is started behind the panel first (it closes with the Lab).</summary>
+        public bool RunPreview(System.Func<IFightHost, bool> play)
+        {
+            if (Host == null || play == null) return false;
+            if (!MidFight) Host.StartStandIn();
+            Resume();
+            return play(Host);
+        }
+
+        /// <summary>The preview is over (or the player pressed pause during it): back to boss select with the Lab open.</summary>
+        void EndPreviewView() { OpenBossSelect(); OpenLab(); }
+
+        public void OpenPause() { if (Host != null && Host.StandIn && !AnyMenuOpen) { EndPreviewView(); return; } if (!MidFight) return; HoldFight(true); ShowOnly(pause); }
         public void OpenSettings() { settings.Show(); }
         public void CloseSettings() { settings.Hide(); }
         public void OpenLab() { labPanel.Show(); }
-        public void CloseLab() { labPanel.Hide(); }
+        public void CloseLab() { labPanel.Hide(); if (Host != null) Host.EndStandIn(); }
         public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); }
 
         public void ChooseBoss(string value) { Store.SetString(HeroesSettings.Boss, value); OpenTeamPick(); }
@@ -270,6 +285,7 @@ namespace Heroes.Presentation
         {
             daily = null; resultsPending = false;
             HideAll();
+            Host.EndStandIn();
             Host.StartFight(o);
             HoldFight(false);
             fightStarted = true;
@@ -282,6 +298,7 @@ namespace Heroes.Presentation
             if (day != null) PickTeam = (int[])day.Team.Clone();
             SaveTeam();
             HideAll();
+            Host.EndStandIn();
             Host.StartFight(o);
             HoldFight(false);
             fightStarted = true;
