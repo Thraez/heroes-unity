@@ -34,6 +34,9 @@ namespace Heroes.Presentation
         public int FreeCur, FreePend = -1; public string FreeNote = "";
 
         DayInfo daily; bool fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
+        TutorialCoach coach;
+        /// <summary>The first-fight tutorial and the hints (Screens/TutorialCoach.cs).</summary>
+        public TutorialCoach Coach => coach;
 
         /// <summary>True while a fight that this app started is still running.</summary>
         public bool MidFight => fightStarted && Host != null && !Host.StandIn && Host.Game != null && !Host.Game.over;
@@ -65,12 +68,16 @@ namespace Heroes.Presentation
             all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info };
             BuildHud();
             foreach (var s in all) s.Build(Frame);
+            coach = TutorialCoach.Create(this);       // above the boss tap zone, under the pause button and every menu
+            pauseBtn.transform.SetAsLastSibling();
 
             LoadTeam();
             Store.Changed += OnStoreChanged;
             Host.FightOver += OnFightOver;
             var pending = TakePending();
-            if (pending != null) LaunchOptions(pending); else OpenBossSelect();
+            if (pending != null) { coach.QuietNextFight(); LaunchOptions(pending); }
+            else if (TutorialGate.ShouldRunFirstTime) StartTutorial();   // first launch: the guided fight instead of boss select
+            else OpenBossSelect();
         }
 
         void OnDestroy()
@@ -116,7 +123,7 @@ namespace Heroes.Presentation
             // a Lab preview on the stand-in fight: the pause button gives the way back, and the Lab returns when the preview ends
             bool standing = Host.StandIn && !AnyMenuOpen;
             if (standing && !Host.PreviewRunning) EndPreviewView();
-            pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy);
+            pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy && (coach == null || !coach.Blocking));
         }
 
         // ---------------------------------------------------------------- store changes
@@ -314,6 +321,31 @@ namespace Heroes.Presentation
             o.Team = TeamPick.Picks(day.Team); o.Lab = lab; o.Contracts = new string[0]; o.Boss = null; o.Mode = "moves"; o.Level = 1; o.Rank = 0;
             return o;
         }
+
+        // ---------------------------------------------------------------- the tutorial
+
+        /// <summary>
+        /// The guided first fight: the default team against the first boss, one fight, moves mode, a fixed seed (TutorialTuning),
+        /// no contracts, level 1, rank 0, Free picks off. The player's own switches (elements, break meter and the rest) stay as
+        /// they are, so the tutorial shows the game they will play. Nothing the player saved is changed.
+        /// </summary>
+        public void StartTutorial()
+        {
+            var k = Tuning<TutorialTuning>.I;
+            var o = Store.BuildOptions(k.seed);
+            var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
+            var picks = new int[5]; for (int i = 0; i < 5; i++) picks[i] = k.team != null && i < k.team.Length ? Mathf.Clamp(k.team[i], 0, 2) : 1;
+            o.Lab = lab; o.Team = TeamPick.Picks(picks); o.Boss = Mathf.Clamp(k.boss, 0, Data.Bosses.Length - 1);
+            o.Mode = "moves"; o.Contracts = new string[0]; o.Level = 1; o.Rank = 0;
+            coach.Begin();
+            LaunchOptions(o);
+        }
+
+        /// <summary>Lab: play the tutorial again now.</summary>
+        public void ReplayTutorial() { CloseLab(); StartTutorial(); }
+
+        /// <summary>Lab: forget the tutorial and the hints, so the next launch is a first launch again.</summary>
+        public void ResetFirstRun() { TutorialGate.ResetFirstRun(); }
 
         void OnFightOver(Game g)
         {

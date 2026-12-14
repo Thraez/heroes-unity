@@ -20,13 +20,53 @@ namespace Heroes.Presentation
         public event Action<Game> FightOver;
         public Game Game => game != null ? game.Game : null;
 
-        public void Bind(HeroesGame g) { game = g; if (g != null) g.ShowOwnEndPanel = false; }
+        public void Bind(HeroesGame g)
+        {
+            if (game != null) { game.Seen -= OnSeen; game.SwapRefused -= OnRefused; }
+            game = g;
+            if (g != null) { g.ShowOwnEndPanel = false; g.Seen += OnSeen; g.SwapRefused += OnRefused; }
+        }
+
+        // ---- the tutorial and hints ----
+        public event Action<GameEvent> FightEvent;
+        public event Action<string> SwapRefused;
+        void OnSeen(GameEvent e) { if (!standIn) FightEvent?.Invoke(e); }
+        void OnRefused(string msg) { if (!standIn) SwapRefused?.Invoke(msg); }
+
+        public RectTransform PartRect(FightPart part, int index)
+        {
+            if (game == null || !game.UiReady) return null;
+            switch (part)
+            {
+                case FightPart.Cell: return game.CellPart(index);
+                case FightPart.Hero: return index >= 0 && index < 5 ? game.HeroRect(index) : null;
+                case FightPart.BossLine: return game.BossLinePart;
+                case FightPart.BreakBar: return game.BreakBarPart;
+                default: return game.BoardPart;
+            }
+        }
+
+        public void SetInputGate(Func<int, int, bool> swap, Func<int, bool> fire)
+        {
+            if (game == null) return;
+            game.SwapGate = swap; game.FireGate = fire;
+        }
+
+        public bool Settled
+        {
+            get
+            {
+                var g = Game;
+                return g != null && !g.over && Rules.CanSwap(g) && !game.Busy && !game.InputHeld && BossStage.InFlight == null && !game.Paused;
+            }
+        }
 
         public void StartFight(GameOptions o)
         {
             if (game == null) return;
             if (!game.UiReady) { pendingStart = o; return; }   // HeroesGame has not built its UI yet; start on the first Update after it has
             standIn = false; pendingPreview = null; previewed = false;
+            game.SwapGate = null; game.FireGate = null;   // a new fight starts with no tutorial limits; the tutorial sets its own
             game.StartWith(o);
             raised = false; watched = game.Game;
             game.Paused = paused;
@@ -62,6 +102,7 @@ namespace Heroes.Presentation
             var o = new GameOptions { Seed = 7, Team = team, Mode = "moves", Lab = new Lab(), Contracts = new string[0], Boss = 0, Level = 1, Rank = 0 };
             pendingStart = null;
             if (!game.UiReady) { pendingStart = o; standIn = true; raised = true; standReadyFrame = Time.frameCount + 3; return; }
+            game.SwapGate = null; game.FireGate = null;
             game.StartWith(o);
             standIn = true; raised = true; watched = game.Game; previewed = false; pendingPreview = null;
             standReadyFrame = Time.frameCount + 3;

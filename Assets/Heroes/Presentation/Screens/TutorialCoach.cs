@@ -1,0 +1,452 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Heroes.Logic;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The first-fight tutorial and the hints after it. HeroesApp makes one in Init and starts the guided fight on the first
+    /// launch (TutorialGate). It talks to the fight only through IFightHost: it hears the rules events, finds parts of the
+    /// screen to point at, and limits input while a step waits for the player. It never writes the rules state and never
+    /// holds the rules clock; in moves mode nothing happens until the player moves, so a step can simply wait.
+    ///
+    /// Steps, in order (at most 8; break is left out when the Break meter is off):
+    ///  swap    the hand shows a real matching swap found on the board; only that swap is taken
+    ///  hero    a ring on the hero whose colour matched: it attacked and its bar filled
+    ///  line    an arrow at the next-attack line
+    ///  fill    free play until a hero's bar is full
+    ///  cast    Tap to fire on: tap that hero. Off: the ability cast on its own, a ring on the hero
+    ///  special a swap that matches four if the board has one (only that swap is taken), else a ring on the board
+    ///  break   a ring and an arrow at the break bar
+    ///  down    a ring round the five heroes: heroes fall, all down loses
+    /// Steps that explain end on a tap anywhere or Next; Skip ends the tutorial on any step.
+    ///
+    /// Hints, for the first TutorialTuning.hintFights fights while TutorialGate.On: one line, once each, the first time a
+    /// special gem is made, a move is refused, a mega is planned, the boss breaks and a hero goes down.
+    /// </summary>
+    public sealed class TutorialCoach : MonoBehaviour
+    {
+        HeroesApp app; IFightHost host; TutorialOverlay ov;
+        static TutorialTuning K => Tuning<TutorialTuning>.I;
+
+        public static TutorialCoach Create(HeroesApp app)
+        {
+            var c = app.gameObject.AddComponent<TutorialCoach>();
+            c.app = app; c.host = app.Host;
+            c.ov = new TutorialOverlay(app.Frame, app.Theme, c.Next, c.Skip);
+            if (c.host != null) { c.host.FightEvent += c.OnEvent; c.host.SwapRefused += c.OnRefused; }
+            return c;
+        }
+
+        void OnDestroy()
+        {
+            if (host != null) { host.FightEvent -= OnEvent; host.SwapRefused -= OnRefused; }
+        }
+
+        public TutorialOverlay Overlay => ov;
+
+        // ------------------------------------------------------------------ state a test can read
+
+        /// <summary>True from Begin until the tutorial is finished, skipped or its fight ends.</summary>
+        public bool Running { get; private set; }
+        /// <summary>True while a step's panel is up.</summary>
+        public bool Showing => Running && showing;
+        /// <summary>The step's id (swap, hero, line, fill, cast, special, break, down), or null.</summary>
+        public string StepId => Running && idx >= 0 && idx < steps.Count ? steps[idx] : null;
+        /// <summary>1-based number of the step on screen, and how many steps this fight has.</summary>
+        public int StepNumber => idx + 1;
+        public int StepCount => steps.Count;
+        /// <summary>The swap the step asks for (both -1 when none).</summary>
+        public int WantA => wantA;
+        public int WantB => wantB;
+        /// <summary>The hero the step asks the player to tap (-1 when none).</summary>
+        public bool WantsFire => fireSlot >= 0;
+        public int FireSlot => fireSlot;
+        /// <summary>The step only explains: a tap or Next goes on.</summary>
+        public bool WaitsTap => explain;
+        /// <summary>The step lets the player play freely until something happens.</summary>
+        public bool FreePlay => free;
+        /// <summary>Blocks the boss info tap zone (HeroesApp) while a step is up.</summary>
+        public bool Blocking => Running;
+
+        // ------------------------------------------------------------------ tutorial state
+
+        readonly List<string> steps = new List<string>();
+        int idx = -1; bool showing, stepDone, explain, free;
+        int wantA = -1, wantB = -1, fireSlot = -1;
+        int heroSlot = -1, readySlot = -1, castSlot = -1; bool watchMatch;
+        float waitT;
+        Game bound, before; bool awaiting;
+
+        /// <summary>Call just before the guided fight is started: the coach takes the next new fight as its own.</summary>
+        public void Begin()
+        {
+            if (Running) EndQuiet();
+            Running = true; awaiting = true; before = host != null ? host.Game : null; bound = null;
+            steps.Clear(); idx = -1; showing = false; stepDone = false;
+            heroSlot = readySlot = castSlot = -1; watchMatch = false;
+            hintsShown.Clear(); queue.Clear(); hintLine = null;
+            ov.HideStep();
+        }
+
+        /// <summary>Next on a step that explains (the tap catcher and the Next button call this).</summary>
+        public void Next()
+        {
+            if (!Showing || !explain) return;
+            stepDone = true;
+        }
+
+        /// <summary>Skip: the tutorial ends here and does not come back on its own.</summary>
+        public void Skip()
+        {
+            if (!Running) return;
+            Finish(false);
+        }
+
+        void Finish(bool completed)
+        {
+            Running = false; showing = false; awaiting = false;
+            TutorialGate.Done = true;
+            if (host != null) host.SetInputGate(null, null);
+            ov.HideStep();
+            var g = host != null ? host.Game : null;
+            if (completed && g != null && !g.over) Say(K.doneText);
+        }
+
+        /// <summary>The tutorial's fight went away (restart or a new fight): stop without a closing line.</summary>
+        void EndQuiet()
+        {
+            Running = false; showing = false; awaiting = false;
+            TutorialGate.Done = true;
+            if (host != null) host.SetInputGate(null, null);
+            ov.HideStep();
+        }
+
+        void BuildSteps(Game g)
+        {
+            steps.Clear();
+            steps.AddRange(new[] { "swap", "hero", "line", "fill", "cast", "special" });
+            if (g.lab.@break) steps.Add("break");
+            steps.Add("down");
+        }
+
+        // ------------------------------------------------------------------ per frame
+
+        Game lastSeen;
+
+        void Update()
+        {
+            if (host == null || ov == null) return;
+            float dt = MenuMotion.Dt;
+            var g = host.Game;
+            if (!ReferenceEquals(g, lastSeen)) { lastSeen = g; NewFight(g); }
+            bool menu = app != null && app.AnyMenuOpen;
+            if (ov.root.gameObject.activeSelf == menu) ov.root.gameObject.SetActive(!menu);
+            if (menu) return;
+            if (Running) TickTutorial(g, dt);
+            TickHints(g, dt);
+            ov.Tick(dt);
+        }
+
+        void NewFight(Game g)
+        {
+            if (g == null || host.StandIn) { hintsOn = false; return; }
+            if (Running && awaiting && !ReferenceEquals(g, before)) { awaiting = false; bound = g; BuildSteps(g); }
+            else if (Running && !awaiting && !ReferenceEquals(g, bound)) EndQuiet();
+            // hints: the first few fights while the gate is open
+            hintsOn = false; megaSeen = g.boss != null && g.boss.Kind == "mega"; queue.Clear(); hintsShown.Clear();
+            if (quietNext) { quietNext = false; return; }
+            if (TutorialGate.On && TutorialGate.HintFights < K.hintFights) { hintsOn = true; TutorialGate.HintFights = TutorialGate.HintFights + 1; }
+        }
+
+        void TickTutorial(Game g, float dt)
+        {
+            if (awaiting || g == null || !ReferenceEquals(g, bound)) { ov.HideStep(); return; }
+            if (g.over) { EndQuiet(); return; }
+            if (idx < 0) Advance(g);
+            if (!Running) return;
+            string id = steps[idx];
+            if (!showing)
+            {
+                waitT += dt;
+                if (Ready(id, g)) Show(id, g);
+                if (stepDone) { Advance(g); return; }                       // done before it had to show (a bar was already full)
+                if (!showing) { if (waitT > K.stepWaitLimit) Advance(g); return; }   // never leave the player stuck behind a step
+            }
+            Track(id, g);
+            if (stepDone) Advance(g);
+        }
+
+        void Advance(Game g)
+        {
+            idx++; showing = false; stepDone = false; waitT = 0;
+            wantA = wantB = fireSlot = -1; explain = false; free = false;
+            ov.HideStep();
+            // between steps nothing may be swapped or tapped, so the board waits for the next step
+            host.SetInputGate((a, b) => false, s => false);
+            while (idx < steps.Count && Skippable(steps[idx], g)) idx++;
+            if (idx >= steps.Count) Finish(true);
+        }
+
+        /// <summary>A step with nothing to show is passed over: the cast step when no hero got a full bar.</summary>
+        bool Skippable(string id, Game g)
+        {
+            if (id != "cast") return false;
+            if (castSlot < 0) return true;
+            var h = g.team[castSlot];
+            return g.lab.tapfire && (h.Hp <= 0 || h.Charge < h.Need);
+        }
+
+        bool Ready(string id, Game g)
+        {
+            if (!host.Settled) return false;
+            if (id == "cast" && g.lab.tapfire) return castSlot >= 0 && Rules.CanFire(g, castSlot);
+            return true;
+        }
+
+        void Show(string id, Game g)
+        {
+            showing = true;
+            var k = K; bool last = idx == steps.Count - 1;
+            string line; float y = k.panelTopY;
+            switch (id)
+            {
+                case "swap":
+                    {
+                        if (!FindSwap(g, 3, out wantA, out wantB)) { showing = false; return; }
+                        line = k.swapText;
+                        host.SetInputGate(PairOnly(wantA, wantB), s => false);
+                        watchMatch = true;
+                        break;
+                    }
+                case "hero":
+                    if (heroSlot < 0) heroSlot = 0;
+                    line = k.heroText; explain = true;
+                    break;
+                case "line":
+                    line = k.lineText; explain = true; y = k.panelMidY;
+                    break;
+                case "fill":
+                    {
+                        int r = ReadyHero(g);
+                        if (r >= 0) { castSlot = r; stepDone = true; showing = false; return; }   // a bar is already full
+                        line = k.fillText; free = true;
+                        host.SetInputGate(null, null);
+                        break;
+                    }
+                case "cast":
+                    if (g.lab.tapfire) { line = k.castTapText; fireSlot = castSlot; host.SetInputGate((a, b) => false, s => s == castSlot); }
+                    else { line = k.castAutoText; explain = true; }
+                    break;
+                case "special":
+                    if (FindSwap(g, 4, out wantA, out wantB)) { line = k.specialSwapText; host.SetInputGate(PairOnly(wantA, wantB), s => false); }
+                    else { wantA = wantB = -1; line = k.specialText; explain = true; }
+                    break;
+                case "break":
+                    line = k.breakText; explain = true; y = k.panelMidY;
+                    break;
+                default:
+                    line = k.downText; explain = true; y = k.panelMidY;
+                    break;
+            }
+            ov.ShowStep(line, idx + 1, steps.Count, explain, last, y);
+            Point(id, g);
+        }
+
+        static System.Func<int, int, bool> PairOnly(int a, int b) => (x, y) => (x == a && y == b) || (x == b && y == a);
+
+        /// <summary>Per frame while a step shows: keep the pointer on its subject (cards shove, the screen shakes) and see whether it is done.</summary>
+        void Track(string id, Game g)
+        {
+            Point(id, g);
+            ov.SetStepVisible(!host.Busy);   // a cutscene during the free step: let it be seen
+            if (id == "fill") { int r = ReadyHero(g); if (r >= 0) { castSlot = r; stepDone = true; } }
+        }
+
+        /// <summary>Dim, hole and pointer for a step, from where its subject is on screen now.</summary>
+        void Point(string id, Game g)
+        {
+            var k = K;
+            Rect? hole = null; bool dim = true; Rect? ring = null; Rect? arrow = null; bool up = true; Vector2? hFrom = null, hTo = null;
+            switch (id)
+            {
+                case "swap":
+                case "special":
+                    if (wantA >= 0)
+                    {
+                        var a = Part(FightPart.Cell, wantA); var b = Part(FightPart.Cell, wantB);
+                        if (a != null && b != null) { hole = TutorialOverlay.Union(a.Value, b.Value); hFrom = a.Value.center; hTo = b.Value.center; }
+                    }
+                    else { hole = Part(FightPart.Board, 0); ring = hole; }
+                    break;
+                case "hero": hole = Part(FightPart.Hero, heroSlot); ring = hole; break;
+                case "line": hole = Part(FightPart.BossLine, 0); ring = hole; arrow = hole; up = true; break;
+                case "fill":
+                    {
+                        dim = false;
+                        int best = MostCharged(g); if (best >= 0) ring = Part(FightPart.Hero, best);
+                        break;
+                    }
+                case "cast": hole = Part(FightPart.Hero, castSlot); ring = hole; break;
+                case "break": hole = Part(FightPart.BreakBar, 0); ring = hole; arrow = hole; up = true; break;
+                default:
+                    {
+                        Rect? all = null;
+                        for (int i = 0; i < 5; i++) { var r = Part(FightPart.Hero, i); if (r != null) all = all == null ? r : TutorialOverlay.Union(all.Value, r.Value); }
+                        hole = all; ring = all;
+                        break;
+                    }
+            }
+            ov.SetHole(hole != null ? TutorialOverlay.Grow(hole.Value, k.holePad) : (Rect?)null, dim);
+            ov.SetRing(ring);
+            ov.SetArrow(arrow, up);
+            ov.SetHand(hFrom, hTo);
+        }
+
+        Rect? Part(FightPart p, int i) => ov.Local(host.PartRect(p, i));
+
+        // ------------------------------------------------------------------ board reading (never writes the rules state)
+
+        /// <summary>
+        /// A legal swap whose match is at least minSize gems, found on the board as it is now: each neighbour pair is swapped
+        /// in a copy of the gems and the copy is searched for groups. For the first step (minSize 3) the plainest swap wins
+        /// (the smallest match, then the lowest on the board, where the hand is easy to see). False when there is none.
+        /// </summary>
+        public static bool FindSwap(Game g, int minSize, out int a, out int b)
+        {
+            a = b = -1;
+            if (g == null || g.gems == null) return false;
+            const int C = 5;
+            int n = g.gems.Length, best = int.MaxValue;
+            for (int j = 0; j < n; j++)
+                for (int q = 0; q < 2; q++)
+                {
+                    int o = q == 0 ? j + 1 : j + C;
+                    if (o >= n || (q == 0 && o % C == 0) || Rules.FixedCell(g, j) || Rules.FixedCell(g, o)) continue;
+                    var gems = (int[])g.gems.Clone(); int t = gems[j]; gems[j] = gems[o]; gems[o] = t;
+                    Piece[] piece = null;
+                    if (g.piece != null) { piece = (Piece[])g.piece.Clone(); var p = piece[j]; piece[j] = piece[o]; piece[o] = p; }
+                    var groups = Rules.FindGroups(g, gems, piece);
+                    int size = 0; foreach (var gr in groups) size = Mathf.Max(size, gr.Cells.Count);
+                    if (size < minSize) continue;
+                    // minSize 3: the smallest match, low on the board first; minSize 4: the biggest match
+                    int score = minSize <= 3 ? size * 100 - j / C : -size * 100 - j / C;
+                    if (score < best) { best = score; a = j; b = o; }
+                }
+            return a >= 0;
+        }
+
+        /// <summary>The hero whose bar is full (queued to cast, held for a tap, or casting now), or -1.</summary>
+        int ReadyHero(Game g)
+        {
+            if (readySlot >= 0) return readySlot;
+            foreach (var h in g.team) if (h.Hp > 0 && (h.Queued || (g.lab.tapfire && h.Charge >= h.Need))) return h.Slot;
+            if (g.cine != null) return g.cine.Slot;
+            return -1;
+        }
+
+        static int MostCharged(Game g)
+        {
+            int best = -1; double share = -1;
+            foreach (var h in g.team) { if (h.Hp <= 0 || h.Need <= 0) continue; double s = h.Charge / h.Need; if (s > share) { share = s; best = h.Slot; } }
+            return best;
+        }
+
+        // ------------------------------------------------------------------ events
+
+        void OnEvent(GameEvent e)
+        {
+            if (Running && !awaiting && host != null && ReferenceEquals(host.Game, bound))
+            {
+                string id = StepId;
+                switch (e.T)
+                {
+                    case "swap":
+                        if (showing && (id == "swap" || id == "special") && wantA >= 0) stepDone = true;
+                        break;
+                    case "match":
+                        if (watchMatch) { heroSlot = e.Int("slot"); watchMatch = false; }
+                        break;
+                    case "ready":
+                        if (readySlot < 0) readySlot = e.Int("slot");
+                        break;
+                    case "cine":
+                        if (showing && id == "cast" && fireSlot >= 0 && e.Int("slot") == fireSlot) stepDone = true;
+                        break;
+                }
+            }
+            if (!hintsOn) return;
+            switch (e.T)
+            {
+                case "born": Hint("special"); break;
+                case "down": Hint("down"); break;
+                case "break": Hint("break"); break;
+            }
+        }
+
+        void OnRefused(string msg) { if (hintsOn) Hint("blocked"); }
+
+        // ------------------------------------------------------------------ hints
+
+        bool hintsOn, megaSeen, quietNext;
+        readonly Queue<string> queue = new Queue<string>();
+        readonly HashSet<string> hintsShown = new HashSet<string>();
+        string hintLine; float hintT;
+
+        /// <summary>True while this fight shows hints.</summary>
+        public bool HintsOn => hintsOn;
+        /// <summary>The hint line on screen, or null.</summary>
+        public string HintShowing => hintLine;
+
+        /// <summary>The next fight shows no hints (Fight Launcher fights are tools, not play).</summary>
+        public void QuietNextFight() { quietNext = true; }
+
+        /// <summary>Text of a hint by id.</summary>
+        public static string HintText(string id)
+        {
+            var k = K;
+            switch (id)
+            {
+                case "special": return k.hintSpecial;
+                case "mega": return k.hintMega;
+                case "down": return k.hintDown;
+                case "break": return k.hintBreak;
+                case "blocked": return k.hintBlocked;
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// Shows a hint the first time its thing happens: once ever (PlayerPrefs), and only in a fight that shows hints. While
+        /// a tutorial step is up the hint waits its turn. The events call this; a test may too, with again to show a hint that
+        /// was seen before (screenshots).
+        /// </summary>
+        public void Hint(string id, bool again = false)
+        {
+            if (!hintsOn || HintText(id) == null || queue.Contains(id)) return;
+            if (!again && (TutorialGate.HintSeen(id) || hintsShown.Contains(id))) return;
+            hintsShown.Add(id);
+            queue.Enqueue(id);
+        }
+
+        void Say(string line) { hintLine = line; hintT = K.hintSeconds; }
+
+        void TickHints(Game g, float dt)
+        {
+            if (hintsOn && g != null && !g.over && g.boss != null && !megaSeen && g.boss.Kind == "mega") { megaSeen = true; Hint("mega"); }
+            if (hintLine != null)
+            {
+                hintT -= dt;
+                if (hintT <= 0 || g == null || g.over) { hintLine = null; }
+            }
+            if (hintLine == null && queue.Count > 0 && !Showing && g != null && !g.over)
+            {
+                var id = queue.Dequeue();
+                TutorialGate.MarkHint(id);
+                Say(HintText(id));
+            }
+            var k = K;
+            ov.ShowHint(Showing ? null : hintLine, hintLine == null ? 0f : Mathf.Clamp01(hintT / Mathf.Max(0.01f, k.hintFade)));
+        }
+    }
+}

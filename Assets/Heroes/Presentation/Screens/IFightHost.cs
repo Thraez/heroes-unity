@@ -33,5 +33,20 @@ namespace Heroes.Presentation
         bool StandIn { get; }
         /// <summary>True from a preview press until its cutscene or boss beat has finished.</summary>
         bool PreviewRunning { get; }
+
+        // ---- the tutorial and hints (Screens/TutorialCoach.cs) ----
+        /// <summary>Every rules event of the running fight, in order (not raised for a stand-in fight).</summary>
+        event Action<GameEvent> FightEvent;
+        /// <summary>A player swap the fight refused, with the message it showed (no match, iced gem, shell or lock).</summary>
+        event Action<string> SwapRefused;
+        /// <summary>A part of the fight screen, for a pointer to find on screen; null when it does not exist yet.</summary>
+        UnityEngine.RectTransform PartRect(FightPart part, int index);
+        /// <summary>Limit what the player may do. swap(a, b) and fire(slot) return false to refuse it quietly. Null lets everything through.</summary>
+        void SetInputGate(Func<int, int, bool> swap, Func<int, bool> fire);
+        /// <summary>True when the board is still and a swap would be taken: no cascade, cutscene, offer or boss beat.</summary>
+        bool Settled { get; }
     }
+
+    /// <summary>The parts of the fight screen a menu may point at.</summary>
+    public enum FightPart { Cell, Hero, BossLine, BreakBar, Board }
 }

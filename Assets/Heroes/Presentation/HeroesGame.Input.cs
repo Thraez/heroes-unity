@@ -78,17 +78,26 @@ namespace Heroes.Presentation
             return Rules.SwapGems(g, a, b);
         }
 
+        /// <summary>The tutorial's limits on player input (null: no limit). A refused swap or tap is dropped quietly.</summary>
+        public System.Func<int, int, bool> SwapGate;
+        public System.Func<int, bool> FireGate;
+        /// <summary>A player swap was refused; the message it showed. Only player swaps, never TrySwap.</summary>
+        public event System.Action<string> SwapRefused;
+
+        void Refuse(string msg) { Banner(msg, Color.white); SwapRefused?.Invoke(msg); }
+
         /// <summary>A player swap (tap or drag): holds under the gate, says why a swap is refused (heroes.html gemSwap).</summary>
         void GemSwap(int a, int b)
         {
             if (g == null) return;
             if (g.cine != null || CineLocked) { selected = -1; return; }   // a cutscene plays (or a Lab preview): dropped, never held
+            if (SwapGate != null && !SwapGate(a, b)) { selected = -1; heldOn = false; return; }   // the tutorial wants another swap
             if (GateHeld) { selected = a; heldOn = true; heldA = a; heldB = b; heldT = FxClock.RealT; return; }
             heldOn = false;
             if (!Rules.BoardFree(g)) return;
-            if (g.ice[a] != 0 || g.ice[b] != 0) { selected = -1; Banner("Iced gems cannot move until they thaw or are matched", Color.white); return; }
-            if (Rules.FixedCell(g, a) || Rules.FixedCell(g, b)) { selected = -1; Banner("Shells and locked gems cannot move", Color.white); return; }
-            if (!TrySwap(a, b)) { if (Director != null && Director.Board != null) Director.Board.SwapFail(a, b); Banner("No match there", Color.white); }
+            if (g.ice[a] != 0 || g.ice[b] != 0) { selected = -1; Refuse("Iced gems cannot move until they thaw or are matched"); return; }
+            if (Rules.FixedCell(g, a) || Rules.FixedCell(g, b)) { selected = -1; Refuse("Shells and locked gems cannot move"); return; }
+            if (!TrySwap(a, b)) { if (Director != null && Director.Board != null) Director.Board.SwapFail(a, b); Refuse("No match there"); }
         }
 
         /// <summary>Per frame: run the swap the gate held once the gate opens, if its first gem is still selected.</summary>
@@ -188,6 +197,7 @@ namespace Heroes.Presentation
         {
             if (!InputOpen) return;
             if (GateHeld) return;                                       // no swap places or tap to fire during a boss attack
+            if (FireGate != null && !FireGate(from)) return;            // the tutorial wants something else
             int to = CardAt(upPos);
             if (g.lab.swapplaces && Mathf.Abs(upPos.x - pressPos.x) > PlacesDragPx && to >= 0 && to != from)
             {
