@@ -13,59 +13,57 @@ namespace Heroes.Presentation.Abilities
     public sealed class Hex : AbilityFx
     {
         public override string Kind => "hex";
-        static readonly Color Violet = new Color(0.62f, 0.36f, 1f);
-        static readonly Color Lilac = new Color(0.88f, 0.78f, 1f);
-        static readonly Color Soot = new Color(0.12f, 0.06f, 0.16f);
-        static readonly Vector2 Stub = new Vector2(-60, 200);
-        static readonly Vector2 Flank = new Vector2(70, 30);
+        // the colours, the stub spot and the flank spot live in HexTuning
         FxItem thrown;
 
         public override void Begin(CineShot s)
         {
             if (s.charImg == null) return;
+            var u = Tuning<HexTuning>.I;
             var host = s.charImg;
             // the scribbled crescent: draws on left to right with a jitter, like a stub dragged through the air
-            s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Slash), Vector2.zero, Vector2.one * 10, Fx.Hdr(Violet, 0), FxMat.Add(2.6f), 9f, (it, p) =>
+            s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Slash), Vector2.zero, Vector2.one * 10, Fx.Hdr(u.violet, 0), FxMat.Add(u.scribbleIntensity), 9f, (it, p) =>
             {
                 if (host == null) return;
                 float k = Ease.OutCubic(s.Win(0.18f, 0.48f));
                 float fade = 1 - s.Win(0.6f, 0.64f);
-                var jit = (Time.frameCount & 1) == 0 ? new Vector2(Fx.Rand(-4, 4), Fx.Rand(-4, 4)) : Vector2.zero;
-                it.rt.anchoredPosition = s.ToPlay(host, Stub) + jit;
-                it.rt.localRotation = Quaternion.Euler(0, 0, 30);
-                it.rt.sizeDelta = new Vector2(380 * k, 200);
-                it.img.color = Fx.Hdr(Color.Lerp(Lilac, Violet, k), Mathf.Min(1, k * 3) * fade);
+                var jit = (Time.frameCount & 1) == 0 ? new Vector2(Fx.Rand(-u.scribbleJitter, u.scribbleJitter), Fx.Rand(-u.scribbleJitter, u.scribbleJitter)) : Vector2.zero;
+                it.rt.anchoredPosition = s.ToPlay(host, u.stub) + jit;
+                it.rt.localRotation = Quaternion.Euler(0, 0, u.scribbleTilt);
+                it.rt.sizeDelta = new Vector2(u.scribbleLength * k, u.scribbleHeight);
+                it.img.color = Fx.Hdr(Color.Lerp(u.lilac, u.violet, k), Mathf.Min(1, k * u.scribbleAlphaRamp) * fade);
             }, 0, true));
         }
 
         public override void Tick(CineShot s)
         {
+            var u = Tuning<HexTuning>.I;
             if (s.impacted) return;   // every beat here is wind-up or release
-            if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, Violet * 0.35f, s.Win(0.15f, 0.5f));
+            if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.violet * u.vignetteMul, s.Win(0.15f, 0.5f));
             if (s.charImg != null)
                 for (int i = 0; i < 3; i++)
                     if (s.At(0.22f + i * 0.09f, "dust" + i))
                     {
-                        var at = s.ToPlay(s.charImg, Stub) + new Vector2(-120 + 120 * i, 40 - 30 * i);
-                        var dust = new FxBurst { count = 8, lifeMin = 0.3f, lifeMax = 0.5f, speedMin = 30, speedMax = 120, sizeMin = 8, sizeMax = 16, radius = 30, gravity = 300, shape = FxShape.Dot, intensity = 2f }.Cols(Lilac, Violet);
+                        var at = s.ToPlay(s.charImg, u.stub) + new Vector2(u.dustStartX + u.dustStepX * i, u.dustStartY - u.dustStepY * i);
+                        var dust = new FxBurst { count = u.dustCount, lifeMin = u.dustLifeMin, lifeMax = u.dustLifeMax, speedMin = u.dustSpeedMin, speedMax = u.dustSpeedMax, sizeMin = u.dustSizeMin, sizeMax = u.dustSizeMax, radius = u.dustRadius, gravity = u.dustGravity, shape = FxShape.Dot, intensity = u.dustIntensity }.Cols(u.lilac, u.violet);
                         s.Own(Fx.Emit(FxLayer.CineFront, at, dust));
                     }
 
             if (s.At(0.62f, "release"))
             {
                 // the flung crescent: spins end over end on a shallow arc to the flank
-                var from = s.CardTop + new Vector2(0, 20);
-                var to = s.Boss + Flank;
-                Fx.Glow(FxLayer.Impact, from, Lilac, 220, 0.16f, 3f);
-                thrown = s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), from, new Vector2(180, 96), Fx.Hdr(Violet, 1), FxMat.Add(3.2f), 9f, (it, p) =>
+                var from = s.CardTop + u.fromOffset;
+                var to = s.Boss + u.flank;
+                Fx.Glow(FxLayer.Impact, from, u.lilac, u.throwGlowSize, u.throwGlowLife, u.throwGlowIntensity);
+                thrown = s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), from, u.thrownSize, Fx.Hdr(u.violet, 1), FxMat.Add(u.thrownIntensity), 9f, (it, p) =>
                 {
-                    float u = Ease.InQuad(s.Win(0.62f, 0.9f)) * 0.6f + s.Win(0.62f, 0.9f) * 0.4f;
-                    var pos = Vector2.Lerp(from, to, u); pos.x += 140 * 4 * u * (1 - u);
+                    float tt = Ease.InQuad(s.Win(0.62f, 0.9f)) * 0.6f + s.Win(0.62f, 0.9f) * 0.4f;
+                    var pos = Vector2.Lerp(from, to, tt); pos.x += u.arc * 4 * tt * (1 - tt);
                     it.rt.anchoredPosition = pos;
-                    it.rt.localRotation = Quaternion.Euler(0, 0, -s.t * 1400f);
-                    it.img.color = Fx.Hdr(Color.Lerp(Violet, Lilac, 0.3f), 1);
+                    it.rt.localRotation = Quaternion.Euler(0, 0, -s.t * u.spin);
+                    it.img.color = Fx.Hdr(Color.Lerp(u.violet, u.lilac, u.thrownMix), 1);
                 }, 0, true));
-                s.Own(Fx.Bolt(FxLayer.Impact, from, to, Violet, 0.27f, 50, 0, null, FxShape.Glow, 2.4f, 8, 0, true, true));
+                s.Own(Fx.Bolt(FxLayer.Impact, from, to, u.violet, u.boltLife, u.boltWidth, 0, null, FxShape.Glow, u.boltIntensity, u.boltHead, 0, true, true));
                 s.S.Shake(1, Vector2.up);
             }
         }
@@ -81,66 +79,67 @@ namespace Heroes.Presentation.Abilities
 
         public override void Impact(CineShot s, GameEvent sp)
         {
+            var u = Tuning<HexTuning>.I;
             if (thrown != null && thrown.Alive) Object.Destroy(thrown.go);
             var at = s.Boss;
-            var mark = at + Flank;
-            Fx.ImpactFrame(s.shadow, mark, Lilac, s.BossTargets, 1, kit: true);
+            var mark = at + u.flank;
+            Fx.ImpactFrame(s.shadow, mark, u.lilac, s.BossTargets, 1, kit: true);
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
-            s.S.Punch(mark, 0.7f);
+            s.S.Punch(mark, u.punch);
             s.S.PostPulse(0.6f);
 
-            Fx.Glow(FxLayer.Impact, mark, Lilac, 420, 0.24f, 3.5f, 0, 0.08f);
-            Fx.Ring(FxLayer.Impact, mark, Violet, 30, 260, 0.3f, 3f);
-            var puff = Fx.Smoke(new Color(Soot.r, Soot.g, Soot.b, 0.6f)); puff.count = 5; puff.radius = 60; puff.sizeMin = 60; puff.sizeMax = 110;
+            Fx.Glow(FxLayer.Impact, mark, u.lilac, u.glowSize, u.glowLife, u.glowIntensity, 0, 0.08f);
+            Fx.Ring(FxLayer.Impact, mark, u.violet, u.ringFrom, u.ringTo, u.ringLife, u.ringWidth);
+            var puff = Fx.Smoke(new Color(u.soot.r, u.soot.g, u.soot.b, u.puffAlpha)); puff.count = u.puffCount; puff.radius = u.puffRadius; puff.sizeMin = u.puffSizeMin; puff.sizeMax = u.puffSizeMax;
             Fx.Emit(FxLayer.Impact, mark, puff);
-            var flecks = new FxBurst { count = 18, lifeMin = 0.3f, lifeMax = 0.5f, speedMin = 300, speedMax = 700, sizeMin = 10, sizeMax = 20, gravity = 600, shape = FxShape.Moth, spin = 400, intensity = 2.5f }.Cols(Lilac, Violet);
+            var flecks = new FxBurst { count = u.fleckCount, lifeMin = u.fleckLifeMin, lifeMax = u.fleckLifeMax, speedMin = u.fleckSpeedMin, speedMax = u.fleckSpeedMax, sizeMin = u.fleckSizeMin, sizeMax = u.fleckSizeMax, gravity = u.fleckGravity, shape = FxShape.Moth, spin = u.fleckSpin, intensity = u.fleckIntensity }.Cols(u.lilac, u.violet);
             Fx.Emit(FxLayer.Impact, mark, flecks);
 
             // result: the brand. A rune ring turns around the crescent and both pulse; it holds to the end of the shot
-            s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), mark, Vector2.one * 10, Fx.Hdr(Soot, 0), FxMat.Alpha(), 9f, (it, p) =>
+            s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), mark, Vector2.one * 10, Fx.Hdr(u.soot, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 float k = Ease.OutCubic(Ease.Win(s.SinceImpact, 0.02f, 0.12f));
-                it.rt.sizeDelta = Vector2.one * 300 * k;
-                it.img.color = new Color(Soot.r, Soot.g, Soot.b, 0.55f * k);
+                it.rt.sizeDelta = Vector2.one * u.discSize * k;
+                it.img.color = new Color(u.soot.r, u.soot.g, u.soot.b, u.discAlpha * k);
             }, 0, true)));
-            s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), mark, Vector2.one * 10, Fx.Hdr(Violet, 0), FxMat.Add(3f), 9f, (it, p) =>
+            s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), mark, Vector2.one * 10, Fx.Hdr(u.violet, 0), FxMat.Add(u.ringIntensity), 9f, (it, p) =>
             {
                 float since = s.SinceImpact;
                 float k = Ease.OutBack(Ease.Win(since, 0.04f, 0.16f), 1.8f);
-                float pulse = 1 + 0.06f * Mathf.Sin(since * 22f);
-                it.rt.sizeDelta = Vector2.one * 230 * k * pulse;
-                it.img.color = Fx.Hdr(Violet, Mathf.Clamp01(k));
+                float pulse = 1 + u.ringPulse * Mathf.Sin(since * u.ringPulseSpeed);
+                it.rt.sizeDelta = Vector2.one * u.ringSize * k * pulse;
+                it.img.color = Fx.Hdr(u.violet, Mathf.Clamp01(k));
             }, 0, true)));
             // runes: six small marks around the ring, turning slowly
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < u.runeCount; i++)
             {
                 int n = i;
-                s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(i % 2 == 0 ? FxShape.Star : FxShape.Shard), mark, Vector2.one * 10, Fx.Hdr(Lilac, 0), FxMat.Add(3f), 9f, (it, p) =>
+                s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(i % 2 == 0 ? FxShape.Star : FxShape.Shard), mark, Vector2.one * 10, Fx.Hdr(u.lilac, 0), FxMat.Add(u.runeIntensity), 9f, (it, p) =>
                 {
                     float since = s.SinceImpact;
                     float k = Ease.OutBack(Ease.Win(since, 0.08f + 0.02f * n, 0.18f + 0.02f * n), 2f);
-                    float ang = n * 60 + since * 70f;
-                    it.rt.anchoredPosition = mark + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * 115;
+                    float ang = n * u.runeStep + since * u.runeTurn;
+                    it.rt.anchoredPosition = mark + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * u.runeRadius;
                     it.rt.localRotation = Quaternion.Euler(0, 0, ang);
-                    it.rt.sizeDelta = Vector2.one * 34 * k;
-                    it.img.color = Fx.Hdr(Lilac, Mathf.Clamp01(k));
+                    it.rt.sizeDelta = Vector2.one * u.runeSize * k;
+                    it.img.color = Fx.Hdr(u.lilac, Mathf.Clamp01(k));
                 }, 0, true)));
             }
-            s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), mark, Vector2.one * 10, Fx.Hdr(Violet, 0), FxMat.Add(3.5f), 9f, (it, p) =>
+            s.Own(Held(s, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), mark, Vector2.one * 10, Fx.Hdr(u.violet, 0), FxMat.Add(u.brandIntensity), 9f, (it, p) =>
             {
                 float since = s.SinceImpact;
                 float k = Ease.OutBack(Ease.Win(since, 0f, 0.1f), 2.2f);
-                float pulse = 0.85f + 0.15f * Mathf.Sin(since * 22f);
-                it.rt.localRotation = Quaternion.Euler(0, 0, 30);
-                it.rt.sizeDelta = new Vector2(190, 100) * k;
-                it.img.color = Fx.Hdr(Color.Lerp(Violet, Lilac, 0.4f), Mathf.Clamp01(k) * pulse);
+                float pulse = u.brandPulseBase + u.brandPulse * Mathf.Sin(since * u.ringPulseSpeed);
+                it.rt.localRotation = Quaternion.Euler(0, 0, u.brandTilt);
+                it.rt.sizeDelta = u.brandSize * k;
+                it.img.color = Fx.Hdr(Color.Lerp(u.violet, u.lilac, u.brandMix), Mathf.Clamp01(k) * pulse);
             }, 0, true)));
             // the x1.5 chip comes from DamageNumbers.BossHit while hex is on, so no second one here
-            Fx.Flash(Violet, 0.18f);
+            Fx.Flash(u.violet, u.flashAlpha);
             // the held mark fades at t 1.26 to 1.34; the boss keeps a small one with the moves left (E19)
             var view = s.fx.Boss.View;
-            s.S.After(Mathf.Max(0.02f, 1.26f - s.t), () => { if (view != null) view.PinMark("hex", 5); }, true);
+            s.S.After(Mathf.Max(0.02f, 1.26f - s.t), () => { if (view != null) view.PinMark("hex", u.markPin); }, true);
         }
     }
 }
