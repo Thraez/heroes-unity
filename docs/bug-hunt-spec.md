@@ -59,6 +59,11 @@ Area notes:
 
 - **A.** Each kind must work for any hero that has it, with and without plates, in full and Fast effects. Check the
   cutscene's hit time and length are unchanged against `docs/designer-guide.md`, "Locked values".
+  A known lead: the first Unity pass of part 10 failed 26 PlayMode tests with `[Assert] Invalid AABB inAABB` from
+  `Canvas.SendWillRenderCanvases`, which means a UI Graphic got a NaN or infinite size or position. It started in the
+  Stun and Stash effects and then failed unrelated tests after them. It stopped after the fix round, and nobody traced
+  the cause. Look for divisions by a zero length or duration and normalised zero vectors in `StunSig.cs`, `StashSig.cs`
+  and the helpers they share.
 - **B.** `judge2-bosses.md` saw a Colossus fist land on a different card than the brackets and label named: check that
   every boss's travelling body, impact and marker use the same target (`nextTarget`, parity row "Slot-aimed
   targeting"). Check the guard bend (Orrin) and the break and death paths clear all attack objects.
