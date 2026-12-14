@@ -199,9 +199,8 @@ namespace Heroes.Presentation
 
         [Header("Hero cards: health drop (part 9)")]
         [Tooltip("Seconds the health fill flashes white after a drop.")] public float hpFlashTime = 0.16f;
-        [Tooltip("The lagging health bar colour right after a hit.")] public Color hpGhostHit = new Color(1f, 1f, 1f, 0.95f);
         [Tooltip("The lagging bar colour as it drains away: pale, so the lost part reads apart from the bar.")] public Color hpGhostDrain = new Color(1f, 0.8f, 0.68f, 0.85f);
-        [Tooltip("Seconds the lagging bar takes to go from the hit colour to the drain colour.")] public float hpGhostTintTime = 0.45f;
+        [Tooltip("Seconds the lagging bar takes to go from its hit colour (HeroesGameTuning.hpGhostFill) to the drain colour.")] public float hpGhostTintTime = 0.45f;
 
         [Header("Boost offer pop (part 9)")]
         [Tooltip("Seconds the boost offer panel takes to pop in.")] public float offerPopTime = 0.3f;

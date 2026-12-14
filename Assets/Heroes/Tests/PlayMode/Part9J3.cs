@@ -52,8 +52,11 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 7, boss: 0, lab: "tapfire");
             yield return FxCapture.Frames(30);
             var g = FxCapture.Game.Game;
-            g.team[1].Charge = g.team[1].Need; g.team[3].Charge = g.team[3].Need;
-            yield return FxCapture.Frames(3);   // rim closing in from wide, READY still big
+            // card 1 ready a second ago (the rim at rest, breathing), card 3 just now (the rim closing in from wide, READY still big)
+            g.team[1].Charge = g.team[1].Need;
+            yield return FxCapture.Frames(60);
+            g.team[3].Charge = g.team[3].Need;
+            yield return FxCapture.Frames(3);
             FxCapture.Shot("p9_j3_ready_rim");
         }
 

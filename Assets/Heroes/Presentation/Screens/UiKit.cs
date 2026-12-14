@@ -49,33 +49,35 @@ namespace Heroes.Presentation
     public sealed class UiPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         public Selectable target;
-        bool down; float s = 1, v;
+        // stays enabled (uGUI sends pointer events only to enabled components); live says whether Update has work
+        bool down, live; float s = 1, v;
         /// <summary>Current scale, for tests.</summary>
         public float Scale => s;
 
-        public void OnPointerDown(PointerEventData e) { if (target != null && !target.IsInteractable()) return; down = true; enabled = true; }
+        public void OnPointerDown(PointerEventData e) { if (target != null && !target.IsInteractable()) return; down = true; live = true; }
         public void OnPointerUp(PointerEventData e) { down = false; }
         public void OnPointerExit(PointerEventData e) { down = false; }
 
         void Update()
         {
+            if (!live) return;
             var k = Tuning<UiKitTuning>.I; float dt = MenuMotion.Dt;
             float goal = down ? k.pressScale : 1f;
             // a damped spring: quick to sink, and a small overshoot on the way back
             v += (k.pressSpring * (goal - s) - k.pressDamping * v) * dt;
             s += v * dt;
-            if (!down && Mathf.Abs(s - 1f) < 0.002f && Mathf.Abs(v) < 0.02f) { Rest(); enabled = false; return; }
+            if (!down && Mathf.Abs(s - 1f) < 0.002f && Mathf.Abs(v) < 0.02f) { Rest(); return; }
             transform.localScale = new Vector3(s, s, 1);
         }
 
-        void Rest() { s = 1; v = 0; transform.localScale = Vector3.one; }
+        void Rest() { s = 1; v = 0; live = false; transform.localScale = Vector3.one; }
         void OnDisable() { down = false; Rest(); }
 
         /// <summary>Add the press motion to a button's rect.</summary>
         public static UiPress On(Selectable sel)
         {
             var p = sel.gameObject.GetComponent<UiPress>(); if (p == null) p = sel.gameObject.AddComponent<UiPress>();
-            p.target = sel; p.enabled = false; return p;
+            p.target = sel; return p;
         }
     }
 
@@ -160,6 +162,8 @@ namespace Heroes.Presentation
             // a tap on a shown switch slides the knob over; a hidden one, or menus without motion, snap
             var sl = knob.GetComponent<UiSlide>(); if (sl == null) sl = knob.gameObject.AddComponent<UiSlide>();
             sl.goal = goal;
+            // a refresh with the same value (the store redraws the rows the frame after a tap) leaves a running slide alone
+            if (!changed && sl.enabled && knob.gameObject.activeInHierarchy) return;
             if (changed && MenuMotion.Plays && !MenuMotion.Reduced && knob.gameObject.activeInHierarchy) sl.enabled = true;
             else { sl.enabled = false; knob.anchoredPosition = goal; }
         }

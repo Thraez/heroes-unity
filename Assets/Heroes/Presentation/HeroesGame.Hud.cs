@@ -714,7 +714,7 @@ namespace Heroes.Presentation
             // state label: only the bench is named (down shows the cross, silence the padlock)
             v.state.text = h.Bench ? "benched" : "";
             v.state.color = k.stateLabelColour;
-            HudFeel(i, h, v, down, full || h.Charge >= h.Need, col);
+            HudFeel(i, h, v, down, !down && (full || h.Charge >= h.Need), col);
         }
 
         /// <summary>
@@ -777,7 +777,7 @@ namespace Heroes.Presentation
                 float hf = 1f - Mathf.Clamp01(hh.hitAge / Mathf.Max(0.01f, k.hpFlashTime));
                 if (hf > 0) hh.hpFill.color = Color.Lerp(hh.hpFill.color, Color.white, hf);
             }
-            hh.ghostFill.color = Color.Lerp(k.hpGhostHit, k.hpGhostDrain, Mathf.Clamp01(hh.hitAge / Mathf.Max(0.01f, k.hpGhostTintTime)));
+            hh.ghostFill.color = Color.Lerp(Tuning<HeroesGameTuning>.I.hpGhostFill, k.hpGhostDrain, Mathf.Clamp01(hh.hitAge / Mathf.Max(0.01f, k.hpGhostTintTime)));
 
             // a card that grows past its slot draws over its neighbours (cards are consecutive children of the play rect)
             if (front)
