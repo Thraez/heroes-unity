@@ -90,7 +90,7 @@ namespace Heroes.Presentation
         public float rainSizeMin = 8;
         public float rainSizeMax = 16;
         [Tooltip("Spark rain and the in-lines at the release: short streaks, length range.")] public Vector2 fallLength = new Vector2(60, 140);
-        public float fallWidth = 6;
+        [Tooltip("Sprite width; the streak texture tapers to a point, so 10 reads as about 6 px at the head.")] public float fallWidth = 10;
         [Tooltip("Streak colour from hot (#FFB347) to cooled (#FF6A1E) over its life.")] public Color fallHot = new Color(1f, 0.702f, 0.278f);
         public Color fallCold = new Color(1f, 0.416f, 0.118f);
         [Tooltip("Canvas y no streak goes below: the board frame line, above the card names.")] public float fallClipY = 604;

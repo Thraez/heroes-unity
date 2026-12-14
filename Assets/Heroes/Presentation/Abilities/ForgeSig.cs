@@ -386,6 +386,13 @@ namespace Heroes.Presentation.Abilities
                 {
                     int cols = 5, rows = gems.Length / cols, shown = 0, max = Mathf.Max(1, u.matchMaxCells);
                     var hit = RunCells(prevGems, cols, rows);
+                    // the first step can come in the same frame as the swap, so last frame's board is still the one before
+                    // it: try again with the two swapped cells traded
+                    if (System.Array.IndexOf(hit, true) < 0 && res.A >= 0 && res.B >= 0 && res.A != res.B && res.A < prevGems.Length && res.B < prevGems.Length)
+                    {
+                        var sw = (int[])prevGems.Clone(); int t = sw[res.A]; sw[res.A] = sw[res.B]; sw[res.B] = t;
+                        hit = RunCells(sw, cols, rows);
+                    }
                     for (int j = 0; j < hit.Length && shown < max; j++)
                         if (hit[j]) { MatchSpark(u, HeroesFx.Cell(j)); shown++; }
                     if (shown == 0)
@@ -476,7 +483,7 @@ namespace Heroes.Presentation.Abilities
             }, 0, true);
             // round dots, a little stretched along the flight, so 8 to 14 px reads as a real spark and not a hairline
             var b = Fx.Sparks(u.cellSparkHot, u.cellSparkCold);
-            b.shape = FxShape.Dot; b.stretchScale = 0.03f; b.intensity = u.cellSparkBright; b.drag = 0;
+            b.shape = FxShape.Dot; b.stretchScale = 0.03f; b.intensity = u.cellSparkBright; b.drag = 0; b.shrink = false;   // the colour gradient fades them; shrinking lost the size
             b.count = Random.Range(u.cellSparks.x, u.cellSparks.y + 1); b.angle = 90; b.arc = 150; b.radius = 20;
             b.speedMin = u.cellSparkSpeed.x; b.speedMax = u.cellSparkSpeed.y; b.sizeMin = u.cellSparkSize.x; b.sizeMax = u.cellSparkSize.y;
             b.gravity = u.cellSparkGravity; b.lifeMin = b.lifeMax = u.cellSparkLife;
