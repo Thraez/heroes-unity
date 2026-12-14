@@ -18,16 +18,16 @@ namespace Heroes.Presentation
 
         [Header("Step lines")]
         public string swapText = "Swipe these two gems to line up three.";
-        public string heroText = "Your match made this hero attack and fill its bar.";
-        public string lineText = "This line shows who the boss hits next, and when.";
+        public string heroText = "Gems power the hero of their colour. This one attacked and filled its bar.";
+        [Tooltip("Keep it to two lines in the panel.")] public string lineText = "This line shows who the boss hits next, and when. Corners mark that hero.";
         public string fillText = "Keep matching. Fill a hero's bar to the top.";
         [Tooltip("Shown when Tap to fire is on.")] public string castTapText = "Full bar! Tap the hero to cast.";
-        [Tooltip("Shown when Tap to fire is off: full bars cast on their own.")] public string castAutoText = "A full bar casts the hero's ability on its own.";
+        [Tooltip("Shown when Tap to fire is off: full bars cast on their own.")] public string castAutoText = "Its bar filled, so this hero cast its ability on its own.";
         [Tooltip("When the board has a swap that matches four or more.")] public string specialSwapText = "Swap here to match four. That makes a special gem.";
         [Tooltip("When the board has no such swap.")] public string specialText = "Match four or more at once to make a special gem.";
-        public string breakText = "Damage fills this break bar. Full, the boss skips a hit.";
-        public string downText = "Heroes fall at zero health. Lose all five and you lose.";
-        [Tooltip("Shown on the hint line when the tutorial ends.")] public string doneText = "Well done. Now beat the boss!";
+        public string breakText = "Damage fills this bar. Full, the boss skips a hit and takes 50% more.";
+        public string downText = "A hero falls at zero health. If all five fall, you lose.";
+        [Tooltip("Shown on the hint line when the tutorial ends.")] public string doneText = "Well done. Bring the boss's health to zero to win!";
 
         [Header("Buttons")]
         public string nextLabel = "Next";
@@ -37,7 +37,7 @@ namespace Heroes.Presentation
 
         [Header("Hints (once each, the first time it happens)")]
         public string hintSpecial = "Special gem! Match it to set it off.";
-        public string hintMega = "Mega coming! Deal the damage shown to break it.";
+        public string hintMega = "Mega soon! Deal the damage shown to stop it.";
         public string hintDown = "A hero is down. Lose all five and the fight is lost.";
         public string hintBreak = "Boss broken! It skips its next hit.";
         public string hintBlocked = "A swap only counts if it makes a match.";
@@ -50,6 +50,8 @@ namespace Heroes.Presentation
         [Tooltip("Panel centre when the subject is the board or the cards: over the boss, under the health bar and pause button.")] public float panelTopY = 2010;
         [Tooltip("Panel centre when the subject is in the boss panel or the cards row: over the dimmed board.")] public float panelMidY = 1180;
         public float panelWidth = 1000;
+        [Tooltip("Skip: a small text button at the panel's top right. Width and height.")] public Vector2 skipSize = new Vector2(260, 70);
+        [Tooltip("Skip centre: canvas x, and pixels below the panel's top edge.")] public Vector2 skipAt = new Vector2(880, 50);
 
         [Header("Dim and pointers")]
         [Tooltip("Laid over everything that is not the subject.")] public Color dim = new Color(0f, 0f, 0f, 0.62f);
@@ -57,14 +59,20 @@ namespace Heroes.Presentation
         [Tooltip("Gap in pixels between the subject and the hole in the dim.")] public float holePad = 12;
         [Tooltip("Gap in pixels between the subject and its ring.")] public float ringPad = 18;
         public float ringThick = 8;
+        [Tooltip("Swap step: gap between the two gems and the one ring round both.")] public float swapRingPad = 8;
+        [Tooltip("Hero step: canvas height of the tip of the arrow under the hero's ability bar (x is the card's centre).")] public float heroArrowTipY = 385;
+        [Tooltip("Break step: the lit area, canvas x, y, width, height. It covers the break bar and the tag row under it, so the Open +50% tag is lit too.")] public Rect breakHole = new Rect(50, 2236, 830, 42);
+        [Tooltip("Break step: ring gap and thickness, small so the ring stays off the health bar text.")] public float breakRingPad = 2;
+        public float breakRingThick = 4;
         [Tooltip("Ring alpha: base and swing of its breathing.")] public Vector2 ringPulse = new Vector2(0.75f, 0.25f);
         [Tooltip("Breaths a second.")] public float ringSpeed = 1.6f;
         [Tooltip("Arrow width and height.")] public Vector2 arrowSize = new Vector2(70, 60);
         [Tooltip("Pixels the arrow bobs towards its subject.")] public float arrowBob = 12;
         [Tooltip("Seconds of one swipe shown by the hand: press, slide, lift.")] public float handPeriod = 1.5f;
         [Tooltip("Fingertip size in pixels.")] public float handSize = 74;
-        public Color hand = new Color(1f, 1f, 1f, 0.95f);
-        public Color handEdge = new Color(0.08f, 0.1f, 0.16f, 0.9f);
+        [Tooltip("See-through, so the gem under the fingertip still shows.")] public Color hand = new Color(1f, 1f, 1f, 0.7f);
+        [Tooltip("The dark rim round the fingertip.")] public Color handEdge = new Color(0.03f, 0.04f, 0.08f, 0.95f);
+        [Tooltip("Rim width in pixels.")] public float handEdgeWidth = 7;
         [Tooltip("The faint line the fingertip leaves behind.")] public Color handTrail = new Color(1f, 1f, 1f, 0.35f);
     }
 }

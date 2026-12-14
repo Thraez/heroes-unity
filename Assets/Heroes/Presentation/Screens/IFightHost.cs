@@ -45,6 +45,9 @@ namespace Heroes.Presentation
         void SetInputGate(Func<int, int, bool> swap, Func<int, bool> fire);
         /// <summary>True when the board is still and a swap would be taken: no cascade, cutscene, offer or boss beat.</summary>
         bool Settled { get; }
+        /// <summary>True while a tutorial panel is up: the message line ("Break!" and the like) is hidden and its time stops, and it
+        /// shows once this is false again. Only the message line waits; the rules never do.</summary>
+        bool MessagesWait { get; set; }
     }
 
     /// <summary>The parts of the fight screen a menu may point at.</summary>

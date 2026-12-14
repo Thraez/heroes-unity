@@ -157,7 +157,7 @@ namespace Heroes.Presentation
         void Tick(float dt)
         {
             hudClock += dt; offerAge += dt; bossHitAge += dt; bossShakeAge += dt;
-            if (bannerT > 0) bannerT -= dt;
+            if (bannerT > 0 && !MessagesWait) bannerT -= dt;   // the tutorial panel is up: the message waits for it to close
             foreach (var c in cells) if (c.flashT > 0) c.flashT -= dt;
             foreach (var h in heroes) if (h.hurtT > 0) h.hurtT -= dt;
             for (int i = floaters.Count - 1; i >= 0; i--)

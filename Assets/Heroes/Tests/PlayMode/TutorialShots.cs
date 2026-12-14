@@ -151,6 +151,15 @@ namespace Heroes.Tests.PlayMode
             foreach (var id in TutorialGate.HintIds)
             {
                 bool natural = TutorialGate.HintSeen(id);
+                // the mega hint says "the damage shown": plan a real mega for its shot, so the line shows that damage
+                var bs = g.boss; string kind0 = bs.Kind; int target0 = bs.Target, timer0 = bs.Timer; double mdmg0 = bs.Mdmg; int need0 = bs.MegaNeed; bool broken0 = bs.Broken;
+                if (id == "mega")
+                {
+                    int w = 0; while (!Quiet(hg, g) && w++ < 600) yield return null;
+                    bs.Kind = "mega"; bs.Target = 0; bs.Timer = 3; bs.Broken = false;
+                    if (bs.MegaNeed <= 0) bs.MegaNeed = 100;
+                    bs.Mdmg = bs.MegaNeed * 0.3;
+                }
                 PlayerPrefs.DeleteKey(TutorialGate.HintPrefix + id);
                 coach.Hint(id, again: true);
                 string want = TutorialCoach.HintText(id);
@@ -158,6 +167,10 @@ namespace Heroes.Tests.PlayMode
                 Assert.AreEqual(want, coach.HintShowing, "hint " + id + " did not show");
                 yield return FxCapture.Frames(15);
                 FxCapture.Shot("tut_hint_" + id);
+                if (id == "mega")
+                {
+                    bs.Kind = kind0; bs.Target = target0; bs.Timer = timer0; bs.Mdmg = mdmg0; bs.MegaNeed = need0; bs.Broken = broken0;
+                }
                 Assert.IsTrue(TutorialGate.HintSeen(id), "hint " + id + " was not remembered");
                 if (natural) Debug.Log("[TutorialShots] hint " + id + " had already shown on its own");
             }

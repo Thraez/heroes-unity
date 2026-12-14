@@ -11,15 +11,19 @@ namespace Heroes.Presentation
     /// holds the rules clock; in moves mode nothing happens until the player moves, so a step can simply wait.
     ///
     /// Steps, in order (at most 8; break is left out when the Break meter is off):
-    ///  swap    the hand shows a real matching swap found on the board; only that swap is taken
-    ///  hero    a ring on the hero whose colour matched: it attacked and its bar filled
+    ///  swap    one ring round a real matching swap found on the board; the hand swipes the gem that makes the line.
+    ///          Only that swap is taken
+    ///  hero    a ring on the hero whose colour matched and an arrow at its ability bar: it attacked and its bar filled
     ///  line    an arrow at the next-attack line
     ///  fill    free play until a hero's bar is full
     ///  cast    Tap to fire on: tap that hero. Off: the ability cast on its own, a ring on the hero
     ///  special a swap that matches four if the board has one (only that swap is taken), else a ring on the board
-    ///  break   a ring and an arrow at the break bar
+    ///  break   a ring round the break bar and its Open +50% tag, and an arrow at the bar. If the boss breaks before
+    ///          special, break moves up to show right after cast (or next, if cast is past), so it is taught when it happens
     ///  down    a ring round the five heroes: heroes fall, all down loses
-    /// Steps that explain end on a tap anywhere or Next; Skip ends the tutorial on any step.
+    /// Steps that explain end on a tap anywhere or Next; Skip ends the tutorial on any step. While a step is up or the next
+    /// one is coming, the fight's message line waits (IFightHost.MessagesWait), so a toast such as "Break!" never sits
+    /// under the dim; it shows once the panel closes.
     ///
     /// Hints, for the first TutorialTuning.hintFights fights while TutorialGate.On: one line, once each, the first time a
     /// special gem is made, a move is refused, a mega is planned, the boss breaks and a hero goes down.
@@ -40,7 +44,7 @@ namespace Heroes.Presentation
 
         void OnDestroy()
         {
-            if (host != null) { host.FightEvent -= OnEvent; host.SwapRefused -= OnRefused; }
+            if (host != null) { host.FightEvent -= OnEvent; host.SwapRefused -= OnRefused; host.MessagesWait = false; }
         }
 
         public TutorialOverlay Overlay => ov;
@@ -73,7 +77,7 @@ namespace Heroes.Presentation
 
         readonly List<string> steps = new List<string>();
         int idx = -1; bool showing, stepDone, explain, free;
-        int wantA = -1, wantB = -1, fireSlot = -1;
+        int wantA = -1, wantB = -1, fireSlot = -1, handFrom = -1, handTo = -1;
         int heroSlot = -1, readySlot = -1, castSlot = -1; bool watchMatch;
         float waitT;
         Game bound, before; bool awaiting;
@@ -107,7 +111,7 @@ namespace Heroes.Presentation
         {
             Running = false; showing = false; awaiting = false;
             TutorialGate.Done = true;
-            if (host != null) host.SetInputGate(null, null);
+            if (host != null) { host.SetInputGate(null, null); host.MessagesWait = false; }
             ov.HideStep();
             var g = host != null ? host.Game : null;
             if (completed && g != null && !g.over) Say(K.doneText);
@@ -118,7 +122,7 @@ namespace Heroes.Presentation
         {
             Running = false; showing = false; awaiting = false;
             TutorialGate.Done = true;
-            if (host != null) host.SetInputGate(null, null);
+            if (host != null) { host.SetInputGate(null, null); host.MessagesWait = false; }
             ov.HideStep();
         }
 
@@ -144,6 +148,9 @@ namespace Heroes.Presentation
             if (ov.root.gameObject.activeSelf == menu) ov.root.gameObject.SetActive(!menu);
             if (menu) return;
             if (Running) TickTutorial(g, dt);
+            // the message line waits while a step is up or the next one is coming; it plays in the free step and after the tutorial
+            bool wait = Running && !awaiting && !free && g != null && ReferenceEquals(g, bound);
+            if (host.MessagesWait != wait) host.MessagesWait = wait;
             TickHints(g, dt);
             ov.Tick(dt);
         }
@@ -180,7 +187,7 @@ namespace Heroes.Presentation
         void Advance(Game g)
         {
             idx++; showing = false; stepDone = false; waitT = 0;
-            wantA = wantB = fireSlot = -1; explain = false; free = false;
+            wantA = wantB = fireSlot = handFrom = handTo = -1; explain = false; free = false;
             ov.HideStep();
             // between steps nothing may be swapped or tapped, so the board waits for the next step
             host.SetInputGate((a, b) => false, s => false);
@@ -214,6 +221,7 @@ namespace Heroes.Presentation
                 case "swap":
                     {
                         if (!FindSwap(g, 3, out wantA, out wantB)) { showing = false; return; }
+                        Mover(g, wantA, wantB, out handFrom, out handTo);
                         line = k.swapText;
                         host.SetInputGate(PairOnly(wantA, wantB), s => false);
                         watchMatch = true;
@@ -235,11 +243,13 @@ namespace Heroes.Presentation
                         break;
                     }
                 case "cast":
+                    // over the board, so the boss health drop and the damage number above stay in view
+                    y = k.panelMidY;
                     if (g.lab.tapfire) { line = k.castTapText; fireSlot = castSlot; host.SetInputGate((a, b) => false, s => s == castSlot); }
                     else { line = k.castAutoText; explain = true; }
                     break;
                 case "special":
-                    if (FindSwap(g, 4, out wantA, out wantB)) { line = k.specialSwapText; host.SetInputGate(PairOnly(wantA, wantB), s => false); }
+                    if (FindSwap(g, 4, out wantA, out wantB)) { Mover(g, wantA, wantB, out handFrom, out handTo); line = k.specialSwapText; host.SetInputGate(PairOnly(wantA, wantB), s => false); }
                     else { wantA = wantB = -1; line = k.specialText; explain = true; }
                     break;
                 case "break":
@@ -267,19 +277,24 @@ namespace Heroes.Presentation
         void Point(string id, Game g)
         {
             var k = K;
-            Rect? hole = null; bool dim = true; Rect? ring = null; Rect? arrow = null; bool up = true; Vector2? hFrom = null, hTo = null;
+            Rect? hole = null; bool dim = true; Rect? ring = null; Rect? arrow = null; bool up = true; Vector2? hFrom = null, hTo = null, tip = null;
+            float holePad = k.holePad, ringPad = -1, ringThick = -1;
             switch (id)
             {
                 case "swap":
                 case "special":
                     if (wantA >= 0)
                     {
-                        var a = Part(FightPart.Cell, wantA); var b = Part(FightPart.Cell, wantB);
-                        if (a != null && b != null) { hole = TutorialOverlay.Union(a.Value, b.Value); hFrom = a.Value.center; hTo = b.Value.center; }
+                        // one ring round both gems, and the hand swipes the gem that makes the line
+                        var a = Part(FightPart.Cell, handFrom); var b = Part(FightPart.Cell, handTo);
+                        if (a != null && b != null) { hole = TutorialOverlay.Union(a.Value, b.Value); ring = hole; ringPad = k.swapRingPad; hFrom = a.Value.center; hTo = b.Value.center; }
                     }
                     else { hole = Part(FightPart.Board, 0); ring = hole; }
                     break;
-                case "hero": hole = Part(FightPart.Hero, heroSlot); ring = hole; break;
+                case "hero":
+                    hole = Part(FightPart.Hero, heroSlot); ring = hole;
+                    if (hole != null) tip = new Vector2(hole.Value.center.x, k.heroArrowTipY);   // up at the ability bar
+                    break;
                 case "line": hole = Part(FightPart.BossLine, 0); ring = hole; arrow = hole; up = true; break;
                 case "fill":
                     {
@@ -288,7 +303,13 @@ namespace Heroes.Presentation
                         break;
                     }
                 case "cast": hole = Part(FightPart.Hero, castSlot); ring = hole; break;
-                case "break": hole = Part(FightPart.BreakBar, 0); ring = hole; arrow = hole; up = true; break;
+                case "break":
+                    {
+                        // the bar and the tag row under it (Open +50%), with a thin, tight ring that stays off the health bar text
+                        arrow = Part(FightPart.BreakBar, 0); up = true;
+                        if (arrow != null) { hole = k.breakHole; ring = hole; holePad = 0; ringPad = k.breakRingPad; ringThick = k.breakRingThick; }
+                        break;
+                    }
                 default:
                     {
                         Rect? all = null;
@@ -297,10 +318,10 @@ namespace Heroes.Presentation
                         break;
                     }
             }
-            ov.SetHole(hole != null ? TutorialOverlay.Grow(hole.Value, k.holePad) : (Rect?)null, dim);
-            ov.SetRing(ring);
-            ov.SetArrow(arrow, up);
-            ov.SetHand(hFrom, hTo);
+            ov.SetHole(hole != null ? TutorialOverlay.Grow(hole.Value, holePad) : (Rect?)null, dim);
+            ov.SetRing(ring, ringPad, ringThick);
+            if (tip != null) ov.SetArrowTip(tip); else ov.SetArrow(arrow, up);
+            ov.SetHand(hFrom, hTo, ring == null);
         }
 
         Rect? Part(FightPart p, int i) => ov.Local(host.PartRect(p, i));
@@ -334,6 +355,22 @@ namespace Heroes.Presentation
                     if (score < best) { best = score; a = j; b = o; }
                 }
             return a >= 0;
+        }
+
+        /// <summary>
+        /// Which gem of a swap the hand should move: the one that lands in the match. Swapping a and b in a copy of the gems, a
+        /// match through cell a means the gem from b made it, so the swipe runs b to a. Otherwise a to b.
+        /// </summary>
+        static void Mover(Game g, int a, int b, out int from, out int to)
+        {
+            from = a; to = b;
+            if (g == null || g.gems == null || a < 0 || b < 0) return;
+            var gems = (int[])g.gems.Clone(); int t = gems[a]; gems[a] = gems[b]; gems[b] = t;
+            Piece[] piece = null;
+            if (g.piece != null) { piece = (Piece[])g.piece.Clone(); var p = piece[a]; piece[a] = piece[b]; piece[b] = p; }
+            bool atA = false, atB = false;
+            foreach (var gr in Rules.FindGroups(g, gems, piece)) { if (gr.Cells.Contains(a)) atA = true; if (gr.Cells.Contains(b)) atB = true; }
+            if (atA && !atB) { from = b; to = a; }
         }
 
         /// <summary>The hero whose bar is full (queued to cast, held for a tap, or casting now), or -1.</summary>
@@ -370,6 +407,9 @@ namespace Heroes.Presentation
                     case "ready":
                         if (readySlot < 0) readySlot = e.Int("slot");
                         break;
+                    case "break":
+                        BreakComesNext();
+                        break;
                     case "cine":
                         if (showing && id == "cast" && fireSlot >= 0 && e.Int("slot") == fireSlot) stepDone = true;
                         break;
@@ -382,6 +422,19 @@ namespace Heroes.Presentation
                 case "down": Hint("down"); break;
                 case "break": Hint("break"); break;
             }
+        }
+
+        /// <summary>
+        /// The boss broke before the break step: move that step up so it shows right after cast, or next if cast is past. The
+        /// player then meets "Break!" and Open +50% with the step that explains them. After special it stays where it is.
+        /// </summary>
+        void BreakComesNext()
+        {
+            int at = steps.IndexOf("break"), cast = steps.IndexOf("cast"), special = steps.IndexOf("special");
+            if (at < 0 || at <= idx || (special >= 0 && idx >= special)) return;
+            int want = Mathf.Max(idx + 1, cast >= idx ? cast + 1 : idx + 1);
+            if (want >= at) return;
+            steps.RemoveAt(at); steps.Insert(want, "break");
         }
 
         void OnRefused(string msg) { if (hintsOn) Hint("blocked"); }

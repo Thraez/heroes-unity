@@ -27,6 +27,8 @@ namespace Heroes.Presentation
         public RectTransform CellPart(int j) => j >= 0 && j < cells.Length && cells[j] != null ? cells[j].border.rectTransform : null;
         /// <summary>The board square that clips the gems.</summary>
         public RectTransform BoardPart => cells[0] != null ? cells[0].border.rectTransform.parent as RectTransform : null;
+        /// <summary>Set by the tutorial while its panel is up: the message line hides and its time stops until this is false.</summary>
+        public bool MessagesWait;
 
         // ------------------------------------------------------------------ small uGUI helpers
 
@@ -657,7 +659,7 @@ namespace Heroes.Presentation
             // message line: a queued toast wins, then fade over the last 0.3 s
             if (hudSay != null) { Say(hudSay, hudSayT); hudSay = null; }
             float f = Mathf.Clamp01(bannerT / ht.bannerFade);
-            bannerBg.gameObject.SetActive(bannerT > 0);
+            bannerBg.gameObject.SetActive(bannerT > 0 && !MessagesWait);
             var bc = bannerCol; bc.a = ht.bannerAlpha * f; bannerBg.color = bc;
             bannerText.color = new Color(1, 1, 1, f);
         }
