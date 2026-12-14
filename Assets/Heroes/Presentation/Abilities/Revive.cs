@@ -2,156 +2,167 @@ using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.VFX;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// revive (Brann Ashward, Rekindle). Storyboard section 6, FAST column: over every downed card a half-formed ember
-    /// figure smoulders up out of the ash (a flickering flame silhouette, embers streaming upward, twice the motes of a
-    /// normal cast) under a low ember vignette. At the cut a phoenix spark arcs high from Brann's card to each fallen
-    /// card, and a warm wash starts over the standing ones. Impact: cinders hit the boss (S3, H1); on each fallen card a
-    /// flame pillar erupts, two wings of fire flare open, a ring bursts and a fountain of sparks rises; standing cards get
-    /// a softer heal pulse with plus glyphs. With nobody down the phoenix rises on Brann's own card so the cast still reads.
+    /// revive (Brann Ashward, Rekindle; Ember, Legendary). Part 10 payoff, after the cut-in band: during the band the
+    /// portraits of the fallen cards smoulder as dim coal and a few embers drift off them. Brann's lantern lifts above his
+    /// card (from 0.45), and at the cut (0.62 to 0.88) a beam from it sweeps a band of warm light along the card row from
+    /// left to right; each fallen card the light reaches catches like a coal being blown on, its cracks flaring gold. At
+    /// the hit the fallen stand up in a column of flame rooted on their card top, their portrait rising in it as a figure
+    /// that catches from char to ember, with embers streaming upward; the living get a soft amber glow round the card
+    /// edge (the heal number reads on top). The boss takes a small ember flare. With nobody down the column rises on
+    /// Brann's own card so the cast still reads. Shapes and helpers are in <see cref="ReviveSig"/>; numbers in
+    /// <see cref="ReviveTuning"/>. No text is covered: bodies stay on the portrait square and above the card top, and
+    /// only loose embers cross the name line.
     /// </summary>
     public sealed class Revive : AbilityFx
     {
         public override string Kind => "revive";
         readonly List<int> fallen = new List<int>();
         readonly List<int> standing = new List<int>();
-        readonly List<FxItem> sparks = new List<FxItem>();
+        float[] caughtT = new float[0];
+        ReviveSig.LanternRig lantern;
+        ReviveSig.Beam beam;
+        FxItem sweep;
 
         public override void Begin(CineShot s)
         {
             // read who is down now: by the impact the rules have already raised them
             var u = Tuning<ReviveTuning>.I;
             var g = s.G;
+            caughtT = new float[g.team.Length];
             for (int i = 0; i < g.team.Length; i++)
             {
+                caughtT[i] = -1;
                 if (KindsBKit.Downed(g, i)) fallen.Add(i);
                 else if (KindsBKit.Standing(g, i)) standing.Add(i);
             }
+            if (s.S == null) return;
+            var times = caughtT;
             foreach (int i in fallen)
             {
-                var c = HeroesFx.Card(i); float ph = i * 1.3f;
-                // the half-formed figure: a tall flame silhouette that smoulders up and flickers
-                s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), c, Vector2.one * 10, Fx.Hdr(u.ember, 0), FxMat.Add(u.figureMat), 9f, (it, p) =>
+                int slot = i; var at = HeroesFx.Card(i) + u.portraitOffset; float ph = i * 1.7f;
+                Color coal = u.coal, deep = u.deep, gold = u.gold;
+                float dimA = u.coalDimAlpha, hotA = u.coalHotAlpha, glintA = u.coalGlintAlpha, flick = u.coalFlicker, catchT = Mathf.Max(0.01f, u.coalCatchTime);
+                float Heat() => times[slot] < 0 ? 0 : Ease.OutQuad(Mathf.Clamp01((s.t - times[slot]) / catchT));
+                float Flicker() => 1 - flick * (0.5f + 0.5f * Mathf.Sin(s.t * 23f + ph) * Mathf.Sin(s.t * 7.3f + ph * 2));
+                float Shown() => Ease.OutQuad(s.Win(0.08f, 0.3f)) * (1 - s.Win(0.9f, 0.96f));
+                // the dim coal on the portrait, flaring when the light reaches it (the after-hit coal takes over at 0.9)
+                s.Own(s.S.Sprite(FxLayer.Impact, ReviveSig.CoalBody, at, Vector2.one * u.coalSize, Fx.Hdr(coal, 0), FxMat.Alpha(1f), 9f, (it, p) =>
                 {
-                    float form = Ease.OutCubic(s.Win(0.12f, 0.6f));
-                    float flick = u.flickBase + u.flickSwing * Mathf.Sin(s.t * 31f + ph) * Mathf.Sin(s.t * 13f);
-                    it.rt.sizeDelta = new Vector2(u.figureWidth, u.figureHeightBase + u.figureHeightGain * form) * (u.figureScaleBase + u.figureScaleFlick * flick);
-                    it.rt.anchoredPosition = c + new Vector2(0, u.figureDrop + u.figureRise * form);
-                    float a = form * flick * (1 - s.Win(0.86f, 0.92f));
-                    it.img.color = Fx.Hdr(Color.Lerp(u.ember, u.flame, form * u.figureColourMix), u.figureAlpha * a);
+                    float h = Heat();
+                    it.img.color = Fx.Hdr(Color.Lerp(coal, deep, h), Mathf.Lerp(dimA, hotA, h) * Flicker() * Shown());
                 }, 0, true));
-                // a hot core where the heart would be
-                s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), c + u.coreOffset, Vector2.one * 10, Fx.Hdr(u.whiteGold, 0), FxMat.Add(u.coreMat), 9f, (it, p) =>
+                s.Own(s.S.Sprite(FxLayer.Impact, ReviveSig.CoalVeins, at, Vector2.one * u.coalSize, Fx.Hdr(deep, 0), FxMat.Add(1f), 9f, (it, p) =>
                 {
-                    float form = Ease.InQuad(s.Win(0.3f, 0.88f));
-                    it.rt.sizeDelta = Vector2.one * (u.coreSizeBase + u.coreSizeGain * form) * (1 + u.corePulse * Mathf.Sin(s.t * 26f + ph));
-                    it.img.color = Fx.Hdr(u.whiteGold, form * (1 - s.Win(0.88f, 0.92f)));
+                    float h = Heat();
+                    it.img.color = Fx.Hdr(Color.Lerp(deep, gold, h), Mathf.Lerp(0.25f, glintA, h) * Flicker() * Shown());
                 }, 0, true));
             }
+            // the sweep pieces first (the beam puts itself at the bottom of the layer), then the lantern over them
+            beam = ReviveSig.NewBeam(s, u, u.gold);
+            sweep = s.Own(s.S.Sprite(FxLayer.Impact, ReviveSig.Band, new Vector2(-500, u.sweepY), u.sweepSize, Fx.Hdr(u.gold, 0), FxMat.Alpha(1f), 9f, null, 0, true));
+            lantern = ReviveSig.Lantern(s, u);
+            ReviveSig.Pose(lantern, u, s.Card + u.lanternFrom, 0.7f, 0, 0, 0, 0);
         }
 
         public override void Tick(CineShot s)
         {
             var u = Tuning<ReviveTuning>.I;
-            if (s.t >= 0.12f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.ember * u.vignetteDim, s.Win(0.12f, 0.45f));
-            if (s.At(0.14f, "ash"))
+            var g = s.G;
+            if (s.t >= 0.12f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.deep * u.vignetteDim, s.Win(0.12f, 0.45f));
+            if (s.At(0.14f, "smoulder"))
+                foreach (int i in fallen)
+                {
+                    // a few embers drift off the dim coals while the band plays
+                    var e = Fx.Embers(u.deep, u.coal); e.rate = u.smoulderRate; e.duration = 0.5f; e.radius = 70; e.gravity = -260;
+                    e.lifeMin = 0.5f; e.lifeMax = 0.8f; e.sizeMin = 6; e.sizeMax = 12; e.intensity = 1f;
+                    s.Own(Fx.Emit(FxLayer.Impact, HeroesFx.Card(i) + u.columnBase, e));
+                }
+
+            // the sweep: left of the first card to right of the last
+            int n = Mathf.Max(1, g.team.Length);
+            float xFrom = HeroesFx.Card(0).x - u.sweepOver, xTo = HeroesFx.Card(n - 1).x + u.sweepOver;
+            float run = Ease.InOutSine(s.Win(u.sweepTime.x, u.sweepTime.y));
+            float xs = Mathf.Lerp(xFrom, xTo, run);
+            float on = s.Win(u.sweepTime.x, u.sweepTime.x + 0.04f) * (1 - s.Win(u.sweepTime.y - 0.02f, u.sweepTime.y + 0.04f));
+
+            // the lantern: lifts, bobs, leans after the light, flares at the release and at the hit, then goes
+            var home = s.Card;
+            float lift = s.Win(u.lanternLift.x, u.lanternLift.y);
+            var centre = home + Vector2.Lerp(u.lanternFrom, u.lanternTo, Ease.OutBack(lift, 1.3f)) + new Vector2(0, 6 * Mathf.Sin(s.t * 5f));
+            float la = s.Win(u.lanternLift.x, u.lanternLift.x + 0.08f) * (1 - s.Win(u.lanternOut.x, u.lanternOut.y));
+            float lean = on > 0 ? -u.lanternTilt * Mathf.Clamp((xs - centre.x) / 400f, -1, 1) * on : 0;
+            float glow = Mathf.Clamp01(Mathf.Max(1 - Mathf.Abs(s.t - 0.64f) / 0.08f, 1 - Mathf.Abs(s.t - 0.92f) / 0.1f));
+            float flick = 0.5f + 0.5f * Mathf.Sin(s.t * 29f) * Mathf.Sin(s.t * 11f);
+            ReviveSig.Pose(lantern, u, centre, 0.7f + 0.3f * Ease.OutCubic(lift), lean, la, glow, flick);
+
+            if (sweep != null && sweep.Alive)
             {
+                sweep.rt.anchoredPosition = new Vector2(xs, u.sweepY);
+                sweep.img.color = Fx.Hdr(u.gold, u.sweepAlpha * on);
+            }
+            if (beam != null && lantern != null)
+                beam.Set(lantern.Mouth(u), new Vector2(xs, u.beamFootY), u.beamWidth.x, u.beamWidth.y, u.beamAlpha.x * on * la, u.beamAlpha.y * on * la);
+
+            // a fallen card catches when the light reaches it
+            if (on > 0 && !s.impacted)
                 foreach (int i in fallen)
                 {
                     var c = HeroesFx.Card(i);
-                    // twice the motes: embers stream up out of the ash all through the wind-up
-                    var e = Fx.Embers(u.ember, u.flame); e.rate = u.ashRate; e.duration = u.ashDuration; e.radius = u.ashRadius; e.gravity = u.ashGravity; e.lifeMin = u.ashLifeMin; e.lifeMax = u.ashLifeMax; e.sizeMin = u.ashSizeMin; e.sizeMax = u.ashSizeMax;
-                    s.Own(Fx.Emit(FxLayer.Impact, c + u.ashOffset, e));
-                    var m = Fx.Motes(u.flame, u.whiteGold); m.count = u.moteCount; m.inward = u.moteInward; m.orbit = u.moteOrbit; m.lifeMin = u.moteLifeMin; m.lifeMax = u.moteLifeMax;
-                    s.Own(Fx.Emit(FxLayer.Impact, c + u.moteOffset, m));
+                    if (xs < c.x || caughtT[i] >= 0) continue;
+                    caughtT[i] = s.t;
+                    int k = Mathf.Max(1, Mathf.RoundToInt(u.catchEmbers * (s.S.feel != null ? s.S.feel.particleScale : 1)));
+                    for (int q = 0; q < k; q++)
+                        ReviveSig.Ember(c + u.portraitOffset + new Vector2(Fx.Rand(-80, 80), Fx.Rand(20, 90)), new Vector2(Fx.Rand(-30, 30), Fx.Rand(160, 320)), 120, 10,
+                            Fx.Rand(12, 22), Fx.Rand(0.4f, 0.7f), u.emberHot, u.ember, u.coal, u.emberIntensity, Fx.Rand(0, 0.08f));
                 }
-                // Brann's lantern-staff kindles on his card
-                s.Own(Fx.Glow(FxLayer.Impact, s.CardTop, u.flame, u.lanternSize, u.lanternLife, u.lanternIntensity, 0, u.lanternFade));
-            }
-            if (s.At(0.5f, "wash"))
-                foreach (int i in standing) s.Own(Fx.Glow(FxLayer.Impact, HeroesFx.Card(i), u.mend, u.washSize, u.washLife, u.washIntensity, 0, u.washFade));
-
-            if (s.At(0.62f, "release"))
-            {
-                var from = s.CardTop + u.sparkFromOffset;
-                Fx.Glow(FxLayer.Impact, from, u.whiteGold, u.releaseGlowSize, u.releaseGlowLife, u.releaseGlowIntensity);
-                Fx.Ring(FxLayer.Impact, from, u.flame, u.releaseRingFrom, u.releaseRingTo, u.releaseRingLife, u.releaseRingIntensity);
-                foreach (int i in fallen)
-                    sparks.Add(s.Own(Fx.Bolt(FxLayer.Impact, from, HeroesFx.Card(i) + u.sparkToOffset, u.whiteGold, u.sparkLife, u.sparkWidth, u.sparkArc, null, FxShape.Star, u.sparkIntensity, u.sparkTrail, 0, true, true)));
-                // a warm ripple over the living
-                foreach (int i in standing) Fx.Ring(FxLayer.Impact, HeroesFx.Card(i), u.mend, u.rippleFrom, u.rippleTo, u.rippleLife, u.rippleIntensity, true);
-            }
         }
 
-        void Phoenix(CineShot s, int i, float scale, float d)
+        /// <summary>The sprite on a hero card's portrait (the HUD's "Portrait" child), or null.</summary>
+        static Sprite PortraitOf(CineShot s, int i)
         {
-            var u = Tuning<ReviveTuning>.I;
-            var c = HeroesFx.Card(i);
-            KindsBKit.Pillar(c + u.pillarOffset, u.flame, u.flamePillarWidth * scale, u.flamePillarHeight * scale, u.flamePillarLife, u.flamePillarIntensity, d, true);
-            KindsBKit.Pillar(c + u.pillarOffset, u.whiteGold, u.goldPillarWidth * scale, u.goldPillarHeight * scale, u.goldPillarLife, u.goldPillarIntensity, d, true);
-            Fx.Ring(FxLayer.Impact, c, u.flame, u.phoenixRingFrom, u.phoenixRingTo * scale, u.phoenixRingLife, u.phoenixRingIntensity, false, d);
-            Fx.Ring(FxLayer.Impact, c + u.emberRingOffset, u.ember, u.emberRingFrom, u.emberRingTo * scale, u.emberRingLife, u.emberRingIntensity, false, d, u.emberRingFade);
-            // two wings of fire flaring open from the heart
-            for (int side = -1; side <= 1; side += 2)
+            try
             {
-                float sd = side;
-                var root = c + u.wingRoot;
-                s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), root, new Vector2(10, 10), Fx.Hdr(u.flame, 0), FxMat.Add(u.wingMat), u.wingLife, (it, p) =>
-                {
-                    float open = Ease.OutBack(Ease.Win(p, 0, 0.45f), 1.4f);
-                    it.rt.pivot = new Vector2(0, 0.3f);   // mirrored by the negative x scale on the left wing
-                    it.rt.localScale = new Vector3(sd, 1, 1);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, sd * (u.wingBack + u.wingSwing * (1 - open)));
-                    it.rt.sizeDelta = new Vector2(u.wingWidth * scale * open, u.wingHeight * scale * (u.wingHeightBase + u.wingHeightGain * open));
-                    it.rt.anchoredPosition = root;
-                    it.img.color = Fx.Hdr(Color.Lerp(u.whiteGold, u.ember, p), 1 - Ease.InQuad(Ease.Win(p, 0.4f, 1)));
-                }, d, true);
+                var card = s.fx.CardRect(i);
+                if (card == null) return null;
+                var p = card.Find("Portrait");
+                if (p == null) return null;
+                var img = p.GetComponent<Image>();
+                return img != null ? img.sprite : null;
             }
-            var up = Fx.Sparks(u.whiteGold, u.flame); up.count = Mathf.RoundToInt(u.fountainCount * scale); up.angle = 90; up.arc = u.fountainArc; up.gravity = u.fountainGravity; up.speedMin = u.fountainSpeedMin; up.speedMax = u.fountainSpeedMax;
-            Fx.Emit(FxLayer.Impact, c + u.fountainOffset, up);
-            var em = Fx.Embers(u.ember, u.flame); em.count = Mathf.RoundToInt(u.phoenixEmbers * scale); em.radius = u.phoenixEmberRadius; em.gravity = u.phoenixEmberGravity; em.lifeMin = u.phoenixEmberLifeMin; em.lifeMax = u.phoenixEmberLifeMax;
-            Fx.Emit(FxLayer.Impact, c, em);
-            Fx.Glow(FxLayer.Impact, c, u.whiteGold, u.phoenixGlowSize * scale, u.phoenixGlowLife, u.phoenixGlowIntensity, d, u.phoenixGlowFade);
-            s.Own(KindsBKit.CardFrame(i, u.flame, u.frameLife, u.frameIntensity, u.frameThick, d));
-            s.fx.CardGlow(i, u.phoenixCardGlow);
+            catch (System.Exception) { return null; }
         }
 
         public override void Impact(CineShot s, GameEvent sp)
         {
             var u = Tuning<ReviveTuning>.I;
-            foreach (var b in sparks) if (b != null && b.Alive) Object.Destroy(b.go);
-            // the boss: cinders, light
+            // the boss: a small ember flare (Rekindle hits for little)
             var at = s.Boss;
-            Fx.ImpactFrame(s.shadow, at, u.flame, s.BossTargets, 1, false, 0.7f, kit: true);
+            Fx.ImpactFrame(s.shadow, at, u.ember, s.BossTargets, 1, false, 0.7f, kit: true);
             s.S.Shake(3, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.7f);
-            Fx.Glow(FxLayer.Impact, at, u.flame, u.bossGlowSize, u.bossGlowLife, u.bossGlowIntensity);
-            Fx.Ring(FxLayer.Impact, at, u.ember, u.bossRingFrom, u.bossRingTo, u.bossRingLife, u.bossRingIntensity);
-            var cinders = Fx.Embers(u.ember, u.flame); cinders.count = u.cinderCount; cinders.radius = u.cinderRadius; cinders.speedMax = u.cinderSpeedMax; cinders.lifeMin = u.cinderLifeMin; cinders.lifeMax = u.cinderLifeMax;
-            Fx.Emit(FxLayer.Impact, at, cinders);
-            var ash = Fx.Smoke(new Color(u.ash.r, u.ash.g, u.ash.b, u.ashAlpha)); ash.count = u.ashCount; ash.lifeMin = u.ashPuffLifeMin; ash.lifeMax = u.ashPuffLifeMax;
+            ReviveSig.BossFlare(at, u);
+            var ash = Fx.Smoke(u.ash); ash.count = u.ashCount; ash.lifeMin = 0.5f; ash.lifeMax = 0.7f;
             Fx.Emit(FxLayer.Impact, at, ash);
 
-            // the star: the fallen rise
+            // the star: the fallen stand up in a column of flame, left to right
             if (fallen.Count > 0)
-            {
-                for (int q = 0; q < fallen.Count; q++) Phoenix(s, fallen[q], 1f, 0.04f * q);
-                Fx.Flash(u.ember, u.flashAlpha);
-            }
-            else Phoenix(s, s.slot, 0.75f, 0);
-            // a softer pulse on everyone still standing
+                for (int q = 0; q < fallen.Count; q++)
+                {
+                    int i = fallen[q]; var c = HeroesFx.Card(i); float d = q * u.columnStagger;
+                    ReviveSig.AfterCoal(c + u.portraitOffset, d, u);
+                    ReviveSig.Column(c + u.columnBase, c, PortraitOf(s, i), 1f, d, u);
+                }
+            else ReviveSig.Column(s.Card + u.columnBase, s.Card, PortraitOf(s, s.slot), u.aloneScale, 0, u);
+
+            // a soft amber heal on everyone still standing
             foreach (int i in standing)
             {
                 if (fallen.Count == 0 && i == s.slot) continue;
-                var c = HeroesFx.Card(i);
-                Fx.Ring(FxLayer.Impact, c, u.mend, u.healRingFrom, u.healRingTo, u.healRingLife, u.healRingIntensity, true, 0.05f);
-                Fx.Glow(FxLayer.Impact, c, u.mend, u.healGlowSize, u.healGlowLife, u.healGlowIntensity, 0.05f, u.healGlowFade);
-                KindsBKit.Plus(c + KindsBKit.HpBar + u.plusOffset, u.mend, u.plusSize, u.plusLife, u.plusRise, 0.06f);
-                var m = Fx.Embers(u.mend, u.whiteGold); m.count = u.healEmbers; m.radius = u.healEmberRadius; m.gravity = u.healEmberGravity; m.lifeMin = u.healEmberLifeMin; m.lifeMax = u.healEmberLifeMax;
-                Fx.Emit(FxLayer.Impact, c, m);
-                s.fx.CardGlow(i, u.healCardGlow);
+                ReviveSig.Heal(HeroesFx.Card(i), u.healDelay, u);
             }
         }
 

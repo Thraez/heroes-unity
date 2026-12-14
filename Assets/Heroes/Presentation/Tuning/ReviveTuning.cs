@@ -2,175 +2,127 @@ using UnityEngine;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Look numbers of Abilities/Revive.cs (Brann's Rekindle). Defaults are the values the code used before part 8.
-    /// Beat windows, the cast delays between cards, shake and hit-stop strengths and the wing pivot stay in code.</summary>
+    /// <summary>
+    /// Look numbers of Abilities/Revive.cs and ReviveSig.cs (Brann Ashward's Rekindle, part 10). Positions are canvas pixels
+    /// of the 1080 x 2400 play area, y up; a card spans y 90 to 560 (name y 480 to 540, HP y 430 to 460, portrait y 180 to
+    /// 372). Times marked "timeline" are cutscene seconds (0.9 is the hit); the rest are seconds of the effect clock.
+    /// Beat times of the shot, the shake and hit-stop tiers stay in code.
+    /// </summary>
     public sealed class ReviveTuning : TuningAsset
     {
         [Header("Colours")]
-        public Color ember = new Color(1f, 0.42f, 0.16f);
-        public Color flame = new Color(1f, 0.72f, 0.32f);
-        public Color whiteGold = new Color(1f, 0.94f, 0.78f);
-        public Color ash = new Color(0.2f, 0.12f, 0.1f);
-        [Tooltip("Alpha of the ash smoke at the boss.")] [Range(0, 1)] public float ashAlpha = 0.6f;
-        [Tooltip("Heal colour on the standing cards.")] public Color mend = new Color(1f, 0.82f, 0.55f);
+        [Tooltip("Hottest ember colour, the flame core.")] public Color emberHot = new Color(1f, 0.878f, 0.627f);
+        [Tooltip("Gold flame, the inner tongue, lantern glass and the sweep.")] public Color gold = new Color(1f, 0.70f, 0.28f);
+        [Tooltip("Ember orange, embers mid life.")] public Color ember = new Color(1f, 0.54f, 0.165f);
+        [Tooltip("Deep ember, the outer flame body.")] public Color deep = new Color(1f, 0.416f, 0.118f);
+        [Tooltip("Coal red: a dim coal and the colour embers cool to.")] public Color coal = new Color(0.54f, 0.118f, 0.04f);
+        [Tooltip("Charred dark: the risen figure before it catches.")] public Color charred = new Color(0.30f, 0.08f, 0.03f);
+        [Tooltip("Dark iron of the lantern frame.")] public Color iron = new Color(0.165f, 0.10f, 0.063f);
+        [Tooltip("Soft amber heal colour on the standing cards.")] public Color heal = new Color(1f, 0.70f, 0.28f);
+        [Tooltip("Pale amber of the heal motes.")] public Color healMote = new Color(1f, 0.816f, 0.54f);
 
-        [Header("Smouldering figure (over each fallen card)")]
-        public float figureMat = 2.2f;
-        public float figureWidth = 150;
-        public float figureHeightBase = 160;
-        public float figureHeightGain = 300;
-        public float figureScaleBase = 0.95f;
-        public float figureScaleFlick = 0.05f;
-        [Tooltip("Canvas pixels from the card centre when the figure starts.")] public float figureDrop = -120;
-        public float figureRise = 150;
-        [Tooltip("Flicker brightness: base and swing.")] public float flickBase = 0.8f;
-        public float flickSwing = 0.2f;
-        public float figureColourMix = 0.6f;
-        public float figureAlpha = 0.85f;
+        [Header("Card geometry")]
+        [Tooltip("From the card centre to the portrait centre.")] public Vector2 portraitOffset = new Vector2(0, -49);
+        [Tooltip("From the card centre to where the column of flame stands (just above the name).")] public Vector2 columnBase = new Vector2(0, 230);
 
-        [Header("Hot core")]
-        public Vector2 coreOffset = new Vector2(0, 40);
-        public float coreMat = 3.5f;
-        public float coreSizeBase = 30;
-        public float coreSizeGain = 90;
-        public float corePulse = 0.15f;
+        [Header("Coals on a fallen card (portrait square)")]
+        [Tooltip("Coal bed size, canvas pixels.")] public float coalSize = 210;
+        [Tooltip("Alpha of the dim coal before the light reaches it.")] [Range(0, 1)] public float coalDimAlpha = 0.45f;
+        [Tooltip("Alpha of the coal once the light has blown on it.")] [Range(0, 1)] public float coalHotAlpha = 0.85f;
+        [Tooltip("Alpha of the additive gold glints on a caught coal (kept near 1 brightness).")] [Range(0, 1)] public float coalGlintAlpha = 0.45f;
+        [Tooltip("Timeline seconds a coal takes to flare once the light reaches it.")] public float coalCatchTime = 0.06f;
+        [Tooltip("Flicker swing of the coal alpha, 0 to 1.")] [Range(0, 1)] public float coalFlicker = 0.18f;
+        [Tooltip("Seconds the coal stays lit after the hit, cooling as it goes.")] public float coalAfterLife = 0.9f;
+        [Tooltip("Embers puffed up from a coal when the light reaches it.")] public int catchEmbers = 10;
 
-        [Header("Wind-up")]
-        [Tooltip("How far the vignette tints toward ember (colour times this).")] public float vignetteDim = 0.4f;
-        public float ashRate = 60;
-        public float ashDuration = 0.5f;
-        public float ashRadius = 80;
-        public float ashGravity = -500;
-        public float ashLifeMin = 0.5f;
-        public float ashLifeMax = 0.8f;
-        public float ashSizeMin = 8;
-        public float ashSizeMax = 16;
-        public Vector2 ashOffset = new Vector2(0, -180);
-        public int moteCount = 24;
-        public float moteInward = 200;
-        public float moteOrbit = 160;
-        public float moteLifeMin = 0.45f;
-        public float moteLifeMax = 0.55f;
-        public Vector2 moteOffset = new Vector2(0, 40);
-        [Header("Lantern and wash")]
-        public float lanternSize = 260;
-        public float lanternLife = 0.6f;
-        public float lanternIntensity = 2.2f;
-        public float lanternFade = 0.5f;
-        public float washSize = 300;
-        public float washLife = 0.5f;
-        public float washIntensity = 1.4f;
-        public float washFade = 0.6f;
+        [Tooltip("How far the screen vignette tints toward deep ember while the coals smoulder (colour times this).")] public float vignetteDim = 0.4f;
+        [Tooltip("Smouldering embers per second off each fallen card during the wind-up.")] public float smoulderRate = 16;
 
-        [Header("Release")]
-        public Vector2 sparkFromOffset = new Vector2(0, 30);
-        public float releaseGlowSize = 340;
-        public float releaseGlowLife = 0.22f;
-        public float releaseGlowIntensity = 3.5f;
-        public float releaseRingFrom = 30;
-        public float releaseRingTo = 220;
-        public float releaseRingLife = 0.25f;
-        public float releaseRingIntensity = 3f;
-        public Vector2 sparkToOffset = new Vector2(0, 40);
-        public float sparkLife = 0.27f;
-        public float sparkWidth = 70;
-        public float sparkArc = 380;
-        public float sparkIntensity = 4f;
-        public int sparkTrail = 14;
-        public float rippleFrom = 40;
-        public float rippleTo = 180;
-        public float rippleLife = 0.4f;
-        public float rippleIntensity = 1.8f;
+        [Header("Lantern (above Brann's card)")]
+        [Tooltip("Lantern size, canvas pixels (frame, handle included).")] public Vector2 lanternSize = new Vector2(140, 210);
+        [Tooltip("Lantern centre at the start of the lift, from the caster's card centre.")] public Vector2 lanternFrom = new Vector2(0, 360);
+        [Tooltip("Lantern centre once lifted, from the caster's card centre.")] public Vector2 lanternTo = new Vector2(0, 440);
+        [Tooltip("Timeline seconds: lift starts, lift ends.")] public Vector2 lanternLift = new Vector2(0.45f, 0.66f);
+        [Tooltip("Timeline seconds: the lantern fades out over this window.")] public Vector2 lanternOut = new Vector2(1.02f, 1.2f);
+        [Tooltip("Degrees the lantern tilts each way while it sweeps.")] public float lanternTilt = 9f;
+        [Tooltip("Alpha of the lantern glass.")] [Range(0, 1)] public float glassAlpha = 0.95f;
+        [Tooltip("Size of the flame inside the lantern.")] public Vector2 wickSize = new Vector2(46, 86);
+        [Tooltip("Size of the warm halo behind the lantern.")] public float haloSize = 420;
+        [Tooltip("Halo alpha at rest and at its peaks (release and the hit).")] [Range(0, 1)] public float haloAlpha = 0.35f;
+        [Range(0, 1)] public float haloPeak = 0.6f;
+        [Tooltip("Size of Brann's painted fx plate behind the lantern, when he has one.")] public float plateSize = 380;
+        [Tooltip("Alpha of the plate.")] [Range(0, 1)] public float plateAlpha = 0.55f;
+        [Tooltip("Plate feather: full inside this share of the radius, soft to the edge.")] [Range(0, 1)] public float plateFeather = 0.45f;
 
-        [Header("Phoenix (scaled by the caster size)")]
-        public Vector2 pillarOffset = new Vector2(0, -230);
-        public float flamePillarWidth = 170;
-        public float flamePillarHeight = 720;
-        public float flamePillarLife = 0.5f;
-        public float flamePillarIntensity = 2.8f;
-        public float goldPillarWidth = 70;
-        public float goldPillarHeight = 560;
-        public float goldPillarLife = 0.4f;
-        public float goldPillarIntensity = 3.6f;
-        public float phoenixRingFrom = 50;
-        public float phoenixRingTo = 300;
-        public float phoenixRingLife = 0.4f;
-        public float phoenixRingIntensity = 3f;
-        public Vector2 emberRingOffset = new Vector2(0, -225);
-        public float emberRingFrom = 40;
-        public float emberRingTo = 260;
-        public float emberRingLife = 0.4f;
-        public float emberRingIntensity = 2.5f;
-        public float emberRingFade = 0.3f;
+        [Header("Light sweep across the card row")]
+        [Tooltip("Timeline seconds: the sweep runs from the first card to the last.")] public Vector2 sweepTime = new Vector2(0.62f, 0.88f);
+        [Tooltip("Canvas pixels the sweep starts before the first card and ends after the last.")] public float sweepOver = 70;
+        [Tooltip("Size of the soft light band on the cards.")] public Vector2 sweepSize = new Vector2(270, 430);
+        [Tooltip("Centre y of the light band (portrait height; its top fades before the names).")] public float sweepY = 300;
+        [Tooltip("Peak alpha of the light band.")] [Range(0, 1)] public float sweepAlpha = 0.42f;
+        [Tooltip("Beam width at the lantern and at the cards.")] public Vector2 beamWidth = new Vector2(70, 250);
+        [Tooltip("Beam alpha at the lantern and at the cards.")] public Vector2 beamAlpha = new Vector2(0.34f, 0.12f);
+        [Tooltip("Canvas y where the beam meets the cards.")] public float beamFootY = 380;
+        [Tooltip("Soft edge of the beam, canvas pixels on each side.")] public float beamSoft = 40;
 
-        [Header("Wings")]
-        public Vector2 wingRoot = new Vector2(0, 60);
-        public float wingMat = 3f;
-        public float wingLife = 0.45f;
-        public float wingBack = -10;
-        public float wingSwing = 45;
-        public float wingWidth = 260;
-        public float wingHeight = 130;
-        public float wingHeightBase = 0.6f;
-        public float wingHeightGain = 0.4f;
+        [Header("Column of flame on each fallen card")]
+        [Tooltip("Outer flame body size (width, height).")] public Vector2 bodySize = new Vector2(190, 470);
+        [Tooltip("Side tongues size.")] public Vector2 sideSize = new Vector2(120, 300);
+        [Tooltip("Side tongues: canvas pixels off centre, and their lean in degrees.")] public Vector2 sideSpread = new Vector2(52, 9);
+        [Tooltip("Inner gold tongue size.")] public Vector2 innerSize = new Vector2(110, 320);
+        [Tooltip("Hot core size.")] public Vector2 coreSize = new Vector2(54, 170);
+        [Range(0, 1)] public float bodyAlpha = 0.88f;
+        [Range(0, 1)] public float innerAlpha = 0.9f;
+        [Range(0, 1)] public float coreAlpha = 0.75f;
+        [Tooltip("Seconds to grow to full height.")] public float columnGrow = 0.14f;
+        [Tooltip("Seconds the column holds at full height before it thins.")] public float columnHold = 0.5f;
+        [Tooltip("Seconds of the whole column.")] public float columnLife = 0.95f;
+        [Tooltip("Flicker of the tongues: share of their height.")] public float columnFlicker = 0.06f;
+        [Tooltip("Seconds between columns, card to card.")] public float columnStagger = 0.05f;
+        [Tooltip("Ember lip along the card top: size and alpha.")] public Vector2 lipSize = new Vector2(206, 26);
+        [Range(0, 1)] public float lipAlpha = 0.9f;
 
-        [Header("Fountain and embers")]
-        public Vector2 fountainOffset = new Vector2(0, -120);
-        public int fountainCount = 22;
-        public float fountainArc = 50;
-        public float fountainGravity = 700;
-        public float fountainSpeedMin = 600;
-        public float fountainSpeedMax = 1200;
-        public int phoenixEmbers = 30;
-        public float phoenixEmberRadius = 100;
-        public float phoenixEmberGravity = -320;
-        public float phoenixEmberLifeMin = 0.5f;
-        public float phoenixEmberLifeMax = 0.9f;
-        public float phoenixGlowSize = 420;
-        public float phoenixGlowLife = 0.3f;
-        public float phoenixGlowIntensity = 3.2f;
-        public float phoenixGlowFade = 0.1f;
-        public float frameLife = 0.45f;
-        public float frameIntensity = 3f;
-        public float frameThick = 10;
-        public float phoenixCardGlow = 0.5f;
+        [Header("Rising embers in the column")]
+        public int columnEmbers = 44;
+        [Tooltip("Seconds over which the column keeps throwing embers.")] public float emberSpan = 0.55f;
+        [Tooltip("Share of the embers that start on the portrait, under the name (the rest start at the card top).")] [Range(0, 1)] public float emberFromCard = 0.25f;
+        [Tooltip("Half width of the column, canvas pixels.")] public float emberSpread = 82;
+        [Tooltip("Rise speed range, canvas pixels per second.")] public Vector2 emberSpeed = new Vector2(380, 720);
+        [Tooltip("Extra upward pull, canvas pixels per second squared.")] public float emberLift = 260;
+        [Tooltip("Side wobble, canvas pixels.")] public float emberWobble = 22;
+        [Tooltip("Ember fleck height range (width is about half), canvas pixels.")] public Vector2 emberSize = new Vector2(16, 30);
+        public Vector2 emberLifeRange = new Vector2(0.7f, 1.1f);
+        [Tooltip("Brightness of the additive embers (near 1 keeps their colour).")] public float emberIntensity = 1f;
 
-        [Header("Boss cinders")]
-        public float bossGlowSize = 520;
-        public float bossGlowLife = 0.3f;
-        public float bossGlowIntensity = 3f;
-        public float bossRingFrom = 40;
-        public float bossRingTo = 380;
-        public float bossRingLife = 0.35f;
-        public float bossRingIntensity = 3f;
-        public int cinderCount = 24;
-        public float cinderRadius = 140;
-        public float cinderSpeedMax = 420;
-        public float cinderLifeMin = 0.5f;
-        public float cinderLifeMax = 0.9f;
+        [Header("Risen figure (the fallen hero's portrait standing up in the flames)")]
+        [Tooltip("Figure size, canvas pixels.")] public float figureSize = 210;
+        [Tooltip("Figure centre: start and end height above the column base.")] public Vector2 figureRise = new Vector2(120, 330);
+        [Tooltip("Seconds the figure rises.")] public float figureLife = 0.95f;
+        [Tooltip("Figure alpha at its peak.")] [Range(0, 1)] public float figureAlpha = 0.9f;
+        [Tooltip("Share of its life at which the figure has caught from char to glowing ember.")] [Range(0, 1)] public float figureCatch = 0.45f;
+
+        [Header("Soft amber heal on the standing cards")]
+        [Tooltip("Glow reach outside the card edge, canvas pixels.")] public float healPad = 46;
+        [Tooltip("Peak alpha of the edge glow.")] [Range(0, 1)] public float healEdgeAlpha = 0.8f;
+        [Tooltip("Peak alpha of the warm wash on the portrait (under the heal number).")] [Range(0, 1)] public float healWashAlpha = 0.3f;
+        [Tooltip("Seconds of the heal glow.")] public float healLife = 1.0f;
+        [Tooltip("Seconds the heal glow holds at full before it fades.")] public float healHold = 0.45f;
+        [Tooltip("Delay after the hit, seconds.")] public float healDelay = 0.05f;
+        public int healMotes = 8;
+        public Vector2 healMoteSize = new Vector2(12, 22);
+
+        [Header("Boss hit (small: Rekindle is a support cast)")]
+        public int bossTongues = 7;
+        [Tooltip("Boss flame tongue length range, canvas pixels.")] public Vector2 bossTongueLen = new Vector2(150, 230);
+        public float bossTongueWidth = 70;
+        public float bossTongueLife = 0.5f;
+        public int bossEmbers = 18;
+        [Tooltip("Alpha of the warm glow on the boss.")] [Range(0, 1)] public float bossGlowAlpha = 0.45f;
+        public float bossGlowSize = 380;
+        [Tooltip("Ash smoke at the boss.")] public Color ash = new Color(0.2f, 0.12f, 0.1f, 0.6f);
         public int ashCount = 6;
-        public float ashPuffLifeMin = 0.5f;
-        public float ashPuffLifeMax = 0.7f;
-        public float flashAlpha = 0.25f;
 
-        [Header("Heal pulse on the standing")]
-        public float healRingFrom = 40;
-        public float healRingTo = 200;
-        public float healRingLife = 0.4f;
-        public float healRingIntensity = 2f;
-        public float healGlowSize = 280;
-        public float healGlowLife = 0.35f;
-        public float healGlowIntensity = 1.8f;
-        public float healGlowFade = 0.2f;
-        [Tooltip("Canvas pixels above the HP bar where the plus glyphs sit.")] public Vector2 plusOffset = new Vector2(0, 30);
-        public float plusSize = 36;
-        public float plusLife = 0.45f;
-        public float plusRise = 100;
-        public int healEmbers = 8;
-        public float healEmberRadius = 70;
-        public float healEmberGravity = -260;
-        public float healEmberLifeMin = 0.4f;
-        public float healEmberLifeMax = 0.7f;
-        public float healCardGlow = 0.4f;
+        [Header("No one down")]
+        [Tooltip("Scale of the column when it rises on Brann's own card because no one is down.")] public float aloneScale = 0.75f;
     }
 }
