@@ -77,7 +77,7 @@ namespace Heroes.Presentation
         [Tooltip("Colour of the additive glow behind every travelling moth.")] public Color mothGlow = new Color(1f, 0.69f, 0.251f, 1f);
         [Tooltip("Glow size as a multiple of the moth's wingspan.")] public float mothGlowScale = 1.8f;
         [Tooltip("Glow brightness.")] [Range(0, 1)] public float mothGlowAlpha = 0.7f;
-        [Tooltip("Strength of the glow material; above 1 it blooms, too high and it turns white.")] public float mothGlowBright = 1.6f;
+        [Tooltip("Strength of the glow material; above 1 it blooms, too high and it turns white.")] public float mothGlowBright = 3f;
         [Tooltip("Brightness boost of the painted moth itself, so its ember edges read over the board (1 is as painted).")] public float mothBright = 1.4f;
         [Tooltip("Narrowest a flapping moth gets, as a share of its wingspan.")] [Range(0, 1)] public float flapMin = 0.8f;
         [Tooltip("Brightness boost of the ribbons (1 is flat colour).")] public float trailBright = 1.4f;
@@ -85,7 +85,7 @@ namespace Heroes.Presentation
         [Header("Impact glows (capped so cards stay readable)")]
         [Tooltip("Ember orange for the impact glows and rings on the cards.")] public Color emberOrange = new Color(1f, 0.541f, 0.165f, 1f);
         [Tooltip("Highest brightness of an impact glow, ring or band front on a card.")] [Range(0, 1)] public float impactAlphaCap = 0.5f;
-        [Tooltip("Strength of those glows' material; kept low so they bloom orange, not white.")] public float impactBright = 2f;
+        [Tooltip("Strength of those glows' material. The shader multiplies colour by it and by alpha, so at 1 the cap is the real brightness.")] public float impactBright = 1f;
 
         [Header("Strike: three moth streams")]
         [Tooltip("Canvas pixels between the three streams at the middle of their paths.")] public float strikeSpacing = 120;
@@ -95,8 +95,8 @@ namespace Heroes.Presentation
 
         [Header("Strike: impact and aftermath")]
         [Tooltip("Size of the hot flash on the card.")] public float strikeFlare = 440;
-        [Tooltip("Brightness of that flash.")] [Range(0, 1)] public float strikeFlareAlpha = 0.6f;
-        [Tooltip("Canvas pixels below the card top where the flash sits (the middle of the card's top third).")] public float strikeFlareDrop = 78;
+        [Tooltip("Brightness of that flash and of the contact star.")] [Range(0, 1)] public float strikeFlareAlpha = 0.6f;
+        [Tooltip("Canvas pixels below CardTop (y 540) where the flash and star sit. Cards span y 90 to 560, so the top third (403 to 560) centres at 482.")] public float strikeFlareDrop = 58;
         [Tooltip("Size of the four-point star at contact.")] public float strikeStar = 360;
         [Tooltip("Accent shards off the card (vfx-spec: 12).")] public int strikeShards = 12;
         [Tooltip("Small moth shapes that scatter off the card after the hit.")] public int strikeMothBits = 8;

@@ -629,12 +629,13 @@ namespace Heroes.Presentation.Bosses
                     // the moths of this stream leave the cloud, so the knot thins as each stream goes
                     var picks = Nearest(knotLocal, per);
                     foreach (var m in picks) away[m] = travel + 0.3f;
-                    // a quadratic arc's middle sits half its bend off the straight line, so the outer streams bend by twice the
-                    // spacing to run strikeSpacing apart at mid path; they also leave and land a little apart
+                    // the outer streams leave and land a little apart (0.35 and 0.4 of the spacing, about 0.375 on average)
+                    // and a quadratic arc's middle sits half its bend off the line between its ends, so a bend of 1.25 x the
+                    // spacing puts them strikeSpacing apart at mid path: 0.375 + 1.25 / 2 = 1
                     float o = jj - 1;
                     var from = BodyToPlay(mp[picks[0]]) + side * o * k.strikeSpacing * 0.35f;
                     var to = at + new Vector2(o * k.strikeSpacing * 0.4f, 0);
-                    Stream(from, to, side * o * Mathf.Max(k.strikeBend, k.strikeSpacing * 2), travel, k.strikeStream, jj == 0 ? (Action)null : () =>
+                    Stream(from, to, side * o * Mathf.Max(k.strikeBend, k.strikeSpacing * 1.25f), travel, k.strikeStream, jj == 0 ? (Action)null : () =>
                     {
                         Fx.Glow(FxLayer.Impact, to, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 220, 0.16f, k.impactBright);
                         var sp = Fx.Sparks(pal.second, pal.accent).Count(6); sp.angle = 90; sp.arc = 140; sp.speedMax = 800;
@@ -647,10 +648,11 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, 1);
-                Fx.Ring(FxLayer.Impact, at, pal.accent, 30, 220, 0.3f, 2.5f);
-                // the hot flash sits on the top third of the card, under the name, and stays under full white so the card reads
-                Fx.Glow(FxLayer.Impact, at + new Vector2(0, -k.strikeFlareDrop), Fx.Hdr(Color.Lerp(pal.second, k.emberOrange, 0.4f), k.strikeFlareAlpha), k.strikeFlare, 0.22f, 2.5f, 0, 0.1f);
-                Star(at, k.strikeStar, 0.2f);
+                Fx.Ring(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 30, 220, 0.3f, k.impactBright);
+                // the hot flash and star sit on the top third of the card, under the name, and stay under full white so the card reads
+                var flareAt = at + new Vector2(0, -k.strikeFlareDrop);
+                Fx.Glow(FxLayer.Impact, flareAt, Fx.Hdr(Color.Lerp(pal.second, k.emberOrange, 0.4f), k.strikeFlareAlpha), k.strikeFlare, 0.22f, 1.5f, 0, 0.1f);
+                Star(flareAt, k.strikeStar, 0.2f, k.strikeFlareAlpha);
                 var sp = Fx.Sparks(pal.second, pal.accent).Count(14); sp.angle = 90; sp.arc = 160; sp.speedMax = 1000;
                 Fx.Emit(FxLayer.Impact, at, sp);
                 var sh = Fx.Shards(pal.accent, pal.second).Count(Mathf.Max(1, k.strikeShards)); sh.angle = 90; sh.arc = 170; sh.speedMin = 380; sh.speedMax = 900; sh.sizeMin = 14; sh.sizeMax = 30;
@@ -1071,14 +1073,14 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>A four-point star that pops open and fades at a contact point.</summary>
-        void Star(Vector2 at, float size, float life)
+        void Star(Vector2 at, float size, float life, float alpha)
         {
-            var col = Color.Lerp(pal.second, Color.white, 0.5f); float rot0 = Fx.Rand(0, 45);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), at, Vector2.one * size * 0.5f, Fx.Hdr(col, 1), FxMat.Add(3.5f), life, (it, p) =>
+            var col = Color.Lerp(pal.second, Color.white, 0.3f); float rot0 = Fx.Rand(0, 45);
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), at, Vector2.one * size * 0.5f, Fx.Hdr(col, alpha), FxMat.Add(2f), life, (it, p) =>
             {
                 it.rt.sizeDelta = Vector2.one * size * (0.5f + 0.7f * Ease.OutCubic(p));
                 it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + 30 * p);
-                it.img.color = Fx.Hdr(col, 1 - Ease.InQuad(p));
+                it.img.color = Fx.Hdr(col, alpha * (1 - Ease.InQuad(p)));
             }, 0, true);
         }
 
