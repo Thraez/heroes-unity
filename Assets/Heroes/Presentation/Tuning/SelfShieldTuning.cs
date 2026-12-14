@@ -51,11 +51,12 @@ namespace Heroes.Presentation
         [Header("Floor and timing")]
         [Tooltip("Canvas y of the floor the payoff stands on: the top of the bottom letterbox bar after the hit.")] public float floorY = 120;
         [Tooltip("Canvas y the floor sinks to as the letterbox leaves: just above the card bottom (80), so the wall stays inside the card and the shield top stays under the HUD shield label (310).")] public float settleFloor = 92;
-        [Tooltip("Timeline seconds the floor sinks from floorY to settleFloor.")] public Vector2 settle = new Vector2(1.05f, 1.16f);
-        [Tooltip("Timeline seconds the shield, slabs and links fade out.")] public Vector2 fade = new Vector2(1.24f, 1.34f);
+        [Tooltip("Canvas y of the card tops where the shield lands, from the fall to 1.12. Nothing covers text there.")] public float slamFloor = 575;
+        [Tooltip("Timeline seconds the floor eases from slamFloor to settleFloor.")] public Vector2 settle = new Vector2(1.14f, 1.24f);
+        [Tooltip("Timeline seconds the shield, slabs and links fade out.")] public Vector2 fade = new Vector2(1.22f, 1.33f);
 
         [Header("Tower shield")]
-        [Tooltip("Face size in canvas pixels. The rim and edge add 15 px round it, so the whole shield is 177 x 212: about 200 x 240 on screen under the cutscene zoom (1.13), and it fits between the card bottom and the HUD shield label once settled.")] public Vector2 shieldSize = new Vector2(147, 182);
+        [Tooltip("Face size in canvas pixels. The rim and edge add 15 px round it, so the whole shield is 177 x 212: about 200 x 240 on screen under the cutscene zoom (1.13), and it fits between the card bottom and the HUD shield label once settled.")] public Vector2 shieldSize = new Vector2(220, 270);
         [Tooltip("Pixels the shield's face bottom stands above the floor (the rim and edge take 15 of them).")] public float shieldLift = 14;
         [Tooltip("Pixels the top arches above its corners.")] public float shieldArch = 34;
         [Tooltip("Rim width, pixels.")] public float shieldTrim = 12;
@@ -66,20 +67,22 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the squash takes to spring back.")] public float squashTime = 0.1f;
         [Tooltip("Seconds the trim and cracks take to cool from the slam flare.")] public float flareTime = 0.3f;
         [Tooltip("Alpha the shield dims to after the slam, so Orrin's portrait shows through it.")] [Range(0, 1)] public float shieldDim = 0.35f;
-        [Tooltip("Timeline seconds of the dim. The brief asked for impact + 1.0 s (1.9), but the shot ends at 1.35, so it is reached by the settled frame.")] public Vector2 shieldDimTime = new Vector2(0.97f, 1.17f);
+        [Tooltip("Timeline seconds of the dim. The brief asked for impact + 1.0 s (1.9), but the shot ends at 1.35, so it is reached by the settled frame.")] public Vector2 shieldDimTime = new Vector2(1.14f, 1.22f);
+        [Tooltip("Share of its size the shield shrinks to (pivot at its foot) while it slides into the HUD shield label.")] public float settleScale = 0.55f;
+        [Tooltip("Pixels above settleFloor where the shrunk shield's middle ends up: the HUD Shield N label spot (about y 322).")] public float settleSlide = 230;
         [Tooltip("Blob shadow on the floor while it falls: width as a multiple of the shield width.")] public float shadowWidth = 1.3f;
         public float shadowHeight = 50;
         [Range(0, 1)] public float shadowAlpha = 0.5f;
 
         [Header("Carved sun and cracks (code shield, no plate)")]
         [Tooltip("Centre of the carved sun compass from the shield's bottom centre.")] public Vector2 emblemOffset = new Vector2(0, 105);
-        [Tooltip("Outer radius of the compass ring, pixels.")] public float emblemRing = 22;
+        [Tooltip("Outer radius of the compass ring, pixels.")] public float emblemRing = 32;
         public float emblemRingWidth = 7;
         [Tooltip("Length of each compass spike past the ring.")] public float emblemSpike = 28;
         public float emblemSpikeWidth = 11;
         [Tooltip("Directions (degrees, 0 = right, 90 = up) of the cracks running out of the compass.")] public float[] crackAngles = { -160f, -115f, -70f, -25f, 20f, 160f };
         [Tooltip("Seed of the crack zigzags, so they are the same every time.")] public int crackSeed = 11;
-        [Tooltip("Length of one zigzag step, pixels.")] public float crackStep = 16;
+        [Tooltip("Length of one zigzag step, pixels.")] public float crackStep = 22;
         [Tooltip("Random turn per step, degrees each way.")] public float crackJitter = 28;
         [Tooltip("Amber crack line width, pixels.")] public float crackWidth = 4;
         [Tooltip("Width of the soft crack light, pixels: it fades out 14 px each side of the line.")] public float crackGlowWidth = 28;
@@ -99,10 +102,10 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float plateAlpha = 1f;
 
         [Header("Sandstone slabs")]
-        [Tooltip("Pixels from his card centre to each inner slab. The inner slabs tuck behind the shield, the outer ones stand in front of them; with the rim they reach at most 136 px out (the card edge is 97), clear of the neighbours' ability names (which end about 141 px out).")] public float innerX = 92;
-        [Tooltip("Inner slab size, pixels (90 to 140 px tall on screen).")] public Vector2 innerSize = new Vector2(56, 122);
-        [Tooltip("Pixels from his card centre to each outer slab.")] public float outerX = 110;
-        public Vector2 outerSize = new Vector2(36, 92);
+        [Tooltip("Pixels from his card centre to each inner slab. The inner slabs tuck behind the shield, the outer ones stand in front of them; with the rim they reach at most 136 px out (the card edge is 97), clear of the neighbours' ability names (which end about 141 px out).")] public float innerX = 140;
+        [Tooltip("Inner slab size, pixels (90 to 140 px tall on screen).")] public Vector2 innerSize = new Vector2(80, 170);
+        [Tooltip("Pixels from his card centre to each outer slab.")] public float outerX = 190;
+        public Vector2 outerSize = new Vector2(60, 130);
         [Tooltip("Heights of the four broken top points as shares of the slab height, from the side next to the shield to the outer side.")] public Vector4 innerTop = new Vector4(0.92f, 1f, 0.84f, 0.62f);
         public Vector4 outerTop = new Vector4(0.95f, 1f, 0.62f, 0.4f);
         [Tooltip("Random change of each inner top point, share of the height each way (seeded, the same every time).")] public float topJitter = 0.05f;
@@ -118,6 +121,7 @@ namespace Heroes.Presentation
         [Tooltip("Shadow offset, pixels; x is outward.")] public Vector2 slabShadowOffset = new Vector2(2, -3);
         [Tooltip("Width of the sunlit lip along each broken top, pixels.")] public float slabLip = 5;
         [Tooltip("Extra pixels the slabs sit down into the floor.")] public float slabSink = 0;
+        [Tooltip("Timeline seconds the slabs sink back (scale to 0 at their foot, InQuad).")] public Vector2 slabSinkTime = new Vector2(1.12f, 1.2f);
         [Tooltip("Chips kicked up where each slab breaks the floor.")] public int riseChips = 5;
 
         [Header("Guard link (to each neighbour he protects)")]
@@ -137,18 +141,55 @@ namespace Heroes.Presentation
         [Tooltip("Timeline seconds the arc grows from his card to the neighbour.")] public Vector2 linkGrow = new Vector2(0.94f, 1.02f);
         [Tooltip("Timeline seconds the bead runs along the arc.")] public Vector2 linkBeadRun = new Vector2(1.02f, 1.16f);
 
+        [Header("Guard wings (stone arcs from the shield to each neighbour he guards)")]
+        [Tooltip("Pixels out and above slamFloor of the shield end of each wing.")] public Vector2 wingShoulder = new Vector2(130, 230);
+        [Tooltip("Pixels above slamFloor of the neighbour end, over its card top centre.")] public float wingEnd = 40;
+        [Tooltip("Pixels the wing's middle is raised.")] public float wingRaise = 90;
+        public int wingSamples = 20;
+        public float wingBodyWidth = 26;
+        public Color wingBodyColour = new Color(0.91f, 0.784f, 0.565f);
+        [Range(0, 1)] public float wingBodyAlpha = 0.9f;
+        public float wingEdgeWidth = 34;
+        public Color wingEdgeColour = new Color(0.541f, 0.416f, 0.227f);
+        public float wingLightWidth = 60;
+        public Color wingLightColour = new Color(1f, 0.824f, 0.478f);
+        [Range(0, 1)] public float wingLightAlpha = 0.35f;
+        [Tooltip("Timeline seconds the wings grow from the shield to the neighbour.")] public Vector2 wingGrow = new Vector2(0.95f, 1.02f);
+        [Tooltip("Half dome of light on the neighbour's card top, pixels, and colour.")] public Vector2 domeSize = new Vector2(200, 110);
+        public Color domeColour = new Color(1f, 0.784f, 0.227f);
+        [Range(0, 1)] public float domeAlpha = 0.45f;
+
+        [Header("Taking the hits (boss shards redirected along the wings)")]
+        [Tooltip("Timeline second the shards start to fall.")] public float redirectAt = 1.02f;
+        public Vector2 shardSize = new Vector2(160, 40);
+        public Color shardColour = new Color(0.478f, 0.247f, 0.69f);
+        [Range(0, 1)] public float shardAlpha = 0.9f;
+        public Color shardHeadColour = new Color(0.788f, 0.627f, 1f);
+        [Range(0, 1)] public float shardHeadAlpha = 0.5f;
+        public float shardHeadSize = 60;
+        [Tooltip("Canvas y the shards fall from.")] public float shardTop = 1250;
+        [Tooltip("Pixels above slamFloor where a shard glances off the dome.")] public float shardLand = 60;
+        [Tooltip("Pixels above slamFloor of the shield centre the shards run into.")] public float shardTarget = 150;
+        public float shardDropTime = 0.08f;
+        public float shardRunTime = 0.1f;
+        public int shardSparks = 14;
+        public float shardSparkSizeMin = 10;
+        public float shardSparkSizeMax = 20;
+        [Tooltip("Pixels the shield is knocked toward the far side by each shard, and how long it takes.")] public float knock = 10;
+        public float knockTime = 0.1f;
+
         [Header("Dust ring and card shake at the slam")]
         [Tooltip("Dust colour (#D8B880).")] public Color ringColour = new Color(0.847f, 0.722f, 0.502f);
         [Range(0, 1)] public float ringAlpha = 0.6f;
-        [Tooltip("Ellipse size at the slam, pixels.")] public Vector2 ringFrom = new Vector2(280, 80);
-        [Tooltip("Ellipse size it spreads to.")] public Vector2 ringTo = new Vector2(420, 120);
+        [Tooltip("Ellipse size at the slam, pixels.")] public Vector2 ringFrom = new Vector2(340, 90);
+        [Tooltip("Ellipse size it spreads to.")] public Vector2 ringTo = new Vector2(520, 140);
         [Tooltip("Seconds it spreads and fades.")] public float ringTime = 0.3f;
         [Tooltip("Pixels the ring's bottom edge sits above the visible floor (the top of the bottom letterbox bar).")] public float ringLift = 6;
-        [Tooltip("Pixels his card shakes at the slam.")] public float cardShake = 6;
+        [Tooltip("Pixels his card shakes at the slam.")] public float cardShake = 8;
         [Tooltip("Seconds the card shake lasts.")] public float cardShakeTime = 0.12f;
 
         [Header("Dust and chips at the slam")]
-        [Tooltip("Canvas y of the dust and chips: just above the letterbox bar at the hit (230).")] public float dustY = 240;
+        [Tooltip("Canvas y of the dust and chips: just above the letterbox bar at the hit (230).")] public float dustY = 590;
         [Tooltip("Pixels each side of the card centre the dust starts.")] public float dustSpread = 110;
         public Color dustColour = new Color(0.55f, 0.44f, 0.28f);
         [Range(0, 1)] public float dustAlpha = 0.6f;
@@ -171,7 +212,7 @@ namespace Heroes.Presentation
 
         [Header("Gold motes over the wall")]
         [Tooltip("Timeline second the motes rise.")] public float moteAt = 0.97f;
-        public float moteY = 250;
+        public float moteY = 600;
         [Tooltip("Spawn spread round the card centre, pixels.")] public float moteSpread = 150;
         public int moteCount = 12;
         public float moteArc = 60;
