@@ -542,6 +542,23 @@ namespace Heroes.Tests.EditMode
         // The next resolve step of the cascade in play.
         static List<GameEvent> Step2(Game g) { g.res.T = 0; return Step1(g); }
 
+        [Test]
+        public void DittoLandsTheBiggestMatchOfTheMoveAgain()
+        {
+            Give("Quill Marrow"); var picks = new[] { 2, 2, 2, 2, 3 };
+            // On his own match: that one, again.
+            var g = New(picks: picks); Set(g, ColumnOf(4), (4, 11)); Rules.SwapGems(g, 16, 17); var ev = Step1(g); var p = Ops(ev, "power").Single();
+            Assert.AreEqual("ditto", p.Str("key")); Assert.AreEqual(4, p.Int("c")); var hit = ev.Single(e => e.T == "bosshit" && e.Bool("big")); Assert.AreEqual(JsMath.Round(Data.DittoMul * g.team[4].Atk), hit.Num("d"), 1e-9);
+            // A match of four came first in this move, then his own small one: the four lands again, in its own colour. A new move forgets it.
+            foreach (bool later in new[] { false, true })
+            {
+                g = New(picks: picks); Set(g, new[] { "01234", "23401", "40123", "12041", "00301" }); Rules.SwapGems(g, PlayA, PlayB); Step1(g); if (later) g.made++;
+                string[] rows = ColumnOf(4); for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.prime[j] = false; } g.gems[16] = 4; g.gems[17] = 0; g.hpc[11] = 4; g.hpq.Remove(4);
+                ev = Step2(g); p = Ops(ev, "power").Single(); hit = ev.Single(e => e.T == "bosshit" && e.Bool("big")); Assert.AreEqual(later ? 4 : 0, p.Int("by")); Assert.AreEqual(later ? 4 : 0, hit.Int("slot"));
+                if (!later) Assert.AreEqual(JsMath.Round(Data.DittoMul * 2 * g.team[0].Atk), hit.Num("d"), 1e-9);
+            }
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.

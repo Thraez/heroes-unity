@@ -50,7 +50,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void PiecePowerNumbersAreTunable()
         {
-            var names = new[] { ("hearthBurn", "HearthBurn"), ("hookPull", "HookPull"), ("stoneHit", "StoneHit") };
+            var names = new[] { ("hearthBurn", "HearthBurn"), ("hookPull", "HookPull"), ("stoneHit", "StoneHit"), ("dittoMul", "DittoMul") };
             var t = FromCode(); var old = ScriptableObject.CreateInstance<RulesTuning>();
             try
             {

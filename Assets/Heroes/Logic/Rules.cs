@@ -1056,7 +1056,7 @@ namespace Heroes.Logic
                 Matched(g, c, n); SunMatch(g, gr.Cells);
                 if (alive)
                 {
-                    double hm = g.hpc != null ? Shade(g, gr) : 1;
+                    double hm = g.hpc != null ? Shade(g, gr) : 1, did = g.dealt;
                     foreach (var x in A.who)
                     {
                         HitBoss(g, x.Atk * g.atkMul * sm * cm * fm * hm / K, x.C, false, x.Slot);
@@ -1068,6 +1068,7 @@ namespace Heroes.Logic
                             if (g.lab.wants && ((x.Want == "big" && n >= 4) || (x.Want == "chain" && chain >= 2) || (x.Want == "column" && gr.Cells.Any(j => j % Gemc == x.Slot)))) AddCharge(g, x, 0.5 * sm * qm / K);
                         }
                     }
+                    if (g.hpc != null && !g.over) KeepTop(g, A.who, sm * cm * fm * hm, g.dealt - did);
                 }
                 else if (g.lab.revive && credit) foreach (var x in A.hs) AddRev(g, x, sm * cm / A.hs.Count);
                 if (g.over) return;

@@ -148,6 +148,7 @@ namespace Heroes.Logic
             { "Garro Sunhammer", new PiecePowerDef("temper", "Temper", true, "A blast that goes off in my row or column goes off three wide.") },
             { "Orrin Stonevow", new PiecePowerDef("stonefall", "Stonefall", true, "When I fall, I hit the boss, harder for each row I fell.") },
             { "Ione Duskward", new PiecePowerDef("scythe", "Scythe", false, "When I am cleared, I cut an X across the board, and every gem in it breaks.") },
+            { "Quill Marrow", new PiecePowerDef("ditto", "Ditto", false, "When I am cleared, the biggest match of this move hits the boss again, and harder.") },
         };
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
@@ -159,6 +160,7 @@ namespace Heroes.Logic
         public static int RiptideCap = 8;
         public static double ShadeMul = 1.25;   // Shade: damage of a match touching the piece
         public static double StoneHit = 2.5;   // Stonefall: the hit for each row the piece falls, in attacks
+        public static double DittoMul = 2;   // Ditto: how many times as hard as the first time the copied match lands
         public static int HookPull = 2;   // Hook: gems pulled
         public static double HearthBurn = 3;   // Hearth: the hit for each Ember gem touching the piece after a move, in attacks
         // Lab 'hpcharge': the share of its bar a hero gains from a match through its own piece.

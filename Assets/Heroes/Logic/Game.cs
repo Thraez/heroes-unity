@@ -184,6 +184,9 @@ namespace Heroes.Logic
         public int hpMove;          // the move (made) that hpPaid and hpJoint are about
         public bool[] hpPaid;       // slots that had their side by side charge this move
         public bool hpJoint;        // the joint hit landed this move
+        public int hpTopMove;       // the move (made) that the biggest match below is about
+        public double hpTop, hpTopSeen;         // Ditto: that match's hit before the boss's own multipliers, and the damage it did
+        public int hpTopC, hpTopSlot;           // and its colour and the hero who hit
         public int hpTeams, hpJoints;           // side by side groups paid, and joint hits
         public int hpRests, hpWaits;            // rests, and rests after which a living hero's piece still had to wait
         public double endT;
