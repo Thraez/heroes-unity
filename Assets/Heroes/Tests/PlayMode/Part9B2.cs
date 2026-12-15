@@ -13,7 +13,7 @@ namespace Heroes.Tests.PlayMode
     /// an impact sized by weight, frost that lingers). Each attack gets a fresh fight on the painted figure, a planned attack
     /// on a fixed card, one move, and shots timed from the moment the attack starts (BossStage.InFlight turns on), never on
     /// the impact frame itself. Run with -testCategory Part9; PNGs p9_b2_* go to _run/fx/. A last test plays all five on the
-    /// code-built fallback body with no shots, so a missing painted part fails it through the error log.
+    /// code-built fallback body (one idle shot), so a missing painted part fails it through the error log.
     /// </summary>
     [Category("Part9")]
     public class Part9B2
@@ -82,7 +82,7 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        // frost: the cold burst on the hands and the frost front falling over the board toward the row; then, on the first
+        // frost: the lock (the cast ring must stay clear of the HUD), then the cold burst on the hands and the frost front falling over the board toward the row; then, on the first
         // cell whose new ice shows, the crystals halfway through their 0.3 s growth
         [UnityTest]
         public IEnumerator Frost()
@@ -91,7 +91,7 @@ namespace Heroes.Tests.PlayMode
             var hg = FxCapture.Game; var g = hg.Game;
             var had = new bool[25];
             for (int j = 0; j < 25 && j < g.ice.Length; j++) had[j] = g.ice[j] > 0 && hg.Director.IceShown(j);
-            yield return Attack("frost", 2, new[] { 0.25f }, new[] { "p9_b2_frost_front" });
+            yield return Attack("frost", 2, new[] { 0.25f }, new[] { "p9_b2_frost_front" }, "p9_b2_frost_lock");
             int found = -1; float w = 0;
             while (found < 0 && w < 4)
             {
@@ -148,6 +148,7 @@ namespace Heroes.Tests.PlayMode
                 Assert.IsNotNull(v, "boss 1 is not the Rime Warden");
                 Assert.IsFalse(v.Painted, "UseArt off still painted");
                 yield return FxCapture.Frames(30);
+                FxCapture.Shot("paintedrime_idle_code");
                 foreach (var kind in new[] { "strike", "frost", "slash", "sweep", "mega" })
                 {
                     yield return Attack(kind, 2, new[] { 1.2f }, null);

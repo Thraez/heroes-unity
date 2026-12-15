@@ -10,7 +10,7 @@ namespace Heroes.Tests.PlayMode
     /// <summary>
     /// Part 10 review shots: Quill Marrow's Stash payoff (StashSig). Quill is Dusk pick 3, which Rules.NewGame clamps
     /// away, so the team loads Ione in the Dusk slot and the test puts Quill's name and ability on that hero (as
-    /// ShowcaseKindsA does). Quill has no painted plates, so every shot shows the code-drawn effect on its own.
+    /// ShowcaseCutin does). Quill has no painted plates, so every shot shows the code-drawn effect on its own.
     /// Fast effects: the quill in flight over the board, the ink circle closing round the chosen gem, the gem on its arc
     /// to the pocket (lift), the gem landed in the pocket beside Quill's card (pocket), the gem held there (held), and the
     /// drop back once the test places the stash. Full effects: the circle at the same moment. The payoff runs on the

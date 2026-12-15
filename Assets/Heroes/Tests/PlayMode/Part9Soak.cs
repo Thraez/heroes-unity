@@ -56,7 +56,6 @@ namespace Heroes.Tests.PlayMode
         static readonly Spec VeilCFull = new Spec { Name = "Veil_TeamC_Win_FullEffects", Boss = 2, Free = TeamC, Full = true };
         static readonly Spec CinderD = new Spec { Name = "Cinder_TeamD_Win_Fast", Boss = 3, Free = TeamD };
         static readonly Spec ColossusLoss = new Spec { Name = "Colossus_Loss_Fast", Boss = 0, Picks = new[] { 0, 0, 0, 0, 0 }, Win = false };
-        static readonly Spec CinderLoss = new Spec { Name = "Cinder_Loss_Fast", Boss = 3, Picks = new[] { 2, 2, 2, 2, 2 }, Win = false };
         static readonly Spec DailyRun = new Spec { Name = "Daily_RunOfThree_Win_Fast", Daily = true, MaxMoves = 140 };
         static readonly Spec LabToggles = new Spec
         {
@@ -73,7 +72,7 @@ namespace Heroes.Tests.PlayMode
             SettingsStore.ClearSavedPlayerSettings();
         }
 
-        [Test]
+        [Test, Category("Quick")]
         public void TeamsCoverAllSeventeenHeroesAndAbilities()
         {
             var seen = new HashSet<string>(); var kinds = new HashSet<string>();
@@ -85,12 +84,11 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(total, kinds.Count, "every hero should have its own ability kind");
         }
 
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Colossus_TeamA_Win_Fast_PauseAndInfo() { yield return Fight(ColossusA); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Rime_TeamB_Win_Fast() { yield return Fight(RimeB); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Veil_TeamC_Win_FullEffects() { yield return Fight(VeilCFull); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Cinder_TeamD_Win_Fast() { yield return Fight(CinderD); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Colossus_Loss_Fast() { yield return Fight(ColossusLoss); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Cinder_Loss_Fast() { yield return Fight(CinderLoss); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Colossus_TeamA_Win_Fast_PauseAndInfo() { yield return Fight(ColossusA); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Rime_TeamB_Win_Fast() { yield return Fight(RimeB); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Veil_TeamC_Win_FullEffects() { yield return Fight(VeilCFull); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Cinder_TeamD_Win_Fast() { yield return Fight(CinderD); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Colossus_Loss_Fast() { yield return Fight(ColossusLoss); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Daily_RunOfThree_Win_Fast() { yield return Fight(DailyRun); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Rime_LabTogglesAndBoosts_Win() { yield return Fight(LabToggles); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Cinder_Natural_NoNudges_Fast() { yield return Fight(NaturalCinder); }

@@ -66,7 +66,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(60);
         }
 
-        [UnityTest]
+        [UnityTest, Category("Quick")]
         public IEnumerator NukeAndBan()
         {
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 });

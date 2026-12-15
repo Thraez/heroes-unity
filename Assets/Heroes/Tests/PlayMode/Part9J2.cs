@@ -103,7 +103,7 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        [UnityTest]
+        [UnityTest, Category("Quick")]
         public IEnumerator HitStopNeverStacksAndShakeLeans()
         {
             yield return FxCapture.Load(seed: 7, boss: 0);
