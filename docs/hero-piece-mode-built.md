@@ -116,7 +116,8 @@ Choices made without the owner:
 
 **Measured** outside Unity with the player bot, power on against off, same seeds, in moves. The team is the default one with
 that hero in place of the default of the colour (Orrin and Quill through Free picks). 150 fights swing by about 3.5 points
-either way, so the 2000-fight rows are the ones the numbers were set by. Win rates did not move and no fight locked.
+either way, so the 2000-fight rows are the ones the numbers were set by;
+several of the 150-fight cells fall under 3%. Win rates did not move and no fight locked.
 
 | Power | Fights | Hollow Colossus | Rime Warden | Veil Tyrant | Cinder Swarm | Fires a fight |
 |---|---|---|---|---|---|---|
@@ -135,8 +136,8 @@ either way, so the 2000-fight rows are the ones the numbers were set by. Win rat
 | Ditto | 150 | -2.2% | -3.6% | -5.5% | -4.6% | 4.4 to 6.0 |
 | Ditto | 2000 | -5.1% | -4.4% | -4.5% | -4.5% | 4.4 to 6.1 |
 
-At 2000 fights every power lands between 3 and 12% on every boss but one: Hearth saves only 2.2% on the Rime Warden. I did
-not find out why. A burn of 4 gave 2.7% there but 12.4% on the Colossus, so it stays at 3.5. The bot only looks one move
+At 2000 fights every power lands between 3 and 12% on every boss but one: Hearth saves only 2.2% on the Rime Warden. Its
+burn is an Ember hit: 0.75 times against that Tide boss and 1.5 times against the Grove Colossus. A burn of 4 gave 2.7% there but 12.4% on the Colossus, so it stays at 3.5. The bot only looks one move
 ahead, so a player who places Brann, Garro or Orrin on purpose may get more than this.
 
 ## For the drawing side
