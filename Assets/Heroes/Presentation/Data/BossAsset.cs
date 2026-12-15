@@ -57,7 +57,6 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("Damage of the slash to the hero in the frozen column.")] public double slash;
         [Min(0), Tooltip("Share of the struck hero's bar a strike or drain takes.")] public double drain;
         [Min(0), Tooltip("Share every hero's bar loses to the drain (Veil Tyrant).")] public double drainAll;
-        [Min(0), Tooltip("Damage to each hero when a rush ends and the boss hits back.")] public double rush;
         [Min(0), Tooltip("Gems iced by frost.")] public int ice;
         [Min(0), Tooltip("Moves until iced gems thaw.")] public int thaw;
         [Min(0), Tooltip("Moves a slashed column stays frozen.")] public int slashThaw;
@@ -108,7 +107,7 @@ namespace Heroes.Presentation
             bossName = d.Name; slug = HeroArtLibrary.Slug(d.Name); element = d.El; line = d.Line; rule = d.Rule ?? ""; traits = Copy(d.Traits);
             hp = d.Hp; solo = d.Solo == null ? new SoloData() : new SoloData { hp = d.Solo.Hp, dmg = d.Solo.Dmg, par = d.Solo.Par };
             first = d.First; turns = d.Turns; par = d.Par; grow = d.Grow; pattern = Copy(d.Pat);
-            strike = d.Strike; sweep = d.Sweep; frost = d.Frost; slash = d.Slash; drain = d.Drain; drainAll = d.DrainAll; rush = d.Rush;
+            strike = d.Strike; sweep = d.Sweep; frost = d.Frost; slash = d.Slash; drain = d.Drain; drainAll = d.DrainAll;
             ice = d.Ice; thaw = d.Thaw; slashThaw = d.SlashThaw; hushMoves = d.HushMoves;
             mega = d.Mega == null ? new MegaData() : new MegaData { name = d.Mega.Name, kind = d.Mega.Kind, mul = d.Mega.Mul, turns = d.Mega.T, ice = d.Mega.Ice, hush = d.Mega.Hush };
             megaBreak = d.MegaBreak; pieces = Copy(d.Pieces); pieceAt = d.PieceAt; spike = d.Spike;
@@ -121,7 +120,7 @@ namespace Heroes.Presentation
             d.El = element; d.Line = line; d.Rule = string.IsNullOrEmpty(rule) ? null : rule; d.Traits = Copy(traits);
             d.Hp = hp; d.First = first; d.Turns = turns; d.Par = par; d.Grow = grow; d.Pat = Copy(pattern);
             if (d.Solo != null && solo != null) { d.Solo.Hp = solo.hp; d.Solo.Dmg = solo.dmg; d.Solo.Par = solo.par; }
-            d.Strike = strike; d.Sweep = sweep; d.Frost = frost; d.Slash = slash; d.Drain = drain; d.DrainAll = drainAll; d.Rush = rush;
+            d.Strike = strike; d.Sweep = sweep; d.Frost = frost; d.Slash = slash; d.Drain = drain; d.DrainAll = drainAll;
             d.Ice = ice; d.Thaw = thaw; d.SlashThaw = slashThaw; d.HushMoves = hushMoves;
             if (d.Mega != null && mega != null) { d.Mega.Name = mega.name; d.Mega.Kind = mega.kind; d.Mega.Mul = mega.mul; d.Mega.T = mega.turns; d.Mega.Ice = mega.ice; d.Mega.Hush = mega.hush; }
             d.MegaBreak = megaBreak; d.Pieces = Copy(pieces); d.PieceAt = pieceAt; d.Spike = spike;

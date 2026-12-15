@@ -34,7 +34,7 @@ namespace Heroes.Logic
         public string[] Traits, Pat, Pieces;
         public SoloDef Solo;
         public MegaDef Mega;
-        public double MegaBreak, Hp, Strike, Sweep, Frost, Slash, Rush, Grow, Drain, DrainAll, Spike;
+        public double MegaBreak, Hp, Strike, Sweep, Frost, Slash, Grow, Drain, DrainAll, Spike;
     }
 
     public sealed class BoostDef { public string Key, Name, Text; public BoostDef(string k, string n, string t) { Key = k; Name = n; Text = t; } }
@@ -80,8 +80,8 @@ namespace Heroes.Logic
             },
             new[] {
                 H("Dawn Kestrel", 0, 115, 28, 14, S("Glare", "stun", 12, "The boss's next attack waits #pow more moves. Hits for #hitx.", pow: 2)),
-                H("Sola Brightstep", 1, 120, 28, 16, S("Quickstep", "frenzy", 12, "Rush: #pow seconds of free swaps that do not count as moves, so the boss cannot attack. Hits for #hitx.", pow: 6)),
-                H("Garro Sunhammer", 3, 160, 32, 17, S("Sunforge", "forge", 18, "Rush: #pow seconds of free swaps that do not count as moves, and matches hit 50% harder. Hits for #hitx.", pow: 6)),
+                H("Sola Brightstep", 1, 120, 28, 16, S("Quickstep", "frenzy", 12, "Rush: #pow seconds of free swaps that do not count as moves, so the boss cannot attack. The clock waits while gems fall. Hits for #hitx.", pow: 8, rest: 0.4)),
+                H("Garro Sunhammer", 3, 160, 32, 17, S("Sunforge", "forge", 18, "Rush: #pow seconds of free swaps that do not count as moves, and matches hit 50% harder. The clock waits while gems fall. Hits for #hitx.", pow: 7, rest: 0.4)),
                 H("Orrin Stonevow", 1, 195, 26, 16, S("Bulwark", "selfshield", 10, "Puts an #pow shield on itself. Hits for #hitx. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 80), passive: "guard"),
             },
             new[] {
@@ -125,22 +125,22 @@ namespace Heroes.Logic
             new BossDef { Name = "The Hollow Colossus", El = 2, Line = "Slow, heavy strikes on whoever hurts it most.", Rule = "topdmg",
                 Traits = new[] { "Slow and heavy: one big strike every 4 moves, aimed at whoever dealt the most damage over the last 5 moves.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it." },
                 Solo = new SoloDef { Hp = 7200, Dmg = 2.3, Par = 70 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Hollow Crush", Kind = "strike", Mul = 3, T = 5 },
-                Hp = 10500, First = 5, Turns = 4, Strike = 15, Sweep = 9, Grow = 1.008, Drain = 0.15, Rush = 2, Par = 70, Pat = new[] { "strike", "strike", "sweep" },
+                Hp = 10500, First = 5, Turns = 4, Strike = 15, Sweep = 9, Grow = 1.008, Drain = 0.15, Par = 70, Pat = new[] { "strike", "strike", "sweep" },
                 PieceAt = 1, Pieces = new[] { "spike", "shell" }, Spike = 1.5, Body = "#2b2338", Rim = "#5b4a78", Eye = "#c25bff" },
             new BossDef { Name = "The Rime Warden", El = 1, Line = "Freezes gems and whole columns so they cannot be swapped.",
                 Traits = new[] { "Freezes the board: frost ices four gems, and its slash freezes a whole column for 3 moves and hits the hero standing in it.", "Every 4th attack is Whiteout, a mega strike that also ices gems. Deal enough damage while it charges to break it." },
                 Solo = new SoloDef { Hp = 6400, Dmg = 3, Par = 62 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Whiteout", Kind = "strike", Mul = 3, T = 5, Ice = 4 },
-                Hp = 15000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Frost = 2.5, Ice = 4, Thaw = 5, Slash = 9, SlashThaw = 3, Rush = 2, Grow = 1.01, Drain = 0.15, Par = 100,
+                Hp = 15000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Frost = 2.5, Ice = 4, Thaw = 5, Slash = 9, SlashThaw = 3, Grow = 1.01, Drain = 0.15, Par = 100,
                 Pat = new[] { "strike", "frost", "slash", "sweep" }, PieceAt = 1, Pieces = new[] { "lock", "shell", "spike" }, Spike = 1.5, Body = "#1f3040", Rim = "#5aa7d6", Eye = "#bfe6ff" },
             new BossDef { Name = "The Veil Tyrant", El = 3, Line = "Silences a hero and drains every bar.",
                 Traits = new[] { "Silences one hero, and its drain takes 40% of every hero's bar.", "Every 4th attack is Void Verdict, a mega strike that also silences its target. Deal enough damage while it charges to break it." },
                 Solo = new SoloDef { Hp = 5800, Dmg = 2.4, Par = 67 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Void Verdict", Kind = "strike", Mul = 3, T = 5, Hush = true },
-                Hp = 16000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Grow = 1.01, Drain = 0.2, DrainAll = 0.4, HushMoves = 3, Rush = 2, Par = 120,
+                Hp = 16000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Grow = 1.01, Drain = 0.2, DrainAll = 0.4, HushMoves = 3, Par = 120,
                 Pat = new[] { "strike", "silence", "drain", "strike", "silence" }, PieceAt = 3, Pieces = new[] { "spike", "eye" }, Spike = 1, Body = "#331d2a", Rim = "#d0577f", Eye = "#ff9ac0" },
             new BossDef { Name = "The Cinder Swarm", El = 0, Line = "Fast, light strikes and sweeps every 2 moves.",
                 Traits = new[] { "Fast and light: attacks every 2 moves with small strikes and sweeps.", "Every 4th attack is Wildfire, a mega sweep on the whole team. Deal enough damage while it charges to break it." },
                 Solo = new SoloDef { Hp = 7000, Dmg = 1.7, Par = 55 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Wildfire", Kind = "sweep", Mul = 3, T = 4 },
-                Hp = 14000, First = 3, Turns = 2, Strike = 8, Sweep = 5, Grow = 1.005, Drain = 0.1, Rush = 2, Par = 90, Pat = new[] { "strike", "sweep", "strike" },
+                Hp = 14000, First = 3, Turns = 2, Strike = 8, Sweep = 5, Grow = 1.005, Drain = 0.1, Par = 90, Pat = new[] { "strike", "sweep", "strike" },
                 PieceAt = 1, Pieces = new[] { "spike", "eye" }, Spike = 1.5, Body = "#3a2118", Rim = "#e0703a", Eye = "#ffc46b" },
         };
 

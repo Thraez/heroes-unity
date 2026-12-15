@@ -82,6 +82,50 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(34, lio.Atk); Assert.AreEqual(16, lio.Sp.Hit); Assert.AreEqual(115, lio.Hp);
         }
 
+        // ---- Rush: longer, waits after each resolve, boss frozen for the whole rush ----
+
+        [Test]
+        public void RushIsLongerAndWaitsAfterEachResolve()
+        {
+            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 });   // Sola Brightstep in slot 3
+            Assert.AreEqual("frenzy", g.team[3].Sp.Kind);
+            int timer = g.boss.Timer;
+            Fire(g, 3);
+            Assert.AreEqual(8, g.rush, 1e-9, "Quickstep lasts 8 s");
+            Assert.AreEqual(8, g.rushMax, 1e-9);
+            Assert.IsTrue(g.frozen, "the boss is frozen for the rush");
+            // A resolve in flight stops the clock.
+            g.res = new Res { T = 0.5, Chain = 0, Swap = false };
+            double before = g.rush;
+            while (g.res != null) Rules.Step(g, 1.0 / 60);
+            Assert.AreEqual(before, g.rush, 1e-9, "no rush time passes during a resolve");
+            // Then the grace (Rest 0.4 s) holds it a little longer.
+            for (int i = 0; i < 20; i++) Rules.Step(g, 1.0 / 60);
+            Assert.AreEqual(before, g.rush, 1e-9, "no rush time passes in the grace after a resolve");
+            for (int i = 0; i < 70; i++) Rules.Step(g, 1.0 / 60);
+            Assert.Less(g.rush, before, "the clock runs again after the grace");
+            g.ev.Clear();
+            for (int i = 0; i < 60 * 10 && g.rush > 0; i++) Rules.Step(g, 1.0 / 60);
+            Assert.AreEqual(0, g.rush);
+            Assert.IsFalse(g.frozen, "the freeze ends with the rush");
+            Assert.IsTrue(g.ev.Any(e => e.T == "rushend"));
+            Assert.IsFalse(g.ev.Any(e => e.T == "rushhit" || e.T == "hurt"), "a frozen boss does not hit during the rush");
+            Assert.AreEqual(timer, g.boss.Timer, "rush swaps are not moves: the boss clock did not move");
+        }
+
+        [Test]
+        public void SunforgeIsSevenSecondsAndRushEndsWithTheBoss()
+        {
+            var g = New(null, picks: new[] { 0, 0, 0, 2, 0 });   // Garro Sunhammer, run of three
+            Fire(g, 3);
+            Assert.AreEqual(7, g.rush, 1e-9);
+            Assert.IsTrue(g.forge && g.frozen);
+            g.boss.Hp = 1;
+            Fire(g, 0);   // Pyra's hit takes the first boss down
+            Assert.AreEqual(1, g.stage);
+            Assert.AreEqual(0, g.rush); Assert.IsFalse(g.frozen); Assert.IsFalse(g.forge);
+        }
+
         // ---- the balance report ----
 
         [Test]

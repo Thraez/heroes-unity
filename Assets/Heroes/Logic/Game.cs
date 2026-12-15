@@ -99,8 +99,11 @@ namespace Heroes.Logic
         public string offerWhy = "";
         public string mode;
         public int made, ticks, pendTick;
-        public double tickT, rush, rushT;
-        public bool frozen, forge;
+        public double tickT, rush;
+        public double rushMax;      // the rush's length when it started (or was topped up), for a countdown bar
+        public double rushRest;     // grace after each resolve, from the rush ability's Rest
+        public double rushWait;     // grace left before the rush clock runs again
+        public bool frozen, forge;  // frozen: the boss is frozen for the whole rush (true from the cast until the rush ends)
         public Ban ban;
         public double atkMul = 1;
         public bool chainB;

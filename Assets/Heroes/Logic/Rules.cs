@@ -73,7 +73,8 @@ namespace Heroes.Logic
         static void NextBoss(Game g)
         {
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; }
-            g.burns = new List<Burn>(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length); g.rush = 0;
+            g.burns = new List<Burn>(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
+            g.rush = 0; g.rushWait = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
@@ -306,8 +307,11 @@ namespace Heroes.Logic
             else if (s.Kind == "stun") g.boss.Timer += (int)s.Pow;
             else if (s.Kind == "burn") g.burns.Add(new Burn { Per = h.Atk * g.atkMul * s.Pow / 4, Left = 4, C = h.C, Slot = h.Slot });
             else if (s.Kind == "hex") g.hex = (int)s.Pow + 1;
-            else if (s.Kind == "frenzy") { g.rush = Math.Max(g.rush, s.Pow); g.frozen = true; g.forge = false; g.rushT = 0; }
-            else if (s.Kind == "forge") { g.rush = Math.Max(g.rush, s.Pow); g.frozen = true; g.forge = true; g.rushT = 0; }
+            else if (s.Kind == "frenzy" || s.Kind == "forge")
+            {
+                // Rush: swaps do not count as moves, so the boss is frozen until it ends. Rest is the grace after each resolve.
+                g.rush = Math.Max(g.rush, s.Pow); g.rushMax = g.rush; g.rushRest = s.Rest; g.rushWait = 0; g.frozen = true; g.forge = s.Kind == "forge";
+            }
             else if (s.Kind == "rally") { foreach (var x in Living(g)) if (x != h) AddCharge(g, x, x.Need * s.Pow); }
             else if (s.Kind == "nukex") { int n = CountGems(g, h.C); info.Add("n", n); hit = s.Pow * n; HealAll(g, x => x.Max * s.Heal * n, "heal"); }
             else if (s.Kind == "lastx")
@@ -395,18 +399,12 @@ namespace Heroes.Logic
             if (g.pendingOffers != 0 && g.res == null) { g.pendingOffers--; MakeOffer(g); return; }
             if (g.rush > 0)
             {
-                double rdt = g.res != null ? 0 : dt;
-                g.rush = Math.Max(0, g.rush - rdt); g.rushT += rdt;
-                if (g.rushT >= 1)
-                {
-                    g.rushT -= 1;
-                    if (!g.frozen)
-                    {
-                        foreach (var x in Living(g)) { HurtHero(g, x, g.boss.D.Rush * JsMath.PowInt(g.boss.D.Grow, g.boss.N) * g.dmgMul, 0); if (g.over) return; }
-                        Ev(g, E("rushhit")); if (g.lab.wants) FlushHurt(g);
-                    }
-                }
-                if (g.rush == 0) { g.forge = false; Ev(g, E("rushend")); }
+                // The rush clock stops while gems resolve, and waits rushRest seconds after each resolve before it runs again.
+                double rdt = dt;
+                if (g.res != null) { rdt = 0; g.rushWait = g.rushRest; }
+                else if (g.rushWait > 0) { rdt = 0; g.rushWait = Math.Max(0, g.rushWait - dt); }
+                g.rush = Math.Max(0, g.rush - rdt);
+                if (g.rush == 0) { g.forge = false; g.frozen = false; g.rushWait = 0; Ev(g, E("rushend")); }
             }
             else if (g.mode == "timed" && g.res == null) { g.tickT += dt; if (g.tickT >= TickS) { g.tickT -= TickS; g.pendTick++; } }
             if (g.res != null) { g.res.T -= dt; if (g.res.T <= 0) ResolveStep(g); if (g.over || g.res != null || g.queue.Count > 0) return; }
