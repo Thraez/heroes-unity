@@ -70,7 +70,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the clump stretches along the line to the target card.")] public float knotLength = 60;
         [Tooltip("How much the gathered moths grow at full lean (0.4 is 40 percent bigger).")] public float knotMothGrow = 0.4f;
         [Tooltip("Glow brightness under each gathered moth at full lean, as the travelling moths' glow.")] [Range(0, 1)] public float knotMothGlow = 0.7f;
-        [Tooltip("Opacity of the ember colour layer on each gathered moth at full lean (see mothLight).")] [Range(0, 1)] public float knotMothLight = 0.55f;
+        [Tooltip("Opacity of the ember colour layer on each gathered moth at full lean (see mothLight).")] [Range(0, 1)] public float knotMothLight = 0.2f;
         [Tooltip("Size of the glow under the flat sheet the moths form before a sweep.")] public Vector2 sheetGlowSize = new Vector2(760, 190);
         [Tooltip("Canvas pixels the sheet sits below the hive core.")] public float sheetBelow = 150;
         [Tooltip("Sheet glow brightness at full spread.")] [Range(0, 1)] public float sheetGlowAlpha = 0.7f;

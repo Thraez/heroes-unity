@@ -276,6 +276,7 @@ namespace Heroes.Presentation.Bosses
             float underPlate = HeroesFx.Now - vortexAt < 0.1f ? vortexA : 0;
             float jitAmp = (1 - 0.6f * tight) * (1 + stun + 0.6f * buzz), k = 320f, damp = 22f;
             float sdt = Mathf.Min(dt, 1f / 30f);   // explicit spring: a long frame would fling the moths
+            bool mothArt = MothArt;
             for (int i = 0; i < N; i++)
             {
                 var m = moth[i]; var gl = mothGlow[i];
@@ -305,7 +306,15 @@ namespace Heroes.Presentation.Bosses
                 rt.localRotation = Quaternion.Euler(0, 0, rotA[i]);
                 float flap = 0.45f + 0.55f * Mathf.Abs(Mathf.Sin(t * (38 - 20 * stun) + phase[i]));
                 float grow = 1 + tk.knotMothGrow * leanW;   // the gathered moths swell so the knot reads at a glance
-                rt.localScale = new Vector3(flap * grow, grow, 1);
+                if (mothArt)
+                {
+                    // the painted moth (as in travel) instead of the code shape, which read as lemon blocks in the knot; its
+                    // cells already flap, so no x squash, and it is sized like the travelling moths
+                    m.sprite = mothLit[i].sprite = MothFrame(t, phase[i]);
+                    float ps = grow * tk.paintedMothScale;
+                    rt.localScale = new Vector3(ps, ps, 1);
+                }
+                else rt.localScale = new Vector3(flap * grow, grow, 1);
                 var lt = mothLit[i].rectTransform;
                 lt.anchoredPosition = mp[i]; lt.localRotation = rt.localRotation; lt.localScale = rt.localScale;
                 float fade = dying ? Mathf.Clamp01(1 - dieT / 0.9f) : 1;
