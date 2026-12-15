@@ -74,31 +74,34 @@ namespace Heroes.Logic
         // 15 Dec balance (docs/balance-proposal.md section 1): match attack sits in a band of 26 to 36 so every match lands a
         // visible number, every ability hits for at least 10x attack (pure utility 12x), tanks pay with some health, and
         // the outliers (Pyra's burn, Ione) come down a little. Lio is a damage hero (option A).
+        // 15 Dec abilities, first batch (docs/abilities-new.md): Lio feed, Wren shatter, Mirel wash, Garro temper, Brann
+        // rekindle, Oska without her heal. The old kinds stay in the rules; their numbers are in Presentation/Data/AbilitySets.cs
+        // and Heroes > Data > Abilities switches the hero assets between the two sets.
         public static readonly HeroDef[][] Heroes = {
             new[] {
                 H("Pyra Flint", 0, 100, 28, 14, S("Kindle", "burn", 8, "Hits for #hitx, then the boss burns for #powx more over your next 4 moves.", pow: 32)),
                 H("Vessa Coalheart", 1, 115, 32, 16, S("Kiln Burst", "nuke", 28, "One huge hit: #hitx attack.")),
-                H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "revive", 14, "Raises fallen heroes at 70% health, heals the rest 40%. Hits for #hitx.", pow: 0.7, rest: 0.4)),
+                H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "rekindle", 14, "Raises the fallen and heals the rest; spare healing becomes a shield.", pow: 0.7, rest: 0.4, heal: 0.5)),
             },
             new[] {
                 H("Pell Shoreling", 0, 120, 28, 14, S("Siphon", "siphon", 16, "Hits for #hitx; every hero heals a tenth of the damage.", pow: 0.1)),
-                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "healx", 12, "Heals the team 8% for every Tide gem on the board. Hits for #hitx.", pow: 0.08)),
-                H("Oska Deepfang", 2, 120, 32, 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board, and the team heals 4% for each.", pow: 5, heal: 0.04)),
+                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "wash", 4, "A wave washes away the bottom #pow rows of gems.", pow: 2)),
+                H("Oska Deepfang", 2, 120, 32, 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board.", pow: 6)),
             },
             new[] {
                 H("Moss Tender", 0, 160, 26, 14, S("Rally", "rally", 10, "Fills every other hero's bar by 30%. Hits for #hitx.", pow: 0.3)),
                 H("Thorne Mossback", 1, 185, 26, 16, S("Bark Ward", "shield", 12, "Every hero gets a #pow point shield. Hits for #hitx.", pow: 65)),
-                H("Lio Briarshot", 2, 115, 34, 17, S("Overgrowth", "convert", 16, "Turns every gem of the most common other colour into Grove. Hits for #hitx.")),
+                H("Lio Briarshot", 2, 115, 34, 18, S("Overgrowth", "feed", 4, "Turns every gem of the most common colour into your strongest ally's colour.")),
             },
             new[] {
                 H("Dawn Kestrel", 0, 115, 28, 14, S("Glare", "stun", 12, "The boss's next attack waits #pow more moves. Hits for #hitx.", pow: 2)),
                 H("Sola Brightstep", 1, 120, 28, 16, S("Quickstep", "frenzy", 12, "Rush: #pow seconds of free swaps that do not count as moves, so the boss cannot attack. The clock waits while gems fall. Hits for #hitx.", pow: 8, rest: 0.4)),
-                H("Garro Sunhammer", 3, 160, 32, 17, S("Sunforge", "forge", 18, "Rush: #pow seconds of free swaps that do not count as moves, and matches hit 50% harder. The clock waits while gems fall. Hits for #hitx.", pow: 7, rest: 0.4)),
+                H("Garro Sunhammer", 3, 160, 32, 17, S("Sunforge", "temper", 6, "Turns up to #pow Sun gems into blasts.", pow: 3)),
                 H("Orrin Stonevow", 1, 195, 26, 16, S("Bulwark", "selfshield", 10, "Puts an #pow shield on itself. Hits for #hitx. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 80), passive: "guard"),
             },
             new[] {
                 H("Vey Duskling", 0, 115, 30, 14, S("Shade Mark", "hex", 10, "The boss takes 50% more damage for #pow moves. Hits for #hitx.", pow: 4)),
-                H("Wren Gloamweaver", 1, 125, 28, 16, S("Eclipse", "ban", 12, "One colour stops falling for #pow swaps: a fallen hero's, else the lowest-rarity hero's (ties: lowest level, then lowest attack). Hits for #hitx.", pow: 8)),
+                H("Wren Gloamweaver", 1, 125, 28, 16, S("Eclipse", "shatter", 6, "Shatters every gem of the most common colour.")),
                 H("Ione Duskward", 3, 110, 36, 17, S("Night Cut", "lastx", 18, "Hits for #hitx, plus up to #powx more as your team loses health.", pow: 60)),
                 H("Quill Marrow", 2, 120, 28, 15, S("Stash", "stash", 12, "Lifts one Dusk gem off the board into a stash slot. Tap any gem to drop it there; that counts as your move. Hits for #hitx.")),
             },

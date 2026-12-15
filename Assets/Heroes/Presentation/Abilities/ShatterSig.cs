@@ -1,0 +1,136 @@
+using System.Collections.Generic;
+using Heroes.Logic;
+using Heroes.VFX;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Heroes.Presentation.Abilities
+{
+    /// <summary>
+    /// The pieces of Shatter (Wren's Eclipse, shattered). The gems do not go at the hit: the rules take them in the next
+    /// resolve step and say so with a blast event of kind 5. So the dark shells put on the doomed gems during the
+    /// wind-up are kept here, between the cutscene and that event, and <see cref="Break(BoardFx, GameEvent)"/> lets them
+    /// go and plays the break. Shells are alpha blended (they darken, they never whiten) and sit on gems only.
+    /// </summary>
+    static class ShatterSig
+    {
+        static FxStage S => FxStage.I;
+
+        sealed class Shell
+        {
+            public int cell; public FxItem group; public Image body, rim; public readonly List<Image> cracks = new List<Image>();
+            public float shownAt = -1, crackAt = -1;
+        }
+        static readonly List<Shell> shells = new List<Shell>();
+
+        /// <summary>The colour the rules will pick: the most common on the board, ties to the lowest colour. -1 on an empty board.</summary>
+        public static int Predict(Game g, List<int> cells)
+        {
+            cells.Clear();
+            if (g == null || g.gems == null) return -1;
+            int best = -1, n = 0;
+            for (int c = 0; c < 5; c++) { int k = 0; foreach (var x in g.gems) if (x == c) k++; if (k > n) { n = k; best = c; } }
+            if (best >= 0) for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == best) cells.Add(j);
+            return best;
+        }
+
+        /// <summary>Drops every shell still held (a new cast, or a cut cutscene).</summary>
+        public static void Clear()
+        {
+            foreach (var sh in shells) if (sh.group != null && sh.group.Alive) Object.Destroy(sh.group.go);
+            shells.Clear();
+        }
+
+        /// <summary>Puts a hidden shell on each cell. <see cref="Show"/> closes one, <see cref="Crack"/> cracks them all.</summary>
+        public static void Build(IList<int> cells, ShatterTuning u)
+        {
+            Clear();
+            if (S == null || cells == null) return;
+            foreach (int j in cells)
+            {
+                var at = HeroesFx.Cell(j);
+                var sh = new Shell { cell = j };
+                var g = S.Group(FxLayer.BoardFx, Vector2.zero, Mathf.Max(0.5f, u.shellMaxLife), null, 0, true);
+                SiphonSig.Anchor(g.rt);
+                sh.group = g;
+                sh.rim = SiphonSig.Part(g.rt, FxTex.Get(FxShape.Glow), at, Vector2.one * u.rimSize, Fx.Hdr(u.rimColour, 0), FxMat.Add(1f));
+                sh.body = SiphonSig.Part(g.rt, FxTex.Get(FxShape.Gem), at, Vector2.one * u.shellSize, Fx.Hdr(u.shellColour, 0), FxMat.Alpha());
+                float a0 = Fx.Rand(0, 180);
+                int n = Mathf.Max(0, u.cracks);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = SiphonSig.Part(g.rt, FxTex.Get(FxShape.Streak), at + new Vector2(Fx.Rand(-18, 18), Fx.Rand(-18, 18)), Vector2.zero, Fx.Hdr(u.crackColour, 0), FxMat.Alpha());
+                    c.rectTransform.localRotation = Quaternion.Euler(0, 0, a0 + i * 180f / Mathf.Max(1, n) + Fx.Rand(-14, 14));
+                    sh.cracks.Add(c);
+                }
+                float life = Mathf.Max(0.5f, u.shellMaxLife);
+                g.tick = (it, p) =>
+                {
+                    float t = it.age;
+                    float on = sh.shownAt < 0 ? 0 : Ease.OutCubic(Mathf.Clamp01((t - sh.shownAt) / Mathf.Max(0.001f, u.shellIn)));
+                    // the failsafe end: fade over the last 0.3 s, so a shell never just blinks off
+                    float end = 1 - Mathf.Clamp01((t - (life - 0.3f)) / 0.3f);
+                    sh.body.rectTransform.sizeDelta = Vector2.one * u.shellSize * Mathf.Lerp(1.25f, 1f, on);
+                    sh.body.color = Fx.Hdr(u.shellColour, u.shellAlpha * on * end);
+                    sh.rim.color = Fx.Hdr(u.rimColour, u.rimAlpha * on * end);
+                    float ck = sh.crackAt < 0 ? 0 : Ease.OutCubic(Mathf.Clamp01((t - sh.crackAt) / Mathf.Max(0.001f, u.crackIn)));
+                    foreach (var c in sh.cracks)
+                    {
+                        c.rectTransform.sizeDelta = new Vector2(u.crackSize.x * ck, u.crackSize.y);
+                        c.color = Fx.Hdr(u.crackColour, u.crackAlpha * ck * end);
+                    }
+                };
+                shells.Add(sh);
+            }
+        }
+
+        /// <summary>Closes the shell on every held cell whose centre is left of <paramref name="x"/> (the shadow has reached it).</summary>
+        public static void Show(float x)
+        {
+            foreach (var sh in shells)
+                if (sh.shownAt < 0 && sh.group != null && sh.group.Alive && HeroesFx.Cell(sh.cell).x <= x) sh.shownAt = sh.group.age;
+        }
+
+        /// <summary>The hit: every shell closes if it has not yet, and cracks run across it.</summary>
+        public static void Crack()
+        {
+            foreach (var sh in shells)
+            {
+                if (sh.group == null || !sh.group.Alive) continue;
+                if (sh.shownAt < 0) sh.shownAt = sh.group.age;
+                sh.crackAt = sh.group.age;
+            }
+        }
+
+        /// <summary>The rules took the gems (blast event, kind 5): the shells let go and every gem breaks at once.</summary>
+        public static void Break(BoardFx b, GameEvent e)
+        {
+            var cells = e.Ints("cells"); var ks = e.Ints("ks");
+            Break(b, cells, ks, Mathf.Clamp(e.Int("k"), 0, 4));
+        }
+
+        public static void Break(BoardFx b, IReadOnlyList<int> cells, IReadOnlyList<int> ks, int k)
+        {
+            Clear();
+            if (S == null || cells == null || cells.Count == 0) return;
+            var u = Tuning<ShatterTuning>.I;
+            var mid = Vector2.zero;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int j = cells[i]; int kc = ks != null && i < ks.Count ? ks[i] : k;
+                var at = HeroesFx.Cell(j); mid += at;
+                if (b != null) b.PopCell(j, kc, 0, (i & 1) == 0 ? u.popSparks : 0);
+                // dark shell pieces on the other cells, so it stays one particle system for each gem
+                if ((i & 1) == 1 && u.shellShards > 0)
+                {
+                    var sh = Fx.Shards(u.shellColour, HeroesPalette.Core(kc)).Count(u.shellShards);
+                    sh.speedMin = u.shardSpeedMin; sh.speedMax = u.shardSpeedMax; sh.sizeMin = u.shardSizeMin; sh.sizeMax = u.shardSizeMax; sh.gravity = u.shardGravity;
+                    Fx.Emit(FxLayer.BoardFx, at, sh);
+                }
+            }
+            mid /= cells.Count;
+            Fx.Ring(FxLayer.BoardFx, mid, HeroesPalette.Glow(4), u.ring.x * 0.5f, u.ring.y * 0.5f, u.ringLife, u.ringBright, true);
+            S.Shake(u.shake); S.HitStop(u.hitStop);
+        }
+    }
+}

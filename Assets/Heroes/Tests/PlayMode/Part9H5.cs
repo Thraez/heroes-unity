@@ -25,6 +25,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 });
             if (!fast) CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
+            Abil2Kit.PinOld(4);   // on the new set since 15 Dec; the old kind stays playable
             Assert.AreEqual("ban", FxCapture.Game.Game.team[4].Sp.Kind, "Wren should be in slot 4");
         }
 

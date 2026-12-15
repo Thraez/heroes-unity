@@ -25,6 +25,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: team);
             if (!fast) CutsceneDirector.FastOverride = false;
             var g = FxCapture.Game.Game;
+            Abil2Kit.PinOld(Slot);   // on the new set since 15 Dec; the old kind stays playable
             Assert.AreEqual("healx", g.team[Slot].Sp.Kind, "Mirel is not in slot " + Slot);
             // a hero name with no art: the band falls back to the sigil and the wave is the code-drawn one only
             if (rename != null) g.team[Slot].Name = rename;

@@ -9,7 +9,7 @@ namespace Heroes.Presentation
     public sealed class AbilityData
     {
         public string name;
-        [RuleWord(RuleWords.Kind), Tooltip("Rules kind: burn, nuke, revive, siphon, healx, nukex, rally, shield, convert, stun, frenzy, forge, selfshield, hex, ban, lastx, stash. Do not change unless you also change the rules.")]
+        [RuleWord(RuleWords.Kind), Tooltip("Rules kind: burn, nuke, revive, rekindle, siphon, healx, wash, nukex, rally, shield, convert, feed, stun, frenzy, forge, temper, selfshield, hex, ban, shatter, lastx, stash. Heroes > Data > Abilities switches the changed heroes between the old and new set. Do not change unless you also change the rules.")]
         public string kind;
         [TextArea(1, 4), Tooltip("Text shown to the player. #hit and #pow are replaced by the numbers below.")]
         public string text;
