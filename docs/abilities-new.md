@@ -257,6 +257,14 @@ Every old kind stays in `DoSpecial` and keeps its effect class, so any hero can 
 
 Filled in as the build goes. Each line is a default taken while the owner was away, and each can be switched back.
 
+- **The owner's answer, 15 Dec, relayed by the master session** to "may heroes be switched to new abilities while you
+  sleep": "switch whenever ready but keep the old ones in the game in case we wanna swap them, reuse them, etc". So each
+  hero is switched as soon as its new ability is finished, and every old kind keeps its rules branch and its effect.
+- **The first batch is my own pick.** The owner had not chosen between the five when he went to sleep.
+- **Swapping back needs no code.** `kind`, `name` and `text` are fields of the ability on each hero asset
+  (`Assets/Heroes/Data/Heroes/<slug>.asset`), so a hero goes back to its old ability in the Inspector. The old and new
+  kind per hero are in the first batch table above.
+
 ## Folded in later
 
 `docs/abilities-brainstorm.md` was not on `main` when this was written. When it lands, the differences go here.
