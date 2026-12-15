@@ -124,8 +124,8 @@ namespace Heroes.Presentation
         [Tooltip("Width and height of the falling frost front in canvas pixels (1020 wide spans x 30 to 1050, inside the screen edges).")] public Vector2 frostFront = new Vector2(1020, 220);
         [Tooltip("Canvas pixels the top and bottom of the frost front fade over.")] public float frostFrontSoft = 70;
         [Tooltip("Strength of the frost front while it crosses the board, 0 to 1.")]
-        [Range(0, 1)] public float frostFrontAlpha = 0.65f;
-        [Tooltip("Height in canvas pixels of the bright line along the front's leading (lower) edge.")] public float frostEdge = 12;
+        [Range(0, 1)] public float frostFrontAlpha = 0.5f;
+        [Tooltip("Height in canvas pixels of the bright line along the code-drawn front's leading (lower) edge; 0 = none. Never drawn over the painted rime-front, which has its own ice edge.")] public float frostEdge = 0;
         [Tooltip("Colour of the frost front's leading edge.")] public Color frostEdgeColor = new Color(0.91f, 0.973f, 1f, 1f);
         [Tooltip("Flakes carried inside the falling front.")] public int frostFrontFlakes = 20;
         [Tooltip("Shortest and longest flake in the falling front, canvas pixels.")] public Vector2 frostFlakeSize = new Vector2(30, 46);

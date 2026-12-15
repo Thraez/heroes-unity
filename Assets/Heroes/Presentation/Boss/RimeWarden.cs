@@ -926,13 +926,13 @@ namespace Heroes.Presentation.Bosses
                 var fl = new FxBurst { shape = FxShape.Flake, count = 40, speedMin = 300, speedMax = 950, sizeMin = 14, sizeMax = 30, lifeMin = 0.6f, lifeMax = 1.1f, drag = 0.06f, gravity = 200, spin = 300, angle = 90, arc = 220, intensity = 2f }.Cols(Frost, Glacier);
                 Fx.Emit(FxLayer.Impact, c, fl);
             }, true);
-            if (hitsRow) FrostFront(c.y - 60, HeroesFx.CardTop(0).y, cast, fall, k);
+            if (hitsRow) FrostFront(c.y - 60, FightLayout.BoardTop, cast, fall, k);   // over the heroes and onto the board, whose cells it ices
             S.After(wind, () =>
             {
                 S.Shake(3);
                 if (!hitsRow) return;
                 // the cold lands on every hero: a pale band over the row, a puff and spikes per card as the director staggers them
-                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(540, 520), new Vector2(1300, 320), Fx.Hdr(Frost, 0), FxMat.Add(1.6f), 0.45f,
+                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(540, FightLayout.Body(0).y), new Vector2(1300, 320), Fx.Hdr(Frost, 0), FxMat.Add(1.6f), 0.45f,
                     (it, p) => it.img.color = Fx.Hdr(Frost, 0.5f * Ease.Bump(p, 0.2f)), 0, true);
                 RimeGlaze(k);
                 for (int s = 0; s < 5; s++)
@@ -951,23 +951,28 @@ namespace Heroes.Presentation.Bosses
             return wind;
         }
 
-        /// <summary>The frost front: a flat pale band with a bright leading edge, flakes and falling sleet lines that drops from the
-        /// boss (y0) to the card tops (y1) over <paramref name="fall"/>. The band is painted (alpha), soft at its top and bottom.</summary>
+        /// <summary>The frost front: the painted rime-front wall (ice edge leading down, additive, white) with flakes and falling
+        /// sleet lines, dropping from the boss (y0) to the board top (y1) over <paramref name="fall"/>, soft at its top and bottom.
+        /// Without the painting it falls back to a flat pale band with a bright leading edge.</summary>
         void FrostFront(float y0, float y1, float delay, float fall, RimeWardenTuning k)
         {
             float a = k.frostFrontAlpha, life = fall + 0.06f; var size = k.frostFront;
             float Y(float t) => Mathf.Lerp(y0, y1, Ease.InQuad(Mathf.Clamp01(t / fall)) * 0.5f + Mathf.Clamp01(t / fall) * 0.5f);
             // the same strength all the way down (a painted band, so it never covers the figure or the board outright)
             float Strength(float y, float t) => a * (1 - Mathf.Clamp01((t - fall) / 0.06f));
-            var band = S.Sprite(FxLayer.Travel, null, new Vector2(540, y0), size, new Color(Frost.r, Frost.g, Frost.b, 0), FxMat.Alpha(), life, (it, p) =>
+            var art = FxArt.Get("rime-front");
+            // the painting is white with its colour painted in: white image colour, only alpha changes
+            var bc = art != null ? Color.white : Frost;
+            var band = S.Sprite(FxLayer.Travel, art, new Vector2(540, y0), size, new Color(bc.r, bc.g, bc.b, 0), art != null ? FxMat.Add(1.2f) : FxMat.Alpha(), life, (it, p) =>
             {
                 float y = Y(it.age); it.rt.anchoredPosition = new Vector2(540, y);
-                it.img.color = new Color(Frost.r, Frost.g, Frost.b, Strength(y, it.age));
+                it.img.color = new Color(bc.r, bc.g, bc.b, Strength(y, it.age));
             }, delay, true);
             band.go.AddComponent<Feather>().edge = new Vector2(0, k.frostFrontSoft);
-            // the leading edge: a crisp bright line along the bottom of the band (null sprite: a solid quad)
+            // the leading edge: a crisp bright line along the bottom of the band (null sprite: a solid quad). The painting
+            // has its own ice edge, so the line is only drawn on the fallback band.
             var ec = k.frostEdgeColor; float edgeY = -size.y * 0.5f + k.frostEdge * 0.5f;
-            S.Sprite(FxLayer.Travel, null, new Vector2(540, y0 + edgeY), new Vector2(size.x, k.frostEdge), new Color(ec.r, ec.g, ec.b, 0), FxMat.Alpha(), life, (it, p) =>
+            if (art == null && k.frostEdge > 0) S.Sprite(FxLayer.Travel, null, new Vector2(540, y0 + edgeY), new Vector2(size.x, k.frostEdge), new Color(ec.r, ec.g, ec.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
                 float y = Y(it.age); it.rt.anchoredPosition = new Vector2(540, y + edgeY);
                 it.img.color = new Color(ec.r, ec.g, ec.b, Mathf.Min(1, Strength(y, it.age) * 1.5f));
