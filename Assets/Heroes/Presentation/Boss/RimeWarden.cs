@@ -1180,7 +1180,8 @@ namespace Heroes.Presentation.Bosses
             // (0.5), not added light, so it never turns into a white pillar and the gems read through it
             float top = k.smearTop, bottom = at.y - 40, sw = k.smearWidth, boardA = k.smearBoardAlpha, sFade = Mathf.Max(0.01f, k.smearFade);
             var blade = Color.Lerp(Frost, Color.white, 0.5f);
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Streak), new Vector2(at.x, top), new Vector2(0, sw), new Color(blade.r, blade.g, blade.b, 0), FxMat.Alpha(), cut + sFade, (it, p) =>
+            var smear = FxArt.Or("fx-spark", 1, FxShape.Streak, out bool smearArt);
+            S.Sprite(FxLayer.Travel, smear, new Vector2(at.x, top), new Vector2(0, sw), new Color(blade.r, blade.g, blade.b, 0), smearArt ? FxMat.Add(1f) : FxMat.Alpha(), cut + sFade, (it, p) =>
             {
                 float t = it.age, head = Mathf.Lerp(top, bottom, Mathf.Clamp01(t / cut)), len = top - head;
                 float fade = Mathf.Clamp01((t - cut) / sFade);
@@ -1192,8 +1193,22 @@ namespace Heroes.Presentation.Bosses
             // the cut: a streak runs top right to bottom left across the card in 60 ms, root trailing
             float angD = 235f; var dir = new Vector2(Mathf.Cos(angD * Mathf.Deg2Rad), Mathf.Sin(angD * Mathf.Deg2Rad));
             var start = at - dir * 300; float len = 600;
-            // layer 0 is a cyan glow painted at slashCutA x (so the card shows through it), layer 1 a narrow bright core of light
-            for (int layer = 0; layer < 2; layer++)
+            // painted: the broken ice-coloured arc (fx-contact-arc) sweeps along the cut, in place of two flat white wedges
+            var arcArt = FxArt.Pick("fx-contact-arc");
+            if (arcArt != null)
+            {
+                float ah = k.slashArcArt.x, aw = ah * FxArt.Aspect("fx-contact-arc"), aa = k.slashArcArt.y;
+                S.Sprite(FxLayer.Impact, arcArt, at, new Vector2(aw, ah), Fx.Hdr(Glacier, 0), FxMat.Add(k.slashArcArt.z), 0.34f, (it, p) =>
+                {
+                    float kk = Ease.OutCubic(Mathf.Clamp01(it.age / cut));
+                    it.rt.anchoredPosition = at + dir * Mathf.Lerp(-150, 20, kk);
+                    it.rt.localRotation = Quaternion.Euler(0, 0, angD);   // the arc's back leads
+                    it.rt.sizeDelta = new Vector2(aw, ah) * (0.7f + 0.3f * kk);
+                    it.img.color = Fx.Hdr(Glacier, aa * Mathf.Clamp01(it.age / 0.03f) * (1 - Mathf.Clamp01((it.age - 0.12f) / 0.22f)));
+                }, wind, true);
+            }
+            // without it: layer 0 is a cyan glow painted at slashCutA x (so the card shows through it), layer 1 a narrow bright core of light
+            else for (int layer = 0; layer < 2; layer++)
             {
                 bool glow = layer == 0; float w = glow ? k.slashCutW.x : k.slashCutW.y;
                 Color col = glow ? k.gatherColor : Frost; float ca = glow ? k.slashCutA.x : 1;
@@ -1264,11 +1279,14 @@ namespace Heroes.Presentation.Bosses
             WindUp(Mark.Feet, rear, k.rimPeak);
             var mist = Fx.Smoke(new Color(0.78f, 0.9f, 1f, 0.4f)).Count(6); mist.radius = 170; mist.gravity = -40; mist.speedMin = 20; mist.speedMax = 90; mist.sizeMin = 90; mist.sizeMax = 150;
             Fx.Emit(FxLayer.Impact, BodyToPlay(MarkPos(Mark.Feet)), mist);
-            float speed = 800f / 0.18f;   // card 0 to card 4 in four 45 ms steps
-            float X(float age) => 140 + speed * (age + rear - land);
-            float life = 0.55f; var wall = k.sleetWall;
-            float Fade(float age) => 1 - Mathf.Clamp01((age - 0.36f) / 0.19f);
+            float step = RowStep;
+            float X(float age) => RowX(age + rear, land, step);
+            float life = land - rear + 4 * step + 0.22f; var wall = k.sleetWall;
+            float Fade(float age) => 1 - Mathf.Clamp01((age - (life - 0.16f)) / 0.16f);
             bool storm = SleetStrip(X, Fade, life, rear, k);
+            // the front itself: the painted frost wall stood on end, its ice edge leading, over the figures
+            var edge = FxArt.Pick("rime-front"); float stand = HeroesFx.CardFeet(0).y + k.sleetFront.x * 0.48f;   // its foot is on the ledge, above the names and health bars
+            RowFront(edge, k.sleetFront, 90, k.sleetFront.y * 0.42f, stand, new Color(1, 1, 1, k.sleetFrontAlpha), FxMat.Add(1f), land, step);
             if (!storm) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), wall, Fx.Hdr(Glacier, 0.8f), FxMat.Add(2f), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age), y);
@@ -1319,8 +1337,9 @@ namespace Heroes.Presentation.Bosses
             for (int s = 0; s < 5; s++)
             {
                 int slot = s;
-                S.After(land + 0.045f * s, () =>
+                S.After(land + step * s, () =>
                 {
+                    RowPush(slot);
                     var at = HeroesFx.CardTop(slot);
                     HeroGlow(at, Frost, 250, 0.18f, 2.4f);
                     var f = new FxBurst { shape = FxShape.Flake, count = 8, speedMin = 200, speedMax = 600, sizeMin = 10, sizeMax = 22, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -10, arc = 100, intensity = 2f }.Cols(Frost, Glacier);
@@ -1342,7 +1361,8 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>
         /// The sweep's body: the painted rime-sleet strip as tall as the figures, its streaks running ahead inside it while it
-        /// crosses the row. The strong copy goes behind the figures; a second one in front stays under the figure cover cap.
+        /// crosses the row. The strong copy goes behind the figures; the one in front (stormFrontAlpha) is over the figure cover
+        /// cap on purpose, for the 0.2 s it takes to pass a hero: under the cap the sweep could not be seen (judge 9).
         /// False when the painting is missing, so the drawn wall, band, streaks and needles carry the sweep as before.
         /// </summary>
         bool SleetStrip(System.Func<float, float> X, System.Func<float, float> Fade, float life, float delay, RimeWardenTuning k)
@@ -1353,7 +1373,7 @@ namespace Heroes.Presentation.Bosses
             float share = size.x / Mathf.Max(1, size.y * FxArt.Aspect("rime-sleet"));   // the part of the strip one copy shows, so it is never squashed
             for (int layer = 0; layer < 2; layer++)
             {
-                bool front = layer == 1; float top = front ? HeroesFx.FigureCoverMax / Mathf.Max(1, k.stormBright) : 1, lead = front ? 60 : 0, u0 = front ? 0.4f : 0;
+                bool front = layer == 1; float top = front ? k.stormFrontAlpha : 1, lead = front ? 60 : 0, u0 = front ? 0.4f : 0;
                 var mesh = (Feather)null;
                 var strip = S.Sprite(FxLayer.Travel, sp, new Vector2(X(0), y), size, new Color(1, 1, 1, 0), FxMat.Add(k.stormBright), life, (it, p) =>
                 {
@@ -1519,6 +1539,8 @@ namespace Heroes.Presentation.Bosses
             public Vector2 rampU;
             /// <summary>For a strip that repeats sideways: the part of its width shown (1 = all) and where that part starts.</summary>
             public float share = 1, scroll;
+            /// <summary>The part of the picture's height shown, from its bottom (1 = all).</summary>
+            public float tall = 1;
             static readonly List<float> xs = new List<float>(), ys = new List<float>();
 
             public override void ModifyMesh(VertexHelper vh)
@@ -1547,7 +1569,7 @@ namespace Heroes.Presentation.Bosses
                         float fy = ey > 0 ? Mathf.Clamp01(Mathf.Min(y - r.yMin, r.yMax - y) / ey) : 1;
                         float a = capped ? Mathf.Lerp(Mathf.Min(c.a, cap), c.a, Mathf.Clamp01((y - capL) / Mathf.Max(1, capBlend))) : c.a;
                         if (ramp) a *= Mathf.Clamp01((x - r0) / Mathf.Max(1, r1 - r0));
-                        var u = new Vector2(Mathf.LerpUnclamped(uv.x, uv.z, scroll + share * (x - r.xMin) / r.width), Mathf.Lerp(uv.y, uv.w, (y - r.yMin) / r.height));
+                        var u = new Vector2(Mathf.LerpUnclamped(uv.x, uv.z, scroll + share * (x - r.xMin) / r.width), Mathf.Lerp(uv.y, uv.w, tall * (y - r.yMin) / r.height));
                         vh.AddVert(new Vector3(x, y), new Color(c.r, c.g, c.b, a * Mathf.Min(fx, fy)), u);
                     }
                 for (int j = 0; j < ny - 1; j++)

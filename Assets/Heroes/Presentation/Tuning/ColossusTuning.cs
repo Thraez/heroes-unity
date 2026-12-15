@@ -73,10 +73,8 @@ namespace Heroes.Presentation
         [Header("The bark arm: a root from the shoulder to the fist (part 9)")]
         [Tooltip("Arm width at the shoulder for a strike.")] public float rootWidthStrike = 58;
         [Tooltip("Arm width at the shoulder for Hollow Crush.")] public float rootWidthMega = 92;
-        [Tooltip("Arm width at the shoulder for a sweep.")] public float rootWidthSweep = 40;
         [Tooltip("Arm width at the wrist for a strike.")] public float rootWristStrike = 34;
         [Tooltip("Arm width at the wrist for Hollow Crush.")] public float rootWristMega = 56;
-        [Tooltip("Sweep arm width at the fist as a share of the width at the shoulder.")] [Range(0, 1)] public float rootTaper = 0.6f;
         [Tooltip("Pixels of dark outline added around the bark.")] public float rootOutline = 12;
         [Tooltip("Width of the dark rot seam down the arm.")] public float rootCore = 6;
         [Tooltip("Colour of the rot seam (#3A1A4A); its alpha is the seam's opacity.")] public Color rootSeam = new Color(0.227f, 0.102f, 0.290f, 0.8f);
@@ -95,7 +93,6 @@ namespace Heroes.Presentation
         [Tooltip("Bark colour of the arm.")] public Color rootBark = new Color(0.42f, 0.32f, 0.22f);
         [Tooltip("Outline colour of the arm.")] public Color rootDark = new Color(0.09f, 0.06f, 0.05f);
         [Tooltip("Pixels the overhand arm rises above the shoulder before it comes down the column.")] public float rootArc = 80;
-        [Tooltip("Pixels the sweep arm bows upward.")] public float rootBow = 140;
         [Tooltip("Pixels the arm ripples sideways while it moves.")] public float rootWobble = 9;
         [Tooltip("Seconds the fist takes to reach from the shoulder to the top of the column (inside the wind-up).")] public float reachTime = 0.12f;
         [Tooltip("Seconds the fist stays in the crater before the arm pulls back.")] public float retractHold = 0.1f;
@@ -110,7 +107,8 @@ namespace Heroes.Presentation
         [Tooltip("Fist size for Hollow Crush. The drawn fist is about 0.7 of this wide and 0.9 tall: 335 gives about 235 x 300 (part 9 fix: was 420).")] public float fistMega = 335;
         [Tooltip("Share of the fist height, from the top, that carries moss (part 9 fix).")] [Range(0, 1)] public float fistMossTop = 0.25f;
         [Tooltip("How far the moss edge wanders up and down, in fist units (part 9 fix).")] public float fistMossRagged = 0.12f;
-        [Tooltip("Size of the bark club at the head of a sweep.")] public float clubSweep = 220;
+        [Tooltip("Size of the fist that sweeps the row, canvas px (the painting fills about 0.7 of it across the knuckles, so 410 stands 290 tall).")] public float clubSweep = 410;
+        [Tooltip("Length of the forearm behind that fist, canvas px, and its width as a share of the fist's size (0.6 matches the painted wrist).")] public float sweepArmLength = 320, sweepArmWide = 0.6f;
         [Tooltip("Canvas y of the sweep club as it crosses the cards.")] public float clubY = 1420;
         [Tooltip("Fading copies trailing the fist as it drops.")] public int trailCopies = 4;
         [Tooltip("Seconds between trail copies.")] public float trailGap = 0.05f;
@@ -144,8 +142,6 @@ namespace Heroes.Presentation
         [Tooltip("Width of the cut as a share of the fist's size. Sizes the bark knot that rounds the cut off.")] [Range(0.1f, 1)] public float fistWristWide = 0.4f;
         [Tooltip("Colour of the bark knot under the cut.")] public Color cuffColour = new Color(0.17f, 0.125f, 0.1f, 1f);
         [Tooltip("Opacity of the soft shade drawn over the cut line, which fades the fist's cut edge into the knot.")] [Range(0, 1)] public float cuffShade = 0.7f;
-        [Tooltip("While the fist is held at a fixed angle (the sweep), the arm bends to come in along the wrist: canvas pixels behind the wrist where the bend's control point sits, and the seconds the bend takes to form and to relax.")] public float wristHook = 150;
-        public float wristHookTime = 0.08f;
 
         [Header("Hit flash and charge on the figure (part 9 fix: the mega lock bleached it white)")]
         [Tooltip("Colour of the hit flash over the figure (#B060FF; was white).")] public Color flashTint = new Color(0.69f, 0.376f, 1f);
@@ -175,5 +171,6 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the dust hangs, and its strength.")] public float dustLife = 0.8f;
         [Range(0, 1)] public float dustAlpha = 0.75f;
         [Tooltip("Length of the painted trail behind the sweeping arm, canvas pixels, and its light. It is drawn behind the heroes.")] public float trailWidth = 900, trailBright = 1.2f;
+        [Tooltip("Strength of the copy of that trail drawn over the heroes as the fist passes.")] [Range(0, 1)] public float trailFront = 0.4f;
     }
 }

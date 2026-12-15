@@ -135,6 +135,8 @@ namespace Heroes.Presentation
         [Header("Sweep: the band across the row")]
         [Tooltip("Canvas y of the band's middle (card tops are at 540).")] public float bandY = 1420;
         [Tooltip("Canvas pixels the band spreads above and below its middle.")] public float bandSpread = 150;
+        [Tooltip("The sweep's front: the painted flame crescent (ember-arc), width and height in canvas px, and its strength over the figures.")] public Vector2 sweepArc = new Vector2(700, 470);
+        [Range(0, 1)] public float sweepArcAlpha = 0.75f;
         [Tooltip("Moths in the band.")] public int bandCount = 34;
         [Tooltip("Smallest band moth, canvas pixels.")] public float bandMothMin = 64;
         [Tooltip("Largest band moth, canvas pixels.")] public float bandMothMax = 100;
@@ -152,7 +154,7 @@ namespace Heroes.Presentation
         [Header("Wildfire: two beat wind-up")]
         [Tooltip("Seconds of each of the two wind-up beats: the vortex gathers, then it tightens into the sun. The hit lands 0.15 s after the second.")] public float wildBeat = 0.3f;
         [Tooltip("Peak alpha of the ember rim on every hero Wildfire will hit, during the wind-up.")] [Range(0, 1)] public float wildMarkAlpha = 0.8f;
-        [Tooltip("Scale of that rim copy behind each figure (1.07 shows an edge).")] public float wildMarkScale = 1.07f;
+        [Tooltip("Scale of that rim copy behind each figure (1.07 shows an edge).")] public float wildMarkScale = 1.03f;
         [Tooltip("Size of the flat ring that pops on the ledge under each marked hero on each beat (width, height), canvas pixels.")] public Vector2 wildMarkRing = new Vector2(240, 70);
 
         [Header("Wildfire: the -fx plate as a vortex on the boss (wind-up)")]

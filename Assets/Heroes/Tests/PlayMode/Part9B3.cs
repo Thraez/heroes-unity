@@ -67,6 +67,10 @@ namespace Heroes.Tests.PlayMode
             // mega: the painted plate on the card after the impact frames, padlock popping, coins, no white ring or white
             // beam on the card, 'bar -N' held back until after the padlock (0.6 s)
             yield return Attack("mega", 2, (36, "mega_plate"));
+            // veil: the ribbon halfway down to the hero with the fullest bar, then landed with its line on the board (0.32 s)
+            yield return Attack("veil", 2, (5, "veil_fall"), (26, "veil_down"));
+            // sweep (not in the Tyrant's pattern, the Lab can fire it): the blade reaching heroes 0, 1, 2 and 4
+            yield return Attack("sweep", -1, (24, "sweep_first"), (29, "sweep_travel"), (34, "sweep_mid"), (44, "sweep_last"));
             Assert.Pass();
         }
     }

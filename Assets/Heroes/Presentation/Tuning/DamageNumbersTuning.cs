@@ -32,7 +32,7 @@ namespace Heroes.Presentation
 
         [Header("Boss hits, big")]
         [Tooltip("The big total on the boss. Its row: it starts with its foot near canvas 1868, over the cast note (HeroStageTuning.noteRect, top 1822), and after its rise its top is near 2123, under the boss status row (BossPlateTuning.statusPos, 2140). The offset is from the boss centre (y 1935); it was (0, 40), which ended on the status row.")] public PopLook bigNumber = new PopLook { offset = new Vector2(0, -15), size = 150, life = 1.1f, rise = 150, popFrom = 1.8f };
-        public PopLook bigChip = new PopLook { offset = new Vector2(0, -90), size = 56, life = 1.1f, rise = 60, popFrom = 1.5f };   // under the big number, so it stays below canvas 2000
+        public PopLook bigChip = new PopLook { offset = new Vector2(0, -122), size = 56, life = 1.1f, rise = 60, popFrom = 1.5f };   // under the big number, so it stays below canvas 2000
         [Tooltip("Edge width of the big number.")] public float bigOutline = 0.28f;
 
         [Header("Boss hits, small (stacked beside the boss)")]
@@ -123,19 +123,20 @@ namespace Heroes.Presentation
         public Color healColour = new Color(0.45f, 1f, 0.5f);
 
         [Header("Chain counter")]
-        [Tooltip("Right edge of the counter, play px: the board's top right corner (the board top is 1082), off the hero figures. At chain 5 the text is about 380 px wide, so its middle is near x 820.")] public Vector2 chainAt = new Vector2(1030, 1050);
-        [Tooltip("Canvas pixels of the counter's dark edge (8 offset copies behind it).")] public float chainEdge = 5;
-        [Tooltip("Font size per chain level 0 to 5: each step reads bigger.")] public float[] chainSizes = { 44, 46, 52, 60, 70, 80 };
+        [Tooltip("Right edge and middle of the counter, play px: the strip between the ability names (their foot is near 1104) and the first row of gems (its top is near 1063), at the right. The sizes below are cut to that 40 px strip, so the counter covers neither.")] public Vector2 chainAt = new Vector2(1030, 1083);
+        [Tooltip("Canvas pixels of the counter's dark edge (8 offset copies behind it).")] public float chainEdge = 3;
+        [Tooltip("Font size per chain level 0 to 5: each step reads bigger.")] public float[] chainSizes = { 40, 40, 42, 44, 46, 48 };
+        [Tooltip("Height of the counter's dark plate, in font sizes.")] public float chainPlateTall = 0.95f;
         [Tooltip("Colour per chain level 0 to 5.")] public Color[] chainColours = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };
         public float chainLife = 0.8f;
-        public float chainRise = 40;
+        public float chainRise = 0;
         public float chainPopFrom = 1.7f;
         [Tooltip("Chain counter punch (feel pass): start scale, peak scale at chain 2, extra peak per chain step after 2, seconds to the peak. The peaks are for the stamp at the end of a chain. Reduced motion: no punch.")] public Vector4 chainPunch = new Vector4(0.55f, 1.3f, 0.06f, 0.06f);
         [Tooltip("Chain counter punch settle: how fast the wobble dies (per second) and its swings per second.")] public Vector2 chainPunchSettle = new Vector2(14f, 5f);
 
         [Tooltip("Scale peak of the small bump each chain step gives the counter. The big punch comes once, at the end.")] public float chainStepPeak = 1.12f;
         [Tooltip("Chains of this many steps and up end on one stamp of the final count.")] public int chainStampFrom = 3;
-        [Tooltip("That stamp: size against the counter's own, and seconds on screen.")] public float chainStampSize = 1.2f;
+        [Tooltip("That stamp: size against the counter's own, and seconds on screen.")] public float chainStampSize = 1.06f;
         public float chainStampLife = 1.1f;
         [Tooltip("Unused since 15 Dec: the painted burst is part of the plate behind the counter (plateFlare). Without the picture the drawn rays below play.")] public Vector2 chainArtSize = new Vector2(420, 280);
         [Range(0, 1)] public float chainArtAlpha = 0.7f;
@@ -145,6 +146,7 @@ namespace Heroes.Presentation
 
         [Header("Chain burst (end of a chain of 5 and up, behind the counter)")]
         [Tooltip("Chain step from which the burst plays.")] public int chainBurstFrom = 5;
+        [Tooltip("The drawn rays behind the final count. Off: they would lie over the ability names and the top gems.")] public bool chainBurstOn = false;
         [Tooltip("Canvas pixels from chainAt to the burst centre (the counter is right aligned, so this sits under its middle, x 820).")] public Vector2 chainBurstOffset = new Vector2(-190, 0);
         [Tooltip("Ray, glow and ring colour; the rays are alpha blended at this alpha, so they read orange, not cream.")] public Color chainBurstColour = new Color(1f, 0.5f, 0.15f, 0.9f);
         [Tooltip("How far the ray roots lean to white (0 to 1). 0 keeps the rays orange.")] [Range(0, 1)] public float chainHotWhite = 0f;
@@ -164,6 +166,7 @@ namespace Heroes.Presentation
 
         [Header("Stamp (mega names, BROKEN)")]
         public float stampRise = 20;
+        [Tooltip("Dark edge round a stamped word, as a share of its size (3 to 7 canvas px).")] public float stampEdge = 0.06f;
         public float stampPopFrom = 1.4f;
     }
 }

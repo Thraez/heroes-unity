@@ -9,7 +9,7 @@ namespace Heroes.Presentation.Bosses
     /// The Hollow Colossus (Grove). Art direction section 3: a huge hollow trunk of a body with a splintered crown, one
     /// oversized bark arm, no head, a single glowing knot for an eye. Dead bark and moss outside; rot-violet light inside
     /// the hollow and the knot. Strike: the knot swivels to the card, the arm rears and a giant bark fist drops down that
-    /// column. Sweep: the arm swings flat across the row shedding splinters. Mega (Hollow Crush): the arm tears back like
+    /// column. Sweep: a huge fist on a short forearm punches flat across the row shedding splinters. Mega (Hollow Crush): the arm tears back like
     /// a drawn root with moss burning, then a fist 1.5 cards wide.
     /// </summary>
     public sealed class Colossus : BossView
@@ -786,7 +786,7 @@ namespace Heroes.Presentation.Bosses
             }
             float Alpha(float t) => Mathf.Clamp01((t - start) / 0.05f) * (1 - Mathf.Clamp01((t - (total - 0.08f)) / 0.08f));
             float HeadScale(float t) => t < rear ? Mathf.Lerp(0.5f, 1f, Ease.OutCubic(Mathf.Clamp01((t - start) / reach))) : t < land + k.retractHold ? 1 : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((t - land - k.retractHold) / k.retractTime));
-            BarkArm(start, total, mega ? k.rootWidthMega : k.rootWidthStrike, mega ? k.rootWristMega : k.rootWristStrike, w, Head, Alpha, HeadScale, t => t >= rear && t < land, null, true);
+            BarkArm(start, total, mega ? k.rootWidthMega : k.rootWidthStrike, mega ? k.rootWristMega : k.rootWristStrike, w, Head, Alpha, HeadScale, t => t >= rear && t < land);
             for (int i = 0; i < 4; i++)
             {
                 float t = rear + i * 0.035f; var pos = Head(t);
@@ -839,12 +839,12 @@ namespace Heroes.Presentation.Bosses
         /// The Colossus's travelling body: a bark arm tapered from <paramref name="width"/> at the shoulder to
         /// <paramref name="wrist"/> (dark outline, bark, broken bark streaks, a dark rot seam, moss tufts) from the shoulder to
         /// a knuckled bark fist with a violet rim at <paramref name="head"/>, redrawn every frame from <paramref name="t0"/> to
-        /// <paramref name="t1"/> seconds after the attack began. Overhand arms rise over the boss and come down onto the head
-        /// (strikes); otherwise the arm bows in a shallow curve (sweeps). Fading copies of the fist trail it while
-        /// <paramref name="trailOn"/>; <paramref name="fixedRot"/> holds the fist's rotation, else the knuckles lead the motion.
+        /// <paramref name="t1"/> seconds after the attack began. The arm rises over the boss and comes down onto the head, the
+        /// knuckles leading. Fading copies of the fist trail it while <paramref name="trailOn"/>. Strikes only: a sweep has its own short
+        /// forearm (<see cref="SweepFist"/>), since this arm drawn out across the whole row went as thin as a rope.
         /// </summary>
         void BarkArm(float t0, float t1, float width, float wrist, float fist, System.Func<float, Vector2> head, System.Func<float, float> alpha, System.Func<float, float> scale,
-            System.Func<float, bool> trailOn, System.Func<float, float?> fixedRot, bool overhand)
+            System.Func<float, bool> trailOn)
         {
             var k = Tuning<ColossusTuning>.I;
             const int N = 16; int nTrail = Mathf.Max(0, k.trailCopies);
@@ -905,11 +905,9 @@ namespace Heroes.Presentation.Bosses
             // segment at a fixed random spot, so they read as bark grain, not rails (part 9 fix)
             float[] streakAt = { -0.55f, 0.42f, -0.18f };
             float Hash(int a, int b) { float v = Mathf.Sin(a * 12.9898f + b * 78.233f) * 43758.5453f; return v - Mathf.Floor(v); }
-            float rot = 0, hook = 0, lastAge = 0;
+            float rot = 0;
             float FistRot(float t, Vector2 h)
             {
-                var fr = fixedRot != null ? fixedRot(t) : null;
-                if (fr.HasValue) return fr.Value;
                 var d = h - head(t - 0.02f);
                 if (d.sqrMagnitude > 4f) rot = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f;   // the knuckles (the sprite's bottom) lead
                 return rot;
@@ -919,16 +917,10 @@ namespace Heroes.Presentation.Bosses
                 float t = t0 + it.age, al = alpha(t);
                 var h = head(t); var a = ShoulderNow();
                 float sc = scale(t), r = FistRot(t, h);
-                // the arm ends at the wrist of the painted fist (the middle of its flat cut), not at the fist's centre.
-                // While the fist is held at a fixed angle (the sweep), the arm also bends round to come in along the
-                // wrist; otherwise it hung straight down onto the back of the hand and left the cut bare.
+                // the arm ends at the wrist of the painted fist (the middle of its flat cut), not at the fist's centre
                 var wristDir = new Vector2(-Mathf.Sin(r * Mathf.Deg2Rad), Mathf.Cos(r * Mathf.Deg2Rad));   // the sprite's up: from the knuckles to the wrist
                 var e = fistArt != null ? h + wristDir * (fist * sc * k.fistWristAt) : h;
-                bool held = fistArt != null && fixedRot != null && fixedRot(t).HasValue;
-                hook = Mathf.MoveTowards(hook, held ? 1 : 0, Mathf.Max(0, it.age - lastAge) / Mathf.Max(0.01f, k.wristHookTime)); lastAge = it.age;
-                var c = overhand ? new Vector2(Mathf.Lerp(a.x, e.x, 0.85f), Mathf.Max(a.y, e.y) + k.rootArc)
-                                 : (a + e) * 0.5f + new Vector2(0, k.rootBow);
-                if (hook > 0) c = Vector2.Lerp(c, e + wristDir * k.wristHook, Ease.OutCubic(hook));
+                var c = new Vector2(Mathf.Lerp(a.x, e.x, 0.85f), Mathf.Max(a.y, e.y) + k.rootArc);
                 Vector2 Bez(float u) { float v = 1 - u; return v * v * a + 2 * v * u * c + u * u * e; }
                 var span = e - a; var perp = span.sqrMagnitude > 1 ? new Vector2(-span.y, span.x).normalized : Vector2.up;
                 Vector2 Pt(float u) => Bez(u) + perp * Mathf.Sin(u * Mathf.PI) * Mathf.Sin(u * 9f + t * 7f) * k.rootWobble;
@@ -1199,23 +1191,22 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>
-        /// Sweep in four steps. Wind-up: the shoulder has gathered since the lock; in the rear the trunk twists back and a
-        /// bark club on the arm swings out to the left end of the hero row and waits there, cocked. Travel: the club rides the
-        /// front across the row, knuckles first, the arm bowing behind it, with the bright arc and splinters. Impact: each
-        /// card in turn. Aftermath: small cracks on each card, the club flies off the right edge and the arm pulls back.
+        /// Sweep in four steps. Wind-up: the shoulder has gathered since the lock; in the rear the trunk twists back.
+        /// Travel: a fist as tall as a hero's chest on a short forearm (<see cref="SweepFist"/>) punches in from the left edge and
+        /// crosses the row at the hits' own pace, in front of the figures, in a tall gust of moss light. Impact: each hero in
+        /// turn is pushed along as the knuckles reach it. Aftermath: small cracks at the feet, the fist leaves at the right edge.
         /// </summary>
         float Sweep(bool mega)
         {
             var k = Tuning<ColossusTuning>.I;
-            float rear = 0.22f, travel = 0.16f, land = rear + travel, stag = 0.045f;
+            float rear = 0.22f, land = 0.38f, stag = RowStep;
             Key(new BossPose { dy = 26, sy = 0.04f, rot = -6 }, rear, 0.05f, 0.4f);
             armTarget = 100;
             rearUntil = time + rear;
             S.After(rear, () => { armTarget = -70; S.After(0.35f, () => armTarget = 0, true); Release(HeroesFx.Card(0), mega); }, true);
             // the arc's front reaches card k exactly when the hit on card k lands (land + stag * k)
-            float speed = 200f / stag;
             float End = land + stag * 4 + 0.04f;
-            float Front(float t) => HeroesFx.Card(0).x + (t - land) * speed;
+            float Front(float t) => RowX(t, land, stag);
             float y = k.clubY;   // the arc, wake and splinters ride the club over the heroes (560 was the old card row, board row 4 now)
 
             // WARNING: a faint lit crack along the row, and a shadow band sweeping just ahead of the arc
@@ -1227,26 +1218,6 @@ namespace Heroes.Presentation.Bosses
                 it.img.color = new Color(0, 0, 0, 0.6f * Mathf.Clamp01(it.age / 0.08f) * (1 - Ease.InQuad((t - land - stag * 3) / (stag * 2))));
             }, rear, true);
 
-            // TRAVEL: the bark club on its arm: out of the shoulder to the left end of the row during the rear, then riding the
-            // front, then off the right edge while the arm pulls back
-            float reach = Mathf.Min(k.reachTime + 0.04f, rear * 0.8f), start = rear - reach;
-            var rest = new Vector2(60, k.clubY + 40);
-            float exit = End + 0.06f, total = exit + k.retractTime;
-            Vector2 Head(float t)
-            {
-                if (t < rear) return Vector2.Lerp(ShoulderNow(), rest, Ease.OutCubic(Mathf.Clamp01((t - start) / reach)));
-                if (t < exit) return new Vector2(Mathf.Max(rest.x, Front(t) - 30), Mathf.Lerp(rest.y, k.clubY, Mathf.Clamp01((t - rear) / travel)));
-                var off = new Vector2(Mathf.Max(rest.x, Front(exit) - 30), k.clubY);
-                return Vector2.Lerp(off, ShoulderNow(), Ease.InQuad(Mathf.Clamp01((t - exit) / k.retractTime)));
-            }
-            float Alpha(float t) => Mathf.Clamp01((t - start) / 0.05f) * (1 - Mathf.Clamp01((t - (total - 0.08f)) / 0.08f));
-            float Scale(float t) => t < rear ? Mathf.Lerp(0.5f, 1f, Ease.OutCubic(Mathf.Clamp01((t - start) / reach))) : t < exit ? 1 : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((t - exit) / k.retractTime));
-            float rw = k.rootWidthSweep * (mega ? 1.4f : 1f);
-            // no fist trail on a sweep: the club is held at a fixed 90 degrees, so the copies at alpha 0.42 lay edge to edge
-            // and read as one flat green bar across the chests (scrb_09_sweep_3). Strikes keep theirs.
-            BarkArm(start, total, rw, rw * k.rootTaper, k.clubSweep * (mega ? 1.3f : 1f), Head, Alpha, Scale,
-                _ => false, t => t >= rear && t < exit ? 90f : (float?)null, false);
-
             // SHOT: a gust of moss light riding the front, in the sweepArc colour. The two slash arcs and the 700 x 50 streak
             // it used to be lay edge to edge over the chests and read as one flat green bar (scrb_09_sweep_3,
             // p9_b1_sweep_travel). Now it is three soft things:
@@ -1255,7 +1226,7 @@ namespace Heroes.Presentation.Bosses
             //  - in front of the figures, only a few thin wisps of different lengths and a small glow at the front, all capped
             //    at HeroesFx.FigureCoverMax, so the heroes keep their own colours;
             //  - leaves and splinters shaken loose along the way.
-            float life = End - rear; var arc = k.sweepArc;
+            float life = End - rear; var arc = k.sweepArc; float big = mega ? 1.2f : 1f;
             float ArcFade(float age) => Mathf.Clamp01(age / 0.06f) * (1 - Ease.InQuad(Mathf.Clamp01((age - (life - 0.1f)) / 0.1f)));
             // The painted trail takes the place of the puffs, wisps and front glow: it rides behind the figures at its own shape,
             // its bright head on the front
@@ -1263,14 +1234,17 @@ namespace Heroes.Presentation.Bosses
             if (trail != null)
             {
                 float tw = k.trailWidth * (mega ? 1.2f : 1f), th = tw / Mathf.Max(0.2f, FxArt.Aspect("colossus-sweep-trail"));
-                Behind(S.Sprite(FxLayer.Travel, trail, new Vector2(-400, y), new Vector2(tw, th), new Color(1, 1, 1, 0), FxMat.Add(k.trailBright), life + 0.12f, (it, p) =>
+                float gy = Mathf.Max(y - th * 0.1f, HeroesFx.CardFeet(0).y + th * 0.45f);   // its lower edge stays on the ledge, off the health bars
+                FxItem Gust(float strength) => S.Sprite(FxLayer.Travel, trail, new Vector2(-400, y), new Vector2(tw, th), new Color(1, 1, 1, 0), FxMat.Add(k.trailBright), life + 0.12f, (it, p) =>
                 {
                     // past the last hero it stops and thins out, so the eye keeps the way the blow went
                     float t = rear + Mathf.Min(it.age, life), open = Mathf.Clamp01(it.age / 0.1f);
-                    it.rt.anchoredPosition = new Vector2(Front(t) + 40 - tw * 0.45f, y - th * 0.1f);
+                    it.rt.anchoredPosition = new Vector2(Front(t) + 40 - tw * 0.45f, gy);
                     it.rt.localScale = new Vector3(1, Mathf.Lerp(0.6f, 1, open) * (1 - 0.4f * Mathf.Clamp01((it.age - life) / 0.12f)), 1);
-                    it.img.color = new Color(1, 1, 1, open * (1 - Mathf.Clamp01((it.age - life + 0.04f) / 0.16f)));
-                }, rear, true));
+                    it.img.color = new Color(1, 1, 1, strength * open * (1 - Mathf.Clamp01((it.age - life + 0.04f) / 0.16f)));
+                }, rear, true);
+                // full strength behind the figures, and a fainter copy over them, so the blow reads as one front across the row
+                Behind(Gust(1)); Gust(k.trailFront);
             }
             int puffs = trail != null ? 0 : Mathf.Max(0, k.sweepPuffs); float puffGap = Mathf.Max(10f, k.sweepPuffGap), wakeLen = puffs * puffGap + 60;
             for (int i = 0; i < puffs; i++)
@@ -1312,6 +1286,7 @@ namespace Heroes.Presentation.Bosses
                 it.rt.anchoredPosition = new Vector2(Front(t) + 140, y - 10);
                 it.img.color = Fx.Hdr(arc, capA * ArcFade(it.age));
             }, rear, true);
+            SweepFist(rear, End + 0.24f, land, stag, k.clubSweep * big, k.sweepArmLength * big, k);
             for (int i = 0; i < 9; i++)
             {
                 float t = rear + i * ((End - rear) / 9f);
@@ -1337,7 +1312,7 @@ namespace Heroes.Presentation.Bosses
                 bool lead = !led; led = true;   // the hit stop and shake go with the first card that is hit
                 S.After(t, () =>
                 {
-                    var at = HeroesFx.Card(c);
+                    var at = HeroesFx.Card(c); RowPush(c);
                     HeroGlow(at, MossLit, 260, 0.18f, 1.4f);
                     // no ring on the chest: the thin flat ellipse read as a code shape over the figure (p9_b1_sweep_travel)
                     var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, Wood(sp));
@@ -1356,6 +1331,44 @@ namespace Heroes.Presentation.Bosses
                 Fx.Emit(FxLayer.Impact, new Vector2(540, HeroesFx.Card(0).y), lf);
             }, true);
             return land;
+        }
+
+        /// <summary>
+        /// The sweep's body, in front of the figures from <paramref name="t0"/> to <paramref name="t1"/>: the painted fist at
+        /// <paramref name="size"/> px, knuckles first, its knuckles on hero s at land + step * s, and behind its wrist the end of the
+        /// painted arm at its own proportions: <paramref name="armLen"/> px of it, as thick as the wrist, its far end faded out.
+        /// </summary>
+        void SweepFist(float t0, float t1, float land, float step, float size, float armLen, ColossusTuning k)
+        {
+            var fist = FxArt.Get("colossus-fist"); var arm = fist != null ? FxArt.Get("colossus-arm") : null;
+            var g = S.Group(FxLayer.Travel, Vector2.zero, t1 - t0, null, t0, true);
+            Image Kid(string n, Sprite sp)
+            {
+                var go = new GameObject(n, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var r = (RectTransform)go.transform; r.SetParent(g.rt, false); r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
+                var im = go.GetComponent<Image>(); im.sprite = sp; im.material = FxMat.Alpha(); im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+                return im;
+            }
+            float tuck = size * 0.3f, len = armLen + tuck, wide = size * k.sweepArmWide;   // the arm's near end fades out over the back of the hand
+            var fistIm = Kid("fist", fist != null ? fist : fistSp);
+            Image armIm = null;   // over the fist, so its soft end hides the straight cut of the painted wrist
+            if (arm != null)
+            {
+                armIm = Kid("arm", arm);
+                var f = armIm.gameObject.AddComponent<RimeWarden.Feather>();
+                f.edge = new Vector2(0, tuck); f.tall = Mathf.Clamp01(len * FxArt.Aspect("colossus-arm") / wide);
+            }
+            g.tick = (it, p) =>
+            {
+                float t = t0 + it.age, al = 1 - Mathf.Clamp01((t - (t1 - 0.1f)) / 0.1f), q = Mathf.Clamp01((t - land) / (4 * step));
+                float rot = 90 + Mathf.Lerp(-7, 7, q);   // 90 turns the knuckles to the right; the blow comes in falling and leaves rising
+                var back = new Vector2(-Mathf.Sin(rot * Mathf.Deg2Rad), Mathf.Cos(rot * Mathf.Deg2Rad));   // from the knuckles to the wrist
+                var at = new Vector2(RowX(t, land, step) - size * 0.47f, k.clubY - 22 * Mathf.Sin(q * Mathf.PI)); var turn = Quaternion.Euler(0, 0, rot);
+                var wrist = at + back * (size * k.fistWristAt);
+                var fr = fistIm.rectTransform; fr.anchoredPosition = at; fr.sizeDelta = Vector2.one * size; fr.localRotation = turn; fistIm.color = new Color(1, 1, 1, al);
+                if (armIm == null) return;
+                var ar = armIm.rectTransform; ar.anchoredPosition = wrist + back * (len * 0.5f - tuck); ar.sizeDelta = new Vector2(wide, len); ar.localRotation = turn; armIm.color = new Color(1, 1, 1, al);
+            };
         }
     }
 }

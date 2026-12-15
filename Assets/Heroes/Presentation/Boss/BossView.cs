@@ -339,6 +339,36 @@ namespace Heroes.Presentation
             if (fx != null) fx.HeroImpactFrame(fill, at, stroke, figs, frames, inverse, HeroFrameFill);
             else Fx.ImpactFrame(fill, at, stroke, null, frames, inverse, HeroFrameFill);
         }
+        /// <summary>Seconds between neighbouring heroes of a Sweep (HeroesFx times the hurts by the same number).</summary>
+        protected static float RowStep => Tuning<HeroesFxTuning>.I.sweepStep;
+        /// <summary>Play x of a sweep's front <paramref name="t"/> seconds after the attack began: on hero s at land + step * s.</summary>
+        protected static float RowX(float t, float land, float step) => HeroesFx.Card(0).x + (t - land) * (HeroesFx.Card(1).x - HeroesFx.Card(0).x) / Mathf.Max(0.01f, step);
+
+        /// <summary>
+        /// The one tall painted front of a Sweep: picture <paramref name="sp"/> at <paramref name="size"/> canvas px (before
+        /// <paramref name="turn"/>), in front of the hero figures, crossing the row left to right at the hits' own pace, from off
+        /// the left edge to off the right one. Its leading edge, <paramref name="lead"/> px right of the picture's middle, is on
+        /// hero s as that hero is hit. It is meant to lie over a figure, so it goes past HeroesFx.FigureCoverMax on purpose:
+        /// each hero is under it for about 0.15 s, and under the cap nobody could tell that a sweep had happened (judge 9, fix 4).
+        /// </summary>
+        protected FxItem RowFront(Sprite sp, Vector2 size, float turn, float lead, float y, Color col, Material mat, float land, float step, bool behind = false, float sway = 0)
+        {
+            if (sp == null || S == null) return null;
+            float speed = (HeroesFx.Card(1).x - HeroesFx.Card(0).x) / Mathf.Max(0.01f, step), across = Mathf.Abs(turn) > 45 ? size.y : size.x;
+            float from = Mathf.Max(0, land - (HeroesFx.Card(0).x + 60) / speed);   // the edge is 60 px off the left side of the screen
+            float life = (1080 + across * 0.5f + lead + 60) / speed;
+            var it0 = S.Sprite(FxLayer.Travel, sp, new Vector2(-600, y), size, new Color(col.r, col.g, col.b, 0), mat, life, (it, p) =>
+            {
+                float x = RowX(from + it.age, land, step) - lead;
+                it.rt.anchoredPosition = new Vector2(x, y + sway * Mathf.Sin(it.age * 16));
+                it.rt.localRotation = Quaternion.Euler(0, 0, turn + sway * 0.25f * Mathf.Sin(it.age * 11));
+                it.img.color = new Color(col.r, col.g, col.b, col.a * Mathf.Clamp01(it.age / 0.04f));
+            }, from, true);
+            return behind ? Behind(it0) : it0;
+        }
+        /// <summary>Hero <paramref name="s"/> is pushed along as the sweep's front passes it, and swings back.</summary>
+        protected void RowPush(int s) { if (fx != null) fx.Nudge(s, Tuning<BossStageTuning>.I.rowPush, Tuning<BossStageTuning>.I.rowPushTime); }
+
         /// <summary>The slot a strike really lands on: the guard's when a guard takes it for <paramref name="target"/>, else the target.</summary>
         protected int HitSlot(int target) => AtkGuard >= 0 && AtkGuard < 5 && AtkGuard != target ? AtkGuard : target;
         /// <summary>Real time (HeroesFx.Now) of the last <see cref="Hit"/>, and whether it was big. Read by the hex overlay.</summary>
@@ -452,7 +482,7 @@ namespace Heroes.Presentation
         {
             Key(new BossPose { dy = 20, sy = 0.06f }, 0.15f, 0.05f, 0.3f);
             float land = 0.34f;
-            if (sweep || kind == "sweep" || kind == "drain") { for (int s = 0; s < 5; s++) { int k = s; S.After(land + 0.045f * s, () => Land(HeroesFx.CardTop(k), mega ? 2 : 1), true); } }
+            if (sweep || kind == "sweep" || kind == "drain") { float step = kind == "sweep" ? RowStep : 0.045f; for (int s = 0; s < 5; s++) { int k = s; S.After(land + step * s, () => Land(HeroesFx.CardTop(k), mega ? 2 : 1), true); } }
             else if (target >= 0) { Fx.Bolt(FxLayer.Travel, Centre, HeroesFx.CardTop(target), pal.accent, 0.16f, 90, 0, () => Land(HeroesFx.CardTop(target), mega ? 2 : 1), FxShape.Glow, 3f, 6, 0.18f, false, true); }
             return land;
         }

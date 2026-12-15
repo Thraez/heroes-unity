@@ -73,6 +73,8 @@ namespace Heroes.Presentation
         [Tooltip("How much wider the prism's second ring grows than the born ring, canvas pixels.")] public float prismRingExtra = 60;
         [Tooltip("Shake tier at the slam of a blast gem and of a prism (HTML S1 and S2).")] public int blastSlamShake = 1, prismSlamShake = 2;
 
+        [Tooltip("Painted burst as a new special slams in (gold sun-flare for a blast gem, the gem's light for a prism): canvas px across, seconds, brightness.")] public Vector3 slamBurst = new Vector3(380, 0.32f, 1.2f);
+
         [Header("New gem (born)")]
         public Color bornColour = new Color(1f, 0.6f, 0.3f);
         public Color bornGlint = new Color(0.8f, 0.9f, 1f);
@@ -120,6 +122,8 @@ namespace Heroes.Presentation
         public float thawSizeMin = 12, thawSizeMax = 26;
         [Tooltip("Painted ice shards (FxArt rime-shard) on thaw and frost landing are this many times the drawn shard size: a painting has empty space round it.")] public float artShardScale = 2.2f;
         [Tooltip("Painted burst (FxArt fx-impact, tinted the piece colour) when a shell cracks: size in canvas px, seconds, brightness (keep at or under 1.5).")] public Vector3 pieceImpact = new Vector3(300, 0.28f, 1.2f);
+
+        [Tooltip("Ink fill of the one-frame flash when a spike goes off (0 to 1). It was the kit's 0.95: a frame of solid green with the board and heroes gone.")] [Range(0, 1)] public float boomFrameFill = 0.3f;
 
         [Header("Frost crystal")]
         public Color frostColour = new Color(0.75f, 0.92f, 1f);
@@ -198,6 +202,7 @@ namespace Heroes.Presentation
         public float boomCoreSize = 150, boomCoreLife = 0.14f, boomCoreBright = 4f;
         [Tooltip("Seconds the spike flares before the spear runs.")] public float boomFlare = 0.1f;
         [Tooltip("Seconds the spear takes up the column.")] public float boomRun = 0.12f;
+        [Tooltip("Height of the painted thorn that flies up the column when a spike goes off, and of the one that flies in when it is placed, canvas px.")] public float boomThorn = 230, flightThorn = 170;
         public float boomZig = 22f, boomStreakWidth = 18, boomStreakLife = 0.2f;
         public float boomRingFrom = 30, boomRingTo = 220, boomRingLife = 0.3f, boomRingBright = 3f;
         public int boomSparks = 14;

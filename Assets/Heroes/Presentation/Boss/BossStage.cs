@@ -281,6 +281,8 @@ namespace Heroes.Presentation
             Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
             S.HitStop(3); S.Shake(4);
             BreakPieces();
+            // a dark plate under the word: the break's own burst is white behind its middle letters
+            DamageNumbers.LabelPlate(S, fx.BossCentre, DamageNumbers.LabelWidth("BROKEN", 110), 110, Color.black, 1.0f, Tuning<DamageNumbersTuning>.I.stampRise, false, 1.05f);
             fx.Numbers.Stamp("BROKEN", fx.BossCentre, Color.white, 110, 1.0f);
             StateIcon("mega-broken");
             DropBrackets();
@@ -788,7 +790,7 @@ namespace Heroes.Presentation
             float Pulse() => 0.5f + 0.5f * Mathf.Sin((HeroesFx.Now - t0) * Mathf.PI * 2 * tk.lockRimHz - Mathf.PI * 0.5f);
             float In() => Mathf.Clamp01((HeroesFx.Now - t0) / 0.15f);
             var rc = tk.lockRimColour; rc.a = 1;
-            lockRims[slot] = fx.FigureGlow(slot, rc, 600f, _ => share * In() * Mathf.Lerp(tk.lockRimAlpha.x, tk.lockRimAlpha.y, Pulse()), tk.lockRimScale, true, false, 1f, 0, true);
+            lockRims[slot] = fx.FigureGlow(slot, rc, 600f, _ => share * In() * Mathf.Lerp(tk.lockRimAlpha.x, tk.lockRimAlpha.y, Pulse()), tk.lockRimScale, true, true, 1f, 0, true);   // added light: painted flat, it was a pink paper cut-out
             var hs = Tuning<HeroStageTuning>.I;
             var at = new Vector2(FightLayout.Col(slot), (hs.ledgeY.x + hs.ledgeY.y) * 0.5f);
             lockGlows[slot] = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, tk.lockStripGlow, Fx.Hdr(rc, 0), FxMat.Add(1.2f), 600f,

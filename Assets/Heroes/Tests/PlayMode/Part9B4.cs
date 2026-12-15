@@ -18,7 +18,8 @@ namespace Heroes.Tests.PlayMode
     ///                  Each stream is a lead and 15 followers trailing it by at most 6 frames, so at frame 13 about 16,
     ///                  12 and 4 moths are in the air; frame 14 would be fuller but sits 0.4 frames before first contact
     ///   strike_impact  frame 22: the flare on the card's top third, star, shards and moth bits, burn glow and cinders
-    ///   sweep_band     frame 28: the band of moths with its ember glow halfway across the row, swept cards smouldering
+    ///   sweep_first, _band, _mid, _last  frames 24, 29, 34 and 44: the flame front reaching heroes 0, 1, 2 and 4 (it is on
+    ///                  hero s at 0.38 + 0.08 s), the moth band round it, swept heroes smouldering
     ///   wild_vortex    frame 14: first wind-up beat, the -fx plate gathering, an ember rim on every hero it will hit
     ///   wild_sun       frame 30: second beat, the plate crushed toward the sun, the rims at full
     ///   wild_wall      frame 53: the painted ember-wall risen from the ledge over heroes 0 to 2, rising on 3. The hit front
@@ -102,7 +103,7 @@ namespace Heroes.Tests.PlayMode
             yield return Plan("sweep", -1, 1);
             yield return FxCapture.Frames(30);
             yield return Fire();
-            yield return ShotsAt(new[] { 28 }, new[] { "sweep_band" });
+            yield return ShotsAt(new[] { 24, 29, 34, 44 }, new[] { "sweep_first", "sweep_band", "sweep_mid", "sweep_last" });
             Assert.Pass();
         }
 

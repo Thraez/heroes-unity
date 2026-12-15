@@ -8,7 +8,7 @@ namespace Heroes.Presentation
     {
         [Header("Beat tails (seconds from the hit to the end of the beat)")]
         public float tailStrike = 0.36f;
-        public float tailSweep = 0.42f;
+        public float tailSweep = 0.6f;
         public float tailFrost = 0.5f;
         public float tailSlash = 0.54f;
         public float tailSilence = 0.43f;
@@ -135,7 +135,9 @@ namespace Heroes.Presentation
         [Tooltip("Red rim round the locked target's figure: colour (alpha is ignored, see lockRimAlpha).")] public Color lockRimColour = new Color(1f, 0.25f, 0.22f, 1f);
         [Tooltip("Rim alpha low and high; it pulses between them.")] public Vector2 lockRimAlpha = new Vector2(0.5f, 0.9f);
         [Tooltip("Pulses per second of the rim and the strip glow.")] public float lockRimHz = 2f;
-        [Tooltip("Scale of the rim copy behind the figure (1.06 shows an edge).")] public float lockRimScale = 1.07f;
+        [Tooltip("Push a Sweep's front gives each hero as it passes (right and up, canvas px), and the seconds out and back.")] public Vector2 rowPush = new Vector2(34, 8);
+        public float rowPushTime = 0.3f;
+        [Tooltip("Scale of the rim copy behind the figure (1.06 shows an edge).")] public float lockRimScale = 1.03f;
         [Tooltip("Red glow under the locked target's strip: size, canvas px (centred on the strip).")] public Vector2 lockStripGlow = new Vector2(260, 220);
         [Tooltip("Peak alpha of the strip glow.")] [Range(0, 1)] public float lockStripAlpha = 0.55f;
         [Tooltip("When the locked target changes (the Colossus strikes whoever hurt it most, so a big hit can move its aim), a red line runs from the old hero's head to the new one's: seconds it lives.")] public float jumpLife = 0.5f;

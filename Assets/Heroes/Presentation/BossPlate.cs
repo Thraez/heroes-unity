@@ -157,7 +157,7 @@ namespace Heroes.Presentation
             // the existing next-attack text moves in (StunSig finds it by the name "BossLine")
             var lrt = bossLine.rectTransform; lrt.SetParent(plIntent, false);
             lrt.anchorMin = lrt.anchorMax = Vector2.zero; lrt.pivot = Vector2.zero;
-            lrt.anchoredPosition = new Vector2(pad, pad); lrt.sizeDelta = new Vector2(bz.x - 2 * pad, bz.y - 12 - 30 - 6 - pad);
+            lrt.anchoredPosition = new Vector2(68, pad); lrt.sizeDelta = new Vector2(bz.x - 68 - pad, bz.y - 12 - 30 - 6 - pad);   // right of the icon, as the trait box
             bossLine.alignment = TextAlignmentOptions.TopLeft; bossLine.textWrappingMode = TextWrappingModes.Normal;
             // a fixed size, so the box can be measured to fit its text (PlateIntentLayout)
             bossLine.enableAutoSizing = false; bossLine.fontSize = Mathf.Max(k.boxBodyFontMin, k.boxBodyFont); bossLine.lineSpacing = -8;
@@ -489,27 +489,32 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// Fits the intent box to its content: its top stays put and its height follows the next-attack text, so one line
-        /// leaves no empty band. The move pips sit on the tag row, right-aligned beside the tag.
+        /// leaves no empty band. The text starts right of the icon, so the icon never covers its first letter. The move pips
+        /// sit on the tag row, right-aligned beside the tag; a name too long for that (HOLLOW CRUSH) sends them to a row of
+        /// their own under the text.
         /// </summary>
         void PlateIntentLayout(int pipCount)
         {
             var k = Tuning<BossPlateTuning>.I;
             Vector2 bz = k.boxSize; float pad = 14, ic = k.boxIconSize, top = k.intentPos.y + bz.y;
             float pipW = pipCount > 0 ? pipCount * (k.pipSize + 6) - 6 : 0;
-            float textW = bz.x - 2 * pad;
+            float textW = bz.x - 68 - pad;
             float textH = string.IsNullOrEmpty(bossLine.text) ? 0 : bossLine.GetPreferredValues(bossLine.text, textW, 0).y;
-            float h = Mathf.Clamp(Mathf.Ceil(12 + 30 + 6 + textH + pad), ic + 2 * pad, bz.y);
-            float tagW = bz.x - 68 - pad - (pipW > 0 ? pipW + 10 : 0);
+            bool ownRow = pipW > 0 && plIntentTag.GetPreferredValues(plIntentTag.text, 2000, 0).x > textW - pipW - k.pipTagGap;
+            float row = ownRow ? k.pipSize + 8 : 0;
+            float h = Mathf.Clamp(Mathf.Ceil(12 + 30 + 6 + textH + row + pad), ic + 2 * pad, Mathf.Max(bz.y, k.intentMaxHeight));
+            float tagW = textW - (pipW > 0 && !ownRow ? pipW + k.pipTagGap : 0);
             plIntentTag.rectTransform.sizeDelta = new Vector2(tagW, 30);
             for (int i = 0; i < pipCount && i < plPips.Length; i++)
-                plPips[i].rectTransform.anchoredPosition = new Vector2(bz.x - pad - pipW + i * (k.pipSize + 6), h - 12 - 15 - k.pipSize * 0.5f);
-            if (Mathf.Approximately(h, plIntentH)) return;
-            plIntentH = h;
+                plPips[i].rectTransform.anchoredPosition = ownRow ? new Vector2(68 + i * (k.pipSize + 6), pad) : new Vector2(bz.x - pad - pipW + i * (k.pipSize + 6), h - 12 - 15 - k.pipSize * 0.5f);
+            float key = h + (ownRow ? 10000 : 0);
+            if (Mathf.Approximately(key, plIntentH)) return;
+            plIntentH = key;
             plIntent.anchoredPosition = new Vector2(k.intentPos.x, top - h); plIntent.sizeDelta = new Vector2(bz.x, h);
             plIntentFill.rectTransform.sizeDelta = new Vector2(bz.x, h); plIntentLine.rectTransform.sizeDelta = new Vector2(bz.x, h);
             plIntentIcon.rectTransform.anchoredPosition = new Vector2(12, h - pad - ic);
             plIntentTag.rectTransform.anchoredPosition = new Vector2(68, h - 12 - 30);
-            var lrt = bossLine.rectTransform; lrt.anchoredPosition = new Vector2(pad, pad); lrt.sizeDelta = new Vector2(textW, Mathf.Max(10, h - 12 - 30 - 6 - pad));
+            var lrt = bossLine.rectTransform; lrt.anchoredPosition = new Vector2(68, pad + row); lrt.sizeDelta = new Vector2(textW, Mathf.Max(10, h - 12 - 30 - 6 - pad - row));
         }
 
         static string IntentIconKey(string kind)

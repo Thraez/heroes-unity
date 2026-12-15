@@ -58,12 +58,13 @@ namespace Heroes.Presentation
             // a big group flashes as one soft glow in its gem colour over the cells it covers (an outline drew a plain box
             // round the row); from a high chain every group gets an outline in its hot colour
             if (n >= tk.outlineAt) GroupGlow(S, cells, glow, tk);
-            else if (chain >= tk.outlineChainAt) Outline(S, cells, hot, 0);
+            else if (chain >= tk.outlineChainAt) GroupGlow(S, cells, hot, tk);   // a glow, not the drawn box
             // size and chain tags (HTML "x2 +15%"), and a dead colour's "down" or "revive"
-            int sm = e.Int("sm"); double cm = e.Num("cm");
-            if (sm > 1 || cm > 1.0001 || !alive)
+            // the chain's share (+15% a step) has no tag of its own: it sat on the gems, and the chain counter says it
+            int sm = e.Int("sm");
+            if (sm > 1 || !alive)
             {
-                string tag = !alive ? (e.Bool("rev") ? "revive" : "down") : ((sm > 1 ? "x" + sm : "") + (sm > 1 && cm > 1.0001 ? " " : "") + (cm > 1.0001 ? "+" + Mathf.RoundToInt((float)((cm - 1) * 100)) + "%" : ""));
+                string tag = !alive ? (e.Bool("rev") ? "revive" : "down") : "x" + sm;
                 // alive tags in gold with a dark edge so they read over a white ghost; a dead colour's tag stays grey
                 var tagCol = alive ? tk.tagColour : new Color(0.53f, 0.58f, 0.67f);
                 if (fx.Numbers != null)
@@ -78,9 +79,9 @@ namespace Heroes.Presentation
 
             if (n == 4)
             {
-                Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fourRingFrom, tk.fourRingTo, tk.fourRingLife, tk.fourRingBright + heat, false, 0, tk.artRingBright);
+                Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fourRingFrom, Mathf.Min(PaintRingMax, tk.fourRingTo), tk.fourRingLife, tk.fourRingBright + heat, false, 0, tk.artRingBright);
                 if (dress != 0) DressGroup(S, dress, mid, c, tk);
-                else Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fourRing2From, tk.fourRing2To, tk.fourRing2Life, tk.fourRing2Bright, true);
+                else Fx.ArtImpact(FxLayer.BoardFx, mid, core, tk.fourRing2To * 2, tk.fourRing2Life, tk.groupImpactBright);
                 Fx.Glow(FxLayer.BoardFx, mid, core, tk.fourGlowSize, tk.fourGlowLife, tk.fourGlowBright);
                 var burst = Fx.Sparks(glow, core).Count(tk.fourSparks); burst.radius = tk.fourRadius; burst.speedMin = tk.fourSpeedMin; burst.speedMax = tk.fourSpeedMax; burst.sizeMin = tk.fourSizeMin; burst.sizeMax = tk.fourSizeMax; burst.lifeMin = tk.fourLifeMin; burst.lifeMax = tk.fourLifeMax; burst.gravity = tk.fourGravity;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
@@ -93,7 +94,7 @@ namespace Heroes.Presentation
                 Flare(S, mid, Color.Lerp(glow, Color.white, tk.fiveFlareWhite), tk.fiveFlareSize, tk.fiveFlareLife, tk.fiveFlareBright);
                 Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fiveRingFrom, tk.fiveRingTo, tk.fiveRingLife, tk.fiveRingBright, false, 0, tk.artRingBright);
                 if (dress != 0) DressGroup(S, dress, mid, c, tk);
-                else Fx.Ring(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveRing2White), tk.fiveRing2From, tk.fiveRing2To, tk.fiveRing2Life, tk.fiveRing2Bright, true);
+                else Fx.ArtImpact(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveRing2White), tk.fiveRing2To * 3, tk.fiveRing2Life, tk.groupImpactBright);
                 var burst = Fx.Sparks(Color.Lerp(glow, Color.white, tk.fiveRing2White), glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
                 S.Shake(1); fx.HoldFx(tk.fiveHold); S.PostPulse(tk.fivePulse);
@@ -106,7 +107,7 @@ namespace Heroes.Presentation
                 int cc = Mathf.Min(chain, tk.chainCap);
                 // each further step glows brighter over its match (the counter grows with it, DamageNumbers.Chain)
                 Fx.Glow(FxLayer.BoardFx, mid, hot, tk.chainBloomSize + tk.chainBloomStep * (cc - 2), tk.chainBloomLife, tk.chainBloomBright + tk.chainBloomBrightStep * (cc - 2));
-                Accent(Fx.Ring(FxLayer.BoardFx, mid, hot, tk.chainRingFrom, tk.chainRingTo + tk.chainRingStep * cc, tk.chainRingLife, tk.chainRingBright + tk.chainRingHeat * heat, true, tk.chainRingDelay), tk);
+                Accent(Fx.ArtRing(FxLayer.BoardFx, mid, hot, tk.chainRingFrom, Mathf.Min(PaintRingMax, tk.chainRingTo + tk.chainRingStep * cc), tk.chainRingLife, tk.chainRingBright + tk.chainRingHeat * heat, false, tk.chainRingDelay, tk.artRingBright), tk);
                 if (alive && slot >= 0 && slot < 5)
                 {
                     Streak(S, mid, HeroesFx.Card(slot), hot, cc, heat);
@@ -200,17 +201,57 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The painted head of the orbs a dressed match sends to its hero (a water drop, a coal), or null for the plain orb.
+        /// The largest radius the painted shockwave ring is drawn at: past 250 px Fx.ArtRing falls back to the drawn white
+        /// line, which is what the board's effects should never show.
+        /// </summary>
+        internal const float PaintRingMax = 240f;
+
+        // one small painted piece per gem colour, on square cells: coal, drop, leaf, glint, dusk shard
+        static readonly string[] bits = { "ember-coal", "tide-drop", "grove-leaf", "sun-glint", "dusk-shard" };
+
+        /// <summary>The small painted piece of gem colour <paramref name="c"/> (a coal, a drop, a leaf, a glint, a shard).</summary>
+        internal static string Bit(int c) => bits[Mathf.Clamp(c, 0, 4)];
+
+        /// <summary>
+        /// The painted head of the orbs a match sends to its hero, or null for the drawn orb: the gem colour's own small piece
+        /// (<see cref="Bit"/>), or a water drop or a coal while the match feeds a live ramp.
         /// <paramref name="additive"/> says which blend the picture wants; <paramref name="trails"/> is true when its
         /// top points away from the flight (a drop's tip), so the orb turns it to trail.
         /// </summary>
         public static Sprite OrbHead(Game g, int c, int i, out bool additive, out bool trails)
         {
-            additive = false; trails = false;
             int dress = Dress(g, c);
-            if (dress == 1) { trails = true; return FxArt.Pick("tide-drop", i); }
-            if (dress == 2) { additive = true; return FxArt.Pick("ember-coal", i); }
-            return null;
+            string name = dress == 1 ? "tide-drop" : dress == 2 ? "ember-coal" : Bit(c);
+            additive = FxArt.Additive(name); trails = name == "tide-drop";
+            return FxArt.Pick(name, i);
+        }
+
+        /// <summary>
+        /// A gem's light on its way into another cell, painted: the colour's own small piece (<see cref="Bit"/>) shrinking
+        /// as it goes, with a painted streak (fx-spark) behind it. The drawn comet stands in when a picture is missing.
+        /// </summary>
+        internal static void Mote(FxStage S, FxLayer layer, Vector2 from, Vector2 to, int c, Color col, float time, float size, float delay = 0)
+        {
+            if (S == null) return;
+            var head = FxArt.Pick(Bit(c), Random.Range(0, 4)); var tail = FxArt.Pick("fx-spark", Random.Range(0, 4));
+            if (head == null || tail == null) { Fx.Bolt(layer, from, to, col, time, size, 0, null, FxShape.Star, 2f, 3, delay, true, true); return; }
+            var d = to - from; float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; bool drop = Bit(c) == "tide-drop";
+            float At(float p) => Ease.InQuad(p) * 0.6f + p * 0.4f;
+            var tl = S.Sprite(layer, tail, from, Vector2.zero, Fx.Hdr(col, 0), FxMat.Add(1.4f), time, (it, p) =>
+            {
+                float gone = d.magnitude * At(p), len = Mathf.Min(gone, size * 2.2f);
+                it.rt.anchoredPosition = from + d * At(p);
+                it.rt.sizeDelta = new Vector2(len, size * 0.5f);
+                it.img.color = Fx.Hdr(col, 0.85f);
+            }, delay, true);
+            tl.rt.pivot = new Vector2(0, 0.5f); tl.rt.localRotation = Quaternion.Euler(0, 0, ang + 180);   // the painting's fat head leads
+            var hd = S.Sprite(layer, head, from, Vector2.one * size, new Color(1, 1, 1, 0), FxArt.Additive(Bit(c)) ? FxMat.Add(1.3f) : FxMat.Alpha(1f), time, (it, p) =>
+            {
+                it.rt.anchoredPosition = from + d * At(p);
+                it.rt.sizeDelta = Vector2.one * size * Mathf.Lerp(1f, 0.6f, p);
+                it.img.color = new Color(1, 1, 1, Ease.Win(p, 0, 0.1f));
+            }, delay, true);
+            hd.rt.localRotation = Quaternion.Euler(0, 0, drop ? ang + 90 : Fx.Rand(0, 360));
         }
 
         /// <summary>
@@ -300,7 +341,7 @@ namespace Heroes.Presentation
             b.sizeMin = tk.shardSizeMin + sz; b.sizeMax = tk.shardSizeMax + sz;
             b.speedMin = tk.shardSpeedMin * sp; b.speedMax = tk.shardSpeedMax * sp;
             b.gravity = tk.shardGravity; b.lifeMin = tk.shardLifeMin; b.lifeMax = tk.shardLifeMax;
-            return b;
+            return b.Art(Bit(c), 1.1f, tk.bitScale);   // the colour's painted bits; the drawn triangles only without them
         }
 
         /// <summary>
@@ -363,8 +404,9 @@ namespace Heroes.Presentation
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 180;   // the texture's fat root leads
             float travel = Mathf.Min(tk.streakTravelMax, tk.streakTravelBase + tk.streakTravelStep * chain), len = tk.streakLenBase + tk.streakLenStep * chain;
             float thinFrom = tk.streakThinFrom, thinGain = tk.streakThinGain, bodyW = tk.streakBodyWidth, coreW = tk.streakCoreWidth;
-            var tex = FxTex.Get(FxShape.Streak);
-            for (int layer = 0; layer < 2; layer++)
+            // the painted streak in the gem colour, with no white bar down its middle
+            var tex = FxArt.Or("fx-spark", chain, FxShape.Streak, out bool painted);
+            for (int layer = 0; layer < (painted ? 1 : 2); layer++)
             {
                 bool coreLine = layer == 1;
                 var it0 = S.Sprite(FxLayer.Travel, tex, from, new Vector2(len, tk.streakWidth), Fx.Hdr(col, 0), FxMat.Add(coreLine ? tk.streakCoreBright : tk.streakBright + heat), tk.streakLife, (it, p) =>
@@ -382,7 +424,10 @@ namespace Heroes.Presentation
         {
             var tk = Tuning<BoardLookTuning>.I;
             float turn = tk.flareTurn, startScale = tk.flareFrom, grow = tk.flareGrow, bump = tk.flareBump;
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Star), at, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(intensity), life, (it, p) =>
+            // a painted burst (fx-impact, grey, takes the tint); the drawn star only without it
+            var sp = FxArt.Or("fx-impact", Random.Range(0, 4), FxShape.Star, out bool painted);
+            if (painted) { intensity = Mathf.Min(intensity, tk.flarePaintBright); size = Mathf.Min(size, tk.flarePaintMax); }
+            S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(intensity), life, (it, p) =>
             {
                 it.rt.localRotation = Quaternion.Euler(0, 0, turn * p);
                 it.rt.sizeDelta = Vector2.one * size * (startScale + grow * Ease.OutCubic(p));
@@ -435,9 +480,12 @@ namespace Heroes.Presentation
                 case 3:
                     {
                         var col = Color.Lerp(fire, Color.white, tk.b3White);
-                        Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b3GlowSize, tk.b3GlowLife, tk.b3GlowBright, 0, tk.b3GlowDelay);
+                        Fx.Glow(FxLayer.BoardFx, p, Color.Lerp(fire, Color.white, 0.3f), tk.b3GlowSize, tk.b3GlowLife, tk.b3GlowBright, 0, tk.b3GlowDelay);
                         Flare(S, p, tk.b3Flare, tk.b3FlareSize, tk.b3FlareLife, tk.b3FlareBright);
-                        Accent(Fx.Ring(FxLayer.BoardFx, p, col, tk.b3RingFrom, tk.b3RingTo, tk.b3RingLife, tk.b3RingBright), tk);
+                        // a painted fire burst over the crossing in place of the drawn white ring
+                        var boom = FxArt.Pick("ember-burst");
+                        if (boom != null) DressArt(S, boom, true, p, tk.b3Burst, 0, Fx.Rand(0, 360));
+                        Accent(Fx.ArtRing(FxLayer.BoardFx, p, tk.fire, tk.b3RingFrom, Mathf.Min(PaintRingMax, tk.b3RingTo), tk.b3RingLife, tk.b3RingBright, false, 0, tk.artRingBright), tk);
                         Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2(BoardR - BoardL + tk.b3BandExtra, tk.b3BandWidth), true, col);
                         Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b3BandWidth, BoardT - BoardB + tk.b3BandExtra), false, col);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), Color.Lerp(col, Color.white, tk.b3BeamWhite), tk.b3Beam);
@@ -449,7 +497,7 @@ namespace Heroes.Presentation
                             if (pv.x > BoardL && pv.x < BoardR) { Beam(S, pv, 90, EdgeDist(pv, 1), col, tk.b3SideBeam); Beam(S, pv, 270, EdgeDist(pv, 3), col, tk.b3SideBeam); Afterglow(S, pv, false, col); }
                         }
                         Afterglow(S, p, true, col); Afterglow(S, p, false, col);
-                        OriginShards(S, p, col, Color.white, tk.b3Shards, tk);
+                        OriginShards(S, p, col, kg, tk.b3Shards, tk);
                         S.Shake(tk.b3Shake); S.HitStop(tk.b3Stop); S.PostPulse(tk.b3Pulse);
                         Frame(fx, p, col, 1);
                         Stamp(fx, p, "Wide blast!", col);
@@ -460,7 +508,7 @@ namespace Heroes.Presentation
                         // prism: a white-rainbow burst at the prism, then a quick ray to each gem of colour k
                         // the centre glow and flare in the colour the prism eats, kept low so they do not clip to white
                         Fx.Glow(FxLayer.BoardFx, p, kg, tk.b2GlowSize, tk.b2GlowLife, tk.b2GlowBright, 0, tk.b2GlowDelay);
-                        for (int r = 0; r < 3; r++) Accent(Fx.Ring(FxLayer.BoardFx, p, Color.HSVToRGB(r / 3f, tk.b2RingSat, 1f), tk.b2RingFrom, tk.b2RingTo + tk.b2RingStep * r, tk.b2RingLife, tk.b2RingBright, true, r * tk.b2RingGap), tk);
+                        Accent(Fx.ArtRing(FxLayer.BoardFx, p, kg, tk.b2RingFrom, Mathf.Min(PaintRingMax, tk.b2RingTo), tk.b2RingLife, tk.b2RingBright, false, 0, tk.artRingBright), tk);
                         Flare(S, p, kg, tk.b2FlareSize, tk.b2FlareLife, tk.b2FlareBright);
                         for (int i = 0; i < count; i++)
                         {
@@ -472,10 +520,10 @@ namespace Heroes.Presentation
                             var hue = Color.HSVToRGB(Mathf.Repeat(i / (float)Mathf.Max(1, count) + 0.05f, 1), tk.b2RaySat, 1f);
                             var rc = Color.Lerp(hue, gc, tk.b2RayMix);
                             var body = Color.Lerp(hue, HeroesPalette.Core(gk), tk.b2RayMix);
-                            Fx.Bolt(FxLayer.Travel, p, to, rc, t, tk.b2RayWidth, 0, null, FxShape.Star, tk.b2RayBright, 5, 0, false);
-                            // the ray stays drawn from the prism to the gem for a moment once it lands, with a small ring there
+                            // the gem colour's painted bit flies out, and a painted streak stays along its path for a moment
+                            // (the pop's own painted burst marks the landing, so no ring there)
+                            Mote(S, FxLayer.Travel, p, to, gk, rc, t, tk.b2RayWidth * 2);
                             Ray(S, p, to, rc, body, t);
-                            Fx.Ring(FxLayer.BoardFx, to, rc, tk.rayRingFrom, tk.rayRingTo, tk.rayRingLife, tk.rayRingBright, true, t);
                         }
                         OriginShards(S, p, kg, HeroesPalette.Core(k), tk.prismShards, tk);
                         S.Shake(tk.b2Shake); S.HitStop(tk.b2Stop);
@@ -563,7 +611,9 @@ namespace Heroes.Presentation
         /// <summary>An impact frame for a heavy blast (HTML fxImpactFrame n 1 or 2), stroked in the blast colour.</summary>
         static void Frame(HeroesFx fx, Vector2 p, Color stroke, int frames)
         {
-            Fx.ImpactFrame(Tuning<BoardLookTuning>.I.frameDark, p, stroke, fx.Boss.View != null ? fx.Boss.View.Targets : null, frames);
+            // a light fill and no white boss cut-out: a wide blast or a board clear never hides the board or the heroes
+            var tk = Tuning<BoardLookTuning>.I;
+            Fx.ImpactFrame(tk.frameDark, p, stroke, null, frames, false, tk.frameFill);
         }
 
         /// <summary>The blast's name stamped over its origin (HTML text "Blast!", "Wide blast!", "Prism!", "Board clear!").</summary>
@@ -571,8 +621,10 @@ namespace Heroes.Presentation
         {
             if (fx.Numbers == null) return;
             var tk = Tuning<BoardLookTuning>.I; var dn = Tuning<DamageNumbersTuning>.I;
-            // white text with a wide dark edge in the blast colour, so it reads over a white beam
-            fx.Numbers.Pop(text, p + new Vector2(0, lift >= 0 ? lift : tk.stampLift), Color.white, text == "Board clear!" ? tk.stampBigSize : tk.stampSize, tk.stampLife, dn.stampRise, dn.stampPopFrom, FxLayer.Numbers, 0, Color.Lerp(edge, Color.black, tk.stampDark), tk.stampOutline);
+            // gold with a solid dark edge, as "Blast!": white on the white of the burst could not be read
+            float size = text == "Board clear!" ? tk.stampBigSize : tk.stampSize;
+            var at = p + new Vector2(0, lift >= 0 ? lift : tk.stampLift); at.y = Mathf.Min(at.y, tk.tagTopY - 20);   // on the board, off the ability names
+            EdgedLabel(fx, text, at, tk.b1LabelColour, size, tk.stampLife, dn.stampRise, dn.stampPopFrom, Color.Lerp(edge, Color.black, Mathf.Max(tk.stampDark, 0.9f)), tk.b1LabelEdgePx, tk.tagOutline);
         }
 
         /// <summary>Distance from p to the board edge in direction a*90 degrees (0 right, 1 up, 2 left, 3 down).</summary>
@@ -586,18 +638,21 @@ namespace Heroes.Presentation
             float Sweep = tk.sweep, beamLife = tk.beamLife, overshoot = tk.beamOvershoot, coreShare = tk.beamCoreShare, thin = tk.beamThin, fadeAt = tk.beamFade;
             var dir = new Vector2(Mathf.Cos(angDeg * Mathf.Deg2Rad), Mathf.Sin(angDeg * Mathf.Deg2Rad));
             float run = len / Sweep, life = run + beamLife;
-            var tex = FxTex.Get(FxShape.Streak);
-            for (int layer = 0; layer < 2; layer++)
+            // painted: one streak (fx-spark) in the blast's colour, its head at the tip; the drawn white bar and the star on
+            // its end only stand in without the picture
+            var tex = FxArt.Or("fx-spark", Mathf.RoundToInt(angDeg / 90f) & 3, FxShape.Streak, out bool painted);
+            for (int layer = 0; layer < (painted ? 1 : 2); layer++)
             {
                 bool coreLine = layer == 1;
-                var b = S.Sprite(FxLayer.BoardFx, tex, p, new Vector2(1, width), Fx.Hdr(col, 0), FxMat.Add(coreLine ? tk.beamCoreBright : tk.beamBright), life, (it, t) =>
+                var b = S.Sprite(FxLayer.BoardFx, tex, p, new Vector2(1, width), Fx.Hdr(col, 0), FxMat.Add(painted ? tk.beamPaintBright : coreLine ? tk.beamCoreBright : tk.beamBright), life, (it, t) =>
                 {
                     float g = Mathf.Clamp01(it.age / run), fade = Ease.Win(it.age, run * fadeAt, life);
                     it.rt.sizeDelta = new Vector2(Mathf.Max(1, (len + overshoot) * g), (coreLine ? width * coreShare : width) * (1 - thin * fade));
                     it.img.color = Fx.Hdr(coreLine ? Color.white : col, 1 - fade);
                 });
-                b.rt.pivot = new Vector2(0, 0.5f); b.rt.localRotation = Quaternion.Euler(0, 0, angDeg);
+                b.rt.pivot = new Vector2(painted ? 1 : 0, 0.5f); b.rt.localRotation = Quaternion.Euler(0, 0, painted ? angDeg + 180 : angDeg);
             }
+            if (painted) return;
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Star), p, Vector2.one * tk.beamStarSize, Fx.Hdr(Color.white, 0), FxMat.Add(tk.beamStarBright), run + tk.beamStarExtra, (it, t) =>
             {
                 float g = Mathf.Clamp01(it.age / run);
@@ -677,6 +732,18 @@ namespace Heroes.Presentation
             var tk = Tuning<BoardLookTuning>.I;
             var d = to - from; float len = d.magnitude; if (len < 1) return;
             float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, life = tk.rayLife, hold = tk.rayHold / Mathf.Max(0.01f, life), bodyA = tk.rayBodyAlpha;
+            var spark = FxArt.Pick("fx-spark", Random.Range(0, 4));
+            if (spark != null)
+            {
+                // one painted streak in the gem colour, its head on the gem
+                var sr = S.Sprite(FxLayer.Travel, spark, (from + to) / 2, new Vector2(len, tk.rayPaintWidth), Fx.Hdr(col, 0), FxMat.Add(tk.beamPaintBright), life, (it, p) =>
+                {
+                    float k = p < hold ? 1 : 1 - Ease.InQuad((p - hold) / (1 - hold));
+                    it.img.color = Fx.Hdr(col, k); it.rt.sizeDelta = new Vector2(len, tk.rayPaintWidth * (0.6f + 0.4f * k));
+                }, delay);
+                sr.rt.localRotation = Quaternion.Euler(0, 0, ang + 180);
+                return;
+            }
             var tex = FxTex.Get(FxShape.Dot); var coreCol = Color.Lerp(col, Color.white, tk.rayCoreWhite);
             for (int layer = 0; layer < 2; layer++)
             {
@@ -842,18 +909,45 @@ namespace Heroes.Presentation
             float travel = Mathf.Min(tk.frostTravelMax, delay), start = delay - travel;
             float arc = tk.frostArc, cFrom = tk.crystalFrom, cTo = tk.crystalTo;
             Vector2 Pos(float t) { float e = Ease.InQuad(t) * 0.6f + t * 0.4f; var q = Vector2.Lerp(from, to, e); q.y += arc * 4 * e * (1 - e); return q; }
-            // trail (Bolt eases the same way, so the crystal rides its head); its arrival is the landing
-            // the painted ice lance flies with a faint, thin trail: at full light the trail was a white rod over the board
             var ice = FxArt.Pick("rime-lance"); bool lance = ice != null;
             var body = lance ? new Vector2(tk.frostLanceLen * FxArt.Aspect("rime-lance"), tk.frostLanceLen) : tk.crystalSize;
-            Fx.Bolt(FxLayer.Travel, from, to, tint, travel, lance ? tk.frostLanceTrail : tk.frostBoltWidth, arc, () => FrostLand(S, to, tint), FxShape.Flake, lance ? tk.frostLanceTrailBright : tk.frostBoltBright, 8, start, true, true);
+            // the painted lance leaves a few frost puffs on its path: the straight trail read as a white rod over the gems.
+            // Without the picture the drawn bolt carries it. Either way the arrival is the landing
+            var puff = lance ? FxArt.Pick("fx-smoke", j) : null;
+            if (puff == null) Fx.Bolt(FxLayer.Travel, from, to, tint, travel, tk.frostBoltWidth, arc, null, FxShape.Flake, tk.frostBoltBright, 8, start, true, true);
+            else
+                for (int i = 0; i < tk.frostPuffs; i++)
+                {
+                    // the puffs sit on the last stretch of the flight, over the board only
+                    float f = Mathf.Lerp(0.45f, 0.92f, tk.frostPuffs < 2 ? 1 : i / (float)(tk.frostPuffs - 1)); var q = Pos(f);
+                    float clear = StripClear(q.y, 0, tk); if (clear < 0.05f) continue;
+                    float w = tk.frostPuffSize * (0.7f + 0.3f * f), turn = Fx.Rand(0, 360);
+                    S.Sprite(FxLayer.Travel, FxArt.Pick("fx-smoke", i), q, Vector2.one * w, Fx.Hdr(tint, 0), FxMat.Alpha(1f), tk.frostPuffLife, (it, p) =>
+                    {
+                        it.rt.sizeDelta = Vector2.one * w * (0.7f + 0.7f * Ease.OutCubic(p)); it.rt.localRotation = Quaternion.Euler(0, 0, turn + 30 * p);
+                        it.img.color = Fx.Hdr(tint, 0.5f * clear * Ease.Bump(p, 0.15f));
+                    }, start + travel * f, true);
+                }
+            S.After(delay, () => FrostLand(S, to, tint), true);
             S.Sprite(FxLayer.Travel, lance ? ice : BoardLookGems.Ice(), from, body, Color.white, FxMat.Alpha(lance ? 1f : tk.crystalBright), travel, (it, p) =>
             {
                 var at = Pos(p); var v = Pos(Mathf.Min(1, p + 0.02f)) - Pos(Mathf.Max(0, p - 0.02f));
                 it.rt.anchoredPosition = at;
+                it.img.color = new Color(1, 1, 1, StripClear(at.y, body.y * 0.35f, tk));   // gone while it crosses the names and health bars
                 if (v.sqrMagnitude > 0.01f) it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg + 90);
                 it.rt.localScale = Vector3.one * Mathf.Lerp(cFrom, cTo, p);
             }, start, true);
+        }
+
+        /// <summary>
+        /// How much of a thing flying down to the board shows at height <paramref name="y"/>: nothing while it is over the
+        /// strip of names, health and charge bars (so the numbers stay readable), all of it above and below. <paramref name="half"/>
+        /// is the part of its length that must be clear of the strip.
+        /// </summary>
+        static float StripClear(float y, float half, BoardLookTuning tk)
+        {
+            float lo = tk.stripBand.x - half * 0.3f, hi = tk.stripBand.y + half, fade = Mathf.Max(1, tk.stripBand.z);
+            return y >= hi ? Mathf.Clamp01((y - hi) / fade) : y <= lo ? Mathf.Clamp01((lo - y) / fade) : 0;
         }
 
         /// <summary>The landing: one ring that opens from the cell's rim, ice chips and glints, all gone inside 0.4 s. Nothing

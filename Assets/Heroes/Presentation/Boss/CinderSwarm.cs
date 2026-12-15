@@ -451,7 +451,7 @@ namespace Heroes.Presentation.Bosses
             var k = Tuning<CinderSwarmTuning>.I;
             if (fx == null || s < 0 || s >= 5 || k.figureScorchLife <= 0) return;
             var col = k.emberOrange; col.a = 1; float a0 = k.figureScorchAlpha, ph = Fx.Rand(0, 10);
-            fx.FigureGlow(s, col, k.figureScorchLife, p => a0 * (0.8f + 0.2f * Mathf.PerlinNoise(p * 9 + ph, 0.3f)) * Mathf.Clamp01(p * 12) * (1 - Ease.InQuad(p)), 1.05f, true, true, 1.2f, delay, true);
+            fx.FigureGlow(s, col, k.figureScorchLife, p => a0 * (0.8f + 0.2f * Mathf.PerlinNoise(p * 9 + ph, 0.3f)) * Mathf.Clamp01(p * 12) * (1 - Ease.InQuad(p)), 1.03f, true, true, 1.2f, delay, true);
         }
 
         /// <summary>The painted ember-burst (additive, white tint) opening on <paramref name="at"/>; false when the art is missing.</summary>
@@ -826,13 +826,14 @@ namespace Heroes.Presentation.Bosses
         float Sweep()
         {
             var k = Tuning<CinderSwarmTuning>.I;
-            float rear = 0.2f, land = 0.38f, enter = -150f, t0 = land - (140 - enter) / CardStep;
+            float step = RowStep, pace = 200f / step;
+            float rear = 0.2f, land = 0.38f, enter = -150f, t0 = land - (140 - enter) / pace;
             sheetW = Mathf.Max(sheetW, 0.6f); flare = Mathf.Max(flare, 0.5f);
             Key(new BossPose { dy = 28, sy = 0.05f, rot = 3 }, rear, 0.04f, 0.3f);
             // the sheet the moths spread into glows hot as the boss rears
             Fx.Glow(FxLayer.Impact, BodyToPlay(CoreAt + new Vector2(0, -k.sheetBelow)), Fx.Hdr(k.emberOrange, 0.8f), 420, rear, 1.6f, 0, 0.8f);
             // the swarm pours off toward the left edge: most moths leave, a fan of burning streams leads the band in
-            float diveT = 0.17f, diveAt = t0 - diveT;
+            float diveT = 0.17f, diveAt = Mathf.Max(0, t0 - diveT);
             S.After(diveAt, () =>
             {
                 var picks = Nearest(CoreAt + new Vector2(-200, -120), Mathf.Max(1, k.pourCount));
@@ -847,16 +848,20 @@ namespace Heroes.Presentation.Bosses
                 }
             }, true);
             // the band of moths at chest height (bandY): random rows inside bandSpread, so it has no top or bottom edge
-            Band(t0, enter, k.bandY, k.bandSpread, k.bandCount, 0.42f, k.bandMothMin, k.bandMothMax);
+            Band(t0, enter, k.bandY, k.bandSpread, k.bandCount, (1250 - enter) / pace, k.bandMothMin, k.bandMothMax, pace);
+            // the front: one tall painted crescent of flame rolls over the figures, a wider one behind them
+            var arc = FxArt.Pick("ember-arc"); var fs = k.sweepArc; float fy = HeroesFx.CardFeet(0).y + fs.y * 0.46f;
+            RowFront(arc, fs * 1.15f, 0, fs.x * 0.42f, fy + 14, new Color(1, 1, 1, 1), FxMat.Add(1.1f), land, step, true);
+            RowFront(arc, fs, 0, fs.x * 0.36f, fy, new Color(1, 1, 1, k.sweepArcAlpha), FxMat.Add(1.1f), land, step, false, 8);
             bool first = true;
             for (int s = 0; s < 5; s++)
             {
                 if (!Standing(s)) continue;
                 int c = s; bool lead = first; first = false;
-                S.After(land + 0.045f * s, () =>
+                S.After(land + step * s, () =>
                 {
                     // each hero is hit on its chest as the band's front passes it
-                    var at = HeroesFx.Card(c);
+                    var at = HeroesFx.Card(c); RowPush(c);
                     HeroGlow(at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 250, 0.18f, k.impactBright);
                     EmberBurst(at, k.burstSize * 0.7f);
                     var sp = Fx.Sparks(pal.second, pal.accent).Count(8); sp.angle = 20; sp.arc = 110; sp.speedMin = 300; sp.speedMax = 900;
@@ -985,14 +990,17 @@ namespace Heroes.Presentation.Bosses
             for (int s = 0; s < 5; s++)
             {
                 if (!Standing(s)) continue;
-                fx.FigureGlow(s, col, life, _ =>
+                // a thin rim of added light and a fainter, wider one behind it: one flat orange copy at 1.07 was a paper cut-out
+                System.Func<float, float> burn = _ =>
                 {
                     float t = HeroesFx.Now - t0;
                     float up = t < beat ? 0.5f * Ease.OutCubic(t / beat) : 0.5f + 0.5f * Ease.OutCubic((t - beat) / beat);
                     float pulse = 0.8f + 0.2f * Mathf.Sin(t * Mathf.PI * 2 * (t < beat ? 3 : 6));
                     float end = 1 - Mathf.Clamp01((t - land) / 0.15f);
                     return peak * up * pulse * end;
-                }, k.wildMarkScale, true, false, 1f, 0, true);
+                };
+                fx.FigureGlow(s, col, life, p => 0.3f * burn(p), 1 + (k.wildMarkScale - 1) * 2f, true, true, 1f, 0, true);
+                fx.FigureGlow(s, col, life, burn, k.wildMarkScale, true, true, 1.1f, 0, true);
                 var feet = HeroesFx.CardFeet(s) + new Vector2(0, 16);
                 // a pool of ember light on the ledge on each beat, where two thin drawn ellipses popped
                 for (int b = 0; b < 2; b++)
@@ -1187,12 +1195,12 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>
         /// A band of moths sheeting left to right across the hero row, its front at x = enter when it starts (after
-        /// <paramref name="delay"/>) and moving one card per 45 ms, dragging an ember glow behind the front, then thinning
+        /// <paramref name="delay"/>) and moving at <paramref name="pace"/> px a second, dragging an ember glow behind the front, then thinning
         /// out past the right edge. Its light (the underglow and each moth's glow) is drawn behind the hero figures
         /// (HeroesFx.BehindFigures), so it lights round them; in front of the figures fly only the painted moths and a hot front capped
         /// at HeroesFx.FigureCoverMax. Laid over the row, the added light turned Thorne flat gold and Mirel pale.
         /// </summary>
-        void Band(float delay, float enter, float y, float spread, int count, float life, float szMin, float szMax)
+        void Band(float delay, float enter, float y, float spread, int count, float life, float szMin, float szMax, float pace = CardStep)
         {
             var k = Tuning<CinderSwarmTuning>.I;
             count = Mathf.Max(1, count);
@@ -1226,7 +1234,7 @@ namespace Heroes.Presentation.Bosses
             float underW = k.bandUnderglowWidth, underA = k.bandUnderglowAlpha;
             g.tick = (it, p) =>
             {
-                float fx0 = enter + it.age * CardStep;
+                float fx0 = enter + it.age * pace;
                 float fade = 1 - Ease.InQuad(Mathf.Clamp01((it.age - (life - 0.15f)) / 0.15f));
                 under.rectTransform.anchoredPosition = new Vector2(fx0 - underW * 0.4f, y);
                 under.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, 0.25f), underA * fade * Mathf.Clamp01(it.age / 0.05f));

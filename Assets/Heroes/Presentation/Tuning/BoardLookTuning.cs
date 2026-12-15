@@ -77,9 +77,10 @@ namespace Heroes.Presentation
 
         [Header("Blast, shared")]
         public Color fire = new Color(1f, 0.62f, 0.3f);
-        [Tooltip("Blast names: canvas pixels above the origin, size, big size, seconds, and how dark their edge is.")] public float stampLift = 70, stampSize = 48, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.75f;
+        [Tooltip("Blast names: canvas pixels above the origin, size, big size, seconds, and how dark their edge is.")] public float stampLift = 170, stampSize = 64, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.75f;
         [Tooltip("TMP outline width of the blast names (0 to 1); 0.67 at 48 px is about a 4 px edge.")] public float stampOutline = 0.67f;
         public Color frameDark = new Color(0.16f, 0.06f, 0.03f);
+        [Tooltip("Ink fill of the flash frame of a wide blast or a board clear (0 to 1). It was the kit's 0.95, which hid the board.")] [Range(0, 1)] public float frameFill = 0.3f;
         public float prismRayDivisor = 5600f;
         public float beamLife = 0.2f, beamOvershoot = 60, beamCoreShare = 0.32f, beamThin = 0.7f, beamFade = 0.6f;
         public float beamBright = 2.4f, beamCoreBright = 3.5f, beamStarSize = 150, beamStarBright = 3.5f, beamStarExtra = 0.06f;
@@ -96,9 +97,17 @@ namespace Heroes.Presentation
         public float b1LabelEdgePx = 4;
         public int b1Shake = 2, b1Stop = 1;
 
+        [Header("Painted board bursts (judge 9, fix 8: no drawn rings, bars, dots or triangles)")]
+        [Tooltip("Brightness of the painted burst over a match of four or five.")] public float groupImpactBright = 1.2f;
+        [Tooltip("The colour's painted bits thrown from a popped gem (coal, drop, leaf, glint, shard), times the old chip size.")] public float bitScale = 1.6f;
+        [Tooltip("Painted star flare: brightness cap and largest size, canvas px.")] public float flarePaintBright = 1.4f, flarePaintMax = 820;
+        [Tooltip("Brightness of the painted streaks of a blast's arms and a prism's rays.")] public float beamPaintBright = 1.7f;
+        [Tooltip("Width of a prism ray's painted streak, canvas px.")] public float rayPaintWidth = 56;
+        [Tooltip("Painted fire burst of a wide blast: canvas px across at full size, seconds, alpha.")] public Vector3 b3Burst = new Vector3(640, 0.42f, 0.75f);
+
         [Header("Wide blast (kind 3)")]
         public float b3White = 0.2f;
-        public float b3GlowSize = 720, b3GlowLife = 0.28f, b3GlowBright = 4f, b3GlowDelay = 0.1f;
+        public float b3GlowSize = 720, b3GlowLife = 0.28f, b3GlowBright = 1.8f, b3GlowDelay = 0.1f;
         public Color b3Flare = new Color(1f, 0.9f, 0.7f);
         public float b3FlareSize = 1100, b3FlareLife = 0.34f, b3FlareBright = 3.5f;
         public float b3RingFrom = 60, b3RingTo = 560, b3RingLife = 0.42f, b3RingBright = 3f;
@@ -261,7 +270,10 @@ namespace Heroes.Presentation
         [Tooltip("Flights shorter than this land at once.")] public float frostInstant = 0.04f;
         public float frostTravelMax = 0.34f, frostArc = 110;
         public float frostBoltWidth = 44, frostBoltBright = 2.4f;
-        [Tooltip("Length of the painted ice lance that flies to a cell (rime-lance), and its trail's width and light.")] public float frostLanceLen = 250, frostLanceTrail = 22, frostLanceTrailBright = 1.1f;
+        [Tooltip("Length of the painted ice lance that flies to a cell (rime-lance), and its trail's width and light.")] public float frostLanceLen = 200, frostLanceTrail = 22, frostLanceTrailBright = 1.1f;
+        [Tooltip("Frost puffs the painted lance leaves on its path (fx-smoke in the ice tint), their size in canvas px and seconds each.")] public int frostPuffs = 4;
+        public float frostPuffSize = 84, frostPuffLife = 0.32f;
+        [Tooltip("The strip of names, health and charge bars, play px: bottom, top, and the px over which a falling lance fades out above it and back in below it.")] public Vector3 stripBand = new Vector3(1098, 1262, 60);
         public Vector2 crystalSize = new Vector2(64, 104);
         public float crystalBright = 1.25f, crystalFrom = 0.7f, crystalTo = 1.15f;
         [Tooltip("The landing ring starts at the cell's rim and opens outward, so it never crosses the gem.")] public float landRimFrom = 92, landRimTo = 130;
