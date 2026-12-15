@@ -1002,7 +1002,8 @@ namespace Heroes.Logic
                 else { for (int i = 0; i < G.Length; i++) if (G[i] == k) cells.Add(i); }
                 // A special primed on an earlier step stays primed when a blast crosses it: it was paid when it was set off.
                 hit = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();
-                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !queue.Contains(i)) queue.Add(i); }
+                // Lab 'noblastchain': a special caught in this blast is cleared like any gem and does not go off.
+                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !g.lab.noblastchain && !queue.Contains(i)) queue.Add(i); }
                 blast = E("blast").Add("at", j).Add("kind", kind).Add("k", k);
             }
             // The rest stay on the board, primed. A caught one keeps its place in extra (its cell is paid now, once).

@@ -773,6 +773,31 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(1.6 * 0.7, LinkStep(echo, 4).First(e => e.T == "match").Num("cm"), 1e-12, "Echo: links 1 to 3 still grow by 30%");
         }
 
+        // An Ember match in the top row with a blast in it (cell 1), and a second blast right under it (cell 6).
+        static System.Collections.Generic.List<GameEvent> TwoBlasts(Game g)
+        {
+            FillBoard(g, 0, 0); g.gems[0] = g.gems[1] = g.gems[2] = 0; g.sg[1] = 1; g.sg[6] = 1; g.boss.Hp = g.boss.Max = 1e7;
+            g.ev.Clear(); g.res = new Res { T = 0, Chain = 0 }; Rules.Step(g, 1 / 60.0);
+            return g.ev.ToList();
+        }
+
+        [Test]
+        public void ABlastCaughtInABlastDoesNotGoOffWithTheSwitch()
+        {
+            Assert.IsFalse(new Lab().noblastchain, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "noblastchain"));
+            // Switch off: the caught blast waits, primed, and goes off in the next step as chain link 2.
+            var off = Variant(""); var ev = TwoBlasts(off);
+            Assert.AreEqual(1, ev.Count(e => e.T == "blast")); Assert.AreEqual(1, ev.Count(e => e.T == "primed")); Assert.AreEqual(1, off.prime.Count(p => p));
+            off.ev.Clear(); for (int i = 0; i < 60 && !off.ev.Any(e => e.T == "blast"); i++) Rules.Step(off, 1 / 60.0);
+            Assert.IsTrue(off.ev.Any(e => e.T == "blast"), "the second blast goes off"); Assert.AreEqual(2, off.res.Chain, "as a later link of the chain");
+            // Switch on: one blast, nothing primed, and the caught blast is gone, paid as a gem the first one took.
+            var on = Variant("noblastchain"); ev = TwoBlasts(on);
+            Assert.AreEqual(1, ev.Count(e => e.T == "blast")); Assert.AreEqual(0, ev.Count(e => e.T == "primed")); Assert.AreEqual(0, on.prime.Count(p => p));
+            CollectionAssert.Contains(ev.First(e => e.T == "blast").Ints("cells"), 6); Assert.AreEqual(0, on.sg.Count(k => k != 0), "no special left on the board");
+            // A blast that is matched still goes off.
+            Assert.AreEqual(1, ev.First(e => e.T == "blast").Int("at"));
+        }
+
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
             Assert.AreEqual(string.Join(",", want), string.Join(",", got));
     }
