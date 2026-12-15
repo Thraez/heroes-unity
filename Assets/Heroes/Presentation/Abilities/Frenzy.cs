@@ -89,6 +89,8 @@ namespace Heroes.Presentation.Abilities
     public sealed class Frenzy : AbilityFx
     {
         public override string Kind => "frenzy";
+        /// <summary>The ribbons and their flare start at the wrist in the band.</summary>
+        public override bool LeavesFromRow => false;
 
         public override void Tick(CineShot s)
         {

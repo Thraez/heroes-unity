@@ -37,7 +37,7 @@ namespace Heroes.Presentation.Abilities
                 it.rt.anchoredPosition = s.Prop("mirror");
                 it.rt.localRotation = Quaternion.Euler(0, 0, calm ? 0 : s.t * 60f);
                 it.rt.sizeDelta = Vector2.one * Mathf.Lerp(calm ? u.mirrorFlare.y : u.mirrorFlare.x, u.mirrorFlare.y, k);
-                it.img.color = new Color(1, 1, 1, k * (1 - s.Win(0.64f, 0.72f)));
+                it.img.color = new Color(1, 1, 1, k * (1 - s.Win(0.6f, 0.64f)));
             }, 0, true));
         }
 

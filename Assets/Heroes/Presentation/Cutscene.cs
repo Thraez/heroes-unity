@@ -24,6 +24,9 @@ namespace Heroes.Presentation
         public abstract string Kind { get; }
         /// <summary>False to skip the shared portrait band (kinds whose wind-up happens on the board).</summary>
         public virtual bool ShowsBand => true;
+        /// <summary>True: the attack leaves the caster's own figure in the row, with a painted flare there (<see cref="CineShot.Launch"/>).
+        /// False for a storyboard that ties its effect to the prop in the band and carries it on itself (Wren's thread, Sola's ribbons).</summary>
+        public virtual bool LeavesFromRow => true;
         /// <summary>Called once on the <c>cine</c> event, after the shared layers are built.</summary>
         public virtual void Begin(CineShot s) { }
         /// <summary>Called every frame while the shot runs. Use <see cref="CineShot.At"/> for one-off beats.</summary>
@@ -126,11 +129,33 @@ namespace Heroes.Presentation
         /// <summary>A point given as shares of the picture (x from the left, y from the top) in charImg's local pixels.</summary>
         public static Vector2 OnPicture(Vector2 share) { var size = Tuning<CutsceneTuning>.I.charSize; return new Vector2((share.x - 0.5f) * size.x, (0.5f - share.y) * size.y); }
 
-        Vector2? launch;
-        /// <summary>The prop the attack starts at: the first one, or the hero's launchInBand when there is no break-out to show it.</summary>
+        Vector2? launch, bandLaunch;
+        /// <summary>The storyboard's <see cref="AbilityFx.LeavesFromRow"/>.</summary>
+        public bool fromRow = true;
+        /// <summary>The prop in the band the power is let go at: the first one, or the hero's launchInBand when there is no break-out to show it.</summary>
         public string LaunchProp => look != null && (Fast || Calm) ? look.launchInBand : null;
-        /// <summary>That prop, where it was the first time this was asked (ask at the release, 0.58 or later): start the attack here, so every part of it keeps one start point.</summary>
-        public Vector2 Launch { get { if (launch == null) launch = Prop(LaunchProp); return launch.Value; } }
+        /// <summary>That prop in the band, where it was the first time this was asked (ask at the release). Only for what ends in the band, as Vessa's swing does.</summary>
+        public Vector2 BandLaunch { get { if (bandLaunch == null) bandLaunch = Prop(LaunchProp); return bandLaunch.Value; } }
+        /// <summary>
+        /// Where the attack starts, frozen the first time it is asked (ask at the release, so every part keeps one start point):
+        /// the prop of the caster's own figure in the hero row, which is lit and flares as the band shuts. The flight then has
+        /// its caster behind it in every frame; the big figure in the band is gone a moment after the release.
+        /// </summary>
+        public Vector2 Launch { get { if (!fromRow) return BandLaunch; if (launch == null) launch = RowPoint(); return launch.Value; } }
+
+        /// <summary>The start point on the caster's figure in the row (HeroBandTuning.rowProps), play px, clear of the ledge and of the screen's sides.</summary>
+        public Vector2 RowPoint()
+        {
+            var k = Tuning<HeroBandTuning>.I; var img = fx.HeroFigure(slot); Vector2 at = HeroesFx.CardHead(slot);
+            // a Lab preview plays a stand-in on this slot, so ask for the hero who really stands there
+            var who = G != null && slot < G.team.Length ? G.team[slot] : hero;
+            if (img != null && k.RowProp(HeroArtLibrary.Slug(who.Name), out var share))
+            {
+                var r = img.rectTransform.rect;
+                at = ToPlay(img.rectTransform, new Vector2(r.xMin + share.x * r.width, r.yMax - share.y * r.height));
+            }
+            return new Vector2(Mathf.Clamp(at.x, k.rowFromSide, HeroesFx.W - k.rowFromSide), Mathf.Max(at.y, HeroesFx.CardFeet(slot).y + k.rowAboveLedge));
+        }
 
         /// <summary>A copy of the recipe with the settings applied: fewer particles with Fast effects or Reduced motion, and at half speed and with no streaks under Reduced motion.</summary>
         public FxBurst Ruled(FxBurst b)
@@ -445,11 +470,12 @@ namespace Heroes.Presentation
                 art = HeroArtLibrary.HeroArt(h.Name),
             };
             shot.full = hold != null && hold.full && (id == int.MinValue ? hold.preview : !hold.preview && hold.k != null && hold.k.Id == id);
-            ability = Make(shot.kind); heroBand = null;
+            ability = Make(shot.kind); heroBand = null; shot.fromRow = ability.LeavesFromRow;
             awaitingHit = false;
             try
             {
                 BuildShared(shot, ability.ShowsBand);
+                BuildHandOver(shot);
                 if (shot.band != null) { heroBand = HeroBand.Make(HeroArtLibrary.Slug(shot.hero.Name)); heroBand.Begin(shot); }
                 ability.Begin(shot);
                 HeroesAudio.Cast(h.C, HeroesAudio.PanFor(slot / 4f));   // the cut-in starts
@@ -580,6 +606,7 @@ namespace Heroes.Presentation
             try
             {
                 TickShared(shot);
+                TickHandOver(shot);
                 // a fault in a hero's own band costs the band its particles, not the whole cutscene
                 if (heroBand != null) try { heroBand.Tick(shot); } catch (Exception e) { Debug.LogException(e); heroBand = null; }
                 ability.Tick(shot);
@@ -724,12 +751,12 @@ namespace Heroes.Presentation
             s.Own(S.Group(FxLayer.CineMid, Vector2.zero, 9f, (it, p) =>
             {
                 if (rt == null) return;
-                // slide in with a little overshoot, drift, then wipe shut 0.6..0.7 (Reduced motion fades it in and out instead)
+                // slide in with a little overshoot, drift, then wipe shut as the attack leaves (Reduced motion fades it in and out instead)
                 float shown = s.Win(slideFrom, slideTo), kk = calm ? 1 : Ease.OutBack(shown, k.slideBack);
                 float drift = calm ? 0 : s.t * k.drift;
                 float x = Mathf.LerpUnclamped(BandCentre.x + dir * k.slideDist, BandCentre.x, kk) - dir * drift;
                 rt.anchoredPosition = new Vector2(x, BandCentre.y);
-                float shut = Ease.InCubic(s.Win(0.6f, 0.7f));
+                float shut = Ease.InCubic(s.Win(hk.bandShut.x, hk.bandShut.y));
                 if (calm) { fade.alpha = Mathf.Max(0.002f, shown * (1 - shut)); shut = 0; }
                 rt.sizeDelta = new Vector2(BandW, BandH * (1 - shut));
                 float off = (x - BandCentre.x);
@@ -761,9 +788,9 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The break-out: as the band wipes shut, a copy of the figure with no mask shows over it, grows about the prop and
-        /// fades, while the attack leaves from that same point. It copies the figure's pose, so <see cref="CineShot.Prop"/>
-        /// is right for both. Full effects only.
+        /// The break-out: as the band wipes shut, a copy of the figure with no mask shows over it, grows a little about the prop,
+        /// then drops onto the hero's own figure in the row, face to face, shrinking and fading, so the eye lands on the figure
+        /// the attack leaves from (<see cref="BuildHandOver"/>). Full effects only.
         /// </summary>
         void BuildBreakout(CineShot s, Sprite body)
         {
@@ -780,10 +807,73 @@ namespace Heroes.Presentation
                 float grow = Mathf.Lerp(1, k.breakoutGrow, Ease.OutCubic(s.Win(w.x, w.w)));
                 Vector2 pin = s.Prop(), centre = s.ToPlay(s.charImg, Vector2.zero);
                 var rt = copy.rectTransform;
-                rt.anchoredPosition = pin + (centre - pin) * grow;
-                rt.localRotation = s.charImg.localRotation; rt.localScale = s.charImg.localScale * grow;
+                Vector2 at = pin + (centre - pin) * grow; float size = s.charImg.localScale.x * grow; var turn = s.charImg.localRotation;
+                var row = fx.HeroFigure(s.slot); float drop = Ease.InOutSine(s.Win(k.breakoutDrop.x, k.breakoutDrop.y));
+                if (row != null && drop > 0)
+                {
+                    float small = row.rectTransform.rect.height / rt.rect.height * (s.look.fadeBottom > 0 ? 1 : k.breakoutWhole);
+                    size = Mathf.Lerp(size, small, drop); turn = Quaternion.Slerp(turn, Quaternion.identity, drop);
+                    at = Vector2.Lerp(at, HeroesFx.CardHead(s.slot) - CineShot.OnPicture(s.look.face) * small, drop);
+                }
+                rt.anchoredPosition = at; rt.localRotation = turn; rt.localScale = Vector3.one * size;
                 copy.time = s.figure.time; copy.color = new Color(1, 1, 1, s.Win(w.x, w.y) * (1 - s.Win(w.z, w.w)));
                 copy.SetVerticesDirty();
+            }, 0, true));
+        }
+
+        /// <summary>
+        /// The hand-over, the same for every hero: as the band shuts, the caster's own figure in the row stands lit over the dim
+        /// with a soft light in its colour behind it, throws itself a little toward the boss, and a painted flare of its element
+        /// opens on the point the attack leaves (<see cref="CineShot.Launch"/>). The lit figure is a copy that follows the real
+        /// one, cut off where the ledge hides it, and it is gone before the hit. Reduced motion: it fades in and out, nothing moves.
+        /// </summary>
+        void BuildHandOver(CineShot s)
+        {
+            var k = Tuning<HeroBandTuning>.I; var u = k.rowLit; LivingFigure copy = null; Image light = null;
+            s.Own(S.Group(FxLayer.CineFront, Vector2.zero, 9f, (it, p) =>
+            {
+                if (s.t < u.x) return;
+                var fig = fx.HeroFigure(s.slot);
+                if (s.t >= u.w || fig == null || s.impacted) { it.age = it.life; return; }
+                if (copy == null)
+                {
+                    var glow = FxArt.Pick("fx-glow");
+                    light = new GameObject("Light", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).GetComponent<Image>();
+                    light.rectTransform.SetParent(it.rt, false); light.rectTransform.sizeDelta = Vector2.one * k.rowGlowSize;
+                    light.sprite = glow != null ? glow : FxTex.Get(FxShape.Glow); light.material = FxMat.Add(1.2f); light.raycastTarget = false;
+                    copy = new GameObject("Caster", typeof(RectTransform), typeof(CanvasRenderer), typeof(LivingFigure)).GetComponent<LivingFigure>();
+                    copy.rectTransform.SetParent(it.rt, false); copy.raycastTarget = false; copy.fadeBottom = 0.06f;
+                    it.rt.SetAsFirstSibling();   // under the break-out and the name
+                }
+                RectTransform from = fig.rectTransform, rt = copy.rectTransform; var r = from.rect;
+                rt.pivot = from.pivot; rt.sizeDelta = r.size; rt.anchoredPosition = s.ToPlay(from, Vector2.zero);
+                rt.rotation = from.rotation; Vector3 a = from.lossyScale, b = it.rt.lossyScale;
+                rt.localScale = new Vector3(a.x / Mathf.Max(1e-5f, b.x), a.y / Mathf.Max(1e-5f, b.y), 1);
+                float foot = s.ToPlay(from, new Vector2(0, r.yMin)).y, head = s.ToPlay(from, new Vector2(0, r.yMax)).y;
+                copy.cutBottom = Mathf.Clamp(Ease.Win(HeroesFx.CardFeet(s.slot).y, foot, head), 0, 0.9f);
+                copy.sprite = fig.sprite;
+                float on = s.Win(u.x, u.y) * (1 - s.Win(u.z, u.w));
+                copy.color = new Color(1, 1, 1, k.rowLitAlpha * on); copy.SetAllDirty();
+                light.rectTransform.anchoredPosition = HeroesFx.Card(s.slot); light.color = Fx.Hdr(s.core, k.rowGlowAlpha * on);
+            }, 0, true));
+        }
+
+        /// <summary>The beats of the hand-over: the figure's throw and the flare on its prop, just before the attack leaves.</summary>
+        void TickHandOver(CineShot s)
+        {
+            var k = Tuning<HeroBandTuning>.I;
+            if (s.impacted || !s.At(k.rowFlareTime.x, "row.flare")) return;
+            var at = s.RowPoint();
+            fx.Nudge(s.slot, (s.Boss - at).normalized * k.rowLean, k.rowLeanTime);
+            if (!s.fromRow) return;   // the effect itself joins the figure
+            var f = k.rowFlare[Mathf.Clamp(s.c, 0, k.rowFlare.Length - 1)]; var sp = FxArt.Pick(f.art, f.cell); if (sp == null) return;
+            bool calm = s.Calm;
+            s.Own(S.Sprite(FxLayer.Impact, sp, at, new Vector2(f.width, f.width / Mathf.Max(0.05f, FxArt.Aspect(f.art))), new Color(1, 1, 1, 0), FxArt.Additive(f.art) ? FxMat.Add(1.2f) : FxMat.Alpha(), 9f, (it, p) =>
+            {
+                float q = s.Win(k.rowFlareTime.x, k.rowFlareTime.y);
+                it.rt.anchoredPosition = s.RowPoint();
+                it.rt.localScale = Vector3.one * (calm ? 1 : 0.4f + 0.6f * Ease.OutCubic(q * 1.6f));
+                it.img.color = new Color(1, 1, 1, q >= 1 ? 0 : Ease.Win(q, 0, 0.15f) * (1 - Ease.InQuad(Ease.Win(q, 0.4f, 1))));
             }, 0, true));
         }
 

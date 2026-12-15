@@ -6,8 +6,8 @@ using Shot = Heroes.Presentation.BandShotTuning.Shot;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// Shared by the twelve heroes whose storyboards have no plates of their own. One painted piece leaves the prop in the
-    /// hero's picture (<see cref="CineShot.Launch"/>) at 0.62, flies a bowed path with the element's particles left behind
+    /// Shared by the twelve heroes whose storyboards have no plates of their own. One painted piece leaves the prop of
+    /// the caster's own figure in the row (<see cref="CineShot.Launch"/>) at 0.62, flies a bowed path with the element's particles left behind
     /// it, and reaches its target at 0.90, where <see cref="Mark"/> leaves one painted contact mark. Every step is placed
     /// from the story clock, so it is the same with full and Fast effects. Reduced motion shows the path as a line that
     /// brightens and the mark fading in; nothing flies. Numbers: BandShotTuning.
@@ -43,7 +43,7 @@ namespace Heroes.Presentation.Abilities
             return b;
         }
 
-        /// <summary>Throws <paramref name="k"/> from the prop to the boss. Call at the release.</summary>
+        /// <summary>Throws <paramref name="k"/> from the caster in the row to the boss. Call at the release.</summary>
         public static void ToBoss(CineShot s, Shot k) => Throw(s, k, s.Launch, s.Boss, Release, Hit);
 
         /// <summary>Throws a piece from one point to another between two story times, with its wake. The piece is gone at the hit.</summary>
@@ -171,7 +171,7 @@ namespace Heroes.Presentation.Abilities
             return s.Own(s.S.Sprite(FxLayer.CineFront, sp, s.Prop(prop), Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(1.2f), 9f, (it, p) =>
             {
                 it.rt.anchoredPosition = s.Prop(prop);
-                it.img.color = Fx.Hdr(col, peak * Ease.OutCubic(s.Win(0.28f, 0.56f)) * (1 - s.Win(0.6f, 0.66f)));
+                it.img.color = Fx.Hdr(col, peak * Ease.OutCubic(s.Win(0.28f, 0.56f)) * (1 - s.Win(0.58f, 0.63f)));
             }, 0, true));
         }
     }
@@ -233,7 +233,7 @@ namespace Heroes.Presentation.Abilities
                 it.rt.anchoredPosition = (a + b) / 2 + Vector2.Perpendicular(d.normalized) * shiver;
                 it.rt.sizeDelta = new Vector2(d.magnitude, u.stringWidth);
                 it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-                it.img.color = Fx.Hdr(u.sap, u.stringAlpha * s.Win(0.26f, 0.5f) * (1 - s.Win(0.63f, 0.7f)));
+                it.img.color = Fx.Hdr(u.sap, u.stringAlpha * s.Win(0.26f, 0.5f) * (1 - s.Win(0.6f, 0.64f)));
             }, 0, true));
             BandShot.PropLight(s, "bud", u.sap, u.sapSize);
         }

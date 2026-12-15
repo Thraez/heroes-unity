@@ -72,9 +72,7 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(0.62f, "release"))
             {
-                var src = s.Launch;   // the bud at the top of the bow in his picture
-                s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), src, Vector2.one * u.srcGlowSize, Fx.Hdr(Leaf, u.srcGlowAlpha), FxMat.Alpha(), 0.2f, (it, p) =>
-                    it.img.color = Fx.Hdr(Leaf, u.srcGlowAlpha * (1 - Ease.InQuad(p))));
+                var src = s.Launch;   // the bud at the top of his bow, on his figure in the row
                 var snap = new FxBurst { count = u.snapCount, lifeMin = u.snapLifeMin, lifeMax = u.snapLifeMax, speedMin = u.snapSpeedMin, speedMax = u.snapSpeedMax, sizeMin = u.snapSizeMin, sizeMax = u.snapSizeMax, angle = 90, arc = u.snapArc, gravity = u.snapGravity, shape = FxShape.Leaf, spin = u.snapSpin, additive = false, intensity = 1f, shrink = false }.Cols(u.petalColour, u.vineLight);
                 snap.end = new Color(u.vineLight.r, u.vineLight.g, u.vineLight.b, 0);
                 Fx.Emit(FxLayer.Impact, src, s.Ruled(snap.Art("grove-leaf", 1f, 1.4f)));

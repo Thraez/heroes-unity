@@ -26,7 +26,7 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(0.62f, "release"))
             {
-                // the water leaves the shell at the top of the staff in his picture
+                // the water leaves the shell at the top of the staff his figure in the row holds
                 BandShot.ToBoss(s, Tuning<BandShotTuning>.I.pell);
                 s.S.Shake(1, Vector2.up);
             }

@@ -52,10 +52,6 @@ namespace Heroes.Presentation
         public float dustIntensity = 1f;
 
         [Header("Fling")]
-        public float throwGlowSize = 260;
-        public float throwGlowLife = 0.16f;
-        public float throwGlowIntensity = 1f;
-        [Range(0, 1)] public float throwGlowAlpha = 0.6f;
         [Tooltip("Sideways bow of the flight path, canvas pixels.")] public float arc = 140;
         [Tooltip("Spin in degrees per second.")] public float spin = 720f;
         [Tooltip("Colour of the light trail behind the flying crescent (additive, so keep it at brightness 1).")] public Color trailColour = new Color(0.69f, 0.486f, 1f);

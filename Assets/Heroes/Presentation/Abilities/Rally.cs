@@ -8,7 +8,7 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// rally (Moss Tender, Rally). Everything before the hit runs on the cutscene timeline, so it is the same picture in
-    /// the fast and the full cutscene. There is one watering can: the one in her picture.
+    /// the fast and the full cutscene. There is one watering can: the one she holds.
     /// Pour (0.62 to 0.89): from its spout painted drops run on true parabolas to every other standing hero, three each
     /// 0.05 s apart, and land on the charge bar in a small crown of water. A bud leaves with them for the boss.
     /// Impact (0.9): a light Grove hit (one painted mark, S2, H1) with leaves. Each other hero gets a "+N", a flower opening
@@ -38,7 +38,7 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
-        /// <summary>The pour, from the spout of the can in her picture: drops to every other hero and a bud of water and leaf to the boss.</summary>
+        /// <summary>The pour, from the spout of the can her figure in the row holds: drops to every other hero and a bud of water and leaf to the boss.</summary>
         void Pour(CineShot s, RallyTuning u)
         {
             var from = s.Launch;

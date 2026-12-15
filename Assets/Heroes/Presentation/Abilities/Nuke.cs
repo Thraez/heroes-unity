@@ -6,8 +6,8 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// nuke (Vessa Coalheart, Kiln Burst), as laid out in Build plan A of docs/vfx-ideas-1.md. One line of fire from her
-    /// tongs to the boss: the kiln on her shoulder fills with coals (<see cref="VessaBand"/>), she swings and an arc of fire
-    /// is flung up off the tongs (up to 0.62), the bolt leaves the end of it, above the names of the row, and flies with coals
+    /// tongs to her figure in the row to the boss: the kiln on her shoulder fills with coals (<see cref="VessaBand"/>), she swings and an arc of fire
+    /// is flung up off the tongs (up to 0.62), the bolt leaves her own figure in the row, which flares as the band shuts, and flies with coals
     /// dropping behind it, and strikes the boss at 0.9 with one hooked contact mark. The boss is pushed the way the bolt
     /// flew, heavy coals drop and fine sparks hang, then smoke rolls up. One bolt, one number.
     /// Pictures at the hit (NukeSig): her painted fireburst plate, the fire explosion, flame tongues along the flight, one
@@ -37,7 +37,7 @@ namespace Heroes.Presentation.Abilities
                     it.rt.anchoredPosition = s.ToPlay(host, u.lantern);
                     float grow = Ease.OutCubic(s.Win(0.12f, 0.58f));
                     float throb = calm ? 1 : 1 + u.throbDepth * Mathf.Sin(s.t * u.throbSpeed) * grow;
-                    float fade = 1 - s.Win(0.6f, 0.68f);
+                    float fade = 1 - s.Win(0.58f, 0.63f);
                     it.rt.sizeDelta = Vector2.one * (u.coreSizeMin + u.coreSizeGain * (calm ? 1 : grow)) * throb;
                     it.img.color = Fx.Hdr(Color.Lerp(u.heat, u.whiteHot, grow), fade * Mathf.Min(1, grow * u.coreAlphaRamp));
                 }, 0, true));
@@ -61,10 +61,9 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(Release, "release"))
             {
-                // the swing is over: freeze the point it ended at, and everything from here on starts there
-                from = NukeSig.Start(s, u); var to = s.Boss; bend = NukeSig.Bend(from, to, u); released = true;
+                // the swing in the band is over; the bolt leaves her own figure in the row, which flares as the band shuts
+                from = s.Launch; var to = s.Boss; bend = NukeSig.Bend(from, to, u); released = true;
                 if (s.Calm) { s.Own(NukeSig.FireLine(s, from, bend, to, Release, Hit, u)); return; }
-                Fx.Glow(FxLayer.Impact, from, u.fireCoreColour, u.launchGlowSize, 0.2f, u.launchGlowIntensity);
                 bolt = s.Own(NukeSig.Bolt(s, from, bend, to, Release, Hit, u));
                 var coal = new FxBurst
                 {
@@ -82,7 +81,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<NukeTuning>.I;
             if (bolt != null && bolt.Alive) Object.Destroy(bolt.go);
             var at = s.Boss;
-            if (!released) { from = NukeSig.Start(s, u); bend = NukeSig.Bend(from, at, u); }
+            if (!released) { from = s.Launch; bend = NukeSig.Bend(from, at, u); }
             // the way the bolt was flying as it arrived, not the straight line from where it left
             var dir = at - bend; dir = dir.sqrMagnitude < 1 ? Vector2.up : dir.normalized;
             var targets = s.BossTargets;
@@ -171,7 +170,7 @@ namespace Heroes.Presentation.Abilities
 
     /// <summary>
     /// Vessa in the cutscene band: the shared coal drift, dark smoke along the bottom of the band, and coals pulled into
-    /// the kiln on her shoulder. Her attack starts at the tongs in <see cref="Nuke"/>, so the shared hand-off to her figure
+    /// the kiln on her shoulder. Her swing starts at the tongs in <see cref="Nuke"/>, so the shared hand-off to her figure
     /// in the row is off for that kind. The lean and the swing are the shared motion with her numbers (HeroBandTuning).
     /// </summary>
     public sealed class VessaBand : HeroBand

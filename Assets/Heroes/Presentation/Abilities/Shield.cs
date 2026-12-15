@@ -86,7 +86,7 @@ namespace Heroes.Presentation.Abilities
                     it.rt.anchoredPosition = s.Prop(prop);
                     float grow = Ease.OutCubic(s.Win(0.1f + delay, 0.5f));
                     float throb = s.Calm ? 1 : 1 + 0.1f * Mathf.Sin(s.t * 22f + delay * 10) * grow;
-                    float fade = 1 - s.Win(0.6f, 0.68f);
+                    float fade = 1 - s.Win(0.58f, 0.63f);
                     it.rt.sizeDelta = Vector2.one * (s.Calm ? 40 + size : 40 + size * grow) * throb;
                     it.img.color = Fx.Hdr(Color.Lerp(moss, sap, grow * 0.6f), fade * grow);
                 }, 0, true));
@@ -142,15 +142,6 @@ namespace Heroes.Presentation.Abilities
             }
             if (s.At(k.afterAt, "after"))
                 foreach (int i in warded) if (KindsBKit.Standing(g, i)) ShieldSig.AfterFrame(i, k);
-        }
-
-        /// <summary>A point of the figure, kept inside the band when no break-out shows what hangs under its lower edge.</summary>
-        static Vector2 InBand(CineShot s, Vector2 p)
-        {
-            if (s.full && !s.Calm) return p;
-            var c = Tuning<CutsceneTuning>.I; float rot = c.bandRot * Mathf.Deg2Rad;
-            float edge = c.bandCentre.y + (p.x - c.bandCentre.x) * Mathf.Tan(rot) - c.bandH * 0.5f / Mathf.Cos(rot);
-            return new Vector2(p.x, Mathf.Max(p.y, edge + 24));
         }
 
         /// <summary>The blow reaches the ledge: two puffs of dust at his feet in the row and bark that jumps from both.</summary>
@@ -267,12 +258,12 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// The bark slab Thorne throws at the boss: cut from the top arc of his painted ring (or a jagged bark chunk), it
-        /// leaves his fist (CineShot.Launch) on <c>slabFrom</c>, spins at <c>slabSpin</c> degrees a second with one trail of
+        /// leaves the fist his figure in the row holds up (CineShot.Launch) on <c>slabFrom</c>, spins at <c>slabSpin</c> degrees a second with one trail of
         /// leaves behind it, and lands on the impact.
         /// </summary>
         void BuildSlab(CineShot s, ShieldTuning k)
         {
-            var p0 = InBand(s, s.Launch); p0.y = Mathf.Max(p0.y, HeroesFx.CardFeet(s.slot).y + k.slabAboveLedge);
+            var p0 = s.Launch; p0.y = Mathf.Max(p0.y, HeroesFx.CardFeet(s.slot).y + k.slabAboveLedge);
             float side = p0.x < s.Boss.x ? -1 : 1;
             float t0 = k.slabFrom, t1 = k.lockAt;
             slabAt = p0;

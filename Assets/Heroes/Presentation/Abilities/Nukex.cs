@@ -104,7 +104,7 @@ namespace Heroes.Presentation.Abilities
                     float q = Ease.InOutSine(s.Win(0.26f, 0.56f)), ang = a0 + s.t * 360f * k.swirlTurns, r = Mathf.Lerp(k.swirlRadius.x, k.swirlRadius.y, q);
                     it.rt.anchoredPosition = s.Prop("blade") + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad) * 0.7f) * r;
                     it.rt.localRotation = Quaternion.Euler(0, 0, ang + 180);   // the point of a drop trails behind it
-                    it.img.color = new Color(1, 1, 1, s.Win(0.24f, 0.34f) * (1 - s.Win(0.6f, 0.64f)));
+                    it.img.color = new Color(1, 1, 1, s.Win(0.24f, 0.34f) * (1 - s.Win(0.57f, 0.61f)));
                 }, 0, true));
             }
         }

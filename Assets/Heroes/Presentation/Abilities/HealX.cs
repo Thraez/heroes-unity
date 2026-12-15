@@ -29,7 +29,7 @@ namespace Heroes.Presentation.Abilities
     /// Wind-up: every Tide gem on the board lifts a glassy teardrop that bobs and swells under a deep-sea vignette, and
     /// drops swirl into the conch in the band (<see cref="MirelBand"/>). She blows (0.5): a fan of foam leaves the conch and
     /// a painted wave crosses the band as it shuts.
-    /// Release (0.62): the water blade (the painted tide-crescent) leaves the conch (CineShot.Launch) for the boss with one
+    /// Release (0.62): the water blade (the painted tide-crescent) leaves the conch of her figure in the row (CineShot.Launch) for the boss with one
     /// trail of drops behind it. Nothing else flies until it has hit.
     /// Impact (0.9): a light Tide hit (IF 1, S2, H1): the blade goes on through the boss, one contact arc, heavy drops, foam.
     /// Result: each droplet streams in an arc to a hero (0.9 to 0.99), then a wave rolls behind the figures along the row, left to right (the bottom of the hero's -fx plate over a
@@ -224,8 +224,8 @@ namespace Heroes.Presentation.Abilities
             }, 0, true));
         }
 
-        /// <summary>The water blade: leaves the conch at bladeFrom and reaches the boss on the hit, one trail of drops behind it.
-        /// Built at the release, when the conch is where the attack starts.</summary>
+        /// <summary>The water blade: leaves the conch of her figure in the row at bladeFrom and reaches the boss on the hit, one trail of drops behind it.
+        /// Built at the release.</summary>
         void BuildCrescent(CineShot s, HealXTuning k)
         {
             var c0 = s.Launch;

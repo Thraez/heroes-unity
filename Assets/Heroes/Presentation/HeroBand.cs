@@ -156,6 +156,8 @@ namespace Heroes.Presentation
         [NonSerialized] public float sway, time, fadeBottom;
         /// <summary>Share of the width that fades out at each side, for a plate whose paint runs to its edge.</summary>
         [NonSerialized] public float fadeSides;
+        /// <summary>Share of the height at the bottom that is not drawn at all (the part of a figure in the row the ledge hides); fadeBottom starts above it.</summary>
+        [NonSerialized] public float cutBottom;
         public override Texture mainTexture => sprite != null ? sprite.texture : s_WhiteTexture;
 
         /// <summary>0..1 how much a point sways: 0 in the middle, at the feet and near a pin, 1 at the far edges.</summary>
@@ -179,14 +181,14 @@ namespace Heroes.Presentation
             for (int y = 0; y <= Rows; y++)
                 for (int x = 0; x <= Cols; x++)
                 {
-                    float fx = (float)x / Cols, fy = (float)y / Rows;
+                    float fx = (float)x / Cols, fy = Mathf.Lerp(cutBottom, 1, (float)y / Rows);
                     var pos = new Vector2(Mathf.Lerp(r.xMin, r.xMax, fx), Mathf.Lerp(r.yMin, r.yMax, fy));
                     if (sway > 0)
                     {
                         float a = sway * Weight(new Vector2(fx, 1 - fy), pins), ph = time + fy * 3.5f + fx * 1.2f;
                         pos += new Vector2(Mathf.Sin(ph), 0.4f * Mathf.Cos(ph * 0.8f)) * a;
                     }
-                    Color c = color; if (fadeBottom > 0) c.a *= Mathf.Clamp01(fy / fadeBottom);
+                    Color c = color; if (fadeBottom > 0) c.a *= Mathf.Clamp01((fy - cutBottom) / fadeBottom);
                     if (fadeSides > 0) c.a *= Mathf.SmoothStep(0, 1, Mathf.Min(fx, 1 - fx) / fadeSides);
                     vh.AddVert(pos, c, new Vector4(Mathf.Lerp(o.x, o.z, fx), Mathf.Lerp(o.y, o.w, fy), 0, 0));
                 }

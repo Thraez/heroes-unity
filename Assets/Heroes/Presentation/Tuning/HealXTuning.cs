@@ -128,7 +128,7 @@ namespace Heroes.Presentation
         [Tooltip("The painted wave that crosses the band as it shuts: width and height, canvas pixels.")] public Vector2 bandWave = new Vector2(1240, 620);
         [Tooltip("Story times it enters on the left and has left on the right.")] public Vector2 bandWaveAt = new Vector2(0.56f, 0.72f);
         [Range(0, 1)] public float bandWaveAlpha = 0.95f;
-        [Tooltip("Story time the water blade leaves the conch (0.58 or later, when the break-out shows the conch). It lands on the hit at 0.9.")] public float bladeFrom = 0.62f;
+        [Tooltip("Story time the water blade leaves the conch of her figure in the row (0.6 or later, when the figure is lit). It lands on the hit at 0.9.")] public float bladeFrom = 0.62f;
         [Tooltip("Drops left in the air behind the blade, a second.")] public HeroBandTuning.Motes bladeTrail = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.1f, perSecond = 50, atStart = 3, size = new Vector2(24, 52), life = new Vector2(0.28f, 0.5f), speed = new Vector2(30, 120), angle = -90, arc = 200, spin = 0, wobble = 0, upright = true };
         [Tooltip("Reduced motion: thickness of the line from the conch to the boss.")] public float calmLine = 46;
 

@@ -6,7 +6,7 @@ namespace Heroes.Presentation
     /// <summary>
     /// What the twelve heroes without a storyboard of their own plate throw, and the mark it leaves (Abilities/BandShot.cs):
     /// Brann, Dawn, Garro, Ione, Lio, Moss, Orrin, Oska, Pell, Pyra, Quill and Vey. Every piece is painted art from
-    /// Resources/VFX; it leaves the prop in the hero's own picture at story time 0.62 and lands at 0.90.
+    /// Resources/VFX; it leaves the prop of the hero's own figure in the row at story time 0.62 and lands at 0.90.
     /// </summary>
     public sealed class BandShotTuning : TuningAsset
     {
