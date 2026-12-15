@@ -140,7 +140,7 @@ namespace Heroes.Presentation
         [Tooltip("Largest band moth, canvas pixels.")] public float bandMothMax = 100;
         [Tooltip("Width of the ember glow the band drags behind its front, canvas pixels.")] public float bandUnderglowWidth = 620;
         [Tooltip("Height of that glow, canvas pixels.")] public float bandUnderglowHeight = 180;
-        [Tooltip("Brightness of that glow.")] [Range(0, 1)] public float bandUnderglowAlpha = 0.6f;
+        [Tooltip("Brightness of that glow. It lies on the chests, so keep it low (0.25) or the struck heroes wash to flat gold.")] [Range(0, 1)] public float bandUnderglowAlpha = 0.25f;
         [Tooltip("Width of the hot front, canvas pixels.")] public float bandFrontWidth = 300;
         [Tooltip("Moth shapes that scatter off each card as the band passes.")] public int sweepMothBits = 5;
         [Tooltip("Seconds the burn glow stays on each swept card.")] public float sweepScorchLife = 0.55f;

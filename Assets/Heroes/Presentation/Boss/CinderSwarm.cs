@@ -1159,7 +1159,8 @@ namespace Heroes.Presentation.Bosses
             var k = Tuning<CinderSwarmTuning>.I;
             count = Mathf.Max(1, count);
             var g = S.Group(FxLayer.Travel, Vector2.zero, life, null, delay, true);
-            var under = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(2.2f), new Vector2(k.bandUnderglowWidth, k.bandUnderglowHeight), Fx.Hdr(pal.accent, 0));
+            // strength 1, not 2.2: the shader multiplies colour by strength and alpha, so 2.2 x 0.6 blew the chests to flat gold
+            var under = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(1f), new Vector2(k.bandUnderglowWidth, k.bandUnderglowHeight), Fx.Hdr(pal.accent, 0));
             bool art = MothArt; float artK = art ? MothSpan * k.paintedMothScale : 1f;
             var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = art ? FxMat.Alpha() : MothMat(k);
             float flapMin = Mathf.Clamp01(k.flapMin);
@@ -1177,7 +1178,7 @@ namespace Heroes.Presentation.Bosses
                 lits[i] = Img(g.rt, mothSp, litMat, Vector2.one * sz[i] / MothSpan, Fx.Hdr(k.mothGlow, 0));
             }
             // the hot front: ember orange and capped, so it never blows out to a white blob over the names and hp bars
-            var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(k.impactBright), new Vector2(k.bandFrontWidth, spread * 2.6f), Fx.Hdr(k.emberOrange, 0));
+            var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(Mathf.Min(k.impactBright, 1.2f)), new Vector2(k.bandFrontWidth, spread * 2.6f), Fx.Hdr(k.emberOrange, 0));
             float frontA = k.impactAlphaCap, glowA = k.mothGlowAlpha;
             float underW = k.bandUnderglowWidth, underA = k.bandUnderglowAlpha;
             g.tick = (it, p) =>
