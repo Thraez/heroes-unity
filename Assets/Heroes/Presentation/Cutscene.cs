@@ -622,8 +622,12 @@ namespace Heroes.Presentation
                 }, 0, true));
             }
 
-            // speed lines toward the band, in element colour
-            if (!s.Calm) s.Own(Fx.SpeedLines(FxLayer.CineBack, BandCentre, s.core, k.speedLines, s.Real(0.05f, 0.6f), k.speedRadiusIn, k.speedRadiusOut, k.speedWidth, s.Real(0, 0.05f)));
+            // speed lines along the band's slant, in element colour; after the eyes close-up, which has its own
+            if (!s.Calm && band)
+            {
+                float from = CutinBeat.BandStart(s);
+                s.Own(Fx.BandLines(FxLayer.CineBack, BandCentre, k.bandRot, k.bandH * 0.5f, k.bandLineReach, Fx.Hdr(s.core, k.bandLineAlpha), k.bandLines, s.Real(from, 0.6f), k.bandLineLength, k.bandLineThick, k.bandLineSlide, k.bandLineBright, s.Real(0, from)));
+            }
 
             if (band) { BuildBand(s); CutinBeat.Build(s); }
             BuildNameCard(s);

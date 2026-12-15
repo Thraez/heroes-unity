@@ -22,11 +22,14 @@ namespace Heroes.Presentation
         [Tooltip("Height of the top letterbox bar, canvas pixels. 0 on the hero stage, so the boss plate stays in view through the shot.")] public float letterTopH = 0;
         [Tooltip("Height the bottom bar eases down to for kinds whose result lands on the cards.")] public float letterBottomCards = 120;
 
-        [Header("Speed lines")]
-        public int speedLines = 22;
-        [Tooltip("Inner radius, canvas pixels.")] public float speedRadiusIn = 420;
-        [Tooltip("Outer radius, canvas pixels.")] public float speedRadiusOut = 1500;
-        [Tooltip("Line width.")] public float speedWidth = 2.2f;
+        [Header("Speed lines: a few thin strokes along the band's slant, above and below it (the eyes close-up uses them too)")]
+        [Tooltip("How many in all, half above and half below.")] public int bandLines = 6;
+        [Tooltip("Shortest and longest, canvas pixels.")] public Vector2 bandLineLength = new Vector2(420, 860);
+        [Tooltip("Thickness of the soft stroke, canvas pixels; the part that shows is about a third of it.")] public float bandLineThick = 16;
+        [Tooltip("How far past the edge of the band they lie, nearest and furthest, canvas pixels.")] public Vector2 bandLineReach = new Vector2(36, 260);
+        [Tooltip("How far they slide along the slant while they show, canvas pixels.")] public float bandLineSlide = 260;
+        [Range(0, 1)] public float bandLineAlpha = 0.5f;
+        public float bandLineBright = 1.6f;
 
         [Header("Portrait band")]
         public float bandW = 1700;

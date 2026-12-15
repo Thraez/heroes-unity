@@ -91,8 +91,9 @@ namespace Heroes.Presentation
             // black dim behind it
             s.Own(S.Sprite(FxLayer.CineBack, null, S.size / 2, S.size * u.dimScale, new Color(0, 0, 0, 0), null, s.Real(0, u.life), (it, p) =>
                 it.img.color = new Color(0, 0, 0, u.dimAlpha * Ein(s.t) * (1 - Eout(s.t))), 0, true));
-            // thin focus lines on the eyes, pulsing with the beat
-            if (!calm) s.Own(Fx.SpeedLines(FxLayer.CineBack, centre, Fx.Hdr(look.hot, u.linesAlpha), u.lines, s.Real(In, Out), u.linesRadiusIn, u.linesRadiusOut, u.linesWidth));
+            // the same few lines along the slant as the hero band has, in the element's own colour
+            var ck = Tuning<CutsceneTuning>.I;
+            if (!calm) s.Own(Fx.BandLines(FxLayer.CineBack, centre, Angle, bh * 0.5f, ck.bandLineReach, Fx.Hdr(s.core, u.linesAlpha), u.lines, s.Real(In, Out), ck.bandLineLength, ck.bandLineThick, ck.bandLineSlide, ck.bandLineBright));
 
             var root = s.Own(S.Group(FxLayer.CineMid, centre, s.Real(0, u.life), null, 0, true));
             root.rt.localRotation = Quaternion.Euler(0, 0, Angle);

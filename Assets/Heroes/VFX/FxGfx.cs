@@ -123,6 +123,43 @@ namespace Heroes.VFX
         }
 
         /// <summary>
+        /// Speed lines that belong to a slanted band: a few thin strokes, pointed at both ends, all lying along
+        /// <paramref name="angle"/> degrees, half of them above the band and half below it. They slide along the slant (below
+        /// the other way) and fade in and out. <paramref name="inner"/> is the distance from the band's middle to its edge, and
+        /// <paramref name="reach"/> how far past that edge they lie, nearest and furthest. Real time.
+        /// </summary>
+        public static FxItem BandLines(FxLayer layer, Vector2 centre, float angle, float inner, Vector2 reach, Color col, int n, float life, Vector2 len, float thick, float slide, float intensity, float delay = 0)
+        {
+            if (S == null || n <= 0) return null;
+            var g = S.Group(layer, centre, life, null, delay, true);
+            g.rt.localRotation = Quaternion.Euler(0, 0, angle);
+            var lines = new List<(RectTransform rt, Image img, Vector2 at, float a)>();
+            int rows = (n + 1) / 2; float span = S.size.x * 0.9f;
+            for (int i = 0; i < n; i++)
+            {
+                int row = i / 2; float side = (i & 1) == 0 ? 1 : -1;
+                var go = new GameObject("line", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false);
+                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Glow); img.material = FxMat.Add(intensity); img.raycastTarget = false; img.color = Hdr(col, 0);
+                rt.sizeDelta = new Vector2(Rand(len.x, len.y), thick * Rand(0.7f, 1.2f));
+                // one line to each slice of the width and of the depth, so they never bunch up
+                float x = -span * 0.5f + span * (((row * 2 + (side > 0 ? 0 : 1)) % rows) + Rand(0.2f, 0.8f)) / rows;
+                float y = side * (inner + Mathf.Lerp(reach.x, reach.y, (row + Rand(0.1f, 0.9f)) / rows));
+                lines.Add((rt, img, new Vector2(x, y), Rand(0.6f, 1f)));
+            }
+            g.tick = (it, p) =>
+            {
+                float a = Mathf.Min(1, p / 0.15f) * Mathf.Min(1, (1 - p) / 0.35f);
+                foreach (var L in lines)
+                {
+                    L.rt.anchoredPosition = L.at + new Vector2(Mathf.Sign(L.at.y) * slide * (p - 0.5f), 0);
+                    L.img.color = Hdr(col, col.a * L.a * a);
+                }
+            };
+            return g;
+        }
+
+        /// <summary>
         /// A glowing projectile from a to b (play px) over <paramref name="time"/>, with a fading-copy trail and an
         /// optional arc height. Calls <paramref name="arrive"/> on contact.
         /// </summary>
@@ -197,7 +234,7 @@ namespace Heroes.VFX
         /// brush-stroke wedges from the contact point. <paramref name="frames"/> at 60 fps; <paramref name="inverse"/> adds
         /// one white frame with dark silhouettes for finishers. The wedges are short, as the HTML's (a cell or so); <paramref name="kit"/> gives the longer cutscene wedges. Counts against the flash cap; falls back to a local glow.
         /// </summary>
-        public static void ImpactFrame(Color fill, Vector2 contact, Color stroke, RectTransform[] targets, int frames = 2, bool inverse = false, float fillAlpha = 0.95f, bool kit = false)
+        public static void ImpactFrame(Color fill, Vector2 contact, Color stroke, RectTransform[] targets, int frames = 2, bool inverse = false, float fillAlpha = 0.95f, bool kit = false, bool silhouette = true)
         {
             if (S == null) return;
             // reduced motion: no full-screen frame, only a soft local flash at the contact point, not counted against the cap
@@ -216,7 +253,7 @@ namespace Heroes.VFX
             var brt = (RectTransform)bg.transform; brt.SetParent(g.rt, false); brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one; brt.offsetMin = new Vector2(-300, -300); brt.offsetMax = new Vector2(300, 300);
             var bimg = bg.GetComponent<Image>(); bimg.color = Hdr(fill, fillAlpha); bimg.raycastTarget = false;
             var silRoot = new GameObject("if_sil", typeof(RectTransform)).transform; silRoot.SetParent(g.rt, false);
-            if (targets != null) foreach (var t in targets) Silhouette(t, FxLayer.Screen, Color.white, silRoot, 2.5f);
+            if (targets != null && silhouette) foreach (var t in targets) Silhouette(t, FxLayer.Screen, Color.white, silRoot, 2.5f);
             int n = 10 + rng.Next(7);
             var strokes = new List<Image>();
             for (int i = 0; i < n; i++)
