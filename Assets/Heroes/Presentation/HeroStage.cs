@@ -677,7 +677,8 @@ namespace Heroes.Presentation
             v.shieldGlow.color = Heroes.VFX.Fx.Hdr(k.shieldColour, shield > 0 ? k.shieldGlow * (0.85f + 0.15f * Mathf.Sin(hudClock * 3f)) : 0f);
 
             // rings at the feet and bubbles over the head
-            bool canAim = !g.over && sh.bossDef == g.boss.D && (Director.Cine == null || !Director.Cine.Active);
+            // no next-attack bubble while an attack is still in the air: "Strike in 2" during the strike read as a second one
+            bool canAim = !g.over && sh.bossDef == g.boss.D && (Director.Cine == null || !Director.Cine.Active) && BossStage.InFlightKind == null;
             string strike = canAim ? StrikeText(i) : null;
             v.targetRing.gameObject.SetActive(strike != null);
             if (strike != null) { var tc = k.targetColour; tc.a = 0.75f + 0.25f * Mathf.Sin(hudClock * 6f); v.targetRing.color = tc; }
