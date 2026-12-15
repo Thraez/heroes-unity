@@ -730,7 +730,7 @@ namespace Heroes.Presentation
             }
             else hh.hpFill.color = h.Max > 0 && sh.hp[i] / h.Max < k.hpLowShare ? k.hpLowColour : k.hpGoodColour;
             // charge bar: full when queued or held, in the hero colour (part 9: no longer white, so READY and the shine read on it)
-            bool held = g.lab.tapfire && !down && h.Charge >= h.Need;
+            bool held = g.lab.tapfire && !down && !hush && h.Charge >= h.Need;   // a silenced hero cannot fire (Rules.CanFire), so no TAP ring
             bool full = h.Queued || held;
             hh.chFill.color = col;
             if (full) v.chBar.Set(1);

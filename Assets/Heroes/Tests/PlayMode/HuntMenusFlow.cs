@@ -1,0 +1,90 @@
+using System.Collections;
+using Heroes.Logic;
+using Heroes.Presentation;
+using Heroes.Presentation.Audio;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>Bug hunt 15 Dec, menus and game flow. Pass or fail, no shots.</summary>
+    [Category("Hunt")]
+    public class HuntMenusFlow
+    {
+        static IEnumerator OpenApp(System.Action<HeroesApp> got)
+        {
+            SettingsStore.ClearSavedPlayerSettings();
+            yield return FxCapture.Load();
+            HeroesApp app = null;
+            for (int i = 0; i < 60 && app == null; i++) { app = Object.FindFirstObjectByType<HeroesApp>(); yield return null; }
+            Assert.IsNotNull(app, "HeroesApp missing from Main scene");
+            app.Init();
+            yield return FxCapture.Frames(3);
+            got(app);
+        }
+
+        // Pause, Change team, Back to the fight: the menu loop must not play on over the fight.
+        [UnityTest]
+        public IEnumerator BackToTheFightBringsTheFightMusicBack()
+        {
+            HeroesApp app = null; yield return OpenApp(a => app = a);
+            app.StartFightNow(); yield return FxCapture.Frames(5);
+            if (HeroesAudio.WantedMusic != MusicId.Fight) Assert.Inconclusive("no audio device here, so the wanted loop is not recorded");
+            app.OpenPause(); app.OpenTeamPick(); yield return FxCapture.Frames(2);
+            Assert.AreEqual(MusicId.Menu, HeroesAudio.WantedMusic);
+            app.BackToFight(); yield return FxCapture.Frames(2);
+            Assert.AreEqual(MusicId.Fight, HeroesAudio.WantedMusic);
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
+        // A Lab preview from boss select starts a stand-in fight. Closing the Lab must not leave it looking like a real fight.
+        [UnityTest]
+        public IEnumerator ClosedStandInIsNotARealFight()
+        {
+            HeroesApp app = null; yield return OpenApp(a => app = a);
+            app.StartFightNow(); yield return FxCapture.Frames(5);
+            app.Host.Game.over = true; yield return FxCapture.Frames(3);   // an earlier real fight, finished
+            Assert.IsFalse(app.MidFight);
+            Assert.IsTrue(app.RunPreview(h => true));
+            yield return FxCapture.Frames(5);
+            Assert.IsTrue(app.Host.StandIn);
+            app.CloseLab(); yield return FxCapture.Frames(2);
+            Assert.IsFalse(app.Host.StandIn);
+            Assert.IsFalse(app.MidFight, "the stand-in fight is taken for a real one (Restart, Back to the fight, pause button)");
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
+        // A hero that cannot fire must not show the TAP ring.
+        [UnityTest]
+        public IEnumerator SilencedHeroShowsNoTapRing()
+        {
+            yield return FxCapture.Load(7, 0, "tapfire");
+            var hg = FxCapture.Game; var g = hg.Game;
+            while (!Rules.CanSwap(g)) yield return null;
+            var h = g.team[0]; h.Charge = h.Need;
+            yield return FxCapture.Frames(3);
+            Assert.IsTrue(hg.HeroRect(0).Find("TapRing").gameObject.activeSelf, "setup: a ready hero with tap to fire shows the ring");
+            h.Hush = 2; yield return FxCapture.Frames(3);
+            Assert.IsFalse(hg.HeroRect(0).Find("TapRing").gameObject.activeSelf);
+            Assert.IsFalse(hg.HeroRect(0).Find("Tap").gameObject.activeSelf);
+        }
+
+        // A restart in the middle of a boss attack must not hold the first move of the new fight behind the old attack's input gate.
+        [UnityTest]
+        public IEnumerator RestartClearsTheBossHitGate()
+        {
+            SettingsStore.ClearSavedPlayerSettings();
+            SettingsStore.I.SetBool(HeroesSettings.Gate, true);
+            yield return FxCapture.Load(7, 0, "");
+            var hg = FxCapture.Game; var g = hg.Game;
+            g.ev.Add(new GameEvent("bossatk").Add("kind", "strike").Add("sweep", false).Add("target", 0));
+            yield return FxCapture.Frames(2);
+            Assert.IsTrue(hg.InputHeld, "setup: the boss attack holds input");
+            var o = new GameOptions { Seed = 9, Team = TeamPick.Picks(1, 1, 1, 1, 1), Mode = "moves", Lab = new Lab(), Contracts = new string[0], Boss = 0, Level = 1, Rank = 0 };
+            hg.StartWith(o);
+            Assert.IsFalse(hg.InputHeld, "the new fight starts behind the old attack's gate");
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+    }
+}
