@@ -29,7 +29,7 @@ namespace Heroes.Presentation
         readonly Image[] starFull = new Image[3], rayA = new Image[3], rayB = new Image[3], glow = new Image[3];
         readonly RectTransform[] starHollow = new RectTransform[3];
         UiTicker ticker; float t; int starsWon; double scoreTarget;
-        Image[] embers; Color emberA, emberB; int chainTarget; bool chainRecord; RectTransform laurel;
+        Image[] embers; Color emberA, emberB; int chainTarget; bool chainRecord; RectTransform laurel, scoreLaurel;
 
         public ResultsScreen(HeroesApp app) : base(app) { }
 
@@ -52,6 +52,16 @@ namespace Heroes.Presentation
             score = UiParts.Text(scoreRow, "", Tuning<UiKitTuning>.I.scoreFont, k.white, true, TextAlignmentOptions.Center, true);
             var notes = Hugging(scoreRow, "Notes", 16); scoreNotes = notes.gameObject.AddComponent<CanvasGroup>();
             scoreBest = UiParts.GoldPill(notes);
+            // a new best score wears the painted laurel beside its pill, stamped in as the count lands
+            var crown = UiArt.Get("ui-record-laurel");
+            if (crown != null)
+            {
+                // a place of its own in the row (a contract note may follow), lower than the picture so the row stays as tall as it was
+                float cw = k.resScoreLaurel; scoreLaurel = UiKit.Rect(notes, "ScoreLaurel"); UiKit.Le(scoreLaurel.gameObject, minW: cw, minH: 40, prefW: cw, prefH: 40, flexW: 0, flexH: 0);
+                var ci = UiKit.Img(scoreLaurel, "Laurel", Color.white, crown); ci.type = Image.Type.Simple; ci.preserveAspect = true; var cl = ci.rectTransform; cl.anchorMin = cl.anchorMax = cl.pivot = new Vector2(0.5f, 0.5f); cl.anchoredPosition = Vector2.zero; cl.sizeDelta = new Vector2(cw, cw);
+                var cs = UiKit.Img(scoreLaurel, "Star", k.gold, UiKit.Star(false)); cs.type = Image.Type.Simple; var cr = cs.rectTransform;
+                cr.anchorMin = cr.anchorMax = cr.pivot = new Vector2(0.5f, 0.5f); cr.anchoredPosition = new Vector2(0, cw * 0.04f); cr.sizeDelta = new Vector2(cw * 0.42f, cw * 0.42f);
+            }
             contractNote = UiParts.Text(notes, "", k.bodyFont, k.ink2, oneLine: true);
 
             ruleRow = UiParts.RowBox(Card, "StarRules", 30, TextAnchor.MiddleCenter);
@@ -187,7 +197,7 @@ namespace Heroes.Presentation
             starRow.gameObject.SetActive(g.won); scoreRow.gameObject.SetActive(g.won); ruleRow.gameObject.SetActive(g.won);
             UiKit.Le(stage.gameObject, minH: height, prefH: height, flexW: 1, flexH: 0); stage.gameObject.SetActive(g.won || pictured);
             string note = FightText.ContractNote(g);
-            scoreBest.SetActive(u.NewScore); contractNote.text = note; contractNote.gameObject.SetActive(note.Length > 0);
+            scoreBest.SetActive(u.NewScore); if (scoreLaurel != null) scoreLaurel.gameObject.SetActive(u.NewScore); contractNote.text = note; contractNote.gameObject.SetActive(note.Length > 0);
             scoreNotes.gameObject.SetActive(u.NewScore || note.Length > 0);
             Met(0, g.won); Met(1, g.made <= g.par); Met(2, !g.fell); parRule.text = g.par + " moves or fewer";
 
@@ -319,6 +329,11 @@ namespace Heroes.Presentation
             float pq = (t - k.countDelay - k.countTime) / Mathf.Max(0.01f, k.scorePunchTime);
             float punch = !reduced && pq > 0 && pq < 1 ? 1f + k.scorePunch * Mathf.Sin(Mathf.PI * pq) : 1f;
             score.rectTransform.localScale = new Vector3(punch, punch, 1);
+            if (scoreLaurel != null)
+            {
+                float lq = reduced ? 1 : Mathf.Clamp01((t - k.countDelay - k.countTime) / Mathf.Max(0.01f, K.resStampTime)), ls = Mathf.Lerp(K.resStampFrom, 1f, Ease.OutBack(lq));
+                scoreLaurel.localScale = new Vector3(ls, ls, 1);
+            }
             ApplyChain(reduced); ApplyEmbers(reduced);
         }
 

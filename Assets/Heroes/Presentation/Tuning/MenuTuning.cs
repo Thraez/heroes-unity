@@ -169,6 +169,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the longest chain takes to count up, after the score has landed.")] public float resChainTime = 0.4f;
         [Tooltip("The record stamp: seconds it takes to land, the scale it lands from, its size in canvas px.")] public float resStampTime = 0.28f;
         public float resStampFrom = 1.8f, resLaurelSize = 54;
+        [Tooltip("Size of the painted laurel beside the New best pill of the score.")] public float resScoreLaurel = 104;
         [Tooltip("Embers in the boss's colour behind the stars of a win (UI pictures). 0 for none.")] public int resEmbers = 12;
         [Tooltip("The last ember starts this many seconds in, and each one drifts for this long.")] public Vector2 resEmberTime = new Vector2(1.1f, 1.8f);
         [Tooltip("Smallest and largest ember, canvas px.")] public Vector2 resEmberSize = new Vector2(16, 34);
