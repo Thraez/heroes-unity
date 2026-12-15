@@ -876,7 +876,9 @@ namespace Heroes.Presentation
         {
             var k = Tuning<HeroStageTuning>.I;
             int s = AbilitySlot();
-            bool on = s >= 0 && s < g.team.Length && !g.over;
+            // the owner found the always-on bar unnecessary (15 Dec): it shows only for a few seconds after a tap on a hero
+            bool picked = abPick >= 0 && abPick < N && hudClock - abPickAt < 6f;
+            bool on = picked && s >= 0 && s < g.team.Length && !g.over;
             abBar.gameObject.SetActive(on);
             if (!on) return;
             var h = g.team[s]; Color col = cols[h.C];
