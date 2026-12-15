@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using Heroes.Logic;
 
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// The short Settings panel: only the entries marked favourite (or in the Settings group), as big switches, then the buttons
-    /// "Lab and advanced" and "Reset to defaults". Never more than MaxRows rows. Everything else lives in the LabPanel.
+    /// The short Settings panel: only the entries marked favourite (or in the Settings group), each a switch with one
+    /// line of help, then a row to the Lab, "Reset to defaults" as quiet text, and Close. Never more than MaxRows rows. Everything else lives in the LabPanel.
     /// </summary>
     public sealed class SettingsPanel : MenuScreen
     {
@@ -25,12 +26,14 @@ namespace Heroes.Presentation
 
         public override void Build(RectTransform frame)
         {
-            MakeModal(frame, "SettingsPanel", "Settings", false);
+            MakePanel(frame, "SettingsPanel", "Settings", "The switches that change the fight most.");
             rows = new SettingRowSet(app);
             foreach (var info in Entries(Store.Defaults)) rows.Add(Card, info);
-            UiKit.Button(Card, "Lab and advanced", T, false, () => app.OpenLab());
-            UiKit.Button(Card, "Reset to defaults", T, false, () => { Store.ResetToDefaults(); app.RefreshAll(); });
-            UiKit.Button(Card, "Close", T, true, () => app.CloseSettings());
+            UiParts.LinkRow(Card, "Lab and advanced", "Every other switch, sound and test tools", UiIcon.Flask, () => app.OpenLab());
+            var foot = UiParts.RowBox(Card, "Foot");
+            UiParts.Button(foot, "Reset to defaults", UiStyle.Quiet, () => { Store.ResetToDefaults(); app.RefreshAll(); });
+            var close = UiParts.Button(foot, "Close", UiStyle.Primary, () => app.CloseSettings());
+            close.rt.GetComponent<LayoutElement>().flexibleWidth = Tuning<MenuTuning>.I.settingsCloseShare;
         }
 
         protected override void OnShow() { rows.Refresh(); }
