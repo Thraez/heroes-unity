@@ -19,7 +19,7 @@ namespace Heroes.Presentation.Abilities
     {
         static FxStage S => FxStage.I;
 
-        /// <summary>Point of the flight at progress p (0 the tongs, 1 the boss): one bend, speeding up as it goes.</summary>
+        /// <summary>Point of the flight at progress p (0 her figure in the row, 1 the boss): one bend, speeding up as it goes.</summary>
         public static Vector2 Flight(Vector2 from, Vector2 bend, Vector2 to, float p) => SiphonSig.Bez(from, bend, to, Ease.InQuad(p) * 0.6f + p * 0.4f);
 
         /// <summary>A slight bow of the flight, on toward the side the swing was going. Never lower than where it starts.</summary>
@@ -30,13 +30,13 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>Where the swing starts: the tongs, or her hands when no break-out shows the tongs under the band.</summary>
-        static Vector2 SwingFrom(CineShot s) => s.t < 0.62f ? s.Prop(s.LaunchProp) : s.Launch;   // Launch freezes on the first read, so not before the release
+        static Vector2 SwingFrom(CineShot s) => s.t < 0.62f ? s.Prop(s.LaunchProp) : s.BandLaunch;   // it freezes on the first read, so not before the release
 
         /// <summary>
-        /// Where the swing ends and the bolt starts: over her hands, a little toward the boss, and always above the ledge the
-        /// row stands on, so the bolt never crosses the names and hp bars. Read once at the release; everything starts there.
+        /// Where the swing in the band ends: over her hands, a little toward the boss. The bolt does not start here but at her
+        /// figure in the row (CineShot.Launch).
         /// </summary>
-        public static Vector2 Start(CineShot s, NukeTuning u)
+        static Vector2 SwingTo(CineShot s, NukeTuning u)
         {
             var hands = s.Prop("hands");
             return new Vector2(Mathf.Lerp(hands.x, s.Boss.x, u.startToBoss), Mathf.Max(hands.y + u.swingRise, HeroesFx.CardFeet(s.slot).y + u.startAboveLedge));
@@ -98,11 +98,11 @@ namespace Heroes.Presentation.Abilities
             return len;
         }
 
-        /// <summary>The fire flung up off the tongs at progress k: from them to the point the bolt starts at, bowing out to the right
+        /// <summary>The fire flung up off the tongs at progress k: from them to over her hands, bowing out to the right
         /// of its way, as the painted arc does.</summary>
         static Vector2 SwingAt(CineShot s, NukeTuning u, float k)
         {
-            Vector2 a = SwingFrom(s), b = Start(s, u), d = b - a;
+            Vector2 a = SwingFrom(s), b = SwingTo(s, u), d = b - a;
             return SiphonSig.Bez(a, (a + b) / 2 + new Vector2(d.y, -d.x) * u.swingBow, b, k);
         }
 
@@ -112,7 +112,7 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// The fire of the swing, on the front cutscene layer over the break-out: the painted ember-arc (a crescent, thick at
-        /// the lower left, with a hooked tip at its upper right) grows out from the tongs to where the bolt starts, and
+        /// the lower left, with a hooked tip at its upper right) grows out from the tongs to over her hands, and
         /// fades once the bolt has left. Without the file it is a drawn strip along the same arc.
         /// </summary>
         public static FxItem Swing(CineShot s, NukeTuning u)

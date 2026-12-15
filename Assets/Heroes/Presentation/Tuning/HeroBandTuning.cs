@@ -58,6 +58,15 @@ namespace Heroes.Presentation
             [Tooltip("Keep the picture standing up (drops).")] public bool upright;
         }
 
+        /// <summary>A painted piece that opens once.</summary>
+        [Serializable]
+        public sealed class Flare
+        {
+            [Tooltip("Painted piece in Resources/VFX.")] public string art = "fx-glow";
+            [Tooltip("Cell of a sheet.")] public int cell;
+            [Tooltip("Width as it is painted, canvas pixels.")] public float width = 240;
+        }
+
         static Prop P(string name, float x, float y) => new Prop { name = name, at = new Vector2(x, y) };
         static Look L(string slug, float x, float y, float scale, float faceX, float faceY, params Prop[] props) =>
             new Look { slug = slug, pos = new Vector2(x, y), scale = scale, face = new Vector2(faceX, faceY), props = props };
@@ -68,7 +77,7 @@ namespace Heroes.Presentation
         {
             // the five with their own band art (points read off the char picture)
             With(L("vessa-coalheart", 120, -190, 0.8f, 0.53f, 0.18f, P("tongs", 0.53f, 0.965f), P("kiln", 0.25f, 0.235f), P("hands", 0.56f, 0.55f)),
-                l => { l.fadeBottom = 0; l.leanForward = 7; l.lunge = new Vector2(0, 120); l.fxAlpha = 0.35f; l.fxBehind = true; l.trailProp = "kiln"; l.launchInBand = "hands"; l.breakout = new Vector4(0.58f, 0.6f, 0.69f, 0.76f); }),
+                l => { l.fadeBottom = 0; l.leanForward = 7; l.lunge = new Vector2(0, 120); l.fxAlpha = 0.35f; l.fxBehind = true; l.trailProp = "kiln"; l.launchInBand = "hands"; }),
             With(L("mirel-tidecall", 90, -240, 0.95f, 0.38f, 0.17f, P("conch", 0.7f, 0.17f), P("lips", 0.465f, 0.2f)),
                 l => { l.sway = 18; l.swaySpeed = 2.4f; l.leanForward = 5; l.crouch = -20; }),
             With(L("thorne-mossback", 80, -65, 0.8f, 0.58f, 0.26f, P("fist-left", 0.22f, 0.73f), P("fist-right", 0.84f, 0.73f), P("acorn", 0.577f, 0.443f), P("rune-left", 0.215f, 0.405f), P("rune-right", 0.912f, 0.4f)),
@@ -99,8 +108,37 @@ namespace Heroes.Presentation
         public float splashY = 0;
 
         [Header("Break-out (full effects only)")]
-        [Tooltip("Story seconds: the copy of the figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.58f, 0.6f, 0.63f, 0.7f);
-        [Tooltip("Size it grows to, about the prop.")] public float breakoutGrow = 1.12f;
+        [Tooltip("Story seconds: the copy of the figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.56f, 0.58f, 0.615f, 0.665f);
+        [Tooltip("The same for Wren and Sola, whose thread and ribbons start in the band: the figure stays while they leave, and does not drop into the row.")] public Vector4 breakoutOwn = new Vector4(0.58f, 0.6f, 0.63f, 0.7f);
+        [Tooltip("Size it grows to, about the prop, before it drops into the row.")] public float breakoutGrow = 1.06f;
+        [Tooltip("Story seconds it shrinks down onto the hero's own figure in the row.")] public Vector2 breakoutDrop = new Vector2(0.595f, 0.665f);
+        [Tooltip("The row shows heroes from the hips up: how much bigger than the row figure a picture drawn to the feet ends (fadeBottom 0).")] public float breakoutWhole = 1.6f;
+
+        [Header("Hand-over: the attack leaves the hero's own figure in the row")]
+        [Tooltip("Story seconds the band wipes shut between. It has to be nearly gone at the release (0.62), since it covers the row.")] public Vector2 bandShut = new Vector2(0.57f, 0.63f);
+        [Tooltip("The same for Wren and Sola, who let go from the band itself.")] public Vector2 bandShutOwn = new Vector2(0.6f, 0.7f);
+        [Tooltip("Where each hero's attack starts on its figure in the row: share of the -figure picture, x from the left, y from the top. The name is the hero's slug. A hero not listed starts at its head.")] public Prop[] rowProps =
+        {
+            P("pyra-flint", 0.34f, 0.71f), P("vessa-coalheart", 0.195f, 0.385f), P("brann-ashward", 0.86f, 0.18f),
+            P("pell-shoreling", 0.16f, 0.15f), P("mirel-tidecall", 0.86f, 0.12f), P("oska-deepfang", 0.9f, 0.27f),
+            P("moss-tender", 0.87f, 0.345f), P("thorne-mossback", 0.31f, 0.13f), P("lio-briarshot", 0.89f, 0.13f),
+            P("dawn-kestrel", 0.75f, 0.44f), P("sola-brightstep", 0.742f, 0.142f), P("garro-sunhammer", 0.22f, 0.21f), P("orrin-stonevow", 0.89f, 0.52f),
+            P("vey-duskling", 0.22f, 0.78f), P("wren-gloamweaver", 0.875f, 0.56f), P("ione-duskward", 0.83f, 0.17f), P("quill-marrow", 0.75f, 0.37f),
+        };
+        [Tooltip("The start point stays this far above the ledge, so nothing starts on the names.")] public float rowAboveLedge = 50;
+        [Tooltip("And this far from the sides of the screen, since the camera has pushed in.")] public float rowFromSide = 110;
+        [Tooltip("Story seconds the caster in the row stands lit over the dim: fades in from, is full, starts to fade, is gone.")] public Vector4 rowLit = new Vector4(0.585f, 0.62f, 0.8f, 0.89f);
+        [Range(0, 1)] public float rowLitAlpha = 1f;
+        [Tooltip("Soft light in the hero's colour behind it: size, canvas pixels.")] public float rowGlowSize = 520;
+        [Range(0, 1)] public float rowGlowAlpha = 0.5f;
+        [Tooltip("Canvas pixels the figure in the row throws itself toward its target.")] public float rowLean = 26;
+        [Tooltip("Real seconds of that move, there and back.")] public float rowLeanTime = 0.36f;
+        [Tooltip("Story seconds the painted flare opens on the start point between.")] public Vector2 rowFlareTime = new Vector2(0.6f, 0.75f);
+        [Tooltip("The flare, by element: Ember, Tide, Grove, Sun, Dusk.")] public Flare[] rowFlare =
+        {
+            new Flare { art = "ember-burst", width = 260 }, new Flare { art = "tide-splash", cell = 3, width = 240 }, new Flare { art = "grove-bloom", cell = 3, width = 170 },
+            new Flare { art = "sun-flare", width = 300 }, new Flare { art = "dusk-wisp", width = 130 },
+        };
 
         [Header("Particles over both pictures, by element: Ember, Tide, Grove, Sun, Dusk")]
         public Motes[] drift =
@@ -140,6 +178,12 @@ namespace Heroes.Presentation
         {
             foreach (var l in heroes) if (l != null && l.slug == slug) return l;
             return null;
+        }
+        /// <summary>Where a hero's attack starts on its -figure picture; false: not listed.</summary>
+        public bool RowProp(string slug, out Vector2 at)
+        {
+            foreach (var p in rowProps) if (p != null && p.name == slug) { at = p.at; return true; }
+            at = default; return false;
         }
         /// <summary>One look from an element list (colour index 0 to 4).</summary>
         public static Motes Of(Motes[] list, int c) => list[Mathf.Clamp(c, 0, list.Length - 1)];

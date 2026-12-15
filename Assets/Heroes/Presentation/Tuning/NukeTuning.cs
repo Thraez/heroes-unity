@@ -34,21 +34,19 @@ namespace Heroes.Presentation
 
         [Header("Swing (the fire strip behind the tongs)")]
         [Tooltip("Story times of the swing. It ends just before the bolt leaves.")] public Vector2 swingTime = new Vector2(0.555f, 0.61f);
-        [Tooltip("The swing ends, and the bolt starts, at least this far above her hands, canvas pixels.")] public float swingRise = 180;
-        [Tooltip("And at least this far above the ledge the row stands on, so the bolt never crosses the names and hp bars under it.")] public float startAboveLedge = 70;
+        [Tooltip("The swing ends at least this far above her hands, canvas pixels.")] public float swingRise = 180;
+        [Tooltip("And at least this far above the ledge the row stands on, so the swing never ends on the names and hp bars under it.")] public float startAboveLedge = 70;
         [Tooltip("How far that point lies from her hands toward the boss, sideways (0 over her hands, 1 under the boss).")] [Range(0, 1)] public float startToBoss = 0.3f;
         [Tooltip("How far the swing bows out, as a share of its length.")] public float swingBow = 0.45f;
         [Tooltip("Size of the painted ember-arc against the length of the swing.")] public float swingArtSize = 1.15f;
         public float swingArtBright = 1.5f;
-        [Tooltip("Story times the arc goes out between, after the bolt has left.")] public Vector2 swingGone = new Vector2(0.66f, 0.76f);
+        [Tooltip("Story times the arc goes out between, as the bolt leaves her figure in the row.")] public Vector2 swingGone = new Vector2(0.61f, 0.66f);
         [Tooltip("Width of the drawn strip (only without the painting).")] public float swingWidth = 120;
         [Tooltip("Sparks a second off the tongs.")] public float swingSparks = 100;
         public int swingSparksAtStart = 6;
 
         [Header("Flight")]
         [Tooltip("How far the flight bows off the straight line to the boss, canvas pixels.")] public float boltBow = 60;
-        [Tooltip("Flare at the tongs as the bolt leaves, canvas pixels.")] public float launchGlowSize = 300;
-        public float launchGlowIntensity = 2f;
         [Tooltip("Coals a second dropped behind the bolt.")] public float trailCoals = 60;
         public Vector2 trailCoalSize = new Vector2(24, 46);
         [Tooltip("Canvas pixels a coal starts off the bolt's line.")] public float trailCoalJitter = 34;

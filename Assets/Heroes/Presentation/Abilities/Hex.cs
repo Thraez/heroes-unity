@@ -47,7 +47,6 @@ namespace Heroes.Presentation.Abilities
                 // the doodle itself is flung, spinning, to the brand spot on the boss's chest
                 var from = s.Launch;
                 var to = HexSig.Spot(s.fx, u.brandSpot);
-                Fx.Glow(FxLayer.Impact, from, Fx.Hdr(u.violet, u.throwGlowAlpha), u.throwGlowSize, u.throwGlowLife, u.throwGlowIntensity);
                 if (s.Calm) KindsBKit.PathLine(s, from, to, u.violet, 0.62f, 0.9f, Tuning<BandShotTuning>.I.calmLine);
                 else
                 {

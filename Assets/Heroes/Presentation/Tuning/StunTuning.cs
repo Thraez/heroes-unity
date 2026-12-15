@@ -150,7 +150,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the orbit shows in a Lab preview, where no move is gained.")] public float previewLife = 1.4f;
 
         [Header("+N MOVES chip (fix round names)")]
-        [Tooltip("Canvas pixels from the boss centre where the chip pops (right of the big number).")] public Vector2 movesChipOffset = new Vector2(190, 120);
+        [Tooltip("Canvas pixels from the boss centre where the chip pops: right of the big number and of the burst on the boss's face, under the circling suns.")] public Vector2 movesChipOffset = new Vector2(310, 0);
         [Tooltip("Font size, canvas pixels.")] public float movesChipSize = 60;
         public float movesChipPop = 1.5f;
 

@@ -29,9 +29,9 @@ namespace Heroes.Presentation.Abilities
     /// Wind-up: every Tide gem on the board lifts a glassy teardrop that bobs and swells under a deep-sea vignette, and
     /// drops swirl into the conch in the band (<see cref="MirelBand"/>). She blows (0.5): a fan of foam leaves the conch and
     /// a painted wave crosses the band as it shuts.
-    /// Release (0.62): the water blade (the painted tide-crescent) leaves the conch (CineShot.Launch) for the boss with one
+    /// Release (0.62): the water blade (the painted tide-crescent) leaves the conch of her figure in the row (CineShot.Launch) for the boss with one
     /// trail of drops behind it. Nothing else flies until it has hit.
-    /// Impact (0.9): a light Tide hit (IF 1, S2, H1): the blade goes on through the boss, one contact arc, heavy drops, foam.
+    /// Impact (0.9): a light Tide hit (IF 1, S2, H1): the blade goes on through the boss as one solid crescent, heavy drops, foam.
     /// Result: each droplet streams in an arc to a hero (0.9 to 0.99), then a wave rolls behind the figures along the row, left to right (the bottom of the hero's -fx plate over a
     /// code-drawn body), with the painted tide-wash along the ledge in front and foam and drops thrown off the crest. Each hero
     /// it reaches lifts a little, turns sea blue for half a second and shows its heal number then (the shown bar is held
@@ -224,8 +224,8 @@ namespace Heroes.Presentation.Abilities
             }, 0, true));
         }
 
-        /// <summary>The water blade: leaves the conch at bladeFrom and reaches the boss on the hit, one trail of drops behind it.
-        /// Built at the release, when the conch is where the attack starts.</summary>
+        /// <summary>The water blade: leaves the conch of her figure in the row at bladeFrom and reaches the boss on the hit, one trail of drops behind it.
+        /// Built at the release.</summary>
         void BuildCrescent(CineShot s, HealXTuning k)
         {
             var c0 = s.Launch;
@@ -589,7 +589,7 @@ namespace Heroes.Presentation.Abilities
                     float go = Ease.OutCubic(p), len = len0 * (1 + 0.25f * go);
                     it.rt.anchoredPosition = at + dir * 130 * go; it.rt.sizeDelta = new Vector2(len, len * thin);
                     PointAlong(it.rt, rot + 90, flip);
-                    it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(p));
+                    it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, k.cutSolid, 1)));   // one solid blade, then gone
                 }, delay, true);
                 return;
             }
@@ -647,7 +647,8 @@ namespace Heroes.Presentation.Abilities
             s.S.Shake(2, dir); s.S.HitStop(1); s.S.PostPulse(0.5f);
             KindsBKit.PushBoss(s, dir, k.bossPush, 0.35f);
             if (!s.Calm) Cut(k, at, Crescent(k) != null ? cutAngle : cutAngle * 0.6f - 8, k.slashSize, k.cutLife, 0);
-            KindsBKit.Contact(s, "fx-contact-arc", 0, 3, at - dir * k.contactBack, way, k.contactSize, k.sea, k.contactLife, k.contactBright, k.contactHold);
+            // the painted crescent is the mark itself; a second arc over it read as a pair of claws
+            if (s.Calm || Crescent(k) == null) KindsBKit.Contact(s, "fx-contact-arc", 0, 3, at - dir * k.contactBack, way, k.contactSize, k.sea, k.contactLife, k.contactBright, k.contactHold);
             Fx.Glow(FxLayer.Impact, at, k.bossFlash, 420, 0.22f, 1.2f);   // light blue, so the boss and its number read through it
             var drops = KindsBKit.Burst(k.hitDrops, 2300); drops.radius = 90;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(drops));

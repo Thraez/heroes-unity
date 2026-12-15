@@ -40,16 +40,17 @@ namespace Heroes.Presentation
         [Tooltip("Where the plate's round feather starts, a share of its radius.")] public float plateFeather = 0.45f;
 
         [Header("Pour")]
-        [Tooltip("Lime drops thrown to each other card.")] public int dropsPerCard = 3;
+        [Tooltip("Drops that follow the head of the water to each other hero, all on one arc.")] public int dropsPerCard = 8;
+        [Tooltip("Length of the painted stream that leads each arc, canvas px.")] public float streamWidth = 190;
+        [Tooltip("How far above the spout (or the figures' tops, if higher) an arc rises: to the next hero, and more for each hero further on.")] public Vector2 arcRise = new Vector2(60, 50);
         [Tooltip("Timeline: the first drop leaves the rose.")] public float pourStart = 0.62f;
-        [Tooltip("Timeline seconds between drops to one card.")] public float dropGap = 0.05f;
+        [Tooltip("Timeline seconds between drops to one hero; small enough that they touch.")] public float dropGap = 0.01f;
         [Tooltip("Timeline seconds each card further from the caster starts later.")] public float cardLag = 0.015f;
-        [Tooltip("Timeline seconds each drop flies from the rose to its card.")] public float dropTravel = 0.2f;
-        [Tooltip("Drop size range, canvas px; the first drop to each card is the biggest.")] public Vector2 dropSize = new Vector2(18, 30);
+        [Tooltip("Timeline seconds each drop flies from the rose to its card.")] public float dropTravel = 0.19f;
+        [Tooltip("Drop size range, canvas px: the last drop of an arc, and the first.")] public Vector2 dropSize = new Vector2(14, 30);
         [Tooltip("Canvas px of the rim showing round each drop.")] public float dropRimWidth = 2;
         [Tooltip("Top of each drop's arc, canvas px above the card tops.")] public float apexAbove = 250;
         [Tooltip("Where drops land, from the middle of the hero's charge segment row on its strip (read from the strip layout).")] public Vector2 landOffset = new Vector2(0, 0);
-        [Tooltip("Canvas px the landing spots spread along the card top.")] public float landJitter = 56;
         public float dropAlpha = 0.95f;
         public float dropShineAlpha = 0.85f;
         [Tooltip("Fine spray from the rose: drops per second, sizes, speeds.")] public float mistRate = 50;

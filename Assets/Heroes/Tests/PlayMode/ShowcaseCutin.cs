@@ -67,7 +67,7 @@ namespace Heroes.Tests.PlayMode
         };
 
         // ---- cut8: every hero's whole band, full effects, at fixed story times (cut8_slug_010 is story 0.10)
-        static readonly float[] Story = { 0.10f, 0.25f, 0.45f, 0.60f, 0.75f };
+        static readonly float[] Story = { 0.10f, 0.25f, 0.45f, 0.60f, 0.66f, 0.75f };
         static readonly (string slug, int slot, int pick)[] Five =
         {
             ("vessa-coalheart", 0, 1), ("mirel-tidecall", 1, 1), ("thorne-mossback", 2, 1), ("sola-brightstep", 3, 1), ("wren-gloamweaver", 4, 1),
@@ -134,6 +134,7 @@ namespace Heroes.Tests.PlayMode
                 {
                     var t = team[h.slot]; var d = Data.Heroes[h.slot][h.pick];
                     t.Name = d.Name; t.Pick = h.pick; t.R = d.R; t.Sp = d.Sp.Clone(); t.Passive = d.Passive;
+                    Abil2Kit.RefreshRow();
                 }
                 for (int i = 0; i < team.Length; i++) if (i != h.slot) team[i].Hp = System.Math.Round(team[i].Max * 0.5);
                 if (h.slug == "brann-ashward") team[2].Hp = 0;

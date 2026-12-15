@@ -6,7 +6,7 @@ namespace Heroes.Presentation
     /// <summary>
     /// What the twelve heroes without a storyboard of their own plate throw, and the mark it leaves (Abilities/BandShot.cs):
     /// Brann, Dawn, Garro, Ione, Lio, Moss, Orrin, Oska, Pell, Pyra, Quill and Vey. Every piece is painted art from
-    /// Resources/VFX; it leaves the prop in the hero's own picture at story time 0.62 and lands at 0.90.
+    /// Resources/VFX; it leaves the prop of the hero's own figure in the row at story time 0.62 and lands at 0.90.
     /// </summary>
     public sealed class BandShotTuning : TuningAsset
     {
@@ -22,6 +22,7 @@ namespace Heroes.Presentation
             [Tooltip("Degrees a story second it turns instead of pointing along the flight; 0 points.")] public float spin;
             public float bright = 1.2f;
             [Tooltip("How far the path bows sideways, canvas pixels. It bows away from the middle of the screen.")] public float bow = 90;
+            [Tooltip("Above 0: it is lobbed up and over instead, its path pulled toward this far above the higher end, canvas pixels (it rises to about half of it).")] public float lift;
             [Tooltip("Particles a second left along the path (the element's own, HeroBandTuning.trail).")] public float wake = 110;
             [Tooltip("Size of those particles against the band's trail.")] public float wakeSize = 1.2f;
 
@@ -36,7 +37,7 @@ namespace Heroes.Presentation
         static Color C(float r, float g, float b) => new Color(r, g, b);
 
         [Header("Ember")]
-        public Shot pyra = new Shot { art = "ember-coal-heavy", width = 120, spin = 420, bow = 110, wake = 150, wakeSize = 1.5f, mark = "fx-contact-wedge", markTint = C(1f, 0.55f, 0.18f), markWidth = 400 };
+        public Shot pyra = new Shot { art = "ember-coal-heavy", width = 240, spin = 420, bow = 110, wake = 170, wakeSize = 2f, mark = "fx-contact-wedge", markTint = C(1f, 0.55f, 0.18f), markWidth = 400 };
         [Tooltip("Brann: the ember that goes to the boss.")]
         public Shot brann = new Shot { art = "ember-coal-heavy", cell = 2, width = 80, spin = 300, bow = 70, wake = 110, mark = "ember-burst", markWidth = 300, markBright = 1.1f };
         [Tooltip("The ember that goes to each hero of the team.")]
@@ -50,7 +51,7 @@ namespace Heroes.Presentation
         public Shot moss = new Shot { art = "grove-bloom", cell = 1, width = 96, spin = 200, bow = 100, wake = 70, mark = "fx-contact-wedge", markTint = C(0.6f, 1f, 0.4f), markWidth = 320 };
         [Header("Sun")]
         public Shot dawn = new Shot { art = "sun-flare", width = 150, spin = 160, bow = 0, wake = 120, mark = "fx-contact-wedge", markTint = C(1f, 0.82f, 0.35f), markWidth = 380 };
-        public Shot garro = new Shot { art = "prop-hammer", width = 130, spin = 643, bow = 130, wake = 110, mark = "" };
+        public Shot garro = new Shot { art = "prop-hammer", width = 270, spin = 643, bow = 0, lift = 660, wake = 130, mark = "" };
         [Tooltip("Garro: the spark that goes to the boss while the hammer flies to the board.")]
         public Shot garroSpark = new Shot { art = "sun-glint", cell = 3, width = 120, spin = 300, bow = 60, wake = 100, mark = "fx-contact-wedge", markTint = C(1f, 0.72f, 0.28f), markWidth = 360 };
         public Shot orrin = new Shot { art = "sun-glint", cell = 1, width = 120, spin = 240, bow = 80, wake = 130, mark = "fx-contact-arc", markTint = C(1f, 0.78f, 0.35f), markWidth = 250 };
@@ -74,6 +75,11 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the string shivers after the shot.")] public float stringShiver = 10;
         public float sapSize = 130;
 
+        [Header("Pell: the drops over the band")]
+        [Tooltip("Area they fill, canvas pixels: the staff's side of his face.")] public Vector2 pellDriftBox = new Vector2(360, 600);
+        [Tooltip("How far that area lies from the middle of the band toward the staff, canvas pixels.")] public float pellDriftShift = 350;
+        [Tooltip("Share of the Tide drift he gets, since the area is smaller.")] [Range(0, 1)] public float pellDriftShare = 0.5f;
+
         [Header("Oska: drops round the axe head")]
         public int swirlDrops = 7;
         public float swirlDropSize = 46;
@@ -84,6 +90,12 @@ namespace Heroes.Presentation
         [Tooltip("Width of the fan of sunlight over the struck board edge (sun-dome).")] public float strikeDome = 900;
         public float strikeFlare = 300;
         [Tooltip("Width of the fan of sunlight behind Orrin as his guard goes up.")] public float guardDome = 460;
+        [Tooltip("Orrin: width of the wall of lit stone that rises from the ledge in front of him (cut from his -fx picture).")] public float wallWide = 290;
+        [Tooltip("Tallest it stands, as a share of the way from the ledge to his head, so it stays under his face.")] [Range(0.2f, 1)] public float wallTop = 0.62f;
+        [Tooltip("Share of that picture the wall is, from the bottom: where it starts and ends.")] public Vector2 wallCut = new Vector2(0.035f, 0.48f);
+        public float wallBright = 1.35f;
+        [Tooltip("Width of the fan of sunlight in front of it as it rises.")] public float wallFlash = 420;
+        [Tooltip("Real seconds it rises, and stays in all.")] public Vector2 wallTime = new Vector2(0.18f, 1.1f);
         [Tooltip("Real seconds the gold edge round him and the two he guards stays lit.")] public float guardLife = 1.1f;
 
         [Header("Glow on a prop while the power builds")]

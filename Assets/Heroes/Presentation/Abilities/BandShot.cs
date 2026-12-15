@@ -6,8 +6,8 @@ using Shot = Heroes.Presentation.BandShotTuning.Shot;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// Shared by the twelve heroes whose storyboards have no plates of their own. One painted piece leaves the prop in the
-    /// hero's picture (<see cref="CineShot.Launch"/>) at 0.62, flies a bowed path with the element's particles left behind
+    /// Shared by the twelve heroes whose storyboards have no plates of their own. One painted piece leaves the prop of
+    /// the caster's own figure in the row (<see cref="CineShot.Launch"/>) at 0.62, flies a bowed path with the element's particles left behind
     /// it, and reaches its target at 0.90, where <see cref="Mark"/> leaves one painted contact mark. Every step is placed
     /// from the story clock, so it is the same with full and Fast effects. Reduced motion shows the path as a line that
     /// brightens and the mark fading in; nothing flies. Numbers: BandShotTuning.
@@ -28,6 +28,9 @@ namespace Heroes.Presentation.Abilities
             return mid + n * bow * 2;
         }
 
+        /// <summary>The middle point of this piece's path: a high lob over the row when it has a lift, else the sideways bow.</summary>
+        static Vector2 Middle(Vector2 from, Vector2 to, Shot k) => k.lift > 0 ? new Vector2((from.x + to.x) / 2, Mathf.Max(from.y, to.y) + k.lift) : Bend(from, to, k.bow);
+
         /// <summary>The way a piece is moving when it lands.</summary>
         public static Vector2 Arrive(Vector2 from, Vector2 to, float bow)
         {
@@ -43,7 +46,7 @@ namespace Heroes.Presentation.Abilities
             return b;
         }
 
-        /// <summary>Throws <paramref name="k"/> from the prop to the boss. Call at the release.</summary>
+        /// <summary>Throws <paramref name="k"/> from the caster in the row to the boss. Call at the release.</summary>
         public static void ToBoss(CineShot s, Shot k) => Throw(s, k, s.Launch, s.Boss, Release, Hit);
 
         /// <summary>Throws a piece from one point to another between two story times, with its wake. The piece is gone at the hit.</summary>
@@ -51,7 +54,7 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<BandShotTuning>.I;
             if (s.Calm) return KindsBKit.PathLine(s, from, to, s.core, a, b, u.calmLine);
-            var mid = Bend(from, to, k.bow);
+            var mid = Middle(from, to, k);
             float At() { float q = s.Win(a, b); return 0.55f * q + 0.45f * q * q; }
             if (puff) s.Emit(FxLayer.Impact, from, Wake(s, u.puff, 1.2f, true));
             if (k.wake > 0) s.Trail(FxLayer.Impact, () => Bez(from, mid, to, At()), Wake(s, k.wake, k.wakeSize), b);
@@ -171,7 +174,7 @@ namespace Heroes.Presentation.Abilities
             return s.Own(s.S.Sprite(FxLayer.CineFront, sp, s.Prop(prop), Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(1.2f), 9f, (it, p) =>
             {
                 it.rt.anchoredPosition = s.Prop(prop);
-                it.img.color = Fx.Hdr(col, peak * Ease.OutCubic(s.Win(0.28f, 0.56f)) * (1 - s.Win(0.6f, 0.66f)));
+                it.img.color = Fx.Hdr(col, peak * Ease.OutCubic(s.Win(0.28f, 0.56f)) * (1 - s.Win(0.58f, 0.63f)));
             }, 0, true));
         }
     }
@@ -201,7 +204,17 @@ namespace Heroes.Presentation.Abilities
 
     public sealed class BrannBand : PropBand { public override string Slug => "brann-ashward"; }
     public sealed class PyraBand : PropBand { public override string Slug => "pyra-flint"; }
-    public sealed class PellBand : PropBand { public override string Slug => "pell-shoreling"; }
+    /// <summary>His drops drift on the staff side of the band only, so none lies on his face.</summary>
+    public sealed class PellBand : PropBand
+    {
+        public override string Slug => "pell-shoreling";
+        public override void Drift(CineShot s)
+        {
+            var k = Tuning<HeroBandTuning>.I; var u = Tuning<BandShotTuning>.I;
+            var b = Recipe(HeroBandTuning.Of(k.drift, s.c)); b.rate *= u.pellDriftShare; b.start = Mathf.CeilToInt(b.start * u.pellDriftShare);
+            s.Drift(b, k.driftEnd, u.pellDriftBox, s.figureRight ? -u.pellDriftShift : u.pellDriftShift);
+        }
+    }
     /// <summary>The drops round the axe head are drawn by <see cref="Nukex"/>, so nothing more gathers here.</summary>
     public sealed class OskaBand : PropBand { public override string Slug => "oska-deepfang"; }
     public sealed class MossBand : PropBand { public override string Slug => "moss-tender"; protected override float Light => 0.7f; }
@@ -233,7 +246,7 @@ namespace Heroes.Presentation.Abilities
                 it.rt.anchoredPosition = (a + b) / 2 + Vector2.Perpendicular(d.normalized) * shiver;
                 it.rt.sizeDelta = new Vector2(d.magnitude, u.stringWidth);
                 it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-                it.img.color = Fx.Hdr(u.sap, u.stringAlpha * s.Win(0.26f, 0.5f) * (1 - s.Win(0.63f, 0.7f)));
+                it.img.color = Fx.Hdr(u.sap, u.stringAlpha * s.Win(0.26f, 0.5f) * (1 - s.Win(0.6f, 0.64f)));
             }, 0, true));
             BandShot.PropLight(s, "bud", u.sap, u.sapSize);
         }

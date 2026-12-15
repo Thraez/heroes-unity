@@ -128,7 +128,7 @@ namespace Heroes.Presentation
         [Tooltip("The painted wave that crosses the band as it shuts: width and height, canvas pixels.")] public Vector2 bandWave = new Vector2(1240, 620);
         [Tooltip("Story times it enters on the left and has left on the right.")] public Vector2 bandWaveAt = new Vector2(0.56f, 0.72f);
         [Range(0, 1)] public float bandWaveAlpha = 0.95f;
-        [Tooltip("Story time the water blade leaves the conch (0.58 or later, when the break-out shows the conch). It lands on the hit at 0.9.")] public float bladeFrom = 0.62f;
+        [Tooltip("Story time the water blade leaves the conch of her figure in the row (0.6 or later, when the figure is lit). It lands on the hit at 0.9.")] public float bladeFrom = 0.62f;
         [Tooltip("Drops left in the air behind the blade, a second.")] public HeroBandTuning.Motes bladeTrail = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.1f, perSecond = 50, atStart = 3, size = new Vector2(24, 52), life = new Vector2(0.28f, 0.5f), speed = new Vector2(30, 120), angle = -90, arc = 200, spin = 0, wobble = 0, upright = true };
         [Tooltip("Reduced motion: thickness of the line from the conch to the boss.")] public float calmLine = 46;
 
@@ -143,7 +143,8 @@ namespace Heroes.Presentation
         public float contactBright = 1.7f;
         [Tooltip("How far the one frame of the hit darkens the screen. Low, so the heroes stay in view.")] [Range(0, 1)] public float frameFill = 0.3f;
         public float contactLife = 0.45f;
-        [Tooltip("Real seconds the blade's wash over the boss stays.")] public float cutLife = 0.32f;
+        [Tooltip("Real seconds the blade's wash over the boss stays.")] public float cutLife = 0.36f;
+        [Tooltip("Share of that time it stays fully solid before it fades.")] [Range(0, 0.95f)] public float cutSolid = 0.6f;
         [Tooltip("Canvas pixels the boss gives way along the blade.")] public float bossPush = 12;
         [Tooltip("Heavy drops thrown off the boss: a count.")] public HeroBandTuning.Motes hitDrops = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.15f, perSecond = 12, size = new Vector2(44, 88), life = new Vector2(0.5f, 0.8f), speed = new Vector2(380, 900), arc = 200, spin = 0, wobble = 0, upright = true };
         [Tooltip("Slower foam off the boss: a count.")] public HeroBandTuning.Motes hitFoam = new HeroBandTuning.Motes { art = "tide-foam", tint = new Color(0.82f, 0.97f, 1f), bright = 1f, perSecond = 8, size = new Vector2(70, 140), life = new Vector2(0.4f, 0.7f), speed = new Vector2(140, 420), arc = 300, spin = 60, wobble = 0 };

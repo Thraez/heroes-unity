@@ -27,6 +27,8 @@ namespace Heroes.Presentation.Abilities
     public sealed class Banish : AbilityFx
     {
         public override string Kind => "banish";
+        /// <summary>The thread stays tied to the shuttle in the band and goes over to her figure in the row by itself.</summary>
+        public override bool LeavesFromRow => false;
         readonly List<int> targets = new List<int>();
         FxItem sweep, edge; Thread thread;
         static float MidY => (HeroesFx.Cell(0).y + HeroesFx.Cell(20).y) * 0.5f;
