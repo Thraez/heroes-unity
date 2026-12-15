@@ -60,7 +60,7 @@ All line numbers are `Assets/Heroes/Logic/Rules.cs` unless another file is named
    lines up with. The start board is rerolled until it has no match (746); a refill is not. Each cleared cell is a new
    draw that can match.
 6. **Blast pay.** A gem a blast takes pays half an attack times the chain multiplier (1081), so a row and column
-   blast is worth up to 4.5 attacks. A match of 4 pays double and a match of 5 triple (21) and both leave a special,
+   blast is worth up to 4 attacks. A match of 4 pays double and a match of 5 triple (21) and both leave a special,
    which is the next link.
 
 ## What the bot says
@@ -106,4 +106,6 @@ almost no gain from it.
   run outside Unity: 86 rules tests from `Abilities2Tests`, `ParityTests` and `HeroPieceTests`.
 - Late pieces: the view draws a small face over the column for every queued piece, so all five will bob there from
   the start. `Rules.HeroPieceHeld(g, slot)` says which ones are held back, if they should look different.
-- Banish with the switch on: the cast gets no cells, so no gem should crack, and the cast note will say 0 gems.
+- Banish with the switch on: the cast gets no cells, so no gem should crack, and the cast note will say 0 gems. The
+  wind-up (`Banish.Begin`) marks every Dusk gem from the board before the event arrives, so it may show shells that
+  never break.
