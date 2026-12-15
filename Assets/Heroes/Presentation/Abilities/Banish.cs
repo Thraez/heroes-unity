@@ -12,7 +12,9 @@ namespace Heroes.Presentation.Abilities
     /// Shatter itself cannot be wrapped as it is: it shells the most common colour, which is often not hers, so this class
     /// drives the same pieces (ShatterSig) with her colour. The blast event of kind 5 breaks the shells (BoardLook).
     /// Impact (0.9): the boss takes Shatter's light dusk hit and the shells crack. Ban's line ("No Dusk gems for 6 swaps")
-    /// is stamped over the board's top rows (BanTuning), and the HUD's ban tag carries the rest from g.ban.
+    /// is stamped over the board between its first two rows (<see cref="LineAt"/>, read from the cells), and the HUD's
+    /// ban tag carries the rest from g.ban. The shells are her gem's own cut in shadow; the break leaves painted dusk
+    /// smoke and shards (ShatterSig).
     /// A Lab preview breaks the shells itself after Shatter's wait and pops no number.
     /// </summary>
     public sealed class Banish : AbilityFx
@@ -33,7 +35,7 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<ShatterTuning>.I;
             Own(s.G, s.c, targets);
-            ShatterSig.Build(targets, u);
+            ShatterSig.Build(targets, u, s.c);
             sweep = edge = null;
             if (s.S == null) return;
             sweep = s.Own(s.S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-2000, MidY + u.sweepY), u.sweepSize, Fx.Hdr(u.sweepColour, 0), FxMat.Alpha(), 9f, null, 0, true));
@@ -57,7 +59,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<ShatterTuning>.I;
             int c = Mathf.Clamp(sp != null && sp.Has("from") ? sp.Int("from") : s.c, 0, 4);
             var cells = sp != null ? sp.Ints("cells") : null;
-            if (cells != null && cells.Count != targets.Count) { targets.Clear(); targets.AddRange(cells); ShatterSig.Build(targets, u); }
+            if (cells != null && cells.Count != targets.Count) { targets.Clear(); targets.AddRange(cells); ShatterSig.Build(targets, u, c); }
             ShatterSig.Crack();
 
             var boss = s.Boss;
@@ -84,8 +86,14 @@ namespace Heroes.Presentation.Abilities
             int swaps = g != null && g.ban != null && g.ban.C == c ? g.ban.Left : s.sp != null ? (int)s.sp.Pow : 0;
             string text = "No " + Data.Cols[c].Name + " gems" + (swaps > 0 ? " for " + swaps + (swaps == 1 ? " swap" : " swaps") : "");
             var col = Color.Lerp(HeroesPalette.Glow(c), Color.white, b.lineWhite);
-            s.S.After(b.lineDelay, () => nums.Stamp(text, b.lineAt, col, b.lineSize, b.lineLife, b.lineOutline), true);
+            s.S.After(b.lineDelay, () => nums.Stamp(text, LineAt, col, b.lineSize, b.lineLife, b.lineOutline), true);
         }
+
+        /// <summary>
+        /// Where the ban line shows: over the board, between its first and second rows, read from the board's own cells
+        /// so it moves with the layout (BanTuning.lineAt is a fixed canvas point from before the board moved down).
+        /// </summary>
+        internal static Vector2 LineAt => new Vector2(HeroesFx.Cell(2).x, Mathf.Lerp(HeroesFx.Cell(2).y, HeroesFx.Cell(7).y, 0.7f));
 
         public override float ResultShotDelay => 0.5f;
     }

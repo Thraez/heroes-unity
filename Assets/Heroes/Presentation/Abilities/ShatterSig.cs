@@ -42,10 +42,15 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>Puts a hidden shell on each cell. <see cref="Show"/> closes one, <see cref="Crack"/> cracks them all.</summary>
-        public static void Build(IList<int> cells, ShatterTuning u)
+        /// <remarks>
+        /// With <paramref name="colour"/> (0..4) the shell is the gem's own cut as a dark silhouette, so it closes on the
+        /// gem's outline; without it, the plain gem shape.
+        /// </remarks>
+        public static void Build(IList<int> cells, ShatterTuning u, int colour = -1)
         {
             Clear();
             if (S == null || cells == null) return;
+            var cut = colour >= 0 && colour <= 4 ? BoardLook.Gem(colour, 0) : null;
             foreach (int j in cells)
             {
                 var at = HeroesFx.Cell(j);
@@ -54,7 +59,7 @@ namespace Heroes.Presentation.Abilities
                 SiphonSig.Anchor(g.rt);
                 sh.group = g;
                 sh.rim = SiphonSig.Part(g.rt, FxTex.Get(FxShape.Glow), at, Vector2.one * u.rimSize, Fx.Hdr(u.rimColour, 0), FxMat.Add(1f));
-                sh.body = SiphonSig.Part(g.rt, FxTex.Get(FxShape.Gem), at, Vector2.one * u.shellSize, Fx.Hdr(u.shellColour, 0), FxMat.Alpha());
+                sh.body = SiphonSig.Part(g.rt, cut != null ? cut : FxTex.Get(FxShape.Gem), at, Vector2.one * u.shellSize, Fx.Hdr(u.shellColour, 0), cut != null ? FxMat.Silhouette(1f, false) : FxMat.Alpha());
                 float a0 = Fx.Rand(0, 180);
                 int n = Mathf.Max(0, u.cracks);
                 for (int i = 0; i < n; i++)
@@ -125,11 +130,28 @@ namespace Heroes.Presentation.Abilities
                 {
                     var sh = Fx.Shards(u.shellColour, HeroesPalette.Core(kc)).Count(u.shellShards);
                     sh.speedMin = u.shardSpeedMin; sh.speedMax = u.shardSpeedMax; sh.sizeMin = u.shardSizeMin; sh.sizeMax = u.shardSizeMax; sh.gravity = u.shardGravity;
+                    sh.Art("dusk-shard", 1f, 1.8f);   // painted dusk shards; the drawn chips when the painting is missing
                     Fx.Emit(FxLayer.BoardFx, at, sh);
+                }
+                // a painted puff of dusk smoke where each gem was, rising a little as it thins
+                var smoke = FxArt.Pick("dusk-smoke", j);
+                if (smoke != null)
+                {
+                    float turn = Fx.Rand(-25, 25);
+                    var puff = S.Sprite(FxLayer.BoardFx, smoke, at, Vector2.one * 130, new Color(1, 1, 1, 0), FxMat.Alpha(1f), 0.55f, (it, p) =>
+                    {
+                        it.rt.sizeDelta = Vector2.one * (130 + 90 * Ease.OutCubic(p));
+                        it.rt.anchoredPosition = at + Vector2.up * 30 * p;
+                        it.img.color = new Color(1, 1, 1, 0.7f * Ease.Bump(p, 0.2f));
+                    }, Fx.Rand(0, 0.06f));
+                    if (puff != null) puff.rt.localRotation = Quaternion.Euler(0, 0, turn);
                 }
             }
             mid /= cells.Count;
-            Fx.Ring(FxLayer.BoardFx, mid, HeroesPalette.Glow(4), u.ring.x * 0.5f, u.ring.y * 0.5f, u.ringLife, u.ringBright, true);
+            // one soft dusk ring from the middle: the painted ring, kept under the size where it would turn into a hard
+            // thin line (Fx.ArtRing draws the line past 250 px), with a wide glow carrying the rest of the reach
+            Fx.ArtRing(FxLayer.BoardFx, mid, HeroesPalette.Glow(4), u.ring.x * 0.5f, Mathf.Min(240, u.ring.y * 0.5f), u.ringLife, u.ringBright, false, 0, u.ringBright);
+            Fx.Glow(FxLayer.BoardFx, mid, Fx.Hdr(HeroesPalette.Glow(4), 0.5f), u.ring.y, u.ringLife * 1.3f, u.ringBright, 0, 0.25f);
             S.Shake(u.shake); S.HitStop(u.hitStop);
         }
     }

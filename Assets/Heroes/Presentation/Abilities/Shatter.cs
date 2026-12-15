@@ -29,7 +29,7 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<ShatterTuning>.I;
             colour = ShatterSig.Predict(s.G, targets);
-            ShatterSig.Build(targets, u);
+            ShatterSig.Build(targets, u, colour);
             sweep = edge = null;
             if (s.S == null) return;
             sweep = s.Own(s.S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-2000, MidY + u.sweepY), u.sweepSize, Fx.Hdr(u.sweepColour, 0), FxMat.Alpha(), 9f, null, 0, true));
@@ -59,7 +59,7 @@ namespace Heroes.Presentation.Abilities
             {
                 // the board changed under the wind-up (another cast landed first): shell what the rules really picked
                 colour = sp.Int("from"); targets.Clear(); foreach (int j in cells) targets.Add(j);
-                ShatterSig.Build(targets, u);
+                ShatterSig.Build(targets, u, colour);
             }
             ShatterSig.Crack();
 

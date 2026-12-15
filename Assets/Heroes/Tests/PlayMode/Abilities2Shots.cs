@@ -16,6 +16,7 @@ namespace Heroes.Tests.PlayMode
     /// _run/fx/. Each test also asserts what the rule did to the board or the heroes, read from the rules events the HUD
     /// sees (HeroesGame.Seen, since the game clears g.ev every frame). Fast cutscenes. Each kind is pinned on its hero's
     /// own copy of the ability, so the tests pass before and after the data switch. Run with -testCategory Abilities2.
+    /// Banish, Bash and Sunspot (15 Dec) follow the same three frames: a2_banish_1..3, a2_bash_1..3, a2_sunspot_1..3.
     /// </summary>
     [Category("Abilities2")]
     public class Abilities2Shots
@@ -232,6 +233,68 @@ namespace Heroes.Tests.PlayMode
             Assert.AreNotEqual(2, sp.Int("to"), "the colour drawn is another hero's");
             Assert.Greater(sp.Ints("cells").Count, 0, "no gems turned");
             int ally = sp.Int("ally"); Assert.GreaterOrEqual(ally, 0); Assert.AreEqual(sp.Int("to"), g.team[ally].C);
+        }
+
+        // ---- banish (Wren's default since 15 Dec), and the two Lab variants bash and sunspot ----
+
+        [UnityTest]
+        public IEnumerator Banish()
+        {
+            // Wren Gloamweaver (Dusk, slot 4): every gem of her colour breaks and that colour stops falling for six swaps.
+            // Frames: the shadow crossing the board with her gems shelled, the hit with the shells cracked and the ban
+            // line, and the break once the rules take the gems (blast kind 5).
+            yield return Start("banish", 4, new[] { 1, 1, 2, 1, 1 }, 6);
+            var g = FxCapture.Game.Game; int c = g.team[4].C; int own = g.gems.Count(k => k == c);
+            Assert.Greater(own, 0, "no gem of Wren's colour on the board to banish");
+            yield return Shoot("banish", 4, e => e.T == "blast" && e.Int("kind") == 5, 9);
+            var sp = Special(); var bl = seen.First(e => e.T == "blast" && e.Int("kind") == 5);
+            Assert.AreEqual(c, sp.Int("from"), "banish takes her own colour"); Assert.AreEqual(c, bl.Int("k"));
+            Assert.AreEqual(own, bl.Ints("cells").Count, "every gem of her colour breaks");
+            Assert.IsNotNull(g.ban, "the colour is not banned"); Assert.AreEqual(c, g.ban.C);
+            Assert.AreEqual(6, sp.Int("swaps"));
+            Assert.IsFalse(g.gems.Any(k => k == c), "her colour still fell into the gaps");
+        }
+
+        [UnityTest]
+        public IEnumerator Bash()
+        {
+            // Orrin Stonevow is Sun pick 3; NewGame clamps picks to 0..2, so he is patched onto slot 3 as Part10SelfShield
+            // does. He kept 60 of his own Bulwark shield, so the slam on the boss shows (a first cast has none).
+            // Frames: the tower shield falling, the slam on the boss with the shield back up, and the wall settled.
+            yield return Start("bash", 3, new[] { 1, 1, 1, 1, 1 });
+            var g = FxCapture.Game.Game; var h = g.team[3]; var d = Data.Heroes[3][3];
+            Assert.AreEqual("Orrin Stonevow", d.Name, "Sun pick 3 should be Orrin");
+            h.Name = d.Name; h.Pick = 3; h.R = d.R; h.Sp = d.Sp.Clone(); h.Passive = d.Passive;
+            h.Sp.Kind = "bash"; h.Sp.Hit = 6; h.Sp.Pow = 80; h.Sp.Rest = 3;
+            h.ShSrc.Add(new ShieldSrc { Key = "sp3", Val = 60 }); h.Shield += 60;
+            yield return FxCapture.Frames(10);
+            yield return Shoot("bash", 3, null, 16);
+            var sp = Special();
+            Assert.IsNotNull(sp, "no special event");
+            Assert.AreEqual(60, sp.Num("left"), 1e-6, "the shield he kept"); Assert.AreEqual(180, sp.Num("bash"), 1e-6, "three times what was left");
+            Assert.GreaterOrEqual(h.Shield, 80 - 1e-6, "the shield is back up");
+        }
+
+        [UnityTest]
+        public IEnumerator Sunspot()
+        {
+            // Dawn Kestrel (Sun pick 0, slot 3). Frames: Glare's wind-up, the sun bolt landing on the middle gem (it leaves
+            // the boss at the hit and takes 0.3 s), and the painted sun mark that stays on the gem once the cutscene has gone.
+            yield return Start("sunspot", 3, new[] { 1, 1, 1, 0, 1 });
+            var g = FxCapture.Game.Game; var s0 = g.team[3].Sp; s0.Hit = 12; s0.Moves = 3; s0.Cap = 2;
+            yield return FxShowcase.Fire(3);
+            yield return Abil2Kit.UntilT(0.76f);
+            FxCapture.Shot("a2_sunspot_1");
+            yield return Abil2Kit.UntilImpact();
+            yield return Abil2Kit.Shots((22, "a2_sunspot_2"));
+            for (int n = 0; n < 300 && Abil2Kit.Cine.Shot != null; n++) yield return null;
+            yield return FxCapture.Frames(20);
+            FxCapture.Shot("a2_sunspot_3");
+            var sp = Special();
+            Assert.IsNotNull(sp, "no special event");
+            Assert.AreEqual(12, sp.Int("cell"), "the middle gem of the 5 x 5 board");
+            Assert.IsNotNull(g.sun, "nothing is lit"); Assert.AreEqual(12, g.sun.Cell);
+            Assert.AreEqual(3, g.sun.Left, "lit for three moves"); Assert.AreEqual(2, g.sun.Uses, "two delays to earn");
         }
     }
 }

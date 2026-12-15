@@ -10,7 +10,7 @@ namespace Heroes.Presentation.Abilities
     /// his card, the wings to his neighbours), since the cast ends with the same shield back up.
     /// The hit: SelfShield's light gold-fill bash on the boss, and on top of it a heavier slam that grows with the shield he
     /// kept (the special event's bash over the most it can be, pow x rest): a wider sun glow, more sandstone chips, a
-    /// harder shake and a punch on the boss. A first cast (nothing kept) shows SelfShield's hit alone. A Lab preview shows
+    /// painted impact burst, a harder shake and a punch on the boss. A first cast (nothing kept) shows SelfShield's hit alone. A Lab preview shows
     /// the slam at half strength and pops no number. Numbers in <see cref="SelfShieldTuning"/>; the slam's own scale is
     /// the few constants below.
     /// </summary>
@@ -37,6 +37,8 @@ namespace Heroes.Presentation.Abilities
             Fx.Glow(FxLayer.Impact, at, u.sun, size, u.bossGlowLife * (1 + 0.5f * k), Mathf.Min(1f, u.bossGlowIntensity * (0.5f + 0.5f * k)));
             var chips = Fx.Shards(u.sandDark, u.sand).Count(Mathf.RoundToInt(u.bossChips * ChipGain * k)); chips.sizeMin = u.bossChipSizeMin; chips.sizeMax = u.bossChipSizeMax * (1 + 0.5f * k);
             Fx.Emit(FxLayer.Impact, at, chips);
+            // a painted impact burst in his gold under the chips (null when the painting is missing: the glow carries it)
+            Fx.ArtImpact(FxLayer.Impact, at, u.sun, size * 1.2f, 0.3f, 1.2f, 0, -1, 0.5f + 0.5f * k);
             s.S.Shake(k > 0.5f ? 5 : 4, Vector2.up);   // FxStage drops shake and punch under Reduced motion
             s.S.Punch(at, 0.4f + 0.6f * k);
         }
