@@ -70,8 +70,18 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
-            if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - Ease.OutCubic(swapT[j] / tk.swapTime));
-            if (failT[j] < tk.failOut + tk.failBack) o += failTo[j] * tk.failLunge * FailCurve(failT[j], tk);
+            if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
+            if (failT[j] < tk.failOut + tk.failBack)
+            {
+                o += failTo[j] * tk.failLunge * FailCurve(failT[j], tk);
+                // the buzz: a fast sideways shiver across the swap line while the gems shake back, dying with it
+                float u = failT[j] - tk.failOut;
+                if (u > 0 && !ReducedMotion && failTo[j].sqrMagnitude > 1)
+                {
+                    var side = new Vector2(-failTo[j].y, failTo[j].x).normalized;
+                    o += side * tk.failBuzz * Mathf.Sin(2 * Mathf.PI * tk.failBuzzHz * u) * (1 - u / tk.failBack);
+                }
+            }
             return o;
         }
 
@@ -89,6 +99,13 @@ namespace Heroes.Presentation
                     float k = tk.fallStretch * Mathf.Clamp01(tk.gravity * fallT[j] / tk.fallStretchAt);
                     s = new Vector2(1 - 0.5f * k, 1 + k);
                 }
+            }
+            if (swapT[j] < tk.swapTime && !ReducedMotion)
+            {
+                // stretched along the slide while it moves fastest, back to round by the overshoot
+                float k = tk.swapStretch * Mathf.Sin(Mathf.PI * Mathf.Clamp01(swapT[j] / (tk.swapTime * 0.6f)));
+                if (Mathf.Abs(swapFrom[j].x) > Mathf.Abs(swapFrom[j].y)) { s.x *= 1 + k; s.y *= 1 - 0.5f * k; }
+                else { s.y *= 1 + k; s.x *= 1 - 0.5f * k; }
             }
             if (bornT[j] < tk.bornTime) s *= Mathf.Lerp(tk.bornFrom, 1f, Ease.OutBack(bornT[j] / tk.bornTime));
             if (slamT[j] < tk.gather + tk.slamTime)
@@ -175,6 +192,9 @@ namespace Heroes.Presentation
         }
 
         bool ReducedMotion => S != null && S.feel != null && S.feel.reducedMotion;
+
+        /// <summary>Swap slide progress 0..1: eases out past the cell by the overshoot and settles back (plain ease under reduced motion).</summary>
+        float SwapEase(float t, BoardFxTuning tk) => ReducedMotion || tk.swapOvershoot <= 0 ? Ease.OutCubic(t) : Ease.OutBack(t, tk.swapOvershoot);
 
         /// <summary>The cell a gem at pre-gravity cell j ended on: same column, the row whose fall count leads back to j's row.</summary>
         int LandedCell(int j)
