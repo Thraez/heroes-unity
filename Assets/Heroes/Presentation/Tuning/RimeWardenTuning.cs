@@ -234,5 +234,20 @@ namespace Heroes.Presentation
         [Tooltip("Soft cold glow inside the outline (additive): peak strength, 0 to 1.")] [Range(0, 1)] public float frostMarkGlow = 0.22f;
         [Tooltip("Pulses per second of the outline, and how far it dims at the low point (0.3 = to 70%).")] public Vector2 frostMarkPulse = new Vector2(1.4f, 0.3f);
         [Tooltip("Seconds after the frost hits that an outlined cell the rules left free (to keep enough plays open) lets go.")] public float frostMarkLinger = 0.6f;
+
+        [Header("Painted ice (15 Dec art)")]
+        [Tooltip("Width and length of the strike's ice lance in canvas pixels. The painting is four times as long as it is wide.")] public Vector2 strikeLance = new Vector2(150, 600);
+        [Tooltip("The painted rime-spike is this many times as long as the spike lengths above, which were set for drawn spikes.")] public float spikeArtLen = 1.35f;
+        [Tooltip("Canvas pixels to each side a row of spikes grows along the ledge at the struck hero's feet.")] public float ledgeSpread = 80;
+        [Tooltip("The painted rime-shard is this many times the size of the drawn shard it replaces (it has empty space round it).")] public float shardArtScale = 2f;
+        [Tooltip("Light of the painted rime-burst.")] public float burstBright = 1.3f;
+        [Tooltip("Size of the burst behind the hero the strike hits.")] public float strikeBurst = 430;
+        [Tooltip("Size of the burst at the hands as the frost is cast.")] public float castBurst = 520;
+        [Tooltip("Size of the burst behind the hero the Whiteout hits.")] public float megaBurst = 640;
+        [Tooltip("Size of the burst as the Warden falls.")] public float dieBurst = 900;
+        [Tooltip("Width and height of the painted sleet in the sweep, canvas pixels.")] public Vector2 stormSize = new Vector2(820, 520);
+        [Tooltip("Light of the painted sleet.")] public float stormBright = 1.3f;
+        [Tooltip("How fast its streaks run ahead inside it: strip widths per second.")] public float stormScroll = 1.6f;
+        [Tooltip("Painted ice pieces torn along at each hero as the sweep passes.")] public int sleetShards = 5;
     }
 }

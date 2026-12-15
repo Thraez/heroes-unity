@@ -819,8 +819,11 @@ namespace Heroes.Presentation
             float arc = tk.frostArc, cFrom = tk.crystalFrom, cTo = tk.crystalTo;
             Vector2 Pos(float t) { float e = Ease.InQuad(t) * 0.6f + t * 0.4f; var q = Vector2.Lerp(from, to, e); q.y += arc * 4 * e * (1 - e); return q; }
             // trail (Bolt eases the same way, so the crystal rides its head); its arrival is the landing
-            Fx.Bolt(FxLayer.Travel, from, to, tint, travel, tk.frostBoltWidth, arc, () => FrostLand(S, to, tint), FxShape.Flake, tk.frostBoltBright, 8, start, true, true);
-            S.Sprite(FxLayer.Travel, BoardLookGems.Ice(), from, tk.crystalSize, Color.white, FxMat.Alpha(tk.crystalBright), travel, (it, p) =>
+            // the painted ice lance flies with a faint, thin trail: at full light the trail was a white rod over the board
+            var ice = FxArt.Pick("rime-lance"); bool lance = ice != null;
+            var body = lance ? new Vector2(tk.frostLanceLen * FxArt.Aspect("rime-lance"), tk.frostLanceLen) : tk.crystalSize;
+            Fx.Bolt(FxLayer.Travel, from, to, tint, travel, lance ? tk.frostLanceTrail : tk.frostBoltWidth, arc, () => FrostLand(S, to, tint), FxShape.Flake, lance ? tk.frostLanceTrailBright : tk.frostBoltBright, 8, start, true, true);
+            S.Sprite(FxLayer.Travel, lance ? ice : BoardLookGems.Ice(), from, body, Color.white, FxMat.Alpha(lance ? 1f : tk.crystalBright), travel, (it, p) =>
             {
                 var at = Pos(p); var v = Pos(Mathf.Min(1, p + 0.02f)) - Pos(Mathf.Max(0, p - 0.02f));
                 it.rt.anchoredPosition = at;
