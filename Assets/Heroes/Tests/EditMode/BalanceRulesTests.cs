@@ -126,6 +126,51 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, g.rush); Assert.IsFalse(g.frozen); Assert.IsFalse(g.forge);
         }
 
+        // ---- bosses: the Medium row ----
+
+        static int CountAttacks(int boss, string kind, string lab = "pieces")
+        {
+            int n = 0;
+            var bot = new HeroesBot { Boss = boss, Lab = Lab.Parse(lab), Log = _ => { } };
+            bot.AfterStep = g => { foreach (var e in g.ev) if (e.T == "bossatk" && e.Str("kind") == kind) n++; };
+            for (int s = 1; s <= 3; s++) bot.Run(s * 101, TeamPick.Picks(0, 0, 0, 0, 0), true);
+            return n;
+        }
+
+        // With Boss pieces on, the placed piece no longer replaces each boss's main board attack.
+        [Test]
+        public void PiecesLeaveTheMainBoardAttack()
+        {
+            string[] main = { "slash", "frost", "silence", "sweep" };
+            for (int b = 0; b < Data.Bosses.Length; b++)
+            {
+                var d = Data.Bosses[b];
+                Assert.AreNotEqual(main[b], d.Pat[d.PieceAt % d.Pat.Length], d.Name + ": the piece takes the place of its main attack");
+                Assert.Greater(CountAttacks(b, main[b]), 0, d.Name + " never used " + main[b] + " with Boss pieces on");
+            }
+        }
+
+        // Bosses act more often, and the card text says the same wait as the numbers.
+        [Test]
+        public void BossesActMoreOftenAndSayHowOften()
+        {
+            int[] turns = { 3, 2, 2, 2 };
+            for (int b = 0; b < Data.Bosses.Length; b++)
+            {
+                var d = Data.Bosses[b];
+                Assert.AreEqual(turns[b], d.Turns, d.Name);
+                StringAssert.Contains("every " + d.Turns + " moves", string.Join(" ", d.Traits), d.Name + " traits");
+            }
+            // The hidden rises are paired: a 4-move mega has a smaller break share, a 2-move wait slower growth.
+            foreach (var d in Data.Bosses.Take(3))
+            {
+                if (d.Mega.T == 4) Assert.AreEqual(0.05, d.MegaBreak, 1e-12, d.Name);
+                if (d.Turns == 2) Assert.AreEqual(1.007, d.Grow, 1e-12, d.Name);
+            }
+            StringAssert.Contains("30%", string.Join(" ", Data.Bosses[2].Traits));
+            StringAssert.Contains("five gems", string.Join(" ", Data.Bosses[1].Traits));
+        }
+
         // ---- the balance report ----
 
         [Test]

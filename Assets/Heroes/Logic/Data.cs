@@ -121,27 +121,30 @@ namespace Heroes.Logic
 
         public const int Run = 3;   // the three-in-a-row run uses the first three bosses; the fourth is a single fight only
 
+        // 15 Dec balance (docs/balance-proposal.md section 4, the Medium row for every boss): bosses act more often and the
+        // board piece no longer replaces each boss's main board attack. Where the wait drops to 2 or the mega charges in 4,
+        // grow and megaBreak come down with it so the hidden rises stay level. The traits text says the same numbers.
         public static readonly BossDef[] Bosses = {
-            new BossDef { Name = "The Hollow Colossus", El = 2, Line = "Slow, heavy strikes on whoever hurts it most.", Rule = "topdmg",
-                Traits = new[] { "Slow and heavy: one big strike every 4 moves, aimed at whoever dealt the most damage over the last 5 moves.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it." },
+            new BossDef { Name = "The Hollow Colossus", El = 2, Line = "Heavy strikes on whoever hurts it most.", Rule = "topdmg",
+                Traits = new[] { "Heavy: attacks every 3 moves. Its strike lands on whoever dealt the most damage over the last 5 moves, its root slam hits one hero and locks that hero's column for 2 moves, and its sweep hits everyone.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it." },
                 Solo = new SoloDef { Hp = 7200, Dmg = 2.3, Par = 70 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Hollow Crush", Kind = "strike", Mul = 3, T = 5 },
-                Hp = 10500, First = 5, Turns = 4, Strike = 15, Sweep = 9, Grow = 1.008, Drain = 0.15, Par = 70, Pat = new[] { "strike", "strike", "sweep" },
-                PieceAt = 1, Pieces = new[] { "spike", "shell" }, Spike = 1.5, Body = "#2b2338", Rim = "#5b4a78", Eye = "#c25bff" },
+                Hp = 10500, First = 4, Turns = 3, Strike = 12, Sweep = 7, Slash = 10, SlashThaw = 2, Grow = 1.008, Drain = 0.15, Par = 70, Pat = new[] { "strike", "slash", "sweep" },
+                PieceAt = 0, Pieces = new[] { "spike", "shell" }, Spike = 1.5, Body = "#2b2338", Rim = "#5b4a78", Eye = "#c25bff" },
             new BossDef { Name = "The Rime Warden", El = 1, Line = "Freezes gems and whole columns so they cannot be swapped.",
-                Traits = new[] { "Freezes the board: frost ices four gems, and its slash freezes a whole column for 3 moves and hits the hero standing in it.", "Every 4th attack is Whiteout, a mega strike that also ices gems. Deal enough damage while it charges to break it." },
-                Solo = new SoloDef { Hp = 6400, Dmg = 3, Par = 62 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Whiteout", Kind = "strike", Mul = 3, T = 5, Ice = 4 },
-                Hp = 15000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Frost = 2.5, Ice = 4, Thaw = 5, Slash = 9, SlashThaw = 3, Grow = 1.01, Drain = 0.15, Par = 100,
-                Pat = new[] { "strike", "frost", "slash", "sweep" }, PieceAt = 1, Pieces = new[] { "lock", "shell", "spike" }, Spike = 1.5, Body = "#1f3040", Rim = "#5aa7d6", Eye = "#bfe6ff" },
+                Traits = new[] { "Freezes the board, attacking every 2 moves: frost ices five gems for 3 moves, and its slash freezes a whole column for 3 moves and hits the hero standing in it.", "Every 4th attack is Whiteout, a mega strike that also ices gems. Deal enough damage while it charges to break it." },
+                Solo = new SoloDef { Hp = 6400, Dmg = 3, Par = 62 }, MegaBreak = 0.05, Mega = new MegaDef { Name = "Whiteout", Kind = "strike", Mul = 3, T = 4, Ice = 4 },
+                Hp = 15000, First = 4, Turns = 2, Strike = 9, Sweep = 5, Frost = 2, Ice = 5, Thaw = 3, Slash = 7, SlashThaw = 3, Grow = 1.007, Drain = 0.15, Par = 100,
+                Pat = new[] { "strike", "frost", "slash", "sweep" }, PieceAt = 0, Pieces = new[] { "lock", "shell", "spike" }, Spike = 1.5, Body = "#1f3040", Rim = "#5aa7d6", Eye = "#bfe6ff" },
             new BossDef { Name = "The Veil Tyrant", El = 3, Line = "Silences a hero and drains every bar.",
-                Traits = new[] { "Silences one hero, and its drain takes 40% of every hero's bar.", "Every 4th attack is Void Verdict, a mega strike that also silences its target. Deal enough damage while it charges to break it." },
-                Solo = new SoloDef { Hp = 5800, Dmg = 2.4, Par = 67 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Void Verdict", Kind = "strike", Mul = 3, T = 5, Hush = true },
-                Hp = 16000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Grow = 1.01, Drain = 0.2, DrainAll = 0.4, HushMoves = 3, Par = 120,
-                Pat = new[] { "strike", "silence", "drain", "strike", "silence" }, PieceAt = 3, Pieces = new[] { "spike", "eye" }, Spike = 1, Body = "#331d2a", Rim = "#d0577f", Eye = "#ff9ac0" },
+                Traits = new[] { "Attacks every 2 moves. It silences one hero for 3 moves, and its drain takes 30% of every hero's bar.", "Every 4th attack is Void Verdict, a mega strike that also silences its target. Deal enough damage while it charges to break it." },
+                Solo = new SoloDef { Hp = 5800, Dmg = 2.4, Par = 67 }, MegaBreak = 0.05, Mega = new MegaDef { Name = "Void Verdict", Kind = "strike", Mul = 3, T = 4, Hush = true },
+                Hp = 16000, First = 4, Turns = 2, Strike = 10, Sweep = 7, Grow = 1.007, Drain = 0.2, DrainAll = 0.3, HushMoves = 3, Par = 120,
+                Pat = new[] { "strike", "silence", "drain", "strike" }, PieceAt = 3, Pieces = new[] { "eye", "lock", "spike" }, Spike = 1, Body = "#331d2a", Rim = "#d0577f", Eye = "#ff9ac0" },
             new BossDef { Name = "The Cinder Swarm", El = 0, Line = "Fast, light strikes and sweeps every 2 moves.",
                 Traits = new[] { "Fast and light: attacks every 2 moves with small strikes and sweeps.", "Every 4th attack is Wildfire, a mega sweep on the whole team. Deal enough damage while it charges to break it." },
                 Solo = new SoloDef { Hp = 7000, Dmg = 1.7, Par = 55 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Wildfire", Kind = "sweep", Mul = 3, T = 4 },
-                Hp = 14000, First = 3, Turns = 2, Strike = 8, Sweep = 5, Grow = 1.005, Drain = 0.1, Par = 90, Pat = new[] { "strike", "sweep", "strike" },
-                PieceAt = 1, Pieces = new[] { "spike", "eye" }, Spike = 1.5, Body = "#3a2118", Rim = "#e0703a", Eye = "#ffc46b" },
+                Hp = 14000, First = 2, Turns = 2, Strike = 8, Sweep = 5, Grow = 1.005, Drain = 0.1, Par = 90, Pat = new[] { "strike", "sweep", "strike", "strike" },
+                PieceAt = 3, Pieces = new[] { "spike", "eye", "shell" }, Spike = 1.5, Body = "#3a2118", Rim = "#e0703a", Eye = "#ffc46b" },
         };
 
         public const int MegaEvery = 4;
