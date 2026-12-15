@@ -20,7 +20,7 @@ namespace Heroes.Presentation
         [Tooltip("Every other pop flash is the gem's silhouette in its core colour drawn over it (not added): HDR boost and peak alpha.")] public float flashSoftBright = 1f, flashSoftAlpha = 0.55f;
         [Tooltip("The flash swells this many times as much as the ghost.")] public float flashSwell = 1.25f;
         [Tooltip("Added glow under each pop. Above about 1.5 brightness the gem colour clips to white.")] public float popGlowSize = 210, popGlowHeat = 40, popGlowLife = 0.2f, popGlowBright = 1.2f, popGlowBrightHeat = 0.6f;
-        public float sparkSpeedMin = 250, sparkSpeedMax = 760, sparkSizeMin = 8, sparkSizeMax = 16, sparkGravity = 1200, sparkLifeMin = 0.3f, sparkLifeMax = 0.55f;
+        public float sparkSpeedMin = 250, sparkSpeedMax = 760, sparkSizeMin = 22, sparkSizeMax = 30, sparkGravity = 1200, sparkLifeMin = 0.3f, sparkLifeMax = 0.55f;
 
         [Header("Match")]
         [Tooltip("Chains above this count do not whiten more; chain 1 is 0 heat, this plus 1 is full.")] public float heatChains = 4f;
@@ -32,16 +32,17 @@ namespace Heroes.Presentation
         public float fourRing2From = 40, fourRing2To = 220, fourRing2Life = 0.22f, fourRing2Bright = 2.5f;
         public float fourGlowSize = 440, fourGlowLife = 0.24f, fourGlowBright = 2.4f;
         public int fourSparks = 26;
-        public float fourRadius = 70, fourSpeedMin = 600, fourSpeedMax = 1300, fourSizeMin = 10, fourSizeMax = 20, fourLifeMin = 0.3f, fourLifeMax = 0.6f, fourGravity = 900;
+        public float fourRadius = 70, fourSpeedMin = 600, fourSpeedMax = 1300, fourSizeMin = 22, fourSizeMax = 30, fourLifeMin = 0.3f, fourLifeMax = 0.6f, fourGravity = 900;
         [Tooltip("How far the five-match centre glow leans from the gem colour to white (0 to 1).")] public float fiveGlowWhite = 0.4f;
         public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 2.4f, fiveGlowDelay = 0.1f;
         public float fiveGlow2Size = 760, fiveGlow2Life = 0.36f, fiveGlow2Bright = 2.4f, fiveGlow2Delay = 0.15f;
         [Tooltip("How far the five-match star flare leans from the gem colour to white (0 to 1).")] public float fiveFlareWhite = 0.4f;
-        public float fiveFlareSize = 760, fiveFlareLife = 0.3f, fiveFlareBright = 3.5f;
-        public float fiveRingFrom = 80, fiveRingTo = 260, fiveRingLife = 0.4f, fiveRingBright = 3f;
-        public float fiveRing2From = 40, fiveRing2To = 200, fiveRing2Life = 0.28f, fiveRing2Bright = 3.5f;
+        public float fiveFlareSize = 440, fiveFlareLife = 0.3f, fiveFlareBright = 3.5f;
+        public float fiveRingFrom = 70, fiveRingTo = 200, fiveRingLife = 0.4f, fiveRingBright = 3f;
+        public float fiveRing2From = 40, fiveRing2To = 160, fiveRing2Life = 0.28f, fiveRing2Bright = 3.5f;
+        [Tooltip("How far the five-match inner ring and its sparks lean from the gem colour to white (0 to 1); white drew board-wide white rings.")] [Range(0, 1)] public float fiveRing2White = 0.3f;
         public int fiveSparks = 40;
-        [Tooltip("Five-match spark size range, canvas px (without it the burst used the 10 px default).")] public float fiveSizeMin = 18, fiveSizeMax = 30;
+        [Tooltip("Five-match spark size range, canvas px (without it the burst used the 10 px default).")] public float fiveSizeMin = 22, fiveSizeMax = 30;
         public float fiveRadius = 90, fiveSpeedMin = 700, fiveSpeedMax = 1600, fiveLifeMin = 0.35f, fiveLifeMax = 0.7f;
         public float fivePulse = 0.2f;
         [Header("Match, cascade")]
@@ -180,8 +181,10 @@ namespace Heroes.Presentation
         [Tooltip("Highest canvas y a size or chain tag may sit at: under the board top (1222), so it never lands on the hero strips.")] public float tagTopY = 1170;
 
         [Header("Match outline (part 9, HTML fxC_outline)")]
-        [Tooltip("Matches of this size or more get an outline round the group, in the gem's glow colour at outlineBigAlpha.")] public int outlineAt = 5;
-        [Range(0, 1)] public float outlineBigAlpha = 0.5f;
+        [Tooltip("Matches of this size or more flash as one soft glow in the gem's glow colour over the group (no outline).")] public int outlineAt = 5;
+        [Range(0, 1)] [Tooltip("Not used since the group glow replaced the big-group outline; kept so saved assets still load.")] public float outlineBigAlpha = 0.5f;
+        [Tooltip("Group glow: canvas px it reaches past the outer cell centres (100 is the cell edge), seconds, brightness (added).")] public float groupGlowPad = 150, groupGlowLife = 0.32f, groupGlowBright = 1.3f;
+        [Range(0, 1)] [Tooltip("Peak alpha of the group glow.")] public float groupGlowAlpha = 0.55f;
         [Tooltip("From this chain step every match gets an outline in its hot colour.")] public int outlineChainAt = 4;
         public float outlineWidth = 10, outlineGlowWidth = 38, outlineLife = 0.3f, outlineBright = 3f, outlineGlowAlpha = 0.45f;
 
