@@ -97,9 +97,17 @@ namespace Heroes.Presentation
         public float b1LabelEdgePx = 4;
         public int b1Shake = 2, b1Stop = 1;
 
+        [Header("Painted board bursts (judge 9, fix 8: no drawn rings, bars, dots or triangles)")]
+        [Tooltip("Brightness of the painted burst over a match of four or five.")] public float groupImpactBright = 1.2f;
+        [Tooltip("The colour's painted bits thrown from a popped gem (coal, drop, leaf, glint, shard), times the old chip size.")] public float bitScale = 1.6f;
+        [Tooltip("Painted star flare: brightness cap and largest size, canvas px.")] public float flarePaintBright = 1.4f, flarePaintMax = 820;
+        [Tooltip("Brightness of the painted streaks of a blast's arms and a prism's rays.")] public float beamPaintBright = 1.7f;
+        [Tooltip("Width of a prism ray's painted streak, canvas px.")] public float rayPaintWidth = 56;
+        [Tooltip("Painted fire burst of a wide blast: canvas px across at full size, seconds, alpha.")] public Vector3 b3Burst = new Vector3(640, 0.42f, 0.75f);
+
         [Header("Wide blast (kind 3)")]
         public float b3White = 0.2f;
-        public float b3GlowSize = 720, b3GlowLife = 0.28f, b3GlowBright = 4f, b3GlowDelay = 0.1f;
+        public float b3GlowSize = 720, b3GlowLife = 0.28f, b3GlowBright = 1.8f, b3GlowDelay = 0.1f;
         public Color b3Flare = new Color(1f, 0.9f, 0.7f);
         public float b3FlareSize = 1100, b3FlareLife = 0.34f, b3FlareBright = 3.5f;
         public float b3RingFrom = 60, b3RingTo = 560, b3RingLife = 0.42f, b3RingBright = 3f;

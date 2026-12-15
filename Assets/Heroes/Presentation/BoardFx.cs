@@ -363,7 +363,8 @@ namespace Heroes.Presentation
                 foreach (var m in group)
                 {
                     if (m == from || m < 0 || m >= 25) continue;
-                    Fx.Bolt(FxLayer.BoardFx, HeroesFx.Cell(m), at, light, gather, tk.gatherMoteWidth, 0, null, FxShape.Glow, tk.gatherMoteBright, tk.gatherTrail, 0, true, true);
+                    if (c >= 0) BoardLook.Mote(S, FxLayer.BoardFx, HeroesFx.Cell(m), at, c, glow, gather, tk.gatherMoteWidth);
+                    else Fx.Bolt(FxLayer.BoardFx, HeroesFx.Cell(m), at, light, gather, tk.gatherMoteWidth, 0, null, FxShape.Glow, tk.gatherMoteBright, tk.gatherTrail, 0, true, true);
                 }
             // a glow that swells at the cell as the light arrives
             float g0 = tk.gatherGlowFrom, g1 = tk.gatherGlowTo;
@@ -410,20 +411,28 @@ namespace Heroes.Presentation
                 }
                 else
                 {
-                    Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.slamRingFrom, tk.slamRingTo, tk.slamRingLife, tk.slamRingBright);
-                    Fx.Ring(FxLayer.BoardFx, at, kind == 2 ? light : Color.Lerp(rc, glow, 0.5f), tk.slamRing2From, tk.slamRing2To, tk.slamRing2Life, tk.slamRing2Bright, true);
+                    // painted: a gold sun burst for a blast gem, a burst in the gem's light for a prism, and one soft painted
+                    // ring. The drawn white rings read as flat grey hoops over the gems.
+                    var burst = kind == 2 ? null : FxArt.Pick("sun-flare");
+                    if (burst != null)
+                        S.Sprite(FxLayer.BoardFx, burst, at, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Add(tk.slamBurst.z), tk.slamBurst.y, (it, p) =>
+                        {
+                            it.rt.sizeDelta = Vector2.one * tk.slamBurst.x * (0.55f + 0.45f * Ease.OutCubic(p));
+                            it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(p));
+                        }, 0, true);
+                    else Fx.ArtImpact(FxLayer.BoardFx, at, light, tk.slamBurst.x * 1.2f, tk.slamBurst.y, tk.slamBurst.z);
+                    Fx.ArtRing(FxLayer.BoardFx, at, kind == 2 ? light : rc, tk.slamRing2From, Mathf.Min(BoardLook.PaintRingMax, tk.slamRing2To), tk.slamRing2Life, 1.2f, false, 0, 1.2f);
                 }
                 Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
                 if (kind == 2)
                 {
-                    Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.bornRingFrom, tk.bornRingTo + tk.prismRingExtra, tk.bornRingLife, tk.bornRingBright, true, tk.prismRingDelay);
+                    Fx.ArtRing(FxLayer.BoardFx, at, Color.white, tk.bornRingFrom, Mathf.Min(BoardLook.PaintRingMax, tk.bornRingTo + tk.prismRingExtra), tk.bornRingLife, 1.2f, false, tk.prismRingDelay, 1.2f);
                     var b = Fx.Sparks(Color.white, light).Count(tk.prismSparks); b.speedMin = tk.prismSparkSpeed * 0.7f; b.speedMax = tk.prismSparkSpeed; b.gravity = 0; b.radius = tk.prismSparkRadius;
                     Fx.Emit(FxLayer.BoardFx, at, b);
                     S.Shake(tk.prismSlamShake);
                 }
                 else
                 {
-                    if (dress == 0) Fx.Ring(FxLayer.BoardFx, at, rc, tk.bornRingFrom, tk.bornRingTo, tk.bornRingLife, tk.bornRingBright);
                     S.Shake(tk.blastSlamShake);
                 }
             }, true);
@@ -531,8 +540,22 @@ namespace Heroes.Presentation
             var tk = Tuning<BoardFxTuning>.I;
             Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b), mid = (pa + pb) / 2;
             float Pull = tk.fusePull, Size = tk.fuseSize, Line = tk.fuseLine, cross = tk.fuseCross, split = tk.fuseSplit, shrink = tk.fuseShrink, fuseA = tk.fuseAlpha;
+            var flare = FxArt.Pick("sun-flare");
             foreach (var from in new[] { pa, pb })
             {
+                if (flare != null)
+                {
+                    // painted: a sun burst on each special pulls in to the middle (the white outlined squares were code shapes)
+                    var start0 = from; float turn = from == pa ? 0 : 22;
+                    S.Sprite(FxLayer.BoardFx, flare, from, Vector2.one * Size * 1.4f, new Color(1, 1, 1, 0), FxMat.Add(1.2f), Pull, (it, p) =>
+                    {
+                        float k = Ease.InOutSine(Mathf.Clamp01(p / split));
+                        it.rt.anchoredPosition = Vector2.Lerp(start0, mid, k);
+                        it.rt.sizeDelta = Vector2.one * Size * Mathf.Lerp(1.4f, 1.9f, k); it.rt.localRotation = Quaternion.Euler(0, 0, turn + 40 * p);
+                        it.img.color = new Color(1, 1, 1, p < split ? fuseA * Ease.Win(p, 0, 0.2f) : fuseA * (1 - (p - split) / (1 - split)));
+                    }, 0, true);
+                    continue;
+                }
                 var g = S.Group(FxLayer.BoardFx, from, Pull, null, 0, true);
                 var bars = new UnityEngine.UI.Image[6];
                 for (int i = 0; i < 6; i++)
@@ -561,10 +584,10 @@ namespace Heroes.Presentation
             }
             // the flare where they meet, then a ring and a few glints
             Fx.Glow(FxLayer.BoardFx, mid, Color.white, tk.fuseGlowSize, tk.fuseGlowLife, tk.fuseGlowBright, Pull * split);
-            Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fuseRingFrom, tk.fuseRingTo, tk.fuseRingLife, tk.fuseRingBright, false, Pull * split);
+            Fx.ArtRing(FxLayer.BoardFx, mid, tk.bornColour, tk.fuseRingFrom, Mathf.Min(BoardLook.PaintRingMax, tk.fuseRingTo), tk.fuseRingLife, tk.fuseRingBright, false, Pull * split);
             S.After(Pull * split, () => { Fx.Emit(FxLayer.BoardFx, mid, Fx.Glints(Color.white, tk.fuseGlint)); S.Shake(2); }, true);
-            // prism + prism is the board clear, which shows its own single name
-            if (!string.IsNullOrEmpty(what) && !what.StartsWith("Prism + prism")) S.After(tk.fuseNameDelay, () => fx.Numbers.Stamp(what + "!", mid + tk.fuseNameOffset, Color.white, tk.fuseNameSize, tk.fuseNameLife), true);
+            // prism + prism is the board clear and blast + blast the wide blast: each shows its own single name
+            if (!string.IsNullOrEmpty(what) && !what.StartsWith("Prism + prism") && !what.StartsWith("Blast + blast")) S.After(tk.fuseNameDelay, () => fx.Numbers.Stamp(what + "!", mid + tk.fuseNameOffset, Color.white, tk.fuseNameSize, tk.fuseNameLife), true);
         }
 
         public void Shuffle()

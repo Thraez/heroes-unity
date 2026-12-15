@@ -73,6 +73,8 @@ namespace Heroes.Presentation
         [Tooltip("How much wider the prism's second ring grows than the born ring, canvas pixels.")] public float prismRingExtra = 60;
         [Tooltip("Shake tier at the slam of a blast gem and of a prism (HTML S1 and S2).")] public int blastSlamShake = 1, prismSlamShake = 2;
 
+        [Tooltip("Painted burst as a new special slams in (gold sun-flare for a blast gem, the gem's light for a prism): canvas px across, seconds, brightness.")] public Vector3 slamBurst = new Vector3(380, 0.32f, 1.2f);
+
         [Header("New gem (born)")]
         public Color bornColour = new Color(1f, 0.6f, 0.3f);
         public Color bornGlint = new Color(0.8f, 0.9f, 1f);
