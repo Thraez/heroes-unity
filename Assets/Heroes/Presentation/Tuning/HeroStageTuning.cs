@@ -106,6 +106,7 @@ namespace Heroes.Presentation
         [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(300, 100);
         [Tooltip("Canvas px the ring centre sits over the ledge top. The back half is drawn behind the figure, the front half on the ledge in front of it (under the strip).")] public float ringLift = 0;
         [Tooltip("Canvas px the lowest bubble sits over the head line.")] public float bubbleLift = 40;
+        [Tooltip("Seconds after a boss attack's beat ends before the next-plan bubble (\"Strike in 2\") and its target ring come back.")] public float planBubbleGrace = 0.35f;
         [Tooltip("Bubble over a hero: height (one line), font.")] public Vector2 bubble = new Vector2(52, 28);
         [Tooltip("Bubble width cap and height when the text wraps to two lines.")] public Vector2 bubbleWrap = new Vector2(196, 72);
         [Tooltip("Smallest bubble font.")] public float bubbleFontMin = 28;

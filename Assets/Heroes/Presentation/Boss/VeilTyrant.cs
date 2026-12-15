@@ -1033,8 +1033,8 @@ namespace Heroes.Presentation.Bosses
                 Fx.Emit(FxLayer.Impact, card + new Vector2(0, 40), m);
                 Padlock(card + k.padlockOffset, 1f, 0.02f);   // made after the loops so it draws over them
             }, true);
-            // the word, white above the card; the stage's own ring and rose word are hidden, and the bar line waits for the lock
-            SilencedWord(target, land + 0.05f);
+            // the stage's own ring is hidden (its SILENCED plate, white for the Veil, says it on the name strip), and the bar
+            // line waits for the lock
             Tame(target, land - 0.02f, land + 0.7f, true, false, land + 0.02f + k.padlockHold + k.padlockFade + k.barLostWait);
 
             // AFTERMATH: the hero's gem rides the hook back to the boss
@@ -1158,9 +1158,9 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>
-        /// Clears the shared marks that pile on a card the Veil already marks. With <paramref name="seal"/>: the rose ring and
-        /// rose SILENCED pop of BossStage.Hush on <paramref name="slot"/> are hidden (the padlock and the white SILENCED word
-        /// say it here), and the card's "bar -N" line is held and shown again at <paramref name="barAt"/> seconds from now.
+        /// Clears the shared marks that pile on a card the Veil already marks. With <paramref name="seal"/>: the rose ring of
+        /// BossStage.Hush on <paramref name="slot"/> is hidden (the padlock says it here; the stage's SILENCED plate on the name
+        /// strip stays, white for the Veil), and the card's "bar -N" line is held and shown again at <paramref name="barAt"/> seconds from now.
         /// With <paramref name="drain"/>: the pale gold DrainAll bolts are dimmed to <c>drainBoltAlpha</c> under the
         /// hero-coloured siphon. BossStage and DamageNumbers own those marks and this file does not, so it finds them by
         /// place and look in the effect layers during a short window (real seconds <paramref name="from"/> to
@@ -1172,7 +1172,7 @@ namespace Heroes.Presentation.Bosses
             var ringSp = FxTex.Get(FxShape.Ring);
             var impact = S.Layer(FxLayer.Impact); var numbers = S.Layer(FxLayer.Numbers); var travel = S.Layer(FxLayer.Travel);
             var card = slot >= 0 && slot < 5 ? HeroesFx.Card(slot) : Vector2.zero;
-            var hushText = card + new Vector2(0, 40); var barLine = card + dn.barLost.offset;
+            var barLine = card + dn.barLost.offset;
             bool barHeld = false; float boltA = Mathf.Clamp01(k.drainBoltAlpha);
             S.Group(FxLayer.Screen, Vector2.zero, Mathf.Max(0.05f, until - from), (it, p) =>
             {
@@ -1190,8 +1190,7 @@ namespace Heroes.Presentation.Bosses
                         var c = numbers.GetChild(i) as RectTransform;
                         if (c == null || !c.gameObject.activeSelf) continue;
                         var t = c.GetComponent<TextMeshProUGUI>(); if (t == null || t.text == null) continue;
-                        if (t.text == "SILENCED" && (c.anchoredPosition - hushText).sqrMagnitude < 3600) c.gameObject.SetActive(false);
-                        else if (!barHeld && barAt > 0 && t.text.StartsWith("bar -") && (c.anchoredPosition - barLine).sqrMagnitude < 3600)
+                        if (!barHeld && barAt > 0 && t.text.StartsWith("bar -") && (c.anchoredPosition - barLine).sqrMagnitude < 3600)
                         {
                             barHeld = true; c.gameObject.SetActive(false);
                             string text = t.text; var bl = dn.barLost; var col = dn.barLostColour;
@@ -1216,12 +1215,9 @@ namespace Heroes.Presentation.Bosses
             }, Mathf.Max(0, from), true);
         }
 
-        /// <summary>The white SILENCED word above a sealed card, outlined dark so it reads over the chain loops and the board.</summary>
-        void SilencedWord(int slot, float delay)
-        {
-            var k = Tuning<VeilTyrantTuning>.I;
-            fx.Numbers.Pop("SILENCED", HeroesFx.Card(slot) + k.silencedAt, k.silencedColour, k.silencedSize, k.silencedLife, 10, 1.4f, FxLayer.Numbers, delay, k.silencedOutline, k.silencedOutlineWidth);
-        }
+        /// <summary>The Veil's SILENCED plate (BossStage.Hush, on the name strip) is white and lasts silencedLife.</summary>
+        public override Color HushColour => Tuning<VeilTyrantTuning>.I.silencedColour;
+        public override float HushLife => Tuning<VeilTyrantTuning>.I.silencedLife;
 
         // ------------------------------------------------------------------ mega
 
@@ -1295,7 +1291,6 @@ namespace Heroes.Presentation.Bosses
             {
                 var card = HeroesFx.Card(target);
                 Padlock(card + k.padlockOffset, k.megaPadlock, land + 0.06f);
-                SilencedWord(target, land + 0.05f);
                 Tame(target, land - 0.02f, land + 0.7f, true, false, land + 0.06f + k.padlockHold + k.padlockFade + k.barLostWait);
                 var bar = card + k.barOffset;
                 float start = land + 0.1f, hold = 0.2f, fly = 0.32f;

@@ -40,6 +40,14 @@ namespace Heroes.Presentation
         [Tooltip("On: a hit also washes the whole card white (CardFlash, the HUD's flash overlay), which hides the name and hp. Off: the hit mark below shows on the portrait and the card edge only.")] public bool cardFlashWhole = false;
 
         [Header("Card hit mark (part 9 round 3: portrait flash and red edge instead of a whole-card wash)")]
+        [Header("Status plate (polish round 5): SILENCED and the like on a small plate on the hero's name strip, off the face")]
+        [Tooltip("Width and height of the plate in canvas pixels.")] public Vector2 statusPlateSize = new Vector2(150, 34);
+        [Tooltip("Canvas pixels from the centre of the hero's name row to the plate's centre.")] public Vector2 statusPlateOffset = new Vector2(0, 0);
+        [Tooltip("Font size of the word on the plate.")] public float statusPlateFont = 24;
+        [Tooltip("Fill of the plate; alpha is its opacity.")] public Color statusPlateColour = new Color(0.07f, 0.05f, 0.09f, 0.92f);
+        [Tooltip("Canvas pixels of the coloured edge round the plate (in the word's colour).")] public float statusPlateEdge = 2;
+        [Tooltip("Outline colour of the word on the plate.")] public Color statusPlateOutline = new Color(0.06f, 0.03f, 0.06f, 1f);
+
         [Header("Board action lines (veil, root slam, frost): a short stamp naming what the boss did to the board")]
         [Tooltip("Where the line shows, canvas px: over the board's top rows, clear of the heroes and the intent box.")] public Vector2 boardLineAt = new Vector2(540, 1120);
         public Color boardLineColour = new Color(1f, 0.92f, 0.8f);

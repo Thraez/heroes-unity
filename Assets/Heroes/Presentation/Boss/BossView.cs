@@ -290,6 +290,10 @@ namespace Heroes.Presentation
             StrikeFrame(at);
         }
 
+        /// <summary>Colour and seconds of the SILENCED plate BossStage.Hush puts on a silenced hero's name strip.</summary>
+        public virtual Color HushColour => pal.second;
+        public virtual float HushLife => 1.1f;
+
         /// <summary>The attack being played, set by BossStage just before <see cref="Attack"/> (read only for subclasses).</summary>
         public string AtkKind { get; internal set; }
         public int AtkTarget { get; internal set; } = -1;

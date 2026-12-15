@@ -255,6 +255,26 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
+        /// A status word (SILENCED) on a small dark plate on hero <paramref name="s"/>'s name strip, edged in
+        /// <paramref name="col"/>: it pops in, holds and fades over <paramref name="life"/>. It sat on the figure before, and
+        /// across the face (polish judge 3); the padlock and the "Silenced, N moves" bubble say it on the figure.
+        /// </summary>
+        public void StatusPlate(int s, string word, Color col, float life = 1.2f, float delay = 0)
+        {
+            if (S == null || Numbers == null || s < 0 || s >= 5) return;
+            var tk = Tuning<HeroesFxTuning>.I;
+            var at = new Vector2(FightLayout.Col(s), Tuning<HeroStageTuning>.I.nameRow.x) + tk.statusPlateOffset;
+            float e = Mathf.Max(0, tk.statusPlateEdge), fadeIn = 0.08f, fadeOut = Mathf.Min(0.25f, life * 0.3f);
+            float Fade(float age) => Mathf.Clamp01(age / fadeIn) * (1 - Mathf.Clamp01((age - (life - fadeOut)) / fadeOut));
+            var sq = FxTex.Get(FxShape.Square); var pc = tk.statusPlateColour;
+            S.Sprite(FxLayer.Numbers, sq, at, tk.statusPlateSize + Vector2.one * e * 2, Fx.Hdr(col, 0), FxMat.Alpha(), life,
+                (it, p) => it.img.color = Fx.Hdr(col, 0.85f * Fade(it.age)), delay, true);
+            S.Sprite(FxLayer.Numbers, sq, at, tk.statusPlateSize, Fx.Hdr(pc, 0), FxMat.Alpha(), life,
+                (it, p) => it.img.color = Fx.Hdr(pc, pc.a * Fade(it.age)), delay, true);
+            Numbers.Pop(word, at, col, tk.statusPlateFont, life, 0, 1.25f, FxLayer.Numbers, delay, tk.statusPlateOutline, 0.2f);
+        }
+
+        /// <summary>
         /// An impact frame for a hit on heroes: Fx.ImpactFrame's ink fill and strokes, then each struck figure in
         /// <paramref name="figs"/> copied over the frame in its own colours for as long as the frame shows. Fx.ImpactFrame
         /// drew them as pure white cut-outs, so the struck face was lost for those frames. When the frame falls back to a
