@@ -91,10 +91,12 @@ than the one-line fix it guards.
 
 ## Left open
 
-- `BoardFx` still calls `S.Shake` with no stage check in four more places (shell hatch and crack, and the two hero hit
-  paths). Same class as finding 17, not in the report.
-- `HeroStage.cs` reads `Time.deltaTime` and `Time.time` for the down pose, breathing, hit age and charge sweep. That
-  breaks the effect clock rule, so they move during pause. Left alone because the polish round is in that file.
+- `BoardFx` called `S.Shake` with no stage check in four more places (shell dent and crack, spike boom, ember boom).
+  Fixed after polish round 5 landed: all four sit under `BoardFx.Piece`, which now returns early with no stage.
+- `HeroStage.cs` read `Time.deltaTime` and `Time.time`. Fixed after round 5. An earlier version of this note said
+  they move during pause; that was wrong. `HeroesGame.Update` returns early while paused, so the HUD is not redrawn.
+  The one visible fault was the breath jumping to a new phase on resume. It now runs on `hudClock`; the down pose, hit
+  age and charge sweep use `FxClock.RealDt`. Compiled only: look at a hit reaction and a charge fill once in Unity.
 - Known lead 1 (division by a tuning value of 0) was only partly guarded in `7767bf4` and was not rechecked here.
   Known lead 2 (BossHit sound) is still unchecked.
 - The dead tuning fields the report listed over its cap (`ForgeTuning.rainCount` and the rest) were not touched.
