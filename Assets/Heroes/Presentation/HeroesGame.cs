@@ -311,7 +311,7 @@ namespace Heroes.Presentation
             play = (RectTransform)pl.transform; play.SetParent(rr, false);
             play.anchorMin = play.anchorMax = new Vector2(0.5f, 0.5f); play.pivot = new Vector2(0.5f, 0.5f);
             play.sizeDelta = new Vector2(W, H);
-            // fit the 1080x2400 design into whatever shape the canvas is
+            // fit the 1080x2400 design into whatever shape the screen is (ScreenFit, shared with the menus)
             var fit = pl.AddComponent<PlayFit>(); fit.parent = rr; fit.play = play; fit.owner = this;
 
             BuildBoss();
@@ -331,13 +331,13 @@ namespace Heroes.Presentation
             void LateUpdate()
             {
                 var s = parent.rect.size; if (s.x <= 0 || s.y <= 0) return;
-                float k = Mathf.Min(s.x / W, s.y / H);
+                float k = ScreenFit.Fit(s, ScreenFit.Safe, out var centre);
                 var fx = owner != null ? owner.Fx : null;
                 float z = fx != null ? fx.Zoom : 1f;
                 // zoom about the focus point (play px), then add the shake offset
                 Vector2 c = new Vector2(W / 2f, H / 2f), f = fx != null ? fx.Focus : c, sh = fx != null ? fx.ShakeOffset : Vector2.zero;
                 play.localScale = new Vector3(k * z, k * z, 1);
-                play.anchoredPosition = ((f - c) * (1 - z) + sh) * k;
+                play.anchoredPosition = centre + ((f - c) * (1 - z) + sh) * k;
             }
         }
 

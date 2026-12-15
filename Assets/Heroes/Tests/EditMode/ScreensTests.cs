@@ -28,6 +28,33 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(UnityEngine.SleepTimeout.SystemSetting, PhoneRules.Sleep(false));
         }
 
+        // The whole design fits inside the safe area on every shape, at its largest size there. Parent units are screen pixels here.
+        [TestCase(1080, 2400, 0, 0, 1f)]
+        [TestCase(1080, 2340, 0, 0, 0.975f)]
+        [TestCase(1440, 3200, 0, 0, 1.3333f)]
+        [TestCase(1080, 1920, 0, 0, 0.8f)]
+        [TestCase(1536, 2048, 0, 0, 0.8533f)]
+        [TestCase(1080, 2520, 0, 0, 1f)]
+        [TestCase(1080, 2400, 96, 48, 0.94f)]
+        public void DesignFitsTheSafeArea(int w, int h, int cutout, int gestureBar, float scale)
+        {
+            var parent = new UnityEngine.Vector2(w, h);
+            var safe = ScreenFit.Share(new UnityEngine.Rect(0, gestureBar, w, h - cutout - gestureBar), w, h);
+            Assert.AreEqual(scale, ScreenFit.Fit(parent, safe, out _), 0.001f);
+            var m = ScreenFit.Margins(parent, safe);   // left, bottom, right, top
+            Assert.AreEqual(m.x, m.z, 0.01f, "centred sideways");
+            Assert.GreaterOrEqual(m.x, -0.01f); Assert.GreaterOrEqual(m.y, gestureBar - 0.01f); Assert.GreaterOrEqual(m.w, cutout - 0.01f);
+            Assert.AreEqual(h, m.y + m.w + 2400 * scale, 0.2f);
+        }
+
+        [Test]
+        public void ABrokenSafeAreaCountsAsTheWholeScreen()
+        {
+            var all = new UnityEngine.Rect(0, 0, 1, 1);
+            Assert.AreEqual(all, ScreenFit.Share(new UnityEngine.Rect(0, 0, 0, 0), 1080, 2400));
+            Assert.AreEqual(all, ScreenFit.Share(new UnityEngine.Rect(0, 0, 1080, 2400), 0, 0));
+        }
+
         [Test]
         public void DayInfoIsStableForADateAndDiffersAcrossDates()
         {

@@ -98,6 +98,7 @@ namespace Heroes.Presentation
             Frame = UiKit.Rect(root, "Frame");
             Frame.anchorMin = Frame.anchorMax = Frame.pivot = new Vector2(0.5f, 0.5f); Frame.sizeDelta = new Vector2(1080, 2400); Frame.anchoredPosition = Vector2.zero;
             var fit = Frame.gameObject.AddComponent<UiFrameFit>(); fit.parent = root; fit.frame = Frame;
+            ScreenBars.Create(cv != null ? cv.transform : transform, sortingOrder + 10, Tuning<HeroesGameTuning>.I.screenBack);
         }
 
         // The pause button, and a see-through tap area over the boss that opens the boss info.

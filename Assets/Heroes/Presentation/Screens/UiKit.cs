@@ -11,13 +11,13 @@ namespace Heroes.Presentation
     /// <summary>Scales the 1080 x 2400 design frame to fit its parent, the same way HeroesGame fits its play area.</summary>
     public sealed class UiFrameFit : MonoBehaviour
     {
-        public RectTransform parent, frame; public float w = 1080, h = 2400;
+        public RectTransform parent, frame;
         void LateUpdate()
         {
             if (parent == null || frame == null) return;
             var s = parent.rect.size; if (s.x <= 0 || s.y <= 0) return;
-            float k = Mathf.Min(s.x / w, s.y / h);
-            frame.localScale = new Vector3(k, k, 1);
+            float k = ScreenFit.Fit(s, ScreenFit.Safe, out var centre);
+            frame.localScale = new Vector3(k, k, 1); frame.anchoredPosition = centre;
         }
     }
 
