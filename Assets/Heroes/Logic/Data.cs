@@ -121,6 +121,7 @@ namespace Heroes.Logic
         public static readonly Dictionary<string, PiecePowerDef> PiecePowers = new Dictionary<string, PiecePowerDef> {
             { "Pyra Flint", new PiecePowerDef("flare", "Flare", false, "When I am cleared, the gems touching me turn Ember.") },
             { "Moss Tender", new PiecePowerDef("watering", "Watering", false, "When I am cleared, the hero over my column gains charge.") },
+            { "Dawn Kestrel", new PiecePowerDef("glint", "Glint", false, "When I am cleared, the boss's next attack waits one more move, once per boss attack.") },
             { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was.") },
             { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "Any match touching me heals the team a little.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero over my column takes half damage from the boss, but a mega lands in full.") },
@@ -131,6 +132,7 @@ namespace Heroes.Logic
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
         public static double BarkTake = 0.5, BarkMegaTake = 1;   // share of a plain boss hit (spikes and embers too), and of a mega, that gets through
         public static double WaterCharge = 2;   // Watering: the same as a cracked shell
+        public static int GlintWait = 1;   // Glint: moves
         public static double PieceTeamCharge = 1;   // side by side: charge for each hero in the group, once per hero per move
         public static PiecePowerDef PiecePowerOf(HeroDef h) => h != null ? PiecePowerOf(h.Name) : null;
         public static PiecePowerDef PiecePowerOf(string hero) => hero != null && PiecePowers.TryGetValue(hero, out var p) ? p : null;

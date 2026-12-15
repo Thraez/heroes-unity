@@ -100,7 +100,7 @@ namespace Heroes.Logic.Bots
             for (int j = 0; j < gone.Length; j++)
             {
                 if (!gone[j] || g.hpc[j] < 0 || g.team[g.hpc[j]].Hp <= 0) continue;
-                var p = PiecePowerOf(g.team[g.hpc[j]].Name); if (p != null) s += p.Passive ? -2 : p.Key == "anvil" ? 12 : 8;
+                var p = PiecePowerOf(g.team[g.hpc[j]].Name); if (p != null) s += p.Passive ? -2 : !Rules.HeroPieceOn(g, g.hpc[j]) ? 0 : p.Key == "anvil" ? 12 : 8;
             }
             return Math.Max(-4, s + 2 * chained.Count);
         }

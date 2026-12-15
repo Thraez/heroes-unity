@@ -62,11 +62,13 @@ namespace Heroes.Logic
         }
         static bool LightFeetAt(Game g, int j) => g.hpc[j] >= 0 && PowerCell(g, g.hpc[j], "lightfeet") == j;
 
+        static int GlintMark(Game g) => g.stage * 100000 + g.boss.N;   // boss.N counts this boss's attacks
+
         // The cell slot's piece works from, or -1; with a key, only if it is that power.
         static int PowerCell(Game g, int slot, string key)
         {
             if (g.hpc == null || slot < 0 || g.team[slot].Hp <= 0) return -1;
-            var p = PiecePowerOf(g.team[slot].Name); if (p == null || (key != null && p.Key != key)) return -1;
+            var p = PiecePowerOf(g.team[slot].Name); if (p == null || (key != null && p.Key != key) || (p.Key == "glint" && g.hpGlint == GlintMark(g))) return -1;
             int j = HeroCell(g, slot); return j >= 0 && !(p.Passive && g.ice[j] != 0) ? j : -1;
         }
         static GameEvent PowerEvent(Game g, int j, int slot, string key) { g.hpFires[slot]++; return Hp("power").Add("j", j).Add("slot", slot).Add("key", key); }
@@ -81,7 +83,7 @@ namespace Heroes.Logic
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpPaid = new bool[5]; var seen = new int[5];
+            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpGlint = -1; g.hpPaid = new bool[5]; var seen = new int[5];
             foreach (var h in g.team) { if (h.Bench) continue; int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C; }
         }
         static void Trade<T>(T[] x, int a, int b) { var t = x[a]; x[a] = x[b]; x[b] = t; }
@@ -187,6 +189,7 @@ namespace Heroes.Logic
             foreach (var (j, s, key) in fire)
             {
                 if (key == "anvil") { born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
+                else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
                 else if (key == "flare")
                 {

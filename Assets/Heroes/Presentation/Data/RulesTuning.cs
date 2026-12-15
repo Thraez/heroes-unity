@@ -69,6 +69,7 @@ namespace Heroes.Presentation
 
         [Header("Hero pieces (Hero pieces switch)")]
         [Min(0), Tooltip("Watering: charge for the hero over the column.")] public double waterCharge = 2;
+        [Min(0), Tooltip("Glint: moves the boss waits longer, once per boss attack.")] public int glintWait = 1;
         [Min(0), Tooltip("Side by side: charge for each hero in a group that goes off together, once per hero per move.")] public double pieceTeamCharge = 1;
         [Min(0), Tooltip("Spring: share of each standing hero's health healed when a match touches the piece.")] public double springHeal = 0.02;
         [Min(0), Tooltip("Bark: share of a plain boss hit that still lands on the hero over the piece (0.5 is half damage).")] public double barkTake = 0.5;
@@ -124,6 +125,7 @@ namespace Heroes.Presentation
             boostAt = (double[])Data.BoostAt.Clone();
             specialStep = Data.SpecialStepT;
             waterCharge = Data.WaterCharge;
+            glintWait = Data.GlintWait;
             pieceTeamCharge = Data.PieceTeamCharge; springHeal = Data.SpringHeal; barkTake = Data.BarkTake; barkMegaTake = Data.BarkMegaTake;
         }
 
@@ -158,6 +160,7 @@ namespace Heroes.Presentation
             if (boostAt != null) for (int i = 0; i < boostAt.Length && i < Data.BoostAt.Length; i++) Data.BoostAt[i] = boostAt[i];
             if (specialStep > 0) Data.SpecialStepT = specialStep;   // 0 would make stacked specials instant; keep the rules value
             Data.WaterCharge = waterCharge;
+            Data.GlintWait = glintWait;
             Data.PieceTeamCharge = pieceTeamCharge; Data.SpringHeal = springHeal; Data.BarkTake = barkTake; Data.BarkMegaTake = barkMegaTake;
             return n;
         }
@@ -180,6 +183,7 @@ namespace Heroes.Presentation
             boostAt = (double[])o.boostAt.Clone();
             specialStep = o.specialStep;
             waterCharge = o.waterCharge;
+            glintWait = o.glintWait;
             pieceTeamCharge = o.pieceTeamCharge; springHeal = o.springHeal; barkTake = o.barkTake; barkMegaTake = o.barkMegaTake;
         }
     }

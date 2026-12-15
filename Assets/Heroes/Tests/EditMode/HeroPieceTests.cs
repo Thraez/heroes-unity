@@ -359,6 +359,17 @@ namespace Heroes.Tests.EditMode
             g = G(); g.team[1].Hp = 0; Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "nobody stands there"); Assert.AreEqual(0, g.team[1].Charge);
         }
 
+        [Test]
+        public void GlintDelaysEachBossAttackOnce()
+        {
+            var g = With(3, 0); Set(g, new[] { "01234", "23401", "40123", "12340", "33012" }, (3, 20)); g.gems[17] = 3; g.gems[22] = 0; int t = g.boss.Timer;
+            Assert.IsTrue(Rules.HeroPieceOn(g, 3)); Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
+            Assert.AreEqual("glint", Ops(ev, "power").Single().Str("key")); Assert.AreEqual(t + Data.GlintWait, g.boss.Timer); Settle(g);
+            void Again() { Set(g, new[] { "01234", "23401", "40123", "12340", "33012" }, (3, 20)); g.gems[17] = 3; g.gems[22] = 0; g.boss.Timer = 5; Rules.SwapGems(g, PlayA, PlayB); ev = Step1(g); }
+            Settle(g); Again(); Assert.AreEqual(5, g.boss.Timer, "used for this attack"); Assert.AreEqual(0, Ops(ev, "power").Count); Assert.AreEqual(1, Ops(ev, "clear").Count); Assert.IsFalse(Rules.HeroPieceOn(g, 3));
+            Settle(g); g.boss.N++; Again(); Assert.AreEqual(5 + Data.GlintWait, g.boss.Timer, "the next attack can be delayed again");
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.
