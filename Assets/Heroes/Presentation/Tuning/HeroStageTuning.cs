@@ -95,7 +95,10 @@ namespace Heroes.Presentation
 
         [Header("States on the figure")]
         public Color downTint = new Color(0.55f, 0.55f, 0.60f, 0.85f);
-        [Tooltip("Canvas px a downed hero sinks behind the ledge, and its tilt in degrees. The effects director adds its own card drop and lean (HeroesFxTuning downDrop 17, downTilt 3) on top.")] public Vector2 downPose = new Vector2(53, 6);
+        [Tooltip("Canvas px a fallen hero slides down behind the ledge (at most about 100: the ledge is 164 px deep, and past that the image's cut foot would show on the board), and its tilt in degrees. The effects director adds its own card drop and lean (HeroesFxTuning downDrop 17, downTilt 3) on top.")] public Vector2 downPose = new Vector2(95, 6);
+        [Tooltip("Health share under which a hero shows as wounded.")] [Range(0, 1)] public float woundBelow = 0.25f;
+        [Tooltip("A wounded hero: canvas px it sags (which also keeps the figure's foot behind the ledge while it tilts) and its tilt in degrees. Reduced motion keeps the dim without the tilt.")] public Vector2 woundPose = new Vector2(8, 3);
+        [Tooltip("Multiplied into a wounded hero's colours: a little dimmer, still clearly on its feet.")] public Color woundTint = new Color(0.8f, 0.76f, 0.8f, 1f);
         [Tooltip("Size of a downed hero's figure (1 = full size). A downed hero is drawn in front of its neighbours, so it shrinks to keep off their faces.")] [Range(0.5f, 1f)] public float downScale = 0.82f;
         public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
         public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);

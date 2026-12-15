@@ -59,7 +59,7 @@ namespace Heroes.Presentation
             public RectTransform segRoot; public Image stripHit; public Image[] segBack = new Image[16], segFill = new Image[16], segRim = new Image[16]; public int segCount = -1; public float segNeed = -1;
             // feel
             public float hurtT; public double lastHp = -1; public bool bigHit;
-            public float hitAge = 99f, leanAt = -1, leanAmp, downK, readyAt; public bool wasReady, isDown;
+            public float hitAge = 99f, leanAt = -1, leanAmp, downK, woundK, readyAt; public bool wasReady, isDown;
             // charge sweep (feel pass): the shown charge eases from sweepFrom to sweepTo; each segment it completes flashes
             public float chShown = -1, sweepFrom, sweepTo, sweepAge = 99f; public float[] segFlash = new float[16];
         }
@@ -541,7 +541,7 @@ namespace Heroes.Presentation
                 v.figure.enabled = true;
                 if (v.art == null) { v.figure.sprite = CircleSprite(); v.flash.sprite = CircleSprite(); v.silhouette.sprite = CircleSprite(); }
                 FitFigure(v, g.team[i].Name, k);
-                v.segCount = -1; v.leanAt = -1; v.downK = 0; v.wasReady = false;
+                v.segCount = -1; v.leanAt = -1; v.downK = 0; v.woundK = 0; v.wasReady = false;
             }
             abPick = -1; abPickAt = -99f; rushMax = 0; abBustFor = null;
             OrderHeroes();
@@ -603,19 +603,25 @@ namespace Heroes.Presentation
                 if (a >= 1f) v.leanAt = -1;
                 else if (a > 0 && !down && !still) { float e = Mathf.Sin(Mathf.PI * a); leanY = k.lean.x * v.leanAmp * e; leanR = (i < 2 ? -1f : i > 2 ? 1f : 0f) * k.lean.y * v.leanAmp * e; }
             }
-            float sink = k.downPose.x * v.downK, tilt = (i >= 2 ? -1f : 1f) * k.downPose.y * v.downK;
+            // a hero under a quarter of its health sags: a small tilt, a few px down and a little dimmer, until healed or down.
+            // A fallen one slides down behind the ledge, and rises the same way back.
+            bool wounded = !down && h.Max > 0 && hpShown / h.Max < k.woundBelow;
+            v.woundK = Mathf.MoveTowards(v.woundK, wounded ? 1f : 0f, Heroes.VFX.FxClock.RealDt / 0.35f);
+            float dk = Mathf.SmoothStep(0f, 1f, v.downK), wk = Mathf.SmoothStep(0f, 1f, v.woundK);
+            float sink = k.downPose.x * dk + k.woundPose.x * wk, tilt = (i >= 2 ? -1f : 1f) * (k.downPose.y * dk + k.woundPose.y * wk);
             if (still) tilt = 0;
             v.pose.anchoredPosition = new Vector2(k.clipWidth * 0.5f, leanY - sink);
             v.pose.localRotation = Quaternion.Euler(0, 0, leanR + tilt + Director.CardTilt(i));
             // a downed hero shrinks toward its hips: it is drawn in front of its neighbours (OrderHeroes), so it stays in view
             // without covering their faces
-            float ds = Mathf.Lerp(1f, k.downScale, v.downK);
+            float ds = Mathf.Lerp(1f, k.downScale, dk);
             v.pose.localScale = new Vector3(ds, br * ds, 1f);
 
             Color fc = Color.white;
             if (h.Bench) fc = k.benchTint;
             if (hush) fc = Color.Lerp(fc, k.hushTint, 0.8f);
-            fc = Color.Lerp(fc, k.downTint, v.downK);
+            fc = Color.Lerp(fc, fc * k.woundTint, wk);
+            fc = Color.Lerp(fc, k.downTint, dk);
             // a hit no longer tints the figure (a 0.4 multiply toward red for 0.2 to 0.3 s read as a salmon cut-out): the
             // director's capped colour flash and the rim behind the figure say hit (HeroesFx.FigureFlash, polish round 5)
             v.figure.color = fc;
