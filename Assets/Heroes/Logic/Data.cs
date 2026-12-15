@@ -86,7 +86,7 @@ namespace Heroes.Logic
         public static readonly HeroDef[][] Heroes = {
             new[] {
                 H("Pyra Flint", 0, 100, 28, 14, S("Stoke", "stoke", 6, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match while it burns add a move of burning, up to #cap.", pow: 24, rest: 4, moves: 4, cap: 2)),
-                H("Vessa Coalheart", 1, 115, 32, 16, S("Kiln Burst", "nuke", 28, "One huge hit: #hitx attack.")),
+                H("Vessa Coalheart", 1, 115, 32, 16, S("Kiln Burst", "nuke", 20, "One huge hit: #hitx attack.")),
                 H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "rekindle", 14, "Raises the fallen and heals the rest; spare healing becomes a shield.", pow: 0.7, rest: 0.4, heal: 0.5)),
             },
             new[] {
@@ -169,6 +169,8 @@ namespace Heroes.Logic
             return s;
         }
 
+        // What every boss hit is multiplied by in the run of three (a single fight uses the boss's own Solo.Dmg).
+        public static double RunDmg = 1;
         public const int Run = 3;   // the three-in-a-row run uses the first three bosses; the fourth is a single fight only
 
         // 15 Dec balance (docs/balance-proposal.md section 4, the Medium row for every boss): bosses act more often and the
@@ -281,6 +283,11 @@ namespace Heroes.Logic
         // One move can resolve for at most this many steps, the cascades its casts start included; then the board is put to
         // rest (Rules.StopMove). A guard against a fight that never ends, far above what play reaches, not a balance number.
         public const int MoveLinkMax = 80;
+        // Chain damage grows 15% a link up to link ChainGrowTo and by ChainLateGain for each link after it.
+        public static int ChainGrowTo = 5;
+        public static double ChainLateGain = 0.15;
+        // The most a chain link multiplies the charge it gives by, however long the chain.
+        public static double ChainChargeMax = 99;
         // Lab 'chaintaper': the last chain link that still grows, what each later link keeps of the one before, and the
         // least a link is worth. Not const, so they can be tuned.
         public static int ChainTaperFrom = 3;

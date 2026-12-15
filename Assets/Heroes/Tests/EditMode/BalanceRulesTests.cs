@@ -425,6 +425,19 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, bot.Locks);
         }
 
+        // ---- the numbers of the second balance round (15 Dec, docs/balance-report-15dec-2.md) ----
+
+        static HeroDef Def(string first) => Data.Heroes.SelectMany(c => c).First(h => h.Name.StartsWith(first));
+
+        // Set with the player bot so a good player needs 35 to 50 moves a boss with the owner's team. Pinned so a change is on
+        // purpose; run BalanceReport (or BalanceMenu.WriteReport) when one moves.
+        [Test]
+        public void SecondBalanceRoundNumbers()
+        {
+            Assert.AreEqual(20, Def("Vessa").Sp.Hit, "Kiln Burst");
+//PINS
+        }
+
         // ---- the balance report ----
 
         [Test]

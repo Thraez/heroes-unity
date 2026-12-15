@@ -19,12 +19,12 @@ namespace Heroes.Logic
         public static bool HasPiece(Game g, string k) { if (g.piece == null) return false; foreach (var p in g.piece) if (p != null && p.K == k) return true; return false; }
         public static bool FixedCell(Game g, int j) => g.ice[j] != 0 || (g.piece != null && g.piece[j] != null && (g.piece[j].K == "shell" || g.piece[j].K == "lock"));
         static int SizeMul(int n) => n >= 5 ? 3 : n == 4 ? 2 : 1;
-        // What a chain link multiplies damage and charge by: +15% a link (+30% with the Echo boost), with no cap. Lab
-        // 'chaintaper': links grow as usual up to ChainTaperFrom, then each later link is worth ChainTaperStep of the one
+        // What a chain link multiplies damage by: +15% a link up to ChainGrowTo, then ChainLateGain for each later one, so a
+        // long chain's numbers still climb but do not decide the fight. The Echo boost doubles both. Lab 'chaintaper': links grow as usual up to ChainTaperFrom, then each later link is worth ChainTaperStep of the one
         // before, never under ChainTaperFloor.
         static double ChainMul(Game g, int step)
         {
-            if (!g.lab.chaintaper || step <= ChainTaperFrom) return 1 + (g.chainB ? 0.3 : 0.15) * (step - 1);
+            if (!g.lab.chaintaper || step <= ChainTaperFrom) return 1 + (g.chainB ? 2 : 1) * (0.15 * (Math.Min(step, ChainGrowTo) - 1) + ChainLateGain * Math.Max(0, step - ChainGrowTo));
             double m = 1 + (g.chainB ? 0.3 : 0.15) * (ChainTaperFrom - 1);
             for (int i = ChainTaperFrom; i < step; i++) m *= ChainTaperStep;
             return Math.Max(ChainTaperFloor, m);
@@ -77,7 +77,7 @@ namespace Heroes.Logic
         }
         static void SetBoss(Game g, int i)
         {
-            var D = Bosses[i]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : 1; g.vuln = 0;
+            var D = Bosses[i]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
             g.boss = new BossState { D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
             PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }
@@ -960,7 +960,7 @@ namespace Heroes.Logic
                 return;
             }
             g.links++; int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
-            double cm = ChainMul(g, chain), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
+            double cm = ChainMul(g, chain), qm = Math.Min(cm, ChainChargeMax), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
             var gone = new bool[G.Length]; var queue = new List<int>(); var born = new List<(int j, int k, int kind)>();
             // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.
             for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);
@@ -1062,8 +1062,8 @@ namespace Heroes.Logic
                         if (credit && A.owner && PieceChargeOnly(g, x)) { if (gr.Cells.Contains(HeroCell(g, x.Slot))) AddCharge(g, x, x.Need * PieceMatchCharge); }
                         else if (credit && A.owner)
                         {
-                            AddCharge(g, x, sm * cm / K);
-                            if (g.lab.wants && ((x.Want == "big" && n >= 4) || (x.Want == "chain" && chain >= 2) || (x.Want == "column" && gr.Cells.Any(j => j % Gemc == x.Slot)))) AddCharge(g, x, 0.5 * sm * cm / K);
+                            AddCharge(g, x, sm * qm / K);
+                            if (g.lab.wants && ((x.Want == "big" && n >= 4) || (x.Want == "chain" && chain >= 2) || (x.Want == "column" && gr.Cells.Any(j => j % Gemc == x.Slot)))) AddCharge(g, x, 0.5 * sm * qm / K);
                         }
                     }
                 }
@@ -1090,7 +1090,7 @@ namespace Heroes.Logic
                 foreach (var x in A.who)
                 {
                     HitBoss(g, x.Atk * g.atkMul * 0.5 * per[c] * cm * fm / K, x.C, false, x.Slot);
-                    if (!g.lab.swapcredit && A.owner && !PieceChargeOnly(g, x)) { AddCharge(g, x, per[c] * cm / 5 / K); if (g.lab.wants && x.Want == "special") AddCharge(g, x, 0.5 * per[c] * cm / 5 / K); }
+                    if (!g.lab.swapcredit && A.owner && !PieceChargeOnly(g, x)) { AddCharge(g, x, per[c] * qm / 5 / K); if (g.lab.wants && x.Want == "special") AddCharge(g, x, 0.5 * per[c] * qm / 5 / K); }
                 }
                 if (g.over) return;
             }
