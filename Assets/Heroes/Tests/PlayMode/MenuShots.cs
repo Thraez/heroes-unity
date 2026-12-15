@@ -55,6 +55,39 @@ namespace Heroes.Tests.PlayMode
             SettingsStore.ClearSavedPlayerSettings();
         }
 
+        /// <summary>The states the main walk does not reach: both sheets, Free picks, the longest hero cards, team pick in the
+        /// middle of a fight, boss info before a fight, and a lost fight.</summary>
+        [UnityTest, Category("Menus")]
+        public IEnumerator MenuStatesTheMainWalkMisses()
+        {
+            HeroesApp app = null;
+            yield return OpenApp(a => app = a);
+            app.OpenBossSelect(); app.OpenBossPreview(2); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7b-boss-info-before-fight");
+            app.CloseBossInfo();
+            app.ChooseBoss("run"); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2c-team-pick-run");
+            app.ChooseBoss("0");
+            app.OpenTeamRules(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2d-team-rules");
+            app.OpenBossSelect(); app.OpenTeamPick(); app.OpenContracts(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2e-contracts");
+            app.OpenBossSelect(); app.OpenTeamPick();
+            foreach (var key in new[] { "wants", "bonds", "elements" }) app.Store.SetBool(key, true);
+            app.RefreshAll(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2f-team-pick-long-cards");
+            foreach (var key in new[] { "wants", "bonds", "elements" }) app.Store.SetBool(key, false);
+            app.Store.SetBool("freepick", true); app.RefreshAll(); app.TapSlot(1);
+            yield return FxCapture.Frames(3); FxCapture.Shot("menu-2g-free-picks");
+            app.Store.SetBool("freepick", false); app.RefreshAll();
+
+            UnityEngine.Random.InitState(11);
+            app.StartFightNow(); yield return FxCapture.Frames(30);
+            app.OpenPause(); app.OpenTeamPick(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2h-team-pick-mid-fight");
+            app.Resume(); yield return FxCapture.Frames(3);
+            var g = app.Host.Game;
+            g.won = false; g.over = true; g.endT = g.t; g.stars = 0; g.score = 420;
+            yield return new WaitForSecondsRealtime(app.Theme.resultsDelay + 0.5f); yield return FxCapture.Frames(3);
+            Assert.IsTrue(app.AnyMenuOpen, "results did not open after the lost fight");
+            FxCapture.Shot("menu-8b-results-loss");
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
         /// <summary>Send down, up and click to a button's GameObject the way the input module would.</summary>
         static void Click(GameObject go)
         {
