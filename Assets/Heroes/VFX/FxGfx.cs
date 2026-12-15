@@ -25,6 +25,48 @@ namespace Heroes.VFX
             }, delay);
         }
 
+        // The painted ring's line sits at 0.92 of the half size; the drawn one at 0.82. The painting is scaled so both
+        // reach the same radius, and a ring keeps inside whatever the drawn one kept inside.
+        const float ArtRingScale = 0.82f / 0.92f;
+
+        /// <summary>
+        /// <see cref="Ring"/> with the painted fx-ring (grey, takes the tint) when the file is there; the drawn ring when it
+        /// is missing, thin is asked for or the ring grows past 250 px. The painting is thick and bright, so its brightness is capped at <paramref name="artBright"/>.
+        /// </summary>
+        public static FxItem ArtRing(FxLayer layer, Vector2 pos, Color col, float r0, float r1, float life = 0.35f, float intensity = 3f, bool thin = false, float delay = 0, float artBright = 1.4f)
+        {
+            if (S == null) return null;
+            var sp = FxArt.Pick("fx-ring");
+            // a thin ring, or one that grows past 250 px, stays the drawn line: the painting scaled that big is a thick band
+            if (sp == null || thin || Mathf.Max(r0, r1) > 250) return Ring(layer, pos, col, r0, r1, life, intensity, thin, delay);
+            float spin = Rand(0, 360);
+            return S.Sprite(layer, sp, pos, Vector2.one * r0 * 2 * ArtRingScale, Hdr(col, 0), FxMat.Add(Mathf.Min(intensity, artBright)), life, (it, p) =>
+            {
+                float r = Mathf.Lerp(r0, r1, Ease.OutCubic(p)) * ArtRingScale;
+                it.rt.sizeDelta = new Vector2(r * 2, r * 2);
+                it.rt.localRotation = Quaternion.Euler(0, 0, spin);
+                it.img.color = Hdr(col, col.a * (1 - Ease.InQuad(p)));
+            }, delay);
+        }
+
+        /// <summary>
+        /// A painted impact burst (fx-impact, grey, one of four drawings picked by <paramref name="cell"/>) that swells from
+        /// 60 percent and fades. Returns null when the file is missing, so the caller draws its own glow instead.
+        /// </summary>
+        public static FxItem ArtImpact(FxLayer layer, Vector2 pos, Color col, float size, float life = 0.25f, float intensity = 1.2f, float delay = 0, int cell = -1, float alpha = 1f)
+        {
+            if (S == null) return null;
+            var sp = FxArt.Pick("fx-impact", cell < 0 ? rng.Next(4) : cell);
+            if (sp == null) return null;
+            float spin = Rand(0, 360);
+            return S.Sprite(layer, sp, pos, Vector2.one * size * 0.6f, Hdr(col, 0), FxMat.Add(intensity), life, (it, p) =>
+            {
+                it.rt.sizeDelta = Vector2.one * size * (0.6f + 0.4f * Ease.OutCubic(p));
+                it.rt.localRotation = Quaternion.Euler(0, 0, spin);
+                it.img.color = Hdr(col, col.a * alpha * Ease.Bump(p, 0.15f));
+            }, delay);
+        }
+
         /// <summary>Soft glow blob that pops in and fades (muzzle flare, hit flash, core light).</summary>
         public static FxItem Glow(FxLayer layer, Vector2 pos, Color col, float size, float life = 0.3f, float intensity = 3f, float delay = 0, float peak = 0.15f)
         {

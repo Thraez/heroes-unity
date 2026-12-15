@@ -33,9 +33,25 @@ namespace Heroes.VFX
         public float speed = 1f;                 // simulation speed multiplier
         public int sortOffset = 1;               // added to the layer order
         public string art;                       // painted sheet name (FxArt, 4 x 1 cells, random start frame); null or missing: the shape
+        public int artCell = -1;                 // 0 and up: every particle shows this cell of the sheet; -1: a random cell each
 
         public FxBurst Clone() => (FxBurst)MemberwiseClone();
         public FxBurst Count(int n) { count = n; return this; }
+        /// <summary>
+        /// Switches this recipe to a painted sheet when the file is there and the piece is not a weak one; otherwise leaves
+        /// it alone, so the drawn shape and its colours stay as the fallback. A painted piece is drawn on its own blend
+        /// (FxArt.Additive) at <paramref name="bright"/>, white unless it is a grey piece that takes the tint, with sizes
+        /// times <paramref name="sizeMul"/> (a painting has empty space round it that a drawn shape does not).
+        /// Use square-celled sheets: a particle is a square, so a tall or wide cell would be squashed.
+        /// </summary>
+        public FxBurst Art(string name, float bright = 1.2f, float sizeMul = 1f, int cell = -1)
+        {
+            if (!FxArt.Usable(name)) return this;
+            art = name; artCell = cell; additive = FxArt.Additive(name); intensity = bright; shape = FxShape.Dot; stretch = false;
+            sizeMin *= sizeMul; sizeMax *= sizeMul;
+            if (!FxArt.Tintable(name)) { core = glow = Color.white; end = new Color(1, 1, 1, 0); }
+            return this;
+        }
         public FxBurst Cols(Color c, Color g) { core = c; glow = g; end = new Color(g.r, g.g, g.b, 0); return this; }
     }
 
@@ -135,17 +151,16 @@ namespace Heroes.VFX
             var sz = ps.sizeOverLifetime; sz.enabled = true;
             sz.size = b.shrink ? new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, 0)) : new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, b.sizeGrow));
 
-            var artTex = FxArt.Tex(b.art);
+            var artTex = ArtSheet(b, out int cells, out float frame0, out float frame1);
             if (artTex != null)
             {
-                // a painted sheet: one random cell per particle, held for its life (no playback)
-                int cells = FxArt.Cells(b.art);
+                // a painted sheet: one cell per particle (random, or the recipe's fixed one), held for its life (no playback)
                 var ts = ps.textureSheetAnimation; ts.enabled = true;
                 ts.mode = ParticleSystemAnimationMode.Grid; ts.numTilesX = cells; ts.numTilesY = 1;
                 ts.animation = ParticleSystemAnimationType.WholeSheet;
                 ts.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
                 // from script the start frame is a share of the sheet (0..1), not a frame index (Unity issue tracker)
-                ts.startFrame = new ParticleSystem.MinMaxCurve(0f, 1f - 0.5f / cells);
+                ts.startFrame = new ParticleSystem.MinMaxCurve(frame0, frame1);
                 ts.cycleCount = 1;
             }
             var r = go.GetComponent<ParticleSystemRenderer>();
@@ -158,6 +173,29 @@ namespace Heroes.VFX
             if (S != null) S.Track(ps, b.speed, oneShot);
             ps.Play(true);
             return ps;
+        }
+
+        /// <summary>
+        /// The painted sheet a recipe will draw with, or null when it has no art name or the file is missing (the drawn
+        /// shape is used then). <paramref name="cells"/> is the grid width (one row); the start frame range is a share of
+        /// the sheet, 0 to 1: the whole row for a random cell, or the middle of one cell when artCell picks it.
+        /// </summary>
+        public static Texture2D ArtSheet(FxBurst b, out int cells, out float frame0, out float frame1)
+        {
+            cells = 1; frame0 = frame1 = 0;
+            var tex = b != null ? FxArt.Tex(b.art) : null;
+            if (tex == null) return null;
+            cells = Mathf.Max(1, FxArt.Cells(b.art));
+            FrameRange(cells, b.artCell, out frame0, out frame1);
+            return tex;
+        }
+
+        /// <summary>Start frame range, as a share of a sheet of <paramref name="cells"/> cells, for a random cell (cell below 0) or one fixed cell.</summary>
+        public static void FrameRange(int cells, int cell, out float frame0, out float frame1)
+        {
+            cells = Mathf.Max(1, cells);
+            if (cell < 0) { frame0 = 0f; frame1 = 1f - 0.5f / cells; return; }
+            frame0 = frame1 = ((cell % cells) + 0.5f) / cells;
         }
 
         // Particle renderers take the texture from the material, so cache one material per (shape, blend, intensity).

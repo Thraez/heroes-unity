@@ -118,6 +118,8 @@ namespace Heroes.Presentation
         public Color thawShard = new Color(0.8f, 0.95f, 1f);
         public int thawCount = 8;
         public float thawSizeMin = 12, thawSizeMax = 26;
+        [Tooltip("Painted ice shards (FxArt rime-shard) on thaw and frost landing are this many times the drawn shard size: a painting has empty space round it.")] public float artShardScale = 2.2f;
+        [Tooltip("Painted burst (FxArt fx-impact, tinted the piece colour) when a shell cracks: size in canvas px, seconds, brightness (keep at or under 1.5).")] public Vector3 pieceImpact = new Vector3(300, 0.28f, 1.2f);
 
         [Header("Frost crystal")]
         public Color frostColour = new Color(0.75f, 0.92f, 1f);

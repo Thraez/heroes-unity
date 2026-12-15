@@ -469,7 +469,7 @@ namespace Heroes.Presentation
             Vector2 mid = Vector2.zero; foreach (var j in cells) mid += HeroesFx.Cell(j); mid /= Mathf.Max(1, cells.Count);
             foreach (var j in cells) PopCell(j, c);
             var glow = HeroesPalette.Glow(c);
-            if (n >= 4) Fx.Ring(FxLayer.BoardFx, mid, glow, tk.matchRingFrom, tk.matchRingTo + tk.matchRingStep * (n - 4), tk.matchRingLife, tk.matchRingBright);
+            if (n >= 4) Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.matchRingFrom, tk.matchRingTo + tk.matchRingStep * (n - 4), tk.matchRingLife, tk.matchRingBright);
             if (n >= 5) { Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.bigRingFrom, tk.bigRingTo, tk.bigRingLife, tk.bigRingBright, true, tk.bigRingDelay); if (S != null) S.Shake(1); }
         }
 
@@ -560,6 +560,7 @@ namespace Heroes.Presentation
             {
                 if (!prevIce[j]) continue;
                 var b = Fx.Shards(tk.thawShard, Color.white).Count(tk.thawCount); b.sizeMin = tk.thawSizeMin; b.sizeMax = tk.thawSizeMax;
+                b.Art("rime-shard", 1f, tk.artShardScale);   // painted ice when it is there, the drawn shard when not
                 Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), b);
             }
         }
@@ -574,8 +575,9 @@ namespace Heroes.Presentation
             float travel = Mathf.Min(tk.frostTravel, delay);
             Fx.Bolt(FxLayer.Travel, from, to, col, travel, tk.frostBoltWidth, 0, () =>
             {
-                Fx.Ring(FxLayer.BoardFx, to, col, tk.frostRingFrom, tk.frostRingTo, tk.frostRingLife, tk.frostRingBright);
+                Fx.ArtRing(FxLayer.BoardFx, to, col, tk.frostRingFrom, tk.frostRingTo, tk.frostRingLife, tk.frostRingBright);
                 var b = Fx.Shards(col, Color.white).Count(tk.frostShards); b.sizeMin = tk.frostSizeMin; b.sizeMax = tk.frostSizeMax;
+                b.Art("rime-shard", 1f, tk.artShardScale);
                 Fx.Emit(FxLayer.BoardFx, to, b);
             }, FxShape.Flake, tk.frostBoltBright, 6, Mathf.Max(0, delay - travel), true, true);
         }
@@ -635,7 +637,7 @@ namespace Heroes.Presentation
                     {
                         // the outline settles in from 140 percent, a ring closes on it and a few glints mark the arrival
                         float settleFrom = tk.placeSettleFrom, settleA = tk.placeSettleAlpha;
-                        Fx.Ring(FxLayer.BoardFx, at, col, tk.placeRingFrom, tk.placeRingTo, tk.placeRingLife, tk.placeRingBright);
+                        Fx.ArtRing(FxLayer.BoardFx, at, col, tk.placeRingFrom, tk.placeRingTo, tk.placeRingLife, tk.placeRingBright);
                         Fx.Glow(FxLayer.BoardFx, at, Color.Lerp(col, accent, tk.placeAccent), tk.placeGlowSize, tk.placeGlowLife, tk.placeGlowBright);
                         S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, new Vector2(tk.popSize, tk.popSize), Fx.Hdr(col, 0), FxMat.Add(tk.placeSettleBright), tk.placeSettleLife, (it, p) =>
                         {
@@ -664,7 +666,8 @@ namespace Heroes.Presentation
                     {
                         // the shell splits: a white flash, a burst of shards and a charge mote to the hero it fed
                         Fx.Glow(FxLayer.BoardFx, at, Color.white, tk.crackGlowSize, tk.crackGlowLife, tk.crackGlowBright, 0, tk.crackGlowDelay);
-                        Fx.Ring(FxLayer.BoardFx, at, col, tk.crackRingFrom, tk.crackRingTo, tk.crackRingLife, tk.crackRingBright);
+                        Fx.ArtRing(FxLayer.BoardFx, at, col, tk.crackRingFrom, tk.crackRingTo, tk.crackRingLife, tk.crackRingBright);
+                        Fx.ArtImpact(FxLayer.BoardFx, at, col, tk.pieceImpact.x, tk.pieceImpact.y, tk.pieceImpact.z);   // painted burst in the shell colour; nothing extra without the painting
                         var b = Fx.Shards(col, Color.white).Count(tk.crackShards); b.sizeMin = tk.crackSizeMin; b.sizeMax = tk.crackSizeMax; b.speedMax = tk.crackSpeed;
                         Fx.Emit(FxLayer.BoardFx, at, b);
                         ShellHalves(at);
@@ -707,7 +710,7 @@ namespace Heroes.Presentation
                     {
                         // the spike cracks, the red fuse badge flies off up and right, six grey shards (HTML 2568-2570).
                         // No "Defused" stamp: the badge says it (vfx-spec.md 323).
-                        Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.defuseRingFrom, tk.defuseRingTo, tk.defuseRingLife, tk.defuseRingBright);
+                        Fx.ArtRing(FxLayer.BoardFx, at, Color.white, tk.defuseRingFrom, tk.defuseRingTo, tk.defuseRingLife, tk.defuseRingBright);
                         PolyLine(at, tk.defuseLineLife, tk.defuseLineWidth, tk.defuseLine, 4, p => new[] { new Vector2(-W4 * 0.4f, -W4 * 0.1f), new Vector2(-W4 * 0.1f, W4 * 0.15f), new Vector2(W4 * 0.1f, -W4 * 0.1f), new Vector2(W4 * 0.4f, W4 * 0.2f) }, p => 1 - p);
                         var badge = tk.defuseBadge;
                         S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Dot), at, new Vector2(W4 * 0.4f, W4 * 0.4f), badge, null, 0.36f, (it, p) =>
@@ -863,7 +866,7 @@ namespace Heroes.Presentation
                     Fx.ImpactFrame(v != null ? v.pal.outline : tk.boomFrameDark, top, v != null ? v.pal.accent : col, null, 1);
                     fx.FlashHero(slot);
                 }
-                Fx.Ring(FxLayer.Impact, top, col, tk.boomRingFrom, tk.boomRingTo, tk.boomRingLife, tk.boomRingBright);
+                Fx.ArtRing(FxLayer.Impact, top, col, tk.boomRingFrom, tk.boomRingTo, tk.boomRingLife, tk.boomRingBright);
                 var b = Fx.Sparks(col, Color.white).Count(tk.boomSparks); b.speedMax = tk.boomSparkSpeed;
                 Fx.Emit(FxLayer.Impact, top, b);
                 fx.CardGlow(slot, tk.boomCardGlow);
@@ -1042,6 +1045,7 @@ namespace Heroes.Presentation
                 };
             }
             var dust = Fx.Smoke(new Color(0.35f, 0.26f, 0.15f, 0.6f)); dust.count = 4; dust.radius = 50; dust.sizeMin = 50; dust.sizeMax = 90; dust.lifeMin = 0.35f; dust.lifeMax = 0.55f;
+            dust.Art("fx-smoke", 1f);   // grey painted puffs take the brown tint
             Fx.Emit(FxLayer.BoardFx, at + new Vector2(0, -60), dust);
         }
 
