@@ -44,6 +44,31 @@ namespace Heroes.Tests.PlayMode
             Assert.IsNotNull(Cine.Shot, "the shot never reached its impact");
         }
 
+        /// <summary>The story times of the full-length hit shots: the wind-up, the swing, the flight, the hit and the result.</summary>
+        static readonly float[] HitStory = { 0.45f, 0.60f, 0.76f, 0.90f, 1.05f };
+
+        /// <summary>
+        /// Full-length shots of the running cutscene, cut8_&lt;slug&gt;_hit_045, _060, _076, _090 and _105 (story time times 100).
+        /// Call it right after FxShowcase.Fire with Fast effects off. 090 is the first frame of the hit.
+        /// </summary>
+        public static IEnumerator HitShots(string slug)
+        {
+            int next = 0;
+            for (int guard = 0; next < HitStory.Length && guard < 900; guard++)
+            {
+                var s = Cine.Shot;
+                if (s != null && s.t >= HitStory[next])
+                {
+                    if (next == 0) { Assert.IsTrue(s.full, slug + ": not the full-length cutscene"); Assert.IsNotNull(s.figure, slug + ": no figure in the band"); }
+                    if (HitStory[next] >= 0.9f) Assert.IsTrue(s.impacted, slug + ": story 0.90 came without the hit");
+                    FxCapture.Shot("cut8_" + slug + "_hit_" + UnityEngine.Mathf.RoundToInt(HitStory[next] * 100).ToString("000"));
+                    next++;
+                }
+                yield return null;
+            }
+            Assert.AreEqual(HitStory.Length, next, slug + ": the cutscene ended before every shot was taken");
+        }
+
         /// <summary>Frames counted from the frame this is called on (the impact frame, when called right after UntilImpact).</summary>
         public static IEnumerator Shots(params (int frame, string name)[] at)
         {

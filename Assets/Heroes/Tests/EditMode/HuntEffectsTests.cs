@@ -134,5 +134,33 @@ namespace Heroes.Tests.EditMode
             Fx.FrameRange(0, 0, out a, out b);   // a bad cell count is read as one cell
             Assert.AreEqual(0.5f, a);
         }
+
+        // Wren's thread (Banish): gems by column and then from the top, each reached no earlier than the one before, all
+        // between the throw and the boss, and every gem of a column after the shadow got there.
+        [Test]
+        public void WrensThreadRunsLeftToRightWithTheShadow()
+        {
+            var u = ScriptableObject.CreateInstance<ShatterTuning>();
+            try
+            {
+                CollectionAssert.AreEqual(new[] { 5, 20, 1, 12, 4, 9 }, Heroes.Presentation.Abilities.Thread.Order(new[] { 1, 4, 5, 9, 12, 20 }));
+                var all = new int[25]; for (int j = 0; j < 25; j++) all[j] = j;
+                var order = Heroes.Presentation.Abilities.Thread.Order(all);
+                var times = Heroes.Presentation.Abilities.Thread.Times(u, order);
+                Assert.AreEqual(25, times.Count);
+                float last = u.threadThrow;
+                for (int i = 0; i < 25; i++)
+                {
+                    Assert.Greater(times[i], last, "gem " + i + " is reached before the one ahead of it"); last = times[i];
+                    Assert.GreaterOrEqual(times[i], Heroes.Presentation.Abilities.Thread.SweepTime(u, HeroesFx.Cell(order[i]).x) - 1e-4f, "gem " + i + " is tied before the shadow reaches it");
+                }
+                Assert.Less(last, u.threadBoss, "the thread must leave the last gem before it reaches the boss");
+                // the time is the true inverse of the shadow's path
+                float x = HeroesFx.Cell(2).x, k = Mathf.InverseLerp(u.sweepTime.x, u.sweepTime.y, Heroes.Presentation.Abilities.Thread.SweepTime(u, x));
+                Assert.AreEqual(x, Heroes.Presentation.Abilities.Thread.SweepX(u, k), 0.5f);
+                Assert.IsEmpty(Heroes.Presentation.Abilities.Thread.Times(u, new System.Collections.Generic.List<int>()));
+            }
+            finally { Object.DestroyImmediate(u); }
+        }
     }
 }

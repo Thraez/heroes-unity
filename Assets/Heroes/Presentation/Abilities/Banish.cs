@@ -170,6 +170,7 @@ namespace Heroes.Presentation.Abilities
             var g = s.S.Group(FxLayer.Impact, Vector2.zero, wait + fly + hold + 0.3f, null, 0, true);
             SiphonSig.Anchor(g.rt);
             var gfx = calm ? null : ThreadGfx.New(g.rt, u);
+            if (gfx != null) gfx.name = "loose end";
             var knot = Knot(g.rt, tag, size); knot.color = Color.clear;
             var bend = Vector2.Lerp(from, tag, 0.5f) + new Vector2(from.x < HeroesFx.W / 2 ? -260 : 260, 0);
             g.tick = (it, _) =>
