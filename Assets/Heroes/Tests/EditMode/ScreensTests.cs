@@ -22,6 +22,86 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ScreenStaysOnOnlyInAFight()
+        {
+            Assert.AreEqual(UnityEngine.SleepTimeout.NeverSleep, PhoneRules.Sleep(true));
+            Assert.AreEqual(UnityEngine.SleepTimeout.SystemSetting, PhoneRules.Sleep(false));
+        }
+
+        // The whole design fits inside the safe area on every shape, at its largest size there. Parent units are screen pixels here.
+        [TestCase(1080, 2400, 0, 0, 1f)]
+        [TestCase(1080, 2340, 0, 0, 0.975f)]
+        [TestCase(1440, 3200, 0, 0, 1.3333f)]
+        [TestCase(1080, 1920, 0, 0, 0.8f)]
+        [TestCase(1536, 2048, 0, 0, 0.8533f)]
+        [TestCase(1080, 2520, 0, 0, 1f)]
+        [TestCase(1080, 2400, 96, 48, 0.94f)]
+        public void DesignFitsTheSafeArea(int w, int h, int cutout, int gestureBar, float scale)
+        {
+            var parent = new UnityEngine.Vector2(w, h);
+            var safe = ScreenFit.Share(new UnityEngine.Rect(0, gestureBar, w, h - cutout - gestureBar), w, h);
+            Assert.AreEqual(scale, ScreenFit.Fit(parent, safe, out _), 0.001f);
+            var m = ScreenFit.Margins(parent, safe);   // left, bottom, right, top
+            Assert.AreEqual(m.x, m.z, 0.01f, "centred sideways");
+            Assert.GreaterOrEqual(m.x, -0.01f); Assert.GreaterOrEqual(m.y, gestureBar - 0.01f); Assert.GreaterOrEqual(m.w, cutout - 0.01f);
+            Assert.AreEqual(h, m.y + m.w + 2400 * scale, 0.2f);
+        }
+
+        [Test]
+        public void ABrokenSafeAreaCountsAsTheWholeScreen()
+        {
+            var all = new UnityEngine.Rect(0, 0, 1, 1);
+            Assert.AreEqual(all, ScreenFit.Share(new UnityEngine.Rect(0, 0, 0, 0), 1080, 2400));
+            Assert.AreEqual(all, ScreenFit.Share(new UnityEngine.Rect(0, 0, 1080, 2400), 0, 0));
+        }
+
+        [Test]
+        public void TapWobbleGrowsWithScreenDensity()
+        {
+            Assert.AreEqual(10f, TouchGuard.Px(10, 0), 0.001f, "unknown density");
+            Assert.AreEqual(10f, TouchGuard.Px(10, 96), 0.001f, "desktop");
+            Assert.AreEqual(26.25f, TouchGuard.Px(10, 420), 0.001f, "phone");
+        }
+
+        // pointerPress is what the event system sets while a finger is down and clears when it lifts.
+        [Test]
+        public void ASecondFingerDoesNothingUntilItLifts()
+        {
+            var go = new UnityEngine.GameObject("press");
+            try
+            {
+                var t = new TouchGuard();
+                var a = new UnityEngine.EventSystems.PointerEventData(null); var b = new UnityEngine.EventSystems.PointerEventData(null);
+                Assert.IsTrue(t.Down(a)); a.pointerPress = go;
+                Assert.IsFalse(t.Down(b)); b.pointerPress = go;
+                Assert.IsTrue(t.Counts(a)); Assert.IsFalse(t.Counts(b));
+                t.Up(a); a.pointerPress = null;
+                Assert.IsFalse(t.Counts(b), "still the same press, so still ignored");
+                t.Up(b); b.pointerPress = null;
+                Assert.IsTrue(t.Down(b)); Assert.IsTrue(t.Counts(b)); b.pointerPress = go;
+                b.pointerPress = null;   // lifted without the card hearing of it (it was hidden meanwhile)
+                Assert.IsTrue(t.Down(a), "a lost lift does not block the board");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void BackButtonGoesOneStepBack()
+        {
+            Assert.AreEqual(BackTo.Pause, BackButton.Next(BackFrom.Fight, false, true));
+            Assert.AreEqual(BackTo.Fight, BackButton.Next(BackFrom.Pause, false, true));
+            Assert.AreEqual(BackTo.CloseSettings, BackButton.Next(BackFrom.Settings, false, true));
+            Assert.AreEqual(BackTo.CloseLab, BackButton.Next(BackFrom.Lab, false, false));
+            Assert.AreEqual(BackTo.CloseBossInfo, BackButton.Next(BackFrom.BossInfo, false, true));
+            Assert.AreEqual(BackTo.TeamPick, BackButton.Next(BackFrom.Results, false, false));
+            Assert.AreEqual(BackTo.BossSelect, BackButton.Next(BackFrom.TeamPick, false, false));
+            Assert.AreEqual(BackTo.Fight, BackButton.Next(BackFrom.TeamPick, false, true));
+            Assert.AreEqual(BackTo.TeamPick, BackButton.Next(BackFrom.BossSelect, false, true));
+            Assert.AreEqual(BackTo.AskQuit, BackButton.Next(BackFrom.BossSelect, false, false));
+            foreach (BackFrom f in Enum.GetValues(typeof(BackFrom))) Assert.AreEqual(BackTo.CloseSheet, BackButton.Next(f, true, true), "an open sheet closes first, on " + f);
+        }
+
+        [Test]
         public void DayInfoIsStableForADateAndDiffersAcrossDates()
         {
             var a = DailyFight.For(new DateTime(2026, 12, 13, 1, 0, 0));

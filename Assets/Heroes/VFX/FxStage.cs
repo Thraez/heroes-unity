@@ -100,7 +100,7 @@ namespace Heroes.VFX
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             bloom = p.Add<Bloom>(true); chroma = p.Add<ChromaticAberration>(true); vignette = p.Add<Vignette>(true); adjust = p.Add<ColorAdjustments>(true);
             bloom.threshold.Override(feel.bloomThreshold); bloom.scatter.Override(feel.bloomScatter); bloom.intensity.Override(feel.bloomBase);
-            bloom.highQualityFiltering.Override(true);
+            bloom.highQualityFiltering.Override(!Application.isMobilePlatform);   // the costly bicubic upscale; on a phone the plain one gives the same glow, a touch less smooth
             chroma.intensity.Override(0); vignette.intensity.Override(0); vignette.smoothness.Override(0.45f); adjust.saturation.Override(0);
             volume.sharedProfile = p;
         }

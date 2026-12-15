@@ -8,7 +8,7 @@ namespace Heroes.VFX
     /// cells; <see cref="Get"/> cuts cell <c>cell</c> of <c>cells</c> as its own sprite. Every call returns null when the
     /// file is missing, so each effect keeps its code-drawn shape as the fallback. A PNG that imported as a plain texture
     /// is turned into a sprite here, so no import setting is needed.
-    /// White textures (all but the grey fx-glow, fx-spark, fx-smoke, fx-ring, fx-impact and fx-dust, which take any tint) have their colour painted in: draw them with a white image colour and
+    /// White textures (all but the grey fx-glow, fx-spark, fx-smoke, fx-ring, fx-impact, fx-dust, fx-crack, fx-gemshard and fx-contact-*, which take any tint) have their colour painted in: draw them with a white image colour and
     /// change only alpha. Additive ones start at intensity 1 to 1.5.
     /// </summary>
     public static class FxArt
@@ -23,24 +23,32 @@ namespace Heroes.VFX
             { "grove-leaf", 4 }, { "grove-bloom", 4 }, { "grove-thorn", 4 }, { "sun-glint", 4 }, { "dusk-wisp", 4 },
             { "dusk-smoke", 4 }, { "fx-smoke", 4 }, { "fx-dust", 4 }, { "fx-star", 4 }, { "fx-impact", 4 }, { "fx-spark", 4 },
             { "colossus-debris", 4 }, { "rime-shard", 4 }, { "cinder-moth", 4 }, { "dusk-shard", 4 },
+            { "fx-gemshard", 4 }, { "rime-spike", 4 }, { "grove-ward-chip", 4 }, { "ember-coal-heavy", 4 }, { "tide-bubble", 4 },
         };
 
         /// <summary>How many cells the named sheet has (1 for a single picture).</summary>
         public static int Cells(string name) => name != null && sheets.TryGetValue(name, out var n) ? n : 1;
 
-        // The four pieces the art list calls weak at game size. Pick and Or leave them out, so an effect that asks for
-        // one keeps its drawn shape until the painting is redone. Get still loads them for anyone who wants them anyway.
-        static readonly HashSet<string> weak = new HashSet<string> { "fx-crack", "veil-ribbon", "fx-spark", "rime-sleet" };
+        // Pieces the art list calls weak at game size. Pick and Or leave them out, so an effect that asks for one keeps its
+        // drawn shape until the painting is redone. Get still loads them for anyone who wants them anyway. Empty since the
+        // four old ones (fx-crack, veil-ribbon, fx-spark, rime-sleet) were redone on 15 Dec.
+        static readonly HashSet<string> weak = new HashSet<string>();
         // Bright on black, for FxMat.Add; every other piece is a cut-out for FxMat.Alpha.
         static readonly HashSet<string> additive = new HashSet<string>
         {
             "ember-tongue", "ember-coal", "ember-burst", "ember-wall", "sun-ray", "sun-flare", "sun-glint", "dusk-wisp", "dusk-slash",
             "dusk-sigil", "fx-glow", "fx-spark", "fx-ring", "fx-impact", "rime-sleet", "veil-glare", "cinder-trail", "rime-front",
+            "fx-crack", "fx-gemshard", "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "tide-bubble", "cinder-moth-glow",
+            "rime-burst", "sun-dome", "dusk-snap", "dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
-        static readonly HashSet<string> grey = new HashSet<string> { "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust" };
+        static readonly HashSet<string> grey = new HashSet<string>
+        {
+            "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust", "fx-crack", "fx-gemshard",
+            "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc",
+        };
 
-        /// <summary>True for the pieces the art list says to hold back for now (fx-crack, veil-ribbon, fx-spark, rime-sleet).</summary>
+        /// <summary>True for the pieces the art list says to hold back for now (none at the moment).</summary>
         public static bool Weak(string name) => name != null && weak.Contains(name);
         /// <summary>True when the piece is bright on black and goes on an additive material.</summary>
         public static bool Additive(string name) => name != null && additive.Contains(name);

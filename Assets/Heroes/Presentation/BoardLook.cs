@@ -264,9 +264,8 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// A few long sparks in the gem's colour on one matched cell; none with paintedSparks 0. They are the drawn Spark
-        /// shape for now: the art list holds the painted fx-spark back as too close to it at game size, and FxBurst.Art
-        /// skips a held back piece, so they turn painted on their own once it is redone and taken off FxArt's weak list.
+        /// A few long sparks in the gem's colour on one matched cell; none with paintedSparks 0. They are the painted
+        /// fx-spark (four chunky streaks, redone 15 Dec); with the file missing they fall back to the drawn Spark shape.
         /// Matches only: blasts and board clears keep one system per cell.
         /// </summary>
         static void PaintedSparks(FxStage S, int j, int c, float delay, BoardLookTuning tk)
