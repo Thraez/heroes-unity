@@ -51,7 +51,7 @@ namespace Heroes.Presentation
         [Tooltip("Size of the crescent that cuts across the boss on the hit (width, height), canvas pixels.")] public Vector2 slashSize = new Vector2(940, 250);
         [Tooltip("Real seconds the cut across the boss stays.")] public float slashLife = 0.45f;
         [Tooltip("Water drops that fall off the boss on the hit.")] public int bossDrops = 26;
-        [Range(0, 1)] [Tooltip("Alpha of the crescent body.")] public float crescentBodyAlpha = 0.95f;
+        [Range(0, 1)] [Tooltip("Alpha of the crescent body (and the cut across the boss). Low, so the foam edge leads: solid it read as a flat blue blade.")] public float crescentBodyAlpha = 0.35f;
         [Tooltip("HDR strength of the crescent's foam edge. Alpha blended, so 1 keeps it the foam colour, not white.")] public float crescentFoamBright = 1f;
         [Range(0, 1)] [Tooltip("Alpha of the crescent's foam edge (its inner 30% only).")] public float crescentFoamAlpha = 0.8f;
         [Tooltip("Tint of the soft glow on the boss at the hit (#7FD4FF, alpha 0.6), so the boss reads blue, not white.")] public Color bossFlash = new Color(0.498f, 0.831f, 1f, 0.6f);
