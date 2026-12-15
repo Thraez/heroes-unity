@@ -15,7 +15,7 @@ namespace Heroes.Presentation.Abilities
     /// gems matched on the board wear the same water while the wave builds (BoardLook.Dress).
     /// Payoff (<c>ramp end</c> with gems counted): nukex's wave forms again at full size for the count and tears across the
     /// boss; the big hit's number waits until the wave reaches the boss centre (HeroesFx.BossHit asks
-    /// <see cref="TakeWave"/>), with the impact frame, shake and number backing there. A recast lands the old wave at the
+    /// <see cref="TakeWave"/>), with the shake and number backing there. A recast lands the old wave at the
     /// new cast's hit, so then the wave is skipped and its number waits a beat behind the new cast's. Lost (Oska fell): the swell drops.
     /// No text is covered: the pulses sit left of the boss under its name bar, the wave is nukex's.
     /// </summary>
@@ -94,7 +94,7 @@ namespace Heroes.Presentation.Abilities
         internal static void End(HeroesFx fx, GameEvent e)
         {
             if (S == null || fx == null) return;
-            int n = e.Int("n"), slot = e.Int("slot"), c = e.Int("c");
+            int n = e.Int("n"), slot = e.Int("slot");
             var u = Tuning<NukexTuning>.I; var k = Tuning<SurgeTuning>.I;
             if (n <= 0) { Ebb(u, k); return; }
             // a recast: the old wave lands at the new cast's hit (t 0.9), under the new cutscene. No second wave; its number
@@ -121,14 +121,10 @@ namespace Heroes.Presentation.Abilities
             float delay = Mathf.Clamp01(p) * life;
             waveSlot = slot; waveAt = HeroesFx.Now; waveDelay = Mathf.Max(0.01f, delay); LastWaveDelay = waveDelay;
 
-            var shadow = HeroesPalette.Shadow(c);
             S.After(waveDelay, () =>
             {
                 if (S == null || fx == null) return;
                 var at = fx.BossCentre;
-                // read now: a killing wave swaps the boss in the step it is sent
-                var targets = fx.Boss != null && fx.Boss.View != null ? fx.Boss.View.Targets : null;
-                Fx.ImpactFrame(shadow, at, u.crest, targets, n >= 8 ? 2 : 1, kit: true);
                 S.Shake(n >= 8 ? k.landShake.y : k.landShake.x, Vector2.right);
                 S.HitStop(n >= 8 ? 3 : 2);
                 S.PostPulse(0.5f + 0.3f * w);

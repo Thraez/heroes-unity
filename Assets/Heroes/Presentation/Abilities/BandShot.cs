@@ -74,15 +74,18 @@ namespace Heroes.Presentation.Abilities
         public static void Mark(CineShot s, Shot k) { var at = s.Boss; Mark(s, k, at, Arrive(s.Launch, at, k.bow)); KindsBKit.PushBoss(s, Arrive(s.Launch, at, k.bow), Tuning<BandShotTuning>.I.push, 0.4f); }
 
         /// <summary>One painted mark, snapped open and fading. Real time, and it outlives the shot. Reduced motion: it fades in where it stands.</summary>
-        public static FxItem Mark(CineShot s, Shot k, Vector2 at, Vector2 dir)
+        public static FxItem Mark(CineShot s, Shot k, Vector2 at, Vector2 dir) => Mark(k, at, dir, s.Calm);
+
+        /// <summary>The same for a hit that comes after the shot (Oska's built wave).</summary>
+        public static FxItem Mark(Shot k, Vector2 at, Vector2 dir, bool calm)
         {
-            var sp = FxArt.Pick(k.mark, k.markCell); if (sp == null) return null;
-            bool calm = s.Calm; var col = FxArt.Tintable(k.mark) ? k.markTint : Color.white;
+            var S = FxStage.I; var sp = FxArt.Pick(k.mark, k.markCell); if (S == null || sp == null) return null;
+            var col = FxArt.Tintable(k.mark) ? k.markTint : Color.white;
             var size = new Vector2(k.markWidth, k.markWidth / Mathf.Max(0.05f, FxArt.Aspect(k.mark)));
             float deg = Deg(dir) + k.markTurn;
             // pieces are painted hitting to the right: flying left they are flipped, so the picture never hangs upside down
             bool flip = dir.x < -0.05f;
-            var it0 = s.S.Sprite(FxLayer.Impact, sp, at, size, Fx.Hdr(col, 0), FxArt.Additive(k.mark) ? FxMat.Add(k.markBright) : FxMat.Alpha(), Tuning<BandShotTuning>.I.markLife, (it, p) =>
+            var it0 = S.Sprite(FxLayer.Impact, sp, at, size, Fx.Hdr(col, 0), FxArt.Additive(k.mark) ? FxMat.Add(k.markBright) : FxMat.Alpha(), Tuning<BandShotTuning>.I.markLife, (it, p) =>
             {
                 float open = calm ? 1 : 0.6f + 0.4f * Ease.OutCubic(Ease.Win(p, 0, 0.2f));
                 it.rt.localScale = new Vector3(open, flip ? -open : open, 1);
@@ -137,7 +140,8 @@ namespace Heroes.Presentation.Abilities
     public sealed class DawnBand : PropBand { public override string Slug => "dawn-kestrel"; }
     public sealed class GarroBand : PropBand { public override string Slug => "garro-sunhammer"; }
     public sealed class OrrinBand : PropBand { public override string Slug => "orrin-stonevow"; }
-    public sealed class VeyBand : PropBand { public override string Slug => "vey-duskling"; }
+    /// <summary>The sigil on his lamp (<see cref="Hex"/>) is the light.</summary>
+    public sealed class VeyBand : PropBand { public override string Slug => "vey-duskling"; protected override float Light => 0; }
     public sealed class IoneBand : PropBand { public override string Slug => "ione-duskward"; protected override float Light => 0.8f; }
     /// <summary>The gem is held close to his face, so its light stays small.</summary>
     public sealed class QuillBand : PropBand { public override string Slug => "quill-marrow"; protected override float Light => 0.45f; }

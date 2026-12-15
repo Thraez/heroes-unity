@@ -44,7 +44,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The fang's rim only (about 4 texels, 4 to 5 canvas px on a 140 px tooth), to lay over <see cref="Tooth"/>.</summary>
         public static Sprite ToothRim => toothRim != null ? toothRim : toothRim = MakeTooth(true);
         /// <summary>A round water drop with a short tip at the top.</summary>
-        public static Sprite Drop => drop != null ? drop : drop = MakeDrop();
+        public static Sprite Drop { get { var art = FxArt.Pick("tide-drop", 0); return art != null ? art : drop != null ? drop : drop = MakeDrop(); } }
         /// <summary>
         /// The thrown tooth: a stout fang whose upper half hooks hard to the right, 80 x 128 texels so it draws at about
         /// 1.6 to 1 (70 x 110 canvas px) unstretched. White, shape in alpha. Pivot (0.4, 0.35), inside the body.
@@ -270,6 +270,9 @@ namespace Heroes.Presentation.Abilities
             if (S == null) return null;
             var r = new Rig { W = W, H = H, clawH = H * u.clawHeight, clawCol = u.foam, rimCol = u.navy, rimAlpha = 0.85f, u = u };
             r.item = S.Group(FxLayer.Impact, front, life, null, 0, real);
+            // the painted wave (its crest on the right, like the drawn one) is the whole picture: no plate, claws or dots on it
+            var paint = FxArt.Usable("tide-wave") ? FxArt.Tex("tide-wave") : null;
+            if (paint != null) { r.body = NewWaveMesh(r.item.rt, paint, new Rect(-W, 0, W, H), u); return r; }
             if (plateArt != null)
             {
                 var soft = Feathered(plateArt, u.plateFeather, u.plateMaskRes);
@@ -375,6 +378,18 @@ namespace Heroes.Presentation.Abilities
                 rb.SetVerticesDirty();
             };
 
+            var water = FxArt.Pick("tide-drop", 3);
+            if (water != null)
+            {
+                float big = full.y * 1.25f;
+                s.Own(s.S.Sprite(FxLayer.Impact, water, home, Vector2.one * big, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
+                {
+                    bool on = State(s.t, out var pos, out var k, out var rot, out var a);
+                    it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * big * k; it.rt.localRotation = Quaternion.Euler(0, 0, s.t < riseEnd ? 0 : rot + 180);   // the point trails
+                    it.img.color = new Color(1, 1, 1, on ? a : 0);
+                }, 0, true));
+                return;
+            }
             s.Own(s.S.Sprite(FxLayer.Impact, Fang, home, full, Fx.Hdr(body, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 bool on = State(s.t, out var pos, out var k, out var rot, out var a);
@@ -444,7 +459,9 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Claw tears raked across the boss (pale foam over a navy shadow, fading to sea blue), spray and torn teeth.</summary>
         static void Tear(Vector2 boss, float w, NukexTuning u)
         {
-            int n = Mathf.Max(1, u.rakeCount);
+            // one painted mark; the drawn rakes and torn teeth are the stand-in when the art is missing
+            bool painted = BandShot.Mark(Tuning<BandShotTuning>.I.oska, boss, Vector2.right, S.feel != null && S.feel.reducedMotion) != null;
+            int n = painted ? 0 : Mathf.Max(1, u.rakeCount);
             for (int i = 0; i < n; i++)
             {
                 float off = (i - (n - 1) * 0.5f) * u.rakeGap;
@@ -470,7 +487,7 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < spray; i++)
                 Flung(boss + Random.insideUnitCircle * 80, Dir(Fx.Rand(10, 100)) * Fx.Rand(u.spraySpeedMin, u.spraySpeedMax), u.sprayGravity, Drop,
                       Fx.Rand(u.spraySizeMin, u.spraySizeMax), Fx.Rand(u.sprayLife.x, u.sprayLife.y), Color.Lerp(u.sea, u.foam, Fx.Rand(0, 1)), 0.95f, 0, false, u, 0.3f);
-            int torn = Scaled(u.tornCount + Mathf.RoundToInt(u.tornGain * w));
+            int torn = painted ? 0 : Scaled(u.tornCount + Mathf.RoundToInt(u.tornGain * w));
             for (int i = 0; i < torn; i++)
             {
                 float h = Fx.Rand(u.tornSize.x, u.tornSize.y);
@@ -494,6 +511,7 @@ namespace Heroes.Presentation.Abilities
         static FxItem Flung(Vector2 at, Vector2 v, float g, Sprite sp, float size, float life, Color col, float alpha, float spin, bool real, NukexTuning panel = null, float fadeFrom = 0.6f)
         {
             if (S == null) return null;
+            if (FxArt.Usable("tide-drop") && sp == Drop) { col = Color.white; size *= 1.7f; }   // the painted drop keeps its own blue
             float aspect = sp != null && sp.rect.height > 0 ? sp.rect.width / sp.rect.height : 1;
             var sz = new Vector2(size * aspect, size);
             float rot0 = Fx.Rand(0, 360);
