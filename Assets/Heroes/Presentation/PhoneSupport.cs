@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace Heroes.Presentation
 {
@@ -18,6 +20,32 @@ namespace Heroes.Presentation
 
         /// <summary>The screen stays on while a fight runs (a player may think for a while), else the phone's own setting.</summary>
         public static int Sleep(bool fighting) => fighting ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
+    }
+
+    /// <summary>
+    /// Touch on the board and the hero cards: how far a finger may wobble before it counts as a drag, and one finger at a
+    /// time. A second finger that lands while the first is down is ignored until it lifts, so a resting thumb never swaps.
+    /// </summary>
+    public sealed class TouchGuard
+    {
+        /// <summary>Screen pixels for a distance given at 160 dots per inch. Never less than the given number, so a desktop screen keeps it as it is.</summary>
+        public static float Px(float at160, float dpi) => at160 * Mathf.Clamp(dpi / 160f, 1f, 4f);
+
+        PointerEventData first; readonly List<PointerEventData> barred = new List<PointerEventData>();
+
+        /// <summary>A finger went down. False: another one is still down, and this press does nothing. The event system clears pointerPress as a finger lifts.</summary>
+        public bool Down(PointerEventData e)
+        {
+            barred.RemoveAll(x => x == e || x.pointerPress == null);
+            if (first != null && first != e && first.pointerPress != null) { barred.Add(e); return false; }
+            first = e; return true;
+        }
+
+        /// <summary>The finger lifted: the next one may press.</summary>
+        public void Up(PointerEventData e) { if (first == e) first = null; }
+
+        /// <summary>True when this finger's drag, lift or click counts.</summary>
+        public bool Counts(PointerEventData e) => !barred.Contains(e);
     }
 
     /// <summary>

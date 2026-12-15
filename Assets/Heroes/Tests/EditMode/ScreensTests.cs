@@ -56,6 +56,36 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void TapWobbleGrowsWithScreenDensity()
+        {
+            Assert.AreEqual(10f, TouchGuard.Px(10, 0), 0.001f, "unknown density");
+            Assert.AreEqual(10f, TouchGuard.Px(10, 96), 0.001f, "desktop");
+            Assert.AreEqual(26.25f, TouchGuard.Px(10, 420), 0.001f, "phone");
+        }
+
+        // pointerPress is what the event system sets while a finger is down and clears when it lifts.
+        [Test]
+        public void ASecondFingerDoesNothingUntilItLifts()
+        {
+            var go = new UnityEngine.GameObject("press");
+            try
+            {
+                var t = new TouchGuard();
+                var a = new UnityEngine.EventSystems.PointerEventData(null); var b = new UnityEngine.EventSystems.PointerEventData(null);
+                Assert.IsTrue(t.Down(a)); a.pointerPress = go;
+                Assert.IsFalse(t.Down(b)); b.pointerPress = go;
+                Assert.IsTrue(t.Counts(a)); Assert.IsFalse(t.Counts(b));
+                t.Up(a); a.pointerPress = null;
+                Assert.IsFalse(t.Counts(b), "still the same press, so still ignored");
+                t.Up(b); b.pointerPress = null;
+                Assert.IsTrue(t.Down(b)); Assert.IsTrue(t.Counts(b)); b.pointerPress = go;
+                b.pointerPress = null;   // lifted without the card hearing of it (it was hidden meanwhile)
+                Assert.IsTrue(t.Down(a), "a lost lift does not block the board");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void DayInfoIsStableForADateAndDiffersAcrossDates()
         {
             var a = DailyFight.For(new DateTime(2026, 12, 13, 1, 0, 0));

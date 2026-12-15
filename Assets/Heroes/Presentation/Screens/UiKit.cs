@@ -521,12 +521,16 @@ namespace Heroes.Presentation
             return h;
         }
 
-        /// <summary>Make sure an event system exists so buttons can be tapped.</summary>
+        /// <summary>Make sure an event system exists so buttons can be tapped, and that a wobbling finger on a dense screen still counts as a tap.</summary>
         public static void EnsureEventSystem()
         {
-            if (UnityEngine.Object.FindFirstObjectByType<EventSystem>() != null) return;
-            var go = new GameObject("EventSystem", typeof(EventSystem));
-            go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            var es = UnityEngine.Object.FindFirstObjectByType<EventSystem>();
+            if (es == null)
+            {
+                es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+                es.gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            }
+            es.pixelDragThreshold = Mathf.RoundToInt(TouchGuard.Px(10f, Screen.dpi));   // 10 is Unity's own number
         }
     }
 }
