@@ -381,6 +381,26 @@ namespace Heroes.Tests.EditMode
             double plain = Hit(false, false); Assert.AreEqual(plain * Data.ShadeMul, Hit(true, false), 1); Assert.AreEqual(plain, Hit(true, true), "frozen, it is off");
         }
 
+        [Test]
+        public void TidePoolPaintsTheGemOnItsRightAtRest()
+        {
+            // Pell low in column 2 with a Sun gem on her right. A hero swap that matches nothing brings the board to rest.
+            int painted = 0;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var g = With(1, 0, seed); Set(g, Still, (1, 12), (3, 3), (4, 4)); Assert.AreEqual(2, g.gems[13]); CollectionAssert.AreEqual(new[] { 13 }, Rules.PieceAuraCells(g, 1));
+                int plays = Rules.CountPlays(g, Data.MinPlays); Assert.IsTrue(Rules.SwapGems(g, 4, 9)); var ev = Settle(g);
+                var p = Ops(ev, "power").Where(e => e.Str("key") == "tidepool").ToList();
+                if (p.Count > 0) { painted++; Assert.AreEqual(13, p[0].Ints("cells")[0]); Assert.AreEqual(1, g.gems[13]); Assert.IsNull(g.res); }
+                Assert.GreaterOrEqual(Rules.CountPlays(g, Data.MinPlays), Math.Min(Data.MinPlays, 1)); Assert.AreEqual(0, Rules.FindGroups(g).Count);
+            }
+            Assert.Greater(painted, 0);
+            // It does not paint a hero piece, a special, or a gem that would complete a line.
+            var h = With(1, 0); Set(h, Still, (1, 12), (2, 13), (3, 3), (4, 4)); Rules.SwapGems(h, 4, 9); Settle(h); Assert.AreEqual(2, Rules.HeroAt(h, 13)); Assert.AreEqual(2, h.gems[13]);
+            h = With(1, 0); Set(h, Still, (1, 12), (3, 3), (4, 4)); h.sg[13] = 1; Rules.SwapGems(h, 4, 9); Settle(h); Assert.AreEqual(2, h.gems[13]);
+            h = With(1, 0); Set(h, new[] { "01214", "23410", "40123", "12040", "00312" }, (1, 12), (3, 14)); Rules.SwapGems(h, 14, 19); Settle(h); Assert.AreEqual(2, h.gems[13], "Tide there would line up with the two above");
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.

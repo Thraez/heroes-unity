@@ -563,7 +563,7 @@ namespace Heroes.Logic
             if (g.ban != null && !Living(g).Any(h => h.C != g.ban.C)) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             int tries = 0;
             while (CountPlays(g, 1) == 0 && tries++ < 80) { do { for (int j = 0; j < g.gems.Length; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0); }
-            Ev(g, E("shuffle"));
+            Ev(g, E("shuffle")); if (g.hpc != null) PaintPools(g);
         }
         public static bool GemAdj(int a, int b) { int ra = a / Gemc, rb = b / Gemc; return (ra == rb && Math.Abs(a - b) == 1) || Math.Abs(a - b) == Gemc; }
         public static bool BoardFree(Game g) => !g.over && g.res == null && g.cine == null && g.queue.Count == 0 && g.offer == null && g.pendingOffers == 0;

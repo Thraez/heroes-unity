@@ -21,13 +21,14 @@ namespace Heroes.Logic
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
-        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring and Shade, the cells above the piece up to its
+        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring and Shade, the gem on the right for Tide Pool, the cells above the piece up to its
         /// hero's feet for Bark, the other standing heroes' pieces in the row for Thread. Empty when the power is off or marks nothing.</summary>
         public static List<int> PieceAuraCells(Game g, int slot)
         {
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
             string key = PiecePowerOf(g.team[slot].Name).Key;
             if (key == "spring" || key == "shade") o = Around(g, j);
+            else if (key == "tidepool") { if ((j + 1) % Gemc != 0 && Paintable(g, j + 1)) o.Add(j + 1); }
             else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
             else if (key == "thread") for (int b = 0; b < g.hpc.Length; b++) if (b / Gemc == j / Gemc && HeroTouching(g, j, b)) o.Add(b);
             return o;
@@ -247,6 +248,19 @@ namespace Heroes.Logic
             g.hpRests++; bool wait = false;
             foreach (int s in g.hpq.ToArray()) if (g.team[s].Hp > 0) { if (ComeBack(g, s)) g.hpq.Remove(s); else wait = true; }
             if (wait) g.hpWaits++;
+            PaintPools(g);
+        }
+        // Tide Pool: the gem on the piece's right turns its colour. Only at rest, and refused like ComeBack where it would make a
+        // match or take plays away, so painting never starts a cascade.
+        static void PaintPools(Game g)
+        {
+            for (int s = 0; s < g.team.Length; s++)
+            {
+                int j = PowerCell(g, s, "tidepool"), b = j + 1; if (j < 0 || b % Gemc == 0 || !Paintable(g, b) || g.gems[b] == g.team[s].C) continue;
+                int old = g.gems[b], keep = CountPlays(g, MinPlays); g.gems[b] = g.team[s].C;
+                if (FindGroups(g).Count > 0 || CountPlays(g, keep) < keep) { g.gems[b] = old; continue; }
+                Ev(g, PowerEvent(g, j, s, "tidepool").Add("cells", new List<int> { b }));
+            }
         }
         // Into the top cell of its own column, else the next columns outwards, taking the place of a plain gem. Refused where it
         // would make a match, or leave fewer plays than MinPlays (or than the board had, if that is fewer).
