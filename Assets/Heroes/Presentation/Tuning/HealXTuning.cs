@@ -56,6 +56,18 @@ namespace Heroes.Presentation
         [Range(0, 1)] [Tooltip("Alpha of the crescent's foam edge (its inner 30% only).")] public float crescentFoamAlpha = 0.8f;
         [Tooltip("Tint of the soft glow on the boss at the hit (#7FD4FF, alpha 0.6), so the boss reads blue, not white.")] public Color bossFlash = new Color(0.498f, 0.831f, 1f, 0.6f);
 
+        [Header("Painted water (Resources/VFX tide-drop and tide-wave; the code shapes above are the fallback)")]
+        [Tooltip("Use the painted drops and wave for the stream, the crescent and the cut when the files are there.")] public bool paintedWater = true;
+        [Tooltip("HDR strength of the painted drops, additive. Their blue is painted in; the dark halo behind keeps them from washing out on the bright band.")] public float paintDropBright = 1.25f;
+        [Range(0, 1)] [Tooltip("Alpha of the painted head drop.")] public float paintDropAlpha = 0.9f;
+        [Tooltip("Painted drop size against the code drop's sprite size (both fill about 0.9 of their cell's height).")] public float paintDropScale = 1f;
+        [Tooltip("Length of the painted wave blade along its path, as a share of the crescent width (its height follows the painting, half the length).")] public float bladeScale = 0.85f;
+        [Range(0, 1)] [Tooltip("Alpha of the painted wave blade in flight and on the cut, additive.")] public float bladeAlpha = 0.75f;
+        [Tooltip("HDR strength of the painted wave blade.")] public float bladeBright = 1.3f;
+        [Range(0, 1)] [Tooltip("Part of the painted wave's length that fades out at its tail (left of the painting), so it ends soft.")] public float bladeSoftTail = 0.4f;
+        [Range(0, 1)] [Tooltip("Part of the painted wave's length that fades out at its crest (right of the painting).")] public float bladeSoftLead = 0.15f;
+        [Range(0, 1)] [Tooltip("Part of the painted wave's height that fades out at the top and the bottom.")] public float bladeSoftEdge = 0.15f;
+
         [Header("The wave across the card row")]
         [Tooltip("Timeline seconds the wave front enters at the left edge.")] public float waveAt = 0.88f;
         [Tooltip("Timeline seconds the wave front leaves past the right edge (the wave has faded by then).")] public float waveEnd = 1.14f;
