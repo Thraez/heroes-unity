@@ -92,6 +92,105 @@ namespace Heroes.Tests.PlayMode
             Assert.LessOrEqual(s.SpeedEntries, list.Count, "more speed entries than tracked systems");
         }
 
+        static FxBurst Drift() => new FxBurst { rate = 60, duration = 5, lifeMin = 3, lifeMax = 3, speedMin = 0, speedMax = 0, radius = 0.01f };
+
+        // A trail: the emitter moves, what is already out stays in the air, and without trail it all rides along.
+        [UnityTest]
+        public IEnumerator TrailStaysBehindAMovingEmitter()
+        {
+            yield return Ready();
+            var s = FxStage.I; var at = new Vector2(300, 700);
+            var b = Drift(); b.trail = true;
+            var ps = Fx.Follow(Fx.Emit(FxLayer.Impact, at, b), () => at);
+            var ride = Fx.Follow(Fx.Emit(FxLayer.Impact, at, Drift()), () => at);
+            yield return FxCapture.Frames(10);
+            var got = new ParticleSystem.Particle[400];
+            Assert.Greater(ps.GetParticles(got), 0, "the trail emitted nothing");
+            var first = got[0].position; uint seed = got[0].randomSeed;
+            at = new Vector2(800, 1500);
+            yield return FxCapture.Frames(10);
+            int n = ps.GetParticles(got); bool near = false, found = false;
+            for (int i = 0; i < n; i++)
+            {
+                if (got[i].randomSeed == seed) { found = true; Assert.Less(Vector3.Distance(first, got[i].position), 2f, "an old particle moved with the emitter"); }
+                if (Vector2.Distance(got[i].position, at - new Vector2(300, 700)) < 5) near = true;
+            }
+            Assert.IsTrue(found, "the first particle is gone");
+            Assert.IsTrue(near, "no new particle at the new place");
+            Assert.AreEqual(at, ((RectTransform)ride.transform).anchoredPosition, "without trail the whole system should move");
+            Assert.AreEqual(new Vector2(300, 700), ((RectTransform)ps.transform).anchoredPosition, "a trail system must stand still");
+            // shake and zoom: the trail sits in the play rect like every other effect
+            Assert.AreEqual(ParticleSystemSimulationSpace.Local, ps.main.simulationSpace);
+            Assert.IsTrue(ps.transform.IsChildOf(s.Layer(FxLayer.Impact)));
+            int following = s.Following;
+            Object.Destroy(ps.gameObject); Object.Destroy(ride.gameObject);
+            yield return FxCapture.Frames(2);
+            Assert.LessOrEqual(s.Following, following - 2, "gone emitters are still being followed");
+        }
+
+        // One system for many gems or heroes, each place getting its share.
+        [UnityTest]
+        public IEnumerator EmitAtUsesOneSystemForManyPlaces()
+        {
+            yield return Ready();
+            var places = new List<Vector2> { new Vector2(140, 1000), new Vector2(540, 1000), new Vector2(940, 1000) };
+            var b = new FxBurst { count = 4, lifeMin = 2, lifeMax = 2, speedMin = 0, speedMax = 0, radius = 3 };
+            var ps = Fx.EmitAt(FxLayer.Impact, places, b);
+            var got = new ParticleSystem.Particle[64]; int n = ps.GetParticles(got);
+            Assert.AreEqual(3 * Fx.PerPoint(4, 3, 0, FxStage.I.feel.particleScale), n);
+            foreach (var p in places)
+            {
+                int here = 0; for (int i = 0; i < n; i++) if (Vector2.Distance(got[i].position, p) < 10) here++;
+                Assert.AreEqual(n / 3, here, "wrong share at " + p);
+            }
+            Assert.AreEqual(4, b.count, "the caller's recipe was changed");
+            Assert.AreEqual(2, Fx.PerPoint(8, 10, 20, 1), "the cap shares out evenly");
+            Assert.AreEqual(1, Fx.PerPoint(8, 50, 20, 1), "never less than one each");
+            Object.Destroy(ps.gameObject);
+        }
+
+        // A real system keeps going through hit-stop and slow-mo, and everything stands still on pause.
+        [UnityTest]
+        public IEnumerator RealParticlesIgnoreHitStopButNotPause()
+        {
+            yield return Ready();
+            var s = FxStage.I; var before = s.IsPaused;
+            var rb = Drift(); rb.real = true; rb.speed = 2;
+            var real = Fx.Emit(FxLayer.Impact, new Vector2(300, 700), rb); var plain = Fx.Emit(FxLayer.Impact, new Vector2(500, 700), Drift());
+            yield return FxCapture.Frames(2);
+            FxClock.HitStop(0.5f);
+            yield return FxCapture.Frames(2);
+            Assert.AreEqual(0f, plain.main.simulationSpeed, "hit-stop must hold a plain system");
+            Assert.AreEqual(2f, real.main.simulationSpeed, "hit-stop must not hold a real one");
+            s.IsPaused = () => true;
+            yield return FxCapture.Frames(2);
+            Assert.AreEqual(0f, real.main.simulationSpeed, "a pause must hold a real system too");
+            s.IsPaused = before; FxClock.Reset();
+            Object.Destroy(real.gameObject); Object.Destroy(plain.gameObject);
+        }
+
+        // A box emitter fills its box and drifts the way it is told, never at the camera.
+        [UnityTest]
+        public IEnumerator BoxEmitterFillsTheBoxAndDriftsFlat()
+        {
+            yield return Ready();
+            var b = new FxBurst { rate = 1, duration = 3, start = 60, lifeMin = 2, lifeMax = 2, speedMin = 50, speedMax = 100, angle = 90, arc = 0, box = new Vector2(800, 200) };
+            var ps = Fx.Emit(FxLayer.Impact, new Vector2(540, 1200), b);
+            yield return FxCapture.Frames(12);
+            var got = new ParticleSystem.Particle[200]; int n = ps.GetParticles(got); float lo = 999, hi = -999;
+            Assert.GreaterOrEqual(n, 50);
+            for (int i = 0; i < n; i++)
+            {
+                lo = Mathf.Min(lo, got[i].position.x); hi = Mathf.Max(hi, got[i].position.x);
+                Assert.Less(Mathf.Abs(got[i].position.z), 1f, "a particle flies at the camera");
+                Assert.Greater(got[i].totalVelocity.y, 10f, "it should rise");
+            }
+            Assert.Greater(hi - lo, 400f, "the box is not filled"); Assert.LessOrEqual(hi - lo, 810f);
+            Fx.BoxSpeeds(50, 100, 0, 0, out var vlo, out var vhi);
+            Assert.AreEqual(50, vlo.x, 0.01f); Assert.AreEqual(100, vhi.x, 0.01f); Assert.AreEqual(0, vhi.y, 0.01f);
+            Object.Destroy(ps.gameObject);
+        }
+
         // A particle count of 0 in the tuning means none. Scaled() used to raise every count to at least 1.
         [UnityTest]
         public IEnumerator ScaledKeepsACountOfZero()

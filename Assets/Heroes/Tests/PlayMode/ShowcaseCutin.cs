@@ -1,5 +1,7 @@
 using System.Collections;
 using Heroes.Logic;
+using Heroes.Presentation;
+using Heroes.VFX;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 
@@ -63,6 +65,69 @@ namespace Heroes.Tests.PlayMode
             ("vey-duskling", 4, 0), ("ione-duskward", 4, 2),
             ("orrin-stonevow", 3, 3), ("quill-marrow", 4, 3),
         };
+
+        // ---- cut8: every hero's whole band, full effects, at fixed story times (cut8_slug_010 is story 0.10)
+        static readonly float[] Story = { 0.10f, 0.25f, 0.45f, 0.60f, 0.75f };
+        static readonly (string slug, int slot, int pick)[] Five =
+        {
+            ("vessa-coalheart", 0, 1), ("mirel-tidecall", 1, 1), ("thorne-mossback", 2, 1), ("sola-brightstep", 3, 1), ("wren-gloamweaver", 4, 1),
+        };
+
+        [TearDown] public void BackToSetting() { CutsceneDirector.FastOverride = null; }
+
+        // calm is set on the stage's runtime copy of the feel, which the next Load makes again
+        // what went wrong is kept and reported at the end, so one bad hero does not cost the others their shots
+        static readonly System.Collections.Generic.List<string> wrong = new System.Collections.Generic.List<string>();
+        static void Check(bool ok, string what) { if (!ok) wrong.Add(what); }
+        static void Report() { var all = string.Join("\n", wrong); wrong.Clear(); Assert.IsEmpty(all); }
+
+        static IEnumerator Cut8(string slug, int slot, int pick, string prefix = "cut8_", bool fast = false, bool calm = false)
+        {
+            yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: Team(slot, pick));
+            CutsceneDirector.FastOverride = fast; FxStage.I.feel.reducedMotion = calm;
+            yield return FxCapture.Frames(30);
+            if (pick > 2)
+            {
+                var h = FxCapture.Game.Game.team[slot]; var d = Data.Heroes[slot][pick];
+                h.Name = d.Name; h.Pick = pick; h.R = d.R; h.Sp = d.Sp.Clone();
+            }
+            Check(slug == HeroArtLibrary.Slug(FxCapture.Game.Game.team[slot].Name), slug + ": wrong hero in slot " + slot);
+            yield return FxShowcase.Fire(slot);
+            var cine = FxCapture.Game.Director.Cine; int next = 0, guard = 0;
+            while (next < Story.Length && guard++ < 600)
+            {
+                var s = cine.Shot;
+                if (s != null && s.t >= Story[next])
+                {
+                    if (next == 0)
+                    {
+                        Check(s.full == !fast, slug + ": wrong cutscene mode");
+                        Check(s.figure != null, slug + ": no hero in the band, only a letter");
+                    }
+                    FxCapture.Shot(prefix + slug + "_" + UnityEngine.Mathf.RoundToInt(Story[next] * 100f).ToString("000"));
+                    next++;
+                }
+                yield return null;
+            }
+            Check(next == Story.Length, slug + ": the cutscene ended before every shot was taken");
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator Cut8EveryHero()
+        {
+            wrong.Clear();
+            foreach (var h in Five) yield return Cut8(h.slug, h.slot, h.pick);
+            foreach (var h in Later) yield return Cut8(h.slug, h.slot, h.pick);
+            Report();
+        }
+
+        // The two settings, on the five heroes with their own band art: cut8fast_ and cut8calm_.
+        [UnityTest, Timeout(600000)] public IEnumerator Cut8FastAndReduced()
+        {
+            wrong.Clear();
+            foreach (var h in Five) yield return Cut8(h.slug, h.slot, h.pick, "cut8fast_", fast: true);
+            foreach (var h in Five) yield return Cut8(h.slug, h.slot, h.pick, "cut8calm_", calm: true);
+            Report();
+        }
 
         [UnityTest] public IEnumerator LaterHeroes()
         {
