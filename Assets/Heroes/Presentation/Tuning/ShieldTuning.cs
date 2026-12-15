@@ -144,9 +144,15 @@ namespace Heroes.Presentation
         [Tooltip("Rim round each warded hero's figure: colour and alpha.")] public Color rimColour = new Color(0.62f, 0.86f, 0.36f, 0.6f);
         [Tooltip("Scale of the rim copy behind the figure (1.06 shows a thin edge).")] public float rimScale = 1.06f;
         [Tooltip("Real seconds the rim stays after a hero's lock.")] public float rimLife = 1.1f;
-        [Tooltip("Leaf badge with the shield number at the right end of each hp bar: size, canvas px.")] public float badgeSize = 64;
+        [Tooltip("Small leaf on the top right corner of each hp bar when the ward locks: size, canvas px. The number is the HUD's own shield label on the name row.")] public float badgeSize = 40;
         [Tooltip("Real seconds the leaf badge stays.")] public float badgeLife = 1.6f;
-        [Tooltip("Font size of the shield number on the badge.")] public float badgeFont = 28;
+        [Tooltip("Canvas px the leaf sits above the hp bar's top edge.")] public float badgeLift = 4;
+        [Tooltip("Height of the sap light that runs along the shield's share of the hp bar top, canvas px.")] public float segmentGlowHeight = 26;
+        [Range(0, 1)] [Tooltip("Peak alpha of that light (additive).")] public float segmentGlowAlpha = 0.8f;
+        [Tooltip("Draw the ward plate and its glow behind the hero figures (the Back layer) instead of over them.")] public bool wardBehindFigures = true;
+        [Tooltip("Canvas px above the ledge for the shove ring at the release.")] public float shoveLift = 30;
+        [Tooltip("Largest radius of the shove ring along the row, canvas px.")] public float shoveTo = 580;
+        [Tooltip("Height over width of the shove ring (flat, so it stays on the ledge).")] public float shoveAspect = 0.14f;
 
         [Header("After frame (bridges the bark frame to the card's shield outline)")]
         [Tooltip("Timeline second it appears, as the frames fade.")] public float afterAt = 1.12f;

@@ -367,7 +367,9 @@ namespace Heroes.Presentation.Abilities
         {
             var S = s.S; if (S == null) return null;
             var row = new Vector2(540, HeroesFx.Card(0).y);
-            var g = S.Group(FxLayer.Impact, row, 9f, null, 0, true);
+            // behind the hero figures (the Back layer sits under the game UI and over the boss scene), so the swirl frames
+            // them instead of covering faces, strips and hp numbers
+            var g = S.Group(k.wardBehindFigures ? FxLayer.Back : FxLayer.Impact, row, 9f, null, 0, true);
             var oval = KindsBKit.Child(g.rt, FxShape.Ring, Vector2.zero, k.wardRing, Fx.Hdr(k.moss, 0), FxMat.Add(1f));
             var ovalGlow = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, k.wardRing * 1.15f, Fx.Hdr(k.moss, 0), FxMat.Add(1.2f));
             ovalGlow.transform.SetAsFirstSibling();
@@ -504,14 +506,18 @@ namespace Heroes.Presentation.Abilities
         /// the HUD's own pale shield outline, so the eye keeps the ward on the card after the bark frame has gone.
         /// </summary>
         /// <summary>
-        /// A grove-leaf badge (badgeSize px, the painted leaf when it loads, else the code leaf in sap) at the right end of
-        /// hero <paramref name="slot"/>'s hp bar with the shield amount on it. Pops in, holds, fades. Real time.
+        /// The shield shown as its own piece beside the hp number, not in it: a small grove leaf (badgeSize px, the painted
+        /// leaf when it loads, else the code leaf in sap) pops on the top right corner of hero <paramref name="slot"/>'s hp
+        /// bar, and a sap light runs along the top of the bar over the shield's share of it (the HUD's own shield sliver,
+        /// <paramref name="amount"/> over <paramref name="max"/> of the bar width, left aligned). The number itself is the
+        /// HUD's gold shield label on the name row, so nothing is written over the hp text. Real time.
         /// </summary>
-        public static void Badge(int slot, double amount, ShieldTuning k)
+        public static void Badge(int slot, double amount, double max, ShieldTuning k)
         {
             var S = FxStage.I; if (S == null) return;
             var hs = Tuning<HeroStageTuning>.I;
-            var at = new Vector2(FightLayout.Col(slot) + hs.hpBar.z * 0.5f, hs.hpBar.x + hs.hpBar.y * 0.5f);
+            float left = FightLayout.Col(slot) - hs.hpBar.z * 0.5f, top = hs.hpBar.x + hs.hpBar.y;
+            var at = new Vector2(left + hs.hpBar.z - k.badgeSize * 0.2f, top + k.badgeLift);
             var painted = FxArt.Get("grove-leaf", slot);
             var sp = painted != null ? painted : FxTex.Get(FxShape.Leaf);
             Color tint = painted != null ? Color.white : k.sap;
@@ -520,10 +526,20 @@ namespace Heroes.Presentation.Abilities
             {
                 float pop = Ease.OutBack(Ease.Win(p, 0, 0.12f), 2f);
                 it.rt.localScale = Vector3.one * Mathf.Max(0.01f, pop);
+                it.rt.localRotation = Quaternion.Euler(0, 0, -25 + 10 * Mathf.Sin(p * 9f));
                 it.img.color = Fx.Hdr(tint, 1 - Ease.InQuad(Ease.Win(p, 0.75f, 1)));
             }, 0, true);
-            if (amount > 0 && HeroesFx.I != null && HeroesFx.I.Numbers != null)
-                HeroesFx.I.Numbers.Pop("+" + Mathf.CeilToInt((float)amount), at, Color.white, k.badgeFont, life, 0, 1.3f, FxLayer.Numbers, 0, k.forest, 0.3f);
+            if (amount <= 0 || max <= 0) return;
+            // the light along the shield segment: grows out from the bar's left end to the segment's width, then fades
+            float w = Mathf.Clamp01((float)(amount / max)) * hs.hpBar.z;
+            Color sap = k.sap; float h = k.segmentGlowHeight, a0 = k.segmentGlowAlpha;
+            var seg = S.Sprite(FxLayer.Numbers, FxTex.Get(FxShape.Glow), new Vector2(left, top - 3), new Vector2(1, h), Fx.Hdr(sap, 0), FxMat.Add(1.4f), life * 0.7f, (it, p) =>
+            {
+                float grow = Ease.OutCubic(Ease.Win(p, 0, 0.25f));
+                it.rt.sizeDelta = new Vector2(Mathf.Max(1, w * grow + h * 0.6f), h);
+                it.img.color = Fx.Hdr(sap, a0 * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
+            }, 0, true);
+            if (seg != null) seg.rt.pivot = new Vector2(0, 0.5f);
         }
 
         public static FxItem AfterFrame(int slot, ShieldTuning k)
