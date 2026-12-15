@@ -761,7 +761,7 @@ namespace Heroes.Presentation
                 case "megabreak": Boss.MegaBreak(); break;
                 case "megafizz": Boss.Fizz(); break;
                 case "break": Boss.Break(e.Bool("mega")); break;
-                case "ready": { int s = e.Int("slot"); HeroesAudio.Play(SoundId.AbilityReady, 1, 1, HeroesAudio.PanFor(s / 4f)); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); break; }
+                case "ready": { int s = e.Int("slot"); HeroesAudio.Play(SoundId.AbilityReady, 1, 1, HeroesAudio.PanFor(s / 4f)); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); ReadyBurst(s, e.Int("c")); break; }
                 case "down":
                     {
                         int s = e.Int("slot"); float d = Mathf.Max(0, attackLand - Now) + tk.downDelay;
@@ -929,6 +929,40 @@ namespace Heroes.Presentation
                 if (Boss.View != null) Boss.View.Hit(d, big, c);
             }
             Boss.OnHit(d);
+        }
+
+        /// <summary>
+        /// The last charge segment fills (feel pass): once the charge sweep has run, a white glint runs along the hero's
+        /// segment row, the row flares in the element colour with sparks, and the figure flashes in its colour. The ring,
+        /// card glow and ready silhouette above are the rest of the ready beat.
+        /// </summary>
+        void ReadyBurst(int s, int c)
+        {
+            if (S == null || s < 0 || s >= 5) return;
+            var tk = Tuning<HeroesFxTuning>.I; var hk = Tuning<HeroStageTuning>.I;
+            var col = c >= 0 && c < 5 ? HeroesPalette.Glow(c) : Color.white;
+            float wait = Calm ? 0 : Mathf.Max(0, hk.chargeSweep.x + hk.chargeSweep.y);
+            float y = hk.segRow.x + hk.segRow.y * 0.5f, half = hk.hpBar.z * 0.5f, x0 = FightLayout.Col(s) - half, x1 = FightLayout.Col(s) + half;
+            float run = Mathf.Max(0.05f, tk.readyGlintRun);
+            S.After(wait, () =>
+            {
+                // the glint along the row, left to right
+                var hot = Color.Lerp(col, Color.white, 0.6f);
+                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), new Vector2(x0, y), tk.readyGlintSize, Fx.Hdr(hot, 0), FxMat.Add(tk.readyGlintBright), run, (it, p) =>
+                {
+                    it.rt.anchoredPosition = new Vector2(Mathf.Lerp(x0, x1, Ease.InOutSine(p)), y);
+                    it.img.color = Fx.Hdr(hot, Ease.Bump(p, 0.5f));
+                }, 0, true);
+                // the row flares and throws sparks as the glint reaches its end
+                S.After(run * 0.8f, () =>
+                {
+                    Fx.Glow(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), col, tk.readyRowGlow.x, tk.readyRowGlow.y, tk.readyRowGlow.z);
+                    var b = Fx.Sparks(hot, col).Count(tk.readySparks); b.radius = half * 0.6f; b.gravity = 0; b.angle = 90; b.arc = 160;
+                    b.speedMin = tk.readySparkSpeed.x; b.speedMax = tk.readySparkSpeed.y; b.lifeMin = 0.2f; b.lifeMax = 0.34f; b.sizeMin = 8; b.sizeMax = 16;
+                    Fx.Emit(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), b);
+                    FigureGlow(s, Color.Lerp(col, Color.white, 0.3f), tk.readyFigureFlash.x, p => tk.readyFigureFlash.y * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
+                }, true);
+            }, true);
         }
 
         /// <summary>The element multiplier of colour c on the boss now (1.5 weak, 0.75 resisted), 1 with Elements off.</summary>

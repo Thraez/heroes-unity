@@ -84,6 +84,8 @@ namespace Heroes.Presentation
         [Tooltip("Empty charge segment: a dark grey fill with a lighter 1 px rim.")] public Color segOff = H(0x3a3944, 1f);
         public Color segRim = H(0x8d8a9e, 0.9f);
         [Tooltip("Full charge bar pulse: how far the segments go toward white, radians per second.")] public Vector2 segPulse = new Vector2(0.45f, 6f);
+        [Tooltip("Charge sweep (feel pass): seconds the fill waits for the match orbs to land, then seconds it takes to sweep up. Reduced motion: the fill jumps.")] public Vector2 chargeSweep = new Vector2(0.3f, 0.18f);
+        [Tooltip("Segment tick: seconds a segment the sweep completes flashes white, and how much taller it pops (0.5 = 50%).")] public Vector2 segTick = new Vector2(0.22f, 0.5f);
         [Tooltip("Ability name: bottom y, height, font.")] public Vector3 abilityRow = new Vector3(1238, 34, 28);
         [Tooltip("Smallest font the strip texts shrink to (name and ability).")] public float stripFontMin = 28;
         [Range(0, 1), Tooltip("How far the ability name goes from the element colour toward white.")] public float abilityWhiten = 0.15f;
