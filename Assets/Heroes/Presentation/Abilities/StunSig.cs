@@ -32,7 +32,7 @@ namespace Heroes.Presentation.Abilities
         static bool Ok(Vector2 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && Mathf.Abs(v.x) < 1e5f && Mathf.Abs(v.y) < 1e5f;
         static bool Ok(float f) => float.IsFinite(f) && Mathf.Abs(f) < 1e5f;
         static Vector2 Dir(float deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
-        static int Scaled(int n) => S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
+        static int Scaled(int n) => n <= 0 ? 0 : S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
 
         // ------------------------------------------------------------------ where things are
 

@@ -580,13 +580,13 @@ namespace Heroes.Presentation
             v.root.anchoredPosition = body + off; v.front.anchoredPosition = body + off;
 
             // the figure: breathe, lean toward the boss on a match, kneel when down
-            v.downK = Mathf.MoveTowards(v.downK, down ? 1f : 0f, Time.deltaTime / 0.35f);
+            v.downK = Mathf.MoveTowards(v.downK, down ? 1f : 0f, Heroes.VFX.FxClock.RealDt / 0.35f);
             float br = 1f, leanY = 0f, leanR = 0f;
             if (!still && !down)
             {
                 // each hero breathes at its own pace and phase, so the row never bobs together (feel pass)
                 float per = Mathf.Max(0.5f, k.breathe.y * (1f + k.breatheSpread * (Mathf.Repeat(i * 0.618f, 1f) - 0.5f)));
-                br = 1f + k.breathe.x * Mathf.Sin(2f * Mathf.PI * (Time.time / per + i * 0.37f));
+                br = 1f + k.breathe.x * Mathf.Sin(2f * Mathf.PI * (hudClock / per + i * 0.37f));   // the HUD clock stops with pause, so the breath picks up where it stopped
             }
             if (v.leanAt >= 0)
             {
@@ -616,7 +616,7 @@ namespace Heroes.Presentation
             v.hpBar.Set(hpShown / h.Max); v.ghostBar.Set(sh.ghost[i] / h.Max);
             if (v.lastHp >= 0 && hpShown < v.lastHp - 0.5) { v.hurtT = feel.hurtFlashTime; v.bigHit = v.lastHp - hpShown >= 0.2 * h.Max; v.hitAge = 0; }
             v.lastHp = hpShown;
-            v.hitAge += Time.deltaTime;
+            v.hitAge += Heroes.VFX.FxClock.RealDt;
             float hf = feel.hurtFlashTime > 0 ? Mathf.Clamp01(v.hurtT / feel.hurtFlashTime) : 0f;
             float share = h.Max > 0 ? (float)(hpShown / h.Max) : 0f;
             Color hpc = share <= k.hpBreaks.y ? k.hpLow : share <= k.hpBreaks.x ? Color.Lerp(k.hpLow, k.hpMid, Mathf.InverseLerp(k.hpBreaks.y, k.hpBreaks.x, share) * 0.6f + 0.4f) : k.hpGood;
@@ -814,7 +814,7 @@ namespace Heroes.Presentation
             }
             float target = full ? need : Mathf.Clamp((float)h.Charge, 0, need);
             // the fill sweeps up once the match orbs have landed; a drop (cast, drain) shows at once
-            float dt = Time.deltaTime, lag = Mathf.Max(0, k.chargeSweep.x), dur = Mathf.Max(0.01f, k.chargeSweep.y);
+            float dt = Heroes.VFX.FxClock.RealDt, lag = Mathf.Max(0, k.chargeSweep.x), dur = Mathf.Max(0.01f, k.chargeSweep.y);
             if (v.chShown < 0 || ReducedMotion || target < v.chShown - 0.001f) { v.chShown = v.sweepFrom = v.sweepTo = target; v.sweepAge = 99f; }
             else if (target > v.sweepTo + 0.001f)
             {

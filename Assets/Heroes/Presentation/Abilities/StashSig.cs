@@ -32,7 +32,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The pocket's body: a soft wobbly ink blob whose edge is <see cref="PocketEdge"/>.</summary>
         public static Sprite Blob => blob != null ? blob : blob = Make("stash_pocket", 128, 128, BlobAlpha);
 
-        static int Scaled(int n) => S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
+        static int Scaled(int n) => n <= 0 ? 0 : S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
         static float Deg(Vector2 d) => Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
         static Vector2 Dir(float deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
 

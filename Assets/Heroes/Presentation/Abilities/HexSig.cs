@@ -27,7 +27,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>A sigil circle: two thin rings with eight rune glyphs between them and short ticks inside.</summary>
         public static Sprite Runes => runes != null ? runes : runes = Make("hex_runes", 512, 512, RunesFn);
 
-        static int Scaled(int n) => S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
+        static int Scaled(int n) => n <= 0 ? 0 : S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
 
         // ------------------------------------------------------------------ where the mark sits
 

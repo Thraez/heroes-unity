@@ -252,8 +252,13 @@ namespace Heroes.Presentation
         public void Resume()
         {
             HideAll(); HoldFight(false);
-            // Change team and boss select play the menu loop. Going back to a real fight puts the fight loop back (a stand-in keeps the menu loop)
-            if (MidFight) Heroes.Presentation.Audio.HeroesAudio.PlayMusic(Heroes.Presentation.Audio.MusicId.Fight);
+            // Change team and boss select play the menu loop. Going back to a real fight puts the fight's loop back (a stand-in keeps
+            // the menu loop). Only then: a plain pause never changed the loop, so resuming must not swap the mega loop for the fight loop.
+            if (MidFight && Heroes.Presentation.Audio.HeroesAudio.WantedMusic == Heroes.Presentation.Audio.MusicId.Menu)
+            {
+                var b = Host.Game.boss; bool megaOn = b != null && b.Kind == "mega" && !b.Broken;   // the mega warning is up (BossStage asks for its loop only once, as it starts)
+                Heroes.Presentation.Audio.HeroesAudio.PlayMusic(megaOn ? Heroes.Presentation.Audio.MusicId.Mega : Heroes.Presentation.Audio.MusicId.Fight);
+            }
         }
         public void BackToFight() { Resume(); }
 
