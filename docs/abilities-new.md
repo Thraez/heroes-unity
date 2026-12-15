@@ -393,6 +393,169 @@ at once. Both sets pass `ValidateCatalog`: the old kinds stay valid rule words. 
 the code defaults (the new set), so switching assets does not touch ParityTests. FlowTests does apply the assets on
 disk, so its catalog check fails while the old set is on: switch back to the new set before a test run, or re-record.
 
+## Ramp round (15 Dec)
+
+The owner played the first batch and answered. His words are the spec for this round.
+
+- Lio: "strongest ally is kinda ambigious". He wants the most common colour turned into another colour: "maybe into a
+  random element is better".
+- Wren's shatter stays as it is. Garro and Brann are unchanged.
+- Mirel's wash "doesnt seem benefitial for the player... not something you can plan around", and "we should also have
+  something to sustain them".
+- Oska's Riptide is "a meh ability... to use the ability you need match her elements which will consume those elements
+  and make her weaker".
+- He likes Stoke: "do a buff or debuff and the more you match that element after triggering the effect the better it
+  gets, it basically makes you do suboptimal plays better and changes the pace of the game", but "I really don't think
+  every hero should have the same pattern".
+- The count includes the match that triggered the cast: "let's say you merge 5 blue element and that triggers Riptide.
+  Because you merged 5, then they should count ... and then also all future ones. And then afterwards the effect
+  happens".
+- Nothing is thrown away: "I don't want you to discard the old abilities either. I want you to keep them probably in
+  the client so you can choose to like move back and forth and like test things."
+- On whether abilities should hit the boss as well as change the board: "can we try instead and both?".
+
+Three more answers came while the round was being built, relayed by the master session:
+
+- Wren: "I liked wrens banish a color, like remove all pieces that is wrens element and do not spawn them for the next
+  X amount of moves".
+- Oska: "osaka count doesnt matter yeah".
+- "add shield bash and sunspot to the next build round for testing purposes".
+
+### What was built
+
+Three ramp abilities, each with its own shape on purpose, and a new Overgrowth.
+
+| Hero | Was | Now | In one sentence |
+|---|---|---|---|
+| Oska Deepfang | Riptide, `nukex` | Riptide, `surge` | Counts every Tide gem you match in the move that fires it and your next 3 moves, up to 10, then hits for 4x attack for each. |
+| Pyra Flint | Kindle, `burn` | Stoke, `stoke` | Hits, then the boss burns for 4 moves, and every 4 Ember gems you match while it burns add a move of burning, up to 2. |
+| Mirel Tidecall | Undertow, `wash` | Undertow, `swell` | Heals the team 10%, then 3% more for every Tide gem you match in that move and your next 3, up to 10 gems. |
+| Lio Briarshot | Overgrowth, `feed` | Overgrowth, `bloom` | Turns every gem of the most common colour into another hero's colour, picked at random. |
+| Wren Gloamweaver | Eclipse, `shatter` | Eclipse, `banish` | Shatters every Dusk gem, and Dusk stops falling for your next 6 swaps. |
+
+Two more are in for testing only, as choices in the Lab switch and nobody's default:
+
+| Hero | Default | Lab variant | In one sentence |
+|---|---|---|---|
+| Orrin Stonevow | Bulwark, `selfshield` | Shield Bash, `bash` | Hits for 3x what is left of his own Bulwark shield, then puts the shield back up. |
+| Dawn Kestrel | Glare, `stun` | Sunspot, `sunspot` | Lights the middle gem for 3 moves; each match through it makes the boss wait one more move, twice at most. |
+
+Oska pays at the end, Mirel pays as each gem is matched, and Pyra's effect lasts longer. That is the owner's "not
+every hero the same pattern".
+
+### The match that triggered the cast
+
+- **Bars fire by themselves (the default).** The cast lands in the same move that filled the bar. The count starts with
+  every gem of the caster's colour matched in that move before the cast, and the rest of that cascade counts as it
+  falls.
+- **Tap to fire.** The bar waits for the tap, so the count starts with every gem of the caster's colour matched in the
+  whole move that filled the bar (`Hero.Trig`). Matches of later moves made while the bar waits do not add to it.
+- **The window** is the next `moves` player moves after the move of the cast: swaps, stash drops and swapping two
+  heroes' places. Free hero-piece steps do not count. It counts moves, never seconds, so timed mode and Rush behave the
+  same. Riptide lands when the last move's board has settled, before the boss's clock ticks for that move.
+- Only matched gems count, not gems a blast takes.
+- **Stoke is the exception to the window.** Its burn ticks on the boss's clock, as Kindle's does: once per move in
+  moves mode, once per 1.6 seconds in timed mode, and not at all while a Rush freezes the boss. Its growth still counts
+  matched gems only.
+
+### Priced against the six rules
+
+The yardstick and the six rules are in "Balance check" above. Numbers are estimates from the code, as there.
+
+| Ability | Worth, in x own attack | Per own 3-match | Was | Rules it touches | Knobs |
+|---|---|---|---|---|---|
+| Riptide, `surge` | 4 at the cast, then 4 a gem: 3 gems of the trigger match and about 4 more in three moves is about 32x; 44x at the cap of 10 | about 96, 120 at the cap | 30x average, 48x capped (92 to 128) | 4: counts moves. 6: `hit`, `pow`, `moves`, `cap` on the asset. It no longer rewards hoarding Tide: you match it instead | `pow`, `moves`, `cap`, `hit` |
+| Stoke, `stoke` | hit 6 and 24 over 4 moves is 30x; each extra move is 6x, so 42x at the cap of 2 | 88 to 112 | Kindle 40x, 108 | 4: counts moves. 6: `hit`, `pow`, `moves`, `rest` (gems per extra move), `cap`. At the cap it is 4 over the band top of 108 | `cap`, `rest`, `hit` (4 puts the cap at 108) |
+| Undertow, `swell` | hit 12 (the same as the old heal), heal 10% plus 3% a gem: 19% with a plain trigger match, about 31% typical, 40% at the cap of 10 gems | about 49 | `healx`: 8% a gem on the board, 40% on average, no cap but the board. `wash`: about 51, no heal | 4: counts moves. 6: `rest` (the cast's heal), `pow` (per gem), `moves`, `cap`. The per-gem heal never raises the fallen | `rest`, `pow`, `cap`, `moves` |
+| Overgrowth, `bloom` | about 7.7 gems turned, about 6 matches' worth to an average ally: about 14x. With `hit` 4: about 18x | about 68 | `feed`: about 76 | 2: Lio's own colour is never drawn while an ally stands, so he does not fill his own bar. 6: `hit`, `need`, `pow` (caps the gems turned, 0 is all) | `hit`, `need`, `pow` |
+| Eclipse, `banish` | about 5 Dusk gems at the blast rate (2.5x in hits, one charge of her 16), and four denser colours for six swaps: about 4x. With `hit` 8: about 12x | about 49 | `shatter`: about 52. `ban`: 46 to 49 | 1: the clear pays the blast rate. 2: it gives her about one charge of 16. 4: the ban counts swaps. 6: `hit`, `pow` (swaps), `need` | `pow`, `hit` |
+| Shield Bash, `bash` (variant) | hit 6, plus 3x the shield he kept as flat damage: at most 240, about 9x his attack | 36 to about 50 | Bulwark: about 42 | 5: only his own Bulwark source counts and it never stacks. 6: `pow` (shield), `rest` (the multiple), `hit` | `rest`, `hit` |
+| Sunspot, `sunspot` (variant) | hit 12, and up to 2 moves of delay that have to be earned (Glare gives 2 for nothing) | about 52 | Glare: about 52 | 3: one lit cell. 4: counts moves. 6: `moves`, `cap`, `hit` | `cap`, `moves` |
+
+Riptide, Stoke, Undertow and Overgrowth clear no gems, so rule 1 does not apply to them, and they put nothing on the
+board (rule 3) and give no shield (rule 5).
+
+### Decided without the owner (ramp round)
+
+- **Stoke at its cap is 112 per own 3-match, 4 over the band.** I kept `hit` 6 so a stoked burn beats old Kindle;
+  `hit` 4 brings the cap to 108.
+- **Undertow hits for 12, not less.** Every non-board ability hits for at least 10x (`BalanceRulesTests`), and the old
+  heal had 12.
+- **Riptide's own hit is 4x at the cast**, so the cast lands something at once. The wave is a second hit.
+- **A recast lands the wave already rolling, then starts a new one.** For Undertow a recast replaces the tide. For Stoke
+  the older burn keeps burning and stops growing: only the newest fire is fed.
+- **A caster that falls loses its wave or tide.** A Stoke burn keeps burning and stops growing. The next boss clears
+  all of them, as it clears burns.
+- **Undertow's cast heal raises the fallen when the Revive meter switch is on, like every heal. Its per-gem heal does
+  not**, or one long cascade would be a run of free revives.
+- **Bloom counts all five colours** (hero pieces left out, ties to the lowest colour), his own included: a board full of
+  Grove turns into an ally's colour. The colour is drawn with the rules' seeded `Pick` from the colours living heroes
+  other than Lio use, each colour once, never the colour being turned. A draw is made only when there are two or more
+  to choose from.
+- **Bloom with nobody to grow for** (alone, or the only ally's colour is the one being turned) grows Lio's own colour,
+  as convert did. That one case can fill his own bar. If his colour is the one being turned as well, nothing turns.
+- **Board only** (`boardonly` in the Lab's rules switches) makes feed, bloom, shatter, banish, wash and temper skip their own
+  hit, to compare with "both". It is off by default, so today every board ability does both. The ability still adds its
+  share to the break meter.
+- **Wren's banish is a new kind, not the old `ban`.** The old one picked another hero's colour and removed nothing.
+  The new one clears her own colour and bans it for `pow` swaps (6). The consequence, on purpose: **her own bar cannot
+  fill from the board while the ban lasts**, so she casts less often; the clear itself gives her about one charge.
+  With her alone left standing the ban lifts at once, as every ban does, so the board cannot lock.
+- **Riptide's count.** The owner said the count does not matter, so the old 8-gem cap (`Data.RiptideCap`) plays no part
+  in the Riptide that builds; it only applies to the two old `nukex` variants. The building Riptide keeps its own cap
+  of 10 on balance: 44x at the cap, where no cap would let a 15-gem window reach 64x. The knob is `cap` on the asset
+  (0 is no cap).
+- **Shield Bash's order:** it hits with what is left of the shield, then renews it. The first cast is the plain hit;
+  later casts reward a shield that was kept. Its plain hit is 6, below Bulwark's 10, so it is not Bulwark plus a bonus.
+- **Sunspot** counts match groups only (not blasts), goes out after 3 moves or 2 delays, on the next boss or on a
+  recast, and stays lit if Dawn falls. **The lit gem has no mark on the board yet**: the boss plate's status row says
+  "Sunspot on the middle gem, 2 moves, 1 left". A board mark is the next piece of work for it.
+- **Names.** Pyra's ability is now called Stoke, the owner's word for it. Riptide, Undertow and Overgrowth keep their
+  names; the Lab switch tells the variants apart by what they do.
+- **Old and new in the asset menu.** Heroes > Data > Abilities: "use the old set" writes the abilities from before
+  15 Dec (now with Pyra's Kindle), "use the new set" writes the code defaults. The first-batch abilities of Lio, Mirel
+  and Oska (feed, wash, Riptide without its heal) are reached through the Lab switch below.
+
+### Defaults after this round
+
+Oska `surge`, Pyra `stoke`, Mirel `swell`, Lio `bloom`, Wren `banish`. Garro `temper` and Brann `rekindle` are
+unchanged. The five recordings in `Tests/EditMode/ParityTests.cs` were re-recorded with these defaults; the old hashes
+are listed there as retired. Every earlier kind keeps its rules branch, its effect and its tests.
+
+### The ability switch in the Lab
+
+Open the Lab, show the advanced part and tap the **Abilities** chip. Each hero with more than one ability has a row:
+its own ability (marked "(new)") and every earlier one. Tap a choice; the sentence under the row says what it does.
+The choice is saved and used in the next fight you start, and stays until you change it back. Daily fights, the
+tutorial and the Fight Launcher always use the abilities in the data.
+
+| Hero | Default | Other choices |
+|---|---|---|
+| Lio Briarshot | bloom | feed (strongest ally), convert (into Grove) |
+| Wren Gloamweaver | banish | shatter (most common colour), ban (another colour stops falling) |
+| Mirel Tidecall | swell | wash (bottom rows), healx (heal per Tide gem on the board) |
+| Oska Deepfang | surge | nukex (Tide gems on the board), nukex with its heal |
+| Pyra Flint | stoke | burn (Kindle) |
+| Garro Sunhammer | temper | forge (Rush) |
+| Brann Ashward | rekindle | revive (no shield) |
+| Orrin Stonevow | selfshield | bash (Shield Bash) |
+| Dawn Kestrel | stun | sunspot |
+
+How it works: the choices are Lab settings (`ability.<hero-slug>`, in `HeroesSettings`, saved by `SettingsStore`).
+`Screens/AbilityChoices.cs` turns them into `GameOptions.Abilities`, which `HeroesApp` hands to the fight through
+`IFightHost.StartFight`; `Rules.NewGame` gives the hero its own copy. No hero asset and no `Data.Heroes` entry is
+written. The table of choices is `Presentation/Data/AbilitySets.cs` (`Old`, `Batch1`, `Batch2`, `variants`).
+
+**Board only or both.** In the Lab's rules switches, "Board-only abilities" makes the board-changing abilities (feed,
+bloom, shatter, banish, wash, temper) skip their own hit on the boss. Off, they do both.
+
+### What was not checked
+
+Everything in this round compiles (`Tools/fxcheck/check.sh`) and the rules tests pass outside Unity. Unity ran the
+EditMode tests once, after the first defaults commit (173 of 174; the one failure was a test line of mine, fixed
+since). The effects, the running count, the Lab rows and the PlayMode shots of category `Abilities2` have not been seen
+on screen. Wren's hero asset still says shatter until Unity runs `AbilitySetsMenu.UseNew`.
+
 ## Folded in later
 
 `docs/abilities-brainstorm.md` was not on `main` when this was written. When it lands, the differences go here.

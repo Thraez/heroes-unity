@@ -301,9 +301,10 @@ namespace Heroes.Presentation
             var st = new System.Text.StringBuilder();
             void Add(string text, string hex) { if (st.Length > 0) st.Append("    "); st.Append("<color=").Append(hex).Append('>').Append(text).Append("</color>"); }
             if (g.hex > 0) Add("Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), Data.Cols[4].Col);
-            if (g.burns.Count > 0) Add("Burning", Data.Cols[0].Col);
+            if (g.burns.Count > 0) Add(Abilities.Ramps.BurnTag(g), Data.Cols[0].Col);
             if (g.ban != null) Add("No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps"), Data.Cols[g.ban.C].Col);
             if (g.forge && g.rush > 0) Add("Forge +50%", Data.Cols[3].Col);
+            Abilities.Ramps.Tags(g, (text, c) => Add(text, Data.Cols[Mathf.Clamp(c, 0, 4)].Col));   // surge and swell counts
             plStatus.text = st.ToString();
 
             // trait box

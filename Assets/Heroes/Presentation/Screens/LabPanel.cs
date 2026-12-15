@@ -14,10 +14,10 @@ namespace Heroes.Presentation
     public sealed class LabPanel : MenuScreen
     {
         /// <summary>Headers of the sections that hold settings. SectionOf gives one of these.</summary>
-        public static readonly string[] Sections = { "Rules", "Look and motion", "Sound", "Contracts", "Boss", "Dev" };
+        public static readonly string[] Sections = { "Rules", "Look and motion", "Sound", "Contracts", "Boss", "Dev", "Abilities" };
         /// <summary>The chips, in the order of the sections: the setting sections under a short name, then the two with only buttons. JumpTo takes these names.</summary>
-        public static readonly string[] Chips = { "Rules", "Look", "Sound", "Contracts", "Boss", "Dev", "Tutorial", "Previews" };
-        const int Rules = 0, Look = 1, Contracts = 3, Dev = 5, Tutorial = 6, Previews = 7;
+        public static readonly string[] Chips = { "Rules", "Look", "Sound", "Contracts", "Boss", "Dev", "Abilities", "Tutorial", "Previews" };
+        const int Rules = 0, Look = 1, Contracts = 3, Dev = 5, Abilities = 6, Tutorial = 7, Previews = 8;
 
         sealed class Chip { public UiButton button; public TextMeshProUGUI count; }
         readonly Chip[] chips = new Chip[Chips.Length]; readonly UiSection[] heads = new UiSection[Chips.Length];
@@ -39,6 +39,7 @@ namespace Heroes.Presentation
         /// <summary>Which heading a setting sits under.</summary>
         public static string SectionOf(SettingInfo i)
         {
+            if (i.key != null && i.key.StartsWith(HeroesSettings.AbilityPrefix, System.StringComparison.Ordinal)) return Sections[6];   // the ability switch
             // Dev: hero level, rank, mode and the timed button (the user's 13 Dec call: tools, not player settings).
             foreach (var c in Data.Contracts) if (c.Key == i.key) return Sections[3];
             if (i.key == HeroesSettings.Sound || i.key == HeroesSettings.SoundVolume || i.key == HeroesSettings.Music || i.key == HeroesSettings.MusicVolume) return Sections[2];
@@ -55,7 +56,7 @@ namespace Heroes.Presentation
             RectTransform line = null;
             for (int i = 0; i < Chips.Length; i++)
             {
-                if (i % 4 == 0) line = UiParts.RowBox(box, "ChipRow", K.labChipGap);   // four and four: there is room for "12 on" in both rows
+                if (i % 3 == 0) line = UiParts.RowBox(box, "ChipRow", K.labChipGap);   // three rows of three: nine chips, and room for "2 changed"
                 int at = i; chips[i] = MakeChip(line, Chips[i], () => Jump(at));
             }
 
@@ -68,7 +69,8 @@ namespace Heroes.Presentation
                 heads[i] = UiParts.Section(content, i < Sections.Length ? Sections[i] : i == Tutorial ? "Tutorial" : "Cutscene preview");
                 inSection[i] = i < Sections.Length ? list.FindAll(x => SectionOf(x) == Sections[i]) : new List<SettingInfo>();
                 if (i == Contracts) UiParts.Text(content, "Harder fights. Each one adds 25% to the score. Pick " + Data.ConMax + " at most.", K.smallFont, K.ink2);
-                foreach (var info in inSection[i]) rows.Add(content, info);
+                if (i == Abilities) UiParts.Text(content, "Which ability each hero takes into your next fight. The first choice is the new one. Daily fights and the tutorial always use the new ones.", K.smallFont, K.ink2);
+                foreach (var info in inSection[i]) if (i == Abilities) AbilityRow(content, info); else rows.Add(content, info);
                 if (i == Tutorial) TutorialButtons(content);
                 if (i == Previews) PreviewButtons(content);
             }
@@ -138,8 +140,9 @@ namespace Heroes.Presentation
             for (int i = 0; i < Chips.Length; i++)
             {
                 int on = SwitchesOn(i), all = i == Tutorial ? 2 : i == Previews ? previews : inSection[i].Count;
-                chips[i].count.text = i == Contracts ? on + " of " + Data.ConMax : (i == Rules || i == Look) && on > 0 ? on + " on" : all.ToString();
+                chips[i].count.text = i == Contracts ? on + " of " + Data.ConMax : (i == Rules || i == Look) && on > 0 ? on + " on" : i == Abilities && AbilitiesChanged() > 0 ? AbilitiesChanged() + " changed" : all.ToString();
             }
+            heads[Abilities].SetCount(inSection[Abilities].Count + " heroes, " + AbilitiesChanged() + " changed");
             heads[Rules].SetCount(inSection[Rules].Count + " switches, " + SwitchesOn(Rules) + " on");
             heads[Contracts].SetCount(SwitchesOn(Contracts) + " of " + Data.ConMax + " chosen");
         }
@@ -201,7 +204,27 @@ namespace Heroes.Presentation
             previews = kinds.Count + 2 + attacks.Length;
         }
 
+        // ---------------------------------------------------------------- the ability switch
+
+        // One row per hero with variants: its name, a choice between its own ability and each variant, and under the choice
+        // one sentence on the ability chosen. Built here and not in SettingRowSet because of that sentence.
+        readonly List<System.Action> abilityRows = new List<System.Action>();
+        void AbilityRow(RectTransform content, SettingInfo info)
+        {
+            string key = info.key, hero = AbilityChoices.HeroOfKey(key) ?? info.label;
+            var values = info.choices ?? new string[0]; var names = new string[values.Length];
+            for (int j = 0; j < values.Length; j++)
+                names[j] = values[j] == HeroesSettings.AbilityDefault ? AbilityChoices.DefaultLabel(hero) : info.choiceLabels != null && j < info.choiceLabels.Length ? info.choiceLabels[j] : values[j];
+            TextMeshProUGUI line = null;
+            var row = UiParts.ChoiceRow(content, key, hero, "", values, names, Store.GetString(key), v => { Store.SetString(key, v); line.text = AbilityChoices.Describe(hero, v); });
+            row.rt.name = "Ability-" + key;
+            line = UiParts.Text(row.rt, AbilityChoices.Describe(hero, row.Current), K.rowHelpFont, K.ink2);
+            abilityRows.Add(() => { row.Set(Store.GetString(key)); line.text = AbilityChoices.Describe(hero, row.Current); });
+        }
+
+        int AbilitiesChanged() { int n = 0; foreach (var i in inSection[Abilities]) { var v = Store.GetString(i.key); if (!string.IsNullOrEmpty(v) && v != HeroesSettings.AbilityDefault) n++; } return n; }
+
         protected override void OnShow() { Refresh(); if (resetBtn != null) resetBtn.SetLabel("Reset first run"); }
-        public void Refresh() { if (rows == null) return; rows.Refresh(); Counts(); }
+        public void Refresh() { if (rows == null) return; rows.Refresh(); foreach (var r in abilityRows) r(); Counts(); }
     }
 }

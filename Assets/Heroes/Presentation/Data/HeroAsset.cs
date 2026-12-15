@@ -21,6 +21,10 @@ namespace Heroes.Presentation
         public double rest;
         [Tooltip("Heal per matching gem, as a fraction of team health (Riptide).")]
         public double heal;
+        [Tooltip("Ramp kinds (surge, swell, stoke): how many of your moves the effect lasts. 0 on other kinds.")]
+        public double moves;
+        [Tooltip("Ramp kinds: the most it can grow (gems counted; stoke: extra moves of burning). 0 means no cap.")]
+        public double cap;
     }
 
     /// <summary>
@@ -67,7 +71,7 @@ namespace Heroes.Presentation
         {
             heroName = d.Name; slug = HeroArtLibrary.Slug(d.Name); colour = c; pick = p; rarity = d.R;
             hp = d.Hp; atk = d.Atk; need = d.Need; passive = d.Passive ?? ""; want = d.Want ?? "";
-            ability = new AbilityData { name = d.Sp.Name, kind = d.Sp.Kind, text = d.Sp.Text, pow = d.Sp.Pow, hit = d.Sp.Hit, rest = d.Sp.Rest, heal = d.Sp.Heal };
+            ability = new AbilityData { name = d.Sp.Name, kind = d.Sp.Kind, text = d.Sp.Text, pow = d.Sp.Pow, hit = d.Sp.Hit, rest = d.Sp.Rest, heal = d.Sp.Heal, moves = d.Sp.Moves, cap = d.Sp.Cap };
             accent = HexColour(Data.Cols[c].Col, Color.white);
             bobAmplitude = 4f; bobSpeed = 1.1f; breatheScale = 0.015f; note = "";
             abilityLine = ""; abilityLineFor = "";
@@ -80,7 +84,7 @@ namespace Heroes.Presentation
             d.Passive = string.IsNullOrEmpty(passive) ? null : passive;
             d.Want = string.IsNullOrEmpty(want) ? null : want;
             var s = d.Sp; var a = ability ?? new AbilityData();
-            s.Name = a.name; s.Kind = a.kind; s.Text = a.text; s.Pow = a.pow; s.Hit = a.hit; s.Rest = a.rest; s.Heal = a.heal;
+            s.Name = a.name; s.Kind = a.kind; s.Text = a.text; s.Pow = a.pow; s.Hit = a.hit; s.Rest = a.rest; s.Heal = a.heal; s.Moves = a.moves; s.Cap = a.cap;
         }
 
         // Warn when the name no longer finds a rules hero: the catalog then skips this asset and its numbers do nothing.

@@ -349,12 +349,12 @@ namespace Heroes.Presentation
             fightStarted = true;
         }
 
-        /// <summary>The options of a fight: the live settings, or the fixed daily recipe (same seed and team for a date, Free picks off, no contracts, level 1, rank 0, the run of three, moves mode).</summary>
+        /// <summary>The options of a fight: the live settings with the Lab's ability choices, or the fixed daily recipe (same seed and team for a date, Free picks off, no contracts, level 1, rank 0, the run of three, moves mode, the abilities in the data).</summary>
         public GameOptions BuildOptions(DayInfo day)
         {
             var seed = day != null ? day.Seed : UnityEngine.Random.Range(1, 1000000000);
             var o = Store.BuildOptions(seed);
-            if (day == null) { o.Team = CurrentTeam(); return o; }
+            if (day == null) { o.Team = CurrentTeam(); o.Abilities = AbilityChoices.Picks(Store); return o; }   // the Lab's ability switch; the daily keeps the abilities in the data
             var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
             o.Team = TeamPick.Picks(day.Team); o.Lab = lab; o.Contracts = new string[0]; o.Boss = null; o.Mode = "moves"; o.Level = 1; o.Rank = 0;
             return o;

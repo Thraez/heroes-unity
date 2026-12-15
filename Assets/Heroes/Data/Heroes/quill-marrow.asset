@@ -31,6 +31,10 @@ MonoBehaviour:
     hit: 12
     rest: 0
     heal: 0
+    moves: 0
+    cap: 0
+  abilityLine: 
+  abilityLineFor: 
   accent: {r: 0.7137255, g: 0.48235294, b: 1, a: 1}
   bobAmplitude: 4
   bobSpeed: 1.1
@@ -38,4 +42,4 @@ MonoBehaviour:
   note: 
   codeBaseline: '{"heroName":"Quill Marrow","slug":"quill-marrow","colour":4,"pick":3,"rarity":2,"hp":120.0,"atk":28.0,"need":15.0,"passive":"","want":"","ability":{"name":"Stash","kind":"stash","text":"Lifts
     one Dusk gem off the board into a stash slot. Tap any gem to drop it there; that
-    counts as your move. Hits for #hitx.","pow":0.0,"hit":12.0,"rest":0.0,"heal":0.0},"accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    counts as your move. Hits for #hitx.","pow":0.0,"hit":12.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

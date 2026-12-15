@@ -554,6 +554,7 @@ namespace Heroes.Tests.EditMode
             // Lio feeds the strongest ally from the most common colour; here that is Ember, and Pyra's own piece is one of them.
             var g = New(picks: new[] { 0, 0, 2, 0, 0 }); Set(g, Still, (0, 0), (4, 4));
             foreach (var h in g.team) h.Atk = h.Slot == 4 ? 99 : 10;
+            g.team[2].Sp = g.team[2].Sp.Clone(); g.team[2].Sp.Kind = "feed";   // Lio blooms by default since the ramp round
             var sp = Cast(g, 2); Assert.AreEqual("feed", sp.Str("kind")); Assert.AreEqual(0, sp.Int("from"), "test board: Ember should be the colour fed");
             Assert.Greater(sp.Ints("cells").Count, 0); CollectionAssert.DoesNotContain(sp.Ints("cells"), 0); Assert.AreEqual(0, g.gems[0]); Check(g);
         }
@@ -576,7 +577,7 @@ namespace Heroes.Tests.EditMode
             // bottom rows, where Vessa's piece sits in cell 20.
             foreach (var (slot, kind, cell) in new[] { (4, "shatter", 0), (1, "wash", 20) })
             {
-                var g = New(); g.team[slot].Sp = Data.Heroes[slot].Single(h => h.Sp.Kind == kind).Sp.Clone(); Set(g, Still, (0, cell));
+                var g = New(); { var own = g.team[slot].Sp.Clone(); own.Kind = kind; own.Pow = 2; own.Hit = 4; g.team[slot].Sp = own; } Set(g, Still, (0, cell));   // pinned: wash and shatter are no hero's default any more
                 var sp = Cast(g, slot); Assert.AreEqual(kind, sp.Str("kind")); CollectionAssert.Contains(sp.Ints("cells"), cell, kind + ": test board");
                 var ev = Settle(g); var c = Ops(ev, "clear"); Assert.Greater(c.Count, 0, kind); Assert.AreEqual(0, c[0].Int("slot")); Assert.AreEqual(cell, c[0].Int("j"));
                 Assert.IsTrue(Rules.HeroCell(g, 0) >= 0 || g.hpq.Contains(0), kind + ": the piece is on the board or waiting"); Check(g);

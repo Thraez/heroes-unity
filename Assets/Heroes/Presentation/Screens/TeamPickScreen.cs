@@ -264,7 +264,7 @@ namespace Heroes.Presentation
         /// <summary>The ability text with its numbers filled in. Data.SpText prints non-whole numbers as hex, so this formats them itself.</summary>
         public static string AbilityText(HeroDef h)
         {
-            return h.Sp.Text.Replace("#hit", FightText.Num(h.Sp.Hit)).Replace("#pow", FightText.Num(h.Sp.Pow));
+            return h.Sp.Text.Replace("#hit", FightText.Num(h.Sp.Hit)).Replace("#pow", FightText.Num(h.Sp.Pow)).Replace("#moves", FightText.Num(h.Sp.Moves)).Replace("#cap", FightText.Num(h.Sp.Cap)).Replace("#rest", FightText.Num(h.Sp.Rest));
         }
 
         UiCard HeroCard(int c, int i, HeroDef h, out RectTransform body)

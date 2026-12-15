@@ -107,7 +107,26 @@ namespace Heroes.Presentation
             l.Add(Choice(Boss, SettingGroup.Main, "run", new[] { "run", "0", "1", "2", "3" }, SettingText.BossNames()));
             l.Add(Choice(Mode, SettingGroup.Debug, "moves", new[] { "moves", "timed" }, SettingText.ModeNames()));
             l.Add(Toggle(TimedButton, SettingGroup.Debug, false, false));
+            foreach (var hero in AbilitySets.VariantHeroes()) l.Add(AbilityChoice(hero));
             return l;
+        }
+
+        /// <summary>Keys of the Lab's ability switch start with this; the value is "default" or a variant id of AbilitySets.</summary>
+        public const string AbilityPrefix = "ability.", AbilityDefault = "default";
+        /// <summary>The setting key of a hero's ability choice, such as ability.lio-briarshot.</summary>
+        public static string AbilityKey(string hero) => AbilityPrefix + (hero ?? "").ToLowerInvariant().Replace(' ', '-');
+        /// <summary>Every ability choice key, in roster order.</summary>
+        public static IEnumerable<string> AbilityKeys() { foreach (var hero in AbilitySets.VariantHeroes()) yield return AbilityKey(hero); }
+
+        // One per hero with variants, in the Lab group and never a favourite, so it stays out of the short panel.
+        static SettingInfo AbilityChoice(string hero)
+        {
+            var vs = AbilitySets.Variants(hero); var values = new string[vs.Length + 1]; var labels = new string[vs.Length + 1];
+            values[0] = AbilityDefault; labels[0] = AbilityChoices.DefaultLabel(hero);
+            for (int i = 0; i < vs.Length; i++) { values[i + 1] = vs[i].id; labels[i + 1] = vs[i].label; }
+            string first = hero.Split(' ')[0];
+            return new SettingInfo { key = AbilityKey(hero), label = hero, help = "Which ability " + first + " uses in your next fight. The first choice is the new one.",
+                kind = SettingKind.Choice, group = SettingGroup.Lab, defaultChoice = AbilityDefault, choices = values, choiceLabels = labels };
         }
 
         /// <summary>

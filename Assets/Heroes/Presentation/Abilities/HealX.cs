@@ -364,7 +364,7 @@ namespace Heroes.Presentation.Abilities
         /// A plus glyph in the mend green, alpha blended (the kit's additive plus turned white over the blue water): pops,
         /// drifts up plusRise and fades over 0.5 s. Real time.
         /// </summary>
-        static void Plus(HealXTuning k, Vector2 at, float delay)
+        internal static void Plus(HealXTuning k, Vector2 at, float delay)
         {
             var S = FxStage.I; if (S == null) return;
             float size = k.plusSize, thick = Tuning<KindsBKitTuning>.I.plusThickness, rise = k.plusRise, aMax = k.plusAlpha;

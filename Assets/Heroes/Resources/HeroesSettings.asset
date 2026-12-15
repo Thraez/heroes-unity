@@ -443,3 +443,18 @@ MonoBehaviour:
     defaultChoice: 
     choices: []
     choiceLabels: []
+  - key: boardonly
+    label: Board-only abilities
+    help: 'Board-only abilities: the new abilities that change the board (Lio, Wren,
+      Mirel''s wash, Garro) skip their own hit on the boss, to compare with doing
+      both'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []

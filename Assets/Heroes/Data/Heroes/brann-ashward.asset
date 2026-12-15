@@ -30,10 +30,14 @@ MonoBehaviour:
     hit: 14
     rest: 0.4
     heal: 0.5
+    moves: 0
+    cap: 0
+  abilityLine: 
+  abilityLineFor: 
   accent: {r: 1, g: 0.41568628, b: 0.2901961, a: 1}
   bobAmplitude: 4
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
   codeBaseline: '{"heroName":"Brann Ashward","slug":"brann-ashward","colour":0,"pick":2,"rarity":3,"hp":170.0,"atk":32.0,"need":17.0,"passive":"","want":"hurt","ability":{"name":"Rekindle","kind":"rekindle","text":"Raises
-    the fallen and heals the rest; spare healing becomes a shield.","pow":0.7,"hit":14.0,"rest":0.4,"heal":0.5},"accent":{"r":1.0,"g":0.4156862795352936,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    the fallen and heals the rest; spare healing becomes a shield.","pow":0.7,"hit":14.0,"rest":0.4,"heal":0.5,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.4156862795352936,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

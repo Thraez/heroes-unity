@@ -807,6 +807,7 @@ namespace Heroes.Presentation
                 case "guard": { int s = e.Int("slot"); CardGlow(s, tk.guardGlow); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), tk.guardRingFrom, tk.guardRingTo, tk.guardRingLife, tk.guardRingBright); break; }
                 case "cine": Rares.Cast(e.Int("slot")); Cine.Begin(e.Int("slot")); break;
                 case "special": Cine.Special(e); break;
+                case "ramp": Abilities.Ramps.Play(this, e); break;   // surge, stoke and swell after their cast
                 case "teamup":
                     {
                         Cine.Teamup(e);
@@ -985,6 +986,20 @@ namespace Heroes.Presentation
             if (Cine.TakesHit(e)) return;    // the cutscene shows its own impact and number
             var tk = Tuning<HeroesFxTuning>.I;
             float el = ElementOf(c);   // read now: the boss may change before the bolt lands
+            // a surge wave's own hit: its number and the boss reaction wait for the wave to reach the boss (Abilities/Surge)
+            float wave = Abilities.Surge.TakeWave(e);
+            if (wave > 0)
+            {
+                HoldBoss(wave);
+                S.After(wave, () =>
+                {
+                    var at = BossCentre;
+                    Numbers.BossHit(d, c, big, at, el);
+                    if (Boss.View != null) Boss.View.Hit(d, big, c);
+                }, true);
+                Boss.OnHit(d);
+                return;
+            }
             // a match hit flies from its match to the boss as an orb, and the bar waits for it
             int mi = -1; for (int i = 0; i < matchesThisFrame.Count; i++) if (matchesThisFrame[i].c == c && matchesThisFrame[i].slot == slot) { mi = i; break; }
             if (mi >= 0)

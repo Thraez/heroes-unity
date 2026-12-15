@@ -138,7 +138,7 @@ namespace Heroes.Presentation
         // preview queue (HTML CDQ): kinds waiting to play one after another
         readonly Queue<string> queue = new Queue<string>();
         /// <summary>Kinds PreviewAll plays: every hero kind in the HTML's order, the boss-only kinds, then the finisher.</summary>
-        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "finisher" };
+        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "surge", "stoke", "swell", "bloom", "banish", "bash", "sunspot", "finisher" };
 
         // ------------------------------------------------------------------ rules hold (HTML cdSync, cdHold, cdTick, cdTime)
 
@@ -396,7 +396,9 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// The ability's own boss hit (the first bosshit after the special, same slot): shows a big number and the boss
-        /// reaction and returns true so the director does not fly an orb for it.
+        /// reaction and returns true so the director does not fly an orb for it. A hit of 0 or less (the Lab switch
+        /// boardonly sends one so the cast still lands) shows no number. A surge recast's old wave hit arrives before the
+        /// new special, while awaitingHit is still false (set only in Special, cleared in Start), so it takes the plain path.
         /// </summary>
         public bool TakesHit(GameEvent e)
         {
@@ -404,7 +406,7 @@ namespace Heroes.Presentation
             awaitingHit = false;
             double d = e.Num("d");
             double hpBefore = fx.shown.bossHp;
-            fx.Numbers.BossHit(d, shot.c, true, fx.BossCentre);
+            if (d > 0) fx.Numbers.BossHit(d, shot.c, true, fx.BossCentre);
             if (fx.Boss.View != null) fx.Boss.View.Hit(d, true, shot.c);
             // a killing hit swaps g.boss in the same frame: drop the old boss's bar to zero now, the death plays after
             if (fx.G.boss.D != fx.shown.bossDef) fx.shown.SetBoss(0, fx.shown.bossMax);
@@ -686,12 +688,16 @@ namespace Heroes.Presentation
             { "feed", "Turns a colour into an ally's colour" }, { "shatter", "Shatters the most common colour" },
             { "wash", "A wave washes away the bottom rows" }, { "temper", "Forges Sun gems into blasts" },
             { "rekindle", "Raises the fallen, spare healing becomes a shield" },
+            // the ramp round (15 Dec)
+            { "surge", "Builds with every Tide gem you match" }, { "stoke", "Burns longer as you match Ember" },
+            { "swell", "Heals more with every Tide gem" }, { "bloom", "Turns a colour into an ally's colour" },
+            { "banish", "Shatters her own colour and stops it falling" }, { "bash", "Hits with the shield he kept" }, { "sunspot", "Lights the middle gem" },
         };
 
         static string Fmt(double v) => Math.Abs(v - Math.Round(v)) < 0.005 ? ((long)Math.Round(v)).ToString() : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Kinds whose result plays on the hero cards, so the camera and the bottom bar leave the card row clear.</summary>
-        static bool LandsOnCards(string kind) => kind == "shield" || kind == "selfshield" || kind == "healx" || kind == "rally" || kind == "revive" || kind == "rekindle";
+        static bool LandsOnCards(string kind) => kind == "shield" || kind == "selfshield" || kind == "healx" || kind == "rally" || kind == "revive" || kind == "rekindle" || kind == "swell";
 
         static string CapFor(CineShot s)
         {

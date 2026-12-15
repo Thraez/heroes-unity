@@ -19,9 +19,11 @@ namespace Heroes.Tests.EditMode
             return Rules.NewGame(new GameOptions { Seed = seed, Boss = 0, Lab = Lab.Parse("tapfire"), Team = TeamPick.Picks(p), Contracts = con ?? new string[0], Mode = "moves" });
         }
 
-        static void Pin(Game g, int slot, string kind, double pow = double.NaN, double hit = double.NaN, double heal = double.NaN, double rest = double.NaN)
+        static void Pin(Game g, int slot, string kind, double pow = double.NaN, double hit = double.NaN, double heal = double.NaN, double rest = double.NaN, double moves = double.NaN, double cap = double.NaN)
         {
             var h = g.team[slot]; h.Sp = h.Sp.Clone(); h.Sp.Kind = kind;
+            if (!double.IsNaN(moves)) h.Sp.Moves = moves;
+            if (!double.IsNaN(cap)) h.Sp.Cap = cap;
             if (!double.IsNaN(pow)) h.Sp.Pow = pow;
             if (!double.IsNaN(hit)) h.Sp.Hit = hit;
             if (!double.IsNaN(heal)) h.Sp.Heal = heal;
@@ -303,6 +305,440 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, locks, "the bot found no swap");
             Assert.Greater(won, 0, "the bot won none of four solo fights");
         }
+
+        // ---- ramp abilities (docs/abilities-new.md, "Ramp round, 15 Dec") ----
+
+        static readonly int[] OskaTeam = { 1, 2, 1, 1, 1 };   // Oska Deepfang in slot 1 (Tide)
+
+        static Game Auto(int[] picks, string lab = "") =>
+            Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse(lab), Team = TeamPick.Picks(picks), Contracts = new string[0], Mode = "moves" });
+
+        // A board with no match on it where swapping cells 2 and 7 lines up three gems of colour c in the top row and
+        // nothing else. What falls in afterwards is the seed's.
+        static void TriggerBoard(Game g, int c) { FillBoard(g, c, 0); g.gems[0] = g.gems[1] = g.gems[7] = c; Assert.AreEqual(0, Rules.FindGroups(g).Count); }
+
+        static void Settle(Game g) { for (int i = 0; i < 4000 && !g.over && (g.cine != null || g.res != null || g.queue.Count > 0 || g.pendTick != 0); i++) Rules.Step(g, 1 / 60.0); }
+
+        // One more player move: the first swap the rules take, played out.
+        static void AnyMove(Game g)
+        {
+            for (int j = 0; j < g.gems.Length; j++)
+                foreach (int b in new[] { j + 1, j + 5 })
+                    if (b < g.gems.Length && Rules.SwapGems(g, j, b)) { Settle(g); return; }
+            Assert.Fail("no swap on the board");
+        }
+
+        // Gems of colour c in the match events from index `from` up to (not including) index `to`.
+        static int MatchedGems(Game g, int c, int from, int to) => g.ev.Skip(from).Take(to - from).Where(e => e.T == "match" && e.Int("c") == c).Sum(e => e.Int("n"));
+
+        static GameEvent Ramp(Game g, int from, string op) => g.ev.Skip(from).FirstOrDefault(e => e.T == "ramp" && e.Str("op") == op);
+
+        [Test]
+        public void SurgeCountsTheTriggerMatchThenThreeMovesThenHits()
+        {
+            // bars fire by themselves: a Tide match of three fills Oska's bar, and those three gems are the wave's first
+            var g = Auto(OskaTeam); Pin(g, 1, "surge", pow: 4, hit: 4, moves: 3, cap: 10);
+            var h = g.team[1]; h.Charge = h.Need - 0.5; TriggerBoard(g, 1);
+            int from = g.ev.Count;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            var sp = First(g, from, "special"); Assert.IsNotNull(sp, "the match fills the bar and she casts");
+            Assert.AreEqual("surge", sp.Str("kind"));
+            int trig = MatchedGems(g, 1, from, g.ev.IndexOf(sp));
+            Assert.GreaterOrEqual(trig, 3); Assert.AreEqual(System.Math.Min(10, trig), sp.Int("n"), "the gems of the match that triggered the cast count");
+            Assert.AreEqual(1, g.ramps.Count); Assert.AreEqual(3, g.ramps[0].Left, "the move in play at the cast is not one of the three");
+            h.Charge = 0;
+            AnyMove(g); Assert.AreEqual(2, g.ramps[0].Left);
+            AnyMove(g); Assert.AreEqual(1, g.ramps[0].Left);
+            Assert.IsNull(Ramp(g, from, "end"));
+            AnyMove(g);
+            var end = Ramp(g, from, "end"); Assert.IsNotNull(end, "the wave lands when the third move ends");
+            Assert.AreEqual(0, g.ramps.Count);
+            int n = System.Math.Min(10, MatchedGems(g, 1, from, g.ev.IndexOf(end)));
+            Assert.AreEqual(n, end.Int("n"), "every Tide gem matched from the trigger match to the end of the window, capped");
+            var hit = g.ev.Skip(g.ev.IndexOf(end)).First(e => e.T == "bosshit");
+            Assert.AreEqual(1, hit.Int("slot")); Assert.AreEqual(JsMath.Round(h.Atk * 4 * n), hit.Num("d"), 1e-9);
+        }
+
+        [Test]
+        public void SurgeWithTapToFireCountsTheMoveThatFilledTheBar()
+        {
+            var g = Auto(OskaTeam, "tapfire"); Pin(g, 1, "surge", pow: 4, hit: 4, moves: 3, cap: 10);
+            var h = g.team[1]; h.Charge = h.Need - 0.5; TriggerBoard(g, 1);
+            int from = g.ev.Count;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            int trig = MatchedGems(g, 1, from, g.ev.Count);
+            Assert.AreEqual(trig, h.Trig, "the whole move that filled the bar");
+            FillBoard(g, 1, 0); g.gems[0] = g.gems[1] = g.gems[7] = 0; g.gems[3] = 2;   // an Ember match next: it must not change the count
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            int later = MatchedGems(g, 1, from, g.ev.Count) - trig;
+            Assert.AreEqual(trig, h.Trig, "matches of a later move wait for the cast");
+            int cast = Fire(g, 1);
+            Assert.AreEqual(System.Math.Min(10, trig), First(g, cast, "special").Int("n"));
+            Assert.AreEqual(3, g.ramps[0].Left);
+            Assert.GreaterOrEqual(later, 0);
+        }
+
+        [Test]
+        public void SurgeCapsItsCountAndARecastLandsTheFirstWave()
+        {
+            var g = Auto(OskaTeam, "tapfire"); Pin(g, 1, "surge", pow: 4, hit: 4, moves: 3, cap: 4);
+            var h = g.team[1]; h.Trig = 9;
+            int from = Fire(g, 1);
+            Assert.AreEqual(4, First(g, from, "special").Int("n"));
+            h.Trig = 2; int again = Fire(g, 1);
+            var end = Ramp(g, again, "end"); Assert.IsNotNull(end, "the first wave lands at the recast"); Assert.AreEqual(4, end.Int("n"));
+            Assert.Less(g.ev.IndexOf(end), g.ev.IndexOf(First(g, again, "special")));
+            Assert.AreEqual(1, g.ramps.Count); Assert.AreEqual(2, g.ramps[0].N);
+        }
+
+        [Test]
+        public void SurgeIsLostWhenItsCasterFalls()
+        {
+            // two moves: the wave would land when the second ends, and the strike after the first takes her down
+            var g = Auto(OskaTeam, "tapfire"); Pin(g, 1, "surge", pow: 4, hit: 4, moves: 2, cap: 10);
+            var h = g.team[1]; h.Trig = 5; int from = Fire(g, 1);
+            h.Hp = 1; g.boss.Kind = "strike"; g.boss.Target = 1; g.boss.Timer = 1;
+            double hp = g.boss.Hp; int at = g.ev.Count;
+            AnyMove(g);
+            if (h.Hp > 0) Assert.Inconclusive("the strike did not land on Oska");
+            Assert.AreEqual(0, g.ramps.Count); Assert.IsNotNull(Ramp(g, at, "lost"));
+            AnyMove(g);
+            Assert.IsNull(g.ev.Skip(at).FirstOrDefault(e => e.T == "bosshit" && e.Int("slot") == 1 && e.Bool("big")), "no wave from a fallen caster");
+            Assert.GreaterOrEqual(from, 0); Assert.LessOrEqual(g.boss.Hp, hp);
+        }
+
+        // ---- stoke (Pyra): a burn that gains a tick for every Rest Ember gems matched while it burns ----
+
+        static readonly int[] PyraTeam = { 0, 1, 1, 1, 1 };   // Pyra Flint in slot 0 (Ember)
+
+        static Game StokeGame(int trig, string lab = "tapfire")
+        {
+            var g = Auto(PyraTeam, lab); Pin(g, 0, "stoke", pow: 24, hit: 6, rest: 4, moves: 4, cap: 2);
+            g.team[0].Trig = trig; return g;
+        }
+
+        [Test]
+        public void StokeBurnsFourMovesAndTheTriggerMatchFeedsIt()
+        {
+            var g = StokeGame(3); var h = g.team[0];
+            var sp = First(g, Fire(g, 0), "special");
+            Assert.AreEqual("stoke", sp.Str("kind")); Assert.AreEqual(0, sp.Int("n")); Assert.AreEqual(4, sp.Int("moves")); Assert.AreEqual(3, sp.Int("got"));
+            var u = g.burns.Single();
+            Assert.AreEqual(h.Atk * 24 / 4, u.Per, 1e-9, "pow over the four ticks"); Assert.AreEqual(4, u.Left);
+            // a match of five that triggers the cast is already worth a tick
+            g = StokeGame(5); sp = First(g, Fire(g, 0), "special");
+            Assert.AreEqual(1, sp.Int("n")); Assert.AreEqual(5, sp.Int("moves")); Assert.AreEqual(1, g.burns.Single().Got);
+        }
+
+        [Test]
+        public void StokeGainsATickForEveryFourEmberGemsUpToTheCap()
+        {
+            var g = StokeGame(3); int cast = Fire(g, 0); var u = g.burns.Single(); var h = g.team[0];
+            g.boss.Timer = 99; h.Charge = 0;
+            TriggerBoard(g, 0); int from = g.ev.Count;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            int ember = MatchedGems(g, 0, from, g.ev.Count); int extra = System.Math.Min(2, (3 + ember) / 4);
+            Assert.GreaterOrEqual(extra, 1, "three at the cast and three more make a tick");
+            var grow = Ramp(g, from, "grow"); Assert.IsNotNull(grow); Assert.AreEqual("stoke", grow.Str("kind")); Assert.AreEqual(1, grow.Int("n")); Assert.AreEqual(0, grow.Int("slot"));
+            Assert.AreEqual(extra, u.Extra);
+            Assert.AreEqual(4 + extra - 1, u.Left, "the move itself burned one tick");
+            // feed it far past the cap: it stops at two extra ticks, and the burn pays pow plus two ticks in all
+            for (int i = 0; i < 6 && u.Left > 0 && !g.over; i++) { h.Charge = 0; TriggerBoard(g, 0); Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g); }
+            Assert.AreEqual(2, u.Extra); Assert.AreEqual(0, u.Left); Assert.AreEqual(0, g.burns.Count);
+            int ticks = g.ev.Skip(cast).Count(e => e.T == "bosshit" && e.Int("slot") == 0 && !e.Bool("big") && e.Num("d") == JsMath.Round(u.Per));
+            Assert.AreEqual(6, ticks, "four ticks and two stoked ones");
+        }
+
+        [Test]
+        public void StokeStopsGrowingOnARecastAndWhenPyraFalls()
+        {
+            var g = StokeGame(0); Fire(g, 0); var first = g.burns[0];
+            g.team[0].Trig = 0; Fire(g, 0);
+            Assert.AreEqual(2, g.burns.Count); Assert.AreEqual(0, first.Cap, "only the newest fire is fed"); Assert.AreEqual(2, g.burns[1].Cap);
+            g.boss.Timer = 99; g.team[0].Hp = 0; int from = g.ev.Count;
+            TriggerBoard(g, 0); g.team[0].Charge = 0; Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            Assert.IsNull(Ramp(g, from, "grow"), "a fallen Pyra's burn keeps burning but does not grow");
+            Assert.AreEqual(0, g.burns[1].Extra); Assert.AreEqual(3, g.burns[1].Left);
+        }
+
+        // ---- swell (Mirel): heals at the cast, then for every Tide gem matched over the next moves ----
+
+        static Game SwellGame(int trig, string[] con = null)
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire"), Team = TeamPick.Picks(Team), Contracts = con ?? new string[0], Mode = "moves" });
+            Pin(g, 1, "swell", pow: 0.03, hit: 6, rest: 0.10, moves: 3, cap: 10);
+            foreach (var x in g.team) x.Hp = x.Max * 0.2;
+            g.team[1].Trig = trig; g.boss.Timer = 99; return g;
+        }
+
+        [Test]
+        public void SwellHealsAtTheCastAndForEveryTideGemMatchedAfter()
+        {
+            var g = SwellGame(3); var x = g.team[3];
+            var sp = First(g, Fire(g, 1), "special");
+            Assert.AreEqual("swell", sp.Str("kind")); Assert.AreEqual(3, sp.Int("n")); Assert.AreEqual(10, sp.Int("cap")); Assert.AreEqual(3, sp.Int("moves"));
+            Assert.AreEqual(x.Max * (0.2 + 0.10 + 0.03 * 3), x.Hp, 1e-9, "10% and 3% for each gem of the trigger match");
+            g.team[1].Charge = 0; TriggerBoard(g, 1); int from = g.ev.Count; double hp = x.Hp;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            int tide = System.Math.Min(7, MatchedGems(g, 1, from, g.ev.Count));
+            Assert.GreaterOrEqual(tide, 3);
+            Assert.AreEqual(hp + x.Max * 0.03 * tide, x.Hp, 1e-9, "3% a gem as it is matched");
+            Assert.AreEqual(3 + tide, g.ramps.Single().N); Assert.AreEqual(2, g.ramps[0].Left);
+        }
+
+        [Test]
+        public void SwellStopsAtItsCapAndAfterThreeMoves()
+        {
+            var g = SwellGame(25); var x = g.team[3];
+            Fire(g, 1);
+            Assert.AreEqual(x.Max * (0.2 + 0.10 + 0.03 * 10), x.Hp, 1e-9, "ten gems at most: 40% in all");
+            g.team[1].Charge = 0; TriggerBoard(g, 1); double hp = x.Hp;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            Assert.AreEqual(hp, x.Hp, 1e-9, "a full tide heals no more");
+            g = SwellGame(0); Fire(g, 1); int from = g.ev.Count;
+            for (int i = 0; i < 3; i++) { g.team[1].Charge = 0; AnyMove(g); }
+            Assert.IsNotNull(Ramp(g, from, "end")); Assert.AreEqual(0, g.ramps.Count);
+            x = g.team[3]; hp = x.Hp; g.team[1].Charge = 0; TriggerBoard(g, 1);
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            Assert.AreEqual(hp, x.Hp, 1e-9, "the tide is over after three moves");
+        }
+
+        [Test]
+        public void SwellHonoursHealsDoHalfAndNeverRaisesTheFallenPerGem()
+        {
+            var g = SwellGame(0, new[] { "halfheal" }); var x = g.team[3]; g.team[4].Hp = 0;
+            Fire(g, 1);
+            Assert.AreEqual(x.Max * (0.2 + 0.05), x.Hp, 1e-9);
+            g.team[1].Charge = 0; TriggerBoard(g, 1); int from = g.ev.Count; double hp = x.Hp;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            int tide = MatchedGems(g, 1, from, g.ev.Count);
+            Assert.AreEqual(hp + x.Max * 0.015 * tide, x.Hp, 1e-9);
+            Assert.AreEqual(0, g.team[4].Hp, "the fallen stay down");
+        }
+
+        // ---- bloom (Lio): the most common colour turns into a random other colour a living hero uses ----
+
+        [Test]
+        public void BloomTurnsTheMostCommonColourIntoARandomAllysColour()
+        {
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var g = New(seed: seed); Pin(g, 2, "bloom", pow: 0);
+                var cnt = new int[5]; foreach (var k in g.gems) cnt[k]++;
+                int best = 0; for (int c = 1; c < 5; c++) if (cnt[c] > cnt[best]) best = c;
+                var before = (int[])g.gems.Clone();
+                int from = g.ev.Count; var h = g.team[2]; h.Charge = h.Need; Rules.FireHero(g, 2);
+                for (int i = 0; i < 200 && g.cine != null; i++) Rules.Step(g, 1 / 60.0);
+                var sp = First(g, from, "special"); int to = sp.Int("to");
+                Assert.AreEqual("bloom", sp.Str("kind")); Assert.AreEqual(best, sp.Int("from"), "all five colours count, his own too");
+                Assert.AreNotEqual(best, to, "never into the colour it came from"); Assert.AreNotEqual(2, to, "never into Lio's own colour while an ally stands");
+                Assert.AreEqual(to, g.team[sp.Int("ally")].C);
+                Assert.AreEqual(cnt[best], sp.Ints("cells").Count);
+                foreach (int j in sp.Ints("cells")) { Assert.AreEqual(best, before[j]); Assert.AreEqual(to, g.gems[j]); }
+                seen.Add(to);
+            }
+            Assert.GreaterOrEqual(seen.Count, 3, "the colour is drawn, not fixed");
+        }
+
+        [Test]
+        public void BloomIsTheSameForTheSameSeedAndOnlyDrawsFromTheLiving()
+        {
+            GameEvent Cast(int seed, System.Action<Game> prep = null) { var g = New(seed: seed); Pin(g, 2, "bloom", pow: 0); prep?.Invoke(g); return First(g, Fire(g, 2), "special"); }
+            Assert.AreEqual(Cast(5).Int("to"), Cast(5).Int("to"));
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                var sp = Cast(seed, g => { g.team[0].Hp = 0; g.team[4].Hp = 0; });   // Ember and Dusk are down
+                if (!sp.Has("to")) continue;
+                Assert.IsTrue(sp.Int("to") == 1 || sp.Int("to") == 3 || (sp.Int("to") == 2 && sp.Int("ally") == -1), "seed " + seed + " grew colour " + sp.Int("to"));
+            }
+        }
+
+        [Test]
+        public void BloomAloneGrowsItsOwnColourWithoutADrawAndPowCapsTheGems()
+        {
+            var g = New(); Pin(g, 2, "bloom", pow: 0); foreach (var x in g.team) if (x.Slot != 2) x.Hp = 0;
+            FillBoard(g, 0, 9); var h = g.team[2]; h.Charge = h.Need; int from = g.ev.Count; Rules.FireHero(g, 2);
+            int rnd = g.rnd.State;
+            for (int i = 0; i < 200 && g.cine != null && g.res == null; i++) Rules.Step(g, 1 / 60.0);
+            var sp = First(g, from, "special");
+            Assert.AreEqual(0, sp.Int("from")); Assert.AreEqual(2, sp.Int("to")); Assert.AreEqual(-1, sp.Int("ally")); Assert.AreEqual(9, sp.Ints("cells").Count);
+            Assert.AreEqual(rnd, g.rnd.State, "no draw when there is nothing to choose");
+            g = New(); Pin(g, 2, "bloom", pow: 2);
+            Assert.AreEqual(2, First(g, Fire(g, 2), "special").Ints("cells").Count);
+            // alone and his own colour is the most common: nothing turns
+            g = New(); Pin(g, 2, "bloom", pow: 0); foreach (var x in g.team) if (x.Slot != 2) x.Hp = 0;
+            FillBoard(g, 2, 9); sp = First(g, Fire(g, 2), "special");
+            Assert.IsFalse(sp.Has("cells"));
+        }
+
+        // ---- Lab switch boardonly: the board-changing abilities skip their own boss hit ----
+
+        [Test]
+        public void BoardOnlySkipsTheHitOfBoardAbilitiesAndNoOthers()
+        {
+            foreach (var (slot, kind, pow) in new[] { (2, "bloom", 0.0), (2, "feed", 0.0), (4, "shatter", 0.0), (1, "wash", 2.0) })
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire,boardonly"), Team = TeamPick.Picks(Team), Contracts = new string[0], Mode = "moves" });
+                Pin(g, slot, kind, pow: pow, hit: 6);
+                var h = g.team[slot]; h.Charge = h.Need; int from = g.ev.Count; Rules.FireHero(g, slot);
+                for (int i = 0; i < 200 && g.cine != null && First(g, from, "bosshit") == null; i++) Rules.Step(g, 1 / 60.0);
+                var hit = First(g, from, "bosshit");
+                Assert.IsNotNull(hit, kind + ": the cast still sends its hit event"); Assert.AreEqual(0, hit.Num("d"), kind); Assert.AreEqual(slot, hit.Int("slot")); Assert.IsTrue(hit.Bool("big"));
+            }
+            var k = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire,boardonly"), Team = TeamPick.Picks(Team), Contracts = new string[0], Mode = "moves" });
+            Pin(k, 0, "nuke", hit: 28);
+            var own = g0Hit(k, 0); Assert.AreEqual(JsMath.Round(k.team[0].Atk * 28), own.Num("d"), 1e-9, "a hit ability keeps its hit");
+            var off = New(); Pin(off, 2, "bloom", pow: 0, hit: 4);
+            Assert.AreEqual(JsMath.Round(off.team[2].Atk * 4), g0Hit(off, 2).Num("d"), 1e-9, "with the switch off, bloom hits");
+        }
+        static GameEvent g0Hit(Game g, int slot) { int from = Fire(g, slot); return g.ev.Skip(from).First(e => e.T == "bosshit" && e.Int("slot") == slot && e.Bool("big")); }
+
+        // ---- banish (Wren): her own colour is cleared and stops falling for Pow swaps ----
+
+        [Test]
+        public void BanishClearsWrensColourAndStopsItFalling()
+        {
+            var g = New(); Pin(g, 4, "banish", pow: 6, hit: 8); g.boss.Timer = 99;
+            int dusk = Count(g, 4); Assume(dusk > 0);
+            int from = Fire(g, 4);
+            var sp = First(g, from, "special");
+            Assert.AreEqual("banish", sp.Str("kind")); Assert.AreEqual(4, sp.Int("from")); Assert.AreEqual(4, sp.Int("ban")); Assert.AreEqual(6, sp.Int("swaps"));
+            Assert.AreEqual(dusk, sp.Ints("cells").Count);
+            var bl = First(g, from, "blast"); Assert.AreEqual(5, bl.Int("kind")); Assert.AreEqual(4, bl.Int("k")); Assert.AreEqual(dusk, bl.Ints("cells").Count);
+            Assert.AreEqual(0, Count(g, 4), "no Dusk gem is left and none fell in");
+            Assert.IsNotNull(g.ban); Assert.AreEqual(4, g.ban.C); Assert.AreEqual(6, g.ban.Left);
+            for (int i = 0; i < 5; i++) { foreach (var x in g.team) x.Charge = 0; AnyMove(g); Assert.AreEqual(0, Count(g, 4), "move " + i); }
+            Assert.AreEqual(1, g.ban.Left);
+            foreach (var x in g.team) x.Charge = 0; AnyMove(g);
+            Assert.IsNull(g.ban, "the colour falls again after six swaps");
+        }
+
+        [Test]
+        public void BanishWithNoGemOfHerColourStillBansIt()
+        {
+            var g = New(); Pin(g, 4, "banish", pow: 6, hit: 8);
+            FillBoard(g, 4, 0);
+            int from = Fire(g, 4);
+            Assert.AreEqual(0, First(g, from, "special").Ints("cells").Count); Assert.IsNull(First(g, from, "blast"));
+            Assert.IsNotNull(g.ban); Assert.AreEqual(4, g.ban.C);
+        }
+
+        [Test]
+        public void WrenBanishesByDefault()
+        {
+            // the owner's pick (15 Dec): Eclipse banishes her own colour; no Pin, so this reads the code default
+            var wren = Data.Heroes[4][1];
+            Assert.AreEqual("Wren Gloamweaver", wren.Name);
+            Assert.AreEqual("banish", wren.Sp.Kind); Assert.AreEqual("Eclipse", wren.Sp.Name);
+            Assert.AreEqual(8, wren.Sp.Hit); Assert.AreEqual(6, wren.Sp.Pow); Assert.AreEqual(16, wren.Need);
+            var g = New(); g.boss.Timer = 99;
+            var sp = First(g, Fire(g, 4), "special");
+            Assert.AreEqual("banish", sp.Str("kind")); Assert.AreEqual(6, sp.Int("swaps"));
+            Assert.IsNotNull(g.ban); Assert.AreEqual(g.team[4].C, g.ban.C); Assert.AreEqual(0, Count(g, g.team[4].C));
+        }
+
+        // ---- bash (Orrin, Shield Bash): hits for 3x what is left of his own Bulwark shield, then renews it ----
+
+        [Test]
+        public void ShieldBashHitsWithWhatIsLeftOfItsOwnShieldThenRenewsIt()
+        {
+            // Orrin is a Free picks hero: the slot takes a (colour, pick) pair with the freepick switch
+            var team = TeamPick.Picks(Team); team[3] = TeamPick.Pair(3, 3);
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire,freepick"), Team = team, Contracts = new string[0], Mode = "moves" });
+            var h = g.team[3]; Assert.AreEqual("Orrin Stonevow", h.Name);
+            Pin(g, 3, "bash", pow: 80, rest: 3, hit: 6); g.boss.Timer = 99; string key = "sp" + h.Slot;
+            ShieldSrc Own() => h.ShSrc.FirstOrDefault(x => x.Key == key);
+
+            // the first cast: no shield yet, so the plain hit only, and an 80 shield after it
+            int from = Fire(g, 3);
+            var sp = First(g, from, "special"); Assert.AreEqual("bash", sp.Str("kind")); Assert.AreEqual(0, sp.Num("bash"));
+            Assert.AreEqual(JsMath.Round(h.Atk * 6), Hit(g, from, 3).Num("d"), 1e-9);
+            Assert.AreEqual(80, Own().Val); Assert.AreEqual(80, h.Shield, 1e-9);
+
+            // worn to 30, with a Bark Ward from slot 0 and the Ward boost on him as well: only his own 30 counts
+            Own().Val = 30; h.Shield = 30;
+            h.ShSrc.Add(new ShieldSrc { Key = "sp0", Val = 65 }); h.ShSrc.Add(new ShieldSrc { Key = "boost", Val = 60 }); h.Shield += 125;
+            from = Fire(g, 3);
+            sp = First(g, from, "special"); Assert.AreEqual(30, sp.Num("left")); Assert.AreEqual(90, sp.Num("bash"));
+            Assert.AreEqual(JsMath.Round(h.Atk * 6 + 3 * 30), Hit(g, from, 3).Num("d"), 1e-9);
+            Assert.AreEqual(80, Own().Val, "the shield is back up to 80"); Assert.AreEqual(80 + 125, h.Shield, 1e-9);
+        }
+
+        // ---- sunspot (Dawn): the middle cell is lit; a match through it makes the boss wait one more move, twice at most ----
+
+        static Game Sunlit(double cap = 2)
+        {
+            var g = New(new[] { 1, 1, 2, 0, 1 }); Assert.AreEqual("Dawn Kestrel", g.team[3].Name);
+            Pin(g, 3, "sunspot", moves: 3, cap: cap); g.boss.Timer = 50;
+            var sp = First(g, Fire(g, 3), "special");
+            Assert.AreEqual("sunspot", sp.Str("kind")); Assert.AreEqual(12, sp.Int("cell")); Assert.AreEqual(3, sp.Int("moves")); Assert.AreEqual((int)cap, sp.Int("cap"));
+            Assert.IsNotNull(g.sun); Assert.AreEqual(12, g.sun.Cell);
+            return g;
+        }
+
+        // A board with no match where swapping cells 7 and 12 lines up 11, 12 and 13 (through the lit cell, colour 0);
+        // with through false, swapping 2 and 7 lines up 0, 1 and 2 in the top row instead.
+        static void SunBoard(Game g, bool through)
+        {
+            FillBoard(g, 0, 0);
+            if (through) g.gems[11] = g.gems[13] = g.gems[7] = 0; else g.gems[0] = g.gems[1] = g.gems[7] = 0;
+            Assert.AreEqual(0, Rules.FindGroups(g).Count);
+        }
+
+        // Plays the swap and runs the rules up to the end of its first resolve step (the swap's own match, no cascade).
+        static int FirstStep(Game g, int a, int b)
+        {
+            int from = g.ev.Count; Assert.IsTrue(Rules.SwapGems(g, a, b));
+            for (int i = 0; i < 400 && First(g, from, "match") == null; i++) Rules.Step(g, 1 / 60.0);
+            Assert.IsNotNull(First(g, from, "match"));
+            return from;
+        }
+
+        static int SunHits(Game g, int from) => g.ev.Skip(from).Count(e => e.T == "sunspot" && e.Str("op") == "hit");
+
+        [Test]
+        public void SunspotMatchThroughTheLitCellDelaysTheBossTwiceAtMost()
+        {
+            var g = Sunlit(); foreach (var x in g.team) x.Charge = 0;
+            int timer = g.boss.Timer; SunBoard(g, true);
+            int from = FirstStep(g, 7, 12);
+            Assert.AreEqual(1, SunHits(g, from)); Assert.AreEqual(timer + 1, g.boss.Timer, "the boss waits one more move");
+            var hit = g.ev.Skip(from).First(e => e.T == "sunspot"); Assert.AreEqual(12, hit.Int("cell")); Assert.AreEqual(1, hit.Int("uses"));
+            Settle(g); foreach (var x in g.team) x.Charge = 0;
+            if (g.sun != null)
+            {
+                SunBoard(g, true); timer = g.boss.Timer; from = FirstStep(g, 7, 12);
+                Assert.AreEqual(1, SunHits(g, from)); Assert.AreEqual(timer + 1, g.boss.Timer);
+                Settle(g); foreach (var x in g.team) x.Charge = 0;
+            }
+            Assert.IsNull(g.sun, "two uses and it goes out");
+            Assert.AreEqual(1, g.ev.Count(e => e.T == "sunspot" && e.Str("op") == "end"));
+            Assert.AreEqual(2, g.ev.Count(e => e.T == "sunspot" && e.Str("op") == "hit"));
+            SunBoard(g, true); timer = g.boss.Timer; from = FirstStep(g, 7, 12);
+            Assert.AreEqual(0, SunHits(g, from)); Assert.AreEqual(timer, g.boss.Timer, "out: a match there adds nothing");
+        }
+
+        [Test]
+        public void SunspotMatchElsewhereAddsNothing()
+        {
+            var g = Sunlit(); foreach (var x in g.team) x.Charge = 0;
+            int timer = g.boss.Timer; SunBoard(g, false);
+            int from = FirstStep(g, 2, 7);
+            Assert.AreEqual(0, SunHits(g, from)); Assert.AreEqual(timer, g.boss.Timer); Assert.AreEqual(2, g.sun.Uses);
+        }
+
+        [Test]
+        public void SunspotGoesOutAfterThreeMoves()
+        {
+            var g = Sunlit(cap: 99);
+            for (int i = 0; i < 2; i++) { foreach (var x in g.team) x.Charge = 0; AnyMove(g); Assert.IsNotNull(g.sun, "move " + (i + 1)); Assert.AreEqual(2 - i, g.sun.Left); }
+            int from = g.ev.Count; foreach (var x in g.team) x.Charge = 0; AnyMove(g);
+            Assert.IsNull(g.sun, "out after the third move");
+            Assert.IsNotNull(g.ev.Skip(from).FirstOrDefault(e => e.T == "sunspot" && e.Str("op") == "end"));
+        }
+
+        static GameEvent Hit(Game g, int from, int slot) => g.ev.Skip(from).First(e => e.T == "bosshit" && e.Int("slot") == slot && e.Bool("big"));
 
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 

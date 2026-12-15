@@ -38,7 +38,9 @@ namespace Heroes.Logic
                 int c = fp ? Math.Max(0, Math.Min(4, t.Value.C)) : i;
                 int raw = t.HasValue ? (t.Value.IsPair ? (fp ? t.Value.Pick : 0) : t.Value.Pick) : 0;
                 int pick = Math.Max(0, Math.Min(fp ? Data.Heroes[c].Length - 1 : 2, raw));
-                var H = Scaled(Data.Heroes[c][pick], stat, ab, need);
+                var D0 = Data.Heroes[c][pick];
+                if (o.Abilities != null) foreach (var a in o.Abilities) if (a != null && a.Sp != null && a.Hero == D0.Name) { D0 = D0.Clone(); D0.Sp = a.Sp.Clone(); if (a.Need > 0) D0.Need = a.Need; break; }
+                var H = Scaled(D0, stat, ab, need);
                 g.team[i] = new Hero { C = c, Slot = i, Pick = pick, Name = H.Name, R = H.R, Passive = H.Passive, Want = H.Want, Atk = H.Atk, Need = H.Need, Sp = H.Sp, Max = H.Hp, Hp = H.Hp };
             }
             g.par = single ? Bosses[o.Boss.Value].Solo.Par : Bosses.Take(Run).Sum(b => b.Par);
@@ -73,8 +75,9 @@ namespace Heroes.Logic
         static void NextBoss(Game g)
         {
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; }
-            g.burns = new List<Burn>(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
+            g.burns = new List<Burn>(); g.ramps.Clear(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
+            SunOut(g);   // nor does a Sunspot
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
@@ -286,6 +289,7 @@ namespace Heroes.Logic
             if (h.Hp <= 0)
             {
                 g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot));
+                foreach (var r in g.ramps.ToList()) if (r.H == h) { g.ramps.Remove(r); Ev(g, E("ramp").Add("op", "lost").Add("kind", r.Kind).Add("c", r.C).Add("slot", h.Slot).Add("n", r.N)); }
                 if (Living(g).Count == 0) EndFight(g, false);
                 else if (g.res == null) EnsurePlay(g);
             }
@@ -332,7 +336,7 @@ namespace Heroes.Logic
             if (g.lab.tapfire)
             {
                 bool was = h.Charge >= h.Need; h.Charge = Math.Min(h.Need, h.Charge + amt);
-                if (!was && h.Charge >= h.Need) { h.HeldAt = g.made; Ev(g, E("ready").Add("c", h.C).Add("slot", h.Slot)); }
+                if (!was && h.Charge >= h.Need) { h.HeldAt = g.made; h.Trig = g.own[h.C]; Ev(g, E("ready").Add("c", h.C).Add("slot", h.Slot)); }
                 return;
             }
             h.Charge += amt;
@@ -367,20 +371,141 @@ namespace Heroes.Logic
             if (g.res.Pops == null) g.res.Pops = new List<Pop>();
             g.res.Pops.Add(p);
         }
+        // ---- ramp abilities (15 Dec, docs/abilities-new.md "Ramp round") ----
+        // A new player move starts: the per-move gem counts start over, and the board's next settle ends a move.
+        static void StartMove(Game g) { Array.Clear(g.own, 0, g.own.Length); g.moveOpen = true; }
+        // Gems of the caster's colour that count as "the match that triggered the cast". Bars fire by themselves: the cast
+        // lands in the same move that filled the bar, so it is every gem of that colour matched in this move so far (the
+        // rest of the cascade counts as it comes). Tap to fire: the bar waits, so it is the count of the move that filled it.
+        static int TriggerGems(Game g, Hero h) => g.lab.tapfire ? h.Trig : g.own[h.C];
+        // n gems of colour c were matched (a match group; gems a blast takes do not count).
+        static void Matched(Game g, int c, int n)
+        {
+            g.own[c] += n;
+            if (g.lab.tapfire) foreach (var x in g.team) if (x.C == c && x.HeldAt == g.made && x.Charge >= x.Need) x.Trig = g.own[c];
+            foreach (var r in g.ramps) if (r.C == c) RampAdd(g, r, n);
+            foreach (var u in g.burns) if (u.Cap > 0 && u.C == c && u.Left > 0 && g.team[u.Slot].Hp > 0) StokeAdd(g, u, n);
+        }
+        static void RampAdd(Game g, Ramp r, int n)
+        {
+            int add = Math.Min(n, r.Cap - r.N); if (add <= 0) return;
+            r.N += add;
+            Ev(g, E("ramp").Add("op", "grow").Add("kind", r.Kind).Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("add", add).Add("cap", r.Cap).Add("left", r.Left));
+            // the tide heals the standing as each gem is counted; it never raises the fallen, even with the Revive meter on
+            // (the cast's own heal does, like every heal), or one long cascade would be a run of free revives
+            if (r.Kind == "swell") { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + x.Max * r.Per * add * hf); }
+        }
+        static void StokeAdd(Game g, Burn u, int n)
+        {
+            u.Got += n;
+            while (u.Extra < u.Cap && u.Got >= u.Need)
+            {
+                u.Got -= u.Need; u.Extra++; u.Left++;
+                Ev(g, E("ramp").Add("op", "grow").Add("kind", "stoke").Add("c", u.C).Add("slot", u.Slot).Add("n", u.Extra).Add("add", 1).Add("cap", u.Cap).Add("left", u.Left));
+            }
+        }
+        // A player move has ended (the board settled after a swap or a stash drop, or two heroes swapped places): every ramp
+        // cast before that move began counts it, and one that has counted its last move pays off.
+        static void RampMove(Game g)
+        {
+            if (g.sun != null && g.sun.Born < g.made && --g.sun.Left <= 0) SunOut(g);
+            foreach (var r in g.ramps.ToList())
+            {
+                if (r.Born >= g.made || !g.ramps.Contains(r) || --r.Left > 0) continue;
+                g.ramps.Remove(r); RampEnd(g, r); if (g.over) return;
+            }
+        }
+        static void RampEnd(Game g, Ramp r)
+        {
+            Ev(g, E("ramp").Add("op", "end").Add("kind", r.Kind).Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("cap", r.Cap));
+            if (r.Kind == "surge" && r.N > 0) HitBoss(g, r.H.Atk * g.atkMul * r.Per * r.N, r.C, true, r.H.Slot, true);
+        }
+        // A match group resolved: if it runs through the lit Sunspot cell, the boss waits one more move and one use is spent.
+        // Read g.sun afresh for every group: an earlier group's hit can bring the next boss, which puts the light out.
+        static void SunMatch(Game g, List<int> cells)
+        {
+            var m = g.sun; if (m == null || !cells.Contains(m.Cell)) return;
+            g.boss.Timer += 1; m.Uses--;
+            Ev(g, E("sunspot").Add("op", "hit").Add("cell", m.Cell).Add("uses", m.Uses).Add("moves", m.Left).Add("slot", m.Slot));
+            if (m.Uses <= 0) SunOut(g);
+        }
+        static void SunOut(Game g)
+        {
+            var m = g.sun; if (m == null) return;
+            g.sun = null; Ev(g, E("sunspot").Add("op", "end").Add("cell", m.Cell).Add("slot", m.Slot));
+        }
+        static Ramp StartRamp(Game g, Hero h, SpDef s)
+        {
+            // one ramp per hero and kind: a recast lands the wave already rolling (surge) or replaces the tide (swell)
+            foreach (var old in g.ramps.ToList()) if (old.H == h && old.Kind == s.Kind) { g.ramps.Remove(old); RampEnd(g, old); }
+            int cap = s.Cap > 0 ? (int)s.Cap : int.MaxValue, moves = Math.Max(1, (int)s.Moves);
+            var r = new Ramp { Kind = s.Kind, H = h, C = h.C, Cap = cap, Left = moves, Moves = moves, Born = g.made, Per = s.Pow, N = Math.Min(cap, TriggerGems(g, h)) };
+            if (!g.over) g.ramps.Add(r);
+            return r;
+        }
+
         static void DoSpecial(Game g, Hero h)
         {
             h.Fires++;
             var s = h.Sp; if (g.lab.bonds && BondedWith(g, h)) { s = s.Clone(); s.Hit = h.Sp.Hit * 1.1; s.Pow = IsAmtPow(s.Kind) ? h.Sp.Pow * 1.1 : h.Sp.Pow; }
             var info = E("special").Add("c", h.C).Add("slot", h.Slot).Add("kind", s.Kind); double hit = s.Hit; g.specials++;
             if (g.lab.wants) foreach (var x in Living(g)) if (x != h && x.Want == "ability") AddCharge(g, x, 1.5);
-            List<int> forged = null;
+            List<int> forged = null; double bash = 0;
             if (s.Kind == "healx") { int n = CountGems(g, h.C); info.Add("n", n); HealAll(g, x => x.Max * s.Pow * n, "heal"); }
             else if (s.Kind == "revive") { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
             else if (s.Kind == "shield") { foreach (var x in Living(g)) AddShield(x, "sp" + h.Slot, s.Pow); }
             else if (s.Kind == "selfshield") AddShield(h, "sp" + h.Slot, s.Pow);
+            else if (s.Kind == "bash")
+            {
+                // Shield Bash (Orrin, docs/abilities-new.md "Second batch, priced"): hits for Rest x what is left of his own
+                // Bulwark shield (only the source this ability puts on him, "sp" + slot; Bark Ward, the Ward boost and T
+                // shapes never count), then puts that shield back up to Pow. The hit reads what is left first and the shield
+                // is renewed after, so the first cast hits for its plain hit only and every later cast pays for the shield
+                // he kept. The extra is flat damage, not a multiple of attack: 3 x 80 = 240 at most at base numbers. Rank
+                // and Bonds grow Pow (IsAmtPow), so the ceiling grows with them; team-up and boss multipliers apply to it.
+                var own = h.ShSrc.Find(x => x.Key == "sp" + h.Slot); double left = own != null ? own.Val : 0;
+                bash = Math.Max(0, s.Rest) * left; info.Add("left", left).Add("bash", bash);
+                AddShield(h, "sp" + h.Slot, s.Pow);
+            }
             else if (s.Kind == "stun") g.boss.Timer += (int)s.Pow;
+            else if (s.Kind == "sunspot")
+            {
+                // Sunspot (Dawn, docs/abilities-new.md "Two more ideas"): the middle cell is lit for Moves player moves (the
+                // move in play at the cast is not one of them, as for a ramp). Each match group through it while it is lit
+                // makes the boss wait one more move, at most Cap times (SunMatch); then it goes out. A recast puts the old
+                // light out and lights a fresh one. It stays lit if she falls: the light is on the board, not on her.
+                SunOut(g);
+                int cell = (g.GR / 2) * Gemc + Gemc / 2, moves = Math.Max(1, (int)s.Moves), cap = Math.Max(1, (int)s.Cap);
+                g.sun = new SunMark { Cell = cell, Left = moves, Uses = cap, Slot = h.Slot, Born = g.made };
+                info.Add("cell", cell).Add("moves", moves).Add("cap", cap);
+            }
             else if (s.Kind == "burn") g.burns.Add(new Burn { Per = h.Atk * g.atkMul * s.Pow / 4, Left = 4, C = h.C, Slot = h.Slot });
             else if (s.Kind == "hex") g.hex = (int)s.Pow + 1;
+            else if (s.Kind == "surge")
+            {
+                // Riptide, building (Oska): the wave counts every Tide gem matched over the next Moves moves, the gems of the
+                // move that triggered the cast included, at most Cap, then hits for Pow x attack for each (RampEnd).
+                var r = StartRamp(g, h, s); info.Add("n", r.N).Add("cap", r.Cap == int.MaxValue ? 0 : r.Cap).Add("moves", r.Moves);
+            }
+            else if (s.Kind == "swell")
+            {
+                // Undertow, swelling (Mirel): the team heals Rest of its health at the cast and Pow more for every Tide gem
+                // matched over the next Moves moves, the gems of the match that triggered the cast included, at most Cap gems.
+                var r = StartRamp(g, h, s); info.Add("n", r.N).Add("cap", r.Cap == int.MaxValue ? 0 : r.Cap).Add("moves", r.Moves);
+                HealAll(g, x => x.Max * (s.Rest + s.Pow * r.N), "heal");
+            }
+            else if (s.Kind == "stoke")
+            {
+                // Stoke (Pyra): Kindle's burn, Pow x attack over Moves ticks, that grows while it burns: every Rest Ember
+                // gems matched add one tick, at most Cap extra. The gems of the match that triggered the cast count first.
+                // An older burn of hers keeps burning but stops growing, so only the newest fire is fed.
+                foreach (var o in g.burns) if (o.Slot == h.Slot) o.Cap = 0;
+                int ticks = s.Moves > 0 ? (int)s.Moves : 4, need = Math.Max(1, (int)s.Rest), got = TriggerGems(g, h);
+                var u = new Burn { Per = h.Atk * g.atkMul * s.Pow / ticks, Left = ticks, C = h.C, Slot = h.Slot, Cap = Math.Max(0, (int)s.Cap), Need = need };
+                while (u.Extra < u.Cap && got >= need) { got -= need; u.Extra++; u.Left++; }
+                u.Got = got; g.burns.Add(u);
+                info.Add("n", u.Extra).Add("cap", u.Cap).Add("moves", u.Left).Add("got", u.Got).Add("need", u.Need);
+            }
             else if (s.Kind == "frenzy" || s.Kind == "forge")
             {
                 // Rush: swaps do not count as moves, so the boss is frozen until it ends. Rest is the grace after each resolve.
@@ -427,6 +552,26 @@ namespace Heroes.Logic
                 }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
+            else if (s.Kind == "bloom")
+            {
+                // Overgrowth, in bloom (Lio): every gem of the most common colour (all five counted, hero pieces left out,
+                // ties to the lowest colour) turns into one other colour, drawn with the seeded Pick from the colours of
+                // the living heroes other than the caster. The source colour is never drawn. With nobody else to grow for
+                // (alone, or the only ally's colour is the source) it grows the caster's own colour; if that is the source
+                // too, nothing turns. Pow above 0 caps the gems turned (the first in cell order); 0 turns them all.
+                int best = -1, n = 0, cap = s.Pow > 0 ? (int)s.Pow : int.MaxValue;
+                for (int c = 0; c < 5; c++) { int k = 0; for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == c && HeroAt(g, j) < 0) k++; if (k > n) { n = k; best = c; } }
+                var cand = new List<int>();
+                for (int c = 0; c < 5; c++) if (c != best && g.team.Any(x => x != h && x.Hp > 0 && x.C == c)) cand.Add(c);
+                int to = cand.Count > 1 ? cand[Pick(g, cand.Count)] : cand.Count == 1 ? cand[0] : h.C != best ? h.C : -1;
+                if (best >= 0 && to >= 0)
+                {
+                    Hero ally = null; foreach (var x in g.team) if (x != h && x.Hp > 0 && x.C == to) { ally = x; break; }
+                    info.Add("from", best).Add("to", to).Add("ally", ally != null ? ally.Slot : -1); var cells = new List<int>(); info.Add("cells", cells);
+                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best && HeroAt(g, j) < 0) { g.gems[j] = to; cells.Add(j); }
+                }
+                if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+            }
             else if (s.Kind == "shatter")
             {
                 // Eclipse, shattered: every gem of the most common colour (all five counted, ties to the lowest colour) breaks
@@ -438,6 +583,16 @@ namespace Heroes.Logic
                     info.Add("from", best).Add("cells", cells);
                     AddPop(g, new Pop { At = cells[cells.Count >> 1], Kind = 5, K = best });
                 }
+            }
+            else if (s.Kind == "banish")
+            {
+                // Eclipse, banished (Wren): every gem of her own colour breaks in the next resolve step, each paid like a gem
+                // a blast takes, and that colour stops falling for Pow swaps. Her own bar cannot fill from the board while
+                // the ban lasts: that is the price. The ban is set before the clear, so the refill already leaves it out.
+                var cells = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C) cells.Add(j);
+                info.Add("from", h.C).Add("cells", cells).Add("ban", h.C).Add("swaps", (int)s.Pow);
+                if (cells.Count > 0) AddPop(g, new Pop { At = cells[cells.Count >> 1], Kind = 5, K = h.C });
+                if (s.Pow >= 1) g.ban = new Ban { C = h.C, Left = (int)s.Pow };
             }
             else if (s.Kind == "wash")
             {
@@ -481,7 +636,9 @@ namespace Heroes.Logic
                 if (g.tu == null || g.tu.Made != g.made) g.tu = new Teamup { Made = g.made };
                 if (!g.tu.M.Any(m => m.H == h)) { tu = g.tu; mul = 1 + p * tu.M.Count; }
             }
-            double bse = h.Atk * g.atkMul * hit; int stage = g.stage;
+            // Lab 'boardonly': a board-changing ability skips its own hit. The 0 hit is still sent, so the view's cast lands.
+            if (g.lab.boardonly && IsBoardKind(s.Kind)) hit = 0;
+            double bse = h.Atk * g.atkMul * hit + bash; int stage = g.stage;
             double d = HitBoss(g, bse * mul, h.C, true, h.Slot, true);
             if (tu != null && !g.over && g.stage == stage)
             {
@@ -672,7 +829,7 @@ namespace Heroes.Logic
             if (!fuse && FindGroups(g).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = FreeStep(g, a, b); }
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
-            if (!free) g.made++;
+            if (!free) { g.made++; StartMove(g); }
             if (!free && g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
@@ -682,7 +839,7 @@ namespace Heroes.Logic
         public static bool PlaceStash(Game g, int cell)
         {
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
-            g.gems[cell] = g.stash.Value; g.stash = null; g.made++;
+            g.gems[cell] = g.stash.Value; g.stash = null; g.made++; StartMove(g);
             if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
             return true;
@@ -701,8 +858,10 @@ namespace Heroes.Logic
             var T = g.team; var h = T[a]; T[a] = T[b]; T[b] = h; T[a].Slot = a; T[b].Slot = b;
             foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
+            if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
             if (g.hpc != null) SwapHeroSlots(g, a, b);
-            g.spUsed = true; g.made++; if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
+            g.spUsed = true; g.made++; Array.Clear(g.own, 0, g.own.Length); RampMove(g); if (g.over) return true;
+            if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
             Ev(g, E("places").Add("a", a).Add("b", b)); return true;
         }
         static void Gravity(Game g)
@@ -775,7 +934,9 @@ namespace Heroes.Logic
             {
                 if (g.res.Swap) g.pendTick++;
                 if (g.hpc != null) HeroPiecesAtRest(g);
-                g.res = null; EnsurePlay(g);
+                bool moved = g.moveOpen; g.moveOpen = false;
+                g.res = null; if (moved) RampMove(g);
+                EnsurePlay(g);
                 return;
             }
             int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
@@ -864,6 +1025,7 @@ namespace Heroes.Logic
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
                 Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
+                Matched(g, c, n); SunMatch(g, gr.Cells);
                 if (alive)
                 {
                     double hm = g.hpc != null ? Shade(g, gr) : 1;

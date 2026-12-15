@@ -18,6 +18,9 @@ namespace Heroes.Logic
     public sealed class Lab
     {
         public bool shapes, boosts, revive, swapcredit, elements, freepick, @break, wants, tapfire, teamup, pieces, fusion, preview, swapplaces, bonds, heropieces;
+        // Board only (15 Dec): the new board-changing abilities (Data.IsBoardKind) skip their own boss hit, so "board only"
+        // can be compared with "both".
+        public bool boardonly;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -40,7 +43,13 @@ namespace Heroes.Logic
         public string[] Contracts;
         public int? Boss;              // null: the run of three; else one boss fight
         public int Level = 1, Rank;
+        // Per-hero ability variants for this fight (the Lab's ability switch), matched by hero name. Null or empty: every
+        // hero uses its data. The rules data is never written; the hero gets its own copy.
+        public AbilityPick[] Abilities;
     }
+
+    /// <summary>One hero's ability for one fight, in place of its data. Need 0 keeps the hero's own bar size.</summary>
+    public sealed class AbilityPick { public string Hero; public SpDef Sp; public double Need; }
 
     public sealed class ShieldSrc { public string Key; public double Val; }
 
@@ -52,6 +61,8 @@ namespace Heroes.Logic
         public SpDef Sp;
         public bool Queued, Bench;
         public int Hush, Downs, Fires, HeldAt;
+        // Tap to fire: gems of this hero's colour matched in the move that filled its held bar (Rules.Matched, AddCharge).
+        public int Trig;
         public List<ShieldSrc> ShSrc = new List<ShieldSrc>();   // insertion order, like JS object keys
         public HeroDef Base => Data.Heroes[C][Pick];
     }
@@ -74,8 +85,19 @@ namespace Heroes.Logic
     public sealed class Pop { public int At, Kind, K, N; }
     public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
-    public sealed class Burn { public double Per; public int Left, C, Slot; }
+    // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
+    // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.
+    public sealed class Burn { public double Per; public int Left, C, Slot, Cap, Need, Got, Extra; }
+    // A ramp ability in flight (docs/abilities-new.md, 15 Dec): cast by H, it counts gems of colour C matched (N, at most
+    // Cap) until Left more player moves have ended. Kind "surge" pays Per x attack x N to the boss when it ends; kind
+    // "swell" heals the team Per of its health for each gem as it is counted. Born is g.made at the cast: the move in
+    // play then is not one of the window's moves.
+    public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per; }
     public sealed class Ban { public int C, Left; }
+    // Sunspot (Dawn, docs/abilities-new.md "Two more ideas"): Cell is lit for Left more player moves; each match group
+    // through it makes the boss wait one more move, Uses more times at most. Slot is the caster's, Born is g.made at the
+    // cast (the move in play then is not one of the lit moves, as for a ramp).
+    public sealed class SunMark { public int Cell, Left, Uses, Slot, Born; }
     public sealed class Piece { public string K; public int N; }
     public sealed class TeamupMember { public Hero H; public double Base; }
     public sealed class Teamup { public int Made; public List<TeamupMember> M = new List<TeamupMember>(); }
@@ -101,6 +123,10 @@ namespace Heroes.Logic
         public int stage;
         public BossState boss;
         public List<Burn> burns = new List<Burn>();
+        public List<Ramp> ramps = new List<Ramp>();
+        public SunMark sun;              // Dawn's Sunspot while it is lit, else null
+        public int[] own = new int[5];   // gems matched per colour in the move in play (cleared when the next move starts)
+        public bool moveOpen;            // a player move is resolving: when the board settles, the ramps count it
         public int hex;
         public double dealt;
         public int specials;
