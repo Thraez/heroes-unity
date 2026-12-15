@@ -1,0 +1,139 @@
+using System;
+using System.Collections;
+using Heroes.Logic;
+using Heroes.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>
+    /// Motion clips for review: stills cannot show speed or easing. Each test plays one moment at a fixed 30 fps and writes
+    /// every frame at half size to _run/clips/&lt;name&gt;/0000.png, 0001.png and so on, under 4 seconds each. Explicit, so a run
+    /// without a filter skips them; run them with -testPlatform PlayMode -testCategory Clips. To watch one:
+    /// ffmpeg -framerate 30 -i _run/clips/cast-vessa/%04d.png -pix_fmt yuv420p vessa.mp4
+    /// </summary>
+    [Explicit("writes about 900 pictures; run with -testCategory Clips"), Category("Clips")]
+    public class ClipShots
+    {
+        const int Fps = 30, MaxFrames = 4 * Fps - 2;
+
+        [TearDown] public void Reset() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; }
+
+        static IEnumerator Load(int seed, int boss, string lab = "")
+        {
+            yield return FxCapture.Load(seed: seed, boss: boss, lab: lab);   // sets 60 fps
+            Time.captureFramerate = Fps;
+            yield return FxCapture.Frames(20);
+        }
+
+        /// <summary>Writes a frame now and on every frame after it, until <paramref name="over"/> has held for <paramref name="tail"/> frames or the clip is full.</summary>
+        static IEnumerator Record(string clip, Func<bool> over, int tail)
+        {
+            int n = 0, quiet = 0;
+            while (n < MaxFrames && quiet <= tail)
+            {
+                FxCapture.ClipFrame(clip, n++);
+                quiet = over() ? quiet + 1 : 0;
+                yield return null;
+            }
+            Debug.Log("[Clip] " + clip + ": " + n + " frames at " + Fps + " fps");
+        }
+
+        // ---- casts: the full-length cutscene from the tap to the result. The others are hurt, so a heal or a ward has someone to help.
+        static IEnumerator Cast(string clip, string slug, int slot)
+        {
+            yield return Load(11, 0, "tapfire");
+            CutsceneDirector.FastOverride = false;
+            var team = FxCapture.Game.Game.team; var cine = FxCapture.Game.Director.Cine;
+            Assert.AreEqual(slug, HeroArtLibrary.Slug(team[slot].Name), "wrong hero in slot " + slot);
+            for (int i = 0; i < team.Length; i++) if (i != slot) team[i].Hp = Math.Round(team[i].Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return FxShowcase.Fire(slot);
+            bool seen = false, full = false, hit = false;
+            yield return Record(clip, () =>
+            {
+                var s = cine.Shot; if (s != null) { seen = true; full = s.full; hit |= s.impacted; }
+                return seen && s == null;
+            }, 27);
+            Assert.IsTrue(full && hit, clip + ": the clip does not hold a full-length cast with its hit");
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator CastVessa() { yield return Cast("cast-vessa", "vessa-coalheart", 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastMirel() { yield return Cast("cast-mirel", "mirel-tidecall", 1); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastThorne() { yield return Cast("cast-thorne", "thorne-mossback", 2); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastSola() { yield return Cast("cast-sola", "sola-brightstep", 3); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastWren() { yield return Cast("cast-wren", "wren-gloamweaver", 4); }
+
+        // ---- boss attacks: from the frame the attack starts until it has cleared the screen
+        static IEnumerator Attack(string clip, int boss, string bossName, string kind)
+        {
+            yield return Load(5, boss);
+            var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
+            StringAssert.Contains(bossName, b.D.Name);
+            yield return Until(() => Rules.CanSwap(g) && BossStage.InFlight == null, "a free board");
+            b.Kind = kind; b.Target = -1; b.Timer = 1; b.Broken = false; b.Mdmg = 0;
+            // half full bars, so a drain has something to take
+            foreach (var h in g.team) if (h.Hp > 0 && !h.Queued) h.Charge = h.Need * 0.5;
+            yield return FxCapture.Frames(15);
+            Assert.IsTrue(AnySwap(hg), "no swap");
+            yield return Until(() => BossStage.InFlight != null, "the attack");
+            Assert.AreEqual(kind, BossStage.InFlightKind);
+            yield return Record(clip, () => BossStage.InFlight == null, 30);
+        }
+
+        static IEnumerator Until(Func<bool> done, string what)
+        {
+            for (int i = 0; i < 8 * Fps && !done(); i++) yield return null;
+            Assert.IsTrue(done(), "waited 8 seconds for " + what);
+        }
+
+        static bool AnySwap(HeroesGame hg)
+        {
+            for (int a = 0; a < 25; a++) if ((a % 5 < 4 && hg.TrySwap(a, a + 1)) || (a < 20 && hg.TrySwap(a, a + 5))) return true;
+            return false;
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator ColossusSweep() { yield return Attack("colossus-sweep", 0, "Colossus", "sweep"); }
+        [UnityTest, Timeout(600000)] public IEnumerator RimeSweep() { yield return Attack("rime-sweep", 1, "Rime", "sweep"); }
+        [UnityTest, Timeout(600000)] public IEnumerator VeilDrain() { yield return Attack("veil-drain", 2, "Veil", "drain"); }
+        [UnityTest, Timeout(600000)] public IEnumerator CinderSweep() { yield return Attack("cinder-sweep", 3, "Cinder", "sweep"); }
+
+        // ---- the board: a real cascade. The rules are played ahead without a screen to find a fight whose first move chains far enough.
+        const int WantChain = 6;
+
+        static GameOptions Board(int seed) => new GameOptions { Seed = seed, Boss = 0, Lab = Lab.Parse("tapfire"), Team = TeamPick.Picks(new[] { 1, 1, 1, 1, 1 }) };
+
+        static (int seed, int a, int b, int chain) LongChain()
+        {
+            (int seed, int a, int b, int chain) best = default;
+            for (int seed = 1; seed <= 4000 && best.chain < WantChain; seed++)
+                for (int m = 0; m < 50 && best.chain < WantChain; m++)
+                {
+                    int a = m / 2, b = m % 2 == 0 ? a + 1 : a + 5;
+                    if (m % 2 == 0 ? a % 5 == 4 : a >= 20) continue;
+                    var g = Rules.NewGame(Board(seed));
+                    if (!Rules.SwapGems(g, a, b)) continue;
+                    int steps = 0; while (g.res != null && steps++ < 600) Rules.Step(g, 1 / 60.0);
+                    // it has to end inside the clip, with a moment left to see it settle
+                    if (g.maxChain > best.chain && steps < 60 * MaxFrames / Fps - 30) best = (seed, a, b, g.maxChain);
+                }
+            return best;
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator BoardChain()
+        {
+            yield return Load(11, 0, "tapfire");
+            var found = LongChain();   // after the load, when the tuned numbers are in the rules
+            Assert.GreaterOrEqual(found.chain, 4, "no long chain in 4000 fights");
+            var hg = FxCapture.Game; hg.StartWith(Board(found.seed));
+            yield return FxCapture.Frames(20);
+            var g = hg.Game;
+            Assert.IsTrue(hg.TrySwap(found.a, found.b), "swap refused");
+            yield return Record("board-chain", () => g.res == null, 20);
+            Assert.AreEqual(found.chain, g.maxChain, "the fight on screen did not chain as the rules did alone");
+        }
+    }
+}

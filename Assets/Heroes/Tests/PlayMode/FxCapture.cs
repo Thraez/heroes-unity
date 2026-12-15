@@ -54,5 +54,22 @@ namespace Heroes.Tests.PlayMode
             Object.Destroy(tex);
             Debug.Log("[FxShot] " + path);
         }
+
+        static RenderTexture half; static Texture2D halfTex;
+        /// <summary>One frame of a motion clip at half size, _run/clips/clip/0007.png. Frame 0 clears what an older run left there.</summary>
+        public static void ClipFrame(string clip, int n)
+        {
+            string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../_run/clips/" + clip));
+            Directory.CreateDirectory(dir);
+            if (n == 0) foreach (var f in Directory.GetFiles(dir, "*.png")) File.Delete(f);
+            if (half == null) half = new RenderTexture(540, 1200, 0, RenderTextureFormat.ARGB32);
+            if (halfTex == null) halfTex = new Texture2D(540, 1200, TextureFormat.RGB24, false);
+            var cam = Camera.main; cam.targetTexture = target; cam.Render();
+            Graphics.Blit(target, half);
+            var old = RenderTexture.active; RenderTexture.active = half;
+            halfTex.ReadPixels(new Rect(0, 0, 540, 1200), 0, 0); halfTex.Apply();
+            RenderTexture.active = old;
+            File.WriteAllBytes(Path.Combine(dir, n.ToString("0000") + ".png"), halfTex.EncodeToPNG());
+        }
     }
 }

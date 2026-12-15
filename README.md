@@ -52,7 +52,8 @@ instance per project):
 ```
 
 Use `-testPlatform PlayMode` for the fight and menus. `-testCategory Menus` takes menu screenshots and
-`-testCategory Showcase` takes effect screenshots, both into `_run/fx/`. The parity tests in
+`-testCategory Showcase` takes effect screenshots, both into `_run/fx/`. `-testCategory Clips` writes ten short motion
+clips as numbered frames at 30 fps into `_run/clips/<name>/`; a run without a filter skips them. The parity tests in
 `Tests/EditMode/ParityTests.cs` must always pass; if they fail, the rules play
 differently than before. If that was the plan, record them again (see `Tools/parity/README.md`). Grep the log for `error CS`: a batchmode run can exit 0 with compile errors.
 
