@@ -58,6 +58,13 @@ namespace Heroes.Presentation
         [Tooltip("Joint hit: a ring that grows from the group's middle, start and end radius.")] public Vector2 jointRing = new Vector2(60, 420);
         public Color healColour = new Color(0.55f, 1f, 0.6f, 1f);
         public Color guardColour = new Color(0.75f, 0.6f, 0.35f, 1f);
+        [Tooltip("Guard rim behind the guarded hero's figure: the shield colour of the hero strips (#BFE6FF), its peak brightness, and the size of the rim copy (1 = the figure's own size, so a little over 1 shows as a soft edge).")] public Color guardRimColour = new Color(0.749f, 0.902f, 1f, 1f);
+        [Range(0, 1)] public float guardRimAlpha = 0.7f;
+        public float guardRimScale = 1.07f;
+        [Tooltip("Guard glint on the guarded hero's chest: canvas pixels from the body middle, size, seconds, and brightness (never above the figure cover cap).")] public Vector2 guardGlintAt = new Vector2(46, 30);
+        public float guardGlintSize = 110;
+        public float guardGlintTime = 0.22f;
+        [Range(0, 1)] public float guardGlintAlpha = 0.2f;
         public Color chargeColour = new Color(1f, 0.85f, 0.35f, 1f);
     }
 }

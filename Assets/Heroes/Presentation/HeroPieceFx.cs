@@ -118,13 +118,29 @@ namespace Heroes.Presentation
             CellRing(at, Glow(c), Tuning<HeroPieceTuning>.I);
         }
 
-        /// <summary>Bark: a guard glow on the hero who took the cut hit, and a column of light from Thorne's piece up to that hero.</summary>
+        /// <summary>
+        /// Bark: the hero who took the cut hit gets a soft rim in the shield colour behind its figure and a short glint on
+        /// its chest, and the guard's piece and aura cells glow on the board. No ring: the thick ring at brightness 2.5 on
+        /// the body top was a flat white circle over the guarded hero's face (pm_bark).
+        /// </summary>
         public void Bark(int slot, int by, Game g)
         {
             if (S == null || slot < 0 || slot >= 5) return;
             var k = Tuning<HeroPieceTuning>.I; var col = k.guardColour;
-            fx.FigureGlow(slot, col, k.figureGlowTime, p => 0.8f * Ease.Bump(p, 0.2f), 1.06f, true, true, 1.3f);
-            Fx.Ring(FxLayer.Impact, HeroesFx.CardTop(slot), col, k.cellRing.x, k.cellRing.y * 1.5f, k.cellRingLife, 2.5f);
+            var rim = k.guardRimColour; rim.a = 1;
+            fx.FigureGlow(slot, rim, k.figureGlowTime, p => k.guardRimAlpha * Ease.Bump(p, 0.2f), k.guardRimScale, true, true, 1.2f);
+            // the glint: one small star that opens and is gone in guardGlintTime, capped like everything drawn over a figure,
+            // and a few sparks off it
+            var chest = HeroesFx.Card(slot) + k.guardGlintAt;
+            float ga = Mathf.Min(k.guardGlintAlpha, HeroesFx.FigureCoverMax / 1.2f), gs = k.guardGlintSize, rot0 = Fx.Rand(-15, 15);
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), chest, Vector2.one * gs * 0.3f, Fx.Hdr(rim, 0), FxMat.Add(1.2f), Mathf.Max(0.05f, k.guardGlintTime), (it, p) =>
+            {
+                it.rt.sizeDelta = Vector2.one * gs * (0.3f + 0.7f * Ease.OutCubic(p));
+                it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + 30 * p);
+                it.img.color = Fx.Hdr(Color.Lerp(Color.white, rim, 0.5f), ga * Ease.Bump(p, 0.25f));
+            }, 0, true);
+            var sparks = Fx.Glints(Color.white, rim).Count(5); sparks.sizeMin = 14; sparks.sizeMax = 28; sparks.intensity = 2f; sparks.radius = 40;
+            Fx.Emit(FxLayer.Impact, chest, sparks);
             int from = g != null ? Rules.HeroCell(g, by) : -1;
             if (Cell(from))
             {
