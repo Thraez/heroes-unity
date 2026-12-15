@@ -1,33 +1,55 @@
 using UnityEngine;
+using Heroes.Logic;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Pause menu: Resume, the gate, fast effects and sound switches (as on the HTML pause screen), Settings, Change team, Restart, Lab.</summary>
+    /// <summary>
+    /// Pause menu: which boss and move the fight is at, Resume, three quick switches, then Change team, Settings and the Lab.
+    /// Restart stands apart at the bottom in red, because it loses the fight.
+    /// </summary>
     public sealed class PauseScreen : MenuScreen
     {
-        SettingRowSet rows;
+        SettingRowSet rows; RectTransform pills; UiPill bossPill, movePill;
         public PauseScreen(HeroesApp app) : base(app) { }
 
         public override void Build(RectTransform frame)
         {
-            MakeModal(frame, "Pause", "Paused", false);
+            MakePanel(frame, "Pause", "Paused");
+            pills = UiParts.RowBox(Card, "Context", 12);
+            bossPill = UiParts.ElementPill(pills, 0, ""); movePill = UiParts.Pill(pills, "", Tuning<MenuTuning>.I.ink2);
+            UiParts.Button(Card, "Resume", UiStyle.Primary, () => app.Resume(), UiIcon.Play);   // the first button of the screen: a test presses it
+
+            UiParts.Section(Card, "Quick switches");
             rows = new SettingRowSet(app);
-            UiKit.Button(Card, "Resume", T, true, () => app.Resume());
-            rows.Add(Card, Row(HeroesSettings.Gate, "Wait for boss hits to land"));
-            rows.Add(Card, Row(HeroesSettings.FastFx, "Fast effects (short cutscenes)"));
-            rows.Add(Card, Row(HeroesSettings.Sound, "Sound"));
-            UiKit.Button(Card, "Settings", T, false, () => app.OpenSettings());
-            UiKit.Button(Card, "Change team", T, false, () => app.OpenTeamPick());
-            UiKit.Button(Card, "Restart", T, false, () => app.RestartFight());
-            UiKit.Button(Card, "Lab and advanced", T, false, () => app.OpenLab());
+            foreach (var key in new[] { HeroesSettings.Gate, HeroesSettings.FastFx, HeroesSettings.Sound }) rows.Add(Card, Row(key));
+
+            UiParts.Section(Card, "Menu");
+            UiParts.LinkRow(Card, "Change team", null, UiIcon.Team, () => app.OpenTeamPick());
+            UiParts.LinkRow(Card, "Settings", null, UiIcon.Gear, () => app.OpenSettings());
+            UiParts.LinkRow(Card, "Lab and advanced", null, UiIcon.Flask, () => app.OpenLab());
+            UiParts.Button(Card, "Restart this fight", UiStyle.Danger, () => app.RestartFight(), UiIcon.Restart);
         }
 
-        // Same keys and store as the Settings panel; the HTML labels, no help line so the pause card stays short.
-        static SettingInfo Row(string key, string label)
+        // Same keys, names and store as the Settings panel and the Lab, without the help line so the panel stays short.
+        static SettingInfo Row(string key) { var i = HeroesSettings.I.Info(key).Copy(); i.help = ""; return i; }
+
+        /// <summary>The Lab and Settings open over this screen, so the app calls this after a setting changed there.</summary>
+        public void Refresh() { rows?.Refresh(); }
+
+        protected override void OnShow()
         {
-            var i = HeroesSettings.I.Info(key).Copy(); i.label = label; i.help = ""; return i;
+            Refresh();
+            var g = app.Host != null ? app.Host.Game : null; pills.gameObject.SetActive(g != null);
+            if (g == null) return;
+            bossPill.SetText(g.boss.D.Name); bossPill.SetElement(g.boss.D.El);
+            movePill.SetText(Where(g));
         }
 
-        protected override void OnShow() { rows?.Refresh(); }
+        /// <summary>"Boss 1 of 3, move 9", or "Move 9" when the fight is one boss. It counts the moves made, as the results do; none yet reads "no moves yet".</summary>
+        public static string Where(Game g)
+        {
+            string move = g.made > 0 ? "move " + g.made : "no moves yet";
+            return g.single ? char.ToUpperInvariant(move[0]) + move.Substring(1) : "Boss " + (g.stage + 1) + " of " + Data.Run + ", " + move;
+        }
     }
 }

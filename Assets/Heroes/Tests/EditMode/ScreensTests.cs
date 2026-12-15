@@ -67,6 +67,16 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void PauseSaysWhereTheFightIs()
+        {
+            var run = Rules.NewGame(new GameOptions { Seed = 1, Team = TeamPick.Picks(1, 1, 1, 1, 1) });
+            Assert.AreEqual("Boss 1 of 3, no moves yet", PauseScreen.Where(run));
+            run.made = 9; run.stage = 1; Assert.AreEqual("Boss 2 of 3, move 9", PauseScreen.Where(run));
+            var one = Rules.NewGame(new GameOptions { Seed = 1, Team = TeamPick.Picks(1, 1, 1, 1, 1), Boss = 0 });
+            one.made = 9; Assert.AreEqual("Move 9", PauseScreen.Where(one));
+        }
+
+        [Test]
         public void ResultsLines()
         {
             Assert.AreEqual("5 Dec", FightText.ShortDate(new DayInfo { Ds = "2026-12-05" }));
