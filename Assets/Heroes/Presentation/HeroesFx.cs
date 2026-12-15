@@ -143,7 +143,18 @@ namespace Heroes.Presentation
             c.flashT = c.flashHold = weight == 0 ? 0 : weight == 1 ? tk.flashTime.x : tk.flashTime.y; c.flashAge = 0;
             c.tintLen = c.tintT = weight == 0 ? tk.tintTime.x : weight == 1 ? tk.tintTime.y : tk.tintTime.z;
             if (weight >= 2) Crack(s);
-            if (weight > 0 && !tk.cardFlashWhole) HitMark(s, tk);
+            if (weight > 0 && !tk.cardFlashWhole)
+            {
+                if (tk.hitMarkBox) HitMark(s, tk);
+                else
+                {
+                    // the figure itself flashes white, then a red tint over its silhouette fades over the hit's tint time
+                    FlashHero(s, tk.hitMarkLife);
+                    float tl = Mathf.Max(0.05f, c.tintLen + tk.hitMarkLife);
+                    var red = tk.hitTintColour;
+                    FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1f, false, false, 1f, 0, true);
+                }
+            }
             if (weight > 0)
             {
                 var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : Color.white;
@@ -164,6 +175,49 @@ namespace Heroes.Presentation
         {
             var r = game != null ? CardRect(s) : null;
             return r != null && r.rect.width > 1 ? r.rect.size * 0.5f : FightLayout.BodySize * 0.5f;
+        }
+
+        /// <summary>The hero's figure image on the stage (HeroStage builds Hero&lt;i&gt;/Clip/Pose/Figure), or null when there is none.</summary>
+        public Image HeroFigure(int slot)
+        {
+            if (game == null || slot < 0 || slot >= 5) return null;
+            RectTransform r = null;
+            try { r = CardRect(slot); } catch { return null; }
+            var t = r != null ? r.Find("Clip/Pose/Figure") : null;
+            var img = t != null ? t.GetComponent<Image>() : null;
+            return img != null && img.sprite != null ? img : null;
+        }
+
+        /// <summary>
+        /// A flat-colour copy of hero <paramref name="slot"/>'s figure (its silhouette) in <paramref name="col"/>, alpha
+        /// col.a times <paramref name="alpha"/>(progress). It lives in the hero's pose, so it breathes, leans, shoves and
+        /// kneels with the figure: <paramref name="behind"/> puts it behind the figure (a rim when
+        /// <paramref name="scale"/> is above 1, pivot at the feet), otherwise over it (a tint). Without a figure it falls
+        /// back to a soft glow on the hero's body. Owned by the stage, so a cutscene or new fight clears it.
+        /// </summary>
+        public FxItem FigureGlow(int slot, Color col, float life, System.Func<float, float> alpha, float scale = 1f, bool behind = false, bool additive = false, float intensity = 1f, float delay = 0, bool real = true)
+        {
+            if (S == null || slot < 0 || slot >= 5) return null;
+            var fig = HeroFigure(slot);
+            if (fig == null)
+                return S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), Card(slot), FightLayout.BodySize * 1.3f, Fx.Hdr(col, 0), FxMat.Add(1.5f), life,
+                    (it, p) => it.img.color = Fx.Hdr(col, col.a * Mathf.Clamp01(alpha(p))), delay, real);
+            var item = S.Sprite(FxLayer.Impact, fig.sprite, Vector2.zero, Vector2.zero, Fx.Hdr(col, 0), FxMat.Silhouette(intensity, additive), life, null, delay, real);
+            var rt = item.rt; var fr = fig.rectTransform;
+            rt.SetParent(fr.parent, false);
+            int idx = fr.GetSiblingIndex(); rt.SetSiblingIndex(behind ? idx : idx + 1);
+            void Follow(FxItem it, float p)
+            {
+                if (fig == null) { it.img.color = Fx.Hdr(col, 0); return; }
+                rt.anchorMin = fr.anchorMin; rt.anchorMax = fr.anchorMax; rt.pivot = fr.pivot; rt.sizeDelta = fr.sizeDelta;
+                rt.anchoredPosition = fr.anchoredPosition; rt.localRotation = fr.localRotation;
+                rt.localScale = new Vector3(fr.localScale.x * scale, fr.localScale.y * scale, 1);
+                it.img.sprite = fig.sprite;
+                it.img.color = Fx.Hdr(col, col.a * Mathf.Clamp01(alpha(p)));
+            }
+            item.tick = Follow;
+            Follow(item, 0);
+            return item;
         }
 
         static Image NewImage(Transform parent, string name, Sprite sp, Material mat)
