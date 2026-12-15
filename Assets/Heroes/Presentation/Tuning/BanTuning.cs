@@ -35,7 +35,7 @@ namespace Heroes.Presentation
         public float coronaTotalityGain = 300;
         public float coronaAlphaBase = 0.75f;
         public float coronaAlphaTotality = 0.3f;
-        public float coronaRingSize = 360;
+        [Tooltip("Corona ring diameter, canvas pixels. 420 sits off the 340 px moon so it reads as a halo, not a rim round the disc.")] public float coronaRingSize = 420;
         public float moonSize = 340;
         [Tooltip("Where the moon starts, relative to the eclipse centre.")] public Vector2 moonStart = new Vector2(-420, 110);
         [Tooltip("Alpha of the dusk over the boss panel at totality.")] [Range(0, 1)] public float duskAlpha = 0.55f;
@@ -130,7 +130,7 @@ namespace Heroes.Presentation
         [Tooltip("Size of the tag moth sprite (bigger than the gem moths).")] public Vector2 tagMothSize = new Vector2(136, 104);
         [Tooltip("Final width and height of the ellipse that opens round the tag, canvas pixels. Kept inside the screen's right edge.")] public Vector2 tagRing = new Vector2(520, 70);
         [Tooltip("Line width of the tag ellipse, canvas pixels.")] public float tagRingWidth = 4;
-        [Tooltip("Alpha of the tag ellipse (#B07CFF, alpha blended).")] [Range(0, 1)] public float tagRingAlpha = 0.7f;
+        [Tooltip("Alpha of the tag ellipse (#B07CFF, alpha blended).")] [Range(0, 1)] public float tagRingAlpha = 0.3f;
         [Tooltip("Timeline seconds the tag ellipse takes to open once the moth lands.")] public float tagRingOpen = 0.08f;
         [Tooltip("Where the tag moth lands, from the left end of the tag ellipse, so it never covers the tag text.")] public Vector2 tagLandOffset = new Vector2(-40, 0);
         [Tooltip("Glow box of the small burst where the tag moth lands, canvas pixels (about half of it shows).")] public float tagBurstGlow = 160;

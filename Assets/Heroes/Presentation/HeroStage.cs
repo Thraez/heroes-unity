@@ -713,7 +713,10 @@ namespace Heroes.Presentation
             float by = k.headLine - body.y + k.bubbleLift;
             by = BubbleAt(v.down, down, "Down", by, k, v.front.anchoredPosition.x);
             by = BubbleAt(v.bench, h.Bench && !down, "Benched", by, k, v.front.anchoredPosition.x);
-            by = BubbleAt(v.hush, hush, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, k, v.front.anchoredPosition.x);
+            // no "Silenced" bubble while an attack is in flight or a hit shows: the SILENCED tag on the strip says it, and the
+            // bubbles stacked over the heads during Void Verdict
+            bool hushBubble = hush && BossStage.InFlightKind == null && !Director.HitShowing;
+            by = BubbleAt(v.hush, hushBubble, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, k, v.front.anchoredPosition.x);
             by = BubbleAt(v.tap, ready, g.lab.tapfire ? "READY, TAP" : "Fires on your next match", by, k, v.front.anchoredPosition.x);
             BubbleAt(v.strike, strike != null, strike, by, k, v.front.anchoredPosition.x);
             v.raise = strike != null || ready; v.isDown = down;
