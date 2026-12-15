@@ -443,7 +443,8 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(3, Def("Wren").Sp.Pow, "Eclipse: swaps without her colour");
             CollectionAssert.AreEqual(new double[] { 10500, 8500, 8800, 9500 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
             CollectionAssert.AreEqual(new double[] { 11000, 14500, 16000 }, Data.Bosses.Take(3).Select(b => b.Hp).ToArray(), "run of three");
-//PINS
+            CollectionAssert.AreEqual(new double[] { 2.6, 4.2, 2.4, 2.2 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(2, Data.RunDmg);
+            Assert.AreEqual(2, New(null).dmgMul, "the run of three"); Assert.AreEqual(4.2, New(1).dmgMul, "a single fight");
         }
 
         // ---- the balance report ----
