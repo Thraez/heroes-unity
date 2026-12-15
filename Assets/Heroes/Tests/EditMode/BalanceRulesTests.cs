@@ -205,7 +205,7 @@ namespace Heroes.Tests.EditMode
             foreach (var d in Data.Bosses.Take(3))
             {
                 if (d.Mega.T == 4) Assert.AreEqual(0.05, d.MegaBreak, 1e-12, d.Name);
-                if (d.Turns == 2) Assert.AreEqual(1.007, d.Grow, 1e-12, d.Name);
+                if (d.Turns == 2) Assert.AreEqual(1.03, d.Grow, 1e-12, d.Name);
             }
             StringAssert.Contains("30%", string.Join(" ", Data.Bosses[2].Traits));
             StringAssert.Contains("five gems", string.Join(" ", Data.Bosses[1].Traits));
@@ -446,10 +446,12 @@ namespace Heroes.Tests.EditMode
             Assert.GreaterOrEqual(Def("Vessa").Sp.Hit, 3 * 3, "a Rare's nuke is worth at least three matches of 5 (3x attack each)");
             // two casts of everyone fill the Daze meter half way, so casts alone cannot keep the boss dazed
             Assert.AreEqual(0.05, Data.BrkAb);
-            CollectionAssert.AreEqual(new double[] { 10500, 8500, 8800, 9500 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
+            CollectionAssert.AreEqual(new double[] { 10800, 9000, 9500, 10000 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
             CollectionAssert.AreEqual(new double[] { 11000, 14500, 16000 }, Data.Bosses.Take(3).Select(b => b.Hp).ToArray(), "run of three");
-            CollectionAssert.AreEqual(new double[] { 2.6, 4.2, 2.4, 2.2 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(2, Data.RunDmg);
-            Assert.AreEqual(2, New(null).dmgMul, "the run of three"); Assert.AreEqual(4.2, New(1).dmgMul, "a single fight");
+            CollectionAssert.AreEqual(new double[] { 2.4, 2.9, 1.95, 1.65 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(1.4, Data.RunDmg);
+            foreach (var b in Data.Bosses) Assert.AreEqual(1.03, b.Grow, b.Name + ": hits grow 3% an attack");
+            Assert.AreEqual(0.2, Data.Bosses[2].DrainAll); StringAssert.Contains("takes 20% of", Data.Bosses[2].Traits[0]);
+            Assert.AreEqual(1.4, New(null).dmgMul, "the run of three"); Assert.AreEqual(2.9, New(1).dmgMul, "a single fight");
         }
 
         // Every number a player reads in an ability text comes from the data. The fixed ones are rules, not ability numbers: the

@@ -71,11 +71,15 @@ namespace Heroes.Tests.EditMode
         // RunOfThree b0d98c1ff51cfcecc354914057f8d69e, HollowColossus d3d6e34889ea3b6eb6368cb443e03681, RimeWarden
         // e15ed076876b91986ecff0cc08b42101, VeilTyrant 2b513fbecfe241cc032b038ece557f60, CinderSwarm
         // ad4a41eb0440650dd037f7890831f68d.
-        public const string RunOfThree = "ee3b48aec384a8f7f2df5c95ef4d8544";
-        public const string HollowColossus = "d6c0e519c0f35dd9382e017f7e42ee8c";
-        public const string RimeWarden = "b9a2f1f7c79279eba5986d931bd70056";
-        public const string VeilTyrant = "0556e9459dd991c688efccbae48cf73c";
-        public const string CinderSwarm = "91310daacc4b054e9bf54daf35fcbe57";
+        // Retired with the new boss numbers, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // ee3b48aec384a8f7f2df5c95ef4d8544, HollowColossus d6c0e519c0f35dd9382e017f7e42ee8c, RimeWarden
+        // b9a2f1f7c79279eba5986d931bd70056, VeilTyrant 0556e9459dd991c688efccbae48cf73c, CinderSwarm
+        // 91310daacc4b054e9bf54daf35fcbe57.
+        public const string RunOfThree = "1cb826afa92a90220011bf5386d53123";
+        public const string HollowColossus = "c3f871e12e7d4dd1ac0f78d5a23a526f";
+        public const string RimeWarden = "1f08ba20808d5e8ffb958ba2241edb2d";
+        public const string VeilTyrant = "4164ca824fbd15b3ad89e80fd11a6bfc";
+        public const string CinderSwarm = "6afdadc9fdc6edb4bf0a3bc5784e545f";
     }
 
     public class ParityTests
