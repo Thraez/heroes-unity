@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Settings</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="menus.css">
+<style>
+  .sp { left: 40px; right: 40px; padding: 44px 36px 36px; }
+</style></head>
+<body>
+  <img class="fight-bg" src="png/1-boss-select.png"><div class="scrim"></div>
+  <div class="panel sp" id="sp">
+    <div class="h-title">Settings</div>
+    <div class="h-sub">The switches that change the fight most.</div>
+    <div style="margin-top:30px" id="rows"></div>
+    <div class="row link" style="margin-top:22px" id="lab"></div>
+    <div class="btns" style="margin-top:28px;align-items:center"><div class="btn quiet" id="reset">Reset to defaults</div><div class="btn primary" style="flex:1.4">Close</div></div>
+  </div>
+<script src="../mockup.js"></script>
+<script src="menus.js"></script>
+<script>
+  mFill("rows",
+    mToggleRow("Wait for boss hits", "Your moves wait while a boss attack plays.", true) +
+    mToggleRow("Elements", "Hitting a boss's weak element does x1.5.", true) +
+    mToggleRow("Team-up", "Abilities fired on the same move hit harder.", true) +
+    mToggleRow("Daze meter", "Fill it and the boss skips a hit, then takes 50% more.", true) +
+    mToggleRow("Boss board pieces", "The boss drops spikes, shells and eyes on the board.", true) +
+    mToggleRow("Combine special gems", "Swap two special gems together for a bigger blast.", true));
+  mFill("lab", `<span class="ico">${MI.flask}</span><div class="txt"><div class="lbl">Lab and advanced</div><div class="help">Every other switch, sound and test tools</div></div>${MI.chev}`);
+  const sp = document.getElementById("sp"); sp.style.top = Math.round((2400 - sp.offsetHeight) / 2) + "px";
+</script>
+</body></html>

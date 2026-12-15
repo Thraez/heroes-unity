@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Menu mockups</title>
+<style>
+  @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(../fonts/alegreya-sans-700.woff2) format("woff2"); }
+  html, body { margin: 0; background: #07090f; }
+  body { width: 1908px; height: 3174px; font-family: "Alegreya Sans", sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(4, 432px); gap: 36px; padding: 36px; }
+  .cell b { display: block; height: 50px; font-size: 32px; color: #e9c877; line-height: 40px; }
+  .cell img { width: 432px; height: 960px; display: block; border-radius: 10px; outline: 1px solid #333a50; }
+</style></head>
+<body><div class="grid" id="g"></div>
+<script>
+  const shots = [["Boss select", "1-boss-select"], ["Team pick", "2-team-pick"], ["Results, win", "3-results"], ["Results, loss", "3-results-loss"],
+    ["Pause", "4-pause"], ["Settings", "5-settings"], ["Lab, top", "6-lab"], ["Lab, scrolled to the end", "6-lab-end"],
+    ["Boss info", "7-boss-info"], ["Tutorial step", "8-tutorial"], ["Tutorial hint line", "8-tutorial-hint"]];
+  document.getElementById("g").innerHTML = shots.map(s => `<div class="cell"><b>${s[0]}</b><img src="png/${s[1]}.png"></div>`).join("");
+</script></body></html>

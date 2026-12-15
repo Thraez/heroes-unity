@@ -42,6 +42,8 @@ namespace Heroes.Presentation.Bosses
 
         HeroArtLibrary.Entry art; bool painted, showBroken, dead; float brokenUntil = -1;
         RectTransform holder; Image figure, brokenImg, artFlash; RawImage bgImg;
+        /// <summary>The daze stars circle the crown.</summary>
+        protected override Vector2 HeadLocal => crownAt;
         Vector2 eyeAt = EyeAt, hollowAt = Hollow, shoulderAt = Shoulder, crownAt = new Vector2(-20, 225);
         // telegraph (lives under the board fx layer, owned by this view)
         RectTransform tele; Image[] crackSeg; Image crackHead, crackPulse, sweepLine, sweepGlow;
@@ -88,7 +90,8 @@ namespace Heroes.Presentation.Bosses
             if (painted)
             {
                 figure = Part("Figure", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.figFeetV), null, holder);
-                if (art.broken != null)
+                DazeVeil(figure);   // greys the figure while dazed (BossView)
+                if (art.broken != null && BreakArt)   // the daze replaced the crack pose (fight screen B); the file stays
                 {
                     brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, k.brkFeetV), null, holder);
                     brokenImg.enabled = false;
@@ -138,7 +141,7 @@ namespace Heroes.Presentation.Bosses
                 Poly(new[] { new Vector2(62, -110), new Vector2(92, -160), new Vector2(66, -214) }, addMoss, splitSegs, splitW, 7);
             }
             dieSplit = Part("DieSplit", FxTex.Get(FxShape.Square), new Vector2(-20, -20), new Vector2(0, 520), null, FxMat.Add(3f), null, new Color(Rot.r, Rot.g, Rot.b, 0));
-            dieSplit.enabled = !(painted && art.broken != null);   // the painted break pose carries its own split
+            dieSplit.enabled = !(painted && brokenImg != null);   // the painted break pose carries its own split
             BuildTele();
             ShowCodeBody(!painted);
         }
@@ -464,6 +467,7 @@ namespace Heroes.Presentation.Bosses
             // the knot flickers after a break
             float fl = time < flickerUntil ? (Random.value > 0.45f ? 1f : 0.12f) : 1f;
             if (showBroken) fl *= 0.5f;   // the break pose's eye is half shut
+            fl *= LifeGlow;   // fight screen B: the knot breathes with a slow glow pulse
             eye.color = Fx.Hdr(Rot, fl); eyeCore.color = Fx.Hdr(new Color(1f, 0.85f, 1f), fl);
             TickGather(dt);
             TickCracks(dt);

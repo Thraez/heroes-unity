@@ -47,6 +47,8 @@ MonoBehaviour:
   - {r: 0.7490196, g: 0.9019608, b: 1, a: 1}
   - {r: 0.8509804, g: 0.6627451, b: 0.24313726, a: 1}
   - {r: 1, g: 0.76862746, b: 0.41960785, a: 1}
+  font: {fileID: 11400000, guid: 87dc4a670c8c0424185e231ae0bb649e, type: 2}
+  fontBold: {fileID: 11400000, guid: a163cc69489d32b4081793f066a18508, type: 2}
   fontTitle: 64
   fontHeading: 44
   fontBody: 38

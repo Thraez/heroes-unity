@@ -1,0 +1,114 @@
+/* Menu screens in the fight screen's look (layout B). Loaded after ../mockup.css, which gives the font, colours and bars.
+   Every class here is one shared component the builder makes once; see README.md for sizes and colours. */
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; src: url(../fonts/alegreya-sans-400.woff2) format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url(../fonts/alegreya-sans-500.woff2) format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(../fonts/alegreya-sans-700.woff2) format("woff2"); }
+
+:root { --rim: rgba(233, 200, 119, .55); --rim-soft: rgba(233, 200, 119, .25); --scrim: rgba(6, 8, 16, .78); }
+body { font-size: 30px; line-height: 1.2; }
+
+/* ---------- backgrounds ---------- */
+/* ui-menu-bg stands in here as a boss backdrop, darkened, with a vignette. The painted war-room table replaces .menu-bg .art. */
+.menu-bg { position: absolute; inset: 0; overflow: hidden; background: #0a0d18; }
+.menu-bg .art { position: absolute; inset: 0; background: center 30%/cover no-repeat; filter: brightness(.42) saturate(.8) blur(2px); transform: scale(1.04); }
+.menu-bg::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(10,13,24,0) 0%, rgba(10,13,24,.55) 70%, rgba(8,10,18,.92) 100%); }
+/* a fight frame behind a modal (pause, boss info, results, tutorial) */
+.fight-bg { position: absolute; left: 0; top: 0; width: 1080px; height: 2400px; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
+
+/* ---------- panel: ui-panel, 9-slice 48 ---------- */
+.panel { position: absolute; border-radius: 28px; padding: 36px;
+  background: linear-gradient(180deg, rgba(27,33,52,.97) 0%, rgba(17,21,36,.97) 100%);
+  border: 2px solid var(--rim); box-shadow: inset 0 1px 0 rgba(255,240,200,.18), inset 0 0 0 6px rgba(8,10,20,.55), inset 0 0 0 7px var(--rim-soft), 0 24px 60px rgba(0,0,0,.7); }
+.panel.flat { box-shadow: inset 0 1px 0 rgba(255,240,200,.14), 0 10px 30px rgba(0,0,0,.5); }
+
+/* ---------- type ---------- */
+.h-title { font-size: 60px; font-weight: 700; color: #fff; letter-spacing: .01em; line-height: 1.05; }
+.h-sub { font-size: 30px; color: var(--ink-2); margin-top: 6px; }
+.sec { display: flex; align-items: center; gap: 16px; margin: 30px 0 14px; font-size: 28px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.sec::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, var(--rim), rgba(233,200,119,0)); }
+.sec .cnt { order: 2; font-size: 28px; letter-spacing: .02em; text-transform: none; font-weight: 500; color: var(--ink-3); }
+.muted { color: var(--ink-2); }
+.small { font-size: 28px; }
+
+/* ---------- buttons: ui-button, 9-slice 36, tinted in code ---------- */
+.btn { display: flex; align-items: center; justify-content: center; gap: 14px; height: 120px; border-radius: 20px; font-size: 40px; font-weight: 700;
+  letter-spacing: .02em; color: var(--ink); background: linear-gradient(180deg, #232a42, #181d30); border: 2px solid var(--rim);
+  box-shadow: inset 0 1px 0 rgba(255,240,200,.16), 0 6px 14px rgba(0,0,0,.45); white-space: nowrap; }
+.btn svg { width: 44px; height: 44px; flex: none; }
+.btn.primary { height: 136px; font-size: 48px; color: #1d1405; border: 2px solid #fff0c0;
+  background: linear-gradient(180deg, #ffe6a3 0%, #e9c877 45%, #b88a34 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -4px 0 rgba(90,60,10,.45), 0 0 26px rgba(233,200,119,.35), 0 8px 18px rgba(0,0,0,.5); }
+.btn.danger { color: #ffb4a8; border-color: rgba(255,110,90,.55); }
+.btn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-2); font-size: 32px; font-weight: 500; text-decoration: underline; text-underline-offset: 6px; height: 110px; }
+.btn.sm { height: 110px; font-size: 34px; }
+.btns { display: flex; gap: 20px; } .btns > .btn { flex: 1; }
+
+/* ---------- list row (settings, pause menu, lab) ---------- */
+.row { display: flex; align-items: center; gap: 24px; min-height: 120px; padding: 16px 24px; border-radius: 18px;
+  background: rgba(10,13,24,.55); border: 2px solid rgba(255,255,255,.07); position: relative; }
+.row + .row { margin-top: 12px; }
+.row .txt { flex: 1; min-width: 0; }
+.row .lbl { font-size: 36px; font-weight: 700; color: #fff; line-height: 1.1; }
+.row .help { font-size: 28px; color: var(--ink-2); line-height: 1.2; margin-top: 4px; }
+.row .ico { width: 56px; height: 56px; flex: none; }
+.row.on::before { content: ""; position: absolute; left: -2px; top: 18px; bottom: 18px; width: 6px; border-radius: 3px; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.row.link .chev { width: 40px; height: 40px; flex: none; }
+.row.off .lbl { color: var(--ink-2); }
+.row.dis { opacity: .5; }
+
+/* ---------- toggle: 120 x 64, knob 52 ---------- */
+.tog { position: relative; width: 120px; height: 64px; border-radius: 32px; flex: none; background: #262c42; border: 2px solid rgba(255,255,255,.14); box-shadow: inset 0 3px 6px rgba(0,0,0,.6); }
+.tog::after { content: ""; position: absolute; top: 4px; left: 4px; width: 52px; height: 52px; border-radius: 50%; background: #8f8a80; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.tog.on { background: linear-gradient(180deg, #f2d68c, #c99a3e); border-color: #fff0c0; }
+.tog.on::after { left: 60px; background: #fffaf0; }
+
+/* ---------- stepper: two 96 x 96 buttons round the value ---------- */
+.step { display: flex; align-items: center; gap: 10px; flex: none; }
+.step i { width: 96px; height: 96px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 52px; font-weight: 700;
+  color: var(--ink); background: linear-gradient(180deg, #232a42, #181d30); border: 2px solid var(--rim); }
+.step b { min-width: 84px; text-align: center; font-size: 46px; font-weight: 700; color: var(--gold); }
+
+/* ---------- choice: segmented, one pill per value ---------- */
+.choice { display: flex; gap: 8px; margin-top: 12px; padding: 6px; border-radius: 20px; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.08); }
+.choice span { flex: 1; height: 96px; display: flex; align-items: center; justify-content: center; border-radius: 14px; font-size: 30px; font-weight: 700; color: var(--ink-2); text-align: center; line-height: 1; }
+.choice span.on { color: #1d1405; background: linear-gradient(180deg, #ffe6a3, #d4ac5a); }
+
+/* ---------- pill: ui-pill, 9-slice 30 ---------- */
+.pill { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px 0 12px; border-radius: 26px; font-size: 28px; font-weight: 700;
+  background: rgba(8,10,20,.75); border: 2px solid var(--line); color: var(--gold); white-space: nowrap; }
+.pill img { height: 30px; }
+.pill small { font-size: 28px; font-weight: 500; color: var(--ink-2); }
+.pill.new { color: #1d1405; background: linear-gradient(180deg, #ffe6a3, #d4ac5a); border-color: #fff0c0; letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---------- stat tile ---------- */
+.stats { display: flex; gap: 10px; }
+.stat { flex: 1; padding: 6px 12px 8px; border-radius: 12px; background: rgba(0,0,0,.38); border: 1px solid rgba(255,255,255,.1); line-height: 1; }
+.stat .k { font-size: 28px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; text-transform: uppercase; }
+.stat .v { font-size: 42px; font-weight: 700; color: #fff; margin-top: 4px; font-variant-numeric: tabular-nums lining-nums; }
+.stat .v small { font-size: 28px; font-weight: 500; color: var(--ink-2); }
+
+/* ---------- card: ui-card-frame, 9-slice 40 ---------- */
+.card { position: relative; border-radius: 24px; overflow: hidden; border: 3px solid var(--gold-dim);
+  background: linear-gradient(180deg, #1b2134, #12162a); box-shadow: inset 0 1px 0 rgba(255,240,200,.15), 0 10px 24px rgba(0,0,0,.55); }
+.card.picked { border-color: var(--elc); box-shadow: 0 0 0 3px rgba(255,255,255,.08), 0 0 32px var(--elglow), inset 0 0 40px var(--elglow); }
+.ribbon { position: absolute; top: 18px; right: 18px; height: 48px; padding: 0 16px; border-radius: 24px; display: flex; align-items: center; gap: 8px;
+  font-size: 28px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #10131f; background: var(--elc); }
+.ribbon svg { width: 28px; height: 28px; }
+
+/* ---------- stars ---------- */
+.starrow { display: flex; justify-content: center; gap: 28px; }
+.starrow span { width: 150px; height: 150px; }
+.starrow span.mid { width: 176px; height: 176px; margin-top: -26px; }
+.starrow span.off svg path { fill: #2a2f44; stroke: #5a5f74; }
+.mini-stars { display: inline-flex; gap: 4px; vertical-align: -6px; }
+.mini-stars span { width: 36px; height: 36px; display: inline-block; }
+.mini-stars span.off svg path { fill: #2a2f44; stroke: #6a6f84; }
+
+/* tutorial pointers */
+.spot { position: absolute; border-radius: 20px; box-shadow: 0 0 0 4000px rgba(0,0,0,.62); }
+.ring { position: absolute; border-radius: 22px; border: 5px solid #ffd75e; box-shadow: 0 0 20px rgba(255,215,94,.8), inset 0 0 14px rgba(255,215,94,.5); }
+
+/* audit overlay (only with #audit) */
+#audit { position: absolute; left: 0; top: 0; z-index: 99; background: #000; color: #0f0; font: 20px monospace; white-space: pre; }

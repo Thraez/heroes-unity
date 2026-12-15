@@ -30,12 +30,17 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ layout (play px, origin bottom-left)
 
         public const float W = 1080, H = 2400;
+        // Layout B (heroes on stage): these read FightLayout, so every effect follows the hero figures and the board.
         /// <summary>Centre of board cell j (row 0 is the top row).</summary>
-        public static Vector2 Cell(int j) => new Vector2(140 + (j % 5) * 200, 1500 - (j / 5) * 200);
-        /// <summary>Centre of hero card <paramref name="slot"/>.</summary>
-        public static Vector2 Card(int slot) => new Vector2(140 + slot * 200, 325);
-        /// <summary>Top edge centre of a hero card, where incoming hits land.</summary>
-        public static Vector2 CardTop(int slot) => new Vector2(140 + slot * 200, 540);
+        public static Vector2 Cell(int j) => FightLayout.Cell(j);
+        /// <summary>Centre of hero <paramref name="slot"/>: the middle of its upper body above the ledge.</summary>
+        public static Vector2 Card(int slot) => FightLayout.Body(slot);
+        /// <summary>Top edge centre of the hero's body rect, where incoming hits land.</summary>
+        public static Vector2 CardTop(int slot) => FightLayout.BodyTop(slot);
+        /// <summary>Where the hero meets the ledge (its feet on this stage).</summary>
+        public static Vector2 CardFeet(int slot) => FightLayout.Feet(slot);
+        /// <summary>The hero's head.</summary>
+        public static Vector2 CardHead(int slot) => FightLayout.Head(slot);
         public static readonly Vector2 BossHome = new Vector2(540, 1935);
         public Vector2 BossCentre => Boss != null && Boss.View != null ? Boss.View.Centre : BossHome;
         public RectTransform CardRect(int slot) => game.HeroRect(slot);
@@ -154,7 +159,7 @@ namespace Heroes.Presentation
         Vector2 CardHalf(int s)
         {
             var r = game != null ? CardRect(s) : null;
-            return r != null && r.rect.width > 1 ? r.rect.size * 0.5f : new Vector2(96, 235);
+            return r != null && r.rect.width > 1 ? r.rect.size * 0.5f : FightLayout.BodySize * 0.5f;
         }
 
         static Image NewImage(Transform parent, string name, Sprite sp, Material mat)

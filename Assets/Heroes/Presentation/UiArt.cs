@@ -1,0 +1,58 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// Painted UI pieces from docs/ui-art-list.md. Each returns the sprite at Resources/UI/&lt;name&gt; made 9-slice in
+    /// code with the listed border, or null when the file is not there yet; the caller then draws its own code-made
+    /// version. A PNG that imported as a plain texture (Resources/UI is outside the art importer) is turned into a
+    /// sprite here, so no import setting is needed.
+    /// </summary>
+    public static class UiArt
+    {
+        static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
+
+        /// <summary>The painted piece with a 9-slice border of <paramref name="border"/> px on every side (0 = none), or null.</summary>
+        public static Sprite Get(string name, float border = 0)
+        {
+            if (cache.TryGetValue(name, out var hit)) return hit;
+            Sprite s = Resources.Load<Sprite>("UI/" + name);
+            Texture2D tex = s != null ? s.texture : Resources.Load<Texture2D>("UI/" + name);
+            if (tex != null && (s == null || (border > 0 && s.border == Vector4.zero)))
+            {
+                var r = s != null ? s.rect : new Rect(0, 0, tex.width, tex.height);
+                float b = Mathf.Min(border, r.width * 0.5f - 1, r.height * 0.5f - 1);
+                s = Sprite.Create(tex, r, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, b > 0 ? new Vector4(b, b, b, b) : Vector4.zero);
+                s.name = name; s.hideFlags = HideFlags.DontSave;
+            }
+            cache[name] = s;
+            return s;
+        }
+
+        /// <summary>Forget what was loaded, so files added while the game runs are picked up.</summary>
+        public static void ClearCache() { cache.Clear(); }
+
+        // Layout B, hero side (heroes worker).
+        public static Sprite Ledge => Get("ui-ledge");
+        public static Sprite Panel => Get("ui-panel", 48);
+        public static Sprite PanelReady => Get("ui-panel-ready", 48);
+        public static Sprite BarFrame => Get("ui-bar-frame", 24);
+        public static Sprite Bubble => Get("ui-bubble", 40);
+        public static Sprite BoardFrame => Get("ui-board-frame", 56);
+        public static Sprite Cell => Get("ui-cell");
+        public static Sprite Segment => Get("ui-segment");
+        public static Sprite RingTarget => Get("ui-ring-target");
+        public static Sprite RingReady => Get("ui-ring-ready");
+        public static Sprite RushRing => Get("ui-rush-ring");
+        public static Sprite Button => Get("ui-button", 36);
+
+        // Layout B, boss side (boss worker).
+        public static Sprite Pill => Get("ui-pill", 30);
+        public static Sprite PlateBoss => Get("ui-plate-boss");
+        public static Sprite StarDaze => Get("ui-star-daze");
+        public static Sprite Spiral => Get("ui-spiral");
+        /// <summary>A boss attack or board piece icon (icon-strike, icon-spike, ...), white on transparent, or null.</summary>
+        public static Sprite Icon(string kind) => Get("icon-" + kind);
+    }
+}

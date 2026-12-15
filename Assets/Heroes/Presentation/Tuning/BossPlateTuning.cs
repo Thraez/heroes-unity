@@ -1,0 +1,157 @@
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// Look numbers of the boss side of fight screen B (BossPlate.cs, the boss part of HeroesGame.Hud.cs, and the idle,
+    /// lean, recoil and daze motion in Boss/BossView.cs and Boss/BossStage.cs). Defaults follow docs/mockups (layout B,
+    /// with the Rush box from layout D). Positions are canvas pixels of the 1080 x 2400 design, from the bottom left; the
+    /// mockup measures from the top, so canvas y = 2400 - top - height.
+    /// </summary>
+    public sealed class BossPlateTuning : TuningAsset
+    {
+        static Color H(int rgb, float a = 1f) { var c = (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255); c.a = a; return c; }
+
+        [Header("Stage line (element pill and run pill)")]
+        public Vector2 stagePos = new Vector2(36, 2334);
+        public float stageHeight = 44;
+        public float stageGap = 14;
+        public float stageFont = 27;
+        public float stageSmallFont = 22;
+        public float stageGemSize = 28;
+        [Tooltip("How dark the element pill's fill is: the element colour mixed this far toward black.")] [Range(0, 1)] public float stagePillDark = 0.82f;
+        public float stagePillAlpha = 0.8f;
+        public float stageBorderAlpha = 0.6f;
+        public Color runPillFill = H(0x080a14, 0.75f);
+        public Color gold = H(0xe9c877);
+        public Color goldLine = H(0xe9c877, 0.4f);
+        public float diamondSize = 15;
+
+        [Header("Name and health numbers")]
+        public Vector2 namePos = new Vector2(36, 2266);
+        public float nameFont = 46;
+        public float hpFont = 38;
+        public float hpSmallFont = 26;
+        [Tooltip("Right edge of the health numbers. Kept left of the pause button (UiTheme pauseButtonPos, x 890 to 1040).")] public float hpRight = 872;
+        public Color hpSmallColour = H(0xc9c2b3);
+        [Tooltip("TMP outline width on the name and numbers.")] public float textOutline = 0.22f;
+        [Tooltip("Hides the old status line at the very top (boss n/3, %, move, heroes standing), which sits under the new plate.")] public bool hideOldStatus = true;
+
+        [Header("Health bar")]
+        public Vector2 barPos = new Vector2(36, 2224);
+        public Vector2 barSize = new Vector2(1008, 40);
+        public Color barBack = H(0x1a0d12);
+        public Color barTop = H(0xff6a5f);
+        public Color barMid = H(0xd8343e);
+        public Color barBottom = H(0x9b1d2a);
+        public Color barGhost = H(0xf6e1b0, 0.85f);
+        public Color barShine = new Color(1, 1, 1, 0.28f);
+        public Color barTick = new Color(0, 0, 0, 0.45f);
+        public float barTickWidth = 2;
+        public Color barFrame = H(0x3a2a1c);
+        public float barFrameThick = 3;
+        public Color barRim = H(0xe9c877, 0.45f);
+        public float barRimThick = 2;
+
+        [Header("Daze meter")]
+        public float dazeRowY = 2185;
+        public float dazeIconSize = 40;
+        public float dazeTrackX = 88;
+        public float dazeTrackWidth = 732;
+        public float dazeTrackHeight = 18;
+        public Color dazeTrackBack = H(0x0a0a12, 0.85f);
+        public Color dazeTrackLine = H(0xf4cc52, 0.45f);
+        public Color dazeLow = H(0xa77a1e);
+        public Color dazeHigh = H(0xf4cc52);
+        public Color dazeTip = H(0xfff2b8);
+        public Color dazeStripeA = H(0xf4cc52);
+        public Color dazeStripeB = H(0xffe58f);
+        public float dazeFont = 25;
+        public Color sun = H(0xf4cc52);
+        [Tooltip("Stripe crawl speed (px per second) on the full meter while dazed. Still with Reduced motion.")] public float dazeStripeSpeed = 40;
+
+        [Header("Status row (marked, burning, gem ban, forge)")]
+        public Vector2 statusPos = new Vector2(36, 2140);
+        public Vector2 statusSize = new Vector2(1008, 32);
+        public float statusFont = 24;
+
+        [Header("Trait box (left) and intent box (right)")]
+        public Vector2 traitPos = new Vector2(36, 1994);
+        public Vector2 boxSize = new Vector2(340, 142);
+        public Vector2 intentPos = new Vector2(704, 1994);
+        public Color boxFill = H(0x0a0c16, 0.86f);
+        public Color boxLine = H(0xe9c877, 0.35f);
+        public float boxLineThick = 2;
+        public float boxIconSize = 44;
+        public float boxTagFont = 24;
+        public float boxBodyFont = 25;
+        public float boxBodyFontMin = 17;
+        public Color traitTag = H(0xd9b8ff);
+        public Color boxBody = H(0xf4efe4);
+        [Tooltip("Seconds each boss trait shows before the box moves on to the next one (when no piece is on the board).")] public float traitCycle = 7;
+        public Color intentLine = H(0xff6252, 0.7f);
+        public Color intentFill = H(0x2a0a0e, 0.9f);
+        public Color intentTag = H(0xffb0a6);
+        public Color intentSoonLine = H(0xff6a5a);
+        public Color intentMegaLine = H(0xffb347, 0.85f);
+        public Color intentMegaTag = H(0xffd08a);
+        public Color dazedFill = H(0x2e2306, 0.92f);
+        public float pipSize = 16;
+        public Color pipOn = H(0xff6a5a);
+        public Color pipOff = H(0xff8070, 0.35f);
+
+        [Header("Rush box (in place of the intent box)")]
+        public float rushRingSize = 104;
+        public float rushRingThick = 12;
+        public Color rushFill = H(0x3a2c06, 0.95f);
+        public Color rushLine = H(0xf4cc52);
+        public Color rushTitle = H(0xfff0b0);
+        public Color rushText = H(0xf3e2b0);
+        public Color rushTrack = new Color(0, 0, 0, 0.55f);
+        public float rushTitleFont = 27;
+        public float rushTextFont = 21;
+        public float rushSecsFont = 32;
+        [Tooltip("The ring pulses this fast (Hz) in its last rushLowSeconds.")] public float rushLowPulse = 4;
+        public float rushLowSeconds = 1.5f;
+
+        [Header("Dazed tag and stars")]
+        public Vector2 dazedTagCentre = new Vector2(540, 1948);
+        public float dazedTagHeight = 64;
+        public float dazedTagFont = 32;
+        public float dazedTagSmallFont = 26;
+        public Color dazedTagFill = H(0x281e04, 0.9f);
+        public Color dazedTagText = H(0xffe9a0);
+        public float starSize = 54;
+        [Tooltip("Ellipse the three stars circle on, round the boss's head (half width, half height).")] public Vector2 starOrbit = new Vector2(120, 28);
+        [Tooltip("Pixels above the head point the stars circle at.")] public float starRise = 30;
+        public float starSpin = 150;
+
+        [Header("Cast note (moved off the hero figures)")]
+        public Vector2 notePos = new Vector2(190, 1850);
+
+        [Header("Boss life: breathe, weight shift, lean, recoil")]
+        [Tooltip("Seconds per breath.")] public float breathePeriod = 4.2f;
+        [Tooltip("Height change per breath, as a share (0.018 = 1.8%), about the feet.")] public float breatheScale = 0.018f;
+        [Tooltip("Seconds between weight shifts (random in this range).")] public Vector2 shiftEvery = new Vector2(3.5f, 6.5f);
+        public float shiftPx = 9;
+        public float shiftRot = 1.6f;
+        public float shiftIn = 0.7f, shiftHold = 1.2f, shiftOut = 0.9f;
+        [Tooltip("Pixels the boss leans toward its target when the strike is one move off.")] public float leanPx = 16;
+        [Tooltip("Degrees it leans toward its target when the strike is one move off.")] public float leanRot = 3.5f;
+        [Tooltip("Share of the full lean two moves out.")] [Range(0, 1)] public float leanFar = 0.35f;
+        public float leanSpeed = 4;
+        [Tooltip("Eye or core glow pulse: share up and down.")] [Range(0, 1)] public float glowPulse = 0.22f;
+        public float glowPeriod = 2.6f;
+        [Tooltip("Big hit recoil: lift (px), squash, degrees.")] public float recoilLift = 26;
+        public float recoilSquash = 0.08f;
+        public float recoilRot = 5;
+        [Tooltip("Ambient element motes drifting round the boss, per second (0 = off).")] public float moteRate = 3;
+
+        [Header("Dazed boss")]
+        [Tooltip("Degrees the dazed boss tilts (positive leans left, as the mockup).")] public float dazeTilt = 5;
+        [Tooltip("Seconds the tilt and grey take to come in and go.")] public float dazeEase = 0.35f;
+        [Tooltip("Grey laid over a painted figure while dazed, so it loses colour.")] public Color dazeGrey = new Color(0.52f, 0.52f, 0.56f, 1f);
+        [Range(0, 1)] public float dazeGreyAlpha = 0.42f;
+        [Tooltip("Shows the old -break.png crack poses. Off: the daze replaces them (the files stay).")] public bool showBreakArt = false;
+    }
+}

@@ -1,0 +1,754 @@
+using System.Globalization;
+using Heroes.Logic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// Where things are on the fight screen (layout B, heroes on stage), in play pixels from the bottom left. Every
+    /// system finds a hero or a cell here (HeroesFx.Card, CardTop, Cell read it), so moving the stage moves the aim of
+    /// every effect, boss attack, damage number and tutorial ring with it.
+    /// </summary>
+    public static class FightLayout
+    {
+        /// <summary>Centre x of board column (and hero slot) <paramref name="c"/>.</summary>
+        public static float Col(int c) => 140 + c * 200;
+        /// <summary>Top edge of the board.</summary>
+        public static float BoardTop => Tuning<HeroStageTuning>.I.boardTop;
+        /// <summary>Centre of board cell j (row 0 is the top row).</summary>
+        public static Vector2 Cell(int j) => new Vector2(Col(j % 5), BoardTop - 100 - (j / 5) * 200);
+        /// <summary>Centre of the hero's body rect: the visible upper body above the ledge.</summary>
+        public static Vector2 Body(int s) { var k = Tuning<HeroStageTuning>.I; return new Vector2(Col(s), k.headLine - 10 - k.bodySize.y * 0.5f); }
+        /// <summary>Top edge centre of the body rect, where incoming hits land.</summary>
+        public static Vector2 BodyTop(int s) => new Vector2(Col(s), Tuning<HeroStageTuning>.I.headLine - 10);
+        /// <summary>The hero's head.</summary>
+        public static Vector2 Head(int s) { var k = Tuning<HeroStageTuning>.I; return new Vector2(Col(s), k.headLine - k.headDrop); }
+        /// <summary>Where the hero meets the ledge top (the hidden hip cut): its "feet" on this stage.</summary>
+        public static Vector2 Feet(int s) => new Vector2(Col(s), Tuning<HeroStageTuning>.I.ledgeY.y);
+        /// <summary>Size of the body rect.</summary>
+        public static Vector2 BodySize => Tuning<HeroStageTuning>.I.bodySize;
+    }
+
+    /// <summary>
+    /// The hero side of the fight screen, layout B: each hero is an upper body rising from behind a stone ledge along the
+    /// board's top edge, straight above its own column, with a slim strip on the ledge (gem and name, hp bar, charge
+    /// segments, ability name), states shown on the figure, the Rush bar and the ability bar at the bottom. Drawn from
+    /// state each frame; nothing here writes to the rules except the player's own tap to fire.
+    /// </summary>
+    public sealed partial class HeroesGame
+    {
+        static int BoardTop => Mathf.RoundToInt(Tuning<HeroStageTuning>.I.boardTop);
+
+        sealed class HeroView
+        {
+            // body rect (what HeroRect returns) and the figure inside it
+            public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow;
+            public Sprite art; public bool artFigure;
+            // in front of the ledge: rings and bubbles
+            public Image ring, targetRing; public Bubble tap, strike, hush, bench, down;
+            // strip
+            public Image gem, hpFill, hpGhost, hpFlash, hpShield; public TextMeshProUGUI name, hp, shieldT, ability;
+            public Bar hpBar, ghostBar; public TextEdge hpEdge; public CanvasGroup stripGroup;
+            public RectTransform segRoot; public Image stripHit; public Image[] segBack = new Image[16], segFill = new Image[16]; public int segCount = -1; public float segNeed = -1;
+            // feel
+            public float hurtT; public double lastHp = -1; public bool bigHit;
+            public float hitAge = 99f, leanAt = -1, leanAmp, downK, readyAt; public bool wasReady;
+        }
+
+        sealed class Bubble
+        {
+            public RectTransform rt; public Image back, tail; public TextMeshProUGUI t;
+            public void Show(bool on) { if (rt.gameObject.activeSelf != on) rt.gameObject.SetActive(on); }
+        }
+
+        // ability bar and rush bar
+        RectTransform abBar, abFire, rushBar; Image abRim, abBust, abBustRim, rushRing, rushRingBack, rushRim;
+        TextMeshProUGUI abTitle, abText, abFireT, rushNum, rushTitle, rushSub, rushNote;
+        int abPick = -1; float abPickAt = -99f;
+        double rushMax;
+
+        /// <summary>The hero's feet point (the ledge top under it), for effects that want the ground.</summary>
+        public Vector2 HeroFeet(int i) => FightLayout.Feet(i);
+        /// <summary>The hero's head point.</summary>
+        public Vector2 HeroHead(int i) => FightLayout.Head(i);
+        /// <summary>The layer in front of the ledge that holds a hero's rings and bubbles (TapRing, Tap, TargetRing, Strike).</summary>
+        public RectTransform HeroFront(int i) => heroes[i] != null ? heroes[i].front : null;
+        /// <summary>The ability bar at the bottom (the tutorial and tests can point at it).</summary>
+        public RectTransform AbilityBarPart => abBar;
+        /// <summary>The hero the ability bar shows now.</summary>
+        public int AbilityBarSlot => g != null ? AbilitySlot() : -1;
+
+        // ------------------------------------------------------------------ code-made sprites
+
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> stageSprites = new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        static Sprite MakeSprite(string key, int w, int h, System.Func<float, float, float> alpha, Vector4 border)
+        {
+            if (stageSprites.TryGetValue(key, out var s) && s != null) return s;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "Stage" + key, hideFlags = HideFlags.DontSave };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha(x + 0.5f, y + 0.5f)) * 255));
+            tex.SetPixels32(px); tex.Apply(false, true);
+            s = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+            s.hideFlags = HideFlags.DontSave; stageSprites[key] = s;
+            return s;
+        }
+
+        /// <summary>A filled rounded rectangle, 9-sliced with corner radius r.</summary>
+        static Sprite RoundSprite(int r)
+        {
+            int S = Mathf.Max(8, r * 2 + 4);
+            return MakeSprite("Round" + r, S, S, (x, y) =>
+            {
+                float cx = Mathf.Clamp(x, r, S - r), cy = Mathf.Clamp(y, r, S - r);
+                return r - Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) + 0.5f;
+            }, new Vector4(r + 1, r + 1, r + 1, r + 1));
+        }
+
+        /// <summary>A rounded hollow frame of line width t, 9-sliced with corner radius r.</summary>
+        static Sprite FrameSprite(int r, int t)
+        {
+            int S = Mathf.Max(8, r * 2 + 4);
+            return MakeSprite("Frame" + r + "_" + t, S, S, (x, y) =>
+            {
+                float cx = Mathf.Clamp(x, r, S - r), cy = Mathf.Clamp(y, r, S - r);
+                float d = r - Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                return Mathf.Clamp01(d + 0.5f) * Mathf.Clamp01(t - d + 0.5f);
+            }, new Vector4(r + 1, r + 1, r + 1, r + 1));
+        }
+
+        static Sprite CircleSprite() => MakeSprite("Circle", 128, 128, (x, y) => 62f - Mathf.Sqrt((x - 64) * (x - 64) + (y - 64) * (y - 64)) + 0.5f, Vector4.zero);
+
+        static Sprite CircleRingSprite() => MakeSprite("CircleRing", 128, 128, (x, y) =>
+        {
+            float d = Mathf.Sqrt((x - 64) * (x - 64) + (y - 64) * (y - 64));
+            return Mathf.Clamp01(62f - d + 0.5f) * Mathf.Clamp01(d - 50f + 0.5f);
+        }, Vector4.zero);
+
+        /// <summary>A ground ring seen in perspective: a soft ellipse line, brightest at the front.</summary>
+        static Sprite EllipseSprite() => MakeSprite("Ellipse", 256, 96, (x, y) =>
+        {
+            float u = (x - 128) / 124f, v = (y - 48) / 44f, d = Mathf.Sqrt(u * u + v * v);
+            float line = Mathf.Clamp01(1f - Mathf.Abs(d - 0.86f) / 0.14f);
+            float fill = Mathf.Clamp01(1f - d) * 0.35f;
+            float front = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(y / 96f));
+            return Mathf.Max(line, fill) * front;
+        }, Vector4.zero);
+
+        /// <summary>A vertical ramp: alpha 1 at the bottom to 0 at the top, eased.</summary>
+        static Sprite RampSprite() => MakeSprite("Ramp", 4, 128, (x, y) => { float q = 1f - y / 128f; return q * q * (3f - 2f * q); }, Vector4.zero);
+
+        static Image Img(Transform parent, string name, float x, float y, float w, float h, Color c, Sprite sp = null, bool sliced = false)
+        {
+            var im = HBox(parent, name, x, y, w, h, c).GetComponent<Image>();
+            im.sprite = sp; if (sp != null && sliced) im.type = Image.Type.Sliced;
+            return im;
+        }
+
+        /// <summary>A panel from the painted piece when it exists, else a code-drawn rounded fill with a rim.</summary>
+        static Image Panel(Transform parent, string name, float x, float y, float w, float h, Sprite painted, Color fill, Color rim, int corner, int rimW, out Image rimImg)
+        {
+            if (painted != null)
+            {
+                rimImg = null; var im = Img(parent, name, x, y, w, h, Color.white, painted, true);
+                // a panel shorter than its two borders shrinks the borders to fit
+                float need = (painted.border.y + painted.border.w) + 8f;
+                if (h < need) im.pixelsPerUnitMultiplier = need / Mathf.Max(1f, h);
+                return im;
+            }
+            var p = Img(parent, name, x, y, w, h, fill, RoundSprite(corner), true);
+            rimImg = Img(p.transform, "Rim", 0, 0, w, h, rim, FrameSprite(corner, rimW), true);
+            return p;
+        }
+
+        // ------------------------------------------------------------------ build
+
+        void BuildHeroes()
+        {
+            var k = Tuning<HeroStageTuning>.I;
+            // the boss scene fills the screen from the ledge up (its art and the boss itself belong to the boss side)
+            foreach (var n in new[] { "BossPanel" })
+            {
+                var bp = play.Find(n) as RectTransform;
+                if (bp != null) { bp.anchoredPosition = new Vector2(0, k.sceneBottom); bp.sizeDelta = new Vector2(W, H - k.sceneBottom); }
+            }
+            var bg2 = play.Find("BossBackGlow") as RectTransform;
+            if (bg2 != null) { bg2.anchoredPosition = new Vector2(90, k.sceneBottom + 120); bg2.sizeDelta = new Vector2(900, H - k.sceneBottom - 300); }
+
+            // a soft dark gradient behind the hero row, so the figures read against the scene
+            Img(play, "RowShade", 0, k.ledgeY.y - 20, W, k.rowShade.y, new Color(k.rowShadeColour.r, k.rowShadeColour.g, k.rowShadeColour.b, k.rowShade.x), RampSprite());
+
+            for (int i = 0; i < N; i++) heroes[i] = BuildFigure(i, k);
+            BuildLedge(k);
+            for (int i = 0; i < N; i++) { BuildStrip(i, heroes[i], k); BuildFront(i, heroes[i], k); }
+            BuildRushBar(k);
+            BuildAbilityBar(k);
+        }
+
+        HeroView BuildFigure(int i, HeroStageTuning k)
+        {
+            var v = new HeroView();
+            var body = FightLayout.Body(i); var bs = k.bodySize;
+            var root = Box(play, "Hero" + i, body.x - bs.x * 0.5f, body.y - bs.y * 0.5f, bs.x, bs.y, new Color(0, 0, 0, 0));
+            root.pivot = new Vector2(0.5f, 0.5f); root.anchoredPosition = body;
+            v.root = root; v.bg = root.GetComponent<Image>(); v.bg.raycastTarget = false;
+            // local coordinates from the root's bottom-left corner
+            float hip = k.hipLine - (body.y - bs.y * 0.5f), head = k.headLine - (body.y - bs.y * 0.5f);
+            v.glow = Img(root, "Glow", bs.x * 0.5f - 190, hip - 40, 380, head - hip + 160, new Color(0, 0, 0, 0), Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow));
+            v.glow.material = Heroes.VFX.FxMat.Add(2f);
+            v.shieldGlow = Img(root, "ShieldGlow", bs.x * 0.5f - 170, hip - 20, 340, head - hip + 110, new Color(0, 0, 0, 0), Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow));
+            v.shieldGlow.material = Heroes.VFX.FxMat.Add(1.5f);
+            // the figure box: from the hip line up to the head line. A full-body figure is shown as a sprite cut at its crop
+            // share (no mask, so the white hit flash, which uses the effects shader, is cut the same way); the ledge hides the cut.
+            var clip = HNode(root, "Clip", bs.x * 0.5f - k.clipWidth * 0.5f, hip, k.clipWidth, head - hip + k.clipAbove); v.clip = clip;
+            var pose = HNode(clip, "Pose", 0, 0, k.clipWidth, head - hip);
+            pose.pivot = new Vector2(0.5f, 0f); pose.anchoredPosition = new Vector2(k.clipWidth * 0.5f, 0); v.pose = pose;
+            v.figure = Img(pose, "Figure", 0, 0, 10, 10, Color.white); v.figure.preserveAspect = false;
+            v.flash = Img(pose, "Flash", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.flash.material = Heroes.VFX.FxMat.Silhouette(1.4f, true);
+            return v;
+        }
+
+        /// <summary>Sizes the figure image inside the pose box for the hero's art: a figure cut at its crop share, or a bust.</summary>
+        void FitFigure(HeroView v, string heroName, HeroStageTuning k)
+        {
+            float boxH = k.headLine - k.hipLine, boxW = k.clipWidth;
+            var fr = v.figure.rectTransform; fr.pivot = new Vector2(0.5f, 1f); fr.anchorMin = fr.anchorMax = new Vector2(0.5f, 0f);
+            float w, h;
+            if (v.art == null) { w = 150; h = 150; }
+            else if (v.artFigure) { h = boxH; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); }
+            else { h = k.bustSize; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); }
+            fr.sizeDelta = new Vector2(w, h); fr.anchoredPosition = new Vector2(0, v.art == null ? 160 : v.artFigure ? boxH : boxH - k.bustDrop);
+            var fl = v.flash.rectTransform; fl.pivot = fr.pivot; fl.anchorMin = fr.anchorMin; fl.anchorMax = fr.anchorMax; fl.sizeDelta = fr.sizeDelta; fl.anchoredPosition = fr.anchoredPosition;
+            _ = boxW;
+        }
+
+        /// <summary>The dark back and gold frame round the board (painted ui-board-frame when it exists).</summary>
+        void BuildBoardFrame(HeroesGameTuning gt)
+        {
+            var k = Tuning<HeroStageTuning>.I;
+            float gr = gt.boardBackGrow, x = BoardX - gr, y = BoardTop - 1000 - gr, s = 1000 + 2 * gr;
+            var painted = UiArt.BoardFrame;
+            if (painted != null) { Img(play, "BoardBack", x - 8, y - 8, s + 16, s + 16, Color.white, painted, true); return; }
+            var back = Img(play, "BoardBack", x, y, s, s, gt.boardBackColour, RoundSprite(20), true);
+            Img(back.transform, "Rim", -k.boardRimThick, -k.boardRimThick, s + 2 * k.boardRimThick, s + 2 * k.boardRimThick, k.boardRim, FrameSprite(24, Mathf.RoundToInt(k.boardRimThick)), true);
+        }
+
+        /// <summary>A board cell's square: the painted ui-cell, else a rounded square.</summary>
+        static void StyleCell(Image cell)
+        {
+            var painted = UiArt.Cell;
+            if (painted != null) { cell.sprite = painted; cell.type = Image.Type.Simple; return; }
+            cell.sprite = RoundSprite(Mathf.RoundToInt(Tuning<HeroStageTuning>.I.cellCorner)); cell.type = Image.Type.Sliced;
+        }
+
+        void BuildLedge(HeroStageTuning k)
+        {
+            float y0 = k.ledgeY.x, y1 = k.ledgeY.y, h = y1 - y0;
+            var painted = UiArt.Ledge;
+            if (painted != null)
+            {
+                // the painted ledge keeps its own shape along the top; any height left below is the plain dark face
+                float ph = Mathf.Min(h, W * painted.rect.height / Mathf.Max(1f, painted.rect.width));
+                if (ph < h) Img(play, "LedgeFace", 0, y0, W, h - ph + 2, k.ledgeFaceLow);
+                Img(play, "Ledge", 0, y1 - ph, W, ph, Color.white, painted); return;
+            }
+            var root = HNode(play, "Ledge", 0, y0, W, h);
+            Img(root, "Face", 0, 0, W, h, k.ledgeFaceLow);
+            var face = Img(root, "FaceLight", 0, 0, W, h - k.ledgeTopHeight, k.ledgeFace, RampSprite());
+            face.rectTransform.localScale = new Vector3(1, -1, 1); face.rectTransform.pivot = new Vector2(0, 0.5f); face.rectTransform.anchoredPosition = new Vector2(0, (h - k.ledgeTopHeight) * 0.5f);
+            // stone joints, a little irregular so it does not read as a grid
+            for (int x = 70, n = 0; x < W; x += 150 + (n % 3) * 40, n++) Img(root, "Joint", x, 6, 3, h - k.ledgeTopHeight - 10, new Color(0, 0, 0, 0.35f));
+            Img(root, "Top", 0, h - k.ledgeTopHeight, W, k.ledgeTopHeight, k.ledgeTop);
+            Img(root, "TopEdge", 0, h - 2, W, 2, new Color(1, 1, 1, 0.18f));
+            Img(root, "Trim", 0, h - k.ledgeTopHeight - k.ledgeTrimThick, W, k.ledgeTrimThick, k.ledgeTrim);
+            Img(root, "TrimLow", 0, 0, W, 2, new Color(k.ledgeTrim.r, k.ledgeTrim.g, k.ledgeTrim.b, 0.5f));
+        }
+
+        void BuildStrip(int i, HeroView v, HeroStageTuning k)
+        {
+            float cx = FightLayout.Col(i), sw = k.hpBar.z, x0 = cx - sw * 0.5f;
+            var strip = HNode(play, "Strip" + i, x0, k.abilityRow.x, sw, k.nameRow.x + k.nameRow.y * 0.5f - k.abilityRow.x);
+            // a clear hit area: a tap on the strip counts as a tap on the hero (Input adds the handler)
+            var hit = strip.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0); hit.raycastTarget = false; v.stripHit = hit;
+            v.stripGroup = strip.gameObject.AddComponent<CanvasGroup>();
+            float oy = k.abilityRow.x;   // strip local y = canvas y - oy
+            // gem and first name, centred together
+            v.gem = Img(strip, "Gem", 0, k.nameRow.x - oy - k.gemSize * 0.5f, k.gemSize, k.gemSize, Color.white);
+            v.gem.preserveAspect = true;
+            v.name = MakeText(strip, "Name", 0, k.nameRow.x - oy - k.nameRow.y * 0.5f, sw, k.nameRow.y, k.nameFont, TextAlignmentOptions.Left, Color.white);
+            v.name.fontStyle = FontStyles.Bold; v.name.enableAutoSizing = true; v.name.fontSizeMin = 20; v.name.fontSizeMax = k.nameFont;
+            // hp bar: back, lagging bar, fill, white flash, shield sliver, frame, then the number
+            float hy = k.hpBar.x - oy, hh = k.hpBar.y;
+            var gt = Tuning<HeroesGameTuning>.I;
+            Img(strip, "HpShadow", -2, hy - 3, sw + 4, hh + 6, new Color(0, 0, 0, 0.55f), RoundSprite(8), true);
+            v.ghostBar = MakeBar(strip, "HpGhost", 0, hy, sw, hh, k.hpBack, gt.hpGhostFill);
+            v.hpGhost = v.ghostBar.fill.GetComponent<Image>();
+            v.hpBar = MakeBar(strip, "Hp", 0, hy, sw, hh, new Color(0, 0, 0, 0), k.hpGood);
+            v.hpFill = v.hpBar.fill.GetComponent<Image>();
+            // a darker band along the bottom of the fill gives it some depth
+            var shade = Img(v.hpBar.fill, "Shade", 0, 0, 0, 0, new Color(0, 0, 0, 0.22f)); var sr = shade.rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(1, 0.4f); sr.offsetMin = sr.offsetMax = Vector2.zero;
+            var hl = Img(v.hpBar.fill, "Light", 0, 0, 0, 0, new Color(1, 1, 1, 0.22f)); var hr = hl.rectTransform; hr.anchorMin = new Vector2(0, 0.72f); hr.anchorMax = new Vector2(1, 0.9f); hr.offsetMin = hr.offsetMax = Vector2.zero;
+            v.hpFlash = Img(v.hpBar.fill, "Flash", 0, 0, 0, 0, new Color(1, 1, 1, 0)); var fr = v.hpFlash.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.offsetMin = fr.offsetMax = Vector2.zero;
+            v.hpShield = Img(strip, "Shield", 0, hy + hh - 7, 0, 7, k.shieldColour);
+            var frame = UiArt.BarFrame;
+            if (frame != null) Img(strip, "HpFrame", -6, hy - 6, sw + 12, hh + 12, Color.white, frame, true);
+            else Img(strip, "HpFrame", -1, hy - 1, sw + 2, hh + 2, k.hpFrame, FrameSprite(6, 2), true);
+            v.hp = MakeText(strip, "HpT", 0, hy, sw, hh, k.hpFontBig, TextAlignmentOptions.Center, Color.white);
+            v.hp.fontStyle = FontStyles.Bold;
+            v.shieldT = MakeText(strip, "ShieldT", sw - 70, hy + hh - 2, 74, 28, 24, TextAlignmentOptions.Right, k.shieldColour); v.shieldT.fontStyle = FontStyles.Bold;
+            v.hpEdge = new TextEdge(v.hp, gt.hpEdge, gt.hpEdgeColour);
+            v.hpEdge.root.SetAsLastSibling(); v.hp.rectTransform.SetAsLastSibling(); v.shieldT.rectTransform.SetAsLastSibling();
+            // charge segments, laid out once the hero's need is known
+            v.segRoot = HNode(strip, "Charge", 0, k.segRow.x - oy, sw, k.segRow.y);
+            for (int s = 0; s < v.segBack.Length; s++)
+            {
+                var seg = UiArt.Segment;
+                v.segBack[s] = Img(v.segRoot, "Seg" + s, 0, 0, 10, k.segRow.y, k.segOff, seg != null ? seg : RoundSprite(4), seg == null);
+                v.segFill[s] = Img(v.segBack[s].transform, "Fill", 0, 0, 10, k.segRow.y, Color.white, seg != null ? seg : RoundSprite(4), seg == null);
+                v.segFill[s].rectTransform.anchorMin = Vector2.zero; v.segFill[s].rectTransform.anchorMax = new Vector2(1, 1); v.segFill[s].rectTransform.offsetMin = v.segFill[s].rectTransform.offsetMax = Vector2.zero;
+                v.segBack[s].gameObject.SetActive(false);
+            }
+            v.ability = MakeText(strip, "Ability", -8, k.abilityRow.x - oy, sw + 16, k.abilityRow.y, k.abilityRow.z, TextAlignmentOptions.Center, Color.white);
+            v.ability.fontStyle = FontStyles.Bold; v.ability.enableAutoSizing = true; v.ability.fontSizeMin = 18; v.ability.fontSizeMax = k.abilityRow.z;
+        }
+
+        Bubble MakeBubble(Transform parent, string name, Color back, HeroStageTuning k)
+        {
+            var b = new Bubble();
+            b.rt = HNode(parent, name, 0, 0, 200, k.bubble.x); b.rt.pivot = new Vector2(0.5f, 0f);
+            var painted = UiArt.Bubble;
+            if (painted != null) b.back = Img(b.rt, "Back", 0, 0, 200, k.bubble.x, Color.Lerp(back, Color.white, 0.55f), painted, true);   // the painted bubble has its own dark body; the state colour only tints it
+            else
+            {
+                b.tail = Img(b.rt, "Tail", 100 - 9, -9, 18, 18, back); b.tail.rectTransform.pivot = new Vector2(0.5f, 0.5f); b.tail.rectTransform.anchoredPosition = new Vector2(100, 2); b.tail.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+                b.back = Img(b.rt, "Back", 0, 0, 200, k.bubble.x, back, RoundSprite(14), true);
+                var rim = Img(b.back.transform, "Rim", 0, 0, 200, k.bubble.x, new Color(1, 1, 1, 0.35f), FrameSprite(14, 2), true).rectTransform;
+                rim.anchorMin = Vector2.zero; rim.anchorMax = Vector2.one; rim.offsetMin = rim.offsetMax = Vector2.zero;
+            }
+            b.t = MakeText(b.rt, "T", 0, 0, 200, k.bubble.x, k.bubble.y, TextAlignmentOptions.Center, Color.white); b.t.fontStyle = FontStyles.Bold;
+            b.t.enableAutoSizing = true; b.t.fontSizeMin = 18; b.t.fontSizeMax = k.bubble.y;
+            b.rt.gameObject.SetActive(false);
+            return b;
+        }
+
+        void BuildFront(int i, HeroView v, HeroStageTuning k)
+        {
+            var body = FightLayout.Body(i);
+            var front = HNode(play, "HeroFront" + i, body.x, body.y, 0, 0); front.pivot = new Vector2(0.5f, 0.5f); front.anchoredPosition = body; v.front = front;
+            float feet = k.ledgeY.y - body.y, head = k.headLine - body.y;
+            var rr = UiArt.RingReady; var rt = UiArt.RingTarget;
+            v.targetRing = Img(front, "TargetRing", -k.ringSize.x * 0.5f, feet - k.ringSize.y * 0.5f, k.ringSize.x, k.ringSize.y, k.targetColour, rt != null ? rt : EllipseSprite());
+            v.ring = Img(front, "TapRing", -k.ringSize.x * 0.5f, feet - k.ringSize.y * 0.5f, k.ringSize.x, k.ringSize.y, k.readyColour, rr != null ? rr : EllipseSprite());
+            foreach (var ri in new[] { v.ring, v.targetRing }) { ri.rectTransform.pivot = new Vector2(0.5f, 0.5f); ri.rectTransform.anchoredPosition = new Vector2(0, feet + k.ringLift); }
+            v.ring.gameObject.SetActive(false); v.targetRing.gameObject.SetActive(false);
+            v.strike = MakeBubble(front, "Strike", k.bubbleTarget, k);
+            v.tap = MakeBubble(front, "Tap", k.bubbleReady, k);
+            v.hush = MakeBubble(front, "Silenced", k.bubbleHush, k);
+            v.bench = MakeBubble(front, "Benched", k.bubbleBench, k);
+            v.down = MakeBubble(front, "Down", k.bubbleBench, k);
+            _ = head;
+        }
+
+        void BuildRushBar(HeroStageTuning k)
+        {
+            var r = k.rushRect;
+            rushBar = HNode(play, "RushBar", r.x, r.y, r.z, r.w);
+            Panel(rushBar, "Back", 0, 0, r.z, r.w, UiArt.Panel, k.rushBack, k.rushRim, 16, 3, out rushRim);
+            float d = r.w - 12;
+            var face = UiArt.RushRing;
+            rushRingBack = Img(rushBar, "RingBack", 10, 6, d, d, new Color(1, 1, 1, face != null ? 1f : 0.15f), face != null ? face : CircleRingSprite());
+            rushRing = Img(rushBar, "Ring", 10, 6, d, d, k.rushFill, CircleRingSprite());
+            rushRing.type = Image.Type.Filled; rushRing.fillMethod = Image.FillMethod.Radial360; rushRing.fillOrigin = (int)Image.Origin360.Top; rushRing.fillClockwise = false;
+            rushNum = MakeText(rushBar, "Num", 10, 6, d, d, 26, TextAlignmentOptions.Center, Color.white); rushNum.fontStyle = FontStyles.Bold;
+            rushTitle = MakeText(rushBar, "Title", d + 26, r.w * 0.5f - 2, r.z - d - 40, r.w * 0.5f, k.rushTitleFont, TextAlignmentOptions.Left, k.rushFill); rushTitle.fontStyle = FontStyles.Bold;
+            rushTitle.enableAutoSizing = true; rushTitle.fontSizeMin = 20; rushTitle.fontSizeMax = k.rushTitleFont;
+            rushSub = MakeText(rushBar, "Sub", d + 26, 4, r.z - d - 40, r.w * 0.5f - 4, k.rushSubFont, TextAlignmentOptions.Left, new Color(0.92f, 0.88f, 0.75f));
+            rushSub.enableAutoSizing = true; rushSub.fontSizeMin = 16; rushSub.fontSizeMax = k.rushSubFont;
+            rushNote = MakeText(rushBar, "Note", 20, 0, r.z - 40, r.w, 28, TextAlignmentOptions.Center, Color.white); rushNote.fontStyle = FontStyles.Bold;
+            rushNote.enableAutoSizing = true; rushNote.fontSizeMin = 16; rushNote.fontSizeMax = 28;
+            rushBar.gameObject.SetActive(false);
+        }
+
+        void BuildAbilityBar(HeroStageTuning k)
+        {
+            var r = k.abilityRect;
+            abBar = HNode(play, "AbilityBar", r.x, r.y, r.z, r.w);
+            var back = Panel(abBar, "Back", 0, 0, r.z, r.w, UiArt.Panel, k.panelBack, k.panelRim, 22, 3, out abRim);
+            back.raycastTarget = true;   // taps on the bar do not fall through to the board
+            float d = r.w - 26;
+            // round bust: a circle mask with the hero's bust, and a rim in the element colour
+            var mask = Img(abBar, "BustMask", 16, 13, d, d, Color.white, CircleSprite());
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = true; mask.color = new Color(0.08f, 0.09f, 0.13f, 1f);
+            abBust = Img(mask.transform, "Bust", -d * 0.1f, -d * 0.18f, d * 1.2f, d * 1.2f, Color.white); abBust.preserveAspect = true;
+            abBustRim = Img(abBar, "BustRim", 16, 13, d, d, Color.white, CircleRingSprite());
+            float tx = d + 36, tw = r.z - tx - k.fireButton.x - 30;
+            abTitle = MakeText(abBar, "Title", tx, r.w * 0.5f + 2, tw, r.w * 0.5f - 8, k.abilityNameFont, TextAlignmentOptions.BottomLeft, Color.white);
+            abTitle.enableAutoSizing = true; abTitle.fontSizeMin = 22; abTitle.fontSizeMax = k.abilityNameFont;
+            abText = MakeText(abBar, "Text", tx, 8, tw, r.w * 0.5f - 6, k.abilityTextFont, TextAlignmentOptions.TopLeft, new Color(0.9f, 0.92f, 0.97f));
+            abText.textWrappingMode = TextWrappingModes.Normal; abText.enableAutoSizing = true; abText.fontSizeMin = 17; abText.fontSizeMax = k.abilityTextFont;
+            // tap to fire button on the right
+            var fb = UiArt.Button;
+            var btnImg = Img(abBar, "Fire", r.z - k.fireButton.x - 16, (r.w - k.fireButton.y) * 0.5f, k.fireButton.x, k.fireButton.y, k.fireButtonColour, fb != null ? fb : RoundSprite(18), true);
+            btnImg.raycastTarget = true; abFire = btnImg.rectTransform;
+            abFire.gameObject.AddComponent<FireButton>().owner = this;
+            abFireT = MakeText(abFire, "T", 0, 0, k.fireButton.x, k.fireButton.y, 30, TextAlignmentOptions.Center, k.fireButtonText);
+            abFireT.fontStyle = FontStyles.Bold; abFireT.text = "TAP\nTO FIRE"; abFireT.lineSpacing = -18;
+            abFire.gameObject.SetActive(false);
+        }
+
+        sealed class FireButton : MonoBehaviour, IPointerClickHandler
+        {
+            public HeroesGame owner;
+            public void OnPointerClick(PointerEventData e) { if (owner != null) owner.FireFromBar(); }
+        }
+
+        /// <summary>The ability bar's tap to fire: fires the hero the bar shows, through the same gates as a tap on the hero.</summary>
+        void FireFromBar()
+        {
+            if (!InputOpen || GateHeld) return;
+            int s = AbilitySlot(); if (s < 0) return;
+            if (FireGate != null && !FireGate(s)) return;
+            Rules.FireHero(g, s);
+        }
+
+        /// <summary>A tap on a hero shows its ability in the bar (it never fires by itself; Input decides that).</summary>
+        void PickAbility(int slot) { abPick = slot; abPickAt = hudClock; }
+
+        /// <summary>Card busts and figures follow the fight's team (the team can change between fights).</summary>
+        void RefreshPortraits()
+        {
+            var k = Tuning<HeroStageTuning>.I;
+            for (int i = 0; i < heroes.Length && i < g.team.Length; i++)
+            {
+                var v = heroes[i]; if (v == null) continue;
+                var art = HeroArtLibrary.HeroArt(g.team[i].Name);
+                v.artFigure = art != null && art.figure != null;
+                v.art = v.artFigure ? CropTop(art.figure, k.CropFor(g.team[i].Name)) : art != null ? art.bust : null;
+                v.figure.sprite = v.art; v.flash.sprite = v.art;
+                v.figure.enabled = true;
+                if (v.art == null) { v.figure.sprite = CircleSprite(); v.flash.sprite = CircleSprite(); }
+                FitFigure(v, g.team[i].Name, k);
+                v.segCount = -1; v.leanAt = -1; v.downK = 0; v.wasReady = false;
+            }
+            abPick = -1; abPickAt = -99f; rushMax = 0;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<(Sprite, int), Sprite> cropped = new System.Collections.Generic.Dictionary<(Sprite, int), Sprite>();
+
+        /// <summary>The top <paramref name="share"/> of a sprite as its own sprite (a full-body figure cut at the hips).</summary>
+        static Sprite CropTop(Sprite s, float share)
+        {
+            share = Mathf.Clamp(share, 0.2f, 1f);
+            if (s == null || share >= 0.999f) return s;
+            var key = (s, Mathf.RoundToInt(share * 1000));
+            if (cropped.TryGetValue(key, out var c) && c != null) return c;
+            var r = s.rect; float h = Mathf.Round(r.height * share);
+            c = Sprite.Create(s.texture, new Rect(r.x, r.y + r.height - h, r.width, h), new Vector2(0.5f, 0f), s.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            c.name = s.name + "-upper"; c.hideFlags = HideFlags.DontSave;
+            return cropped[key] = c;
+        }
+
+        // ------------------------------------------------------------------ per frame
+
+        static string HexOf(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
+
+        /// <summary>Starts the lean toward the boss for a match of n gems in the hero's colour.</summary>
+        public void PulseCard(int slot, int n)
+        {
+            if (slot < 0 || slot >= N || heroes[slot] == null) return;
+            var k = Tuning<HeroStageTuning>.I; var v = heroes[slot];
+            float amp = n >= 5 ? 1.4f : n == 4 ? 1.2f : 1f;
+            if (v.leanAt >= 0 && hudClock - v.leanAt < k.lean.z && v.leanAmp > amp) return;
+            v.leanAt = hudClock + k.leanDelay; v.leanAmp = amp;
+        }
+
+        void RefreshHero(int i)
+        {
+            var gt = Tuning<HeroesGameTuning>.I; var k = Tuning<HeroStageTuning>.I;
+            var h = g.team[i]; var v = heroes[i]; var sh = Director.shown;
+            double hpShown = sh.hp[i];
+            bool down = hpShown <= 0, hush = h.Hush > 0 && !down;
+            Color col = cols[h.C];
+            bool still = ReducedMotion;
+
+            // body rect: the director's shove and drop move the whole hero (rings and bubbles too)
+            var body = FightLayout.Body(i); var off = Director.CardOffset(i);
+            v.root.anchoredPosition = body + off; v.front.anchoredPosition = body + off;
+
+            // the figure: breathe, lean toward the boss on a match, kneel when down
+            v.downK = Mathf.MoveTowards(v.downK, down ? 1f : 0f, Time.deltaTime / 0.35f);
+            float br = 1f, leanY = 0f, leanR = 0f;
+            if (!still && !down)
+            {
+                float per = Mathf.Max(0.5f, k.breathe.y);
+                br = 1f + k.breathe.x * Mathf.Sin(2f * Mathf.PI * (Time.time / per + i * 0.23f));
+            }
+            if (v.leanAt >= 0)
+            {
+                float a = (hudClock - v.leanAt) / Mathf.Max(0.05f, k.lean.z);
+                if (a >= 1f) v.leanAt = -1;
+                else if (a > 0 && !down && !still) { float e = Mathf.Sin(Mathf.PI * a); leanY = k.lean.x * v.leanAmp * e; leanR = (i < 2 ? -1f : i > 2 ? 1f : 0f) * k.lean.y * v.leanAmp * e; }
+            }
+            float sink = k.downPose.x * v.downK, tilt = (i >= 2 ? -1f : 1f) * k.downPose.y * v.downK;
+            if (still) tilt = 0;
+            v.pose.anchoredPosition = new Vector2(k.clipWidth * 0.5f, leanY - sink);
+            v.pose.localRotation = Quaternion.Euler(0, 0, leanR + tilt + Director.CardTilt(i));
+            v.pose.localScale = new Vector3(1f, br, 1f);
+
+            Color fc = Color.white;
+            if (h.Bench) fc = k.benchTint;
+            if (hush) fc = Color.Lerp(fc, k.hushTint, 0.8f);
+            fc = Color.Lerp(fc, k.downTint, v.downK);
+            float tint = Director.CardTint(i);
+            if (tint > 0) fc = Color.Lerp(fc, k.hurtTint, Mathf.Clamp01(tint) * 0.7f);
+            v.figure.color = fc;
+            v.flash.color = new Color(1, 1, 1, Director.CardFlash(i) * k.flashAlpha);
+
+            // health: number big, max small; a drop flashes the fill and reddens the number's edge
+            v.hpBar.Set(hpShown / h.Max); v.ghostBar.Set(sh.ghost[i] / h.Max);
+            if (v.lastHp >= 0 && hpShown < v.lastHp - 0.5) { v.hurtT = feel.hurtFlashTime; v.bigHit = v.lastHp - hpShown >= 0.2 * h.Max; v.hitAge = 0; }
+            v.lastHp = hpShown;
+            v.hitAge += Time.deltaTime;
+            float hf = feel.hurtFlashTime > 0 ? Mathf.Clamp01(v.hurtT / feel.hurtFlashTime) : 0f;
+            float share = h.Max > 0 ? (float)(hpShown / h.Max) : 0f;
+            Color hpc = share <= k.hpBreaks.y ? k.hpLow : share <= k.hpBreaks.x ? Color.Lerp(k.hpLow, k.hpMid, Mathf.InverseLerp(k.hpBreaks.y, k.hpBreaks.x, share) * 0.6f + 0.4f) : k.hpGood;
+            int cur = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)), max = Mathf.RoundToInt((float)h.Max);
+            float big = k.hpFontBig * (v.bigHit ? 1f + (feel.bigHitScale - 1f) * hf * 0.5f : 1f);
+            if (down && g.lab.revive)
+            {
+                v.hpBar.Set(h.Rev / Data.RevNeed); v.ghostBar.Set(0);
+                hpc = new Color(col.r, col.g, col.b, 0.75f);
+                v.hp.text = "<size=" + (k.hpFontBig * 0.7f).ToString("0", CultureInfo.InvariantCulture) + ">Rising " + Mathf.FloorToInt((float)h.Rev) + "/" + (int)Data.RevNeed + "</size>";
+            }
+            else v.hp.text = cur + "<size=" + (big * k.hpFontSmallShare).ToString("0", CultureInfo.InvariantCulture) + ">/" + max + "</size>";
+            v.hpFill.color = hpc; v.hp.fontSize = big;
+            float ff = 1f - Mathf.Clamp01(v.hitAge / Mathf.Max(0.01f, Tuning<HeroesGameHudTuning>.I.hpFlashTime * 1.5f));
+            v.hpFlash.color = new Color(1, 1, 1, ff * 0.9f);
+            v.hpGhost.color = Color.Lerp(gt.hpGhostFill, Tuning<HeroesGameHudTuning>.I.hpGhostDrain, Mathf.Clamp01(v.hitAge / 0.45f));
+            v.hpEdge.colour = Color.Lerp(gt.hpEdgeColour, gt.hpEdgeHurt, hf);
+            double shield = sh.shield[i];
+            v.shieldT.text = shield > 0 ? "+" + Mathf.CeilToInt((float)shield) : "";
+            float shW = shield > 0 && h.Max > 0 ? Mathf.Clamp01((float)(shield / h.Max)) * k.hpBar.z : 0f;
+            v.hpShield.rectTransform.sizeDelta = new Vector2(shW, 7); v.hpShield.enabled = shW > 0;
+
+            // charge: one segment per segCharge, an odd need leaves a last half segment; lit in the element colour, white and glowing when full
+            bool held = g.lab.tapfire && !down && !hush && h.Charge >= h.Need;
+            bool full = h.Queued || held;
+            bool ready = !down && !hush && (full || h.Charge >= h.Need);
+            Segments(v, h, full || h.Charge >= h.Need, col, k);
+
+            // strip text
+            v.name.text = First(h.Name);
+            var gemArt = BoardLook.Gem(h.C, 0);
+            v.gem.sprite = gemArt != null ? gemArt : HudShape(h.C); v.gem.color = gemArt != null ? Color.white : col;
+            // gem and name centred together over the strip
+            float nw = Mathf.Min(v.name.GetPreferredValues(v.name.text, 400, k.nameRow.y).x + 2, k.hpBar.z - k.gemSize - 6);
+            float gx = (k.hpBar.z - nw - k.gemSize - 6) * 0.5f;
+            v.gem.rectTransform.anchoredPosition = new Vector2(gx, v.gem.rectTransform.anchoredPosition.y);
+            var nr = v.name.rectTransform; nr.anchoredPosition = new Vector2(gx + k.gemSize + 6, nr.anchoredPosition.y); nr.sizeDelta = new Vector2(nw, nr.sizeDelta.y);
+            v.ability.text = h.Sp != null ? h.Sp.Name : "";
+            v.ability.color = Color.Lerp(col, Color.white, k.abilityWhiten);
+            v.stripGroup.alpha = down || h.Bench ? k.stripDownAlpha : 1f;
+
+            // glow behind the figure: the director's glow, a pulse while queued or held, the ready breathe
+            if (ready && !v.wasReady) v.readyAt = hudClock;
+            v.wasReady = ready;
+            float glowA = Director.CardGlowAmt(i) * gt.cardGlowAlpha;
+            if (ready) glowA = Mathf.Max(glowA, k.readyGlow.x + k.readyGlow.y * Mathf.Sin((hudClock - v.readyAt) * k.readyGlow.z));
+            v.glow.color = Heroes.VFX.Fx.Hdr(Color.Lerp(col, Color.white, 0.25f), glowA);
+            v.shieldGlow.color = Heroes.VFX.Fx.Hdr(k.shieldColour, shield > 0 ? k.shieldGlow * (0.85f + 0.15f * Mathf.Sin(hudClock * 3f)) : 0f);
+
+            // rings at the feet and bubbles over the head
+            bool canAim = !g.over && sh.bossDef == g.boss.D && (Director.Cine == null || !Director.Cine.Active);
+            string strike = canAim ? StrikeText(i) : null;
+            v.targetRing.gameObject.SetActive(strike != null);
+            if (strike != null) { var tc = k.targetColour; tc.a = 0.75f + 0.25f * Mathf.Sin(hudClock * 6f); v.targetRing.color = tc; }
+            v.ring.gameObject.SetActive(ready);
+            if (ready)
+            {
+                var rc = Color.Lerp(col, k.readyColour, 0.5f); rc.a = 0.7f + 0.3f * Mathf.Sin((hudClock - v.readyAt) * 5f); v.ring.color = rc;
+                float pop = still ? 1f : Heroes.VFX.Ease.OutBack(Mathf.Clamp01((hudClock - v.readyAt) / 0.35f));
+                v.ring.rectTransform.localScale = new Vector3(pop, pop, 1);
+            }
+            float by = k.headLine - body.y + 18f, step = k.bubble.x + 12f;
+            by = BubbleAt(v.down, down, "Down", by, step);
+            by = BubbleAt(v.bench, h.Bench && !down, "Benched", by, step);
+            by = BubbleAt(v.hush, hush, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, step);
+            by = BubbleAt(v.tap, ready, g.lab.tapfire ? "READY, TAP" : "Fires on your next match", by, step);
+            BubbleAt(v.strike, strike != null, strike, by, step);
+            if (ready && !still)
+            {
+                float pq = Mathf.Clamp01((hudClock - v.readyAt) / 0.3f), s = Mathf.LerpUnclamped(1.4f, 1f, Heroes.VFX.Ease.OutBack(pq));
+                v.tap.rt.localScale = new Vector3(s, s, 1);
+            }
+            else v.tap.rt.localScale = Vector3.one;
+            v.hpEdge.Sync();
+        }
+
+        float BubbleAt(Bubble b, bool on, string text, float y, float step)
+        {
+            b.Show(on);
+            if (!on) return y;
+            if (b.t.text != text) b.t.text = text;
+            float w = Mathf.Clamp(b.t.GetPreferredValues(text, 600, 60).x + 36, 90, 340);
+            b.rt.sizeDelta = new Vector2(w, b.rt.sizeDelta.y);
+            b.back.rectTransform.sizeDelta = new Vector2(w, b.back.rectTransform.sizeDelta.y);
+            b.t.rectTransform.sizeDelta = new Vector2(w, b.t.rectTransform.sizeDelta.y);
+            if (b.tail != null) b.tail.rectTransform.anchoredPosition = new Vector2(w * 0.5f, 2);
+            b.rt.anchoredPosition = new Vector2(0, y);
+            return y + step;
+        }
+
+        /// <summary>"Strike in 2" over the hero the boss aims at next, or null when this hero is not its single target.</summary>
+        string StrikeText(int i)
+        {
+            var b = g.boss; if (b == null || b.D == null) return null;
+            bool aimed = b.Kind == "strike" || b.Kind == "silence" || b.Kind == "slash" || (b.Kind == "mega" && b.D.Mega != null && b.D.Mega.Kind != "sweep" && !b.Broken);
+            if (!aimed || Rules.BossTarget(g) != i) return null;
+            string what = b.Kind == "mega" ? "Mega" : KindName(b.Kind);
+            int n = System.Math.Max(0, b.Timer);
+            if (g.rush > 0 && b.Kind != "mega") return what + " waits";
+            if (g.mode == "timed" && b.Kind != "mega") return what + " in " + System.Math.Max(0, (n - 1) * Data.TickS + Data.TickS - g.tickT).ToString("0.0", CultureInfo.InvariantCulture) + "s";
+            return n <= 0 ? what + " now" : n == 1 ? what + " next move" : what + " in " + n;
+        }
+
+        void Segments(HeroView v, Hero h, bool full, Color col, HeroStageTuning k)
+        {
+            float per = Mathf.Max(0.5f, k.segCharge), need = Mathf.Max(per, (float)h.Need);
+            int count = Mathf.Clamp(Mathf.CeilToInt(need / per - 0.001f), 1, v.segBack.Length);
+            if (count != v.segCount || !Mathf.Approximately(need, v.segNeed))
+            {
+                v.segCount = count; v.segNeed = need;
+                float gap = k.segRow.z, sw = k.hpBar.z;
+                // the last segment is narrower when it is worth less than a full one
+                float lastShare = Mathf.Clamp01((need - per * (count - 1)) / per);
+                float unit = (sw - gap * (count - 1)) / (count - 1 + lastShare);
+                float x = 0;
+                for (int s = 0; s < v.segBack.Length; s++)
+                {
+                    bool on = s < count; v.segBack[s].gameObject.SetActive(on);
+                    if (!on) continue;
+                    float w = s == count - 1 ? unit * lastShare : unit;
+                    var r = v.segBack[s].rectTransform; r.anchoredPosition = new Vector2(x, 0); r.sizeDelta = new Vector2(Mathf.Max(3, w), k.segRow.y);
+                    x += w + gap;
+                }
+            }
+            float ch = full ? need : Mathf.Clamp((float)h.Charge, 0, need);
+            Color lit = full ? Color.white : Color.Lerp(col, Color.white, 0.12f);
+            for (int s = 0; s < count; s++)
+            {
+                float a = s * per, b = Mathf.Min(need, a + per);
+                float q = Mathf.Clamp01((ch - a) / Mathf.Max(0.01f, b - a));
+                var fr = v.segFill[s].rectTransform; fr.anchorMax = new Vector2(q, 1);
+                v.segFill[s].enabled = q > 0;
+                v.segFill[s].color = full ? Color.Lerp(lit, col, 0.15f + 0.15f * Mathf.Sin(hudClock * 6f + s * 0.5f)) : lit;
+            }
+        }
+
+        // ------------------------------------------------------------------ ability bar and rush bar
+
+        /// <summary>The hero the ability bar shows: one the player just tapped, else a ready one, else the closest to ready.</summary>
+        int AbilitySlot()
+        {
+            if (abPick >= 0 && abPick < N && hudClock - abPickAt < 6f) return abPick;
+            for (int i = 0; i < N && i < g.team.Length; i++)
+            {
+                var h = g.team[i];
+                if (Director.shown.hp[i] > 0 && h.Hush <= 0 && !h.Bench && (h.Queued || h.Charge >= h.Need)) return i;
+            }
+            int best = -1; double bq = -1;
+            for (int i = 0; i < N && i < g.team.Length; i++)
+            {
+                var h = g.team[i]; if (Director.shown.hp[i] <= 0 || h.Bench) continue;
+                double q = h.Need > 0 ? h.Charge / h.Need : 0; if (q > bq) { bq = q; best = i; }
+            }
+            return best >= 0 ? best : (abPick >= 0 && abPick < N ? abPick : 0);
+        }
+
+        /// <summary>The ability's own text from the rules, with its numbers filled in.</summary>
+        static string AbilityText(Hero h) => h.Sp == null || h.Sp.Text == null ? "" : h.Sp.Text.Replace("#hit", Js.NumStr(h.Sp.Hit)).Replace("#pow", Js.NumStr(h.Sp.Pow));
+
+        void RefreshAbilityBar()
+        {
+            var k = Tuning<HeroStageTuning>.I;
+            int s = AbilitySlot();
+            bool on = s >= 0 && s < g.team.Length && !g.over;
+            abBar.gameObject.SetActive(on);
+            if (!on) return;
+            var h = g.team[s]; Color col = cols[h.C];
+            bool down = Director.shown.hp[s] <= 0, hush = h.Hush > 0 && !down;
+            bool held = g.lab.tapfire && !down && !hush && h.Charge >= h.Need;
+            bool ready = !down && !hush && (h.Queued || h.Charge >= h.Need);
+            string first = First(h.Name), who;
+            if (down) who = first + " is down";
+            else if (h.Bench) who = first + ", benched";
+            else if (hush) who = first + ", silenced " + h.Hush + (h.Hush > 1 ? " moves" : " move");
+            else if (held) who = first + ", ready";
+            else if (ready) who = first + ", fires on your next match";
+            else { int left = Mathf.CeilToInt((float)(h.Need - h.Charge)); who = first + ", " + left + " charge to go"; }
+            string nameCol = HexOf(Color.Lerp(col, Color.white, 0.35f));
+            abTitle.text = "<color=" + nameCol + "><b>" + (h.Sp != null ? h.Sp.Name : "") + "</b></color>  <size=" + k.abilityWhoFont.ToString("0", CultureInfo.InvariantCulture) + "><color=#aeb9d2>" + who + "</color></size>";
+            abText.text = AbilityText(h);
+            var art = HeroArtLibrary.HeroArt(h.Name);
+            abBust.sprite = art != null ? art.bust : null; abBust.enabled = abBust.sprite != null;
+            abBust.color = down ? new Color(0.45f, 0.45f, 0.5f) : Color.white;
+            abBustRim.color = Color.Lerp(col, Color.white, ready ? 0.35f : 0f);
+            if (abRim != null) abRim.color = ready ? k.panelRimReady : k.panelRim;
+            else
+            {
+                var back = abBar.Find("Back").GetComponent<Image>();
+                var want = ready && UiArt.PanelReady != null ? UiArt.PanelReady : UiArt.Panel;
+                if (want != null && back.sprite != want) back.sprite = want;
+            }
+            abFire.gameObject.SetActive(held);
+            if (held)
+            {
+                float p = ReducedMotion ? 1f : 1f + 0.04f * Mathf.Sin(hudClock * 6f);
+                abFire.localScale = new Vector3(p, p, 1);
+            }
+        }
+
+        /// <summary>The bar over the ability bar: the Rush countdown while a Rush runs, else the boss clock or the short notes.</summary>
+        void RefreshRushBar()
+        {
+            var k = Tuning<HeroStageTuning>.I;
+            bool rush = g.rush > 0, timed = g.mode == "timed" && !g.over;
+            if (rush) rushMax = System.Math.Max(rushMax, g.rush); else rushMax = 0;
+            string note = "";
+            if (!rush && !timed)
+            {
+                if (g.stash.HasValue) note = "<color=" + Data.Cols[g.stash.Value].Col + ">Stash held: tap a gem to place it</color>";
+                else if (g.ban != null) note = "<color=" + Data.Cols[g.ban.C].Col + ">No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps") + "</color>";
+                else if (g.lab.swapplaces && !g.over) note = g.spUsed ? "<color=#7b8499>Swap places used</color>" : "<color=#8ee6a4>Swap places ready: drag a hero onto another</color>";
+            }
+            bool on = (rush || timed || note.Length > 0) && !g.over;
+            rushBar.gameObject.SetActive(on);
+            if (!on) return;
+            bool ring = rush || timed;
+            rushRing.gameObject.SetActive(ring); rushRingBack.gameObject.SetActive(ring); rushNum.gameObject.SetActive(ring);
+            rushTitle.gameObject.SetActive(ring); rushSub.gameObject.SetActive(ring); rushNote.gameObject.SetActive(!ring);
+            if (rushRim != null) rushRim.color = ring ? k.rushRim : new Color(k.rushRim.r, k.rushRim.g, k.rushRim.b, 0.4f);
+            if (!ring) { rushNote.text = note; return; }
+            if (rush)
+            {
+                var c = k.rushFill;
+                rushRing.fillAmount = rushMax > 0 ? (float)(g.rush / rushMax) : 1f; rushRing.color = c;
+                rushNum.text = g.rush.ToString("0.0", CultureInfo.InvariantCulture);
+                rushTitle.color = c;
+                rushTitle.text = g.frozen ? "RUSH: boss frozen" : "RUSH: free swaps";
+                rushSub.text = "Free swaps until the ring runs out" + (g.forge ? ", hits +50%" : "") + ". Pauses while gems fall";
+            }
+            else
+            {
+                var c = Tuning<HeroesGameHudTuning>.I.clockFill;
+                rushRing.fillAmount = Mathf.Clamp01((float)(g.tickT / Data.TickS)); rushRing.color = c;
+                rushNum.text = System.Math.Max(0, Data.TickS - g.tickT).ToString("0.0", CultureInfo.InvariantCulture);
+                rushTitle.color = Tuning<HeroesGameHudTuning>.I.clockText; rushTitle.text = "Boss clock";
+                rushSub.text = "The boss acts when the ring fills";
+            }
+        }
+    }
+}

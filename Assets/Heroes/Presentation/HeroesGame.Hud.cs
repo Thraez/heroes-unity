@@ -19,10 +19,10 @@ namespace Heroes.Presentation
         public bool InputHeld => GateHeld;
 
         // Parts of the screen the tutorial points at (through IFightHost.PartRect).
-        /// <summary>The next-attack line: its dark pill while it shows, else the full line box.</summary>
-        public RectTransform BossLinePart => hLinePill != null && hLinePill.gameObject.activeSelf ? hLinePill : bossLine != null ? bossLine.rectTransform : null;
-        /// <summary>The break meter under the health bar (hidden when Break meter is off).</summary>
-        public RectTransform BreakBarPart => hBrk != null ? hBrk.fill.parent as RectTransform : null;
+        /// <summary>The next-attack line: the intent box (or the Rush box while a Rush runs).</summary>
+        public RectTransform BossLinePart => PlateIntentPart != null ? PlateIntentPart : bossLine != null ? bossLine.rectTransform : null;
+        /// <summary>The daze meter under the health bar (hidden when Break meter is off).</summary>
+        public RectTransform BreakBarPart => PlateDazePart;
         /// <summary>A board cell's square (it does not move with the gem tweens).</summary>
         public RectTransform CellPart(int j) => j >= 0 && j < cells.Length && cells[j] != null ? cells[j].border.rectTransform : null;
         /// <summary>The board square that clips the gems.</summary>
@@ -56,87 +56,18 @@ namespace Heroes.Presentation
             public Image spikeBadge; public TextMeshProUGUI spikeN, shellN, iceN;
         }
 
-        sealed class HeroHud
-        {
-            public Image strip, chFill, hpFill, badgeShape;
-            public GameObject cross, lockG, tapG;
-            public HFrame shieldF, tapF;
-            public TextMeshProUGUI lockT, tapT;
-            public Image[] rar = new Image[4];
-            public CanvasGroup marks;
-            // part 9 feel: match pulse ring, ready rim, charge shine, the lagging bar fill
-            public Image ring, rim, shine, ghostFill;
-            // READY: its own label centred on the card over the charge bar, with dark copies behind it as a pixel-true outline
-            public RectTransform ready; public TextMeshProUGUI readyT; public TextMeshProUGUI[] readyLine;
-            public float pulseAt = -1, pulseAmp, ringAlpha; public bool flare;
-            public float readyAt = -1; public bool wasReady;
-            public float hitAge = 99f;
-        }
-
         /// <summary>Seconds of fight shown so far (stops while paused). Drives the card pulses and the boss bar shake.</summary>
         float hudClock;
 
-        // A rounded hollow frame, 9-sliced, so one sprite draws a ring of any size around a card.
-        static Sprite ringSprite;
-        const int RingTexThick = 8;
-        static Sprite RingSprite()
-        {
-            if (ringSprite != null) return ringSprite;
-            const int S = 64; const float R = 22f;
-            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "HudRing", hideFlags = HideFlags.DontSave };
-            var px = new Color32[S * S];
-            for (int y = 0; y < S; y++)
-                for (int x = 0; x < S; x++)
-                {
-                    float fx = x + 0.5f, fy = y + 0.5f;
-                    float cx = Mathf.Clamp(fx, R, S - R), cy = Mathf.Clamp(fy, R, S - R);
-                    float d = R - Mathf.Sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy));   // distance inside the rounded edge
-                    float a = Mathf.Clamp01(d + 0.5f) * Mathf.Clamp01(RingTexThick - d + 0.5f);
-                    px[y * S + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255));
-                }
-            tex.SetPixels32(px); tex.Apply(false, true);
-            ringSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(R + 2, R + 2, R + 2, R + 2));
-            ringSprite.hideFlags = HideFlags.DontSave;
-            return ringSprite;
-        }
-
-        static Image HRing(Transform card, string name, float thick)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            var rt = (RectTransform)go.transform; rt.SetParent(card, false);
-            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.pivot = new Vector2(0.5f, 0.5f); rt.offsetMin = rt.offsetMax = Vector2.zero;
-            var im = go.GetComponent<Image>(); im.sprite = RingSprite(); im.type = Image.Type.Sliced; im.raycastTarget = false;
-            im.pixelsPerUnitMultiplier = RingTexThick / Mathf.Max(1f, thick);
-            go.SetActive(false);
-            return im;
-        }
-
-        static void HGrow(Image im, float by) { var rt = im.rectTransform; rt.offsetMin = new Vector2(-by, -by); rt.offsetMax = new Vector2(by, by); }
-
         bool ReducedMotion => fxFeel != null && fxFeel.reducedMotion;
 
-        /// <summary>Starts the card pulse for a match of n gems on slot, after the match pulse delay. A stronger pulse that is still playing is kept (heroes.html fxC_pulse).</summary>
-        public void PulseCard(int slot, int n)
-        {
-            if (slot < 0 || slot >= N || heroHud[slot] == null) return;
-            var k = Tuning<HeroesGameHudTuning>.I; var hh = heroHud[slot];
-            float amp = n >= 5 ? k.matchPulseAmp.z : n == 4 ? k.matchPulseAmp.y : k.matchPulseAmp.x;
-            if (slot > 0 && slot < N - 1) amp = Mathf.Min(amp, k.matchPulseMidMax);   // middle cards have neighbours on both sides
-            if (hh.pulseAt >= 0 && hudClock - hh.pulseAt < k.matchPulseTime && hh.pulseAmp > amp) return;
-            hh.pulseAt = hudClock + k.matchPulseDelay; hh.pulseAmp = amp;
-            hh.ringAlpha = n >= 5 ? k.matchRingAlpha.z : n == 4 ? k.matchRingAlpha.y : k.matchRingAlpha.x;
-            hh.flare = n >= k.matchFlareMin;
-        }
-
         readonly CellHud[] cellHud = new CellHud[25];
-        readonly HeroHud[] heroHud = new HeroHud[N];
         readonly bool[] colLive = new bool[5];
         bool lockDim;
         string hudSay; float hudSayT;
 
-        // boss panel parts
-        Bar hBrk; Image hBrkFill; RectTransform hBoost, hPill; Image hPillShape;
-        TextMeshProUGUI hCaption, hTagL, hTagR, hTagB;
+        // boss panel parts (the plate itself is in BossPlate.cs)
+        RectTransform hBoost;
         // cast note under the boss (heroes.html 1651-1664)
         RectTransform hLinePill, hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife;
         // strip row
@@ -252,7 +183,7 @@ namespace Heroes.Presentation
                     }
                 case "megabreak": s = "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = "The mega fizzles"; t = 1.1f; break;
-                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Break! The boss skips its attack"; t = 1.5f; break;
+                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Dazed! The boss skips its attack"; t = 1.5f; break;
                 case "drainall": s = "Every bar drained"; t = 1.0f; break;
                 case "hush": s = FirstOf(e.Int("slot")) + " is silenced"; t = 1.1f; break;
                 case "revive": s = FirstOf(e.Int("slot")) + " is back up"; t = 1.1f; break;
@@ -324,30 +255,19 @@ namespace Heroes.Presentation
         void HudBuildBoss()
         {
             var k = Tuning<HeroesGameHudTuning>.I;
-            // break meter under the health bar
-            hBrk = MakeBar(play, "BossBreak", k.breakBarPos.x, k.breakBarPos.y, BossBarW, k.breakBarHeight, k.breakBack, k.breakFill);
-            hBrkFill = hBrk.fill.GetComponent<Image>(); hBrk.fill.parent.gameObject.SetActive(false);
-            // boost tick at 50% of the bar
-            hBoost = HBox(play, "BossBoostTick", 60 + BossBarW * (float)Data.BoostAt[0] - k.boostTickWidth * 0.5f, k.boostTickY, k.boostTickWidth, k.boostTickHeight, k.boostTickColour); hBoost.gameObject.SetActive(false);
-            // caption pill with the element shape, tags to either side
-            hPill = HBox(play, "BossPill", k.pillX, k.tagsYWithBreak, k.pillSize.x, k.pillSize.y, k.pillColour);
-            hPillShape = HBox(hPill, "Shape", k.pillShapePos.x, k.pillShapePos.y, k.pillShapeSize, k.pillShapeSize, Color.white).GetComponent<Image>(); hPillShape.gameObject.SetActive(false);
-            hCaption = MakeText(hPill, "Caption", 0, 0, k.pillSize.x, k.pillSize.y, k.captionFont, TextAlignmentOptions.Center, k.captionColour);
-            hTagL = MakeText(play, "BossTagL", k.tagLeftX, k.tagsYWithBreak, k.tagSize.x, k.tagSize.y, k.tagFont, TextAlignmentOptions.Left, Color.white); hTagL.fontStyle = FontStyles.Bold;
-            hTagR = MakeText(play, "BossTagR", k.tagRightX, k.tagsYWithBreak, k.tagSize.x, k.tagSize.y, k.tagFont, TextAlignmentOptions.Right, Color.white); hTagR.fontStyle = FontStyles.Bold;
-            // second tag row for the effects that last on the team: gem ban and forge
-            hTagB = MakeText(play, "BossTagB", k.tagRowPos.x, k.tagRowPos.y, k.tagRowSize.x, k.tagRowSize.y, k.tagFont, TextAlignmentOptions.Center, Color.white); hTagB.fontStyle = FontStyles.Bold;
-            hTagB.outlineWidth = k.tagRowOutline; hTagB.outlineColor = new Color32(0, 0, 0, 255);
+            // the stage line, health bar, daze meter, status tags, trait and intent boxes are the boss plate (BossPlate.cs),
+            // built at the end of this method; the boost tick sits on its bar
             // the cast note: a dark pill with one line, low in the boss panel above the next-attack line
             hNoteBox = HBox(play, "CastNote", k.notePos.x, k.notePos.y, k.noteSize.x, k.noteSize.y, k.noteColour);
             hNoteText = MakeText(hNoteBox, "T", 0, 0, k.noteSize.x, k.noteSize.y, k.noteFont, TextAlignmentOptions.Center, Color.white); hNoteText.fontStyle = FontStyles.Bold;
             hNoteText.enableAutoSizing = true; hNoteText.fontSizeMin = k.noteFontMin; hNoteText.fontSizeMax = k.noteFont;
             hNoteBox.gameObject.SetActive(false);
-            // the next-attack line, one row at the foot of the boss panel
-            // a dark pill behind it so the text reads over the painted boss art (like the cast note)
-            hLinePill = HBox(play, "BossLinePill", k.linePos.x, k.linePos.y, k.lineSize.x, k.lineSize.y, k.linePillColour); hLinePill.gameObject.SetActive(false);
+            // the next-attack line; PlateBuild moves it into the intent box, which is its pill now
             bossLine = MakeText(play, "BossLine", k.linePos.x, k.linePos.y, k.lineSize.x, k.lineSize.y, k.lineFont, TextAlignmentOptions.Center, k.lineColour);
             bossLine.fontStyle = FontStyles.Bold; bossLine.enableAutoSizing = true; bossLine.fontSizeMin = k.lineFontMin; bossLine.fontSizeMax = k.lineFont;
+            PlateBuild();
+            var pk = Tuning<BossPlateTuning>.I;
+            hBoost = HBox(plBar, "BossBoostTick", pk.barSize.x * (float)Data.BoostAt[0] - k.boostTickWidth * 0.5f, -4, k.boostTickWidth, pk.barSize.y + 8, k.boostTickColour); hBoost.gameObject.SetActive(false);
 
             // strip row between boss and board (y 1608 to 1648)
             hStripBar = MakeBar(play, "StripBar", k.stripBarPos.x, k.stripBarPos.y, k.stripBarSize.x, k.stripBarSize.y, k.stripBack, k.stripFill);
@@ -371,11 +291,14 @@ namespace Heroes.Presentation
             var k = Tuning<HeroesGameHudTuning>.I;
             hRushF = new HFrame(play, "RushBorder", BoardX - k.rushFrameGrow, BoardTop - 1000 - k.rushFrameGrow, k.rushFrameSize, k.rushFrameSize, k.rushFrameThick, k.stripFill); hRushF.Show(false);
             // next-gem preview row above the board, just over the strip row (the boss line moved up to make room)
-            hPrevRoot = HNode(play, "Preview", 0, k.previewY, W, k.previewHeight); hPrevRoot.gameObject.SetActive(false);
+            var sk = Tuning<HeroStageTuning>.I;
+            hPrevRoot = HNode(play, "Preview", 0, sk.previewRow.x, W, sk.previewRow.y); hPrevRoot.gameObject.SetActive(false);
+            // layout B: the cast note sits just over the heads (HudBuildBoss made it, this only moves it)
+            if (hNoteBox != null) { hNoteBox.anchoredPosition = new Vector2(sk.noteRect.x, sk.noteRect.y); hNoteBox.sizeDelta = new Vector2(sk.noteRect.z, sk.noteRect.w); hNoteText.rectTransform.sizeDelta = hNoteBox.sizeDelta; }
             for (int c = 0; c < N; c++)
             {
                 float x = BoardX + c * CellPitch + k.previewTileX;
-                hPrevBg[c] = HBox(hPrevRoot, "Tile" + c, x, 0, k.previewTileWidth, k.previewHeight, Color.white).GetComponent<Image>();
+                hPrevBg[c] = HBox(hPrevRoot, "Tile" + c, x, 0, k.previewTileWidth, sk.previewRow.y, Color.white).GetComponent<Image>();
                 hPrevShape[c] = HBox(hPrevRoot, "Shape" + c, x + k.previewShapePos.x, k.previewShapePos.y, k.previewShapeSize, k.previewShapeSize, Color.white).GetComponent<Image>();
             }
         }
@@ -450,56 +373,6 @@ namespace Heroes.Presentation
             v.flash.rectTransform.SetAsLastSibling();
         }
 
-        void HudBuildHero(int i, RectTransform card, HeroView v)
-        {
-            var k = Tuning<HeroesGameHudTuning>.I;
-            var hh = new HeroHud(); heroHud[i] = hh;
-            // rarity gems and colour-shape badge, top of the portrait square
-            var marks = HNode(card, "Marks", 0, 0, 192, 470); hh.marks = marks.gameObject.AddComponent<CanvasGroup>(); hh.marks.blocksRaycasts = false;
-            for (int r = 0; r < 4; r++)
-            {
-                var d = HBox(marks, "Rar" + r, k.markFirst.x + r * k.markStep, k.markFirst.y - 8, k.markDotSize, k.markDotSize, Color.white); d.pivot = new Vector2(0.5f, 0.5f); d.anchoredPosition = new Vector2(k.markFirst.x + r * k.markStep, k.markFirst.y); d.localRotation = Quaternion.Euler(0, 0, 45);
-                hh.rar[r] = d.GetComponent<Image>();
-            }
-            HDot(marks, "Badge", k.badgePos.x, k.badgePos.y, k.badgeSize, k.badgeSize, k.badgeColour);
-            hh.badgeShape = HDot(marks, "BadgeShape", k.badgePos.x, k.badgePos.y, k.badgeShapeSize, k.badgeShapeSize, Color.white);
-            // red cross when down
-            hh.cross = HNode(card, "Cross", 0, 0, 192, 470).gameObject;
-            HBar(hh.cross.transform, "A", 96, 186, k.crossLength, k.crossThick, 45, k.crossColour); HBar(hh.cross.transform, "B", 96, 186, k.crossLength, k.crossThick, -45, k.crossColour);
-            // silenced: dark veil, padlock, moves left
-            hh.lockG = HNode(card, "Silenced", 0, 0, 192, 470).gameObject;
-            HBox(hh.lockG.transform, "Veil", 0, 90, 192, 192, k.hushVeil);
-            new HFrame(hh.lockG.transform, "Shackle", 80, 206, 32, 30, 6, k.hushColour);
-            HBox(hh.lockG.transform, "Body", 68, 164, 56, 46, k.hushColour);
-            HDot(hh.lockG.transform, "Hole", 96, 187, 9, 9, k.hushHole);
-            hh.lockT = MakeText(hh.lockG.transform, "T", 0, 100, 192, 60, k.hushFont, TextAlignmentOptions.Center, k.hushColour); hh.lockT.fontStyle = FontStyles.Bold;
-            hh.lockT.textWrappingMode = TextWrappingModes.Normal;
-            // outlines: shield (pale blue) and tap-fire ring (gold)
-            hh.shieldF = new HFrame(card, "ShieldOutline", -3, -3, 198, 476, k.shieldThick, k.shieldColour); hh.shieldF.Show(false);
-            hh.tapF = new HFrame(card, "TapRing", -8, -8, 208, 486, k.tapRingThick, k.tapColour); hh.tapF.Show(false);
-            hh.tapG = HNode(card, "Tap", 0, 0, 192, 470).gameObject;
-            hh.tapT = MakeText(hh.tapG.transform, "T", 0, 94, 192, 40, k.tapFont, TextAlignmentOptions.Center, k.tapColour); hh.tapT.text = "TAP"; hh.tapT.fontStyle = FontStyles.Bold;
-            hh.cross.SetActive(false); hh.lockG.SetActive(false); hh.tapG.SetActive(false);
-            hh.chFill = v.chBar.fill.GetComponent<Image>(); hh.hpFill = v.hpBar.fill.GetComponent<Image>();
-            hh.ghostFill = v.ghostBar.fill.GetComponent<Image>();
-            // part 9: the match ring and the ready rim sit just outside the card; the shine runs inside the charge bar
-            hh.rim = HRing(card, "ReadyRim", k.readyRimThick);
-            hh.ring = HRing(card, "MatchRing", k.matchRingThick);
-            var sh = HBox(v.chBar.fill.parent, "Shine", 0, 0, k.chargeShineWidth, 30, Color.white);
-            hh.shine = sh.GetComponent<Image>(); hh.shine.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); sh.gameObject.SetActive(false);
-            // READY sits centred on the card (x 96) over the charge bar (y 280 to 310), above the bar text, and pops from that centre
-            hh.ready = HNode(card, "Ready", 0, 0, 192, 60); hh.ready.pivot = new Vector2(0.5f, 0.5f); hh.ready.anchoredPosition = new Vector2(96, 295);
-            var offs = new[] { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(0, -1), new Vector2(0, 1), new Vector2(-0.7071f, -0.7071f), new Vector2(0.7071f, -0.7071f), new Vector2(-0.7071f, 0.7071f), new Vector2(0.7071f, 0.7071f) };
-            hh.readyLine = new TextMeshProUGUI[offs.Length];
-            for (int o = 0; o < offs.Length; o++)
-            {
-                var lt = MakeText(hh.ready, "Line" + o, 0, 0, 192, 60, k.readyFont, TextAlignmentOptions.Center, k.readyOutlineColour);
-                lt.rectTransform.anchoredPosition = offs[o] * k.readyOutline; lt.text = "READY"; lt.fontStyle = FontStyles.Bold; hh.readyLine[o] = lt;
-            }
-            hh.readyT = MakeText(hh.ready, "T", 0, 0, 192, 60, k.readyFont, TextAlignmentOptions.Center, Color.white); hh.readyT.text = "READY"; hh.readyT.fontStyle = FontStyles.Bold;
-            hh.ready.gameObject.SetActive(false);
-        }
-
         // ------------------------------------------------------------------ per frame
 
         /// <summary>Start of Refresh: the per-frame facts the cells share.</summary>
@@ -509,72 +382,37 @@ namespace Heroes.Presentation
             lockDim = !Rules.CanSwap(g) || InputHeld;
         }
 
-        /// <summary>The boss panel: boost tick, break meter, caption, tags and the next-attack line.</summary>
+        /// <summary>The boss panel: the plate (BossPlate.cs), the boost tick, and the next-attack line in the intent box.</summary>
         void HudBoss(bool same, Shown sh)
         {
-            var k = Tuning<HeroesGameHudTuning>.I;
+            var k = Tuning<HeroesGameHudTuning>.I; var pk = Tuning<BossPlateTuning>.I;
             var b = g.boss; var D = sh.bossDef ?? b.D; var lab = g.lab;
+            PlateRefresh(same, sh, D);
             hBoost.gameObject.SetActive(lab.boosts);
-            bool brk = lab.@break;
-            hBrk.fill.parent.gameObject.SetActive(brk);
-            if (brk)
+
+            // next-attack line, inside the intent box; while dazed it says so, and a Rush shows the Rush box instead
+            var cine = Director != null ? Director.Cine : null;
+            bool lineOn = same && !g.over && !(cine != null && cine.Active);
+            bool soon = false;
+            if (!lineOn || g.rush > 0) bossLine.text = "";
+            else if (lab.@break && g.vuln > 0)
             {
-                hBrk.Set(g.vuln > 0 ? 1 : (b.BrkMax > 0 ? b.Brk / b.BrkMax : 0));
-                hBrkFill.color = g.vuln > 0 ? k.breakFillOpen : k.breakFill;
-            }
-            float sy = brk ? k.tagsYWithBreak : k.tagsYNoBreak;
-            hPill.anchoredPosition = new Vector2(k.pillX, sy); hTagL.rectTransform.anchoredPosition = new Vector2(k.tagLeftX, sy); hTagR.rectTransform.anchoredPosition = new Vector2(k.tagRightX, sy);
-            string sub = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + Data.Run;
-            if (lab.elements)
-            {
-                var cd = Data.Cols[D.El];
-                hPillShape.gameObject.SetActive(true); hPillShape.sprite = HudShape(D.El); hPillShape.color = HHex(cd.Col);
-                hCaption.rectTransform.anchoredPosition = new Vector2(k.captionShiftX, 0);
-                hCaption.text = "<color=" + cd.Col + ">" + cd.Name + "</color> <color=#c9b8e6>· " + sub + "</color>";
+                int n = DazedMoves();
+                bossLine.text = "Dazed " + n + (n == 1 ? " move" : " moves") + ": hits x" + Num(Data.BrkVuln) + ", skips its next attack";
+                bossLine.color = pk.dazedTagText;
             }
             else
             {
-                hPillShape.gameObject.SetActive(false); hCaption.rectTransform.anchoredPosition = Vector2.zero;
-                hCaption.text = sub;
+                bossLine.text = BossLineText(b, D, out soon);
+                string flying = BossStage.InFlight;   // the attack whose beat is showing replaces the next plan (heroes.html fxBossLine)
+                if (flying != null) { bossLine.text = flying; soon = true; }
+                bossLine.color = soon ? k.lineSoonColour : b.Kind == "mega" ? k.lineMegaColour : pk.boxBody;
             }
-            // status tags: first at the left, the rest at the right
-            string l = "", r = ""; int n = 0;
-            if (g.vuln > 0) Tag(ref l, ref r, ref n, "Open +50%", "#ffe27a");
-            if (g.hex > 0) Tag(ref l, ref r, ref n, "Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), Data.Cols[4].Col);
-            if (g.burns.Count > 0) Tag(ref l, ref r, ref n, "Burning", Data.Cols[0].Col);
-            hTagL.text = l; hTagR.text = r;
-            // team effects that last as long as the rules keep them: ban while g.ban is set, forge while the forge rush runs
-            string bt = "";
-            if (g.ban != null) bt = "<color=" + Data.Cols[g.ban.C].Col + ">No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps") + "</color>";
-            if (g.forge && g.rush > 0) bt += (bt.Length > 0 ? "   " : "") + "<color=" + Data.Cols[3].Col + ">Forge +50%</color>";
-            hTagB.text = bt;
-            hPill.gameObject.SetActive(true);
-
-            // next-attack line
-            var cine = Director != null ? Director.Cine : null;
-            if (!same || g.over || (cine != null && cine.Active)) { bossLine.text = ""; hLinePill.gameObject.SetActive(false); return; }
-            bossLine.text = BossLineText(b, D, out bool soon);
-            string flying = BossStage.InFlight;   // the attack whose beat is showing replaces the next plan (heroes.html fxBossLine)
-            if (flying != null) { bossLine.text = flying; soon = true; }
-            bossLine.color = soon ? k.lineSoonColour : b.Kind == "mega" ? k.lineMegaColour : k.lineColour;
-            bossLine.fontSizeMax = soon ? k.lineFontSoon : k.lineFont;
-            bool has = !string.IsNullOrEmpty(bossLine.text);
-            hLinePill.gameObject.SetActive(has);
-            if (has)
-            {
-                float pw = Mathf.Min(k.linePillMaxWidth, bossLine.GetPreferredValues(bossLine.text, 2000f, k.lineSize.y).x + k.linePillPad);
-                hLinePill.sizeDelta = new Vector2(pw, k.lineSize.y); hLinePill.anchoredPosition = new Vector2((W - pw) / 2f, k.linePos.y);
-            }
+            PlateIntent(lineOn && !string.IsNullOrEmpty(bossLine.text), soon, b, D);
         }
 
-        static void Tag(ref string l, ref string r, ref int n, string text, string hex)
-        {
-            string s = "<color=" + hex + ">" + text + "</color>";
-            if (n == 0) l = s; else r = r.Length > 0 ? r + "  " + s : s;
-            n++;
-        }
-
-        string BossLineText(BossState b, BossDef D, out bool soon)
+        /// <summary>The next-attack sentence. ignoreRush words it as if no Rush ran (the Rush box's "Then:" line).</summary>
+        string BossLineText(BossState b, BossDef D, out bool soon, bool ignoreRush = false)
         {
             var M = D.Mega; int tg = Rules.BossTarget(g);
             string nm = tg >= 0 && tg < N ? FirstOf(tg) : "a hero";
@@ -588,7 +426,7 @@ namespace Heroes.Presentation
                 case "silence": who = "Silence on " + nm; break;
                 case "slash": who = "Slash on " + nm + " and its column"; break;
                 case "drain": who = "Drain on every bar"; break;
-                case "piece": who = "Places " + (b.Pk == "spike" ? "a spike (3 moves)" : b.Pk == "shell" ? "a shell" : b.Pk == "eye" ? "an eye (faster mega)" : "a lock"); break;
+                case "piece": who = "Places " + (b.Pk == "spike" ? "a spike (" + Data.PieceFuse + " moves)" : b.Pk == "shell" ? "a shell" : b.Pk == "eye" ? "an eye (faster mega)" : "a lock"); break;
                 case "mega":
                     {
                         int need = (int)System.Math.Ceiling(System.Math.Max(0, b.MegaNeed - b.Mdmg));
@@ -598,7 +436,7 @@ namespace Heroes.Presentation
                 default: who = KindName(b.Kind); break;
             }
             int n = System.Math.Max(0, b.Timer); soon = n <= 1;
-            bool rush = g.rush > 0, megaMoves = b.Kind == "mega" && !rush && g.mode != "timed";
+            bool rush = g.rush > 0 && !ignoreRush, megaMoves = b.Kind == "mega" && !rush && g.mode != "timed";
             string when;
             if (megaMoves) when = n <= 0 ? " now" : n == 1 ? " after this move" : " in " + n + " moves";
             else if (rush) when = g.frozen ? ": frozen" : ": waits for the rush";
@@ -609,33 +447,16 @@ namespace Heroes.Presentation
             return who + when;
         }
 
-        /// <summary>The strip row, rush border, preview row and the message line.</summary>
+        /// <summary>The rush and ability bars, rush border, preview row, cast note and the message line.</summary>
         void HudRefresh()
         {
             var ht = Tuning<HeroesGameHudTuning>.I;
             bool rush = g.rush > 0, timed = g.mode == "timed", over = g.over;
-            // rush bar / boss clock
-            bool bar = rush || (timed && !over);
-            hStripBarRoot.SetActive(bar);
-            if (rush)
-            {
-                var c = g.frozen ? ht.rushFrozenColour : ht.stripFill;
-                hStripBar.Set(g.rush / 6.0); hStripFill.color = c; hStripBack.color = ht.stripBack;
-                hStripText.color = c;
-                hStripText.text = "Rush " + g.rush.ToString("0.0", CultureInfo.InvariantCulture) + "s: free swaps" + (g.frozen ? ", boss frozen" : ", hit every second");
-            }
-            else if (timed && !over)
-            {
-                hStripBar.Set(g.tickT / Data.TickS); hStripFill.color = ht.clockFill; hStripBack.color = ht.stripBack;
-                hStripText.color = ht.clockText; hStripText.text = "boss clock";
-            }
-            else hStripText.text = "";
-            if (g.lab.swapplaces && !over && !rush && !timed) { hSwapText.text = g.spUsed ? "Swap places used" : "Swap places ready"; hSwapText.color = g.spUsed ? ht.swapUsedColour : ht.swapReadyColour; }
-            else hSwapText.text = "";
-            if (g.stash.HasValue) { hStashText.text = "Stash held: tap a gem to place it"; hStashText.color = HHex(Data.Cols[g.stash.Value].Col); }
-            else hStashText.text = "";
-            if (g.ban != null) { hBanText.text = "No " + Data.Cols[g.ban.C].Name + ": " + g.ban.Left + " swaps"; hBanText.color = HHex(Data.Cols[g.ban.C].Col); }
-            else hBanText.text = "";
+            // layout B: the Rush countdown, boss clock and short notes live in the bar over the ability bar (HeroStage.cs);
+            // the old strip row between boss and board stays hidden
+            hStripBarRoot.SetActive(false); hStripText.text = ""; hSwapText.text = ""; hStashText.text = ""; hBanText.text = "";
+            RefreshRushBar();
+            RefreshAbilityBar();
 
             // rush border
             hRushF.Show(rush);
@@ -687,151 +508,5 @@ namespace Heroes.Presentation
             else if (pk == "shell") ch.shellN.text = p.N == 1 ? "x1" : "x2";
         }
 
-        // Idle motion and accent from the hero's Inspector asset (HeroAsset bob, breathe, accent). Still when down or
-        // with reduced motion on; the portrait's rest position is read once from the card layout.
-        readonly Vector2[] portraitRest = new Vector2[N]; readonly bool[] portraitRestSet = new bool[N];
-        void HudIdle(int i, Hero h, HeroView v, bool down)
-        {
-            var k = Tuning<HeroesGameHudTuning>.I;
-            var ha = HeroesCatalog.I != null ? HeroesCatalog.I.Hero(h.Name) : null;
-            if (v.ability != null) v.ability.color = ha != null ? Color.Lerp(k.abilityTint, ha.accent, k.abilityAccentMix) : k.abilityTint;
-            if (v.portrait == null) return;
-            var rt = v.portrait.rectTransform;
-            if (!portraitRestSet[i]) { portraitRest[i] = rt.anchoredPosition; portraitRestSet[i] = true; }
-            bool still = down || ha == null || (fxFeel != null && fxFeel.reducedMotion);
-            float t = Time.time * (ha != null ? ha.bobSpeed : 0f) * 2f * Mathf.PI + i * 1.3f;
-            float bob = still ? 0f : ha.bobAmplitude * Mathf.Sin(t);
-            float br = still ? 1f : 1f + ha.breatheScale * Mathf.Sin(t * 0.5f);
-            rt.anchoredPosition = portraitRest[i] + new Vector2(0, bob);
-            rt.localScale = new Vector3(br, br, 1);
-        }
-
-        void HudHero(int i, Hero h, HeroView v, bool down, bool hush, Shown sh)
-        {
-            var hh = heroHud[i]; if (hh == null) return;
-            var k = Tuning<HeroesGameHudTuning>.I;
-            Color col = cols[h.C];
-            hh.strip.color = col;
-            // rarity gems and colour-shape badge, dimmed when down
-            hh.marks.alpha = down ? k.marksDownAlpha : 1f;
-            var rc = HHex(Data.Rar[Mathf.Clamp(h.R, 0, 3)].Col);
-            for (int r = 0; r < 4; r++) { hh.rar[r].gameObject.SetActive(r <= h.R); hh.rar[r].color = rc; }
-            hh.badgeShape.sprite = HudShape(h.C); hh.badgeShape.color = col;
-            // down: red cross and grey portrait
-            hh.cross.SetActive(down);
-            if (v.portrait != null) v.portrait.color = down ? k.downPortrait : Color.white;
-            HudIdle(i, h, v, down);
-            // health bar, or the revive bar on a downed card when revive is on
-            if (down && g.lab.revive)
-            {
-                v.hpBar.Set(h.Rev / Data.RevNeed); v.ghostBar.Set(0);
-                hh.hpFill.color = new Color(col.r, col.g, col.b, k.reviveBarAlpha);
-                v.hp.text = Mathf.FloorToInt((float)h.Rev) + "/" + (int)Data.RevNeed;
-            }
-            else hh.hpFill.color = h.Max > 0 && sh.hp[i] / h.Max < k.hpLowShare ? k.hpLowColour : k.hpGoodColour;
-            // charge bar: full when queued or held, in the hero colour (part 9: no longer white, so READY and the shine read on it)
-            bool held = g.lab.tapfire && !down && !hush && h.Charge >= h.Need;   // a silenced hero cannot fire (Rules.CanFire), so no TAP ring
-            bool full = h.Queued || held;
-            hh.chFill.color = col;
-            if (full) v.chBar.Set(1);
-            // a queued hero (or one held for a tap) pulses its glow while it waits, like heroes.html 2189
-            if (full && !down) v.glow.color = Heroes.VFX.Fx.Hdr(col, Mathf.Max(Director.CardGlowAmt(i), 0.45f + 0.25f * Mathf.Sin((float)g.t * 10f)) * 0.9f);
-            // tap-fire ring and label
-            float pulse = k.tapPulse.x + k.tapPulse.y * Mathf.Sin((float)g.t * k.tapPulse.z);
-            hh.tapF.Show(held); hh.tapG.SetActive(held);
-            if (held) { var rcol = k.tapColour; rcol.a = pulse; hh.tapF.Set(rcol); hh.tapT.color = rcol; }
-            // shield outline
-            hh.shieldF.Show(sh.shield[i] > 0);
-            // silenced
-            hh.lockG.SetActive(hush && !down);
-            if (hush && !down) hh.lockT.text = "silenced\n" + h.Hush + (h.Hush > 1 ? " moves" : " move");
-            // state label: only the bench is named (down shows the cross, silence the padlock)
-            v.state.text = h.Bench ? "benched" : "";
-            v.state.color = k.stateLabelColour;
-            HudFeel(i, h, v, down, !down && (full || h.Charge >= h.Need), col);
-        }
-
-        /// <summary>
-        /// Part 9 card feel, drawn from state and the HUD clock: the scale bump, colour ring and flash when the card's colour
-        /// matches; the ready rim that snaps in and breathes while the ability waits, with READY popping and a shine running
-        /// along the full charge bar; the health fill flashing white on a drop over the warm lagging bar.
-        /// </summary>
-        void HudFeel(int i, Hero h, HeroView v, bool down, bool ready, Color col)
-        {
-            var hh = heroHud[i]; var k = Tuning<HeroesGameHudTuning>.I; bool still = ReducedMotion;
-            var card = v.bg.rectTransform; bool front = false;
-            // match pulse: scale bump, ring spreading out, white flash for the biggest matches
-            float sc = 1f;
-            if (hh.pulseAt >= 0)
-            {
-                float a = hudClock - hh.pulseAt;
-                float q = a / Mathf.Max(0.01f, k.matchPulseTime), rq = a / Mathf.Max(0.01f, k.matchRingTime), fq = a / Mathf.Max(0.01f, k.matchFlareTime);
-                if (q > 0 && q < 1 && !still && !down) sc = 1f + hh.pulseAmp * Mathf.Sin(Mathf.PI * q);
-                bool ringOn = rq > 0 && rq < 1 && !down;
-                hh.ring.gameObject.SetActive(ringOn);
-                if (ringOn)
-                {
-                    HGrow(hh.ring, Mathf.Lerp(k.matchRingGrow.x, k.matchRingGrow.y, Heroes.VFX.Ease.OutCubic(rq)));
-                    var rc = Color.Lerp(col, Color.white, k.matchRingWhiten); rc.a = hh.ringAlpha * (1f - Heroes.VFX.Ease.InQuad(rq)); hh.ring.color = rc;
-                    front = true;
-                }
-                if (hh.flare && fq > 0 && fq < 1 && !down) { var fc = v.flash.color; fc.a = Mathf.Max(fc.a, k.matchFlareAlpha * (1f - fq)); v.flash.color = fc; }
-                if (a > Mathf.Max(k.matchPulseTime, Mathf.Max(k.matchRingTime, k.matchFlareTime))) { hh.pulseAt = -1; hh.ring.gameObject.SetActive(false); }
-            }
-            else hh.ring.gameObject.SetActive(false);
-            card.localScale = new Vector3(sc, sc, 1);
-            // the first and last cards grow from their outer edge (the card pivot stays in the middle for the director's tilt and aim)
-            if (sc != 1f && k.matchPulseEdgePivot && (i == 0 || i == N - 1)) card.anchoredPosition += new Vector2((i == 0 ? 1f : -1f) * card.rect.width * 0.5f * (sc - 1f), 0);
-            if (sc > 1f) front = true;
-
-            // ready: the rim snaps in from wide, then breathes; READY pops; a shine runs along the full charge bar
-            if (ready && !hh.wasReady) hh.readyAt = hudClock;
-            hh.wasReady = ready;
-            hh.rim.gameObject.SetActive(ready);
-            hh.shine.gameObject.SetActive(ready);
-            hh.ready.gameObject.SetActive(ready);   // on before its width is read below
-            if (ready)
-            {
-                float pq = Mathf.Clamp01((hudClock - hh.readyAt) / Mathf.Max(0.01f, k.readyPopTime));
-                float pop = still ? 1f : Heroes.VFX.Ease.OutCubic(pq);
-                HGrow(hh.rim, Mathf.Lerp(k.readyRimFrom, k.readyRimGrow, pop));
-                var rc = Color.Lerp(col, Color.white, k.readyRimWhiten);
-                rc.a = pq < 1 ? Mathf.Lerp(Mathf.Min(1f, k.readyRimPulse.x + k.readyRimPulse.y), k.readyRimPulse.x, pq) : k.readyRimPulse.x + k.readyRimPulse.y * Mathf.Sin((hudClock - hh.readyAt - k.readyPopTime) * k.readyRimPulse.z);
-                hh.rim.color = rc;
-                if (pq < 1) front = true;
-                // READY pops from its centre; the start scale is capped so it never gets wider than readyMaxWidth (the card is 192)
-                var rcol = Color.Lerp(col, Color.white, k.readyWhiten); rcol.a = 1f; hh.readyT.color = rcol;
-                float wide = hh.readyT.preferredWidth + 2f * k.readyOutline;
-                float cap = wide > 1f ? Mathf.Max(1f, k.readyMaxWidth / wide) : 1f;
-                float cs = still ? 1f : Mathf.LerpUnclamped(Mathf.Min(k.readyPopScale, cap), 1f, Heroes.VFX.Ease.OutBack(pq));
-                cs = Mathf.Min(cs, cap);
-                hh.ready.localScale = new Vector3(cs, cs, 1);
-                float run = Mathf.Repeat((hudClock - hh.readyAt) * k.chargeShineSpeed, 1f);
-                var sr = hh.shine.rectTransform; sr.anchoredPosition = new Vector2(run * (168f - k.chargeShineWidth), 0);
-                hh.shine.color = new Color(1, 1, 1, k.chargeShineAlpha * Mathf.Sin(Mathf.PI * run));
-            }
-            v.charge.enabled = !ready;
-            v.charge.rectTransform.localScale = Vector3.one;
-
-            // health drop: the fill flashes white briefly, the lagging bar goes from its hit colour to its drain colour (both warm by default)
-            hh.hitAge += Time.deltaTime;
-            if (!(down && g.lab.revive))
-            {
-                float hf = 1f - Mathf.Clamp01(hh.hitAge / Mathf.Max(0.01f, k.hpFlashTime));
-                if (hf > 0) hh.hpFill.color = Color.Lerp(hh.hpFill.color, Color.white, hf);
-            }
-            hh.ghostFill.color = Color.Lerp(Tuning<HeroesGameTuning>.I.hpGhostFill, k.hpGhostDrain, Mathf.Clamp01(hh.hitAge / Mathf.Max(0.01f, k.hpGhostTintTime)));
-
-            // a card that grows past its slot draws over its neighbours (cards are consecutive children of the play rect)
-            if (front)
-            {
-                int last = card.GetSiblingIndex();
-                for (int j = 0; j < N; j++) if (heroes[j] != null) last = Mathf.Max(last, heroes[j].bg.rectTransform.GetSiblingIndex());
-                if (card.GetSiblingIndex() != last) card.SetSiblingIndex(last);
-            }
-        }
-
-        /// <summary>Called when a hero's shown health drops: restarts the white flash and the lagging bar tint.</summary>
-        void HudHeroHit(int i) { if (i >= 0 && i < N && heroHud[i] != null) heroHud[i].hitAge = 0; }
     }
 }

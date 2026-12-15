@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 113ea285e209a93439803b32188bda6d, type: 3}
+  m_Name: BossPlateTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BossPlateTuning
+  stagePos: {x: 36, y: 2334}
+  stageHeight: 44
+  stageGap: 14
+  stageFont: 27
+  stageSmallFont: 22
+  stageGemSize: 28
+  stagePillDark: 0.82
+  stagePillAlpha: 0.8
+  stageBorderAlpha: 0.6
+  runPillFill: {r: 0.03137255, g: 0.039215688, b: 0.078431375, a: 0.75}
+  gold: {r: 0.9137255, g: 0.78431374, b: 0.46666667, a: 1}
+  goldLine: {r: 0.9137255, g: 0.78431374, b: 0.46666667, a: 0.4}
+  diamondSize: 15
+  namePos: {x: 36, y: 2266}
+  nameFont: 46
+  hpFont: 38
+  hpSmallFont: 26
+  hpRight: 872
+  hpSmallColour: {r: 0.7882353, g: 0.7607843, b: 0.7019608, a: 1}
+  textOutline: 0.22
+  hideOldStatus: 1
+  barPos: {x: 36, y: 2224}
+  barSize: {x: 1008, y: 40}
+  barBack: {r: 0.101960786, g: 0.050980393, b: 0.07058824, a: 1}
+  barTop: {r: 1, g: 0.41568628, b: 0.37254903, a: 1}
+  barMid: {r: 0.84705883, g: 0.20392157, b: 0.24313726, a: 1}
+  barBottom: {r: 0.60784316, g: 0.11372549, b: 0.16470589, a: 1}
+  barGhost: {r: 0.9647059, g: 0.88235295, b: 0.6901961, a: 0.85}
+  barShine: {r: 1, g: 1, b: 1, a: 0.28}
+  barTick: {r: 0, g: 0, b: 0, a: 0.45}
+  barTickWidth: 2
+  barFrame: {r: 0.22745098, g: 0.16470589, b: 0.10980392, a: 1}
+  barFrameThick: 3
+  barRim: {r: 0.9137255, g: 0.78431374, b: 0.46666667, a: 0.45}
+  barRimThick: 2
+  dazeRowY: 2185
+  dazeIconSize: 40
+  dazeTrackX: 88
+  dazeTrackWidth: 732
+  dazeTrackHeight: 18
+  dazeTrackBack: {r: 0.039215688, g: 0.039215688, b: 0.07058824, a: 0.85}
+  dazeTrackLine: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 0.45}
+  dazeLow: {r: 0.654902, g: 0.47843137, b: 0.11764706, a: 1}
+  dazeHigh: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
+  dazeTip: {r: 1, g: 0.9490196, b: 0.72156864, a: 1}
+  dazeStripeA: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
+  dazeStripeB: {r: 1, g: 0.8980392, b: 0.56078434, a: 1}
+  dazeFont: 25
+  sun: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
+  dazeStripeSpeed: 40
+  statusPos: {x: 36, y: 2140}
+  statusSize: {x: 1008, y: 32}
+  statusFont: 24
+  traitPos: {x: 36, y: 1994}
+  boxSize: {x: 340, y: 142}
+  intentPos: {x: 704, y: 1994}
+  boxFill: {r: 0.039215688, g: 0.047058824, b: 0.08627451, a: 0.86}
+  boxLine: {r: 0.9137255, g: 0.78431374, b: 0.46666667, a: 0.35}
+  boxLineThick: 2
+  boxIconSize: 44
+  boxTagFont: 24
+  boxBodyFont: 25
+  boxBodyFontMin: 17
+  traitTag: {r: 0.8509804, g: 0.72156864, b: 1, a: 1}
+  boxBody: {r: 0.95686275, g: 0.9372549, b: 0.89411765, a: 1}
+  traitCycle: 7
+  intentLine: {r: 1, g: 0.38431373, b: 0.32156864, a: 0.7}
+  intentFill: {r: 0.16470589, g: 0.039215688, b: 0.05490196, a: 0.9}
+  intentTag: {r: 1, g: 0.6901961, b: 0.6509804, a: 1}
+  intentSoonLine: {r: 1, g: 0.41568628, b: 0.3529412, a: 1}
+  intentMegaLine: {r: 1, g: 0.7019608, b: 0.2784314, a: 0.85}
+  intentMegaTag: {r: 1, g: 0.8156863, b: 0.5411765, a: 1}
+  dazedFill: {r: 0.18039216, g: 0.13725491, b: 0.023529412, a: 0.92}
+  pipSize: 16
+  pipOn: {r: 1, g: 0.41568628, b: 0.3529412, a: 1}
+  pipOff: {r: 1, g: 0.5019608, b: 0.4392157, a: 0.35}
+  rushRingSize: 104
+  rushRingThick: 12
+  rushFill: {r: 0.22745098, g: 0.17254902, b: 0.023529412, a: 0.95}
+  rushLine: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
+  rushTitle: {r: 1, g: 0.9411765, b: 0.6901961, a: 1}
+  rushText: {r: 0.9529412, g: 0.8862745, b: 0.6901961, a: 1}
+  rushTrack: {r: 0, g: 0, b: 0, a: 0.55}
+  rushTitleFont: 27
+  rushTextFont: 21
+  rushSecsFont: 32
+  rushLowPulse: 4
+  rushLowSeconds: 1.5
+  dazedTagCentre: {x: 540, y: 1948}
+  dazedTagHeight: 64
+  dazedTagFont: 32
+  dazedTagSmallFont: 26
+  dazedTagFill: {r: 0.15686275, g: 0.11764706, b: 0.015686275, a: 0.9}
+  dazedTagText: {r: 1, g: 0.9137255, b: 0.627451, a: 1}
+  starSize: 54
+  starOrbit: {x: 120, y: 28}
+  starRise: 30
+  starSpin: 150
+  notePos: {x: 190, y: 1850}
+  breathePeriod: 4.2
+  breatheScale: 0.018
+  shiftEvery: {x: 3.5, y: 6.5}
+  shiftPx: 9
+  shiftRot: 1.6
+  shiftIn: 0.7
+  shiftHold: 1.2
+  shiftOut: 0.9
+  leanPx: 16
+  leanRot: 3.5
+  leanFar: 0.35
+  leanSpeed: 4
+  glowPulse: 0.22
+  glowPeriod: 2.6
+  recoilLift: 26
+  recoilSquash: 0.08
+  recoilRot: 5
+  moteRate: 3
+  dazeTilt: 5
+  dazeEase: 0.35
+  dazeGrey: {r: 0.52, g: 0.52, b: 0.56, a: 1}
+  dazeGreyAlpha: 0.42
+  showBreakArt: 0

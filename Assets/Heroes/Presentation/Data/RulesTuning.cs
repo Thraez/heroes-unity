@@ -63,6 +63,10 @@ namespace Heroes.Presentation
         [Header("Boosts")]
         [Tooltip("Boss health shares (0 to 1) where a boost is offered. Only as many entries as the rules have are used.")] public double[] boostAt = new double[0];
 
+        [Header("Board")]
+        [Min(0.05f), Tooltip("Seconds between resolve steps while stacked specials wait to go off one at a time. An asset made before this field existed reads 0.33.")]
+        public double specialStep = 0.33;
+
         static RulesTuning cached; static bool tried;
         public static RulesTuning I
         {
@@ -111,6 +115,7 @@ namespace Heroes.Presentation
             for (int i = 0; i < rarities.Length; i++) rarities[i] = new Rarity { name = Data.Rar[i].Name, cost = Data.Rar[i].Cost };
             teamupAuto = Data.TeamupAuto; teamupTap = Data.TeamupTap; teamupFinisher = Data.TeamupFinisher;
             boostAt = (double[])Data.BoostAt.Clone();
+            specialStep = Data.SpecialStepT;
         }
 
         int WriteLive()
@@ -142,6 +147,7 @@ namespace Heroes.Presentation
                 }
             Data.TeamupAuto = teamupAuto; Data.TeamupTap = teamupTap; Data.TeamupFinisher = teamupFinisher;
             if (boostAt != null) for (int i = 0; i < boostAt.Length && i < Data.BoostAt.Length; i++) Data.BoostAt[i] = boostAt[i];
+            if (specialStep > 0) Data.SpecialStepT = specialStep;   // 0 would make stacked specials instant; keep the rules value
             return n;
         }
 
@@ -161,6 +167,7 @@ namespace Heroes.Presentation
             for (int i = 0; i < rarities.Length; i++) rarities[i] = new Rarity { name = o.rarities[i].name, cost = o.rarities[i].cost };
             teamupAuto = o.teamupAuto; teamupTap = o.teamupTap; teamupFinisher = o.teamupFinisher;
             boostAt = (double[])o.boostAt.Clone();
+            specialStep = o.specialStep;
         }
     }
 }

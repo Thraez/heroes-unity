@@ -1,0 +1,83 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Lab and advanced</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="menus.css">
+<style>
+  .lab { left: 28px; right: 28px; top: 36px; bottom: 36px; padding: 40px 34px; }
+  .jump { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .jump span { height: 96px; padding: 0 22px; border-radius: 48px; display: flex; align-items: center; gap: 10px; font-size: 30px; font-weight: 700; color: var(--ink);
+    background: rgba(10,13,24,.7); border: 2px solid rgba(233,200,119,.3); }
+  .jump span small { font-size: 28px; font-weight: 500; color: var(--gold); }
+  .jump span.on { border-color: var(--gold); background: rgba(70,52,10,.6); }
+  .box { position: absolute; left: 34px; right: 34px; top: 470px; bottom: 214px; overflow: hidden; }
+  .box::before, .box::after { content: ""; position: absolute; left: 0; right: 0; height: 60px; z-index: 2; pointer-events: none; }
+  .box::after { bottom: 0; background: linear-gradient(180deg, rgba(17,21,36,0), rgba(17,21,36,1)); }
+  .box.scrolled::before { top: 0; background: linear-gradient(0deg, rgba(17,21,36,0), rgba(17,21,36,1)); }
+  .content { position: absolute; left: 0; right: 0; top: 0; }
+  .content .sec:first-child { margin-top: 4px; }
+  .row { min-height: 116px; padding: 12px 22px; }
+  .row .lbl { font-size: 34px; }
+  .note { font-size: 28px; color: var(--ink-2); margin: -4px 0 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid .btn { height: 110px; font-size: 30px; flex-direction: column; gap: 0; line-height: 1.05; }
+  .grid .btn small { font-size: 28px; font-weight: 500; color: var(--ink-3); }
+  .foot { position: absolute; left: 34px; right: 34px; bottom: 40px; }
+  .scrollbar { position: absolute; right: 8px; width: 8px; border-radius: 4px; background: rgba(233,200,119,.5); }
+</style></head>
+<body>
+  <img class="fight-bg" src="png/1-boss-select.png"><div class="scrim"></div>
+  <div class="panel lab">
+    <div class="h-title">Lab and advanced</div>
+    <div class="h-sub">Test switches that change how a fight plays. Tap a section to jump to it.</div>
+    <div class="jump" id="jump"></div>
+  </div>
+  <div class="box clip" id="box" style="left:62px;right:62px;top:448px"><div class="content" id="content"></div></div>
+  <div class="scrollbar" id="sb"></div>
+  <div class="foot" style="left:62px;right:62px;bottom:72px"><div class="btn primary">Close</div></div>
+<script src="../mockup.js"></script>
+<script src="menus.js"></script>
+<script>
+  const end = location.hash.includes("end");
+  const sections = [["Rules", "10", "1 on"], ["Look", "2"], ["Sound", "4"], ["Contracts", "4", "0 of 2"], ["Boss", "1"], ["Dev", "4"], ["Tutorial", "2"], ["Previews", "23"]];
+  mFill("jump", sections.map((s, i) => `<span class="${(end ? i === 5 : i === 0) ? "on" : ""}">${s[0]} <small>${s[2] || s[1]}</small></span>`).join(""));
+  const T = (l, h, on) => mToggleRow(l, h, on), S = (l, h, v) => mStepRow(l, h, v);
+  const choice = (l, h, opts, on) => `<div class="row" style="display:block;padding:16px 22px 14px"><div class="lbl">${l}</div><div class="help">${h}</div>
+     <div class="choice">${opts.map((o, i) => `<span class="${i === on ? "on" : ""}">${o}</span>`).join("")}</div></div>`;
+  const kinds = [["Kindle", "burn"], ["Kiln Burst", "nuke"], ["Rekindle", "revive"], ["Siphon", "siphon"], ["Undertow", "healx"], ["Riptide", "nukex"], ["Rally", "rally"], ["Bark Ward", "shield"], ["Overgrowth", "convert"],
+    ["Glare", "stun"], ["Quickstep", "frenzy"], ["Sunforge", "forge"], ["Bulwark", "selfshield"], ["Shade Mark", "hex"], ["Eclipse", "ban"], ["Night Cut", "lastx"], ["Stash", "stash"]];
+  mFill("content",
+    `<div class="sec">Rules <span class="cnt">10 switches, 1 on</span></div>` +
+    T("Spell shapes", "Square heals, L hits, T shields.", false) +
+    T("Boosts", "Pick a boost at half health and between bosses.", false) +
+    T("Revive meter", "Matching a fallen hero's colour brings it back.", false) +
+    T("Swap credit", "Only the swapped gem charges bars. Bars are 40% smaller.", false) +
+    T("Free picks", "Any 5 heroes. Colours may repeat.", false) +
+    T("Hero wants", "Each hero charges faster from one kind of match.", false) +
+    T("Tap to fire", "A full bar waits for your tap instead of firing.", true) +
+    T("Swap places", "Drag a hero onto a neighbour to trade columns.", false) +
+    T("Hero bonds", "Partners side by side get 10% stronger abilities.", false) +
+    T("Next-gem preview", "Shows the next gem to fall in each column.", false) +
+    `<div class="sec">Look and motion</div>` +
+    T("Short cutscenes", "Ability cutscenes last 1.2 seconds.", false) +
+    T("Reduced motion", "No screen shake or tilt.", false) +
+    `<div class="sec">Sound</div>` +
+    T("Sound", "Gems, abilities, the boss and menus.", true) + S("Sound volume", "0 to 10", 8) +
+    T("Music", "A quiet loop under fights and menus.", false) + S("Music volume", "0 to 10", 4) +
+    `<div class="sec">Contracts <span class="cnt">0 of 2 chosen</span></div><div class="note">Harder fights. Each one adds 25% to the score.</div>` +
+    T("Boss acts sooner", "Every wait is one move shorter.", false) + T("Heals do half", "Heals, revives and the heal boost.", false) +
+    T("Bench your first hero", "You fight with four.", false) + T("Boss +30% health", "", false) +
+    `<div class="sec">Boss</div>` + choice("Boss", "Which fight Fight starts.", ["All three", "Colossus", "Warden", "Tyrant", "Swarm"], 1) +
+    `<div class="sec">Dev <span class="cnt">tools, not play</span></div>` +
+    S("Hero level", "+2% health and attack a level", 1) + S("Rank", "+10% health, attack, ability", 0) +
+    choice("Mode", "When the boss acts.", ["After your moves", "Every 1.6 s"], 0) + T("Show the timed mode button", "On the team screen.", false) +
+    `<div class="sec">Tutorial</div><div class="btns"><div class="btn sm">Replay tutorial</div><div class="btn sm">Reset first run</div></div>` +
+    `<div class="sec">Cutscene preview <span class="cnt">17 abilities</span></div><div class="grid">${kinds.map(k => `<div class="btn">${k[0]}<small>${k[1]}</small></div>`).join("")}</div>` +
+    `<div class="btns" style="margin-top:12px"><div class="btn sm">Play every cutscene</div><div class="btn sm">Finisher</div></div>` +
+    `<div class="sec">Boss attack preview</div><div class="btns"><div class="btn sm">Strike</div><div class="btn sm">Sweep</div><div class="btn sm">Dazed</div><div class="btn sm">Piece</div></div>`);
+  const box = document.getElementById("box"), c = document.getElementById("content");
+  box.style.bottom = "230px";
+  const H = box.clientHeight, full = c.scrollHeight, off = end ? full - H + 20 : 0;
+  c.style.top = -off + "px"; if (end) box.classList.add("scrolled");
+  const sb = document.getElementById("sb"), bt = box.getBoundingClientRect().top;
+  sb.style.top = (bt + off / full * H) + "px"; sb.style.height = (H * H / full) + "px"; sb.style.right = "44px";
+</script>
+</body></html>

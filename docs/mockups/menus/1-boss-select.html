@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Boss select</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="menus.css">
+<style>
+  .bcard { position: absolute; left: 36px; width: 1008px; height: 376px; --elc: #fff; }
+  .bcard .art { position: absolute; right: 0; top: 0; bottom: 0; width: 620px; background: var(--pos)/cover no-repeat; }
+  .bcard .fade { position: absolute; inset: 0; background: linear-gradient(90deg, #12162a 0%, #12162a 38%, rgba(18,22,42,.82) 52%, rgba(18,22,42,.15) 78%, rgba(18,22,42,0) 100%); }
+  .bcard .tint { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--elc); box-shadow: 0 0 18px var(--elc); }
+  .bcard .body { position: absolute; left: 44px; top: 34px; width: 640px; }
+  .bcard .nm { font-size: 46px; font-weight: 700; color: #fff; line-height: 1.05; margin-top: 16px; }
+  .bcard .hard { font-size: 30px; color: var(--ink); line-height: 1.2; margin-top: 12px; width: 600px; }
+  .bcard .best { position: absolute; left: 44px; bottom: 26px; display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; color: var(--gold); }
+  .bcard .best small { font-size: 28px; font-weight: 500; color: var(--ink-2); }
+  .bcard .best.none { color: var(--ink-3); font-weight: 500; }
+  .bcard .go { position: absolute; right: 26px; bottom: 26px; width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: rgba(10,13,24,.8); border: 2px solid var(--rim); }
+  .bcard .go svg { width: 48px; height: 48px; }
+  .bcard.sel { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,240,200,.25), 0 0 34px rgba(233,200,119,.4); }
+  .run .art { width: 1008px; }
+  .run .thumbs { position: absolute; right: 140px; top: 40px; display: flex; gap: 0; }
+  .run .thumbs img { width: 150px; height: 150px; object-fit: contain; margin-left: -30px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.7)); }
+</style></head>
+<body>
+  <div class="menu-bg"><div class="art" style="background-image:url(../../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-bg.png)"></div></div>
+  <div class="abs" style="left:44px;top:56px;right:44px">
+    <div class="h-title">Choose your boss</div>
+    <div class="h-sub">Fight one boss, or all three in a row.</div>
+  </div>
+  <div id="cards"></div>
+  <div class="abs btns" style="left:36px;right:36px;top:2244px">
+    <div class="btn">${gear}Settings</div>
+    <div class="btn">${flask}Lab and advanced</div>
+  </div>
+<script src="../mockup.js"></script>
+<script src="menus.js"></script>
+<script>
+  document.querySelector(".btns").innerHTML = `<div class="btn">${MI.gear}Settings</div><div class="btn">${MI.flask}Lab and advanced</div>`;
+  let y = 214, s = "";
+  MBOSSES.forEach((b, i) => {
+    const best = b.best ? `<div class="best">${mStars(b.best.stars)} Best: ${b.best.stars} star${b.best.stars > 1 ? "s" : ""} <small>in ${b.best.moves} moves</small></div>`
+      : `<div class="best none">Not beaten yet</div>`;
+    s += `<div class="card bcard${i === 0 ? " sel" : ""}" style="top:${y}px;--elc:${EL[b.el].c}">
+      <div class="art" style="background-image:url(${mBoss(b.slug, "splash")});--pos:${b.pos}"></div><div class="fade"></div><div class="tint"></div>
+      <div class="body">${mPillEl(b.el, EL[b.el].name + " boss", "weak to " + EL[b.weak].name)}
+        <div class="nm outline">${b.name}</div><div class="hard">${b.hard}</div></div>
+      ${best}<div class="go">${MI.chev}</div></div>`;
+    y += 398;
+  });
+  s += `<div class="card bcard run" style="top:${y}px;height:300px;--elc:var(--gold)">
+      <div class="fade" style="background:linear-gradient(90deg,#1d1a10,#12162a 70%)"></div><div class="tint"></div>
+      <div class="thumbs"><img src="${mBoss("hollow-colossus")}"><img src="${mBoss("rime-warden")}"><img src="${mBoss("veil-tyrant")}"></div>
+      <div class="body"><span class="pill">Boss run</span><div class="nm">All three in a row</div><div class="hard" style="width:430px">The Colossus, then the Warden, then the Tyrant, with one team.</div></div>
+      <div class="best" style="left:auto;right:140px">${mStars(1)} Best: 1 star</div><div class="go">${MI.chev}</div></div>`;
+  mFill("cards", s);
+</script>
+</body></html>

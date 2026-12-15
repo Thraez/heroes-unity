@@ -166,6 +166,7 @@ namespace Heroes.Presentation
                 var v = heroes[i]; if (v == null || v.bg == null) continue;
                 v.bg.raycastTarget = true;
                 var hi = v.bg.gameObject.AddComponent<HeroInput>(); hi.owner = this; hi.slot = i;
+                if (v.stripHit != null) { v.stripHit.raycastTarget = true; var si = v.stripHit.gameObject.AddComponent<HeroInput>(); si.owner = this; si.slot = i; }
             }
             gameObject.AddComponent<InputPump>().owner = this;
         }
@@ -195,6 +196,8 @@ namespace Heroes.Presentation
 
         void HeroReleased(int from, Vector2 pressPos, Vector2 upPos)
         {
+            // a plain tap shows the hero's ability in the bar at the bottom; that alone never fires anything
+            if (g != null && Mathf.Abs(upPos.x - pressPos.x) <= PlacesDragPx) PickAbility(from);
             if (!InputOpen) return;
             if (GateHeld) return;                                       // no swap places or tap to fire during a boss attack
             if (FireGate != null && !FireGate(from)) return;            // the tutorial wants something else
