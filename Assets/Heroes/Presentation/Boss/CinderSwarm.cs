@@ -920,7 +920,8 @@ namespace Heroes.Presentation.Bosses
                 S.After(arrive - travel, () =>
                 {
                     var from = corePlay + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-40, 40));
-                    var to = HeroesFx.Card(card) + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-60, 120));
+                    // into the chest (Card is the body middle, 1562): up to +120 ended the dives on the faces
+                    var to = HeroesFx.Card(card) + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-80, 20));
                     Stream(from, to, new Vector2((jj % 2 == 0 ? -1 : 1) * Fx.Rand(60, 160), 0), travel, k.wildStream, null);
                 }, true);
             }
