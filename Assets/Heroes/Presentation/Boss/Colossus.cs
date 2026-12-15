@@ -1177,8 +1177,10 @@ namespace Heroes.Presentation.Bosses
             float Alpha(float t) => Mathf.Clamp01((t - start) / 0.05f) * (1 - Mathf.Clamp01((t - (total - 0.08f)) / 0.08f));
             float Scale(float t) => t < rear ? Mathf.Lerp(0.5f, 1f, Ease.OutCubic(Mathf.Clamp01((t - start) / reach))) : t < exit ? 1 : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((t - exit) / k.retractTime));
             float rw = k.rootWidthSweep * (mega ? 1.4f : 1f);
+            // no fist trail on a sweep: the club is held at a fixed 90 degrees, so the copies at alpha 0.42 lay edge to edge
+            // and read as one flat green bar across the chests (scrb_09_sweep_3). Strikes keep theirs.
             BarkArm(start, total, rw, rw * k.rootTaper, k.clubSweep * (mega ? 1.3f : 1f), Head, Alpha, Scale,
-                t => t >= land - 0.06f && t < End, t => t >= rear && t < exit ? 90f : (float?)null, false);
+                _ => false, t => t >= rear && t < exit ? 90f : (float?)null, false);
 
             // SHOT: a faint moss-green double arc and glow riding the front, splinters trailing behind it. Kept at the
             // sweepArc alpha (0.35) and material brightness 1 so the club and the card names show through it; the old white
