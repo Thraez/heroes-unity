@@ -17,28 +17,43 @@ namespace Heroes.Presentation
         [Tooltip("Top edge of the 5 x 5 board. The board is 1000 tall, so it runs from boardTop - 1000 up to here.")] public float boardTop = 1222;
         [Tooltip("Ledge bottom and top. The ledge runs along the top edge of the board and hides the cut at the heroes' hips.")] public Vector2 ledgeY = new Vector2(1238, 1402);
         [Tooltip("Canvas y of the hip line: the bottom of each hero's visible box. A little under the ledge top, so the cut stays hidden.")] public float hipLine = 1372;
-        [Tooltip("Canvas y where every hero's head starts, so the heads line up.")] public float headLine = 1640;
+        [Tooltip("Canvas y where every hero's head starts, so the heads line up.")] public float headLine = 1810;
         [Tooltip("Width of the box each figure is laid out in (no clipping: arms and robes may overlap the neighbours a little).")] public float clipWidth = 250;
-        [Tooltip("Widest a figure may be drawn, canvas px. Keeps neighbours from overlapping and hiding the strike target.")] public float figureMaxWidth = 250;
+        [Tooltip("Canvas y of the bottom edge of a figure image at scale 1. Under the ledge top with room for the lean, so the cut never shows.")] public float figureFoot = 1384;
+        [Tooltip("Most a figure slides sideways so its head sits over its column, canvas px.")] public float headCentreMax = 40;
         [Tooltip("Room above the head line inside the figure box, for hair, hats and the lean.")] public float clipAbove = 100;
-        [Tooltip("The body rect every effect aims at: width, and how far its top sits under the head line.")] public Vector2 bodySize = new Vector2(192, 258);
-        [Tooltip("Canvas pixels the head point sits under the head line.")] public float headDrop = 48;
+        [Tooltip("The body rect every effect aims at: width, and how far its top sits under the head line.")] public Vector2 bodySize = new Vector2(200, 390);
+        [Tooltip("Canvas pixels the head point sits under the head line.")] public float headDrop = 60;
         [Tooltip("The boss scene runs from this canvas y to the top of the screen. The ledge top, by default.")] public float sceneBottom = 1402;
 
         [Header("Hero art")]
         [Tooltip("Height of a bust from Portraits, canvas px (square art). Its top is on the head line, less bustDrop.")] public float bustSize = 380;
         [Tooltip("Canvas px a bust sits under the head line, so the torn bottom edge of the art stays behind the ledge even while the hero leans.")] public float bustDrop = 12;
         [Tooltip("Share of a figure image shown from its top when the hero has no entry in the crop table: 1 = the whole image (new hips-up art).")] [Range(0.2f, 1f)] public float figureCropDefault = 1f;
-        [Tooltip("Per-hero crop of the figure image: the share from the top that is shown. The six older full-body figures are cut at the hips.")]
-        public CropRow[] figureCrop =
+        [Tooltip("Per-hero crop of the figure image: the share from the top that is shown. Empty now: all 17 heroes have hips-up art.")]
+        public CropRow[] figureCrop = new CropRow[0];
+        [Tooltip("Per-hero figure measurements, read off the PNGs (Art/Cutscenes/<slug>/<slug>-figure.png, 1024 x 1536): headTop is the share from the image top where the hair or hood starts (props and tall hats above it are left out), headX the share from the left of the head centre, scale a size multiplier (1 = head top on the head line, image bottom on figureFoot; it only grows, since smaller would show the cut).")]
+        public FigureRow[] figures =
         {
-            new CropRow { hero = "Vessa Coalheart", show = 0.55f },
-            new CropRow { hero = "Mirel Tidecall", show = 0.52f },
-            new CropRow { hero = "Thorne Mossback", show = 0.6f },
-            new CropRow { hero = "Sola Brightstep", show = 0.52f },
-            new CropRow { hero = "Wren Gloamweaver", show = 0.55f },
-            new CropRow { hero = "Orrin Stonevow", show = 0.56f },
+            new FigureRow { hero = "Brann Ashward", headTop = 0.08f, headX = 0.46f },
+            new FigureRow { hero = "Dawn Kestrel", headTop = 0.07f, headX = 0.43f },
+            new FigureRow { hero = "Garro Sunhammer", headTop = 0.12f, headX = 0.55f },
+            new FigureRow { hero = "Ione Duskward", headTop = 0.06f, headX = 0.42f },
+            new FigureRow { hero = "Lio Briarshot", headTop = 0.12f, headX = 0.40f },
+            new FigureRow { hero = "Mirel Tidecall", headTop = 0.15f, headX = 0.46f },
+            new FigureRow { hero = "Moss Tender", headTop = 0.10f, headX = 0.43f },
+            new FigureRow { hero = "Orrin Stonevow", headTop = 0.12f, headX = 0.37f },
+            new FigureRow { hero = "Oska Deepfang", headTop = 0.13f, headX = 0.50f },
+            new FigureRow { hero = "Pell Shoreling", headTop = 0.05f, headX = 0.47f },
+            new FigureRow { hero = "Pyra Flint", headTop = 0.05f, headX = 0.45f },
+            new FigureRow { hero = "Quill Marrow", headTop = 0.20f, headX = 0.43f },
+            new FigureRow { hero = "Sola Brightstep", headTop = 0.15f, headX = 0.32f },
+            new FigureRow { hero = "Thorne Mossback", headTop = 0.28f, headX = 0.52f },
+            new FigureRow { hero = "Vessa Coalheart", headTop = 0.07f, headX = 0.48f },
+            new FigureRow { hero = "Vey Duskling", headTop = 0.12f, headX = 0.50f },
+            new FigureRow { hero = "Wren Gloamweaver", headTop = 0.12f, headX = 0.56f },
         };
+        [Tooltip("Head top share used for a hero missing from the table.")] [Range(0, 0.5f)] public float headTopDefault = 0.08f;
         [Tooltip("Soft dark gradient behind the hero row so the figures read against the scene: alpha at the ledge, height in px.")] public Vector2 rowShade = new Vector2(0.72f, 430);
         public Color rowShadeColour = H(0x06070d);
 
@@ -66,7 +81,9 @@ namespace Heroes.Presentation
         public Color shieldColour = H(0xbfe6ff);
         [Tooltip("Charge segments: bottom y, height, gap between segments.")] public Vector3 segRow = new Vector3(1276, 18, 4);
         [Tooltip("Charge per segment.")] public float segCharge = 2;
-        public Color segOff = H(0x46435a, 0.95f);
+        [Tooltip("Empty charge segment: a dark grey fill with a lighter 1 px rim.")] public Color segOff = H(0x3a3944, 1f);
+        public Color segRim = H(0x8d8a9e, 0.9f);
+        [Tooltip("Full charge bar pulse: how far the segments go toward white, radians per second.")] public Vector2 segPulse = new Vector2(0.45f, 6f);
         [Tooltip("Ability name: bottom y, height, font.")] public Vector3 abilityRow = new Vector3(1238, 34, 28);
         [Tooltip("Smallest font the strip texts shrink to (name and ability).")] public float stripFontMin = 28;
         [Range(0, 1), Tooltip("How far the ability name goes from the element colour toward white.")] public float abilityWhiten = 0.15f;
@@ -81,14 +98,17 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float flashAlpha = 0.85f;
         public Color targetColour = H(0xff4a3d);
         public Color readyColour = H(0x7dff9a);
-        [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(240, 90);
-        [Tooltip("Canvas px the ring centre sits over the ledge top, so it clears the name row.")] public float ringLift = 22;
+        [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(300, 100);
+        [Tooltip("Canvas px the ring centre sits over the ledge top. The ring is drawn behind the figure, so the ledge hides its front half and the back arc shows round the hips.")] public float ringLift = 14;
+        [Tooltip("Canvas px the lowest bubble sits over the head line.")] public float bubbleLift = 14;
         [Tooltip("Bubble over a hero: height (one line), font.")] public Vector2 bubble = new Vector2(52, 28);
         [Tooltip("Bubble width cap and height when the text wraps to two lines.")] public Vector2 bubbleWrap = new Vector2(196, 72);
         [Tooltip("Smallest bubble font.")] public float bubbleFontMin = 28;
         [Tooltip("Bubbles stay between these screen x values.")] public Vector2 bubbleScreenX = new Vector2(12, 1068);
         [Tooltip("Rim round the strike bubble: width px.")] public float bubbleTargetRim = 3;
         public Color bubbleTargetRimColour = H(0xffb0a6);
+        [Tooltip("Thin rim of the hero hp bar (code drawn, so it does not crowd the numbers): colour, width px.")] public Color hpRim = H(0xc9a24e, 0.9f);
+        public float hpRimWidth = 2;
         public Color bubbleReadyText = H(0x0d1a10);
         public Color bubbleTarget = H(0x8e1c18, 0.95f);
         [Tooltip("Ready bubble fill when a hero has no element colour of its own; the real colour is the hero's element colour.")] public Color bubbleReady = H(0x62d474, 0.96f);
@@ -104,7 +124,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds from the match to the lean (the match orbs fly first).")] public float leanDelay = 0.25f;
 
         [Header("Boss clock and notes bar (above the ability bar; the Rush box is on the boss plate)")]
-        public Vector4 rushRect = new Vector4(40, 204, 1000, 64);
+        [Tooltip("x, y, width, height. Starts right of the ability bar portrait, which rises over this row.")] public Vector4 rushRect = new Vector4(240, 204, 800, 64);
         public Color rushBack = H(0x1a1508, 0.95f);
         public Color rushRim = H(0xd9a93e);
         public Color rushFill = H(0xffd24a);
@@ -119,6 +139,11 @@ namespace Heroes.Presentation
         public Color panelRimReady = H(0x58c382);
         public float abilityNameFont = 40;
         public float abilityWhoFont = 28;
+        [Tooltip("Portrait at the left of the ability bar (the hero's figure cut to head and shoulders): x, width, how far it rises out of the top of the frame, its bottom inset.")] public Vector4 portrait = new Vector4(16, 210, 40, 10);
+        [Tooltip("Portrait size as a share of the stage figure's size.")] public float portraitScale = 1f;
+        [Tooltip("Canvas px the portrait's head top sits under the top of its window.")] public float portraitHeadGap = 6;
+        [Tooltip("Name plate over the ability name: height, font.")] public Vector2 namePlate = new Vector2(44, 28);
+        public Color namePlateFill = H(0x07080d, 0.85f);
         public float abilityTextFont = 28;
         [Tooltip("Smallest font of the ability text.")] public float abilityTextFontMin = 28;
         [Tooltip("Tap to fire button: width, height.")] public Vector2 fireButton = new Vector2(180, 90);
@@ -136,11 +161,21 @@ namespace Heroes.Presentation
 
         [Header("Moved panels (were placed for the old card row)")]
         [Tooltip("Message line: x, y, width, height. Over the board's top rows.")] public Vector4 bannerRect = new Vector4(40, 1000, 1000, 110);
-        [Tooltip("Cast note: x, y, width, height. Just over the heads.")] public Vector4 noteRect = new Vector4(190, 1830, 700, 52);
+        [Tooltip("Cast note: x, y, width, height. Just over the heads.")] public Vector4 noteRect = new Vector4(190, 1920, 700, 52);
         [Tooltip("Next-gem preview row: y, height. Along the board's top edge.")] public Vector2 previewRow = new Vector2(1222, 16);
 
         [Serializable]
         public sealed class CropRow { public string hero; [Range(0.2f, 1f)] public float show = 0.55f; }
+
+        [Serializable]
+        public sealed class FigureRow { public string hero; [Range(0, 0.5f)] public float headTop = 0.08f; [Range(0, 1)] public float headX = 0.5f; [Range(1f, 1.5f)] public float scale = 1f; }
+
+        /// <summary>The measurements of this hero's figure image (a default row when the hero is not in the table).</summary>
+        public FigureRow FigureFor(string hero)
+        {
+            if (figures != null) foreach (var r in figures) if (r != null && r.hero == hero) return r;
+            return new FigureRow { hero = hero, headTop = headTopDefault };
+        }
 
         /// <summary>Share of the figure image shown from its top for this hero.</summary>
         public float CropFor(string hero)

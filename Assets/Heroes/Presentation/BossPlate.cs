@@ -30,7 +30,7 @@ namespace Heroes.Presentation
         // status row, trait box, intent box, rush box, dazed tag
         TextMeshProUGUI plStatus;
         RectTransform plTrait; Image plTraitIcon; TextMeshProUGUI plTraitTag, plTraitBody;
-        RectTransform plIntent; Image plIntentFill, plIntentLine, plIntentIcon; TextMeshProUGUI plIntentTag; readonly Image[] plPips = new Image[8];
+        RectTransform plIntent; Image plIntentFill, plIntentLine, plIntentIcon; TextMeshProUGUI plIntentTag; readonly Image[] plPips = new Image[8]; float plIntentH = -1;
         RectTransform plRush, plRushPause; Image plRushFillRing; TextMeshProUGUI plRushSecs, plRushTitle, plRushText, plRushThen;
         RectTransform plDazedTag; Image plDazedIcon; TextMeshProUGUI plDazedText, plDazedSmall;
         readonly List<TMP_Text> plNeedOutline = new List<TMP_Text>();
@@ -155,9 +155,10 @@ namespace Heroes.Presentation
             // the existing next-attack text moves in (StunSig finds it by the name "BossLine")
             var lrt = bossLine.rectTransform; lrt.SetParent(plIntent, false);
             lrt.anchorMin = lrt.anchorMax = Vector2.zero; lrt.pivot = Vector2.zero;
-            lrt.anchoredPosition = new Vector2(pad, 36); lrt.sizeDelta = new Vector2(bz.x - 2 * pad, bz.y - 12 - 30 - 6 - 36);
+            lrt.anchoredPosition = new Vector2(pad, pad); lrt.sizeDelta = new Vector2(bz.x - 2 * pad, bz.y - 12 - 30 - 6 - pad);
             bossLine.alignment = TextAlignmentOptions.TopLeft; bossLine.textWrappingMode = TextWrappingModes.Normal;
-            bossLine.enableAutoSizing = true; bossLine.fontSizeMin = k.boxBodyFontMin; bossLine.fontSizeMax = k.boxBodyFont; bossLine.lineSpacing = -8;
+            // a fixed size, so the box can be measured to fit its text (PlateIntentLayout)
+            bossLine.enableAutoSizing = false; bossLine.fontSize = Mathf.Max(k.boxBodyFontMin, k.boxBodyFont); bossLine.lineSpacing = -8;
             hLinePill = plIntent;
 
             // rush box (docs/mockups d-spotlight): full width under the trait and intent row, a gold countdown ring with the
@@ -168,8 +169,11 @@ namespace Heroes.Presentation
             float rr = k.rushRingSize, ry = (rz.y - rr) / 2;
             var ringFace = UiArt.Get("ui-rush-ring");
             if (ringFace != null) PImg(plRush, "RingFace", 14, ry, rr, rr, ringFace, Color.white);
-            PImg(plRush, "RingTrack", 14, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushTrack);
-            plRushFillRing = PImg(plRush, "RingFill", 14, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushLine);
+            // the painted face has an opaque dark centre inside its gold frame (about 64% of its width): the track and the
+            // sweep go on top of that centre, not on the frame
+            float si = ringFace != null ? rr * 0.17f : 0f, sr = rr - 2 * si;
+            PImg(plRush, "RingTrack", 14 + si, ry + si, sr, sr, PlRing(k.rushRingThick / sr), k.rushTrack);
+            plRushFillRing = PImg(plRush, "RingFill", 14 + si, ry + si, sr, sr, PlRing(k.rushRingThick / sr), k.rushLine);
             plRushFillRing.type = Image.Type.Filled; plRushFillRing.fillMethod = Image.FillMethod.Radial360; plRushFillRing.fillOrigin = (int)Image.Origin360.Top; plRushFillRing.fillClockwise = false;
             plRushSecs = PText(plRush, "Secs", 14, ry, rr, rr, k.rushSecsFont, TextAlignmentOptions.Center, Color.white, true); plRushSecs.fontStyle = FontStyles.Bold;
             // the pause mark: two drawn bars low in the ring (a font glyph may be missing from the TMP font)
@@ -379,6 +383,32 @@ namespace Heroes.Presentation
                 bool show = pips && i < n; plPips[i].gameObject.SetActive(show);
                 if (show) plPips[i].color = i < on ? (mega ? k.intentMegaLine : k.pipOn) : k.pipOff;
             }
+            PlateIntentLayout(pips ? n : 0);
+        }
+
+        /// <summary>
+        /// Fits the intent box to its content: its top stays put and its height follows the next-attack text, so one line
+        /// leaves no empty band. The move pips sit on the tag row, right-aligned beside the tag.
+        /// </summary>
+        void PlateIntentLayout(int pipCount)
+        {
+            var k = Tuning<BossPlateTuning>.I;
+            Vector2 bz = k.boxSize; float pad = 14, ic = k.boxIconSize, top = k.intentPos.y + bz.y;
+            float pipW = pipCount > 0 ? pipCount * (k.pipSize + 6) - 6 : 0;
+            float textW = bz.x - 2 * pad;
+            float textH = string.IsNullOrEmpty(bossLine.text) ? 0 : bossLine.GetPreferredValues(bossLine.text, textW, 0).y;
+            float h = Mathf.Clamp(Mathf.Ceil(12 + 30 + 6 + textH + pad), ic + 2 * pad, bz.y);
+            float tagW = bz.x - 68 - pad - (pipW > 0 ? pipW + 10 : 0);
+            plIntentTag.rectTransform.sizeDelta = new Vector2(tagW, 30);
+            for (int i = 0; i < pipCount && i < plPips.Length; i++)
+                plPips[i].rectTransform.anchoredPosition = new Vector2(bz.x - pad - pipW + i * (k.pipSize + 6), h - 12 - 15 - k.pipSize * 0.5f);
+            if (Mathf.Approximately(h, plIntentH)) return;
+            plIntentH = h;
+            plIntent.anchoredPosition = new Vector2(k.intentPos.x, top - h); plIntent.sizeDelta = new Vector2(bz.x, h);
+            plIntentFill.rectTransform.sizeDelta = new Vector2(bz.x, h); plIntentLine.rectTransform.sizeDelta = new Vector2(bz.x, h);
+            plIntentIcon.rectTransform.anchoredPosition = new Vector2(12, h - pad - ic);
+            plIntentTag.rectTransform.anchoredPosition = new Vector2(68, h - 12 - 30);
+            var lrt = bossLine.rectTransform; lrt.anchoredPosition = new Vector2(pad, pad); lrt.sizeDelta = new Vector2(textW, Mathf.Max(10, h - 12 - 30 - 6 - pad));
         }
 
         static string IntentIconKey(string kind)

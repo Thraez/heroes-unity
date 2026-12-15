@@ -30,6 +30,27 @@ namespace Heroes.Presentation
             return s;
         }
 
+        /// <summary>
+        /// Part of a painted piece as its own sprite: <paramref name="share"/> is x, y, width, height as shares of the image
+        /// (y from the bottom), with a 9-slice border in px. Null when the piece is not there.
+        /// </summary>
+        public static Sprite Part(string name, string part, Rect share, float border = 0)
+        {
+            string key = name + "#" + part;
+            if (cache.TryGetValue(key, out var hit)) return hit;
+            var whole = Get(name); Sprite s = null;
+            if (whole != null)
+            {
+                var r = whole.rect;
+                var sub = new Rect(Mathf.Round(r.x + share.x * r.width), Mathf.Round(r.y + share.y * r.height), Mathf.Round(share.width * r.width), Mathf.Round(share.height * r.height));
+                float b = Mathf.Min(border, sub.width * 0.5f - 1, sub.height * 0.5f - 1);
+                s = Sprite.Create(whole.texture, sub, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, b > 0 ? new Vector4(b, b, b, b) : Vector4.zero);
+                s.name = key; s.hideFlags = HideFlags.DontSave;
+            }
+            cache[key] = s;
+            return s;
+        }
+
         /// <summary>Forget what was loaded, so files added while the game runs are picked up.</summary>
         public static void ClearCache() { cache.Clear(); }
 
@@ -39,6 +60,12 @@ namespace Heroes.Presentation
         public static Sprite PanelReady => Get("ui-panel-ready", 48);
         public static Sprite BarFrame => Get("ui-bar-frame", 24);
         public static Sprite Bubble => Get("ui-bubble", 40);
+        // ui-bubble is 256 x 112: the body is the top 92 rows, the tail hangs under its middle (x 108..148, bottom 26 rows).
+        // Sliced whole, the tail stretches with the width, so the body and the tail are drawn apart.
+        /// <summary>The painted bubble body without its tail, 9-sliced.</summary>
+        public static Sprite BubbleBody => Part("ui-bubble", "body", new Rect(0f, 20f / 112f, 1f, 92f / 112f), 30);
+        /// <summary>The painted bubble tail alone (its top rows overlap the body's bottom rim), drawn unsliced.</summary>
+        public static Sprite BubbleTail => Part("ui-bubble", "tail", new Rect(108f / 256f, 0f, 40f / 256f, 26f / 112f));
         public static Sprite BoardFrame => Get("ui-board-frame", 56);
         public static Sprite Cell => Get("ui-cell");
         public static Sprite Segment => Get("ui-segment");

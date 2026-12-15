@@ -131,7 +131,7 @@ namespace Heroes.Presentation
         public float starSpin = 150;
 
         [Header("Cast note (moved off the hero figures)")]
-        public Vector2 notePos = new Vector2(190, 1850);
+        public Vector2 notePos = new Vector2(190, 1920);
 
         [Header("Boss life: breathe, weight shift, lean, recoil")]
         [Tooltip("Seconds per breath.")] public float breathePeriod = 4.2f;
