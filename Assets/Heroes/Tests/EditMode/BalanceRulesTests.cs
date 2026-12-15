@@ -72,8 +72,10 @@ namespace Heroes.Tests.EditMode
                     // board kinds pay through the gems they clear, turn or forge: their hit is small on purpose and their worth
                     // is the board share the abilities doc estimates ("Balance check", in multiples of attack) on top of the hit
                     bool board = BoardWorth.TryGetValue(h.Sp.Kind, out var bw);
-                    double abil = h.Sp.Kind == "nukex" ? h.Sp.Pow * 5 : h.Sp.Kind == "burn" ? h.Sp.Hit + h.Sp.Pow : h.Sp.Kind == "lastx" ? h.Sp.Hit + h.Sp.Pow * 0.25 : board ? h.Sp.Hit + bw : h.Sp.Hit;
-                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn" && !board) Assert.GreaterOrEqual(h.Sp.Hit, 10, h.Name + " ability hit");
+                    // ramp kinds (15 Dec): surge is priced at 6 gems counted, stoke at its burn with no extra tick
+                    bool ramp = h.Sp.Kind == "surge" || h.Sp.Kind == "stoke";
+                    double abil = h.Sp.Kind == "nukex" ? h.Sp.Pow * 5 : h.Sp.Kind == "surge" ? h.Sp.Hit + h.Sp.Pow * 6 : h.Sp.Kind == "burn" || h.Sp.Kind == "stoke" ? h.Sp.Hit + h.Sp.Pow : h.Sp.Kind == "lastx" ? h.Sp.Hit + h.Sp.Pow * 0.25 : board ? h.Sp.Hit + bw : h.Sp.Hit;
+                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn" && !ramp && !board) Assert.GreaterOrEqual(h.Sp.Hit, 10, h.Name + " ability hit");
                     Assert.GreaterOrEqual(h.Atk + h.Atk * abil / h.Need, 40, h.Name + " damage per own 3-match");
                 }
         }
@@ -81,10 +83,10 @@ namespace Heroes.Tests.EditMode
         // docs/abilities-new.md "Balance check": what each board kind is worth beyond its own hit, in multiples of attack
         static readonly System.Collections.Generic.Dictionary<string, double> BoardWorth = new System.Collections.Generic.Dictionary<string, double>
         {
-            { "feed", 17 }, { "shatter", 8 }, { "wash", 9 }, { "temper", 19 },
+            { "feed", 17 }, { "bloom", 14 }, { "shatter", 8 }, { "wash", 9 }, { "temper", 19 },
         };
 
-        // Lio keeps his damage-hero attack; with feed (15 Dec first batch) his own hit drops to 4 and his bar grows to 18,
+        // Lio keeps his damage-hero attack; with feed (15 Dec first batch) and bloom after it (ramp round) his own hit drops to 4 and his bar grows to 18,
         // the guards from the balance check, because the charge he feeds an ally is worth more than the hit.
         [Test]
         public void LioIsADamageHero()
@@ -92,7 +94,7 @@ namespace Heroes.Tests.EditMode
             var lio = Data.Heroes[2][2];
             Assert.AreEqual("Lio Briarshot", lio.Name);
             Assert.AreEqual(34, lio.Atk); Assert.AreEqual(115, lio.Hp);
-            Assert.AreEqual("feed", lio.Sp.Kind); Assert.AreEqual(4, lio.Sp.Hit); Assert.AreEqual(18, lio.Need);
+            Assert.AreEqual("bloom", lio.Sp.Kind); Assert.AreEqual(4, lio.Sp.Hit); Assert.AreEqual(18, lio.Need);
         }
 
         // ---- Rush: longer, waits after each resolve, boss frozen for the whole rush ----

@@ -20,11 +20,15 @@ namespace Heroes.Tests.EditMode
         // 74c923b7f8a3c2361ed54f6e09d669fb, 898b975b9074068e5c9a3675055683d7, 43c3e7c8c8f6d9d7ca5b00a0afd3f19a.
         // Retired before the frost plan, 15 Dec: RunOfThree c699dcb1e14b127dfb2f4dac21e6fb65, RimeWarden
         // bbccfa7d825dc2212c1995ffe616d34b.
-        public const string RunOfThree = "ceb4734f3b29360d0c2b4004e5c13adc";
-        public const string HollowColossus = "18f646310e36fee3110da61e1b6c53c3";
-        public const string RimeWarden = "113ea10aa83e3086a02d8f07efe7abf7";
-        public const string VeilTyrant = "451d5f5c87f1329c1a107567ccc57dcc";
-        public const string CinderSwarm = "502d1cfb8fc31d2136057843c1036a6d";
+        // Retired with the ramp round, 15 Dec (Oska surge, Pyra stoke, Mirel swell, Lio bloom became the defaults; all
+        // five re-recorded with the same harness outside Unity): RunOfThree ceb4734f3b29360d0c2b4004e5c13adc,
+        // HollowColossus 18f646310e36fee3110da61e1b6c53c3, RimeWarden 113ea10aa83e3086a02d8f07efe7abf7, VeilTyrant
+        // 451d5f5c87f1329c1a107567ccc57dcc, CinderSwarm 502d1cfb8fc31d2136057843c1036a6d.
+        public const string RunOfThree = "da4e5d021bc883e119434000dfcd7981";
+        public const string HollowColossus = "c02a2ea8eb3b321479df605ba8d0ea2b";
+        public const string RimeWarden = "90947953eefd4261c42339467cef2261";
+        public const string VeilTyrant = "f2df6f8aba33a0e30ea176f12232f7d1";
+        public const string CinderSwarm = "3e554931d0cc00f4459d49e040af187f";
     }
 
     public class ParityTests

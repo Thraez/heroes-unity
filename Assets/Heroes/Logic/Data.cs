@@ -80,21 +80,23 @@ namespace Heroes.Logic
         // 15 Dec abilities, first batch (docs/abilities-new.md): Lio feed, Wren shatter, Mirel wash, Garro temper, Brann
         // rekindle, Oska without her heal. The old kinds stay in the rules; their numbers are in Presentation/Data/AbilitySets.cs
         // and Heroes > Data > Abilities switches the hero assets between the two sets.
+        // 15 Dec ramp round (docs/abilities-new.md "Ramp round"): Oska surge, Pyra stoke, Mirel swell, Lio bloom. The kinds
+        // they had before (nukex, burn, wash, feed) stay in the rules and in AbilitySets, and the Lab can pick any of them.
         public static readonly HeroDef[][] Heroes = {
             new[] {
-                H("Pyra Flint", 0, 100, 28, 14, S("Kindle", "burn", 8, "Hits for #hitx, then the boss burns for #powx more over your next 4 moves.", pow: 32)),
+                H("Pyra Flint", 0, 100, 28, 14, S("Stoke", "stoke", 6, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match while it burns add a move of burning, up to #cap.", pow: 24, rest: 4, moves: 4, cap: 2)),
                 H("Vessa Coalheart", 1, 115, 32, 16, S("Kiln Burst", "nuke", 28, "One huge hit: #hitx attack.")),
                 H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "rekindle", 14, "Raises the fallen and heals the rest; spare healing becomes a shield.", pow: 0.7, rest: 0.4, heal: 0.5)),
             },
             new[] {
                 H("Pell Shoreling", 0, 120, 28, 14, S("Siphon", "siphon", 16, "Hits for #hitx; every hero heals a tenth of the damage.", pow: 0.1)),
-                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "wash", 4, "A wave washes away the bottom #pow rows of gems.", pow: 2)),
-                H("Oska Deepfang", 2, 120, 32, 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board.", pow: 6)),
+                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "swell", 12, "Heals the team 10%, then 3% more for every Tide gem you match in that move and your next #moves, up to #cap gems.", pow: 0.03, rest: 0.1, moves: 3, cap: 10)),
+                H("Oska Deepfang", 2, 120, 32, 16, S("Riptide", "surge", 4, "Counts every Tide gem you match in the move that fires it and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 4, moves: 3, cap: 10)),
             },
             new[] {
                 H("Moss Tender", 0, 160, 26, 14, S("Rally", "rally", 10, "Fills every other hero's bar by 30%. Hits for #hitx.", pow: 0.3)),
                 H("Thorne Mossback", 1, 185, 26, 16, S("Bark Ward", "shield", 12, "Every hero gets a #pow point shield. Hits for #hitx.", pow: 65)),
-                H("Lio Briarshot", 2, 115, 34, 18, S("Overgrowth", "feed", 4, "Turns every gem of the most common colour into your strongest ally's colour.")),
+                H("Lio Briarshot", 2, 115, 34, 18, S("Overgrowth", "bloom", 4, "Turns every gem of the most common colour into another hero's colour, picked at random.")),
             },
             new[] {
                 H("Dawn Kestrel", 0, 115, 28, 14, S("Glare", "stun", 12, "The boss's next attack waits #pow more moves. Hits for #hitx.", pow: 2)),
@@ -154,7 +156,7 @@ namespace Heroes.Logic
             foreach (var col in Heroes) foreach (var h in col) h.Want = WantOf.TryGetValue(h.Name, out var w) ? w : null;
         }
 
-        public static string SpText(HeroDef h) => h.Sp.Text.Replace("#hit", Js.NumStr(h.Sp.Hit)).Replace("#pow", Js.NumStr(h.Sp.Pow));
+        public static string SpText(HeroDef h) => h.Sp.Text.Replace("#hit", Js.NumStr(h.Sp.Hit)).Replace("#pow", Js.NumStr(h.Sp.Pow)).Replace("#moves", Js.NumStr(h.Sp.Moves)).Replace("#cap", Js.NumStr(h.Sp.Cap)).Replace("#rest", Js.NumStr(h.Sp.Rest));
 
         // A team is one pick per colour, or (colour, pick) pairs with freepick.
         public static int TeamCost(TeamPick[] team)

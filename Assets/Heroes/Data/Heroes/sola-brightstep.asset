@@ -31,6 +31,10 @@ MonoBehaviour:
     hit: 12
     rest: 0.4
     heal: 0
+    moves: 0
+    cap: 0
+  abilityLine: 
+  abilityLineFor: 
   accent: {r: 1, g: 0.8235294, b: 0.2901961, a: 1}
   bobAmplitude: 4
   bobSpeed: 1.1
@@ -38,4 +42,4 @@ MonoBehaviour:
   note: 
   codeBaseline: '{"heroName":"Sola Brightstep","slug":"sola-brightstep","colour":3,"pick":1,"rarity":1,"hp":120.0,"atk":28.0,"need":16.0,"passive":"","want":"chain","ability":{"name":"Quickstep","kind":"frenzy","text":"Rush:
     #pow seconds of free swaps that do not count as moves, so the boss cannot attack.
-    The clock waits while gems fall. Hits for #hitx.","pow":8.0,"hit":12.0,"rest":0.4,"heal":0.0},"accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    The clock waits while gems fall. Hits for #hitx.","pow":8.0,"hit":12.0,"rest":0.4,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

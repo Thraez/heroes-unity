@@ -34,6 +34,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: team);
             if (!fast) CutsceneDirector.FastOverride = false;
             var g = FxCapture.Game.Game;
+            Abil2Kit.PinOld(Slot);   // Pyra stokes by default since the ramp round; Kindle stays playable
             Assert.AreEqual("burn", g.team[Slot].Sp.Kind, "Pyra is not in slot " + Slot);
             g.boss.Timer = 40;   // no boss attack over the shots
             yield return FxCapture.Frames(30);

@@ -40,6 +40,10 @@ namespace Heroes.Presentation
         static readonly Dictionary<string, string> byKind = new Dictionary<string, string>
         {
             { "feed", "Turns the most common colour into your strongest ally's colour." },
+            { "bloom", "Turns the most common colour into another hero's colour, picked at random." },
+            { "surge", "Counts the #colour gems you match for #moves moves, then hits #powx for each (up to #cap)." },
+            { "stoke", "Hits, then burns the boss for #powx more over #moves moves. Matching #colour makes it burn longer." },
+            { "swell", "Heals the team #rest%, then #pow% more for each #colour gem you match for #moves moves." },
             { "shatter", "Shatters every gem of the most common colour." },
             { "wash", "Washes away the bottom #pow rows of gems." },
             { "temper", "Turns up to #pow #colour gems into blasts." },
@@ -81,6 +85,7 @@ namespace Heroes.Presentation
             var sp = h.Sp;
             // the percent forms go first: "#pow" is the start of "#pow%"
             s = s.Replace("#hit%", Percent(sp.Hit)).Replace("#pow%", Percent(sp.Pow)).Replace("#rest%", Percent(sp.Rest)).Replace("#heal%", Percent(sp.Heal));
+            s = s.Replace("#moves", Number(sp.Moves)).Replace("#cap", Number(sp.Cap));
             s = s.Replace("#hit", Number(sp.Hit)).Replace("#pow", Number(sp.Pow)).Replace("#rest", Number(sp.Rest)).Replace("#heal", Number(sp.Heal));
             return s.Contains("#colour") ? s.Replace("#colour", ColourOf(h)) : s;
         }

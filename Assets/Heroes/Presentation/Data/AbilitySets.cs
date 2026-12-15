@@ -4,7 +4,7 @@ using Heroes.Logic;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// The two ability sets of the 15 Dec first batch (docs/abilities-new.md). The new set is the code default in
+    /// The ability sets of 15 Dec (docs/abilities-new.md): the first batch, and the ramp round after it. The new set is the code default in
     /// Logic/Data.cs; the old set (the abilities those heroes had before) lives here, so every old kind stays playable and
     /// a hero can be switched back. The owner, 15 Dec: "switch whenever ready but keep the old ones in the game in case we
     /// wanna swap them, reuse them, etc". Heroes.Editor.AbilitySetsMenu writes either set into the hero assets.
@@ -19,8 +19,8 @@ namespace Heroes.Presentation
             public Entry(string hero, double need, SpDef sp) { this.hero = hero; this.need = need; this.sp = sp; }
         }
 
-        static SpDef S(string name, string kind, double hit, string text, double pow = 0, double rest = 0, double heal = 0) =>
-            new SpDef { Name = name, Kind = kind, Hit = hit, Pow = pow, Rest = rest, Heal = heal, Text = text };
+        static SpDef S(string name, string kind, double hit, string text, double pow = 0, double rest = 0, double heal = 0, double moves = 0, double cap = 0) =>
+            new SpDef { Name = name, Kind = kind, Hit = hit, Pow = pow, Rest = rest, Heal = heal, Moves = moves, Cap = cap, Text = text };
 
         /// <summary>The old set, as it was in Logic/Data.cs before the switch.</summary>
         public static readonly Entry[] Old =
@@ -31,17 +31,78 @@ namespace Heroes.Presentation
             new Entry("Garro Sunhammer", 17, S("Sunforge", "forge", 18, "Rush: #pow seconds of free swaps that do not count as moves, and matches hit 50% harder. The clock waits while gems fall. Hits for #hitx.", pow: 7, rest: 0.4)),
             new Entry("Brann Ashward", 17, S("Rekindle", "revive", 14, "Raises fallen heroes at 70% health, heals the rest 40%. Hits for #hitx.", pow: 0.7, rest: 0.4)),
             new Entry("Oska Deepfang", 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board, and the team heals 4% for each.", pow: 5, heal: 0.04)),
+            new Entry("Pyra Flint", 14, S("Kindle", "burn", 8, "Hits for #hitx, then the boss burns for #powx more over your next 4 moves.", pow: 32)),
         };
+
+        /// <summary>
+        /// The first batch of 15 Dec for the heroes the ramp round changed again: what Lio, Mirel and Oska had between the
+        /// two rounds. Kept so those kinds stay playable too (the Lab's ability switch offers them).
+        /// </summary>
+        public static readonly Entry[] Batch1 =
+        {
+            new Entry("Lio Briarshot", 18, S("Overgrowth", "feed", 4, "Turns every gem of the most common colour into your strongest ally's colour.")),
+            new Entry("Mirel Tidecall", 16, S("Undertow", "wash", 4, "A wave washes away the bottom #pow rows of gems.", pow: 2)),
+            new Entry("Oska Deepfang", 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board.", pow: 6)),
+        };
+
+        /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
+        public sealed class Variant
+        {
+            /// <summary>Stable key saved in the settings. Two variants of one hero can share a kind, so this is not the kind.</summary>
+            public string id;
+            /// <summary>Short words for the Lab row, said so that the difference from the other variants is plain.</summary>
+            public string label;
+            public double need; public SpDef sp;
+            public Variant(string id, string label, Entry e) { this.id = id; this.label = label; need = e.need; sp = e.sp; }
+            /// <summary>The pick the rules take (GameOptions.Abilities): a copy, so a fight never changes this table.</summary>
+            public AbilityPick Pick(string hero) => new AbilityPick { Hero = hero, Sp = sp.Clone(), Need = need };
+        }
+
+        static Entry In(Entry[] set, string hero) { foreach (var e in set) if (e.hero == hero) return e; return null; }
+
+        static readonly Dictionary<string, Variant[]> variants = new Dictionary<string, Variant[]>
+        {
+            { "Lio Briarshot", new[] { new Variant("feed", "Feeds the strongest ally", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
+            { "Wren Gloamweaver", new[] { new Variant("ban", "Stops a colour falling", In(Old, "Wren Gloamweaver")) } },
+            { "Mirel Tidecall", new[] { new Variant("wash", "Washes away the bottom rows", In(Batch1, "Mirel Tidecall")), new Variant("healx", "Heals for Tide gems on the board", In(Old, "Mirel Tidecall")) } },
+            { "Garro Sunhammer", new[] { new Variant("forge", "Rush with harder matches", In(Old, "Garro Sunhammer")) } },
+            { "Brann Ashward", new[] { new Variant("revive", "Raises and heals, no shield", In(Old, "Brann Ashward")) } },
+            { "Oska Deepfang", new[] { new Variant("nukex", "Hits for Tide gems on the board", In(Batch1, "Oska Deepfang")), new Variant("nukex-heal", "Hits for Tide gems on the board, and heals", In(Old, "Oska Deepfang")) } },
+            { "Pyra Flint", new[] { new Variant("burn", "A burn that does not grow", In(Old, "Pyra Flint")) } },
+        };
+        static readonly Variant[] none = new Variant[0];
+
+        /// <summary>The heroes that have more than one ability to choose from, in roster order.</summary>
+        public static IEnumerable<string> VariantHeroes()
+        {
+            foreach (var col in Data.Heroes) foreach (var h in col) if (variants.ContainsKey(h.Name)) yield return h.Name;
+        }
+
+        /// <summary>The abilities a hero can be given besides the one in its data (newest first). Empty for most heroes.</summary>
+        public static Variant[] Variants(string hero) => hero != null && variants.TryGetValue(hero, out var v) ? v : none;
+
+        /// <summary>A hero's variant by id, or null (an empty or unknown id means: the ability in the hero's data).</summary>
+        public static Variant VariantOf(string hero, string id)
+        {
+            if (!string.IsNullOrEmpty(id)) foreach (var v in Variants(hero)) if (v.id == id) return v;
+            return null;
+        }
 
         /// <summary>The old-set entry of a hero, or null when the hero did not change.</summary>
         public static Entry OldOf(string hero) { foreach (var e in Old) if (e.hero == hero) return e; return null; }
 
         /// <summary>The ability kinds of the old set (they no longer appear in the code defaults).</summary>
-        public static IEnumerable<string> OldKinds() { foreach (var e in Old) yield return e.sp.Kind; }
+        public static IEnumerable<string> OldKinds()
+        {
+            var seen = new HashSet<string>();
+            foreach (var e in Old) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
+            foreach (var e in Batch1) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
+        }
 
         /// <summary>A hero and an ability for an old-set kind, for the Lab preview. False when no old hero had the kind.</summary>
         public static bool FindOld(string kind, out string hero, out SpDef sp)
         {
+            foreach (var e in Batch1) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Old) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             hero = null; sp = null; return false;
         }

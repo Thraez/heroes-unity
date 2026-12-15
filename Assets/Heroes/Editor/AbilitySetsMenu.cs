@@ -7,7 +7,7 @@ using Heroes.Presentation;
 namespace Heroes.Editor
 {
     /// <summary>
-    /// Switches the heroes of the 15 Dec first batch (Lio, Wren, Mirel, Garro, Brann, Oska) between the old and the new
+    /// Switches the heroes that changed on 15 Dec (Lio, Wren, Mirel, Garro, Brann, Oska, and Pyra in the ramp round) between the old and the new
     /// ability set in their hero assets (docs/abilities-new.md, "How to switch sets"). Only those heroes' ability block and
     /// bar size are written; everything else on the asset stays. The new set is the code default (Logic/Data.cs), the old
     /// set is Presentation/Data/AbilitySets.cs. Both overwrite what was tuned by hand on those two fields, on purpose:
@@ -51,7 +51,7 @@ namespace Heroes.Editor
                 var sp = old ? e.sp : code.Sp; double need = old ? e.need : code.Need;
                 Undo.RecordObject(a, "Switch ability set");
                 a.need = need;
-                a.ability = new AbilityData { name = sp.Name, kind = sp.Kind, text = sp.Text, pow = sp.Pow, hit = sp.Hit, rest = sp.Rest, heal = sp.Heal };
+                a.ability = new AbilityData { name = sp.Name, kind = sp.Kind, text = sp.Text, pow = sp.Pow, hit = sp.Hit, rest = sp.Rest, heal = sp.Heal, moves = sp.Moves, cap = sp.Cap };
                 EditorUtility.SetDirty(a); n++;
             }
             AssetDatabase.SaveAssets(); HeroesCatalog.ClearCache();
