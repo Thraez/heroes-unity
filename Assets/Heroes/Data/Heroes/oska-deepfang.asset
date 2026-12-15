@@ -19,7 +19,7 @@ MonoBehaviour:
   rarity: 2
   hp: 120
   atk: 32
-  need: 16
+  need: 10
   passive: 
   want: big
   ability:
@@ -27,8 +27,8 @@ MonoBehaviour:
     kind: surge
     text: Counts every Tide gem you match in the move that fires it and your next
       #moves moves, up to #cap, then hits for #powx attack for each.
-    pow: 4
-    hit: 4
+    pow: 2
+    hit: 2
     rest: 0
     heal: 0
     moves: 3
@@ -40,6 +40,6 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Oska Deepfang","slug":"oska-deepfang","colour":1,"pick":2,"rarity":2,"hp":120.0,"atk":32.0,"need":16.0,"passive":"","want":"big","ability":{"name":"Riptide","kind":"surge","text":"Counts
+  codeBaseline: '{"heroName":"Oska Deepfang","slug":"oska-deepfang","colour":1,"pick":2,"rarity":2,"hp":120.0,"atk":32.0,"need":10.0,"passive":"","want":"big","ability":{"name":"Riptide","kind":"surge","text":"Counts
     every Tide gem you match in the move that fires it and your next #moves moves,
-    up to #cap, then hits for #powx attack for each.","pow":4.0,"hit":4.0,"rest":0.0,"heal":0.0,"moves":3.0,"cap":10.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.29019609093666079,"g":0.658823549747467,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    up to #cap, then hits for #powx attack for each.","pow":2.0,"hit":2.0,"rest":0.0,"heal":0.0,"moves":3.0,"cap":10.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.29019609093666079,"g":0.658823549747467,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

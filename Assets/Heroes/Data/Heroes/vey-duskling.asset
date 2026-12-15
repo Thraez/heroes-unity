@@ -19,15 +19,15 @@ MonoBehaviour:
   rarity: 0
   hp: 115
   atk: 30
-  need: 14
+  need: 9
   passive: 
   want: ability
   ability:
     name: Shade Mark
     kind: hex
-    text: The boss takes 50% more damage for #pow moves. Hits for #hitx.
-    pow: 4
-    hit: 10
+    text: The boss takes 50% more damage for #pow{ move| moves}. Hits for #hitx.
+    pow: 2
+    hit: 5
     rest: 0
     heal: 0
     moves: 0
@@ -39,6 +39,6 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Vey Duskling","slug":"vey-duskling","colour":4,"pick":0,"rarity":0,"hp":115.0,"atk":30.0,"need":14.0,"passive":"","want":"ability","ability":{"name":"Shade
-    Mark","kind":"hex","text":"The boss takes 50% more damage for #pow moves. Hits
-    for #hitx.","pow":4.0,"hit":10.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+  codeBaseline: '{"heroName":"Vey Duskling","slug":"vey-duskling","colour":4,"pick":0,"rarity":0,"hp":115.0,"atk":30.0,"need":9.0,"passive":"","want":"ability","ability":{"name":"Shade
+    Mark","kind":"hex","text":"The boss takes 50% more damage for #pow{ move| moves}.
+    Hits for #hitx.","pow":2.0,"hit":5.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

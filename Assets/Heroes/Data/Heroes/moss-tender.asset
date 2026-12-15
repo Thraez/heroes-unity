@@ -19,15 +19,15 @@ MonoBehaviour:
   rarity: 0
   hp: 160
   atk: 26
-  need: 14
+  need: 9
   passive: 
   want: ability
   ability:
     name: Rally
     kind: rally
-    text: Fills every other hero's bar by 30%. Hits for #hitx.
+    text: Fills every other hero's bar by #pow%. Hits for #hitx.
     pow: 0.3
-    hit: 10
+    hit: 5
     rest: 0
     heal: 0
     moves: 0
@@ -39,5 +39,5 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Moss Tender","slug":"moss-tender","colour":2,"pick":0,"rarity":0,"hp":160.0,"atk":26.0,"need":14.0,"passive":"","want":"ability","ability":{"name":"Rally","kind":"rally","text":"Fills
-    every other hero''s bar by 30%. Hits for #hitx.","pow":0.3,"hit":10.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+  codeBaseline: '{"heroName":"Moss Tender","slug":"moss-tender","colour":2,"pick":0,"rarity":0,"hp":160.0,"atk":26.0,"need":9.0,"passive":"","want":"ability","ability":{"name":"Rally","kind":"rally","text":"Fills
+    every other hero''s bar by #pow%. Hits for #hitx.","pow":0.3,"hit":5.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

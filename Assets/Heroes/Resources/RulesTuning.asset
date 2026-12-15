@@ -30,7 +30,7 @@ MonoBehaviour:
     text: Every hero gets a 60 point shield.
   - key: chain
     name: Echo
-    text: Chains give +30% a step instead of +15%.
+    text: Chain damage grows twice as fast.
   shapes:
   - key: square
     name: Mend
@@ -61,7 +61,7 @@ MonoBehaviour:
     shortText: matches of 4 or more (+50%)
     text: a match of 4 or more
   - key: hurt
-    shortText: allies getting hurt (+1)
+    shortText: allies getting hurt (+0.6)
     text: an ally taking damage
   - key: column
     shortText: matches in its own column (+50%)
@@ -73,7 +73,7 @@ MonoBehaviour:
     shortText: blasts and prisms (+50%)
     text: a blast or prism shatter
   - key: ability
-    shortText: other abilities firing (+1.5)
+    shortText: other abilities firing (+0.9)
     text: another hero firing
   rarities:
   - name: Common
@@ -86,6 +86,21 @@ MonoBehaviour:
     cost: 4
   teamupAuto: 0.25
   teamupTap: 0.15
-  teamupFinisher: 4
+  teamupFinisher: 2
   boostAt:
   - 0.5
+  specialStep: 0.33
+  waterCharge: 1
+  glintWait: 1
+  shadeMul: 1.25
+  pieceTeamCharge: 0.5
+  springHeal: 0.02
+  barkTake: 0.5
+  barkMegaTake: 1
+  riptideCap: 8
+  chainGrowTo: 5
+  chainLateGain: 0.05
+  chainChargeMax: 1
+  runDmg: 1.4
+  dazePerCast: 0.05
+  shellCharge: 1

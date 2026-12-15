@@ -458,3 +458,259 @@ MonoBehaviour:
     defaultChoice: 
     choices: []
     choiceLabels: []
+  - key: hpstart
+    label: Pieces start on the board
+    help: 'Pieces start on the board: with Hero pieces on, all five hero pieces are
+      there from the first move instead of dropping in after each hero''s first ability'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: hpcharge
+    label: Pieces charge only when matched
+    help: 'Pieces charge only when matched: with Hero pieces on, a hero''s bar fills
+      by a fifth for each match through its own piece and no longer from plain gems
+      of its colour'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: chaintaper
+    label: Chain damage tapers
+    help: 'Chain damage tapers: the first three links of a chain grow as usual, then
+      each later link deals and charges 70% of the one before, never under a quarter
+      of a plain match'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: noblastchain
+    label: Blasts do not chain
+    help: 'Blasts do not chain: a blast or prism caught in another one''s blast is
+      cleared like a plain gem and does not go off'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: banishkeep
+    label: Banish only blocks new gems
+    help: 'Banish only blocks new gems: Wren''s Eclipse stops her colour falling
+      but breaks nothing, so the gems of that colour already on the board stay until
+      you match them'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: testbuttons
+    label: Show test buttons in fights
+    help: Adds them to the pause menu. A fight you use one in saves no best.
+    kind: 0
+    group: 3
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: ability.pyra-flint
+    label: Pyra Flint
+    help: Which ability Pyra uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - burn
+    choiceLabels:
+    - Stoke (new)
+    - A burn that does not grow
+  - key: ability.brann-ashward
+    label: Brann Ashward
+    help: Which ability Brann uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - revive
+    choiceLabels:
+    - Rekindle (new)
+    - Raises and heals, no shield
+  - key: ability.mirel-tidecall
+    label: Mirel Tidecall
+    help: Which ability Mirel uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - wash
+    - healx
+    choiceLabels:
+    - Undertow (new)
+    - Washes away the bottom rows
+    - Heals for Tide gems on the board
+  - key: ability.oska-deepfang
+    label: Oska Deepfang
+    help: Which ability Oska uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - nukex
+    - nukex-heal
+    choiceLabels:
+    - Riptide (new)
+    - Hits for Tide gems on the board
+    - Hits for Tide gems on the board, and heals
+  - key: ability.lio-briarshot
+    label: Lio Briarshot
+    help: Which ability Lio uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - feed
+    - convert
+    choiceLabels:
+    - Overgrowth (new)
+    - Feeds the strongest ally
+    - Turns a colour into Grove
+  - key: ability.dawn-kestrel
+    label: Dawn Kestrel
+    help: Which ability Dawn uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - sunspot
+    choiceLabels:
+    - Glare (new)
+    - Lights the middle gem
+  - key: ability.garro-sunhammer
+    label: Garro Sunhammer
+    help: Which ability Garro uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - forge
+    choiceLabels:
+    - Sunforge (new)
+    - Rush with harder matches
+  - key: ability.orrin-stonevow
+    label: Orrin Stonevow
+    help: Which ability Orrin uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - bash
+    choiceLabels:
+    - Bulwark (new)
+    - Hits with the shield he kept
+  - key: ability.wren-gloamweaver
+    label: Wren Gloamweaver
+    help: Which ability Wren uses in your next fight. The first choice is the new
+      one.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - shatter
+    - ban
+    choiceLabels:
+    - Eclipse (new)
+    - Shatters the most common colour
+    - Stops a colour falling
