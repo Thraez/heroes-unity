@@ -138,7 +138,7 @@ namespace Heroes.Presentation
         // preview queue (HTML CDQ): kinds waiting to play one after another
         readonly Queue<string> queue = new Queue<string>();
         /// <summary>Kinds PreviewAll plays: every hero kind in the HTML's order, the boss-only kinds, then the finisher.</summary>
-        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "finisher" };
+        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "finisher" };
 
         // ------------------------------------------------------------------ rules hold (HTML cdSync, cdHold, cdTick, cdTime)
 
@@ -295,6 +295,10 @@ namespace Heroes.Presentation
             HeroDef def = null; int c = -1;
             for (int i = 0; i < Data.Heroes.Length && def == null; i++)
                 foreach (var hd in Data.Heroes[i]) if (hd.Sp.Kind == kind) { def = hd; c = i; break; }
+            // a kind of the old ability set (no code-default hero has it since the 15 Dec switch): the hero that had it
+            if (def == null && AbilitySets.FindOld(kind, out var oldHero, out var oldSp))
+                for (int i = 0; i < Data.Heroes.Length && def == null; i++)
+                    foreach (var hd in Data.Heroes[i]) if (hd.Name == oldHero) { def = hd.Clone(); def.Sp = oldSp; c = i; break; }
             var g = fx.G;
             if (kind == null || g == null || g.team.Length == 0) return false;
             int slot = 0;
@@ -684,16 +688,19 @@ namespace Heroes.Presentation
             { "forge", "Rush: free swaps that hit 50% harder" }, { "stash", "Lifts a gem into the stash" },
             // the second set of kinds (docs/abilities-new.md); the old kinds above stay playable
             { "feed", "Turns a colour into an ally's colour" }, { "shatter", "Shatters the most common colour" },
+            { "wash", "A wave washes away the bottom rows" }, { "temper", "Forges Sun gems into blasts" },
+            { "rekindle", "Raises the fallen, spare healing becomes a shield" },
         };
 
         static string Fmt(double v) => Math.Abs(v - Math.Round(v)) < 0.005 ? ((long)Math.Round(v)).ToString() : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Kinds whose result plays on the hero cards, so the camera and the bottom bar leave the card row clear.</summary>
-        static bool LandsOnCards(string kind) => kind == "shield" || kind == "selfshield" || kind == "healx" || kind == "rally" || kind == "revive";
+        static bool LandsOnCards(string kind) => kind == "shield" || kind == "selfshield" || kind == "healx" || kind == "rally" || kind == "revive" || kind == "rekindle";
 
         static string CapFor(CineShot s)
         {
             if (s.sp != null && s.kind == "nuke") return "One huge hit: " + Fmt(s.sp.Hit) + "x attack";
+            if (s.sp != null && s.kind == "nukex" && s.sp.Heal <= 0) return "Harder for every Tide gem";
             if (s.sp != null && s.kind == "shield") return "A " + Mathf.RoundToInt((float)s.sp.Pow) + " point shield on every hero";
             if (s.kind != null && Caps.TryGetValue(s.kind, out var c)) return c;
             return s.sp != null && !string.IsNullOrEmpty(s.sp.Text) ? s.sp.Text : "";

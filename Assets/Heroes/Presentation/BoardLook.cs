@@ -239,6 +239,7 @@ namespace Heroes.Presentation
             int at = e.Int("at"), kind = e.Int("kind"), k = Mathf.Clamp(e.Int("k"), 0, 4);
             // kind 5 is not a special gem going off: an ability cleared these cells (shatter), and it draws its own break
             if (kind == 5) { Abilities.ShatterSig.Break(b, e); return; }
+            if (kind == 6) { Abilities.WashSig.Wave(b, e); return; }   // wash: the bottom rows, its own wave
             if (S == null || at < 0 || at >= 25 || kind < 1 || kind > 4) { b.BlastBasic(e); return; }
             var cells = e.Ints("cells"); var ks = e.Ints("ks");
             var p = HeroesFx.Cell(at);
