@@ -59,6 +59,7 @@ namespace Heroes.Presentation
         public float fiveRadius = 90, fiveSpeedMin = 700, fiveSpeedMax = 1600, fiveLifeMin = 0.35f, fiveLifeMax = 0.7f;
         public float fivePulse = 0.2f;
         [Header("Match, cascade")]
+        [Tooltip("Seconds the rings of earlier blasts and chain steps take to fade once the next one fires.")] public float oldRingFade = 0.08f;
         public float chainRingFrom = 50, chainRingTo = 180, chainRingStep = 30, chainRingLife = 0.3f, chainRingBright = 2.2f, chainRingHeat = 0.8f, chainRingDelay = 0.03f;
         public int chainCap = 6;
         public float chainGlowBase = 0.2f, chainGlowStep = 0.06f;

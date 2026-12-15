@@ -103,7 +103,7 @@ namespace Heroes.Presentation
                 int cc = Mathf.Min(chain, tk.chainCap);
                 // each further step glows brighter over its match (the counter grows with it, DamageNumbers.Chain)
                 Fx.Glow(FxLayer.BoardFx, mid, hot, tk.chainBloomSize + tk.chainBloomStep * (cc - 2), tk.chainBloomLife, tk.chainBloomBright + tk.chainBloomBrightStep * (cc - 2));
-                Fx.Ring(FxLayer.BoardFx, mid, hot, tk.chainRingFrom, tk.chainRingTo + tk.chainRingStep * cc, tk.chainRingLife, tk.chainRingBright + tk.chainRingHeat * heat, true, tk.chainRingDelay);
+                Accent(Fx.Ring(FxLayer.BoardFx, mid, hot, tk.chainRingFrom, tk.chainRingTo + tk.chainRingStep * cc, tk.chainRingLife, tk.chainRingBright + tk.chainRingHeat * heat, true, tk.chainRingDelay), tk);
                 if (alive && slot >= 0 && slot < 5)
                 {
                     Streak(S, mid, HeroesFx.Card(slot), hot, cc, heat);
@@ -416,7 +416,7 @@ namespace Heroes.Presentation
                     {
                         var col = Color.Lerp(fire, kg, tk.b1Mix);
                         Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b1GlowSize, tk.b1GlowLife, tk.b1GlowBright, 0, tk.b1GlowDelay);
-                        Fx.ArtRing(FxLayer.BoardFx, p, col, tk.b1RingFrom, tk.b1RingTo, tk.b1RingLife, tk.b1RingBright, false, 0, tk.artRingBright);
+                        Accent(Fx.ArtRing(FxLayer.BoardFx, p, col, tk.b1RingFrom, tk.b1RingTo, tk.b1RingLife, tk.b1RingBright, false, 0, tk.artRingBright), tk);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), col, tk.b1Beam);
                         // weight: a soft band of light along the row and column, a burnt-in afterglow, chunks thrown from the origin
                         // warm bands drawn over the board (not added), so they stay orange instead of going white
@@ -435,7 +435,7 @@ namespace Heroes.Presentation
                         var col = Color.Lerp(fire, Color.white, tk.b3White);
                         Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b3GlowSize, tk.b3GlowLife, tk.b3GlowBright, 0, tk.b3GlowDelay);
                         Flare(S, p, tk.b3Flare, tk.b3FlareSize, tk.b3FlareLife, tk.b3FlareBright);
-                        Fx.Ring(FxLayer.BoardFx, p, col, tk.b3RingFrom, tk.b3RingTo, tk.b3RingLife, tk.b3RingBright);
+                        Accent(Fx.Ring(FxLayer.BoardFx, p, col, tk.b3RingFrom, tk.b3RingTo, tk.b3RingLife, tk.b3RingBright), tk);
                         Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2(BoardR - BoardL + tk.b3BandExtra, tk.b3BandWidth), true, col);
                         Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b3BandWidth, BoardT - BoardB + tk.b3BandExtra), false, col);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), Color.Lerp(col, Color.white, tk.b3BeamWhite), tk.b3Beam);
@@ -458,7 +458,7 @@ namespace Heroes.Presentation
                         // prism: a white-rainbow burst at the prism, then a quick ray to each gem of colour k
                         // the centre glow and flare in the colour the prism eats, kept low so they do not clip to white
                         Fx.Glow(FxLayer.BoardFx, p, kg, tk.b2GlowSize, tk.b2GlowLife, tk.b2GlowBright, 0, tk.b2GlowDelay);
-                        for (int r = 0; r < 3; r++) Fx.Ring(FxLayer.BoardFx, p, Color.HSVToRGB(r / 3f, tk.b2RingSat, 1f), tk.b2RingFrom, tk.b2RingTo + tk.b2RingStep * r, tk.b2RingLife, tk.b2RingBright, true, r * tk.b2RingGap);
+                        for (int r = 0; r < 3; r++) Accent(Fx.Ring(FxLayer.BoardFx, p, Color.HSVToRGB(r / 3f, tk.b2RingSat, 1f), tk.b2RingFrom, tk.b2RingTo + tk.b2RingStep * r, tk.b2RingLife, tk.b2RingBright, true, r * tk.b2RingGap), tk);
                         Flare(S, p, kg, tk.b2FlareSize, tk.b2FlareLife, tk.b2FlareBright);
                         for (int i = 0; i < count; i++)
                         {
@@ -531,6 +531,29 @@ namespace Heroes.Presentation
                 var chips = kind == 4 || (i & 1) == 0 || count > tk.chipCellsMax ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
                 Pop(b, S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
             }
+        }
+
+        sealed class ChainRing { public FxItem it; public float born, fadeAt = -1; }
+        static readonly List<ChainRing> chainRings = new List<ChainRing>();
+
+        /// <summary>
+        /// One accent at a time in a long chain: when a blast or a chain step draws its ring, the rings of the ones before it
+        /// fade at once instead of running out their life over it. Rings made in the same moment belong together.
+        /// </summary>
+        static void Accent(FxItem ring, BoardLookTuning tk)
+        {
+            if (ring == null) return;
+            float now = HeroesFx.Now, fade = Mathf.Max(0.01f, tk.oldRingFade);
+            chainRings.RemoveAll(o => o.it == null || !o.it.Alive);
+            foreach (var o in chainRings) if (o.fadeAt < 0 && Mathf.Abs(now - o.born) > 0.04f) o.fadeAt = now;
+            var mine = new ChainRing { it = ring, born = now }; chainRings.Add(mine);
+            var draw = ring.tick;
+            ring.tick = (it, p) =>
+            {
+                draw?.Invoke(it, p);
+                if (mine.fadeAt < 0 || it.img == null) return;
+                var c = it.img.color; c.a *= 1 - Mathf.Clamp01((HeroesFx.Now - mine.fadeAt) / fade); it.img.color = c;
+            };
         }
 
         /// <summary>An impact frame for a heavy blast (HTML fxImpactFrame n 1 or 2), stroked in the blast colour.</summary>
