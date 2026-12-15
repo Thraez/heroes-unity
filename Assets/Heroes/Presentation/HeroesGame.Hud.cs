@@ -19,10 +19,10 @@ namespace Heroes.Presentation
         public bool InputHeld => GateHeld;
 
         // Parts of the screen the tutorial points at (through IFightHost.PartRect).
-        /// <summary>The next-attack line: its dark pill while it shows, else the full line box.</summary>
-        public RectTransform BossLinePart => hLinePill != null && hLinePill.gameObject.activeSelf ? hLinePill : bossLine != null ? bossLine.rectTransform : null;
-        /// <summary>The break meter under the health bar (hidden when Break meter is off).</summary>
-        public RectTransform BreakBarPart => hBrk != null ? hBrk.fill.parent as RectTransform : null;
+        /// <summary>The next-attack line: the intent box (or the Rush box while a Rush runs).</summary>
+        public RectTransform BossLinePart => PlateIntentPart != null ? PlateIntentPart : bossLine != null ? bossLine.rectTransform : null;
+        /// <summary>The daze meter under the health bar (hidden when Break meter is off).</summary>
+        public RectTransform BreakBarPart => PlateDazePart;
         /// <summary>A board cell's square (it does not move with the gem tweens).</summary>
         public RectTransform CellPart(int j) => j >= 0 && j < cells.Length && cells[j] != null ? cells[j].border.rectTransform : null;
         /// <summary>The board square that clips the gems.</summary>
@@ -134,9 +134,8 @@ namespace Heroes.Presentation
         bool lockDim;
         string hudSay; float hudSayT;
 
-        // boss panel parts
-        Bar hBrk; Image hBrkFill; RectTransform hBoost, hPill; Image hPillShape;
-        TextMeshProUGUI hCaption, hTagL, hTagR, hTagB;
+        // boss panel parts (the plate itself is in BossPlate.cs)
+        RectTransform hBoost;
         // cast note under the boss (heroes.html 1651-1664)
         RectTransform hLinePill, hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife;
         // strip row
@@ -324,30 +323,19 @@ namespace Heroes.Presentation
         void HudBuildBoss()
         {
             var k = Tuning<HeroesGameHudTuning>.I;
-            // break meter under the health bar
-            hBrk = MakeBar(play, "BossBreak", k.breakBarPos.x, k.breakBarPos.y, BossBarW, k.breakBarHeight, k.breakBack, k.breakFill);
-            hBrkFill = hBrk.fill.GetComponent<Image>(); hBrk.fill.parent.gameObject.SetActive(false);
-            // boost tick at 50% of the bar
-            hBoost = HBox(play, "BossBoostTick", 60 + BossBarW * (float)Data.BoostAt[0] - k.boostTickWidth * 0.5f, k.boostTickY, k.boostTickWidth, k.boostTickHeight, k.boostTickColour); hBoost.gameObject.SetActive(false);
-            // caption pill with the element shape, tags to either side
-            hPill = HBox(play, "BossPill", k.pillX, k.tagsYWithBreak, k.pillSize.x, k.pillSize.y, k.pillColour);
-            hPillShape = HBox(hPill, "Shape", k.pillShapePos.x, k.pillShapePos.y, k.pillShapeSize, k.pillShapeSize, Color.white).GetComponent<Image>(); hPillShape.gameObject.SetActive(false);
-            hCaption = MakeText(hPill, "Caption", 0, 0, k.pillSize.x, k.pillSize.y, k.captionFont, TextAlignmentOptions.Center, k.captionColour);
-            hTagL = MakeText(play, "BossTagL", k.tagLeftX, k.tagsYWithBreak, k.tagSize.x, k.tagSize.y, k.tagFont, TextAlignmentOptions.Left, Color.white); hTagL.fontStyle = FontStyles.Bold;
-            hTagR = MakeText(play, "BossTagR", k.tagRightX, k.tagsYWithBreak, k.tagSize.x, k.tagSize.y, k.tagFont, TextAlignmentOptions.Right, Color.white); hTagR.fontStyle = FontStyles.Bold;
-            // second tag row for the effects that last on the team: gem ban and forge
-            hTagB = MakeText(play, "BossTagB", k.tagRowPos.x, k.tagRowPos.y, k.tagRowSize.x, k.tagRowSize.y, k.tagFont, TextAlignmentOptions.Center, Color.white); hTagB.fontStyle = FontStyles.Bold;
-            hTagB.outlineWidth = k.tagRowOutline; hTagB.outlineColor = new Color32(0, 0, 0, 255);
+            // the stage line, health bar, daze meter, status tags, trait and intent boxes are the boss plate (BossPlate.cs),
+            // built at the end of this method; the boost tick sits on its bar
             // the cast note: a dark pill with one line, low in the boss panel above the next-attack line
             hNoteBox = HBox(play, "CastNote", k.notePos.x, k.notePos.y, k.noteSize.x, k.noteSize.y, k.noteColour);
             hNoteText = MakeText(hNoteBox, "T", 0, 0, k.noteSize.x, k.noteSize.y, k.noteFont, TextAlignmentOptions.Center, Color.white); hNoteText.fontStyle = FontStyles.Bold;
             hNoteText.enableAutoSizing = true; hNoteText.fontSizeMin = k.noteFontMin; hNoteText.fontSizeMax = k.noteFont;
             hNoteBox.gameObject.SetActive(false);
-            // the next-attack line, one row at the foot of the boss panel
-            // a dark pill behind it so the text reads over the painted boss art (like the cast note)
-            hLinePill = HBox(play, "BossLinePill", k.linePos.x, k.linePos.y, k.lineSize.x, k.lineSize.y, k.linePillColour); hLinePill.gameObject.SetActive(false);
+            // the next-attack line; PlateBuild moves it into the intent box, which is its pill now
             bossLine = MakeText(play, "BossLine", k.linePos.x, k.linePos.y, k.lineSize.x, k.lineSize.y, k.lineFont, TextAlignmentOptions.Center, k.lineColour);
             bossLine.fontStyle = FontStyles.Bold; bossLine.enableAutoSizing = true; bossLine.fontSizeMin = k.lineFontMin; bossLine.fontSizeMax = k.lineFont;
+            PlateBuild();
+            var pk = Tuning<BossPlateTuning>.I;
+            hBoost = HBox(plBar, "BossBoostTick", pk.barSize.x * (float)Data.BoostAt[0] - k.boostTickWidth * 0.5f, -4, k.boostTickWidth, pk.barSize.y + 8, k.boostTickColour); hBoost.gameObject.SetActive(false);
 
             // strip row between boss and board (y 1608 to 1648)
             hStripBar = MakeBar(play, "StripBar", k.stripBarPos.x, k.stripBarPos.y, k.stripBarSize.x, k.stripBarSize.y, k.stripBack, k.stripFill);
@@ -509,72 +497,37 @@ namespace Heroes.Presentation
             lockDim = !Rules.CanSwap(g) || InputHeld;
         }
 
-        /// <summary>The boss panel: boost tick, break meter, caption, tags and the next-attack line.</summary>
+        /// <summary>The boss panel: the plate (BossPlate.cs), the boost tick, and the next-attack line in the intent box.</summary>
         void HudBoss(bool same, Shown sh)
         {
-            var k = Tuning<HeroesGameHudTuning>.I;
+            var k = Tuning<HeroesGameHudTuning>.I; var pk = Tuning<BossPlateTuning>.I;
             var b = g.boss; var D = sh.bossDef ?? b.D; var lab = g.lab;
+            PlateRefresh(same, sh, D);
             hBoost.gameObject.SetActive(lab.boosts);
-            bool brk = lab.@break;
-            hBrk.fill.parent.gameObject.SetActive(brk);
-            if (brk)
+
+            // next-attack line, inside the intent box; while dazed it says so, and a Rush shows the Rush box instead
+            var cine = Director != null ? Director.Cine : null;
+            bool lineOn = same && !g.over && !(cine != null && cine.Active);
+            bool soon = false;
+            if (!lineOn || g.rush > 0) bossLine.text = "";
+            else if (lab.@break && g.vuln > 0)
             {
-                hBrk.Set(g.vuln > 0 ? 1 : (b.BrkMax > 0 ? b.Brk / b.BrkMax : 0));
-                hBrkFill.color = g.vuln > 0 ? k.breakFillOpen : k.breakFill;
-            }
-            float sy = brk ? k.tagsYWithBreak : k.tagsYNoBreak;
-            hPill.anchoredPosition = new Vector2(k.pillX, sy); hTagL.rectTransform.anchoredPosition = new Vector2(k.tagLeftX, sy); hTagR.rectTransform.anchoredPosition = new Vector2(k.tagRightX, sy);
-            string sub = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + Data.Run;
-            if (lab.elements)
-            {
-                var cd = Data.Cols[D.El];
-                hPillShape.gameObject.SetActive(true); hPillShape.sprite = HudShape(D.El); hPillShape.color = HHex(cd.Col);
-                hCaption.rectTransform.anchoredPosition = new Vector2(k.captionShiftX, 0);
-                hCaption.text = "<color=" + cd.Col + ">" + cd.Name + "</color> <color=#c9b8e6>· " + sub + "</color>";
+                int n = DazedMoves();
+                bossLine.text = "Dazed " + n + (n == 1 ? " move" : " moves") + ": hits x" + Num(Data.BrkVuln) + ", skips its next attack";
+                bossLine.color = pk.dazedTagText;
             }
             else
             {
-                hPillShape.gameObject.SetActive(false); hCaption.rectTransform.anchoredPosition = Vector2.zero;
-                hCaption.text = sub;
+                bossLine.text = BossLineText(b, D, out soon);
+                string flying = BossStage.InFlight;   // the attack whose beat is showing replaces the next plan (heroes.html fxBossLine)
+                if (flying != null) { bossLine.text = flying; soon = true; }
+                bossLine.color = soon ? k.lineSoonColour : b.Kind == "mega" ? k.lineMegaColour : pk.boxBody;
             }
-            // status tags: first at the left, the rest at the right
-            string l = "", r = ""; int n = 0;
-            if (g.vuln > 0) Tag(ref l, ref r, ref n, "Open +50%", "#ffe27a");
-            if (g.hex > 0) Tag(ref l, ref r, ref n, "Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), Data.Cols[4].Col);
-            if (g.burns.Count > 0) Tag(ref l, ref r, ref n, "Burning", Data.Cols[0].Col);
-            hTagL.text = l; hTagR.text = r;
-            // team effects that last as long as the rules keep them: ban while g.ban is set, forge while the forge rush runs
-            string bt = "";
-            if (g.ban != null) bt = "<color=" + Data.Cols[g.ban.C].Col + ">No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps") + "</color>";
-            if (g.forge && g.rush > 0) bt += (bt.Length > 0 ? "   " : "") + "<color=" + Data.Cols[3].Col + ">Forge +50%</color>";
-            hTagB.text = bt;
-            hPill.gameObject.SetActive(true);
-
-            // next-attack line
-            var cine = Director != null ? Director.Cine : null;
-            if (!same || g.over || (cine != null && cine.Active)) { bossLine.text = ""; hLinePill.gameObject.SetActive(false); return; }
-            bossLine.text = BossLineText(b, D, out bool soon);
-            string flying = BossStage.InFlight;   // the attack whose beat is showing replaces the next plan (heroes.html fxBossLine)
-            if (flying != null) { bossLine.text = flying; soon = true; }
-            bossLine.color = soon ? k.lineSoonColour : b.Kind == "mega" ? k.lineMegaColour : k.lineColour;
-            bossLine.fontSizeMax = soon ? k.lineFontSoon : k.lineFont;
-            bool has = !string.IsNullOrEmpty(bossLine.text);
-            hLinePill.gameObject.SetActive(has);
-            if (has)
-            {
-                float pw = Mathf.Min(k.linePillMaxWidth, bossLine.GetPreferredValues(bossLine.text, 2000f, k.lineSize.y).x + k.linePillPad);
-                hLinePill.sizeDelta = new Vector2(pw, k.lineSize.y); hLinePill.anchoredPosition = new Vector2((W - pw) / 2f, k.linePos.y);
-            }
+            PlateIntent(lineOn && !string.IsNullOrEmpty(bossLine.text), soon, b, D);
         }
 
-        static void Tag(ref string l, ref string r, ref int n, string text, string hex)
-        {
-            string s = "<color=" + hex + ">" + text + "</color>";
-            if (n == 0) l = s; else r = r.Length > 0 ? r + "  " + s : s;
-            n++;
-        }
-
-        string BossLineText(BossState b, BossDef D, out bool soon)
+        /// <summary>The next-attack sentence. ignoreRush words it as if no Rush ran (the Rush box's "Then:" line).</summary>
+        string BossLineText(BossState b, BossDef D, out bool soon, bool ignoreRush = false)
         {
             var M = D.Mega; int tg = Rules.BossTarget(g);
             string nm = tg >= 0 && tg < N ? FirstOf(tg) : "a hero";
@@ -588,7 +541,7 @@ namespace Heroes.Presentation
                 case "silence": who = "Silence on " + nm; break;
                 case "slash": who = "Slash on " + nm + " and its column"; break;
                 case "drain": who = "Drain on every bar"; break;
-                case "piece": who = "Places " + (b.Pk == "spike" ? "a spike (3 moves)" : b.Pk == "shell" ? "a shell" : b.Pk == "eye" ? "an eye (faster mega)" : "a lock"); break;
+                case "piece": who = "Places " + (b.Pk == "spike" ? "a spike (" + Data.PieceFuse + " moves)" : b.Pk == "shell" ? "a shell" : b.Pk == "eye" ? "an eye (faster mega)" : "a lock"); break;
                 case "mega":
                     {
                         int need = (int)System.Math.Ceiling(System.Math.Max(0, b.MegaNeed - b.Mdmg));
@@ -598,7 +551,7 @@ namespace Heroes.Presentation
                 default: who = KindName(b.Kind); break;
             }
             int n = System.Math.Max(0, b.Timer); soon = n <= 1;
-            bool rush = g.rush > 0, megaMoves = b.Kind == "mega" && !rush && g.mode != "timed";
+            bool rush = g.rush > 0 && !ignoreRush, megaMoves = b.Kind == "mega" && !rush && g.mode != "timed";
             string when;
             if (megaMoves) when = n <= 0 ? " now" : n == 1 ? " after this move" : " in " + n + " moves";
             else if (rush) when = g.frozen ? ": frozen" : ": waits for the rush";
@@ -620,7 +573,7 @@ namespace Heroes.Presentation
             if (rush)
             {
                 var c = g.frozen ? ht.rushFrozenColour : ht.stripFill;
-                hStripBar.Set(g.rush / 6.0); hStripFill.color = c; hStripBack.color = ht.stripBack;
+                hStripBar.Set(g.rush / System.Math.Max(g.rush, plRushFull)); hStripFill.color = c; hStripBack.color = ht.stripBack;   // full = the Rush's starting length (BossPlate.cs)
                 hStripText.color = c;
                 hStripText.text = "Rush " + g.rush.ToString("0.0", CultureInfo.InvariantCulture) + "s: free swaps" + (g.frozen ? ", boss frozen" : ", hit every second");
             }
