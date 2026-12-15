@@ -141,6 +141,27 @@ namespace Heroes.Presentation
             pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy && !panelUp && (coach == null || !coach.Blocking));
         }
 
+        // ---------------------------------------------------------------- leaving the app
+
+        // The home button, a call or the notification shade: hold the fight behind the pause menu and save. Time does not
+        // skip on the way back: the fight and its effects take at most 0.1 s from any one frame.
+        void OnApplicationPause(bool away) { if (away) Leave(); }
+
+        // A call banner or the shade takes the focus without stopping the app. Only on a phone: a desktop window that loses the focus plays on.
+        void OnApplicationFocus(bool here)
+        {
+            if (!Application.isMobilePlatform) return;
+            AudioListener.volume = here ? 1 : 0;
+            if (!here) Leave();
+        }
+
+        void Leave()
+        {
+            if (!inited) return;
+            if (MidFight && !AnyMenuOpen) OpenPause();
+            PlayerPrefs.Save();
+        }
+
         // ---------------------------------------------------------------- store changes
 
         void OnStoreChanged(string key)
