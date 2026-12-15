@@ -126,6 +126,7 @@ namespace Heroes.Presentation
 
         [Header("Hit timing")]
         [Tooltip("Seconds between neighbouring cards when a sweep hits the team.")] public float sweepStagger = 0.045f;
+        [Tooltip("The same for a boss's Sweep attack, which every boss draws as one tall painted front crossing the row at this pace: five heroes in 0.32 s, slow enough to see it pass each one. sweepStagger stays for drains and megas.")] public float sweepStep = 0.08f;
         [Tooltip("Seconds the team bars wait after a sweep or drain lands, and after a single hit.")] public Vector2 holdAfter = new Vector2(0.25f, 0.05f);
         [Tooltip("Seconds a hit on a card that is not the target lands later (guard).")] public float guardLag = 0.05f;
         [Tooltip("Seconds after the attack lands that a cutscene still counts the beat as busy.")] public float beatFollow = 0.15f;

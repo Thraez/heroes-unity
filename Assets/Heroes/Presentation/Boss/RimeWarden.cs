@@ -1279,11 +1279,14 @@ namespace Heroes.Presentation.Bosses
             WindUp(Mark.Feet, rear, k.rimPeak);
             var mist = Fx.Smoke(new Color(0.78f, 0.9f, 1f, 0.4f)).Count(6); mist.radius = 170; mist.gravity = -40; mist.speedMin = 20; mist.speedMax = 90; mist.sizeMin = 90; mist.sizeMax = 150;
             Fx.Emit(FxLayer.Impact, BodyToPlay(MarkPos(Mark.Feet)), mist);
-            float speed = 800f / 0.18f;   // card 0 to card 4 in four 45 ms steps
-            float X(float age) => 140 + speed * (age + rear - land);
-            float life = 0.55f; var wall = k.sleetWall;
-            float Fade(float age) => 1 - Mathf.Clamp01((age - 0.36f) / 0.19f);
+            float step = RowStep;
+            float X(float age) => RowX(age + rear, land, step);
+            float life = land - rear + 4 * step + 0.22f; var wall = k.sleetWall;
+            float Fade(float age) => 1 - Mathf.Clamp01((age - (life - 0.16f)) / 0.16f);
             bool storm = SleetStrip(X, Fade, life, rear, k);
+            // the front itself: the painted frost wall stood on end, its ice edge leading, over the figures
+            var edge = FxArt.Pick("rime-front"); float mid = (HeroesFx.CardTop(2).y + HeroesFx.CardFeet(2).y) * 0.5f;
+            RowFront(edge, k.sleetFront, 90, k.sleetFront.y * 0.42f, mid + 20, new Color(1, 1, 1, k.sleetFrontAlpha), FxMat.Add(k.stormBright), land, step);
             if (!storm) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), wall, Fx.Hdr(Glacier, 0.8f), FxMat.Add(2f), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age), y);
@@ -1334,8 +1337,9 @@ namespace Heroes.Presentation.Bosses
             for (int s = 0; s < 5; s++)
             {
                 int slot = s;
-                S.After(land + 0.045f * s, () =>
+                S.After(land + step * s, () =>
                 {
+                    RowPush(slot);
                     var at = HeroesFx.CardTop(slot);
                     HeroGlow(at, Frost, 250, 0.18f, 2.4f);
                     var f = new FxBurst { shape = FxShape.Flake, count = 8, speedMin = 200, speedMax = 600, sizeMin = 10, sizeMax = 22, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -10, arc = 100, intensity = 2f }.Cols(Frost, Glacier);
@@ -1357,7 +1361,8 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>
         /// The sweep's body: the painted rime-sleet strip as tall as the figures, its streaks running ahead inside it while it
-        /// crosses the row. The strong copy goes behind the figures; a second one in front stays under the figure cover cap.
+        /// crosses the row. The strong copy goes behind the figures; the one in front (stormFrontAlpha) is over the figure cover
+        /// cap on purpose, for the 0.2 s it takes to pass a hero: under the cap the sweep could not be seen (judge 9).
         /// False when the painting is missing, so the drawn wall, band, streaks and needles carry the sweep as before.
         /// </summary>
         bool SleetStrip(System.Func<float, float> X, System.Func<float, float> Fade, float life, float delay, RimeWardenTuning k)
@@ -1368,7 +1373,7 @@ namespace Heroes.Presentation.Bosses
             float share = size.x / Mathf.Max(1, size.y * FxArt.Aspect("rime-sleet"));   // the part of the strip one copy shows, so it is never squashed
             for (int layer = 0; layer < 2; layer++)
             {
-                bool front = layer == 1; float top = front ? HeroesFx.FigureCoverMax / Mathf.Max(1, k.stormBright) : 1, lead = front ? 60 : 0, u0 = front ? 0.4f : 0;
+                bool front = layer == 1; float top = front ? k.stormFrontAlpha : 1, lead = front ? 60 : 0, u0 = front ? 0.4f : 0;
                 var mesh = (Feather)null;
                 var strip = S.Sprite(FxLayer.Travel, sp, new Vector2(X(0), y), size, new Color(1, 1, 1, 0), FxMat.Add(k.stormBright), life, (it, p) =>
                 {

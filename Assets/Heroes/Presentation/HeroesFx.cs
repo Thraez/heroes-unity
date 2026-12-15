@@ -868,9 +868,9 @@ namespace Heroes.Presentation
                         string kind = e.Str("kind"); int target = e.Int("target"); bool sweep = e.Bool("sweep");
                         bool mega = kind == "mega";   // g.boss.Kind is already the next planned attack here
                         float land = Boss.Attack(kind, target, sweep, mega);
-                        attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = tk.sweepStagger; attackTarget = target;
+                        attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = kind == "sweep" ? tk.sweepStep : tk.sweepStagger; attackTarget = target;
                         attackWeight = mega || kind == "slash" ? 2 : 1;
-                        HoldTeam(land + (attackSweep ? tk.holdAfter.x : tk.holdAfter.y));
+                        HoldTeam(land + (attackSweep ? Mathf.Max(tk.holdAfter.x, 4 * attackStagger + 0.07f) : tk.holdAfter.y));   // the last bar waits for the last hero of the row
                         if (mega) S.After(land, () => HeroesAudio.Play(SoundId.MegaImpact), true);
                         break;
                     }

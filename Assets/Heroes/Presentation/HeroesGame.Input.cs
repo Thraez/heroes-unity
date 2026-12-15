@@ -20,7 +20,7 @@ namespace Heroes.Presentation
             switch (kind)
             {
                 case "strike": return 0.55f;
-                case "sweep": return 0.65f;
+                case "sweep": return 0.75f;   // the last hero is hit at 0.70 (HeroesFxTuning.sweepStep)
                 case "frost": return 0.80f;
                 case "slash": return 0.65f;
                 case "silence": return 0.50f;

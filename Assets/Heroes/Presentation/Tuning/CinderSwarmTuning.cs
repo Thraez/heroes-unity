@@ -135,6 +135,8 @@ namespace Heroes.Presentation
         [Header("Sweep: the band across the row")]
         [Tooltip("Canvas y of the band's middle (card tops are at 540).")] public float bandY = 1420;
         [Tooltip("Canvas pixels the band spreads above and below its middle.")] public float bandSpread = 150;
+        [Tooltip("The sweep's front: the painted flame crescent (ember-arc), width and height in canvas px, and its strength over the figures.")] public Vector2 sweepArc = new Vector2(700, 470);
+        [Range(0, 1)] public float sweepArcAlpha = 0.75f;
         [Tooltip("Moths in the band.")] public int bandCount = 34;
         [Tooltip("Smallest band moth, canvas pixels.")] public float bandMothMin = 64;
         [Tooltip("Largest band moth, canvas pixels.")] public float bandMothMax = 100;
