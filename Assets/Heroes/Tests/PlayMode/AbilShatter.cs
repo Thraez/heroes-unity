@@ -10,7 +10,7 @@ namespace Heroes.Tests.PlayMode
     /// Shots: the shadow half way across the board with the gems behind it already dark, the hit with every shell
     /// cracked, the shells still held just before the rules take the gems, the break, and the board after the drop.
     /// The gems go on the blast event, a moment after the cutscene ends (later in the full cutscene, which holds the
-    /// rules for a beat after the hit), so the break shots wait for that event. Run with -testCategory Abilities2.
+    /// rules for a beat after the hit), so the break shots wait for that event. Abilities2Shots shoots it in Fast effects. Run with -testCategory Abilities2.
     /// </summary>
     [Category("Abilities2")]
     public class AbilShatter
@@ -32,21 +32,20 @@ namespace Heroes.Tests.PlayMode
             if (!got) Assert.Fail("no blast of kind " + kind + " came after the cast");
         }
 
-        static IEnumerator Run(bool fast, string tag)
+        static IEnumerator Run()
         {
-            yield return Abil2Kit.Setup("shatter", Slot, Team, fast);
+            yield return Abil2Kit.Setup("shatter", Slot, Team, false);
             int from = FxCapture.Game.Game.ev.Count;
             yield return FxShowcase.Fire(Slot);
             yield return Abil2Kit.UntilT(0.76f);
-            FxCapture.Shot("ab2_shatter_" + tag + "shadow");
+            FxCapture.Shot("ab2_shatter_shadow");
             yield return Abil2Kit.UntilImpact();
-            yield return Abil2Kit.Shots((4, "ab2_shatter_" + tag + "cracked"));
+            yield return Abil2Kit.Shots((4, "ab2_shatter_cracked"));
             yield return UntilBlast(from, 5);
-            yield return Abil2Kit.Shots((2, "ab2_shatter_" + tag + "break"), (9, "ab2_shatter_" + tag + "pieces"), (40, "ab2_shatter_" + tag + "after"));
+            yield return Abil2Kit.Shots((2, "ab2_shatter_break"), (9, "ab2_shatter_pieces"), (40, "ab2_shatter_after"));
             yield return FxCapture.Frames(60);
         }
 
-        [UnityTest] public IEnumerator Full() { yield return Run(false, ""); Assert.Pass(); }
-        [UnityTest] public IEnumerator Fast() { yield return Run(true, "fast_"); Assert.Pass(); }
+        [UnityTest] public IEnumerator Full() { yield return Run(); Assert.Pass(); }
     }
 }

@@ -115,7 +115,7 @@ namespace Heroes.Tests.PlayMode
                 if (coach.FreePlay)
                 {
                     if (!Quiet(hg, g)) continue;
-                    // play like a player; after three moves top up one bar (the three writes AddCharge makes, as Part9Soak does) so the step ends soon
+                    // play like a player; after three moves top up one bar (the three writes AddCharge makes, as Soak does) so the step ends soon
                     if (++freeMoves > 3)
                     {
                         foreach (var h in g.team) if (h.Hp > 0 && !h.Queued) { h.Charge = 0; h.Queued = true; g.queue.Add(h.Slot); break; }

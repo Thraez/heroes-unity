@@ -64,7 +64,7 @@ namespace Heroes.Tests.PlayMode
                 float t = 0;
                 while (!Rules.CanSwap(g) && t < 5) { t += UnityEngine.Time.deltaTime; yield return null; }
                 g.boss.Target = s;
-                yield return FxShowcase.BossAttack("rares_hit_" + Short[s], "strike", 24, 30);
+                yield return FxShowcase.BossAttack("rares_hit_" + Short[s], "strike", 24);
                 yield return FxCapture.Frames(90);
             }
             Assert.Pass();

@@ -9,12 +9,12 @@ namespace Heroes.Tests.EditMode
 {
     public class ScreensTests
     {
-        // Values computed by running dayInfo() from heroes.html in node for these dates.
+        // Known dates and their daily fight, so everyone gets the same one whatever machine they play on.
         [TestCase(2026, 12, 13, 170446509, "0,1,2,2,1")]
         [TestCase(2026, 12, 14, 153668890, "2,0,2,0,0")]
         [TestCase(2025, 1, 1, 828344863, "2,1,0,1,1")]
         [TestCase(2027, 7, 4, 576686498, "1,2,1,0,1")]
-        public void DayInfoMatchesTheHtml(int y, int m, int d, int seed, string team)
+        public void DailyFightForKnownDates(int y, int m, int d, int seed, string team)
         {
             var day = DailyFight.For(new DateTime(y, m, d));
             Assert.AreEqual(seed, day.Seed);
@@ -43,7 +43,7 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void ParValuesMatchTheHtml()
+        public void ParPerBoss()
         {
             int[] solo = { 70, 62, 67, 55 };
             for (int b = 0; b < 4; b++)
@@ -56,7 +56,7 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void StarsFollowTheHtmlRule()
+        public void StarsForAWin()
         {
             // A real bot fight: 1 star for a win, +1 if no hero fell, +1 if moves <= par, none for a loss.
             var bot = new HeroesBot { Boss = 0, Log = s => { } };
@@ -104,7 +104,7 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void DailyTextHasTheSameShapeAsTheHtml()
+        public void DailyShareText()
         {
             var g = Rules.NewGame(new GameOptions { Seed = 5, Team = TeamPick.Picks(1, 1, 1, 1, 1), Boss = null, Lab = new Lab() });
             g.won = true; g.made = 120; g.stars = 2; g.bestHit = 800; g.team[2].Hp = 0;

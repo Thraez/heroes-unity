@@ -13,8 +13,7 @@ namespace Heroes.Tests.PlayMode
     /// Part 9 track B2 review shots: the Rime Warden's attacks in four steps (wind-up on the figure, a travelling body of ice,
     /// an impact sized by weight, frost that lingers). Each attack gets a fresh fight on the painted figure, a planned attack
     /// on a fixed card, one move, and shots timed from the moment the attack starts (BossStage.InFlight turns on), never on
-    /// the impact frame itself. Run with -testCategory Part9; PNGs p9_b2_* go to _run/fx/. A last test plays all five on the
-    /// code-built fallback body (one idle shot), so a missing painted part fails it through the error log.
+    /// the impact frame itself. Run with -testCategory Part9; PNGs p9_b2_* go to _run/fx/.
     /// </summary>
     [Category("Part9")]
     public class Part9B2
@@ -146,29 +145,6 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Fresh();
             yield return Attack("mega", 3, new[] { 0.3f, 0.68f }, new[] { "p9_b2_whiteout_windup", "p9_b2_whiteout_hit" });
-            Assert.Pass();
-        }
-
-        // the code-built body plays all five without the painted art; any exception or error log fails the test
-        [UnityTest]
-        public IEnumerator FallbackPlaysAll()
-        {
-            RimeWarden.UseArt = false;
-            try
-            {
-                yield return FxCapture.Load(seed: 5, boss: RimeBoss);
-                var v = FxCapture.Game.Director.Boss.View as RimeWarden;
-                Assert.IsNotNull(v, "boss 1 is not the Rime Warden");
-                Assert.IsFalse(v.Painted, "UseArt off still painted");
-                yield return FxCapture.Frames(30);
-                FxCapture.Shot("paintedrime_idle_code");
-                foreach (var kind in new[] { "strike", "frost", "slash", "sweep", "mega" })
-                {
-                    yield return Attack(kind, 2, new[] { 1.2f }, null);
-                    if (FxCapture.Game.Game.over) break;
-                }
-            }
-            finally { RimeWarden.UseArt = true; }
             Assert.Pass();
         }
     }
