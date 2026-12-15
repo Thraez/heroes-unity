@@ -61,13 +61,16 @@ defaults** keeps an existing asset, so new code entries only arrive after a rese
 
 ## Locked values
 
-These come from the rules code and have no field, on purpose. The parity tests replay recorded HTML games and fail if any
-of them changes, because the Unity game would then no longer play like the HTML game:
+These come from the rules code and have no field, on purpose. Unity leads the rules (the owner decided on 15 Dec), so
+they can change, but only as a rules change in code: one change per commit, with a test, and the parity hashes
+re-recorded. The parity tests replay fingerprint fights recorded from Unity's own bot and fail when any of these changes:
 
 team budget 12, run of three, mega every 4 moves, break fraction and break moves, revive need, piece fuse and piece max,
-shell hits, gem colours (5), contract limit (2), score base, and the base cutscene length and hit time. Changing one needs
-the HTML game changed first and the recordings redone. Heroes and bosses numbers, texts and the rules tuning above are
-fine to edit: the parity tests also run with the tuning applied and must stay green.
+shell hits, gem colours (5), contract limit (2), score base, and the base cutscene length and hit time. Heroes and bosses
+numbers, texts and the rules tuning above are fine to edit. The parity tests run on the code defaults and once more with
+the shipped catalog applied, so a tuned asset that differs from the code fails that second check: either put the same
+number in `Logic/Data.cs` too, or re-record the hashes with **Heroes > Balance > Print fingerprint hashes** and paste
+them into `FingerprintHashes` in `Tests/EditMode/ParityTests.cs`.
 
 ## Settings
 
@@ -205,8 +208,9 @@ on boss select with the Lab open. Closing the Lab ends the stand-in fight.
 
 1. **Heroes > Data > Validate catalog**.
 2. Play a fight, or use the Fight Launcher.
-3. Run the EditMode tests (Window > General > Test Runner). The parity tests must pass. If they fail, the change reached
-   the rules in a way the HTML game would not play.
+3. Run the EditMode tests (Window > General > Test Runner). If only the parity tests fail, the change reached the
+   rules: that is expected for a balance change. Check it with **Heroes > Balance > Write balance report** (before and
+   after), then re-record the hashes as described under Locked values.
 
 ## When something looks wrong
 
@@ -214,5 +218,6 @@ on boss select with the Lab open. Closing the Lab ends the stand-in fight.
 - **A code change does nothing.** The tuning asset on disk wins. Use **Reset to code defaults** on that asset.
 - **A hero or boss acts oddly, or a word shows red.** Run **Heroes > Data > Validate catalog** and fix what it lists.
 - **The parity tests fail.** A hero, boss or `RulesTuning` change reached the rules (the look tuning assets cannot).
-  Undo it in that asset. **Heroes > Data > Reset to code defaults** puts back every hero, boss and settings asset at once.
+  If you meant it, re-record the hashes (see Locked values). If not, undo it in that asset. **Heroes > Data > Reset to
+  code defaults** puts back every hero, boss and settings asset at once.
 - **A glow sits off a boss painting.** Move the landmarks in that boss's tuning asset (see Boss paintings above).

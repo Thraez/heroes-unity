@@ -1,6 +1,11 @@
 #!/bin/sh
 # Parity check: the C# rules and bot against heroes.html + heroes-bot.cjs. Usage: Tools/parity/run-parity.sh [js dir]
 # For each config it compares the fp output and a full per-event trace; prints OK or the first differing trace line.
+# RETIRED on 15 Dec: Unity leads the rules now and has changed them on purpose, so the C# no longer plays like the JS
+# and these nine configs cannot pass. They compare against the live JS bot and keep no recording of their own, so they
+# cannot be re-recorded from Unity either. The Unity regression net is ParityTests.cs (five fingerprint hashes recorded
+# from Unity's bot). FORCE=1 still runs the comparison, for an old commit that predates the change.
+if [ "$FORCE" != 1 ]; then echo "run-parity.sh is retired: Unity leads the rules (see Tools/parity/README.md). FORCE=1 runs it anyway."; exit 0; fi
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd); JS=${1:-C:/Users/pvpro/Documents/lane-game-vfx}
 U="C:/Program Files/Unity/Hub/Editor/6000.3.6f1/Editor/Data"; OUT="$ROOT/_run/parity"; mkdir -p "$OUT"

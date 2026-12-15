@@ -1,6 +1,6 @@
 // Heroes data: colours, rarities, the hero roster, the bosses, boosts, spell shapes, Lab switches and contracts.
-// Ported from the <script id="logic"> block of heroes.html (lane-game-vfx, branch heroes-vfx). Numbers must stay equal to
-// the JS ones: the parity test compares whole fights.
+// Began as a port of the <script id="logic"> block of heroes.html (lane-game-vfx, branch heroes-vfx). Unity leads the
+// rules since 15 Dec, so these numbers may differ from the JS; ParityTests.cs holds fingerprint hashes recorded from Unity.
 using System.Collections.Generic;
 
 namespace Heroes.Logic

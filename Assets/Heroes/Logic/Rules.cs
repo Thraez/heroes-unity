@@ -1,6 +1,7 @@
-// The fight rules, ported line by line from heroes.html's <script id="logic"> (lane-game-vfx, branch heroes-vfx).
-// No UnityEngine: a seed and the same inputs give the same fight, and the same event stream (g.ev), as the JS.
-// Keep the order of every random draw and every floating-point operation as in the JS; the parity test checks it.
+// The fight rules. They began as a line-by-line port of heroes.html's <script id="logic"> (lane-game-vfx, branch
+// heroes-vfx); Unity leads the rules since 15 Dec and they now change on their own (one change per commit, with a test).
+// No UnityEngine: a seed and the same inputs always give the same fight and the same event stream (g.ev). Keep random
+// draws and floating-point operations in a fixed order; ParityTests.cs checks fingerprints recorded from Unity's bot.
 using System;
 using System.Collections.Generic;
 using System.Linq;
