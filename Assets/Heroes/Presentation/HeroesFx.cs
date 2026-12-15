@@ -946,6 +946,7 @@ namespace Heroes.Presentation
             float run = Mathf.Max(0.05f, tk.readyGlintRun);
             S.After(wait, () =>
             {
+                if (Cine.Active) return;   // a cast took the stage: the cutscene's own ready beat stands
                 // the glint along the row, left to right
                 var hot = Color.Lerp(col, Color.white, 0.6f);
                 S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), new Vector2(x0, y), tk.readyGlintSize, Fx.Hdr(hot, 0), FxMat.Add(tk.readyGlintBright), run, (it, p) =>
@@ -956,6 +957,7 @@ namespace Heroes.Presentation
                 // the row flares and throws sparks as the glint reaches its end
                 S.After(run * 0.8f, () =>
                 {
+                    if (Cine.Active) return;
                     Fx.Glow(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), col, tk.readyRowGlow.x, tk.readyRowGlow.y, tk.readyRowGlow.z);
                     var b = Fx.Sparks(hot, col).Count(tk.readySparks); b.radius = half * 0.6f; b.gravity = 0; b.angle = 90; b.arc = 160;
                     b.speedMin = tk.readySparkSpeed.x; b.speedMax = tk.readySparkSpeed.y; b.lifeMin = 0.2f; b.lifeMax = 0.34f; b.sizeMin = 8; b.sizeMax = 16;
