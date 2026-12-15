@@ -28,7 +28,7 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < u.ghostCount; i++)
             {
                 int k = i;
-                s.Own(s.S.Sprite(FxLayer.Impact, null, c, KindsBKit.CardSize, Fx.Hdr(Gold, 0), FxMat.Add(1.6f), 9f, (it, p) =>
+                s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), c, KindsBKit.GlowSize, Fx.Hdr(Gold, 0), FxMat.Add(1.6f), 9f, (it, p) =>
                 {
                     float on = s.Win(0.15f, 0.3f) * (1 - s.Win(0.6f, 0.66f));
                     int step = Mathf.FloorToInt(s.t * 30f);                     // jumps every two frames, not smooth
@@ -155,7 +155,7 @@ namespace Heroes.Presentation.Abilities
                     float off = q * u.stepOut;
                     // low alpha and brightness: three flat card sized plates add up, and at 0.32 and Add 1.8 they turned the
                     // whole card row cream
-                    s.S.Sprite(FxLayer.Impact, null, c, KindsBKit.CardSize, Fx.Hdr(u.sunGold, 0), FxMat.Add(u.afterBright), 0.36f, (it, p) =>
+                    s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), c, KindsBKit.GlowSize, Fx.Hdr(u.sunGold, 0), FxMat.Add(u.afterBright), 0.36f, (it, p) =>
                     {
                         float k = Ease.OutCubic(p);
                         it.rt.anchoredPosition = c + new Vector2(-off * k, 0);

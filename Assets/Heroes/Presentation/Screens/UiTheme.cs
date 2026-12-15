@@ -33,7 +33,9 @@ namespace Heroes.Presentation
         public Color toggleOn = C(0x3f, 0xb8, 0x6a);
         public Color toggleOff = C(0x3a, 0x45, 0x62);
         public Color knob = C(0xf2, 0xf5, 0xfb);
-        public Color pauseButton = C(0x1b, 0x23, 0x36, 215);
+        [Tooltip("Pause button fill (#151a2a).")] public Color pauseFill = C(0x15, 0x1a, 0x2a);
+        [Tooltip("Pause button rim (#e9c877 at alpha 0.35).")] public Color pauseRim = new Color32(0xe9, 0xc8, 0x77, 89);
+        [Tooltip("Pause button rim width in canvas px.")] public float pauseRimWidth = 2;
 
         [Header("Element and rarity colours")]
         [Tooltip("Off: use the colours from the rules data (Data.Cols, Data.Rar).")] public bool overrideGameColours;
@@ -69,8 +71,9 @@ namespace Heroes.Presentation
         public Vector2 toggleSize = new Vector2(150, 84);
         public float bustSize = 170;
         [Range(1, 3), Tooltip("Hero cards side by side on the team screen. 1 reads best on a phone.")] public int heroesPerRow = 1;
-        public Vector2 pauseButtonSize = new Vector2(150, 120);
-        public Vector2 pauseButtonPos = new Vector2(1040, 2385);
+        [Tooltip("Pause button: a small square in the top right, off the boss plate numbers.")] public Vector2 pauseSize = new Vector2(64, 64);
+        [Tooltip("Pause button top right corner, canvas px from the bottom left: screen x 980 to 1044, y 16 to 80 from the top.")] public Vector2 pausePos = new Vector2(1044, 2384);
+        public float pauseGlyph = 30;
 
         [Header("Behaviour")]
         [Tooltip("Seconds after the fight ends before the results screen opens (the HTML waits 1.1).")] public float resultsDelay = 1.1f;

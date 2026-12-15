@@ -62,8 +62,8 @@ namespace Heroes.Presentation
         [Tooltip("Seconds over which the total fades out at the end of its life.")] public float totalFade = 0.4f;
 
         [Header("Hero card hits")]
-        [Tooltip("Canvas pixels above the card top for the two alternating rows of shield badges and the word blocked.")] public Vector2 heroRows = new Vector2(30, 70);
-        [Tooltip("Canvas pixels above CardTop (play y 540) where a damage number's baseline sits: 50 puts it at play y 590, 30 px above the drawn card top (560), clear of the hero name.")] public float heroBaseline = 50;
+        [Tooltip("Canvas pixels above the card top for the two alternating rows of shield badges and the word blocked.")] public Vector2 heroRows = new Vector2(-120, -80);
+        [Tooltip("Canvas pixels above CardTop (play y 540) where a damage number's baseline sits: 50 puts it at play y 590, 30 px above the drawn card top (560), clear of the hero name.")] public float heroBaseline = -140;
         [Tooltip("Canvas pixels the second alternating row of damage numbers sits above the first.")] public float heroRowStep = 40;
         [Tooltip("Baseline to text-box centre as a share of the font size (centre-aligned TextMeshPro text), so every size gets the same baseline.")] public float baselineShare = 0.345f;
         public float heroSizeHeavy = 72;
@@ -74,7 +74,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the shield line sits above the damage line.")] public float heroShieldStep = 70;
         public Color shieldColour = new Color(0.65f, 0.85f, 1f);
         public float blockedSize = 40;
-        [Tooltip("Charge bar lost, shown as -0.4. Offset from the card centre: -145 is card bottom (play y 90) + 90, inside the card above the ability name.")] public PopLook barLost = new PopLook { offset = new Vector2(0, -145), size = 34, life = 0.9f, rise = 40, popFrom = 1.2f };
+        [Tooltip("Charge bar lost, shown as -0.4. Offset from the card centre: -145 is card bottom (play y 90) + 90, inside the card above the ability name.")] public PopLook barLost = new PopLook { offset = new Vector2(0, -60), size = 28, life = 0.9f, rise = 40, popFrom = 1.2f };
         public Color barLostColour = new Color(1f, 0.62f, 0.3f);
         [Tooltip("Charge losses below this are not shown.")] public float barLostMin = 0.05f;
 

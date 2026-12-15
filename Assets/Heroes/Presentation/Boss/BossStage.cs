@@ -255,9 +255,11 @@ namespace Heroes.Presentation
         }
 
         // the marker's four corner pairs fall off the card after a break: dy = 630 t^2 + 50 t, dx = +-100 t (HTML values x 2.1)
+        const bool MarkerBrackets = false;
         void DropBrackets()
         {
-            if (View == null || HeroesFx.Now - markerLastAt > 1f) return;
+            // layout B draws no brackets (UpdateMarker hides them), so none fall
+            if (!MarkerBrackets || View == null || HeroesFx.Now - markerLastAt > 1f) return;
             Vector2 at = markerLast, half = markerHalf;
             var col = View.pal.accent;
             for (int k = 0; k < 4; k++)
@@ -367,7 +369,9 @@ namespace Heroes.Presentation
             starsRoot.gameObject.SetActive(d > 0.01f);
             if (d <= 0.01f) return;
             if (starsRoot.GetSiblingIndex() != parent.childCount - 1) starsRoot.SetAsLastSibling();
-            starsRoot.anchoredPosition = View.HeadPlay + new Vector2(0, k.starRise);
+            var starAt = View.HeadPlay + new Vector2(0, k.starRise);
+            starAt.y = Mathf.Min(starAt.y, k.starMaxY);   // keep the orbit clear of the daze bar
+            starsRoot.anchoredPosition = starAt;
             bool calm = S.feel != null && S.feel.reducedMotion;
             float spin = calm ? 0 : HeroesFx.Now * k.starSpin;
             for (int i = 0; i < stars.Length; i++)
@@ -632,8 +636,11 @@ namespace Heroes.Presentation
             {
                 aimOn = true; aimFire = lineFire; aimCol = lineFire ? Color.white : View.pal.accent;
                 aimA = lineFire ? 1 : tk.lockLineAlpha;
-                aimTo = c + new Vector2(0, half.y + tk.aimEndRise);
+                aimTo = target >= 0 && target < 5 ? HeroesFx.CardHead(target) : c + new Vector2(0, half.y + tk.aimEndRise);
             }
+            // layout B: the ring and bubble on the hero carry the warning, so the old corner brackets, wash, pill and sweep
+            // bracket stay off. The aim line above is all that is left of the marker.
+            marker.gameObject.SetActive(false);
         }
 
         static string PieceName(string pk)

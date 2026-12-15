@@ -107,10 +107,11 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(7, 0);
             var g = FxCapture.Game.Game;
             yield return Quiet(g);
-            g.rush = 6; g.frozen = true; g.forge = false; g.rushT = 0;
+            g.rush = 6; g.rushMax = 6; g.frozen = true; g.forge = false;
             yield return FxCapture.Frames(70);
             FxCapture.Shot("scrb_08_rush");
-            Assert.IsTrue(FxCapture.Game.PlayRect.Find("RushBar").gameObject.activeSelf, "the Rush bar shows while a Rush runs");
+            Assert.IsFalse(FxCapture.Game.PlayRect.Find("RushBar").gameObject.activeSelf, "the boss plate owns the Rush box, so the bar under the heroes stays hidden");
+            Assert.IsTrue(FxCapture.Game.PlayRect.Find("RushBorder").gameObject.activeSelf, "the board rim shows while a Rush runs");
         }
 
         [UnityTest]

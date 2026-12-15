@@ -18,7 +18,7 @@ MonoBehaviour:
   pick: 2
   rarity: 3
   hp: 160
-  atk: 34
+  atk: 32
   need: 17
   passive: 
   want: big
@@ -26,16 +26,16 @@ MonoBehaviour:
     name: Sunforge
     kind: forge
     text: 'Rush: #pow seconds of free swaps that do not count as moves, and matches
-      hit 50% harder. Hits for #hitx.'
-    pow: 6
+      hit 50% harder. The clock waits while gems fall. Hits for #hitx.'
+    pow: 7
     hit: 18
-    rest: 0
+    rest: 0.4
     heal: 0
   accent: {r: 1, g: 0.8235294, b: 0.2901961, a: 1}
   bobAmplitude: 4
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Garro Sunhammer","slug":"garro-sunhammer","colour":3,"pick":2,"rarity":3,"hp":160.0,"atk":34.0,"need":17.0,"passive":"","want":"big","ability":{"name":"Sunforge","kind":"forge","text":"Rush:
+  codeBaseline: '{"heroName":"Garro Sunhammer","slug":"garro-sunhammer","colour":3,"pick":2,"rarity":3,"hp":160.0,"atk":32.0,"need":17.0,"passive":"","want":"big","ability":{"name":"Sunforge","kind":"forge","text":"Rush:
     #pow seconds of free swaps that do not count as moves, and matches hit 50% harder.
-    Hits for #hitx.","pow":6.0,"hit":18.0,"rest":0.0,"heal":0.0},"accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    The clock waits while gems fall. Hits for #hitx.","pow":7.0,"hit":18.0,"rest":0.4,"heal":0.0},"accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

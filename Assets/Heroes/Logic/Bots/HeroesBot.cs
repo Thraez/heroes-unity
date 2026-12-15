@@ -1,7 +1,8 @@
-// Port of lane-game-vfx/heroes-bot.cjs: the careful bot (best swap every move) and the careless one (a random legal swap),
-// including the Lab-switch scoring (pieces, preview, fusion, tap to fire, swap places, freepick, elements, break, wants).
-// It shows the rules run and how far a bot gets, never whether the fight is fun. Its choices come from its own seeded
-// generator, so the same seed gives the same fight as the JS bot; the parity test relies on that.
+// The careful bot (best swap every move) and the careless one (a random legal swap), including the Lab-switch scoring
+// (pieces, preview, fusion, tap to fire, swap places, freepick, elements, break, wants). It began as a port of
+// lane-game-vfx/heroes-bot.cjs; Unity now leads the rules, so it follows Rules.cs, not the JS. It shows the rules run and
+// how far a bot gets, never whether the fight is fun. Its choices come from its own seeded generator, so a seed always
+// gives the same fight; the parity tests rely on that.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,7 +65,7 @@ namespace Heroes.Logic.Bots
                     foreach (int i in around)
                     {
                         var p = g.piece[i]; if (p == null || seen.Contains(i)) continue; seen.Add(i); bool near = i != j;
-                        bonus += p.K == "spike" ? SpikeVal[Math.Min(3, p.N)] : p.K == "eye" ? (g.boss.Kind == "mega" || g.boss.Timer <= 3 ? 24 : 14) : p.K == "shell" ? (near ? 9 : 0) : (near ? 0 : 6);
+                        bonus += p.K == "spike" || p.K == "ember" ? SpikeVal[Math.Min(3, p.N)] : p.K == "eye" ? (g.boss.Kind == "mega" || g.boss.Timer <= 3 ? 24 : 14) : p.K == "shell" ? (near ? 9 : 0) : (near ? 0 : 6);
                     }
                 }
             return bonus;
@@ -120,7 +121,7 @@ namespace Heroes.Logic.Bots
             double Hp(int s) => g.team[s].Hp > 0 ? g.team[s].Hp / g.team[s].Max : -1;
             var b = g.boss; var threats = new List<int>();
             if (b.Timer <= 1 && (b.Kind == "strike" || b.Kind == "silence" || b.Kind == "slash" || (b.Kind == "mega" && b.D.Mega.Kind == "strike"))) threats.Add(Rules.BossTarget(g));
-            if (g.lab.pieces) for (int j = 0; j < g.piece.Length; j++) { var p = g.piece[j]; if (p != null && p.K == "spike" && p.N <= 1) threats.Add(j % Gemc); }
+            if (g.lab.pieces) for (int j = 0; j < g.piece.Length; j++) { var p = g.piece[j]; if (p != null && (p.K == "spike" || p.K == "ember") && p.N <= 1) threats.Add(j % Gemc); }
             foreach (int s in threats)
             {
                 if (s < 0 || Hp(s) < 0 || Hp(s) >= 0.35) continue;
@@ -202,6 +203,20 @@ namespace Heroes.Logic.Bots
                         Log(string.Concat(t) + " " + (careful ? "c" : "x") + " " + (s * 7919) + " " + r.made + " " + Js.NumStr(r.dealt) + " " + (r.won ? 1 : 0));
                     }
             Log("LOCKS: " + Locks);
+        }
+
+        /// <summary>The md5 of the Fingerprint text for one boss (null: the run of three), with every Lab switch off, as the
+        /// parity tests check it. Heroes.Editor.BalanceMenu.PrintFingerprints prints all five.</summary>
+        public static string FingerprintHash(int? boss)
+        {
+            var sb = new System.Text.StringBuilder();
+            var bot = new HeroesBot { Boss = boss, Log = s => sb.Append(s).Append('\n') };
+            bot.Fingerprint();
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+            {
+                var h = md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes(sb.ToString()));
+                var o = new System.Text.StringBuilder(); foreach (var b in h) o.Append(b.ToString("x2")); return o.ToString();
+            }
         }
     }
 }

@@ -459,7 +459,7 @@ namespace Heroes.Presentation
             var drv = s.Own(S.Sprite(FxLayer.Screen, null, new Vector2(-500, -500), Vector2.one, new Color(0, 0, 0, 0), null, 9f, (i, p) =>
             {
                 double now = before + (after - before) * Ease.OutCubic(Mathf.Clamp01(elapsed / dur));
-                tm.text = name + "  " + Mathf.CeilToInt((float)Math.Max(0, now)) + " / " + Mathf.RoundToInt((float)max);
+                tm.text = Mathf.CeilToInt((float)Math.Max(0, now)) + " / " + Mathf.RoundToInt((float)max);
                 tm.alpha = 1 - Ease.InOutSine(s.Win(1.05f, 1.2f));
             }, 0, true));
         }

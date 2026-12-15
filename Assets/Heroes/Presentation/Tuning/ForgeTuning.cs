@@ -27,8 +27,8 @@ namespace Heroes.Presentation
         [Header("Places (canvas pixels)")]
         public Vector2 boardCentre = new Vector2(540, 1100);
         public Vector2 boardSize = new Vector2(1010, 1010);
-        [Tooltip("The strike point: the middle of the board frame's bottom edge.")] public Vector2 anvil = new Vector2(540, 598);
-        [Tooltip("Canvas y of the top of the hammer's arc.")] public float hammerTop = 1560;
+        [Tooltip("The strike point: the middle of the board frame's bottom edge.")] public Vector2 anvil = new Vector2(540, 1230);
+        [Tooltip("Canvas y of the top of the hammer's arc.")] public float hammerTop = 1960;
         [Tooltip("Canvas pixels the hammer climbs.")] public float hammerRise = 220;
         public float hammerX = 540;
 
@@ -93,7 +93,7 @@ namespace Heroes.Presentation
         [Tooltip("Sprite width; the streak texture tapers to a point, so 10 reads as about 6 px at the head.")] public float fallWidth = 10;
         [Tooltip("Streak colour from hot (#FFB347) to cooled (#FF6A1E) over its life.")] public Color fallHot = new Color(1f, 0.702f, 0.278f);
         public Color fallCold = new Color(1f, 0.416f, 0.118f);
-        [Tooltip("Canvas y no streak goes below: the board frame line, above the card names.")] public float fallClipY = 604;
+        [Tooltip("Canvas y no streak goes below: the board frame line, above the card names.")] public float fallClipY = 1402;
         [Tooltip("Canvas pixels over which a streak fades out as its head reaches the clip line.")] public float fallFeather = 24;
         [Tooltip("Start distance from the strike point of the in-lines at the release (min, max).")] public Vector2 inLineReach = new Vector2(420, 1000);
         [Tooltip("Canvas pixels per second the in-lines rush toward the strike point.")] public float inLineSpeed = 1600;
@@ -160,7 +160,7 @@ namespace Heroes.Presentation
         public Color rayTip = new Color(1f, 0.541f, 0.165f);
         [Range(0, 1)] public float rayPeakAlpha = 0.7f;
         [Tooltip("Seconds the rays live, so they are gone by impact + 0.35 s.")] public float rayLife = 0.32f;
-        [Tooltip("Canvas y the rays stop under (the board top, under the Rush text).")] public float domeRayTop = 1580;
+        [Tooltip("Canvas y the rays stop under (the board top, under the Rush text).")] public float domeRayTop = 2050;
 
         [Header("Painted -fx plate (only when the hero has one)")]
         public float plateWidth = 1000;

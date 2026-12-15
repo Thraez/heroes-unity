@@ -18,7 +18,7 @@ MonoBehaviour:
   pick: 2
   rarity: 3
   hp: 110
-  atk: 40
+  atk: 36
   need: 17
   passive: 
   want: hurt
@@ -26,8 +26,8 @@ MonoBehaviour:
     name: Night Cut
     kind: lastx
     text: Hits for #hitx, plus up to #powx more as your team loses health.
-    pow: 80
-    hit: 21
+    pow: 60
+    hit: 18
     rest: 0
     heal: 0
   accent: {r: 0.7137255, g: 0.48235294, b: 1, a: 1}
@@ -35,6 +35,6 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Ione Duskward","slug":"ione-duskward","colour":4,"pick":2,"rarity":3,"hp":110.0,"atk":40.0,"need":17.0,"passive":"","want":"hurt","ability":{"name":"Night
+  codeBaseline: '{"heroName":"Ione Duskward","slug":"ione-duskward","colour":4,"pick":2,"rarity":3,"hp":110.0,"atk":36.0,"need":17.0,"passive":"","want":"hurt","ability":{"name":"Night
     Cut","kind":"lastx","text":"Hits for #hitx, plus up to #powx more as your team
-    loses health.","pow":80.0,"hit":21.0,"rest":0.0,"heal":0.0},"accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    loses health.","pow":60.0,"hit":18.0,"rest":0.0,"heal":0.0},"accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

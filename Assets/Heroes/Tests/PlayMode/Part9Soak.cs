@@ -20,7 +20,8 @@ namespace Heroes.Tests.PlayMode
     ///
     /// What the bot does to the rules state, and why (the rules are never edited, only their public state is nudged):
     ///  - Win fights: once a hero has not fired by move 2 its bar is filled and queued (the same three writes AddCharge
-    ///    makes), one hero at a time, so every ability fires in a short fight. After all five have fired the boss hp is cut
+    ///    makes), one hero at a time, so every ability fires in a short fight. Until then the boss is healed to full
+    ///    whenever it falls under 60%, so four abilities cannot end it early. After all five have fired the boss hp is cut
     ///    to 40 so the fight ends within a move or two. The natural fight skips both nudges until move 30.
     ///  - Loss fights: from move 2 every hero is held at 1 hp with no shield, so the boss's own attacks end the fight.
     /// Everything else (swaps, cutscenes, boss beats, menus, results) is the real thing. Time runs at a fixed 60 fps like
@@ -157,6 +158,9 @@ namespace Heroes.Tests.PlayMode
                 if (g.stage != stageSeen) { stageSeen = g.stage; stageMade0 = g.made; shrunk = false; }
 
                 if (!pauseDone && g.made >= 3) { pauseDone = true; yield return PauseAndInfo(s, app, g); continue; }
+                // since rules round 1 (15 Dec) four abilities can down a solo boss before the fifth hero fires, so the boss
+                // is healed back to full while a hero has still not fired
+                if (s.Win && s.Shrink && !AllFired(g) && g.boss.Hp < g.boss.Max * 0.6) g.boss.Hp = g.boss.Max;
                 if (s.Win && g.made >= s.TopupFrom && TopUp(g)) continue;
                 if (s.Win && s.Shrink && !shrunk && g.made - stageMade0 >= 6 && AllFired(g)) { g.boss.Hp = System.Math.Min(g.boss.Hp, 40); shrunk = true; }
 

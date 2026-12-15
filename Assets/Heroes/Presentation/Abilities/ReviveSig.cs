@@ -388,8 +388,8 @@ namespace Heroes.Presentation.Abilities
             if (S == null) return;
             float life = u.healLife, hold = u.healHold; Color col = u.heal;
             float Fade(float t) => Mathf.Clamp01(t / 0.12f) * (1 - Ease.InQuad(Mathf.Clamp01((t - hold) / Mathf.Max(0.01f, life - hold))));
-            var edge = EdgeGlow(u.healPad);
-            var size = new Vector2(edge.texture.width, edge.texture.height) * 2;   // the card plus the pad and margin, canvas px
+            var edge = FxTex.Get(FxShape.Glow);
+            var size = KindsBKit.GlowSize;   // a 260 x 340 oval on the hero, not a glow hugging the old card box
             float ea = u.healEdgeAlpha, wa = u.healWashAlpha;
             S.Sprite(FxLayer.Impact, edge, card, size, Fx.Hdr(col, 0), FxMat.Alpha(1f), life, (it, p) =>
             {

@@ -229,6 +229,7 @@ namespace Heroes.Presentation.Bosses
             float y0 = 1f - k.bgBottomRow / k.bgRows;
             bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
             bgImg.color = k.bgTint;
+            AddBackdropShade(rt);
         }
 
         /// <summary>Shows the break pose (or the standing figure) at once, moving the landmarks. Instant, so an impact frame taken
@@ -1085,7 +1086,7 @@ namespace Heroes.Presentation.Bosses
                     it.rt.sizeDelta = Vector2.one * k.slashGlow * (0.6f + 0.4f * b);
                     it.img.color = new Color(gc.r, gc.g, gc.b, ga0 * b);
                 }, 0, true);
-                Fx.ImpactFrame(Ink, at, Glacier, new[] { fx.CardRect(target) }, 2);
+                Fx.ImpactFrame(Ink, at, Glacier, null, 2); fx.FlashHero(target);
                 S.Shake(4, Vector2.down); S.HitStop(3);
                 for (int sgn = -1; sgn <= 1; sgn += 2)
                 {
@@ -1252,7 +1253,7 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, 2);
-                Fx.ImpactFrame(Ink, at, Frost, new[] { fx.CardRect(HitSlot(target)) }, 3, true);
+                Fx.ImpactFrame(Ink, at, Frost, null, 3, true); fx.FlashHero(HitSlot(target));
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.9f);
                 Fx.Ring(FxLayer.Impact, at, Frost, 60, 480, 0.4f, 3f);
                 Fx.Ring(FxLayer.Impact, at, Glacier, 40, 320, 0.35f, 2.5f, true, 0.04f);

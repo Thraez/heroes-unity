@@ -1,6 +1,7 @@
-// The fight rules, ported line by line from heroes.html's <script id="logic"> (lane-game-vfx, branch heroes-vfx).
-// No UnityEngine: a seed and the same inputs give the same fight, and the same event stream (g.ev), as the JS.
-// Keep the order of every random draw and every floating-point operation as in the JS; the parity test checks it.
+// The fight rules. They began as a line-by-line port of heroes.html's <script id="logic"> (lane-game-vfx, branch
+// heroes-vfx); Unity leads the rules since 15 Dec and they now change on their own (one change per commit, with a test).
+// No UnityEngine: a seed and the same inputs always give the same fight and the same event stream (g.ev). Keep random
+// draws and floating-point operations in a fixed order; ParityTests.cs checks fingerprints recorded from Unity's bot.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -72,7 +73,8 @@ namespace Heroes.Logic
         static void NextBoss(Game g)
         {
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; }
-            g.burns = new List<Burn>(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length); g.rush = 0;
+            g.burns = new List<Burn>(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
+            g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
@@ -92,7 +94,9 @@ namespace Heroes.Logic
             int best = -1; foreach (var h in Living(g)) if (sum[h.Slot] > 0 && (best < 0 || sum[h.Slot] > sum[best])) best = h.Slot;
             return best;
         }
-        public static int BossTarget(Game g) { var b = g.boss; if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g); if (t >= 0) return t; } return b.Target; }
+        // The living hero with the fullest bar (share of its need; ties: the lower slot), or -1. The veil aims at it.
+        public static int FullestBar(Game g) { Hero best = null; foreach (var x in Living(g)) if (best == null || x.Charge / x.Need > best.Charge / best.Need) best = x; return best != null ? best.Slot : -1; }
+        public static int BossTarget(Game g) { var b = g.boss; if (b.Kind == "veil") return FullestBar(g); if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g); if (t >= 0) return t; } return b.Target; }
         static List<int> IceCells(Game g, List<int> cells, int thaw)
         {
             var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0) { g.ice[j] = thaw; set.Add(j); }
@@ -108,25 +112,45 @@ namespace Heroes.Logic
         static bool PlacePiece(Game g, string kind)
         {
             if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return false; }
-            var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && (kind != "spike" || g.team[j % Gemc].Hp > 0)) free.Add(j);
+            var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && ((kind != "spike" && kind != "ember") || g.team[j % Gemc].Hp > 0)) free.Add(j);
+            return PlaceIn(g, kind, free, kind == "ember" ? "embers" : null);
+        }
+        // Place one piece of this kind on a random cell of free (a list it consumes), keeping MinPlays plays open. by names a
+        // board action ("root") on the event; null for a placed-piece attack.
+        static bool PlaceIn(Game g, string kind, List<int> free, string by)
+        {
             for (int tries = 0; tries < 10 && free.Count > 0; tries++)
             {
                 int at = Pick(g, free.Count), j = free[at]; free.RemoveAt(at);
-                g.piece[j] = new Piece { K = kind, N = kind == "spike" ? PieceFuse : kind == "shell" ? ShellHits : 1 };
+                g.piece[j] = new Piece { K = kind, N = kind == "spike" ? PieceFuse : kind == "ember" ? EmberFuse : kind == "shell" ? ShellHits : 1 };
                 if (CountPlays(g, MinPlays) < MinPlays) { g.piece[j] = null; continue; }
-                g.Pst("placed"); g.Pst("p_" + kind); Ev(g, E("piece").Add("op", "place").Add("k", kind).Add("j", j)); return true;
+                g.Pst("placed"); g.Pst("p_" + kind); var e = E("piece").Add("op", "place").Add("k", kind).Add("j", j); if (by != null) e.Add("by", by); Ev(g, e); return true;
             }
             return false;
+        }
+        // Root (Hollow Colossus, RootShells): with Boss pieces on, a strike or a slash (its root slam) puts shells over gems in
+        // the struck hero's column, within the piece cap.
+        static void Root(Game g, Hero h)
+        {
+            int n = g.boss.D.RootShells; if (n <= 0 || !g.lab.pieces || g.over || h == null || h.Hp <= 0) return;
+            for (int i = 0; i < n; i++)
+            {
+                if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return; }
+                var free = new List<int>(); for (int r = 0; r < g.GR; r++) { int j = r * Gemc + h.Slot; if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0) free.Add(j); }
+                if (!PlaceIn(g, "shell", free, "root")) return;
+            }
         }
         static void PieceTick(Game g)
         {
             var b = g.boss; var D = b.D;
             for (int j = 0; j < g.piece.Length; j++)
             {
-                var p = g.piece[j]; if (p == null || p.K != "spike" || --p.N > 0) continue;
-                g.piece[j] = null; g.Pst("exploded"); int col = j % Gemc; var h = g.team[col];
-                Ev(g, E("piece").Add("op", "boom").Add("k", "spike").Add("j", j).Add("slot", col));
-                if (h.Hp > 0) { HurtHero(g, h, D.Strike * (D.Spike != 0 ? D.Spike : 1.5) * JsMath.PowInt(D.Grow, b.N) * g.dmgMul, 0); if (g.over) return; }
+                var p = g.piece[j]; if (p == null || (p.K != "spike" && p.K != "ember") || --p.N > 0) continue;
+                bool ember = p.K == "ember";
+                g.piece[j] = null; g.Pst(ember ? "burned" : "exploded"); int col = j % Gemc; var h = g.team[col];
+                Ev(g, E("piece").Add("op", "boom").Add("k", p.K).Add("j", j).Add("slot", col));
+                double x = ember ? D.EmberBurn : D.Spike != 0 ? D.Spike : 1.5;
+                if (h.Hp > 0) { HurtHero(g, h, D.Strike * x * JsMath.PowInt(D.Grow, b.N) * g.dmgMul, 0); if (g.over) return; }
             }
             if (g.lab.wants) FlushHurt(g);
         }
@@ -134,6 +158,7 @@ namespace Heroes.Logic
         {
             var p = g.piece[j]; if (p == null) return;
             if (p.K == "spike") { g.piece[j] = null; g.Pst("defused"); Ev(g, E("piece").Add("op", "defuse").Add("k", "spike").Add("j", j)); }
+            else if (p.K == "ember") { g.piece[j] = null; g.Pst("doused"); Ev(g, E("piece").Add("op", "defuse").Add("k", "ember").Add("j", j)); }
             else if (p.K == "eye") { g.piece[j] = null; g.Pst("eyes"); Ev(g, E("piece").Add("op", "clear").Add("k", "eye").Add("j", j)); }
             else if (p.K == "shell")
             {
@@ -145,6 +170,15 @@ namespace Heroes.Logic
         static void Hush(Game g, Hero h, int moves)
         {
             h.Charge = 0; h.Hush = moves; if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); } Ev(g, E("hush").Add("c", h.C).Add("slot", h.Slot));
+        }
+        // Veil (Veil Tyrant, VeilSwaps): the colour of its target, the living hero with the fullest bar (BossTarget, so the
+        // telegraph shows it), stops falling for VeilSwaps swaps, through the same ban as Wren's Eclipse. It does nothing while
+        // a ban is already on, or when that colour is the only one left standing.
+        static void Veil(Game g, Hero best)
+        {
+            int n = g.boss.D.VeilSwaps; if (n <= 0 || g.ban != null) return;
+            if (best == null || best.Hp <= 0 || !Living(g).Any(x => x.C != best.C)) return;
+            g.ban = new Ban { C = best.C, Left = n }; Ev(g, E("veil").Add("c", best.C).Add("slot", best.Slot).Add("swaps", n));
         }
         static void BossAttack(Game g)
         {
@@ -163,11 +197,16 @@ namespace Heroes.Logic
             {
                 g.megaLanded++;
                 if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, D.Sweep * M.Mul * mul, 0); if (g.over) return; } }
-                else if (h != null) { StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain); if (g.over) return; }
+                else if (h != null) { var hit = StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain); if (g.over) return; Root(g, hit); }
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
             }
-            else if (k == "sweep") { foreach (var x in Living(g)) HurtHero(g, x, D.Sweep * mul, 0); }
+            else if (k == "sweep")
+            {
+                foreach (var x in Living(g)) HurtHero(g, x, D.Sweep * mul, 0);
+                // Embers (Cinder Swarm): with Boss pieces on, a sweep lights gems that burn their column's hero if left.
+                if (!g.over && g.lab.pieces) for (int i = 0; i < D.Embers; i++) if (!PlacePiece(g, "ember")) break;
+            }
             else if (k == "frost")
             {
                 foreach (var x in Living(g)) { HurtHero(g, x, D.Frost * mul, 0); if (g.over) return; }
@@ -176,6 +215,7 @@ namespace Heroes.Logic
             else if (k == "slash" && h != null)
             {
                 HurtHero(g, h, D.Slash * mul, 0);
+                if (!g.over) Root(g, h);   // the root slam grows its shell before the column freezes
                 if (!g.over) { var col = new List<int>(); for (int r = 0; r < g.GR; r++) col.Add(r * Gemc + h.Slot); Ev(g, E("frost").Add("cells", IceCells(g, col, D.SlashThaw)).Add("col", h.Slot)); }
             }
             else if (k == "drain")
@@ -183,12 +223,13 @@ namespace Heroes.Logic
                 foreach (var x in Living(g)) { if (!x.Queued) x.Charge *= 1 - D.DrainAll; }
                 Ev(g, E("drainall"));
             }
+            else if (k == "veil") Veil(g, h);
             else if (k == "silence" && h != null)
             {
                 HurtHero(g, h, D.Strike * 0.6 * mul, 0);
                 if (h.Hp > 0) Hush(g, h, D.HushMoves);
             }
-            else if (h != null) StrikeHero(g, h, D.Strike * mul, D.Drain);
+            else if (h != null) { var hit = StrikeHero(g, h, D.Strike * mul, D.Drain); Root(g, hit); }
             if (g.over) return;
             b.N++; if (k != "mega") b.NN++; PlanAttack(g);
         }
@@ -199,14 +240,16 @@ namespace Heroes.Logic
             if (p > cur) { if (e != null) e.Val = p; else h.ShSrc.Add(new ShieldSrc { Key = src, Val = p }); h.Shield += p - cur; }
         }
         // Guard passive (Orrin Stonevow): a strike aimed at a neighbouring slot lands on the guard instead, at half damage, while the guard is over 30% health.
-        static void StrikeHero(Game g, Hero h, double d, double drain)
+        // Returns the hero the strike landed on.
+        static Hero StrikeHero(Game g, Hero h, double d, double drain)
         {
             foreach (int dd in new[] { -1, 1 })
             {
                 int s = h.Slot + dd; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
-                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain); return; }
+                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain); return x; }
             }
             HurtHero(g, h, d, drain);
+            return h;
         }
         static void HurtHero(Game g, Hero h, double d, double drain)
         {
@@ -305,11 +348,19 @@ namespace Heroes.Logic
             else if (s.Kind == "stun") g.boss.Timer += (int)s.Pow;
             else if (s.Kind == "burn") g.burns.Add(new Burn { Per = h.Atk * g.atkMul * s.Pow / 4, Left = 4, C = h.C, Slot = h.Slot });
             else if (s.Kind == "hex") g.hex = (int)s.Pow + 1;
-            else if (s.Kind == "frenzy") { g.rush = Math.Max(g.rush, s.Pow); g.frozen = true; g.forge = false; g.rushT = 0; }
-            else if (s.Kind == "forge") { g.rush = Math.Max(g.rush, s.Pow); g.frozen = true; g.forge = true; g.rushT = 0; }
+            else if (s.Kind == "frenzy" || s.Kind == "forge")
+            {
+                // Rush: swaps do not count as moves, so the boss is frozen until it ends. Rest is the grace after each resolve.
+                g.rush = Math.Max(g.rush, s.Pow); g.rushMax = g.rush; g.rushRest = s.Rest; g.rushWait = 0; g.rushGrace = g.rush * RushGraceShare; g.frozen = true; g.forge = s.Kind == "forge";
+            }
             else if (s.Kind == "rally") { foreach (var x in Living(g)) if (x != h) AddCharge(g, x, x.Need * s.Pow); }
             else if (s.Kind == "nukex") { int n = CountGems(g, h.C); info.Add("n", n); hit = s.Pow * n; HealAll(g, x => x.Max * s.Heal * n, "heal"); }
-            else if (s.Kind == "lastx") { double mx = 0, hp = 0; foreach (var x in g.team) mx += x.Max; foreach (var x in g.team) hp += x.Hp; double miss = 1 - hp / mx; info.Add("miss", miss); hit = s.Hit + s.Pow * miss; }
+            else if (s.Kind == "lastx")
+            {
+                // A benched hero (bench contract) sits out with 0 health; it is not lost health, so it counts in neither sum.
+                double mx = 0, hp = 0; foreach (var x in g.team) if (!x.Bench) mx += x.Max; foreach (var x in g.team) if (!x.Bench) hp += x.Hp;
+                double miss = 1 - hp / mx; info.Add("miss", miss); hit = s.Hit + s.Pow * miss;
+            }
             else if (s.Kind == "ban")
             {
                 var dead = g.team.Where(x => x.Hp <= 0 && x.C != h.C).ToList();
@@ -389,18 +440,13 @@ namespace Heroes.Logic
             if (g.pendingOffers != 0 && g.res == null) { g.pendingOffers--; MakeOffer(g); return; }
             if (g.rush > 0)
             {
-                double rdt = g.res != null ? 0 : dt;
-                g.rush = Math.Max(0, g.rush - rdt); g.rushT += rdt;
-                if (g.rushT >= 1)
-                {
-                    g.rushT -= 1;
-                    if (!g.frozen)
-                    {
-                        foreach (var x in Living(g)) { HurtHero(g, x, g.boss.D.Rush * JsMath.PowInt(g.boss.D.Grow, g.boss.N) * g.dmgMul, 0); if (g.over) return; }
-                        Ev(g, E("rushhit")); if (g.lab.wants) FlushHurt(g);
-                    }
-                }
-                if (g.rush == 0) { g.forge = false; Ev(g, E("rushend")); }
+                // The rush clock stops while gems resolve, and waits rushRest seconds after each resolve before it runs again,
+                // out of a grace budget of RushGraceShare of the rush's length, so swapping the moment gems land cannot stop it for good.
+                double rdt = dt;
+                if (g.res != null) { rdt = 0; g.rushWait = Math.Min(g.rushRest, g.rushGrace); }
+                else if (g.rushWait > 0) { rdt = 0; g.rushWait = Math.Max(0, g.rushWait - dt); g.rushGrace = Math.Max(0, g.rushGrace - dt); }
+                g.rush = Math.Max(0, g.rush - rdt);
+                if (g.rush == 0) { g.forge = false; g.frozen = false; g.rushWait = 0; Ev(g, E("rushend")); }
             }
             else if (g.mode == "timed" && g.res == null) { g.tickT += dt; if (g.tickT >= TickS) { g.tickT -= TickS; g.pendTick++; } }
             if (g.res != null) { g.res.T -= dt; if (g.res.T <= 0) ResolveStep(g); if (g.over || g.res != null || g.queue.Count > 0) return; }
@@ -421,13 +467,19 @@ namespace Heroes.Logic
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
             var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
+            else if (b.D.ChillThaw > 0)
+            {
+                // Chill (Rime Warden): a move with no attack still frosts one gem over. IceRandom keeps MinPlays plays open.
+                var cells = IceRandom(g, 1, b.D.ChillThaw);
+                if (cells.Count > 0) Ev(g, E("frost").Add("cells", cells).Add("chill", true));
+            }
         }
 
         // Gem board: kinds 0..4 are the five colours. A banned colour does not fall in.
         public static int GemKind(Game g) { int k; do k = Pick(g, 5); while (g.ban != null && k == g.ban.C); return k; }
         static void InitGems(Game g)
         {
-            int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n];
+            int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n]; g.prime = new bool[n];
             do { for (int j = 0; j < n; j++) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0 || !HasMove(g));
         }
         public static List<Group> FindGroups(Game g) => FindGroups(g, g.gems, g.piece);
@@ -555,17 +607,17 @@ namespace Heroes.Logic
         }
         static void Gravity(Game g)
         {
-            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var fall = new int[G.Length];
+            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var Q = g.prime; var fall = new int[G.Length];
             for (int c = 0; c < Gemc; c++)
             {
-                var col = new List<(int k, int r, int s, int i, Piece p)>();
-                for (int r = g.GR - 1; r >= 0; r--) { int j = r * Gemc + c; if (G[j] >= 0) col.Add((G[j], r, S[j], I[j], P[j])); }
+                var col = new List<(int k, int r, int s, int i, Piece p, bool q)>();
+                for (int r = g.GR - 1; r >= 0; r--) { int j = r * Gemc + c; if (G[j] >= 0) col.Add((G[j], r, S[j], I[j], P[j], Q[j])); }
                 int fresh = g.GR - col.Count;
                 for (int r = g.GR - 1, n = 0; r >= 0; r--, n++)
                 {
                     int j = r * Gemc + c;
-                    if (n < col.Count) { var e = col[n]; G[j] = e.k; S[j] = e.s; I[j] = e.i; P[j] = e.p; fall[j] = r - e.r; }
-                    else { G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; fall[j] = fresh; }
+                    if (n < col.Count) { var e = col[n]; G[j] = e.k; S[j] = e.s; I[j] = e.i; P[j] = e.p; Q[j] = e.q; fall[j] = r - e.r; }
+                    else { G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; Q[j] = false; fall[j] = fresh; }
                 }
             }
             Ev(g, E("fall").Add("fall", fall));
@@ -580,6 +632,7 @@ namespace Heroes.Logic
             return new Actors { hs = hs, who = hs.Where(x => x.Hp > 0).ToList(), owner = true };
         }
         // The cells a fusion swap of specials a and b would clear (the bot scores swaps with it; ResolveStep does the real clear).
+        // An estimate since specials fire one at a time: it clears the whole chain at once on the current board.
         public static InsertionSet FuseCells(Game g, int a, int b)
         {
             var G = g.gems; var S = (int[])g.sg.Clone(); int sa = S[a], sb = S[b]; var gone = new InsertionSet { a, b }; var fire = new List<int>(); var fk = new Dictionary<int, int>(); S[a] = S[b] = 0;
@@ -608,58 +661,82 @@ namespace Heroes.Logic
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => order.GetEnumerator();
         }
 
+        static bool AnyPrimed(Game g) { if (g.prime == null) return false; foreach (var p in g.prime) if (p) return true; return false; }
+        static bool Shelled(Game g, int i) => g.piece[i] != null && g.piece[i].K == "shell";
+
+        // One resolve step. Specials fire one at a time (15 Dec, proposal section 3 option C): of the specials set off this
+        // step (matched, caught in the blast, or primed on an earlier step) only the first fires; the rest stay on the board,
+        // primed (g.prime), fall with gravity and fire one per step on the refilled board. Each such step is a chain step.
         static void ResolveStep(Game g)
         {
             var groups = FindGroups(g);
-            if (groups.Count == 0 && !g.res.Fuse)
+            if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g))
             {
                 if (g.res.Swap) g.pendTick++;
                 g.res = null; EnsurePlay(g);
                 return;
             }
             int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
-            double cm = ChainMul(g, chain), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg;
-            var gone = new bool[G.Length]; var fire = new List<int>(); var born = new List<(int j, int k, int kind)>();
-            foreach (var gr in groups) foreach (var j in gr.Cells) { gone[j] = true; if (S[j] != 0) fire.Add(j); }
-            foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
-                {
-                    int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
-                    born.Add((sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1], gr.K, gr.Cells.Count >= 5 ? 2 : 1));
-                }
+            double cm = ChainMul(g, chain), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
+            var gone = new bool[G.Length]; var queue = new List<int>(); var born = new List<(int j, int k, int kind)>();
+            // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.
+            for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);
+            foreach (var gr in groups) foreach (var j in gr.Cells) { gone[j] = true; if (S[j] != 0 && !queue.Contains(j)) queue.Add(j); }
             var extra = new List<int>(); var fk = new Dictionary<int, int>();
             if (g.res.Fuse)
             {
                 g.res.Fuse = false; int a = g.res.A, b = g.res.B, sa = S[a], sb = S[b]; g.fusions++;
                 foreach (int i in new[] { a, b }) if (!gone[i]) { gone[i] = true; extra.Add(i); }
-                S[a] = S[b] = 0; for (int q = fire.Count - 1; q >= 0; q--) if (fire[q] == a || fire[q] == b) fire.RemoveAt(q);
+                S[a] = S[b] = 0; queue.Remove(a); queue.Remove(b);
                 string what = "Blast + blast";
-                if (sa == 1 && sb == 1) { fk[b] = 3; fire.Add(b); }
-                else if (sa == 2 && sb == 2) { fk[b] = 4; fire.Add(b); what = "Prism + prism"; }
+                if (sa == 1 && sb == 1) { fk[b] = 3; queue.Insert(0, b); }
+                else if (sa == 2 && sb == 2) { fk[b] = 4; queue.Insert(0, b); what = "Prism + prism"; }
                 else
                 {
+                    // Every gem of the blast's colour becomes a blast; they go off one per step.
                     what = "Blast + prism"; int k = G[sa == 1 ? a : b];
-                    for (int i = 0; i < G.Length; i++) if (G[i] == k && !gone[i] && !(g.piece[i] != null && g.piece[i].K == "shell")) { fk[i] = 1; fire.Add(i); }
+                    for (int i = 0; i < G.Length; i++) if (G[i] == k && !gone[i] && !Shelled(g, i)) { S[i] = 1; if (!queue.Contains(i)) queue.Add(i); }
                 }
                 Ev(g, E("fusion").Add("what", what).Add("a", a).Add("b", b));
             }
-            while (fire.Count > 0)
+            GameEvent blast = null; List<int> hit = null; int ownCell = -1;
+            if (queue.Count > 0)
             {
-                int j = fire[0]; fire.RemoveAt(0);
+                int j = queue[0]; queue.RemoveAt(0); P[j] = false;
+                if (!gone[j]) ownCell = j;   // a primed special still on the board: its own gem pops with its blast
                 int kind = fk.TryGetValue(j, out var fkj) && fkj != 0 ? fkj : S[j], k = G[j]; var cells = new List<int>();
+                // A primed special leaves the board as it fires. Its cell was paid when it was matched or caught, so it is not paid again.
+                gone[j] = true;
                 if (kind == 4) { for (int i = 0; i < G.Length; i++) cells.Add(i); }
                 else if (kind == 3) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < G.Length; i++) { int ri = i / Gemc, ci = i % Gemc; if (Math.Abs(ri - r) <= 1 || Math.Abs(ci - c) <= 1) cells.Add(i); } }
                 else if (kind == 1) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < Gemc; i++) cells.Add(r * Gemc + i); for (int i = 0; i < g.GR; i++) cells.Add(i * Gemc + c); }
                 else { for (int i = 0; i < G.Length; i++) if (G[i] == k) cells.Add(i); }
-                var hit = cells.Where(i => !gone[i] && !(g.piece[i] != null && g.piece[i].K == "shell")).ToList();
-                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !(fk.TryGetValue(i, out var fki) && fki != 0)) fire.Add(i); }
-                Ev(g, E("blast").Add("at", j).Add("kind", kind).Add("k", k).Add("cells", hit).Add("ks", hit.Select(i => G[i]).ToList()));
-                if (fk.TryGetValue(j, out var fj) && fj != 0) fk.Remove(j);
+                // A special primed on an earlier step stays primed when a blast crosses it: it was paid when it was set off.
+                hit = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();
+                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !queue.Contains(i)) queue.Add(i); }
+                blast = E("blast").Add("at", j).Add("kind", kind).Add("k", k);
             }
+            // The rest stay on the board, primed. A caught one keeps its place in extra (its cell is paid now, once).
+            var primedNow = new List<int>();
+            foreach (int q in queue) { gone[q] = false; if (!P[q]) primedNow.Add(q); P[q] = true; }
+            if (blast != null)
+            {
+                var shown = hit.Where(i => !P[i]).ToList(); if (ownCell >= 0) shown.Insert(0, ownCell);
+                Ev(g, blast.Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()));
+            }
+            if (primedNow.Count > 0) Ev(g, E("primed").Add("cells", primedNow).Add("ks", primedNow.Select(i => S[i]).ToList()));
+            foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
+                {
+                    int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
+                    int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
+                    if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
+                    if (at >= 0) born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
+                }
             foreach (var gr in groups)
             {
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
-                Ev(g, E("match").Add("cells", gr.Cells.ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
+                Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
                 if (alive)
                 {
                     foreach (var x in A.who)
@@ -677,7 +754,7 @@ namespace Heroes.Logic
                 ShapeDef sh = g.lab.shapes && Shapes.TryGetValue(gr.Shape, out var shd) ? shd : null;
                 if (sh != null && alive)
                 {
-                    Ev(g, E("spell").Add("shape", gr.Shape).Add("c", c).Add("slot", h.Slot).Add("cells", gr.Cells.ToList())); g.spells++;
+                    Ev(g, E("spell").Add("shape", gr.Shape).Add("c", c).Add("slot", h.Slot).Add("cells", gr.Cells.Where(j => !P[j]).ToList())); g.spells++;
                     g.byShape.TryGetValue(gr.Shape, out var bs); g.byShape[gr.Shape] = bs + 1;
                     if (chain > 1 && gr.Shape == "square") { g.byShape.TryGetValue("sqCascade", out var sq); g.byShape["sqCascade"] = sq + 1; }
                     if (sh.Heal != 0) foreach (var x in A.who) x.Hp = Math.Min(x.Max, x.Hp + x.Max * sh.Heal / K * (g.con.Contains("halfheal") ? 0.5 : 1));
@@ -709,14 +786,14 @@ namespace Heroes.Logic
                 }
                 for (int j = 0; j < G.Length; j++) if (gone[j] && g.piece[j] != null)
                     {
-                        var p = g.piece[j]; g.piece[j] = null; if (p.K == "spike") g.Pst("defused"); else if (p.K == "eye") g.Pst("eyes"); else if (p.K == "lock") g.Pst("locks");
+                        var p = g.piece[j]; g.piece[j] = null; if (p.K == "spike") g.Pst("defused"); else if (p.K == "ember") g.Pst("doused"); else if (p.K == "eye") g.Pst("eyes"); else if (p.K == "lock") g.Pst("locks");
                         Ev(g, E("piece").Add("op", "clear").Add("k", p.K).Add("j", j));
                     }
             }
             for (int j = 0; j < G.Length; j++) if (gone[j]) { G[j] = -1; S[j] = 0; g.ice[j] = 0; }
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
-            Gravity(g); g.res.T = 0.33;
+            Gravity(g); g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
         }
     }
 }

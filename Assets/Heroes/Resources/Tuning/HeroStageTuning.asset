@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3dc4db1c5ac5c4940a383e94f2d99b08, type: 3}
+  m_Name: HeroStageTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroStageTuning
+  boardTop: 1222
+  ledgeY: {x: 1238, y: 1402}
+  hipLine: 1372
+  headLine: 1744
+  clipWidth: 380
+  clipAbove: 140
+  bodySize: {x: 192, y: 330}
+  headDrop: 48
+  sceneBottom: 1402
+  bustSize: 380
+  bustDrop: 12
+  figureCropDefault: 1
+  figureCrop:
+  - hero: Vessa Coalheart
+    show: 0.55
+  - hero: Mirel Tidecall
+    show: 0.52
+  - hero: Thorne Mossback
+    show: 0.6
+  - hero: Sola Brightstep
+    show: 0.52
+  - hero: Wren Gloamweaver
+    show: 0.55
+  - hero: Orrin Stonevow
+    show: 0.56
+  rowShade: {x: 0.72, y: 430}
+  rowShadeColour: {r: 0.023529412, g: 0.02745098, b: 0.050980393, a: 1}
+  ledgeFace: {r: 0.11372549, g: 0.101960786, b: 0.13333334, a: 1}
+  ledgeFaceLow: {r: 0.05490196, g: 0.050980393, b: 0.07450981, a: 1}
+  ledgeTop: {r: 0.2901961, g: 0.25882354, b: 0.3137255, a: 1}
+  ledgeTopHeight: 14
+  ledgeTrim: {r: 0.7882353, g: 0.63529414, b: 0.30588236, a: 1}
+  ledgeTrimThick: 3
+  nameRow: {x: 1364, y: 38}
+  nameFont: 34
+  gemSize: 30
+  hpBar: {x: 1300, y: 40, z: 184}
+  hpFontBig: 32
+  hpFontSmallShare: 0.66
+  hpBack: {r: 0.078431375, g: 0.0627451, b: 0.101960786, a: 0.92}
+  hpGood: {r: 0.37254903, g: 0.827451, b: 0.43137255, a: 1}
+  hpMid: {r: 0.9490196, g: 0.7019608, b: 0.23921569, a: 1}
+  hpLow: {r: 1, g: 0.3529412, b: 0.30588236, a: 1}
+  hpBreaks: {x: 0.5, y: 0.25}
+  hpFrame: {r: 0.5411765, g: 0.44705883, b: 0.2509804, a: 1}
+  shieldColour: {r: 0.7490196, g: 0.9019608, b: 1, a: 1}
+  segRow: {x: 1278, y: 14, z: 4}
+  segCharge: 2
+  segOff: {r: 0.16470589, g: 0.15686275, b: 0.2, a: 0.95}
+  abilityRow: {x: 1242, y: 34, z: 26}
+  abilityWhiten: 0.15
+  stripDownAlpha: 0.55
+  downTint: {r: 0.32, g: 0.3, b: 0.36, a: 1}
+  downPose: {x: 53, y: 6}
+  hushTint: {r: 0.55, g: 0.45, b: 0.68, a: 1}
+  benchTint: {r: 0.45, g: 0.45, b: 0.5, a: 0.7}
+  hurtTint: {r: 1, g: 0.35, b: 0.3, a: 1}
+  flashAlpha: 0.85
+  targetColour: {r: 1, g: 0.2901961, b: 0.23921569, a: 1}
+  readyColour: {r: 0.49019608, g: 1, b: 0.6039216, a: 1}
+  ringSize: {x: 240, y: 90}
+  ringLift: 22
+  bubble: {x: 52, y: 30}
+  bubbleTarget: {r: 0.47843137, g: 0.078431375, b: 0.078431375, a: 0.95}
+  bubbleReady: {r: 0.12156863, g: 0.41960785, b: 0.21960784, a: 0.96}
+  bubbleHush: {r: 0.2901961, g: 0.16470589, b: 0.36862746, a: 0.95}
+  bubbleBench: {r: 0.1882353, g: 0.2, b: 0.23921569, a: 0.95}
+  shieldGlow: 0.5
+  readyGlow: {x: 0.55, y: 0.25, z: 5}
+  breathe: {x: 0.015, y: 3.6}
+  lean: {x: 10, y: 3, z: 0.45}
+  leanDelay: 0.25
+  rushRect: {x: 40, y: 140, z: 1000, w: 64}
+  rushBack: {r: 0.101960786, g: 0.08235294, b: 0.03137255, a: 0.95}
+  rushRim: {r: 0.8509804, g: 0.6627451, b: 0.24313726, a: 1}
+  rushFill: {r: 1, g: 0.8235294, b: 0.2901961, a: 1}
+  rushFrozen: {r: 0.7490196, g: 0.9019608, b: 1, a: 1}
+  rushTitleFont: 34
+  rushSubFont: 24
+  abilityRect: {x: 22, y: 12, z: 1036, w: 122}
+  panelBack: {r: 0.0627451, g: 0.07450981, b: 0.11372549, a: 0.96}
+  panelRim: {r: 0.5411765, g: 0.44705883, b: 0.2509804, a: 1}
+  panelRimReady: {r: 0.34509805, g: 0.7647059, b: 0.50980395, a: 1}
+  abilityNameFont: 40
+  abilityWhoFont: 26
+  abilityTextFont: 27
+  fireButton: {x: 180, y: 90}
+  fireButtonColour: {r: 0.49803922, g: 0.8901961, b: 0.6039216, a: 1}
+  fireButtonText: {r: 0.050980393, g: 0.16470589, b: 0.09019608, a: 1}
+  boardRim: {r: 0.8509804, g: 0.6627451, b: 0.24313726, a: 1}
+  boardRimThick: 5
+  cellCorner: 14
+  bannerRect: {x: 40, y: 1000, z: 1000, w: 110}
+  noteRect: {x: 190, y: 1830, z: 700, w: 52}
+  previewRow: {x: 1222, y: 16}

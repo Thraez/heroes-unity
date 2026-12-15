@@ -49,7 +49,7 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("Moves between attacks (the wait).")] public int turns;
         [Min(0), Tooltip("Par moves in the run of three.")] public int par;
         [Min(1), Tooltip("Damage growth per attack. 1.01 is 1% more each time.")] public double grow;
-        [RuleWord(RuleWords.Pattern), Tooltip("Attack pattern, cycled: strike, sweep, frost, slash, silence, drain.")] public string[] pattern;
+        [RuleWord(RuleWords.Pattern), Tooltip("Attack pattern, cycled: strike, sweep, frost, slash, silence, drain, veil.")] public string[] pattern;
 
         [Header("Damage and effects")]
         [Min(0), Tooltip("Damage of a strike on one hero.")] public double strike;
@@ -58,7 +58,6 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("Damage of the slash to the hero in the frozen column.")] public double slash;
         [Min(0), Tooltip("Share of the struck hero's bar a strike or drain takes.")] public double drain;
         [Min(0), Tooltip("Share every hero's bar loses to the drain (Veil Tyrant).")] public double drainAll;
-        [Min(0), Tooltip("Damage to each hero when a rush ends and the boss hits back.")] public double rush;
         [Min(0), Tooltip("Gems iced by frost.")] public int ice;
         [Min(0), Tooltip("Moves until iced gems thaw.")] public int thaw;
         [Min(0), Tooltip("Moves a slashed column stays frozen.")] public int slashThaw;
@@ -72,6 +71,13 @@ namespace Heroes.Presentation
         [RuleWord(RuleWords.Piece), Tooltip("Piece kinds this boss places: spike, shell, eye, lock.")] public string[] pieces;
         [Min(0), Tooltip("Place in the attack pattern where the boss puts a piece (with Boss pieces on).")] public int pieceAt;
         [Min(0), Tooltip("Spike damage as a multiple of strike. 0 means 1.5.")] public double spike;
+
+        [Header("Board actions (0 is off)")]
+        [Min(0), Tooltip("Roots: with Boss pieces on, each strike and slash puts this many shells on gems in the struck hero's column (Hollow Colossus).")] public int rootShells;
+        [Min(0), Tooltip("Chill: on every move the boss does not attack, one random gem ices for this many moves (Rime Warden).")] public int chillThaw;
+        [Min(0), Tooltip("Veil: the veil attack in the pattern stops one colour falling for this many swaps (Veil Tyrant).")] public int veilSwaps;
+        [Min(0), Tooltip("Embers: with Boss pieces on, each sweep lights this many gems (Cinder Swarm). An ember left for 2 moves burns its column's hero.")] public int embers;
+        [Min(0), Tooltip("Ember burn damage as a multiple of strike.")] public double emberBurn;
 
         [Header("Logic colours (as in the rules, off-element for two bosses)")]
         [Tooltip("Not read by the game. Kept so the rules data round-trips; edit the Look colours below instead.")] public string logicBody;
@@ -109,10 +115,11 @@ namespace Heroes.Presentation
             bossName = d.Name; slug = HeroArtLibrary.Slug(d.Name); element = d.El; line = d.Line; rule = d.Rule ?? ""; traits = Copy(d.Traits);
             hp = d.Hp; solo = d.Solo == null ? new SoloData() : new SoloData { hp = d.Solo.Hp, dmg = d.Solo.Dmg, par = d.Solo.Par };
             first = d.First; turns = d.Turns; par = d.Par; grow = d.Grow; pattern = Copy(d.Pat);
-            strike = d.Strike; sweep = d.Sweep; frost = d.Frost; slash = d.Slash; drain = d.Drain; drainAll = d.DrainAll; rush = d.Rush;
+            strike = d.Strike; sweep = d.Sweep; frost = d.Frost; slash = d.Slash; drain = d.Drain; drainAll = d.DrainAll;
             ice = d.Ice; thaw = d.Thaw; slashThaw = d.SlashThaw; hushMoves = d.HushMoves;
             mega = d.Mega == null ? new MegaData() : new MegaData { name = d.Mega.Name, kind = d.Mega.Kind, mul = d.Mega.Mul, turns = d.Mega.T, ice = d.Mega.Ice, hush = d.Mega.Hush };
             megaBreak = d.MegaBreak; pieces = Copy(d.Pieces); pieceAt = d.PieceAt; spike = d.Spike;
+            rootShells = d.RootShells; chillThaw = d.ChillThaw; veilSwaps = d.VeilSwaps; embers = d.Embers; emberBurn = d.EmberBurn;
             logicBody = d.Body; logicRim = d.Rim; logicEye = d.Eye;
             Look(d.Name, out body, out rim, out accent, out core); note = ""; hard = "";
         }
@@ -122,10 +129,11 @@ namespace Heroes.Presentation
             d.El = element; d.Line = line; d.Rule = string.IsNullOrEmpty(rule) ? null : rule; d.Traits = Copy(traits);
             d.Hp = hp; d.First = first; d.Turns = turns; d.Par = par; d.Grow = grow; d.Pat = Copy(pattern);
             if (d.Solo != null && solo != null) { d.Solo.Hp = solo.hp; d.Solo.Dmg = solo.dmg; d.Solo.Par = solo.par; }
-            d.Strike = strike; d.Sweep = sweep; d.Frost = frost; d.Slash = slash; d.Drain = drain; d.DrainAll = drainAll; d.Rush = rush;
+            d.Strike = strike; d.Sweep = sweep; d.Frost = frost; d.Slash = slash; d.Drain = drain; d.DrainAll = drainAll;
             d.Ice = ice; d.Thaw = thaw; d.SlashThaw = slashThaw; d.HushMoves = hushMoves;
             if (d.Mega != null && mega != null) { d.Mega.Name = mega.name; d.Mega.Kind = mega.kind; d.Mega.Mul = mega.mul; d.Mega.T = mega.turns; d.Mega.Ice = mega.ice; d.Mega.Hush = mega.hush; }
             d.MegaBreak = megaBreak; d.Pieces = Copy(pieces); d.PieceAt = pieceAt; d.Spike = spike;
+            d.RootShells = rootShells; d.ChillThaw = chillThaw; d.VeilSwaps = veilSwaps; d.Embers = embers; d.EmberBurn = emberBurn;
             d.Body = logicBody; d.Rim = logicRim; d.Eye = logicEye;
         }
 
