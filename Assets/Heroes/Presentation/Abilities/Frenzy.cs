@@ -75,12 +75,12 @@ namespace Heroes.Presentation.Abilities
 
     /// <summary>
     /// frenzy (Sola Brightstep, Quickstep). Build plan A, 15 Dec. FAST column, airy not heavy.
-    /// Wind-up: she dances in the band (<see cref="SolaBand"/>) while the world drains of colour.
+    /// Wind-up: she dances in the band (<see cref="SolaBand"/>) and the world drains of colour in the last beat (0.55).
     /// Release (0.62): the colour comes back, one soft sun flare opens at her raised wrist (CineShot.Launch) and three
     /// ribbons (gold, coral, amber) run from there across the board and wrap its edge, each head trailing glints, while a
     /// clock ring of 24 beads winds itself round the board. The camera looks at the board.
-    /// Impact: time stops. The boss is not struck, so there is no push, shake or ring on it: it holds as a pale frozen
-    /// silhouette. Her painted clock plate slams over the board and stops, a thin gold hand sweeps one turn and stops at
+    /// Impact: time stops. The boss takes a small hit and no push, shake or ring: one gold contact arc, and it holds as a pale
+    /// frozen silhouette. Her painted clock plate slams over the board and stops, a thin gold hand sweeps one turn and stops at
     /// twelve, every bead flares, and 24 glints hang still over the board for a moment, then fall. Each standing hero gets
     /// a gold rim. Then the Rush rim takes over the board edge for as long as Rush lasts (FrenzySig.StartRim).
     /// Reduced motion: she stands still with her wrist glowing, the path to the board is a line that brightens, the clock
@@ -95,7 +95,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<FrenzyTuning>.I;
             // the world drains of colour into the stop, then seeps back
             // the drain lifts at the release, so the gold payoff is not greyed by the post effect
-            if (!s.impacted) s.S.saturationHold = u.drainBefore * s.Win(0.15f, 0.6f) * (1 - s.Win(0.62f, 0.7f));
+            if (!s.impacted) s.S.saturationHold = u.drainBefore * s.Win(u.drainTime.x, u.drainTime.y) * (1 - s.Win(0.62f, 0.7f));
             else s.S.saturationHold = s.t < 1.28f ? u.drainAfter * (1 - Ease.InOutSine(Mathf.Clamp01(s.SinceImpact / 0.35f))) : 0;
             if (s.t >= 0.12f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.goldFill, s.Win(0.12f, 0.45f));
 
@@ -153,7 +153,7 @@ namespace Heroes.Presentation.Abilities
         public override void Impact(CineShot s, GameEvent sp)
         {
             var u = Tuning<FrenzyTuning>.I; Color Frost = u.frost; Vector2 BoardC = u.Board; float ClockR = u.clockRadius;
-            // time stops: the boss holds as a pale frozen silhouette. It is not struck, so nothing bursts, shakes or pushes
+            // time stops: the boss holds as a pale frozen silhouette. Her hit is a small one: one mark, and nothing bursts, shakes or pushes
             s.S.HitStop(1); s.S.PostPulse(0.4f);
             var targets = s.BossTargets;
             if (targets != null)
@@ -165,6 +165,8 @@ namespace Heroes.Presentation.Abilities
                 frost.tick = (it, p) => { foreach (var im in imgs) if (im != null) im.color = new Color(Frost.r, Frost.g, Frost.b, u.frostFadeAlpha * (1 - Ease.InQuad(p))); };
                 s.Own(frost);
             }
+            var way = s.Boss - HeroesFx.Card(s.slot); way = way.sqrMagnitude < 1 ? Vector2.up : way.normalized;
+            KindsBKit.Contact(s, "fx-contact-arc", 0, 3, s.Boss - way * u.contactBack, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, u.contact.x, u.sunGold, u.contact.y, u.contact.w, u.contact.z);
 
             // the clock hand: one fast sweep and a hard stop at twelve. A thin gold hand, a small soft gold glow at the pin
             // and a faint soft gold ring: nothing white over the gems

@@ -81,6 +81,7 @@ namespace Heroes.Presentation.Abilities
                 tip = Part(g.rt, null, lead, new Vector2(tw, tw * tipArt.rect.height / Mathf.Max(1, tipArt.rect.width)), new Color(1, 1, 1, 0), FxMat.Alpha());
                 tip.sprite = tipArt;
             }
+            float back = tip != null ? u.ribbonTip * u.ribbonTipBack : 0;   // the drawn ribbon starts under the painted tails
             g.tick = (it, p) =>
             {
                 float a = it.age;
@@ -97,7 +98,7 @@ namespace Heroes.Presentation.Abilities
                 for (int i = 0; i < n; i++)
                 {
                     // samples behind the start of the path sit on it, so the tail ends at her wrist while the ribbon grows
-                    float d = Mathf.Max(0, head - i * seg);
+                    float d = Mathf.Max(0, head - back - i * seg);
                     path.Sample(d, out var pos, out _);
                     float k = 1 - (float)i / (n - 1);
                     float cap = Mathf.Sin(Mathf.Clamp01((i + 0.5f) / 3f) * Mathf.PI * 0.5f);   // round head

@@ -22,6 +22,7 @@ namespace Heroes.Presentation
 
         [Header("World")]
         [Tooltip("Saturation drain through the wind-up; it lifts at the release so the gold payoff keeps its colour.")] public float drainBefore = -50f;
+        [Tooltip("Story times the colour drains over: only in the last beat before the release, so she is seen in full colour.")] public Vector2 drainTime = new Vector2(0.55f, 0.61f);
         [Tooltip("Saturation drain on the impact, which seeps back. 0 keeps the payoff in full colour.")] public float drainAfter = 0f;
 
         [Header("Ribbons across the board (release to impact)")]
@@ -134,7 +135,10 @@ namespace Heroes.Presentation
         public float flareLife = 0.34f;
         [Tooltip("Real seconds between one ribbon and the next.")] public float ribbonGap = 0.012f;
         [Tooltip("Glints behind each ribbon's leading end, a second.")] public HeroBandTuning.Motes headTrail = new HeroBandTuning.Motes { art = "sun-glint", tint = new Color(1f, 0.82f, 0.42f), bright = 1.2f, perSecond = 25, atStart = 1, size = new Vector2(34, 72), life = new Vector2(0.3f, 0.5f), speed = new Vector2(20, 90), angle = -90, arc = 180, wobble = 0, spin = 60 };
-        [Tooltip("Width of the painted knot and bell at each ribbon's leading end (sun-ribbon-tip, when that file is there).")] public float ribbonTip = 150;
+        [Tooltip("Width of the painted knot and bell at each ribbon's leading end (sun-ribbon-tip, when that file is there).")] public float ribbonTip = 240;
+        [Tooltip("How far behind the middle of that picture the drawn ribbon starts, as a share of its width: under the painted tails, so the knot and the bell lead alone.")] public float ribbonTipBack = 0.3f;
+        [Tooltip("The contact mark of her small hit on the boss: long side in canvas pixels, seconds on screen, seconds at full strength, brightness.")] public Vector4 contact = new Vector4(480, 0.4f, 0.18f, 1.6f);
+        [Tooltip("Canvas pixels it stands back from the middle of the boss, toward her, clear of the number.")] public float contactBack = 120;
         [Tooltip("Reduced motion: size of the glow on her wrist.")] public float calmGlow = 320;
         [Tooltip("Reduced motion: thickness of the line from her wrist to the board.")] public float calmLine = 40;
 
