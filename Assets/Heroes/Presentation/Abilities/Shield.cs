@@ -68,9 +68,10 @@ namespace Heroes.Presentation.Abilities
             if (s.At(0.62f, "release"))
             {
                 // shove shockwave along the card row from the caster
-                // on the ledge and behind the figures (the strips draw over the Back layer), so it never crosses the names
+                // on the ledge and behind the figures (the strips are built after them, so they draw over it)
                 var foot = HeroesFx.CardFeet(s.slot) + new Vector2(0, k.shoveLift);
-                Fx.Ring(FxLayer.Back, foot, k.moss, 40, k.shoveTo, 0.4f, 2.5f, false, 0, k.shoveAspect);
+                var shove = Fx.Ring(FxLayer.Impact, foot, k.moss, 40, k.shoveTo, 0.4f, 2.5f, false, 0, k.shoveAspect);
+                if (k.wardBehindFigures) ShieldSig.UnderFigures(shove);
                 Fx.Glow(FxLayer.Impact, s.CardTop, k.sap, 320, 0.22f, 3f);
                 var dust = Fx.Smoke(new Color(0.3f, 0.24f, 0.14f, 0.6f)); dust.count = 6; dust.radius = 80; dust.sizeMin = 60; dust.sizeMax = 110; dust.lifeMin = 0.4f; dust.lifeMax = 0.6f;
                 Fx.Emit(FxLayer.Impact, foot, dust);
@@ -242,7 +243,8 @@ namespace Heroes.Presentation.Abilities
             float labelLo = c.y + k.labelY - k.labelBand.y * 0.5f, labelHi = c.y + k.labelY + k.labelBand.y * 0.5f;
             var low = new Vector2(c.x, labelLo - 90);
             Fx.Glow(FxLayer.Impact, low + new Vector2(0, -20), k.moss, 220, 0.3f, 1.2f, 0, 0.15f);
-            Fx.Ring(FxLayer.Back, c, k.lockRingColour, 60, k.lockRing * (me ? 1 : 0.75f), 0.38f, 1f, true);   // behind the figure, under the strips
+            var ring = Fx.Ring(FxLayer.Impact, c, k.lockRingColour, 60, k.lockRing * (me ? 1 : 0.75f), 0.38f, 1f, true);
+            if (k.wardBehindFigures) ShieldSig.UnderFigures(ring);   // behind the figure, under the strips
             var half = k.frameSize * 0.5f;
             foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
                 Fx.Glow(FxLayer.Impact, c + Vector2.Scale(half, corner), k.sap, 90, 0.22f, 1.6f);

@@ -102,7 +102,7 @@ namespace Heroes.Presentation
         [Tooltip("Strength of the hot copy at the slam.")] public float wardHot = 0.9f;
         [Tooltip("The plate starts bursting outward and fading (timeline seconds).")] public float wardOutFrom = 1.2f;
         [Tooltip("The plate is gone (timeline seconds).")] public float wardOutTo = 1.32f;
-        [Tooltip("Alpha of the plate inside the card row rectangle, so its side bands never hide names, HP or portraits.")] [Range(0, 1)] public float wardCardAlpha = 0.35f;
+        [Tooltip("Alpha of the plate inside the card row rectangle. Behind the figures it only shows in the gaps between them, so it stays high; over them (wardBehindFigures off) 0.35 kept names and portraits clear.")] [Range(0, 1)] public float wardCardAlpha = 0.8f;
         [Tooltip("Canvas px outside the card row over which the plate comes back to full alpha.")] public float wardCardSoft = 16;
         [Tooltip("Seconds of the whole-plate pulse (arch included) at the last card's lock.")] public float wardPulse = 0.25f;
         [Tooltip("Part of the pulse spent rising to its peak (0..1).")] [Range(0.05f, 0.95f)] public float wardPulseRise = 0.4f;
@@ -144,12 +144,12 @@ namespace Heroes.Presentation
         [Tooltip("Rim round each warded hero's figure: colour and alpha.")] public Color rimColour = new Color(0.62f, 0.86f, 0.36f, 0.6f);
         [Tooltip("Scale of the rim copy behind the figure (1.06 shows a thin edge).")] public float rimScale = 1.06f;
         [Tooltip("Real seconds the rim stays after a hero's lock.")] public float rimLife = 1.1f;
-        [Tooltip("Small leaf on the top right corner of each hp bar when the ward locks: size, canvas px. The number is the HUD's own shield label on the name row.")] public float badgeSize = 40;
+        [Tooltip("Small leaf inside the right end of each hp bar when the ward locks: size, canvas px. The number is the HUD's own shield label on the name row.")] public float badgeSize = 34;
         [Tooltip("Real seconds the leaf badge stays.")] public float badgeLife = 1.6f;
-        [Tooltip("Canvas px the leaf sits above the hp bar's top edge.")] public float badgeLift = 4;
+        [Tooltip("Canvas px from the hp bar's right end to the leaf centre (the hp number is centred, so the right 30 px are free).")] public float badgeInset = 18;
         [Tooltip("Height of the sap light that runs along the shield's share of the hp bar top, canvas px.")] public float segmentGlowHeight = 26;
         [Range(0, 1)] [Tooltip("Peak alpha of that light (additive).")] public float segmentGlowAlpha = 0.8f;
-        [Tooltip("Draw the ward plate and its glow behind the hero figures (the Back layer) instead of over them.")] public bool wardBehindFigures = true;
+        [Tooltip("Draw the ward plate, its glow and the shove and lock rings in the game UI just under the hero figures, instead of over them.")] public bool wardBehindFigures = true;
         [Tooltip("Canvas px above the ledge for the shove ring at the release.")] public float shoveLift = 30;
         [Tooltip("Largest radius of the shove ring along the row, canvas px.")] public float shoveTo = 580;
         [Tooltip("Height over width of the shove ring (flat, so it stays on the ledge).")] public float shoveAspect = 0.14f;
