@@ -24,11 +24,15 @@ namespace Heroes.Tests.EditMode
         // five re-recorded with the same harness outside Unity): RunOfThree ceb4734f3b29360d0c2b4004e5c13adc,
         // HollowColossus 18f646310e36fee3110da61e1b6c53c3, RimeWarden 113ea10aa83e3086a02d8f07efe7abf7, VeilTyrant
         // 451d5f5c87f1329c1a107567ccc57dcc, CinderSwarm 502d1cfb8fc31d2136057843c1036a6d.
-        public const string RunOfThree = "da4e5d021bc883e119434000dfcd7981";
-        public const string HollowColossus = "c02a2ea8eb3b321479df605ba8d0ea2b";
-        public const string RimeWarden = "90947953eefd4261c42339467cef2261";
-        public const string VeilTyrant = "f2df6f8aba33a0e30ea176f12232f7d1";
-        public const string CinderSwarm = "3e554931d0cc00f4459d49e040af187f";
+        // Retired with Wren's banish, 15 Dec (Eclipse, kind banish, became her default in place of shatter; all five
+        // re-recorded with the same harness outside Unity): RunOfThree da4e5d021bc883e119434000dfcd7981, HollowColossus
+        // c02a2ea8eb3b321479df605ba8d0ea2b, RimeWarden 90947953eefd4261c42339467cef2261, VeilTyrant
+        // f2df6f8aba33a0e30ea176f12232f7d1, CinderSwarm 3e554931d0cc00f4459d49e040af187f.
+        public const string RunOfThree = "10f55ff5fb8081c01256406a4a3796f8";
+        public const string HollowColossus = "87feb849e2594e5055aa6dd20e823c58";
+        public const string RimeWarden = "3e5d866b4b0f1f6d7e0a95082d179f88";
+        public const string VeilTyrant = "50a36b7d9af3e171927b8db261bb4678";
+        public const string CinderSwarm = "f60f95853b0a39160899bee117ba2a06";
     }
 
     public class ParityTests

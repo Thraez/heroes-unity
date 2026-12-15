@@ -624,6 +624,20 @@ namespace Heroes.Tests.EditMode
             Assert.IsNotNull(g.ban); Assert.AreEqual(4, g.ban.C);
         }
 
+        [Test]
+        public void WrenBanishesByDefault()
+        {
+            // the owner's pick (15 Dec): Eclipse banishes her own colour; no Pin, so this reads the code default
+            var wren = Data.Heroes[4][1];
+            Assert.AreEqual("Wren Gloamweaver", wren.Name);
+            Assert.AreEqual("banish", wren.Sp.Kind); Assert.AreEqual("Eclipse", wren.Sp.Name);
+            Assert.AreEqual(8, wren.Sp.Hit); Assert.AreEqual(6, wren.Sp.Pow); Assert.AreEqual(16, wren.Need);
+            var g = New(); g.boss.Timer = 99;
+            var sp = First(g, Fire(g, 4), "special");
+            Assert.AreEqual("banish", sp.Str("kind")); Assert.AreEqual(6, sp.Int("swaps"));
+            Assert.IsNotNull(g.ban); Assert.AreEqual(g.team[4].C, g.ban.C); Assert.AreEqual(0, Count(g, g.team[4].C));
+        }
+
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>

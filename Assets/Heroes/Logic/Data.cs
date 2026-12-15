@@ -82,6 +82,7 @@ namespace Heroes.Logic
         // and Heroes > Data > Abilities switches the hero assets between the two sets.
         // 15 Dec ramp round (docs/abilities-new.md "Ramp round"): Oska surge, Pyra stoke, Mirel swell, Lio bloom. The kinds
         // they had before (nukex, burn, wash, feed) stay in the rules and in AbilitySets, and the Lab can pick any of them.
+        // 15 Dec, owner's pick: Wren banishes her own colour (Eclipse, kind banish); her shatter is a Lab variant now.
         public static readonly HeroDef[][] Heroes = {
             new[] {
                 H("Pyra Flint", 0, 100, 28, 14, S("Stoke", "stoke", 6, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match while it burns add a move of burning, up to #cap.", pow: 24, rest: 4, moves: 4, cap: 2)),
@@ -106,7 +107,7 @@ namespace Heroes.Logic
             },
             new[] {
                 H("Vey Duskling", 0, 115, 30, 14, S("Shade Mark", "hex", 10, "The boss takes 50% more damage for #pow moves. Hits for #hitx.", pow: 4)),
-                H("Wren Gloamweaver", 1, 125, 28, 16, S("Eclipse", "shatter", 6, "Shatters every gem of the most common colour.")),
+                H("Wren Gloamweaver", 1, 125, 28, 16, S("Eclipse", "banish", 8, "Shatters every Dusk gem, and Dusk stops falling for your next #pow swaps.", pow: 6)),
                 H("Ione Duskward", 3, 110, 36, 17, S("Night Cut", "lastx", 18, "Hits for #hitx, plus up to #powx more as your team loses health.", pow: 60)),
                 H("Quill Marrow", 2, 120, 28, 15, S("Stash", "stash", 12, "Lifts one Dusk gem off the board into a stash slot. Tap any gem to drop it there; that counts as your move. Hits for #hitx.")),
             },

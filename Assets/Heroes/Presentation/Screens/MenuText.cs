@@ -45,6 +45,7 @@ namespace Heroes.Presentation
             { "stoke", "Hits, then burns the boss for #powx more over #moves moves. Matching #colour makes it burn longer." },
             { "swell", "Heals the team #rest%, then #pow% more for each #colour gem you match for #moves moves." },
             { "shatter", "Shatters every gem of the most common colour." },
+            { "banish", "Shatters every #colour gem, and #colour stops falling for #pow swaps." },
             { "wash", "Washes away the bottom #pow rows of gems." },
             { "temper", "Turns up to #pow #colour gems into blasts." },
             { "rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%. Spare healing becomes a shield." },

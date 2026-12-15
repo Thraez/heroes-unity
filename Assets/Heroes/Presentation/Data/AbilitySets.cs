@@ -43,6 +43,7 @@ namespace Heroes.Presentation
             new Entry("Lio Briarshot", 18, S("Overgrowth", "feed", 4, "Turns every gem of the most common colour into your strongest ally's colour.")),
             new Entry("Mirel Tidecall", 16, S("Undertow", "wash", 4, "A wave washes away the bottom #pow rows of gems.", pow: 2)),
             new Entry("Oska Deepfang", 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board.", pow: 6)),
+            new Entry("Wren Gloamweaver", 16, S("Eclipse", "shatter", 6, "Shatters every gem of the most common colour.")),
         };
 
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
@@ -63,7 +64,7 @@ namespace Heroes.Presentation
         static readonly Dictionary<string, Variant[]> variants = new Dictionary<string, Variant[]>
         {
             { "Lio Briarshot", new[] { new Variant("feed", "Feeds the strongest ally", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
-            { "Wren Gloamweaver", new[] { new Variant("ban", "Stops a colour falling", In(Old, "Wren Gloamweaver")) } },
+            { "Wren Gloamweaver", new[] { new Variant("shatter", "Shatters the most common colour", In(Batch1, "Wren Gloamweaver")), new Variant("ban", "Stops a colour falling", In(Old, "Wren Gloamweaver")) } },
             { "Mirel Tidecall", new[] { new Variant("wash", "Washes away the bottom rows", In(Batch1, "Mirel Tidecall")), new Variant("healx", "Heals for Tide gems on the board", In(Old, "Mirel Tidecall")) } },
             { "Garro Sunhammer", new[] { new Variant("forge", "Rush with harder matches", In(Old, "Garro Sunhammer")) } },
             { "Brann Ashward", new[] { new Variant("revive", "Raises and heals, no shield", In(Old, "Brann Ashward")) } },

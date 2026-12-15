@@ -83,7 +83,7 @@ namespace Heroes.Tests.EditMode
         // docs/abilities-new.md "Balance check": what each board kind is worth beyond its own hit, in multiples of attack
         static readonly System.Collections.Generic.Dictionary<string, double> BoardWorth = new System.Collections.Generic.Dictionary<string, double>
         {
-            { "feed", 17 }, { "bloom", 14 }, { "shatter", 8 }, { "wash", 9 }, { "temper", 19 },
+            { "feed", 17 }, { "bloom", 14 }, { "shatter", 8 }, { "banish", 4 }, { "wash", 9 }, { "temper", 19 },
         };
 
         // Lio keeps his damage-hero attack; with feed (15 Dec first batch) and bloom after it (ramp round) his own hit drops to 4 and his bar grows to 18,
