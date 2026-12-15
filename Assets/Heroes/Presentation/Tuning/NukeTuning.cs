@@ -73,12 +73,12 @@ namespace Heroes.Presentation
         [Header("Impact rings")]
         [Tooltip("Canvas pixels the ground ring sits below the boss.")] public Vector2 groundOffset = new Vector2(0, -170);
         public float groundFrom = 60;
-        [Tooltip("End radius of the ground ring; with groundFlat it stays inside the boss panel.")] public float groundTo = 380;
+        [Tooltip("End radius of the ground ring. 200 keeps it inside the fireball; at 380 with groundFlat it was a flat 760 px ellipse round the caption.")] public float groundTo = 200;
         public float groundLife = 0.45f;
         [Tooltip("Brightness of the ground ring (additive).")] public float groundWidth = 1.2f;
         public float groundFlat = 0.3f;
         public float whiteRingFrom = 50;
-        public float whiteRingTo = 280;
+        [Tooltip("End radius of the hot ring; 200 keeps it inside the fireball.")] public float whiteRingTo = 200;
         public float whiteRingLife = 0.35f;
         [Tooltip("Brightness of the hot ring (additive), drawn in the fire core colour.")] public float whiteRingWidth = 1.2f;
         public float heatRingFrom = 40;
