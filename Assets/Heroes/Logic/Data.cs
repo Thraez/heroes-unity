@@ -85,7 +85,7 @@ namespace Heroes.Logic
         // 15 Dec, owner's pick: Wren banishes her own colour (Eclipse, kind banish); her shatter is a Lab variant now.
         public static readonly HeroDef[][] Heroes = {
             new[] {
-                H("Pyra Flint", 0, 100, 28, 14, S("Stoke", "stoke", 6, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match while it burns add a move of burning, up to #cap.", pow: 24, rest: 4, moves: 4, cap: 2)),
+                H("Pyra Flint", 0, 100, 28, 14, S("Stoke", "stoke", 4, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match while it burns add a move of burning, up to #cap.", pow: 24, rest: 4, moves: 4, cap: 2)),
                 H("Vessa Coalheart", 1, 115, 32, 16, S("Kiln Burst", "nuke", 20, "One huge hit: #hitx attack.")),
                 H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "rekindle", 14, "Raises the fallen and heals the rest; spare healing becomes a shield.", pow: 0.7, rest: 0.4, heal: 0.5)),
             },

@@ -40,11 +40,15 @@ namespace Heroes.Tests.EditMode
         // bc6d0133c5b203b5ba7107bb1cb1135b, HollowColossus c057af4219c68718af9c3a8fbc164e11, RimeWarden
         // 33fa541d10b318fcdadb414e35187f8c, VeilTyrant 95cc7f21a70f73e674c0234f9aded300, CinderSwarm
         // cceca496988dbe4b706265257c1ca40c.
-        public const string RunOfThree = "938b06f6c13798639ec8728d0ff8c60c";
-        public const string HollowColossus = "4d0734a6ad22d0cf874e64e36a0dd2d8";
-        public const string RimeWarden = "b5a4686c52a6476de6dc3bb7799d809f";
-        public const string VeilTyrant = "39db67d3b23338239172e23e538a8e09";
-        public const string CinderSwarm = "f4ff7f80b1fa11d4b6de0c0b852ede22";
+        // Retired with Stoke's hit at 4x, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // 938b06f6c13798639ec8728d0ff8c60c, HollowColossus 4d0734a6ad22d0cf874e64e36a0dd2d8, RimeWarden
+        // b5a4686c52a6476de6dc3bb7799d809f, VeilTyrant 39db67d3b23338239172e23e538a8e09, CinderSwarm
+        // f4ff7f80b1fa11d4b6de0c0b852ede22.
+        public const string RunOfThree = "7252629b06e2a82a4afbc829e9e95857";
+        public const string HollowColossus = "3059a2af932b2db7e2698dd5aba8cb77";
+        public const string RimeWarden = "36702b58da18af09d06707482ddc3024";
+        public const string VeilTyrant = "dfd9d11e5bd086ac3dc5fc9d3c3c2db7";
+        public const string CinderSwarm = "36a7ef519002cce1a891e295b3ed2242";
     }
 
     public class ParityTests
