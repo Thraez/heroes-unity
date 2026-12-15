@@ -40,7 +40,7 @@ MonoBehaviour:
   knotLength: 60
   knotMothGrow: 0.4
   knotMothGlow: 0.7
-  knotMothLight: 0.55
+  knotMothLight: 0.2
   sheetGlowSize: {x: 760, y: 190}
   sheetBelow: 150
   sheetGlowAlpha: 0.7
@@ -158,7 +158,7 @@ MonoBehaviour:
     segments: 10
   wildDives: 13
   wallHeight: 700
-  wallY: 1450
+  wallY: 1560
   wallLead: 40
   wallAlpha: 0.9
   wallGlowAlpha: 0.2

@@ -108,7 +108,7 @@ MonoBehaviour:
   crackLenMega: {x: 90, y: 150}
   crackLenSweep: {x: 40, y: 80}
   crackWidth: 11
-  crackArtY: {x: 1420, y: 1700}
+  crackArtY: {x: 1395, y: 1445}
   crackArtHalfW: 88
   crackSeam: {r: 0.784, g: 0.627, b: 1, a: 0.7}
   crackDarkAlpha: 0.7

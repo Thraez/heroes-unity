@@ -97,8 +97,8 @@ MonoBehaviour:
   frostCastAt: 0.16
   frostFront: {x: 1020, y: 220}
   frostFrontSoft: 70
-  frostFrontAlpha: 0.65
-  frostEdge: 12
+  frostFrontAlpha: 0.5
+  frostEdge: 0
   frostEdgeColor: {r: 0.91, g: 0.973, b: 1, a: 1}
   frostFrontFlakes: 20
   frostFlakeSize: {x: 30, y: 46}

@@ -47,7 +47,7 @@ MonoBehaviour:
   boardLineLife: 1.4
   hitMarkBox: 0
   hitTintColour: {r: 1, g: 0.353, b: 0.29, a: 0.5}
-  hitMarkLife: 0.15
+  hitMarkLife: 0.12
   hitMarkHold: 0.6
   hitFlashColour: {r: 1, g: 1, b: 1, a: 0.3}
   hitBorderColour: {r: 1, g: 0.3, b: 0.3, a: 0.9}

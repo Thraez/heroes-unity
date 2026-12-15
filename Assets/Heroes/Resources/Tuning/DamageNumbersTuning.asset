@@ -87,8 +87,8 @@ MonoBehaviour:
   shieldColour: {r: 0.65, g: 0.85, b: 1, a: 1}
   blockedSize: 40
   barLost:
-    offset: {x: 0, y: -60}
-    size: 28
+    offset: {x: 0, y: -274}
+    size: 36
     life: 0.9
     rise: 40
     popFrom: 1.2

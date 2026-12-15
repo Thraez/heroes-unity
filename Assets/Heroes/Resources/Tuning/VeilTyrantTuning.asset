@@ -115,7 +115,7 @@ MonoBehaviour:
   silencedOutlineWidth: 0.3
   barLostWait: 0.3
   silenceToken: 92
-  barOffset: {x: 0, y: 65}
+  barOffset: {x: 0, y: -274}
   tokenLift: 330
   tokenSide: -60
   tokenPop: 0.08
@@ -131,14 +131,14 @@ MonoBehaviour:
   threadGlowWidth: 40
   threadGlowAlpha: 0.35
   drainBoltAlpha: 0.3
-  barFlashSize: {x: 168, y: 30}
+  barFlashSize: {x: 180, y: 18}
   barFlashLife: 0.25
   barFlashAlpha: 0.9
   beadGap: 0.035
   beadTravel: 0.3
   drainToken: 64
   drainLabel: 40
-  drainLabelUp: -5
+  drainLabelUp: 130
   drainLabelRise: 10
   drainLabelColour: {r: 1, g: 1, b: 1, a: 1}
   drainLabelOutline: {r: 0.06, g: 0.03, b: 0.06, a: 1}

@@ -42,9 +42,9 @@ MonoBehaviour:
   releaseRingFrom: 30
   releaseRingTo: 240
   releaseRingBright: 1
-  sunRays: 14
+  sunRays: 10
   sunRayLength: 760
-  sunRayWidth: 66
+  sunRayWidth: 96
   sunRayGrow: 0.14
   sunLife: 0.55
   sunSpin: 36

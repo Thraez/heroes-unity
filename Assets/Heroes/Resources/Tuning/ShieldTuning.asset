@@ -24,7 +24,7 @@ MonoBehaviour:
   acorn: {x: 76, y: 86}
   runeLeft: {x: -280, y: 145}
   runeRight: {x: 423, y: 154}
-  rootsPerCard: 4
+  rootsPerCard: 0
   rootSegments: 16
   rootWidth: 24
   rootTipWidth: 3
