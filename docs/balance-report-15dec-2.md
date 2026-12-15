@@ -40,7 +40,13 @@ numbers are saved bests, so they should sit on the fast side anyway.
 
 Most damage comes from links 1 to 4 of a chain. Links 6 and up give about 6%. What made chains win fights was the charge:
 each link also multiplied the charge it gave, so a chain paid for the next round of casts. On their own, flat charge added
-3 to 4 moves, Vessa at 20x added less than 1, and slower growth after link 5 added less than 1.
+about 3 to 4 moves, Vessa at 20x added less than 1, and slower growth after link 5 added about 1 or less.
+
+Flat charge starts at link 2, so it reaches further than only the late links. A milder version, charge capped at 1.3 times,
+added 2 moves on the Colossus and almost nothing on the other three.
+
+The rule changes were not enough by themselves. Boss health gives 7 to 9 of the 12 to 15 moves gained on Rime, Veil and
+Cinder, and 4 of the 14 on the Colossus.
 
 ## Each change
 
@@ -117,7 +123,7 @@ Player bot, 150 fights a cell, single fights. Average moves before to after, the
 | Pyra, Oska, Lio, Orrin, Quill | 34.3 to 41.0, 92% | 27.2 to 35.3, 85% | 27.8 to 38.6, 100% | 26.2 to 35.1, 85% |
 | Vessa, Mirel, Thorne, Orrin, Ione | 39.9 to 48.1, 100% | 28.4 to 40.7, 97% | 29.1 to 40.4, 100% | 27.6 to 41.8, 99% |
 
-The Commons team and the Vessa, Pell, Moss, Garro, Ione team stay a little under 35 moves on three bosses.
+The Commons team stays under 35 moves on three bosses, and Vessa, Pell, Moss, Garro, Ione on all four.
 
 **Every hero**, over 43 mixed teams and 688 fights before and after (6 copies a swap). Team win rate was 100% before. These
 teams are not all sensible ones. After the round they win 98% on the Colossus, 100% on Rime and the Veil, and 78% on Cinder.
@@ -178,6 +184,9 @@ Wren keeps the Eclipse that clears her colour. With 3 swaps it is worth 2 to 3 m
 
 ## Left over
 
+`ChainGrowTo`, `ChainLateGain`, `ChainChargeMax` and `RunDmg` are plain numbers but live only in `Logic/Data.cs`. The project
+keeps such numbers in data assets; adding them to `RulesTuning` needs its asset rebuilt in the same step, inside Unity.
+
 The Echo boost (Lab switch `boosts`) still says "+30% a step instead of +15%". That is right up to link 5; after that it is
 10% instead of 5%. The text also lives in `Resources/RulesTuning.asset`, which `BuildAll` does not refresh, so change both
 together in Unity.
@@ -186,7 +195,8 @@ together in Unity.
 
 1. **Is a good player losing often enough?** Losing 4 to 6% on Rime and Cinder is a small risk. More boss damage raises it,
    but the careful bot already loses 36 to 39% there.
-2. **Is Cinder too hard for a beginner?** The careless bot wins 12%. An easy mode may fit better than softer bosses.
+2. **Are the bosses too hard for a beginner?** The careless bot loses 38% on the Colossus, 75% on Rime, 79% on the Veil,
+   88% on Cinder and 80% of runs. That is more than a fair share. An easy mode may fit better than softer bosses.
 3. **Star targets (par) are unchanged**: 70, 62, 67 and 55 moves, and 290 for the run. A good player now beats them easily.
    Should they be tighter?
 4. **Abilities go off about once per hero per fight.** Do you want them more often, with smaller hits?
