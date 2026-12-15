@@ -115,7 +115,7 @@ namespace Heroes.Presentation
         [Tooltip("All ribbon times are multiplied by this in the full cutscene.")] public float fullStretch = 1.5f;
         [Tooltip("Canvas pixels below the boss centre where the ribbons leave: the boss's feet, under the label band.")] public float ribbonFeetY = -275;
         [Tooltip("The ribbons leave spread across the boss: this share of each card's x distance from the middle.")] public float ribbonFan = 0.18f;
-        [Tooltip("Canvas pixels from the hero's body top where a ribbon lands (-130 is the chest).")] public float ribbonLandY = -130;
+        [Tooltip("Canvas pixels from the hero's chest (HeroesFx.Card) where a ribbon lands.")] public float ribbonLandY = 0;
         [Tooltip("Canvas pixels of outward bow of the ribbons.")] public float ribbonBow = 150;
         [Tooltip("Canvas pixels of the ribbon's flowing side wave.")] public float ribbonWave = 18;
         [Tooltip("Canvas pixels across a ribbon at its head.")] public float ribbonWidth = 76;

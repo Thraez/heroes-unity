@@ -265,7 +265,7 @@ namespace Heroes.Presentation.Abilities
                 float travel = Mathf.Max(0.05f, u.ribbonTravel * k), hold = u.ribbonHold * k, retract = Mathf.Max(0.05f, u.ribbonRetract * k);
                 var card = HeroesFx.CardTop(slot);
                 var from = s.Boss + new Vector2((card.x - 540) * u.ribbonFan, u.ribbonFeetY);
-                var to = card + new Vector2(0, u.ribbonLandY);
+                var to = HeroesFx.Card(slot) + new Vector2(0, u.ribbonLandY);
                 // hold the bar (and its + number) until this card's ribbon lands
                 if (s.fx != null) s.fx.HoldHero(slot, delay + travel + 0.02f);
                 Ribbon(s, u, slot, from, to, delay, travel, hold, retract);

@@ -546,6 +546,7 @@ namespace Heroes.Presentation.Bosses
                 case "mega": return Verdict(target);
                 case "silence": return Silence(target);
                 case "drain": return Drain();
+                case "veil": return VeilWind(target);
                 default: return Judgment(target);
             }
         }
@@ -871,6 +872,23 @@ namespace Heroes.Presentation.Bosses
         /// bites (weight 1, the plain strike frame), links burst off. Aftermath: the chain goes slack and is pulled back,
         /// carrying the bit of the hero's bar a strike drains.
         /// </summary>
+        /// <summary>
+        /// The veil: no chain and no hit. The Tyrant draws itself up, rose light gathers at the hands and the corona, and
+        /// HeroesFx drops the veil ribbon onto the fullest-bar hero as this returns.
+        /// </summary>
+        float VeilWind(int target)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            float wind = 0.32f; float lx = Lx(HeroesFx.Card(target));
+            look = lookWant = new Vector2(lx * 12, -6);
+            Key(new BossPose { dy = -8, sy = 0.05f, dx = lx * 8 }, wind * 0.7f, wind * 0.3f + 0.05f, 0.35f);
+            Fx.Glow(FxLayer.Impact, Hands, Rose, k.gatherGlow, wind + 0.1f, 2f, 0, 0.8f);
+            Fx.Glow(FxLayer.Impact, Orb, Rose, 220, wind, 2f, 0, 0.6f);
+            var gm = Fx.Motes(GoldLit, Gold).Count(12); gm.inward = 150; gm.lifeMin = gm.lifeMax = wind; gm.sizeMin = 10; gm.sizeMax = 18;
+            Fx.Emit(FxLayer.Impact, Hands, gm);
+            return wind;
+        }
+
         float Judgment(int target)
         {
             var k = Tuning<VeilTyrantTuning>.I;

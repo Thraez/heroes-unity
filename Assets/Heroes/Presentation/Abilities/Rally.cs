@@ -114,7 +114,7 @@ namespace Heroes.Presentation.Abilities
             {
                 float t0 = u.pourStart + lag + q * u.dropGap, t1 = t0 + u.dropTravel;
                 var p0 = Rose(u, t0);
-                var p2 = top + u.landOffset + new Vector2(Fx.Rand(-u.landJitter, u.landJitter), 0);
+                var p2 = HeroesFx.Card(k) + KindsBKit.ChargeBar + u.landOffset + new Vector2(Fx.Rand(-u.landJitter, u.landJitter), 0);
                 float apex = Mathf.Max(top.y + u.apexAbove + Fx.Rand(-14, 14), Mathf.Max(p0.y, p2.y) + 40);
                 float size = q == 0 ? u.dropSize.y : Fx.Rand(u.dropSize.x, u.dropSize.y);
                 if (q == 0) { f0 = p0; f2 = p2; fApex = apex; fT0 = t0; }

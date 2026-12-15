@@ -338,7 +338,18 @@ namespace Heroes.Presentation
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
             BoardLook.Match(this, e);
         }
-        public void Blast(GameEvent e) => BoardLook.Blast(this, e);
+        public void Blast(GameEvent e)
+        {
+            // a special that was waiting its turn fires: its ring flares white for a moment
+            int at = e.Int("at");
+            if (at >= 0 && at < 25 && primeMark[at] != null && primeMark[at].Alive && S != null)
+            {
+                var tk = Tuning<BoardFxTuning>.I;
+                Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(at) + Offset(at), Color.white, 200 * tk.primedRing, Mathf.Max(0.05f, tk.primedFlare), 2f, 0, 0.3f);
+                EndItem(primeMark[at]); primeMark[at] = null;
+            }
+            BoardLook.Blast(this, e);
+        }
         public void Spell(GameEvent e) => BoardLook.Spell(this, e);
         public void FrostCrystal(int j, float delay, HeroesPalette.BossCols pal) => BoardLook.Frost(this, j, delay, pal);
 
@@ -775,13 +786,7 @@ namespace Heroes.Presentation
                 bool primed = g.prime != null && j < g.prime.Length && g.prime[j];
                 if (primed) order++;
                 if (primed && (primeMark[j] == null || !primeMark[j].Alive)) primeMark[j] = PrimeMark(j);
-                else if (!primed && primeMark[j] != null)
-                {
-                    // it fired (or fell away): a short white flare where it was
-                    var tk = Tuning<BoardFxTuning>.I;
-                    Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j) + Offset(j), Color.white, 200 * tk.primedRing, Mathf.Max(0.05f, tk.primedFlare), 2f, 0, 0.3f);
-                    EndItem(primeMark[j]); primeMark[j] = null;
-                }
+                else if (!primed && primeMark[j] != null) { EndItem(primeMark[j]); primeMark[j] = null; }   // fell to another cell or fired (Blast flares it)
                 if (primed && primeMark[j] != null) primeMark[j].f0 = order;
             }
         }

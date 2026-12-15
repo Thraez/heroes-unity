@@ -729,11 +729,7 @@ namespace Heroes.Presentation
                         }
                         float baseT = Mathf.Max(0, attackLand - Now) + tk.frostLead;
                         if (attackKind == "frost") S.After(Mathf.Max(0, attackLand - Now), () => S.HitStop(1), true);   // the cast lands as H1 (other kinds carry their own)
-                        if (attackKind == "frost" && Numbers != null)
-                        {
-                            int thaw = G != null && G.boss != null && G.boss.D != null ? G.boss.D.Thaw : 0;
-                            S.After(Mathf.Max(0, attackLand - Now) + 0.1f, () => Numbers.Stamp("Frost! " + cells.Count + (cells.Count == 1 ? " gem" : " gems") + " iced" + (thaw > 0 ? " for " + thaw + " moves" : ""), tk.boardLineAt, tk.boardLineColour, tk.boardLineSize, tk.boardLineLife), true);
-                        }
+                        if (attackKind == "frost" && Boss != null) Boss.FrostCount(cells.Count, G != null && G.boss != null && G.boss.D != null ? G.boss.D.Thaw : 0);
                         for (int i = 0; i < cells.Count; i++) { float t = baseT + i * tk.frostStep; HideIce(cells[i], t); Board.FrostCrystal(cells[i], t, Boss.View != null ? Boss.View.pal : null); }
                         break;
                     }

@@ -95,8 +95,8 @@ namespace Heroes.Presentation.Abilities
         void BuildRoots(CineShot s, int slot, ShieldTuning k)
         {
             var c = HeroesFx.Card(slot);
-            // the roots climb from the ledge top and curl over at the head line (rootTopY), never down over the strips
-            float top = Mathf.Min(c.y + k.frameSize.y / 2, k.rootTopY - k.rootOver - 6);
+            // the roots climb from the ledge top and curl over at the head line, never down over the strips
+            float top = Mathf.Min(c.y + k.frameSize.y / 2, FightLayout.BodyTop(slot).y + 10 + k.rootTopLift - k.rootOver - 6);
             int d = Mathf.Abs(slot - s.slot), n = Mathf.Max(0, k.rootsPerCard);
             if (n == 0) return;
             var grp = s.Own(s.S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true));

@@ -61,6 +61,10 @@ namespace Heroes.Presentation
 
         public BossStage(HeroesFx fx) { this.fx = fx; current = this; }
 
+        int frostCells, frostThaw;
+        /// <summary>The frost attack's cells and thaw, so the flight label can say "Frost! 3 gems iced for 3 moves".</summary>
+        public void FrostCount(int cells, int thaw) { frostCells = cells; frostThaw = thaw; }
+
         /// <summary>
         /// The label of the attack whose beat is showing ("Strike on Mira!", "Hollow Crush!", "The mega fizzles"), worded like
         /// heroes.html fxBossLine, or null when no beat is showing. Read only: the HUD decides whether to show it.
@@ -99,6 +103,8 @@ namespace Heroes.Presentation
             if (beat.kind == "fizzle") return "The mega fizzles";
             if (beat.kind == "piece") return "The boss places a piece";
             if (beat.kind == "mega") return (G.boss.D.Mega.Name ?? "Mega") + "!";
+            if (beat.kind == "frost" && frostCells > 0)
+                return "Frost! " + frostCells + (frostCells == 1 ? " gem" : " gems") + " iced" + (frostThaw > 0 ? " for " + frostThaw + (frostThaw == 1 ? " move" : " moves") : "");
             string nm = "";
             if (!beat.sweep && beat.target >= 0 && beat.target < G.team.Length) { nm = G.team[beat.target].Name ?? ""; int i = nm.IndexOf(' '); if (i > 0) nm = nm.Substring(0, i); }
             string k = KindName.TryGetValue(beat.kind, out var n) ? n : "Attack";
@@ -190,6 +196,7 @@ namespace Heroes.Presentation
             else land = View.Attack(kind, target, sweep, mega);
             bool row = sweep || kind == "sweep" || kind == "frost" || kind == "drain";
             float t0 = HeroesFx.Now;
+            frostCells = 0;
             beat = new Beat { kind = mega ? "mega" : kind, target = target, guard = guard, sweep = row, mega = mega, t0 = t0, hit = t0 + land, end = t0 + land + Tail(mega ? "mega" : kind) };
             beatOn = true;
             if (guard >= 0) GuardFlare(guard, land);
@@ -504,7 +511,7 @@ namespace Heroes.Presentation
         }
 
         // aim line request, filled by UpdateMarker and drawn by UpdateAim
-        bool aimOn, aimFire; Vector2 aimTo; Color aimCol; float aimA;
+        int aimTarget = -1; bool aimOn, aimFire; Vector2 aimTo; Color aimCol; float aimA;
 
         Sprite IconFor(string k, out float fill)
         {
@@ -656,6 +663,7 @@ namespace Heroes.Presentation
                 aimOn = true; aimFire = lineFire; aimCol = lineFire ? Color.white : View.pal.accent;
                 aimA = lineFire ? 1 : tk.lockLineAlpha;
                 aimTo = target >= 0 && target < 5 ? HeroesFx.CardHead(target) : c + new Vector2(0, half.y + tk.aimEndRise);
+                aimTarget = target >= 0 && target < 5 ? target : -1;
             }
             // layout B: the ring and bubble on the hero carry the warning, so the old corner brackets, wash, pill and sweep
             // bracket stay off. The aim line above is all that is left of the marker.
@@ -716,7 +724,7 @@ namespace Heroes.Presentation
                 float x = aimFire ? i * pitch : i * pitch + crawl - pitch;
                 bool show = x >= 0 && x < len && (aimFire || x + dl <= len);
                 // no dash inside the band of the Strike bubble over the target's head
-                if (show) { float dy = from.y + dirY * (x + dl * 0.5f); if (dy >= tk.aimSkipBand.x && dy <= tk.aimSkipBand.y) show = false; }
+                if (show && aimTarget >= 0) { float dy = from.y + dirY * (x + dl * 0.5f) - FightLayout.BodyTop(aimTarget).y; if (dy >= tk.aimSkipBand.x && dy <= tk.aimSkipBand.y) show = false; }
                 aimDashes[i].gameObject.SetActive(show);
                 if (!show) continue;
                 float dlen = Mathf.Min(dl, len - x);

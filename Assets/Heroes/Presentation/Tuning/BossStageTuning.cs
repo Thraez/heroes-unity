@@ -138,6 +138,6 @@ namespace Heroes.Presentation
         [Tooltip("Scale of the rim copy behind the figure (1.06 shows an edge).")] public float lockRimScale = 1.07f;
         [Tooltip("Red glow under the locked target's strip: size, canvas px (centred on the strip).")] public Vector2 lockStripGlow = new Vector2(260, 220);
         [Tooltip("Peak alpha of the strip glow.")] [Range(0, 1)] public float lockStripAlpha = 0.55f;
-        [Tooltip("Canvas y band (bottom, top) where the aim line is not drawn, so it never runs through the Strike bubble over the target's head.")] public Vector2 aimSkipBand = new Vector2(1650, 1745);
+        [Tooltip("Band (bottom, top) where the aim line is not drawn, canvas px above the target's body top (FightLayout.BodyTop), so it never runs through the Strike bubble over its head.")] public Vector2 aimSkipBand = new Vector2(20, 115);
     }
 }

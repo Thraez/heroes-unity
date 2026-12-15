@@ -33,7 +33,7 @@ namespace Heroes.Presentation
         [Tooltip("Not drawn since the part 9 rework (the halo blew out to white); kept so saved assets still load.")] public float rootHalo = 4f;
         [Tooltip("Not drawn since the part 9 rework; kept so saved assets still load.")] [Range(0, 1)] public float rootHaloAlpha = 0.5f;
         [Tooltip("Canvas y of the root feet: the ledge top, so the roots never cross the strips' names and hp.")] public float rootFootY = 1402;
-        [Tooltip("Canvas y the roots curl over at, the heroes' head line.")] public float rootTopY = 1640;
+        [Tooltip("Canvas px from the heroes' head line (FightLayout.BodyTop + 10) to where the roots curl over.")] public float rootTopLift = 0;
         [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 112;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipLow = 260;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipHigh = 470;
