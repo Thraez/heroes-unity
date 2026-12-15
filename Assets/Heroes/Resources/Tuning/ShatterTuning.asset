@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aab457a032ab424ab04c5315a9ef80a, type: 3}
+  m_Name: ShatterTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ShatterTuning
+  sweepTime: {x: 0.62, y: 0.88}
+  sweepSize: {x: 520, y: 1040}
+  sweepY: 0
+  sweepOver: 300
+  sweepColour: {r: 0.07, g: 0.03, b: 0.13, a: 1}
+  sweepAlpha: 0.6
+  edgeColour: {r: 0.71, g: 0.48, b: 1, a: 1}
+  edgeAlpha: 0.5
+  edgeWidth: 26
+  shellSize: 184
+  shellColour: {r: 0.09, g: 0.04, b: 0.16, a: 1}
+  shellAlpha: 0.82
+  shellIn: 0.08
+  rimColour: {r: 0.55, g: 0.3, b: 0.95, a: 1}
+  rimAlpha: 0.55
+  rimSize: 214
+  shellMaxLife: 6
+  cracks: 3
+  crackSize: {x: 150, y: 12}
+  crackColour: {r: 0.9, g: 0.8, b: 1, a: 1}
+  crackAlpha: 0.85
+  crackIn: 0.06
+  bossShards: 12
+  bossGlowSize: 360
+  bossGlowAlpha: 0.35
+  shellShards: 5
+  shardSpeedMin: 300
+  shardSpeedMax: 800
+  shardSizeMin: 22
+  shardSizeMax: 44
+  shardGravity: 2000
+  popSparks: 1
+  ring: {x: 160, y: 620}
+  ringLife: 0.35
+  ringBright: 0.9
+  shake: 3
+  hitStop: 1
+  previewBreak: 0.45

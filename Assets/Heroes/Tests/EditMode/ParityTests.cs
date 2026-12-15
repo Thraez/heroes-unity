@@ -16,11 +16,11 @@ namespace Heroes.Tests.EditMode
     {
         // Retired HTML recordings, 13 Dec: e4c62290f93e2e2d7dbee073e1d00593, a645088fe76670ff0a914e940fb5300e,
         // 74c923b7f8a3c2361ed54f6e09d669fb, 898b975b9074068e5c9a3675055683d7, 43c3e7c8c8f6d9d7ca5b00a0afd3f19a.
-        public const string RunOfThree = "70c69fb6657990776cfc41e5ea5ee515";
-        public const string HollowColossus = "741d0cd8f49bcbb24eb646ea990d2a01";
-        public const string RimeWarden = "f43e4af2408f740ccbaf26645c0e2f52";
-        public const string VeilTyrant = "592566b40406622fda0c2677a7251831";
-        public const string CinderSwarm = "374e8791cada43da3017c411caafd7a9";
+        public const string RunOfThree = "84bc23dcbf1d049282891e895c7fb5fe";
+        public const string HollowColossus = "18f646310e36fee3110da61e1b6c53c3";
+        public const string RimeWarden = "bbccfa7d825dc2212c1995ffe616d34b";
+        public const string VeilTyrant = "7d4ca90628a6ce76f47b26b63ad4b280";
+        public const string CinderSwarm = "502d1cfb8fc31d2136057843c1036a6d";
     }
 
     public class ParityTests
