@@ -138,7 +138,7 @@ namespace Heroes.Presentation
         // preview queue (HTML CDQ): kinds waiting to play one after another
         readonly Queue<string> queue = new Queue<string>();
         /// <summary>Kinds PreviewAll plays: every hero kind in the HTML's order, the boss-only kinds, then the finisher.</summary>
-        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "finisher" };
+        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "finisher" };
 
         // ------------------------------------------------------------------ rules hold (HTML cdSync, cdHold, cdTick, cdTime)
 
@@ -679,6 +679,8 @@ namespace Heroes.Presentation
             { "shield", "A shield on every hero" }, { "selfshield", "A shield on the caster" }, { "healx", "Heals the team for every Tide gem" },
             { "rally", "Fills every other hero's bar" }, { "revive", "Raises the fallen, heals the rest" }, { "frenzy", "Rush: free swaps" },
             { "forge", "Rush: free swaps that hit 50% harder" }, { "stash", "Lifts a gem into the stash" },
+            // the second set of kinds (docs/abilities-new.md); the old kinds above stay playable
+            { "feed", "Turns a colour into an ally's colour" }, { "shatter", "Shatters the most common colour" },
         };
 
         static string Fmt(double v) => Math.Abs(v - Math.Round(v)) < 0.005 ? ((long)Math.Round(v)).ToString() : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);

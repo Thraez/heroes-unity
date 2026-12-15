@@ -1,0 +1,58 @@
+using System.Collections;
+using Heroes.Presentation;
+using NUnit.Framework;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>
+    /// Shared steps of the Abilities2 capture tests (the second set of ability kinds, docs/abilities-new.md).
+    /// Each test pins its kind on a copy of the hero's ability, so it passes whether or not the hero's data asset has
+    /// been switched to the new kind yet. PNGs ab2_* go to _run/fx/. FxCapture runs at 60 fps.
+    /// </summary>
+    public static class Abil2Kit
+    {
+        public static CutsceneDirector Cine => FxCapture.Game.Director.Cine;
+
+        /// <summary>Loads a fight, pins <paramref name="kind"/> (and, when given, pow) on the hero in <paramref name="slot"/> and sets the cutscene mode.</summary>
+        public static IEnumerator Setup(string kind, int slot, int[] team, bool fast, int seed = 11, double pow = double.NaN, string lab = "tapfire")
+        {
+            yield return FxCapture.Load(seed: seed, boss: 0, lab: lab, team: team);
+            CutsceneDirector.FastOverride = fast;
+            Pin(slot, kind, pow);
+            yield return FxCapture.Frames(30);
+        }
+
+        /// <summary>Gives the hero in a slot its own copy of its ability with this kind, leaving the shared data alone.</summary>
+        public static void Pin(int slot, string kind, double pow = double.NaN)
+        {
+            var h = FxCapture.Game.Game.team[slot];
+            h.Sp = h.Sp.Clone(); h.Sp.Kind = kind;
+            if (!double.IsNaN(pow)) h.Sp.Pow = pow;
+        }
+
+        public static IEnumerator UntilT(float t)
+        {
+            int n = 0;
+            while ((Cine.Shot == null || Cine.Shot.t < t) && n < 900) { n++; yield return null; }
+            Assert.IsNotNull(Cine.Shot, "the shot ended before t " + t);
+        }
+
+        public static IEnumerator UntilImpact()
+        {
+            int n = 0;
+            while ((Cine.Shot == null || !Cine.Shot.impacted) && n < 900) { n++; yield return null; }
+            Assert.IsNotNull(Cine.Shot, "the shot never reached its impact");
+        }
+
+        /// <summary>Frames counted from the frame this is called on (the impact frame, when called right after UntilImpact).</summary>
+        public static IEnumerator Shots(params (int frame, string name)[] at)
+        {
+            int f = 0;
+            foreach (var (frame, name) in at)
+            {
+                while (f < frame) { f++; yield return null; }
+                FxCapture.Shot(name);
+            }
+        }
+    }
+}
