@@ -454,6 +454,9 @@ every hero the same pattern".
   heroes' places. Free hero-piece steps do not count. It counts moves, never seconds, so timed mode and Rush behave the
   same. Riptide lands when the last move's board has settled, before the boss's clock ticks for that move.
 - Only matched gems count, not gems a blast takes.
+- **Stoke is the exception to the window.** Its burn ticks on the boss's clock, as Kindle's does: once per move in
+  moves mode, once per 1.6 seconds in timed mode, and not at all while a Rush freezes the boss. Its growth still counts
+  matched gems only.
 
 ### Priced against the six rules
 
@@ -465,7 +468,6 @@ The yardstick and the six rules are in "Balance check" above. Numbers are estima
 | Stoke, `stoke` | hit 6 and 24 over 4 moves is 30x; each extra move is 6x, so 42x at the cap of 2 | 88 to 112 | Kindle 40x, 108 | 4: counts moves. 6: `hit`, `pow`, `moves`, `rest` (gems per extra move), `cap`. At the cap it is 4 over the band top of 108 | `cap`, `rest`, `hit` (4 puts the cap at 108) |
 | Undertow, `swell` | hit 12 (the same as the old heal), heal 10% plus 3% a gem: 19% with a plain trigger match, about 31% typical, 40% at the cap of 10 gems | about 49 | `healx`: 8% a gem on the board, 40% on average, no cap but the board. `wash`: about 51, no heal | 4: counts moves. 6: `rest` (the cast's heal), `pow` (per gem), `moves`, `cap`. The per-gem heal never raises the fallen | `rest`, `pow`, `cap`, `moves` |
 | Overgrowth, `bloom` | about 7.7 gems turned, about 6 matches' worth to an average ally: about 14x. With `hit` 4: about 18x | about 68 | `feed`: about 76 | 2: Lio's own colour is never drawn while an ally stands, so he does not fill his own bar. 6: `hit`, `need`, `pow` (caps the gems turned, 0 is all) | `hit`, `need`, `pow` |
-
 | Eclipse, `banish` | about 5 Dusk gems at the blast rate (2.5x in hits, one charge of her 16), and four denser colours for six swaps: about 4x. With `hit` 8: about 12x | about 49 | `shatter`: about 52. `ban`: 46 to 49 | 1: the clear pays the blast rate. 2: it gives her about one charge of 16. 4: the ban counts swaps. 6: `hit`, `pow` (swaps), `need` | `pow`, `hit` |
 | Shield Bash, `bash` (variant) | hit 6, plus 3x the shield he kept as flat damage: at most 240, about 9x his attack | 36 to about 50 | Bulwark: about 42 | 5: only his own Bulwark source counts and it never stacks. 6: `pow` (shield), `rest` (the multiple), `hit` | `rest`, `hit` |
 | Sunspot, `sunspot` (variant) | hit 12, and up to 2 moves of delay that have to be earned (Glare gives 2 for nothing) | about 52 | Glare: about 52 | 3: one lit cell. 4: counts moves. 6: `moves`, `cap`, `hit` | `cap`, `moves` |
@@ -492,7 +494,7 @@ board (rule 3) and give no shield (rule 5).
   to choose from.
 - **Bloom with nobody to grow for** (alone, or the only ally's colour is the one being turned) grows Lio's own colour,
   as convert did. That one case can fill his own bar. If his colour is the one being turned as well, nothing turns.
-- **Board only** (`boardonly` in the Lab's rules switches) makes feed, bloom, shatter, wash and temper skip their own
+- **Board only** (`boardonly` in the Lab's rules switches) makes feed, bloom, shatter, banish, wash and temper skip their own
   hit, to compare with "both". It is off by default, so today every board ability does both. The ability still adds its
   share to the break meter.
 - **Wren's banish is a new kind, not the old `ban`.** The old one picked another hero's colour and removed nothing.
