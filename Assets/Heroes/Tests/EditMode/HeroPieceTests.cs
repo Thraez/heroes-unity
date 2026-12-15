@@ -411,6 +411,21 @@ namespace Heroes.Tests.EditMode
             g.made++; SameMove(g, (0, 20), (1, 15)); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9, "a later cascade step does not pay");
         }
 
+        [Test]
+        public void ThreadMakesHerWholeRowSideBySide()
+        {
+            // Bottom row after the swap: Vessa at 20 in the match, Wren at 24 and Garro at 23 well away from her.
+            Game G() { var x = New(picks: new[] { 1, 2, 2, 2, 1 }); Set(x, new[] { "01234", "23401", "40123", "12040", "00334" }, (0, 20), (3, 23), (4, 24), (1, 1), (2, 2)); foreach (var h in x.team) h.Charge = 0; return x; }
+            var g = G(); Assert.IsTrue(Rules.HeroTouching(g, 20, 23)); Assert.IsTrue(Rules.HeroTouching(g, 20, 24)); Assert.IsFalse(Rules.HeroTouching(g, 1, 20));
+            CollectionAssert.AreEquivalent(new[] { 20, 23 }, Rules.PieceAuraCells(g, 4));
+            Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
+            var t = Ops(ev, "team").Single(); CollectionAssert.AreEquivalent(new[] { 0, 3, 4 }, t.Ints("slots")); Assert.IsTrue(t.Bool("joint"));
+            var p = Ops(ev, "power").Single(e => e.Str("key") == "thread"); Assert.AreEqual(24, p.Int("j")); Assert.AreEqual(4, p.Int("slot"));
+            Assert.AreEqual(4, Rules.HeroAt(g, 24), "Wren stays"); Assert.AreEqual(1, Ops(ev, "clear").Count);
+            g = G(); g.ice[24] = 2; Assert.IsFalse(Rules.HeroTouching(g, 20, 23)); Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "team").Count, "a frozen Wren ties nothing");
+            g = G(); g.team[4].Hp = 0; Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "team").Count);
+        }
+
         // ---- the boss, the shuffle, swap places, converts ----
 
         [Test]

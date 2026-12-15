@@ -22,13 +22,14 @@ namespace Heroes.Logic
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
         /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring, the cells above the piece up to its
-        /// hero's feet for Bark. Empty when the power is off or marks nothing.</summary>
+        /// hero's feet for Bark, the other standing heroes' pieces in the row for Thread. Empty when the power is off or marks nothing.</summary>
         public static List<int> PieceAuraCells(Game g, int slot)
         {
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
             string key = PiecePowerOf(g.team[slot].Name).Key;
             if (key == "spring") o = Around(g, j);
             else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
+            else if (key == "thread") for (int b = 0; b < g.hpc.Length; b++) if (b / Gemc == j / Gemc && HeroTouching(g, j, b)) o.Add(b);
             return o;
         }
         // The cells up, down, left and right of j.
@@ -45,8 +46,10 @@ namespace Heroes.Logic
         public static bool HeroTouching(Game g, int a, int b)
         {
             if (a == b || HeroAt(g, a) < 0 || HeroAt(g, b) < 0 || g.team[g.hpc[a]].Hp <= 0 || g.team[g.hpc[b]].Hp <= 0) return false;
-            return GemAdj(a, b);
+            return GemAdj(a, b) || (a / Gemc == b / Gemc && ThreadRow(g, a / Gemc) >= 0);
         }
+        // The slot whose Thread works in this row, or -1.
+        static int ThreadRow(Game g, int row) { for (int s = 0; s < g.team.Length; s++) { int j = PowerCell(g, s, "thread"); if (j >= 0 && j / Gemc == row) return s; } return -1; }
 
         /// <summary>Light Feet can be used now: Sola's piece works, its free step is not spent this move, and no Rush runs.</summary>
         public static bool FreeStepReady(Game g)
@@ -94,7 +97,7 @@ namespace Heroes.Logic
         // ---- side by side ----
 
         /// <summary>Hero pieces that go off together: at least one of them is cleared, the rest touch a cleared one.</summary>
-        public sealed class HeroTeam { public List<int> Cells = new List<int>(), Slots = new List<int>(); public int First = -1; public bool Credit; }
+        public sealed class HeroTeam { public List<int> Cells = new List<int>(), Slots = new List<int>(); public int First = -1, Thread = -1, ThreadCell = -1; public bool Credit; }
 
         static bool OnMatch(Game g, int slot) { var p = PiecePowerOf(g.team[slot].Name); return p != null && !p.Passive; }
 
@@ -116,7 +119,11 @@ namespace Heroes.Logic
                 var t = new HeroTeam { First = g.hpc[s] }; t.Cells.Add(s);
                 for (int i = 0; i < t.Cells.Count; i++)
                     for (int b = 0; b < n; b++)
-                        if (!seen[b] && (gone[t.Cells[i]] || gone[b]) && HeroTouching(g, t.Cells[i], b)) { seen[b] = true; t.Cells.Add(b); }
+                    {
+                        int a = t.Cells[i]; if (seen[b] || !(gone[a] || gone[b]) || !HeroTouching(g, a, b)) continue;
+                        seen[b] = true; t.Cells.Add(b);
+                        if (t.Thread < 0 && !GemAdj(a, b)) { t.Thread = ThreadRow(g, a / Gemc); t.ThreadCell = HeroCell(g, t.Thread); }   // only the thread joins them
+                    }
                 if (t.Cells.Count < 2) continue;
                 foreach (int j in t.Cells) t.Slots.Add(g.hpc[j]);
                 o.Add(t);
@@ -138,6 +145,7 @@ namespace Heroes.Logic
             if (g.hpMove != g.made) { g.hpMove = g.made; g.hpJoint = false; Array.Clear(g.hpPaid, 0, g.hpPaid.Length); }
             foreach (var t in teams)
             {
+                if (t.Thread >= 0) Ev(g, PowerEvent(g, t.ThreadCell, t.Thread, "thread"));
                 bool paid = false, joint = t.Slots.Count >= 3 && !g.hpJoint;
                 if (t.Credit) foreach (int s in t.Slots) if (!g.hpPaid[s]) { g.hpPaid[s] = paid = true; AddCharge(g, g.team[s], PieceTeamCharge); }
                 if (!paid && !joint) continue;
