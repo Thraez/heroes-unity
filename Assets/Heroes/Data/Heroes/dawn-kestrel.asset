@@ -18,7 +18,7 @@ MonoBehaviour:
   pick: 0
   rarity: 0
   hp: 115
-  atk: 26
+  atk: 28
   need: 14
   passive: 
   want: special
@@ -27,7 +27,7 @@ MonoBehaviour:
     kind: stun
     text: The boss's next attack waits #pow more moves. Hits for #hitx.
     pow: 2
-    hit: 10
+    hit: 12
     rest: 0
     heal: 0
   accent: {r: 1, g: 0.8235294, b: 0.2901961, a: 1}
@@ -35,5 +35,5 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Dawn Kestrel","slug":"dawn-kestrel","colour":3,"pick":0,"rarity":0,"hp":115.0,"atk":26.0,"need":14.0,"passive":"","want":"special","ability":{"name":"Glare","kind":"stun","text":"The
-    boss''s next attack waits #pow more moves. Hits for #hitx.","pow":2.0,"hit":10.0,"rest":0.0,"heal":0.0},"accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+  codeBaseline: '{"heroName":"Dawn Kestrel","slug":"dawn-kestrel","colour":3,"pick":0,"rarity":0,"hp":115.0,"atk":28.0,"need":14.0,"passive":"","want":"special","ability":{"name":"Glare","kind":"stun","text":"The
+    boss''s next attack waits #pow more moves. Hits for #hitx.","pow":2.0,"hit":12.0,"rest":0.0,"heal":0.0},"accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

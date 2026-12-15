@@ -18,7 +18,7 @@ MonoBehaviour:
   pick: 0
   rarity: 0
   hp: 120
-  atk: 24
+  atk: 28
   need: 14
   passive: 
   want: hurt
@@ -35,5 +35,5 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Pell Shoreling","slug":"pell-shoreling","colour":1,"pick":0,"rarity":0,"hp":120.0,"atk":24.0,"need":14.0,"passive":"","want":"hurt","ability":{"name":"Siphon","kind":"siphon","text":"Hits
+  codeBaseline: '{"heroName":"Pell Shoreling","slug":"pell-shoreling","colour":1,"pick":0,"rarity":0,"hp":120.0,"atk":28.0,"need":14.0,"passive":"","want":"hurt","ability":{"name":"Siphon","kind":"siphon","text":"Hits
     for #hitx; every hero heals a tenth of the damage.","pow":0.1,"hit":16.0,"rest":0.0,"heal":0.0},"accent":{"r":0.29019609093666079,"g":0.658823549747467,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

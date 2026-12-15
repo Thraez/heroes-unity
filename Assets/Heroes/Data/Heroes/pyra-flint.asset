@@ -26,7 +26,7 @@ MonoBehaviour:
     name: Kindle
     kind: burn
     text: Hits for #hitx, then the boss burns for #powx more over your next 4 moves.
-    pow: 40
+    pow: 32
     hit: 8
     rest: 0
     heal: 0
@@ -36,4 +36,4 @@ MonoBehaviour:
   breatheScale: 0.015
   note: 
   codeBaseline: '{"heroName":"Pyra Flint","slug":"pyra-flint","colour":0,"pick":0,"rarity":0,"hp":100.0,"atk":28.0,"need":14.0,"passive":"","want":"chain","ability":{"name":"Kindle","kind":"burn","text":"Hits
-    for #hitx, then the boss burns for #powx more over your next 4 moves.","pow":40.0,"hit":8.0,"rest":0.0,"heal":0.0},"accent":{"r":1.0,"g":0.4156862795352936,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    for #hitx, then the boss burns for #powx more over your next 4 moves.","pow":32.0,"hit":8.0,"rest":0.0,"heal":0.0},"accent":{"r":1.0,"g":0.4156862795352936,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
