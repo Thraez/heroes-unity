@@ -68,8 +68,10 @@ namespace Heroes.Presentation.Abilities
             if (s.At(0.62f, "release"))
             {
                 // shove shockwave along the card row from the caster
-                var foot = s.Card + new Vector2(0, -200);
-                Fx.Ring(FxLayer.Impact, foot, k.moss, 40, 620, 0.4f, 2.5f, false, 0, 0.22f);
+                // on the ledge and behind the figures (the strips are built after them, so they draw over it)
+                var foot = HeroesFx.CardFeet(s.slot) + new Vector2(0, k.shoveLift);
+                var shove = Fx.Ring(FxLayer.Impact, foot, k.moss, 40, k.shoveTo, 0.4f, 2.5f, false, 0, k.shoveAspect);
+                if (k.wardBehindFigures) ShieldSig.UnderFigures(shove);
                 Fx.Glow(FxLayer.Impact, s.CardTop, k.sap, 320, 0.22f, 3f);
                 var dust = Fx.Smoke(new Color(0.3f, 0.24f, 0.14f, 0.6f)); dust.count = 6; dust.radius = 80; dust.sizeMin = 60; dust.sizeMax = 110; dust.lifeMin = 0.4f; dust.lifeMax = 0.6f;
                 Fx.Emit(FxLayer.Impact, foot, dust);
@@ -233,15 +235,16 @@ namespace Heroes.Presentation.Abilities
             {
                 // the ward locks as a soft sap rim round the hero's own figure, and a leaf badge with the amount on the hp bar
                 s.fx.FigureGlow(i, k.rimColour, k.rimLife, p => Ease.Win(p, 0, 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))), k.rimScale, true);
-                double amt = s.G != null && i < s.G.team.Length ? s.G.team[i].Shield : 0;
-                ShieldSig.Badge(i, amt, k);
+                var hero = s.G != null && i < s.G.team.Length ? s.G.team[i] : null;
+                ShieldSig.Badge(i, hero != null ? hero.Shield : 0, hero != null ? hero.Max : 0, k);
             }
             // the shield label line (canvas y about 300) stays clear: the glow, glints, chips and solid leaves sit and fly
             // below it, the glowing leaves start above it and only rise
             float labelLo = c.y + k.labelY - k.labelBand.y * 0.5f, labelHi = c.y + k.labelY + k.labelBand.y * 0.5f;
             var low = new Vector2(c.x, labelLo - 90);
             Fx.Glow(FxLayer.Impact, low + new Vector2(0, -20), k.moss, 220, 0.3f, 1.2f, 0, 0.15f);
-            Fx.Ring(FxLayer.Impact, c, k.lockRingColour, 60, k.lockRing * (me ? 1 : 0.75f), 0.38f, 1f, true);
+            var ring = Fx.Ring(FxLayer.Impact, c, k.lockRingColour, 60, k.lockRing * (me ? 1 : 0.75f), 0.38f, 1f, true);
+            if (k.wardBehindFigures) ShieldSig.UnderFigures(ring);   // behind the figure, under the strips
             var half = k.frameSize * 0.5f;
             foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
                 Fx.Glow(FxLayer.Impact, c + Vector2.Scale(half, corner), k.sap, 90, 0.22f, 1.6f);

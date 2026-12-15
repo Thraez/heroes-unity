@@ -413,11 +413,7 @@ namespace Heroes.Presentation
             double hpAfter = fx.G.boss.D != fx.shown.bossDef ? 0 : fx.G.boss.Hp;
             // the boss plate reads fx.shown and drains by itself; the flat letterbox bar is only for a hidden plate
             if (Tuning<CutsceneTuning>.I.hitBar) BuildHitBar(shot, hpBefore, hpAfter, fx.shown.bossMax, fx.shown.bossDef != null ? fx.shown.bossDef.Name : "");
-            if (shot.kind == "nuke" && shot.sp != null)
-            {
-                var k = Tuning<CutsceneTuning>.I;
-                fx.Numbers.Stamp(shot.sp.Name.ToUpperInvariant(), fx.BossCentre + new Vector2(0, -k.nukeStampBelow), k.nukeStampColour, k.nukeStampSize, k.nukeStampLife);
-            }
+            // the nuke caption (its name under the burst) is drawn by Abilities/Nuke.cs with NukeTuning
             return true;
         }
 

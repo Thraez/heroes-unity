@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Look numbers of Abilities/Ban.cs and Abilities/BanSig.cs (Wren's eclipse, the moths, the veiled gems and the
-    /// banned colour ribbon). Positions are canvas pixels of the 1080 x 2400 design. Times marked "timeline" are cutscene
+    /// <summary>Look numbers of Abilities/Ban.cs and Abilities/BanSig.cs (Wren's eclipse, the moths, the sealed gems and the
+    /// ban line). Positions are canvas pixels of the 1080 x 2400 design. Times marked "timeline" are cutscene
     /// timeline seconds (impact at 0.9, end at 1.2), which full mode stretches on its own, so one number reads in both modes.
     /// The beat windows of the wind-up stay in code.</summary>
     public sealed class BanTuning : TuningAsset
@@ -11,10 +11,7 @@ namespace Heroes.Presentation
         [Header("Colours")]
         public Color corona = new Color(1f, 0.9f, 0.75f);
         public Color dusk = new Color(0.6f, 0.4f, 1f);
-        [Tooltip("The black moon disc and the ribbon's dark band.")] public Color moon = new Color(0.03f, 0.015f, 0.05f);
-        [Tooltip("Strike line tint mixes the corona towards this.")] public Color strikeTint = new Color(1f, 0.35f, 0.4f);
-        public Color ribbonColour = new Color(0.14f, 0.07f, 0.2f);
-        [Range(0, 1)] public float ribbonAlpha = 0.92f;
+        [Tooltip("The black moon disc.")] public Color moon = new Color(0.03f, 0.015f, 0.05f);
         [Tooltip("How far the dusk vignette is dimmed (multiplier on dusk).")] public float vignetteDim = 0.3f;
         [Tooltip("Dust and glints the moths shed (added light, so a light colour).")] public Color moth = new Color(0.86f, 0.72f, 1f);
         [Tooltip("The drained tint laid over each banned gem (#6E5A8A).")] public Color drained = new Color(110 / 255f, 90 / 255f, 138 / 255f);
@@ -140,25 +137,22 @@ namespace Heroes.Presentation
         [Tooltip("Radius the glints of the tag moth burst spread to, canvas pixels.")] public float tagBurstReach = 60;
         [Tooltip("Peak alpha of the soft glow along the tag bar (added light over the tag text, so keep it low).")] [Range(0, 1)] public float tagGlowAlpha = 0.45f;
 
-        [Header("Ribbon")]
-        [Tooltip("Canvas y of the board's top edge, just above the top row.")] public float edge = 1222;
-        [Tooltip("Canvas x of the ribbon centre. With the width it stops where the ban tag starts.")] public float ribbonX = 415;
-        public float ribbonWidth = 750;
-        public float ribbonHeight = 22;
-        [Tooltip("Canvas pixels the ribbon sags before it snaps taut.")] public float ribbonSag = 24;
-        public float lineHeight = 4;
-        public float lineLift = 11;
+        [Header("Ban line (one readable line over the board's top rows)")]
+        [Tooltip("Where the line shows, canvas px: over the board's top rows, clear of the strip labels (the Veil Tyrant's ban line uses the same spot).")] public Vector2 lineAt = new Vector2(540, 1120);
+        [Tooltip("Text size, canvas px.")] public float lineSize = 48;
+        [Tooltip("Real seconds the line stays.")] public float lineLife = 2.2f;
+        [Tooltip("Real seconds after the hit the line pops, once the moths have reached the gems.")] public float lineDelay = 0.12f;
+        [Tooltip("How far the banned colour's glow is lifted to white for the text (0 = the gem glow).")] [Range(0, 1)] public float lineWhite = 0.35f;
+        [Tooltip("Dark outline round the text, so it reads on the gems and the sky.")] public Color lineOutline = new Color(0.08f, 0.03f, 0.14f, 1f);
 
-        [Header("Banned gem")]
-        [Tooltip("Gem position relative to the ribbon centre.")] public Vector2 gemOffset = new Vector2(0, -20);   // on the board's gold frame line, off the hero labels
-        public float gemGlowSize = 130;   // glow and strike scaled with the gem (110 to 64)
-        public float gemGlowAlpha = 0.8f;
-        public float gemSize = 64;
-        [Tooltip("How much the gem darkens when struck.")] public float gemDim = 0.35f;
-        public float strikeLength = 100;
-        public float strikeHeight = 8;
-        [Tooltip("Degrees of the strike line.")] public float strikeAngle = -40;
-        public int glintCount = 5;
+        [Header("Seal on each banned gem (painted dusk-smoke and dusk-sigil; the halo and outline above are the fallback)")]
+        [Tooltip("Dark violet smoke puff under the drained gem, as a scale of the gem.")] public float sealSmokeScale = 1.3f;
+        [Range(0, 1)] [Tooltip("Alpha of the smoke puff (alpha blended, its colour painted in).")] public float sealSmokeAlpha = 0.85f;
+        [Tooltip("The moon sigil over the drained gem, as a scale of the gem.")] public float sealScale = 1.0f;
+        [Range(0, 1)] [Tooltip("Alpha of the sigil (additive, its violet painted in).")] public float sealAlpha = 0.85f;
+        [Tooltip("HDR strength of the sigil.")] public float sealBright = 1.2f;
+        [Tooltip("Scale the sigil drops in from as it settles.")] public float sealFrom = 1.35f;
+        [Tooltip("Degrees per timeline second the sigil turns.")] public float sealSpin = 20f;
 
         [Header("Fade")]
         [Tooltip("Timeline window over which every held mark fades before the shot is cut at 1.35.")] public Vector2 heldFade = new Vector2(1.26f, 1.34f);

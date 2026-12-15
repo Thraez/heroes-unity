@@ -25,7 +25,7 @@ namespace Heroes.Presentation
         {
             if (S == null || !Cell(j)) return;
             var k = Tuning<HeroPieceTuning>.I; var at = HeroesFx.Cell(j); var col = Glow(c);
-            float tot = k.face + 2 * k.rim, grow = k.ghostGrow;
+            float tot = k.face + 2 * k.rim, grow = S.feel != null && S.feel.reducedMotion ? 1f : k.ghostGrow;
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, Vector2.one * tot, Fx.Hdr(col, 0), FxMat.Add(2f), k.ghostTime, (it, p) =>
             {
                 it.rt.localScale = Vector3.one * Mathf.Lerp(1f, grow, Ease.OutCubic(p));

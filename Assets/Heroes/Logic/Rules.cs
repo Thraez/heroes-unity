@@ -87,6 +87,8 @@ namespace Heroes.Logic
             if (!mega && g.lab.pieces && b.NN % D.Pat.Length == D.PieceAt) { b.Alt = b.Kind; b.Kind = "piece"; b.Pk = D.Pieces[b.Pn % D.Pieces.Length]; }
             b.Timer = Math.Max(1, (mega ? D.Mega.T : D.Turns) - (g.con.Contains("sooner") ? 1 : 0)); b.Mdmg = 0; g.spUsed = false; b.Broken = false;
             b.Target = Aimed(b) && L.Count > 0 ? L[Pick(g, L.Count)].Slot : -1;
+            // frost picks its cells now, not at the hit, so the board can show where it will land (polish round 5)
+            b.Frost = b.Kind == "frost" ? PickFree(g, D.Ice) : null;
         }
         // Moves of damage the Colossus remembers (g.hist), not counting the move in play (g.mv).
         public const int HistLen = 5;
@@ -114,11 +116,21 @@ namespace Heroes.Logic
             while (set.Count > 0 && CountPlays(g) < MinPlays) { g.ice[set[set.Count - 1]] = 0; set.RemoveAt(set.Count - 1); }
             return cells.Where(j => g.ice[j] != 0).ToList();
         }
-        static List<int> IceRandom(Game g, int n, int thaw)
+        static List<int> IceRandom(Game g, int n, int thaw) => IceCells(g, PickFree(g, n), thaw);
+        // n distinct random cells that are not iced now (fewer when the board has fewer).
+        static List<int> PickFree(Game g, int n)
         {
             var free = new List<int>(); for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] == 0) free.Add(j);
             var cells = new List<int>(); for (int i = 0; i < n && free.Count > 0; i++) { int at = Pick(g, free.Count); cells.Add(free[at]); free.RemoveAt(at); }
-            return IceCells(g, cells, thaw);
+            return cells;
+        }
+        // The frost hit: the cells picked when it was planned (b.Frost), less any iced since, as IceRandom would skip them;
+        // a frost that was never planned (a piece turn falling back to frost, a test setting the kind) picks now.
+        static List<int> IcePlanned(Game g, int n, int thaw)
+        {
+            var plan = g.boss.Frost; g.boss.Frost = null;
+            if (plan == null) return IceRandom(g, n, thaw);
+            return IceCells(g, plan.Where(j => j >= 0 && j < g.ice.Length && g.ice[j] == 0).ToList(), thaw);
         }
         static bool PlacePiece(Game g, string kind)
         {
@@ -221,7 +233,7 @@ namespace Heroes.Logic
             else if (k == "frost")
             {
                 foreach (var x in Living(g)) { HurtHero(g, x, D.Frost * mul, 0); if (g.over) return; }
-                Ev(g, E("frost").Add("cells", IceRandom(g, D.Ice, D.Thaw)));
+                Ev(g, E("frost").Add("cells", IcePlanned(g, D.Ice, D.Thaw)));
             }
             else if (k == "slash" && h != null)
             {
@@ -411,7 +423,7 @@ namespace Heroes.Logic
                 if (best >= 0)
                 {
                     info.Add("from", best).Add("to", to).Add("ally", ally != null ? ally.Slot : -1); var cells = new List<int>(); info.Add("cells", cells);
-                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best) { g.gems[j] = to; cells.Add(j); }
+                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best && HeroAt(g, j) < 0) { g.gems[j] = to; cells.Add(j); }
                 }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
@@ -439,8 +451,8 @@ namespace Heroes.Logic
             else if (s.Kind == "temper")
             {
                 // Sunforge, struck: up to pow plain gems of the caster's colour become blasts where they lie, picked at random.
-                // Never a gem that is already special, iced, under a piece or primed. No Rush (forge keeps that).
-                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !g.prime[j] && !FixedCell(g, j) && !(g.piece != null && g.piece[j] != null)) cand.Add(j);
+                // Never a gem that is already special, iced, under a piece, primed or a hero piece. No Rush (forge keeps that).
+                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !g.prime[j] && !FixedCell(g, j) && HeroAt(g, j) < 0 && !(g.piece != null && g.piece[j] != null)) cand.Add(j);
                 forged = new List<int>(); int want = Math.Max(0, (int)s.Pow);
                 while (forged.Count < want && cand.Count > 0) { int at = Pick(g, cand.Count); forged.Add(cand[at]); cand.RemoveAt(at); }
                 foreach (int j in forged) g.sg[j] = 1;

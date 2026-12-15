@@ -1,5 +1,6 @@
 // Tests for the 15 Dec rules and balance pass (docs/balance-proposal.md, docs/overnight-plan.md row 1). Unity leads the
 // rules now, so each rules change has its own test here. Plain C#: no UnityEngine, so they also run outside the Editor.
+using System.Collections.Generic;
 using System.Linq;
 using Heroes.Logic;
 using Heroes.Logic.Bots;
@@ -464,6 +465,65 @@ namespace Heroes.Tests.EditMode
                 Assert.IsNotNull(atk, kind);
                 Assert.AreEqual(told, atk.Int("target"), kind + ": the hit lands where the telegraph pointed");
             }
+        }
+
+        // ---- Rime Warden frost: cells picked at the plan (polish round 5) ----
+
+        // Lets the planned attack land now, keeping the planned kind and cells.
+        static void HitNow(Game g)
+        {
+            g.boss.Timer = 1; g.pendTick = 1;
+            for (int i = 0; i < 5 && g.pendTick > 0; i++) Rules.Step(g, 1.0 / 60);
+        }
+
+        static IReadOnlyList<int> FrostHit(Game g) => g.ev.Where(e => e.T == "frost" && !e.Bool("chill")).Select(e => e.Ints("cells")).FirstOrDefault();
+
+        [Test]
+        public void FrostIcesTheCellsItPlanned()
+        {
+            // seed 1: a board where all five fit without leaving fewer than MinPlays plays (that rule still drops cells, last first)
+            var g = New(1, seed: 1);
+            Assert.AreEqual("frost", g.boss.D.Pat[1]);
+            AttackNow(g, "strike", 0);   // the strike lands, and the rules plan the next attack: frost
+            Assert.AreEqual("frost", g.boss.Kind);
+            Assert.IsNotNull(g.boss.Frost, "the frost cells are picked when it is planned");
+            Assert.AreEqual(g.boss.D.Ice, g.boss.Frost.Count);
+            Assert.IsTrue(g.boss.Frost.All(j => g.ice[j] == 0), "only cells that are not iced");
+            var plan = g.boss.Frost.ToList();
+            g.ev.Clear();
+            HitNow(g);
+            var cells = FrostHit(g);
+            Assert.IsNotNull(cells, "the frost landed");
+            CollectionAssert.AreEqual(plan, cells, "the hit ices exactly the planned cells");
+            Assert.IsTrue(plan.All(j => g.ice[j] == g.boss.D.Thaw));
+            Assert.AreNotEqual("frost", g.boss.Kind);
+            Assert.IsNull(g.boss.Frost, "the next attack is not frost, so no cells are planned");
+        }
+
+        [Test]
+        public void FrostSkipsAPlannedCellIcedBeforeTheHit()
+        {
+            var g = New(1, seed: 1);
+            AttackNow(g, "strike", 0);
+            var plan = g.boss.Frost.ToList();
+            g.ice[plan[0]] = 3;   // a chill took the first cell before the hit (3: the tick before the hit thaws one move)
+            g.ev.Clear();
+            HitNow(g);
+            var cells = FrostHit(g);
+            Assert.IsNotNull(cells);
+            CollectionAssert.AreEqual(plan.Skip(1).ToList(), cells, "the iced cell is skipped, the rest land as planned");
+        }
+
+        [Test]
+        public void UnplannedFrostStillPicksAtTheHit()
+        {
+            var g = New(1);
+            g.boss.Frost = null;
+            g.ev.Clear();
+            AttackNow(g, "frost", -1);   // a test or a piece turn setting the kind: nothing planned
+            var cells = FrostHit(g);
+            Assert.IsNotNull(cells);
+            Assert.Greater(cells.Count, 0, "it still ices gems");
         }
     }
 }

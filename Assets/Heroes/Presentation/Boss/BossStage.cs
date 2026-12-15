@@ -81,6 +81,13 @@ namespace Heroes.Presentation
         /// </summary>
         public static string InFlightKind => current != null && current.beatOn && HeroesFx.Now < current.beat.end ? current.beat.kind : null;
 
+        /// <summary>
+        /// True from the start of the last boss attack's beat until <paramref name="grace"/> seconds after it ends. The HUD
+        /// keeps every "X in N" next-plan bubble away while it is true: the rules plan the next attack at the hit, so the
+        /// bubble came back while the hit was still on screen (polish judge 3, round 5).
+        /// </summary>
+        public static bool AttackShowing(float grace) => current != null && current.beat.end > 0 && HeroesFx.Now >= current.beat.t0 && HeroesFx.Now < current.beat.end + grace;
+
         /// <summary>The intent-box title for an attack kind: the mega's own name for "mega", else the kind's word.</summary>
         public static string KindTitle(string kind)
         {
@@ -256,7 +263,8 @@ namespace Heroes.Presentation
             S.After(delay + 0.05f, () =>
             {
                 Fx.Ring(FxLayer.Impact, HeroesFx.Card(slot), col, 160, 60, 0.35f, 3f);
-                fx.Numbers.Pop("SILENCED", HeroesFx.Card(slot) + new Vector2(0, 40), col, 36, 1.1f, 30, 1.5f);
+                // the word on a plate on the name strip: at the card centre it lay across the face (polish round 5)
+                fx.StatusPlate(slot, "SILENCED", View != null ? View.HushColour : col, View != null ? View.HushLife : 1.1f);
             }, true);
         }
 

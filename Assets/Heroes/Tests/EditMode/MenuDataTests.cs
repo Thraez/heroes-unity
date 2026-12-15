@@ -76,6 +76,15 @@ namespace Heroes.Tests.EditMode
         // ---- sentences ----
 
         [Test]
+        public void PieceLinesNameEachHeroWithAPower()
+        {
+            // Vessa has a piece power, Garro has none yet
+            var l = MenuText.PieceLines(new[] { "Vessa Coalheart", "Garro Sunhammer" });
+            Assert.AreEqual(2, l.Count);
+            Assert.AreEqual("Vessa, Anvil: " + Data.PiecePowerOf("Vessa Coalheart").Text, l[1]);
+        }
+
+        [Test]
         public void EveryHeroHasASentenceWithItsNumbersIn()
         {
             foreach (var col in Data.Heroes) foreach (var h in col)

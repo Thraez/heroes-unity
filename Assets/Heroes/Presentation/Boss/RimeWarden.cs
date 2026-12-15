@@ -518,6 +518,7 @@ namespace Heroes.Presentation.Bosses
             rimK = Mathf.MoveTowards(rimK, 0, dt * 2.5f);
 
             WatchIce();
+            WatchFrostPlan();
 
             megaGlow = Mathf.MoveTowards(megaGlow, 0, dt * 0.5f);
             castGlow = Mathf.MoveTowards(castGlow, 0, dt * 1.6f);
@@ -568,6 +569,87 @@ namespace Heroes.Presentation.Bosses
                 icePending[j] = false;
                 if (g.ice[j] > 0) GrowCrystals(HeroesFx.Cell(j), j);
             }
+        }
+
+        readonly FxItem[] frostMarks = new FxItem[25];
+        readonly bool[] frostLatched = new bool[25];
+        float frostPlanEnded = -1;
+
+        /// <summary>
+        /// The frost warning: the rules pick a frost's cells when they plan it (g.boss.Frost), and every one of them that is
+        /// not iced yet wears a pulsing frost outline from then on. The rules forget the cells at the hit, before the cast is
+        /// seen, so the view keeps its own copy and holds each outline until that cell's ice shows (WatchIce grows the
+        /// crystals then); a cell the rules left free to keep enough plays open lets go frostMarkLinger after the hit.
+        /// </summary>
+        void WatchFrostPlan()
+        {
+            var g = G;
+            if (g == null || g.ice == null || g.boss == null || S == null) return;
+            var b = g.boss; var k = Tuning<RimeWardenTuning>.I;
+            int n = Mathf.Min(frostMarks.Length, g.ice.Length);
+            bool planned = !dead && b.Kind == "frost" && b.Frost != null;
+            if (planned)
+            {
+                frostPlanEnded = -1;
+                for (int j = 0; j < n; j++) frostLatched[j] = g.ice[j] == 0 && b.Frost.Contains(j);
+            }
+            else if (frostPlanEnded < 0) frostPlanEnded = HeroesFx.Now;
+            for (int j = 0; j < n; j++)
+            {
+                bool show = frostLatched[j] && !dead;
+                if (show && !planned)
+                {
+                    bool iced = g.ice[j] > 0;
+                    if ((iced && fx.IceShown(j)) || (!iced && HeroesFx.Now - frostPlanEnded > k.frostMarkLinger)) { show = false; frostLatched[j] = false; }
+                }
+                var m = frostMarks[j];
+                if (show && (m == null || !m.Alive)) frostMarks[j] = FrostMark(j);
+                else if (!show && m != null)
+                {
+                    if (m.Alive && m.f1 <= 0) m.f1 = HeroesFx.Now;   // fade out (the mark's tick ends it)
+                    frostMarks[j] = null;
+                }
+            }
+        }
+
+        /// <summary>One frost outline on cell <paramref name="j"/>: four pale ice lines over a dark edge, a faint cold glow inside,
+        /// fading in and pulsing slowly. Setting f1 to the time fades it out and ends it.</summary>
+        FxItem FrostMark(int j)
+        {
+            var k = Tuning<RimeWardenTuning>.I;
+            var grp = S.Group(FxLayer.BoardFx, HeroesFx.Cell(j), 99999f, null, 0, true);
+            Image Kid(Sprite sp, Vector2 pos, Vector2 size, Material mat)
+            {
+                var o = new GameObject("frost_mark", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var r = (RectTransform)o.transform; r.SetParent(grp.rt, false); r.anchoredPosition = pos; r.sizeDelta = size;
+                var im = o.GetComponent<Image>(); im.sprite = sp; im.material = mat; im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+                return im;
+            }
+            float s = k.frostMarkSize, h = s * 0.5f, w = k.frostMarkWidth, e = k.frostMarkWidth + k.frostMarkEdge * 2;
+            var sq = FxTex.Get(FxShape.Square);
+            var glow = Kid(FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * s * 1.1f, FxMat.Add(1.2f));
+            var lines = new List<Image>(); var edges = new List<Image>();
+            for (int layer = 0; layer < 2; layer++)
+            {
+                float lw = layer == 0 ? e : w; var list = layer == 0 ? edges : lines;
+                list.Add(Kid(sq, new Vector2(0, h), new Vector2(s + lw, lw), FxMat.Alpha()));
+                list.Add(Kid(sq, new Vector2(0, -h), new Vector2(s + lw, lw), FxMat.Alpha()));
+                list.Add(Kid(sq, new Vector2(-h, 0), new Vector2(lw, s - lw), FxMat.Alpha()));
+                list.Add(Kid(sq, new Vector2(h, 0), new Vector2(lw, s - lw), FxMat.Alpha()));
+            }
+            float born = HeroesFx.Now;
+            grp.tick = (it, p) =>
+            {
+                if (fx.Boss == null || fx.Boss.View != this) { it.life = it.age; return; }   // a new fight or boss swapped the view out
+                float t = HeroesFx.Now - born, a = Mathf.Clamp01(t / 0.2f);
+                if (it.f1 > 0) { a *= 1 - Mathf.Clamp01((HeroesFx.Now - it.f1) / 0.15f); if (a <= 0) { it.life = it.age; return; } }
+                float pulse = 1 - k.frostMarkPulse.y * (0.5f + 0.5f * Mathf.Sin(t * k.frostMarkPulse.x * 2 * Mathf.PI));
+                var c = k.frostMarkColour; var ec = k.frostMarkEdgeColour;
+                foreach (var l in lines) l.color = new Color(c.r, c.g, c.b, c.a * a * pulse);
+                foreach (var l in edges) l.color = new Color(ec.r, ec.g, ec.b, ec.a * a);
+                glow.color = Fx.Hdr(c, k.frostMarkGlow * a * pulse);
+            };
+            return grp;
         }
 
         /// <summary>Faceted ice crystals grow up out of a cell in a fan, one after another (all grown in about 0.3 s), each
@@ -834,7 +916,8 @@ namespace Heroes.Presentation.Bosses
         void FrostPatch(Vector2 at, Vector2 size, float delay = 0, float alpha = -1)
         {
             var k = Tuning<RimeWardenTuning>.I;
-            float life = k.patchLife, a = alpha >= 0 ? alpha : k.patchAlpha;
+            // it lies on the struck face, so the round 5 rule caps it (HeroesFx.FigureCoverMax): at 0.5 it was a pale cover
+            float life = k.patchLife, a = Mathf.Min(HeroesFx.FigureCoverMax, alpha >= 0 ? alpha : k.patchAlpha);
             var pale = new Color(0.86f, 0.94f, 1f);
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, size, new Color(pale.r, pale.g, pale.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
@@ -941,7 +1024,7 @@ namespace Heroes.Presentation.Bosses
                     S.After(0.045f * s, () =>
                     {
                         var at = HeroesFx.CardTop(slot);
-                        Fx.Glow(FxLayer.Impact, at, Frost, 200, 0.18f, 2f);
+                        HeroGlow(at, Frost, 200, 0.18f, 2f);
                         var f = new FxBurst { shape = FxShape.Flake, count = 6, speedMin = 120, speedMax = 380, sizeMin = 10, sizeMax = 20, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -60, arc = 90, intensity = 2f }.Cols(Frost, Glacier);
                         Fx.Emit(FxLayer.Impact, at, f);
                         IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(slot) + new Vector2(0, 10), k.frostCardSpikes, k.frostSpikeLen, 24, 65, 115, 0.45f);   // from the feet, up: a fan from the head crossed the faces
@@ -1014,7 +1097,8 @@ namespace Heroes.Presentation.Bosses
         /// <summary>A rime glaze along the card tops that the frost leaves, with flakes settling over the row.</summary>
         void RimeGlaze(RimeWardenTuning k)
         {
-            float life = k.rimeLife, a = k.rimeAlpha;
+            // the band crosses the heads, so it stays under the round 5 cap on anything over a figure (HeroesFx.FigureCoverMax)
+            float life = k.rimeLife, a = Mathf.Min(HeroesFx.FigureCoverMax, k.rimeAlpha);
             var pale = new Color(0.86f, 0.94f, 1f);
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), new Vector2(540, HeroesFx.CardTop(0).y - 10), k.rimeBand, new Color(pale.r, pale.g, pale.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
@@ -1095,7 +1179,7 @@ namespace Heroes.Presentation.Bosses
                     it.rt.sizeDelta = Vector2.one * k.slashGlow * (0.6f + 0.4f * b);
                     it.img.color = new Color(gc.r, gc.g, gc.b, ga0 * b);
                 }, 0, true);
-                Fx.ImpactFrame(Ink, at, Glacier, HeroTargets(target), 2, false, HeroFrameFill); fx.FlashHero(target);
+                HeroFrame(Ink, at, Glacier, HeroTargets(target), 2); fx.FlashHero(target);
                 S.Shake(4, Vector2.down); S.HitStop(3);
                 for (int sgn = -1; sgn <= 1; sgn += 2)
                 {
@@ -1196,7 +1280,7 @@ namespace Heroes.Presentation.Bosses
                 S.After(land + 0.045f * s, () =>
                 {
                     var at = HeroesFx.CardTop(slot);
-                    Fx.Glow(FxLayer.Impact, at, Frost, 250, 0.18f, 2.4f);
+                    HeroGlow(at, Frost, 250, 0.18f, 2.4f);
                     var f = new FxBurst { shape = FxShape.Flake, count = 8, speedMin = 200, speedMax = 600, sizeMin = 10, sizeMax = 22, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -10, arc = 100, intensity = 2f }.Cols(Frost, Glacier);
                     Fx.Emit(FxLayer.Impact, at, f);
                     Fx.Emit(FxLayer.Impact, HeroesFx.Card(slot) + new Vector2(0, -210), Fx.Smoke(new Color(0.75f, 0.88f, 1f, 0.3f)).Count(3));
@@ -1262,7 +1346,7 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, 2);
-                Fx.ImpactFrame(Ink, at, Frost, HeroTargets(HitSlot(target)), 3, true, HeroFrameFill); fx.FlashHero(HitSlot(target));
+                HeroFrame(Ink, at, Frost, HeroTargets(HitSlot(target)), 3, true); fx.FlashHero(HitSlot(target));
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.9f);
                 Fx.Ring(FxLayer.Impact, at, Frost, 60, 480, 0.4f, 3f);
                 Fx.Ring(FxLayer.Impact, at, Glacier, 40, 320, 0.35f, 2.5f, true, 0.04f);

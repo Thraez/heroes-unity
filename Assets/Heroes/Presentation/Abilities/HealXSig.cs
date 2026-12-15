@@ -18,6 +18,30 @@ namespace Heroes.Presentation.Abilities
         static readonly Dictionary<string, Sprite> waves = new Dictionary<string, Sprite>();
         const int WaveW = 512, WaveH = 256;   // fine enough that a 900 x 700 wave shows no stair steps on its crest
 
+        /// <summary>
+        /// The painted breaking wave (Resources/VFX/tide-wave, crest on the right) with its edges faded: the tail (left)
+        /// over <paramref name="tail"/> of its width, the crest (right) over <paramref name="lead"/>, top and bottom over
+        /// <paramref name="edge"/> of its height, so the blade ends soft. Null when the file is missing. Cached per set of values.
+        /// </summary>
+        public static Sprite Blade(float tail, float lead, float edge)
+        {
+            string key = "blade" + tail.ToString("F3") + "_" + lead.ToString("F3") + "_" + edge.ToString("F3");
+            if (waves.TryGetValue(key, out var s)) return s;
+            var src = Heroes.VFX.FxArt.Get("tide-wave");
+            if (src != null)
+            {
+                var soft = Feather(src.texture, src.textureRect, edge, lead, tail, edge);
+                if (soft != null)
+                {
+                    s = Sprite.Create(soft, new Rect(0, 0, soft.width, soft.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                    s.name = "healx_blade"; s.hideFlags = HideFlags.DontSave;
+                }
+                else s = src;
+            }
+            waves[key] = s;
+            return s;
+        }
+
         /// <summary>A teardrop, tip at the top: a bright rim, a softer inside and a small highlight.</summary>
         public static Sprite Drop => drop != null ? drop : drop = Make("healx_drop", 128, 128, DropAlpha);
         /// <summary>The same teardrop filled solid (alpha blended under the rim, so it reads on bright art too).</summary>

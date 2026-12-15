@@ -102,6 +102,8 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels between the top of the hexagon and the word blocked.")] public float blockedGap = 4;
         [Tooltip("TextMeshPro outline width of the word blocked (0 to 1); 0.5 is about 4 canvas px of dark edge at 30 px.")] public float blockedOutline = 0.5f;
         [Tooltip("Canvas pixels of the dark edge drawn as 8 offset copies behind small words (blocked, the bar loss), so it shows over bright gems.")] public float smallEdge = 3;
+        [Tooltip("Canvas pixels of the dark edge (8 offset copies) round a hero's damage number and DOWN, so they hold over bright boss effects such as the Cinder fire.")] public float heroEdge = 4;
+        [Tooltip("Canvas pixels every label keeps from the edges of the play area: a label that would cross it (a WEAK word at the right edge) is moved inside.")] public float playMargin = 24;
         [Tooltip("Shown instead of the number when the hit downs the hero. Offset is from the card's top edge centre; the alternating rows do not apply.")] public PopLook down = new PopLook { offset = new Vector2(0, 40), size = 64, life = 1.2f, rise = 110, popFrom = 1.7f };
         [Tooltip("TextMeshPro character spacing of DOWN (negative is tighter), so it fits inside its own card.")] public float downSpacing = -3;
         public Color downColour = new Color(1f, 0.35f, 0.35f);

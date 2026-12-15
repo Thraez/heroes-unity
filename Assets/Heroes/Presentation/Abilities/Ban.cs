@@ -13,9 +13,10 @@ namespace Heroes.Presentation.Abilities
     /// S4, H2). Then moths (the butterfly cut from her -fx plate, tinted violet, or a code-drawn
     /// moth when there is no plate) stream out of the moon: one to every gem of the banned colour, which it veils in violet and
     /// drains of colour before perching on it, and one with a long trail to the ban tag in the strip row, where a violet
-    /// ellipse opens round the tag, so the player sees where the rule lives. A dark thread ribbon snaps taut along the board's top edge carrying the banned gem,
-    /// struck through. No ban (the extra is absent): the eclipse, the cut and the stray moths play alone. The painted
-    /// plate is an extra layer; every other piece is drawn in code. Numbers in <see cref="BanTuning"/>.
+    /// ellipse opens round the tag, so the player sees where the rule lives. Each banned gem is drained and sealed (a dark
+    /// violet smoke puff under it and the painted moon sigil over it), and one line over the board's top rows says which
+    /// colour is banned and for how long. No ban (the extra is absent): the eclipse, the cut and the stray moths play alone. The painted
+    /// plate, the smoke and the sigil are extra layers with code fallbacks. Numbers in <see cref="BanTuning"/>.
     /// </summary>
     public sealed class Ban : AbilityFx
     {
@@ -207,7 +208,7 @@ namespace Heroes.Presentation.Abilities
             int c = sp.Has("ban") ? sp.Int("ban") : s.preview ? guess : -1;
             if (c < 0) return;
             c = Mathf.Clamp(c, 0, 4);
-            Ribbon(s, u, c);
+            BanLine(s, u, c);
 
             // a moth to every gem of the banned colour; each veils its gem as it lands and perches on it
             var game = s.G; var cells = CellsOf(game, c);
@@ -272,55 +273,20 @@ namespace Heroes.Presentation.Abilities
             }, 0, true)));
         }
 
-        /// <summary>The ribbon across the board's top edge, stopping where the ban tag starts, with the banned gem struck through.</summary>
-        static void Ribbon(CineShot s, BanTuning u, int c)
+        /// <summary>
+        /// One readable line saying which colour is banned and for how long ("No Grove gems for 8 swaps"), stamped over the
+        /// board's top rows where the Veil Tyrant's ban line shows too, clear of the strip labels. Real time, so it outlives
+        /// the shot and stays long enough to read. The count is the rules' own when the ban is on, else the skill's.
+        /// </summary>
+        static void BanLine(CineShot s, BanTuning u, int c)
         {
-            Color Corona = u.corona, Dusk = u.dusk, Moon = u.moon;
-            var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
-            var mid = new Vector2(u.ribbonX, u.edge);
-            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), mid, new Vector2(10, u.ribbonHeight), new Color(Moon.r, Moon.g, Moon.b, 0), FxMat.Alpha(), 9f, (it, p) =>
-            {
-                float k = Ease.OutBack(Ease.Win(s.SinceImpact, 0.04f, 0.16f), 1.4f);
-                float sag = u.ribbonSag * (1 - Ease.OutCubic(Ease.Win(s.SinceImpact, 0.04f, 0.2f)));
-                it.rt.anchoredPosition = mid + new Vector2(0, -sag);
-                it.rt.sizeDelta = new Vector2(u.ribbonWidth * Mathf.Clamp01(k), u.ribbonHeight);
-                it.img.color = new Color(u.ribbonColour.r, u.ribbonColour.g, u.ribbonColour.b, u.ribbonAlpha * Mathf.Clamp01(k * 2));
-            }, 0, true)));
-            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), mid, new Vector2(10, u.lineHeight), Fx.Hdr(Dusk, 0), FxMat.Add(2.4f), 9f, (it, p) =>
-            {
-                float k = Ease.OutBack(Ease.Win(s.SinceImpact, 0.04f, 0.16f), 1.4f);
-                float sag = u.ribbonSag * (1 - Ease.OutCubic(Ease.Win(s.SinceImpact, 0.04f, 0.2f)));
-                it.rt.anchoredPosition = mid + new Vector2(0, -sag + u.lineLift);
-                it.rt.sizeDelta = new Vector2(u.ribbonWidth * Mathf.Clamp01(k), u.lineHeight);
-                it.img.color = Fx.Hdr(Dusk, Mathf.Clamp01(k));
-            }, 0, true)));
-            // the banned gem hangs from the ribbon's centre, then the strike draws across it
-            var gemAt = mid + u.gemOffset;
-            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), gemAt, Vector2.one * 10, Fx.Hdr(glow, 0), FxMat.Add(2.2f), 9f, (it, p) =>
-            {
-                float k = Ease.OutBack(Ease.Win(s.SinceImpact, 0.08f, 0.2f), 2f);
-                it.rt.sizeDelta = Vector2.one * u.gemGlowSize * k;
-                it.img.color = Fx.Hdr(core, u.gemGlowAlpha * Mathf.Clamp01(k));
-            }, 0, true)));
-            // the plain painted gem the board shows (sg 0), shown in its own colours; the code gem shape only without art
-            var painted = BoardLook.Gem(c, 0);
-            var gemTint = painted != null ? Color.white : core;
-            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, painted != null ? painted : FxTex.Get(FxShape.Gem), gemAt, Vector2.one * 10, new Color(gemTint.r, gemTint.g, gemTint.b, 0),
-                painted != null ? FxMat.Alpha() : FxMat.Alpha(1.2f), 9f, (it, p) =>
-            {
-                float k = Ease.OutBack(Ease.Win(s.SinceImpact, 0.08f, 0.2f), 2f);
-                float dim = 1 - u.gemDim * Ease.Win(s.SinceImpact, 0.2f, 0.3f);
-                it.rt.sizeDelta = Vector2.one * u.gemSize * k;
-                it.img.color = new Color(gemTint.r * dim, gemTint.g * dim, gemTint.b * dim, Mathf.Clamp01(k));
-            }, 0, true)));
-            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), gemAt, new Vector2(10, u.strikeHeight), Fx.Hdr(Corona, 0), FxMat.Add(3.5f), 9f, (it, p) =>
-            {
-                float k = Ease.OutExpo(Ease.Win(s.SinceImpact, 0.18f, 0.26f));
-                it.rt.localRotation = Quaternion.Euler(0, 0, u.strikeAngle);
-                it.rt.sizeDelta = new Vector2(u.strikeLength * k, u.strikeHeight);
-                it.img.color = Fx.Hdr(Color.Lerp(Corona, u.strikeTint, 0.5f), k);
-            }, 0, true)));
-            s.S.After(0.18f, () => Fx.Emit(FxLayer.Impact, gemAt, Fx.Glints(Corona, glow).Count(u.glintCount)), true);
+            var nums = s.fx != null ? s.fx.Numbers : null; if (nums == null) return;
+            var g = s.G;
+            int swaps = g != null && g.ban != null && g.ban.C == c ? g.ban.Left : s.sp != null ? (int)s.sp.Pow : 0;
+            string name = c >= 0 && c < Data.Cols.Length ? Data.Cols[c].Name : "of that colour";
+            string text = "No " + name + " gems" + (swaps > 0 ? " for " + swaps + (swaps == 1 ? " swap" : " swaps") : "");
+            var col = Color.Lerp(HeroesPalette.Glow(c), Color.white, u.lineWhite);
+            s.S.After(u.lineDelay, () => nums.Stamp(text, u.lineAt, col, u.lineSize, u.lineLife, u.lineOutline), true);
         }
     }
 }

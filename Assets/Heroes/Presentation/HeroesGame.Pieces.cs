@@ -162,15 +162,16 @@ namespace Heroes.Presentation
             bool off = h.Hp <= 0 || (pp != null && !Rules.HeroPieceOn(g, s));
             float pq = piecePulse[s] / Mathf.Max(0.01f, k.pulseTime), pulse = pq < 1 ? Mathf.Sin(Mathf.PI * pq) : 0;
             PaintMedallion(pv, h, k.face, off, v.gem.color.a, pulse);
-            float sc = 1f + pulse * (pieceStrong[s] ? k.pulseScale.y : k.pulseScale.x);
+            // Reduced motion: the pulse only flashes the rim, and a piece that comes back appears in its cell
+            float sc = ReducedMotion ? 1f : 1f + pulse * (pieceStrong[s] ? k.pulseScale.y : k.pulseScale.x);
             Vector2 pos = Vector2.zero;
             float dq = pieceDrop[j] / Mathf.Max(0.01f, k.dropTime);
-            if (dq < 1) { pos.y = k.dropHeight * (1 - Ease.OutCubic(dq)); sc *= Mathf.LerpUnclamped(0.6f, 1f, Ease.OutBack(dq)); }
+            if (dq < 1 && !ReducedMotion) { pos.y = k.dropHeight * (1 - Ease.OutCubic(dq)); sc *= Mathf.LerpUnclamped(0.6f, 1f, Ease.OutBack(dq)); }
             pv.root.anchoredPosition = pos; pv.root.localScale = new Vector3(sc, sc, 1);
             // Light Feet: a ring while Sola's free step is ready
             bool ready = pp != null && pp.Key == "lightfeet" && !off && Rules.FreeStepReady(g);
             if (pv.ready.gameObject.activeSelf != ready) pv.ready.gameObject.SetActive(ready);
-            if (ready) { var rc = Color.Lerp(cols[Mathf.Clamp(h.C, 0, 4)], Color.white, 0.4f); rc.a = Mathf.Lerp(0.35f, 0.8f, 0.5f + 0.5f * Mathf.Sin(pieceClock * 4f)); pv.ready.color = rc; }
+            if (ready) { var rc = Color.Lerp(cols[Mathf.Clamp(h.C, 0, 4)], Color.white, 0.4f); rc.a = Mathf.Lerp(0.35f, 0.8f, PieceBreath(4f)); pv.ready.color = rc; }
         }
 
         /// <summary>From Refresh, after the cells: timers, auras, links and waiting faces.</summary>
@@ -185,6 +186,9 @@ namespace Heroes.Presentation
             PieceWaits(live);
         }
 
+        // A slow 0 to 1 wave for glows; held in the middle with Reduced motion on.
+        float PieceBreath(float speed) => ReducedMotion ? 0.5f : 0.5f + 0.5f * Mathf.Sin(pieceClock * speed);
+
         void PieceAuras(bool live)
         {
             var k = Tuning<HeroPieceTuning>.I;
@@ -196,7 +200,7 @@ namespace Heroes.Presentation
                     var c = Color.Lerp(cols[Mathf.Clamp(g.team[s].C, 0, 4)], Color.white, 0.2f);
                     foreach (int j in Rules.PieceAuraCells(g, s)) if (j >= 0 && j < 25) auraCol[j] = c;
                 }
-            float br = 0.5f + 0.5f * Mathf.Sin(pieceClock * Mathf.PI * 2 * k.auraBreath);
+            float br = PieceBreath(Mathf.PI * 2 * k.auraBreath);
             for (int j = 0; j < 25; j++)
             {
                 var a = pieceAura[j]; if (a == null) continue;
@@ -214,7 +218,7 @@ namespace Heroes.Presentation
             if (pieceLinkRoot != null && live)
             {
                 var k = Tuning<HeroPieceTuning>.I; var bfx = Director.Board;
-                float tot = k.face + 2 * k.rim, br = 0.5f + 0.5f * Mathf.Sin(pieceClock * Mathf.PI * 2 * k.linkBreath);
+                float tot = k.face + 2 * k.rim, br = PieceBreath(Mathf.PI * 2 * k.linkBreath);
                 for (int a = 0; a < 25; a++)
                 {
                     if (g.hpc[a] < 0) continue;
@@ -273,9 +277,9 @@ namespace Heroes.Presentation
                 var h = g.team[s];
                 float rim = Mathf.Max(3f, k.rim * k.waitSize / Mathf.Max(1f, k.face));
                 PaintMedallion(pv, h, k.waitSize - 2 * rim, h.Hp <= 0, k.waitAlpha, 0);
-                float bob = k.waitBob.x * Mathf.Sin(pieceClock * Mathf.PI * 2 * k.waitBob.y + s);
+                float bob = ReducedMotion ? 0 : k.waitBob.x * Mathf.Sin(pieceClock * Mathf.PI * 2 * k.waitBob.y + s);
                 pv.root.anchoredPosition = new Vector2(FightLayout.Col(s) + k.waitOffset.x, FightLayout.BoardTop + k.waitOffset.y + bob);
-                float sc = Mathf.Max(0.01f, Ease.OutBack(pieceWaitAge[s] / 0.25f));
+                float sc = ReducedMotion ? 1f : Mathf.Max(0.01f, Ease.OutBack(pieceWaitAge[s] / 0.25f));
                 pv.root.localScale = new Vector3(sc, sc, 1);
             }
         }
