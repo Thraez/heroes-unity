@@ -437,14 +437,15 @@ namespace Heroes.Presentation.Bosses
         /// attack drops still counts as hit). With no fight bars (a preview) every slot counts.</summary>
         bool Standing(int s) => s >= 0 && s < 5 && (fx == null || fx.shown == null || !fx.shown.ready || fx.shown.hp[s] > 0);
 
-        /// <summary>An ember scorch glow laid over hero <paramref name="s"/>'s figure (HeroesFx.FigureGlow, additive), flickering
-        /// as it fades over figureScorchLife; it rides the figure's shove and lean.</summary>
+        /// <summary>An ember scorch rim behind hero <paramref name="s"/>'s figure (HeroesFx.FigureGlow, behind, additive), flickering
+        /// as it fades over figureScorchLife; it rides the figure's shove and lean. Over the figure it washed the struck heroes
+        /// to pale peach (polish judge 3), so it is a rim now, by the round 5 rule in HeroesFx.</summary>
         void FigureScorch(int s, float delay = 0)
         {
             var k = Tuning<CinderSwarmTuning>.I;
             if (fx == null || s < 0 || s >= 5 || k.figureScorchLife <= 0) return;
             var col = k.emberOrange; col.a = 1; float a0 = k.figureScorchAlpha, ph = Fx.Rand(0, 10);
-            fx.FigureGlow(s, col, k.figureScorchLife, p => a0 * (0.8f + 0.2f * Mathf.PerlinNoise(p * 9 + ph, 0.3f)) * Mathf.Clamp01(p * 12) * (1 - Ease.InQuad(p)), 1f, false, true, 1.2f, delay, true);
+            fx.FigureGlow(s, col, k.figureScorchLife, p => a0 * (0.8f + 0.2f * Mathf.PerlinNoise(p * 9 + ph, 0.3f)) * Mathf.Clamp01(p * 12) * (1 - Ease.InQuad(p)), 1.05f, true, true, 1.2f, delay, true);
         }
 
         /// <summary>The painted ember-burst (additive, white tint) opening on <paramref name="at"/>; false when the art is missing.</summary>
@@ -936,7 +937,7 @@ namespace Heroes.Presentation.Bosses
                 // the impact frame shows every hero it hits as the silhouette on the dark fill
                 var figs = new List<RectTransform>();
                 for (int s = 0; s < 5; s++) if (Standing(s)) { var f = fx != null ? fx.HeroFigure(s) : null; if (f != null) figs.Add(f.rectTransform); }
-                Fx.ImpactFrame(pal.outline, HeroesFx.Card(2), pal.accent, figs.Count > 0 ? figs.ToArray() : null, 3, true, HeroFrameFill);
+                HeroFrame(pal.outline, HeroesFx.Card(2), pal.accent, figs.Count > 0 ? figs.ToArray() : null, 3, true);
                 S.Shake(5, Vector2.right); S.HitStop(4); S.PostPulse(1f);
             }, true);
             for (int s = 0; s < 5; s++)
@@ -1388,7 +1389,7 @@ namespace Heroes.Presentation.Bosses
             S.Shake(2, Vector2.down); S.HitStop(2);
             if (AtkKind != "strike" || AtkMega) return;
             int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
-            Fx.ImpactFrame(pal.outline, at, pal.accent, HeroTargets(slot), 2, false, HeroFrameFill);
+            HeroFrame(pal.outline, at, pal.accent, HeroTargets(slot), 2);
             if (slot >= 0 && slot < 5 && fx != null) fx.FlashHero(slot);
         }
 

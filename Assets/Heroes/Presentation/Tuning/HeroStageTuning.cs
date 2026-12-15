@@ -99,8 +99,8 @@ namespace Heroes.Presentation
         [Tooltip("Size of a downed hero's figure (1 = full size). A downed hero is drawn in front of its neighbours, so it shrinks to keep off their faces.")] [Range(0.5f, 1f)] public float downScale = 0.82f;
         public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
         public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);
-        public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
-        [Range(0, 1)] public float flashAlpha = 0.55f;
+        [Tooltip("Unused since polish round 5: a hit no longer tints the whole figure (HeroesFx.FigureFlash and the rim behind it say hit).")] public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
+        [Tooltip("Unused since polish round 5: the figure flash strength is HeroesFxTuning.hitFigureFlash, capped at HeroesFx.FigureCoverMax.")] [Range(0, 1)] public float flashAlpha = 0.55f;
         public Color targetColour = H(0xff4a3d);
         public Color readyColour = H(0x7dff9a);
         [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(300, 100);

@@ -54,7 +54,8 @@ namespace Heroes.Presentation
         sealed class CardFx
         {
             public Vector2 shove; public float shoveT, flashT, tintT, tintLen = 0.2f, tilt, glowT;
-            public float shoveAge = -1, flashAge = -1, flashHold, pulseAge = -1, pulseAmp, flareT, downK, heroFlashT;
+            public float shoveAge = -1, flashAge = -1, flashHold, pulseAge = -1, pulseAmp, flareT, downK, heroFlashT, heroFlashLen = 0.08f;
+            public Color heroFlashCol = Color.white;
         }
         readonly CardFx[] cards = { new CardFx(), new CardFx(), new CardFx(), new CardFx(), new CardFx() };
 
@@ -103,9 +104,37 @@ namespace Heroes.Presentation
             if (c.heroFlashT > 0 && !Calm) w = Mathf.Max(w, Mathf.Clamp01(c.heroFlashT / Mathf.Max(0.01f, tk.hitMarkLife)));   // FlashHero: the figure flashes white and fades over hitMarkLife (the HUD scales this by flashAlpha)
             return w;
         }
-        /// <summary>A white flash on the hero's figure for <paramref name="hold"/> seconds, fading as it runs out (peak alpha is the HUD's flashAlpha, 0.55). Boss hits use it
-        /// instead of an impact frame, which drew a card-shaped box over the figure.</summary>
-        public void FlashHero(int s, float hold = 0.12f) { if (s >= 0 && s < 5 && cards != null) cards[s].heroFlashT = Mathf.Max(cards[s].heroFlashT, hold); }
+        // ---- the one rule for what a hit draws on a hero's figure (polish round 5) ----
+        // A hit shows as a short rim glow behind the figure (FigureGlow with behind on) plus at most a FigureCoverMax colour
+        // flash on the figure for under FigureFlashMaxLife. Nothing covers the whole figure: FigureGlow caps every glow drawn
+        // over a figure at FigureCoverMax, the HUD's flash image reads FigureFlash, and the struck heroes in an impact frame
+        // keep their own colours (HeroImpactFrame). Faces stay readable in every frame.
+        /// <summary>Highest strength (alpha times brightness) of anything drawn over a hero's figure.</summary>
+        public const float FigureCoverMax = 0.25f;
+        /// <summary>Longest a hit's colour flash stays on a figure, seconds.</summary>
+        public const float FigureFlashMaxLife = 0.095f;
+
+        /// <summary>A hit's colour flash on the hero's figure: <paramref name="col"/> (hitFigureFlash by default; its alpha is
+        /// the strength, capped at FigureCoverMax) for <paramref name="hold"/> seconds (hitFigureFlashLife by default, capped
+        /// at FigureFlashMaxLife), fading as it runs out. The HUD draws it through <see cref="FigureFlash"/>.</summary>
+        public void FlashHero(int s, float hold = -1, Color? col = null)
+        {
+            if (s < 0 || s >= 5 || cards == null) return;
+            var tk = Tuning<HeroesFxTuning>.I; var c = cards[s];
+            float len = Mathf.Clamp(hold > 0 ? hold : tk.hitFigureFlashLife, 1 / 60f, FigureFlashMaxLife);
+            c.heroFlashLen = len; c.heroFlashT = Mathf.Max(c.heroFlashT, len); c.heroFlashCol = col ?? tk.hitFigureFlash;
+        }
+        /// <summary>The colour the HUD lays over hero <paramref name="s"/>'s figure this frame (additive, alpha at most
+        /// FigureCoverMax): the hit flash, or the whole-card flash when cardFlashWhole is on.</summary>
+        public Color FigureFlash(int s)
+        {
+            if (s < 0 || s >= 5 || Calm) return Color.clear;
+            var c = cards[s]; float w = 0; Color col = c.heroFlashCol;
+            if (c.heroFlashT > 0) w = Mathf.Clamp01(c.heroFlashT / Mathf.Max(0.01f, c.heroFlashLen));
+            float whole = CardFlash(s);
+            if (whole > w && c.heroFlashT <= 0) { w = whole; col = Tuning<HeroesFxTuning>.I.hitFigureFlash; }
+            return new Color(col.r, col.g, col.b, Mathf.Min(FigureCoverMax, col.a) * Mathf.Clamp01(w));
+        }
         /// <summary>0..1 red hurt tint.</summary>
         public float CardTint(int s) { var c = cards[s]; return c.tintT > 0 ? c.tintT / c.tintLen : 0; }
         /// <summary>
@@ -149,9 +178,9 @@ namespace Heroes.Presentation
                 if (tk.hitMarkBox) HitMark(s, tk);
                 else
                 {
-                    // the figure itself flashes white, then a red rim behind its silhouette fades over the hit's tint time (a cover over
-                    // the figure turned the art solid salmon)
-                    FlashHero(s, tk.hitMarkLife);
+                    // a faint colour flash on the figure (FlashHero, capped), then a red rim behind its silhouette fades over the
+                    // hit's tint time (a cover over the figure turned the art solid salmon, a white flash turned it white)
+                    FlashHero(s);
                     float tl = Mathf.Max(0.05f, c.tintLen + tk.hitMarkLife);
                     var red = tk.hitTintColour;
                     FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1.05f, true, true, 1.2f, 0, true);
@@ -215,11 +244,43 @@ namespace Heroes.Presentation
                 rt.anchoredPosition = fr.anchoredPosition; rt.localRotation = fr.localRotation;
                 rt.localScale = new Vector3(fr.localScale.x * scale, fr.localScale.y * scale, 1);
                 it.img.sprite = fig.sprite;
-                it.img.color = Fx.Hdr(col, col.a * Mathf.Clamp01(alpha(p)));
+                float a = col.a * Mathf.Clamp01(alpha(p));
+                // over the figure, never a cover: the round 5 rule caps alpha times brightness at FigureCoverMax
+                if (!behind) a = Mathf.Min(a, FigureCoverMax / Mathf.Max(1f, intensity));
+                it.img.color = Fx.Hdr(col, a);
             }
             item.tick = Follow;
             Follow(item, 0);
             return item;
+        }
+
+        /// <summary>
+        /// An impact frame for a hit on heroes: Fx.ImpactFrame's ink fill and strokes, then each struck figure in
+        /// <paramref name="figs"/> copied over the frame in its own colours for as long as the frame shows. Fx.ImpactFrame
+        /// drew them as pure white cut-outs, so the struck face was lost for those frames. When the frame falls back to a
+        /// glow (reduced motion, the flash cap) no copy is drawn.
+        /// </summary>
+        public void HeroImpactFrame(Color fill, Vector2 at, Color stroke, RectTransform[] figs, int frames = 2, bool inverse = false, float fillAlpha = 0.75f)
+        {
+            if (S == null) return;
+            var layer = S.Layer(FxLayer.Screen);
+            int before = layer != null ? layer.childCount : 0;
+            Fx.ImpactFrame(fill, at, stroke, null, frames, inverse, fillAlpha);
+            if (figs == null || layer == null || layer.childCount <= before) return;
+            float life = (frames + 0.5f) / 60f + (inverse ? 1 / 60f : 0);
+            var g = S.Group(FxLayer.Screen, Vector2.zero, life, null, 0, true);
+            g.rt.anchoredPosition = Vector2.zero; g.rt.pivot = Vector2.zero; g.rt.anchorMin = Vector2.zero; g.rt.anchorMax = Vector2.one; g.rt.offsetMin = g.rt.offsetMax = Vector2.zero;
+            foreach (var f in figs)
+            {
+                var src = f != null ? f.GetComponent<Image>() : null;
+                if (src == null || src.sprite == null) continue;
+                var go = new GameObject("if_hero", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false);
+                rt.pivot = f.pivot; rt.sizeDelta = f.rect.size; rt.position = f.position; rt.rotation = f.rotation;
+                var ls = f.lossyScale; var ps = g.rt.lossyScale; rt.localScale = new Vector3(ls.x / ps.x, ls.y / ps.y, 1);
+                var img = go.GetComponent<Image>(); img.sprite = src.sprite; img.type = src.type; img.preserveAspect = src.preserveAspect;
+                img.color = new Color(1, 1, 1, 1); img.raycastTarget = false;
+            }
         }
 
         static Image NewImage(Transform parent, string name, Sprite sp, Material mat)
@@ -873,7 +934,8 @@ namespace Heroes.Presentation
             var fill = v != null ? v.pal.outline : tk.downFrame;
             var stroke = v != null ? v.pal.accent : Color.white;
             S.HitStop(tk.downStop); S.Shake(tk.downShake, Vector2.down);
-            Fx.ImpactFrame(fill, CardTop(s), stroke, null, 1);
+            var fig = HeroFigure(s);
+            HeroImpactFrame(fill, CardTop(s), stroke, fig != null ? new[] { fig.rectTransform } : null, 1, false, 0.95f);
             FlashHero(s);
         }
 
@@ -963,8 +1025,9 @@ namespace Heroes.Presentation
                     var b = Fx.Sparks(hot, col).Count(tk.readySparks); b.radius = half * 0.6f; b.gravity = 0; b.angle = 90; b.arc = 160;
                     b.speedMin = tk.readySparkSpeed.x; b.speedMax = tk.readySparkSpeed.y; b.lifeMin = 0.2f; b.lifeMax = 0.34f; b.sizeMin = 8; b.sizeMax = 16;
                     Fx.Emit(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), b);
-                    // the plain element colour: a lerp toward white turned Mirel's figure white
-                    FigureGlow(s, col, tk.readyFigureFlash.x, p => tk.readyFigureFlash.y * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
+                    // a rim in the plain element colour behind the figure: a flash over it (even capped, and worse with a lerp
+                    // toward white) turned pale Mirel white
+                    FigureGlow(s, col, tk.readyFigureFlash.x, p => tk.readyFigureFlash.y * (1 - Ease.OutQuad(p)), 1.06f, true, true, 1.2f);
                 }, true);
             }, true);
         }

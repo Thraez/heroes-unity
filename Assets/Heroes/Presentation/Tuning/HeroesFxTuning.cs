@@ -23,7 +23,7 @@ namespace Heroes.Presentation
         [Tooltip("Shard fall, canvas px per second squared.")] public float shardGravity = 600;
         [Tooltip("Glow size for a normal and a heavy hit. Kept small enough that, from hitGlowLift over the card top, it does not light the hero name.")] public Vector2 hitGlowSize = new Vector2(220, 300);
         public float hitGlowWhite = 0.5f, hitGlowLife = 0.18f, hitGlowBright = 1.5f;
-        [Tooltip("Canvas pixels above CardTop where the hit glow sits (over the board's bottom edge, behind the damage number).")] public float hitGlowLift = -130;
+        [Tooltip("Canvas pixels above CardTop where the hit glow sits: above the head, where the hit comes from. It was -130, right on the face.")] public float hitGlowLift = 80;
         [Tooltip("Seconds of border glow that read as full.")] public float borderGlowFull = 0.5f;
 
         [Header("Card hit, part 9 (heroes.html fxB_cardPose)")]
@@ -47,7 +47,11 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the line stays.")] public float boardLineLife = 1.4f;
         [Tooltip("On: a hit also draws the old card box (red edge round the body rect and a white portrait rect). Off: the hero's figure flashes white and takes a red tint instead.")] public bool hitMarkBox = false;
         [Tooltip("Red rim drawn behind the struck hero's figure (its silhouette, a little bigger, additive) for the hit's tintTime; alpha is its peak opacity.")] public Color hitTintColour = new Color(1f, 0.353f, 0.29f, 0.8f);
-        [Tooltip("Seconds the hit mark lasts (normal and heavy hits); also the white figure flash.")] public float hitMarkLife = 0.12f;
+        [Tooltip("Seconds the hit mark lasts (normal and heavy hits).")] public float hitMarkLife = 0.12f;
+        [Tooltip("Colour flash laid over a struck hero's figure (additive); alpha is its strength, capped at HeroesFx.FigureCoverMax (0.25).")] public Color hitFigureFlash = new Color(1f, 0.6f, 0.5f, 0.22f);
+        [Tooltip("Seconds the colour flash on a struck figure lasts, capped at HeroesFx.FigureFlashMaxLife (0.095).")] public float hitFigureFlashLife = 0.08f;
+        [Tooltip("BossView.Land: the glow where a boss hit lands, lifted this many canvas pixels above the card top so it sits over the head, not the face.")] public float landGlowLift = 90;
+        [Tooltip("BossView.Land glow: size for a normal and a heavy hit (was 320 and 520 on the card top), and brightness (was 3).")] public Vector3 landGlow = new Vector3(260, 380, 2f);
         [Tooltip("Share of hitMarkLife at full strength before it fades.")] [Range(0, 1)] public float hitMarkHold = 0.6f;
         [Tooltip("Colour of the flash over the portrait rect (flareOffset, flareSize); alpha is its opacity. Skipped with Reduced motion.")] public Color hitFlashColour = new Color(1f, 1f, 1f, 0.3f);
         [Tooltip("Colour of the border drawn just inside the card edge; alpha is its opacity.")] public Color hitBorderColour = new Color(1f, 0.3f, 0.3f, 0.9f);
@@ -104,7 +108,7 @@ namespace Heroes.Presentation
         [Tooltip("Ready burst: the row flare's size (canvas px), seconds and brightness.")] public Vector3 readyRowGlow = new Vector3(260, 0.26f, 1.6f);
         [Tooltip("Ready burst: sparks off the charge row, and their speed range (px per second).")] public int readySparks = 12;
         public Vector2 readySparkSpeed = new Vector2(160, 420);
-        [Tooltip("Ready burst: seconds of the flash over the figure and its peak alpha.")] public Vector2 readyFigureFlash = new Vector2(0.22f, 0.22f);
+        [Tooltip("Ready burst: seconds of the rim glow behind the figure (it was a flash over it) and its peak alpha.")] public Vector2 readyFigureFlash = new Vector2(0.3f, 0.6f);
         [Tooltip("Feel pass: the hero's figure pulses (an added light silhouette over it) as the orbs land: peak alpha for a match of 3 and of 4. A match of 5 has the flare instead.")] public Vector2 figurePulse = new Vector2(0.28f, 0.4f);
         [Tooltip("Seconds of that figure pulse, how far its colour leans to white (0 to 1), and its brightness.")] public Vector3 figurePulseLook = new Vector3(0.24f, 0.35f, 1.1f);
 
