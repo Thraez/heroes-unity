@@ -129,12 +129,12 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        // sweep: the sleet wall between card 1 and card 2, spikes and frost on the cards it has passed
+        // sweep: the frost wall's edge reaching heroes 0, 1, 2 and 4 (it is on hero s at 0.38 + 0.08 s), frost on those it has passed
         [UnityTest]
         public IEnumerator Sweep()
         {
             yield return Fresh();
-            yield return Attack("sweep", 0, new[] { 0.46f }, new[] { "p9_b2_sweep_wall" });
+            yield return Attack("sweep", 0, new[] { 0.40f, 0.48f, 0.56f, 0.70f }, new[] { "p9_b2_sweep_first", "p9_b2_sweep_wall", "p9_b2_sweep_mid", "p9_b2_sweep_last" });
             Assert.Pass();
         }
 

@@ -16,8 +16,8 @@ namespace Heroes.Tests.PlayMode
     /// bead on the aim line, the guard chip inside Thorne's card), strike_travel (the fist on its bark arm coming down
     /// Thorne's column), strike_after (the hit landed on Thorne, the bracketed card: fist, crack star, ring and dust centred
     /// on x 540, the arm pulling back; the guard is taken off before the strike so the fist does not bend into the next
-    /// card, part 9 fix round 2), sweep_travel (the
-    /// club crossing the row on a bowed arm), mega_lock_hex (Hollow Crush locked and charged, ring cracks, motes, the
+    /// card, part 9 fix round 2), slash_travel and slash_after (the same two moments of the slash, on Mirel), sweep_first,
+    /// sweep_travel, sweep_mid and sweep_last (the fist on its short forearm reaching heroes 0, 1, 2 and 4 of the row), mega_lock_hex (Hollow Crush locked and charged, ring cracks, motes, the
     /// boss hexed and just hit: cracked glass and flash), mega_travel (the giant fist on a thick arm just before it lands).
     /// The attacks are played straight through BossStage.Attack so the shots are timed from its return value and do not
     /// depend on which hero the Colossus's damage history would pick.
@@ -84,13 +84,24 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Slash()
+        {
+            yield return FxCapture.Load(seed: 5, boss: 0);
+            yield return FxCapture.Frames(30);
+            yield return Plan("slash", 1, 1);
+            yield return FxCapture.Frames(40);
+            yield return Fire("slash", 1, false, false, new[] { ("slash_travel", -0.05f), ("slash_after", 0.14f) });
+            Assert.Pass();
+        }
+
+        [UnityTest]
         public IEnumerator Sweep()
         {
             yield return FxCapture.Load(seed: 5, boss: 0);
             yield return FxCapture.Frames(30);
             yield return Plan("sweep", 2, 1);
             yield return FxCapture.Frames(40);
-            yield return Fire("sweep", -1, true, false, new[] { ("sweep_travel", 0.03f) });
+            yield return Fire("sweep", -1, true, false, new[] { ("sweep_first", 0.02f), ("sweep_travel", 0.1f), ("sweep_mid", 0.18f), ("sweep_last", 0.32f) });
             Assert.Pass();
         }
 
