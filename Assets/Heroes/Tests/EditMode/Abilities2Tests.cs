@@ -638,6 +638,35 @@ namespace Heroes.Tests.EditMode
             Assert.IsNotNull(g.ban); Assert.AreEqual(g.team[4].C, g.ban.C); Assert.AreEqual(0, Count(g, g.team[4].C));
         }
 
+        // ---- bash (Orrin, Shield Bash): hits for 3x what is left of his own Bulwark shield, then renews it ----
+
+        [Test]
+        public void ShieldBashHitsWithWhatIsLeftOfItsOwnShieldThenRenewsIt()
+        {
+            // Orrin is a Free picks hero: the slot takes a (colour, pick) pair with the freepick switch
+            var team = TeamPick.Picks(Team); team[3] = TeamPick.Pair(3, 3);
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire,freepick"), Team = team, Contracts = new string[0], Mode = "moves" });
+            var h = g.team[3]; Assert.AreEqual("Orrin Stonevow", h.Name);
+            Pin(g, 3, "bash", pow: 80, rest: 3, hit: 6); g.boss.Timer = 99; string key = "sp" + h.Slot;
+            ShieldSrc Own() => h.ShSrc.FirstOrDefault(x => x.Key == key);
+
+            // the first cast: no shield yet, so the plain hit only, and an 80 shield after it
+            int from = Fire(g, 3);
+            var sp = First(g, from, "special"); Assert.AreEqual("bash", sp.Str("kind")); Assert.AreEqual(0, sp.Num("bash"));
+            Assert.AreEqual(JsMath.Round(h.Atk * 6), Hit(g, from, 3).Num("d"), 1e-9);
+            Assert.AreEqual(80, Own().Val); Assert.AreEqual(80, h.Shield, 1e-9);
+
+            // worn to 30, with a Bark Ward from slot 0 and the Ward boost on him as well: only his own 30 counts
+            Own().Val = 30; h.Shield = 30;
+            h.ShSrc.Add(new ShieldSrc { Key = "sp0", Val = 65 }); h.ShSrc.Add(new ShieldSrc { Key = "boost", Val = 60 }); h.Shield += 125;
+            from = Fire(g, 3);
+            sp = First(g, from, "special"); Assert.AreEqual(30, sp.Num("left")); Assert.AreEqual(90, sp.Num("bash"));
+            Assert.AreEqual(JsMath.Round(h.Atk * 6 + 3 * 30), Hit(g, from, 3).Num("d"), 1e-9);
+            Assert.AreEqual(80, Own().Val, "the shield is back up to 80"); Assert.AreEqual(80 + 125, h.Shield, 1e-9);
+        }
+
+        static GameEvent Hit(Game g, int from, int slot) => g.ev.Skip(from).First(e => e.T == "bosshit" && e.Int("slot") == slot && e.Bool("big"));
+
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>

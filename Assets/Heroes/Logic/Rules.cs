@@ -434,11 +434,23 @@ namespace Heroes.Logic
             var s = h.Sp; if (g.lab.bonds && BondedWith(g, h)) { s = s.Clone(); s.Hit = h.Sp.Hit * 1.1; s.Pow = IsAmtPow(s.Kind) ? h.Sp.Pow * 1.1 : h.Sp.Pow; }
             var info = E("special").Add("c", h.C).Add("slot", h.Slot).Add("kind", s.Kind); double hit = s.Hit; g.specials++;
             if (g.lab.wants) foreach (var x in Living(g)) if (x != h && x.Want == "ability") AddCharge(g, x, 1.5);
-            List<int> forged = null;
+            List<int> forged = null; double bash = 0;
             if (s.Kind == "healx") { int n = CountGems(g, h.C); info.Add("n", n); HealAll(g, x => x.Max * s.Pow * n, "heal"); }
             else if (s.Kind == "revive") { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
             else if (s.Kind == "shield") { foreach (var x in Living(g)) AddShield(x, "sp" + h.Slot, s.Pow); }
             else if (s.Kind == "selfshield") AddShield(h, "sp" + h.Slot, s.Pow);
+            else if (s.Kind == "bash")
+            {
+                // Shield Bash (Orrin, docs/abilities-new.md "Second batch, priced"): hits for Rest x what is left of his own
+                // Bulwark shield (only the source this ability puts on him, "sp" + slot; Bark Ward, the Ward boost and T
+                // shapes never count), then puts that shield back up to Pow. The hit reads what is left first and the shield
+                // is renewed after, so the first cast hits for its plain hit only and every later cast pays for the shield
+                // he kept. The extra is flat damage, not a multiple of attack: 3 x 80 = 240 at most at base numbers. Rank
+                // and Bonds grow Pow (IsAmtPow), so the ceiling grows with them; team-up and boss multipliers apply to it.
+                var own = h.ShSrc.Find(x => x.Key == "sp" + h.Slot); double left = own != null ? own.Val : 0;
+                bash = Math.Max(0, s.Rest) * left; info.Add("left", left).Add("bash", bash);
+                AddShield(h, "sp" + h.Slot, s.Pow);
+            }
             else if (s.Kind == "stun") g.boss.Timer += (int)s.Pow;
             else if (s.Kind == "burn") g.burns.Add(new Burn { Per = h.Atk * g.atkMul * s.Pow / 4, Left = 4, C = h.C, Slot = h.Slot });
             else if (s.Kind == "hex") g.hex = (int)s.Pow + 1;
@@ -599,7 +611,7 @@ namespace Heroes.Logic
             }
             // Lab 'boardonly': a board-changing ability skips its own hit. The 0 hit is still sent, so the view's cast lands.
             if (g.lab.boardonly && IsBoardKind(s.Kind)) hit = 0;
-            double bse = h.Atk * g.atkMul * hit; int stage = g.stage;
+            double bse = h.Atk * g.atkMul * hit + bash; int stage = g.stage;
             double d = HitBoss(g, bse * mul, h.C, true, h.Slot, true);
             if (tu != null && !g.over && g.stage == stage)
             {

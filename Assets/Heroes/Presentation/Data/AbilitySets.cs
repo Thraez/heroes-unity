@@ -46,6 +46,15 @@ namespace Heroes.Presentation
             new Entry("Wren Gloamweaver", 16, S("Eclipse", "shatter", 6, "Shatters every gem of the most common colour.")),
         };
 
+        /// <summary>
+        /// The second batch (docs/abilities-new.md "Second batch, priced" and "Two more ideas"): abilities built for the Lab's
+        /// ability switch only, never a code default. Their kinds count as old-set kinds, so the Lab can preview them.
+        /// </summary>
+        public static readonly Entry[] Batch2 =
+        {
+            new Entry("Orrin Stonevow", 16, S("Shield Bash", "bash", 6, "Hits for #hitx plus #rest times what is left of his own shield, then puts an #pow shield on himself again. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 80, rest: 3)),
+        };
+
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
         public sealed class Variant
         {
@@ -70,6 +79,7 @@ namespace Heroes.Presentation
             { "Brann Ashward", new[] { new Variant("revive", "Raises and heals, no shield", In(Old, "Brann Ashward")) } },
             { "Oska Deepfang", new[] { new Variant("nukex", "Hits for Tide gems on the board", In(Batch1, "Oska Deepfang")), new Variant("nukex-heal", "Hits for Tide gems on the board, and heals", In(Old, "Oska Deepfang")) } },
             { "Pyra Flint", new[] { new Variant("burn", "A burn that does not grow", In(Old, "Pyra Flint")) } },
+            { "Orrin Stonevow", new[] { new Variant("bash", "Hits with the shield he kept", In(Batch2, "Orrin Stonevow")) } },
         };
         static readonly Variant[] none = new Variant[0];
 
@@ -98,6 +108,7 @@ namespace Heroes.Presentation
             var seen = new HashSet<string>();
             foreach (var e in Old) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Batch1) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
+            foreach (var e in Batch2) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
         }
 
         /// <summary>A hero and an ability for an old-set kind, for the Lab preview. False when no old hero had the kind.</summary>
@@ -105,6 +116,7 @@ namespace Heroes.Presentation
         {
             foreach (var e in Batch1) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Old) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
+            foreach (var e in Batch2) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             hero = null; sp = null; return false;
         }
     }

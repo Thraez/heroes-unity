@@ -244,7 +244,7 @@ namespace Heroes.Logic
         // Elements: ElBeats[a] = the colour a beats. Sun and Dusk beat each other, so both ways are x1.5.
         public static readonly int[] ElBeats = { 2, 0, 1, 4, 3 };
         public static double ElMul(int hc, int bc) => ElBeats[hc] == bc ? 1.5 : ElBeats[bc] == hc ? 0.75 : 1;
-        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell" };
+        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell" };
         public static bool IsAmtPow(string kind) => AmtPow.Contains(kind);
         // The new abilities that change the board. With the Lab switch 'boardonly' they skip their own boss hit.
         public static bool IsBoardKind(string kind) => kind == "feed" || kind == "bloom" || kind == "shatter" || kind == "banish" || kind == "wash" || kind == "temper";
