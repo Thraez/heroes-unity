@@ -94,7 +94,7 @@ MonoBehaviour:
   wardHot: 0.9
   wardOutFrom: 1.2
   wardOutTo: 1.32
-  wardCardAlpha: 0.35
+  wardCardAlpha: 0.8
   wardCardSoft: 16
   wardPulse: 0.25
   wardPulseRise: 0.4
@@ -135,9 +135,15 @@ MonoBehaviour:
   rimColour: {r: 0.62, g: 0.86, b: 0.36, a: 0.6}
   rimScale: 1.06
   rimLife: 1.1
-  badgeSize: 64
+  badgeSize: 34
   badgeLife: 1.6
-  badgeFont: 28
+  badgeInset: 18
+  segmentGlowHeight: 26
+  segmentGlowAlpha: 0.8
+  wardBehindFigures: 1
+  shoveLift: 30
+  shoveTo: 580
+  shoveAspect: 0.14
   afterAt: 1.12
   afterLife: 0.8
   afterThick: 6

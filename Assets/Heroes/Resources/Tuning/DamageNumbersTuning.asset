@@ -119,6 +119,8 @@ MonoBehaviour:
   blockedGap: 4
   blockedOutline: 0.5
   smallEdge: 3
+  heroEdge: 4
+  playMargin: 24
   down:
     offset: {x: 0, y: 40}
     size: 64

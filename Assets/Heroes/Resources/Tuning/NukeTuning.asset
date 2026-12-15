@@ -147,6 +147,9 @@ MonoBehaviour:
   tongueLife: 0.42
   tongueIntensity: 1
   tongueRoot: 60
+  tongueFlameAspect: 0.42
+  tongueSway: 6
+  fireBurstScale: 1.25
   fireRoomUp: 320
   fireRoomDown: 270
   fireRoomSide: 520
@@ -208,3 +211,11 @@ MonoBehaviour:
   numberBackingOffset: {x: 0, y: 25}
   numberBackingLife: 0.6
   numberBackingFade: 0.15
+  captionOffset: {x: 0, y: -150}
+  captionSize: 46
+  captionColour: {r: 1, g: 0.86, b: 0.56, a: 1}
+  captionOutline: {r: 0.16, g: 0.04, b: 0.02, a: 1}
+  captionDelay: 0.12
+  captionLife: 1.1
+  captionBackingSize: {x: 460, y: 96}
+  captionBackingAlpha: 0.55

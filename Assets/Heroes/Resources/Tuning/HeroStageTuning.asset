@@ -160,6 +160,7 @@ MonoBehaviour:
   ringSize: {x: 300, y: 100}
   ringLift: 0
   bubbleLift: 40
+  planBubbleGrace: 0.35
   bubble: {x: 52, y: 28}
   bubbleWrap: {x: 196, y: 72}
   bubbleFontMin: 28

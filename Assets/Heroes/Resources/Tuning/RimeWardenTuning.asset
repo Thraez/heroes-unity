@@ -171,3 +171,11 @@ MonoBehaviour:
   cellCrystalHold: 0.3
   cellCrystalFade: 0.35
   cellCrystalAlpha: 0.85
+  frostMarkColour: {r: 0.75, g: 0.94, b: 1, a: 0.95}
+  frostMarkSize: 176
+  frostMarkWidth: 6
+  frostMarkEdge: 2
+  frostMarkEdgeColour: {r: 0.04, g: 0.1, b: 0.18, a: 0.7}
+  frostMarkGlow: 0.22
+  frostMarkPulse: {x: 1.4, y: 0.3}
+  frostMarkLinger: 0.6

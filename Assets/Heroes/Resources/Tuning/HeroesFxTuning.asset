@@ -28,7 +28,7 @@ MonoBehaviour:
   hitGlowWhite: 0.5
   hitGlowLife: 0.18
   hitGlowBright: 1.5
-  hitGlowLift: -130
+  hitGlowLift: 80
   borderGlowFull: 0.5
   shoveIn: 0.05
   shieldShove: 0.5
@@ -41,6 +41,12 @@ MonoBehaviour:
   crackDark: {r: 0.15, g: 0.1, b: 0.1, a: 1}
   crackTopInset: 60
   cardFlashWhole: 0
+  statusPlateSize: {x: 150, y: 34}
+  statusPlateOffset: {x: 0, y: 0}
+  statusPlateFont: 24
+  statusPlateColour: {r: 0.07, g: 0.05, b: 0.09, a: 0.92}
+  statusPlateEdge: 2
+  statusPlateOutline: {r: 0.06, g: 0.03, b: 0.06, a: 1}
   boardLineAt: {x: 540, y: 1120}
   boardLineColour: {r: 1, g: 0.92, b: 0.8, a: 1}
   boardLineSize: 46
@@ -48,6 +54,10 @@ MonoBehaviour:
   hitMarkBox: 0
   hitTintColour: {r: 1, g: 0.353, b: 0.29, a: 0.8}
   hitMarkLife: 0.12
+  hitFigureFlash: {r: 1, g: 0.6, b: 0.5, a: 0.22}
+  hitFigureFlashLife: 0.08
+  landGlowLift: 90
+  landGlow: {x: 260, y: 380, z: 2}
   hitMarkHold: 0.6
   hitFlashColour: {r: 1, g: 1, b: 1, a: 0.3}
   hitBorderColour: {r: 1, g: 0.3, b: 0.3, a: 0.9}
@@ -99,7 +109,7 @@ MonoBehaviour:
   readyRowGlow: {x: 260, y: 0.26, z: 1.6}
   readySparks: 12
   readySparkSpeed: {x: 160, y: 420}
-  readyFigureFlash: {x: 0.22, y: 0.22}
+  readyFigureFlash: {x: 0.3, y: 0.6}
   figurePulse: {x: 0.28, y: 0.4}
   figurePulseLook: {x: 0.24, y: 0.35, z: 1.1}
   chainShake: {x: 1, y: 2}
