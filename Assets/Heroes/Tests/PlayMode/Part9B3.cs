@@ -61,7 +61,7 @@ namespace Heroes.Tests.PlayMode
             // silence: padlock shut, loops tight, the white SILENCED word above the card, the hero's gem lifted clear of it and
             // of the damage number on the plum chain (0.83 s; the chain and padlock hold to about 0.9 s)
             yield return Attack("silence", 3, (50, "silence_seal"));
-            // drain: 40 px hero-coloured beads and gems halfway up the hero-coloured threads, the stage's gold bolts dimmed,
+            // drain: small gems of each hero halfway up its ribbon, the ribbons pulled taut, no gold bolts,
             // bars flashing, -40% on every charge bar (0.45 s)
             yield return Attack("drain", -1, (27, "drain_siphon"));
             // mega: the painted plate on the card after the impact frames, padlock popping, coins, no white ring or white
