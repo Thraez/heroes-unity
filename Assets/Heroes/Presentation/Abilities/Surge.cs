@@ -10,8 +10,9 @@ namespace Heroes.Presentation.Abilities
     /// Wind-up and cast hit: nukex's, played by a <see cref="Nukex"/> storyboard inside this one (the fang swirl, the
     /// Tide gems throwing teeth into the wave left of the boss, the wave tearing across it), sized by the gems the trigger
     /// match already counted. The cast note says how far the wave has built.
-    /// Building (each <c>ramp grow</c>, from <see cref="Ramps"/>): a sea glow and a ring pulse where the wave forms, left of
-    /// the boss, bigger with every gem counted, and a few drops thrown up.
+    /// Building (each <c>ramp grow</c>, from <see cref="Ramps"/>): a sea glow and a painted crown of water (tide-splash)
+    /// where the wave forms, left of the boss, bigger with every gem counted, and a few painted drops thrown up. The Tide
+    /// gems matched on the board wear the same water while the wave builds (BoardLook.Dress).
     /// Payoff (<c>ramp end</c> with gems counted): nukex's wave forms again at full size for the count and tears across the
     /// boss; the big hit's number waits until the wave reaches the boss centre (HeroesFx.BossHit asks
     /// <see cref="TakeWave"/>), with the impact frame, shake and number backing there. A recast lands the old wave at the
@@ -66,11 +67,23 @@ namespace Heroes.Presentation.Abilities
                 it.rt.sizeDelta = Vector2.one * size * (0.7f + 0.3f * Ease.OutCubic(p));
                 it.img.color = Fx.Hdr(sea, peak * Ease.Bump(p, 0.2f));
             }, 0, true);
-            Fx.Ring(FxLayer.Impact, at, Fx.Hdr(deep, 1), k.ringFrom * 0.5f, size * 0.5f, life * 0.8f, k.ringBright, true);
+            // the ring: a painted crown of water opening where the wave forms (tide-splash), or the soft painted ring
+            var crown = FxArt.Pick("tide-splash", 0);
+            if (crown != null)
+            {
+                float cs = size * k.crownScale, ca = k.crownAlpha;
+                S.Sprite(FxLayer.Impact, crown, at, Vector2.one * cs * 0.5f, new Color(1, 1, 1, 0), FxMat.Alpha(1f), life, (it, p) =>
+                {
+                    it.rt.sizeDelta = Vector2.one * cs * (0.5f + 0.5f * Ease.OutCubic(p));
+                    it.img.color = new Color(1, 1, 1, ca * Ease.Bump(p, 0.2f));
+                }, 0, true);
+            }
+            else Fx.ArtRing(FxLayer.Impact, at, Fx.Hdr(deep, 1), k.ringFrom * 0.5f, Mathf.Min(240, size * 0.5f), life * 0.8f, k.ringBright, false, 0, k.ringBright);
             int drops = Mathf.Max(0, k.pulseDrops + n / 2);
             if (drops > 0)
             {
-                var b = new FxBurst { count = Scaled(drops), lifeMin = 0.35f, lifeMax = 0.55f, speedMin = 220, speedMax = 480, sizeMin = 12, sizeMax = 22, angle = 90, arc = 70, gravity = 1500, shape = FxShape.Dot, additive = false, intensity = 1f, shrink = false }.Cols(u.shallow, u.foam);
+                var b = new FxBurst { count = Scaled(drops), lifeMin = 0.35f, lifeMax = 0.55f, speedMin = 220, speedMax = 480, sizeMin = 12, sizeMax = 22, angle = 90, arc = 70, gravity = 1500, shape = FxShape.Glow, additive = false, intensity = 1f, shrink = false }.Cols(u.shallow, u.foam);
+                b.Art("tide-drop", 1f, 2.4f);
                 Fx.Emit(FxLayer.Impact, at, b);
             }
         }
@@ -143,7 +156,8 @@ namespace Heroes.Presentation.Abilities
         {
             var at = FormAt(u, k);
             Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.sea, k.lostGlowAlpha), k.lostGlowSize, 0.4f, 0.9f);
-            var b = new FxBurst { count = Scaled(k.lostDrops), lifeMin = 0.4f, lifeMax = 0.7f, speedMin = 40, speedMax = 160, sizeMin = 10, sizeMax = 18, radius = 60, angle = -90, arc = 60, gravity = 1400, shape = FxShape.Dot, additive = false, intensity = 1f, shrink = false }.Cols(u.sea, u.shallow);
+            var b = new FxBurst { count = Scaled(k.lostDrops), lifeMin = 0.4f, lifeMax = 0.7f, speedMin = 40, speedMax = 160, sizeMin = 10, sizeMax = 18, radius = 60, angle = -90, arc = 60, gravity = 1400, shape = FxShape.Glow, additive = false, intensity = 1f, shrink = false }.Cols(u.sea, u.shallow);
+            b.Art("tide-drop", 1f, 2.4f);
             Fx.Emit(FxLayer.Impact, at, b);
         }
 

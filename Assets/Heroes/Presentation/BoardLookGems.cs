@@ -185,7 +185,7 @@ namespace Heroes.Presentation
                     col = Color.Lerp(col, Color.white, tk.streakStrength * hl * hl * (2 - hl));
                     float hd = Mathf.Clamp01(1 - (q - tk.dotAt).magnitude / tk.dotSize);
                     col = Color.Lerp(col, Color.white, tk.dotStrength * hd * hd);
-                    if (sg == 1) col = BlastCore(col, q, tk);
+                    if (sg == 1) col = BlastCore(col, q, tk, glow);
                     if (pip >= 0) col = Pip(col, q, pip, L, tk);
                     if (c == -1) col = Glint(col, q - tk.sparkleAt, tk.sparkleSize, tk);
                     // outside the body: the dark outline stroke
@@ -203,12 +203,18 @@ namespace Heroes.Presentation
         static Color Ramp(Color dark, Color core, Color glow, float x) =>
             x < 0.5f ? Color.Lerp(Color.Lerp(dark, core, 0.45f), core, x * 2) : Color.Lerp(core, glow, (x - 0.5f) * 1.6f);
 
-        /// <summary>The blast mark: a dark fuse ring holding a white-hot core with a white plus through the cell.</summary>
-        static Color BlastCore(Color col, Vector2 q, BoardLookGemsTuning tk)
+        /// <summary>
+        /// The blast mark: a fuse ring holding a white-hot core with a plus of light through the cell. With plusSoft above
+        /// 0 it is painted soft: tapered rays in the gem's pale colour with feathered edges, a fainter fuse ring and dark
+        /// edge, and a warm halo round the core, so it reads as light inside the gem and not as a reticle drawn on it.
+        /// </summary>
+        static Color BlastCore(Color col, Vector2 q, BoardLookGemsTuning tk, Color glow)
         {
-            float r = q.magnitude;
-            float ring = 1 - Mathf.Clamp01((Mathf.Abs(r - tk.blastRingAt) - tk.blastRingHalf) / tk.blastRingSoft);
-            col = Color.Lerp(col, tk.blastFuse, tk.blastRingStrength * ring);
+            float r = q.magnitude, soft = Mathf.Clamp01(tk.plusSoft);
+            float ring = 1 - Mathf.Clamp01((Mathf.Abs(r - tk.blastRingAt) - tk.blastRingHalf) / (tk.blastRingSoft + 0.03f * soft));
+            col = Color.Lerp(col, tk.blastFuse, tk.blastRingStrength * (1 - 0.6f * soft) * ring);
+            // the halo: the core's warmth spills a little way past the ring
+            if (soft > 0 && r >= tk.blastCoreRadius) col = Color.Lerp(col, tk.blastFireOuter, 0.55f * soft * Mathf.Clamp01(1 - (r - tk.blastCoreRadius) / 0.16f));
             if (r < tk.blastCoreRadius)
             {
                 float k = 1 - r / tk.blastCoreRadius;
@@ -218,8 +224,11 @@ namespace Heroes.Presentation
             // a white plus, the shape of the row and column the blast clears (HTML 2241-2243)
             // a dark edge first so the white arms read on the yellow and orange gems
             float d = Mathf.Min(Mathf.Abs(q.x), Mathf.Abs(q.y)), len = r > tk.plusStart ? Mathf.Clamp01((tk.plusEnd - r) / tk.plusFade) : 0;
-            col = Color.Lerp(col, tk.blastFuse, tk.plusEdgeStrength * Mathf.Clamp01((tk.plusEdge - d) / tk.plusEdgeSoft) * len);
-            return Color.Lerp(col, Color.white, Mathf.Clamp01((tk.plusWhite - d) / tk.plusWhiteSoft) * len);
+            // soft: the arms taper to a point along their length, their edges feather, and they take the gem's pale colour
+            float along = Mathf.Clamp01((r - tk.plusStart) / Mathf.Max(0.01f, tk.plusEnd - tk.plusStart)), taper = 1 - 0.65f * soft * along;
+            col = Color.Lerp(col, tk.blastFuse, tk.plusEdgeStrength * (1 - 0.7f * soft) * Mathf.Clamp01((tk.plusEdge * taper - d) / (tk.plusEdgeSoft + 0.03f * soft)) * len);
+            var ray = Color.Lerp(Color.white, Color.Lerp(glow, Color.white, 0.55f), soft);
+            return Color.Lerp(col, ray, (1 - 0.15f * soft) * Mathf.Clamp01((tk.plusWhite * (1 + 0.5f * soft) * taper - d) / (tk.plusWhiteSoft + 0.035f * soft)) * len);
         }
 
         /// <summary>The prism's colour pip: a lit disc of colour c in a dark ring, big enough to read at cell size.</summary>

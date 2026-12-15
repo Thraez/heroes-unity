@@ -53,6 +53,8 @@ namespace Heroes.Presentation
         public float blastFireBase = 0.75f;
         [Tooltip("Plus arms start past this radius and fade out by the second.")] public float plusStart = 0.33f, plusEnd = 0.78f, plusFade = 0.2f;
         public float plusEdge = 0.075f, plusEdgeSoft = 0.015f, plusEdgeStrength = 0.75f, plusWhite = 0.045f, plusWhiteSoft = 0.015f;
+        [Tooltip("How soft the blast mark is. 0 is the hard look from before 15 Dec: a white crosshair with dark edges in a dark ring, which read as a target reticle laid on the gem. Toward 1 the arms turn into tapered rays of light in the gem's own pale colour with feathered edges, the dark edge and the fuse ring fade back, and the core gets a warm halo. The plus stays: it shows the row and column the blast clears.")]
+        [Range(0, 1)] public float plusSoft = 0.65f;
 
         [Header("Prism pip")]
         public Color pipRing = new Color(0.08f, 0.06f, 0.12f);

@@ -115,14 +115,14 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// What a match of colour <paramref name="c"/> wears while it feeds a live ramp ability: 1 water, when Mirel's
-        /// Undertow (swell) is counting that colour, 2 ember, when a stoked burn of that colour (Pyra's Stoke) is on the
+        /// Undertow (swell) or Oska's Riptide (surge) is counting that colour, 2 ember, when a stoked burn of that colour (Pyra's Stoke) is on the
         /// boss, else 0. Read from the rules' state at the match, so it ends with the ramp or the burn. The dress swaps the drawn rings of the plain match for painted pieces (FxArt), with the soft painted ring
         /// as the fallback when a file is missing; nothing in it is a white line.
         /// </summary>
         internal static int Dress(Game g, int c)
         {
             if (g == null || c < 0 || c > 4) return 0;
-            if (g.ramps != null) foreach (var r in g.ramps) if (r != null && r.C == c && r.Kind == "swell") return 1;
+            if (g.ramps != null) foreach (var r in g.ramps) if (r != null && r.C == c && (r.Kind == "swell" || r.Kind == "surge")) return 1;
             if (g.burns != null) foreach (var u in g.burns) if (u != null && u.C == c && u.Cap > 0 && u.Left > 0) return 2;
             return 0;
         }
