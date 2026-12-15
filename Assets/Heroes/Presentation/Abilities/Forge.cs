@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// forge (Garro Sunhammer, Sunforge), heavier and slower than frenzy. There is one hammer: the one on his shoulder.
-    /// Wind-up: sunlight gathers on its head (GarroBand). At the cut (0.62) it is thrown, turns over once in the air and
+    /// forge (Garro Sunhammer, Sunforge), heavier and slower than frenzy. There is one real hammer, the one on his shoulder;
+    /// what flies is its light.
+    /// Wind-up: sunlight gathers on its head (GarroBand). At the cut (0.62) a golden copy of it is thrown, turns over in the air and
     /// comes down on the middle of the board's top edge at the hit, while a spark off it goes for the boss.
     /// Impact (0.9): one painted mark on the boss; on the board a painted flare and a fan of sunlight behind the heroes
     /// (ForgeSig.Strike), sparks spraying sideways and up, and from then on the board frame is a bar of
@@ -40,8 +41,8 @@ namespace Heroes.Presentation.Abilities
             if (s.t >= 0.12f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.goldFill, s.Win(0.12f, 0.45f));
             if (!s.impacted && s.At(0.62f, "release"))
             {
-                // he lets go of the hammer he holds: lobbed high over the row, it turns over and comes down head first on the board's edge, and a spark off it goes for the boss
-                BandShot.Throw(s, k.garro, s.Launch, Anvil(u), 0.62f, 0.9f);
+                // the hammer's light leaves the one he holds: lobbed over the row, it turns over and comes down head first on the board's edge, and a spark off it goes for the boss
+                ForgeSig.Throw(s, Anvil(u), u);
                 BandShot.Throw(s, k.garroSpark, s.Launch, s.Boss, 0.62f, 0.9f, false);
                 s.S.Shake(1, Vector2.up);
             }

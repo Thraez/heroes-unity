@@ -51,7 +51,7 @@ namespace Heroes.Presentation
         public Shot moss = new Shot { art = "grove-bloom", cell = 1, width = 96, spin = 200, bow = 100, wake = 70, mark = "fx-contact-wedge", markTint = C(0.6f, 1f, 0.4f), markWidth = 320 };
         [Header("Sun")]
         public Shot dawn = new Shot { art = "sun-flare", width = 150, spin = 160, bow = 0, wake = 120, mark = "fx-contact-wedge", markTint = C(1f, 0.82f, 0.35f), markWidth = 380 };
-        public Shot garro = new Shot { art = "prop-hammer", width = 270, spin = 643, bow = 0, lift = 660, wake = 130, mark = "" };
+        public Shot garro = new Shot { art = "prop-hammer", width = 270, spin = 643, bow = 0, lift = 380, wake = 130, mark = "" };
         [Tooltip("Garro: the spark that goes to the boss while the hammer flies to the board.")]
         public Shot garroSpark = new Shot { art = "sun-glint", cell = 3, width = 120, spin = 300, bow = 60, wake = 100, mark = "fx-contact-wedge", markTint = C(1f, 0.72f, 0.28f), markWidth = 360 };
         public Shot orrin = new Shot { art = "sun-glint", cell = 1, width = 120, spin = 240, bow = 80, wake = 130, mark = "fx-contact-arc", markTint = C(1f, 0.78f, 0.35f), markWidth = 250 };
