@@ -138,6 +138,10 @@ namespace Heroes.Presentation
         [Tooltip("Scale of the rim copy behind the figure (1.06 shows an edge).")] public float lockRimScale = 1.07f;
         [Tooltip("Red glow under the locked target's strip: size, canvas px (centred on the strip).")] public Vector2 lockStripGlow = new Vector2(260, 220);
         [Tooltip("Peak alpha of the strip glow.")] [Range(0, 1)] public float lockStripAlpha = 0.55f;
+        [Tooltip("When the locked target changes (the Colossus strikes whoever hurt it most, so a big hit can move its aim), a red line runs from the old hero's head to the new one's: seconds it lives.")] public float jumpLife = 0.5f;
+        [Tooltip("Seconds that line takes to reach the new hero.")] public float jumpDraw = 0.15f;
+        [Tooltip("Thickness of that line, canvas px.")] public float jumpThick = 10f;
+        [Tooltip("Size of the glow that pops on the new target when the line reaches it, canvas px.")] public float jumpPop = 260f;
         [Tooltip("Band (bottom, top) where the aim line is not drawn, canvas px above the target's body top (FightLayout.BodyTop), so it never runs through the Strike bubble over its head.")] public Vector2 aimSkipBand = new Vector2(20, 115);
     }
 }
