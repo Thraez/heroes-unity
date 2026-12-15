@@ -104,6 +104,17 @@ namespace Heroes.Presentation
                 .Replace("#drainall%", Percent(d.DrainAll)).Replace("#drain%", Percent(d.Drain));
         }
 
+        /// <summary>The colour that hits this boss for x1.5 ("Ember"). Only true with Elements on.</summary>
+        public static string Weak(BossDef d) => ColoursAt(d, 1.5);
+        /// <summary>The colour this boss shrugs off, x0.75, or empty: the Sun boss has none. Only true with Elements on.</summary>
+        public static string Resists(BossDef d) => ColoursAt(d, 0.75);
+
+        static string ColoursAt(BossDef d, double mul)
+        {
+            var l = new List<string>(); for (int c = 0; c < Data.Cols.Length; c++) if (Data.ElMul(c, d.El) == mul) l.Add(Data.Cols[c].Name);
+            return string.Join(" and ", l);
+        }
+
         /// <summary>The name of a boss board piece: "Spike", "Shell", "Eye", "Lock".</summary>
         public static string PieceName(string kind, BossDef d) => HeroesGame.PieceTrait(kind, d).Key;
 

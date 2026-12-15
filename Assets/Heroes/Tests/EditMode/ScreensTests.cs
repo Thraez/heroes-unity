@@ -124,11 +124,11 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void StrongWeakLineMatchesTheHtml()
+        public void WeakAndResistedColoursFollowTheRules()
         {
             // The Colossus is Grove: Ember beats Grove (x1.5), and Grove beats Tide, so Tide hits it x0.75.
-            string t = BossSelectScreen.StrongWeak(Data.Bosses[0]);
-            Assert.AreEqual("Strong: Ember hit x1.5. Weak: Tide hit x0.75.", t);
+            Assert.AreEqual("Ember", MenuText.Weak(Data.Bosses[0])); Assert.AreEqual("Tide", MenuText.Resists(Data.Bosses[0]));
+            Assert.AreEqual("Dusk", MenuText.Weak(Data.Bosses[2])); Assert.AreEqual("", MenuText.Resists(Data.Bosses[2]), "Sun and Dusk beat each other");
         }
     }
 }

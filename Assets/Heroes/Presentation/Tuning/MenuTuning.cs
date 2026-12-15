@@ -148,5 +148,21 @@ namespace Heroes.Presentation
         [Tooltip("Laid over a greyed portrait (a fallen hero).")] public Color portraitGrey = H(0x3a3d48, 0.62f);
         public Color barBack = new Color(0, 0, 0, 0.5f);
         public float barHeight = 28;
+
+        [Header("Boss select")]
+        public float bossCardHeight = 376;
+        public float runCardHeight = 300;
+        public float bossCardGap = 22;
+        [Tooltip("Share of the card's width the boss painting takes.")] [Range(0.2f, 1f)] public float bossCardPicture = 0.6f;
+        [Tooltip("Which height of each boss painting stays in view, 0 the top, 1 the bottom. In the order of the bosses.")] public float[] bossCardFocus = { 0.28f, 0.3f, 0.2f, 0.28f };
+        [Tooltip("Space from the left and top of a boss card to its text.")] public float bossCardPad = 36;
+        public float bossCardPadTop = 26;
+        [Tooltip("Width of the text on a boss card, kept off the bright part of the painting.")] public float bossCardTextWidth = 560;
+        public float runCardTextWidth = 430;
+        public float bossCardNameFont = 46;
+        [Tooltip("Size of each boss picture on the run card.")] public float runBust = 150;
+        [Tooltip("Space right of the run card's pictures and best line, where the arrow sits.")] public float runSide = 136;
+        public float cardArrow = 96;
+        public Color cardArrowFill = H(0x0a0d18, 0.8f);
     }
 }

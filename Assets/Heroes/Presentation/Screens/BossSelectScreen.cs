@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Text;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Heroes.Logic;
@@ -8,77 +5,105 @@ using Heroes.Logic;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// "Pick a boss": one button per boss (name in its colour, an element tag when Elements is on, its line, its two trait lines and
-    /// a strong and weak line when Elements is on) and "All three in a row". Choosing one opens the team screen.
+    /// "Choose your boss": one painted card per boss (element, name, what makes it hard, your best) and a card for the run of
+    /// three. The card is the button; a tap opens the team screen. The last chosen one has the gold rim.
     /// </summary>
     public sealed class BossSelectScreen : MenuScreen
     {
-        RectTransform list; ScrollRect scroll;
+        RectTransform list;
         public BossSelectScreen(HeroesApp app) : base(app) { }
+
+        static MenuTuning K => Tuning<MenuTuning>.I;
 
         public override void Build(RectTransform frame)
         {
-            MakeModal(frame, "BossSelect", "Pick a boss", true);
-            Muted(Card, "Fight one boss, or all three in a row. Open the Lab below to switch on elements and set hero level and rank.");
-            list = ScrollArea(out scroll);
-            var row = UiKit.HBox(Card, "SettingsRow", 12);
-            // Same pin as TeamPickScreen: a force-expand row reports flexible height and took half the modal from the list.
-            UiKit.Le(row.gameObject, minH: T.buttonHeight, prefH: T.buttonHeight, flexH: 0);
-            var sb = UiKit.Button(row, "Settings", T, false, () => app.OpenSettings());
-            var lb = UiKit.Button(row, "Lab and advanced", T, false, () => app.OpenLab());
-            UiKit.Le(sb.rt.gameObject, flexW: 1); UiKit.Le(lb.rt.gameObject, flexW: 1);
+            var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
+            MakePage(frame, "BossSelect", "Choose your boss", "Fight one boss, or all three in a row.", art != null ? art.bg : null);
+            list = ScrollList(out _, K.bossCardGap);
+            int glow = Mathf.RoundToInt(K.glowSize); list.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, glow, glow);   // room for the light round the chosen card
+            var row = UiParts.RowBox(Card, "SettingsRow");
+            UiParts.Button(row, "Settings", UiStyle.Secondary, () => app.OpenSettings(), UiIcon.Gear);
+            UiParts.Button(row, "Lab and advanced", UiStyle.Secondary, () => app.OpenLab(), UiIcon.Flask);
             Rebuild();
         }
 
-        /// <summary>"Strong: Tide and Sun hit x1.5. Weak: Ember hit x0.75." as the HTML writes it.</summary>
-        public static string StrongWeak(BossDef d)
-        {
-            string Names(double f) { var l = new List<string>(); for (int c = 0; c < Data.Cols.Length; c++) if (Data.ElMul(c, d.El) == f) l.Add(Data.Cols[c].Name); return string.Join(" and ", l); }
-            string weak = Names(0.75);
-            return "Strong: " + Names(1.5) + " hit x1.5" + (weak.Length > 0 ? ". Weak: " + weak + " hit x0.75." : ".");
-        }
-
-        const float BustSize = 150;
-        /// <summary>The boss bust at the right of a row, with room kept for it so the text never runs under it. No bust, no change.</summary>
-        void AddBust(UiButton b, HeroArtLibrary.Entry art)
-        {
-            if (art == null || art.bust == null) return;
-            var im = UiKit.Img(b.rt, "Bust", Color.white); im.sprite = art.bust; im.preserveAspect = true; im.type = Image.Type.Simple;
-            UiKit.Le(im.gameObject).ignoreLayout = true;
-            var r = im.rectTransform; r.anchorMin = new Vector2(1, 0.5f); r.anchorMax = new Vector2(1, 0.5f); r.pivot = new Vector2(1, 0.5f);
-            r.sizeDelta = new Vector2(BustSize, BustSize); r.anchoredPosition = new Vector2(-(T.borderWidth + 16), 0);
-            var v = b.rt.GetComponent<VerticalLayoutGroup>();
-            if (v != null) v.padding = new RectOffset(v.padding.left, v.padding.right + (int)BustSize + 16, v.padding.top, v.padding.bottom);
-        }
+        protected override void OnShow() { LayoutRebuilder.ForceRebuildLayoutImmediate(Card); }
 
         public void Rebuild()
         {
             if (list == null) return;
             float y = list.anchoredPosition.y;
             UiKit.Clear(list);
-            bool el = Store.GetBool("elements");
-            // The chosen boss (the first one before any choice) lends its splash to the panel.
-            int featured = int.TryParse(Store.GetString(HeroesSettings.Boss), out var fi) && fi >= 0 && fi < Data.Bosses.Length ? fi : 0;
-            var fart = HeroArtLibrary.BossArt(Data.Bosses[featured].Name);
-            SetBackdrop(fart != null ? fart.splash : null, 0.75f);
-            for (int i = 0; i < Data.Bosses.Length; i++)
-            {
-                int idx = i; var d = Data.Bosses[i];
-                var sb = new StringBuilder();
-                sb.Append("<b>").Append(UiKit.Tint(d.Name, T.BossName(i))).Append("</b>");
-                if (el) sb.Append("   <size=75%><b>").Append(UiKit.Tint(Data.Cols[d.El].Name.ToUpperInvariant(), T.Element(d.El))).Append("</b></size>");
-                sb.Append("\n<size=").Append(T.fontHelp).Append(">").Append(UiKit.Tint(d.Line, T.textMuted));
-                foreach (var tr in d.Traits) sb.Append('\n').Append(UiKit.Tint(tr, T.textMuted));
-                if (el) sb.Append('\n').Append(UiKit.Tint(StrongWeak(d), T.textMuted));
-                sb.Append("</size>");
-                var b = UiKit.Button(list, sb.ToString(), T, false, () => app.ChooseBoss(idx.ToString()), T.rowHeight, T.fontBody, TextAlignmentOptions.TopLeft);
-                if (el) b.edge.color = T.Element(d.El);
-                AddBust(b, HeroArtLibrary.BossArt(d.Name));
-            }
-            var run = UiKit.Button(list, "<b>All three in a row</b>\n<size=" + T.fontHelp + ">" + UiKit.Tint("The full run: the Colossus, the Warden and the Tyrant, one after another.", T.textMuted) + "</size>",
-                T, false, () => app.ChooseBoss("run"), T.rowHeight, T.fontBody, TextAlignmentOptions.TopLeft);
+            string chosen = Store.GetString(HeroesSettings.Boss);
+            bool elements = Store.GetBool("elements");
+            for (int i = 0; i < Data.Bosses.Length; i++) BossCard(i, chosen == i.ToString(), elements);
+            RunCard(chosen == "run");
             LayoutRebuilder.ForceRebuildLayoutImmediate(list);
             list.anchoredPosition = new Vector2(0, y);
+        }
+
+        void BossCard(int i, bool chosen, bool elements)
+        {
+            var k = K; var d = Data.Bosses[i]; var art = HeroArtLibrary.BossArt(d.Name);
+            var card = UiParts.Card(list, "Boss" + i, k.bossCardHeight, () => app.ChooseBoss(i.ToString()));
+            var picture = art == null ? null : art.splash != null ? art.splash : art.bg;
+            UiParts.CardPicture(card, picture, k.bossCardPicture, i < k.bossCardFocus.Length ? k.bossCardFocus[i] : 0.28f);
+            card.SetEdge(UiParts.Element(d.El)); card.SetSelected(chosen, k.gold);
+            var body = Body(card, k.bossCardTextWidth);
+            UiParts.ElementPill(UiParts.RowBox(body, "Pills"), d.El, Data.Cols[d.El].Name + " boss", elements ? "weak to " + MenuText.Weak(d) : null);
+            Words(body, d.Name, MenuText.BossHard(d));
+            BestLine(card, Store.BestForBoss(i), false); Arrow(card);
+        }
+
+        void RunCard(bool chosen)
+        {
+            var k = K; var card = UiParts.Card(list, "BossRun", k.runCardHeight, () => app.ChooseBoss("run"));
+            card.SetEdge(k.gold); card.SetSelected(chosen, k.gold);
+            var busts = UiKit.Rect(card.content, "Busts"); UiParts.Place(busts, Vector2.one, new Vector2(-k.runSide, -24));
+            float z = k.runBust, step = z * 0.8f; busts.sizeDelta = new Vector2(step * (Data.Run - 1) + z, z);
+            for (int i = 0; i < Data.Run; i++)
+            {
+                var art = HeroArtLibrary.BossArt(Data.Bosses[i].Name); if (art == null || art.bust == null) continue;
+                var im = UiKit.Img(busts, "Bust" + i, Color.white); im.sprite = art.bust; im.preserveAspect = true;
+                var r = im.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 0.5f); r.anchoredPosition = new Vector2(i * step, 0); r.sizeDelta = new Vector2(z, z);
+            }
+            var body = Body(card, k.runCardTextWidth);
+            UiParts.Pill(UiParts.RowBox(body, "Pills"), "Boss run");
+            Words(body, "All three in a row", "The Colossus, then the Warden, then the Tyrant, with one team.");
+            BestLine(card, Store.BestForRun(), true); Arrow(card);
+        }
+
+        // The text column: as high as the card, so nothing in it is squeezed.
+        static RectTransform Body(UiCard card, float width)
+        {
+            var k = K; var b = UiKit.VBox(card.content, "Body", 12);
+            b.anchorMin = Vector2.zero; b.anchorMax = new Vector2(0, 1); b.pivot = new Vector2(0, 1);
+            b.offsetMin = new Vector2(k.bossCardPad, 0); b.offsetMax = new Vector2(k.bossCardPad + width, -k.bossCardPadTop); return b;
+        }
+
+        static void Words(RectTransform body, string name, string line)
+        {
+            UiParts.Text(body, name, K.bossCardNameFont, K.white, true, oneLine: true);
+            UiParts.Text(body, line, K.bodyFont, K.ink);
+        }
+
+        static void BestLine(UiCard card, BossBest best, bool right)
+        {
+            var k = K; var row = UiParts.RowBox(card.content, "Best", 14, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            UiParts.Place(row, right ? new Vector2(1, 0) : Vector2.zero, new Vector2(right ? -k.runSide : k.bossCardPad, 20)); row.sizeDelta = new Vector2(620, k.miniStar + 4);
+            if (best == null) { UiParts.Text(row, "Not beaten yet", k.bodyFont, k.ink3, oneLine: true); return; }
+            UiParts.Stars(row, best.Stars);
+            UiParts.Text(row, "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars"), k.bodyFont, k.gold, true, oneLine: true);
+            UiParts.Text(row, "in " + MenuText.Count(best.Moves) + (best.Moves == 1 ? " move" : " moves"), k.smallFont, k.ink2, oneLine: true);
+        }
+
+        // The round arrow says the card opens something. It is only a picture: the whole card is the button.
+        static void Arrow(UiCard card)
+        {
+            var k = K; float z = k.cardArrow; var disc = UiKit.Img(card.content, "Arrow", k.cardArrowFill, UiKit.Rounded(z * 0.5f));
+            UiParts.Place(disc.rectTransform, new Vector2(1, 0), new Vector2(-20, 20)); disc.rectTransform.sizeDelta = new Vector2(z, z);
+            UiKit.Stretch(UiKit.Img(disc.transform, "Rim", k.rim, UiParts.Ring(z * 0.5f, 2)).rectTransform);
+            var icon = UiParts.Icon(disc.transform, UiIcon.Chevron, z * 0.5f).rectTransform; icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0.5f, 0.5f); icon.anchoredPosition = Vector2.zero;
         }
     }
 }
