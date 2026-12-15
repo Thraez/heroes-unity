@@ -48,6 +48,8 @@ namespace Heroes.Presentation
         public GameObject PieceWaiting(int slot) => slot >= 0 && slot < 5 && pieceWait[slot] != null && pieceWait[slot].root.gameObject.activeInHierarchy ? pieceWait[slot].root.gameObject : null;
         /// <summary>Links drawn this frame between pieces side by side.</summary>
         public int PieceLinksShown => piecesLinked;
+        /// <summary>Link i of this frame (pairs in cell order, right neighbour before the one below), or null.</summary>
+        public RectTransform PieceLink(int i) => i >= 0 && i < piecesLinked && i < pieceLinks.Count ? pieceLinks[i].rectTransform : null;
         /// <summary>Cells showing a passive aura this frame.</summary>
         public int PieceAurasShown { get { int n = 0; foreach (var a in pieceAura) if (a != null && a.gameObject.activeSelf) n++; return n; } }
 
@@ -68,7 +70,8 @@ namespace Heroes.Presentation
         void PieceBuildBoard()
         {
             var clip = cells[0] != null ? cells[0].border.transform.parent : null; if (clip == null) return;
-            pieceLinkRoot = HNode(clip, "PieceLinks", 0, 0, 1000, 1000);
+            // size 0 at the clip's corner: the links anchor to this root's centre, so their positions are clip px
+            pieceLinkRoot = HNode(clip, "PieceLinks", 0, 0, 0, 0);
         }
 
         /// <summary>A round face: a dark backing, the bust in a round mask, a ring rim in the element colour over the mask edge.</summary>
@@ -253,7 +256,8 @@ namespace Heroes.Presentation
             if (pieceWaitRoot == null && live && bannerBg != null)
             {
                 // built late so it sits over the ledge and the strips, just under the message line and the panels
-                pieceWaitRoot = HNode(play, "PieceWaiting", 0, 0, W, H);
+                // size 0 at the play corner, so the faces' positions are play px
+                pieceWaitRoot = HNode(play, "PieceWaiting", 0, 0, 0, 0);
                 pieceWaitRoot.SetSiblingIndex(bannerBg.transform.GetSiblingIndex());
                 float rim = Mathf.Max(3f, k.rim * k.waitSize / Mathf.Max(1f, k.face));
                 for (int s = 0; s < 5; s++) { pieceWait[s] = BuildMedallion(pieceWaitRoot, "Waiting" + s, k.waitSize - 2 * rim, rim, false); pieceWait[s].root.gameObject.SetActive(false); }

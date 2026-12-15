@@ -66,6 +66,7 @@ namespace Heroes.Tests.PlayMode
         }
 
         static bool Op(GameEvent e, string op) => e.T == "hpiece" && e.Str("op") == op;
+        static Vector3 Mid(RectTransform r) => r.TransformPoint(r.rect.center);
 
         static void FacesOnBoard(HeroesGame hg, Game g, string what)
         {
@@ -83,7 +84,14 @@ namespace Heroes.Tests.PlayMode
             int on = 0; for (int s = 0; s < 5; s++) if (hg.PieceFace(s) != null) on++;
             Assert.AreEqual(5, on, "five medallions at the start");
             FacesOnBoard(hg, g, "rest");
-            Assert.Greater(hg.PieceLinksShown, 0, "the start row is side by side, so links should show");
+            Assert.AreEqual(4, hg.PieceLinksShown, "the start row is side by side: four links");
+            // the first link sits between the gems of cells 0 and 1, and the medallion on its gem
+            var link = hg.PieceLink(0); Assert.IsNotNull(link);
+            Vector3 c0 = Mid(hg.CellRect(0)), c1 = Mid(hg.CellRect(1)), lm = Mid(link);
+            Assert.AreEqual((c0.x + c1.x) * 0.5f, lm.x, 3f, "link 0 is not between cells 0 and 1");
+            Assert.AreEqual(c0.y, lm.y, 3f, "link 0 is not on the top row");
+            var face = (RectTransform)hg.PieceFace(0).transform;
+            Assert.AreEqual(c0.x, Mid(face).x, 3f, "Vessa's medallion is not on her gem");
 
             // spread out: Vessa and Mirel side by side, Thorne under Mirel (Bark marks the cells above him), Sola alone, Wren low
             Set(g, new[] { "24130", "30412", "10143", "43201", "04324" }, (0, 11), (1, 12), (2, 17), (3, 3), (4, 21));
@@ -99,10 +107,16 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Begin();
             var hg = FxCapture.Game; var g = hg.Game;
-            Set(g, TopRow, TopAt);
+            // Vessa alone at the top of column 0; the others low on the right, away from the match, so no team-up joins in
+            Set(g, TopRow, (0, 0), (1, 13), (2, 18), (3, 23), (4, 24));
             yield return FxCapture.Frames(10);
+            bool team = false;
+            System.Action<GameEvent> on = e => { if (Op(e, "team")) team = true; };
+            hg.Seen += on;
             Assert.IsTrue(Rules.SwapGems(g, 10, 11), "the staged swap was refused");
             yield return Until(hg, e => Op(e, "power") && e.Str("key") == "anvil");
+            hg.Seen -= on;
+            Assert.IsFalse(team, "this shot is Anvil on its own");
             // the ghost medallion, the ring and the cast note a few frames in
             yield return FxCapture.Frames(6);
             FxCapture.Shot("pm_power");
@@ -144,6 +158,10 @@ namespace Heroes.Tests.PlayMode
             FxCapture.Shot("pm_waiting");
             Assert.IsNotNull(hg.PieceWaiting(0), "no waiting medallion for Vessa");
             Assert.IsNull(hg.PieceFace(0), "Vessa is not on the board");
+            // over her column, above the top cell's middle (the board top edge is half a cell higher)
+            Vector3 wm = Mid((RectTransform)hg.PieceWaiting(0).transform), top = Mid(hg.CellRect(0));
+            Assert.AreEqual(top.x, wm.x, 3f, "the waiting face is not over column 0");
+            Assert.Greater(wm.y, top.y, "the waiting face should sit above the top row");
             FacesOnBoard(hg, g, "waiting");
             // a match in her column: once the board settles she comes back to the top of it. The rules refuse a return that
             // would make a match or take plays away, and the refill is random, so stage it again if she has to wait.

@@ -116,9 +116,8 @@ namespace Heroes.Presentation
         static string LabText(SwitchDef sw)
         {
             if (sw.Key == "heropieces")
-                return "Each hero is also a gem on the board, with their face on it. Match it like a gem of its colour: it pays as usual, its power goes off, "
-                    + "and it drops back in at the top of its column once the board settles. Some powers work while the piece sits still (a glow shows what they reach). "
-                    + "Hero pieces side by side team up: two gain charge, three or more hit together. Not balanced yet: fights get much shorter.";
+                return "Each hero is also a gem with their face on it. Matched, it pays as usual, its power goes off and it drops back in at the top of its column. "
+                    + "Some powers work where the piece sits (a glow shows what they reach). Pieces side by side team up. Not balanced yet: fights get much shorter.";
             return FixText(sw.Text);
         }
 
