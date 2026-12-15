@@ -403,6 +403,13 @@ namespace Heroes.Presentation
                 case "tidepool": return who + " turned a gem " + colour;
                 case "watering": return who + " gave " + FirstOf(e.Int("to")) + " +" + Data.WaterCharge.ToString(CultureInfo.InvariantCulture) + " charge";
                 case "glint": return who + ": the boss waits " + Data.GlintWait + (Data.GlintWait == 1 ? " more move" : " more moves");
+                case "hearth": return n <= 0 ? who + " melted the ice" : who + " burned the boss from " + n + (n == 1 ? " gem" : " gems");
+                case "hook": return who + " pulled " + n + " Tide" + (n == 1 ? " gem" : " gems") + " closer";
+                case "graft": { int to = e.Int("to"); return n <= 0 || !ValidSlot(to) ? null : who + " turned " + n + (n == 1 ? " gem " : " gems ") + Data.Cols[Mathf.Clamp(g.team[to].C, 0, 4)].Name; }
+                case "temper": return who + " made the blast three wide";
+                case "stonefall": { int r = e.Int("rows"); return who + " fell " + r + (r == 1 ? " row" : " rows") + " and shook the boss"; }
+                case "scythe": return n <= 0 ? null : who + " cut " + n + (n == 1 ? " gem" : " gems");
+                case "ditto": return who + " landed " + (e.Int("by") == slot ? "that match" : FirstOf(e.Int("by")) + "'s match") + " again";
                 case "shade": return who + ": that match hit x" + Data.ShadeMul.ToString(CultureInfo.InvariantCulture);
                 default: return null;
             }
