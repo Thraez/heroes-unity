@@ -1236,7 +1236,10 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<VeilTyrantTuning>.I;
             float wind = 0.35f, travel = 0.15f, land = wind + travel;
-            var at = HeroesFx.CardTop(target); float lx = Lx(at);
+            // a guard next to the marked hero takes a mega strike too (Rules.StrikeHero): the chain lands on the guard's card,
+            // the head still turns to the marked one, and the silence below stays on the marked hero as in the rules
+            int hit = HitSlot(target);
+            var at = HeroesFx.CardTop(hit); float lx = Lx(HeroesFx.CardTop(target));
             look = lookWant = new Vector2(lx * 12, 6);
             Key(new BossPose { dy = 44, sy = 0.08f, rot = -lx * 3 }, wind * 0.9f, wind * 0.1f, 0.5f);
             S.After(wind, () => Key(new BossPose { dy = -16, sy = -0.07f, dx = -lx * 10 }, 0.05f, 0.15f, 0.45f), true);
@@ -1276,11 +1279,11 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, 2);
-                Fx.ImpactFrame(Umber, at, Gold, HeroTargets(target), 3, true, HeroFrameFill); fx.FlashHero(target);
+                Fx.ImpactFrame(Umber, at, Gold, HeroTargets(hit), 3, true, HeroFrameFill); fx.FlashHero(hit);
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(1f);
                 Fx.Ring(FxLayer.Impact, at, Gold, 60, 480, 0.4f, 3f);
                 Fx.Ring(FxLayer.Impact, at, Rose, 40, 340, 0.35f, 2.5f, true, 0.04f);
-                Fx.Ring(FxLayer.Impact, HeroesFx.Card(target) + new Vector2(0, 120), Rose, 80, k.rowWave, 0.45f, 2.5f, true, 0.06f, 0.22f);
+                Fx.Ring(FxLayer.Impact, HeroesFx.Card(hit) + new Vector2(0, 120), Rose, 80, k.rowWave, 0.45f, 2.5f, true, 0.06f, 0.22f);
                 var sh = Fx.Shards(Gold, Rose).Count(26); sh.angle = 90; sh.arc = 200;
                 Fx.Emit(FxLayer.Impact, at, sh);
                 Fx.Emit(FxLayer.Impact, at, Fx.Glints(Color.white, GoldLit).Count(10));
