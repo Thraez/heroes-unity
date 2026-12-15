@@ -164,7 +164,7 @@ namespace Heroes.Presentation
 
         public bool IsInFreeTeam(int c, int i) { foreach (var t in FreeTeam) if (t[0] == c && t[1] == i) return true; return false; }
 
-        /// <summary>Make a hero the one whose splash backs the team screen, without picking it.</summary>
+        /// <summary>Open a hero's element tab on the team screen with its card in view, without picking it.</summary>
         public void InspectHero(int c, int i) { teamPick.Inspect(c, i); teamPick.Rebuild(); }
 
         /// <summary>A hero card was tapped.</summary>
@@ -194,6 +194,10 @@ namespace Heroes.Presentation
             else PickTeam = DailyFight.RandomTeam();
             SaveTeam(); teamPick.Rebuild();
         }
+
+        /// <summary>The two sheets of the team screen, for tests. Open the team screen first.</summary>
+        public void OpenTeamRules() { teamPick.OpenRules(); }
+        public void OpenContracts() { teamPick.OpenContracts(); }
 
         public string BossName()
         {

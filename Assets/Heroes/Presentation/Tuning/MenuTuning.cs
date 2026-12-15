@@ -181,5 +181,37 @@ namespace Heroes.Presentation
         public Color chipInk = H(0xffd0c8);
         public Color chipMegaFill = H(0x5a0e12, 0.8f);
         public Color chipMegaRim = H(0xff5a4a);
+
+        [Header("Team pick")]
+        [Tooltip("Corner of the small flat panels (the boss bar and the team strip).")] public float boxCorner = 22;
+        [Tooltip("Space between the parts of the team screen.")] public float teamGap = 16;
+        public float vsHeight = 130;
+        [Tooltip("Boss pictures in the boss bar. Each opens that boss's info, so keep it 96 or more.")] public float vsFace = 104;
+        public float vsNameFont = 38;
+        public float vsChangeWidth = 230;
+        [Tooltip("The small i on a boss picture: its disc and the icon in it.")] public float infoBadge = 40;
+        public float infoBadgeIcon = 30;
+        public Color infoBadgeFill = H(0x0a0d18, 0.9f);
+        public float tabHeight = 140;
+        public float tabCorner = 18;
+        public float tabGem = 44;
+        public float tabNameFont = 30;
+        public Color tabTop = H(0x0a0d18, 0.75f);
+        public Color tabBottom = H(0x0a0d18, 0.85f);
+        public Color tabLine = new Color(1, 1, 1, 0.12f);
+        [Tooltip("The triangle under the open tab.")] public float tabPointer = 34;
+        [Tooltip("The least height of a hero card. Wants, Bond or a long sentence make it higher.")] public float heroCardHeight = 340;
+        public float heroCardGap = 16;
+        public float heroBustWidth = 320;
+        [Tooltip("Where the text of a hero card starts.")] public float heroTextLeft = 330;
+        public float heroTextRight = 24;
+        public float heroNameFont = 44;
+        public float heroAbilityFont = 36;
+        public float heroStar = 32;
+        [Tooltip("Multiplies the picture of a hero that is not on the team.")] public Color heroNotPicked = new Color(0.8f, 0.8f, 0.82f, 1f);
+        [Tooltip("Common, Rare, Epic, Legendary.")] public Color[] rarities = { H(0xa7b0c2), H(0x5fb4ff), H(0xc07bff), H(0xffb02e) };
+        public float stripFace = 128;
+        [Tooltip("Width of the outer ring that marks a slot of the strip.")] public float stripMark = 5;
+        [Tooltip("How far that ring stands off the picture.")] public float stripMarkGap = 9;
     }
 }

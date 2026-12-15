@@ -102,6 +102,8 @@ namespace Heroes.Presentation
     public sealed class UiCard
     {
         public RectTransform rt, content; public Image fill, rim, glow, edge; public Button button;
+        /// <summary>For a card whose height depends on its text: call it once the layout has run.</summary>
+        public void SetHeight(float h) { UiKit.Le(rt.gameObject, minH: h, prefH: h, flexW: 1, flexH: 0); }
         /// <summary>Show the left edge in a colour. Alpha 0 hides it.</summary>
         public void SetEdge(Color c) { edge.color = c; edge.transform.parent.gameObject.SetActive(c.a > 0); }
         /// <summary>The chosen card gets its rim and a soft light in this colour; the others the dim gold rim.</summary>
@@ -277,8 +279,8 @@ namespace Heroes.Presentation
             return t;
         }
 
-        // One line that shrinks to 28 px before it would leave its box.
-        static TextMeshProUGUI Fitted(Transform parent, string s, float size, Color c, bool bold, TextAlignmentOptions align)
+        /// <summary>One line that shrinks to 28 px before it would leave its box.</summary>
+        public static TextMeshProUGUI Fitted(Transform parent, string s, float size, Color c, bool bold, TextAlignmentOptions align)
         {
             var t = Text(parent, s, size, c, bold, align, true); float low = Mathf.Min(size, K.smallFont);
             t.enableAutoSizing = true; t.fontSizeMin = low; t.fontSizeMax = size; return t;
@@ -337,6 +339,15 @@ namespace Heroes.Presentation
                 Layer(rt, "Hairline", Ring(k.panelCorner - 7, 1), k.rimSoft, -7);
             }
             UiKit.Vert(rt, k.panelGap, k.panelPad); return rt;
+        }
+
+        /// <summary>A small flat panel for a bar or a strip on a page: no padding and no layout of its own.</summary>
+        public static RectTransform Box(Transform parent, string name)
+        {
+            var k = K; var art = UiArt.Panel; var im = UiKit.Img(parent, name, Color.white, art != null ? art : UiKit.Rounded(k.boxCorner), true); var rt = im.rectTransform;
+            if (art != null) im.pixelsPerUnitMultiplier = 48f / Mathf.Max(1, k.boxCorner);   // its corners are 48 px
+            else { Shade(im, k.panelTop, k.panelBottom); Layer(rt, "Rim", Ring(k.boxCorner, 2), k.rim); }
+            UiKit.Le(rt.gameObject, flexW: 1, flexH: 0); return rt;
         }
 
         /// <summary>
@@ -578,6 +589,9 @@ namespace Heroes.Presentation
             return c;
         }
 
+        /// <summary>The colour of a card's middle, for pictures that fade into it.</summary>
+        public static Color CardColour { get { var c = UiArt.Get("ui-card-frame", 40) != null ? K.panelArtColour : Color.Lerp(K.cardTop, K.cardBottom, 0.5f); c.a = 1; return c; } }
+
         /// <summary>
         /// A picture on the right part of a card that fades into the card towards the left. share: how much of the width it
         /// takes. focus: which part stays in view when the picture is taller than the card, 0 the top, 1 the bottom. Call it
@@ -588,8 +602,7 @@ namespace Heroes.Presentation
             if (sprite == null) return null;
             var box = UiKit.CoverImage(card.content, "Picture", sprite, Color.white); box.anchorMin = new Vector2(1 - share, 0); box.SetAsFirstSibling(); box.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var im = box.GetChild(0).GetComponent<Image>(); im.rectTransform.pivot = new Vector2(0.5f, 1 - focus);
-            var c = UiArt.Get("ui-card-frame", 40) != null ? K.panelArtColour : Color.Lerp(K.cardTop, K.cardBottom, 0.5f); c.a = 1;
-            var fade = UiKit.Img(box, "Fade", c); fade.sprite = FadeRight(); UiKit.Stretch(fade.rectTransform); fade.rectTransform.anchorMax = new Vector2(0.65f, 1);
+            var fade = UiKit.Img(box, "Fade", CardColour); fade.sprite = FadeRight(); UiKit.Stretch(fade.rectTransform); fade.rectTransform.anchorMax = new Vector2(0.65f, 1);
             return im;
         }
 
@@ -624,11 +637,26 @@ namespace Heroes.Presentation
             for (int i = 0; i < 3; i++)
             {
                 var slot = UiKit.Rect(s.rt, "Star" + i); Pin(slot.gameObject, z, z);
-                s.empty[i] = UiKit.Img(slot, "Empty", k.starEmptyFill); s.empty[i].sprite = UiKit.Star(false); UiKit.Stretch(s.empty[i].rectTransform);
-                var line = UiKit.Img(s.empty[i].transform, "Line", k.starEmptyLine); line.sprite = UiKit.Star(true); UiKit.Stretch(line.rectTransform);
-                var art = UiArt.Get("ui-star-result"); s.full[i] = UiKit.Img(slot, "Full", art != null ? Color.white : k.goldTop); s.full[i].sprite = art != null ? art : UiKit.Star(false); s.full[i].preserveAspect = true; UiKit.Stretch(s.full[i].rectTransform);
+                s.empty[i] = EmptyStar(slot); s.full[i] = FullStar(slot);
             }
             s.Set(n); return s;
+        }
+
+        static Image EmptyStar(Transform slot)
+        {
+            var im = UiKit.Img(slot, "Empty", K.starEmptyFill); im.sprite = UiKit.Star(false); UiKit.Stretch(im.rectTransform);
+            var line = UiKit.Img(im.transform, "Line", K.starEmptyLine); line.sprite = UiKit.Star(true); UiKit.Stretch(line.rectTransform); return im;
+        }
+
+        static Image FullStar(Transform slot)
+        {
+            var art = UiArt.Get("ui-star-result"); var im = UiKit.Img(slot, "Full", art != null ? Color.white : K.goldTop); im.sprite = art != null ? art : UiKit.Star(false); im.preserveAspect = true; UiKit.Stretch(im.rectTransform); return im;
+        }
+
+        /// <summary>One star, won or empty, for a line that has only one.</summary>
+        public static RectTransform Star(Transform parent, bool won, float size)
+        {
+            var slot = UiKit.Rect(parent, "Star"); Pin(slot.gameObject, size, size); if (won) FullStar(slot); else EmptyStar(slot); return slot;
         }
 
         /// <summary>A round portrait. Fill it with SetHero, SetBoss or Set. With a click it is a button (keep it 96 or more across).</summary>
