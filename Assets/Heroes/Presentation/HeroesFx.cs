@@ -395,27 +395,19 @@ namespace Heroes.Presentation
             }
             if (n >= 5) PortraitFlare(s, col, tk);
             if (n < 4) return;
-            var half = CardHalf(s); var home = Card(s); float wid = tk.pulseRingWidth, grow = tk.pulseRingGrow;
-            var g = S.Group(FxLayer.Impact, home, tk.pulseRingLife, null, 0, true);
-            var bars = new Image[4];
-            for (int i = 0; i < 4; i++)
+            // a rim round the hero's figure in its colour that grows from 1.06 to 1.14 and fades (was a card rectangle)
+            bool hasFig = HeroFigure(s) != null;
+            var rim = FigureGlow(s, col, tk.pulseRingLife, p => 1 - Ease.InQuad(p), 1.06f, true, true, tk.pulseRingBright);
+            if (rim != null && hasFig)
             {
-                var go = new GameObject("pulse_edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
-                // alpha blended, so the outline shows the hero colour itself instead of adding up to white
-                bars[i] = go.GetComponent<Image>(); bars[i].raycastTarget = false; bars[i].material = FxMat.Alpha(tk.pulseRingBright);
+                var follow = rim.tick;
+                rim.tick = (it, p) =>
+                {
+                    follow?.Invoke(it, p);
+                    float k = Mathf.Lerp(1.06f, 1.14f, Ease.OutCubic(p)) / 1.06f;
+                    it.rt.localScale = new Vector3(it.rt.localScale.x * k, it.rt.localScale.y * k, 1);
+                };
             }
-            g.tick = (it, p) =>
-            {
-                it.rt.anchoredPosition = home + CardOffset(s);
-                float o = grow * Ease.OutCubic(p), hx = half.x + o, hy = half.y + o;
-                var cc = Fx.Hdr(col, 1 - Ease.InQuad(p));
-                bars[0].rectTransform.anchoredPosition = new Vector2(0, hy); bars[0].rectTransform.sizeDelta = new Vector2(hx * 2 + wid, wid);
-                bars[1].rectTransform.anchoredPosition = new Vector2(0, -hy); bars[1].rectTransform.sizeDelta = new Vector2(hx * 2 + wid, wid);
-                bars[2].rectTransform.anchoredPosition = new Vector2(-hx, 0); bars[2].rectTransform.sizeDelta = new Vector2(wid, hy * 2 - wid);
-                bars[3].rectTransform.anchoredPosition = new Vector2(hx, 0); bars[3].rectTransform.sizeDelta = new Vector2(wid, hy * 2 - wid);
-                foreach (var b in bars) b.color = cc;
-            };
         }
 
         /// <summary>

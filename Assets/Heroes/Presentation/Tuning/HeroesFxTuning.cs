@@ -89,10 +89,10 @@ namespace Heroes.Presentation
         public float landSparkRadius = 30;
         [Tooltip("Spark speed range, canvas px per second.")] public Vector2 landSparkSpeed = new Vector2(40, 120);
         [Tooltip("Spark life range, seconds.")] public Vector2 landSparkLife = new Vector2(0.25f, 0.35f);
-        [Tooltip("Seconds the outline ring takes to grow off a card (matches of 4 and up).")] public float pulseRingLife = 0.32f;
-        [Tooltip("Canvas pixels the outline ring grows past the card edge.")] public float pulseRingGrow = 46;
-        [Tooltip("Canvas pixels wide the outline ring is.")] public float pulseRingWidth = 10;
-        [Tooltip("HDR boost of the outline ring. It is alpha blended in the full hero colour; keep this low or it reads white.")] public float pulseRingBright = 1.2f;
+        [Tooltip("Seconds the figure rim takes to grow and fade (matches of 4 and up).")] public float pulseRingLife = 0.32f;
+        [Tooltip("Unused since the 4-match pulse became a figure rim (was: pixels the card outline grew).")] public float pulseRingGrow = 46;
+        [Tooltip("Unused since the 4-match pulse became a figure rim (was: card outline width).")] public float pulseRingWidth = 10;
+        [Tooltip("Intensity of the 4-match figure rim (additive silhouette); keep this low or it reads white.")] public float pulseRingBright = 1.2f;
         [Tooltip("Seconds of flare over the portrait for matches of 5 and up.")] public float pulseFlareLife = 0.42f;
         [Tooltip("Alpha of the portrait flare at its start.")] [Range(0, 1)] public float pulseFlareFrom = 0.35f;
         [Tooltip("Canvas pixels from the card centre to the portrait centre, where the flare sits.")] public Vector2 flareOffset = new Vector2(0, -48);
