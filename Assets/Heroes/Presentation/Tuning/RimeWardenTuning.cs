@@ -168,12 +168,12 @@ namespace Heroes.Presentation
         [Tooltip("Width and length of an ice needle in canvas pixels.")] public Vector2 sleetNeedle = new Vector2(26, 120);
         [Tooltip("Small ice spikes on each card as the wall passes.")] public int sleetCardSpikes = 3;
         [Tooltip("Width and height of the solid frost band that rides the front of the wall under the needles (height: the card row).")]
-        public Vector2 sleetBand = new Vector2(140, 470);
+        public Vector2 sleetBand = new Vector2(140, 260);
         [Tooltip("Canvas y of the middle of the frost band (the middle of the card row).")] public float sleetBandY = 1560;
         [Tooltip("Canvas pixels the middle of the frost band sits ahead of the wall's centre (the bright edge is 110 ahead).")] public float sleetBandLead = 60;
         [Tooltip("Colour of the frost band.")] public Color sleetBandColor = new Color(0.812f, 0.937f, 1f, 1f);
         [Tooltip("Strength of the frost band, 0 to 1.")]
-        [Range(0, 1)] public float sleetBandAlpha = 0.55f;
+        [Range(0, 1)] public float sleetBandAlpha = 0.3f;
 
         [Header("Part 9: Whiteout")]
         [Tooltip("Width and length of the giant lance in canvas pixels (1.6 times the strike lance). Its halo is the strike halo at megaHaloScale.")] public Vector2 megaLanceSize = new Vector2(144, 736);

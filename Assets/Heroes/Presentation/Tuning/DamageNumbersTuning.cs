@@ -32,7 +32,7 @@ namespace Heroes.Presentation
 
         [Header("Boss hits, big")]
         public PopLook bigNumber = new PopLook { offset = new Vector2(0, 40), size = 150, life = 1.1f, rise = 150, popFrom = 1.8f };
-        public PopLook bigChip = new PopLook { offset = new Vector2(0, 175), size = 56, life = 1.1f, rise = 150, popFrom = 1.5f };
+        public PopLook bigChip = new PopLook { offset = new Vector2(0, -90), size = 56, life = 1.1f, rise = 60, popFrom = 1.5f };   // under the big number, so it stays below canvas 2000
         [Tooltip("Edge width of the big number.")] public float bigOutline = 0.28f;
 
         [Header("Boss hits, small (stacked beside the boss)")]

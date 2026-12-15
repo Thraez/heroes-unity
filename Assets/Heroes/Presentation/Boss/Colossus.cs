@@ -1115,14 +1115,14 @@ namespace Heroes.Presentation.Bosses
             float speed = 200f / stag;
             float End = land + stag * 4 + 0.04f;
             float Front(float t) => HeroesFx.Card(0).x + (t - land) * speed;
-            float y = 560;
+            float y = k.clubY;   // the arc, wake and splinters ride the club over the heroes (560 was the old card row, board row 4 now)
 
             // WARNING: a faint lit crack along the row, and a shadow band sweeping just ahead of the arc
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(540, k.teleCrackYEnd), new Vector2(1100, 36), Rot, FxMat.Add(k.teleIntensity), land, (it, p) => it.img.color = Fx.Hdr(Rot, 0.6f * Ease.InQuad(p)), 0, true);
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-300, 325), new Vector2(300, 600), Color.black, FxMat.Alpha(), End - rear, (it, p) =>
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-300, HeroesFx.Card(0).y), new Vector2(300, 600), Color.black, FxMat.Alpha(), End - rear, (it, p) =>
             {
                 float t = rear + it.age;
-                it.rt.anchoredPosition = new Vector2(Front(t) + 230, 325);
+                it.rt.anchoredPosition = new Vector2(Front(t) + 230, HeroesFx.Card(0).y);
                 it.img.color = new Color(0, 0, 0, 0.6f * Mathf.Clamp01(it.age / 0.08f) * (1 - Ease.InQuad((t - land - stag * 3) / (stag * 2))));
             }, rear, true);
 
@@ -1191,7 +1191,7 @@ namespace Heroes.Presentation.Bosses
                 int c = s; float t = land + stag * s;
                 S.After(t, () =>
                 {
-                    var at = HeroesFx.CardTop(c);
+                    var at = HeroesFx.Card(c);
                     Fx.Glow(FxLayer.Impact, at, MossLit, 260, 0.18f, 1.4f);
                     Fx.Ring(FxLayer.Impact, at, Rot, 20, 130, 0.25f, 1.6f, true, 0, 0.4f);
                     var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, sp);
@@ -1205,7 +1205,7 @@ namespace Heroes.Presentation.Bosses
             {
                 var lf = Fx.Embers(MossLit, Moss); lf.shape = FxShape.Leaf; lf.count = mega ? 18 : 10; lf.gravity = 140; lf.speedMin = 20; lf.speedMax = 90; lf.sizeMin = 16; lf.sizeMax = 26;
                 lf.lifeMin = 0.9f; lf.lifeMax = 1.4f; lf.spin = 260; lf.additive = false; lf.intensity = 1f; lf.radius = 480; lf.noise = 25; lf.shrink = false;
-                Fx.Emit(FxLayer.Impact, new Vector2(540, 600), lf);
+                Fx.Emit(FxLayer.Impact, new Vector2(540, HeroesFx.Card(0).y), lf);
             }, true);
             return land;
         }

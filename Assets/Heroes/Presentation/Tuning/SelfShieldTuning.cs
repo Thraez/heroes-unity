@@ -56,7 +56,7 @@ namespace Heroes.Presentation
         [Tooltip("Timeline seconds the shield, slabs and links fade out.")] public Vector2 fade = new Vector2(1.22f, 1.33f);
 
         [Header("Tower shield")]
-        [Tooltip("Face size in canvas pixels. The rim and edge add 15 px round it, so the whole shield is 177 x 212: about 200 x 240 on screen under the cutscene zoom (1.13), and it fits between the card bottom and the HUD shield label once settled.")] public Vector2 shieldSize = new Vector2(220, 270);
+        [Tooltip("Face size in canvas pixels. The rim and edge add 15 px round it, so the whole shield is 177 x 212: about 200 x 240 on screen under the cutscene zoom (1.13), and it fits between the card bottom and the HUD shield label once settled.")] public Vector2 shieldSize = new Vector2(150, 184);
         [Tooltip("Pixels the shield's face bottom stands above the floor (the rim and edge take 15 of them).")] public float shieldLift = 14;
         [Tooltip("Pixels the top arches above its corners.")] public float shieldArch = 34;
         [Tooltip("Rim width, pixels.")] public float shieldTrim = 12;
