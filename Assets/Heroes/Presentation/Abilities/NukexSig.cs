@@ -317,18 +317,18 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ thrown teeth (timeline, owned by the shot)
 
         /// <summary>
-        /// One tooth thrown by a Tide gem: from <paramref name="flare"/> it rises riseHeight off the gem pointing up and
-        /// swells, then flies a bowed path (tip first) and lands on <paramref name="target"/> at arriveAt, shrinking to
-        /// arriveScale, where it becomes a claw of the wave. Alpha blended: a hooked <see cref="Fang"/> in waveTop blue with a
-        /// 3 px lipFoam edge, over a tapering additive glow trail (trailWidth, trailLife of path). The shot owns them.
+        /// One drop thrown by a Tide gem: from <paramref name="flare"/> it rises off the gem and swells, then runs over the board
+        /// to <paramref name="gather"/>, a point just under the caster's name strip, and slips away there. It comes out again
+        /// behind the row of heroes at <paramref name="rise"/> and climbs to <paramref name="target"/> on the wave at arriveAt,
+        /// so no drop crosses a name, a bar or a face. Alpha blended, over a tapering additive glow trail on the board only.
+        /// Without the painted drop: a hooked <see cref="Fang"/> in waveTop blue with a 3 px lipFoam edge. The shot owns them.
         /// </summary>
-        public static void ThrowTooth(CineShot s, Vector2 home, Vector2 target, float flare, float side, NukexTuning u)
+        public static void ThrowTooth(CineShot s, Vector2 home, Vector2 gather, Vector2 rise, Vector2 target, float flare, NukexTuning u)
         {
-            var p0 = home + new Vector2(0, u.riseHeight);
-            var mid = (p0 + target) * 0.5f;
-            var perp = new Vector2(-(target - p0).y, (target - p0).x).normalized;
-            var p1 = mid + perp * u.throwBow * side;
-            float riseEnd = flare + u.riseTime, arrive = Mathf.Max(riseEnd + 0.04f, u.arriveAt), arriveScale = u.arriveScale;
+            var p0 = home + new Vector2(0, u.riseHeight); p0.y = Mathf.Min(p0.y, gather.y);
+            var p1 = new Vector2(gather.x, p0.y);   // in under the caster first, then up: the path never climbs over the gather point
+            var up1 = new Vector2(rise.x, Mathf.Lerp(rise.y, target.y, 0.7f));
+            float riseEnd = flare + u.riseTime, arrive = Mathf.Max(riseEnd + 0.04f, u.arriveAt), arriveScale = u.arriveScale, under = Mathf.Lerp(riseEnd, arrive, u.gatherShare);
             Vector2 full = u.throwSize;
 
             bool State(float t, out Vector2 pos, out float scale, out float rot, out float a)
@@ -341,12 +341,13 @@ namespace Heroes.Presentation.Abilities
                     pos = Vector2.Lerp(home, p0, k); scale = 0.35f + 0.65f * Ease.OutBack(Ease.Win(t, flare, riseEnd), 2f); rot = 0; a = Mathf.Clamp01(k * 3);
                     return true;
                 }
-                float w = Ease.Win(t, riseEnd, arrive), e = Ease.InQuad(w) * 0.55f + w * 0.45f;
-                pos = Bez(p0, p1, target, e);
-                var vel = BezD(p0, p1, target, e);
+                bool board = t < under;
+                float w = board ? Ease.Win(t, riseEnd, under) : Ease.Win(t, under, arrive), e = board ? Ease.InQuad(w) * 0.55f + w * 0.45f : w;
+                pos = board ? Bez(p0, p1, gather, e) : Bez(rise, up1, target, e);
+                var vel = board ? BezD(p0, p1, gather, e) : BezD(rise, up1, target, e);
                 rot = vel.sqrMagnitude > 1 ? Deg(vel) - 90 : 0;
-                scale = Mathf.Lerp(1, arriveScale, e);
-                a = 1;
+                scale = board ? Mathf.Lerp(1, arriveScale, e) : arriveScale;
+                a = board ? 1 - Ease.Win(w, 0.85f, 1) : 1;
                 return true;
             }
 
@@ -362,11 +363,10 @@ namespace Heroes.Presentation.Abilities
             rb.color = Fx.Hdr(trailC, trailA);
             tg.tick = (it, p) =>
             {
-                // the trails fade over the last 0.04 s before the teeth land, so the heads of teeth sharing a claw never
-                // stack up additively there
-                rb.color = Fx.Hdr(trailC, trailA * (1 - Ease.Win(s.t, arrive - 0.04f, arrive)));
+                // the trails fade over the last 0.03 s before the drops gather, so their heads never stack up additively there
+                rb.color = Fx.Hdr(trailC, trailA * (1 - Ease.Win(s.t, under - 0.03f, under)));
                 int n = 0;
-                if (State(s.t, out _, out _, out _, out _))
+                if (s.t < under && State(s.t, out _, out _, out _, out _))
                     for (int i = 0; i < pts; i++)
                     {
                         float f = i / (float)(pts - 1);
@@ -381,10 +381,11 @@ namespace Heroes.Presentation.Abilities
             var water = FxArt.Pick("tide-drop", 3);
             if (water != null)
             {
-                float big = full.y * 1.25f;
+                float big = full.y * 1.25f; bool behind = false;
                 s.Own(s.S.Sprite(FxLayer.Impact, water, home, Vector2.one * big, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
                 {
                     bool on = State(s.t, out var pos, out var k, out var rot, out var a);
+                    if (!behind && s.t >= under) { behind = true; s.fx.BehindFigures(it); }   // the same drop goes on behind the heroes
                     it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * big * k; it.rt.localRotation = Quaternion.Euler(0, 0, s.t < riseEnd ? 0 : rot + 180);   // the point trails
                     it.img.color = new Color(1, 1, 1, on ? a : 0);
                 }, 0, true));

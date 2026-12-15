@@ -42,7 +42,7 @@ namespace Heroes.Presentation
 
         [Header("Gem flare (timeline)")]
         [Tooltip("Timeline second the first Tide gem flares.")] public float flareAt = 0.6f;
-        [Tooltip("Timeline seconds between one gem's flare and the next.")] public float flareStep = 0.012f;
+        [Tooltip("Timeline seconds between one gem's flare and the next.")] public float flareStep = 0.006f;
         [Tooltip("Most teeth thrown; above this the gems taking part are spread evenly over the board.")] public int maxTeeth = 14;
         [Tooltip("Soft blue glow under a flaring gem, canvas pixels, alpha blended.")] public float gemGlowSize = 210;
         [Range(0, 1)] public float gemGlowAlpha = 0.55f;
@@ -53,7 +53,8 @@ namespace Heroes.Presentation
         [Tooltip("Timeline seconds a tooth rises off its gem before it flies.")] public float riseTime = 0.05f;
         [Tooltip("Canvas pixels a tooth rises off its gem.")] public float riseHeight = 70;
         [Tooltip("Timeline second every tooth reaches the wave (the claws pop in then).")] public float arriveAt = 0.86f;
-        [Tooltip("Sideways bow of a tooth's flight, canvas pixels: the teeth spiral in.")] public float throwBow = 260;
+        [Tooltip("Canvas pixels below the board's top edge where the drops gather, under the caster's name strip.")] public float gatherUnder = 40;
+        [Tooltip("Share of a drop's flight spent on the board; the rest it climbs behind the caster.")] [Range(0.2f, 0.8f)] public float gatherShare = 0.6f;
         [Tooltip("Size of a tooth when it joins the wave, share of its full size.")] public float arriveScale = 0.75f;
         [Tooltip("Timeline seconds of path the glow trail behind each tooth covers.")] public float trailLife = 0.2f;
         [Tooltip("Trail width at the tooth and at its tail, canvas pixels.")] public Vector2 trailWidth = new Vector2(30, 4);
@@ -72,8 +73,8 @@ namespace Heroes.Presentation
         [Header("The hooked wave")]
         [Tooltip("Wave width with one Tide gem, canvas pixels.")] public float waveWidthMin = 700;
         [Tooltip("Wave width with ten or more Tide gems, canvas pixels.")] public float waveWidthMax = 860;
-        [Tooltip("Height as a share of the width. At 860 x 0.625 the lip claws stay under canvas y 2250, below the boss name bar.")] public float waveAspect = 0.625f;
-        [Tooltip("Canvas y of the wave's bottom (the boss panel's floor).")] public float waveBottom = 1280;
+        [Tooltip("Height as a share of the width. At 860 x 0.625 over waveBottom the lip stays under canvas y 2140, below the boss name bar.")] public float waveAspect = 0.625f;
+        [Tooltip("Canvas y of the wave's bottom: just over the heroes' heads (1604), so it breaks on the boss and not on them.")] public float waveBottom = 1600;
         [Tooltip("Canvas x of the wave's front (its hooked lip) while it forms, left of the boss.")] public float frontStart = 330;
         [Tooltip("Canvas pixels past the right edge the front reaches, as a share of the wave width.")] public float frontExit = 0.35f;
         [Tooltip("Timeline seconds the wave starts to rise at the gather spot.")] public float formAt = 0.74f;
@@ -94,11 +95,11 @@ namespace Heroes.Presentation
         [Tooltip("Canvas x where the wave is fully gone at the right (the panel's right edge).")] public float maskRight = 1040;
         [Tooltip("Width of the soft fade inside the left and right edges.")] public float maskSideFeather = 60;
         [Tooltip("Height of the soft fade above the wave's floor.")] public float maskBottomFeather = 80;
-        [Tooltip("Canvas y the boss labels (gems healed, strike in) reach up to; the wave is faint below it.")] public float labelTop = 1800;
+        [Tooltip("Canvas y the boss labels (gems healed, strike in) reach up to; the wave is faint below it. At the wave's floor now: the labels it once covered are gone.")] public float labelTop = 1560;
         [Tooltip("Height of the blend from faint to full above labelTop.")] public float labelFeather = 40;
         [Range(0, 1)] [Tooltip("Wave alpha over the boss labels.")] public float labelAlpha = 0.35f;
         [Tooltip("Spray and drops thrown in the boss panel fade out at its edges: x from, x to (canvas).")] public Vector2 panelX = new Vector2(45, 1035);
-        [Tooltip("Panel floor and top, canvas y.")] public Vector2 panelY = new Vector2(1262, 2340);
+        [Tooltip("Panel floor and top, canvas y.")] public Vector2 panelY = new Vector2(1600, 2340);
         [Tooltip("Canvas pixels over which a drop fades as it nears a panel edge.")] public float panelFade = 30;
         [Range(0, 1)] [Tooltip("Hero's painted -fx plate behind the wave, when there is one.")] public float plateAlpha = 0.6f;
         [Tooltip("Plate size, share of the wave height.")] public float plateScale = 1.1f;

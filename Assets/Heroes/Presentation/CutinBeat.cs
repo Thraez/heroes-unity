@@ -103,7 +103,7 @@ namespace Heroes.Presentation
             var centre = Centre;   // 40% down from the top
             float In = u.timeIn, Out = u.timeOut, Snap = u.snap; bool calm = s.Calm;
 
-            // they leave the way the hero band comes from pushes them: it enters from the right for the two right-hand slots
+            // the hero band pushes them out: it enters from the right for the two right-hand slots, so there they leave to the left
             float leave = s.slot <= 2 ? 1 : -1;
 
             float Ein(float t) => Ease.OutCubic(Mathf.Clamp01((t - In) / Snap));

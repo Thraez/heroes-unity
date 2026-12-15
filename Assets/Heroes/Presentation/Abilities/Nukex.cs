@@ -8,9 +8,9 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// nukex (Oska Deepfang, Riptide). Storyboard section 4, FAST column, with the part 10 payoff (NukexSig).
     /// Wind-up in the band: painted drops circle the axe head in her picture and close in under a deep-blue vignette.
-    /// Release: a painted crescent of water leaves the axe (0.62), and every Tide gem on the board throws a drop; they spiral
-    /// up to the left of the boss, where a hooked riptide wave rises (0.74 to 0.88), and land on its lip together at
-    /// 0.86. The wave is the painted one (tide-wave) and is bigger with more Tide gems.
+    /// Release: a painted crescent of water leaves the axe (0.62) and flies at the boss, landing on the hit. Every Tide gem on the
+    /// board throws a drop; they gather under her name strip, climb behind her and land together at 0.86 on the lip of a
+    /// hooked riptide wave that rises beside the boss, above the heroes' heads (0.74 to 0.88). The wave is the painted one (tide-wave) and is bigger with more Tide gems.
     /// Impact (0.9): shake and hit-stop that climb with n (S4 H2 for a thin board up to S6 H3 for a
     /// flooded one); the wave tears across the boss left to right and leaves one painted contact mark and spray on it.
     /// Result: the water falls back on the team, one drop per standing card, and each card shows the heal as it lands:
@@ -83,8 +83,9 @@ namespace Heroes.Presentation.Abilities
             {
                 var home = HeroesFx.Cell(shownCells[i]);
                 var target = NukexSig.ClawPoint(i % claws, front, W, H, u);
-                float side = home.x < 540 ? 1 : -1;
-                NukexSig.ThrowTooth(s, home, target, u.flareAt + i * u.flareStep, side, u);
+                // in under her own name strip, then up behind her: the drops never cross the names, the bars or a face
+                var gather = new Vector2(HeroesFx.CardFeet(s.slot).x, FightLayout.BoardTop - u.gatherUnder);
+                NukexSig.ThrowTooth(s, home, gather, HeroesFx.CardFeet(s.slot), target, u.flareAt + i * u.flareStep, u);
             }
         }
 
@@ -121,9 +122,8 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(0.62f, "rel"))
             {
-                // her own water: a painted crescent off the axe head into the spot where the wave rises, which then breaks over the boss
-                var into = s.Calm ? s.Boss : new Vector2(u.frontStart - W * 0.3f, u.waveBottom + H * 0.55f);
-                BandShot.Throw(s, Tuning<BandShotTuning>.I.oska, s.Launch, into, 0.62f, s.Calm ? 0.9f : 0.84f);
+                // her own water: a painted crescent off the axe head, its curl leading, up to the boss; it lands as the wave breaks there
+                BandShot.ToBoss(s, Tuning<BandShotTuning>.I.oska);
                 s.S.Shake(shownCells.Count >= 6 ? 2 : 1, Vector2.up);
             }
         }
@@ -180,8 +180,8 @@ namespace Heroes.Presentation.Abilities
                 float delay = u.backDelay + u.backStep * i;
                 // hold the bar (and its + number) until the drop reaches this card
                 if (s.fx != null) s.fx.HoldHero(i, delay + u.backTravel + 0.02f);
-                // born just under the panel floor, so no drop crosses the boss labels
-                var from = new Vector2(at.x + (i - 2) * 90, u.waveBottom - 30);
+                // born at the heroes' feet line, under the faces and the boss labels
+                var from = new Vector2(at.x + (i - 2) * 90, HeroesFx.CardFeet(i).y - 12);
                 NukexSig.Backwash(s.fx, i, from, delay, u);
             }
         }
