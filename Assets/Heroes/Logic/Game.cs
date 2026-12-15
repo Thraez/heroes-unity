@@ -140,6 +140,10 @@ namespace Heroes.Logic
         public List<int> hpq;       // slots whose piece is off the board, in the order they were cleared
         public int[] hpFires;       // how often each slot's piece power worked
         public int hpStepMade;      // the move (made) Sola's free step was last used on
+        public int hpMove;          // the move (made) that hpPaid and hpJoint are about
+        public bool[] hpPaid;       // slots that had their side by side charge this move
+        public bool hpJoint;        // the joint hit landed this move
+        public int hpTeams, hpJoints;           // side by side groups paid, and joint hits
         public int hpRests, hpWaits;            // rests, and rests after which a living hero's piece still had to wait
         public double endT;
 

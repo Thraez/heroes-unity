@@ -339,6 +339,78 @@ namespace Heroes.Tests.EditMode
             g = With(3, 1); Set(g, Still, (3, 3), (4, 4)); int made = g.made; Assert.IsTrue(Rules.SwapGems(g, 4, 9)); Assert.AreEqual(made + 1, g.made, "only her own swap is free");
         }
 
+        // ---- side by side ----
+
+        // Vessa is the on-match hero here; Free picks may seat her twice.
+        static readonly TeamPick V = TeamPick.Pair(0, 1), Oska = TeamPick.Pair(1, 2), Lio = TeamPick.Pair(2, 2), Garro = TeamPick.Pair(3, 2), Ione = TeamPick.Pair(4, 2);
+        static double Charge(Game g, int s) => g.team[s].Charge;
+
+        [Test]
+        public void APassiveNeighbourStaysAndBothAreCharged()
+        {
+            // Vessa at 20 is matched; Oska (no power) sits above her at 15.
+            var g = With(0, 1); Set(g, Still, (0, 20), (1, 15)); foreach (var h in g.team) h.Charge = 0;
+            Assert.IsTrue(Rules.HeroTouching(g, 20, 15)); Assert.IsFalse(Rules.HeroTouching(g, 20, 16));
+            Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
+            Assert.AreEqual(1, Ops(ev, "clear").Count); Assert.AreEqual(1, Rules.HeroAt(g, 15)); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9);
+            Assert.AreEqual(1 + Data.PieceTeamCharge, Charge(g, 0), 1e-9, "the match pays 1, the group 1 more");
+            var t = Ops(ev, "team").Single(); CollectionAssert.AreEqual(new[] { 20, 15 }, t.Ints("cells")); CollectionAssert.AreEqual(new[] { 0, 1 }, t.Ints("slots"));
+            Assert.AreEqual(2, t.Int("n")); Assert.IsFalse(t.Bool("joint")); Assert.Less(ev.IndexOf(t), ev.FindIndex(e => e.T == "fall"));
+        }
+
+        [Test]
+        public void AnOnMatchNeighbourGoesOffTooAndThreeLandAJointHit()
+        {
+            // Vessa at 20 is matched. The other Vessa at 15 touches her and goes off. Oska at 16 touches only the second one.
+            var g = NewTeam("heropieces", new[] { V, Oska, V, Garro, Ione }); Set(g, new[] { "01234", "23401", "40123", "01040", "00312" }, (0, 20), (2, 15), (1, 16), (3, 3), (4, 4));
+            foreach (var h in g.team) h.Charge = 0; double atk = g.team.Take(3).Sum(h => h.Atk);
+            Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
+            CollectionAssert.AreEqual(new[] { 15, 20 }, Ops(ev, "clear").Select(e => e.Int("j"))); Assert.AreEqual(2, Ops(ev, "power").Count(e => e.Str("key") == "anvil"));
+            Assert.AreEqual(1, g.sg[15]); Assert.AreEqual(1, g.sg[20]);
+            var t = Ops(ev, "team").Single(); Assert.AreEqual(3, t.Int("n")); Assert.IsTrue(t.Bool("joint")); CollectionAssert.AreEquivalent(new[] { 0, 1, 2 }, t.Ints("slots"));
+            Assert.AreEqual(atk, ev.Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1, "the joint hit is the summed attack");
+            Assert.IsTrue(g.hpc.Contains(1), "the piece without an on-match power stays"); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9); Assert.AreEqual(0, Charge(g, 3), 1e-9);
+            Assert.AreEqual(1, g.hpJoints); Assert.AreEqual(1, g.hpTeams);
+        }
+
+        [Test]
+        public void AFallenHeroNeitherLinksNorCounts()
+        {
+            var g = With(0, 1); Set(g, Still, (0, 20), (1, 15)); g.team[1].Hp = 0; Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "team").Count);
+            g = With(0, 1); Set(g, Still, (0, 20), (1, 15)); g.team[0].Hp = 0; Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "team").Count);
+        }
+
+        // Lay a line of colour 0 in cells 20 to 22 with these pieces, and resolve it as one more step of the same move.
+        static List<GameEvent> SameMove(Game g, params (int slot, int cell)[] at)
+        {
+            string[] rows = { "01234", "23401", "40123", "12340", "00012" };
+            for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.ice[j] = 0; g.prime[j] = false; g.hpc[j] = -1; }
+            foreach (var (slot, cell) in at) g.hpc[cell] = slot;
+            g.hpq.Clear(); for (int s = 0; s < 5; s++) if (Rules.HeroCell(g, s) < 0) g.hpq.Add(s);
+            g.res.T = 0; return Step1(g);
+        }
+
+        [Test]
+        public void ChargeIsOncePerHeroPerMoveAndTheJointHitOncePerMove()
+        {
+            var g = NewTeam("heropieces", new[] { V, V, Lio, Oska, Ione }); Set(g, Still, (0, 20), (3, 15)); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(2, Ops(Step1(g), "team").Single().Int("n")); double c = Charge(g, 3); Assert.AreEqual(Data.PieceTeamCharge, c, 1e-9);
+            Assert.AreEqual(0, Ops(SameMove(g, (0, 20), (3, 15)), "team").Count, "the same pair again in this move"); Assert.AreEqual(c, Charge(g, 3), 1e-9);
+            var t = Ops(SameMove(g, (0, 20), (3, 15), (1, 21), (2, 16)), "team").Single(); Assert.AreEqual(4, t.Int("n")); Assert.IsTrue(t.Bool("joint"));
+            Assert.AreEqual(c, Charge(g, 3), 1e-9, "paid before"); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 2), 1e-9, "new in the group");
+            var again = SameMove(g, (0, 20), (3, 15), (1, 21), (2, 16)); Assert.AreEqual(0, Ops(again, "team").Count); Assert.AreEqual(0, again.Count(e => e.T == "bosshit" && e.Bool("big")), "one joint hit a move");
+            Assert.AreEqual(1, g.hpJoints);
+            g.made++; Assert.IsTrue(Ops(SameMove(g, (0, 20), (3, 15), (1, 21), (2, 16)), "team").Single().Bool("joint"), "the next move pays again");
+        }
+
+        [Test]
+        public void SwapCreditPaysTheGroupOnlyWhenTheSwapStartedIt()
+        {
+            var g = With(0, 1, lab: "heropieces,swapcredit"); Set(g, Still, (0, 20), (1, 15)); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9);
+            g.made++; SameMove(g, (0, 20), (1, 15)); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9, "a later cascade step does not pay");
+        }
+
         // ---- the boss, the shuffle, swap places, converts ----
 
         [Test]

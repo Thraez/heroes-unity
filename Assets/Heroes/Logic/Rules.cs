@@ -732,6 +732,7 @@ namespace Heroes.Logic
                 Ev(g, blast.Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()));
             }
             if (primedNow.Count > 0) Ev(g, E("primed").Add("cells", primedNow).Add("ks", primedNow.Select(i => S[i]).ToList()));
+            var teams = g.hpc != null ? ChainHeroPieces(g, groups, gone, extra) : null;
             foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
                 {
                     int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
@@ -784,7 +785,7 @@ namespace Heroes.Logic
                 }
                 if (g.over) return;
             }
-            if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born); if (g.over) return; }
+            if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born, teams); if (g.over) return; }
             if (g.piece.Any(p => p != null))
             {
                 foreach (var gr in groups)

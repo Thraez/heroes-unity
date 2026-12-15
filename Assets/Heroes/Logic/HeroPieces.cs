@@ -41,6 +41,13 @@ namespace Heroes.Logic
         // A match touches a piece when one of its gems is next to it, or is it.
         static bool Touches(Group gr, int j) { foreach (int i in gr.Cells) if (i == j || GemAdj(i, j)) return true; return false; }
 
+        /// <summary>Cells a and b hold the pieces of two standing heroes that are side by side.</summary>
+        public static bool HeroTouching(Game g, int a, int b)
+        {
+            if (a == b || HeroAt(g, a) < 0 || HeroAt(g, b) < 0 || g.team[g.hpc[a]].Hp <= 0 || g.team[g.hpc[b]].Hp <= 0) return false;
+            return GemAdj(a, b);
+        }
+
         /// <summary>Light Feet can be used now: Sola's piece works, its free step is not spent this move, and no Rush runs.</summary>
         public static bool FreeStepReady(Game g)
         {
@@ -69,7 +76,7 @@ namespace Heroes.Logic
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; var seen = new int[5];
+            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpPaid = new bool[5]; var seen = new int[5];
             foreach (var h in g.team) { if (h.Bench) continue; int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C; }
         }
         static void Trade<T>(T[] x, int a, int b) { var t = x[a]; x[a] = x[b]; x[b] = t; }
@@ -79,10 +86,67 @@ namespace Heroes.Logic
             int To(int s) => s == a ? b : s == b ? a : s;
             for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = To(g.hpc[j]);
             for (int i = 0; i < g.hpq.Count; i++) g.hpq[i] = To(g.hpq[i]);
-            Trade(g.hpFires, a, b);
+            Trade(g.hpFires, a, b); Trade(g.hpPaid, a, b);
         }
         // A special is never born on a hero cell: the next cleared cell of the group without one, or -1 (no special).
         static int OffHeroCell(Game g, List<int> cells, bool[] gone) { foreach (int j in cells) if (gone[j] && g.hpc[j] < 0) return j; return -1; }
+
+        // ---- side by side ----
+
+        /// <summary>Hero pieces that go off together: at least one of them is cleared, the rest touch a cleared one.</summary>
+        public sealed class HeroTeam { public List<int> Cells = new List<int>(), Slots = new List<int>(); public int First = -1; public bool Credit; }
+
+        static bool OnMatch(Game g, int slot) { var p = PiecePowerOf(g.team[slot].Name); return p != null && !p.Passive; }
+
+        /// <summary>From the cleared cells (gone): every on-match piece touching a cleared hero piece is cleared with it, and so on;
+        /// its cell is added to gone and to extra. Returns the groups of two or more. Passive pieces, and pieces without a
+        /// power, stay on the board and count. A piece under a special waiting to go off counts but is not cleared.</summary>
+        public static List<HeroTeam> HeroTeams(Game g, bool[] gone, List<int> extra)
+        {
+            int n = gone.Length; var open = new List<int>();
+            for (int j = 0; j < n; j++) if (gone[j] && g.hpc[j] >= 0 && g.team[g.hpc[j]].Hp > 0) open.Add(j);
+            var starts = new List<int>(open);
+            for (int i = 0; i < open.Count; i++)
+                for (int b = 0; b < n; b++)
+                    if (!gone[b] && g.sg[b] == 0 && !g.prime[b] && HeroTouching(g, open[i], b) && OnMatch(g, g.hpc[b])) { gone[b] = true; extra.Add(b); open.Add(b); }
+            var o = new List<HeroTeam>(); var seen = new bool[n];
+            foreach (int s in starts)
+            {
+                if (seen[s]) continue; seen[s] = true;
+                var t = new HeroTeam { First = g.hpc[s] }; t.Cells.Add(s);
+                for (int i = 0; i < t.Cells.Count; i++)
+                    for (int b = 0; b < n; b++)
+                        if (!seen[b] && (gone[t.Cells[i]] || gone[b]) && HeroTouching(g, t.Cells[i], b)) { seen[b] = true; t.Cells.Add(b); }
+                if (t.Cells.Count < 2) continue;
+                foreach (int j in t.Cells) t.Slots.Add(g.hpc[j]);
+                o.Add(t);
+            }
+            return o;
+        }
+        static List<HeroTeam> ChainHeroPieces(Game g, List<Group> groups, bool[] gone, List<int> extra)
+        {
+            var teams = HeroTeams(g, gone, extra);
+            // With Swap credit the charge counts only when the swapped gem's match started the group.
+            foreach (var t in teams)
+                t.Credit = !g.lab.swapcredit || (g.res.Chain == 1 && groups.Exists(x => (x.Cells.Contains(g.res.A) || x.Cells.Contains(g.res.B)) && x.Cells.Exists(j => t.Cells.Contains(j))));
+            return teams;
+        }
+        // Each hero in a group gains charge, once per hero per move; the first group of three or more in a move also lands one
+        // joint hit for the summed attack. A move lasts until the next swap (g.made).
+        static void PayHeroTeams(Game g, List<HeroTeam> teams)
+        {
+            if (g.hpMove != g.made) { g.hpMove = g.made; g.hpJoint = false; Array.Clear(g.hpPaid, 0, g.hpPaid.Length); }
+            foreach (var t in teams)
+            {
+                bool paid = false, joint = t.Slots.Count >= 3 && !g.hpJoint;
+                if (t.Credit) foreach (int s in t.Slots) if (!g.hpPaid[s]) { g.hpPaid[s] = paid = true; AddCharge(g, g.team[s], PieceTeamCharge); }
+                if (!paid && !joint) continue;
+                g.hpTeams++; Ev(g, Hp("team").Add("cells", t.Cells).Add("slots", t.Slots).Add("n", t.Slots.Count).Add("joint", joint));
+                if (!joint) continue;
+                g.hpJoint = true; g.hpJoints++; double sum = 0; foreach (int s in t.Slots) sum += g.team[s].Atk;
+                HitBoss(g, sum * g.atkMul, g.team[t.First].C, true, t.First); if (g.over) return;
+            }
+        }
 
         // Passive powers that answer a match, once per resolve step.
         static void HeroPassives(Game g, List<Group> groups)
@@ -100,8 +164,8 @@ namespace Heroes.Logic
         }
 
         // The hero pieces in this step's cleared cells leave the board and queue to come back; then their on-match powers fire,
-        // unless the hero is down. It runs after the step's damage is paid and before the cells empty.
-        static void ClearHeroPieces(Game g, bool[] gone, List<(int j, int k, int kind)> born)
+        // unless the hero is down, and the groups are paid. It runs after the step's damage is paid and before the cells empty.
+        static void ClearHeroPieces(Game g, bool[] gone, List<(int j, int k, int kind)> born, List<HeroTeam> teams)
         {
             var fire = new List<(int j, int slot, string key)>();
             for (int j = 0; j < gone.Length; j++)
@@ -114,6 +178,7 @@ namespace Heroes.Logic
             {
                 if (key == "anvil") { born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
             }
+            PayHeroTeams(g, teams);
         }
 
         // ---- moving ----
