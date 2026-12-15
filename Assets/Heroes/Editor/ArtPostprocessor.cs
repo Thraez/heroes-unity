@@ -53,7 +53,8 @@ namespace Heroes.Editor
         public static bool NeedsSetup(TextureImporter ti, string path)
         {
             bool opaque = IsOpaque(path);
-            return ti.textureType != TextureImporterType.Sprite || ti.alphaIsTransparency == opaque || ti.mipmapEnabled || ti.maxTextureSize != 2048;
+            return ti.textureType != TextureImporterType.Sprite || ti.alphaIsTransparency == opaque || ti.mipmapEnabled || ti.maxTextureSize != 2048
+                || (Tiles(path) && ti.wrapModeU != UnityEngine.TextureWrapMode.Repeat);
         }
 
         /// <summary>Set the sprite import settings. Does not reimport; the caller does when outside an import.</summary>
@@ -72,7 +73,16 @@ namespace Heroes.Editor
                 // effect sheets: colour in sRGB, clamped so a cell edge never picks up the far side of the sheet
                 ti.sRGBTexture = true;
                 ti.wrapMode = UnityEngine.TextureWrapMode.Clamp;
+                if (Tiles(path)) ti.wrapModeU = UnityEngine.TextureWrapMode.Repeat;   // strips that scroll sideways
             }
+        }
+
+        /// <summary>The painted strips whose left and right ends match, so an effect can scroll or repeat them.</summary>
+        static bool Tiles(string path)
+        {
+            if (!path.StartsWith(VfxRoot)) return false;
+            string name = Path.GetFileNameWithoutExtension(path);
+            return name == "dusk-thread" || name == "veil-beam" || name == "rime-sleet" || name == "tide-wash";
         }
 
         static bool IsOpaque(string path)
