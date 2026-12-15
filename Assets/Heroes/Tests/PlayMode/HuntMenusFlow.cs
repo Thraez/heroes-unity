@@ -47,6 +47,20 @@ namespace Heroes.Tests.PlayMode
             SettingsStore.ClearSavedPlayerSettings();
         }
 
+        // Pause and Resume with no menu trip: the loop that was playing (here the mega loop) must still be the one asked for.
+        [UnityTest]
+        public IEnumerator PlainResumeKeepsTheMegaLoop()
+        {
+            HeroesAudio.AllowInBatchmode = true;
+            HeroesApp app = null; yield return OpenApp(a => app = a);
+            app.StartFightNow(); yield return FxCapture.Frames(5);
+            HeroesAudio.PlayMusic(MusicId.Mega);   // what the mega warning asks for, once, as it starts
+            app.OpenPause(); yield return FxCapture.Frames(2);
+            app.Resume(); yield return FxCapture.Frames(2);
+            Assert.AreEqual(MusicId.Mega, HeroesAudio.WantedMusic, "resume swapped the mega loop for the fight loop");
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
         // A Lab preview from boss select starts a stand-in fight. Closing the Lab must not leave it looking like a real fight.
         [UnityTest, Category("Quick")]
         public IEnumerator ClosedStandInIsNotARealFight()
