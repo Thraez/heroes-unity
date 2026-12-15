@@ -59,7 +59,7 @@ namespace Heroes.VFX
             { "flip-dust-puff", new FlipSheet(6, 4, 24, 30, false, 12, true) },
             { "flip-leaf-swirl", new FlipSheet(6, 5, 30, 30, false, 15, true) },
             { "flip-light-flash", new FlipSheet(5, 4, 20, 30, false, 4) },
-            { "flip-shadow-wisp", new FlipSheet(6, 5, 30, 18, true, 25, true) },
+            { "flip-shadow-wisp", new FlipSheet(6, 5, 30, 18, true, 7, true) },
             { "flip-ice-shatter", new FlipSheet(6, 4, 24, 30, false, 4) },
         };
 

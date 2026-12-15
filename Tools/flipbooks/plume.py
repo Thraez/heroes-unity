@@ -48,4 +48,4 @@ def plume(frames, fps, colours, rise, gust, gust_size, cool, hot, width, seed, c
 if __name__ == "__main__":
     want = sys.argv[1:] or ["fire-stream", "shadow-wisp"]
     if "fire-stream" in want: pack("fire-stream", plume(24, 24, FIRE, 310, 520, 3, 1.45, 1.02, 33, 4, 9, 8, 7, .17), 6, 24, loop=True)
-    if "shadow-wisp" in want: pack("shadow-wisp", plume(30, 18, DUSK, 130, 330, 3, .36, .68, 23, 21, 8, 7, 4.5, .15), 6, 18, loop=True)
+    if "shadow-wisp" in want: pack("shadow-wisp", plume(30, 18, DUSK, 140, 400, 2.4, .36, .82, 17, 21, 6, 8, 4, .12), 6, 18, loop=True)

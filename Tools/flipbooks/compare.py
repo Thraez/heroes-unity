@@ -11,8 +11,12 @@ FPS, S = 30, 520
 font = ImageFont.load_default(26); small = ImageFont.load_default(16)
 
 
+OLD_ADD = {"ember-burst", "ember-tongue", "dusk-wisp", "sun-flare", "rime-burst"}   # as FxArt.Additive has them
+
+
 def still(name, parts, add, age, life, loop, tall):
     f = np.ones((S, S, 4), np.float32) * np.array([*(c / 255 for c in BG), 1], np.float32)
+    add = name in OLD_ADD
     art = paint(name, 0 if parts > 1 else None, parts); h, w = art.shape[:2]; p = age / life % 1 if loop else min(1, age / life)
     k = (.92 + .08 * np.sin(p * 6.283)) if loop else .6 + .4 * (1 - (1 - p) ** 3); a = 1 if loop else 1 - p * p
     size = S / 2 * k * .95; sx, sy = (size, size * h / w) if w >= h else (size * w / h, size)
