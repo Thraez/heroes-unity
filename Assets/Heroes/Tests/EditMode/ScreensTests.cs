@@ -22,6 +22,13 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ScreenStaysOnOnlyInAFight()
+        {
+            Assert.AreEqual(UnityEngine.SleepTimeout.NeverSleep, PhoneRules.Sleep(true));
+            Assert.AreEqual(UnityEngine.SleepTimeout.SystemSetting, PhoneRules.Sleep(false));
+        }
+
+        [Test]
         public void DayInfoIsStableForADateAndDiffersAcrossDates()
         {
             var a = DailyFight.For(new DateTime(2026, 12, 13, 1, 0, 0));

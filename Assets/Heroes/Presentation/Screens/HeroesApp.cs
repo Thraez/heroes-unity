@@ -134,6 +134,7 @@ namespace Heroes.Presentation
             // for the panel and its fire button, not the boss info
             var heroPanel = live ? Host.PartRect(FightPart.AbilityPanel, 0) : null;
             bool panelUp = heroPanel != null && heroPanel.gameObject.activeInHierarchy;
+            int sleep = PhoneRules.Sleep(live); if (Screen.sleepTimeout != sleep) Screen.sleepTimeout = sleep;
             pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy && !panelUp && (coach == null || !coach.Blocking));
         }
 
