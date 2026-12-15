@@ -131,7 +131,7 @@ namespace Heroes.Presentation
         [Tooltip("Shortest and longest flake in the falling front, canvas pixels.")] public Vector2 frostFlakeSize = new Vector2(30, 46);
         [Tooltip("Sleet lines falling with the front (0: they read as vertical scratches; the flakes carry the front).")] public int frostFrontStreaks = 0;
         [Tooltip("Size in canvas pixels of the cold burst glow image on the hands when the frost is cast, in gatherColor at gatherIntensity; a white core gatherCore of this size sits in its middle.")] public float frostBurst = 420;
-        [Tooltip("Small ice spikes on each hero card as the cold lands.")] public int frostCardSpikes = 3;
+        [Tooltip("Small ice spikes on each hero card as the cold lands.")] public int frostCardSpikes = 2;
         [Tooltip("Shortest and longest card spike in canvas pixels.")] public Vector2 frostSpikeLen = new Vector2(60, 100);
         [Tooltip("Width and height of the rime glaze left along the card tops.")] public Vector2 rimeBand = new Vector2(1040, 140);
         [Tooltip("Seconds the rime glaze stays.")] public float rimeLife = 0.8f;
@@ -166,7 +166,7 @@ namespace Heroes.Presentation
         [Tooltip("Sleet streaks in the wall.")] public int sleetStreaks = 24;
         [Tooltip("Ice needles flying flat at the front of the wall.")] public int sleetNeedles = 8;
         [Tooltip("Width and length of an ice needle in canvas pixels.")] public Vector2 sleetNeedle = new Vector2(26, 120);
-        [Tooltip("Small ice spikes on each card as the wall passes.")] public int sleetCardSpikes = 3;
+        [Tooltip("Small ice spikes on each card as the wall passes.")] public int sleetCardSpikes = 2;
         [Tooltip("Width and height of the solid frost band that rides the front of the wall under the needles (height: the card row).")]
         public Vector2 sleetBand = new Vector2(140, 260);
         [Tooltip("Canvas y of the middle of the frost band (the middle of the card row).")] public float sleetBandY = 1560;
