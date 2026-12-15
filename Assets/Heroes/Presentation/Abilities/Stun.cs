@@ -5,14 +5,10 @@ using UnityEngine;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// stun (Dawn Kestrel, Glare). Storyboard section 5, FAST column: a brass mirror catches the sun and a four-point
-    /// flare builds behind her with turning lens rays under a white-gold vignette; at the cut a hard beam of light
-    /// snaps from the card to the boss's eyes and holds; impact is a blinding white-gold flash, IF in gold with the boss
-    /// as a white silhouette, S4, H2, and the boss reels back. Result: a ring of sun pips circles over its head (dazed)
-    /// and a "+N MOVES" chip tells the player its attack was pushed back.
-    /// Part 10 payoff (StunSig): after the band her brass mirror shield rises over her card and flashes, one hard
-    /// sun-gold beam snaps from it into the boss's eyes, where a turning gold ray burst grows to the hit. At the hit the
-    /// burst flares, gold rays fly off the eyes, and small suns start circling the boss's head, one per move gained;
+    /// stun (Dawn Kestrel, Glare). There is one mirror: the shield she holds. Sunlight gathers on it and a painted flare
+    /// opens on its face; at the cut (0.62) a beam of light runs from it up to the boss's eyes, led by a flare, and reaches
+    /// them at the hit. Impact (0.9): one painted mark on the eyes, S4, H2, and the boss reels back. Result (StunSig): small
+    /// suns circle the boss's head, one per move gained;
     /// they stay until those moves are spent. The "+N MOVES" chip flies into the next-attack line once the HUD shows it
     /// again, and the line gets gold glints and a gold underline.
     /// </summary>
@@ -32,31 +28,17 @@ namespace Heroes.Presentation.Abilities
         {
             eyes = null;   // one instance plays every Glare; the boss may have changed since the last
             LinePayoffAge = -1; LinePayoffNumber = null;
-            if (s.charImg == null) return;
-            var u = Tuning<StunTuning>.I;
-            var host = s.charImg;
-            s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * 10, Fx.Hdr(u.gold, 0), FxMat.Add(u.flareIntensity), 9f, (it, p) =>
+            // the sun catches in the shield she holds: one painted flare that opens on its face and turns slowly
+            var u = Tuning<StunTuning>.I; var sp = FxArt.Pick("sun-flare"); bool calm = s.Calm;
+            if (s.charImg == null || sp == null) return;
+            s.Own(s.S.Sprite(FxLayer.CineFront, sp, s.Prop("mirror"), Vector2.one * 10, new Color(1, 1, 1, 0), FxMat.Add(1.1f), 9f, (it, p) =>
             {
-                if (host == null) return;
-                float k = Ease.InQuad(s.Win(0.1f, 0.58f)) * (1 - s.Win(0.6f, 0.66f));
-                it.rt.anchoredPosition = s.ToPlay(host, u.mirror);
-                it.rt.sizeDelta = Vector2.one * (u.flareBase + u.flareGain * k);
-                it.img.color = Fx.Hdr(u.gold, u.flareAlpha * k);
+                float k = Ease.InQuad(s.Win(0.26f, 0.6f));
+                it.rt.anchoredPosition = s.Prop("mirror");
+                it.rt.localRotation = Quaternion.Euler(0, 0, calm ? 0 : s.t * 60f);
+                it.rt.sizeDelta = Vector2.one * Mathf.Lerp(calm ? u.mirrorFlare.y : u.mirrorFlare.x, u.mirrorFlare.y, k);
+                it.img.color = new Color(1, 1, 1, k * (1 - s.Win(0.64f, 0.72f)));
             }, 0, true));
-            // lens rays: two crossed flares turning against each other
-            for (int i = 0; i < 2; i++)
-            {
-                float dirn = i == 0 ? 1 : -1;
-                s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Star), Vector2.zero, Vector2.one * 10, Fx.Hdr(u.white, 0), FxMat.Add(u.raysIntensity), 9f, (it, p) =>
-                {
-                    if (host == null) return;
-                    float k = Ease.InQuad(s.Win(0.12f, 0.58f)) * (1 - s.Win(0.6f, 0.66f));
-                    it.rt.anchoredPosition = s.ToPlay(host, u.mirror);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, dirn * s.t * u.raysSpin + (dirn < 0 ? u.raysOffset : 0));
-                    it.rt.sizeDelta = Vector2.one * (u.raysBase + u.raysGain * k) * (dirn < 0 ? u.raysSecond : 1f);
-                    it.img.color = Fx.Hdr(u.white, k);
-                }, 0, true));
-            }
         }
 
         public override void Tick(CineShot s)
@@ -64,23 +46,12 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<StunTuning>.I;
             if (s.impacted) return;   // every beat here is wind-up or release
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.gold * u.vignetteDim, s.Win(0.15f, 0.55f));
-            if (s.charImg != null && s.At(0.4f, "glint"))
-            {
-                var gl = Fx.Glints(u.white, u.gold); gl.intensity = u.bandGlintIntensity;
-                s.Own(Fx.Emit(FxLayer.CineFront, s.ToPlay(s.charImg, u.mirror), gl));
-            }
-
-            // the payoff (StunSig): her mirror shield rises over her card as the band closes, then one hard beam
-            if (s.At(0.56f, "shield"))
-            {
-                eyes = new StunSig.EyeFinder(s.fx, u);
-                s.Own(StunSig.Shield(s, eyes, u));
-            }
             if (s.At(0.62f, "release"))
             {
                 if (eyes == null) eyes = new StunSig.EyeFinder(s.fx, u);
                 s.Own(StunSig.Beam(s, eyes, u));
                 s.Own(StunSig.Glare(s, eyes, u));
+                BandShot.Throw(s, Tuning<BandShotTuning>.I.dawn, s.Launch, eyes.At, 0.62f, 0.9f);   // the light runs up the beam
                 s.S.Shake(2, Vector2.up);
             }
         }
@@ -91,7 +62,7 @@ namespace Heroes.Presentation.Abilities
             if (eyes == null) eyes = new StunSig.EyeFinder(s.fx, u);
             var at = s.Boss;
             var eye = eyes.At;
-            Fx.ImpactFrame(s.shadow, eye, u.sunGold, s.BossTargets, 2, kit: true);
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.dawn, eye, BandShot.Arrive(s.Launch, eye, 0));
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(eye, 0.8f);
@@ -106,9 +77,7 @@ namespace Heroes.Presentation.Abilities
 
             // sun light off the eyes: a soft gold glow, gold rays and a few pale glints, all kept off the name bar
             Fx.Glow(FxLayer.Impact, eye, Fx.Hdr(u.sunGold, u.impactGlowAlpha), u.impactGlowSize, u.impactGlowLife, u.impactGlowIntensity, 0, 0.1f);
-            StunSig.SunRays(eye, u);
-            StunSig.Wash(eyes, u);
-            var gl = Fx.Glints(u.sunCream, u.sunGold); gl.intensity = u.glintIntensity; gl.count = u.glintCount; gl.sizeMin = 36; gl.sizeMax = 64;
+            var gl = Fx.Glints(u.sunCream, u.sunGold); gl.intensity = u.glintIntensity; gl.count = u.glintCount; gl.sizeMin = 36; gl.sizeMax = 64; gl.Art("sun-glint", 1.2f, 1.3f);
             Fx.Emit(FxLayer.Impact, eye, gl);
             if (!s.preview) StunSig.NumberBacking(at, u);   // a Lab preview pops no number
 

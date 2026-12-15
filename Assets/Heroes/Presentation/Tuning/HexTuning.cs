@@ -21,6 +21,7 @@ namespace Heroes.Presentation
         public Vector2 brandSpot = new Vector2(0.085f, 0.1f);
 
         [Header("Doodle on the band")]
+        [Tooltip("Canvas pixels across the mark at the lamp in his hand and as it leaves.")] public float sigilSize = 160;
         [Tooltip("Canvas pixels across.")] public float doodleSize = 300;
         [Tooltip("Degrees.")] public float doodleTilt = 20;
         [Tooltip("Canvas pixels of hand boil every other frame.")] public float doodleJitter = 3;

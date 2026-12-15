@@ -8,8 +8,8 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// The Stash payoff pieces (part 10), drawn in code so the ability reads with or without painted art.
-    /// The quill is a violet feather with a lilac spine and an ink trail. It is thrown from Quill's card to wait over the
-    /// board (never up on the boss); at the hit violet stars burst on the boss, and the quill dives to the chosen gem and
+    /// The quill is a painted sliver of dusk (dusk-shard) from the gem Quill holds; it waits over the board
+    /// (never up on the boss), and at the hit it dives to the chosen gem and
     /// draws a brush stroke circle round it in violet ink. When the circle closes, a copy of the gem (the board's own Dusk
     /// gem sprite) flies on an arc to an ink pocket with sparkles just above Quill's card, while the quill dips its nib in
     /// the pocket and fades. The emptied cell stays dimmed inside a dashed violet ring for a moment. The gem bobs in the
@@ -52,42 +52,6 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ release
 
-        /// <summary>
-        /// The quill thrown from the card: nib first on a bowed path from <paramref name="from"/> to <paramref name="to"/>
-        /// (a point over the board) over <paramref name="time"/> real seconds, with a violet ink trail over a darker ink
-        /// underlay and a soft violet glow behind it. Returns the driver; the caller owns it and kills it at the hit.
-        /// </summary>
-        public static FxItem QuillFlight(Vector2 from, Vector2 to, float time, StashTuning u)
-        {
-            if (S == null) return null;
-            var g = S.Group(FxLayer.Impact, Vector2.zero, time + 0.1f, null, 0, true);
-            Anchor(g.rt);
-            const int samples = 24;
-            var under = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 4); under.color = Fx.Hdr(u.inkBody, u.trailUnderAlpha);
-            var trail = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 3); trail.color = Fx.Hdr(u.violet, u.trailAlpha);
-            var glow = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.quillGlowSize, Fx.Hdr(u.violet, 0), FxMat.Add(1f));
-            var body = Part(g.rt, Vane, from, u.quillSize, Fx.Hdr(u.violet, 0), FxMat.Alpha(1f));
-            var line = Part(g.rt, Spine, from, u.quillSize, Fx.Hdr(u.lilac, 0), FxMat.Alpha(1f));
-            var d = to - from; var side = new Vector2(-d.y, d.x).normalized * u.quillBow;
-            Vector2 Pt(float q) => Vector2.Lerp(from, to, q) + side * 4 * q * (1 - q);
-            float back = Mathf.Clamp01(u.quillTrailLength / Mathf.Max(1, d.magnitude));
-            g.tick = (it, p) =>
-            {
-                float e = Mathf.Clamp01(it.age / Mathf.Max(0.01f, time));
-                float q = Ease.InQuad(e) * 0.5f + e * 0.5f;
-                var tip = Pt(q); var dir = Pt(Mathf.Min(1, q + 0.01f)) - Pt(Mathf.Max(0, q - 0.01f));
-                float a = Mathf.Clamp01(it.age / 0.05f);
-                PlaceQuill(body, line, tip, dir, u.quillSize);
-                body.color = Fx.Hdr(u.violet, a); line.color = Fx.Hdr(u.lilac, a);
-                glow.rectTransform.anchoredPosition = tip - dir.normalized * u.quillSize.y * 0.35f;
-                glow.color = Fx.Hdr(u.violet, u.quillGlowAlpha * a);
-                float span = Mathf.Min(q, back);
-                FillPath(under, Pt, q, span, u.trailWidth + u.trailUnderExtra);
-                FillPath(trail, Pt, q, span, u.trailWidth);
-            };
-            return g;
-        }
-
         /// <summary>A tapered ribbon along a curve from parameter <paramref name="head"/> back by <paramref name="span"/>.</summary>
         static void FillPath(Ribbon r, System.Func<float, Vector2> pt, float head, float span, float w)
         {
@@ -104,16 +68,6 @@ namespace Heroes.Presentation.Abilities
         }
 
         // ------------------------------------------------------------------ the hit
-
-        /// <summary>
-        /// The hit on the boss: lilac stars thrown out from <paramref name="at"/>. No ink blot there any more, so the only
-        /// ink pocket on screen is the one beside Quill's card.
-        /// </summary>
-        public static void BossStars(Vector2 at, StashTuning u)
-        {
-            if (S == null) return;
-            Stars(FxLayer.Impact, at, Scaled(u.splatStars), u.splatStarDist, u.splatStarSize, u.splatStarLife, u);
-        }
 
         /// <summary>Lilac four point stars thrown out from <paramref name="at"/>, spinning and shrinking.</summary>
         static void Stars(FxLayer layer, Vector2 at, int n, Vector2 dist, Vector2 size, float life, StashTuning u)
@@ -157,7 +111,9 @@ namespace Heroes.Presentation.Abilities
                 ring = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 2.5f); ring.color = Fx.Hdr(u.violet, 1);
             }
             var glow = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.quillGlowSize, Fx.Hdr(u.violet, 0), FxMat.Add(1f));
-            var body = Part(g.rt, Vane, from, u.quillSize, Fx.Hdr(u.violet, 1), FxMat.Alpha(1f));
+            // the painted sliver that flew off the gem; the drawn feather is only for a build without the painting
+            var art = Tuning<BandShotTuning>.I.quill; var shard = FxArt.Pick(art.art, art.cell);
+            var body = Part(g.rt, shard != null ? shard : Vane, from, u.quillSize, Fx.Hdr(u.violet, 1), shard != null && FxArt.Additive(art.art) ? FxMat.Add(art.bright) : FxMat.Alpha(1f));
             var line = Part(g.rt, Spine, from, u.quillSize, Fx.Hdr(u.lilac, 1), FxMat.Alpha(1f));
             float a0 = u.circleStart, sweep = u.circleSweep, R = u.circleRadius;
             Vector2 lean = Dir(-90 - u.quillLean);   // nib direction while drawing: down, leaning so the feather sits up and right
@@ -210,6 +166,14 @@ namespace Heroes.Presentation.Abilities
                 }
                 PlaceQuill(body, line, tip, dir, u.quillSize);
                 body.color = Fx.Hdr(u.violet, qa); line.color = Fx.Hdr(u.lilac, qa);
+                if (shard != null)
+                {
+                    var way = dir.sqrMagnitude < 1e-6f ? Vector2.down : dir.normalized;
+                    body.rectTransform.sizeDelta = Vector2.one * art.width;
+                    body.rectTransform.anchoredPosition = tip - way * art.width * 0.4f;
+                    body.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(way) - art.facing);
+                    body.color = new Color(1, 1, 1, qa); line.color = new Color(1, 1, 1, 0);
+                }
                 glow.rectTransform.anchoredPosition = tip - dir.normalized * u.quillSize.y * 0.35f;
                 glow.color = Fx.Hdr(u.violet, u.quillGlowAlpha * qa);
             };
@@ -270,9 +234,6 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>The pocket on the board now, if any.</summary>
         static Pocket current;
-
-        /// <summary>True while a stashed gem shows in its pocket by the card.</summary>
-        public static bool PocketShowing => current != null && current.Alive;
 
         /// <summary>Where the pocket sits for the hero in <paramref name="slot"/>: just above the card top.</summary>
         public static Vector2 PocketAt(int slot, StashTuning u) { var p = HeroesFx.Card(slot) + u.pocketOffset; p.x = Mathf.Clamp(p.x, 140, 940); return p; }

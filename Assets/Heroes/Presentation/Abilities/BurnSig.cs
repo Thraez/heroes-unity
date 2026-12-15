@@ -8,16 +8,14 @@ using UnityEngine.UI;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// The Kindle payoff pieces (part 10, Pyra Flint), drawn in code so the ability reads with no painted art: her flint
-    /// gauntlet rising over her card and striking a cone of sparks at the boss, the struck coal flying to the boss's chest
-    /// with a trail of sparks, the catch on the chest (a small fan of flame tongues, sparks and motes), and the Blaze: flame
+    /// The Kindle payoff pieces (part 10, Pyra Flint): the catch on the chest (a small fan of flame tongues, sparks and motes), and the Blaze: flame
     /// tongues on the boss body for as long as the rules say the burn lasts, one big tongue per move left, flaring and
     /// losing a tongue on every burn tick while the tick number pops at the boss's left.
     /// Every flame is one baked flame-tongue sprite (pale gold base, ember middle, deep red tip fading out, a curled and
     /// split tip), alpha blended, with only a small additive gold core at its base, so the colour stays fire.
     /// Play px, y up: the boss centre is about (540, 1935); 'Boss burning' sits near y 1770 and the next-attack line near
     /// y 1708, so the flames keep their bases above y 1835. The boss name and HP bar are above y 2280; the small hit
-    /// numbers stack at x 870. Hero card names sit near y 490 to 530, so the strike stays above y 520.
+    /// numbers stack at x 870.
     /// </summary>
     public static class BurnSig
     {
@@ -29,7 +27,7 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ baked shapes
 
-        static Sprite flame, fist, coal;
+        static Sprite flame;
 
         static Sprite Make(Color32[] px, int w, int h, string name)
         {
@@ -97,85 +95,6 @@ namespace Heroes.Presentation.Abilities
             return flame = Make(px, w, h, "burn_flame");
         }
 
-        static float SdBox(Vector2 p, Vector2 c, Vector2 half, float r)
-        {
-            var q = new Vector2(Mathf.Abs(p.x - c.x), Mathf.Abs(p.y - c.y)) - half + Vector2.one * r;
-            return new Vector2(Mathf.Max(q.x, 0), Mathf.Max(q.y, 0)).magnitude + Mathf.Min(Mathf.Max(q.x, q.y), 0) - r;
-        }
-
-        static float SdCircle(Vector2 p, Vector2 c, float r) => (p - c).magnitude - r;
-
-        /// <summary>
-        /// Pyra's flint gauntlet as a closed fist, knuckles up (128 x 160): a leather cuff with a brass rim, the fist
-        /// block with four knuckles whose top edge glows hot, finger lines, and the thumb across the front. Dark outline
-        /// so it holds over the board. Made once from the tuning colours.
-        /// </summary>
-        public static Sprite Fist()
-        {
-            if (fist != null) return fist;
-            var u = Tuning<BurnTuning>.I;
-            const int w = 128, h = 160;
-            var px = new Color32[w * h];
-            var body = u.fistBody; var edge = u.fistEdge;
-            var cuffCol = body * 0.72f; cuffCol.a = 1;
-            var dark = new Color(0.12f, 0.07f, 0.045f);
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    var p = new Vector2(x + 0.5f, y + 0.5f);
-                    float cuff = SdBox(p, new Vector2(64, 27), new Vector2(36, 27), 8);
-                    float block = SdBox(p, new Vector2(64, 86), new Vector2(50, 38), 16);
-                    float knuck = 1e6f; int ki = -1;
-                    for (int i = 0; i < 4; i++) { float d0 = SdCircle(p, new Vector2(27 + 25 * i, 122), 14); if (d0 < knuck) { knuck = d0; ki = i; } }
-                    float d = Mathf.Min(cuff, Mathf.Min(block, knuck));
-                    float a = Mathf.Clamp01(0.5f - d);
-                    if (a <= 0) { px[y * w + x] = C32(body, 0); continue; }
-                    float shade = 0.8f + 0.4f * (p.y / h) - 0.12f * (p.x / w);
-                    Color c;
-                    if (cuff < 0 && block >= 0 && knuck >= 0)
-                    {
-                        c = cuffCol * shade;
-                        if (p.y > 45 && p.y < 53) c = Color.Lerp(c, edge, 0.8f);   // brass rim
-                    }
-                    else
-                    {
-                        c = body * shade;
-                        // the thumb across the front, a shade lighter, with its own line
-                        float thumb = SdBox(p, new Vector2(46, 72), new Vector2(30, 11), 10);
-                        if (thumb < 0) c = body * (shade * 1.12f);
-                        if (Mathf.Abs(thumb) < 1.4f) c = Color.Lerp(c, dark, 0.8f);
-                        // lines between the fingers
-                        if (p.y > 92 && thumb > 0) foreach (float sx in new[] { 39.5f, 64.5f, 89.5f }) if (Mathf.Abs(p.x - sx) < 1.3f) c = Color.Lerp(c, dark, 0.75f);
-                        // the hot knuckle edge along the top of each knuckle
-                        if (ki >= 0 && p.y > 118 && knuck < 0) c = Color.Lerp(c, edge, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-6f, -1.5f, knuck)));
-                    }
-                    if (d > -2.5f) c = Color.Lerp(c, dark, 0.85f);   // outline
-                    px[y * w + x] = C32(c, a);
-                }
-            return fist = Make(px, w, h, "burn_fist");
-        }
-
-        /// <summary>A coal (64 x 64): a lumpy round body in the coal colour, darker to its rim, soft edge.</summary>
-        public static Sprite Coal()
-        {
-            if (coal != null) return coal;
-            var u = Tuning<BurnTuning>.I;
-            const int w = 64;
-            var px = new Color32[w * w];
-            for (int y = 0; y < w; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float dx = (x + 0.5f) / w * 2 - 1, dy = (y + 0.5f) / w * 2 - 1;
-                    float th = Mathf.Atan2(dy, dx);
-                    float r = 0.84f + 0.07f * Mathf.Sin(3 * th + 1) + 0.05f * Mathf.Sin(5 * th + 2);
-                    float q = Mathf.Sqrt(dx * dx + dy * dy) / r;
-                    float a = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.82f, 1f, q));
-                    var c = Color.Lerp(u.coalBody, u.flameTip, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.5f, 1f, q)) * 0.6f);
-                    px[y * w + x] = C32(c, a);
-                }
-            return coal = Make(px, w, w, "burn_coal");
-        }
-
         // ------------------------------------------------------------------ one flame tongue
 
         /// <summary>One flame: the baked body (alpha blend) pivoted at its base, and a small additive core at the base.</summary>
@@ -188,28 +107,6 @@ namespace Heroes.Presentation.Abilities
         static int tongueN;
         /// <summary>The next painted ember-tongue cell (a different drawing per flame), or null when the painting is missing.</summary>
         static Sprite TongueArt() => FxArt.Get("ember-tongue", tongueN++);
-
-        /// <summary>
-        /// The painted burst behind the strike, on her chest, with a few ember-coal embers and dark smoke (no gauntlet).
-        /// Code fallback: a glow.
-        /// </summary>
-        public static void ChestFlash(Vector2 at, BurnTuning u)
-        {
-            if (S == null) return;
-            var sp = FxArt.Get("ember-burst");
-            if (sp != null)
-                S.Sprite(FxLayer.Impact, sp, at, Vector2.one * 220, new Color(1, 1, 1, 0), FxMat.Add(u.tongueBright), 0.4f, (it, p) =>
-                {
-                    it.rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1.1f, Ease.OutCubic(p));
-                    it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, 0.3f, 1)));
-                }, 0, true);
-            else Fx.Glow(FxLayer.Impact, at, u.ember, 220, 0.3f, 1.5f);
-            var e = Fx.Embers(Color.white, Color.white).Count(10); e.art = "ember-coal"; e.intensity = 1.2f; e.sizeMin = 16; e.sizeMax = 30;
-            if (!FxArt.Has("ember-coal")) e = Fx.Embers(u.ember, u.flameCore).Count(10);
-            Fx.Emit(FxLayer.Impact, at, e);
-            var sm = Fx.Smoke(new Color(0.16f, 0.1f, 0.08f, 0.55f)); sm.art = "fx-smoke"; sm.count = 4; sm.radius = 40; sm.sizeMin = 70; sm.sizeMax = 120;
-            Fx.Emit(FxLayer.Impact, at + new Vector2(0, 40), sm);
-        }
 
         static Tongue NewTongue(RectTransform parent, BurnTuning u)
         {
@@ -303,147 +200,7 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ release: the flint gauntlet
 
-        /// <summary>
-        /// Her flint gauntlet: a fist that rises from her card to above its top over <c>fistRise</c> seconds (fading in as
-        /// it climbs, so it only grazes her card), then hovers with a warm glow under the knuckles until
-        /// <see cref="Strike"/>. Real time; the caller owns it. Mirrored for cards on the right half.
-        /// </summary>
-        public static FxItem Gauntlet(Vector2 cardTop, BurnTuning u)
-        {
-            if (S == null) return null;
-            var from = cardTop + u.fistFrom; var to = cardTop + u.fistTo;
-            bool mirror = cardTop.x > 540;
-            var g = S.Group(FxLayer.Impact, Vector2.zero, 6f, null, 0, true);
-            Anchor(g.rt);
-            var glow = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.fistGlowSize, Fx.Hdr(u.ember, 0), FxMat.Alpha());
-            var body = Part(g.rt, Fist(), from, u.fistSize, new Color(1, 1, 1, 0), FxMat.Alpha());
-            body.rectTransform.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
-            g.b = to;
-            g.f0 = -1;   // age at the strike, -1 before it
-            g.tick = (it, p) =>
-            {
-                float t = it.age;
-                float k = Mathf.Clamp01(t / Mathf.Max(0.01f, u.fistRise));
-                var at = Vector2.Lerp(from, to, Ease.OutCubic(k));
-                float alpha = Mathf.Clamp01(k * 2.5f), scale = Mathf.Lerp(0.85f, 1, Ease.OutCubic(k)), heat = 0.6f * k;
-                if (k >= 1) at += new Vector2(0, 3 * Mathf.Sin(t * 14f));
-                if (it.f0 >= 0)
-                {
-                    float d = t - it.f0;
-                    // the strike: a short jab toward the boss, then the fist fades
-                    at += it.a * u.strikeJab * Ease.Bump(Mathf.Clamp01(d / 0.14f), 0.3f);
-                    heat = 1 - 0.6f * Mathf.Clamp01(d / 0.2f);
-                    alpha *= 1 - Ease.InQuad(Mathf.Clamp01((d - 0.12f) / Mathf.Max(0.01f, u.strikeFade)));
-                }
-                body.rectTransform.anchoredPosition = at;
-                body.rectTransform.localScale = new Vector3(mirror ? -scale : scale, scale, 1);
-                body.color = new Color(1, 1, 1, alpha);
-                glow.rectTransform.anchoredPosition = at + u.knuckles;
-                glow.rectTransform.sizeDelta = Vector2.one * u.fistGlowSize * (0.8f + 0.3f * heat);
-                glow.color = Fx.Hdr(u.ember, u.fistGlowAlpha * heat * alpha);
-            };
-            return g;
-        }
-
-        /// <summary>Where the gauntlet's knuckles are now (play px), or the hover point if it is gone.</summary>
-        public static Vector2 Knuckles(FxItem gauntlet, Vector2 cardTop, BurnTuning u)
-            => (gauntlet != null ? gauntlet.b : cardTop + u.fistTo) + u.knuckles;
-
-        /// <summary>
-        /// The gauntlet strikes: it jabs toward <paramref name="toward"/> and fades, a small gold flash pops on the
-        /// knuckles, and 20 to 30 spark streaks fly in a cone at the boss. Nothing big sits on the card row: every piece
-        /// starts at the knuckles (about y 670) and flies up and away. Real time, like the cutscene beat.
-        /// </summary>
-        public static void Strike(FxItem gauntlet, Vector2 cardTop, Vector2 toward, BurnTuning u)
-        {
-            if (S == null) return;
-            var at = Knuckles(gauntlet, cardTop, u);
-            var aim = toward - at; aim = aim.sqrMagnitude > 1 ? aim.normalized : Vector2.up;
-            if (gauntlet != null && gauntlet.Alive) { gauntlet.f0 = gauntlet.age; gauntlet.a = aim; gauntlet.life = gauntlet.age + 0.12f + u.strikeFade + 0.02f; }
-            // the knuckle flash: small, additive at brightness 1
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.flashSize, Fx.Hdr(u.flameCore, 1), FxMat.Add(1f), u.flashLife, (it, p) =>
-            {
-                it.rt.sizeDelta = Vector2.one * u.flashSize * (0.8f + 0.4f * Ease.OutCubic(p));
-                it.img.color = Fx.Hdr(u.flameCore, 1 - Ease.InQuad(p));
-            }, 0, true);
-            // the sparks are the strike
-            int n = Scaled(Random.Range(u.strikeSparkCount.x, u.strikeSparkCount.y + 1));
-            float ang = Deg(aim);
-            for (int i = 0; i < n; i++)
-            {
-                float a = ang + Fx.Rand(-u.strikeCone * 0.5f, u.strikeCone * 0.5f);
-                Spark(at + Random.insideUnitCircle * 8, Dir(a) * Fx.Rand(u.strikeSparkSpeed.x, u.strikeSparkSpeed.y), u.strikeSparkSize.x * Fx.Rand(0.8f, 1.1f), u.strikeSparkSize.y,
-                      u.strikeSparkLife * Fx.Rand(0.85f, 1f), u.sparkHot, u.sparkCold, u.sparkGravity, true);
-            }
-        }
-
         // ------------------------------------------------------------------ the thrown coal
-
-        /// <summary>Head of the coal at progress p: eases in, on a curve <paramref name="arc"/> px off the straight line.</summary>
-        static Vector2 EmberAt(Vector2 a, Vector2 b, float arc, float p)
-        {
-            float e = Ease.InQuad(p) * 0.5f + p * 0.5f;
-            var at = Vector2.Lerp(a, b, e); at.y += arc * 4 * e * (1 - e);
-            return at;
-        }
-
-        /// <summary>
-        /// The coal thrown at the boss: a soft orange halo, the lumpy coal body and a small additive gold core, with a
-        /// trail of small sparks (about 8 alive, each fading in 0.25 s) and a few gold streaks shed close to the path.
-        /// Flies <paramref name="time"/> real seconds and lands on <paramref name="to"/>. Returns the driver, which the
-        /// caller owns and removes at the impact.
-        /// </summary>
-        public static FxItem ThrowEmber(Vector2 from, Vector2 to, float arc, float time, BurnTuning u)
-        {
-            if (S == null) return null;
-            time = Mathf.Max(0.05f, time);
-            var g = S.Group(FxLayer.Impact, Vector2.zero, time + 0.1f, null, 0, true);
-            Anchor(g.rt);
-            var halo = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.coalHaloSize, Fx.Hdr(u.coalHalo, 0), FxMat.Alpha());
-            var body = Part(g.rt, Coal(), from, Vector2.one * u.coalBodySize, new Color(1, 1, 1, 0), FxMat.Alpha());
-            var core = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.coalCoreSize, Fx.Hdr(u.flameCore, 0), FxMat.Add(1f));
-            Vector2 last = from;
-            float trail = 0, shed = 0;
-            g.tick = (it, p) =>
-            {
-                float q = Mathf.Clamp01(it.age / time);
-                var at = EmberAt(from, to, arc, q);
-                var ahead = EmberAt(from, to, arc, Mathf.Min(1, q + 0.02f));
-                var dir = ahead - at; if (dir.sqrMagnitude < 0.01f) dir = to - from;
-                float grow = Ease.OutBack(Mathf.Clamp01(it.age / 0.08f), 1.6f);
-                float flick = 0.92f + 0.08f * Mathf.PerlinNoise(it.age * 24f, 0.7f);
-                halo.rectTransform.anchoredPosition = at;
-                halo.rectTransform.sizeDelta = Vector2.one * u.coalHaloSize * flick;
-                halo.color = Fx.Hdr(u.coalHalo, u.coalHaloAlpha * Mathf.Clamp01(grow));
-                body.rectTransform.anchoredPosition = at;
-                body.rectTransform.sizeDelta = Vector2.one * u.coalBodySize * grow;
-                body.rectTransform.localRotation = Quaternion.Euler(0, 0, -it.age * 400f);
-                body.color = new Color(1, 1, 1, Mathf.Clamp01(grow));
-                core.rectTransform.anchoredPosition = at;
-                core.rectTransform.sizeDelta = Vector2.one * u.coalCoreSize * grow * flick;
-                core.color = Fx.Hdr(u.flameCore, Mathf.Clamp01(grow));
-                // the trail: small sparks dropped along this frame's stretch, so a fast frame leaves no gap
-                var back = -dir.normalized;
-                trail += FxClock.RealDt * u.trailRate;
-                while (trail >= 1)
-                {
-                    trail -= 1;
-                    var pos = Vector2.Lerp(last, at, Fx.Rand(0, 1)) + Random.insideUnitCircle * 8;
-                    Dot(pos, back * 40, Fx.Rand(u.trailSize.x, u.trailSize.y), u.trailLife, u.sparkHot, u.sparkCold, true);
-                }
-                // gold streaks shed off the coal, slow, so they stay close to the path
-                shed += FxClock.RealDt * u.shedRate;
-                while (shed >= 1)
-                {
-                    shed -= 1;
-                    var pos = Vector2.Lerp(last, at, Fx.Rand(0, 1)) + Random.insideUnitCircle * 10;
-                    var v = new Vector2(Fx.Rand(-u.shedSpeed, u.shedSpeed), Fx.Rand(-u.shedSpeed * 0.5f, u.shedSpeed));
-                    Spark(pos, v, u.shedSize.x, u.shedSize.y, u.shedLife, u.shedColour, u.sparkCold, u.shedGravity, true);
-                }
-                last = at;
-            };
-            return g;
-        }
 
         // ------------------------------------------------------------------ impact: the coal catches
 

@@ -10,18 +10,15 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// Garro Sunhammer's signature payoff for Sunforge (forge), part 10. Built from code shapes so it stands on its own;
     /// a painted -fx plate is an extra layer when the hero has one.
-    /// Strike: the sun-disc hammer lands on the middle of the board frame's bottom edge. A white-gold to gold clang and
-    /// star sit on the strike, a shock dome (the upper half of a ring, white-gold at its leading edge, gold and forge
-    /// orange behind) opens over the board, and sun rays fan up from the strike, gold to orange along their length, cut at the board edge. Nothing goes below
-    /// the frame, where the card names are.
+    /// Strike: the hammer he threw lands on the middle of the board's top edge; a painted fan of sunlight opens behind the
+    /// heroes and a painted flare on the point itself.
     /// Rush: the board frame becomes a bar of hot metal. The heat runs from the strike round both sides to the top, each
     /// stretch flashing white-gold as the heat reaches it and settling to gold, then cooling to orange as Rush runs down
     /// and to a flickering deep red in its last seconds. The bar throws small sparks, every match throws forge sparks from
     /// the cells it cleared and makes the whole rim flare, and when Rush ends the rim is quenched in a puff of steam.
-    /// Every big shape is alpha blended at a brightness near 1 so gold stays gold; only the small sparks, the hammer's halo
+    /// Every big shape is alpha blended at a brightness near 1 so gold stays gold; only the small sparks
     /// and the thin heat band round the rim are additive, all at brightness 1.
-    /// The dome, the rays, the hammer's sun disc, the bar and the plate are private mesh graphics, since the kit has no
-    /// arc, gradient ray, ringed disc, strip or masked sprite.
+    /// The bar and the plate are private mesh graphics, since the kit has no strip or masked sprite.
     /// </summary>
     public static class ForgeSig
     {
@@ -40,81 +37,17 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ the strike
 
         /// <summary>
-        /// The clang at the strike point: a soft white-gold glow cooling to gold and a gold star, both alpha blended so the
-        /// colour holds. Real time, so it is the same in fast and full mode.
+        /// The strike on the board's edge: a painted fan of sunlight (sun-dome) rising behind the heroes, and a
+        /// small painted flare on the point itself. Real time.
         /// </summary>
-        public static void Clang(CineShot s, Vector2 at)
+        public static void Strike(CineShot s, Vector2 at)
         {
-            var u = Tuning<ForgeTuning>.I;
-            float size = u.strikeGlowSize, star = u.strikeStarSize, a0 = u.strikeGlowAlpha, life = u.strikeLife;
-            at += new Vector2(0, u.strikeLift);
-            Color wg = u.heatWhite, gold = u.heatGold, orange = u.heatOrange;
-            s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * size, Fx.Hdr(wg, 0), FxMat.Alpha(1f), life * 1.6f, (it, p) =>
-            {
-                float k = Ease.Bump(p, 0.1f);
-                // squashed to half height, so its soft lower edge ends above the card names
-                it.rt.sizeDelta = new Vector2(size, size * 0.5f) * (0.7f + 0.5f * Ease.OutCubic(p));
-                it.img.color = Fx.Hdr(Color.Lerp(wg, orange, Ease.OutCubic(p)), a0 * k);
-            }, 0, true);
-            s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), at, Vector2.zero, Fx.Hdr(gold, 0), FxMat.Alpha(1f), life, (it, p) =>
-            {
-                it.rt.sizeDelta = new Vector2(star * 1.5f, star) * (0.4f + 0.6f * Ease.OutBack(Ease.Win(p, 0, 0.25f)));
-                it.rt.localRotation = Quaternion.Euler(0, 0, 20 * p);
-                it.img.color = Fx.Hdr(Color.Lerp(wg, gold, p), 1 - Ease.InQuad(Ease.Win(p, 0.35f, 1)));
-            }, 0, true);
-        }
-
-        /// <summary>
-        /// The shock dome and the sun rays from the strike point <paramref name="at"/>. The dome is the upper half of a ring:
-        /// a thick band, white-gold at the leading edge running back through gold to orange, feathered on both sides and
-        /// at its two ends on the frame line. Real time.
-        /// </summary>
-        public static void Dome(CineShot s, Vector2 at)
-        {
-            var u = Tuning<ForgeTuning>.I; var S = s.S;
-            float r0 = u.domeFrom, r1 = u.domeTo, life = Mathf.Max(0.05f, u.domeLife), asp = u.domeAspect, a0 = u.domeAlpha, hot = u.domeHot;
-            Vector2 th = u.domeThick;
-            var g = S.Group(FxLayer.Impact, Vector2.zero, life, null, 0, true);
-            Anchor(g.rt);
-            var arc = NewGfx<ArcGfx>(g.rt, FxMat.Alpha(1f));
-            arc.centre = at; arc.aspect = asp; arc.hot = hot;
-            arc.cIn = u.heatOrange; arc.cMid = u.heatGold; arc.cHot = u.heatWhite;
-            g.tick = (it, p) =>
-            {
-                float k = Ease.OutCubic(p);
-                arc.radius = Mathf.Lerp(r0, r1, k);
-                arc.thick = Mathf.Lerp(th.x, th.y, k);
-                arc.alpha = a0 * (1 - Ease.InQuad(Ease.Win(p, 0.35f, 1)));
-                arc.SetVerticesDirty();
-            };
-
-            // sun rays fanning up from the strike, each cut where it would leave the board. One mesh, so each ray can run
-            // from gold at the root to forge orange at the tip, with soft sides; alpha blended at a peak of rayPeakAlpha
-            int n = Mathf.Max(1, u.domeRays);
-            float w = u.domeRayWidth, len = u.domeRayLength, grow = Mathf.Max(0.01f, u.domeRayGrow), top = u.domeRayTop;
-            float halfW = u.rimHalf - 20;
-            var rg = S.Group(FxLayer.Impact, Vector2.zero, Mathf.Max(0.05f, u.rayLife), null, 0, true);
-            Anchor(rg.rt);
-            var rays = NewGfx<RaysGfx>(rg.rt, FxMat.Alpha(1f));
-            rays.centre = at; rays.width = w; rays.cRoot = u.rayRoot; rays.cTip = u.rayTip;
-            rays.ang = new float[n]; rays.len = new float[n];
-            for (int i = 0; i < n; i++)
-            {
-                float ang = 12 + (180 - 24) * (n == 1 ? 0.5f : (float)i / (n - 1)) + Fx.Rand(-3, 3);
-                float rad = ang * Mathf.Deg2Rad, sin = Mathf.Sin(rad), cos = Mathf.Abs(Mathf.Cos(rad));
-                float lim = len * (i % 2 == 0 ? 1f : 0.78f);
-                if (sin > 0.01f) lim = Mathf.Min(lim, (top - at.y) / sin);
-                if (cos > 0.01f) lim = Mathf.Min(lim, halfW / cos);
-                rays.ang[i] = rad; rays.len[i] = lim;
-            }
-            float peak = u.rayPeakAlpha;
-            rg.tick = (it, p) =>
-            {
-                rays.grow = Ease.OutCubic(Mathf.Clamp01(it.age / grow));
-                rays.thin = 1 - 0.4f * p;
-                rays.alpha = peak * (1 - Ease.InQuad(Ease.Win(p, 0.3f, 1)));
-                rays.SetVerticesDirty();
-            };
+            var k = Tuning<BandShotTuning>.I;
+            float w = k.strikeDome, h = w / Mathf.Max(0.05f, FxArt.Aspect("sun-dome"));
+            // its foot is the ledge the heroes stand behind, so the ledge does not hide it
+            var dome = BandShot.Burst(FxLayer.Impact, new Vector2(at.x, HeroesFx.CardFeet(2).y + h * 0.45f), "sun-dome", 0, w, 0.6f);
+            if (s.fx != null) s.fx.BehindFigures(dome);
+            BandShot.Burst(FxLayer.Impact, at, "sun-flare", 0, k.strikeFlare, 0.4f, 20);
         }
 
         /// <summary>
@@ -151,52 +84,6 @@ namespace Heroes.Presentation.Abilities
         public static FxBurst Sparks(ForgeTuning u, Color a, Color b)
         {
             var sp = Fx.Sparks(a, b); sp.intensity = u.sparkBright; return sp;
-        }
-
-        /// <summary>
-        /// One short falling or rushing streak: fallLength long and fallWidth wide, hot orange cooling to forge orange,
-        /// additive at brightness 1. Its head leads and its tail trails along the velocity; it fades out as the head reaches
-        /// fallClipY, so no streak ever crosses the frame line onto the card names. Real time.
-        /// </summary>
-        public static FxItem Streak(ForgeTuning u, Vector2 pos, Vector2 v, float grav, float life)
-        {
-            var S = FxStage.I; if (S == null) return null;
-            float len = Fx.Rand(u.fallLength.x, u.fallLength.y), wd = u.fallWidth, clip = u.fallClipY, fe = Mathf.Max(1, u.fallFeather);
-            Color hot = u.fallHot, cold = u.fallCold;
-            if (pos.y <= clip) return null;
-            return S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), pos, new Vector2(len, wd), Fx.Hdr(hot, 0), FxMat.Add(1f), Mathf.Max(0.05f, life), (it, p) =>
-            {
-                float t = it.age;
-                var vel = v + Vector2.down * grav * t;
-                var head = pos + v * t + 0.5f * Vector2.down * grav * t * t;
-                // the streak texture is fat at its left end: that end sits on the head, the point trails behind
-                it.rt.pivot = new Vector2(0, 0.5f);
-                it.rt.anchoredPosition = head;
-                it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-vel.y, -vel.x) * Mathf.Rad2Deg);
-                float cut = Mathf.Clamp01((head.y - clip) / fe);
-                it.img.color = Fx.Hdr(Color.Lerp(hot, cold, p), Ease.Win(p, 0, 0.1f) * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))) * cut);
-            }, 0, true);
-        }
-
-        /// <summary>
-        /// The sun disc of the hammer as one mesh under <paramref name="parent"/>, centred on it: a #FFC83A rim, a #FFE7A0
-        /// face and a #B8741A inner ring, every edge feathered over discFeather px. Set its colour alpha to fade it.
-        /// </summary>
-        public static Graphic SunDisc(RectTransform parent, ForgeTuning u)
-        {
-            var go = new GameObject("sundisc", typeof(RectTransform), typeof(CanvasRenderer));
-            var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = Vector2.zero; rt.sizeDelta = Vector2.one * u.discSize;
-            var d = go.AddComponent<DiscGfx>();
-            d.raycastTarget = false; d.material = FxMat.Alpha(1f);
-            float R = u.discSize * 0.5f, f = Mathf.Max(0.5f, u.discFeather), rim = u.discRim, ringR = R * u.discRingAt, ringH = u.discRingWidth * 0.5f;
-            Color face = u.discFaceColour, rc = u.discRimColour, ring = u.discRingColour, clear = new Color(rc.r, rc.g, rc.b, 0);
-            // radius and colour stops from the centre out; the colour runs linearly between two stops
-            d.r = new[] { 0, ringR - ringH - f, ringR - ringH, ringR + ringH, ringR + ringH + f, R - rim - f, R - rim, R - f, R };
-            d.c = new[] { face, face, ring, ring, face, face, rc, rc, clear };
-            d.color = new Color(1, 1, 1, 0);
-            return d;
         }
 
         // ------------------------------------------------------------------ the hot metal rim
@@ -529,119 +416,6 @@ namespace Heroes.Presentation.Abilities
         }
 
         // ------------------------------------------------------------------ private mesh graphics (no kit primitive for these)
-
-        /// <summary>
-        /// The upper half of a ring, squashed by <see cref="aspect"/>: five rows of vertices across the band (clear inner
-        /// edge, orange, gold, white-gold, clear outer edge), and the two ends feathered over 10 degrees.
-        /// </summary>
-        sealed class ArcGfx : MaskableGraphic
-        {
-            const int Seg = 72;
-            [System.NonSerialized] public Vector2 centre; [System.NonSerialized] public float radius, thick, aspect = 1, alpha, hot = 0.3f;
-            [System.NonSerialized] public Color cIn, cMid, cHot;
-
-            protected override void OnPopulateMesh(VertexHelper vh)
-            {
-                vh.Clear();
-                if (alpha <= 0.001f || radius <= 0) return;
-                float hw = Mathf.Clamp01(hot);
-                float[] f = { 0, 0.35f, 1 - hw, 1 - hw * 0.4f, 1 };
-                Color[] cs = { cIn, cIn, cMid, cHot, cHot };
-                float[] fa = { 0, 0.7f, 1, 1, 0 };
-                int rowN = f.Length;
-                for (int s = 0; s <= Seg; s++)
-                {
-                    float t = (float)s / Seg, ang = Mathf.PI * t;
-                    float endFade = Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Min(t, 1 - t) * 18f));
-                    var d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang) * aspect);
-                    for (int k = 0; k < rowN; k++)
-                    {
-                        float r = Mathf.Max(0, radius - thick * (1 - f[k]));
-                        var c = cs[k]; c.a = alpha * fa[k] * endFade;
-                        vh.AddVert(centre + d * r, c, Vector4.zero);
-                    }
-                    if (s > 0)
-                        for (int k = 0; k < rowN - 1; k++)
-                        {
-                            int a = (s - 1) * rowN + k, b = s * rowN + k;
-                            vh.AddTriangle(a, b, b + 1); vh.AddTriangle(a, b + 1, a + 1);
-                        }
-                }
-            }
-        }
-
-        /// <summary>
-        /// The sun rays as one mesh in play px: each ray a tapered spike from <see cref="centre"/>, gold at the root running
-        /// to orange at the tip, four vertices across (clear, full, full, clear) so the sides are soft.
-        /// </summary>
-        sealed class RaysGfx : MaskableGraphic
-        {
-            const int Steps = 6;
-            [System.NonSerialized] public Vector2 centre; [System.NonSerialized] public float width, grow, thin = 1, alpha;
-            [System.NonSerialized] public float[] ang, len; [System.NonSerialized] public Color cRoot, cTip;
-            static readonly float[] Across = { -1, -0.45f, 0.45f, 1 }, AcrossA = { 0, 1, 1, 0 };
-
-            protected override void OnPopulateMesh(VertexHelper vh)
-            {
-                vh.Clear();
-                if (ang == null || alpha <= 0.001f || grow <= 0) return;
-                int vi = 0;
-                for (int r = 0; r < ang.Length; r++)
-                {
-                    var d = new Vector2(Mathf.Cos(ang[r]), Mathf.Sin(ang[r])); var nn = new Vector2(-d.y, d.x);
-                    float L = len[r] * grow;
-                    for (int s = 0; s <= Steps; s++)
-                    {
-                        float t = (float)s / Steps;
-                        // starts 20 px out so the roots do not pile up into a blob on the strike
-                        var p = centre + d * (20 + (L - 20) * t);
-                        float hw = 0.5f * width * thin * (1 - t) + 1;
-                        var c = Color.Lerp(cRoot, cTip, t);
-                        float ta = alpha * (1 - 0.6f * t * t);
-                        for (int k = 0; k < Across.Length; k++)
-                        {
-                            var cc = c; cc.a = ta * AcrossA[k];
-                            vh.AddVert(p + nn * hw * Across[k], cc, Vector4.zero);
-                        }
-                        if (s > 0)
-                            for (int k = 0; k < Across.Length - 1; k++)
-                            {
-                                int a = vi + (s - 1) * Across.Length + k, b = vi + s * Across.Length + k;
-                                vh.AddTriangle(a, b, b + 1); vh.AddTriangle(a, b + 1, a + 1);
-                            }
-                    }
-                    vi += (Steps + 1) * Across.Length;
-                }
-            }
-        }
-
-        /// <summary>
-        /// A disc of rings from colour stops <see cref="r"/> (radius) and <see cref="c"/> (colour), drawn in local space round
-        /// the pivot. The graphic's colour tints it (its alpha fades the whole disc).
-        /// </summary>
-        sealed class DiscGfx : MaskableGraphic
-        {
-            const int Seg = 64;
-            [System.NonSerialized] public float[] r; [System.NonSerialized] public Color[] c;
-
-            protected override void OnPopulateMesh(VertexHelper vh)
-            {
-                vh.Clear();
-                if (r == null || c == null || r.Length != c.Length || color.a <= 0.001f) return;
-                int n = r.Length; var tint = color;
-                for (int s = 0; s <= Seg; s++)
-                {
-                    float a = 2 * Mathf.PI * s / Seg; var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                    for (int k = 0; k < n; k++) vh.AddVert(d * Mathf.Max(0, r[k]), c[k] * tint, Vector4.zero);
-                    if (s > 0)
-                        for (int k = 0; k < n - 1; k++)
-                        {
-                            int i0 = (s - 1) * n + k, i1 = s * n + k;
-                            vh.AddTriangle(i0, i1, i1 + 1); vh.AddTriangle(i0, i1 + 1, i0 + 1);
-                        }
-                }
-            }
-        }
 
         /// <summary>
         /// A strip in the parent's play px: two vertices per sample, offset along the normal from the neighbouring samples.

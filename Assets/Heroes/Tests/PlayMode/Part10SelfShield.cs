@@ -8,7 +8,7 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Part 10 review shots: Orrin Stonevow's Bulwark (selfshield) payoff. Orrin (Sun pick 3) is patched onto slot 3,
-    /// guard passive included, so both neighbours (slots 2 and 4) get guard wings. Shots are taken
+    /// guard passive included, so both neighbours (slots 2 and 4) get the guard light. Shots are taken
     /// on the cutscene timeline (Shot.t: 0.9 is the hit), so a name means the same moment in the full and the fast
     /// cutscene. Run with -testCategory Part10; PNGs p10_selfshield_* go to _run/fx/.
     /// </summary>
@@ -46,17 +46,15 @@ namespace Heroes.Tests.PlayMode
         public IEnumerator Full()
         {
             yield return Cast(false);
-            // the shield high over his card, falling, its shadow on the floor and its cracks warming
+            // the painted glint on its way from the shield he holds to the boss
             yield return At(0.8f, "p10_selfshield_fall");
-            // 0.02 s after the hit: the 250 x 300 shield has landed on the card tops (canvas y 575), rim flared, cracks at
-            // the start of their slam pulse, his card shaking, the dust ring starting, the inner slabs coming up
+            // 0.02 s after the hit: the painted mark on the boss, the fan of sunlight opening behind him
             yield return At(0.92f, "p10_selfshield_slam");
-            // the hero frame: all four slabs up, the stone wings grown to both neighbours with a gold dome on each card
-            // top and a chevron at the end
+            // the light running on to both neighbours
             yield return At(1.0f, "p10_selfshield_wall");
-            // the boss shards falling on the domes and running along the wings into the shield
+            // a gold edge round all three
             yield return At(1.12f, "p10_selfshield_redirect");
-            // settled: slabs sunk, shield shrunk into the HUD shield label and faded; only the HUD outline is left
+            // settled: the light is fading and the HUD outline carries the shield
             yield return At(1.33f, "p10_selfshield_settled");
             yield return FxCapture.Frames(90);
             Assert.Pass();

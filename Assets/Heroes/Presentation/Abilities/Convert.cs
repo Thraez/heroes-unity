@@ -59,43 +59,30 @@ namespace Heroes.Presentation.Abilities
         {
             Scan(s);
             marks.Clear(); arrow = null;
-            if (s.charImg == null) return;
-            var u = Tuning<ConvertTuning>.I; Color Leaf = u.leaf, Sap = u.sap;
-            var host = s.charImg;
-            // the drawn bow: a green arc that bends tighter as the string pulls back
-            s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Slash), Vector2.zero, Vector2.one * 10, Fx.Hdr(Leaf, 0), FxMat.Add(2.6f), 9f, (it, p) =>
-            {
-                if (host == null) return;
-                float k = Ease.OutCubic(s.Win(0.15f, 0.55f));
-                float fade = 1 - s.Win(0.6f, 0.65f);
-                it.rt.anchoredPosition = s.ToPlay(host, u.bow);
-                it.rt.localRotation = Quaternion.Euler(0, 0, 90);
-                it.rt.sizeDelta = new Vector2(u.bowLength, u.bowBase + u.bowGain * k);
-                it.img.color = Fx.Hdr(Color.Lerp(Leaf, Sap, k), Mathf.Min(1, k * 2) * fade);
-            }, 0, true));
         }
 
         public override void Tick(CineShot s)
         {
             if (s.impacted) return;   // every beat here is wind-up or release
-            var u = Tuning<ConvertTuning>.I; Color Leaf = u.leaf, Sap = u.sap;
+            var u = Tuning<ConvertTuning>.I; Color Leaf = u.leaf;
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, Leaf * u.vignetteDim, s.Win(0.15f, 0.5f));
-            if (s.charImg != null && s.At(0.2f, "leaves"))
-            {
-                var m = Fx.Motes(Leaf, Sap); m.shape = FxShape.Leaf; m.count = u.leafCount; m.inward = u.leafInward; m.orbit = u.leafOrbit; m.lifeMin = u.leafLifeMin; m.lifeMax = u.leafLifeMax; m.sizeMin = u.leafSizeMin; m.sizeMax = u.leafSizeMax; m.spin = u.leafSpin;
-                s.Own(Fx.Emit(FxLayer.CineFront, s.ToPlay(s.charImg, u.bow), m));
-            }
             if (s.At(0.58f, "scan")) Scan(s);
 
             if (s.At(0.62f, "release"))
             {
-                var src = s.CardTop + u.srcOffset;
+                var src = s.Launch;   // the bud at the top of the bow in his picture
                 s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), src, Vector2.one * u.srcGlowSize, Fx.Hdr(Leaf, u.srcGlowAlpha), FxMat.Alpha(), 0.2f, (it, p) =>
                     it.img.color = Fx.Hdr(Leaf, u.srcGlowAlpha * (1 - Ease.InQuad(p))));
                 var snap = new FxBurst { count = u.snapCount, lifeMin = u.snapLifeMin, lifeMax = u.snapLifeMax, speedMin = u.snapSpeedMin, speedMax = u.snapSpeedMax, sizeMin = u.snapSizeMin, sizeMax = u.snapSizeMax, angle = 90, arc = u.snapArc, gravity = u.snapGravity, shape = FxShape.Leaf, spin = u.snapSpin, additive = false, intensity = 1f, shrink = false }.Cols(u.petalColour, u.vineLight);
                 snap.end = new Color(u.vineLight.r, u.vineLight.g, u.vineLight.b, 0);
-                Fx.Emit(FxLayer.Impact, src, snap);
-                arrow = s.Own(Flight(s, src, HeroesFx.Cell(land), u));
+                Fx.Emit(FxLayer.Impact, src, s.Ruled(snap.Art("grove-leaf", 1f, 1.4f)));
+                if (s.Calm)
+                {
+                    // Reduced motion: the path as a line, then the thorn standing in the board; nothing flies
+                    arrowA = src; arrowB = HeroesFx.Cell(land); arrowC = ConvertSig.LobControl(arrowA, arrowB, u);
+                    KindsBKit.PathLine(s, src, arrowB, Leaf, 0.62f, 0.9f, Tuning<BandShotTuning>.I.calmLine);
+                }
+                else arrow = s.Own(Flight(s, src, HeroesFx.Cell(land), u));
                 s.S.Shake(1, Vector2.up);
             }
             // thorns close in on every gem about to turn, in a quick ripple, as the band shuts
@@ -154,9 +141,10 @@ namespace Heroes.Presentation.Abilities
             // the painted plate first, so everything else draws over it
             if (s.art != null && s.art.fx != null) ConvertSig.Plate(s.art.fx, u);
 
-            // the boss: a short impact frame, thorns and a lash from the arrow
+            // the boss: one painted cut along the lash, thorns and the lash from the arrow
             var boss = s.Boss;
-            Fx.ImpactFrame(s.shadow, boss, Leaf, s.BossTargets, 1, kit: true);
+            var shot = Tuning<BandShotTuning>.I.lio; var whip = (boss - landAt).normalized;
+            BandShot.Mark(s, shot, boss, whip); KindsBKit.PushBoss(s, whip, Tuning<BandShotTuning>.I.push, 0.4f);
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
             s.S.PostPulse(0.7f);
@@ -164,7 +152,7 @@ namespace Heroes.Presentation.Abilities
             ConvertSig.Lash(landAt, boss - new Vector2(0, u.lashBelowBoss), u);
             var hitLeaves = new FxBurst { count = u.hitLeafCount, lifeMin = u.hitLeafLifeMin, lifeMax = u.hitLeafLifeMax, speedMin = u.hitLeafSpeedMin, speedMax = u.hitLeafSpeedMax, sizeMin = u.hitLeafSizeMin, sizeMax = u.hitLeafSizeMax, gravity = u.hitLeafGravity, shape = FxShape.Leaf, spin = u.hitLeafSpin, additive = false, intensity = 1f, shrink = false }.Cols(u.petalColour, u.vineLight);
             hitLeaves.end = new Color(u.vineLight.r, u.vineLight.g, u.vineLight.b, 0);
-            Fx.Emit(FxLayer.Impact, boss, hitLeaves);
+            Fx.Emit(FxLayer.Impact, boss, s.Ruled(hitLeaves.Art("grove-leaf", 1f, 1.4f)));
 
             // the board: the arrow sticks where it dived, thorns spring up round it, and the growth wave runs out from it
             var dir = BezD(arrowA, arrowC, arrowB, 1);

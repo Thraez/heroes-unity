@@ -18,6 +18,10 @@ namespace Heroes.Presentation.Abilities
     {
         static Sprite body, doodle, runes;
         static FxItem current;
+        /// <summary>The painted moon in its thorned ring (dusk-sigil), or null: then the drawn crescent, its hand lines and the rune circle stand in.</summary>
+        static Sprite Sigil => FxArt.Pick("dusk-sigil");
+        /// <summary>The painting is light on black, so it is added; the drawn shapes are laid over.</summary>
+        static Material Lit(Sprite sigil) => sigil != null ? FxMat.Add(1.25f) : FxMat.Alpha();
         static FxStage S => FxStage.I;
 
         /// <summary>The crescent filled solid: bulk on the right, horns to the left, its outer back baked a little lighter.</summary>
@@ -53,23 +57,25 @@ namespace Heroes.Presentation.Abilities
         {
             var g = S.Group(FxLayer.CineFront, Vector2.zero, 9f, null, 0, true);
             Anchor(g.rt);
-            var back = Part(g.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * u.doodleSize * u.doodleBackScale, Fx.Hdr(u.ink, 0), FxMat.Alpha());
-            var fill = Part(g.rt, Body, Vector2.zero, Vector2.one * u.doodleSize, Fx.Hdr(u.violet, 0), FxMat.Alpha());
-            var line = Part(g.rt, Doodle, Vector2.zero, Vector2.one * u.doodleSize, Fx.Hdr(u.lilac, 0), FxMat.Alpha());
+            var art = Sigil;
+            var back = Part(g.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * u.sigilSize * u.doodleBackScale, Fx.Hdr(u.ink, 0), FxMat.Alpha());
+            var fill = Part(g.rt, art != null ? art : Body, Vector2.zero, Vector2.one * u.sigilSize, Fx.Hdr(u.violet, 0), Lit(art));
+            var line = Part(g.rt, art != null ? art : Doodle, Vector2.zero, Vector2.one * u.sigilSize, Fx.Hdr(u.lilac, 0), FxMat.Alpha());
+            line.enabled = art == null;
             Radial(fill); Radial(line);
             g.tick = (it, p) =>
             {
                 float draw = Ease.InOutSine(s.Win(u.drawFrom, u.drawTo));
                 float filled = Ease.OutCubic(s.Win(u.fillFrom, u.fillTo));
                 float gone = s.t >= 0.62f ? 0 : 1;
-                var jit = (Time.frameCount & 1) == 0 ? new Vector2(Fx.Rand(-u.doodleJitter, u.doodleJitter), Fx.Rand(-u.doodleJitter, u.doodleJitter)) : Vector2.zero;
+                var jit = !s.Calm && art == null && (Time.frameCount & 1) == 0 ? new Vector2(Fx.Rand(-u.doodleJitter, u.doodleJitter), Fx.Rand(-u.doodleJitter, u.doodleJitter)) : Vector2.zero;
                 var pos = at() + jit;
                 var rot = Quaternion.Euler(0, 0, u.doodleTilt);
                 foreach (var im in new[] { back, fill, line }) { im.rectTransform.anchoredPosition = pos; im.rectTransform.localRotation = rot; }
                 // the first fifth of the sweep (from 9 o'clock to the top horn) is empty, so start past it
                 line.fillAmount = draw >= 1 ? 1 : 0.2f + 0.8f * draw; fill.fillAmount = filled >= 1 ? 1 : 0.2f + 0.8f * filled;
                 line.color = Fx.Hdr(u.lilac, u.doodleLineAlpha * Mathf.Min(1, draw * 4) * gone);
-                fill.color = Fx.Hdr(u.violet, u.doodleBodyAlpha * gone);
+                fill.color = Fx.Hdr(art != null ? Color.white : u.violet, u.doodleBodyAlpha * gone);
                 back.color = Fx.Hdr(u.ink, u.doodleBackAlpha * Mathf.Min(1, draw * 2) * gone);
             };
             return g;
@@ -85,8 +91,10 @@ namespace Heroes.Presentation.Abilities
         {
             var g = S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true);
             Anchor(g.rt);
-            var fill = Part(g.rt, Body, from, Vector2.one * u.doodleSize, Fx.Hdr(u.violet, 1), FxMat.Alpha());
-            var line = Part(g.rt, Doodle, from, Vector2.one * u.doodleSize, Fx.Hdr(u.lilac, u.doodleLineAlpha), FxMat.Alpha());
+            var art = Sigil;
+            var fill = Part(g.rt, art != null ? art : Body, from, Vector2.one * u.sigilSize, Fx.Hdr(art != null ? Color.white : u.violet, 1), Lit(art));
+            var line = Part(g.rt, art != null ? art : Doodle, from, Vector2.one * u.sigilSize, Fx.Hdr(u.lilac, u.doodleLineAlpha), FxMat.Alpha());
+            line.enabled = art == null;
             var side = new Vector2(-(to - from).y, (to - from).x).normalized;
             Vector2 prev = from; bool started = false;
             g.tick = (it, p) =>
@@ -94,7 +102,7 @@ namespace Heroes.Presentation.Abilities
                 float q = s.Win(0.62f, 0.9f);
                 float tt = Ease.InQuad(q) * 0.6f + q * 0.4f;
                 var pos = Vector2.Lerp(from, to, tt) + side * (u.arc * 4 * tt * (1 - tt));
-                float size = Mathf.Lerp(u.doodleSize, u.brandSize * u.stampFrom, Ease.OutCubic(q));
+                float size = Mathf.Lerp(u.sigilSize, u.brandSize * (art != null ? 1 : u.stampFrom), Ease.OutCubic(q));
                 var rot = Quaternion.Euler(0, 0, u.doodleTilt - (s.t - 0.62f) * u.spin);
                 fill.rectTransform.anchoredPosition = line.rectTransform.anchoredPosition = pos;
                 fill.rectTransform.localRotation = line.rectTransform.localRotation = rot;
@@ -159,15 +167,16 @@ namespace Heroes.Presentation.Abilities
                 var dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
                 float dist = Fx.Rand(u.shardDistMin, u.shardDistMax), size = Fx.Rand(u.shardSizeMin, u.shardSizeMax);
                 float spin0 = Fx.Rand(0, 360), spin = Fx.Rand(-u.shardSpin, u.shardSpin);
-                S.Sprite(FxLayer.Impact, Body, at, Vector2.one * size, Fx.Hdr(u.violet, 1), FxMat.Alpha(), u.shardLife, (it, p) =>
+                var chip = FxArt.Pick("dusk-shard", i % 4);
+                S.Sprite(FxLayer.Impact, chip != null ? chip : Body, at, Vector2.one * size, Fx.Hdr(u.violet, 1), FxMat.Alpha(), u.shardLife, (it, p) =>
                 {
                     float e = Ease.OutCubic(p);
                     it.rt.anchoredPosition = at + dir * dist * e - new Vector2(0, u.shardFall * p * p);
                     it.rt.localRotation = Quaternion.Euler(0, 0, spin0 + spin * p);
-                    it.img.color = Fx.Hdr(Color.Lerp(u.lilac, u.violet, Mathf.Clamp01(p * 3)), 1 - Ease.InQuad(p));
+                    it.img.color = Fx.Hdr(chip != null ? Color.white : Color.Lerp(u.lilac, u.violet, Mathf.Clamp01(p * 3)), 1 - Ease.InQuad(p));
                 });
             }
-            RuneFlash(FxLayer.Impact, at, u.runeSize, u.runeAlpha, u.runeLife, u.runeTurn, u);
+            if (Sigil == null) RuneFlash(FxLayer.Impact, at, u.runeSize, u.runeAlpha, u.runeLife, u.runeTurn, u);
         }
 
         /// <summary>
@@ -208,8 +217,10 @@ namespace Heroes.Presentation.Abilities
             var back = Kid(g.rt, FxTex.Get(FxShape.Glow), u.ink, FxMat.Alpha());
             var glow = Kid(g.rt, FxTex.Get(FxShape.Glow), u.violet, FxMat.Add(1f));
             var ring = Kid(g.rt, Runes, u.violet, FxMat.Alpha());
-            var fill = Kid(g.rt, Body, u.violet, FxMat.Alpha());
+            var art = Sigil;
+            var fill = Kid(g.rt, art != null ? art : Body, u.violet, Lit(art));
             var line = Kid(g.rt, Doodle, u.lilac, FxMat.Alpha());
+            if (art != null) line.enabled = ring.enabled = false;   // the painting has its own ring
             int maxPips = Mathf.Max(1, u.maxPips);
             var pipBack = new Image[maxPips]; var pips = new Image[maxPips];
             for (int i = 0; i < maxPips; i++)
@@ -276,7 +287,7 @@ namespace Heroes.Presentation.Abilities
                 ring.color = Fx.Hdr(u.violet, u.pulseRuneAlpha * (1 - Ease.InQuad(rq)) * (rq < 1 ? 1 : 0) * a);
                 fill.rectTransform.sizeDelta = line.rectTransform.sizeDelta = Vector2.one * sz;
                 fill.rectTransform.localRotation = line.rectTransform.localRotation = rot;
-                fill.color = Fx.Hdr(Color.Lerp(u.lilac, u.violet, cool), a);
+                fill.color = Fx.Hdr(art != null ? Color.white : Color.Lerp(u.lilac, u.violet, cool), a * (art != null ? 0.8f + 0.2f * Mathf.Max(bump, 1 - cool) : 1));
                 float lit = Mathf.Max(u.edgeSteady + u.edgeBreath * breath, bump, 1 - cool);
                 line.color = Fx.Hdr(u.lilac, Mathf.Clamp01(lit) * a);
 

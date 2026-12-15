@@ -7,9 +7,9 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// sunspot (Dawn Kestrel, Sunspot, a Lab variant). Lights the middle cell for 3 moves; a match through it makes the boss
     /// wait one more move, twice at most.
-    /// Wind-up: Glare's cast unchanged, played by a <see cref="Stun"/> storyboard inside this one (the brass mirror, the
-    /// lens rays, the mirror shield over her card and the beam into the boss's eyes).
-    /// Impact (0.9): a light gold hit on the boss, then a soft sun bolt drops from the boss to the lit cell (the special
+    /// Wind-up: Glare's cast unchanged, played by a <see cref="Stun"/> storyboard inside this one (the flare on
+    /// the shield she holds and the beam from it into the boss's eyes).
+    /// Impact (0.9): a light gold hit on the boss, then a painted glint drops from the boss to the lit cell (the special
     /// event's cell, else the middle of the board) and lands with a gold glow, a painted burst of sunlight (sun-flare) and
     /// a few painted glints (sun-glint); the soft painted ring and drawn glints are the fallback. Glare's result (the
     /// dazed suns and the "+N MOVES" chip) is not played: nothing is gained at the cast, the moves are earned on the board.
@@ -33,13 +33,13 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<StunTuning>.I;
             var boss = s.Boss;
-            Fx.ImpactFrame(s.shadow, boss, u.sunGold, s.BossTargets, 1, kit: true);
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.dawn);
             s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.6f);
             Fx.Glow(FxLayer.Impact, boss, Fx.Hdr(u.sunGold, u.impactGlowAlpha), Mathf.Max(150f, u.impactGlowSize * 0.6f), u.impactGlowLife, Mathf.Min(Bright, u.impactGlowIntensity));
 
             int cell = sp != null && sp.Has("cell") ? sp.Int("cell") : Middle(s.G);
             var at = HeroesFx.Cell(cell);
-            Fx.Bolt(FxLayer.BoardFx, boss, at, u.sunGold, Flight, HeadSize, (at.x < boss.x ? 1 : -1) * 60, () => Land(at, u), FxShape.Glow, Bright, 10, 0.05f, false, true);
+            BandShot.Dart(FxLayer.BoardFx, boss, at, 60, 0.05f, Flight, "sun-glint", 1, HeadSize, () => Land(at, u));
             AbilityNotes.Show(s, sp);
         }
 

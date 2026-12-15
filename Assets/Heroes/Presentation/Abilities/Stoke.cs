@@ -8,7 +8,7 @@ namespace Heroes.Presentation.Abilities
     /// stoke (Pyra Flint, Stoke). Kindle's burn that grows: every few Ember gems matched while it burns add a move of
     /// burning, up to a cap.
     /// Wind-up, hit and the lasting flames: burn's, played by a <see cref="Burn"/> storyboard inside this one (the flint
-    /// strikes, the gauntlet and the coal, the catch on the boss's chest, the flames that keep licking the boss for as long
+    /// strikes and the coal off the gauntlet she wears, the catch on the boss's chest, the flames that keep licking the boss for as long
     /// as the rules say it burns, and the small pinned mark with one notch per move left, up to six). The flames read the
     /// rules' count each frame, so a burn past four moves ticks and flares like any other (BurnSig).
     /// Each <c>ramp grow</c> (from <see cref="Ramps"/>), and once after the catch when the trigger match already earned a

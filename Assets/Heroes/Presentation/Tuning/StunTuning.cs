@@ -16,6 +16,7 @@ namespace Heroes.Presentation
         [Tooltip("Brightness of the glints on her painted mirror in the band (additive; near 1 keeps them gold).")] public float bandGlintIntensity = 1.2f;
 
         [Header("Mirror flare (painted band only)")]
+        [Tooltip("The painted flare on her shield, canvas pixels across, as it opens and at the release. The shield is about 420 wide.")] public Vector2 mirrorFlare = new Vector2(70, 230);
         [Tooltip("Local pixels on the 1000 x 1500 char image, centre origin.")] public Vector2 mirror = new Vector2(80, 260);
         public float flareIntensity = 2.2f;
         public float flareBase = 200;
@@ -56,6 +57,7 @@ namespace Heroes.Presentation
         [Tooltip("Width of the pale core, canvas pixels.")] public float beamCoreWidth = 16;
 
         [Header("Beam (first build, unused)")]
+        [Tooltip("Height of the painted beam (veil-beam), canvas pixels.")] public float paintedBeam = 84;
         [Tooltip("Width at the shield, canvas pixels.")] public float beamWidthStart = 64;
         [Tooltip("Width at the boss eyes, canvas pixels.")] public float beamWidthEnd = 120;
         [Tooltip("Width added to both ends by the time of the hit.")] public float beamGrow = 34;

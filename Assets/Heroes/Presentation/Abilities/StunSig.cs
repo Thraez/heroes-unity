@@ -8,10 +8,9 @@ using UnityEngine.UI;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// Dawn Kestrel's Glare payoff (part 10), drawn in code so it reads with no painted art. After the cut-in band a
-    /// brass mirror shield rises over her card and flashes; one hard sun-gold beam (amber body, pale gold core, sparkles
-    /// running up it) snaps from the shield into the boss's eyes, where a turning ray burst grows until the hit. At the
-    /// hit the burst flares and shrinks away, gold rays and glints fly off the eyes, and a ring of small suns starts
+    /// Dawn Kestrel's Glare payoff (part 10). At the release a painted beam of light runs from the shield she holds into the
+    /// boss's eyes, where a painted flare opens as it arrives. At the
+    /// hit the burst flares and shrinks away, glints fly off the eyes, and a ring of small suns starts
     /// circling the boss's head: one sun per move the boss lost. The suns stay for as long as those moves last in the
     /// fight (one drops off each time a gained move is spent), so the dazed state reads after the cutscene too. A
     /// "+N MOVES" chip pops beside the number, waits for the next-attack line to come back after the cutscene, flies
@@ -75,60 +74,37 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
-        /// <summary>The shield's spot over her card: shieldOffset above the card top.</summary>
-        public static Vector2 ShieldAt(CineShot s, StunTuning u) => s.CardTop + u.shieldOffset;
-
         // ------------------------------------------------------------------ release: shield, beam, glare
 
         /// <summary>
-        /// The brass mirror shield over her card, tilted toward the boss (narrow across the beam line), on the timeline:
-        /// it rises and pops in from 0.56 to 0.62, flashes gold when the beam fires (0.62) and again at the hit, and fades
-        /// shieldFadeFrom after the hit. A soft gold glow sits behind it so it reads over the board. Owned by the shot.
-        /// </summary>
-        public static FxItem Shield(CineShot s, EyeFinder eyes, StunTuning u)
-        {
-            if (S == null) return null;
-            var at = ShieldAt(s, u);
-            var g = S.Group(FxLayer.Impact, at, 9f, null, 0, true);
-            // behind everything: a slowly turning gold ray burst, so the coin reads as a sun mirror
-            var rays = Child(g.rt, BurstSprite(), Vector2.one * u.shieldBurstSize, Fx.Hdr(u.sunGold, 0), FxMat.Alpha());
-            var glow = Child(g.rt, FxTex.Get(FxShape.Glow), Vector2.one * u.shieldSize * 1.7f, Fx.Hdr(u.sunGold, 0), FxMat.Alpha());
-            var body = Child(g.rt, MirrorSprite(u), Vector2.one * u.shieldSize, new Color(1, 1, 1, 0), FxMat.Alpha());
-            var flash = Child(g.rt, FxTex.Get(FxShape.Star), Vector2.one * u.shieldFlashSize, Fx.Hdr(u.sunCream, 0), FxMat.Add(u.glintIntensity));
-            flash.rectTransform.anchoredPosition = new Vector2(-u.shieldSize * 0.16f, u.shieldSize * 0.16f);   // the lit upper left of the face
-            g.tick = (it, p) =>
-            {
-                float pop = Ease.OutBack(s.Win(0.56f, 0.62f), 2f);
-                float fade = s.impacted ? 1 - Ease.Win(s.SinceImpact, u.shieldFadeFrom, u.shieldFadeFrom + u.shieldFadeTime) : 1;
-                float a = Mathf.Clamp01(s.Win(0.56f, 0.6f)) * fade;
-                it.rt.anchoredPosition = at + new Vector2(0, -40 * (1 - Ease.OutCubic(s.Win(0.56f, 0.62f))));
-                var d = eyes.At - at;
-                body.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(d));   // Deg gives 0 for a zero d
-                body.rectTransform.sizeDelta = new Vector2(u.shieldSquash, 1) * u.shieldSize * pop;
-                body.color = new Color(1, 1, 1, a);
-                glow.color = Fx.Hdr(u.sunGold, 0.5f * a);
-                rays.rectTransform.localRotation = Quaternion.Euler(0, 0, s.t * u.shieldBurstSpin);
-                rays.color = Fx.Hdr(u.sunGold, 0.5f * a * Mathf.Clamp01(s.Win(u.shieldBurstFrom, u.shieldBurstFrom + 0.04f)));
-                // two flashes: the beam leaving (0.62) and the hit (0.9)
-                float f = Mathf.Max(Ease.Bump(s.Win(0.6f, 0.74f), 0.2f), s.impacted ? Ease.Bump(Ease.Win(s.SinceImpact, 0, 0.2f), 0.2f) : 0);
-                flash.rectTransform.sizeDelta = Vector2.one * u.shieldFlashSize * (0.5f + 0.5f * f);
-                flash.rectTransform.localRotation = Quaternion.Euler(0, 0, 15 + 30 * f);
-                flash.color = Fx.Hdr(u.sunCream, f * fade);
-            };
-            return g;
-        }
-
-        /// <summary>
-        /// The beam from the shield to the eyes, on the timeline: snaps out over 0.62 to 0.66 (ease out), holds and widens
-        /// by beamGrow up to the hit, and is gone 0.12 after it. A gold to amber body with soft sides, a narrow pale gold
-        /// core and a few small sparkles that run up it toward the boss. It follows the boss's reel. Owned by the shot.
+        /// The beam from the shield she holds to the eyes, on the timeline: the painted band of light (veil-beam) runs out
+        /// over 0.62 to 0.9 and is gone 0.12 after the hit. It follows the boss's reel. Owned by the shot. The drawn beam
+        /// under it (gold body, pale core, sparkles) is only for a build without the painting.
         /// </summary>
         public static FxItem Beam(CineShot s, EyeFinder eyes, StunTuning u)
         {
             if (S == null) return null;
-            var from = ShieldAt(s, u);
+            var from = s.Launch;
             var g = S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true);
             Anchor(g.rt);
+            var paint = FxArt.Pick("veil-beam");
+            if (paint != null)
+            {
+                // the painted band of light, stretched from the shield to where the light has got to
+                var ray = Part(g.rt, paint, from, Vector2.one, new Color(1, 1, 1, 0), FxMat.Add(1.1f));
+                ray.rectTransform.pivot = new Vector2(0, 0.5f);
+                bool calm = s.Calm;
+                g.tick = (it, p) =>
+                {
+                    var to = eyes.At; if (!Ok(to)) return;
+                    float q = s.Win(0.62f, 0.9f), reach = calm ? 1 : 0.55f * q + 0.45f * q * q;   // in step with the flare that leads it (BandShot.Throw)
+                    float fade = s.impacted ? 1 - Ease.Win(s.SinceImpact, 0.02f, 0.12f) : 1;
+                    ray.rectTransform.sizeDelta = new Vector2((to - from).magnitude * reach, u.paintedBeam * (0.7f + 0.3f * q));
+                    ray.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(to - from));
+                    ray.color = new Color(1, 1, 1, fade * (calm ? q : Mathf.Clamp01(q * 10)) * (0.9f + 0.1f * Mathf.Sin(s.t * 60f)));
+                };
+                return g;
+            }
             var halo = NewStrip(g.rt, FxMat.Add(1f), 3, false, 40f);   // soft gold volume under the body
             var body = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.beamEdgeSoft);
             var core = NewStrip(g.rt, FxMat.Alpha(), 3, false, u.beamCoreWidth * 0.35f);
@@ -188,16 +164,17 @@ namespace Heroes.Presentation.Abilities
             if (S == null) return null;
             var g = S.Group(FxLayer.Impact, eyes.At, 9f, null, 0, true);
             var glow = Child(g.rt, FxTex.Get(FxShape.Glow), Vector2.one, Fx.Hdr(u.sunGold, 0), FxMat.Alpha());
-            var burst = Child(g.rt, BurstSprite(), Vector2.one, Fx.Hdr(u.sunGold, 0), FxMat.Alpha());
+            var flareArt = FxArt.Pick("sun-flare"); bool painted = flareArt != null;
+            var burst = Child(g.rt, painted ? flareArt : BurstSprite(), Vector2.one, Fx.Hdr(u.sunGold, 0), painted ? FxMat.Add(1.1f) : FxMat.Alpha());
             var core = Child(g.rt, FxTex.Get(FxShape.Star), Vector2.one, Fx.Hdr(u.sunCream, 0), FxMat.Add(u.glintIntensity));
             g.tick = (it, p) =>
             {
                 var at = eyes.At;
                 if (!Ok(at)) return;
                 it.rt.anchoredPosition = at;
-                float k = Ease.OutCubic(s.Win(0.65f, 0.9f));
+                float k = Ease.OutCubic(s.Win(0.84f, 0.92f));   // it opens as the light gets there
                 float size = u.glareBase + u.glareGain * k;
-                float a = Mathf.Clamp01(s.Win(0.64f, 0.68f));
+                float a = Mathf.Clamp01(s.Win(0.84f, 0.9f));
                 if (s.impacted)
                 {
                     float since = s.SinceImpact;
@@ -209,65 +186,17 @@ namespace Heroes.Presentation.Abilities
                 size = Mathf.Min(size, Mathf.Max(60, (u.roomTop - at.y) * 2));
                 burst.rectTransform.sizeDelta = Vector2.one * size;
                 burst.rectTransform.localRotation = Quaternion.Euler(0, 0, s.t * u.glareSpin);
-                burst.color = Fx.Hdr(Color.Lerp(u.sunGold, u.sunCream, 0.25f * k), u.glareAlpha * a);
+                burst.color = painted ? new Color(1, 1, 1, a) : Fx.Hdr(Color.Lerp(u.sunGold, u.sunCream, 0.25f * k), u.glareAlpha * a);
                 glow.rectTransform.sizeDelta = Vector2.one * size * u.glareGlowScale;
                 glow.color = Fx.Hdr(u.sunGold, u.glareGlowAlpha * a);
                 core.rectTransform.sizeDelta = Vector2.one * size * u.glareCoreShare;
                 core.rectTransform.localRotation = Quaternion.Euler(0, 0, -s.t * u.glareSpin * 1.5f);
-                core.color = Fx.Hdr(u.sunCream, a);
+                core.color = Fx.Hdr(u.sunCream, painted ? 0 : a);
             };
             return g;
         }
 
         // ------------------------------------------------------------------ hit
-
-        /// <summary>
-        /// Gold sun rays thrown off the eyes: tapered strokes (fat root, sharp tip) in sun gold cooling to amber, alpha
-        /// blended, each cut short so its tip stays between roomBottom and roomTop. Effect clock, not owned.
-        /// </summary>
-        public static void SunRays(Vector2 at, StunTuning u)
-        {
-            if (S == null || !Ok(at)) return;
-            int n = Scaled(u.sunRayCount);
-            for (int i = 0; i < n; i++)
-            {
-                float ang = i * 360f / n + Fx.Rand(-8, 8);
-                var d = Dir(ang);
-                float room = d.y > 0.01f ? (u.roomTop - at.y) / d.y : d.y < -0.01f ? (at.y - u.roomBottom) / -d.y : 999;
-                float len = Mathf.Min(Fx.Rand(u.rayLenMin, u.rayLenMax) * (i % 2 == 0 ? 1 : 0.65f), room - 30);
-                if (len < 50) continue;
-                float w = Fx.Rand(u.rayWidthMin, u.rayWidthMax);
-                Color hot = u.sunGold, end = u.sunAmber;
-                var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Wedge), at + d * 30, new Vector2(1, w), Fx.Hdr(hot, 1), FxMat.Alpha(), u.rayLife, (it, p) =>
-                {
-                    float grow = Ease.OutExpo(Mathf.Clamp01(it.age / 0.08f));
-                    it.rt.sizeDelta = new Vector2(len * (0.2f + 0.8f * grow), w * (1 - 0.6f * Ease.InQuad(p)));
-                    it.img.color = Fx.Hdr(Color.Lerp(hot, end, p), 0.95f * (1 - Ease.InQuad(p)));
-                });
-                it0.rt.pivot = new Vector2(0, 0.5f);
-                it0.rt.localRotation = Quaternion.Euler(0, 0, ang);
-            }
-        }
-
-        /// <summary>
-        /// A soft gold wash over the boss head at the hit: alpha blended (it cannot clip to white), up to washAlpha in
-        /// washIn seconds, held washHold, then out over washOut. Follows the eyes. Effect clock, not owned.
-        /// </summary>
-        public static void Wash(EyeFinder eyes, StunTuning u)
-        {
-            if (S == null || eyes == null) return;
-            var at = eyes.At;
-            if (!Ok(at)) return;
-            float tin = Mathf.Max(0.01f, u.washIn), hold = Mathf.Max(0, u.washHold), tout = Mathf.Max(0.01f, u.washOut);
-            float life = tin + hold + tout;
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.washSize, Fx.Hdr(u.sunGold, 0), FxMat.Alpha(), life, (it, p) =>
-            {
-                var e = eyes.At;
-                if (Ok(e)) it.rt.anchoredPosition = e;
-                float a = it.age < tin ? it.age / tin : it.age < tin + hold ? 1 : 1 - Mathf.Clamp01((it.age - tin - hold) / tout);
-                it.img.color = Fx.Hdr(u.sunGold, u.washAlpha * a);
-            });
-        }
 
         /// <summary>
         /// A soft dark disc under the big damage number for its first moments, so it reads over the gold glare. Put last
@@ -657,7 +586,7 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ rasterised sprites (no image files)
 
-        static Sprite mirrorSp, sunSp, burstSp;
+        static Sprite sunSp, burstSp;
 
         static Sprite Make(string name, int size, System.Func<float, float, Color> shade, int ss = 3)
         {
@@ -681,36 +610,6 @@ namespace Heroes.Presentation.Abilities
             var sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100);
             sp.name = name;
             return sp;
-        }
-
-        /// <summary>
-        /// The mirror shield, colours baked in: a brass rim lit from the upper left with a dark outer edge, a polished
-        /// gold face shading from pale gold (upper left) to deep gold, an inner ring, and a pale diagonal shine band.
-        /// </summary>
-        static Sprite MirrorSprite(StunTuning u)
-        {
-            if (mirrorSp != null) return mirrorSp;
-            var painted = FxArt.Get("prop-mirror");   // the painted brass mirror shield, drawn white; the baked code one is the fallback
-            if (painted != null) return mirrorSp = painted;
-            Color rimLit = Color.Lerp(u.bronze, u.sunCream, 0.35f), rim = u.bronze, edge = u.bronzeDark;
-            Color faceLit = u.sunCream, faceDeep = Color.Lerp(u.sunGold, u.sunAmber, 0.5f), shine = new Color(1f, 0.97f, 0.86f);
-            mirrorSp = Make("stun_mirror", 160, (x, y) =>
-            {
-                float d = Mathf.Sqrt(x * x + y * y);
-                if (d > 0.98f) return Color.clear;
-                float lit = Mathf.Clamp01(0.5f + 0.5f * (-x + y) * 0.7071f);   // 1 at the upper left
-                if (d > 0.9f) return edge;
-                if (d > 0.76f) return Color.Lerp(rim, rimLit, lit);
-                if (d > 0.72f) return edge;
-                var c = Color.Lerp(faceDeep, faceLit, Mathf.SmoothStep(0, 1, lit));
-                if (d > 0.5f && d < 0.54f) c = Color.Lerp(c, rim, 0.6f);   // the inner ring
-                float band = Mathf.Abs((x + y) * 0.7071f - 0.12f);
-                if (band < 0.13f) c = Color.Lerp(c, shine, 0.75f * (1 - band / 0.13f));
-                float band2 = Mathf.Abs((x + y) * 0.7071f + 0.25f);
-                if (band2 < 0.05f) c = Color.Lerp(c, shine, 0.5f * (1 - band2 / 0.05f));
-                return c;
-            });
-            return mirrorSp;
         }
 
         /// <summary>

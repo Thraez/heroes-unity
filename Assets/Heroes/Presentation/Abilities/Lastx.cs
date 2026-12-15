@@ -5,15 +5,12 @@ using UnityEngine;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// lastx (Ione Duskward, Night Cut). Wind-up as storyboard section 4: fallen cards glow faintly, a blade glint gathers on
-    /// her in the band. The payoff (pieces in <see cref="LastxSig"/>): as the band shuts the screen falls to dusk, violet
-    /// over plum black, deeper the more the team is hurt. One long silver crescent is drawn across the boss (a second and a
-    /// third at other angles as the team loses health), then a beat where nothing moves but a sheen running along the
-    /// blade. At the hit every cut opens with violet light: a soft deep-violet glow, an added violet spill and body and a
-    /// pale lilac core, thin enough that the boss shows through, the boss washed violet and dusk shards thrown along the
-    /// cut. The light is gone before the captions settle. Longer cuts and more of them (three at most) the more health is
-    /// lost. IF in
-    /// plum and lilac, shake S4 to S6 and hit-stop H2 to H3 with <c>miss</c>; a small bonus chip shows what lost health added.
+    /// lastx (Ione Duskward, Night Cut). Dusk gathers on the blade of the scythe she holds (IoneBand); at the cut (0.62) a
+    /// painted crescent of it leaves the blade, trailing dusk, and crosses the boss at the hit.
+    /// Impact (0.9): one painted cut on the boss, and a painted crescent across it at another angle for each further cut the
+    /// team's lost health has earned (three cuts at most, longer the more is lost), with sparks and dusk shards thrown along
+    /// the first. Shake S4 to S6 and hit-stop H2 to H3 grow with <c>miss</c>; a small bonus chip shows what lost health added.
+    /// Reduced motion: the flight is a line that brightens.
     /// </summary>
     public sealed class Lastx : AbilityFx
     {
@@ -34,51 +31,14 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<LastxTuning>.I;
             miss = Miss(s);
             cuts = LastxSig.CutCount(u, miss);
-            // the dusk falls as the band shuts, under the band and the cut
-            LastxSig.Dusk(s, u, miss);
-            // fallen team sigils glow in the dark, alpha blended so the names and hp on the card still read through
-            var g = s.G;
-            if (g != null && g.team != null)
-                for (int i = 0; i < g.team.Length; i++)
-                {
-                    if (g.team[i].Hp > 0) continue;
-                    var col = HeroesPalette.Glow(g.team[i].C); var at = HeroesFx.Card(i);
-                    s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Star), at, Vector2.one * u.sigilStart, Fx.Hdr(col, 0), FxMat.Alpha(), 9f, (it, p) =>
-                    {
-                        float k = s.Win(0.15f, 0.45f) * (1 - s.Win(0.85f, 1.0f));
-                        it.rt.sizeDelta = Vector2.one * (u.sigilSize + u.sigilPulse * Mathf.Sin(s.t * u.sigilPulseSpeed));
-                        it.img.color = Fx.Hdr(col, u.sigilAlpha * k);
-                    }, 0, true));
-                }
-            // the silver cuts, laid now and drawn on the timeline from drawStart
-            for (int i = 0; i < cuts; i++) LastxSig.Blade(s, u, i, miss);
-
-            if (s.charImg == null) return;
-            var host = s.charImg;
-            // a blade glint that draws itself along the edge, longer the more the team has lost
-            s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Streak), Vector2.zero, new Vector2(10, 10), Fx.Hdr(u.steel, 0), FxMat.Add(u.glintIntensity), 9f, (it, p) =>
-            {
-                if (host == null) return;
-                float k = Ease.OutCubic(s.Win(0.25f, 0.55f));
-                float fade = 1 - s.Win(0.58f, 0.64f);
-                it.rt.anchoredPosition = s.ToPlay(host, u.blade);
-                it.rt.localRotation = Quaternion.Euler(0, 0, u.glintTilt);
-                it.rt.sizeDelta = new Vector2((u.glintLengthMin + u.glintLengthGain * miss) * k, u.glintThickMin + u.glintThickGain * miss);
-                it.img.color = Fx.Hdr(u.steel, k * fade);
-            }, 0, true));
         }
 
         public override void Tick(CineShot s)
         {
             var u = Tuning<LastxTuning>.I;
-            if (s.impacted) return;   // every beat here is wind-up; the cuts draw and hold on their own ticks
+            if (s.impacted) return;
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.plum, u.vignetteMix);
-            if (s.charImg != null && s.At(0.3f, "gather"))
-            {
-                var at = s.ToPlay(s.charImg, u.blade);
-                var m = Fx.Motes(u.lilac, u.steel); m.count = u.moteCount + Mathf.RoundToInt(u.moteCountGain * miss); m.inward = u.moteInward; m.orbit = u.moteOrbit; m.lifeMin = u.moteLifeMin; m.lifeMax = u.moteLifeMax; m.sizeMin = u.moteSizeMin; m.sizeMax = u.moteSizeMax;
-                s.Own(Fx.Emit(FxLayer.CineFront, at, m));
-            }
+            if (s.At(0.62f, "release")) BandShot.ToBoss(s, Tuning<BandShotTuning>.I.ione);
         }
 
         public override void Impact(CineShot s, GameEvent sp)
@@ -89,18 +49,15 @@ namespace Heroes.Presentation.Abilities
             float ang = u.cuts != null && u.cuts.Length > 0 && u.cuts[0] != null ? u.cuts[0].angle : -16f;
             var dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
 
-            Fx.ImpactFrame(u.plum, at, u.lilac, s.BossTargets, miss > 0.4f ? 3 : 2, miss > 0.6f, kit: true);
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.ione);
             s.S.Shake(4 + Mathf.RoundToInt(2 * miss), dir);
             s.S.HitStop(miss > 0.5f ? 3 : 2);
             s.S.Punch(at, u.punchMin + u.punchGain * miss);
             s.S.PostPulse(0.7f + 0.5f * miss);
 
-            // back to front: the plate (when there is one), the boss washed violet, every cut's soft glow, then every cut's
-            // added light, and the dark patch under the big number last so the number keeps its contrast
-            LastxSig.Plate(s, u);
-            LastxSig.BossLit(s, u);
-            for (int i = 0; i < cuts; i++) LastxSig.Open(s, u, i, miss, false);
-            for (int i = 0; i < cuts; i++) LastxSig.Open(s, u, i, miss, true);
+            // one more painted crescent for every further cut, then a dark patch under the big number so it keeps its contrast
+            for (int i = 1; i < cuts; i++)
+                BandShot.Burst(FxLayer.Impact, at, "dusk-slash", 0, LastxSig.Length(u, i, miss) * 0.7f, 0.5f + 0.06f * i, u.cuts != null && i < u.cuts.Length && u.cuts[i] != null ? u.cuts[i].angle : 50f - 100f * (i - 1));
             LastxSig.Backing(s, u);
 
             // lilac sparks and dark dusk shards thrown both ways along the first cut
