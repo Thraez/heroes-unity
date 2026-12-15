@@ -285,13 +285,29 @@ namespace Heroes.Presentation.Abilities
         /// <summary>
         /// The halo under one veiled gem: the gem's shape <see cref="BanTuning.haloScale"/> times its size, added as violet
         /// light (#7A4FD0 at 0.7), so a band of about 35 px glows round the gem on the dark cell. Ban lays every halo before
-        /// any veil, so a halo running into the next banned cell stays under that gem's veil.
+        /// any veil, so a halo running into the next banned cell stays under that gem's veil. With the painted dusk-smoke
+        /// there, a dark violet smoke puff takes the halo's place.
         /// </summary>
         public static void VeilHalo(CineShot s, BanTuning k, int j, int c, int sg, float at)
         {
             var cell = HeroesFx.Cell(j);
-            var sp = GemArt(c, sg, out _);
             float vin = Mathf.Max(0.01f, k.veilIn), gem = k.boardGemSize;
+            // painted: a soft dark violet smoke puff (its colour painted in) instead of the gem-shaped violet light, so the
+            // banned cell reads as sealed in shadow, not as a glowing octagon
+            var smoke = FxArt.Get("dusk-smoke", j % 2 == 0 ? 0 : 3);
+            if (smoke != null)
+            {
+                float sa = k.sealSmokeAlpha, ss = gem * k.sealSmokeScale, rot0 = (j * 47) % 360;
+                s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, smoke, cell, Vector2.one * ss, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
+                {
+                    float v = Ease.Win(s.SinceImpact, at, at + vin * 2);
+                    it.rt.localScale = Vector3.one * (0.7f + 0.3f * Ease.OutCubic(v));
+                    it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + 12 * Mathf.Max(0, s.SinceImpact));
+                    it.img.color = new Color(1, 1, 1, sa * v);
+                }, 0, true)));
+                return;
+            }
+            var sp = GemArt(c, sg, out _);
             var halo = k.haloColour; float haloA = k.haloAlpha;
             s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * gem * k.haloScale, Fx.Hdr(halo, 0), FxMat.Silhouette(1f, true), 9f, (it, p) =>
             {
@@ -308,7 +324,8 @@ namespace Heroes.Presentation.Abilities
         /// drained tint (#6E5A8A at <see cref="BanTuning.drainAlpha"/>) over that copy. On the green gem, a pixel of
         /// (130, 219, 128) becomes about (117, 75, 92) and ends about (111, 88, 126) under the tint, against (110, 92, 135)
         /// for the tint alone (estimates from the measured pixel); with the plain copy it ended (116, 130, 133), grey-teal. The halo is laid first by
-        /// <see cref="VeilHalo"/>.
+        /// <see cref="VeilHalo"/>. With the painted dusk-sigil there, the outline is left out and the sigil is laid over the
+        /// tint as the gem's seal.
         /// </summary>
         public static void Veil(CineShot s, BanTuning k, int j, int c, int sg, float at)
         {
@@ -319,11 +336,13 @@ namespace Heroes.Presentation.Abilities
             face = new Color(face.r * lo / Mathf.Max(0.01f, core.r) * ct.r, face.g * lo / Mathf.Max(0.01f, core.g) * ct.g, face.b * lo / Mathf.Max(0.01f, core.b) * ct.b);
             var dr = k.drained; float vin = Mathf.Max(0.01f, k.veilIn), drain = k.drainAlpha, gem = k.boardGemSize;
             var line = k.veilOutline;
-            s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * gem * k.outlineScale, new Color(line.r, line.g, line.b, 0), FxMat.Silhouette(1f), 9f, (it, p) =>
-            {
-                float v = Ease.Win(s.SinceImpact, at, at + vin);
-                it.img.color = new Color(line.r, line.g, line.b, v);
-            }, 0, true)));
+            var sigil = FxArt.Get("dusk-sigil");
+            if (sigil == null)
+                s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * gem * k.outlineScale, new Color(line.r, line.g, line.b, 0), FxMat.Silhouette(1f), 9f, (it, p) =>
+                {
+                    float v = Ease.Win(s.SinceImpact, at, at + vin);
+                    it.img.color = new Color(line.r, line.g, line.b, v);
+                }, 0, true)));
             s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sp, cell, Vector2.one * gem, new Color(face.r, face.g, face.b, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 float v = Ease.Win(s.SinceImpact, at, at + vin);
@@ -334,6 +353,16 @@ namespace Heroes.Presentation.Abilities
             {
                 float v = Ease.Win(s.SinceImpact, at, at + vin * 1.5f);
                 it.img.color = new Color(dr.r, dr.g, dr.b, drain * Ease.OutQuad(v));
+            }, 0, true)));
+            if (sigil == null) return;
+            // the seal: the painted moon sigil drops onto the drained gem and turns slowly, additive in its own violet
+            float sz = gem * k.sealScale, sa = k.sealAlpha, from = k.sealFrom, spin = k.sealSpin;
+            s.Own(Held(s, k, s.S.Sprite(FxLayer.Impact, sigil, cell, Vector2.one * sz, new Color(1, 1, 1, 0), FxMat.Add(k.sealBright), 9f, (it, p) =>
+            {
+                float v = Ease.Win(s.SinceImpact, at, at + vin * 2);
+                it.rt.localScale = Vector3.one * Mathf.Lerp(from, 1f, Ease.OutCubic(v));
+                it.rt.localRotation = Quaternion.Euler(0, 0, -spin * Mathf.Max(0, s.SinceImpact - at));
+                it.img.color = new Color(1, 1, 1, sa * v);
             }, 0, true)));
         }
 
