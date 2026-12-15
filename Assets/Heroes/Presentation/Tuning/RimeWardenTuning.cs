@@ -146,12 +146,11 @@ namespace Heroes.Presentation
         [Tooltip("Strength of the blade streak, 0 to 1 (painted, not light, so the gems read through it).")]
         [Range(0, 1)] public float smearBoardAlpha = 0.5f;
         [Tooltip("Seconds the blade streak takes to fade once it reaches the card; it runs down in 0.06 s, so 0.06 here gives a 0.12 s life.")] public float smearFade = 0.06f;
-        [Tooltip("Width of the glow and of the bright core of the diagonal cut across the card, canvas pixels.")] public Vector2 slashCutW = new Vector2(110, 36);
-        [Tooltip("Strength of the cut's cyan glow (painted) and light intensity of its core.")] public Vector2 slashCutA = new Vector2(0.5f, 2f);
-        [Tooltip("The painted arc of the cut (fx-contact-arc): height in canvas px, peak alpha, brightness.")] public Vector3 slashArcArt = new Vector3(430, 0.75f, 1.2f);
-        [Tooltip("Size in canvas pixels of the impact glow image on the struck card.")] public float slashGlow = 360;
+        [Tooltip("The diagonal cut across the hero: length and width in canvas px, and the light of its streak (at 1.5 and above it turns white).")] public Vector3 slashCut = new Vector3(600, 64, 1.4f);
+        [Tooltip("Seconds the cut stays at full after the hit, before it thins out in 0.22 s. The white burst is gone by about 0.15 s.")] public float slashCutHold = 0.3f;
+        [Tooltip("Size in canvas pixels of the impact glow image on the struck card.")] public float slashGlow = 260;
         [Tooltip("Highest strength of the impact glow on the struck card, 0 to 1 (painted in gatherColor, so the card stays readable).")]
-        [Range(0, 1)] public float slashGlowAlpha = 0.5f;
+        [Range(0, 1)] public float slashGlowAlpha = 0.3f;
         [Tooltip("Strength of the frost patch the slash leaves on the card, 0 to 1 (under patchAlpha, so the struck card stays readable).")]
         [Range(0, 1)] public float slashPatchAlpha = 0.3f;
         [Tooltip("Ice spikes that jut out of the cut on the card.")] public int slashSpikes = 5;
@@ -247,10 +246,15 @@ namespace Heroes.Presentation
         [Tooltip("Size of the burst behind the hero the Whiteout hits.")] public float megaBurst = 640;
         [Tooltip("Size of the burst as the Warden falls.")] public float dieBurst = 900;
         [Tooltip("Width and height of the painted sleet in the sweep, canvas pixels.")] public Vector2 stormSize = new Vector2(820, 520);
-        [Tooltip("Light of the painted sleet.")] public float stormBright = 1.3f;
-        [Tooltip("Strength of the sleet drawn over the figures as it passes (the copy behind them is at full).")] [Range(0, 1)] public float stormFrontAlpha = 0.3f;
+        [Tooltip("Light of the painted sleet.")] public float stormBright = 0.9f;
+        [Tooltip("Strength of the sleet drawn over the figures as it passes (the copy behind them is at full).")] [Range(0, 1)] public float stormFrontAlpha = 0.12f;
         [Tooltip("The sweep's front: rime-front stood on end, its height on screen and its depth, canvas px, and its strength over the figures.")] public Vector2 sleetFront = new Vector2(500, 300);
-        [Range(0, 1)] public float sleetFrontAlpha = 0.65f;
+        [Range(0, 1)] public float sleetFrontAlpha = 0.3f;
+        [Tooltip("Degrees the front leans forward, its top ahead of its foot.")] public float sleetTilt = 14;
+        [Tooltip("Painted ice spikes along the front: how many, the shortest and longest in canvas px, and their strength.")] public int sleetTeeth = 6;
+        public Vector2 sleetTooth = new Vector2(130, 270);
+        [Range(0, 1)] public float sleetToothAlpha = 0.95f;
+        [Tooltip("Sideways px and degrees the Warden leans back before the sweep; it swings the other way, further, as the front comes in.")] public Vector2 sleetLean = new Vector2(36, 5);
         [Tooltip("How fast its streaks run ahead inside it: strip widths per second.")] public float stormScroll = 1.6f;
         [Tooltip("Painted ice pieces torn along at each hero as the sweep passes.")] public int sleetShards = 5;
     }
