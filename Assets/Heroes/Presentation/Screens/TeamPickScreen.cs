@@ -188,8 +188,13 @@ namespace Heroes.Presentation
             var heroes = HeroesOf(open); var cards = new List<UiCard>(); var bodies = new List<RectTransform>();
             for (int i = 0; i < heroes.Count; i++) { cards.Add(HeroCard(open, i, heroes[i], out var body)); bodies.Add(body); }
             LayoutRebuilder.ForceRebuildLayoutImmediate(Card); LayoutRebuilder.ForceRebuildLayoutImmediate(list);
-            // now the text knows its width, so each card can be as high as its words need
-            for (int i = 0; i < cards.Count; i++) cards[i].SetHeight(Mathf.Max(k.heroCardHeight, LayoutUtility.GetPreferredHeight(bodies[i]) + cards[i].content.offsetMin.y * 2));
+            // Each card is now as wide as the list, so its words know where they wrap and the card can be as high as they need.
+            // A layout pass stops at a card (its content is not a layout group), so the text column gets a pass of its own.
+            for (int i = 0; i < cards.Count; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(bodies[i]);
+                cards[i].SetHeight(Mathf.Max(k.heroCardHeight, LayoutUtility.GetPreferredHeight(bodies[i]) + cards[i].content.offsetMin.y * 2));
+            }
             LayoutRebuilder.ForceRebuildLayoutImmediate(list);
 
             float view = ((RectTransform)scroll.transform).rect.height;
