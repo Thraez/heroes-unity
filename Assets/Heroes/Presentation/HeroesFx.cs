@@ -700,7 +700,9 @@ namespace Heroes.Presentation
                         float land = Boss.Attack(kind, target, sweep, mega);
                         attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = kind == "sweep" ? tk.sweepStep : tk.sweepStagger; attackTarget = target;
                         attackWeight = mega || kind == "slash" ? 2 : 1;
-                        HoldTeam(land + (attackSweep ? Mathf.Max(tk.holdAfter.x, 4 * attackStagger + 0.07f) : tk.holdAfter.y));   // the last bar waits for the last hero of the row
+                        // a sweep takes each health bar down as its own hero is hit; before, all five waited for the last one and fell at once
+                        if (attackSweep && kind != "drain") for (int s = 0; s < 5; s++) HoldHero(s, land + attackStagger * s + 0.02f);
+                        else HoldTeam(land + (attackSweep ? Mathf.Max(tk.holdAfter.x, 4 * attackStagger + 0.07f) : tk.holdAfter.y));
                         if (mega) S.After(land, () => HeroesAudio.Play(SoundId.MegaImpact), true);
                         break;
                     }
