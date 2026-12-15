@@ -231,6 +231,7 @@ namespace Heroes.Logic
             new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both"),
             new SwitchDef("chaintaper", "Chain damage tapers", "Chain damage tapers: the first three links of a chain grow as usual, then each later link deals and charges 70% of the one before, never under a quarter of a plain match"),
             new SwitchDef("noblastchain", "Blasts do not chain", "Blasts do not chain: a blast or prism caught in another one's blast is cleared like a plain gem and does not go off"),
+            new SwitchDef("banishkeep", "Banish only blocks new gems", "Banish only blocks new gems: Wren's Eclipse stops her colour falling but breaks nothing, so the gems of that colour already on the board stay until you match them"),
             new SwitchDef("preview", "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned"),
         };
 

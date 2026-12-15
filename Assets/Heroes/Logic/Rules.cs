@@ -598,7 +598,8 @@ namespace Heroes.Logic
                 // Eclipse, banished (Wren): every gem of her own colour breaks in the next resolve step, each paid like a gem
                 // a blast takes, and that colour stops falling for Pow swaps. Her own bar cannot fill from the board while
                 // the ban lasts: that is the price. The ban is set before the clear, so the refill already leaves it out.
-                var cells = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C) cells.Add(j);
+                // Lab 'banishkeep': nothing breaks. The gems of her colour stay until they are matched; only the ban is set.
+                var cells = new List<int>(); if (!g.lab.banishkeep) for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C) cells.Add(j);
                 info.Add("from", h.C).Add("cells", cells).Add("ban", h.C).Add("swaps", (int)s.Pow);
                 if (cells.Count > 0) AddPop(g, new Pop { At = cells[cells.Count >> 1], Kind = 5, K = h.C });
                 if (s.Pow >= 1) g.ban = new Ban { C = h.C, Left = (int)s.Pow };

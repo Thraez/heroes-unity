@@ -798,6 +798,27 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(1, ev.First(e => e.T == "blast").Int("at"));
         }
 
+        [Test]
+        public void BanishKeepLeavesTheGemsAndOnlyStopsTheColourFalling()
+        {
+            Assert.IsFalse(new Lab().banishkeep, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "banishkeep"));
+            foreach (bool keep in new[] { false, true })
+            {
+                var g = Variant(keep ? "tapfire,banishkeep" : "tapfire"); Pin(g, 4, "banish", pow: 6, hit: 8);
+                FillBoard(g, 4, 0); foreach (int j in new[] { 0, 7, 14, 21 }) g.gems[j] = 4;
+                Assert.AreEqual(0, Rules.FindGroups(g).Count, "test board: no match"); var board = (int[])g.gems.Clone();
+                var h = g.team[4]; h.Charge = h.Need; int from = g.ev.Count; Assert.IsTrue(Rules.FireHero(g, 4));
+                for (int i = 0; i < 200 && First(g, from, "special") == null; i++) Rules.Step(g, 1 / 60.0);
+                var sp = First(g, from, "special"); Assert.AreEqual("banish", sp.Str("kind"));
+                Assert.IsNotNull(g.ban, "the ban is set either way"); Assert.AreEqual(4, g.ban.C); Assert.AreEqual(6, g.ban.Left); Assert.AreEqual(4, sp.Int("ban"));
+                Assert.AreEqual(keep ? 0 : 4, sp.Ints("cells").Count);
+                if (!keep) { Assert.IsNotNull(g.res, "switch off: the clear is on its way"); continue; }
+                Assert.IsNull(g.res, "nothing to clear"); CollectionAssert.AreEqual(board, g.gems, "every gem stays, the Dusk ones too");
+                Assert.AreEqual(JsMath.Round(h.Atk * 8), First(g, from, "bosshit").Num("d"), 1e-9, "the hit still lands");
+                for (int i = 0; i < 300; i++) Assert.AreNotEqual(4, Rules.GemKind(g), "no new Dusk gem falls while the ban lasts");
+            }
+        }
+
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
             Assert.AreEqual(string.Join(",", want), string.Join(",", got));
     }
