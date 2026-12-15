@@ -83,7 +83,7 @@ namespace Heroes.Presentation.Abilities
         static void Guard(CineShot s, int slot, float delay)
         {
             var k = Tuning<BandShotTuning>.I;
-            s.fx.FigureGlow(slot, k.orrin.markTint, k.guardLife, p => 0.8f * Mathf.Clamp01(p / 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.45f, 1))), 1.05f, true, true, 1.4f, delay);
+            s.fx.FigureGlow(slot, k.orrin.markTint, k.guardLife, p => 0.7f * Mathf.Clamp01(p / 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.45f, 1))), 1.03f, true, true, 1.1f, delay);
         }
 
         public override float ResultShotDelay => 0.15f;

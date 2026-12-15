@@ -30,8 +30,8 @@ namespace Heroes.Presentation
 
         [Header("Banked shield (the spare healing)")]
         public Color shell = new Color(1f, 0.66f, 0.2f);
-        [Tooltip("The shell is a rim behind the figure this much larger than it.")] public float shellScale = 1.1f;
-        [Range(0, 2)] public float shellAlpha = 0.9f;
+        [Tooltip("The shell is a rim behind the figure this much larger than it.")] public float shellScale = 1.03f;
+        [Range(0, 2)] public float shellAlpha = 0.75f;
         [Tooltip("Real seconds the shell stays lit before it settles into the hero's shield bar.")] public float shellLife = 1.2f;
         [Tooltip("Seconds after the hit before the shells harden, after the heal.")] public float shellDelay = 0.18f;
         [Tooltip("Ring on each banked hero, canvas pixels across at start and end.")] public Vector2 shellRing = new Vector2(160, 420);
