@@ -197,7 +197,8 @@ namespace Heroes.Presentation
                 Fx.Emit(FxLayer.Impact, at, b);
                 // above the card, not on it: a heavy glow at f04 is 0.9 x 300 = 270 px wide, so from 110 px over CardTop
                 // its edge stops short of the name line (play y 525, 125 px away), and name and hp stay readable
-                Fx.Glow(FxLayer.Impact, at + new Vector2(0, tk.hitGlowLift), Color.Lerp(acc, Color.white, tk.hitGlowWhite), weight == 1 ? tk.hitGlowSize.x : tk.hitGlowSize.y, tk.hitGlowLife, tk.hitGlowBright);
+                // behind the hero figures (Back layer), by the round 5 rule, so it never washes the face
+                Fx.Glow(FxLayer.Back, at + new Vector2(0, tk.hitGlowLift), Color.Lerp(acc, Color.white, tk.hitGlowWhite), weight == 1 ? tk.hitGlowSize.x : tk.hitGlowSize.y, tk.hitGlowLife, tk.hitGlowBright);
             }
         }
 

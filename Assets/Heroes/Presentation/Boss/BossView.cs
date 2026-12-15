@@ -285,7 +285,7 @@ namespace Heroes.Presentation
         {
             // over the head, not on the face: a 320 to 520 px glow at brightness 3 on the card top washed the struck face out
             var tk = Tuning<HeroesFxTuning>.I;
-            Fx.Glow(FxLayer.Impact, at + new Vector2(0, tk.landGlowLift), Color.Lerp(pal.accent, Color.white, 0.4f), weight >= 2 ? tk.landGlow.y : tk.landGlow.x, 0.2f, tk.landGlow.z);
+            HeroGlow(at + new Vector2(0, tk.landGlowLift), Color.Lerp(pal.accent, Color.white, 0.4f), weight >= 2 ? tk.landGlow.y : tk.landGlow.x, 0.2f, tk.landGlow.z);
             S.Shake(weight >= 2 ? 5 : 2, Vector2.down); S.HitStop(weight >= 2 ? 4 : 2);
             StrikeFrame(at);
         }
@@ -310,6 +310,12 @@ namespace Heroes.Presentation
             var f = fx != null ? fx.HeroFigure(slot) : null;
             return f != null ? new[] { f.rectTransform } : null;
         }
+        /// <summary>
+        /// The glow where a hit lands on a hero, by the round 5 rule (HeroesFx.FigureCoverMax): drawn on the Back layer, behind
+        /// the hero figures, so it lights round the struck hero. On the Impact layer it washed chests and faces white or peach.
+        /// </summary>
+        protected void HeroGlow(Vector2 at, Color col, float size, float life = 0.3f, float bright = 3f, float delay = 0, float peak = 0.15f)
+            => Fx.Glow(FxLayer.Back, at, col, size, life, bright, delay, peak);
         /// <summary>Fill alpha for boss-on-hero impact frames: lighter than the default 0.95, so the stage still reads.</summary>
         protected const float HeroFrameFill = 0.75f;
         /// <summary>An impact frame on struck heroes (<paramref name="figs"/>, from <see cref="HeroTargets"/>): the struck figures

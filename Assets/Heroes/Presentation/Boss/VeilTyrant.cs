@@ -954,7 +954,7 @@ namespace Heroes.Presentation.Bosses
             {
                 Land(at, 1);
                 Fx.Ring(FxLayer.Impact, at, Rose, 30, 240, 0.3f, 2.5f, true);
-                Fx.Glow(FxLayer.Impact, at, Rose, 300, 0.25f, 3f);
+                HeroGlow(at, Rose, 300, 0.25f, 3f);
                 var sh = Fx.Shards(Gold, Rose).Count(12); sh.angle = 90; sh.arc = 200;
                 Fx.Emit(FxLayer.Impact, at, sh);
                 Fx.Emit(FxLayer.Impact, at, Fx.Glints(Color.white, GoldLit).Count(6));

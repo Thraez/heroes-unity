@@ -1228,7 +1228,7 @@ namespace Heroes.Presentation.Bosses
                 S.After(t, () =>
                 {
                     var at = HeroesFx.Card(c);
-                    Fx.Glow(FxLayer.Impact, at, MossLit, 260, 0.18f, 1.4f);
+                    HeroGlow(at, MossLit, 260, 0.18f, 1.4f);
                     Fx.Ring(FxLayer.Impact, at, Rot, 20, 130, 0.25f, 1.6f, true, 0, 0.4f);
                     var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, sp);
                     Crater(at, 150, 0.5f);
