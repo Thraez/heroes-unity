@@ -48,6 +48,7 @@ namespace Heroes.Presentation
         public float snapSpin = 500;
 
         [Header("Thorn arrow")]
+        [Tooltip("Width and height of the painted thorn that is the arrow, standing up, canvas pixels.")] public Vector2 thornArrow = new Vector2(85, 170);
         [Tooltip("Shaft length and thickness, canvas pixels.")] public Vector2 arrowShaft = new Vector2(200, 16);
         [Tooltip("Bark brown, #6B4428.")] public Color arrowShaftColour = new Color(0.42f, 0.267f, 0.157f);
         [Tooltip("Thorn head length and width, canvas pixels.")] public Vector2 arrowHead = new Vector2(50, 40);

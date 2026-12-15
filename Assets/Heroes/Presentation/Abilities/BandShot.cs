@@ -1,0 +1,168 @@
+using System;
+using Heroes.VFX;
+using UnityEngine;
+using Shot = Heroes.Presentation.BandShotTuning.Shot;
+
+namespace Heroes.Presentation.Abilities
+{
+    /// <summary>
+    /// Shared by the twelve heroes whose storyboards have no plates of their own. One painted piece leaves the prop in the
+    /// hero's picture (<see cref="CineShot.Launch"/>) at 0.62, flies a bowed path with the element's particles left behind
+    /// it, and reaches its target at 0.90, where <see cref="Mark"/> leaves one painted contact mark. Every step is placed
+    /// from the story clock, so it is the same with full and Fast effects. Reduced motion shows the path as a line that
+    /// brightens and the mark fading in; nothing flies. Numbers: BandShotTuning.
+    /// </summary>
+    static class BandShot
+    {
+        public const float Release = 0.62f, Hit = 0.9f;
+
+        static Vector2 Bez(Vector2 a, Vector2 b, Vector2 c, float u) { float v = 1 - u; return v * v * a + 2 * v * u * b + u * u * c; }
+        static float Deg(Vector2 d) => Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+
+        /// <summary>The middle point of a path that bows <paramref name="bow"/> px to the outer side of the screen.</summary>
+        public static Vector2 Bend(Vector2 from, Vector2 to, float bow)
+        {
+            var d = to - from; if (d.sqrMagnitude < 1) return from;
+            var n = Vector2.Perpendicular(d.normalized); var mid = (from + to) / 2;
+            if ((mid.x >= 540) != (n.x >= 0)) n = -n;
+            return mid + n * bow * 2;
+        }
+
+        /// <summary>The way a piece is moving when it lands.</summary>
+        public static Vector2 Arrive(Vector2 from, Vector2 to, float bow)
+        {
+            var d = to - Bend(from, to, bow); return d.sqrMagnitude < 1 ? Vector2.up : d.normalized;
+        }
+
+        /// <summary>The element's particles at <paramref name="rate"/> a second, or as a burst of that many with <paramref name="once"/>.</summary>
+        public static FxBurst Wake(CineShot s, float rate, float size, bool once = false)
+        {
+            var b = HeroBand.Recipe(HeroBandTuning.Of(Tuning<HeroBandTuning>.I.trail, s.c));
+            b.sizeMin *= size; b.sizeMax *= size; b.start = 0; b.radius = 16;
+            if (once) { b.rate = 0; b.count = Mathf.RoundToInt(rate); b.real = true; b.speedMin = 90; b.speedMax = 320; b.arc = 360; } else b.rate = rate;
+            return b;
+        }
+
+        /// <summary>Throws <paramref name="k"/> from the prop to the boss. Call at the release.</summary>
+        public static void ToBoss(CineShot s, Shot k) => Throw(s, k, s.Launch, s.Boss, Release, Hit);
+
+        /// <summary>Throws a piece from one point to another between two story times, with its wake. The piece is gone at the hit.</summary>
+        public static FxItem Throw(CineShot s, Shot k, Vector2 from, Vector2 to, float a, float b, bool puff = true)
+        {
+            var u = Tuning<BandShotTuning>.I;
+            if (s.Calm) return KindsBKit.PathLine(s, from, to, s.core, a, b, u.calmLine);
+            var mid = Bend(from, to, k.bow);
+            float At() { float q = s.Win(a, b); return 0.55f * q + 0.45f * q * q; }
+            if (puff) s.Emit(FxLayer.Impact, from, Wake(s, u.puff, 1.2f, true));
+            if (k.wake > 0) s.Trail(FxLayer.Impact, () => Bez(from, mid, to, At()), Wake(s, k.wake, k.wakeSize), b);
+            var sp = FxArt.Pick(k.art, k.cell); if (sp == null) return null;
+            float h = k.width / Mathf.Max(0.05f, FxArt.Aspect(k.art));
+            var col = FxArt.Tintable(k.art) ? s.core : Color.white;
+            return s.Own(s.S.Sprite(FxLayer.Impact, sp, from, new Vector2(k.width, h), Fx.Hdr(col, 0), FxArt.Additive(k.art) ? FxMat.Add(k.bright) : FxMat.Alpha(), 9f, (it, p) =>
+            {
+                float q = s.Win(a, b), e = At();
+                var at = Bez(from, mid, to, e);
+                var d = Bez(from, mid, to, Mathf.Min(1, e + 0.02f)) - Bez(from, mid, to, Mathf.Max(0, e - 0.02f));
+                it.rt.anchoredPosition = at;
+                it.rt.localRotation = Quaternion.Euler(0, 0, k.spin != 0 ? -Mathf.Sign(to.x - from.x + 0.01f) * k.spin * (s.t - a) : Deg(d) - k.facing);
+                it.rt.localScale = Vector3.one * Mathf.Lerp(k.from, 1, Ease.OutCubic(q * 3));
+                it.img.color = Fx.Hdr(col, s.impacted ? 0 : Mathf.Clamp01(q * 14) * (1 - s.Win(b, b + 0.03f)));
+            }, 0, true));
+        }
+
+        /// <summary>The painted mark on the boss where the piece landed, turned the way it flew, and the boss giving way. Call from Impact.</summary>
+        public static void Mark(CineShot s, Shot k) { var at = s.Boss; Mark(s, k, at, Arrive(s.Launch, at, k.bow)); KindsBKit.PushBoss(s, Arrive(s.Launch, at, k.bow), Tuning<BandShotTuning>.I.push, 0.4f); }
+
+        /// <summary>One painted mark, snapped open and fading. Real time, and it outlives the shot. Reduced motion: it fades in where it stands.</summary>
+        public static FxItem Mark(CineShot s, Shot k, Vector2 at, Vector2 dir)
+        {
+            var sp = FxArt.Pick(k.mark, k.markCell); if (sp == null) return null;
+            bool calm = s.Calm; var col = FxArt.Tintable(k.mark) ? k.markTint : Color.white;
+            var size = new Vector2(k.markWidth, k.markWidth / Mathf.Max(0.05f, FxArt.Aspect(k.mark)));
+            float deg = Deg(dir) + k.markTurn;
+            // pieces are painted hitting to the right: flying left they are flipped, so the picture never hangs upside down
+            bool flip = dir.x < -0.05f;
+            var it0 = s.S.Sprite(FxLayer.Impact, sp, at, size, Fx.Hdr(col, 0), FxArt.Additive(k.mark) ? FxMat.Add(k.markBright) : FxMat.Alpha(), Tuning<BandShotTuning>.I.markLife, (it, p) =>
+            {
+                float open = calm ? 1 : 0.6f + 0.4f * Ease.OutCubic(Ease.Win(p, 0, 0.2f));
+                it.rt.localScale = new Vector3(open, flip ? -open : open, 1);
+                it.img.color = Fx.Hdr(col, calm ? Ease.Bump(p, 0.35f) : 1 - Ease.InQuad(Ease.Win(p, 0.45f, 1)));
+            }, 0, true);
+            it0.rt.localRotation = Quaternion.Euler(0, 0, deg);
+            return it0;
+        }
+
+        /// <summary>A soft light that grows on a prop while the power builds and goes at the release; it follows the prop.</summary>
+        public static FxItem PropLight(CineShot s, string prop, Color col, float size)
+        {
+            float peak = Tuning<BandShotTuning>.I.propGlowAlpha;
+            var sp = FxArt.Pick("fx-glow"); if (sp == null) sp = FxTex.Get(FxShape.Glow);
+            return s.Own(s.S.Sprite(FxLayer.CineFront, sp, s.Prop(prop), Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(1.2f), 9f, (it, p) =>
+            {
+                it.rt.anchoredPosition = s.Prop(prop);
+                it.img.color = Fx.Hdr(col, peak * Ease.OutCubic(s.Win(0.28f, 0.56f)) * (1 - s.Win(0.6f, 0.66f)));
+            }, 0, true));
+        }
+    }
+
+    /// <summary>
+    /// The band of a hero whose attack starts at the prop in its own picture: the element's particles are drawn into that
+    /// prop while the power builds, a soft light grows on it, and there is no hand-off to the figure in the row (that
+    /// stream crossed the faces). Each hero below names its prop.
+    /// </summary>
+    public abstract class PropBand : HeroBand
+    {
+        /// <summary>The prop the power gathers in; null: the first one.</summary>
+        protected virtual string Hold => null;
+        /// <summary>Size of the light on the prop against the shared number; 0 for none.</summary>
+        protected virtual float Light => 1;
+        public override void HandOff(CineShot s) { }
+
+        public override void PropTrail(CineShot s)
+        {
+            var u = Tuning<BandShotTuning>.I;
+            if (Light > 0) BandShot.PropLight(s, Hold, s.core, u.propGlowSize * Light);
+            if (s.Calm) return;
+            var b = BandShot.Wake(s, 0, 1.1f); b.count = u.gather; b.orbit = 120; b.lifeMin = 0.35f; b.lifeMax = 0.55f; b.speedMin = b.speedMax = 0; b.noise = 0;
+            s.Gather(FxLayer.CineMid, Hold, b, u.gatherRadius, 0.56f);
+        }
+    }
+
+    public sealed class BrannBand : PropBand { public override string Slug => "brann-ashward"; }
+    public sealed class PyraBand : PropBand { public override string Slug => "pyra-flint"; }
+    public sealed class PellBand : PropBand { public override string Slug => "pell-shoreling"; }
+    /// <summary>The drops round the axe head are drawn by <see cref="Nukex"/>, so nothing more gathers here.</summary>
+    public sealed class OskaBand : PropBand { public override string Slug => "oska-deepfang"; }
+    public sealed class MossBand : PropBand { public override string Slug => "moss-tender"; protected override float Light => 0.7f; }
+    public sealed class DawnBand : PropBand { public override string Slug => "dawn-kestrel"; }
+    public sealed class GarroBand : PropBand { public override string Slug => "garro-sunhammer"; }
+    public sealed class OrrinBand : PropBand { public override string Slug => "orrin-stonevow"; }
+    public sealed class VeyBand : PropBand { public override string Slug => "vey-duskling"; }
+    public sealed class IoneBand : PropBand { public override string Slug => "ione-duskward"; protected override float Light => 0.8f; }
+    /// <summary>The gem is held close to his face, so its light stays small.</summary>
+    public sealed class QuillBand : PropBand { public override string Slug => "quill-marrow"; protected override float Light => 0.45f; }
+
+    /// <summary>Lio: a thin string strung on the painted bow, which tightens, is let go at the release and shivers, with sap
+    /// light in the bud. Nothing is drawn over the bow itself.</summary>
+    public sealed class LioBand : PropBand
+    {
+        public override string Slug => "lio-briarshot";
+        protected override float Light => 0;
+
+        public override void Begin(CineShot s)
+        {
+            var u = Tuning<BandShotTuning>.I; bool calm = s.Calm;
+            if (s.figure == null) return;
+            var line = s.Own(s.S.Sprite(FxLayer.CineMid, FxTex.Get(FxShape.Streak), Vector2.zero, Vector2.one, Fx.Hdr(u.sap, 0), FxMat.Add(1.1f), 9f, (it, p) =>
+            {
+                Vector2 a = s.Prop("bud"), b = s.Prop("bow-foot"), d = a - b;
+                float shiver = calm ? 0 : Mathf.Sin(s.clock * 90f) * u.stringShiver * s.Win(0.6f, 0.62f) * (1 - s.Win(0.62f, 0.7f));
+                it.rt.anchoredPosition = (a + b) / 2 + Vector2.Perpendicular(d.normalized) * shiver;
+                it.rt.sizeDelta = new Vector2(d.magnitude, u.stringWidth);
+                it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                it.img.color = Fx.Hdr(u.sap, u.stringAlpha * s.Win(0.26f, 0.5f) * (1 - s.Win(0.63f, 0.7f)));
+            }, 0, true));
+            BandShot.PropLight(s, "bud", u.sap, u.sapSize);
+        }
+    }
+}

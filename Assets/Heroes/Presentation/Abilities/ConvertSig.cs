@@ -49,28 +49,20 @@ namespace Heroes.Presentation.Abilities
         public static List<Image> Arrow(RectTransform parent, ConvertTuning u)
         {
             var parts = new List<Image>();
-            float shaft = u.arrowShaft.x, head = u.arrowHead.x;
-            // a soft Grove light round the head, under everything else, so the point reads from across the board
-            var glow = Part(parent, FxTex.Get(FxShape.Glow), new Vector2(-head * 0.5f, 0), Vector2.one * u.arrowGlowSize, Fx.Hdr(u.arrowGlowColour, u.arrowGlowAlpha), FxMat.Alpha());
-            parts.Add(glow);
-            // fletching: leaves trailing from the tail, fanned back and stepped along it (one straight back, the rest to
-            // either side)
-            int nl = Mathf.Max(1, u.arrowLeaves);
-            for (int i = 0; i < nl; i++)
+            // one painted thorn is the whole arrow (grove-thorn, its tip at the group's origin), with two painted leaves at
+            // its root and a soft light on the point. The drawn shaft and head are the stand-in when the file is missing.
+            parts.Add(Part(parent, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * u.arrowGlowSize, Fx.Hdr(u.arrowGlowColour, u.arrowGlowAlpha), FxMat.Alpha()));
+            var art = FxArt.Pick("grove-thorn", 0); var leaf = FxArt.Pick("grove-leaf", 1);
+            for (int i = 0; i < 2; i++)
             {
-                float side = nl == 1 ? 0 : (i / (float)(nl - 1)) * 2 - 1;   // -1 .. 1
-                var f = Part(parent, FxTex.Get(FxShape.Leaf), new Vector2(-head - shaft + u.arrowFletch * (0.3f + 0.25f * Mathf.Abs(side)) - u.arrowFletch * 0.2f * (1 - Mathf.Abs(side)), side * u.arrowFletch * 0.24f), Vector2.one * u.arrowFletch, u.arrowFletchColour, FxMat.Alpha());
-                f.rectTransform.localRotation = Quaternion.Euler(0, 0, 180 - side * 32);
+                float side = i * 2 - 1;
+                var f = Part(parent, leaf != null ? leaf : FxTex.Get(FxShape.Leaf), new Vector2(-u.thornArrow.y * 0.84f, side * u.arrowFletch * 0.28f), Vector2.one * u.arrowFletch, leaf != null ? Color.white : u.arrowFletchColour, FxMat.Alpha());
+                f.rectTransform.localRotation = Quaternion.Euler(0, 0, 180 - side * 28);
                 parts.Add(f);
             }
-            var sh = Part(parent, null, new Vector2(-head - shaft * 0.5f + 4, 0), new Vector2(shaft, u.arrowShaft.y), u.arrowShaftColour, FxMat.Alpha());
-            parts.Add(sh);
-            // a thin lighter grain line along the top of the shaft so it reads as wood on the dark board
-            parts.Add(Part(parent, null, new Vector2(-head - shaft * 0.5f + 4, u.arrowShaft.y * 0.22f), new Vector2(shaft * 0.9f, Mathf.Max(2, u.arrowShaft.y * 0.15f)), Color.Lerp(u.arrowShaftColour, Color.white, 0.25f), FxMat.Alpha()));
-            // the thorn head: the thorn sprite lies along +x with its base at the shaft end
-            var h = Part(parent, Thorn, new Vector2(-head, 0), new Vector2(u.arrowHead.y, head), u.arrowHeadColour, FxMat.Alpha(), new Vector2(0.5f, 0));
-            h.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
-            parts.Add(h);
+            var body = Part(parent, art != null ? art : Thorn, Vector2.zero, u.thornArrow, art != null ? Color.white : u.arrowHeadColour, FxMat.Alpha(), art != null ? new Vector2(0.91f, 0.87f) : new Vector2(0.5f, 1));
+            body.rectTransform.localRotation = Quaternion.Euler(0, 0, art != null ? -71 : -90);   // the painted thorn leans: root to tip is 71 degrees
+            parts.Add(body);
             return parts;
         }
 
@@ -156,12 +148,12 @@ namespace Heroes.Presentation.Abilities
                 foreach (var (img, ang, len) in thorns)
                 {
                     img.rectTransform.sizeDelta = new Vector2(u.landThornWidth, len * k);
-                    img.color = Fx.Hdr(u.thornColour, a);
+                    img.color = Fx.Hdr(ThornTint(u.thornColour), a);
                 }
             };
             var leaves = new FxBurst { count = u.landLeafCount, lifeMin = 0.4f, lifeMax = 0.7f, speedMin = 220, speedMax = 520, sizeMin = 22, sizeMax = 36, gravity = 700, spin = 500, shape = FxShape.Leaf, additive = false, intensity = 1f, shrink = false, radius = 20 }.Cols(u.petalColour, u.vineLight);
             leaves.end = new Color(u.vineLight.r, u.vineLight.g, u.vineLight.b, 0);
-            Fx.Emit(FxLayer.Impact, at, leaves);
+            Fx.Emit(FxLayer.Impact, at, leaves.Art("grove-leaf", 1f, 1.4f));
             var chips = new FxBurst { count = u.chipCount, lifeMin = 0.35f, lifeMax = 0.6f, speedMin = 260, speedMax = 600, sizeMin = 16, sizeMax = 28, gravity = 1400, spin = 720, shape = FxShape.Shard, additive = false, intensity = 1f, shrink = false, radius = 16 }.Cols(u.chipColour, Color.Lerp(u.chipColour, Color.black, 0.3f));
             Fx.Emit(FxLayer.Impact, at, chips);
         }
@@ -216,7 +208,7 @@ namespace Heroes.Presentation.Abilities
                     float w = Mathf.Lerp(u.lashWidth, u.lashTipWidth, at / Mathf.Max(0.001f, e));
                     img.rectTransform.anchoredPosition = pos + nn * w * 0.35f;
                     img.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(nn * 0.8f + tan * 0.6f) - 90);
-                    img.color = Fx.Hdr(u.thornColour, on ? a * LashTop(pos.y, u) : 0);
+                    img.color = Fx.Hdr(ThornTint(u.thornColour), on ? a * LashTop(pos.y, u) : 0);
                 }
             };
         }
@@ -253,7 +245,7 @@ namespace Heroes.Presentation.Abilities
             g.tick = (it, p) =>
             {
                 float k = Pop(it.age, 0, 0.07f), a = Fade(it.age, life * 0.5f, life * 0.5f);
-                foreach (var (img, len) in list) { img.rectTransform.sizeDelta = new Vector2(u.bossThornWidth, len * k); img.color = Fx.Hdr(u.bossThornColour, a); }
+                foreach (var (img, len) in list) { img.rectTransform.sizeDelta = new Vector2(u.bossThornWidth, len * k); img.color = Fx.Hdr(ThornTint(u.bossThornColour), a); }
             };
         }
 
@@ -458,7 +450,7 @@ namespace Heroes.Presentation.Abilities
                     img.rectTransform.anchoredPosition = pos + nn * u.vineWidth * 0.3f;
                     img.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(nn + tan * 0.55f) - 90);
                     img.rectTransform.sizeDelta = new Vector2(u.vineThornSize.x, u.vineThornSize.y * k);
-                    img.color = Fx.Hdr(u.thornColour, alpha);
+                    img.color = Fx.Hdr(ThornTint(u.thornColour), alpha);
                 }
             }
         }
@@ -576,7 +568,7 @@ namespace Heroes.Presentation.Abilities
                     img.rectTransform.anchoredPosition = at + d * r;
                     img.rectTransform.localRotation = Quaternion.Euler(0, 0, ang + 90);   // base out, tip towards the gem
                     img.rectTransform.sizeDelta = new Vector2(u.markThornSize.x, u.markThornSize.y * Mathf.Max(0.2f, k));
-                    img.color = Fx.Hdr(u.markColour, a * u.markAlpha);
+                    img.color = Fx.Hdr(ThornTint(u.markColour, 0.3f), a * u.markAlpha);
                 }
             };
             return g;
@@ -656,8 +648,10 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>A petal standing on its base (bottom middle), rounded to a soft point, lighter towards the tip with a darker vein.</summary>
         public static Sprite Petal => petal != null ? petal : petal = Make("grove_petal", 64, 128, PetalPx);
-        /// <summary>A thorn standing on its base (bottom middle), curving a little, with a light ridge.</summary>
-        public static Sprite Thorn => thorn != null ? thorn : thorn = Make("grove_thorn", 64, 96, ThornPx);
+        /// <summary>A thorn standing on its base (bottom middle): the painted one, or the drawn stand-in.</summary>
+        public static Sprite Thorn { get { var art = FxArt.Pick("grove-thorn", 2); return art != null ? art : thorn != null ? thorn : thorn = Make("grove_thorn", 64, 96, ThornPx); } }
+        /// <summary>The tint for a thorn: the painted one keeps its own colours and takes only a little of <paramref name="c"/>.</summary>
+        static Color ThornTint(Color c, float share = 0.15f) => FxArt.Usable("grove-thorn") ? Color.Lerp(Color.white, c, share) : c;
 
         delegate Color PxFn(float u, float v, int w, int h);
 

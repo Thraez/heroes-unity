@@ -83,12 +83,12 @@ namespace Heroes.Presentation
             L("pell-shoreling", 80, -210, 0.9f, 0.6f, 0.26f, P("shell", 0.17f, 0.16f)),
             L("oska-deepfang", 50, -190, 0.9f, 0.56f, 0.31f, P("blade", 0.9f, 0.27f)),
             L("moss-tender", 40, -210, 0.88f, 0.53f, 0.31f, P("can", 0.87f, 0.345f)),
-            L("lio-briarshot", 40, -200, 0.88f, 0.6f, 0.22f, P("bud", 0.89f, 0.13f), P("arrow", 0.29f, 0.21f)),
-            L("dawn-kestrel", -60, -200, 0.9f, 0.46f, 0.28f, P("mirror", 0.86f, 0.355f)),
+            L("lio-briarshot", 40, -200, 0.88f, 0.6f, 0.22f, P("bud", 0.89f, 0.13f), P("arrow", 0.29f, 0.21f), P("bow-foot", 0.07f, 0.95f)),
+            L("dawn-kestrel", -60, -200, 0.9f, 0.46f, 0.28f, P("mirror", 0.75f, 0.44f)),
             L("garro-sunhammer", -30, -200, 0.9f, 0.6f, 0.23f, P("hammer", 0.21f, 0.2f)),
             L("vey-duskling", 20, -150, 0.82f, 0.47f, 0.25f, P("lamp", 0.23f, 0.68f)),
             L("ione-duskward", -40, -230, 0.85f, 0.565f, 0.25f, P("blade", 0.82f, 0.17f)),
-            L("quill-marrow", -30, -180, 0.92f, 0.62f, 0.33f, P("gem", 0.73f, 0.365f), P("nib", 0.32f, 0.61f)),
+            L("quill-marrow", -30, -180, 0.92f, 0.62f, 0.33f, P("gem", 0.765f, 0.37f), P("nib", 0.32f, 0.61f)),
         };
         [Tooltip("A hero with no entry above (its x comes from charX and charY of CutsceneTuning).")] public Look other = new Look { scale = 1 };
 
