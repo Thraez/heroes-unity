@@ -134,7 +134,7 @@ namespace Heroes.Tests.PlayMode
         public IEnumerator Sweep()
         {
             yield return Fresh();
-            yield return Attack("sweep", 0, new[] { 0.40f, 0.48f, 0.56f, 0.70f }, new[] { "p9_b2_sweep_first", "p9_b2_sweep_wall", "p9_b2_sweep_mid", "p9_b2_sweep_last" });
+            yield return Attack("sweep", 0, new[] { 0.40f, 0.48f, 0.56f, 0.73f }, new[] { "p9_b2_sweep_first", "p9_b2_sweep_wall", "p9_b2_sweep_mid", "p9_b2_sweep_last" });
             Assert.Pass();
         }
 

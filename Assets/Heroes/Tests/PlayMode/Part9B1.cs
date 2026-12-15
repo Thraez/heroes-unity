@@ -16,10 +16,11 @@ namespace Heroes.Tests.PlayMode
     /// bead on the aim line, the guard chip inside Thorne's card), strike_travel (the fist on its bark arm coming down
     /// Thorne's column), strike_after (the hit landed on Thorne, the bracketed card: fist, crack star, ring and dust centred
     /// on x 540, the arm pulling back; the guard is taken off before the strike so the fist does not bend into the next
-    /// card, part 9 fix round 2), slash_travel and slash_after (the same two moments of the slash, on Mirel), sweep_first,
+    /// card, part 9 fix round 2), slash_travel, slash_after and slash_column (the slash on Mirel, drawn as the strike's fist, then her column frozen), sweep_first,
     /// sweep_travel, sweep_mid and sweep_last (the fist on its short forearm reaching heroes 0, 1, 2 and 4 of the row), mega_lock_hex (Hollow Crush locked and charged, ring cracks, motes, the
     /// boss hexed and just hit: cracked glass and flash), mega_travel (the giant fist on a thick arm just before it lands).
-    /// The attacks are played straight through BossStage.Attack so the shots are timed from its return value and do not
+    /// The slash and the sweep are fired by a real move, so the hurt numbers, each hero's push and the slash's frozen column
+    /// show. The other attacks are played straight through BossStage.Attack so the shots are timed from its return value and do not
     /// depend on which hero the Colossus's damage history would pick.
     /// </summary>
     [Category("Part9")]
@@ -59,6 +60,24 @@ namespace Heroes.Tests.PlayMode
             }
         }
 
+        /// <summary>Makes a move that fires the planned attack and shoots at the given seconds after the attack starts.</summary>
+        static IEnumerator FireByMove((string name, float at)[] shots)
+        {
+            var hg = FxCapture.Game; bool moved = false;
+            for (int a = 0; a < 25 && !moved; a++) moved = (a % 5 < 4 && hg.TrySwap(a, a + 1)) || (a < 20 && hg.TrySwap(a, a + 5));
+            Assert.IsTrue(moved, "no swap");
+            float w = 0;
+            while (BossStage.InFlight == null && w < 6) { w += Time.deltaTime; yield return null; }
+            Assert.IsNotNull(BossStage.InFlight, "the attack never started");
+            float t0 = HeroesFx.Now;
+            foreach (var s in shots)
+            {
+                int guard = 0;
+                while (HeroesFx.Now < t0 + s.at && guard++ < 600) yield return null;
+                FxCapture.Shot("p9_b1_" + s.name);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Strike()
         {
@@ -90,7 +109,8 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(30);
             yield return Plan("slash", 1, 1);
             yield return FxCapture.Frames(40);
-            yield return Fire("slash", 1, false, false, new[] { ("slash_travel", -0.05f), ("slash_after", 0.14f) });
+            // lands at 0.34; the shells of ice close on the column after it
+            yield return FireByMove(new[] { ("slash_travel", 0.29f), ("slash_after", 0.48f), ("slash_column", 0.9f) });
             Assert.Pass();
         }
 
@@ -101,7 +121,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(30);
             yield return Plan("sweep", 2, 1);
             yield return FxCapture.Frames(40);
-            yield return Fire("sweep", -1, true, false, new[] { ("sweep_first", 0.02f), ("sweep_travel", 0.1f), ("sweep_mid", 0.18f), ("sweep_last", 0.32f) });
+            yield return FireByMove(new[] { ("sweep_first", 0.40f), ("sweep_travel", 0.48f), ("sweep_mid", 0.56f), ("sweep_last", 0.73f) });
             Assert.Pass();
         }
 
