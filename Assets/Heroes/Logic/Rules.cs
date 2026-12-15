@@ -411,7 +411,7 @@ namespace Heroes.Logic
                 if (best >= 0)
                 {
                     info.Add("from", best).Add("to", to).Add("ally", ally != null ? ally.Slot : -1); var cells = new List<int>(); info.Add("cells", cells);
-                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best) { g.gems[j] = to; cells.Add(j); }
+                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best && HeroAt(g, j) < 0) { g.gems[j] = to; cells.Add(j); }
                 }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
@@ -439,8 +439,8 @@ namespace Heroes.Logic
             else if (s.Kind == "temper")
             {
                 // Sunforge, struck: up to pow plain gems of the caster's colour become blasts where they lie, picked at random.
-                // Never a gem that is already special, iced, under a piece or primed. No Rush (forge keeps that).
-                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !g.prime[j] && !FixedCell(g, j) && !(g.piece != null && g.piece[j] != null)) cand.Add(j);
+                // Never a gem that is already special, iced, under a piece, primed or a hero piece. No Rush (forge keeps that).
+                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !g.prime[j] && !FixedCell(g, j) && HeroAt(g, j) < 0 && !(g.piece != null && g.piece[j] != null)) cand.Add(j);
                 forged = new List<int>(); int want = Math.Max(0, (int)s.Pow);
                 while (forged.Count < want && cand.Count > 0) { int at = Pick(g, cand.Count); forged.Add(cand[at]); cand.RemoveAt(at); }
                 foreach (int j in forged) g.sg[j] = 1;

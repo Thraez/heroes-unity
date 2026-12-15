@@ -540,6 +540,35 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        // Cast slot's ability at once and return its special event.
+        static GameEvent Cast(Game g, int slot)
+        {
+            g.cine = new Cine { C = g.team[slot].C, Slot = slot, T = Data.Cine, Id = ++g.cineN };
+            for (int i = 0; i < 80 && !g.cine.Hit; i++) Rules.Step(g, 1.0 / 60);
+            return g.ev.Single(e => e.T == "special");
+        }
+
+        [Test]
+        public void FedOvergrowthLeavesHeroPiecesTheirColour()
+        {
+            // Lio feeds the strongest ally from the most common colour; here that is Ember, and Pyra's own piece is one of them.
+            var g = New(picks: new[] { 0, 0, 2, 0, 0 }); Set(g, Still, (0, 0), (4, 4));
+            foreach (var h in g.team) h.Atk = h.Slot == 4 ? 99 : 10;
+            var sp = Cast(g, 2); Assert.AreEqual("feed", sp.Str("kind")); Assert.AreEqual(0, sp.Int("from"), "test board: Ember should be the colour fed");
+            Assert.Greater(sp.Ints("cells").Count, 0); CollectionAssert.DoesNotContain(sp.Ints("cells"), 0); Assert.AreEqual(0, g.gems[0]); Check(g);
+        }
+
+        [Test]
+        public void TemperedBlastsNeverLandOnAHeroPiece()
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var g = New(picks: new[] { 0, 0, 0, 2, 0 }, seed: seed); Set(g, Still, (3, 3));
+                var sp = Cast(g, 3); Assert.AreEqual("temper", sp.Str("kind")); Assert.Greater(sp.Ints("cells").Count, 0);
+                CollectionAssert.DoesNotContain(sp.Ints("cells"), 3); Assert.AreEqual(0, g.sg[3]);
+            }
+        }
+
         [Test]
         public void ShuffleKeepsHeroCells()
         {

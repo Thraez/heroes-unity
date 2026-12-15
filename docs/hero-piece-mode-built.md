@@ -22,7 +22,7 @@ Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/Ed
   refused if it holds a hero, ice, a boss piece or a special, if the piece would make a match, or if it would take plays away.
 - **Swaps:** a hero piece can swap without a match. That costs the move, and a Rush refuses it.
 - **Downed hero:** the piece stays until it is cleared, with no power and no team-up, then waits until the hero stands.
-- **Protected cells:** boss pieces, Lio's convert, Quill's stash, Flare, Tide Pool and the shuffle leave hero cells alone. A special
+- **Protected cells:** boss pieces, Lio's convert and feed, Garro's temper, Quill's stash, Flare, Tide Pool and the shuffle leave hero cells alone. A special
   is never born on one. Ice can land on one: it blocks swaps and turns a passive off, but an on-match power still fires.
 
 | Hero | Power (key) | Kind | What it does exactly |
@@ -200,7 +200,8 @@ Code: `Presentation/HeroesGame.Pieces.cs` (drawn from state), `Presentation/Hero
 
 ## What comes next
 
-1. Drawing still to do: long-press text, tutorial hints.
+1. Drawing still to do: tutorial hints. The power texts are in the boss info panel (tap the boss), section Hero pieces,
+   while the switch is on; a long press on a piece shows nothing yet.
 2. A play test, then the balance questions above.
 3. The other seven powers: Brann, Oska, Lio, Garro, Orrin, Ione, Quill.
 4. Bot moves that use no-match swaps, so Sola and positioning can be measured.
