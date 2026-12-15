@@ -143,6 +143,21 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ComingBackNeverTakesPlaysAwayBelowThree()
+        {
+            int back = 0;
+            for (int seed = 1; seed <= 400; seed++)
+            {
+                var g = New(seed: seed); g.hpc[0] = -1; g.hpq.Add(0); g.gems[0] = 1 + seed % 4; if (Rules.FindGroups(g).Count > 0) continue;
+                int before = Rules.CountPlays(g, Data.MinPlays); if (before == 0) continue;
+                g.res = new Res { T = 0 }; var ev = Step1(g);
+                if (Ops(ev, "back").Count == 0) continue;
+                back++; Assert.GreaterOrEqual(Rules.CountPlays(g, Data.MinPlays), before, "seed " + seed);
+            }
+            Assert.Greater(back, 100);
+        }
+
+        [Test]
         public void DownedPieceStaysAwayUntilTheHeroStands()
         {
             var g = New(); Set(g, Still, (0, 20)); g.team[0].Hp = 0;
@@ -433,6 +448,19 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(atk, ev.Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1, "the joint hit is the summed attack");
             Assert.IsTrue(g.hpc.Contains(1), "the piece without an on-match power stays"); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9); Assert.AreEqual(0, Charge(g, 3), 1e-9);
             Assert.AreEqual(1, g.hpJoints); Assert.AreEqual(1, g.hpTeams);
+        }
+
+        // A hero piece under a special that still waits its turn counts in a group but is not cleared before its own blast.
+        [Test]
+        public void AWaitingSpecialIsNotClearedByTheGroup()
+        {
+            var g = NewTeam("heropieces,fusion", new[] { V, Oska, V, Garro, Ione }); Set(g, new[] { "01234", "23401", "40123", "01040", "00312" }, (0, 20), (2, 15));
+            g.sg[15] = 1; g.prime[15] = true; g.sg[4] = 2; g.prime[4] = true;   // the prism in cell 4 goes off first
+            Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
+            CollectionAssert.AreEqual(new[] { 0 }, Ops(ev, "clear").Select(e => e.Int("slot"))); Assert.AreEqual(2, Ops(ev, "team").Single().Int("n"));
+            int j = Rules.HeroCell(g, 2); Assert.GreaterOrEqual(j, 0); Assert.IsTrue(g.prime[j]); Assert.AreEqual(1, g.sg[j]);
+            for (int i = 0; i < 4000 && g.res != null; i++) ev.AddRange(Step1(g));
+            Assert.AreEqual(1, Ops(ev, "clear").Count(e => e.Int("slot") == 2), "it goes once, with its own blast");
         }
 
         [Test]

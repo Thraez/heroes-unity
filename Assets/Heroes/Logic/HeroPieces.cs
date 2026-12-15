@@ -21,8 +21,9 @@ namespace Heroes.Logic
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
-        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring and Shade, the gem on the right for Tide Pool, the cells above the piece up to its
-        /// hero's feet for Bark, the other standing heroes' pieces in the row for Thread. Empty when the power is off or marks nothing.</summary>
+        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring and Shade, the gem on the
+        /// right for Tide Pool, the cells above the piece up to its hero's feet for Bark, the other standing heroes' pieces in
+        /// the row for Thread. Empty when the power is off or marks nothing.</summary>
         public static List<int> PieceAuraCells(Game g, int slot)
         {
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
@@ -116,7 +117,7 @@ namespace Heroes.Logic
             var starts = new List<int>(open);
             for (int i = 0; i < open.Count; i++)
                 for (int b = 0; b < n; b++)
-                    if (!gone[b] && g.sg[b] == 0 && !g.prime[b] && HeroTouching(g, open[i], b) && OnMatch(g, g.hpc[b])) { gone[b] = true; extra.Add(b); open.Add(b); }
+                    if (!gone[b] && g.sg[b] == 0 && HeroTouching(g, open[i], b) && OnMatch(g, g.hpc[b])) { gone[b] = true; extra.Add(b); open.Add(b); }
             var o = new List<HeroTeam>(); var seen = new bool[n];
             foreach (int s in starts)
             {
