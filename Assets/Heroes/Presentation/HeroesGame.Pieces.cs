@@ -59,7 +59,7 @@ namespace Heroes.Presentation
         void PieceBuildCell(int j, RectTransform cellRoot, RectTransform over)
         {
             var k = Tuning<HeroPieceTuning>.I;
-            var aura = Img(cellRoot, "PieceAura", 0, 0, 192, 192, new Color(1, 1, 1, 0), SoftFrameSprite(20, Mathf.Max(2, k.auraGlow)), true);
+            var aura = Img(cellRoot, "PieceAura", 0, 0, 192, 192, new Color(1, 1, 1, 0), AuraSprite(k), UiArt.Get("piece-aura") == null);   // the painted frame is drawn for one cell, so it is not sliced
             aura.raycastTarget = false; aura.transform.SetSiblingIndex(over.GetSiblingIndex());
             aura.gameObject.SetActive(false); pieceAura[j] = aura;
             var pv = BuildMedallion(over, "HeroPiece", k.face, k.rim, true);
@@ -74,6 +74,11 @@ namespace Heroes.Presentation
             pieceLinkRoot = HNode(clip, "PieceLinks", 0, 0, 0, 0);
         }
 
+        static Sprite AuraSprite(HeroPieceTuning k) { var art = UiArt.Get("piece-aura"); return art != null ? art : SoftFrameSprite(20, Mathf.Max(2, k.auraGlow)); }
+
+        /// <summary>How far out the rim reaches: the painted frame is wider than the drawn one, since its hole has to fit the face.</summary>
+        static float RimSize(float face, float rim) => UiArt.Get("piece-frame") != null ? face * Tuning<HeroPieceTuning>.I.frameSize : face + 2 * rim;
+
         /// <summary>A round face: a dark backing, the bust in a round mask, a ring rim in the element colour over the mask edge.</summary>
         PieceView BuildMedallion(Transform parent, string name, float face, float rim, bool withReady)
         {
@@ -82,7 +87,9 @@ namespace Heroes.Presentation
             pv.root = PNode(parent, name, tot);
             if (withReady)
             {
-                pv.ready = PImg(pv.root, "ReadyRing", tot * Tuning<HeroPieceTuning>.I.readyRing, CircleRingSprite(), Color.white);
+                // a ready piece lights its whole cell with the painted aura; the drawn ring stands in without it
+                var aura = UiArt.Get("piece-aura");
+                pv.ready = PImg(pv.root, "ReadyRing", aura != null ? 196 : tot * Tuning<HeroPieceTuning>.I.readyRing, aura != null ? aura : CircleRingSprite(), Color.white);
                 pv.ready.gameObject.SetActive(false);
             }
             pv.under = PImg(pv.root, "Under", tot, CircleSprite(), Color.black);
@@ -92,7 +99,10 @@ namespace Heroes.Presentation
             pv.initial = MakeText(pv.back.transform, "Initial", 0, 0, face, face, Tuning<HeroPieceTuning>.I.initialFont * face / 112f, TextAlignmentOptions.Center, Color.white);
             pv.initial.fontStyle = FontStyles.Bold; var irt = pv.initial.rectTransform; irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0.5f, 0.5f); irt.anchoredPosition = Vector2.zero;
             // the ring sprite's hole is 50/62 of its radius, so at this size it covers the mask's hard edge by a few px
-            pv.rim = PImg(pv.root, "Rim", tot, CircleRingSprite(), Color.white);
+            // the painted frame is grey metal: the element colour tints it, at a higher brightness so the colour does not go dull
+            var frame = UiArt.Get("piece-frame");
+            pv.rim = PImg(pv.root, "Rim", RimSize(face, rim), frame != null ? frame : CircleRingSprite(), Color.white);
+            if (frame != null) pv.rim.material = FxMat.Alpha(Tuning<HeroPieceTuning>.I.frameBright);
             return pv;
         }
 
@@ -171,7 +181,7 @@ namespace Heroes.Presentation
             // Light Feet: a ring while Sola's free step is ready
             bool ready = pp != null && pp.Key == "lightfeet" && !off && Rules.FreeStepReady(g);
             if (pv.ready.gameObject.activeSelf != ready) pv.ready.gameObject.SetActive(ready);
-            if (ready) { var rc = Color.Lerp(cols[Mathf.Clamp(h.C, 0, 4)], Color.white, 0.4f); rc.a = Mathf.Lerp(0.35f, 0.8f, PieceBreath(4f)); pv.ready.color = rc; }
+            if (ready) { var rc = Color.Lerp(cols[Mathf.Clamp(h.C, 0, 4)], Color.white, 0.4f); rc.a = Mathf.Lerp(0.45f, 1f, PieceBreath(4f)); pv.ready.color = rc; }
         }
 
         /// <summary>From Refresh, after the cells: timers, auras, links and waiting faces.</summary>
@@ -218,7 +228,8 @@ namespace Heroes.Presentation
             if (pieceLinkRoot != null && live)
             {
                 var k = Tuning<HeroPieceTuning>.I; var bfx = Director.Board;
-                float tot = k.face + 2 * k.rim, br = PieceBreath(Mathf.PI * 2 * k.linkBreath);
+                var clasp = UiArt.Get("piece-link");
+                float tot = RimSize(k.face, k.rim), br = PieceBreath(Mathf.PI * 2 * k.linkBreath);
                 for (int a = 0; a < 25; a++)
                 {
                     if (g.hpc[a] < 0) continue;
@@ -237,6 +248,12 @@ namespace Heroes.Presentation
                         rt.anchoredPosition = (pa + pb) * 0.5f; rt.sizeDelta = new Vector2(len + 10, k.linkWidth * (1 + flare));
                         rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
                         var c = Color.Lerp(k.linkColour, Color.white, flare); c.a = Mathf.Lerp(Mathf.Lerp(k.linkAlpha.x, k.linkAlpha.y, br), 1f, flare) * cells[a].gem.color.a;
+                        if (clasp != null)
+                        {
+                            // the painted clasp keeps its shape and colours: its hooks reach over both frames, and it swells when the pair goes off
+                            float w = (d.magnitude - tot) + 2 * k.claspReach; rt.sizeDelta = new Vector2(w, w * clasp.rect.height / Mathf.Max(1, clasp.rect.width)) * (1 + 0.25f * flare);
+                            c = new Color(1, 1, 1, cells[a].gem.color.a);
+                        }
                         im.color = c;
                     }
                 }
@@ -248,8 +265,9 @@ namespace Heroes.Presentation
         {
             while (pieceLinks.Count <= i)
             {
-                var im = PImg(pieceLinkRoot, "Link" + pieceLinks.Count, 10, FxTex.Get(FxShape.Streak), Color.white);
-                im.material = FxMat.Add(1.6f); pieceLinks.Add(im);
+                var im = PImg(pieceLinkRoot, "Link" + pieceLinks.Count, 10, UiArt.Get("piece-link") ?? FxTex.Get(FxShape.Streak), Color.white);
+                if (UiArt.Get("piece-link") == null) im.material = FxMat.Add(1.6f);
+                pieceLinks.Add(im);
             }
             return pieceLinks[i];
         }

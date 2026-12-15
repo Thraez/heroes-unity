@@ -709,6 +709,14 @@ namespace Heroes.Presentation
             im.rectTransform.sizeDelta = new Vector2(size, size); Pin(im.gameObject, size, size); return im;
         }
 
+        /// <summary>The painted mark of a hero piece's power in a tint; nothing at all when the painting is missing.</summary>
+        public static Image PieceIcon(Transform parent, string key, float size, Color tint)
+        {
+            var art = UiArt.PieceIcon(key); if (art == null) return null;
+            var im = UiKit.Img(parent, "Piece-" + key, tint); im.sprite = art; im.preserveAspect = true;
+            im.rectTransform.sizeDelta = new Vector2(size, size); Pin(im.gameObject, size, size); return im;
+        }
+
         // The mockup's icons are drawn on a 48 x 48 grid with y down; the painter works from -1 to 1 with y up.
         static Vector2 G(float x, float y) => new Vector2((x - 24) / 24, (24 - y) / 24);
 

@@ -90,7 +90,7 @@ namespace Heroes.Presentation
             if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }
             var words = MenuText.Words(d, lab.pieces);
             if (words.Count > 0) { UiParts.Section(list, "What the words mean"); foreach (var w in words) BoardRow(w); }
-            if (lab.heropieces && team != null) { UiParts.Section(list, "Hero pieces"); foreach (var s in MenuText.PieceLines(team)) Para(s); }
+            if (lab.heropieces && team != null) { UiParts.Section(list, "Hero pieces"); PieceRows(); }
             MenuSheet.FitList(Card, scroll, fade, k.panelTallHeight - k.infoArtHeight - k.primaryHeight - k.panelGap - k.infoPad - 2 * k.panelArtRim);
             scroll.verticalNormalizedPosition = 1; ShowMore();
         }
@@ -115,6 +115,25 @@ namespace Heroes.Presentation
         {
             float below = scroll.content.rect.height - scroll.viewport.rect.height - scroll.content.anchoredPosition.y;
             more.gameObject.SetActive(scroll.vertical && below > Tuning<UiKitTuning>.I.scrollFade);   // the last fade's height is empty space
+        }
+
+        // how the pieces work, then each hero's power with its painted mark in the hero's element colour
+        void PieceRows()
+        {
+            var k = K; var lines = MenuText.PieceLines(team); Para(lines[0]); int n = 1;
+            foreach (var name in team)
+            {
+                var p = Data.PiecePowerOf(name); if (p == null || n >= lines.Count) continue;
+                var row = UiParts.RowBox(list, "Piece-" + p.Key, 18, TextAnchor.UpperLeft);
+                UiParts.PieceIcon(row, p.Key, k.infoIcon, UiParts.Element(ElementOf(name)));
+                var t = UiParts.Text(row, lines[n++], k.bodyFont, k.ink); UiKit.Le(t.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
+            }
+        }
+
+        static int ElementOf(string hero)
+        {
+            for (int c = 0; c < Data.Heroes.Length; c++) foreach (var h in Data.Heroes[c]) if (h.Name == hero) return c;
+            return 0;
         }
 
         void Para(string s) { UiParts.Text(list, s, K.bodyFont, K.ink); }
