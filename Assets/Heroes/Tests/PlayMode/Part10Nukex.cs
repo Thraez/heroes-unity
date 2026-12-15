@@ -27,6 +27,7 @@ namespace Heroes.Tests.PlayMode
             if (!fast) CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
             var g = FxCapture.Game.Game;
+            { var old = AbilitySets.VariantOf(g.team[Slot].Name, "nukex"); g.team[Slot].Sp = old.sp.Clone(); g.team[Slot].Need = old.need; }   // Riptide builds (surge) by default since the ramp round
             Assert.AreEqual("nukex", g.team[Slot].Sp.Kind, "Oska is not in slot " + Slot);
             if (flood)
             {

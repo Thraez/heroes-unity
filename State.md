@@ -81,6 +81,10 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
     `docs/balance-report-15dec.md`; `Heroes.Editor.BalanceMenu` writes the report and prints the fingerprints.
   - **Abilities batch 1** (`docs/abilities-new.md`): Lio feed, Wren shatter, Mirel wash, Garro temper, Brann
     rekindle; Oska has no heal. The old kinds stay; Heroes > Data > Abilities switches every hero between the sets.
+  - **Abilities ramp round** (`docs/abilities-new.md`, "Ramp round"): new defaults Oska surge (Riptide that builds),
+    Pyra stoke, Mirel swell, Lio bloom, Wren banish. Lab variants only: Orrin's Shield Bash, Dawn's Sunspot. The Lab's
+    Abilities section picks any old or new ability per hero for the next fight; Lab switch `boardonly` makes board
+    abilities skip their hit. Hashes re-recorded.
   - **Hero pieces** (`docs/hero-piece-mode-built.md`): Lab switch `heropieces`, off by default. Each hero is a gem
     with its face on it; ten heroes have a piece power; side by side pieces team up. Shots from category `PieceMode`.
   - **Menus** in the new look (`docs/mockups/menus/`): boss select, team pick by element, boss info, results with
@@ -108,6 +112,10 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   teams, the five new abilities, hero pieces with the Lab switch on, and each menu.
 - **Balance**: the careful bot wins 91 to 100% whatever the boss hp, so hp is the wrong lever. Ione deals 32% of team
   damage, Orrin and Sola 15%. Hero pieces are not balanced: fights get much shorter. Oska's Riptide now counts at most 8 gems (`RulesTuning.riptideCap`).
+- **Ramp round, not yet seen in Unity**: the effects, the running count in the boss plate's status row, the Lab's
+  Abilities rows and the `Abilities2` shots only passed the compile check. Wren's asset needs
+  `AbilitySetsMenu.UseNew`; the new `.cs` files and tuning assets need their `.meta` from a Unity run. Sunspot has no
+  mark on the board yet, only a status line.
 - **Second ability batch**: `docs/abilities-new.md` and `docs/abilities-brainstorm.md` disagree on some designs; the
   owner picks.
 - **Effect numbers set by hand** against the older hero head line may sit a little high or low after the figures were
