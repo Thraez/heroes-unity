@@ -14,7 +14,7 @@ namespace Heroes.Presentation
         [Tooltip("Pale sap green: hot flares and glints.")] public Color sap = new Color(0.86f, 1f, 0.55f);
         [Tooltip("Bark: chips thrown at each lock.")] public Color bark = new Color(0.36f, 0.24f, 0.13f);
         [Tooltip("Lit bark: chip highlights.")] public Color barkLit = new Color(0.62f, 0.45f, 0.26f);
-        [Tooltip("Dark bark: the darker chips on the boss.")] public Color barkDark = new Color(0.2f, 0.12f, 0.06f);
+        [Tooltip("Not read by any code now. Dark bark: the darker chips on the boss.")] public Color barkDark = new Color(0.2f, 0.12f, 0.06f);
         [Tooltip("Vignette and impact frame fill.")] public Color forest = new Color(0.09f, 0.23f, 0.12f);
         [Tooltip("Solid leaves (not glowing).")] public Color leaf = new Color(0.56f, 0.83f, 0.35f);
         [Tooltip("Dark side of the solid leaves.")] public Color leafDark = new Color(0.31f, 0.56f, 0.2f);
@@ -151,6 +151,6 @@ namespace Heroes.Presentation
         [Header("After frame (bridges the bark frame to the card's shield outline)")]
         [Tooltip("Timeline second it appears, as the frames fade.")] public float afterAt = 1.12f;
         [Tooltip("Real seconds it stays; it outlives the cutscene.")] public float afterLife = 0.8f;
-        [Tooltip("Line width, canvas px.")] public float afterThick = 6;
+        [Tooltip("Not read by any code now. Line width, canvas px.")] public float afterThick = 6;
     }
 }
