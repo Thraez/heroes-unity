@@ -41,7 +41,9 @@ namespace Heroes.Presentation
             for (int i = 0; i < cells.Count; i++)
             {
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), mid) / 200f * tk.matchStagger;
-                var chips = ShardBurst(c, shards, size, size + steps, tk);
+                // a match of 4 and up breaks in painted shards, a plain 3 keeps its small drawn chips
+                bool broken = n >= 4 && GemBurst(S, HeroesFx.Cell(cells[i]), glow, tk.gemBurstCell + (n >= 5 ? tk.gemBurstStep : 0), d, i + c, tk);
+                var chips = broken ? null : ShardBurst(c, shards, size, size + steps, tk);
                 // dressed: the flat flash over the gem is cut right down, so the painting carries the cell
                 Pop(b, S, cells[i], c, d, heat, 0, swell, null, chips, chain >= tk.outlineChainAt, dress != 0 ? tk.dressFlash : 1f);
                 PaintedSparks(S, cells[i], c, d, tk);
@@ -68,6 +70,7 @@ namespace Heroes.Presentation
                 {
                     var at = HeroesFx.Cell(cells[0]) + new Vector2(0, tk.tagLift);
                     at.y = Mathf.Min(at.y, tk.tagTopY);   // a top row match: keep the tag on the board, off the hero strips
+                    if (alive) DamageNumbers.LabelPlate(S, at, DamageNumbers.LabelWidth(tag, tk.tagSize), tk.tagSize, glow, tk.tagLife, tk.tagRise);
                     if (alive) EdgedLabel(fx, tag, at, tagCol, tk.tagSize, tk.tagLife, tk.tagRise, tk.tagPop, tk.labelEdge, tk.tagEdgePx, tk.tagOutline);
                     else fx.Numbers.Pop(tag, at, tagCol, tk.tagSize, tk.tagLife, tk.tagRise, tk.tagPop, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
                 }
@@ -422,7 +425,7 @@ namespace Heroes.Presentation
                         Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2((BoardR - BoardL) * 0.75f, tk.b1BandWidth), true, tk.b1BandColour, tk.b1BandAlpha, true);
                         Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b1BandWidth, (BoardT - BoardB) * 0.75f), false, tk.b1BandColour, tk.b1BandAlpha, true);   // the band opens to 1.4 times this, about the board
                         Afterglow(S, p, true, col); Afterglow(S, p, false, col);
-                        OriginShards(p, col, kg, tk.b1Shards, tk);
+                        OriginShards(S, p, col, kg, tk.b1Shards, tk);
                         S.Shake(tk.b1Shake); S.HitStop(tk.b1Stop);
                         // the name in gold with a dark edge on the Numbers layer, clear of the origin's ghost
                         var dn1 = Tuning<DamageNumbersTuning>.I;
@@ -446,7 +449,7 @@ namespace Heroes.Presentation
                             if (pv.x > BoardL && pv.x < BoardR) { Beam(S, pv, 90, EdgeDist(pv, 1), col, tk.b3SideBeam); Beam(S, pv, 270, EdgeDist(pv, 3), col, tk.b3SideBeam); Afterglow(S, pv, false, col); }
                         }
                         Afterglow(S, p, true, col); Afterglow(S, p, false, col);
-                        OriginShards(p, col, Color.white, tk.b3Shards, tk);
+                        OriginShards(S, p, col, Color.white, tk.b3Shards, tk);
                         S.Shake(tk.b3Shake); S.HitStop(tk.b3Stop); S.PostPulse(tk.b3Pulse);
                         Frame(fx, p, col, 1);
                         Stamp(fx, p, "Wide blast!", col);
@@ -474,7 +477,7 @@ namespace Heroes.Presentation
                             Ray(S, p, to, rc, body, t);
                             Fx.Ring(FxLayer.BoardFx, to, rc, tk.rayRingFrom, tk.rayRingTo, tk.rayRingLife, tk.rayRingBright, true, t);
                         }
-                        OriginShards(p, kg, HeroesPalette.Core(k), tk.prismShards, tk);
+                        OriginShards(S, p, kg, HeroesPalette.Core(k), tk.prismShards, tk);
                         S.Shake(tk.b2Shake); S.HitStop(tk.b2Stop);
                         Stamp(fx, p, "Prism!", kg);
                         break;
@@ -502,7 +505,7 @@ namespace Heroes.Presentation
                         }
                         var chunks = Fx.Shards(Color.white, tk.b4Glint).Count(tk.b4Shards); chunks.radius = tk.b4ShardRadius; chunks.additive = tk.shardAdditive; chunks.sortOffset = tk.shardSort; chunks.intensity = tk.shardBright;
                         chunks.sizeMin = tk.blastShardSizeMin; chunks.sizeMax = tk.blastShardSizeMax; chunks.speedMax = tk.blastShardSpeed;
-                        S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
+                        if (!GemBurst(S, centre, tk.b4Glint, tk.gemBurstBoard, tk.b4SpokeLife, 3, tk)) S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
                         S.Shake(tk.b4Shake); S.HitStop(tk.b4Stop); S.PostPulse(tk.b4Pulse);
                         Frame(fx, p, Color.white, 2);
                         // one name for the whole move, gold at the board centre (the fusion skips its own name for prism + prism):
@@ -527,7 +530,7 @@ namespace Heroes.Presentation
                 if (kind == 4) tint = Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat + tk.b4CellSat, 1f);   // the same rainbow as the cell wave
                 int sparks = kind == 4 ? 0 : (i & 1) == 0 ? tk.blastPopSparks : 0;
                 // the other cells throw gem chips instead, so it stays one particle system per cell
-                var chips = kind == 4 || (i & 1) == 0 || count > tk.chipCellsMax ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
+                var chips = kind == 4 || (i & 1) == 0 || count > tk.chipCellsMax || GemBurst(S, cp, HeroesPalette.Glow(Mathf.Clamp(kc, 0, 4)), tk.gemBurstCell, delay, i, tk) ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
                 Pop(b, S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
             }
         }
@@ -635,10 +638,29 @@ namespace Heroes.Presentation
             }, tk.beamLife * 0.5f);
         }
 
+        /// <summary>
+        /// The painted gem burst (fx-gemshard) in a gem colour: one picture that snaps open and fades, in place of a system of
+        /// drawn shards. <paramref name="size"/> is its width in canvas px. False when the painting is missing.
+        /// </summary>
+        static bool GemBurst(FxStage S, Vector2 at, Color col, float size, float delay, int cell, BoardLookTuning tk)
+        {
+            var sp = size > 0 ? FxArt.Pick("fx-gemshard", cell) : null; if (sp == null || S == null) return false;
+            float turn = Fx.Rand(-35f, 35f), aspect = FxArt.Aspect("fx-gemshard"); bool calm = S.feel != null && S.feel.reducedMotion;
+            S.Sprite(FxLayer.BoardFx, sp, at, Vector2.zero, Fx.Hdr(col, 0), FxMat.Add(tk.gemBurstBright), tk.gemBurstLife, (it, p) =>
+            {
+                float s = size * (calm ? 1 : Mathf.Lerp(0.4f, 1.1f, Ease.OutCubic(p)));
+                it.rt.sizeDelta = new Vector2(s, s / aspect);
+                it.rt.localRotation = Quaternion.Euler(0, 0, calm ? turn : turn + 14 * p);
+                it.img.color = Fx.Hdr(col, 1 - Ease.InQuad(p));
+            }, delay);
+            return true;
+        }
+
         /// <summary>Big chunks thrown from a blast origin: one particle system.</summary>
-        static void OriginShards(Vector2 p, Color a, Color b, int count, BoardLookTuning tk)
+        static void OriginShards(FxStage S, Vector2 p, Color a, Color b, int count, BoardLookTuning tk)
         {
             if (count <= 0) return;
+            if (GemBurst(S, p, b, tk.gemBurstBlast, 0, Random.Range(0, 4), tk)) return;
             var sh = Fx.Shards(a, b).Count(count); sh.additive = tk.shardAdditive; sh.sortOffset = tk.shardSort; sh.intensity = tk.shardBright; sh.radius = tk.blastShardRadius;
             sh.sizeMin = tk.blastShardSizeMin; sh.sizeMax = tk.blastShardSizeMax; sh.speedMin = tk.blastShardSpeed * 0.45f; sh.speedMax = tk.blastShardSpeed;
             Fx.Emit(FxLayer.BoardFx, p, sh);

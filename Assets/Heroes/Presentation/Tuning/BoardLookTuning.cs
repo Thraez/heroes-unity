@@ -249,6 +249,11 @@ namespace Heroes.Presentation
         public int b4Shards = 40;
         public float b4ShardRadius = 380;
 
+        [Header("Painted gem burst (fx-gemshard)")]
+        [Tooltip("Width of the burst on one cell of a match of 4 or a blast, canvas px, and how much wider it is in a match of 5.")] public float gemBurstCell = 300, gemBurstStep = 60;
+        [Tooltip("Width at the gem a blast or prism starts from, and over the whole board when two prisms meet.")] public float gemBurstBlast = 560, gemBurstBoard = 1000;
+        [Tooltip("Seconds and light of every burst.")] public float gemBurstLife = 0.42f, gemBurstBright = 1.25f;
+
         [Header("Frost crystal")]
         public Color iceColour = new Color(0.75f, 0.92f, 1f);
         public float iceMix = 0.5f;

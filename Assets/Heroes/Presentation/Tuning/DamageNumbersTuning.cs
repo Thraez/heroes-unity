@@ -139,6 +139,10 @@ namespace Heroes.Presentation
         public float chainStampLife = 1.1f;
         [Tooltip("The painted burst behind the stamp (ui-chain-burst, 3 to 2): canvas px and strength. Without the picture the drawn rays below play.")] public Vector2 chainArtSize = new Vector2(420, 280);
         [Range(0, 1)] public float chainArtAlpha = 0.7f;
+        [Tooltip("Width of the painted light behind the stamp at the end of a chain; its height follows the picture (chainArtSize is no longer used).")] public float chainArtWidth = 720;
+        [Tooltip("Colour of the counter at chain 1 and 2 (chainColours starts at 3).")] public Color chainLowColour = new Color(1f, 0.93f, 0.62f);
+        [Tooltip("Dark plate behind the chain counter and the x2, +15% tags: its colour, and its size as a multiple of the label's width (x) and font size (y).")] public Color plateColour = new Color(0.05f, 0.04f, 0.09f, 0.88f);
+        public Vector2 plateSize = new Vector2(1.75f, 2.5f);
 
         [Header("Chain burst (end of a chain of 5 and up, behind the counter)")]
         [Tooltip("Chain step from which the burst plays.")] public int chainBurstFrom = 5;
