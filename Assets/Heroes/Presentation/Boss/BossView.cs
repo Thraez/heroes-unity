@@ -298,6 +298,14 @@ namespace Heroes.Presentation
         /// (<see cref="GuardPath"/>). Set by BossStage just before <see cref="Attack"/>.
         /// </summary>
         public int AtkGuard { get; internal set; } = -1;
+        /// <summary>The struck hero's figure as impact-frame targets (null when it has none), so the frame shows who is hit.</summary>
+        protected RectTransform[] HeroTargets(int slot)
+        {
+            var f = fx != null ? fx.HeroFigure(slot) : null;
+            return f != null ? new[] { f.rectTransform } : null;
+        }
+        /// <summary>Fill alpha for boss-on-hero impact frames: lighter than the default 0.95, so the stage still reads.</summary>
+        protected const float HeroFrameFill = 0.75f;
         /// <summary>The slot a strike really lands on: the guard's when a guard takes it for <paramref name="target"/>, else the target.</summary>
         protected int HitSlot(int target) => AtkGuard >= 0 && AtkGuard < 5 && AtkGuard != target ? AtkGuard : target;
         /// <summary>Real time (HeroesFx.Now) of the last <see cref="Hit"/>, and whether it was big. Read by the hex overlay.</summary>
@@ -327,7 +335,7 @@ namespace Heroes.Presentation
             if (HeroesFx.Now - lastStrikeFrame < 0.25f) return;
             lastStrikeFrame = HeroesFx.Now;
             int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
-            Fx.ImpactFrame(pal.outline, at, pal.accent, null, 2);
+            Fx.ImpactFrame(pal.outline, at, pal.accent, HeroTargets(slot), 2, false, HeroFrameFill);
             if (slot >= 0 && slot < 5 && fx != null) fx.FlashHero(slot);
         }
 

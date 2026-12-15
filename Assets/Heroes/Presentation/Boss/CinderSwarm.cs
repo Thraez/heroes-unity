@@ -1194,7 +1194,7 @@ namespace Heroes.Presentation.Bosses
             S.Shake(2, Vector2.down); S.HitStop(2);
             if (AtkKind != "strike" || AtkMega) return;
             int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
-            Fx.ImpactFrame(pal.outline, at, pal.accent, null, 2);
+            Fx.ImpactFrame(pal.outline, at, pal.accent, HeroTargets(slot), 2, false, HeroFrameFill);
             if (slot >= 0 && slot < 5 && fx != null) fx.FlashHero(slot);
         }
 
