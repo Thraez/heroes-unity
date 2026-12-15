@@ -95,6 +95,74 @@ namespace Heroes.Presentation.Abilities
             return it0;
         }
 
+        /// <summary>
+        /// After the hit: the element runs on to a hero as a stream of its particles, from <paramref name="from"/>, and opens
+        /// one painted piece behind the figure where it lands. Real time, and it outlives the shot. Reduced motion: only the
+        /// piece, fading in.
+        /// </summary>
+        public static void Carry(CineShot s, Vector2 from, int slot, float bow, float delay, float travel, string art, int cell, float size)
+        {
+            var S = s.S; var fx = s.fx; bool calm = s.Calm;
+            var to = HeroesFx.Card(slot);
+            if (!calm)
+            {
+                var mid = Bend(from, to, bow); float begin = 0; var b = s.Ruled(Wake(s, 90, 1.2f));
+                b.trail = true; b.real = true; b.duration = travel;
+                S.After(delay, () =>
+                {
+                    begin = FxClock.RealT;
+                    Fx.Follow(Fx.Emit(FxLayer.Impact, from, b), () => Bez(from, mid, to, Ease.InOutSine((FxClock.RealT - begin) / Mathf.Max(0.01f, travel))));
+                }, true);
+            }
+            Open(fx, slot, art, cell, size, delay + (calm ? 0 : travel), calm);
+        }
+
+        /// <summary>A painted piece that runs between two points after the hit (a spark to a forged gem), then calls
+        /// <paramref name="land"/>. Real time, and it outlives the shot. Reduced motion: only the landing.</summary>
+        public static void Dart(FxLayer layer, Vector2 from, Vector2 to, float bow, float delay, float travel, string art, int cell, float size, Action land)
+        {
+            var S = FxStage.I; if (S == null) return;
+            bool calm = S.feel != null && S.feel.reducedMotion; var sp = FxArt.Pick(art, cell);
+            if (!calm && sp != null)
+            {
+                var mid = Bend(from, to, bow);
+                S.Sprite(layer, sp, from, new Vector2(size, size / Mathf.Max(0.05f, FxArt.Aspect(art))), new Color(1, 1, 1, 0), FxArt.Additive(art) ? FxMat.Add(1.3f) : FxMat.Alpha(), travel, (it, p) =>
+                {
+                    it.rt.anchoredPosition = Bez(from, mid, to, 0.5f * p + 0.5f * p * p);
+                    it.rt.localRotation = Quaternion.Euler(0, 0, -360 * p);
+                    it.img.color = new Color(1, 1, 1, Mathf.Clamp01(p * 8));
+                }, delay, true);
+            }
+            if (land != null) S.After(delay + travel, land, true);
+        }
+
+        /// <summary>One painted piece that opens at a point and fades. Real time.</summary>
+        public static FxItem Burst(FxLayer layer, Vector2 at, string art, int cell, float width, float life, float turn = 0, float bright = 1.2f)
+        {
+            var S = FxStage.I; var sp = FxArt.Pick(art, cell); if (S == null || sp == null) return null;
+            bool calm = S.feel != null && S.feel.reducedMotion;
+            var it0 = S.Sprite(layer, sp, at, new Vector2(width, width / Mathf.Max(0.05f, FxArt.Aspect(art))), new Color(1, 1, 1, 0), FxArt.Additive(art) ? FxMat.Add(bright) : FxMat.Alpha(), life, (it, p) =>
+            {
+                it.rt.localScale = Vector3.one * (calm ? 1 : 0.55f + 0.45f * Ease.OutCubic(p * 2.5f));
+                it.img.color = new Color(1, 1, 1, Ease.Win(p, 0, 0.1f) * (1 - Ease.InQuad(Ease.Win(p, 0.35f, 1))));
+            }, 0, true);
+            it0.rt.localRotation = Quaternion.Euler(0, 0, turn);
+            return it0;
+        }
+
+        /// <summary>One painted piece that opens behind a hero's figure, at its chest, and fades: the mark of a heal or a gift.</summary>
+        public static void Open(HeroesFx fx, int slot, string art, int cell, float size, float delay, bool calm)
+        {
+            var S = FxStage.I; var sp = FxArt.Pick(art, cell); if (S == null || sp == null) return;
+            var box = new Vector2(size, size / Mathf.Max(0.05f, FxArt.Aspect(art)));
+            var it0 = S.Sprite(FxLayer.Impact, sp, HeroesFx.Card(slot), box, new Color(1, 1, 1, 0), FxArt.Additive(art) ? FxMat.Add(1.2f) : FxMat.Alpha(), 0.7f, (it, p) =>
+            {
+                it.rt.localScale = Vector3.one * (calm ? 1 : 0.55f + 0.45f * Ease.OutCubic(p * 3));
+                it.img.color = new Color(1, 1, 1, 0.9f * Ease.Win(p, 0, 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.4f, 1))));
+            }, delay, true);
+            if (fx != null) fx.BehindFigures(it0);
+        }
+
         /// <summary>A soft light that grows on a prop while the power builds and goes at the release; it follows the prop.</summary>
         public static FxItem PropLight(CineShot s, string prop, Color col, float size)
         {
@@ -137,7 +205,8 @@ namespace Heroes.Presentation.Abilities
     /// <summary>The drops round the axe head are drawn by <see cref="Nukex"/>, so nothing more gathers here.</summary>
     public sealed class OskaBand : PropBand { public override string Slug => "oska-deepfang"; }
     public sealed class MossBand : PropBand { public override string Slug => "moss-tender"; protected override float Light => 0.7f; }
-    public sealed class DawnBand : PropBand { public override string Slug => "dawn-kestrel"; }
+    /// <summary>The painted flare on her shield (<see cref="Stun"/>) is the light.</summary>
+    public sealed class DawnBand : PropBand { public override string Slug => "dawn-kestrel"; protected override float Light => 0; }
     public sealed class GarroBand : PropBand { public override string Slug => "garro-sunhammer"; }
     public sealed class OrrinBand : PropBand { public override string Slug => "orrin-stonevow"; }
     /// <summary>The sigil on his lamp (<see cref="Hex"/>) is the light.</summary>

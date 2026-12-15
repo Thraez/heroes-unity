@@ -37,17 +37,22 @@ namespace Heroes.Presentation
 
         [Header("Ember")]
         public Shot pyra = new Shot { art = "ember-coal-heavy", width = 120, spin = 420, bow = 110, wake = 150, wakeSize = 1.5f, mark = "fx-contact-wedge", markTint = C(1f, 0.55f, 0.18f), markWidth = 400 };
-        [Tooltip("Brann's embers run to each hero, so only their wake shows; this is the one that goes to the boss.")]
+        [Tooltip("Brann: the ember that goes to the boss.")]
         public Shot brann = new Shot { art = "ember-coal-heavy", cell = 2, width = 80, spin = 300, bow = 70, wake = 110, mark = "ember-burst", markWidth = 300, markBright = 1.1f };
+        [Tooltip("The ember that goes to each hero of the team.")]
+        public Shot brannEmber = new Shot { art = "ember-coal-heavy", width = 52, spin = 300, bow = 60, wake = 70, mark = "" };
+        [Tooltip("Width of the painted burst behind a raised hero, and of the flame behind one who was standing.")] public Vector2 brannRise = new Vector2(380, 190);
         [Header("Tide")]
         public Shot oska = new Shot { art = "tide-crescent", width = 250, bow = 60, wake = 110, wakeSize = 1.4f, mark = "fx-contact-arc", markTint = C(0.45f, 0.85f, 1f), markWidth = 250 };
         public Shot pell = new Shot { art = "tide-stream", width = 340, from = 0.3f, bow = 80, wake = 120, wakeSize = 1.3f, mark = "fx-contact-wedge", markTint = C(0.45f, 0.8f, 1f), markWidth = 380 };
         [Header("Grove")]
         public Shot lio = new Shot { art = "grove-thorn", cell = 0, width = 70, facing = 90, bow = 60, wake = 60, mark = "fx-contact-hook", markTint = C(0.55f, 1f, 0.4f), markWidth = 400 };
-        public Shot moss = new Shot { art = "grove-bloom", cell = 1, width = 96, spin = 200, bow = 100, wake = 70, mark = "fx-impact", markTint = C(0.6f, 1f, 0.4f), markWidth = 340 };
+        public Shot moss = new Shot { art = "grove-bloom", cell = 1, width = 96, spin = 200, bow = 100, wake = 70, mark = "fx-contact-wedge", markTint = C(0.6f, 1f, 0.4f), markWidth = 320 };
         [Header("Sun")]
         public Shot dawn = new Shot { art = "sun-flare", width = 150, spin = 160, bow = 0, wake = 120, mark = "fx-contact-wedge", markTint = C(1f, 0.82f, 0.35f), markWidth = 380 };
-        public Shot garro = new Shot { art = "prop-hammer", width = 130, spin = 900, bow = 160, wake = 130, mark = "fx-contact-wedge", markTint = C(1f, 0.72f, 0.28f), markWidth = 360 };
+        public Shot garro = new Shot { art = "prop-hammer", width = 130, spin = 643, bow = 130, wake = 110, mark = "" };
+        [Tooltip("Garro: the spark that goes to the boss while the hammer flies to the board.")]
+        public Shot garroSpark = new Shot { art = "sun-glint", cell = 3, width = 120, spin = 300, bow = 60, wake = 100, mark = "fx-contact-wedge", markTint = C(1f, 0.72f, 0.28f), markWidth = 360 };
         public Shot orrin = new Shot { art = "sun-glint", cell = 1, width = 120, spin = 240, bow = 80, wake = 130, mark = "fx-contact-arc", markTint = C(1f, 0.78f, 0.35f), markWidth = 250 };
         [Header("Dusk")]
         public Shot vey = new Shot { mark = "fx-contact-hook", markTint = C(0.75f, 0.5f, 1f), markWidth = 360 };
@@ -74,6 +79,12 @@ namespace Heroes.Presentation
         public float swirlDropSize = 46;
         [Tooltip("Canvas pixels from the axe head, at the start and when the power is built.")] public Vector2 swirlRadius = new Vector2(150, 80);
         [Tooltip("Turns a story second.")] public float swirlTurns = 2.2f;
+
+        [Header("Garro and Orrin: what opens behind the figures")]
+        [Tooltip("Width of the fan of sunlight over the struck board edge (sun-dome).")] public float strikeDome = 900;
+        public float strikeFlare = 300;
+        [Tooltip("Width of the fan of sunlight behind Orrin as his guard goes up.")] public float guardDome = 460;
+        [Tooltip("Real seconds the gold edge round him and the two he guards stays lit.")] public float guardLife = 1.1f;
 
         [Header("Glow on a prop while the power builds")]
         public float propGlowSize = 170;
