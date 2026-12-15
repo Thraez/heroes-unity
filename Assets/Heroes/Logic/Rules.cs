@@ -513,6 +513,26 @@ namespace Heroes.Logic
                 }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
+            else if (s.Kind == "bloom")
+            {
+                // Overgrowth, in bloom (Lio): every gem of the most common colour (all five counted, hero pieces left out,
+                // ties to the lowest colour) turns into one other colour, drawn with the seeded Pick from the colours of
+                // the living heroes other than the caster. The source colour is never drawn. With nobody else to grow for
+                // (alone, or the only ally's colour is the source) it grows the caster's own colour; if that is the source
+                // too, nothing turns. Pow above 0 caps the gems turned (the first in cell order); 0 turns them all.
+                int best = -1, n = 0, cap = s.Pow > 0 ? (int)s.Pow : int.MaxValue;
+                for (int c = 0; c < 5; c++) { int k = 0; for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == c && HeroAt(g, j) < 0) k++; if (k > n) { n = k; best = c; } }
+                var cand = new List<int>();
+                for (int c = 0; c < 5; c++) if (c != best && g.team.Any(x => x != h && x.Hp > 0 && x.C == c)) cand.Add(c);
+                int to = cand.Count > 1 ? cand[Pick(g, cand.Count)] : cand.Count == 1 ? cand[0] : h.C != best ? h.C : -1;
+                if (best >= 0 && to >= 0)
+                {
+                    Hero ally = null; foreach (var x in g.team) if (x != h && x.Hp > 0 && x.C == to) { ally = x; break; }
+                    info.Add("from", best).Add("to", to).Add("ally", ally != null ? ally.Slot : -1); var cells = new List<int>(); info.Add("cells", cells);
+                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best && HeroAt(g, j) < 0) { g.gems[j] = to; cells.Add(j); }
+                }
+                if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+            }
             else if (s.Kind == "shatter")
             {
                 // Eclipse, shattered: every gem of the most common colour (all five counted, ties to the lowest colour) breaks

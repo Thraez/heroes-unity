@@ -516,6 +516,62 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, g.team[4].Hp, "the fallen stay down");
         }
 
+        // ---- bloom (Lio): the most common colour turns into a random other colour a living hero uses ----
+
+        [Test]
+        public void BloomTurnsTheMostCommonColourIntoARandomAllysColour()
+        {
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var g = New(seed: seed); Pin(g, 2, "bloom", pow: 0);
+                var cnt = new int[5]; foreach (var k in g.gems) cnt[k]++;
+                int best = 0; for (int c = 1; c < 5; c++) if (cnt[c] > cnt[best]) best = c;
+                var before = (int[])g.gems.Clone();
+                int from = g.ev.Count; var h = g.team[2]; h.Charge = h.Need; Rules.FireHero(g, 2);
+                for (int i = 0; i < 200 && g.cine != null; i++) Rules.Step(g, 1 / 60.0);
+                var sp = First(g, from, "special"); int to = sp.Int("to");
+                Assert.AreEqual("bloom", sp.Str("kind")); Assert.AreEqual(best, sp.Int("from"), "all five colours count, his own too");
+                Assert.AreNotEqual(best, to, "never into the colour it came from"); Assert.AreNotEqual(2, to, "never into Lio's own colour while an ally stands");
+                Assert.AreEqual(to, g.team[sp.Int("ally")].C);
+                Assert.AreEqual(cnt[best], sp.Ints("cells").Count);
+                foreach (int j in sp.Ints("cells")) { Assert.AreEqual(best, before[j]); Assert.AreEqual(to, g.gems[j]); }
+                seen.Add(to);
+            }
+            Assert.GreaterOrEqual(seen.Count, 3, "the colour is drawn, not fixed");
+        }
+
+        [Test]
+        public void BloomIsTheSameForTheSameSeedAndOnlyDrawsFromTheLiving()
+        {
+            GameEvent Cast(int seed, System.Action<Game> prep = null) { var g = New(seed: seed); Pin(g, 2, "bloom", pow: 0); prep?.Invoke(g); return First(g, Fire(g, 2), "special"); }
+            Assert.AreEqual(Cast(5).Int("to"), Cast(5).Int("to"));
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                var sp = Cast(seed, g => { g.team[0].Hp = 0; g.team[4].Hp = 0; });   // Ember and Dusk are down
+                if (!sp.Has("to")) continue;
+                Assert.IsTrue(sp.Int("to") == 1 || sp.Int("to") == 3 || (sp.Int("to") == 2 && sp.Int("ally") == -1), "seed " + seed + " grew colour " + sp.Int("to"));
+            }
+        }
+
+        [Test]
+        public void BloomAloneGrowsItsOwnColourWithoutADrawAndPowCapsTheGems()
+        {
+            var g = New(); Pin(g, 2, "bloom", pow: 0); foreach (var x in g.team) if (x.Slot != 2) x.Hp = 0;
+            FillBoard(g, 0, 9); var h = g.team[2]; h.Charge = h.Need; int from = g.ev.Count; Rules.FireHero(g, 2);
+            int rnd = g.rnd.State;
+            for (int i = 0; i < 200 && g.cine != null && g.res == null; i++) Rules.Step(g, 1 / 60.0);
+            var sp = First(g, from, "special");
+            Assert.AreEqual(0, sp.Int("from")); Assert.AreEqual(2, sp.Int("to")); Assert.AreEqual(-1, sp.Int("ally")); Assert.AreEqual(9, sp.Ints("cells").Count);
+            Assert.AreEqual(rnd, g.rnd.State, "no draw when there is nothing to choose");
+            g = New(); Pin(g, 2, "bloom", pow: 2);
+            Assert.AreEqual(2, First(g, Fire(g, 2), "special").Ints("cells").Count);
+            // alone and his own colour is the most common: nothing turns
+            g = New(); Pin(g, 2, "bloom", pow: 0); foreach (var x in g.team) if (x.Slot != 2) x.Hp = 0;
+            FillBoard(g, 2, 9); sp = First(g, Fire(g, 2), "special");
+            Assert.IsFalse(sp.Has("cells"));
+        }
+
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>

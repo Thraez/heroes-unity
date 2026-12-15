@@ -149,7 +149,7 @@ namespace Heroes.Logic.Bots
             return false;
         }
         // The first-batch kinds whose worth depends on the board or the team at the cast (docs/abilities-new.md).
-        static bool BoardKind(string k) => k == "feed" || k == "shatter" || k == "temper" || k == "rekindle";
+        static bool BoardKind(string k) => k == "feed" || k == "bloom" || k == "shatter" || k == "temper" || k == "rekindle";
         static int Most(Game g, int skip, out int colour)
         {
             int n = 0; colour = -1;
@@ -170,6 +170,7 @@ namespace Heroes.Logic.Bots
                         Hero ally = null; foreach (var x in g.team) if (x != h && x.Hp > 0 && (ally == null || x.Atk > ally.Atk)) ally = x;
                         return ally != null && Most(g, ally.C, out _) >= 7;
                     }
+                case "bloom": { bool friend = false; foreach (var x in g.team) if (x != h && x.Hp > 0) friend = true; return friend && Most(g, -1, out _) >= 7; }
                 case "temper":
                     {
                         int n = 0; for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !Rules.FixedCell(g, j) && g.piece[j] == null) n++;
