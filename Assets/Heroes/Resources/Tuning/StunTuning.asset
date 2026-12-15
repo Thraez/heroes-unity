@@ -34,9 +34,9 @@ MonoBehaviour:
   bronzeDark: {r: 0.36, g: 0.22, b: 0.06, a: 1}
   glintIntensity: 1.05
   shieldOffset: {x: 0, y: 125}
-  shieldSize: 190
+  shieldSize: 250
   shieldSquash: 0.8
-  shieldFlashSize: 300
+  shieldFlashSize: 420
   shieldFadeFrom: 0.12
   shieldFadeTime: 0.16
   beamStartWidth: 52
@@ -56,6 +56,16 @@ MonoBehaviour:
   beamGlints: 5
   beamGlintSize: 54
   beamGlintSpeed: 2.4
+  beamHaloWidth: 150
+  beamHaloAlpha: 0.25
+  shieldBurstSize: 420
+  shieldBurstSpin: 40
+  shieldBurstFrom: 0.58
+  washSize: 420
+  washAlpha: 0.45
+  washIn: 0.06
+  washHold: 0.25
+  washOut: 0.49
   eyeOffset: {x: 0, y: 130}
   glareBase: 160
   glareGain: 170
@@ -88,9 +98,9 @@ MonoBehaviour:
   numberBackingOffset: {x: 0, y: 0}
   numberBackingLife: 0.8
   numberBackingFade: 0.3
-  dazeRadiusX: 120
-  dazeRadiusY: 40
-  dazeSunSize: 96
+  dazeRadiusX: 210
+  dazeRadiusY: 58
+  dazeSunSize: 150
   dazeDelay: 0.03
   dazeOpen: 0.1
   orbitLift: 40
@@ -99,21 +109,21 @@ MonoBehaviour:
   orbitRadiusY: 38
   sunSize: 80
   sunFrontGrow: 0.22
-  orbitSpeed: 160
+  orbitSpeed: 120
   sunSpin: 90
   maxSuns: 4
   twinkles: 3
-  twinkleSize: 44
-  trailWidth: 7
-  trailAlpha: 0.4
+  twinkleSize: 60
+  trailWidth: 12
+  trailAlpha: 0.6
   orbitDelay: 0.06
   orbitIn: 0.14
   dropTime: 0.45
   dropFall: 80
   orbitFade: 0.4
   previewLife: 1.4
-  movesChipOffset: {x: 300, y: 70}
-  movesChipSize: 54
+  movesChipOffset: {x: 190, y: 120}
+  movesChipSize: 60
   movesChipPop: 1.5
   chipOffset: {x: 300, y: 70}
   chipSize: 54
@@ -126,10 +136,12 @@ MonoBehaviour:
   chipLand: 70
   chipEndScale: 0.7
   lineLife: 1.8
-  lineGlintSize: 86
+  lineTickStep: 0.14
+  lineTickPop: 1.6
+  lineGlintSize: 120
   lineGlintGap: 66
   linePulses: 3
-  underlineWidth: 7
+  underlineWidth: 9
   underlineGap: 6
   underlineAlpha: 0.9
   underlineWipe: 0.22

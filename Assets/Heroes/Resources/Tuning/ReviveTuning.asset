@@ -49,7 +49,7 @@ MonoBehaviour:
   lanternTilt: 9
   glassAlpha: 0.95
   wickSize: {x: 52, y: 112}
-  haloSize: 360
+  haloSize: 420
   haloAlpha: 0.6
   haloPeak: 0.72
   plateSize: 380
@@ -64,8 +64,8 @@ MonoBehaviour:
   beamAlpha: {x: 0.45, y: 0.3}
   beamFootY: 380
   beamSoft: 40
-  columnSize: {x: 200, y: 620}
-  columnAlpha: 0.75
+  columnSize: {x: 240, y: 640}
+  columnAlpha: 0.45
   columnGrow: 0.25
   columnHold: 0.75
   columnLife: 1.15
@@ -73,6 +73,23 @@ MonoBehaviour:
   columnStagger: 0.05
   lipSize: {x: 206, y: 26}
   lipAlpha: 0.7
+  hopHeight: 34
+  hopLife: 0.4
+  riseTongue: {x: 130, y: 300}
+  riseSide: {x: 100, y: 230}
+  riseAngle: 22
+  riseAlpha: 0.3
+  riseInner: 0.25
+  riseInnerScale: 0.55
+  riseTimes: {x: 0.15, y: 0.3, z: 0.35}
+  shockFrom: {x: 240, y: 60}
+  shockTo: {x: 420, y: 110}
+  shockTime: 0.3
+  shockAlpha: 0.55
+  washSize: 210
+  washColor: {r: 1, g: 0.702, b: 0.278, a: 1}
+  washAlpha: 0.45
+  washTimes: {x: 0.1, y: 0.5}
   columnEmbers: 50
   emberSpan: 0.6
   emberSpread: 70
@@ -85,7 +102,12 @@ MonoBehaviour:
   healLife: 1
   healHold: 0.45
   healDelay: 0.05
-  healMotes: 3
+  healMotes: 5
+  glintSize: {x: 160, y: 44}
+  glintAlpha: 0.5
+  glintTravel: 168
+  glintTime: 0.3
+  glintDelay: 0.1
   healMoteSize: {x: 10, y: 16}
   healMoteRise: 120
   bossTongues: 7

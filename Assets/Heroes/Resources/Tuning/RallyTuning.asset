@@ -26,7 +26,7 @@ MonoBehaviour:
   gold: {r: 1, g: 0.82, b: 0.38, a: 1}
   barGlint: {r: 0.937, g: 1, b: 0.753, a: 1}
   shade: {r: 0.09, g: 0.23, b: 0.12, a: 1}
-  canSize: {x: 260, y: 195}
+  canSize: {x: 300, y: 225}
   canHover: {x: 0, y: 140}
   canClampX: {x: 190, y: 890}
   canRise: 80
@@ -39,12 +39,12 @@ MonoBehaviour:
   plateScale: 1.9
   plateAlpha: 0.5
   plateFeather: 0.45
-  dropsPerCard: 6
+  dropsPerCard: 3
   pourStart: 0.62
   dropGap: 0.05
   cardLag: 0.015
   dropTravel: 0.2
-  dropSize: {x: 14, y: 36}
+  dropSize: {x: 18, y: 30}
   dropRimWidth: 2
   apexAbove: 250
   landOffset: {x: 0, y: 10}
@@ -54,17 +54,27 @@ MonoBehaviour:
   mistRate: 50
   mistSize: {x: 6, y: 11}
   mistSpeed: {x: 90, y: 220}
-  splashDrops: 4
-  splashSize: {x: 8, y: 13}
-  splashSpeed: {x: 150, y: 260}
+  splashDrops: 7
+  splashSize: {x: 14, y: 22}
+  splashSpeed: {x: 200, y: 340}
   splashSpread: 36
   splashLife: 0.3
-  crownDrops: 14
+  landGlowSize: 160
+  landGlowAlpha: 0.5
+  landGlowLife: 0.25
+  ribbonSamples: 24
+  ribbonWidth: {x: 34, y: 22}
+  ribbonAlpha: 0.85
+  ribbonLag: 0.12
+  ribbonFadeSamples: 3
+  ribbonCoreWidth: 10
+  ribbonCoreAlpha: 0.6
+  crownDrops: 18
   crownSize: {x: 34, y: 64}
   crownSpeed: {x: 380, y: 760}
   crownLife: 0.6
   crownGravity: 1600
-  splashGlowSize: 380
+  splashGlowSize: 460
   splashGlowAlpha: 0.45
   splashGlowLife: 0.35
   bossLeaves: 10
@@ -81,11 +91,17 @@ MonoBehaviour:
   leafBurst: 4
   leafBurstSpeed: {x: 80, y: 200}
   cardGlow: 0.5
-  fillRun: 0.3
-  fillHold: 0.2
+  fillRun: 0.5
+  fillHold: 0.35
   fillFade: 0.3
+  fillGlowSize: {x: 220, y: 90}
+  fillGlowAlpha: 0.55
+  fillGlowFade: 0.2
+  gainSize: 68
+  gainColour: {r: 0.722, g: 0.941, b: 0.29, a: 1}
+  gainOutline: {r: 0.118, g: 0.227, b: 0.063, a: 1}
   fillAlpha: 0.85
-  barGlintSize: {x: 44, y: 30}
+  barGlintSize: {x: 70, y: 44}
   barGlintAlpha: 0.95
   readyFrameLife: 0.45
   readyFrameIntensity: 1.2
