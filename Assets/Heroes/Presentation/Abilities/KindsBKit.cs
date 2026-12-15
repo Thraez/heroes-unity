@@ -91,5 +91,66 @@ namespace Heroes.Presentation.Abilities
             };
             return g;
         }
+
+        // ------------------------------------------------------------------ cutscene beats (build plan A)
+
+        /// <summary>A one-off burst from a tuning entry: its "a second" number is the count here. It runs on real time, since
+        /// most of these fall in the half-speed wind-up, where a 0.4 s life would last 0.8.</summary>
+        public static FxBurst Burst(HeroBandTuning.Motes m, float gravity = 0)
+        {
+            var b = HeroBand.Recipe(m);
+            b.rate = 0; b.start = 0; b.fadeIn = 0; b.gravity = gravity; b.real = true;
+            return b;
+        }
+
+        /// <summary>Reduced motion: an attack's path as a line that brightens from where it starts to what it hits, between two
+        /// story times. Nothing flies.</summary>
+        public static FxItem PathLine(CineShot s, Vector2 from, Vector2 to, Color col, float a, float b, float thick)
+        {
+            var d = to - from;
+            var line = s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), (from + to) / 2, new Vector2(d.magnitude, thick), Fx.Hdr(col, 0), FxMat.Add(1.5f), 9f, (it, p) =>
+                it.img.color = Fx.Hdr(col, s.Win(a, b) * (1 - s.Win(b, b + 0.15f))), 0, true));
+            line.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 180);   // the streak's fat end is at the target
+            return line;
+        }
+
+        /// <summary>Reduced motion: a prop that brightens where the figure holds it while the power builds, then fades.</summary>
+        public static FxItem PropGlow(CineShot s, string prop, Color col, float size, float a, float b) =>
+            s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Glow), s.Prop(prop), Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(2f), 9f, (it, p) =>
+            {
+                it.rt.anchoredPosition = s.Prop(prop);
+                it.img.color = Fx.Hdr(col, Ease.OutCubic(s.Win(a, b)) * (1 - s.Win(0.6f, 0.68f)));
+            }, 0, true));
+
+        /// <summary>
+        /// The one mark of a hit on the boss: the painted piece <paramref name="art"/>, or, until that file exists, cell
+        /// <paramref name="stand"/> of the grey fx-impact, or a drawn star. <paramref name="angle"/> is the way the blow
+        /// came (the pieces are painted hitting to the right). It snaps open and fades; with Reduced motion it fades in
+        /// place. Real time, and it outlives the shot.
+        /// </summary>
+        public static FxItem Contact(CineShot s, string art, int cell, int stand, Vector2 at, float angle, float size, Color col, float life, float bright = 1.3f)
+        {
+            var sp = FxArt.Pick(art, cell); bool own = sp != null, add = !own || FxArt.Additive(art);
+            if (!own) sp = FxArt.Pick("fx-impact", stand);
+            if (sp == null) sp = FxTex.Get(FxShape.Star);
+            if (own && !FxArt.Tintable(art)) col = Color.white;
+            bool calm = s.Calm;
+            var it0 = s.S.Sprite(FxLayer.Impact, sp, at, Vector2.one * size, Fx.Hdr(col, 0), add ? FxMat.Add(bright) : FxMat.Alpha(bright), life, (it, p) =>
+            {
+                it.rt.sizeDelta = Vector2.one * size * (calm ? 1 : 0.65f + 0.35f * Ease.OutCubic(Ease.Win(p, 0, 0.4f)));
+                it.img.color = Fx.Hdr(col, calm ? Ease.Bump(p, 0.35f) : 1 - Ease.InQuad(Ease.Win(p, 0.35f, 1)));
+            }, 0, true);
+            it0.rt.localRotation = Quaternion.Euler(0, 0, angle);
+            return it0;
+        }
+
+        /// <summary>The boss gives way along <paramref name="dir"/> and comes back slowly. Not with Reduced motion.</summary>
+        public static void PushBoss(CineShot s, Vector2 dir, float px, float back)
+        {
+            var v = s.fx.Boss != null ? s.fx.Boss.View : null;
+            if (v == null || s.Calm || dir.sqrMagnitude < 0.01f) return;
+            dir = dir.normalized * px;
+            v.Key(BossPose.Move(dir.x, dir.y), 0.05f, 0.1f, back);
+        }
     }
 }
