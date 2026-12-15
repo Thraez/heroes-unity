@@ -26,7 +26,7 @@ namespace Heroes.Presentation
         public Vector2 runeRight = new Vector2(423, 154);
 
         [Header("Roots (two curved roots per card side, climbing from under the row and bending over the top corner)")]
-        [Tooltip("Roots per card, half on each side.")] [Range(0, 8)] public int rootsPerCard = 4;
+        [Tooltip("Roots per card, half on each side. 0: none (they read as a cage of dark arches over the figures).")] [Range(0, 8)] public int rootsPerCard = 0;
         [Tooltip("Points along each root curve; more is smoother.")] [Range(2, 32)] public int rootSegments = 16;
         [Tooltip("Root width at the foot, canvas px.")] public float rootWidth = 24;
         [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 3;

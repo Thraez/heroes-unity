@@ -121,7 +121,7 @@ namespace Heroes.Presentation
         [Tooltip("Shortest and longest crack of Hollow Crush, in pixels.")] public Vector2 crackLenMega = new Vector2(90, 150);
         [Tooltip("Shortest and longest crack of a sweep, in pixels.")] public Vector2 crackLenSweep = new Vector2(40, 80);
         [Tooltip("Crack width of a strike (the mega is 1.5 times).")] public float crackWidth = 11;
-        [Tooltip("Canvas y band (up from the bottom) the cracks stay inside: the card art, screen rows 2030 to 2280.")] public Vector2 crackArtY = new Vector2(1420, 1700);
+        [Tooltip("Canvas y band (up from the bottom) the cracks stay inside: along the ledge at the heroes' feet (ledge top 1402), so no crack lies over a figure.")] public Vector2 crackArtY = new Vector2(1395, 1445);
         [Tooltip("Half width the cracks stay inside around the card centre (the mega is 1.6 times).")] public float crackArtHalfW = 88;
         [Tooltip("Colour of the glowing crack seam (#C8A0FF); its alpha is the seam's opacity.")] public Color crackSeam = new Color(0.784f, 0.627f, 1f, 0.7f);
         [Tooltip("Opacity of the dark line under each crack.")] [Range(0, 1)] public float crackDarkAlpha = 0.7f;

@@ -276,6 +276,7 @@ namespace Heroes.Presentation.Bosses
             float underPlate = HeroesFx.Now - vortexAt < 0.1f ? vortexA : 0;
             float jitAmp = (1 - 0.6f * tight) * (1 + stun + 0.6f * buzz), k = 320f, damp = 22f;
             float sdt = Mathf.Min(dt, 1f / 30f);   // explicit spring: a long frame would fling the moths
+            bool mothArt = MothArt;
             for (int i = 0; i < N; i++)
             {
                 var m = moth[i]; var gl = mothGlow[i];
@@ -305,7 +306,15 @@ namespace Heroes.Presentation.Bosses
                 rt.localRotation = Quaternion.Euler(0, 0, rotA[i]);
                 float flap = 0.45f + 0.55f * Mathf.Abs(Mathf.Sin(t * (38 - 20 * stun) + phase[i]));
                 float grow = 1 + tk.knotMothGrow * leanW;   // the gathered moths swell so the knot reads at a glance
-                rt.localScale = new Vector3(flap * grow, grow, 1);
+                if (mothArt)
+                {
+                    // the painted moth (as in travel) instead of the code shape, which read as lemon blocks in the knot; its
+                    // cells already flap, so no x squash, and it is sized like the travelling moths
+                    m.sprite = mothLit[i].sprite = MothFrame(t, phase[i]);
+                    float ps = grow * tk.paintedMothScale;
+                    rt.localScale = new Vector3(ps, ps, 1);
+                }
+                else rt.localScale = new Vector3(flap * grow, grow, 1);
                 var lt = mothLit[i].rectTransform;
                 lt.anchoredPosition = mp[i]; lt.localRotation = rt.localRotation; lt.localScale = rt.localScale;
                 float fade = dying ? Mathf.Clamp01(1 - dieT / 0.9f) : 1;
@@ -1065,7 +1074,9 @@ namespace Heroes.Presentation.Bosses
         /// <summary>
         /// Wildfire wind-up on the painted path: the -fx painting (a crescent of burning moths around a dark eye) turns
         /// about the hive core, tightening from a wide swirl to the sun, then bursts outward and vanishes as the moths dive.
-        /// Clipped to the boss panel by a stencil mask so it never spills onto the board.
+        /// Clipped to the boss panel by a stencil mask so it never spills onto the board; <see cref="ClipFade"/> fades it out
+        /// over the last 180 px inside the panel's top and bottom, so the stencil edge never shows as a cut across the heads.
+        /// (A RectMask2D with softness would not clip here: the Heroes/Fx shader has no clip-rect path.)
         /// </summary>
         void Vortex(float rear, CinderSwarmTuning k)
         {
@@ -1080,6 +1091,7 @@ namespace Heroes.Presentation.Bosses
             var glow = Img(clip, sp, FxMat.Add(1.6f), new Vector2(w, h) * 1.06f, Fx.Hdr(pal.second, 0));
             var body = Img(clip, sp, FxMat.Alpha(1.3f), new Vector2(w, h), new Color(1, 1, 1, 0));
             glow.rectTransform.pivot = body.rectTransform.pivot = k.vortexEyeUV;
+            glow.gameObject.AddComponent<ClipFade>().clip = clip; body.gameObject.AddComponent<ClipFade>().clip = clip;
             float from = k.vortexScaleFrom, to = k.vortexScaleTo, spin = k.vortexSpin, alpha = k.vortexAlpha, glowA = k.vortexGlowAlpha;
             g.tick = (it, p) =>
             {
@@ -1095,6 +1107,8 @@ namespace Heroes.Presentation.Bosses
                 body.rectTransform.localScale = glow.rectTransform.localScale = sc;
                 body.color = new Color(1, 1, 1, alpha * a);
                 glow.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, q2), glowA * a);
+                // turning and scaling do not rebuild the mesh, and the fade depends on where each vertex sits in the panel
+                body.SetVerticesDirty(); glow.SetVerticesDirty();
                 vortexA = a; vortexAt = HeroesFx.Now;
             };
         }
@@ -1113,6 +1127,9 @@ namespace Heroes.Presentation.Bosses
             var glow = Img(g.rt, sp, FxMat.Add(1.6f), new Vector2(h, len) * 1.06f, Fx.Hdr(pal.accent, 0));
             var body = Img(g.rt, sp, FxMat.Alpha(1.4f), new Vector2(h, len), new Color(1, 1, 1, 0));
             glow.rectTransform.localRotation = body.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
+            // soft top and bottom on screen: the feather's x is the painting's width, which the -90 turn makes the vertical
+            body.gameObject.AddComponent<RimeWarden.Feather>().edge = new Vector2(120, 0);
+            glow.gameObject.AddComponent<RimeWarden.Feather>().edge = new Vector2(120, 0);
             float lead = k.wallLead, y = k.wallY, alpha = k.wallAlpha, glowA = k.wallGlowAlpha, trailFade = Mathf.Max(1f, k.wallTrailFade);
             g.tick = (it, p) =>
             {
@@ -1194,7 +1211,7 @@ namespace Heroes.Presentation.Bosses
             S.Shake(2, Vector2.down); S.HitStop(2);
             if (AtkKind != "strike" || AtkMega) return;
             int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
-            Fx.ImpactFrame(pal.outline, at, pal.accent, null, 2);
+            Fx.ImpactFrame(pal.outline, at, pal.accent, HeroTargets(slot), 2, false, HeroFrameFill);
             if (slot >= 0 && slot < 5 && fx != null) fx.FlashHero(slot);
         }
 
@@ -1224,6 +1241,45 @@ namespace Heroes.Presentation.Bosses
         static Sprite MothFrame(float age, float phase) => FxArt.Get("cinder-moth", MothSteps[Mathf.Abs((int)(age * 16f + phase * 3f)) % 4]);
 
         static Material LitMat(CinderSwarmTuning k) => FxMat.Silhouette(Mathf.Max(1f, k.mothLightBright));
+
+        /// <summary>
+        /// Rebuilds an Image's quad as a grid and fades each vertex by its distance from the top and bottom of
+        /// <see cref="clip"/> (in the clip's own space, so it holds while the image turns and scales): clear at the edge, full
+        /// <see cref="soft"/> px inside. Call SetVerticesDirty each frame the image moves.
+        /// </summary>
+        sealed class ClipFade : BaseMeshEffect
+        {
+            public RectTransform clip; public float soft = 180;
+            const int N = 24;   // the vortex is up to 820 x 2.2 px tall: about 75 px a cell, fine enough for a 180 px fade
+
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (!IsActive() || clip == null) return;
+                var g = graphic; var rt = g.rectTransform; var r = rt.rect;
+                if (r.width <= 0 || r.height <= 0) return;
+                var img = g as Image;
+                var uv = img != null && img.sprite != null ? UnityEngine.Sprites.DataUtility.GetOuterUV(img.sprite) : new Vector4(0, 0, 1, 1);
+                var cr = clip.rect; var c = g.color;
+                vh.Clear();
+                for (int j = 0; j <= N; j++)
+                    for (int i = 0; i <= N; i++)
+                    {
+                        float u = i / (float)N, v = j / (float)N;
+                        var p = new Vector3(Mathf.Lerp(r.xMin, r.xMax, u), Mathf.Lerp(r.yMin, r.yMax, v), 0);
+                        var cp = clip.InverseTransformPoint(rt.TransformPoint(p));
+                        float d = Mathf.Min(cp.y - cr.yMin, cr.yMax - cp.y);
+                        float f = soft > 0 ? Mathf.Clamp01(d / soft) : 1;
+                        vh.AddVert(p, new Color(c.r, c.g, c.b, c.a * f), new Vector2(Mathf.Lerp(uv.x, uv.z, u), Mathf.Lerp(uv.y, uv.w, v)));
+                    }
+                for (int j = 0; j < N; j++)
+                    for (int i = 0; i < N; i++)
+                    {
+                        int q = j * (N + 1) + i;
+                        vh.AddTriangle(q, q + N + 1, q + N + 2);
+                        vh.AddTriangle(q, q + N + 2, q + 1);
+                    }
+            }
+        }
 
         static Image Img(RectTransform parent, Sprite sp, Material mat, Vector2 size, Color col)
         {

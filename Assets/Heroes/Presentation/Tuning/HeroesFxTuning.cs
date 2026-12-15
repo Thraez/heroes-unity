@@ -47,7 +47,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the line stays.")] public float boardLineLife = 1.4f;
         [Tooltip("On: a hit also draws the old card box (red edge round the body rect and a white portrait rect). Off: the hero's figure flashes white and takes a red tint instead.")] public bool hitMarkBox = false;
         [Tooltip("Red tint laid over the struck hero's figure (its silhouette) for the hit's tintTime; alpha is its peak opacity.")] public Color hitTintColour = new Color(1f, 0.353f, 0.29f, 0.5f);
-        [Tooltip("Seconds the hit mark lasts (normal and heavy hits); also the white figure flash.")] public float hitMarkLife = 0.15f;
+        [Tooltip("Seconds the hit mark lasts (normal and heavy hits); also the white figure flash.")] public float hitMarkLife = 0.12f;
         [Tooltip("Share of hitMarkLife at full strength before it fades.")] [Range(0, 1)] public float hitMarkHold = 0.6f;
         [Tooltip("Colour of the flash over the portrait rect (flareOffset, flareSize); alpha is its opacity. Skipped with Reduced motion.")] public Color hitFlashColour = new Color(1f, 1f, 1f, 0.3f);
         [Tooltip("Colour of the border drawn just inside the card edge; alpha is its opacity.")] public Color hitBorderColour = new Color(1f, 0.3f, 0.3f, 0.9f);
@@ -89,10 +89,10 @@ namespace Heroes.Presentation
         public float landSparkRadius = 30;
         [Tooltip("Spark speed range, canvas px per second.")] public Vector2 landSparkSpeed = new Vector2(40, 120);
         [Tooltip("Spark life range, seconds.")] public Vector2 landSparkLife = new Vector2(0.25f, 0.35f);
-        [Tooltip("Seconds the outline ring takes to grow off a card (matches of 4 and up).")] public float pulseRingLife = 0.32f;
-        [Tooltip("Canvas pixels the outline ring grows past the card edge.")] public float pulseRingGrow = 46;
-        [Tooltip("Canvas pixels wide the outline ring is.")] public float pulseRingWidth = 10;
-        [Tooltip("HDR boost of the outline ring. It is alpha blended in the full hero colour; keep this low or it reads white.")] public float pulseRingBright = 1.2f;
+        [Tooltip("Seconds the figure rim takes to grow and fade (matches of 4 and up).")] public float pulseRingLife = 0.32f;
+        [Tooltip("Unused since the 4-match pulse became a figure rim (was: pixels the card outline grew).")] public float pulseRingGrow = 46;
+        [Tooltip("Unused since the 4-match pulse became a figure rim (was: card outline width).")] public float pulseRingWidth = 10;
+        [Tooltip("Intensity of the 4-match figure rim (additive silhouette); keep this low or it reads white.")] public float pulseRingBright = 1.2f;
         [Tooltip("Seconds of flare over the portrait for matches of 5 and up.")] public float pulseFlareLife = 0.42f;
         [Tooltip("Alpha of the portrait flare at its start.")] [Range(0, 1)] public float pulseFlareFrom = 0.35f;
         [Tooltip("Canvas pixels from the card centre to the portrait centre, where the flare sits.")] public Vector2 flareOffset = new Vector2(0, -48);

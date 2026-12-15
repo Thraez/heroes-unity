@@ -247,6 +247,36 @@ namespace Heroes.Tests.EditMode
             Assert.IsTrue(g.team.All(x => x.Shield == 0));
         }
 
+        // ---- nukex (Oska, Riptide): counts at most Data.RiptideCap gems of her colour (docs/abilities-new.md) ----
+
+        // count gems of colour c first, then the other four colours in turn
+        static void FillBoard(Game g, int c, int count)
+        {
+            var other = Enumerable.Range(0, 5).Where(k => k != c).ToArray();
+            for (int j = 0; j < g.gems.Length; j++) g.gems[j] = j < count ? c : other[(j + j / 5) % other.Length];
+        }
+
+        [Test]
+        public void RiptideCountsAtMostEightGems()
+        {
+            Assert.AreEqual(8, Data.RiptideCap, "the code default");
+            var g = New(); Pin(g, 1, "nukex", pow: 6, heal: 0); int c = g.team[1].C;
+            FillBoard(g, c, 10);
+            Assert.AreEqual(10, Count(g, c));
+            var sp = First(g, Fire(g, 1), "special");
+            Assert.AreEqual("nukex", sp.Str("kind"));
+            Assert.AreEqual(8, sp.Int("n"), "10 gems of her colour count as 8");
+        }
+
+        [Test]
+        public void RiptideBelowTheCapCountsEveryGem()
+        {
+            var g = New(); Pin(g, 1, "nukex", pow: 6, heal: 0); int c = g.team[1].C;
+            FillBoard(g, c, 5);
+            var sp = First(g, Fire(g, 1), "special");
+            Assert.AreEqual(5, sp.Int("n"));
+        }
+
         // ---- the careful bot with tap to fire casts every new kind and finishes its fights ----
 
         [Test]

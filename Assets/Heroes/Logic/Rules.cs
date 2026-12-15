@@ -364,7 +364,7 @@ namespace Heroes.Logic
                 g.rush = Math.Max(g.rush, s.Pow); g.rushMax = g.rush; g.rushRest = s.Rest; g.rushWait = 0; g.rushGrace = g.rush * RushGraceShare; g.frozen = true; g.forge = s.Kind == "forge";
             }
             else if (s.Kind == "rally") { foreach (var x in Living(g)) if (x != h) AddCharge(g, x, x.Need * s.Pow); }
-            else if (s.Kind == "nukex") { int n = CountGems(g, h.C); info.Add("n", n); hit = s.Pow * n; HealAll(g, x => x.Max * s.Heal * n, "heal"); }
+            else if (s.Kind == "nukex") { int n = CountGems(g, h.C); if (RiptideCap > 0) n = Math.Min(n, RiptideCap); info.Add("n", n); hit = s.Pow * n; HealAll(g, x => x.Max * s.Heal * n, "heal"); }
             else if (s.Kind == "lastx")
             {
                 // A benched hero (bench contract) sits out with 0 health; it is not lost health, so it counts in neither sum.

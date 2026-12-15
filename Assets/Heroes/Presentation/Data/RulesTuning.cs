@@ -76,6 +76,9 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("Bark: share of a plain boss hit that still lands on the hero over the piece (0.5 is half damage).")] public double barkTake = 0.5;
         [Min(0), Tooltip("Bark: the same for a mega. 1 means megas land in full.")] public double barkMegaTake = 1;
 
+        [Header("Abilities")]
+        [Min(0), Tooltip("Riptide (Oska): most gems of her colour it counts; 0 counts them all. An asset made before this field existed reads 8.")] public int riptideCap = 8;
+
         static RulesTuning cached; static bool tried;
         public static RulesTuning I
         {
@@ -129,6 +132,7 @@ namespace Heroes.Presentation
             glintWait = Data.GlintWait;
             shadeMul = Data.ShadeMul;
             pieceTeamCharge = Data.PieceTeamCharge; springHeal = Data.SpringHeal; barkTake = Data.BarkTake; barkMegaTake = Data.BarkMegaTake;
+            riptideCap = Data.RiptideCap;
         }
 
         int WriteLive()
@@ -165,6 +169,7 @@ namespace Heroes.Presentation
             Data.GlintWait = glintWait;
             Data.ShadeMul = shadeMul;
             Data.PieceTeamCharge = pieceTeamCharge; Data.SpringHeal = springHeal; Data.BarkTake = barkTake; Data.BarkMegaTake = barkMegaTake;
+            Data.RiptideCap = riptideCap;
             return n;
         }
 
@@ -189,6 +194,7 @@ namespace Heroes.Presentation
             glintWait = o.glintWait;
             shadeMul = o.shadeMul;
             pieceTeamCharge = o.pieceTeamCharge; springHeal = o.springHeal; barkTake = o.barkTake; barkMegaTake = o.barkMegaTake;
+            riptideCap = o.riptideCap;
         }
     }
 }

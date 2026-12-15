@@ -1276,7 +1276,7 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, 2);
-                Fx.ImpactFrame(Umber, at, Gold, null, 3, true); fx.FlashHero(target);
+                Fx.ImpactFrame(Umber, at, Gold, HeroTargets(target), 3, true, HeroFrameFill); fx.FlashHero(target);
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(1f);
                 Fx.Ring(FxLayer.Impact, at, Gold, 60, 480, 0.4f, 3f);
                 Fx.Ring(FxLayer.Impact, at, Rose, 40, 340, 0.35f, 2.5f, true, 0.04f);

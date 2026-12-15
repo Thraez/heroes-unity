@@ -70,7 +70,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the clump stretches along the line to the target card.")] public float knotLength = 60;
         [Tooltip("How much the gathered moths grow at full lean (0.4 is 40 percent bigger).")] public float knotMothGrow = 0.4f;
         [Tooltip("Glow brightness under each gathered moth at full lean, as the travelling moths' glow.")] [Range(0, 1)] public float knotMothGlow = 0.7f;
-        [Tooltip("Opacity of the ember colour layer on each gathered moth at full lean (see mothLight).")] [Range(0, 1)] public float knotMothLight = 0.55f;
+        [Tooltip("Opacity of the ember colour layer on each gathered moth at full lean (see mothLight).")] [Range(0, 1)] public float knotMothLight = 0.2f;
         [Tooltip("Size of the glow under the flat sheet the moths form before a sweep.")] public Vector2 sheetGlowSize = new Vector2(760, 190);
         [Tooltip("Canvas pixels the sheet sits below the hive core.")] public float sheetBelow = 150;
         [Tooltip("Sheet glow brightness at full spread.")] [Range(0, 1)] public float sheetGlowAlpha = 0.7f;
@@ -161,7 +161,7 @@ namespace Heroes.Presentation
 
         [Header("Wildfire: the -fx plate as a wall of moths across the row (travel)")]
         [Tooltip("Wall height on screen, canvas pixels. The painting is turned a quarter clockwise, so this is its width; the wall is 1.5 times as long.")] public float wallHeight = 700;
-        [Tooltip("Canvas y of the wall's middle. Low enough that its bottom (a hard edge of the painting) is below the screen.")] public float wallY = 1450;
+        [Tooltip("Canvas y of the wall's middle, on the hero row. Its top and bottom are feathered 120 px, so its lower edge stays off the top gem row (board top 1222).")] public float wallY = 1560;
         [Tooltip("Canvas pixels the wall's leading edge runs ahead of the hit front.")] public float wallLead = 40;
         [Tooltip("Wall opacity.")] [Range(0, 1)] public float wallAlpha = 0.9f;
         [Tooltip("Brightness of the additive copy behind the wall.")] [Range(0, 1)] public float wallGlowAlpha = 0.2f;
