@@ -39,6 +39,8 @@ namespace Heroes.Logic
             if (r > 0) o.Add(j - Gemc); if (r < g.GR - 1) o.Add(j + Gemc); if (c > 0) o.Add(j - 1); if (c < Gemc - 1) o.Add(j + 1);
             return o;
         }
+        // A power may change this gem's colour: not a hero piece, a special or a gem under a boss piece.
+        static bool Paintable(Game g, int j) => g.hpc[j] < 0 && g.sg[j] == 0 && g.piece[j] == null;
         // A match touches a piece when one of its gems is next to it, or is it.
         static bool Touches(Group gr, int j) { foreach (int i in gr.Cells) if (i == j || GemAdj(i, j)) return true; return false; }
 
@@ -185,6 +187,11 @@ namespace Heroes.Logic
             foreach (var (j, s, key) in fire)
             {
                 if (key == "anvil") { born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
+                else if (key == "flare")
+                {
+                    var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != g.team[s].C) { g.gems[b] = g.team[s].C; cells.Add(b); }
+                    Ev(g, PowerEvent(g, j, s, key).Add("cells", cells));
+                }
             }
             PayHeroTeams(g, teams);
         }

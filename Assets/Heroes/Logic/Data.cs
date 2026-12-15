@@ -119,6 +119,7 @@ namespace Heroes.Logic
         // Hero pieces (switch 'heropieces'): what a hero's gem on the board does, by hero name. Passive: works while the piece
         // sits there. Otherwise it fires when the piece is cleared. A hero without an entry has a piece with no power.
         public static readonly Dictionary<string, PiecePowerDef> PiecePowers = new Dictionary<string, PiecePowerDef> {
+            { "Pyra Flint", new PiecePowerDef("flare", "Flare", false, "When I am cleared, the gems touching me turn Ember.") },
             { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was.") },
             { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "Any match touching me heals the team a little.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero over my column takes half damage from the boss, but a mega lands in full.") },

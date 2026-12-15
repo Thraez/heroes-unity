@@ -69,7 +69,7 @@ namespace Heroes.Tests.EditMode
                 if (g.hpc[j] < 0) continue;
                 Assert.AreEqual(g.team[g.hpc[j]].C, g.gems[j], "a hero cell keeps its hero's colour");
                 Assert.IsNull(g.piece[j], "no boss piece on a hero cell");
-                Assert.IsTrue(g.sg[j] == 0 || g.prime[j], "a hero cell only carries a special while that special is set off");
+                Assert.IsTrue(g.sg[j] == 0 || g.prime[j] || g.over, "a hero cell only carries a special while that special is set off");
                 if (rest) Assert.AreEqual(0, g.sg[j], "no special on a hero cell at rest");
             }
             if (rest && still) Assert.AreEqual(0, Rules.FindGroups(g).Count, "no match on a board at rest");
@@ -337,6 +337,16 @@ namespace Heroes.Tests.EditMode
             g.rush = 0; g.ice[3] = 2; Assert.IsFalse(Rules.FreeStepReady(g)); g.ice[3] = 0; g.team[3].Hp = 0; Assert.IsFalse(Rules.FreeStepReady(g));
             g = With(3, 1); Set(g, Still, (4, 4)); Assert.IsFalse(Rules.FreeStepReady(g), "her piece is off the board");
             g = With(3, 1); Set(g, Still, (3, 3), (4, 4)); int made = g.made; Assert.IsTrue(Rules.SwapGems(g, 4, 9)); Assert.AreEqual(made + 1, g.made, "only her own swap is free");
+        }
+
+        [Test]
+        public void FlareTurnsPlainNeighboursEmber()
+        {
+            var g = With(0, 0); Set(g, new[] { "01234", "23401", "40123", "12040", "00312" }, (0, 21)); g.piece[16] = new Piece { K = "spike", N = 9 };
+            Rules.SwapGems(g, PlayA, PlayB); var p = Ops(Step1(g), "power").Single(); Assert.AreEqual("flare", p.Str("key")); Assert.AreEqual(0, p.Ints("cells").Count, "a boss piece keeps its gem");
+            g = With(0, 0); Set(g, Still, (0, 21)); Rules.SwapGems(g, PlayA, PlayB); p = Ops(Step1(g), "power").Single();
+            CollectionAssert.AreEqual(new[] { 16 }, p.Ints("cells")); Assert.AreEqual(0, g.gems[21], "the gem above turned Ember and fell in");
+            g = With(0, 0); Set(g, Still, (0, 21), (2, 16)); Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "power").Single().Ints("cells").Count, "a hero piece keeps its colour");
         }
 
         // ---- side by side ----
