@@ -165,6 +165,15 @@ namespace Heroes.Presentation
         public float cardArrow = 96;
         public Color cardArrowFill = H(0x0a0d18, 0.8f);
 
+        [Header("Results: the fight's echo (longest chain, embers)")]
+        [Tooltip("Seconds the longest chain takes to count up, after the score has landed.")] public float resChainTime = 0.4f;
+        [Tooltip("The record stamp: seconds it takes to land, the scale it lands from, its size in canvas px.")] public float resStampTime = 0.28f;
+        public float resStampFrom = 1.8f, resLaurelSize = 54;
+        [Tooltip("Embers in the boss's colour behind the stars of a win (UI pictures). 0 for none.")] public int resEmbers = 12;
+        [Tooltip("The last ember starts this many seconds in, and each one drifts for this long.")] public Vector2 resEmberTime = new Vector2(1.1f, 1.8f);
+        [Tooltip("Smallest and largest ember, canvas px.")] public Vector2 resEmberSize = new Vector2(16, 34);
+        [Tooltip("Width they spread over and height they rise, canvas px, from the foot of the stars.")] public Vector2 resEmberArea = new Vector2(760, 330);
+
         [Header("Results, pause and settings")]
         [Tooltip("Space between the parts of the results panel.")] public float resGap = 14;
         [Tooltip("Space above the first part and under the last one of the results panel.")] public float resPad = 38;

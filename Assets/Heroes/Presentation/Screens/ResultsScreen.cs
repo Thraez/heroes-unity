@@ -29,6 +29,7 @@ namespace Heroes.Presentation
         readonly Image[] starFull = new Image[3], rayA = new Image[3], rayB = new Image[3], glow = new Image[3];
         readonly RectTransform[] starHollow = new RectTransform[3];
         UiTicker ticker; float t; int starsWon; double scoreTarget;
+        Image[] embers; Color emberA, emberB; int chainTarget; bool chainRecord; RectTransform laurel;
 
         public ResultsScreen(HeroesApp app) : base(app) { }
 
@@ -66,6 +67,14 @@ namespace Heroes.Presentation
             UiParts.Section(Card, "This fight");
             var tiles = UiParts.RowBox(Card, "Tiles", 12);
             moves = UiParts.StatTile(tiles, "Moves", ""); hit = UiParts.StatTile(tiles, "Biggest hit", ""); chain = UiParts.StatTile(tiles, "Longest chain", "");
+            // the record stamp in the tile's lower right corner: a star in a laurel, or in a gold ring until the laurel is painted
+            float lz = k.resLaurelSize; laurel = UiKit.Rect(chain.rt, "Record"); laurel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            laurel.anchorMin = laurel.anchorMax = new Vector2(1, 0); laurel.pivot = new Vector2(0.5f, 0.5f); laurel.sizeDelta = new Vector2(lz, lz); laurel.anchoredPosition = new Vector2(-lz * 0.5f - 8, lz * 0.5f + 6);
+            var wreath = UiArt.Get("ui-record-laurel");
+            var ring = UiKit.Img(laurel, "Laurel", wreath != null ? Color.white : k.gold, wreath != null ? wreath : UiParts.Ring(lz * 0.5f, 3)); ring.preserveAspect = wreath != null; UiKit.Stretch(ring.rectTransform);
+            var dot = UiKit.Img(laurel, "Star", k.gold, UiKit.Star(false)); dot.type = Image.Type.Simple; var dr = dot.rectTransform;
+            dr.anchorMin = dr.anchorMax = dr.pivot = new Vector2(0.5f, 0.5f); dr.anchoredPosition = Vector2.zero; dr.sizeDelta = new Vector2(lz * 0.5f, lz * 0.5f);
+            laurel.gameObject.SetActive(false);
 
             var strip = UiKit.Img(Card, "Feats", k.featFill, UiKit.Rounded(16)); featStrip = strip.rectTransform;
             var h = UiKit.Horz(featStrip, 14, 0); h.childForceExpandHeight = false; h.padding = new RectOffset(20, 20, 12, 12); UiKit.Le(featStrip.gameObject, flexW: 1, flexH: 0);
@@ -94,6 +103,14 @@ namespace Heroes.Presentation
             stage = UiKit.Rect(Card, "Stage");
             bossArt = UiKit.Img(stage, "BossArt", Color.white); bossArt.preserveAspect = true; bossArt.type = Image.Type.Simple;
             var ar = bossArt.rectTransform; ar.anchorMin = new Vector2(0, 1); ar.anchorMax = Vector2.one; ar.pivot = new Vector2(0.5f, 1); ar.sizeDelta = new Vector2(0, k.resArtHeight); ar.anchoredPosition = Vector2.zero;
+            // embers in the boss's colour drift up behind the stars while they land: the last of the fight
+            embers = new Image[Mathf.Max(0, k.resEmbers)];
+            for (int i = 0; i < embers.Length; i++)
+            {
+                embers[i] = UiKit.Img(stage, "Ember" + i, Color.clear); embers[i].sprite = Heroes.VFX.FxTex.Get(FxShape.Glow); embers[i].type = Image.Type.Simple;
+                var er = embers[i].rectTransform; er.anchorMin = er.anchorMax = new Vector2(0.5f, 0); er.pivot = new Vector2(0.5f, 0.5f);
+                embers[i].gameObject.SetActive(false);
+            }
             starRow = UiKit.Rect(stage, "Stars"); starRow.anchorMin = Vector2.zero; starRow.anchorMax = new Vector2(1, 0); starRow.pivot = new Vector2(0.5f, 0); starRow.sizeDelta = new Vector2(0, u.starSize); starRow.anchoredPosition = Vector2.zero;
             var art = UiArt.Get("ui-star-result"); paintedStar = art != null;
             for (int i = 0; i < 3; i++)
@@ -179,7 +196,8 @@ namespace Heroes.Presentation
             FillDamage(g);
             moves.Set(MenuText.Count(g.made), u.NewMoves ? "new best" : null);
             hit.Set(MenuText.Count(g.bestHit), u.NewHit ? "new best" : null);
-            chain.Set(MenuText.Count(g.maxChain), u.NewChain ? "new best" : null);
+            chainTarget = g.maxChain; chainRecord = u.NewChain;
+            var bc = HeroesPalette.Boss(g.boss.D.Name); emberA = bc != null ? bc.accent : k.gold; emberB = bc != null ? bc.second : k.gold;
             FillFeats(g);
             best.text = FightText.BestLine(u.Best); launcher.gameObject.SetActive(!saved);
 
@@ -253,6 +271,7 @@ namespace Heroes.Presentation
             // one star sound as each won star appears (only the animated count-up gets here, so a held screen stays quiet)
             for (int i = 0; i < starsWon; i++) { float at = k.starFirst + i * k.starStep; if (before < at && t >= at) Heroes.Presentation.Audio.HeroesAudio.Star(i); }
             float end = Mathf.Max(k.countDelay + k.countTime + k.scorePunchTime, k.starFirst + 2 * k.starStep + Mathf.Max(k.starPopTime, k.starRayTime));
+            end = Mathf.Max(end, ChainFrom + K.resChainTime + K.resStampTime, K.resEmberTime.x + K.resEmberTime.y);
             if (t > end) { t = 1e6f; Apply(); ticker.enabled = false; }
         }
 
@@ -300,6 +319,41 @@ namespace Heroes.Presentation
             float pq = (t - k.countDelay - k.countTime) / Mathf.Max(0.01f, k.scorePunchTime);
             float punch = !reduced && pq > 0 && pq < 1 ? 1f + k.scorePunch * Mathf.Sin(Mathf.PI * pq) : 1f;
             score.rectTransform.localScale = new Vector3(punch, punch, 1);
+            ApplyChain(reduced); ApplyEmbers(reduced);
+        }
+
+        // The longest chain counts once the score has landed.
+        static float ChainFrom { get { var k = Tuning<UiKitTuning>.I; return k.countDelay + k.countTime; } }
+
+        /// <summary>The longest chain counts up fast, then a record gets its one stamp. Reduced motion: there from the start.</summary>
+        void ApplyChain(bool reduced)
+        {
+            var k = K; float at = t - ChainFrom, p = reduced ? 1 : Mathf.Clamp01(at / Mathf.Max(0.01f, k.resChainTime));
+            bool landed = p >= 1;
+            chain.Set(MenuText.Count(landed ? chainTarget : Mathf.FloorToInt(chainTarget * p)), landed && chainRecord ? "new best" : null);
+            bool stamp = landed && chainRecord;
+            if (laurel.gameObject.activeSelf != stamp) laurel.gameObject.SetActive(stamp);
+            if (!stamp) return;
+            float q = reduced ? 1 : Mathf.Clamp01((at - k.resChainTime) / Mathf.Max(0.01f, k.resStampTime)), s = Mathf.Lerp(k.resStampFrom, 1f, Ease.OutBack(q));
+            laurel.localScale = new Vector3(s, s, 1);
+        }
+
+        /// <summary>The embers at time t: each on its own path and clock, worked out from its number, so a held or sought screen
+        /// is always the same picture. Gone when the screen settles, and not there at all with Reduced motion.</summary>
+        void ApplyEmbers(bool reduced)
+        {
+            var k = K; float life = Mathf.Max(0.01f, k.resEmberTime.y);
+            for (int i = 0; i < embers.Length; i++)
+            {
+                float u = Mathf.Repeat(i * 0.618f + 0.13f, 1f), v = Mathf.Repeat(i * 0.414f + 0.37f, 1f);
+                float p = (t - v * k.resEmberTime.x) / life; bool on = !reduced && p > 0 && p < 1;
+                if (embers[i].gameObject.activeSelf != on) embers[i].gameObject.SetActive(on);
+                if (!on) continue;
+                var er = embers[i].rectTransform; float size = Mathf.Lerp(k.resEmberSize.x, k.resEmberSize.y, v) * (1 - 0.5f * p);
+                er.sizeDelta = new Vector2(size, size);
+                er.anchoredPosition = new Vector2((u - 0.5f) * k.resEmberArea.x + 26f * Mathf.Sin(t * 2.2f + i * 1.7f), k.resEmberArea.y * Ease.OutQuad(p));
+                var c = Color.Lerp(emberA, emberB, (i & 1) * 0.6f); c.a = 0.9f * Ease.Bump(p, 0.2f); embers[i].color = c;
+            }
         }
 
         /// <summary>For capture tests: jump the stars and count-up to a time since the screen opened.</summary>
