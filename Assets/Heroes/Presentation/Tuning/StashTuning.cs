@@ -99,7 +99,13 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels from the cell centre; the gems are 176 wide on a 200 pitch, so 104 sits in the gutter.")] public float circleRadius = 104;
         [Tooltip("Degrees where the stroke starts (0 = right, 90 = up).")] public float circleStart = 120;
         [Tooltip("Degrees the stroke runs clockwise; over 360 the ends overlap like a hand drawn loop.")] public float circleSweep = 385;
-        [Tooltip("Canvas pixels of the violet stroke at its widest.")] public float circleWidth = 20;
+        [Tooltip("Canvas pixels of the violet stroke at its widest.")] public float circleWidth = 26;
+        [Tooltip("Ink of the stroke: darker than the quill, so it reads as ink and not as a light.")] public Color circleInk = new Color(0.44f, 0.22f, 0.78f);
+        [Tooltip("How torn the edges of the stroke are; 0 is a smooth ring.")] [Range(0, 1)] public float circleRough = 0.7f;
+        [Tooltip("How much the stroke breaks up toward its end, as a brush running dry.")] [Range(0, 1)] public float circleDry = 0.95f;
+        [Tooltip("Painted ink blots along the stroke: count, size in canvas pixels, alpha.")] public int circleBlots = 4;
+        public float circleBlotSize = 70;
+        [Range(0, 1)] public float circleBlotAlpha = 0.85f;
         [Tooltip("Extra canvas pixels of dark ink under the stroke.")] public float circleUnderExtra = 10;
         [Range(0, 1)] public float circleUnderAlpha = 0.8f;
 

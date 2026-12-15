@@ -91,7 +91,7 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// After the hit the quill dives from <paramref name="from"/> (its wait point over the board) to the chosen
-        /// <paramref name="cell"/> and draws a brush circle round the gem in violet ink over a dark ink underlay, sitting in
+        /// <paramref name="cell"/> and draws a rough brush circle round the gem in violet ink, with painted blots where it pools, over a dark ink underlay, sitting in
         /// the gutter between gems. The circle flares when it closes and then fades as the dashed ring takes its place,
         /// while the quill flies to the pocket at <paramref name="pocket"/>, dips its nib in and fades there. With no cell
         /// the quill just springs up and fades where it waits.
@@ -103,12 +103,22 @@ namespace Heroes.Presentation.Abilities
             float life = cell.HasValue ? close + toPocket + dip + 0.05f : 0.3f;
             var g = S.Group(FxLayer.Impact, Vector2.zero, life);
             Anchor(g.rt);
-            const int samples = 64;
-            Ribbon under = null, ring = null;
+            const int samples = 180;   // close enough together that the brush's rough edge shows
+            Ribbon under = null; var hairs = new Ribbon[3]; var blots = new List<(Image im, float at)>();
             if (cell.HasValue)
             {
                 under = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 3); under.color = Fx.Hdr(u.inkBody, u.circleUnderAlpha);
-                ring = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 2.5f); ring.color = Fx.Hdr(u.violet, 1);
+                // the brush: three bands of hair side by side, each running dry in its own places
+                for (int i = 0; i < hairs.Length; i++) hairs[i] = NewRibbon(g.rt, FxMat.Alpha(1f), samples, 2f);
+                // painted ink that pools where the brush is set down, turns and lifts
+                for (int i = 0; i < u.circleBlots; i++)
+                {
+                    var puff = FxArt.Pick("dusk-smoke", i % 4); if (puff == null) break;
+                    float share = u.circleBlots < 2 ? 0 : i / (u.circleBlots - 1f);
+                    var spot = OnRing(cell.Value, u.circleStart - u.circleSweep * share, u.circleRadius);
+                    var im = Part(g.rt, puff, spot, Vector2.one * u.circleBlotSize * (i == 0 ? 1.3f : 0.7f + 0.25f * (i % 3)), new Color(1, 1, 1, 0), FxMat.Alpha());
+                    im.rectTransform.localRotation = Quaternion.Euler(0, 0, 137 * i); blots.Add((im, share));
+                }
             }
             var glow = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.quillGlowSize, Fx.Hdr(u.violet, 0), FxMat.Add(1f));
             // the painted sliver that flew off the gem; the drawn feather is only for a build without the painting
@@ -117,7 +127,7 @@ namespace Heroes.Presentation.Abilities
             var line = Part(g.rt, Spine, from, u.quillSize, Fx.Hdr(u.lilac, 1), FxMat.Alpha(1f));
             float a0 = u.circleStart, sweep = u.circleSweep, R = u.circleRadius;
             Vector2 lean = Dir(-90 - u.quillLean);   // nib direction while drawing: down, leaning so the feather sits up and right
-            Vector2 OnRing(Vector2 c, float deg, float rr) => c + Dir(deg) * rr * (1 + 0.035f * Mathf.Sin(deg * Mathf.Deg2Rad * 3 + 0.7f));
+            static Vector2 OnRing(Vector2 c, float deg, float rr) => c + Dir(deg) * rr * (1 + 0.035f * Mathf.Sin(deg * Mathf.Deg2Rad * 3 + 0.7f));
             g.tick = (it, p) =>
             {
                 float t = it.age;
@@ -159,10 +169,15 @@ namespace Heroes.Presentation.Abilities
                     float drawn = Mathf.Clamp01((t - dive) / Mathf.Max(0.01f, draw));
                     float flare = Ease.Bump(Mathf.Clamp01((t - dive - draw) / Mathf.Max(0.01f, u.flareTime + 0.1f)), 0.35f);
                     float fade = 1 - Ease.InQuad(Mathf.Clamp01((t - close) / Mathf.Max(0.01f, u.circleFade)));
-                    FillCircle(under, c, R, a0, sweep * Ease.InOutSine(drawn), sweep, (u.circleWidth + u.circleUnderExtra) * (1 + 0.3f * flare), OnRing);
-                    FillCircle(ring, c, R, a0, sweep * Ease.InOutSine(drawn), sweep, u.circleWidth * (1 + 0.3f * flare), OnRing);
+                    FillCircle(under, c, R, a0, sweep * Ease.InOutSine(drawn), sweep, (u.circleWidth + u.circleUnderExtra) * (1 + 0.15f * flare), OnRing, u.circleRough, u.circleDry * 0.25f, 3, 0);
+                    for (int i = 0; i < hairs.Length; i++)
+                    {
+                        float wide = u.circleWidth * (1 + 0.15f * flare);
+                        FillCircle(hairs[i], c, R, a0, sweep * Ease.InOutSine(drawn), sweep, wide * 0.5f, OnRing, u.circleRough, u.circleDry, 11 + 20 * i, (i - 1) * wide * 0.33f);
+                        hairs[i].color = Fx.Hdr(Color.Lerp(u.circleInk, u.violet, flare * 0.7f), fade);
+                    }
+                    foreach (var (im, share) in blots) im.color = new Color(1, 1, 1, u.circleBlotAlpha * fade * Mathf.Clamp01((Ease.InOutSine(drawn) - share) * 12 + (share <= 0 && drawn > 0 ? 1 : 0)));
                     under.color = Fx.Hdr(u.inkBody, u.circleUnderAlpha * fade);
-                    ring.color = Fx.Hdr(Color.Lerp(u.violet, u.lilac, flare * 0.6f), fade);
                 }
                 PlaceQuill(body, line, tip, dir, u.quillSize);
                 body.color = Fx.Hdr(u.violet, qa); line.color = Fx.Hdr(u.lilac, qa);
@@ -179,8 +194,9 @@ namespace Heroes.Presentation.Abilities
             };
         }
 
-        /// <summary>A brush stroke round <paramref name="c"/>, clockwise from <paramref name="a0"/> for <paramref name="done"/> of <paramref name="total"/> degrees, thick in the middle and thin at both ends.</summary>
-        static void FillCircle(Ribbon r, Vector2 c, float rr, float a0, float done, float total, float w, System.Func<Vector2, float, float, Vector2> onRing)
+        /// <summary>A brush stroke round <paramref name="c"/>, clockwise from <paramref name="a0"/> for <paramref name="done"/> of <paramref name="total"/> degrees, thick in the middle and thin at
+        /// both ends. <paramref name="rough"/> tears its edges and <paramref name="dry"/> breaks it up where the brush runs out of ink; the noise is fixed by <paramref name="salt"/>, so the stroke holds still. <paramref name="aside"/> moves it off the middle of the brush, outward.</summary>
+        static void FillCircle(Ribbon r, Vector2 c, float rr, float a0, float done, float total, float w, System.Func<Vector2, float, float, Vector2> onRing, float rough, float dry, float salt, float aside)
         {
             int n = r.pos.Length;
             if (done < 1) { r.count = 0; r.SetVerticesDirty(); return; }
@@ -189,10 +205,13 @@ namespace Heroes.Presentation.Abilities
                 float f = (float)i / (n - 1);
                 float deg = a0 - done * f;
                 float s = done * f / Mathf.Max(1, total);   // share of the whole stroke
-                r.pos[i] = onRing(c, deg, rr);
                 // Sin(PI) comes out a hair below zero; clamp before the root, or the width is NaN and the mesh bounds break
-                r.wid[i] = w * Mathf.Lerp(0.3f, 1, Mathf.Sqrt(Mathf.Max(0, Mathf.Sin(Mathf.PI * Mathf.Clamp01(s)))));
-                r.alpha[i] = 1;
+                float body = Mathf.Lerp(0.3f, 1, Mathf.Sqrt(Mathf.Max(0, Mathf.Sin(Mathf.PI * Mathf.Clamp01(s)))));
+                // two sizes of noise by place on the stroke: slow swells of the brush and the torn fibres of its edge
+                float at = s * 60, slow = Mathf.PerlinNoise(at * 0.35f, salt) - 0.5f, fine = Mathf.PerlinNoise(at * 1.1f, salt + 5) - 0.5f;
+                r.pos[i] = onRing(c, deg, rr + aside * body + w * rough * (0.35f * slow + 0.5f * fine));
+                r.wid[i] = w * body * Mathf.Max(0.25f, 1 + rough * (0.9f * slow + 1.3f * (Mathf.PerlinNoise(at * 1.3f, salt + 9) - 0.5f)));
+                r.alpha[i] = 1 - dry * Mathf.Clamp01((s - 0.3f) * 2.5f) * Mathf.Clamp01((Mathf.PerlinNoise(at * 0.9f, salt + 20) - 0.4f) * 7);
             }
             r.count = n; r.SetVerticesDirty();
         }
