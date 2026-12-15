@@ -38,13 +38,11 @@ MonoBehaviour:
   swingBow: 0.45
   swingArtSize: 1.15
   swingArtBright: 1.5
-  swingGone: {x: 0.66, y: 0.76}
+  swingGone: {x: 0.61, y: 0.66}
   swingWidth: 120
   swingSparks: 100
   swingSparksAtStart: 6
   boltBow: 60
-  launchGlowSize: 300
-  launchGlowIntensity: 2
   trailCoals: 60
   trailCoalSize: {x: 24, y: 46}
   trailCoalJitter: 34

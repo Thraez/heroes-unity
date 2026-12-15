@@ -115,6 +115,7 @@ MonoBehaviour:
   chainShake: {x: 1, y: 2}
   chainStopFrom: 4
   sweepStagger: 0.045
+  sweepStep: 0.08
   holdAfter: {x: 0.25, y: 0.05}
   guardLag: 0.05
   beatFollow: 0.15

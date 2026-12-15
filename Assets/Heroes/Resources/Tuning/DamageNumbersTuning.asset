@@ -28,7 +28,7 @@ MonoBehaviour:
     rise: 150
     popFrom: 1.8
   bigChip:
-    offset: {x: 0, y: -90}
+    offset: {x: 0, y: -122}
     size: 56
     life: 1.1
     rise: 60
@@ -144,15 +144,16 @@ MonoBehaviour:
     rise: 160
     popFrom: 1.4
   healColour: {r: 0.45, g: 1, b: 0.5, a: 1}
-  chainAt: {x: 1030, y: 1050}
-  chainEdge: 5
+  chainAt: {x: 1030, y: 1083}
+  chainEdge: 3
   chainSizes:
+  - 40
+  - 40
+  - 42
   - 44
   - 46
-  - 52
-  - 60
-  - 70
-  - 80
+  - 48
+  chainPlateTall: 0.95
   chainColours:
   - {r: 0.9, g: 0.92, b: 0.96, a: 1}
   - {r: 0.9, g: 0.92, b: 0.96, a: 1}
@@ -161,13 +162,13 @@ MonoBehaviour:
   - {r: 1, g: 0.6, b: 0.24, a: 1}
   - {r: 1, g: 0.42, b: 0.29, a: 1}
   chainLife: 0.8
-  chainRise: 40
+  chainRise: 0
   chainPopFrom: 1.7
   chainPunch: {x: 0.55, y: 1.3, z: 0.06, w: 0.06}
   chainPunchSettle: {x: 14, y: 5}
   chainStepPeak: 1.12
   chainStampFrom: 3
-  chainStampSize: 1.2
+  chainStampSize: 1.06
   chainStampLife: 1.1
   chainArtSize: {x: 420, y: 280}
   chainArtAlpha: 0.7
@@ -176,6 +177,7 @@ MonoBehaviour:
   platePad: {x: 0.7, y: 1.2}
   plateFlare: {x: 1.6, y: 2.1}
   chainBurstFrom: 5
+  chainBurstOn: 0
   chainBurstOffset: {x: -190, y: 0}
   chainBurstColour: {r: 1, g: 0.5, b: 0.15, a: 0.9}
   chainHotWhite: 0
@@ -196,4 +198,5 @@ MonoBehaviour:
   chainSparkSpeed: {x: 250, y: 400}
   chainSparkSize: {x: 10, y: 18}
   stampRise: 20
+  stampEdge: 0.06
   stampPopFrom: 1.4

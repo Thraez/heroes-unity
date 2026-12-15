@@ -89,6 +89,8 @@ MonoBehaviour:
   intentMegaTag: {r: 1, g: 0.8156863, b: 0.5411765, a: 1}
   dazedFill: {r: 0.18039216, g: 0.13725491, b: 0.023529412, a: 0.92}
   pipSize: 16
+  pipTagGap: 18
+  intentMaxHeight: 212
   pipSlide: {x: 60, y: 0.3, z: 0.12}
   pipOn: {r: 1, g: 0.41568628, b: 0.3529412, a: 1}
   pipOff: {r: 1, g: 0.5019608, b: 0.4392157, a: 0.35}

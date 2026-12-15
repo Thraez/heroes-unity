@@ -124,7 +124,7 @@ MonoBehaviour:
   dropFall: 80
   orbitFade: 0.4
   previewLife: 1.4
-  movesChipOffset: {x: 190, y: 120}
+  movesChipOffset: {x: 310, y: 0}
   movesChipSize: 60
   movesChipPop: 1.5
   chipOffset: {x: 300, y: 70}

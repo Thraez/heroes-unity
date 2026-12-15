@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BossStageTuning
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BossStageTuning
   tailStrike: 0.36
-  tailSweep: 0.42
+  tailSweep: 0.6
   tailFrost: 0.5
   tailSlash: 0.54
   tailSilence: 0.43
@@ -120,7 +120,9 @@ MonoBehaviour:
   lockRimColour: {r: 1, g: 0.25, b: 0.22, a: 1}
   lockRimAlpha: {x: 0.5, y: 0.9}
   lockRimHz: 2
-  lockRimScale: 1.07
+  rowPush: {x: 34, y: 8}
+  rowPushTime: 0.3
+  lockRimScale: 1.03
   lockStripGlow: {x: 260, y: 220}
   lockStripAlpha: 0.55
   jumpLife: 0.5

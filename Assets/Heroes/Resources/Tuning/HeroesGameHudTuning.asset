@@ -128,8 +128,15 @@ MonoBehaviour:
   overSize: 176
   overCentre: {x: 96, y: 96}
   spikeColour: {r: 1, g: 0.23137255, b: 0.23137255, a: 1}
-  spikeBadgePos: {x: 130, y: 130}
-  spikeBadgeSize: 74
+  spikeBadgePos: {x: 134, y: 136}
+  spikeBadgeSize: 76
+  spikeBadgeRim: {r: 0.07, g: 0.04, b: 0.04, a: 0.95}
+  spikeBark: {r: 1, g: 0.66, b: 0.58, a: 1}
+  spikeThornL: {x: 0.14, y: 0.42}
+  spikeThornR: {x: 0.88, y: 0.3}
+  spikeThornSize: {x: 0.46, y: 0.92}
+  spikeLump: {x: 0.5, y: 0.2}
+  spikeLumpSize: 0.5
   spikeBadgeColour: {r: 0.6901961, g: 0.09411765, b: 0.09411765, a: 1}
   spikeBadgeUrgent: {r: 1, g: 0.1254902, b: 0.1254902, a: 1}
   spikeFont: 52

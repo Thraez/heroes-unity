@@ -123,6 +123,8 @@ MonoBehaviour:
   pourCount: 8
   bandY: 1420
   bandSpread: 150
+  sweepArc: {x: 700, y: 470}
+  sweepArcAlpha: 0.75
   bandCount: 34
   bandMothMin: 64
   bandMothMax: 100
@@ -138,7 +140,7 @@ MonoBehaviour:
   sweepEmberTime: 0.35
   wildBeat: 0.3
   wildMarkAlpha: 0.8
-  wildMarkScale: 1.07
+  wildMarkScale: 1.03
   wildMarkRing: {x: 240, y: 70}
   vortexHeight: 820
   vortexScaleFrom: 2.2

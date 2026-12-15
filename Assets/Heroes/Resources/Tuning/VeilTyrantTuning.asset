@@ -116,6 +116,7 @@ MonoBehaviour:
   barLostWait: 0.3
   silenceToken: 92
   barOffset: {x: 0, y: -274}
+  grabOffset: {x: 0, y: -40}
   tokenLift: 330
   tokenSide: -60
   tokenPop: 0.08
@@ -167,6 +168,15 @@ MonoBehaviour:
   sealFrom: 1.9
   sealClose: 0.14
   sealAt: {x: 0, y: 20}
-  ribbonWidth: 100
+  ribbonWidth: 62
   ribbonDip: -40
   ribbonHold: 0.5
+  ribbonTint: {r: 0.62, g: 0.38, b: 0.48, a: 0.9}
+  ribbonShare: 0.4
+  ribbonTop: 0.25
+  ribbonBow: 36
+  sweepBeam: {x: 540, y: 220}
+  sweepBeamAlpha: 0.7
+  sweepRibbons: 3
+  sweepRibbon: {x: 110, y: 500}
+  sweepRibbonGap: 80

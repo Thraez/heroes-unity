@@ -86,7 +86,13 @@ MonoBehaviour:
   circleRadius: 104
   circleStart: 120
   circleSweep: 385
-  circleWidth: 20
+  circleWidth: 26
+  circleInk: {r: 0.44, g: 0.22, b: 0.78, a: 1}
+  circleRough: 0.7
+  circleDry: 0.95
+  circleBlots: 4
+  circleBlotSize: 70
+  circleBlotAlpha: 0.85
   circleUnderExtra: 10
   circleUnderAlpha: 0.8
   cellCover: {r: 0.105, g: 0.11, b: 0.16, a: 1}

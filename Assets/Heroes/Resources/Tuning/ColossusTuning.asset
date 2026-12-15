@@ -62,10 +62,8 @@ MonoBehaviour:
   releaseGlow: 420
   rootWidthStrike: 58
   rootWidthMega: 92
-  rootWidthSweep: 40
   rootWristStrike: 34
   rootWristMega: 56
-  rootTaper: 0.6
   rootOutline: 12
   rootCore: 6
   rootSeam: {r: 0.227, g: 0.102, b: 0.29, a: 0.8}
@@ -84,7 +82,6 @@ MonoBehaviour:
   rootBark: {r: 0.42, g: 0.32, b: 0.22, a: 1}
   rootDark: {r: 0.09, g: 0.06, b: 0.05, a: 1}
   rootArc: 80
-  rootBow: 140
   rootWobble: 9
   reachTime: 0.12
   retractHold: 0.1
@@ -97,7 +94,9 @@ MonoBehaviour:
   fistMega: 335
   fistMossTop: 0.25
   fistMossRagged: 0.12
-  clubSweep: 220
+  clubSweep: 410
+  sweepArmLength: 320
+  sweepArmWide: 0.6
   clubY: 1420
   trailCopies: 4
   trailGap: 0.05
@@ -127,8 +126,6 @@ MonoBehaviour:
   fistWristWide: 0.4
   cuffColour: {r: 0.17, g: 0.125, b: 0.1, a: 1}
   cuffShade: 0.7
-  wristHook: 150
-  wristHookTime: 0.08
   flashTint: {r: 0.69, g: 0.376, b: 1, a: 1}
   flashCap: 0.5
   flashIntensity: 1
@@ -153,3 +150,4 @@ MonoBehaviour:
   dustAlpha: 0.75
   trailWidth: 900
   trailBright: 1.2
+  trailFront: 0.4

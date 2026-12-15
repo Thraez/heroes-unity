@@ -47,10 +47,6 @@ MonoBehaviour:
   dustRadius: 30
   dustGravity: 300
   dustIntensity: 1
-  throwGlowSize: 260
-  throwGlowLife: 0.16
-  throwGlowIntensity: 1
-  throwGlowAlpha: 0.6
   arc: 140
   spin: 720
   trailColour: {r: 0.69, g: 0.486, b: 1, a: 1}

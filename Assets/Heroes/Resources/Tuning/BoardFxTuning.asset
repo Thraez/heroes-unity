@@ -91,6 +91,7 @@ MonoBehaviour:
   prismRingExtra: 60
   blastSlamShake: 1
   prismSlamShake: 2
+  slamBurst: {x: 380, y: 0.32, z: 1.2}
   bornColour: {r: 1, g: 0.6, b: 0.3, a: 1}
   bornGlint: {r: 0.8, g: 0.9, b: 1, a: 1}
   bornRingFrom: 40
@@ -169,6 +170,7 @@ MonoBehaviour:
   thawSizeMax: 26
   artShardScale: 2.2
   pieceImpact: {x: 300, y: 0.28, z: 1.2}
+  boomFrameFill: 0.3
   frostColour: {r: 0.75, g: 0.92, b: 1, a: 1}
   frostTravel: 0.22
   frostBoltWidth: 70
@@ -298,6 +300,8 @@ MonoBehaviour:
   boomCoreBright: 4
   boomFlare: 0.1
   boomRun: 0.12
+  boomThorn: 230
+  flightThorn: 170
   boomZig: 22
   boomStreakWidth: 18
   boomStreakLife: 0.2

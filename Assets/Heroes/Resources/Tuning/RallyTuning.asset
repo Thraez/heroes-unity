@@ -39,16 +39,17 @@ MonoBehaviour:
   plateScale: 1.9
   plateAlpha: 0.5
   plateFeather: 0.45
-  dropsPerCard: 3
+  dropsPerCard: 8
+  streamWidth: 190
+  arcRise: {x: 60, y: 50}
   pourStart: 0.62
-  dropGap: 0.05
+  dropGap: 0.01
   cardLag: 0.015
-  dropTravel: 0.2
-  dropSize: {x: 18, y: 30}
+  dropTravel: 0.19
+  dropSize: {x: 14, y: 30}
   dropRimWidth: 2
   apexAbove: 250
   landOffset: {x: 0, y: 0}
-  landJitter: 56
   dropAlpha: 0.95
   dropShineAlpha: 0.85
   mistRate: 50

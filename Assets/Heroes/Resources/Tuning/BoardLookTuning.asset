@@ -147,13 +147,14 @@ MonoBehaviour:
   flareGrow: 0.5
   flareBump: 0.12
   fire: {r: 1, g: 0.62, b: 0.3, a: 1}
-  stampLift: 70
-  stampSize: 48
+  stampLift: 170
+  stampSize: 64
   stampBigSize: 64
   stampLife: 0.9
   stampDark: 0.75
   stampOutline: 0.67
   frameDark: {r: 0.16, g: 0.06, b: 0.03, a: 1}
+  frameFill: 0.3
   prismRayDivisor: 5600
   beamLife: 0.2
   beamOvershoot: 60
@@ -187,10 +188,17 @@ MonoBehaviour:
   b1LabelEdgePx: 4
   b1Shake: 2
   b1Stop: 1
+  groupImpactBright: 1.2
+  bitScale: 1.6
+  flarePaintBright: 1.4
+  flarePaintMax: 820
+  beamPaintBright: 1.7
+  rayPaintWidth: 56
+  b3Burst: {x: 640, y: 0.42, z: 0.75}
   b3White: 0.2
   b3GlowSize: 720
   b3GlowLife: 0.28
-  b3GlowBright: 4
+  b3GlowBright: 1.8
   b3GlowDelay: 0.1
   b3Flare: {r: 1, g: 0.9, b: 0.7, a: 1}
   b3FlareSize: 1100
@@ -484,9 +492,13 @@ MonoBehaviour:
   frostArc: 110
   frostBoltWidth: 44
   frostBoltBright: 2.4
-  frostLanceLen: 250
+  frostLanceLen: 200
   frostLanceTrail: 22
   frostLanceTrailBright: 1.1
+  frostPuffs: 4
+  frostPuffSize: 84
+  frostPuffLife: 0.32
+  stripBand: {x: 1098, y: 1262, z: 60}
   crystalSize: {x: 64, y: 104}
   crystalBright: 1.25
   crystalFrom: 0.7

@@ -192,7 +192,8 @@ MonoBehaviour:
   contactBright: 1.7
   frameFill: 0.3
   contactLife: 0.45
-  cutLife: 0.32
+  cutLife: 0.36
+  cutSolid: 0.6
   bossPush: 12
   hitDrops:
     art: tide-drop

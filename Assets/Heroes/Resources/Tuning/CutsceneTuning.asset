@@ -56,6 +56,7 @@ MonoBehaviour:
   fxX: 120
   fxY: -150
   fxMat: 1.4
+  fxFadeSides: 0.26
   edgeThick: 10
   edgeMat: 3
   slideDist: 1800
