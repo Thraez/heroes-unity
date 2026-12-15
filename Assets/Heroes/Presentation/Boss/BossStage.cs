@@ -1088,7 +1088,9 @@ namespace Heroes.Presentation
             crackDark.Begin(); crackWhite.Begin();
             // a hit that grew the cracks thickens them for a moment (heroes.html crackT)
             bool hot = HeroesFx.Now - crackFlashAt < Tuning<BossStageTuning>.I.crackFlash;
-            float wDark = hot ? 13 : 8, wWhite = hot ? 5 : 3;
+            float wDark = hot ? 13 : 8, wWhite = hot ? 4 : 2;
+            // the light edge in the boss accent half way to white, not pure white: white read as code "ZZ" marks over the ring
+            var edge = Color.Lerp(View != null ? View.pal.accent : Color.white, Color.white, 0.5f); edge.a = 0.8f;
             if (crack > 0.02f)
             {
                 for (int i = 0; i < CrackAng.Length; i++)
@@ -1099,10 +1101,10 @@ namespace Heroes.Presentation
                     var prev = start;
                     for (int k = 1; k <= 5; k++)
                     {
-                        float u = k / 5f, j = ((k * 7 + i * 3) % 5 - 2) * 5f;
+                        float u = k / 5f, j = ((k * 7 + i * 3) % 5 - 2) * 2.5f;
                         var q = start + new Vector2(nx * len * u + tx * j, ny * len * u + ty * j);
                         crackDark.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), wDark, new Color(0.1f, 0.07f, 0.13f, 1f));
-                        crackWhite.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), wWhite, Color.white);
+                        crackWhite.Add(new Vector2(prev.x, -prev.y), new Vector2(q.x, -q.y), wWhite, edge);
                         prev = q;
                     }
                 }

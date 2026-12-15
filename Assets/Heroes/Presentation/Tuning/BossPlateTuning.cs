@@ -72,8 +72,8 @@ namespace Heroes.Presentation
 
         [Header("Status row (marked, burning, gem ban, forge)")]
         public Vector2 statusPos = new Vector2(36, 2140);
-        public Vector2 statusSize = new Vector2(1008, 32);
-        public float statusFont = 24;
+        public Vector2 statusSize = new Vector2(1008, 40);
+        public float statusFont = 30;   // at 24 the gem ban line was too faint on the dark sky
 
         [Header("Trait box (left) and intent box (right)")]
         public Vector2 traitPos = new Vector2(36, 1994);

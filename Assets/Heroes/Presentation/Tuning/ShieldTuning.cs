@@ -94,6 +94,8 @@ namespace Heroes.Presentation
         [Tooltip("Turn of the plate in degrees, rounded to a quarter turn; 90 lays the tall plate along the row.")] public float wardTurn = 90;
         [Tooltip("Canvas y where the plate's top has faded to nothing (the bottom gem row ends near 600).")] public float wardTopY = 1760;
         [Tooltip("Canvas px over which the plate's top fades out below wardTopY.")] public float wardFeather = 120;
+        [Tooltip("Canvas y of the ledge: the plate is gone below it, so the swirl stays off the hero strips.")] public float wardBottomY = 1402;
+        [Tooltip("Canvas px over which the plate's bottom fades in above wardBottomY.")] public float wardBottomFeather = 24;
         [Tooltip("The plate starts closing in (timeline seconds).")] public float wardIn = 0.78f;
         [Tooltip("Scale the plate closes in from.")] public float wardFrom = 1.5f;
         [Tooltip("Alpha of the plate while it closes in, before the slam.")] [Range(0, 1)] public float wardGhost = 0.55f;

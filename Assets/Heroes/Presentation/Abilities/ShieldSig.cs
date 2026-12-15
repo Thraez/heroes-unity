@@ -372,7 +372,7 @@ namespace Heroes.Presentation.Abilities
             var ovalGlow = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, k.wardRing * 1.15f, Fx.Hdr(k.moss, 0), FxMat.Add(1.2f));
             ovalGlow.transform.SetAsFirstSibling();
             ShieldMesh art = null, hot = null, whole = null;
-            float cutFull = 1e5f, cutZero = 1e5f, sc = 1;
+            float cutFull = 1e5f, cutZero = 1e5f, botFull = -1e5f, botZero = -1e5f, sc = 1;
             // the card row rectangle on screen: inside it the plate drops to wardCardAlpha so its bands never hide a card
             var team = s.G != null ? s.G.team : null;
             int last = team != null ? Mathf.Max(0, team.Length - 1) : 4;
@@ -433,16 +433,18 @@ namespace Heroes.Presentation.Abilities
                         }
                 }
                 // the cut plate: full below cutFull, fading to nothing at cutZero (fixed on screen at wardTopY)
+                // and the bottom stops at the ledge (wardBottomY), so the swirl never covers the hero strips
+                float Bottom(float y) => Mathf.Clamp01((y - botZero) / Mathf.Max(0.01f, botFull - botZero));
                 void Cut(VertexHelper vh)
                 {
                     float span = Mathf.Max(0.01f, cutZero - cutFull);
-                    Grid(vh, -hh, Mathf.Min(cutZero, hh), new[] { cutFull }, y => Mathf.Clamp01((cutZero - y) / span));
+                    Grid(vh, Mathf.Max(-hh, botZero), Mathf.Min(cutZero, hh), new[] { cutFull, botFull }, y => Mathf.Clamp01((cutZero - y) / span) * Bottom(y));
                 }
                 // the whole plate, arch included, its top wardPulseFeather canvas px feathered out
                 void Whole(VertexHelper vh)
                 {
                     float fe = Mathf.Max(1, k.wardPulseFeather) / sc;
-                    Grid(vh, -hh, hh, new[] { hh - fe }, y => Mathf.Clamp01((hh - y) / fe));
+                    Grid(vh, Mathf.Max(-hh, botZero), hh, new[] { hh - fe, botFull }, y => Mathf.Clamp01((hh - y) / fe) * Bottom(y));
                 }
                 art = ShieldMesh.Make(g.rt, FxMat.Alpha(1.1f), plate.texture); art.build = Cut;
                 whole = ShieldMesh.Make(g.rt, FxMat.Alpha(1.1f), plate.texture); whole.build = Whole;
@@ -484,6 +486,8 @@ namespace Heroes.Presentation.Abilities
                         sc = Mathf.Max(0.01f, scale);
                         cutZero = (k.wardTopY - row.y) / sc - k.wardOffset.y;
                         cutFull = (k.wardTopY - k.wardFeather - row.y) / sc - k.wardOffset.y;
+                        botZero = (k.wardBottomY - row.y) / sc - k.wardOffset.y;
+                        botFull = (k.wardBottomY + k.wardBottomFeather - row.y) / sc - k.wardOffset.y;
                         art.SetVerticesDirty(); hot.SetVerticesDirty(); whole.SetVerticesDirty();
                     }
                     // the cut plate gives way to the whole one while it pulses, so the two never stack

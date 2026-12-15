@@ -150,13 +150,13 @@ namespace Heroes.Presentation
         public float lineLift = 11;
 
         [Header("Banned gem")]
-        [Tooltip("Gem position relative to the ribbon centre.")] public Vector2 gemOffset = new Vector2(0, -6);
-        public float gemGlowSize = 220;
+        [Tooltip("Gem position relative to the ribbon centre.")] public Vector2 gemOffset = new Vector2(0, -20);   // on the board's gold frame line, off the hero labels
+        public float gemGlowSize = 130;   // glow and strike scaled with the gem (110 to 64)
         public float gemGlowAlpha = 0.8f;
-        public float gemSize = 110;
+        public float gemSize = 64;
         [Tooltip("How much the gem darkens when struck.")] public float gemDim = 0.35f;
-        public float strikeLength = 170;
-        public float strikeHeight = 12;
+        public float strikeLength = 100;
+        public float strikeHeight = 8;
         [Tooltip("Degrees of the strike line.")] public float strikeAngle = -40;
         public int glintCount = 5;
 

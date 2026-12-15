@@ -79,6 +79,8 @@ namespace Heroes.Presentation
         [Tooltip("Health shares where the bar turns amber and red.")] public Vector2 hpBreaks = new Vector2(0.5f, 0.25f);
         public Color hpFrame = H(0x8a7240);
         public Color shieldColour = H(0xbfe6ff);
+        [Tooltip("Shield amount label at the right end of the name row: font size and colour.")] public float shieldLabelFont = 26;
+        public Color shieldLabelColour = H(0xf4cc52);
         [Tooltip("Charge segments: bottom y, height, gap between segments.")] public Vector3 segRow = new Vector3(1276, 18, 4);
         [Tooltip("Charge per segment.")] public float segCharge = 2;
         [Tooltip("Empty charge segment: a dark grey fill with a lighter 1 px rim.")] public Color segOff = H(0x3a3944, 1f);
@@ -103,7 +105,7 @@ namespace Heroes.Presentation
         public Color readyColour = H(0x7dff9a);
         [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(300, 100);
         [Tooltip("Canvas px the ring centre sits over the ledge top. The back half is drawn behind the figure, the front half on the ledge in front of it (under the strip).")] public float ringLift = 0;
-        [Tooltip("Canvas px the lowest bubble sits over the head line.")] public float bubbleLift = 10;
+        [Tooltip("Canvas px the lowest bubble sits over the head line.")] public float bubbleLift = 40;
         [Tooltip("Bubble over a hero: height (one line), font.")] public Vector2 bubble = new Vector2(52, 28);
         [Tooltip("Bubble width cap and height when the text wraps to two lines.")] public Vector2 bubbleWrap = new Vector2(196, 72);
         [Tooltip("Smallest bubble font.")] public float bubbleFontMin = 28;

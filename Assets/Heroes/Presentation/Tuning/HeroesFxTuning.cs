@@ -46,7 +46,7 @@ namespace Heroes.Presentation
         public float boardLineSize = 46;
         [Tooltip("Seconds the line stays.")] public float boardLineLife = 1.4f;
         [Tooltip("On: a hit also draws the old card box (red edge round the body rect and a white portrait rect). Off: the hero's figure flashes white and takes a red tint instead.")] public bool hitMarkBox = false;
-        [Tooltip("Red tint laid over the struck hero's figure (its silhouette) for the hit's tintTime; alpha is its peak opacity.")] public Color hitTintColour = new Color(1f, 0.353f, 0.29f, 0.5f);
+        [Tooltip("Red rim drawn behind the struck hero's figure (its silhouette, a little bigger, additive) for the hit's tintTime; alpha is its peak opacity.")] public Color hitTintColour = new Color(1f, 0.353f, 0.29f, 0.8f);
         [Tooltip("Seconds the hit mark lasts (normal and heavy hits); also the white figure flash.")] public float hitMarkLife = 0.12f;
         [Tooltip("Share of hitMarkLife at full strength before it fades.")] [Range(0, 1)] public float hitMarkHold = 0.6f;
         [Tooltip("Colour of the flash over the portrait rect (flareOffset, flareSize); alpha is its opacity. Skipped with Reduced motion.")] public Color hitFlashColour = new Color(1f, 1f, 1f, 0.3f);
@@ -104,7 +104,7 @@ namespace Heroes.Presentation
         [Tooltip("Ready burst: the row flare's size (canvas px), seconds and brightness.")] public Vector3 readyRowGlow = new Vector3(260, 0.26f, 1.6f);
         [Tooltip("Ready burst: sparks off the charge row, and their speed range (px per second).")] public int readySparks = 12;
         public Vector2 readySparkSpeed = new Vector2(160, 420);
-        [Tooltip("Ready burst: seconds of the flash over the figure and its peak alpha.")] public Vector2 readyFigureFlash = new Vector2(0.22f, 0.45f);
+        [Tooltip("Ready burst: seconds of the flash over the figure and its peak alpha.")] public Vector2 readyFigureFlash = new Vector2(0.22f, 0.22f);
         [Tooltip("Feel pass: the hero's figure pulses (an added light silhouette over it) as the orbs land: peak alpha for a match of 3 and of 4. A match of 5 has the flare instead.")] public Vector2 figurePulse = new Vector2(0.28f, 0.4f);
         [Tooltip("Seconds of that figure pulse, how far its colour leans to white (0 to 1), and its brightness.")] public Vector3 figurePulseLook = new Vector3(0.24f, 0.35f, 1.1f);
 

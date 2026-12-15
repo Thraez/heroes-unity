@@ -944,7 +944,7 @@ namespace Heroes.Presentation.Bosses
                         Fx.Glow(FxLayer.Impact, at, Frost, 200, 0.18f, 2f);
                         var f = new FxBurst { shape = FxShape.Flake, count = 6, speedMin = 120, speedMax = 380, sizeMin = 10, sizeMax = 20, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -60, arc = 90, intensity = 2f }.Cols(Frost, Glacier);
                         Fx.Emit(FxLayer.Impact, at, f);
-                        IceSpikes(FxLayer.Impact, at + new Vector2(0, -60), k.frostCardSpikes, k.frostSpikeLen, 24, 40, 140, 0.45f);
+                        IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(slot) + new Vector2(0, 10), k.frostCardSpikes, k.frostSpikeLen, 24, 65, 115, 0.45f);   // from the feet, up: a fan from the head crossed the faces
                     }, true);
                 }
             }, true);
@@ -1200,7 +1200,7 @@ namespace Heroes.Presentation.Bosses
                     var f = new FxBurst { shape = FxShape.Flake, count = 8, speedMin = 200, speedMax = 600, sizeMin = 10, sizeMax = 22, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -10, arc = 100, intensity = 2f }.Cols(Frost, Glacier);
                     Fx.Emit(FxLayer.Impact, at, f);
                     Fx.Emit(FxLayer.Impact, HeroesFx.Card(slot) + new Vector2(0, -210), Fx.Smoke(new Color(0.75f, 0.88f, 1f, 0.3f)).Count(3));
-                    IceSpikes(FxLayer.Impact, at + new Vector2(0, -60), k.sleetCardSpikes, k.frostSpikeLen, 24, 20, 120, 0.45f);
+                    IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(slot) + new Vector2(0, 10), k.sleetCardSpikes, k.frostSpikeLen, 24, 65, 115, 0.45f);   // from the feet, clear of the faces
                     FrostPatch(at + new Vector2(0, -70), new Vector2(200, 160));
                     if (slot == 0) { S.HitStop(1); S.Shake(3, Vector2.right); }
                 }, true);

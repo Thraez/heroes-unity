@@ -101,10 +101,12 @@ namespace Heroes.Presentation.Abilities
                 it.img.color = Fx.Hdr(haloC, on ? haloAlpha * a : 0);
             }, 0, true));
 
+            // the tail: half-size glassy drops (rim and highlight, soft inside), not solid copies of the body, which read as a
+            // chain of flat blue teardrops
             for (int q = k.trail; q >= 1; q--)
             {
-                float lag = q * k.trailLag, scale = Mathf.Pow(k.trailShrink, q), fade = Mathf.Clamp01(k.trailAlpha - (q - 1) * k.trailFadeStep);
-                s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.DropBody, home, Vector2.one, Fx.Hdr(bodyC, 0), FxMat.Alpha(), 9f, (it, p) =>
+                float lag = q * k.trailLag, scale = Mathf.Pow(k.trailShrink, q) * 0.5f, fade = Mathf.Clamp01(k.trailAlpha - (q - 1) * k.trailFadeStep);
+                s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.Drop, home, Vector2.one, Fx.Hdr(bodyC, 0), FxMat.Alpha(), 9f, (it, p) =>
                 {
                     float t = s.t - lag;
                     if (s.t < release || t < start || !State(t, out var pos, out var size, out var rot, out _)) { it.img.color = Fx.Hdr(bodyC, 0); return; }

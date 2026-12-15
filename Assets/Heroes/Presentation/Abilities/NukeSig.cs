@@ -268,6 +268,9 @@ namespace Heroes.Presentation.Abilities
             if (S == null) return;
             float fwd = Deg(boltDir);
             int n = Scaled(u.tongueCount), cone = Mathf.Min(n, Scaled(u.tongueCone));
+            // the painted sun-ray (white, its bright ball near the bottom, standing upright) tinted heat when it loads; the
+            // code streak only without it, since a flat streak read as a plain orange spike
+            var ray = FxArt.Get("sun-ray");
             for (int i = 0; i < n; i++)
             {
                 bool inCone = i < cone;
@@ -280,6 +283,19 @@ namespace Heroes.Presentation.Abilities
                 float delay = inCone ? 0 : 0.02f;
                 // orange from the start (not the gold core colour): several overlapping roots added up to white round the core
                 Color hot = u.shockColour, mid = u.heat, end = u.shockEndColour;
+                if (ray != null)
+                {
+                    var r0 = S.Sprite(FxLayer.Impact, ray, at + Dir(ang) * u.tongueRoot, new Vector2(w, 1), Fx.Hdr(mid, 0), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
+                    {
+                        float grow = Ease.OutExpo(it.age / Mathf.Max(0.01f, u.tongueIn));
+                        float thin = 1 - 0.5f * Ease.InQuad(p);
+                        it.rt.sizeDelta = new Vector2(w * thin, len * (0.15f + 0.85f * grow) * (1 + 0.15f * p));
+                        it.img.color = Fx.Hdr(Color.Lerp(mid, end, Ease.InQuad(p)), 1 - Ease.InQuad(p));
+                    }, delay);
+                    r0.rt.pivot = new Vector2(0.5f, 0.08f);   // the ball sits about 0.08 up the painting, as in FrenzySig
+                    r0.rt.localRotation = Quaternion.Euler(0, 0, ang - 90);
+                    continue;
+                }
                 var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), at + Dir(ang) * u.tongueRoot, new Vector2(1, w), Fx.Hdr(hot, 1), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
                 {
                     float t = it.age;

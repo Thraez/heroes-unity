@@ -149,11 +149,12 @@ namespace Heroes.Presentation
                 if (tk.hitMarkBox) HitMark(s, tk);
                 else
                 {
-                    // the figure itself flashes white, then a red tint over its silhouette fades over the hit's tint time
+                    // the figure itself flashes white, then a red rim behind its silhouette fades over the hit's tint time (a cover over
+                    // the figure turned the art solid salmon)
                     FlashHero(s, tk.hitMarkLife);
                     float tl = Mathf.Max(0.05f, c.tintLen + tk.hitMarkLife);
                     var red = tk.hitTintColour;
-                    FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1f, false, false, 1f, 0, true);
+                    FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1.05f, true, true, 1.2f, 0, true);
                 }
             }
             if (weight > 0)
@@ -962,7 +963,8 @@ namespace Heroes.Presentation
                     var b = Fx.Sparks(hot, col).Count(tk.readySparks); b.radius = half * 0.6f; b.gravity = 0; b.angle = 90; b.arc = 160;
                     b.speedMin = tk.readySparkSpeed.x; b.speedMax = tk.readySparkSpeed.y; b.lifeMin = 0.2f; b.lifeMax = 0.34f; b.sizeMin = 8; b.sizeMax = 16;
                     Fx.Emit(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), b);
-                    FigureGlow(s, Color.Lerp(col, Color.white, 0.3f), tk.readyFigureFlash.x, p => tk.readyFigureFlash.y * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
+                    // the plain element colour: a lerp toward white turned Mirel's figure white
+                    FigureGlow(s, col, tk.readyFigureFlash.x, p => tk.readyFigureFlash.y * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
                 }, true);
             }, true);
         }

@@ -38,9 +38,10 @@ namespace Heroes.Presentation
         public float fiveGlow2Size = 760, fiveGlow2Life = 0.36f, fiveGlow2Bright = 2.4f, fiveGlow2Delay = 0.15f;
         [Tooltip("How far the five-match star flare leans from the gem colour to white (0 to 1).")] public float fiveFlareWhite = 0.4f;
         public float fiveFlareSize = 760, fiveFlareLife = 0.3f, fiveFlareBright = 3.5f;
-        public float fiveRingFrom = 80, fiveRingTo = 430, fiveRingLife = 0.4f, fiveRingBright = 3f;
-        public float fiveRing2From = 40, fiveRing2To = 340, fiveRing2Life = 0.28f, fiveRing2Bright = 3.5f;
+        public float fiveRingFrom = 80, fiveRingTo = 260, fiveRingLife = 0.4f, fiveRingBright = 3f;
+        public float fiveRing2From = 40, fiveRing2To = 200, fiveRing2Life = 0.28f, fiveRing2Bright = 3.5f;
         public int fiveSparks = 40;
+        [Tooltip("Five-match spark size range, canvas px (without it the burst used the 10 px default).")] public float fiveSizeMin = 18, fiveSizeMax = 30;
         public float fiveRadius = 90, fiveSpeedMin = 700, fiveSpeedMax = 1600, fiveLifeMin = 0.35f, fiveLifeMax = 0.7f;
         public float fivePulse = 0.2f;
         [Header("Match, cascade")]
@@ -179,7 +180,8 @@ namespace Heroes.Presentation
         [Tooltip("Highest canvas y a size or chain tag may sit at: under the board top (1222), so it never lands on the hero strips.")] public float tagTopY = 1170;
 
         [Header("Match outline (part 9, HTML fxC_outline)")]
-        [Tooltip("Matches of this size or more get a white outline round the group.")] public int outlineAt = 5;
+        [Tooltip("Matches of this size or more get an outline round the group, in the gem's glow colour at outlineBigAlpha.")] public int outlineAt = 5;
+        [Range(0, 1)] public float outlineBigAlpha = 0.5f;
         [Tooltip("From this chain step every match gets an outline in its hot colour.")] public int outlineChainAt = 4;
         public float outlineWidth = 10, outlineGlowWidth = 38, outlineLife = 0.3f, outlineBright = 3f, outlineGlowAlpha = 0.45f;
 
