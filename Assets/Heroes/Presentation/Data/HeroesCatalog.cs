@@ -67,6 +67,32 @@ namespace Heroes.Presentation
             return n;
         }
 
+        /// <summary>Put the code defaults back into the live rules data, field by field so references the rules hold stay valid.
+        /// For editor tools and tests that apply the catalog and must leave the rules as they found them.</summary>
+        public static void RestoreCodeDefaults()
+        {
+            Snapshot();
+            for (int c = 0; c < Data.Heroes.Length; c++)
+                for (int p = 0; p < Data.Heroes[c].Length; p++) CopyInto(heroSnap[c][p], Data.Heroes[c][p]);
+            for (int i = 0; i < Data.Bosses.Length; i++) CopyInto(bossSnap[i], Data.Bosses[i]);
+        }
+
+        static void CopyInto(object src, object dst)
+        {
+            foreach (var f in src.GetType().GetFields())
+            {
+                var v = f.GetValue(src);
+                if (v is System.Array a) f.SetValue(dst, a.Clone());
+                else if (v != null && (v is SpDef || v is SoloDef || v is MegaDef))
+                {
+                    var cur = f.GetValue(dst);
+                    if (cur == null) { cur = System.Activator.CreateInstance(v.GetType()); f.SetValue(dst, cur); }
+                    CopyInto(v, cur);
+                }
+                else f.SetValue(dst, v);
+            }
+        }
+
         // The rules tuning (boosts, shapes, wants, rarities, team-up) is applied here too, so both land before the first scene.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void ApplyAtStart()

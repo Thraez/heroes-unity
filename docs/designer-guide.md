@@ -20,7 +20,8 @@ Select an asset in `Assets/Heroes/Data/Heroes`. Hover any field for help.
 - Health, attack (`atk`), bar size (`need`), rarity (which sets the team cost), accent colour, idle bob and breathing.
 - **Ability**: its text, power, hit, heal. The text may use `#hit` and `#pow`, which the game fills with the numbers.
 - Never rename `heroName`. It is how the asset finds its rules entry. An asset whose name matches nothing is ignored.
-- **Heroes > Data > Reset to code defaults** puts every hero, boss and settings asset back to the HTML game's values.
+- **Heroes > Data > Reset to code defaults** puts every hero, boss and settings asset back to the code values in
+  `Logic/Data.cs` (the 15 Dec balance pass, no longer the HTML game's).
 
 ## Bosses
 
@@ -30,7 +31,16 @@ Select an asset in `Assets/Heroes/Data/Bosses`.
 - Damage per attack kind: strike, sweep, frost, slash, drain and the others. Solo (single fight) numbers are separate.
 - **Pattern** is the list of attacks the boss cycles through. **Mega** has a name, kind, damage multiplier, charge moves, ice
   and hush. `megaBreak` is the share of health you must deal to break it.
-- **Pieces** are what the boss places on the board, `pieceAt` is where in the pattern it does so.
+- **Pieces** are what the boss places on the board, `pieceAt` is where in the pattern it does so. The piece takes that
+  attack's place, so keep `pieceAt` off the boss's main board attack.
+- **Board actions** (0 is off): `rootShells` (each strike and slash puts shells in the struck hero's column, with Boss pieces on;
+  Hollow Colossus), `chillThaw` (a move with no attack ices one gem for that many moves; Rime Warden), `veilSwaps` (the
+  `veil` attack stops the colour of the fullest bar falling for that many swaps; Veil Tyrant), `embers` and `emberBurn`
+  (with Boss pieces on, a sweep lights embers that burn their column's hero after 2 moves; Cinder Swarm).
+- The `traits` lines are the boss card. When you change `turns`, `ice`, `thaw`, `slashThaw`, `drainAll`, the pattern or a
+  board action, rewrite the line that names it, or the card lies.
+- **Heroes > Balance > Write balance report** runs the bot over every boss and a spread of teams with the shipped assets
+  and writes win rate, moves and damage per hero to `_run/balance.md`. Run it before and after a change.
 - Colours: body, accent and core change the boss look. Rim is stored but no boss view reads it yet, so it shows nothing.
   Outline is set only in `HeroesPalette`.
 - Never rename `bossName`. A Console warning appears if you do.
@@ -45,9 +55,9 @@ new word you must change the rules code, which is a programmer job.
 | Ability kind | burn, nuke, revive, siphon, healx, nukex, rally, shield, convert, stun, frenzy, forge, selfshield, hex, ban, lastx, stash |
 | Passive | empty, guard |
 | Want | empty, big, hurt, column, chain, special, ability |
-| Boss pattern | strike, sweep, frost, slash, silence, drain |
+| Boss pattern | strike, sweep, frost, slash, silence, drain, veil |
 | Mega kind | strike, sweep |
-| Pieces | spike, shell, eye, lock |
+| Pieces | spike, shell, eye, lock (ember is placed only by the embers board action) |
 | Boss rule | empty, topdmg |
 
 The dropdowns read the live lists from the rules, so if this table and the dropdown disagree, trust the dropdown.
@@ -55,19 +65,23 @@ The dropdowns read the live lists from the rules, so if this table and the dropd
 ## Rules tuning
 
 `Assets/Heroes/Resources/RulesTuning` holds the text and numbers that are not hero or boss fields: boost names and text,
-spell shapes, wants text, rarity names and costs, team-up numbers and the health points where boosts are offered. Entries are
+spell shapes, wants text, rarity names and costs, team-up numbers, the health points where boosts are offered, and the
+special step (seconds between stacked specials going off one at a time). Entries are
 matched by `key`; do not change a key. **Heroes > Data > Reset to code defaults** restores it. **Build assets from code
 defaults** keeps an existing asset, so new code entries only arrive after a reset.
 
 ## Locked values
 
-These come from the rules code and have no field, on purpose. The parity tests replay recorded HTML games and fail if any
-of them changes, because the Unity game would then no longer play like the HTML game:
+These come from the rules code and have no field, on purpose. Unity leads the rules (the owner decided on 15 Dec), so
+they can change, but only as a rules change in code: one change per commit, with a test, and the parity hashes
+re-recorded. The parity tests replay fingerprint fights recorded from Unity's own bot and fail when any of these changes:
 
 team budget 12, run of three, mega every 4 moves, break fraction and break moves, revive need, piece fuse and piece max,
-shell hits, gem colours (5), contract limit (2), score base, and the base cutscene length and hit time. Changing one needs
-the HTML game changed first and the recordings redone. Heroes and bosses numbers, texts and the rules tuning above are
-fine to edit: the parity tests also run with the tuning applied and must stay green.
+shell hits, gem colours (5), contract limit (2), score base, and the base cutscene length and hit time. Heroes and bosses
+numbers, texts and the rules tuning above are fine to edit. The parity tests run on the code defaults and once more with
+the shipped catalog applied, so a tuned asset that differs from the code fails that second check: either put the same
+number in `Logic/Data.cs` too, or re-record the hashes with **Heroes > Balance > Print fingerprint hashes** and paste
+them into `FingerprintHashes` in `Tests/EditMode/ParityTests.cs`.
 
 ## Settings
 
@@ -205,8 +219,9 @@ on boss select with the Lab open. Closing the Lab ends the stand-in fight.
 
 1. **Heroes > Data > Validate catalog**.
 2. Play a fight, or use the Fight Launcher.
-3. Run the EditMode tests (Window > General > Test Runner). The parity tests must pass. If they fail, the change reached
-   the rules in a way the HTML game would not play.
+3. Run the EditMode tests (Window > General > Test Runner). If only the parity tests fail, the change reached the
+   rules: that is expected for a balance change. Check it with **Heroes > Balance > Write balance report** (before and
+   after), then re-record the hashes as described under Locked values.
 
 ## When something looks wrong
 
@@ -214,5 +229,6 @@ on boss select with the Lab open. Closing the Lab ends the stand-in fight.
 - **A code change does nothing.** The tuning asset on disk wins. Use **Reset to code defaults** on that asset.
 - **A hero or boss acts oddly, or a word shows red.** Run **Heroes > Data > Validate catalog** and fix what it lists.
 - **The parity tests fail.** A hero, boss or `RulesTuning` change reached the rules (the look tuning assets cannot).
-  Undo it in that asset. **Heroes > Data > Reset to code defaults** puts back every hero, boss and settings asset at once.
+  If you meant it, re-record the hashes (see Locked values). If not, undo it in that asset. **Heroes > Data > Reset to
+  code defaults** puts back every hero, boss and settings asset at once.
 - **A glow sits off a boss painting.** Move the landmarks in that boss's tuning asset (see Boss paintings above).

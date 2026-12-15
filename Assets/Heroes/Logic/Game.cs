@@ -88,6 +88,7 @@ namespace Heroes.Logic
         public List<int> queue = new List<int>();
         public int GR = 5;
         public int[] gems, sg, ice;
+        public bool[] prime;    // specials set off but waiting their turn: one fires per resolve step
         public Piece[] piece;
         public Hero[] team;
         public int stage;
@@ -99,8 +100,12 @@ namespace Heroes.Logic
         public string offerWhy = "";
         public string mode;
         public int made, ticks, pendTick;
-        public double tickT, rush, rushT;
-        public bool frozen, forge;
+        public double tickT, rush;
+        public double rushMax;      // the rush's length when it started (or was topped up), for a countdown bar
+        public double rushRest;     // grace after each resolve, from the rush ability's Rest
+        public double rushWait;     // grace left before the rush clock runs again
+        public double rushGrace;    // grace the whole rush may still use (RushGraceShare of its length), so it always ends
+        public bool frozen, forge;  // frozen: the boss is frozen for the whole rush (true from the cast until the rush ends)
         public Ban ban;
         public double atkMul = 1;
         public bool chainB;

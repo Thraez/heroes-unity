@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Heroes.Logic;
 using Heroes.Logic.Bots;
 using Heroes.Presentation;
@@ -29,19 +27,8 @@ namespace Heroes.Tests.EditMode
             Assert.Greater(g.team[1].Max, plain.team[1].Max);   // level 3 rank 2 is a 1.24x stat factor
         }
 
-        static string Fp(int? boss)
-        {
-            var sb = new StringBuilder();
-            var bot = new HeroesBot { Boss = boss, Log = s => sb.Append(s).Append('\n') };
-            bot.Fingerprint();
-            using (var md5 = MD5.Create())
-            {
-                var h = md5.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString()));
-                var o = new StringBuilder(); foreach (var b in h) o.Append(b.ToString("x2")); return o.ToString();
-            }
-        }
-
-        // The catalog on disk is meant to match the code defaults, so applying it must not move the parity hash.
+        // The catalog on disk is meant to match the code defaults, so applying it must not move the parity hash. The hashes are
+        // the ones recorded in ParityTests.cs (FingerprintHashes); re-record them there, not here.
         // ApplyToLogic writes into the global Data; the code defaults are put back afterwards for the other tests.
         [Test]
         public void ParityHoldsAfterCatalogApply()
@@ -52,8 +39,8 @@ namespace Heroes.Tests.EditMode
             try
             {
                 Assert.Greater(cat.ApplyToLogic(), 0);
-                Assert.AreEqual("e4c62290f93e2e2d7dbee073e1d00593", Fp(null));
-                Assert.AreEqual("a645088fe76670ff0a914e940fb5300e", Fp(0));
+                Assert.AreEqual(FingerprintHashes.RunOfThree, HeroesBot.FingerprintHash(null));
+                Assert.AreEqual(FingerprintHashes.HollowColossus, HeroesBot.FingerprintHash(0));
             }
             finally
             {
