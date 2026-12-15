@@ -70,15 +70,18 @@ namespace Heroes.Presentation
         public Color sun = H(0xf4cc52);
         [Tooltip("Stripe crawl speed (px per second) on the full meter while dazed. Still with Reduced motion.")] public float dazeStripeSpeed = 40;
 
-        [Header("Status row (marked, burning, gem ban, forge)")]
-        public Vector2 statusPos = new Vector2(36, 2140);
-        public Vector2 statusSize = new Vector2(1008, 40);
+        [Header("Status row: one dark pill per running effect (marked, burning, gem ban, forge, ramps, Sunspot)")]
+        [Tooltip("Bottom left of the row. It has the band between the daze meter (2185) and the tops of the trait, intent and Rush boxes to itself.")] public Vector2 statusPos = new Vector2(36, 2138);
+        [Tooltip("The widest the row gets, and the height of a pill. A row too wide for this is scaled down to fit.")] public Vector2 statusSize = new Vector2(1008, 42);
         public float statusFont = 30;   // at 24 the gem ban line was too faint on the dark sky
+        [Tooltip("Fill of a status pill: dark and nearly solid, since the boss's head is behind the row.")] public Color statusFill = H(0x0a0c16, 0.92f);
+        [Tooltip("Canvas px: the picture in a pill, the space inside its ends, and the gap between two pills.")] public Vector3 statusGeom = new Vector3(32, 16, 12);
+        [Tooltip("The bar across the gem of the ban pill when its own picture is missing.")] public Color statusBar = H(0xff6a5a);
 
         [Header("Trait box (left) and intent box (right)")]
-        public Vector2 traitPos = new Vector2(36, 1994);
+        public Vector2 traitPos = new Vector2(36, 1960);
         public Vector2 boxSize = new Vector2(340, 170);
-        public Vector2 intentPos = new Vector2(704, 1994);
+        public Vector2 intentPos = new Vector2(704, 1960);
         public Color boxFill = H(0x0a0c16, 0.86f);
         public Color boxLine = H(0xe9c877, 0.35f);
         public float boxLineThick = 2;
@@ -101,7 +104,7 @@ namespace Heroes.Presentation
         public Color pipOff = H(0xff8070, 0.35f);
 
         [Header("Rush box (in place of the intent box)")]
-        [Tooltip("Bottom left of the Rush box. It takes the intent box's place at the top right (the intent box hides during a Rush), a little wider to the left, with its bottom at canvas 2044, well above the heroes' raised props (Thorne's fist tops out near 1710). It is also drawn in front of the heroes (BossPlateFront), so a prop that reaches it never covers the text.")] public Vector2 rushPos = new Vector2(664, 2044);
+        [Tooltip("Bottom left of the Rush box. It takes the intent box's place at the top right (the intent box hides during a Rush), a little wider to the left, with its bottom at canvas 2010, well above the heroes' raised props (Thorne's fist tops out near 1710). It is also drawn in front of the heroes (BossPlateFront), so a prop that reaches it never covers the text.")] public Vector2 rushPos = new Vector2(664, 2010);
         [Tooltip("Width and height: three short rows (RUSH, Free swaps, Then: and the next attack's name) at 28 px and up.")] public Vector2 rushSize = new Vector2(380, 120);
         public float rushRingSize = 92;
         public float rushRingThick = 10;
@@ -117,8 +120,8 @@ namespace Heroes.Presentation
         public float rushLowSeconds = 1.5f;
 
         [Header("Dazed tag and stars")]
-        public Vector2 dazedTagCentre = new Vector2(540, 1948);
-        [Tooltip("Where the dazed tag sits while a Rush shows (the Rush box covers the usual spot, and under it are the hero heads): in the trait box's place, which gives way to it. x is the least centre x; the tag stays inside the screen.")] public Vector2 dazedTagCentreRush = new Vector2(206, 2079);
+        public Vector2 dazedTagCentre = new Vector2(540, 1926);
+        [Tooltip("Where the dazed tag sits while a Rush shows (the Rush box covers the usual spot, and under it are the hero heads): in the trait box's place, which gives way to it. x is the least centre x; the tag stays inside the screen.")] public Vector2 dazedTagCentreRush = new Vector2(206, 2045);
         public float dazedTagHeight = 64;
         public float dazedTagFont = 32;
         public float dazedTagSmallFont = 26;
@@ -127,7 +130,7 @@ namespace Heroes.Presentation
         public float starSize = 54;
         [Tooltip("Ellipse the three stars circle on, round the boss's head (half width, half height).")] public Vector2 starOrbit = new Vector2(120, 28);
         [Tooltip("Pixels above the head point the stars circle at.")] public float starRise = 30;
-        [Tooltip("Highest canvas y (up from the bottom) the star orbit centre may sit at, so the stars stay below the daze bar.")] public float starMaxY = 2100;
+        [Tooltip("Highest canvas y (up from the bottom) the star orbit centre may sit at, so the stars stay below the status row.")] public float starMaxY = 2080;
         public float starSpin = 150;
 
         [Header("Cast note (moved off the hero figures)")]

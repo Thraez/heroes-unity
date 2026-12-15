@@ -33,7 +33,7 @@ namespace Heroes.Presentation
         Beat beat; bool beatOn;
         static BossStage current;
         // mega ring
-        RectTransform megaRoot, ringRoot, crackRoot; Image[] dots; TextMeshProUGUI megaName; bool megaWas;
+        RectTransform megaRoot, ringRoot, crackRoot; Image[] dots; bool megaWas;
         LinePool ringTrack, ringFill, ringCore, crackDark, crackWhite;
         float ringShown, megaOnAt, tickDt;
         // the second bracket pass a mega draws 12 px outside the first, and the moves-left number on the chip star
@@ -976,11 +976,7 @@ namespace Heroes.Presentation
                 var drt = (RectTransform)d.transform; drt.SetParent(megaRoot, false); drt.sizeDelta = Vector2.one * 34;
                 dots[i] = d.GetComponent<Image>(); dots[i].sprite = FxTex.Get(FxShape.Star); dots[i].material = FxMat.Add(3f); dots[i].raycastTarget = false;
             }
-            var t = new GameObject("name", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-            t.rectTransform.SetParent(megaRoot, false); t.rectTransform.sizeDelta = new Vector2(330, 50); t.rectTransform.anchoredPosition = new Vector2(0, 250);
-            // above the boss (canvas 2185), between its bar and the box row, so it stays off the heroes' faces; shrinks to fit
-            t.fontSize = 32; t.enableAutoSizing = true; t.fontSizeMin = 18; t.fontSizeMax = 32; t.textWrappingMode = TextWrappingModes.NoWrap; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold | FontStyles.Italic; t.raycastTarget = false; DamageNumbers.Outline(t, 0.2f, Color.black);
-            megaName = t;
+            // the mega's name and wait are in the boss plate's attack box, and how near it is to breaking is a status pill there
             megaRoot.gameObject.SetActive(false);
         }
 
@@ -1029,8 +1025,6 @@ namespace Heroes.Presentation
                 dots[i].rectTransform.anchoredPosition = RingPt(a);
                 dots[i].color = i < lit ? Fx.Hdr(View.pal.second, 1) : new Color(1, 1, 1, 0.25f);
             }
-            megaName.text = b.D.Mega.Name + "  <size=70%>in " + b.Timer + "</size>   <size=60%>BREAK " + Mathf.RoundToInt(cracks * 100) + "%</size>";
-            megaName.color = Color.Lerp(View.pal.accent, Color.white, 0.4f);
         }
 
         /// <summary>

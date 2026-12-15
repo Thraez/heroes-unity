@@ -28,7 +28,9 @@ namespace Heroes.Presentation
         // daze meter
         RectTransform plDaze; RectTransform plDazeFill; RawImage plStripes; TextMeshProUGUI plDazeLabel; Image plDazeTrackLine;
         // status row, trait box, intent box, rush box, dazed tag
-        TextMeshProUGUI plStatus;
+        RectTransform plStatus; readonly List<StatusPill> plPills = new List<StatusPill>(); readonly List<StatusTag> plTags = new List<StatusTag>(); string plTagsKey;
+        sealed class StatusPill { public RectTransform rt; public Image line, icon, barEdge, bar; public TextMeshProUGUI text; }
+        struct StatusTag { public string text, icon; public int c; public bool ban; }
         RectTransform plTrait; Image plTraitIcon; TextMeshProUGUI plTraitTag, plTraitBody;
         RectTransform plIntent; Image plIntentFill, plIntentLine, plIntentIcon; TextMeshProUGUI plIntentTag; readonly Image[] plPips = new Image[8]; float plIntentH = -1;
         RectTransform plRush, plRushPause; Image plRushFillRing; TextMeshProUGUI plRushSecs, plRushTitle, plRushText, plRushThen;
@@ -126,8 +128,8 @@ namespace Heroes.Presentation
             plDazeLabel = PText(plRoot, "DazeLabel", k.dazeTrackX + k.dazeTrackWidth, k.dazeRowY - 10, W - 36 - k.dazeTrackX - k.dazeTrackWidth, dh + 20, k.dazeFont, TextAlignmentOptions.MidlineRight, k.sun, true);
 
             // status row
-            plStatus = PText(plRoot, "BossStatus", k.statusPos.x, k.statusPos.y, k.statusSize.x, k.statusSize.y, k.statusFont, TextAlignmentOptions.Center, Color.white, true);
-            plStatus.fontStyle = FontStyles.Bold;
+            plStatus = HNode(plRoot, "BossStatus", k.statusPos.x + k.statusSize.x * 0.5f, k.statusPos.y, 0, k.statusSize.y);
+            plPills.Clear(); plTagsKey = null;
 
             // trait box (left)
             Vector2 bz = k.boxSize; float pad = 14, ic = k.boxIconSize;
@@ -298,14 +300,17 @@ namespace Heroes.Presentation
             }
 
             // status row: marked, burning, gem ban, forge (the old tags; "open" is the dazed tag now)
-            var st = new System.Text.StringBuilder();
-            void Add(string text, string hex) { if (st.Length > 0) st.Append("    "); st.Append("<color=").Append(hex).Append('>').Append(text).Append("</color>"); }
-            if (g.hex > 0) Add("Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), Data.Cols[4].Col);
-            if (g.burns.Count > 0) Add(Abilities.Ramps.BurnTag(g), Data.Cols[0].Col);
-            if (g.ban != null) Add("No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps"), Data.Cols[g.ban.C].Col);
-            if (g.forge && g.rush > 0) Add("Forge +50%", Data.Cols[3].Col);
-            Abilities.Ramps.Tags(g, (text, c) => Add(text, Data.Cols[Mathf.Clamp(c, 0, 4)].Col));   // surge and swell counts
-            plStatus.text = st.ToString();
+            plTags.Clear();
+            void Add(string text, int c, bool ban = false, string icon = null) => plTags.Add(new StatusTag { text = text, c = Mathf.Clamp(c, 0, 4), ban = ban, icon = icon });
+            // how near a charging mega is to breaking (its name and wait are in the attack box)
+            if (b.Kind == "mega" && !b.Broken && b.MegaNeed > 0) Add("Break it: " + Mathf.Clamp(Mathf.FloorToInt((float)(b.Mdmg / b.MegaNeed * 100)), 0, 100) + "%", 0, false, "mega");
+            if (g.hex > 0) Add("Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), 4);
+            if (g.burns.Count > 0) Add(Abilities.Ramps.BurnTag(g), 0);
+            if (g.ban != null) Add(g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps"), g.ban.C, true);   // the crossed-out gem says which one
+            if (g.forge && g.rush > 0) Add("Forge +50%", 3);
+            // surge and swell counts, and the Sunspot (its gem is lit on the board, so the pill leaves out where it is)
+            Abilities.Ramps.Tags(g, (text, c) => Add(text.Replace(" on the middle gem", ""), c));
+            PlateStatus(k);
 
             // trait box
             // while dazed in a Rush the dazed tag takes the trait box's place (the Rush box and the hero heads fill the usual spot)
@@ -337,6 +342,59 @@ namespace Heroes.Presentation
                 plDazedTag.pivot = new Vector2(0.5f, 0.5f);
                 plDazedTag.anchoredPosition = g.rush > 0 ? new Vector2(Mathf.Max(k.dazedTagCentreRush.x, 36 + tw * 0.5f), k.dazedTagCentreRush.y) : k.dazedTagCentre; plDazedTag.localScale = new Vector3(pop, pop, 1);
             }
+        }
+
+        /// <summary>
+        /// Draws the status tags as dark pills in one centred row, each with its gem's picture, and the crossed-out gem for a
+        /// ban (icon-ban-dusk for Wren's own, any other colour as that gem with a bar across). Rebuilt only when a tag changed.
+        /// </summary>
+        void PlateStatus(BossPlateTuning k)
+        {
+            var kb = new System.Text.StringBuilder();
+            foreach (var t in plTags) kb.Append(t.text).Append('|').Append(t.c).Append(t.ban ? "x;" : ";");
+            string key = kb.ToString();
+            if (key == plTagsKey) return;
+            plTagsKey = key;
+            float h = k.statusSize.y, ic = k.statusGeom.x, pad = k.statusGeom.y, gap = k.statusGeom.z;
+            while (plPills.Count < plTags.Count)
+            {
+                var p = new StatusPill { rt = HNode(plStatus, "Pill" + plPills.Count, 0, 0, 100, h) };
+                PPill(p.rt, "Fill", h, k.statusFill, false);
+                // the painted pill is see-through in places: a solid dark one under it keeps the words off the boss's head
+                if (PillArt) PPill(p.rt, "Under", h, k.statusFill, true, h).transform.SetAsFirstSibling();
+                p.line = PPill(p.rt, "Line", h, Color.white, true);
+                p.icon = PImg(p.rt, "Icon", pad - 4, (h - ic) / 2, ic, ic, null, Color.white);
+                Image Bar(string name, float thick, Color c)
+                {
+                    var im = PImg(p.icon.transform, name, 0, 0, ic * 1.2f, thick, null, c); var r = im.rectTransform;
+                    r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f); r.anchoredPosition = Vector2.zero; r.localRotation = Quaternion.Euler(0, 0, 45);
+                    return im;
+                }
+                p.barEdge = Bar("BarEdge", 9, new Color(k.statusFill.r, k.statusFill.g, k.statusFill.b, 1f)); p.bar = Bar("Bar", 5, k.statusBar);
+                p.text = PText(p.rt, "Text", 0, 0, 100, h, k.statusFont, TextAlignmentOptions.MidlineLeft, Color.white, true);
+                p.text.fontStyle = FontStyles.Bold;
+                plPills.Add(p);
+            }
+            float x = 0;
+            for (int i = 0; i < plPills.Count; i++)
+            {
+                var p = plPills[i]; bool on = i < plTags.Count; p.rt.gameObject.SetActive(on); if (!on) continue;
+                var t = plTags[i]; var col = HHex(Data.Cols[t.c].Col);
+                var art = t.icon != null ? UiArt.Get("icon-" + t.icon) : t.ban && t.c == 4 ? UiArt.Get("icon-ban-dusk") : null; var gem = t.icon != null ? PlIcon(t.icon) : BoardLook.Gem(t.c, 0);
+                p.icon.sprite = art != null ? art : gem != null ? gem : HudShape(t.c);
+                p.icon.color = art != null || gem == null ? col : t.ban ? new Color(0.75f, 0.75f, 0.75f, 1f) : Color.white;
+                p.bar.gameObject.SetActive(t.ban && art == null); p.barEdge.gameObject.SetActive(t.ban && art == null);
+                p.line.color = new Color(col.r, col.g, col.b, 0.75f);
+                p.text.text = t.text; p.text.color = Color.Lerp(col, Color.white, 0.45f);
+                float tx = pad - 4 + ic + 8, tw = Mathf.Ceil(p.text.GetPreferredValues(t.text).x);
+                p.text.rectTransform.anchoredPosition = new Vector2(tx, 0); p.text.rectTransform.sizeDelta = new Vector2(tw + 4, h);
+                float w = tx + tw + pad;
+                p.rt.anchoredPosition = new Vector2(x, 0); p.rt.sizeDelta = new Vector2(w, h);
+                x += w + gap;
+            }
+            float total = Mathf.Max(0, x - gap), s = total > k.statusSize.x ? k.statusSize.x / total : 1f;
+            for (int i = 0; i < plTags.Count; i++) plPills[i].rt.anchoredPosition -= new Vector2(total * 0.5f, 0);
+            plStatus.localScale = new Vector3(s, s, 1);
         }
 
         /// <summary>Dazed moves left as the player reads them: the rules set BrkMoves + 1 on the break, and the move that
