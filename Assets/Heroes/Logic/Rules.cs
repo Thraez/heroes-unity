@@ -414,6 +414,15 @@ namespace Heroes.Logic
                     AddPop(g, new Pop { At = cells[cells.Count >> 1], Kind = 5, K = best });
                 }
             }
+            else if (s.Kind == "wash")
+            {
+                // Undertow, washed: the bottom rows (pow of them, 1 to the board's height) wash away in the next resolve step,
+                // each gem paid like a gem a blast takes. Ice and spikes there go with them; shells stay.
+                int rows = Math.Max(1, Math.Min(g.GR, (int)s.Pow)); var cells = new List<int>();
+                for (int r = g.GR - rows; r < g.GR; r++) for (int c = 0; c < Gemc; c++) cells.Add(r * Gemc + c);
+                info.Add("rows", rows).Add("cells", cells);
+                AddPop(g, new Pop { At = (g.GR - 1) * Gemc + Gemc / 2, Kind = 6, K = h.C, N = rows });
+            }
             Ev(g, info);
             double mul = 1; Teamup tu = null; double p = g.lab.tapfire ? TeamupTap : TeamupAuto;
             if (g.lab.teamup)

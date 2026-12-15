@@ -128,5 +128,43 @@ namespace Heroes.Tests.EditMode
             Assert.IsFalse(bl.Ints("cells").Contains(shelled));
             Assert.AreEqual(cnt[best] - 1, bl.Ints("cells").Count);
         }
+
+        // ---- wash (Mirel, Undertow washed) ----
+
+        [Test]
+        public void WashClearsTheBottomRowsAndTheRestDrop()
+        {
+            var g = New(); Pin(g, 1, "wash", pow: 2);
+            var top = g.gems.Take(15).ToArray();
+            int from = Fire(g, 1);
+            var sp = First(g, from, "special");
+            Assert.AreEqual(2, sp.Int("rows"));
+            SameCells(Enumerable.Range(15, 10), sp.Ints("cells"));
+            var bl = First(g, from, "blast");
+            Assert.AreEqual(6, bl.Int("kind"));
+            SameCells(Enumerable.Range(15, 10), bl.Ints("cells"));
+            var fall = First(g, from, "fall").Ints("fall");
+            for (int j = 10; j < 25; j++) Assert.AreEqual(2, fall[j], "cell " + j + " falls two rows");
+            Assert.IsNull(g.res);
+            Assert.AreEqual(0, g.pendTick);
+        }
+
+        [Test]
+        public void WashRowsClampAndTakeIceButNotShells()
+        {
+            var g = New(); Pin(g, 1, "wash", pow: 9);
+            Assert.AreEqual(5, First(g, Fire(g, 1), "special").Int("rows"), "rows clamp to the board height");
+            g = New(); Pin(g, 1, "wash", pow: 2);
+            g.ice[20] = 3; g.piece[21] = new Piece { K = "shell", N = 2 }; g.piece[22] = new Piece { K = "spike", N = 3 };
+            int from = Fire(g, 1);
+            var bl = First(g, from, "blast");
+            Assert.IsTrue(bl.Ints("cells").Contains(20), "iced gems wash away");
+            Assert.IsFalse(bl.Ints("cells").Contains(21), "shells stay");
+            Assert.IsTrue(bl.Ints("cells").Contains(22));
+            Assert.IsTrue(g.piece.All(p => p == null || p.K == "shell"), "the spike goes with its gem");
+        }
+
+        static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
+            Assert.AreEqual(string.Join(",", want), string.Join(",", got));
     }
 }
