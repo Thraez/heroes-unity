@@ -961,6 +961,8 @@ namespace Heroes.Presentation.Bosses
             // the same strength all the way down (a painted band, so it never covers the figure or the board outright)
             float Strength(float y, float t) => a * (1 - Mathf.Clamp01((t - fall) / 0.06f));
             var art = FxArt.Get("rime-front");
+            // the painting keeps its own shape (no squash), and its edges already fade to black, so no feather either
+            if (art != null) size.y = size.x / Mathf.Max(0.1f, FxArt.Aspect("rime-front"));
             // the painting is white with its colour painted in: white image colour, only alpha changes
             var bc = art != null ? Color.white : Frost;
             var band = S.Sprite(FxLayer.Travel, art, new Vector2(540, y0), size, new Color(bc.r, bc.g, bc.b, 0), art != null ? FxMat.Add(1.2f) : FxMat.Alpha(), life, (it, p) =>
@@ -968,7 +970,7 @@ namespace Heroes.Presentation.Bosses
                 float y = Y(it.age); it.rt.anchoredPosition = new Vector2(540, y);
                 it.img.color = new Color(bc.r, bc.g, bc.b, Strength(y, it.age));
             }, delay, true);
-            band.go.AddComponent<Feather>().edge = new Vector2(0, k.frostFrontSoft);
+            if (art == null) band.go.AddComponent<Feather>().edge = new Vector2(0, k.frostFrontSoft);
             // the leading edge: a crisp bright line along the bottom of the band (null sprite: a solid quad). The painting
             // has its own ice edge, so the line is only drawn on the fallback band.
             var ec = k.frostEdgeColor; float edgeY = -size.y * 0.5f + k.frostEdge * 0.5f;

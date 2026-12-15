@@ -928,7 +928,7 @@ namespace Heroes.Presentation
             var t = new GameObject("name", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
             t.rectTransform.SetParent(megaRoot, false); t.rectTransform.sizeDelta = new Vector2(330, 50); t.rectTransform.anchoredPosition = new Vector2(0, 250);
             // above the boss (canvas 2185), between its bar and the box row, so it stays off the heroes' faces; shrinks to fit
-            t.fontSize = 32; t.enableAutoSizing = true; t.fontSizeMin = 18; t.fontSizeMax = 32; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold | FontStyles.Italic; t.raycastTarget = false; DamageNumbers.Outline(t, 0.2f, Color.black);
+            t.fontSize = 32; t.enableAutoSizing = true; t.fontSizeMin = 18; t.fontSizeMax = 32; t.textWrappingMode = TextWrappingModes.NoWrap; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold | FontStyles.Italic; t.raycastTarget = false; DamageNumbers.Outline(t, 0.2f, Color.black);
             megaName = t;
             megaRoot.gameObject.SetActive(false);
         }
