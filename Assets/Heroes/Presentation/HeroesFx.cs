@@ -142,7 +142,8 @@ namespace Heroes.Presentation
             c.tilt = weight >= 2 ? (dir.x >= 0 ? -tk.tiltDeg : tk.tiltDeg) * half : 0;
             c.flashT = c.flashHold = weight == 0 ? 0 : weight == 1 ? tk.flashTime.x : tk.flashTime.y; c.flashAge = 0;
             c.tintLen = c.tintT = weight == 0 ? tk.tintTime.x : weight == 1 ? tk.tintTime.y : tk.tintTime.z;
-            if (weight >= 2) Crack(s);
+            // the zigzag cracks were made for the card box; on a bare figure they cross the art, so only with hitMarkBox
+            if (weight >= 2 && tk.hitMarkBox) Crack(s);
             if (weight > 0 && !tk.cardFlashWhole)
             {
                 if (tk.hitMarkBox) HitMark(s, tk);
