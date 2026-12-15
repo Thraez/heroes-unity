@@ -736,7 +736,10 @@ namespace Heroes.Presentation
                 bool hit = team == null || slot >= team.Length || team[slot] == null || team[slot].Hp > 0;
                 var v = fx.Boss.View;
                 if (hit)
-                    Fx.ImpactFrame(v != null ? v.pal.outline : tk.boomFrameDark, top, v != null ? v.pal.accent : col, new[] { fx.CardRect(slot) }, 1);
+                {
+                    Fx.ImpactFrame(v != null ? v.pal.outline : tk.boomFrameDark, top, v != null ? v.pal.accent : col, null, 1);
+                    fx.FlashHero(slot);
+                }
                 Fx.Ring(FxLayer.Impact, top, col, tk.boomRingFrom, tk.boomRingTo, tk.boomRingLife, tk.boomRingBright);
                 var b = Fx.Sparks(col, Color.white).Count(tk.boomSparks); b.speedMax = tk.boomSparkSpeed;
                 Fx.Emit(FxLayer.Impact, top, b);

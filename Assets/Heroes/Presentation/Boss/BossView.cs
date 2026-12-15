@@ -61,6 +61,30 @@ namespace Heroes.Presentation
 
         protected abstract void Build();
 
+        static Texture2D bgShadeTex;
+        /// <summary>Lays the mockup's shade over a full-width backdrop (docs/mockups mockup.css, colour 080a14): alpha 0.85 to 0
+        /// over the top 26 percent, 0 to 0.9 over the bottom 20, so the painting melts into the name plate above and the hero
+        /// row below. It copies the backdrop's rect and sits right over it.</summary>
+        protected void AddBackdropShade(RectTransform bg)
+        {
+            if (bgShadeTex == null)
+            {
+                const int n = 128; var c = new Color32(0x08, 0x0a, 0x14, 255);
+                bgShadeTex = new Texture2D(1, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+                for (int i = 0; i < n; i++)
+                {
+                    float v = (i + 0.5f) / n;   // 0 at the bottom
+                    float a = v > 0.74f ? 0.85f * (v - 0.74f) / 0.26f : v < 0.20f ? 0.9f * (0.20f - v) / 0.20f : 0f;
+                    bgShadeTex.SetPixel(0, i, new Color(c.r / 255f, c.g / 255f, c.b / 255f, a));
+                }
+                bgShadeTex.Apply(false, false);
+            }
+            var go = new GameObject("BackdropShade", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            var rt = (RectTransform)go.transform; rt.SetParent(bg.parent, false); rt.SetSiblingIndex(bg.GetSiblingIndex() + 1);
+            rt.anchorMin = rt.anchorMax = bg.anchorMin; rt.pivot = bg.pivot; rt.sizeDelta = bg.sizeDelta; rt.anchoredPosition = bg.anchoredPosition;
+            var ri = go.GetComponent<RawImage>(); ri.texture = bgShadeTex; ri.raycastTarget = false;
+        }
+
         /// <summary>Adds a pose that eases in, holds and eases out, starting after <paramref name="delay"/>.</summary>
         public void Key(BossPose p, float inT, float hold, float outT, float delay = 0) => keys.Add(new PoseKey { p = p, start = time + delay, inT = inT, hold = hold, outT = outT });
 
@@ -302,8 +326,8 @@ namespace Heroes.Presentation
             if (HeroesFx.Now - lastStrikeFrame < 0.25f) return;
             lastStrikeFrame = HeroesFx.Now;
             int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
-            var card = slot >= 0 && slot < 5 && fx != null ? fx.CardRect(slot) : null;
-            Fx.ImpactFrame(pal.outline, at, pal.accent, card != null ? new[] { card } : null, 2);
+            Fx.ImpactFrame(pal.outline, at, pal.accent, null, 2);
+            if (slot >= 0 && slot < 5 && fx != null) fx.FlashHero(slot);
         }
 
         // ------------------------------------------------------------------ pinned status marks (polish E19)

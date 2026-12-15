@@ -49,9 +49,9 @@ namespace Heroes.Presentation
         public float releaseGlowIntensity = 1f;
 
         [Header("Floor and timing")]
-        [Tooltip("Canvas y of the floor the payoff stands on: the top of the bottom letterbox bar after the hit.")] public float floorY = 120;
-        [Tooltip("Canvas y the floor sinks to as the letterbox leaves: just above the card bottom (80), so the wall stays inside the card and the shield top stays under the HUD shield label (310).")] public float settleFloor = 92;
-        [Tooltip("Canvas y of the card tops where the shield lands, from the fall to 1.12. Nothing covers text there.")] public float slamFloor = 575;
+        [Tooltip("Canvas y of the floor the payoff stands on: the top of the bottom letterbox bar after the hit.")] public float floorY = 1402;
+        [Tooltip("Canvas y the floor sinks to as the letterbox leaves: just above the card bottom (80), so the wall stays inside the card and the shield top stays under the HUD shield label (310).")] public float settleFloor = 1402;
+        [Tooltip("Canvas y of the card tops where the shield lands, from the fall to 1.12. Nothing covers text there.")] public float slamFloor = 1402;
         [Tooltip("Timeline seconds the floor eases from slamFloor to settleFloor.")] public Vector2 settle = new Vector2(1.14f, 1.24f);
         [Tooltip("Timeline seconds the shield, slabs and links fade out.")] public Vector2 fade = new Vector2(1.22f, 1.33f);
 
@@ -126,7 +126,7 @@ namespace Heroes.Presentation
 
         [Header("Guard link (to each neighbour he protects)")]
         [Tooltip("Pixels from Orrin's card centre where the arc starts; it ends the same distance in from the neighbour's centre, so it spans the gap between the cards, clear of the first name words.")] public float linkInset = 70;
-        [Tooltip("Canvas y of the arc's ends: just under the card tops (560), over the names.")] public float linkY = 532;
+        [Tooltip("Canvas y of the arc's ends: just under the card tops (560), over the names.")] public float linkY = 1650;
         [Tooltip("Pixels the arc rises at its middle (to y 550).")] public float linkRise = 18;
         [Tooltip("Arc colour (#FFC83A).")] public Color linkCore = new Color(1f, 0.784f, 0.227f);
         [Tooltip("Arc width, pixels.")] public float linkWidth = 6;
@@ -167,7 +167,7 @@ namespace Heroes.Presentation
         public Color shardHeadColour = new Color(0.788f, 0.627f, 1f);
         [Range(0, 1)] public float shardHeadAlpha = 0.5f;
         public float shardHeadSize = 60;
-        [Tooltip("Canvas y the shards fall from.")] public float shardTop = 1250;
+        [Tooltip("Canvas y the shards fall from.")] public float shardTop = 2000;
         [Tooltip("Pixels above slamFloor where a shard glances off the dome.")] public float shardLand = 60;
         [Tooltip("Pixels above slamFloor of the shield centre the shards run into.")] public float shardTarget = 150;
         public float shardDropTime = 0.08f;
@@ -189,7 +189,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the card shake lasts.")] public float cardShakeTime = 0.12f;
 
         [Header("Dust and chips at the slam")]
-        [Tooltip("Canvas y of the dust and chips: just above the letterbox bar at the hit (230).")] public float dustY = 590;
+        [Tooltip("Canvas y of the dust and chips: just above the letterbox bar at the hit (230).")] public float dustY = 1410;
         [Tooltip("Pixels each side of the card centre the dust starts.")] public float dustSpread = 110;
         public Color dustColour = new Color(0.55f, 0.44f, 0.28f);
         [Range(0, 1)] public float dustAlpha = 0.6f;
@@ -212,7 +212,7 @@ namespace Heroes.Presentation
 
         [Header("Gold motes over the wall")]
         [Tooltip("Timeline second the motes rise.")] public float moteAt = 0.97f;
-        public float moteY = 600;
+        public float moteY = 1420;
         [Tooltip("Spawn spread round the card centre, pixels.")] public float moteSpread = 150;
         public int moteCount = 12;
         public float moteArc = 60;

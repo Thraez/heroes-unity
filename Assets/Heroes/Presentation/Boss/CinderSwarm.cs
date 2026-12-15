@@ -413,6 +413,7 @@ namespace Heroes.Presentation.Bosses
             float y0 = 1f - k.bgCropRow / k.bgImageRows;
             bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
             bgImg.color = k.bgTint;
+            AddBackdropShade(rt);
         }
 
         /// <summary>Shows the break pose (or the standing cloud) at once. Instant, so an impact frame taken on the same frame
@@ -833,8 +834,8 @@ namespace Heroes.Presentation.Bosses
             Band(t0, enter, 420, 150, 26, 0.55f, 50, 76);
             S.After(land, () =>
             {
-                var rects = new RectTransform[5]; for (int s = 0; s < 5; s++) rects[s] = fx.CardRect(s);
-                Fx.ImpactFrame(pal.outline, HeroesFx.CardTop(0), pal.accent, rects, 3, true);
+                for (int s = 0; s < 5; s++) fx.FlashHero(s);
+                Fx.ImpactFrame(pal.outline, HeroesFx.CardTop(0), pal.accent, null, 3, true);
                 S.Shake(5, Vector2.right); S.HitStop(4); S.PostPulse(1f);
             }, true);
             for (int s = 0; s < 5; s++)
@@ -1180,8 +1181,8 @@ namespace Heroes.Presentation.Bosses
             S.Shake(2, Vector2.down); S.HitStop(2);
             if (AtkKind != "strike" || AtkMega) return;
             int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
-            var card = slot >= 0 && slot < 5 && fx != null ? fx.CardRect(slot) : null;
-            Fx.ImpactFrame(pal.outline, at, pal.accent, card != null ? new[] { card } : null, 2);
+            Fx.ImpactFrame(pal.outline, at, pal.accent, null, 2);
+            if (slot >= 0 && slot < 5 && fx != null) fx.FlashHero(slot);
         }
 
         /// <summary>A four-point star that pops open and fades at a contact point.</summary>

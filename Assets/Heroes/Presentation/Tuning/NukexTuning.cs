@@ -73,7 +73,7 @@ namespace Heroes.Presentation
         [Tooltip("Wave width with one Tide gem, canvas pixels.")] public float waveWidthMin = 700;
         [Tooltip("Wave width with ten or more Tide gems, canvas pixels.")] public float waveWidthMax = 860;
         [Tooltip("Height as a share of the width. At 860 x 0.625 the lip claws stay under canvas y 2250, below the boss name bar.")] public float waveAspect = 0.625f;
-        [Tooltip("Canvas y of the wave's bottom (the boss panel's floor).")] public float waveBottom = 1662;
+        [Tooltip("Canvas y of the wave's bottom (the boss panel's floor).")] public float waveBottom = 1760;
         [Tooltip("Canvas x of the wave's front (its hooked lip) while it forms, left of the boss.")] public float frontStart = 330;
         [Tooltip("Canvas pixels past the right edge the front reaches, as a share of the wave width.")] public float frontExit = 0.35f;
         [Tooltip("Timeline seconds the wave starts to rise at the gather spot.")] public float formAt = 0.74f;

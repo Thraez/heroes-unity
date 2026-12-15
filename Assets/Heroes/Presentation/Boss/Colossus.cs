@@ -185,6 +185,7 @@ namespace Heroes.Presentation.Bosses
             float y0 = 1f - k.bgBottomRow / 1536f;
             bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
             bgImg.color = k.bgTint;
+            AddBackdropShade(rt);
         }
 
         /// <summary>Shows the break pose (or the standing figure) at once, moving the knot and hollow to its landmarks. Instant,
@@ -814,7 +815,7 @@ namespace Heroes.Presentation.Bosses
                 CrackStar(new Vector2(at.x, (k.crackArtY.x + k.crackArtY.y) * 0.5f), mega ? k.cracksMega : k.cracksStrike, mega ? k.crackLenMega : k.crackLenStrike,
                     k.crackWidth * (mega ? 1.5f : 1f), 0, 360, k.crackArtHalfW * (mega ? 1.6f : 1f));
                 Aftermath(knuckles, w, mega ? k.aftermathEmbers * 2 : k.aftermathEmbers);
-                if (mega) { Fx.ImpactFrame(new Color(0.09f, 0.16f, 0.08f), at, Rot, new[] { fx.CardRect(slot) }, 3, true); S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.8f); }
+                if (mega) { Fx.ImpactFrame(new Color(0.09f, 0.16f, 0.08f), at, Rot, null, 3, true); fx.FlashHero(slot); S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.8f); }
             }, true);
             return land;
         }

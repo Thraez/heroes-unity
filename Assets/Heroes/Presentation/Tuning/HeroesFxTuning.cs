@@ -23,7 +23,7 @@ namespace Heroes.Presentation
         [Tooltip("Shard fall, canvas px per second squared.")] public float shardGravity = 600;
         [Tooltip("Glow size for a normal and a heavy hit. Kept small enough that, from hitGlowLift over the card top, it does not light the hero name.")] public Vector2 hitGlowSize = new Vector2(220, 300);
         public float hitGlowWhite = 0.5f, hitGlowLife = 0.18f, hitGlowBright = 1.5f;
-        [Tooltip("Canvas pixels above CardTop where the hit glow sits (over the board's bottom edge, behind the damage number).")] public float hitGlowLift = 110;
+        [Tooltip("Canvas pixels above CardTop where the hit glow sits (over the board's bottom edge, behind the damage number).")] public float hitGlowLift = -130;
         [Tooltip("Seconds of border glow that read as full.")] public float borderGlowFull = 0.5f;
 
         [Header("Card hit, part 9 (heroes.html fxB_cardPose)")]
@@ -36,7 +36,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels: width of the dark crack core, and of the light edge drawn behind it (1 px shows each side).")] public Vector2 crackWidth = new Vector2(4, 6);
         [Tooltip("Light edge of the crack; alpha is its opacity.")] public Color crackColour = new Color(1f, 0.89f, 0.85f, 0.7f);
         [Tooltip("Dark core of the crack.")] public Color crackDark = new Color(0.15f, 0.1f, 0.1f, 1f);
-        [Tooltip("Canvas pixels under the card top where the crack starts, below the name and hp bar.")] public float crackTopInset = 180;
+        [Tooltip("Canvas pixels under the card top where the crack starts, below the name and hp bar.")] public float crackTopInset = 60;
         [Tooltip("On: a hit also washes the whole card white (CardFlash, the HUD's flash overlay), which hides the name and hp. Off: the hit mark below shows on the portrait and the card edge only.")] public bool cardFlashWhole = false;
 
         [Header("Card hit mark (part 9 round 3: portrait flash and red edge instead of a whole-card wash)")]

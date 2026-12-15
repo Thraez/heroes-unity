@@ -54,7 +54,7 @@ namespace Heroes.Presentation
         sealed class CardFx
         {
             public Vector2 shove; public float shoveT, flashT, tintT, tintLen = 0.2f, tilt, glowT;
-            public float shoveAge = -1, flashAge = -1, flashHold, pulseAge = -1, pulseAmp, flareT, downK;
+            public float shoveAge = -1, flashAge = -1, flashHold, pulseAge = -1, pulseAmp, flareT, downK, heroFlashT;
         }
         readonly CardFx[] cards = { new CardFx(), new CardFx(), new CardFx(), new CardFx(), new CardFx() };
 
@@ -100,8 +100,12 @@ namespace Heroes.Presentation
                 else if (c.flashAge < c.flashHold + 0.5f / 60f + tk.flashFade) w = tk.flashFadeFrom * (1 - (c.flashAge - c.flashHold - 0.5f / 60f) / Mathf.Max(0.001f, tk.flashFade));
             }
             if (c.flareT > 0) w = Mathf.Max(w, tk.pulseFlareFrom * c.flareT / Mathf.Max(0.001f, tk.pulseFlareLife));
+            if (c.heroFlashT > 0 && !Calm) w = 1;   // FlashHero: the figure flashes white (the HUD scales this by flashAlpha 0.85)
             return w;
         }
+        /// <summary>A white flash on the hero's figure for <paramref name="hold"/> seconds (alpha 0.85, the HUD's flashAlpha). Boss hits use it
+        /// instead of an impact frame, which drew a card-shaped box over the figure.</summary>
+        public void FlashHero(int s, float hold = 0.12f) { if (s >= 0 && s < 5 && cards != null) cards[s].heroFlashT = Mathf.Max(cards[s].heroFlashT, hold); }
         /// <summary>0..1 red hurt tint.</summary>
         public float CardTint(int s) { var c = cards[s]; return c.tintT > 0 ? c.tintT / c.tintLen : 0; }
         /// <summary>
@@ -555,7 +559,7 @@ namespace Heroes.Presentation
             Board.Reset();
             Numbers.Reset();
             Boss.Reset();
-            foreach (var c in cards) { c.shoveT = c.flashT = c.tintT = c.glowT = c.flareT = c.downK = 0; c.shoveAge = c.flashAge = c.pulseAge = -1; }
+            foreach (var c in cards) { c.shoveT = c.flashT = c.tintT = c.glowT = c.flareT = c.downK = c.heroFlashT = 0; c.shoveAge = c.flashAge = c.pulseAge = -1; }
             shown.Snap(G);
             matchesThisFrame.Clear();
             lossStarted = false; lossSeenAt = -1; attackKind = null;
@@ -731,7 +735,8 @@ namespace Heroes.Presentation
             var fill = v != null ? v.pal.outline : tk.downFrame;
             var stroke = v != null ? v.pal.accent : Color.white;
             S.HitStop(tk.downStop); S.Shake(tk.downShake, Vector2.down);
-            Fx.ImpactFrame(fill, CardTop(s), stroke, new[] { CardRect(s) }, 1);
+            Fx.ImpactFrame(fill, CardTop(s), stroke, null, 1);
+            FlashHero(s);
         }
 
         /// <summary>The boss's Rush tick hit the whole team (HTML 'sweep' fx plus S3): a band sweeps across the cards.</summary>
@@ -845,6 +850,7 @@ namespace Heroes.Presentation
                 if (c.flashAge >= 0) { c.flashAge += rdt; if (c.flashAge > c.flashHold + tk.flashFade + 0.05f) c.flashAge = -1; }
                 if (c.pulseAge >= 0) { c.pulseAge += rdt; if (c.pulseAge > tk.pulseTime) c.pulseAge = -1; }
                 if (c.flareT > 0) c.flareT = Mathf.Max(0, c.flareT - rdt);
+                if (c.heroFlashT > 0) c.heroFlashT = Mathf.Max(0, c.heroFlashT - rdt);
                 // a downed card leans and drops over 0.3 s and stands up the same way (heroes.html fxB_cardPose)
                 bool downNow = shown.ready && game != null && G != null && G.team != null && s < G.team.Length && shown.hp[s] <= 0;
                 c.downK = Mathf.MoveTowards(c.downK, downNow ? 1 : 0, rdt / Mathf.Max(0.01f, tk.downPoseTime));
