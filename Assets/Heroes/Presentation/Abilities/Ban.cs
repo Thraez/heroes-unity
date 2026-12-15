@@ -125,12 +125,13 @@ namespace Heroes.Presentation.Abilities
                 it.rt.sizeDelta = Vector2.one * (u.coronaSize * k + u.coronaTotalityGain * tot);
                 it.img.color = Fx.Hdr(Corona, (u.coronaAlphaBase * k + u.coronaAlphaTotality * tot) * fade);
             }, 0, true));
-            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), sky, Vector2.one * 10, Fx.Hdr(Corona, 0), FxMat.Add(3f), 9f, (it, p) =>
+            // a soft halo off the moon's edge, not a hard white code ring: strength 1.2 at 0.35 alpha (was 3 at full)
+            s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), sky, Vector2.one * 10, Fx.Hdr(Corona, 0), FxMat.Add(1.2f), 9f, (it, p) =>
             {
                 float k = Ease.OutCubic(s.Win(0.62f, 0.78f));
                 float fade = s.impacted ? 1 - Ease.Win(s.SinceImpact, 0.2f, 0.42f) : 1;
                 it.rt.sizeDelta = Vector2.one * u.coronaRingSize * k;
-                it.img.color = Fx.Hdr(Corona, k * fade);
+                it.img.color = Fx.Hdr(Corona, 0.35f * k * fade);
             }, 0, true));
             // the moon: a black disc that slides across and covers the corona exactly at impact
             s.Own(s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), sky, Vector2.one * u.moonSize, new Color(Moon.r, Moon.g, Moon.b, 0), FxMat.Alpha(), 9f, (it, p) =>
