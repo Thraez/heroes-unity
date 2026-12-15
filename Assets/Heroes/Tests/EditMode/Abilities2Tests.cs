@@ -808,18 +808,17 @@ namespace Heroes.Tests.EditMode
             return chain;
         }
 
+        // A bug until 15 Dec: the row never ran out. Each step one blast went off, the row still counted as a match of five
+        // and a prism was born where the blast had been, so 200 steps in it was still going.
         [Test]
-        public void ARowOfWaitingBlastsFeedsItselfUnlessTheSwitchIsOn()
+        public void ARowOfWaitingBlastsRunsOut()
         {
-            Assert.IsFalse(new Lab().nospecialloop, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "nospecialloop"));
-            // Today's rule, kept as it is: the row never runs out. Each step one blast goes off, the row still counts as a
-            // match of five and a prism is born where the blast was. 200 steps in, it is still going and has dealt a boss's worth.
-            var off = Variant(""); int n = RowOfBlasts(off, 200);
-            Assert.AreEqual(200, n, "switch off: the chain is still running after 200 links"); Assert.IsNotNull(off.res);
-            Assert.Greater(off.dealt, 12000, "and has dealt more than the Colossus has health"); Assert.Greater(off.specials, 10, "with casts all the way: every link fills bars");
-            // Switch on: the five go off one by one and the board comes to rest.
-            var on = Variant("nospecialloop"); n = RowOfBlasts(on, 200);
-            Assert.IsNull(on.res, "switch on: the board rests"); Assert.Less(on.maxChain, 30); Assert.GreaterOrEqual(on.maxChain, 5, "all five still went off");
+            var g = Variant(""); RowOfBlasts(g, 200);
+            Assert.IsNull(g.res, "the board rests"); Assert.Less(g.maxChain, 30); Assert.GreaterOrEqual(g.maxChain, 5, "all five still went off");
+            Assert.IsFalse(g.prime.Any(p => p), "nothing is left waiting");
+            // The same row with its hero down deals no damage, so nothing else could have ended it (Rime Warden, seed 39595).
+            g = Variant(""); g.team[0].Hp = 0; RowOfBlasts(g, 200);
+            Assert.IsNull(g.res, "the board rests with the colour's hero down too"); Assert.IsFalse(g.prime.Any(p => p));
         }
 
         [Test]

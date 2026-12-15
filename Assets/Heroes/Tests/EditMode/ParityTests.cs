@@ -28,11 +28,15 @@ namespace Heroes.Tests.EditMode
         // re-recorded with the same harness outside Unity): RunOfThree da4e5d021bc883e119434000dfcd7981, HollowColossus
         // c02a2ea8eb3b321479df605ba8d0ea2b, RimeWarden 90947953eefd4261c42339467cef2261, VeilTyrant
         // f2df6f8aba33a0e30ea176f12232f7d1, CinderSwarm 3e554931d0cc00f4459d49e040af187f.
-        public const string RunOfThree = "10f55ff5fb8081c01256406a4a3796f8";
-        public const string HollowColossus = "87feb849e2594e5055aa6dd20e823c58";
-        public const string RimeWarden = "3e5d866b4b0f1f6d7e0a95082d179f88";
-        public const string VeilTyrant = "50a36b7d9af3e171927b8db261bb4678";
-        public const string CinderSwarm = "f60f95853b0a39160899bee117ba2a06";
+        // Retired with the rule that a line of waiting specials leaves no new special, 15 Dec (re-recorded with the
+        // same harness outside Unity): RunOfThree 10f55ff5fb8081c01256406a4a3796f8, HollowColossus
+        // 87feb849e2594e5055aa6dd20e823c58, RimeWarden 3e5d866b4b0f1f6d7e0a95082d179f88, VeilTyrant
+        // 50a36b7d9af3e171927b8db261bb4678, CinderSwarm f60f95853b0a39160899bee117ba2a06.
+        public const string RunOfThree = "d8832be330636ae12e2f67230248953b";
+        public const string HollowColossus = "beffde67173e982b7e496c28b1baafff";
+        public const string RimeWarden = "da7d803c581da4386b8c1c37c0769994";
+        public const string VeilTyrant = "b9d58dca534fdbccb802ca91ae42c5b1";
+        public const string CinderSwarm = "30b6a04552962b5d52589da5d7d81a51";
     }
 
     public class ParityTests

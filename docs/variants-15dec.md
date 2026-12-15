@@ -6,6 +6,10 @@ them off, every fight plays as before and the five ParityTests hashes are unchan
 
 Find them in Lab and advanced, section Rules. The Fight Launcher lists them too.
 
+**Update, later on 15 Dec:** the seventh switch, `nospecialloop`, is now the plain rule and the switch is gone.
+`hplate` is now how Hero pieces works by default, and the switch is turned round: `hpstart`, Pieces start on the board.
+See `docs/balance-report-15dec-2.md`.
+
 **Read this first: one of the causes is a bug.** A line of four or five waiting blasts of one colour never runs out
 (see cause 1). It is the best fit for "blasts set each other off in chains" and "just win the game crazy", and it can
 lock the game. The seventh switch stops it. It was not in the brief.
