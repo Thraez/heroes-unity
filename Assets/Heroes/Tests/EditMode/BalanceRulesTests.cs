@@ -430,9 +430,9 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void BalanceReportWritesBothTables()
         {
-            var md = BalanceReport.Run(new BalanceReport.Options { Seeds = 1, Teams = 5, LabName = "test" });
+            var md = BalanceReport.Run(new BalanceReport.Options { Seeds = 1, Teams = 5, TeamSeeds = 1, LabName = "test" });
             StringAssert.Contains("## Bosses", md);
-            StringAssert.Contains("## Heroes", md);
+            StringAssert.Contains("## Heroes", md); StringAssert.Contains("## The owner's team", md); StringAssert.Contains("| Player |", md);
             foreach (var b in Data.Bosses) StringAssert.Contains(b.Name, md);
             StringAssert.Contains("Locks: 0", md);
         }
