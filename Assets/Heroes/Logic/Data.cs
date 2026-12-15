@@ -285,7 +285,7 @@ namespace Heroes.Logic
         public const int MoveLinkMax = 80;
         // Chain damage grows 15% a link up to link ChainGrowTo and by ChainLateGain for each link after it.
         public static int ChainGrowTo = 5;
-        public static double ChainLateGain = 0.15;
+        public static double ChainLateGain = 0.05;
         // The most a chain link multiplies the charge it gives by. 1: a match fills a bar the same wherever it falls in a chain,
         // so a long chain pays in damage and does not hand out a round of casts on top.
         public static double ChainChargeMax = 1;

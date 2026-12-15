@@ -56,11 +56,15 @@ namespace Heroes.Tests.EditMode
         // 12fb01f82a01a7f356667a935e883347, HollowColossus 0c3cb9ec7ca60247d46304829247c6d0, RimeWarden
         // 5623da20321c3f34580254d6fe52baf0, VeilTyrant 060dfad5c3b32d0687828ede012e079b, CinderSwarm
         // 44815781e73d69cd35cc6b4f9e24a6dd.
-        public const string RunOfThree = "f0c8edf19b18c30d3abb0b6e870f74bd";
-        public const string HollowColossus = "a45aedd81ee1d4e3535e3b8e6e744be5";
-        public const string RimeWarden = "b3b20953bdc2018da9f2e0fb68e06219";
-        public const string VeilTyrant = "6190e23e5f06edc8e5f3bd39c0773400";
-        public const string CinderSwarm = "33bc9aabe6d587e8ecb12e012b96d719";
+        // Retired with the slower chain growth after link 5, 15 Dec (re-recorded with the same harness outside Unity):
+        // RunOfThree f0c8edf19b18c30d3abb0b6e870f74bd, HollowColossus a45aedd81ee1d4e3535e3b8e6e744be5, RimeWarden
+        // b3b20953bdc2018da9f2e0fb68e06219, VeilTyrant 6190e23e5f06edc8e5f3bd39c0773400, CinderSwarm
+        // 33bc9aabe6d587e8ecb12e012b96d719.
+        public const string RunOfThree = "a9e7968fa5a18e2d20f0181a50ebb311";
+        public const string HollowColossus = "25679c9c7e9182f0bc407cd18c5fe428";
+        public const string RimeWarden = "76d881c8313e34605fd82bd0270f91f1";
+        public const string VeilTyrant = "140bd2efc0397225847f47f2ef383d7e";
+        public const string CinderSwarm = "32e06deac900ae2a5da49ac326f62d71";
     }
 
     public class ParityTests
