@@ -191,5 +191,29 @@ namespace Heroes.Presentation
         public float boomSparkSpeed = 900;
         public float boomCardGlow = 0.8f;
         public Color boomFrameDark = new Color(0.18f, 0.03f, 0.03f);
+
+        [Header("Embers (Cinder Swarm board pieces)")]
+        [Tooltip("Ember colour: the flight mote, rings and the fallback coal.")] public Color emberColour = new Color(1f, 0.48f, 0.16f);
+        [Tooltip("Size of the ember coal on its cell (painted ember-coal cell 0), canvas px.")] public float emberCoalSize = 120;
+        [Tooltip("Glow behind the coal: size, canvas px, and alpha low and high (it breathes).")] public Vector3 emberGlow = new Vector3(170, 0.35f, 0.7f);
+        [Tooltip("Countdown badge: offset from the cell centre and dot size, canvas px.")] public Vector3 emberBadge = new Vector3(48, 48, 46);
+        [Tooltip("Font size of the countdown number on the badge.")] public float emberBadgeFont = 28;
+        [Tooltip("Badge colour, and when the ember burns next move.")] public Color emberBadgeColour = new Color(0.62f, 0.2f, 0.04f);
+        public Color emberBadgeUrgent = new Color(0.9f, 0.14f, 0.05f);
+        [Tooltip("Ember boom: size of the painted burst on the cell and on the hero, canvas px.")] public Vector2 emberBurst = new Vector2(220, 300);
+
+        [Header("Root shells (Colossus root slam)")]
+        [Tooltip("Size of the grove-thorn clump that grows into a root shell's cell, canvas px.")] public Vector2 rootThorn = new Vector2(110, 200);
+        [Tooltip("Seconds the thorns take to grow, and to fade once the shell outline shows.")] public Vector2 rootThornTime = new Vector2(0.3f, 0.5f);
+
+        [Header("Specials waiting their turn (primed)")]
+        [Tooltip("Ring size as a share of the cell (1.1 = a little bigger than the gem's cell).")] public float primedRing = 1.1f;
+        [Tooltip("Ring alpha low and high, and pulses per second.")] public Vector3 primedPulse = new Vector3(0.5f, 1f, 3f);
+        [Tooltip("Order number: font size and offset from the cell centre, canvas px.")] public Vector3 primedNumber = new Vector3(34, -60, 60);
+        [Tooltip("Seconds of the white flare when a waiting special fires.")] public float primedFlare = 0.1f;
+
+        [Header("Chill (Rime Warden: one gem frosts on a quiet move)")]
+        [Tooltip("Seconds the rime-bloom takes to grow on the chilled cell, and its size, canvas px.")] public Vector2 chillBloom = new Vector2(0.4f, 190);
+        [Tooltip("Font size of the small Chill tag over the cell.")] public float chillTagSize = 30;
     }
 }

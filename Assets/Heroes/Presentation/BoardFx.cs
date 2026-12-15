@@ -130,6 +130,7 @@ namespace Heroes.Presentation
             }
             SnapPieces();
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
+            UpdateMarks();
         }
 
         // ------------------------------------------------------------------ events
@@ -468,6 +469,7 @@ namespace Heroes.Presentation
             switch (k)
             {
                 case "spike": return tk.spikeColour;
+                case "ember": return tk.emberColour;
                 case "shell": return tk.shellColour;
                 case "lock": return tk.lockColour;
                 case "eye": return tk.eyeColour;
@@ -522,9 +524,10 @@ namespace Heroes.Presentation
                         });
                         var b = Fx.Glints(col, Color.white).Count(tk.placeGlints); b.radius = tk.placeGlintRadius; b.speedMax = tk.placeGlintSpeed;
                         Fx.Emit(FxLayer.BoardFx, at, b);
+                        if (e.Str("by") == "root") RootThorns(at);
                         break;
                     }
-                case "boom": SpikeBoom(j, e.Int("slot"), col); break;
+                case "boom": if (k == "ember") EmberBoom(j, e.Int("slot"), col); else SpikeBoom(j, e.Int("slot"), col); break;
                 case "dent":
                     {
                         // a white crack line runs across the shell and fades over 0.42 s, four sand chips fall (HTML 2554-2556)
@@ -746,6 +749,206 @@ namespace Heroes.Presentation
                 fx.CardGlow(slot, tk.boomCardGlow);
                 if (hit) { S.Shake(3); S.HitStop(2); } else S.Shake(1);
             }, true);
+        }
+
+        // ------------------------------------------------------------------ embers, root shells, primed specials, chill
+
+        readonly FxItem[] emberMark = new FxItem[25], primeMark = new FxItem[25];
+
+        static void EndItem(FxItem it) { if (it != null && it.Alive) it.life = Mathf.Min(it.life, it.age); }
+
+        /// <summary>
+        /// Per-frame marks that follow the rules state: an ember coal with its countdown badge on every shown ember piece,
+        /// and a pulsing ring with its firing order on every special waiting its turn (g.prime), riding the gem's fall.
+        /// </summary>
+        void UpdateMarks()
+        {
+            var g = fx.G; if (g == null || S == null) return;
+            int order = 0;
+            for (int j = 0; j < 25; j++)
+            {
+                var p = g.piece != null && j < g.piece.Length ? g.piece[j] : null;
+                bool ember = p != null && p.K == "ember" && fx.PieceShown(j);
+                if (ember && (emberMark[j] == null || !emberMark[j].Alive)) emberMark[j] = EmberMark(j);
+                else if (!ember && emberMark[j] != null) { EndItem(emberMark[j]); emberMark[j] = null; }
+
+                bool primed = g.prime != null && j < g.prime.Length && g.prime[j];
+                if (primed) order++;
+                if (primed && (primeMark[j] == null || !primeMark[j].Alive)) primeMark[j] = PrimeMark(j);
+                else if (!primed && primeMark[j] != null)
+                {
+                    // it fired (or fell away): a short white flare where it was
+                    var tk = Tuning<BoardFxTuning>.I;
+                    Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j) + Offset(j), Color.white, 200 * tk.primedRing, Mathf.Max(0.05f, tk.primedFlare), 2f, 0, 0.3f);
+                    EndItem(primeMark[j]); primeMark[j] = null;
+                }
+                if (primed && primeMark[j] != null) primeMark[j].f0 = order;
+            }
+        }
+
+        /// <summary>The ember on cell j: a breathing glow, the painted coal (or a code glow), and a countdown badge.</summary>
+        FxItem EmberMark(int j)
+        {
+            var tk = Tuning<BoardFxTuning>.I;
+            var at = HeroesFx.Cell(j);
+            var grp = S.Group(FxLayer.BoardFx, at, 99999f, null, 0, true);
+            var glow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * tk.emberGlow.x, FxMat.Add(1.3f));
+            var coalSp = FxArt.Get("ember-coal", j % 4);
+            var coal = KidImage(grp.rt, coalSp != null ? coalSp : FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * tk.emberCoalSize * (coalSp != null ? 1f : 0.6f), FxMat.Add(coalSp != null ? 1.2f : 2f));
+            var badgePos = new Vector2(tk.emberBadge.x, tk.emberBadge.y);
+            var badge = KidImage(grp.rt, FxTex.Get(FxShape.Dot), badgePos, Vector2.one * tk.emberBadge.z, FxMat.Alpha());
+            var go = new GameObject("emberN", typeof(RectTransform));
+            var trt = (RectTransform)go.transform; trt.SetParent(grp.rt, false); trt.anchoredPosition = badgePos; trt.sizeDelta = Vector2.one * tk.emberBadge.z;
+            var num = go.AddComponent<TMPro.TextMeshProUGUI>();
+            num.fontSize = tk.emberBadgeFont; num.fontStyle = TMPro.FontStyles.Bold; num.alignment = TMPro.TextAlignmentOptions.Center; num.raycastTarget = false;
+            num.textWrappingMode = TMPro.TextWrappingModes.NoWrap; num.color = Color.white;
+            float born = Time.time;
+            grp.tick = (it, p) =>
+            {
+                var pc = fx.G != null && fx.G.piece != null && j < fx.G.piece.Length ? fx.G.piece[j] : null;
+                int n = pc != null ? pc.N : 0;
+                float t = Time.time - born, br = 0.5f + 0.5f * Mathf.Sin(t * (n <= 1 ? 9f : 4f));
+                float popIn = Ease.OutBack(Mathf.Clamp01(t / 0.25f), 2f);
+                it.rt.localScale = Vector3.one * Mathf.Max(0.01f, popIn);
+                glow.color = Fx.Hdr(tk.emberColour, Mathf.Lerp(tk.emberGlow.y, tk.emberGlow.z, br));
+                coal.color = coalSp != null ? new Color(1, 1, 1, 0.85f + 0.15f * br) : Fx.Hdr(tk.emberColour, 0.9f);
+                badge.color = n <= 1 ? tk.emberBadgeUrgent : tk.emberBadgeColour;
+                num.text = n > 0 ? n.ToString() : "";
+            };
+            return grp;
+        }
+
+        /// <summary>A waiting special on cell j: a ring in its gem's colour pulsing at 3 Hz and its firing order, riding the gem.</summary>
+        FxItem PrimeMark(int j)
+        {
+            var tk = Tuning<BoardFxTuning>.I;
+            int c = fx.G != null && fx.G.gems != null && j < fx.G.gems.Length ? fx.G.gems[j] : 0;
+            var col = c >= 0 && c < 5 ? HeroesPalette.Glow(c) : Color.white;
+            var grp = S.Group(FxLayer.BoardFx, HeroesFx.Cell(j), 99999f, null, 0, true);
+            var ringSp = FxArt.Get("fx-ring");
+            var ring = KidImage(grp.rt, ringSp != null ? ringSp : FxTex.Get(FxShape.Ring), Vector2.zero, Vector2.one * 200 * tk.primedRing, FxMat.Add(ringSp != null ? 1.4f : 2f));
+            var numPos = new Vector2(tk.primedNumber.y, tk.primedNumber.z);
+            var go = new GameObject("primedN", typeof(RectTransform));
+            var trt = (RectTransform)go.transform; trt.SetParent(grp.rt, false); trt.anchoredPosition = numPos; trt.sizeDelta = new Vector2(60, 50);
+            var num = go.AddComponent<TMPro.TextMeshProUGUI>();
+            num.fontSize = tk.primedNumber.x; num.fontStyle = TMPro.FontStyles.Bold; num.alignment = TMPro.TextAlignmentOptions.Center; num.raycastTarget = false;
+            num.textWrappingMode = TMPro.TextWrappingModes.NoWrap; num.color = Color.white;
+            DamageNumbers.Outline(num, 0.25f, new Color(0, 0, 0, 0.9f));
+            float born = Time.time;
+            grp.tick = (it, p) =>
+            {
+                // the cell index follows the rules (gravity moves g.prime); the draw offset follows the gem's fall
+                it.rt.anchoredPosition = HeroesFx.Cell(j) + Offset(j);
+                float pulse = 0.5f + 0.5f * Mathf.Sin((Time.time - born) * Mathf.PI * 2 * tk.primedPulse.z);
+                ring.color = Fx.Hdr(col, Mathf.Lerp(tk.primedPulse.x, tk.primedPulse.y, pulse));
+                ring.rectTransform.localScale = Vector3.one * (1f + 0.04f * pulse);
+                num.text = it.f0 > 0 ? ((int)it.f0).ToString() : "";
+            };
+            return grp;
+        }
+
+        static UnityEngine.UI.Image KidImage(RectTransform parent, Sprite sp, Vector2 pos, Vector2 size, Material mat)
+        {
+            var o = new GameObject(sp != null ? sp.name : "kid", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+            var r = (RectTransform)o.transform; r.SetParent(parent, false); r.anchoredPosition = pos; r.sizeDelta = size;
+            var im = o.GetComponent<UnityEngine.UI.Image>(); im.sprite = sp; im.material = mat; im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+            return im;
+        }
+
+        /// <summary>
+        /// Ember boom: the painted ember burst on the cell, a flame running up the column to the hero's chest, and the burst
+        /// again on the hero as it lands (S3 and H2 on a hit). Falls back to the spike's spear when the painting is missing.
+        /// </summary>
+        void EmberBoom(int j, int slot, Color col)
+        {
+            var burst = FxArt.Get("ember-burst");
+            if (burst == null) { SpikeBoom(j, slot, col); return; }
+            if (slot < 0 || slot >= 5) slot = j % 5;
+            var tk = Tuning<BoardFxTuning>.I;
+            var at = HeroesFx.Cell(j); var chest = HeroesFx.Card(slot);
+            Burst(burst, at, tk.emberBurst.x, 0.45f, 0);
+            Fx.Glow(FxLayer.Impact, at, col, tk.boomGlowSize, tk.boomGlowLife, 1.4f);
+            float flare = tk.boomFlare, run = tk.boomRun;
+            // the flame column: ember tongues stepping up the column, each a different cell
+            var tongue0 = FxArt.Get("ember-tongue", 0);
+            int steps = 7;
+            for (int i = 0; i < steps; i++)
+            {
+                float f = (i + 0.5f) / steps; var p = Vector2.Lerp(at, chest, f);
+                var sp = FxArt.Get("ember-tongue", i);
+                if (sp == null) { Streak(Vector2.Lerp(at, chest, i / (float)steps), Vector2.Lerp(at, chest, (i + 1f) / steps), col, tk.boomStreakWidth, tk.boomStreakLife, flare + run * f); continue; }
+                float d = flare + run * f;
+                var it = S.Sprite(FxLayer.Impact, sp, p, new Vector2(96, 192), new Color(1, 1, 1, 0), FxMat.Add(1.2f), 0.35f, (q, pr) =>
+                {
+                    q.rt.localScale = new Vector3(1, Mathf.Lerp(0.4f, 1.1f, Ease.OutCubic(pr * 2)), 1);
+                    q.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(pr));
+                }, d, true);
+                it.rt.pivot = new Vector2(0.5f, 0f);
+            }
+            S.After(flare + run, () =>
+            {
+                var team = fx.G != null ? fx.G.team : null;
+                bool hit = team == null || slot >= team.Length || team[slot] == null || team[slot].Hp > 0;
+                Burst(burst, chest, tk.emberBurst.y, 0.5f, 0);
+                var b = Fx.Embers(col, Color.white).Count(14); b.art = "ember-coal"; b.additive = true; b.intensity = 1.2f; b.core = b.glow = Color.white; b.sizeMin = 18; b.sizeMax = 34;
+                Fx.Emit(FxLayer.Impact, chest, b);
+                if (hit) { fx.FlashHero(slot); S.Shake(3); S.HitStop(2); } else S.Shake(1);
+                fx.CardGlow(slot, tk.boomCardGlow);
+            }, true);
+            _ = tongue0;
+        }
+
+        /// <summary>A painted burst: pops from 60 percent to full and fades, additive at intensity 1.2, white tint.</summary>
+        void Burst(Sprite sp, Vector2 at, float size, float life, float delay)
+        {
+            S.Sprite(FxLayer.Impact, sp, at, Vector2.one * size, new Color(1, 1, 1, 0), FxMat.Add(1.2f), life, (q, p) =>
+            {
+                q.rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1.15f, Ease.OutCubic(p));
+                q.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, 0.3f, 1)));
+            }, delay, true);
+        }
+
+        /// <summary>A root shell lands: grove thorns grow up out of the cell, then fade as the shell outline takes over.</summary>
+        void RootThorns(Vector2 at)
+        {
+            var tk = Tuning<BoardFxTuning>.I;
+            float grow = Mathf.Max(0.05f, tk.rootThornTime.x), fade = Mathf.Max(0.05f, tk.rootThornTime.y), life = grow + fade;
+            for (int i = 0; i < 2; i++)
+            {
+                var sp = FxArt.Get("grove-thorn", i * 2 + Random.Range(0, 2));
+                var foot = at + new Vector2(i == 0 ? -28 : 28, -80);
+                var it = S.Sprite(FxLayer.BoardFx, sp != null ? sp : FxTex.Get(FxShape.Shard), foot, tk.rootThorn, sp != null ? new Color(1, 1, 1, 0) : Fx.Hdr(new Color(0.36f, 0.25f, 0.13f), 0), FxMat.Alpha(), life, null, i * 0.05f, true);
+                it.rt.pivot = new Vector2(0.5f, 0f);
+                var col0 = it.img.color;
+                it.tick = (q, p) =>
+                {
+                    float t = q.age;
+                    q.rt.localScale = new Vector3(1, Mathf.Max(0.01f, Ease.OutBack(Mathf.Clamp01(t / grow), 1.6f)), 1);
+                    q.img.color = new Color(col0.r, col0.g, col0.b, 1 - Ease.InQuad(Mathf.Clamp01((t - grow) / fade)));
+                };
+            }
+            var dust = Fx.Smoke(new Color(0.35f, 0.26f, 0.15f, 0.6f)); dust.count = 4; dust.radius = 50; dust.sizeMin = 50; dust.sizeMax = 90; dust.lifeMin = 0.35f; dust.lifeMax = 0.55f;
+            Fx.Emit(FxLayer.BoardFx, at + new Vector2(0, -60), dust);
+        }
+
+        /// <summary>Chill: rime grows over the one cell in 0.4 s (rime-bloom, or the code crystal's ring) and a small Chill tag rises.</summary>
+        public void Chill(int j, float delay)
+        {
+            if (S == null || j < 0 || j >= 25) return;
+            var tk = Tuning<BoardFxTuning>.I;
+            var at = HeroesFx.Cell(j);
+            var sp = FxArt.Get("rime-bloom");
+            float grow = Mathf.Max(0.05f, tk.chillBloom.x), size = tk.chillBloom.y;
+            if (sp != null)
+                S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * size, new Color(1, 1, 1, 0), FxMat.Alpha(), grow + 0.35f, (q, p) =>
+                {
+                    float t = q.age;
+                    q.rt.localScale = Vector3.one * Mathf.Lerp(0.2f, 1f, Ease.OutCubic(Mathf.Clamp01(t / grow)));
+                    q.rt.localRotation = Quaternion.Euler(0, 0, 25f * (1 - Ease.OutCubic(Mathf.Clamp01(t / grow))));
+                    q.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Mathf.Clamp01((t - grow) / 0.35f)));
+                }, delay, true);
+            else Fx.Ring(FxLayer.BoardFx, at, new Color(0.8f, 0.93f, 1f), 30, size * 0.5f, grow, 1.6f, true, delay);
+            if (fx.Numbers != null) S.After(delay, () => fx.Numbers.Pop("Chill", at + new Vector2(0, 70), new Color(0.85f, 0.95f, 1f), tk.chillTagSize, 0.8f, 50, 1.3f), true);
         }
 
         /// <summary>A straight bolt segment from a to b: a wide soft stroke over a thin white core that fades out.</summary>

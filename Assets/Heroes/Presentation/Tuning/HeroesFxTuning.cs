@@ -40,6 +40,11 @@ namespace Heroes.Presentation
         [Tooltip("On: a hit also washes the whole card white (CardFlash, the HUD's flash overlay), which hides the name and hp. Off: the hit mark below shows on the portrait and the card edge only.")] public bool cardFlashWhole = false;
 
         [Header("Card hit mark (part 9 round 3: portrait flash and red edge instead of a whole-card wash)")]
+        [Header("Board action lines (veil, root slam, frost): a short stamp naming what the boss did to the board")]
+        [Tooltip("Where the line shows, canvas px: over the board's top rows, clear of the heroes and the intent box.")] public Vector2 boardLineAt = new Vector2(540, 1120);
+        public Color boardLineColour = new Color(1f, 0.92f, 0.8f);
+        public float boardLineSize = 46;
+        [Tooltip("Seconds the line stays.")] public float boardLineLife = 1.4f;
         [Tooltip("On: a hit also draws the old card box (red edge round the body rect and a white portrait rect). Off: the hero's figure flashes white and takes a red tint instead.")] public bool hitMarkBox = false;
         [Tooltip("Red tint laid over the struck hero's figure (its silhouette) for the hit's tintTime; alpha is its peak opacity.")] public Color hitTintColour = new Color(1f, 0.353f, 0.29f, 0.5f);
         [Tooltip("Seconds the hit mark lasts (normal and heavy hits); also the white figure flash.")] public float hitMarkLife = 0.15f;
