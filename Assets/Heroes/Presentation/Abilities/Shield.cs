@@ -181,7 +181,8 @@ namespace Heroes.Presentation.Abilities
             var it0 = s.Own(s.S.Sprite(FxLayer.Impact, sp, foot, Vector2.one, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 float g = s.Win(0.62f, k.rootsDone), open = s.Calm ? 1 : Ease.OutCubic(g), wide = k.groundWide * (0.3f + 0.7f * open);
-                it.rt.anchoredPosition = Vector2.Lerp(foot, mid, open); it.rt.sizeDelta = new Vector2(wide, wide * thin);
+                float tall = wide * thin * k.groundFlat;
+                it.rt.anchoredPosition = Vector2.Lerp(foot, mid, open) + new Vector2(0, tall * 0.45f); it.rt.sizeDelta = new Vector2(wide, tall);   // its front edge on the ledge, nothing over the names or the board
                 it.img.color = new Color(1, 1, 1, k.groundAlpha * Mathf.Min(1, g * 4) * (1 - s.Win(k.fadeFrom, k.fadeTo)));
             }, 0, true));
             ShieldSig.UnderFigures(it0);

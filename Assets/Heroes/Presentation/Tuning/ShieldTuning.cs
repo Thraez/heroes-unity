@@ -130,7 +130,8 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels above the heroes' feet the roots run.")] public float rootLift = 12;
         [Tooltip("How much they rise and dip on the way.")] public float rootWave = 22;
         [Tooltip("Canvas pixels from the screen side where a root ends.")] public float rootMargin = 40;
-        [Tooltip("The painted grove-ward-ground behind the figures, under the roots: its width on the ledge (it keeps its shape), canvas pixels. It takes the place of the drawn moss glow.")] public float groundWide = 1240;
+        [Tooltip("The painted grove-ward-ground behind the figures, under the roots: its width on the ledge, canvas pixels. It takes the place of the drawn moss glow.")] public float groundWide = 1180;
+        [Tooltip("Its height against the painting's own shape: lower, so the ring lies flat and its back stays under the heads.")] public float groundFlat = 0.55f;
         [Range(0, 1)] public float groundAlpha = 0.9f;
         [Tooltip("The painted grove-bark-ridge that comes up in front of each warded hero: its width, canvas pixels. Its foot stands on the ledge; a hero's column is 216 wide, so 250 makes one wall.")] public float ridgeWide = 250;
         [Tooltip("Story seconds a ridge takes to come up; it stands at the hero's lock.")] public float ridgeRise = 0.06f;
