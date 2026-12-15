@@ -79,6 +79,8 @@ namespace Heroes.Presentation
         [Tooltip("Health shares where the bar turns amber and red.")] public Vector2 hpBreaks = new Vector2(0.5f, 0.25f);
         public Color hpFrame = H(0x8a7240);
         public Color shieldColour = H(0xbfe6ff);
+        [Tooltip("Shield amount label at the right end of the name row: font size and colour.")] public float shieldLabelFont = 26;
+        public Color shieldLabelColour = H(0xf4cc52);
         [Tooltip("Charge segments: bottom y, height, gap between segments.")] public Vector3 segRow = new Vector3(1276, 18, 4);
         [Tooltip("Charge per segment.")] public float segCharge = 2;
         [Tooltip("Empty charge segment: a dark grey fill with a lighter 1 px rim.")] public Color segOff = H(0x3a3944, 1f);

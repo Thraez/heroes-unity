@@ -53,7 +53,7 @@ namespace Heroes.Presentation
             // in front of the ledge: bubbles
             public Bubble tap, strike, hush, bench, down;
             // strip
-            public Image gem, hpFill, hpGhost, hpFlash, hpShield; public TextMeshProUGUI name, hp, ability;
+            public Image gem, hpFill, hpGhost, hpFlash, hpShield; public TextMeshProUGUI name, hp, ability, shieldT;
             public Bar hpBar, ghostBar; public TextEdge hpEdge; public CanvasGroup stripGroup;
             public RectTransform segRoot; public Image stripHit; public Image[] segBack = new Image[16], segFill = new Image[16], segRim = new Image[16]; public int segCount = -1; public float segNeed = -1;
             // feel
@@ -353,6 +353,10 @@ namespace Heroes.Presentation
             v.gem.preserveAspect = true;
             v.name = MakeText(strip, "Name", 0, k.nameRow.x - oy - k.nameRow.y * 0.5f, sw, k.nameRow.y, k.nameFont, TextAlignmentOptions.Left, Color.white);
             v.name.fontStyle = FontStyles.Bold; v.name.enableAutoSizing = true; v.name.fontSizeMin = k.stripFontMin; v.name.fontSizeMax = k.nameFont;
+            // the shield amount: its own small gold label at the right end of the name row, so the hp number keeps its width
+            v.shieldT = MakeText(strip, "ShieldT", 0, k.nameRow.x - oy - k.nameRow.y * 0.5f, sw, k.nameRow.y, k.shieldLabelFont, TextAlignmentOptions.Right, k.shieldLabelColour);
+            v.shieldT.fontStyle = FontStyles.Bold; v.shieldT.textWrappingMode = TextWrappingModes.NoWrap; v.shieldT.overflowMode = TextOverflowModes.Overflow;
+            v.shieldT.enabled = false;
             // hp bar: back, lagging bar, fill, white flash, shield sliver, frame, then the number
             float hy = k.hpBar.x - oy, hh = k.hpBar.y;
             var gt = Tuning<HeroesGameTuning>.I;
@@ -551,7 +555,6 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ per frame
 
-        static string HexOf(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
 
         /// <summary>Starts the lean toward the boss for a match of n gems in the hero's colour.</summary>
         public void PulseCard(int slot, int n)
@@ -619,6 +622,10 @@ namespace Heroes.Presentation
             Color hpc = share <= k.hpBreaks.y ? k.hpLow : share <= k.hpBreaks.x ? Color.Lerp(k.hpLow, k.hpMid, Mathf.InverseLerp(k.hpBreaks.y, k.hpBreaks.x, share) * 0.6f + 0.4f) : k.hpGood;
             int cur = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)), max = Mathf.RoundToInt((float)h.Max);
             float big = k.hpFontBig * (v.bigHit ? 1f + (feel.bigHitScale - 1f) * hf * 0.5f : 1f);
+            double shieldNow = sh.shield[i];
+            bool shieldLabel = shieldNow > 0 && !(down && g.lab.revive);
+            v.shieldT.enabled = shieldLabel;
+            if (shieldLabel) v.shieldT.text = "+" + Mathf.CeilToInt((float)shieldNow);
             if (down && g.lab.revive)
             {
                 v.hpBar.Set(h.Rev / Data.RevNeed); v.ghostBar.Set(0);
@@ -628,10 +635,7 @@ namespace Heroes.Presentation
             else
             {
                 string small = (big * k.hpFontSmallShare).ToString("0", CultureInfo.InvariantCulture);
-                double shieldNow = sh.shield[i];
-                // with a shield the max gives way to the shield amount, so the text still fits inside the bar
-                v.hp.text = shieldNow > 0 ? cur + "<size=" + small + "> <color=" + HexOf(k.shieldColour) + ">+" + Mathf.CeilToInt((float)shieldNow) + "</color></size>"
-                                          : cur + "<size=" + small + ">/" + max + "</size>";
+                v.hp.text = cur + "<size=" + small + ">/" + max + "</size>";
             }
             v.hpFill.color = hpc; v.hp.fontSize = big;
             float ff = 1f - Mathf.Clamp01(v.hitAge / Mathf.Max(0.01f, Tuning<HeroesGameHudTuning>.I.hpFlashTime * 1.5f));
@@ -652,9 +656,10 @@ namespace Heroes.Presentation
             v.name.text = First(h.Name);
             var gemArt = BoardLook.Gem(h.C, 0);
             v.gem.sprite = gemArt != null ? gemArt : HudShape(h.C); v.gem.color = gemArt != null ? Color.white : col;
-            // gem and name centred together over the strip
-            float nw = Mathf.Min(v.name.GetPreferredValues(v.name.text, 400, k.nameRow.y).x + 2, k.hpBar.z - k.gemSize - 6);
-            float gx = (k.hpBar.z - nw - k.gemSize - 6) * 0.5f;
+            // gem and name centred together over the strip, in the room the shield label leaves
+            float room = k.hpBar.z - (shieldLabel ? v.shieldT.GetPreferredValues(v.shieldT.text, 200, k.nameRow.y).x + 4 : 0);
+            float nw = Mathf.Max(0, Mathf.Min(v.name.GetPreferredValues(v.name.text, 400, k.nameRow.y).x + 2, room - k.gemSize - 6));
+            float gx = Mathf.Max(0, (room - nw - k.gemSize - 6) * 0.5f);
             v.gem.rectTransform.anchoredPosition = new Vector2(gx, v.gem.rectTransform.anchoredPosition.y);
             var nr = v.name.rectTransform; nr.anchoredPosition = new Vector2(gx + k.gemSize + 6, nr.anchoredPosition.y); nr.sizeDelta = new Vector2(nw, nr.sizeDelta.y);
             v.ability.text = h.Sp != null ? h.Sp.Name : "";
