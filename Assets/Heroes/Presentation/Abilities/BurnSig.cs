@@ -455,7 +455,7 @@ namespace Heroes.Presentation.Abilities
                 g.tick = (it, p) =>
                 {
                     float t = it.age;
-                    float grow = Ease.OutBack(Mathf.Clamp01(t / u.catchIn), 1.8f);
+                    float grow = Ease.OutBack(Mathf.Clamp01(t / Mathf.Max(0.01f, u.catchIn)), 1.8f);
                     float fall = Ease.InQuad(Mathf.Clamp01((t - u.catchHold) / Mathf.Max(0.01f, u.catchLife - u.catchHold)));
                     float flick = 1 + u.flickerAmount * Mathf.Sin(t * u.flickerHz * 2 * Mathf.PI + seed);
                     float sway = 6 * Mathf.Sin(t * 11f + seed);
@@ -677,7 +677,8 @@ namespace Heroes.Presentation.Abilities
                 }
                 // the burns as they stand after this frame's tick (read before the next tick removes a spent one)
                 if (!preview && game.burns.Count > 0) { burnPer.Clear(); burnC.Clear(); foreach (var b in game.burns) { burnPer.Add(b.Per); burnC.Add(b.C); } }
-                if (numberUntil >= 0) { if (age > numberUntil || MoveTickNumbers(u)) numberUntil = -1; }
+                // a number not found in time is dropped, not kept: a stale text would later hide an unrelated hit with the same digits
+                if (numberUntil >= 0) { if (age > numberUntil) { wantText.Clear(); wantC.Clear(); numberUntil = -1; } else if (MoveTickNumbers(u)) numberUntil = -1; }
 
                 shown = 0; for (int i = 0; i < Big; i++) if (gutter[i] < 0 && i < Mathf.Max(left, 0)) shown++;
                 if (ending && age - endAt > u.gutterLife + 0.1f) { Kill(); return; }
@@ -688,7 +689,7 @@ namespace Heroes.Presentation.Abilities
                 dim = Mathf.MoveTowards(dim, other ? u.dimUnderCine : 1, FxClock.RealDt * 4);
 
                 var c = Anchor0();
-                float grow = Ease.OutBack(Mathf.Clamp01(age / u.blazeIn), 1.6f);
+                float grow = Ease.OutBack(Mathf.Clamp01(age / Mathf.Max(0.01f, u.blazeIn)), 1.6f);
                 float flare = Mathf.Max(Pulse(age - flareAt, u), Pulse(age - tickAt, u));
                 float endK = ending ? 1 - Ease.InQuad(Mathf.Clamp01((age - endAt) / Mathf.Max(0.01f, u.gutterLife))) : 1;
                 float strength = Mathf.Lerp(u.weakAt1, 1, Mathf.Clamp01((Mathf.Max(left, 1) - 1) / (float)(Big - 1)));

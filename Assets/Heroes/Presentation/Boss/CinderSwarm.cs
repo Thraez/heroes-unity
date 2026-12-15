@@ -673,8 +673,8 @@ namespace Heroes.Presentation.Bosses
             var k = Tuning<CinderSwarmTuning>.I;
             if (target < 0 || target > 4) target = 2;
             float rear = 0.09f, travel = 0.15f, gap = 0.05f, land = rear + travel;
-            var at = HeroesFx.CardTop(target);
-            var dir = (HeroesFx.Card(target) - Centre).normalized;
+            var at = HeroesFx.CardTop(HitSlot(target));   // moths, flare and scorch go where the hit goes (the guard's card)
+            var dir = (HeroesFx.Card(target) - Centre).normalized;   // the wind-up still aims at the card that was marked
             leanDir = dir; leanW = 1; flare = Mathf.Max(flare, 0.6f);
             Key(new BossPose { dx = dir.x * 20, dy = -8, sy = -0.06f, rot = -dir.x * 4 }, rear * 0.8f, 0.05f, 0.25f);
             // the knot the moths gathered into flares white-hot as it is thrown
@@ -695,7 +695,7 @@ namespace Heroes.Presentation.Bosses
                     // and a quadratic arc's middle sits half its bend off the line between its ends, so a bend of 1.25 x the
                     // spacing puts them strikeSpacing apart at mid path: 0.375 + 1.25 / 2 = 1
                     float o = jj - 1;
-                    var from = BodyToPlay(mp[picks[0]]) + side * o * k.strikeSpacing * 0.35f;
+                    var from = BodyToPlay(picks.Count > 0 ? mp[picks[0]] : CoreAt) + side * o * k.strikeSpacing * 0.35f;
                     var to = at + new Vector2(o * k.strikeSpacing * 0.4f, 0);
                     Stream(from, to, side * o * Mathf.Max(k.strikeBend, k.strikeSpacing * 1.25f), travel, k.strikeStream, jj == 0 ? (Action)null : () =>
                     {
@@ -864,8 +864,7 @@ namespace Heroes.Presentation.Bosses
                 for (int i = 0; i < N; i++) { if (away[i] > 0 || list.Contains(i)) continue; float d = (mp[i] - point).sqrMagnitude; if (d < bd) { bd = d; best = i; } }
                 if (best < 0) break; list.Add(best);
             }
-            if (list.Count == 0) list.Add(0);
-            return list;
+            return list;   // may be empty when every moth is out already; a moth that is away is drawn by its own stream, so never reuse one
         }
 
         /// <summary>

@@ -283,7 +283,7 @@ namespace Heroes.Presentation.Abilities
                 var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), at + Dir(ang) * u.tongueRoot, new Vector2(1, w), Fx.Hdr(hot, 1), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
                 {
                     float t = it.age;
-                    float grow = Ease.OutExpo(t / u.tongueIn);
+                    float grow = Ease.OutExpo(t / Mathf.Max(0.01f, u.tongueIn));
                     float thin = 1 - 0.7f * Ease.InQuad(p);
                     it.rt.sizeDelta = new Vector2(len * (0.15f + 0.85f * grow) * (1 + 0.15f * p), w * thin);
                     it.img.color = Fx.Hdr(Cool(hot, mid, end, p, 0.15f, 1f), 1 - Ease.InQuad(p));

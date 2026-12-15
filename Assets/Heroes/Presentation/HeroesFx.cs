@@ -554,6 +554,8 @@ namespace Heroes.Presentation
             shown.Snap(G);
             matchesThisFrame.Clear();
             lossStarted = false; lossSeenAt = -1; attackKind = null;
+            // an attack in flight when the fight restarts must not delay or stagger the new fight's first beat
+            attackLand = -1; attackStagger = 0; attackSweep = false; attackTarget = -1; attackWeight = 1;
             if (S != null) S.ClearLoss();
             HeroesAudio.StopAll();   // the fight music starts with a real fight (FightHostAdapter.StartFight), not with the Lab's stand-in
         }
@@ -917,8 +919,12 @@ namespace Heroes.Presentation
             bossDef = g.boss.D; stage = g.stage; bossHp = bossGhost = g.boss.Hp; bossMax = g.boss.Max; bossHold = 0;
             for (int s = 0; s < 5 && s < g.team.Length; s++) { hp[s] = ghost[s] = g.team[s].Hp; max[s] = g.team[s].Max; shield[s] = g.team[s].Shield; heroHold[s] = 0; }
             for (int j = 0; j < 25; j++) { iceReveal[j] = 0; pieceReveal[j] = 0; }
+            bossGhostHold = 0; System.Array.Clear(ghostHold, 0, ghostHold.Length);
             ready = false;
         }
+
+        /// <summary>The white lag bar closes the whole bar in this many seconds (heroes.html: the ghost drains over 250 ms).</summary>
+        public const float GhostDrainTime = 0.25f;
 
         public void SetBoss(double v, double m)
         {
@@ -934,11 +940,11 @@ namespace Heroes.Presentation
 
         public void DrainGhosts(float dt)
         {
-            if (bossGhostHold > 0) bossGhostHold -= dt; else bossGhost = System.Math.Max(bossHp, bossGhost - bossMax * dt / 0.25 * 0.25);
+            if (bossGhostHold > 0) bossGhostHold -= dt; else bossGhost = System.Math.Max(bossHp, bossGhost - System.Math.Max(1, bossMax) * dt / GhostDrainTime);
             for (int s = 0; s < 5; s++)
             {
                 if (ghostHold[s] > 0) ghostHold[s] -= dt;
-                else ghost[s] = System.Math.Max(hp[s], ghost[s] - System.Math.Max(1, max[s]) * dt);
+                else ghost[s] = System.Math.Max(hp[s], ghost[s] - System.Math.Max(1, max[s]) * dt / GhostDrainTime);
             }
         }
     }

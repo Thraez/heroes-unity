@@ -126,6 +126,13 @@ namespace Heroes.Presentation
             if (parent == null) parent = fx.game.BossLayer;
             Swap(G.boss.D);
             InTransition = false; Dead = false;
+            // whatever the old fight's attack left behind: the beat, the guard prediction, the marker state, the mega ring
+            beat = default; beatOn = false;
+            planGuard = -1; planGuardFrom = -1; planGuardAt = -9;
+            markState = ""; markStateAt = 0; markerLastAt = -9;
+            lastTimer = -1; punchAt = -9;
+            megaWas = false; ringShown = 0; megaOnAt = 0; lastCracks = -1; crackFlashAt = -9; moteAcc = 0;
+            if (guardRoot != null) guardRoot.gameObject.SetActive(false);
             if (marker == null) BuildMarker();
             if (megaRoot == null) BuildMega();
         }
