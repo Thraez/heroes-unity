@@ -312,6 +312,33 @@ namespace Heroes.Tests.EditMode
             Assert.Greater(Boom(false), 0); Assert.AreEqual(Boom(false) / 2, Boom(true), 1);
         }
 
+        [Test]
+        public void LightFeetStepsFreeOnceAMove()
+        {
+            var g = With(3, 1); Set(g, Still, (3, 3), (4, 4)); int made = g.made; g.ban = new Ban { C = 2, Left = 2 };
+            Assert.IsTrue(Rules.FreeStepReady(g));
+            Assert.IsTrue(Rules.SwapGems(g, 3, 8)); var ev = Settle(g); var st = Ops(ev, "step").Single();
+            Assert.IsTrue(st.Bool("free")); Assert.AreEqual(3, st.Int("slot")); Assert.AreEqual(8, st.Int("j"));
+            Assert.AreEqual(made, g.made); Assert.AreEqual(0, g.ticks, "the boss clock did not move"); Assert.AreEqual(2, g.ban.Left);
+            Assert.IsFalse(Rules.FreeStepReady(g));
+            Assert.IsTrue(Rules.SwapGems(g, 8, 3), "a second step is an ordinary hero swap"); ev = Settle(g);
+            Assert.IsFalse(Ops(ev, "step").Single().Bool("free")); Assert.AreEqual(made + 1, g.made); Assert.AreEqual(1, g.ticks);
+            Assert.IsTrue(Rules.FreeStepReady(g), "the next move has its own step");
+            // Swapped with another hero piece, from either side, the step is still hers.
+            Assert.IsTrue(Rules.SwapGems(g, 3, 4)); var two = Ops(g.ev, "step").Single(); Assert.IsTrue(two.Bool("free")); Assert.AreEqual(3, two.Int("slot")); Assert.AreEqual(4, two.Int("j"));
+            Settle(g);
+        }
+
+        [Test]
+        public void LightFeetNeedsSolaStandingUnfrozenAndNoRush()
+        {
+            var g = With(3, 1); Set(g, Still, (3, 3), (4, 4)); g.rush = 5; g.rushMax = 5;
+            Assert.IsFalse(Rules.FreeStepReady(g)); Assert.IsFalse(Rules.SwapGems(g, 3, 8), "a Rush refuses her step too");
+            g.rush = 0; g.ice[3] = 2; Assert.IsFalse(Rules.FreeStepReady(g)); g.ice[3] = 0; g.team[3].Hp = 0; Assert.IsFalse(Rules.FreeStepReady(g));
+            g = With(3, 1); Set(g, Still, (4, 4)); Assert.IsFalse(Rules.FreeStepReady(g), "her piece is off the board");
+            g = With(3, 1); Set(g, Still, (3, 3), (4, 4)); int made = g.made; Assert.IsTrue(Rules.SwapGems(g, 4, 9)); Assert.AreEqual(made + 1, g.made, "only her own swap is free");
+        }
+
         // ---- the boss, the shuffle, swap places, converts ----
 
         [Test]

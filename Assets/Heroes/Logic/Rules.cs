@@ -574,14 +574,14 @@ namespace Heroes.Logic
             if (!CanSwap(g) || !GemAdj(a, b) || FixedCell(g, a) || FixedCell(g, b)) return false;
             var G = g.gems; var S = g.sg; bool fuse = g.lab.fusion && S[a] != 0 && S[b] != 0;
             int t = G[a]; G[a] = G[b]; G[b] = t;
-            bool step = false;
-            if (!fuse && FindGroups(g).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } }
+            bool step = false, free = false;
+            if (!fuse && FindGroups(g).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = FreeStep(g, a, b); }
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
-            g.made++;
-            if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
-            g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
-            if (step) HeroStepEvent(g, a, b);
+            if (!free) g.made++;
+            if (!free && g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
+            g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
+            if (step) HeroStepEvent(g, a, b, free);
             return true;
         }
         // Stash (Quill Marrow): the held gem goes on any plain cell; that counts as the move's swap.

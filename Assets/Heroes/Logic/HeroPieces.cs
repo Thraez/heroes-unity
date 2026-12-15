@@ -41,6 +41,15 @@ namespace Heroes.Logic
         // A match touches a piece when one of its gems is next to it, or is it.
         static bool Touches(Group gr, int j) { foreach (int i in gr.Cells) if (i == j || GemAdj(i, j)) return true; return false; }
 
+        /// <summary>Light Feet can be used now: Sola's piece works, its free step is not spent this move, and no Rush runs.</summary>
+        public static bool FreeStepReady(Game g)
+        {
+            if (g.hpc == null || g.rush > 0 || g.hpStepMade == g.made) return false;
+            for (int s = 0; s < g.team.Length; s++) if (PowerCell(g, s, "lightfeet") >= 0) return true;
+            return false;
+        }
+        static bool LightFeetAt(Game g, int j) => g.hpc[j] >= 0 && PowerCell(g, g.hpc[j], "lightfeet") == j;
+
         // The cell slot's piece works from, or -1; with a key, only if it is that power.
         static int PowerCell(Game g, int slot, string key)
         {
@@ -60,7 +69,7 @@ namespace Heroes.Logic
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); g.hpFires = new int[5]; var seen = new int[5];
+            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; var seen = new int[5];
             foreach (var h in g.team) { if (h.Bench) continue; int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C; }
         }
         static void Trade<T>(T[] x, int a, int b) { var t = x[a]; x[a] = x[b]; x[b] = t; }
@@ -111,11 +120,14 @@ namespace Heroes.Logic
 
         // A hero piece may swap with a neighbour without a match; that costs the move. Refused in a Rush, whose swaps are free.
         static bool HeroStepOk(Game g, int a, int b) => g.hpc != null && !(g.rush > 0) && (g.hpc[a] >= 0 || g.hpc[b] >= 0);
-        // Raised after the swap: j is where the hero piece now sits (of two, the one the player moved from a to b).
-        static void HeroStepEvent(Game g, int a, int b)
+        // Light Feet: Sola's own no-match swap is free once a move, so the move count must not rise for it.
+        static bool FreeStep(Game g, int a, int b) => FreeStepReady(g) && (LightFeetAt(g, a) || LightFeetAt(g, b));
+        // Raised after the swap: j is where the hero piece now sits: Sola for a free step, else of two the one moved from a to b.
+        static void HeroStepEvent(Game g, int a, int b, bool free)
         {
-            int j = g.hpc[b] >= 0 ? b : a;
-            Ev(g, Hp("step").Add("j", j).Add("slot", g.hpc[j]).Add("free", false));
+            int j = g.hpc[b] >= 0 && !(free && !LightFeetAt(g, b)) ? b : a;
+            if (free) { g.hpStepMade = g.made; g.hpFires[g.hpc[j]]++; }
+            Ev(g, Hp("step").Add("j", j).Add("slot", g.hpc[j]).Add("free", free));
         }
 
         // ---- the boss ----

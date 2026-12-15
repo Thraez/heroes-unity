@@ -122,6 +122,7 @@ namespace Heroes.Logic
             { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was.") },
             { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "Any match touching me heals the team a little.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero over my column takes half damage from the boss, but a mega lands in full.") },
+            { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move, I can swap without a match, and it costs no move.") },
         };
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
