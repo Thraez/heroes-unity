@@ -165,6 +165,34 @@ namespace Heroes.Presentation
         public float cardArrow = 96;
         public Color cardArrowFill = H(0x0a0d18, 0.8f);
 
+        [Header("Results, pause and settings")]
+        [Tooltip("Space between the parts of the results panel.")] public float resGap = 14;
+        [Tooltip("Space above the first part and under the last one of the results panel.")] public float resPad = 38;
+        public float verdictFont = 96;
+        [Tooltip("Letter spacing of VICTORY and DEFEAT, in hundredths of the letter size.")] public float verdictSpacing = 14;
+        public Color verdictWinTop = H(0xfff0c0);
+        public Color verdictWinBottom = H(0xe9c877);
+        public Color verdictLossTop = H(0xffc2b8);
+        public Color verdictLossBottom = H(0xff7a68);
+        [Tooltip("Height of the boss picture.")] public float resArtHeight = 330;
+        [Tooltip("How far the star row reaches up over the foot of the boss picture.")] public float resStarOverlap = 40;
+        [Tooltip("Size of the middle star against the other two.")] public float resMiddleStar = 1.14f;
+        public float resRuleIcon = 34;
+        public float resHeadFont = 40;
+        [Tooltip("Height of one hero's damage row, and its picture.")] public float dmgRowHeight = 80;
+        public float dmgFace = 70;
+        public float dmgNameFont = 32;
+        public float dmgNameWidth = 130;
+        public float dmgValueFont = 34;
+        public float dmgValueWidth = 130;
+        [Tooltip("Width of Top hitter, Fell or Benched at the end of a damage row.")] public float dmgTagWidth = 130;
+        [Tooltip("The boss's health left, on a loss.")] public Color bossLeftFill = H(0xe0393e);
+        public float bossLeftHeight = 40;
+        public Color featFill = H(0x3c2e0a, 0.45f);
+        public Color featRim = H(0xe9c877, 0.4f);
+        public float featStar = 44;
+        [Tooltip("Width of the Close button of the Settings panel against Reset to defaults beside it.")] public float settingsCloseShare = 1.4f;
+
         [Header("Boss info")]
         [Tooltip("Height of the painting with the name on it.")] public float infoArtHeight = 430;
         [Tooltip("Which height of each boss painting stays in view, 0 the top, 1 the bottom. In the order of the bosses.")] public float[] infoArtFocus = { 0.34f, 0.2f, 0.05f, 0.22f };

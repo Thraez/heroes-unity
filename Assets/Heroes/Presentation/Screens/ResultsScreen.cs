@@ -8,60 +8,119 @@ using Heroes.VFX;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// Win or loss, drawn stars, the score counting up, header, summary, stats, bests, feats, Copy result (daily fights),
-    /// Fight again and Change team. On a win the three stars are drawn from code (no font glyph): the won ones stamp in one
-    /// by one with a ray burst behind them, the rest stay as outlines. The motion plays once and then holds; with menu
-    /// motion off (tests) the screen opens on its finished state.
+    /// The end of a fight, top to bottom: the verdict, which fight it was, the boss (broken on a win, whole on a loss), the
+    /// stars, the score and the three star rules (a win only), the header and summary, the boss's health left (a loss only),
+    /// damage by hero, the fight's numbers with new bests, feats, the best with this team, and the buttons.
+    /// The won stars stamp in one by one with a ray burst behind them and the score counts up. The motion plays once and then
+    /// holds; with menu motion off (tests) the screen opens on its finished state.
     /// </summary>
     public sealed class ResultsScreen : MenuScreen
     {
-        TextMeshProUGUI verdict, header, summary, stats, scoreLine; UiButton copy; string copyText; Image breakArt;
-        const float BreakHeight = 460;
-        Game shown; string statText;
+        TextMeshProUGUI verdict, header, summary, score, contractNote, parRule, feats, best, launcher;
+        UiPill dayPill, bossPill; UiButton copy; string copyText; Image bossArt;
+        RectTransform stage, scoreRow, ruleRow, damageList, featStrip; CanvasGroup scoreNotes; UiPill scoreBest;
+        readonly Image[] ruleIcons = new Image[3];
+        UiBar bossLeft; UiSection damageHead; UiStat moves, hit, chain;
 
-        RectTransform starRow;
-        readonly Image[] starFull = new Image[3], starHollow = new Image[3], rayA = new Image[3], rayB = new Image[3], glow = new Image[3];
-        UiTicker ticker; float t; int starsWon; double scoreTarget; string scoreTail = "";
+        // the fight on screen, and what recording it gave; recorded once per fight
+        Game shown; bool saved; BestUpdate update; List<string> earned, newFeats;
+
+        RectTransform starRow; bool paintedStar;
+        readonly Image[] starFull = new Image[3], rayA = new Image[3], rayB = new Image[3], glow = new Image[3];
+        readonly RectTransform[] starHollow = new RectTransform[3];
+        UiTicker ticker; float t; int starsWon; double scoreTarget;
 
         public ResultsScreen(HeroesApp app) : base(app) { }
 
+        static MenuTuning K => Tuning<MenuTuning>.I;
+
         public override void Build(RectTransform frame)
         {
-            MakeModal(frame, "Results", null, false);
-            var k = Tuning<UiKitTuning>.I;
-            verdict = UiKit.Text(Card, "", T.fontTitle, T.text, TextAlignmentOptions.Center, FontStyles.Bold);
-            // three drawn stars in a centred row
-            starRow = UiKit.HBox(Card, "Stars", k.starGap, 0, TextAnchor.MiddleCenter);
-            UiKit.Le(starRow.gameObject, minH: k.starSize, prefH: k.starSize, flexW: 1);
-            for (int i = 0; i < 3; i++)
-            {
-                var slot = UiKit.Rect(starRow, "Star" + i);
-                UiKit.Le(slot.gameObject, minW: k.starSize, minH: k.starSize, prefW: k.starSize, prefH: k.starSize, flexW: 0);
-                // behind the rays: a soft gold glow, starGlowSize across, that blooms as the star lands
-                glow[i] = Centred(slot, "Glow", Heroes.VFX.FxTex.Get(FxShape.Glow), k.starGlow, 0);
-                glow[i].rectTransform.sizeDelta = new Vector2(k.starGlowSize, k.starGlowSize);
-                rayA[i] = Centred(slot, "RaysA", Heroes.VFX.FxTex.Get(FxShape.Star), k.starRays, 0);
-                rayB[i] = Centred(slot, "RaysB", Heroes.VFX.FxTex.Get(FxShape.Star), k.starRays, 45);
-                starHollow[i] = Centred(slot, "Hollow", UiKit.Star(true), k.starEmpty, 0);
-                starFull[i] = Centred(slot, "Full", UiKit.Star(false), k.starWon, 0);
-            }
-            scoreLine = UiKit.Text(Card, "", k.scoreFont, T.accent, TextAlignmentOptions.Center, FontStyles.Bold);
-            // The boss's broken art, shown on a win only. Hidden until a boss has some, so the screen is unchanged without it.
-            breakArt = UiKit.Img(Card, "BreakArt", Color.white); breakArt.preserveAspect = true; breakArt.type = Image.Type.Simple;
-            UiKit.Le(breakArt.gameObject, minH: BreakHeight, prefH: BreakHeight, flexW: 1);
-            breakArt.gameObject.SetActive(false);
-            header = UiKit.Text(Card, "", T.fontHeading, T.text, TextAlignmentOptions.Center, FontStyles.Bold);
-            summary = UiKit.Text(Card, "", T.fontHelp, T.textMuted, TextAlignmentOptions.Center);
-            stats = UiKit.Text(Card, "", T.fontBody, T.text, TextAlignmentOptions.Center);   // centred under the centred header
-            stats.lineSpacing = 12;
-            copy = UiKit.Button(Card, "Copy result", T, false, () =>
+            var k = K; MakePanel(frame, "Results", null, scrim: k.scrimResults);
+            int side = Mathf.RoundToInt(k.panelPad), end = Mathf.RoundToInt(k.resPad);
+            UiKit.Vert(Card, k.resGap, 0).padding = new RectOffset(side, side, end, end);
+
+            verdict = UiParts.Text(Card, "", k.verdictFont, k.white, true, TextAlignmentOptions.Center, true); verdict.characterSpacing = k.verdictSpacing;
+            verdict.enableVertexGradient = true;
+            var pills = UiParts.RowBox(Card, "Context", 12, TextAnchor.MiddleCenter);
+            dayPill = UiParts.Pill(pills, ""); bossPill = UiParts.Pill(pills, "", k.ink2);
+
+            BuildStage();
+
+            scoreRow = UiParts.RowBox(Card, "Score", 20, TextAnchor.MiddleCenter);
+            score = UiParts.Text(scoreRow, "", Tuning<UiKitTuning>.I.scoreFont, k.white, true, TextAlignmentOptions.Center, true);
+            var notes = Hugging(scoreRow, "Notes", 16); scoreNotes = notes.gameObject.AddComponent<CanvasGroup>();
+            scoreBest = UiParts.GoldPill(notes);
+            contractNote = UiParts.Text(notes, "", k.bodyFont, k.ink2, oneLine: true);
+
+            ruleRow = UiParts.RowBox(Card, "StarRules", 30, TextAnchor.MiddleCenter);
+            Rule(0, "Win"); parRule = Rule(1, ""); Rule(2, "No hero down");
+
+            header = UiParts.Fitted(Card, "", k.resHeadFont, k.white, true, TextAlignmentOptions.Center);
+            summary = UiParts.Fitted(Card, "", k.bodyFont, k.ink2, false, TextAlignmentOptions.Center);
+            bossLeft = UiParts.Bar(Card, k.bossLeftFill, 0, k.bossLeftHeight, true);
+
+            damageHead = UiParts.Section(Card, "Damage by hero");
+            damageList = UiKit.VBox(Card, "Damage", 0);
+
+            UiParts.Section(Card, "This fight");
+            var tiles = UiParts.RowBox(Card, "Tiles", 12);
+            moves = UiParts.StatTile(tiles, "Moves", ""); hit = UiParts.StatTile(tiles, "Biggest hit", ""); chain = UiParts.StatTile(tiles, "Longest chain", "");
+
+            var strip = UiKit.Img(Card, "Feats", k.featFill, UiKit.Rounded(16)); featStrip = strip.rectTransform;
+            var h = UiKit.Horz(featStrip, 14, 0); h.childForceExpandHeight = false; h.padding = new RectOffset(20, 20, 12, 12); UiKit.Le(featStrip.gameObject, flexW: 1, flexH: 0);
+            var rim = UiKit.Img(featStrip, "Rim", k.featRim, UiParts.Ring(16, 2)); rim.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; UiKit.Stretch(rim.rectTransform);
+            UiParts.Star(featStrip, true, k.featStar);
+            feats = UiParts.Text(featStrip, "", k.bodyFont, k.ink, align: TextAlignmentOptions.Left); UiKit.Le(feats.gameObject, minW: 0, prefW: 0, flexW: 1);
+
+            best = UiParts.Fitted(Card, "", k.smallFont, k.ink3, false, TextAlignmentOptions.Center);
+            launcher = UiParts.Fitted(Card, "Launcher fight: bests and feats are not saved", k.smallFont, k.ink3, false, TextAlignmentOptions.Center);
+
+            UiParts.Button(Card, "Fight again", UiStyle.Primary, () => app.FightAgain(), UiIcon.Play);
+            var foot = UiParts.RowBox(Card, "Foot");
+            UiParts.Button(foot, "Change team", UiStyle.Secondary, () => app.OpenTeamPick(), UiIcon.Team, small: true);
+            copy = UiParts.Button(foot, "Copy result", UiStyle.Secondary, () =>
             {
                 GUIUtility.systemCopyBuffer = copyText;
                 copy.SetLabel(GUIUtility.systemCopyBuffer == copyText ? "Copied" : "Copy failed");
-            });
-            UiKit.Button(Card, "Fight again", T, true, () => app.FightAgain());
-            UiKit.Button(Card, "Change team", T, false, () => app.OpenTeamPick());
+            }, UiIcon.Copy, small: true);
             ticker = Root.gameObject.AddComponent<UiTicker>(); ticker.tick = Tick; ticker.enabled = false;
+        }
+
+        // The boss picture with the star row over its foot. Its height is set in Present, because either part can be missing.
+        void BuildStage()
+        {
+            var k = K; var u = Tuning<UiKitTuning>.I;
+            stage = UiKit.Rect(Card, "Stage");
+            bossArt = UiKit.Img(stage, "BossArt", Color.white); bossArt.preserveAspect = true; bossArt.type = Image.Type.Simple;
+            var ar = bossArt.rectTransform; ar.anchorMin = new Vector2(0, 1); ar.anchorMax = Vector2.one; ar.pivot = new Vector2(0.5f, 1); ar.sizeDelta = new Vector2(0, k.resArtHeight); ar.anchoredPosition = Vector2.zero;
+            starRow = UiKit.Rect(stage, "Stars"); starRow.anchorMin = Vector2.zero; starRow.anchorMax = new Vector2(1, 0); starRow.pivot = new Vector2(0.5f, 0); starRow.sizeDelta = new Vector2(0, u.starSize); starRow.anchoredPosition = Vector2.zero;
+            var art = UiArt.Get("ui-star-result"); paintedStar = art != null;
+            for (int i = 0; i < 3; i++)
+            {
+                var slot = UiKit.Rect(starRow, "Star" + i); slot.anchorMin = slot.anchorMax = slot.pivot = new Vector2(0.5f, 0.5f); slot.sizeDelta = new Vector2(u.starSize, u.starSize);
+                slot.anchoredPosition = new Vector2((i - 1) * (u.starSize + u.starGap), 0);
+                if (i == 1) slot.localScale = new Vector3(k.resMiddleStar, k.resMiddleStar, 1);
+                // behind the rays: a soft gold glow, starGlowSize across, that blooms as the star lands
+                glow[i] = Centred(slot, "Glow", Heroes.VFX.FxTex.Get(FxShape.Glow), u.starGlow, 0);
+                glow[i].rectTransform.sizeDelta = new Vector2(u.starGlowSize, u.starGlowSize);
+                rayA[i] = Centred(slot, "RaysA", Heroes.VFX.FxTex.Get(FxShape.Star), u.starRays, 0);
+                rayB[i] = Centred(slot, "RaysB", Heroes.VFX.FxTex.Get(FxShape.Star), u.starRays, 45);
+                var hollow = UiParts.Star(slot, false, u.starSize); hollow.name = "Hollow"; UiKit.Stretch(hollow); starHollow[i] = hollow;
+                starFull[i] = Centred(slot, "Full", art != null ? art : UiKit.Star(false), StarColour, 0); starFull[i].preserveAspect = true;
+            }
+        }
+
+        // The painted star brings its own gold; the drawn one is white and takes the colour.
+        Color StarColour => paintedStar ? Color.white : Tuning<UiKitTuning>.I.starWon;
+
+        // A row inside a row that is only as wide as what is in it (a plain RowBox would take a share of the width).
+        static RectTransform Hugging(Transform parent, string name, float spacing) { var r = UiParts.RowBox(parent, name, spacing); UiKit.Le(r.gameObject, flexW: 0, flexH: 0); return r; }
+
+        TextMeshProUGUI Rule(int i, string words)
+        {
+            var box = Hugging(ruleRow, "Rule" + i, 8); ruleIcons[i] = UiParts.Icon(box, UiIcon.Check, K.resRuleIcon);
+            return UiParts.Text(box, words, K.smallFont, K.ink2, oneLine: true);
         }
 
         static Image Centred(Transform parent, string name, Sprite sprite, Color c, float angle)
@@ -94,20 +153,36 @@ namespace Heroes.Presentation
         public void Present(Game g, DayInfo daily, bool save = true)
         {
             bool fresh = false;
-            if (!ReferenceEquals(shown, g))
-            {
-                shown = g; fresh = true;
-                var u = Tally(Store, g, save, out var fe, out var newFeats);
-                statText = FightText.Stats(g, T, u, fe, newFeats, true);
-                if (!save) statText += "\n<size=80%>" + UiKit.Tint("Launcher fight: bests and feats are not saved", T.textMuted) + "</size>";
-                scoreTail = FightText.ContractNote(g) + (u.NewScore ? "  " + UiKit.Tint("new best", T.text) : "");
-            }
-            verdict.text = g.won ? UiKit.Tint("VICTORY", T.toggleOn) : UiKit.Tint("DEFEAT", T.danger);
-            var art = g.won && g.boss != null ? HeroArtLibrary.BossArt(g.boss.D.Name) : null;
-            breakArt.sprite = art != null ? art.broken : null; breakArt.gameObject.SetActive(breakArt.sprite != null);
-            header.text = FightText.Header(g);
-            summary.text = FightText.Summary(g);
-            stats.text = statText;
+            if (!ReferenceEquals(shown, g)) { shown = g; fresh = true; saved = save; update = Tally(Store, g, save, out earned, out newFeats); }
+            var k = K; var u = update;
+
+            verdict.text = g.won ? "VICTORY" : "DEFEAT";
+            Color top = g.won ? k.verdictWinTop : k.verdictLossTop, low = g.won ? k.verdictWinBottom : k.verdictLossBottom;
+            verdict.colorGradient = new VertexGradient(top, top, low, low);
+            dayPill.SetActive(daily != null); if (daily != null) dayPill.SetText("Daily fight, " + FightText.ShortDate(daily));
+            bossPill.SetText(g.single ? "vs " + g.boss.D.Name : "Boss run");
+
+            var art = HeroArtLibrary.BossArt(g.boss.D.Name);
+            bossArt.sprite = art == null ? null : g.won ? art.broken : art.figure;
+            bool pictured = bossArt.sprite != null; bossArt.gameObject.SetActive(pictured);
+            // stars, score and the star rules belong to a win
+            float stars = Tuning<UiKitTuning>.I.starSize, height = !g.won ? k.resArtHeight : pictured ? k.resArtHeight + stars - k.resStarOverlap : stars;
+            starRow.gameObject.SetActive(g.won); scoreRow.gameObject.SetActive(g.won); ruleRow.gameObject.SetActive(g.won);
+            UiKit.Le(stage.gameObject, minH: height, prefH: height, flexW: 1, flexH: 0); stage.gameObject.SetActive(g.won || pictured);
+            string note = FightText.ContractNote(g);
+            scoreBest.SetActive(u.NewScore); contractNote.text = note; contractNote.gameObject.SetActive(note.Length > 0);
+            scoreNotes.gameObject.SetActive(u.NewScore || note.Length > 0);
+            Met(0, g.won); Met(1, g.made <= g.par); Met(2, !g.fell); parRule.text = g.par + " moves or fewer";
+
+            header.text = FightText.Header(g); summary.text = FightText.Summary(g);
+            bossLeft.rt.gameObject.SetActive(!g.won); bossLeft.Set(g.boss.Hp / g.boss.Max);
+            FillDamage(g);
+            moves.Set(MenuText.Count(g.made), u.NewMoves ? "new best" : null);
+            hit.Set(MenuText.Count(g.bestHit), u.NewHit ? "new best" : null);
+            chain.Set(MenuText.Count(g.maxChain), u.NewChain ? "new best" : null);
+            FillFeats(g);
+            best.text = FightText.BestLine(u.Best); launcher.gameObject.SetActive(!saved);
+
             copy.SetActive(daily != null);
             copy.SetLabel("Copy result");
             if (daily != null)
@@ -116,11 +191,54 @@ namespace Heroes.Presentation
                 foreach (var sw in Data.LabSwitches) if (Store.GetBool(sw.Key)) on.Add(sw.Key);
                 copyText = FightText.DailyText(daily, g, on);
             }
-            // stars and the score line belong to a win (the HTML block shows them only then)
             starsWon = Mathf.Clamp(g.stars, 0, 3); scoreTarget = g.score;
-            starRow.gameObject.SetActive(g.won); scoreLine.gameObject.SetActive(g.won);
             if (g.won && fresh && MenuMotion.Plays) { t = 0; ticker.enabled = true; Apply(); }
             else { ticker.enabled = false; t = 1e6f; Apply(); }
+        }
+
+        void Met(int i, bool yes) { ruleIcons[i].sprite = UiParts.IconSprite(yes ? UiIcon.Check : UiIcon.Cross); }
+
+        // One row per hero: face, name, bar against the top hitter, damage, and who led or fell.
+        void FillDamage(Game g)
+        {
+            var k = K; var d = app.Damage; UiKit.Clear(damageList);
+            damageHead.SetCount(d.Total > 0 ? MenuText.Count(d.Total) + " total" : null);
+            foreach (var h in g.team)
+            {
+                var row = UiParts.RowBox(damageList, "Hero" + h.Slot, 14); UiKit.Le(row.gameObject, minH: k.dmgRowHeight, prefH: k.dmgRowHeight, flexW: 1, flexH: 0);
+                bool down = h.Hp <= 0, led = d.IsTop(h);
+                var face = UiParts.Portrait(row, k.dmgFace); face.SetHero(h.C, h.Pick); face.SetGreyed(down);
+                Cell(UiParts.Fitted(row, FightText.FirstName(h.Name), k.dmgNameFont, k.white, true, TextAlignmentOptions.Left), k.dmgNameWidth);
+                UiParts.Bar(row, UiParts.Element(h.C), d.Top > 0 ? d.Of(h) / d.Top : 0);
+                Cell(UiParts.Fitted(row, MenuText.Count(d.Of(h)), k.dmgValueFont, k.white, true, TextAlignmentOptions.Right), k.dmgValueWidth);
+                Cell(UiParts.Text(row, led ? "Top hitter" : h.Bench ? "Benched" : down ? "Fell" : "", k.smallFont, led ? k.gold : k.ink3, align: TextAlignmentOptions.Left, oneLine: true), k.dmgTagWidth);
+            }
+        }
+
+        static void Cell(TextMeshProUGUI text, float width) { UiKit.Le(text.gameObject, minW: width, prefW: width, flexW: 0); }
+
+        // New feats in gold first, then the ones this fight earned again. One new feat is told in full, more are only named.
+        void FillFeats(Game g)
+        {
+            var k = K; featStrip.gameObject.SetActive(earned.Count > 0); if (earned.Count == 0) return;
+            var lines = new List<string>(); var again = new List<string>(); var fresh = new List<string>(); string one = "";
+            foreach (var h in g.team)
+            {
+                if (newFeats.Contains(h.Name)) { fresh.Add(FightText.FirstName(h.Name)); one = FightText.FeatLine(h); }
+                else if (earned.Contains(h.Name)) again.Add(FightText.FirstName(h.Name));
+            }
+            string Gold(string s) => "<b>" + UiKit.Tint(s, k.gold) + "</b> ";
+            if (fresh.Count > 0) lines.Add(Gold(fresh.Count == 1 ? "New feat:" : "New feats:") + (fresh.Count == 1 ? one : string.Join(", ", fresh)));
+            if (again.Count > 0) lines.Add(Gold(fresh.Count > 0 ? "Earned again:" : again.Count == 1 ? "Feat earned:" : "Feats earned:") + string.Join(", ", again));
+            feats.text = string.Join("\n", lines);
+        }
+
+        // Text has no size while its screen is off, so the widths are settled here, before the first frame is drawn.
+        protected override void OnShow()
+        {
+            float w = Mathf.Ceil(score.GetPreferredValues(MenuText.Count(scoreTarget)).x) + 2;
+            UiKit.Le(score.gameObject, minW: w, prefW: w, flexW: 0);   // as wide as the final score, so the row stands still while it counts
+            LayoutRebuilder.ForceRebuildLayoutImmediate(Card);
         }
 
         void Tick(float dt)
@@ -141,18 +259,18 @@ namespace Heroes.Presentation
             for (int i = 0; i < 3; i++)
             {
                 bool won = i < starsWon;
-                starHollow[i].color = k.starEmpty;
                 starFull[i].gameObject.SetActive(won);
-                if (!won) { rayA[i].gameObject.SetActive(false); rayB[i].gameObject.SetActive(false); glow[i].gameObject.SetActive(false); continue; }
+                if (!won) { starHollow[i].gameObject.SetActive(true); rayA[i].gameObject.SetActive(false); rayB[i].gameObject.SetActive(false); glow[i].gameObject.SetActive(false); continue; }
                 float start = k.starFirst + i * k.starStep;
                 float q = (t - start) / Mathf.Max(0.01f, k.starPopTime);
+                starHollow[i].gameObject.SetActive(q < 1);   // gone once the won star covers its place, so its corners never show past the painted one
                 var fr = starFull[i].rectTransform;
                 if (q <= 0) { fr.localScale = Vector3.zero; }
                 else
                 {
                     float sc = reduced ? 1f : Mathf.Lerp(k.starPopFrom, 1f, Ease.OutCubic(q));
                     fr.localScale = new Vector3(sc, sc, 1);
-                    var c = k.starWon; c.a *= Ease.OutCubic(q * 2f); starFull[i].color = c;
+                    var c = StarColour; c.a *= Ease.OutCubic(q * 2f); starFull[i].color = c;
                 }
                 // the rays flash out from the star as it lands, turning a little, then fade
                 float land = start + k.starPopTime * 0.55f;
@@ -170,13 +288,14 @@ namespace Heroes.Presentation
                     rayA[i].rectTransform.localRotation = Quaternion.Euler(0, 0, 25f * r); rayB[i].rectTransform.localRotation = Quaternion.Euler(0, 0, 45f - 25f * r);
                 }
             }
-            // score: counts from 0 with an ease out, then a small punch when it lands; the note and "new best" come with the landing
+            // score: counts from 0 with an ease out, then a small punch when it lands; the contract note and the New best pill come with the landing
             float p = Mathf.Clamp01((t - k.countDelay) / Mathf.Max(0.01f, k.countTime));
             bool landed = p >= 1;
-            scoreLine.text = "Score " + (landed ? FightText.Num(scoreTarget) : System.Math.Round(scoreTarget * Ease.OutCubic(p)).ToString("0", System.Globalization.CultureInfo.InvariantCulture)) + (landed ? scoreTail : "");
+            score.text = MenuText.Count(landed ? scoreTarget : scoreTarget * Ease.OutCubic(p));
+            scoreNotes.alpha = landed ? 1 : 0;   // they hold their room from the start, so nothing moves when they appear
             float pq = (t - k.countDelay - k.countTime) / Mathf.Max(0.01f, k.scorePunchTime);
             float punch = !reduced && pq > 0 && pq < 1 ? 1f + k.scorePunch * Mathf.Sin(Mathf.PI * pq) : 1f;
-            scoreLine.rectTransform.localScale = new Vector3(punch, punch, 1);
+            score.rectTransform.localScale = new Vector3(punch, punch, 1);
         }
 
         /// <summary>For capture tests: jump the stars and count-up to a time since the screen opened.</summary>
