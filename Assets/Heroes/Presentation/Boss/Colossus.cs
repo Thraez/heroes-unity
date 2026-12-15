@@ -805,9 +805,9 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, mega ? 2 : 1);
-                // rings and shards spread from the knuckles; the cracks stay in the card art, clear of the name
-                Fx.Ring(FxLayer.Impact, knuckles, MossLit, 40, mega ? 420 : 260, 0.35f, 1.6f, false, 0, 0.35f);
-                Fx.Ring(FxLayer.Impact, knuckles + new Vector2(0, 6), Rot, 30, mega ? 520 : 330, 0.3f, 1.6f, true, 0, 0.3f);
+                // rings and shards spread from the knuckles, the rings about one hero wide (they were three wide); the cracks stay in the card art
+                Fx.Ring(FxLayer.Impact, knuckles, MossLit, 40, mega ? 220 : 130, 0.35f, 1.6f, false, 0, 0.35f);
+                Fx.Ring(FxLayer.Impact, knuckles + new Vector2(0, 6), Rot, 30, mega ? 280 : 170, 0.3f, 1.6f, true, 0, 0.3f);
                 var sp = Fx.Shards(Bark, Moss).Count(mega ? 30 : 16); sp.angle = 90; sp.arc = 150;
                 Fx.Emit(FxLayer.Impact, knuckles, sp);
                 Fx.Emit(FxLayer.Impact, knuckles, Fx.Smoke(new Color(0.25f, 0.22f, 0.16f, 0.6f)).Count(6));
