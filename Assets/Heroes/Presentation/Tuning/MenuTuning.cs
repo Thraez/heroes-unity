@@ -213,5 +213,14 @@ namespace Heroes.Presentation
         public float stripFace = 128;
         [Tooltip("Width of the outer ring that marks a slot of the strip.")] public float stripMark = 5;
         [Tooltip("How far that ring stands off the picture.")] public float stripMarkGap = 9;
+
+        [Header("Lab")]
+        [Tooltip("The section chips under the title. Keep them 96 or higher.")] public float labChipHeight = 96;
+        public float labChipGap = 12;
+        public float labChipFont = 30;
+        public Color labChipFill = H(0x0a0d18, 0.7f);
+        public Color labChipRim = H(0xe9c877, 0.3f);
+        [Tooltip("Fill of the chip of the section in view.")] public Color labChipOnFill = H(0x46340a, 0.75f);
+        [Tooltip("Ability name on a cutscene preview button. The kind sits under it in the smallest text.")] public float labPreviewFont = 32;
     }
 }

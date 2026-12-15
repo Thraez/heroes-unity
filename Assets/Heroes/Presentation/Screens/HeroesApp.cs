@@ -236,6 +236,8 @@ namespace Heroes.Presentation
         public void OpenSettings() { settings.Show(); }
         public void CloseSettings() { settings.Hide(); }
         public void OpenLab() { labPanel.Show(); }
+        /// <summary>Opens the Lab at a section, by the name on its chip (LabPanel.Chips).</summary>
+        public void OpenLabAt(string chip) { labPanel.Show(); labPanel.JumpTo(chip); }
         public void CloseLab() { labPanel.Hide(); DropStandIn(); }
 
         /// <summary>

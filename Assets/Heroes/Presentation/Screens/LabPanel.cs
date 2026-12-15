@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Heroes.Logic;
@@ -6,13 +7,24 @@ using Heroes.Logic;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// Lab and advanced: every setting the short panel does not show, under small headings (Rules switches, Effects,
-    /// Contracts, Other, Dev). Each row is a switch or a stepper with its help line under it. Scrolls.
+    /// Lab and advanced: every setting the short panel does not show, the tutorial buttons and the previews, in sections.
+    /// The chips under the title jump to a section and show how much is on in it. One row per setting, with a gold edge on
+    /// the switches that are on. Close stays at the bottom.
     /// </summary>
     public sealed class LabPanel : MenuScreen
     {
-        public static readonly string[] Sections = { "Rules switches", "Effects", "Sound", "Contracts", "Other", "Dev" };
-        SettingRowSet rows; ScrollRect scroll;
+        /// <summary>Headers of the sections that hold settings. SectionOf gives one of these.</summary>
+        public static readonly string[] Sections = { "Rules", "Look and motion", "Sound", "Contracts", "Boss", "Dev" };
+        /// <summary>The chips, in the order of the sections: the setting sections under a short name, then the two with only buttons. JumpTo takes these names.</summary>
+        public static readonly string[] Chips = { "Rules", "Look", "Sound", "Contracts", "Boss", "Dev", "Tutorial", "Previews" };
+        const int Rules = 0, Look = 1, Contracts = 3, Dev = 5, Tutorial = 6, Previews = 7;
+
+        sealed class Chip { public UiButton button; public TextMeshProUGUI count; }
+        readonly Chip[] chips = new Chip[Chips.Length]; readonly UiSection[] heads = new UiSection[Chips.Length];
+        readonly List<SettingInfo>[] inSection = new List<SettingInfo>[Chips.Length];
+        SettingRowSet rows; ScrollRect scroll; int lit = -1; float jumpedTo = -1;
+
+        static MenuTuning K => Tuning<MenuTuning>.I;
 
         public LabPanel(HeroesApp app) : base(app) { }
 
@@ -38,38 +50,113 @@ namespace Heroes.Presentation
 
         public override void Build(RectTransform frame)
         {
-            MakeModal(frame, "LabPanel", "Lab and advanced", true);
-            var content = ScrollArea(out scroll);
-            UiKit.ScrollFade(scroll, T.panel);   // a row cut by the bottom edge fades out instead of stopping mid-line
+            MakePanel(frame, "LabPanel", "Lab and advanced", "Test switches and tools. Tap a section to jump to it.", true);
+            var box = UiKit.VBox(Card, "Chips", K.labChipGap); UiKit.Le(box.gameObject, flexW: 1, flexH: 0);
+            RectTransform line = null;
+            for (int i = 0; i < Chips.Length; i++)
+            {
+                if (i % 4 == 0) line = UiParts.RowBox(box, "ChipRow", K.labChipGap);   // four and four: there is room for "12 on" in both rows
+                int at = i; chips[i] = MakeChip(line, Chips[i], () => Jump(at));
+            }
+
+            var content = ScrollList(out scroll);
+            scroll.onValueChanged.AddListener(_ => Follow());
             rows = new SettingRowSet(app);
             var list = Entries(Store.Defaults);
-            foreach (var sec in Sections)
+            for (int i = 0; i < Chips.Length; i++)
             {
-                bool first = true;
-                foreach (var info in list)
-                {
-                    if (SectionOf(info) != sec) continue;
-                    if (first) { UiKit.Heading(content, T, sec); first = false; }
-                    rows.Add(content, info);
-                }
+                heads[i] = UiParts.Section(content, i < Sections.Length ? Sections[i] : i == Tutorial ? "Tutorial" : "Cutscene preview");
+                inSection[i] = i < Sections.Length ? list.FindAll(x => SectionOf(x) == Sections[i]) : new List<SettingInfo>();
+                if (i == Contracts) UiParts.Text(content, "Harder fights. Each one adds 25% to the score. Pick " + Data.ConMax + " at most.", K.smallFont, K.ink2);
+                foreach (var info in inSection[i]) rows.Add(content, info);
+                if (i == Tutorial) TutorialButtons(content);
+                if (i == Previews) PreviewButtons(content);
             }
-            TutorialButtons(content);
-            PreviewButtons(content);
-            UiKit.Button(Card, "Close", T, true, () => app.CloseLab());
+            heads[Dev].SetCount("tools, not play");
+            UiParts.Button(Card, "Close", UiStyle.Primary, () => app.CloseLab());
+            Counts(); Light(0);
         }
+
+        // ---------------------------------------------------------------- the chips
+
+        static Chip MakeChip(Transform row, string name, System.Action click)
+        {
+            var k = K; float r = k.labChipHeight * 0.5f; var c = new Chip { button = new UiButton() }; var b = c.button;
+            b.fill = UiKit.Img(row, "Chip-" + name, k.labChipFill, UiKit.Rounded(r), true); b.rt = b.fill.rectTransform;
+            var h = UiKit.Horz(b.rt, 10, 0, TextAnchor.MiddleCenter); h.childForceExpandHeight = false; h.padding = new RectOffset(18, 18, 0, 0);
+            UiKit.Le(b.rt.gameObject, minH: k.labChipHeight, prefH: k.labChipHeight, flexW: 1, flexH: 0);
+            b.edge = UiKit.Img(b.rt, "Rim", k.labChipRim, UiParts.Ring(r, 2)); b.edge.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; UiKit.Stretch(b.edge.rectTransform);
+            b.label = UiParts.Text(b.rt, name, k.labChipFont, k.ink, true, TextAlignmentOptions.Center, true);
+            c.count = UiParts.Text(b.rt, "", k.smallFont, k.gold, false, TextAlignmentOptions.Center, true);
+            UiKit.MakeClickable(b, click, Color.white); return c;
+        }
+
+        void Light(int at)
+        {
+            if (lit == at) return;
+            lit = at;
+            for (int i = 0; i < chips.Length; i++) chips[i].button.SetColors(i == at ? K.labChipOnFill : K.labChipFill, i == at ? K.gold : K.labChipRim);
+        }
+
+        /// <summary>Scrolls to a section by the name on its chip (see Chips) and lights that chip. The panel must be open. False for a name there is none of.</summary>
+        public bool JumpTo(string chip)
+        {
+            int at = System.Array.IndexOf(Chips, chip); if (at < 0 || !Visible) return false;
+            Jump(at); return true;
+        }
+
+        void Jump(int at)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(Card); LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);   // the panel may have opened this frame
+            scroll.StopMovement();
+            jumpedTo = Mathf.Clamp(Top(at), 0, MaxScroll());
+            scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, jumpedTo);
+            Light(at);
+        }
+
+        float MaxScroll() => Mathf.Max(0, scroll.content.rect.height - scroll.viewport.rect.height);
+        // How far down the list a section starts.
+        float Top(int at) { var r = heads[at].rt; return -r.anchoredPosition.y - r.rect.height * (1 - r.pivot.y); }
+
+        // The lit chip follows the scroll. The last sections can never reach the top of the list, so over the last screenful
+        // the line that decides moves from the top of the view to its bottom. A chip that was tapped stays lit until the list moves on.
+        void Follow()
+        {
+            if (heads[0] == null) return;
+            float y = scroll.content.anchoredPosition.y, view = scroll.viewport.rect.height;
+            if (jumpedTo >= 0) { if (Mathf.Abs(y - jumpedTo) < 4) return; jumpedTo = -1; }
+            float line = y + 40 + view * Mathf.Clamp01(1 - (MaxScroll() - y) / Mathf.Max(1, view));
+            int at = 0; for (int i = 1; i < heads.Length; i++) if (Top(i) <= line) at = i;
+            Light(at);
+        }
+
+        int SwitchesOn(int section) { int n = 0; foreach (var i in inSection[section]) if (i.kind == SettingKind.Toggle && Store.GetBool(i.key)) n++; return n; }
+
+        // "1 on" where the switches are tests, "0 of 2" for contracts, else how many things the section has.
+        void Counts()
+        {
+            for (int i = 0; i < Chips.Length; i++)
+            {
+                int on = SwitchesOn(i), all = i == Tutorial ? 2 : i == Previews ? previews : inSection[i].Count;
+                chips[i].count.text = i == Contracts ? on + " of " + Data.ConMax : (i == Rules || i == Look) && on > 0 ? on + " on" : all.ToString();
+            }
+            heads[Rules].SetCount(inSection[Rules].Count + " switches, " + SwitchesOn(Rules) + " on");
+            heads[Contracts].SetCount(SwitchesOn(Contracts) + " of " + Data.ConMax + " chosen");
+        }
+
+        // ---------------------------------------------------------------- buttons
 
         // Tutorial: play it again now, or forget it (and the hints) so the next launch starts with it like a first launch.
         UiButton resetBtn;
         void TutorialButtons(RectTransform content)
         {
-            UiKit.Heading(content, T, "Tutorial");
-            var row = UiKit.HBox(content, "TutorialRow", 12);
-            var play = UiKit.Button(row, "Replay tutorial", T, false, () => app.ReplayTutorial()); play.rt.name = "ReplayTutorial";
-            UiKit.Le(play.rt.gameObject, flexW: 1);
-            resetBtn = UiKit.Button(row, "Reset first run", T, false, () => { app.ResetFirstRun(); resetBtn.SetLabel("First run reset"); });
+            var row = UiParts.RowBox(content, "TutorialRow");
+            Small(row, "Replay tutorial", () => app.ReplayTutorial()).rt.name = "ReplayTutorial";
+            resetBtn = Small(row, "Reset first run", () => { app.ResetFirstRun(); resetBtn.SetLabel("First run reset"); });
             resetBtn.rt.name = "ResetFirstRun";
-            UiKit.Le(resetBtn.rt.gameObject, flexW: 1);
         }
+
+        static UiButton Small(Transform row, string label, System.Action click) => UiParts.Button(row, label, UiStyle.Secondary, click, null, true);
 
         /// <summary>Every ability kind a hero has, in hero order, once each.</summary>
         public static List<string> PreviewKinds()
@@ -79,35 +166,41 @@ namespace Heroes.Presentation
             return l;
         }
 
-        // Dev: one button per ability kind; it closes the menus and plays that cutscene on a stand-in hero. With no fight running
-        // (boss select) a quiet stand-in fight starts behind the panel first, and the Lab comes back when the preview ends.
-        void PreviewButtons(RectTransform content)
+        // The ability players know a kind by: the one of the first hero who has it.
+        static string AbilityName(string kind)
         {
-            UiKit.Heading(content, T, "Cutscene preview");
-            RectTransform row = null; int n = 0;
-            foreach (var kind in PreviewKinds())
-            {
-                if (n++ % 3 == 0) row = UiKit.HBox(content, "PreviewRow", 12);
-                string k = kind;
-                var b = UiKit.Button(row, k, T, false, () => app.RunPreview(h => h.PreviewCutscene(k)));
-                UiKit.Le(b.rt.gameObject, flexW: 1);
-            }
-            row = UiKit.HBox(content, "PreviewRowAll", 12);
-            var all = UiKit.Button(row, "Play every cutscene", T, false, () => app.RunPreview(h => h.PreviewAllCutscenes()));
-            UiKit.Le(all.rt.gameObject, flexW: 1);
-            var fin = UiKit.Button(row, "Preview finisher", T, false, () => app.RunPreview(h => h.PreviewCutscene("finisher")));
-            UiKit.Le(fin.rt.gameObject, flexW: 1);
-            UiKit.Heading(content, T, "Boss attack preview");
-            row = UiKit.HBox(content, "PreviewRowBoss", 12);
-            foreach (var kind in new[] { "strike", "sweep", "open", "piece" })
-            {
-                string k = kind;
-                var b = UiKit.Button(row, k, T, false, () => app.RunPreview(h => h.PreviewBossAttack(k)));
-                UiKit.Le(b.rt.gameObject, flexW: 1);
-            }
+            foreach (var col in Data.Heroes) foreach (var h in col) if (h.Sp != null && h.Sp.Kind == kind && !string.IsNullOrEmpty(h.Sp.Name)) return h.Sp.Name;
+            return kind;
         }
 
-        protected override void OnShow() { rows.Refresh(); if (resetBtn != null) resetBtn.SetLabel("Reset first run"); }
-        public void Refresh() { if (rows != null) rows.Refresh(); }
+        // One button per ability kind; it closes the menus and plays that cutscene on a stand-in hero. With no fight running
+        // (boss select) a quiet stand-in fight starts behind the panel first, and the Lab comes back when the preview ends.
+        int previews;
+        void PreviewButtons(RectTransform content)
+        {
+            var kinds = PreviewKinds(); RectTransform row = null; int n = 0;
+            heads[Previews].SetCount(kinds.Count + " abilities");
+            foreach (var kind in kinds)
+            {
+                if (n++ % 3 == 0) row = UiParts.RowBox(content, "PreviewRow", 12);
+                string k = kind;
+                var b = Small(row, "", () => app.RunPreview(h => h.PreviewCutscene(k))); b.rt.name = "Preview-" + k;
+                b.label.fontSizeMax = K.labPreviewFont;
+                b.SetLabel(AbilityName(k) + "\n<size=" + UiTheme.Fmt(K.smallFont) + ">" + UiKit.Tint(k, K.ink3) + "</size>");
+            }
+            for (; n % 3 != 0; n++) UiKit.Le(UiKit.Rect(row, "Gap").gameObject, minW: 0, prefW: 0, flexW: 1);   // keeps the last row in the same three columns
+            row = UiParts.RowBox(content, "PreviewRowAll");
+            Small(row, "Play every cutscene", () => app.RunPreview(h => h.PreviewAllCutscenes()));
+            Small(row, "Finisher", () => app.RunPreview(h => h.PreviewCutscene("finisher")));
+
+            UiParts.Section(content, "Boss attack preview");
+            row = UiParts.RowBox(content, "PreviewRowBoss", 12);
+            var attacks = new[] { "strike", "sweep", "open", "piece" }; var names = new[] { "Strike", "Sweep", "Dazed", "Piece" };
+            for (int i = 0; i < attacks.Length; i++) { string k = attacks[i]; Small(row, names[i], () => app.RunPreview(h => h.PreviewBossAttack(k))).rt.name = "PreviewBoss-" + k; }
+            previews = kinds.Count + 2 + attacks.Length;
+        }
+
+        protected override void OnShow() { Refresh(); if (resetBtn != null) resetBtn.SetLabel("Reset first run"); }
+        public void Refresh() { if (rows == null) return; rows.Refresh(); Counts(); }
     }
 }

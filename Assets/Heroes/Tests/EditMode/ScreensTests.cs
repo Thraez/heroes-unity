@@ -124,6 +124,16 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void LabHasAChipAndSomethingInItForEverySection()
+        {
+            var s = HeroesSettings.CreateWithCodeDefaults(); var list = LabPanel.Entries(s);
+            Assert.AreEqual(LabPanel.Sections.Length + 2, LabPanel.Chips.Length, "one chip per setting section, then Tutorial and Previews");
+            foreach (var sec in LabPanel.Sections) Assert.IsTrue(list.Exists(i => LabPanel.SectionOf(i) == sec), sec + " is empty");
+            var pieces = list.Find(i => i.key == "heropieces");
+            Assert.IsNotNull(pieces, "the hero pieces switch is missing"); Assert.AreEqual(LabPanel.Sections[0], LabPanel.SectionOf(pieces));
+        }
+
+        [Test]
         public void WeakAndResistedColoursFollowTheRules()
         {
             // The Colossus is Grove: Ember beats Grove (x1.5), and Grove beats Tide, so Tide hits it x0.75.
