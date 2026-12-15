@@ -122,7 +122,7 @@ namespace Heroes.Presentation
         [Header("Motion")]
         [Tooltip("Breathe: scale on y (0.015 = 1.5%), seconds per breath.")] public Vector2 breathe = new Vector2(0.015f, 3.6f);
         [Tooltip("Lean toward the boss when the hero's colour matches: canvas px up, degrees toward the middle, seconds.")] public Vector3 lean = new Vector3(10, 3, 0.45f);
-        [Tooltip("Seconds from the match to the lean (the match orbs fly first).")] public float leanDelay = 0.25f;
+        [Tooltip("Seconds from the match to the lean (the match orbs fly first and land at 0.33 s, so the lean starts as they arrive).")] public float leanDelay = 0.3f;
 
         [Header("Boss clock and notes bar (above the ability bar; the Rush box is on the boss plate)")]
         [Tooltip("x, y, width, height. Starts right of the ability bar portrait, which rises over this row.")] public Vector4 rushRect = new Vector4(240, 204, 800, 64);

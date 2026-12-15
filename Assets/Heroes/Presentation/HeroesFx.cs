@@ -408,6 +408,12 @@ namespace Heroes.Presentation
                 Fx.Emit(FxLayer.Impact, Card(s) + tk.flareOffset, sp);
             }
             if (n >= 5) PortraitFlare(s, col, tk);
+            else
+            {
+                // the figure answers its match: a quick light pulse over its own silhouette (no card rectangle)
+                var pc = Color.Lerp(col, Color.white, tk.figurePulseLook.y); float pa = n >= 4 ? tk.figurePulse.y : tk.figurePulse.x;
+                FigureGlow(s, pc, Mathf.Max(0.05f, tk.figurePulseLook.x), p => pa * Ease.Bump(p, 0.25f), 1f, false, true, tk.figurePulseLook.z);
+            }
             if (n < 4) return;
             // a rim round the hero's figure in its colour that grows from 1.06 to 1.14 and fades (was a card rectangle)
             bool hasFig = HeroFigure(s) != null;
@@ -425,17 +431,14 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The flare of a 5 and up match: a hero tinted wash over the portrait rect only, alpha pulseFlareFrom fading to
-        /// 0 over pulseFlareLife. It rides the card's shove.
+        /// The flare of a 5 and up match: a hero tinted light over the hero's own figure (its silhouette, added), alpha
+        /// pulseFlareFrom fading to 0 over pulseFlareLife. It rides the figure's pose. It was a rectangle over the
+        /// portrait rect, which read as a card box round the bare figure (polish judge 2).
         /// </summary>
         void PortraitFlare(int s, Color col, HeroesFxTuning tk)
         {
-            var home = Card(s) + tk.flareOffset; var c = Color.Lerp(col, Color.white, tk.flareWhite); float a0 = tk.pulseFlareFrom;
-            S.Sprite(FxLayer.Impact, null, home, tk.flareSize, Fx.Hdr(c, a0), FxMat.Alpha(), tk.pulseFlareLife, (it, p) =>
-            {
-                it.rt.anchoredPosition = home + CardOffset(s);
-                it.img.color = Fx.Hdr(c, a0 * (1 - Ease.OutQuad(p)));
-            }, 0, true);
+            var c = Color.Lerp(col, Color.white, tk.flareWhite); float a0 = tk.pulseFlareFrom;
+            FigureGlow(s, c, tk.pulseFlareLife, p => a0 * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
         }
 
         /// <summary>
@@ -894,6 +897,7 @@ namespace Heroes.Presentation
             double d = e.Num("d"); int c = e.Int("c"); bool big = e.Bool("big"); int slot = e.Int("slot");
             if (Cine.TakesHit(e)) return;    // the cutscene shows its own impact and number
             var tk = Tuning<HeroesFxTuning>.I;
+            float el = ElementOf(c);   // read now: the boss may change before the bolt lands
             // a match hit flies from its match to the boss as an orb, and the bar waits for it
             int mi = -1; for (int i = 0; i < matchesThisFrame.Count; i++) if (matchesThisFrame[i].c == c && matchesThisFrame[i].slot == slot) { mi = i; break; }
             if (mi >= 0)
@@ -910,7 +914,7 @@ namespace Heroes.Presentation
                 // a bold bolt in the hero's colour, its trail fainter over the board so it does not hide the gems
                 HeroBolt(from, to, core, travel, tk.orbArc * (from.x < 540 ? 1 : -1) * 0.5f, wait, () =>
                 {
-                    Numbers.BossHit(d, c, big, to);
+                    Numbers.BossHit(d, c, big, to, el);
                     if (Boss.View != null) Boss.View.Hit(d, big, c);
                     Fx.Glow(FxLayer.Impact, to, core, big ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
                     BoltRing(to, core, tk);
@@ -921,10 +925,18 @@ namespace Heroes.Presentation
             else
             {
                 var at = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
-                Numbers.BossHit(d, c, big, at);
+                Numbers.BossHit(d, c, big, at, el);
                 if (Boss.View != null) Boss.View.Hit(d, big, c);
             }
             Boss.OnHit(d);
+        }
+
+        /// <summary>The element multiplier of colour c on the boss now (1.5 weak, 0.75 resisted), 1 with Elements off.</summary>
+        float ElementOf(int c)
+        {
+            var g = G;
+            if (g == null || g.lab == null || !g.lab.elements || g.boss == null || g.boss.D == null || c < 0 || c >= Data.ElBeats.Length) return 1f;
+            return (float)Data.ElMul(c, g.boss.D.El);
         }
 
         void Hurt(GameEvent e)

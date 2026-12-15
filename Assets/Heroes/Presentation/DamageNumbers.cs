@@ -132,9 +132,10 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Boss damage: big hits centred and large, small hits stacked beside the boss.</summary>
-        public void BossHit(double d, int c, bool big, Vector2 at)
+        public void BossHit(double d, int c, bool big, Vector2 at, float el = 1f)
         {
             var col = HeroesPalette.Core(c);   // the hero's own colour, so the player can see who hit (HTML 3434)
+            bool weak = el > 1.01f, resist = el < 0.99f;
             string s = Mathf.RoundToInt((float)d).ToString();
             AddTotal(d);
             // multiplier chip (HTML fxC_mulChip): only hex and an open break are known here
@@ -146,12 +147,15 @@ namespace Heroes.Presentation
                 var bc = k.bigChip; var bn = k.bigNumber;
                 if (chip != null) Pop(chip, fx.BossCentre + bc.offset, k.chipColour, bc.size, bc.life, bc.rise, bc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
                 // white at the top to the glow colour at the bottom, thick dark edge, italic (HTML fin_num, 3681-3684)
-                var it = Pop(s, fx.BossCentre + bn.offset, Color.white, bn.size, bn.life, bn.rise, bn.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c), k.bigOutline, true);
+                float bs = bn.size * (weak ? k.weakScale : resist ? k.resistScale : 1f);
+                var it = Pop(s, fx.BossCentre + bn.offset, Color.white, bs, bn.life, bn.rise, bn.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c), k.bigOutline, true);
                 if (it != null && it.data is TextMeshProUGUI bt)
                 {
-                    var low = HeroesPalette.Glow(c);
-                    bt.enableVertexGradient = true; bt.colorGradient = new VertexGradient(Color.white, Color.white, low, low);
+                    var low = weak ? k.weakColour : resist ? k.resistColour : HeroesPalette.Glow(c);
+                    var top = resist ? Color.Lerp(k.resistColour, Color.white, 0.4f) : Color.white;
+                    bt.enableVertexGradient = true; bt.colorGradient = new VertexGradient(top, top, low, low);
                 }
+                ElementWord(it, weak, resist, new Vector2(0, -bs * 0.62f), k);
                 return;
             }
             stack.RemoveAll(x => !x.Alive);
@@ -160,9 +164,34 @@ namespace Heroes.Presentation
             foreach (var x in stack) x.a += new Vector2(0, k.stackStep);
             var p = new Vector2(k.stackX + Fx.Rand(-k.stackJitter, k.stackJitter), fx.BossCentre.y - k.stackBelow);
             var sn = k.smallNumber; var sc = k.smallChip;
-            var n = Pop(s, p + sn.offset, col, sn.size, sn.life, sn.rise, sn.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+            // weak hits read bigger and gold, resisted ones smaller and grey; all of them punch in scale
+            bool calm = S != null && S.feel != null && S.feel.reducedMotion;
+            float size = sn.size * (weak ? k.weakScale : resist ? k.resistScale : 1f);
+            var ncol = weak ? k.weakColour : resist ? k.resistColour : col;
+            var n = Pop(s, p + sn.offset, ncol, size, sn.life, sn.rise, calm ? sn.popFrom : 1f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+            if (n != null && !calm) Punch(n, k.hitPunch.x, k.hitPunch.y * (weak ? 1.1f : resist ? 0.9f : 1f), k.hitPunch.z, k.hitPunchSettle);
             if (n != null) stack.Add(n);
+            ElementWord(n, weak, resist, k.elementWordOffset, k);
             if (chip != null) Pop(chip, p + sc.offset, k.chipColour, sc.size, sc.life, sc.rise, sc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+        }
+
+        /// <summary>
+        /// The small WEAK or resist word under a boss hit number (Elements on), a child of the number so it moves, punches
+        /// and fades with it (the small hit column pushes numbers up).
+        /// </summary>
+        void ElementWord(FxItem host, bool weak, bool resist, Vector2 local, DamageNumbersTuning k)
+        {
+            string w = weak ? k.weakWord : resist ? k.resistWord : null;
+            if (string.IsNullOrEmpty(w) || host == null || !(host.data is TextMeshProUGUI ht)) return;
+            var go = new GameObject("el_word", typeof(RectTransform));
+            var rt = (RectTransform)go.transform; rt.SetParent(host.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = local; rt.sizeDelta = new Vector2(k.boxWidth, k.elementWordSize * k.boxHeightPerSize);
+            var t = go.AddComponent<TextMeshProUGUI>();
+            t.text = w; t.fontSize = k.elementWordSize; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold;
+            t.color = weak ? k.weakColour : k.resistColour; t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Overflow;
+            var baseTick = host.tick;
+            host.tick = (x, p) => { baseTick?.Invoke(x, p); var c = t.color; c.a = ht.color.a; t.color = c; };
+            DarkEdge(host, t, k.smallEdge, k.outlineColour);
         }
 
         void AddTotal(double d)
