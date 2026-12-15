@@ -68,10 +68,10 @@ namespace Heroes.Presentation
         public double specialStep = 0.33;
 
         [Header("Hero pieces (Hero pieces switch)")]
-        [Min(0), Tooltip("Watering: charge for the hero over the column.")] public double waterCharge = 2;
+        [Min(0), Tooltip("Watering: charge for the hero over the column.")] public double waterCharge = 1;
         [Min(0), Tooltip("Glint: moves the boss waits longer, once per boss attack.")] public int glintWait = 1;
         [Min(0), Tooltip("Shade: matches touching the piece hit this many times as hard.")] public double shadeMul = 1.25;
-        [Min(0), Tooltip("Side by side: charge for each hero in a group that goes off together, once per hero per move.")] public double pieceTeamCharge = 1;
+        [Min(0), Tooltip("Side by side: charge for each hero in a group that goes off together, once per hero per move.")] public double pieceTeamCharge = 0.5;
         [Min(0), Tooltip("Spring: share of each standing hero's health healed when a match touches the piece.")] public double springHeal = 0.02;
         [Min(0), Tooltip("Bark: share of a plain boss hit that still lands on the hero over the piece (0.5 is half damage).")] public double barkTake = 0.5;
         [Min(0), Tooltip("Bark: the same for a mega. 1 means megas land in full.")] public double barkMegaTake = 1;
@@ -84,8 +84,8 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("Chain damage each later link adds (0.05 is 5%).")] public double chainLateGain = 0.05;
         [Min(0), Tooltip("The most a chain link multiplies the charge it gives by. 1: a match fills a bar the same wherever it falls in a chain.")] public double chainChargeMax = 1;
         [Min(0), Tooltip("What every boss hit is multiplied by in the run of three. A single fight uses the boss's own number.")] public double runDmg = 2;
-        [Min(0), Tooltip("Share of the Daze meter one ability fills.")] public double dazePerCast = 0.1;
-        [Min(0), Tooltip("Charge a cracked shell gives the hero over its column.")] public double shellCharge = 2;
+        [Min(0), Tooltip("Share of the Daze meter one ability fills.")] public double dazePerCast = 0.05;
+        [Min(0), Tooltip("Charge a cracked shell gives the hero over its column.")] public double shellCharge = 1;
 
         static RulesTuning cached; static bool tried;
         public static RulesTuning I

@@ -60,7 +60,7 @@ namespace Heroes.Tests.EditMode
         // ---- hero numbers (section 1, Lio option A) ----
 
         // Every hero's plain match lands a visible number and every ability is worth casting: match attack 26 to 36, an
-        // ability hit of at least 10x attack (Riptide's comes from its pow per gem, Kindle's from its burn), and the damage
+        // ability hit of at least 5x attack, since a hero casts about twice a fight (Riptide's comes from its pow per gem, Kindle's from its burn), and the damage
         // a hero is worth per own 3-match (atk + ability damage / need, the proposal's measure) no lower than 40.
         [Test]
         public void EveryHeroDoesDecentDamage()
@@ -74,10 +74,10 @@ namespace Heroes.Tests.EditMode
                     bool board = BoardWorth.TryGetValue(h.Sp.Kind, out var bw);
                     // ramp kinds (15 Dec): surge is priced at 6 gems counted, stoke at its burn with no extra tick
                     bool ramp = h.Sp.Kind == "surge" || h.Sp.Kind == "stoke";
-                    // swell heals up to 40% of the team, so its hit is half a utility hit and its floor is a little lower
-                    bool healer = h.Sp.Kind == "swell"; if (healer) Assert.GreaterOrEqual(h.Sp.Hit, 6, h.Name + " ability hit");
+                    // swell heals up to 40% of the team, so its hit and its floor are a little lower
+                    bool healer = h.Sp.Kind == "swell"; if (healer) Assert.GreaterOrEqual(h.Sp.Hit, 4, h.Name + " ability hit");
                     double abil = h.Sp.Kind == "nukex" ? h.Sp.Pow * 5 : h.Sp.Kind == "surge" ? h.Sp.Hit + h.Sp.Pow * 6 : h.Sp.Kind == "burn" || h.Sp.Kind == "stoke" ? h.Sp.Hit + h.Sp.Pow : h.Sp.Kind == "lastx" ? h.Sp.Hit + h.Sp.Pow * 0.25 : board ? h.Sp.Hit + bw : h.Sp.Hit;
-                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn" && !ramp && !board && !healer) Assert.GreaterOrEqual(h.Sp.Hit, 10, h.Name + " ability hit");
+                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn" && !ramp && !board && !healer) Assert.GreaterOrEqual(h.Sp.Hit, 5, h.Name + " ability hit");
                     Assert.GreaterOrEqual(h.Atk + h.Atk * abil / h.Need, healer ? 38 : 40, h.Name + " damage per own 3-match");
                 }
         }
@@ -85,10 +85,10 @@ namespace Heroes.Tests.EditMode
         // docs/abilities-new.md "Balance check": what each board kind is worth beyond its own hit, in multiples of attack
         static readonly System.Collections.Generic.Dictionary<string, double> BoardWorth = new System.Collections.Generic.Dictionary<string, double>
         {
-            { "feed", 17 }, { "bloom", 14 }, { "shatter", 8 }, { "banish", 4 }, { "wash", 9 }, { "temper", 19 },
+            { "feed", 11 }, { "bloom", 9 }, { "shatter", 8 }, { "banish", 4 }, { "wash", 5 }, { "temper", 13 },
         };
 
-        // Lio keeps his damage-hero attack; with feed (15 Dec first batch) and bloom after it (ramp round) his own hit drops to 4 and his bar grows to 18,
+        // Lio keeps his damage-hero attack; with feed (15 Dec first batch) and bloom after it (ramp round) his own hit is 2 and his bar 11, the longest with the Legendaries':
         // the guards from the balance check, because the charge he feeds an ally is worth more than the hit.
         [Test]
         public void LioIsADamageHero()
@@ -96,7 +96,7 @@ namespace Heroes.Tests.EditMode
             var lio = Data.Heroes[2][2];
             Assert.AreEqual("Lio Briarshot", lio.Name);
             Assert.AreEqual(34, lio.Atk); Assert.AreEqual(115, lio.Hp);
-            Assert.AreEqual("bloom", lio.Sp.Kind); Assert.AreEqual(4, lio.Sp.Hit); Assert.AreEqual(18, lio.Need);
+            Assert.AreEqual("bloom", lio.Sp.Kind); Assert.AreEqual(2, lio.Sp.Hit); Assert.AreEqual(5, lio.Sp.Pow); Assert.AreEqual(11, lio.Need);
         }
 
         // ---- Rush: longer, waits after each resolve, boss frozen for the whole rush ----
@@ -108,8 +108,8 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("frenzy", g.team[3].Sp.Kind);
             int timer = g.boss.Timer;
             Fire(g, 3);
-            Assert.AreEqual(8, g.rush, 1e-9, "Quickstep lasts 8 s");
-            Assert.AreEqual(8, g.rushMax, 1e-9);
+            Assert.AreEqual(4, g.rush, 1e-9, "Quickstep lasts 4 s");
+            Assert.AreEqual(4, g.rushMax, 1e-9);
             Assert.IsTrue(g.frozen, "the boss is frozen for the rush");
             // A resolve in flight stops the clock.
             g.res = new Res { T = 0.5, Chain = 0, Swap = false };
@@ -137,8 +137,8 @@ namespace Heroes.Tests.EditMode
         {
             var g = New(0, picks: new[] { 0, 0, 0, 1, 0 });
             Fire(g, 3);
-            Assert.AreEqual(8, g.rush, 1e-9);
-            Assert.AreEqual(8 * Data.RushGraceShare, g.rushGrace, 1e-9);
+            Assert.AreEqual(4, g.rush, 1e-9);
+            Assert.AreEqual(4 * Data.RushGraceShare, g.rushGrace, 1e-9);
             double next = g.t, start = g.t;
             for (int i = 0; i < 60 * 120 && g.rush > 0; i++)
             {
@@ -147,7 +147,7 @@ namespace Heroes.Tests.EditMode
             }
             Assert.AreEqual(0, g.rush, "the rush ended");
             Assert.IsFalse(g.frozen);
-            // 8 s of clock at about 0.17 s a swap, plus at most 4 s of grace: well under a minute.
+            // 4 s of clock at about 0.17 s a swap, plus at most 2 s of grace: well under a minute.
             Assert.Less(g.t - start, 60);
         }
 
@@ -436,11 +436,16 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void SecondBalanceRoundNumbers()
         {
-            Assert.AreEqual(20, Def("Vessa").Sp.Hit, "Kiln Burst");
-            Assert.AreEqual(6, Def("Mirel").Sp.Hit, "Undertow");
-            Assert.AreEqual(4, Def("Pyra").Sp.Hit, "Stoke");
-            Assert.AreEqual(45, Def("Ione").Sp.Pow, "Night Cut");
-            Assert.AreEqual(3, Def("Wren").Sp.Pow, "Eclipse: swaps without her colour");
+            Assert.AreEqual(10, Def("Vessa").Sp.Hit, "Kiln Burst");
+            Assert.AreEqual(4, Def("Mirel").Sp.Hit, "Undertow");
+            Assert.AreEqual(2, Def("Pyra").Sp.Hit, "Stoke");
+            Assert.AreEqual(22, Def("Ione").Sp.Pow, "Night Cut");
+            Assert.AreEqual(2, Def("Wren").Sp.Pow, "Eclipse: swaps without her colour");
+            // bars: Common 9, Rare 10, Epic and Legendary 9.5 to 11, so a hero casts about twice in a fight of 40 moves
+            foreach (var h in Data.Heroes.SelectMany(c => c)) Assert.That(h.Need, h.R == 0 ? Is.EqualTo(9.0) : h.R == 1 ? Is.EqualTo(10.0) : Is.InRange(9.5, 11.0), h.Name + " bar");
+            Assert.GreaterOrEqual(Def("Vessa").Sp.Hit, 3 * 3, "a Rare's nuke is worth at least three matches of 5 (3x attack each)");
+            // two casts of everyone fill the Daze meter half way, so casts alone cannot keep the boss dazed
+            Assert.AreEqual(0.05, Data.BrkAb);
             CollectionAssert.AreEqual(new double[] { 10500, 8500, 8800, 9500 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
             CollectionAssert.AreEqual(new double[] { 11000, 14500, 16000 }, Data.Bosses.Take(3).Select(b => b.Hp).ToArray(), "run of three");
             CollectionAssert.AreEqual(new double[] { 2.6, 4.2, 2.4, 2.2 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(2, Data.RunDmg);

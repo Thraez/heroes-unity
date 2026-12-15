@@ -39,8 +39,8 @@ namespace Heroes.Presentation
         // kinds of the newer set have their own lines, and those are looked up before the names.
         static readonly Dictionary<string, string> byKind = new Dictionary<string, string>
         {
-            { "feed", "Turns the most common colour into your strongest ally's colour." },
-            { "bloom", "Turns the most common colour into another hero's colour, picked at random." },
+            { "feed", "Turns up to #pow gems of the most common colour into your strongest ally's colour." },
+            { "bloom", "Turns up to #pow gems of the most common colour into another hero's colour, picked at random." },
             { "surge", "Counts the #colour gems you match for #moves moves, then hits #powx for each (up to #cap)." },
             { "stoke", "Hits, then burns the boss for #powx more over #moves moves. Matching #colour makes it burn longer." },
             { "swell", "Heals the team #rest%, then #pow% more for each #colour gem you match for #moves moves." },

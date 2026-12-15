@@ -732,10 +732,10 @@ namespace Heroes.Tests.EditMode
             // The play lines up Ember in 20, 21, 22. Brann's piece is far away (cell 0): plain Ember gems charge nothing.
             var g = New("heropieces,hpcharge"); Set(g, Still, (0, 0)); foreach (var h in g.team) h.Charge = 0;
             Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(0, Charge(g, 0), 1e-12, "a match without his piece");
-            // His piece is one of the three: an eighth of his bar, whatever its size.
+            // His piece is one of the three: a fifth of his bar, whatever its size.
             g = New("heropieces,hpcharge"); Set(g, Still, (0, 20)); foreach (var h in g.team) h.Charge = 0;
             Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(g.team[0].Need * Data.PieceMatchCharge, Charge(g, 0), 1e-12);
-            Assert.AreEqual(0.125, Data.PieceMatchCharge, "eight piece matches fill a bar");
+            Assert.AreEqual(0.2, Data.PieceMatchCharge, "five piece matches fill a bar");
             // A blast taking Ember gems charges nothing either; with the switch off it does.
             foreach (bool on in new[] { true, false })
             {

@@ -83,41 +83,45 @@ namespace Heroes.Logic
         // 15 Dec ramp round (docs/abilities-new.md "Ramp round"): Oska surge, Pyra stoke, Mirel swell, Lio bloom. The kinds
         // they had before (nukex, burn, wash, feed) stay in the rules and in AbilitySets, and the Lab can pick any of them.
         // 15 Dec, owner's pick: Wren banishes her own colour (Eclipse, kind banish); her shatter is a Lab variant now.
+        // 15 Dec, second balance round (docs/balance-report-15dec-2.md): bars are about 60% of what they were, so a hero casts
+        // about twice a fight, and each cast gives about half. Change the two together.
         public static readonly HeroDef[][] Heroes = {
             new[] {
-                H("Pyra Flint", 0, 100, 28, 14, S("Stoke", "stoke", 4, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match while it burns add a move of burning, up to #cap.", pow: 24, rest: 4, moves: 4, cap: 2)),
-                H("Vessa Coalheart", 1, 115, 32, 16, S("Kiln Burst", "nuke", 20, "One huge hit: #hitx attack.")),
-                H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "rekindle", 14, "Raises the fallen and heals the rest; spare healing becomes a shield.", pow: 0.7, rest: 0.4, heal: 0.5)),
+                H("Pyra Flint", 0, 100, 28, 9, S("Stoke", "stoke", 2, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match while it burns add a move of burning, up to #cap.", pow: 12, rest: 4, moves: 4, cap: 2)),
+                H("Vessa Coalheart", 1, 115, 32, 10, S("Kiln Burst", "nuke", 10, "One huge hit: #hitx attack.")),
+                H("Brann Ashward", 3, 170, 32, 11, S("Rekindle", "rekindle", 7, "Raises the fallen and heals the rest; spare healing becomes a shield.", pow: 0.45, rest: 0.2, heal: 0.5)),
             },
             new[] {
-                H("Pell Shoreling", 0, 120, 28, 14, S("Siphon", "siphon", 16, "Hits for #hitx; every hero heals #pow% of the damage.", pow: 0.1)),
-                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "swell", 6, "Heals the team #rest%, then #pow% more for every Tide gem you match in that move and your next #moves, up to #cap gems.", pow: 0.03, rest: 0.1, moves: 3, cap: 10)),
-                H("Oska Deepfang", 2, 120, 32, 16, S("Riptide", "surge", 4, "Counts every Tide gem you match in the move that fires it and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 4, moves: 3, cap: 10)),
+                H("Pell Shoreling", 0, 120, 28, 9, S("Siphon", "siphon", 8, "Hits for #hitx; every hero heals #pow% of the damage.", pow: 0.1)),
+                H("Mirel Tidecall", 1, 135, 28, 10, S("Undertow", "swell", 4, "Heals the team #rest%, then #pow% more for every Tide gem you match in that move and your next #moves, up to #cap gems.", pow: 0.02, rest: 0.05, moves: 3, cap: 8)),
+                H("Oska Deepfang", 2, 120, 32, 10, S("Riptide", "surge", 2, "Counts every Tide gem you match in the move that fires it and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 2, moves: 3, cap: 10)),
             },
             new[] {
-                H("Moss Tender", 0, 160, 26, 14, S("Rally", "rally", 10, "Fills every other hero's bar by #pow%. Hits for #hitx.", pow: 0.3)),
-                H("Thorne Mossback", 1, 185, 26, 16, S("Bark Ward", "shield", 12, "Every hero gets a #pow point shield. Hits for #hitx.", pow: 65)),
-                H("Lio Briarshot", 2, 115, 34, 18, S("Overgrowth", "bloom", 4, "Turns every gem of the most common colour into another hero's colour, picked at random.")),
+                H("Moss Tender", 0, 160, 26, 9, S("Rally", "rally", 5, "Fills every other hero's bar by #pow%. Hits for #hitx.", pow: 0.3)),
+                H("Thorne Mossback", 1, 185, 26, 10, S("Bark Ward", "shield", 6, "Every hero gets a #pow point shield. Hits for #hitx.", pow: 32)),
+                H("Lio Briarshot", 2, 115, 34, 11, S("Overgrowth", "bloom", 2, "Turns up to #pow gems of the most common colour into another hero's colour, picked at random.", pow: 5)),
             },
             new[] {
-                H("Dawn Kestrel", 0, 115, 28, 14, S("Glare", "stun", 12, "The boss's next attack waits #pow{ more move| more moves}. Hits for #hitx.", pow: 2)),
-                H("Sola Brightstep", 1, 120, 28, 16, S("Quickstep", "frenzy", 12, "Rush: #pow seconds of free swaps that do not count as moves, so the boss cannot attack. The clock waits while gems fall. Hits for #hitx.", pow: 8, rest: 0.4)),
-                H("Garro Sunhammer", 3, 160, 32, 17, S("Sunforge", "temper", 6, "Turns up to #pow Sun gems into blasts.", pow: 3)),
-                H("Orrin Stonevow", 1, 195, 26, 16, S("Bulwark", "selfshield", 10, "Puts an #pow shield on itself. Hits for #hitx. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 80), passive: "guard"),
+                H("Dawn Kestrel", 0, 115, 28, 9, S("Glare", "stun", 6, "The boss's next attack waits #pow{ more move| more moves}. Hits for #hitx.", pow: 1)),
+                H("Sola Brightstep", 1, 120, 28, 10, S("Quickstep", "frenzy", 6, "Rush: #pow seconds of free swaps that do not count as moves, so the boss cannot attack. The clock waits while gems fall. Hits for #hitx.", pow: 4, rest: 0.4)),
+                H("Garro Sunhammer", 3, 160, 32, 11, S("Sunforge", "temper", 3, "Turns up to #pow Sun gems into blasts.", pow: 2)),
+                H("Orrin Stonevow", 1, 195, 26, 10, S("Bulwark", "selfshield", 6, "Puts an #pow shield on itself. Hits for #hitx. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 40), passive: "guard"),
             },
             new[] {
-                H("Vey Duskling", 0, 115, 30, 14, S("Shade Mark", "hex", 10, "The boss takes 50% more damage for #pow{ move| moves}. Hits for #hitx.", pow: 4)),
-                H("Wren Gloamweaver", 1, 125, 28, 16, S("Eclipse", "banish", 8, "Shatters every Dusk gem, and Dusk stops falling for your next #pow{ swap| swaps}.", pow: 3)),
-                H("Ione Duskward", 3, 110, 36, 17, S("Night Cut", "lastx", 18, "Hits for #hitx, plus up to #powx more as your team loses health.", pow: 45)),
-                H("Quill Marrow", 2, 120, 28, 15, S("Stash", "stash", 12, "Lifts one Dusk gem off the board into a stash slot. Tap any gem to drop it there; that counts as your move. Hits for #hitx.")),
+                H("Vey Duskling", 0, 115, 30, 9, S("Shade Mark", "hex", 5, "The boss takes 50% more damage for #pow{ move| moves}. Hits for #hitx.", pow: 2)),
+                H("Wren Gloamweaver", 1, 125, 28, 10, S("Eclipse", "banish", 4, "Shatters every Dusk gem, and Dusk stops falling for your next #pow{ swap| swaps}.", pow: 2)),
+                H("Ione Duskward", 3, 110, 36, 11, S("Night Cut", "lastx", 9, "Hits for #hitx, plus up to #powx more as your team loses health.", pow: 22)),
+                H("Quill Marrow", 2, 120, 28, 9.5, S("Stash", "stash", 6, "Lifts one Dusk gem off the board into a stash slot. Tap any gem to drop it there; that counts as your move. Hits for #hitx.")),
             },
         };
 
+        public const double WantHurt = 0.6, WantAbility = 0.9;   // charge the 'hurt' and 'ability' wants give
+        static string Plain(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         // Step 5 wants (switch 'wants'): each hero has one trigger that charges its bar more.
         public static readonly Dictionary<string, WantDef> Wants = new Dictionary<string, WantDef> {
-            { "big", new WantDef("matches of 4 or more (+50%)", "a match of 4 or more") }, { "hurt", new WantDef("allies getting hurt (+1)", "an ally taking damage") },
+            { "big", new WantDef("matches of 4 or more (+50%)", "a match of 4 or more") }, { "hurt", new WantDef("allies getting hurt (+" + Plain(WantHurt) + ")", "an ally taking damage") },
             { "column", new WantDef("matches in its own column (+50%)", "a match in its own column") }, { "chain", new WantDef("chains, step 2 and up (+50%)", "a chain of 2 or more") },
-            { "special", new WantDef("blasts and prisms (+50%)", "a blast or prism shatter") }, { "ability", new WantDef("other abilities firing (+1.5)", "another hero firing") },
+            { "special", new WantDef("blasts and prisms (+50%)", "a blast or prism shatter") }, { "ability", new WantDef("other abilities firing (+" + Plain(WantAbility) + ")", "another hero firing") },
         };
         static readonly Dictionary<string, string> WantOf = new Dictionary<string, string> {
             { "Pyra Flint", "chain" }, { "Vessa Coalheart", "big" }, { "Brann Ashward", "hurt" }, { "Pell Shoreling", "hurt" }, { "Mirel Tidecall", "column" },
@@ -142,15 +146,15 @@ namespace Heroes.Logic
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
         public static double BarkTake = 0.5, BarkMegaTake = 1;   // share of a plain boss hit (spikes and embers too), and of a mega, that gets through
-        public static double WaterCharge = 2;   // Watering: the same as a cracked shell
+        public static double WaterCharge = 1;   // Watering: the same as a cracked shell
         public static int GlintWait = 1;   // Glint: moves
         // Riptide (nukex) counts at most this many gems of the hero's colour (0 = no cap), so hoarding Tide cannot make the
         // biggest hit in the game (docs/abilities-new.md: 10 gems x 6 = 60x; capped, 48x).
         public static int RiptideCap = 8;
         public static double ShadeMul = 1.25;   // Shade: damage of a match touching the piece
         // Lab 'hpcharge': the share of its bar a hero gains from a match through its own piece.
-        public static double PieceMatchCharge = 0.125;
-        public static double PieceTeamCharge = 1;   // side by side: charge for each hero in the group, once per hero per move
+        public static double PieceMatchCharge = 0.2;
+        public static double PieceTeamCharge = 0.5;   // side by side: charge for each hero in the group, once per hero per move
         public static PiecePowerDef PiecePowerOf(HeroDef h) => h != null ? PiecePowerOf(h.Name) : null;
         public static PiecePowerDef PiecePowerOf(string hero) => hero != null && PiecePowers.TryGetValue(hero, out var p) ? p : null;
 
@@ -214,7 +218,7 @@ namespace Heroes.Logic
 
         public const int MegaEvery = 4;
         public const double BrkFrac = 0.15, BrkVuln = 1.5;
-        public static double BrkAb = 0.1;
+        public static double BrkAb = 0.05;   // the share of the Daze meter one ability fills
         public const int BrkMoves = 2;
 
         // Object.keys(BOOSTS) order matters: offers draw from it.
@@ -247,7 +251,7 @@ namespace Heroes.Logic
             new SwitchDef("bonds", "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)"),
             new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board, from its first ability on. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up"),
             new SwitchDef("hpstart", "Pieces start on the board", "Pieces start on the board: with Hero pieces on, all five hero pieces are there from the first move instead of dropping in after each hero's first ability"),
-            new SwitchDef("hpcharge", "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, a hero's bar fills by an eighth for each match through its own piece and no longer from plain gems of its colour"),
+            new SwitchDef("hpcharge", "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, a hero's bar fills by a fifth for each match through its own piece and no longer from plain gems of its colour"),
             new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both"),
             new SwitchDef("chaintaper", "Chain damage tapers", "Chain damage tapers: the first three links of a chain grow as usual, then each later link deals and charges 70% of the one before, never under a quarter of a plain match"),
             new SwitchDef("noblastchain", "Blasts do not chain", "Blasts do not chain: a blast or prism caught in another one's blast is cleared like a plain gem and does not go off"),
@@ -282,7 +286,7 @@ namespace Heroes.Logic
         }
 
         // Step 6 team-up: abilities fired on the same move combine.
-        public static double TeamupAuto = 0.25, TeamupTap = 0.15, TeamupFinisher = 4;
+        public static double TeamupAuto = 0.25, TeamupTap = 0.15, TeamupFinisher = 2;
         public static readonly double[] BoostAt = { 0.5 };
         public const double RevNeed = 12;
         public const int Gemc = 5;
@@ -309,7 +313,7 @@ namespace Heroes.Logic
         public static double ChainTaperStep = 0.7, ChainTaperFloor = 0.25;
         public const double TickS = 1.6;
         public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2;
-        public static double ShellCharge = 2;
+        public static double ShellCharge = 1;
 
         // Bonds: each hero names the same-rank hero of the next colour as its partner.
         public static HeroDef PartnerOf(int c, int p) { var row = Heroes[(c + 1) % 5]; return p < row.Length ? row[p] : row[p % 3]; }
