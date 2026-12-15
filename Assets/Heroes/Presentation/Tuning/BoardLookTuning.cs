@@ -178,7 +178,7 @@ namespace Heroes.Presentation
         [Tooltip("Painted spark size range and speed range, canvas px and px per second; life range in seconds.")] public Vector2 paintedSparkSize = new Vector2(46, 78), paintedSparkSpeed = new Vector2(420, 820), paintedSparkLife = new Vector2(0.16f, 0.28f);
         [Tooltip("Brightness of the painted sparks (added light).")] public float paintedSparkBright = 1.6f;
         [Tooltip("Seconds of display hold (effects freeze, rules and gems run on) on a match of 4, and on a match of 5 or more. Off under Fast effects and Reduced motion.")] public float fourHold = 0.04f, fiveHold = 0.08f;
-        [Tooltip("Highest canvas y a size or chain tag may sit at: under the board top (1222), so it never lands on the hero strips.")] public float tagTopY = 1170;
+        [Tooltip("Highest canvas y a size or chain tag may sit at: under the board top (1082), so it never lands on the hero strips.")] public float tagTopY = 1030;
 
         [Header("Match outline (part 9, HTML fxC_outline)")]
         [Tooltip("Matches of this size or more flash as one soft glow in the gem's glow colour over the group (no outline).")] public int outlineAt = 5;

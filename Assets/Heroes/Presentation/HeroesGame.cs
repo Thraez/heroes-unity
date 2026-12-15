@@ -412,8 +412,9 @@ namespace Heroes.Presentation
         void BuildOffer()
         {
             var gt = Tuning<HeroesGameTuning>.I;
-            offerPanel = Box(play, "Offer", 40, 780, 1000, 640, gt.offerPanel);
-            offerPanel.pivot = new Vector2(0.5f, 0.5f); offerPanel.anchoredPosition = new Vector2(40 + 500, 780 + 320);   // centre pivot so the pop grows from the middle
+            float oy = BoardTop - 442;   // follows the board: over its top two rows and the hero strips, as before the board moved down
+            offerPanel = Box(play, "Offer", 40, oy, 1000, 640, gt.offerPanel);
+            offerPanel.pivot = new Vector2(0.5f, 0.5f); offerPanel.anchoredPosition = new Vector2(40 + 500, oy + 320);   // centre pivot so the pop grows from the middle
             var t = MakeText(offerPanel, "Title", 0, 560, 1000, 80, 52, TextAlignmentOptions.Center, Color.white); t.text = "Boost: pick one";
             offerWhy = MakeText(offerPanel, "Why", 40, 470, 920, 60, 34, TextAlignmentOptions.Center, gt.offerWhyColour);
             for (int i = 0; i < 2; i++)
@@ -432,7 +433,7 @@ namespace Heroes.Presentation
         void BuildEnd()
         {
             var gt = Tuning<HeroesGameTuning>.I;
-            endPanel = Box(play, "End", 140, 1000, 800, 500, gt.endPanel);
+            endPanel = Box(play, "End", 140, BoardTop - 222, 800, 500, gt.endPanel);   // follows the board
             endTitle = MakeText(endPanel, "Title", 0, 300, 800, 120, gt.endTitleFont, TextAlignmentOptions.Center, Color.white); endTitle.fontStyle = FontStyles.Bold;
             var bt = Box(endPanel, "Restart", 200, 80, 400, 150, gt.restartButton);
             var btn = bt.gameObject.AddComponent<Button>(); btn.targetGraphic = bt.GetComponent<Image>();

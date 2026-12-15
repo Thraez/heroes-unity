@@ -35,7 +35,8 @@ namespace Heroes.Presentation
     /// <summary>
     /// The hero side of the fight screen, layout B: each hero is an upper body rising from behind a stone ledge along the
     /// board's top edge, straight above its own column, with a slim strip on the ledge (gem and name, hp bar, charge
-    /// segments, ability name), states shown on the figure, the Rush bar and the ability bar at the bottom. Drawn from
+    /// segments, ability name), states shown on the figure, the slim notes bar under the board and the tapped hero panel
+    /// over the lower boss scene. Drawn from
     /// state each frame; nothing here writes to the rules except the player's own tap to fire.
     /// </summary>
     public sealed partial class HeroesGame
@@ -83,7 +84,7 @@ namespace Heroes.Presentation
         /// <summary>The layer in front of the ledge that holds a hero's bubbles (Tap, Strike, Silenced, Benched, Down). The rings
         /// (TapRing, TargetRing) are children of the body rect, HeroRect, so they draw behind the figure.</summary>
         public RectTransform HeroFront(int i) => heroes[i] != null ? heroes[i].front : null;
-        /// <summary>The ability bar at the bottom (the tutorial and tests can point at it).</summary>
+        /// <summary>The tapped hero panel (the tutorial and tests can point at it; the menus turn the boss tap off while it shows).</summary>
         public RectTransform AbilityBarPart => abBar;
         /// <summary>The hero the ability bar shows now.</summary>
         public int AbilityBarSlot => g != null ? AbilitySlot() : -1;
@@ -476,17 +477,19 @@ namespace Heroes.Presentation
             abPortrait = HNode(abBar, "Portrait", pr.x, pr.w, pr.y, clipH); abPortrait.gameObject.AddComponent<RectMask2D>();
             abBust = Img(abPortrait, "Bust", 0, 0, 10, 10, Color.white); abBust.raycastTarget = false;
             float tx = pr.x + pr.y + 16, tw = r.z - tx - k.fireButton.x - 30, ph = k.namePlate.x;
-            // name plate: the hero and its state, rim in the element colour
-            abPlate = Img(abBar, "NamePlate", tx, r.w - 14 - ph, 220, ph, k.namePlateFill, RoundSprite(12), true);
+            // top row: the name plate (the hero and its state, rim in the element colour) and, to its right, the ability name
+            float rowY = r.w - 14 - ph;
+            abPlate = Img(abBar, "NamePlate", tx, rowY, 220, ph, k.namePlateFill, RoundSprite(12), true);
             abPlateRim = Img(abPlate.transform, "Rim", 0, 0, 220, ph, Color.white, FrameSprite(12, 2), true);
             var prr = abPlateRim.rectTransform; prr.anchorMin = Vector2.zero; prr.anchorMax = Vector2.one; prr.offsetMin = prr.offsetMax = Vector2.zero;
             abPlateT = MakeText(abPlate.transform, "T", 14, 0, 200, ph, k.namePlate.y, TextAlignmentOptions.MidlineLeft, Color.white);
             abPlateT.fontStyle = FontStyles.Bold; abPlateT.textWrappingMode = TextWrappingModes.NoWrap;
-            // ability name in the element colour under the plate, then one sentence of what it does
-            float titleH = 40;
-            abTitle = MakeText(abBar, "Title", tx, r.w - 14 - ph - 2 - titleH, tw, titleH, k.abilityNameFont, TextAlignmentOptions.MidlineLeft, Color.white);
+            // the ability name in the element colour (RefreshAbilityBar places it right of the plate), then one sentence of what
+            // it does under the row. One row for both keeps the panel 160 tall, so it fits between the hero bubbles and the dazed tag.
+            abTitle = MakeText(abBar, "Title", tx + 234, rowY, tw - 234, ph, k.abilityNameFont, TextAlignmentOptions.MidlineLeft, Color.white);
             abTitle.fontStyle = FontStyles.Bold; abTitle.enableAutoSizing = true; abTitle.fontSizeMin = 28; abTitle.fontSizeMax = k.abilityNameFont;
-            float textTop = r.w - 14 - ph - 2 - titleH;
+            abTitle.textWrappingMode = TextWrappingModes.NoWrap; abTitle.overflowMode = TextOverflowModes.Ellipsis;
+            float textTop = rowY - 6;
             abText = MakeText(abBar, "Text", tx, 12, tw, textTop - 12, k.abilityTextFont, TextAlignmentOptions.TopLeft, new Color(0.9f, 0.92f, 0.97f));
             abText.textWrappingMode = TextWrappingModes.Normal; abText.enableAutoSizing = true; abText.fontSizeMin = k.abilityTextFontMin; abText.fontSizeMax = k.abilityTextFont;
             abText.lineSpacing = -10;   // three lines of 28 px fit; the longest ability text is about 145 characters
@@ -876,9 +879,10 @@ namespace Heroes.Presentation
         {
             var k = Tuning<HeroStageTuning>.I;
             int s = AbilitySlot();
-            // the owner found the always-on bar unnecessary (15 Dec): it shows only for a few seconds after a tap on a hero
+            // the owner found the always-on bar unnecessary (15 Dec): it shows only for a few seconds after a tap on a hero.
+            // It is an overlay on the lower boss scene now, so it also steps aside for a cutscene and a boost offer.
             bool picked = abPick >= 0 && abPick < N && hudClock - abPickAt < 6f;
-            bool on = picked && s >= 0 && s < g.team.Length && !g.over;
+            bool on = picked && s >= 0 && s < g.team.Length && !g.over && g.offer == null && !CineLocked;
             abBar.gameObject.SetActive(on);
             if (!on) return;
             var h = g.team[s]; Color col = cols[h.C];
@@ -895,7 +899,10 @@ namespace Heroes.Presentation
             // name plate (who and state), the ability name in the element colour, one sentence of what it does
             abPlateT.fontSize = k.namePlate.y;
             if (abPlateT.text != who) abPlateT.text = who;
-            float pw = Mathf.Min(abPlateT.GetPreferredValues(who, 900, k.namePlate.x).x + 30, abTitle.rectTransform.sizeDelta.x);
+            // the row's width: the text uses the fire button's room while the button is hidden
+            float tw = abBar.sizeDelta.x - abText.rectTransform.anchoredPosition.x - (held ? k.fireButton.x + 30 : 24);
+            // the plate takes what its text needs, but always leaves the ability name 180 px to its right
+            float pw = Mathf.Min(abPlateT.GetPreferredValues(who, 900, k.namePlate.x).x + 30, Mathf.Max(120f, tw - 194f));
             abPlate.rectTransform.sizeDelta = new Vector2(pw, k.namePlate.x); abPlateT.rectTransform.sizeDelta = new Vector2(pw - 20, k.namePlate.x);
             abPlateRim.color = Color.Lerp(col, Color.white, ready ? 0.35f : 0.1f);
             abTitle.text = h.Sp != null ? h.Sp.Name : "";
@@ -911,10 +918,10 @@ namespace Heroes.Presentation
                 if (want != null && back.sprite != want) back.sprite = want;
             }
             abFire.gameObject.SetActive(held);
-            // the text uses the fire button's room while the button is hidden
-            float tw = abBar.sizeDelta.x - abText.rectTransform.anchoredPosition.x - (held ? k.fireButton.x + 30 : 24);
             abText.rectTransform.sizeDelta = new Vector2(tw, abText.rectTransform.sizeDelta.y);
-            abTitle.rectTransform.sizeDelta = new Vector2(tw, abTitle.rectTransform.sizeDelta.y);
+            var tr = abTitle.rectTransform;
+            tr.anchoredPosition = new Vector2(abPlate.rectTransform.anchoredPosition.x + pw + 14, tr.anchoredPosition.y);
+            tr.sizeDelta = new Vector2(Mathf.Max(60f, tw - pw - 14), tr.sizeDelta.y);
             if (held)
             {
                 float p = ReducedMotion ? 1f : 1f + 0.04f * Mathf.Sin(hudClock * 6f);
@@ -949,7 +956,7 @@ namespace Heroes.Presentation
             abBust.enabled = abBust.sprite != null;
         }
 
-        /// <summary>The bar over the ability bar: the Rush countdown while a Rush runs, else the boss clock or the short notes.</summary>
+        /// <summary>The slim bar under the board: the boss clock in a timed fight, else the short notes (stash, gem ban, swap places).</summary>
         void RefreshRushBar()
         {
             var k = Tuning<HeroStageTuning>.I;

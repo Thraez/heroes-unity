@@ -186,7 +186,7 @@ namespace Heroes.Presentation
                 Swap(G.boss.D);
                 fx.shown.bossDef = G.boss.D; fx.shown.stage = G.stage; fx.shown.bossHp = fx.shown.bossGhost = G.boss.Hp; fx.shown.bossMax = G.boss.Max;
                 View.Enter();
-                fx.Numbers.Stamp(G.boss.D.Name.ToUpperInvariant(), new Vector2(540, 1500), Color.Lerp(View.pal.accent, Color.white, 0.4f), 70, 1.3f, View.pal.outline);
+                fx.Numbers.Stamp(G.boss.D.Name.ToUpperInvariant(), new Vector2(540, HeroesFx.Card(2).y - 62), Color.Lerp(View.pal.accent, Color.white, 0.4f), 70, 1.3f, View.pal.outline);
                 InTransition = false;
             }, true);
         }

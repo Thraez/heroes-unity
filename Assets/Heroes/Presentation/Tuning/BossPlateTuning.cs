@@ -101,7 +101,7 @@ namespace Heroes.Presentation
         public Color pipOff = H(0xff8070, 0.35f);
 
         [Header("Rush box (in place of the intent box)")]
-        [Tooltip("Bottom left of the Rush box. It takes the intent box's place at the top right (the intent box hides during a Rush), a little wider to the left, with its bottom at canvas 2044, well above the heroes' raised props (Thorne's fist tops out near 1850). It is also drawn in front of the heroes (BossPlateFront), so a prop that reaches it never covers the text.")] public Vector2 rushPos = new Vector2(664, 2044);
+        [Tooltip("Bottom left of the Rush box. It takes the intent box's place at the top right (the intent box hides during a Rush), a little wider to the left, with its bottom at canvas 2044, well above the heroes' raised props (Thorne's fist tops out near 1710). It is also drawn in front of the heroes (BossPlateFront), so a prop that reaches it never covers the text.")] public Vector2 rushPos = new Vector2(664, 2044);
         [Tooltip("Width and height: three short rows (RUSH, Free swaps, Then: and the next attack's name) at 28 px and up.")] public Vector2 rushSize = new Vector2(380, 120);
         public float rushRingSize = 92;
         public float rushRingThick = 10;
@@ -131,7 +131,7 @@ namespace Heroes.Presentation
         public float starSpin = 150;
 
         [Header("Cast note (moved off the hero figures)")]
-        [Tooltip("Bottom left of the cast note; HeroStageTuning.noteRect has the final say (its size too) and should match.")] public Vector2 notePos = new Vector2(90, 1842);
+        [Tooltip("Bottom left of the cast note; HeroStageTuning.noteRect has the final say (its size too) and should match.")] public Vector2 notePos = new Vector2(90, 1702);
 
         [Header("Boss life: breathe, weight shift, lean, recoil")]
         [Tooltip("Seconds per breath.")] public float breathePeriod = 4.2f;

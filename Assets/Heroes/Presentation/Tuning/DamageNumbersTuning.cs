@@ -115,7 +115,7 @@ namespace Heroes.Presentation
         public Color healColour = new Color(0.45f, 1f, 0.5f);
 
         [Header("Chain counter")]
-        [Tooltip("Right edge of the counter, play px: the board's top right corner (the board top is 1222), off the hero figures. At chain 5 the text is about 380 px wide, so its middle is near x 820.")] public Vector2 chainAt = new Vector2(1030, 1190);
+        [Tooltip("Right edge of the counter, play px: the board's top right corner (the board top is 1082), off the hero figures. At chain 5 the text is about 380 px wide, so its middle is near x 820.")] public Vector2 chainAt = new Vector2(1030, 1050);
         [Tooltip("Canvas pixels of the counter's dark edge (8 offset copies behind it).")] public float chainEdge = 5;
         [Tooltip("Font size per chain level 0 to 5: each step reads bigger.")] public float[] chainSizes = { 44, 46, 52, 60, 70, 80 };
         [Tooltip("Colour per chain level 0 to 5.")] public Color[] chainColours = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };
@@ -134,7 +134,7 @@ namespace Heroes.Presentation
         public int chainRaysMax = 14;
         [Tooltip("Canvas pixels: ray length and width.")] public Vector2 chainRaySize = new Vector2(200, 30);
         [Tooltip("Canvas pixels: no ray reaches farther than this from the burst centre (820 + 200 = 1020, short of the screen edge).")] public float chainRayReach = 200;
-        [Tooltip("Play px: no ray reaches above this height (under the boss telegraph line).")] public float chainRayTopY = 1680;
+        [Tooltip("Play px: no ray reaches above this height (under the boss telegraph line).")] public float chainRayTopY = 1540;
         [Tooltip("Canvas pixels the rays start out from the centre.")] public float chainRayStart = 40;
         public float chainBurstLife = 0.42f;
         [Tooltip("HDR boost of the alpha blended rays; 1 keeps them out of bloom, which washed them cream.")] public float chainRayBright = 1f;

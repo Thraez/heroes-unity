@@ -42,6 +42,7 @@ namespace Heroes.Presentation
                 case FightPart.Hero: return index >= 0 && index < 5 ? game.HeroRect(index) : null;
                 case FightPart.BossLine: return game.BossLinePart;
                 case FightPart.BreakBar: return game.BreakBarPart;
+                case FightPart.AbilityPanel: return game.AbilityBarPart;
                 default: return game.BoardPart;
             }
         }

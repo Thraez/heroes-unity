@@ -20,9 +20,9 @@ namespace Heroes.Presentation
 
         [Header("Backdrop (-bg)")]
         [Tooltip("Multiply tint of the backdrop painting. Lower is darker.")] public Color bgTint = new Color(0.5f, 0.4f, 0.38f, 1f);
-        [Tooltip("Size of the backdrop in play pixels.")] public Vector2 bgSize = new Vector2(1080, 1000);
-        [Tooltip("Backdrop centre in play pixels from the boss panel centre.")] public Vector2 bgOffset = new Vector2(0, -33);
-        [Tooltip("Row in the 1536 row backdrop image where the crop ends, counted from the top.")] public float bgCropRow = 1332f;
+        [Tooltip("Size of the backdrop in play pixels. 1140 tall and 103 down (was 1000 and 33): the backdrop reaches the ledge top at 1262 now that the hero row sits 140 px lower; the crop row moved 133 rows down with it, so the painting keeps its place behind the boss.")] public Vector2 bgSize = new Vector2(1080, 1140);
+        [Tooltip("Backdrop centre in play pixels from the boss panel centre.")] public Vector2 bgOffset = new Vector2(0, -103);
+        [Tooltip("Row in the 1536 row backdrop image where the crop ends, counted from the top.")] public float bgCropRow = 1465f;
         [Tooltip("Rows in the backdrop image (the image height the crop was read against).")] public float bgImageRows = 1536f;
 
         [Header("Cut-in band (-cutin)")]
@@ -133,7 +133,7 @@ namespace Heroes.Presentation
         [Tooltip("Streams that pour from the swarm to the left edge before the band.")] public int pourCount = 8;
 
         [Header("Sweep: the band across the row")]
-        [Tooltip("Canvas y of the band's middle (card tops are at 540).")] public float bandY = 1560;
+        [Tooltip("Canvas y of the band's middle (card tops are at 540).")] public float bandY = 1420;
         [Tooltip("Canvas pixels the band spreads above and below its middle.")] public float bandSpread = 150;
         [Tooltip("Moths in the band.")] public int bandCount = 34;
         [Tooltip("Smallest band moth, canvas pixels.")] public float bandMothMin = 64;
@@ -181,7 +181,7 @@ namespace Heroes.Presentation
 
         [Header("Wildfire: the -fx plate as a wall of moths across the row (travel)")]
         [Tooltip("Wall height on screen, canvas pixels. The painting is turned a quarter clockwise, so this is its width; the wall is 1.5 times as long.")] public float wallHeight = 520;
-        [Tooltip("Canvas y of the wall's middle, on the hero row. Its top and bottom are feathered 120 px, so its lower edge stays off the top gem row (board top 1222).")] public float wallY = 1480;
+        [Tooltip("Canvas y of the wall's middle, on the hero row. Its top and bottom are feathered 120 px, so its lower edge stays off the top gem row (board top 1082).")] public float wallY = 1340;
         [Tooltip("Canvas pixels the wall's leading edge runs ahead of the hit front.")] public float wallLead = 40;
         [Tooltip("Wall opacity.")] [Range(0, 1)] public float wallAlpha = 0.75f;
         [Tooltip("Brightness of the additive copy behind the wall.")] [Range(0, 1)] public float wallGlowAlpha = 0.2f;
@@ -191,7 +191,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels before the left screen edge over which the wall fades out, so its trailing border (a hard edge of the painting) never shows.")] public float wallTrailFade = 150;
 
         [Header("Wildfire: the painted wall rising from the ledge (ember-wall)")]
-        [Tooltip("Height the painted fire wall rises to above the ledge top, canvas pixels. 260 puts its top at canvas 1652 with the 70 px feather, so the flames stop at the chests and the faces (1640 to 1744) stay clear.")] public float wallRise = 260;
+        [Tooltip("Height the painted fire wall rises to above the ledge top, canvas pixels. 260 puts its top at canvas 1512 with the 70 px feather, so the flames stop at the chests and the faces (1500 to 1604) stay clear.")] public float wallRise = 260;
         [Tooltip("Width of each wall piece; one per hero plus one between each pair, so neighbours overlap.")] public float wallSegWidth = 330;
         [Tooltip("Seconds a piece takes to rise.")] public float wallRiseTime = 0.14f;
         [Tooltip("Seconds a piece starts rising before the hit on its hero.")] public float wallRiseLead = 0.06f;
@@ -208,7 +208,7 @@ namespace Heroes.Presentation
         [Tooltip("Flame tongues per card.")] public int flamesPerCard = 4;
         [Tooltip("Flame tongue size, canvas pixels (width, height).")] public Vector2 flameSize = new Vector2(74, 170);
         [Tooltip("Canvas pixels between flame tongues.")] public float flameGap = 42;
-        [Tooltip("Canvas y the flames rise from (cards span about 90 to 560).")] public float flameBaseY = 1402;
+        [Tooltip("Canvas y the flames rise from (cards span about 90 to 560).")] public float flameBaseY = 1262;
         [Tooltip("Flame brightness; kept under 1 so the hp bars read through.")] [Range(0, 1)] public float flameAlpha = 0.45f;
         [Tooltip("Flame colour at the root.")] public Color flameRoot = new Color(1f, 0.36f, 0.08f, 1f);
         [Tooltip("Flame colour at the flicker peak.")] public Color flameTip = new Color(1f, 0.541f, 0.165f, 1f);

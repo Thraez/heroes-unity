@@ -53,5 +53,5 @@ namespace Heroes.Presentation
     }
 
     /// <summary>The parts of the fight screen a menu may point at.</summary>
-    public enum FightPart { Cell, Hero, BossLine, BreakBar, Board }
+    public enum FightPart { Cell, Hero, BossLine, BreakBar, Board, AbilityPanel }
 }
