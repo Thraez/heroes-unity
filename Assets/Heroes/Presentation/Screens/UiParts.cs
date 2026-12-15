@@ -586,7 +586,7 @@ namespace Heroes.Presentation
         public static Image CardPicture(UiCard card, Sprite sprite, float share = 0.6f, float focus = 0.28f)
         {
             if (sprite == null) return null;
-            var box = UiKit.CoverImage(card.content, "Picture", sprite, Color.white); box.anchorMin = new Vector2(1 - share, 0); box.SetAsFirstSibling();
+            var box = UiKit.CoverImage(card.content, "Picture", sprite, Color.white); box.anchorMin = new Vector2(1 - share, 0); box.SetAsFirstSibling(); box.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var im = box.GetChild(0).GetComponent<Image>(); im.rectTransform.pivot = new Vector2(0.5f, 1 - focus);
             var c = UiArt.Get("ui-card-frame", 40) != null ? K.panelArtColour : Color.Lerp(K.cardTop, K.cardBottom, 0.5f); c.a = 1;
             var fade = UiKit.Img(box, "Fade", c); fade.sprite = FadeRight(); UiKit.Stretch(fade.rectTransform); fade.rectTransform.anchorMax = new Vector2(0.65f, 1);
