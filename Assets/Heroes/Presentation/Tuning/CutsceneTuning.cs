@@ -120,6 +120,7 @@ namespace Heroes.Presentation
         [Tooltip("Zoom push through the wind-up in fast mode.")] public float pushFast = 0.06f;
         [Tooltip("How far the camera stays toward the boss when the result lands on the cards.")] [Range(0, 1)] public float cardsFocusBoss = 0.15f;
         [Tooltip("How far the wind-up focus sits from screen centre toward the band.")] [Range(0, 1)] public float focusBand = 0.5f;
+        [Tooltip("How far the focus moves on to the hero's prop just before the release.")] [Range(0, 1)] public float focusProp = 0.5f;
         [Tooltip("How far the wind-up vignette colour moves from black toward the hero's shadow colour.")] [Range(0, 1)] public float vignetteTint = 0.8f;
         [Tooltip("Effect clock speed during the last part of the wind-up.")] public float windupSlow = 0.5f;
     }
