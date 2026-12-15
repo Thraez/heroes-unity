@@ -113,6 +113,27 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(timer, g.boss.Timer, "rush swaps are not moves: the boss clock did not move");
         }
 
+        // A player who swaps 0.5 s after each swap lands every swap inside the grace after the last resolve. Without a bound
+        // the clock would never run and the boss would stay frozen; the grace budget (RushGraceShare of the rush) ends it.
+        [Test]
+        public void RushEndsEvenForAFastSwapper()
+        {
+            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 });
+            Fire(g, 3);
+            Assert.AreEqual(8, g.rush, 1e-9);
+            Assert.AreEqual(8 * Data.RushGraceShare, g.rushGrace, 1e-9);
+            double next = g.t, start = g.t;
+            for (int i = 0; i < 60 * 120 && g.rush > 0; i++)
+            {
+                if (g.res == null && g.t >= next) { g.res = new Res { T = 0.33, Chain = 0, Swap = false }; next = g.t + 0.5; }   // a resolve like one swap's
+                Rules.Step(g, 1.0 / 60);
+            }
+            Assert.AreEqual(0, g.rush, "the rush ended");
+            Assert.IsFalse(g.frozen);
+            // 8 s of clock at about 0.17 s a swap, plus at most 4 s of grace: well under a minute.
+            Assert.Less(g.t - start, 60);
+        }
+
         [Test]
         public void SunforgeIsSevenSecondsAndRushEndsWithTheBoss()
         {

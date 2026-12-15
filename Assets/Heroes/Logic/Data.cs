@@ -225,6 +225,9 @@ namespace Heroes.Logic
         // Seconds between resolve steps, and between steps while primed specials wait to fire one at a time. Not const, so
         // RulesTuning (presentation) can tune the special step.
         public static double StepT = 0.33, SpecialStepT = 0.33;
+        // The grace after each resolve in a rush adds at most this share of the rush's length in all, so a player who swaps
+        // as soon as the gems land still sees the rush end.
+        public const double RushGraceShare = 0.5;
         public const int MinPlays = 3;
         public const double TickS = 1.6;
         public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2;

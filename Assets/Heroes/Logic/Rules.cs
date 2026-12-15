@@ -74,7 +74,7 @@ namespace Heroes.Logic
         {
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; }
             g.burns = new List<Burn>(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
-            g.rush = 0; g.rushWait = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
+            g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
@@ -349,7 +349,7 @@ namespace Heroes.Logic
             else if (s.Kind == "frenzy" || s.Kind == "forge")
             {
                 // Rush: swaps do not count as moves, so the boss is frozen until it ends. Rest is the grace after each resolve.
-                g.rush = Math.Max(g.rush, s.Pow); g.rushMax = g.rush; g.rushRest = s.Rest; g.rushWait = 0; g.frozen = true; g.forge = s.Kind == "forge";
+                g.rush = Math.Max(g.rush, s.Pow); g.rushMax = g.rush; g.rushRest = s.Rest; g.rushWait = 0; g.rushGrace = g.rush * RushGraceShare; g.frozen = true; g.forge = s.Kind == "forge";
             }
             else if (s.Kind == "rally") { foreach (var x in Living(g)) if (x != h) AddCharge(g, x, x.Need * s.Pow); }
             else if (s.Kind == "nukex") { int n = CountGems(g, h.C); info.Add("n", n); hit = s.Pow * n; HealAll(g, x => x.Max * s.Heal * n, "heal"); }
@@ -438,10 +438,11 @@ namespace Heroes.Logic
             if (g.pendingOffers != 0 && g.res == null) { g.pendingOffers--; MakeOffer(g); return; }
             if (g.rush > 0)
             {
-                // The rush clock stops while gems resolve, and waits rushRest seconds after each resolve before it runs again.
+                // The rush clock stops while gems resolve, and waits rushRest seconds after each resolve before it runs again,
+                // out of a grace budget of RushGraceShare of the rush's length, so swapping the moment gems land cannot stop it for good.
                 double rdt = dt;
-                if (g.res != null) { rdt = 0; g.rushWait = g.rushRest; }
-                else if (g.rushWait > 0) { rdt = 0; g.rushWait = Math.Max(0, g.rushWait - dt); }
+                if (g.res != null) { rdt = 0; g.rushWait = Math.Min(g.rushRest, g.rushGrace); }
+                else if (g.rushWait > 0) { rdt = 0; g.rushWait = Math.Max(0, g.rushWait - dt); g.rushGrace = Math.Max(0, g.rushGrace - dt); }
                 g.rush = Math.Max(0, g.rush - rdt);
                 if (g.rush == 0) { g.forge = false; g.frozen = false; g.rushWait = 0; Ev(g, E("rushend")); }
             }
