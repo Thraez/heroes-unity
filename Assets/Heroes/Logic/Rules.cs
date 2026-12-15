@@ -310,7 +310,12 @@ namespace Heroes.Logic
             else if (s.Kind == "forge") { g.rush = Math.Max(g.rush, s.Pow); g.frozen = true; g.forge = true; g.rushT = 0; }
             else if (s.Kind == "rally") { foreach (var x in Living(g)) if (x != h) AddCharge(g, x, x.Need * s.Pow); }
             else if (s.Kind == "nukex") { int n = CountGems(g, h.C); info.Add("n", n); hit = s.Pow * n; HealAll(g, x => x.Max * s.Heal * n, "heal"); }
-            else if (s.Kind == "lastx") { double mx = 0, hp = 0; foreach (var x in g.team) mx += x.Max; foreach (var x in g.team) hp += x.Hp; double miss = 1 - hp / mx; info.Add("miss", miss); hit = s.Hit + s.Pow * miss; }
+            else if (s.Kind == "lastx")
+            {
+                // A benched hero (bench contract) sits out with 0 health; it is not lost health, so it counts in neither sum.
+                double mx = 0, hp = 0; foreach (var x in g.team) if (!x.Bench) mx += x.Max; foreach (var x in g.team) if (!x.Bench) hp += x.Hp;
+                double miss = 1 - hp / mx; info.Add("miss", miss); hit = s.Hit + s.Pow * miss;
+            }
             else if (s.Kind == "ban")
             {
                 var dead = g.team.Where(x => x.Hp <= 0 && x.C != h.C).ToList();

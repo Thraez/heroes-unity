@@ -30,6 +30,32 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        // Fire one hero's ability through the cutscene, as the rules do, and return its "special" event.
+        static GameEvent Fire(Game g, int slot)
+        {
+            g.cine = new Cine { C = g.team[slot].C, Slot = slot, T = Data.Cine, Id = ++g.cineN };
+            GameEvent sp = null;
+            for (int i = 0; i < 200 && g.cine != null; i++) { Rules.Step(g, 1.0 / 60); foreach (var e in g.ev) if (e.T == "special") sp = e; }
+            return sp;
+        }
+
+        // ---- Night Cut with the bench contract ----
+
+        [Test]
+        public void NightCutIgnoresTheBenchedHero()
+        {
+            var g = New(0, con: new[] { "bench" }, picks: new[] { 0, 0, 0, 0, 2 });
+            Assert.IsTrue(g.team[0].Bench);
+            Assert.AreEqual("lastx", g.team[4].Sp.Kind);
+            var sp = Fire(g, 4);
+            Assert.IsNotNull(sp);
+            Assert.AreEqual(0, sp.Num("miss"), 1e-12, "a full-health team with a benched hero has lost no health");
+            g.team[1].Hp = g.team[1].Max / 2;
+            double lost = g.team[1].Max / 2, total = 0; foreach (var h in g.team) if (!h.Bench) total += h.Max;
+            sp = Fire(g, 4);
+            Assert.AreEqual(lost / total, sp.Num("miss"), 1e-9);
+        }
+
         // ---- the balance report ----
 
         [Test]
