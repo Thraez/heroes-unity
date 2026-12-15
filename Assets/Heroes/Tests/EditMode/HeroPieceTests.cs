@@ -183,6 +183,42 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        // ---- swaps without a match ----
+
+        [Test]
+        public void ANoMatchHeroSwapCostsAMove()
+        {
+            var g = New(); Set(g, Still, (3, 3), (4, 4)); int made = g.made, ticks = g.ticks;
+            Assert.IsFalse(Rules.SwapGems(g, 10, 11), "two plain gems still need a match");
+            Assert.IsTrue(Rules.SwapGems(g, 3, 8)); Assert.AreEqual(3, Rules.HeroAt(g, 8)); Assert.AreEqual(made + 1, g.made);
+            var st = Ops(g.ev, "step").Single(); Assert.AreEqual(8, st.Int("j")); Assert.AreEqual(3, st.Int("slot")); Assert.IsFalse(st.Bool("free"));
+            Settle(g); Assert.AreEqual(ticks + 1, g.ticks, "the boss clock moves");
+        }
+
+        [Test]
+        public void ANoMatchHeroSwapIsRefusedInARush()
+        {
+            var g = New(); Set(g, Still, (3, 3)); g.rush = 5; g.rushMax = 5;
+            Assert.IsFalse(Rules.SwapGems(g, 3, 8)); Assert.AreEqual(3, g.gems[3]); Assert.AreEqual(3, Rules.HeroAt(g, 3));
+            Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB), "a match is still free");
+        }
+
+        [Test]
+        public void APieceWaitsWhileTheTopRowIsBlocked()
+        {
+            var g = New(); Set(g, Still, (2, 13), (1, 1), (3, 3), (4, 4));
+            for (int j = 0; j < 5; j++) g.ice[j] = 99;
+            int waits = g.hpWaits;
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(Rules.SwapGems(g, i % 2 == 0 ? 13 : 8, i % 2 == 0 ? 8 : 13)); var ev = Settle(g);
+                Assert.AreEqual(0, Ops(ev, "back").Count); CollectionAssert.AreEqual(new[] { 0 }, g.hpq);
+            }
+            Assert.AreEqual(waits + 3, g.hpWaits);
+            for (int j = 0; j < 5; j++) g.ice[j] = 0;
+            Assert.IsTrue(Rules.SwapGems(g, 8, 13)); Assert.AreEqual(1, Ops(Settle(g), "back").Count); Assert.AreEqual(0, g.hpq.Count);
+        }
+
         // ---- the boss, the shuffle, swap places, converts ----
 
         [Test]

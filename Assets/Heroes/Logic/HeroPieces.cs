@@ -50,6 +50,19 @@ namespace Heroes.Logic
             }
         }
 
+        // ---- moving ----
+
+        // A hero piece may swap with a neighbour without a match; that costs the move. Refused in a Rush, whose swaps are free.
+        static bool HeroStepOk(Game g, int a, int b) => g.hpc != null && !(g.rush > 0) && (g.hpc[a] >= 0 || g.hpc[b] >= 0);
+        // Raised after the swap: j is where the hero piece now sits (of two, the one the player moved from a to b).
+        static void HeroStepEvent(Game g, int a, int b)
+        {
+            int j = g.hpc[b] >= 0 ? b : a;
+            Ev(g, Hp("step").Add("j", j).Add("slot", g.hpc[j]).Add("free", false));
+        }
+
+        // ---- at rest ----
+
         // The board has settled: queued pieces come back in order. A downed hero's piece stays away until the hero stands again.
         static void HeroPiecesAtRest(Game g)
         {
