@@ -8,7 +8,7 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// The Stash payoff pieces (part 10), drawn in code so the ability reads with or without painted art.
-    /// The quill is a painted sliver of dusk (dusk-shard) from the gem Quill holds; it waits over the board
+    /// The quill is a painted sliver of dusk (dusk-shard) off the tip of the quill he holds; it waits over the board
     /// (never up on the boss), and at the hit it dives to the chosen gem and
     /// draws a brush stroke circle round it in violet ink. When the circle closes, a copy of the gem (the board's own Dusk
     /// gem sprite) flies on an arc to an ink pocket with sparkles just above Quill's card, while the quill dips its nib in
@@ -122,7 +122,7 @@ namespace Heroes.Presentation.Abilities
             }
             var glow = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.quillGlowSize, Fx.Hdr(u.violet, 0), FxMat.Add(1f));
             // the painted sliver that flew off the gem; the drawn feather is only for a build without the painting
-            var art = Tuning<BandShotTuning>.I.quill; var shard = FxArt.Pick(art.art, art.cell);
+            var art = Tuning<BandShotTuning>.I.quillBoard; var shard = FxArt.Pick(art.art, art.cell);
             var body = Part(g.rt, shard != null ? shard : Vane, from, u.quillSize, Fx.Hdr(u.violet, 1), shard != null && FxArt.Additive(art.art) ? FxMat.Add(art.bright) : FxMat.Alpha(1f));
             var line = Part(g.rt, Spine, from, u.quillSize, Fx.Hdr(u.lilac, 1), FxMat.Alpha(1f));
             float a0 = u.circleStart, sweep = u.circleSweep, R = u.circleRadius;

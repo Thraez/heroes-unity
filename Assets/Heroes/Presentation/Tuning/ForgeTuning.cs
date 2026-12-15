@@ -8,6 +8,14 @@ namespace Heroes.Presentation
     /// shapes to alpha blend at a brightness near 1, and added the rim and the match sparks.</summary>
     public sealed class ForgeTuning : TuningAsset
     {
+        [Header("The hammer of light he throws")]
+        [Tooltip("Canvas pixels across its round face.")] public float lightFace = 210;
+        [Tooltip("Width and length of its haft, canvas pixels.")] public Vector2 lightHaft = new Vector2(62, 210);
+        public float lightBright = 1.3f;
+        [Tooltip("Middle of the hammer's face on his -figure picture, as a share of it (y from the top).")] public Vector2 faceAt = new Vector2(0.213f, 0.204f);
+        [Tooltip("Half the width and height of that face, as a share of the picture.")] public Vector2 faceHalf = new Vector2(0.165f, 0.118f);
+        [Tooltip("The haft on prop-hammer, as a share of it: x, y from the top, width, height.")] public Rect haftCut = new Rect(0.42f, 0.36f, 0.16f, 0.64f);
+
         [Header("Colours")]
         public Color gold = new Color(1f, 0.76f, 0.26f);
         public Color whiteGold = new Color(1f, 0.95f, 0.8f);

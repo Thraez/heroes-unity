@@ -18,7 +18,7 @@ namespace Heroes.Presentation.Abilities
             var k = Tuning<HealXTuning>.I;
             if (s.Calm) { KindsBKit.PropGlow(s, "conch", k.sea, k.conchGlow, 0.3f, 0.55f); return; }
             var b = KindsBKit.Burst(k.conchPull); b.orbit = k.conchSwirl;
-            s.Gather(FxLayer.CineMid, "conch", b, k.conchRadius, 0.5f);
+            s.Gather(s.PropLayer, "conch", b, k.conchRadius, k.blowAt);   // in until she blows, then out
         }
 
         public override void HandOff(CineShot s) { if (s.kind != "swell" && s.kind != "healx") base.HandOff(s); }
@@ -419,12 +419,16 @@ namespace Heroes.Presentation.Abilities
             s.Trail(FxLayer.Impact, At, foam, until); s.Trail(FxLayer.Impact, At, drops, until);
         }
 
-        /// <summary>She blows: foam fans out of the conch toward the boss, and a painted wave crosses the band as it shuts.</summary>
+        /// <summary>She blows: foam fans out of the conch in the big picture toward the boss, and a painted wave crosses the band. Both are
+        /// gone by the time the band is shut: the big conch is over another hero's place in the row.</summary>
         static void Blow(CineShot s, HealXTuning k)
         {
             var d = s.Boss - s.Prop("conch");
             var b = KindsBKit.Burst(k.blowFoam); b.angle = Angle(d); b.drag = 0.08f; b.shrink = false; b.sizeGrow = 1.4f;
-            s.Trail(FxLayer.CineFront, () => s.Prop("conch"), b, 0.6f);
+            // the foam lives on the real clock, so it stops early enough for the last of it to fade with the band
+            var shut = Tuning<HeroBandTuning>.I.bandShut;
+            float stop = s.full ? CutsceneDirector.ToStory(CutsceneDirector.ToClock(shut.y) - k.blowFoam.life.y) : shut.y - k.blowFoam.life.y;
+            if (stop > s.t) s.Trail(FxLayer.CineFront, () => s.Prop("conch"), b, stop);
             if (s.band == null) return;
             var wave = FxArt.Pick("tide-wave"); bool painted = wave != null;
             var c = Tuning<CutsceneTuning>.I; float rise = Mathf.Tan(c.bandRot * Mathf.Deg2Rad);
@@ -434,7 +438,7 @@ namespace Heroes.Presentation.Abilities
             {
                 float u = s.Win(from, to), x = Mathf.Lerp(-out0, s.S.size.x + out0, u);
                 it.rt.anchoredPosition = new Vector2(x, c.bandCentre.y + (x - c.bandCentre.x) * rise);
-                it.img.color = Fx.Hdr(col, u <= 0 || u >= 1 ? 0 : k.bandWaveAlpha);
+                it.img.color = Fx.Hdr(col, u <= 0 || u >= 1 ? 0 : k.bandWaveAlpha * (1 - s.Win(shut.x, shut.y)));
             }, 0, true));
             it0.rt.localRotation = Quaternion.Euler(0, 0, c.bandRot);
         }

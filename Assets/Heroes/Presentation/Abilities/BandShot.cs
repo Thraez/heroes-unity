@@ -1,6 +1,7 @@
 using System;
 using Heroes.VFX;
 using UnityEngine;
+using UnityEngine.UI;
 using Shot = Heroes.Presentation.BandShotTuning.Shot;
 
 namespace Heroes.Presentation.Abilities
@@ -61,16 +62,27 @@ namespace Heroes.Presentation.Abilities
             var sp = FxArt.Pick(k.art, k.cell); if (sp == null) return null;
             float h = k.width / Mathf.Max(0.05f, FxArt.Aspect(k.art));
             var col = FxArt.Tintable(k.art) ? s.core : Color.white;
-            return s.Own(s.S.Sprite(FxLayer.Impact, sp, from, new Vector2(k.width, h), Fx.Hdr(col, 0), FxArt.Additive(k.art) ? FxMat.Add(k.bright) : FxMat.Alpha(), 9f, (it, p) =>
+            Image heat = null;
+            var piece = s.Own(s.S.Sprite(FxLayer.Impact, sp, from, new Vector2(k.width, h), Fx.Hdr(col, 0), FxArt.Additive(k.art) ? FxMat.Add(k.bright) : FxMat.Alpha(), 9f, (it, p) =>
             {
                 float q = s.Win(a, b), e = At();
                 var at = Bez(from, mid, to, e);
                 var d = Bez(from, mid, to, Mathf.Min(1, e + 0.02f)) - Bez(from, mid, to, Mathf.Max(0, e - 0.02f));
                 it.rt.anchoredPosition = at;
                 it.rt.localRotation = Quaternion.Euler(0, 0, k.spin != 0 ? -Mathf.Sign(to.x - from.x + 0.01f) * k.spin * (s.t - a) : Deg(d) - k.facing);
-                it.rt.localScale = Vector3.one * Mathf.Lerp(k.from, 1, Ease.OutCubic(q * 3));
-                it.img.color = Fx.Hdr(col, s.impacted ? 0 : Mathf.Clamp01(q * 14) * (1 - s.Win(b, b + 0.03f)));
+                it.rt.localScale = Vector3.one * Mathf.Lerp(k.from, 1, Ease.OutCubic(Mathf.Clamp01(q / Mathf.Max(0.05f, k.grow))));
+                float a1 = s.impacted ? 0 : Mathf.Clamp01(q * 14) * (1 - s.Win(b, b + 0.03f));
+                it.img.color = Fx.Hdr(col, a1);
+                if (heat != null) heat.color = Fx.Hdr(k.markTint, a1);
             }, 0, true));
+            if (k.glow > 0)
+            {
+                var soft = FxArt.Pick("fx-glow"); if (soft == null) soft = FxTex.Get(FxShape.Glow);
+                var go = new GameObject("Heat", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var rt = (RectTransform)go.transform; rt.SetParent(piece.rt, false); rt.sizeDelta = Vector2.one * k.width * k.glow;
+                heat = go.GetComponent<Image>(); heat.sprite = soft; heat.material = FxMat.Add(k.bright); heat.raycastTarget = false; heat.color = new Color(1, 1, 1, 0);
+            }
+            return piece;
         }
 
         /// <summary>The painted mark on the boss where the piece landed, turned the way it flew, and the boss giving way. Call from Impact.</summary>
@@ -198,7 +210,7 @@ namespace Heroes.Presentation.Abilities
             if (Light > 0) BandShot.PropLight(s, Hold, s.core, u.propGlowSize * Light);
             if (s.Calm) return;
             var b = BandShot.Wake(s, 0, 1.1f); b.count = u.gather; b.orbit = 120; b.lifeMin = 0.35f; b.lifeMax = 0.55f; b.speedMin = b.speedMax = 0; b.noise = 0;
-            s.Gather(FxLayer.CineMid, Hold, b, u.gatherRadius, 0.56f);
+            s.Gather(s.PropLayer, Hold, b, u.gatherRadius, 0.56f);
         }
     }
 
@@ -225,8 +237,8 @@ namespace Heroes.Presentation.Abilities
     /// <summary>The sigil on his lamp (<see cref="Hex"/>) is the light.</summary>
     public sealed class VeyBand : PropBand { public override string Slug => "vey-duskling"; protected override float Light => 0; }
     public sealed class IoneBand : PropBand { public override string Slug => "ione-duskward"; protected override float Light => 0.8f; }
-    /// <summary>The gem is held close to his face, so its light stays small.</summary>
-    public sealed class QuillBand : PropBand { public override string Slug => "quill-marrow"; protected override float Light => 0.45f; }
+    /// <summary>The dusk gathers on the tip of his quill, where the attack leaves from.</summary>
+    public sealed class QuillBand : PropBand { public override string Slug => "quill-marrow"; protected override float Light => 0.8f; }
 
     /// <summary>Lio: a thin string strung on the painted bow, which tightens, is let go at the release and shivers, with sap
     /// light in the bud. Nothing is drawn over the bow itself.</summary>
@@ -239,7 +251,7 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<BandShotTuning>.I; bool calm = s.Calm;
             if (s.figure == null) return;
-            var line = s.Own(s.S.Sprite(FxLayer.CineMid, FxTex.Get(FxShape.Streak), Vector2.zero, Vector2.one, Fx.Hdr(u.sap, 0), FxMat.Add(1.1f), 9f, (it, p) =>
+            var line = s.Own(s.S.Sprite(s.PropLayer, FxTex.Get(FxShape.Streak), Vector2.zero, Vector2.one, Fx.Hdr(u.sap, 0), FxMat.Add(1.1f), 9f, (it, p) =>
             {
                 Vector2 a = s.Prop("bud"), b = s.Prop("bow-foot"), d = a - b;
                 float shiver = calm ? 0 : Mathf.Sin(s.clock * 90f) * u.stringShiver * s.Win(0.6f, 0.62f) * (1 - s.Win(0.62f, 0.7f));

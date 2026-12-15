@@ -66,7 +66,7 @@ namespace Heroes.Presentation
         public virtual void PropTrail(CineShot s)
         {
             var k = Tuning<HeroBandTuning>.I;
-            s.Trail(FxLayer.CineMid, () => s.Prop(s.look != null ? s.look.trailProp : null), Recipe(HeroBandTuning.Of(k.trail, s.c)), k.trailTimes.y);
+            s.Trail(s.PropLayer, () => s.Prop(s.look != null ? s.look.trailProp : null), Recipe(HeroBandTuning.Of(k.trail, s.c)), k.trailTimes.y);
         }
 
         /// <summary>The power leaves the prop and lands on the hero in the row, where the older storyboards start their attack.

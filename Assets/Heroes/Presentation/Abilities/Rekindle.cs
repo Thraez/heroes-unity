@@ -77,7 +77,7 @@ namespace Heroes.Presentation.Abilities
             else if (s.preview) list.AddRange(standing);
             var shell = new Color(u.shell.r, u.shell.g, u.shell.b, 1);
             foreach (int i in list)
-                s.fx.FigureGlow(i, shell, u.shellLife, p => u.shellAlpha * Mathf.Clamp01(p / 0.12f) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.5f) / 0.5f))), u.shellScale, true, true, 2f, u.shellDelay);
+                s.fx.FigureGlow(i, shell, u.shellLife, p => u.shellAlpha * Mathf.Clamp01(p / 0.12f) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.5f) / 0.5f))), u.shellScale, true, true, 1.2f, u.shellDelay);
             AbilityNotes.Show(s, sp);
         }
 

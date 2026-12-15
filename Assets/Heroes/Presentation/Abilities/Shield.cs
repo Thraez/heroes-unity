@@ -28,7 +28,7 @@ namespace Heroes.Presentation.Abilities
             if (s.Calm) return;
             var k = Tuning<ShieldTuning>.I;
             var b = KindsBKit.Burst(k.acornPull); b.orbit = k.acornSwirl;
-            s.Gather(FxLayer.CineMid, "acorn", b, k.acornRadius, 0.5f);
+            s.Gather(s.PropLayer, "acorn", b, k.acornRadius, 0.5f);
         }
 
         public override void HandOff(CineShot s) { }
@@ -303,12 +303,12 @@ namespace Heroes.Presentation.Abilities
         /// <summary>One card's ward locks: a sap rim round the figure, a leaf on its hp bar and a small dip of the figure.</summary>
         void LockBurst(CineShot s, int i, ShieldTuning k)
         {
-            // the sap silhouette rim on the figure, long enough (0.6 s) to read as the shield now that the roots are gone
-            s.Own(KindsBKit.CardFrame(i, k.coverTint, 0.6f, 1.2f, 4));
+            // one rim of light a hero: with the bark frame the short silhouette flash, without it the sap rim below
+            if (k.barkFrame) s.Own(KindsBKit.CardFrame(i, k.coverTint, 0.6f, 1.2f, 4));
             if (!k.barkFrame && s.fx != null)
             {
                 // the ward locks as a soft sap rim round the hero's own figure, and a leaf badge with the amount on the hp bar
-                s.fx.FigureGlow(i, k.rimColour, k.rimLife, p => Ease.Win(p, 0, 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))), k.rimScale, true);
+                s.fx.FigureGlow(i, k.rimColour, k.rimLife, p => Ease.Win(p, 0, 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))), k.rimScale, true, true, 1.1f);   // added light: painted flat it was a green cut-out behind everyone
                 var hero = s.G != null && i < s.G.team.Length ? s.G.team[i] : null;
                 ShieldSig.Badge(i, hero != null ? hero.Shield : 0, hero != null ? hero.Max : 0, k);
             }

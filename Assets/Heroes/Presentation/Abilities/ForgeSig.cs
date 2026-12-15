@@ -34,6 +34,67 @@ namespace Heroes.Presentation.Abilities
             return Color.Lerp(u.heatGold, u.heatWhite, (h - 0.8f) / 0.2f);
         }
 
+        // ------------------------------------------------------------------ the throw
+
+        /// <summary>
+        /// The hammer in the air: a copy, made of light, of the round one on his shoulder. His picture in the row cannot let go
+        /// of the hammer, so what flies has to read as its light and not as a second hammer. The face is cut from his own
+        /// picture and the haft from the painted hammer, both additive gold. Without his picture the painted hammer flies.
+        /// </summary>
+        public static void Throw(CineShot s, Vector2 to, ForgeTuning u)
+        {
+            var it = BandShot.Throw(s, Tuning<BandShotTuning>.I.garro, s.Launch, to, BandShot.Release, BandShot.Hit);
+            var pic = s.art != null ? s.art.figure : null;
+            if (s.Calm || it == null || pic == null) return;
+            float r = u.lightFace / 2, head = u.lightHaft.y / 2; var gold = u.gold;
+            Vector2 sheet = new Vector2(pic.texture.width, pic.texture.height), size = pic.rect.size, low = pic.rect.min;
+            Vector2 mid = (low + new Vector2(u.faceAt.x, 1 - u.faceAt.y) * size) / sheet, half = u.faceHalf * size / sheet;
+            var face = ShieldMesh.Make(it.rt, FxMat.Add(u.lightBright), pic.texture);
+            face.build = vh =>
+            {
+                const int N = 36; var v = UIVertex.simpleVert;
+                v.color = Color.white; v.position = new Vector2(0, head); v.uv0 = mid; vh.AddVert(v);
+                // solid to 0.88 of the way out, then feathered, so no edge of his picture shows
+                for (int ring = 0; ring < 2; ring++)
+                    for (int i = 0; i < N; i++)
+                    {
+                        float g = 2 * Mathf.PI * i / N; var d = new Vector2(Mathf.Cos(g), Mathf.Sin(g)) * (ring == 0 ? 0.88f : 1);
+                        v.color = new Color(1, 1, 1, 1 - ring); v.position = new Vector2(0, head) + d * r; v.uv0 = mid + d * half; vh.AddVert(v);
+                    }
+                for (int i = 0; i < N; i++)
+                {
+                    int a = 1 + i, b = 1 + (i + 1) % N;
+                    vh.AddTriangle(0, b, a); vh.AddTriangle(a, b, b + N); vh.AddTriangle(a, b + N, a + N);
+                }
+            };
+            ShieldMesh haft = null; var hammer = it.img.sprite;
+            if (hammer != null)
+            {
+                haft = ShieldMesh.Make(it.rt, FxMat.Add(u.lightBright), hammer.texture);
+                haft.build = vh =>
+                {
+                    // the part of the painted hammer under its head
+                    Rect c = hammer.rect; var t = new Vector2(hammer.texture.width, hammer.texture.height); var v = UIVertex.simpleVert;
+                    float top = head - r * 0.95f;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float x = i == 1 || i == 2 ? 1 : 0, y = i >= 2 ? 1 : 0;
+                        v.color = Color.white; v.position = new Vector2((x - 0.5f) * u.lightHaft.x, top - (1 - y) * u.lightHaft.y);
+                        v.uv0 = (c.min + new Vector2(Mathf.Lerp(u.haftCut.xMin, u.haftCut.xMax, x), 1 - Mathf.Lerp(u.haftCut.yMax, u.haftCut.yMin, y)) * c.size) / t;
+                        vh.AddVert(v);
+                    }
+                    vh.AddTriangle(0, 2, 1); vh.AddTriangle(0, 3, 2);
+                };
+            }
+            var fly = it.tick;
+            it.tick = (x, p) =>
+            {
+                fly(x, p);
+                float a = x.img.color.a; x.img.color = new Color(1, 1, 1, 0);
+                face.color = new Color(gold.r, gold.g, gold.b, a); if (haft != null) haft.color = face.color;
+            };
+        }
+
         // ------------------------------------------------------------------ the strike
 
         /// <summary>

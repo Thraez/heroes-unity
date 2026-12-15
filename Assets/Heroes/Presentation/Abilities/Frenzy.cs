@@ -24,8 +24,8 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<FrenzyTuning>.I; float until = Tuning<HeroBandTuning>.I.trailTimes.y;
             if (s.Calm) { KindsBKit.PropGlow(s, "wrist-right", u.sunGold, u.calmGlow, 0.3f, 0.55f); return; }
-            s.Trail(FxLayer.CineMid, () => s.Prop("wrist-right"), Recipe(u.bellTrail), until);
-            if (!s.Fast) s.Trail(FxLayer.CineMid, () => s.Prop("bells-raised"), Recipe(u.bellTrail), until);
+            s.Trail(s.PropLayer, () => s.Prop("wrist-right"), Recipe(u.bellTrail), until);
+            if (!s.Fast) s.Trail(s.PropLayer, () => s.Prop("bells-raised"), Recipe(u.bellTrail), until);
         }
 
         public override void HandOff(CineShot s) { if (s.kind != "frenzy") base.HandOff(s); }

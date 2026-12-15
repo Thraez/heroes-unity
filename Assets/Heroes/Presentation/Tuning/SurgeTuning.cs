@@ -9,7 +9,7 @@ namespace Heroes.Presentation
     {
         [Header("Building (each ramp grow)")]
         [Tooltip("Where the swell pulses, from the wave's forming point (NukexTuning frontStart, waveBottom), canvas pixels.")]
-        public Vector2 pulseOffset = new Vector2(-90, 210);
+        public Vector2 pulseOffset = new Vector2(-90, 130);
         [Tooltip("Glow size with one gem counted and with the cap reached, canvas pixels.")] public Vector2 pulseSize = new Vector2(200, 380);
         [Range(0, 1)] public float pulseAlpha = 0.55f;
         [Tooltip("Real seconds a pulse lasts.")] public float pulseLife = 0.45f;

@@ -123,10 +123,10 @@ namespace Heroes.Presentation
         [Tooltip("How far out those drops start, canvas pixels.")] public float conchRadius = 300;
         [Tooltip("How fast they swirl on the way in, degrees a second.")] public float conchSwirl = 200;
         [Tooltip("Reduced motion: size of the glow on the conch in place of the drops.")] public float conchGlow = 340;
-        [Tooltip("Story time she blows.")] public float blowAt = 0.52f;
-        [Tooltip("Foam that fans out of the conch toward the boss: a count.")] public HeroBandTuning.Motes blowFoam = new HeroBandTuning.Motes { art = "tide-foam", tint = new Color(0.82f, 0.97f, 1f), bright = 1f, perSecond = 16, size = new Vector2(56, 120), life = new Vector2(0.16f, 0.28f), speed = new Vector2(380, 900), arc = 60, spin = 90, wobble = 0 };
-        [Tooltip("The painted wave that crosses the band as it shuts: width and height, canvas pixels.")] public Vector2 bandWave = new Vector2(1240, 620);
-        [Tooltip("Story times it enters on the left and has left on the right.")] public Vector2 bandWaveAt = new Vector2(0.56f, 0.72f);
+        [Tooltip("Story time she blows. Early enough for the foam to be gone when the band shuts (0.63).")] public float blowAt = 0.42f;
+        [Tooltip("Foam that fans out of the conch toward the boss: a count.")] public HeroBandTuning.Motes blowFoam = new HeroBandTuning.Motes { art = "tide-foam", tint = new Color(0.82f, 0.97f, 1f), bright = 1f, perSecond = 16, size = new Vector2(56, 120), life = new Vector2(0.12f, 0.2f), speed = new Vector2(380, 900), arc = 60, spin = 90, wobble = 0 };
+        [Tooltip("The painted wave that crosses the band before it shuts: width and height, canvas pixels.")] public Vector2 bandWave = new Vector2(1240, 620);
+        [Tooltip("Story times it enters on the left and has left on the right. It also fades with the band (HeroBandTuning.bandShut).")] public Vector2 bandWaveAt = new Vector2(0.43f, 0.63f);
         [Range(0, 1)] public float bandWaveAlpha = 0.95f;
         [Tooltip("Story time the water blade leaves the conch of her figure in the row (0.6 or later, when the figure is lit). It lands on the hit at 0.9.")] public float bladeFrom = 0.62f;
         [Tooltip("Drops left in the air behind the blade, a second.")] public HeroBandTuning.Motes bladeTrail = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.1f, perSecond = 50, atStart = 3, size = new Vector2(24, 52), life = new Vector2(0.28f, 0.5f), speed = new Vector2(30, 120), angle = -90, arc = 200, spin = 0, wobble = 0, upright = true };

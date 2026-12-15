@@ -97,8 +97,8 @@ namespace Heroes.Presentation
         [Header("Figure rim and leaf badge (instead of the bark frames)")]
         [Tooltip("On: the old bark strips close round a card-size frame on each hero. Off: a sap rim round each hero's figure.")] public bool barkFrame = false;
         [Tooltip("Rim round each warded hero's figure: colour and alpha.")] public Color rimColour = new Color(0.62f, 0.86f, 0.36f, 0.6f);
-        [Tooltip("Scale of the rim copy behind the figure (1.06 shows a thin edge).")] public float rimScale = 1.06f;
-        [Tooltip("Real seconds the rim stays after a hero's lock.")] public float rimLife = 1.1f;
+        [Tooltip("Scale of the rim copy behind the figure (1.03 is a thin line of light).")] public float rimScale = 1.03f;
+        [Tooltip("Real seconds the rim stays after a hero's lock.")] public float rimLife = 0.8f;
         [Tooltip("Small leaf inside the right end of each hp bar when the ward locks: size, canvas px. The number is the HUD's own shield label on the name row.")] public float badgeSize = 34;
         [Tooltip("Real seconds the leaf badge stays.")] public float badgeLife = 1.6f;
         [Tooltip("Canvas px from the hp bar's right end to the leaf centre (the hp number is centred, so the right 30 px are free).")] public float badgeInset = 18;

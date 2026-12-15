@@ -98,7 +98,7 @@ namespace Heroes.Presentation
             L("garro-sunhammer", -30, -200, 0.9f, 0.6f, 0.23f, P("hammer", 0.21f, 0.2f)),
             L("vey-duskling", 20, -150, 0.82f, 0.47f, 0.25f, P("lamp", 0.23f, 0.68f)),
             L("ione-duskward", -40, -230, 0.85f, 0.565f, 0.25f, P("blade", 0.82f, 0.17f)),
-            L("quill-marrow", -30, -180, 0.92f, 0.62f, 0.33f, P("gem", 0.765f, 0.37f), P("nib", 0.32f, 0.61f)),
+            L("quill-marrow", -30, -180, 0.92f, 0.62f, 0.33f, P("nib", 0.35f, 0.6f), P("gem", 0.765f, 0.37f)),
         };
         [Tooltip("A hero with no entry above (its x comes from charX and charY of CutsceneTuning).")] public Look other = new Look { scale = 1 };
 
@@ -108,8 +108,8 @@ namespace Heroes.Presentation
         public float splashY = 0;
 
         [Header("Break-out (full effects only)")]
-        [Tooltip("Story seconds: the copy of the figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.56f, 0.58f, 0.615f, 0.665f);
-        [Tooltip("The same for Wren and Sola, whose thread and ribbons start in the band: the figure stays while they leave, and does not drop into the row.")] public Vector4 breakoutOwn = new Vector4(0.58f, 0.6f, 0.63f, 0.7f);
+        [Tooltip("Story seconds: the copy of the figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.48f, 0.51f, 0.615f, 0.665f);
+        [Tooltip("The same for Wren and Sola, whose thread and ribbons start in the band: the figure stays while they leave, and does not drop into the row.")] public Vector4 breakoutOwn = new Vector4(0.5f, 0.53f, 0.63f, 0.7f);
         [Tooltip("Size it grows to, about the prop, before it drops into the row.")] public float breakoutGrow = 1.06f;
         [Tooltip("Story seconds it shrinks down onto the hero's own figure in the row.")] public Vector2 breakoutDrop = new Vector2(0.595f, 0.665f);
         [Tooltip("The row shows heroes from the hips up: how much bigger than the row figure a picture drawn to the feet ends (fadeBottom 0).")] public float breakoutWhole = 1.6f;
@@ -119,11 +119,11 @@ namespace Heroes.Presentation
         [Tooltip("The same for Wren and Sola, who let go from the band itself.")] public Vector2 bandShutOwn = new Vector2(0.6f, 0.7f);
         [Tooltip("Where each hero's attack starts on its figure in the row: share of the -figure picture, x from the left, y from the top. The name is the hero's slug. A hero not listed starts at its head.")] public Prop[] rowProps =
         {
-            P("pyra-flint", 0.34f, 0.71f), P("vessa-coalheart", 0.195f, 0.385f), P("brann-ashward", 0.86f, 0.18f),
+            P("pyra-flint", 0.58f, 0.71f), P("vessa-coalheart", 0.195f, 0.385f), P("brann-ashward", 0.86f, 0.18f),
             P("pell-shoreling", 0.16f, 0.15f), P("mirel-tidecall", 0.86f, 0.12f), P("oska-deepfang", 0.9f, 0.27f),
             P("moss-tender", 0.87f, 0.345f), P("thorne-mossback", 0.31f, 0.13f), P("lio-briarshot", 0.89f, 0.13f),
             P("dawn-kestrel", 0.75f, 0.44f), P("sola-brightstep", 0.742f, 0.142f), P("garro-sunhammer", 0.22f, 0.21f), P("orrin-stonevow", 0.89f, 0.52f),
-            P("vey-duskling", 0.22f, 0.78f), P("wren-gloamweaver", 0.875f, 0.56f), P("ione-duskward", 0.83f, 0.17f), P("quill-marrow", 0.75f, 0.37f),
+            P("vey-duskling", 0.22f, 0.78f), P("wren-gloamweaver", 0.875f, 0.56f), P("ione-duskward", 0.83f, 0.17f), P("quill-marrow", 0.355f, 0.61f),
         };
         [Tooltip("The start point stays this far above the ledge, so nothing starts on the names.")] public float rowAboveLedge = 50;
         [Tooltip("And this far from the sides of the screen, since the camera has pushed in.")] public float rowFromSide = 110;

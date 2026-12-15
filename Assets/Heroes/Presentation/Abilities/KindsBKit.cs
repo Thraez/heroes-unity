@@ -69,7 +69,7 @@ namespace Heroes.Presentation.Abilities
         public static readonly Vector2 GlowSize = new Vector2(260, 340);
 
         /// <summary>
-        /// A glow round the hero's own figure: a copy of its silhouette at 1.06 scale behind it, in <paramref name="col"/>,
+        /// A glow round the hero's own figure: a copy of its silhouette behind it, a touch larger (KindsBKitTuning.silhouetteScale), in <paramref name="col"/>,
         /// flaring then fading (additive at a gentle intensity). Falls back to a soft oval (260 x 340) when the stage has no
         /// figure. <paramref name="thick"/> is kept so the callers stay the same.
         /// </summary>
@@ -78,7 +78,7 @@ namespace Heroes.Presentation.Abilities
             var S = FxStage.I; if (S == null) return null;
             var fx = HeroesFx.I;
             if (fx != null && fx.HeroFigure(slot) != null)
-                return fx.FigureGlow(slot, col, life, p => Ease.Bump(p, 0.15f), Tuning<KindsBKitTuning>.I.silhouetteScale, true, true, Mathf.Clamp(intensity * 0.5f, 1f, 1.5f), delay, real);
+                return fx.FigureGlow(slot, col, life, p => 0.75f * Ease.Bump(p, 0.15f), Tuning<KindsBKitTuning>.I.silhouetteScale, true, true, Mathf.Clamp(intensity * 0.5f, 1f, 1.2f), delay, real);
             var u = Tuning<KindsBKitTuning>.I;
             var c = HeroesFx.Card(slot);
             var g = S.Group(FxLayer.Impact, c, life, null, delay, real);

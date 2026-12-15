@@ -17,7 +17,9 @@ namespace Heroes.Presentation
             [Tooltip("Painted piece that flies; empty: only its wake of particles flies.")] public string art = "";
             [Tooltip("Cell of a sheet.")] public int cell;
             [Tooltip("Width of the piece as it is painted, canvas pixels; the height follows the picture.")] public float width = 160;
-            [Tooltip("Size at the prop, as a share of the width; it grows to full size in the first third of the flight.")] [Range(0.1f, 1)] public float from = 0.45f;
+            [Tooltip("Size at the prop, as a share of the width; it grows to full size over grow.")] [Range(0.1f, 1)] public float from = 0.45f;
+            [Tooltip("Share of the flight it takes to grow to full size.")] [Range(0.1f, 1)] public float grow = 0.33f;
+            [Tooltip("Above 0: added light laid over the piece, this many times its width across, in the mark's tint. For a dark piece that should glow.")] public float glow;
             [Tooltip("Direction the painted piece points: 0 right, 90 up. It is turned so this leads along the flight.")] public float facing;
             [Tooltip("Degrees a story second it turns instead of pointing along the flight; 0 points.")] public float spin;
             public float bright = 1.2f;
@@ -37,7 +39,7 @@ namespace Heroes.Presentation
         static Color C(float r, float g, float b) => new Color(r, g, b);
 
         [Header("Ember")]
-        public Shot pyra = new Shot { art = "ember-coal-heavy", width = 240, spin = 420, bow = 110, wake = 170, wakeSize = 2f, mark = "fx-contact-wedge", markTint = C(1f, 0.55f, 0.18f), markWidth = 400 };
+        public Shot pyra = new Shot { art = "ember-coal-heavy", width = 240, spin = 420, from = 0.3f, grow = 0.9f, glow = 1.15f, bow = 40, wake = 170, wakeSize = 2f, mark = "fx-contact-wedge", markTint = C(1f, 0.55f, 0.18f), markWidth = 540 };
         [Tooltip("Brann: the ember that goes to the boss.")]
         public Shot brann = new Shot { art = "ember-coal-heavy", cell = 2, width = 80, spin = 300, bow = 70, wake = 110, mark = "ember-burst", markWidth = 300, markBright = 1.1f };
         [Tooltip("The ember that goes to each hero of the team.")]
@@ -51,14 +53,17 @@ namespace Heroes.Presentation
         public Shot moss = new Shot { art = "grove-bloom", cell = 1, width = 96, spin = 200, bow = 100, wake = 70, mark = "fx-contact-wedge", markTint = C(0.6f, 1f, 0.4f), markWidth = 320 };
         [Header("Sun")]
         public Shot dawn = new Shot { art = "sun-flare", width = 150, spin = 160, bow = 0, wake = 120, mark = "fx-contact-wedge", markTint = C(1f, 0.82f, 0.35f), markWidth = 380 };
-        public Shot garro = new Shot { art = "prop-hammer", width = 270, spin = 643, bow = 0, lift = 660, wake = 130, mark = "" };
+        public Shot garro = new Shot { art = "prop-hammer", width = 270, spin = 643, bow = 0, lift = 380, wake = 130, mark = "" };
         [Tooltip("Garro: the spark that goes to the boss while the hammer flies to the board.")]
         public Shot garroSpark = new Shot { art = "sun-glint", cell = 3, width = 120, spin = 300, bow = 60, wake = 100, mark = "fx-contact-wedge", markTint = C(1f, 0.72f, 0.28f), markWidth = 360 };
         public Shot orrin = new Shot { art = "sun-glint", cell = 1, width = 120, spin = 240, bow = 80, wake = 130, mark = "fx-contact-arc", markTint = C(1f, 0.78f, 0.35f), markWidth = 250 };
         [Header("Dusk")]
         public Shot vey = new Shot { mark = "fx-contact-hook", markTint = C(0.75f, 0.5f, 1f), markWidth = 360 };
         public Shot ione = new Shot { art = "dusk-slash", width = 300, facing = 90, bow = 70, wake = 90, mark = "fx-contact-hook", markTint = C(0.78f, 0.55f, 1f), markWidth = 460 };
-        public Shot quill = new Shot { art = "dusk-shard", cell = 0, width = 90, facing = 60, bow = 90, wake = 110, mark = "fx-contact-hook", markTint = C(0.75f, 0.5f, 1f), markWidth = 380 };
+        [Tooltip("Quill: the nib of dusk that goes to the boss.")]
+        public Shot quill = new Shot { art = "dusk-shard", cell = 0, width = 180, facing = 60, bow = 90, wake = 110, mark = "fx-contact-hook", markTint = C(0.75f, 0.5f, 1f), markWidth = 380 };
+        [Tooltip("The smaller one that waits over the board and rings the stolen gem.")]
+        public Shot quillBoard = new Shot { art = "dusk-shard", cell = 0, width = 90, facing = 60, bow = 90, wake = 70, mark = "" };
 
         [Header("All of them")]
         [Tooltip("Real seconds the mark stays, fade included.")] public float markLife = 0.9f;
