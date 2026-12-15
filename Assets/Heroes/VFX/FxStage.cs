@@ -185,7 +185,8 @@ namespace Heroes.VFX
                 if (punchT > feel.punchIn + feel.punchOut) punchT = -1;
             }
             float hz = rm ? 0 : holdZoom;
-            Zoom = 1 + punch + hz;
+            // while it shakes the view scales in just enough (shakeAmp on each side) that the offset never shows the screen edge
+            Zoom = 1 + punch + hz + (rm ? 0 : shakeAmp * 2f / Mathf.Max(1f, size.x));
             float tot = punch + hz;
             Focus = tot > 0.0001f ? (punchFocus * punch + holdFocus * hz) / tot : size / 2;
         }
