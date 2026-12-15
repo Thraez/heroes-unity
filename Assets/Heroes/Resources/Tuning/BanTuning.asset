@@ -129,7 +129,7 @@ MonoBehaviour:
   tagBurstGlow: 160
   tagBurstReach: 60
   tagGlowAlpha: 0.45
-  edge: 1612
+  edge: 1222
   ribbonX: 415
   ribbonWidth: 750
   ribbonHeight: 22

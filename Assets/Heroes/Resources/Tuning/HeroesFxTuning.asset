@@ -28,7 +28,7 @@ MonoBehaviour:
   hitGlowWhite: 0.5
   hitGlowLife: 0.18
   hitGlowBright: 1.5
-  hitGlowLift: 110
+  hitGlowLift: -130
   borderGlowFull: 0.5
   shoveIn: 0.05
   shieldShove: 0.5
@@ -39,7 +39,7 @@ MonoBehaviour:
   crackWidth: {x: 4, y: 6}
   crackColour: {r: 1, g: 0.89, b: 0.85, a: 0.7}
   crackDark: {r: 0.15, g: 0.1, b: 0.1, a: 1}
-  crackTopInset: 180
+  crackTopInset: 60
   cardFlashWhole: 0
   hitMarkLife: 0.15
   hitMarkHold: 0.6

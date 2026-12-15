@@ -69,12 +69,12 @@ MonoBehaviour:
   abilityPos: {x: -270, y: 62}
   abilitySize: 104
   heroPos: {x: -266, y: -42}
-  heroSize: 42
+  heroSize: 46
   heroWhite: 0.4
   rarityPos: {x: -266, y: -92}
-  raritySize: 30
+  raritySize: 34
   outlineColour: {r: 0.04, g: 0.02, b: 0.05, a: 1}
-  outlineWidth: 0.18
+  outlineWidth: 0.26
   capPos: {x: -250, y: -160}
   capSize: 36
   capBox: {x: 1000, y: 60}
@@ -84,17 +84,17 @@ MonoBehaviour:
   pillColour: {r: 0.04, g: 0.05, b: 0.08, a: 0.9}
   pillEdge: 4
   pillEdgeMat: 2
-  hitBarW: 1000
-  hitBarH: 36
-  hitBarX: 40
-  hitBarBelowTop: 190
+  hitBarW: 1008
+  hitBarH: 40
+  hitBarX: 36
+  hitBarBelowTop: 156
   hitBarDurFull: 0.45
   hitBarDurFast: 0.14
   hitBarBack: {r: 0.05, g: 0.04, b: 0.07, a: 0.9}
   hitBarFill: {r: 0.9, g: 0.2, b: 0.2, a: 1}
   hitBarGhostDelay: 0.25
   hitBarGhostAlpha: 0.85
-  hitBarFont: 26
+  hitBarFont: 28
   nukeStampBelow: 110
   nukeStampColour: {r: 1, g: 0.82, b: 0.48, a: 1}
   nukeStampSize: 38

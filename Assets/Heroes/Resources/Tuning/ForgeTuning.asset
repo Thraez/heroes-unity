@@ -26,8 +26,8 @@ MonoBehaviour:
   heatWhite: {r: 1, g: 0.94, b: 0.78, a: 1}
   boardCentre: {x: 540, y: 1100}
   boardSize: {x: 1010, y: 1010}
-  anvil: {x: 540, y: 598}
-  hammerTop: 1560
+  anvil: {x: 540, y: 1230}
+  hammerTop: 1960
   hammerRise: 220
   hammerX: 540
   faceOffset: {x: 0, y: 40}
@@ -84,7 +84,7 @@ MonoBehaviour:
   fallWidth: 10
   fallHot: {r: 1, g: 0.702, b: 0.278, a: 1}
   fallCold: {r: 1, g: 0.416, b: 0.118, a: 1}
-  fallClipY: 604
+  fallClipY: 1402
   fallFeather: 24
   inLineReach: {x: 420, y: 1000}
   inLineSpeed: 1600
@@ -145,7 +145,7 @@ MonoBehaviour:
   rayTip: {r: 1, g: 0.541, b: 0.165, a: 1}
   rayPeakAlpha: 0.7
   rayLife: 0.32
-  domeRayTop: 1580
+  domeRayTop: 2050
   plateWidth: 1000
   plateAlpha: 0.6
   plateFeather: 0.55
