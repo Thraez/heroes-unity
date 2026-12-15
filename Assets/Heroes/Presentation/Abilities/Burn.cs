@@ -76,7 +76,8 @@ namespace Heroes.Presentation.Abilities
                 var to = s.Boss + u.landOffset;
                 var from = u.gauntlet ? BurnSig.Knuckles(gauntlet, s.CardTop, u) : s.Card;
                 if (!u.gauntlet) BurnSig.ChestFlash(s.Card, u);
-                BurnSig.Strike(gauntlet, s.CardTop, to, u);
+                // no gauntlet: Knuckles falls back to cardTop + fistTo + knuckles, so hand it the point that lands that on her chest
+                BurnSig.Strike(gauntlet, u.gauntlet ? s.CardTop : s.Card - u.fistTo - u.knuckles, to, u);
                 ember = s.Own(BurnSig.ThrowEmber(from, to, u.emberArc, s.Real(0.62f, 0.89f), u));
                 s.S.Shake(1, Vector2.up);
             }

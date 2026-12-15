@@ -144,7 +144,8 @@ namespace Heroes.VFX
                 ts.mode = ParticleSystemAnimationMode.Grid; ts.numTilesX = cells; ts.numTilesY = 1;
                 ts.animation = ParticleSystemAnimationType.WholeSheet;
                 ts.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
-                ts.startFrame = new ParticleSystem.MinMaxCurve(0f, cells - 0.001f);
+                // from script the start frame is a share of the sheet (0..1), not a frame index (Unity issue tracker)
+                ts.startFrame = new ParticleSystem.MinMaxCurve(0f, 1f - 0.5f / cells);
                 ts.cycleCount = 1;
             }
             var r = go.GetComponent<ParticleSystemRenderer>();

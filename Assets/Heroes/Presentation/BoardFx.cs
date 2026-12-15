@@ -807,12 +807,12 @@ namespace Heroes.Presentation
             var num = go.AddComponent<TMPro.TextMeshProUGUI>();
             num.fontSize = tk.emberBadgeFont; num.fontStyle = TMPro.FontStyles.Bold; num.alignment = TMPro.TextAlignmentOptions.Center; num.raycastTarget = false;
             num.textWrappingMode = TMPro.TextWrappingModes.NoWrap; num.color = Color.white;
-            float born = Time.time;
+            float born = HeroesFx.Now;
             grp.tick = (it, p) =>
             {
                 var pc = fx.G != null && fx.G.piece != null && j < fx.G.piece.Length ? fx.G.piece[j] : null;
                 int n = pc != null ? pc.N : 0;
-                float t = Time.time - born, br = 0.5f + 0.5f * Mathf.Sin(t * (n <= 1 ? 9f : 4f));
+                float t = HeroesFx.Now - born, br = 0.5f + 0.5f * Mathf.Sin(t * (n <= 1 ? 9f : 4f));
                 float popIn = Ease.OutBack(Mathf.Clamp01(t / 0.25f), 2f);
                 it.rt.localScale = Vector3.one * Mathf.Max(0.01f, popIn);
                 glow.color = Fx.Hdr(tk.emberColour, Mathf.Lerp(tk.emberGlow.y, tk.emberGlow.z, br));
@@ -839,12 +839,12 @@ namespace Heroes.Presentation
             num.fontSize = tk.primedNumber.x; num.fontStyle = TMPro.FontStyles.Bold; num.alignment = TMPro.TextAlignmentOptions.Center; num.raycastTarget = false;
             num.textWrappingMode = TMPro.TextWrappingModes.NoWrap; num.color = Color.white;
             DamageNumbers.Outline(num, 0.25f, new Color(0, 0, 0, 0.9f));
-            float born = Time.time;
+            float born = HeroesFx.Now;
             grp.tick = (it, p) =>
             {
                 // the cell index follows the rules (gravity moves g.prime); the draw offset follows the gem's fall
                 it.rt.anchoredPosition = HeroesFx.Cell(j) + Offset(j);
-                float pulse = 0.5f + 0.5f * Mathf.Sin((Time.time - born) * Mathf.PI * 2 * tk.primedPulse.z);
+                float pulse = 0.5f + 0.5f * Mathf.Sin((HeroesFx.Now - born) * Mathf.PI * 2 * tk.primedPulse.z);
                 ring.color = Fx.Hdr(col, Mathf.Lerp(tk.primedPulse.x, tk.primedPulse.y, pulse));
                 ring.rectTransform.localScale = Vector3.one * (1f + 0.04f * pulse);
                 num.text = it.f0 > 0 ? ((int)it.f0).ToString() : "";
