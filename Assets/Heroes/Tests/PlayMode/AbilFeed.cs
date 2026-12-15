@@ -28,7 +28,7 @@ namespace Heroes.Tests.PlayMode
             yield return Abil2Kit.UntilT(0.75f);
             FxCapture.Shot("ab2_feed_flight");
             yield return Abil2Kit.UntilImpact();
-            // convert's timings (Part10Convert): lash up by frame 3, wave half way at 12, flowers open at 28, gone by 45.
+            // lash up by frame 3, wave half way at 12, flowers open at 28, gone by 45.
             // The vine to the card leaves 0.1 s after the hit and the card flower opens at 0.18 s, so it is open at 28.
             yield return Abil2Kit.Shots((3, "ab2_feed_land"), (12, "ab2_feed_wave"), (28, "ab2_feed_bloom"), (45, "ab2_feed_after"));
             var g = FxCapture.Game.Game;
