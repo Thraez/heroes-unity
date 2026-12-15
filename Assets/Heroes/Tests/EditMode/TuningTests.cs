@@ -71,6 +71,19 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void EveryPropPointIsOnAKnownFigure()
+        {
+            var k = ScriptableObject.CreateInstance<HeroStageTuning>();
+            foreach (var p in k.props)
+            {
+                Assert.IsTrue(Array.Exists(k.figures, f => f.hero == p.hero), p.hero);
+                Assert.IsTrue(k.PropFor(p.hero, out var at) && at.x > 0 && at.x < 1 && at.y > 0 && at.y < 1, p.hero);
+            }
+            Assert.IsFalse(k.PropFor("Nobody", out _));
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
         public void FrostLeavesTheMiddleOfAGemClear()
         {
             var k = ScriptableObject.CreateInstance<HeroesGameHudTuning>(); var f = k.iceFrostSizes;

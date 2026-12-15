@@ -53,6 +53,17 @@ namespace Heroes.Presentation
             new FigureRow { hero = "Vey Duskling", headTop = 0.12f, headX = 0.50f },
             new FigureRow { hero = "Wren Gloamweaver", headTop = 0.12f, headX = 0.56f, nudge = 5 },
         };
+        [Tooltip("The point on a figure that lights up as its ability charges, as shares of the image from its left and from its top. Measured on the PNGs: Vessa's kiln door, Mirel's conch, the acorn on Thorne's necklace, the sun bangle on Sola's raised wrist (her bells hang by her face), Wren's shuttle. A hero not listed has no such light.")]
+        public PropRow[] props =
+        {
+            new PropRow { hero = "Vessa Coalheart", at = new Vector2(0.195f, 0.385f) },
+            new PropRow { hero = "Mirel Tidecall", at = new Vector2(0.86f, 0.12f) },
+            new PropRow { hero = "Thorne Mossback", at = new Vector2(0.642f, 0.555f) },
+            new PropRow { hero = "Sola Brightstep", at = new Vector2(0.742f, 0.142f) },
+            new PropRow { hero = "Wren Gloamweaver", at = new Vector2(0.875f, 0.56f) },
+        };
+        [Tooltip("Size of the prop light, canvas px.")] public float propGlowSize = 96;
+        [Tooltip("Strength of the prop light with a nearly full bar, and once the ability is ready.")] public Vector2 propAlpha = new Vector2(0.45f, 0.75f);
         [Tooltip("Head top share used for a hero missing from the table.")] [Range(0, 0.5f)] public float headTopDefault = 0.08f;
         [Tooltip("Soft dark gradient behind the hero row so the figures read against the scene: alpha at the ledge, height in px.")] public Vector2 rowShade = new Vector2(0.72f, 430);
         public Color rowShadeColour = H(0x06070d);
@@ -181,6 +192,17 @@ namespace Heroes.Presentation
 
         [Serializable]
         public sealed class FigureRow { public string hero; [Range(0, 0.5f)] public float headTop = 0.08f; [Range(0, 1)] public float headX = 0.5f; [Range(1f, 1.5f)] public float scale = 1f; public float nudge; }
+
+        [Serializable]
+        public sealed class PropRow { public string hero; public Vector2 at; }
+
+        /// <summary>The marked prop point of this hero's figure; false when it has none.</summary>
+        public bool PropFor(string hero, out Vector2 at)
+        {
+            at = Vector2.zero;
+            if (props != null) foreach (var r in props) if (r != null && r.hero == hero) { at = r.at; return true; }
+            return false;
+        }
 
         /// <summary>The measurements of this hero's figure image (a default row when the hero is not in the table).</summary>
         public FigureRow FigureFor(string hero)
