@@ -116,6 +116,9 @@ namespace Heroes.Presentation
         [Tooltip("Unused since polish round 5: a hit no longer tints the whole figure (HeroesFx.FigureFlash and the rim behind it say hit).")] public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
         [Tooltip("Unused since polish round 5: the figure flash strength is HeroesFxTuning.hitFigureFlash, capped at HeroesFx.FigureCoverMax.")] [Range(0, 1)] public float flashAlpha = 0.55f;
         public Color targetColour = H(0xff4a3d);
+        [Tooltip("The glowing ring under the hero the boss aims at: width and height, canvas px. Its light fades out at the edge, so it is larger than it looks.")] public Vector2 targetRingSize = new Vector2(350, 130);
+        [Tooltip("Strength of that ring: low and high of its slow pulse, and the light it is drawn with.")] public Vector2 targetRingAlpha = new Vector2(0.5f, 0.9f);
+        public float targetRingBright = 1.3f;
         public Color readyColour = H(0x7dff9a);
         [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(300, 100);
         [Tooltip("Canvas px the ring centre sits over the ledge top. The back half is drawn behind the figure, the front half on the ledge in front of it (under the strip).")] public float ringLift = 0;
