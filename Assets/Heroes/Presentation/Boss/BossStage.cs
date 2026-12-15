@@ -790,7 +790,7 @@ namespace Heroes.Presentation
             float Pulse() => 0.5f + 0.5f * Mathf.Sin((HeroesFx.Now - t0) * Mathf.PI * 2 * tk.lockRimHz - Mathf.PI * 0.5f);
             float In() => Mathf.Clamp01((HeroesFx.Now - t0) / 0.15f);
             var rc = tk.lockRimColour; rc.a = 1;
-            lockRims[slot] = fx.FigureGlow(slot, rc, 600f, _ => share * In() * Mathf.Lerp(tk.lockRimAlpha.x, tk.lockRimAlpha.y, Pulse()), tk.lockRimScale, true, false, 1f, 0, true);
+            lockRims[slot] = fx.FigureGlow(slot, rc, 600f, _ => share * In() * Mathf.Lerp(tk.lockRimAlpha.x, tk.lockRimAlpha.y, Pulse()), tk.lockRimScale, true, true, 1f, 0, true);   // added light: painted flat, it was a pink paper cut-out
             var hs = Tuning<HeroStageTuning>.I;
             var at = new Vector2(FightLayout.Col(slot), (hs.ledgeY.x + hs.ledgeY.y) * 0.5f);
             lockGlows[slot] = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, tk.lockStripGlow, Fx.Hdr(rc, 0), FxMat.Add(1.2f), 600f,

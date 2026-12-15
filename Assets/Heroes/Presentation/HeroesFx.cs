@@ -200,7 +200,7 @@ namespace Heroes.Presentation
                     FlashHero(s);
                     float tl = Mathf.Max(0.05f, c.tintLen + tk.hitMarkLife);
                     var red = tk.hitTintColour;
-                    FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1.05f, true, true, 1.2f, 0, true);
+                    FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1.03f, true, true, 1.2f, 0, true);   // a thin rim: at 1.05 it read as a paper cut-out behind the hero
                 }
             }
             if (weight > 0)

@@ -451,7 +451,7 @@ namespace Heroes.Presentation.Bosses
             var k = Tuning<CinderSwarmTuning>.I;
             if (fx == null || s < 0 || s >= 5 || k.figureScorchLife <= 0) return;
             var col = k.emberOrange; col.a = 1; float a0 = k.figureScorchAlpha, ph = Fx.Rand(0, 10);
-            fx.FigureGlow(s, col, k.figureScorchLife, p => a0 * (0.8f + 0.2f * Mathf.PerlinNoise(p * 9 + ph, 0.3f)) * Mathf.Clamp01(p * 12) * (1 - Ease.InQuad(p)), 1.05f, true, true, 1.2f, delay, true);
+            fx.FigureGlow(s, col, k.figureScorchLife, p => a0 * (0.8f + 0.2f * Mathf.PerlinNoise(p * 9 + ph, 0.3f)) * Mathf.Clamp01(p * 12) * (1 - Ease.InQuad(p)), 1.03f, true, true, 1.2f, delay, true);
         }
 
         /// <summary>The painted ember-burst (additive, white tint) opening on <paramref name="at"/>; false when the art is missing.</summary>
@@ -985,14 +985,17 @@ namespace Heroes.Presentation.Bosses
             for (int s = 0; s < 5; s++)
             {
                 if (!Standing(s)) continue;
-                fx.FigureGlow(s, col, life, _ =>
+                // a thin rim of added light and a fainter, wider one behind it: one flat orange copy at 1.07 was a paper cut-out
+                System.Func<float, float> burn = _ =>
                 {
                     float t = HeroesFx.Now - t0;
                     float up = t < beat ? 0.5f * Ease.OutCubic(t / beat) : 0.5f + 0.5f * Ease.OutCubic((t - beat) / beat);
                     float pulse = 0.8f + 0.2f * Mathf.Sin(t * Mathf.PI * 2 * (t < beat ? 3 : 6));
                     float end = 1 - Mathf.Clamp01((t - land) / 0.15f);
                     return peak * up * pulse * end;
-                }, k.wildMarkScale, true, false, 1f, 0, true);
+                };
+                fx.FigureGlow(s, col, life, p => 0.3f * burn(p), 1 + (k.wildMarkScale - 1) * 2f, true, true, 1f, 0, true);
+                fx.FigureGlow(s, col, life, burn, k.wildMarkScale, true, true, 1.1f, 0, true);
                 var feet = HeroesFx.CardFeet(s) + new Vector2(0, 16);
                 // a pool of ember light on the ledge on each beat, where two thin drawn ellipses popped
                 for (int b = 0; b < 2; b++)
