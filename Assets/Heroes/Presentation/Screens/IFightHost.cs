@@ -50,6 +50,117 @@ namespace Heroes.Presentation
         bool MessagesWait { get; set; }
         /// <summary>True while the message line has a toast up or queued (the tutorial lets it play out before the next step).</summary>
         bool MessageShowing { get; }
+
+        // ---- test buttons (Lab, Testing and the pause menu) ----
+        /// <summary>Change the running fight for a test (FightCheats). False with no fight, a finished one or the Lab's stand-in.</summary>
+        bool Cheat(FightCheat what);
+    }
+
+    /// <summary>What a test button can do to the running fight.</summary>
+    public enum FightCheat { FillCharge, HealTeam, BossOneHealth, DazeBoss, MegaNext, TimerToOne, Win, Lose }
+
+    /// <summary>
+    /// The test buttons' changes to a fight. They write only state the rules already expose (charge, health, timer, kind) and
+    /// add the same events the rules add, so the HUD and the effects follow as they do in play. The rules' own functions for
+    /// these are private, so each case mirrors one of them and names it. Nothing here is used by normal play.
+    /// </summary>
+    public static class FightCheats
+    {
+        /// <summary>Every test button, in the order they are shown.</summary>
+        public static readonly FightCheat[] All = { FightCheat.FillCharge, FightCheat.HealTeam, FightCheat.BossOneHealth, FightCheat.DazeBoss, FightCheat.MegaNext, FightCheat.TimerToOne, FightCheat.Win, FightCheat.Lose };
+
+        /// <summary>The words on the button.</summary>
+        public static string Label(FightCheat c)
+        {
+            switch (c)
+            {
+                case FightCheat.FillCharge: return "Fill charge";
+                case FightCheat.HealTeam: return "Heal and revive";
+                case FightCheat.BossOneHealth: return "Boss to 1 health";
+                case FightCheat.DazeBoss: return "Daze boss";
+                case FightCheat.MegaNext: return "Mega next";
+                case FightCheat.TimerToOne: return "Boss timer to 1";
+                case FightCheat.Win: return "Win now";
+                default: return "Lose now";
+            }
+        }
+
+        static void Ev(Game g, string t, System.Action<GameEvent> fill = null) { var e = new GameEvent(t); fill?.Invoke(e); g.ev.Add(e); }
+
+        /// <summary>Does one test change. False when there is no fight or it is already over.</summary>
+        public static bool Apply(Game g, FightCheat what)
+        {
+            if (g == null || g.over || g.boss == null || g.team == null) return false;
+            var b = g.boss;
+            switch (what)
+            {
+                case FightCheat.FillCharge:
+                    // Rules.AddCharge with a full bar: held ready with Tap to fire, else queued to cast. A silenced hero is freed first.
+                    foreach (var h in g.team)
+                    {
+                        if (h.Bench || h.Hp <= 0 || h.Queued) continue;
+                        if (h.Hush > 0) { h.Hush = 0; Ev(g, "unhush", e => e.Add("c", h.C).Add("slot", h.Slot)); }
+                        if (g.lab.tapfire)
+                        {
+                            if (h.Charge >= h.Need) continue;
+                            h.Charge = h.Need; h.HeldAt = g.made; h.Trig = g.own[h.C];
+                        }
+                        else { h.Charge = 0; h.Queued = true; g.queue.Add(h.Slot); }
+                        Ev(g, "ready", e => e.Add("c", h.C).Add("slot", h.Slot));
+                    }
+                    return true;
+                case FightCheat.HealTeam:
+                    // Rules.Raise for the fallen, full health for the rest. A benched hero stays out.
+                    foreach (var h in g.team)
+                    {
+                        if (h.Bench) continue;
+                        bool down = h.Hp <= 0; h.Hp = h.Max;
+                        if (down) { h.Rev = 0; g.revives++; Ev(g, "revive", e => e.Add("c", h.C).Add("slot", h.Slot).Add("why", "test")); }
+                    }
+                    return true;
+                case FightCheat.BossOneHealth:
+                    b.Hp = System.Math.Min(b.Hp, 1);
+                    return true;
+                case FightCheat.DazeBoss:
+                    // Rules.AddBreak with a full meter, also when the daze meter switch is off.
+                    b.Brk = 0; g.vuln = Data.BrkMoves + 1; g.breaks++;
+                    if (b.Kind == "mega") b.Broken = true; else b.Timer += b.D.Turns;
+                    Ev(g, "break", e => e.Add("mega", b.Kind == "mega"));
+                    return true;
+                case FightCheat.MegaNext:
+                    // The mega branch of Rules.PlanAttack, without drawing from the fight's random numbers: an aimed mega takes the first living hero.
+                    b.Kind = "mega"; b.Alt = null; b.Frost = null; b.Mdmg = 0; b.Broken = false; g.spUsed = false;
+                    b.Timer = System.Math.Max(1, b.D.Mega.T - (g.con.Contains("sooner") ? 1 : 0));
+                    b.Target = -1;
+                    if (Rules.Aimed(b)) foreach (var h in g.team) if (h.Hp > 0) { b.Target = h.Slot; break; }
+                    return true;
+                case FightCheat.TimerToOne:
+                    b.Timer = 1;
+                    return true;
+                case FightCheat.Win:
+                    b.Hp = 0; g.killer = -1; End(g, true);
+                    return true;
+                default:
+                    // The team falls as in Rules.HurtHero, then the fight ends lost.
+                    foreach (var h in g.team)
+                    {
+                        if (h.Bench || h.Hp <= 0) continue;
+                        h.Hp = 0; h.Downs++; h.Rev = 0; h.Shield = 0; h.ShSrc = new System.Collections.Generic.List<ShieldSrc>(); h.Queued = false;
+                        Ev(g, "down", e => e.Add("c", h.C).Add("slot", h.Slot));
+                    }
+                    g.fell = true; g.ramps.Clear(); End(g, false);
+                    return true;
+            }
+        }
+
+        // Rules.EndFight: stars, score, the fight closed and the "over" event.
+        static void End(Game g, bool won)
+        {
+            g.stars = won ? 1 + (g.fell ? 0 : 1) + (g.made <= g.par ? 1 : 0) : 0;
+            g.score = won ? System.Math.Floor(Data.ScoreBase / System.Math.Max(1, g.made) * (1 + 0.25 * g.nCon)) : 0;
+            g.over = true; g.won = won; g.endT = g.t; g.res = null; g.queue.Clear(); g.offer = null; g.pendingOffers = 0;
+            Ev(g, "over", e => e.Add("won", won));
+        }
     }
 
     /// <summary>The parts of the fight screen a menu may point at.</summary>
