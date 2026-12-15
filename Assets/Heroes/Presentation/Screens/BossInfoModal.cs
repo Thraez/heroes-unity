@@ -13,7 +13,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class BossInfoModal : MenuScreen
     {
-        BossDef boss; Lab lab; ICollection<string> contracts; bool timed; int megaNeed, runAt;
+        BossDef boss; Lab lab; ICollection<string> contracts; bool timed; int megaNeed, runAt; List<string> team;
         RectTransform art, picture, pills, list; ScrollRect scroll; Image fade; TextMeshProUGUI title;
         public BossInfoModal(HeroesApp app) : base(app) { }
 
@@ -38,10 +38,17 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The boss of a running fight. Call before Show.</summary>
-        public void Present(Game g) { Set(g.boss.D, g.lab, g.con, g.mode == "timed", g.boss.MegaNeed, g.single ? 0 : g.stage + 1); }
+        public void Present(Game g) { team = g.lab.heropieces ? TeamOf(g) : null; Set(g.boss.D, g.lab, g.con, g.mode == "timed", g.boss.MegaNeed, g.single ? 0 : g.stage + 1); }
 
         /// <summary>A boss before the fight, with the switches and contracts the next fight would have. runAt: its place in the run of three, 0 for a single fight.</summary>
-        public void Present(BossDef d, GameOptions next, int runAt) { Set(d, next.Lab ?? new Lab(), next.Contracts ?? new string[0], next.Mode == "timed", 0, runAt); }
+        public void Present(BossDef d, GameOptions next, int runAt)
+        {
+            // the rules decide who is on the team (Free picks, missing picks), so ask them
+            team = next.Lab != null && next.Lab.heropieces ? TeamOf(Rules.NewGame(next)) : null;
+            Set(d, next.Lab ?? new Lab(), next.Contracts ?? new string[0], next.Mode == "timed", 0, runAt);
+        }
+
+        static List<string> TeamOf(Game g) { var l = new List<string>(); foreach (var h in g.team) l.Add(h.Name); return l; }
 
         void Set(BossDef d, Lab l, ICollection<string> con, bool t, int need, int at)
         {
@@ -80,6 +87,7 @@ namespace Heroes.Presentation
             if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements)); }
             var board = MenuText.BoardLines(d, lab.pieces);
             if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }
+            if (lab.heropieces && team != null) { UiParts.Section(list, "Hero pieces"); foreach (var s in MenuText.PieceLines(team)) Para(s); }
             MenuSheet.FitList(Card, scroll, fade, k.panelTallHeight - k.infoArtHeight - k.primaryHeight - k.panelGap - k.infoPad - 2 * k.panelArtRim);
             scroll.verticalNormalizedPosition = 1;
         }

@@ -210,6 +210,22 @@ namespace Heroes.Presentation
         public struct BoardLine { public string Icon, Name, Text; }
 
         /// <summary>
+        /// The hero pieces of a team, for the Hero pieces switch: how they work, then one line per hero with a piece power, as
+        /// "Vessa, Anvil: ...". Heroes without a power are left out; their piece is only a gem with a face.
+        /// </summary>
+        public static List<string> PieceLines(IEnumerable<string> heroes)
+        {
+            var l = new List<string> { "Each hero is also a gem on the board. Match it and it drops back in from the top. Pieces side by side team up when one is cleared." };
+            foreach (var name in heroes)
+            {
+                var p = Data.PiecePowerOf(name); if (p == null) continue;
+                int cut = name.IndexOf(' ');
+                l.Add((cut > 0 ? name.Substring(0, cut) : name) + ", " + p.Name + ": " + p.Text);
+            }
+            return l;
+        }
+
+        /// <summary>
         /// What the boss does to the board: its own board action first, then its pieces. pieces: boss board pieces are on.
         /// The chill and the veil happen either way; the roots and embers are pieces, so they need the switch.
         /// </summary>
