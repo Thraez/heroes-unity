@@ -74,7 +74,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the shield line sits above the damage line.")] public float heroShieldStep = 70;
         public Color shieldColour = new Color(0.65f, 0.85f, 1f);
         public float blockedSize = 40;
-        [Tooltip("Charge bar lost, shown as -0.4. Offset from the card centre: -145 is card bottom (play y 90) + 90, inside the card above the ability name.")] public PopLook barLost = new PopLook { offset = new Vector2(0, -60), size = 28, life = 0.9f, rise = 40, popFrom = 1.2f };
+        [Tooltip("Charge bar lost, shown as -0.4. Offset from the hero's chest (canvas 1562): -274 is the charge segment row (canvas 1288) it describes.")] public PopLook barLost = new PopLook { offset = new Vector2(0, -274), size = 36, life = 0.9f, rise = 40, popFrom = 1.2f };
         public Color barLostColour = new Color(1f, 0.62f, 0.3f);
         [Tooltip("Charge losses below this are not shown.")] public float barLostMin = 0.05f;
 
