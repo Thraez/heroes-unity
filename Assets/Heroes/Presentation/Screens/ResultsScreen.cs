@@ -72,18 +72,34 @@ namespace Heroes.Presentation
             return im;
         }
 
-        /// <summary>Fill the screen from a finished fight. Records the best and the feats once per fight.</summary>
-        public void Present(Game g, DayInfo daily)
+        /// <summary>
+        /// The bests and feats of a finished fight. With save on it records them like a real result. With save off (Fight Launcher
+        /// fights are tools, not play) it only reads: nothing is written, and nothing is called a new best or a new feat.
+        /// </summary>
+        public static BestUpdate Tally(SettingsStore store, Game g, bool save, out List<string> earned, out List<string> fresh)
+        {
+            string key = store.BestKeyFor(g);
+            earned = Rules.FeatsEarned(g);
+            if (save)
+            {
+                var u = store.RecordFight(key, g.won, g.score, g.stars, g.made, g.bestHit, g.maxChain);
+                fresh = store.AddFeats(earned);
+                return u;
+            }
+            fresh = new List<string>();
+            return new BestUpdate { Best = store.GetBest(key) ?? new BestRecord() };
+        }
+
+        /// <summary>Fill the screen from a finished fight. Records the best and the feats once per fight, unless save is off.</summary>
+        public void Present(Game g, DayInfo daily, bool save = true)
         {
             bool fresh = false;
             if (!ReferenceEquals(shown, g))
             {
                 shown = g; fresh = true;
-                string key = Store.BestKeyFor(g);
-                var u = Store.RecordFight(key, g.won, g.score, g.stars, g.made, g.bestHit, g.maxChain);
-                var fe = Rules.FeatsEarned(g);
-                var newFeats = Store.AddFeats(fe);
+                var u = Tally(Store, g, save, out var fe, out var newFeats);
                 statText = FightText.Stats(g, T, u, fe, newFeats, true);
+                if (!save) statText += "\n<size=80%>" + UiKit.Tint("Launcher fight: bests and feats are not saved", T.textMuted) + "</size>";
                 scoreTail = FightText.ContractNote(g) + (u.NewScore ? "  " + UiKit.Tint("new best", T.text) : "");
             }
             verdict.text = g.won ? UiKit.Tint("VICTORY", T.toggleOn) : UiKit.Tint("DEFEAT", T.danger);

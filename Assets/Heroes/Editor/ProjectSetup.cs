@@ -15,7 +15,7 @@ using Heroes.Presentation;
 namespace Heroes.Editor
 {
     /// <summary>
-    /// One-time project setup. Safe to rerun. Batchmode:
+    /// One-time project setup. Safe to rerun: it never overwrites an existing Main scene. Batchmode:
     /// -executeMethod Heroes.Editor.ProjectSetup.RunAll
     /// </summary>
     public static class ProjectSetup
@@ -29,7 +29,9 @@ namespace Heroes.Editor
             ImportTmpEssentials();
             SetupUrp();
             SetupPlayerSettings();
-            CreateMainScene();
+            // Main.unity holds the app's hand-placed objects. Rerunning must not rebuild it; the menu item Create Main Scene does that on purpose.
+            if (MainSceneExists()) Debug.Log("[HeroesSetup] " + ScenePath + " already exists, left as it is (Heroes, Setup, Create Main Scene rebuilds it)");
+            else CreateMainScene();
             AssetDatabase.SaveAssets();
             Debug.Log("[HeroesSetup] RunAll done");
         }
@@ -168,6 +170,9 @@ namespace Heroes.Editor
             AssetDatabase.SaveAssets();
             Debug.Log("[HeroesSetup] player settings set");
         }
+
+        /// <summary>True when the scene file is already on disk.</summary>
+        public static bool MainSceneExists() { return File.Exists(ScenePath); }
 
         [MenuItem("Heroes/Setup/Create Main Scene")]
         public static void CreateMainScene()

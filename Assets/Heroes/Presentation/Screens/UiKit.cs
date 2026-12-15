@@ -205,7 +205,9 @@ namespace Heroes.Presentation
     {
         public RectTransform rt; public TextMeshProUGUI label, help, value; public UiButton minus, plus;
         public string key; public int min, max;
-        public void Set(int v) { value.text = v.ToString(); minus.Interactable = v > min; plus.Interactable = v < max; }
+        /// <summary>The shown value. The buttons step from this, so a Set from outside (Reset to defaults) is never stepped from an old number.</summary>
+        public int Current { get; private set; }
+        public void Set(int v) { Current = v; value.text = v.ToString(); minus.Interactable = v > min; plus.Interactable = v < max; }
     }
 
     /// <summary>Row that cycles through named choices on a tap.</summary>
@@ -529,12 +531,11 @@ namespace Heroes.Presentation
         {
             var r = new UiStepperRow { key = key, min = min, max = max };
             r.rt = RowCard(parent, t, out r.label, out r.help, out _, labelText + "  (" + min + " to " + max + ")", helpText);
-            int cur = value;
             r.minus = Button(r.rt, "-", t, false, null, t.buttonHeight); var uk = Tuning<UiKitTuning>.I; Le(r.minus.rt.gameObject, minW: uk.stepButtonWidth, minH: t.buttonHeight, prefW: uk.stepButtonWidth, flexW: 0);
             r.value = Text(r.rt, value.ToString(), t.fontHeading, t.accent, TextAlignmentOptions.Center, FontStyles.Bold); Le(r.value.gameObject, minW: uk.stepValueWidth, prefW: uk.stepValueWidth, flexW: 0);
             r.plus = Button(r.rt, "+", t, false, null, t.buttonHeight); Le(r.plus.rt.gameObject, minW: uk.stepButtonWidth, minH: t.buttonHeight, prefW: uk.stepButtonWidth, flexW: 0);
-            r.minus.button.onClick.AddListener(() => { if (cur > min) { cur--; r.Set(cur); onChange?.Invoke(cur); } });
-            r.plus.button.onClick.AddListener(() => { if (cur < max) { cur++; r.Set(cur); onChange?.Invoke(cur); } });
+            r.minus.button.onClick.AddListener(() => { if (r.Current > min) { r.Set(r.Current - 1); onChange?.Invoke(r.Current); } });
+            r.plus.button.onClick.AddListener(() => { if (r.Current < max) { r.Set(r.Current + 1); onChange?.Invoke(r.Current); } });
             r.Set(value);
             return r;
         }

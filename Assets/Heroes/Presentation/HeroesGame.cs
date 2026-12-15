@@ -91,7 +91,9 @@ namespace Heroes.Presentation
             if (o.Seed == 0) o.Seed = Random.Range(1, int.MaxValue);
             g = Rules.NewGame(o);
             if (Fx != null) Fx.Clear();
-            selected = -1; bannerT = 0; bossLastHp = -1; bossHitAge = 99f; bossShakeAge = 99f;
+            selected = -1; bannerT = 0; bossLastHp = -1; bossHitAge = 99f; bossShakeAge = 99f; bossFlashA = 0;
+            // what a restart mid-attack would carry into the new fight: leftover step time, the boss-hit input gate and its held swap, queued messages
+            stepAcc = 0; gateUntil = 0; heldOn = false; hudSay = null; hudSayT = 0; hNoteT = 0;
             foreach (var hh in heroHud) if (hh != null) { hh.pulseAt = -1; hh.wasReady = false; hh.hitAge = 99f; }
             foreach (var f in floaters) Destroy(f.t.gameObject);
             floaters.Clear();

@@ -33,7 +33,7 @@ namespace Heroes.Presentation
         public int[][] FreeTeam = { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };
         public int FreeCur, FreePend = -1; public string FreeNote = "";
 
-        DayInfo daily; bool fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
+        DayInfo daily; bool saveResults = true, fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
         TutorialCoach coach;
         /// <summary>The first-fight tutorial and the hints (Screens/TutorialCoach.cs).</summary>
         public TutorialCoach Coach => coach;
@@ -75,7 +75,7 @@ namespace Heroes.Presentation
             Store.Changed += OnStoreChanged;
             Host.FightOver += OnFightOver;
             var pending = TakePending();
-            if (pending != null) { coach.QuietNextFight(); LaunchOptions(pending); }
+            if (pending != null) { coach.QuietNextFight(); LaunchOptions(pending, false); }   // a launcher fight is a tool: no saved bests or feats
             else if (TutorialGate.ShouldRunFirstTime) StartTutorial();   // first launch: the guided fight instead of boss select
             else OpenBossSelect();
         }
@@ -117,7 +117,7 @@ namespace Heroes.Presentation
             if (resultsPending && Time.unscaledTime >= resultsAt)
             {
                 resultsPending = false;
-                if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily); ShowOnly(results); }
+                if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily, saveResults); ShowOnly(results); }
             }
             bool live = MidFight && !AnyMenuOpen;
             // a Lab preview on the stand-in fight: the pause button gives the way back, and the Lab returns when the preview ends
@@ -227,12 +227,23 @@ namespace Heroes.Presentation
         public void OpenSettings() { settings.Show(); }
         public void CloseSettings() { settings.Hide(); }
         public void OpenLab() { labPanel.Show(); }
-        public void CloseLab() { labPanel.Hide(); if (Host != null) Host.EndStandIn(); }
+        public void CloseLab() { labPanel.Hide(); DropStandIn(); }
+
+        /// <summary>
+        /// Close the Lab's stand-in fight. Its game is still there afterwards (not over), so without this the app would take it
+        /// for a real fight: the pause button, Restart and Back to the fight would all appear for it.
+        /// </summary>
+        void DropStandIn() { if (Host != null && Host.StandIn) { Host.EndStandIn(); fightStarted = false; } }
         public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); }
 
         public void ChooseBoss(string value) { Store.SetString(HeroesSettings.Boss, value); OpenTeamPick(); }
 
-        public void Resume() { HideAll(); HoldFight(false); }
+        public void Resume()
+        {
+            HideAll(); HoldFight(false);
+            // Change team and boss select play the menu loop. Going back to a real fight puts the fight loop back (a stand-in keeps the menu loop)
+            if (MidFight) Heroes.Presentation.Audio.HeroesAudio.PlayMusic(Heroes.Presentation.Audio.MusicId.Fight);
+        }
         public void BackToFight() { Resume(); }
 
         public void OpenBossInfo()
@@ -291,9 +302,9 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Start a fight from ready-made options (the launcher). Settings, team and bests the player stored are left alone.</summary>
-        void LaunchOptions(GameOptions o)
+        void LaunchOptions(GameOptions o, bool save = true)
         {
-            daily = null; resultsPending = false;
+            daily = null; resultsPending = false; saveResults = save;
             HideAll();
             Host.EndStandIn();
             Host.StartFight(o);
@@ -303,7 +314,7 @@ namespace Heroes.Presentation
 
         void Launch(DayInfo day)
         {
-            daily = day; resultsPending = false;
+            daily = day; resultsPending = false; saveResults = true;
             var o = BuildOptions(day);
             if (day != null) PickTeam = (int[])day.Team.Clone();
             SaveTeam();
