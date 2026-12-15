@@ -88,15 +88,26 @@ namespace Heroes.Logic
             b.Timer = Math.Max(1, (mega ? D.Mega.T : D.Turns) - (g.con.Contains("sooner") ? 1 : 0)); b.Mdmg = 0; g.spUsed = false; b.Broken = false;
             b.Target = Aimed(b) && L.Count > 0 ? L[Pick(g, L.Count)].Slot : -1;
         }
-        public static int TopDealer(Game g)
+        // Moves of damage the Colossus remembers (g.hist), not counting the move in play (g.mv).
+        public const int HistLen = 5;
+        // The living hero who dealt the most over the window, or -1. At the hit (atHit) the window is g.hist as Tick left it:
+        // the move that just ended went in and the oldest dropped out. Before that (the telegraph, the bots) the window is
+        // read as it will be at the hit: the move in play counts and the oldest move, which that shift drops, does not.
+        // Reading all of g.hist there could mark one hero while the hit landed on another. Damage dealt later in the move,
+        // and burn ticks in Tick itself, can still move the target; the view follows it and shows the jump.
+        public static int TopDealer(Game g, bool atHit = false)
         {
-            var sum = new double[5]; foreach (var m in g.hist) for (int i = 0; i < 5; i++) sum[i] += m[i]; for (int i = 0; i < 5; i++) sum[i] += g.mv[i];
+            var sum = new double[5]; int skip = !atHit && g.hist.Count >= HistLen ? g.hist.Count - HistLen + 1 : 0;
+            for (int m = skip; m < g.hist.Count; m++) for (int i = 0; i < 5; i++) sum[i] += g.hist[m][i];
+            for (int i = 0; i < 5; i++) sum[i] += g.mv[i];
             int best = -1; foreach (var h in Living(g)) if (sum[h.Slot] > 0 && (best < 0 || sum[h.Slot] > sum[best])) best = h.Slot;
             return best;
         }
         // The living hero with the fullest bar (share of its need; ties: the lower slot), or -1. The veil aims at it.
         public static int FullestBar(Game g) { Hero best = null; foreach (var x in Living(g)) if (best == null || x.Charge / x.Need > best.Charge / best.Need) best = x; return best != null ? best.Slot : -1; }
-        public static int BossTarget(Game g) { var b = g.boss; if (b.Kind == "veil") return FullestBar(g); if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g); if (t >= 0) return t; } return b.Target; }
+        // Who the planned attack hits. The view, the HUD and the bots call it with atHit false and get the hero the hit will
+        // pick if nothing else changes; BossAttack calls it with atHit true.
+        public static int BossTarget(Game g, bool atHit = false) { var b = g.boss; if (b.Kind == "veil") return FullestBar(g); if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g, atHit); if (t >= 0) return t; } return b.Target; }
         static List<int> IceCells(Game g, List<int> cells, int thaw)
         {
             var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0) { g.ice[j] = thaw; set.Add(j); }
@@ -189,7 +200,7 @@ namespace Heroes.Logic
                 k = b.Kind = b.Alt; b.Pn++; var L0 = Living(g); b.Target = Aimed(b) && L0.Count > 0 ? L0[Pick(g, L0.Count)].Slot : -1;
             }
             if (k == "mega" && b.Broken) { g.megaFizz++; Ev(g, E("megafizz")); b.N++; PlanAttack(g); return; }
-            int tg = BossTarget(g);
+            int tg = BossTarget(g, true);
             Hero h = tg >= 0 ? g.team[tg] : null; if (tg >= 0 && h.Hp <= 0) { var L = Living(g); h = L[Pick(g, L.Count)]; }
             bool sweepy = k == "sweep" || k == "frost" || k == "drain" || (k == "mega" && M.Kind == "sweep");
             Ev(g, E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1));
@@ -528,7 +539,7 @@ namespace Heroes.Logic
         static void Tick(Game g)
         {
             g.ticks++;
-            g.hist.Add(g.mv); if (g.hist.Count > 5) g.hist.RemoveAt(0); g.mv = new double[5];
+            g.hist.Add(g.mv); if (g.hist.Count > HistLen) g.hist.RemoveAt(0); g.mv = new double[5];
             if (g.hex > 0) g.hex--;
             if (g.vuln > 0) g.vuln--;
             foreach (var h in g.team) if (h.Hush > 0 && --h.Hush == 0) Ev(g, E("unhush").Add("c", h.C).Add("slot", h.Slot));

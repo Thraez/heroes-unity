@@ -19,8 +19,9 @@ namespace Heroes.Tests.PlayMode
     ///                  12 and 4 moths are in the air; frame 14 would be fuller but sits 0.4 frames before first contact
     ///   strike_impact  frame 22: the flare on the card's top third, star, shards and moth bits, burn glow and cinders
     ///   sweep_band     frame 28: the band of moths with its ember glow halfway across the row, swept cards smouldering
-    ///   wild_vortex    frame 14: the -fx plate turning about the white-hot sun on the boss, the screen dimmed
-    ///   wild_wall      frame 38: the -fx wall of moths over cards 2 and 3, cards 0 to 2 burning behind it. The hit front
+    ///   wild_vortex    frame 14: first wind-up beat, the -fx plate gathering, an ember rim on every hero it will hit
+    ///   wild_sun       frame 30: second beat, the plate crushed toward the sun, the rims at full
+    ///   wild_wall      frame 53: the painted ember-wall risen from the ledge over heroes 0 to 2, rising on 3. The hit front
     ///                  reaches a new card every 2.7 frames and HeroesFx flashes each hit card white for 2 frames, so some
     ///                  card is always mid flash while the wall crosses the row; that flash is shared, not this view's.
     /// </summary>
@@ -118,7 +119,7 @@ namespace Heroes.Tests.PlayMode
             b.MegaNeed = 100000; b.Mdmg = 0;
             yield return FxCapture.Frames(20);
             yield return Fire();
-            yield return ShotsAt(new[] { 14, 38 }, new[] { "wild_vortex", "wild_wall" });
+            yield return ShotsAt(new[] { 14, 30, 53 }, new[] { "wild_vortex", "wild_sun", "wild_wall" });
             Assert.Pass();
         }
     }

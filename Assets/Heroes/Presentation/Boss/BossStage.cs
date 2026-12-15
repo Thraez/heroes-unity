@@ -545,8 +545,9 @@ namespace Heroes.Presentation
             lastTimer = b.Timer;
             marker.gameObject.SetActive(on && (pieceTurn || row || (target >= 0 && target < 5)));
             // a locked single target gets a red pulsing rim on its figure and a red glow under its strip
-            // a locked sweep (or row mega) rims every live hero, dimmer, since all of them take it
-            bool rowHit = b.Kind == "sweep" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");
+            // a locked sweep (or row mega) rims every live hero, dimmer, since all of them take it; so does the Rime frost,
+            // which hurts every live hero as it falls (Rules.BossAttack "frost"), so it no longer warns by text only
+            bool rowHit = b.Kind == "sweep" || b.Kind == "frost" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");
             bool lockShow = !fire && planOn && locked && !pieceTurn && (fx.Cine == null || !fx.Cine.Active);
             LockRim(lockShow && !row && target >= 0 && target < 5 ? target : -1, lockShow && row && rowHit ? LiveMask() : 0);
             if (!marker.gameObject.activeSelf) return;
@@ -675,6 +676,8 @@ namespace Heroes.Presentation
 
         readonly FxItem[] lockRims = new FxItem[5], lockGlows = new FxItem[5];
         int lockRimSlot = -1, lockRowMask;
+        // the last hero a single-target lock was on, and the plan it was for (boss N and kind), for the jump line
+        int jumpSlot = -1, jumpPlanN = -1; string jumpPlanKind; BossState jumpBoss;
 
         /// <summary>Bit per hero still standing (bit s set when team[s] has hp).</summary>
         int LiveMask()
@@ -699,6 +702,16 @@ namespace Heroes.Presentation
             for (int s = 0; s < 5; s++) { End(lockRims[s]); End(lockGlows[s]); lockRims[s] = lockGlows[s] = null; }
             lockRimSlot = slot; lockRowMask = rowMask;
             if (S == null) return;
+            // the aim moved for the same planned attack (this move's damage changed who hurt the Colossus most): show the
+            // jump. The last locked hero is kept while the lock hides (a hero's cutscene), so a target that moves during
+            // the cutscene still jumps when the lock comes back.
+            if (slot >= 0)
+            {
+                var b = G != null ? G.boss : null;
+                int planN = b != null ? b.N : -1; string planKind = b != null ? b.Kind : null;
+                if (jumpSlot >= 0 && jumpSlot < 5 && jumpSlot != slot && planN == jumpPlanN && planKind == jumpPlanKind && b == jumpBoss) TargetJump(jumpSlot, slot);
+                jumpSlot = slot; jumpPlanN = planN; jumpPlanKind = planKind; jumpBoss = b;
+            }
             if (slot >= 0) StartLockRim(slot, 1f);
             else for (int s = 0; s < 5; s++) if ((rowMask & (1 << s)) != 0) StartLockRim(s, 0.7f);
         }
@@ -715,6 +728,36 @@ namespace Heroes.Presentation
             var at = new Vector2(FightLayout.Col(slot), (hs.ledgeY.x + hs.ledgeY.y) * 0.5f);
             lockGlows[slot] = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, tk.lockStripGlow, Fx.Hdr(rc, 0), FxMat.Add(1.2f), 600f,
                 (it, p) => it.img.color = Fx.Hdr(rc, share * tk.lockStripAlpha * In() * Mathf.Lerp(0.6f, 1f, Pulse())), 0, true);
+        }
+
+        /// <summary>
+        /// The locked target moved from hero <paramref name="from"/> to <paramref name="to"/>: a red line runs from the old
+        /// head to the new one over jumpDraw, a glow pops on the new hero as it arrives, and the line fades by jumpLife.
+        /// The rim, bubble and aim line already follow Rules.BossTarget on the same frame; this makes the move visible.
+        /// </summary>
+        void TargetJump(int from, int to)
+        {
+            var tk = Tuning<BossStageTuning>.I;
+            var a = HeroesFx.CardHead(from); var b = HeroesFx.CardHead(to);
+            var d = b - a; float len = d.magnitude; if (len < 1) return;
+            var col = tk.lockRimColour; col.a = 1;
+            float draw = Mathf.Max(0.01f, tk.jumpDraw), life = Mathf.Max(draw + 0.05f, tk.jumpLife);
+            var rot = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            FxItem Line(Sprite sp, float thick, float alpha, float bright) => S.Sprite(FxLayer.BoardFx, sp, a, Vector2.zero, Fx.Hdr(col, 0), FxMat.Add(bright), life, (it, p) =>
+            {
+                float t = it.age, grow = Ease.OutCubic(Mathf.Clamp01(t / draw)), fade = 1 - Mathf.Clamp01((t - draw) / (life - draw));
+                // the line grows from the old head and its tail follows once it has arrived, so it reads as a move, not a link
+                float tail = Mathf.Clamp01((t - draw) / (life - draw)) * 0.85f;
+                float l = len * (grow - tail);
+                it.rt.pivot = new Vector2(0.5f, 0.5f);
+                it.rt.anchoredPosition = a + d * ((grow + tail) * 0.5f);
+                it.rt.localRotation = rot;
+                it.rt.sizeDelta = new Vector2(Mathf.Max(0, l), thick);
+                it.img.color = Fx.Hdr(col, alpha * fade);
+            }, 0, true);
+            Line(FxTex.Get(FxShape.Glow), tk.jumpThick * 4f, 0.5f, 1.2f);
+            Line(FxTex.Get(FxShape.Square), tk.jumpThick, 0.95f, 1.4f);
+            Fx.Glow(FxLayer.BoardFx, b, col, tk.jumpPop, life - draw, 1.4f, draw);
         }
 
         static string PieceName(string pk)

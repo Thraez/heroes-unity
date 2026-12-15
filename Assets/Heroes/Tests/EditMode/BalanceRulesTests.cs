@@ -441,5 +441,29 @@ namespace Heroes.Tests.EditMode
             Assert.Greater(all.Count, 100);
             foreach (var t in all) Assert.LessOrEqual(Data.TeamCost(t), Data.Budget);
         }
+
+        // The Colossus (topdmg) hits whoever dealt the most over the last moves. The telegraph read during the last move
+        // must name the hero the hit then picks: Tick drops the oldest move before the attack, so a read that still
+        // counted it could mark one hero while the hit landed on another.
+        [Test]
+        public void ColossusTelegraphNamesTheHeroItHits()
+        {
+            foreach (var kind in new[] { "strike", "mega" })
+            {
+                var g = New(0);
+                Assert.AreEqual("topdmg", Data.Bosses[0].Rule);
+                g.hist.Clear();
+                g.hist.Add(new double[] { 1000, 0, 0, 0, 0 });   // the oldest move: Vessa's big hit, about to drop out
+                for (int m = 0; m < Rules.HistLen - 1; m++) g.hist.Add(new double[] { 0, 100, 0, 0, 0 });
+                g.mv = new double[] { 0, 50, 0, 0, 0 };          // the move in play
+                g.boss.Kind = kind; g.boss.Broken = false; g.boss.Target = 4;
+                int told = Rules.BossTarget(g);
+                Assert.AreEqual(1, told, kind + ": the oldest move leaves the window before the hit, so the mark is on slot 1");
+                AttackNow(g, kind, 4);
+                var atk = g.ev.FirstOrDefault(e => e.T == "bossatk");
+                Assert.IsNotNull(atk, kind);
+                Assert.AreEqual(told, atk.Int("target"), kind + ": the hit lands where the telegraph pointed");
+            }
+        }
     }
 }
