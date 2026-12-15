@@ -511,6 +511,22 @@ namespace Heroes.Tests.EditMode
             var x = New(); Set(x, Still, (3, 6)); CollectionAssert.AreEquivalent(new[] { 5, 7, 8, 9, 1, 11, 16, 21 }, Rules.PieceAuraCells(x, 3));
         }
 
+        [Test]
+        public void StonefallHitsForEveryRowHeFalls()
+        {
+            Give("Orrin Stonevow"); var picks = new[] { 2, 2, 2, 3, 2 };
+            // Orrin on top of column 1; the Tide line in 6, 11, 16 is cleared under him.
+            Game G() { var x = New(picks: picks); Set(x, new[] { "03241", "41203", "31420", "20134", "12301" }, (3, 1)); return x; }
+            var g = G(); Rules.SwapGems(g, 16, 17); var ev = Step1(g); var p = Ops(ev, "power").Single();
+            Assert.AreEqual("stonefall", p.Str("key")); Assert.AreEqual(3, p.Int("rows")); Assert.AreEqual(16, p.Int("j"), "where he landed"); Assert.AreEqual(16, Rules.HeroCell(g, 3));
+            int at = ev.IndexOf(p); Assert.Greater(at, ev.FindIndex(e => e.T == "fall")); Assert.AreEqual("bosshit", ev[at + 1].T); Assert.AreEqual(3, ev[at + 1].Int("slot"));
+            Assert.AreEqual(JsMath.Round(3 * Data.StoneHit * g.team[3].Atk), ev[at + 1].Num("d"), 1e-9);
+            g = G(); g.ice[1] = 3; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "ice turns it off, he falls all the same"); Assert.AreEqual(16, Rules.HeroCell(g, 3));
+            g = G(); g.boss.Hp = 100; Rules.SwapGems(g, 16, 17); Step1(g); Assert.IsTrue(g.over && g.won, "it may land the last hit");
+            // Cleared himself, he does not count as falling.
+            g = New(picks: picks); Set(g, ColumnOf(3), (3, 11)); Rules.SwapGems(g, 16, 17); ev = Step1(g); Assert.AreEqual(1, Ops(ev, "clear").Count); Assert.AreEqual(0, Ops(ev, "power").Count);
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.

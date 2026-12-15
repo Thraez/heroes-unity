@@ -291,6 +291,21 @@ namespace Heroes.Logic
             return d;
         }
 
+        // ---- falling ----
+
+        // Stonefall: where each working piece with the power stands before the gems fall (-1: no such piece).
+        static int[] Stones(Game g) { var o = new int[g.team.Length]; for (int s = 0; s < o.Length; s++) o[s] = PowerCell(g, s, "stonefall"); return o; }
+        // After the fall: one hit for every row the piece dropped. A piece drops at most four rows before it has to be cleared
+        // and come back to the top, or be swapped up again, so one stay on the board pays a limited sum.
+        static void Stonefall(Game g, int[] was)
+        {
+            for (int s = 0; s < was.Length && !g.over; s++)
+            {
+                int j = was[s] >= 0 ? HeroCell(g, s) : -1, rows = j >= 0 ? j / Gemc - was[s] / Gemc : 0; if (rows <= 0) continue;
+                Ev(g, PowerEvent(g, j, s, "stonefall").Add("rows", rows)); HitBoss(g, g.team[s].Atk * g.atkMul * StoneHit * rows, g.team[s].C, false, s);
+            }
+        }
+
         // ---- the end of a move ----
 
         // Hearth: no ice lands beside the piece.
