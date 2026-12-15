@@ -25,6 +25,8 @@ namespace Heroes.Presentation
             [Tooltip("Size of the figure; 1 is the charSize of CutsceneTuning.")] public float scale = 0.85f;
             [Tooltip("Middle of the face: it never sways.")] public Vector2 face = new Vector2(0.5f, 0.2f);
             [Tooltip("The points the hero's effects start from. The first one is where the attack starts. They never sway.")] public Prop[] props = { new Prop() };
+            [Tooltip("The prop the wind-up trail comes off; empty: the first one.")] public string trailProp = "";
+            [Tooltip("Where the attack starts when there is no break-out (Fast effects, Reduced motion), for a hero whose first prop is below the band; empty: the first one.")] public string launchInBand = "";
             [Tooltip("Most the cloak and hair at the edges sway, picture pixels.")] public float sway = 14;
             [Tooltip("Speed of the sway, radians a second.")] public float swaySpeed = 3.2f;
             [Tooltip("Degrees the figure leans back while the power builds.")] public float leanBack = 4;
@@ -64,11 +66,11 @@ namespace Heroes.Presentation
         {
             // the five with their own band art (points read off the char picture)
             With(L("vessa-coalheart", 120, -190, 0.8f, 0.53f, 0.18f, P("tongs", 0.53f, 0.965f), P("kiln", 0.25f, 0.235f), P("hands", 0.56f, 0.55f)),
-                l => { l.leanForward = 7; l.lunge = new Vector2(0, 120); l.fxAlpha = 0.35f; l.fxBehind = true; }),
+                l => { l.leanForward = 7; l.lunge = new Vector2(0, 120); l.fxAlpha = 0.35f; l.fxBehind = true; l.trailProp = "kiln"; l.launchInBand = "hands"; }),
             With(L("mirel-tidecall", 90, -240, 0.95f, 0.38f, 0.17f, P("conch", 0.7f, 0.17f), P("lips", 0.465f, 0.2f)),
                 l => { l.sway = 18; l.swaySpeed = 2.4f; l.leanForward = 5; l.crouch = -20; }),
-            With(L("thorne-mossback", 80, -140, 0.8f, 0.58f, 0.26f, P("fist-left", 0.22f, 0.73f), P("fist-right", 0.84f, 0.73f), P("acorn", 0.577f, 0.443f), P("rune-left", 0.215f, 0.405f), P("rune-right", 0.912f, 0.4f)),
-                l => { l.sway = 3; l.leanBack = 1.5f; l.leanForward = 2; l.crouch = 30; l.lunge = new Vector2(0, -60); }),
+            With(L("thorne-mossback", 80, -105, 0.8f, 0.58f, 0.26f, P("fist-left", 0.22f, 0.73f), P("fist-right", 0.84f, 0.73f), P("acorn", 0.577f, 0.443f), P("rune-left", 0.215f, 0.405f), P("rune-right", 0.912f, 0.4f)),
+                l => { l.sway = 3; l.leanBack = 1.5f; l.leanForward = 2; l.crouch = 30; l.lunge = new Vector2(0, -60); l.trailProp = "acorn"; }),
             With(L("sola-brightstep", -60, -220, 0.85f, 0.55f, 0.17f, P("wrist-right", 0.885f, 0.17f), P("wrist-left", 0.315f, 0.34f), P("bells-raised", 0.21f, 0.615f), P("bells", 0.505f, 0.855f)),
                 l => { l.sway = 18; l.swaySpeed = 5; l.leanBack = 6; l.leanForward = 8; l.lunge = new Vector2(0, 90); }),
             With(L("wren-gloamweaver", -60, -260, 0.9f, 0.56f, 0.17f, P("shuttle", 0.86f, 0.125f), P("hand", 0.145f, 0.255f)),

@@ -62,11 +62,11 @@ namespace Heroes.Presentation
             s.Drift(Recipe(HeroBandTuning.Of(k.drift, s.c)), k.driftEnd);
         }
 
-        /// <summary>A thin trail that comes off the first prop while the power builds.</summary>
+        /// <summary>A thin trail that comes off the hero's prop (trailProp, else the first) while the power builds.</summary>
         public virtual void PropTrail(CineShot s)
         {
             var k = Tuning<HeroBandTuning>.I;
-            s.Trail(FxLayer.CineMid, () => s.Prop(), Recipe(HeroBandTuning.Of(k.trail, s.c)), k.trailTimes.y);
+            s.Trail(FxLayer.CineMid, () => s.Prop(s.look != null ? s.look.trailProp : null), Recipe(HeroBandTuning.Of(k.trail, s.c)), k.trailTimes.y);
         }
 
         /// <summary>The power leaves the prop and lands on the hero in the row, where the older storyboards start their attack.
@@ -74,7 +74,7 @@ namespace Heroes.Presentation
         public virtual void HandOff(CineShot s)
         {
             var k = Tuning<HeroBandTuning>.I;
-            Vector2 from = s.Prop(), to = s.Card;
+            Vector2 from = s.Prop(s.LaunchProp), to = s.Card;
             if (s.Calm)
             {
                 // Reduced motion: the path shows as a line that brightens, nothing flies

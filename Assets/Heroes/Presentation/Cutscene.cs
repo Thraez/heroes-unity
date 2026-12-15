@@ -114,7 +114,7 @@ namespace Heroes.Presentation
             if (charImg == null) return HeroesFx.CardHead(slot);
             if (figure == null || look == null || look.props.Length == 0) return ToPlay(charImg, Vector2.zero);
             var p = look.props[0];
-            if (name != null)
+            if (!string.IsNullOrEmpty(name))
             {
                 bool found = false;
                 foreach (var x in look.props) if (x.name == name) { p = x; found = true; break; }
@@ -127,8 +127,10 @@ namespace Heroes.Presentation
         public static Vector2 OnPicture(Vector2 share) { var size = Tuning<CutsceneTuning>.I.charSize; return new Vector2((share.x - 0.5f) * size.x, (0.5f - share.y) * size.y); }
 
         Vector2? launch;
-        /// <summary>The first prop where it was the first time this was asked: start the attack here, so every part of it keeps one start point.</summary>
-        public Vector2 Launch { get { if (launch == null) launch = Prop(); return launch.Value; } }
+        /// <summary>The prop the attack starts at: the first one, or the hero's launchInBand when there is no break-out to show it.</summary>
+        public string LaunchProp => look != null && (Fast || Calm) ? look.launchInBand : null;
+        /// <summary>That prop, where it was the first time this was asked (ask at the release, 0.58 or later): start the attack here, so every part of it keeps one start point.</summary>
+        public Vector2 Launch { get { if (launch == null) launch = Prop(LaunchProp); return launch.Value; } }
 
         /// <summary>A copy of the recipe with the settings applied: fewer particles with Fast effects or Reduced motion, and at half speed and with no streaks under Reduced motion.</summary>
         public FxBurst Ruled(FxBurst b)
@@ -890,7 +892,7 @@ namespace Heroes.Presentation
             // results that land on the cards keep the camera on the card row (HTML focus), 15% toward the boss
             if (LandsOnCards(s.kind)) after = Vector2.Lerp(new Vector2(540, HeroesFx.Card(s.slot).y), fx.BossCentre, k.cardsFocusBoss);
             var wind = Vector2.Lerp(S.size / 2, BandCentre, k.focusBand);
-            if (t < 0.62f && s.figure != null) wind = Vector2.Lerp(wind, s.Prop(), k.focusProp * s.Win(0.5f, 0.6f));   // the eye goes to where the attack starts
+            if (t < 0.62f && s.figure != null) wind = Vector2.Lerp(wind, s.Prop(s.LaunchProp), k.focusProp * s.Win(0.5f, 0.6f));   // the eye goes to where the attack starts
             S.holdFocus = t < 0.62f ? wind : after;
             S.vignetteHold = S.feel.cineVignette * Ease.Win(t, 0, 0.3f) * (1 - Ease.Win(t, 1.05f, 1.2f));
             if (t < 0.62f) S.vignetteColor = Color.Lerp(Color.black, s.shadow, k.vignetteTint); else S.vignetteColor = Color.black;
