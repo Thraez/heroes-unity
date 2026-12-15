@@ -136,13 +136,13 @@ MonoBehaviour:
   ribbonSag: 24
   lineHeight: 4
   lineLift: 11
-  gemOffset: {x: 0, y: -6}
-  gemGlowSize: 220
+  gemOffset: {x: 0, y: -20}
+  gemGlowSize: 130
   gemGlowAlpha: 0.8
-  gemSize: 110
+  gemSize: 64
   gemDim: 0.35
-  strikeLength: 170
-  strikeHeight: 12
+  strikeLength: 100
+  strikeHeight: 8
   strikeAngle: -40
   glintCount: 5
   heldFade: {x: 1.26, y: 1.34}

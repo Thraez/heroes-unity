@@ -104,7 +104,7 @@ MonoBehaviour:
   frostFlakeSize: {x: 30, y: 46}
   frostFrontStreaks: 0
   frostBurst: 420
-  frostCardSpikes: 3
+  frostCardSpikes: 2
   frostSpikeLen: {x: 60, y: 100}
   rimeBand: {x: 1040, y: 140}
   rimeLife: 0.8
@@ -130,7 +130,7 @@ MonoBehaviour:
   sleetStreaks: 24
   sleetNeedles: 8
   sleetNeedle: {x: 26, y: 120}
-  sleetCardSpikes: 3
+  sleetCardSpikes: 2
   sleetBand: {x: 140, y: 260}
   sleetBandY: 1560
   sleetBandLead: 60

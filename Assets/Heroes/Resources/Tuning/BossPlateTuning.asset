@@ -63,8 +63,8 @@ MonoBehaviour:
   sun: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
   dazeStripeSpeed: 40
   statusPos: {x: 36, y: 2140}
-  statusSize: {x: 1008, y: 32}
-  statusFont: 24
+  statusSize: {x: 1008, y: 40}
+  statusFont: 30
   traitPos: {x: 36, y: 1994}
   boxSize: {x: 340, y: 170}
   intentPos: {x: 704, y: 1994}

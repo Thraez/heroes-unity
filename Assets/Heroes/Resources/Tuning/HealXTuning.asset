@@ -47,7 +47,7 @@ MonoBehaviour:
   slashSize: {x: 940, y: 250}
   slashLife: 0.45
   bossDrops: 26
-  crescentBodyAlpha: 0.95
+  crescentBodyAlpha: 0.35
   crescentFoamBright: 1
   crescentFoamAlpha: 0.8
   bossFlash: {r: 0.498, g: 0.831, b: 1, a: 0.6}

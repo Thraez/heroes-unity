@@ -102,7 +102,7 @@ MonoBehaviour:
   burstSize: 380
   burstAlpha: 0.8
   burstLife: 0.3
-  figureScorchAlpha: 0.45
+  figureScorchAlpha: 0.2
   figureScorchLife: 0.6
   pourStream:
     leadSize: 88

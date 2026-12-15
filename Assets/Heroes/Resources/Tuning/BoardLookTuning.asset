@@ -83,14 +83,16 @@ MonoBehaviour:
   fiveFlareLife: 0.3
   fiveFlareBright: 3.5
   fiveRingFrom: 80
-  fiveRingTo: 430
+  fiveRingTo: 260
   fiveRingLife: 0.4
   fiveRingBright: 3
   fiveRing2From: 40
-  fiveRing2To: 340
+  fiveRing2To: 200
   fiveRing2Life: 0.28
   fiveRing2Bright: 3.5
   fiveSparks: 40
+  fiveSizeMin: 18
+  fiveSizeMax: 30
   fiveRadius: 90
   fiveSpeedMin: 700
   fiveSpeedMax: 1600
@@ -378,6 +380,7 @@ MonoBehaviour:
   fiveHold: 0.08
   tagTopY: 1170
   outlineAt: 5
+  outlineBigAlpha: 0.5
   outlineChainAt: 4
   outlineWidth: 10
   outlineGlowWidth: 38

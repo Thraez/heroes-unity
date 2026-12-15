@@ -134,7 +134,7 @@ MonoBehaviour:
   fireBodySize: 380
   fireBodyLife: 0.42
   fireBodyIntensity: 1.2
-  tongueCount: 10
+  tongueCount: 7
   tongueCone: 6
   tongueConeSpread: 55
   tongueLenMin: 380

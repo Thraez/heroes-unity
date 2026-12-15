@@ -46,7 +46,7 @@ MonoBehaviour:
   boardLineSize: 46
   boardLineLife: 1.4
   hitMarkBox: 0
-  hitTintColour: {r: 1, g: 0.353, b: 0.29, a: 0.5}
+  hitTintColour: {r: 1, g: 0.353, b: 0.29, a: 0.8}
   hitMarkLife: 0.12
   hitMarkHold: 0.6
   hitFlashColour: {r: 1, g: 1, b: 1, a: 0.3}
@@ -99,7 +99,7 @@ MonoBehaviour:
   readyRowGlow: {x: 260, y: 0.26, z: 1.6}
   readySparks: 12
   readySparkSpeed: {x: 160, y: 420}
-  readyFigureFlash: {x: 0.22, y: 0.45}
+  readyFigureFlash: {x: 0.22, y: 0.22}
   figurePulse: {x: 0.28, y: 0.4}
   figurePulseLook: {x: 0.24, y: 0.35, z: 1.1}
   chainShake: {x: 1, y: 2}

@@ -86,6 +86,8 @@ MonoBehaviour:
   wardTurn: 90
   wardTopY: 1760
   wardFeather: 120
+  wardBottomY: 1402
+  wardBottomFeather: 24
   wardIn: 0.78
   wardFrom: 1.5
   wardGhost: 0.55
