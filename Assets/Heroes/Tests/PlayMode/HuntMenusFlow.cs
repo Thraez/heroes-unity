@@ -64,10 +64,10 @@ namespace Heroes.Tests.PlayMode
             while (!Rules.CanSwap(g)) yield return null;
             var h = g.team[0]; h.Charge = h.Need;
             yield return FxCapture.Frames(3);
-            Assert.IsTrue(hg.HeroRect(0).Find("TapRing").gameObject.activeSelf, "setup: a ready hero with tap to fire shows the ring");
+            Assert.IsTrue(hg.HeroFront(0).Find("TapRing").gameObject.activeSelf, "setup: a ready hero with tap to fire shows the ring");
             h.Hush = 2; yield return FxCapture.Frames(3);
-            Assert.IsFalse(hg.HeroRect(0).Find("TapRing").gameObject.activeSelf);
-            Assert.IsFalse(hg.HeroRect(0).Find("Tap").gameObject.activeSelf);
+            Assert.IsFalse(hg.HeroFront(0).Find("TapRing").gameObject.activeSelf);
+            Assert.IsFalse(hg.HeroFront(0).Find("Tap").gameObject.activeSelf);
         }
 
         // A restart in the middle of a boss attack must not hold the first move of the new fight behind the old attack's input gate.

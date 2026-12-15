@@ -1,0 +1,138 @@
+using System;
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// Look numbers of the fight screen layout B, "heroes on stage" (HeroStage.cs): the board position, the stone ledge,
+    /// the hero upper bodies standing behind it, the strip under each hero, the Rush bar and the ability bar. Positions
+    /// are canvas pixels of the 1080 x 2400 design, from the bottom left. Every other system finds a hero through
+    /// FightLayout, which reads these numbers.
+    /// </summary>
+    public sealed class HeroStageTuning : TuningAsset
+    {
+        static Color H(int rgb, float a = 1f) { var c = (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255); c.a = a; return c; }
+
+        [Header("Screen layout (canvas y from the bottom)")]
+        [Tooltip("Top edge of the 5 x 5 board. The board is 1000 tall, so it runs from boardTop - 1000 up to here.")] public float boardTop = 1222;
+        [Tooltip("Ledge bottom and top. The ledge runs along the top edge of the board and hides the cut at the heroes' hips.")] public Vector2 ledgeY = new Vector2(1238, 1402);
+        [Tooltip("Canvas y of the hip line: the bottom of each hero's visible box. A little under the ledge top, so the cut stays hidden.")] public float hipLine = 1372;
+        [Tooltip("Canvas y where every hero's head starts, so the heads line up.")] public float headLine = 1744;
+        [Tooltip("Width of the box each figure is laid out in (no clipping: arms and robes may overlap the neighbours a little).")] public float clipWidth = 380;
+        [Tooltip("Room above the head line inside the figure box, for hair, hats and the lean.")] public float clipAbove = 140;
+        [Tooltip("The body rect every effect aims at: width, and how far its top sits under the head line.")] public Vector2 bodySize = new Vector2(192, 330);
+        [Tooltip("Canvas pixels the head point sits under the head line.")] public float headDrop = 48;
+        [Tooltip("The boss scene runs from this canvas y to the top of the screen. The ledge top, by default.")] public float sceneBottom = 1402;
+
+        [Header("Hero art")]
+        [Tooltip("Height of a bust from Portraits, canvas px (square art). Its top is on the head line, less bustDrop.")] public float bustSize = 380;
+        [Tooltip("Canvas px a bust sits under the head line, so the torn bottom edge of the art stays behind the ledge even while the hero leans.")] public float bustDrop = 12;
+        [Tooltip("Share of a figure image shown from its top when the hero has no entry in the crop table: 1 = the whole image (new hips-up art).")] [Range(0.2f, 1f)] public float figureCropDefault = 1f;
+        [Tooltip("Per-hero crop of the figure image: the share from the top that is shown. The six older full-body figures are cut at the hips.")]
+        public CropRow[] figureCrop =
+        {
+            new CropRow { hero = "Vessa Coalheart", show = 0.55f },
+            new CropRow { hero = "Mirel Tidecall", show = 0.52f },
+            new CropRow { hero = "Thorne Mossback", show = 0.6f },
+            new CropRow { hero = "Sola Brightstep", show = 0.52f },
+            new CropRow { hero = "Wren Gloamweaver", show = 0.55f },
+            new CropRow { hero = "Orrin Stonevow", show = 0.56f },
+        };
+        [Tooltip("Soft dark gradient behind the hero row so the figures read against the scene: alpha at the ledge, height in px.")] public Vector2 rowShade = new Vector2(0.72f, 430);
+        public Color rowShadeColour = H(0x06070d);
+
+        [Header("Ledge")]
+        public Color ledgeFace = H(0x1d1a22);
+        public Color ledgeFaceLow = H(0x0e0d13);
+        public Color ledgeTop = H(0x4a4250);
+        [Tooltip("Height of the lit top surface of the ledge.")] public float ledgeTopHeight = 14;
+        public Color ledgeTrim = H(0xc9a24e);
+        public float ledgeTrimThick = 3;
+
+        [Header("Strip under each hero (canvas y)")]
+        [Tooltip("Name row: centre y, height.")] public Vector2 nameRow = new Vector2(1364, 38);
+        public float nameFont = 34;
+        public float gemSize = 30;
+        [Tooltip("Hp bar: bottom y, height, width.")] public Vector3 hpBar = new Vector3(1300, 40, 184);
+        public float hpFontBig = 32;
+        [Tooltip("Size of the max hp next to the current hp, as a share of the big size.")] [Range(0.3f, 1f)] public float hpFontSmallShare = 0.66f;
+        public Color hpBack = H(0x14101a, 0.92f);
+        public Color hpGood = H(0x5fd36e);
+        public Color hpMid = H(0xf2b33d);
+        public Color hpLow = H(0xff5a4e);
+        [Tooltip("Health shares where the bar turns amber and red.")] public Vector2 hpBreaks = new Vector2(0.5f, 0.25f);
+        public Color hpFrame = H(0x8a7240);
+        public Color shieldColour = H(0xbfe6ff);
+        [Tooltip("Charge segments: bottom y, height, gap between segments.")] public Vector3 segRow = new Vector3(1278, 14, 4);
+        [Tooltip("Charge per segment.")] public float segCharge = 2;
+        public Color segOff = H(0x2a2833, 0.95f);
+        [Tooltip("Ability name: bottom y, height, font.")] public Vector3 abilityRow = new Vector3(1242, 34, 26);
+        [Range(0, 1), Tooltip("How far the ability name goes from the element colour toward white.")] public float abilityWhiten = 0.15f;
+        [Range(0, 1)] public float stripDownAlpha = 0.55f;
+
+        [Header("States on the figure")]
+        public Color downTint = new Color(0.32f, 0.3f, 0.36f, 1f);
+        [Tooltip("Canvas px a downed hero sinks behind the ledge, and its tilt in degrees. The effects director adds its own card drop and lean (HeroesFxTuning downDrop 17, downTilt 3) on top.")] public Vector2 downPose = new Vector2(53, 6);
+        public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
+        public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);
+        public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
+        [Range(0, 1)] public float flashAlpha = 0.85f;
+        public Color targetColour = H(0xff4a3d);
+        public Color readyColour = H(0x7dff9a);
+        [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(240, 90);
+        [Tooltip("Canvas px the ring centre sits over the ledge top, so it clears the name row.")] public float ringLift = 22;
+        [Tooltip("Bubble over a hero: height, font.")] public Vector2 bubble = new Vector2(52, 30);
+        public Color bubbleTarget = H(0x7a1414, 0.95f);
+        public Color bubbleReady = H(0x1f6b38, 0.96f);
+        public Color bubbleHush = H(0x4a2a5e, 0.95f);
+        public Color bubbleBench = H(0x30333d, 0.95f);
+        [Tooltip("Shield glow behind the figure: alpha.")] [Range(0, 1)] public float shieldGlow = 0.5f;
+        [Tooltip("Ready glow behind the figure: base alpha, pulse amount, radians per second.")] public Vector3 readyGlow = new Vector3(0.55f, 0.25f, 5f);
+
+        [Header("Motion")]
+        [Tooltip("Breathe: scale on y (0.015 = 1.5%), seconds per breath.")] public Vector2 breathe = new Vector2(0.015f, 3.6f);
+        [Tooltip("Lean toward the boss when the hero's colour matches: canvas px up, degrees toward the middle, seconds.")] public Vector3 lean = new Vector3(10, 3, 0.45f);
+        [Tooltip("Seconds from the match to the lean (the match orbs fly first).")] public float leanDelay = 0.25f;
+
+        [Header("Rush bar (above the ability bar)")]
+        public Vector4 rushRect = new Vector4(40, 140, 1000, 64);
+        public Color rushBack = H(0x1a1508, 0.95f);
+        public Color rushRim = H(0xd9a93e);
+        public Color rushFill = H(0xffd24a);
+        public Color rushFrozen = H(0xbfe6ff);
+        public float rushTitleFont = 34;
+        public float rushSubFont = 24;
+
+        [Header("Ability bar (bottom)")]
+        public Vector4 abilityRect = new Vector4(22, 12, 1036, 122);
+        public Color panelBack = H(0x10131d, 0.96f);
+        public Color panelRim = H(0x8a7240);
+        public Color panelRimReady = H(0x58c382);
+        public float abilityNameFont = 40;
+        public float abilityWhoFont = 26;
+        public float abilityTextFont = 27;
+        [Tooltip("Tap to fire button: width, height.")] public Vector2 fireButton = new Vector2(180, 90);
+        public Color fireButtonColour = H(0x7fe39a);
+        public Color fireButtonText = H(0x0d2a17);
+
+        [Header("Board frame and cells")]
+        public Color boardRim = H(0xd9a93e);
+        public float boardRimThick = 5;
+        [Tooltip("Corner radius of the code-drawn cells.")] public float cellCorner = 14;
+
+        [Header("Moved panels (were placed for the old card row)")]
+        [Tooltip("Message line: x, y, width, height. Over the board's top rows.")] public Vector4 bannerRect = new Vector4(40, 1000, 1000, 110);
+        [Tooltip("Cast note: x, y, width, height. Just over the heads.")] public Vector4 noteRect = new Vector4(190, 1830, 700, 52);
+        [Tooltip("Next-gem preview row: y, height. Along the board's top edge.")] public Vector2 previewRow = new Vector2(1222, 16);
+
+        [Serializable]
+        public sealed class CropRow { public string hero; [Range(0.2f, 1f)] public float show = 0.55f; }
+
+        /// <summary>Share of the figure image shown from its top for this hero.</summary>
+        public float CropFor(string hero)
+        {
+            if (figureCrop != null) foreach (var r in figureCrop) if (r != null && r.hero == hero) return r.show;
+            return figureCropDefault;
+        }
+    }
+}

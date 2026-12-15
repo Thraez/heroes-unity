@@ -1,5 +1,6 @@
 using System.Globalization;
 using UnityEngine;
+using TMPro;
 using Heroes.Logic;
 
 namespace Heroes.Presentation
@@ -40,6 +41,11 @@ namespace Heroes.Presentation
         public Color[] rarityColours = new Color[4];
         [Tooltip("Boss name colours in rules order: Colossus, Warden, Tyrant, Swarm. These are the HTML boss tints.")]
         public Color[] bossNameColours = { C(0x8f, 0xd4, 0x5e), C(0xbf, 0xe6, 0xff), C(0xd9, 0xa9, 0x3e), C(0xff, 0xc4, 0x6b) };
+
+        [Header("Font")]
+        [Tooltip("The game's font (Alegreya Sans Medium). Heroes, Setup, Font (FontSetup.Build) makes it and also sets it as the TextMesh Pro default, so every label uses it; the old font is its fallback.")]
+        public TMP_FontAsset font;
+        [Tooltip("Bold face (Alegreya Sans Bold), used through the font's weight table for bold text.")] public TMP_FontAsset fontBold;
 
         [Header("Font sizes")]
         public float fontTitle = 64;
@@ -83,6 +89,19 @@ namespace Heroes.Presentation
             }
         }
         public static void ClearCache() { cached = null; tried = false; }
+
+        /// <summary>
+        /// Gives a label the theme font when one is set (labels made without a font take the TextMesh Pro default, which
+        /// FontSetup points at the same font, so this is only needed where a label had another font set).
+        /// </summary>
+        public static void UseFont(TMP_Text t) { if (t != null && I.font != null && t.font != I.font) t.font = I.font; }
+
+#if !UNITY_EDITOR
+        // In a player the theme font becomes the default before any label is made. The editor gets the same from
+        // FontSetup, which writes the TextMesh Pro settings once, so Play mode never changes that asset.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void DefaultFont() { var f = I.font; if (f != null && TMP_Settings.defaultFontAsset != f) TMP_Settings.defaultFontAsset = f; }
+#endif
 
         public static Color Hex(string s) { return ColorUtility.TryParseHtmlString(s, out var c) ? c : Color.white; }
 
