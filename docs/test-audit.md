@@ -3,8 +3,8 @@
 | | Tests before | Tests after | Seconds before | Seconds after | Shots before | Shots after |
 |---|---|---|---|---|---|---|
 | EditMode | 55 | 53 | 16 | 16 | 0 | 0 |
-| PlayMode, each test once | 182 | 131 | 356 | about 230 | 789 | 314 |
-| PlayMode as the workflows run it | 189 runs | 131 | 411 | about 230 | 789 | 314 |
+| PlayMode, each test once | 182 | 132 | 356 | about 231 | 789 | 315 |
+| PlayMode as the workflows run it | 189 runs | 132 | 411 | about 231 | 789 | 315 |
 
 "Before" is the 15 Dec 03:03 run (`bugs-edit.xml`, `bugs-play.xml`, `bugs-soak.xml`), plus `play-all.xml` for the two files
 that run skipped. "After" is worked out, not measured: the old times, less 0.2 s for each screenshot removed. Unity has
@@ -82,7 +82,7 @@ look like a pass. If a workflow only changed one area, run `^Quick$` plus that a
 | Part10Nukex | Part10 | 2 | 3.8 | 6 | Riptide (nukex), small and flooded board | keep |
 | Part10Rally | Part10 | 2 | 4.0 | 6 | Rally, plus one frame in full mode | keep |
 | Part10Revive | Part10 | 3 to 2 | 4.6 to 3.2 | 7 to 6 | Rekindle (revive), somebody down and nobody down | trim: removed the Fast repeat |
-| Part10SelfShield | Part10 | 3 to 2 | 4.5 to 3.3 | 7 to 6 | Bulwark (selfshield), with and without plates | trim: removed the Fast repeat |
+| Part10SelfShield | Part10 | 3 | 4.5 | 7 | Bulwark (selfshield), with and without plates | keep: no soak plays it in Fast effects |
 | Part10Siphon | Part10 | 2 | 3.3 | 6 | Siphon, plus full mode's stretched ribbons | keep |
 | Part10Stash | Part10 | 2 | 3.3 | 7 | Stash, plus one frame in full mode | keep |
 | Part10Stun | Part10 | 2 to 1 | 3.2 to 2.0 | 6 to 5 | Glare (stun) and the next-attack line count-up | trim: removed the Fast repeat |
@@ -134,10 +134,11 @@ look like a pass. If a workflow only changed one area, run `^Quick$` plus that a
 ## Why most Fast repeats went and the Full ones stayed
 
 Seven kinds shoot their main strip in Fast effects and one frame in full mode. Full mode is what players get by default, so
-those single frames stay. Five kinds (convert, forge, revive, selfshield, stun) had it the other way round: the main strip
+those single frames stay. Four kinds (convert, forge, revive, stun) had it the other way round: the main strip
 in full mode and one Fast frame the test itself called the same picture. Those went. The soak fights still play all 17
 abilities, 12 of them in Fast effects and Team C's five in full, so an exception would still surface for convert, forge,
-revive and stun in Fast. Selfshield now runs in full mode only.
+revive and stun in Fast. Selfshield has the same shape,
+but no soak plays it in Fast, so its Fast frame stays.
 
 ## Needs a human
 
