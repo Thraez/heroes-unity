@@ -168,5 +168,12 @@ namespace Heroes.Presentation
         [Tooltip("Colour of the crack (#B060FF); its alpha is the crack's opacity (part 9 fix).")] public Color teleCrackColour = new Color(0.69f, 0.376f, 1f, 0.8f);
         [Tooltip("Share of the crack drawn per second as it crawls to the card (part 9 fix: was 3.2, so it was half drawn when the lock shot was taken; 10 draws it whole in 6 frames).")] public float teleCrackSpeed = 10f;
         [Tooltip("Material brightness of the crack, the sweep line and their glows. Above about 1.3 the violet clips to white (part 9 fix: was 1.2).")] public float teleIntensity = 1f;
+
+        [Header("Painted debris, dust and sweep trail (15 Dec art)")]
+        [Tooltip("The painted bark piece is this many times the size of the drawn shard it replaces (it has empty space round it).")] public float debrisScale = 2.1f;
+        [Tooltip("Width of a dust puff where the fist lands, canvas pixels; the mega is half as wide again, a sweep hit 0.7 of it.")] public float dustWidth = 230;
+        [Tooltip("Seconds the dust hangs, and its strength.")] public float dustLife = 0.8f;
+        [Range(0, 1)] public float dustAlpha = 0.75f;
+        [Tooltip("Length of the painted trail behind the sweeping arm, canvas pixels, and its light. It is drawn behind the heroes.")] public float trailWidth = 900, trailBright = 1.2f;
     }
 }

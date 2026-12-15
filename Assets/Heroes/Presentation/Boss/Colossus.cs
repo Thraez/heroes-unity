@@ -513,7 +513,7 @@ namespace Heroes.Presentation.Bosses
             var at = BodyToPlay(shoulderAt);
             Fx.Glow(FxLayer.Impact, at, MossLit, k.releaseGlow * (mega ? 1.4f : 1f), 0.22f, 1.4f);   // 1.4 keeps it green, not white
             var d = toward - at;
-            var sp = Fx.Shards(Bark, Moss).Count(mega ? 14 : 8); sp.angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; sp.arc = 70; sp.speedMin = 300; sp.speedMax = 800; sp.sizeMin = 14; sp.sizeMax = 30;
+            var sp = Fx.Shards(Bark, Moss).Count(mega ? 14 : 8); sp.angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; sp.arc = 70; sp.speedMin = 300; sp.speedMax = 800; sp.sizeMin = 14; sp.sizeMax = 30; Wood(sp);
             Fx.Emit(FxLayer.Impact, at, sp);
             eyeFlare = 1;
         }
@@ -650,7 +650,7 @@ namespace Heroes.Presentation.Bosses
         {
             base.Hit(d, big, c);
             armVel += big ? -260 : -80;
-            if (big) Fx.Emit(FxLayer.Impact, Centre + new Vector2(0, 150), Fx.Shards(Bark, Moss).Count(10));
+            if (big) Fx.Emit(FxLayer.Impact, Centre + new Vector2(0, 150), Wood(Fx.Shards(Bark, Moss).Count(10)));
         }
 
         // ------------------------------------------------------------------ breaks and death
@@ -692,11 +692,11 @@ namespace Heroes.Presentation.Bosses
             var crown = BodyToPlay(crownAt); var mid = BodyToPlay(painted ? hollowAt : new Vector2(-20, 0));
             // crown splinters fly
             var sp = Fx.Shards(Bark, Moss).Count(22); sp.angle = 90; sp.arc = 160; sp.speedMin = 500; sp.speedMax = 1300; sp.sizeMin = 20; sp.sizeMax = 46;
-            Fx.Emit(FxLayer.Impact, crown, sp);
+            Fx.Emit(FxLayer.Impact, crown, Wood(sp));
             // violet light escapes upward through the split
             var up = Fx.Embers(Rot, new Color(1f, 0.85f, 1f)).Count(44); up.gravity = -520; up.speedMin = 120; up.speedMax = 420; up.radius = 110; up.lifeMin = 0.8f; up.lifeMax = 1.4f; up.sizeMin = 8; up.sizeMax = 20; up.intensity = 3.2f;
             Fx.Emit(FxLayer.Impact, mid, up);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), mid + new Vector2(0, 500), new Vector2(260, 1400), Color.white, FxMat.Add(3f), 1.1f, (it, p) => it.img.color = Fx.Hdr(Rot, 0.9f * Ease.Bump(p, 0.25f)), 0.1f, true);
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), mid + new Vector2(0, 500), new Vector2(420, 1400), Color.white, FxMat.Add(1.3f), 1.1f, (it, p) => it.img.color = Fx.Hdr(Rot, 0.55f * Ease.Bump(p, 0.25f)), 0.1f, true);
             Fx.Glow(FxLayer.Impact, mid, Rot, 800, 0.7f, 3f, 0.05f);
             // leaves burst
             var lf = Fx.Embers(MossLit, Moss); lf.shape = FxShape.Leaf; lf.count = 30; lf.gravity = 320; lf.speedMin = 150; lf.speedMax = 600; lf.sizeMin = 16; lf.sizeMax = 30;
@@ -806,12 +806,14 @@ namespace Heroes.Presentation.Bosses
             {
                 Land(at, mega ? 2 : 1);
                 // rings and shards spread from the knuckles, the rings about one hero wide (they were three wide); the cracks stay in the card art
-                Fx.Ring(FxLayer.Impact, knuckles, MossLit, 40, mega ? 220 : 130, 0.35f, 1.6f, false, 0, 0.35f);
-                Fx.Ring(FxLayer.Impact, knuckles + new Vector2(0, 6), Rot, 30, mega ? 280 : 170, 0.3f, 1.6f, true, 0, 0.3f);
+                // the painted dust and bark carry it; the drawn rings only stand in when they are missing
+                bool dusty = DustPuff(knuckles, (mega ? 1.5f : 1f) * k.dustWidth, 0);
+                if (!dusty) Fx.Ring(FxLayer.Impact, knuckles, MossLit, 40, mega ? 220 : 130, 0.35f, 1.6f, false, 0, 0.35f);
+                if (!dusty) Fx.Ring(FxLayer.Impact, knuckles + new Vector2(0, 6), Rot, 30, mega ? 280 : 170, 0.3f, 1.6f, true, 0, 0.3f);
                 var sp = Fx.Shards(Bark, Moss).Count(mega ? 30 : 16); sp.angle = 90; sp.arc = 150;
-                Fx.Emit(FxLayer.Impact, knuckles, sp);
-                Fx.Emit(FxLayer.Impact, knuckles, Fx.Smoke(new Color(0.25f, 0.22f, 0.16f, 0.6f)).Count(6));
-                Crater(knuckles, w, mega ? 1.3f : 1f);
+                Fx.Emit(FxLayer.Impact, knuckles, Wood(sp));
+                if (!dusty) Fx.Emit(FxLayer.Impact, knuckles, Fx.Smoke(new Color(0.25f, 0.22f, 0.16f, 0.6f)).Count(6));
+                Crater(knuckles, w, mega ? 1.3f : 1f, dusty);
                 CrackStar(new Vector2(at.x, (k.crackArtY.x + k.crackArtY.y) * 0.5f), mega ? k.cracksMega : k.cracksStrike, mega ? k.crackLenMega : k.crackLenStrike,
                     k.crackWidth * (mega ? 1.5f : 1f), 0, 360, k.crackArtHalfW * (mega ? 1.6f : 1f));
                 Aftermath(knuckles, w, mega ? k.aftermathEmbers * 2 : k.aftermathEmbers);
@@ -1122,6 +1124,34 @@ namespace Heroes.Presentation.Bosses
             };
         }
 
+        /// <summary>Bark pieces as the painted colossus-debris; the drawn shards stay when it is missing. Call it last: it scales
+        /// the sizes the recipe has by then.</summary>
+        internal static FxBurst Wood(FxBurst b) => b.Art("colossus-debris", 1f, Tuning<ColossusTuning>.I.debrisScale);
+
+        /// <summary>
+        /// Painted dust (fx-dust, in the dust colour) thrown up where something heavy lands: one puff to each side and one up the
+        /// middle, opening low and wide from <paramref name="at"/>. False when the painting is missing.
+        /// </summary>
+        bool DustPuff(Vector2 at, float width, float delay)
+        {
+            if (!FxArt.Usable("fx-dust")) return false;
+            var k = Tuning<ColossusTuning>.I; float aspect = Mathf.Max(0.2f, FxArt.Aspect("fx-dust"));
+            for (int i = 0; i < 3; i++)
+            {
+                float side = i - 1, w = width * (i == 1 ? 1f : 0.8f) * Fx.Rand(0.9f, 1.1f), flip = side < 0 ? -1 : 1;
+                S.Sprite(FxLayer.Impact, FxArt.Pick("fx-dust", i + Random.Range(0, 4)), at, Vector2.zero, new Color(Dust.r, Dust.g, Dust.b, 0), FxMat.Alpha(), k.dustLife, (it, p) =>
+                {
+                    float e = Ease.OutCubic(p), s = w * Mathf.Lerp(0.45f, 1.15f, e);
+                    it.rt.pivot = new Vector2(0.5f, 0.2f);
+                    it.rt.localScale = new Vector3(flip, 1, 1);
+                    it.rt.sizeDelta = new Vector2(s, s / aspect);
+                    it.rt.anchoredPosition = at + new Vector2(side * width * 0.42f * e, 14 * e);
+                    it.img.color = new Color(Dust.r, Dust.g, Dust.b, k.dustAlpha * Mathf.Clamp01(p / 0.06f) * (1 - Ease.InQuad(p)));
+                }, delay + (i == 1 ? 0.03f : 0), true);
+            }
+            return true;
+        }
+
         /// <summary>What lingers after a hit: rot embers rising slowly from the cracks and bark chips that tumble and settle.</summary>
         void Aftermath(Vector2 at, float w, int embers)
         {
@@ -1130,7 +1160,7 @@ namespace Heroes.Presentation.Bosses
             Fx.Emit(FxLayer.Impact, at + new Vector2(0, -20), up);
             var chips = Fx.Shards(Bark, BarkDark).Count(Mathf.Max(4, embers / 2)); chips.angle = 90; chips.arc = 120; chips.speedMin = 150; chips.speedMax = 420; chips.gravity = 1500;
             chips.lifeMin = 0.7f; chips.lifeMax = 1.1f; chips.sizeMin = 10; chips.sizeMax = 22;
-            Fx.Emit(FxLayer.Impact, at, chips);
+            Fx.Emit(FxLayer.Impact, at, Wood(chips));
         }
 
         /// <summary>The -fx art (2:3, transparent) fitted to the screen width, fading in just before the landing and out after it.</summary>
@@ -1147,10 +1177,10 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>A dent ring that spreads and darkens the card, a lit crack under it, and dust that drifts down and settles.</summary>
-        void Crater(Vector2 at, float w, float scale)
+        void Crater(Vector2 at, float w, float scale, bool dusty = false)
         {
             var p0 = at + new Vector2(0, 10);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), p0, Vector2.zero, Color.white, FxMat.Alpha(), 0.8f, (it, p) =>
+            if (!dusty) S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.RingThin), p0, Vector2.zero, Color.white, FxMat.Alpha(), 0.8f, (it, p) =>
             {
                 float r = Mathf.Lerp(w * 0.35f, w * 0.62f, Ease.OutCubic(p * 3));
                 it.rt.sizeDelta = new Vector2(r * 2, r * 2 * 0.32f);
@@ -1162,6 +1192,7 @@ namespace Heroes.Presentation.Bosses
                 it.img.color = new Color(0, 0, 0, 0.5f * (1 - Ease.InQuad(p)));
             }, 0, true);
             Fx.Glow(FxLayer.Impact, p0, Rot, w * 1.2f * scale, 0.45f, 1.4f);
+            if (dusty) return;   // DustPuff has drawn it
             var d = Fx.Smoke(Dust).Count(Mathf.RoundToInt(8 * scale)); d.gravity = 70; d.speedMin = 90; d.speedMax = 280; d.drag = 0.2f; d.lifeMin = 0.9f; d.lifeMax = 1.4f;
             d.sizeMin = 60; d.sizeMax = 120; d.sizeGrow = 1.4f; d.angle = 90; d.arc = 200; d.radius = w * 0.3f;
             Fx.Emit(FxLayer.Impact, p0, d);
@@ -1226,7 +1257,22 @@ namespace Heroes.Presentation.Bosses
             //  - leaves and splinters shaken loose along the way.
             float life = End - rear; var arc = k.sweepArc;
             float ArcFade(float age) => Mathf.Clamp01(age / 0.06f) * (1 - Ease.InQuad(Mathf.Clamp01((age - (life - 0.1f)) / 0.1f)));
-            int puffs = Mathf.Max(0, k.sweepPuffs); float puffGap = Mathf.Max(10f, k.sweepPuffGap), wakeLen = puffs * puffGap + 60;
+            // The painted trail takes the place of the puffs, wisps and front glow: it rides behind the figures at its own shape,
+            // its bright head on the front
+            var trail = FxArt.Pick("colossus-sweep-trail");
+            if (trail != null)
+            {
+                float tw = k.trailWidth * (mega ? 1.2f : 1f), th = tw / Mathf.Max(0.2f, FxArt.Aspect("colossus-sweep-trail"));
+                Behind(S.Sprite(FxLayer.Travel, trail, new Vector2(-400, y), new Vector2(tw, th), new Color(1, 1, 1, 0), FxMat.Add(k.trailBright), life + 0.12f, (it, p) =>
+                {
+                    // past the last hero it stops and thins out, so the eye keeps the way the blow went
+                    float t = rear + Mathf.Min(it.age, life), open = Mathf.Clamp01(it.age / 0.1f);
+                    it.rt.anchoredPosition = new Vector2(Front(t) + 40 - tw * 0.45f, y - th * 0.1f);
+                    it.rt.localScale = new Vector3(1, Mathf.Lerp(0.6f, 1, open) * (1 - 0.4f * Mathf.Clamp01((it.age - life) / 0.12f)), 1);
+                    it.img.color = new Color(1, 1, 1, open * (1 - Mathf.Clamp01((it.age - life + 0.04f) / 0.16f)));
+                }, rear, true));
+            }
+            int puffs = trail != null ? 0 : Mathf.Max(0, k.sweepPuffs); float puffGap = Mathf.Max(10f, k.sweepPuffGap), wakeLen = puffs * puffGap + 60;
             for (int i = 0; i < puffs; i++)
             {
                 float back = 30 + i * puffGap + Fx.Rand(-22, 22), dy = Fx.Rand(-k.sweepPuffSpread, k.sweepPuffSpread), ph = Fx.Rand(0, 10);
@@ -1248,7 +1294,7 @@ namespace Heroes.Presentation.Bosses
             // where their hard top and bottom edges and blunt ends read as one faint grey box on the struck hero
             // (scrb_09_sweep_3, p9_b1_sweep_travel). Now they are a few stretched soft glows, which fade to nothing on
             // every side, dimmer, and they trail well behind the fist so nothing stacks up at the wrist.
-            int wisps = Mathf.Max(0, k.sweepStreaks);
+            int wisps = trail != null ? 0 : Mathf.Max(0, k.sweepStreaks);
             for (int i = 0; i < wisps; i++)
             {
                 float back = Fx.Rand(k.sweepStreakBack.x, k.sweepStreakBack.y), dy = k.sweepPuffSpread * (wisps > 1 ? Mathf.Lerp(-0.8f, 0.8f, (float)i / (wisps - 1)) : 0) + Fx.Rand(-10, 10), ph = Fx.Rand(0, 10);
@@ -1260,7 +1306,7 @@ namespace Heroes.Presentation.Bosses
                     it.img.color = Fx.Hdr(arc, capA * k.sweepStreakAlpha * (0.6f + 0.4f * Mathf.PerlinNoise(it.age * 9 + ph, 0.7f)) * ArcFade(it.age));
                 }, rear, true);
             }
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(-400, y), new Vector2(200, 200), Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
+            if (trail == null) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(-400, y), new Vector2(200, 200), Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
             {
                 float t = rear + it.age;
                 it.rt.anchoredPosition = new Vector2(Front(t) + 140, y - 10);
@@ -1272,7 +1318,7 @@ namespace Heroes.Presentation.Bosses
                 S.After(t, () =>
                 {
                     var sp = Fx.Shards(Bark, Moss).Count(2); sp.angle = 200; sp.arc = 80; sp.speedMin = 120; sp.speedMax = 420; sp.gravity = 1300; sp.sizeMin = 10; sp.sizeMax = 22;
-                    Fx.Emit(FxLayer.Travel, new Vector2(Front(t) - 160, y - 20), sp);
+                    Fx.Emit(FxLayer.Travel, new Vector2(Front(t) - 160, y - 20), Wood(sp));
                     // motes: a few small leaves torn off along the wake, drifting back and down
                     var lf = Fx.Embers(MossLit, Moss); lf.shape = FxShape.Leaf; lf.count = 3; lf.radius = 70; lf.angle = 190; lf.arc = 70; lf.gravity = 220; lf.speedMin = 60; lf.speedMax = 240;
                     lf.sizeMin = 10; lf.sizeMax = 20; lf.lifeMin = 0.4f; lf.lifeMax = 0.8f; lf.spin = 300; lf.additive = false; lf.intensity = 1f; lf.shrink = false;
@@ -1294,8 +1340,10 @@ namespace Heroes.Presentation.Bosses
                     var at = HeroesFx.Card(c);
                     HeroGlow(at, MossLit, 260, 0.18f, 1.4f);
                     // no ring on the chest: the thin flat ellipse read as a code shape over the figure (p9_b1_sweep_travel)
-                    var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, sp);
-                    Crater(at, 150, 0.5f);
+                    var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, Wood(sp));
+                    // the dust and the dent lie on the ledge at the feet, not on the chest
+                    var foot = HeroesFx.CardFeet(c) + new Vector2(0, 6);
+                    Crater(foot, 150, 0.5f, DustPuff(foot, k.dustWidth * 0.7f, 0));
                     CrackStar(new Vector2(at.x, (k.crackArtY.x + k.crackArtY.y) * 0.5f), k.cracksSweep, k.crackLenSweep * (mega ? 1.4f : 1f), k.crackWidth * 0.7f, 0, 360, k.crackArtHalfW);
                     if (lead) { S.HitStop(1); S.Shake(3, Vector2.right); }
                 }, true);

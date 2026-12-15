@@ -280,11 +280,31 @@ namespace Heroes.Presentation
             HeroesAudio.Play(SoundId.BossBreak); HeroesAudio.PlayMusic(MusicId.Fight);
             Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
             S.HitStop(3); S.Shake(4);
-            var b = Fx.Shards(Color.white, View != null ? View.pal.accent : Color.white).Count(16); b.radius = 300;
-            Fx.Emit(FxLayer.Impact, fx.BossCentre, b);
+            BreakPieces();
             fx.Numbers.Stamp("BROKEN", fx.BossCentre, Color.white, 110, 1.0f);
             StateIcon("mega-broken");
             DropBrackets();
+        }
+
+        /// <summary>What a mega break throws: the boss's own painted stuff (bark, ice), or one painted burst of gem shards in its
+        /// accent. The plain drawn shards only stand in when the paintings are missing.</summary>
+        void BreakPieces()
+        {
+            var acc = View != null ? View.pal.accent : Color.white; var at = fx.BossCentre;
+            string own = View is Bosses.Colossus ? "colossus-debris" : View is Bosses.RimeWarden ? "rime-shard" : null;
+            var b = Fx.Shards(Color.Lerp(acc, Color.white, 0.3f), acc).Count(16); b.radius = 200;
+            if (own != null && FxArt.Usable(own)) { b.sizeMin = 60; b.sizeMax = 130; b.speedMin = 350; b.speedMax = 1200; Fx.Emit(FxLayer.Impact, at, b.Art(own, 1f)); return; }
+            if (!FxArt.Usable("fx-gemshard")) { Fx.Emit(FxLayer.Impact, at, b); return; }
+            for (int i = 0; i < 2; i++)
+            {
+                float w = i == 0 ? 760 : 560, turn = i == 0 ? -8 : 55; var col = i == 0 ? acc : Color.Lerp(acc, Color.white, 0.4f);
+                S.Sprite(FxLayer.Impact, FxArt.Pick("fx-gemshard", i == 0 ? 3 : 0), at, Vector2.zero, Fx.Hdr(col, 1), FxMat.Add(1.3f), 0.5f, (it, p) =>
+                {
+                    float s = w * Mathf.Lerp(0.35f, 1.15f, Ease.OutCubic(p));
+                    it.rt.sizeDelta = new Vector2(s, s / FxArt.Aspect("fx-gemshard")); it.rt.localRotation = Quaternion.Euler(0, 0, turn + 12 * p);
+                    it.img.color = Fx.Hdr(col, 1 - Ease.InQuad(p));
+                }, i * 0.04f, true);
+            }
         }
 
         // the marker's four corner pairs fall off the card after a break: dy = 630 t^2 + 50 t, dx = +-100 t (HTML values x 2.1)
@@ -1023,6 +1043,10 @@ namespace Heroes.Presentation
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.sizeDelta = Vector2.zero; return rt;
         }
 
+        // The mega's name has its own row under the boss's middle: BROKEN (110 px) and DAZED stand on the middle with their icon
+        // over them, so a break right after the warning reads as icon, word, name and nothing prints over anything.
+        const float MegaNameRow = -115;
+
         void UpdateMega(bool on, float charge, float cracks, BossState b)
         {
             if (on && !megaWas)
@@ -1035,7 +1059,7 @@ namespace Heroes.Presentation
                 S.After(0.12f, () =>
                 {
                     if (View != v || v == null) return;
-                    var it = fx.Numbers.Stamp(name, fx.BossCentre + new Vector2(0, 60), v.pal.accent, 84, 1.2f, edge);
+                    var it = fx.Numbers.Stamp(name, fx.BossCentre + new Vector2(0, MegaNameRow), v.pal.accent, 84, 1.2f, edge);
                     if (it != null && it.data is TMP_Text tt) tt.outlineWidth = 0.3f;
                 }, true);
             }
