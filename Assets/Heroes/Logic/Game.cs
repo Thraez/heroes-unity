@@ -21,6 +21,11 @@ namespace Heroes.Logic
         // Board only (15 Dec): the new board-changing abilities (Data.IsBoardKind) skip their own boss hit, so "board only"
         // can be compared with "both".
         public bool boardonly;
+        // Variants to try against runaway chains (15 Dec, docs/variants-15dec.md). All off by default.
+        public bool chaintaper, noblastchain, banishkeep;
+        // Hero piece variants: they do nothing unless 'heropieces' is on too.
+        // hpstart: the five pieces are on the board from the first move, instead of arriving after their hero's first cast.
+        public bool hpstart, hpcharge;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -126,6 +131,7 @@ namespace Heroes.Logic
         public List<Ramp> ramps = new List<Ramp>();
         public SunMark sun;              // Dawn's Sunspot while it is lit, else null
         public int[] own = new int[5];   // gems matched per colour in the move in play (cleared when the next move starts)
+        public int links;                // resolve steps since the last swap, the cascades of its casts included (Data.MoveLinkMax)
         public bool moveOpen;            // a player move is resolving: when the board settles, the ramps count it
         public int hex;
         public double dealt;
@@ -174,6 +180,7 @@ namespace Heroes.Logic
         public int[] hpFires;       // how often each slot's piece power worked
         public int hpStepMade;      // the move (made) Sola's free step was last used on
         public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed
+        public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
         public int hpMove;          // the move (made) that hpPaid and hpJoint are about
         public bool[] hpPaid;       // slots that had their side by side charge this move
         public bool hpJoint;        // the joint hit landed this move

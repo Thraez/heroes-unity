@@ -19,7 +19,16 @@ namespace Heroes.Logic
         public static bool HasPiece(Game g, string k) { if (g.piece == null) return false; foreach (var p in g.piece) if (p != null && p.K == k) return true; return false; }
         public static bool FixedCell(Game g, int j) => g.ice[j] != 0 || (g.piece != null && g.piece[j] != null && (g.piece[j].K == "shell" || g.piece[j].K == "lock"));
         static int SizeMul(int n) => n >= 5 ? 3 : n == 4 ? 2 : 1;
-        static double ChainMul(Game g, int step) => 1 + (g.chainB ? 0.3 : 0.15) * (step - 1);
+        // What a chain link multiplies damage by: +15% a link up to ChainGrowTo, then ChainLateGain for each later one, so a
+        // long chain's numbers still climb but do not decide the fight. The Echo boost doubles both. Lab 'chaintaper': links grow as usual up to ChainTaperFrom, then each later link is worth ChainTaperStep of the one
+        // before, never under ChainTaperFloor.
+        static double ChainMul(Game g, int step)
+        {
+            if (!g.lab.chaintaper || step <= ChainTaperFrom) return 1 + (g.chainB ? 2 : 1) * (0.15 * (Math.Min(step, ChainGrowTo) - 1) + ChainLateGain * Math.Max(0, step - ChainGrowTo));
+            double m = 1 + (g.chainB ? 0.3 : 0.15) * (ChainTaperFrom - 1);
+            for (int i = ChainTaperFrom; i < step; i++) m *= ChainTaperStep;
+            return Math.Max(ChainTaperFloor, m);
+        }
 
         public static Game NewGame(GameOptions o)
         {
@@ -68,7 +77,7 @@ namespace Heroes.Logic
         }
         static void SetBoss(Game g, int i)
         {
-            var D = Bosses[i]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : 1; g.vuln = 0;
+            var D = Bosses[i]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
             g.boss = new BossState { D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
             PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }
@@ -297,7 +306,7 @@ namespace Heroes.Logic
         static void FlushHurt(Game g)
         {
             var hit = g.hurtNow; if (hit.Count == 0) return; g.hurtNow = new List<int>();
-            foreach (var x in Living(g)) if (x.Want == "hurt" && hit.Any(s => s != x.Slot)) AddCharge(g, x, 1);
+            foreach (var x in Living(g)) if (x.Want == "hurt" && hit.Any(s => s != x.Slot)) AddCharge(g, x, WantHurt);
         }
         static void AddBreak(Game g, double amt)
         {
@@ -449,7 +458,7 @@ namespace Heroes.Logic
             h.Fires++;
             var s = h.Sp; if (g.lab.bonds && BondedWith(g, h)) { s = s.Clone(); s.Hit = h.Sp.Hit * 1.1; s.Pow = IsAmtPow(s.Kind) ? h.Sp.Pow * 1.1 : h.Sp.Pow; }
             var info = E("special").Add("c", h.C).Add("slot", h.Slot).Add("kind", s.Kind); double hit = s.Hit; g.specials++;
-            if (g.lab.wants) foreach (var x in Living(g)) if (x != h && x.Want == "ability") AddCharge(g, x, 1.5);
+            if (g.lab.wants) foreach (var x in Living(g)) if (x != h && x.Want == "ability") AddCharge(g, x, WantAbility);
             List<int> forged = null; double bash = 0;
             if (s.Kind == "healx") { int n = CountGems(g, h.C); info.Add("n", n); HealAll(g, x => x.Max * s.Pow * n, "heal"); }
             else if (s.Kind == "revive") { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
@@ -589,7 +598,8 @@ namespace Heroes.Logic
                 // Eclipse, banished (Wren): every gem of her own colour breaks in the next resolve step, each paid like a gem
                 // a blast takes, and that colour stops falling for Pow swaps. Her own bar cannot fill from the board while
                 // the ban lasts: that is the price. The ban is set before the clear, so the refill already leaves it out.
-                var cells = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C) cells.Add(j);
+                // Lab 'banishkeep': nothing breaks. The gems of her colour stay until they are matched; only the ban is set.
+                var cells = new List<int>(); if (!g.lab.banishkeep) for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C) cells.Add(j);
                 info.Add("from", h.C).Add("cells", cells).Add("ban", h.C).Add("swaps", (int)s.Pow);
                 if (cells.Count > 0) AddPop(g, new Pop { At = cells[cells.Count >> 1], Kind = 5, K = h.C });
                 if (s.Pow >= 1) g.ban = new Ban { C = h.C, Left = (int)s.Pow };
@@ -831,7 +841,7 @@ namespace Heroes.Logic
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
             if (!free) { g.made++; StartMove(g); }
             if (!free && g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
-            g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
+            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
             return true;
         }
@@ -841,7 +851,7 @@ namespace Heroes.Logic
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
             g.gems[cell] = g.stash.Value; g.stash = null; g.made++; StartMove(g);
             if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
-            g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
+            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
             return true;
         }
         static int NextGem(Game g, int c)
@@ -921,6 +931,15 @@ namespace Heroes.Logic
         }
 
         static bool AnyPrimed(Game g) { if (g.prime == null) return false; foreach (var p in g.prime) if (p) return true; return false; }
+        // The guard behind Data.MoveLinkMax: nothing waits to go off any more, no ability clear is left, and the plain gems are
+        // dealt afresh until no match stands. Specials stay on the board, so the player keeps them. The view gets the "shuffle"
+        // event it already knows. Hero pieces, ice and boss pieces stay where they are.
+        static void StopMove(Game g)
+        {
+            Array.Clear(g.prime, 0, g.prime.Length); g.res.Pops = null; g.res.Fuse = false;
+            int tries = 0; do { for (int j = 0; j < g.gems.Length; j++) { if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); else g.sg[j] = 0; } } while (FindGroups(g).Count > 0 && ++tries < 1000);
+            Ev(g, E("shuffle"));
+        }
         static bool Shelled(Game g, int i) => g.piece[i] != null && g.piece[i].K == "shell";
 
         // One resolve step. Specials fire one at a time (15 Dec, proposal section 3 option C): of the specials set off this
@@ -930,6 +949,7 @@ namespace Heroes.Logic
         {
             var groups = FindGroups(g);
             bool pops = g.res.Pops != null && g.res.Pops.Count > 0;
+            if (g.links >= MoveLinkMax && (groups.Count > 0 || g.res.Fuse || AnyPrimed(g) || pops)) { StopMove(g); groups = FindGroups(g); pops = false; }
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
                 if (g.res.Swap) g.pendTick++;
@@ -939,8 +959,8 @@ namespace Heroes.Logic
                 EnsurePlay(g);
                 return;
             }
-            int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
-            double cm = ChainMul(g, chain), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
+            g.links++; int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
+            double cm = ChainMul(g, chain), qm = Math.Min(cm, ChainChargeMax), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
             var gone = new bool[G.Length]; var queue = new List<int>(); var born = new List<(int j, int k, int kind)>();
             // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.
             for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);
@@ -993,7 +1013,8 @@ namespace Heroes.Logic
                 else { for (int i = 0; i < G.Length; i++) if (G[i] == k) cells.Add(i); }
                 // A special primed on an earlier step stays primed when a blast crosses it: it was paid when it was set off.
                 hit = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();
-                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !queue.Contains(i)) queue.Add(i); }
+                // Lab 'noblastchain': a special caught in this blast is cleared like any gem and does not go off.
+                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !g.lab.noblastchain && !queue.Contains(i)) queue.Add(i); }
                 blast = E("blast").Add("at", j).Add("kind", kind).Add("k", k);
             }
             // The rest stay on the board, primed. A caught one keeps its place in extra (its cell is paid now, once).
@@ -1014,6 +1035,11 @@ namespace Heroes.Logic
             var teams = g.hpc != null ? ChainHeroPieces(g, groups, gone, extra) : null;
             foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
                 {
+                    // A line that holds a special still waiting to go off leaves no new special. Without this, four or more
+                    // waiting specials of one colour in a line never run out: each step one goes off, the line counts as a
+                    // match of four or five again and puts a new special where that one was. With no hero of that colour
+                    // standing nothing even took damage, so the fight never ended (Rime Warden, seed 39595).
+                    if (gr.Cells.Any(j => P[j])) continue;
                     int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
                     int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
                     if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
@@ -1032,10 +1058,12 @@ namespace Heroes.Logic
                     foreach (var x in A.who)
                     {
                         HitBoss(g, x.Atk * g.atkMul * sm * cm * fm * hm / K, x.C, false, x.Slot);
-                        if (credit && A.owner)
+                        // Lab 'hpcharge': plain gems charge nothing; only a match through the hero's own piece does.
+                        if (credit && A.owner && PieceChargeOnly(g, x)) { if (gr.Cells.Contains(HeroCell(g, x.Slot))) AddCharge(g, x, x.Need * PieceMatchCharge); }
+                        else if (credit && A.owner)
                         {
-                            AddCharge(g, x, sm * cm / K);
-                            if (g.lab.wants && ((x.Want == "big" && n >= 4) || (x.Want == "chain" && chain >= 2) || (x.Want == "column" && gr.Cells.Any(j => j % Gemc == x.Slot)))) AddCharge(g, x, 0.5 * sm * cm / K);
+                            AddCharge(g, x, sm * qm / K);
+                            if (g.lab.wants && ((x.Want == "big" && n >= 4) || (x.Want == "chain" && chain >= 2) || (x.Want == "column" && gr.Cells.Any(j => j % Gemc == x.Slot)))) AddCharge(g, x, 0.5 * sm * qm / K);
                         }
                     }
                 }
@@ -1062,7 +1090,7 @@ namespace Heroes.Logic
                 foreach (var x in A.who)
                 {
                     HitBoss(g, x.Atk * g.atkMul * 0.5 * per[c] * cm * fm / K, x.C, false, x.Slot);
-                    if (!g.lab.swapcredit && A.owner) { AddCharge(g, x, per[c] * cm / 5 / K); if (g.lab.wants && x.Want == "special") AddCharge(g, x, 0.5 * per[c] * cm / 5 / K); }
+                    if (!g.lab.swapcredit && A.owner && !PieceChargeOnly(g, x)) { AddCharge(g, x, per[c] * qm / 5 / K); if (g.lab.wants && x.Want == "special") AddCharge(g, x, 0.5 * per[c] * qm / 5 / K); }
                 }
                 if (g.over) return;
             }

@@ -1,0 +1,244 @@
+// A bot that plays more like a good person than HeroesBot does (docs/balance-report-15dec-2.md). For every move it can
+// make it plays the real rules on a copy of the fight, a few times with made-up refills (never the fight's own next gems),
+// and takes the move whose outcome is worth most: damage, charge, specials on the board, health kept, and what the board
+// offers next. So it finds blast setups, fusions and casts that land well without any of them being coded by hand.
+// HeroesBot stays as it is: the parity recordings are its fights. This file only uses the public rules, so it also builds
+// against older versions of them, which is how it was checked against the owner's own results.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using static Heroes.Logic.Data;
+
+namespace Heroes.Logic.Bots
+{
+    /// <summary>A full copy of a fight. Nothing the rules write is shared with the original.</summary>
+    public static class GameCopy
+    {
+        static readonly Func<object, object> shallow = (Func<object, object>)Delegate.CreateDelegate(typeof(Func<object, object>), typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic));
+        static T C<T>(T o) where T : class => o == null ? null : (T)shallow(o);
+        static List<T> L<T>(List<T> l) => l == null ? null : new List<T>(l);
+        static T[] A<T>(T[] a) => a == null ? null : (T[])a.Clone();
+
+        /// <summary>The copy draws from rnd; null copies the fight's own generator, so the copy plays out exactly alike.</summary>
+        public static Game Of(Game g, Rng rnd = null)
+        {
+            var o = C(g);
+            o.ev = new List<GameEvent>(); o.rnd = rnd ?? new Rng(g.rnd.State); o.lab = g.lab; o.con = g.con;
+            o.team = new Hero[g.team.Length];
+            for (int i = 0; i < o.team.Length; i++) { var h = C(g.team[i]); h.ShSrc = new List<ShieldSrc>(h.ShSrc.Count); foreach (var s in g.team[i].ShSrc) h.ShSrc.Add(C(s)); o.team[i] = h; }
+            Hero H(Hero h) { int at = Array.IndexOf(g.team, h); return at >= 0 ? o.team[at] : h; }
+            o.res = C(g.res); if (o.res != null && g.res.Pops != null) o.res.Pops = g.res.Pops.Select(C).ToList();
+            o.cine = C(g.cine); o.queue = L(g.queue); o.gems = A(g.gems); o.sg = A(g.sg); o.ice = A(g.ice); o.prime = A(g.prime); o.next = A(g.next);
+            o.piece = A(g.piece); for (int j = 0; j < o.piece.Length; j++) o.piece[j] = C(o.piece[j]);
+            o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost);
+            o.burns = g.burns.Select(C).ToList(); o.ramps = g.ramps.Select(r => { var x = C(r); x.H = H(r.H); return x; }).ToList();
+            o.sun = C(g.sun); o.ban = C(g.ban); o.own = A(g.own); o.mv = A(g.mv); o.hist = g.hist.Select(A).ToList();
+            o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
+            if (g.tu != null) o.tu = new Teamup { Made = g.tu.Made, M = g.tu.M.Select(m => new TeamupMember { H = H(m.H), Base = m.Base }).ToList() };
+            o.byShape = new Dictionary<string, int>(g.byShape); o.pst = new Dictionary<string, int>(g.pst);
+            o.hpc = A(g.hpc); o.hpq = L(g.hpq); o.hpFires = A(g.hpFires); o.hpPaid = A(g.hpPaid);
+            return o;
+        }
+    }
+
+    /// <summary>What a fight looked like, gathered step by step: hook Step into a bot's AfterStep.</summary>
+    public sealed class FightTally
+    {
+        public double[] Dealt = new double[5], Cast = new double[5];   // damage by slot; Cast is the part from big hits
+        public double Low = 1;             // the least health the team had, as a share of the whole
+        public double[] ByLink = new double[12];   // damage by chain link (0: outside a resolve, 11: link 11 and later)
+        public int Links;
+        public void Step(Game g)
+        {
+            foreach (var e in g.ev)
+            {
+                if (e.T != "bosshit") continue;
+                int s = e.Int("slot"); double d = e.Num("d"); if (s < 0 || s >= 5) continue;
+                Dealt[s] += d; if (e.Bool("big")) Cast[s] += d; else ByLink[g.res == null ? 0 : Math.Min(11, g.res.Chain)] += d;
+            }
+            double hp = 0, mx = 0; foreach (var h in g.team) if (!h.Bench) { hp += h.Hp; mx += h.Max; }
+            if (hp / mx < Low) Low = hp / mx;
+        }
+    }
+
+    public sealed class PlayerBot
+    {
+        public Lab Lab = new Lab();
+        public int? Boss;
+        public int Level = 1, Rank;
+        public string[] Contracts = new string[0];
+        public AbilityPick[] Abilities;
+        /// <summary>How many made-up refills each move is tried with. More is a steadier judge, not a cheat.</summary>
+        public int Samples = 4;
+        /// <summary>Seconds a person needs to see and make the next swap while a Rush runs.</summary>
+        public double RushGap = 0.9;
+        /// <summary>How much the next move the board offers counts, 0 to 1.</summary>
+        public double Ahead = 0.5;
+        public Action<Game> AfterStep;   // sees g.ev after each step, before the bot clears it
+        public int Locks;
+
+        // What things are worth, in points of boss damage.
+        const double Blast = 220, Prism = 380, Health = 900, Down = 900, RushSecond = 90, Daze = 350, MegaStop = 350;
+
+        Rng brng;
+
+        // The damage a cast is worth, so that a share of a bar has a price. Utility is priced in too, roughly.
+        static double Worth(Game g, Hero h)
+        {
+            var s = h.Sp; double x;
+            switch (s.Kind)
+            {
+                case "stoke": case "burn": x = s.Hit + s.Pow; break;
+                case "surge": x = s.Hit + s.Pow * 7; break;
+                case "nukex": x = s.Pow * 5; break;
+                case "lastx": x = s.Hit + s.Pow * 0.25; break;
+                case "feed": case "bloom": case "convert": case "temper": x = s.Hit + 16; break;
+                case "shatter": case "wash": x = s.Hit + 9; break;
+                case "banish": case "ban": x = s.Hit + 6; break;
+                case "frenzy": case "forge": x = s.Hit + 14; break;
+                case "nuke": x = s.Hit; break;
+                default: x = s.Hit + 6; break;   // heals, shields, delays
+            }
+            return x * h.Atk * g.atkMul * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
+        }
+
+        double Value(Game g)
+        {
+            if (g.over) return g.won ? 1e6 - 100 * g.made : -1e6 + g.dealt;
+            double v = g.dealt;
+            foreach (var h in g.team)
+            {
+                if (h.Bench) continue;
+                if (h.Hp <= 0) { v -= Down; continue; }
+                // the first half of a health bar matters more than the second; shields count as health, up to a point
+                double f = Math.Min(1.3, (h.Hp + 0.7 * h.Shield) / h.Max); v += Health * Math.Sqrt(f);
+                v += Worth(g, h) * Math.Min(1, (h.Charge + (h.Queued ? h.Need : 0)) / h.Need) * 0.9;
+            }
+            for (int j = 0; j < g.sg.Length; j++)
+            {
+                if (g.sg[j] == 0) continue;
+                v += g.sg[j] == 1 ? Blast : Prism;
+                if (!g.lab.fusion || Rules.FixedCell(g, j)) continue;
+                for (int q = 0; q < 2; q++)
+                {
+                    int b = q == 0 ? j + 1 : j + Gemc; if (b >= g.sg.Length || (q == 0 && b % Gemc == 0) || g.sg[b] == 0 || Rules.FixedCell(g, b)) continue;
+                    v += g.sg[j] + g.sg[b] == 2 ? 150 : 700;   // ready to be put together
+                }
+            }
+            if (g.rush > 0) v += RushSecond * g.rush;
+            foreach (var u in g.burns) v += 0.9 * u.Per * u.Left;
+            foreach (var r in g.ramps) if (r.Kind == "surge") v += 0.9 * r.H.Atk * r.Per * Math.Min(r.Cap, r.N + 2 * r.Left);
+            var bs = g.boss; if (g.lab.@break) v += Daze * bs.Brk / bs.BrkMax;
+            if (g.vuln > 0) v += 120 * g.vuln; if (g.hex > 0) v += 120 * g.hex;
+            if (bs.Kind == "mega") v += bs.Broken ? MegaStop : MegaStop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
+            v += 25 * Math.Min(4, bs.Timer);
+            if (g.piece != null) foreach (var p in g.piece) if (p != null) v -= p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
+            return v + Ahead * Offers(g);
+        }
+
+        // The best plain sight of the next move: the match or fusion the board offers now, before anything falls.
+        static double Offers(Game g)
+        {
+            double best = 0; var G = g.gems;
+            for (int j = 0; j < G.Length; j++)
+                for (int q = 0; q < 2; q++)
+                {
+                    int b = q == 0 ? j + 1 : j + Gemc; if (b >= G.Length || (q == 0 && b % Gemc == 0) || (G[j] == G[b] && g.sg[j] == 0) || Rules.FixedCell(g, j) || Rules.FixedCell(g, b)) continue;
+                    double v = 0;
+                    int t = G[j]; G[j] = G[b]; G[b] = t; t = g.sg[j]; g.sg[j] = g.sg[b]; g.sg[b] = t;
+                    foreach (var x in Rules.FindGroups(g))
+                    {
+                        int n = x.Cells.Count, m = n >= 5 ? 3 : n == 4 ? 2 : 1; double pay = 0;
+                        foreach (var h in g.team) if (h.C == x.K && h.Hp > 0) pay = Math.Max(pay, h.Atk * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1) + Worth(g, h) / h.Need);
+                        v += pay * m + (n >= 5 ? Prism : n == 4 ? Blast : 0); foreach (int i in x.Cells) if (g.sg[i] != 0) v += 120;
+                    }
+                    t = G[j]; G[j] = G[b]; G[b] = t; t = g.sg[j]; g.sg[j] = g.sg[b]; g.sg[b] = t;
+                    if (v > best) best = v;
+                }
+            return best;
+        }
+
+        static bool AtRest(Game g) => g.over || g.offer != null || Rules.CanSwap(g);
+        // Time may jump while something is in flight; the rules only count seconds between steps then.
+        static double Dt(Game g) => g.res != null || g.cine != null || g.queue.Count > 0 ? 3 : 1.0 / 60;
+
+        struct Act { public int Kind, A, B; }   // 0 swap gems, 1 swap places, 2 drop the stash, 3 fire a hero
+        static bool Do(Game g, Act a) => a.Kind == 0 ? Rules.SwapGems(g, a.A, a.B) : a.Kind == 1 ? Rules.SwapPlaces(g, a.A, a.B) : a.Kind == 2 ? Rules.PlaceStash(g, a.A) : Rules.FireHero(g, a.A);
+
+        static List<Act> Acts(Game g)
+        {
+            var o = new List<Act>(); int n = g.gems.Length;
+            for (int j = 0; j < n; j++)
+            {
+                if ((j + 1) % Gemc != 0) o.Add(new Act { A = j, B = j + 1 });
+                if (j + Gemc < n) o.Add(new Act { A = j, B = j + Gemc });
+                if (g.stash != null) o.Add(new Act { Kind = 2, A = j });
+            }
+            for (int s = 0; s + 1 < Gemc; s++) if (Rules.CanSwapPlaces(g, s, s + 1)) o.Add(new Act { Kind = 1, A = s, B = s + 1 });
+            return o;
+        }
+
+        // The worth of doing a now, over the sample refills; null when the rules refuse it.
+        double? Try(Game g, Act a, int[] seeds)
+        {
+            double sum = 0;
+            foreach (int s in seeds)
+            {
+                var c = GameCopy.Of(g, new Rng(s)); if (!Do(c, a)) return null;
+                for (int i = 0; i < 600 && !AtRest(c); i++) { Rules.Step(c, Dt(c)); c.ev.Clear(); }
+                sum += Value(c);
+            }
+            return sum / seeds.Length;
+        }
+        int[] Seeds(int n) { var o = new int[n]; for (int i = 0; i < n; i++) o[i] = (int)(brng.Next() * 2000000000); return o; }
+
+        // Tap to fire: cast when it is worth more now than the bar is kept for (the boss is dazed, another hero is ready),
+        // when the bar would be lost, or when it has waited three moves.
+        bool Fire(Game g)
+        {
+            double best = 0; int at = -1; double now = 0; bool priced = false;
+            foreach (var h in g.team)
+            {
+                if (!Rules.CanFire(g, h.Slot)) continue;
+                if (!priced) { now = Value(g); priced = true; }
+                bool soon = g.boss.Timer <= 1 && (g.boss.Kind == "drain" || Rules.BossTarget(g) == h.Slot), late = g.made - h.HeldAt >= 3;
+                double v = Try(g, new Act { Kind = 3, A = h.Slot }, Seeds(Samples)).Value - now + (soon || late ? 1e5 : 0);
+                if (v > best) { best = v; at = h.Slot; }
+            }
+            return at >= 0 && Rules.FireHero(g, at);
+        }
+
+        static readonly string[] PrefHurt = { "heal", "ward", "atk", "charge", "chain", "moves" }, PrefFine = { "atk", "chain", "charge", "ward", "heal", "moves" };
+        static int Boost(Game g)
+        {
+            double a = 0; foreach (var h in Rules.Living(g)) a += h.Hp / h.Max;
+            var p = a < 3.2 ? PrefHurt : PrefFine; return Array.IndexOf(p, g.offer[0]) <= Array.IndexOf(p, g.offer[1]) ? 0 : 1;
+        }
+
+        public BotResult Run(int seed, TeamPick[] team, int maxMoves = 600)
+        {
+            brng = new Rng(seed ^ 0x5bd1e995);
+            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = "moves", Lab = Lab, Contracts = Contracts, Boss = Boss, Level = Level, Rank = Rank, Abilities = Abilities });
+            double next = 0; int it = 0;
+            while (!g.over && g.made < maxMoves && it++ < 2000000)
+            {
+                if (g.offer != null) { Rules.PickBoost(g, Boost(g)); continue; }
+                Rules.Step(g, Dt(g)); AfterStep?.Invoke(g); g.ev.Clear();
+                if (g.over || !Rules.CanSwap(g)) continue;
+                if (g.rush > 0) { if (next <= 0) next = g.t + RushGap; if (g.t < next) continue; }
+                next = 0;
+                if (g.lab.tapfire && Fire(g)) continue;
+                var seeds = Seeds(Samples); Act best = default; double top = double.NegativeInfinity;
+                foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v > top) { top = v.Value; best = a; } }
+                if (double.IsNegativeInfinity(top) || !Do(g, best)) { if (Locks++ > 100) break; }
+            }
+            return new BotResult
+            {
+                score = g.score, stars = g.stars, hit = g.bestHit, chain = g.maxChain, fell = g.fell, dealt = g.dealt, won = g.won, t = g.t, made = g.made,
+                left = g.boss.Hp / g.boss.Max, sp = g.specials, mL = g.megaLanded, mF = g.megaFizz, br = g.breaks, revives = g.revives, tu = g.teamups,
+                fin = g.finishers, fus = g.fusions, spells = g.spells, stage = g.stage, outOfTime = !g.over, game = g,
+            };
+        }
+    }
+}

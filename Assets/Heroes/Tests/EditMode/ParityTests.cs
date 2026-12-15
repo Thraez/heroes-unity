@@ -28,11 +28,58 @@ namespace Heroes.Tests.EditMode
         // re-recorded with the same harness outside Unity): RunOfThree da4e5d021bc883e119434000dfcd7981, HollowColossus
         // c02a2ea8eb3b321479df605ba8d0ea2b, RimeWarden 90947953eefd4261c42339467cef2261, VeilTyrant
         // f2df6f8aba33a0e30ea176f12232f7d1, CinderSwarm 3e554931d0cc00f4459d49e040af187f.
-        public const string RunOfThree = "10f55ff5fb8081c01256406a4a3796f8";
-        public const string HollowColossus = "87feb849e2594e5055aa6dd20e823c58";
-        public const string RimeWarden = "3e5d866b4b0f1f6d7e0a95082d179f88";
-        public const string VeilTyrant = "50a36b7d9af3e171927b8db261bb4678";
-        public const string CinderSwarm = "f60f95853b0a39160899bee117ba2a06";
+        // Retired with the rule that a line of waiting specials leaves no new special, 15 Dec (re-recorded with the
+        // same harness outside Unity): RunOfThree 10f55ff5fb8081c01256406a4a3796f8, HollowColossus
+        // 87feb849e2594e5055aa6dd20e823c58, RimeWarden 3e5d866b4b0f1f6d7e0a95082d179f88, VeilTyrant
+        // 50a36b7d9af3e171927b8db261bb4678, CinderSwarm f60f95853b0a39160899bee117ba2a06.
+        // Retired with Kiln Burst at 20x, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // d8832be330636ae12e2f67230248953b, HollowColossus beffde67173e982b7e496c28b1baafff, RimeWarden
+        // da7d803c581da4386b8c1c37c0769994, VeilTyrant b9d58dca534fdbccb802ca91ae42c5b1, CinderSwarm
+        // 30b6a04552962b5d52589da5d7d81a51.
+        // Retired with Undertow at 6x, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // bc6d0133c5b203b5ba7107bb1cb1135b, HollowColossus c057af4219c68718af9c3a8fbc164e11, RimeWarden
+        // 33fa541d10b318fcdadb414e35187f8c, VeilTyrant 95cc7f21a70f73e674c0234f9aded300, CinderSwarm
+        // cceca496988dbe4b706265257c1ca40c.
+        // Retired with Stoke's hit at 4x, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // 938b06f6c13798639ec8728d0ff8c60c, HollowColossus 4d0734a6ad22d0cf874e64e36a0dd2d8, RimeWarden
+        // b5a4686c52a6476de6dc3bb7799d809f, VeilTyrant 39db67d3b23338239172e23e538a8e09, CinderSwarm
+        // f4ff7f80b1fa11d4b6de0c0b852ede22.
+        // Retired with Night Cut at 45x, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // 7252629b06e2a82a4afbc829e9e95857, HollowColossus 3059a2af932b2db7e2698dd5aba8cb77, RimeWarden
+        // 36702b58da18af09d06707482ddc3024, VeilTyrant dfd9d11e5bd086ac3dc5fc9d3c3c2db7, CinderSwarm
+        // 36a7ef519002cce1a891e295b3ed2242.
+        // Retired with a 3 swap banish, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // 82469c63355348a862b0a3de11197000, HollowColossus 834f85a2d0466d46c875381e732fb5c3, RimeWarden
+        // 4cedeaf5bf7a4c9d117d971cdc38d600, VeilTyrant 07a480ccee8380585a29450cf902113f, CinderSwarm
+        // 394ccd4e243bc58112688696af86ae2f.
+        // Retired with flat charge in chains, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // 12fb01f82a01a7f356667a935e883347, HollowColossus 0c3cb9ec7ca60247d46304829247c6d0, RimeWarden
+        // 5623da20321c3f34580254d6fe52baf0, VeilTyrant 060dfad5c3b32d0687828ede012e079b, CinderSwarm
+        // 44815781e73d69cd35cc6b4f9e24a6dd.
+        // Retired with the slower chain growth after link 5, 15 Dec (re-recorded with the same harness outside Unity):
+        // RunOfThree f0c8edf19b18c30d3abb0b6e870f74bd, HollowColossus a45aedd81ee1d4e3535e3b8e6e744be5, RimeWarden
+        // b3b20953bdc2018da9f2e0fb68e06219, VeilTyrant 6190e23e5f06edc8e5f3bd39c0773400, CinderSwarm
+        // 33bc9aabe6d587e8ecb12e012b96d719.
+        // Retired with new boss health, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // a9e7968fa5a18e2d20f0181a50ebb311, HollowColossus 25679c9c7e9182f0bc407cd18c5fe428, RimeWarden
+        // 76d881c8313e34605fd82bd0270f91f1, VeilTyrant 140bd2efc0397225847f47f2ef383d7e, CinderSwarm
+        // 32e06deac900ae2a5da49ac326f62d71.
+        // Retired with new boss damage, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // 5a586b243e61cf1023a004687f102815, HollowColossus ebf1baf5353f7b81b9a3b5a0241b85b6, RimeWarden
+        // 81fb5a84be4a920b40ca39257397ac32, CinderSwarm 7972c1b6e7139b537ba45a787a15cf9c.
+        // Retired with bars at 60% and halved abilities, 15 Dec (re-recorded with the same harness outside Unity):
+        // RunOfThree b0d98c1ff51cfcecc354914057f8d69e, HollowColossus d3d6e34889ea3b6eb6368cb443e03681, RimeWarden
+        // e15ed076876b91986ecff0cc08b42101, VeilTyrant 2b513fbecfe241cc032b038ece557f60, CinderSwarm
+        // ad4a41eb0440650dd037f7890831f68d.
+        // Retired with the new boss numbers, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // ee3b48aec384a8f7f2df5c95ef4d8544, HollowColossus d6c0e519c0f35dd9382e017f7e42ee8c, RimeWarden
+        // b9a2f1f7c79279eba5986d931bd70056, VeilTyrant 0556e9459dd991c688efccbae48cf73c, CinderSwarm
+        // 91310daacc4b054e9bf54daf35fcbe57.
+        public const string RunOfThree = "1cb826afa92a90220011bf5386d53123";
+        public const string HollowColossus = "c3f871e12e7d4dd1ac0f78d5a23a526f";
+        public const string RimeWarden = "1f08ba20808d5e8ffb958ba2241edb2d";
+        public const string VeilTyrant = "4164ca824fbd15b3ad89e80fd11a6bfc";
+        public const string CinderSwarm = "6afdadc9fdc6edb4bf0a3bc5784e545f";
     }
 
     public class ParityTests

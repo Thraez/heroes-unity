@@ -425,6 +425,9 @@ Three more answers came while the round was being built, relayed by the master s
 
 Three ramp abilities, each with its own shape on purpose, and a new Overgrowth.
 
+Numbers changed since: every bar is about 60% of what it was and every cast gives about half, for the new and the old
+abilities. The current ones are in `docs/balance-report-15dec-2.md`. The text below still has the old ones.
+
 | Hero | Was | Now | In one sentence |
 |---|---|---|---|
 | Oska Deepfang | Riptide, `nukex` | Riptide, `surge` | Counts every Tide gem you match in the move that fires it and your next 3 moves, up to 10, then hits for 4x attack for each. |

@@ -631,10 +631,10 @@ namespace Heroes.Tests.EditMode
             var wren = Data.Heroes[4][1];
             Assert.AreEqual("Wren Gloamweaver", wren.Name);
             Assert.AreEqual("banish", wren.Sp.Kind); Assert.AreEqual("Eclipse", wren.Sp.Name);
-            Assert.AreEqual(8, wren.Sp.Hit); Assert.AreEqual(6, wren.Sp.Pow); Assert.AreEqual(16, wren.Need);
+            Assert.AreEqual(4, wren.Sp.Hit); Assert.AreEqual(2, wren.Sp.Pow); Assert.AreEqual(10, wren.Need);
             var g = New(); g.boss.Timer = 99;
             var sp = First(g, Fire(g, 4), "special");
-            Assert.AreEqual("banish", sp.Str("kind")); Assert.AreEqual(6, sp.Int("swaps"));
+            Assert.AreEqual("banish", sp.Str("kind")); Assert.AreEqual(2, sp.Int("swaps"));
             Assert.IsNotNull(g.ban); Assert.AreEqual(g.team[4].C, g.ban.C); Assert.AreEqual(0, Count(g, g.team[4].C));
         }
 
@@ -741,6 +741,148 @@ namespace Heroes.Tests.EditMode
         static GameEvent Hit(Game g, int from, int slot) => g.ev.Skip(from).First(e => e.T == "bosshit" && e.Int("slot") == slot && e.Bool("big"));
 
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
+
+        // ---- variants against runaway chains (15 Dec, docs/variants-15dec.md): Lab switches, off by default ----
+
+        static Game Variant(string lab) => Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse(lab), Team = TeamPick.Picks(Team), Contracts = new string[0], Mode = "moves" });
+
+        // One resolve step of a plain Ember 3-match as chain link `link`; returns its events.
+        static System.Collections.Generic.List<GameEvent> LinkStep(Game g, int link)
+        {
+            FillBoard(g, 0, 0); g.gems[0] = g.gems[1] = g.gems[2] = 0; g.boss.Hp = g.boss.Max = 1e7;
+            Assert.AreEqual(1, Rules.FindGroups(g).Count, "test board: one match");
+            g.ev.Clear(); g.res = new Res { T = 0, Chain = link - 1 }; Rules.Step(g, 1 / 60.0);
+            return g.ev.ToList();
+        }
+
+        [Test]
+        public void ChainTaperFallsOffAfterTheThirdLink()
+        {
+            Assert.IsFalse(new Lab().chaintaper, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "chaintaper"));
+            double[] want = { 1, 1.15, 1.3, 1.3 * 0.7, 1.3 * 0.7 * 0.7, 1.3 * 0.7 * 0.7 * 0.7, 1.3 * 0.7 * 0.7 * 0.7 * 0.7, 0.25, 0.25, 0.25 };
+            for (int link = 1; link <= want.Length; link++)
+            {
+                var off = LinkStep(Variant(""), link).First(e => e.T == "match");
+                Assert.AreEqual(1 + 0.15 * System.Math.Min(4, link - 1) + 0.05 * System.Math.Max(0, link - 5), off.Num("cm"), 1e-12, "switch off, link " + link + ": +15% a link up to link 5, then +5%");
+                var g = Variant("chaintaper"); double before = g.team[0].Charge; var ev = LinkStep(g, link);
+                Assert.AreEqual(want[link - 1], ev.First(e => e.T == "match").Num("cm"), 1e-12, "link " + link);
+                Assert.AreEqual(JsMath.Round(g.team[0].Atk * want[link - 1]), ev.First(e => e.T == "bosshit").Num("d"), 1e-9, "the hit of link " + link);
+                Assert.AreEqual(System.Math.Min(1, want[link - 1]), g.team[0].Charge - before, 1e-12, "the charge of link " + link + " tapers with it, and is never more than a plain match's");
+            }
+            var echo = Variant("chaintaper"); echo.chainB = true;
+            Assert.AreEqual(1.6 * 0.7, LinkStep(echo, 4).First(e => e.T == "match").Num("cm"), 1e-12, "Echo: links 1 to 3 still grow by 30%");
+        }
+
+        // The numbers of a long chain keep climbing, only slower after link 5; the Echo boost doubles both parts.
+        [Test]
+        public void ChainDamageClimbsSlowerAfterLinkFive()
+        {
+            Assert.AreEqual(5, Data.ChainGrowTo); Assert.AreEqual(0.05, Data.ChainLateGain); double last = 0;
+            for (int link = 1; link <= 20; link++) { double cm = LinkStep(Variant(""), link).First(e => e.T == "match").Num("cm"); Assert.Greater(cm, last, "link " + link); last = cm; }
+            Assert.AreEqual(1.6 + 0.05 * 15, last, 1e-12);
+            var echo = Variant(""); echo.chainB = true;
+            Assert.AreEqual(1 + 2 * (0.6 + 0.05 * 3), LinkStep(echo, 8).First(e => e.T == "match").Num("cm"), 1e-12);
+        }
+
+        [Test]
+        public void ChargeDoesNotGrowWithTheChain()
+        {
+            Assert.AreEqual(1, Data.ChainChargeMax);
+            foreach (int link in new[] { 1, 2, 5, 12 })
+            {
+                var g = Variant(""); double before = g.team[0].Charge; LinkStep(g, link);
+                Assert.AreEqual(1, g.team[0].Charge - before, 1e-12, "a plain match at link " + link + " adds 1");
+            }
+        }
+
+        // An Ember match in the top row with a blast in it (cell 1), and a second blast right under it (cell 6).
+        static System.Collections.Generic.List<GameEvent> TwoBlasts(Game g)
+        {
+            FillBoard(g, 0, 0); g.gems[0] = g.gems[1] = g.gems[2] = 0; g.sg[1] = 1; g.sg[6] = 1; g.boss.Hp = g.boss.Max = 1e7;
+            g.ev.Clear(); g.res = new Res { T = 0, Chain = 0 }; Rules.Step(g, 1 / 60.0);
+            return g.ev.ToList();
+        }
+
+        [Test]
+        public void ABlastCaughtInABlastDoesNotGoOffWithTheSwitch()
+        {
+            Assert.IsFalse(new Lab().noblastchain, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "noblastchain"));
+            // Switch off: the caught blast waits, primed, and goes off in the next step as chain link 2.
+            var off = Variant(""); var ev = TwoBlasts(off);
+            Assert.AreEqual(1, ev.Count(e => e.T == "blast")); Assert.AreEqual(1, ev.Count(e => e.T == "primed")); Assert.AreEqual(1, off.prime.Count(p => p));
+            off.ev.Clear(); for (int i = 0; i < 60 && !off.ev.Any(e => e.T == "blast"); i++) Rules.Step(off, 1 / 60.0);
+            Assert.IsTrue(off.ev.Any(e => e.T == "blast"), "the second blast goes off"); Assert.AreEqual(2, off.res.Chain, "as a later link of the chain");
+            // Switch on: one blast, nothing primed, and the caught blast is gone, paid as a gem the first one took.
+            var on = Variant("noblastchain"); ev = TwoBlasts(on);
+            Assert.AreEqual(1, ev.Count(e => e.T == "blast")); Assert.AreEqual(0, ev.Count(e => e.T == "primed")); Assert.AreEqual(0, on.prime.Count(p => p));
+            CollectionAssert.Contains(ev.First(e => e.T == "blast").Ints("cells"), 6); Assert.AreEqual(0, on.sg.Count(k => k != 0), "no special left on the board");
+            // A blast that is matched still goes off.
+            Assert.AreEqual(1, ev.First(e => e.T == "blast").Int("at"));
+        }
+
+        // The bottom row is five Ember blasts. Runs the rules (casts on the way included) until the board rests or the
+        // chain has `links` links; returns the chain reached.
+        static int RowOfBlasts(Game g, int links)
+        {
+            FillBoard(g, 0, 0); for (int j = 20; j < 25; j++) { g.gems[j] = 0; g.sg[j] = 1; }
+            g.boss.Hp = g.boss.Max = 1e15; g.boss.BrkMax = 1e18; g.boss.Timer = 999; g.res = new Res { T = 0, Chain = 0 }; int chain = 0;
+            for (int i = 0; i < 40000 && g.res != null && chain < links; i++) { g.res.T = 0; Rules.Step(g, 1 / 60.0); if (g.res != null) chain = g.res.Chain; }
+            return chain;
+        }
+
+        // A bug until 15 Dec: the row never ran out. Each step one blast went off, the row still counted as a match of five
+        // and a prism was born where the blast had been, so 200 steps in it was still going.
+        [Test]
+        public void ARowOfWaitingBlastsRunsOut()
+        {
+            var g = Variant(""); RowOfBlasts(g, 200);
+            Assert.IsNull(g.res, "the board rests"); Assert.Less(g.maxChain, 30); Assert.GreaterOrEqual(g.maxChain, 5, "all five still went off");
+            Assert.IsFalse(g.prime.Any(p => p), "nothing is left waiting");
+            // The same row with its hero down deals no damage, so nothing else could have ended it (Rime Warden, seed 39595).
+            g = Variant(""); g.team[0].Hp = 0; RowOfBlasts(g, 200);
+            Assert.IsNull(g.res, "the board rests with the colour's hero down too"); Assert.IsFalse(g.prime.Any(p => p));
+        }
+
+        // The guard: whatever keeps a move going, it stops after MoveLinkMax steps and the board rests with a play on it.
+        [Test]
+        public void NoMoveResolvesForEver()
+        {
+            var g = Variant(""); g.boss.Hp = g.boss.Max = 1e15; g.boss.Timer = 999; int steps = 0;
+            FillBoard(g, 0, 0); for (int j = 20; j < 25; j++) { g.gems[j] = 0; g.sg[j] = 1; }
+            g.links = 0; g.res = new Res { T = 0, Chain = 0 };
+            for (int i = 0; i < 400000 && steps <= Data.MoveLinkMax + 5 && !Rules.CanSwap(g); i++)
+            {
+                if (g.res != null) g.res.T = 0;
+                int was = g.links; g.ev.Clear(); Rules.Step(g, 1 / 60.0);
+                if (g.links > was) { steps++; for (int j = 20; j < 25; j++) { g.gems[j] = 0; g.sg[j] = 1; } }   // keep the row full by hand
+            }
+            Assert.AreEqual(Data.MoveLinkMax, steps, "stopped at the limit"); Assert.IsTrue(Rules.CanSwap(g), "the board is the player's again");
+            Assert.AreEqual(0, Rules.FindGroups(g).Count); Assert.IsTrue(Rules.HasMove(g)); Assert.IsFalse(g.prime.Any(p => p));
+            Assert.AreEqual(Data.MoveLinkMax, g.links, "a new swap starts the count over");
+            for (int j = 0; j < 25 && g.res == null; j++) { if (j % 5 < 4 && Rules.SwapGems(g, j, j + 1)) break; if (j < 20 && Rules.SwapGems(g, j, j + 5)) break; }
+            Assert.AreEqual(0, g.links);
+        }
+
+        [Test]
+        public void BanishKeepLeavesTheGemsAndOnlyStopsTheColourFalling()
+        {
+            Assert.IsFalse(new Lab().banishkeep, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "banishkeep"));
+            foreach (bool keep in new[] { false, true })
+            {
+                var g = Variant(keep ? "tapfire,banishkeep" : "tapfire"); Pin(g, 4, "banish", pow: 6, hit: 8);
+                FillBoard(g, 4, 0); foreach (int j in new[] { 0, 7, 14, 21 }) g.gems[j] = 4;
+                Assert.AreEqual(0, Rules.FindGroups(g).Count, "test board: no match"); var board = (int[])g.gems.Clone();
+                var h = g.team[4]; h.Charge = h.Need; int from = g.ev.Count; Assert.IsTrue(Rules.FireHero(g, 4));
+                for (int i = 0; i < 200 && First(g, from, "special") == null; i++) Rules.Step(g, 1 / 60.0);
+                var sp = First(g, from, "special"); Assert.AreEqual("banish", sp.Str("kind"));
+                Assert.IsNotNull(g.ban, "the ban is set either way"); Assert.AreEqual(4, g.ban.C); Assert.AreEqual(6, g.ban.Left); Assert.AreEqual(4, sp.Int("ban"));
+                Assert.AreEqual(keep ? 0 : 4, sp.Ints("cells").Count);
+                if (!keep) { Assert.IsNotNull(g.res, "switch off: the clear is on its way"); continue; }
+                Assert.IsNull(g.res, "nothing to clear"); CollectionAssert.AreEqual(board, g.gems, "every gem stays, the Dusk ones too");
+                Assert.AreEqual(JsMath.Round(h.Atk * 8), First(g, from, "bosshit").Num("d"), 1e-9, "the hit still lands");
+                for (int i = 0; i < 300; i++) Assert.AreNotEqual(4, Rules.GemKind(g), "no new Dusk gem falls while the ban lasts");
+            }
+        }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
             Assert.AreEqual(string.Join(",", want), string.Join(",", got));

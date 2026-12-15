@@ -3,7 +3,7 @@
 The design is in `docs/hero-piece-mode.md`. This file says what exists, where it differs and why. The rules half is done:
 switch, core, team-up, ten powers, bot, tests. The first drawing pass is in too (see Drawn, near the end).
 
-**The mode is far too strong as built.** With the default team, fights take well under half the moves. See Measured.
+**The mode was far too strong as first built** (pieces on the board from the start). With the default team, fights take well under half the moves. See Measured.
 
 ## Turn it on
 
@@ -15,7 +15,9 @@ plays exactly as before: same events, same random draws, `Game.hpc` is null.
 
 Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/EditMode/HeroPieceTests.cs`.
 
-- **Start:** each hero's piece is in the top row of its own column. A benched hero has none.
+- **Start:** a hero's piece drops in at the first rest after that hero's first ability (the default since 15 Dec). With
+  the Lab switch **Pieces start on the board** (`hpstart`) all five are in the top row, each in its own column, from the
+  first move, as first built. A benched hero has none.
 - **On the board:** it falls and matches like a gem of its colour. It counts as one for abilities that count gems.
 - **Cleared** (match, blast, prism, fusion, team-up): it pays as normal, its power fires, and it queues.
 - **At rest** queued pieces come back in order, in the top cell of their own column or the next columns outwards. A cell is
@@ -27,21 +29,21 @@ Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/Ed
 
 | Hero | Power (key) | Kind | What it does exactly |
 |---|---|---|---|
-| Vessa | Anvil (`anvil`) | on-match | Her cell becomes a blast of her colour. It does not go off in that step. |
+| Vessa | Anvil (`anvil`) | on-match | Her cell becomes a blast of her colour. It does not go off in that step. Once per boss attack (second balance round, 15 Dec), like Glint. |
 | Mirel | Spring (`spring`) | passive | A match touching her heals standing heroes 2%, once per resolve step. Never revives. |
 | Thorne | Bark (`bark`) | passive | The hero over his column takes half from plain boss hits. Megas land in full. |
 | Sola | Light Feet (`lightfeet`) | passive | Her own no-match swap is free once a move. |
 | Wren | Thread (`thread`) | passive | All hero pieces in her row count as touching. |
 | Pyra | Flare (`flare`) | on-match | The plain gems touching her turn Ember. |
 | Pell | Tide Pool (`tidepool`) | passive | At rest, the gem on the right turns Tide. |
-| Moss | Watering (`watering`) | on-match | The hero over her column gains 2 charge. |
+| Moss | Watering (`watering`) | on-match | The hero over her column gains 1 charge. |
 | Dawn | Glint (`glint`) | on-match | The boss waits 1 more move, once per boss attack. |
 | Vey | Shade (`shade`) | passive | Matches touching her deal 1.25 times the damage. |
 
 Brann, Oska, Lio, Garro, Orrin, Ione and Quill have pieces with no power.
 
 **Team-up.** A cleared piece of a standing hero starts a group. On-match pieces touching it are cleared too, and so on from
-each of those. Passive pieces and pieces without a power stay, keep working and count. Two or more: each hero gains 1 charge,
+each of those. Passive pieces and pieces without a power stay, keep working and count. Two or more: each hero gains 0.5 charge,
 at most once per hero per move. Three or more: one joint hit for the summed attack, at most once per move.
 
 Names and player text are in `Data.PiecePowers`. The numbers (`PieceTeamCharge`, `SpringHeal`, `BarkTake`, `BarkMegaTake`,
@@ -122,6 +124,8 @@ Not built. The second variant (spec section 2) fits these places:
 4. `OnMatch`: true for every hero, so a whole group clears together.
 
 ## Measured
+
+These numbers are from before the second balance round; `docs/balance-report-15dec-2.md` has the current ones.
 
 Bot fights after merging main at 00d90a2, so with the raised boss health. Lab: elements, teamup, break, pieces, fusion.
 Default team Vessa, Mirel, Thorne, Sola, Wren. Careful bot, 100 seeds a row, level 1. No lock and no unfinished fight in

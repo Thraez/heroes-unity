@@ -19,6 +19,7 @@ namespace Heroes.Logic.Bots
             public int Seeds = 4;          // per team, boss and bot
             public int Teams = 20;         // how many legal teams, spread evenly over all of them
             public string LabName = "";    // printed in the header
+            public int TeamSeeds = 20;     // fights per boss and bot for the owner's team (OwnerTeam), the player bot included
         }
 
         sealed class HeroStat { public int fights; public double dealt, abil, team, moves; public int fires, downs; }
@@ -59,6 +60,35 @@ namespace Heroes.Logic.Bots
 
         static string Key(TeamPick[] t) => string.Concat(t.Select(x => x.Pick));
         static string F(double v, string f = "0.0") => v.ToString(f, CultureInfo.InvariantCulture);
+
+        /// <summary>The team the owner plays: one Rare of every colour (Vessa, Mirel, Thorne, Sola, Wren). Balance aims at 35 to
+        /// 50 moves a boss for a good player with it (docs/balance-report-15dec-2.md).</summary>
+        public static readonly int[] OwnerTeam = { 1, 1, 1, 1, 1 };
+
+        static double Q(List<double> l, double p) { if (l.Count == 0) return 0; l.Sort(); return l[Math.Min(l.Count - 1, (int)(p * l.Count))]; }
+
+        // One team with three bots: the player bot (a good player), the careful bot and the careless one.
+        static void TeamTable(StringBuilder sb, Lab lab, int[] picks, int seeds, List<(string name, int? boss)> fights)
+        {
+            var team = new TeamPick[5]; for (int i = 0; i < 5; i++) team[i] = TeamPick.Pair(i, picks[i]);
+            sb.Append("\n## The owner's team\n\n").Append(string.Join(", ", picks.Select((p, c) => Data.Heroes[c][p].Name))).Append(". ").Append(seeds)
+              .Append(" fights a row. Player is the bot that tries each move on a copy of the fight. Moves are of won fights. Lowest health is the least the whole team had at any time, the median fight.\n\n");
+            sb.Append("| Fight | Bot | Win | Moves, median | Moves, 10% to 90% | Lowest health |\n|---|---|---|---|---|---|\n");
+            foreach (var (name, boss) in fights)
+                foreach (string who in new[] { "Player", "Careful", "Careless" })
+                {
+                    var moves = new List<double>(); var low = new List<double>();
+                    for (int s = 1; s <= seeds; s++)
+                    {
+                        var tally = new FightTally(); int seed = s * 7919 + 13;
+                        var r = who == "Player" ? new PlayerBot { Lab = lab, Boss = boss, AfterStep = tally.Step }.Run(seed, team)
+                            : new HeroesBot { Lab = lab, Boss = boss, Log = _ => { }, AfterStep = tally.Step }.Run(seed, team, who == "Careful");
+                        if (r.won) moves.Add(r.made); low.Add(100 * tally.Low);
+                    }
+                    sb.Append("| ").Append(name).Append(" | ").Append(who).Append(" | ").Append(F(100.0 * moves.Count / seeds, "0")).Append("% | ").Append(F(Q(moves, 0.5), "0")).Append(" | ")
+                      .Append(F(Q(moves, 0.1), "0")).Append(" to ").Append(F(Q(moves, 0.9), "0")).Append(" | ").Append(F(Q(low, 0.5), "0")).Append("% |\n");
+                }
+        }
 
         /// <summary>Runs the fights and returns the report as markdown.</summary>
         public static string Run(Options op)
@@ -117,6 +147,7 @@ namespace Heroes.Logic.Bots
                   .Append(b.losses > 0 ? F(100.0 * b.leftLoss / b.losses, "0") + "%" : "-").Append(" | ")
                   .Append(F(b.dealt / Math.Max(1, b.n), "0")).Append(" |\n");
             }
+            if (op.TeamSeeds > 0) TeamTable(sb, lab, OwnerTeam, op.TeamSeeds, fights);
             sb.Append("\n## Heroes\n\nAll fights above where the hero was on the team. Damage counts every hit on the boss credited to its slot; ability share is the part from big hits (abilities, team-ups, shapes); burn ticks count as plain hits.\n\n");
             sb.Append("| Hero | Fights | Damage per fight | Per move | Share of team damage | Ability share | Fires per fight | Downs per fight |\n|---|---|---|---|---|---|---|---|\n");
             for (int c = 0; c < Data.Heroes.Length; c++)

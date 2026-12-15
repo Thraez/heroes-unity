@@ -32,7 +32,7 @@ namespace Heroes.Tests.PlayMode
 
         static IEnumerator Begin()
         {
-            yield return FxCapture.Load(7, 0, "heropieces");
+            yield return FxCapture.Load(7, 0, "heropieces,hpstart");
             var g = FxCapture.Game.Game;
             Assert.IsNotNull(g.hpc, "the heropieces switch did not reach the rules");
             for (int s = 0; s < 5; s++) Assert.AreEqual(s, g.team[s].C, "the default team should be one hero per colour, in colour order");

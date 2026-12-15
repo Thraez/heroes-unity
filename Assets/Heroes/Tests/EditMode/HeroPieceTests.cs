@@ -12,7 +12,7 @@ namespace Heroes.Tests.EditMode
     {
         // ---- helpers ----
 
-        const string Full = "heropieces,elements,teamup,break,pieces,fusion";
+        const string Full = "heropieces,hpstart,elements,teamup,break,pieces,fusion";
         static readonly int[] Plain = { 2, 2, 2, 2, 2 };   // Brann, Oska, Lio, Garro, Ione: no piece power yet
 
         static Game New(string lab = "heropieces", int[] picks = null, int seed = 11, int? boss = 0, string[] con = null)
@@ -22,7 +22,9 @@ namespace Heroes.Tests.EditMode
         }
         static Game NewTeam(string lab, TeamPick[] t, int seed = 11, int? boss = 0, string[] con = null)
         {
-            var l = Lab.Parse(lab); l.freepick = true;
+            // Most tests here are about pieces on the board, so they put them there from the start; "late" leaves the default,
+            // where a piece arrives after its hero's first cast.
+            var l = Lab.Parse(lab); l.freepick = true; l.hpstart = !lab.Contains("late");
             return Rules.NewGame(new GameOptions { Seed = seed, Team = t, Boss = boss, Lab = l, Contracts = con ?? new string[0], Mode = "moves" });
         }
 
@@ -251,6 +253,16 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void AnvilWorksOncePerBossAttack()
+        {
+            var g = With(0, 1); Set(g, Still, (0, 20)); Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(1, Ops(Step1(g), "power").Count);
+            void Again() { Set(g, Still, (0, 20)); g.res = null; g.queue.Clear(); g.pendTick = 0; foreach (var h in g.team) { h.Charge = 0; h.Queued = false; } Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); }
+            Again(); Assert.IsFalse(Rules.HeroPieceOn(g, 0), "spent until the boss attacks"); var ev = Step1(g);
+            Assert.AreEqual(0, Ops(ev, "power").Count); Assert.AreEqual(1, Ops(ev, "clear").Count, "the piece is cleared and pays as ever"); Assert.AreEqual(0, g.sg[20]);
+            g.boss.N++; Again(); Assert.AreEqual(1, Ops(Step1(g), "power").Count, "the next attack brings it back");
+        }
+
+        [Test]
         public void AnvilLeavesABlastThatWaits()
         {
             var g = With(0, 1); Set(g, Still, (0, 20)); Assert.IsTrue(Rules.HeroPieceOn(g, 0));
@@ -442,8 +454,8 @@ namespace Heroes.Tests.EditMode
             var g = NewTeam("heropieces", new[] { V, Oska, V, Garro, Ione }); Set(g, new[] { "01234", "23401", "40123", "01040", "00312" }, (0, 20), (2, 15), (1, 16), (3, 3), (4, 4));
             foreach (var h in g.team) h.Charge = 0; double atk = g.team.Take(3).Sum(h => h.Atk);
             Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
-            CollectionAssert.AreEqual(new[] { 15, 20 }, Ops(ev, "clear").Select(e => e.Int("j"))); Assert.AreEqual(2, Ops(ev, "power").Count(e => e.Str("key") == "anvil"));
-            Assert.AreEqual(1, g.sg[15]); Assert.AreEqual(1, g.sg[20]);
+            CollectionAssert.AreEqual(new[] { 15, 20 }, Ops(ev, "clear").Select(e => e.Int("j"))); Assert.AreEqual(1, Ops(ev, "power").Count(e => e.Str("key") == "anvil"), "one Anvil per boss attack, two Vessas or not");
+            Assert.AreEqual(0, g.sg[15]); Assert.AreEqual(1, g.sg[20], "the one blast fell into the empty cell under it");
             var t = Ops(ev, "team").Single(); Assert.AreEqual(3, t.Int("n")); Assert.IsTrue(t.Bool("joint")); CollectionAssert.AreEquivalent(new[] { 0, 1, 2 }, t.Ints("slots"));
             Assert.AreEqual(atk, ev.Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1, "the joint hit is the summed attack");
             Assert.IsTrue(g.hpc.Contains(1), "the piece without an on-match power stays"); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9); Assert.AreEqual(0, Charge(g, 3), 1e-9);
@@ -633,10 +645,11 @@ namespace Heroes.Tests.EditMode
         [TestCase(2, true)] [TestCase(2, false)] [TestCase(3, true)] [TestCase(3, false)]
         public void BotFightsEndWithoutALock(int boss, bool careful)
         {
+            foreach (var lab in new[] { Full, Full.Replace("hpstart,", "") })
             foreach (var picks in new[] { new[] { 1, 1, 1, 1, 1 }, new[] { 0, 0, 0, 0, 0 } })
                 for (int s = 1; s <= 3; s++)
                 {
-                    var bot = new HeroesBot { Lab = Lab.Parse(Full), Boss = boss < 0 ? (int?)null : boss, Log = m => Assert.Fail(m) }; int steps = 0;
+                    var bot = new HeroesBot { Lab = Lab.Parse(lab), Boss = boss < 0 ? (int?)null : boss, Log = m => Assert.Fail(m) }; int steps = 0;
                     bot.AfterStep = g => { if (g.ev.Count > 0) Assert.AreEqual(0, Ops(g.ev, "step").Count, "the bot never swaps without a match"); steps++; };
                     var r = bot.Run(s * 7919, TeamPick.Picks(picks), careful);
                     Assert.AreEqual(0, bot.Locks); Assert.IsFalse(r.outOfTime); Assert.IsTrue(r.game.over); Assert.Less(r.chain, 30); Check(r.game, false);
@@ -685,6 +698,61 @@ namespace Heroes.Tests.EditMode
             }
             Assert.AreEqual(17, used.Count, "every hero took part"); Assert.Greater(clears, 500);
             Assert.Less(longest, 30, "cascades end");
+        }
+
+        // ---- late pieces (the default since 15 Dec) and the piece charge variant (docs/variants-15dec.md) ----
+
+        [Test]
+        public void APieceArrivesAfterItsHerosFirstCast()
+        {
+            Assert.IsFalse(new Lab().hpstart, "late is the default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "hpstart"));
+            var off = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("hpstart"), Mode = "moves" });
+            Assert.IsNull(off.hpc, "without Hero pieces the switch does nothing");
+            // At the start no piece is on the board; all five wait in the queue.
+            var g = New("heropieces,late"); Check(g);
+            Assert.AreEqual(0, g.hpc.Count(s => s >= 0)); CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4 }, g.hpq);
+            for (int s = 0; s < 5; s++) Assert.IsTrue(Rules.HeroPieceHeld(g, s));
+            // A move settles and nobody has cast: nothing comes.
+            Set(g, Still); Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); var ev = Settle(g);
+            Assert.AreEqual(0, Ops(ev, "back").Count); Assert.AreEqual(5, g.hpq.Count); Assert.AreEqual(0, g.hpWaits, "held pieces are not counted as waiting");
+            // Lio casts (pinned to a plain hit, so the board stays put); at the next rest his piece drops in, top row first.
+            g = New("heropieces,late"); Set(g, Still); g.team[2].Sp = g.team[2].Sp.Clone(); g.team[2].Sp.Kind = "nuke";
+            Cast(g, 2); Settle(g); Assert.IsFalse(Rules.HeroPieceHeld(g, 2)); Assert.AreEqual(-1, Rules.HeroCell(g, 2), "it comes at a rest, not at the cast");
+            Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); ev = Settle(g);
+            var back = Ops(ev, "back").Single(); Assert.AreEqual(2, back.Int("slot")); Assert.Less(back.Int("j"), 5, "into the top row");
+            Assert.AreEqual(back.Int("j"), Rules.HeroCell(g, 2)); CollectionAssert.AreEqual(new[] { 0, 1, 3, 4 }, g.hpq);
+            // With the switch on the same hero starts on the board.
+            Assert.AreEqual(2, Rules.HeroCell(New(), 2));
+        }
+
+        [Test]
+        public void WithThePieceChargeSwitchOnlyAMatchThroughTheHerosOwnPieceFillsItsBar()
+        {
+            Assert.IsFalse(new Lab().hpcharge, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "hpcharge"));
+            // The play lines up Ember in 20, 21, 22. Brann's piece is far away (cell 0): plain Ember gems charge nothing.
+            var g = New("heropieces,hpcharge"); Set(g, Still, (0, 0)); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(0, Charge(g, 0), 1e-12, "a match without his piece");
+            // His piece is one of the three: a fifth of his bar, whatever its size.
+            g = New("heropieces,hpcharge"); Set(g, Still, (0, 20)); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(g.team[0].Need * Data.PieceMatchCharge, Charge(g, 0), 1e-12);
+            Assert.AreEqual(0.2, Data.PieceMatchCharge, "five piece matches fill a bar");
+            // A blast taking Ember gems charges nothing either; with the switch off it does.
+            foreach (bool on in new[] { true, false })
+            {
+                g = New(on ? "heropieces,hpcharge" : "heropieces"); Set(g, Still, (0, 0)); foreach (var h in g.team) h.Charge = 0;
+                g.gems[20] = g.gems[21] = g.gems[22] = 1; g.sg[21] = 1; g.gems[1] = 0; g.gems[6] = 0;   // a Tide blast match takes column 1 with two Ember gems
+                g.res = new Res { T = 0, Chain = 0 }; Step1(g);
+                if (on) Assert.AreEqual(0, Charge(g, 0), 1e-12); else Assert.Greater(Charge(g, 0), 0);
+            }
+            // Side by side still pays: Brann at 20 is matched, Oska sits above him.
+            g = New("heropieces,hpcharge"); Set(g, Still, (0, 20), (1, 15)); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g);
+            Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-12); Assert.AreEqual(g.team[0].Need * Data.PieceMatchCharge + Data.PieceTeamCharge, Charge(g, 0), 1e-12);
+            // While pieces arrive late, a hero whose piece has not arrived charges from plain gems, or nobody could ever cast.
+            g = New("heropieces,hpcharge,late"); Set(g, Still); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(1, Charge(g, 0), 1e-12, "no piece yet: a plain 3-match adds 1");
+            g.team[0].Fires = 1; g.team[0].Charge = 0; g.gems[5] = g.gems[6] = g.gems[7] = 0; g.res = new Res { T = 0, Chain = 0 }; Step1(g);
+            Assert.AreEqual(0, Charge(g, 0), 1e-12, "after his first cast only his piece charges him");
         }
     }
 }
