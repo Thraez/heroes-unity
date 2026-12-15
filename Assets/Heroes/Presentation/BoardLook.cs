@@ -93,6 +93,8 @@ namespace Heroes.Presentation
             {
                 // cascade: a ring per step and a streak toward the colour's hero; brighter and longer as the chain climbs
                 int cc = Mathf.Min(chain, tk.chainCap);
+                // each further step glows brighter over its match (the counter grows with it, DamageNumbers.Chain)
+                Fx.Glow(FxLayer.BoardFx, mid, hot, tk.chainBloomSize + tk.chainBloomStep * (cc - 2), tk.chainBloomLife, tk.chainBloomBright + tk.chainBloomBrightStep * (cc - 2));
                 Fx.Ring(FxLayer.BoardFx, mid, hot, tk.chainRingFrom, tk.chainRingTo + tk.chainRingStep * cc, tk.chainRingLife, tk.chainRingBright + tk.chainRingHeat * heat, true, tk.chainRingDelay);
                 if (alive && slot >= 0 && slot < 5)
                 {
@@ -117,7 +119,7 @@ namespace Heroes.Presentation
             // the flash: a silhouette of the gem drawn over it in its own core colour (or the tint), so it keeps its
             // colour; only a hot chain (4 and up) gets the added white flash that blooms
             var flash = hot ? Color.Lerp(glow, Color.white, tk.flashWhite + tk.flashHeat * heat) : tint ?? core;
-            float flashSwell = tk.flashSwell, flashAlpha = hot ? tk.flashAlpha : tk.flashSoftAlpha, flashBump = tk.flashBump, ghostA = tk.ghostAlpha;
+            float flashSwell = tk.flashSwell, flashAlpha = hot ? tk.flashAlpha : Mathf.Min(0.9f, tk.flashSoftAlpha + tk.chainFlashGain * heat), flashBump = tk.flashBump, ghostA = tk.ghostAlpha;
             // squash then pop: the gem flattens and widens for the first part of its life, then swells out and fades
             bool calm = S.feel != null && S.feel.reducedMotion;
             float sq = calm ? 0 : tk.popSquash, sqPeak = Mathf.Clamp(tk.popSquashPeak, 0.05f, 0.9f);

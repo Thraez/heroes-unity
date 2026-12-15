@@ -330,13 +330,35 @@ namespace Heroes.Presentation
             // top right corner of the board, right aligned, sized and coloured by chain level (HTML 3258-3262)
             var k = Tuning<DamageNumbersTuning>.I;
             int lv = Mathf.Clamp(n, 0, 5);
-            var it = Pop("CHAIN x" + n, k.chainAt, k.chainColours[lv], k.chainSizes[lv], k.chainLife, k.chainRise, k.chainPopFrom);
+            bool calm = S != null && S.feel != null && S.feel.reducedMotion;
+            var it = Pop("CHAIN x" + n, k.chainAt, k.chainColours[lv], k.chainSizes[lv], k.chainLife, k.chainRise, calm ? k.chainPopFrom : 1f);
             if (it != null && it.data is TextMeshProUGUI t)
             {
                 t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f);
+                if (!calm) Punch(it, k.chainPunch.x, k.chainPunch.y + k.chainPunch.z * Mathf.Max(0, n - 2), k.chainPunch.w, k.chainPunchSettle);
                 DarkEdge(it, t, k.chainEdge, k.outlineColour);   // full alpha text over a 5 px dark edge, in front of the rays
             }
             if (n >= k.chainBurstFrom) ChainBurst(n, k);
+        }
+
+        /// <summary>
+        /// A scale punch on a popped number: from <paramref name="from"/> up to <paramref name="peak"/> in
+        /// <paramref name="rise"/> seconds, then a dying wobble back to 1 (settle.x per second decay, settle.y swings per
+        /// second). Runs after the item's own tick, so pass popFrom 1 to Pop.
+        /// </summary>
+        internal static void Punch(FxItem it, float from, float peak, float rise, Vector2 settle)
+        {
+            if (it == null) return;
+            var baseTick = it.tick;
+            rise = Mathf.Max(0.01f, rise);
+            it.tick = (x, p) =>
+            {
+                baseTick?.Invoke(x, p);
+                float a = x.age, s;
+                if (a < rise) s = Mathf.Lerp(from, peak, Ease.OutQuad(a / rise));
+                else { float u = a - rise; s = 1 + (peak - 1) * Mathf.Exp(-settle.x * u) * Mathf.Cos(2 * Mathf.PI * settle.y * u); }
+                x.rt.localScale = x.rt.localScale * s;
+            };
         }
 
         /// <summary>

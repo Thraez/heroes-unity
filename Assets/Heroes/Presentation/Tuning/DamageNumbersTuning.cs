@@ -106,11 +106,13 @@ namespace Heroes.Presentation
         [Header("Chain counter")]
         [Tooltip("Right edge of the counter, play px: the board's top right corner (the board top is 1222), off the hero figures. At chain 5 the text is about 380 px wide, so its middle is near x 820.")] public Vector2 chainAt = new Vector2(1030, 1190);
         [Tooltip("Canvas pixels of the counter's dark edge (8 offset copies behind it).")] public float chainEdge = 5;
-        [Tooltip("Font size per chain level 0 to 5.")] public float[] chainSizes = { 44, 44, 44, 55, 66, 78 };
+        [Tooltip("Font size per chain level 0 to 5: each step reads bigger.")] public float[] chainSizes = { 44, 46, 52, 60, 70, 80 };
         [Tooltip("Colour per chain level 0 to 5.")] public Color[] chainColours = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };
         public float chainLife = 0.8f;
         public float chainRise = 40;
         public float chainPopFrom = 1.7f;
+        [Tooltip("Chain counter punch (feel pass): start scale, peak scale at chain 2, extra peak per chain step after 2, seconds to the peak. Reduced motion: no punch.")] public Vector4 chainPunch = new Vector4(0.55f, 1.3f, 0.06f, 0.06f);
+        [Tooltip("Chain counter punch settle: how fast the wobble dies (per second) and its swings per second.")] public Vector2 chainPunchSettle = new Vector2(14f, 5f);
 
         [Header("Chain burst (chain 5 and up, behind the counter)")]
         [Tooltip("Chain step from which the burst plays.")] public int chainBurstFrom = 5;
