@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | EditMode | 55 | 53 | 16 | 16 | 0 | 0 |
 | PlayMode, each test once | 182 | 131 | 356 | about 230 | 789 | 314 |
-| PlayMode as the workflows run it | 192 runs | 131 | 411 | about 230 | 789 | 314 |
+| PlayMode as the workflows run it | 189 runs | 131 | 411 | about 230 | 789 | 314 |
 
 "Before" is the 15 Dec 03:03 run (`bugs-edit.xml`, `bugs-play.xml`, `bugs-soak.xml`), plus `play-all.xml` for the two files
 that run skipped. "After" is worked out, not measured: the old times, less 0.2 s for each screenshot removed. Unity has
@@ -136,8 +136,8 @@ look like a pass. If a workflow only changed one area, run `^Quick$` plus that a
 Seven kinds shoot their main strip in Fast effects and one frame in full mode. Full mode is what players get by default, so
 those single frames stay. Five kinds (convert, forge, revive, selfshield, stun) had it the other way round: the main strip
 in full mode and one Fast frame the test itself called the same picture. Those went. The soak fights still play all 17
-abilities, 12 of them in Fast effects and Team C's five in full, so an exception would still surface for convert, revive
-and stun in Fast; forge and selfshield now run in full mode only.
+abilities, 12 of them in Fast effects and Team C's five in full, so an exception would still surface for convert, forge,
+revive and stun in Fast. Selfshield now runs in full mode only.
 
 ## Needs a human
 
