@@ -94,7 +94,9 @@ namespace Heroes.Logic
             int best = -1; foreach (var h in Living(g)) if (sum[h.Slot] > 0 && (best < 0 || sum[h.Slot] > sum[best])) best = h.Slot;
             return best;
         }
-        public static int BossTarget(Game g) { var b = g.boss; if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g); if (t >= 0) return t; } return b.Target; }
+        // The living hero with the fullest bar (share of its need; ties: the lower slot), or -1. The veil aims at it.
+        public static int FullestBar(Game g) { Hero best = null; foreach (var x in Living(g)) if (best == null || x.Charge / x.Need > best.Charge / best.Need) best = x; return best != null ? best.Slot : -1; }
+        public static int BossTarget(Game g) { var b = g.boss; if (b.Kind == "veil") return FullestBar(g); if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g); if (t >= 0) return t; } return b.Target; }
         static List<int> IceCells(Game g, List<int> cells, int thaw)
         {
             var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0) { g.ice[j] = thaw; set.Add(j); }
@@ -169,14 +171,13 @@ namespace Heroes.Logic
         {
             h.Charge = 0; h.Hush = moves; if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); } Ev(g, E("hush").Add("c", h.C).Add("slot", h.Slot));
         }
-        // Veil (Veil Tyrant, VeilSwaps): the colour of the living hero with the fullest bar (ties: the lower slot) stops falling
-        // for VeilSwaps swaps, through the same ban as Wren's Eclipse. It does nothing while a ban is already on, or when that
-        // colour is the only one left standing.
-        static void Veil(Game g)
+        // Veil (Veil Tyrant, VeilSwaps): the colour of its target, the living hero with the fullest bar (BossTarget, so the
+        // telegraph shows it), stops falling for VeilSwaps swaps, through the same ban as Wren's Eclipse. It does nothing while
+        // a ban is already on, or when that colour is the only one left standing.
+        static void Veil(Game g, Hero best)
         {
             int n = g.boss.D.VeilSwaps; if (n <= 0 || g.ban != null) return;
-            Hero best = null; foreach (var x in Living(g)) if (best == null || x.Charge / x.Need > best.Charge / best.Need) best = x;
-            if (best == null || !Living(g).Any(x => x.C != best.C)) return;
+            if (best == null || best.Hp <= 0 || !Living(g).Any(x => x.C != best.C)) return;
             g.ban = new Ban { C = best.C, Left = n }; Ev(g, E("veil").Add("c", best.C).Add("slot", best.Slot).Add("swaps", n));
         }
         static void BossAttack(Game g)
@@ -222,7 +223,7 @@ namespace Heroes.Logic
                 foreach (var x in Living(g)) { if (!x.Queued) x.Charge *= 1 - D.DrainAll; }
                 Ev(g, E("drainall"));
             }
-            else if (k == "veil") Veil(g);
+            else if (k == "veil") Veil(g, h);
             else if (k == "silence" && h != null)
             {
                 HurtHero(g, h, D.Strike * 0.6 * mul, 0);

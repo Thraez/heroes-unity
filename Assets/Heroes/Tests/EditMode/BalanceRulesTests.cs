@@ -262,7 +262,10 @@ namespace Heroes.Tests.EditMode
             var g = New(2);
             Assert.Contains("veil", Data.Bosses[2].Pat);
             g.team[3].Charge = g.team[3].Need * 0.8; g.team[1].Charge = g.team[1].Need * 0.5;
+            g.boss.Kind = "veil";
+            Assert.AreEqual(3, Rules.BossTarget(g), "the veil aims at the fullest bar, so the telegraph can show it");
             AttackNow(g, "veil", -1);
+            Assert.IsTrue(g.ev.Any(e => e.T == "bossatk" && e.Str("kind") == "veil" && e.Int("target") == 3));
             Assert.IsNotNull(g.ban);
             Assert.AreEqual(3, g.ban.C, "the Sun hero has the fullest bar");
             Assert.AreEqual(3, g.ban.Left);
