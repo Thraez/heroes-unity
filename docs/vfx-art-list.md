@@ -36,12 +36,12 @@ How to read the table:
 | `dusk-smoke` | 1024 x 256 | alpha | white | 4 of 256 | Violet shadow puffs. Stash pocket, Eclipse veil, Hex hit |
 | `dusk-sigil` | 512 x 512 | add | white | 1 | Moon curse ring without letters. Shade Mark brand |
 | `fx-glow` | 256 x 256 | add | element | 1 | Soft uneven glow. Behind anything |
-| `fx-spark` | 1024 x 32 | add | element | 4 of 256 x 32 | Hard streak, head at the left. Every impact |
+| `fx-spark` | 1024 x 44 | add | element | 4 of 256 x 44 | Chunky streak, head at the left (redone 15 Dec). Every impact, match sparks |
 | `fx-smoke` | 1024 x 256 | alpha | element | 4 of 256 | Smoke puff. Every impact, Cinder, Forge |
 | `fx-ring` | 512 x 512 | add | element | 1 | Painted shockwave ring in place of the plain line ring |
 | `fx-impact` | 1024 x 256 | add | element | 4 of 256 | Impact bursts. Every hit |
 | `fx-dust` | 1024 x 128 | alpha | element | 4 of 256 x 128 | Ground dust clouds, flat base. Slams, Stone Door, fist |
-| `fx-crack` | 512 x 512 | alpha | white | 1 | Crack decal, black lines. Slams, fist, Night Cut |
+| `fx-crack` | 512 x 512 | add | element | 1 | Cracks pouring white-hot light, bright on black (redone 15 Dec). Slams, fist, Night Cut |
 | `fx-star` | 512 x 128 | alpha | white | 4 of 128 | Painted gold stars. Dazed, ready, results |
 | `colossus-fist` | 512 x 512 | alpha | white | 1 | Root fist, knuckles down. Colossus strike and Hollow Crush |
 | `colossus-arm` | 256 x 1024 | alpha | white | 1 | Twisted root arm, shoulder at the top. Colossus strike, sweep, mega |
@@ -49,8 +49,8 @@ How to read the table:
 | `rime-lance` | 256 x 1024 | alpha | white | 1 | Ice lance, tip down. Rime strike and Whiteout |
 | `rime-shard` | 1024 x 256 | alpha | white | 4 of 256 | Ice shards. All Rime hits, ice cells breaking |
 | `rime-bloom` | 512 x 512 | alpha | white | 1 | Frost crystals spreading from the centre. Frost on cells, frozen streak, ice landing |
-| `rime-sleet` | 1024 x 288 | add | white | 1 | Band of driving snow and ice. Rime sweep wall and frost front |
-| `veil-ribbon` | 256 x 1024 | alpha | white | 1 | Plum veil ribbon with gold trim, hangs down. Silence tendril, Drain threads |
+| `rime-sleet` | 1024 x 212 | add | white | 1 | Even band of driving snow and ice, redone 15 Dec; ends blended so it tiles sideways. Rime sweep wall and frost front |
+| `veil-ribbon` | 172 x 1024 | alpha | white | 1 | Pale rose silk ribbon with gold trim, hangs down (redone 15 Dec; the drawn call sizes it 120 wide and stretches it). Silence tendril, Drain threads |
 | `veil-glare` | 512 x 128 | add | white | 1 | Gold and rose eye glare. Silence, Void Verdict, strike telegraph |
 | `veil-lock` | 256 x 256 | alpha | white | 1 | Ornate gold padlock. Silence seal on a card |
 | `cinder-moth` | 1024 x 256 | alpha | white | 4 steps of 256 | Coal moths, wings open to folded, with burning wing edges, head up. Cinder strike, sweep, Wildfire |
@@ -119,6 +119,9 @@ layers, or they darken the painting. Keep the current motion and timing.
 
 ### Weaker pieces
 
+The four listed here were redone on 15 Dec (see "Added 15 Dec" below) and the weak list in `FxArt` is empty. The old notes
+are kept for the record.
+
 - `fx-crack`: thin and dark, hard to see on the board. Put a tinted `fx-glow` under it or skip it.
 - `fx-spark`: good, but barely different from `FxShape.Spark` at game size. Swap it last.
 - `veil-ribbon`: muted plum that can get lost on the Tyrant's red background.
@@ -129,3 +132,60 @@ layers, or they darken the painting. Keep the current motion and timing.
 `dusk-shard` is for Eclipse shattered, `tide-wave` for Undertow washed, `prop-hammer` with `sun-flare` for Sunforge
 struck, and `grove-vine` with `grove-bloom` for Overgrowth fed. The painted green cannot be tinted to another ally's
 colour, so the fed vine needs its drawn version for non-Grove allies.
+
+## Added 15 Dec: requests 1 and 2
+
+Cut from `heroes-art-raw/requests-1/` and `requests-2/` (briefs: `docs/art-requests-1.md`, end of `docs/vfx-ideas-1.md`).
+Effects are in `Assets/Heroes/Resources/VFX/`, icons and interface pieces in `Assets/Heroes/Resources/UI/`. Nothing but
+the four redone pieces above is asked for by code yet. Sheets are one row of equal cells, each drawing centred, nothing cut.
+`FxArt` knows the sheets, additive and grey lists. Pieces marked "tiles" have equal left and right edges (blended over the
+middle 24 percent) and need wrap mode Repeat on the importer to scroll; that is a meta setting, so it is not set here.
+
+| Name | Size px | Blend | Tint | Frames | Brief |
+|---|---|---|---|---|---|
+| `fx-gemshard` | 1024 x 188 | add | element | 4 of 256 x 188 | Broken gemstone bursts, neutral white and grey |
+| `fx-contact-hook` | 512 x 252 | add | element | 1 | Hooked slash mark, splintered tip at the right |
+| `fx-contact-wedge` | 512 x 352 | add | element | 1 | Blunt wedge pushed in from the left, chunks thrown right |
+| `fx-contact-arc` | 328 x 512 | add | element | 1 | Broken shield arc, bulging right, cracked in three places |
+| `cinder-moth-glow` | 512 x 368 | add | white | 1 | Moth-shaped halo, empty body, sparks below |
+| `rime-burst` | 512 x 512 | add | white | 1 | Frost ring with long ice spikes, empty centre |
+| `colossus-sweep-trail` | 1024 x 476 | add | white | 1 | Moss green limb smear, bright at the right (lime turned toward moss) |
+| `ember-arc` | 1024 x 684 | add | white | 1 | Flame crescent with hooked tip (from the chat's `chat-ember-arc`, put on black) |
+| `veil-beam` | 1024 x 192 | add | white | 1 | Gold and rose judging beam, tiles |
+| `dusk-thread` | 1024 x 80 | add | white | 1 | Straight twisted gold strand, tiles |
+| `dusk-snap` | 512 x 188 | add | white | 1 | Gold thread snapping, star between the ends |
+| `sun-dome` | 1024 x 316 | add | white | 1 | Low arc of gold rays, base on the bottom edge |
+| `tide-bubble` | 1024 x 260 | add | white | 4 of 256 x 260 | Water bubbles, thin rim and highlight |
+| `dusk-moon` | 512 x 512 | alpha | white | 1 | Eclipsed moon disc, violet rim |
+| `tide-wash` | 1024 x 172 | alpha | white | 1 | Low band of surf with foam top, flat base, tiles |
+| `tide-crescent` | 768 x 540 | alpha | white | 1 | Water blade, foam on the outer curve, opens left |
+| `tide-stream` | 768 x 260 | alpha | white | 1 | Water jet left to right, foaming head at the right |
+| `rime-spike` | 768 x 460 | alpha | white | 4 of 192 x 460 | Ice spikes, tip up |
+| `grove-ward-ground` | 1024 x 436 | alpha | white | 1 | Flat oval of roots and moss, empty centre |
+| `grove-ward-chip` | 1024 x 364 | alpha | white | 4 of 256 x 364 | Curved bark chips |
+| `grove-bark-ridge` | 512 x 240 | alpha | white | 1 | Moss and bark ridge with gold trim (from `chat-bark-ridge`) |
+| `ember-coal-heavy` | 1024 x 300 | alpha | white | 4 of 256 x 300 | Lumps of burning coal |
+| `veil-seal` | 512 x 512 | alpha | white | 1 | Gold chain ring with a padlock (version b, no roses) |
+| `sun-ribbon-tip` | 768 x 312 | alpha | white | 1 | Silk ribbon end with gold bell, tails trailing left |
+| `dusk-knot-small` | 256 x 100 | alpha | white | 1 | Simple tight gold knot, readable tiny |
+| `dusk-knot-large` | 768 x 420 | alpha | white | 1 | Braided gold knot with a loose end; the cut left end fades out (from `chat-dusk-knot`) |
+
+Interface pieces (`Resources/UI/`, loaded through `UiArt.Get`; icons are white with alpha, tint them in code):
+
+| Name | Size px | Notes |
+|---|---|---|
+| `piece-icons-1` | 640 x 128 | 5 of 128: anvil, water spring, bark shield, winged boot, needle and thread |
+| `piece-icons-2` | 640 x 128 | 5 of 128: flame, pool ripple, watering can, glint star, moon and shadow |
+| `piece-frame` | 256 x 256 | Silver-grey medallion ring, open centre |
+| `piece-link` | 256 x 96 | Gold clasp with a red gem |
+| `piece-aura` | 256 x 256 | White square glow, white with alpha |
+| `ui-finger` | 256 x 256 | Gloved pointing hand with a soft light rim so it shows on a dark board |
+| `ui-name-brush` | 512 x 128 | Plum brush stroke with thin gold lower edge |
+| `ui-chain-burst` | 512 x 184 | White rays round a dim centre, white with alpha |
+| `ui-record-laurel` | 256 x 188 | Gold laurel branches with a rose gem |
+| `icon-ban-dusk` | 128 x 128 | Hexagon gem with thread spindle |
+| `icon-dazed` | 128 x 128 | Cracked eye with spiral |
+| `icon-mega-broken` | 128 x 128 | Fist split by a crack |
+| `icon-boss-down` | 128 x 128 | Toppled crown |
+
+Left out on purpose: the two hero poses (`chat-wren-thread`, `chat-vessa-tongs`) and the first versions that were redone.
