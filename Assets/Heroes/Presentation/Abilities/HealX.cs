@@ -6,15 +6,39 @@ using UnityEngine;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// healx (Mirel Tidecall, Undertow). Storyboard section 6, FAST column, part 9 payoff.
-    /// Wind-up: every Tide gem on the board lifts a glassy teardrop that bobs and swells under a deep-sea vignette.
-    /// Release (0.62): each droplet streams in an arc, with a tail of smaller drops, to a hero card, and all land together
-    /// at 0.88; a water crescent leaves the caster's card at 0.66 and reaches the boss on the hit.
-    /// Impact (0.9): a light Tide hit (IF 1, S2, H1): the crescent cuts across the boss with spray and falling drops.
-    /// Result: a wave rolls across the card row left to right (the bottom of the hero's -fx plate over a code-drawn wave
-    /// body, or the code wave alone for a hero with no plate); each card it reaches fills with blue water, throws spray
-    /// and bubbles, and shows its heal number then (the shown bar is held until the wave gets there).
-    /// With no Tide gems there are no droplets and no wave, only the crescent hit and a thin ring on each card.
+    /// Mirel's band (build plan A): drops swirl into the conch while the power builds. The hand-off is the storyboard's own
+    /// for Undertow, so it is left out there and kept for her other kind (wash), which still starts at her in the row.
+    /// </summary>
+    public sealed class MirelBand : HeroBand
+    {
+        public override string Slug => "mirel-tidecall";
+
+        public override void PropTrail(CineShot s)
+        {
+            var k = Tuning<HealXTuning>.I;
+            if (s.Calm) { KindsBKit.PropGlow(s, "conch", k.sea, k.conchGlow, 0.3f, 0.55f); return; }
+            var b = KindsBKit.Burst(k.conchPull); b.orbit = k.conchSwirl;
+            s.Gather(FxLayer.CineMid, "conch", b, k.conchRadius, 0.5f);
+        }
+
+        public override void HandOff(CineShot s) { if (s.kind != "swell" && s.kind != "healx") base.HandOff(s); }
+    }
+
+    /// <summary>
+    /// healx (Mirel Tidecall, Undertow), also the cast of swell. Build plan A, 15 Dec.
+    /// Wind-up: every Tide gem on the board lifts a glassy teardrop that bobs and swells under a deep-sea vignette, and
+    /// drops swirl into the conch in the band (<see cref="MirelBand"/>). She blows (0.5): a fan of foam leaves the conch and
+    /// a painted wave crosses the band as it shuts.
+    /// Release (0.62): the water blade leaves the conch (CineShot.Launch) for the boss with one trail of drops behind it,
+    /// and each droplet streams in an arc to a hero, all landing together at 0.88.
+    /// Impact (0.9): a light Tide hit (IF 1, S2, H1): the blade washes over the boss, one painted splash, heavy drops, foam.
+    /// Result: a wave rolls behind the figures along the row, left to right (the bottom of the hero's -fx plate over a
+    /// code-drawn body), with a thin foam crest in front at chest height and foam and drops thrown off the crest. Each hero
+    /// it reaches lifts a little, turns sea blue for half a second and shows its heal number then (the shown bar is held
+    /// until the wave gets there). A few bubbles rise off the ledge after.
+    /// With no Tide gems there is the conch, the blade and the hit, and nothing on the row.
+    /// Reduced motion: the conch glows, the gems glimmer, the path to the boss is a line that brightens, and a still
+    /// waterline fades in low across the row with the heal numbers landing on it in turn.
     /// Everything before the hit runs on the cutscene timeline, so it fits the fast and the full cutscene alike.
     /// </summary>
     public sealed class HealX : AbilityFx
@@ -24,6 +48,7 @@ namespace Heroes.Presentation.Abilities
         readonly List<int> landSlots = new List<int>();
         readonly float[] washAt = new float[5];
         int n;
+        Vector2 bladeAt;  // where the blade is, for the trail behind it
         float cutAngle;   // the crescent's angle as it reaches the boss, so the cut across the boss lines up with it
 
         static Vector2 Bez(Vector2 a, Vector2 b, Vector2 c, float u) { float v = 1 - u; return v * v * a + 2 * v * u * b + u * u * c; }
@@ -60,6 +85,7 @@ namespace Heroes.Presentation.Abilities
             var targets = new List<int>();
             for (int i = 0; i < g.team.Length; i++) if (KindsBKit.Standing(g, i)) targets.Add(i);
             if (targets.Count == 0) targets.Add(s.slot);
+            if (s.Calm) return;   // nothing flies: Tick shows the gems, the path and the waterline
 
             for (int i = 0; i < cells.Count; i++)
             {
@@ -67,8 +93,7 @@ namespace Heroes.Presentation.Abilities
                 if (!landSlots.Contains(tgt)) landSlots.Add(tgt);
                 BuildDroplet(s, k, i, cells[i], HeroesFx.CardTop(tgt) + new Vector2(Fx.Rand(-55, 55), Fx.Rand(-80, -30)));
             }
-            BuildCrescent(s, k);
-            if (n > 0) BuildWave(s, k);
+            if (n > 0) { BuildWave(s, k); BuildCrest(s, k); }
         }
 
         /// <summary>One droplet: a halo, the teardrop head and a tail of smaller drops that only show in flight.</summary>
@@ -170,15 +195,18 @@ namespace Heroes.Presentation.Abilities
             }, 0, true));
         }
 
-        /// <summary>The water crescent: leaves the caster's card at crescentAt and reaches the boss on the hit, with fading copies behind.</summary>
+        /// <summary>The water blade: leaves the conch at bladeFrom and reaches the boss on the hit, one trail of drops behind it.
+        /// Built at the release, when the conch is where the attack starts.</summary>
         void BuildCrescent(CineShot s, HealXTuning k)
         {
-            var c0 = s.CardTop + new Vector2(0, 30);
+            var c0 = s.Launch;
             var c2 = s.Boss + new Vector2(0, -40);
             float side = s.slot <= 2 ? -1 : 1;
             var c1 = (c0 + c2) * 0.5f + new Vector2(side * k.crescentBow, 0);
             cutAngle = Angle(BezD(c0, c1, c2, 1)) - 90;
-            float from = k.crescentAt, hit = 0.9f;
+            float from = k.bladeFrom, hit = 0.9f;
+            bladeAt = c0;
+            s.Trail(FxLayer.Impact, () => { if (s.t >= from && s.t < hit) bladeAt = Bez(c0, c1, c2, Travel(Ease.Win(s.t, from, hit))); return bladeAt; }, HeroBand.Recipe(k.bladeTrail), hit);
             Vector2 sFrom = k.crescentFrom, sTo = k.crescentTo;
 
             bool State(float t, out Vector2 pos, out Vector2 size, out float rot, out float a)
@@ -248,7 +276,8 @@ namespace Heroes.Presentation.Abilities
         void BuildWave(CineShot s, HealXTuning k)
         {
             float W = k.waveSize.x, H = k.waveSize.y;
-            var grp = s.Own(s.S.Group(FxLayer.Impact, new Vector2(k.waveFromX, k.waveY), 9f, null, 0, true));
+            // behind the figures, so it never hides a face or a heal number; the crest in front is BuildCrest
+            var grp = s.Own(s.fx.BehindFigures(s.S.Group(FxLayer.Impact, new Vector2(k.waveFromX, k.waveY), 9f, null, 0, true)));
             var plate = s.art != null ? HealXSig.PlateWave(s.art.fx, k.plateCrop, k.featherTop, k.featherLead, k.featherTrail, k.featherBottom) : null;
             // with no painted wave the code wave is drawn taller (bottom kept), so its crest peaks where the painted one would
             float bh = plate != null ? H : Mathf.Max(H, k.noPlateHeight), by = (bh - H) / 2;
@@ -273,12 +302,10 @@ namespace Heroes.Presentation.Abilities
                 crest = KindsBKit.Child(grp.rt, null, new Vector2(-W / 2, by), new Vector2(W, bh), Fx.Hdr(k.crestColor, 0), FxMat.Alpha(k.crestBright));
                 crest.sprite = HealXSig.WaveFoamShaped(slant, feather, k.crestPx / Mathf.Max(1f, bh), 0);
             }
-            // the lit front sits just behind the slanted edge at the body's mid height
-            var front = KindsBKit.Child(grp.rt, FxShape.Glow, new Vector2(-slant * W * 0.5f - 60, by), new Vector2(300, 460), Fx.Hdr(k.foam, 0), FxMat.Add(2f));
 
             float at = k.waveAt, end = k.waveEnd, fadeLen = k.waveFade, y0 = k.waveY;
-            float bodyA = plate != null ? k.bodyUnderPlate : k.bodyAlpha, plateA = k.plateAlpha, crestA = plate != null ? k.edgeFoamAlpha : k.crestAlpha, frontA = k.frontGlowAlpha;
-            Color foam = k.foam, crestC = k.crestColor;
+            float bodyA = plate != null ? k.bodyUnderPlate : k.bodyAlpha, plateA = k.plateAlpha, crestA = plate != null ? k.edgeFoamAlpha : k.crestAlpha;
+            Color crestC = k.crestColor;
             grp.tick = (it, p) =>
             {
                 float t = s.t;
@@ -287,8 +314,66 @@ namespace Heroes.Presentation.Abilities
                 body.color = Fx.Hdr(bodyC, bodyA * a);
                 if (paint != null) paint.color = new Color(1, 1, 1, plateA * a);
                 if (crest != null) crest.color = Fx.Hdr(crestC, crestA * a);
-                front.color = Fx.Hdr(foam, frontA * a);
             };
+        }
+
+        /// <summary>
+        /// The part of the wave in front of the figures: a thin line of foam whose top runs at chest height, over the ledge
+        /// and under every face, and the spray off its leading edge. Two systems for the whole row in place of a burst a hero.
+        /// </summary>
+        void BuildCrest(CineShot s, HealXTuning k)
+        {
+            float foot = HeroesFx.CardFeet(0).y, chest = HeroesFx.Card(0).y, W = Mathf.Max(1, k.frontCrestLong);
+            float H = Mathf.Max(1, (chest - foot) / 0.86f), slant = Mathf.Tan(Mathf.Clamp(k.waveSlant, 0, 60) * Mathf.Deg2Rad) * H / W;   // the wave's top sits 0.86 up its sprite
+            var foam = s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.WaveFoamShaped(slant, k.waveFeatherPx / W, k.frontCrestPx / H, k.frontCrestPx * 1.4f / W), new Vector2(k.waveFromX, foot + H / 2), new Vector2(W, H), Fx.Hdr(k.crestColor, 0), FxMat.Alpha(k.crestBright), 9f, (it, p) =>
+            {
+                float a = s.t < k.waveAt ? 0 : Ease.Win(s.t, k.waveAt, k.waveAt + 0.03f) * (1 - Ease.InQuad(Ease.Win(s.t, k.waveEnd - k.waveFade, k.waveEnd)));
+                it.rt.anchoredPosition = new Vector2(FrontX(k, s.t) - W / 2, foot + H / 2 + Mathf.Sin(s.t * 20f) * 4f);
+                it.img.color = Fx.Hdr(k.crestColor, k.frontCrestAlpha * a);
+            }, 0, true));
+            foam.rt.SetAsFirstSibling();
+        }
+
+        /// <summary>The spray that rides the crest from the left edge until it has left the screen.</summary>
+        static void CrestSpray(CineShot s, HealXTuning k)
+        {
+            float chest = HeroesFx.Card(0).y, back = Mathf.Tan(Mathf.Clamp(k.waveSlant, 0, 60) * Mathf.Deg2Rad) * (chest - HeroesFx.CardFeet(0).y), until = FrontTime(k, s.S.size.x + 60);
+            Vector2 At() => new Vector2(FrontX(k, s.t) - back, chest);
+            var foam = HeroBand.Recipe(k.crestFoam); foam.gravity = k.crestFoamFall;
+            var drops = HeroBand.Recipe(k.crestDrops); drops.gravity = k.crestDropsFall;   // low enough that no drop climbs to a face
+            s.Trail(FxLayer.Impact, At, foam, until); s.Trail(FxLayer.Impact, At, drops, until);
+        }
+
+        /// <summary>She blows: foam fans out of the conch toward the boss, and a painted wave crosses the band as it shuts.</summary>
+        static void Blow(CineShot s, HealXTuning k)
+        {
+            var d = s.Boss - s.Prop("conch");
+            var b = KindsBKit.Burst(k.blowFoam); b.angle = Angle(d); b.drag = 0.08f; b.shrink = false; b.sizeGrow = 1.4f;
+            s.Trail(FxLayer.CineFront, () => s.Prop("conch"), b, 0.62f);
+            if (s.band == null) return;
+            var wave = FxArt.Pick("tide-wave"); bool painted = wave != null;
+            var c = Tuning<CutsceneTuning>.I; float rise = Mathf.Tan(c.bandRot * Mathf.Deg2Rad);
+            Vector2 size = k.bandWave; float from = k.bandWaveAt.x, to = k.bandWaveAt.y, out0 = size.x * 0.6f;
+            var col = painted ? Color.white : k.sea;
+            var it0 = s.Own(s.S.Sprite(FxLayer.CineFront, painted ? wave : HealXSig.WaveBody, new Vector2(-out0, c.bandCentre.y), size, Fx.Hdr(col, 0), FxMat.Alpha(), 9f, (it, p) =>
+            {
+                float u = s.Win(from, to), x = Mathf.Lerp(-out0, s.S.size.x + out0, u);
+                it.rt.anchoredPosition = new Vector2(x, c.bandCentre.y + (x - c.bandCentre.x) * rise);
+                it.img.color = Fx.Hdr(col, u <= 0 || u >= 1 ? 0 : k.bandWaveAlpha);
+            }, 0, true));
+            it0.rt.localRotation = Quaternion.Euler(0, 0, c.bandRot);
+        }
+
+        /// <summary>Reduced motion: a waterline that fades in low across the row, just under where the heal numbers land.</summary>
+        static void Waterline(CineShot s, HealXTuning k)
+        {
+            float y = HeroesFx.Card(0).y + Tuning<DamageNumbersTuning>.I.heal.offset.y - k.stillLine.x;
+            float life = s.Real(k.waveAt, 1.2f) + 0.5f, w = s.S.size.x;
+            void Line(Sprite sp, float thick, Color col, float a, Material m) =>
+                s.S.Sprite(FxLayer.Impact, sp, new Vector2(w / 2, y), new Vector2(w * 1.1f, thick), Fx.Hdr(col, 0), m, life, (it, p) =>
+                    it.img.color = Fx.Hdr(col, a * Ease.Win(p, 0, 0.2f) * (1 - Ease.Win(p, 0.7f, 1))), 0, true);
+            Line(FxTex.Get(FxShape.Glow), k.stillLine.y, k.sea, 0.5f, FxMat.Alpha());
+            Line(null, k.waterlineThick, k.waterline, k.waterlineAlpha, FxMat.Alpha());
         }
 
         public override void Tick(CineShot s)
@@ -297,63 +382,49 @@ namespace Heroes.Presentation.Abilities
             if (s.t >= k.liftAt && s.t < k.releaseAt) s.S.vignetteColor = Color.Lerp(Color.black, k.sea * 0.45f, s.Win(k.liftAt, k.liftDone));
             if (s.At(k.liftAt + 0.02f, "lift"))
             {
-                // each gem gives a small splash as its droplet lifts
-                foreach (int j in cells)
-                {
-                    var at = HeroesFx.Cell(j);
-                    s.Own(Fx.Ring(FxLayer.Impact, at, k.foam, 20, 90, 0.35f, 2f, true));
-                    var sp = Fx.Glints(k.foam, k.sea); sp.count = 3; sp.sizeMin = 18; sp.sizeMax = 30;
-                    s.Own(Fx.Emit(FxLayer.Impact, at, sp));
-                }
+                // one small splash for all the gems as their droplets lift; with Reduced motion the gems only glimmer
+                var at = new List<Vector2>(); foreach (int j in cells) at.Add(HeroesFx.Cell(j));
+                var b = KindsBKit.Burst(k.gemSplash, 700);
+                if (s.Calm) { b.gravity = 0; b.speedMin = b.speedMax = 0; b.fadeIn = 0.3f; b.upright = true; b.lifeMin = b.lifeMax = s.Real(k.liftAt, 0.62f); b.count = 1; }
+                s.EmitAt(FxLayer.Impact, at, b, 24);
             }
-            if (s.At(0.3f, "hum") && n > 0)
+            if (s.At(0.3f, "hum") && n > 0) s.fx.CardGlow(s.slot, 0.6f);   // the caster's card answers the board
+            if (!s.Calm && s.At(k.blowAt, "blow")) Blow(s, k);
+            if (s.At(k.bladeFrom, "blade"))
             {
-                // the caster's card answers the board: a soft tide glow on it
-                s.Own(Fx.Glow(FxLayer.Impact, s.Card, k.sea, 260, 0.6f, 1.8f, 0, 0.5f));
-                s.fx.CardGlow(s.slot, 0.6f);
+                if (s.Calm) KindsBKit.PathLine(s, s.Launch, s.Boss, k.sea, k.bladeFrom, 0.9f, k.calmLine); else BuildCrescent(s, k);
             }
-            if (s.At(k.landAt, "land"))
+            if (!s.Calm && landSlots.Count > 0 && s.At(k.landAt, "land"))
             {
-                // the droplets land on the card tops together: a small splash of drop-blue water per card they reach (no ring
-                // and nothing white: rings crossed every card name and HP bar, white dots read as marks on the card tops)
-                foreach (int slot in landSlots)
-                {
-                    var top = HeroesFx.CardTop(slot) + new Vector2(0, -55);
-                    Fx.Emit(FxLayer.Impact, top, Water(k, Fx.Sparks(k.sprayColor, k.sprayColor), 8, 90, 120, 250, 600, 2000, 8, 14, 0.3f, 0.5f));
-                }
+                // the droplets land on the hero tops together: one small splash of drop-blue water, under every name
+                var at = new List<Vector2>(); foreach (int slot in landSlots) at.Add(HeroesFx.CardTop(slot) + new Vector2(0, -55));
+                s.EmitAt(FxLayer.Impact, at, KindsBKit.Burst(k.landSplash, 1600), 20);
+            }
+            if (n > 0 && s.At(k.waveAt, "crest")) { if (s.Calm) Waterline(s, k); else CrestSpray(s, k); }
+            // after: a few bubbles off the ledge, one system; it outlives the shot
+            if (n > 0 && !s.Fast && !s.Calm && s.At(k.calmAt, "bubbles"))
+            {
+                var b = KindsBKit.Burst(k.ledgeBubbles, -30); b.shape = FxShape.RingThin; b.Art("tide-bubble", 1.2f); b.box = new Vector2(s.S.size.x - 120, 24); b.fadeIn = 0.2f; b.shrink = false; b.noise = 12;
+                Fx.Emit(FxLayer.Impact, new Vector2(s.S.size.x / 2, HeroesFx.CardFeet(0).y + 20), s.Ruled(b));
             }
             if (n > 0)
             {
                 var g = s.G;
-                float kk = Mathf.Clamp01(n / 10f);
                 for (int i = 0; i < g.team.Length && i < washAt.Length; i++)
-                    if (s.At(washAt[i], "wash" + i)) Wash(s, k, i, KindsBKit.Standing(g, i), kk);
+                    if (s.At(washAt[i], "wash" + i) && KindsBKit.Standing(g, i)) Wash(s, k, i);
             }
         }
 
-        /// <summary>A spray recipe turned into alpha blended water drops (sprayColor, its alpha kept), so nothing blooms white.</summary>
-        static FxBurst Water(HealXTuning k, FxBurst b, int count, float angle, float arc, float speedMin, float speedMax, float gravity, float sizeMin, float sizeMax, float lifeMin, float lifeMax)
-        {
-            b.count = count; b.shape = FxShape.Dot; b.angle = angle; b.arc = arc; b.speedMin = speedMin; b.speedMax = speedMax; b.gravity = gravity;
-            b.sizeMin = sizeMin; b.sizeMax = sizeMax; b.lifeMin = lifeMin; b.lifeMax = lifeMax; b.additive = false; b.intensity = 1f;
-            return b;
-        }
-
-        /// <summary>The wave reaches card i: spray off the crest, and on a standing card a blue fill, bubbles and plus glyphs.</summary>
-        static void Wash(CineShot s, HealXTuning k, int i, bool standing, float kk)
+        /// <summary>The wave reaches standing hero i: it lifts a little, goes sea blue for a moment, and shows its heal.</summary>
+        static void Wash(CineShot s, HealXTuning k, int i)
         {
             var c = HeroesFx.Card(i);
-            Fx.Emit(FxLayer.Impact, new Vector2(c.x, k.waveY + k.waveSize.y * 0.36f),
-                Water(k, Fx.Sparks(k.sprayColor, k.sprayColor), k.spray + Mathf.RoundToInt(8 * kk), 70, 60, 400, 900, 2200, 8, 16, 0.4f, 0.7f));
-            if (!standing) return;
-
+            s.fx.Nudge(i, new Vector2(0, k.washLift.x), k.washLift.y);
             if (k.fillAlpha > 0) Fill(k, i);
-            // the figure itself goes sea blue: rises in, holds, drains away with the water
-            if (HeroesFx.I != null && k.figureTintAlpha > 0)
-                HeroesFx.I.FigureGlow(i, Fx.Hdr(k.sea, k.figureTintAlpha), k.fillLife, p => Ease.OutCubic(Ease.Win(p, 0, 0.25f)) * (1 - Ease.InQuad(Ease.Win(p, 0.55f, 1))));
-            Bubbles(k, i, k.bubbles + Mathf.RoundToInt(k.bubblesPerTen * kk));
+            if (k.figureTintAlpha > 0)
+                s.fx.FigureGlow(i, Fx.Hdr(k.sea, k.figureTintAlpha), k.tintLife, p => Ease.OutCubic(Ease.Win(p, 0, 0.25f)) * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
             // a few small plus glyphs beside the heal number (left, right, left...), clear of the name at the top
-            int plus = Mathf.Clamp(k.plusCount, 1, Mathf.Max(1, k.plusMax));
+            int plus = s.Calm ? 0 : Mathf.Clamp(k.plusCount, 0, Mathf.Max(0, k.plusMax));
             for (int q = 0; q < plus; q++)
                 Plus(k, c + new Vector2((q % 2 == 0 ? -1 : 1) * k.plusSide, k.plusY + Fx.Rand(-10, 10)), 0.05f + q * 0.07f);
             NumberBacking(k, i);
@@ -379,44 +450,6 @@ namespace Heroes.Presentation.Abilities
                 it.rt.localScale = Vector3.one * Mathf.Max(0.01f, pop);
                 h.color = v.color = Fx.Hdr(col, aMax * (1 - Ease.InQuad(Ease.Win(p, 0.55f, 1))));
             };
-        }
-
-        /// <summary>
-        /// Small filled bubbles rising up card i, one every bubbleStagger seconds, from bubbleRise.x to bubbleRise.y against
-        /// the card centre. A bubble is hidden (with a 10 px soft edge) while it is inside the bubbleClear box round the
-        /// heal number, which follows the number's own hold and rise from DamageNumbersTuning, so nothing covers the number.
-        /// Real time.
-        /// </summary>
-        static void Bubbles(HealXTuning k, int i, int count)
-        {
-            var S = FxStage.I; if (S == null) return;
-            var dn = Tuning<DamageNumbersTuning>.I; var hl = dn.heal;
-            var c = HeroesFx.Card(i); var num0 = c + hl.offset;
-            float nLife = hl.life, nRise = hl.rise, nHold = Mathf.Max(dn.minHold, nLife - dn.fadeTime);
-            const float numDelay = 0.03f;   // the number pops when the shown bar's hold ends, as in NumberBacking
-            Color col = k.bubbleColor; float aMax = col.a, life = Mathf.Max(0.1f, k.bubbleLife);
-            Vector2 box = k.bubbleClear * 0.5f;
-            float y0 = c.y + k.bubbleRise.x, y1 = c.y + k.bubbleRise.y;
-            for (int q = 0; q < count; q++)
-            {
-                float x = c.x + Fx.Rand(-k.bubbleSpreadX, k.bubbleSpreadX), size = Fx.Rand(k.bubbleSize.x, k.bubbleSize.y), ph = Fx.Rand(0, 6.28f);
-                float delay = q * k.bubbleStagger;
-                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), new Vector2(x, y0), Vector2.one * size, Fx.Hdr(col, 0), FxMat.Alpha(), life, (it, p) =>
-                {
-                    var pos = new Vector2(x + Mathf.Sin(p * 9f + ph) * 6f, Mathf.Lerp(y0, y1, Ease.OutQuad(p)));
-                    float r = size * (1 + 0.15f * p) * 0.5f;
-                    it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * r * 2;
-                    // where the heal number is now: it rises after its hold, and is gone after its life
-                    float na = delay + p * life - numDelay, clear = 1;
-                    if (na < nLife)
-                    {
-                        var num = num0 + new Vector2(0, nRise * Ease.OutQuad(Mathf.Clamp01((na - nHold) / Mathf.Max(0.01f, nLife - nHold))));
-                        float outside = Mathf.Max(Mathf.Abs(pos.x - num.x) - box.x - r, Mathf.Abs(pos.y - num.y) - box.y - r);
-                        clear = Mathf.Clamp01(outside / 10f);
-                    }
-                    it.img.color = Fx.Hdr(col, aMax * clear * Ease.Win(p, 0, 0.15f) * (1 - Ease.InQuad(Ease.Win(p, 0.7f, 1))));
-                }, delay, true);
-            }
         }
 
         /// <summary>Blue water rising up a card with a bright, wobbling waterline, then draining away. Real time, outlives the shot.</summary>
@@ -515,22 +548,21 @@ namespace Heroes.Presentation.Abilities
             int count = sp != null ? sp.Int("n") : n;
             if (count <= 0) count = n;
 
-            // a light Tide hit on the boss: one beat of fill frame, then the crescent cuts across it
+            // a light Tide hit on the boss: one beat of fill frame, the blade washes over it, one painted splash where it
+            // lands, heavy drops that fall and slower foam. No ring, no second cut, no sparks: four layers hid the boss
             var at = s.Boss;
+            float way = cutAngle + 90; var dir = new Vector2(Mathf.Cos(way * Mathf.Deg2Rad), Mathf.Sin(way * Mathf.Deg2Rad));
+            if (s.Calm) { way = Angle(at - s.Launch); dir = Vector2.up; }
             Fx.ImpactFrame(s.shadow, at, k.foam, s.BossTargets, 1, false, 0.6f, kit: true);
-            s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.5f);
-            // two cuts, tilted like the crescent that arrived but flatter, the second a beat later and lower
-            Cut(k, at, cutAngle * 0.6f - 8, k.slashSize, k.slashLife, 0);
-            Cut(k, at + new Vector2(0, -70), cutAngle * 0.6f + 14, k.slashSize * 0.72f, k.slashLife * 0.9f, 0.06f);
-            Fx.Glow(FxLayer.Impact, at, k.sea, 780, 0.45f, 1.6f, 0, 0.2f);    // the boss is drenched blue for a moment
-            // a light blue glow, not white, so the boss and its damage number still read through it
-            Fx.Glow(FxLayer.Impact, at, k.bossFlash, 420, 0.22f, 1.2f);
-            // no ring round the boss: at 360 px it drew a thin cyan code circle round the number, and at 200 it turns into the
-            // thick ring sprite hugging the number; the wave and the cuts already land the hit
-            var spray = Fx.Sparks(k.foam, k.sea); spray.count = 18; spray.gravity = 1400; spray.shape = FxShape.Dot; spray.stretch = true; spray.speedMax = 1000;
-            Fx.Emit(FxLayer.Impact, at, spray);
-            var drops = new FxBurst { count = k.bossDrops, lifeMin = 0.5f, lifeMax = 0.9f, speedMin = 150, speedMax = 450, sizeMin = 10, sizeMax = 20, radius = 160, angle = 90, arc = 140, gravity = 1800, shape = FxShape.Dot, stretch = true, stretchScale = 0.05f, intensity = 2.2f }.Cols(k.foam, k.sea);
-            Fx.Emit(FxLayer.Impact, at + new Vector2(0, -40), drops);
+            s.S.Shake(2, dir); s.S.HitStop(1); s.S.PostPulse(0.5f);
+            KindsBKit.PushBoss(s, dir, k.bossPush, 0.35f);
+            if (!s.Calm) Cut(k, at, cutAngle * 0.6f - 8, k.slashSize, k.cutLife, 0);
+            KindsBKit.Contact(s, "tide-splash", 3, 3, at, way, k.contactSize, k.sea, k.contactLife);
+            Fx.Glow(FxLayer.Impact, at, k.bossFlash, 420, 0.22f, 1.2f);   // light blue, so the boss and its number read through it
+            var drops = KindsBKit.Burst(k.hitDrops, 2300); drops.radius = 90;
+            Fx.Emit(FxLayer.Impact, at, s.Ruled(drops));
+            var foam = KindsBKit.Burst(k.hitFoam, 420); foam.radius = 110; foam.drag = 0.06f; foam.shrink = false; foam.sizeGrow = 1.3f;
+            Fx.Emit(FxLayer.Impact, at, s.Ruled(foam));
 
             var g = s.G;
             if (n > 0 && count > 0)
@@ -538,11 +570,8 @@ namespace Heroes.Presentation.Abilities
                 // the heal shows on each card as the wave reaches it: hold the shown bar (and its + number) until then
                 for (int i = 0; i < g.team.Length && i < washAt.Length; i++)
                     if (KindsBKit.Standing(g, i)) s.fx.HoldHero(i, s.Real(0.9f, Mathf.Max(0.9f, washAt[i])) + 0.03f);
-                return;
             }
-            // no Tide gems: nothing to carry, so only a thin ripple on each card shows the cast
-            for (int i = 0; i < g.team.Length; i++)
-                if (KindsBKit.Standing(g, i)) Fx.Ring(FxLayer.Impact, HeroesFx.Card(i) + new Vector2(0, 60), k.foam, 30, 150, 0.4f, 2.5f, true, 0.03f * Mathf.Abs(i - s.slot));
+            // no Tide gems: the conch, the blade and the hit, and nothing to carry along the row
         }
 
         public override float ResultShotDelay => 0.1f;
