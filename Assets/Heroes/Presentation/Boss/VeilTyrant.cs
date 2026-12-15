@@ -547,6 +547,7 @@ namespace Heroes.Presentation.Bosses
                 case "silence": return Silence(target);
                 case "drain": return Drain();
                 case "veil": return VeilWind(target);
+                case "sweep": return SilkSweep();
                 default: return Judgment(target);
             }
         }
@@ -1018,6 +1019,50 @@ namespace Heroes.Presentation.Bosses
             var gm = Fx.Motes(GoldLit, Gold).Count(12); gm.inward = 150; gm.lifeMin = gm.lifeMax = wind; gm.sizeMin = 10; gm.sizeMax = 18;
             Fx.Emit(FxLayer.Impact, Hands, gm);
             return wind;
+        }
+
+        /// <summary>
+        /// Sweep: not in the Tyrant's own pattern today, but the Lab can fire it. The sceptre swings and a tall blade of gold and
+        /// rose light (veil-beam stood on end) crosses the row with torn silk behind it, at the hits' own pace.
+        /// </summary>
+        float SilkSweep()
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            float rear = 0.2f, land = 0.38f, step = RowStep, feet = HeroesFx.CardFeet(0).y;   // everything stands on the ledge, above the names and health bars
+            look = lookWant = new Vector2(-14, -6); sceptreTarget = 25; coronaBoost = 1;
+            Key(new BossPose { dy = 24, sy = 0.05f, rot = 4 }, rear, 0.04f, 0.4f);
+            Fx.Glow(FxLayer.Impact, Hands, Rose, k.gatherGlow, rear + 0.1f, 2f, 0, 0.8f);
+            S.After(rear, () => { sceptreTarget = -25; look = lookWant = new Vector2(14, -6); S.After(0.4f, () => { sceptreTarget = 0; lookWant = Vector2.zero; }, true); }, true);
+            var silk = FxArt.Pick("veil-ribbon"); var tint = k.ribbonTint;
+            for (int i = k.sweepRibbons - 1; i >= 0; i--)
+            {
+                var size = k.sweepRibbon * (1 - 0.1f * i);
+                var r = RowFront(silk, size, 8 + 5 * i, 80 + k.sweepRibbonGap * i, feet + size.y * 0.46f, tint, FxMat.Alpha(), land, step, false, 10);
+                if (r != null) r.go.AddComponent<RimeWarden.Feather>().edge = new Vector2(0, 110);   // no straight cut at the top of the silk
+            }
+            var beam = FxArt.Pick("veil-beam");
+            var front = RowFront(beam != null ? beam : FxTex.Get(FxShape.Glow), k.sweepBeam, 90, k.sweepBeam.y * 0.1f, feet + k.sweepBeam.x * 0.46f, beam != null ? new Color(1, 1, 1, k.sweepBeamAlpha) : Fx.Hdr(Rose, k.sweepBeamAlpha), FxMat.Add(1f), land, step);
+            if (beam != null && front != null)
+            {
+                var f = front.go.AddComponent<RimeWarden.Feather>(); f.edge = new Vector2(110, 0);
+                f.share = Mathf.Clamp01(k.sweepBeam.x / Mathf.Max(1, k.sweepBeam.y * FxArt.Aspect("veil-beam")));   // not squashed
+            }
+            bool led = false;
+            for (int s = 0; s < 5; s++)
+            {
+                int slot = s;
+                if (fx != null && fx.shown.hp[slot] <= 0) continue;   // the shown bar, so a hero this sweep fells still gets its hit
+                bool lead = !led; led = true;
+                S.After(land + step * s, () =>
+                {
+                    var at = HeroesFx.Card(slot); RowPush(slot);
+                    HeroGlow(at, Rose, 250, 0.18f, 1.6f);
+                    var gl = Fx.Glints(GoldLit, Rose).Count(8); gl.angle = 10; gl.arc = 110;
+                    Fx.Emit(FxLayer.Impact, at, gl);
+                    if (lead) { S.HitStop(1); S.Shake(3, Vector2.right); }
+                }, true);
+            }
+            return land;
         }
 
         float Judgment(int target)

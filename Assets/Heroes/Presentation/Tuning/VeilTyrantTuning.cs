@@ -289,5 +289,12 @@ namespace Heroes.Presentation
         [Tooltip("Width of the drain ribbons, how far their ends hang from the top of the body, and the seconds they stay down.")] public float ribbonWidth = 62, ribbonDip = -40, ribbonHold = 0.5f;
         [Tooltip("Tint of the drain ribbons over their painted rose and gold, and their strength: dark silk, so the boss and the heroes' colours lead.")] public Color ribbonTint = new Color(0.62f, 0.38f, 0.48f, 0.9f);
         [Tooltip("Share of the painting's length spread down a ribbon (fewer folds), its width at the corona as a share of the full width, and how far it bows sideways, canvas px.")] public float ribbonShare = 0.4f, ribbonTop = 0.25f, ribbonBow = 36;
+
+        [Header("Sweep (Lab only today): a blade of light with torn silk behind it")]
+        [Tooltip("The blade (veil-beam stood on end): height on screen and depth, canvas px, and its strength over the figures.")] public Vector2 sweepBeam = new Vector2(540, 220);
+        [Range(0, 1)] public float sweepBeamAlpha = 0.7f;
+        [Tooltip("Silk ribbons behind the blade: how many, width and height of the first, and canvas px between them.")] public int sweepRibbons = 3;
+        public Vector2 sweepRibbon = new Vector2(110, 500);
+        public float sweepRibbonGap = 80;
     }
 }
