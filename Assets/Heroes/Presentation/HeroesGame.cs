@@ -99,6 +99,7 @@ namespace Heroes.Presentation
             floaters.Clear();
             foreach (var h in heroes) { h.hurtT = 0; h.lastHp = -1; h.hitAge = 99f; h.leanAt = -1; h.wasReady = false; }
             foreach (var c in cells) c.flashT = 0;
+            PieceReset();
             if (Director != null) Director.ResetFight();
             RefreshPortraits();
         }
@@ -137,6 +138,7 @@ namespace Heroes.Presentation
         {
             HudSee(e);
             InputSee(e);
+            PieceSee(e);
             Seen?.Invoke(e);
             switch (e.T)
             {
@@ -238,6 +240,7 @@ namespace Heroes.Presentation
                 + "  \u00B7  " + Rules.Living(g).Count + "/5 heroes standing";
 
             for (int i = 0; i < 25; i++) RefreshCell(i);
+            PieceRefresh();
             for (int i = 0; i < N; i++) RefreshHero(i);
 
             bool offer = g.offer != null;
