@@ -549,7 +549,13 @@ namespace Heroes.Presentation
         /// middle). <paramref name="fade"/> scales each part's alpha by where it is (the bolt to the boss is fainter over
         /// the board). <paramref name="streakW"/> is the streak width (-1: half the orb size).
         /// </summary>
-        FxItem HeroOrb(Vector2 a, Vector2 b, Color col, float time, float size, float bend, float delay, System.Func<Vector2, float> fade, System.Action arrive, float streakW = -1)
+        /// <remarks>
+        /// With <paramref name="head"/> (BoardLook.OrbHead: a match that feeds a live ramp ability) the flat body and its
+        /// white core give way to that painted picture, drawn white at <paramref name="headScale"/> times the orb's size on
+        /// its own blend, turned so its top trails the flight when <paramref name="headTrails"/> is set; the trail dots
+        /// turn into soft glows.
+        /// </remarks>
+        FxItem HeroOrb(Vector2 a, Vector2 b, Color col, float time, float size, float bend, float delay, System.Func<Vector2, float> fade, System.Action arrive, float streakW = -1, Sprite head = null, bool headAdditive = false, bool headTrails = false, float headScale = 1.9f)
         {
             if (S == null) return null;
             var tk = Tuning<HeroesFxTuning>.I;
@@ -565,10 +571,11 @@ namespace Heroes.Presentation
             // draw order: streak, trail, halo, body, core (later draws on top)
             var streak = Part("orb_streak", FxShape.Streak, FxMat.Alpha(tk.orbBodyBright));
             var trail = new Image[Mathf.Max(0, tk.orbGemTrail)];
-            for (int i = 0; i < trail.Length; i++) trail[i] = Part("orb_trail", FxShape.Dot, FxMat.Alpha(tk.orbBodyBright));
+            for (int i = 0; i < trail.Length; i++) trail[i] = Part("orb_trail", head != null ? FxShape.Glow : FxShape.Dot, FxMat.Alpha(tk.orbBodyBright));
             var halo = Part("orb_halo", FxShape.Glow, FxMat.Add(tk.orbHaloBright));
             var body = Part("orb_body", FxShape.Dot, FxMat.Alpha(tk.orbBodyBright));
             var core = Part("orb_core", FxShape.Dot, FxMat.Add(tk.orbCoreBright));
+            if (head != null) { body.sprite = head; body.material = headAdditive ? FxMat.Add(1.2f) : FxMat.Alpha(1f); }
             float sw = streakW > 0 ? streakW : size * 0.5f;
             var d = b - a; var side = d.sqrMagnitude > 1 ? new Vector2(-d.y, d.x).normalized : Vector2.zero;
             // same ease as the kit bolt: slow start, fast arrival
@@ -580,9 +587,14 @@ namespace Heroes.Presentation
             {
                 var at = Pos(p); hist.Insert(0, at); if (hist.Count > trail.Length + 1) hist.RemoveAt(hist.Count - 1);
                 float ha = A(at);
-                Put(body, at, size, col, ha);
+                Put(body, at, head != null ? size * headScale : size, head != null ? Color.white : col, ha);
                 Put(halo, at, size * tk.orbHaloScale, col, tk.orbHaloAlpha * ha);
-                Put(core, at, size * tk.orbCoreShare, Color.white, ha);
+                Put(core, at, size * tk.orbCoreShare, Color.white, head != null ? 0 : ha);
+                if (head != null && headTrails && hist.Count > 1 && (at - hist[1]).sqrMagnitude > 0.25f)
+                {
+                    var hd = at - hist[1];
+                    body.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(hd.y, hd.x) * Mathf.Rad2Deg + 90f);   // the picture's top trails
+                }
                 for (int i = 0; i < trail.Length; i++)
                 {
                     if (i + 1 >= hist.Count) { trail[i].color = Fx.Hdr(col, 0); continue; }
@@ -684,7 +696,14 @@ namespace Heroes.Presentation
             else
             {
                 float size = m.n >= 4 ? tk.orbGemSize.y : tk.orbGemSize.x;
-                foreach (var p in m.pts) HeroOrb(p, to, col, fly, size, 0, d0, null, null);
+                // a match that feeds a live ramp ability sends painted orbs (a water drop, a coal) in place of the flat dots
+                float headScale = Tuning<BoardLookTuning>.I.dressOrbScale; int oi = 0;
+                foreach (var p in m.pts)
+                {
+                    bool add = false, trails = false;
+                    var head = m.alive ? BoardLook.OrbHead(G, m.c, oi++, out add, out trails) : null;
+                    HeroOrb(p, to, col, fly, size, 0, d0, null, null, -1, head, add, trails, headScale);
+                }
             }
             float land = d0 + fly; int slot = m.slot, n = m.n; bool alive = m.alive;
             S.After(land, () => { if (alive) CardPulse(slot, n, col); else Fx.Glow(FxLayer.Impact, to, col, tk.pulseGlowSize.x, tk.pulseGlowLife, tk.pulseGlowBright); }, true);

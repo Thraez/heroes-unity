@@ -9,6 +9,13 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels per second a blast wave travels.")] public float sweep = 4400f;
         [Tooltip("Longest stagger of a cell pop in seconds; new gems land 0.12 to 0.27 s after a clear.")] public float maxStagger = 0.18f;
 
+        [Header("Ramp dress (a match that feeds a live Undertow, Riptide or Stoke)")]
+        [Tooltip("Painted water crown on each matched cell: canvas pixels across at full size, seconds, alpha.")] public Vector3 dressCrown = new Vector3(230, 0.42f, 0.9f);
+        [Tooltip("Painted drops thrown up from each matched cell.")] public int dressDrops = 4;
+        [Tooltip("Drop size, canvas pixels, small to large.")] public Vector2 dressDropSize = new Vector2(34, 58);
+        [Tooltip("Painted splash over a group of four or more: canvas pixels across at full size, seconds, alpha.")] public Vector3 dressSplash = new Vector3(420, 0.5f, 0.85f);
+        [Tooltip("Painted head of the orbs that fly to the hero, times the orb's own size.")] public float dressOrbScale = 1.9f;
+
         [Header("Cell pop")]
         public float gemSize = 176;
         [Tooltip("Seconds the still copy waits before the wave reaches it; shorter waits skip the copy.")] public float holdMin = 0.03f;

@@ -355,6 +355,8 @@ namespace Heroes.Presentation
             int sg = kind == 2 ? 2 : 1;
             var glow = c >= 0 && c < 5 ? HeroesPalette.Glow(c) : Color.white;
             var light = Color.Lerp(glow, Color.white, 0.5f);
+            // a special born from a match that feeds a live ramp: painted rings in the gem's colour, no white ones
+            int dress = BoardLook.Dress(g, c);
             float gather = tk.gather;
             // the light: a bright mote from every other matched cell, accelerating into the special
             if (group != null)
@@ -401,8 +403,16 @@ namespace Heroes.Presentation
             {
                 var rc = kind == 2 ? Color.white : tk.bornColour;
                 HeroesAudio.Play(SoundId.SpecialBorn, kind == 2 ? 1.12f : 1f, 1, HeroesAudio.PanFor((at.x - 140) / 800f));
-                Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.slamRingFrom, tk.slamRingTo, tk.slamRingLife, tk.slamRingBright);
-                Fx.Ring(FxLayer.BoardFx, at, kind == 2 ? light : Color.Lerp(rc, glow, 0.5f), tk.slamRing2From, tk.slamRing2To, tk.slamRing2Life, tk.slamRing2Bright, true);
+                if (dress != 0)
+                {
+                    Fx.ArtRing(FxLayer.BoardFx, at, light, tk.slamRingFrom, Mathf.Min(240, tk.slamRingTo), tk.slamRingLife, 1f, false, 0, 1f);
+                    BoardLook.DressGroup(S, dress, at, c, Tuning<BoardLookTuning>.I);
+                }
+                else
+                {
+                    Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.slamRingFrom, tk.slamRingTo, tk.slamRingLife, tk.slamRingBright);
+                    Fx.Ring(FxLayer.BoardFx, at, kind == 2 ? light : Color.Lerp(rc, glow, 0.5f), tk.slamRing2From, tk.slamRing2To, tk.slamRing2Life, tk.slamRing2Bright, true);
+                }
                 Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
                 if (kind == 2)
                 {
@@ -413,7 +423,7 @@ namespace Heroes.Presentation
                 }
                 else
                 {
-                    Fx.Ring(FxLayer.BoardFx, at, rc, tk.bornRingFrom, tk.bornRingTo, tk.bornRingLife, tk.bornRingBright);
+                    if (dress == 0) Fx.Ring(FxLayer.BoardFx, at, rc, tk.bornRingFrom, tk.bornRingTo, tk.bornRingLife, tk.bornRingBright);
                     S.Shake(tk.blastSlamShake);
                 }
             }, true);
