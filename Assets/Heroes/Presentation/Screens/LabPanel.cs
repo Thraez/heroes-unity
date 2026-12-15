@@ -158,11 +158,12 @@ namespace Heroes.Presentation
 
         static UiButton Small(Transform row, string label, System.Action click) => UiParts.Button(row, label, UiStyle.Secondary, click, null, true);
 
-        /// <summary>Every ability kind a hero has, in hero order, once each.</summary>
+        /// <summary>Every ability kind a hero has, in hero order, once each, then the kinds of the old ability set, which stay in the game.</summary>
         public static List<string> PreviewKinds()
         {
             var l = new List<string>();
             foreach (var col in Data.Heroes) foreach (var h in col) if (h.Sp != null && !l.Contains(h.Sp.Kind)) l.Add(h.Sp.Kind);
+            foreach (var k in AbilitySets.OldKinds()) if (!l.Contains(k)) l.Add(k);
             return l;
         }
 
@@ -170,7 +171,7 @@ namespace Heroes.Presentation
         static string AbilityName(string kind)
         {
             foreach (var col in Data.Heroes) foreach (var h in col) if (h.Sp != null && h.Sp.Kind == kind && !string.IsNullOrEmpty(h.Sp.Name)) return h.Sp.Name;
-            return kind;
+            return AbilitySets.FindOld(kind, out _, out var old) ? old.Name : kind;
         }
 
         // One button per ability kind; it closes the menus and plays that cutscene on a stand-in hero. With no fight running
@@ -179,7 +180,7 @@ namespace Heroes.Presentation
         void PreviewButtons(RectTransform content)
         {
             var kinds = PreviewKinds(); RectTransform row = null; int n = 0;
-            heads[Previews].SetCount(kinds.Count + " abilities");
+            heads[Previews].SetCount(kinds.Count + " cutscenes");
             foreach (var kind in kinds)
             {
                 if (n++ % 3 == 0) row = UiParts.RowBox(content, "PreviewRow", 12);
