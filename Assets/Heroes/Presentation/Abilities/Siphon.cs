@@ -459,7 +459,9 @@ namespace Heroes.Presentation.Abilities
 
             // a soft inner glow (no hard frame line), fading out over cardGlowLife
             Color gc = u.cardGlowColour; float gA = u.cardGlowAlpha, gLife = Mathf.Max(0.05f, u.cardGlowLife);
-            S.Sprite(FxLayer.Impact, SiphonSig.CardGlow(KindsBKit.CardSize, u.cardGlowWidth), HeroesFx.Card(slot), KindsBKit.CardSize, Color.clear, FxMat.Alpha(), gLife, (it, p) =>
+            // the hero's own figure glows life green instead of a card-box edge glow
+            if (HeroesFx.I != null) HeroesFx.I.FigureGlow(slot, Fx.Hdr(gc, 0.45f), gLife + 0.1f, p => Ease.Win(p, 0, 0.1f) * (1 - p));
+            if (gA > 0) S.Sprite(FxLayer.Impact, SiphonSig.CardGlow(KindsBKit.CardSize, u.cardGlowWidth), HeroesFx.Card(slot), KindsBKit.CardSize, Color.clear, FxMat.Alpha(), gLife, (it, p) =>
             {
                 it.img.color = Fx.Hdr(gc, gA * Ease.Win(it.age, 0, 0.05f) * (1 - p));
             }, 0, true);

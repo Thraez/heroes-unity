@@ -15,5 +15,6 @@ namespace Heroes.Presentation
 
         [Header("Card frame")]
         [Tooltip("Extra scale the frame starts with and loses while fading (0.06 = 6%).")] public float frameFlare = 0.06f;
+        [Tooltip("Scale of the figure silhouette glow behind the hero that stands in for the card frame (1.06 shows a rim).")] public float silhouetteScale = 1.06f;
     }
 }
