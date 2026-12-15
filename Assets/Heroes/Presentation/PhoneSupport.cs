@@ -22,6 +22,30 @@ namespace Heroes.Presentation
         public static int Sleep(bool fighting) => fighting ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
     }
 
+    /// <summary>What is in front when the back button is pressed, and what the press then does.</summary>
+    public enum BackFrom { Fight, BossSelect, TeamPick, Pause, Results, Settings, Lab, BossInfo }
+    public enum BackTo { Pause, AskQuit, BossSelect, TeamPick, Fight, CloseSheet, CloseSettings, CloseLab, CloseBossInfo }
+
+    /// <summary>The Android back button (Escape on a keyboard): one step back from wherever the player is. It never leaves the game without asking.</summary>
+    public static class BackButton
+    {
+        public static BackTo Next(BackFrom from, bool sheetOpen, bool midFight)
+        {
+            if (sheetOpen) return BackTo.CloseSheet;
+            switch (from)
+            {
+                case BackFrom.Settings: return BackTo.CloseSettings;
+                case BackFrom.Lab: return BackTo.CloseLab;
+                case BackFrom.BossInfo: return BackTo.CloseBossInfo;
+                case BackFrom.Pause: return BackTo.Fight;
+                case BackFrom.TeamPick: return midFight ? BackTo.Fight : BackTo.BossSelect;
+                case BackFrom.BossSelect: return midFight ? BackTo.TeamPick : BackTo.AskQuit;   // mid-fight it was opened from the team screen
+                case BackFrom.Results: return BackTo.TeamPick;
+                default: return BackTo.Pause;
+            }
+        }
+    }
+
     /// <summary>
     /// Touch on the board and the hero cards: how far a finger may wobble before it counts as a drag, and one finger at a
     /// time. A second finger that lands while the first is down is ignored until it lifts, so a resting thumb never swaps.

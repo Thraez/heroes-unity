@@ -86,6 +86,22 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void BackButtonGoesOneStepBack()
+        {
+            Assert.AreEqual(BackTo.Pause, BackButton.Next(BackFrom.Fight, false, true));
+            Assert.AreEqual(BackTo.Fight, BackButton.Next(BackFrom.Pause, false, true));
+            Assert.AreEqual(BackTo.CloseSettings, BackButton.Next(BackFrom.Settings, false, true));
+            Assert.AreEqual(BackTo.CloseLab, BackButton.Next(BackFrom.Lab, false, false));
+            Assert.AreEqual(BackTo.CloseBossInfo, BackButton.Next(BackFrom.BossInfo, false, true));
+            Assert.AreEqual(BackTo.TeamPick, BackButton.Next(BackFrom.Results, false, false));
+            Assert.AreEqual(BackTo.BossSelect, BackButton.Next(BackFrom.TeamPick, false, false));
+            Assert.AreEqual(BackTo.Fight, BackButton.Next(BackFrom.TeamPick, false, true));
+            Assert.AreEqual(BackTo.TeamPick, BackButton.Next(BackFrom.BossSelect, false, true));
+            Assert.AreEqual(BackTo.AskQuit, BackButton.Next(BackFrom.BossSelect, false, false));
+            foreach (BackFrom f in Enum.GetValues(typeof(BackFrom))) Assert.AreEqual(BackTo.CloseSheet, BackButton.Next(f, true, true), "an open sheet closes first, on " + f);
+        }
+
+        [Test]
         public void DayInfoIsStableForADateAndDiffersAcrossDates()
         {
             var a = DailyFight.For(new DateTime(2026, 12, 13, 1, 0, 0));

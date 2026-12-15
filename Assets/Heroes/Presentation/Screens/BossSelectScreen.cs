@@ -10,7 +10,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class BossSelectScreen : MenuScreen
     {
-        RectTransform list;
+        RectTransform list; MenuSheet quitSheet;
         public BossSelectScreen(HeroesApp app) : base(app) { }
 
         static MenuTuning K => Tuning<MenuTuning>.I;
@@ -24,8 +24,13 @@ namespace Heroes.Presentation
             var row = UiParts.RowBox(Card, "SettingsRow");
             UiParts.Button(row, "Settings", UiStyle.Secondary, () => app.OpenSettings(), UiIcon.Gear);
             UiParts.Button(row, "Lab and advanced", UiStyle.Secondary, () => app.OpenLab(), UiIcon.Flask);
+            quitSheet = MakeSheet("QuitSheet", "Quit the game?", "Your team, settings and best results are saved.", "Stay");
+            UiParts.Button(quitSheet.Content, "Quit", UiStyle.Danger, Application.Quit);
             Rebuild();
         }
+
+        /// <summary>The back button on this first screen asks before it leaves the game.</summary>
+        public void AskQuit() { quitSheet.Open(); }
 
         protected override void OnShow() { LayoutRebuilder.ForceRebuildLayoutImmediate(Card); }
 
