@@ -270,7 +270,7 @@ namespace Heroes.Presentation
             for (int s = 0; s < 5; s++)
             {
                 var pv = pieceWait[s];
-                bool on = live && s < g.team.Length && g.hpq.Contains(s) && !g.over;
+                bool on = live && s < g.team.Length && g.hpq.Contains(s) && !Rules.HeroPieceHeld(g, s) && !g.over;   // not before its hero's first cast
                 if (on && !pv.root.gameObject.activeSelf) pieceWaitAge[s] = 0;
                 if (pv.root.gameObject.activeSelf != on) pv.root.gameObject.SetActive(on);
                 if (!on) continue;

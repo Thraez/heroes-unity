@@ -80,7 +80,8 @@ namespace Heroes.Logic
 
         // ---- start, places, clearing, coming back ----
 
-        // Each piece starts in the top row of its own column. Heroes of one colour (Free picks) take the top two rows in turn,
+        // A piece comes onto the board at the first rest after its hero's first cast (the owner's pick, 15 Dec). With the Lab
+        // switch 'hpstart' each starts in the top row of its own column. Heroes of one colour (Free picks) take the top two rows in turn,
         // so the faces alone are never a match. A benched hero has no piece.
         static void StartHeroPieces(Game g)
         {
@@ -89,15 +90,15 @@ namespace Heroes.Logic
             foreach (var h in g.team)
             {
                 if (h.Bench) continue;
-                if (g.lab.hplate) { g.hpq.Add(h.Slot); continue; }   // it waits off the board until its hero has cast once
+                if (!g.lab.hpstart) { g.hpq.Add(h.Slot); continue; }   // it waits off the board until its hero has cast once
                 int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C;
             }
         }
-        /// <summary>Lab 'hplate': this hero has not cast yet, so its piece has not come onto the board. Always false with
-        /// the switch off.</summary>
-        public static bool HeroPieceHeld(Game g, int slot) => g.hpc != null && g.lab.hplate && slot >= 0 && g.team[slot].Fires == 0;
+        /// <summary>This hero has not cast yet, so its piece has not come onto the board. Always false with Hero pieces off,
+        /// or with the Lab switch 'hpstart'.</summary>
+        public static bool HeroPieceHeld(Game g, int slot) => g.hpc != null && !g.lab.hpstart && slot >= 0 && g.team[slot].Fires == 0;
         // Lab 'hpcharge': this hero's bar fills from matches through its own piece and not from plain gems of its colour.
-        // Not while 'hplate' still holds the piece back, or a hero with no piece could never cast and never get one.
+        // Not while the piece is still held back, or a hero with no piece could never cast and never get one.
         static bool PieceChargeOnly(Game g, Hero x) => g.hpc != null && g.lab.hpcharge && !HeroPieceHeld(g, x.Slot);
         static void Trade<T>(T[] x, int a, int b) { var t = x[a]; x[a] = x[b]; x[b] = t; }
         // Swap places: the heroes traded slots; their pieces stay where they are.

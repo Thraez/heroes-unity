@@ -3,7 +3,7 @@
 The design is in `docs/hero-piece-mode.md`. This file says what exists, where it differs and why. The rules half is done:
 switch, core, team-up, ten powers, bot, tests. The first drawing pass is in too (see Drawn, near the end).
 
-**The mode is far too strong as built.** With the default team, fights take well under half the moves. See Measured.
+**The mode was far too strong as first built** (pieces on the board from the start). With the default team, fights take well under half the moves. See Measured.
 
 ## Turn it on
 
@@ -15,7 +15,9 @@ plays exactly as before: same events, same random draws, `Game.hpc` is null.
 
 Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/EditMode/HeroPieceTests.cs`.
 
-- **Start:** each hero's piece is in the top row of its own column. A benched hero has none.
+- **Start:** a hero's piece drops in at the first rest after that hero's first ability (the default since 15 Dec). With
+  the Lab switch **Pieces start on the board** (`hpstart`) all five are in the top row, each in its own column, from the
+  first move, as first built. A benched hero has none.
 - **On the board:** it falls and matches like a gem of its colour. It counts as one for abilities that count gems.
 - **Cleared** (match, blast, prism, fusion, team-up): it pays as normal, its power fires, and it queues.
 - **At rest** queued pieces come back in order, in the top cell of their own column or the next columns outwards. A cell is
