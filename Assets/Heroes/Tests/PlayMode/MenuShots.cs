@@ -86,7 +86,8 @@ namespace Heroes.Tests.PlayMode
             app.RefreshAll(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2f-team-pick-long-cards");
             foreach (var key in new[] { "wants", "bonds", "elements" }) app.Store.SetBool(key, false);
             app.Store.SetBool("heropieces", true); app.RefreshAll(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2i-team-pick-hero-pieces");
-            app.OpenBossPreview(1); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7c-boss-info-hero-pieces"); app.CloseBossInfo();
+            app.OpenBossPreview(1); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7c-boss-info-hero-pieces");
+            yield return ScrollBossInfoToItsEnd(app); FxCapture.Shot("menu-7d-boss-info-hero-pieces-end"); app.CloseBossInfo();
             app.Store.SetBool("heropieces", false);
             app.Store.SetBool("freepick", true); app.RefreshAll(); app.TapSlot(1);
             yield return FxCapture.Frames(3); FxCapture.Shot("menu-2g-free-picks");
@@ -102,6 +103,20 @@ namespace Heroes.Tests.PlayMode
             app.StartDaily(); yield return FxCapture.Frames(30);
             yield return EndFight(app, true); FxCapture.Shot("menu-8c-results-daily");
             SettingsStore.ClearSavedPlayerSettings();
+        }
+
+        /// <summary>The longest boss page must say there is more below, and its last line must clear the list's bottom edge once scrolled.</summary>
+        static IEnumerator ScrollBossInfoToItsEnd(HeroesApp app)
+        {
+            var page = app.Frame.Find("BossInfo"); var scroll = page.GetComponentInChildren<ScrollRect>(); GameObject more = null;
+            foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name == "More") more = t.gameObject;
+            Assert.IsNotNull(more, "no More mark on the boss page");
+            Assert.AreEqual(scroll.vertical, more.activeSelf, "the More mark shows exactly when the page is too long");
+            scroll.verticalNormalizedPosition = 0; yield return FxCapture.Frames(3);
+            Assert.IsFalse(more.activeSelf, "the More mark must go away at the end");
+            var last = (RectTransform)scroll.content.GetChild(scroll.content.childCount - 1); var line = new Vector3[4]; var view = new Vector3[4];
+            last.GetWorldCorners(line); scroll.viewport.GetWorldCorners(view);
+            Assert.GreaterOrEqual(line[0].y, view[0].y - 0.01f, "the last line of the boss page is still cut off at the end of the scroll");
         }
 
         /// <summary>The Lab once per section chip. The last sections cannot reach the top of the list, so those shots differ little.</summary>
