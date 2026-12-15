@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Heroes.Logic;
+using Heroes.VFX;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -398,6 +399,15 @@ namespace Heroes.Presentation
                 hPrevBg[c] = HBox(hPrevRoot, "Tile" + c, x, 0, k.previewTileWidth, sk.previewRow.y, Color.white).GetComponent<Image>();
                 hPrevShape[c] = HBox(hPrevRoot, "Shape" + c, x + k.previewShapePos.x, k.previewShapePos.y, k.previewShapeSize, k.previewShapeSize, Color.white).GetComponent<Image>();
             }
+            // the swap the game took and holds: one rounded frame round both gems, a dark edge under a bright line
+            hHeld = HNode(play, "HeldSwap", 0, 0, 10, 10);
+            foreach (bool edge in new[] { true, false })
+            {
+                var im = PImg(hHeld, edge ? "Edge" : "Line", 0, 0, 0, 0, PlRound(k.heldCorner, Mathf.RoundToInt(edge ? k.heldWidth + 2 * k.heldEdge : k.heldWidth)), edge ? k.heldEdgeColour : k.heldColour);
+                var r = im.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; float g0 = edge ? k.heldEdge : 0; r.offsetMin = new Vector2(-g0, -g0); r.offsetMax = new Vector2(g0, g0);
+                if (!edge) hHeldLine = im;
+            }
+            hHeld.gameObject.SetActive(false);
             PieceBuildBoard();   // hero-piece links over the cells (HeroesGame.Pieces.cs)
         }
 
@@ -468,7 +478,8 @@ namespace Heroes.Presentation
         /// <summary>
         /// The ice over a frozen gem, built once per cell and only shown while the cell is iced (HeroesGame.RefreshCell):
         /// a thin pale pane rounded like the cell, so the gem's colour reads through it, frost creeping in from the four
-        /// corners, two diagonal glints, a bright rim with a fainter line inside it for thickness, and the thaw count on a
+        /// corners only (the middle stays clear: the player breaks the ice by matching the gem's colour), two faint glints, a
+        /// bright rim with a fainter line inside it for thickness, and the thaw count on a
         /// small dark badge in the bottom right corner. Every part is a still image: nothing here moves, so it costs
         /// nothing per frame and Reduced motion needs no special case.
         /// </summary>
@@ -637,6 +648,24 @@ namespace Heroes.Presentation
             return who + when;
         }
 
+        RectTransform hHeld; Image hHeldLine;
+
+        /// <summary>
+        /// While the boss's attack plays the game takes a swap and holds it until the gate opens. Both of its gems wear one
+        /// shared frame for that time, so the player sees the swap was taken. It carries information, so Reduced motion
+        /// keeps it, without the pulse.
+        /// </summary>
+        void HeldRefresh(HeroesGameHudTuning k)
+        {
+            bool on = heldOn && heldA >= 0 && heldA < 25 && heldB >= 0 && heldB < 25;
+            if (hHeld.gameObject.activeSelf != on) hHeld.gameObject.SetActive(on);
+            if (!on) return;
+            Vector2 a = HeroesFx.Cell(heldA), b = HeroesFx.Cell(heldB), half = Vector2.one * k.heldHalf;
+            hHeld.anchoredPosition = Vector2.Min(a, b) - half; hHeld.sizeDelta = Vector2.Max(a, b) + half - hHeld.anchoredPosition;
+            var c = k.heldColour; if (!ReducedMotion) c.a *= 0.8f + 0.2f * Mathf.Sin(hudClock * Mathf.PI * 2 * k.heldPulse);
+            hHeldLine.color = c;
+        }
+
         /// <summary>The rush and ability bars, rush border, preview row, cast note and the message line.</summary>
         void HudRefresh()
         {
@@ -647,6 +676,7 @@ namespace Heroes.Presentation
             hStripBarRoot.SetActive(false); hStripText.text = ""; hSwapText.text = ""; hStashText.text = ""; hBanText.text = "";
             RefreshRushBar();
             RefreshAbilityBar();
+            HeldRefresh(ht);
 
             // rush border
             hRushF.Show(rush); hRushGlow.gameObject.SetActive(rush);
@@ -694,6 +724,30 @@ namespace Heroes.Presentation
             bannerText.color = new Color(1, 1, 1, f);
         }
 
+        /// <summary>
+        /// The Sunspot's light on its cell: a soft warm glow and the painted rays, both UNDER the gem, so the gem in front
+        /// keeps its own colour (they used to be added over it and bloomed it to a white disc). Made the first time a cell
+        /// is lit; <paramref name="light"/> 0 hides it. The rim ring, the small sun and its count are BoardFx.SunMark.
+        /// </summary>
+        void SunCell(int j, CellView v, float light)
+        {
+            if (light <= 0.001f) { if (v.sun != null && v.sun.gameObject.activeSelf) v.sun.gameObject.SetActive(false); return; }
+            var k = Tuning<HeroesGameHudTuning>.I;
+            if (v.sun == null)
+            {
+                var root = v.gem.rectTransform.parent; float s = k.sunGlowSize;
+                v.sun = Img(root, "SunGlow", 96 - s / 2, 96 - s / 2, s, s, k.sunGlow, FxTex.Get(FxShape.Glow)); v.sun.raycastTarget = false;
+                v.sun.rectTransform.SetSiblingIndex(v.gem.rectTransform.GetSiblingIndex());
+                var sp = FxArt.Or("sun-flare", 0, FxShape.Star, out bool painted);
+                v.sunRays = Img(v.sun.transform, "Rays", 0, 0, s, s, painted ? Color.white : k.sunGlow, sp); v.sunRays.raycastTarget = false;
+                v.sunRays.material = FxMat.Add(1f); v.sunRays.rectTransform.pivot = new Vector2(0.5f, 0.5f); v.sunRays.rectTransform.anchoredPosition = new Vector2(s / 2, s / 2);
+            }
+            v.sun.gameObject.SetActive(true);
+            var c = k.sunGlow; c.a *= Mathf.Clamp01(light); v.sun.color = c;
+            var rc = v.sunRays.color; rc.a = k.sunRaysAlpha * Mathf.Clamp01(light); v.sunRays.color = rc;
+            v.sunRays.rectTransform.localRotation = Quaternion.Euler(0, 0, ReducedMotion ? 0 : HeroesFx.Now * 14f);
+        }
+
         void HudCell(int j, CellView v, bool has, int k)
         {
             var ch = cellHud[j]; if (ch == null) return;
@@ -706,7 +760,7 @@ namespace Heroes.Presentation
             // dead colour 35%, board locked 80%
             bool dead = !colLive[k] && !g.lab.revive;
             var gc = v.gem.color; gc.a = dead ? ht.gemDeadAlpha : lockDim ? ht.gemLockedAlpha : 1f; v.gem.color = gc;
-            if (v.ice.gameObject.activeSelf && ch.iceN != null) ch.iceN.text = g.ice[j] > 0 ? g.ice[j].ToString() : "";
+            if (ch.iceN != null) ch.iceN.text = g.ice[j] > 0 ? g.ice[j].ToString() : "";
             // pieces: hidden until the director's placement beat lands (PieceShown)
             var p = g.piece != null && Director.PieceShown(j) ? g.piece[j] : null;
             string pk = p != null ? p.K : null;

@@ -46,7 +46,7 @@ namespace Heroes.Presentation
         sealed class HeroView
         {
             // body rect (what HeroRect returns) and the figure inside it
-            public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow, silhouette;
+            public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow, silhouette, prop, propStar; public bool hasProp; public float propK;
             public Sprite art; public bool artFigure; public float figWidth;
             // rings: on the ledge at the figure's base, behind the figure (children of the root)
             public bool raise;
@@ -59,7 +59,7 @@ namespace Heroes.Presentation
             public RectTransform segRoot; public Image stripHit; public Image[] segBack = new Image[16], segFill = new Image[16], segRim = new Image[16]; public int segCount = -1; public float segNeed = -1;
             // feel
             public float hurtT; public double lastHp = -1; public bool bigHit;
-            public float hitAge = 99f, leanAt = -1, leanAmp, downK, readyAt; public bool wasReady, isDown;
+            public float hitAge = 99f, leanAt = -1, leanAmp, downK, woundK, readyAt; public bool wasReady, isDown;
             // charge sweep (feel pass): the shown charge eases from sweepFrom to sweepTo; each segment it completes flashes
             public float chShown = -1, sweepFrom, sweepTo, sweepAge = 99f; public float[] segFlash = new float[16];
         }
@@ -249,7 +249,37 @@ namespace Heroes.Presentation
             v.silhouette = Img(pose, "ReadySilhouette", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.silhouette.material = Heroes.VFX.FxMat.Silhouette(1f, false); v.silhouette.enabled = false; v.silhouette.raycastTarget = false;
             v.figure = Img(pose, "Figure", 0, 0, 10, 10, Color.white); v.figure.preserveAspect = false;
             v.flash = Img(pose, "Flash", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.flash.material = Heroes.VFX.FxMat.Silhouette(1f, true);
+            // the prop glow (kiln, conch, acorn, sun bangle, shuttle): one soft light on the point marked on the figure
+            v.prop = Img(pose, "PropGlow", 0, 0, k.propGlowSize, k.propGlowSize, new Color(1, 1, 1, 0), Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow)); v.prop.material = Heroes.VFX.FxMat.Add(1.2f);
+            v.propStar = Img(v.prop.transform, "Star", 0, 0, k.propGlowSize, k.propGlowSize, new Color(1, 1, 1, 0), Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Star)); v.propStar.material = Heroes.VFX.FxMat.Add(1.2f);
+            foreach (var im in new[] { v.prop, v.propStar }) { im.raycastTarget = false; im.enabled = false; im.rectTransform.pivot = new Vector2(0.5f, 0.5f); }
+            v.propStar.rectTransform.anchorMin = v.propStar.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); v.propStar.rectTransform.anchoredPosition = Vector2.zero;
             return v;
+        }
+
+        /// <summary>
+        /// The hero's prop lights up as its charge fills and flares once when the ability is ready, then glows on slowly until
+        /// it fires. Only heroes with a marked point have one (HeroStageTuning.props). Reduced motion: a steady light.
+        /// </summary>
+        void RefreshProp(HeroView v, Hero h, bool ready, bool off, Color col, HeroStageTuning k)
+        {
+            float want = off || !v.hasProp ? 0f : ready ? 1f : h.Need > 0 ? Mathf.Clamp01((float)(h.Charge / h.Need)) : 0f;
+            v.propK = ReducedMotion ? want : Mathf.MoveTowards(v.propK, want, Heroes.VFX.FxClock.RealDt * 2.5f);
+            float a = ready ? k.propAlpha.y : k.propAlpha.x * v.propK * v.propK;   // squared: the last third of the bar is what shows
+            if (off) a = k.propAlpha.x * v.propK;
+            bool on = v.hasProp && v.propK > 0.02f;
+            v.prop.enabled = on; v.propStar.enabled = on && ready;
+            if (!on) return;
+            float flare = 0f;
+            if (ready && !ReducedMotion)
+            {
+                flare = 1f - Heroes.VFX.Ease.OutQuad(Mathf.Clamp01((hudClock - v.readyAt) / 0.45f));
+                a *= 0.85f + 0.15f * Mathf.Sin((hudClock - v.readyAt) * 4f);
+            }
+            var c = Color.Lerp(col, Color.white, 0.35f);
+            v.prop.color = Heroes.VFX.Fx.Hdr(c, Mathf.Clamp01(a + 0.4f * flare));
+            float s = Mathf.Lerp(0.6f, 1f, v.propK) * (1f + 0.8f * flare); v.prop.rectTransform.localScale = new Vector3(s, s, 1);
+            v.propStar.color = Heroes.VFX.Fx.Hdr(Color.white, 0.25f + 0.6f * flare);
         }
 
         /// <summary>
@@ -286,6 +316,13 @@ namespace Heroes.Presentation
             }
             else { h = k.bustSize; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); fr.pivot = new Vector2(0.5f, 1f); fr.anchoredPosition = new Vector2(0, boxH - k.bustDrop); v.figWidth = w; }
             fr.sizeDelta = new Vector2(w, h);
+            // the prop's point, as a share of the shown (maybe cropped) image
+            Vector2 pp = Vector2.zero; v.hasProp = v.artFigure && k.PropFor(heroName, out pp); v.propK = 0;
+            if (v.hasProp)
+            {
+                var pr = v.prop.rectTransform; pr.anchorMin = pr.anchorMax = fr.anchorMin;
+                pr.anchoredPosition = fr.anchoredPosition + new Vector2((pp.x - fr.pivot.x) * w, (1f - pp.y / Mathf.Clamp(k.CropFor(heroName), 0.2f, 1f) - fr.pivot.y) * h);
+            }
             foreach (var other in new[] { v.flash, v.silhouette })
             {
                 var fl = other.rectTransform; fl.pivot = fr.pivot; fl.anchorMin = fr.anchorMin; fl.anchorMax = fr.anchorMax; fl.sizeDelta = fr.sizeDelta; fl.anchoredPosition = fr.anchoredPosition;
@@ -541,7 +578,7 @@ namespace Heroes.Presentation
                 v.figure.enabled = true;
                 if (v.art == null) { v.figure.sprite = CircleSprite(); v.flash.sprite = CircleSprite(); v.silhouette.sprite = CircleSprite(); }
                 FitFigure(v, g.team[i].Name, k);
-                v.segCount = -1; v.leanAt = -1; v.downK = 0; v.wasReady = false;
+                v.segCount = -1; v.leanAt = -1; v.downK = 0; v.woundK = 0; v.wasReady = false;
             }
             abPick = -1; abPickAt = -99f; rushMax = 0; abBustFor = null;
             OrderHeroes();
@@ -603,19 +640,25 @@ namespace Heroes.Presentation
                 if (a >= 1f) v.leanAt = -1;
                 else if (a > 0 && !down && !still) { float e = Mathf.Sin(Mathf.PI * a); leanY = k.lean.x * v.leanAmp * e; leanR = (i < 2 ? -1f : i > 2 ? 1f : 0f) * k.lean.y * v.leanAmp * e; }
             }
-            float sink = k.downPose.x * v.downK, tilt = (i >= 2 ? -1f : 1f) * k.downPose.y * v.downK;
+            // a hero under a quarter of its health sags: a small tilt, a few px down and a little dimmer, until healed or down.
+            // A fallen one slides down behind the ledge, and rises the same way back.
+            bool wounded = !down && h.Max > 0 && hpShown / h.Max < k.woundBelow;
+            v.woundK = Mathf.MoveTowards(v.woundK, wounded ? 1f : 0f, Heroes.VFX.FxClock.RealDt / 0.35f);
+            float dk = Mathf.SmoothStep(0f, 1f, v.downK), wk = Mathf.SmoothStep(0f, 1f, v.woundK);
+            float sink = k.downPose.x * dk + k.woundPose.x * wk, tilt = (i >= 2 ? -1f : 1f) * (k.downPose.y * dk + k.woundPose.y * wk);
             if (still) tilt = 0;
             v.pose.anchoredPosition = new Vector2(k.clipWidth * 0.5f, leanY - sink);
             v.pose.localRotation = Quaternion.Euler(0, 0, leanR + tilt + Director.CardTilt(i));
             // a downed hero shrinks toward its hips: it is drawn in front of its neighbours (OrderHeroes), so it stays in view
             // without covering their faces
-            float ds = Mathf.Lerp(1f, k.downScale, v.downK);
+            float ds = Mathf.Lerp(1f, k.downScale, dk);
             v.pose.localScale = new Vector3(ds, br * ds, 1f);
 
             Color fc = Color.white;
             if (h.Bench) fc = k.benchTint;
             if (hush) fc = Color.Lerp(fc, k.hushTint, 0.8f);
-            fc = Color.Lerp(fc, k.downTint, v.downK);
+            fc = Color.Lerp(fc, fc * k.woundTint, wk);
+            fc = Color.Lerp(fc, k.downTint, dk);
             // a hit no longer tints the figure (a 0.4 multiply toward red for 0.2 to 0.3 s read as a salmon cut-out): the
             // director's capped colour flash and the rim behind the figure say hit (HeroesFx.FigureFlash, polish round 5)
             v.figure.color = fc;
@@ -680,6 +723,7 @@ namespace Heroes.Presentation
             v.wasReady = ready;
             float glowA = Director.CardGlowAmt(i) * gt.cardGlowAlpha;
             v.glow.color = Heroes.VFX.Fx.Hdr(Color.Lerp(col, Color.white, 0.25f), glowA);
+            RefreshProp(v, h, ready, down || hush || h.Bench, col, k);
             // a ready hero gets a copy of its own figure behind it, in the element colour, a little bigger and pulsing
             v.silhouette.enabled = ready;
             if (ready)

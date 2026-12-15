@@ -213,14 +213,15 @@ namespace Heroes.Presentation
 
         [Header("Part 9: ice growing on cells")]
         [Tooltip("Crystals that grow one after another on each cell the ice takes.")] public int cellCrystals = 5;
-        [Tooltip("Shortest and longest cell crystal in canvas pixels.")] public Vector2 cellCrystalLen = new Vector2(50, 80);
-        [Tooltip("Width of a cell crystal image in canvas pixels (the crystal itself fills about 80 percent at its base).")] public float cellCrystalW = 44;
-        [Tooltip("Seconds between one crystal and the next on a cell.")] public float cellCrystalStep = 0.045f;
-        [Tooltip("Seconds one crystal takes to grow; with the step, all of them have grown 4 steps plus this after the first starts.")] public float cellCrystalGrow = 0.12f;
+        [Tooltip("Shortest and longest cell crystal in canvas pixels.")] public Vector2 cellCrystalLen = new Vector2(26, 42);
+        [Tooltip("Canvas pixels from the cell centre down to the crystals' roots. 90 is the cell's lower rim, clear of the gem.")] public float cellCrystalRoot = 90;
+        [Tooltip("Width of a cell crystal image in canvas pixels (the crystal itself fills about 80 percent at its base).")] public float cellCrystalW = 26;
+        [Tooltip("Seconds between one crystal and the next on a cell.")] public float cellCrystalStep = 0.025f;
+        [Tooltip("Seconds one crystal takes to grow; with the step, all of them have grown 4 steps plus this after the first starts.")] public float cellCrystalGrow = 0.1f;
         [Tooltip("Colour of the rim around each crystal.")] public Color cellCrystalEdge = new Color(0.498f, 0.847f, 1f, 1f);
-        [Tooltip("Canvas pixels the cyan rim shows around each crystal.")] public float cellCrystalRim = 7;
-        [Tooltip("Seconds a grown crystal stays before it fades into the ice tile.")] public float cellCrystalHold = 0.3f;
-        [Tooltip("Seconds a crystal takes to fade.")] public float cellCrystalFade = 0.35f;
+        [Tooltip("Canvas pixels the cyan rim shows around each crystal.")] public float cellCrystalRim = 4;
+        [Tooltip("Seconds a grown crystal stays before it fades into the ice tile.")] public float cellCrystalHold = 0.08f;
+        [Tooltip("Seconds a crystal takes to fade.")] public float cellCrystalFade = 0.12f;
         [Tooltip("Strength of the crystals, 0 to 1.")]
         [Range(0, 1)] public float cellCrystalAlpha = 0.85f;
 

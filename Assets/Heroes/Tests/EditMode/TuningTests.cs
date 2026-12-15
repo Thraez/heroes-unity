@@ -59,6 +59,41 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void TheStatusRowHasItsOwnBand()
+        {
+            // its pills used to lie over the boss's head and behind the side boxes
+            var k = ScriptableObject.CreateInstance<BossPlateTuning>();
+            float bottom = k.statusPos.y, top = bottom + k.statusSize.y;
+            Assert.LessOrEqual(top, k.dazeRowY, "under the daze meter");
+            foreach (float box in new[] { k.traitPos.y + k.boxSize.y, k.intentPos.y + k.boxSize.y, k.rushPos.y + k.rushSize.y })
+                Assert.LessOrEqual(box, bottom, "over the trait, intent and Rush boxes");
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
+        public void EveryPropPointIsOnAKnownFigure()
+        {
+            var k = ScriptableObject.CreateInstance<HeroStageTuning>();
+            foreach (var p in k.props)
+            {
+                Assert.IsTrue(Array.Exists(k.figures, f => f.hero == p.hero), p.hero);
+                Assert.IsTrue(k.PropFor(p.hero, out var at) && at.x > 0 && at.x < 1 && at.y > 0 && at.y < 1, p.hero);
+            }
+            Assert.IsFalse(k.PropFor("Nobody", out _));
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
+        public void FrostLeavesTheMiddleOfAGemClear()
+        {
+            var k = ScriptableObject.CreateInstance<HeroesGameHudTuning>(); var f = k.iceFrostSizes;
+            float s = 192 - 2 * k.iceInset, clear = 50;   // canvas px round the cell's middle that stay free
+            foreach (float size in new[] { f.x, f.y, f.z, f.w }) Assert.LessOrEqual(k.iceFrostInset + size, s * 0.5f - clear * 0.5f);
+            Assert.LessOrEqual(k.iceGlass.a, 0.15f, "the pane itself stays clear");
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
         public void EveryTuningDefaultHasNoNullFields()
         {
             var problems = new List<string>();
