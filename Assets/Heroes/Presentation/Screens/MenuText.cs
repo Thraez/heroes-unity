@@ -35,6 +35,25 @@ namespace Heroes.Presentation
             { "Stash", "Lifts a #colour gem into a slot. Drop it on any gem later as your move." },
         };
 
+        // The two ability sets (AbilitySets) share names: "Undertow" heals in one and washes the board in the other. So the
+        // kinds of the newer set have their own lines, and those are looked up before the names.
+        static readonly Dictionary<string, string> byKind = new Dictionary<string, string>
+        {
+            { "feed", "Turns the most common colour into your strongest ally's colour." },
+            { "shatter", "Shatters every gem of the most common colour." },
+            { "wash", "Washes away the bottom #pow rows of gems." },
+            { "temper", "Turns up to #pow #colour gems into blasts." },
+            { "rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%. Spare healing becomes a shield." },
+        };
+        const string NukexNoHeal = "Hits #powx for every #colour gem on the board.";
+
+        static string LineOf(SpDef sp)
+        {
+            if (sp.Kind != null && byKind.TryGetValue(sp.Kind, out var s)) return s;
+            if (sp.Kind == "nukex" && sp.Heal <= 0) return NukexNoHeal;
+            return sp.Name != null && abilities.TryGetValue(sp.Name, out s) ? s : null;
+        }
+
         // The guard passive belongs to the hero, not to the ability, so it is said for whoever has it.
         const string GuardLine = " Takes strikes aimed at a neighbour, at half damage.";
 
@@ -52,9 +71,8 @@ namespace Heroes.Presentation
         public static string Ability(HeroDef h, string own, string ownFor)
         {
             if (h == null || h.Sp == null) return "";
-            string s;
             if (!string.IsNullOrWhiteSpace(own) && ownFor == h.Sp.Name) return Fill(own, h);
-            if (h.Sp.Name == null || !abilities.TryGetValue(h.Sp.Name, out s)) return TeamPickScreen.AbilityText(h);
+            string s = LineOf(h.Sp); if (s == null) return TeamPickScreen.AbilityText(h);
             return Fill(s, h) + (h.Passive == "guard" ? GuardLine : "");
         }
 

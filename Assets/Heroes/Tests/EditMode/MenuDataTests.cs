@@ -89,6 +89,18 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void BothAbilitySetsSayWhatTheyDo()
+        {
+            string Line(string hero, SpDef sp) => MenuText.Ability(new HeroDef { Name = hero, Sp = sp }, null, null);
+            SpDef Sp(string name, string kind, double pow, double rest = 0, double heal = 0) => new SpDef { Name = name, Kind = kind, Pow = pow, Rest = rest, Heal = heal, Text = "" };
+            Assert.AreEqual("Washes away the bottom 2 rows of gems.", Line("Mirel Tidecall", Sp("Undertow", "wash", 2)));
+            Assert.AreEqual("Heals the team 8% for every Tide gem on the board.", Line("Mirel Tidecall", AbilitySets.OldOf("Mirel Tidecall").sp));
+            Assert.AreEqual("Turns up to 3 Sun gems into blasts.", Line("Garro Sunhammer", Sp("Sunforge", "temper", 3)));
+            Assert.AreEqual("Hits 6x for every Tide gem on the board.", Line("Oska Deepfang", Sp("Riptide", "nukex", 6)));
+            StringAssert.Contains("heals 4% per gem", Line("Oska Deepfang", AbilitySets.OldOf("Oska Deepfang").sp));
+        }
+
+        [Test]
         public void ASentenceForAnotherAbilityNeverShows()
         {
             var h = new HeroDef { Name = "Test", Sp = new SpDef { Name = "Kiln Burst", Text = "Hits for #hitx.", Hit = 31 } };
