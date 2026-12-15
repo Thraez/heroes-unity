@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using Heroes.Logic;
 using Heroes.Presentation;
+using Heroes.VFX;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -29,10 +30,10 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>Writes a frame now and on every frame after it, until <paramref name="over"/> has held for <paramref name="tail"/> frames or the clip is full.</summary>
-        static IEnumerator Record(string clip, Func<bool> over, int tail)
+        static IEnumerator Record(string clip, Func<bool> over, int tail, int most = MaxFrames)
         {
             int n = 0, quiet = 0;
-            while (n < MaxFrames && quiet <= tail)
+            while (n < most && quiet <= tail)
             {
                 FxCapture.ClipFrame(clip, n++);
                 quiet = over() ? quiet + 1 : 0;
@@ -113,6 +114,39 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator VeilDrain() { yield return Attack("veil-drain", 2, "Veil", "drain"); }
         [UnityTest, Timeout(600000)] public IEnumerator VeilVeil() { yield return Attack("veil-veil", 2, "Veil", "veil"); }
         [UnityTest, Timeout(600000)] public IEnumerator CinderSweep() { yield return Attack("cinder-sweep", 3, "Cinder", "sweep"); }
+
+        // ---- the moving pictures: each flipbook over the fight screen in turn, then two as particles, then the bending trail.
+        // About 15 seconds, so it has its own frame cap.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator FlipbookShow()
+        {
+            yield return Load(11, 0);
+            var s = FxStage.I; Assert.IsFalse(s.feel.reducedMotion, "Reduced motion is on: this clip would show stills");
+            var at = new Vector2(540, 1450); float t = 0.2f;
+            foreach (var name in FxArt.Flips)
+            {
+                var f = FxArt.Flip(name); float life = f.loop ? f.Length * 2 : f.Length; string n = name;
+                Assert.IsTrue(FxArt.Usable(n), n + " is missing");
+                s.After(t, () => Fx.Flip(FxLayer.Impact, n, at, n == "flip-water-wave" ? 900 : 700, life, n == "flip-dust-puff" ? new Color(0.86f, 0.74f, 0.58f) : (Color?)null));
+                t += life + 0.15f;
+            }
+            s.After(t, () =>
+            {
+                Fx.Emit(FxLayer.Impact, at, new FxBurst { count = 7, radius = 220, speedMin = 40, speedMax = 160, lifeMin = 0.7f, lifeMax = 1f, sizeMin = 220, sizeMax = 360 }.Flip("flip-fire-burst"));
+                Fx.Emit(FxLayer.Impact, at - new Vector2(0, 500), new FxBurst { count = 6, box = new Vector2(800, 40), angle = 90, arc = 0, speedMin = 0, speedMax = 20, lifeMin = 1f, lifeMax = 1.3f, sizeMin = 180, sizeMax = 260 }.Flip("flip-fire-stream"));
+            });
+            t += 1.4f; const float fly = 1.2f;
+            Vector2 Bend() { float k = Mathf.Clamp01((FxClock.T - start) / fly); return new Vector2(540 + 380 * Mathf.Sin(k * 9), 700 + 1200 * k); }
+            s.After(t, () =>
+            {
+                start = FxClock.T;
+                Fx.Trail(FxLayer.Impact, Bend, new TrailLook { art = "veil-beam", width = 110, tail = 0.45f, longest = 1200, scroll = 500 }, fly);
+                Fx.Trail(FxLayer.Impact, () => Bend() + new Vector2(-140, 0), new TrailLook { art = "rime-sleet", width = 90, tail = 0.45f, longest = 1200 }, fly);
+            });
+            float end = t + fly + 0.6f, began = FxClock.T;
+            yield return Record("flipbook-show", () => FxClock.T - began > end, 5, 20 * Fps);
+        }
+        static float start;
 
         // ---- the board: a real cascade. The rules are played ahead without a screen to find a fight whose first move chains far enough.
         const int WantChain = 6;
