@@ -41,6 +41,7 @@ namespace Heroes.Presentation
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), mid) / 200f * tk.matchStagger;
                 var chips = ShardBurst(c, shards, size, size + steps, tk);
                 Pop(b, S, cells[i], c, d, heat, 0, swell, null, chips, chain >= tk.outlineChainAt);
+                PaintedSparks(S, cells[i], c, d, tk);
                 if (n == 3) Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), hot, tk.threeRingFrom, tk.threeRingTo, tk.threeRingLife, tk.threeRingBright + heat, true, d);
             }
             if (n == 3 && tk.threeSparks > 0)
@@ -61,6 +62,7 @@ namespace Heroes.Presentation
                 if (fx.Numbers != null)
                 {
                     var at = HeroesFx.Cell(cells[0]) + new Vector2(0, tk.tagLift);
+                    at.y = Mathf.Min(at.y, tk.tagTopY);   // a top row match: keep the tag on the board, off the hero strips
                     if (alive) EdgedLabel(fx, tag, at, tagCol, tk.tagSize, tk.tagLife, tk.tagRise, tk.tagPop, tk.labelEdge, tk.tagEdgePx, tk.tagOutline);
                     else fx.Numbers.Pop(tag, at, tagCol, tk.tagSize, tk.tagLife, tk.tagRise, tk.tagPop, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
                 }
@@ -73,6 +75,7 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.BoardFx, mid, core, tk.fourGlowSize, tk.fourGlowLife, tk.fourGlowBright);
                 var burst = Fx.Sparks(glow, core).Count(tk.fourSparks); burst.radius = tk.fourRadius; burst.speedMin = tk.fourSpeedMin; burst.speedMax = tk.fourSpeedMax; burst.sizeMin = tk.fourSizeMin; burst.sizeMax = tk.fourSizeMax; burst.lifeMin = tk.fourLifeMin; burst.lifeMax = tk.fourLifeMax; burst.gravity = tk.fourGravity;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
+                fx.HoldFx(tk.fourHold);
             }
             else if (n >= 5)
             {
@@ -83,7 +86,7 @@ namespace Heroes.Presentation
                 Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fiveRing2From, tk.fiveRing2To, tk.fiveRing2Life, tk.fiveRing2Bright, true);
                 var burst = Fx.Sparks(Color.white, glow).Count(tk.fiveSparks); burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
-                S.Shake(1); S.HitStop(1); S.PostPulse(tk.fivePulse);
+                S.Shake(1); fx.HoldFx(tk.fiveHold); S.PostPulse(tk.fivePulse);
             }
 
             if (chain >= 3) S.HitStop(1);
@@ -91,6 +94,8 @@ namespace Heroes.Presentation
             {
                 // cascade: a ring per step and a streak toward the colour's hero; brighter and longer as the chain climbs
                 int cc = Mathf.Min(chain, tk.chainCap);
+                // each further step glows brighter over its match (the counter grows with it, DamageNumbers.Chain)
+                Fx.Glow(FxLayer.BoardFx, mid, hot, tk.chainBloomSize + tk.chainBloomStep * (cc - 2), tk.chainBloomLife, tk.chainBloomBright + tk.chainBloomBrightStep * (cc - 2));
                 Fx.Ring(FxLayer.BoardFx, mid, hot, tk.chainRingFrom, tk.chainRingTo + tk.chainRingStep * cc, tk.chainRingLife, tk.chainRingBright + tk.chainRingHeat * heat, true, tk.chainRingDelay);
                 if (alive && slot >= 0 && slot < 5)
                 {
@@ -115,16 +120,26 @@ namespace Heroes.Presentation
             // the flash: a silhouette of the gem drawn over it in its own core colour (or the tint), so it keeps its
             // colour; only a hot chain (4 and up) gets the added white flash that blooms
             var flash = hot ? Color.Lerp(glow, Color.white, tk.flashWhite + tk.flashHeat * heat) : tint ?? core;
-            float flashSwell = tk.flashSwell, flashAlpha = hot ? tk.flashAlpha : tk.flashSoftAlpha, flashBump = tk.flashBump, ghostA = tk.ghostAlpha;
+            float flashSwell = tk.flashSwell, flashAlpha = hot ? tk.flashAlpha : Mathf.Min(0.9f, tk.flashSoftAlpha + tk.chainFlashGain * heat), flashBump = tk.flashBump, ghostA = tk.ghostAlpha;
+            // squash then pop: the gem flattens and widens for the first part of its life, then swells out and fades
+            bool calm = S.feel != null && S.feel.reducedMotion;
+            float sq = calm ? 0 : tk.popSquash, sqPeak = Mathf.Clamp(tk.popSquashPeak, 0.05f, 0.9f);
+            Vector3 Squash(float p, float sw)
+            {
+                float k = p < sqPeak ? Ease.OutQuad(p / sqPeak) : 1 - Ease.OutQuad((p - sqPeak) / (1 - sqPeak) * 2f);
+                k = Mathf.Max(0, k) * sq;
+                float grow = 1 + sw * Ease.OutCubic(Mathf.Clamp01((p - sqPeak * 0.5f) / (1 - sqPeak * 0.5f)));
+                return new Vector3(grow * (1 + k), grow * (1 - k), 1);
+            }
             b.NotePop(j, S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Color.white, FxMat.Alpha(1f), tk.ghostLife, (it, p) =>
             {
-                it.rt.localScale = Vector3.one * (1 + swell * Ease.OutCubic(p));
+                it.rt.localScale = Squash(p, swell);
                 it.img.color = new Color(1, 1, 1, ghostA * (1 - Ease.InQuad(p)));
             }, delay));
             var flashMat = hot ? FxMat.Silhouette(tk.flashBright + heat, true) : FxMat.Silhouette(tk.flashSoftBright, false);
             b.NotePop(j, S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Fx.Hdr(flash, 0), flashMat, tk.flashLife, (it, p) =>
             {
-                it.rt.localScale = Vector3.one * (1 + swell * flashSwell * Ease.OutCubic(p));
+                it.rt.localScale = Squash(p, swell * flashSwell);
                 it.img.color = Fx.Hdr(flash, flashAlpha * Ease.Bump(p, flashBump));
             }, delay));
             b.NotePop(j, Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize + tk.popGlowHeat * heat, tk.popGlowLife, tk.popGlowBright + tk.popGlowBrightHeat * heat, delay));
@@ -138,6 +153,21 @@ namespace Heroes.Presentation
                 var bu = Fx.Sparks(glow, core).Count(sparks); bu.speedMin = tk.sparkSpeedMin; bu.speedMax = tk.sparkSpeedMax; bu.sizeMin = tk.sparkSizeMin; bu.sizeMax = tk.sparkSizeMax; bu.gravity = tk.sparkGravity; bu.lifeMin = tk.sparkLifeMin; bu.lifeMax = tk.sparkLifeMax;
                 if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, bu); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, bu));
             }
+        }
+
+        /// <summary>
+        /// A few painted sparks in the gem's colour on one matched cell (fx-spark is grey and takes the tint); none
+        /// without the painting or with paintedSparks 0. Matches only: blasts and board clears keep one system per cell.
+        /// </summary>
+        static void PaintedSparks(FxStage S, int j, int c, float delay, BoardLookTuning tk)
+        {
+            if (tk.paintedSparks <= 0 || j < 0 || j >= 25 || c < 0 || c > 4 || !FxArt.Has("fx-spark")) return;
+            var glow = HeroesPalette.Glow(c); var at = HeroesFx.Cell(j);
+            var ps = Fx.Sparks(Color.Lerp(glow, Color.white, 0.35f), glow).Count(tk.paintedSparks);
+            ps.art = "fx-spark"; ps.additive = true; ps.intensity = tk.paintedSparkBright; ps.gravity = 0; ps.drag = 0.1f;
+            ps.sizeMin = tk.paintedSparkSize.x; ps.sizeMax = tk.paintedSparkSize.y; ps.speedMin = tk.paintedSparkSpeed.x; ps.speedMax = tk.paintedSparkSpeed.y;
+            ps.lifeMin = tk.paintedSparkLife.x; ps.lifeMax = tk.paintedSparkLife.y; ps.radius = 30; ps.sortOffset = tk.shardSort + 1;
+            if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, ps); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, ps));
         }
 
         /// <summary>

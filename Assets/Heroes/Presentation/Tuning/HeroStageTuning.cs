@@ -84,6 +84,8 @@ namespace Heroes.Presentation
         [Tooltip("Empty charge segment: a dark grey fill with a lighter 1 px rim.")] public Color segOff = H(0x3a3944, 1f);
         public Color segRim = H(0x8d8a9e, 0.9f);
         [Tooltip("Full charge bar pulse: how far the segments go toward white, radians per second.")] public Vector2 segPulse = new Vector2(0.45f, 6f);
+        [Tooltip("Charge sweep (feel pass): seconds the fill waits for the match orbs to land, then seconds it takes to sweep up. Reduced motion: the fill jumps.")] public Vector2 chargeSweep = new Vector2(0.3f, 0.18f);
+        [Tooltip("Segment tick: seconds a segment the sweep completes flashes white, and how much taller it pops (0.5 = 50%).")] public Vector2 segTick = new Vector2(0.22f, 0.5f);
         [Tooltip("Ability name: bottom y, height, font.")] public Vector3 abilityRow = new Vector3(1238, 34, 28);
         [Tooltip("Smallest font the strip texts shrink to (name and ability).")] public float stripFontMin = 28;
         [Range(0, 1), Tooltip("How far the ability name goes from the element colour toward white.")] public float abilityWhiten = 0.15f;
@@ -120,9 +122,10 @@ namespace Heroes.Presentation
         [Tooltip("Scale of the element-coloured silhouette behind a ready hero (its alpha is the ready glow above).")] public float readySilhouetteScale = 1.06f;
 
         [Header("Motion")]
-        [Tooltip("Breathe: scale on y (0.015 = 1.5%), seconds per breath.")] public Vector2 breathe = new Vector2(0.015f, 3.6f);
+        [Tooltip("Breathe: scale on y (0.008 = 0.8%, was 1.5%: the owner found the bobbing off), seconds per breath.")] public Vector2 breathe = new Vector2(0.008f, 3.8f);
+        [Tooltip("Spread of the breath period between heroes (0.25 = up to 12% faster or slower), so they stay out of step.")] public float breatheSpread = 0.25f;
         [Tooltip("Lean toward the boss when the hero's colour matches: canvas px up, degrees toward the middle, seconds.")] public Vector3 lean = new Vector3(10, 3, 0.45f);
-        [Tooltip("Seconds from the match to the lean (the match orbs fly first).")] public float leanDelay = 0.25f;
+        [Tooltip("Seconds from the match to the lean (the match orbs fly first and land at 0.33 s, so the lean starts as they arrive).")] public float leanDelay = 0.3f;
 
         [Header("Boss clock and notes bar (above the ability bar; the Rush box is on the boss plate)")]
         [Tooltip("x, y, width, height. Starts right of the ability bar portrait, which rises over this row.")] public Vector4 rushRect = new Vector4(240, 204, 800, 64);

@@ -37,6 +37,14 @@ namespace Heroes.Presentation
 
         [Header("Boss hits, small (stacked beside the boss)")]
         public PopLook smallNumber = new PopLook { size = 58, life = 0.9f, rise = 70, popFrom = 1.5f };
+        [Tooltip("Feel pass: boss hit number scale punch: start scale, peak scale, seconds to the peak (small hits; big hits use bigNumber.popFrom). Reduced motion: the plain pop.")] public Vector3 hitPunch = new Vector3(0.6f, 1.35f, 0.06f);
+        [Tooltip("Boss hit number punch settle: decay per second and swings per second.")] public Vector2 hitPunchSettle = new Vector2(16f, 4.5f);
+        [Tooltip("Elements on: a hit with the colour that beats the boss reads bigger by this share and in weakColour; one the boss resists reads smaller by resistScale and in resistColour.")] public float weakScale = 1.3f, resistScale = 0.78f;
+        public Color weakColour = new Color(1f, 0.82f, 0.25f);
+        public Color resistColour = new Color(0.62f, 0.64f, 0.7f);
+        [Tooltip("Small word beside a weak or resisted hit (empty: none), its size, and its offset from a small number, canvas px: to the right, so it never meets the next number in the column (64 px apart). On a big hit it sits above the number.")] public string weakWord = "WEAK", resistWord = "resist";
+        public float elementWordSize = 30;
+        public Vector2 elementWordOffset = new Vector2(105, -6);
         public PopLook smallChip = new PopLook { offset = new Vector2(-125, 4), size = 36, life = 0.9f, rise = 70, popFrom = 1.4f };
         [Tooltip("Most small numbers in the column; the oldest fades out early past this.")] public int stackMax = 6;
         [Tooltip("Seconds left on a number pushed out of the column.")] public float stackFadeOut = 0.15f;
@@ -106,11 +114,13 @@ namespace Heroes.Presentation
         [Header("Chain counter")]
         [Tooltip("Right edge of the counter, play px: the board's top right corner (the board top is 1222), off the hero figures. At chain 5 the text is about 380 px wide, so its middle is near x 820.")] public Vector2 chainAt = new Vector2(1030, 1190);
         [Tooltip("Canvas pixels of the counter's dark edge (8 offset copies behind it).")] public float chainEdge = 5;
-        [Tooltip("Font size per chain level 0 to 5.")] public float[] chainSizes = { 44, 44, 44, 55, 66, 78 };
+        [Tooltip("Font size per chain level 0 to 5: each step reads bigger.")] public float[] chainSizes = { 44, 46, 52, 60, 70, 80 };
         [Tooltip("Colour per chain level 0 to 5.")] public Color[] chainColours = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };
         public float chainLife = 0.8f;
         public float chainRise = 40;
         public float chainPopFrom = 1.7f;
+        [Tooltip("Chain counter punch (feel pass): start scale, peak scale at chain 2, extra peak per chain step after 2, seconds to the peak. Reduced motion: no punch.")] public Vector4 chainPunch = new Vector4(0.55f, 1.3f, 0.06f, 0.06f);
+        [Tooltip("Chain counter punch settle: how fast the wobble dies (per second) and its swings per second.")] public Vector2 chainPunchSettle = new Vector2(14f, 5f);
 
         [Header("Chain burst (chain 5 and up, behind the counter)")]
         [Tooltip("Chain step from which the burst plays.")] public int chainBurstFrom = 5;

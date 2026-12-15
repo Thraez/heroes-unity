@@ -59,6 +59,8 @@ namespace Heroes.Presentation
             // feel
             public float hurtT; public double lastHp = -1; public bool bigHit;
             public float hitAge = 99f, leanAt = -1, leanAmp, downK, readyAt; public bool wasReady, isDown;
+            // charge sweep (feel pass): the shown charge eases from sweepFrom to sweepTo; each segment it completes flashes
+            public float chShown = -1, sweepFrom, sweepTo, sweepAge = 99f; public float[] segFlash = new float[16];
         }
 
         sealed class Bubble
@@ -579,8 +581,9 @@ namespace Heroes.Presentation
             float br = 1f, leanY = 0f, leanR = 0f;
             if (!still && !down)
             {
-                float per = Mathf.Max(0.5f, k.breathe.y);
-                br = 1f + k.breathe.x * Mathf.Sin(2f * Mathf.PI * (Time.time / per + i * 0.23f));
+                // each hero breathes at its own pace and phase, so the row never bobs together (feel pass)
+                float per = Mathf.Max(0.5f, k.breathe.y * (1f + k.breatheSpread * (Mathf.Repeat(i * 0.618f, 1f) - 0.5f)));
+                br = 1f + k.breathe.x * Mathf.Sin(2f * Mathf.PI * (Time.time / per + i * 0.37f));
             }
             if (v.leanAt >= 0)
             {
@@ -798,7 +801,24 @@ namespace Heroes.Presentation
                     x += w + gap;
                 }
             }
-            float ch = full ? need : Mathf.Clamp((float)h.Charge, 0, need);
+            float target = full ? need : Mathf.Clamp((float)h.Charge, 0, need);
+            // the fill sweeps up once the match orbs have landed; a drop (cast, drain) shows at once
+            float dt = Time.deltaTime, lag = Mathf.Max(0, k.chargeSweep.x), dur = Mathf.Max(0.01f, k.chargeSweep.y);
+            if (v.chShown < 0 || ReducedMotion || target < v.chShown - 0.001f) { v.chShown = v.sweepFrom = v.sweepTo = target; v.sweepAge = 99f; }
+            else if (target > v.sweepTo + 0.001f)
+            {
+                if (v.sweepAge >= lag + dur) { v.sweepFrom = v.chShown; v.sweepAge = 0; }   // a fresh sweep; one already waiting just aims higher
+                v.sweepTo = target;
+            }
+            float before = v.chShown;
+            if (v.sweepAge < 99f)
+            {
+                v.sweepAge += dt;
+                float u = Mathf.Clamp01((v.sweepAge - lag) / dur);
+                v.chShown = Mathf.Lerp(v.sweepFrom, v.sweepTo, Heroes.VFX.Ease.OutCubic(u));
+                if (u >= 1) { v.chShown = v.sweepTo; v.sweepAge = 99f; }
+            }
+            float ch = v.chShown;
             Color lit = Color.Lerp(col, Color.white, 0.12f);
             // a full bar pulses toward white
             float pulse = full ? k.segPulse.x * (ReducedMotion ? 0.5f : 0.5f + 0.5f * Mathf.Sin(hudClock * k.segPulse.y)) : 0f;
@@ -808,8 +828,13 @@ namespace Heroes.Presentation
                 float q = Mathf.Clamp01((ch - a) / Mathf.Max(0.01f, b - a));
                 var fr = v.segFill[s].rectTransform; fr.anchorMax = new Vector2(q, 1);
                 v.segFill[s].enabled = q > 0;
-                v.segFill[s].color = full ? Color.Lerp(col, Color.white, pulse) : lit;
-                v.segRim[s].color = full ? Color.Lerp(k.segRim, Color.white, pulse) : k.segRim;
+                // the tick: a segment the sweep just completed flashes white and pops a little taller
+                if (before < b - 0.001f && ch >= b - 0.001f && !ReducedMotion) v.segFlash[s] = k.segTick.x;
+                float fl = v.segFlash[s] > 0 ? Mathf.Clamp01(v.segFlash[s] / Mathf.Max(0.01f, k.segTick.x)) : 0f;
+                if (v.segFlash[s] > 0) v.segFlash[s] -= dt;
+                v.segFill[s].color = Color.Lerp(full ? Color.Lerp(col, Color.white, pulse) : lit, Color.white, fl * 0.85f);
+                v.segRim[s].color = Color.Lerp(full ? Color.Lerp(k.segRim, Color.white, pulse) : k.segRim, Color.white, fl);
+                v.segBack[s].rectTransform.localScale = new Vector3(1f, 1f + k.segTick.y * fl, 1f);
             }
         }
 

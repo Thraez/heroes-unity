@@ -98,6 +98,15 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels from the card centre to the portrait centre, where the flare sits.")] public Vector2 flareOffset = new Vector2(0, -48);
         [Tooltip("Canvas pixels: the portrait rect the flare covers.")] public Vector2 flareSize = new Vector2(176, 186);
         [Tooltip("How far the flare colour leans from the hero colour to white (0 to 1).")] [Range(0, 1)] public float flareWhite = 0.5f;
+        [Tooltip("Feel pass, ready burst: seconds the white glint takes along the charge row, its size (canvas px) and brightness.")] public float readyGlintRun = 0.14f;
+        public Vector2 readyGlintSize = new Vector2(90, 60);
+        public float readyGlintBright = 2.2f;
+        [Tooltip("Ready burst: the row flare's size (canvas px), seconds and brightness.")] public Vector3 readyRowGlow = new Vector3(260, 0.26f, 1.6f);
+        [Tooltip("Ready burst: sparks off the charge row, and their speed range (px per second).")] public int readySparks = 12;
+        public Vector2 readySparkSpeed = new Vector2(160, 420);
+        [Tooltip("Ready burst: seconds of the flash over the figure and its peak alpha.")] public Vector2 readyFigureFlash = new Vector2(0.22f, 0.45f);
+        [Tooltip("Feel pass: the hero's figure pulses (an added light silhouette over it) as the orbs land: peak alpha for a match of 3 and of 4. A match of 5 has the flare instead.")] public Vector2 figurePulse = new Vector2(0.28f, 0.4f);
+        [Tooltip("Seconds of that figure pulse, how far its colour leans to white (0 to 1), and its brightness.")] public Vector3 figurePulseLook = new Vector3(0.24f, 0.35f, 1.1f);
 
         [Header("Chain feel (heroes.html fxC_chain)")]
         [Tooltip("Shake tier for chain 2 and 3, and for chain 4 and up.")] public Vector2Int chainShake = new Vector2Int(1, 2);

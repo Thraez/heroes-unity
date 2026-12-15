@@ -7,7 +7,9 @@ namespace Heroes.Presentation
     {
         [Header("Gem motion")]
         [Tooltip("Fall acceleration in canvas pixels per second squared.")] public float gravity = 27400f;
-        [Tooltip("Seconds a swapped gem slides.")] public float swapTime = 0.12f;
+        [Tooltip("Seconds a swapped gem slides, overshoot and settle included.")] public float swapTime = 0.15f;
+        [Tooltip("Overshoot of the swap slide (Ease.OutBack strength; 0 = no overshoot, 1.7 = about 10% past the cell). Reduced motion slides without it.")] public float swapOvershoot = 1.5f;
+        [Tooltip("Stretch along the slide at its fastest (0.1 = 10% longer, 5% thinner). Reduced motion: none.")] public float swapStretch = 0.1f;
         [Tooltip("Seconds a new gem grows in.")] public float bornTime = 0.16f;
         [Tooltip("Seconds of bounce after a gem lands.")] public float bounce = 0.08f;
         [Tooltip("Canvas pixels a gem starts above its cell per cell fallen.")] public float fallPerCell = 200f;
@@ -28,12 +30,20 @@ namespace Heroes.Presentation
         [Tooltip("Height stretch of a falling gem at full speed (0.1 = 10%).")] public float fallStretch = 0.1f;
         [Tooltip("Fall speed in canvas pixels per second at which the stretch is full.")] public float fallStretchAt = 4500f;
 
+        [Header("Idle hint (feel pass): the gems of a legal move shimmer after a pause")]
+        [Tooltip("Idle seconds with the board free before the hint shows; 0 turns it off.")] public float hintDelay = 5f;
+        [Tooltip("Seconds per shimmer: a soft swell in the first half, a rest in the second.")] public float hintPeriod = 1.3f;
+        [Tooltip("How much the two gems swell at the top of a shimmer (0.06 = 6%). Reduced motion: no swell, the glow only.")] public float hintScale = 0.06f;
+        [Tooltip("The light over the two gems: peak alpha, brightness (added), how far its colour leans to white, and size in canvas px (the gem is 176).")] public float hintAlpha = 0.4f, hintBright = 1.2f, hintWhite = 0.5f, hintSize = 176f;
+
         [Header("Failed swap (part 9)")]
-        [Tooltip("Seconds the two gems lunge at each other.")] public float failOut = 0.08f;
-        [Tooltip("Share of a cell each gem lunges toward the other (0.28 = 56 px).")] public float failLunge = 0.28f;
-        [Tooltip("Seconds of the shake back after the lunge.")] public float failBack = 0.32f;
-        [Tooltip("Shake back swings per second.")] public float failHz = 6f;
-        [Tooltip("How fast the shake back dies away, per second.")] public float failDecay = 11f;
+        [Tooltip("Seconds the two gems lunge at each other.")] public float failOut = 0.07f;
+        [Tooltip("Share of a cell each gem lunges toward the other (0.28 = 56 px).")] public float failLunge = 0.26f;
+        [Tooltip("Seconds of the shake back after the lunge (lunge plus shake stay under 0.35 s).")] public float failBack = 0.25f;
+        [Tooltip("Shake back swings per second: high enough to read as a short buzz, not a wobble.")] public float failHz = 11f;
+        [Tooltip("How fast the shake back dies away, per second.")] public float failDecay = 9f;
+        [Tooltip("Canvas px of a sideways buzz across the swap line while the gems shake back (a no). Reduced motion: none.")] public float failBuzz = 7f;
+        [Tooltip("Buzz swings per second.")] public float failBuzzHz = 26f;
         [Tooltip("Squash along the swap line when the gems bump (0.22 = 22%).")] public float failSquash = 0.22f;
         [Tooltip("Colour of the red bump disc and ring, drawn over the gems (not added), so it stays red.")] public Color failGlow = new Color(1f, 0.3f, 0.25f);
         [Tooltip("Red bump disc between the two cells: size in canvas pixels, seconds, HDR boost of the alpha-blended colour (1 = as is).")] public float failGlowSize = 200, failGlowLife = 0.22f, failGlowBright = 1f;
@@ -49,6 +59,7 @@ namespace Heroes.Presentation
         [Tooltip("Brightness of the gather glow, in the special's own colour. Above about 1.5 it clips to white.")] public float gatherGlowBright = 1f;
         [Tooltip("Seconds the slam takes to settle from slamFrom to full size.")] public float slamTime = 0.16f;
         [Tooltip("Scale the new special slams in from.")] public float slamFrom = 1.45f;
+        [Tooltip("Overshoot of the slam as it settles (Ease.OutBack strength; was 1.2). Higher snaps harder. Reduced motion: none.")] public float slamOvershoot = 2.2f;
         public float slamFlashLife = 0.24f, slamFlashBright = 2.6f;
         [Tooltip("Size of the white flash of the special's shape in canvas pixels (the gem is 176).")] public float slamFlashSize = 176;
         [Tooltip("Seconds the gather glow takes to fade once the special has slammed in.")] public float gatherGlowFade = 0.08f;

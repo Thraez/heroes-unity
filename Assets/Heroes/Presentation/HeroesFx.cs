@@ -408,6 +408,12 @@ namespace Heroes.Presentation
                 Fx.Emit(FxLayer.Impact, Card(s) + tk.flareOffset, sp);
             }
             if (n >= 5) PortraitFlare(s, col, tk);
+            else
+            {
+                // the figure answers its match: a quick light pulse over its own silhouette (no card rectangle)
+                var pc = Color.Lerp(col, Color.white, tk.figurePulseLook.y); float pa = n >= 4 ? tk.figurePulse.y : tk.figurePulse.x;
+                FigureGlow(s, pc, Mathf.Max(0.05f, tk.figurePulseLook.x), p => pa * Ease.Bump(p, 0.25f), 1f, false, true, tk.figurePulseLook.z);
+            }
             if (n < 4) return;
             // a rim round the hero's figure in its colour that grows from 1.06 to 1.14 and fades (was a card rectangle)
             bool hasFig = HeroFigure(s) != null;
@@ -425,17 +431,14 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The flare of a 5 and up match: a hero tinted wash over the portrait rect only, alpha pulseFlareFrom fading to
-        /// 0 over pulseFlareLife. It rides the card's shove.
+        /// The flare of a 5 and up match: a hero tinted light over the hero's own figure (its silhouette, added), alpha
+        /// pulseFlareFrom fading to 0 over pulseFlareLife. It rides the figure's pose. It was a rectangle over the
+        /// portrait rect, which read as a card box round the bare figure (polish judge 2).
         /// </summary>
         void PortraitFlare(int s, Color col, HeroesFxTuning tk)
         {
-            var home = Card(s) + tk.flareOffset; var c = Color.Lerp(col, Color.white, tk.flareWhite); float a0 = tk.pulseFlareFrom;
-            S.Sprite(FxLayer.Impact, null, home, tk.flareSize, Fx.Hdr(c, a0), FxMat.Alpha(), tk.pulseFlareLife, (it, p) =>
-            {
-                it.rt.anchoredPosition = home + CardOffset(s);
-                it.img.color = Fx.Hdr(c, a0 * (1 - Ease.OutQuad(p)));
-            }, 0, true);
+            var c = Color.Lerp(col, Color.white, tk.flareWhite); float a0 = tk.pulseFlareFrom;
+            FigureGlow(s, c, tk.pulseFlareLife, p => a0 * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
         }
 
         /// <summary>
@@ -639,6 +642,18 @@ namespace Heroes.Presentation
         public void HoldBoss(float sec) => shown.bossHold = Mathf.Max(shown.bossHold, Now + Mathf.Min(sec, MaxHold));
         public void HoldHero(int s, float sec) { if (s >= 0 && s < 5) shown.heroHold[s] = Mathf.Max(shown.heroHold[s], Now + Mathf.Min(sec, MaxHold)); }
         public void HoldTeam(float sec) { for (int s = 0; s < 5; s++) HoldHero(s, sec); }
+        /// <summary>
+        /// A very short display hold for a big moment (a 4 or 5 match): the effect clock freezes for <paramref name="sec"/>
+        /// (at most 0.12 s) while the rules, the gems and the HUD run on. Never Time.timeScale. Off under Reduced motion
+        /// and Fast effects, so play never waits on it.
+        /// </summary>
+        public void HoldFx(float sec)
+        {
+            if (S == null || sec <= 0 || Calm) return;
+            bool fast = false; try { fast = HeroesGame.FastFx; } catch (System.Exception) { fast = false; }
+            if (fast) return;
+            FxClock.HitStop(Mathf.Min(sec, 0.12f));
+        }
         /// <summary>Hide ice on cell j until <paramref name="sec"/> from now (its crystal lands then).</summary>
         public void HideIce(int j, float sec) { if (j >= 0 && j < 25) shown.iceReveal[j] = Now + Mathf.Min(sec, MaxHold); }
         public bool IceShown(int j) => G.ice[j] > 0 && Now >= shown.iceReveal[j];
@@ -746,7 +761,7 @@ namespace Heroes.Presentation
                 case "megabreak": Boss.MegaBreak(); break;
                 case "megafizz": Boss.Fizz(); break;
                 case "break": Boss.Break(e.Bool("mega")); break;
-                case "ready": { int s = e.Int("slot"); HeroesAudio.Play(SoundId.AbilityReady, 1, 1, HeroesAudio.PanFor(s / 4f)); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); break; }
+                case "ready": { int s = e.Int("slot"); HeroesAudio.Play(SoundId.AbilityReady, 1, 1, HeroesAudio.PanFor(s / 4f)); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); ReadyBurst(s, e.Int("c")); break; }
                 case "down":
                     {
                         int s = e.Int("slot"); float d = Mathf.Max(0, attackLand - Now) + tk.downDelay;
@@ -882,6 +897,7 @@ namespace Heroes.Presentation
             double d = e.Num("d"); int c = e.Int("c"); bool big = e.Bool("big"); int slot = e.Int("slot");
             if (Cine.TakesHit(e)) return;    // the cutscene shows its own impact and number
             var tk = Tuning<HeroesFxTuning>.I;
+            float el = ElementOf(c);   // read now: the boss may change before the bolt lands
             // a match hit flies from its match to the boss as an orb, and the bar waits for it
             int mi = -1; for (int i = 0; i < matchesThisFrame.Count; i++) if (matchesThisFrame[i].c == c && matchesThisFrame[i].slot == slot) { mi = i; break; }
             if (mi >= 0)
@@ -898,7 +914,7 @@ namespace Heroes.Presentation
                 // a bold bolt in the hero's colour, its trail fainter over the board so it does not hide the gems
                 HeroBolt(from, to, core, travel, tk.orbArc * (from.x < 540 ? 1 : -1) * 0.5f, wait, () =>
                 {
-                    Numbers.BossHit(d, c, big, to);
+                    Numbers.BossHit(d, c, big, to, el);
                     if (Boss.View != null) Boss.View.Hit(d, big, c);
                     Fx.Glow(FxLayer.Impact, to, core, big ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
                     BoltRing(to, core, tk);
@@ -909,10 +925,54 @@ namespace Heroes.Presentation
             else
             {
                 var at = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
-                Numbers.BossHit(d, c, big, at);
+                Numbers.BossHit(d, c, big, at, el);
                 if (Boss.View != null) Boss.View.Hit(d, big, c);
             }
             Boss.OnHit(d);
+        }
+
+        /// <summary>
+        /// The last charge segment fills (feel pass): once the charge sweep has run, a white glint runs along the hero's
+        /// segment row, the row flares in the element colour with sparks, and the figure flashes in its colour. The ring,
+        /// card glow and ready silhouette above are the rest of the ready beat.
+        /// </summary>
+        void ReadyBurst(int s, int c)
+        {
+            if (S == null || s < 0 || s >= 5) return;
+            var tk = Tuning<HeroesFxTuning>.I; var hk = Tuning<HeroStageTuning>.I;
+            var col = c >= 0 && c < 5 ? HeroesPalette.Glow(c) : Color.white;
+            float wait = Calm ? 0 : Mathf.Max(0, hk.chargeSweep.x + hk.chargeSweep.y);
+            float y = hk.segRow.x + hk.segRow.y * 0.5f, half = hk.hpBar.z * 0.5f, x0 = FightLayout.Col(s) - half, x1 = FightLayout.Col(s) + half;
+            float run = Mathf.Max(0.05f, tk.readyGlintRun);
+            S.After(wait, () =>
+            {
+                if (Cine.Active) return;   // a cast took the stage: the cutscene's own ready beat stands
+                // the glint along the row, left to right
+                var hot = Color.Lerp(col, Color.white, 0.6f);
+                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), new Vector2(x0, y), tk.readyGlintSize, Fx.Hdr(hot, 0), FxMat.Add(tk.readyGlintBright), run, (it, p) =>
+                {
+                    it.rt.anchoredPosition = new Vector2(Mathf.Lerp(x0, x1, Ease.InOutSine(p)), y);
+                    it.img.color = Fx.Hdr(hot, Ease.Bump(p, 0.5f));
+                }, 0, true);
+                // the row flares and throws sparks as the glint reaches its end
+                S.After(run * 0.8f, () =>
+                {
+                    if (Cine.Active) return;
+                    Fx.Glow(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), col, tk.readyRowGlow.x, tk.readyRowGlow.y, tk.readyRowGlow.z);
+                    var b = Fx.Sparks(hot, col).Count(tk.readySparks); b.radius = half * 0.6f; b.gravity = 0; b.angle = 90; b.arc = 160;
+                    b.speedMin = tk.readySparkSpeed.x; b.speedMax = tk.readySparkSpeed.y; b.lifeMin = 0.2f; b.lifeMax = 0.34f; b.sizeMin = 8; b.sizeMax = 16;
+                    Fx.Emit(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), b);
+                    FigureGlow(s, Color.Lerp(col, Color.white, 0.3f), tk.readyFigureFlash.x, p => tk.readyFigureFlash.y * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
+                }, true);
+            }, true);
+        }
+
+        /// <summary>The element multiplier of colour c on the boss now (1.5 weak, 0.75 resisted), 1 with Elements off.</summary>
+        float ElementOf(int c)
+        {
+            var g = G;
+            if (g == null || g.lab == null || !g.lab.elements || g.boss == null || g.boss.D == null || c < 0 || c >= Data.ElBeats.Length) return 1f;
+            return (float)Data.ElMul(c, g.boss.D.El);
         }
 
         void Hurt(GameEvent e)

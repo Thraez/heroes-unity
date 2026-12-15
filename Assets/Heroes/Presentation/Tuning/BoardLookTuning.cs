@@ -47,6 +47,8 @@ namespace Heroes.Presentation
         public float chainRingFrom = 50, chainRingTo = 180, chainRingStep = 30, chainRingLife = 0.3f, chainRingBright = 2.2f, chainRingHeat = 0.8f, chainRingDelay = 0.03f;
         public int chainCap = 6;
         public float chainGlowBase = 0.2f, chainGlowStep = 0.06f;
+        [Tooltip("Feel pass: the soft pop flash grows this much in alpha at full chain heat (chain 5), so each cascade step pops brighter.")] public float chainFlashGain = 0.3f;
+        [Tooltip("Feel pass: a soft glow over each cascade match from chain 2: size, size per step, seconds, brightness, brightness per step.")] public float chainBloomSize = 260, chainBloomStep = 40, chainBloomLife = 0.2f, chainBloomBright = 0.9f, chainBloomBrightStep = 0.25f;
 
         [Header("Chain streak")]
         public float streakTravelMax = 520, streakTravelBase = 220, streakTravelStep = 50;
@@ -159,13 +161,22 @@ namespace Heroes.Presentation
         [Tooltip("Most shards per cell.")] public int shardsCap = 16;
         [Tooltip("Shard size in canvas pixels; each match size step past 3 adds shardSizeStep.")] public float shardSizeMin = 22, shardSizeMax = 44, shardSizeStep = 5;
         [Tooltip("Shard speed in canvas pixels per second; each match size step past 3 and each chain step adds this share.")] public float shardSpeedMin = 380, shardSpeedMax = 950, shardSpeedStep = 0.12f;
-        public float shardGravity = 1900, shardLifeMin = 0.38f, shardLifeMax = 0.7f, shardBright = 1.2f;
+        [Tooltip("Shard gravity, life range (seconds) and brightness. The life is short so chips stay over the board and do not fly over the hero strips.")] public float shardGravity = 1900, shardLifeMin = 0.26f, shardLifeMax = 0.42f, shardBright = 1.2f;
         [Tooltip("Chips are drawn over the colour behind them (true adds light, which turns them white over a pop).")] public bool shardAdditive = false;
         [Tooltip("Sort steps above the board effects layer, so chips draw over the pop ghost and flash.")] public int shardSort = 2;
         [Tooltip("Spawn circle radius of a cell's chips, canvas pixels.")] public float shardRadius = 40;
         [Tooltip("Spawn circle radius of the match of 3 spark burst.")] public float threeSparkRadius = 60;
         [Tooltip("Spark burst at the middle of a match of 3 (bigger matches have their own burst).")] public int threeSparks = 12;
         [Tooltip("Extra swell of the pop ghost per chain step past 1 (counted up to 4 steps).")] public float chainSwell = 0.05f;
+
+        [Header("Match feel (feel pass): squash before the pop, painted sparks, a short hold")]
+        [Tooltip("The popped gem squashes before it swells: wider by this share and flatter by it at the peak (0.2 = 20%). Reduced motion: none.")] public float popSquash = 0.2f;
+        [Tooltip("Where in the ghost's life the squash peaks (0 to 1); the swell takes over after it.")] public float popSquashPeak = 0.22f;
+        [Tooltip("Painted sparks (FxArt fx-spark, grey, tinted the gem colour) per popped cell, on top of the chips. 0: none.")] public int paintedSparks = 3;
+        [Tooltip("Painted spark size range and speed range, canvas px and px per second; life range in seconds.")] public Vector2 paintedSparkSize = new Vector2(46, 78), paintedSparkSpeed = new Vector2(420, 820), paintedSparkLife = new Vector2(0.16f, 0.28f);
+        [Tooltip("Brightness of the painted sparks (added light).")] public float paintedSparkBright = 1.6f;
+        [Tooltip("Seconds of display hold (effects freeze, rules and gems run on) on a match of 4, and on a match of 5 or more. Off under Fast effects and Reduced motion.")] public float fourHold = 0.04f, fiveHold = 0.08f;
+        [Tooltip("Highest canvas y a size or chain tag may sit at: under the board top (1222), so it never lands on the hero strips.")] public float tagTopY = 1170;
 
         [Header("Match outline (part 9, HTML fxC_outline)")]
         [Tooltip("Matches of this size or more get a white outline round the group.")] public int outlineAt = 5;
