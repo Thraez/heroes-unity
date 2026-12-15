@@ -79,7 +79,7 @@ namespace Heroes.Presentation.Abilities
         public static void Ribbons(CineShot s, Vector2 from)
         {
             var u = Tuning<FrenzyTuning>.I;
-            Vector2 c = u.boardCentre; float h = u.rimHalf;
+            Vector2 c = u.Board; float h = u.rimHalf;
             // board-relative waypoints (-1..1 of half the board) for each ribbon, then the rim point it enters at
             var ways = new[]
             {
@@ -161,7 +161,7 @@ namespace Heroes.Presentation.Abilities
             if (sp == null) return;
             var u = Tuning<FrenzyTuning>.I;
             float w = u.plateWidth, hgt = w * sp.rect.height / Mathf.Max(1, sp.rect.width);
-            var at = u.boardCentre + u.plateOffset;
+            var at = u.Board + u.plateOffset;
             float slam = u.plateSlam, spin = u.plateSpin, slamT = Mathf.Max(0.01f, u.plateSlamTime);
             float life = s.full ? u.plateLifeFull : u.plateLifeFast;
             float aC = u.plateCentreAlpha, aM = u.plateMidAlpha, aR = u.plateAlpha;
@@ -280,7 +280,7 @@ namespace Heroes.Presentation.Abilities
                     rate = u.moteRate, lifeMin = u.moteLifeMin, lifeMax = u.moteLifeMax, speedMin = u.moteSpeedMin, speedMax = u.moteSpeedMax,
                     count = Mathf.CeilToInt(u.moteRate * u.moteLifeMax) + 8, sizeMin = u.moteSizeMin * gk, sizeMax = u.moteSizeMax * gk, radius = u.moteRadius, gravity = -u.moteRise, noise = u.moteNoise, intensity = u.moteBright, shape = FxShape.Dot,
                 }.Cols(u.softGold, u.moteDeep);
-                motes = Fx.Attach(item.rt, u.boardCentre, b, FxStage.Order(FxLayer.BoardFx));
+                motes = Fx.Attach(item.rt, u.Board, b, FxStage.Order(FxLayer.BoardFx));
                 if (motes != null) { var pr = motes.GetComponent<ParticleSystemRenderer>(); if (pr != null) pr.sharedMaterial = MoteMat(u.moteBright, gk); }
                 item.tick = (it, p) => Tick(it);
                 item.done = _ => current = current == this ? null : current;
@@ -349,7 +349,7 @@ namespace Heroes.Presentation.Abilities
                 // the glow is wider than the line by rimGlowWidth, so its soft edges show past the opaque line
                 float gw = thick + u.rimGlowWidth;
                 float glowA = Mathf.Clamp01(u.rimGlowAlpha * (1 + 0.5f * flare)) * (ending ? alpha : 1);
-                var c = u.boardCentre;
+                var c = u.Board;
                 float P = 8 * half;
                 // the five straight runs clockwise from twelve: top right half, right, bottom, left, top left half
                 for (int i = 0; i < 5; i++)
@@ -410,7 +410,7 @@ namespace Heroes.Presentation.Abilities
             void End(FrenzyTuning u)
             {
                 ending = true; endAge = 0;
-                var c = u.boardCentre;
+                var c = u.Board;
                 // the end beat: the whole rim flares gold, opens out and fades; a gold ring and a soft glow leave the
                 // board; each corner throws a fan of gold rays and a few glints, and her card gets a gold frame
                 Fx.Ring(FxLayer.BoardFx, c, Fx.Hdr(u.sunGold, u.endRingAlpha), u.endRingFrom, u.endRingTo, 0.45f, u.endRingBright, true);

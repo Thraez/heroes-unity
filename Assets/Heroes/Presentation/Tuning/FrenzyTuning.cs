@@ -100,8 +100,10 @@ namespace Heroes.Presentation
         [Tooltip("Seconds on screen in full mode.")] public float plateLifeFull = 0.7f;
 
         [Header("Clock ring")]
-        public Vector2 boardCentre = new Vector2(540, 1100);
-        public float clockRadius = 540;
+        [Tooltip("Board centre, canvas pixels. Only x is read: y follows the board (FightLayout.BoardTop - 500), so the clock and rim wrap the board wherever it sits.")] public Vector2 boardCentre = new Vector2(540, 722);
+        [Tooltip("Clock ring radius, canvas pixels (the board is 1000 wide, so 500 keeps it on the board).")] public float clockRadius = 500;
+        /// <summary>The board centre this frame: boardCentre.x, and y from the board's top edge.</summary>
+        public Vector2 Board => new Vector2(boardCentre.x, FightLayout.BoardTop - 500);
         public int beads = 24;
         public float beadSize = 30;
         public float majorBeadSize = 96;
