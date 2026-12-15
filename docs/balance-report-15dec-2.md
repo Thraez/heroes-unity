@@ -176,6 +176,12 @@ against 88. Its new limit brought the run to about 113.
 
 Wren keeps the Eclipse that clears her colour. With 3 swaps it is worth 2 to 3 moves a fight over the softer version.
 
+## Left over
+
+The Echo boost (Lab switch `boosts`) still says "+30% a step instead of +15%". That is right up to link 5; after that it is
+10% instead of 5%. The text also lives in `Resources/RulesTuning.asset`, which `BuildAll` does not refresh, so change both
+together in Unity.
+
 ## Questions for the owner
 
 1. **Is a good player losing often enough?** Losing 4 to 6% on Rime and Cinder is a small risk. More boss damage raises it,
