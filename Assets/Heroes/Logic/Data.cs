@@ -286,8 +286,9 @@ namespace Heroes.Logic
         // Chain damage grows 15% a link up to link ChainGrowTo and by ChainLateGain for each link after it.
         public static int ChainGrowTo = 5;
         public static double ChainLateGain = 0.15;
-        // The most a chain link multiplies the charge it gives by, however long the chain.
-        public static double ChainChargeMax = 99;
+        // The most a chain link multiplies the charge it gives by. 1: a match fills a bar the same wherever it falls in a chain,
+        // so a long chain pays in damage and does not hand out a round of casts on top.
+        public static double ChainChargeMax = 1;
         // Lab 'chaintaper': the last chain link that still grows, what each later link keeps of the one before, and the
         // least a link is worth. Not const, so they can be tuned.
         public static int ChainTaperFrom = 3;

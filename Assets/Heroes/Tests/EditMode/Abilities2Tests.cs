@@ -767,10 +767,21 @@ namespace Heroes.Tests.EditMode
                 var g = Variant("chaintaper"); double before = g.team[0].Charge; var ev = LinkStep(g, link);
                 Assert.AreEqual(want[link - 1], ev.First(e => e.T == "match").Num("cm"), 1e-12, "link " + link);
                 Assert.AreEqual(JsMath.Round(g.team[0].Atk * want[link - 1]), ev.First(e => e.T == "bosshit").Num("d"), 1e-9, "the hit of link " + link);
-                Assert.AreEqual(want[link - 1], g.team[0].Charge - before, 1e-12, "the charge of link " + link + " tapers with it");
+                Assert.AreEqual(System.Math.Min(1, want[link - 1]), g.team[0].Charge - before, 1e-12, "the charge of link " + link + " tapers with it, and is never more than a plain match's");
             }
             var echo = Variant("chaintaper"); echo.chainB = true;
             Assert.AreEqual(1.6 * 0.7, LinkStep(echo, 4).First(e => e.T == "match").Num("cm"), 1e-12, "Echo: links 1 to 3 still grow by 30%");
+        }
+
+        [Test]
+        public void ChargeDoesNotGrowWithTheChain()
+        {
+            Assert.AreEqual(1, Data.ChainChargeMax);
+            foreach (int link in new[] { 1, 2, 5, 12 })
+            {
+                var g = Variant(""); double before = g.team[0].Charge; LinkStep(g, link);
+                Assert.AreEqual(1, g.team[0].Charge - before, 1e-12, "a plain match at link " + link + " adds 1");
+            }
         }
 
         // An Ember match in the top row with a blast in it (cell 1), and a second blast right under it (cell 6).
