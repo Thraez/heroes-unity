@@ -145,6 +145,27 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void LabHasAChipAndSomethingInItForEverySection()
+        {
+            var s = HeroesSettings.CreateWithCodeDefaults(); var list = LabPanel.Entries(s);
+            Assert.AreEqual(LabPanel.Sections.Length + 2, LabPanel.Chips.Length, "one chip per setting section, then Tutorial and Previews");
+            foreach (var sec in LabPanel.Sections) Assert.IsTrue(list.Exists(i => LabPanel.SectionOf(i) == sec), sec + " is empty");
+            var pieces = list.Find(i => i.key == "heropieces");
+            Assert.IsNotNull(pieces, "the hero pieces switch is missing"); Assert.AreEqual(LabPanel.Sections[0], LabPanel.SectionOf(pieces));
+        }
+
+        [Test]
+        public void TutorialLinesUseTheWordsOfTheFightScreen()
+        {
+            // the asset on disk may still hold the lines from before the daze meter; what the game shows may not
+            var k = Tuning<TutorialTuning>.I;
+            StringAssert.Contains("daze meter", TutorialTuning.Now(k.breakText)); StringAssert.Contains("red ring", TutorialTuning.Now(k.lineText));
+            StringAssert.Contains("dazed", TutorialCoach.HintText("break"));
+            Assert.AreEqual("My own words", TutorialTuning.Now("My own words"));
+            StringAssert.Contains("Ember", string.Format(k.heroNamedText, "Ember", "Vessa"));
+        }
+
+        [Test]
         public void WeakAndResistedColoursFollowTheRules()
         {
             // The Colossus is Grove: Ember beats Grove (x1.5), and Grove beats Tide, so Tide hits it x0.75.

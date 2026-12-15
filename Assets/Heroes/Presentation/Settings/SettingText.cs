@@ -52,6 +52,8 @@ namespace Heroes.Presentation
                 "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack") },
             { "bonds", new Line("Hero bonds", "Partners side by side get 10% stronger abilities.",
                 "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)") },
+            { "heropieces", new Line("Hero pieces", "Each hero is also a gem on the board, with its own power.",
+                "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up") },
             { "preview", new Line("Next-gem preview", "Shows the next gem to fall in each column.",
                 "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned") },
             { "fastfx", new Line("Short cutscenes", "Ability cutscenes last 1.2 seconds.",
