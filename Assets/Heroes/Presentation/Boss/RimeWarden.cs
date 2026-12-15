@@ -1339,9 +1339,9 @@ namespace Heroes.Presentation.Bosses
         /// When <see cref="rampU"/> is set (x below y), strength also climbs from 0 at image fraction x to full at y across the
         /// width, which softens an edge drawn inside the painting itself.
         /// The Heroes/Fx shader multiplies the texture by the vertex alpha, so this works on every FxMat material.
-        /// Assumes the Image sits on an effect layer at play px with a centre pivot, as S.Sprite makes it.
+        /// Assumes the Image sits on an effect layer at play px with a centre pivot, as S.Sprite makes it. Cinder's wall uses it too.
         /// </summary>
-        sealed class Feather : BaseMeshEffect
+        internal sealed class Feather : BaseMeshEffect
         {
             public Vector2 edge;
             public float capY = float.NegativeInfinity, cap = 1, capBlend = 80;

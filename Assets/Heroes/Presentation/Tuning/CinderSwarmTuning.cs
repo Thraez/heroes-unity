@@ -161,7 +161,7 @@ namespace Heroes.Presentation
 
         [Header("Wildfire: the -fx plate as a wall of moths across the row (travel)")]
         [Tooltip("Wall height on screen, canvas pixels. The painting is turned a quarter clockwise, so this is its width; the wall is 1.5 times as long.")] public float wallHeight = 700;
-        [Tooltip("Canvas y of the wall's middle. Low enough that its bottom (a hard edge of the painting) is below the screen.")] public float wallY = 1450;
+        [Tooltip("Canvas y of the wall's middle, on the hero row. Its top and bottom are feathered 120 px, so its lower edge stays off the top gem row (board top 1222).")] public float wallY = 1560;
         [Tooltip("Canvas pixels the wall's leading edge runs ahead of the hit front.")] public float wallLead = 40;
         [Tooltip("Wall opacity.")] [Range(0, 1)] public float wallAlpha = 0.9f;
         [Tooltip("Brightness of the additive copy behind the wall.")] [Range(0, 1)] public float wallGlowAlpha = 0.2f;
