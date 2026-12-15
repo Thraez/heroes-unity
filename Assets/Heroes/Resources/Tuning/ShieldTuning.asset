@@ -30,7 +30,8 @@ MonoBehaviour:
   rootTipWidth: 3
   rootHalo: 4
   rootHaloAlpha: 0.5
-  rootFootY: 1238
+  rootFootY: 1402
+  rootTopLift: 0
   rootSide: 112
   rootTipLow: 260
   rootTipHigh: 470
@@ -128,6 +129,13 @@ MonoBehaviour:
   hitChipThrow: {x: 200, y: 400}
   hitChipFly: 0.18
   hitChipLife: 0.6
+  barkFrame: 0
+  rimColour: {r: 0.62, g: 0.86, b: 0.36, a: 0.6}
+  rimScale: 1.06
+  rimLife: 1.1
+  badgeSize: 64
+  badgeLife: 1.6
+  badgeFont: 28
   afterAt: 1.12
   afterLife: 0.8
   afterThick: 6

@@ -117,3 +117,10 @@ MonoBehaviour:
   moteLife: 0.7
   moteSize: 16
   crackFlash: 0.25
+  lockRimColour: {r: 1, g: 0.25, b: 0.22, a: 1}
+  lockRimAlpha: {x: 0.5, y: 0.9}
+  lockRimHz: 2
+  lockRimScale: 1.07
+  lockStripGlow: {x: 260, y: 220}
+  lockStripAlpha: 0.55
+  aimSkipBand: {x: 20, y: 115}

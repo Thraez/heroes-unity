@@ -99,14 +99,15 @@ MonoBehaviour:
   wrapAlpha: 0.6
   wrapLife: 0.75
   padlockSize: {x: 150, y: 132}
-  padlockOffset: {x: 0, y: -40}
+  padlockOffset: {x: 0, y: -30}
   padlockPop: 1.9
+  paintedLock: {x: 150, y: 1.2}
   padlockClick: 0.12
   padlockHold: 0.6
   padlockFade: 0.2
   silenceHold: 0.55
   silenceRetract: 0.3
-  silencedAt: {x: 0, y: 315}
+  silencedAt: {x: 0, y: 110}
   silencedSize: 44
   silencedLife: 1.1
   silencedColour: {r: 1, g: 1, b: 1, a: 1}

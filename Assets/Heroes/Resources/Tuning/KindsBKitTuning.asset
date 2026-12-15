@@ -16,3 +16,4 @@ MonoBehaviour:
   pillarStartHeight: 10
   pillarThin: 0.7
   frameFlare: 0.06
+  silhouetteScale: 1.06

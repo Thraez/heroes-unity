@@ -78,7 +78,8 @@ MonoBehaviour:
   edgeFoamAlpha: 0.8
   frontGlowAlpha: 0.3
   fillLife: 1
-  fillAlpha: 0.45
+  fillAlpha: 0
+  figureTintAlpha: 0.45
   fillLevel: 0.7
   waterline: {r: 0.749, g: 0.937, b: 1, a: 1}
   waterlineAlpha: 0.6
@@ -86,8 +87,8 @@ MonoBehaviour:
   sheenAlpha: 0.25
   sheenHeight: 60
   numberBacking: {r: 0.043, g: 0.165, b: 0.251, a: 1}
-  numberBackingAlpha: 0.8
-  numberBackingSize: {x: 170, y: 100}
+  numberBackingAlpha: 0.6
+  numberBackingSize: {x: 120, y: 60}
   landRing: {r: 0.498, g: 0.831, b: 1, a: 0.35}
   bubbles: 8
   bubblesPerTen: 6

@@ -32,7 +32,7 @@ MonoBehaviour:
   moteLifeMax: 0.5
   moteSizeMin: 10
   moteSizeMax: 20
-  muzzleOffset: {x: 0, y: 20}
+  muzzleOffset: {x: 0, y: 0}
   muzzleGlowSize: 420
   muzzleGlowLife: 0.22
   muzzleGlowIntensity: 4

@@ -105,7 +105,7 @@ MonoBehaviour:
   fullStretch: 1.5
   ribbonFeetY: -275
   ribbonFan: 0.18
-  ribbonLandY: 40
+  ribbonLandY: 0
   ribbonBow: 150
   ribbonWave: 18
   ribbonWidth: 76
@@ -127,7 +127,7 @@ MonoBehaviour:
   landDropSize: {x: 16, y: 28}
   cardGlowColour: {r: 0.373, g: 0.878, b: 0.753, a: 1}
   cardGlowWidth: 30
-  cardGlowAlpha: 0.45
+  cardGlowAlpha: 0
   cardGlowLife: 0.5
   backing: {r: 0.03, g: 0.12, b: 0.16, a: 1}
   backingAlpha: 0.6

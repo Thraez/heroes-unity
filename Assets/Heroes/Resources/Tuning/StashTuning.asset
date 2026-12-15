@@ -111,7 +111,7 @@ MonoBehaviour:
   flyStarRate: 40
   flyStarSize: {x: 22, y: 40}
   flyStarLife: 0.35
-  pocketOffset: {x: 0, y: 295}
+  pocketOffset: {x: 0, y: 230}
   pocketSize: 150
   pocketAlpha: 0.9
   rimWidth: 5
