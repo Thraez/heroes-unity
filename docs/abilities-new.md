@@ -390,7 +390,8 @@ The new set is the code default in `Logic/Data.cs`. The old set is in `Presentat
 
 Both switches overwrite those two fields on purpose, even if they were tuned by hand. In Play mode the switch applies
 at once. Both sets pass `ValidateCatalog`: the old kinds stay valid rule words. The fingerprint hashes are recorded on
-the code defaults (the new set), so switching assets does not touch them.
+the code defaults (the new set), so switching assets does not touch ParityTests. FlowTests does apply the assets on
+disk, so its catalog check fails while the old set is on: switch back to the new set before a test run, or re-record.
 
 ## Folded in later
 

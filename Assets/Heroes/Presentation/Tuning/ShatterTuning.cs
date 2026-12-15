@@ -10,7 +10,7 @@ namespace Heroes.Presentation
         [Header("Shadow across the board")]
         [Tooltip("Timeline window of the sweep (0.9 is the hit).")] public Vector2 sweepTime = new Vector2(0.62f, 0.88f);
         [Tooltip("Width and height of the shadow, canvas pixels. As tall as the board.")] public Vector2 sweepSize = new Vector2(520, 1040);
-        [Tooltip("Centre height of the shadow: the middle of the board.")] public float sweepY = 1100;
+        [Tooltip("Canvas pixels from the middle of the board (read from the board cells) to the centre of the shadow.")] public float sweepY = 0;
         [Tooltip("Canvas pixels past each board edge where the sweep starts and ends.")] public float sweepOver = 300;
         public Color sweepColour = new Color(0.07f, 0.03f, 0.13f);
         [Range(0, 1)] public float sweepAlpha = 0.6f;

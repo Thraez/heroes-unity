@@ -79,7 +79,7 @@ namespace Heroes.Logic
             new[] {
                 H("Pyra Flint", 0, 100, 28, 14, S("Kindle", "burn", 8, "Hits for #hitx, then the boss burns for #powx more over your next 4 moves.", pow: 32)),
                 H("Vessa Coalheart", 1, 115, 32, 16, S("Kiln Burst", "nuke", 28, "One huge hit: #hitx attack.")),
-                H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "rekindle", 14, "Raises the fallen and heals the rest; healing a hero has no room for becomes a shield.", pow: 0.7, rest: 0.4, heal: 0.5)),
+                H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "rekindle", 14, "Raises the fallen and heals the rest; spare healing becomes a shield.", pow: 0.7, rest: 0.4, heal: 0.5)),
             },
             new[] {
                 H("Pell Shoreling", 0, 120, 28, 14, S("Siphon", "siphon", 16, "Hits for #hitx; every hero heals a tenth of the damage.", pow: 0.1)),

@@ -414,7 +414,8 @@ namespace Heroes.Tests.EditMode
         {
             int twice = 0, blasts = 0;
             var bot = new HeroesBot { Boss = 3, Lab = Lab.Parse("fusion,pieces,shapes"), Log = _ => { } };
-            bot.AfterStep = g => { int n = g.ev.Count(e => e.T == "blast"); blasts += n; if (n > 1) twice++; };
+            // kinds 5 and 6 are ability clears (shatter, wash), not special gems: they may share a step with one
+            bot.AfterStep = g => { int n = g.ev.Count(e => e.T == "blast" && e.Int("kind") <= 4); blasts += n; if (n > 1) twice++; };
             for (int s = 1; s <= 6; s++) { var r = bot.Run(s * 31, TeamPick.Picks(1, 1, 1, 1, 1), true); Assert.IsFalse(r.outOfTime, "fight " + s + " ended"); }
             Assert.Greater(blasts, 0);
             Assert.AreEqual(0, twice);

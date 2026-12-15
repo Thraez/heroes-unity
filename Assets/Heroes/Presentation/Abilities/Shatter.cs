@@ -22,6 +22,8 @@ namespace Heroes.Presentation.Abilities
         readonly List<int> targets = new List<int>();
         int colour = -1;
         FxItem sweep, edge;
+        // the middle of the board, from the cells (FightLayout), so the shadow follows the board
+        static float MidY => (HeroesFx.Cell(0).y + HeroesFx.Cell(20).y) * 0.5f;
 
         public override void Begin(CineShot s)
         {
@@ -30,8 +32,8 @@ namespace Heroes.Presentation.Abilities
             ShatterSig.Build(targets, u);
             sweep = edge = null;
             if (s.S == null) return;
-            sweep = s.Own(s.S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-2000, u.sweepY), u.sweepSize, Fx.Hdr(u.sweepColour, 0), FxMat.Alpha(), 9f, null, 0, true));
-            edge = s.Own(s.S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-2000, u.sweepY), new Vector2(u.edgeWidth, u.sweepSize.y * 0.8f), Fx.Hdr(u.edgeColour, 0), FxMat.Alpha(), 9f, null, 0, true));
+            sweep = s.Own(s.S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-2000, MidY + u.sweepY), u.sweepSize, Fx.Hdr(u.sweepColour, 0), FxMat.Alpha(), 9f, null, 0, true));
+            edge = s.Own(s.S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-2000, MidY + u.sweepY), new Vector2(u.edgeWidth, u.sweepSize.y * 0.8f), Fx.Hdr(u.edgeColour, 0), FxMat.Alpha(), 9f, null, 0, true));
         }
 
         public override void Tick(CineShot s)
@@ -42,8 +44,8 @@ namespace Heroes.Presentation.Abilities
             float xFrom = HeroesFx.Cell(0).x - u.sweepOver, xTo = HeroesFx.Cell(4).x + u.sweepOver;
             float x = Mathf.Lerp(xFrom, xTo, Ease.InOutSine(k));
             float on = s.Win(u.sweepTime.x, u.sweepTime.x + 0.04f) * (1 - s.Win(u.sweepTime.y - 0.03f, u.sweepTime.y));
-            if (sweep != null && sweep.Alive) { sweep.rt.anchoredPosition = new Vector2(x, u.sweepY); sweep.img.color = Fx.Hdr(u.sweepColour, u.sweepAlpha * on); }
-            if (edge != null && edge.Alive) { edge.rt.anchoredPosition = new Vector2(x + u.sweepSize.x * 0.3f, u.sweepY); edge.img.color = Fx.Hdr(u.edgeColour, u.edgeAlpha * on); }
+            if (sweep != null && sweep.Alive) { sweep.rt.anchoredPosition = new Vector2(x, MidY + u.sweepY); sweep.img.color = Fx.Hdr(u.sweepColour, u.sweepAlpha * on); }
+            if (edge != null && edge.Alive) { edge.rt.anchoredPosition = new Vector2(x + u.sweepSize.x * 0.3f, MidY + u.sweepY); edge.img.color = Fx.Hdr(u.edgeColour, u.edgeAlpha * on); }
             // a gem goes dark when the middle of the shadow reaches it
             if (k > 0) ShatterSig.Show(x);
         }
