@@ -763,7 +763,7 @@ namespace Heroes.Presentation
                 if (s.t < w.x || s.t >= w.w || s.charImg == null) return;
                 if (copy == null)
                 {
-                    copy = Figure(it.rt, "Break-out", body, s.look, false); copy.fadeBottom = k.breakoutFade;
+                    copy = Figure(it.rt, "Break-out", body, s.look, false); copy.fadeBottom = s.look.fadeBottom;
                     it.rt.SetAsFirstSibling();   // under the prop glows and the name
                 }
                 float grow = Mathf.Lerp(1, k.breakoutGrow, Ease.OutCubic(s.Win(w.x, w.w)));
@@ -892,7 +892,7 @@ namespace Heroes.Presentation
             // results that land on the cards keep the camera on the card row (HTML focus), 15% toward the boss
             if (LandsOnCards(s.kind)) after = Vector2.Lerp(new Vector2(540, HeroesFx.Card(s.slot).y), fx.BossCentre, k.cardsFocusBoss);
             var wind = Vector2.Lerp(S.size / 2, BandCentre, k.focusBand);
-            if (t < 0.62f && s.figure != null) wind = Vector2.Lerp(wind, s.Prop(s.LaunchProp), k.focusProp * s.Win(0.5f, 0.6f));   // the eye goes to where the attack starts
+            if (t < 0.62f && s.figure != null) wind = Vector2.Lerp(wind, s.Prop(s.look.launchInBand), k.focusProp * s.Win(0.5f, 0.6f));   // the eye goes to where the attack starts
             S.holdFocus = t < 0.62f ? wind : after;
             S.vignetteHold = S.feel.cineVignette * Ease.Win(t, 0, 0.3f) * (1 - Ease.Win(t, 1.05f, 1.2f));
             if (t < 0.62f) S.vignetteColor = Color.Lerp(Color.black, s.shadow, k.vignetteTint); else S.vignetteColor = Color.black;

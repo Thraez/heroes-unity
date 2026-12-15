@@ -74,7 +74,7 @@ namespace Heroes.Presentation
         public virtual void HandOff(CineShot s)
         {
             var k = Tuning<HeroBandTuning>.I;
-            Vector2 from = s.Prop(s.LaunchProp), to = s.Card;
+            Vector2 from = s.Prop(s.look != null ? s.look.launchInBand : null), to = s.Card;
             if (s.Calm)
             {
                 // Reduced motion: the path shows as a line that brightens, nothing flies

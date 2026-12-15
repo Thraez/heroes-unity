@@ -76,6 +76,11 @@ namespace Heroes.Tests.PlayMode
         [TearDown] public void BackToSetting() { CutsceneDirector.FastOverride = null; }
 
         // calm is set on the stage's runtime copy of the feel, which the next Load makes again
+        // what went wrong is kept and reported at the end, so one bad hero does not cost the others their shots
+        static readonly System.Collections.Generic.List<string> wrong = new System.Collections.Generic.List<string>();
+        static void Check(bool ok, string what) { if (!ok) wrong.Add(what); }
+        static void Report() { var all = string.Join("\n", wrong); wrong.Clear(); Assert.IsEmpty(all); }
+
         static IEnumerator Cut8(string slug, int slot, int pick, string prefix = "cut8_", bool fast = false, bool calm = false)
         {
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: Team(slot, pick));
@@ -86,7 +91,7 @@ namespace Heroes.Tests.PlayMode
                 var h = FxCapture.Game.Game.team[slot]; var d = Data.Heroes[slot][pick];
                 h.Name = d.Name; h.Pick = pick; h.R = d.R; h.Sp = d.Sp.Clone();
             }
-            Assert.AreEqual(slug, HeroArtLibrary.Slug(FxCapture.Game.Game.team[slot].Name), "wrong hero in slot " + slot);
+            Check(slug == HeroArtLibrary.Slug(FxCapture.Game.Game.team[slot].Name), slug + ": wrong hero in slot " + slot);
             yield return FxShowcase.Fire(slot);
             var cine = FxCapture.Game.Director.Cine; int next = 0, guard = 0;
             while (next < Story.Length && guard++ < 600)
@@ -96,28 +101,32 @@ namespace Heroes.Tests.PlayMode
                 {
                     if (next == 0)
                     {
-                        Assert.AreEqual(!fast, s.full, slug + ": wrong cutscene mode");
-                        Assert.IsNotNull(s.figure, slug + ": no hero in the band, only a letter");
+                        Check(s.full == !fast, slug + ": wrong cutscene mode");
+                        Check(s.figure != null, slug + ": no hero in the band, only a letter");
                     }
                     FxCapture.Shot(prefix + slug + "_" + UnityEngine.Mathf.RoundToInt(Story[next] * 100f).ToString("000"));
                     next++;
                 }
                 yield return null;
             }
-            Assert.AreEqual(Story.Length, next, slug + ": the cutscene ended before every shot was taken");
+            Check(next == Story.Length, slug + ": the cutscene ended before every shot was taken");
         }
 
         [UnityTest, Timeout(600000)] public IEnumerator Cut8EveryHero()
         {
+            wrong.Clear();
             foreach (var h in Five) yield return Cut8(h.slug, h.slot, h.pick);
             foreach (var h in Later) yield return Cut8(h.slug, h.slot, h.pick);
+            Report();
         }
 
         // The two settings, on the five heroes with their own band art: cut8fast_ and cut8calm_.
         [UnityTest, Timeout(600000)] public IEnumerator Cut8FastAndReduced()
         {
+            wrong.Clear();
             foreach (var h in Five) yield return Cut8(h.slug, h.slot, h.pick, "cut8fast_", fast: true);
             foreach (var h in Five) yield return Cut8(h.slug, h.slot, h.pick, "cut8calm_", calm: true);
+            Report();
         }
 
         [UnityTest] public IEnumerator LaterHeroes()

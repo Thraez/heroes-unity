@@ -26,13 +26,14 @@ namespace Heroes.Presentation
             [Tooltip("Middle of the face: it never sways.")] public Vector2 face = new Vector2(0.5f, 0.2f);
             [Tooltip("The points the hero's effects start from. The first one is where the attack starts. They never sway.")] public Prop[] props = { new Prop() };
             [Tooltip("The prop the wind-up trail comes off; empty: the first one.")] public string trailProp = "";
-            [Tooltip("Where the attack starts when there is no break-out (Fast effects, Reduced motion), for a hero whose first prop is below the band; empty: the first one.")] public string launchInBand = "";
+            [Tooltip("Where the attack starts when there is no break-out (Fast effects, Reduced motion), for a hero whose first prop is below the band. The default hand-off and the camera use it always, since they start before the break-out; empty: the first one.")] public string launchInBand = "";
             [Tooltip("Most the cloak and hair at the edges sway, picture pixels.")] public float sway = 14;
             [Tooltip("Speed of the sway, radians a second.")] public float swaySpeed = 3.2f;
             [Tooltip("Degrees the figure leans back while the power builds.")] public float leanBack = 4;
             [Tooltip("Degrees it throws its weight forward at the release.")] public float leanForward = 6;
             [Tooltip("Canvas pixels it sinks while the power builds.")] public float crouch = 18;
             [Tooltip("Canvas pixels it moves at the release.")] public Vector2 lunge = new Vector2(0, 70);
+            [Tooltip("Share of the picture at the bottom that fades out in the break-out, for a figure cut off at the hips. 0 for a whole body.")] [Range(0, 1)] public float fadeBottom = 0.25f;
             [Tooltip("Alpha of the painted fx layer in the band.")] [Range(0, 1)] public float fxAlpha = 1;
             [Tooltip("On: the fx layer is drawn behind the figure, so it cannot hide the face.")] public bool fxBehind;
         }
@@ -66,15 +67,15 @@ namespace Heroes.Presentation
         {
             // the five with their own band art (points read off the char picture)
             With(L("vessa-coalheart", 120, -190, 0.8f, 0.53f, 0.18f, P("tongs", 0.53f, 0.965f), P("kiln", 0.25f, 0.235f), P("hands", 0.56f, 0.55f)),
-                l => { l.leanForward = 7; l.lunge = new Vector2(0, 120); l.fxAlpha = 0.35f; l.fxBehind = true; l.trailProp = "kiln"; l.launchInBand = "hands"; }),
+                l => { l.fadeBottom = 0; l.leanForward = 7; l.lunge = new Vector2(0, 120); l.fxAlpha = 0.35f; l.fxBehind = true; l.trailProp = "kiln"; l.launchInBand = "hands"; }),
             With(L("mirel-tidecall", 90, -240, 0.95f, 0.38f, 0.17f, P("conch", 0.7f, 0.17f), P("lips", 0.465f, 0.2f)),
                 l => { l.sway = 18; l.swaySpeed = 2.4f; l.leanForward = 5; l.crouch = -20; }),
             With(L("thorne-mossback", 80, -105, 0.8f, 0.58f, 0.26f, P("fist-left", 0.22f, 0.73f), P("fist-right", 0.84f, 0.73f), P("acorn", 0.577f, 0.443f), P("rune-left", 0.215f, 0.405f), P("rune-right", 0.912f, 0.4f)),
-                l => { l.sway = 3; l.leanBack = 1.5f; l.leanForward = 2; l.crouch = 30; l.lunge = new Vector2(0, -60); l.trailProp = "acorn"; }),
+                l => { l.fadeBottom = 0; l.sway = 3; l.leanBack = 1.5f; l.leanForward = 2; l.crouch = 30; l.lunge = new Vector2(0, -60); l.trailProp = "acorn"; }),
             With(L("sola-brightstep", -60, -220, 0.85f, 0.55f, 0.17f, P("wrist-right", 0.885f, 0.17f), P("wrist-left", 0.315f, 0.34f), P("bells-raised", 0.21f, 0.615f), P("bells", 0.505f, 0.855f)),
-                l => { l.sway = 18; l.swaySpeed = 5; l.leanBack = 6; l.leanForward = 8; l.lunge = new Vector2(0, 90); }),
+                l => { l.fadeBottom = 0; l.sway = 18; l.swaySpeed = 5; l.leanBack = 6; l.leanForward = 8; l.lunge = new Vector2(0, 90); }),
             With(L("wren-gloamweaver", -60, -260, 0.9f, 0.56f, 0.17f, P("shuttle", 0.86f, 0.125f), P("hand", 0.145f, 0.255f)),
-                l => { l.swaySpeed = 2.2f; }),
+                l => { l.fadeBottom = 0; l.swaySpeed = 2.2f; }),
             L("orrin-stonevow", -80, -240, 0.85f, 0.5f, 0.16f, P("shield", 0.83f, 0.425f)),
             // the rest show their hips-up figure
             L("brann-ashward", 60, -220, 0.85f, 0.6f, 0.21f, P("lantern", 0.87f, 0.16f), P("hand", 0.09f, 0.25f)),
@@ -99,7 +100,6 @@ namespace Heroes.Presentation
         [Header("Break-out (full effects only)")]
         [Tooltip("Story seconds: the copy of the figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.58f, 0.6f, 0.63f, 0.7f);
         [Tooltip("Size it grows to, about the prop.")] public float breakoutGrow = 1.12f;
-        [Tooltip("Share of the picture at the bottom that fades out, since some figures are cut off at the hips.")] [Range(0, 1)] public float breakoutFade = 0.25f;
 
         [Header("Particles over both pictures, by element: Ember, Tide, Grove, Sun, Dusk")]
         public Motes[] drift =
