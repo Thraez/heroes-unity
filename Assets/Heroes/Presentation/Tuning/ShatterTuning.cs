@@ -2,9 +2,9 @@ using UnityEngine;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Look numbers of Abilities/Shatter.cs and ShatterSig.cs (Wren's Eclipse, shattered: the shadow that
+    /// <summary>Look numbers of Abilities/Shatter.cs, ShatterSig.cs and Banish.cs (Wren's Eclipse: the shadow that
     /// crosses the board, the dark shell on every gem of the doomed colour, the cracks at the hit and the break when
-    /// the rules take the gems). The beat windows stay in code.</summary>
+    /// the rules take the gems, and for banish the gold thread that runs through them). The beat windows stay in code.</summary>
     public sealed class ShatterTuning : TuningAsset
     {
         [Header("Shadow across the board")]
@@ -35,22 +35,60 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float crackAlpha = 0.85f;
         [Tooltip("Seconds for the cracks to run across a shell.")] public float crackIn = 0.06f;
 
-        [Header("Boss hit")]
+        [Header("Banish: the gold thread")]
+        public Color threadGold = new Color(1f, 0.79f, 0.36f);
+        [Tooltip("Width of the drawn thread with its glow, canvas pixels; the bright line is about a fifth of it.")] public float threadWidth = 46;
+        [Tooltip("The same for the painted dusk-thread (the height of its picture).")] public float threadArtWidth = 60;
+        public float threadBright = 1.5f;
+        [Tooltip("How far it hangs between her hands before it is pulled straight, canvas pixels.")] public float threadSag = 120;
+        [Tooltip("How far it hums once it is straight, canvas pixels.")] public float threadHum = 3;
+        [Tooltip("Story time its end leaves her hand for the board (it reaches each gem with the shadow).")] public float threadThrow = 0.53f;
+        [Tooltip("The same when no gem of her colour is there: it parts in her hands and the piece goes for the boss.")] public float threadNoGems = 0.57f;
+        [Tooltip("How far the end swings out on its way to the first gem, canvas pixels.")] public float threadSwing = 160;
+        [Tooltip("Story time its end reaches the boss.")] public float threadBoss = 0.86f;
+        [Tooltip("Most a stretch between two gems hangs while it is slack, canvas pixels.")] public float threadSlack = 34;
+        [Tooltip("Gold glints a second off the moving end.")] public float threadGlints = 40;
+        [Tooltip("Story times it is pulled tight. From the end of it until the hit nothing moves.")] public Vector2 tightTime = new Vector2(0.825f, 0.865f);
+        [Tooltip("How much the shells shrink as it tightens.")] public float tightShrink = 0.06f;
+        [Tooltip("Knot on each gem, canvas pixels.")] public float knotSize = 64;
+        [Tooltip("Seconds the two ends take to whip back after the snap.")] public float snapTime = 0.22f;
+        [Tooltip("How far the free ends throw sideways, canvas pixels.")] public float snapWhip = 70;
+        public int snapGlints = 12;
+
+        [Header("Banish: on the boss")]
+        [Tooltip("Width of the dusk slash, canvas pixels.")] public float slashSize = 460;
+        public float slashBright = 1.2f;
+        public float slashLife = 0.3f;
+        [Tooltip("Dusk shards off the boss.")] public int hitShards = 10;
+        [Tooltip("Canvas pixels the boss is pushed.")] public float bossPush = 22;
+
+        [Header("Banish: the loose end ties the ban")]
+        [Tooltip("The knot's place, from the middle of the boss plate's status row (left of the ban text).")] public Vector2 tagKnot = new Vector2(-235, 0);
+        [Tooltip("Real seconds after the hit it leaves, takes to fly, and the knot stays.")] public float tagDelay = 0.08f;
+        public float tagFly = 0.3f;
+        public float tagHold = 1.1f;
+        [Tooltip("Moths that follow it (full effects only).")] public int tagMoths = 3;
+
+        [Header("Wren in the band")]
+        [Tooltip("Violet dust motes a second.")] public float bandDust = 10;
+        [Tooltip("Gold glints among them.")] public int bandGlints = 4;
+        [Tooltip("Motes that swirl into the shuttle.")] public int bandMotes = 16;
+
+        [Header("Boss hit (shatter)")]
         public int bossShards = 12;
         public float bossGlowSize = 360;
         [Range(0, 1)] public float bossGlowAlpha = 0.35f;
 
         [Header("Break (when the gems go)")]
-        [Tooltip("Dark shell pieces thrown by each gem.")] public int shellShards = 5;
+        [Tooltip("Dark shell pieces thrown by each gem.")] public int breakShards = 3;
+        [Tooltip("Most pieces in all (one for each gem is always there).")] public int breakMost = 30;
+        [Tooltip("Most smoke puffs in all.")] public int breakSmoke = 8;
         public float shardSpeedMin = 300;
         public float shardSpeedMax = 800;
         public float shardSizeMin = 22;
         public float shardSizeMax = 44;
         public float shardGravity = 2000;
-        [Tooltip("Gem-colour sparks of each pop (1 is the plain blast pop).")] public float popSparks = 1f;
-        [Tooltip("One dusk ring from the middle of the broken gems, canvas pixels across at start and end.")] public Vector2 ring = new Vector2(160, 620);
-        public float ringLife = 0.35f;
-        [Range(0, 1)] public float ringBright = 0.9f;
+        [Tooltip("Gem-colour sparks of each pop (1 is the plain blast pop, 0 none).")] public float breakSparks = 0f;
         public int shake = 3;
         public int hitStop = 1;
         [Tooltip("Preview only (no rules behind it): seconds after the hit before the gems break.")] public float previewBreak = 0.45f;
