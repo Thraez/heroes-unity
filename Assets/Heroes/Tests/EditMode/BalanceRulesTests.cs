@@ -207,7 +207,7 @@ namespace Heroes.Tests.EditMode
                 if (d.Mega.T == 4) Assert.AreEqual(0.05, d.MegaBreak, 1e-12, d.Name);
                 if (d.Turns == 2) Assert.AreEqual(1.03, d.Grow, 1e-12, d.Name);
             }
-            StringAssert.Contains("30%", string.Join(" ", Data.Bosses[2].Traits));
+            StringAssert.Contains("20%", string.Join(" ", Data.Bosses[2].Traits));
             StringAssert.Contains("five gems", string.Join(" ", Data.Bosses[1].Traits));
         }
 
@@ -451,6 +451,8 @@ namespace Heroes.Tests.EditMode
             CollectionAssert.AreEqual(new double[] { 2.4, 2.9, 1.95, 1.65 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(1.4, Data.RunDmg);
             foreach (var b in Data.Bosses) Assert.AreEqual(1.03, b.Grow, b.Name + ": hits grow 3% an attack");
             Assert.AreEqual(0.2, Data.Bosses[2].DrainAll); StringAssert.Contains("takes 20% of", Data.Bosses[2].Traits[0]);
+            // the star for few moves: a good player earns it in about half the wins, a careful one in about one of ten
+            CollectionAssert.AreEqual(new[] { 40, 38, 40, 39 }, Data.Bosses.Select(b => b.Solo.Par).ToArray()); Assert.AreEqual(155, New(null).par);
             Assert.AreEqual(1.4, New(null).dmgMul, "the run of three"); Assert.AreEqual(2.9, New(1).dmgMul, "a single fight");
         }
 

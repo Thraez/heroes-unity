@@ -125,14 +125,14 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void ParPerBoss()
         {
-            int[] solo = { 70, 62, 67, 55 };
+            int[] solo = { 40, 38, 40, 39 };
             for (int b = 0; b < 4; b++)
             {
                 var g = Rules.NewGame(new GameOptions { Seed = 5, Team = TeamPick.Picks(1, 1, 1, 1, 1), Boss = b, Lab = new Lab() });
                 Assert.AreEqual(solo[b], g.par, "boss " + b);
             }
             var run = Rules.NewGame(new GameOptions { Seed = 5, Team = TeamPick.Picks(1, 1, 1, 1, 1), Boss = null, Lab = new Lab() });
-            Assert.AreEqual(70 + 100 + 120, run.par);
+            Assert.AreEqual(45 + 52 + 58, run.par);
         }
 
         [Test]
