@@ -81,8 +81,8 @@ namespace Heroes.Editor
             var tex = fa.atlasTextures != null && fa.atlasTextures.Length > 0 ? fa.atlasTextures[0] : null;
             if (tex != null) { tex.name = file + " Atlas"; AssetDatabase.AddObjectToAsset(tex, fa); }
             if (fa.material != null) { fa.material.name = file + " Material"; AssetDatabase.AddObjectToAsset(fa.material, fa); }
-            // keep it dynamic so a character outside the list is still drawn from the source file, and use the old font after that
-            fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+            // static, so Play mode in the editor never writes glyphs into the asset; a character outside the list comes from the old font
+            fa.atlasPopulationMode = AtlasPopulationMode.Static;
             if (fallback != null && fallback != fa)
             {
                 if (fa.fallbackFontAssetTable == null) fa.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset>();

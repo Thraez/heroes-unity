@@ -52,7 +52,7 @@ namespace Heroes.Presentation
             // strip
             public Image gem, hpFill, hpGhost, hpFlash, hpShield; public TextMeshProUGUI name, hp, shieldT, ability;
             public Bar hpBar, ghostBar; public TextEdge hpEdge; public CanvasGroup stripGroup;
-            public RectTransform segRoot; public Image[] segBack = new Image[16], segFill = new Image[16]; public int segCount = -1; public float segNeed = -1;
+            public RectTransform segRoot; public Image stripHit; public Image[] segBack = new Image[16], segFill = new Image[16]; public int segCount = -1; public float segNeed = -1;
             // feel
             public float hurtT; public double lastHp = -1; public bool bigHit;
             public float hitAge = 99f, leanAt = -1, leanAmp, downK, readyAt; public bool wasReady;
@@ -151,7 +151,14 @@ namespace Heroes.Presentation
         /// <summary>A panel from the painted piece when it exists, else a code-drawn rounded fill with a rim.</summary>
         static Image Panel(Transform parent, string name, float x, float y, float w, float h, Sprite painted, Color fill, Color rim, int corner, int rimW, out Image rimImg)
         {
-            if (painted != null) { rimImg = null; return Img(parent, name, x, y, w, h, Color.white, painted, true); }
+            if (painted != null)
+            {
+                rimImg = null; var im = Img(parent, name, x, y, w, h, Color.white, painted, true);
+                // a panel shorter than its two borders shrinks the borders to fit
+                float need = (painted.border.y + painted.border.w) + 8f;
+                if (h < need) im.pixelsPerUnitMultiplier = need / Mathf.Max(1f, h);
+                return im;
+            }
             var p = Img(parent, name, x, y, w, h, fill, RoundSprite(corner), true);
             rimImg = Img(p.transform, "Rim", 0, 0, w, h, rim, FrameSprite(corner, rimW), true);
             return p;
@@ -213,7 +220,7 @@ namespace Heroes.Presentation
             if (v.art == null) { w = 150; h = 150; }
             else if (v.artFigure) { h = boxH; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); }
             else { h = k.bustSize; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); }
-            fr.sizeDelta = new Vector2(w, h); fr.anchoredPosition = new Vector2(0, v.art == null ? 160 : boxH);
+            fr.sizeDelta = new Vector2(w, h); fr.anchoredPosition = new Vector2(0, v.art == null ? 160 : v.artFigure ? boxH : boxH - k.bustDrop);
             var fl = v.flash.rectTransform; fl.pivot = fr.pivot; fl.anchorMin = fr.anchorMin; fl.anchorMax = fr.anchorMax; fl.sizeDelta = fr.sizeDelta; fl.anchoredPosition = fr.anchoredPosition;
             _ = boxW;
         }
@@ -241,7 +248,13 @@ namespace Heroes.Presentation
         {
             float y0 = k.ledgeY.x, y1 = k.ledgeY.y, h = y1 - y0;
             var painted = UiArt.Ledge;
-            if (painted != null) { Img(play, "Ledge", 0, y0, W, h, Color.white, painted); return; }
+            if (painted != null)
+            {
+                // the painted ledge keeps its own shape along the top; any height left below is the plain dark face
+                float ph = Mathf.Min(h, W * painted.rect.height / Mathf.Max(1f, painted.rect.width));
+                if (ph < h) Img(play, "LedgeFace", 0, y0, W, h - ph + 2, k.ledgeFaceLow);
+                Img(play, "Ledge", 0, y1 - ph, W, ph, Color.white, painted); return;
+            }
             var root = HNode(play, "Ledge", 0, y0, W, h);
             Img(root, "Face", 0, 0, W, h, k.ledgeFaceLow);
             var face = Img(root, "FaceLight", 0, 0, W, h - k.ledgeTopHeight, k.ledgeFace, RampSprite());
@@ -258,7 +271,9 @@ namespace Heroes.Presentation
         {
             float cx = FightLayout.Col(i), sw = k.hpBar.z, x0 = cx - sw * 0.5f;
             var strip = HNode(play, "Strip" + i, x0, k.abilityRow.x, sw, k.nameRow.x + k.nameRow.y * 0.5f - k.abilityRow.x);
-            v.stripGroup = strip.gameObject.AddComponent<CanvasGroup>(); v.stripGroup.blocksRaycasts = false;
+            // a clear hit area: a tap on the strip counts as a tap on the hero (Input adds the handler)
+            var hit = strip.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0); hit.raycastTarget = false; v.stripHit = hit;
+            v.stripGroup = strip.gameObject.AddComponent<CanvasGroup>();
             float oy = k.abilityRow.x;   // strip local y = canvas y - oy
             // gem and first name, centred together
             v.gem = Img(strip, "Gem", 0, k.nameRow.x - oy - k.gemSize * 0.5f, k.gemSize, k.gemSize, Color.white);
@@ -305,7 +320,7 @@ namespace Heroes.Presentation
             var b = new Bubble();
             b.rt = HNode(parent, name, 0, 0, 200, k.bubble.x); b.rt.pivot = new Vector2(0.5f, 0f);
             var painted = UiArt.Bubble;
-            if (painted != null) b.back = Img(b.rt, "Back", 0, 0, 200, k.bubble.x, back, painted, true);
+            if (painted != null) b.back = Img(b.rt, "Back", 0, 0, 200, k.bubble.x, Color.Lerp(back, Color.white, 0.55f), painted, true);   // the painted bubble has its own dark body; the state colour only tints it
             else
             {
                 b.tail = Img(b.rt, "Tail", 100 - 9, -9, 18, 18, back); b.tail.rectTransform.pivot = new Vector2(0.5f, 0.5f); b.tail.rectTransform.anchoredPosition = new Vector2(100, 2); b.tail.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
@@ -314,6 +329,7 @@ namespace Heroes.Presentation
                 rim.anchorMin = Vector2.zero; rim.anchorMax = Vector2.one; rim.offsetMin = rim.offsetMax = Vector2.zero;
             }
             b.t = MakeText(b.rt, "T", 0, 0, 200, k.bubble.x, k.bubble.y, TextAlignmentOptions.Center, Color.white); b.t.fontStyle = FontStyles.Bold;
+            b.t.enableAutoSizing = true; b.t.fontSizeMin = 18; b.t.fontSizeMax = k.bubble.y;
             b.rt.gameObject.SetActive(false);
             return b;
         }
@@ -326,7 +342,7 @@ namespace Heroes.Presentation
             var rr = UiArt.RingReady; var rt = UiArt.RingTarget;
             v.targetRing = Img(front, "TargetRing", -k.ringSize.x * 0.5f, feet - k.ringSize.y * 0.5f, k.ringSize.x, k.ringSize.y, k.targetColour, rt != null ? rt : EllipseSprite());
             v.ring = Img(front, "TapRing", -k.ringSize.x * 0.5f, feet - k.ringSize.y * 0.5f, k.ringSize.x, k.ringSize.y, k.readyColour, rr != null ? rr : EllipseSprite());
-            foreach (var ri in new[] { v.ring, v.targetRing }) { ri.rectTransform.pivot = new Vector2(0.5f, 0.5f); ri.rectTransform.anchoredPosition = new Vector2(0, feet); }
+            foreach (var ri in new[] { v.ring, v.targetRing }) { ri.rectTransform.pivot = new Vector2(0.5f, 0.5f); ri.rectTransform.anchoredPosition = new Vector2(0, feet + k.ringLift); }
             v.ring.gameObject.SetActive(false); v.targetRing.gameObject.SetActive(false);
             v.strike = MakeBubble(front, "Strike", k.bubbleTarget, k);
             v.tap = MakeBubble(front, "Tap", k.bubbleReady, k);
@@ -561,7 +577,7 @@ namespace Heroes.Presentation
             by = BubbleAt(v.down, down, "Down", by, step);
             by = BubbleAt(v.bench, h.Bench && !down, "Benched", by, step);
             by = BubbleAt(v.hush, hush, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, step);
-            by = BubbleAt(v.tap, ready, g.lab.tapfire && held ? "READY, TAP" : "READY", by, step);
+            by = BubbleAt(v.tap, ready, g.lab.tapfire ? "READY, TAP" : "Fires on your next match", by, step);
             BubbleAt(v.strike, strike != null, strike, by, step);
             if (ready && !still)
             {
@@ -577,7 +593,7 @@ namespace Heroes.Presentation
             b.Show(on);
             if (!on) return y;
             if (b.t.text != text) b.t.text = text;
-            float w = Mathf.Clamp(b.t.GetPreferredValues(text, 600, 60).x + 36, 90, 300);
+            float w = Mathf.Clamp(b.t.GetPreferredValues(text, 600, 60).x + 36, 90, 340);
             b.rt.sizeDelta = new Vector2(w, b.rt.sizeDelta.y);
             b.back.rectTransform.sizeDelta = new Vector2(w, b.back.rectTransform.sizeDelta.y);
             b.t.rectTransform.sizeDelta = new Vector2(w, b.t.rectTransform.sizeDelta.y);

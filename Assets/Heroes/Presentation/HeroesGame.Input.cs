@@ -166,6 +166,7 @@ namespace Heroes.Presentation
                 var v = heroes[i]; if (v == null || v.bg == null) continue;
                 v.bg.raycastTarget = true;
                 var hi = v.bg.gameObject.AddComponent<HeroInput>(); hi.owner = this; hi.slot = i;
+                if (v.stripHit != null) { v.stripHit.raycastTarget = true; var si = v.stripHit.gameObject.AddComponent<HeroInput>(); si.owner = this; si.slot = i; }
             }
             gameObject.AddComponent<InputPump>().owner = this;
         }

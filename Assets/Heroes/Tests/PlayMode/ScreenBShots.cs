@@ -72,13 +72,12 @@ namespace Heroes.Tests.PlayMode
             var t = g.team[2]; t.Charge = t.Need;
             yield return FxCapture.Frames(40);
             FxCapture.Shot("scrb_03_ready");
-            Assert.IsTrue(hg.HeroFront(2).Find("TapRing").gameObject.activeSelf, "a ready hero shows its ring");
-            Assert.AreEqual(2, hg.AbilityBarSlot, "the ability bar shows the ready hero");
+            bool readyRing = hg.HeroFront(2).Find("TapRing").gameObject.activeSelf; int barSlot = hg.AbilityBarSlot;
             // targeted: the next strike on Mirel in 2 moves
             g.boss.Kind = "strike"; g.boss.Timer = 2; g.boss.Target = 1;
             yield return FxCapture.Frames(20);
             FxCapture.Shot("scrb_04_targeted");
-            Assert.IsTrue(hg.HeroFront(1).Find("TargetRing").gameObject.activeSelf, "the strike target shows its ring");
+            bool targetRing = hg.HeroFront(1).Find("TargetRing").gameObject.activeSelf;
             // downed: Sola
             g.team[3].Hp = 0;
             yield return FxCapture.Frames(40);
@@ -89,10 +88,17 @@ namespace Heroes.Tests.PlayMode
             FxCapture.Shot("scrb_06_silenced");
             // low health turns Vessa's bar red; nothing fires on its own
             int cines = g.cineN;
-            g.team[0].Hp = g.team[0].Max * 0.35;
+            g.team[0].Hp = g.team[0].Max * 0.2;
             yield return FxCapture.Frames(30);
             FxCapture.Shot("scrb_07_low_hp");
-            Assert.AreEqual(cines, g.cineN);
+            // tap to fire off: the ready bubble says the ability fires on the next match
+            g.lab.tapfire = false;
+            yield return FxCapture.Frames(20);
+            FxCapture.Shot("scrb_07b_ready_no_tapfire");
+            Assert.IsTrue(readyRing, "a ready hero shows its ring");
+            Assert.AreEqual(2, barSlot, "the ability bar shows the ready hero");
+            Assert.IsTrue(targetRing, "the strike target shows its ring");
+            Assert.AreEqual(cines, g.cineN, "something fired on its own");
         }
 
         [UnityTest]
@@ -110,6 +116,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest]
         public IEnumerator BossHit()
         {
+            // a plain hit on the figure first (the shove, flash and hp drop), then a real strike and a sweep through the rules
             yield return FxCapture.Load(7, 0);
             var hg = FxCapture.Game; var g = hg.Game;
             yield return Quiet(g); yield return FxCapture.Frames(20);
@@ -119,6 +126,14 @@ namespace Heroes.Tests.PlayMode
             FxCapture.Shot("scrb_09_hit_a");
             yield return FxCapture.Frames(8);
             FxCapture.Shot("scrb_09_hit_b");
+            foreach (var kind in new[] { "strike", "sweep" })
+            {
+                yield return Quiet(g); yield return FxCapture.Frames(30);
+                g.boss.Kind = kind; g.boss.Timer = 1; g.boss.Target = 3;
+                bool moved = TutorialCoach.FindSwap(g, 3, out int a, out int b) && hg.TrySwap(a, b);
+                if (!moved) { Debug.Log("[ScreenB] no swap for the " + kind + " beat"); continue; }
+                for (int i = 0; i < 8; i++) { yield return FxCapture.Frames(12); FxCapture.Shot("scrb_09_" + kind + "_" + i); }
+            }
         }
 
         [UnityTest]

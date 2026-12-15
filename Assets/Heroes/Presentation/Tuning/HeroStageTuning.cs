@@ -25,7 +25,8 @@ namespace Heroes.Presentation
         [Tooltip("The boss scene runs from this canvas y to the top of the screen. The ledge top, by default.")] public float sceneBottom = 1402;
 
         [Header("Hero art")]
-        [Tooltip("Height of a bust from Portraits, canvas px (square art). Its top is on the head line.")] public float bustSize = 360;
+        [Tooltip("Height of a bust from Portraits, canvas px (square art). Its top is on the head line, less bustDrop.")] public float bustSize = 380;
+        [Tooltip("Canvas px a bust sits under the head line, so the torn bottom edge of the art stays behind the ledge even while the hero leans.")] public float bustDrop = 12;
         [Tooltip("Share of a figure image shown from its top when the hero has no entry in the crop table: 1 = the whole image (new hips-up art).")] [Range(0.2f, 1f)] public float figureCropDefault = 1f;
         [Tooltip("Per-hero crop of the figure image: the share from the top that is shown. The six older full-body figures are cut at the hips.")]
         public CropRow[] figureCrop =
@@ -71,14 +72,15 @@ namespace Heroes.Presentation
 
         [Header("States on the figure")]
         public Color downTint = new Color(0.32f, 0.3f, 0.36f, 1f);
-        [Tooltip("Canvas px a downed hero sinks behind the ledge, and its tilt in degrees.")] public Vector2 downPose = new Vector2(70, 9);
+        [Tooltip("Canvas px a downed hero sinks behind the ledge, and its tilt in degrees. The effects director adds its own card drop and lean (HeroesFxTuning downDrop 17, downTilt 3) on top.")] public Vector2 downPose = new Vector2(53, 6);
         public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
         public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);
         public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
         [Range(0, 1)] public float flashAlpha = 0.85f;
         public Color targetColour = H(0xff4a3d);
         public Color readyColour = H(0x7dff9a);
-        [Tooltip("Ground ring on the ledge top: width, height.")] public Vector2 ringSize = new Vector2(230, 60);
+        [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(240, 90);
+        [Tooltip("Canvas px the ring centre sits over the ledge top, so it clears the name row.")] public float ringLift = 22;
         [Tooltip("Bubble over a hero: height, font.")] public Vector2 bubble = new Vector2(52, 30);
         public Color bubbleTarget = H(0x7a1414, 0.95f);
         public Color bubbleReady = H(0x1f6b38, 0.96f);
