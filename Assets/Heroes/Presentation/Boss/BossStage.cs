@@ -148,6 +148,7 @@ namespace Heroes.Presentation
         {
             InTransition = true;
             fx.shown.SetBoss(0, fx.shown.bossMax);
+            View?.StopLife();
             float len = View != null ? View.Die() : 0.5f;
             HeroesAudio.Play(SoundId.BossDeath);
             S.After(len, () =>
@@ -160,7 +161,7 @@ namespace Heroes.Presentation
             }, true);
         }
 
-        public void Die() { if (Dead) return; Dead = true; View?.Die(); HeroesAudio.Play(SoundId.BossDeath); }
+        public void Die() { if (Dead) return; Dead = true; View?.StopLife(); View?.Die(); HeroesAudio.Play(SoundId.BossDeath); }
 
         public float Attack(string kind, int target, bool sweep, bool mega)
         {
@@ -768,7 +769,7 @@ namespace Heroes.Presentation
             if (glassRoot == null) return;
             var k = Tuning<BossStageTuning>.I;
             // hex only: the break's "open" state shows as the daze (stars, tilt, grey) since fight screen B, not as cracks
-            bool on = live && G.hex > 0;
+            bool on = live && G.hex > 0 && G.vuln <= 0;
             float since = HeroesFx.Now - View.LastHitAt;
             float fl = on && since >= 0 && since < k.glassFlash ? 1 - since / k.glassFlash : 0;
             float a = on ? Mathf.Max(k.glassSteady, fl) : 0;

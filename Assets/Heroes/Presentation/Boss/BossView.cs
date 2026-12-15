@@ -75,7 +75,7 @@ namespace Heroes.Presentation
         public float DazeGoal;
         /// <summary>Set by BossStage each frame: -1, 0 or 1 times how close the strike is (0..1), toward the target's side.</summary>
         public float LeanGoal;
-        float lean, shiftAt = 2.5f;
+        float lean, shiftAt = 2.5f; ParticleSystem motes;
         readonly List<Image> dazeVeils = new List<Image>();
         /// <summary>True with Reduced motion: no breathe, shift or lean (the daze tilt still shows, as a held pose).</summary>
         protected bool Calm => fx != null && fx.S != null && fx.S.feel != null && fx.S.feel.reducedMotion;
@@ -156,7 +156,14 @@ namespace Heroes.Presentation
             var b = Fx.Embers(Color.Lerp(pal.accent, Color.white, 0.35f), pal.second);
             b.rate = k.moteRate; b.lifeMin = 2.6f; b.lifeMax = 4f; b.speedMin = 12; b.speedMax = 40; b.gravity = -18; b.noise = 26;
             b.radius = Size * 0.42f; b.sizeMin = 5; b.sizeMax = 11; b.intensity = 1.4f; b.angle = 90; b.arc = 120;
-            Fx.Attach(body, new Vector2(Size / 2, Size * 0.45f), b, 2);
+            motes = Fx.Attach(body, new Vector2(Size / 2, Size * 0.45f), b, 2);
+        }
+
+        /// <summary>Stops the ambient motes (death and the move to the next boss): a CanvasGroup fade does not hide particles.</summary>
+        public void StopLife()
+        {
+            if (motes != null) motes.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            DazeGoal = 0; LeanGoal = 0;
         }
 
         public void Tick(float dt)

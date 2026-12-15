@@ -251,7 +251,7 @@ namespace Heroes.Presentation
                     }
                 case "megabreak": s = "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = "The mega fizzles"; t = 1.1f; break;
-                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Break! The boss skips its attack"; t = 1.5f; break;
+                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Dazed! The boss skips its attack"; t = 1.5f; break;
                 case "drainall": s = "Every bar drained"; t = 1.0f; break;
                 case "hush": s = FirstOf(e.Int("slot")) + " is silenced"; t = 1.1f; break;
                 case "revive": s = FirstOf(e.Int("slot")) + " is back up"; t = 1.1f; break;

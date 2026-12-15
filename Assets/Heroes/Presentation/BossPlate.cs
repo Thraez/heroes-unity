@@ -31,10 +31,10 @@ namespace Heroes.Presentation
         TextMeshProUGUI plStatus;
         RectTransform plTrait; Image plTraitIcon; TextMeshProUGUI plTraitTag, plTraitBody;
         RectTransform plIntent; Image plIntentFill, plIntentLine, plIntentIcon; TextMeshProUGUI plIntentTag; readonly Image[] plPips = new Image[8];
-        RectTransform plRush; Image plRushFillRing; TextMeshProUGUI plRushSecs, plRushTitle, plRushText, plRushThen;
+        RectTransform plRush, plRushPause; Image plRushFillRing; TextMeshProUGUI plRushSecs, plRushTitle, plRushText, plRushThen;
         RectTransform plDazedTag; Image plDazedIcon; TextMeshProUGUI plDazedText, plDazedSmall;
         readonly List<TMP_Text> plNeedOutline = new List<TMP_Text>();
-        double plLastHp = -1, plRushFull, plRushLast; float plHitAge = 99f, plShakeAge = 99f, plShakeAmp, plFlashA, plRushStill;
+        Game plGame; double plLastHp = -1, plRushFull, plRushLast; float plHitAge = 99f, plShakeAge = 99f, plShakeAmp, plFlashA, plRushStill;
 
         /// <summary>The daze meter track (the tutorial's break bar part).</summary>
         RectTransform PlateDazePart => plDaze;
@@ -168,6 +168,10 @@ namespace Heroes.Presentation
             plRushFillRing = PImg(plRush, "RingFill", 12, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushLine);
             plRushFillRing.type = Image.Type.Filled; plRushFillRing.fillMethod = Image.FillMethod.Radial360; plRushFillRing.fillOrigin = (int)Image.Origin360.Top; plRushFillRing.fillClockwise = false;
             plRushSecs = PText(plRush, "Secs", 12, ry, rr, rr, k.rushSecsFont, TextAlignmentOptions.Center, Color.white, true); plRushSecs.fontStyle = FontStyles.Bold;
+            // the pause mark: two drawn bars low in the ring (a font glyph may be missing from the TMP font)
+            plRushPause = HNode(plRush, "PauseMark", 12 + rr / 2 - 10, ry + rr * 0.16f, 20, 20);
+            HBox(plRushPause, "BarL", 0, 0, 7, 20, Color.white); HBox(plRushPause, "BarR", 13, 0, 7, 20, Color.white);
+            plRushPause.gameObject.SetActive(false);
             float tx = 12 + rr + 10, tw = bz.x - tx - 10;
             plRushTitle = PText(plRush, "Title", tx, bz.y - 10 - 34, tw, 34, k.rushTitleFont, TextAlignmentOptions.MidlineLeft, k.rushTitle, false);
             plRushTitle.fontStyle = FontStyles.Bold; plRushTitle.enableAutoSizing = true; plRushTitle.fontSizeMin = 16; plRushTitle.fontSizeMax = k.rushTitleFont;
@@ -199,6 +203,7 @@ namespace Heroes.Presentation
         void PlateRefresh(bool same, Shown sh, BossDef D)
         {
             var k = Tuning<BossPlateTuning>.I; var b = g.boss; var lab = g.lab;
+            if (!ReferenceEquals(g, plGame)) { plGame = g; plRushFull = 0; plRushLast = 0; plLastHp = -1; }   // a new fight: no carry-over
             for (int i = plNeedOutline.Count - 1; i >= 0; i--) if (TextOutline(plNeedOutline[i], k.textOutline, Color.black)) plNeedOutline.RemoveAt(i);
             if (k.hideOldStatus && status != null && status.enabled) status.enabled = false;
 
@@ -224,7 +229,7 @@ namespace Heroes.Presentation
             }
             x += 16;
             plElPill.sizeDelta = new Vector2(x, sh0);
-            plElFill.color = new Color(Mathf.Lerp(ec.r, 0, k.stagePillDark), Mathf.Lerp(ec.g, 0, k.stagePillDark), Mathf.Lerp(ec.b, 0, k.stagePillDark), k.stagePillAlpha);
+            plElFill.color = PillArt ? ArtTint(ec) : new Color(Mathf.Lerp(ec.r, 0, k.stagePillDark), Mathf.Lerp(ec.g, 0, k.stagePillDark), Mathf.Lerp(ec.b, 0, k.stagePillDark), k.stagePillAlpha);
             plElLine.color = new Color(ec.r, ec.g, ec.b, k.stageBorderAlpha);
             plRunPill.anchoredPosition = new Vector2(k.stagePos.x + x + k.stageGap, k.stagePos.y);
             plRunText.text = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + Data.Run;
@@ -343,7 +348,8 @@ namespace Heroes.Presentation
                 plRushSecs.text = g.rush.ToString("0.0", CultureInfo.InvariantCulture);
                 plRushTitle.text = g.frozen ? "RUSH: boss frozen" : "RUSH: boss waits";
                 bool paused = plRushStill > 0.1f;
-                plRushText.text = paused ? "<color=#ffffff>❙❙</color> paused while gems fall" : "Free swaps until the ring runs out";
+                plRushPause.gameObject.SetActive(paused);
+                plRushText.text = paused ? "Paused while gems fall" : "Free swaps until the ring runs out";
                 string then = g.over ? "" : BossLineText(b, D, out _, true);
                 plRushThen.text = string.IsNullOrEmpty(then) ? "" : "Then: " + char.ToLowerInvariant(then[0]) + then.Substring(1);
                 return;
@@ -354,7 +360,8 @@ namespace Heroes.Presentation
             Color line = dazed ? k.sun : mega ? k.intentMegaLine : soon ? k.intentSoonLine : k.intentLine;
             if (soon && !dazed && !ReducedMotion) line.a *= 0.75f + 0.25f * Mathf.Sin(hudClock * Mathf.PI * 4);
             plIntentLine.color = line;
-            plIntentFill.color = dazed ? k.dazedFill : k.intentFill;
+            var fillCol = dazed ? k.dazedFill : k.intentFill;
+            plIntentFill.color = PanelArt ? ArtTint(fillCol) : fillCol;
             string key = dazed ? "spiral" : b.Kind == "mega" ? "mega" : b.Kind == "piece" ? (b.Pk ?? "spike") : b.Kind;
             var art = UiArt.Get(dazed ? "ui-spiral" : "icon-" + (key == "spiral" ? "strike" : key));
             plIntentIcon.sprite = art != null ? art : PlIcon(dazed ? "spiral" : IntentIconKey(key));
@@ -443,7 +450,10 @@ namespace Heroes.Presentation
             switch (kind)
             {
                 case "spike":
-                    return Pair("Spike", "Clear it in " + Data.PieceFuse + " moves or the hero in its column takes a " + Num(D != null && D.Spike != 0 ? D.Spike : 1.5) + "x hit");
+                {
+                    double mul = D != null && D.Spike != 0 ? D.Spike : 1.5;
+                    return Pair("Spike", "Clear it in " + Data.PieceFuse + " moves or the hero in its column takes " + (System.Math.Abs(mul - 1) < 1e-6 ? "a full strike" : "a " + Num(mul) + "x strike"));
+                }
                 case "shell":
                     return Pair("Shell", "Holds its gem in place. " + Data.ShellHits + " matches next to it crack it: +" + Num(Data.ShellCharge) + " charge for the hero in its column");
                 case "eye":
@@ -507,24 +517,33 @@ namespace Heroes.Presentation
             return t;
         }
 
-        /// <summary>A pill (fully round ends) filling its parent: the painted ui-pill when present, else code.</summary>
+        /// <summary>True when the painted ui-pill is there: pill fills then stay light (the art carries its own dark) and
+        /// the state colour rides on the code-drawn line over it.</summary>
+        static bool PillArt => UiArt.Pill != null;
+        /// <summary>True when the painted ui-panel is there (same rule as <see cref="PillArt"/>).</summary>
+        static bool PanelArt => UiArt.Panel != null;
+        /// <summary>The fill colour to give a painted piece for a code colour: white with a hint of the colour's hue.</summary>
+        static Color ArtTint(Color c) => Color.Lerp(Color.white, new Color(c.r, c.g, c.b, 1f), 0.2f);
+
+        /// <summary>A pill (fully round ends) filling its parent: the painted ui-pill when present, else code. The line is
+        /// always code, so it can carry the state colour on either path.</summary>
         static Image PPill(RectTransform parent, string name, float h, Color c, bool line, float thick = 2)
         {
-            var art = UiArt.Get("ui-pill", 30);
+            var art = UiArt.Pill;
             Image im;
-            if (art != null) { if (line) return HBox(parent, name, 0, 0, 0, 0, new Color(0, 0, 0, 0)).GetComponent<Image>(); im = PImg(parent, name, 0, 0, 0, 0, art, c, 30f / (h * 0.5f)); }
+            if (art != null && !line) im = PImg(parent, name, 0, 0, 0, 0, art, ArtTint(c), 30f / (h * 0.5f));
             else im = PImg(parent, name, 0, 0, 0, 0, PlRound(Mathf.RoundToInt(h * 0.5f), line ? Mathf.RoundToInt(thick) : 0), c);
             var rt = im.rectTransform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
             return im;
         }
 
-        /// <summary>A box panel: the painted ui-panel when present, else a rounded fill and a thin line.</summary>
+        /// <summary>A box panel: the painted ui-panel when present, else a rounded fill; a thin code line either way.</summary>
         static void PPanel(RectTransform parent, Vector2 size, Color fill, Color line, out Image fillImg, out Image lineImg)
         {
             var k = Tuning<BossPlateTuning>.I;
-            var art = UiArt.Get("ui-panel", 48);
-            fillImg = PImg(parent, "Fill", 0, 0, size.x, size.y, art != null ? art : PlRound(14, 0), art != null ? Color.white : fill, art != null ? 48f / 18f : 1f);
-            lineImg = PImg(parent, "Line", 0, 0, size.x, size.y, PlRound(14, Mathf.RoundToInt(k.boxLineThick)), art != null ? new Color(line.r, line.g, line.b, line.a * 0.5f) : line);
+            var art = UiArt.Panel;
+            fillImg = PImg(parent, "Fill", 0, 0, size.x, size.y, art != null ? art : PlRound(14, 0), art != null ? ArtTint(fill) : fill, art != null ? 48f / 18f : 1f);
+            lineImg = PImg(parent, "Line", 0, 0, size.x, size.y, PlRound(14, Mathf.RoundToInt(k.boxLineThick)), art != null ? new Color(line.r, line.g, line.b, line.a * 0.6f) : line);
         }
 
         static Sprite FxTexDot() => Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Dot);
