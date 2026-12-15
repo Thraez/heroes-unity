@@ -118,6 +118,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   Ability cutscenes read as "2 pictures switched between each other": the owner wants real particle work there.
   Settings in those fights: the owner says "switching hero places" was on. The saved best for the Colossus is 6 moves with
   a longest chain of 11 and 16666 points. Whether Hero pieces was on is not certain, so measure with it on and off.
+  **Variants to try are built** (`docs/variants-15dec.md`): six Lab switches, all off by default, for chain taper,
+  blasts not chaining, a banish that only blocks new gems, late hero pieces, piece-only charge, and one that stops a
+  bug found on the way: a line of waiting blasts of one colour feeds itself and never runs out.
 - **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
   board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
   every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
