@@ -270,7 +270,10 @@ namespace Heroes.Presentation
         [Tooltip("Flights shorter than this land at once.")] public float frostInstant = 0.04f;
         public float frostTravelMax = 0.34f, frostArc = 110;
         public float frostBoltWidth = 44, frostBoltBright = 2.4f;
-        [Tooltip("Length of the painted ice lance that flies to a cell (rime-lance), and its trail's width and light.")] public float frostLanceLen = 250, frostLanceTrail = 22, frostLanceTrailBright = 1.1f;
+        [Tooltip("Length of the painted ice lance that flies to a cell (rime-lance), and its trail's width and light.")] public float frostLanceLen = 200, frostLanceTrail = 22, frostLanceTrailBright = 1.1f;
+        [Tooltip("Frost puffs the painted lance leaves on its path (fx-smoke in the ice tint), their size in canvas px and seconds each.")] public int frostPuffs = 4;
+        public float frostPuffSize = 84, frostPuffLife = 0.32f;
+        [Tooltip("The strip of names, health and charge bars, play px: bottom, top, and the px over which a falling lance fades out above it and back in below it.")] public Vector3 stripBand = new Vector3(1098, 1262, 60);
         public Vector2 crystalSize = new Vector2(64, 104);
         public float crystalBright = 1.25f, crystalFrom = 0.7f, crystalTo = 1.15f;
         [Tooltip("The landing ring starts at the cell's rim and opens outward, so it never crosses the gem.")] public float landRimFrom = 92, landRimTo = 130;

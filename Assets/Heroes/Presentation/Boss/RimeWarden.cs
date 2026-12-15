@@ -1180,7 +1180,8 @@ namespace Heroes.Presentation.Bosses
             // (0.5), not added light, so it never turns into a white pillar and the gems read through it
             float top = k.smearTop, bottom = at.y - 40, sw = k.smearWidth, boardA = k.smearBoardAlpha, sFade = Mathf.Max(0.01f, k.smearFade);
             var blade = Color.Lerp(Frost, Color.white, 0.5f);
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Streak), new Vector2(at.x, top), new Vector2(0, sw), new Color(blade.r, blade.g, blade.b, 0), FxMat.Alpha(), cut + sFade, (it, p) =>
+            var smear = FxArt.Or("fx-spark", 1, FxShape.Streak, out bool smearArt);
+            S.Sprite(FxLayer.Travel, smear, new Vector2(at.x, top), new Vector2(0, sw), new Color(blade.r, blade.g, blade.b, 0), smearArt ? FxMat.Add(1f) : FxMat.Alpha(), cut + sFade, (it, p) =>
             {
                 float t = it.age, head = Mathf.Lerp(top, bottom, Mathf.Clamp01(t / cut)), len = top - head;
                 float fade = Mathf.Clamp01((t - cut) / sFade);
@@ -1192,8 +1193,22 @@ namespace Heroes.Presentation.Bosses
             // the cut: a streak runs top right to bottom left across the card in 60 ms, root trailing
             float angD = 235f; var dir = new Vector2(Mathf.Cos(angD * Mathf.Deg2Rad), Mathf.Sin(angD * Mathf.Deg2Rad));
             var start = at - dir * 300; float len = 600;
-            // layer 0 is a cyan glow painted at slashCutA x (so the card shows through it), layer 1 a narrow bright core of light
-            for (int layer = 0; layer < 2; layer++)
+            // painted: the broken ice-coloured arc (fx-contact-arc) sweeps along the cut, in place of two flat white wedges
+            var arcArt = FxArt.Pick("fx-contact-arc");
+            if (arcArt != null)
+            {
+                float ah = k.slashArcArt.x, aw = ah * FxArt.Aspect("fx-contact-arc"), aa = k.slashArcArt.y;
+                S.Sprite(FxLayer.Impact, arcArt, at, new Vector2(aw, ah), Fx.Hdr(Glacier, 0), FxMat.Add(k.slashArcArt.z), 0.34f, (it, p) =>
+                {
+                    float kk = Ease.OutCubic(Mathf.Clamp01(it.age / cut));
+                    it.rt.anchoredPosition = at + dir * Mathf.Lerp(-150, 20, kk);
+                    it.rt.localRotation = Quaternion.Euler(0, 0, angD);   // the arc's back leads
+                    it.rt.sizeDelta = new Vector2(aw, ah) * (0.7f + 0.3f * kk);
+                    it.img.color = Fx.Hdr(Glacier, aa * Mathf.Clamp01(it.age / 0.03f) * (1 - Mathf.Clamp01((it.age - 0.12f) / 0.22f)));
+                }, wind, true);
+            }
+            // without it: layer 0 is a cyan glow painted at slashCutA x (so the card shows through it), layer 1 a narrow bright core of light
+            else for (int layer = 0; layer < 2; layer++)
             {
                 bool glow = layer == 0; float w = glow ? k.slashCutW.x : k.slashCutW.y;
                 Color col = glow ? k.gatherColor : Frost; float ca = glow ? k.slashCutA.x : 1;

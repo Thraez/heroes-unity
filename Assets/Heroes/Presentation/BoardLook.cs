@@ -909,18 +909,45 @@ namespace Heroes.Presentation
             float travel = Mathf.Min(tk.frostTravelMax, delay), start = delay - travel;
             float arc = tk.frostArc, cFrom = tk.crystalFrom, cTo = tk.crystalTo;
             Vector2 Pos(float t) { float e = Ease.InQuad(t) * 0.6f + t * 0.4f; var q = Vector2.Lerp(from, to, e); q.y += arc * 4 * e * (1 - e); return q; }
-            // trail (Bolt eases the same way, so the crystal rides its head); its arrival is the landing
-            // the painted ice lance flies with a faint, thin trail: at full light the trail was a white rod over the board
             var ice = FxArt.Pick("rime-lance"); bool lance = ice != null;
             var body = lance ? new Vector2(tk.frostLanceLen * FxArt.Aspect("rime-lance"), tk.frostLanceLen) : tk.crystalSize;
-            Fx.Bolt(FxLayer.Travel, from, to, tint, travel, lance ? tk.frostLanceTrail : tk.frostBoltWidth, arc, () => FrostLand(S, to, tint), FxShape.Flake, lance ? tk.frostLanceTrailBright : tk.frostBoltBright, 8, start, true, true);
+            // the painted lance leaves a few frost puffs on its path: the straight trail read as a white rod over the gems.
+            // Without the picture the drawn bolt carries it. Either way the arrival is the landing
+            var puff = lance ? FxArt.Pick("fx-smoke", j) : null;
+            if (puff == null) Fx.Bolt(FxLayer.Travel, from, to, tint, travel, tk.frostBoltWidth, arc, null, FxShape.Flake, tk.frostBoltBright, 8, start, true, true);
+            else
+                for (int i = 0; i < tk.frostPuffs; i++)
+                {
+                    // the puffs sit on the last stretch of the flight, over the board only
+                    float f = Mathf.Lerp(0.45f, 0.92f, tk.frostPuffs < 2 ? 1 : i / (float)(tk.frostPuffs - 1)); var q = Pos(f);
+                    float clear = StripClear(q.y, 0, tk); if (clear < 0.05f) continue;
+                    float w = tk.frostPuffSize * (0.7f + 0.3f * f), turn = Fx.Rand(0, 360);
+                    S.Sprite(FxLayer.Travel, FxArt.Pick("fx-smoke", i), q, Vector2.one * w, Fx.Hdr(tint, 0), FxMat.Alpha(1f), tk.frostPuffLife, (it, p) =>
+                    {
+                        it.rt.sizeDelta = Vector2.one * w * (0.7f + 0.7f * Ease.OutCubic(p)); it.rt.localRotation = Quaternion.Euler(0, 0, turn + 30 * p);
+                        it.img.color = Fx.Hdr(tint, 0.5f * clear * Ease.Bump(p, 0.15f));
+                    }, start + travel * f, true);
+                }
+            S.After(delay, () => FrostLand(S, to, tint), true);
             S.Sprite(FxLayer.Travel, lance ? ice : BoardLookGems.Ice(), from, body, Color.white, FxMat.Alpha(lance ? 1f : tk.crystalBright), travel, (it, p) =>
             {
                 var at = Pos(p); var v = Pos(Mathf.Min(1, p + 0.02f)) - Pos(Mathf.Max(0, p - 0.02f));
                 it.rt.anchoredPosition = at;
+                it.img.color = new Color(1, 1, 1, StripClear(at.y, body.y * 0.35f, tk));   // gone while it crosses the names and health bars
                 if (v.sqrMagnitude > 0.01f) it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg + 90);
                 it.rt.localScale = Vector3.one * Mathf.Lerp(cFrom, cTo, p);
             }, start, true);
+        }
+
+        /// <summary>
+        /// How much of a thing flying down to the board shows at height <paramref name="y"/>: nothing while it is over the
+        /// strip of names, health and charge bars (so the numbers stay readable), all of it above and below. <paramref name="half"/>
+        /// is the part of its length that must be clear of the strip.
+        /// </summary>
+        static float StripClear(float y, float half, BoardLookTuning tk)
+        {
+            float lo = tk.stripBand.x - half * 0.3f, hi = tk.stripBand.y + half, fade = Mathf.Max(1, tk.stripBand.z);
+            return y >= hi ? Mathf.Clamp01((y - hi) / fade) : y <= lo ? Mathf.Clamp01((lo - y) / fade) : 0;
         }
 
         /// <summary>The landing: one ring that opens from the cell's rim, ice chips and glints, all gone inside 0.4 s. Nothing
