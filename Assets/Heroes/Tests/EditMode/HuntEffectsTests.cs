@@ -90,18 +90,12 @@ namespace Heroes.Tests.EditMode
                 Assert.IsFalse(painted);
                 Assert.AreSame(FxTex.Get(FxShape.Shard), drawn);
 
-                // the four held back pieces fall back too, whether or not their files are in the project
-                foreach (var weak in new[] { "fx-crack", "veil-ribbon", "fx-spark", "rime-sleet" })
-                {
-                    Assert.IsTrue(FxArt.Weak(weak), weak);
-                    Assert.IsFalse(FxArt.Usable(weak), weak);
-                    Assert.IsNull(FxArt.Pick(weak), weak);
-                    Assert.AreSame(FxTex.Get(FxShape.Spark), FxArt.Or(weak, 0, FxShape.Spark, out bool p2), weak);
-                    Assert.IsFalse(p2, weak);
-                }
+                // the four pieces that were held back are redone and no longer weak; a missing file still falls back
+                foreach (var redone in new[] { "fx-crack", "veil-ribbon", "fx-spark", "rime-sleet" })
+                    Assert.IsFalse(FxArt.Weak(redone), redone);
 
-                // a particle recipe asked for a missing or held back sheet is left as it was
-                foreach (var name in new[] { none, null, "fx-spark" })
+                // a particle recipe asked for a missing sheet is left as it was
+                foreach (var name in new[] { none, null })
                 {
                     var b = Fx.Shards(Color.red, Color.blue); float size = b.sizeMax, bright = b.intensity;
                     Assert.AreSame(b, b.Art(name, 9f, 3f, 2));
