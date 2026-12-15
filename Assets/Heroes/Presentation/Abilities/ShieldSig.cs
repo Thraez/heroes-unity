@@ -489,7 +489,7 @@ namespace Heroes.Presentation.Abilities
                 // one pulse of the whole plate at the last card's lock: up to its peak, then back down to the cut plate
                 float pu = (t - pulseAt) / pulseLen, pw = 0;
                 if (pulseAt >= 0 && pu >= 0 && pu <= 1) pw = pu < rise ? Mathf.SmoothStep(0, 1, pu / rise) : 1 - Mathf.SmoothStep(0, 1, (pu - rise) / (1 - rise));
-                if (s.Calm) { scale = 1; twist = 0; pw = 0; heat = 0; }   // Reduced motion: it only fades in and out
+                if (s.Calm) { scale = 1; twist = 0; pw = 0; heat = 0; a = e * (1 - Ease.InQuad(o)); }   // Reduced motion: it only fades in and out
                 it.rt.localScale = Vector3.one * scale;
                 it.rt.localRotation = Quaternion.Euler(0, 0, twist);
                 // with the painted ring on screen the oval line would cross the names, so only its soft glow stays
