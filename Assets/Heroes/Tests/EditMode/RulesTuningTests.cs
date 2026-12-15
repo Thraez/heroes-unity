@@ -53,11 +53,13 @@ namespace Heroes.Tests.EditMode
             {
                 double auto = Data.TeamupAuto, at = Data.BoostAt[0], step = Data.SpecialStepT; int cost = Data.Rar[0].Cost; var heal = Data.Shapes["square"].Heal;
                 t.specialStep = step + 0.2;
+                double bark = Data.BarkTake, mega = Data.BarkMegaTake, spring = Data.SpringHeal; t.barkTake = 0.25; t.barkMegaTake = 0.75; t.springHeal = 0.05;
                 t.teamupAuto = auto + 0.5; t.boostAt[0] = 0.4; t.rarities[0].cost = cost + 1;
                 foreach (var s in t.shapes) if (s.key == "square") s.heal = heal + 0.1;
                 foreach (var b in t.boosts) if (b.key == "atk") b.name = "Tuned";
                 t.ApplyToLogic();
                 Assert.AreEqual(auto + 0.5, Data.TeamupAuto);
+                Assert.AreEqual(0.25, Data.BarkTake); Assert.AreEqual(0.75, Data.BarkMegaTake); Assert.AreEqual(0.05, Data.SpringHeal);
                 Assert.AreEqual(0.4, Data.BoostAt[0]);
                 Assert.AreEqual(cost + 1, Data.Rar[0].Cost);
                 Assert.AreEqual(heal + 0.1, Data.Shapes["square"].Heal);
@@ -65,6 +67,7 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(step + 0.2, Data.SpecialStepT, 1e-12, "the special step delay is tunable");
                 RulesTuning.RestoreCodeDefaults();
                 Assert.AreEqual(step, Data.SpecialStepT);
+                Assert.AreEqual(bark, Data.BarkTake); Assert.AreEqual(mega, Data.BarkMegaTake); Assert.AreEqual(spring, Data.SpringHeal);
                 Assert.AreEqual(auto, Data.TeamupAuto); Assert.AreEqual(at, Data.BoostAt[0]); Assert.AreEqual(cost, Data.Rar[0].Cost);
                 Assert.AreEqual(heal, Data.Shapes["square"].Heal); Assert.AreEqual("Sharpen", Data.Boosts[0].Name);
             }

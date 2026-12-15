@@ -89,6 +89,22 @@ namespace Heroes.Logic.Bots
             if (!Lab.fusion || g.sg[a] == 0 || g.sg[b] == 0) return 0;
             double s = 0; foreach (int i in Rules.FuseCells(g, a, b)) if (g.gems[i] >= 0 && Rules.ColourLive(g, g.gems[i])) s += 4.5 * Wt(g, g.gems[i]); return s;
         }
+        // Hero pieces: worth a little more to clear a piece whose power fires and to set off a group, a little less to clear a
+        // passive piece. Never below -4, so the only play on the board still counts as one (a plain three is worth 6 or more).
+        static double HeroBonus(Game g, List<Group> groups)
+        {
+            if (g.hpc == null || groups.Count == 0) return 0;
+            var gone = new bool[g.hpc.Length]; foreach (var x in groups) foreach (int j in x.Cells) gone[j] = true;
+            double s = 0; var chained = new List<int>();
+            foreach (var t in Rules.HeroTeams(g, gone, chained)) s += t.Cells.Count >= 3 ? 18 : 5;
+            for (int j = 0; j < gone.Length; j++)
+            {
+                if (!gone[j] || g.hpc[j] < 0 || g.team[g.hpc[j]].Hp <= 0) continue;
+                var p = PiecePowerOf(g.team[g.hpc[j]].Name); if (p != null) s += p.Passive ? -2 : !Rules.HeroPieceOn(g, g.hpc[j]) ? 0 : p.Key == "anvil" ? 12 : 8;
+            }
+            foreach (var h in g.team) if (PiecePowerOf(h.Name)?.Key == "shade") { var aura = Rules.PieceAuraCells(g, h.Slot); if (groups.Any(x => x.Cells.Any(aura.Contains))) s += 3; }
+            return Math.Max(-4, s + 2 * chained.Count);
+        }
         static readonly int[] PushSize = { 0, 0, 0, 1, 2, 3, 3 };
         List<(int a, int b, double s)> Swaps(Game g)
         {
@@ -101,8 +117,10 @@ namespace Heroes.Logic.Bots
                     if (b >= G.Length || (q == 0 && b % C == 0) || Rules.FixedCell(g, j) || Rules.FixedCell(g, b)) continue;
                     double fz = FusionScore(g, j, b);
                     int t = G[j]; G[j] = G[b]; G[b] = t; var pt = g.piece[j]; g.piece[j] = g.piece[b]; g.piece[b] = pt;
-                    var gr = Rules.FindGroups(g); double pb = PieceBonus(g, gr) + Lookahead(g, gr);
+                    int ht = 0; if (g.hpc != null) { ht = g.hpc[j]; g.hpc[j] = g.hpc[b]; g.hpc[b] = ht; }
+                    var gr = Rules.FindGroups(g); double pb = PieceBonus(g, gr) + Lookahead(g, gr); if (g.hpc != null) pb += HeroBonus(g, gr);
                     t = G[j]; G[j] = G[b]; G[b] = t; pt = g.piece[j]; g.piece[j] = g.piece[b]; g.piece[b] = pt;
+                    if (g.hpc != null) { ht = g.hpc[j]; g.hpc[j] = g.hpc[b]; g.hpc[b] = ht; }
                     if (gr.Count == 0 && fz == 0) continue;
                     double sum = 0;
                     foreach (var x in gr)

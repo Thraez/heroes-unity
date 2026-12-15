@@ -52,6 +52,8 @@ namespace Heroes.Logic
     public sealed class SwitchDef { public string Key, Name, Text; public SwitchDef(string k, string n, string t) { Key = k; Name = n; Text = t; } }
     public sealed class WantDef { public string Short, Text; public WantDef(string s, string t) { Short = s; Text = t; } }
 
+    public sealed class PiecePowerDef { public string Key, Name, Text; public bool Passive; public PiecePowerDef(string k, string n, bool passive, string t) { Key = k; Name = n; Passive = passive; Text = t; } }
+
     public static class Data
     {
         public static readonly ColourDef[] Cols = {
@@ -113,6 +115,30 @@ namespace Heroes.Logic
             { "Oska Deepfang", "big" }, { "Moss Tender", "ability" }, { "Thorne Mossback", "hurt" }, { "Lio Briarshot", "chain" }, { "Dawn Kestrel", "special" },
             { "Sola Brightstep", "chain" }, { "Garro Sunhammer", "big" }, { "Vey Duskling", "ability" }, { "Wren Gloamweaver", "column" }, { "Ione Duskward", "hurt" },
         };
+
+        // Hero pieces (switch 'heropieces'): what a hero's gem on the board does, by hero name. Passive: works while the piece
+        // sits there. Otherwise it fires when the piece is cleared. A hero without an entry has a piece with no power.
+        public static readonly Dictionary<string, PiecePowerDef> PiecePowers = new Dictionary<string, PiecePowerDef> {
+            { "Pyra Flint", new PiecePowerDef("flare", "Flare", false, "When I am cleared, the gems touching me turn Ember.") },
+            { "Moss Tender", new PiecePowerDef("watering", "Watering", false, "When I am cleared, the hero over my column gains charge.") },
+            { "Dawn Kestrel", new PiecePowerDef("glint", "Glint", false, "When I am cleared, the boss's next attack waits one more move, once per boss attack.") },
+            { "Vey Duskling", new PiecePowerDef("shade", "Shade", true, "Matches touching me hit harder.") },
+            { "Pell Shoreling", new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right is always Tide.") },
+            { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was.") },
+            { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "Any match touching me heals the team a little.") },
+            { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero over my column takes half damage from the boss, but a mega lands in full.") },
+            { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move, I can swap without a match, and it costs no move.") },
+            { "Wren Gloamweaver", new PiecePowerDef("thread", "Thread", true, "The hero pieces in my row count as side by side.") },
+        };
+        // Not const, so RulesTuning (presentation) can tune them.
+        public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
+        public static double BarkTake = 0.5, BarkMegaTake = 1;   // share of a plain boss hit (spikes and embers too), and of a mega, that gets through
+        public static double WaterCharge = 2;   // Watering: the same as a cracked shell
+        public static int GlintWait = 1;   // Glint: moves
+        public static double ShadeMul = 1.25;   // Shade: damage of a match touching the piece
+        public static double PieceTeamCharge = 1;   // side by side: charge for each hero in the group, once per hero per move
+        public static PiecePowerDef PiecePowerOf(HeroDef h) => h != null ? PiecePowerOf(h.Name) : null;
+        public static PiecePowerDef PiecePowerOf(string hero) => hero != null && PiecePowers.TryGetValue(hero, out var p) ? p : null;
 
         static Data()
         {
@@ -189,6 +215,7 @@ namespace Heroes.Logic
             new SwitchDef("fusion", "Special fusion", "Special fusion: swapping two special gems always works. Blast + blast clears a 3-wide cross, blast + prism turns every gem of the blast's colour into blasts, prism + prism clears the board"),
             new SwitchDef("swapplaces", "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack"),
             new SwitchDef("bonds", "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)"),
+            new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up"),
             new SwitchDef("preview", "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned"),
         };
 

@@ -17,7 +17,7 @@ namespace Heroes.Logic
     // Lab switches: features under test, off by default.
     public sealed class Lab
     {
-        public bool shapes, boosts, revive, swapcredit, elements, freepick, @break, wants, tapfire, teamup, pieces, fusion, preview, swapplaces, bonds;
+        public bool shapes, boosts, revive, swapcredit, elements, freepick, @break, wants, tapfire, teamup, pieces, fusion, preview, swapplaces, bonds, heropieces;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -135,6 +135,17 @@ namespace Heroes.Logic
         public int[] next;
         public int? stash;     // the stashed gem's colour, or null
         public int killer = -1;
+        // Hero pieces (switch 'heropieces', HeroPieces.cs); the arrays and the list are null while the switch is off.
+        public int[] hpc;           // the hero slot whose piece sits in each cell, or -1
+        public List<int> hpq;       // slots whose piece is off the board, in the order they were cleared
+        public int[] hpFires;       // how often each slot's piece power worked
+        public int hpStepMade;      // the move (made) Sola's free step was last used on
+        public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed
+        public int hpMove;          // the move (made) that hpPaid and hpJoint are about
+        public bool[] hpPaid;       // slots that had their side by side charge this move
+        public bool hpJoint;        // the joint hit landed this move
+        public int hpTeams, hpJoints;           // side by side groups paid, and joint hits
+        public int hpRests, hpWaits;            // rests, and rests after which a living hero's piece still had to wait
         public double endT;
 
         public void Pst(string k, int add = 1) { pst.TryGetValue(k, out var v); pst[k] = v + add; }

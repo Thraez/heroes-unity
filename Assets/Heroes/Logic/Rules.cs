@@ -9,7 +9,7 @@ using static Heroes.Logic.Data;
 
 namespace Heroes.Logic
 {
-    public static class Rules
+    public static partial class Rules
     {
         static void Ev(Game g, GameEvent e) => g.ev.Add(e);
         static GameEvent E(string t) => new GameEvent(t);
@@ -112,7 +112,7 @@ namespace Heroes.Logic
         static bool PlacePiece(Game g, string kind)
         {
             if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return false; }
-            var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && ((kind != "spike" && kind != "ember") || g.team[j % Gemc].Hp > 0)) free.Add(j);
+            var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && HeroAt(g, j) < 0 && ((kind != "spike" && kind != "ember") || g.team[j % Gemc].Hp > 0)) free.Add(j);
             return PlaceIn(g, kind, free, kind == "ember" ? "embers" : null);
         }
         // Place one piece of this kind on a random cell of free (a list it consumes), keeping MinPlays plays open. by names a
@@ -136,7 +136,7 @@ namespace Heroes.Logic
             for (int i = 0; i < n; i++)
             {
                 if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return; }
-                var free = new List<int>(); for (int r = 0; r < g.GR; r++) { int j = r * Gemc + h.Slot; if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0) free.Add(j); }
+                var free = new List<int>(); for (int r = 0; r < g.GR; r++) { int j = r * Gemc + h.Slot; if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && HeroAt(g, j) < 0) free.Add(j); }
                 if (!PlaceIn(g, "shell", free, "root")) return;
             }
         }
@@ -196,8 +196,8 @@ namespace Heroes.Logic
             if (k == "mega")
             {
                 g.megaLanded++;
-                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, D.Sweep * M.Mul * mul, 0); if (g.over) return; } }
-                else if (h != null) { var hit = StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain); if (g.over) return; Root(g, hit); }
+                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
+                else if (h != null) { var hit = StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); }
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
             }
@@ -241,18 +241,19 @@ namespace Heroes.Logic
         }
         // Guard passive (Orrin Stonevow): a strike aimed at a neighbouring slot lands on the guard instead, at half damage, while the guard is over 30% health.
         // Returns the hero the strike landed on.
-        static Hero StrikeHero(Game g, Hero h, double d, double drain)
+        static Hero StrikeHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
             foreach (int dd in new[] { -1, 1 })
             {
                 int s = h.Slot + dd; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
-                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain); return x; }
+                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain, mega); return x; }
             }
-            HurtHero(g, h, d, drain);
+            HurtHero(g, h, d, drain, mega);
             return h;
         }
-        static void HurtHero(Game g, Hero h, double d, double drain)
+        static void HurtHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
+            if (g.hpc != null) d = Bark(g, h, d, mega);
             double a = Math.Min(h.Shield, d); h.Shield -= a; d -= a; h.Hp -= d;
             double left = a;
             for (int i = 0; i < h.ShSrc.Count; i++) { var s = h.ShSrc[i]; double t = Math.Min(left, s.Val); s.Val -= t; left -= t; if (s.Val <= 0) { h.ShSrc.RemoveAt(i); i--; } }
@@ -370,13 +371,13 @@ namespace Heroes.Logic
             }
             else if (s.Kind == "stash")
             {
-                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !FixedCell(g, j) && g.ice[j] == 0 && !(g.piece != null && g.piece[j] != null)) cand.Add(j);
+                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !FixedCell(g, j) && g.ice[j] == 0 && !(g.piece != null && g.piece[j] != null) && HeroAt(g, j) < 0) cand.Add(j);
                 if (cand.Count > 0) { int j = cand[Pick(g, cand.Count)]; g.gems[j] = GemKind(g); g.stash = h.C; info.Add("cell", j); if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false }; }
             }
             else if (s.Kind == "convert")
             {
-                int best = -1, n = 0; for (int c = 0; c < 5; c++) { if (c == h.C) continue; int k = CountGems(g, c); if (k > n) { n = k; best = c; } }
-                if (best >= 0) { info.Add("from", best); var cells = new List<int>(); info.Add("cells", cells); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == best) { g.gems[j] = h.C; cells.Add(j); } }
+                int best = -1, n = 0; for (int c = 0; c < 5; c++) { if (c == h.C) continue; int k = CountGems(g, c) - HeroCellsOf(g, c); if (k > n) { n = k; best = c; } }
+                if (best >= 0) { info.Add("from", best); var cells = new List<int>(); info.Add("cells", cells); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == best && HeroAt(g, j) < 0) { g.gems[j] = h.C; cells.Add(j); } }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
             Ev(g, info);
@@ -480,7 +481,8 @@ namespace Heroes.Logic
         static void InitGems(Game g)
         {
             int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n]; g.prime = new bool[n];
-            do { for (int j = 0; j < n; j++) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0 || !HasMove(g));
+            if (g.lab.heropieces) StartHeroPieces(g);
+            do { for (int j = 0; j < n; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0 || !HasMove(g));
         }
         public static List<Group> FindGroups(Game g) => FindGroups(g, g.gems, g.piece);
         // gems/piece can be stand-ins (the bot's lookahead scores a guessed board this way).
@@ -560,8 +562,8 @@ namespace Heroes.Logic
             }
             if (g.ban != null && !Living(g).Any(h => h.C != g.ban.C)) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             int tries = 0;
-            while (CountPlays(g, 1) == 0 && tries++ < 80) { do { for (int j = 0; j < g.gems.Length; j++) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0); }
-            Ev(g, E("shuffle"));
+            while (CountPlays(g, 1) == 0 && tries++ < 80) { do { for (int j = 0; j < g.gems.Length; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0); }
+            Ev(g, E("shuffle")); if (g.hpc != null) PaintPools(g);
         }
         public static bool GemAdj(int a, int b) { int ra = a / Gemc, rb = b / Gemc; return (ra == rb && Math.Abs(a - b) == 1) || Math.Abs(a - b) == Gemc; }
         public static bool BoardFree(Game g) => !g.over && g.res == null && g.cine == null && g.queue.Count == 0 && g.offer == null && g.pendingOffers == 0;
@@ -572,17 +574,20 @@ namespace Heroes.Logic
             if (!CanSwap(g) || !GemAdj(a, b) || FixedCell(g, a) || FixedCell(g, b)) return false;
             var G = g.gems; var S = g.sg; bool fuse = g.lab.fusion && S[a] != 0 && S[b] != 0;
             int t = G[a]; G[a] = G[b]; G[b] = t;
-            if (!fuse && FindGroups(g).Count == 0) { t = G[a]; G[a] = G[b]; G[b] = t; return false; }
+            bool step = false, free = false;
+            if (!fuse && FindGroups(g).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = FreeStep(g, a, b); }
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
-            g.made++;
-            if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
-            g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
+            if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
+            if (!free) g.made++;
+            if (!free && g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
+            g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
+            if (step) HeroStepEvent(g, a, b, free);
             return true;
         }
         // Stash (Quill Marrow): the held gem goes on any plain cell; that counts as the move's swap.
         public static bool PlaceStash(Game g, int cell)
         {
-            if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || (g.piece != null && g.piece[cell] != null)) return false;
+            if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
             g.gems[cell] = g.stash.Value; g.stash = null; g.made++;
             if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
@@ -602,22 +607,23 @@ namespace Heroes.Logic
             var T = g.team; var h = T[a]; T[a] = T[b]; T[b] = h; T[a].Slot = a; T[b].Slot = b;
             foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
+            if (g.hpc != null) SwapHeroSlots(g, a, b);
             g.spUsed = true; g.made++; if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
             Ev(g, E("places").Add("a", a).Add("b", b)); return true;
         }
         static void Gravity(Game g)
         {
-            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var Q = g.prime; var fall = new int[G.Length];
+            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var Q = g.prime; var H = g.hpc; var fall = new int[G.Length];
             for (int c = 0; c < Gemc; c++)
             {
-                var col = new List<(int k, int r, int s, int i, Piece p, bool q)>();
-                for (int r = g.GR - 1; r >= 0; r--) { int j = r * Gemc + c; if (G[j] >= 0) col.Add((G[j], r, S[j], I[j], P[j], Q[j])); }
+                var col = new List<(int k, int r, int s, int i, Piece p, bool q, int h)>();
+                for (int r = g.GR - 1; r >= 0; r--) { int j = r * Gemc + c; if (G[j] >= 0) col.Add((G[j], r, S[j], I[j], P[j], Q[j], H != null ? H[j] : -1)); }
                 int fresh = g.GR - col.Count;
                 for (int r = g.GR - 1, n = 0; r >= 0; r--, n++)
                 {
                     int j = r * Gemc + c;
-                    if (n < col.Count) { var e = col[n]; G[j] = e.k; S[j] = e.s; I[j] = e.i; P[j] = e.p; Q[j] = e.q; fall[j] = r - e.r; }
-                    else { G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; Q[j] = false; fall[j] = fresh; }
+                    if (n < col.Count) { var e = col[n]; G[j] = e.k; S[j] = e.s; I[j] = e.i; P[j] = e.p; Q[j] = e.q; if (H != null) H[j] = e.h; fall[j] = r - e.r; }
+                    else { G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; Q[j] = false; if (H != null) H[j] = -1; fall[j] = fresh; }
                 }
             }
             Ev(g, E("fall").Add("fall", fall));
@@ -673,6 +679,7 @@ namespace Heroes.Logic
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g))
             {
                 if (g.res.Swap) g.pendTick++;
+                if (g.hpc != null) HeroPiecesAtRest(g);
                 g.res = null; EnsurePlay(g);
                 return;
             }
@@ -725,11 +732,13 @@ namespace Heroes.Logic
                 Ev(g, blast.Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()));
             }
             if (primedNow.Count > 0) Ev(g, E("primed").Add("cells", primedNow).Add("ks", primedNow.Select(i => S[i]).ToList()));
+            var teams = g.hpc != null ? ChainHeroPieces(g, groups, gone, extra) : null;
             foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
                 {
                     int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
                     int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
                     if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
+                    if (at >= 0 && HeroAt(g, at) >= 0) at = OffHeroCell(g, gr.Cells, gone);
                     if (at >= 0) born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
                 }
             foreach (var gr in groups)
@@ -739,9 +748,10 @@ namespace Heroes.Logic
                 Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
                 if (alive)
                 {
+                    double hm = g.hpc != null ? Shade(g, gr) : 1;
                     foreach (var x in A.who)
                     {
-                        HitBoss(g, x.Atk * g.atkMul * sm * cm * fm / K, x.C, false, x.Slot);
+                        HitBoss(g, x.Atk * g.atkMul * sm * cm * fm * hm / K, x.C, false, x.Slot);
                         if (credit && A.owner)
                         {
                             AddCharge(g, x, sm * cm / K);
@@ -776,6 +786,7 @@ namespace Heroes.Logic
                 }
                 if (g.over) return;
             }
+            if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born, teams); if (g.over) return; }
             if (g.piece.Any(p => p != null))
             {
                 foreach (var gr in groups)
