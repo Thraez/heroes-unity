@@ -26,6 +26,7 @@ namespace Heroes.Presentation.Abilities
         public override void Impact(CineShot s, GameEvent sp)
         {
             wall.Impact(s, sp);
+            AbilityNotes.Show(s, sp);
             float most = s.sp != null ? (float)(s.sp.Pow * s.sp.Rest) : 0;
             float k = sp != null && sp.Has("bash") ? (most > 0 ? Mathf.Clamp01((float)sp.Num("bash") / most) : 0) : s.preview ? 0.5f : 0;
             if (k <= 0 || s.S == null) return;

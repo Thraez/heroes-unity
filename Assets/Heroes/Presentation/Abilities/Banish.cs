@@ -73,6 +73,7 @@ namespace Heroes.Presentation.Abilities
                 s.S.After(u.previewBreak, () => ShatterSig.Break(board, list, null, c), true);
             }
             BanLine(s, c);
+            AbilityNotes.Show(s, sp);
         }
 
         // Ban's line (Ban.BanLine), with the swaps from the rules' ban when it is on, else the ability's pow.

@@ -35,6 +35,7 @@ namespace Heroes.Presentation.Abilities
             int cell = sp != null && sp.Has("cell") ? sp.Int("cell") : Middle(s.G);
             var at = HeroesFx.Cell(cell);
             Fx.Bolt(FxLayer.BoardFx, boss, at, u.sunGold, Flight, HeadSize, (at.x < boss.x ? 1 : -1) * 60, () => Land(at, u), FxShape.Star, Bright, 10, 0.05f, false, true);
+            AbilityNotes.Show(s, sp);
         }
 
         static int Middle(Game g) => g != null && g.GR > 0 ? (g.GR / 2) * Data.Gemc + Data.Gemc / 2 : 12;
