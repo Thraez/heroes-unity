@@ -24,7 +24,7 @@ MonoBehaviour:
   - Every 4th attack is Whiteout, a mega strike that also ices gems. Deal enough
     damage while it charges to break it.
   - 'Chill: on every move it does not attack, one gem frosts over for 2 moves.'
-  hp: 15000
+  hp: 16500
   solo:
     hp: 6400
     dmg: 3
@@ -81,4 +81,4 @@ MonoBehaviour:
     slash freezes a whole column for 3 moves and hits the hero standing in it.","Every
     4th attack is Whiteout, a mega strike that also ices gems. Deal enough damage
     while it charges to break it.","Chill: on every move it does not attack, one
-    gem frosts over for 2 moves."],"hp":15000.0,"solo":{"hp":6400.0,"dmg":3.0,"par":62},"first":4,"turns":2,"par":100,"grow":1.007,"pattern":["strike","frost","slash","sweep"],"strike":9.0,"sweep":5.0,"frost":2.0,"slash":7.0,"drain":0.15,"drainAll":0.0,"ice":5,"thaw":3,"slashThaw":3,"hushMoves":0,"mega":{"name":"Whiteout","kind":"strike","mul":3.0,"turns":4,"ice":4,"hush":false},"megaBreak":0.05,"pieces":["lock","shell","spike"],"pieceAt":0,"spike":1.5,"rootShells":0,"chillThaw":2,"veilSwaps":0,"embers":0,"emberBurn":0.0,"logicBody":"#1f3040","logicRim":"#5aa7d6","logicEye":"#bfe6ff","body":{"r":0.12156862765550614,"g":0.1882352977991104,"b":0.250980406999588,"a":1.0},"rim":{"r":0.3529411852359772,"g":0.6549019813537598,"b":0.8392156958580017,"a":1.0},"accent":{"r":0.3529411852359772,"g":0.6549019813537598,"b":0.8392156958580017,"a":1.0},"core":{"r":0.7490196228027344,"g":0.9019607901573181,"b":1.0,"a":1.0},"note":"","codeBaseline":""}'
+    gem frosts over for 2 moves."],"hp":16500.0,"solo":{"hp":6400.0,"dmg":3.0,"par":62},"first":4,"turns":2,"par":100,"grow":1.007,"pattern":["strike","frost","slash","sweep"],"strike":9.0,"sweep":5.0,"frost":2.0,"slash":7.0,"drain":0.15,"drainAll":0.0,"ice":5,"thaw":3,"slashThaw":3,"hushMoves":0,"mega":{"name":"Whiteout","kind":"strike","mul":3.0,"turns":4,"ice":4,"hush":false},"megaBreak":0.05,"pieces":["lock","shell","spike"],"pieceAt":0,"spike":1.5,"rootShells":0,"chillThaw":2,"veilSwaps":0,"embers":0,"emberBurn":0.0,"logicBody":"#1f3040","logicRim":"#5aa7d6","logicEye":"#bfe6ff","body":{"r":0.12156862765550614,"g":0.1882352977991104,"b":0.250980406999588,"a":1.0},"rim":{"r":0.3529411852359772,"g":0.6549019813537598,"b":0.8392156958580017,"a":1.0},"accent":{"r":0.3529411852359772,"g":0.6549019813537598,"b":0.8392156958580017,"a":1.0},"core":{"r":0.7490196228027344,"g":0.9019607901573181,"b":1.0,"a":1.0},"note":"","codeBaseline":""}'

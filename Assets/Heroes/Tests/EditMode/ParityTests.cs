@@ -10,15 +10,16 @@ using NUnit.Framework;
 namespace Heroes.Tests.EditMode
 {
     /// <summary>The recorded fingerprint hashes. The one place to paste new ones; ParityTests and FlowTests both read them.
-    /// Recorded from Unity on 15 Dec after the rules round 1 merge (BuildAll, then BalanceMenu.PrintFingerprints).</summary>
+    /// Recorded from Unity on 15 Dec after the rules round 1 merge and the boss hp step (BuildAll, then
+    /// BalanceMenu.PrintFingerprints).</summary>
     public static class FingerprintHashes
     {
         // Retired HTML recordings, 13 Dec: e4c62290f93e2e2d7dbee073e1d00593, a645088fe76670ff0a914e940fb5300e,
         // 74c923b7f8a3c2361ed54f6e09d669fb, 898b975b9074068e5c9a3675055683d7, 43c3e7c8c8f6d9d7ca5b00a0afd3f19a.
-        public const string RunOfThree = "026c9a5b2a3566b8ca7dc1a7af10cbaf";
-        public const string HollowColossus = "a19a6abc9ac0a6a0ffaef4de29c0e290";
+        public const string RunOfThree = "70c69fb6657990776cfc41e5ea5ee515";
+        public const string HollowColossus = "741d0cd8f49bcbb24eb646ea990d2a01";
         public const string RimeWarden = "f43e4af2408f740ccbaf26645c0e2f52";
-        public const string VeilTyrant = "b617c3a1504b8e33ea808496ae2c6ab0";
+        public const string VeilTyrant = "592566b40406622fda0c2677a7251831";
         public const string CinderSwarm = "374e8791cada43da3017c411caafd7a9";
     }
 
