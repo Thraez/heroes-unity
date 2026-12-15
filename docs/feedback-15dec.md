@@ -70,3 +70,20 @@ was not checked. Thin coverage: `HeroesGame.Hud.cs`, `HeroesGame.cs`, `VeilTyran
 5. Low: the damage number total is not fully cleared between fights; the live particle cap is exceeded when several
    start in one frame; some Cinder Swarm moths are drawn twice during a sweep; a finishing hit number can lose its dark
    outline for good; the "safe to rerun" project setup overwrites `Main.unity`.
+
+## Later the same night
+
+> heroes on stage seems best. maybe we want to make only upper body images and display it differently though rather
+> than full bodies like this
+
+> please work on the UI UX of the game, feel free to remake visuals for heroes or bosses or for particles and
+> abilities, the chatgpt app is open
+
+> we should probably also re-brainstorm the effects and abilities the characters have
+>
+> I also though of another mode I want to try that should be toggleable off
+>
+> each hero will be in one of the elements on the board
+>
+> the piece they are have special effects, either when matched, or passive, like passive "the cube on my right is
+> always water element" etc so you can do cool combos, or "when i match turn the adjacent ones into element x" etc
