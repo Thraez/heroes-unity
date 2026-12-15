@@ -34,8 +34,8 @@ MonoBehaviour:
   popGlowBrightHeat: 0.6
   sparkSpeedMin: 250
   sparkSpeedMax: 760
-  sparkSizeMin: 8
-  sparkSizeMax: 16
+  sparkSizeMin: 22
+  sparkSizeMax: 30
   sparkGravity: 1200
   sparkLifeMin: 0.3
   sparkLifeMax: 0.55
@@ -64,8 +64,8 @@ MonoBehaviour:
   fourRadius: 70
   fourSpeedMin: 600
   fourSpeedMax: 1300
-  fourSizeMin: 10
-  fourSizeMax: 20
+  fourSizeMin: 22
+  fourSizeMax: 30
   fourLifeMin: 0.3
   fourLifeMax: 0.6
   fourGravity: 900
@@ -79,19 +79,20 @@ MonoBehaviour:
   fiveGlow2Bright: 2.4
   fiveGlow2Delay: 0.15
   fiveFlareWhite: 0.4
-  fiveFlareSize: 760
+  fiveFlareSize: 440
   fiveFlareLife: 0.3
   fiveFlareBright: 3.5
-  fiveRingFrom: 80
-  fiveRingTo: 260
+  fiveRingFrom: 70
+  fiveRingTo: 200
   fiveRingLife: 0.4
   fiveRingBright: 3
   fiveRing2From: 40
-  fiveRing2To: 200
+  fiveRing2To: 160
   fiveRing2Life: 0.28
   fiveRing2Bright: 3.5
+  fiveRing2White: 0.3
   fiveSparks: 40
-  fiveSizeMin: 18
+  fiveSizeMin: 22
   fiveSizeMax: 30
   fiveRadius: 90
   fiveSpeedMin: 700
@@ -381,6 +382,10 @@ MonoBehaviour:
   tagTopY: 1170
   outlineAt: 5
   outlineBigAlpha: 0.5
+  groupGlowPad: 150
+  groupGlowLife: 0.32
+  groupGlowBright: 1.3
+  groupGlowAlpha: 0.55
   outlineChainAt: 4
   outlineWidth: 10
   outlineGlowWidth: 38

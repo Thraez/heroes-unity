@@ -15,9 +15,6 @@ MonoBehaviour:
   corona: {r: 1, g: 0.9, b: 0.75, a: 1}
   dusk: {r: 0.6, g: 0.4, b: 1, a: 1}
   moon: {r: 0.03, g: 0.015, b: 0.05, a: 1}
-  strikeTint: {r: 1, g: 0.35, b: 0.4, a: 1}
-  ribbonColour: {r: 0.14, g: 0.07, b: 0.2, a: 1}
-  ribbonAlpha: 0.92
   vignetteDim: 0.3
   moth: {r: 0.86, g: 0.72, b: 1, a: 1}
   drained: {r: 0.43137255, g: 0.3529412, b: 0.5411765, a: 1}
@@ -129,20 +126,17 @@ MonoBehaviour:
   tagBurstGlow: 160
   tagBurstReach: 60
   tagGlowAlpha: 0.45
-  edge: 1222
-  ribbonX: 415
-  ribbonWidth: 750
-  ribbonHeight: 22
-  ribbonSag: 24
-  lineHeight: 4
-  lineLift: 11
-  gemOffset: {x: 0, y: -20}
-  gemGlowSize: 130
-  gemGlowAlpha: 0.8
-  gemSize: 64
-  gemDim: 0.35
-  strikeLength: 100
-  strikeHeight: 8
-  strikeAngle: -40
-  glintCount: 5
+  lineAt: {x: 540, y: 1120}
+  lineSize: 48
+  lineLife: 2.2
+  lineDelay: 0.12
+  lineWhite: 0.35
+  lineOutline: {r: 0.08, g: 0.03, b: 0.14, a: 1}
+  sealSmokeScale: 1.3
+  sealSmokeAlpha: 0.85
+  sealScale: 1
+  sealAlpha: 0.85
+  sealBright: 1.2
+  sealFrom: 1.35
+  sealSpin: 20
   heldFade: {x: 1.26, y: 1.34}

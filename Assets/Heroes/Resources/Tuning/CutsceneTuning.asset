@@ -97,10 +97,6 @@ MonoBehaviour:
   hitBarGhostDelay: 0.25
   hitBarGhostAlpha: 0.85
   hitBarFont: 28
-  nukeStampBelow: 110
-  nukeStampColour: {r: 1, g: 0.82, b: 0.48, a: 1}
-  nukeStampSize: 38
-  nukeStampLife: 0.9
   teamupX: 540
   teamupBelow: 295
   teamupColour: {r: 1, g: 0.9, b: 0.55, a: 1}

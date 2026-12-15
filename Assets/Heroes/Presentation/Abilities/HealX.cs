@@ -525,7 +525,8 @@ namespace Heroes.Presentation.Abilities
             Fx.Glow(FxLayer.Impact, at, k.sea, 780, 0.45f, 1.6f, 0, 0.2f);    // the boss is drenched blue for a moment
             // a light blue glow, not white, so the boss and its damage number still read through it
             Fx.Glow(FxLayer.Impact, at, k.bossFlash, 420, 0.22f, 1.2f);
-            Fx.Ring(FxLayer.Impact, at, k.sea, 40, 360, 0.35f, 2.5f);
+            // no ring round the boss: at 360 px it drew a thin cyan code circle round the number, and at 200 it turns into the
+            // thick ring sprite hugging the number; the wave and the cuts already land the hit
             var spray = Fx.Sparks(k.foam, k.sea); spray.count = 18; spray.gravity = 1400; spray.shape = FxShape.Dot; spray.stretch = true; spray.speedMax = 1000;
             Fx.Emit(FxLayer.Impact, at, spray);
             var drops = new FxBurst { count = k.bossDrops, lifeMin = 0.5f, lifeMax = 0.9f, speedMin = 150, speedMax = 450, sizeMin = 10, sizeMax = 20, radius = 160, angle = 90, arc = 140, gravity = 1800, shape = FxShape.Dot, stretch = true, stretchScale = 0.05f, intensity = 2.2f }.Cols(k.foam, k.sea);

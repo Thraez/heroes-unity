@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.Presentation;
 using Heroes.Presentation.Bosses;
@@ -37,6 +38,15 @@ namespace Heroes.Tests.PlayMode
             return 0;
         }
 
+        /// <summary><paramref name="n"/> cells with no ice, the preferred ones first, then any other free cell.</summary>
+        static List<int> FreeCells(Game g, int n, params int[] prefer)
+        {
+            var list = new List<int>();
+            foreach (int j in prefer) if (list.Count < n && j < g.ice.Length && g.ice[j] == 0) list.Add(j);
+            for (int j = 0; j < g.ice.Length && list.Count < n; j++) if (g.ice[j] == 0 && !list.Contains(j)) list.Add(j);
+            return list;
+        }
+
         /// <summary>Plans <paramref name="kind"/> on <paramref name="slot"/> for after the next move, makes a move, and takes each
         /// shot at its seconds after the attack starts. <paramref name="lockShot"/> names a shot taken while the marker is
         /// locked, before the move, when the gather glow on the attack's landmark has built up.</summary>
@@ -48,6 +58,9 @@ namespace Heroes.Tests.PlayMode
             b.Kind = kind; b.Target = Living(g, slot); b.Timer = 1; b.Broken = false;
             // a mega that the move's own match could break would fizzle instead of firing
             if (kind == "mega") { b.MegaNeed = 1000000; b.Mdmg = 0; }
+            // setting Kind by hand skips the planning step that picks the frost cells, so pick four free ones here; without
+            // them RimeWarden.WatchFrostPlan has nothing to outline and the lock shot cannot show the warning
+            if (kind == "frost") b.Frost = FreeCells(g, 4, 2, 8, 17, 19);
             yield return FxCapture.Frames(30);   // the lock glow on the landmark builds up
             if (lockShot != null) FxCapture.Shot(lockShot);
             Assert.IsTrue(TrySwap(hg), "no swap");

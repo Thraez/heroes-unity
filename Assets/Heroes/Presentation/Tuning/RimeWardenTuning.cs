@@ -200,8 +200,8 @@ namespace Heroes.Presentation
         [Tooltip("Canvas y (from the bottom) of the top of the white wash: 1640 is the bottom of the boss panel, so the HUD and boss bar keep their colours.")]
         public float washTop = 1640;
         [Tooltip("Canvas pixels the top of the white wash fades over.")] public float washSoft = 80;
-        [Tooltip("Ice spikes that burst out of the card the Whiteout hits.")] public int megaSpikes = 9;
-        [Tooltip("Shortest and longest Whiteout spike in canvas pixels.")] public Vector2 megaSpikeLen = new Vector2(170, 300);
+        [Tooltip("Ice spikes that burst up from the feet of the hero the Whiteout hits, fanned 60 to 120 degrees.")] public int megaSpikes = 5;
+        [Tooltip("Shortest and longest Whiteout spike in canvas pixels. From the feet (1412), 230 keeps the tips under the faces (1640 and up).")] public Vector2 megaSpikeLen = new Vector2(150, 230);
         [Tooltip("Width of a Whiteout spike in canvas pixels.")] public float megaSpikeW = 54;
         [Tooltip("Seconds the Whiteout spikes stay before they shatter.")] public float megaSpikeLife = 0.6f;
         [Tooltip("Width of the frost wake the giant lance leaves in canvas pixels.")] public float wakeWidth = 130;

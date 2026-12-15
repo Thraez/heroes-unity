@@ -920,7 +920,8 @@ namespace Heroes.Presentation.Bosses
                 S.After(arrive - travel, () =>
                 {
                     var from = corePlay + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-40, 40));
-                    var to = HeroesFx.Card(card) + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-60, 120));
+                    // into the chest (Card is the body middle, 1562): up to +120 ended the dives on the faces
+                    var to = HeroesFx.Card(card) + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-80, 20));
                     Stream(from, to, new Vector2((jj % 2 == 0 ? -1 : 1) * Fx.Rand(60, 160), 0), travel, k.wildStream, null);
                 }, true);
             }
@@ -1159,7 +1160,8 @@ namespace Heroes.Presentation.Bosses
             var k = Tuning<CinderSwarmTuning>.I;
             count = Mathf.Max(1, count);
             var g = S.Group(FxLayer.Travel, Vector2.zero, life, null, delay, true);
-            var under = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(2.2f), new Vector2(k.bandUnderglowWidth, k.bandUnderglowHeight), Fx.Hdr(pal.accent, 0));
+            // strength 1, not 2.2: the shader multiplies colour by strength and alpha, so 2.2 x 0.6 blew the chests to flat gold
+            var under = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(1f), new Vector2(k.bandUnderglowWidth, k.bandUnderglowHeight), Fx.Hdr(pal.accent, 0));
             bool art = MothArt; float artK = art ? MothSpan * k.paintedMothScale : 1f;
             var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = art ? FxMat.Alpha() : MothMat(k);
             float flapMin = Mathf.Clamp01(k.flapMin);
@@ -1177,8 +1179,9 @@ namespace Heroes.Presentation.Bosses
                 lits[i] = Img(g.rt, mothSp, litMat, Vector2.one * sz[i] / MothSpan, Fx.Hdr(k.mothGlow, 0));
             }
             // the hot front: ember orange and capped, so it never blows out to a white blob over the names and hp bars
-            var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(k.impactBright), new Vector2(k.bandFrontWidth, spread * 2.6f), Fx.Hdr(k.emberOrange, 0));
-            float frontA = k.impactAlphaCap, glowA = k.mothGlowAlpha;
+            var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(Mathf.Min(k.impactBright, 1.2f)), new Vector2(k.bandFrontWidth, spread * k.bandFrontTall), Fx.Hdr(k.emberOrange, 0));
+            // the band's own moth glow, far below the stream one: dozens overlap on each hero, and their sum washed the row gold
+            float frontA = k.impactAlphaCap, glowA = k.bandMothGlowAlpha;
             float underW = k.bandUnderglowWidth, underA = k.bandUnderglowAlpha;
             g.tick = (it, p) =>
             {
