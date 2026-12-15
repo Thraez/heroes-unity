@@ -370,6 +370,17 @@ namespace Heroes.Tests.EditMode
             Settle(g); g.boss.N++; Again(); Assert.AreEqual(5 + Data.GlintWait, g.boss.Timer, "the next attack can be delayed again");
         }
 
+        [Test]
+        public void ShadeMakesMatchesTouchingHerHitHarder()
+        {
+            double Hit(bool near, bool ice)
+            {
+                var g = With(4, 0); Set(g, new[] { "01234", "23401", "40123", "14040", "00312" }, near ? (4, 16) : (4, 4)); if (ice) g.ice[16] = 3;
+                Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g); Assert.AreEqual(near && !ice ? 1 : 0, Ops(ev, "power").Count); return ev.First(e => e.T == "bosshit").Num("d");
+            }
+            double plain = Hit(false, false); Assert.AreEqual(plain * Data.ShadeMul, Hit(true, false), 1); Assert.AreEqual(plain, Hit(true, true), "frozen, it is off");
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.

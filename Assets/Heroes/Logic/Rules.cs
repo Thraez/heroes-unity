@@ -748,9 +748,10 @@ namespace Heroes.Logic
                 Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
                 if (alive)
                 {
+                    double hm = g.hpc != null ? Shade(g, gr) : 1;
                     foreach (var x in A.who)
                     {
-                        HitBoss(g, x.Atk * g.atkMul * sm * cm * fm / K, x.C, false, x.Slot);
+                        HitBoss(g, x.Atk * g.atkMul * sm * cm * fm * hm / K, x.C, false, x.Slot);
                         if (credit && A.owner)
                         {
                             AddCharge(g, x, sm * cm / K);

@@ -21,13 +21,13 @@ namespace Heroes.Logic
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
-        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring, the cells above the piece up to its
+        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring and Shade, the cells above the piece up to its
         /// hero's feet for Bark, the other standing heroes' pieces in the row for Thread. Empty when the power is off or marks nothing.</summary>
         public static List<int> PieceAuraCells(Game g, int slot)
         {
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
             string key = PiecePowerOf(g.team[slot].Name).Key;
-            if (key == "spring") o = Around(g, j);
+            if (key == "spring" || key == "shade") o = Around(g, j);
             else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
             else if (key == "thread") for (int b = 0; b < g.hpc.Length; b++) if (b / Gemc == j / Gemc && HeroTouching(g, j, b)) o.Add(b);
             return o;
@@ -160,6 +160,16 @@ namespace Heroes.Logic
             }
         }
 
+        // Shade: what a match's damage is multiplied by. Two Shades on one match do not stack.
+        static double Shade(Game g, Group gr)
+        {
+            for (int s = 0; s < g.team.Length; s++)
+            {
+                int j = PowerCell(g, s, "shade"); if (j < 0 || !Touches(gr, j)) continue;
+                Ev(g, PowerEvent(g, j, s, "shade")); return ShadeMul;
+            }
+            return 1;
+        }
         // Passive powers that answer a match, once per resolve step.
         static void HeroPassives(Game g, List<Group> groups)
         {

@@ -102,6 +102,7 @@ namespace Heroes.Logic.Bots
                 if (!gone[j] || g.hpc[j] < 0 || g.team[g.hpc[j]].Hp <= 0) continue;
                 var p = PiecePowerOf(g.team[g.hpc[j]].Name); if (p != null) s += p.Passive ? -2 : !Rules.HeroPieceOn(g, g.hpc[j]) ? 0 : p.Key == "anvil" ? 12 : 8;
             }
+            foreach (var h in g.team) if (PiecePowerOf(h.Name)?.Key == "shade") { var aura = Rules.PieceAuraCells(g, h.Slot); if (groups.Any(x => x.Cells.Any(aura.Contains))) s += 3; }
             return Math.Max(-4, s + 2 * chained.Count);
         }
         static readonly int[] PushSize = { 0, 0, 0, 1, 2, 3, 3 };
