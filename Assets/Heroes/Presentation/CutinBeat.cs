@@ -103,6 +103,9 @@ namespace Heroes.Presentation
             var centre = Centre;   // 40% down from the top
             float In = u.timeIn, Out = u.timeOut, Snap = u.snap; bool calm = s.Calm;
 
+            // they leave the way the hero band comes from pushes them: it enters from the right for the two right-hand slots
+            float leave = s.slot <= 2 ? 1 : -1;
+
             float Ein(float t) => Ease.OutCubic(Mathf.Clamp01((t - In) / Snap));
             float Eout(float t) => Ease.InCubic(Mathf.Clamp01((t - (Out - Snap)) / Snap));
 
@@ -162,7 +165,7 @@ namespace Heroes.Presentation
                 float T = s.t, ein = Ein(T), eout = Eout(T);
                 float hold = Mathf.Clamp01((T - In - Snap) / (Out - In - 2 * Snap));
                 if (calm) { hold = 0; fade.alpha = Mathf.Max(0.002f, ein * (1 - eout)); }
-                float shift = calm ? 0 : (1 - ein) * -bw + eout * bw;
+                float shift = calm ? 0 : (1 - ein) * -bw + eout * bw * leave;
                 it.rt.anchoredPosition = centre + new Vector2(shift, 0);
                 smear.rectTransform.anchoredPosition = new Vector2(-W * u.smearSlide * (1 - ein), 0);
                 smear.color = Fx.Hdr(look.col, ein < 1 && !calm ? u.smearAlpha : 0);
