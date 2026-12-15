@@ -149,7 +149,9 @@ namespace Heroes.Presentation
                 }
                 measured = true;
             }
-            var s = x.rt.localScale; var size = S.size; var at = x.rt.anchoredPosition;
+            // 10% spare on the scale: a Punch wrapper scales the label after this tick (1.35 at its peak for a few frames, so
+            // the margin can shrink then; it holds once the punch settles)
+            var s = x.rt.localScale * 1.1f; var size = S.size; var at = x.rt.anchoredPosition;
             float x0 = at.x + lo.x * s.x, x1 = at.x + hi.x * s.x, y0 = at.y + lo.y * s.y, y1 = at.y + hi.y * s.y;
             float dx = 0, dy = 0;
             if (x1 - x0 > size.x - 2 * margin) dx = size.x / 2 - (x0 + x1) / 2;
