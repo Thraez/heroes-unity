@@ -3,6 +3,7 @@
 // reads events, gems and heroes (no new Logic types), so it compiles against any build of the rules. Plain C#.
 using System.Linq;
 using Heroes.Logic;
+using Heroes.Logic.Bots;
 using NUnit.Framework;
 
 namespace Heroes.Tests.EditMode
@@ -244,6 +245,33 @@ namespace Heroes.Tests.EditMode
             var sp = First(g, Fire(g, 0), "special");
             Assert.AreEqual(0, sp.Ints("banked").Count);
             Assert.IsTrue(g.team.All(x => x.Shield == 0));
+        }
+
+        // ---- the careful bot with tap to fire casts every new kind and finishes its fights ----
+
+        [Test]
+        public void CarefulBotUsesEveryNewKind()
+        {
+            var seen = new System.Collections.Generic.HashSet<string>(); int locks = 0, won = 0;
+            // Brann, Mirel, Lio, Garro, Wren: all five new kinds in one team (the code defaults since the 15 Dec switch)
+            var team = new[] { 2, 1, 2, 2, 1 };
+            for (int seed = 1; seed <= 4; seed++)
+            {
+                var bot = new HeroesBot { Lab = Lab.Parse("tapfire"), Boss = 0, Log = _ => locks++ };
+                bot.AfterStep = g =>
+                {
+                    if (g.made == 0 && g.team[2].Sp.Kind != "feed")   // pin the new set whatever the data says
+                        foreach (var (slot, kind, pow, heal) in new[] { (0, "rekindle", 0.7, 0.5), (1, "wash", 2.0, 0.0), (2, "feed", 0.0, 0.0), (3, "temper", 3.0, 0.0), (4, "shatter", 0.0, 0.0) })
+                        { var h = g.team[slot]; h.Sp = h.Sp.Clone(); h.Sp.Kind = kind; h.Sp.Pow = pow; h.Sp.Heal = heal; if (kind == "rekindle") h.Sp.Rest = 0.4; }
+                    foreach (var e in g.ev) if (e.T == "special") seen.Add(e.Str("kind"));
+                };
+                var r = bot.Run(seed * 7919, TeamPick.Picks(team), true);
+                Assert.IsFalse(r.outOfTime, "seed " + seed + " ran out of steps");
+                if (r.won) won++;
+            }
+            foreach (var k in new[] { "feed", "shatter", "wash", "temper", "rekindle" }) Assert.IsTrue(seen.Contains(k), k + " was never cast");
+            Assert.AreEqual(0, locks, "the bot found no swap");
+            Assert.Greater(won, 0, "the bot won none of four solo fights");
         }
 
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }

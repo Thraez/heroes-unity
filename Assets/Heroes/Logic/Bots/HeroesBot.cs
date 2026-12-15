@@ -130,6 +130,42 @@ namespace Heroes.Logic.Bots
             }
             return false;
         }
+        // The first-batch kinds whose worth depends on the board or the team at the cast (docs/abilities-new.md).
+        static bool BoardKind(string k) => k == "feed" || k == "shatter" || k == "temper" || k == "rekindle";
+        static int Most(Game g, int skip, out int colour)
+        {
+            int n = 0; colour = -1;
+            for (int c = 0; c < 5; c++) { if (c == skip) continue; int k = 0; foreach (var x in g.gems) if (x == c) k++; if (k > n) { n = k; colour = c; } }
+            return n;
+        }
+        // Is now a good moment for this hero's board ability? Shatter wants a big colour that still pays a hero; feed wants a
+        // standing ally and a big colour to turn; temper wants as many plain Sun gems as it can forge; rekindle wants someone
+        // down or a quarter of the team's health gone. The thresholds sit a little above the averages in the doc.
+        static bool GoodTime(Game g, Hero h)
+        {
+            var s = h.Sp;
+            switch (s.Kind)
+            {
+                case "shatter": { int n = Most(g, -1, out int c); return n >= 8 && Rules.ColourLive(g, c); }
+                case "feed":
+                    {
+                        Hero ally = null; foreach (var x in g.team) if (x != h && x.Hp > 0 && (ally == null || x.Atk > ally.Atk)) ally = x;
+                        return ally != null && Most(g, ally.C, out _) >= 7;
+                    }
+                case "temper":
+                    {
+                        int n = 0; for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !Rules.FixedCell(g, j) && g.piece[j] == null) n++;
+                        return n >= Math.Max(1, (int)s.Pow);
+                    }
+                case "rekindle":
+                    {
+                        double mx = 0, hp = 0; bool down = false;
+                        foreach (var x in g.team) { if (x.Bench) continue; mx += x.Max; hp += x.Hp; if (x.Hp <= 0) down = true; }
+                        return down || hp < mx * 0.75;
+                    }
+            }
+            return true;
+        }
         static readonly string[] PrefHurt = { "heal", "ward", "atk", "charge", "chain", "moves" }, PrefFine = { "atk", "charge", "chain", "ward", "heal", "moves" };
         int BoostPick(Game g, bool careful)
         {
@@ -155,9 +191,14 @@ namespace Heroes.Logic.Bots
                     else if (soon && tg >= 0 && (b.Kind == "silence" || (b.Kind == "mega" && b.D.Mega.Hush) || ((b.Kind == "strike" || b.Kind == "mega") && b.D.Drain >= 0.15))) pick = hs.FirstOrDefault(h => h.Slot == tg);
                     if (pick == null)
                     {
-                        if (volley == g.made) pick = hs[0];
-                        else if (hs.Count >= 2) { volley = g.made; pick = hs[0]; }
-                        else if (g.made - hs[0].HeldAt >= 5) pick = hs[0];
+                        // board abilities (first batch): fire one the moment the board suits it; hold one that the board
+                        // does not suit out of a volley, until it has waited the usual 5 moves
+                        pick = hs.FirstOrDefault(h => BoardKind(h.Sp.Kind) && GoodTime(g, h));
+                        var ok = pick != null ? hs : hs.Where(h => !BoardKind(h.Sp.Kind) || g.made - h.HeldAt >= 5).ToList();
+                        if (pick != null || ok.Count == 0) { }
+                        else if (volley == g.made) pick = ok[0];
+                        else if (ok.Count >= 2) { volley = g.made; pick = ok[0]; }
+                        else if (g.made - ok[0].HeldAt >= 5) pick = ok[0];
                     }
                 }
                 return pick != null && Rules.FireHero(g, pick.Slot);
