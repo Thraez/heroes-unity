@@ -563,7 +563,9 @@ namespace Heroes.Presentation
         /// <summary>An impact frame for a heavy blast (HTML fxImpactFrame n 1 or 2), stroked in the blast colour.</summary>
         static void Frame(HeroesFx fx, Vector2 p, Color stroke, int frames)
         {
-            Fx.ImpactFrame(Tuning<BoardLookTuning>.I.frameDark, p, stroke, fx.Boss.View != null ? fx.Boss.View.Targets : null, frames);
+            // a light fill and no white boss cut-out: a wide blast or a board clear never hides the board or the heroes
+            var tk = Tuning<BoardLookTuning>.I;
+            Fx.ImpactFrame(tk.frameDark, p, stroke, null, frames, false, tk.frameFill);
         }
 
         /// <summary>The blast's name stamped over its origin (HTML text "Blast!", "Wide blast!", "Prism!", "Board clear!").</summary>

@@ -884,7 +884,7 @@ namespace Heroes.Presentation
                 var v = fx.Boss.View;
                 if (hit)
                 {
-                    Fx.ImpactFrame(v != null ? v.pal.outline : tk.boomFrameDark, top, v != null ? v.pal.accent : col, null, 1);
+                    Fx.ImpactFrame(v != null ? v.pal.outline : tk.boomFrameDark, top, v != null ? v.pal.accent : col, null, 1, false, tk.boomFrameFill);
                     fx.FlashHero(slot);
                 }
                 Fx.ArtRing(FxLayer.Impact, top, col, tk.boomRingFrom, tk.boomRingTo, tk.boomRingLife, tk.boomRingBright);

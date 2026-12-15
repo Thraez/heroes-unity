@@ -121,6 +121,8 @@ namespace Heroes.Presentation
         [Tooltip("Painted ice shards (FxArt rime-shard) on thaw and frost landing are this many times the drawn shard size: a painting has empty space round it.")] public float artShardScale = 2.2f;
         [Tooltip("Painted burst (FxArt fx-impact, tinted the piece colour) when a shell cracks: size in canvas px, seconds, brightness (keep at or under 1.5).")] public Vector3 pieceImpact = new Vector3(300, 0.28f, 1.2f);
 
+        [Tooltip("Ink fill of the one-frame flash when a spike goes off (0 to 1). It was the kit's 0.95: a frame of solid green with the board and heroes gone.")] [Range(0, 1)] public float boomFrameFill = 0.3f;
+
         [Header("Frost crystal")]
         public Color frostColour = new Color(0.75f, 0.92f, 1f);
         [Tooltip("Longest flight in seconds.")] public float frostTravel = 0.22f;
