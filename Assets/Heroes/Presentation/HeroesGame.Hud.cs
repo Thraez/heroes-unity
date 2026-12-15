@@ -429,6 +429,28 @@ namespace Heroes.Presentation
                     }
         }
 
+        /// <summary>
+        /// The spike piece: two painted thorns (grove-thorn, in spikeBark) that root at the cell's lower corners and curl in
+        /// over the gem's sides, and a lump of the Colossus's own bark between their feet. The gem's middle stays clear, since
+        /// its colour is what breaks the spike. False when a painting is missing.
+        /// </summary>
+        static bool HThorns(Transform parent, float w, HeroesGameHudTuning k)
+        {
+            var left = Heroes.VFX.FxArt.Pick("grove-thorn", 0); var right = Heroes.VFX.FxArt.Pick("grove-thorn", 1); var lump = Heroes.VFX.FxArt.Pick("colossus-debris", 1);
+            if (left == null || right == null || lump == null) return false;
+            var root = HNode(parent, "Thorns", 0, 0, w, w);
+            void Part(string name, Sprite sp, Vector2 at, Vector2 size, bool flip, Color c)
+            {
+                var rt = HBox(root, name, at.x * w, at.y * w, size.x * w, size.y * w, c); rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = at * w;
+                var im = rt.GetComponent<Image>(); im.sprite = sp; im.raycastTarget = false;
+                if (flip) rt.localScale = new Vector3(-1, 1, 1);
+            }
+            Part("Bark", lump, k.spikeLump, Vector2.one * k.spikeLumpSize, false, Color.white);
+            Part("ThornL", left, k.spikeThornL, k.spikeThornSize, false, k.spikeBark);
+            Part("ThornR", right, k.spikeThornR, k.spikeThornSize * 0.9f, true, k.spikeBark);
+            return true;
+        }
+
         static Vector2 Rot(Vector2 v, float deg)
         {
             float r = deg * Mathf.Deg2Rad, cs = Mathf.Cos(r), sn = Mathf.Sin(r);
@@ -543,9 +565,10 @@ namespace Heroes.Presentation
             // piece overlays follow the gem's own tween
             ch.over = HNode(root, "Over", 8, 8, k.overSize, k.overSize); ch.over.pivot = new Vector2(0.5f, 0.5f); ch.over.anchoredPosition = k.overCentre;
             var o = ch.over; float w = k.overSize;
-            // spike: red frame with a fuse badge
+            // spike: painted bark thorns (the red saw frame only without the paintings) and a fuse badge on a dark rim
             ch.spike = HNode(o, "Spike", 0, 0, w, w).gameObject;
-            HSawFrame(ch.spike.transform, w, k.spikeColour);
+            if (!HThorns(ch.spike.transform, w, k)) HSawFrame(ch.spike.transform, w, k.spikeColour);
+            HDot(ch.spike.transform, "BadgeRim", k.spikeBadgePos.x, k.spikeBadgePos.y, k.spikeBadgeSize + 12, k.spikeBadgeSize + 12, k.spikeBadgeRim);
             ch.spikeBadge = HDot(ch.spike.transform, "Badge", k.spikeBadgePos.x, k.spikeBadgePos.y, k.spikeBadgeSize, k.spikeBadgeSize, k.spikeBadgeColour);
             ch.spikeN = MakeText(ch.spikeBadge.transform, "N", 0, 0, k.spikeBadgeSize, k.spikeBadgeSize, k.spikeFont, TextAlignmentOptions.Center, Color.white); ch.spikeN.fontStyle = FontStyles.Bold;
             // shell: sand frame, rivets, hits left

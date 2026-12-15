@@ -654,6 +654,20 @@ namespace Heroes.Presentation
             var accent = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
             var from = fx.BossCentre; var to = HeroesFx.Cell(j);
             var col = PieceColour(e.Str("k"));
+            // a spike flies as what it is: a painted thorn turning end over end. Every other piece keeps its mote
+            var thorn = e.Str("k") == "spike" ? FxArt.Pick("grove-thorn", 1) : null;
+            if (thorn != null)
+            {
+                var bark = Tuning<HeroesGameHudTuning>.I.spikeBark; float h = tk.flightThorn, w = h * 0.5f;
+                S.Sprite(FxLayer.Travel, thorn, from, new Vector2(w, h), new Color(bark.r, bark.g, bark.b, 0), FxMat.Alpha(1f), beat, (it, p) =>
+                {
+                    var q = Vector2.Lerp(from, to, p); q.y += tk.flightArc * 4 * p * (1 - p);
+                    it.rt.anchoredPosition = q; it.rt.localRotation = Quaternion.Euler(0, 0, 360 * (1 - p));
+                    it.rt.localScale = Vector3.one * Mathf.Lerp(0.7f, 1f, p);
+                    it.img.color = new Color(bark.r, bark.g, bark.b, Mathf.Clamp01(p / 0.1f));
+                }, 0, true);
+                return;
+            }
             Fx.Bolt(FxLayer.Travel, from, to, col, beat, tk.flightMoteWidth, tk.flightArc, null, FxShape.Glow, tk.flightMoteBright, 4, 0, false, true);
             Fx.Bolt(FxLayer.Travel, from, to, accent, beat, tk.flightDartWidth, tk.flightArc, null, FxShape.Glow, tk.flightDartBright, 0, 0, false, true);
         }
@@ -683,7 +697,8 @@ namespace Heroes.Presentation
                         float settleFrom = tk.placeSettleFrom, settleA = tk.placeSettleAlpha;
                         Fx.ArtRing(FxLayer.BoardFx, at, col, tk.placeRingFrom, tk.placeRingTo, tk.placeRingLife, tk.placeRingBright);
                         Fx.Glow(FxLayer.BoardFx, at, Color.Lerp(col, accent, tk.placeAccent), tk.placeGlowSize, tk.placeGlowLife, tk.placeGlowBright);
-                        S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, new Vector2(tk.popSize, tk.popSize), Fx.Hdr(col, 0), FxMat.Add(tk.placeSettleBright), tk.placeSettleLife, (it, p) =>
+                        if (k == "spike") RootThorns(at);   // the thorns punch up out of the cell
+                        else S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, new Vector2(tk.popSize, tk.popSize), Fx.Hdr(col, 0), FxMat.Add(tk.placeSettleBright), tk.placeSettleLife, (it, p) =>
                         {
                             it.rt.localScale = Vector3.one * Mathf.Lerp(settleFrom, 1f, Ease.OutCubic(p));
                             it.img.color = Fx.Hdr(col, settleA * (1 - Ease.InQuad(p)));
@@ -896,8 +911,28 @@ namespace Heroes.Presentation
                 float zig = i == 0 || i == n ? 0 : (i % 2 == 1 ? 1 : -1) * tk.boomZig;
                 pts[i] = new Vector2(at.x + zig, Mathf.Lerp(at.y, top.y, f));
             }
-            for (int i = 0; i < n; i++)
-                Streak(pts[i], pts[i + 1], col, tk.boomStreakWidth, tk.boomStreakLife, flare + run * i / n, true);
+            var thorn = FxArt.Pick("grove-thorn", 2); var tail = FxArt.Pick("fx-spark", 0);
+            if (thorn != null && tail != null)
+            {
+                // painted: the thorn itself shoots up the column on a red streak (the drawn zigzag only without it)
+                var bark = Tuning<HeroesGameHudTuning>.I.spikeBark; float h = tk.boomThorn, dist = top.y - at.y;
+                var tl = S.Sprite(FxLayer.Impact, tail, at, Vector2.zero, Fx.Hdr(col, 0), FxMat.Add(1.6f), run + tk.boomStreakLife, (it, p) =>
+                {
+                    float q = Mathf.Clamp01(it.age / run), x = Mathf.Lerp(at.x, top.x, q);
+                    it.rt.anchoredPosition = new Vector2(x, at.y + dist * q); it.rt.sizeDelta = new Vector2(Mathf.Min(dist * q, h * 2.2f), h * 0.42f);
+                    it.img.color = Fx.Hdr(col, 0.9f * (1 - Mathf.Clamp01((it.age - run) / tk.boomStreakLife)));
+                }, flare);
+                tl.rt.pivot = new Vector2(0, 0.5f); tl.rt.localRotation = Quaternion.Euler(0, 0, -90);   // the painting's head leads up
+                S.Sprite(FxLayer.Impact, thorn, at, new Vector2(h * 0.5f, h), new Color(bark.r, bark.g, bark.b, 0), FxMat.Alpha(1f), run + 0.06f, (it, p) =>
+                {
+                    float q = Mathf.Clamp01(it.age / run);
+                    it.rt.anchoredPosition = Vector2.Lerp(at, top, q);
+                    it.img.color = new Color(bark.r, bark.g, bark.b, 1 - Mathf.Clamp01((it.age - run) / 0.06f));
+                }, flare);
+            }
+            else
+                for (int i = 0; i < n; i++)
+                    Streak(pts[i], pts[i + 1], col, tk.boomStreakWidth, tk.boomStreakLife, flare + run * i / n, true);
             S.After(flare, () =>
             {
                 // the frame is the struck card on the boss colour, and only when the hero really took the hit (HTML 927-935);

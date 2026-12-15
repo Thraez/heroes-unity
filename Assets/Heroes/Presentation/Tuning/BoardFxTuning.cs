@@ -202,6 +202,7 @@ namespace Heroes.Presentation
         public float boomCoreSize = 150, boomCoreLife = 0.14f, boomCoreBright = 4f;
         [Tooltip("Seconds the spike flares before the spear runs.")] public float boomFlare = 0.1f;
         [Tooltip("Seconds the spear takes up the column.")] public float boomRun = 0.12f;
+        [Tooltip("Height of the painted thorn that flies up the column when a spike goes off, and of the one that flies in when it is placed, canvas px.")] public float boomThorn = 230, flightThorn = 170;
         public float boomZig = 22f, boomStreakWidth = 18, boomStreakLife = 0.2f;
         public float boomRingFrom = 30, boomRingTo = 220, boomRingLife = 0.3f, boomRingBright = 3f;
         public int boomSparks = 14;
