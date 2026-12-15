@@ -172,6 +172,9 @@ MonoBehaviour:
   hurtTint: {r: 1, g: 0.35, b: 0.3, a: 1}
   flashAlpha: 0.55
   targetColour: {r: 1, g: 0.2901961, b: 0.23921569, a: 1}
+  targetRingSize: {x: 350, y: 130}
+  targetRingAlpha: {x: 0.5, y: 0.9}
+  targetRingBright: 1.3
   readyColour: {r: 0.49019608, g: 1, b: 0.6039216, a: 1}
   ringSize: {x: 300, y: 100}
   ringLift: 0

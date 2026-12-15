@@ -16,6 +16,7 @@ MonoBehaviour:
   white: {r: 1, g: 0.98, b: 0.9, a: 1}
   vignetteDim: 0.6
   bandGlintIntensity: 1.2
+  mirrorFlare: {x: 70, y: 230}
   mirror: {x: 80, y: 260}
   flareIntensity: 2.2
   flareBase: 200
@@ -46,6 +47,7 @@ MonoBehaviour:
   beamBodyAlpha: 0.85
   beamCoreColour: {r: 1, g: 0.953, b: 0.753, a: 1}
   beamCoreWidth: 16
+  paintedBeam: 84
   beamWidthStart: 64
   beamWidthEnd: 120
   beamGrow: 34

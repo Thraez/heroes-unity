@@ -30,7 +30,9 @@ MonoBehaviour:
   haloAlpha: 0.5
   rimAlpha: 0.95
   releaseAt: 0.62
-  landAt: 0.88
+  streamAt: 0.9
+  streamArtLong: 300
+  landAt: 0.99
   arcLift: 180
   arcBow: 140
   trail: 4
@@ -41,6 +43,7 @@ MonoBehaviour:
   trailFadeStep: 0.12
   crescentFrom: {x: 300, y: 80}
   crescentTo: {x: 640, y: 170}
+  crescentArt: {x: 300, y: 620}
   crescentBow: 220
   crescentEchoes: 0
   slashSize: {x: 940, y: 250}
@@ -58,8 +61,8 @@ MonoBehaviour:
   bladeSoftTail: 0.4
   bladeSoftLead: 0.15
   bladeSoftEdge: 0.15
-  waveAt: 0.88
-  waveEnd: 1.14
+  waveAt: 0.96
+  waveEnd: 1.21
   waveFromX: -40
   waveToX: 1500
   waveY: 1560
@@ -68,7 +71,7 @@ MonoBehaviour:
   bodyUnderPlate: 0.8
   plateAlpha: 0.95
   plateCrop: 0.42
-  waveFade: 0.14
+  waveFade: 0.1
   featherTop: 0.3
   featherLead: 0.3
   featherTrail: 0.15
@@ -129,7 +132,7 @@ MonoBehaviour:
     perSecond: 16
     atStart: 6
     size: {x: 56, y: 120}
-    life: {x: 0.28, y: 0.5}
+    life: {x: 0.16, y: 0.28}
     speed: {x: 380, y: 900}
     angle: 90
     arc: 60
@@ -184,7 +187,11 @@ MonoBehaviour:
     spin: 0
     upright: 1
   contactSize: 560
-  contactLife: 0.4
+  contactBack: 120
+  contactHold: 0.2
+  contactBright: 1.7
+  frameFill: 0.3
+  contactLife: 0.45
   cutLife: 0.32
   bossPush: 12
   hitDrops:
@@ -218,6 +225,9 @@ MonoBehaviour:
   frontCrestLong: 620
   frontCrestPx: 16
   frontCrestAlpha: 0.85
+  frontWash: {x: 1100, y: 165}
+  frontWashFade: {x: 0.12, y: 0.45}
+  frontWashRoll: 1.2
   crestFoam:
     art: tide-foam
     tint: {r: 0.82, g: 0.97, b: 1, a: 1}

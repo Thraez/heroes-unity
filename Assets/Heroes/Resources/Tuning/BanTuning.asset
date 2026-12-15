@@ -128,6 +128,7 @@ MonoBehaviour:
   tagGlowAlpha: 0.45
   lineAt: {x: 540, y: 980}
   lineSize: 48
+  lineBarPad: {x: 26, y: 9}
   lineLife: 2.2
   lineDelay: 0.12
   lineWhite: 0.35

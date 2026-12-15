@@ -47,6 +47,7 @@ MonoBehaviour:
   snapArc: 120
   snapGravity: 600
   snapSpin: 500
+  thornArrow: {x: 85, y: 170}
   arrowShaft: {x: 200, y: 16}
   arrowShaftColour: {r: 0.42, g: 0.267, b: 0.157, a: 1}
   arrowHead: {x: 50, y: 40}

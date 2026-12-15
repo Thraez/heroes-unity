@@ -24,6 +24,7 @@ MonoBehaviour:
   frostAlpha: 0.5
   frostFadeAlpha: 0.55
   drainBefore: -50
+  drainTime: {x: 0.55, y: 0.61}
   drainAfter: 0
   sweepFade: 0.3
   sweepTrail: 820
@@ -144,7 +145,10 @@ MonoBehaviour:
     wobble: 0
     spin: 60
     upright: 0
-  ribbonTip: 150
+  ribbonTip: 240
+  ribbonTipBack: 0.3
+  contact: {x: 480, y: 0.4, z: 0.18, w: 1.6}
+  contactBack: 120
   calmGlow: 320
   calmLine: 40
   hangGlints:

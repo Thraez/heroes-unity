@@ -88,6 +88,7 @@ MonoBehaviour:
   slabFeather: 0.3
   slabBark: {r: 0.42, g: 0.267, b: 0.157, a: 1}
   slabFrom: 0.64
+  slabAboveLedge: 90
   slabArc: 260
   slabSpin: 540
   slabGrow: 0.25
@@ -166,10 +167,17 @@ MonoBehaviour:
     spin: 420
     upright: 0
   bandJolt: 18
+  dustAt: 0.68
+  dustSide: 85
   rootsDone: 0.86
   rootLift: 12
   rootWave: 22
   rootMargin: 40
+  groundWide: 1180
+  groundFlat: 0.55
+  groundAlpha: 0.9
+  ridgeWide: 250
+  ridgeRise: 0.06
   rootDirt:
     art: 
     tint: {r: 1, g: 1, b: 1, a: 1}
@@ -200,7 +208,11 @@ MonoBehaviour:
     upright: 0
   calmLine: 46
   contactSize: 620
-  contactLife: 0.36
+  contactLife: 0.45
+  contactHold: 0.2
+  contactBright: 1.7
+  contactBack: 120
+  frameFill: 0.3
   bossPush: 34
   bossPushBack: 0.6
   hitBark:

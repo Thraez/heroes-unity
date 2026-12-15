@@ -160,3 +160,13 @@ MonoBehaviour:
   megaPadlock: 0.9
   megaCoins: 18
   rowWave: 620
+  paintedBeamWidth: 300
+  paintedBeamBright: 1.3
+  paintedBeamScroll: 1.8
+  sealSize: 270
+  sealFrom: 1.9
+  sealClose: 0.14
+  sealAt: {x: 0, y: 20}
+  ribbonWidth: 100
+  ribbonDip: -40
+  ribbonHold: 0.5

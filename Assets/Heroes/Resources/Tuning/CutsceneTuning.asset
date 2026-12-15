@@ -23,10 +23,13 @@ MonoBehaviour:
   letterH: 230
   letterTopH: 0
   letterBottomCards: 120
-  speedLines: 22
-  speedRadiusIn: 420
-  speedRadiusOut: 1500
-  speedWidth: 2.2
+  bandLines: 6
+  bandLineLength: {x: 420, y: 860}
+  bandLineThick: 16
+  bandLineReach: {x: 36, y: 260}
+  bandLineSlide: 260
+  bandLineAlpha: 0.5
+  bandLineBright: 1.6
   bandW: 1700
   bandH: 760
   bandRot: 7
@@ -62,8 +65,9 @@ MonoBehaviour:
   fxDrift: 60
   charGrow: 0.05
   cardPos: {x: 330, y: 620}
-  cardStartX: -700
-  cardOutDist: 900
+  cardStartX: 270
+  cardOutDist: 40
+  cardKeep: 36
   cardEdgePos: {x: -270, y: 0}
   cardEdgeSize: {x: 620, y: 8}
   cardEdgeMat: 2.5
@@ -72,7 +76,7 @@ MonoBehaviour:
   heroPos: {x: -266, y: -42}
   heroSize: 46
   heroWhite: 0.4
-  rarityPos: {x: -266, y: -92}
+  rarityAfter: {x: 24, y: -3}
   raritySize: 34
   outlineColour: {r: 0.04, g: 0.02, b: 0.05, a: 1}
   outlineWidth: 0.26

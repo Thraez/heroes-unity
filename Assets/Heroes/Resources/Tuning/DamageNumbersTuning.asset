@@ -171,6 +171,10 @@ MonoBehaviour:
   chainStampLife: 1.1
   chainArtSize: {x: 420, y: 280}
   chainArtAlpha: 0.7
+  chainLowColour: {r: 1, g: 0.93, b: 0.62, a: 1}
+  plateColour: {r: 0.05, g: 0.04, b: 0.09, a: 0.88}
+  platePad: {x: 0.7, y: 1.2}
+  plateFlare: {x: 1.6, y: 2.1}
   chainBurstFrom: 5
   chainBurstOffset: {x: -190, y: 0}
   chainBurstColour: {r: 1, g: 0.5, b: 0.15, a: 0.9}

@@ -147,3 +147,9 @@ MonoBehaviour:
   teleCrackColour: {r: 0.69, g: 0.376, b: 1, a: 0.8}
   teleCrackSpeed: 10
   teleIntensity: 1
+  debrisScale: 2.1
+  dustWidth: 230
+  dustLife: 0.8
+  dustAlpha: 0.75
+  trailWidth: 900
+  trailBright: 1.2

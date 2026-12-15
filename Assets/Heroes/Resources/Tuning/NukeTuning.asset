@@ -31,14 +31,18 @@ MonoBehaviour:
   pullRadius: 320
   pullOrbit: 200
   pullCoalSize: {x: 26, y: 52}
-  swingTime: {x: 0.565, y: 0.62}
-  swingRadius: 440
-  swingRadiusInBand: 250
-  swingDegrees: 80
+  swingTime: {x: 0.555, y: 0.61}
+  swingRise: 180
+  startAboveLedge: 70
+  startToBoss: 0.3
+  swingBow: 0.45
+  swingArtSize: 1.15
+  swingArtBright: 1.5
+  swingGone: {x: 0.66, y: 0.76}
   swingWidth: 120
   swingSparks: 100
   swingSparksAtStart: 6
-  passCard: 110
+  boltBow: 60
   launchGlowSize: 300
   launchGlowIntensity: 2
   trailCoals: 60
@@ -53,9 +57,11 @@ MonoBehaviour:
   boltHeadGlowSize: 160
   boltHeadGlowColour: {r: 1, g: 0.541, b: 0.165, a: 1}
   boltHeadGlowIntensity: 1
-  hookSize: 480
-  hookLife: 0.34
-  hookBright: 1.2
+  hookSize: 640
+  hookLife: 0.5
+  hookHold: 0.24
+  hookOff: {x: 70, y: 130}
+  hookBright: 2
   bossPush: 46
   bossPushTurn: 3.5
   punch: 1.4

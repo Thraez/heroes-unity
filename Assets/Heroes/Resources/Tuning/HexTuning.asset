@@ -20,6 +20,7 @@ MonoBehaviour:
   stub: {x: -60, y: 200}
   fromOffset: {x: 0, y: 20}
   brandSpot: {x: 0.085, y: 0.1}
+  sigilSize: 160
   doodleSize: 300
   doodleTilt: 20
   doodleJitter: 3

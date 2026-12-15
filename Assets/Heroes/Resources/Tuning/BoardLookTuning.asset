@@ -471,6 +471,12 @@ MonoBehaviour:
   b4PlateSize: {x: 900, y: 150}
   b4Shards: 40
   b4ShardRadius: 380
+  gemBurstCell: 300
+  gemBurstStep: 60
+  gemBurstBlast: 560
+  gemBurstBoard: 12
+  gemBurstLife: 0.42
+  gemBurstBright: 1.25
   iceColour: {r: 0.75, g: 0.92, b: 1, a: 1}
   iceMix: 0.5
   frostInstant: 0.04
@@ -478,6 +484,9 @@ MonoBehaviour:
   frostArc: 110
   frostBoltWidth: 44
   frostBoltBright: 2.4
+  frostLanceLen: 250
+  frostLanceTrail: 22
+  frostLanceTrailBright: 1.1
   crystalSize: {x: 64, y: 104}
   crystalBright: 1.25
   crystalFrom: 0.7

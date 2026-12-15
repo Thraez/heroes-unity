@@ -208,3 +208,5 @@ MonoBehaviour:
   flameBright: 1.2
   burnEmberRate: 30
   paintedMothScale: 1.2
+  outlineAlpha: 0.8
+  trailArtSpan: {x: 240, y: 460}

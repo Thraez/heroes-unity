@@ -52,6 +52,10 @@ MonoBehaviour:
   snapTime: 0.22
   snapWhip: 70
   snapGlints: 12
+  snapArt: {x: 400, y: 0.42, z: 0.18}
+  snapBright: 1.6
+  contact: {x: 560, y: 0.45, z: 0.2, w: 1.8}
+  contactBack: 120
   slashSize: 460
   slashBright: 1.2
   slashLife: 0.3
