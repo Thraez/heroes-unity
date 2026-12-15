@@ -196,7 +196,8 @@ namespace Heroes.Presentation
             plDazedTag = HNode(plRoot, "DazedTag", k.dazedTagCentre.x - 200, k.dazedTagCentre.y - th / 2, 400, th);
             PPill(plDazedTag, "Fill", th, k.dazedTagFill, false);
             PPill(plDazedTag, "Line", th, k.sun, true, 3);
-            plDazedIcon = PImg(plDazedTag, "Icon", 18, (th - 42) / 2, 42, 42, spiral != null ? spiral : PlIcon("spiral"), Color.white);
+            var eye = UiArt.Get("icon-dazed");   // the same eye the DAZED stamp wears
+            plDazedIcon = PImg(plDazedTag, "Icon", 18, (th - 42) / 2, 42, 42, eye != null ? eye : PlIcon("dazed"), k.sun);
             plDazedText = PText(plDazedTag, "Dazed", 70, 0, 200, th, k.dazedTagFont, TextAlignmentOptions.MidlineLeft, k.dazedTagText, true);
             plDazedText.fontStyle = FontStyles.Bold | FontStyles.UpperCase; plDazedText.characterSpacing = 6; plDazedText.text = "Dazed";
             plDazedSmall = PText(plDazedTag, "Small", 200, 0, 220, th, k.dazedTagSmallFont, TextAlignmentOptions.MidlineLeft, new Color(1f, 0.95f, 0.79f), false);
@@ -225,7 +226,7 @@ namespace Heroes.Presentation
         void PlateRefresh(bool same, Shown sh, BossDef D)
         {
             var k = Tuning<BossPlateTuning>.I; var b = g.boss; var lab = g.lab;
-            if (!ReferenceEquals(g, plGame)) { plGame = g; plRushFull = 0; plRushLast = 0; plLastHp = -1; }   // a new fight: no carry-over
+            if (!ReferenceEquals(g, plGame)) { plGame = g; plRushFull = 0; plRushLast = 0; plLastHp = -1; plPipLast = plPipAtk = -1; plPipNew = 0; }   // a new fight: no carry-over
             for (int i = plNeedOutline.Count - 1; i >= 0; i--) if (TextOutline(plNeedOutline[i], k.textOutline, Color.black)) plNeedOutline.RemoveAt(i);
             if (k.hideOldStatus && status != null && status.enabled) status.enabled = false;
 
@@ -832,6 +833,29 @@ namespace Heroes.Presentation
                     p.Fill(q => StarSdf(q, 0.95f, 0.45f), Flat(new Color(1f, 0.7f, 0.3f), new Color(0.5f, 0.15f, 0.05f), 0.07f), 0.02f);
                     p.Fill(q => BossPaint.Circle(q, Vector2.zero, 0.22f), (q, d, n) => new Color(1f, 0.95f, 0.8f), 0.02f);
                     break;
+                // the three boss states, white so the caller tints them: stand-ins for icon-dazed, icon-mega-broken, icon-boss-down
+                case "dazed":   // an eye with a spiral for a pupil and a crack through the lid
+                    {
+                        float Lens(Vector2 q) => BossPaint.Inter(BossPaint.Circle(q, new Vector2(0, -0.62f), 1.1f), BossPaint.Circle(q, new Vector2(0, 0.62f), 1.1f));
+                        float Spin(Vector2 q) { float th = Mathf.Atan2(q.y, q.x) / (Mathf.PI * 2); if (th < 0) th += 1; float r = q.magnitude, turn = 0.15f; float m = Mathf.Repeat(r - th * turn + turn * 0.5f, turn) - turn * 0.5f; return r > 0.38f ? 1 : Mathf.Abs(m) - 0.035f; }
+                        float Crack(Vector2 q) => BossPaint.Union(BossPaint.Capsule(q, new Vector2(0.28f, 0.62f), new Vector2(0.5f, 0.2f), 0.05f, 0.05f), BossPaint.Capsule(q, new Vector2(0.5f, 0.2f), new Vector2(0.36f, 0.05f), 0.05f, 0.04f));
+                        p.Fill(q => BossPaint.Sub(BossPaint.Union(Mathf.Abs(Lens(q)) - 0.06f, Spin(q)), Crack(q)), (q, d, n) => Color.white, 0.02f);
+                        break;
+                    }
+                case "mega-broken":   // the mega's star split by a jagged crack, its halves apart
+                    {
+                        var cut = new[] { new Vector2(0.12f, 1.1f), new Vector2(-0.16f, 0.34f), new Vector2(0.14f, 0.1f), new Vector2(-0.14f, -0.3f), new Vector2(0.04f, -1.1f), new Vector2(0.2f, -1.1f), new Vector2(0.06f, -0.32f), new Vector2(0.34f, 0.14f), new Vector2(0.04f, 0.36f), new Vector2(0.32f, 1.1f) };
+                        p.Fill(q => BossPaint.Sub(StarSdf(q, 0.95f, 0.5f), BossPaint.Poly(q, cut)), (q, d, n) => Color.white, 0.02f);
+                        break;
+                    }
+                case "boss-down":   // a crown on its side, the middle point snapped off
+                    {
+                        var crown = M48(5, 40, 5, 12, 15, 25, 20, 17, 23, 21, 27, 15, 33, 25, 43, 12, 43, 40);
+                        var tip = M48(22, 11, 25, 2, 29, 9);
+                        Vector2 Turn(Vector2 q) { const float a = -68 * Mathf.Deg2Rad; q += new Vector2(0, 0.06f); return new Vector2(q.x * Mathf.Cos(a) - q.y * Mathf.Sin(a), q.x * Mathf.Sin(a) + q.y * Mathf.Cos(a)) * 1.08f; }
+                        p.Fill(q => BossPaint.Union(BossPaint.Poly(Turn(q), crown), BossPaint.Poly(Turn(q), tip)), (q, d, n) => Color.white, 0.02f);
+                        break;
+                    }
                 default:   // strike: a sword pointing up and right
                     {
                         var steel = new Color(1f, 0.85f, 0.82f); var dark = new Color(0.23f, 0.05f, 0.05f);

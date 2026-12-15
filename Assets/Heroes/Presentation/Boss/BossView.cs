@@ -254,14 +254,26 @@ namespace Heroes.Presentation
         public virtual float ChargeGlowShare => 1f;
         /// <summary>Per frame while a mega is planned: 0..1 charge and 0..1 break progress.</summary>
         public virtual void MegaCharge(float charge, float cracks) { }
-        public virtual void OnMegaBreak() { Key(new BossPose { dy = 16, sy = -0.08f, rot = 4 }, 0.05f, 0.1f, 0.4f); }
+        // the three big moments each move the body their own way: the mega break drops it at once, the daze rocks it side to
+        // side, the kill is one long fall
+        public virtual void OnMegaBreak() { Key(new BossPose { dy = -44, sy = -0.16f, rot = 5 }, 0.04f, 0.32f, 0.5f); }
         public virtual void OnFizz() { Key(new BossPose { dy = 10, sy = 0.05f }, 0.2f, 0.05f, 0.3f); }
-        public virtual void OnBreak() { Key(new BossPose { dy = -20, sy = -0.1f, rot = -5 }, 0.06f, 0.4f, 0.5f); }
+        public virtual void OnBreak()
+        {
+            Key(new BossPose { dy = -14, sy = -0.04f }, 0.08f, 0.45f, 0.3f);
+            if (Calm) return;
+            Key(new BossPose { rot = -7 }, 0.08f, 0.02f, 0.14f);
+            Key(new BossPose { rot = 6 }, 0.1f, 0.02f, 0.14f, 0.2f);
+            Key(new BossPose { rot = -4 }, 0.1f, 0.02f, 0.16f, 0.42f);
+        }
 
         /// <summary>Death: returns its length in seconds. Default sinks and fades with shards.</summary>
         public virtual float Die()
         {
-            Key(new BossPose { dy = -60, sy = -0.15f, rot = 8 }, 0.9f, 1f, 0.01f);
+            // a stagger, then further and further down: the three poses add up, so the fall gathers speed
+            Key(new BossPose { dy = -14, sy = -0.03f, rot = 2 }, 0.25f, 2f, 0.01f);
+            Key(new BossPose { dy = -46, sy = -0.05f, rot = 3 }, 0.45f, 2f, 0.01f, 0.25f);
+            Key(new BossPose { dy = -90, sy = -0.07f, rot = 6 }, 0.6f, 2f, 0.01f, 0.5f);
             var cg = root.gameObject.GetComponent<CanvasGroup>(); if (cg == null) cg = root.gameObject.AddComponent<CanvasGroup>();
             S.Group(FxLayer.Screen, Vector2.zero, 1.0f, (it, p) => { if (cg != null) cg.alpha = 1 - Ease.InQuad(p); }, 0.2f, true);
             Fx.Emit(FxLayer.Impact, Centre, Fx.Shards(pal.accent, pal.second).Count(30));

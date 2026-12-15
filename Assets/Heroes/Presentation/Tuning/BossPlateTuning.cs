@@ -120,6 +120,12 @@ namespace Heroes.Presentation
         [Tooltip("The ring pulses this fast (Hz) in its last rushLowSeconds.")] public float rushLowPulse = 4;
         public float rushLowSeconds = 1.5f;
 
+        [Header("State icon over the boss (daze, mega break, kill)")]
+        [Tooltip("Size, canvas px.")] public float stateIconSize = 100;
+        [Tooltip("Canvas px over the boss's centre (1935): over the DAZED and BROKEN words, under the status row.")] public float stateIconLift = 125;
+        [Tooltip("Seconds it shows: daze, mega break, kill.")] public Vector3 stateIconLife = new Vector3(0.95f, 0.9f, 1.3f);
+        [Tooltip("Canvas px it drops at the end of a mega break and over a kill.")] public float stateIconFall = 110;
+
         [Header("Dazed tag and stars")]
         public Vector2 dazedTagCentre = new Vector2(540, 1926);
         [Tooltip("Where the dazed tag sits while a Rush shows (the Rush box covers the usual spot, and under it are the hero heads): in the trait box's place, which gives way to it. x is the least centre x; the tag stays inside the screen.")] public Vector2 dazedTagCentreRush = new Vector2(206, 2045);
