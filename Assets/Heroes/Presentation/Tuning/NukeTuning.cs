@@ -163,6 +163,9 @@ namespace Heroes.Presentation
         [Tooltip("Seconds a tongue is on screen.")] public float tongueLife = 0.42f;
         [Tooltip("Brightness of the tongues (additive); kept at 1 since overlapping roots add up.")] public float tongueIntensity = 1f;
         [Tooltip("Canvas pixels from the boss centre to a tongue's root, out under the edge of the gold core.")] public float tongueRoot = 60;
+        [Tooltip("Width of a painted flame tongue as a share of its length (the ember-tongue cell is 1 wide to 2 tall).")] public float tongueFlameAspect = 0.42f;
+        [Tooltip("Degrees a painted flame tongue sways each way while it burns.")] public float tongueSway = 6f;
+        [Tooltip("Size of the painted fire explosion (ember-burst) against the fire body disc; the painting's flames reach about 0.9 of its box.")] public float fireBurstScale = 1.25f;
         [Tooltip("Canvas pixels above the boss centre fire may reach (the boss panel top, under the name and HP bar).")] public float fireRoomUp = 320;
         [Tooltip("Canvas pixels below the boss centre fire may reach (the board starts under it).")] public float fireRoomDown = 270;
         [Tooltip("Canvas pixels each side of the boss centre fire may reach.")] public float fireRoomSide = 520;
@@ -234,5 +237,15 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels from the big number's own spot (boss centre plus its offset) to the disc centre.")] public Vector2 numberBackingOffset = new Vector2(0, 25);
         [Tooltip("Seconds the backing is on screen (real time, like the number).")] public float numberBackingLife = 0.6f;
         [Tooltip("Seconds at the end of its life the backing fades over.")] public float numberBackingFade = 0.15f;
+
+        [Header("Caption (the ability name under the burst)")]
+        [Tooltip("Canvas pixels from the boss centre to the caption, below the number (which rises away from it) and the core.")] public Vector2 captionOffset = new Vector2(0, -150);
+        [Tooltip("Caption text size, canvas px.")] public float captionSize = 46;
+        public Color captionColour = new Color(1f, 0.86f, 0.56f);
+        [Tooltip("Dark outline round the caption, so it reads on the fire.")] public Color captionOutline = new Color(0.16f, 0.04f, 0.02f, 1f);
+        [Tooltip("Real seconds after the hit the caption pops, once the white flash has passed.")] public float captionDelay = 0.12f;
+        [Tooltip("Real seconds the caption stays.")] public float captionLife = 1.1f;
+        [Tooltip("Soft dark pill under the caption (alpha blended), canvas px.")] public Vector2 captionBackingSize = new Vector2(460, 96);
+        [Range(0, 1)] public float captionBackingAlpha = 0.55f;
     }
 }

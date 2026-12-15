@@ -107,6 +107,7 @@ namespace Heroes.Presentation.Abilities
             // last, over every additive piece under it: the gold core, then the dark disc under the number
             NukeSig.FireCore(at, u);
             if (!s.preview) NukeSig.NumberBacking(at, u);   // a Lab preview pops no number
+            if (!s.preview && s.sp != null) Caption(s, at, u);
             // result: smoke rolls up off the boss
             s.S.After(0.1f, () =>
             {
@@ -115,6 +116,28 @@ namespace Heroes.Presentation.Abilities
                 Fx.Emit(FxLayer.Impact, at, Fx.Embers(u.heat, u.whiteHot).Count(u.smokeEmberCount));
             });
             Fx.Flash(u.heat, u.flashAlpha);
+        }
+
+        /// <summary>
+        /// The ability name under the burst, below the big number (which rises away from it), popped once the white flash has
+        /// passed, with a dark outline and a soft dark pill under it so it reads on the fire. Real time.
+        /// </summary>
+        static void Caption(CineShot s, Vector2 at, NukeTuning u)
+        {
+            var nums = s.fx != null ? s.fx.Numbers : null; if (nums == null) return;
+            string text = s.sp.Name.ToUpperInvariant();
+            var pos = at + u.captionOffset;
+            s.S.After(u.captionDelay, () =>
+            {
+                var S = FxStage.I; if (S == null) return;
+                Color back = u.oxblood * 0.4f; float peak = u.captionBackingAlpha, life = u.captionLife;
+                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), pos, u.captionBackingSize, Fx.Hdr(back, 0), FxMat.Alpha(), life, (it, p) =>
+                {
+                    it.rt.SetAsLastSibling();
+                    it.img.color = Fx.Hdr(back, peak * Ease.Win(p, 0, 0.1f) * (1 - Ease.InQuad(Ease.Win(p, 0.7f, 1))));
+                }, 0, true);
+                nums.Stamp(text, pos, u.captionColour, u.captionSize, life, u.captionOutline);
+            }, true);
         }
 
         /// <summary>Where the bolt leaves: the hero's chest plus muzzleOffset, x kept inside 140..940 so the ring stays on screen.</summary>

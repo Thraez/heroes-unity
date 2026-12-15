@@ -32,6 +32,20 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Accelerating travel along a path: slow off the mark, fast into the target.</summary>
         static float Travel(float w) => Ease.InQuad(w) * 0.5f + w * 0.5f;
 
+        /// <summary>The painted wave blade with soft ends, or null (no file, or painted water off): then the code crescent draws.</summary>
+        static Sprite Blade(HealXTuning k) => k.paintedWater ? HealXSig.Blade(k.bladeSoftTail, k.bladeSoftLead, k.bladeSoftEdge) : null;
+
+        /// <summary>
+        /// Turns a sprite whose +x is its front (the painted wave, crest on the right) to face <paramref name="angle"/>
+        /// degrees. <paramref name="mirror"/> (chosen once by the caller, for a wave heading left) flips it top to bottom,
+        /// so the wave's top stays up instead of the wave turning upside down.
+        /// </summary>
+        static void PointAlong(RectTransform rt, float angle, bool mirror)
+        {
+            rt.localRotation = Quaternion.Euler(0, 0, angle);
+            rt.localScale = new Vector3(1, mirror ? -1 : 1, 1);
+        }
+
         static float FrontX(HealXTuning k, float t) => Mathf.LerpUnclamped(k.waveFromX, k.waveToX, Ease.Win(t, k.waveAt, k.waveEnd));
         static float FrontTime(HealXTuning k, float x) => k.waveAt + (k.waveEnd - k.waveAt) * Mathf.Clamp01((x - k.waveFromX) / Mathf.Max(1f, k.waveToX - k.waveFromX));
 
@@ -101,6 +115,33 @@ namespace Heroes.Presentation.Abilities
                 it.img.color = Fx.Hdr(haloC, on ? haloAlpha * a : 0);
             }, 0, true));
 
+            // painted drops when the file is there: additive (the blue is painted in), a different cell per droplet, the
+            // tail a fading chain of smaller painted drops so the stream ends soft; the dark halo above keeps the contrast
+            var paint = k.paintedWater ? FxArt.Get("tide-drop", i) : null;
+            if (paint != null)
+            {
+                float pb = k.paintDropBright, pa = k.paintDropAlpha, ps = k.paintDropScale;
+                for (int q = k.trail; q >= 1; q--)
+                {
+                    float lag = q * k.trailLag, scale = Mathf.Pow(k.trailShrink, q) * 0.7f * ps, fade = Mathf.Clamp01(k.trailAlpha - (q - 1) * k.trailFadeStep) * 0.8f;
+                    var cellSp = FxArt.Get("tide-drop", i + q);
+                    s.Own(s.S.Sprite(FxLayer.Impact, cellSp, home, Vector2.one, Fx.Hdr(Color.white, 0), FxMat.Add(pb), 9f, (it, p) =>
+                    {
+                        float t = s.t - lag;
+                        if (s.t < release || t < start || !State(t, out var pos, out var size, out var rot, out _)) { it.img.color = Fx.Hdr(Color.white, 0); return; }
+                        it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * size * scale; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
+                        it.img.color = Fx.Hdr(Color.white, fade);
+                    }, 0, true));
+                }
+                s.Own(s.S.Sprite(FxLayer.Impact, paint, home, Vector2.one, Fx.Hdr(Color.white, 0), FxMat.Add(pb), 9f, (it, p) =>
+                {
+                    bool on = State(s.t, out var pos, out var size, out var rot, out var a);
+                    it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * size * ps; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
+                    it.img.color = Fx.Hdr(Color.white, on ? pa * a : 0);
+                }, 0, true));
+                return;
+            }
+
             // the tail: half-size glassy drops (rim and highlight, soft inside), not solid copies of the body, which read as a
             // chain of flat blue teardrops
             for (int q = k.trail; q >= 1; q--)
@@ -153,6 +194,25 @@ namespace Heroes.Presentation.Abilities
             // fading copies behind (blue body only), then the head: a solid blue body with foam only on its inner edge
             // the foam is alpha blended over the body, so on a thin, side-on crescent it stays a pale line on its inner
             // edge and never blooms the whole streak white
+            // painted: the breaking wave rides the path crest first, its tail and edges faded, additive
+            var blade = Blade(k);
+            if (blade != null)
+            {
+                float ba = k.bladeAlpha, bs = k.bladeScale, asp = blade.rect.height / Mathf.Max(1f, blade.rect.width);
+                // the path bows sideways, so its tangent swings across straight up: pick the mirror once, from where it
+                // ends, and only turn per frame, so the crest never snaps to the other side mid-flight
+                bool mirror = Mathf.Cos((cutAngle + 90) * Mathf.Deg2Rad) < 0;
+                s.Own(s.S.Sprite(FxLayer.Impact, blade, c0, Vector2.one, Fx.Hdr(Color.white, 0), FxMat.Add(k.bladeBright), 9f, (it, p) =>
+                {
+                    bool on = State(s.t, out var pos, out var size, out var rot, out var a);
+                    float len = size.x * bs;
+                    it.rt.anchoredPosition = pos; it.rt.sizeDelta = new Vector2(len, len * asp);
+                    PointAlong(it.rt, rot + 90, mirror);
+                    it.img.color = Fx.Hdr(Color.white, on ? ba * a : 0);
+                }, 0, true));
+                return;
+            }
+
             Color bodyC = k.crescentBody, foamC = k.crescentFoam; float bodyA = k.crescentBodyAlpha, foamB = k.crescentFoamBright, foamA = k.crescentFoamAlpha;
             for (int e = k.crescentEchoes; e >= 1; e--)
             {
@@ -411,6 +471,24 @@ namespace Heroes.Presentation.Abilities
         {
             var S = FxStage.I; if (S == null) return;
             var dir = (Vector2)(Quaternion.Euler(0, 0, rot) * Vector2.up);
+            var blade = Blade(k);
+            if (blade != null)
+            {
+                // the painted wave washes across the boss along the cut's length, crest first, growing as it goes, soft at
+                // both ends
+                float ba = k.bladeAlpha, len0 = size.x * k.bladeScale, asp = blade.rect.height / Mathf.Max(1f, blade.rect.width);
+                var along = (Vector2)(Quaternion.Euler(0, 0, rot) * Vector2.right);
+                bool mirror = along.x < 0;
+                S.Sprite(FxLayer.Impact, blade, at, Vector2.one, Fx.Hdr(Color.white, 0), FxMat.Add(k.bladeBright), life, (it, p) =>
+                {
+                    float grow = Ease.OutCubic(Ease.Win(p, 0, 0.5f)), len = len0 * (0.6f + 0.5f * grow);
+                    it.rt.anchoredPosition = at + dir * 40 * grow + along * (-90 + 180 * grow);
+                    it.rt.sizeDelta = new Vector2(len, len * asp);
+                    PointAlong(it.rt, rot, mirror);
+                    it.img.color = Fx.Hdr(Color.white, ba * Ease.Bump(p, 0.15f));
+                }, delay, true);
+                return;
+            }
             Color bodyC = k.crescentBody, foamC = k.crescentFoam; float bodyA = k.crescentBodyAlpha, foamB = k.crescentFoamBright, foamA = k.crescentFoamAlpha;
             // a solid blue body with foam only on its inner edge, both on the same transform
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Slash), at, size, Fx.Hdr(bodyC, 0), FxMat.Alpha(), life, (it, p) =>

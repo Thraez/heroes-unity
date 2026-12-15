@@ -105,10 +105,6 @@ namespace Heroes.Presentation
         public float hitBarFont = 28;
 
         [Header("Stamps")]
-        [Tooltip("Canvas pixels below the boss centre for the nuke name stamp.")] public float nukeStampBelow = 110;
-        public Color nukeStampColour = new Color(1f, 0.82f, 0.48f);
-        public float nukeStampSize = 38;
-        public float nukeStampLife = 0.9f;
         public float teamupX = 540;
         [Tooltip("Canvas pixels below the boss centre for the team-up stamp.")] public float teamupBelow = 295;
         public Color teamupColour = new Color(1f, 0.9f, 0.55f);

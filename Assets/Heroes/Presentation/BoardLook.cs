@@ -49,9 +49,9 @@ namespace Heroes.Presentation
                 var sp3 = Fx.Sparks(glow, core).Count(tk.threeSparks); sp3.radius = tk.threeSparkRadius; sp3.speedMin = tk.sparkSpeedMin; sp3.speedMax = tk.sparkSpeedMax * 1.2f; sp3.sizeMin = tk.sparkSizeMin; sp3.sizeMax = tk.sparkSizeMax; sp3.gravity = tk.sparkGravity; sp3.lifeMin = tk.sparkLifeMin; sp3.lifeMax = tk.sparkLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, sp3);
             }
-            // an outline round a big group in its glow colour at half strength (white drew a plain box); from a high chain every
-            // group gets one in its hot colour
-            if (n >= tk.outlineAt) Outline(S, cells, glow, 0, tk.outlineBigAlpha);
+            // a big group flashes as one soft glow in its gem colour over the cells it covers (an outline drew a plain box
+            // round the row); from a high chain every group gets an outline in its hot colour
+            if (n >= tk.outlineAt) GroupGlow(S, cells, glow, tk);
             else if (chain >= tk.outlineChainAt) Outline(S, cells, hot, 0);
             // size and chain tags (HTML "x2 +15%"), and a dead colour's "down" or "revive"
             int sm = e.Int("sm"); double cm = e.Num("cm");
@@ -84,8 +84,8 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.BoardFx, mid, glow, tk.fiveGlow2Size, tk.fiveGlow2Life, tk.fiveGlow2Bright, 0, tk.fiveGlow2Delay);
                 Flare(S, mid, Color.Lerp(glow, Color.white, tk.fiveFlareWhite), tk.fiveFlareSize, tk.fiveFlareLife, tk.fiveFlareBright);
                 Fx.Ring(FxLayer.BoardFx, mid, glow, tk.fiveRingFrom, tk.fiveRingTo, tk.fiveRingLife, tk.fiveRingBright);
-                Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fiveRing2From, tk.fiveRing2To, tk.fiveRing2Life, tk.fiveRing2Bright, true);
-                var burst = Fx.Sparks(Color.white, glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
+                Fx.Ring(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveRing2White), tk.fiveRing2From, tk.fiveRing2To, tk.fiveRing2Life, tk.fiveRing2Bright, true);
+                var burst = Fx.Sparks(Color.Lerp(glow, Color.white, tk.fiveRing2White), glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
                 S.Shake(1); fx.HoldFx(tk.fiveHold); S.PostPulse(tk.fivePulse);
             }
@@ -193,6 +193,25 @@ namespace Heroes.Presentation
         /// An outline round a group of cells, only its outer edges (HTML fxC_outline): a hard line over a soft wide one,
         /// full for half its life, then fading.
         /// </summary>
+        /// <summary>
+        /// One soft glow in the gem colour over a big group: a glow box over the cells' bounds plus groupGlowPad each side,
+        /// added light at groupGlowAlpha that swells in and fades over groupGlowLife. No lines, so it never reads as a box.
+        /// </summary>
+        static void GroupGlow(FxStage S, IReadOnlyList<int> cells, Color col, BoardLookTuning tk)
+        {
+            if (S == null || cells == null || cells.Count == 0) return;
+            Vector2 lo = new Vector2(1e5f, 1e5f), hi = new Vector2(-1e5f, -1e5f);
+            foreach (int j in cells) { if (j < 0 || j >= 25) continue; var p = HeroesFx.Cell(j); lo = Vector2.Min(lo, p); hi = Vector2.Max(hi, p); }
+            if (hi.x < lo.x) return;
+            var size = hi - lo + Vector2.one * (2 * tk.groupGlowPad);
+            float a0 = tk.groupGlowAlpha;
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), (lo + hi) * 0.5f, size, Fx.Hdr(col, 0), FxMat.Add(tk.groupGlowBright), tk.groupGlowLife, (it, p) =>
+            {
+                it.rt.localScale = Vector3.one * (0.9f + 0.15f * Ease.OutCubic(p));
+                it.img.color = Fx.Hdr(col, a0 * Ease.Bump(p, 0.2f));
+            });
+        }
+
         static void Outline(FxStage S, IReadOnlyList<int> cells, Color col, float delay, float alpha = 1f)
         {
             var tk = Tuning<BoardLookTuning>.I;

@@ -356,6 +356,20 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ ward plate
 
         /// <summary>
+        /// Moves an effect item out of its effect layer into the game UI, just under the first hero figure ("Hero0"): over
+        /// the boss scene and the row shade, under every figure and strip (built after the figures). The effect layers fill
+        /// the play rect, so the item keeps its place. Left where it is when the figures are not found (a Lab preview).
+        /// </summary>
+        public static void UnderFigures(FxItem it)
+        {
+            var S = FxStage.I; if (S == null || it == null || it.rt == null) return;
+            var play = S.Layer(FxLayer.Impact).parent as RectTransform; if (play == null) return;
+            var hero0 = play.Find("Hero0"); if (hero0 == null) return;
+            it.rt.SetParent(play, false);
+            it.rt.SetSiblingIndex(hero0.GetSiblingIndex());
+        }
+
+        /// <summary>
         /// The ward over the card row: a soft moss glow (always), a moss oval line when there is no plate, and, when <paramref name="plate"/> is given, the painted bark
         /// ring turned to lie along the row with its hole over the cards. Its top fades out over <c>wardFeather</c> px and
         /// is gone by canvas y <c>wardTopY</c>, so the bottom gem row stays clear at every scale. Closes in from
@@ -367,7 +381,10 @@ namespace Heroes.Presentation.Abilities
         {
             var S = s.S; if (S == null) return null;
             var row = new Vector2(540, HeroesFx.Card(0).y);
+            // behind the hero figures (moved into the game UI just under the first figure, over the boss scene), so the swirl
+            // frames them instead of covering faces, strips and hp numbers
             var g = S.Group(FxLayer.Impact, row, 9f, null, 0, true);
+            if (k.wardBehindFigures) UnderFigures(g);
             var oval = KindsBKit.Child(g.rt, FxShape.Ring, Vector2.zero, k.wardRing, Fx.Hdr(k.moss, 0), FxMat.Add(1f));
             var ovalGlow = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, k.wardRing * 1.15f, Fx.Hdr(k.moss, 0), FxMat.Add(1.2f));
             ovalGlow.transform.SetAsFirstSibling();
@@ -504,14 +521,19 @@ namespace Heroes.Presentation.Abilities
         /// the HUD's own pale shield outline, so the eye keeps the ward on the card after the bark frame has gone.
         /// </summary>
         /// <summary>
-        /// A grove-leaf badge (badgeSize px, the painted leaf when it loads, else the code leaf in sap) at the right end of
-        /// hero <paramref name="slot"/>'s hp bar with the shield amount on it. Pops in, holds, fades. Real time.
+        /// The shield shown as its own piece beside the hp number, not in it: a small grove leaf (badgeSize px, the painted
+        /// leaf when it loads, else the code leaf in sap) pops inside the right end of hero <paramref name="slot"/>'s hp
+        /// bar, and a sap light runs along the top of the bar over the shield's share of it (the HUD's own shield sliver,
+        /// <paramref name="amount"/> over <paramref name="max"/> of the bar width, left aligned). The number itself is the
+        /// HUD's gold shield label on the name row, so nothing is written over the hp text. Real time.
         /// </summary>
-        public static void Badge(int slot, double amount, ShieldTuning k)
+        public static void Badge(int slot, double amount, double max, ShieldTuning k)
         {
             var S = FxStage.I; if (S == null) return;
             var hs = Tuning<HeroStageTuning>.I;
-            var at = new Vector2(FightLayout.Col(slot) + hs.hpBar.z * 0.5f, hs.hpBar.x + hs.hpBar.y * 0.5f);
+            float left = FightLayout.Col(slot) - hs.hpBar.z * 0.5f, top = hs.hpBar.x + hs.hpBar.y;
+            // inside the bar's right end, clear of the centred hp number and under the HUD's shield label on the name row
+            var at = new Vector2(left + hs.hpBar.z - k.badgeInset, hs.hpBar.x + hs.hpBar.y * 0.5f);
             var painted = FxArt.Get("grove-leaf", slot);
             var sp = painted != null ? painted : FxTex.Get(FxShape.Leaf);
             Color tint = painted != null ? Color.white : k.sap;
@@ -520,10 +542,20 @@ namespace Heroes.Presentation.Abilities
             {
                 float pop = Ease.OutBack(Ease.Win(p, 0, 0.12f), 2f);
                 it.rt.localScale = Vector3.one * Mathf.Max(0.01f, pop);
+                it.rt.localRotation = Quaternion.Euler(0, 0, -25 + 10 * Mathf.Sin(p * 9f));
                 it.img.color = Fx.Hdr(tint, 1 - Ease.InQuad(Ease.Win(p, 0.75f, 1)));
             }, 0, true);
-            if (amount > 0 && HeroesFx.I != null && HeroesFx.I.Numbers != null)
-                HeroesFx.I.Numbers.Pop("+" + Mathf.CeilToInt((float)amount), at, Color.white, k.badgeFont, life, 0, 1.3f, FxLayer.Numbers, 0, k.forest, 0.3f);
+            if (amount <= 0 || max <= 0) return;
+            // the light along the shield segment: grows out from the bar's left end to the segment's width, then fades
+            float w = Mathf.Clamp01((float)(amount / max)) * hs.hpBar.z;
+            Color sap = k.sap; float h = k.segmentGlowHeight, a0 = k.segmentGlowAlpha;
+            var seg = S.Sprite(FxLayer.Numbers, FxTex.Get(FxShape.Glow), new Vector2(left, top - 3), new Vector2(1, h), Fx.Hdr(sap, 0), FxMat.Add(1.4f), life * 0.7f, (it, p) =>
+            {
+                float grow = Ease.OutCubic(Ease.Win(p, 0, 0.25f));
+                it.rt.sizeDelta = new Vector2(Mathf.Max(1, w * grow + h * 0.6f), h);
+                it.img.color = Fx.Hdr(sap, a0 * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
+            }, 0, true);
+            if (seg != null) seg.rt.pivot = new Vector2(0, 0.5f);
         }
 
         public static FxItem AfterFrame(int slot, ShieldTuning k)
