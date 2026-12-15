@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Sound soak (category AudioSoak). A bot plays one whole fight through the app, the Part9Soak way, with the sound
+    /// Sound soak (category AudioSoak). A bot plays one whole fight through the app, the Soak way, with the sound
     /// director allowed in batchmode, then checks the counters on HeroesAudio: match, cast, boss hit and UI sounds were
     /// each asked for at least once, no sound error was logged, and no more voices played at once than the pool holds
     /// (and no more copies of one sound than the limit). It cannot tell how anything sounds; only listening does that.
@@ -152,7 +152,7 @@ namespace Heroes.Tests.PlayMode
             return sb.ToString();
         }
 
-        /// <summary>Best scoring legal swap (group sizes squared, fusion bonus, a little noise), as Part9Soak. True when one was made.</summary>
+        /// <summary>Best scoring legal swap (group sizes squared, fusion bonus, a little noise), as Soak. True when one was made.</summary>
         static bool Move(HeroesGame hg, Game g, System.Random rnd)
         {
             const int C = 5;

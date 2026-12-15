@@ -19,11 +19,11 @@ namespace Heroes.Tests.PlayMode
         const int RimeBoss = 1;
         static HeroesFx Dir => FxCapture.Game.Director;
 
-        static void AssertPainted(bool want)
+        static void AssertPainted()
         {
             var v = Dir.Boss.View as RimeWarden;
             Assert.IsNotNull(v, "boss 1 is not the Rime Warden");
-            Assert.AreEqual(want, v.Painted, want ? "painted art not found in HeroArtLibrary" : "UseArt off still painted");
+            Assert.IsTrue(v.Painted, "painted art not found in HeroArtLibrary");
         }
 
         static IEnumerator Plan(string kind, int slot, int timer)
@@ -35,20 +35,11 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Idle()
-        {
-            yield return FxCapture.Load(seed: 5, boss: RimeBoss);
-            AssertPainted(true);
-            yield return FxCapture.Frames(60);
-            FxCapture.Shot("paintedrime_idle");
-            Assert.Pass();
-        }
-
-        [UnityTest]
         public IEnumerator MegaCutinAndBreak()
         {
             yield return FxCapture.Load(seed: 5, boss: RimeBoss);
             yield return FxCapture.Frames(40);
+            AssertPainted();
             var b = FxCapture.Game.Game.boss;
             if (b.MegaNeed <= 0) b.MegaNeed = 100;
             yield return Plan("mega", 2, 3); b.Mdmg = b.MegaNeed * 0.25;

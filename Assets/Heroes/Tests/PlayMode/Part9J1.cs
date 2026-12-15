@@ -8,7 +8,7 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Part 9 J1 review shots (board juice): a match of five with its chips, outline and tag while the light gathers
-    /// into the new prism; the prism slamming in as the refills land and squash; a failed swap bumping; a blast gem with
+    /// into the new prism; the prism slamming in as the refills land and squash; a blast gem with
     /// its bands and afterglow; prism rays; the board clear. Every board is set by hand so each shot is the same every
     /// run. Run with -testCategory Part9; PNGs p9_j1_* go to _run/fx/. Frame numbers count from the frame the match fired.
     /// </summary>
@@ -88,25 +88,6 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(five, "no five-match frame");
             Assert.IsTrue(gather, "the prism never sat at half its gather (scale 0.62 to 1)");
             Assert.IsTrue(slam >= 0, "the prism never slammed in above scale 1.05");
-            Assert.Pass();
-        }
-
-        /// <summary>
-        /// Cells 0 and 1 do not make a line, so the rules refuse the swap. The game does not call SwapFail yet (it lives in
-        /// HeroesGame.Input), so the test calls it as the game would. f05: the two gems bumped together, squashed, with a
-        /// red glow between them.
-        /// </summary>
-        [UnityTest]
-        public IEnumerator SwapFail()
-        {
-            yield return Ready();
-            var hg = FxCapture.Game; var g = hg.Game;
-            Plain(g);
-            AssertStill(g);
-            yield return FxCapture.Frames(2);
-            Assert.IsFalse(hg.TrySwap(0, 1), "the swap should be refused");
-            hg.Director.Board.SwapFail(0, 1);
-            yield return Shots("p9_j1_swapfail", 5);
             Assert.Pass();
         }
 

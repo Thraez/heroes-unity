@@ -10,7 +10,7 @@ namespace Heroes.Tests.PlayMode
     /// Vessa, Mirel, Lio, Sola, Wren, so the strongest ally is Vessa (attack 32, Ember, slot 0) and the most common
     /// colour that is not Ember turns Ember. Shots: the arrow in flight with the marks leaning red, the landing, the
     /// wave part way out with the vine on its way to Vessa's card, the flowers open with the big flower over her card,
-    /// and the board after the last flower has gone. One more run with Fast effects on. Run with -testCategory Abilities2.
+    /// and the board after the last flower has gone. Abilities2Shots shoots it in Fast effects. Run with -testCategory Abilities2.
     /// </summary>
     [Category("Abilities2")]
     public class AbilFeed
@@ -33,17 +33,6 @@ namespace Heroes.Tests.PlayMode
             yield return Abil2Kit.Shots((3, "ab2_feed_land"), (12, "ab2_feed_wave"), (28, "ab2_feed_bloom"), (45, "ab2_feed_after"));
             var g = FxCapture.Game.Game;
             Assert.AreEqual(0, g.team[0].C, "the fed ally should be the Ember hero in slot 0");
-            yield return FxCapture.Frames(60);
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator Fast()
-        {
-            yield return Abil2Kit.Setup("feed", Slot, Team, true);
-            yield return FxShowcase.Fire(Slot);
-            yield return Abil2Kit.UntilImpact();
-            yield return Abil2Kit.Shots((12, "ab2_feed_fast_wave"), (28, "ab2_feed_fast_bloom"));
             yield return FxCapture.Frames(60);
             Assert.Pass();
         }

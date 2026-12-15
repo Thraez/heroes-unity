@@ -10,8 +10,8 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Painted Veil Tyrant shots for review (not pass/fail), run with -testCategory Part7; PNGs go to _run/fx/ as
-    /// part7_veil_*: idle over the tinted hall, a locked judgment telegraph, the cutin band as the mega starts, and the
-    /// break pose. The code-built fallback is in Part9B3.
+    /// part7_veil_*: a locked judgment telegraph, the cutin band as the mega starts, and the
+    /// break pose.
     /// </summary>
     [Category("Part7")]
     public class ShowcasePaintedVeil
@@ -26,21 +26,11 @@ namespace Heroes.Tests.PlayMode
             b.Kind = kind; b.Target = slot; b.Timer = timer; b.Broken = false;
         }
 
-        static void AssertPainted(bool want)
+        static void AssertPainted()
         {
             var v = Dir.Boss.View as VeilTyrant;
             Assert.IsNotNull(v, "boss 2 is not the Veil Tyrant");
-            Assert.AreEqual(want, v.Painted, want ? "painted art not found in HeroArtLibrary" : "UseArt off still painted");
-        }
-
-        [UnityTest]
-        public IEnumerator Idle()
-        {
-            yield return FxCapture.Load(seed: 5, boss: 2);
-            AssertPainted(true);
-            yield return FxCapture.Frames(60);
-            FxCapture.Shot("part7_veil_idle");
-            Assert.Pass();
+            Assert.IsTrue(v.Painted, "painted art not found in HeroArtLibrary");
         }
 
         [UnityTest]
@@ -59,6 +49,7 @@ namespace Heroes.Tests.PlayMode
         {
             yield return FxCapture.Load(seed: 5, boss: 2);
             yield return FxCapture.Frames(40);
+            AssertPainted();
             var b = FxCapture.Game.Game.boss;
             if (b.MegaNeed <= 0) b.MegaNeed = 100;
             yield return Plan("mega", 2, 3); b.Mdmg = b.MegaNeed * 0.25;

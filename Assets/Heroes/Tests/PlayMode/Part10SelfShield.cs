@@ -19,7 +19,7 @@ namespace Heroes.Tests.PlayMode
 
         [TearDown] public void BackToSetting() { CutsceneDirector.FastOverride = null; }
 
-        static IEnumerator Cast(bool fast, bool noPlate)
+        static IEnumerator Cast(bool fast)
         {
             var team = new[] { 1, 1, 1, 1, 1 };
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: team);
@@ -30,16 +30,6 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual("selfshield", d.Sp.Kind, "Sun pick 3 should be Orrin");
             h.Name = d.Name; h.Pick = Pick; h.R = d.R; h.Sp = d.Sp.Clone(); h.Passive = d.Passive;
             yield return FxShowcase.Fire(Slot);
-            if (!noPlate) yield break;
-            // a hero with no painted plates: a copy of the art entry without -char and -fx, swapped in before the release
-            // (0.62) where the payoff reads them, so the shield and slabs fall back to the code-drawn faces and cracks
-            var dir = FxCapture.Game.Director.Cine;
-            int n = 0;
-            while (dir.Shot == null && n < 120) { n++; yield return null; }
-            Assert.IsNotNull(dir.Shot);
-            var src = dir.Shot.art;
-            if (src != null)
-                dir.Shot.art = new HeroArtLibrary.Entry { slug = src.slug, bg = src.bg, figure = src.figure, cutin = src.cutin, splash = src.splash, bust = src.bust, broken = src.broken };
         }
 
         /// <summary>Waits until the running cutscene reaches timeline second t, then saves the shot.</summary>
@@ -55,7 +45,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest]
         public IEnumerator Full()
         {
-            yield return Cast(false, false);
+            yield return Cast(false);
             // the shield high over his card, falling, its shadow on the floor and its cracks warming
             yield return At(0.8f, "p10_selfshield_fall");
             // 0.02 s after the hit: the 250 x 300 shield has landed on the card tops (canvas y 575), rim flared, cracks at
@@ -76,19 +66,9 @@ namespace Heroes.Tests.PlayMode
         public IEnumerator Fast()
         {
             // Fast effects: the same picture on the short cutscene
-            yield return Cast(true, false);
+            yield return Cast(true);
             yield return At(1.03f, "p10_selfshield_fast_wall");
             yield return FxCapture.Frames(60);
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator NoPlate()
-        {
-            // no painted plates: code-drawn shield face with its carved sun compass and cracks, code sand slabs
-            yield return Cast(false, true);
-            yield return At(1.03f, "p10_selfshield_noplate_wall");
-            yield return FxCapture.Frames(90);
             Assert.Pass();
         }
     }

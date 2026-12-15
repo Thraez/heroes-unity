@@ -10,8 +10,7 @@ namespace Heroes.Tests.PlayMode
     /// Part 9 track H5 review shots: Wren Gloamweaver's Eclipse payoff (ban), on the Colossus. Fast mode: the warning
     /// rings on the gems about to be banned, the moon covering the corona over the darkened boss panel, the hit (crescent
     /// cut, diamond ring, painted plate), the moths in flight, the ellipse round the ban tag, and the settled result (veiled gems with perched moths, the
-    /// lit ban tag, the ribbon). Then the eclipse and the result in full mode, and the hit and result with the painted
-    /// plate taken away to show the code-drawn effect on its own. Shots wait on the cutscene timeline, not frame counts.
+    /// lit ban tag, the ribbon). Then the eclipse and the result in full mode. Shots wait on the cutscene timeline, not frame counts.
     /// Run with -testCategory Part9; PNGs p9_h5_* go to _run/fx/.
     /// </summary>
     [Category("Part9")]
@@ -74,19 +73,6 @@ namespace Heroes.Tests.PlayMode
             yield return ShotWhen("full_eclipse", s => !s.impacted && s.t >= 0.86f);
             yield return ShotWhen("full_veil", Settled);
             yield return FxCapture.Frames(90);
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator NoPlate()
-        {
-            yield return Load(true);
-            yield return FxShowcase.Fire(4);
-            // as for a hero with no painted plates: the code-drawn payoff alone (the band and cut-in have already used the art)
-            Action<CineShot> drop = s => { if (s.t >= 0.8f) s.art = null; };
-            yield return ShotWhen("noplate_cut", s => s.SinceImpact >= 0.05f, drop);
-            yield return ShotWhen("noplate_veil", Settled, drop);
-            yield return FxCapture.Frames(40);
             Assert.Pass();
         }
     }

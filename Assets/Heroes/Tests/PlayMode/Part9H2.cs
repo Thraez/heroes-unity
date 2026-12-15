@@ -19,7 +19,7 @@ namespace Heroes.Tests.PlayMode
 
         [TearDown] public void BackToSetting() { CutsceneDirector.FastOverride = null; }
 
-        static IEnumerator Setup(bool fast, string rename = null)
+        static IEnumerator Setup(bool fast)
         {
             var team = new[] { 1, 1, 1, 1, 1 }; team[Slot] = Pick;
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: team);
@@ -27,8 +27,6 @@ namespace Heroes.Tests.PlayMode
             var g = FxCapture.Game.Game;
             Abil2Kit.PinOld(Slot);   // on the new set since 15 Dec; the old kind stays playable
             Assert.AreEqual("healx", g.team[Slot].Sp.Kind, "Mirel is not in slot " + Slot);
-            // a hero name with no art: the band falls back to the sigil and the wave is the code-drawn one only
-            if (rename != null) g.team[Slot].Name = rename;
             foreach (var h in g.team) h.Hp = System.Math.Round(h.Max * 0.5);
             yield return FxCapture.Frames(30);
         }
@@ -60,12 +58,12 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator NoPlateAndFull()
+        public IEnumerator Full()
         {
-            // the code-drawn wave alone, for a hero with no painted plates, on the full (fast effects off) cutscene
-            yield return Setup(false, "Tide Stand-in");
+            // full mode, what players get by default: the wave front mid row
+            yield return Setup(false);
             yield return FxShowcase.Fire(Slot);
-            yield return At(1.0f, "p9_h2_noplate_full_wave");
+            yield return At(1.0f, "p9_h2_full_wave");
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }

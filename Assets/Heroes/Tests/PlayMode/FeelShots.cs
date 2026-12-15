@@ -90,7 +90,7 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        /// <summary>A 5 match for slot 2: the squash and white outline (1), the big burst under the short hold (2), the orbs gathering (3) and the figure flare on landing (4).</summary>
+        /// <summary>A 5 match for slot 2: the squash and white outline (1), the big burst under the short hold (2), the orbs gathering (3), the figure flare on landing (4), and the bolt hitting the boss (5).</summary>
         [UnityTest]
         public IEnumerator Five()
         {
@@ -98,7 +98,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(30);
             Match(Row(2, 5), 2, 1);
             Fx.Play(new GameEvent("bosshit").Add("d", 64.0).Add("c", FxCapture.Game.Game.team[2].C).Add("big", false).Add("slot", 2));
-            yield return Shots("five", 3, 8, 16, 24);
+            yield return Shots("five", 3, 8, 16, 24, 34);
             Assert.Pass();
         }
 
