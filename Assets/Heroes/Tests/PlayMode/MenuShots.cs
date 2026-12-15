@@ -101,6 +101,21 @@ namespace Heroes.Tests.PlayMode
             SettingsStore.ClearSavedPlayerSettings();
         }
 
+        /// <summary>The Lab once per section chip. The last sections cannot reach the top of the list, so those shots differ little.</summary>
+        [UnityTest, Category("Menus")]
+        public IEnumerator EveryLabSection()
+        {
+            HeroesApp app = null;
+            yield return OpenApp(a => app = a);
+            app.OpenBossSelect();
+            foreach (var name in LabPanel.Chips)
+            {
+                app.OpenLabAt(name); yield return FxCapture.Frames(3); FxCapture.Shot("menu-4-lab-" + name.ToLowerInvariant());
+            }
+            app.CloseLab();
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
         /// <summary>Send down, up and click to a button's GameObject the way the input module would.</summary>
         static void Click(GameObject go)
         {
