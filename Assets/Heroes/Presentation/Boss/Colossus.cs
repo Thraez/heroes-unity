@@ -1271,7 +1271,9 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<ColossusTuning>.I;
             float rear = 0.22f, land = 0.38f, stag = RowStep;
-            Key(new BossPose { dy = 26, sy = 0.04f, rot = -6 }, rear, 0.05f, 0.4f);
+            // it leans back to the left with the big shoulder up, then throws the shoulder right just before the fist comes in
+            Key(new BossPose { dy = 26, sy = 0.04f, dx = -k.sweepLean.x, rot = k.sweepLean.y }, rear * 0.8f, rear * 0.2f, 0.12f);
+            Key(new BossPose { dy = -18, sy = -0.05f, dx = k.sweepLean.x * 1.5f, rot = -k.sweepLean.y * 1.4f }, 0.1f, 0.16f, 0.45f, rear);
             armTarget = 100;
             rearUntil = time + rear;
             S.After(rear, () => { armTarget = -70; S.After(0.35f, () => armTarget = 0, true); Release(HeroesFx.Card(0), mega); }, true);

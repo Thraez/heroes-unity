@@ -100,6 +100,8 @@ namespace Heroes.Presentation
         [Tooltip("Canvas y where the fist starts its drop down the column (just under the boss panel).")] public float fistStartY = 1960;
         [Tooltip("Canvas y (up from the bottom) of the fist centre when it lands: 500 is the top third of the card, screen row 1900.")] public float fistLandY = 1420;
 
+        [Tooltip("Sideways px and degrees the trunk leans back before a sweep; it swings the other way, further, as the fist comes in.")] public Vector2 sweepLean = new Vector2(44, 6);
+
         [Header("Slash: three claws rake the hero and run on down the gem column")]
         [Tooltip("Size of the hand, length of the thorn claws under it, and how far the stroke slants across the hero, each side of the middle, canvas px.")] public float clawHand = 210;
         public float clawLength = 170, clawSlant = 46;
