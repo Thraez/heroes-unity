@@ -126,8 +126,8 @@ namespace Heroes.Logic
             }
             return false;
         }
-        // Root (Hollow Colossus, RootShells): with Boss pieces on, a strike puts shells over gems in the struck hero's column,
-        // within the piece cap.
+        // Root (Hollow Colossus, RootShells): with Boss pieces on, a strike or a slash (its root slam) puts shells over gems in
+        // the struck hero's column, within the piece cap.
         static void Root(Game g, Hero h)
         {
             int n = g.boss.D.RootShells; if (n <= 0 || !g.lab.pieces || g.over || h == null || h.Hp <= 0) return;
@@ -214,6 +214,7 @@ namespace Heroes.Logic
             else if (k == "slash" && h != null)
             {
                 HurtHero(g, h, D.Slash * mul, 0);
+                if (!g.over) Root(g, h);   // the root slam grows its shell before the column freezes
                 if (!g.over) { var col = new List<int>(); for (int r = 0; r < g.GR; r++) col.Add(r * Gemc + h.Slot); Ev(g, E("frost").Add("cells", IceCells(g, col, D.SlashThaw)).Add("col", h.Slot)); }
             }
             else if (k == "drain")

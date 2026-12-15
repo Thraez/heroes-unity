@@ -218,6 +218,23 @@ namespace Heroes.Tests.EditMode
             var g3 = New(1, lab: "pieces", picks: new[] { 0, 0, 0, 0, 0 });
             AttackNow(g3, "strike", 2);
             Assert.IsFalse(g3.piece.Any(p => p != null && p.K == "shell"));
+            // The root slam (slash) roots too, before it freezes the column.
+            var g4 = New(0, lab: "pieces", picks: new[] { 0, 0, 0, 0, 0 });
+            AttackNow(g4, "slash", 1);
+            var s4 = Enumerable.Range(0, g4.piece.Length).Where(j => g4.piece[j] != null && g4.piece[j].K == "shell").ToList();
+            Assert.AreEqual(1, s4.Count); Assert.AreEqual(1, s4[0] % Data.Gemc);
+        }
+
+        // In real default-Lab fights the roots show up, not only in a forced attack.
+        [Test]
+        public void ColossusRootsInRealFights()
+        {
+            int roots = 0;
+            var lab = Lab.Parse("elements,teamup,break,pieces,fusion");
+            var bot = new HeroesBot { Boss = 0, Lab = lab, Log = _ => { } };
+            bot.AfterStep = g => { foreach (var e in g.ev) if (e.T == "piece" && e.Str("by") == "root") roots++; };
+            for (int s = 1; s <= 4; s++) foreach (bool careful in new[] { true, false }) bot.Run(s * 7919 + 13, TeamPick.Picks(0, 0, 0, 0, 0), careful);
+            Assert.Greater(roots, 4, "about one root or more per fight");
         }
 
         [Test]

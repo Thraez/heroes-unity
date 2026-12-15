@@ -33,7 +33,7 @@ Select an asset in `Assets/Heroes/Data/Bosses`.
   and hush. `megaBreak` is the share of health you must deal to break it.
 - **Pieces** are what the boss places on the board, `pieceAt` is where in the pattern it does so. The piece takes that
   attack's place, so keep `pieceAt` off the boss's main board attack.
-- **Board actions** (0 is off): `rootShells` (each strike puts shells in the struck hero's column, with Boss pieces on;
+- **Board actions** (0 is off): `rootShells` (each strike and slash puts shells in the struck hero's column, with Boss pieces on;
   Hollow Colossus), `chillThaw` (a move with no attack ices one gem for that many moves; Rime Warden), `veilSwaps` (the
   `veil` attack stops the colour of the fullest bar falling for that many swaps; Veil Tyrant), `embers` and `emberBurn`
   (with Boss pieces on, a sweep lights embers that burn their column's hero after 2 moves; Cinder Swarm).

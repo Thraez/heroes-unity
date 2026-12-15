@@ -72,7 +72,7 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("Spike damage as a multiple of strike. 0 means 1.5.")] public double spike;
 
         [Header("Board actions (0 is off)")]
-        [Min(0), Tooltip("Roots: with Boss pieces on, each strike puts this many shells on gems in the struck hero's column (Hollow Colossus).")] public int rootShells;
+        [Min(0), Tooltip("Roots: with Boss pieces on, each strike and slash puts this many shells on gems in the struck hero's column (Hollow Colossus).")] public int rootShells;
         [Min(0), Tooltip("Chill: on every move the boss does not attack, one random gem ices for this many moves (Rime Warden).")] public int chillThaw;
         [Min(0), Tooltip("Veil: the veil attack in the pattern stops one colour falling for this many swaps (Veil Tyrant).")] public int veilSwaps;
         [Min(0), Tooltip("Embers: with Boss pieces on, each sweep lights this many gems (Cinder Swarm). An ember left for 2 moves burns its column's hero.")] public int embers;

@@ -31,8 +31,8 @@ namespace Heroes.Logic
     {
         public string Name, Line, Rule, Body, Rim, Eye;
         public int El, First, Turns, Par, PieceAt, Ice, Thaw, SlashThaw, HushMoves;
-        // Board actions (15 Dec), each off at 0 and switched on per boss below. RootShells: with Boss pieces on, each strike
-        // (and a strike mega) puts this many shells on gems in the struck hero's column.
+        // Board actions (15 Dec), each off at 0 and switched on per boss below. RootShells: with Boss pieces on, each strike,
+        // strike mega and slash puts this many shells on gems in the struck hero's column.
         public int RootShells;
         // ChillThaw: on every move the boss does not attack, one random gem ices for this many moves.
         public int ChillThaw;
@@ -136,7 +136,7 @@ namespace Heroes.Logic
         // grow and megaBreak come down with it so the hidden rises stay level. The traits text says the same numbers.
         public static readonly BossDef[] Bosses = {
             new BossDef { Name = "The Hollow Colossus", El = 2, Line = "Heavy strikes on whoever hurts it most.", Rule = "topdmg",
-                Traits = new[] { "Heavy: attacks every 3 moves. Its strike lands on whoever dealt the most damage over the last 5 moves, its root slam hits one hero and locks that hero's column for 2 moves, and its sweep hits everyone.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it.", "Roots: with Boss pieces on, each strike grows a shell over a gem in the struck hero's column. Two matches beside a shell crack it for charge." },
+                Traits = new[] { "Heavy: attacks every 3 moves. Its strike lands on whoever dealt the most damage over the last 5 moves, its root slam hits one hero and locks that hero's column for 2 moves, and its sweep hits everyone.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it.", "Roots: with Boss pieces on, each strike and root slam grows a shell over a gem in the struck hero's column. Two matches beside a shell crack it for charge." },
                 Solo = new SoloDef { Hp = 7200, Dmg = 2.3, Par = 70 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Hollow Crush", Kind = "strike", Mul = 3, T = 5 },
                 Hp = 10500, First = 4, Turns = 3, Strike = 12, Sweep = 7, Slash = 10, SlashThaw = 2, Grow = 1.008, Drain = 0.15, Par = 70, Pat = new[] { "strike", "slash", "sweep" },
                 PieceAt = 0, RootShells = 1, Pieces = new[] { "spike", "shell" }, Spike = 1.5, Body = "#2b2338", Rim = "#5b4a78", Eye = "#c25bff" },
