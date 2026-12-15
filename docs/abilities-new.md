@@ -318,53 +318,11 @@ heroes, every boss, default Lab switches. A new ability passes when its hero's d
 its rarity, the win rate of teams that hold it moves by less than about 5 points, and no fight shows the same hero
 casting twice in three moves. If Lio fails, set `pow` to 6 first, then raise `need`.
 
-## What each ability is worth (balance pass, 15 Dec)
+## Two more ideas (15 Dec, after the balance check)
 
-A way to price an ability before anyone plays it, so "cool" does not turn into "overpowered".
+Priced the same way as "Balance check" above, which holds the numbers to ship. An earlier draft of this part priced
+the first batch a second time with higher hits (10 to 18); those numbers are withdrawn in favour of the ones above.
 
-**The unit is one ATK:** the damage of that hero's plain match of 3. Everything an ability does is turned into ATKs
-with the rules' own numbers: a gem cleared by a blast pays half an ATK of its colour's hero, and five cleared gems
-add 1 to that hero's bar. A bar is 14 to 17.
-
-**The yardstick is Kiln Burst:** one hit of 31 ATK, nothing else, on a Rare with a bar of 16. A new ability should
-land at or under about 30 ATK of total value for each cast, counting what it leaves on the board. Under is fine when
-the ability gives the player a decision; over needs a reason.
-
-| Ability | Direct hit | What the board part is worth | Total | Verdict |
-|---|---|---|---|---|
-| Lio, Overgrowth, fed | 10 | About 7 gems turn into the ally's colour: 1 or 2 matches of 4 for the ally (4 to 6 ATK) and 4 to 6 on the ally's bar, a third of a bar | about 16, plus a third of one bar | Under budget. Weaker than Rally (30% of four bars), and aimed, which is the point. |
-| Wren, Eclipse, shattered | 10 | 7 or 8 gems at half an ATK (about 4), 1.5 on that hero's bar, and 7 or 8 fresh gems falling in | about 16 | Under budget. Raise her hit to 12 if she feels weak next to Kiln Burst; do not go past 14. |
-| Mirel, Undertow, washed | 10 | 10 gems at half an ATK (5), 2 bar points spread over the team, 10 fresh gems (often one more match) | about 18 | Under budget, and she gives up a heal of about 40% of the team's health. The team has less healing now; watch Pell. |
-| Garro, Sunforge, struck | 18 | 3 blasts, each clearing 8 more gems when set off (4 ATK each, 12 in all) and about 5 bar points spread, paid out over three of the player's moves | about 30 | On budget for a Legendary with a bar of 17. If it is too much, forge 2, not 3. |
-| Brann, Rekindle, banked | 13 | Heals as before. Spare healing becomes a shield at half rate: a full team gets 20% of each hero's health, 24 to 40 points | 13 and a small shield | Changed in this pass, see below. |
-| Oska, Riptide, no heal | 6 for each Tide gem | None, she now only hits | about 30 at 5 Tide gems, 42 at 7 | On budget at the usual 5. Her ceiling is high on purpose: the player pays for it by not matching Tide. |
-
-**One fix from this pass.** Rekindle banked the spare healing one to one, so a full team got a shield of 40% of its
-health (48 to 80 points) on top of the hit. Bark Ward, a Rare whose whole job is shields, gives 65. So the bank rate is
-now a number on the asset (`heal`, set to 0.5): a full team gets about half a Bark Ward, and a hurt team gets healing
-first and little or no shield. It stays the safety net and stops being the best shield in the game.
-
-**Guard rails for every new kind.**
-- An ability never fills its own bar. Feed cannot pick Lio, and gems an ability clears pay the bar a fifth each, the
-  same as any blast, so no cast pays for the next one.
-- An ability that clears gems pays like a blast (half an ATK a gem), never like a match. Otherwise the biggest clear
-  is always the best ability.
-- Anything that lasts has a count the player can see and that runs out: 3 blasts on the board, 4 marked moves.
-- Each ability has one number to turn, on the asset: Lio `hit`, Wren `hit`, Mirel `pow` (rows), Garro `pow` (blasts),
-  Brann `heal` (bank rate), Oska `pow` (ATK for each gem).
-- A cast with no target still does its hit, and says so in the cast note, so it never feels like a wasted bar.
-
-### The second batch, priced
-
-| Idea | The number that keeps it fair | Worth |
-|---|---|---|
-| Thorne, Thornmail | The shield hits back once for each boss attack, not once for each hero struck: a sweep on five shielded heroes would otherwise be five hits. 4 ATK each time, while his shield lasts (about two attacks). | 10 + 8 and the shield |
-| Orrin, Shield Bash | 4 times his current shield, capped at the shield's full size (80): at most 320 damage, about 18 of his ATKs, and nothing if the boss already broke the shield. | 8 to 26 |
-| Quill, Wild Ink | One wild gem, and it is used up by the first match it joins. Two on the board at once would join any four gems. | 10 and one sure match of 4 or 5 |
-| Pyra, Stoke | Kindle is already 8 + 40 ATK, the richest ability for its bar. Stoke may only add ticks at half strength, two at most, or the cheapest hero becomes the best damage dealer. | at most +10 |
-| Sola, Quickstep in swaps | 5 free swaps. Price it against the rules round's longer Rush first. | 10 and 5 free moves |
-
-### Two more ideas from this pass
 
 | Hero | Idea | One sentence | Picture | Board decision | The fair number | Cost |
 |---|---|---|---|---|---|---|
@@ -383,7 +341,7 @@ Filled in as the build goes. Each line is a default taken while the owner was aw
   hero is switched as soon as its new ability is finished, and every old kind keeps its rules branch and its effect.
 - **The first batch is my own pick.** The owner had not chosen between the five when he went to sleep.
 - **Rekindle banks spare healing at half rate** (`heal` 0.5 on the asset), not one to one. One to one gave a full team a
-  bigger shield than Bark Ward. See "What each ability is worth".
+  bigger shield than Bark Ward. See "Balance check".
 - **Swapping back needs no code.** `kind`, `name` and `text` are fields of the ability on each hero asset
   (`Assets/Heroes/Data/Heroes/<slug>.asset`), so a hero goes back to its old ability in the Inspector. The old and new
   kind per hero are in the first batch table above.
