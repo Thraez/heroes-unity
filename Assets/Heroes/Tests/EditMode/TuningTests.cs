@@ -59,6 +59,41 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void TheStatusRowHasItsOwnBand()
+        {
+            // its pills used to lie over the boss's head and behind the side boxes
+            var k = ScriptableObject.CreateInstance<BossPlateTuning>();
+            float bottom = k.statusPos.y, top = bottom + k.statusSize.y;
+            Assert.LessOrEqual(top, k.dazeRowY, "under the daze meter");
+            foreach (float box in new[] { k.traitPos.y + k.boxSize.y, k.intentPos.y + k.boxSize.y, k.rushPos.y + k.rushSize.y })
+                Assert.LessOrEqual(box, bottom, "over the trait, intent and Rush boxes");
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
+        public void EveryPropPointIsOnAKnownFigure()
+        {
+            var k = ScriptableObject.CreateInstance<HeroStageTuning>();
+            foreach (var p in k.props)
+            {
+                Assert.IsTrue(Array.Exists(k.figures, f => f.hero == p.hero), p.hero);
+                Assert.IsTrue(k.PropFor(p.hero, out var at) && at.x > 0 && at.x < 1 && at.y > 0 && at.y < 1, p.hero);
+            }
+            Assert.IsFalse(k.PropFor("Nobody", out _));
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
+        public void FrostLeavesTheMiddleOfAGemClear()
+        {
+            var k = ScriptableObject.CreateInstance<HeroesGameHudTuning>(); var f = k.iceFrostSizes;
+            float s = 192 - 2 * k.iceInset, clear = 50;   // canvas px round the cell's middle that stay free
+            foreach (float size in new[] { f.x, f.y, f.z, f.w }) Assert.LessOrEqual(k.iceFrostInset + size, s * 0.5f - clear * 0.5f);
+            Assert.LessOrEqual(k.iceGlass.a, 0.15f, "the pane itself stays clear");
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
         public void EveryTuningDefaultHasNoNullFields()
         {
             var problems = new List<string>();
@@ -69,6 +104,35 @@ namespace Heroes.Tests.EditMode
                 finally { UnityEngine.Object.DestroyImmediate(inst); }
             }
             Assert.IsEmpty(problems, "give these fields a default in the initialiser:\n" + string.Join("\n", problems));
+        }
+
+        // Every hero has a place in the cutscene band and at least one prop point, on its picture.
+        [Test]
+        public void EveryHeroHasABandLookAndAProp()
+        {
+            var k = ScriptableObject.CreateInstance<HeroBandTuning>();
+            try
+            {
+                foreach (var col in Heroes.Logic.Data.Heroes)
+                    foreach (var h in col)
+                    {
+                        var l = k.Find(HeroArtLibrary.Slug(h.Name));
+                        Assert.IsNotNull(l, h.Name + " has no entry in HeroBandTuning.heroes");
+                        Assert.IsNotEmpty(l.props, h.Name);
+                        var names = new HashSet<string> { "" };
+                        foreach (var p in l.props)
+                        {
+                            Assert.IsTrue(p.at.x >= 0 && p.at.x <= 1 && p.at.y >= 0 && p.at.y <= 1, h.Name + " " + p.name + " is off the picture");
+                            Assert.IsTrue(names.Add(p.name), h.Name + " has two props called " + p.name);
+                            Assert.AreEqual(0f, LivingFigure.Weight(p.at, new[] { p.at }), 1e-4f, h.Name + " " + p.name + " sways");
+                        }
+                        Assert.IsTrue(names.Contains(l.trailProp) && names.Contains(l.launchInBand), h.Name + " names a prop it does not have");
+                    }
+                Assert.AreEqual(5, k.drift.Length, "one drift per element"); Assert.AreEqual(5, k.trail.Length, "one trail per element");
+                Assert.Greater(LivingFigure.Weight(new Vector2(0, 0.5f), null), 0.9f, "the far edge should sway");
+                Assert.AreEqual(0f, LivingFigure.Weight(new Vector2(0, 1), null), 1e-4f, "the feet should not");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(k); }
         }
 
         [Test]

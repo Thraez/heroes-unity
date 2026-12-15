@@ -33,7 +33,7 @@ namespace Heroes.Presentation
         Beat beat; bool beatOn;
         static BossStage current;
         // mega ring
-        RectTransform megaRoot, ringRoot, crackRoot; Image[] dots; TextMeshProUGUI megaName; bool megaWas;
+        RectTransform megaRoot, ringRoot, crackRoot; Image[] dots; bool megaWas;
         LinePool ringTrack, ringFill, ringCore, crackDark, crackWhite;
         float ringShown, megaOnAt, tickDt;
         // the second bracket pass a mega draws 12 px outside the first, and the moves-left number on the chip star
@@ -179,7 +179,7 @@ namespace Heroes.Presentation
             InTransition = true;
             fx.shown.SetBoss(0, fx.shown.bossMax);
             View?.StopLife();
-            float len = View != null ? View.Die() : 0.5f;
+            float len = View != null ? View.Die() : 0.5f; StateIcon("boss-down");
             HeroesAudio.Play(SoundId.BossDeath);
             S.After(len, () =>
             {
@@ -191,7 +191,7 @@ namespace Heroes.Presentation
             }, true);
         }
 
-        public void Die() { if (Dead) return; Dead = true; View?.StopLife(); View?.Die(); HeroesAudio.Play(SoundId.BossDeath); }
+        public void Die() { if (Dead) return; Dead = true; View?.StopLife(); View?.Die(); StateIcon("boss-down"); HeroesAudio.Play(SoundId.BossDeath); }
 
         public float Attack(string kind, int target, bool sweep, bool mega)
         {
@@ -283,6 +283,7 @@ namespace Heroes.Presentation
             var b = Fx.Shards(Color.white, View != null ? View.pal.accent : Color.white).Count(16); b.radius = 300;
             Fx.Emit(FxLayer.Impact, fx.BossCentre, b);
             fx.Numbers.Stamp("BROKEN", fx.BossCentre, Color.white, 110, 1.0f);
+            StateIcon("mega-broken");
             DropBrackets();
         }
 
@@ -328,8 +329,44 @@ namespace Heroes.Presentation
         {
             View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f);
             var k = Tuning<BossPlateTuning>.I;
-            fx.Numbers.Stamp("DAZED", fx.BossCentre + new Vector2(0, 160), Color.Lerp(k.sun, Color.white, 0.35f), 72, 0.9f, new Color(0.3f, 0.2f, 0.02f));
+            fx.Numbers.Stamp("DAZED", fx.BossCentre + new Vector2(0, 40), Color.Lerp(k.sun, Color.white, 0.35f), 72, 0.9f, new Color(0.3f, 0.2f, 0.02f));
+            StateIcon("dazed");
             if (View != null) Fx.Emit(FxLayer.Impact, View.HeadPlay, Fx.Glints(k.sun, Color.white).Count(10));
+        }
+
+        /// <summary>
+        /// The one picture that tells the three big boss moments apart, each with its own rhythm: the daze rocks from side to
+        /// side, the mega break slams in and drops, the kill tips over and falls slowly. The figure moves the same way
+        /// (BossView.OnBreak, OnMegaBreak, Die). Reduced motion shows the picture still. Painted icon or the drawn stand-in.
+        /// </summary>
+        void StateIcon(string key)
+        {
+            var k = Tuning<BossPlateTuning>.I;
+            var art = UiArt.Get("icon-" + key); var sp = art != null ? art : HeroesGame.PlateIcon(key);
+            bool daze = key == "dazed", kill = key == "boss-down", calm = S.feel != null && S.feel.reducedMotion;
+            var col = daze ? k.sun : kill ? k.gold : Color.white;
+            float life = daze ? k.stateIconLife.x : kill ? k.stateIconLife.z : k.stateIconLife.y, size = k.stateIconSize;
+            var home = fx.BossCentre + new Vector2(0, k.stateIconLift);
+            var g = S.Group(FxLayer.Numbers, home, life, null, 0, true);
+            Image Part(Sprite s, float sz)
+            {
+                var o = new GameObject("state_icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var r = (RectTransform)o.transform; r.SetParent(g.rt, false); r.sizeDelta = Vector2.one * sz;
+                var im = o.GetComponent<Image>(); im.sprite = s; im.raycastTarget = false; im.color = new Color(1, 1, 1, 0); return im;
+            }
+            var back = Part(FxTex.Get(FxShape.Dot), size * 1.4f); var icon = Part(sp, size);
+            g.tick = (it, p) =>
+            {
+                float t = it.age, a = Mathf.Clamp01(t / 0.08f) * (1 - Mathf.Clamp01((p - 0.75f) / 0.25f)), rot = 0, sc = 1; var off = Vector2.zero;
+                if (!calm)
+                {
+                    if (daze) rot = 16f * Mathf.Sin(t * Mathf.PI * 2 * 2.4f) * (1 - p);
+                    else if (kill) { rot = -35f * Ease.InQuad(p); off.y = -k.stateIconFall * Ease.InQuad(p); }
+                    else { sc = Mathf.Lerp(1.7f, 1f, Ease.OutCubic(Mathf.Clamp01(t / 0.1f))); off.y = -k.stateIconFall * Ease.InCubic(Mathf.Clamp01((p - 0.6f) / 0.4f)); }
+                }
+                it.rt.anchoredPosition = home + off; it.rt.localRotation = Quaternion.Euler(0, 0, rot); it.rt.localScale = Vector3.one * sc;
+                icon.color = new Color(col.r, col.g, col.b, a); back.color = new Color(0.03f, 0.03f, 0.07f, 0.72f * a);
+            };
         }
 
         // ------------------------------------------------------------------ per frame
@@ -976,11 +1013,7 @@ namespace Heroes.Presentation
                 var drt = (RectTransform)d.transform; drt.SetParent(megaRoot, false); drt.sizeDelta = Vector2.one * 34;
                 dots[i] = d.GetComponent<Image>(); dots[i].sprite = FxTex.Get(FxShape.Star); dots[i].material = FxMat.Add(3f); dots[i].raycastTarget = false;
             }
-            var t = new GameObject("name", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-            t.rectTransform.SetParent(megaRoot, false); t.rectTransform.sizeDelta = new Vector2(330, 50); t.rectTransform.anchoredPosition = new Vector2(0, 250);
-            // above the boss (canvas 2185), between its bar and the box row, so it stays off the heroes' faces; shrinks to fit
-            t.fontSize = 32; t.enableAutoSizing = true; t.fontSizeMin = 18; t.fontSizeMax = 32; t.textWrappingMode = TextWrappingModes.NoWrap; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold | FontStyles.Italic; t.raycastTarget = false; DamageNumbers.Outline(t, 0.2f, Color.black);
-            megaName = t;
+            // the mega's name and wait are in the boss plate's attack box, and how near it is to breaking is a status pill there
             megaRoot.gameObject.SetActive(false);
         }
 
@@ -1029,8 +1062,6 @@ namespace Heroes.Presentation
                 dots[i].rectTransform.anchoredPosition = RingPt(a);
                 dots[i].color = i < lit ? Fx.Hdr(View.pal.second, 1) : new Color(1, 1, 1, 0.25f);
             }
-            megaName.text = b.D.Mega.Name + "  <size=70%>in " + b.Timer + "</size>   <size=60%>BREAK " + Mathf.RoundToInt(cracks * 100) + "%</size>";
-            megaName.color = Color.Lerp(View.pal.accent, Color.white, 0.4f);
         }
 
         /// <summary>

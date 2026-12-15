@@ -19,11 +19,11 @@ namespace Heroes.VFX
         /// <summary>Cells per sheet from the art list (names not here are single pictures).</summary>
         static readonly Dictionary<string, int> sheets = new Dictionary<string, int>
         {
-            { "ember-tongue", 4 }, { "ember-coal", 4 }, { "tide-splash", 4 }, { "tide-drop", 4 }, { "tide-foam", 4 },
-            { "grove-leaf", 4 }, { "grove-bloom", 4 }, { "grove-thorn", 4 }, { "sun-glint", 4 }, { "dusk-wisp", 4 },
+            { "ember-tongue", 4 }, { "ember-coal", 4 }, { "tide-splash", 4 }, { "tide-drop", 4 }, { "tide-foam", 4 }, { "tide-bubble", 4 },
+            { "grove-leaf", 4 }, { "grove-bloom", 4 }, { "grove-thorn", 4 }, { "grove-ward-chip", 4 }, { "sun-glint", 4 }, { "dusk-wisp", 4 },
             { "dusk-smoke", 4 }, { "fx-smoke", 4 }, { "fx-dust", 4 }, { "fx-star", 4 }, { "fx-impact", 4 }, { "fx-spark", 4 },
             { "colossus-debris", 4 }, { "rime-shard", 4 }, { "cinder-moth", 4 }, { "dusk-shard", 4 },
-            { "fx-gemshard", 4 }, { "rime-spike", 4 }, { "grove-ward-chip", 4 }, { "ember-coal-heavy", 4 }, { "tide-bubble", 4 },
+            { "fx-gemshard", 4 }, { "rime-spike", 4 }, { "ember-coal-heavy", 4 },
         };
 
         /// <summary>How many cells the named sheet has (1 for a single picture).</summary>

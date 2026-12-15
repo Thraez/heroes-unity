@@ -130,10 +130,17 @@ namespace Heroes.Presentation
         public float chainLife = 0.8f;
         public float chainRise = 40;
         public float chainPopFrom = 1.7f;
-        [Tooltip("Chain counter punch (feel pass): start scale, peak scale at chain 2, extra peak per chain step after 2, seconds to the peak. Reduced motion: no punch.")] public Vector4 chainPunch = new Vector4(0.55f, 1.3f, 0.06f, 0.06f);
+        [Tooltip("Chain counter punch (feel pass): start scale, peak scale at chain 2, extra peak per chain step after 2, seconds to the peak. The peaks are for the stamp at the end of a chain. Reduced motion: no punch.")] public Vector4 chainPunch = new Vector4(0.55f, 1.3f, 0.06f, 0.06f);
         [Tooltip("Chain counter punch settle: how fast the wobble dies (per second) and its swings per second.")] public Vector2 chainPunchSettle = new Vector2(14f, 5f);
 
-        [Header("Chain burst (chain 5 and up, behind the counter)")]
+        [Tooltip("Scale peak of the small bump each chain step gives the counter. The big punch comes once, at the end.")] public float chainStepPeak = 1.12f;
+        [Tooltip("Chains of this many steps and up end on one stamp of the final count.")] public int chainStampFrom = 3;
+        [Tooltip("That stamp: size against the counter's own, and seconds on screen.")] public float chainStampSize = 1.2f;
+        public float chainStampLife = 1.1f;
+        [Tooltip("The painted burst behind the stamp (ui-chain-burst, 3 to 2): canvas px and strength. Without the picture the drawn rays below play.")] public Vector2 chainArtSize = new Vector2(420, 280);
+        [Range(0, 1)] public float chainArtAlpha = 0.7f;
+
+        [Header("Chain burst (end of a chain of 5 and up, behind the counter)")]
         [Tooltip("Chain step from which the burst plays.")] public int chainBurstFrom = 5;
         [Tooltip("Canvas pixels from chainAt to the burst centre (the counter is right aligned, so this sits under its middle, x 820).")] public Vector2 chainBurstOffset = new Vector2(-190, 0);
         [Tooltip("Ray, glow and ring colour; the rays are alpha blended at this alpha, so they read orange, not cream.")] public Color chainBurstColour = new Color(1f, 0.5f, 0.15f, 0.9f);

@@ -32,6 +32,13 @@ namespace Heroes.VFX
         public float duration = 0;               // continuous emission length (0 with rate: forever)
         public float speed = 1f;                 // simulation speed multiplier
         public int sortOffset = 1;               // added to the layer order
+        public bool trail = false;               // with Follow: the emitter moves and the particles already out stay where they were (false: they ride along)
+        public Vector2 box;                      // above zero: spawn anywhere in a box of this size instead of a circle; particles leave along angle and arc
+        public float boxAngle = 0;               // degrees the box is turned (a slanted cutscene band)
+        public bool real = false;                // ignores hit-stop and slow-mo; still stands still while the game is paused
+        public int start = 0;                    // with rate: this many at once on the first frame, so a drift does not begin empty
+        public float fadeIn = 0;                 // share of the life (0 to 0.5) a particle takes to appear
+        public bool upright = false;             // no random turn at birth (drops, flames)
         public string art;                       // painted sheet name (FxArt, 4 x 1 cells, random start frame); null or missing: the shape
         public int artCell = -1;                 // 0 and up: every particle shows this cell of the sheet; -1: a random cell each
 
@@ -68,6 +75,62 @@ namespace Heroes.VFX
         public static FxBurst Smoke(Color c) => new FxBurst { count = 9, lifeMin = 0.8f, lifeMax = 1.2f, speedMin = 40, speedMax = 140, sizeMin = 90, sizeMax = 170, gravity = -120, drag = 0.05f, spin = 60, shape = FxShape.Smoke, additive = false, intensity = 1f, shrink = false, sizeGrow = 1.8f, core = c, glow = c, end = new Color(c.r, c.g, c.b, 0) };
         public static FxBurst Glints(Color c, Color g) => new FxBurst { count = 8, lifeMin = 0.25f, lifeMax = 0.45f, speedMin = 30, speedMax = 120, sizeMin = 30, sizeMax = 60, shape = FxShape.Star, intensity = 4f }.Cols(c, g);
 
+        // ------------------------------------------------------------------ moving and many-place emitters
+
+        /// <summary>
+        /// Moves a system's emitter to <paramref name="point"/> every frame (px of the layer it was emitted in), until it is
+        /// gone. With <see cref="FxBurst.trail"/> the particles already out stay in the air behind it; without, they ride
+        /// along. The trail works by moving the spawn shape inside a system that stands still, so shake and zoom carry the
+        /// trail exactly as they carry every other particle. Returns the same system.
+        /// </summary>
+        public static ParticleSystem Follow(ParticleSystem ps, System.Func<Vector2> point)
+        {
+            if (S != null && ps != null && point != null) S.Follow(ps, point);
+            return ps;
+        }
+
+        /// <summary>
+        /// One system, many places: the recipe's count at every point (px of the layer), in one draw call instead of one
+        /// system per gem or hero. <paramref name="most"/> caps the total, shared out evenly. With a rate it hops between
+        /// the points for the recipe's duration instead. The pull and swirl (inward, orbit) need one centre, so they are off here.
+        /// </summary>
+        public static ParticleSystem EmitAt(FxLayer layer, System.Collections.Generic.IList<Vector2> points, FxBurst b, int most = 0)
+        {
+            if (S == null || points == null || points.Count == 0) return null;
+            b = b.Clone(); b.inward = 0; b.orbit = 0;
+            if (b.rate > 0)
+            {
+                b.trail = true;
+                var places = new System.Collections.Generic.List<Vector2>(points); int next = 0;
+                return Follow(Emit(layer, points[0], b), () => places[next++ % places.Count]);
+            }
+            int per = PerPoint(b.count, points.Count, most, S.feel.particleScale);
+            b.count = per * points.Count;
+            var ps = Build(S.Layer(layer), Vector2.zero, b, FxStage.Order(layer) - 1 + b.sortOffset, true, true);
+            for (int i = 0; i < points.Count; i++)
+                ps.Emit(new ParticleSystem.EmitParams { position = points[i], applyShapeToPosition = true }, per);
+            return ps;
+        }
+
+        /// <summary>Particles each point gets: the count times the quality scale, at least 1, cut so the total stays under <paramref name="most"/> (0: no cap) when there is room for one each.</summary>
+        public static int PerPoint(int count, int points, int most, float scale)
+        {
+            int per = Mathf.Max(1, Mathf.RoundToInt(count * scale));
+            if (most > 0 && points > 0) per = Mathf.Clamp(most / points, 1, per);
+            return per;
+        }
+
+        /// <summary>Lowest and highest x and y speed of particles that leave within <paramref name="arc"/> degrees round <paramref name="angle"/> (a box emitter has no outward direction of its own).</summary>
+        public static void BoxSpeeds(float speedMin, float speedMax, float angle, float arc, out Vector2 lo, out Vector2 hi)
+        {
+            lo = Vector2.one * float.MaxValue; hi = Vector2.one * float.MinValue;
+            for (int i = 0; i <= 16; i++)
+            {
+                float a = (angle - arc / 2 + arc * i / 16f) * Mathf.Deg2Rad; var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                lo = Vector2.Min(lo, Vector2.Min(d * speedMin, d * speedMax)); hi = Vector2.Max(hi, Vector2.Max(d * speedMin, d * speedMax));
+            }
+        }
+
         // ------------------------------------------------------------------ emit
 
         /// <summary>Emits a recipe at <paramref name="pos"/> (play px) in a layer. Returns the system (it destroys itself).</summary>
@@ -84,34 +147,36 @@ namespace Heroes.VFX
             return Build(parent, localPos, b, sortingOrder, false);
         }
 
-        static ParticleSystem Build(RectTransform parent, Vector2 pos, FxBurst b, int order, bool oneShot)
+        static ParticleSystem Build(RectTransform parent, Vector2 pos, FxBurst b, int order, bool oneShot, bool byHand = false)
         {
+            bool box = b.box.x > 0 && b.box.y > 0;
             var go = new GameObject("ps_" + b.shape, typeof(RectTransform));
             var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
             rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = pos; rt.sizeDelta = Vector2.zero;
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             float scale = S != null ? S.feel.particleScale : 1f;
-            int count = Mathf.Max(1, Mathf.RoundToInt(b.count * scale));
+            int count = byHand ? b.count : Mathf.Max(1, Mathf.RoundToInt(b.count * scale));   // by hand: EmitAt has scaled it
 
             var m = ps.main;
             m.playOnAwake = false;
             m.loop = !oneShot || (b.rate > 0 && b.duration <= 0);
             m.duration = b.rate > 0 ? Mathf.Max(0.05f, b.duration > 0 ? b.duration : 1f) : 0.1f;
             m.startLifetime = new ParticleSystem.MinMaxCurve(b.lifeMin, b.lifeMax);
-            m.startSpeed = b.inward > 0 ? new ParticleSystem.MinMaxCurve(0) : new ParticleSystem.MinMaxCurve(b.speedMin, b.speedMax);
+            m.startSpeed = b.inward > 0 || box ? new ParticleSystem.MinMaxCurve(0) : new ParticleSystem.MinMaxCurve(b.speedMin, b.speedMax);
             m.startSize = new ParticleSystem.MinMaxCurve(b.sizeMin, b.sizeMax);
-            m.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            m.startRotation = b.upright ? new ParticleSystem.MinMaxCurve(-0.2f, 0.2f) : new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
             m.startColor = new ParticleSystem.MinMaxGradient(b.core, b.glow);
             m.simulationSpace = ParticleSystemSimulationSpace.Local;
             m.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            m.maxParticles = Mathf.Max(count * 2, 64);
+            m.maxParticles = Mathf.Max(count * 2, 64, b.start + Mathf.CeilToInt(b.rate * b.lifeMax * 1.2f));
             m.simulationSpeed = b.speed;
             m.stopAction = oneShot && !(b.rate > 0 && b.duration <= 0) ? ParticleSystemStopAction.Destroy : ParticleSystemStopAction.None;
             if (b.stretch) m.startRotation = 0;
 
             var em = ps.emission;
             if (b.rate > 0) { em.rateOverTime = b.rate * scale; em.SetBursts(new ParticleSystem.Burst[0]); }
+            else if (byHand) { em.rateOverTime = 0; em.SetBursts(new ParticleSystem.Burst[0]); }
             else { em.rateOverTime = 0; em.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) }); }
 
             var sh = ps.shape;
@@ -120,8 +185,17 @@ namespace Heroes.VFX
             sh.radiusThickness = b.inward > 0 ? 0 : 1;
             sh.arc = b.arc; sh.arcMode = ParticleSystemShapeMultiModeValue.Random;
             sh.rotation = new Vector3(0, 0, b.angle - b.arc / 2);
+            if (box)
+            {
+                // a box shape throws its particles at the camera, so they get their speed from velocity over life instead
+                sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(b.box.x, b.box.y, 0.01f); sh.rotation = new Vector3(0, 0, b.boxAngle);
+                BoxSpeeds(b.speedMin, b.speedMax, b.angle, b.arc, out var lo, out var hi);
+                var vel = ps.velocityOverLifetime; vel.space = ParticleSystemSimulationSpace.Local;
+                vel.x = new ParticleSystem.MinMaxCurve(lo.x, hi.x); vel.y = new ParticleSystem.MinMaxCurve(lo.y, hi.y); vel.z = new ParticleSystem.MinMaxCurve(0, 0);
+                vel.enabled = true;   // after the three curves: they must share one mode while the module is on
+            }
 
-            if (b.inward > 0 || b.orbit != 0)
+            else if (b.inward > 0 || b.orbit != 0)
             {
                 var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.Local;
                 float life = (b.lifeMin + b.lifeMax) / 2;
@@ -145,7 +219,8 @@ namespace Heroes.VFX
             var col = ps.colorOverLifetime; col.enabled = true;
             var gr = new Gradient();
             gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(b.end.r, b.end.g, b.end.b) * 0.5f + Color.white * 0.5f, 1) },
-                       new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 0.55f), new GradientAlphaKey(0, 1) });
+                       b.fadeIn > 0 ? new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, Mathf.Min(b.fadeIn, 0.5f)), new GradientAlphaKey(1, 0.55f), new GradientAlphaKey(0, 1) }
+                                    : new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 0.55f), new GradientAlphaKey(0, 1) });
             col.color = new ParticleSystem.MinMaxGradient(gr);
 
             var sz = ps.sizeOverLifetime; sz.enabled = true;
@@ -170,8 +245,9 @@ namespace Heroes.VFX
             r.sortingOrder = order;
             r.alignment = ParticleSystemRenderSpace.View;
 
-            if (S != null) S.Track(ps, b.speed, oneShot);
+            if (S != null) S.Track(ps, b.speed, oneShot, b.real, b.trail);
             ps.Play(true);
+            if (b.rate > 0 && b.start > 0) ps.Emit(Mathf.Max(1, Mathf.RoundToInt(b.start * scale)));
             return ps;
         }
 

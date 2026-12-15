@@ -113,6 +113,19 @@ MonoBehaviour:
     headX: 0.56
     scale: 1
     nudge: 5
+  props:
+  - hero: Vessa Coalheart
+    at: {x: 0.195, y: 0.385}
+  - hero: Mirel Tidecall
+    at: {x: 0.86, y: 0.12}
+  - hero: Thorne Mossback
+    at: {x: 0.642, y: 0.555}
+  - hero: Sola Brightstep
+    at: {x: 0.742, y: 0.142}
+  - hero: Wren Gloamweaver
+    at: {x: 0.875, y: 0.56}
+  propGlowSize: 96
+  propAlpha: {x: 0.45, y: 0.75}
   headTopDefault: 0.08
   rowShade: {x: 0.72, y: 430}
   rowShadeColour: {r: 0.023529412, g: 0.02745098, b: 0.050980393, a: 1}
@@ -149,7 +162,10 @@ MonoBehaviour:
   abilityWhiten: 0.15
   stripDownAlpha: 0.55
   downTint: {r: 0.55, g: 0.55, b: 0.6, a: 0.85}
-  downPose: {x: 53, y: 6}
+  downPose: {x: 95, y: 6}
+  woundBelow: 0.25
+  woundPose: {x: 8, y: 3}
+  woundTint: {r: 0.8, g: 0.76, b: 0.8, a: 1}
   downScale: 0.82
   hushTint: {r: 0.55, g: 0.45, b: 0.68, a: 1}
   benchTint: {r: 0.45, g: 0.45, b: 0.5, a: 0.7}

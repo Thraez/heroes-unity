@@ -111,6 +111,7 @@ MonoBehaviour:
   fiveLifeMin: 0.35
   fiveLifeMax: 0.7
   fivePulse: 0.2
+  oldRingFade: 0.08
   chainRingFrom: 50
   chainRingTo: 180
   chainRingStep: 30
@@ -481,25 +482,13 @@ MonoBehaviour:
   crystalBright: 1.25
   crystalFrom: 0.7
   crystalTo: 1.15
-  landGlowSize: 220
-  landGlowLife: 0.18
-  landGlowBright: 3
-  landRingFrom: 40
-  landRingTo: 130
+  landRimFrom: 92
+  landRimTo: 130
   landRingLife: 0.3
   landRingBright: 2.2
-  landRing2From: 30
-  landRing2To: 160
-  landRing2Life: 0.26
-  landRing2Bright: 3
-  landFlakeSize: 200
-  landFlakeLife: 0.35
-  landFlakeBright: 2.2
-  landFlakeTurn: 30
-  landFlakeFrom: 150
-  landFlakeGrow: 80
-  landFlakeBump: 0.1
-  landShards: 10
+  landChipLife: {x: 0.2, y: 0.38}
+  landChipRadius: 80
+  landShards: 8
   landShardMin: 10
   landShardMax: 22
   landAngle: 90

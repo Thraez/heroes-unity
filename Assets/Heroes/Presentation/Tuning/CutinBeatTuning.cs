@@ -6,6 +6,14 @@ namespace Heroes.Presentation
     /// used before part 8. The per-hero colour and eye table stays in code (it builds colours from hex text).</summary>
     public sealed class CutinBeatTuning : TuningAsset
     {
+        [Header("Times (story seconds; full effects stretch 0 to 0.3 over 0.95 real seconds)")]
+        [Tooltip("The eyes start to snap in.")] public float timeIn = 0f;
+        [Tooltip("The eyes are gone.")] public float timeOut = 0.2f;
+        [Tooltip("How long the snap in and the snap out each take.")] public float snap = 0.04f;
+        [Tooltip("The eye glint starts.")] public float glint = 0.11f;
+        [Tooltip("The hero band starts to slide in, a little before the eyes are gone.")] public float shotStart = 0.17f;
+        [Tooltip("The hero band has settled. The figure then has until 0.6 to act.")] public float slideEnd = 0.3f;
+
         [Header("Band")]
         [Tooltip("Slant of the band in radians (it rises to the right).")] public float angle = 0.13f;
         [Tooltip("Band width as a multiple of the play width.")] public float widthScale = 1.7f;
@@ -34,17 +42,8 @@ namespace Heroes.Presentation
         [Tooltip("Colour edge thickness, phone pixels.")] public float edgePx = 5;
         [Tooltip("White line thickness, phone pixels.")] public float linePx = 1.5f;
 
-        [Header("Motes")]
-        public int moteCount = 18;
-        public float moteMat = 1.5f;
-        public float moteAlpha = 0.8f;
-        [Tooltip("Sideways spread of the motes as a multiple of the play width.")] public float moteSpread = 1.3f;
-        [Tooltip("Sideways wobble, phone pixels.")] public float moteWobblePx = 8;
-        [Tooltip("Smallest mote radius, phone pixels.")] public float moteMinPx = 2;
-        [Tooltip("Extra random mote radius, phone pixels.")] public float moteRangePx = 4;
-
         [Header("Eye glints")]
-        [Tooltip("Seconds the glint lasts.")] public float glintLife = 0.16f;
+        [Tooltip("Story seconds the glint lasts: its peak falls just before the band leaves.")] public float glintTime = 0.1f;
         [Tooltip("Smallest glint radius as a share of the play width.")] public float glintMin = 0.05f;
         [Tooltip("Extra glint radius at the peak as a share of the play width.")] public float glintGain = 0.09f;
         public float glowMat = 2f;

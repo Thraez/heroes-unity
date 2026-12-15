@@ -53,6 +53,17 @@ namespace Heroes.Presentation
             new FigureRow { hero = "Vey Duskling", headTop = 0.12f, headX = 0.50f },
             new FigureRow { hero = "Wren Gloamweaver", headTop = 0.12f, headX = 0.56f, nudge = 5 },
         };
+        [Tooltip("The point on a figure that lights up as its ability charges, as shares of the image from its left and from its top. Measured on the PNGs: Vessa's kiln door, Mirel's conch, the acorn on Thorne's necklace, the sun bangle on Sola's raised wrist (her bells hang by her face), Wren's shuttle. A hero not listed has no such light.")]
+        public PropRow[] props =
+        {
+            new PropRow { hero = "Vessa Coalheart", at = new Vector2(0.195f, 0.385f) },
+            new PropRow { hero = "Mirel Tidecall", at = new Vector2(0.86f, 0.12f) },
+            new PropRow { hero = "Thorne Mossback", at = new Vector2(0.642f, 0.555f) },
+            new PropRow { hero = "Sola Brightstep", at = new Vector2(0.742f, 0.142f) },
+            new PropRow { hero = "Wren Gloamweaver", at = new Vector2(0.875f, 0.56f) },
+        };
+        [Tooltip("Size of the prop light, canvas px.")] public float propGlowSize = 96;
+        [Tooltip("Strength of the prop light with a nearly full bar, and once the ability is ready.")] public Vector2 propAlpha = new Vector2(0.45f, 0.75f);
         [Tooltip("Head top share used for a hero missing from the table.")] [Range(0, 0.5f)] public float headTopDefault = 0.08f;
         [Tooltip("Soft dark gradient behind the hero row so the figures read against the scene: alpha at the ledge, height in px.")] public Vector2 rowShade = new Vector2(0.72f, 430);
         public Color rowShadeColour = H(0x06070d);
@@ -95,7 +106,10 @@ namespace Heroes.Presentation
 
         [Header("States on the figure")]
         public Color downTint = new Color(0.55f, 0.55f, 0.60f, 0.85f);
-        [Tooltip("Canvas px a downed hero sinks behind the ledge, and its tilt in degrees. The effects director adds its own card drop and lean (HeroesFxTuning downDrop 17, downTilt 3) on top.")] public Vector2 downPose = new Vector2(53, 6);
+        [Tooltip("Canvas px a fallen hero slides down behind the ledge (at most about 100: the ledge is 164 px deep, and past that the image's cut foot would show on the board), and its tilt in degrees. The effects director adds its own card drop and lean (HeroesFxTuning downDrop 17, downTilt 3) on top.")] public Vector2 downPose = new Vector2(95, 6);
+        [Tooltip("Health share under which a hero shows as wounded.")] [Range(0, 1)] public float woundBelow = 0.25f;
+        [Tooltip("A wounded hero: canvas px it sags (which also keeps the figure's foot behind the ledge while it tilts) and its tilt in degrees. Reduced motion keeps the dim without the tilt.")] public Vector2 woundPose = new Vector2(8, 3);
+        [Tooltip("Multiplied into a wounded hero's colours: a little dimmer, still clearly on its feet.")] public Color woundTint = new Color(0.8f, 0.76f, 0.8f, 1f);
         [Tooltip("Size of a downed hero's figure (1 = full size). A downed hero is drawn in front of its neighbours, so it shrinks to keep off their faces.")] [Range(0.5f, 1f)] public float downScale = 0.82f;
         public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
         public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);
@@ -178,6 +192,17 @@ namespace Heroes.Presentation
 
         [Serializable]
         public sealed class FigureRow { public string hero; [Range(0, 0.5f)] public float headTop = 0.08f; [Range(0, 1)] public float headX = 0.5f; [Range(1f, 1.5f)] public float scale = 1f; public float nudge; }
+
+        [Serializable]
+        public sealed class PropRow { public string hero; public Vector2 at; }
+
+        /// <summary>The marked prop point of this hero's figure; false when it has none.</summary>
+        public bool PropFor(string hero, out Vector2 at)
+        {
+            at = Vector2.zero;
+            if (props != null) foreach (var r in props) if (r != null && r.hero == hero) { at = r.at; return true; }
+            return false;
+        }
 
         /// <summary>The measurements of this hero's figure image (a default row when the hero is not in the table).</summary>
         public FigureRow FigureFor(string hero)

@@ -128,14 +128,16 @@ namespace Heroes.VFX
                 if (it.age >= it.life) { try { it.done?.Invoke(it); } catch (Exception e) { Debug.LogException(e); } Destroy(it.go); items.RemoveAt(i); }
             }
 
-            // particles follow the effect clock, so hit-stop freezes them too
-            float sim = FxClock.Stopped || Frozen ? 0f : FxClock.Slow;
+            TickFollows();
+            // particles follow the effect clock, so hit-stop freezes them too; the real ones only stop on pause
+            float sim = FxClock.Stopped || Frozen ? 0f : FxClock.Slow, simReal = Frozen ? 0f : 1f;
             for (int i = systems.Count - 1; i >= 0; i--)
             {
                 var ps = systems[i];
                 // a system that destroyed itself: drop its speed entry too, or the table grows with every cast
-                if (ps == null) { if (!ReferenceEquals(ps, null)) speeds.Remove(ps); systems.RemoveAt(i); continue; }
-                var m = ps.main; if (m.simulationSpeed != sim * Speed(ps)) m.simulationSpeed = sim * Speed(ps);
+                if (ps == null) { Forget(ps); systems.RemoveAt(i); continue; }
+                float want = (reals.Contains(ps) ? simReal : sim) * Speed(ps);
+                var m = ps.main; if (m.simulationSpeed != want) m.simulationSpeed = want;
             }
 
             UpdateCamera(rdt);
@@ -147,10 +149,54 @@ namespace Heroes.VFX
         /// <summary>How many particle systems have a speed entry. It follows the tracked list (tests).</summary>
         public int SpeedEntries => speeds.Count;
 
-        /// <summary>Puts a particle system on the effect clock and the system budget.</summary>
-        public void Track(ParticleSystem ps, float speed = 1f, bool oneShot = true)
+        // systems that ignore hit-stop and slow-mo, systems whose particles stay behind a moving emitter, and the emitters that move
+        readonly HashSet<ParticleSystem> reals = new HashSet<ParticleSystem>(), trails = new HashSet<ParticleSystem>();
+        sealed class Follower { public ParticleSystem ps; public Func<Vector2> point; public bool trail; }
+        readonly List<Follower> follows = new List<Follower>();
+        /// <summary>How many emitters are following a point (tests).</summary>
+        public int Following => follows.Count;
+
+        void Forget(ParticleSystem ps) { if (ReferenceEquals(ps, null)) return; speeds.Remove(ps); reals.Remove(ps); trails.Remove(ps); }
+
+        /// <summary>Moves the emitter to <paramref name="point"/> (px of its parent layer) now and every frame until the system is gone. Use <see cref="Fx.Follow"/>.</summary>
+        public void Follow(ParticleSystem ps, Func<Vector2> point)
+        {
+            follows.RemoveAll(x => x.ps == ps);
+            var f = new Follower { ps = ps, point = point, trail = trails.Contains(ps) };
+            follows.Add(f); MoveTo(f);
+        }
+
+        static void MoveTo(Follower f)
+        {
+            var p = f.point();
+            if (!float.IsFinite(p.x) || !float.IsFinite(p.y)) return;
+            var rt = (RectTransform)f.ps.transform;
+            if (!f.trail) { rt.anchoredPosition = p; return; }
+            // the system stands still and only the place new particles appear moves, so the old ones stay in the air
+            var at = p - rt.anchoredPosition;
+            var sh = f.ps.shape; sh.position = at;
+            var v = f.ps.velocityOverLifetime;
+            if (v.enabled) { v.orbitalOffsetX = at.x; v.orbitalOffsetY = at.y; }   // the centre of an inward pull moves with it
+        }
+
+        void TickFollows()
+        {
+            for (int i = follows.Count - 1; i >= 0; i--)
+            {
+                var f = follows[i];
+                if (f.ps == null) { follows.RemoveAt(i); continue; }
+                if (Frozen) continue;
+                try { MoveTo(f); } catch (Exception e) { Debug.LogException(e); follows.RemoveAt(i); }
+            }
+        }
+
+        /// <summary>Puts a particle system on the effect clock and the system budget. <paramref name="real"/>: it ignores hit-stop
+        /// and slow-mo and stops only on pause. <paramref name="trail"/>: its particles stay behind when it follows a point.</summary>
+        public void Track(ParticleSystem ps, float speed = 1f, bool oneShot = true, bool real = false, bool trail = false)
         {
             speeds[ps] = speed;
+            if (real) reals.Add(ps);
+            if (trail) trails.Add(ps);
             systems.Add(ps);
             if (oneShot)
             {
@@ -161,7 +207,7 @@ namespace Heroes.VFX
                 {
                     var old = systems[i];
                     if (old == null || old == ps || old.main.stopAction != ParticleSystemStopAction.Destroy) continue;
-                    systems.RemoveAt(i); speeds.Remove(old); Destroy(old.gameObject); alive--; i--;
+                    systems.RemoveAt(i); Forget(old); Destroy(old.gameObject); alive--; i--;
                 }
             }
         }
@@ -308,10 +354,11 @@ namespace Heroes.VFX
             {
                 var ps = systems[i];
                 if (ps != null && ps.main.stopAction != ParticleSystemStopAction.Destroy) continue;
-                if (!ReferenceEquals(ps, null)) speeds.Remove(ps);
+                Forget(ps);
                 if (ps != null) Destroy(ps.gameObject);
                 systems.RemoveAt(i);
             }
+            follows.Clear();
             ClearLoss();
             shakeAmp = 0; punchT = -1; holdZoom = 0; vignetteHold = 0; saturationHold = 0; bloomPulse = chromaPulse = 0;
             FxClock.Reset();

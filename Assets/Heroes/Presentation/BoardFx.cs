@@ -898,7 +898,10 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ embers, root shells, primed specials, chill
 
         readonly FxItem[] emberMark = new FxItem[25], primeMark = new FxItem[25];
-        FxItem sunMark; int sunCell = -1;
+        FxItem sunMark; int sunCell = -1; float sunLight;
+
+        /// <summary>How brightly the Sunspot lights cell j now, 0 to 1: the board draws that light under the cell's gem.</summary>
+        public float SunLight(int j) => j == sunCell && sunMark != null && sunMark.Alive ? sunLight : 0;
 
         static void EndItem(FxItem it) { if (it != null && it.Alive) it.life = Mathf.Min(it.life, it.age); }
 
@@ -916,7 +919,7 @@ namespace Heroes.Presentation
             // the rules light it at the cast; the mark waits for the cutscene's sun bolt to land on the cell
             var shot = fx.Cine != null ? fx.Cine.Shot : null;
             bool inFlight = shot != null && shot.sp != null && shot.sp.Kind == "sunspot" && !Abilities.Sunspot.Landed;
-            if (lit >= 0 && sunMark == null && !inFlight) { sunMark = SunMark(lit); sunCell = lit; }
+            if (lit >= 0 && sunMark == null && !inFlight) { sunLight = 0; sunMark = SunMark(lit); sunCell = lit; }
             int order = 0;
             for (int j = 0; j < 25; j++)
             {
@@ -934,21 +937,19 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The Sunspot on cell j, riding whatever gem sits there: slow painted rays of light over the cell (sun-flare, added
-        /// at a low alpha so the gem under it keeps its colour and shape), a warm glow, and a small painted sun (sun-disc)
-        /// on the cell's upper right corner with the delays still to earn on it. It flares each time a match through the
-        /// cell earns one (the count drops). Without the paintings the rays are a soft star and the sun a soft gold dot.
-        /// Numbers are the constants here: BoardFxTuning has an asset and this mark is a Lab variant's.
+        /// The Sunspot on cell j: a gold ring round the cell's rim and a small painted sun (sun-disc) on its upper right
+        /// corner with the delays still to earn on it. The light itself is drawn under the gem by the board
+        /// (HeroesGame.SunCell, from <see cref="SunLight"/>), so nothing here is added over the gem's colour. The ring
+        /// flares each time a match through the cell earns a delay (the count drops). Without the painting the sun is a
+        /// soft gold dot.
         /// </summary>
         FxItem SunMark(int j)
         {
-            const float RaySize = 330, GlowSize = 250, DiscSize = 92, Pulse = 1.1f;
-            var gold = new Color(1f, 0.82f, 0.32f); var amber = new Color(1f, 0.62f, 0.16f);
+            const float RingSize = 212, DiscSize = 80, Pulse = 1.1f;
+            var gold = new Color(1f, 0.82f, 0.32f);
             var grp = S.Group(FxLayer.BoardFx, HeroesFx.Cell(j), 99999f, null, 0, true);
-            var glow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * GlowSize, FxMat.Add(1f));
-            var raySp = FxArt.Or("sun-flare", 0, FxShape.Star, out bool rayPainted);
-            var rays = KidImage(grp.rt, raySp, Vector2.zero, Vector2.one * RaySize * (rayPainted ? 1f : 0.7f), FxMat.Add(1f));
-            var discPos = new Vector2(62, 62);
+            var ring = KidImage(grp.rt, FxTex.Get(FxShape.RingThin), Vector2.zero, Vector2.one * RingSize, FxMat.Alpha(1f));
+            var discPos = new Vector2(72, 72);
             var discSp = FxArt.Or("sun-disc", 0, FxShape.Glow, out bool discPainted);
             var disc = KidImage(grp.rt, discSp, discPos, Vector2.one * DiscSize, discPainted ? FxMat.Alpha(1f) : FxMat.Add(1.2f));
             var go = new GameObject("sunN", typeof(RectTransform));
@@ -970,10 +971,9 @@ namespace Heroes.Presentation
                 float popIn = Ease.OutBack(Mathf.Clamp01(t / 0.3f), 2f);
                 it.rt.anchoredPosition = HeroesFx.Cell(j) + Offset(j);
                 it.rt.localScale = Vector3.one * Mathf.Max(0.01f, popIn);
-                glow.color = Fx.Hdr(amber, Mathf.Lerp(0.22f, 0.36f, br) + 0.4f * flare);
-                rays.color = rayPainted ? new Color(1, 1, 1, Mathf.Lerp(0.34f, 0.5f, br) + 0.5f * flare) : Fx.Hdr(gold, Mathf.Lerp(0.3f, 0.45f, br) + 0.4f * flare);
-                rays.rectTransform.localRotation = Quaternion.Euler(0, 0, ReducedMotion ? 0 : t * 14f);
-                rays.rectTransform.localScale = Vector3.one * (1 + 0.05f * br + 0.3f * flare);
+                sunLight = Mathf.Clamp01(t / 0.3f) * (Mathf.Lerp(0.72f, 0.9f, br) + 0.1f * flare);
+                ring.color = Fx.Hdr(gold, Mathf.Lerp(0.6f, 0.85f, br) + 0.15f * flare);
+                ring.rectTransform.localScale = Vector3.one * (1 + 0.02f * br + 0.18f * flare);
                 disc.color = discPainted ? Color.white : Fx.Hdr(gold, 0.95f);
                 disc.rectTransform.localScale = Vector3.one * (1 + 0.06f * br + 0.35f * flare);
                 num.text = m != null && m.Uses > 0 ? m.Uses.ToString() : "";
@@ -1127,23 +1127,23 @@ namespace Heroes.Presentation
             Fx.Emit(FxLayer.BoardFx, at + new Vector2(0, -60), dust);
         }
 
-        /// <summary>Chill: rime grows over the one cell in 0.4 s (rime-bloom, or the code crystal's ring) and a small Chill tag rises.</summary>
+        /// <summary>Chill: rime grows in the cell's four corners and is gone in about 0.4 s (rime-bloom, or a ring at the rim
+        /// without the painting), with a small Chill tag. The middle stays clear so the gem's colour reads all the way through.</summary>
         public void Chill(int j, float delay)
         {
             if (S == null || j < 0 || j >= 25) return;
             var tk = Tuning<BoardFxTuning>.I;
             var at = HeroesFx.Cell(j);
             var sp = FxArt.Get("rime-bloom");
-            float grow = Mathf.Max(0.05f, tk.chillBloom.x), size = tk.chillBloom.y;
+            float life = Mathf.Max(0.05f, tk.chillRime.x), size = tk.chillRime.y, off = tk.chillRime.z;
             if (sp != null)
-                S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * size, new Color(1, 1, 1, 0), FxMat.Alpha(), grow + 0.35f, (q, p) =>
-                {
-                    float t = q.age;
-                    q.rt.localScale = Vector3.one * Mathf.Lerp(0.2f, 1f, Ease.OutCubic(Mathf.Clamp01(t / grow)));
-                    q.rt.localRotation = Quaternion.Euler(0, 0, 25f * (1 - Ease.OutCubic(Mathf.Clamp01(t / grow))));
-                    q.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Mathf.Clamp01((t - grow) / 0.35f)));
-                }, delay, true);
-            else Fx.Ring(FxLayer.BoardFx, at, new Color(0.8f, 0.93f, 1f), 30, size * 0.5f, grow, 1.6f, true, delay);
+                for (int c = 0; c < 4; c++)
+                    S.Sprite(FxLayer.BoardFx, sp, at + new Vector2((c & 1) == 0 ? -off : off, c < 2 ? -off : off), Vector2.one * size, new Color(1, 1, 1, 0), FxMat.Alpha(), life, (q, p) =>
+                    {
+                        q.rt.localScale = Vector3.one * Mathf.Lerp(0.3f, 1f, Ease.OutCubic(Mathf.Clamp01(p / 0.5f)));
+                        q.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Mathf.Clamp01((p - 0.5f) / 0.5f)));
+                    }, delay, true);
+            else Fx.Ring(FxLayer.BoardFx, at, new Color(0.8f, 0.93f, 1f), off, off * 1.4f, life, 1.6f, true, delay);
             if (fx.Numbers != null) S.After(delay, () => fx.Numbers.Pop("Chill", at + new Vector2(0, 70), new Color(0.85f, 0.95f, 1f), tk.chillTagSize, 0.8f, 50, 1.3f), true);
         }
 

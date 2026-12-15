@@ -10,10 +10,10 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// Sola Brightstep's signature payoff for Quickstep (frenzy), part 9 H4. Built from code shapes so it stands on its own;
     /// the painted -fx clock plate is an extra layer when the hero has one.
-    /// Release: a sun burst of rays from her card, and three ribbons (gold, coral, amber) that sweep across the board and
-    /// wrap the board edge between them. Impact: the painted clock slams over the board and stops, and a wave of glints
-    /// runs over every gem from her card. Rush: a gold rim round the board carries the countdown (it unwinds with g.rush,
-    /// so it pauses with the rules while a cascade resolves), hour marks go out one by one, motes rise off the board, and
+    /// Release: three ribbons (gold, coral, amber) that run from her wrist across the board and wrap the board edge between
+    /// them, each head trailing glints. Impact: the painted clock slams over the board and stops, and glints hang over the
+    /// gems, then fall. Rush: a gold rim round the board carries the countdown (it unwinds with g.rush, so it pauses with
+    /// the rules while a cascade resolves), hour marks go out one by one, one glint trail follows the leading end, and
     /// when Rush runs out the rim flares, opens out and fades in 0.35 s while gold rays fan out of the board corners.
     /// Colours: sun gold #FFC23A, coral #FF7A59 and amber #FF9F1C at a brightness near 1, so they do not clip to lemon or
     /// white. The ribbons and the plate are private mesh graphics (Strip, PlateGfx) since the kit has no strip or masked
@@ -21,80 +21,11 @@ namespace Heroes.Presentation.Abilities
     /// </summary>
     public static class FrenzySig
     {
-        // ------------------------------------------------------------------ release: sun burst
-
-        /// <summary>A burst of sun rays from <paramref name="at"/>, real time (the same in fast and full mode).</summary>
-        public static void SunBurst(CineShot s, Vector2 at)
-        {
-            var S = s.S; var u = Tuning<FrenzyTuning>.I;
-            // sun gold and amber at a brightness near 1: at 2.4 the rays clipped to lemon and white. The rays are alpha
-            // blended, so the 14 roots overlapping at her card stay gold; added up they made a white disc over her name
-            Color gold = u.sunGold, amber = u.sunAmber;
-            int n = Mathf.Max(1, u.sunRays); float len = u.sunRayLength, w = u.sunRayWidth, grow = Mathf.Max(0.01f, u.sunRayGrow), life = u.sunLife, spin = u.sunSpin;
-            var g = s.Own(S.Group(FxLayer.Impact, Vector2.zero, life, null, 0, true));
-            Anchor(g.rt);
-            var rays = new List<(Image img, float ang, float k, Color col)>();
-            // the painted sun-ray (white, additive, its bright source ball at the bottom) when it is there; the gold wedge
-            // otherwise. The painting stands upright, so its rect is (width, length) with the pivot on the ball and turned
-            // a quarter less than the wedge.
-            var ray = FxArt.Get("sun-ray");
-            for (int i = 0; i < n; i++)
-            {
-                float ang = 90 + i * 360f / n + Fx.Rand(-6, 6);
-                // longer upward (over the board), shorter down (the cards and the letterbox are there)
-                float up = Mathf.Max(0, Mathf.Sin(ang * Mathf.Deg2Rad));
-                float k = (0.5f + 0.5f * up) * (i % 2 == 0 ? 1f : 0.72f);
-                Image img;
-                if (ray != null)
-                {
-                    img = Part(g.rt, null, at, new Vector2(w, 0), new Color(1, 1, 1, 0), FxMat.Add(1.2f));
-                    img.sprite = ray; img.rectTransform.pivot = new Vector2(0.5f, 0.08f);   // the ball sits about 0.08 up the painting
-                }
-                else
-                {
-                    img = Part(g.rt, FxShape.Wedge, at, new Vector2(0, w), Fx.Hdr(gold, 0), FxMat.Alpha(u.sunRayBright));
-                    img.rectTransform.pivot = new Vector2(0, 0.5f);
-                }
-                rays.Add((img, ang, k, i % 2 == 0 ? amber : gold));
-            }
-            // the core: a small sun gold glow and star, alpha blended at sunCoreAlpha, so Brightstep and her HP read through
-            var core = Part(g.rt, FxShape.Glow, at, Vector2.one * u.sunCoreSize, Fx.Hdr(gold, 0), FxMat.Alpha(1f));
-            var star = Part(g.rt, FxShape.Star, at, Vector2.one * u.sunStarSize, Fx.Hdr(gold, 0), FxMat.Alpha(1f));
-            float coreSize = u.sunCoreSize, starSize = u.sunStarSize, coreA = u.sunCoreAlpha;
-            g.tick = (it, p) =>
-            {
-                float a = it.age;
-                float out_ = Ease.OutCubic(a / grow);
-                float fade = 1 - Ease.InQuad(Ease.Win(p, 0.5f, 1));
-                foreach (var r in rays)
-                {
-                    var rt = r.img.rectTransform;
-                    rt.anchoredPosition = at;
-                    if (ray != null)
-                    {
-                        rt.localRotation = Quaternion.Euler(0, 0, r.ang - 90 + spin * a);
-                        rt.sizeDelta = new Vector2(w * (1 - 0.35f * p), len * r.k * out_);
-                        r.img.color = new Color(1, 1, 1, fade);
-                        continue;
-                    }
-                    rt.localRotation = Quaternion.Euler(0, 0, r.ang + spin * a);
-                    rt.sizeDelta = new Vector2(len * r.k * out_, w * (1 - 0.35f * p));
-                    r.img.color = Fx.Hdr(r.col, fade);
-                }
-                float bump = Ease.Bump(p, 0.12f);
-                core.rectTransform.sizeDelta = Vector2.one * coreSize * (0.7f + 0.3f * bump);
-                core.color = Fx.Hdr(gold, coreA * bump);
-                star.rectTransform.localRotation = Quaternion.Euler(0, 0, 45 * p);
-                star.rectTransform.sizeDelta = Vector2.one * starSize * (0.5f + 0.5f * Ease.OutBack(Ease.Win(p, 0, 0.2f)));
-                star.color = Fx.Hdr(gold, coreA * fade);
-            };
-        }
-
         // ------------------------------------------------------------------ release: ribbons across the board
 
         /// <summary>
-        /// Three ribbons from <paramref name="from"/> (her card top) that sweep across the board in S curves and wrap the
-        /// board edge, a third of the rim each, arriving as the impact lands. Real time.
+        /// Three ribbons from <paramref name="from"/> (her wrist) that sweep across the board in S curves and wrap the
+        /// board edge, a third of the rim each, all on it by story time 0.88, just before the impact. Real time.
         /// </summary>
         public static void Ribbons(CineShot s, Vector2 from)
         {
@@ -116,7 +47,7 @@ namespace Heroes.Presentation.Abilities
                 foreach (var w in ways[r]) pts.Add(c + w * h * 0.95f);
                 int steps = 14;
                 for (int i = 0; i <= steps; i++) pts.Add(Perim(c, h, enter + share * i / steps, out _));
-                Ribbon(s, new Path(Smooth(pts, 6)), cols[r], r * 0.035f, r * 1.7f);
+                Ribbon(s, new Path(Smooth(pts, 6)), cols[r], r * u.ribbonGap, r * 1.7f);
             }
         }
 
@@ -130,7 +61,7 @@ namespace Heroes.Presentation.Abilities
         {
             var S = s.S; var u = Tuning<FrenzyTuning>.I;
             int n = Mathf.Max(2, u.sweepSegments);
-            float travel = Mathf.Max(0.05f, u.sweepTravel), fadeT = Mathf.Max(0.01f, u.sweepFade), trail = u.sweepTrail, width = u.sweepWidth, coreK = u.sweepCore, twist = u.sweepTwist;
+            float travel = Mathf.Max(0.05f, s.Real(0.62f, 0.88f) - 2 * u.ribbonGap), fadeT = Mathf.Max(0.01f, u.sweepFade), trail = u.sweepTrail, width = u.sweepWidth, coreK = u.sweepCore, twist = u.sweepTwist;
             float coreA = u.sweepCoreAlpha;
             Color coreCol = Color.Lerp(col, Color.white, u.sweepCoreLight);
             float seg = trail / (n - 1);
@@ -140,15 +71,32 @@ namespace Heroes.Presentation.Abilities
             // the core is alpha blended too: added over a body whose red is already full it only adds green and blue,
             // which drew a pale lemon stripe
             var core = NewStrip(g.rt, FxMat.Alpha(u.sweepCoreBright), n);
+            // the leading end: a trail of glints, and the painted knot and bell when that file is there
+            path.Sample(0, out var lead, out _);
+            s.Trail(FxLayer.Impact, () => lead, HeroBand.Recipe(u.headTrail), 0.88f);
+            var tipArt = FxArt.Pick("sun-ribbon-tip"); Image tip = null;
+            if (tipArt != null)
+            {
+                float tw = u.ribbonTip;
+                tip = Part(g.rt, null, lead, new Vector2(tw, tw * tipArt.rect.height / Mathf.Max(1, tipArt.rect.width)), new Color(1, 1, 1, 0), FxMat.Alpha());
+                tip.sprite = tipArt;
+            }
             g.tick = (it, p) =>
             {
                 float a = it.age;
                 float head = path.Length * Ease.OutQuad(a / travel);
                 float fade = 1 - Ease.InQuad(Mathf.Clamp01((a - travel) / fadeT));
+                path.Sample(head, out lead, out var way);
+                if (tip != null)
+                {
+                    tip.rectTransform.anchoredPosition = lead;
+                    tip.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);   // painted flying to the right
+                    tip.color = new Color(1, 1, 1, fade);
+                }
                 int m = 0;
                 for (int i = 0; i < n; i++)
                 {
-                    // samples behind the start of the path sit on it, so the tail ends at her card while the ribbon grows
+                    // samples behind the start of the path sit on it, so the tail ends at her wrist while the ribbon grows
                     float d = Mathf.Max(0, head - i * seg);
                     path.Sample(d, out var pos, out _);
                     float k = 1 - (float)i / (n - 1);
@@ -205,37 +153,32 @@ namespace Heroes.Presentation.Abilities
                 return aR * (1 - Mathf.Clamp01((r - rO) / rF));
             };
             pl.color = new Color(1, 1, 1, 0);
+            bool calm = s.Calm;
             g.tick = (it, p) =>
             {
-                float k = Ease.OutCubic(it.age / slamT);
+                float k = calm ? 1 : Ease.OutCubic(it.age / slamT);
                 rt.localScale = Vector3.one * Mathf.Lerp(slam, 1f, k);
                 rt.localRotation = Quaternion.Euler(0, 0, spin * (1 - k));
-                float a = Ease.Win(it.age, 0, 0.04f) * (1 - Ease.InQuad(Ease.Win(p, 0.45f, 1)));
+                float a = Ease.Win(it.age, 0, calm ? 0.15f : 0.04f) * (1 - Ease.InQuad(Ease.Win(p, 0.45f, 1)));
                 pl.color = new Color(1, 1, 1, a);
             };
         }
 
-        /// <summary>A wave of star glints over every gem, running out from <paramref name="from"/>. Real time.</summary>
-        public static void Glints(CineShot s, Vector2 from)
+        /// <summary>Glints that hang still over the board for a moment, as time does, then fall: one system. With Reduced
+        /// motion they only fade where they hang. Real time, and they outlive the shot.</summary>
+        public static void Glints(CineShot s)
         {
             var u = Tuning<FrenzyTuning>.I;
-            float size = u.glintSize, life = u.glintLife, speed = Mathf.Max(1, u.glintSpeed), peak = u.glintAlpha, bright = u.glintBright;
-            Color pale = u.softGold, gold = u.sunGold;
-            for (int j = 0; j < 25; j++)
-            {
-                var at = HeroesFx.Cell(j);
-                float d = Vector2.Distance(at, from) / speed;
-                float spin = Fx.Rand(-30, 30);
-                s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), at, Vector2.zero, Fx.Hdr(pale, 0), FxMat.Add(bright), life, (it, p) =>
-                {
-                    float k = Ease.Bump(p, 0.25f);
-                    it.rt.sizeDelta = Vector2.one * size * k;
-                    it.rt.localRotation = Quaternion.Euler(0, 0, 45 * p + spin);
-                    it.img.color = Fx.Hdr(Color.Lerp(pale, gold, p), peak * k);
-                }, d, true);
-                s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * size * 1.2f, Fx.Hdr(gold, 0), FxMat.Add(1f), life * 1.3f, (it, p) =>
-                    it.img.color = Fx.Hdr(gold, 0.3f * peak * Ease.Bump(p, 0.2f)), d, true);
-            }
+            var b = KindsBKit.Burst(u.hangGlints); b.box = Vector2.one * u.rimHalf * 1.8f; b.speedMin = b.speedMax = 0; b.shrink = false;
+            var ps = Fx.Emit(FxLayer.Impact, u.Board, s.Ruled(b));
+            if (ps == null || s.Calm) return;
+            // the fall starts a set time in, so it is a curve over each glint's life, which is the same for all of them
+            float q = Mathf.Clamp(u.hangTime / Mathf.Max(0.05f, b.lifeMax), 0.02f, 0.9f);
+            var none = AnimationCurve.Constant(0, 1, 0);
+            var f = ps.forceOverLifetime; f.space = ParticleSystemSimulationSpace.Local;
+            f.x = new ParticleSystem.MinMaxCurve(1, none); f.z = new ParticleSystem.MinMaxCurve(1, none);
+            f.y = new ParticleSystem.MinMaxCurve(u.hangFall, new AnimationCurve(new Keyframe(0, 0, 0, 0), new Keyframe(q, 0, 0, 0), new Keyframe(q + 0.01f, -1, 0, 0), new Keyframe(1, -1, 0, 0)));
+            f.enabled = true;
         }
 
         // ------------------------------------------------------------------ the Rush rim
@@ -264,7 +207,7 @@ namespace Heroes.Presentation.Abilities
         sealed class Rim
         {
             readonly HeroesFx fx; public readonly Game game; readonly int slot; public readonly bool preview;
-            readonly FxItem item; ParticleSystem motes;
+            readonly FxItem item; readonly bool calm; ParticleSystem trail; Vector2 headAt; float movedAt;
             readonly Image[] track = new Image[5], glow = new Image[5], lit = new Image[5], halo, ticks; readonly bool[] tickOn;
             readonly Image head, headGlow;
             float top, last = -1, flareAt, fakeLeft;
@@ -275,7 +218,7 @@ namespace Heroes.Presentation.Abilities
             {
                 this.fx = fx; game = fx.G; this.slot = slot; this.preview = preview;
                 var u = Tuning<FrenzyTuning>.I; var S = FxStage.I;
-                fakeLeft = u.rimPreviewRush;
+                fakeLeft = u.rimPreviewRush; calm = S.feel != null && S.feel.reducedMotion; headAt = u.Board + new Vector2(0, u.rimHalf);
                 item = S.Group(FxLayer.BoardFx, Vector2.zero, 1e6f, null, 0, true);
                 Anchor(item.rt);
                 // back to front: dark track, soft glow strip, (optional glow dots), lit line, hour marks, head
@@ -293,24 +236,24 @@ namespace Heroes.Presentation.Abilities
                 for (int i = 0; i < ticks.Length; i++) { ticks[i] = Part(item.rt, FxShape.Star, Vector2.zero, Vector2.zero, Fx.Hdr(u.softGold, 0), FxMat.Add(2f)); tickOn[i] = true; }
                 headGlow = Part(item.rt, FxShape.Glow, Vector2.zero, Vector2.one * u.rimHeadSize * 1.8f, Fx.Hdr(u.amber, 0), FxMat.Add(1.8f));
                 head = Part(item.rt, FxShape.Star, Vector2.zero, Vector2.one * u.rimHeadSize, Fx.Hdr(u.softGold, 0), FxMat.Add(2.4f));
-                // gold motes, each a small core inside a soft glow twice its size (the size range is the core)
-                float gk = Mathf.Max(1, u.moteGlow);
-                var b = new FxBurst
+                // one glint trail at the leading end. It lives under the rim, so it goes when the rim does; none with Reduced motion
+                if (!calm)
                 {
-                    rate = u.moteRate, lifeMin = u.moteLifeMin, lifeMax = u.moteLifeMax, speedMin = u.moteSpeedMin, speedMax = u.moteSpeedMax,
-                    count = Mathf.CeilToInt(u.moteRate * u.moteLifeMax) + 8, sizeMin = u.moteSizeMin * gk, sizeMax = u.moteSizeMax * gk, radius = u.moteRadius, gravity = -u.moteRise, noise = u.moteNoise, intensity = u.moteBright, shape = FxShape.Dot,
-                }.Cols(u.softGold, u.moteDeep);
-                motes = Fx.Attach(item.rt, u.Board, b, FxStage.Order(FxLayer.BoardFx));
-                if (motes != null) { var pr = motes.GetComponent<ParticleSystemRenderer>(); if (pr != null) pr.sharedMaterial = MoteMat(u.moteBright, gk); }
+                    var b = HeroBand.Recipe(u.rimTrail); b.trail = true; b.real = true; b.start = 0; b.duration = 0;
+                    trail = Fx.Emit(FxLayer.BoardFx, headAt, b);
+                    if (trail != null) { trail.transform.SetParent(item.rt, false); Fx.Follow(trail, () => headAt); Feed(false); }
+                }
                 item.tick = (it, p) => Tick(it);
                 item.done = _ => current = current == this ? null : current;
             }
+
+            void Feed(bool on) { if (trail == null) return; var em = trail.emission; if (em.enabled != on) em.enabled = on; }
 
             public void Flare() { flareAt = item.age; var g = fx.G; if (g != null) top = Mathf.Max(top, (float)g.rush); }
 
             public void Kill()
             {
-                if (motes != null) Object.Destroy(motes.gameObject);
+                if (trail != null) Object.Destroy(trail.gameObject);
                 if (item != null && item.go != null) Object.Destroy(item.go);
                 if (current == this) current = null;
             }
@@ -326,7 +269,7 @@ namespace Heroes.Presentation.Abilities
                 var u = Tuning<FrenzyTuning>.I;
                 var g = fx != null ? fx.G : null;
                 if (g != game || game.over) { Kill(); return; }
-                float left = Left(FxClock.RealDt);
+                float left = Left(FxClock.RealDt), age0 = it.age;
                 if (!ending)
                 {
                     if (preview && top <= 0) top = u.rimPreviewRush;
@@ -339,19 +282,20 @@ namespace Heroes.Presentation.Abilities
                         End(u);
                     }
                     else if (!preview && game.forge) End(u);   // a forge Rush took over: its own rim (ForgeSig) carries the countdown now
+                    if (Mathf.Abs(left - last) > 1e-4f) movedAt = age0;   // the clock is running, not held by a cascade
                     last = left;
                 }
                 float age = it.age;
                 float f = ending ? 1 : Mathf.Clamp01(left / Mathf.Max(0.01f, top));
                 float draw = Ease.OutCubic(age / Mathf.Max(0.01f, u.rimDrawIn));
                 float litF = Mathf.Min(f, draw);
-                float flare = 1 - Ease.OutCubic((age - flareAt) / Mathf.Max(0.01f, u.rimFlareTime));
+                float flare = calm ? 0 : 1 - Ease.OutCubic((age - flareAt) / Mathf.Max(0.01f, u.rimFlareTime));
                 // the warning switches hard at rimWarnAt: the whole edge goes coral at full alpha and the line width pulses
                 // rimWarnHz times per Rush second (driven by the countdown, so it holds while a cascade holds the rules)
                 bool warn = !ending && left < u.rimWarnAt;
                 float phase = (warn ? left * 2 : left) % 1f;
-                float tick = Mathf.Pow(phase, 4);
-                float pulse = warn ? 0.5f + 0.5f * Mathf.Cos(2 * Mathf.PI * u.rimWarnHz * (u.rimWarnAt - left)) : 0;
+                float tick = calm ? 0 : Mathf.Pow(phase, 4);
+                float pulse = warn && !calm ? 0.5f + 0.5f * Mathf.Cos(2 * Mathf.PI * u.rimWarnHz * (u.rimWarnAt - left)) : 0;
                 Color col = warn ? u.rimWarnColour : u.sunGold;
                 Color trackCol = warn ? u.rimWarnTrack : u.rimTrackColour;
                 float alpha = warn ? 1 : Mathf.Clamp01(0.75f + u.rimPulse * tick + 0.25f * flare);
@@ -361,10 +305,10 @@ namespace Heroes.Presentation.Abilities
                 {
                     endAge += FxClock.RealDt;
                     float k = Mathf.Clamp01(endAge / Mathf.Max(0.01f, u.endLife));
-                    half *= 1 + u.endGrow * Ease.OutCubic(k);
+                    if (!calm) half *= 1 + u.endGrow * Ease.OutCubic(k);
                     col = u.sunGold;
                     alpha = 1 - Ease.InQuad(k);
-                    thick = u.rimLine * (1.8f - 0.8f * k);
+                    thick = u.rimLine * (calm ? 1 : 1.8f - 0.8f * k);
                     if (k >= 1) { Kill(); return; }
                 }
                 // the glow is wider than the line by rimGlowWidth, so its soft edges show past the opaque line
@@ -407,7 +351,7 @@ namespace Heroes.Presentation.Abilities
                     float uu = (float)i / ticks.Length;
                     var pos = Perim(c, half, uu, out _);
                     bool on = uu < litF || ending;
-                    if (tickOn[i] && !on && age > u.rimDrawIn && !ending)
+                    if (tickOn[i] && !on && !calm && age > u.rimDrawIn && !ending)
                     {
                         // the hour mark goes out with a small pop: the clock ticking off
                         Fx.Glow(FxLayer.BoardFx, pos, col, u.rimTickSize * 2.4f, 0.3f, 1f);
@@ -419,8 +363,9 @@ namespace Heroes.Presentation.Abilities
                     tr.localRotation = Quaternion.Euler(0, 0, on ? 45 * tick : 45);
                     ticks[i].color = on ? Fx.Hdr(Color.Lerp(u.softGold, col, 0.5f), alpha) : Fx.Hdr(warn ? col : u.amber, warn ? 0.7f : 0.45f);
                 }
-                bool showHead = !ending && litF > 0 && draw >= 1;
-                var hp = Perim(c, half, litF, out _);
+                bool showHead = !calm && !ending && litF > 0 && draw >= 1;
+                var hp = headAt = Perim(c, half, litF, out _);
+                Feed(showHead && age - movedAt < 0.1f);
                 head.rectTransform.anchoredPosition = headGlow.rectTransform.anchoredPosition = hp;
                 head.rectTransform.localRotation = Quaternion.Euler(0, 0, -age * 90);
                 head.rectTransform.sizeDelta = Vector2.one * u.rimHeadSize * (1 + 0.25f * tick);
@@ -434,22 +379,23 @@ namespace Heroes.Presentation.Abilities
                 var c = u.Board;
                 // the end beat: the whole rim flares gold, opens out and fades; a gold ring and a soft glow leave the
                 // board; each corner throws a fan of gold rays and a few glints, and her card gets a gold frame
-                Fx.Ring(FxLayer.BoardFx, c, Fx.Hdr(u.sunGold, u.endRingAlpha), u.endRingFrom, u.endRingTo, 0.45f, u.endRingBright, true);
+                if (!calm) Fx.Ring(FxLayer.BoardFx, c, Fx.Hdr(u.sunGold, u.endRingAlpha), u.endRingFrom, u.endRingTo, 0.45f, u.endRingBright, true);
                 Fx.Glow(FxLayer.BoardFx, c, Fx.Hdr(u.amber, 0.35f), u.endGlowSize, 0.35f, 1f, 0, 0.1f);
                 float h = u.rimHalf;
-                foreach (var d in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, -1), new Vector2(-1, 1) })
+                if (!calm) foreach (var d in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, -1), new Vector2(-1, 1) })
                 {
                     var gl = Fx.Glints(u.softGold, u.sunGold); gl.count = 6; gl.intensity = 1.8f;
                     Fx.Emit(FxLayer.BoardFx, c + d * h, gl);
                     CornerRays(u, c + d * h, d);
                 }
                 if (!preview && KindsBKit.Standing(game, slot)) KindsBKit.CardFrame(slot, u.sunGold, 0.4f, u.endRayBright, 8);
-                if (motes != null)
+                if (trail != null)
                 {
-                    motes.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-                    motes.transform.SetParent(FxStage.I.Layer(FxLayer.BoardFx), true);
-                    Object.Destroy(motes.gameObject, u.moteLifeMax + 0.2f);
-                    motes = null;   // they drift on after the rim is gone; Kill must not cut them
+                    // the last glints finish their fall after the rim is gone; Kill must not cut them
+                    trail.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                    trail.transform.SetParent(FxStage.I.Layer(FxLayer.BoardFx), true);
+                    Object.Destroy(trail.gameObject, u.rimTrail.life.y + 0.2f);
+                    trail = null;
                 }
             }
         }
@@ -588,35 +534,6 @@ namespace Heroes.Presentation.Abilities
             var t = ProfileTex();
             profileSprite = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
             return profileSprite;
-        }
-
-        static Material moteMat; static float moteMatKey = -1;
-
-        /// <summary>
-        /// The mote particle material: a solid round core of 1/<paramref name="glow"/> of the particle size inside a soft
-        /// glow that fills the rest, so each mote reads as a gold bead with a halo twice its size.
-        /// </summary>
-        static Material MoteMat(float bright, float glow)
-        {
-            float key = bright * 100 + glow;
-            if (moteMat != null && Mathf.Approximately(key, moteMatKey)) return moteMat;
-            const int W = 64;
-            var tex = new Texture2D(W, W, TextureFormat.RGBA32, false) { name = "frenzy_mote", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[W * W];
-            float core = 1f / Mathf.Max(1, glow);
-            for (int y = 0; y < W; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    float u = (x + 0.5f) / W * 2 - 1, v = (y + 0.5f) / W * 2 - 1, r = Mathf.Sqrt(u * u + v * v);
-                    float c = Mathf.SmoothStep(1, 0, Mathf.Clamp01((r - core * 0.75f) / (core * 0.25f)));
-                    float g = 1 - Mathf.Clamp01(r); g = 0.45f * g * g;
-                    px[y * W + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255 * Mathf.Clamp01(Mathf.Max(c, g))));
-                }
-            tex.SetPixels32(px); tex.Apply(false, true);
-            // alpha blended: additive gold over a gem went white
-            moteMat = new Material(FxMat.Alpha(bright)) { name = "frenzy_mote", mainTexture = tex };
-            moteMatKey = key;
-            return moteMat;
         }
 
         // ------------------------------------------------------------------ geometry

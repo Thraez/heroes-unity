@@ -258,6 +258,30 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BanishFull()
+        {
+            // the full-length cutscene: the thread between her hands, the throw, the thread in the gems, the snap, the loose end
+            yield return Start("banish", 4, new[] { 1, 1, 2, 1, 1 }, 6, fast: false);
+            var g = FxCapture.Game.Game; Assert.IsTrue(g.gems.Any(k => k == g.team[4].C), "no gem of Wren's colour on the board to banish");
+            yield return FxShowcase.Fire(4);
+            yield return Abil2Kit.HitShots("wren-gloamweaver");
+            yield return UntilSeen(e => e.T == "blast" && e.Int("kind") == 5, "the banish result");
+            yield return FxCapture.Frames(20);
+            Assert.IsNull(GameObject.Find("thread"), "the thread is still there after the gems have gone");
+        }
+
+        [UnityTest]
+        public IEnumerator BanishNoGems()
+        {
+            // none of her gems on the board: the thread parts in her hands and the loose piece goes for the boss
+            yield return Start("banish", 4, new[] { 1, 1, 2, 1, 1 }, 6, fast: false);
+            var g = FxCapture.Game.Game; int c = g.team[4].C;
+            for (int j = 0; j < 25; j++) { g.gems[j] = (j % 5 + j / 5 * 2) % 5; if (g.gems[j] == c) g.gems[j] = (c + 1 + j / 5 % 2) % 5; }
+            yield return FxShowcase.Fire(4);
+            yield return Abil2Kit.HitShots("wren-gloamweaver_none");
+        }
+
+        [UnityTest]
         public IEnumerator Bash()
         {
             // Orrin Stonevow is Sun pick 3; NewGame clamps picks to 0..2, so he is patched onto slot 3 as Part10SelfShield
@@ -323,6 +347,18 @@ namespace Heroes.Tests.PlayMode
             yield return FullShot("swell", 1, 14);
             Assert.AreEqual(4, Special().Int("n")); Assert.AreEqual(1, g.ramps.Count); Assert.AreEqual("swell", g.ramps[0].Kind);
             Assert.IsTrue(g.team.All(x => x.Hp > System.Math.Round(x.Max * 0.5)), "the cast heals the team");
+        }
+
+        [UnityTest]
+        public IEnumerator SwellHitShots()
+        {
+            // build plan A: conch, blade, splash and the wave along the row, with the team at half health
+            yield return Start("swell", 1, new[] { 1, 1, 1, 1, 1 }, fast: false);
+            PinRamp(1, 6, 0.03, 0.1, 3, 10, 4);
+            foreach (var x in FxCapture.Game.Game.team) x.Hp = System.Math.Round(x.Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return FxShowcase.Fire(1);
+            yield return Abil2Kit.HitShots("mirel-tidecall");
         }
 
         [UnityTest]

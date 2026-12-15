@@ -652,7 +652,7 @@ namespace Heroes.Presentation.Bosses
             return grp;
         }
 
-        /// <summary>Faceted ice crystals grow up out of a cell in a fan, one after another (all grown in about 0.3 s), each
+        /// <summary>Faceted ice crystals grow up out of a cell in a fan, one after another along its lower rim (all over in about 0.4 s), each
         /// with a cyan rim so it reads over the white ice tile, hold, then fade into the tile. They draw on the Travel layer,
         /// over the ring the board plays when the ice lands.</summary>
         void GrowCrystals(Vector2 at, int seed)
@@ -661,7 +661,7 @@ namespace Heroes.Presentation.Bosses
             int n = Mathf.Max(1, k.cellCrystals);
             float step = k.cellCrystalStep, grow = Mathf.Max(0.01f, k.cellCrystalGrow), hold = k.cellCrystalHold, fade = k.cellCrystalFade, a = k.cellCrystalAlpha, w = k.cellCrystalW;
             float rim = k.cellCrystalRim; var edge = k.cellCrystalEdge;
-            var baseAt = at + new Vector2(0, -60);
+            var baseAt = at + new Vector2(0, -k.cellCrystalRoot);   // short crystals on the cell's lower rim: the gem over them stays clear
             for (int i = 0; i < n; i++)
             {
                 // fan from left to right, the middle ones tallest; a fixed order per cell so the pattern does not flicker
@@ -686,7 +686,6 @@ namespace Heroes.Presentation.Bosses
                         it.img.color = new Color(col.r, col.g, col.b, a * (1 - Ease.InQuad(out_)));
                     }, delay, true);
                 }
-                if (i == n - 1) Fx.Glow(FxLayer.BoardFx, at, edge, 150, 0.25f, 1f, delay);
             }
         }
 

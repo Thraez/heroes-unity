@@ -37,7 +37,7 @@ namespace Heroes.Presentation
         public void Reset()
         {
             stack.Clear(); total = null; totalText = null;
-            totalSum = 0; totalHits = 0; totalLast = -9; totalPop = 0; heroAlt = 0;
+            totalSum = 0; totalHits = 0; totalLast = -9; totalPop = 0; heroAlt = 0; chainItem = null; chainN = 0;
         }
 
         /// <summary>
@@ -433,20 +433,48 @@ namespace Heroes.Presentation
             Pop("+" + Mathf.RoundToInt((float)amt), HeroesFx.Card(s) + h.offset, Tuning<DamageNumbersTuning>.I.healColour, h.size, h.life, h.rise, h.popFrom);
         }
 
+        FxItem chainItem; int chainN;
+
+        /// <summary>
+        /// One chain step: the counter in the board's top right corner, sized and coloured by its level (HTML 3258-3262),
+        /// takes the last step's place with a small bump. The big moment is saved for the end of the chain (ChainEnd), so a
+        /// long one builds up to one accent instead of repeating it on every step.
+        /// </summary>
         public void Chain(int n)
         {
-            // top right corner of the board, right aligned, sized and coloured by chain level (HTML 3258-3262)
             var k = Tuning<DamageNumbersTuning>.I;
+            chainN = n; ChainText(n, k, 1f, k.chainLife, k.chainStepPeak);
+        }
+
+        void ChainText(int n, DamageNumbersTuning k, float sizeMul, float life, float peak)
+        {
+            if (chainItem != null && chainItem.Alive) chainItem.life = Mathf.Min(chainItem.life, chainItem.age);   // one counter at a time
             int lv = Mathf.Clamp(n, 0, 5);
             bool calm = S != null && S.feel != null && S.feel.reducedMotion;
-            var it = Pop("CHAIN x" + n, k.chainAt, k.chainColours[lv], k.chainSizes[lv], k.chainLife, k.chainRise, calm ? k.chainPopFrom : 1f);
-            if (it != null && it.data is TextMeshProUGUI t)
+            var it = chainItem = Pop("CHAIN x" + n, k.chainAt, k.chainColours[lv], k.chainSizes[lv] * sizeMul, life, k.chainRise, 1f);
+            if (it == null || !(it.data is TextMeshProUGUI t)) return;
+            t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f);
+            if (!calm) Punch(it, k.chainPunch.x, peak, k.chainPunch.w, k.chainPunchSettle);
+            DarkEdge(it, t, k.chainEdge, k.outlineColour);   // full alpha text over a 5 px dark edge, in front of the rays
+        }
+
+        /// <summary>
+        /// The chain is over (the rules have nothing left to resolve): from chainStampFrom steps the final count stamps in
+        /// once, bigger, over the painted ray burst (ui-chain-burst), or the drawn rays from chainBurstFrom without it.
+        /// </summary>
+        void ChainEnd(int n)
+        {
+            var k = Tuning<DamageNumbersTuning>.I;
+            if (S == null || n < k.chainStampFrom) return;
+            ChainText(n, k, k.chainStampSize, k.chainStampLife, k.chainPunch.y + k.chainPunch.z * Mathf.Clamp(n - 2, 0, 3));
+            var art = UiArt.Get("ui-chain-burst");
+            if (art == null) { if (n >= k.chainBurstFrom) ChainBurst(n, k); return; }
+            bool calm = S.feel != null && S.feel.reducedMotion; var col = k.chainColours[Mathf.Clamp(n, 0, 5)]; float a0 = k.chainArtAlpha;
+            S.Sprite(FxLayer.Impact, art, k.chainAt + k.chainBurstOffset, k.chainArtSize, Fx.Hdr(col, 0), FxMat.Add(1f), k.chainStampLife * 0.7f, (it, p) =>
             {
-                t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f);
-                if (!calm) Punch(it, k.chainPunch.x, k.chainPunch.y + k.chainPunch.z * Mathf.Max(0, lv - 2), k.chainPunch.w, k.chainPunchSettle);
-                DarkEdge(it, t, k.chainEdge, k.outlineColour);   // full alpha text over a 5 px dark edge, in front of the rays
-            }
-            if (n >= k.chainBurstFrom) ChainBurst(n, k);
+                float s0 = calm ? 1f : Mathf.Lerp(0.6f, 1f, Ease.OutCubic(Mathf.Clamp01(p / 0.3f)));
+                it.rt.localScale = new Vector3(s0, s0, 1); it.img.color = Fx.Hdr(col, a0 * Ease.Bump(p, 0.15f));
+            }, 0, true);
         }
 
         /// <summary>
@@ -470,7 +498,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// Chain 5 and up (heroes.html fxC_chain): orange rays, a glow, a ring and sparks burst from behind the counter
+        /// The end of a chain of 5 and up (heroes.html fxC_chain): orange rays, a glow, a ring and sparks burst from behind the counter
         /// on the Impact layer, which draws under the Numbers layer, so the counter stays on top and readable. The rays
         /// are alpha blended at chainBurstColour's alpha (0.9) with no HDR boost, so bloom does not wash them cream. The
         /// burst sits under the counter's middle (x 820); no ray reaches past chainRayReach (200 px, so x 1020 at most),
@@ -520,6 +548,10 @@ namespace Heroes.Presentation
         public FxItem Stamp(string text, Vector2 at, Color col, float size, float life = 1.0f, Color? outline = null)
             { var k = Tuning<DamageNumbersTuning>.I; return Pop(text, at, col, size, life, k.stampRise, k.stampPopFrom, FxLayer.Numbers, 0, outline); }
 
-        public void Tick(float dt) { if (totalPop > 0) totalPop -= dt; }
+        public void Tick(float dt)
+        {
+            if (totalPop > 0) totalPop -= dt;
+            if (chainN > 0 && (fx.G == null || fx.G.res == null || fx.G.over)) { int n = chainN; chainN = 0; ChainEnd(n); }
+        }
     }
 }

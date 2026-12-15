@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.VFX;
 using UnityEngine;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Heroes.Presentation.Abilities
 {
@@ -22,6 +24,8 @@ namespace Heroes.Presentation.Abilities
             public float shownAt = -1, crackAt = -1;
         }
         static readonly List<Shell> shells = new List<Shell>();
+        static readonly List<Action> held = new List<Action>();
+        static float pull;
 
         /// <summary>The colour the rules will pick: the most common on the board, ties to the lowest colour. -1 on an empty board.</summary>
         public static int Predict(Game g, List<int> cells)
@@ -38,8 +42,16 @@ namespace Heroes.Presentation.Abilities
         public static void Clear()
         {
             foreach (var sh in shells) if (sh.group != null && sh.group.Alive) Object.Destroy(sh.group.go);
-            shells.Clear();
+            shells.Clear(); pull = 0;
+            var go = held.ToArray(); held.Clear();
+            foreach (var let in go) let();
         }
+
+        /// <summary>Something else that waits with the shells for the rules to take the gems (Wren's thread): called once when they go.</summary>
+        public static void Hold(Action letGo) { if (letGo != null) held.Add(letGo); }
+
+        /// <summary>How far the shells are drawn in by the thread round them, 0 to 1 of their size.</summary>
+        public static void Pull(float k) { pull = Mathf.Clamp01(k); }
 
         /// <summary>Puts a hidden shell on each cell. <see cref="Show"/> closes one, <see cref="Crack"/> cracks them all.</summary>
         /// <remarks>
@@ -75,7 +87,7 @@ namespace Heroes.Presentation.Abilities
                     float on = sh.shownAt < 0 ? 0 : Ease.OutCubic(Mathf.Clamp01((t - sh.shownAt) / Mathf.Max(0.001f, u.shellIn)));
                     // the failsafe end: fade over the last 0.3 s, so a shell never just blinks off
                     float end = 1 - Mathf.Clamp01((t - (life - 0.3f)) / 0.3f);
-                    sh.body.rectTransform.sizeDelta = Vector2.one * u.shellSize * Mathf.Lerp(1.25f, 1f, on);
+                    sh.body.rectTransform.sizeDelta = Vector2.one * u.shellSize * Mathf.Lerp(1.25f, 1f, on) * (1 - pull);
                     sh.body.color = Fx.Hdr(u.shellColour, u.shellAlpha * on * end);
                     sh.rim.color = Fx.Hdr(u.rimColour, u.rimAlpha * on * end);
                     float ck = sh.crackAt < 0 ? 0 : Ease.OutCubic(Mathf.Clamp01((t - sh.crackAt) / Mathf.Max(0.001f, u.crackIn)));
@@ -119,22 +131,18 @@ namespace Heroes.Presentation.Abilities
             Clear();
             if (S == null || cells == null || cells.Count == 0) return;
             var u = Tuning<ShatterTuning>.I;
-            var mid = Vector2.zero;
+            var spots = new List<Vector2>(cells.Count);
+            int puffs = Mathf.Min(cells.Count, u.breakSmoke), puffed = 0;
             for (int i = 0; i < cells.Count; i++)
             {
                 int j = cells[i]; int kc = ks != null && i < ks.Count ? ks[i] : k;
-                var at = HeroesFx.Cell(j); mid += at;
-                if (b != null) b.PopCell(j, kc, 0, (i & 1) == 0 ? u.popSparks : 0);
-                // dark shell pieces on the other cells, so it stays one particle system for each gem
-                if ((i & 1) == 1 && u.shellShards > 0)
-                {
-                    var sh = Fx.Shards(u.shellColour, HeroesPalette.Core(kc)).Count(u.shellShards);
-                    sh.speedMin = u.shardSpeedMin; sh.speedMax = u.shardSpeedMax; sh.sizeMin = u.shardSizeMin; sh.sizeMax = u.shardSizeMax; sh.gravity = u.shardGravity;
-                    sh.Art("dusk-shard", 1f, 1.8f);   // painted dusk shards; the drawn chips when the painting is missing
-                    Fx.Emit(FxLayer.BoardFx, at, sh);
-                }
+                var at = HeroesFx.Cell(j); spots.Add(at);
+                if (b != null) b.PopCell(j, kc, 0, u.breakSparks);
                 // a painted puff of dusk smoke where each gem was, rising a little as it thins
-                var smoke = FxArt.Pick("dusk-smoke", j);
+                // (a full board shares out its few puffs evenly)
+                bool puffHere = (i + 1) * puffs / cells.Count > puffed;
+                var smoke = puffHere ? FxArt.Pick("dusk-smoke", j) : null;
+                if (puffHere) puffed++;
                 if (smoke != null)
                 {
                     float turn = Fx.Rand(-25, 25);
@@ -147,11 +155,13 @@ namespace Heroes.Presentation.Abilities
                     if (puff != null) puff.rt.localRotation = Quaternion.Euler(0, 0, turn);
                 }
             }
-            mid /= cells.Count;
-            // one soft dusk ring from the middle: the painted ring, kept under the size where it would turn into a hard
-            // thin line (Fx.ArtRing draws the line past 250 px), with a wide glow carrying the rest of the reach
-            Fx.ArtRing(FxLayer.BoardFx, mid, HeroesPalette.Glow(4), u.ring.x * 0.5f, Mathf.Min(240, u.ring.y * 0.5f), u.ringLife, u.ringBright, false, 0, u.ringBright);
-            Fx.Glow(FxLayer.BoardFx, mid, Fx.Hdr(HeroesPalette.Glow(4), 0.5f), u.ring.y, u.ringLife * 1.3f, u.ringBright, 0, 0.25f);
+            // dark shell pieces off every gem, all in one particle system
+            if (u.breakShards > 0)
+            {
+                var sh = Fx.Shards(u.shellColour, HeroesPalette.Core(k)).Count(u.breakShards);
+                sh.speedMin = u.shardSpeedMin; sh.speedMax = u.shardSpeedMax; sh.sizeMin = u.shardSizeMin; sh.sizeMax = u.shardSizeMax; sh.gravity = u.shardGravity;
+                Fx.EmitAt(FxLayer.BoardFx, spots, sh.Art("dusk-shard", 1f, 1.8f), u.breakMost);   // the drawn chips when the painting is missing
+            }
             S.Shake(u.shake); S.HitStop(u.hitStop);
         }
     }

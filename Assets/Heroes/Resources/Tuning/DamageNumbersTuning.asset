@@ -165,6 +165,12 @@ MonoBehaviour:
   chainPopFrom: 1.7
   chainPunch: {x: 0.55, y: 1.3, z: 0.06, w: 0.06}
   chainPunchSettle: {x: 14, y: 5}
+  chainStepPeak: 1.12
+  chainStampFrom: 3
+  chainStampSize: 1.2
+  chainStampLife: 1.1
+  chainArtSize: {x: 420, y: 280}
+  chainArtAlpha: 0.7
   chainBurstFrom: 5
   chainBurstOffset: {x: -190, y: 0}
   chainBurstColour: {r: 1, g: 0.5, b: 0.15, a: 0.9}
