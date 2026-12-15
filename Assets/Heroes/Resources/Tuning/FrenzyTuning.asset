@@ -84,8 +84,8 @@ MonoBehaviour:
   plateBright: 1
   plateLifeFast: 0.45
   plateLifeFull: 0.7
-  boardCentre: {x: 540, y: 1100}
-  clockRadius: 540
+  boardCentre: {x: 540, y: 722}
+  clockRadius: 500
   beads: 24
   beadSize: 30
   majorBeadSize: 96

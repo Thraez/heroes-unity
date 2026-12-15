@@ -181,15 +181,43 @@ namespace Heroes.Presentation.Abilities
         /// <summary>One flame: the baked body (alpha blend) pivoted at its base, and a small additive core at the base.</summary>
         sealed class Tongue
         {
-            public Image body, core;
+            public Image body, core; public bool painted;
             public RectTransform Root => body.rectTransform;
+        }
+
+        static int tongueN;
+        /// <summary>The next painted ember-tongue cell (a different drawing per flame), or null when the painting is missing.</summary>
+        static Sprite TongueArt() => FxArt.Get("ember-tongue", tongueN++);
+
+        /// <summary>
+        /// The painted burst behind the strike, on her chest, with a few ember-coal embers and dark smoke (no gauntlet).
+        /// Code fallback: a glow.
+        /// </summary>
+        public static void ChestFlash(Vector2 at, BurnTuning u)
+        {
+            if (S == null) return;
+            var sp = FxArt.Get("ember-burst");
+            if (sp != null)
+                S.Sprite(FxLayer.Impact, sp, at, Vector2.one * 220, new Color(1, 1, 1, 0), FxMat.Add(u.tongueBright), 0.4f, (it, p) =>
+                {
+                    it.rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1.1f, Ease.OutCubic(p));
+                    it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, 0.3f, 1)));
+                }, 0, true);
+            else Fx.Glow(FxLayer.Impact, at, u.ember, 220, 0.3f, 1.5f);
+            var e = Fx.Embers(Color.white, Color.white).Count(10); e.art = "ember-coal"; e.intensity = 1.2f; e.sizeMin = 16; e.sizeMax = 30;
+            if (!FxArt.Has("ember-coal")) e = Fx.Embers(u.ember, u.flameCore).Count(10);
+            Fx.Emit(FxLayer.Impact, at, e);
+            var sm = Fx.Smoke(new Color(0.16f, 0.1f, 0.08f, 0.55f)); sm.art = "fx-smoke"; sm.count = 4; sm.radius = 40; sm.sizeMin = 70; sm.sizeMax = 120;
+            Fx.Emit(FxLayer.Impact, at + new Vector2(0, 40), sm);
         }
 
         static Tongue NewTongue(RectTransform parent, BurnTuning u)
         {
             var t = new Tongue();
-            t.body = Part(parent, Flame(), Vector2.zero, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Alpha());
-            t.body.rectTransform.pivot = new Vector2(0.5f, u.flamePivot);
+            var art = TongueArt();
+            t.body = Part(parent, art != null ? art : Flame(), Vector2.zero, Vector2.zero, new Color(1, 1, 1, 0), art != null ? FxMat.Add(u.tongueBright) : FxMat.Alpha());
+            t.body.rectTransform.pivot = new Vector2(0.5f, art != null ? 0.03f : u.flamePivot);
+            t.painted = art != null;
             t.core = Part(t.body.rectTransform, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.zero, Fx.Hdr(u.flameCore, 0), FxMat.Add(1f));
             var r = t.core.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, u.coreAt); r.anchoredPosition = Vector2.zero;
             return t;
@@ -202,8 +230,8 @@ namespace Heroes.Presentation.Abilities
             r.anchoredPosition = basePos; r.sizeDelta = new Vector2(w, h); r.localRotation = Quaternion.Euler(0, 0, lean);
             t.core.rectTransform.sizeDelta = new Vector2(w * u.coreSize.x, w * u.coreSize.y);
             alpha = Mathf.Clamp01(alpha);
-            t.body.color = new Color(1, 1, 1, u.bodyAlpha * alpha);
-            t.core.color = Fx.Hdr(u.flameCore, u.coreAlpha * alpha);
+            t.body.color = new Color(1, 1, 1, (t.painted ? 1f : u.bodyAlpha) * alpha);
+            t.core.color = Fx.Hdr(u.flameCore, t.painted ? 0 : u.coreAlpha * alpha);   // the painting has its own hot base
         }
 
         /// <summary>
@@ -214,7 +242,8 @@ namespace Heroes.Presentation.Abilities
         {
             if (S == null) return;
             var cool = new Color(1f, 0.72f, 0.6f);
-            var it0 = S.Sprite(FxLayer.Impact, Flame(), at, new Vector2(w, h), new Color(1, 1, 1, 0), FxMat.Alpha(), life, (it, p) =>
+            var art = TongueArt();
+            var it0 = S.Sprite(FxLayer.Impact, art != null ? art : Flame(), at, new Vector2(w, h), new Color(1, 1, 1, 0), art != null ? FxMat.Add(u.tongueBright) : FxMat.Alpha(), life, (it, p) =>
             {
                 it.rt.anchoredPosition = at + v * it.age;
                 float k = 1 - Ease.InQuad(p);

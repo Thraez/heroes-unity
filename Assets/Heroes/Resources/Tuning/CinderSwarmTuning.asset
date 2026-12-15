@@ -179,3 +179,4 @@ MonoBehaviour:
   flameTip: {r: 1, g: 0.541, b: 0.165, a: 1}
   flameBright: 1.2
   burnEmberRate: 30
+  paintedMothScale: 1.2

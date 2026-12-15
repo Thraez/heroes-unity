@@ -79,7 +79,7 @@ MonoBehaviour:
   lashTipWidth: 16
   lashBow: 140
   lashBelowBoss: 40
-  lashFadeY: 1620
+  lashFadeY: 1240
   lashTopAlpha: 0.4
   lashGrow: 0.05
   lashHold: 0.22

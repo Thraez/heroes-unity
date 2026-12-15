@@ -24,7 +24,7 @@ MonoBehaviour:
   heatOrange: {r: 1, g: 0.48, b: 0.12, a: 1}
   heatGold: {r: 1, g: 0.76, b: 0.23, a: 1}
   heatWhite: {r: 1, g: 0.94, b: 0.78, a: 1}
-  boardCentre: {x: 540, y: 1100}
+  boardCentre: {x: 540, y: 722}
   boardSize: {x: 1010, y: 1010}
   anvil: {x: 540, y: 1230}
   hammerTop: 1960

@@ -56,7 +56,7 @@ namespace Heroes.Presentation.Abilities
             if (s.At(0.62f, "release"))
             {
                 // muzzle flare off the casting card, then one slow bolt to the boss
-                var from = s.CardTop + u.muzzleOffset;
+                var from = Launch(s, u);
                 Fx.Glow(FxLayer.Impact, from, u.whiteHot, u.muzzleGlowSize, u.muzzleGlowLife, u.muzzleGlowIntensity);
                 Fx.Ring(FxLayer.Impact, from, u.muzzleRingColour, u.muzzleRingFrom, u.muzzleRingTo, u.muzzleRingLife, u.muzzleRingWidth);
                 var spray = Fx.Sparks(u.heat, u.whiteHot); spray.count = u.sprayCount; spray.angle = u.sprayAngle; spray.arc = u.sprayArc; spray.gravity = u.sprayGravity;
@@ -73,7 +73,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<NukeTuning>.I;
             if (sleeve != null && sleeve.Alive) Object.Destroy(sleeve.go);
             var at = s.Boss;
-            var boltDir = at - (released ? boltFrom : s.CardTop + u.muzzleOffset);
+            var boltDir = at - (released ? boltFrom : Launch(s, u));
             if (boltDir.sqrMagnitude < 1) boltDir = Vector2.up;
             // the boss lit orange comes on once the plate has mostly faded (additive orange over the bright plate reads
             // white), and holds while the burst clears
@@ -116,5 +116,8 @@ namespace Heroes.Presentation.Abilities
             });
             Fx.Flash(u.heat, u.flashAlpha);
         }
+
+        /// <summary>Where the bolt leaves: the hero's chest plus muzzleOffset, x kept inside 140..940 so the ring stays on screen.</summary>
+        static Vector2 Launch(CineShot s, NukeTuning u) { var p = HeroesFx.Card(s.slot) + u.muzzleOffset; p.x = Mathf.Clamp(p.x, 140, 940); return p; }
     }
 }

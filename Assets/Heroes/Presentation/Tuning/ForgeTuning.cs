@@ -25,7 +25,9 @@ namespace Heroes.Presentation
         [Tooltip("Heat 1: white-gold #FFF0C8, only at the strike and the edge of the shock dome.")] public Color heatWhite = new Color(1f, 0.94f, 0.78f);
 
         [Header("Places (canvas pixels)")]
-        public Vector2 boardCentre = new Vector2(540, 1100);
+        [Tooltip("Board centre, canvas pixels. Only x is read: y follows the board (FightLayout.BoardTop - 500), so the dome and frame flash sit on the board.")] public Vector2 boardCentre = new Vector2(540, 722);
+        /// <summary>The board centre this frame: boardCentre.x, and y from the board's top edge.</summary>
+        public Vector2 Board => new Vector2(boardCentre.x, FightLayout.BoardTop - 500);
         public Vector2 boardSize = new Vector2(1010, 1010);
         [Tooltip("The strike point: the middle of the board frame's bottom edge.")] public Vector2 anvil = new Vector2(540, 1230);
         [Tooltip("Canvas y of the top of the hammer's arc.")] public float hammerTop = 1960;

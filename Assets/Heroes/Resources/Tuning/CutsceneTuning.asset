@@ -21,6 +21,7 @@ MonoBehaviour:
   washAlpha: 0.35
   letterW: 1400
   letterH: 230
+  letterTopH: 0
   letterBottomCards: 120
   speedLines: 22
   speedRadiusIn: 420
@@ -84,6 +85,7 @@ MonoBehaviour:
   pillColour: {r: 0.04, g: 0.05, b: 0.08, a: 0.9}
   pillEdge: 4
   pillEdgeMat: 2
+  hitBar: 0
   hitBarW: 1008
   hitBarH: 40
   hitBarX: 36

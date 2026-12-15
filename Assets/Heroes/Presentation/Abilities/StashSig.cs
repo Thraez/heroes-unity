@@ -275,7 +275,7 @@ namespace Heroes.Presentation.Abilities
         public static bool PocketShowing => current != null && current.Alive;
 
         /// <summary>Where the pocket sits for the hero in <paramref name="slot"/>: just above the card top.</summary>
-        public static Vector2 PocketAt(int slot, StashTuning u) => HeroesFx.Card(slot) + u.pocketOffset;
+        public static Vector2 PocketAt(int slot, StashTuning u) { var p = HeroesFx.Card(slot) + u.pocketOffset; p.x = Mathf.Clamp(p.x, 140, 940); return p; }
 
         /// <summary>
         /// Starts the gem's journey at the hit: a copy waits in its <paramref name="cell"/> while the circle is drawn, then

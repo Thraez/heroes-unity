@@ -895,18 +895,19 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < ns; i++) inner[i] = Img(g.rt, dotSp, ribbonMat, Vector2.zero, Fx.Hdr(Color.white, 0));
             // moths are sized by wingspan; the sprite is a little larger than the wings. Each gets a soft ember glow under it.
             // over each moth a flat ember colour layer (alpha blended) so the dark painted wings read #FFB040 on the board
-            var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = MothMat(k); var litMat = LitMat(k);
+            bool art = MothArt; float artK = art ? MothSpan * k.paintedMothScale : 1f;
+            var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = art ? FxMat.Alpha() : MothMat(k); var litMat = LitMat(k);
             var fGlow = new Image[nf]; var fol = new Image[nf]; var fLit = new Image[nf]; var fOff = new float[nf];
             for (int i = 0; i < nf; i++)
             {
                 float fs = Fx.Rand(look.followerSize, Mathf.Max(look.followerSize, look.followerSizeMax));
                 fGlow[i] = Img(g.rt, glowSp, glowMat, Vector2.one * fs * k.mothGlowScale, Fx.Hdr(k.mothGlow, 0));
-                fol[i] = Img(g.rt, mothSp, mothMat, Vector2.one * fs / MothSpan, new Color(1, 1, 1, 0));
+                fol[i] = Img(g.rt, mothSp, mothMat, Vector2.one * fs * artK / MothSpan, new Color(1, 1, 1, 0));
                 fLit[i] = Img(g.rt, mothSp, litMat, Vector2.one * fs / MothSpan, Fx.Hdr(k.mothGlow, 0));
                 fOff[i] = Fx.Rand(-1f, 1f);   // each follower keeps its own lane in the pack
             }
             var hGlow = Img(g.rt, glowSp, glowMat, Vector2.one * look.leadSize * k.mothGlowScale, Fx.Hdr(k.mothGlow, 0));
-            var head = Img(g.rt, mothSp, mothMat, Vector2.one * look.leadSize / MothSpan, new Color(1, 1, 1, 0));
+            var head = Img(g.rt, mothSp, mothMat, Vector2.one * look.leadSize * artK / MothSpan, new Color(1, 1, 1, 0));
             var hLit = Img(g.rt, mothSp, litMat, Vector2.one * look.leadSize / MothSpan, Fx.Hdr(k.mothGlow, 0));
             var ctrl = (a + b) / 2 + bend;
             var ab = b - a; var side = ab.sqrMagnitude > 1 ? new Vector2(-ab.y, ab.x).normalized : Vector2.right;
@@ -919,6 +920,13 @@ namespace Heroes.Presentation.Bosses
             {
                 m.rectTransform.anchoredPosition = pos; gl.rectTransform.anchoredPosition = pos; lit.rectTransform.anchoredPosition = pos;
                 m.rectTransform.localRotation = lit.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(tan.y, tan.x) * Mathf.Rad2Deg - 90);
+                if (art)
+                {
+                    // the painted moth flaps by stepping its cells 1, 2, 3, 2; a small orange glow behind, no flat colour layer over it
+                    m.sprite = MothFrame(age, phase); m.rectTransform.localScale = Vector3.one;
+                    m.color = Color.white; gl.color = Fx.Hdr(k.mothGlow, glowA * 0.7f); lit.color = Fx.Hdr(k.mothGlow, 0);
+                    return;
+                }
                 m.rectTransform.localScale = lit.rectTransform.localScale = new Vector3(flapMin + (1 - flapMin) * Mathf.Abs(Mathf.Sin(age * 40 + phase)), 1, 1);
                 m.color = Color.white;
                 gl.color = Fx.Hdr(k.mothGlow, glowA);
@@ -972,7 +980,8 @@ namespace Heroes.Presentation.Bosses
             count = Mathf.Max(1, count);
             var g = S.Group(FxLayer.Travel, Vector2.zero, life, null, delay, true);
             var under = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(2.2f), new Vector2(k.bandUnderglowWidth, k.bandUnderglowHeight), Fx.Hdr(pal.accent, 0));
-            var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = MothMat(k);
+            bool art = MothArt; float artK = art ? MothSpan * k.paintedMothScale : 1f;
+            var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = art ? FxMat.Alpha() : MothMat(k);
             float flapMin = Mathf.Clamp01(k.flapMin);
             var glows = new Image[count]; var ms = new Image[count];
             var back = new float[count]; var dy = new float[count]; var ph = new float[count]; var sz = new float[count];
@@ -984,7 +993,7 @@ namespace Heroes.Presentation.Bosses
             var lits = new Image[count]; var litMat = LitMat(k); float litA = k.mothLight;
             for (int i = 0; i < count; i++)
             {
-                ms[i] = Img(g.rt, mothSp, mothMat, Vector2.one * sz[i] / MothSpan, new Color(1, 1, 1, 0));
+                ms[i] = Img(g.rt, mothSp, mothMat, Vector2.one * sz[i] * artK / MothSpan, new Color(1, 1, 1, 0));
                 lits[i] = Img(g.rt, mothSp, litMat, Vector2.one * sz[i] / MothSpan, Fx.Hdr(k.mothGlow, 0));
             }
             // the hot front: ember orange and capped, so it never blows out to a white blob over the names and hp bars
@@ -1004,9 +1013,13 @@ namespace Heroes.Presentation.Bosses
                     float a = (1 - back[i] / 520f) * fade;
                     ms[i].rectTransform.anchoredPosition = pos; glows[i].rectTransform.anchoredPosition = pos; lits[i].rectTransform.anchoredPosition = pos;
                     ms[i].rectTransform.localRotation = lits[i].rectTransform.localRotation = Quaternion.Euler(0, 0, -90 + 10 * Mathf.Sin(it.age * 17 + ph[i]));
-                    ms[i].rectTransform.localScale = lits[i].rectTransform.localScale = new Vector3(flapMin + (1 - flapMin) * Mathf.Abs(Mathf.Sin(it.age * 42 + ph[i])), 1, 1);
+                    if (art) { ms[i].sprite = MothFrame(it.age, ph[i]); ms[i].rectTransform.localScale = Vector3.one; lits[i].color = Fx.Hdr(k.mothGlow, 0); }
+                    else
+                    {
+                        ms[i].rectTransform.localScale = lits[i].rectTransform.localScale = new Vector3(flapMin + (1 - flapMin) * Mathf.Abs(Mathf.Sin(it.age * 42 + ph[i])), 1, 1);
+                        lits[i].color = Fx.Hdr(k.mothGlow, litA * a);
+                    }
                     ms[i].color = new Color(1, 1, 1, a);
-                    lits[i].color = Fx.Hdr(k.mothGlow, litA * a);
                     glows[i].color = Fx.Hdr(k.mothGlow, glowA * a);
                 }
                 front.rectTransform.anchoredPosition = new Vector2(fx0 - 60, y);
@@ -1204,6 +1217,12 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>The flat ember colour layer laid over a moth: its silhouette, alpha blended. At mothLight 0.55 and strength
         /// 1.5 over a dark wing (about 0.35, 0.21, 0.14) it lands near (0.98, 0.66, 0.27), the #FFB040 of mothGlow.</summary>
+        static readonly int[] MothSteps = { 1, 2, 3, 2 };
+        /// <summary>True when the painted cinder-moth sheet loads (4 cells, wings open to folded, head up).</summary>
+        static bool MothArt => FxArt.Has("cinder-moth");
+        /// <summary>The painted moth cell for this moment of a flap: cells 1, 2, 3, 2 at about 16 steps a second.</summary>
+        static Sprite MothFrame(float age, float phase) => FxArt.Get("cinder-moth", MothSteps[Mathf.Abs((int)(age * 16f + phase * 3f)) % 4]);
+
         static Material LitMat(CinderSwarmTuning k) => FxMat.Silhouette(Mathf.Max(1f, k.mothLightBright));
 
         static Image Img(RectTransform parent, Sprite sp, Material mat, Vector2 size, Color col)

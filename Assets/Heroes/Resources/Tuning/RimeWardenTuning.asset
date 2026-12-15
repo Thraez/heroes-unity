@@ -131,11 +131,11 @@ MonoBehaviour:
   sleetNeedles: 8
   sleetNeedle: {x: 26, y: 120}
   sleetCardSpikes: 3
-  sleetBand: {x: 140, y: 470}
+  sleetBand: {x: 140, y: 260}
   sleetBandY: 1560
   sleetBandLead: 60
   sleetBandColor: {r: 0.812, g: 0.937, b: 1, a: 1}
-  sleetBandAlpha: 0.55
+  sleetBandAlpha: 0.3
   megaLanceSize: {x: 144, y: 736}
   megaHaloScale: 1.6
   megaLanceFrom: {x: 170, y: -60}

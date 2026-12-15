@@ -48,7 +48,7 @@ namespace Heroes.Presentation
         [Tooltip("Drop size range, canvas px; the first drop to each card is the biggest.")] public Vector2 dropSize = new Vector2(18, 30);
         [Tooltip("Canvas px of the rim showing round each drop.")] public float dropRimWidth = 2;
         [Tooltip("Top of each drop's arc, canvas px above the card tops.")] public float apexAbove = 250;
-        [Tooltip("Where drops land, from the card's top edge centre.")] public Vector2 landOffset = new Vector2(0, 10);
+        [Tooltip("Where drops land, from the middle of the hero's charge segment row on its strip (read from the strip layout).")] public Vector2 landOffset = new Vector2(0, 0);
         [Tooltip("Canvas px the landing spots spread along the card top.")] public float landJitter = 56;
         public float dropAlpha = 0.95f;
         public float dropShineAlpha = 0.85f;

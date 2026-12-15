@@ -118,7 +118,7 @@ namespace Heroes.Presentation
 
         [Header("Dazed tag and stars")]
         public Vector2 dazedTagCentre = new Vector2(540, 1948);
-        [Tooltip("Where the dazed tag sits while a Rush shows (the Rush box covers the usual spot): its top is at screen y 560.")] public Vector2 dazedTagCentreRush = new Vector2(540, 1808);
+        [Tooltip("Where the dazed tag sits while a Rush shows (the Rush box covers the usual spot, and under it are the hero heads): in the trait box's place, which gives way to it. x is the least centre x; the tag stays inside the screen.")] public Vector2 dazedTagCentreRush = new Vector2(206, 2079);
         public float dazedTagHeight = 64;
         public float dazedTagFont = 32;
         public float dazedTagSmallFont = 26;
@@ -131,7 +131,7 @@ namespace Heroes.Presentation
         public float starSpin = 150;
 
         [Header("Cast note (moved off the hero figures)")]
-        public Vector2 notePos = new Vector2(190, 1850);
+        public Vector2 notePos = new Vector2(190, 1860);
 
         [Header("Boss life: breathe, weight shift, lean, recoil")]
         [Tooltip("Seconds per breath.")] public float breathePeriod = 4.2f;

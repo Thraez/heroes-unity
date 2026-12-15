@@ -62,7 +62,7 @@ MonoBehaviour:
   waveWidthMin: 700
   waveWidthMax: 860
   waveAspect: 0.625
-  waveBottom: 1760
+  waveBottom: 1420
   frontStart: 330
   frontExit: 0.35
   formAt: 0.74
@@ -85,7 +85,7 @@ MonoBehaviour:
   labelFeather: 40
   labelAlpha: 0.35
   panelX: {x: 45, y: 1035}
-  panelY: {x: 1662, y: 2340}
+  panelY: {x: 1402, y: 2340}
   panelFade: 30
   plateAlpha: 0.6
   plateScale: 1.1

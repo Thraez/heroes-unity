@@ -407,7 +407,8 @@ namespace Heroes.Presentation
             else fx.shown.SetBoss(fx.G.boss.Hp, fx.G.boss.Max);
             fx.shown.bossHold = 0;
             double hpAfter = fx.G.boss.D != fx.shown.bossDef ? 0 : fx.G.boss.Hp;
-            BuildHitBar(shot, hpBefore, hpAfter, fx.shown.bossMax, fx.shown.bossDef != null ? fx.shown.bossDef.Name : "");
+            // the boss plate reads fx.shown and drains by itself; the flat letterbox bar is only for a hidden plate
+            if (Tuning<CutsceneTuning>.I.hitBar) BuildHitBar(shot, hpBefore, hpAfter, fx.shown.bossMax, fx.shown.bossDef != null ? fx.shown.bossDef.Name : "");
             if (shot.kind == "nuke" && shot.sp != null)
             {
                 var k = Tuning<CutsceneTuning>.I;
@@ -520,12 +521,14 @@ namespace Heroes.Presentation
             for (int i = 0; i < 2; i++)
             {
                 bool top = i == 0;
+                // the top bar is letterTopH tall (0 on the hero stage, so the boss plate never goes under it)
+                if (top && k.letterTopH <= 0) continue;
                 s.Own(S.Sprite(FxLayer.Screen, null, Vector2.zero, new Vector2(k.letterW, k.letterH), Color.black, null, 9f, (it, p) =>
                 {
                     float kk = Ease.OutCubic(s.Win(0, 0.3f)) * (1 - Ease.InOutSine(s.Win(1.05f, 1.2f)));
                     // the bottom bar eases down to 120 px for kinds whose result lands on the cards, so the card row stays in view
-                    float h = top || !LandsOnCards(s.kind) ? k.letterH : Mathf.Lerp(k.letterH, k.letterBottomCards, Ease.InOutSine(s.Win(0.9f, 1.0f)));
-                    float y = top ? S.size.y + k.letterH / 2 - k.letterH * kk : -k.letterH / 2 + h * kk;
+                    float h = top ? Mathf.Min(k.letterTopH, k.letterH) : !LandsOnCards(s.kind) ? k.letterH : Mathf.Lerp(k.letterH, k.letterBottomCards, Ease.InOutSine(s.Win(0.9f, 1.0f)));
+                    float y = top ? S.size.y + k.letterH / 2 - h * kk : -k.letterH / 2 + h * kk;
                     it.rt.anchoredPosition = new Vector2(540, y);
                 }, 0, true));
             }

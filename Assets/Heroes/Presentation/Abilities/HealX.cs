@@ -285,7 +285,10 @@ namespace Heroes.Presentation.Abilities
                 Water(k, Fx.Sparks(k.sprayColor, k.sprayColor), k.spray + Mathf.RoundToInt(8 * kk), 70, 60, 400, 900, 2200, 8, 16, 0.4f, 0.7f));
             if (!standing) return;
 
-            Fill(k, i);
+            if (k.fillAlpha > 0) Fill(k, i);
+            // the figure itself goes sea blue: rises in, holds, drains away with the water
+            if (HeroesFx.I != null && k.figureTintAlpha > 0)
+                HeroesFx.I.FigureGlow(i, Fx.Hdr(k.sea, k.figureTintAlpha), k.fillLife, p => Ease.OutCubic(Ease.Win(p, 0, 0.25f)) * (1 - Ease.InQuad(Ease.Win(p, 0.55f, 1))));
             Bubbles(k, i, k.bubbles + Mathf.RoundToInt(k.bubblesPerTen * kk));
             // a few small plus glyphs beside the heal number (left, right, left...), clear of the name at the top
             int plus = Mathf.Clamp(k.plusCount, 1, Mathf.Max(1, k.plusMax));

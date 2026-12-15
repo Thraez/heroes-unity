@@ -184,5 +184,8 @@ namespace Heroes.Presentation
         [Tooltip("Flame colour at the flicker peak.")] public Color flameTip = new Color(1f, 0.541f, 0.165f, 1f);
         [Tooltip("Strength of the flame material; kept low so the tongues stay orange, not white.")] public float flameBright = 1.2f;
         [Tooltip("Cinders per second rising off each burning card.")] public float burnEmberRate = 30;
+
+        [Header("Painted moths")]
+        [Tooltip("Size of a painted cinder-moth cell as a share of the moth's wingspan (the cell has room round the wings).")] public float paintedMothScale = 1.2f;
     }
 }

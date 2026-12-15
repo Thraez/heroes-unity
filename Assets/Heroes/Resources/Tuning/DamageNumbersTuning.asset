@@ -28,10 +28,10 @@ MonoBehaviour:
     rise: 150
     popFrom: 1.8
   bigChip:
-    offset: {x: 0, y: 175}
+    offset: {x: 0, y: -90}
     size: 56
     life: 1.1
-    rise: 150
+    rise: 60
     popFrom: 1.5
   bigOutline: 0.28
   smallNumber:
@@ -125,7 +125,7 @@ MonoBehaviour:
     rise: 160
     popFrom: 1.4
   healColour: {r: 0.45, g: 1, b: 0.5, a: 1}
-  chainAt: {x: 1010, y: 1500}
+  chainAt: {x: 1030, y: 1190}
   chainEdge: 5
   chainSizes:
   - 44

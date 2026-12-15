@@ -103,7 +103,7 @@ MonoBehaviour:
   rushLowPulse: 4
   rushLowSeconds: 1.5
   dazedTagCentre: {x: 540, y: 1948}
-  dazedTagCentreRush: {x: 540, y: 1808}
+  dazedTagCentreRush: {x: 206, y: 2079}
   dazedTagHeight: 64
   dazedTagFont: 32
   dazedTagSmallFont: 26
@@ -114,7 +114,7 @@ MonoBehaviour:
   starRise: 30
   starMaxY: 2100
   starSpin: 150
-  notePos: {x: 190, y: 1850}
+  notePos: {x: 190, y: 1860}
   breathePeriod: 4.2
   breatheScale: 0.018
   shiftEvery: {x: 3.5, y: 6.5}
