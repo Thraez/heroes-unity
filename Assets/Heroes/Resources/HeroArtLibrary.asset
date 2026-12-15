@@ -44,7 +44,7 @@ MonoBehaviour:
     bg: {fileID: 21300000, guid: cfedbbf1bc19a7d43969659b20c265d7, type: 3}
     char: {fileID: 21300000, guid: 67a2522e18458b342a97768ced22b92a, type: 3}
     fx: {fileID: 21300000, guid: 40a697686e9249347b224af3f90e32dc, type: 3}
-    figure: {fileID: 21300000, guid: 96681c1fe44e9e04490e8321933bd4d5, type: 3}
+    figure: {fileID: 21300000, guid: bf40f663bb21b6e4788b7c7154200a78, type: 3}
     cutin: {fileID: 21300000, guid: cbdd53802361771478b9b4f19f16e6d9, type: 3}
     splash: {fileID: 21300000, guid: e3e152c1dcd90a14eb9a1bb95a584198, type: 3}
     bust: {fileID: 21300000, guid: 11b8e3c4ff61b8f46b2b03b14e8a4116, type: 3}
@@ -136,7 +136,7 @@ MonoBehaviour:
     fx: {fileID: 0}
     figure: {fileID: 21300000, guid: 6b9f3a9e00cc7234ab229f2557af75ec, type: 3}
     cutin: {fileID: 21300000, guid: b1f0f190caee78948b8c12c58e08a4f0, type: 3}
-    splash: {fileID: 21300000, guid: b11a534104c70d841ad0cec7d8566a9a, type: 3}
+    splash: {fileID: 21300000, guid: 78e7f485d233e1647a05100dcf1cabb1, type: 3}
     bust: {fileID: 21300000, guid: ac12faafd87753d46942af8d857f0b4d, type: 3}
     broken: {fileID: 0}
   - slug: pyra-flint
@@ -154,7 +154,7 @@ MonoBehaviour:
     fx: {fileID: 0}
     figure: {fileID: 21300000, guid: a7d044d259e4b474dab5a92e5409db6e, type: 3}
     cutin: {fileID: 21300000, guid: 1d304b3125765e64dbbf84b792c75bab, type: 3}
-    splash: {fileID: 21300000, guid: daa5e7b6fba64924c8f5e3400a891830, type: 3}
+    splash: {fileID: 21300000, guid: d99b116f1a8f7ae4d8afcb7c9c82bc96, type: 3}
     bust: {fileID: 21300000, guid: 1859288b88429e04eb5469c8583a8168, type: 3}
     broken: {fileID: 0}
   - slug: vey-duskling
