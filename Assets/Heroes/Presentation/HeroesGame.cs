@@ -315,6 +315,7 @@ namespace Heroes.Presentation
             status = MakeText(play, "Status", gt.statusPos.x, gt.statusPos.y, gt.statusSize.x, gt.statusSize.y, gt.statusFont, TextAlignmentOptions.Left, gt.statusColour);
             BuildBoard();
             BuildHeroes();
+            PlateToFront();   // the Rush box and the cast note in front of the hero figures
             BuildBanner();
             BuildOffer();
             BuildEnd();

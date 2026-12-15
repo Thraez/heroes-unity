@@ -39,14 +39,14 @@ namespace Heroes.Presentation
         public float tagRowOutline = 0.25f;
 
         [Header("Boss panel: cast note")]
-        public Vector2 notePos = new Vector2(190, 1742);
-        public Vector2 noteSize = new Vector2(700, 52);
-        public Color noteColour = new Color(0.04f, 0.05f, 0.1f, 0.8f);
+        [Tooltip("Bottom left of the cast note before the stage moves it; HeroStageTuning.noteRect has the final say.")] public Vector2 notePos = new Vector2(90, 1842);
+        public Vector2 noteSize = new Vector2(900, 62);
+        [Tooltip("Dark backing behind the cast note, so it reads over the heroes and the boss scene.")] public Color noteColour = new Color(0.03f, 0.035f, 0.07f, 0.9f);
         public float noteFont = 34;
-        public float noteFontMin = 20;
+        [Tooltip("Smallest cast note font: the line shrinks to fit the box, never under 28.")] public float noteFontMin = 28;
         [Tooltip("Seconds the cast note fades out at its end.")] public float noteFade = 0.3f;
         [Range(0, 1), Tooltip("How far the caster colour is mixed toward white.")] public float noteWhiten = 0.35f;
-        [Tooltip("Seconds a cast note stays.")] public float noteSeconds = 1.5f;
+        [Tooltip("Seconds a cast note stays, counted from the end of the cutscene (it waits while one plays).")] public float noteSeconds = 1.6f;
 
         [Header("Boss panel: next-attack line")]
         public Vector2 linePos = new Vector2(60, 1680);

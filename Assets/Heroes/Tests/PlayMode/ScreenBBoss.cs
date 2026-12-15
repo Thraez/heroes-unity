@@ -99,7 +99,7 @@ namespace Heroes.Tests.PlayMode
             G.rush = 6; G.rushMax = 6; G.frozen = true;
             yield return FxCapture.Frames(3);
             FxCapture.Shot("scrb_boss_rush_full");
-            Assert.IsNotNull(GameObject.Find("BossPlate/RushBox"), "no Rush box while a Rush runs");
+            Assert.IsNotNull(GameObject.Find("BossPlateFront/RushBox"), "no Rush box while a Rush runs");
             G.rush = 0.5;
             yield return FxCapture.Frames(3);
             FxCapture.Shot("scrb_boss_rush_low");

@@ -17,7 +17,7 @@ namespace Heroes.Presentation
         [Tooltip("Top edge of the 5 x 5 board. The board is 1000 tall, so it runs from boardTop - 1000 up to here.")] public float boardTop = 1222;
         [Tooltip("Ledge bottom and top. The ledge runs along the top edge of the board and hides the cut at the heroes' hips.")] public Vector2 ledgeY = new Vector2(1238, 1402);
         [Tooltip("Canvas y of the hip line: the bottom of each hero's visible box. A little under the ledge top, so the cut stays hidden.")] public float hipLine = 1372;
-        [Tooltip("Canvas y where every hero's head starts, so the heads line up.")] public float headLine = 1790;
+        [Tooltip("Canvas y where every hero's head starts, so the heads line up. 1744 (was 1790) makes every figure 11% smaller with the foot unchanged, so the row of five is less crowded.")] public float headLine = 1744;
         [Tooltip("Width of the box each figure is laid out in (no clipping: arms and robes may overlap the neighbours a little).")] public float clipWidth = 250;
         [Tooltip("Canvas y of the bottom edge of a figure image at scale 1. 26 px under the ledge top: room for the biggest lean (14 px up and a 4 degree turn), so the cut never shows.")] public float figureFoot = 1376;
         [Tooltip("Most a figure slides sideways so its head sits over its column, canvas px.")] public float headCentreMax = 40;
@@ -32,14 +32,14 @@ namespace Heroes.Presentation
         [Tooltip("Share of a figure image shown from its top when the hero has no entry in the crop table: 1 = the whole image (new hips-up art).")] [Range(0.2f, 1f)] public float figureCropDefault = 1f;
         [Tooltip("Per-hero crop of the figure image: the share from the top that is shown. Empty now: all 17 heroes have hips-up art.")]
         public CropRow[] figureCrop = new CropRow[0];
-        [Tooltip("Per-hero figure measurements, read off the PNGs (Art/Cutscenes/<slug>/<slug>-figure.png, 1024 x 1536): headTop is the share from the image top where the hair or hood starts (props and tall hats above it are left out), headX the share from the left of the head centre, scale a size multiplier (1 = head top on the head line, image bottom on figureFoot; it only grows, since smaller would show the cut), nudge canvas px added to the stage slide only (Thorne, Orrin and Garro are nudged so their raised arm, shield or hammer keeps off a neighbour's face).")]
+        [Tooltip("Per-hero figure measurements, read off the PNGs (Art/Cutscenes/<slug>/<slug>-figure.png, 1024 x 1536): headTop is the share from the image top where the hair or hood starts (props and tall hats above it are left out), headX the share from the left of the head centre, scale a size multiplier (1 = head top on the head line, image bottom on figureFoot; it only grows, since smaller would show the cut), nudge canvas px added to the stage slide only (Thorne, Orrin, Garro, Lio, Sola and Wren are nudged so no raised arm, shield or hammer covers a neighbour's face; the default team and the Brann, Pell, Lio, Garro, Ione team were checked with a mock-up of the row built with the FitFigure maths).")]
         public FigureRow[] figures =
         {
             new FigureRow { hero = "Brann Ashward", headTop = 0.08f, headX = 0.46f },
             new FigureRow { hero = "Dawn Kestrel", headTop = 0.07f, headX = 0.43f },
             new FigureRow { hero = "Garro Sunhammer", headTop = 0.12f, headX = 0.62f, nudge = 23 },
             new FigureRow { hero = "Ione Duskward", headTop = 0.06f, headX = 0.42f },
-            new FigureRow { hero = "Lio Briarshot", headTop = 0.12f, headX = 0.40f },
+            new FigureRow { hero = "Lio Briarshot", headTop = 0.12f, headX = 0.40f, nudge = -20 },
             new FigureRow { hero = "Mirel Tidecall", headTop = 0.15f, headX = 0.46f },
             new FigureRow { hero = "Moss Tender", headTop = 0.10f, headX = 0.43f },
             new FigureRow { hero = "Orrin Stonevow", headTop = 0.12f, headX = 0.37f, nudge = -31 },
@@ -47,11 +47,11 @@ namespace Heroes.Presentation
             new FigureRow { hero = "Pell Shoreling", headTop = 0.05f, headX = 0.47f },
             new FigureRow { hero = "Pyra Flint", headTop = 0.05f, headX = 0.45f },
             new FigureRow { hero = "Quill Marrow", headTop = 0.20f, headX = 0.43f },
-            new FigureRow { hero = "Sola Brightstep", headTop = 0.15f, headX = 0.32f },
-            new FigureRow { hero = "Thorne Mossback", headTop = 0.28f, headX = 0.52f, nudge = 48 },
+            new FigureRow { hero = "Sola Brightstep", headTop = 0.15f, headX = 0.32f, nudge = -5 },
+            new FigureRow { hero = "Thorne Mossback", headTop = 0.28f, headX = 0.52f, nudge = 25 },
             new FigureRow { hero = "Vessa Coalheart", headTop = 0.07f, headX = 0.48f },
             new FigureRow { hero = "Vey Duskling", headTop = 0.12f, headX = 0.50f },
-            new FigureRow { hero = "Wren Gloamweaver", headTop = 0.12f, headX = 0.56f },
+            new FigureRow { hero = "Wren Gloamweaver", headTop = 0.12f, headX = 0.56f, nudge = 5 },
         };
         [Tooltip("Head top share used for a hero missing from the table.")] [Range(0, 0.5f)] public float headTopDefault = 0.08f;
         [Tooltip("Soft dark gradient behind the hero row so the figures read against the scene: alpha at the ledge, height in px.")] public Vector2 rowShade = new Vector2(0.72f, 430);
@@ -92,6 +92,7 @@ namespace Heroes.Presentation
         [Header("States on the figure")]
         public Color downTint = new Color(0.55f, 0.55f, 0.60f, 0.85f);
         [Tooltip("Canvas px a downed hero sinks behind the ledge, and its tilt in degrees. The effects director adds its own card drop and lean (HeroesFxTuning downDrop 17, downTilt 3) on top.")] public Vector2 downPose = new Vector2(53, 6);
+        [Tooltip("Size of a downed hero's figure (1 = full size). A downed hero is drawn in front of its neighbours, so it shrinks to keep off their faces.")] [Range(0.5f, 1f)] public float downScale = 0.82f;
         public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
         public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);
         public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
@@ -140,7 +141,7 @@ namespace Heroes.Presentation
         public float abilityNameFont = 40;
         public float abilityWhoFont = 28;
         [Tooltip("Portrait at the left of the ability bar (the hero's figure cut to head and shoulders): x, width, how far it rises out of the top of the frame, its bottom inset.")] public Vector4 portrait = new Vector4(16, 210, 40, 10);
-        [Tooltip("Portrait size as a share of the stage figure's size.")] public float portraitScale = 1f;
+        [Tooltip("Portrait size as a share of the stage figure's size. 1.125 keeps the portrait the size it had before the stage figures shrank 11%.")] public float portraitScale = 1.125f;
         [Tooltip("Canvas px the portrait's head top sits under the top of its window.")] public float portraitHeadGap = 6;
         [Tooltip("Name plate over the ability name: height, font.")] public Vector2 namePlate = new Vector2(40, 28);
         public Color namePlateFill = H(0x07080d, 0.85f);
@@ -161,7 +162,7 @@ namespace Heroes.Presentation
 
         [Header("Moved panels (were placed for the old card row)")]
         [Tooltip("Message line: x, y, width, height. Over the board's top rows.")] public Vector4 bannerRect = new Vector4(40, 1000, 1000, 110);
-        [Tooltip("Cast note: x, y, width, height. Over the first bubble and under the dazed tag (BossPlateTuning.notePos must match).")] public Vector4 noteRect = new Vector4(190, 1860, 700, 52);
+        [Tooltip("Cast note: x, y, width, height. Drawn in front of the heroes, over the single bubble row (tops at about 1806) and under the dazed tag (1916), clear of the Rush box at the top right (BossPlateTuning.notePos and HeroesGameHudTuning.notePos match it).")] public Vector4 noteRect = new Vector4(90, 1842, 900, 62);
         [Tooltip("Next-gem preview row: y, height. Along the board's top edge.")] public Vector2 previewRow = new Vector2(1222, 16);
 
         [Serializable]
