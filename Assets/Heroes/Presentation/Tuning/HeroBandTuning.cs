@@ -108,8 +108,8 @@ namespace Heroes.Presentation
         public float splashY = 0;
 
         [Header("Break-out (full effects only)")]
-        [Tooltip("Story seconds: the copy of the figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.56f, 0.58f, 0.615f, 0.665f);
-        [Tooltip("The same for Wren and Sola, whose thread and ribbons start in the band: the figure stays while they leave, and does not drop into the row.")] public Vector4 breakoutOwn = new Vector4(0.58f, 0.6f, 0.63f, 0.7f);
+        [Tooltip("Story seconds: the copy of the figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.48f, 0.51f, 0.615f, 0.665f);
+        [Tooltip("The same for Wren and Sola, whose thread and ribbons start in the band: the figure stays while they leave, and does not drop into the row.")] public Vector4 breakoutOwn = new Vector4(0.5f, 0.53f, 0.63f, 0.7f);
         [Tooltip("Size it grows to, about the prop, before it drops into the row.")] public float breakoutGrow = 1.06f;
         [Tooltip("Story seconds it shrinks down onto the hero's own figure in the row.")] public Vector2 breakoutDrop = new Vector2(0.595f, 0.665f);
         [Tooltip("The row shows heroes from the hips up: how much bigger than the row figure a picture drawn to the feet ends (fadeBottom 0).")] public float breakoutWhole = 1.6f;

@@ -18,7 +18,7 @@ namespace Heroes.Presentation.Abilities
             var k = Tuning<HealXTuning>.I;
             if (s.Calm) { KindsBKit.PropGlow(s, "conch", k.sea, k.conchGlow, 0.3f, 0.55f); return; }
             var b = KindsBKit.Burst(k.conchPull); b.orbit = k.conchSwirl;
-            s.Gather(FxLayer.CineMid, "conch", b, k.conchRadius, 0.5f);
+            s.Gather(s.PropLayer, "conch", b, k.conchRadius, 0.5f);
         }
 
         public override void HandOff(CineShot s) { if (s.kind != "swell" && s.kind != "healx") base.HandOff(s); }

@@ -28,7 +28,7 @@ namespace Heroes.Presentation.Abilities
             if (s.Calm) return;
             var k = Tuning<ShieldTuning>.I;
             var b = KindsBKit.Burst(k.acornPull); b.orbit = k.acornSwirl;
-            s.Gather(FxLayer.CineMid, "acorn", b, k.acornRadius, 0.5f);
+            s.Gather(s.PropLayer, "acorn", b, k.acornRadius, 0.5f);
         }
 
         public override void HandOff(CineShot s) { }

@@ -198,7 +198,7 @@ namespace Heroes.Presentation.Abilities
             if (Light > 0) BandShot.PropLight(s, Hold, s.core, u.propGlowSize * Light);
             if (s.Calm) return;
             var b = BandShot.Wake(s, 0, 1.1f); b.count = u.gather; b.orbit = 120; b.lifeMin = 0.35f; b.lifeMax = 0.55f; b.speedMin = b.speedMax = 0; b.noise = 0;
-            s.Gather(FxLayer.CineMid, Hold, b, u.gatherRadius, 0.56f);
+            s.Gather(s.PropLayer, Hold, b, u.gatherRadius, 0.56f);
         }
     }
 
@@ -239,7 +239,7 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<BandShotTuning>.I; bool calm = s.Calm;
             if (s.figure == null) return;
-            var line = s.Own(s.S.Sprite(FxLayer.CineMid, FxTex.Get(FxShape.Streak), Vector2.zero, Vector2.one, Fx.Hdr(u.sap, 0), FxMat.Add(1.1f), 9f, (it, p) =>
+            var line = s.Own(s.S.Sprite(s.PropLayer, FxTex.Get(FxShape.Streak), Vector2.zero, Vector2.one, Fx.Hdr(u.sap, 0), FxMat.Add(1.1f), 9f, (it, p) =>
             {
                 Vector2 a = s.Prop("bud"), b = s.Prop("bow-foot"), d = a - b;
                 float shiver = calm ? 0 : Mathf.Sin(s.clock * 90f) * u.stringShiver * s.Win(0.6f, 0.62f) * (1 - s.Win(0.62f, 0.7f));

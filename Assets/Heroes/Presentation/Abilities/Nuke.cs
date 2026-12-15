@@ -198,7 +198,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<NukeTuning>.I;
             var m = Fx.Motes(u.whiteHot, u.heat);
             m.count = u.pullCoals; m.orbit = u.pullOrbit; m.lifeMin = 0.35f; m.lifeMax = 0.5f; m.sizeMin = u.pullCoalSize.x; m.sizeMax = u.pullCoalSize.y;
-            s.Gather(FxLayer.CineMid, "kiln", m.Art("ember-coal", 1.4f), u.pullRadius, 0.56f);
+            s.Gather(s.PropLayer, "kiln", m.Art("ember-coal", 1.4f), u.pullRadius, 0.56f);
         }
 
         public override void HandOff(CineShot s) { if (s.kind != "nuke") base.HandOff(s); }

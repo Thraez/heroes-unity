@@ -104,6 +104,9 @@ namespace Heroes.Presentation
         public bool Fast => !full;
         /// <summary>Reduced motion is on: nothing sways, flies or zooms; fade things in where they stand.</summary>
         public bool Calm => S != null && S.feel != null && S.feel.reducedMotion;
+        /// <summary>The layer for anything that has to stay in front of the figure in the band. The break-out is a copy of the
+        /// figure over the band, so with one the particles on the prop go over it too; without one they stay with the band.</summary>
+        public FxLayer PropLayer => full && !Calm && figure != null ? FxLayer.CineFront : FxLayer.CineMid;
         /// <summary>Share of the particles to show under the current settings (1 with full effects).</summary>
         public float Amount { get { var k = Tuning<HeroBandTuning>.I; return Calm ? k.calmAmount : Fast ? k.fastAmount : 1f; } }
 
@@ -800,7 +803,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The break-out: as the band wipes shut, a copy of the figure with no mask shows over it, grows a little about the prop,
+        /// The break-out: for the last part of the band a copy of the figure with no mask shows over it, so the hero leans out of the picture. It grows a little about the prop,
         /// then drops onto the hero's own figure in the row, face to face, shrinking and fading, so the eye lands on the figure
         /// the attack leaves from (<see cref="BuildHandOver"/>). Full effects only.
         /// </summary>

@@ -614,7 +614,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<ShatterTuning>.I;
             var m = Recipe(HeroBandTuning.Of(Tuning<HeroBandTuning>.I.trail, s.c));
             m.count = u.bandMotes; m.rate = 0; m.orbit = 260; m.lifeMin = 0.4f; m.lifeMax = 0.6f; m.sizeMin = 18; m.sizeMax = 40;
-            s.Gather(FxLayer.CineMid, null, m, 280, 0.5f);
+            s.Gather(s.PropLayer, null, m, 280, 0.5f);
         }
 
         public override void HandOff(CineShot s) { if (s.kind != "banish") base.HandOff(s); }
