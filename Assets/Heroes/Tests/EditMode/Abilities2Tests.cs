@@ -594,6 +594,36 @@ namespace Heroes.Tests.EditMode
         }
         static GameEvent g0Hit(Game g, int slot) { int from = Fire(g, slot); return g.ev.Skip(from).First(e => e.T == "bosshit" && e.Int("slot") == slot && e.Bool("big")); }
 
+        // ---- banish (Wren): her own colour is cleared and stops falling for Pow swaps ----
+
+        [Test]
+        public void BanishClearsWrensColourAndStopsItFalling()
+        {
+            var g = New(); Pin(g, 4, "banish", pow: 6, hit: 8); g.boss.Timer = 99;
+            int dusk = Count(g, 4); Assume(dusk > 0);
+            int from = Fire(g, 4);
+            var sp = First(g, from, "special");
+            Assert.AreEqual("banish", sp.Str("kind")); Assert.AreEqual(4, sp.Int("from")); Assert.AreEqual(4, sp.Int("ban")); Assert.AreEqual(6, sp.Int("swaps"));
+            Assert.AreEqual(dusk, sp.Ints("cells").Count);
+            var bl = First(g, from, "blast"); Assert.AreEqual(5, bl.Int("kind")); Assert.AreEqual(4, bl.Int("k")); Assert.AreEqual(dusk, bl.Ints("cells").Count);
+            Assert.AreEqual(0, Count(g, 4), "no Dusk gem is left and none fell in");
+            Assert.IsNotNull(g.ban); Assert.AreEqual(4, g.ban.C); Assert.AreEqual(6, g.ban.Left);
+            for (int i = 0; i < 5; i++) { foreach (var x in g.team) x.Charge = 0; AnyMove(g); Assert.AreEqual(0, Count(g, 4), "move " + i); }
+            Assert.AreEqual(1, g.ban.Left);
+            foreach (var x in g.team) x.Charge = 0; AnyMove(g);
+            Assert.IsNull(g.ban, "the colour falls again after six swaps");
+        }
+
+        [Test]
+        public void BanishWithNoGemOfHerColourStillBansIt()
+        {
+            var g = New(); Pin(g, 4, "banish", pow: 6, hit: 8);
+            FillBoard(g, 4, 0);
+            int from = Fire(g, 4);
+            Assert.AreEqual(0, First(g, from, "special").Ints("cells").Count); Assert.IsNull(First(g, from, "blast"));
+            Assert.IsNotNull(g.ban); Assert.AreEqual(4, g.ban.C);
+        }
+
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>

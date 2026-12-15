@@ -246,7 +246,7 @@ namespace Heroes.Logic
         static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell" };
         public static bool IsAmtPow(string kind) => AmtPow.Contains(kind);
         // The new abilities that change the board. With the Lab switch 'boardonly' they skip their own boss hit.
-        public static bool IsBoardKind(string kind) => kind == "feed" || kind == "bloom" || kind == "shatter" || kind == "wash" || kind == "temper";
+        public static bool IsBoardKind(string kind) => kind == "feed" || kind == "bloom" || kind == "shatter" || kind == "banish" || kind == "wash" || kind == "temper";
 
         // A hero at a level and rank: base numbers are never changed.
         public static HeroDef Scaled(HeroDef h, double stat, double ab, double need)
