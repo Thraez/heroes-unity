@@ -674,8 +674,15 @@ namespace Heroes.Presentation
             Add("Back glow", FxTex.Get(FxShape.Glow), new Vector2(k.backGlowSize, k.backGlowSize), new Vector2(fromLeft ? k.backGlowX : -k.backGlowX, 0), Fx.Hdr(s.core, k.backGlowHdr), FxMat.Add(k.backGlowMat));
             void FxPlate()
             {
-                if (art != null && art.fx != null)
-                    s.fxImg = Add("Fx", art.fx, k.fxSize, new Vector2(fromLeft ? k.fxX : -k.fxX, k.fxY), new Color(1, 1, 1, look.fxAlpha), FxMat.Alpha(k.fxMat)).rectTransform;
+                if (art == null || art.fx == null) return;
+                // on a grid, not an Image, so its sides can fade: some plates are painted right up to their edge
+                var f = new GameObject("Fx", typeof(RectTransform), typeof(CanvasRenderer), typeof(LivingFigure)).GetComponent<LivingFigure>();
+                f.rectTransform.SetParent(crt, false);
+                var px = art.fx.rect.size; float fit = Mathf.Min(k.fxSize.x / px.x, k.fxSize.y / px.y);
+                f.rectTransform.sizeDelta = px * fit; f.rectTransform.anchoredPosition = new Vector2(fromLeft ? k.fxX : -k.fxX, k.fxY);
+                f.sprite = art.fx; f.raycastTarget = false; f.fadeSides = k.fxFadeSides;
+                f.color = new Color(1, 1, 1, look.fxAlpha); f.material = FxMat.Alpha(k.fxMat);
+                s.fxImg = f.rectTransform;
             }
             if (look.fxBehind) FxPlate();
             var body = art == null ? null : art.@char != null ? art.@char : art.figure;

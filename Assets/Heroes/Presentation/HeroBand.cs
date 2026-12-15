@@ -154,6 +154,8 @@ namespace Heroes.Presentation
         /// <summary>Points that hold still, as shares of the picture from the top left.</summary>
         [NonSerialized] public Vector2[] pins = new Vector2[0];
         [NonSerialized] public float sway, time, fadeBottom;
+        /// <summary>Share of the width that fades out at each side, for a plate whose paint runs to its edge.</summary>
+        [NonSerialized] public float fadeSides;
         public override Texture mainTexture => sprite != null ? sprite.texture : s_WhiteTexture;
 
         /// <summary>0..1 how much a point sways: 0 in the middle, at the feet and near a pin, 1 at the far edges.</summary>
@@ -185,6 +187,7 @@ namespace Heroes.Presentation
                         pos += new Vector2(Mathf.Sin(ph), 0.4f * Mathf.Cos(ph * 0.8f)) * a;
                     }
                     Color c = color; if (fadeBottom > 0) c.a *= Mathf.Clamp01(fy / fadeBottom);
+                    if (fadeSides > 0) c.a *= Mathf.SmoothStep(0, 1, Mathf.Min(fx, 1 - fx) / fadeSides);
                     vh.AddVert(pos, c, new Vector4(Mathf.Lerp(o.x, o.z, fx), Mathf.Lerp(o.y, o.w, fy), 0, 0));
                 }
             for (int y = 0; y < Rows; y++)

@@ -58,6 +58,7 @@ namespace Heroes.Presentation
         public float fxX = 120;
         public float fxY = -150;
         public float fxMat = 1.4f;
+        [Tooltip("Share of the fx plate's width that fades out at each side, so a picture painted to its edge (Thorne's bark) shows no straight cut while the band slides.")] [Range(0, 0.5f)] public float fxFadeSides = 0.26f;
         [Tooltip("Thickness of the edge light along the band, canvas pixels.")] public float edgeThick = 10;
         public float edgeMat = 3f;
         [Tooltip("How far off screen the band starts, canvas pixels.")] public float slideDist = 1800;
