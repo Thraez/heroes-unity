@@ -282,11 +282,11 @@ namespace Heroes.Presentation
                 var art = BoardLook.Gem(k, sp);
                 v.gem.sprite = art != null ? art : Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Gem);
                 v.gem.color = art != null ? Color.white : cols[k];
+                // the ice goes on before HudCell, which writes its thaw count: the other way round the badge was empty for a frame
+                v.ice.gameObject.SetActive(Director.IceShown(j));
                 HudCell(j, v, true, k);
                 v.mark.gameObject.SetActive(sp != 0 && art == null);
                 if (sp != 0 && art == null) { v.mark.color = sp == 1 ? gt.markBombBack : gt.markPowerBack; v.label.text = sp == 1 ? "B" : "P"; v.label.color = sp == 1 ? Color.white : Color.black; }
-                bool ice = Director.IceShown(j);
-                v.ice.gameObject.SetActive(ice);
             }
             else { v.mark.gameObject.SetActive(false); v.ice.gameObject.SetActive(false); HudCell(j, v, false, 0); }
             bool fl = v.flashT > 0;

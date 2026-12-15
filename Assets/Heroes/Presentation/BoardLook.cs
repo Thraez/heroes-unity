@@ -807,26 +807,17 @@ namespace Heroes.Presentation
             }, start, true);
         }
 
+        /// <summary>The landing: one ring that opens from the cell's rim, ice chips and glints, all gone inside 0.4 s. Nothing
+        /// is drawn over the gem, because its colour is what the player needs to break the ice.</summary>
         static void FrostLand(FxStage S, Vector2 to, Color tint)
         {
             var tk = Tuning<BoardLookTuning>.I; var IceCol = tk.iceColour;
-            float turn = tk.landFlakeTurn, flakeFrom = tk.landFlakeFrom, flakeGrow = tk.landFlakeGrow, flakeBump = tk.landFlakeBump;
-            Fx.Glow(FxLayer.BoardFx, to, Color.white, tk.landGlowSize, tk.landGlowLife, tk.landGlowBright);
-            Fx.ArtRing(FxLayer.BoardFx, to, tint, tk.landRingFrom, tk.landRingTo, tk.landRingLife, tk.landRingBright, false, 0, tk.artRingBright);
-            Fx.Ring(FxLayer.BoardFx, to, Color.white, tk.landRing2From, tk.landRing2To, tk.landRing2Life, tk.landRing2Bright, true);
-            // the painted frost crystal is drawn white over the cell (its colour is painted in); the drawn flake is added light
-            var flake = FxArt.Or("rime-bloom", 0, FxShape.Flake, out bool bloom);
-            var flakeCol = bloom ? Color.white : IceCol;
-            S.Sprite(FxLayer.BoardFx, flake, to, Vector2.one * tk.landFlakeSize, Fx.Hdr(flakeCol, 0), bloom ? FxMat.Alpha() : FxMat.Add(tk.landFlakeBright), tk.landFlakeLife, (it, p) =>
-            {
-                it.rt.localRotation = Quaternion.Euler(0, 0, turn * p);
-                it.rt.sizeDelta = Vector2.one * (flakeFrom + flakeGrow * Ease.OutCubic(p));
-                it.img.color = Fx.Hdr(flakeCol, Ease.Bump(p, flakeBump));
-            }, 0, true);
+            Fx.ArtRing(FxLayer.BoardFx, to, tint, tk.landRimFrom, tk.landRimTo, tk.landRingLife, tk.landRingBright, false, 0, tk.artRingBright);
             var sh = Fx.Shards(IceCol, Color.white).Count(tk.landShards); sh.sizeMin = tk.landShardMin; sh.sizeMax = tk.landShardMax; sh.angle = tk.landAngle; sh.arc = tk.landArc; sh.speedMin = tk.landSpeedMin; sh.speedMax = tk.landSpeedMax; sh.gravity = tk.landGravity;
+            sh.radius = tk.landChipRadius; sh.lifeMin = tk.landChipLife.x; sh.lifeMax = tk.landChipLife.y;
             sh.Art("rime-shard", 1f, tk.artShardScale);
             Fx.Emit(FxLayer.BoardFx, to, sh);
-            var gl = Fx.Glints(Color.white, IceCol).Count(tk.landGlints); gl.radius = tk.landGlintRadius; gl.sizeMin = tk.landGlintMin; gl.sizeMax = tk.landGlintMax;
+            var gl = Fx.Glints(Color.white, IceCol).Count(tk.landGlints); gl.radius = tk.landGlintRadius; gl.sizeMin = tk.landGlintMin; gl.sizeMax = tk.landGlintMax; gl.lifeMin = tk.landChipLife.x; gl.lifeMax = tk.landChipLife.y;
             Fx.Emit(FxLayer.BoardFx, to, gl);
         }
 

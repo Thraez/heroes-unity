@@ -256,11 +256,11 @@ namespace Heroes.Presentation
         public float frostBoltWidth = 44, frostBoltBright = 2.4f;
         public Vector2 crystalSize = new Vector2(64, 104);
         public float crystalBright = 1.25f, crystalFrom = 0.7f, crystalTo = 1.15f;
-        public float landGlowSize = 220, landGlowLife = 0.18f, landGlowBright = 3f;
-        public float landRingFrom = 40, landRingTo = 130, landRingLife = 0.3f, landRingBright = 2.2f;
-        public float landRing2From = 30, landRing2To = 160, landRing2Life = 0.26f, landRing2Bright = 3f;
-        public float landFlakeSize = 200, landFlakeLife = 0.35f, landFlakeBright = 2.2f, landFlakeTurn = 30, landFlakeFrom = 150, landFlakeGrow = 80, landFlakeBump = 0.1f;
-        public int landShards = 10;
+        [Tooltip("The landing ring starts at the cell's rim and opens outward, so it never crosses the gem.")] public float landRimFrom = 92, landRimTo = 130;
+        public float landRingLife = 0.3f, landRingBright = 2.2f;
+        [Tooltip("Shortest and longest life of the ice chips and glints, seconds: the whole landing is over in 0.4 s.")] public Vector2 landChipLife = new Vector2(0.2f, 0.38f);
+        [Tooltip("Radius the chips start from, canvas px, so they leave from the rim.")] public float landChipRadius = 80;
+        public int landShards = 8;
         public float landShardMin = 10, landShardMax = 22, landAngle = 90, landArc = 220, landSpeedMin = 300, landSpeedMax = 800, landGravity = 1800;
         public int landGlints = 3;
         public float landGlintRadius = 60, landGlintMin = 26, landGlintMax = 44;

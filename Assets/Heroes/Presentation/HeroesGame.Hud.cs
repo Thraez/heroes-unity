@@ -468,7 +468,8 @@ namespace Heroes.Presentation
         /// <summary>
         /// The ice over a frozen gem, built once per cell and only shown while the cell is iced (HeroesGame.RefreshCell):
         /// a thin pale pane rounded like the cell, so the gem's colour reads through it, frost creeping in from the four
-        /// corners, two diagonal glints, a bright rim with a fainter line inside it for thickness, and the thaw count on a
+        /// corners only (the middle stays clear: the player breaks the ice by matching the gem's colour), two faint glints, a
+        /// bright rim with a fainter line inside it for thickness, and the thaw count on a
         /// small dark badge in the bottom right corner. Every part is a still image: nothing here moves, so it costs
         /// nothing per frame and Reduced motion needs no special case.
         /// </summary>
@@ -706,7 +707,7 @@ namespace Heroes.Presentation
             // dead colour 35%, board locked 80%
             bool dead = !colLive[k] && !g.lab.revive;
             var gc = v.gem.color; gc.a = dead ? ht.gemDeadAlpha : lockDim ? ht.gemLockedAlpha : 1f; v.gem.color = gc;
-            if (v.ice.gameObject.activeSelf && ch.iceN != null) ch.iceN.text = g.ice[j] > 0 ? g.ice[j].ToString() : "";
+            if (ch.iceN != null) ch.iceN.text = g.ice[j] > 0 ? g.ice[j].ToString() : "";
             // pieces: hidden until the director's placement beat lands (PieceShown)
             var p = g.piece != null && Director.PieceShown(j) ? g.piece[j] : null;
             string pk = p != null ? p.K : null;

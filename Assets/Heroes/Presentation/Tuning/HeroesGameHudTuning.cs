@@ -102,17 +102,17 @@ namespace Heroes.Presentation
 
         [Header("Cells: ice over a frozen gem (HeroesGame.Hud BuildIce)")]
         [Tooltip("Canvas px the ice pane sits inside the 192 px cell on every side. Its corners are rounded like the cell (HeroStageTuning.cellCorner).")] public float iceInset = 5;
-        [Tooltip("Fill of the pane. The alpha is low so the gem's colour reads through the ice (the old flat tile was 0.6).")] public Color iceGlass = new Color(0.72f, 0.9f, 1f, 0.2f);
+        [Tooltip("Fill of the pane. The alpha is low so the gem's colour reads through the ice (the old flat tile was 0.6).")] public Color iceGlass = new Color(0.72f, 0.9f, 1f, 0.1f);
         [Tooltip("Bright line on the pane's edge, and its width in canvas px.")] public Color iceRim = new Color(0.88f, 0.97f, 1f, 0.95f);
-        public float iceRimWidth = 3;
+        public float iceRimWidth = 6;
         [Tooltip("Fainter line 5 px inside the rim, which gives the pane some thickness. Alpha 0 leaves it out.")] public Color iceInnerLine = new Color(0.8f, 0.95f, 1f, 0.3f);
-        [Tooltip("Frost creeping in from the corners: its size in canvas px at the bottom left, bottom right, top right and top left corner (0 leaves a corner clear). Painted rime-bloom quarters when the file is there, a drawn corner of rime otherwise.")] public Vector4 iceFrostSizes = new Vector4(108, 70, 92, 74);
+        [Tooltip("Frost creeping in from the corners: its size in canvas px at the bottom left, bottom right, top right and top left corner (0 leaves a corner clear). Painted rime-bloom quarters when the file is there, a drawn corner of rime otherwise. Past about 65 it starts to cover the gem, whose colour the player needs to break the ice.")] public Vector4 iceFrostSizes = new Vector4(62, 44, 54, 48);
         [Tooltip("Canvas px the frost starts inside the pane's corner, so it does not poke past the rounded corner.")] public float iceFrostInset = 2;
         [Range(0, 1)] public float iceFrostAlpha = 0.9f;
-        [Tooltip("The two diagonal glints: centre x and y inside the pane (from its bottom left), length and thickness, canvas px.")] public Vector4 iceGlintA = new Vector4(64, 126, 92, 13);
-        public Vector4 iceGlintB = new Vector4(88, 108, 50, 7);
+        [Tooltip("The two diagonal glints: centre x and y inside the pane (from its bottom left), length and thickness, canvas px.")] public Vector4 iceGlintA = new Vector4(40, 142, 56, 9);
+        public Vector4 iceGlintB = new Vector4(56, 126, 30, 5);
         [Tooltip("Degrees the glints are turned (45 runs from the lower left to the upper right).")] public float iceGlintAngle = 45;
-        public Color iceGlint = new Color(1f, 1f, 1f, 0.5f);
+        public Color iceGlint = new Color(1f, 1f, 1f, 0.4f);
         [Tooltip("Thaw count badge in the bottom right corner: its diameter, and its gap from the pane's right and bottom edges, canvas px.")] public float iceBadgeSize = 56;
         public Vector2 iceBadgeInset = new Vector2(7, 7);
         public Color iceBadgeFill = new Color(0.03f, 0.09f, 0.16f, 0.9f);

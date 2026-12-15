@@ -226,7 +226,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds of the white flare when a waiting special fires.")] public float primedFlare = 0.1f;
 
         [Header("Chill (Rime Warden: one gem frosts on a quiet move)")]
-        [Tooltip("Seconds the rime-bloom takes to grow on the chilled cell, and its size, canvas px.")] public Vector2 chillBloom = new Vector2(0.4f, 190);
+        [Tooltip("The rime in the four corners of a chilled cell: seconds it lasts, size of each bloom, and its distance from the cell centre along x and y, canvas px.")] public Vector3 chillRime = new Vector3(0.4f, 84, 78);
         [Tooltip("Font size of the small Chill tag over the cell.")] public float chillTagSize = 30;
     }
 }
