@@ -194,7 +194,7 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(g.won, "the fight after the tutorial was not won");
         }
 
-        [UnityTest, Timeout(200000)]
+        [UnityTest, Timeout(200000), Category("Quick")]
         public IEnumerator SkipEndsTheTutorial()
         {
             HeroesApp app = null;

@@ -9,6 +9,7 @@ namespace Heroes.Tests.PlayMode
     /// Every hero ability kind has its own storyboard and every boss has its own view, so nothing falls back to the
     /// generic bolt or the placeholder boss. Proves the classes exist; the Showcase strips prove each attack kind looks right.
     /// </summary>
+    [Category("Quick")]
     public class CoverageTests
     {
         [Test]
