@@ -68,7 +68,24 @@ namespace Heroes.Presentation
         public static string InFlight => current != null ? current.FlightLabel() : null;
 
         static readonly Dictionary<string, string> KindName = new Dictionary<string, string>
-        { { "strike", "Strike" }, { "sweep", "Sweep" }, { "frost", "Frost" }, { "slash", "Slash" }, { "silence", "Silence" }, { "drain", "Drain" }, { "spike", "Spike" } };
+        { { "strike", "Strike" }, { "sweep", "Sweep" }, { "frost", "Frost" }, { "slash", "Slash" }, { "silence", "Silence" }, { "drain", "Drain" }, { "spike", "Spike" }, { "veil", "Veil" } };
+
+        /// <summary>
+        /// The kind of the attack whose beat is showing ("strike", "mega", "piece"...), or null. The HUD's intent title
+        /// should read this (through <see cref="KindTitle"/>) during a flight, not the next planned attack, or the box says
+        /// FROST over "Sweep!".
+        /// </summary>
+        public static string InFlightKind => current != null && current.beatOn && HeroesFx.Now < current.beat.end ? current.beat.kind : null;
+
+        /// <summary>The intent-box title for an attack kind: the mega's own name for "mega", else the kind's word.</summary>
+        public static string KindTitle(string kind)
+        {
+            if (string.IsNullOrEmpty(kind)) return "";
+            if (kind == "mega" && current != null && current.G != null) return current.G.boss.D.Mega.Name ?? "Mega";
+            if (kind == "fizzle") return "Fizzle";
+            if (kind == "piece") return "Piece";
+            return KindName.TryGetValue(kind, out var n) ? n : char.ToUpperInvariant(kind[0]) + kind.Substring(1);
+        }
         // seconds from the hit to the end of the beat (FX_T end minus hit)
         static float Tail(string kind)
         {
@@ -520,6 +537,8 @@ namespace Heroes.Presentation
             if (lastTimer >= 0 && b.Timer < lastTimer) punchAt = HeroesFx.Now;
             lastTimer = b.Timer;
             marker.gameObject.SetActive(on && (pieceTurn || row || (target >= 0 && target < 5)));
+            // a locked single target gets a red pulsing rim on its figure and a red glow under its strip
+            LockRim(!fire && planOn && locked && !pieceTurn && !row && target >= 0 && target < 5 && (fx.Cine == null || !fx.Cine.Active) ? target : -1);
             if (!marker.gameObject.activeSelf) return;
             bool isMega = fire ? beat.mega : b.Kind == "mega";
             string state = fire ? "fire" : locked ? "lock" : "watch";
@@ -643,6 +662,27 @@ namespace Heroes.Presentation
             marker.gameObject.SetActive(false);
         }
 
+        FxItem lockRim, lockGlow; int lockRimSlot = -1;
+
+        /// <summary>Shows the lock telegraph on hero <paramref name="slot"/> (-1 = none): starts it on a new target, ends it when the lock goes.</summary>
+        void LockRim(int slot)
+        {
+            if (slot == lockRimSlot && (slot < 0 || (lockRim != null && lockRim.Alive))) return;
+            void End(FxItem it) { if (it != null && it.Alive) it.life = Mathf.Min(it.life, it.age); }
+            End(lockRim); End(lockGlow); lockRim = lockGlow = null; lockRimSlot = slot;
+            if (slot < 0 || S == null) return;
+            var tk = Tuning<BossStageTuning>.I;
+            float t0 = HeroesFx.Now;
+            float Pulse() => 0.5f + 0.5f * Mathf.Sin((HeroesFx.Now - t0) * Mathf.PI * 2 * tk.lockRimHz - Mathf.PI * 0.5f);
+            float In() => Mathf.Clamp01((HeroesFx.Now - t0) / 0.15f);
+            var rc = tk.lockRimColour; rc.a = 1;
+            lockRim = fx.FigureGlow(slot, rc, 600f, _ => In() * Mathf.Lerp(tk.lockRimAlpha.x, tk.lockRimAlpha.y, Pulse()), tk.lockRimScale, true, false, 1f, 0, true);
+            var hs = Tuning<HeroStageTuning>.I;
+            var at = new Vector2(FightLayout.Col(slot), (hs.ledgeY.x + hs.ledgeY.y) * 0.5f);
+            lockGlow = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, tk.lockStripGlow, Fx.Hdr(rc, 0), FxMat.Add(1.2f), 600f,
+                (it, p) => it.img.color = Fx.Hdr(rc, tk.lockStripAlpha * In() * Mathf.Lerp(0.6f, 1f, Pulse())), 0, true);
+        }
+
         static string PieceName(string pk)
         {
             switch (pk) { case "spike": return "Spike"; case "shell": return "Shell"; case "eye": return "Eye"; case "lock": return "Lock"; default: return "Piece"; }
@@ -675,6 +715,8 @@ namespace Heroes.Presentation
             {
                 float x = aimFire ? i * pitch : i * pitch + crawl - pitch;
                 bool show = x >= 0 && x < len && (aimFire || x + dl <= len);
+                // no dash inside the band of the Strike bubble over the target's head
+                if (show) { float dy = from.y + dirY * (x + dl * 0.5f); if (dy >= tk.aimSkipBand.x && dy <= tk.aimSkipBand.y) show = false; }
                 aimDashes[i].gameObject.SetActive(show);
                 if (!show) continue;
                 float dlen = Mathf.Min(dl, len - x);
