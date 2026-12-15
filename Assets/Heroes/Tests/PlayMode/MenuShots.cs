@@ -1,4 +1,5 @@
 using System.Collections;
+using Heroes.Logic;
 using Heroes.Presentation;
 using NUnit.Framework;
 using UnityEngine;
@@ -24,6 +25,22 @@ namespace Heroes.Tests.PlayMode
             got(app);
         }
 
+        /// <summary>Ends the running fight by hand (the rules end it through a private method) with numbers that agree with each
+        /// other, so every block of the results screen has something to show. The app opens results after Theme.resultsDelay.</summary>
+        static IEnumerator EndFight(HeroesApp app, bool won)
+        {
+            var g = app.Host.Game;
+            double[] hits = { 5200, 2100, 3400, 800, 1500 };
+            for (int i = 0; i < g.team.Length; i++) app.Damage.See(new GameEvent("bosshit").Add("d", hits[i]).Add("slot", i));
+            g.made = won ? g.par + 2 : 9; g.bestHit = 2450; g.maxChain = 4; g.specials = 6; g.fell = !won;
+            g.stars = won ? 2 : 0; g.score = won ? 12340 : 4200;   // a win over par with nobody down is two stars
+            if (!won) { foreach (var h in g.team) h.Hp = 0; g.boss.Hp = g.boss.Max * 0.3; }
+            g.won = won; g.over = true; g.endT = g.t;
+            // The app times the delay in real seconds, and batchmode runs far above 60 fps, so wait real time, not frames.
+            yield return new WaitForSecondsRealtime(app.Theme.resultsDelay + 0.5f); yield return FxCapture.Frames(3);
+            Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
+        }
+
         [UnityTest, Category("Menus"), Category("Quick")]
         public IEnumerator EveryMenuScreen()
         {
@@ -46,11 +63,7 @@ namespace Heroes.Tests.PlayMode
             app.OpenBossInfo(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7-boss-info");
             app.CloseBossInfo(); yield return FxCapture.Frames(3);
             // End the fight by hand (the rules end it through a private method); the app opens results after Theme.resultsDelay.
-            var g = app.Host.Game;
-            g.won = true; g.over = true; g.endT = g.t; g.stars = 2; g.score = 1234;
-            // The app times the delay in real seconds, and batchmode runs far above 60 fps, so wait real time, not frames.
-            yield return new WaitForSecondsRealtime(app.Theme.resultsDelay + 0.5f); yield return FxCapture.Frames(3);
-            Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
+            yield return EndFight(app, true);
             FxCapture.Shot("menu-8-results");
             SettingsStore.ClearSavedPlayerSettings();
         }
@@ -80,11 +93,11 @@ namespace Heroes.Tests.PlayMode
             app.StartFightNow(); yield return FxCapture.Frames(30);
             app.OpenPause(); app.OpenTeamPick(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2h-team-pick-mid-fight");
             app.Resume(); yield return FxCapture.Frames(3);
-            var g = app.Host.Game;
-            g.won = false; g.over = true; g.endT = g.t; g.stars = 0; g.score = 420;
-            yield return new WaitForSecondsRealtime(app.Theme.resultsDelay + 0.5f); yield return FxCapture.Frames(3);
-            Assert.IsTrue(app.AnyMenuOpen, "results did not open after the lost fight");
+            yield return EndFight(app, false);
             FxCapture.Shot("menu-8b-results-loss");
+            // The daily adds its date, its own lines and Copy result, so it is the tallest results screen.
+            app.StartDaily(); yield return FxCapture.Frames(30);
+            yield return EndFight(app, true); FxCapture.Shot("menu-8c-results-daily");
             SettingsStore.ClearSavedPlayerSettings();
         }
 
