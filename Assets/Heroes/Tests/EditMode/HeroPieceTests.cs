@@ -686,5 +686,30 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(17, used.Count, "every hero took part"); Assert.Greater(clears, 500);
             Assert.Less(longest, 30, "cascades end");
         }
+
+        // ---- variants (15 Dec, docs/variants-15dec.md): Lab switches, off by default ----
+
+        [Test]
+        public void WithTheLateSwitchAPieceArrivesAfterItsHerosFirstCast()
+        {
+            Assert.IsFalse(new Lab().hplate, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "hplate"));
+            var off = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("hplate"), Mode = "moves" });
+            Assert.IsNull(off.hpc, "without Hero pieces the switch does nothing");
+            // At the start no piece is on the board; all five wait in the queue.
+            var g = New("heropieces,hplate"); Check(g);
+            Assert.AreEqual(0, g.hpc.Count(s => s >= 0)); CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4 }, g.hpq);
+            for (int s = 0; s < 5; s++) Assert.IsTrue(Rules.HeroPieceHeld(g, s));
+            // A move settles and nobody has cast: nothing comes.
+            Set(g, Still); Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); var ev = Settle(g);
+            Assert.AreEqual(0, Ops(ev, "back").Count); Assert.AreEqual(5, g.hpq.Count); Assert.AreEqual(0, g.hpWaits, "held pieces are not counted as waiting");
+            // Lio casts (pinned to a plain hit, so the board stays put); at the next rest his piece drops in, top row first.
+            g = New("heropieces,hplate"); Set(g, Still); g.team[2].Sp = g.team[2].Sp.Clone(); g.team[2].Sp.Kind = "nuke";
+            Cast(g, 2); Settle(g); Assert.IsFalse(Rules.HeroPieceHeld(g, 2)); Assert.AreEqual(-1, Rules.HeroCell(g, 2), "it comes at a rest, not at the cast");
+            Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); ev = Settle(g);
+            var back = Ops(ev, "back").Single(); Assert.AreEqual(2, back.Int("slot")); Assert.Less(back.Int("j"), 5, "into the top row");
+            Assert.AreEqual(back.Int("j"), Rules.HeroCell(g, 2)); CollectionAssert.AreEqual(new[] { 0, 1, 3, 4 }, g.hpq);
+            // From then on it is a piece like any other: with the switch off the same hero starts on the board.
+            Assert.AreEqual(2, Rules.HeroCell(New(), 2));
+        }
     }
 }

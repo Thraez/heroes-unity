@@ -86,8 +86,16 @@ namespace Heroes.Logic
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
             g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpGlint = -1; g.hpPaid = new bool[5]; var seen = new int[5];
-            foreach (var h in g.team) { if (h.Bench) continue; int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C; }
+            foreach (var h in g.team)
+            {
+                if (h.Bench) continue;
+                if (g.lab.hplate) { g.hpq.Add(h.Slot); continue; }   // it waits off the board until its hero has cast once
+                int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C;
+            }
         }
+        /// <summary>Lab 'hplate': this hero has not cast yet, so its piece has not come onto the board. Always false with
+        /// the switch off.</summary>
+        public static bool HeroPieceHeld(Game g, int slot) => g.hpc != null && g.lab.hplate && slot >= 0 && g.team[slot].Fires == 0;
         static void Trade<T>(T[] x, int a, int b) { var t = x[a]; x[a] = x[b]; x[b] = t; }
         // Swap places: the heroes traded slots; their pieces stay where they are.
         static void SwapHeroSlots(Game g, int a, int b)
@@ -247,7 +255,7 @@ namespace Heroes.Logic
         static void HeroPiecesAtRest(Game g)
         {
             g.hpRests++; bool wait = false;
-            foreach (int s in g.hpq.ToArray()) if (g.team[s].Hp > 0) { if (ComeBack(g, s)) g.hpq.Remove(s); else wait = true; }
+            foreach (int s in g.hpq.ToArray()) if (g.team[s].Hp > 0 && !HeroPieceHeld(g, s)) { if (ComeBack(g, s)) g.hpq.Remove(s); else wait = true; }
             if (wait) g.hpWaits++;
             PaintPools(g);
         }
