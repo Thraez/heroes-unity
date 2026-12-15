@@ -26,7 +26,43 @@ namespace Heroes.VFX
         };
 
         /// <summary>How many cells the named sheet has (1 for a single picture).</summary>
-        public static int Cells(string name) => sheets.TryGetValue(name, out var n) ? n : 1;
+        public static int Cells(string name) => name != null && sheets.TryGetValue(name, out var n) ? n : 1;
+
+        // The four pieces the art list calls weak at game size. Pick and Or leave them out, so an effect that asks for
+        // one keeps its drawn shape until the painting is redone. Get still loads them for anyone who wants them anyway.
+        static readonly HashSet<string> weak = new HashSet<string> { "fx-crack", "veil-ribbon", "fx-spark", "rime-sleet" };
+        // Bright on black, for FxMat.Add; every other piece is a cut-out for FxMat.Alpha.
+        static readonly HashSet<string> additive = new HashSet<string>
+        {
+            "ember-tongue", "ember-coal", "ember-burst", "ember-wall", "sun-ray", "sun-flare", "sun-glint", "dusk-wisp", "dusk-slash",
+            "dusk-sigil", "fx-glow", "fx-spark", "fx-ring", "fx-impact", "rime-sleet", "veil-glare", "cinder-trail", "rime-front",
+        };
+        // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
+        static readonly HashSet<string> grey = new HashSet<string> { "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust" };
+
+        /// <summary>True for the pieces the art list says to hold back for now (fx-crack, veil-ribbon, fx-spark, rime-sleet).</summary>
+        public static bool Weak(string name) => name != null && weak.Contains(name);
+        /// <summary>True when the piece is bright on black and goes on an additive material.</summary>
+        public static bool Additive(string name) => name != null && additive.Contains(name);
+        /// <summary>True when the piece is grey and takes an element tint; false means draw it white.</summary>
+        public static bool Tintable(string name) => name != null && grey.Contains(name);
+
+        /// <summary>True when the painting is there and is not one of the weak pieces: the test before swapping a drawn shape.</summary>
+        public static bool Usable(string name) => !Weak(name) && Has(name);
+
+        /// <summary>Like <see cref="Get"/>, but null for a weak piece too, so the caller keeps its drawn shape.</summary>
+        public static Sprite Pick(string name, int cell = 0) => Weak(name) ? null : Get(name, cell);
+
+        /// <summary>
+        /// The painted sprite, or the drawn <paramref name="fallback"/> shape when the file is missing or the piece is weak.
+        /// <paramref name="painted"/> says which one came back, so the caller can pick the tint, size and brightness.
+        /// </summary>
+        public static Sprite Or(string name, int cell, FxShape fallback, out bool painted)
+        {
+            var s = Pick(name, cell);
+            painted = s != null;
+            return painted ? s : FxTex.Get(fallback);
+        }
 
         /// <summary>The whole texture, or null when the file is missing.</summary>
         public static Texture2D Tex(string name)
