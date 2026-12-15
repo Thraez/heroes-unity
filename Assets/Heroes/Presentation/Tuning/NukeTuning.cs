@@ -150,7 +150,7 @@ namespace Heroes.Presentation
         [Tooltip("Orange fire body disc behind the core, canvas pixels.")] public float fireBodySize = 380;
         public float fireBodyLife = 0.42f;
         public float fireBodyIntensity = 1.2f;
-        [Tooltip("Flame tongues in all.")] public int tongueCount = 10;
+        [Tooltip("Flame tongues in all.")] public int tongueCount = 7;
         [Tooltip("How many of them fan out along the bolt's line; the rest are short and point back.")] public int tongueCone = 6;
         [Tooltip("Half the fan's spread, degrees.")] public float tongueConeSpread = 55;
         public float tongueLenMin = 380;
