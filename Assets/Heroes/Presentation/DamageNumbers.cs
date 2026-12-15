@@ -504,15 +504,8 @@ namespace Heroes.Presentation
             var k = Tuning<DamageNumbersTuning>.I;
             if (S == null || n < k.chainStampFrom) return;
             ChainText(n, k, k.chainStampSize, k.chainStampLife, k.chainPunch.y + k.chainPunch.z * Mathf.Clamp(n - 2, 0, 3));
-            var art = UiArt.Get("ui-chain-burst");
-            if (art == null) { if (n >= k.chainBurstFrom) ChainBurst(n, k); return; }
-            bool calm = S.feel != null && S.feel.reducedMotion; var col = k.chainColours[Mathf.Clamp(n, 0, 5)]; float a0 = k.chainArtAlpha;
-            var rays = new Vector2(k.chainArtWidth, k.chainArtWidth * art.rect.height / Mathf.Max(1, art.rect.width));   // at its own shape
-            S.Sprite(FxLayer.Impact, art, k.chainAt + k.chainBurstOffset, rays, Fx.Hdr(col, 0), FxMat.Add(1f), k.chainStampLife * 0.7f, (it, p) =>
-            {
-                float s0 = calm ? 1f : Mathf.Lerp(0.6f, 1f, Ease.OutCubic(Mathf.Clamp01(p / 0.3f)));
-                it.rt.localScale = new Vector3(s0, s0, 1); it.img.color = Fx.Hdr(col, a0 * Ease.Bump(p, 0.15f));
-            }, 0, true);
+            // the painted burst is part of the counter's own plate (LabelPlate); the drawn rays only stand in without it
+            if (UiArt.Get("ui-chain-burst") == null && n >= k.chainBurstFrom) ChainBurst(n, k);
         }
 
         /// <summary>

@@ -505,7 +505,9 @@ namespace Heroes.Presentation
                         }
                         var chunks = Fx.Shards(Color.white, tk.b4Glint).Count(tk.b4Shards); chunks.radius = tk.b4ShardRadius; chunks.additive = tk.shardAdditive; chunks.sortOffset = tk.shardSort; chunks.intensity = tk.shardBright;
                         chunks.sizeMin = tk.blastShardSizeMin; chunks.sizeMax = tk.blastShardSizeMax; chunks.speedMax = tk.blastShardSpeed;
-                        if (!GemBurst(S, centre, tk.b4Glint, tk.gemBurstBoard, tk.b4SpokeLife, 3, tk)) S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
+                        // painted bursts as particles over the board, not one picture as large as it
+                        if (FxArt.Usable("fx-gemshard")) { chunks.Count(tk.gemBurstBoard); chunks.sizeMin = tk.gemBurstCell * 0.5f; chunks.sizeMax = tk.gemBurstCell; chunks.speedMax = tk.blastShardSpeed * 0.5f; chunks.gravity = 0; chunks.Art("fx-gemshard", tk.gemBurstBright); }
+                        S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
                         S.Shake(tk.b4Shake); S.HitStop(tk.b4Stop); S.PostPulse(tk.b4Pulse);
                         Frame(fx, p, Color.white, 2);
                         // one name for the whole move, gold at the board centre (the fusion skips its own name for prism + prism):
