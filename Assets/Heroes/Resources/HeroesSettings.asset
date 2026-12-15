@@ -452,3 +452,18 @@ MonoBehaviour:
     defaultChoice: 
     choices: []
     choiceLabels: []
+  - key: heropieces
+    label: Hero pieces
+    help: 'Hero pieces: each hero is also a gem with their face on the board. Its
+      piece power works where it sits, or when it is cleared; a cleared hero piece
+      drops back in at the top of its column, and hero pieces side by side team up'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
