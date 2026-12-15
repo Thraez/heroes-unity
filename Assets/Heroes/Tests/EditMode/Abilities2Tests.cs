@@ -742,6 +742,37 @@ namespace Heroes.Tests.EditMode
 
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
+        // ---- variants against runaway chains (15 Dec, docs/variants-15dec.md): Lab switches, off by default ----
+
+        static Game Variant(string lab) => Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse(lab), Team = TeamPick.Picks(Team), Contracts = new string[0], Mode = "moves" });
+
+        // One resolve step of a plain Ember 3-match as chain link `link`; returns its events.
+        static System.Collections.Generic.List<GameEvent> LinkStep(Game g, int link)
+        {
+            FillBoard(g, 0, 0); g.gems[0] = g.gems[1] = g.gems[2] = 0; g.boss.Hp = g.boss.Max = 1e7;
+            Assert.AreEqual(1, Rules.FindGroups(g).Count, "test board: one match");
+            g.ev.Clear(); g.res = new Res { T = 0, Chain = link - 1 }; Rules.Step(g, 1 / 60.0);
+            return g.ev.ToList();
+        }
+
+        [Test]
+        public void ChainTaperFallsOffAfterTheThirdLink()
+        {
+            Assert.IsFalse(new Lab().chaintaper, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "chaintaper"));
+            double[] want = { 1, 1.15, 1.3, 1.3 * 0.7, 1.3 * 0.7 * 0.7, 1.3 * 0.7 * 0.7 * 0.7, 1.3 * 0.7 * 0.7 * 0.7 * 0.7, 0.25, 0.25, 0.25 };
+            for (int link = 1; link <= want.Length; link++)
+            {
+                var off = LinkStep(Variant(""), link).First(e => e.T == "match");
+                Assert.AreEqual(1 + 0.15 * (link - 1), off.Num("cm"), 1e-12, "switch off, link " + link + ": +15% a link, no cap");
+                var g = Variant("chaintaper"); double before = g.team[0].Charge; var ev = LinkStep(g, link);
+                Assert.AreEqual(want[link - 1], ev.First(e => e.T == "match").Num("cm"), 1e-12, "link " + link);
+                Assert.AreEqual(JsMath.Round(g.team[0].Atk * want[link - 1]), ev.First(e => e.T == "bosshit").Num("d"), 1e-9, "the hit of link " + link);
+                Assert.AreEqual(want[link - 1], g.team[0].Charge - before, 1e-12, "the charge of link " + link + " tapers with it");
+            }
+            var echo = Variant("chaintaper"); echo.chainB = true;
+            Assert.AreEqual(1.6 * 0.7, LinkStep(echo, 4).First(e => e.T == "match").Num("cm"), 1e-12, "Echo: links 1 to 3 still grow by 30%");
+        }
+
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
             Assert.AreEqual(string.Join(",", want), string.Join(",", got));
     }

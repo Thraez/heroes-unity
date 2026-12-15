@@ -19,7 +19,16 @@ namespace Heroes.Logic
         public static bool HasPiece(Game g, string k) { if (g.piece == null) return false; foreach (var p in g.piece) if (p != null && p.K == k) return true; return false; }
         public static bool FixedCell(Game g, int j) => g.ice[j] != 0 || (g.piece != null && g.piece[j] != null && (g.piece[j].K == "shell" || g.piece[j].K == "lock"));
         static int SizeMul(int n) => n >= 5 ? 3 : n == 4 ? 2 : 1;
-        static double ChainMul(Game g, int step) => 1 + (g.chainB ? 0.3 : 0.15) * (step - 1);
+        // What a chain link multiplies damage and charge by: +15% a link (+30% with the Echo boost), with no cap. Lab
+        // 'chaintaper': links grow as usual up to ChainTaperFrom, then each later link is worth ChainTaperStep of the one
+        // before, never under ChainTaperFloor.
+        static double ChainMul(Game g, int step)
+        {
+            if (!g.lab.chaintaper || step <= ChainTaperFrom) return 1 + (g.chainB ? 0.3 : 0.15) * (step - 1);
+            double m = 1 + (g.chainB ? 0.3 : 0.15) * (ChainTaperFrom - 1);
+            for (int i = ChainTaperFrom; i < step; i++) m *= ChainTaperStep;
+            return Math.Max(ChainTaperFloor, m);
+        }
 
         public static Game NewGame(GameOptions o)
         {

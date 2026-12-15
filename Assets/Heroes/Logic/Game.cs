@@ -21,6 +21,8 @@ namespace Heroes.Logic
         // Board only (15 Dec): the new board-changing abilities (Data.IsBoardKind) skip their own boss hit, so "board only"
         // can be compared with "both".
         public bool boardonly;
+        // Variants to try against runaway chains (15 Dec, docs/variants-15dec.md). All off by default.
+        public bool chaintaper;
         public static Lab Parse(string list)
         {
             var l = new Lab();

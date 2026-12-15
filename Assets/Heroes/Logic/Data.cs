@@ -229,6 +229,7 @@ namespace Heroes.Logic
             new SwitchDef("bonds", "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)"),
             new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up"),
             new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both"),
+            new SwitchDef("chaintaper", "Chain damage tapers", "Chain damage tapers: the first three links of a chain grow as usual, then each later link deals and charges 70% of the one before, never under a quarter of a plain match"),
             new SwitchDef("preview", "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned"),
         };
 
@@ -271,6 +272,10 @@ namespace Heroes.Logic
         // as soon as the gems land still sees the rush end.
         public const double RushGraceShare = 0.5;
         public const int MinPlays = 3;
+        // Lab 'chaintaper': the last chain link that still grows, what each later link keeps of the one before, and the
+        // least a link is worth. Not const, so they can be tuned.
+        public static int ChainTaperFrom = 3;
+        public static double ChainTaperStep = 0.7, ChainTaperFloor = 0.25;
         public const double TickS = 1.6;
         public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2;
         public const double ShellCharge = 2;
