@@ -100,6 +100,14 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float bannerAlpha = 0.85f;
         [Tooltip("Seconds the message fades at its end.")] public float bannerFade = 0.3f;
 
+        [Header("Held swap (one frame round both gems while a boss attack holds the board)")]
+        public Color heldColour = new Color(1f, 0.93f, 0.66f, 1f);
+        public Color heldEdgeColour = new Color(0.04f, 0.04f, 0.08f, 0.8f);
+        [Tooltip("Canvas px: from a gem's centre to the frame, the line's width, and the dark edge each side of it.")] public float heldHalf = 97;
+        public float heldWidth = 7, heldEdge = 3;
+        public int heldCorner = 24;
+        [Tooltip("Pulses per second.")] public float heldPulse = 2;
+
         [Header("Cells: the Sunspot's light, drawn under the gem")]
         [Tooltip("Warm glow behind the lit gem (alpha is its brightest) and its size, canvas px. A cell is 192, the gem 176.")] public Color sunGlow = new Color(1f, 0.72f, 0.2f, 0.95f);
         public float sunGlowSize = 250;

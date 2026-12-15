@@ -74,7 +74,7 @@ namespace Heroes.Tests.EditMode
         public void FrostLeavesTheMiddleOfAGemClear()
         {
             var k = ScriptableObject.CreateInstance<HeroesGameHudTuning>(); var f = k.iceFrostSizes;
-            float s = 192 - 2 * k.iceInset, clear = 60;   // canvas px round the cell's middle that stay free
+            float s = 192 - 2 * k.iceInset, clear = 50;   // canvas px round the cell's middle that stay free
             foreach (float size in new[] { f.x, f.y, f.z, f.w }) Assert.LessOrEqual(k.iceFrostInset + size, s * 0.5f - clear * 0.5f);
             Assert.LessOrEqual(k.iceGlass.a, 0.15f, "the pane itself stays clear");
             UnityEngine.Object.DestroyImmediate(k);

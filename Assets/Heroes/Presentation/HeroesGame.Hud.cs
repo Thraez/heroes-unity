@@ -399,6 +399,15 @@ namespace Heroes.Presentation
                 hPrevBg[c] = HBox(hPrevRoot, "Tile" + c, x, 0, k.previewTileWidth, sk.previewRow.y, Color.white).GetComponent<Image>();
                 hPrevShape[c] = HBox(hPrevRoot, "Shape" + c, x + k.previewShapePos.x, k.previewShapePos.y, k.previewShapeSize, k.previewShapeSize, Color.white).GetComponent<Image>();
             }
+            // the swap the game took and holds: one rounded frame round both gems, a dark edge under a bright line
+            hHeld = HNode(play, "HeldSwap", 0, 0, 10, 10);
+            foreach (bool edge in new[] { true, false })
+            {
+                var im = PImg(hHeld, edge ? "Edge" : "Line", 0, 0, 0, 0, PlRound(k.heldCorner, Mathf.RoundToInt(edge ? k.heldWidth + 2 * k.heldEdge : k.heldWidth)), edge ? k.heldEdgeColour : k.heldColour);
+                var r = im.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; float g0 = edge ? k.heldEdge : 0; r.offsetMin = new Vector2(-g0, -g0); r.offsetMax = new Vector2(g0, g0);
+                if (!edge) hHeldLine = im;
+            }
+            hHeld.gameObject.SetActive(false);
             PieceBuildBoard();   // hero-piece links over the cells (HeroesGame.Pieces.cs)
         }
 
@@ -639,6 +648,24 @@ namespace Heroes.Presentation
             return who + when;
         }
 
+        RectTransform hHeld; Image hHeldLine;
+
+        /// <summary>
+        /// While the boss's attack plays the game takes a swap and holds it until the gate opens. Both of its gems wear one
+        /// shared frame for that time, so the player sees the swap was taken. It carries information, so Reduced motion
+        /// keeps it, without the pulse.
+        /// </summary>
+        void HeldRefresh(HeroesGameHudTuning k)
+        {
+            bool on = heldOn && heldA >= 0 && heldA < 25 && heldB >= 0 && heldB < 25;
+            if (hHeld.gameObject.activeSelf != on) hHeld.gameObject.SetActive(on);
+            if (!on) return;
+            Vector2 a = HeroesFx.Cell(heldA), b = HeroesFx.Cell(heldB), half = Vector2.one * k.heldHalf;
+            hHeld.anchoredPosition = Vector2.Min(a, b) - half; hHeld.sizeDelta = Vector2.Max(a, b) + half - hHeld.anchoredPosition;
+            var c = k.heldColour; if (!ReducedMotion) c.a *= 0.8f + 0.2f * Mathf.Sin(hudClock * Mathf.PI * 2 * k.heldPulse);
+            hHeldLine.color = c;
+        }
+
         /// <summary>The rush and ability bars, rush border, preview row, cast note and the message line.</summary>
         void HudRefresh()
         {
@@ -649,6 +676,7 @@ namespace Heroes.Presentation
             hStripBarRoot.SetActive(false); hStripText.text = ""; hSwapText.text = ""; hStashText.text = ""; hBanText.text = "";
             RefreshRushBar();
             RefreshAbilityBar();
+            HeldRefresh(ht);
 
             // rush border
             hRushF.Show(rush); hRushGlow.gameObject.SetActive(rush);
