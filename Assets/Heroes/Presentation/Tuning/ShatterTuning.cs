@@ -54,9 +54,13 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the two ends take to whip back after the snap.")] public float snapTime = 0.22f;
         [Tooltip("How far the free ends throw sideways, canvas pixels.")] public float snapWhip = 70;
         public int snapGlints = 12;
+        [Tooltip("The painted dusk-snap where it parts: length along the thread in canvas pixels, seconds on screen, seconds at full strength.")] public Vector3 snapArt = new Vector3(400, 0.42f, 0.18f);
+        public float snapBright = 1.6f;
 
         [Header("Banish: on the boss")]
-        [Tooltip("Width of the dusk slash, canvas pixels.")] public float slashSize = 460;
+        [Tooltip("The contact arc: long side in canvas pixels, seconds on screen, seconds at full strength, brightness.")] public Vector4 contact = new Vector4(560, 0.45f, 0.2f, 1.8f);
+        [Tooltip("Canvas pixels it stands back from the middle of the boss, toward where the thread came from, clear of the number.")] public float contactBack = 120;
+        [Tooltip("Width of the dusk slash, canvas pixels (only without the painted contact arc).")] public float slashSize = 460;
         public float slashBright = 1.2f;
         public float slashLife = 0.3f;
         [Tooltip("Dusk shards off the boss.")] public int hitShards = 10;
