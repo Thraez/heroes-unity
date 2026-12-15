@@ -258,6 +258,30 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BanishFull()
+        {
+            // the full-length cutscene: the thread between her hands, the throw, the thread in the gems, the snap, the loose end
+            yield return Start("banish", 4, new[] { 1, 1, 2, 1, 1 }, 6, fast: false);
+            var g = FxCapture.Game.Game; Assert.IsTrue(g.gems.Any(k => k == g.team[4].C), "no gem of Wren's colour on the board to banish");
+            yield return FxShowcase.Fire(4);
+            yield return Abil2Kit.HitShots("wren-gloamweaver");
+            yield return UntilSeen(e => e.T == "blast" && e.Int("kind") == 5, "the banish result");
+            yield return FxCapture.Frames(20);
+            Assert.IsNull(GameObject.Find("thread"), "the thread is still there after the gems have gone");
+        }
+
+        [UnityTest]
+        public IEnumerator BanishNoGems()
+        {
+            // none of her gems on the board: the thread parts in her hands and the loose piece goes for the boss
+            yield return Start("banish", 4, new[] { 1, 1, 2, 1, 1 }, 6, fast: false);
+            var g = FxCapture.Game.Game; int c = g.team[4].C;
+            for (int j = 0; j < 25; j++) { g.gems[j] = (j % 5 + j / 5 * 2) % 5; if (g.gems[j] == c) g.gems[j] = (c + 1 + j / 5 % 2) % 5; }
+            yield return FxShowcase.Fire(4);
+            yield return Abil2Kit.HitShots("wren-gloamweaver_none");
+        }
+
+        [UnityTest]
         public IEnumerator Bash()
         {
             // Orrin Stonevow is Sun pick 3; NewGame clamps picks to 0..2, so he is patched onto slot 3 as Part10SelfShield

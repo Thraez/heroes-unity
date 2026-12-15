@@ -5,22 +5,24 @@ using UnityEngine;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// nuke (Vessa Coalheart, Kiln Burst). Storyboard section 4, FAST column: the kiln lantern on her shoulder flares
-    /// white-hot while heat motes spiral in under an ember vignette; at the cut one slow white-orange bolt with a long
-    /// trail and a muzzle flare crosses to the boss; impact frame in oxblood with the boss as a white silhouette, S6 shake,
-    /// H3 hit-stop, a ground shock ring, rays, 36 sparks, then smoke rolling up off the boss. One bolt, one number.
-    /// This is the quality bar the other kinds follow.
-    /// Part 9 payoff (NukeSig): the bolt drawn as a tapered heat sleeve with a fireball head, a gold core and an ember
-    /// trail; Vessa's painted fireburst plate slammed over the boss when she has one; a fireball with a gold core and
-    /// flame tongues thrown on along the bolt's line; a coal-orange shockwave ring; burning shards and embers that fall
-    /// and cool; a dark backing under the number; and the boss lit orange once the plate has faded.
+    /// nuke (Vessa Coalheart, Kiln Burst), as laid out in Build plan A of docs/vfx-ideas-1.md. One line of fire from her
+    /// tongs to the boss: the kiln on her shoulder fills with coals (<see cref="VessaBand"/>), she swings and a fire strip
+    /// follows the tongs tip (up to 0.62), the bolt leaves that same point, bends past her in the hero row with coals
+    /// dropping behind it, and strikes the boss at 0.9 with one hooked contact mark. The boss is pushed the way the bolt
+    /// flew, heavy coals drop and fine sparks hang, then smoke rolls up. One bolt, one number.
+    /// Pictures at the hit (NukeSig): her painted fireburst plate, the fire explosion, flame tongues along the flight, one
+    /// shockwave, the gold core and the hook. The contact mark stands in for the old full-screen impact frame, the two wide
+    /// glows and the three thin rings.
+    /// Fast effects: the same story with 60% of the particles. Reduced motion: the kiln brightens, a fire line fades in from
+    /// her hands to the boss, then the hook and the number; nothing flies.
     /// </summary>
     public sealed class Nuke : AbilityFx
     {
         public override string Kind => "nuke";
         // colours (heat #ff5a1a, oxblood #5a1a14) and the lantern spot on her shoulder live in NukeTuning
-        FxItem sleeve, core;
-        Vector2 boltFrom; bool released;
+        const float Release = 0.62f, Hit = 0.9f;
+        FxItem bolt;
+        Vector2 from, bend; bool released;
 
         public override void Begin(CineShot s)
         {
@@ -28,15 +30,15 @@ namespace Heroes.Presentation.Abilities
             // the kiln core: grows and throbs on the lantern, follows the band art
             if (s.charImg != null)
             {
-                var host = s.charImg;
-                core = s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * 10, Fx.Hdr(u.whiteHot, 0), FxMat.Add(u.coreIntensity), 9f, (it, p) =>
+                var host = s.charImg; bool calm = s.Calm;
+                s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * 10, Fx.Hdr(u.whiteHot, 0), FxMat.Add(u.coreIntensity), 9f, (it, p) =>
                 {
                     if (host == null) return;
                     it.rt.anchoredPosition = s.ToPlay(host, u.lantern);
                     float grow = Ease.OutCubic(s.Win(0.12f, 0.58f));
-                    float throb = 1 + u.throbDepth * Mathf.Sin(s.t * u.throbSpeed) * grow;
+                    float throb = calm ? 1 : 1 + u.throbDepth * Mathf.Sin(s.t * u.throbSpeed) * grow;
                     float fade = 1 - s.Win(0.6f, 0.68f);
-                    it.rt.sizeDelta = Vector2.one * (u.coreSizeMin + u.coreSizeGain * grow) * throb;
+                    it.rt.sizeDelta = Vector2.one * (u.coreSizeMin + u.coreSizeGain * (calm ? 1 : grow)) * throb;
                     it.img.color = Fx.Hdr(Color.Lerp(u.heat, u.whiteHot, grow), fade * Mathf.Min(1, grow * u.coreAlphaRamp));
                 }, 0, true));
             }
@@ -45,25 +47,32 @@ namespace Heroes.Presentation.Abilities
         public override void Tick(CineShot s)
         {
             var u = Tuning<NukeTuning>.I;
-            if (s.charImg != null && s.At(0.18f, "motes"))
-            {
-                var at = s.ToPlay(s.charImg, u.lantern);
-                var m = Fx.Motes(u.heat, u.whiteHot); m.count = u.moteCount; m.inward = u.moteInward; m.orbit = u.moteOrbit; m.lifeMin = u.moteLifeMin; m.lifeMax = u.moteLifeMax; m.sizeMin = u.moteSizeMin; m.sizeMax = u.moteSizeMax;
-                s.Own(Fx.Emit(FxLayer.CineFront, at, m));
-            }
-            if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.heat * u.vignetteMul, s.Win(0.15f, 0.5f));
+            if (s.t >= 0.15f && s.t < Release) s.S.vignetteColor = Color.Lerp(Color.black, u.heat * u.vignetteMul, s.Win(0.15f, 0.5f));
+            if (s.impacted) return;
 
-            if (s.At(0.62f, "release"))
+            if (!s.Calm && s.figure != null && s.t < Release && s.At(u.swingTime.x, "swing"))
             {
-                // muzzle flare off the casting card, then one slow bolt to the boss
-                var from = Launch(s, u);
-                Fx.Glow(FxLayer.Impact, from, u.whiteHot, u.muzzleGlowSize, u.muzzleGlowLife, u.muzzleGlowIntensity);
-                Fx.Ring(FxLayer.Impact, from, u.muzzleRingColour, u.muzzleRingFrom, u.muzzleRingTo, u.muzzleRingLife, u.muzzleRingWidth);
-                var spray = Fx.Sparks(u.heat, u.whiteHot); spray.count = u.sprayCount; spray.angle = u.sprayAngle; spray.arc = u.sprayArc; spray.gravity = u.sprayGravity;
-                Fx.Emit(FxLayer.Impact, from, spray);
-                // the bolt: a tapered heat sleeve, a fireball at the head and a gold core, with its ember trail (NukeSig)
-                sleeve = s.Own(NukeSig.EmberTrail(from, s.Boss, u.boltTrail, u));
-                boltFrom = from; released = true;
+                s.Own(NukeSig.Swing(s, u));
+                // coals would be lost against the strip, so these are drawn sparks
+                var sp = Fx.Sparks(u.whiteHot, u.heat);
+                sp.rate = u.swingSparks; sp.start = u.swingSparksAtStart; sp.lifeMin = 0.25f; sp.lifeMax = 0.5f; sp.speedMin = 120; sp.speedMax = 460; sp.gravity = 700; sp.radius = 16;
+                s.Trail(FxLayer.CineFront, () => NukeSig.SwingHead(s, u), sp, Release);
+            }
+
+            if (s.At(Release, "release"))
+            {
+                // the tongs have stopped: freeze that point, and everything from here on starts there
+                from = s.Launch; var to = s.Boss; bend = NukeSig.Bend(from, HeroesFx.Card(s.slot), to, u); released = true;
+                if (s.Calm) { s.Own(NukeSig.FireLine(s, from, bend, to, Release, Hit, u)); return; }
+                Fx.Glow(FxLayer.Impact, from, u.fireCoreColour, u.launchGlowSize, 0.2f, u.launchGlowIntensity);
+                bolt = s.Own(NukeSig.Bolt(s, from, bend, to, Release, Hit, u));
+                var coal = new FxBurst
+                {
+                    rate = u.trailCoals, lifeMin = 0.35f, lifeMax = 0.75f, speedMin = 20, speedMax = 130, sizeMin = u.trailCoalSize.x, sizeMax = u.trailCoalSize.y,
+                    radius = u.trailCoalJitter, gravity = u.trailCoalFall, spin = 140, shape = FxShape.Dot, intensity = 1.3f,
+                }.Cols(u.whiteHot, u.heat).Art("ember-coal", 1.3f, 1.5f);
+                Vector2 a = from, b = bend;
+                s.Trail(FxLayer.Impact, () => NukeSig.Flight(a, b, to, s.Win(Release, Hit)), coal, Hit);
                 s.S.Shake(2, Vector2.up);
             }
         }
@@ -71,50 +80,68 @@ namespace Heroes.Presentation.Abilities
         public override void Impact(CineShot s, GameEvent sp)
         {
             var u = Tuning<NukeTuning>.I;
-            if (sleeve != null && sleeve.Alive) Object.Destroy(sleeve.go);
+            if (bolt != null && bolt.Alive) Object.Destroy(bolt.go);
             var at = s.Boss;
-            var boltDir = at - (released ? boltFrom : Launch(s, u));
-            if (boltDir.sqrMagnitude < 1) boltDir = Vector2.up;
+            if (!released) { from = s.Launch; bend = NukeSig.Bend(from, HeroesFx.Card(s.slot), at, u); }
+            // the way the bolt was flying as it arrived, not the straight line from where it left
+            var dir = at - bend; dir = dir.sqrMagnitude < 1 ? Vector2.up : dir.normalized;
+            var targets = s.BossTargets;
             // the boss lit orange comes on once the plate has mostly faded (additive orange over the bright plate reads
             // white), and holds while the burst clears
-            var targets = s.BossTargets;
             s.S.After(u.litDelay, () => NukeSig.BossLit(targets, u));
+
+            if (s.Calm)
+            {
+                // Reduced motion: the mark fades in where it stands, with the number; nothing is thrown
+                Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.heat, 0.5f), 420, 0.5f, 1.2f, 0, 0.3f);
+                NukeSig.Hook(at, dir, u, true);
+                if (!s.preview) NukeSig.NumberBacking(at, u);
+                if (!s.preview && s.sp != null) Caption(s, at, u);
+                s.S.HitStop(3);
+                return;
+            }
+
             // Vessa's painted fireburst, turned along the bolt; heroes with no plate get the code-drawn burst alone
-            NukeSig.PlateSlam(s.art != null ? s.art.fx : null, at, boltDir, u);
-            Fx.ImpactFrame(u.oxblood, at, u.whiteHot, s.BossTargets, 2, kit: true);
-            s.S.Shake(6, Vector2.up);
+            NukeSig.PlateSlam(s.art != null ? s.art.fx : null, at, dir, u);
+            s.S.Shake(4, dir);
             s.S.HitStop(3);
             s.S.Punch(at, u.punch);
             s.S.PostPulse(1f);
+            // pushed along the flight; the recoil that comes with the number (BossView.Hit) adds its lift and squash to this
+            var view = s.fx.Boss != null ? s.fx.Boss.View : null;
+            if (view != null) view.Key(new BossPose { dx = dir.x * u.bossPush, dy = dir.y * u.bossPush * 0.5f, rot = -Mathf.Sign(dir.x) * u.bossPushTurn }, 0.05f, 0.08f, 0.45f);
 
-            Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.fireCoreColour, u.whiteGlowAlpha), u.whiteGlowSize, u.whiteGlowLife, u.whiteGlowIntensity, 0, 0.08f);
-            Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.heat, u.heatGlowAlpha), u.heatGlowSize, u.heatGlowLife, u.heatGlowIntensity, 0, 0.1f);
             NukeSig.Fireball(at, u);
-            NukeSig.FlameTongues(at, boltDir, u);
+            NukeSig.FlameTongues(at, dir, u);
             NukeSig.Shockwave(at, u);
-            // ground shock ring (flattened) plus two round rings 60 ms apart, all kept inside the boss panel
-            // thin: at radius 200 Fx.Ring would pick the thick ring sprite (it goes thin only past 250)
-            Fx.Ring(FxLayer.Impact, at + u.groundOffset, u.heat, u.groundFrom, u.groundTo, u.groundLife, u.groundWidth, true, 0, u.groundFlat);
-            Fx.Ring(FxLayer.Impact, at, u.fireCoreColour, u.whiteRingFrom, u.whiteRingTo, u.whiteRingLife, u.whiteRingWidth, true);
-            Fx.Ring(FxLayer.Impact, at, u.shockColour, u.heatRingFrom, u.heatRingTo, u.heatRingLife, u.heatRingWidth, true, 0.06f);
 
-            var sparks = Fx.Sparks(u.whiteHot, u.heat); sparks.count = u.sparkCount; sparks.speedMax = u.sparkSpeedMax;
-            Fx.Emit(FxLayer.Impact, at, sparks);
-            var embers = Fx.Embers(u.heat, u.whiteHot); embers.count = u.emberCount; embers.radius = u.emberRadius; embers.speedMax = u.emberSpeedMax;
-            Fx.Emit(FxLayer.Impact, at, embers);
-            if (u.chipCount > 0) Fx.Emit(FxLayer.Impact, at, Fx.Shards(u.chipColour, u.heat).Count(u.chipCount));
-            NukeSig.Shards(at, u);
-            NukeSig.FallingEmbers(at, u);
-            // last, over every additive piece under it: the gold core, then the dark disc under the number
+            // weight: a few heavy coals thrown on along the flight that drop hard, and fine sparks that hang and rise. These
+            // and everything below outlive the shot (the fast one is cut 0.45 s after the hit), so the shot does not own them
+            float fwd = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            Fx.Emit(FxLayer.Impact, at, s.Ruled(NukeSig.Coals(u.heavyCoals, u, 350, 1050, fwd + 20, 190, 2200)));
+            var fine = Fx.Sparks(u.whiteHot, u.heat);
+            fine.count = u.fineSparks; fine.speedMin = 60; fine.speedMax = 420; fine.sizeMin = 8; fine.sizeMax = 18; fine.gravity = -220; fine.noise = 60; fine.drag = 0.15f;
+            fine.lifeMin = 0.7f; fine.lifeMax = 1.2f; fine.radius = 110; fine.stretch = false; fine.shape = FxShape.Dot;
+            fine.real = true;   // the few that keep moving while the hit-stop holds the rest
+            Fx.Emit(FxLayer.Impact, at, s.Ruled(fine));
+            var sparks = Fx.Sparks(u.whiteHot, u.heat); sparks.count = u.hitSparks; sparks.speedMax = u.sparkSpeedMax; sparks.angle = fwd; sparks.arc = 220;
+            Fx.Emit(FxLayer.Impact, at, s.Ruled(sparks));
+            var embers = Fx.Embers(u.heat, u.whiteHot); embers.count = u.hitEmbers; embers.radius = u.emberRadius; embers.speedMax = u.emberSpeedMax;
+            Fx.Emit(FxLayer.Impact, at, s.Ruled(embers));
+
+            // last, over every additive piece under it: the gold core, the contact mark, then the dark disc under the number
             NukeSig.FireCore(at, u);
+            NukeSig.Hook(at, dir, u, false);
             if (!s.preview) NukeSig.NumberBacking(at, u);   // a Lab preview pops no number
             if (!s.preview && s.sp != null) Caption(s, at, u);
-            // result: smoke rolls up off the boss
+            // result: smoke rolls up off the boss while the last coals drop out of it
+            var smoke = Fx.Smoke(u.smokeColour); smoke.count = u.afterSmoke; smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity;
+            smoke = s.Ruled(smoke);
+            var late = s.Ruled(NukeSig.Coals(u.afterCoals, u, 40, 260, 90, 200, 1300));
             s.S.After(0.1f, () =>
             {
-                var smoke = Fx.Smoke(u.smokeColour); smoke.count = u.smokeCount; smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity;
                 Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke);
-                Fx.Emit(FxLayer.Impact, at, Fx.Embers(u.heat, u.whiteHot).Count(u.smokeEmberCount));
+                Fx.Emit(FxLayer.Impact, at, late);
             });
             Fx.Flash(u.heat, u.flashAlpha);
         }
@@ -140,8 +167,41 @@ namespace Heroes.Presentation.Abilities
                 nums.Stamp(text, pos, u.captionColour, u.captionSize, life, u.captionOutline);
             }, true);
         }
+    }
 
-        /// <summary>Where the bolt leaves: the hero's chest plus muzzleOffset, x kept inside 140..940 so the ring stays on screen.</summary>
-        static Vector2 Launch(CineShot s, NukeTuning u) { var p = HeroesFx.Card(s.slot) + u.muzzleOffset; p.x = Mathf.Clamp(p.x, 140, 940); return p; }
+    /// <summary>
+    /// Vessa in the cutscene band: the shared coal drift, dark smoke along the bottom of the band, and coals pulled into
+    /// the kiln on her shoulder. Her attack starts at the tongs in <see cref="Nuke"/>, so the shared hand-off to her figure
+    /// in the row is off for that kind. The lean and the swing are the shared motion with her numbers (HeroBandTuning).
+    /// </summary>
+    public sealed class VessaBand : HeroBand
+    {
+        public override string Slug => "vessa-coalheart";
+
+        public override void Tick(CineShot s)
+        {
+            base.Tick(s);
+            var u = Tuning<NukeTuning>.I;
+            if (u.bandSmoke <= 0 || s.impacted || !s.At(CutinBeat.BandStart(s), "vessa.smoke")) return;
+            var k = Tuning<CutsceneTuning>.I;
+            var down = (Vector2)(Quaternion.Euler(0, 0, k.bandRot) * Vector2.down);
+            var b = Fx.Smoke(u.bandSmokeColour);
+            b.count = u.bandSmoke; b.box = new Vector2(1000, 60); b.boxAngle = k.bandRot; b.angle = 90; b.arc = 40; b.speedMin = 15; b.speedMax = 50; b.gravity = 0; b.drag = 0; b.spin = 12;
+            b.sizeMin = u.bandSmokeSize.x; b.sizeMax = u.bandSmokeSize.y; b.sizeGrow = 1.15f; b.fadeIn = 0.25f; b.real = true;
+            b.lifeMin = Mathf.Max(0.2f, s.Real(s.t, 0.55f)); b.lifeMax = Mathf.Max(0.25f, s.Real(s.t, 0.62f));
+            s.Emit(FxLayer.CineMid, k.bandCentre + down * (k.bandH * 0.5f - 70), b.Art("fx-smoke", 1f));
+        }
+
+        /// <summary>The kiln breathes in: coals from all round are drawn into it. Reduced motion shows only the kiln getting brighter (Nuke).</summary>
+        public override void PropTrail(CineShot s)
+        {
+            if (s.Calm) return;
+            var u = Tuning<NukeTuning>.I;
+            var m = Fx.Motes(u.whiteHot, u.heat);
+            m.count = u.pullCoals; m.orbit = u.pullOrbit; m.lifeMin = 0.35f; m.lifeMax = 0.5f; m.sizeMin = u.pullCoalSize.x; m.sizeMax = u.pullCoalSize.y;
+            s.Gather(FxLayer.CineMid, "kiln", m.Art("ember-coal", 1.4f), u.pullRadius, 0.56f);
+        }
+
+        public override void HandOff(CineShot s) { if (s.kind != "nuke") base.HandOff(s); }
     }
 }
