@@ -53,6 +53,7 @@ namespace Heroes.Presentation
         public static readonly Entry[] Batch2 =
         {
             new Entry("Orrin Stonevow", 16, S("Shield Bash", "bash", 6, "Hits for #hitx plus #rest times what is left of his own shield, then puts an #pow shield on himself again. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 80, rest: 3)),
+            new Entry("Dawn Kestrel", 14, S("Sunspot", "sunspot", 12, "Lights the middle gem for your next #moves moves; each match through it makes the boss wait one more move, up to #cap times. Hits for #hitx.", moves: 3, cap: 2)),
         };
 
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
@@ -79,6 +80,7 @@ namespace Heroes.Presentation
             { "Brann Ashward", new[] { new Variant("revive", "Raises and heals, no shield", In(Old, "Brann Ashward")) } },
             { "Oska Deepfang", new[] { new Variant("nukex", "Hits for Tide gems on the board", In(Batch1, "Oska Deepfang")), new Variant("nukex-heal", "Hits for Tide gems on the board, and heals", In(Old, "Oska Deepfang")) } },
             { "Pyra Flint", new[] { new Variant("burn", "A burn that does not grow", In(Old, "Pyra Flint")) } },
+            { "Dawn Kestrel", new[] { new Variant("sunspot", "Lights the middle gem", In(Batch2, "Dawn Kestrel")) } },
             { "Orrin Stonevow", new[] { new Variant("bash", "Hits with the shield he kept", In(Batch2, "Orrin Stonevow")) } },
         };
         static readonly Variant[] none = new Variant[0];

@@ -77,6 +77,7 @@ namespace Heroes.Logic
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; }
             g.burns = new List<Burn>(); g.ramps.Clear(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
+            SunOut(g);   // nor does a Sunspot
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
@@ -407,6 +408,7 @@ namespace Heroes.Logic
         // cast before that move began counts it, and one that has counted its last move pays off.
         static void RampMove(Game g)
         {
+            if (g.sun != null && g.sun.Born < g.made && --g.sun.Left <= 0) SunOut(g);
             foreach (var r in g.ramps.ToList())
             {
                 if (r.Born >= g.made || !g.ramps.Contains(r) || --r.Left > 0) continue;
@@ -417,6 +419,20 @@ namespace Heroes.Logic
         {
             Ev(g, E("ramp").Add("op", "end").Add("kind", r.Kind).Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("cap", r.Cap));
             if (r.Kind == "surge" && r.N > 0) HitBoss(g, r.H.Atk * g.atkMul * r.Per * r.N, r.C, true, r.H.Slot, true);
+        }
+        // A match group resolved: if it runs through the lit Sunspot cell, the boss waits one more move and one use is spent.
+        // Read g.sun afresh for every group: an earlier group's hit can bring the next boss, which puts the light out.
+        static void SunMatch(Game g, List<int> cells)
+        {
+            var m = g.sun; if (m == null || !cells.Contains(m.Cell)) return;
+            g.boss.Timer += 1; m.Uses--;
+            Ev(g, E("sunspot").Add("op", "hit").Add("cell", m.Cell).Add("uses", m.Uses).Add("moves", m.Left).Add("slot", m.Slot));
+            if (m.Uses <= 0) SunOut(g);
+        }
+        static void SunOut(Game g)
+        {
+            var m = g.sun; if (m == null) return;
+            g.sun = null; Ev(g, E("sunspot").Add("op", "end").Add("cell", m.Cell).Add("slot", m.Slot));
         }
         static Ramp StartRamp(Game g, Hero h, SpDef s)
         {
@@ -452,6 +468,17 @@ namespace Heroes.Logic
                 AddShield(h, "sp" + h.Slot, s.Pow);
             }
             else if (s.Kind == "stun") g.boss.Timer += (int)s.Pow;
+            else if (s.Kind == "sunspot")
+            {
+                // Sunspot (Dawn, docs/abilities-new.md "Two more ideas"): the middle cell is lit for Moves player moves (the
+                // move in play at the cast is not one of them, as for a ramp). Each match group through it while it is lit
+                // makes the boss wait one more move, at most Cap times (SunMatch); then it goes out. A recast puts the old
+                // light out and lights a fresh one. It stays lit if she falls: the light is on the board, not on her.
+                SunOut(g);
+                int cell = (g.GR / 2) * Gemc + Gemc / 2, moves = Math.Max(1, (int)s.Moves), cap = Math.Max(1, (int)s.Cap);
+                g.sun = new SunMark { Cell = cell, Left = moves, Uses = cap, Slot = h.Slot, Born = g.made };
+                info.Add("cell", cell).Add("moves", moves).Add("cap", cap);
+            }
             else if (s.Kind == "burn") g.burns.Add(new Burn { Per = h.Atk * g.atkMul * s.Pow / 4, Left = 4, C = h.C, Slot = h.Slot });
             else if (s.Kind == "hex") g.hex = (int)s.Pow + 1;
             else if (s.Kind == "surge")
@@ -831,6 +858,7 @@ namespace Heroes.Logic
             var T = g.team; var h = T[a]; T[a] = T[b]; T[b] = h; T[a].Slot = a; T[b].Slot = b;
             foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
+            if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
             if (g.hpc != null) SwapHeroSlots(g, a, b);
             g.spUsed = true; g.made++; Array.Clear(g.own, 0, g.own.Length); RampMove(g); if (g.over) return true;
             if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
@@ -997,7 +1025,7 @@ namespace Heroes.Logic
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
                 Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
-                Matched(g, c, n);
+                Matched(g, c, n); SunMatch(g, gr.Cells);
                 if (alive)
                 {
                     double hm = g.hpc != null ? Shade(g, gr) : 1;

@@ -94,6 +94,10 @@ namespace Heroes.Logic
     // play then is not one of the window's moves.
     public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per; }
     public sealed class Ban { public int C, Left; }
+    // Sunspot (Dawn, docs/abilities-new.md "Two more ideas"): Cell is lit for Left more player moves; each match group
+    // through it makes the boss wait one more move, Uses more times at most. Slot is the caster's, Born is g.made at the
+    // cast (the move in play then is not one of the lit moves, as for a ramp).
+    public sealed class SunMark { public int Cell, Left, Uses, Slot, Born; }
     public sealed class Piece { public string K; public int N; }
     public sealed class TeamupMember { public Hero H; public double Base; }
     public sealed class Teamup { public int Made; public List<TeamupMember> M = new List<TeamupMember>(); }
@@ -120,6 +124,7 @@ namespace Heroes.Logic
         public BossState boss;
         public List<Burn> burns = new List<Burn>();
         public List<Ramp> ramps = new List<Ramp>();
+        public SunMark sun;              // Dawn's Sunspot while it is lit, else null
         public int[] own = new int[5];   // gems matched per colour in the move in play (cleared when the next move starts)
         public bool moveOpen;            // a player move is resolving: when the board settles, the ramps count it
         public int hex;

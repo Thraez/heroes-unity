@@ -665,6 +665,79 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(80, Own().Val, "the shield is back up to 80"); Assert.AreEqual(80 + 125, h.Shield, 1e-9);
         }
 
+        // ---- sunspot (Dawn): the middle cell is lit; a match through it makes the boss wait one more move, twice at most ----
+
+        static Game Sunlit(double cap = 2)
+        {
+            var g = New(new[] { 1, 1, 2, 0, 1 }); Assert.AreEqual("Dawn Kestrel", g.team[3].Name);
+            Pin(g, 3, "sunspot", moves: 3, cap: cap); g.boss.Timer = 50;
+            var sp = First(g, Fire(g, 3), "special");
+            Assert.AreEqual("sunspot", sp.Str("kind")); Assert.AreEqual(12, sp.Int("cell")); Assert.AreEqual(3, sp.Int("moves")); Assert.AreEqual((int)cap, sp.Int("cap"));
+            Assert.IsNotNull(g.sun); Assert.AreEqual(12, g.sun.Cell);
+            return g;
+        }
+
+        // A board with no match where swapping cells 7 and 12 lines up 11, 12 and 13 (through the lit cell, colour 0);
+        // with through false, swapping 2 and 7 lines up 0, 1 and 2 in the top row instead.
+        static void SunBoard(Game g, bool through)
+        {
+            FillBoard(g, 0, 0);
+            if (through) g.gems[11] = g.gems[13] = g.gems[7] = 0; else g.gems[0] = g.gems[1] = g.gems[7] = 0;
+            Assert.AreEqual(0, Rules.FindGroups(g).Count);
+        }
+
+        // Plays the swap and runs the rules up to the end of its first resolve step (the swap's own match, no cascade).
+        static int FirstStep(Game g, int a, int b)
+        {
+            int from = g.ev.Count; Assert.IsTrue(Rules.SwapGems(g, a, b));
+            for (int i = 0; i < 400 && First(g, from, "match") == null; i++) Rules.Step(g, 1 / 60.0);
+            Assert.IsNotNull(First(g, from, "match"));
+            return from;
+        }
+
+        static int SunHits(Game g, int from) => g.ev.Skip(from).Count(e => e.T == "sunspot" && e.Str("op") == "hit");
+
+        [Test]
+        public void SunspotMatchThroughTheLitCellDelaysTheBossTwiceAtMost()
+        {
+            var g = Sunlit(); foreach (var x in g.team) x.Charge = 0;
+            int timer = g.boss.Timer; SunBoard(g, true);
+            int from = FirstStep(g, 7, 12);
+            Assert.AreEqual(1, SunHits(g, from)); Assert.AreEqual(timer + 1, g.boss.Timer, "the boss waits one more move");
+            var hit = g.ev.Skip(from).First(e => e.T == "sunspot"); Assert.AreEqual(12, hit.Int("cell")); Assert.AreEqual(1, hit.Int("uses"));
+            Settle(g); foreach (var x in g.team) x.Charge = 0;
+            if (g.sun != null)
+            {
+                SunBoard(g, true); timer = g.boss.Timer; from = FirstStep(g, 7, 12);
+                Assert.AreEqual(1, SunHits(g, from)); Assert.AreEqual(timer + 1, g.boss.Timer);
+                Settle(g); foreach (var x in g.team) x.Charge = 0;
+            }
+            Assert.IsNull(g.sun, "two uses and it goes out");
+            Assert.AreEqual(1, g.ev.Count(e => e.T == "sunspot" && e.Str("op") == "end"));
+            Assert.AreEqual(2, g.ev.Count(e => e.T == "sunspot" && e.Str("op") == "hit"));
+            SunBoard(g, true); timer = g.boss.Timer; from = FirstStep(g, 7, 12);
+            Assert.AreEqual(0, SunHits(g, from)); Assert.AreEqual(timer, g.boss.Timer, "out: a match there adds nothing");
+        }
+
+        [Test]
+        public void SunspotMatchElsewhereAddsNothing()
+        {
+            var g = Sunlit(); foreach (var x in g.team) x.Charge = 0;
+            int timer = g.boss.Timer; SunBoard(g, false);
+            int from = FirstStep(g, 2, 7);
+            Assert.AreEqual(0, SunHits(g, from)); Assert.AreEqual(timer, g.boss.Timer); Assert.AreEqual(2, g.sun.Uses);
+        }
+
+        [Test]
+        public void SunspotGoesOutAfterThreeMoves()
+        {
+            var g = Sunlit(cap: 99);
+            for (int i = 0; i < 2; i++) { foreach (var x in g.team) x.Charge = 0; AnyMove(g); Assert.IsNotNull(g.sun, "move " + (i + 1)); Assert.AreEqual(2 - i, g.sun.Left); }
+            int from = g.ev.Count; foreach (var x in g.team) x.Charge = 0; AnyMove(g);
+            Assert.IsNull(g.sun, "out after the third move");
+            Assert.IsNotNull(g.ev.Skip(from).FirstOrDefault(e => e.T == "sunspot" && e.Str("op") == "end"));
+        }
+
         static GameEvent Hit(Game g, int from, int slot) => g.ev.Skip(from).First(e => e.T == "bosshit" && e.Int("slot") == slot && e.Bool("big"));
 
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
