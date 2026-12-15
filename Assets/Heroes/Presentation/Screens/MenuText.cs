@@ -226,6 +226,22 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
+        /// The words of this boss's page that the page itself does not explain, one line each: what frozen means, what a strike
+        /// is when the boss has none in its order, and what charge is. Only the words that this boss uses.
+        /// </summary>
+        public static List<BoardLine> Words(BossDef d, bool pieces)
+        {
+            var l = new List<BoardLine>(); var kinds = Attacks(d, pieces); bool mega = d.Mega != null;
+            if (kinds.Contains("frost") || kinds.Contains("slash") || d.ChillThaw > 0 || (mega && d.Mega.Ice > 0))
+                l.Add(new BoardLine { Icon = "frost", Name = "Frozen", Text = "You can't swap that gem. Matching it still works and breaks the ice." });
+            if (!kinds.Contains("strike") && ((mega && d.Mega.Kind != "sweep") || pieces))
+                l.Add(new BoardLine { Icon = "strike", Name = "Strike", Text = "The boss's normal hit on one hero." });
+            if (kinds.Contains("silence") || kinds.Contains("drain") || (mega && d.Mega.Hush))
+                l.Add(new BoardLine { Icon = "drain", Name = "Charge", Text = "Fills a hero's ability. You get it by matching gems of that hero's colour." });
+            return l;
+        }
+
+        /// <summary>
         /// What the boss does to the board: its own board action first, then its pieces. pieces: boss board pieces are on.
         /// The chill and the veil happen either way; the roots and embers are pieces, so they need the switch.
         /// </summary>
