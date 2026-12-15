@@ -441,6 +441,8 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(4, Def("Pyra").Sp.Hit, "Stoke");
             Assert.AreEqual(45, Def("Ione").Sp.Pow, "Night Cut");
             Assert.AreEqual(3, Def("Wren").Sp.Pow, "Eclipse: swaps without her colour");
+            CollectionAssert.AreEqual(new double[] { 10500, 8500, 8800, 9500 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
+            CollectionAssert.AreEqual(new double[] { 11000, 14500, 16000 }, Data.Bosses.Take(3).Select(b => b.Hp).ToArray(), "run of three");
 //PINS
         }
 
