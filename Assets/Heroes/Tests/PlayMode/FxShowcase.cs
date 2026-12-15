@@ -46,7 +46,7 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>Plans an attack of <paramref name="kind"/> for after the next move, makes a move and captures the attack: the lock, then the given frames
-        /// after it starts (18 is in flight, 24 just after the hit, 45 the aftermath).</summary>
+        /// after it starts (seven of them when none are given; pass one to three).</summary>
         public static IEnumerator BossAttack(string prefix, string kind, params int[] frames)
         {
             var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
@@ -60,7 +60,7 @@ namespace Heroes.Tests.PlayMode
             t = 0;
             while (b.N == n0 && t < 6) { t += Time.deltaTime; yield return null; }
             int frame = 0;
-            foreach (int f in frames.Length > 0 ? frames : new[] { 18, 24, 45 })
+            foreach (int f in frames.Length > 0 ? frames : new[] { 6, 13, 18, 21, 24, 30, 45 })
             {
                 while (frame < f) { yield return null; frame++; }
                 FxCapture.Shot(prefix + "_f" + f.ToString("00"));

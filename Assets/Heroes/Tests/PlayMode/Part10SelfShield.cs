@@ -73,6 +73,16 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Fast()
+        {
+            // Fast effects: the same picture on the short cutscene
+            yield return Cast(true, false);
+            yield return At(1.03f, "p10_selfshield_fast_wall");
+            yield return FxCapture.Frames(60);
+            Assert.Pass();
+        }
+
+        [UnityTest]
         public IEnumerator NoPlate()
         {
             // no painted plates: code-drawn shield face with its carved sun compass and cracks, code sand slabs
