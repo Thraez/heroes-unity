@@ -11,6 +11,17 @@ namespace Heroes.Tests.EditMode
     {
         const string Prefix = "test.settings.";
 
+        [TestCase("Assets/Heroes/Art/Portraits/pyra-flint.png", 1024, UnityEditor.TextureImporterFormat.ASTC_6x6)]
+        [TestCase("Assets/Heroes/Art/Cutscenes/pyra-flint/pyra-flint-figure.png", 2048, UnityEditor.TextureImporterFormat.ASTC_6x6)]
+        [TestCase("Assets/Heroes/Resources/UI/ui-panel.png", 2048, UnityEditor.TextureImporterFormat.ASTC_4x4)]
+        [TestCase("Assets/Heroes/Resources/VFX/fx-glow.png", 2048, UnityEditor.TextureImporterFormat.ASTC_4x4)]
+        public void AndroidArtSettings(string path, int size, UnityEditor.TextureImporterFormat format)
+        {
+            var s = Heroes.Editor.ArtPostprocessor.Android(path);
+            Assert.AreEqual("Android", s.name); Assert.IsTrue(s.overridden);
+            Assert.AreEqual(size, s.maxTextureSize); Assert.AreEqual(format, s.format);
+        }
+
         static HeroesCatalog CatalogFromCode()
         {
             var cat = ScriptableObject.CreateInstance<HeroesCatalog>();
