@@ -60,17 +60,14 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the slam takes to settle from slamFrom to full size.")] public float slamTime = 0.16f;
         [Tooltip("Scale the new special slams in from.")] public float slamFrom = 1.45f;
         [Tooltip("Overshoot of the slam as it settles (Ease.OutBack strength; was 1.2). Higher snaps harder. Reduced motion: none.")] public float slamOvershoot = 2.2f;
-        public float slamFlashLife = 0.24f, slamFlashBright = 2.6f;
+        public float slamFlashLife = 0.16f, slamFlashBright = 1.2f;
         [Tooltip("Size of the white flash of the special's shape in canvas pixels (the gem is 176).")] public float slamFlashSize = 176;
         [Tooltip("Seconds the gather glow takes to fade once the special has slammed in.")] public float gatherGlowFade = 0.08f;
         [Tooltip("Size of the copy of the new special drawn over the board effects while it gathers and slams (the gem is 176).")] public float specialSize = 176;
         [Tooltip("Sort steps above the board effects layer for that copy, so no pop ghost, glow or ring covers the special.")] public int specialSort = 1;
         public float slamRingFrom = 50, slamRingTo = 150, slamRingLife = 0.28f, slamRingBright = 3.4f;
-        public float slamRing2From = 40, slamRing2To = 250, slamRing2Life = 0.36f, slamRing2Bright = 2.4f;
-        [Tooltip("Seconds after the slam before a prism's second ring.")] public float prismRingDelay = 0.06f;
         public int prismSparks = 8;
         public float prismSparkSpeed = 900, prismSparkRadius = 30;
-        [Tooltip("How much wider the prism's second ring grows than the born ring, canvas pixels.")] public float prismRingExtra = 60;
         [Tooltip("Shake tier at the slam of a blast gem and of a prism (HTML S1 and S2).")] public int blastSlamShake = 1, prismSlamShake = 2;
 
         [Tooltip("Painted burst as a new special slams in (gold sun-flare for a blast gem, the gem's light for a prism): canvas px across, seconds, brightness.")] public Vector3 slamBurst = new Vector3(380, 0.32f, 1.2f);
@@ -78,8 +75,7 @@ namespace Heroes.Presentation
         [Header("New gem (born)")]
         public Color bornColour = new Color(1f, 0.6f, 0.3f);
         public Color bornGlint = new Color(0.8f, 0.9f, 1f);
-        public float bornRingFrom = 40, bornRingTo = 150, bornRingLife = 0.3f, bornRingBright = 3f;
-        public float bornGlowSize = 260, bornGlowLife = 0.25f, bornGlowBright = 2.5f;
+        public float bornGlowSize = 260, bornGlowLife = 0.25f, bornGlowBright = 1.5f;
 
         [Header("Pop ghost")]
         public float popSize = 176;
@@ -121,7 +117,6 @@ namespace Heroes.Presentation
         public int thawCount = 8;
         public float thawSizeMin = 12, thawSizeMax = 26;
         [Tooltip("Painted ice shards (FxArt rime-shard) on thaw and frost landing are this many times the drawn shard size: a painting has empty space round it.")] public float artShardScale = 2.2f;
-        [Tooltip("Painted burst (FxArt fx-impact, tinted the piece colour) when a shell cracks: size in canvas px, seconds, brightness (keep at or under 1.5).")] public Vector3 pieceImpact = new Vector3(300, 0.28f, 1.2f);
 
         [Tooltip("Ink fill of the one-frame flash when a spike goes off (0 to 1). It was the kit's 0.95: a frame of solid green with the board and heroes gone.")] [Range(0, 1)] public float boomFrameFill = 0.3f;
 
@@ -140,35 +135,27 @@ namespace Heroes.Presentation
         public Color eyeColour = new Color(0.82f, 0.5f, 1f);
 
         [Header("Boss pieces, flight and place")]
-        public float flightMoteWidth = 64, flightDartWidth = 34, flightArc = 180;
-        public float flightMoteBright = 3f, flightDartBright = 4f;
-        public float placeRingFrom = 170, placeRingTo = 50, placeRingLife = 0.26f, placeRingBright = 3f;
-        public float placeGlowSize = 260, placeGlowLife = 0.28f, placeGlowBright = 2.6f;
+        public float flightMoteWidth = 110, flightArc = 180;
+        public float flightMoteBright = 1.4f;
+        [Tooltip("Bark chips that jump when a spike or a shell lands.")] public int placeChips = 4;
+        public float placeGlowSize = 260, placeGlowLife = 0.28f, placeGlowBright = 1.2f;
         [Tooltip("How far the glow colour leans to the boss accent (0 to 1).")] public float placeAccent = 0.4f;
-        public float placeSettleLife = 0.14f, placeSettleFrom = 1.4f, placeSettleAlpha = 0.9f, placeSettleBright = 2.4f;
         public int placeGlints = 6;
         public float placeGlintRadius = 50, placeGlintSpeed = 220;
 
         [Header("Boss pieces, dent")]
-        public float dentRingFrom = 40, dentRingTo = 130, dentRingLife = 0.2f, dentRingBright = 2.4f;
-        public float dentLife = 0.42f, dentWidth = 5f, dentAlpha = 0.8f;
-        public Color dentChip = new Color(0.878f, 0.812f, 0.604f);
         public int dentChips = 4;
-        public float dentChipSizeMin = 8, dentChipSizeMax = 14, dentChipSpeed = 400;
 
         [Header("Boss pieces, crack")]
-        public float crackGlowSize = 360, crackGlowLife = 0.2f, crackGlowBright = 3.4f, crackGlowDelay = 0.1f;
-        public float crackRingFrom = 40, crackRingTo = 260, crackRingLife = 0.32f, crackRingBright = 3f;
-        public int crackShards = 16;
-        public float crackSizeMin = 12, crackSizeMax = 28, crackSpeed = 900;
-        public Color crackMote = new Color(1f, 0.89f, 0.48f);
+        [Tooltip("Bark chips thrown when a shell breaks.")] public int crackChips = 9;
+        [Tooltip("Colour of the chips without the painting; their size and speed, smallest and largest, canvas px; and how much larger the painted splinter is drawn (it has empty space round it).")] public Color barkChip = new Color(0.36f, 0.25f, 0.15f);
+        public Vector2 barkChipSize = new Vector2(20, 38), barkChipSpeed = new Vector2(220, 620);
+        public float barkArtScale = 2.1f;
         public Vector2 crackMoteTo = new Vector2(0, 80);
-        public float crackMoteLife = 0.42f, crackMoteWidth = 44, crackMoteBright = 3.2f, crackMoteGap = 0.09f;
+        public float crackMoteLife = 0.42f, crackMoteWidth = 56, crackMoteGap = 0.09f;
         public int crackMotes = 2;
         public float crackGlowCard = 0.5f;
-        public Color shellFill = new Color(0.878f, 0.812f, 0.604f);
-        public Color shellEdge = new Color(0.478f, 0.416f, 0.227f);
-        public float shellSize = 168, shellLife = 0.42f, shellOutline = 8;
+        [Tooltip("The two big pieces a shell breaks into: size in canvas px and seconds.")] public float shellSize = 190, shellLife = 0.45f;
 
         [Header("Boss pieces, clear")]
         public int clearGlints = 10;

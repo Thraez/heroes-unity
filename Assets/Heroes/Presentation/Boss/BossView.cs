@@ -366,6 +366,29 @@ namespace Heroes.Presentation
             }, from, true);
             return behind ? Behind(it0) : it0;
         }
+
+        /// <summary>
+        /// One clear cut: the painted streak (fx-spark, its fat head leading) runs from <paramref name="a"/> to <paramref name="b"/>
+        /// in <paramref name="run"/> seconds over a dark line of the same length, stays for <paramref name="hold"/> and thins out in
+        /// <paramref name="fade"/>. The dark line is what makes it read over a pale figure, where light alone shows nothing.
+        /// </summary>
+        protected void Gash(FxLayer layer, Vector2 a, Vector2 b, float width, Color light, Color dark, float bright, float delay, float run, float hold, float fade)
+        {
+            var d = b - a; float len = d.magnitude, ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 180;
+            var art = FxArt.Pick("fx-spark", UnityEngine.Random.Range(0, 4));
+            for (int i = 0; i < 2; i++)
+            {
+                bool lit = i == 1; float w = lit ? width : width * 1.5f;
+                S.Sprite(layer, lit && art != null ? art : FxTex.Get(FxShape.Streak), a, new Vector2(0, w), new Color(1, 1, 1, 0), lit ? FxMat.Add(bright) : FxMat.Alpha(), run + hold + fade, (it, p) =>
+                {
+                    float e = Ease.OutQuad(Mathf.Clamp01(it.age / run)), gone = Mathf.Clamp01((it.age - run - hold) / fade);
+                    it.rt.anchoredPosition = a + d * e * 0.5f; it.rt.localRotation = Quaternion.Euler(0, 0, ang);
+                    it.rt.sizeDelta = new Vector2(len * e, w * (1 - 0.7f * gone));
+                    it.img.color = lit ? Fx.Hdr(light, 1 - Ease.InQuad(gone)) : new Color(dark.r, dark.g, dark.b, dark.a * (1 - gone));
+                }, delay, true);
+            }
+        }
+
         /// <summary>Hero <paramref name="s"/> is pushed along as the sweep's front passes it, and swings back.</summary>
         protected void RowPush(int s) { if (fx != null) fx.Nudge(s, Tuning<BossStageTuning>.I.rowPush, Tuning<BossStageTuning>.I.rowPushTime); }
 

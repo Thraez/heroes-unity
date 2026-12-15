@@ -77,17 +77,13 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the orbs fly from the gems to the card (heroes.html: 300 ms).")] public float orbToCard = 0.3f;
         [Tooltip("Seconds the bolt flies from the card to the boss (heroes.html: 180 ms).")] public float cardToBoss = 0.18f;
         [Tooltip("Canvas pixels from the card centre where the orbs land (the portrait).")] public Vector2 orbCardOffset = new Vector2(0, -50);
-        [Tooltip("Orb size for a match of 3, and of 4.")] public Vector2 orbGemSize = new Vector2(70, 92);
-        [Tooltip("Size of the one bright orb five or more gems merge into.")] public float orbMergeSize = 150;
-        [Tooltip("Share of the flight spent gathering five or more gems into one orb.")] [Range(0, 1)] public float orbMergeAt = 0.4f;
-        public int orbGemTrail = 6;
-        [Tooltip("HDR boost of the orb body, trail and streak (alpha blended, in the hero colour).")] public float orbBodyBright = 1.4f;
-        [Tooltip("Width of the white core as a share of the orb width.")] [Range(0, 1)] public float orbCoreShare = 0.3f;
-        public float orbCoreBright = 1.4f;
-        [Tooltip("Soft additive halo round the orb: size as a multiple of the orb, alpha and boost.")] public float orbHaloScale = 1.7f;
-        [Range(0, 1)] public float orbHaloAlpha = 0.35f;
-        public float orbHaloBright = 1.2f;
-        [Tooltip("Alpha of the streak behind the orb.")] [Range(0, 1)] public float orbStreakAlpha = 0.85f;
+        [Tooltip("The one painted shot a match sends to its hero: size for a match of 3, of 4, of 5 and more.")] public Vector3 shotSize = new Vector3(110, 135, 165);
+        [Tooltip("The shot from the hero to the boss: size for a small and for a big hit.")] public Vector2 shotBoss = new Vector2(120, 175);
+        [Tooltip("Painted streak behind a shot: length and width as a multiple of the shot's size, brightness and alpha.")] public Vector2 shotTail = new Vector2(2.6f, 0.62f);
+        public float shotTailBright = 1.4f;
+        [Range(0, 1)] public float shotTailAlpha = 0.9f;
+        [Tooltip("Small pieces chasing a shot (one per further gem of the match): the most of them, their size against the shot's, and how far behind each flies (share of the flight).")] public int shotBitsMax = 4;
+        [Range(0, 1)] public float shotBitSize = 0.5f, shotBitLag = 0.07f;
         [Tooltip("Orb colour for a hero who is down.")] public Color orbDeadColour = new Color(0.53f, 0.58f, 0.67f);
 
         [Header("Card pulse when the orbs land")]
@@ -101,10 +97,6 @@ namespace Heroes.Presentation
         public float landSparkRadius = 30;
         [Tooltip("Spark speed range, canvas px per second.")] public Vector2 landSparkSpeed = new Vector2(40, 120);
         [Tooltip("Spark life range, seconds.")] public Vector2 landSparkLife = new Vector2(0.25f, 0.35f);
-        [Tooltip("Seconds the figure rim takes to grow and fade (matches of 4 and up).")] public float pulseRingLife = 0.32f;
-        [Tooltip("Unused since the 4-match pulse became a figure rim (was: pixels the card outline grew).")] public float pulseRingGrow = 46;
-        [Tooltip("Unused since the 4-match pulse became a figure rim (was: card outline width).")] public float pulseRingWidth = 10;
-        [Tooltip("Intensity of the 4-match figure rim (additive silhouette); keep this low or it reads white.")] public float pulseRingBright = 1.2f;
         [Tooltip("Seconds of flare over the portrait for matches of 5 and up.")] public float pulseFlareLife = 0.42f;
         [Tooltip("Alpha of the portrait flare at its start.")] [Range(0, 1)] public float pulseFlareFrom = 0.35f;
         [Tooltip("Canvas pixels from the card centre to the portrait centre, where the flare sits.")] public Vector2 flareOffset = new Vector2(0, -48);
@@ -117,7 +109,7 @@ namespace Heroes.Presentation
         [Tooltip("Ready burst: sparks off the charge row, and their speed range (px per second).")] public int readySparks = 12;
         public Vector2 readySparkSpeed = new Vector2(160, 420);
         [Tooltip("Ready burst: seconds of the rim glow behind the figure (it was a flash over it) and its peak alpha.")] public Vector2 readyFigureFlash = new Vector2(0.3f, 0.6f);
-        [Tooltip("Feel pass: the hero's figure pulses (an added light silhouette over it) as the orbs land: peak alpha for a match of 3 and of 4. A match of 5 has the flare instead.")] public Vector2 figurePulse = new Vector2(0.28f, 0.4f);
+        [Tooltip("Feel pass: the hero's figure pulses (an added light silhouette over it) as the orbs land: peak alpha for a match of 3 and of 4. A match of 5 has the flare instead.")] public Vector2 figurePulse = new Vector2(0.18f, 0.25f);
         [Tooltip("Seconds of that figure pulse, how far its colour leans to white (0 to 1), and its brightness.")] public Vector3 figurePulseLook = new Vector3(0.24f, 0.35f, 1.1f);
 
         [Header("Chain feel (heroes.html fxC_chain)")]
@@ -135,17 +127,7 @@ namespace Heroes.Presentation
         public float orbTravel = 0.32f;
         public Vector2 orbJitterX = new Vector2(-80, 80), orbJitterY = new Vector2(-40, 60);
         public float orbArc = 160;
-        [Tooltip("Canvas pixels wide the bolt's trail ribbon from the card to the boss is (at the head; it narrows to 55% at the tail).")] public float boltWidth = 28;
-        [Tooltip("Canvas pixels: size of the bolt's head orb, in the hero's Core colour.")] public float boltHead = 60;
-        [Tooltip("Canvas pixels: the soft halo round the bolt head, and its alpha.")] public float boltHalo = 120;
-        [Range(0, 1)] public float boltHaloAlpha = 0.5f;
-        [Tooltip("Trail alpha above and below the board.")] [Range(0, 1)] public float boltTrailAlpha = 0.8f;
-        [Tooltip("Trail alpha while it crosses the board, so the gems stay readable.")] [Range(0, 1)] public float boltBoardAlpha = 0.5f;
-        [Tooltip("Trail segments: one per frame of the bolt's past positions.")] public int boltTrailSegs = 8;
-        [Tooltip("Board band in play px (bottom and top edge) where the bolt is faint.")] public float boardBottomY = 82, boardTopY = 1082;
-        [Tooltip("Canvas pixels over which the bolt fades between full and board alpha.")] public float boardFadeEdge = 30;
         [Tooltip("Hero coloured glow where the bolt lands on the boss, canvas px, for a big and a small hit.")] public float orbGlowBig = 320, orbGlowSmall = 240, orbGlowLife = 0.2f, orbGlowBright = 1.2f;
-        [Tooltip("Ring where the bolt lands: radius from and to (canvas px), seconds, line width (px) and HDR boost.")] public float boltRingFrom = 60, boltRingTo = 220, boltRingLife = 0.25f, boltRingWidth = 10, boltRingBright = 1.2f;
         public int orbSparksBig = 24, orbSparksSmall = 10;
         public int bigShake = 2;
         [Tooltip("Sideways spread of a hit number that has no match orb, canvas pixels each way.")] public float plainJitter = 60;

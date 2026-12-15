@@ -7,9 +7,9 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Part 8 track W6 shots, for review (not pass/fail): a boss piece placed (the mote flight, then settled), a shell
-    /// cracking with its two halves, and the damage numbers (big hit, small hits,
-    /// total and chain). Run with -testCategory Part8; PNGs go to _run/fx/ as p8_w6_*. Events are fed straight to the
+    /// Part 8 track W6 shots, for review (not pass/fail): a boss piece placed (the painted thorn falling, then settled), a shell
+    /// cracking into pieces of bark, and the damage numbers (a big hit, the
+    /// running total small hits add to, and the chain counter). Run with -testCategory Part8; PNGs go to _run/fx/ as p8_w6_*. Events are fed straight to the
     /// director, so the rules do not move.
     /// </summary>
     [Category("Part8")]
@@ -29,6 +29,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(7);
             FxCapture.Shot("p8_w6_place_f07");
             yield return FxCapture.Frames(40);
+            g.piece[7] = null;   // the rules take the shell off the board before they say it cracked
             Dir.Play(new GameEvent("piece").Add("op", "crack").Add("k", "shell").Add("j", 7).Add("slot", 2));
             yield return FxCapture.Frames(8);
             FxCapture.Shot("p8_w6_crack_f08");

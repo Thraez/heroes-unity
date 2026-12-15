@@ -111,6 +111,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator ColossusSweep() { yield return Attack("colossus-sweep", 0, "Colossus", "sweep"); }
         [UnityTest, Timeout(600000)] public IEnumerator RimeSweep() { yield return Attack("rime-sweep", 1, "Rime", "sweep"); }
         [UnityTest, Timeout(600000)] public IEnumerator VeilDrain() { yield return Attack("veil-drain", 2, "Veil", "drain"); }
+        [UnityTest, Timeout(600000)] public IEnumerator VeilVeil() { yield return Attack("veil-veil", 2, "Veil", "veil"); }
         [UnityTest, Timeout(600000)] public IEnumerator CinderSweep() { yield return Attack("cinder-sweep", 3, "Cinder", "sweep"); }
 
         // ---- the board: a real cascade. The rules are played ahead without a screen to find a fight whose first move chains far enough.
@@ -147,6 +148,36 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(hg.TrySwap(found.a, found.b), "swap refused");
             yield return Record("board-chain", () => g.res == null, 20);
             Assert.AreEqual(found.chain, g.maxChain, "the fight on screen did not chain as the rules did alone");
+        }
+
+        /// <summary>The first opening move that chains exactly twice, the everyday chain next to the long one above.</summary>
+        static (int seed, int a, int b) TwoLinks()
+        {
+            for (int seed = 1; seed <= 400; seed++)
+                for (int m = 0; m < 50; m++)
+                {
+                    int a = m / 2, b = m % 2 == 0 ? a + 1 : a + 5;
+                    if (m % 2 == 0 ? a % 5 == 4 : a >= 20) continue;
+                    var g = Rules.NewGame(Board(seed));
+                    if (!Rules.SwapGems(g, a, b)) continue;
+                    int steps = 0; while (g.res != null && steps++ < 600) Rules.Step(g, 1 / 60.0);
+                    if (g.maxChain == 2) return (seed, a, b);
+                }
+            return default;
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator BoardChainShort()
+        {
+            yield return Load(11, 0, "tapfire");
+            var found = TwoLinks();
+            Assert.Greater(found.seed, 0, "no chain of two in 400 fights");
+            var hg = FxCapture.Game; hg.StartWith(Board(found.seed));
+            yield return FxCapture.Frames(20);
+            var g = hg.Game;
+            Assert.IsTrue(hg.TrySwap(found.a, found.b), "swap refused");
+            yield return Record("board-chain-short", () => g.res == null, 20);
+            Assert.AreEqual(2, g.maxChain, "the fight on screen did not chain as the rules did alone");
         }
     }
 }

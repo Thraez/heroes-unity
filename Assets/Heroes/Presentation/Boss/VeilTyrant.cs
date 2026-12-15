@@ -612,19 +612,27 @@ namespace Heroes.Presentation.Bosses
             var dir = b - a; float len = dir.magnitude; dir /= Mathf.Max(1, len);
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90;   // the painting hangs down
             var rk = Tuning<VeilTyrantTuning>.I; var rc = rk.ribbonTint;
+            Taper cut = null; float side = b.x < a.x ? -1 : 1;
             var it0 = S.Sprite(FxLayer.Travel, sp, a, new Vector2(width, 1), new Color(1, 1, 1, 0), FxMat.Alpha(), grow + hold + back, (it, p) =>
             {
                 float t = it.age, l = len * (t < grow ? Ease.OutCubic(t / grow) : 1 - Ease.InQuad(Mathf.Clamp01((t - grow - hold) / back)));
                 it.rt.pivot = new Vector2(0.5f, 1f);
                 it.rt.anchoredPosition = a;
-                it.rt.localRotation = Quaternion.Euler(0, 0, ang + 1.5f * Mathf.Sin(t * 9 + a.x + b.x));
+                it.rt.localRotation = Quaternion.Euler(0, 0, ang);
                 it.rt.sizeDelta = new Vector2(width, Mathf.Max(1, l));
                 it.img.color = new Color(rc.r, rc.g, rc.b, rc.a * alpha * Mathf.Clamp01(t / 0.05f));
+                if (cut != null) { cut.bow = side * RibbonBow(t - grow); cut.wave = Calm ? 0 : RibbonWave(t - grow); cut.at = t; it.img.SetVerticesDirty(); }
             }, delay, true);
-            var cut = it0.go.AddComponent<Taper>(); cut.share = rk.ribbonShare; cut.top = rk.ribbonTop; cut.bow = (b.x < a.x ? -1 : 1) * rk.ribbonBow;
+            cut = it0.go.AddComponent<Taper>(); cut.share = rk.ribbonShare; cut.top = rk.ribbonTop; cut.bow = side * rk.ribbonBow;
             Behind(it0);
             return true;
         }
+
+        /// <summary>How far a ribbon bows sideways, canvas px, <paramref name="t"/> seconds after it reached its hero: loose on the
+        /// way down, then it snaps taut as the drain begins.</summary>
+        static float RibbonBow(float t) => Tuning<VeilTyrantTuning>.I.ribbonBow * Mathf.LerpUnclamped(1, 0.1f, Ease.OutBack(Mathf.Clamp01(t / 0.14f), 2.5f));
+        /// <summary>Height of the ripple that runs up a ribbon, canvas px: wide while it falls, a hum once it is taut.</summary>
+        static float RibbonWave(float t) { float w = Tuning<VeilTyrantTuning>.I.ribbonWave; return t < 0 ? w : w * (0.25f + 0.75f * Mathf.Exp(-7 * t)); }
 
         /// <summary>
         /// Cuts an Image hanging from its top into a long leaf: <see cref="top"/> of its width at the top, full width at a
@@ -633,7 +641,7 @@ namespace Heroes.Presentation.Bosses
         /// </summary>
         sealed class Taper : BaseMeshEffect
         {
-            public float share = 0.5f, top = 0.3f, bow;
+            public float share = 0.5f, top = 0.3f, bow, wave, at;
             const int Rows = 14;
             public override void ModifyMesh(VertexHelper vh)
             {
@@ -646,7 +654,7 @@ namespace Heroes.Presentation.Bosses
                 for (int i = 0; i <= Rows; i++)
                 {
                     float q = i / (float)Rows, half = r.width * 0.5f * (q < 0.25f ? Mathf.Lerp(top, 1, Ease.OutQuad(q * 4)) : Mathf.Pow(1 - (q - 0.25f) / 0.75f, 0.8f));
-                    float x = mid + bow * Mathf.Sin(q * Mathf.PI), y = r.yMax - q * r.height, v = Mathf.Lerp(uv.w, uv.y, q * share);
+                    float x = mid + (bow + wave * Mathf.Sin(q * 11 + at * 16)) * Mathf.Sin(q * Mathf.PI), y = r.yMax - q * r.height, v = Mathf.Lerp(uv.w, uv.y, q * share);
                     vh.AddVert(new Vector3(x - half, y), c, new Vector2(uv.x, v)); vh.AddVert(new Vector3(x + half, y), c, new Vector2(uv.z, v));
                     if (i == 0) continue;
                     int n = i * 2; vh.AddTriangle(n - 2, n - 1, n + 1); vh.AddTriangle(n - 2, n + 1, n);
@@ -1006,7 +1014,7 @@ namespace Heroes.Presentation.Bosses
         /// </summary>
         /// <summary>
         /// The veil: no chain and no hit. The Tyrant draws itself up, rose light gathers at the hands and the corona, and
-        /// HeroesFx drops the veil ribbon onto the fullest-bar hero as this returns.
+        /// its silk comes down over the fullest-bar hero by the time this returns (<see cref="Shroud"/>, from the veil event).
         /// </summary>
         float VeilWind(int target)
         {
@@ -1019,6 +1027,80 @@ namespace Heroes.Presentation.Bosses
             var gm = Fx.Motes(GoldLit, Gold).Count(12); gm.inward = 150; gm.lifeMin = gm.lifeMax = wind; gm.sizeMin = 10; gm.sizeMax = 18;
             Fx.Emit(FxLayer.Impact, Hands, gm);
             return wind;
+        }
+
+        /// <summary>
+        /// The veil itself: one wide dark cloth of the sweep's silk leaves the Tyrant, opens on its way and drops over hero
+        /// <paramref name="slot"/> in <paramref name="fall"/> seconds, sags on the head and shoulders, hangs there half see-through and
+        /// melts into a dusk tint the hero wears a while longer. It covers the figure on purpose, past HeroesFx.FigureCoverMax:
+        /// for about shroudHold it is the whole point that this hero is veiled. A thin rim in <paramref name="gem"/>, the
+        /// colour that stops falling, stands behind the figure. With Reduced motion the cloth fades in where it hangs.
+        /// </summary>
+        internal static void Shroud(HeroesFx fx, int slot, Color gem, float fall)
+        {
+            var S = fx.S; if (S == null) return;
+            var k = Tuning<VeilTyrantTuning>.I; var tint = k.shroudTint; var size = k.shroudSize;
+            float hold = k.shroudHold, melt = Mathf.Max(0.05f, k.shroudMelt); bool calm = S.feel != null && S.feel.reducedMotion;
+            var top = HeroesFx.CardHead(slot) + new Vector2(0, k.shroudTop); var from = fx.BossCentre + new Vector2(0, -260);
+            var silk = FxArt.Get("veil-ribbon");
+            if (silk != null)
+            {
+                Drape mesh = null;
+                var cloth = S.Sprite(FxLayer.Travel, silk, top, size, new Color(tint.r, tint.g, tint.b, 0), FxMat.Alpha(), fall + hold + melt, (it, p) =>
+                {
+                    float t = it.age, d = calm ? 1 : Mathf.Clamp01(t / fall), e = Ease.OutQuad(d), rest = Mathf.Max(0, t - fall);
+                    // down and open: a bundle at the Tyrant, the full cloth as it lands; then it sags once and sways to rest
+                    float sag = calm ? 0 : Mathf.Exp(-9 * rest) * Mathf.Cos(rest * 22) * (t < fall ? 0 : 1);
+                    it.rt.pivot = new Vector2(0.5f, 1);
+                    it.rt.anchoredPosition = Vector2.Lerp(from, top, e) + new Vector2(0, (calm ? 0 : 90 * Mathf.Sin(d * Mathf.PI)) - 14 * sag) + fx.CardOffset(slot) * d;
+                    it.rt.sizeDelta = new Vector2(size.x * Mathf.Lerp(0.45f, 1, e), size.y * (Mathf.Lerp(0.5f, 1, e) + 0.05f * sag));
+                    float thin = Mathf.Lerp(1, k.shroudSheer, Ease.InOutSine(Mathf.Clamp01(rest / 0.25f)));   // solid as it falls, see-through once it hangs
+                    it.img.color = new Color(tint.r, tint.g, tint.b, tint.a * thin * Mathf.Clamp01(t / (calm ? fall : 0.05f)) * (1 - Ease.InQuad(Mathf.Clamp01((rest - hold) / melt))));
+                    if (mesh != null) { mesh.settle = e; mesh.wave = calm ? 0 : t; it.img.SetVerticesDirty(); }
+                }, 0, true);
+                mesh = cloth.go.AddComponent<Drape>(); mesh.share = k.shroudShare;
+            }
+            float wear = hold + melt + k.shroudWear;
+            fx.FigureGlow(slot, k.shroudDusk, wear, p => Ease.Win(p, 0, 0.08f) * (1 - Ease.InQuad(Ease.Win(p, 0.7f, 1))), 1f, false, false, 1f, fall * 0.8f);
+            fx.FigureGlow(slot, gem, wear, p => 0.55f * Ease.Win(p, 0, 0.08f) * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))), 1.04f, true, true, 1f, fall * 0.8f);
+        }
+
+        /// <summary>
+        /// Cuts an Image hanging from its top into a cloth over a head: a round crown, out to the shoulders, then folds that flare to
+        /// a wavy hem. <see cref="settle"/> 0 is a loose sheet, 1 the draped shape. The silk's gold edges run down both sides;
+        /// only the top <see cref="share"/> of the painting is used, so its folds stay large.
+        /// </summary>
+        sealed class Drape : BaseMeshEffect
+        {
+            public float share = 0.3f, settle, wave;
+            const int Rows = 16, Cols = 10;
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (!IsActive()) return;
+                var r = graphic.rectTransform.rect; if (r.width <= 0 || r.height <= 0) return;
+                var img = graphic as Image;
+                var uv = img != null && img.sprite != null ? UnityEngine.Sprites.DataUtility.GetOuterUV(img.sprite) : new Vector4(0, 0, 1, 1);
+                Color c = graphic.color; float mid = r.center.x;
+                vh.Clear();
+                for (int i = 0; i <= Rows; i++)
+                {
+                    float q = i / (float)Rows;
+                    // the width down the cloth: the crown of the head, the shoulders at a third, the flared hem
+                    float worn = q < 0.16f ? 0.5f * Mathf.Sqrt(Mathf.Clamp01(1 - (1 - q / 0.16f) * (1 - q / 0.16f))) : q < 0.36f ? Mathf.Lerp(0.5f, 0.86f, Ease.InOutSine((q - 0.16f) / 0.2f)) : Mathf.Lerp(0.86f, 1f, (q - 0.36f) / 0.64f);
+                    float half = r.width * 0.5f * Mathf.Lerp(0.8f, worn, settle);
+                    for (int j = 0; j <= Cols; j++)
+                    {
+                        float u = j / (float)Cols, s = u * 2 - 1;
+                        float x = mid + s * half + 7 * q * Mathf.Sin(wave * 7 + q * 5);
+                        float y = r.yMax - q * r.height + q * (12 * Mathf.Sin(u * 15 + wave * 4) - 26 * s * s * settle);   // the hem waves, its corners hang lower
+                        float shade = 0.82f + 0.18f * Mathf.Cos(u * 19);   // soft folds
+                        vh.AddVert(new Vector3(x, y), new Color(c.r * shade, c.g * shade, c.b * shade, c.a), new Vector2(Mathf.Lerp(uv.x, uv.z, u), Mathf.Lerp(uv.w, uv.y, 0.04f + q * share)));
+                        if (i == 0 || j == 0) continue;
+                        int n = i * (Cols + 1) + j, w = Cols + 1;
+                        vh.AddTriangle(n - w - 1, n - w, n); vh.AddTriangle(n - w - 1, n, n - 1);
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -1240,11 +1322,11 @@ namespace Heroes.Presentation.Bosses
                 var bar = HeroesFx.Card(slot) + k.barOffset; var grab = HeroesFx.Card(slot) + k.grabOffset;
                 // the thread in the hero's colour (a queued, safe bar keeps a pale gold thread)
                 var tc = h != null && !h.Queued ? HeroesPalette.Glow(h.C) : GoldLit;
+                // the Tyrant's own ribbon comes down to the hero, loose, and pulls taut as it starts to drink. Without the painting:
                 // a soft glow, then a solid line over it (alpha blended, so it keeps the hero's colour instead of blooming white)
-                Beam(corona, grab, tc, k.threadGlowWidth, 1.1f, reach, 0.35f, 0.15f, 0.02f * slot, null, k.threadGlowAlpha);
-                // the Tyrant's own ribbon comes down to the hero in place of the flat line; the faint glow in the hero's colour stays
-                if (!PaintedRibbon(corona, HeroesFx.CardTop(slot) + new Vector2(0, k.ribbonDip), k.ribbonWidth, reach, k.ribbonHold, 0.3f, 0.02f * slot, h != null && !h.Queued ? 1 : 0.5f))
-                    Beam(corona, grab, tc, k.threadWidth, 1f, reach, 0.35f, 0.15f, 0.02f * slot, FxTex.Get(FxShape.Square), k.threadAlpha, false);
+                var tip = HeroesFx.CardTop(slot) + new Vector2(0, k.ribbonDip); bool ribbon = PaintedRibbon(corona, tip, k.ribbonWidth, reach, k.ribbonHold, 0.3f, 0.02f * slot, h != null && !h.Queued ? 1 : 0.5f);
+                if (!ribbon) Beam(corona, grab, tc, k.threadGlowWidth, 1.1f, reach, 0.35f, 0.15f, 0.02f * slot, null, k.threadGlowAlpha);
+                if (!ribbon) Beam(corona, grab, tc, k.threadWidth, 1f, reach, 0.35f, 0.15f, 0.02f * slot, FxTex.Get(FxShape.Square), k.threadAlpha, false);
                 float tHit = reach + 0.045f * slot;
                 if (h == null || h.Queued)
                 {
@@ -1264,26 +1346,31 @@ namespace Heroes.Presentation.Bosses
                     Fx.Emit(FxLayer.Impact, grab, mo);
                 }, true);
                 fx.Numbers.Pop(share, bar + new Vector2(0, k.drainLabelUp), k.drainLabelColour, k.drainLabel, 0.8f, k.drainLabelRise, 1.4f, FxLayer.Numbers, tHit, k.drainLabelOutline, 0.3f);
-                // the siphon: beads, sized by what was in the bar, then the hero's gem last
+                // the siphon: small gems of the hero's colour, as many as the bar held, up the ribbon; then the hero's big gem last
                 float left = (float)(h.Charge / System.Math.Max(1, h.Need));
                 float took = Mathf.Clamp01(left * (float)(D.DrainAll / System.Math.Max(0.01, 1 - D.DrainAll)));
                 int nb = Mathf.RoundToInt(Mathf.Lerp(k.beads.x, k.beads.y, took));
                 float bt = Mathf.Max(0.05f, k.beadTravel);
                 var dir = corona - grab; var perp = new Vector2(-dir.y, dir.x).normalized;
                 float bs = k.beadSize, bg = k.beadGlow, bga = k.beadGlowAlpha;
+                var gemSp = BoardLook.Gem(c, 0); float ribbonSide = tip.x < corona.x ? -1 : 1; var rd = (tip - corona).normalized; var across = new Vector2(-rd.y, rd.x);
                 for (int i = 0; i < nb; i++)
                 {
+                    float born = tHit + 0.03f + i * k.beadGap - (reach + 0.02f * slot), turn = Fx.Rand(-40f, 40f);   // seconds after the ribbon reached the hero
                     float wave = (i & 1) == 0 ? 22 : -22;
-                    // a solid bead in the hero's colour inside a soft glow of the same colour
+                    // the gem itself, small, in a faint glow of its colour (a plain dot without the picture)
                     var bead = S.Group(FxLayer.Travel, Vector2.zero, bt, null, tHit + 0.03f + i * k.beadGap, true);
                     var halo = Kid(bead.rt, "beadGlow", FxTex.Get(FxShape.Glow), FxMat.Add(1.4f));
-                    var dot = Kid(bead.rt, "bead", FxTex.Get(FxShape.Dot), null);
+                    var dot = Kid(bead.rt, "bead", gemSp != null ? gemSp : FxTex.Get(FxShape.Dot), null);
                     bead.tick = (it, p) =>
                     {
                         float e = Ease.InQuad(p), a = Mathf.Clamp01(it.age / 0.03f), sz = 1 - k.beadShrink * p;
-                        var pos = Vector2.Lerp(grab, corona, e) + perp * wave * Mathf.Sin(p * Mathf.PI);
+                        // from the chest to the ribbon's end, then up the ribbon along its bend
+                        var pos = !ribbon ? Vector2.Lerp(grab, corona, e) + perp * wave * Mathf.Sin(p * Mathf.PI)
+                            : e < 0.2f ? Vector2.Lerp(grab, tip, e / 0.2f)
+                            : Vector2.Lerp(tip, corona, (e - 0.2f) / 0.8f) + across * (ribbonSide * RibbonBow(born + it.age) * Mathf.Sin((e - 0.2f) / 0.8f * Mathf.PI));
                         Place(halo, pos, Vector2.one * bg * sz, 0, Fx.Hdr(col, bga * a));
-                        Place(dot, pos, Vector2.one * bs * sz, 0, new Color(col.r, col.g, col.b, a));
+                        Place(dot, pos, Vector2.one * bs * sz, turn + 240 * it.age * Mathf.Sign(turn), gemSp != null ? new Color(1, 1, 1, a) : new Color(col.r, col.g, col.b, a));
                     };
                 }
                 float gemStart = tHit + 0.02f, gemFly = tHit + 0.03f + nb * k.beadGap - gemStart;

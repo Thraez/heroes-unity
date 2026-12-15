@@ -1190,43 +1190,16 @@ namespace Heroes.Presentation.Bosses
                 it.rt.sizeDelta = new Vector2(len, sw);
                 it.img.color = new Color(blade.r, blade.g, blade.b, boardA * (1 - fade));
             }, wind, true);
-            // the cut: a streak runs top right to bottom left across the card in 60 ms, root trailing
+            // the cut: one long streak of ice light over a dark line runs top right to bottom left across the hero, and stays after
+            // the burst round it has gone (slashCutHold), so the last thing seen is the diagonal
             float angD = 235f; var dir = new Vector2(Mathf.Cos(angD * Mathf.Deg2Rad), Mathf.Sin(angD * Mathf.Deg2Rad));
-            var start = at - dir * 300; float len = 600;
-            // painted: the broken ice-coloured arc (fx-contact-arc) sweeps along the cut, in place of two flat white wedges
-            var arcArt = FxArt.Pick("fx-contact-arc");
-            if (arcArt != null)
-            {
-                float ah = k.slashArcArt.x, aw = ah * FxArt.Aspect("fx-contact-arc"), aa = k.slashArcArt.y;
-                S.Sprite(FxLayer.Impact, arcArt, at, new Vector2(aw, ah), Fx.Hdr(Glacier, 0), FxMat.Add(k.slashArcArt.z), 0.34f, (it, p) =>
-                {
-                    float kk = Ease.OutCubic(Mathf.Clamp01(it.age / cut));
-                    it.rt.anchoredPosition = at + dir * Mathf.Lerp(-150, 20, kk);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, angD);   // the arc's back leads
-                    it.rt.sizeDelta = new Vector2(aw, ah) * (0.7f + 0.3f * kk);
-                    it.img.color = Fx.Hdr(Glacier, aa * Mathf.Clamp01(it.age / 0.03f) * (1 - Mathf.Clamp01((it.age - 0.12f) / 0.22f)));
-                }, wind, true);
-            }
-            // without it: layer 0 is a cyan glow painted at slashCutA x (so the card shows through it), layer 1 a narrow bright core of light
-            else for (int layer = 0; layer < 2; layer++)
-            {
-                bool glow = layer == 0; float w = glow ? k.slashCutW.x : k.slashCutW.y;
-                Color col = glow ? k.gatherColor : Frost; float ca = glow ? k.slashCutA.x : 1;
-                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Streak), start, new Vector2(0, w), Fx.Hdr(col, ca), glow ? FxMat.Alpha() : FxMat.Add(k.slashCutA.y), 0.4f, (it, p) =>
-                {
-                    float kk = Ease.OutCubic(Mathf.Clamp01(it.age / cut)), l = len * kk;
-                    float fade = Mathf.Clamp01((it.age - 0.1f) / 0.3f);
-                    it.rt.anchoredPosition = start + dir * l * 0.5f;
-                    it.rt.localRotation = Quaternion.Euler(0, 0, angD + 180);   // root (fat end) at the leading edge, tail tapering back
-                    it.rt.sizeDelta = new Vector2(l, w * (1 - fade * 0.7f));
-                    it.img.color = Fx.Hdr(col, ca * (1 - fade));
-                }, wind, true);
-            }
+            float len = k.slashCut.x;
+            Gash(FxLayer.Impact, at - dir * len * 0.5f, at + dir * len * 0.5f, k.slashCut.y, Frost, new Color(0.02f, 0.1f, 0.26f, 0.8f), k.slashCut.z, wind, cut, k.slashCutHold, 0.22f);
             S.After(land, () =>
             {
                 // the impact glow on the card: painted cyan, never above slashGlowAlpha, so the card stays readable
                 float ga0 = k.slashGlowAlpha; var gc = k.gatherColor;
-                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * k.slashGlow, new Color(gc.r, gc.g, gc.b, 0), FxMat.Alpha(), 0.2f, (it, p) =>
+                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * k.slashGlow, new Color(gc.r, gc.g, gc.b, 0), FxMat.Alpha(), 0.14f, (it, p) =>
                 {
                     float b = Ease.Bump(p, 0.15f);
                     it.rt.sizeDelta = Vector2.one * k.slashGlow * (0.6f + 0.4f * b);
@@ -1272,7 +1245,9 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<RimeWardenTuning>.I;
             float rear = 0.22f, land = 0.38f, y = k.sleetY;
-            Key(new BossPose { dy = 26, sy = 0.05f, rot = 5 }, rear, 0.04f, 0.4f);
+            // it leans back to the left, then throws its whole body right just before the front comes in at the left edge
+            Key(new BossPose { dy = 26, sy = 0.05f, dx = -k.sleetLean.x, rot = k.sleetLean.y }, rear * 0.8f, rear * 0.2f, 0.12f);
+            Key(new BossPose { dy = -14, sy = -0.04f, dx = k.sleetLean.x * 1.4f, rot = -k.sleetLean.y * 1.3f }, 0.1f, 0.16f, 0.45f, rear);
             look = lookWant = new Vector2(-14, -6);
             bladeTarget = 120;
             S.After(rear, () => { bladeTarget = -90; S.After(0.35f, () => bladeTarget = 0, true); }, true);
@@ -1286,7 +1261,8 @@ namespace Heroes.Presentation.Bosses
             bool storm = SleetStrip(X, Fade, life, rear, k);
             // the front itself: the painted frost wall stood on end, its ice edge leading, over the figures
             var edge = FxArt.Pick("rime-front"); float stand = HeroesFx.CardFeet(0).y + k.sleetFront.x * 0.48f;   // its foot is on the ledge, above the names and health bars
-            RowFront(edge, k.sleetFront, 90, k.sleetFront.y * 0.42f, stand, new Color(1, 1, 1, k.sleetFrontAlpha), FxMat.Add(1f), land, step);
+            RowFront(edge, k.sleetFront, 90 - k.sleetTilt, k.sleetFront.y * 0.42f, stand, new Color(1, 1, 1, k.sleetFrontAlpha), FxMat.Add(1f), land, step);
+            SleetTeeth(k, land, step);
             if (!storm) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), wall, Fx.Hdr(Glacier, 0.8f), FxMat.Add(2f), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age), y);
@@ -1341,7 +1317,7 @@ namespace Heroes.Presentation.Bosses
                 {
                     RowPush(slot);
                     var at = HeroesFx.CardTop(slot);
-                    HeroGlow(at, Frost, 250, 0.18f, 2.4f);
+                    HeroGlow(at, Frost, 250, 0.18f, 1.4f);
                     var f = new FxBurst { shape = FxShape.Flake, count = 8, speedMin = 200, speedMax = 600, sizeMin = 10, sizeMax = 22, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -10, arc = 100, intensity = 2f }.Cols(Frost, Glacier);
                     Fx.Emit(FxLayer.Impact, at, f);
                     if (storm && k.sleetShards > 0)
@@ -1357,6 +1333,24 @@ namespace Heroes.Presentation.Bosses
                 }, true);
             }
             return land;
+        }
+
+        /// <summary>
+        /// The jagged edge of the sweep: painted ice spikes (rime-spike, solid, no added light) driven forward along the leaning
+        /// front, long and short by turns, the top ones furthest ahead. They are what reads as the wall, so the light
+        /// behind them can stay low and the faces show through it.
+        /// </summary>
+        void SleetTeeth(RimeWardenTuning k, float land, float step)
+        {
+            int n = Mathf.Max(0, k.sleetTeeth); float foot = HeroesFx.CardFeet(0).y + 20, tall = k.sleetFront.x * 0.9f, lean = Mathf.Tan(k.sleetTilt * Mathf.Deg2Rad);
+            for (int i = 0; i < n; i++)
+            {
+                var sp = FxArt.Pick("rime-spike", i); if (sp == null) return;
+                float u = n == 1 ? 0.5f : i / (float)(n - 1), h = Mathf.Lerp(k.sleetTooth.y, k.sleetTooth.x, (i & 1) == 0 ? u * 0.5f : 0.55f + u * 0.45f), y = foot + tall * u;
+                // a spike points up in the painting: turned to point ahead, the low ones a little up and the high ones nearly flat
+                float turn = -90 + Mathf.Lerp(24, -4, u), lead = h * 0.35f - (tall * (u - 0.5f)) * lean;
+                RowFront(sp, new Vector2(h * FxArt.Aspect("rime-spike") * 1.25f, h), turn, lead, y, new Color(1, 1, 1, k.sleetToothAlpha), FxMat.Alpha(), land, step);
+            }
         }
 
         /// <summary>

@@ -725,9 +725,10 @@ namespace Heroes.Presentation
             chipNum.gameObject.SetActive(num);
             if (num) { chipNum.text = b.Timer.ToString(); chipNum.rectTransform.anchoredPosition = chipIcon.rectTransform.anchoredPosition; }
 
-            // aim line: dashed at Lock, solid early in Fire; none for a row, a piece or a spike
+            // aim line: dashed at Lock, solid early in Fire; none for a row, a piece or a spike, and no solid one for the veil,
+            // which is a cloth and not a shot (the line read as a white stick beside it)
             float fireAim = beatOn ? Mathf.Min(tk.fireAimMax, tk.fireAimShare * Mathf.Max(0, beat.hit - beat.t0)) : 0;
-            bool lineFire = fire && !row && HeroesFx.Now < beat.t0 + fireAim + 0.001f;
+            bool lineFire = fire && !row && beat.kind != "veil" && HeroesFx.Now < beat.t0 + fireAim + 0.001f;
             bool lineLock = !fire && state == "lock" && !row && !pieceTurn;
             if (lineFire || lineLock)
             {

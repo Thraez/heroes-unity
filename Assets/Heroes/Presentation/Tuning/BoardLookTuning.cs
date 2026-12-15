@@ -20,16 +20,15 @@ namespace Heroes.Presentation
         public Vector2 dressCoalSize = new Vector2(34, 58);
         [Tooltip("Ember dress, painted burst over a group of four or more: canvas pixels across at full size, seconds, alpha.")] public Vector3 dressBigBurst = new Vector3(460, 0.5f, 0.8f);
         [Tooltip("How much of the flat colour flash over each popped gem a dressed match keeps (1 is the plain match).")] [Range(0, 1)] public float dressFlash = 0.25f;
-        [Tooltip("Painted head of the orbs that fly to the hero, times the orb's own size.")] public float dressOrbScale = 1.9f;
 
         [Header("Cell pop")]
         public float gemSize = 176;
         [Tooltip("Seconds the still copy waits before the wave reaches it; shorter waits skip the copy.")] public float holdMin = 0.03f;
         public float ghostLife = 0.2f;
         [Tooltip("Peak alpha of the swelling copy of a popped gem.")] public float ghostAlpha = 0.7f;
-        [Tooltip("How far the pop flash leans to white at chain 1 (0 to 1). Low, so the gem keeps its colour.")] public float flashWhite = 0.1f;
-        [Tooltip("Extra whitening of the flash at full chain heat (chain 5 and up).")] public float flashHeat = 0.35f;
-        [Tooltip("The added white flash, used only from the outline chain step (outlineChainAt) up: seconds, brightness, peak alpha, peak point.")] public float flashLife = 0.17f, flashBright = 1.3f, flashAlpha = 0.9f, flashBump = 0.2f;
+        [Tooltip("How far the pop flash leans to white (0 to 1) for its first frames; after them it is the gem's own colour. Reduced motion: no white.")] public float flashWhite = 0.6f;
+        [Tooltip("Seconds of that white: two frames at 60 a second. Longer, and a matched gem reads as white.")] public float flashWhiteTime = 0.034f;
+        [Tooltip("The pop flash: seconds and peak point.")] public float flashLife = 0.17f, flashBump = 0.2f;
         [Tooltip("Every other pop flash is the gem's silhouette in its core colour drawn over it (not added): HDR boost and peak alpha.")] public float flashSoftBright = 1f, flashSoftAlpha = 0.55f;
         [Tooltip("The flash swells this many times as much as the ghost.")] public float flashSwell = 1.25f;
         [Tooltip("Added glow under each pop. Above about 1.5 brightness the gem colour clips to white.")] public float popGlowSize = 210, popGlowHeat = 40, popGlowLife = 0.2f, popGlowBright = 1.2f, popGlowBrightHeat = 0.6f;
@@ -41,14 +40,14 @@ namespace Heroes.Presentation
         public int sparksBig = 8, sparksSmall = 6;
         public float swellBase = 0.32f, swellStep = 0.05f;
         public float threeRingFrom = 40, threeRingTo = 118, threeRingLife = 0.2f, threeRingBright = 2f;
-        public float fourRingFrom = 60, fourRingTo = 310, fourRingLife = 0.34f, fourRingBright = 2.5f;
+        public float fourRingFrom = 60, fourRingTo = 170, fourRingLife = 0.34f, fourRingBright = 2.5f;
         public float fourRing2From = 40, fourRing2To = 220, fourRing2Life = 0.22f, fourRing2Bright = 2.5f;
-        public float fourGlowSize = 440, fourGlowLife = 0.24f, fourGlowBright = 2.4f;
+        public float fourGlowSize = 440, fourGlowLife = 0.24f, fourGlowBright = 1.5f;
         public int fourSparks = 26;
         public float fourRadius = 70, fourSpeedMin = 600, fourSpeedMax = 1300, fourSizeMin = 22, fourSizeMax = 30, fourLifeMin = 0.3f, fourLifeMax = 0.6f, fourGravity = 900;
         [Tooltip("How far the five-match centre glow leans from the gem colour to white (0 to 1).")] public float fiveGlowWhite = 0.4f;
-        public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 2.4f, fiveGlowDelay = 0.1f;
-        public float fiveGlow2Size = 760, fiveGlow2Life = 0.36f, fiveGlow2Bright = 2.4f, fiveGlow2Delay = 0.15f;
+        public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 1.6f, fiveGlowDelay = 0.1f;
+        public float fiveGlow2Size = 760, fiveGlow2Life = 0.36f, fiveGlow2Bright = 1.6f, fiveGlow2Delay = 0.15f;
         [Tooltip("How far the five-match star flare leans from the gem colour to white (0 to 1).")] public float fiveFlareWhite = 0.4f;
         public float fiveFlareSize = 440, fiveFlareLife = 0.3f, fiveFlareBright = 3.5f;
         public float fiveRingFrom = 70, fiveRingTo = 200, fiveRingLife = 0.4f, fiveRingBright = 3f;
@@ -59,18 +58,14 @@ namespace Heroes.Presentation
         public float fiveRadius = 90, fiveSpeedMin = 700, fiveSpeedMax = 1600, fiveLifeMin = 0.35f, fiveLifeMax = 0.7f;
         public float fivePulse = 0.2f;
         [Header("Match, cascade")]
-        [Tooltip("Seconds the rings of earlier blasts and chain steps take to fade once the next one fires.")] public float oldRingFade = 0.08f;
+        [Tooltip("Seconds the last link's leftovers (rings, bands, beams, glows, its word) take to fade once the next link starts.")] public float linkFade = 0.08f;
+        [Tooltip("How far a chain's glow and ring lean to white at full heat (chain 5 and up).")] public float chainWhite = 0.15f;
+        [Tooltip("Chain step from which a plain match of 3 gets a ring.")] public int chainRingAt = 3;
         public float chainRingFrom = 50, chainRingTo = 180, chainRingStep = 30, chainRingLife = 0.3f, chainRingBright = 2.2f, chainRingHeat = 0.8f, chainRingDelay = 0.03f;
         public int chainCap = 6;
         public float chainGlowBase = 0.2f, chainGlowStep = 0.06f;
         [Tooltip("Feel pass: the soft pop flash grows this much in alpha at full chain heat (chain 5), so each cascade step pops brighter.")] public float chainFlashGain = 0.3f;
         [Tooltip("Feel pass: a soft glow over each cascade match from chain 2: size, size per step, seconds, brightness, brightness per step.")] public float chainBloomSize = 260, chainBloomStep = 40, chainBloomLife = 0.2f, chainBloomBright = 0.9f, chainBloomBrightStep = 0.25f;
-
-        [Header("Chain streak")]
-        public float streakTravelMax = 520, streakTravelBase = 220, streakTravelStep = 50;
-        public float streakLenBase = 150, streakLenStep = 50, streakWidth = 44, streakLife = 0.28f, streakDelay = 0.02f;
-        public float streakBright = 2.2f, streakCoreBright = 3.5f;
-        public float streakThinFrom = 0.35f, streakThinGain = 0.65f, streakBodyWidth = 46, streakCoreWidth = 16;
 
         [Header("Star flare")]
         public float flareTurn = 20, flareFrom = 0.6f, flareGrow = 0.5f, flareBump = 0.12f;
@@ -88,8 +83,7 @@ namespace Heroes.Presentation
 
         [Header("Blast gem (kind 1)")]
         public float b1Mix = 0.35f;
-        public float b1GlowSize = 360, b1GlowLife = 0.2f, b1GlowBright = 3.5f, b1GlowDelay = 0.1f;
-        public float b1RingFrom = 40, b1RingTo = 200, b1RingLife = 0.26f, b1RingBright = 3f;
+        public float b1GlowSize = 360, b1GlowLife = 0.2f, b1GlowBright = 1.8f, b1GlowDelay = 0.1f;
         public float b1Beam = 110;
         [Tooltip("Canvas pixels the 'Blast!' name sits above the origin cell, clear of the ring and the ghost.")] public float b1StampLift = 170;
         [Tooltip("The 'Blast!' name: font size, colour and the width of its dark edge in canvas pixels (eight offset copies).")] public float b1LabelSize = 64;
@@ -110,7 +104,6 @@ namespace Heroes.Presentation
         public float b3GlowSize = 720, b3GlowLife = 0.28f, b3GlowBright = 1.8f, b3GlowDelay = 0.1f;
         public Color b3Flare = new Color(1f, 0.9f, 0.7f);
         public float b3FlareSize = 1100, b3FlareLife = 0.34f, b3FlareBright = 3.5f;
-        public float b3RingFrom = 60, b3RingTo = 560, b3RingLife = 0.42f, b3RingBright = 3f;
         [Tooltip("Width of the cross bands in canvas pixels.")] public float b3BandWidth = 620;
         [Tooltip("Extra length of the cross bands beyond the board.")] public float b3BandExtra = 80;
         public float b3BeamWhite = 0.3f, b3Beam = 120;
@@ -119,8 +112,6 @@ namespace Heroes.Presentation
 
         [Header("Prism (kind 2)")]
         [Tooltip("Centre glow in the colour the prism eats. Above about 1.5 brightness it clips to white.")] public float b2GlowSize = 420, b2GlowLife = 0.3f, b2GlowBright = 1.2f, b2GlowDelay = 0.12f;
-        public float b2RingFrom = 40, b2RingTo = 200, b2RingStep = 70, b2RingLife = 0.32f, b2RingBright = 2.6f, b2RingGap = 0.04f;
-        public float b2RingSat = 0.45f;
         public float b2FlareSize = 520, b2FlareLife = 0.3f, b2FlareBright = 1.2f;
         [Tooltip("Ray colour: b2RayMix 1 is the colour of the gems the prism takes, 0 a pastel rainbow of b2RaySat.")] public float b2RayBase = 0.05f, b2RaySat = 0.4f, b2RayMix = 1f, b2RayWidth = 42, b2RayBright = 3f;
         public int b2Shake = 3, b2Stop = 2;
@@ -212,7 +203,6 @@ namespace Heroes.Presentation
         [Range(0, 1)] [Tooltip("Not used since the group glow replaced the big-group outline; kept so saved assets still load.")] public float outlineBigAlpha = 0.5f;
         [Tooltip("Group glow: canvas px it reaches past the outer cell centres (100 is the cell edge), seconds, brightness (added).")] public float groupGlowPad = 150, groupGlowLife = 0.32f, groupGlowBright = 1.3f;
         [Range(0, 1)] [Tooltip("Peak alpha of the group glow.")] public float groupGlowAlpha = 0.55f;
-        [Tooltip("From this chain step every match gets an outline in its hot colour.")] public int outlineChainAt = 4;
         public float outlineWidth = 10, outlineGlowWidth = 38, outlineLife = 0.3f, outlineBright = 3f, outlineGlowAlpha = 0.45f;
 
         [Header("Match tags (part 9): size and chain multipliers over the match")]
@@ -227,8 +217,6 @@ namespace Heroes.Presentation
         [Tooltip("Blast gem: width in canvas pixels of the warm band along its row and column, drawn over the board (not added).")] public float b1BandWidth = 110;
         public float b1BandAlpha = 0.6f;
         [Tooltip("Colour of the blast gem's bands, a warm orange that stays orange because it is not added.")] public Color b1BandColour = new Color(1f, 0.6f, 0.25f);
-        [Tooltip("Seconds the burnt-in afterglow stays on a blasted line.")] public float afterLife = 0.6f;
-        public float afterAlpha = 0.3f, afterWidth = 130, afterBright = 1.6f;
         [Tooltip("Shards thrown from the blast origin (blast gem, wide blast).")] public int b1Shards = 18, b3Shards = 28;
         public float blastShardSizeMin = 18, blastShardSizeMax = 40, blastShardSpeed = 1300, blastShardRadius = 50;
         [Tooltip("Blasts touching more cells than this throw no chips from the cells, so the particle systems stay under the cap.")] public int chipCellsMax = 12;
