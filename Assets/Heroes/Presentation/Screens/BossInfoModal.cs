@@ -14,7 +14,7 @@ namespace Heroes.Presentation
     public sealed class BossInfoModal : MenuScreen
     {
         BossDef boss; Lab lab; ICollection<string> contracts; bool timed; int megaNeed, runAt; List<string> team;
-        RectTransform art, picture, pills, list; ScrollRect scroll; Image fade; TextMeshProUGUI title;
+        RectTransform art, picture, pills, list; ScrollRect scroll; Image fade; RectTransform more; TextMeshProUGUI title;
         public BossInfoModal(HeroesApp app) : base(app) { }
 
         static MenuTuning K => Tuning<MenuTuning>.I;
@@ -34,6 +34,7 @@ namespace Heroes.Presentation
             var inner = UiKit.VBox(Card, "Inner", k.panelGap); inner.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(side, side, 0, side); UiKit.Le(inner.gameObject, flexW: 1, flexH: 0);
             list = UiParts.ScrollList(inner, "Scroll", k.infoGap, out scroll);
             fade = UiKit.ScrollFade(scroll, UiParts.PanelColour);
+            more = MoreMark(inner); scroll.onValueChanged.AddListener(_ => ShowMore());
             UiParts.Button(inner, "Close", UiStyle.Primary, () => app.CloseBossInfo());
         }
 
@@ -91,7 +92,29 @@ namespace Heroes.Presentation
             if (words.Count > 0) { UiParts.Section(list, "What the words mean"); foreach (var w in words) BoardRow(w); }
             if (lab.heropieces && team != null) { UiParts.Section(list, "Hero pieces"); foreach (var s in MenuText.PieceLines(team)) Para(s); }
             MenuSheet.FitList(Card, scroll, fade, k.panelTallHeight - k.infoArtHeight - k.primaryHeight - k.panelGap - k.infoPad - 2 * k.panelArtRim);
-            scroll.verticalNormalizedPosition = 1;
+            scroll.verticalNormalizedPosition = 1; ShowMore();
+        }
+
+        // A long page only looks cut off, so a small "More" with an arrow sits on the bottom edge until the end is in view.
+        // It lets drags through to the list.
+        RectTransform MoreMark(RectTransform host)
+        {
+            var k = K; var strip = UiKit.Rect(host, "More"); strip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            strip.SetSiblingIndex(fade.transform.GetSiblingIndex() + 1);   // over the fade
+            var follow = strip.gameObject.AddComponent<UiEdgeFollow>(); follow.target = (RectTransform)scroll.transform; follow.height = k.infoMoreHeight; follow.Place();
+            var pill = UiKit.Img(strip, "Pill", k.infoMoreFill, UiKit.Rounded(Mathf.RoundToInt(k.infoMoreHeight * 0.5f))); pill.raycastTarget = false;
+            var r = pill.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f); r.anchoredPosition = Vector2.zero; r.sizeDelta = new Vector2(k.infoMoreWidth, k.infoMoreHeight);
+            var rim = UiKit.Img(r, "Rim", k.gold, UiParts.Ring(Mathf.RoundToInt(k.infoMoreHeight * 0.5f), 2)); rim.raycastTarget = false; UiKit.Stretch(rim.rectTransform);
+            var words = UiParts.Text(r, "More", k.smallFont, k.gold, true, TextAlignmentOptions.Center, true); words.raycastTarget = false; UiKit.Stretch(words.rectTransform, 0, 0, k.infoMoreIcon, 0);
+            var icon = UiParts.Icon(r, UiIcon.Chevron, k.infoMoreIcon); icon.raycastTarget = false;
+            var ir = icon.rectTransform; ir.anchorMin = ir.anchorMax = new Vector2(1, 0.5f); ir.pivot = new Vector2(0.5f, 0.5f); ir.anchoredPosition = new Vector2(-k.infoMoreHeight * 0.75f, 0); ir.localEulerAngles = new Vector3(0, 0, -90);
+            return strip;
+        }
+
+        void ShowMore()
+        {
+            float below = scroll.content.rect.height - scroll.viewport.rect.height - scroll.content.anchoredPosition.y;
+            more.gameObject.SetActive(scroll.vertical && below > Tuning<UiKitTuning>.I.scrollFade);   // the last fade's height is empty space
         }
 
         void Para(string s) { UiParts.Text(list, s, K.bodyFont, K.ink); }

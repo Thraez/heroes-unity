@@ -201,6 +201,10 @@ namespace Heroes.Presentation
         [Tooltip("Space between the lines.")] public float infoGap = 10;
         public float infoIcon = 56;
         public float infoNameFont = 32;
+        [Tooltip("The \"More\" mark on the bottom edge of a page that scrolls.")] public float infoMoreHeight = 52;
+        public float infoMoreWidth = 168;
+        public float infoMoreIcon = 32;
+        public Color infoMoreFill = H(0x0a0d18, 0.95f);
         [Tooltip("Name and icon of a board action or piece.")] public Color boardInk = H(0xe7c9ff);
         public float chipHeight = 96;
         public float chipIcon = 44;
