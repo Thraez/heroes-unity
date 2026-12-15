@@ -248,9 +248,9 @@ namespace Heroes.Presentation
         [Tooltip("Size of the burst as the Warden falls.")] public float dieBurst = 900;
         [Tooltip("Width and height of the painted sleet in the sweep, canvas pixels.")] public Vector2 stormSize = new Vector2(820, 520);
         [Tooltip("Light of the painted sleet.")] public float stormBright = 1.3f;
-        [Tooltip("Strength of the sleet drawn over the figures as it passes (the copy behind them is at full).")] [Range(0, 1)] public float stormFrontAlpha = 0.4f;
-        [Tooltip("The sweep's front: rime-front stood on end, its height on screen and its depth, canvas px, and its strength over the figures.")] public Vector2 sleetFront = new Vector2(600, 300);
-        [Range(0, 1)] public float sleetFrontAlpha = 0.85f;
+        [Tooltip("Strength of the sleet drawn over the figures as it passes (the copy behind them is at full).")] [Range(0, 1)] public float stormFrontAlpha = 0.3f;
+        [Tooltip("The sweep's front: rime-front stood on end, its height on screen and its depth, canvas px, and its strength over the figures.")] public Vector2 sleetFront = new Vector2(500, 300);
+        [Range(0, 1)] public float sleetFrontAlpha = 0.65f;
         [Tooltip("How fast its streaks run ahead inside it: strip widths per second.")] public float stormScroll = 1.6f;
         [Tooltip("Painted ice pieces torn along at each hero as the sweep passes.")] public int sleetShards = 5;
     }

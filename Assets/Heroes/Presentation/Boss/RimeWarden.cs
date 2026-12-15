@@ -1285,8 +1285,8 @@ namespace Heroes.Presentation.Bosses
             float Fade(float age) => 1 - Mathf.Clamp01((age - (life - 0.16f)) / 0.16f);
             bool storm = SleetStrip(X, Fade, life, rear, k);
             // the front itself: the painted frost wall stood on end, its ice edge leading, over the figures
-            var edge = FxArt.Pick("rime-front"); float mid = (HeroesFx.CardTop(2).y + HeroesFx.CardFeet(2).y) * 0.5f;
-            RowFront(edge, k.sleetFront, 90, k.sleetFront.y * 0.42f, mid + 20, new Color(1, 1, 1, k.sleetFrontAlpha), FxMat.Add(k.stormBright), land, step);
+            var edge = FxArt.Pick("rime-front"); float stand = HeroesFx.CardFeet(0).y + k.sleetFront.x * 0.48f;   // its foot is on the ledge, above the names and health bars
+            RowFront(edge, k.sleetFront, 90, k.sleetFront.y * 0.42f, stand, new Color(1, 1, 1, k.sleetFrontAlpha), FxMat.Add(1f), land, step);
             if (!storm) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), wall, Fx.Hdr(Glacier, 0.8f), FxMat.Add(2f), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age), y);
@@ -1539,6 +1539,8 @@ namespace Heroes.Presentation.Bosses
             public Vector2 rampU;
             /// <summary>For a strip that repeats sideways: the part of its width shown (1 = all) and where that part starts.</summary>
             public float share = 1, scroll;
+            /// <summary>The part of the picture's height shown, from its bottom (1 = all).</summary>
+            public float tall = 1;
             static readonly List<float> xs = new List<float>(), ys = new List<float>();
 
             public override void ModifyMesh(VertexHelper vh)
@@ -1567,7 +1569,7 @@ namespace Heroes.Presentation.Bosses
                         float fy = ey > 0 ? Mathf.Clamp01(Mathf.Min(y - r.yMin, r.yMax - y) / ey) : 1;
                         float a = capped ? Mathf.Lerp(Mathf.Min(c.a, cap), c.a, Mathf.Clamp01((y - capL) / Mathf.Max(1, capBlend))) : c.a;
                         if (ramp) a *= Mathf.Clamp01((x - r0) / Mathf.Max(1, r1 - r0));
-                        var u = new Vector2(Mathf.LerpUnclamped(uv.x, uv.z, scroll + share * (x - r.xMin) / r.width), Mathf.Lerp(uv.y, uv.w, (y - r.yMin) / r.height));
+                        var u = new Vector2(Mathf.LerpUnclamped(uv.x, uv.z, scroll + share * (x - r.xMin) / r.width), Mathf.Lerp(uv.y, uv.w, tall * (y - r.yMin) / r.height));
                         vh.AddVert(new Vector3(x, y), new Color(c.r, c.g, c.b, a * Mathf.Min(fx, fy)), u);
                     }
                 for (int j = 0; j < ny - 1; j++)
