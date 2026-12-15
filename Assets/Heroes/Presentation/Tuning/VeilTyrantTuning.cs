@@ -185,6 +185,8 @@ namespace Heroes.Presentation
         [Header("Stolen gem (silence, drain, strike, mega)")]
         [Tooltip("Canvas pixels from the hero's chest (FightLayout.Body, canvas 1562) to its charge segment row (canvas 1288), where the stolen gem comes from and the drain flash lands.")]
         public Vector2 barOffset = new Vector2(0, -274);
+        [Tooltip("Canvas pixels from the hero's chest (HeroesFx.Card) to where the hook bites and the torn gem, the beads and the threads start: on the body, above the name strip, so nothing lies over a health number.")]
+        public Vector2 grabOffset = new Vector2(0, -40);
         [Tooltip("Canvas pixels the gem torn out by silence and the mega rises above the bar, clear of the padlock, the SILENCED word and the damage number, before it is carried off.")]
         public float tokenLift = 330;
         [Tooltip("Canvas pixels the lifted gem moves sideways (negative is left), away from the damage number, which sits right of the card centre.")]
@@ -284,6 +286,8 @@ namespace Heroes.Presentation
         [Tooltip("Size of the closed chain ring (veil-seal) round a silenced hero, canvas pixels. Its open middle is about two thirds of it. The heroes stand about 210 apart, so a much larger ring lies on the neighbours.")] public float sealSize = 270;
         [Tooltip("The ring comes in at this many times its size and takes this many seconds to close.")] public float sealFrom = 1.9f, sealClose = 0.14f;
         [Tooltip("Canvas pixels from the middle of the hero's body to the middle of the ring.")] public Vector2 sealAt = new Vector2(0, 20);
-        [Tooltip("Width of the drain ribbons, how far their ends hang from the top of the body, and the seconds they stay down.")] public float ribbonWidth = 100, ribbonDip = -40, ribbonHold = 0.5f;
+        [Tooltip("Width of the drain ribbons, how far their ends hang from the top of the body, and the seconds they stay down.")] public float ribbonWidth = 62, ribbonDip = -40, ribbonHold = 0.5f;
+        [Tooltip("Tint of the drain ribbons over their painted rose and gold, and their strength: dark silk, so the boss and the heroes' colours lead.")] public Color ribbonTint = new Color(0.62f, 0.38f, 0.48f, 0.9f);
+        [Tooltip("Share of the painting's length spread down a ribbon (fewer folds), its width at the corona as a share of the full width, and how far it bows sideways, canvas px.")] public float ribbonShare = 0.4f, ribbonTop = 0.25f, ribbonBow = 36;
     }
 }
