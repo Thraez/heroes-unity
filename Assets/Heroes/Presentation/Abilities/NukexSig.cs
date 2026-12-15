@@ -385,7 +385,7 @@ namespace Heroes.Presentation.Abilities
                 s.Own(s.S.Sprite(FxLayer.Impact, water, home, Vector2.one * big, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
                 {
                     bool on = State(s.t, out var pos, out var k, out var rot, out var a);
-                    if (!behind && s.t >= under) { behind = true; s.fx.BehindFigures(it); }   // the same drop goes on behind the heroes
+                    if (!behind && s.t >= under) { behind = true; if (s.fx != null) s.fx.BehindFigures(it); }   // the same drop goes on behind the heroes
                     it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * big * k; it.rt.localRotation = Quaternion.Euler(0, 0, s.t < riseEnd ? 0 : rot + 180);   // the point trails
                     it.img.color = new Color(1, 1, 1, on ? a : 0);
                 }, 0, true));
