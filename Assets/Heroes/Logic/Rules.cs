@@ -390,7 +390,9 @@ namespace Heroes.Logic
             int add = Math.Min(n, r.Cap - r.N); if (add <= 0) return;
             r.N += add;
             Ev(g, E("ramp").Add("op", "grow").Add("kind", r.Kind).Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("add", add).Add("cap", r.Cap).Add("left", r.Left));
-            if (r.Kind == "swell") HealAll(g, x => x.Max * r.Per * add, "heal");
+            // the tide heals the standing as each gem is counted; it never raises the fallen, even with the Revive meter on
+            // (the cast's own heal does, like every heal), or one long cascade would be a run of free revives
+            if (r.Kind == "swell") { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + x.Max * r.Per * add * hf); }
         }
         static void StokeAdd(Game g, Burn u, int n)
         {
@@ -445,6 +447,13 @@ namespace Heroes.Logic
                 // Riptide, building (Oska): the wave counts every Tide gem matched over the next Moves moves, the gems of the
                 // move that triggered the cast included, at most Cap, then hits for Pow x attack for each (RampEnd).
                 var r = StartRamp(g, h, s); info.Add("n", r.N).Add("cap", r.Cap == int.MaxValue ? 0 : r.Cap).Add("moves", r.Moves);
+            }
+            else if (s.Kind == "swell")
+            {
+                // Undertow, swelling (Mirel): the team heals Rest of its health at the cast and Pow more for every Tide gem
+                // matched over the next Moves moves, the gems of the match that triggered the cast included, at most Cap gems.
+                var r = StartRamp(g, h, s); info.Add("n", r.N).Add("cap", r.Cap == int.MaxValue ? 0 : r.Cap).Add("moves", r.Moves);
+                HealAll(g, x => x.Max * (s.Rest + s.Pow * r.N), "heal");
             }
             else if (s.Kind == "stoke")
             {

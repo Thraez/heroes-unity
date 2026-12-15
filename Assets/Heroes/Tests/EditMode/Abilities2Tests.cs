@@ -461,6 +461,61 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, g.burns[1].Extra); Assert.AreEqual(3, g.burns[1].Left);
         }
 
+        // ---- swell (Mirel): heals at the cast, then for every Tide gem matched over the next moves ----
+
+        static Game SwellGame(int trig, string[] con = null)
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire"), Team = TeamPick.Picks(Team), Contracts = con ?? new string[0], Mode = "moves" });
+            Pin(g, 1, "swell", pow: 0.03, hit: 6, rest: 0.10, moves: 3, cap: 10);
+            foreach (var x in g.team) x.Hp = x.Max * 0.2;
+            g.team[1].Trig = trig; g.boss.Timer = 99; return g;
+        }
+
+        [Test]
+        public void SwellHealsAtTheCastAndForEveryTideGemMatchedAfter()
+        {
+            var g = SwellGame(3); var x = g.team[3];
+            var sp = First(g, Fire(g, 1), "special");
+            Assert.AreEqual("swell", sp.Str("kind")); Assert.AreEqual(3, sp.Int("n")); Assert.AreEqual(10, sp.Int("cap")); Assert.AreEqual(3, sp.Int("moves"));
+            Assert.AreEqual(x.Max * (0.2 + 0.10 + 0.03 * 3), x.Hp, 1e-9, "10% and 3% for each gem of the trigger match");
+            g.team[1].Charge = 0; TriggerBoard(g, 1); int from = g.ev.Count; double hp = x.Hp;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            int tide = System.Math.Min(7, MatchedGems(g, 1, from, g.ev.Count));
+            Assert.GreaterOrEqual(tide, 3);
+            Assert.AreEqual(hp + x.Max * 0.03 * tide, x.Hp, 1e-9, "3% a gem as it is matched");
+            Assert.AreEqual(3 + tide, g.ramps.Single().N); Assert.AreEqual(2, g.ramps[0].Left);
+        }
+
+        [Test]
+        public void SwellStopsAtItsCapAndAfterThreeMoves()
+        {
+            var g = SwellGame(25); var x = g.team[3];
+            Fire(g, 1);
+            Assert.AreEqual(x.Max * (0.2 + 0.10 + 0.03 * 10), x.Hp, 1e-9, "ten gems at most: 40% in all");
+            g.team[1].Charge = 0; TriggerBoard(g, 1); double hp = x.Hp;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            Assert.AreEqual(hp, x.Hp, 1e-9, "a full tide heals no more");
+            g = SwellGame(0); Fire(g, 1); int from = g.ev.Count;
+            for (int i = 0; i < 3; i++) { g.team[1].Charge = 0; AnyMove(g); }
+            Assert.IsNotNull(Ramp(g, from, "end")); Assert.AreEqual(0, g.ramps.Count);
+            x = g.team[3]; hp = x.Hp; g.team[1].Charge = 0; TriggerBoard(g, 1);
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            Assert.AreEqual(hp, x.Hp, 1e-9, "the tide is over after three moves");
+        }
+
+        [Test]
+        public void SwellHonoursHealsDoHalfAndNeverRaisesTheFallenPerGem()
+        {
+            var g = SwellGame(0, new[] { "halfheal" }); var x = g.team[3]; g.team[4].Hp = 0;
+            Fire(g, 1);
+            Assert.AreEqual(x.Max * (0.2 + 0.05), x.Hp, 1e-9);
+            g.team[1].Charge = 0; TriggerBoard(g, 1); int from = g.ev.Count; double hp = x.Hp;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            int tide = MatchedGems(g, 1, from, g.ev.Count);
+            Assert.AreEqual(hp + x.Max * 0.015 * tide, x.Hp, 1e-9);
+            Assert.AreEqual(0, g.team[4].Hp, "the fallen stay down");
+        }
+
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
