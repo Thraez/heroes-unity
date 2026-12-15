@@ -138,6 +138,7 @@ namespace Heroes.Logic
         // Hero pieces (switch 'heropieces', HeroPieces.cs); the arrays and the list are null while the switch is off.
         public int[] hpc;           // the hero slot whose piece sits in each cell, or -1
         public List<int> hpq;       // slots whose piece is off the board, in the order they were cleared
+        public int[] hpFires;       // how often each slot's piece power worked
         public int hpRests, hpWaits;            // rests, and rests after which a living hero's piece still had to wait
         public double endT;
 

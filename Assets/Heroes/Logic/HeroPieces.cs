@@ -17,6 +17,19 @@ namespace Heroes.Logic
         /// <summary>The cell this hero's piece sits in, or -1 while it is off the board.</summary>
         public static int HeroCell(Game g, int slot) { if (g.hpc != null && slot >= 0) for (int j = 0; j < g.hpc.Length; j++) if (g.hpc[j] == slot) return j; return -1; }
 
+        /// <summary>Whether this hero's piece power works now: the piece is on the board, its hero stands, and a passive one is
+        /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
+        public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
+
+        // The cell slot's piece works from, or -1; with a key, only if it is that power.
+        static int PowerCell(Game g, int slot, string key)
+        {
+            if (g.hpc == null || slot < 0 || g.team[slot].Hp <= 0) return -1;
+            var p = PiecePowerOf(g.team[slot].Name); if (p == null || (key != null && p.Key != key)) return -1;
+            int j = HeroCell(g, slot); return j >= 0 && !(p.Passive && g.ice[j] != 0) ? j : -1;
+        }
+        static GameEvent PowerEvent(Game g, int j, int slot, string key) { g.hpFires[slot]++; return Hp("power").Add("j", j).Add("slot", slot).Add("key", key); }
+
         static GameEvent Hp(string op) => E("hpiece").Add("op", op);
         static int HeroCellsOf(Game g, int c) { int n = 0; if (g.hpc != null) foreach (int s in g.hpc) if (s >= 0 && g.team[s].C == c) n++; return n; }
 
@@ -27,26 +40,35 @@ namespace Heroes.Logic
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); var seen = new int[5];
+            g.hpq = new List<int>(); g.hpFires = new int[5]; var seen = new int[5];
             foreach (var h in g.team) { if (h.Bench) continue; int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C; }
         }
+        static void Trade<T>(T[] x, int a, int b) { var t = x[a]; x[a] = x[b]; x[b] = t; }
         // Swap places: the heroes traded slots; their pieces stay where they are.
         static void SwapHeroSlots(Game g, int a, int b)
         {
             int To(int s) => s == a ? b : s == b ? a : s;
             for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = To(g.hpc[j]);
             for (int i = 0; i < g.hpq.Count; i++) g.hpq[i] = To(g.hpq[i]);
+            Trade(g.hpFires, a, b);
         }
         // A special is never born on a hero cell: the next cleared cell of the group without one, or -1 (no special).
         static int OffHeroCell(Game g, List<int> cells, bool[] gone) { foreach (int j in cells) if (gone[j] && g.hpc[j] < 0) return j; return -1; }
 
-        // The hero pieces in this step's cleared cells leave the board and queue to come back.
-        static void ClearHeroPieces(Game g, bool[] gone)
+        // The hero pieces in this step's cleared cells leave the board and queue to come back; then their on-match powers fire,
+        // unless the hero is down. It runs after the step's damage is paid and before the cells empty.
+        static void ClearHeroPieces(Game g, bool[] gone, List<(int j, int k, int kind)> born)
         {
+            var fire = new List<(int j, int slot, string key)>();
             for (int j = 0; j < gone.Length; j++)
             {
                 int s = g.hpc[j]; if (!gone[j] || s < 0) continue;
                 g.hpc[j] = -1; g.hpq.Add(s); Ev(g, Hp("clear").Add("j", j).Add("slot", s));
+                var p = PiecePowerOf(g.team[s].Name); if (p != null && !p.Passive && g.team[s].Hp > 0) fire.Add((j, s, p.Key));
+            }
+            foreach (var (j, s, key) in fire)
+            {
+                if (key == "anvil") { born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
             }
         }
 

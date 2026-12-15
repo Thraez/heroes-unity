@@ -52,6 +52,8 @@ namespace Heroes.Logic
     public sealed class SwitchDef { public string Key, Name, Text; public SwitchDef(string k, string n, string t) { Key = k; Name = n; Text = t; } }
     public sealed class WantDef { public string Short, Text; public WantDef(string s, string t) { Short = s; Text = t; } }
 
+    public sealed class PiecePowerDef { public string Key, Name, Text; public bool Passive; public PiecePowerDef(string k, string n, bool passive, string t) { Key = k; Name = n; Passive = passive; Text = t; } }
+
     public static class Data
     {
         public static readonly ColourDef[] Cols = {
@@ -113,6 +115,14 @@ namespace Heroes.Logic
             { "Oska Deepfang", "big" }, { "Moss Tender", "ability" }, { "Thorne Mossback", "hurt" }, { "Lio Briarshot", "chain" }, { "Dawn Kestrel", "special" },
             { "Sola Brightstep", "chain" }, { "Garro Sunhammer", "big" }, { "Vey Duskling", "ability" }, { "Wren Gloamweaver", "column" }, { "Ione Duskward", "hurt" },
         };
+
+        // Hero pieces (switch 'heropieces'): what a hero's gem on the board does, by hero name. Passive: works while the piece
+        // sits there. Otherwise it fires when the piece is cleared. A hero without an entry has a piece with no power.
+        public static readonly Dictionary<string, PiecePowerDef> PiecePowers = new Dictionary<string, PiecePowerDef> {
+            { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was.") },
+        };
+        public static PiecePowerDef PiecePowerOf(HeroDef h) => h != null ? PiecePowerOf(h.Name) : null;
+        public static PiecePowerDef PiecePowerOf(string hero) => hero != null && PiecePowers.TryGetValue(hero, out var p) ? p : null;
 
         static Data()
         {

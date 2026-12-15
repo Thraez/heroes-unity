@@ -219,6 +219,36 @@ namespace Heroes.Tests.EditMode
             Assert.IsTrue(Rules.SwapGems(g, 8, 13)); Assert.AreEqual(1, Ops(Settle(g), "back").Count); Assert.AreEqual(0, g.hpq.Count);
         }
 
+        // ---- the powers ----
+
+        static Game With(int colour, int pick, int seed = 11, string lab = "heropieces") { var p = (int[])Plain.Clone(); p[colour] = pick; return New(lab, p, seed); }
+
+        [Test]
+        public void EveryPowerIsFoundByHeroAndSaysOneSentence()
+        {
+            foreach (var kv in Data.PiecePowers)
+            {
+                var h = Data.Heroes.SelectMany(c => c).Single(x => x.Name == kv.Key); Assert.AreSame(kv.Value, Data.PiecePowerOf(h));
+                Assert.IsFalse(string.IsNullOrEmpty(kv.Value.Name)); Assert.AreEqual(1, kv.Value.Text.Count(c => c == '.'), kv.Value.Text); Assert.IsTrue(kv.Value.Text.EndsWith("."));
+            }
+            Assert.AreEqual(Data.PiecePowers.Count, Data.PiecePowers.Values.Select(p => p.Key).Distinct().Count());
+            Assert.IsNull(Data.PiecePowerOf(Data.Heroes[0][2])); Assert.IsNull(Data.PiecePowerOf((HeroDef)null));
+        }
+
+        [Test]
+        public void AnvilLeavesABlastThatWaits()
+        {
+            var g = With(0, 1); Set(g, Still, (0, 20)); Assert.IsTrue(Rules.HeroPieceOn(g, 0));
+            Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
+            var p = Ops(ev, "power").Single(); Assert.AreEqual("anvil", p.Str("key")); Assert.AreEqual(20, p.Int("j")); Assert.AreEqual(0, p.Int("slot"));
+            Assert.AreEqual(1, g.sg[20]); Assert.AreEqual(0, g.gems[20]); Assert.IsFalse(g.prime[20], "it does not go off by itself");
+            Assert.AreEqual(0, ev.Count(e => e.T == "blast")); Assert.AreEqual(-1, Rules.HeroAt(g, 20)); Assert.AreEqual(1, g.hpFires[0]);
+            g = With(0, 1); Set(g, Still, (0, 20)); g.team[0].Hp = 0; Rules.SwapGems(g, PlayA, PlayB);
+            Assert.AreEqual(0, Ops(Step1(g), "power").Count, "a downed hero's power is off"); Assert.IsFalse(Rules.HeroPieceOn(g, 0));
+            g = With(0, 1); Set(g, Still, (0, 20)); g.ice[20] = 3; Rules.SwapGems(g, PlayA, PlayB);
+            Assert.AreEqual(1, Ops(Step1(g), "power").Count, "ice does not stop an on-match power");
+        }
+
         // ---- the boss, the shuffle, swap places, converts ----
 
         [Test]
