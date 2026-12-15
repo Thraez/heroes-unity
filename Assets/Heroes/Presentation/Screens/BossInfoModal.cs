@@ -38,15 +38,17 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The boss of a running fight. Call before Show.</summary>
-        public void Present(Game g) { team = new List<string>(); foreach (var h in g.team) team.Add(h.Name); Set(g.boss.D, g.lab, g.con, g.mode == "timed", g.boss.MegaNeed, g.single ? 0 : g.stage + 1); }
+        public void Present(Game g) { team = g.lab.heropieces ? TeamOf(g) : null; Set(g.boss.D, g.lab, g.con, g.mode == "timed", g.boss.MegaNeed, g.single ? 0 : g.stage + 1); }
 
         /// <summary>A boss before the fight, with the switches and contracts the next fight would have. runAt: its place in the run of three, 0 for a single fight.</summary>
         public void Present(BossDef d, GameOptions next, int runAt)
         {
-            team = new List<string>();
-            if (next.Team != null) for (int i = 0; i < next.Team.Length; i++) { var t = next.Team[i]; team.Add(Data.Heroes[t.IsPair ? t.C : i][t.Pick].Name); }
+            // the rules decide who is on the team (Free picks, missing picks), so ask them
+            team = next.Lab != null && next.Lab.heropieces ? TeamOf(Rules.NewGame(next)) : null;
             Set(d, next.Lab ?? new Lab(), next.Contracts ?? new string[0], next.Mode == "timed", 0, runAt);
         }
+
+        static List<string> TeamOf(Game g) { var l = new List<string>(); foreach (var h in g.team) l.Add(h.Name); return l; }
 
         void Set(BossDef d, Lab l, ICollection<string> con, bool t, int need, int at)
         {
