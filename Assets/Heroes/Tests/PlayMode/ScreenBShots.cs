@@ -72,12 +72,12 @@ namespace Heroes.Tests.PlayMode
             var t = g.team[2]; t.Charge = t.Need;
             yield return FxCapture.Frames(40);
             FxCapture.Shot("scrb_03_ready");
-            bool readyRing = hg.HeroFront(2).Find("TapRing").gameObject.activeSelf; int barSlot = hg.AbilityBarSlot;
+            bool readyRing = hg.HeroRect(2).Find("TapRing").gameObject.activeSelf; int barSlot = hg.AbilityBarSlot;
             // targeted: the next strike on Mirel in 2 moves
             g.boss.Kind = "strike"; g.boss.Timer = 2; g.boss.Target = 1;
             yield return FxCapture.Frames(20);
             FxCapture.Shot("scrb_04_targeted");
-            bool targetRing = hg.HeroFront(1).Find("TargetRing").gameObject.activeSelf;
+            bool targetRing = hg.HeroRect(1).Find("TargetRing").gameObject.activeSelf;
             // downed: Sola
             g.team[3].Hp = 0;
             yield return FxCapture.Frames(40);
