@@ -172,7 +172,9 @@ namespace Heroes.Presentation
             if (n != null && !calm) Punch(n, k.hitPunch.x, k.hitPunch.y * (weak ? 1.1f : resist ? 0.9f : 1f), k.hitPunch.z, k.hitPunchSettle);
             if (n != null) stack.Add(n);
             ElementWord(n, weak, resist, k.elementWordOffset, k);
-            if (chip != null) Pop(chip, p + sc.offset, k.chipColour, sc.size, sc.life, sc.rise, sc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+            // the element word now sits on the left too, so the chip steps further out to stay clear of it
+            bool word = !string.IsNullOrEmpty(weak ? k.weakWord : resist ? k.resistWord : null);
+            if (chip != null) Pop(chip, p + sc.offset - new Vector2(word ? k.chipShiftForWord : 0, 0), k.chipColour, sc.size, sc.life, sc.rise, sc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
         }
 
         /// <summary>
