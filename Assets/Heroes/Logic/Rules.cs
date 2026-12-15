@@ -166,6 +166,16 @@ namespace Heroes.Logic
         {
             h.Charge = 0; h.Hush = moves; if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); } Ev(g, E("hush").Add("c", h.C).Add("slot", h.Slot));
         }
+        // Veil (Veil Tyrant, VeilSwaps): the colour of the living hero with the fullest bar (ties: the lower slot) stops falling
+        // for VeilSwaps swaps, through the same ban as Wren's Eclipse. It does nothing while a ban is already on, or when that
+        // colour is the only one left standing.
+        static void Veil(Game g)
+        {
+            int n = g.boss.D.VeilSwaps; if (n <= 0 || g.ban != null) return;
+            Hero best = null; foreach (var x in Living(g)) if (best == null || x.Charge / x.Need > best.Charge / best.Need) best = x;
+            if (best == null || !Living(g).Any(x => x.C != best.C)) return;
+            g.ban = new Ban { C = best.C, Left = n }; Ev(g, E("veil").Add("c", best.C).Add("slot", best.Slot).Add("swaps", n));
+        }
         static void BossAttack(Game g)
         {
             var b = g.boss; var D = b.D; double mul = JsMath.PowInt(D.Grow, b.N) * g.dmgMul; var M = D.Mega; string k = b.Kind;
@@ -203,6 +213,7 @@ namespace Heroes.Logic
                 foreach (var x in Living(g)) { if (!x.Queued) x.Charge *= 1 - D.DrainAll; }
                 Ev(g, E("drainall"));
             }
+            else if (k == "veil") Veil(g);
             else if (k == "silence" && h != null)
             {
                 HurtHero(g, h, D.Strike * 0.6 * mul, 0);

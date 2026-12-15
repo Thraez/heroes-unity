@@ -36,6 +36,8 @@ namespace Heroes.Logic
         public int RootShells;
         // ChillThaw: on every move the boss does not attack, one random gem ices for this many moves.
         public int ChillThaw;
+        // VeilSwaps: the "veil" attack in the pattern stops the colour of the hero with the fullest bar falling for this many swaps.
+        public int VeilSwaps;
         public string[] Traits, Pat, Pieces;
         public SoloDef Solo;
         public MegaDef Mega;
@@ -141,10 +143,10 @@ namespace Heroes.Logic
                 Hp = 15000, First = 4, Turns = 2, Strike = 9, Sweep = 5, Frost = 2, Ice = 5, Thaw = 3, Slash = 7, SlashThaw = 3, Grow = 1.007, Drain = 0.15, Par = 100,
                 Pat = new[] { "strike", "frost", "slash", "sweep" }, PieceAt = 0, ChillThaw = 2, Pieces = new[] { "lock", "shell", "spike" }, Spike = 1.5, Body = "#1f3040", Rim = "#5aa7d6", Eye = "#bfe6ff" },
             new BossDef { Name = "The Veil Tyrant", El = 3, Line = "Silences a hero and drains every bar.",
-                Traits = new[] { "Attacks every 2 moves. It silences one hero for 3 moves, and its drain takes 30% of every hero's bar.", "Every 4th attack is Void Verdict, a mega strike that also silences its target. Deal enough damage while it charges to break it." },
+                Traits = new[] { "Attacks every 2 moves. It silences one hero for 3 moves, and its drain takes 30% of every hero's bar.", "Every 4th attack is Void Verdict, a mega strike that also silences its target. Deal enough damage while it charges to break it.", "Veil: once a cycle, the colour of the hero with the fullest bar stops falling for 3 swaps." },
                 Solo = new SoloDef { Hp = 5800, Dmg = 2.4, Par = 67 }, MegaBreak = 0.05, Mega = new MegaDef { Name = "Void Verdict", Kind = "strike", Mul = 3, T = 4, Hush = true },
                 Hp = 16000, First = 4, Turns = 2, Strike = 10, Sweep = 7, Grow = 1.007, Drain = 0.2, DrainAll = 0.3, HushMoves = 3, Par = 120,
-                Pat = new[] { "strike", "silence", "drain", "strike" }, PieceAt = 3, Pieces = new[] { "eye", "lock", "spike" }, Spike = 1, Body = "#331d2a", Rim = "#d0577f", Eye = "#ff9ac0" },
+                Pat = new[] { "strike", "silence", "drain", "strike", "veil" }, PieceAt = 3, VeilSwaps = 3, Pieces = new[] { "eye", "lock", "spike" }, Spike = 1, Body = "#331d2a", Rim = "#d0577f", Eye = "#ff9ac0" },
             new BossDef { Name = "The Cinder Swarm", El = 0, Line = "Fast, light strikes and sweeps every 2 moves.",
                 Traits = new[] { "Fast and light: attacks every 2 moves with small strikes and sweeps.", "Every 4th attack is Wildfire, a mega sweep on the whole team. Deal enough damage while it charges to break it." },
                 Solo = new SoloDef { Hp = 7000, Dmg = 1.7, Par = 55 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Wildfire", Kind = "sweep", Mul = 3, T = 4 },

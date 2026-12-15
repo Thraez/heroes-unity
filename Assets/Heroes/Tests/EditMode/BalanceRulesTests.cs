@@ -218,6 +218,25 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, c.ice.Count(v => v != 0));
         }
 
+        [Test]
+        public void VeilTyrantVeilsTheColourOfTheFullestBar()
+        {
+            var g = New(2);
+            Assert.Contains("veil", Data.Bosses[2].Pat);
+            g.team[3].Charge = g.team[3].Need * 0.8; g.team[1].Charge = g.team[1].Need * 0.5;
+            AttackNow(g, "veil", -1);
+            Assert.IsNotNull(g.ban);
+            Assert.AreEqual(3, g.ban.C, "the Sun hero has the fullest bar");
+            Assert.AreEqual(3, g.ban.Left);
+            Assert.IsTrue(g.ev.Any(e => e.T == "veil" && e.Int("c") == 3));
+            Assert.IsFalse(g.ev.Any(e => e.T == "hurt"), "the veil deals no damage");
+            for (int i = 0; i < 50; i++) Assert.AreNotEqual(3, Rules.GemKind(g), "a veiled colour does not fall");
+            // A ban already on (Wren's Eclipse) is left alone.
+            g.ban = new Ban { C = 0, Left = 5 };
+            AttackNow(g, "veil", -1);
+            Assert.AreEqual(0, g.ban.C); Assert.AreEqual(5, g.ban.Left);
+        }
+
         // ---- the balance report ----
 
         [Test]
