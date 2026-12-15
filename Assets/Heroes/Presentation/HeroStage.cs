@@ -605,7 +605,7 @@ namespace Heroes.Presentation
             if (hush) fc = Color.Lerp(fc, k.hushTint, 0.8f);
             fc = Color.Lerp(fc, k.downTint, v.downK);
             float tint = Director.CardTint(i);
-            if (tint > 0) fc = Color.Lerp(fc, k.hurtTint, Mathf.Clamp01(tint) * 0.7f);
+            if (tint > 0) fc = Color.Lerp(fc, k.hurtTint, Mathf.Clamp01(tint) * 0.4f);
             v.figure.color = fc;
             v.flash.color = new Color(1, 1, 1, Director.CardFlash(i) * k.flashAlpha);
 

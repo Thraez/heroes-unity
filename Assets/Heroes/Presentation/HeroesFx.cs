@@ -149,11 +149,12 @@ namespace Heroes.Presentation
                 if (tk.hitMarkBox) HitMark(s, tk);
                 else
                 {
-                    // the figure itself flashes white, then a red tint over its silhouette fades over the hit's tint time
+                    // the figure itself flashes white, then a red rim behind its silhouette fades over the hit's tint time (a cover over
+                    // the figure turned the art solid salmon)
                     FlashHero(s, tk.hitMarkLife);
                     float tl = Mathf.Max(0.05f, c.tintLen + tk.hitMarkLife);
                     var red = tk.hitTintColour;
-                    FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1f, false, false, 1f, 0, true);
+                    FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1.05f, true, true, 1.2f, 0, true);
                 }
             }
             if (weight > 0)
