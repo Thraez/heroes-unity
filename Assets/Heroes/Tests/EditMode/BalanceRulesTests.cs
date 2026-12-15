@@ -350,6 +350,28 @@ namespace Heroes.Tests.EditMode
             finally { Data.SpecialStepT = was; }
         }
 
+        // Three blasts in one match: the second fires on step 2 and its row crosses the third, still primed. The third is not
+        // paid again: step 2 pays only the new cells its blast clears.
+        [Test]
+        public void APrimedSpecialIsPaidOnce()
+        {
+            var g = TwoBlastsInOneMatch(); g.sg[21] = 1;
+            g.res = new Res { T = 0, Chain = 0, Swap = false };
+            Rules.Step(g, 1.0 / 60);
+            Assert.IsTrue(g.prime[21] && g.prime[22], "21 and 22 wait on the bottom row");
+            for (int i = 0; i < 100 && g.res.T > 1.0 / 60; i++) Rules.Step(g, 1.0 / 60);   // to the next step
+            Assume.That(Rules.FindGroups(g).Count == 0, "the refill made a match; the payout check below needs a quiet board");
+            // What the blast at 21 (a row and a column) clears: not gone, not shelled, not primed. Count colour 0 among them.
+            int per0 = 0; for (int i = 0; i < g.gems.Length; i++) { bool row = i / Data.Gemc == 4, col = i % Data.Gemc == 1; if ((row || col) && i != 21 && i != 22 && g.gems[i] == 0) per0++; }
+            g.ev.Clear(); Rules.Step(g, 1.0 / 60);
+            var b = g.ev.First(e => e.T == "blast");
+            Assert.AreEqual(21, b.Int("at"));
+            Assert.IsTrue(g.prime[22] || g.ev.Count(e => e.T == "blast") == 1, "22 is still waiting");
+            double cm = 1 + 0.15 * (2 - 1), atk = g.team[0].Atk;
+            double paid0 = g.ev.Where(e => e.T == "bosshit" && e.Int("c") == 0 && !e.Bool("big")).Sum(e => e.Num("d"));
+            Assert.AreEqual(System.Math.Round(atk * 0.5 * per0 * cm), paid0, 0.5, "colour 0 is paid for the new cells only");
+        }
+
         // Blast + prism turns every gem of the blast's colour into a blast, and those go off one per step.
         [Test]
         public void BlastPlusPrismBlastsGoOffOneAtATime()

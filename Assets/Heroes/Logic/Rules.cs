@@ -711,7 +711,8 @@ namespace Heroes.Logic
                 else if (kind == 3) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < G.Length; i++) { int ri = i / Gemc, ci = i % Gemc; if (Math.Abs(ri - r) <= 1 || Math.Abs(ci - c) <= 1) cells.Add(i); } }
                 else if (kind == 1) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < Gemc; i++) cells.Add(r * Gemc + i); for (int i = 0; i < g.GR; i++) cells.Add(i * Gemc + c); }
                 else { for (int i = 0; i < G.Length; i++) if (G[i] == k) cells.Add(i); }
-                hit = cells.Where(i => !gone[i] && !Shelled(g, i)).ToList();
+                // A special primed on an earlier step stays primed when a blast crosses it: it was paid when it was set off.
+                hit = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();
                 foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !queue.Contains(i)) queue.Add(i); }
                 blast = E("blast").Add("at", j).Add("kind", kind).Add("k", k);
             }
