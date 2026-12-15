@@ -39,10 +39,10 @@ def frames():
                 if w[j] * (hi - lo) < .004 or foam[j] < -1.5 + 2.2 * T + (.6 if lo > 0 else 0): continue
                 D.polygon([(a0[0][j] * SS, a0[1][j] * SS), (a0[0][m] * SS, a0[1][m] * SS), (a1[0][m] * SS, a1[1][m] * SS), (a1[0][j] * SS, a1[1][j] * SS)], fill=col + (fade,))
         # ---- the wall, far side first
-        tear = smooth(.3, 1.0, T) * 3.9 - 2.2; u = np.linspace(0, 1, ns)[:, None]
+        late = smooth(.45, .75, T); tear = smooth(.3, .95, T) * 5.4 - 2.2; u = np.linspace(0, 1, ns)[:, None]
         v = np.stack([np.interp(u[:, 0] * 150 + 8, np.arange(256), n2[:, j]) for j in range(nt)], 1); lip = np.exp(-(u * ns / 6.5) ** 2); thin = v - tear + .5 * lip * (1 - T) - .5 * u
         side = np.cos(th[None] - 3.9); far = (np.sin(th) < 0)[None]
-        tone = np.where(far, .26, .42) + .17 * v + .14 * side + .6 * lip * (.6 + .5 * fing[None]) + .2 * (thin < .18) + .3 * smooth(.05, 0, z)
+        tone = np.where(far, .26, .42) + .17 * v + .14 * side + (.6 * lip * (.6 + .5 * fing[None]) + .2 * (thin < .18) + .3 * smooth(.05, 0, z)) * (1 - .8 * late)
         col = (ramp(steps(np.clip(tone, 0, 1), 7, .25), SEA) * 255).astype(int); xs, ys = X * SS, np.minimum(Y, R * FLOOR + np.sin(th)[None] * rad * R * FLAT) * SS
         for j in sorted(range(nt), key=lambda j: np.sin(th[j])):
             m = (j + 1) % nt

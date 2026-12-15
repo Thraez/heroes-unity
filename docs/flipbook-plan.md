@@ -9,11 +9,19 @@ Sheets: `flip-fire-burst`, `flip-fire-stream`, `flip-water-splash`, `flip-water-
 
 ## Do these first
 
-1. Cinder's burning heroes and fire wall: `Boss/CinderSwarm.cs:1393` and `:1026`, `flip-fire-stream`.
-2. Vessa's fireball: `Abilities/NukeSig.cs:374`, `flip-fire-burst`. Cinder's hits share the same picture (`Boss/CinderSwarm.cs:460`).
-3. Mirel's wave across the band: `Abilities/HealX.cs:429`, `flip-water-wave`.
-4. Colossus's dust: `Boss/Colossus.cs:1134`, `flip-dust-puff`.
-5. Mirel's crowns at the heroes' feet: `Abilities/Swell.cs:69`, `flip-water-splash`.
+Ranked by how much moves on screen and by how far the sheet is blown up. A cell is 256 px, so anything drawn far wider
+than that goes soft. "Drawn" is today's size from `Tuning/`, in canvas pixels.
+
+| | Where | Sheet | Drawn | Blown up |
+|---|---|---|---|---|
+| 1 | Cinder's burning heroes, `Boss/CinderSwarm.cs:1393` | `flip-fire-stream` | 170 tall | none |
+| 2 | Cinder's fire wall, `Boss/CinderSwarm.cs:1026` | `flip-fire-stream` | 390 tall | 1.5 times |
+| 3 | Fire hits: Cinder `Boss/CinderSwarm.cs:460`, Vessa `Abilities/NukeSig.cs:374` | `flip-fire-burst` | 380 and 475 | 1.5 and 1.9 |
+| 4 | Colossus's dust, `Boss/Colossus.cs:1134` | `flip-dust-puff` | 230, mega 345 | none, 1.3 |
+| 5 | Ice hits, `Boss/RimeWarden.cs:936`, over the painted ring | `flip-ice-shatter` | 320 to 640 | 1.0 to 2.0 |
+
+Mirel's band wave is the prettiest swap in the proof video, but the game draws it 1240 px wide: 4.8 times its cell. See her
+table before doing it.
 
 ## Rules for wiring one in
 
@@ -35,7 +43,7 @@ Sheets: `flip-fire-burst`, `flip-fire-stream`, `flip-water-splash`, `flip-water-
 | Gain | Now | Becomes |
 |---|---|---|
 | High | `NukeSig.cs:374` Fireball, `ember-burst` that swells, turns and fades | `flip-fire-burst` over `fireBodyLife`. The sheet runs 0.83 s at its own speed and `fireBodyLife` is 0.42, which rushes the curl. Try 0.6 |
-| High | `NukeSig.cs:441` to `:459` FlameTongues, stretched `ember-tongue` pictures | `flip-fire-stream`, one per tongue in the forward cone, turned with `turn`. Keep the painted tongue for the short ones all round |
+| High | `NukeSig.cs:441` to `:459` FlameTongues, stretched `ember-tongue` pictures | `flip-fire-stream`, one per tongue in the forward cone, turned with `turn`. They are 380 to 720 long, so the longest are 2.8 times the cell: keep those painted. Keep the painted tongue for the short ones all round |
 | Medium | `NukeSig.cs:63` Bolt, a private ribbon mesh | Looks fine and already bends. Move it to `Fx.Trail` only to delete code |
 | Medium | `Nuke.cs:137` smoke after the hit, still puffs | `Fx.Smoke(...)` with `.Flip("flip-dust-puff")` in the same dark colour, fewer and bigger |
 | Low | `Nuke.cs:191` band smoke, `fx-smoke` | Leave it. It is behind her, slow and dim |
@@ -47,9 +55,9 @@ Stays painted: the plate (`Nuke.cs`, PlateSlam), the contact hook (`NukeSig.cs:2
 
 | Gain | Now | Becomes |
 |---|---|---|
-| High | `HealX.cs:429` Blow, `tide-wave` slides across the band | `flip-water-wave`, same path, loops while it crosses. The best like-for-like swap on this page |
-| High | `Swell.cs:69` Water, the `tide-splash` crown on every pulse | `flip-water-splash`, pivot at the feet. Only the first pulse of a cascade needs it full size |
+| High | `Swell.cs:69` Water, the `tide-splash` crown on every pulse, drawn 250 | `flip-water-splash`, pivot at the feet. Only the first pulse of a cascade needs it full size |
 | Medium | `HealX.cs:476` the streams land as small drops | One small `flip-water-splash` per hero hit, plus the drops |
+| Try it | `HealX.cs:429` Blow, `tide-wave` slides across the band, 1240 x 620 | `flip-water-wave`, same path. It is 4.8 times its cell there, so it will look soft next to the 1024 px painting. Keep the painting unless the clip says otherwise, or make the sheet again with 384 x 192 cells (4 x 6, still under 1536 px), which is 3.2 times |
 | Low | `Swell.cs:84` `tide-drop` particles | Leave them. Real particles already |
 
 Stays painted: the crescent blade (`HealX.cs:64`), the ledge wash (`HealX.cs:366`, it already rolls), the teardrops over the
@@ -60,7 +68,7 @@ weaker of the two water sheets: it stands taller and more solid than the paintin
 
 | Gain | Now | Becomes |
 |---|---|---|
-| High | `Shield.cs:154` Dust, two `fx-dust` pictures at his feet | Two `flip-dust-puff` in `k.dust`, one mirrored |
+| High | `Shield.cs:154` Dust, two `fx-dust` pictures at his feet, 460 wide (1.8 times the cell) | Two `flip-dust-puff` in `k.dust`, one mirrored |
 | Medium | `Shield.cs:325` LockBits, single leaves as each ward locks | Add one `flip-leaf-swirl` per warded hero at the hips. Keep the leaf particles but halve them |
 | Low | the slab's trail of leaves (BuildSlab) | Leave the leaves. Add an `Fx.Trail` in moss only if the flight reads thin |
 
@@ -71,7 +79,7 @@ the hp bar (`ShieldSig.cs:539`). Bark should look solid. A swirl is a cloud of l
 
 | Gain | Now | Becomes |
 |---|---|---|
-| High | `Frenzy.cs:118` Flare, `sun-flare` at her wrist | `flip-light-flash`. The sheet is whiter than the painting, so start at intensity 0.9 |
+| High | `Frenzy.cs:118` Flare, `sun-flare` at her wrist, 560 wide (2.2 times the cell) | `flip-light-flash`. The sheet is whiter than the painting, so start at intensity 0.9. Spikes show softness most: go back to the painting if it blurs |
 | Medium | `FrenzySig.cs:60` Ribbon, a private strip mesh | It bends and twists already. Move it to `Fx.Trail` only if the twist is kept |
 | Low | `FrenzySig.cs:244` the Rush rim's glint trail | Leave it |
 
@@ -121,6 +129,7 @@ already scrolls) and the blizzard plate. A moving frost front would be a good te
 |---|---|---|---|
 | Mega | High | `VeilTyrant.cs:136` BuildVoid, a flat dark disc with a thin ring | Six to eight `flip-shadow-wisp` round the corona, tips outward, while the void is open. Violet is not his colour, so tint toward rose and look |
 | Mega, strike | Medium | the glow where the hook bites, in the `S.After(land, ...)` block of each | `flip-light-flash` tinted gold, behind the figure |
+| Sweep (Lab only) | Low | `VeilTyrant.cs:1040` and `:1044`, silk and a standing beam cross the row | Leave them. Add a small `flip-light-flash` per hero hit if it reads thin |
 | Drain | Low | `VeilTyrant.cs:611` PaintedRibbon, let down straight | `Fx.Trail` would bend, but it has no cloth picture. Leave it |
 
 Stays painted: the beam (`:583`, `:1043`, its light already runs), the silk (`:611`, `:1036`), the seal (`:664`), the padlock
@@ -147,7 +156,7 @@ behind the pieces that fly. The gem shards for the other two (`:302` to `:306`) 
 ## What it costs
 
 Each sheet is one draw for one thing on screen. At one byte a pixel (how `Editor/ArtPostprocessor.cs` packs effect
-art) a sheet takes 0.8 to 1.9 MB of memory against 0.25 MB for a 512 px still, and about 14 MB for all nine. Two or three sheets in one attack is fine. The first frame
+art) a sheet takes 0.8 to 2 MB of memory against 0.25 MB for a 512 px still, and about 14 MB for all nine. Two or three sheets in one attack is fine. The first frame
 that uses a sheet also loads it, so load the ones a fight needs when the fight starts if a hitch shows.
 
 ## Later

@@ -164,7 +164,8 @@ def straight(p):
     wide = p.copy()
     for px in (2, 6): wide = wide + 1e-3 * np.clip(blur(p, px), 0, None)
     rgb = wide[..., :3] / np.maximum(wide[..., 3:], 1e-6)
-    return np.concatenate([np.clip(np.where(a > 0.004, p[..., :3] / np.maximum(a, 1e-4), rgb), 0, 1), np.clip(a, 0, 1)], -1)
+    rgb = np.where(a > 0.004, p[..., :3] / np.maximum(a, 1e-4), rgb * (blur(a, 2) > 0.002))   # black far from any edge, which packs small
+    return np.concatenate([np.clip(rgb, 0, 1), np.clip(a, 0, 1)], -1)
 
 
 def edge_fade(w, h, px):
