@@ -215,6 +215,7 @@ namespace Heroes.Logic
                 if (key == "anvil") { if (g.hpAnvil == GlintMark(g)) continue; g.hpAnvil = GlintMark(g); born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
+                else if (key == "hook") Hook(g, gone, j, s);
                 else if (key == "flare")
                 {
                     var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != g.team[s].C) { g.gems[b] = g.team[s].C; cells.Add(b); }
@@ -222,6 +223,23 @@ namespace Heroes.Logic
                 }
             }
             PayHeroTeams(g, teams);
+        }
+
+        // Hook: the nearest plain gems of her colour (ties: the lower cell) change places with the plain gems beside the empty
+        // cell. Gems already beside it stay, and every gem taken is on the board still, so nothing is made or lost.
+        static void Hook(Game g, bool[] gone, int j, int s)
+        {
+            int c = g.team[s].C; var to = new List<int>(); var from = new List<int>(); var free = new List<int>();
+            foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != c) free.Add(b);
+            int Far(int b) => Math.Abs(b / Gemc - j / Gemc) + Math.Abs(b % Gemc - j % Gemc);
+            foreach (int t in free)
+            {
+                if (from.Count >= HookPull) break;
+                int best = -1; for (int b = 0; b < gone.Length; b++) if (!gone[b] && b != j && !GemAdj(b, j) && g.gems[b] == c && Paintable(g, b) && (best < 0 || Far(b) < Far(best))) best = b;
+                if (best < 0) break;
+                g.gems[best] = g.gems[t]; g.gems[t] = c; from.Add(best); to.Add(t);
+            }
+            if (to.Count > 0) Ev(g, PowerEvent(g, j, s, "hook").Add("cells", to).Add("from", from));
         }
 
         // ---- moving ----

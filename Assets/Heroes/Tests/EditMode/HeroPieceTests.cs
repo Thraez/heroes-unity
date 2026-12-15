@@ -466,6 +466,21 @@ namespace Heroes.Tests.EditMode
             CollectionAssert.IsSubsetOf(f.Ints("cells"), new[] { 1, 11, 21 }, "6 and 16 stay warm"); Assert.Contains(11, f.Ints("cells").ToList(), "his own cell can freeze"); Assert.AreEqual(0, g.ice[6]); Assert.AreEqual(0, g.ice[16]);
         }
 
+        // Swapping 16 and 17 lines up Tide in column 1 (6, 11, 16), so both cells beside 11 keep their gems. More Tide in 4, 20, 24.
+        static readonly string[] Column = { "02341", "41203", "31420", "20134", "12301" };
+
+        [Test]
+        public void HookPullsTheTwoNearestTideGems()
+        {
+            Give("Oska Deepfang"); var g = New(); Set(g, Column, (1, 11)); Assert.IsTrue(Rules.SwapGems(g, 16, 17));
+            var p = Ops(Step1(g), "power").Single(); Assert.AreEqual("hook", p.Str("key")); Assert.AreEqual(11, p.Int("j"));
+            CollectionAssert.AreEqual(new[] { 10, 12 }, p.Ints("cells")); CollectionAssert.AreEqual(new[] { 20, 4 }, p.Ints("from"), "20 is nearest; 4 and 24 tie, the lower cell goes");
+            Assert.AreEqual(1, g.gems[10]); Assert.AreEqual(1, g.gems[12]); Assert.AreEqual(3, g.gems[20], "they trade places"); Assert.AreEqual(4, g.gems[4]); Assert.AreEqual(1, g.gems[24]);
+            g = New(); Set(g, Column, (1, 11)); g.piece[12] = new Piece { K = "spike", N = 9 }; g.sg[20] = 1; Rules.SwapGems(g, 16, 17); p = Ops(Step1(g), "power").Single();
+            CollectionAssert.AreEqual(new[] { 10 }, p.Ints("cells"), "a gem under a boss piece stays"); CollectionAssert.AreEqual(new[] { 4 }, p.Ints("from"), "and so does a blast");
+            g = New(); Set(g, Column, (1, 11)); g.team[1].Hp = 0; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count);
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.

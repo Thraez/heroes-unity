@@ -143,6 +143,7 @@ namespace Heroes.Logic
             { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move, I can swap without a match, and it costs no move.") },
             { "Wren Gloamweaver", new PiecePowerDef("thread", "Thread", true, "The hero pieces in my row count as side by side.") },
             { "Brann Ashward", new PiecePowerDef("hearth", "Hearth", true, "Ice beside me melts, and after each move every Ember gem touching me burns the boss.") },
+            { "Oska Deepfang", new PiecePowerDef("hook", "Hook", false, "When I am cleared, the two nearest Tide gems are pulled next to where I was.") },
         };
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
@@ -153,6 +154,7 @@ namespace Heroes.Logic
         // biggest hit in the game (docs/abilities-new.md: 10 gems x 6 = 60x; capped, 48x).
         public static int RiptideCap = 8;
         public static double ShadeMul = 1.25;   // Shade: damage of a match touching the piece
+        public static int HookPull = 2;   // Hook: gems pulled
         public static double HearthBurn = 3;   // Hearth: the hit for each Ember gem touching the piece after a move, in attacks
         // Lab 'hpcharge': the share of its bar a hero gains from a match through its own piece.
         public static double PieceMatchCharge = 0.2;
