@@ -841,7 +841,7 @@ namespace Heroes.Logic
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
             if (!free) { g.made++; StartMove(g); }
             if (!free && g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
-            g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
+            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
             return true;
         }
@@ -851,7 +851,7 @@ namespace Heroes.Logic
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
             g.gems[cell] = g.stash.Value; g.stash = null; g.made++; StartMove(g);
             if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
-            g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
+            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
             return true;
         }
         static int NextGem(Game g, int c)
@@ -931,6 +931,15 @@ namespace Heroes.Logic
         }
 
         static bool AnyPrimed(Game g) { if (g.prime == null) return false; foreach (var p in g.prime) if (p) return true; return false; }
+        // The guard behind Data.MoveLinkMax: nothing waits to go off any more, no ability clear is left, and the plain gems are
+        // dealt afresh until no match stands. Specials stay on the board, so the player keeps them. The view gets the "shuffle"
+        // event it already knows. Hero pieces, ice and boss pieces stay where they are.
+        static void StopMove(Game g)
+        {
+            Array.Clear(g.prime, 0, g.prime.Length); g.res.Pops = null; g.res.Fuse = false;
+            int tries = 0; do { for (int j = 0; j < g.gems.Length; j++) { if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); else g.sg[j] = 0; } } while (FindGroups(g).Count > 0 && ++tries < 1000);
+            Ev(g, E("shuffle"));
+        }
         static bool Shelled(Game g, int i) => g.piece[i] != null && g.piece[i].K == "shell";
 
         // One resolve step. Specials fire one at a time (15 Dec, proposal section 3 option C): of the specials set off this
@@ -940,6 +949,7 @@ namespace Heroes.Logic
         {
             var groups = FindGroups(g);
             bool pops = g.res.Pops != null && g.res.Pops.Count > 0;
+            if (g.links >= MoveLinkMax && (groups.Count > 0 || g.res.Fuse || AnyPrimed(g) || pops)) { StopMove(g); groups = FindGroups(g); pops = false; }
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
                 if (g.res.Swap) g.pendTick++;
@@ -949,7 +959,7 @@ namespace Heroes.Logic
                 EnsurePlay(g);
                 return;
             }
-            int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
+            g.links++; int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
             double cm = ChainMul(g, chain), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
             var gone = new bool[G.Length]; var queue = new List<int>(); var born = new List<(int j, int k, int kind)>();
             // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.

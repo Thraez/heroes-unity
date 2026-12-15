@@ -821,6 +821,26 @@ namespace Heroes.Tests.EditMode
             Assert.IsNull(g.res, "the board rests with the colour's hero down too"); Assert.IsFalse(g.prime.Any(p => p));
         }
 
+        // The guard: whatever keeps a move going, it stops after MoveLinkMax steps and the board rests with a play on it.
+        [Test]
+        public void NoMoveResolvesForEver()
+        {
+            var g = Variant(""); g.boss.Hp = g.boss.Max = 1e15; g.boss.Timer = 999; int steps = 0;
+            FillBoard(g, 0, 0); for (int j = 20; j < 25; j++) { g.gems[j] = 0; g.sg[j] = 1; }
+            g.links = 0; g.res = new Res { T = 0, Chain = 0 };
+            for (int i = 0; i < 400000 && steps <= Data.MoveLinkMax + 5 && !Rules.CanSwap(g); i++)
+            {
+                if (g.res != null) g.res.T = 0;
+                int was = g.links; g.ev.Clear(); Rules.Step(g, 1 / 60.0);
+                if (g.links > was) { steps++; for (int j = 20; j < 25; j++) { g.gems[j] = 0; g.sg[j] = 1; } }   // keep the row full by hand
+            }
+            Assert.AreEqual(Data.MoveLinkMax, steps, "stopped at the limit"); Assert.IsTrue(Rules.CanSwap(g), "the board is the player's again");
+            Assert.AreEqual(0, Rules.FindGroups(g).Count); Assert.IsTrue(Rules.HasMove(g)); Assert.IsFalse(g.prime.Any(p => p));
+            Assert.AreEqual(Data.MoveLinkMax, g.links, "a new swap starts the count over");
+            for (int j = 0; j < 25 && g.res == null; j++) { if (j % 5 < 4 && Rules.SwapGems(g, j, j + 1)) break; if (j < 20 && Rules.SwapGems(g, j, j + 5)) break; }
+            Assert.AreEqual(0, g.links);
+        }
+
         [Test]
         public void BanishKeepLeavesTheGemsAndOnlyStopsTheColourFalling()
         {

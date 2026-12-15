@@ -278,6 +278,9 @@ namespace Heroes.Logic
         // as soon as the gems land still sees the rush end.
         public const double RushGraceShare = 0.5;
         public const int MinPlays = 3;
+        // One move can resolve for at most this many steps, the cascades its casts start included; then the board is put to
+        // rest (Rules.StopMove). A guard against a fight that never ends, far above what play reaches, not a balance number.
+        public const int MoveLinkMax = 80;
         // Lab 'chaintaper': the last chain link that still grows, what each later link keeps of the one before, and the
         // least a link is worth. Not const, so they can be tuned.
         public static int ChainTaperFrom = 3;

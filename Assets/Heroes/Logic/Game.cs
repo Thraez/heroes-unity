@@ -130,6 +130,7 @@ namespace Heroes.Logic
         public List<Ramp> ramps = new List<Ramp>();
         public SunMark sun;              // Dawn's Sunspot while it is lit, else null
         public int[] own = new int[5];   // gems matched per colour in the move in play (cleared when the next move starts)
+        public int links;                // resolve steps since the last swap, the cascades of its casts included (Data.MoveLinkMax)
         public bool moveOpen;            // a player move is resolving: when the board settles, the ramps count it
         public int hex;
         public double dealt;
