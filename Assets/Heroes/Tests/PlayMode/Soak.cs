@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Part 9 soak test (category Part9Soak, kept apart from the screenshot category Part9 so that run stays short).
+    /// Whole bot fights (category Soak; filter with ^Soak$, since plain Soak also matches AudioSoak).
     /// A bot plays whole fights through the app the way a player does: boss select, team pick, fight, pause, boss info,
     /// results. Each fight is its own test case, so a failure names the boss and the team.
     ///
@@ -27,8 +27,8 @@ namespace Heroes.Tests.PlayMode
     /// Everything else (swaps, cutscenes, boss beats, menus, results) is the real thing. Time runs at a fixed 60 fps like
     /// the other PlayMode tests; fights use Fast effects except the full effects case.
     /// </summary>
-    [Category("Part9Soak")]
-    public class Part9Soak
+    [Category("Soak")]
+    public class Soak
     {
         const int MaxFrames = 40000;          // about 11 minutes of game time
         const float MaxSeconds = 240f;        // real time for one fight
@@ -187,7 +187,7 @@ namespace Heroes.Tests.PlayMode
                     Assert.IsTrue(h.Fires > 0 || h.Hp <= 0, s.Name + ": " + h.Name + " (" + h.Sp.Kind + ") never fired its ability. " + Dump(g, app));
                 Assert.GreaterOrEqual(g.specials, 5 - CountDown(g), s.Name + ": too few abilities fired");
             }
-            Debug.Log("[Part9Soak] " + s.Name + " ok: " + (g.won ? "won" : "lost") + " in " + g.made + " moves, " + frames + " frames, " + clock.Elapsed.TotalSeconds.ToString("0.0") + " s, abilities " + g.specials);
+            Debug.Log("[Soak] " + s.Name + " ok: " + (g.won ? "won" : "lost") + " in " + g.made + " moves, " + frames + " frames, " + clock.Elapsed.TotalSeconds.ToString("0.0") + " s, abilities " + g.specials);
         }
 
         static int CountDown(Game g) { int n = 0; foreach (var h in g.team) if (h.Hp <= 0 && h.Fires == 0) n++; return n; }

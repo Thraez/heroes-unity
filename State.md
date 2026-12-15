@@ -8,7 +8,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Rules port** (`Assets/Heroes/Logic/`): the whole HTML rules engine, proven by the EditMode parity tests (bot games
   fingerprinted against the HTML game).
 - **Data**: one ScriptableObject per hero (17) and boss (4) in `Assets/Heroes/Data/`, applied to the rules at play
-  start through `Resources/HeroesCatalog`. A test proves parity still holds after the catalog is applied.
+  start through `Resources/HeroesCatalog`. A test compares these files with the code, hero by hero.
 - **Settings**: `Resources/HeroesSettings` (every setting with label, help, default and group) and `SettingsStore`
   (PlayerPrefs, same keys as the HTML game). The user's favourites (13 Dec) are on by default and are the only rows in
   the short Settings panel: wait for boss hits, elements, team-up, break meter, boss pieces, special fusion, next-gem
@@ -53,7 +53,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   travelling body, an impact and an aftermath, with the boss `-fx` images in the megas, a stronger lock telegraph, the
   guard chip, the hex overlay and the boss flash lengths. Board, director and HUD juice: landing squash, pops by match
   size, match orbs, card shove by hit weight, hero damage numbers, button and screen motion, results stars drawn in code.
-  The soak test `Part9Soak` plays whole fights through the menus for every boss and hero; run it after every merge.
+  The soak test `Soak` (was `Part9Soak`) plays whole fights through the menus for every boss and hero; run it after every merge.
   `TuningMenu.ResetAllToCodeDefaults` makes changed code defaults reach the tuning assets. After the first fix round:
   EditMode 39/39, PlayMode 136/136, Part9Soak 10/10.
 - **Part 10** (15 Dec, verdicts in `docs/part10/judge-*.md`): a signature payoff for the other 12 ability kinds (burn,

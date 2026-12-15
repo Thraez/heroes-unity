@@ -133,7 +133,8 @@ namespace Heroes.VFX
             for (int i = systems.Count - 1; i >= 0; i--)
             {
                 var ps = systems[i];
-                if (ps == null) { systems.RemoveAt(i); continue; }
+                // a system that destroyed itself: drop its speed entry too, or the table grows with every cast
+                if (ps == null) { if (!ReferenceEquals(ps, null)) speeds.Remove(ps); systems.RemoveAt(i); continue; }
                 var m = ps.main; if (m.simulationSpeed != sim * Speed(ps)) m.simulationSpeed = sim * Speed(ps);
             }
 
@@ -143,6 +144,8 @@ namespace Heroes.VFX
 
         readonly Dictionary<ParticleSystem, float> speeds = new Dictionary<ParticleSystem, float>();
         float Speed(ParticleSystem ps) => speeds.TryGetValue(ps, out var s) ? s : 1f;
+        /// <summary>How many particle systems have a speed entry. It follows the tracked list (tests).</summary>
+        public int SpeedEntries => speeds.Count;
 
         /// <summary>Puts a particle system on the effect clock and the system budget.</summary>
         public void Track(ParticleSystem ps, float speed = 1f, bool oneShot = true)
@@ -300,8 +303,15 @@ namespace Heroes.VFX
         {
             foreach (var it in items) if (it.go != null) Destroy(it.go);
             items.Clear();
-            foreach (var ps in systems) if (ps != null && ps.main.stopAction == ParticleSystemStopAction.Destroy) Destroy(ps.gameObject);
-            systems.RemoveAll(p => p == null);
+            // cut systems leave the list and the speed table here: Destroy waits for the end of the frame, so they are not null yet
+            for (int i = systems.Count - 1; i >= 0; i--)
+            {
+                var ps = systems[i];
+                if (ps != null && ps.main.stopAction != ParticleSystemStopAction.Destroy) continue;
+                if (!ReferenceEquals(ps, null)) speeds.Remove(ps);
+                if (ps != null) Destroy(ps.gameObject);
+                systems.RemoveAt(i);
+            }
             ClearLoss();
             shakeAmp = 0; punchT = -1; holdZoom = 0; vignetteHold = 0; saturationHold = 0; bloomPulse = chromaPulse = 0;
             FxClock.Reset();

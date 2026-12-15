@@ -173,7 +173,7 @@ can point at in the code; say plainly when an area is clean. Sort bugs first."""
 captures menu-*.png, but the fight behind the menus starts on a random seed (HeroesGame.seed is 0), so its board and
 the boss's strike target differ between runs and the screenshot diff (Tools/shotdiff) reports changes that are not
 real. Give the fight a fixed seed from the test only (find how other PlayMode tests set a seed, for example
-Part9Soak.cs or FxCapture.cs), without changing how the game picks a seed for a player. Check every menu shot in the
+Soak.cs or FxCapture.cs), without changing how the game picks a seed for a player. Check every menu shot in the
 file is covered, including any that open over a running fight.""",
         "Assets/Heroes/Tests/PlayMode/MenuShots.cs", MODEL_NAMES[mod]))
 

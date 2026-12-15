@@ -129,8 +129,8 @@ namespace Heroes.Presentation
         [Header("Dazed suns circling the head")]
         [Tooltip("Canvas pixels the orbit centre sits above the eyes.")] public float orbitLift = 40;
         [Tooltip("Canvas y the top of the orbit stays below (the second tag row starts at 2200).")] public float orbitTopMax = 2195;
-        [Tooltip("Half width of the orbit ellipse, canvas pixels.")] public float orbitRadiusX = 190;
-        [Tooltip("Half height of the orbit ellipse, canvas pixels.")] public float orbitRadiusY = 38;
+        [Tooltip("Not read by any code now. Half width of the orbit ellipse, canvas pixels.")] public float orbitRadiusX = 190;
+        [Tooltip("Not read by any code now. Half height of the orbit ellipse, canvas pixels.")] public float orbitRadiusY = 38;
         [Tooltip("Sun diameter, canvas pixels.")] public float sunSize = 80;
         [Tooltip("Extra size share on the near side of the orbit.")] public float sunFrontGrow = 0.22f;
         [Tooltip("Degrees per second the suns go round.")] public float orbitSpeed = 120f;
@@ -140,8 +140,8 @@ namespace Heroes.Presentation
         public float twinkleSize = 60;
         [Tooltip("Width of the faint orbit trail, canvas pixels.")] public float trailWidth = 12;
         [Range(0, 1)] public float trailAlpha = 0.6f;
-        [Tooltip("Seconds after the hit the orbit starts.")] public float orbitDelay = 0.06f;
-        [Tooltip("Seconds the orbit takes to open.")] public float orbitIn = 0.14f;
+        [Tooltip("Not read by any code now. Seconds after the hit the orbit starts.")] public float orbitDelay = 0.06f;
+        [Tooltip("Not read by any code now. Seconds the orbit takes to open.")] public float orbitIn = 0.14f;
         [Tooltip("Seconds a sun takes to drop off when a gained move is spent.")] public float dropTime = 0.45f;
         [Tooltip("Canvas pixels a dropped sun falls.")] public float dropFall = 80;
         [Tooltip("Seconds the orbit takes to fade once every sun is gone.")] public float orbitFade = 0.4f;

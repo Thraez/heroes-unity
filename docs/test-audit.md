@@ -7,8 +7,8 @@
 | PlayMode as the workflows run it | 189 runs | 132 | 411 | about 231 | 789 | 315 |
 
 "Before" is the 15 Dec 03:03 run (`bugs-edit.xml`, `bugs-play.xml`, `bugs-soak.xml`), plus `play-all.xml` for the two files
-that run skipped. "After" is worked out, not measured: the old times, less 0.2 s for each screenshot removed. Unity has
-not run on this branch. Tests that other workflows add tonight are not counted.
+that run skipped. "After" was worked out, not measured: the old times, less 0.2 s for each screenshot removed. A full
+Unity run has passed since. This table is the first pass; a second pass is described further down.
 
 ## Where the time really goes
 
@@ -19,13 +19,12 @@ six minutes before its first test began; I could not tell why from the log (a re
 look like that). This cleanup saves about 2 minutes a pass, and 3 with the next fix.
 
 **The soak fights run twice in every pass.** Unity reads `-testCategory` as a pattern, not a name, so `Part9` also matches
-`Part9Soak`. The play pass ran all ten soak tests (48 s), then the soak pass ran them again. Use one run with no
+`Part9Soak` (now `Soak`). The play pass ran all ten soak tests (48 s), then the soak pass ran them again. Use one run with no
 category filter, or write `^Part9$`.
 
 **One inconclusive test failed the whole run.** `HuntMenusFlow.BackToTheFightBringsTheFightMusicBack` had no sound
 director in batchmode, so it gave up, and Unity exited with code 2 although nothing had failed. It now turns the director on
-the way `AudioSoak` does. The fix compiles but has not run. If it fails in Unity, it may be showing the bug it was
-written for, so look before changing the test.
+the way `AudioSoak` does. It has passed in Unity since.
 
 A test costs about 0.8 s to load the scene and 0.2 s a screenshot. Screenshots were 160 of the 356 seconds.
 
@@ -55,11 +54,11 @@ look like a pass. If a workflow only changed one area, run `^Quick$` plus that a
 | File | Category | Tests | Seconds | Shots | What only it covers | Verdict |
 |---|---|---|---|---|---|---|
 | AudioTests | none | 10 to 9 | 7.2 to 7.2 | 0 to 0 | every generated sound is clean, short and in tune; music loops have no seam; sound settings exist | trim: removed SoundSettingsSaveAndLoad, StoreRoundTripsEveryKey already saves and loads every key |
-| FlowTests | none | 2 | 1.5 | 0 | mode, contracts, level and rank reach the fight; the catalog on disk equals the code | keep OptionsReachTheGame; the parity half belongs to tonight's rules work, see "needs a human" |
+| FlowTests | none | 2 | 1.5 | 0 | mode, contracts, level and rank reach the fight; the catalog on disk equals the code | keep OptionsReachTheGame; the parity half was replaced in the second pass |
 | HuntEffectsTests | none | 3 | 0.0 | 0 | lag bars, ghost holds and the damage total reset | keep: pins fixed bugs |
 | HuntMenuTests | none | 3 | 0.1 | 0 | stepper value, launcher fights leave saved bests alone | keep: pins fixed bugs |
 | ParityTests | none | 7 | 2.6 | 0 | bot fight fingerprints for each boss and the run | left alone, the rules work owns it; once re-recorded from Unity it is a useful "did the rules move" alarm |
-| RulesTuningTests | none | 3 | 4.2 | 0 | tuned numbers reach the rules and restore | keep TunedValuesReachRulesThenRestore; the two parity tests repeat ParityTests, see "needs a human" |
+| RulesTuningTests | none | 3 | 4.2 | 0 | tuned numbers reach the rules and restore | keep TunedValuesReachRulesThenRestore; the two parity tests were replaced in the second pass |
 | ScreensTests | none | 14 | 0.0 | 0 | daily seed, par, stars, result text, settings panels | keep: names say "MatchesTheHtml" but they pin what players see |
 | SettingsAndDataTests | none | 8 | 0.0 | 0 | settings save, load, reset, bests and feats, catalog apply | keep |
 | SmokeTests | none | 1 to 0 | 0.0 to 0.0 | 0 to 0 | nothing: asserts 2 + 2 is 4 | remove: 52 real tests prove the runner works |
@@ -115,7 +114,7 @@ look like a pass. If a workflow only changed one area, run `^Quick$` plus that a
 | ShowcaseColossus | Showcase | 6 to 6 | 11.0 to 8.1 | 36 to 22 | the only boss death, break and return, mega band, code body | trim from 36 shots to 22 |
 | ShowcaseCutin | Showcase | 6 to 6 | 22.7 to 12.5 | 90 to 38 | the eyes band for every hero | trim to two frames a hero, Vessa keeps the full strip; Quill and Orrin added because their only band shots were in the removed strips |
 | ShowcaseFullMode | Showcase, Quick | 1 | 3.4 | 10 | asserts that full mode holds the rules before and after the hit | keep: the only test of the rules hold |
-| ShowcaseHud | Part7 | 2 | 1.4 | 2 | blocked-move banner, cast note text | keep for now, see "needs a human" |
+| ShowcaseHud | Part7 | 2 | 1.4 | 2 | blocked-move banner, cast note text | keep |
 | ShowcaseKindsA | Showcase | 9 to 0 | 19.3 to 0.0 | 90 to 0 | nothing: ten frames each of nine kinds | remove: Part9H5 and Part10 shoot all nine |
 | ShowcaseKindsB | Showcase | 7 to 0 | 16.1 to 0.0 | 70 to 0 | nothing: ten frames each of seven kinds | remove: Part9H2 to H4 and Part10 shoot all seven |
 | ShowcaseLoss | Part7 | 3 | 3.5 | 6 | loss drain assert, a hero going down, the ability impact frame | keep |
@@ -123,7 +122,7 @@ look like a pass. If a workflow only changed one area, run `^Quick$` plus that a
 | ShowcasePaintedRime | Part7 | 4 to 2 | 4.0 to 2.3 | 5 to 3 | painted idle, mega band, break | trim: the lock and the code body are in Part9B2 |
 | ShowcasePaintedVeil | Part7 | 4 to 3 | 3.8 to 3.0 | 5 to 4 | painted idle, locked strike, mega band, break | trim: the code body shot moved to Part9B3 |
 | ShowcasePieces | Part7 | 4 to 2 | 3.6 to 1.8 | 5 to 3 | spike boom, heavy blast stamp | trim: shell crack is in Part8W6, the name card is in ShowcaseCutin |
-| ShowcaseRares | Showcase | 2 to 2 | 15.2 to 6.5 | 64 to 22 | rare card idle, ready, cast and hit looks | trim from 64 shots to 22; see "needs a human" |
+| ShowcaseRares | Showcase | 2 to 2 | 15.2 to 6.5 | 64 to 22 | rare card idle, ready, cast and hit looks | trim from 64 shots to 22, then to 12 in the second pass |
 | ShowcaseRimeVeil | Showcase | 2 to 0 | 15.9 to 0.0 | 74 to 0 | nothing: 74 frames of nine attacks | remove: Part9B2 and Part9B3 shoot all nine |
 | ShowcaseStrikes | Part7 | 2 to 0 | 3.0 to 0.0 | 5 to 0 | nothing: Colossus strike and mega landing | remove: same frames as ShowcaseColossus, checked side by side |
 | FxShowcase | none (was Showcase) | 4 to 0 | 11.6 to 0.0 | 38 to 0 | no tests left; holds Fire, CineStrip and BossAttack for the others | trim: removed Smoke and Tonemap (a settled choice), NukeVessa (Part9H1) and BossColossus (Part9B1, ShowcaseColossus) |
@@ -140,22 +139,51 @@ abilities, 12 of them in Fast effects and Team C's five in full, so an exception
 revive and stun in Fast. Selfshield has the same shape,
 but no soak plays it in Fast, so its Fast frame stays.
 
-## Needs a human
+## Second pass, 15 Dec afternoon
 
-1. **Can the parity repeats go?** `FlowTests.ParityHoldsAfterCatalogApply` and the two parity tests in `RulesTuningTests`
-   (5.7 s together) check that the data assets equal the code by playing whole bot fights. They copy the hashes in
-   `ParityTests`, so every rules change breaks four tests for one reason. I would compare the numbers directly, as
-   `CatalogFromCodeDefaultsChangesNothing` does, after the rules work has landed.
-2. **Do the code-drawn boss bodies still matter?** All four bosses have painted art. Four tests (about 7 s) guard the version
-   shown when the art is missing. If that version is dead, delete the code and the tests together.
-3. **Do the no-plate ability shots still matter?** Six shots or tests show an ability as a hero with no painted plates would
-   get it. Heroes without plates still exist, so I kept them. They can go when the last hero has art.
-4. **What replaces the card shots?** `ShowcaseRares`, `ShowcaseHud`, `Part9J2` and `Part9J3` picture the hero cards that the
-   stage layout replaces. Re-judge them against the `ScreenB` shots once that lands. `ShowcaseHud` also calls the private
-   method `Banner` by name, so a rename in `HeroesGame.Hud.cs` breaks it.
-5. **Should `Part9Soak` be renamed `Soak`?** It would end the double run for good, but any script still asking for
-   `Part9Soak` would then run nothing. Do it when no workflow is running.
-6. **Is `CineStrip` still wanted?** Nothing on this branch calls it. It stays only because other sessions may be using it.
+The owner's answer to the open questions: judge the tests by our own workflows, code-drawn bosses do not matter, and
+tests that only serve the HTML game can go. The tables above describe the first pass; this section says what changed since.
+
+| | Before | After |
+|---|---|---|
+| EditMode | 160 tests, 20 s | 157 tests, about 14 s |
+| PlayMode | 169 tests, 372 s | 144 tests, about 318 s |
+
+"Before" is the 15 Dec 12:17 run (`p5-edit.xml`, `p5-play.xml`), which passed in full. It is larger than the first pass
+left it because the night's work added tests for the new abilities, the new fight screen, game feel and hero pieces. "After" is
+worked out, not measured: Unity has not run on these changes.
+
+**Removed**
+- **Code-drawn bosses** (four tests): every boss is painted, so nobody sees that version. The four mega tests now fail if a
+  boss loads without its painting.
+- **Abilities with their art taken away** (five tests and half of `Part9H1`): each of these abilities belongs to one hero, and
+  that hero has the art.
+- **HTML game checks:** two tests that compared number functions with JavaScript, and the retired scripts in
+  `Tools/parity`. Four tests named after the HTML game stay under plain names, because they check what players see.
+- **Repeats from the night's work:**
+  - four boss idle pictures (`ScreenBBoss` shoots every boss idle)
+  - Fast runs of Feed and Shatter (`Abilities2Shots` shoots them in Fast)
+  - the failed swap, five-match and ready-rim pictures (`FeelShots` has them)
+  - ten of the fifteen `ShowcaseRares` hit pictures
+
+**Replaced:** three tests checked the data files by playing whole bot fights (6 s), so one rules change broke them all. Two
+new ones compare the files with the code directly and name what differs. They are `CatalogOnDiskMatchesTheCode` and
+`RulesTuningTests.AssetOnDiskMatchesTheCode`.
+
+**Renamed:** `Part9Soak` is now `Soak`. Filter with `^Soak$`, because plain `Soak` also matches `AudioSoak`. The old workflow
+scripts in `docs/part9`, `docs/part10` and `docs/audio-workflow.js` still say `Part9Soak` and would run nothing if reused.
+
+**Kept on purpose:** the card pictures in `ShowcaseRares`, `ShowcaseHud`, `Part9J2` and `Part9J3` that show something the new
+fight screen tests do not. The five `ParityTests` stay too: they are Unity's own recordings and the alarm for a rules change
+nobody meant.
+
+**Old abilities:** the old abilities of Lio, Wren, Mirel, Garro and Brann are out of play since 15 Dec, so their tests are not
+worth running. Their eight picture tests went (`Part10Convert`, `Part10Forge`, `Part10Revive`, `Part9H2`, `Part9H5`), and so did the old
+Eclipse cast in `ShowcaseFullMode`. `Part10Nukex` now shows Oska's current Riptide, which no longer heals. **Keep the old
+ability code** and the few rules tests that use it. The owner, 15 Dec: "keep the code because maybe we will use them or
+iterate on them, unless you're refactoring the system for abilities". If one comes back, its picture tests are in git
+history before 4ccd75a. The new
+Undertow, Sunforge and Rekindle are only pictured in Fast effects (`Abilities2Shots`), not in full mode.
 
 ## Rules for new tests
 

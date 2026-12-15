@@ -723,7 +723,8 @@ namespace Heroes.Presentation
             S.vignetteHold = S.feel.cineVignette * Ease.Win(t, 0, 0.3f) * (1 - Ease.Win(t, 1.05f, 1.2f));
             if (t < 0.62f) S.vignetteColor = Color.Lerp(Color.black, s.shadow, k.vignetteTint); else S.vignetteColor = Color.black;
             // slow-motion on the effect clock only (cosmetic particles and items), last part of the wind-up
-            FxClock.Slow = !s.impacted && t >= 0.45f && t < 0.9f ? k.windupSlow : 1f;
+            // Reduced motion promises no slow-mo (FxFeel.reducedMotion)
+            FxClock.Slow = !s.impacted && t >= 0.45f && t < 0.9f && !S.feel.reducedMotion ? k.windupSlow : 1f;
         }
     }
 }

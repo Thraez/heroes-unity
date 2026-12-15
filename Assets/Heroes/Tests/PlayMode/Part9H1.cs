@@ -9,8 +9,7 @@ namespace Heroes.Tests.PlayMode
     /// <summary>
     /// Part 9 H1 review shots: Vessa Coalheart's Kiln Burst payoff on the fast cutscene. The bolt with its heat sleeve and
     /// ember trail, the painted fireburst slammed over the boss (held by the hit-stop), the burst at full size, shards
-    /// the boss lit orange (p9_h1_lit), the embers falling and cooling, and the same burst with no painted plate (a Lab preview
-    /// with the art taken away). Run with -testCategory Part9; PNGs p9_h1_* go to _run/fx/. FxCapture runs at 60 fps.
+    /// the boss lit orange (p9_h1_lit), and the embers falling and cooling. Run with -testCategory Part9; PNGs p9_h1_* go to _run/fx/. FxCapture runs at 60 fps.
     /// </summary>
     [Category("Part9")]
     public class Part9H1
@@ -59,13 +58,6 @@ namespace Heroes.Tests.PlayMode
             // strength. At 63 frames (1.0 s) every shard is in its last 0.5 s, dark coal with a glowing edge, most of
             // them fallen below the boss feet; the orange is fading (about 45% left).
             yield return Shots("p9_h1_", (4, "slam"), (10, "burst"), (30, "shards"), (36, "lit"), (63, "cool"));
-            yield return FxCapture.Frames(90);
-
-            // no painted plate: the code-drawn burst alone (heroes with this kind and no art)
-            Assert.IsTrue(Cine.Preview("nuke"), "nuke preview did not start");
-            Cine.Shot.art = null;
-            yield return UntilImpact();
-            yield return Shots("p9_h1_noplate_", (10, "burst"), (30, "shards"));
             yield return FxCapture.Frames(90);
             Assert.Pass();
         }

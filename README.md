@@ -30,7 +30,7 @@ something looks wrong. [State.md](State.md) says what is done, what is open and 
 
 | Folder | What lives there |
 |---|---|
-| `Assets/Heroes/Logic/` | The rules: board, heroes, bosses, abilities, Lab switches. Plain C#, no Unity types. **Do not edit by hand**: it is the parity-proven port, and the EditMode parity tests compare it against recorded HTML games. Change numbers through the data assets instead. |
+| `Assets/Heroes/Logic/` | The rules: board, heroes, bosses, abilities, Lab switches. Plain C#, no Unity types. Unity leads the rules; see [AGENTS.md](AGENTS.md) before changing them. The EditMode parity tests compare bot fights with recordings made in Unity. Change plain numbers through the data assets. |
 | `Assets/Heroes/Data/Heroes/`, `Data/Bosses/` | One asset per hero (17) and boss (4). Numbers, text and ability values. |
 | `Assets/Heroes/Resources/` | `HeroesCatalog` (lists the hero and boss assets), `HeroesSettings` (every player setting), `RulesTuning` (boost, spell and wants text, team-up numbers), `UiTheme` (menu colours, fonts, sizes), `HeroesPalette` (gem, rarity and boss colours), `HeroArtLibrary` (art per hero and boss), `HeroesFxAssets` (effect feel). |
 | `Assets/Heroes/Resources/Tuning/` | One tuning asset per source file: fight layout, HUD, board effects, damage numbers, every cutscene, painted boss placement. The table is in the designer guide. |
@@ -53,8 +53,8 @@ instance per project):
 
 Use `-testPlatform PlayMode` for the fight and menus. `-testCategory Menus` takes menu screenshots and
 `-testCategory Showcase` takes effect screenshots, both into `_run/fx/`. The parity tests in
-`Tests/EditMode/ParityTests.cs` must always pass; if they fail after a data change, the change reached the rules in a way
-the HTML game would not play. Grep the log for `error CS`: a batchmode run can exit 0 with compile errors.
+`Tests/EditMode/ParityTests.cs` must always pass; if they fail, the rules play
+differently than before. If that was the plan, record them again (see `Tools/parity/README.md`). Grep the log for `error CS`: a batchmode run can exit 0 with compile errors.
 
 `sh Tools/fxcheck/check.sh` compiles the presentation code in about a second without opening Unity (it needs a
 `Library/` folder from one earlier Unity import).

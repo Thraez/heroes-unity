@@ -1348,14 +1348,15 @@ namespace Heroes.Presentation.Bosses
                 Land(at, 2);
                 HeroFrame(Ink, at, Frost, HeroTargets(HitSlot(target)), 3, true); fx.FlashHero(HitSlot(target));
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.9f);
-                Fx.Ring(FxLayer.Impact, at, Frost, 60, 480, 0.4f, 3f);
+                Fx.Ring(FxLayer.Impact, at, Frost, 60, 260, 0.4f, 3f);
                 Fx.Ring(FxLayer.Impact, at, Glacier, 40, 320, 0.35f, 2.5f, true, 0.04f);
                 var sh = Fx.Shards(Frost, Glacier).Count(26); sh.angle = 90; sh.arc = 200;
                 Fx.Emit(FxLayer.Impact, at, sh);
                 var fl = new FxBurst { shape = FxShape.Flake, count = 40, speedMin = 300, speedMax = 1100, sizeMin = 14, sizeMax = 32, lifeMin = 0.6f, lifeMax = 1.2f, drag = 0.06f, gravity = 250, spin = 360, intensity = 2.2f }.Cols(Color.white, Frost);
                 Fx.Emit(FxLayer.Impact, at, fl);
                 Fx.Emit(FxLayer.Impact, at, Fx.Smoke(new Color(0.8f, 0.9f, 1f, 0.5f)).Count(6));
-                IceSpikes(FxLayer.Impact, at + new Vector2(0, -70), k.megaSpikes, k.megaSpikeLen, k.megaSpikeW, -20, 200, k.megaSpikeLife);
+                // from the feet, up, like the frost and sleet spikes: a -20 to 200 star from face height covered the face
+                IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(HitSlot(target)) + new Vector2(0, 10), k.megaSpikes, k.megaSpikeLen, k.megaSpikeW, 60, 120, k.megaSpikeLife);
                 FrostPatch(at + new Vector2(0, -70), new Vector2(380, 280), 0.05f);
                 // the blizzard settles: snow over the hero row for a moment
                 var snow = new FxBurst { shape = FxShape.Flake, rate = k.snowRate, duration = k.snowLife, radius = 520, angle = -100, arc = 40, speedMin = 60, speedMax = 180, sizeMin = 10, sizeMax = 24, lifeMin = 0.7f, lifeMax = 1.1f, gravity = 120, drag = 0.03f, spin = 200, intensity = 1.8f }.Cols(Color.white, Frost);

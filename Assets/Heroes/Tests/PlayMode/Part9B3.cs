@@ -11,7 +11,7 @@ namespace Heroes.Tests.PlayMode
     /// Part 9 B3 review shots of the Veil Tyrant's attacks (not pass/fail), run with -testCategory Part9; PNGs p9_b3_* go
     /// to _run/fx/. Frames count from the move that fires the attack, at 60 fps. Each shot is a moment the effect is at
     /// full size: the chain in flight, the hook bitten in, the padlock shut with the stolen gem riding the chain back,
-    /// the siphon beads and gems on their way up, the painted Void Verdict plate on the card, and the code-drawn mega.
+    /// the siphon beads and gems on their way up, and the painted Void Verdict plate on the card.
     /// </summary>
     [Category("Part9")]
     public class Part9B3
@@ -67,23 +67,6 @@ namespace Heroes.Tests.PlayMode
             // mega: the painted plate on the card after the impact frames, padlock popping, coins, no white ring or white
             // beam on the card, 'bar -N' held back until after the padlock (0.6 s)
             yield return Attack("mega", 2, (36, "mega_plate"));
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator CodeFallbackMega()
-        {
-            VeilTyrant.UseArt = false;
-            try
-            {
-                yield return FxCapture.Load(seed: 5, boss: 2);
-                Assert.IsFalse(((VeilTyrant)FxCapture.Game.Director.Boss.View).Painted, "UseArt off still painted");
-                yield return FxCapture.Frames(40);
-                FxCapture.Shot("part7_veil_idle_code");
-                // the heavy code chain on the card after the impact frames (0.6 s)
-                yield return Attack("mega", 0, (36, "mega_code"));
-            }
-            finally { VeilTyrant.UseArt = true; }
             Assert.Pass();
         }
     }

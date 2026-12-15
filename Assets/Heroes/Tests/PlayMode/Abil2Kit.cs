@@ -30,15 +30,6 @@ namespace Heroes.Tests.PlayMode
             if (!double.IsNaN(pow)) h.Sp.Pow = pow;
         }
 
-        /// <summary>Puts the hero in a slot back on its old-set ability and bar (AbilitySets), on its own copy, for tests of the
-        /// old kinds. Does nothing for a hero the first batch did not change.</summary>
-        public static void PinOld(int slot)
-        {
-            var h = FxCapture.Game.Game.team[slot];
-            var e = AbilitySets.OldOf(h.Name); if (e == null) return;
-            h.Sp = e.sp.Clone(); h.Need = e.need;
-        }
-
         public static IEnumerator UntilT(float t)
         {
             int n = 0;

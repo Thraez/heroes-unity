@@ -2,14 +2,14 @@
 // every Lab switch off) must hash to the recorded md5. The first hashes came from the HTML game (lane-game-vfx, branch
 // heroes-vfx, 13 Dec 2026). Unity leads the rules since 15 Dec, so these are now Unity's own recordings: after a rules or
 // code-default change on purpose, run Heroes.Editor.BalanceMenu.PrintFingerprints (menu Heroes > Balance > Print
-// fingerprint hashes) and paste the five strings into FingerprintHashes below. FlowTests reads the same strings.
+// fingerprint hashes) and paste the five strings into FingerprintHashes below.
 using Heroes.Logic;
 using Heroes.Logic.Bots;
 using NUnit.Framework;
 
 namespace Heroes.Tests.EditMode
 {
-    /// <summary>The recorded fingerprint hashes. The one place to paste new ones; ParityTests and FlowTests both read them.
+    /// <summary>The recorded fingerprint hashes. The one place to paste new ones.
     /// Recorded from Unity on 15 Dec after the polish round 2 merge (Riptide cap; ResetAllToCodeDefaults, then
     /// BalanceMenu.PrintFingerprints). RunOfThree and RimeWarden re-recorded on 15 Dec for polish round 5 (frost picks
     /// its cells when it is planned), by running HeroesBot.FingerprintHash on the Logic sources under .NET 8 outside
@@ -42,17 +42,5 @@ namespace Heroes.Tests.EditMode
         [Test] public void RimeWarden() => Assert.AreEqual(FingerprintHashes.RimeWarden, HeroesBot.FingerprintHash(1));
         [Test] public void VeilTyrant() => Assert.AreEqual(FingerprintHashes.VeilTyrant, HeroesBot.FingerprintHash(2));
         [Test] public void CinderSwarm() => Assert.AreEqual(FingerprintHashes.CinderSwarm, HeroesBot.FingerprintHash(3));
-
-        // The generator is mulberry32 with Math.imul semantics: the first draws for seed 1, from the JS.
-        [Test]
-        public void RngMatchesJs()
-        {
-            var r = new Rng(1);
-            Assert.AreEqual(0.6270739405881613, r.Next(), 0);
-            Assert.AreEqual(0.002735721180215478, r.Next(), 0);
-        }
-
-        // Whole powers are exact-rounded; V8 agrees for the boss growth factors well past any real fight.
-        [Test] public void PowIntMatchesJs() => Assert.AreEqual(1.6446318218438827, JsMath.PowInt(1.01, 50), 0);
     }
 }

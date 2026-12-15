@@ -169,6 +169,7 @@ namespace Heroes.Presentation.Audio
         AudioSource musicA, musicB; MusicId wantMusic = MusicId.None, playingMusic = MusicId.None; float musicMix = 1;   // 1 = all A
         AudioListener ownListener; float nextListenerCheck;
         float master = 1, duckUntil = -10, duckEnd = -10;
+        float pausedAt;
         bool wasPaused, soundOn = true, musicOn; float soundGain = 0.8f, musicGain = 0.4f;
         SoundParams prm; volatile bool dead; bool warned;
 
@@ -348,11 +349,13 @@ namespace Heroes.Presentation.Audio
             if (paused != wasPaused)
             {
                 wasPaused = paused;
+                // a held voice's clock stands still: its start and its Fast effects cut-off move on by the time it was held
+                float held = paused ? 0 : now - pausedAt; if (paused) pausedAt = now;
                 foreach (var v in voices)
                 {
                     if (v.group == SoundGroup.Ui || v.group == SoundGroup.Result) continue;
                     if (paused && v.src.isPlaying) { v.src.Pause(); v.pausedByUs = true; }
-                    else if (!paused && v.pausedByUs) { v.src.UnPause(); v.pausedByUs = false; }
+                    else if (!paused && v.pausedByUs) { v.src.UnPause(); v.pausedByUs = false; v.start += held; if (v.stopAt >= 0) v.stopAt += held; }
                 }
             }
 
@@ -368,7 +371,8 @@ namespace Heroes.Presentation.Audio
             float target = sum > tk.limiterThreshold && sum > 0 ? tk.limiterThreshold / sum : 1;
             master = target < master ? target : Mathf.MoveTowards(master, target, Time.unscaledDeltaTime / Mathf.Max(0.01f, tk.limiterRelease));
             foreach (var v in voices) if (v.src.isPlaying) v.src.volume = VoiceVolume(v, tk, now);
-            if (!soundOn) foreach (var v in voices) if (v.src.isPlaying) v.src.Stop();
+            // Sound off stops held voices too: a paused voice is not playing, and would start again on resume
+            if (!soundOn) foreach (var v in voices) if (v.src.isPlaying || v.pausedByUs) { v.src.Stop(); v.pausedByUs = false; }
 
             TickMusic(now, tk, paused);
         }

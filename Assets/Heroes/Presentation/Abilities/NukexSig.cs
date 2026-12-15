@@ -253,7 +253,7 @@ namespace Heroes.Presentation.Abilities
                     clawBody[i].color = Fx.Hdr(clawCol, a * claws * e);
                     clawRim[i].color = Fx.Hdr(rimCol, rimAlpha * a * claws * e);
                 }
-                float t = Time.unscaledTime;
+                float t = FxClock.T;   // the effect clock, so the bob stops with hit-stop and pause like the rest of the wave
                 for (int i = 0; i < spray.Count; i++)
                 {
                     // each dot bobs out and back along its own line off the lip; z holds its phase

@@ -10,8 +10,7 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Hollow Colossus beats for review (not pass/fail): idle with the painted figure over the tinted backdrop (and the
-    /// code-built fallback), a strike's target, warning, shot and impact, the cutin band as a mega starts, the break pose
+    /// Hollow Colossus beats for review (not pass/fail): a strike's target, warning, shot and impact, the cutin band as a mega starts, the break pose
     /// and its return, and death. Run with -testCategory Showcase; PNGs go to _run/fx/ as colossus3_*. The attack start is
     /// read from the director's attackLand (private, by reflection) so the times in the names are seconds after the attack
     /// began, not frames after the swap.
@@ -66,37 +65,11 @@ namespace Heroes.Tests.PlayMode
             FxCapture.Shot(name);
         }
 
-        static void AssertPainted(bool want)
+        static void AssertPainted()
         {
             var v = Dir.Boss.View as Colossus;
             Assert.IsNotNull(v, "boss 0 is not the Colossus");
-            Assert.AreEqual(want, v.Painted, want ? "painted art not found in HeroArtLibrary" : "UseArt off still painted");
-        }
-
-        [UnityTest]
-        public IEnumerator Idle()
-        {
-            yield return FxCapture.Load(seed: 5, boss: 0);
-            AssertPainted(true);
-            yield return FxCapture.Frames(90);
-            FxCapture.Shot("colossus3_idle_f90");
-            Assert.Pass();
-        }
-
-        /// <summary>The code-built body still works with the art switched off (the path other bosses and a missing library take).</summary>
-        [UnityTest]
-        public IEnumerator IdleCodeFallback()
-        {
-            Colossus.UseArt = false;
-            try
-            {
-                yield return FxCapture.Load(seed: 5, boss: 0);
-                AssertPainted(false);
-                yield return FxCapture.Frames(40);
-                FxCapture.Shot("colossus3_idle_code");
-            }
-            finally { Colossus.UseArt = true; }
-            Assert.Pass();
+            Assert.IsTrue(v.Painted, "painted art not found in HeroArtLibrary");
         }
 
         [UnityTest]
@@ -127,6 +100,7 @@ namespace Heroes.Tests.PlayMode
         {
             yield return FxCapture.Load(seed: 5, boss: 0);
             yield return FxCapture.Frames(40);
+            AssertPainted();
             var b = FxCapture.Game.Game.boss;
             if (b.MegaNeed <= 0) b.MegaNeed = 100;
             // the mega starts: the 0.6 s cutin band opens over the boss panel with the mega name stamped on it

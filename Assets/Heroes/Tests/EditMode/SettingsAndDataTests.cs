@@ -47,6 +47,22 @@ namespace Heroes.Tests.EditMode
             CollectionAssert.AreEqual(before, DumpAll());
         }
 
+        // The hero and boss files the game ships, against the numbers and text in Data.cs. A failure names the hero or boss.
+        [Test]
+        public void CatalogOnDiskMatchesTheCode()
+        {
+            HeroesCatalog.ClearCache();
+            var cat = HeroesCatalog.I;
+            Assert.IsNotNull(cat, "Resources/HeroesCatalog is missing");
+            try
+            {
+                var code = CodeDump();
+                Assert.AreEqual(code.Count, cat.ApplyToLogic(), "a hero or boss has no file");
+                CollectionAssert.AreEqual(code, DumpAll());
+            }
+            finally { HeroesCatalog.RestoreCodeDefaults(); HeroesCatalog.ClearCache(); }
+        }
+
         [Test]
         public void CatalogTunedHeroChangesLogicThenRestores()
         {

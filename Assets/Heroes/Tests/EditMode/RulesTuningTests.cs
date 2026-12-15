@@ -1,8 +1,6 @@
-// RulesTuning writes boosts, shapes, wants, rarities and team-up numbers into the global rules data. Built from the code it
-// must change nothing, so the parity fingerprints (FingerprintHashes in ParityTests.cs) still match; the code values are
-// put back after every test.
+// RulesTuning writes boosts, shapes, wants, rarities and team-up numbers into the global rules data. The code values are put
+// back after every test.
 using Heroes.Logic;
-using Heroes.Logic.Bots;
 using Heroes.Presentation;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,38 +9,21 @@ namespace Heroes.Tests.EditMode
 {
     public class RulesTuningTests
     {
-        static string Fp(int? boss) => HeroesBot.FingerprintHash(boss);
-
         static RulesTuning FromCode() { var t = ScriptableObject.CreateInstance<RulesTuning>(); t.FillFromCode(); return t; }
 
         [TearDown] public void Restore() { RulesTuning.RestoreCodeDefaults(); RulesTuning.ClearCache(); }
 
+        // Compared field by field, so a failure shows the number that moved. The old version played bot fights with every Lab
+        // switch off, where most of these numbers are never used.
         [Test]
-        public void ParityHoldsWithDefaultTuningApplied()
-        {
-            var t = FromCode();
-            try
-            {
-                Assert.Greater(t.ApplyToLogic(), 0);
-                Assert.AreEqual(FingerprintHashes.RunOfThree, Fp(null));
-                Assert.AreEqual(FingerprintHashes.HollowColossus, Fp(0));
-                Assert.AreEqual(FingerprintHashes.RimeWarden, Fp(1));
-                Assert.AreEqual(FingerprintHashes.VeilTyrant, Fp(2));
-                Assert.AreEqual(FingerprintHashes.CinderSwarm, Fp(3));
-            }
-            finally { Object.DestroyImmediate(t); }
-        }
-
-        // The asset on disk (made by BuildAll) is meant to match the code; skipped until it exists.
-        [Test]
-        public void ParityHoldsWithResourcesAssetApplied()
+        public void AssetOnDiskMatchesTheCode()
         {
             RulesTuning.ClearCache();
             var t = RulesTuning.I;
-            if (t == null) Assert.Ignore("Resources/RulesTuning.asset not built yet (Heroes/Data/Build assets from code defaults).");
-            t.ApplyToLogic();
-            Assert.AreEqual(FingerprintHashes.RunOfThree, Fp(null));
-            Assert.AreEqual(FingerprintHashes.HollowColossus, Fp(0));
+            Assert.IsNotNull(t, "Resources/RulesTuning is missing (Heroes/Data/Build assets from code defaults)");
+            var code = FromCode();
+            try { Assert.AreEqual(JsonUtility.ToJson(code, true), JsonUtility.ToJson(t, true)); }
+            finally { Object.DestroyImmediate(code); }
         }
 
         [Test]

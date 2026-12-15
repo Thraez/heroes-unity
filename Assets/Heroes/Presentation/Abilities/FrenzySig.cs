@@ -338,6 +338,7 @@ namespace Heroes.Presentation.Abilities
                         if (last >= 0 && last > 0.25f) { Kill(); return; }
                         End(u);
                     }
+                    else if (!preview && game.forge) End(u);   // a forge Rush took over: its own rim (ForgeSig) carries the countdown now
                     last = left;
                 }
                 float age = it.age;

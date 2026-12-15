@@ -9,7 +9,7 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Full-mode cutscenes (fast effects off, the default): the director holds the rules 0.9 s before the cine runs and
-    /// 0.3 s after the hit, so a cast lasts about 2.4 s on the cutscene clock. Casts Vessa's nuke and Wren's ban and writes
+    /// 0.3 s after the hit, so a cast lasts about 2.4 s on the cutscene clock. Casts Vessa's nuke and writes
     /// _run/fx/full-kind-tMS.png at fixed points of that clock, and checks the rules really were held. Run alone with
     /// -testCategory Showcase. FxCapture runs at a fixed 60 fps.
     /// </summary>
@@ -67,14 +67,12 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest, Category("Quick")]
-        public IEnumerator NukeAndBan()
+        public IEnumerator Nuke()
         {
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 });
             CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
             yield return Cast("nuke", 0);
-            Abil2Kit.PinOld(4);   // on the new set since 15 Dec; the old kind stays playable
-            yield return Cast("ban", 4);
             Assert.Pass();
         }
     }

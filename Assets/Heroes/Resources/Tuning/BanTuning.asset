@@ -34,7 +34,7 @@ MonoBehaviour:
   coronaTotalityGain: 300
   coronaAlphaBase: 0.75
   coronaAlphaTotality: 0.3
-  coronaRingSize: 360
+  coronaRingSize: 420
   moonSize: 340
   moonStart: {x: -420, y: 110}
   duskAlpha: 0.55
@@ -120,7 +120,7 @@ MonoBehaviour:
   tagMothSize: {x: 136, y: 104}
   tagRing: {x: 520, y: 70}
   tagRingWidth: 4
-  tagRingAlpha: 0.7
+  tagRingAlpha: 0.3
   tagRingOpen: 0.08
   tagLandOffset: {x: -40, y: 0}
   tagBurstGlow: 160

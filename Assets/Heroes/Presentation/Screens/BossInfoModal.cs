@@ -87,6 +87,8 @@ namespace Heroes.Presentation
             if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements)); }
             var board = MenuText.BoardLines(d, lab.pieces);
             if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }
+            var words = MenuText.Words(d, lab.pieces);
+            if (words.Count > 0) { UiParts.Section(list, "What the words mean"); foreach (var w in words) BoardRow(w); }
             if (lab.heropieces && team != null) { UiParts.Section(list, "Hero pieces"); foreach (var s in MenuText.PieceLines(team)) Para(s); }
             MenuSheet.FitList(Card, scroll, fade, k.panelTallHeight - k.infoArtHeight - k.primaryHeight - k.panelGap - k.infoPad - 2 * k.panelArtRim);
             scroll.verticalNormalizedPosition = 1;

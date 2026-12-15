@@ -88,7 +88,7 @@ U="/c/Program Files/Unity/Hub/Editor/6000.3.6f1/Editor/Unity.exe"; P="$(pwd -W)"
 "$U" -batchmode -quit -projectPath "$P" -executeMethod Heroes.Editor.HeroesDataMenu.BuildAll -logFile "$P/_run/hunt-build.log"
 "$U" -batchmode -projectPath "$P" -runTests -testPlatform EditMode -testResults "$P/_run/hunt-edit.xml" -logFile "$P/_run/hunt-edit.log"
 "$U" -batchmode -projectPath "$P" -runTests -testPlatform PlayMode -testCategory "Showcase;Part7;Part8;Part9;Part10;Menus;Tutorial" -testResults "$P/_run/hunt-play.xml" -logFile "$P/_run/hunt-play.log"
-"$U" -batchmode -projectPath "$P" -runTests -testPlatform PlayMode -testCategory "Part9Soak;AudioSoak" -testResults "$P/_run/hunt-soak.xml" -logFile "$P/_run/hunt-soak.log"
+"$U" -batchmode -projectPath "$P" -runTests -testPlatform PlayMode -testCategory "^Soak$|^AudioSoak$" -testResults "$P/_run/hunt-soak.xml" -logFile "$P/_run/hunt-soak.log"
 ```
 
 Grep every log for `error CS`, `Shader error`, `Exception`, `NullReference` and `MissingReference`; a run can exit 0
@@ -233,7 +233,7 @@ skipped cleanly; hints fire once each and never during a cutscene; `TutorialGate
 
 **Test writer (step 2).** Model Sonnet. Write the five tests of "Runtime checks" as
 `Assets/Heroes/Tests/PlayMode/HuntLeak.cs`, `HuntInterrupt.cs`, `HuntTeams.cs`, `HuntSettings.cs`, `HuntTutorial.cs`,
-category `Hunt`, reusing the helpers and bot in `Part9Soak.cs` and `TutorialShots.cs`. A test fails on any exception,
+category `Hunt`, reusing the helpers and bot in `Soak.cs` and `TutorialShots.cs`. A test fails on any exception,
 `LogType.Error` or `Assert` log, including the Invalid AABB one. Done when `sh Tools/fxcheck/check.sh` prints `fxcheck
 OK`. These tests are expected to fail where the game has a bug: do not weaken them to pass.
 

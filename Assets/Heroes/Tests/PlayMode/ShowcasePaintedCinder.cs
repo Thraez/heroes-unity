@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Painted Cinder Swarm beats for review (not pass/fail): idle over the tinted backdrop, the cutin band
+    /// Painted Cinder Swarm beats for review (not pass/fail): the cutin band
     /// as the mega starts, the Wildfire wind-up, and the break pose. The locked strike is in Part9B4. Run with -testCategory Part7; PNGs go to _run/fx/ as
     /// part7_cinder_*. Same pattern as ShowcaseColossus.
     /// </summary>
@@ -34,36 +34,11 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Idle()
-        {
-            yield return FxCapture.Load(seed: 5, boss: 3);
-            AssertPainted();
-            yield return FxCapture.Frames(60);
-            FxCapture.Shot("part7_cinder_idle");
-            Assert.Pass();
-        }
-
-        /// <summary>The code-built body still works with the art switched off.</summary>
-        [UnityTest]
-        public IEnumerator IdleCodeFallback()
-        {
-            CinderSwarm.UseArt = false;
-            try
-            {
-                yield return FxCapture.Load(seed: 5, boss: 3);
-                Assert.IsFalse(((CinderSwarm)Dir.Boss.View).Painted, "UseArt off still painted");
-                yield return FxCapture.Frames(60);
-                FxCapture.Shot("part7_cinder_idle_code");
-            }
-            finally { CinderSwarm.UseArt = true; }
-            Assert.Pass();
-        }
-
-        [UnityTest]
         public IEnumerator MegaAndBreak()
         {
             yield return FxCapture.Load(seed: 5, boss: 3);
             yield return FxCapture.Frames(40);
+            AssertPainted();
             var b = FxCapture.Game.Game.boss;
             if (b.MegaNeed <= 0) b.MegaNeed = 100;
             // the mega starts: the 0.6 s cutin band opens over the boss panel

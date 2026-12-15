@@ -13,7 +13,6 @@ namespace Heroes.Tests.PlayMode
     /// p9_h4_rim: Rush running, the gold rim part unwound with its head star, spent hour marks, motes rising.
     /// p9_h4_rim_late: 0.75 s of Rush left, the whole rim coral at full alpha, the line at the top of its width pulse.
     /// p9_h4_end: the end beat as Rush runs out: the rim flares gold and opens out, a gold ring, rays from the corners.
-    /// p9_h4_noart_hit: the same hit with no painted plates (a hero with no art), code shapes only.
     /// </summary>
     [Category("Part9")]
     public class Part9H4
@@ -52,16 +51,6 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(6); FxCapture.Shot("p9_h4_end");
             yield return FxCapture.Frames(40);
             Assert.IsFalse(FrenzySig.RimShowing, "the Rush rim should be gone after Rush ends");
-        }
-
-        [UnityTest]
-        public IEnumerator QuickstepNoArt()
-        {
-            yield return Load();
-            // a name with no art library entry, so the shot has no painted plates and the code shapes must carry it
-            FxCapture.Game.Game.team[Slot].Name = "Stand In";
-            yield return FxShowcase.Fire(Slot);
-            yield return FxCapture.Frames(64); FxCapture.Shot("p9_h4_noart_hit");
         }
     }
 }

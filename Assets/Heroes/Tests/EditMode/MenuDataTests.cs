@@ -136,6 +136,17 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void BossPageExplainsOnlyTheWordsItUses()
+        {
+            string Names(string boss, bool pieces) => string.Join(",", MenuText.Words(System.Array.Find(Data.Bosses, b => b.Name == boss), pieces).ConvertAll(w => w.Name));
+            Assert.AreEqual("Frozen", Names("The Hollow Colossus", false));
+            Assert.AreEqual("Frozen,Strike", Names("The Hollow Colossus", true), "a board piece replaces its strike, but the page still counts in strikes");
+            Assert.AreEqual("Frozen", Names("The Rime Warden", false));
+            Assert.AreEqual("Charge", Names("The Veil Tyrant", true));
+            Assert.AreEqual("", Names("The Cinder Swarm", true));
+        }
+
+        [Test]
         public void BoardActionsShowOnlyWhenTheyCanHappen()
         {
             // the chill and the veil run in every fight; the roots and embers are board pieces and need that switch
