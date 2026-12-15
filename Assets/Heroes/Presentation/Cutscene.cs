@@ -622,8 +622,12 @@ namespace Heroes.Presentation
                 }, 0, true));
             }
 
-            // speed lines toward the band, in element colour
-            if (!s.Calm) s.Own(Fx.SpeedLines(FxLayer.CineBack, BandCentre, s.core, k.speedLines, s.Real(0.05f, 0.6f), k.speedRadiusIn, k.speedRadiusOut, k.speedWidth, s.Real(0, 0.05f)));
+            // speed lines along the band's slant, in element colour; after the eyes close-up, which has its own
+            if (!s.Calm && band)
+            {
+                float from = CutinBeat.BandStart(s);
+                s.Own(Fx.BandLines(FxLayer.CineBack, BandCentre, k.bandRot, k.bandH * 0.5f, k.bandLineReach, Fx.Hdr(s.core, k.bandLineAlpha), k.bandLines, s.Real(from, 0.6f), k.bandLineLength, k.bandLineThick, k.bandLineSlide, k.bandLineBright, s.Real(0, from)));
+            }
 
             if (band) { BuildBand(s); CutinBeat.Build(s); }
             BuildNameCard(s);
@@ -756,7 +760,7 @@ namespace Heroes.Presentation
         /// </summary>
         void BuildBreakout(CineShot s, Sprite body)
         {
-            var k = Tuning<HeroBandTuning>.I; var w = k.breakout; LivingFigure copy = null;
+            var k = Tuning<HeroBandTuning>.I; var w = s.look.breakout.w > 0 ? s.look.breakout : k.breakout; LivingFigure copy = null;
             s.Own(S.Group(FxLayer.CineFront, Vector2.zero, 9f, (it, p) =>
             {
                 if (copy != null && s.t >= w.w) { UnityEngine.Object.Destroy(copy.gameObject); copy = null; it.age = it.life; return; }
@@ -812,7 +816,8 @@ namespace Heroes.Presentation
             var eim = edge.GetComponent<Image>(); eim.color = Fx.Hdr(s.rarity, 1); eim.material = FxMat.Add(k.cardEdgeMat); eim.raycastTarget = false;
             var ab = T(s.sp.Name, k.abilityPos, k.abilitySize, Color.white, FontStyles.Bold | FontStyles.Italic);
             var hn = T(s.hero.Name, k.heroPos, k.heroSize, Color.Lerp(s.glow, Color.white, k.heroWhite), FontStyles.Bold);
-            var rar = T(Data.Rar[Mathf.Clamp(s.hero.R, 0, 3)].Name.ToUpperInvariant(), k.rarityPos, k.raritySize, s.rarity, FontStyles.Bold);
+            var rar = T(Data.Rar[Mathf.Clamp(s.hero.R, 0, 3)].Name.ToUpperInvariant(), k.heroPos, k.raritySize, s.rarity, FontStyles.Bold);
+            hn.ForceMeshUpdate(); rar.rectTransform.anchoredPosition = k.heroPos + new Vector2(hn.preferredWidth + k.rarityAfter.x, k.rarityAfter.y);
             // the effect line: a pill under the name, in what the ability does (HTML CINE_CAP)
             string cap = CapFor(s);
             Image pill = null; TextMeshProUGUI capT = null;
@@ -837,8 +842,10 @@ namespace Heroes.Presentation
                 bool calm = s.Calm;   // Reduced motion: the card fades in and out where it stands
                 float kk = calm ? 1 : Ease.OutBack(s.Win(0.03f, 0.3f), 1.4f);
                 float outK = Ease.InCubic(s.Win(0.58f, 0.68f));
-                it.rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(k.cardStartX, k.cardPos.x, kk) - (calm ? 0 : k.cardOutDist * outK), k.cardPos.y);
-                float a = (1 - outK) * (calm ? s.Win(0.03f, 0.15f) : 1);
+                // the camera push moves the left edge of the view in: the card gives way so no letter is cut off
+                float edge = S.Focus.x * (1 - 1 / Mathf.Max(1, S.Zoom)), keep = Mathf.Max(0, edge + k.cardKeep - (k.cardPos.x + k.abilityPos.x));
+                it.rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(k.cardStartX, k.cardPos.x, kk) + keep - (calm ? 0 : k.cardOutDist * outK), k.cardPos.y);
+                float a = (1 - outK) * s.Win(0.03f, calm ? 0.15f : 0.09f);
                 plate.color = new Color(plateCol.r, plateCol.g, plateCol.b, plateCol.a * a);
                 ab.alpha = hn.alpha = rar.alpha = a; eim.color = Fx.Hdr(s.rarity, a);
                 if (capT != null) { capT.alpha = a; pill.color = new Color(k.pillColour.r, k.pillColour.g, k.pillColour.b, k.pillColour.a * a); }

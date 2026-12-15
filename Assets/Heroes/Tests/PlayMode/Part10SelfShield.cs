@@ -28,7 +28,7 @@ namespace Heroes.Tests.PlayMode
             // NewGame clamps picks to 0..2, so Orrin is patched onto the slot's hero before firing
             var h = FxCapture.Game.Game.team[Slot]; var d = Data.Heroes[Slot][Pick];
             Assert.AreEqual("selfshield", d.Sp.Kind, "Sun pick 3 should be Orrin");
-            h.Name = d.Name; h.Pick = Pick; h.R = d.R; h.Sp = d.Sp.Clone(); h.Passive = d.Passive;
+            h.Name = d.Name; h.Pick = Pick; h.R = d.R; h.Sp = d.Sp.Clone(); h.Passive = d.Passive; Abil2Kit.RefreshRow();
             yield return FxShowcase.Fire(Slot);
         }
 

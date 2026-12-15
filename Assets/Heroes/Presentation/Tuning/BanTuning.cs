@@ -140,6 +140,7 @@ namespace Heroes.Presentation
         [Header("Ban line (one readable line over the board's top rows)")]
         [Tooltip("Where the line shows, canvas px: over the board's top rows, clear of the strip labels (the Veil Tyrant's ban line uses the same spot).")] public Vector2 lineAt = new Vector2(540, 980);
         [Tooltip("Text size, canvas px.")] public float lineSize = 48;
+        [Tooltip("The dark bar behind the line reaches this far past the words, canvas px: to each side, above and below.")] public Vector2 lineBarPad = new Vector2(26, 9);
         [Tooltip("Real seconds the line stays.")] public float lineLife = 2.2f;
         [Tooltip("Real seconds after the hit the line pops, once the moths have reached the gems.")] public float lineDelay = 0.12f;
         [Tooltip("How far the banned colour's glow is lifted to white for the text (0 = the gem glow).")] [Range(0, 1)] public float lineWhite = 0.35f;

@@ -29,11 +29,11 @@ namespace Heroes.Presentation.Abilities
     /// Wind-up: every Tide gem on the board lifts a glassy teardrop that bobs and swells under a deep-sea vignette, and
     /// drops swirl into the conch in the band (<see cref="MirelBand"/>). She blows (0.5): a fan of foam leaves the conch and
     /// a painted wave crosses the band as it shuts.
-    /// Release (0.62): the water blade leaves the conch (CineShot.Launch) for the boss with one trail of drops behind it,
-    /// and each droplet streams in an arc to a hero, all landing together at 0.88.
-    /// Impact (0.9): a light Tide hit (IF 1, S2, H1): the blade washes over the boss, one painted splash, heavy drops, foam.
-    /// Result: a wave rolls behind the figures along the row, left to right (the bottom of the hero's -fx plate over a
-    /// code-drawn body), with a thin foam crest in front at chest height and foam and drops thrown off the crest. Each hero
+    /// Release (0.62): the water blade (the painted tide-crescent) leaves the conch (CineShot.Launch) for the boss with one
+    /// trail of drops behind it. Nothing else flies until it has hit.
+    /// Impact (0.9): a light Tide hit (IF 1, S2, H1): the blade goes on through the boss, one contact arc, heavy drops, foam.
+    /// Result: each droplet streams in an arc to a hero (0.9 to 0.99), then a wave rolls behind the figures along the row, left to right (the bottom of the hero's -fx plate over a
+    /// code-drawn body), with the painted tide-wash along the ledge in front and foam and drops thrown off the crest. Each hero
     /// it reaches lifts a little, turns sea blue for half a second and shows its heal number then (the shown bar is held
     /// until the wave gets there). A few bubbles rise off the ledge after.
     /// With no Tide gems there is the conch, the blade and the hit, and nothing on the row.
@@ -59,6 +59,10 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>The painted wave blade with soft ends, or null (no file, or painted water off): then the code crescent draws.</summary>
         static Sprite Blade(HealXTuning k) => k.paintedWater ? HealXSig.Blade(k.bladeSoftTail, k.bladeSoftLead, k.bladeSoftEdge) : null;
+
+        /// <summary>The painted tide-crescent, her blade, or null without it: then the wave blade draws.</summary>
+        static Sprite Crescent(HealXTuning k) => k.paintedWater ? FxArt.Pick("tide-crescent") : null;
+        static bool Washes(HealXTuning k) => k.paintedWater && FxArt.Usable("tide-wash");
 
         /// <summary>
         /// Turns a sprite whose +x is its front (the painted wave, crest on the right) to face <paramref name="angle"/>
@@ -91,12 +95,13 @@ namespace Heroes.Presentation.Abilities
             {
                 int tgt = targets[i % targets.Count];
                 if (!landSlots.Contains(tgt)) landSlots.Add(tgt);
-                BuildDroplet(s, k, i, cells[i], HeroesFx.CardTop(tgt) + new Vector2(Fx.Rand(-55, 55), Fx.Rand(-80, -30)));
+                BuildDroplet(s, k, i, cells[i], HeroesFx.Card(tgt) + new Vector2(Fx.Rand(-45, 45), Fx.Rand(-40, 20)));   // the chest, under the face
             }
             if (n > 0) { BuildWave(s, k); BuildCrest(s, k); }
         }
 
-        /// <summary>One droplet: a halo, the teardrop head and a tail of smaller drops that only show in flight.</summary>
+        /// <summary>One droplet: it bobs over its gem until the blade has hit, then streams to a hero as one painted tide-stream.
+        /// Without that file: a halo, the teardrop head and a tail of smaller drops that only show in flight.</summary>
         void BuildDroplet(CineShot s, HealXTuning k, int i, int cell, Vector2 land)
         {
             var home = HeroesFx.Cell(cell);
@@ -104,9 +109,9 @@ namespace Heroes.Presentation.Abilities
             var p0 = home + new Vector2(0, k.liftHeight);
             float side = home.x < 540 ? -1 : home.x > 540 ? 1 : (i % 2 == 0 ? -1 : 1);
             var p1 = (p0 + land) * 0.5f + new Vector2(side * k.arcBow, k.arcLift);
-            float start = k.releaseAt + 0.01f * (i % 5);
+            float start = k.streamAt + 0.004f * (i % 5);
             float liftAt = k.liftAt + lag0, liftDone = k.liftDone, lift = k.liftHeight, d0 = k.dropStart, dg = k.dropGrow, sw = k.dropSwell;
-            float release = k.releaseAt, landAt = k.landAt, streamSize = k.streamSize, haloScale = k.haloScale, haloAlpha = k.haloAlpha;
+            float release = start, landAt = k.landAt, streamSize = k.streamSize, haloScale = k.haloScale, haloAlpha = k.haloAlpha;
             float full = (d0 + dg) * (1 + sw);
 
             // where a droplet is at timeline t: position, size, rotation (tip trails the motion) and alpha
@@ -117,7 +122,7 @@ namespace Heroes.Presentation.Abilities
                     float up = Ease.OutCubic(Ease.Win(t, liftAt, liftDone));
                     float bob = Mathf.Sin(t * 9f + ph) * 8f * up;
                     pos = home + new Vector2(0, lift * up + bob);
-                    size = (d0 + dg * up) * (1 + sw * Ease.Win(t, 0.4f, release));
+                    size = (d0 + dg * up) * (1 + sw * Ease.Win(t, 0.4f, k.releaseAt));
                     rot = 180; a = up;
                     return up > 0.001f;
                 }
@@ -128,6 +133,30 @@ namespace Heroes.Presentation.Abilities
                 rot = vel.sqrMagnitude > 1 ? Angle(-vel) - 90 : 180;
                 a = 1;
                 return t < landAt;
+            }
+
+            var drop = k.paintedWater ? FxArt.Pick("tide-drop", i) : null; var stream = k.paintedWater ? FxArt.Pick("tide-stream") : null;
+            if (drop != null && stream != null)
+            {
+                // waiting: one painted drop on the board's own layer, so it lies under the band and the ability's name
+                s.Own(s.S.Sprite(FxLayer.BoardFx, drop, home, Vector2.one, Fx.Hdr(Color.white, 0), FxMat.Alpha(k.paintDropBright), 9f, (it, p) =>
+                {
+                    bool on = State(s.t, out var pos, out var size, out var rot, out var a) && s.t < start;
+                    it.rt.anchoredPosition = pos; it.rt.sizeDelta = Vector2.one * size * k.paintDropScale; it.rt.localRotation = Quaternion.Euler(0, 0, rot);
+                    it.img.color = Fx.Hdr(Color.white, on ? k.paintDropAlpha * a : 0);
+                }, 0, true));
+                // flying: one stream, head first along its path, drawn out of the gem and poured into the hero
+                float thin = 1 / FxArt.Aspect("tide-stream");
+                var st = s.Own(s.S.Sprite(FxLayer.Impact, stream, p0, Vector2.one, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
+                {
+                    float w = Ease.Win(s.t, start, landAt), u = Travel(w); bool on = s.t >= start && s.t < landAt;
+                    float len = k.streamArtLong * Mathf.Min(1, 0.35f + u * 2);
+                    it.rt.anchoredPosition = Bez(p0, p1, land, u); it.rt.sizeDelta = new Vector2(len, len * thin);
+                    it.rt.localRotation = Quaternion.Euler(0, 0, Angle(BezD(p0, p1, land, u)));
+                    it.img.color = new Color(1, 1, 1, on ? Mathf.Min(1, w * 8) : 0);
+                }, 0, true));
+                st.rt.pivot = new Vector2(0.9f, 0.5f);   // its head is at the right end
+                return;
             }
 
             // all alpha blended, so a droplet keeps its colour over the bright cut-in band as well as the dark board:
@@ -219,6 +248,22 @@ namespace Heroes.Presentation.Abilities
                 return t >= from && t < hit;
             }
 
+            // painted: the crescent itself, its back (+x) leading, cut out so it stays blue over anything bright
+            var moon = Crescent(k);
+            if (moon != null)
+            {
+                float thin = 1 / FxArt.Aspect("tide-crescent"); bool flip = Mathf.Cos((cutAngle + 90) * Mathf.Deg2Rad) < 0;
+                s.Own(s.S.Sprite(FxLayer.Impact, moon, c0, Vector2.one, new Color(1, 1, 1, 0), FxMat.Alpha(), 9f, (it, p) =>
+                {
+                    bool on = State(s.t, out var pos, out _, out var rot, out var a);
+                    float len = Mathf.Lerp(k.crescentArt.x, k.crescentArt.y, Travel(Ease.Win(s.t, from, hit)));
+                    it.rt.anchoredPosition = pos; it.rt.sizeDelta = new Vector2(len, len * thin);
+                    PointAlong(it.rt, rot + 90, flip);
+                    it.img.color = new Color(1, 1, 1, on ? a : 0);
+                }, 0, true));
+                return;
+            }
+
             // fading copies behind (blue body only), then the head: a solid blue body with foam only on its inner edge
             // the foam is alpha blended over the body, so on a thin, side-on crescent it stays a pale line on its inner
             // edge and never blooms the whole streak white
@@ -293,9 +338,9 @@ namespace Heroes.Presentation.Abilities
                 float pw = W * 1.05f, phgt = pw * plate.rect.height / Mathf.Max(1f, plate.rect.width);
                 paint = KindsBKit.Child(grp.rt, null, new Vector2(-pw / 2 + 30, -H / 2 + phgt / 2), new Vector2(pw, phgt), new Color(1, 1, 1, 0), FxMat.Alpha());
                 paint.sprite = plate;
-                // foam on the soft leading edge, drawn over the painted wave
-                crest = KindsBKit.Child(grp.rt, null, new Vector2(-W / 2, by), new Vector2(W, bh), Fx.Hdr(k.crestColor, 0), FxMat.Alpha(k.crestBright));
-                crest.sprite = HealXSig.WaveFoamShaped(slant, feather, 0, k.edgeFoamPx / Mathf.Max(1f, W));
+                // foam on the soft leading edge, drawn over the painted wave; the painted tide-wash in front stands in for it
+                if (!Washes(k)) crest = KindsBKit.Child(grp.rt, null, new Vector2(-W / 2, by), new Vector2(W, bh), Fx.Hdr(k.crestColor, 0), FxMat.Alpha(k.crestBright));
+                if (crest != null) crest.sprite = HealXSig.WaveFoamShaped(slant, feather, 0, k.edgeFoamPx / Mathf.Max(1f, W));
             }
             else
             {
@@ -318,11 +363,40 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>
-        /// The part of the wave in front of the figures: a thin line of foam whose top runs at chest height, over the ledge
-        /// and under every face, and the spray off its leading edge. Two systems for the whole row in place of a burst a hero.
+        /// The part of the wave in front of the figures: the painted tide-wash, rolling along the ledge with its flat base on
+        /// it, soft at both ends and under every face. Without the file: a thin line of foam whose top runs at chest height.
+        /// The spray comes off its front (<see cref="CrestSpray"/>).
         /// </summary>
         void BuildCrest(CineShot s, HealXTuning k)
         {
+            if (Washes(k))
+            {
+                float long0 = Mathf.Max(1, k.frontWash.x), tall = k.frontWash.y, tile = tall * FxArt.Aspect("tide-wash");
+                var grp = s.Own(s.S.Group(FxLayer.Impact, new Vector2(k.waveFromX, HeroesFx.CardFeet(0).y), 9f, null, 0, true));
+                var mesh = ShieldMesh.Make(grp.rt, FxMat.Alpha(), FxArt.Tex("tide-wash")); float roll = 0;
+                mesh.build = vh =>
+                {
+                    const int cols = 20;
+                    for (int i = 0; i <= cols; i++)
+                    {
+                        float e = (float)i / cols;   // 0 the back end, 1 the front
+                        float a = Mathf.SmoothStep(0, 1, e / Mathf.Max(0.01f, k.frontWashFade.y)) * Mathf.SmoothStep(0, 1, (1 - e) / Mathf.Max(0.01f, k.frontWashFade.x));
+                        float x = (e - 1) * long0, uu = x / Mathf.Max(1, tile) - roll, high = tall * (0.75f + 0.25f * a);
+                        vh.AddVert(new Vector3(x, 0), new Color(1, 1, 1, a), new Vector4(uu, 0.01f)); vh.AddVert(new Vector3(x, high), new Color(1, 1, 1, a), new Vector4(uu, 0.99f));
+                        if (i == 0) continue;
+                        int v = i * 2; vh.AddTriangle(v - 2, v - 1, v + 1); vh.AddTriangle(v - 2, v + 1, v);
+                    }
+                };
+                grp.tick = (it, p) =>
+                {
+                    float a = s.t < k.waveAt ? 0 : Ease.Win(s.t, k.waveAt, k.waveAt + 0.03f) * (1 - Ease.InQuad(Ease.Win(s.t, k.waveEnd - k.waveFade, k.waveEnd)));
+                    it.rt.anchoredPosition = new Vector2(FrontX(k, s.t), HeroesFx.CardFeet(0).y);
+                    roll = Mathf.Max(0, s.t - k.waveAt) * k.frontWashRoll; mesh.SetVerticesDirty();
+                    mesh.color = new Color(1, 1, 1, a);
+                };
+                grp.rt.SetAsFirstSibling();
+                return;
+            }
             float foot = HeroesFx.CardFeet(0).y, chest = HeroesFx.Card(0).y, W = Mathf.Max(1, k.frontCrestLong);
             float H = Mathf.Max(1, (chest - foot) / 0.86f), slant = Mathf.Tan(Mathf.Clamp(k.waveSlant, 0, 60) * Mathf.Deg2Rad) * H / W;   // the wave's top sits 0.86 up its sprite
             var foam = s.Own(s.S.Sprite(FxLayer.Impact, HealXSig.WaveFoamShaped(slant, k.waveFeatherPx / W, k.frontCrestPx / H, k.frontCrestPx * 1.4f / W), new Vector2(k.waveFromX, foot + H / 2), new Vector2(W, H), Fx.Hdr(k.crestColor, 0), FxMat.Alpha(k.crestBright), 9f, (it, p) =>
@@ -337,7 +411,8 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The spray that rides the crest from the left edge until it has left the screen.</summary>
         static void CrestSpray(CineShot s, HealXTuning k)
         {
-            float chest = HeroesFx.Card(0).y, back = Mathf.Tan(Mathf.Clamp(k.waveSlant, 0, 60) * Mathf.Deg2Rad) * (chest - HeroesFx.CardFeet(0).y), until = FrontTime(k, s.S.size.x + 60);
+            bool wash = Washes(k); float foot = HeroesFx.CardFeet(0).y;
+            float chest = wash ? foot + k.frontWash.y * 0.8f : HeroesFx.Card(0).y, back = wash ? k.frontWash.x * k.frontWashFade.x : Mathf.Tan(Mathf.Clamp(k.waveSlant, 0, 60) * Mathf.Deg2Rad) * (chest - foot), until = FrontTime(k, s.S.size.x + 60);
             Vector2 At() => new Vector2(FrontX(k, s.t) - back, chest);
             var foam = HeroBand.Recipe(k.crestFoam); foam.gravity = k.crestFoamFall;
             var drops = HeroBand.Recipe(k.crestDrops); drops.gravity = k.crestDropsFall;   // low enough that no drop climbs to a face
@@ -349,7 +424,7 @@ namespace Heroes.Presentation.Abilities
         {
             var d = s.Boss - s.Prop("conch");
             var b = KindsBKit.Burst(k.blowFoam); b.angle = Angle(d); b.drag = 0.08f; b.shrink = false; b.sizeGrow = 1.4f;
-            s.Trail(FxLayer.CineFront, () => s.Prop("conch"), b, 0.62f);
+            s.Trail(FxLayer.CineFront, () => s.Prop("conch"), b, 0.6f);
             if (s.band == null) return;
             var wave = FxArt.Pick("tide-wave"); bool painted = wave != null;
             var c = Tuning<CutsceneTuning>.I; float rise = Mathf.Tan(c.bandRot * Mathf.Deg2Rad);
@@ -396,8 +471,8 @@ namespace Heroes.Presentation.Abilities
             }
             if (!s.Calm && landSlots.Count > 0 && s.At(k.landAt, "land"))
             {
-                // the droplets land on the hero tops together: one small splash of drop-blue water, under every name
-                var at = new List<Vector2>(); foreach (int slot in landSlots) at.Add(HeroesFx.CardTop(slot) + new Vector2(0, -55));
+                // the streams land on the heroes' chests together: one small splash of drop-blue water
+                var at = new List<Vector2>(); foreach (int slot in landSlots) at.Add(HeroesFx.Card(slot));
                 s.EmitAt(FxLayer.Impact, at, KindsBKit.Burst(k.landSplash, 1600), 20);
             }
             if (n > 0 && s.At(k.waveAt, "crest")) { if (s.Calm) Waterline(s, k); else CrestSpray(s, k); }
@@ -504,6 +579,20 @@ namespace Heroes.Presentation.Abilities
         {
             var S = FxStage.I; if (S == null) return;
             var dir = (Vector2)(Quaternion.Euler(0, 0, rot) * Vector2.up);
+            var moon = Crescent(k);
+            if (moon != null)
+            {
+                // the painted crescent goes on through the boss the way it flew, growing as it fades
+                float len0 = k.crescentArt.y, thin = 1 / FxArt.Aspect("tide-crescent"); bool flip = dir.x < 0;
+                S.Sprite(FxLayer.Impact, moon, at, Vector2.one, new Color(1, 1, 1, 0), FxMat.Alpha(), life, (it, p) =>
+                {
+                    float go = Ease.OutCubic(p), len = len0 * (1 + 0.25f * go);
+                    it.rt.anchoredPosition = at + dir * 130 * go; it.rt.sizeDelta = new Vector2(len, len * thin);
+                    PointAlong(it.rt, rot + 90, flip);
+                    it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(p));
+                }, delay, true);
+                return;
+            }
             var blade = Blade(k);
             if (blade != null)
             {
@@ -553,11 +642,12 @@ namespace Heroes.Presentation.Abilities
             var at = s.Boss;
             float way = cutAngle + 90; var dir = new Vector2(Mathf.Cos(way * Mathf.Deg2Rad), Mathf.Sin(way * Mathf.Deg2Rad));
             if (s.Calm) { way = Angle(at - s.Launch); dir = Vector2.up; }
-            Fx.ImpactFrame(s.shadow, at, k.foam, s.BossTargets, 1, false, 0.6f, kit: true);
+            // one frame that only darkens a little and leaves the boss itself drawn: the heroes are who this is for
+            Fx.ImpactFrame(s.shadow, at, k.foam, s.BossTargets, 1, false, k.frameFill, kit: true, silhouette: false);
             s.S.Shake(2, dir); s.S.HitStop(1); s.S.PostPulse(0.5f);
             KindsBKit.PushBoss(s, dir, k.bossPush, 0.35f);
-            if (!s.Calm) Cut(k, at, cutAngle * 0.6f - 8, k.slashSize, k.cutLife, 0);
-            KindsBKit.Contact(s, "tide-splash", 3, 3, at, way, k.contactSize, k.sea, k.contactLife);
+            if (!s.Calm) Cut(k, at, Crescent(k) != null ? cutAngle : cutAngle * 0.6f - 8, k.slashSize, k.cutLife, 0);
+            KindsBKit.Contact(s, "fx-contact-arc", 0, 3, at - dir * k.contactBack, way, k.contactSize, k.sea, k.contactLife, k.contactBright, k.contactHold);
             Fx.Glow(FxLayer.Impact, at, k.bossFlash, 420, 0.22f, 1.2f);   // light blue, so the boss and its number read through it
             var drops = KindsBKit.Burst(k.hitDrops, 2300); drops.radius = 90;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(drops));

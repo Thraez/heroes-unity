@@ -6,8 +6,8 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// nuke (Vessa Coalheart, Kiln Burst), as laid out in Build plan A of docs/vfx-ideas-1.md. One line of fire from her
-    /// tongs to the boss: the kiln on her shoulder fills with coals (<see cref="VessaBand"/>), she swings and a fire strip
-    /// follows the tongs tip (up to 0.62), the bolt leaves that same point, bends past her in the hero row with coals
+    /// tongs to the boss: the kiln on her shoulder fills with coals (<see cref="VessaBand"/>), she swings and an arc of fire
+    /// is flung up off the tongs (up to 0.62), the bolt leaves the end of it, above the names of the row, and flies with coals
     /// dropping behind it, and strikes the boss at 0.9 with one hooked contact mark. The boss is pushed the way the bolt
     /// flew, heavy coals drop and fine sparks hang, then smoke rolls up. One bolt, one number.
     /// Pictures at the hit (NukeSig): her painted fireburst plate, the fire explosion, flame tongues along the flight, one
@@ -61,8 +61,8 @@ namespace Heroes.Presentation.Abilities
 
             if (s.At(Release, "release"))
             {
-                // the tongs have stopped: freeze that point, and everything from here on starts there
-                from = s.Launch; var to = s.Boss; bend = NukeSig.Bend(from, HeroesFx.Card(s.slot), to, u); released = true;
+                // the swing is over: freeze the point it ended at, and everything from here on starts there
+                from = NukeSig.Start(s, u); var to = s.Boss; bend = NukeSig.Bend(from, to, u); released = true;
                 if (s.Calm) { s.Own(NukeSig.FireLine(s, from, bend, to, Release, Hit, u)); return; }
                 Fx.Glow(FxLayer.Impact, from, u.fireCoreColour, u.launchGlowSize, 0.2f, u.launchGlowIntensity);
                 bolt = s.Own(NukeSig.Bolt(s, from, bend, to, Release, Hit, u));
@@ -82,7 +82,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<NukeTuning>.I;
             if (bolt != null && bolt.Alive) Object.Destroy(bolt.go);
             var at = s.Boss;
-            if (!released) { from = s.Launch; bend = NukeSig.Bend(from, HeroesFx.Card(s.slot), at, u); }
+            if (!released) { from = NukeSig.Start(s, u); bend = NukeSig.Bend(from, at, u); }
             // the way the bolt was flying as it arrived, not the straight line from where it left
             var dir = at - bend; dir = dir.sqrMagnitude < 1 ? Vector2.up : dir.normalized;
             var targets = s.BossTargets;

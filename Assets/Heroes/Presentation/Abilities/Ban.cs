@@ -287,7 +287,7 @@ namespace Heroes.Presentation.Abilities
             string name = c >= 0 && c < Data.Cols.Length ? Data.Cols[c].Name : "of that colour";
             string text = "No " + name + " gems" + (swaps > 0 ? " for " + swaps + (swaps == 1 ? " swap" : " swaps") : "");
             var col = Color.Lerp(HeroesPalette.Glow(c), Color.white, u.lineWhite);
-            s.S.After(u.lineDelay, () => nums.Stamp(text, Banish.LineAt, col, u.lineSize, u.lineLife, u.lineOutline), true);
+            s.S.After(u.lineDelay, () => Banish.StampLine(nums, text, col), true);
         }
     }
 }

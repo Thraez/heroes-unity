@@ -33,16 +33,20 @@ namespace Heroes.Presentation
         public Vector2 pullCoalSize = new Vector2(26, 52);
 
         [Header("Swing (the fire strip behind the tongs)")]
-        [Tooltip("Story times of the swing. It ends as the bolt leaves.")] public Vector2 swingTime = new Vector2(0.565f, 0.62f);
-        [Tooltip("Radius of the arc, canvas pixels.")] public float swingRadius = 440;
-        [Tooltip("The same with no break-out (Fast effects), when it starts at her hands inside the band.")] public float swingRadiusInBand = 250;
-        [Tooltip("Degrees of arc the tongs sweep through.")] public float swingDegrees = 80;
-        public float swingWidth = 120;
+        [Tooltip("Story times of the swing. It ends just before the bolt leaves.")] public Vector2 swingTime = new Vector2(0.555f, 0.61f);
+        [Tooltip("The swing ends, and the bolt starts, at least this far above her hands, canvas pixels.")] public float swingRise = 180;
+        [Tooltip("And at least this far above the ledge the row stands on, so the bolt never crosses the names and hp bars under it.")] public float startAboveLedge = 70;
+        [Tooltip("How far that point lies from her hands toward the boss, sideways (0 over her hands, 1 under the boss).")] [Range(0, 1)] public float startToBoss = 0.3f;
+        [Tooltip("How far the swing bows out, as a share of its length.")] public float swingBow = 0.45f;
+        [Tooltip("Size of the painted ember-arc against the length of the swing.")] public float swingArtSize = 1.15f;
+        public float swingArtBright = 1.5f;
+        [Tooltip("Story times the arc goes out between, after the bolt has left.")] public Vector2 swingGone = new Vector2(0.66f, 0.76f);
+        [Tooltip("Width of the drawn strip (only without the painting).")] public float swingWidth = 120;
         [Tooltip("Sparks a second off the tongs.")] public float swingSparks = 100;
         public int swingSparksAtStart = 6;
 
         [Header("Flight")]
-        [Tooltip("Canvas pixels beside her figure in the hero row the bolt passes, toward the middle of the screen.")] public float passCard = 110;
+        [Tooltip("How far the flight bows off the straight line to the boss, canvas pixels.")] public float boltBow = 60;
         [Tooltip("Flare at the tongs as the bolt leaves, canvas pixels.")] public float launchGlowSize = 300;
         public float launchGlowIntensity = 2f;
         [Tooltip("Coals a second dropped behind the bolt.")] public float trailCoals = 60;
@@ -59,9 +63,11 @@ namespace Heroes.Presentation
         [Tooltip("Brightness of the head fireball (additive).")] public float boltHeadGlowIntensity = 1f;
 
         [Header("Contact mark")]
-        [Tooltip("Size of the hooked mark on the boss, canvas pixels.")] public float hookSize = 480;
-        [Tooltip("Seconds it is on screen (effect clock, so the hit-stop holds it).")] public float hookLife = 0.34f;
-        public float hookBright = 1.2f;
+        [Tooltip("Size of the hooked mark on the boss, canvas pixels (its long side).")] public float hookSize = 640;
+        [Tooltip("Seconds it is on screen (effect clock, so the hit-stop holds it).")] public float hookLife = 0.5f;
+        [Tooltip("Seconds of that at full strength: past the white of the burst, so it is seen.")] public float hookHold = 0.24f;
+        [Tooltip("Canvas pixels from the boss centre: back along the flight, and to the side the bolt came from, clear of the number.")] public Vector2 hookOff = new Vector2(70, 130);
+        public float hookBright = 2f;
         [Tooltip("Canvas pixels the boss is pushed along the flight.")] public float bossPush = 46;
         [Tooltip("Degrees it tips the same way.")] public float bossPushTurn = 3.5f;
         public float punch = 1.4f;

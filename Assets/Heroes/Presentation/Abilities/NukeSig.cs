@@ -7,8 +7,8 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// The Kiln Burst pieces, drawn in code so the ability reads with or without painted art: the fire strip that follows
-    /// the swing, the bolt (a tapered heat sleeve, a fireball at the head, a gold core) on its bent flight from the tongs
-    /// past her figure in the row to the boss, the hooked contact mark, the painted fx plate slammed over the boss, a
+    /// the swing, the bolt (a tapered heat sleeve, a fireball at the head, a gold core) on its flight from the end of
+    /// the swing to the boss, the hooked contact mark, the painted fx plate slammed over the boss, a
     /// fireball with a gold core and flame tongues thrown on along the flight, one coal-orange shockwave, a dark backing
     /// under the number, and the boss lit orange for a moment. Up to the hit everything reads story time; after the hit it
     /// runs on the effect clock, so hit-stop and the pause freeze it, and nothing is owned by the shot, so it finishes even
@@ -22,11 +22,24 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Point of the flight at progress p (0 the tongs, 1 the boss): one bend, speeding up as it goes.</summary>
         public static Vector2 Flight(Vector2 from, Vector2 bend, Vector2 to, float p) => SiphonSig.Bez(from, bend, to, Ease.InQuad(p) * 0.6f + p * 0.4f);
 
-        /// <summary>The bend that takes the flight past <paramref name="card"/> (the caster in the row), on the side toward the middle of the screen.</summary>
-        public static Vector2 Bend(Vector2 from, Vector2 card, Vector2 to, NukeTuning u)
+        /// <summary>A slight bow of the flight, on toward the side the swing was going. Never lower than where it starts.</summary>
+        public static Vector2 Bend(Vector2 from, Vector2 to, NukeTuning u)
         {
-            var pass = card + new Vector2(card.x <= HeroesFx.W / 2 ? u.passCard : -u.passCard, 0);
-            return 2 * pass - (from + to) / 2;   // a quadratic curve goes through this point half way along
+            var d = (to - from).normalized; var mid = (from + to) / 2 - new Vector2(-d.y, d.x) * 2 * u.boltBow;   // twice: the curve goes half way to this point
+            return new Vector2(mid.x, Mathf.Max(mid.y, from.y));
+        }
+
+        /// <summary>Where the swing starts: the tongs, or her hands when no break-out shows the tongs under the band.</summary>
+        static Vector2 SwingFrom(CineShot s) => s.t < 0.62f ? s.Prop(s.LaunchProp) : s.Launch;   // Launch freezes on the first read, so not before the release
+
+        /// <summary>
+        /// Where the swing ends and the bolt starts: over her hands, a little toward the boss, and always above the ledge the
+        /// row stands on, so the bolt never crosses the names and hp bars. Read once at the release; everything starts there.
+        /// </summary>
+        public static Vector2 Start(CineShot s, NukeTuning u)
+        {
+            var hands = s.Prop("hands");
+            return new Vector2(Mathf.Lerp(hands.x, s.Boss.x, u.startToBoss), Mathf.Max(hands.y + u.swingRise, HeroesFx.CardFeet(s.slot).y + u.startAboveLedge));
         }
 
         static int Scaled(int n) => n <= 0 ? 0 : S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
@@ -85,15 +98,12 @@ namespace Heroes.Presentation.Abilities
             return len;
         }
 
-        /// <summary>
-        /// The tongs' arc at progress k: a circle that touches the tongs tip at k 1, moving toward the side her figure in the
-        /// row is on, so the swing runs straight on into the flight.
-        /// </summary>
+        /// <summary>The fire flung up off the tongs at progress k: from them to the point the bolt starts at, bowing out to the right
+        /// of its way, as the painted arc does.</summary>
         static Vector2 SwingAt(CineShot s, NukeTuning u, float k)
         {
-            var tip = s.t < 0.62f ? s.Prop(s.LaunchProp) : s.Launch;   // Launch freezes on the first read, so not before the release
-            float side = tip.x >= HeroesFx.Card(s.slot).x ? 1 : -1, r = s.full ? u.swingRadius : u.swingRadiusInBand;
-            return tip + new Vector2(0, r) + Dir(-90 + side * u.swingDegrees * (1 - k)) * r;
+            Vector2 a = SwingFrom(s), b = Start(s, u), d = b - a;
+            return SiphonSig.Bez(a, (a + b) / 2 + new Vector2(d.y, -d.x) * u.swingBow, b, k);
         }
 
         static float SwingK(CineShot s, NukeTuning u) => Ease.InQuad(s.Win(u.swingTime.x, u.swingTime.y));
@@ -101,9 +111,9 @@ namespace Heroes.Presentation.Abilities
         public static Vector2 SwingHead(CineShot s, NukeTuning u) => SwingAt(s, u, SwingK(s, u));
 
         /// <summary>
-        /// The fire strip of the swing, on the front cutscene layer over the break-out: it grows out along the arc behind
-        /// the tongs, and goes out from the back as the bolt leaves. The painted ember-arc (a crescent with a hooked tip at
-        /// its upper right) is laid over the strip when the file is there.
+        /// The fire of the swing, on the front cutscene layer over the break-out: the painted ember-arc (a crescent, thick at
+        /// the lower left, with a hooked tip at its upper right) grows out from the tongs to where the bolt starts, and
+        /// fades once the bolt has left. Without the file it is a drawn strip along the same arc.
         /// </summary>
         public static FxItem Swing(CineShot s, NukeTuning u)
         {
@@ -111,24 +121,32 @@ namespace Heroes.Presentation.Abilities
             var g = S.Group(FxLayer.CineFront, Vector2.zero, 9f, null, 0, true);
             Anchor(g.rt);
             const int samples = 24, steps = 24;
+            var art = FxArt.Pick("ember-arc");
+            if (art != null)
+            {
+                var pic = Part(g.rt, art, Vector2.zero, Vector2.one, Color.clear, FxMat.Add(u.swingArtBright)).rectTransform; var img = pic.GetComponent<Image>();
+                float aspect = FxArt.Aspect("ember-arc"), diag = Mathf.Sqrt(aspect * aspect + 1), turn = Mathf.Atan2(1, aspect) * Mathf.Rad2Deg;
+                g.tick = (it, _) =>
+                {
+                    float k = SwingK(s, u);
+                    Vector2 a = SwingAt(s, u, 0), d = SwingAt(s, u, k) - a;
+                    // the painted stroke runs from the lower left to the upper right corner, so the diagonal lies on the swing
+                    pic.anchoredPosition = a + d / 2; pic.sizeDelta = new Vector2(aspect, 1) * Mathf.Max(1, d.magnitude * u.swingArtSize / diag);
+                    pic.localRotation = Quaternion.Euler(0, 0, Deg(d) - turn);
+                    img.color = new Color(1, 1, 1, Mathf.Min(1, k * 4) * (1 - s.Win(u.swingGone.x, u.swingGone.y)));
+                };
+                return g;
+            }
             var under = NewRibbon(g.rt, FxMat.Add(u.sleeveIntensity), samples, false, u.sleeveSoft);
             var core = NewRibbon(g.rt, FxMat.Alpha(u.boltIntensity), samples, false, u.boltCoreSoft);
-            var art = FxArt.Get("ember-arc");
-            var pic = art != null ? Part(g.rt, art, Vector2.zero, Vector2.one, Color.clear, FxMat.Add(1.2f)) : null;
             var path = new List<Vector2>(steps + 1);
             g.tick = (it, _) =>
             {
-                float k = SwingK(s, u), gone = s.Win(0.63f, 0.72f);
+                float k = SwingK(s, u), gone = s.Win(u.swingGone.x, u.swingGone.y);
                 float len = Trace(path, steps, j => SwingAt(s, u, k * (1 - j))) * (1 - gone);
                 FillTaper(under, path, len, u.swingWidth, 0.12f);
                 FillTaper(core, path, len * 0.7f, u.swingWidth * 0.3f, 0.1f);
                 under.color = Fx.Hdr(u.boltUnderColour, u.sleeveAlpha * (1 - gone)); core.color = Fx.Hdr(u.fireCoreColour, 1 - gone);
-                if (pic == null) return;
-                Vector2 a = SwingAt(s, u, 0), b = path[0]; var d = b - a;
-                // the painting's stroke runs from the lower left to the upper right corner of a 3 by 2 picture
-                pic.rectTransform.anchoredPosition = (a + b) / 2; pic.rectTransform.sizeDelta = new Vector2(1.5f, 1) * Mathf.Max(1, d.magnitude * 0.62f);
-                pic.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(d) - 33.7f);
-                pic.color = new Color(1, 1, 1, k * (1 - gone));
             };
             return g;
         }
@@ -215,13 +233,17 @@ namespace Heroes.Presentation.Abilities
             if (S == null) return null;
             float size = u.hookSize, life = u.hookLife * (still ? 1.6f : 1), rot = Deg(dir), bright = u.hookBright;
             Color warm = u.fireCoreColour, heat = u.heat, white = u.whiteHot;
-            float Show(float p) => still ? Ease.Bump(p, 0.3f) : 1 - Ease.InQuad(Ease.Win(p, 0.35f, 1));
-            var art = FxArt.Get("fx-contact-hook");
+            float held = Mathf.Clamp(u.hookHold / Mathf.Max(0.01f, life), 0, 0.95f);
+            float Show(float p) => still ? Ease.Bump(p, 0.3f) : 1 - Ease.InQuad(Ease.Win(p, held, 1));
+            // off the middle: back along the flight and to the left of it, so neither the core nor the number covers it
+            at += -Dir(rot) * u.hookOff.x + Dir(rot + 90) * u.hookOff.y;
+            var art = FxArt.Pick("fx-contact-hook");
             if (art != null)
             {
-                var pic = S.Sprite(FxLayer.Impact, art, at, Vector2.one * size, Fx.Hdr(warm, Show(0)), FxMat.Add(bright), life, (it, p) =>
+                var full = new Vector2(size, size / FxArt.Aspect("fx-contact-hook"));
+                var pic = S.Sprite(FxLayer.Impact, art, at, full, Fx.Hdr(warm, Show(0)), FxMat.Add(bright), life, (it, p) =>
                 {
-                    if (!still) it.rt.sizeDelta = Vector2.one * size * (0.8f + 0.2f * Ease.OutCubic(p * 6));
+                    if (!still) it.rt.sizeDelta = full * (0.8f + 0.2f * Ease.OutCubic(Mathf.Clamp01(p * 6)));
                     it.img.color = Fx.Hdr(Color.Lerp(warm, heat, Ease.InQuad(p)), Show(p));
                 });
                 pic.rt.localRotation = Quaternion.Euler(0, 0, rot);

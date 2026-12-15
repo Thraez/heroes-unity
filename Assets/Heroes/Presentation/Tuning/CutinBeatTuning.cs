@@ -24,12 +24,9 @@ namespace Heroes.Presentation
         [Tooltip("Peak alpha of the black dim.")] [Range(0, 1)] public float dimAlpha = 0.5f;
         [Tooltip("Seconds the dim and the group live in timeline time.")] public float life = 0.4f;
 
-        [Header("Focus lines")]
-        public int lines = 22;
-        public float linesAlpha = 0.35f;
-        public float linesRadiusIn = 300;
-        public float linesRadiusOut = 1300;
-        public float linesWidth = 2f;
+        [Header("Speed lines along the band (length, thickness and reach are in CutsceneTuning)")]
+        [Tooltip("How many in all, half above and half below.")] public int lines = 6;
+        [Range(0, 1)] public float linesAlpha = 0.5f;
 
         [Header("Plate framing")]
         [Tooltip("Plate zoom at the start of the hold.")] public float zoomStart = 1.04f;

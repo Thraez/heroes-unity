@@ -16,7 +16,7 @@ namespace Heroes.Presentation.Abilities
     /// Shatter itself cannot be wrapped as it is: it shells the most common colour, which is often not hers, so this class
     /// drives the same pieces (ShatterSig) with her colour. The blast event of kind 5 breaks the shells (BoardLook).
     /// Impact (0.9): the thread parts in the middle and its ends whip back to her and to the boss, the shells crack, and a
-    /// dusk slash lands on the boss. One loose end flies to the ban row of the boss plate and ties a knot there, with three
+    /// violet contact arc lands on the boss. One loose end flies to the ban row of the boss plate and ties a knot there, with three
     /// moths after it. The line "No Dusk gems for 6 swaps" is stamped over the board between its first two rows
     /// (<see cref="LineAt"/>, read from the cells).
     /// No gems of her colour: the thread snaps in her hands, and the loose piece goes straight for the boss.
@@ -70,18 +70,23 @@ namespace Heroes.Presentation.Abilities
                 g.rate = u.threadGlints; g.start = 4; g.lifeMin = 0.3f; g.lifeMax = 0.6f; g.speedMin = 10; g.speedMax = 70; g.sizeMin = 18; g.sizeMax = 44; g.gravity = 140; g.radius = 10;
                 s.Trail(FxLayer.Impact, () => thread.Head, g.Art("sun-glint", 1.4f, 1.3f), u.threadBoss);
             }
-            if (targets.Count == 0 && s.At(u.threadNoGems - 0.03f, "thread.none")) Snap(s, u, thread.InHand, 8);
+            if (targets.Count == 0 && s.At(u.threadNoGems - 0.03f, "thread.none")) Snap(s, u, thread.InHand, thread.HandsAlong, 8);
         }
 
-        /// <summary>Where the thread parts: the painted dusk-snap when the file is there, with gold glints either way.</summary>
-        static void Snap(CineShot s, ShatterTuning u, Vector2 at, int glints)
+        /// <summary>Where the thread parts: the painted dusk-snap (two frayed ends with a star between) laid along the thread
+        /// when the file is there, with gold glints either way.</summary>
+        static void Snap(CineShot s, ShatterTuning u, Vector2 at, Vector2 along, int glints)
         {
-            var art = FxArt.Get("dusk-snap");
+            var art = FxArt.Pick("dusk-snap");
             if (art != null)
-                s.S.Sprite(FxLayer.Impact, art, at, Vector2.one * 280, Color.white, FxMat.Add(1.2f), 0.28f, (it, p) =>
+            {
+                var full = new Vector2(u.snapArt.x, u.snapArt.x / FxArt.Aspect("dusk-snap")); float hold = Mathf.Min(0.9f, u.snapArt.z / Mathf.Max(0.01f, u.snapArt.y));
+                var it0 = s.S.Sprite(FxLayer.Impact, art, at, full, Color.white, FxMat.Add(u.snapBright), u.snapArt.y, (it, p) =>
                 {
-                    it.rt.sizeDelta = Vector2.one * 280 * (0.7f + 0.3f * Ease.OutCubic(p * 3)); it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(p));
+                    it.rt.sizeDelta = full * (0.7f + 0.3f * Ease.OutCubic(Mathf.Clamp01(p * 4))); it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, hold, 1)));
                 }, 0, true);
+                it0.rt.localRotation = Quaternion.Euler(0, 0, Level(along));
+            }
             else Fx.Glow(FxLayer.Impact, at, u.threadGold, 220, 0.2f, 1.4f);
             var b = Fx.Glints(Color.white, u.threadGold).Count(glints); b.speedMin = 120; b.speedMax = 420; b.lifeMin = 0.35f; b.lifeMax = 0.6f; b.sizeMin = 24; b.sizeMax = 56; b.gravity = 500; b.real = true;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(b.Art("sun-glint", 1.4f, 1.3f)));
@@ -109,7 +114,7 @@ namespace Heroes.Presentation.Abilities
             if (!s.Calm)
             {
                 s.S.PostPulse(0.6f);
-                if (thread != null && targets.Count > 0) Snap(s, u, thread.Cut, u.snapGlints);
+                if (thread != null && targets.Count > 0) Snap(s, u, thread.Cut, thread.CutAlong, u.snapGlints);
                 if (u.hitShards > 0)
                 {
                     var b = Fx.Shards(u.shellColour, s.core).Count(u.hitShards); b.angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg; b.arc = 200; b.radius = 50;
@@ -130,6 +135,9 @@ namespace Heroes.Presentation.Abilities
             AbilityNotes.Show(s, sp);
         }
 
+        /// <summary>The angle of a direction as a line, -90 to 90, so a picture laid on it is never upside down.</summary>
+        static float Level(Vector2 d) { float a = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; return a > 90 ? a - 180 : a < -90 ? a + 180 : a; }
+
         static bool Same(IReadOnlyList<int> a, List<int> b)
         {
             if (a.Count != b.Count) return false;
@@ -137,9 +145,15 @@ namespace Heroes.Presentation.Abilities
             return true;
         }
 
-        /// <summary>The cut on the boss: the painted dusk-slash, bulging the way the thread came in (a violet streak without it). Reduced motion fades it in place.</summary>
+        /// <summary>The cut on the boss: the violet contact arc, pushing the way the thread came in. Without that file the painted
+        /// dusk-slash, or a violet streak. Reduced motion fades it in place.</summary>
         static void Slash(CineShot s, ShatterTuning u, Vector2 at, Vector2 dir)
         {
+            if (FxArt.Usable("fx-contact-arc"))
+            {
+                KindsBKit.Contact(s, "fx-contact-arc", 0, 3, at - dir * u.contactBack, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, u.contact.x, u.edgeColour, u.contact.y, u.contact.w, u.contact.z);
+                return;
+            }
             bool calm = s.Calm; var art = FxArt.Get("dusk-slash");
             Color col = art != null ? Color.white : u.edgeColour;
             float w = u.slashSize, h = art != null ? w / Mathf.Max(0.1f, FxArt.Aspect("dusk-slash")) : w * 0.14f;
@@ -191,7 +205,7 @@ namespace Heroes.Presentation.Abilities
                 }
                 float tied = calm ? Ease.Win(it.age, wait, wait + 0.3f) : Ease.Win(it.age, wait + fly - 0.03f, wait + fly + 0.1f);
                 knot.color = new Color(1, 1, 1, Mathf.Min(1, tied * 2) * (1 - gone));
-                knot.rectTransform.sizeDelta = Vector2.one * size * (calm ? 1 : Mathf.Lerp(1.9f, 1, Ease.OutBack(tied)));
+                knot.rectTransform.sizeDelta = KnotBox(size) * (calm ? 1 : Mathf.Lerp(1.9f, 1, Ease.OutBack(tied)));
             };
             if (calm || s.Fast) return;
             var b = Tuning<BanTuning>.I;
@@ -202,10 +216,18 @@ namespace Heroes.Presentation.Abilities
         static Sprite knotSprite;
 
         /// <summary>A small gold knot: the painted dusk-knot-small, or a drawn figure of eight with a dark rim.</summary>
-        public static Image Knot(RectTransform parent, Vector2 at, float size)
+        public static Image Knot(RectTransform parent, Vector2 at, float size, Vector2 along = default)
         {
-            var art = FxArt.Get("dusk-knot-small");
-            return SiphonSig.Part(parent, art != null ? art : KnotSprite(), at, Vector2.one * size, Color.white, FxMat.Alpha());
+            var art = FxArt.Pick("dusk-knot-small");
+            var im = SiphonSig.Part(parent, art != null ? art : KnotSprite(), at, KnotBox(size), Color.white, FxMat.Alpha());
+            if (along.sqrMagnitude > 1) im.rectTransform.localRotation = Quaternion.Euler(0, 0, Level(along));
+            return im;
+        }
+        /// <summary>Size of a knot: the painted one is a long knot with a bit of thread each side, so it keeps that shape.</summary>
+        public static Vector2 KnotBox(float size)
+        {
+            float a = FxArt.Usable("dusk-knot-small") ? FxArt.Aspect("dusk-knot-small") : 1;
+            return new Vector2(size * Mathf.Sqrt(a), size / Mathf.Sqrt(a)) * (a > 1.01f ? 1.15f : 1);
         }
 
         static Sprite KnotSprite()
@@ -245,7 +267,25 @@ namespace Heroes.Presentation.Abilities
             int swaps = g != null && g.ban != null && g.ban.C == c ? g.ban.Left : s.sp != null ? (int)s.sp.Pow : 0;
             string text = "No " + Data.Cols[c].Name + " gems" + (swaps > 0 ? " for " + swaps + (swaps == 1 ? " swap" : " swaps") : "");
             var col = Color.Lerp(HeroesPalette.Glow(c), Color.white, b.lineWhite);
-            s.S.After(b.lineDelay, () => nums.Stamp(text, LineAt, col, b.lineSize, b.lineLife, b.lineOutline), true);
+            s.S.After(b.lineDelay, () => StampLine(nums, text, col), true);
+        }
+
+        /// <summary>The ban line on its dark bar, the same colour as the bar behind the HUD's cast note ("Healed 22%"), so it reads on
+        /// the gems. The bar follows the words: their width, their pop and their fade. Ban.BanLine uses it too.</summary>
+        internal static void StampLine(DamageNumbers nums, string text, Color col)
+        {
+            var S = FxStage.I; if (S == null || nums == null) return;
+            var b = Tuning<BanTuning>.I;
+            var line = nums.Stamp(text, LineAt, col, b.lineSize, b.lineLife, b.lineOutline); var words = line != null ? line.data as TMPro.TextMeshProUGUI : null;
+            if (words == null) return;
+            var back = Tuning<HeroesGameHudTuning>.I.noteColour; float wide = words.GetPreferredValues(text).x;
+            var bar = S.Sprite(FxLayer.Numbers, null, LineAt, new Vector2(wide + b.lineBarPad.x * 2, b.lineSize + b.lineBarPad.y * 2), Fx.Hdr(back, 0), FxMat.Alpha(), b.lineLife, (it, p) =>
+            {
+                if (words == null) { it.img.color = Fx.Hdr(back, 0); return; }
+                it.rt.anchoredPosition = line.rt.anchoredPosition; it.rt.localScale = new Vector3(1, Mathf.Min(1, it.age / 0.08f), 1);
+                it.img.color = Fx.Hdr(back, back.a * words.color.a);
+            }, 0, true);
+            int at = line.rt.GetSiblingIndex(); if (bar.rt.parent == line.rt.parent) bar.rt.SetSiblingIndex(at);   // just under the words
         }
 
         /// <summary>
@@ -279,6 +319,10 @@ namespace Heroes.Presentation.Abilities
         public Vector2 LastGem => gems > 0 ? nodes[gems] : HeroesFx.Card(s.slot);
         /// <summary>Where it parts: half way between the two middle gems, the gem itself when there is one, else half way to the boss.</summary>
         public Vector2 Cut => gems == 0 ? (HeroesFx.Card(s.slot) + nodes[1]) / 2 : gems == 1 ? nodes[1] : (nodes[(gems + 1) / 2] + nodes[(gems + 1) / 2 + 1]) / 2;
+        /// <summary>The way the thread runs there.</summary>
+        public Vector2 CutAlong => gems == 0 ? nodes[1] - HeroesFx.Card(s.slot) : nodes[(gems + 1) / 2 + 1] - nodes[(gems + 1) / 2];
+        /// <summary>The way the piece between her hands runs.</summary>
+        public Vector2 HandsAlong => Shuttle - Hand;
         /// <summary>Middle of the piece between her hands.</summary>
         public Vector2 InHand => (Shuttle + Hand) / 2;
         /// <summary>Story time it is thrown.</summary>
@@ -327,7 +371,7 @@ namespace Heroes.Presentation.Abilities
             group = s.S.Group(FxLayer.Impact, Vector2.zero, Mathf.Max(3f, u.shellMaxLife), Tick, 0, true);
             SiphonSig.Anchor(group.rt);
             gfx = ThreadGfx.New(group.rt, u);
-            for (int i = 1; i <= gems; i++) { var k = Banish.Knot(group.rt, nodes[i], u.knotSize); k.color = Color.clear; knots.Add(k); }
+            for (int i = 1; i <= gems; i++) { var k = Banish.Knot(group.rt, nodes[i], u.knotSize, nodes[i + 1] - nodes[i]); k.color = Color.clear; knots.Add(k); }
             ShatterSig.Hold(Release);
         }
 
@@ -358,7 +402,7 @@ namespace Heroes.Presentation.Abilities
                 // Reduced motion: every knot comes up together with the line
                 float on = calm ? s.Win(u.sweepTime.x, u.tightTime.x) : Ease.Win(t, times[i + 1], times[i + 1] + 0.03f);
                 knots[i].color = new Color(1, 1, 1, on * left);
-                knots[i].rectTransform.sizeDelta = Vector2.one * u.knotSize * (calm ? 1 : Mathf.Lerp(1.8f, 1, Ease.OutCubic(on)));
+                knots[i].rectTransform.sizeDelta = Banish.KnotBox(u.knotSize) * (calm ? 1 : Mathf.Lerp(1.8f, 1, Ease.OutCubic(on)));
             }
 
             gfx.Begin(); pts.Clear(); us.Clear(); run.Clear();

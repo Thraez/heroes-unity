@@ -125,20 +125,23 @@ namespace Heroes.Presentation.Abilities
         /// <summary>
         /// The one mark of a hit on the boss: the painted piece <paramref name="art"/>, or, until that file exists, cell
         /// <paramref name="stand"/> of the grey fx-impact, or a drawn star. <paramref name="angle"/> is the way the blow
-        /// came (the pieces are painted hitting to the right). It snaps open and fades; with Reduced motion it fades in
-        /// place. Real time, and it outlives the shot.
+        /// came (the pieces are painted hitting to the right). <paramref name="size"/> is its long side; the picture keeps its
+        /// own shape. It snaps open, stands at full strength for <paramref name="hold"/> seconds and fades; with Reduced
+        /// motion it fades in place. Real time, and it outlives the shot.
         /// </summary>
-        public static FxItem Contact(CineShot s, string art, int cell, int stand, Vector2 at, float angle, float size, Color col, float life, float bright = 1.3f)
+        public static FxItem Contact(CineShot s, string art, int cell, int stand, Vector2 at, float angle, float size, Color col, float life, float bright = 1.3f, float hold = 0.18f)
         {
             var sp = FxArt.Pick(art, cell); bool own = sp != null, add = !own || FxArt.Additive(art);
             if (!own) sp = FxArt.Pick("fx-impact", stand);
             if (sp == null) sp = FxTex.Get(FxShape.Star);
             if (own && !FxArt.Tintable(art)) col = Color.white;
-            bool calm = s.Calm;
-            var it0 = s.S.Sprite(FxLayer.Impact, sp, at, Vector2.one * size, Fx.Hdr(col, 0), add ? FxMat.Add(bright) : FxMat.Alpha(bright), life, (it, p) =>
+            bool calm = s.Calm; float wide = sp.rect.width / Mathf.Max(1f, sp.rect.height);
+            Vector2 full = wide >= 1 ? new Vector2(size, size / wide) : new Vector2(size * wide, size);
+            life = Mathf.Max(life, hold + 0.1f);
+            var it0 = s.S.Sprite(FxLayer.Impact, sp, at, full, Fx.Hdr(col, 0), add ? FxMat.Add(bright) : FxMat.Alpha(bright), life, (it, p) =>
             {
-                it.rt.sizeDelta = Vector2.one * size * (calm ? 1 : 0.65f + 0.35f * Ease.OutCubic(Ease.Win(p, 0, 0.4f)));
-                it.img.color = Fx.Hdr(col, calm ? Ease.Bump(p, 0.35f) : 1 - Ease.InQuad(Ease.Win(p, 0.35f, 1)));
+                it.rt.sizeDelta = full * (calm ? 1 : 0.65f + 0.35f * Ease.OutCubic(Mathf.Clamp01(it.age / 0.1f)));
+                it.img.color = Fx.Hdr(col, calm ? Ease.Bump(p, 0.35f) : 1 - Ease.InQuad(Ease.Win(it.age, hold, life)));
             }, 0, true);
             it0.rt.localRotation = Quaternion.Euler(0, 0, angle);
             return it0;

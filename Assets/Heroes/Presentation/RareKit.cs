@@ -275,13 +275,16 @@ namespace Heroes.Presentation
             return b.Cols(core, glow);
         }
 
-        /// <summary>The hero casts: a short flare on its card. Called at the cutscene start, before the band appears.</summary>
+        /// <summary>The hero casts: a short flare on its card, for the kinds whose cutscene has no portrait band. Where there is
+        /// a band it lies right over the row, and this flare (on the Impact layer, over the cutscene) was a pale ring across
+        /// the hero's eyes, so it is left out.</summary>
         public void Cast(int slot)
         {
             if (slot < 0 || slot >= 5 || S == null) return;
             var g = fx.G; if (g == null || slot >= g.team.Length) return;
             var sl = slots[slot]; Resolve(sl, g.team[slot]);
             if (sl.spec == null) return;
+            if (g.team[slot].Sp != null && CutsceneDirector.Make(g.team[slot].Sp.Kind).ShowsBand) return;
             var tk = Tuning<RareKitTuning>.I;
             var sp = sl.spec; var c = HeroesFx.Card(slot); var mid = Mid(sl);
             float k = Reduced ? tk.reducedScale : 1f;

@@ -34,6 +34,7 @@ namespace Heroes.Presentation
             [Tooltip("Canvas pixels it sinks while the power builds.")] public float crouch = 18;
             [Tooltip("Canvas pixels it moves at the release.")] public Vector2 lunge = new Vector2(0, 70);
             [Tooltip("Share of the picture at the bottom that fades out in the break-out, for a figure cut off at the hips. 0 for a whole body.")] [Range(0, 1)] public float fadeBottom = 0.25f;
+            [Tooltip("This hero's own break-out times (as breakout below); all 0: the shared ones.")] public Vector4 breakout;
             [Tooltip("Alpha of the painted fx layer in the band.")] [Range(0, 1)] public float fxAlpha = 1;
             [Tooltip("On: the fx layer is drawn behind the figure, so it cannot hide the face.")] public bool fxBehind;
         }
@@ -67,13 +68,13 @@ namespace Heroes.Presentation
         {
             // the five with their own band art (points read off the char picture)
             With(L("vessa-coalheart", 120, -190, 0.8f, 0.53f, 0.18f, P("tongs", 0.53f, 0.965f), P("kiln", 0.25f, 0.235f), P("hands", 0.56f, 0.55f)),
-                l => { l.fadeBottom = 0; l.leanForward = 7; l.lunge = new Vector2(0, 120); l.fxAlpha = 0.35f; l.fxBehind = true; l.trailProp = "kiln"; l.launchInBand = "hands"; }),
+                l => { l.fadeBottom = 0; l.leanForward = 7; l.lunge = new Vector2(0, 120); l.fxAlpha = 0.35f; l.fxBehind = true; l.trailProp = "kiln"; l.launchInBand = "hands"; l.breakout = new Vector4(0.58f, 0.6f, 0.69f, 0.76f); }),
             With(L("mirel-tidecall", 90, -240, 0.95f, 0.38f, 0.17f, P("conch", 0.7f, 0.17f), P("lips", 0.465f, 0.2f)),
                 l => { l.sway = 18; l.swaySpeed = 2.4f; l.leanForward = 5; l.crouch = -20; }),
             With(L("thorne-mossback", 80, -65, 0.8f, 0.58f, 0.26f, P("fist-left", 0.22f, 0.73f), P("fist-right", 0.84f, 0.73f), P("acorn", 0.577f, 0.443f), P("rune-left", 0.215f, 0.405f), P("rune-right", 0.912f, 0.4f)),
                 l => { l.fadeBottom = 0; l.sway = 3; l.leanBack = 1.5f; l.leanForward = 2; l.crouch = 30; l.lunge = new Vector2(0, -60); l.trailProp = "acorn"; }),
             With(L("sola-brightstep", -60, -220, 0.85f, 0.55f, 0.17f, P("wrist-right", 0.885f, 0.17f), P("wrist-left", 0.315f, 0.34f), P("bells-raised", 0.21f, 0.615f), P("bells", 0.505f, 0.855f)),
-                l => { l.fadeBottom = 0; l.sway = 18; l.swaySpeed = 5; l.leanBack = 6; l.leanForward = 8; l.lunge = new Vector2(0, 90); }),
+                l => { l.fadeBottom = 0; l.sway = 18; l.swaySpeed = 5; l.leanBack = 6; l.leanForward = 8; l.lunge = new Vector2(0, 90); l.fxAlpha = 0.35f; l.fxBehind = true; }),
             With(L("wren-gloamweaver", -60, -260, 0.9f, 0.56f, 0.17f, P("shuttle", 0.86f, 0.125f), P("hand", 0.145f, 0.255f)),
                 l => { l.fadeBottom = 0; l.swaySpeed = 2.2f; }),
             L("orrin-stonevow", -80, -240, 0.85f, 0.5f, 0.16f, P("shield", 0.83f, 0.425f)),

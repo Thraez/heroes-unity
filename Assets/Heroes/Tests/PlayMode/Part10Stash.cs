@@ -35,7 +35,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(30);
             var h = FxCapture.Game.Game.team[Slot]; var q = Data.Heroes[4][3];
             Assert.AreEqual("stash", q.Sp.Kind);
-            h.Name = q.Name; h.Pick = 3; h.R = q.R; h.Sp = q.Sp.Clone();
+            h.Name = q.Name; h.Pick = 3; h.R = q.R; h.Sp = q.Sp.Clone(); Abil2Kit.RefreshRow();
         }
 
         static IEnumerator UntilT(float t)
