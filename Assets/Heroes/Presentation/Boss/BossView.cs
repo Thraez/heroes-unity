@@ -56,6 +56,7 @@ namespace Heroes.Presentation
             body.pivot = new Vector2(0.5f, 0f); body.anchoredPosition = new Vector2(0, -size / 2);   // pose about the feet
             Build();
             if (Targets == null) Targets = new[] { body };
+            AmbientMotes();
         }
 
         protected abstract void Build();
@@ -65,11 +66,104 @@ namespace Heroes.Presentation
 
         protected virtual BossPose Idle(float t) => new BossPose { dy = 5 * Mathf.Sin(t * 1.7f), sy = 0.012f * Mathf.Sin(t * 1.7f), rot = 0.6f * Mathf.Sin(t * 0.9f) };
 
+        // ------------------------------------------------------------------ life (fight screen B): breathe, weight shift,
+        // lean toward the target, daze tilt and grey. BossStage sets the goals each frame; numbers in BossPlateTuning.
+
+        /// <summary>1 while the boss is dazed (the break), eased in and out. Read by subclasses to dim their glows.</summary>
+        public float Daze { get; private set; }
+        /// <summary>Set by BossStage each frame: 1 when dazed, else 0.</summary>
+        public float DazeGoal;
+        /// <summary>Set by BossStage each frame: -1, 0 or 1 times how close the strike is (0..1), toward the target's side.</summary>
+        public float LeanGoal;
+        float lean, shiftAt = 2.5f;
+        readonly List<Image> dazeVeils = new List<Image>();
+        /// <summary>True with Reduced motion: no breathe, shift or lean (the daze tilt still shows, as a held pose).</summary>
+        protected bool Calm => fx != null && fx.S != null && fx.S.feel != null && fx.S.feel.reducedMotion;
+        /// <summary>Old -break.png crack poses: off by default, the daze replaces them (BossPlateTuning.showBreakArt).</summary>
+        public static bool BreakArt => Tuning<BossPlateTuning>.I.showBreakArt;
+        /// <summary>A slow pulse (about 1, up and down by glowPulse) for eye or core glows; still with Reduced motion, dimmed while dazed.</summary>
+        protected float LifeGlow
+        {
+            get
+            {
+                var k = Tuning<BossPlateTuning>.I;
+                float p = Calm ? 1f : 1f + k.glowPulse * Mathf.Sin(time * Mathf.PI * 2f / Mathf.Max(0.2f, k.glowPeriod));
+                return p * (1f - 0.45f * Daze);
+            }
+        }
+        /// <summary>The head (or core) in body px from the body centre: where the daze stars circle. Views override it.</summary>
+        protected virtual Vector2 HeadLocal => new Vector2(0, Size * 0.36f);
+        /// <summary>The head point in play px, following the pose.</summary>
+        public Vector2 HeadPlay => BodyToPlay(HeadLocal);
+
+        /// <summary>
+        /// A grey silhouette copy over a painted figure that fades in while dazed, so the boss loses its colour. Made in
+        /// Build right after the figure, in the same parent, so it follows the figure's lean.
+        /// </summary>
+        protected Image DazeVeil(Image figure)
+        {
+            if (figure == null) return null;
+            var src = figure.rectTransform;
+            var go = new GameObject(figure.name + "DazeVeil", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rt = (RectTransform)go.transform; rt.SetParent(src.parent, false); rt.SetSiblingIndex(src.GetSiblingIndex() + 1);
+            rt.anchorMin = src.anchorMin; rt.anchorMax = src.anchorMax; rt.pivot = src.pivot; rt.sizeDelta = src.sizeDelta;
+            rt.anchoredPosition = src.anchoredPosition; rt.localRotation = src.localRotation; rt.localScale = src.localScale;
+            var im = go.GetComponent<Image>(); im.sprite = figure.sprite; im.material = FxMat.Silhouette(1f); im.raycastTarget = false; im.color = new Color(1, 1, 1, 0);
+            im.preserveAspect = figure.preserveAspect;
+            dazeVeils.Add(im);
+            return im;
+        }
+
+        /// <summary>Breathe, weight shifts, lean toward the target and the daze tilt, added on top of the pose.</summary>
+        BossPose Life(float dt)
+        {
+            var k = Tuning<BossPlateTuning>.I;
+            Daze = Mathf.MoveTowards(Daze, Mathf.Clamp01(DazeGoal), dt / Mathf.Max(0.01f, k.dazeEase));
+            var p = new BossPose();
+            if (!Calm)
+            {
+                float ph = time * Mathf.PI * 2f / Mathf.Max(0.5f, k.breathePeriod);
+                p.sy += k.breatheScale * Mathf.Sin(ph); p.sx -= k.breatheScale * 0.35f * Mathf.Sin(ph);
+                if (time >= shiftAt)
+                {
+                    shiftAt = time + UnityEngine.Random.Range(k.shiftEvery.x, Mathf.Max(k.shiftEvery.x, k.shiftEvery.y));
+                    if (Daze < 0.5f && Mathf.Abs(lean) < 0.2f)
+                    {
+                        float s = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+                        Key(new BossPose { dx = s * k.shiftPx, rot = -s * k.shiftRot, sy = -0.008f }, k.shiftIn, k.shiftHold, k.shiftOut);
+                    }
+                }
+                lean = Mathf.Lerp(lean, Mathf.Clamp(LeanGoal, -1f, 1f) * (1f - Daze), 1f - Mathf.Exp(-dt * k.leanSpeed));
+                p.dx += lean * k.leanPx; p.rot -= lean * k.leanRot;
+            }
+            else lean = 0;
+            p.rot += Daze * k.dazeTilt;
+            var grey = new Color(k.dazeGrey.r, k.dazeGrey.g, k.dazeGrey.b, k.dazeGreyAlpha * Daze);
+            for (int i = 0; i < dazeVeils.Count; i++)
+            {
+                var v = dazeVeils[i]; if (v == null) continue;
+                v.enabled = Daze > 0.001f;
+                if (v.enabled) v.color = grey;
+            }
+            return p;
+        }
+
+        /// <summary>Slow motes in the boss's colours drifting up round it, so the scene is never still (off at rate 0).</summary>
+        void AmbientMotes()
+        {
+            var k = Tuning<BossPlateTuning>.I;
+            if (k.moteRate <= 0 || body == null) return;
+            var b = Fx.Embers(Color.Lerp(pal.accent, Color.white, 0.35f), pal.second);
+            b.rate = k.moteRate; b.lifeMin = 2.6f; b.lifeMax = 4f; b.speedMin = 12; b.speedMax = 40; b.gravity = -18; b.noise = 26;
+            b.radius = Size * 0.42f; b.sizeMin = 5; b.sizeMax = 11; b.intensity = 1.4f; b.angle = 90; b.arc = 120;
+            Fx.Attach(body, new Vector2(Size / 2, Size * 0.45f), b, 2);
+        }
+
         public void Tick(float dt)
         {
             time += dt; if (flash > 0) flash = Mathf.Max(0, flash - dt * 8);
             if (flashLeft > 0) { flashLeft = Mathf.Max(0, flashLeft - dt); flash = Mathf.Max(flash, Mathf.Min(1, flashLeft * 4)); }
-            var p = Idle(time);
+            var p = Idle(time) + Life(dt);
             for (int i = keys.Count - 1; i >= 0; i--)
             {
                 var k = keys[i]; float t = time - k.start;
@@ -109,7 +203,10 @@ namespace Heroes.Presentation
             flashLeft = Mathf.Max(flashLeft, big ? k.flashBig : k.flashSmall);
             flash = Mathf.Max(flash, Mathf.Min(1, flashLeft * 4));
             LastHitAt = HeroesFx.Now; LastHitBig = big;
-            Key(big ? new BossPose { dy = 14, sx = 0.05f, sy = -0.06f, rot = UnityEngine.Random.Range(-3f, 3f) } : new BossPose { dy = 5, sy = -0.02f }, 0.04f, big ? 0.06f : 0.02f, big ? 0.3f : 0.15f);
+            // a big hit knocks the body up and back with a squash and a turn (fight screen B: a visible recoil); smaller with Reduced motion
+            var rk = Tuning<BossPlateTuning>.I; float rs = Calm ? 0.5f : 1f;
+            Key(big ? new BossPose { dy = rk.recoilLift * rs, sx = rk.recoilSquash * 0.6f * rs, sy = -rk.recoilSquash * rs, rot = (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(0.6f, 1f) * rk.recoilRot * rs }
+                    : new BossPose { dy = 5, sy = -0.02f }, 0.04f, big ? 0.07f : 0.02f, big ? 0.38f : 0.15f);
         }
 
         /// <summary>Plays the attack and returns seconds until it lands on the cards.</summary>

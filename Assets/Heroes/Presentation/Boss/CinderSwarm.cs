@@ -45,6 +45,8 @@ namespace Heroes.Presentation.Bosses
 
         HeroArtLibrary.Entry art; bool painted, showBroken, dead; float brokenUntil = -1, megaSeen = -9, nextBrokenEmber, awayFrac;
         RectTransform holder; Image figure, brokenImg, artFlash; RawImage bgImg;
+        /// <summary>The daze stars circle above the burning core.</summary>
+        protected override Vector2 HeadLocal => CoreAt + new Vector2(0, 150);
         /// <summary>True when the painted figure replaces the code body (art found and <see cref="UseArt"/> on).</summary>
         public bool Painted => painted;
 
@@ -81,7 +83,8 @@ namespace Heroes.Presentation.Bosses
                 holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0f); holder.pivot = new Vector2(0.5f, 0.5f);
                 holder.sizeDelta = Vector2.zero; holder.anchoredPosition = CoreAt + new Vector2(0, Size / 2);
                 figure = Part("Figure", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), k.figCoreUV, null, holder);
-                if (art.broken != null)
+                DazeVeil(figure);   // greys the figure while dazed (BossView)
+                if (art.broken != null && BreakArt)   // the daze replaced the scattered break pose (fight screen B); the file stays
                 {
                     brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(k.artW, k.artH), k.brkCoreUV, null, holder);
                     brokenImg.enabled = false;
@@ -335,7 +338,7 @@ namespace Heroes.Presentation.Bosses
             float hush = painted ? 1 - tk.coreHushOnHeat * heat : 1;
             coreHalo.color = Fx.Hdr(Color.Lerp(pal.accent, pal.second, hot * 0.6f), (0.6f + 0.5f * hot) * fl * dieFade * bk * hush);
             coreHalo.rectTransform.localScale = Vector3.one * (1 + 0.45f * heat + 0.25f * flare);
-            coreHeat.color = Fx.Hdr(pal.second, (0.3f + 0.6f * hot) * fl * dieFade * bk * hush);
+            coreHeat.color = Fx.Hdr(pal.second, (0.3f + 0.6f * hot) * fl * dieFade * bk * hush * LifeGlow);   // LifeGlow: the slow pulse of fight screen B
             coreHeat.rectTransform.localScale = Vector3.one * (1 + 0.6f * hot);
             coreSpark.color = Fx.Hdr(Color.Lerp(pal.second, Color.white, 0.5f + 0.5f * hot), (0.7f + 0.3f * fl) * dieFade * bk * hush);
             coreSpark.rectTransform.localScale = Vector3.one * (1 + 0.6f * hot + 0.15f * Mathf.Sin(t * 23));

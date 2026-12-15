@@ -288,7 +288,14 @@ namespace Heroes.Presentation
             fx.Numbers.Pop("fizzle", fx.BossCentre + new Vector2(0, 120), new Color(0.7f, 0.7f, 0.75f), 40);
         }
 
-        public void Break(bool mega) { View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f); fx.Numbers.Stamp("STAGGER", fx.BossCentre + new Vector2(0, 160), Color.white, 72, 0.9f); }
+        /// <summary>The break meter filled: the boss is dazed (fight screen B). The stars, tilt and grey come from the daze state.</summary>
+        public void Break(bool mega)
+        {
+            View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f);
+            var k = Tuning<BossPlateTuning>.I;
+            fx.Numbers.Stamp("DAZED", fx.BossCentre + new Vector2(0, 160), Color.Lerp(k.sun, Color.white, 0.35f), 72, 0.9f, new Color(0.3f, 0.2f, 0.02f));
+            if (View != null) Fx.Emit(FxLayer.Impact, View.HeadPlay, Fx.Glints(k.sun, Color.white).Count(10));
+        }
 
         // ------------------------------------------------------------------ per frame
 
@@ -302,6 +309,7 @@ namespace Heroes.Presentation
             int tg = Rules.BossTarget(G);
             bool sweepy = b.Kind == "sweep" || b.Kind == "frost" || b.Kind == "drain" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");
             bool locked = b.Timer <= 1;
+            Life(live, b, tg, sweepy);
             View.Telegraph(b.Kind, tg, locked && live);
             PlanGuard(b, tg, locked);
             UpdateMarker(live && !(b.Kind == "mega" && b.Broken), tg, sweepy, locked, b);
@@ -316,6 +324,61 @@ namespace Heroes.Presentation
             if (!mega) lastCracks = -1;
             else { if (lastCracks >= 0 && cracks > lastCracks + 0.001f) crackFlashAt = HeroesFx.Now; lastCracks = cracks; }
             UpdateMega(mega, charge, cracks, b);
+        }
+
+        // ------------------------------------------------------------------ fight screen B: daze and lean
+
+        RectTransform starsRoot; readonly Image[] stars = new Image[3];
+
+        /// <summary>
+        /// Feeds the view its daze (the break: g.vuln with the Break meter on) and its lean toward the hero it will hit
+        /// (a share two moves out, full on the last move), and draws the three daze stars circling its head.
+        /// </summary>
+        void Life(bool live, BossState b, int tg, bool sweepy)
+        {
+            var k = Tuning<BossPlateTuning>.I;
+            bool dazed = live && G.lab.@break && G.vuln > 0;
+            View.DazeGoal = dazed ? 1 : 0;
+            float lean = 0;
+            bool aimed = !sweepy && b.Kind != "piece" && !(b.Kind == "mega" && b.Broken) && tg >= 0 && tg < 5;
+            if (live && aimed && G.rush <= 0)
+            {
+                float side = HeroesFx.Card(tg).x - View.Centre.x;
+                float dir = Mathf.Abs(side) < 40 ? 0 : Mathf.Sign(side);
+                lean = dir * (b.Timer <= 1 ? 1f : b.Timer == 2 ? k.leanFar : 0f);
+            }
+            View.LeanGoal = lean;
+
+            if (starsRoot == null)
+            {
+                var go = new GameObject("DazeStars", typeof(RectTransform));
+                starsRoot = (RectTransform)go.transform; starsRoot.SetParent(parent, false);
+                starsRoot.anchorMin = starsRoot.anchorMax = Vector2.zero; starsRoot.pivot = new Vector2(0.5f, 0.5f); starsRoot.sizeDelta = Vector2.zero;
+                var art = UiArt.Get("ui-star-daze");
+                for (int i = 0; i < stars.Length; i++)
+                {
+                    var s = new GameObject("star" + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                    var rt = (RectTransform)s.transform; rt.SetParent(starsRoot, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                    stars[i] = s.GetComponent<Image>(); stars[i].sprite = art != null ? art : HeroesGame.PlateIcon("star"); stars[i].raycastTarget = false;
+                }
+            }
+            float d = View.Daze;
+            starsRoot.gameObject.SetActive(d > 0.01f);
+            if (d <= 0.01f) return;
+            if (starsRoot.GetSiblingIndex() != parent.childCount - 1) starsRoot.SetAsLastSibling();
+            starsRoot.anchoredPosition = View.HeadPlay + new Vector2(0, k.starRise);
+            bool calm = S.feel != null && S.feel.reducedMotion;
+            float spin = calm ? 0 : HeroesFx.Now * k.starSpin;
+            for (int i = 0; i < stars.Length; i++)
+            {
+                float an = (spin + i * 120f) * Mathf.Deg2Rad;
+                float depth = 0.5f + 0.5f * Mathf.Sin(an);   // 1 at the front of the orbit (lower on screen), 0 at the back
+                var rt = stars[i].rectTransform;
+                rt.anchoredPosition = new Vector2(Mathf.Cos(an) * k.starOrbit.x, -Mathf.Sin(an) * k.starOrbit.y);
+                rt.sizeDelta = Vector2.one * k.starSize * Mathf.Lerp(0.72f, 1.08f, depth) * Ease.OutBack(Mathf.Clamp01(d));
+                rt.localRotation = Quaternion.Euler(0, 0, calm ? 0 : -spin * 0.6f + i * 40);
+                stars[i].color = new Color(1, 1, 1, Mathf.Clamp01(d) * Mathf.Lerp(0.65f, 1f, depth));
+            }
         }
 
         /// <summary>Each frame while a strike or strike mega is locked: who would take it (see <see cref="GuardOf"/>).</summary>
@@ -704,7 +767,8 @@ namespace Heroes.Presentation
             if (glassView != View) BuildGlass();
             if (glassRoot == null) return;
             var k = Tuning<BossStageTuning>.I;
-            bool on = live && (G.hex > 0 || G.vuln > 0);
+            // hex only: the break's "open" state shows as the daze (stars, tilt, grey) since fight screen B, not as cracks
+            bool on = live && G.hex > 0;
             float since = HeroesFx.Now - View.LastHitAt;
             float fl = on && since >= 0 && since < k.glassFlash ? 1 - since / k.glassFlash : 0;
             float a = on ? Mathf.Max(k.glassSteady, fl) : 0;
