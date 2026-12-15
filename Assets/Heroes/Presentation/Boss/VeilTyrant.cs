@@ -871,7 +871,7 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<VeilTyrantTuning>.I;
             float wind = 0.18f, travel = 0.16f, land = wind + travel;
-            var at = HeroesFx.CardTop(target); float lx = Lx(at);
+            var at = HeroesFx.CardTop(HitSlot(target)); float lx = Lx(HeroesFx.CardTop(target));   // the hook bites the guard's card
             look = lookWant = new Vector2(lx * 16, -9);
             Key(new BossPose { dy = 10, sy = -0.06f, dx = lx * 16, rot = -lx * 4 }, wind * 0.8f, wind * 0.2f + 0.05f, 0.35f);
             sceptreTarget = 18; chainVel += 45;

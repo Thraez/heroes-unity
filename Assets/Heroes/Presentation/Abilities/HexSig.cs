@@ -242,9 +242,9 @@ namespace Heroes.Presentation.Abilities
                 if (n > 0 && !vuln) RestyleChips(u);
 
                 // stamp in: big and lilac hot, snapping down to size and cooling to violet
-                float stamp = Ease.OutBack(Mathf.Clamp01(age / u.stampTime), 2f);
+                float stamp = Ease.OutBack(Mathf.Clamp01(age / Mathf.Max(0.01f, u.stampTime)), 2f);
                 float scale = Mathf.LerpUnclamped(u.stampFrom, 1f, stamp);
-                float cool = Ease.OutQuad(Mathf.Clamp01(age / u.coolTime));
+                float cool = Ease.OutQuad(Mathf.Clamp01(age / Mathf.Max(0.01f, u.coolTime)));
                 // a hit after the stamp: a pulse with a rune flash and a little dust
                 if (view != null && view.LastHitAt > lastHit + 0.001f)
                 {

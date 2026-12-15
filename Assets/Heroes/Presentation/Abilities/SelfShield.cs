@@ -131,7 +131,7 @@ namespace Heroes.Presentation.Abilities
                 {
                     float since = s.t - 0.9f;
                     if (since < 0 || since >= u.cardShakeTime || (s.S.feel != null && s.S.feel.reducedMotion)) return Vector2.zero;
-                    float f = since / u.cardShakeTime, amp = u.cardShake * (1 - f);
+                    float f = since / Mathf.Max(0.01f, u.cardShakeTime), amp = u.cardShake * (1 - f);
                     return new Vector2(amp * Mathf.Sin(f * Mathf.PI * 6), 0.5f * amp * Mathf.Sin(f * Mathf.PI * 5 + 1));
                 };
             }
@@ -148,7 +148,7 @@ namespace Heroes.Presentation.Abilities
                 float kf = Ease.InQuad(Ease.Win(t, u.fallStart, 0.9f));
                 bool shown = t >= u.fallStart;
                 float since = t - 0.9f;
-                float squash = since >= 0 ? 1 - u.squash * (1 - Ease.OutCubic(Mathf.Clamp01(since / u.squashTime))) : 1;
+                float squash = since >= 0 ? 1 - u.squash * (1 - Ease.OutCubic(Mathf.Clamp01(since / Mathf.Max(0.01f, u.squashTime)))) : 1;
                 // after the slam it shrinks about its foot and slides so its middle reaches the HUD shield label
                 float go = Ease.InOutSine(Ease.Win(t, u.shieldDimTime.x, u.shieldDimTime.y));
                 float shrink = Mathf.Lerp(1, u.settleScale, go);
@@ -164,7 +164,7 @@ namespace Heroes.Presentation.Abilities
                 }
                 shield.root.anchoredPosition = new Vector2(knockX, y);
                 shield.root.localScale = new Vector3((2 - squash) * shrink, squash * shrink, 1);
-                float flare = since >= 0 ? 1 - Ease.OutCubic(Mathf.Clamp01(since / u.flareTime)) : 0;
+                float flare = since >= 0 ? 1 - Ease.OutCubic(Mathf.Clamp01(since / Mathf.Max(0.01f, u.flareTime))) : 0;
                 // the cracks: warming through the fall, then one pulse at the slam, then a steady glow
                 float glow = since >= 0 ? u.crackGlowRest + u.crackSlamPulse * SelfShieldSig.Pulse(t, 0.9f, u.crackPulseTime) + extra : u.crackGlowFalling * kf;
                 float dim = Mathf.Lerp(1, u.shieldDim, go);
@@ -183,7 +183,7 @@ namespace Heroes.Presentation.Abilities
                     sl.root.anchoredPosition = new Vector2(x, u.slamFloor - u.slabSink);
                     sl.root.localScale = new Vector3(1, Mathf.Max(0.001f, up), 1);
                     sl.root.localRotation = Quaternion.Euler(0, 0, -tilt * r);
-                    float slFlare = t >= rise.y ? 1 - Ease.OutCubic(Mathf.Clamp01((t - rise.y) / u.flareTime)) : r;
+                    float slFlare = t >= rise.y ? 1 - Ease.OutCubic(Mathf.Clamp01((t - rise.y) / Mathf.Max(0.01f, u.flareTime))) : r;
                     float slGlow = r * (u.crackGlowRest + u.crackSlamPulse * SelfShieldSig.Pulse(t, 0.9f, u.crackPulseTime));
                     sl.Set(t >= rise.x && sink < 1 ? fade : 0, slFlare * 0.7f, slGlow);
                 }

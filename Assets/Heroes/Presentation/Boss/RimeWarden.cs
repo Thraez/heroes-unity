@@ -863,7 +863,7 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<RimeWardenTuning>.I;
             float wind = 0.18f, travel = 0.16f, land = wind + travel;
-            var at = HeroesFx.CardTop(target); float lx = Lx(at);
+            var at = HeroesFx.CardTop(HitSlot(target)); float lx = Lx(HeroesFx.CardTop(target));   // the lance lands on the guard, the head turns to the marked card
             look = lookWant = new Vector2(lx * 16, -9);
             Key(new BossPose { dy = 8, sy = -0.06f, dx = lx * 18, rot = -lx * 4 }, wind * 0.8f, wind * 0.2f + 0.05f, 0.35f);
             bladeTarget = 35; S.After(wind, () => bladeTarget = 0, true);
@@ -1204,7 +1204,7 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<RimeWardenTuning>.I;
             float wind = 0.35f, travel = 0.15f, land = wind + travel;
-            var at = HeroesFx.CardTop(target); float lx = Lx(at);
+            var at = HeroesFx.CardTop(HitSlot(target)); float lx = Lx(HeroesFx.CardTop(target));
             look = lookWant = new Vector2(lx * 16, 4);
             Key(new BossPose { dy = 44, sy = 0.08f, rot = -lx * 3 }, wind * 0.9f, wind * 0.1f, 0.5f);
             S.After(wind, () => Key(new BossPose { dy = -22, sy = -0.08f, dx = lx * 22 }, 0.06f, 0.12f, 0.45f), true);
@@ -1249,7 +1249,7 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, 2);
-                Fx.ImpactFrame(Ink, at, Frost, new[] { fx.CardRect(target) }, 3, true);
+                Fx.ImpactFrame(Ink, at, Frost, new[] { fx.CardRect(HitSlot(target)) }, 3, true);
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.9f);
                 Fx.Ring(FxLayer.Impact, at, Frost, 60, 480, 0.4f, 3f);
                 Fx.Ring(FxLayer.Impact, at, Glacier, 40, 320, 0.35f, 2.5f, true, 0.04f);

@@ -34,7 +34,11 @@ namespace Heroes.Presentation
             return true;
         }
 
-        public void Reset() { stack.Clear(); total = null; totalSum = 0; }
+        public void Reset()
+        {
+            stack.Clear(); total = null; totalText = null;
+            totalSum = 0; totalHits = 0; totalLast = -9; totalPop = 0; heroAlt = 0;
+        }
 
         /// <summary>
         /// A pixel-true dark edge for a text: 8 copies in <paramref name="edge"/> offset <paramref name="px"/> canvas px
@@ -104,7 +108,8 @@ namespace Heroes.Presentation
             it.tick = (x, p) =>
             {
                 if (!lined) lined = Outline(t, outlineW, oc);
-                if (finisher && lined && !under) under = Underlay(t, tk);
+                if (finisher && lined && !under) { under = Underlay(t, tk); if (under) Outline(t, outlineW, oc); }   // the underlay swaps in a new material: set the edge on it again
+                else if (finisher && lined && under && !Mathf.Approximately(t.outlineWidth, outlineW)) Outline(t, outlineW, oc);   // and if it was ever lost, put it back
                 float a = x.age;
                 float s = a < popTime ? Mathf.Lerp(popFrom, 1f, Ease.OutCubic(a / popTime)) : 1f;
                 x.rt.localScale = Vector3.one * s;

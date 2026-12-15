@@ -159,7 +159,7 @@ namespace Heroes.Presentation.Abilities
                     {
                         float k = Ease.OutCubic(p);
                         it.rt.anchoredPosition = c + new Vector2(-off * k, 0);
-                        it.img.color = Fx.Hdr(u.sunGold, Mathf.Max(0, u.afterAlpha - u.afterAlphaStep * off / u.stepOut) * (1 - Ease.InQuad(p)));
+                        it.img.color = Fx.Hdr(u.sunGold, Mathf.Max(0, u.afterAlpha - u.afterAlphaStep * off / Mathf.Max(0.01f, u.stepOut)) * (1 - Ease.InQuad(p)));
                     }, d + u.afterDelay * q, true);
                 }
                 s.Own(KindsBKit.CardFrame(i, u.sunGold, u.frameAlpha, u.afterBright, 6, d));

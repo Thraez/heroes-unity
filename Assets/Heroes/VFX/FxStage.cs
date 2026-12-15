@@ -151,8 +151,15 @@ namespace Heroes.VFX
             systems.Add(ps);
             if (oneShot)
             {
+                // Destroy waits for the end of the frame, so a system cut here still counts as alive until then. Take it off the
+                // list as it is cut, and keep cutting until the count is back under the cap (several can start in one frame).
                 int alive = 0; for (int i = 0; i < systems.Count; i++) if (systems[i] != null) alive++;
-                if (alive > feel.maxSystems) for (int i = 0; i < systems.Count; i++) if (systems[i] != null && systems[i] != ps && systems[i].main.stopAction == ParticleSystemStopAction.Destroy) { Destroy(systems[i].gameObject); break; }
+                for (int i = 0; i < systems.Count && alive > feel.maxSystems; i++)
+                {
+                    var old = systems[i];
+                    if (old == null || old == ps || old.main.stopAction != ParticleSystemStopAction.Destroy) continue;
+                    systems.RemoveAt(i); speeds.Remove(old); Destroy(old.gameObject); alive--; i--;
+                }
             }
         }
 
@@ -160,7 +167,8 @@ namespace Heroes.VFX
         {
             bool rm = feel.reducedMotion;
             // shake: lean along the push for a few frames, then random, decaying
-            if (shakeAmp > 0 && !rm)
+            if (Frozen) { }   // paused: hold the offset where it is, no new jitter and no decay, so resume does not jump
+            else if (shakeAmp > 0 && !rm)
             {
                 if (leanLeft > 0) { leanLeft--; shakeOff = shakeDir * shakeAmp * feel.shakeLean; }
                 else shakeOff = new Vector2(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-1f, 1f)) * shakeAmp;

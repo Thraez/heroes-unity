@@ -169,6 +169,8 @@ namespace Heroes.Presentation
         /// (<see cref="GuardPath"/>). Set by BossStage just before <see cref="Attack"/>.
         /// </summary>
         public int AtkGuard { get; internal set; } = -1;
+        /// <summary>The slot a strike really lands on: the guard's when a guard takes it for <paramref name="target"/>, else the target.</summary>
+        protected int HitSlot(int target) => AtkGuard >= 0 && AtkGuard < 5 && AtkGuard != target ? AtkGuard : target;
         /// <summary>Real time (HeroesFx.Now) of the last <see cref="Hit"/>, and whether it was big. Read by the hex overlay.</summary>
         public float LastHitAt { get; private set; } = -9;
         public bool LastHitBig { get; private set; }
