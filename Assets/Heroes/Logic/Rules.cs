@@ -434,6 +434,21 @@ namespace Heroes.Logic
                 foreach (int j in forged) g.sg[j] = 1;
                 info.Add("cells", forged);
             }
+            else if (s.Kind == "rekindle")
+            {
+                // Rekindle, banked: revive's numbers (fallen back at pow, the rest heal rest), and the share heal of the healing a
+                // standing hero has no room for becomes a shield. One source per caster, so it never stacks with itself.
+                double hf = g.con.Contains("halfheal") ? 0.5 : 1; var banked = new List<int>();
+                foreach (var x in g.team)
+                {
+                    if (x.Bench) continue;
+                    if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; continue; }
+                    double heal = x.Max * s.Rest * hf, spare = (heal - (x.Max - x.Hp)) * s.Heal;
+                    x.Hp = Math.Min(x.Max, x.Hp + heal);
+                    if (spare >= 1) { AddShield(x, "sp" + h.Slot, spare); banked.Add(x.Slot); }
+                }
+                info.Add("banked", banked);
+            }
             Ev(g, info);
             if (forged != null) foreach (int j in forged) Ev(g, E("born").Add("j", j).Add("kind", 1));
             double mul = 1; Teamup tu = null; double p = g.lab.tapfire ? TeamupTap : TeamupAuto;

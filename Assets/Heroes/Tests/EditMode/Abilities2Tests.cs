@@ -194,6 +194,58 @@ namespace Heroes.Tests.EditMode
             for (int i = 1; i < sun.Count; i++) Assert.AreEqual(2, g.sg[sun[i]]);
         }
 
+        // ---- rekindle (Brann, Rekindle banked) ----
+
+        static readonly int[] BrannTeam = { 2, 1, 2, 1, 1 };   // Brann Ashward in slot 0
+
+        static Game BrannGame(string[] con = null)
+        {
+            var g = New(BrannTeam, con: con); Pin(g, 0, "rekindle", pow: 0.7, rest: 0.4, heal: 0.5);
+            g.team[1].Hp = 0; g.team[2].Hp = g.team[2].Max - 10;
+            return g;
+        }
+
+        [Test]
+        public void RekindleRaisesTheFallenAndBanksHalfTheSpareHeal()
+        {
+            var g = BrannGame();
+            var sp = First(g, Fire(g, 0), "special");
+            Assert.AreEqual(g.team[1].Max * 0.7, g.team[1].Hp, 1e-9, "the fallen come back at 70%");
+            Assert.AreEqual(0, g.team[1].Shield, "with no shield");
+            Assert.AreEqual(g.team[2].Max, g.team[2].Hp, 1e-9);
+            Assert.AreEqual((g.team[2].Max * 0.4 - 10) * 0.5, g.team[2].Shield, 1e-9, "the spare heal of a hurt hero, halved");
+            Assert.AreEqual(g.team[3].Max * 0.2, g.team[3].Shield, 1e-9, "a full hero banks half the heal");
+            SameCells(new[] { 0, 2, 3, 4 }, sp.Ints("banked"));
+        }
+
+        [Test]
+        public void RekindleShieldDoesNotStackWithItself()
+        {
+            var g = BrannGame();
+            Fire(g, 0);
+            double once = g.team[3].Shield;
+            Fire(g, 0);
+            Assert.AreEqual(once, g.team[3].Shield, 1e-9);
+        }
+
+        [Test]
+        public void RekindleHonoursHealsDoHalf()
+        {
+            var g = BrannGame(new[] { "halfheal" });
+            Fire(g, 0);
+            Assert.AreEqual(g.team[1].Max * 0.35, g.team[1].Hp, 1e-9);
+            Assert.AreEqual(g.team[3].Max * 0.1, g.team[3].Shield, 1e-9, "half the heal, half of it banked");
+        }
+
+        [Test]
+        public void RekindleWithHealZeroBanksNothing()
+        {
+            var g = BrannGame(); g.team[0].Sp.Heal = 0;
+            var sp = First(g, Fire(g, 0), "special");
+            Assert.AreEqual(0, sp.Ints("banked").Count);
+            Assert.IsTrue(g.team.All(x => x.Shield == 0));
+        }
+
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
