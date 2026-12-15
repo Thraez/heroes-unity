@@ -28,6 +28,9 @@ namespace Heroes.Presentation.Abilities
             return mid + n * bow * 2;
         }
 
+        /// <summary>The middle point of this piece's path: a high lob over the row when it has a lift, else the sideways bow.</summary>
+        static Vector2 Middle(Vector2 from, Vector2 to, Shot k) => k.lift > 0 ? new Vector2((from.x + to.x) / 2, Mathf.Max(from.y, to.y) + k.lift) : Bend(from, to, k.bow);
+
         /// <summary>The way a piece is moving when it lands.</summary>
         public static Vector2 Arrive(Vector2 from, Vector2 to, float bow)
         {
@@ -51,7 +54,7 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<BandShotTuning>.I;
             if (s.Calm) return KindsBKit.PathLine(s, from, to, s.core, a, b, u.calmLine);
-            var mid = Bend(from, to, k.bow);
+            var mid = Middle(from, to, k);
             float At() { float q = s.Win(a, b); return 0.55f * q + 0.45f * q * q; }
             if (puff) s.Emit(FxLayer.Impact, from, Wake(s, u.puff, 1.2f, true));
             if (k.wake > 0) s.Trail(FxLayer.Impact, () => Bez(from, mid, to, At()), Wake(s, k.wake, k.wakeSize), b);

@@ -22,6 +22,7 @@ namespace Heroes.Presentation
             [Tooltip("Degrees a story second it turns instead of pointing along the flight; 0 points.")] public float spin;
             public float bright = 1.2f;
             [Tooltip("How far the path bows sideways, canvas pixels. It bows away from the middle of the screen.")] public float bow = 90;
+            [Tooltip("Above 0: it is lobbed up and over instead, its path pulled toward this far above the higher end, canvas pixels (it rises to about half of it).")] public float lift;
             [Tooltip("Particles a second left along the path (the element's own, HeroBandTuning.trail).")] public float wake = 110;
             [Tooltip("Size of those particles against the band's trail.")] public float wakeSize = 1.2f;
 
@@ -50,7 +51,7 @@ namespace Heroes.Presentation
         public Shot moss = new Shot { art = "grove-bloom", cell = 1, width = 96, spin = 200, bow = 100, wake = 70, mark = "fx-contact-wedge", markTint = C(0.6f, 1f, 0.4f), markWidth = 320 };
         [Header("Sun")]
         public Shot dawn = new Shot { art = "sun-flare", width = 150, spin = 160, bow = 0, wake = 120, mark = "fx-contact-wedge", markTint = C(1f, 0.82f, 0.35f), markWidth = 380 };
-        public Shot garro = new Shot { art = "prop-hammer", width = 130, spin = 643, bow = 130, wake = 110, mark = "" };
+        public Shot garro = new Shot { art = "prop-hammer", width = 270, spin = 643, bow = 0, lift = 660, wake = 130, mark = "" };
         [Tooltip("Garro: the spark that goes to the boss while the hammer flies to the board.")]
         public Shot garroSpark = new Shot { art = "sun-glint", cell = 3, width = 120, spin = 300, bow = 60, wake = 100, mark = "fx-contact-wedge", markTint = C(1f, 0.72f, 0.28f), markWidth = 360 };
         public Shot orrin = new Shot { art = "sun-glint", cell = 1, width = 120, spin = 240, bow = 80, wake = 130, mark = "fx-contact-arc", markTint = C(1f, 0.78f, 0.35f), markWidth = 250 };

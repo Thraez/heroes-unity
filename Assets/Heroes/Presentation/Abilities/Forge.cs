@@ -40,7 +40,7 @@ namespace Heroes.Presentation.Abilities
             if (s.t >= 0.12f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, u.goldFill, s.Win(0.12f, 0.45f));
             if (!s.impacted && s.At(0.62f, "release"))
             {
-                // he lets go of the hammer he holds: it turns over once and comes down on the board's edge, and a spark off it goes for the boss
+                // he lets go of the hammer he holds: lobbed high over the row, it turns over and comes down head first on the board's edge, and a spark off it goes for the boss
                 BandShot.Throw(s, k.garro, s.Launch, Anvil(u), 0.62f, 0.9f);
                 BandShot.Throw(s, k.garroSpark, s.Launch, s.Boss, 0.62f, 0.9f, false);
                 s.S.Shake(1, Vector2.up);
