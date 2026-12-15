@@ -622,6 +622,7 @@ namespace Heroes.Presentation
         {
             string op = e.Str("op");
             if (op == "free") { PieceFree(); return; }
+            if (S == null) return;   // no effect stage (batchmode, tests): the dent, crack and boom below all shake and time through it
             int j = e.Int("j"); if (j < 0 || j >= 25) return;
             string k = e.Str("k");
             var tk = Tuning<BoardFxTuning>.I;
