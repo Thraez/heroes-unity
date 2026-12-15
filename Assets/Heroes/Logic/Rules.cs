@@ -1043,7 +1043,9 @@ namespace Heroes.Logic
                     foreach (var x in A.who)
                     {
                         HitBoss(g, x.Atk * g.atkMul * sm * cm * fm * hm / K, x.C, false, x.Slot);
-                        if (credit && A.owner)
+                        // Lab 'hpcharge': plain gems charge nothing; only a match through the hero's own piece does.
+                        if (credit && A.owner && PieceChargeOnly(g, x)) { if (gr.Cells.Contains(HeroCell(g, x.Slot))) AddCharge(g, x, x.Need * PieceMatchCharge); }
+                        else if (credit && A.owner)
                         {
                             AddCharge(g, x, sm * cm / K);
                             if (g.lab.wants && ((x.Want == "big" && n >= 4) || (x.Want == "chain" && chain >= 2) || (x.Want == "column" && gr.Cells.Any(j => j % Gemc == x.Slot)))) AddCharge(g, x, 0.5 * sm * cm / K);
@@ -1073,7 +1075,7 @@ namespace Heroes.Logic
                 foreach (var x in A.who)
                 {
                     HitBoss(g, x.Atk * g.atkMul * 0.5 * per[c] * cm * fm / K, x.C, false, x.Slot);
-                    if (!g.lab.swapcredit && A.owner) { AddCharge(g, x, per[c] * cm / 5 / K); if (g.lab.wants && x.Want == "special") AddCharge(g, x, 0.5 * per[c] * cm / 5 / K); }
+                    if (!g.lab.swapcredit && A.owner && !PieceChargeOnly(g, x)) { AddCharge(g, x, per[c] * cm / 5 / K); if (g.lab.wants && x.Want == "special") AddCharge(g, x, 0.5 * per[c] * cm / 5 / K); }
                 }
                 if (g.over) return;
             }

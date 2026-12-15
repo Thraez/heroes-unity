@@ -96,6 +96,9 @@ namespace Heroes.Logic
         /// <summary>Lab 'hplate': this hero has not cast yet, so its piece has not come onto the board. Always false with
         /// the switch off.</summary>
         public static bool HeroPieceHeld(Game g, int slot) => g.hpc != null && g.lab.hplate && slot >= 0 && g.team[slot].Fires == 0;
+        // Lab 'hpcharge': this hero's bar fills from matches through its own piece and not from plain gems of its colour.
+        // Not while 'hplate' still holds the piece back, or a hero with no piece could never cast and never get one.
+        static bool PieceChargeOnly(Game g, Hero x) => g.hpc != null && g.lab.hpcharge && !HeroPieceHeld(g, x.Slot);
         static void Trade<T>(T[] x, int a, int b) { var t = x[a]; x[a] = x[b]; x[b] = t; }
         // Swap places: the heroes traded slots; their pieces stay where they are.
         static void SwapHeroSlots(Game g, int a, int b)

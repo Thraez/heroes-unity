@@ -711,5 +711,35 @@ namespace Heroes.Tests.EditMode
             // From then on it is a piece like any other: with the switch off the same hero starts on the board.
             Assert.AreEqual(2, Rules.HeroCell(New(), 2));
         }
+
+        [Test]
+        public void WithThePieceChargeSwitchOnlyAMatchThroughTheHerosOwnPieceFillsItsBar()
+        {
+            Assert.IsFalse(new Lab().hpcharge, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "hpcharge"));
+            // The play lines up Ember in 20, 21, 22. Brann's piece is far away (cell 0): plain Ember gems charge nothing.
+            var g = New("heropieces,hpcharge"); Set(g, Still, (0, 0)); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(0, Charge(g, 0), 1e-12, "a match without his piece");
+            // His piece is one of the three: an eighth of his bar, whatever its size.
+            g = New("heropieces,hpcharge"); Set(g, Still, (0, 20)); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(g.team[0].Need * Data.PieceMatchCharge, Charge(g, 0), 1e-12);
+            Assert.AreEqual(0.125, Data.PieceMatchCharge, "eight piece matches fill a bar");
+            // A blast taking Ember gems charges nothing either; with the switch off it does.
+            foreach (bool on in new[] { true, false })
+            {
+                g = New(on ? "heropieces,hpcharge" : "heropieces"); Set(g, Still, (0, 0)); foreach (var h in g.team) h.Charge = 0;
+                g.gems[20] = g.gems[21] = g.gems[22] = 1; g.sg[21] = 1; g.gems[1] = 0; g.gems[6] = 0;   // a Tide blast match takes column 1 with two Ember gems
+                g.res = new Res { T = 0, Chain = 0 }; Step1(g);
+                if (on) Assert.AreEqual(0, Charge(g, 0), 1e-12); else Assert.Greater(Charge(g, 0), 0);
+            }
+            // Side by side still pays: Brann at 20 is matched, Oska sits above him.
+            g = New("heropieces,hpcharge"); Set(g, Still, (0, 20), (1, 15)); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g);
+            Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-12); Assert.AreEqual(g.team[0].Need * Data.PieceMatchCharge + Data.PieceTeamCharge, Charge(g, 0), 1e-12);
+            // With the late switch too, a hero whose piece has not arrived charges from plain gems, or nobody could ever cast.
+            g = New("heropieces,hpcharge,hplate"); Set(g, Still); foreach (var h in g.team) h.Charge = 0;
+            Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(1, Charge(g, 0), 1e-12, "no piece yet: a plain 3-match adds 1");
+            g.team[0].Fires = 1; g.team[0].Charge = 0; g.gems[5] = g.gems[6] = g.gems[7] = 0; g.res = new Res { T = 0, Chain = 0 }; Step1(g);
+            Assert.AreEqual(0, Charge(g, 0), 1e-12, "after his first cast only his piece charges him");
+        }
     }
 }

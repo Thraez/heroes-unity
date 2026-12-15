@@ -24,7 +24,7 @@ namespace Heroes.Logic
         // Variants to try against runaway chains (15 Dec, docs/variants-15dec.md). All off by default.
         public bool chaintaper, noblastchain, banishkeep;
         // Hero piece variants: they do nothing unless 'heropieces' is on too.
-        public bool hplate;
+        public bool hplate, hpcharge;
         public static Lab Parse(string list)
         {
             var l = new Lab();

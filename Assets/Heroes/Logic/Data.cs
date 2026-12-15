@@ -148,6 +148,8 @@ namespace Heroes.Logic
         // biggest hit in the game (docs/abilities-new.md: 10 gems x 6 = 60x; capped, 48x).
         public static int RiptideCap = 8;
         public static double ShadeMul = 1.25;   // Shade: damage of a match touching the piece
+        // Lab 'hpcharge': the share of its bar a hero gains from a match through its own piece.
+        public static double PieceMatchCharge = 0.125;
         public static double PieceTeamCharge = 1;   // side by side: charge for each hero in the group, once per hero per move
         public static PiecePowerDef PiecePowerOf(HeroDef h) => h != null ? PiecePowerOf(h.Name) : null;
         public static PiecePowerDef PiecePowerOf(string hero) => hero != null && PiecePowers.TryGetValue(hero, out var p) ? p : null;
@@ -229,6 +231,7 @@ namespace Heroes.Logic
             new SwitchDef("bonds", "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)"),
             new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up"),
             new SwitchDef("hplate", "Pieces arrive after the first cast", "Pieces arrive after the first cast: with Hero pieces on, a hero's piece is not on the board at the start and drops in only after that hero has used its ability once"),
+            new SwitchDef("hpcharge", "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, a hero's bar fills by an eighth for each match through its own piece and no longer from plain gems of its colour"),
             new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both"),
             new SwitchDef("chaintaper", "Chain damage tapers", "Chain damage tapers: the first three links of a chain grow as usual, then each later link deals and charges 70% of the one before, never under a quarter of a plain match"),
             new SwitchDef("noblastchain", "Blasts do not chain", "Blasts do not chain: a blast or prism caught in another one's blast is cleared like a plain gem and does not go off"),
