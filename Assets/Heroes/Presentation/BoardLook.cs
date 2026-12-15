@@ -60,10 +60,11 @@ namespace Heroes.Presentation
             if (n >= tk.outlineAt) GroupGlow(S, cells, glow, tk);
             else if (chain >= tk.outlineChainAt) Outline(S, cells, hot, 0);
             // size and chain tags (HTML "x2 +15%"), and a dead colour's "down" or "revive"
-            int sm = e.Int("sm"); double cm = e.Num("cm");
-            if (sm > 1 || cm > 1.0001 || !alive)
+            // the chain's share (+15% a step) has no tag of its own: it sat on the gems, and the chain counter says it
+            int sm = e.Int("sm");
+            if (sm > 1 || !alive)
             {
-                string tag = !alive ? (e.Bool("rev") ? "revive" : "down") : ((sm > 1 ? "x" + sm : "") + (sm > 1 && cm > 1.0001 ? " " : "") + (cm > 1.0001 ? "+" + Mathf.RoundToInt((float)((cm - 1) * 100)) + "%" : ""));
+                string tag = !alive ? (e.Bool("rev") ? "revive" : "down") : "x" + sm;
                 // alive tags in gold with a dark edge so they read over a white ghost; a dead colour's tag stays grey
                 var tagCol = alive ? tk.tagColour : new Color(0.53f, 0.58f, 0.67f);
                 if (fx.Numbers != null)
@@ -573,8 +574,9 @@ namespace Heroes.Presentation
         {
             if (fx.Numbers == null) return;
             var tk = Tuning<BoardLookTuning>.I; var dn = Tuning<DamageNumbersTuning>.I;
-            // white text with a wide dark edge in the blast colour, so it reads over a white beam
-            fx.Numbers.Pop(text, p + new Vector2(0, lift >= 0 ? lift : tk.stampLift), Color.white, text == "Board clear!" ? tk.stampBigSize : tk.stampSize, tk.stampLife, dn.stampRise, dn.stampPopFrom, FxLayer.Numbers, 0, Color.Lerp(edge, Color.black, tk.stampDark), tk.stampOutline);
+            // gold with a solid dark edge, as "Blast!": white on the white of the burst could not be read
+            float size = text == "Board clear!" ? tk.stampBigSize : tk.stampSize;
+            EdgedLabel(fx, text, p + new Vector2(0, lift >= 0 ? lift : tk.stampLift), tk.b1LabelColour, size, tk.stampLife, dn.stampRise, dn.stampPopFrom, Color.Lerp(edge, Color.black, Mathf.Max(tk.stampDark, 0.9f)), tk.b1LabelEdgePx, tk.tagOutline);
         }
 
         /// <summary>Distance from p to the board edge in direction a*90 degrees (0 right, 1 up, 2 left, 3 down).</summary>

@@ -77,7 +77,7 @@ namespace Heroes.Presentation
 
         [Header("Blast, shared")]
         public Color fire = new Color(1f, 0.62f, 0.3f);
-        [Tooltip("Blast names: canvas pixels above the origin, size, big size, seconds, and how dark their edge is.")] public float stampLift = 70, stampSize = 48, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.75f;
+        [Tooltip("Blast names: canvas pixels above the origin, size, big size, seconds, and how dark their edge is.")] public float stampLift = 170, stampSize = 64, stampBigSize = 64, stampLife = 0.9f, stampDark = 0.75f;
         [Tooltip("TMP outline width of the blast names (0 to 1); 0.67 at 48 px is about a 4 px edge.")] public float stampOutline = 0.67f;
         public Color frameDark = new Color(0.16f, 0.06f, 0.03f);
         [Tooltip("Ink fill of the flash frame of a wide blast or a board clear (0 to 1). It was the kit's 0.95, which hid the board.")] [Range(0, 1)] public float frameFill = 0.3f;

@@ -191,7 +191,8 @@ namespace Heroes.Presentation
             if (big)
             {
                 var bc = k.bigChip; var bn = k.bigNumber;
-                if (chip != null) Pop(chip, fx.BossCentre + bc.offset, k.chipColour, bc.size, bc.life, bc.rise, bc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
+                var ci = chip != null ? Pop(chip, fx.BossCentre + bc.offset, k.chipColour, bc.size, bc.life, bc.rise, bc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c)) : null;
+                if (ci != null) DarkEdge(ci, ci.data as TextMeshProUGUI, k.smallEdge, k.outlineColour);
                 // white at the top to the glow colour at the bottom, thick dark edge, italic (HTML fin_num, 3681-3684)
                 float bs = bn.size * (weak ? k.weakScale : resist ? k.resistScale : 1f);
                 var it = Pop(s, fx.BossCentre + bn.offset, Color.white, bs, bn.life, bn.rise, bn.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c), k.bigOutline, true);
@@ -438,13 +439,13 @@ namespace Heroes.Presentation
         /// is empty, so the pill is the ground), so the label reads over bright gems. It holds, rises and fades on Pop's own timing. Make it before the
         /// label: what is made later draws on top. <paramref name="textW"/> is the label's width in canvas px.
         /// </summary>
-        internal static FxItem LabelPlate(FxStage S, Vector2 at, float textW, float size, Color edge, float life, float rise)
+        internal static FxItem LabelPlate(FxStage S, Vector2 at, float textW, float size, Color edge, float life, float rise, bool flared = true, float tall = -1)
         {
             if (S == null) return null;
-            var tk = Tuning<DamageNumbersTuning>.I; var art = UiArt.Get("ui-chain-burst");
+            var tk = Tuning<DamageNumbersTuning>.I; var art = flared ? UiArt.Get("ui-chain-burst") : null;
             float hold = Mathf.Max(tk.minHold, life - tk.fadeTime);
             at.x = Mathf.Clamp(at.x, textW * 0.5f + tk.playMargin, Mathf.Max(textW * 0.5f + tk.playMargin, S.size.x - textW * 0.5f - tk.playMargin));   // where Pop keeps the label
-            var pill = new Vector2(textW + size * tk.platePad.x, size * tk.platePad.y); var flare = new Vector2(pill.x * tk.plateFlare.x, pill.y * tk.plateFlare.y);
+            var pill = new Vector2(textW + size * tk.platePad.x, size * (tall > 0 ? tall : tk.platePad.y)); var flare = new Vector2(pill.x * tk.plateFlare.x, pill.y * tk.plateFlare.y);
             var g = S.Group(FxLayer.Numbers, at, life, null, 0, true);
             Image Layer(string name, Sprite sp, Vector2 box, bool sliced)
             {
@@ -469,7 +470,7 @@ namespace Heroes.Presentation
         FxItem chainItem, chainPlate; int chainN;
 
         /// <summary>
-        /// One chain step: the counter in the board's top right corner, sized and coloured by its level (HTML 3258-3262),
+        /// One chain step: the counter in the strip over the board's top right (between the ability names and the first gems), sized and coloured by its level (HTML 3258-3262),
         /// takes the last step's place with a small bump. The big moment is saved for the end of the chain (ChainEnd), so a
         /// long one builds up to one accent instead of repeating it on every step.
         /// </summary>
@@ -487,7 +488,8 @@ namespace Heroes.Presentation
             // the low steps were pale grey and got lost over the gems: they are light gold now, on a dark torn plate
             var col = lv < 3 ? k.chainLowColour : k.chainColours[lv]; float size = k.chainSizes[lv] * sizeMul, w = LabelWidth("CHAIN x" + n, size);
             if (chainPlate != null && chainPlate.Alive) chainPlate.life = Mathf.Min(chainPlate.life, chainPlate.age);
-            chainPlate = LabelPlate(S, k.chainAt - new Vector2(w * 0.5f, 0), w, size, col, life, k.chainRise);
+            // no flare: the counter's strip is only as tall as the counter, and the flare lay over the gems and ability names
+            chainPlate = LabelPlate(S, k.chainAt - new Vector2(w * 0.5f, 0), w, size, col, life, k.chainRise, false, k.chainPlateTall);
             var it = chainItem = Pop("CHAIN x" + n, k.chainAt, col, k.chainSizes[lv] * sizeMul, life, k.chainRise, 1f);
             if (it == null || !(it.data is TextMeshProUGUI t)) return;
             t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f);
@@ -504,8 +506,8 @@ namespace Heroes.Presentation
             var k = Tuning<DamageNumbersTuning>.I;
             if (S == null || n < k.chainStampFrom) return;
             ChainText(n, k, k.chainStampSize, k.chainStampLife, k.chainPunch.y + k.chainPunch.z * Mathf.Clamp(n - 2, 0, 3));
-            // the painted burst is part of the counter's own plate (LabelPlate); the drawn rays only stand in without it
-            if (UiArt.Get("ui-chain-burst") == null && n >= k.chainBurstFrom) ChainBurst(n, k);
+            // no burst behind it: the counter's strip has ability names over it and gems under it (chainBurstOn brings the rays back)
+            if (k.chainBurstOn && n >= k.chainBurstFrom) ChainBurst(n, k);
         }
 
         /// <summary>
@@ -577,7 +579,13 @@ namespace Heroes.Presentation
 
         /// <summary>A big word stamped over a point: 140% to 100%, held, then faded (mega names, BROKEN).</summary>
         public FxItem Stamp(string text, Vector2 at, Color col, float size, float life = 1.0f, Color? outline = null)
-            { var k = Tuning<DamageNumbersTuning>.I; return Pop(text, at, col, size, life, k.stampRise, k.stampPopFrom, FxLayer.Numbers, 0, outline); }
+        {
+            var k = Tuning<DamageNumbersTuning>.I;
+            var it = Pop(text, at, col, size, life, k.stampRise, k.stampPopFrom, FxLayer.Numbers, 0, outline);
+            // a pixel dark edge, so the word holds over a white flash or a bright cut behind it (BROKEN, NIGHT CUT)
+            if (it != null) DarkEdge(it, it.data as TextMeshProUGUI, Mathf.Clamp(size * k.stampEdge, 3, 7), Color.Lerp(outline ?? k.outlineColour, Color.black, 0.6f));
+            return it;
+        }
 
         public void Tick(float dt)
         {

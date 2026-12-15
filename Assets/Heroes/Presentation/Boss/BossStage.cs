@@ -281,6 +281,8 @@ namespace Heroes.Presentation
             Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
             S.HitStop(3); S.Shake(4);
             BreakPieces();
+            // a dark plate under the word: the break's own burst is white behind its middle letters
+            DamageNumbers.LabelPlate(S, fx.BossCentre, DamageNumbers.LabelWidth("BROKEN", 110), 110, Color.black, 1.0f, Tuning<DamageNumbersTuning>.I.stampRise, false, 1.05f);
             fx.Numbers.Stamp("BROKEN", fx.BossCentre, Color.white, 110, 1.0f);
             StateIcon("mega-broken");
             DropBrackets();
