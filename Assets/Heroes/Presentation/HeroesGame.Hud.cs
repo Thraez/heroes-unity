@@ -510,6 +510,20 @@ namespace Heroes.Presentation
             ch.iceN = MakeText(badge.transform, "T", 0, 0, bs, bs, k.iceBadgeFont, TextAlignmentOptions.Center, k.iceBadgeText); ch.iceN.fontStyle = FontStyles.Bold;
         }
 
+        /// <summary>
+        /// Puts the cast note on its own small canvas, sorted in front of the fight's effect layers up to Impact and under
+        /// the damage numbers and screen flashes. The note says what an ability just did ("Burning 5 moves"), and the
+        /// ability's own effect on the boss used to be drawn over it. Called once the heroes and the plate are built; the
+        /// holder is always on (the note box under it is switched on and off), so its sorting holds.
+        /// </summary>
+        void NoteToFront()
+        {
+            if (hNoteBox == null) return;
+            var holder = HNode(play, "CastNoteFront", 0, 0, W, H);
+            var cv = holder.gameObject.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = (int)Heroes.VFX.FxLayer.Impact + Tuning<HeroStageTuning>.I.noteSortOverImpact;
+            hNoteBox.SetParent(holder, false);
+        }
+
         void HudBuildCell(int j, RectTransform root, CellView v)
         {
             var k = Tuning<HeroesGameHudTuning>.I;
@@ -664,6 +678,12 @@ namespace Heroes.Presentation
             if (hNoteT > 0 && !cineOn) hNoteT -= Time.deltaTime;
             bool noteOn = hNoteT > 0 && !g.over && !cineOn;
             hNoteBox.gameObject.SetActive(noteOn);
+            // its own row over the bubbles; while the tapped hero panel is open (it covers that row) the note sits just under the panel
+            if (noteOn)
+            {
+                var nk = Tuning<HeroStageTuning>.I; bool panel = abBar != null && abBar.gameObject.activeSelf;
+                hNoteBox.anchoredPosition = new Vector2(nk.noteRect.x, panel ? nk.abilityRect.y - nk.noteRect.w - nk.notePanelGap : nk.noteRect.y);
+            }
             if (noteOn) { float na = Mathf.Clamp01(hNoteT / ht.noteFade); hNoteBox.GetComponent<Image>().color = new Color(ht.noteColour.r, ht.noteColour.g, ht.noteColour.b, ht.noteColour.a * na); var nc = hNoteText.color; nc.a = na; hNoteText.color = nc; }
 
             // message line: a queued toast wins, then fade over the last 0.3 s

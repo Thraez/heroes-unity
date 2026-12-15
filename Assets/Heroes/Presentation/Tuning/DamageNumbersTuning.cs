@@ -31,7 +31,7 @@ namespace Heroes.Presentation
         public float underlaySoftness = 0.4f;
 
         [Header("Boss hits, big")]
-        public PopLook bigNumber = new PopLook { offset = new Vector2(0, 40), size = 150, life = 1.1f, rise = 150, popFrom = 1.8f };
+        [Tooltip("The big total on the boss. Its row: it starts with its foot near canvas 1868, over the cast note (HeroStageTuning.noteRect, top 1822), and after its rise its top is near 2123, under the boss status row (BossPlateTuning.statusPos, 2140). The offset is from the boss centre (y 1935); it was (0, 40), which ended on the status row.")] public PopLook bigNumber = new PopLook { offset = new Vector2(0, -15), size = 150, life = 1.1f, rise = 150, popFrom = 1.8f };
         public PopLook bigChip = new PopLook { offset = new Vector2(0, -90), size = 56, life = 1.1f, rise = 60, popFrom = 1.5f };   // under the big number, so it stays below canvas 2000
         [Tooltip("Edge width of the big number.")] public float bigOutline = 0.28f;
 
@@ -47,12 +47,12 @@ namespace Heroes.Presentation
         public Vector2 elementWordOffset = new Vector2(-115, -6);
         [Tooltip("Canvas px the multiplier chip of a small hit moves further left when the element word also shows there.")] public float chipShiftForWord = 110;
         public PopLook smallChip = new PopLook { offset = new Vector2(-125, 4), size = 36, life = 0.9f, rise = 70, popFrom = 1.4f };
-        [Tooltip("Most small numbers in the column; the oldest fades out early past this.")] public int stackMax = 6;
+        [Tooltip("Most small numbers in the column; the oldest fades out early past this.")] public int stackMax = 4;
         [Tooltip("Seconds left on a number pushed out of the column.")] public float stackFadeOut = 0.15f;
-        [Tooltip("Canvas pixels each new number pushes the column up.")] public float stackStep = 64;
+        [Tooltip("Canvas pixels each new number pushes the column up.")] public float stackStep = 58;
         [Tooltip("Canvas x of the column.")] public float stackX = 870;
         [Tooltip("Random spread of the column x, canvas pixels each way.")] public float stackJitter = 20;
-        [Tooltip("Canvas pixels the column sits below the boss centre.")] public float stackBelow = 80;
+        [Tooltip("Canvas pixels the column's first number sits below the boss centre (y 1935). 15 starts it at 1920, a row over the running total (totalAt); four numbers 58 apart then top out near 2115, under the boss status row (2140). It was 80 with six numbers 64 apart, which reached the status row.")] public float stackBelow = 15;
 
         [Header("Multiplier chip")]
         [Tooltip("Colour of the x1.5 style chip next to a boss hit.")] public Color chipColour = new Color(1f, 0.89f, 0.48f);
@@ -61,7 +61,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds without a hit before the total starts again.")] public float totalReset = 1.4f;
         [Tooltip("Pop timer set by each hit, seconds.")] public float totalPopTime = 0.12f;
         [Tooltip("Extra scale at the start of the total pop (0.25 = 25%).")] public float totalPopScale = 0.25f;
-        public Vector2 totalAt = new Vector2(840, 1795);
+        [Tooltip("Centre of the running total. Its row is between the cast note (HeroStageTuning.noteRect, top 1822) and the first number of the column (1920). It was at y 1795, inside the note's row.")] public Vector2 totalAt = new Vector2(840, 1862);
         public Vector2 totalBox = new Vector2(420, 80);
         public float totalLife = 2.0f;
         public float totalSize = 50;

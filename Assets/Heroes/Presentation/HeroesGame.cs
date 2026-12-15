@@ -319,6 +319,7 @@ namespace Heroes.Presentation
             BuildBoard();
             BuildHeroes();
             PlateToFront();   // the Rush box and the cast note in front of the hero figures
+            NoteToFront();    // and the cast note in front of the effects too
             BuildBanner();
             BuildOffer();
             BuildEnd();
