@@ -55,11 +55,11 @@ namespace Heroes.Tests.PlayMode
             Assert.IsNotNull(Cine.Shot, "the shot never reached its impact");
         }
 
-        /// <summary>The story times of the full-length hit shots: the wind-up, the swing, the flight, the hit and the result.</summary>
-        static readonly float[] HitStory = { 0.45f, 0.60f, 0.76f, 0.90f, 1.05f };
+        /// <summary>The story times of the full-length hit shots: the wind-up, the swing, the leaving, the flight, the hit and the result.</summary>
+        static readonly float[] HitStory = { 0.45f, 0.60f, 0.66f, 0.76f, 0.90f, 1.05f };
 
         /// <summary>
-        /// Full-length shots of the running cutscene, cut8_&lt;slug&gt;_hit_045, _060, _076, _090 and _105 (story time times 100).
+        /// Full-length shots of the running cutscene, cut8_&lt;slug&gt;_hit_045, _060, _066, _076, _090 and _105 (story time times 100).
         /// Call it right after FxShowcase.Fire with Fast effects off. 090 is the first frame of the hit.
         /// </summary>
         public static IEnumerator HitShots(string slug)
