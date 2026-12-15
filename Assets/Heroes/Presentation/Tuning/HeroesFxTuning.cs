@@ -47,7 +47,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the line stays.")] public float boardLineLife = 1.4f;
         [Tooltip("On: a hit also draws the old card box (red edge round the body rect and a white portrait rect). Off: the hero's figure flashes white and takes a red tint instead.")] public bool hitMarkBox = false;
         [Tooltip("Red tint laid over the struck hero's figure (its silhouette) for the hit's tintTime; alpha is its peak opacity.")] public Color hitTintColour = new Color(1f, 0.353f, 0.29f, 0.5f);
-        [Tooltip("Seconds the hit mark lasts (normal and heavy hits); also the white figure flash.")] public float hitMarkLife = 0.15f;
+        [Tooltip("Seconds the hit mark lasts (normal and heavy hits); also the white figure flash.")] public float hitMarkLife = 0.12f;
         [Tooltip("Share of hitMarkLife at full strength before it fades.")] [Range(0, 1)] public float hitMarkHold = 0.6f;
         [Tooltip("Colour of the flash over the portrait rect (flareOffset, flareSize); alpha is its opacity. Skipped with Reduced motion.")] public Color hitFlashColour = new Color(1f, 1f, 1f, 0.3f);
         [Tooltip("Colour of the border drawn just inside the card edge; alpha is its opacity.")] public Color hitBorderColour = new Color(1f, 0.3f, 0.3f, 0.9f);

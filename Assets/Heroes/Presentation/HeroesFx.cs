@@ -100,10 +100,10 @@ namespace Heroes.Presentation
                 else if (c.flashAge < c.flashHold + 0.5f / 60f + tk.flashFade) w = tk.flashFadeFrom * (1 - (c.flashAge - c.flashHold - 0.5f / 60f) / Mathf.Max(0.001f, tk.flashFade));
             }
             if (c.flareT > 0) w = Mathf.Max(w, tk.pulseFlareFrom * c.flareT / Mathf.Max(0.001f, tk.pulseFlareLife));
-            if (c.heroFlashT > 0 && !Calm) w = 1;   // FlashHero: the figure flashes white (the HUD scales this by flashAlpha 0.85)
+            if (c.heroFlashT > 0 && !Calm) w = Mathf.Max(w, Mathf.Clamp01(c.heroFlashT / Mathf.Max(0.01f, tk.hitMarkLife)));   // FlashHero: the figure flashes white and fades over hitMarkLife (the HUD scales this by flashAlpha)
             return w;
         }
-        /// <summary>A white flash on the hero's figure for <paramref name="hold"/> seconds (alpha 0.85, the HUD's flashAlpha). Boss hits use it
+        /// <summary>A white flash on the hero's figure for <paramref name="hold"/> seconds, fading as it runs out (peak alpha is the HUD's flashAlpha, 0.55). Boss hits use it
         /// instead of an impact frame, which drew a card-shaped box over the figure.</summary>
         public void FlashHero(int s, float hold = 0.12f) { if (s >= 0 && s < 5 && cards != null) cards[s].heroFlashT = Mathf.Max(cards[s].heroFlashT, hold); }
         /// <summary>0..1 red hurt tint.</summary>

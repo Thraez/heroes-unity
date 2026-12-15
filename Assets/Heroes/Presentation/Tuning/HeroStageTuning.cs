@@ -96,7 +96,7 @@ namespace Heroes.Presentation
         public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
         public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);
         public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
-        [Range(0, 1)] public float flashAlpha = 0.85f;
+        [Range(0, 1)] public float flashAlpha = 0.55f;
         public Color targetColour = H(0xff4a3d);
         public Color readyColour = H(0x7dff9a);
         [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(300, 100);
