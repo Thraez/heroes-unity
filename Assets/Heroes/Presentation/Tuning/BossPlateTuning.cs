@@ -100,6 +100,8 @@ namespace Heroes.Presentation
         public Color intentMegaTag = H(0xffd08a);
         public Color dazedFill = H(0x2e2306, 0.92f);
         public float pipSize = 16;
+        [Tooltip("Canvas px kept between the attack's name and its move dots; a name with less room than that puts the dots on a row of their own.")] public float pipTagGap = 18;
+        [Tooltip("Tallest the intent box grows, downward from its top: four lines of the mega's text beside the icon, and the dots' own row.")] public float intentMaxHeight = 212;
         [Tooltip("Dots gained by a delay: canvas px they slide in from the right, seconds each takes, seconds between one and the next.")] public Vector3 pipSlide = new Vector3(60, 0.3f, 0.12f);
         public Color pipOn = H(0xff6a5a);
         public Color pipOff = H(0xff8070, 0.35f);
