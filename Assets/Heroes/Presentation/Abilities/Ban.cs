@@ -302,12 +302,16 @@ namespace Heroes.Presentation.Abilities
                 it.rt.sizeDelta = Vector2.one * u.gemGlowSize * k;
                 it.img.color = Fx.Hdr(core, u.gemGlowAlpha * Mathf.Clamp01(k));
             }, 0, true)));
-            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Gem), gemAt, Vector2.one * 10, Fx.Hdr(core, 0), FxMat.Alpha(1.2f), 9f, (it, p) =>
+            // the plain painted gem the board shows (sg 0), shown in its own colours; the code gem shape only without art
+            var painted = BoardLook.Gem(c, 0);
+            var gemTint = painted != null ? Color.white : core;
+            s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, painted != null ? painted : FxTex.Get(FxShape.Gem), gemAt, Vector2.one * 10, new Color(gemTint.r, gemTint.g, gemTint.b, 0),
+                painted != null ? FxMat.Alpha() : FxMat.Alpha(1.2f), 9f, (it, p) =>
             {
                 float k = Ease.OutBack(Ease.Win(s.SinceImpact, 0.08f, 0.2f), 2f);
                 float dim = 1 - u.gemDim * Ease.Win(s.SinceImpact, 0.2f, 0.3f);
                 it.rt.sizeDelta = Vector2.one * u.gemSize * k;
-                it.img.color = new Color(core.r * dim, core.g * dim, core.b * dim, Mathf.Clamp01(k));
+                it.img.color = new Color(gemTint.r * dim, gemTint.g * dim, gemTint.b * dim, Mathf.Clamp01(k));
             }, 0, true)));
             s.Own(BanSig.Held(s, u, s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), gemAt, new Vector2(10, u.strikeHeight), Fx.Hdr(Corona, 0), FxMat.Add(3.5f), 9f, (it, p) =>
             {
