@@ -107,6 +107,12 @@ MonoBehaviour:
   chainCap: 6
   chainGlowBase: 0.2
   chainGlowStep: 0.06
+  chainFlashGain: 0.3
+  chainBloomSize: 260
+  chainBloomStep: 40
+  chainBloomLife: 0.2
+  chainBloomBright: 0.9
+  chainBloomBrightStep: 0.25
   streakTravelMax: 520
   streakTravelBase: 220
   streakTravelStep: 50
@@ -352,8 +358,8 @@ MonoBehaviour:
   shardSpeedMax: 950
   shardSpeedStep: 0.12
   shardGravity: 1900
-  shardLifeMin: 0.38
-  shardLifeMax: 0.7
+  shardLifeMin: 0.26
+  shardLifeMax: 0.42
   shardBright: 1.2
   shardAdditive: 0
   shardSort: 2
@@ -361,6 +367,16 @@ MonoBehaviour:
   threeSparkRadius: 60
   threeSparks: 12
   chainSwell: 0.05
+  popSquash: 0.2
+  popSquashPeak: 0.22
+  paintedSparks: 3
+  paintedSparkSize: {x: 46, y: 78}
+  paintedSparkSpeed: {x: 420, y: 820}
+  paintedSparkLife: {x: 0.16, y: 0.28}
+  paintedSparkBright: 1.6
+  fourHold: 0.04
+  fiveHold: 0.08
+  tagTopY: 1170
   outlineAt: 5
   outlineChainAt: 4
   outlineWidth: 10

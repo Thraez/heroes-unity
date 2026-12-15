@@ -34,9 +34,12 @@ MonoBehaviour:
   brokenEmberGap: 0.12
   brokenGlow: 0.45
   knotDistance: 150
+  knotAbove: 250
+  knotReach: 0.9
+  knotStagger: 0.6
   knotGlowSize: 320
   knotGlowAlpha: 0.55
-  knotRadius: 95
+  knotRadius: 70
   knotLength: 60
   knotMothGrow: 0.4
   knotMothGlow: 0.7
@@ -81,6 +84,9 @@ MonoBehaviour:
   strikeReleaseGlow: 360
   strikeReleaseAlpha: 0.7
   strikeReleaseBright: 1.5
+  strikeCurve: 130
+  trailArtLength: 200
+  trailArtAlpha: 0.8
   strikeFlare: 440
   strikeFlareAlpha: 0.5
   strikeFlareDrop: 58
@@ -92,6 +98,12 @@ MonoBehaviour:
   emberRate: 40
   emberTime: 0.5
   smokeCount: 4
+  strikeHold: 0.12
+  burstSize: 380
+  burstAlpha: 0.8
+  burstLife: 0.3
+  figureScorchAlpha: 0.45
+  figureScorchLife: 0.6
   pourStream:
     leadSize: 88
     followers: 1
@@ -122,6 +134,10 @@ MonoBehaviour:
   sweepScorchLife: 0.55
   sweepEmberRate: 26
   sweepEmberTime: 0.35
+  wildBeat: 0.3
+  wildMarkAlpha: 0.8
+  wildMarkScale: 1.07
+  wildMarkRing: {x: 240, y: 70}
   vortexHeight: 820
   vortexScaleFrom: 2.2
   vortexScaleTo: 1.7
@@ -138,8 +154,8 @@ MonoBehaviour:
   sunCoreAlpha: 0.6
   coreHushOnHeat: 0.8
   megaMarkAlpha: 0.25
-  panelSize: {x: 1080, y: 1000}
-  panelAbove: 65
+  panelSize: {x: 1080, y: 860}
+  panelAbove: 135
   wildStream:
     leadSize: 112
     followers: 1
@@ -166,6 +182,14 @@ MonoBehaviour:
   wallColumnBright: 1
   codeWallUnderPlate: 0.55
   wallTrailFade: 150
+  wallRise: 380
+  wallSegWidth: 330
+  wallRiseTime: 0.14
+  wallRiseLead: 0.06
+  wallLife: 0.7
+  wallArtAlpha: 0.85
+  wallArtBright: 1.2
+  wallFeather: {x: 70, y: 70}
   burnRing: 260
   burnGlowAlpha: 0.3
   burnMothBits: 7

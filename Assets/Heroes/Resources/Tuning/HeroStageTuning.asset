@@ -140,6 +140,8 @@ MonoBehaviour:
   segOff: {r: 0.22745098, g: 0.22352941, b: 0.26666668, a: 1}
   segRim: {r: 0.5529412, g: 0.5411765, b: 0.61960787, a: 0.9}
   segPulse: {x: 0.45, y: 6}
+  chargeSweep: {x: 0.3, y: 0.18}
+  segTick: {x: 0.22, y: 0.5}
   abilityRow: {x: 1238, y: 34, z: 28}
   stripFontMin: 28
   abilityWhiten: 0.15
@@ -172,9 +174,10 @@ MonoBehaviour:
   shieldGlow: 0.5
   readyGlow: {x: 0.6, y: 0.25, z: 5}
   readySilhouetteScale: 1.06
-  breathe: {x: 0.015, y: 3.6}
+  breathe: {x: 0.008, y: 3.8}
+  breatheSpread: 0.25
   lean: {x: 10, y: 3, z: 0.45}
-  leanDelay: 0.25
+  leanDelay: 0.3
   rushRect: {x: 240, y: 204, z: 800, w: 64}
   rushBack: {r: 0.101960786, g: 0.08235294, b: 0.03137255, a: 0.95}
   rushRim: {r: 0.8509804, g: 0.6627451, b: 0.24313726, a: 1}

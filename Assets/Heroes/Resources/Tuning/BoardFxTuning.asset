@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: BoardFxTuning
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BoardFxTuning
   gravity: 27400
-  swapTime: 0.12
+  swapTime: 0.15
+  swapOvershoot: 1.5
+  swapStretch: 0.1
   bornTime: 0.16
   bounce: 0.08
   fallPerCell: 200
@@ -31,11 +33,20 @@ MonoBehaviour:
   gemHalf: 80
   fallStretch: 0.1
   fallStretchAt: 4500
-  failOut: 0.08
-  failLunge: 0.28
-  failBack: 0.32
-  failHz: 6
-  failDecay: 11
+  hintDelay: 5
+  hintPeriod: 1.3
+  hintScale: 0.06
+  hintAlpha: 0.4
+  hintBright: 1.2
+  hintWhite: 0.5
+  hintSize: 176
+  failOut: 0.07
+  failLunge: 0.26
+  failBack: 0.25
+  failHz: 11
+  failDecay: 9
+  failBuzz: 7
+  failBuzzHz: 26
   failSquash: 0.22
   failGlow: {r: 1, g: 0.3, b: 0.25, a: 1}
   failGlowSize: 200
@@ -58,6 +69,7 @@ MonoBehaviour:
   gatherGlowBright: 1
   slamTime: 0.16
   slamFrom: 1.45
+  slamOvershoot: 2.2
   slamFlashLife: 0.24
   slamFlashBright: 2.6
   slamFlashSize: 176

@@ -123,4 +123,8 @@ MonoBehaviour:
   lockRimScale: 1.07
   lockStripGlow: {x: 260, y: 220}
   lockStripAlpha: 0.55
+  jumpLife: 0.5
+  jumpDraw: 0.15
+  jumpThick: 10
+  jumpPop: 260
   aimSkipBand: {x: 20, y: 115}

@@ -40,6 +40,16 @@ MonoBehaviour:
     life: 0.9
     rise: 70
     popFrom: 1.5
+  hitPunch: {x: 0.6, y: 1.35, z: 0.06}
+  hitPunchSettle: {x: 16, y: 4.5}
+  weakScale: 1.3
+  resistScale: 0.78
+  weakColour: {r: 1, g: 0.82, b: 0.25, a: 1}
+  resistColour: {r: 0.62, g: 0.64, b: 0.7, a: 1}
+  weakWord: WEAK
+  resistWord: resist
+  elementWordSize: 30
+  elementWordOffset: {x: 105, y: -6}
   smallChip:
     offset: {x: -125, y: 4}
     size: 36
@@ -129,11 +139,11 @@ MonoBehaviour:
   chainEdge: 5
   chainSizes:
   - 44
-  - 44
-  - 44
-  - 55
-  - 66
-  - 78
+  - 46
+  - 52
+  - 60
+  - 70
+  - 80
   chainColours:
   - {r: 0.9, g: 0.92, b: 0.96, a: 1}
   - {r: 0.9, g: 0.92, b: 0.96, a: 1}
@@ -144,6 +154,8 @@ MonoBehaviour:
   chainLife: 0.8
   chainRise: 40
   chainPopFrom: 1.7
+  chainPunch: {x: 0.55, y: 1.3, z: 0.06, w: 0.06}
+  chainPunchSettle: {x: 14, y: 5}
   chainBurstFrom: 5
   chainBurstOffset: {x: -190, y: 0}
   chainBurstColour: {r: 1, g: 0.5, b: 0.15, a: 0.9}
