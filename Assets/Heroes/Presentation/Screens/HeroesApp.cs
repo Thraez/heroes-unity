@@ -118,7 +118,7 @@ namespace Heroes.Presentation
         void Update()
         {
             if (!inited) return;
-            if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); }
+            if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
             if (resultsPending && Time.unscaledTime >= resultsAt)
             {
                 resultsPending = false;
@@ -243,7 +243,7 @@ namespace Heroes.Presentation
         /// for a real fight: the pause button, Restart and Back to the fight would all appear for it.
         /// </summary>
         void DropStandIn() { if (Host != null && Host.StandIn) { Host.EndStandIn(); fightStarted = false; } }
-        public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); }
+        public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
 
         public void ChooseBoss(string value) { Store.SetString(HeroesSettings.Boss, value); OpenTeamPick(); }
 

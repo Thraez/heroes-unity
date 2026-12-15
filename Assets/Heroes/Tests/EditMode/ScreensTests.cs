@@ -67,6 +67,27 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void PauseSaysWhereTheFightIs()
+        {
+            var run = Rules.NewGame(new GameOptions { Seed = 1, Team = TeamPick.Picks(1, 1, 1, 1, 1) });
+            Assert.AreEqual("Boss 1 of 3, no moves yet", PauseScreen.Where(run));
+            run.made = 9; run.stage = 1; Assert.AreEqual("Boss 2 of 3, move 9", PauseScreen.Where(run));
+            var one = Rules.NewGame(new GameOptions { Seed = 1, Team = TeamPick.Picks(1, 1, 1, 1, 1), Boss = 0 });
+            one.made = 9; Assert.AreEqual("Move 9", PauseScreen.Where(one));
+        }
+
+        [Test]
+        public void ResultsLines()
+        {
+            Assert.AreEqual("5 Dec", FightText.ShortDate(new DayInfo { Ds = "2026-12-05" }));
+            Assert.AreEqual("Best with this team: score 1,851, 1 star, 54 moves, hit 992, chain 4", FightText.BestLine(new BestRecord { Score = 1851, Stars = 1, Moves = 54, Hit = 992, Chain = 4 }));
+            Assert.AreEqual("Best with this team: hit 0, chain 0", FightText.BestLine(new BestRecord()), "a team that never won has no score, stars or moves to show");
+            Assert.AreEqual("Vessa", FightText.FirstName("Vessa Coalheart")); Assert.AreEqual("Vessa", FightText.FirstName("Vessa"));
+            var first = new System.Collections.Generic.HashSet<string>();
+            foreach (var colour in Data.Heroes) foreach (var h in colour) Assert.IsTrue(first.Add(FightText.FirstName(h.Name)), "two heroes are called " + FightText.FirstName(h.Name));
+        }
+
+        [Test]
         public void StarGlyphsAndResultText()
         {
             Assert.AreEqual("\u2605\u2605\u2606", FightText.StarGlyphs(2));
