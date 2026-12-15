@@ -69,8 +69,9 @@ namespace Heroes.Presentation
 
         [Header("Name card")]
         [Tooltip("Below the band: its lower edge is near canvas y 740 at the left of the screen.")] public Vector2 cardPos = new Vector2(330, 620);
-        [Tooltip("Card x before it slides in.")] public float cardStartX = -700;
-        [Tooltip("Canvas pixels the card slides left on the way out.")] public float cardOutDist = 900;
+        [Tooltip("Card x before it slides in. Near its place: it fades in on a short slide, so it never shows half a word.")] public float cardStartX = 270;
+        [Tooltip("Canvas pixels the card slides left on the way out.")] public float cardOutDist = 40;
+        [Tooltip("The words keep at least this far from the left edge of the view while the camera pushes in, canvas pixels.")] public float cardKeep = 36;
         public Vector2 cardEdgePos = new Vector2(-270, 0);
         public Vector2 cardEdgeSize = new Vector2(620, 8);
         public float cardEdgeMat = 2.5f;
@@ -79,7 +80,7 @@ namespace Heroes.Presentation
         public Vector2 heroPos = new Vector2(-266, -42);
         public float heroSize = 46;
         [Tooltip("How far the hero name colour is lightened toward white.")] [Range(0, 1)] public float heroWhite = 0.4f;
-        public Vector2 rarityPos = new Vector2(-266, -92);
+        [Tooltip("The rarity stands after the hero's name on the same line, on the solid part of the brush: gap to the name, and how far it sits off the name's middle, canvas pixels.")] public Vector2 rarityAfter = new Vector2(24, -3);
         public float raritySize = 34;
         public Color outlineColour = new Color(0.04f, 0.02f, 0.05f);
         public float outlineWidth = 0.26f;
