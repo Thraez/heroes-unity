@@ -439,6 +439,7 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(20, Def("Vessa").Sp.Hit, "Kiln Burst");
             Assert.AreEqual(6, Def("Mirel").Sp.Hit, "Undertow");
             Assert.AreEqual(4, Def("Pyra").Sp.Hit, "Stoke");
+            Assert.AreEqual(45, Def("Ione").Sp.Pow, "Night Cut");
 //PINS
         }
 
