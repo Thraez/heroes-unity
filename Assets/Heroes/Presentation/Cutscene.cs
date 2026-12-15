@@ -760,7 +760,7 @@ namespace Heroes.Presentation
         /// </summary>
         void BuildBreakout(CineShot s, Sprite body)
         {
-            var k = Tuning<HeroBandTuning>.I; var w = k.breakout; LivingFigure copy = null;
+            var k = Tuning<HeroBandTuning>.I; var w = s.look.breakout.w > 0 ? s.look.breakout : k.breakout; LivingFigure copy = null;
             s.Own(S.Group(FxLayer.CineFront, Vector2.zero, 9f, (it, p) =>
             {
                 if (copy != null && s.t >= w.w) { UnityEngine.Object.Destroy(copy.gameObject); copy = null; it.age = it.life; return; }
