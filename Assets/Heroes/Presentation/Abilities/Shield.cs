@@ -227,8 +227,8 @@ namespace Heroes.Presentation.Abilities
         {
             var c = HeroesFx.Card(i);
             bool me = i == s.slot;
-            // the flash stays low on the card and at intensity 1 so names and HP never wash out
-            s.Own(KindsBKit.CardFrame(i, k.coverTint, 0.35f, 1.2f, 4));
+            // the sap silhouette rim on the figure, long enough (0.6 s) to read as the shield now that the roots are gone
+            s.Own(KindsBKit.CardFrame(i, k.coverTint, 0.6f, 1.2f, 4));
             if (!k.barkFrame && s.fx != null)
             {
                 // the ward locks as a soft sap rim round the hero's own figure, and a leaf badge with the amount on the hp bar
