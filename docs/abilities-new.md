@@ -253,6 +253,71 @@ Every old kind stays in `DoSpecial` and keeps its effect class, so any hero can 
 4. Sola: Quickstep counted in swaps, after the owner has played the longer Rush.
 5. Pyra: Stoke. Moss: Sprout, only if Rally still feels thin after the rules round's numbers.
 
+## Balance check
+
+An idea is only good if it can be tuned. This section prices each picked ability, names how it could be abused, and
+gives the guard and the knob. The numbers are estimates from the code, not measured fights; the bot run at the end is
+what turns them into facts.
+
+### The yardstick
+
+`docs/balance-proposal.md` section 1 measures a hero as damage per own 3-match: `atk + ability worth / need`, with the
+ability's worth counted in multiples of the hero's attack. Its proposed band is 42 to 108. A new ability should land
+its hero inside that band, near where the old one sat for its rarity.
+
+Board abilities are priced with these, all read from `ResolveStep`:
+
+- A gem cleared by a blast pays half a match hit to its colour's hero and a fifth of a charge. At an average attack of
+  29 and about 30 damage of ability worth per charge, one cleared gem is worth about 20 damage to the team.
+- A blast clears 9 cells, so one blast is worth about 185, or 6x to 7x a hero's attack.
+- On a random board the most common colour has 7.7 gems on average, and 7.4 when one colour is left out (200,000
+  boards simulated). A given colour has fewer than 3 gems on about 1 board in 10.
+
+### Rules every new ability keeps
+
+1. **Board clears pay the blast rate, never the match rate.** Half a hit and a fifth of a charge per gem. This is why
+   Shatter and Wash can clear 8 to 10 gems without being a nuke.
+2. **No ability fills its own caster's bar by more than a quarter.** That is the loop guard. Today's Overgrowth breaks
+   it: its cascade pays Lio about 7 charge of his 17.
+3. **Things an ability puts on the board cap at 3.**
+4. **Lasting effects count moves or swaps, not seconds,** so animations never eat them.
+5. **Shields from one source never stack** (`AddShield` already keeps the larger one), so a shield ability cannot
+   snowball across casts.
+6. **Every amount is a field on the asset** (`hit`, `pow`, `rest`, `heal`, `need`), so tuning needs no code.
+
+### First batch, priced
+
+| Ability | Worth, in x own attack | Per own 3-match | Was | How it could be too strong | Guard | Knobs |
+|---|---|---|---|---|---|---|
+| Lio, Overgrowth fed | About 7 gems turned, so the ally gets about 6 matches' worth: 6 ally hits (about 7x Lio's attack) plus 6 charge on the ally's bar (about 10x). With `hit` 4: about 21x | about 76 | 48 to 66 | Feeding a top carry (Ione, Pyra) a third of a bar per cast, every cast | `hit` down from 10 to 4, `need` up from 17 to 18, and `pow` caps the gems turned (0 means all; 6 is the fallback if the bot shows a runaway). It also costs the team: the colour that is turned loses about two matches | `hit`, `need`, `pow` |
+| Wren, Eclipse shattered | 7.7 gems at the blast rate: about 4x in hits, 1.5 charge on one hero (about 1.6x), a refill of 8 gems that often chains (about 2x). With `hit` 6: about 14x | about 52 | 46 to 49 | Hoarding one colour to 12 or more before she fires | None needed: the board holds 25 gems, so the ceiling is about 2x the average, and hoarding costs the matches not made. If the most common colour belongs to a fallen hero the gems pay nothing, which makes her a board cleaner, the job old Eclipse had | `hit`, `need` |
+| Mirel, Undertow washed | 10 gems at the blast rate, spread over all colours: about 7x. Refill of 10 gems: about 2x. With `hit` 4: about 13x | about 51 | 42 to 49 | Three rows would be most of the board | `pow` (rows) stays at 2. It also melts ice and defuses spikes in those rows, which is a fair counter to boss board actions; shells stay, as with any blast. She loses her big heal (up to 40% of the team), so Tide teams heal less on purpose | `pow`, `hit` |
+| Garro, Sunforge struck | 3 blasts fired on fresh boards: about 16x, plus chains about 3x. With `hit` 6: about 25x | about 79 | 66 to 70 | Fusion is on by default: two forged blasts side by side can be swapped into a 3-wide cross (21 cells). Four or more blasts would clear the board every cast | `pow` (count) stays at 3, and never forge a gem that is already special. About 1 cast in 10 finds fewer than 3 Sun gems and forges fewer; that is the price of matching Sun right before he fires, and it is the decision | `pow`, `hit` |
+| Brann, Rekindle banked | Same hit (14x) and same revive; at full health the spare 40% heal would be a shield of 46 to 84 on every hero, which is Thorne's whole ability (65) on top | about 58, plus the shield | 57 to 58 | A free Bark Ward every cast | Only half of the spare healing becomes a shield (`heal` 0.5), so 23 to 42 a hero, and it does not stack with itself. Halved again by the Heals do half contract | `heal` (share banked), `rest`, `pow` |
+| Oska, Riptide without the heal | 5 Tide gems x 6: 30x | about 92 | 82 to 87, plus a 20% team heal | Hoarding Tide to 10 gems is 60x, the biggest hit in the game. This risk is there today (50x and a 40% heal) | Count at most 8 gems (48x). That is one `Math.Min` in the nukex branch and a rules change of its own, so it is listed for the next rules round, not hidden in this one | `pow`, `need` |
+
+Net for the batch: every hero stays inside the 42 to 108 band, two move up one step (Lio, Garro), and none becomes the
+best in its rarity. Lio is the one I trust least, because charge given to an ally is worth more the stronger that ally
+is. He is the first to check with the bot.
+
+### Second batch, priced before it is built
+
+| Idea | The risk found | The change that makes it safe |
+|---|---|---|
+| Thorne, Thornmail | "Each time the boss hits a shield" fires five times on a sweep. Against the Cinder Swarm (a sweep every few moves) that is about 10x a sweep | The thorns fire once per boss attack, for 3x his attack, while any of his shields still holds |
+| Orrin, Shield Bash | "4x his current shield" counts every shield on him: Bark Ward, the Ward boost and the T shape together reach 220, so 880 damage | Count only what is left of his own Bulwark shield (at most 80), times 3: at most 240, about 9x his attack |
+| Sola, Quickstep in swaps | 5 free swaps is Dawn's Glare (2 moves of delay) two and a half times over, with the damage of 5 matches on top | 4 swaps, and keep her `need` at 16 against Dawn's 14 |
+| Pyra, Stoke | A burn tick is 8x her attack. One more per Ember match has no ceiling | Each Kindle can gain at most 2 extra ticks (plus 50%) |
+| Moss, Sprout | Two blasts are about 14x her attack; Rally's four bars at 30% are worth more than that already | Safe as written; it is a sidegrade, weaker in a team built to cast together |
+| Quill, Wild Ink | One wild gem is worth about a match and a half. A wild gem inside a line of 5 needs a rule for the prism's colour | Low power, so it keeps a 10x hit; the prism takes the colour of the other four gems |
+
+### How to turn the estimates into facts
+
+Run the bot on the switched catalog before and after (the balance proposal's "what I would do first", step 3): all
+heroes, every boss, default Lab switches. A new ability passes when its hero's damage share stays within the range of
+its rarity, the win rate of teams that hold it moves by less than about 5 points, and no fight shows the same hero
+casting twice in three moves. If Lio fails, set `pow` to 6 first, then raise `need`.
+
 ## Decided without the owner
 
 Filled in as the build goes. Each line is a default taken while the owner was away, and each can be switched back.
