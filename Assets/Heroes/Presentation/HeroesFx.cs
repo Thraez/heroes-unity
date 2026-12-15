@@ -963,7 +963,8 @@ namespace Heroes.Presentation
                     var b = Fx.Sparks(hot, col).Count(tk.readySparks); b.radius = half * 0.6f; b.gravity = 0; b.angle = 90; b.arc = 160;
                     b.speedMin = tk.readySparkSpeed.x; b.speedMax = tk.readySparkSpeed.y; b.lifeMin = 0.2f; b.lifeMax = 0.34f; b.sizeMin = 8; b.sizeMax = 16;
                     Fx.Emit(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), b);
-                    FigureGlow(s, Color.Lerp(col, Color.white, 0.3f), tk.readyFigureFlash.x, p => tk.readyFigureFlash.y * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
+                    // the plain element colour: a lerp toward white turned Mirel's figure white
+                    FigureGlow(s, col, tk.readyFigureFlash.x, p => tk.readyFigureFlash.y * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f);
                 }, true);
             }, true);
         }

@@ -104,7 +104,7 @@ namespace Heroes.Presentation
         [Tooltip("Ready burst: the row flare's size (canvas px), seconds and brightness.")] public Vector3 readyRowGlow = new Vector3(260, 0.26f, 1.6f);
         [Tooltip("Ready burst: sparks off the charge row, and their speed range (px per second).")] public int readySparks = 12;
         public Vector2 readySparkSpeed = new Vector2(160, 420);
-        [Tooltip("Ready burst: seconds of the flash over the figure and its peak alpha.")] public Vector2 readyFigureFlash = new Vector2(0.22f, 0.45f);
+        [Tooltip("Ready burst: seconds of the flash over the figure and its peak alpha.")] public Vector2 readyFigureFlash = new Vector2(0.22f, 0.22f);
         [Tooltip("Feel pass: the hero's figure pulses (an added light silhouette over it) as the orbs land: peak alpha for a match of 3 and of 4. A match of 5 has the flare instead.")] public Vector2 figurePulse = new Vector2(0.28f, 0.4f);
         [Tooltip("Seconds of that figure pulse, how far its colour leans to white (0 to 1), and its brightness.")] public Vector3 figurePulseLook = new Vector3(0.24f, 0.35f, 1.1f);
 
