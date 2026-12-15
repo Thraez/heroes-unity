@@ -207,8 +207,8 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ roots
 
         /// <summary>
-        /// The roots of one card as one mesh: each a cubic curve from under the row up the card side and over the top
-        /// corner, 18 px at the foot to 3 px at the tip, with a leaf on the tip. Call <see cref="Set"/> with each root's
+        /// Roots as one mesh: each a cubic curve, thick at the foot and thin at the tip, with a leaf on the tip (Shield runs
+        /// two of them along the ledge). Call <see cref="Set"/> with each root's
         /// grow (0..1).
         /// </summary>
         public sealed class Roots
@@ -217,7 +217,7 @@ namespace Heroes.Presentation.Abilities
             Vector2[] tp; float[] tw;
             ShieldMesh mesh;
 
-            /// <summary>Each root is four control points: foot, bow, over the corner, tip.</summary>
+            /// <summary>Each root is four control points: start, two bends, tip.</summary>
             public static Roots Build(RectTransform parent, IList<Vector2[]> ctrl, ShieldTuning k)
             {
                 int n = ctrl.Count, m = Mathf.Max(2, k.rootSegments);
@@ -489,6 +489,7 @@ namespace Heroes.Presentation.Abilities
                 // one pulse of the whole plate at the last card's lock: up to its peak, then back down to the cut plate
                 float pu = (t - pulseAt) / pulseLen, pw = 0;
                 if (pulseAt >= 0 && pu >= 0 && pu <= 1) pw = pu < rise ? Mathf.SmoothStep(0, 1, pu / rise) : 1 - Mathf.SmoothStep(0, 1, (pu - rise) / (1 - rise));
+                if (s.Calm) { scale = 1; twist = 0; pw = 0; heat = 0; a = e * (1 - Ease.InQuad(o)); }   // Reduced motion: it only fades in and out
                 it.rt.localScale = Vector3.one * scale;
                 it.rt.localRotation = Quaternion.Euler(0, 0, twist);
                 // with the painted ring on screen the oval line would cross the names, so only its soft glow stays

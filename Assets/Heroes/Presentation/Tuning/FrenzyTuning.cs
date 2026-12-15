@@ -2,15 +2,12 @@ using UnityEngine;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Look numbers of Abilities/Frenzy.cs and Abilities/FrenzySig.cs (Sola's Quickstep: afterimages, sun burst,
-    /// ribbons, clock, painted plate, and the Rush rim that stays on the board while Rush lasts). The beat windows stay in
-    /// code. Part 9 H4 changed the drain, the bead sizes and dropped the thin speed lines; its fix pass moved the colours to sun gold,
-    /// coral and amber near intensity 1, capped the plate middle, and reworked the rim, motes and end beat.</summary>
+    /// <summary>Look numbers of Abilities/Frenzy.cs and Abilities/FrenzySig.cs (Sola's Quickstep: the dance in the band, the
+    /// ribbons, the clock, the painted plate, and the Rush rim that stays on the board while Rush lasts). The beat windows
+    /// stay in code.</summary>
     public sealed class FrenzyTuning : TuningAsset
     {
         [Header("Colours")]
-        public Color gold = new Color(1f, 0.82f, 0.3f);
-        public Color pale = new Color(1f, 0.96f, 0.8f);
         [Tooltip("Deep amber for big shapes, so they stay gold under bloom instead of clipping to white.")] public Color amber = new Color(1f, 0.6f, 0.12f);
         [Tooltip("The coral red of her ribbons in the painted art.")] public Color coral = new Color(1f, 0.38f, 0.3f);
         [Tooltip("Frozen boss silhouette tint.")] public Color frost = new Color(0.78f, 0.84f, 0.95f);
@@ -18,8 +15,8 @@ namespace Heroes.Presentation
         [Tooltip("Sun gold #FFC23A: ribbons, rays, the rim line, the clock hand. Read at intensity near 1 so it stays gold, not lemon.")] public Color sunGold = new Color(1f, 0.761f, 0.227f);
         [Tooltip("Sun amber #FF9F1C: the third ribbon and every other sun ray.")] public Color sunAmber = new Color(1f, 0.624f, 0.11f);
         [Tooltip("Coral #FF7A59 of the second ribbon.")] public Color ribbonCoral = new Color(1f, 0.478f, 0.349f);
-        [Tooltip("Soft gold #FFD36B: the big faint rings, the hand glow, the light end of the motes.")] public Color softGold = new Color(1f, 0.827f, 0.42f);
-        [Tooltip("Alpha of the big faint rings (boss ring, dial, hand ring), so they read as gold light and not a white circle.")] [Range(0, 1)] public float ringSoftAlpha = 0.3f;
+        [Tooltip("Soft gold #FFD36B: the big faint rings and the hand glow.")] public Color softGold = new Color(1f, 0.827f, 0.42f);
+        [Tooltip("Alpha of the big faint rings (dial, hand ring), so they read as gold light and not a white circle.")] [Range(0, 1)] public float ringSoftAlpha = 0.3f;
         public float frostAlpha = 0.5f;
         public float frostFadeAlpha = 0.55f;
 
@@ -27,42 +24,7 @@ namespace Heroes.Presentation
         [Tooltip("Saturation drain through the wind-up; it lifts at the release so the gold payoff keeps its colour.")] public float drainBefore = -50f;
         [Tooltip("Saturation drain on the impact, which seeps back. 0 keeps the payoff in full colour.")] public float drainAfter = 0f;
 
-        [Header("Afterimages of her card")]
-        public int ghostCount = 3;
-        public float ghostShift = 30;
-        public float ghostShiftStep = 18;
-        public float ghostAlpha = 0.22f;
-        public float ghostAlphaStep = 0.05f;
-
-        [Header("Ribbons round her card (wind-up)")]
-        public Vector2 ribbonSize = new Vector2(260, 90);
-        [Tooltip("Radians per second the ribbons whirl.")] public float ribbonSpin = 14f;
-        public float ribbonRadiusX = 130;
-        public float ribbonRadiusY = 230;
-
-        [Header("Release")]
-        [Tooltip("Size of the amber glow on her card top at the release, canvas pixels. Kept small so it does not hide her name.")] public float releaseGlowSize = 90;
-        [Tooltip("Alpha of the release glow.")] [Range(0, 1)] public float releaseGlowAlpha = 0.8f;
-        [Tooltip("HDR brightness of the release glow (additive, quarter steps). At 3 it burned her name to white.")] public float releaseGlowBright = 1f;
-        public float releaseRingFrom = 30;
-        public float releaseRingTo = 240;
-
-        [Tooltip("HDR brightness of the release ring on her card.")] public float releaseRingBright = 1f;
-
-        [Header("Sun burst from her card (release)")]
-        [Tooltip("Rays in the burst.")] [Min(1)] public int sunRays = 10;
-        [Tooltip("Longest ray, canvas pixels from the card top.")] public float sunRayLength = 760;
-        [Tooltip("Ray width at its root, canvas pixels (the painted sun-ray's full width).")] public float sunRayWidth = 96;
-        [Tooltip("Seconds the rays take to shoot out to full length.")] public float sunRayGrow = 0.14f;
-        [Tooltip("Seconds the burst lasts (real time, the same in fast and full mode).")] public float sunLife = 0.55f;
-        [Tooltip("Degrees per second the burst turns.")] public float sunSpin = 36f;
-        [Tooltip("Size of the sun core glow, canvas pixels. Small and sun gold, so her name and HP read through.")] public float sunCoreSize = 90;
-        [Tooltip("Size of the four point star in the core, canvas pixels.")] public float sunStarSize = 90;
-        [Tooltip("Alpha of the core glow and star (alpha blended, sun gold #FFC23A).")] [Range(0, 1)] public float sunCoreAlpha = 0.8f;
-        [Tooltip("HDR brightness of the rays. The rays are alpha blended, so where their roots overlap they stay gold instead of adding up to white. 1 keeps them gold.")] public float sunRayBright = 1f;
-
         [Header("Ribbons across the board (release to impact)")]
-        [Tooltip("Seconds a ribbon head takes from her card, across the board, onto the board rim (real time).")] public float sweepTravel = 0.4f;
         [Tooltip("Seconds the ribbons take to fade once they lie on the rim.")] public float sweepFade = 0.3f;
         [Tooltip("Length of each ribbon trail, canvas pixels.")] public float sweepTrail = 820;
         [Tooltip("Samples along each ribbon strip (two vertices per sample, one continuous mesh).")] [Min(2)] public int sweepSegments = 48;
@@ -74,13 +36,6 @@ namespace Heroes.Presentation
         [Tooltip("Alpha of the core line against the body.")] [Range(0, 1)] public float sweepCoreAlpha = 0.5f;
         [Tooltip("How far the core line goes from the ribbon colour toward white (0 = ribbon colour).")] [Range(0, 1)] public float sweepCoreLight = 0.35f;
         [Tooltip("Share of the board rim each ribbon wraps once it reaches it (three ribbons, 0.34 each closes the ring).")] [Range(0, 1)] public float sweepRimShare = 0.34f;
-
-        [Header("Board glints (impact)")]
-        [Tooltip("Size of the star glint on each gem, canvas pixels.")] public float glintSize = 60;
-        [Tooltip("Peak alpha of each glint.")] [Range(0, 1)] public float glintAlpha = 0.8f;
-        [Tooltip("HDR brightness of the glints.")] public float glintBright = 2f;
-        [Tooltip("Seconds each glint lasts.")] public float glintLife = 0.32f;
-        [Tooltip("Canvas pixels per second the glint wave runs out from her card.")] public float glintSpeed = 3600;
 
         [Header("Painted clock plate (impact, only when the hero has an -fx plate)")]
         [Tooltip("Plate width on screen, canvas pixels; the painted ring then spans the board.")] public float plateWidth = 1100;
@@ -120,29 +75,11 @@ namespace Heroes.Presentation
         public float handRingTo = 1.1f;
 
         [Header("Impact")]
-        public float impactRingFrom = 50;
-        public float impactRingTo = 420;
-        public float impactGlowSize = 480;
         public float frostScale = 1.2f;
-        [Tooltip("Shake tier of the hit (vfx-spec: a light, fast S4).")] public int impactShake = 4;
 
-        [Header("Card afterimages")]
-        public int afterCount = 3;
-        public float stepOut = 34;
-        [Tooltip("Alpha of the first gold afterimage of each card. Kept low: three flat card sized plates add up and wash the card row out.")] public float afterAlpha = 0.12f;
-        public float afterAlphaStep = 0.03f;
-        [Tooltip("HDR brightness of the card afterimages and the card frames (additive, quarter steps).")] public float afterBright = 1f;
-        public float afterDelay = 0.02f;
+        [Header("Gold rim on each hero")]
         public float slotDelay = 0.02f;
         [Tooltip("Seconds the gold frame on each standing card lasts.")] public float frameAlpha = 0.32f;
-        public int streakCount = 8;
-        public float streakAngle = 180;
-        public float streakArc = 20;
-        public float streakSpeedMin = 900;
-        public float streakSpeedMax = 1500;
-        public float streakRadius = 160;
-        public float streakLifeMin = 0.2f;
-        public float streakLifeMax = 0.35f;
 
         [Header("Rush rim (stays on the board while Rush lasts)")]
         [Tooltip("Half the side of the rim square, canvas pixels from the board centre (the board is 1000 wide).")] public float rimHalf = 502;
@@ -169,21 +106,6 @@ namespace Heroes.Presentation
         [Tooltip("Warning pulses per Rush second.")] public float rimWarnHz = 4f;
         [Tooltip("Seconds of fake Rush in a Lab preview, where the rules do not run.")] public float rimPreviewRush = 4f;
 
-        [Header("Rush motes (rise off the board while Rush lasts)")]
-        [Tooltip("Motes per second.")] public float moteRate = 24;
-        public float moteLifeMin = 1.2f;
-        public float moteLifeMax = 2.1f;
-        public float moteSpeedMin = 20;
-        public float moteSpeedMax = 70;
-        [Tooltip("Smallest mote core, canvas pixels (its soft glow is moteGlow times wider).")] public float moteSizeMin = 14;
-        public float moteSizeMax = 28;
-        [Tooltip("Glow size as a multiple of the core.")] public float moteGlow = 2f;
-        [Tooltip("HDR brightness of the motes (alpha blended, quarter steps); 1 keeps them gold instead of white.")] public float moteBright = 1f;
-        [Tooltip("Deep end of the mote colours (#FFB020); the light end is softGold.")] public Color moteDeep = new Color(1f, 0.69f, 0.125f);
-        [Tooltip("Radius of the disc the motes start in, canvas pixels from the board centre.")] public float moteRadius = 470;
-        [Tooltip("Upward pull, canvas pixels per second squared.")] public float moteRise = 150;
-        [Tooltip("Wobble, canvas pixels.")] public float moteNoise = 26;
-
         [Header("Rush end beat")]
         [Tooltip("Seconds the rim takes to flare, open out and fade when Rush runs out.")] public float endLife = 0.35f;
         [Tooltip("How far the rim opens out as it fades (0.02 = 2%: 502 to 512 px, so it stays inside the board).")] public float endGrow = 0.02f;
@@ -201,5 +123,25 @@ namespace Heroes.Presentation
         [Tooltip("Seconds a corner ray lasts.")] public float endRayLife = 0.45f;
         [Tooltip("HDR brightness of the corner rays (alpha blended) and the end card frame (additive), quarter steps.")] public float endRayBright = 1f;
         [Tooltip("Alpha of the corner rays. Across one fan the colour runs from sun gold #FFC23A to amber #FF9F1C.")] [Range(0, 1)] public float endRayAlpha = 0.9f;
+
+        [Header("Build plan A (15 Dec): the dance and the release")]
+        [Tooltip("Glints off her wrist and her bells while she dances, a second for each trail (one trail with Fast effects).")] public HeroBandTuning.Motes bellTrail = new HeroBandTuning.Motes { art = "sun-glint", tint = new Color(1f, 0.82f, 0.42f), bright = 1.2f, perSecond = 20, atStart = 0, size = new Vector2(26, 58), life = new Vector2(0.3f, 0.55f), speed = new Vector2(20, 80), angle = -90, arc = 140, wobble = 0, spin = 60 };
+        [Tooltip("Height of each of her two hops, canvas pixels.")] public float danceHop = 50;
+        [Tooltip("Real seconds the first gold silhouette is behind her; the second is twice that.")] public float echoDelay = 0.06f;
+        [Tooltip("Alpha of the first silhouette; the second has half.")] [Range(0, 1)] public float echoAlpha = 0.55f;
+        [Tooltip("The soft sun flare where the ribbons leave her wrist: size, alpha, real seconds.")] public float flareSize = 560;
+        [Range(0, 1)] public float flareAlpha = 0.7f;
+        public float flareLife = 0.34f;
+        [Tooltip("Real seconds between one ribbon and the next.")] public float ribbonGap = 0.012f;
+        [Tooltip("Glints behind each ribbon's leading end, a second.")] public HeroBandTuning.Motes headTrail = new HeroBandTuning.Motes { art = "sun-glint", tint = new Color(1f, 0.82f, 0.42f), bright = 1.2f, perSecond = 25, atStart = 1, size = new Vector2(34, 72), life = new Vector2(0.3f, 0.5f), speed = new Vector2(20, 90), angle = -90, arc = 180, wobble = 0, spin = 60 };
+        [Tooltip("Width of the painted knot and bell at each ribbon's leading end (sun-ribbon-tip, when that file is there).")] public float ribbonTip = 150;
+        [Tooltip("Reduced motion: size of the glow on her wrist.")] public float calmGlow = 320;
+        [Tooltip("Reduced motion: thickness of the line from her wrist to the board.")] public float calmLine = 40;
+
+        [Header("Build plan A: time stops, then Rush")]
+        [Tooltip("Glints that hang over the board at the stop: a count. Keep the two life numbers the same, so they all fall together.")] public HeroBandTuning.Motes hangGlints = new HeroBandTuning.Motes { art = "sun-glint", tint = new Color(1f, 0.82f, 0.42f), bright = 1.3f, perSecond = 24, size = new Vector2(44, 92), life = new Vector2(0.7f, 0.7f), speed = Vector2.zero, wobble = 0, spin = 0 };
+        [Tooltip("Real seconds they hang before they fall.")] public float hangTime = 0.12f;
+        [Tooltip("Pull once they fall, canvas pixels a second squared.")] public float hangFall = 1900;
+        [Tooltip("Glints off the leading end of the Rush rim, a second. They stop while the clock waits for a cascade.")] public HeroBandTuning.Motes rimTrail = new HeroBandTuning.Motes { art = "sun-glint", tint = new Color(1f, 0.82f, 0.42f), bright = 1.1f, perSecond = 10, atStart = 0, size = new Vector2(28, 54), life = new Vector2(0.5f, 0.9f), speed = new Vector2(20, 80), angle = -90, arc = 160, wobble = 0, spin = 60 };
     }
 }

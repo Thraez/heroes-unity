@@ -56,6 +56,7 @@ namespace Heroes.Presentation
             public Vector2 shove; public float shoveT, flashT, tintT, tintLen = 0.2f, tilt, glowT;
             public float shoveAge = -1, flashAge = -1, flashHold, pulseAge = -1, pulseAmp, flareT, downK, heroFlashT, heroFlashLen = 0.08f;
             public Color heroFlashCol = Color.white;
+            public Vector2 nudge; public float nudgeAt = -99, nudgeLen;
         }
         readonly CardFx[] cards = { new CardFx(), new CardFx(), new CardFx(), new CardFx(), new CardFx() };
 
@@ -75,7 +76,20 @@ namespace Heroes.Presentation
         {
             if (s < 0 || s >= 5 || Calm) return Vector2.zero;
             var c = cards[s]; var tk = Tuning<HeroesFxTuning>.I;
-            return c.shove * ShoveEnv(c.shoveAge, tk) + new Vector2(0, -tk.downDrop * c.downK);
+            return c.shove * ShoveEnv(c.shoveAge, tk) + new Vector2(0, -tk.downDrop * c.downK) + NudgeOffset(c);
+        }
+
+        /// <summary>A small move of a hero's figure out by <paramref name="off"/> play px and back over <paramref name="sec"/>
+        /// real seconds: the lift as a wave passes, the dip as a ward locks. A new one replaces the last. Still with Reduced motion.</summary>
+        public void Nudge(int s, Vector2 off, float sec)
+        {
+            if (s < 0 || s >= 5) return;
+            cards[s].nudge = off; cards[s].nudgeAt = Now; cards[s].nudgeLen = Mathf.Max(0.05f, sec);
+        }
+        static Vector2 NudgeOffset(CardFx c)
+        {
+            float q = (Now - c.nudgeAt) / Mathf.Max(0.05f, c.nudgeLen);
+            return q <= 0 || q >= 1 ? Vector2.zero : c.nudge * Mathf.Sin(q * Mathf.PI);
         }
         /// <summary>Tilt in degrees: a heavy hit's lean, plus the lean of a downed card.</summary>
         public float CardTilt(int s)

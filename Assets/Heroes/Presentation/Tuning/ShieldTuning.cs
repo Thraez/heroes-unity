@@ -20,35 +20,15 @@ namespace Heroes.Presentation
         [Tooltip("Dark side of the solid leaves.")] public Color leafDark = new Color(0.31f, 0.56f, 0.2f);
         [Tooltip("The card's own shield outline colour (HUD, #bfe6ff): the after frame fades into it.")] public Color handOff = new Color(0.75f, 0.9f, 1f);
 
-        [Header("Band landmarks (his char image, local px of the 1000 x 1500 rect, centre origin)")]
-        public Vector2 acorn = new Vector2(76, 86);
-        public Vector2 runeLeft = new Vector2(-280, 145);
-        public Vector2 runeRight = new Vector2(423, 154);
-
-        [Header("Roots (two curved roots per card side, climbing from under the row and bending over the top corner)")]
-        [Tooltip("Roots per card, half on each side. 0: none (they read as a cage of dark arches over the figures).")] [Range(0, 8)] public int rootsPerCard = 0;
+        [Header("Roots along the ledge")]
         [Tooltip("Points along each root curve; more is smoother.")] [Range(2, 32)] public int rootSegments = 16;
         [Tooltip("Root width at the foot, canvas px.")] public float rootWidth = 24;
         [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 3;
-        [Tooltip("Not drawn since the part 9 rework (the halo blew out to white); kept so saved assets still load.")] public float rootHalo = 4f;
-        [Tooltip("Not drawn since the part 9 rework; kept so saved assets still load.")] [Range(0, 1)] public float rootHaloAlpha = 0.5f;
-        [Tooltip("Canvas y of the root feet: the ledge top, so the roots never cross the strips' names and hp.")] public float rootFootY = 1262;
-        [Tooltip("Canvas px from the heroes' head line (FightLayout.BodyTop + 10) to where the roots curl over.")] public float rootTopLift = 0;
-        [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 112;
-        [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipLow = 260;
-        [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipHigh = 470;
-        [Tooltip("Canvas px the curve's first control point (at card mid-height) sits outward of the root's foot, so the root bows out and curls over the corner.")] public float rootBend = 60;
-        [Tooltip("Canvas y of that first control point, from the card centre (0 = card mid-height).")] public float rootBowY = 0;
         [Tooltip("Dark edge on each side of a root, canvas px.")] public float rootEdgePx = 2;
         [Tooltip("Root edge colour (#2B1A0E).")] public Color rootEdge = new Color(0.169f, 0.102f, 0.055f);
-        [Tooltip("Canvas px above the card top of the curve's last control point: where the root turns over the corner.")] public float rootOver = 30;
-        [Tooltip("Tip of the outer and the inner root: canvas px from the card centre (x) and above the card top (y).")] public Vector2 rootTipOuter = new Vector2(46, 8);
-        [Tooltip("Tip of the inner root, as rootTipOuter.")] public Vector2 rootTipInner = new Vector2(74, 16);
         [Tooltip("Root colour (#4A2E1A).")] public Color rootColour = new Color(0.29f, 0.18f, 0.10f);
-        [Tooltip("Seconds a root takes to reach its tip.")] public float rootGrow = 0.2f;
-        [Tooltip("Seconds of delay per card away from Thorne.")] public float rootStagger = 0.03f;
         [Tooltip("Size of the leaf on a root tip (28 px wide).")] public Vector2 rootLeaf = new Vector2(28, 40);
-        [Tooltip("Leaf colour on root tips and in the slab trail (#7FB24A).")] public Color tipLeaf = new Color(0.50f, 0.70f, 0.29f);
+        [Tooltip("Leaf colour on root tips (#7FB24A).")] public Color tipLeaf = new Color(0.50f, 0.70f, 0.29f);
 
         [Header("Bark frame (four tapered bark strips round each card, closing bottom up)")]
         [Tooltip("Frame rectangle round the card centre, canvas px (the HUD shield outline is 198 x 476).")] public Vector2 frameSize = new Vector2(198, 336);
@@ -78,15 +58,6 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the sap tint takes to fade after the lock.")] public float hotFade = 0.22f;
         [Tooltip("Roots and frames start to fade (timeline seconds).")] public float fadeFrom = 1.1f;
         [Tooltip("Roots and frames are gone (timeline seconds).")] public float fadeTo = 1.28f;
-
-        [Header("Lock burst on each card")]
-        [Tooltip("Solid leaves thrown out when a card locks; they fall from the card's lower part, away from the shield label.")] public int lockLeaves = 6;
-        [Tooltip("Glowing leaves drifting up when a card locks, from above the shield label.")] public int lockGlowLeaves = 4;
-        [Tooltip("Centre of the card's shield label line, canvas px from the card centre (the label sits near canvas y 300).")] public float labelY = -35;
-        [Tooltip("Band round the shield label that the lock leaves, chips and glints keep out of, canvas px.")] public Vector2 labelBand = new Vector2(200, 50);
-        [Tooltip("Bark chips thrown out when a card locks.")] public int lockChips = 8;
-        [Tooltip("Largest ring radius on Thorne's card; other cards get 75% of it.")] public float lockRing = 260;
-        [Tooltip("Lock ring colour and alpha (#8CC152 at 0.3, drawn at intensity 1 so it stays green).")] public Color lockRingColour = new Color(0.549f, 0.757f, 0.322f, 0.3f);
 
         [Header("Ward plate (the painted -fx bark ring over the whole card row)")]
         [Tooltip("Width x height of the plate before its turn, canvas px (so x is the height on screen).")] public Vector2 wardSize = new Vector2(760, 1300);
@@ -121,23 +92,6 @@ namespace Heroes.Presentation
         [Tooltip("Canvas px the flight bows sideways.")] public float slabArc = 260;
         [Tooltip("Spin of the slab in flight, degrees per timeline second.")] public float slabSpin = 540;
         [Tooltip("Extra scale it gains by the time it reaches the boss.")] public float slabGrow = 0.25f;
-        [Tooltip("Not used since the part 9 rework (the trail is leaves now); kept so saved assets still load.")] public Vector2 slabTrail = new Vector2(300, 80);
-        [Tooltip("Leaves in the trail behind the slab.")] [Range(0, 12)] public int slabLeaves = 6;
-        [Tooltip("Gap between trail leaves, as a fraction of the flight path.")] public float slabLeafGap = 0.05f;
-        [Tooltip("Size of the first trail leaf; each one after is a little smaller.")] public Vector2 slabLeafSize = new Vector2(30, 44);
-        [Tooltip("Timeline seconds between crumbs of leaves and bark dropped in flight.")] public float slabCrumbEvery = 0.035f;
-        [Tooltip("Not used since the part 9 fix round (the shard particles read as confetti; the chips are bark chunks now, see hitChips); kept so saved assets still load.")] public int bossChips = 18;
-        [Tooltip("Leaves when it breaks on the boss.")] public int bossLeaves = 16;
-
-        [Header("Bark chips thrown off the boss at the hit")]
-        [Tooltip("Number of big bark chips: jagged seven point chunks like the no-plate slab.")] [Range(0, 24)] public int hitChips = 14;
-        [Tooltip("Boss hit ring colour and alpha (#8CC152 at 0.5, intensity 1 so it stays green).")] public Color bossRingColour = new Color(0.549f, 0.757f, 0.322f, 0.5f);
-        [Tooltip("Largest radius of the boss hit ring, canvas px (300 keeps it off the board).")] public float bossRing = 300;
-        [Tooltip("Chip colour (#6B4428).")] public Color hitChipColour = new Color(0.42f, 0.267f, 0.157f);
-        [Tooltip("Smallest and largest chip, canvas px.")] public Vector2 hitChipSize = new Vector2(30, 50);
-        [Tooltip("Shortest and longest throw, canvas px.")] public Vector2 hitChipThrow = new Vector2(200, 400);
-        [Tooltip("Seconds a chip takes to reach the end of its throw.")] public float hitChipFly = 0.18f;
-        [Tooltip("Seconds a chip lives in all (it drops and fades after the throw).")] public float hitChipLife = 0.6f;
 
         [Header("Figure rim and leaf badge (instead of the bark frames)")]
         [Tooltip("On: the old bark strips close round a card-size frame on each hero. Off: a sap rim round each hero's figure.")] public bool barkFrame = false;
@@ -149,14 +103,49 @@ namespace Heroes.Presentation
         [Tooltip("Canvas px from the hp bar's right end to the leaf centre (the hp number is centred, so the right 30 px are free).")] public float badgeInset = 18;
         [Tooltip("Height of the sap light that runs along the shield's share of the hp bar top, canvas px.")] public float segmentGlowHeight = 26;
         [Range(0, 1)] [Tooltip("Peak alpha of that light (additive).")] public float segmentGlowAlpha = 0.8f;
-        [Tooltip("Draw the ward plate, its glow and the shove and lock rings in the game UI just under the hero figures, instead of over them.")] public bool wardBehindFigures = true;
-        [Tooltip("Canvas px above the ledge for the shove ring at the release.")] public float shoveLift = 30;
-        [Tooltip("Largest radius of the shove ring along the row, canvas px.")] public float shoveTo = 580;
-        [Tooltip("Height over width of the shove ring (flat, so it stays on the ledge).")] public float shoveAspect = 0.14f;
+        [Tooltip("Draw the ward plate and its glow in the game UI just under the hero figures, instead of over them.")] public bool wardBehindFigures = true;
 
         [Header("After frame (bridges the bark frame to the card's shield outline)")]
         [Tooltip("Timeline second it appears, as the frames fade.")] public float afterAt = 1.12f;
         [Tooltip("Real seconds it stays; it outlives the cutscene.")] public float afterLife = 0.8f;
         [Tooltip("Not read by any code now. Line width, canvas px.")] public float afterThick = 6;
+
+        [Header("Build plan A (15 Dec): the band. Where a tooltip says a count, \"per second\" is how many in all")]
+        [Tooltip("Slow sap over the eyes and the band, a second (none with Fast effects).")] public HeroBandTuning.Motes sapDrift = new HeroBandTuning.Motes { art = "fx-glow", tint = new Color(0.86f, 1f, 0.55f), bright = 1.1f, perSecond = 10, atStart = 4, size = new Vector2(16, 36), life = new Vector2(0.8f, 1.3f), speed = new Vector2(30, 80), angle = -90, arc = 40, wobble = 10 };
+        [Tooltip("A few leaves with it, a second.")] public HeroBandTuning.Motes leafDrift = new HeroBandTuning.Motes { art = "grove-leaf", bright = 1f, perSecond = 3, atStart = 2, size = new Vector2(34, 58), life = new Vector2(0.8f, 1.2f), speed = new Vector2(50, 120), angle = -70, arc = 40, wobble = 20, spin = 90 };
+        [Tooltip("Leaves that spiral into the acorn: a count.")] public HeroBandTuning.Motes acornPull = new HeroBandTuning.Motes { art = "grove-leaf", bright = 1f, perSecond = 18, size = new Vector2(30, 56), life = new Vector2(0.34f, 0.44f), wobble = 0, spin = 240 };
+        [Tooltip("How far out those leaves start, canvas pixels.")] public float acornRadius = 300;
+        [Tooltip("How fast they spiral, degrees a second.")] public float acornSwirl = 220;
+        [Tooltip("Dust colour at the fists.")] public Color dust = new Color(0.62f, 0.5f, 0.34f, 0.8f);
+        [Tooltip("Size of the dust puff at each fist.")] public Vector2 fistDust = new Vector2(460, 230);
+        public float fistDustLife = 0.45f;
+        [Tooltip("Bark that jumps at each fist: a count a fist.")] public HeroBandTuning.Motes fistBark = new HeroBandTuning.Motes { art = "", bright = 1f, perSecond = 6, size = new Vector2(22, 50), life = new Vector2(0.4f, 0.65f), speed = new Vector2(420, 900), angle = 90, arc = 110, wobble = 0, spin = 420 };
+        [Tooltip("Canvas pixels the band jolts as the fists land.")] public float bandJolt = 18;
+
+        [Header("Build plan A: the roots and the slab")]
+        [Tooltip("Story time the two root fronts reach the ends of the ledge.")] public float rootsDone = 0.86f;
+        [Tooltip("Canvas pixels above the heroes' feet the roots run.")] public float rootLift = 12;
+        [Tooltip("How much they rise and dip on the way.")] public float rootWave = 22;
+        [Tooltip("Canvas pixels from the screen side where a root ends.")] public float rootMargin = 40;
+        [Tooltip("Dirt thrown up at the two fronts, a second, shared by both.")] public HeroBandTuning.Motes rootDirt = new HeroBandTuning.Motes { art = "", bright = 1f, perSecond = 40, size = new Vector2(8, 20), life = new Vector2(0.25f, 0.45f), speed = new Vector2(160, 360), angle = 90, arc = 70, wobble = 0, spin = 0 };
+        [Tooltip("Leaves left in the air behind the slab, a second.")] public HeroBandTuning.Motes slabTrailLeaves = new HeroBandTuning.Motes { art = "grove-leaf", bright = 1f, perSecond = 40, atStart = 2, size = new Vector2(30, 58), life = new Vector2(0.35f, 0.6f), speed = new Vector2(30, 130), angle = -90, arc = 200, wobble = 0, spin = 260 };
+        [Tooltip("Reduced motion: thickness of the line from his fist to the boss.")] public float calmLine = 46;
+
+        [Header("Build plan A: the hit and the locks")]
+        [Tooltip("Size of the one contact shape on the boss, canvas pixels.")] public float contactSize = 620;
+        public float contactLife = 0.36f;
+        [Tooltip("Canvas pixels the boss gives way, and real seconds it takes to come back.")] public float bossPush = 34;
+        public float bossPushBack = 0.6f;
+        [Tooltip("Heavy bark off the boss: a count.")] public HeroBandTuning.Motes hitBark = new HeroBandTuning.Motes { art = "", bright = 1f, perSecond = 12, size = new Vector2(40, 84), life = new Vector2(0.5f, 0.8f), speed = new Vector2(420, 950), angle = 90, arc = 220, wobble = 0, spin = 380 };
+        [Tooltip("Slow leaves off the boss: a count.")] public HeroBandTuning.Motes hitLeaves = new HeroBandTuning.Motes { art = "grove-leaf", bright = 1f, perSecond = 8, size = new Vector2(34, 62), life = new Vector2(0.8f, 1.2f), speed = new Vector2(120, 340), angle = 90, arc = 300, wobble = 0, spin = 160 };
+        [Tooltip("Chips off each ward as it locks: a count a hero.")] public HeroBandTuning.Motes lockBark = new HeroBandTuning.Motes { art = "", bright = 1f, perSecond = 4, size = new Vector2(16, 34), life = new Vector2(0.35f, 0.55f), speed = new Vector2(180, 420), angle = 90, arc = 180, wobble = 0, spin = 360 };
+        [Tooltip("Leaves off each ward as it locks: a count a hero.")] public HeroBandTuning.Motes lockLeaf = new HeroBandTuning.Motes { art = "grove-leaf", bright = 1f, perSecond = 2, size = new Vector2(24, 42), life = new Vector2(0.5f, 0.8f), speed = new Vector2(100, 260), angle = 90, arc = 160, wobble = 0, spin = 240 };
+        [Tooltip("Each hero as its ward locks: canvas pixels it dips, real seconds down and up.")] public Vector2 lockDip = new Vector2(6, 0.16f);
+        [Tooltip("Reduced motion: seconds between one ward and the next, out from Thorne.")] public float calmStagger = 0.06f;
+
+        [Header("Build plan A: after (full effects only)")]
+        [Tooltip("Story time the last leaves fall.")] public float settleAt = 1.05f;
+        [Tooltip("Canvas pixels above the ledge they start.")] public float settleHeight = 130;
+        [Tooltip("Leaves that settle on the ledge: a count.")] public HeroBandTuning.Motes settleLeaves = new HeroBandTuning.Motes { art = "grove-leaf", bright = 1f, perSecond = 10, size = new Vector2(26, 46), life = new Vector2(0.9f, 1.3f), speed = new Vector2(70, 130), angle = -90, arc = 40, wobble = 16, spin = 90 };
     }
 }

@@ -350,6 +350,18 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SwellHitShots()
+        {
+            // build plan A: conch, blade, splash and the wave along the row, with the team at half health
+            yield return Start("swell", 1, new[] { 1, 1, 1, 1, 1 }, fast: false);
+            PinRamp(1, 6, 0.03, 0.1, 3, 10, 4);
+            foreach (var x in FxCapture.Game.Game.team) x.Hp = System.Math.Round(x.Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return FxShowcase.Fire(1);
+            yield return Abil2Kit.HitShots("mirel-tidecall");
+        }
+
+        [UnityTest]
         public IEnumerator TemperFull()
         {
             // Garro's temper as players see it: the forged Sun gems just after the hammer lands
