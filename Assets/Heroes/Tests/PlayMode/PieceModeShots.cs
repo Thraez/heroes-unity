@@ -1,0 +1,187 @@
+using System.Collections;
+using System.Collections.Generic;
+using Heroes.Logic;
+using Heroes.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>
+    /// Screenshots of the hero-piece mode (Lab switch heropieces), category PieceMode, into _run/fx/pm_*.png: the board at
+    /// rest with the five faces in their start row, a spread board with the passive auras, one power going off (Vessa's
+    /// Anvil), a team-up with its joint hit, a piece waiting over its column and its drop back in. Default team Vessa,
+    /// Mirel, Thorne, Sola, Wren, one per colour column. The boards are laid out by hand the way HeroPieceTests does it,
+    /// so the events are sure. Look at the PNGs; the asserts only check that the medallion objects exist.
+    /// </summary>
+    [Category("PieceMode")]
+    public class PieceModeShots
+    {
+        [TearDown]
+        public void Cleanup()
+        {
+            Time.captureFramerate = 0;
+            CutsceneDirector.FastOverride = null;
+        }
+
+        static IEnumerator Quiet(Game g)
+        {
+            for (int i = 0; i < 600 && !Rules.CanSwap(g); i++) yield return null;
+        }
+
+        static IEnumerator Begin()
+        {
+            yield return FxCapture.Load(7, 0, "heropieces");
+            var g = FxCapture.Game.Game;
+            Assert.IsNotNull(g.hpc, "the heropieces switch did not reach the rules");
+            for (int s = 0; s < 5; s++) Assert.AreEqual(s, g.team[s].C, "the default team should be one hero per colour, in colour order");
+            yield return Quiet(g);
+        }
+
+        // Lay the board out by hand: gems by row (colour digits), hero pieces as (slot, cell); heroes not placed are queued.
+        // The boss is pushed far off so no attack lands during the shots.
+        static void Set(Game g, string[] rows, params (int slot, int cell)[] at)
+        {
+            g.hpq.Clear(); g.boss.Timer = 999; g.boss.Hp = g.boss.Max = 1e7; g.boss.BrkMax = 1e9;
+            for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.ice[j] = 0; g.piece[j] = null; g.prime[j] = false; g.hpc[j] = -1; }
+            foreach (var (slot, cell) in at) { Assert.AreEqual(g.team[slot].C, g.gems[cell], "test board: cell " + cell + " has the wrong colour"); g.hpc[cell] = slot; }
+            foreach (var h in g.team) if (!h.Bench && Rules.HeroCell(g, h.Slot) < 0) g.hpq.Add(h.Slot);
+            Assert.AreEqual(0, Rules.FindGroups(g).Count, "test board: it starts with a match");
+        }
+
+        // The five faces on the top row, as the fight starts. Swapping cells 10 and 11 lines up colour 0 in cells 0, 5, 10:
+        // Vessa is cleared (Anvil), the match touches Mirel (Spring), and Wren's Thread joins the whole row (a joint hit).
+        static readonly string[] TopRow = { "01234", "02341", "10412", "23123", "34034" };
+        static readonly (int, int)[] TopAt = { (0, 0), (1, 1), (2, 2), (3, 3), (4, 4) };
+
+        static IEnumerator Until(HeroesGame hg, System.Func<GameEvent, bool> want, int frames = 240)
+        {
+            bool seen = false;
+            System.Action<GameEvent> on = e => { if (want(e)) seen = true; };
+            hg.Seen += on;
+            for (int i = 0; i < frames && !seen; i++) yield return null;
+            hg.Seen -= on;
+            Assert.IsTrue(seen, "the expected hero-piece event never came");
+        }
+
+        static bool Op(GameEvent e, string op) => e.T == "hpiece" && e.Str("op") == op;
+        static Vector3 Mid(RectTransform r) => r.TransformPoint(r.rect.center);
+
+        static void FacesOnBoard(HeroesGame hg, Game g, string what)
+        {
+            for (int s = 0; s < 5; s++)
+                if (Rules.HeroCell(g, s) >= 0) Assert.IsNotNull(hg.PieceFace(s), what + ": no medallion for slot " + s + " on cell " + Rules.HeroCell(g, s));
+        }
+
+        [UnityTest]
+        public IEnumerator Rest()
+        {
+            yield return Begin();
+            var hg = FxCapture.Game; var g = hg.Game;
+            yield return FxCapture.Frames(60);
+            FxCapture.Shot("pm_rest");
+            int on = 0; for (int s = 0; s < 5; s++) if (hg.PieceFace(s) != null) on++;
+            Assert.AreEqual(5, on, "five medallions at the start");
+            FacesOnBoard(hg, g, "rest");
+            Assert.AreEqual(4, hg.PieceLinksShown, "the start row is side by side: four links");
+            // the first link sits between the gems of cells 0 and 1, and the medallion on its gem
+            var link = hg.PieceLink(0); Assert.IsNotNull(link);
+            Vector3 c0 = Mid(hg.CellRect(0)), c1 = Mid(hg.CellRect(1)), lm = Mid(link);
+            Assert.AreEqual((c0.x + c1.x) * 0.5f, lm.x, 3f, "link 0 is not between cells 0 and 1");
+            Assert.AreEqual(c0.y, lm.y, 3f, "link 0 is not on the top row");
+            var face = (RectTransform)hg.PieceFace(0).transform;
+            Assert.AreEqual(c0.x, Mid(face).x, 3f, "Vessa's medallion is not on her gem");
+
+            // spread out: Vessa and Mirel side by side, Thorne under Mirel (Bark marks the cells above him), Sola alone, Wren low
+            Set(g, new[] { "24130", "30412", "10143", "43201", "04324" }, (0, 11), (1, 12), (2, 17), (3, 3), (4, 21));
+            yield return FxCapture.Frames(40);
+            FxCapture.Shot("pm_rest_spread");
+            FacesOnBoard(hg, g, "spread");
+            Assert.Greater(hg.PieceAurasShown, 0, "Spring and Bark should mark cells");
+            Assert.Greater(hg.PieceLinksShown, 0, "Vessa, Mirel and Thorne touch");
+        }
+
+        [UnityTest]
+        public IEnumerator PowerGoesOff()
+        {
+            yield return Begin();
+            var hg = FxCapture.Game; var g = hg.Game;
+            // Vessa alone at the top of column 0; the others low on the right, away from the match, so no team-up joins in
+            Set(g, TopRow, (0, 0), (1, 13), (2, 18), (3, 23), (4, 24));
+            yield return FxCapture.Frames(10);
+            bool team = false;
+            System.Action<GameEvent> on = e => { if (Op(e, "team")) team = true; };
+            hg.Seen += on;
+            Assert.IsTrue(Rules.SwapGems(g, 10, 11), "the staged swap was refused");
+            yield return Until(hg, e => Op(e, "power") && e.Str("key") == "anvil");
+            hg.Seen -= on;
+            Assert.IsFalse(team, "this shot is Anvil on its own");
+            // the ghost medallion, the ring and the cast note a few frames in
+            yield return FxCapture.Frames(6);
+            FxCapture.Shot("pm_power");
+            FacesOnBoard(hg, g, "power");
+            Assert.IsNotNull(hg.PieceWaiting(0), "Vessa was cleared, so her waiting face should show");
+        }
+
+        [UnityTest]
+        public IEnumerator TeamUp()
+        {
+            yield return Begin();
+            var hg = FxCapture.Game; var g = hg.Game;
+            Set(g, TopRow, TopAt);
+            yield return FxCapture.Frames(10);
+            Assert.Greater(hg.PieceLinksShown, 0, "links between the pieces in the top row");
+            FxCapture.Shot("pm_team_before");
+            bool joint = false;
+            System.Action<GameEvent> on = e => { if (Op(e, "team") && e.Bool("joint")) joint = true; };
+            hg.Seen += on;
+            Assert.IsTrue(Rules.SwapGems(g, 10, 11), "the staged swap was refused");
+            yield return Until(hg, e => Op(e, "team"));
+            hg.Seen -= on;
+            Assert.IsTrue(joint, "Thread should join the whole row into one joint hit");
+            // the motes meet in the middle (0.25 s) and the joint ring goes out
+            yield return FxCapture.Frames(18);
+            FxCapture.Shot("pm_teamup");
+            FacesOnBoard(hg, g, "team-up");
+        }
+
+        [UnityTest]
+        public IEnumerator Waiting()
+        {
+            yield return Begin();
+            var hg = FxCapture.Game; var g = hg.Game;
+            // Vessa is off the board and queued; cell 0 keeps a plain gem of her colour
+            Set(g, TopRow, (1, 1), (2, 2), (3, 3), (4, 4));
+            Assert.IsTrue(g.hpq.Contains(0));
+            yield return FxCapture.Frames(30);
+            FxCapture.Shot("pm_waiting");
+            Assert.IsNotNull(hg.PieceWaiting(0), "no waiting medallion for Vessa");
+            Assert.IsNull(hg.PieceFace(0), "Vessa is not on the board");
+            // over her column, above the top cell's middle (the board top edge is half a cell higher)
+            Vector3 wm = Mid((RectTransform)hg.PieceWaiting(0).transform), top = Mid(hg.CellRect(0));
+            Assert.AreEqual(top.x, wm.x, 3f, "the waiting face is not over column 0");
+            Assert.Greater(wm.y, top.y, "the waiting face should sit above the top row");
+            FacesOnBoard(hg, g, "waiting");
+            // a match in her column: once the board settles she comes back to the top of it. The rules refuse a return that
+            // would make a match or take plays away, and the refill is random, so stage it again if she has to wait.
+            bool back = false;
+            System.Action<GameEvent> on = e => { if (Op(e, "back") && e.Int("slot") == 0) back = true; };
+            hg.Seen += on;
+            for (int attempt = 0; attempt < 6 && !back; attempt++)
+            {
+                if (attempt > 0) { Set(g, TopRow, (1, 1), (2, 2), (3, 3), (4, 4)); yield return FxCapture.Frames(5); }
+                Assert.IsTrue(Rules.SwapGems(g, 10, 11), "the staged swap was refused");
+                yield return FxCapture.Frames(5);
+                for (int i = 0; i < 600 && !back && !Rules.CanSwap(g); i++) yield return null;
+            }
+            hg.Seen -= on;
+            Assert.IsTrue(back, "Vessa never came back");
+            yield return FxCapture.Frames(12);
+            FxCapture.Shot("pm_back");
+            Assert.IsNotNull(hg.PieceFace(0), "Vessa's medallion after she came back");
+            yield return FxCapture.Frames(20);
+            Assert.IsNull(hg.PieceWaiting(0), "the waiting face should be gone once she is back");
+        }
+    }
+}

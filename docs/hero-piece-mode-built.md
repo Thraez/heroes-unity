@@ -1,7 +1,7 @@
 # Hero pieces: what is built (15 Dec)
 
 The design is in `docs/hero-piece-mode.md`. This file says what exists, where it differs and why. The rules half is done:
-switch, core, team-up, ten powers, bot, tests. Nothing is drawn yet, so with the switch on the faces do not show.
+switch, core, team-up, ten powers, bot, tests. The first drawing pass is in too (see Drawn, near the end).
 
 **The mode is far too strong as built.** With the default team, fights take well under half the moves. See Measured.
 
@@ -180,9 +180,27 @@ The Commons team is Pyra, Pell, Moss, Dawn, Vey. On the Colossus their powers wo
 Nothing was tuned. If the owner likes the mode, look first at how often Anvil can leave a blast, then at the team-up charge,
 Thread and the joint hit, then at where pieces come back. The spec's boss health factor of 1.1 would not be near enough.
 
+## Drawn
+
+Code: `Presentation/HeroesGame.Pieces.cs` (drawn from state), `Presentation/HeroPieceFx.cs` (event effects), numbers in
+`Tuning/HeroPieceTuning.cs`. Shots: PlayMode category `PieceMode` writes `_run/fx/pm_*.png`.
+
+- A hero piece shows the hero's bust in a round window with a rim in its colour, on top of its gem. It lives in the
+  cell's overlay node, so it falls and swaps with the gem. It darkens while its power is off (hero down, passive
+  frozen, Glint spent).
+- Two pieces side by side get a gold link. Thread's row joins show as its aura, not as links.
+- A working passive puts a faint breathing frame on the cells it marks (`PieceAuraCells`). Sola gets a ring while her
+  free step is ready.
+- A queued piece shows a small bobbing face over the top of its column, and drops into its cell when it comes back.
+- Power effects: a ghost medallion where a cleared piece stood, a pulse on a passive piece, a mark per power (heal glow
+  on the team, guard glow and column light for Bark, coloured cells for Flare and Tide Pool, a mote to the hero or the
+  boss for Watering and Glint), and a stronger pulse, link flare and joint ring for a team-up.
+- The cast note line says what a power did in one line. An ability's note is never replaced, and a passive speaks once
+  per move per hero.
+
 ## What comes next
 
-1. Drawing: faces on gems, marks, power effects, queued faces, long-press text, tutorial hints.
+1. Drawing still to do: long-press text, tutorial hints.
 2. A play test, then the balance questions above.
 3. The other seven powers: Brann, Oska, Lio, Garro, Orrin, Ione, Quill.
 4. Bot moves that use no-match swaps, so Sola and positioning can be measured.

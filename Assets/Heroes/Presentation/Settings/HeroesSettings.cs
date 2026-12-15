@@ -81,7 +81,7 @@ namespace Heroes.Presentation
             foreach (var sw in Data.LabSwitches)
             {
                 bool fav = System.Array.IndexOf(Favourites, sw.Key) >= 0;
-                l.Add(Toggle(sw.Key, sw.Name, FixText(sw.Text), SettingGroup.Lab, fav, fav));
+                l.Add(Toggle(sw.Key, sw.Name, LabText(sw), SettingGroup.Lab, fav, fav));
             }
             l.Add(Toggle(FastFx, "Fast effects", "Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.", SettingGroup.Lab, false, false));
             l.Add(Toggle(ReducedMotion, "Reduced motion", "No screen shake or tilt; impact frames become a local flash.", SettingGroup.Lab, false, false));
@@ -111,6 +111,15 @@ namespace Heroes.Presentation
 
         // The checklist names two stale texts: the Free picks line says 15 heroes, there are 17.
         static string FixText(string t) => t.Replace("any 5 of the 15 heroes", "any 5 of the 17 heroes");
+
+        // Lab rows whose rules text (Data.LabSwitches, in Logic) reads badly under its label; the Lab shows these instead.
+        static string LabText(SwitchDef sw)
+        {
+            if (sw.Key == "heropieces")
+                return "Each hero is also a gem with their face on it. Matched, it pays as usual, its power goes off and it drops back in at the top of its column. "
+                    + "Some powers work where the piece sits (a glow shows what they reach). Pieces side by side team up. Not balanced yet: fights get much shorter.";
+            return FixText(sw.Text);
+        }
 
         static SettingInfo Toggle(string key, string label, string help, SettingGroup g, bool on, bool fav) =>
             new SettingInfo { key = key, label = label, help = help, kind = SettingKind.Toggle, group = g, defaultOn = on, favourite = fav };

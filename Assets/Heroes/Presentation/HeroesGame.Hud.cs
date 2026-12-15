@@ -307,6 +307,7 @@ namespace Heroes.Presentation
                 hPrevBg[c] = HBox(hPrevRoot, "Tile" + c, x, 0, k.previewTileWidth, sk.previewRow.y, Color.white).GetComponent<Image>();
                 hPrevShape[c] = HBox(hPrevRoot, "Shape" + c, x + k.previewShapePos.x, k.previewShapePos.y, k.previewShapeSize, k.previewShapeSize, Color.white).GetComponent<Image>();
             }
+            PieceBuildBoard();   // hero-piece links over the cells (HeroesGame.Pieces.cs)
         }
 
         /// <summary>Sawtooth outline for the spike piece (heroes.html 2267-2270): 12 teeth a side, 0.07 of the cell deep. Each tooth is two short bars forming a point.</summary>
@@ -375,6 +376,7 @@ namespace Heroes.Presentation
             HBox(ch.lockG.transform, "Body", 127 - 30, 7, 60, 46, k.lockColour);
             HDot(ch.lockG.transform, "Hole", 127, 30, 8, 8, k.lockHole);
             ch.spike.SetActive(false); ch.shell.SetActive(false); ch.eye.SetActive(false); ch.lockG.SetActive(false);
+            PieceBuildCell(j, root, ch.over);   // hero-piece medallion and aura (HeroesGame.Pieces.cs)
             // keep the flash on top of the overlays
             v.flash.rectTransform.SetAsLastSibling();
         }
@@ -519,6 +521,7 @@ namespace Heroes.Presentation
             ch.spike.SetActive(pk == "spike"); ch.shell.SetActive(pk == "shell"); ch.eye.SetActive(pk == "eye"); ch.lockG.SetActive(pk == "lock");
             if (pk == "spike") { ch.spikeN.text = p.N.ToString(); ch.spikeBadge.color = p.N <= 1 ? ht.spikeBadgeUrgent : ht.spikeBadgeColour; }
             else if (pk == "shell") ch.shellN.text = p.N == 1 ? "x1" : "x2";
+            PieceCell(j, v);   // hero-piece medallion (HeroesGame.Pieces.cs)
         }
 
     }
