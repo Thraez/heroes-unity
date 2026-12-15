@@ -124,7 +124,7 @@ MonoBehaviour:
   conchRadius: 300
   conchSwirl: 200
   conchGlow: 340
-  blowAt: 0.52
+  blowAt: 0.42
   blowFoam:
     art: tide-foam
     tint: {r: 0.82, g: 0.97, b: 1, a: 1}
@@ -132,7 +132,7 @@ MonoBehaviour:
     perSecond: 16
     atStart: 6
     size: {x: 56, y: 120}
-    life: {x: 0.16, y: 0.28}
+    life: {x: 0.12, y: 0.2}
     speed: {x: 380, y: 900}
     angle: 90
     arc: 60
@@ -140,7 +140,7 @@ MonoBehaviour:
     spin: 90
     upright: 0
   bandWave: {x: 1240, y: 620}
-  bandWaveAt: {x: 0.56, y: 0.72}
+  bandWaveAt: {x: 0.43, y: 0.63}
   bandWaveAlpha: 0.95
   bladeFrom: 0.62
   bladeTrail:

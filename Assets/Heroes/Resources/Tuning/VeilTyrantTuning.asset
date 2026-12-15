@@ -122,20 +122,20 @@ MonoBehaviour:
   tokenPop: 0.08
   tokenSink: 0.18
   tokenGlow: 2.2
-  beads: {x: 4, y: 9}
-  beadSize: 56
+  beads: {x: 3, y: 6}
+  beadSize: 46
   beadShrink: 0.1
   beadGlow: 80
-  beadGlowAlpha: 0.7
+  beadGlowAlpha: 0.3
   threadAlpha: 0.75
   threadWidth: 10
   threadGlowWidth: 40
   threadGlowAlpha: 0.35
-  drainBoltAlpha: 0.3
+  drainBoltAlpha: 0
   barFlashSize: {x: 180, y: 18}
   barFlashLife: 0.25
   barFlashAlpha: 0.9
-  beadGap: 0.035
+  beadGap: 0.05
   beadTravel: 0.3
   drainToken: 64
   drainLabel: 40
@@ -174,7 +174,17 @@ MonoBehaviour:
   ribbonTint: {r: 0.62, g: 0.38, b: 0.48, a: 0.9}
   ribbonShare: 0.4
   ribbonTop: 0.25
-  ribbonBow: 36
+  ribbonBow: 60
+  ribbonWave: 20
+  shroudSize: {x: 270, y: 330}
+  shroudTop: 100
+  shroudTint: {r: 0.5, g: 0.24, b: 0.36, a: 0.95}
+  shroudSheer: 0.6
+  shroudHold: 0.7
+  shroudMelt: 0.35
+  shroudShare: 0.28
+  shroudDusk: {r: 0.2, g: 0.08, b: 0.24, a: 1}
+  shroudWear: 0.6
   sweepBeam: {x: 540, y: 220}
   sweepBeamAlpha: 0.7
   sweepRibbons: 3

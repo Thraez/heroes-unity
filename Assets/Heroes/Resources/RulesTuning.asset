@@ -97,6 +97,10 @@ MonoBehaviour:
   springHeal: 0.02
   barkTake: 0.5
   barkMegaTake: 1
+  hearthBurn: 3.5
+  hookPull: 2
+  stoneHit: 2.5
+  dittoMul: 2
   riptideCap: 8
   chainGrowTo: 5
   chainLateGain: 0.05

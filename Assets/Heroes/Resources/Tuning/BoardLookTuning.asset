@@ -24,16 +24,13 @@ MonoBehaviour:
   dressCoalSize: {x: 34, y: 58}
   dressBigBurst: {x: 460, y: 0.5, z: 0.8}
   dressFlash: 0.25
-  dressOrbScale: 1.9
   gemSize: 176
   holdMin: 0.03
   ghostLife: 0.2
   ghostAlpha: 0.7
-  flashWhite: 0.1
-  flashHeat: 0.35
+  flashWhite: 0.6
+  flashWhiteTime: 0.034
   flashLife: 0.17
-  flashBright: 1.3
-  flashAlpha: 0.9
   flashBump: 0.2
   flashSoftBright: 1
   flashSoftAlpha: 0.55
@@ -61,7 +58,7 @@ MonoBehaviour:
   threeRingLife: 0.2
   threeRingBright: 2
   fourRingFrom: 60
-  fourRingTo: 310
+  fourRingTo: 170
   fourRingLife: 0.34
   fourRingBright: 2.5
   fourRing2From: 40
@@ -70,7 +67,7 @@ MonoBehaviour:
   fourRing2Bright: 2.5
   fourGlowSize: 440
   fourGlowLife: 0.24
-  fourGlowBright: 2.4
+  fourGlowBright: 1.5
   fourSparks: 26
   fourRadius: 70
   fourSpeedMin: 600
@@ -83,11 +80,11 @@ MonoBehaviour:
   fiveGlowWhite: 0.4
   fiveGlowSize: 560
   fiveGlowLife: 0.26
-  fiveGlowBright: 2.4
+  fiveGlowBright: 1.6
   fiveGlowDelay: 0.1
   fiveGlow2Size: 760
   fiveGlow2Life: 0.36
-  fiveGlow2Bright: 2.4
+  fiveGlow2Bright: 1.6
   fiveGlow2Delay: 0.15
   fiveFlareWhite: 0.4
   fiveFlareSize: 440
@@ -111,7 +108,9 @@ MonoBehaviour:
   fiveLifeMin: 0.35
   fiveLifeMax: 0.7
   fivePulse: 0.2
-  oldRingFade: 0.08
+  linkFade: 0.08
+  chainWhite: 0.15
+  chainRingAt: 3
   chainRingFrom: 50
   chainRingTo: 180
   chainRingStep: 30
@@ -128,20 +127,6 @@ MonoBehaviour:
   chainBloomLife: 0.2
   chainBloomBright: 0.9
   chainBloomBrightStep: 0.25
-  streakTravelMax: 520
-  streakTravelBase: 220
-  streakTravelStep: 50
-  streakLenBase: 150
-  streakLenStep: 50
-  streakWidth: 44
-  streakLife: 0.28
-  streakDelay: 0.02
-  streakBright: 2.2
-  streakCoreBright: 3.5
-  streakThinFrom: 0.35
-  streakThinGain: 0.65
-  streakBodyWidth: 46
-  streakCoreWidth: 16
   flareTurn: 20
   flareFrom: 0.6
   flareGrow: 0.5
@@ -175,12 +160,8 @@ MonoBehaviour:
   b1Mix: 0.35
   b1GlowSize: 360
   b1GlowLife: 0.2
-  b1GlowBright: 3.5
+  b1GlowBright: 1.8
   b1GlowDelay: 0.1
-  b1RingFrom: 40
-  b1RingTo: 200
-  b1RingLife: 0.26
-  b1RingBright: 3
   b1Beam: 110
   b1StampLift: 170
   b1LabelSize: 64
@@ -204,10 +185,6 @@ MonoBehaviour:
   b3FlareSize: 1100
   b3FlareLife: 0.34
   b3FlareBright: 3.5
-  b3RingFrom: 60
-  b3RingTo: 560
-  b3RingLife: 0.42
-  b3RingBright: 3
   b3BandWidth: 620
   b3BandExtra: 80
   b3BeamWhite: 0.3
@@ -219,13 +196,6 @@ MonoBehaviour:
   b2GlowLife: 0.3
   b2GlowBright: 1.2
   b2GlowDelay: 0.12
-  b2RingFrom: 40
-  b2RingTo: 200
-  b2RingStep: 70
-  b2RingLife: 0.32
-  b2RingBright: 2.6
-  b2RingGap: 0.04
-  b2RingSat: 0.45
   b2FlareSize: 520
   b2FlareLife: 0.3
   b2FlareBright: 1.2
@@ -413,7 +383,6 @@ MonoBehaviour:
   groupGlowLife: 0.32
   groupGlowBright: 1.3
   groupGlowAlpha: 0.55
-  outlineChainAt: 4
   outlineWidth: 10
   outlineGlowWidth: 38
   outlineLife: 0.3
@@ -431,10 +400,6 @@ MonoBehaviour:
   b1BandWidth: 110
   b1BandAlpha: 0.6
   b1BandColour: {r: 1, g: 0.6, b: 0.25, a: 1}
-  afterLife: 0.6
-  afterAlpha: 0.3
-  afterWidth: 130
-  afterBright: 1.6
   b1Shards: 18
   b3Shards: 28
   blastShardSizeMin: 18

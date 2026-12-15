@@ -140,16 +140,16 @@ MonoBehaviour:
   spikeBadgeColour: {r: 0.6901961, g: 0.09411765, b: 0.09411765, a: 1}
   spikeBadgeUrgent: {r: 1, g: 0.1254902, b: 0.1254902, a: 1}
   spikeFont: 52
-  shellFill: {r: 0.84705883, g: 0.78431374, b: 0.6039216, a: 0.6}
+  shellFill: {r: 0.2901961, g: 0.20784314, b: 0.14117648, a: 0.6}
   shellFrameThick: 10
-  shellFrame: {r: 0.9490196, g: 0.9019608, b: 0.7490196, a: 1}
+  shellFrame: {r: 0.5411765, g: 0.38431373, b: 0.21960784, a: 1}
   shellInnerThick: 4
-  shellInner: {r: 0.54901963, g: 0.47843137, b: 0.2901961, a: 1}
+  shellInner: {r: 0.18039216, g: 0.1254902, b: 0.08627451, a: 1}
   rivetSize: 12
   rivetColour: {r: 0.3529412, g: 0.2901961, b: 0.15686275, a: 1}
   shellFont: 46
   shellTextHeight: 56
-  shellTextColour: {r: 0.22745098, g: 0.18431373, b: 0.078431375, a: 1}
+  shellTextColour: {r: 0.9647059, g: 0.91764706, b: 0.8156863, a: 1}
   eyeFrameThick: 4
   eyeFrame: {r: 0.63529414, g: 0.29411766, b: 1, a: 1}
   almondSize: {x: 120, y: 46}

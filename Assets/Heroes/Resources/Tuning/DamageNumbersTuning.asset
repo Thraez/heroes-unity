@@ -34,14 +34,6 @@ MonoBehaviour:
     rise: 60
     popFrom: 1.5
   bigOutline: 0.28
-  smallNumber:
-    offset: {x: 0, y: 0}
-    size: 58
-    life: 0.9
-    rise: 70
-    popFrom: 1.5
-  hitPunch: {x: 0.6, y: 1.35, z: 0.06}
-  hitPunchSettle: {x: 16, y: 4.5}
   weakScale: 1.3
   resistScale: 0.78
   weakColour: {r: 1, g: 0.82, b: 0.25, a: 1}
@@ -49,20 +41,6 @@ MonoBehaviour:
   weakWord: WEAK
   resistWord: resist
   elementWordSize: 30
-  elementWordOffset: {x: -115, y: -6}
-  chipShiftForWord: 110
-  smallChip:
-    offset: {x: -125, y: 4}
-    size: 36
-    life: 0.9
-    rise: 70
-    popFrom: 1.4
-  stackMax: 4
-  stackFadeOut: 0.15
-  stackStep: 58
-  stackX: 870
-  stackJitter: 20
-  stackBelow: 15
   chipColour: {r: 1, g: 0.89, b: 0.48, a: 1}
   totalReset: 1.4
   totalPopTime: 0.12
@@ -70,10 +48,11 @@ MonoBehaviour:
   totalAt: {x: 840, y: 1862}
   totalBox: {x: 420, y: 80}
   totalLife: 2
-  totalSize: 50
-  totalColour: {r: 1, g: 0.851, b: 0.851, a: 1}
-  totalOutline: 0.2
-  totalOutlineColour: {r: 0.165, g: 0.039, b: 0.071, a: 1}
+  totalSizes: {x: 58, y: 94}
+  totalSizeStep: 7
+  totalEdge: 4
+  totalEndPunch: {x: 0.3, y: 0.12}
+  totalEndTime: 0.26
   totalFade: 0.4
   heroStartLift: 14
   heroRowLift: 44
@@ -144,16 +123,17 @@ MonoBehaviour:
     rise: 160
     popFrom: 1.4
   healColour: {r: 0.45, g: 1, b: 0.5, a: 1}
-  chainAt: {x: 1030, y: 1083}
-  chainEdge: 3
+  chainAt: {x: 215, y: 1800}
+  chainEdge: 5
   chainSizes:
-  - 40
-  - 40
-  - 42
-  - 44
-  - 46
-  - 48
-  chainPlateTall: 0.95
+  - 72
+  - 72
+  - 72
+  - 92
+  - 114
+  - 136
+  chainSizePast: 8
+  chainWordSize: 34
   chainColours:
   - {r: 0.9, g: 0.92, b: 0.96, a: 1}
   - {r: 0.9, g: 0.92, b: 0.96, a: 1}
@@ -163,37 +143,23 @@ MonoBehaviour:
   - {r: 1, g: 0.42, b: 0.29, a: 1}
   chainLife: 0.8
   chainRise: 0
-  chainPopFrom: 1.7
-  chainPunch: {x: 0.55, y: 1.3, z: 0.06, w: 0.06}
+  chainPunchRise: 0.07
   chainPunchSettle: {x: 14, y: 5}
-  chainStepPeak: 1.12
+  chainStepPunch: 0.09
   chainStampFrom: 3
-  chainStampSize: 1.06
+  chainStampSize: 1.12
+  chainStampStep: 0.05
+  chainStampPunch: {x: 1.35, y: 0.1}
   chainStampLife: 1.1
-  chainArtSize: {x: 420, y: 280}
-  chainArtAlpha: 0.7
   chainLowColour: {r: 1, g: 0.93, b: 0.62, a: 1}
   plateColour: {r: 0.05, g: 0.04, b: 0.09, a: 0.88}
   platePad: {x: 0.7, y: 1.2}
   plateFlare: {x: 1.6, y: 2.1}
   chainBurstFrom: 5
-  chainBurstOn: 0
-  chainBurstOffset: {x: -190, y: 0}
-  chainBurstColour: {r: 1, g: 0.5, b: 0.15, a: 0.9}
-  chainHotWhite: 0
-  chainRays: 8
-  chainRaysMax: 14
-  chainRaySize: {x: 200, y: 30}
-  chainRayReach: 200
-  chainRayTopY: 1540
-  chainRayStart: 40
-  chainBurstLife: 0.42
-  chainRayBright: 1
-  chainGlowSize: 360
-  chainGlowBright: 1
-  chainRingFrom: 40
-  chainRingTo: 200
-  chainRingBright: 1
+  chainBurstSize: 420
+  chainBurstStep: 40
+  chainBurstLife: 0.32
+  chainBurstBright: 1.2
   chainSparks: 10
   chainSparkSpeed: {x: 250, y: 400}
   chainSparkSize: {x: 10, y: 18}

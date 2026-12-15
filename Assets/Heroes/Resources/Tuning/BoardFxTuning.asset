@@ -70,8 +70,8 @@ MonoBehaviour:
   slamTime: 0.16
   slamFrom: 1.45
   slamOvershoot: 2.2
-  slamFlashLife: 0.24
-  slamFlashBright: 2.6
+  slamFlashLife: 0.16
+  slamFlashBright: 1.2
   slamFlashSize: 176
   gatherGlowFade: 0.08
   specialSize: 176
@@ -80,27 +80,17 @@ MonoBehaviour:
   slamRingTo: 150
   slamRingLife: 0.28
   slamRingBright: 3.4
-  slamRing2From: 40
-  slamRing2To: 250
-  slamRing2Life: 0.36
-  slamRing2Bright: 2.4
-  prismRingDelay: 0.06
   prismSparks: 8
   prismSparkSpeed: 900
   prismSparkRadius: 30
-  prismRingExtra: 60
   blastSlamShake: 1
   prismSlamShake: 2
   slamBurst: {x: 380, y: 0.32, z: 1.2}
   bornColour: {r: 1, g: 0.6, b: 0.3, a: 1}
   bornGlint: {r: 0.8, g: 0.9, b: 1, a: 1}
-  bornRingFrom: 40
-  bornRingTo: 150
-  bornRingLife: 0.3
-  bornRingBright: 3
   bornGlowSize: 260
   bornGlowLife: 0.25
-  bornGlowBright: 2.5
+  bornGlowBright: 1.5
   popSize: 176
   popLife: 0.22
   popBright: 1.6
@@ -169,7 +159,6 @@ MonoBehaviour:
   thawSizeMin: 12
   thawSizeMax: 26
   artShardScale: 2.2
-  pieceImpact: {x: 300, y: 0.28, z: 1.2}
   boomFrameFill: 0.3
   frostColour: {r: 0.75, g: 0.92, b: 1, a: 1}
   frostTravel: 0.22
@@ -186,63 +175,31 @@ MonoBehaviour:
   shellColour: {r: 0.95, g: 0.82, b: 0.5, a: 1}
   lockColour: {r: 0.7, g: 0.82, b: 1, a: 1}
   eyeColour: {r: 0.82, g: 0.5, b: 1, a: 1}
-  flightMoteWidth: 64
-  flightDartWidth: 34
+  flightMoteWidth: 110
   flightArc: 180
-  flightMoteBright: 3
-  flightDartBright: 4
-  placeRingFrom: 170
-  placeRingTo: 50
-  placeRingLife: 0.26
-  placeRingBright: 3
+  flightMoteBright: 1.4
+  placeChips: 4
   placeGlowSize: 260
   placeGlowLife: 0.28
-  placeGlowBright: 2.6
+  placeGlowBright: 1.2
   placeAccent: 0.4
-  placeSettleLife: 0.14
-  placeSettleFrom: 1.4
-  placeSettleAlpha: 0.9
-  placeSettleBright: 2.4
   placeGlints: 6
   placeGlintRadius: 50
   placeGlintSpeed: 220
-  dentRingFrom: 40
-  dentRingTo: 130
-  dentRingLife: 0.2
-  dentRingBright: 2.4
-  dentLife: 0.42
-  dentWidth: 5
-  dentAlpha: 0.8
-  dentChip: {r: 0.878, g: 0.812, b: 0.604, a: 1}
   dentChips: 4
-  dentChipSizeMin: 8
-  dentChipSizeMax: 14
-  dentChipSpeed: 400
-  crackGlowSize: 360
-  crackGlowLife: 0.2
-  crackGlowBright: 3.4
-  crackGlowDelay: 0.1
-  crackRingFrom: 40
-  crackRingTo: 260
-  crackRingLife: 0.32
-  crackRingBright: 3
-  crackShards: 16
-  crackSizeMin: 12
-  crackSizeMax: 28
-  crackSpeed: 900
-  crackMote: {r: 1, g: 0.89, b: 0.48, a: 1}
+  crackChips: 9
+  barkChip: {r: 0.36, g: 0.25, b: 0.15, a: 1}
+  barkChipSize: {x: 20, y: 38}
+  barkChipSpeed: {x: 220, y: 620}
+  barkArtScale: 2.1
   crackMoteTo: {x: 0, y: 80}
   crackMoteLife: 0.42
-  crackMoteWidth: 44
-  crackMoteBright: 3.2
+  crackMoteWidth: 56
   crackMoteGap: 0.09
   crackMotes: 2
   crackGlowCard: 0.5
-  shellFill: {r: 0.878, g: 0.812, b: 0.604, a: 1}
-  shellEdge: {r: 0.478, g: 0.416, b: 0.227, a: 1}
-  shellSize: 168
-  shellLife: 0.42
-  shellOutline: 8
+  shellSize: 190
+  shellLife: 0.45
   clearGlints: 10
   clearGlintRadius: 40
   clearGlintSpeed: 300

@@ -25,8 +25,8 @@ MonoBehaviour:
   healLife: 0.6
   healMotes: 6
   shell: {r: 1, g: 0.66, b: 0.2, a: 1}
-  shellScale: 1.1
-  shellAlpha: 0.9
+  shellScale: 1.03
+  shellAlpha: 0.75
   shellLife: 1.2
   shellDelay: 0.18
   shellRing: {x: 160, y: 420}

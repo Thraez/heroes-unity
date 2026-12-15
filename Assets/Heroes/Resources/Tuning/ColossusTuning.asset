@@ -88,6 +88,16 @@ MonoBehaviour:
   retractTime: 0.26
   fistStartY: 1960
   fistLandY: 1420
+  sweepLean: {x: 44, y: 6}
+  clawHand: 210
+  clawLength: 170
+  clawSlant: 46
+  clawTint: {r: 1, g: 0.74, b: 0.62, a: 1}
+  clawGap: 52
+  clawMark: 34
+  clawBright: 1.4
+  clawRun: 0.14
+  clawHold: 0.28
   fistStrike: 270
   fistOutline: {r: 0.29, g: 0.196, b: 0.125, a: 1}
   fistRim: {r: 0.76, g: 0.36, b: 1, a: 0.5}

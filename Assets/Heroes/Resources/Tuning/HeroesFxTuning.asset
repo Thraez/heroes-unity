@@ -71,17 +71,14 @@ MonoBehaviour:
   orbToCard: 0.3
   cardToBoss: 0.18
   orbCardOffset: {x: 0, y: -50}
-  orbGemSize: {x: 70, y: 92}
-  orbMergeSize: 150
-  orbMergeAt: 0.4
-  orbGemTrail: 6
-  orbBodyBright: 1.4
-  orbCoreShare: 0.3
-  orbCoreBright: 1.4
-  orbHaloScale: 1.7
-  orbHaloAlpha: 0.35
-  orbHaloBright: 1.2
-  orbStreakAlpha: 0.85
+  shotSize: {x: 110, y: 135, z: 165}
+  shotBoss: {x: 120, y: 175}
+  shotTail: {x: 2.6, y: 0.62}
+  shotTailBright: 1.4
+  shotTailAlpha: 0.9
+  shotBitsMax: 4
+  shotBitSize: 0.5
+  shotBitLag: 0.07
   orbDeadColour: {r: 0.53, g: 0.58, b: 0.67, a: 1}
   pulseTime: 0.22
   pulseScale: {x: 0.04, y: 0.06, z: 0.08}
@@ -94,10 +91,6 @@ MonoBehaviour:
   landSparkRadius: 30
   landSparkSpeed: {x: 40, y: 120}
   landSparkLife: {x: 0.25, y: 0.35}
-  pulseRingLife: 0.32
-  pulseRingGrow: 46
-  pulseRingWidth: 10
-  pulseRingBright: 1.2
   pulseFlareLife: 0.42
   pulseFlareFrom: 0.35
   flareOffset: {x: 0, y: -48}
@@ -110,7 +103,7 @@ MonoBehaviour:
   readySparks: 12
   readySparkSpeed: {x: 160, y: 420}
   readyFigureFlash: {x: 0.3, y: 0.6}
-  figurePulse: {x: 0.28, y: 0.4}
+  figurePulse: {x: 0.18, y: 0.25}
   figurePulseLook: {x: 0.24, y: 0.35, z: 1.1}
   chainShake: {x: 1, y: 2}
   chainStopFrom: 4
@@ -123,25 +116,10 @@ MonoBehaviour:
   orbJitterX: {x: -80, y: 80}
   orbJitterY: {x: -40, y: 60}
   orbArc: 160
-  boltWidth: 28
-  boltHead: 60
-  boltHalo: 120
-  boltHaloAlpha: 0.5
-  boltTrailAlpha: 0.8
-  boltBoardAlpha: 0.5
-  boltTrailSegs: 8
-  boardBottomY: 82
-  boardTopY: 1082
-  boardFadeEdge: 30
   orbGlowBig: 320
   orbGlowSmall: 240
   orbGlowLife: 0.2
   orbGlowBright: 1.2
-  boltRingFrom: 60
-  boltRingTo: 220
-  boltRingLife: 0.25
-  boltRingWidth: 10
-  boltRingBright: 1.2
   orbSparksBig: 24
   orbSparksSmall: 10
   bigShake: 2
