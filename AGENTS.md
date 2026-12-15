@@ -12,7 +12,6 @@ anyone scripting the project.
   (`HeroesFx.Hold*`). The one exception matches the HTML game: `HeroesFx.HoldRules` skips whole fixed 1/60 rules steps
   for the full-mode lead-in (0.9 s) and after-hit beat (0.3 s), off with Fast effects. The user asked for it on 13 Dec:
   "unity should work the same way and be able to toggle the same settings".
-- Install the Android build module: not part of this project yet.
 
 ## Do
 
@@ -31,6 +30,8 @@ anyone scripting the project.
 - Talk to the fight only through `IFightHost` from the menus; `HeroesApp` never touches `HeroesGame` directly.
 - Keep runtime copies of ScriptableObjects you write to at play time (`Instantiate`), so Play mode never changes an asset
   on disk.
+- Android is part of the project since 15 Dec (the owner's word: "Install it"). `Heroes.Editor.HeroesAndroidBuild.Apk`
+  writes `Builds/HeroesAndroid/Heroes.apk`, a debug-signed APK for testing on a phone.
 - Write prose (docs, commits, in-game text) in plain words with no em dashes.
 
 ## Commands
