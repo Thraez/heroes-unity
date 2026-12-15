@@ -32,7 +32,7 @@ namespace Heroes.Presentation
         [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 3;
         [Tooltip("Not drawn since the part 9 rework (the halo blew out to white); kept so saved assets still load.")] public float rootHalo = 4f;
         [Tooltip("Not drawn since the part 9 rework; kept so saved assets still load.")] [Range(0, 1)] public float rootHaloAlpha = 0.5f;
-        [Tooltip("Canvas y of the root feet: the ledge top, so the roots never cross the strips' names and hp.")] public float rootFootY = 1402;
+        [Tooltip("Canvas y of the root feet: the ledge top, so the roots never cross the strips' names and hp.")] public float rootFootY = 1262;
         [Tooltip("Canvas px from the heroes' head line (FightLayout.BodyTop + 10) to where the roots curl over.")] public float rootTopLift = 0;
         [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 112;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipLow = 260;
@@ -92,9 +92,9 @@ namespace Heroes.Presentation
         [Tooltip("Width x height of the plate before its turn, canvas px (so x is the height on screen).")] public Vector2 wardSize = new Vector2(760, 1300);
         [Tooltip("Plate centre from the card row centre (540, 325), canvas px; puts the painted hole over the cards.")] public Vector2 wardOffset = new Vector2(40, 22);
         [Tooltip("Turn of the plate in degrees, rounded to a quarter turn; 90 lays the tall plate along the row.")] public float wardTurn = 90;
-        [Tooltip("Canvas y where the plate's top has faded to nothing (the bottom gem row ends near 600).")] public float wardTopY = 1760;
+        [Tooltip("Canvas y where the plate's top has faded to nothing (the bottom gem row ends near 600).")] public float wardTopY = 1620;
         [Tooltip("Canvas px over which the plate's top fades out below wardTopY.")] public float wardFeather = 120;
-        [Tooltip("Canvas y of the ledge: the plate is gone below it, so the swirl stays off the hero strips.")] public float wardBottomY = 1402;
+        [Tooltip("Canvas y of the ledge: the plate is gone below it, so the swirl stays off the hero strips.")] public float wardBottomY = 1262;
         [Tooltip("Canvas px over which the plate's bottom fades in above wardBottomY.")] public float wardBottomFeather = 24;
         [Tooltip("The plate starts closing in (timeline seconds).")] public float wardIn = 0.78f;
         [Tooltip("Scale the plate closes in from.")] public float wardFrom = 1.5f;

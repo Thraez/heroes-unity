@@ -46,7 +46,7 @@ namespace Heroes.Presentation
         [Tooltip("Dusk alpha added for the still beat before the hit.")] [Range(0, 1)] public float duskStill = 0.07f;
         [Tooltip("Share of the boss panel's dusk alpha left over the cards (0.35 of 0.6).")] [Range(0, 1)] public float duskCards = 0.583f;
         [Tooltip("Canvas y the dusk is at full strength above (the boss panel starts at 1650).")] public float duskFullAbove = 2000;
-        [Tooltip("Canvas y the dusk is at its card strength below (the hero cards end about 550).")] public float duskLowBelow = 1402;
+        [Tooltip("Canvas y the dusk is at its card strength below (the hero cards end about 550).")] public float duskLowBelow = 1262;
         [Tooltip("Timeline seconds the dusk falls over.")] public Vector2 duskIn = new Vector2(0.55f, 0.7f);
         [Tooltip("Seconds after the hit the dusk lifts over.")] public Vector2 duskLift = new Vector2(0.22f, 0.44f);
         [Tooltip("Share of plum in the vignette during the wind-up.")] [Range(0, 1)] public float vignetteMix = 0.7f;

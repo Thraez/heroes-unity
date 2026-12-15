@@ -40,8 +40,8 @@ namespace Heroes.Presentation
         [Tooltip("Where the moon starts, relative to the eclipse centre.")] public Vector2 moonStart = new Vector2(-420, 110);
         [Tooltip("Alpha of the dusk over the boss panel at totality.")] [Range(0, 1)] public float duskAlpha = 0.55f;
         [Tooltip("Alpha of the dusk left over the boss panel after the hit, until the shot ends.")] [Range(0, 1)] public float duskAfter = 0.3f;
-        [Tooltip("Centre of the boss scene (canvas 1402 to 2402), which the dusk and the painted plate cover.")] public Vector2 panelCentre = new Vector2(540, 1902);
-        [Tooltip("Size of the boss scene the dusk covers.")] public Vector2 panelSize = new Vector2(1080, 1000);
+        [Tooltip("Centre of the boss scene (canvas 1262 to 2402), which the dusk and the painted plate cover.")] public Vector2 panelCentre = new Vector2(540, 1832);
+        [Tooltip("Size of the boss scene the dusk covers.")] public Vector2 panelSize = new Vector2(1080, 1140);
         [Tooltip("Timeline second the gems about to be banned get a violet warning ring.")] public float markAt = 0.74f;
 
         [Header("Warning rings on the gems about to be banned")]
@@ -138,7 +138,7 @@ namespace Heroes.Presentation
         [Tooltip("Peak alpha of the soft glow along the tag bar (added light over the tag text, so keep it low).")] [Range(0, 1)] public float tagGlowAlpha = 0.45f;
 
         [Header("Ban line (one readable line over the board's top rows)")]
-        [Tooltip("Where the line shows, canvas px: over the board's top rows, clear of the strip labels (the Veil Tyrant's ban line uses the same spot).")] public Vector2 lineAt = new Vector2(540, 1120);
+        [Tooltip("Where the line shows, canvas px: over the board's top rows, clear of the strip labels (the Veil Tyrant's ban line uses the same spot).")] public Vector2 lineAt = new Vector2(540, 980);
         [Tooltip("Text size, canvas px.")] public float lineSize = 48;
         [Tooltip("Real seconds the line stays.")] public float lineLife = 2.2f;
         [Tooltip("Real seconds after the hit the line pops, once the moths have reached the gems.")] public float lineDelay = 0.12f;
