@@ -1,20 +1,45 @@
 # Overnight plan, 15 Dec
 
-Answers `docs/feedback-15dec.md`. The owner is away, so the master picked: layout **B, heroes on stage**
-(`docs/mockups/`), with the Rush countdown in the boss intent box from layout D. Unity leads the rules (AGENTS.md).
+The owner sleeps for 6 to 7 hours. The master session runs this. Source of every item: `docs/feedback-15dec.md`.
 
-| # | Workflow | What it does | Runs |
-|---|---|---|---|
-| 1 | Rules and balance | A balance bot report first. Then hero numbers so nobody is useless, Lio as a damage hero, bosses act more often and use their board pieces, new boss board actions (root shells, passive chill, colour veil, embers) switched on by data, specials fire one at a time, Rush lasts longer and its clock waits after each resolve, Night Cut bench fix. Parity recordings re-recorded from Unity or retired. Source: `docs/balance-proposal.md` | now, with 2 and 3 |
-| 2 | Fight screen B | New font, boss plate, daze meter and dazed state in place of the crack, boss element and trait lines that say what they do, next strike on its target, hero stage with figures (bust on a plinth until a figure exists), hp bar and charge segments, ability bar that says what the ability does, Rush countdown, slow breathe instead of the bob, boss idle motion. Effects re-aimed at the figures | now |
-| 3 | Standing figures | One standing figure for each of the 11 later heroes, through ChatGPT work mode | now |
-| 4 | Read and polish | After 1 to 3 land: screenshots of every ability and boss attack on the new screen, judged for "can you tell what it does", weak ones fixed; visuals for the new boss board actions | after 2 |
-| 5 | Close | Full Unity pass, a short bug review of what changed overnight, State.md and the designer guide brought up to date | last |
+## The owner's answers before sleeping
 
-**Change, owner 15 Dec:** "heroes on stage seems best. maybe we want to make only upper body images and display it
-differently though rather than full bodies like this". So the heroes are shown as upper bodies from the hips up, their
-bottom edge hidden behind a ledge at the board's top edge, not as full figures on the floor. Workflow 3 now paints
-upper bodies; the six older full figures get cropped at the hips. Workflow 2 was already building full figures, so
-this goes in as the first item of workflow 4 if its own fix round does not cover it.
+- **Push:** yes, one push of `main` to the public origin when the night's work has landed and the full test pass is
+  green. Not before, and not if anything is red.
+- **Abilities:** "switch whenever ready but keep the old ones in the game in case we wanna swap them, reuse them, etc".
+- **If usage runs short:** fight screen and UI first, then rules and balance, hero-piece mode, new abilities, menus.
+- **Hero-piece mode tonight:** a playable slice with the five default heroes behind a Lab switch, off by default.
+- **Layout:** B, heroes on stage, as upper bodies ("maybe we want to make only upper body images").
+- **Hero pieces:** always on the board, fall like gems, a matched piece is queued to spawn in again, falling pieces
+  first, cast by matching as a second variant, two pieces side by side do a team-up.
 
-Not pushed: `main` is ahead of the public origin and stays local until the owner says push.
+## Running (started 03:15 to 03:40)
+
+| Track | What | Lands as |
+|---|---|---|
+| A. Fight screen B | Hero upper bodies behind a ledge, bars and segments, ability bar, font, boss plate, daze, trait text, Rush box, boss idle; then judge and fix round | merges on `main`, shots in `_run/scrb/`, `_run/scrb2/` |
+| B. Rules round 1 | Balance bot, hero and boss numbers, specials one at a time, Rush, a board action per boss, Night Cut fix, parity re-recorded | merge "Merge rules round 1", `docs/balance-report-15dec.md` |
+| C. Hero upper bodies | 11 heroes, ChatGPT work mode | `heroes-art-raw/hero-picks-figures.json` |
+| D. UI art kit | About 30 pieces of `docs/ui-art-list.md` | `heroes-art-raw/ui/` |
+| E. Design docs | `docs/abilities-brainstorm.md`, `docs/hero-piece-mode.md` | files in the main checkout |
+| F. Test audit (session) | Remove redundant tests, a Quick tier | branch `test-audit` |
+| G. Abilities (session) | New abilities, first batch, heroes switched | branch `abilities` |
+
+## Next, in this order, each started when what it needs has landed
+
+1. **Land the art** (needs C, D; Unity free): copy upper bodies and UI kit in, import, commit, check on a shot.
+2. **Hero-piece mode, first slice** (needs B, E): rules behind a Lab switch, hero face on a gem, respawn queue,
+   side-by-side team-up, five default heroes, EditMode tests, capture shots.
+3. **Menus in the new look** (needs A, D): boss select, team pick, results, pause, settings, tutorial overlay with the
+   new font, panels and card frames; mock first, then build, judge, fix.
+4. **Read and polish** (needs A, B): every ability and boss attack judged on the new screen for "can you tell what it
+   does"; visuals and words for the new boss board actions and one-at-a-time specials; weak ones fixed.
+5. **Merge the sessions** (needs F, G, and 2): test audit branch, abilities branch; Unity on each.
+6. **Close**: full Unity pass, short bug review of the night's diff, State.md and designer guide, push if green.
+
+## Rules for the night
+
+- One Unity at a time: every land step waits for it to be free. Merges go in the order they finish; the later one
+  resolves conflicts.
+- If usage runs short, drop from the bottom: 4, then G, then 3, then 2.
+- Morning report: what landed, what did not, what to look at first, with screenshots.
