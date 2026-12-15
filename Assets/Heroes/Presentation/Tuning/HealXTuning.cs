@@ -32,7 +32,9 @@ namespace Heroes.Presentation
 
         [Header("Release: droplets stream in arcs to the cards")]
         [Tooltip("Timeline seconds the droplets leave the board.")] public float releaseAt = 0.62f;
-        [Tooltip("Timeline seconds every droplet lands on a card (all together, fast cut).")] public float landAt = 0.88f;
+        [Tooltip("Story time the streams leave the gems: after the blade has hit, so only one attack is in the air. They land at landAt, just before the wave reaches the first hero.")] public float streamAt = 0.9f;
+        [Tooltip("Length of the painted tide-stream in flight, canvas pixels.")] public float streamArtLong = 300;
+        [Tooltip("Timeline seconds every droplet lands on a card (all together, fast cut).")] public float landAt = 0.99f;
         [Tooltip("Canvas pixels the arc bows up above the straight line.")] public float arcLift = 180;
         [Tooltip("Canvas pixels the arc bows out to the side, away from the board centre.")] public float arcBow = 140;
         [Tooltip("Trailing droplets behind each head.")] public int trail = 4;
@@ -45,6 +47,7 @@ namespace Heroes.Presentation
         [Header("Water crescent to the boss")]
         [Tooltip("Crescent size as it leaves the card (width, height), canvas pixels.")] public Vector2 crescentFrom = new Vector2(300, 80);
         [Tooltip("Crescent size as it reaches the boss (width, height), canvas pixels.")] public Vector2 crescentTo = new Vector2(640, 170);
+        [Tooltip("Length along its path of the painted tide-crescent, as it leaves the conch and as it reaches the boss, canvas pixels.")] public Vector2 crescentArt = new Vector2(300, 620);
         [Tooltip("Canvas pixels the crescent's path bows to the side.")] public float crescentBow = 220;
         [Tooltip("Fading copies trailing the crescent (0: none; at small sizes they read as flat smudges).")] public int crescentEchoes = 0;
         [Tooltip("Size of the crescent that cuts across the boss on the hit (width, height), canvas pixels.")] public Vector2 slashSize = new Vector2(940, 250);
@@ -66,8 +69,8 @@ namespace Heroes.Presentation
         [Range(0, 1)] [Tooltip("Part of the painted wave's height that fades out at the top and the bottom.")] public float bladeSoftEdge = 0.15f;
 
         [Header("The wave across the card row")]
-        [Tooltip("Timeline seconds the wave front enters at the left edge.")] public float waveAt = 0.88f;
-        [Tooltip("Timeline seconds the wave front leaves past the right edge (the wave has faded by then).")] public float waveEnd = 1.14f;
+        [Tooltip("Timeline seconds the wave front enters at the left edge.")] public float waveAt = 0.96f;
+        [Tooltip("Timeline seconds the wave front leaves past the right edge (the wave has faded by then).")] public float waveEnd = 1.21f;
         [Tooltip("Canvas x of the wave front when it starts.")] public float waveFromX = -40;
         [Tooltip("Canvas x of the wave front when it ends.")] public float waveToX = 1500;
         [Tooltip("Canvas y of the wave's middle. The painted wave's bottom sits at waveY - waveSize.y / 2: 1560 and 560 put it at 1280, just above the ledge top (1262), so the name strips stay clear.")] public float waveY = 1560;
@@ -76,7 +79,7 @@ namespace Heroes.Presentation
         [Range(0, 1)] [Tooltip("Alpha of the code-drawn wave body under the painted wave, when the hero has one.")] public float bodyUnderPlate = 0.8f;
         [Range(0, 1)] [Tooltip("Alpha of the painted wave (the bottom of the hero's -fx plate).")] public float plateAlpha = 0.95f;
         [Range(0.1f, 1)] [Tooltip("Part of the -fx plate, from the bottom, used as the wave.")] public float plateCrop = 0.42f;
-        [Tooltip("Timeline seconds before the end the wave starts to fade.")] public float waveFade = 0.14f;
+        [Tooltip("Timeline seconds before the end the wave starts to fade.")] public float waveFade = 0.1f;
         [Range(0, 1)] [Tooltip("Part of the painted wave's height, from its top (the cut line), that fades in.")] public float featherTop = 0.3f;
         [Range(0, 1)] [Tooltip("Part of the painted wave's width at its leading (right) edge that fades out.")] public float featherLead = 0.3f;
         [Range(0, 1)] [Tooltip("Part of the painted wave's width at its trailing (left) edge that fades out.")] public float featherTrail = 0.15f;
@@ -121,7 +124,7 @@ namespace Heroes.Presentation
         [Tooltip("How fast they swirl on the way in, degrees a second.")] public float conchSwirl = 200;
         [Tooltip("Reduced motion: size of the glow on the conch in place of the drops.")] public float conchGlow = 340;
         [Tooltip("Story time she blows.")] public float blowAt = 0.52f;
-        [Tooltip("Foam that fans out of the conch toward the boss: a count.")] public HeroBandTuning.Motes blowFoam = new HeroBandTuning.Motes { art = "tide-foam", tint = new Color(0.82f, 0.97f, 1f), bright = 1f, perSecond = 16, size = new Vector2(56, 120), life = new Vector2(0.28f, 0.5f), speed = new Vector2(380, 900), arc = 60, spin = 90, wobble = 0 };
+        [Tooltip("Foam that fans out of the conch toward the boss: a count.")] public HeroBandTuning.Motes blowFoam = new HeroBandTuning.Motes { art = "tide-foam", tint = new Color(0.82f, 0.97f, 1f), bright = 1f, perSecond = 16, size = new Vector2(56, 120), life = new Vector2(0.16f, 0.28f), speed = new Vector2(380, 900), arc = 60, spin = 90, wobble = 0 };
         [Tooltip("The painted wave that crosses the band as it shuts: width and height, canvas pixels.")] public Vector2 bandWave = new Vector2(1240, 620);
         [Tooltip("Story times it enters on the left and has left on the right.")] public Vector2 bandWaveAt = new Vector2(0.56f, 0.72f);
         [Range(0, 1)] public float bandWaveAlpha = 0.95f;
@@ -135,7 +138,11 @@ namespace Heroes.Presentation
 
         [Header("Build plan A: the hit on the boss")]
         [Tooltip("Size of the one splash where the blade lands, canvas pixels.")] public float contactSize = 560;
-        public float contactLife = 0.4f;
+        [Tooltip("Canvas pixels the contact mark stands back from the middle of the boss, toward where the blade came from.")] public float contactBack = 120;
+        [Tooltip("Seconds it stays at full strength.")] public float contactHold = 0.2f;
+        public float contactBright = 1.7f;
+        [Tooltip("How far the one frame of the hit darkens the screen. Low, so the heroes stay in view.")] [Range(0, 1)] public float frameFill = 0.3f;
+        public float contactLife = 0.45f;
         [Tooltip("Real seconds the blade's wash over the boss stays.")] public float cutLife = 0.32f;
         [Tooltip("Canvas pixels the boss gives way along the blade.")] public float bossPush = 12;
         [Tooltip("Heavy drops thrown off the boss: a count.")] public HeroBandTuning.Motes hitDrops = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.15f, perSecond = 12, size = new Vector2(44, 88), life = new Vector2(0.5f, 0.8f), speed = new Vector2(380, 900), arc = 200, spin = 0, wobble = 0, upright = true };
@@ -145,6 +152,9 @@ namespace Heroes.Presentation
         [Tooltip("Length of the thin foam line in front of the figures, canvas pixels. Its top runs at chest height.")] public float frontCrestLong = 620;
         [Tooltip("Thickness of that line, canvas pixels.")] public float frontCrestPx = 16;
         [Range(0, 1)] public float frontCrestAlpha = 0.85f;
+        [Tooltip("The painted tide-wash in front of the figures, its flat base on the ledge: length of the piece that rolls by, and its height, canvas pixels. Under every face.")] public Vector2 frontWash = new Vector2(1100, 165);
+        [Tooltip("How much of its length fades out at the front and at the back.")] public Vector2 frontWashFade = new Vector2(0.12f, 0.45f);
+        [Tooltip("How far its foam rolls on against the water under it, pictures a story second.")] public float frontWashRoll = 1.2f;
         [Tooltip("Foam off the crest, a second, for the whole row.")] public HeroBandTuning.Motes crestFoam = new HeroBandTuning.Motes { art = "tide-foam", tint = new Color(0.82f, 0.97f, 1f), bright = 1f, perSecond = 40, size = new Vector2(44, 92), life = new Vector2(0.28f, 0.5f), speed = new Vector2(40, 160), angle = 120, arc = 80, spin = 60, wobble = 0 };
         [Tooltip("Pull on that foam, canvas pixels a second squared.")] public float crestFoamFall = 500;
         [Tooltip("Drops off the crest, a second, for the whole row.")] public HeroBandTuning.Motes crestDrops = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.1f, perSecond = 30, size = new Vector2(20, 42), life = new Vector2(0.3f, 0.5f), speed = new Vector2(140, 320), angle = 80, arc = 70, spin = 0, wobble = 0, upright = true };
