@@ -685,7 +685,7 @@ namespace Heroes.Presentation
             // no next-attack bubble while an attack still shows, nor for planBubbleGrace after: "Strike in 2" during the strike
             // read as a second one
             bool canAim = !g.over && sh.bossDef == g.boss.D && (Director.Cine == null || !Director.Cine.Active) && BossStage.InFlightKind == null
-                && !BossStage.AttackShowing(k.planBubbleGrace);
+                && !BossStage.AttackShowing(k.planBubbleGrace) && !Director.HitShowing;
             string strike = canAim ? StrikeText(i) : null;
             v.targetRing.gameObject.SetActive(strike != null);
             if (strike != null) { var tc = k.targetColour; tc.a = 0.75f + 0.25f * Mathf.Sin(hudClock * 6f); v.targetRing.color = tc; }

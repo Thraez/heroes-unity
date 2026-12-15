@@ -135,6 +135,9 @@ namespace Heroes.Presentation
             if (whole > w && c.heroFlashT <= 0) { w = whole; col = Tuning<HeroesFxTuning>.I.hitFigureFlash; }
             return new Color(col.r, col.g, col.b, Mathf.Min(FigureCoverMax, col.a) * Mathf.Clamp01(w));
         }
+        /// <summary>True while any hero card still shows a hit (its hit time runs), with or without a boss beat (the Rush
+        /// tick, a test's bare CardHit). The HUD keeps next-plan bubbles away meanwhile.</summary>
+        public bool HitShowing { get { if (cards == null) return false; foreach (var c in cards) if (c.tintT > 0) return true; return false; } }
         /// <summary>0..1 red hurt tint.</summary>
         public float CardTint(int s) { var c = cards[s]; return c.tintT > 0 ? c.tintT / c.tintLen : 0; }
         /// <summary>
