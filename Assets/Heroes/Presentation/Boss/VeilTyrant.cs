@@ -1006,7 +1006,7 @@ namespace Heroes.Presentation.Bosses
         /// </summary>
         /// <summary>
         /// The veil: no chain and no hit. The Tyrant draws itself up, rose light gathers at the hands and the corona, and
-        /// HeroesFx drops the veil ribbon onto the fullest-bar hero as this returns.
+        /// its silk comes down over the fullest-bar hero by the time this returns (<see cref="Shroud"/>, from the veil event).
         /// </summary>
         float VeilWind(int target)
         {
@@ -1019,6 +1019,80 @@ namespace Heroes.Presentation.Bosses
             var gm = Fx.Motes(GoldLit, Gold).Count(12); gm.inward = 150; gm.lifeMin = gm.lifeMax = wind; gm.sizeMin = 10; gm.sizeMax = 18;
             Fx.Emit(FxLayer.Impact, Hands, gm);
             return wind;
+        }
+
+        /// <summary>
+        /// The veil itself: one wide dark cloth of the sweep's silk leaves the Tyrant, opens on its way and drops over hero
+        /// <paramref name="slot"/> in <paramref name="fall"/> seconds, sags on the head and shoulders, hangs there half see-through and
+        /// melts into a dusk tint the hero wears a while longer. It covers the figure on purpose, past HeroesFx.FigureCoverMax:
+        /// for about shroudHold it is the whole point that this hero is veiled. A thin rim in <paramref name="gem"/>, the
+        /// colour that stops falling, stands behind the figure. With Reduced motion the cloth fades in where it hangs.
+        /// </summary>
+        internal static void Shroud(HeroesFx fx, int slot, Color gem, float fall)
+        {
+            var S = fx.S; if (S == null) return;
+            var k = Tuning<VeilTyrantTuning>.I; var tint = k.shroudTint; var size = k.shroudSize;
+            float hold = k.shroudHold, melt = Mathf.Max(0.05f, k.shroudMelt); bool calm = S.feel != null && S.feel.reducedMotion;
+            var top = HeroesFx.CardHead(slot) + new Vector2(0, k.shroudTop); var from = fx.BossCentre + new Vector2(0, -260);
+            var silk = FxArt.Get("veil-ribbon");
+            if (silk != null)
+            {
+                Drape mesh = null;
+                var cloth = S.Sprite(FxLayer.Travel, silk, top, size, new Color(tint.r, tint.g, tint.b, 0), FxMat.Alpha(), fall + hold + melt, (it, p) =>
+                {
+                    float t = it.age, d = calm ? 1 : Mathf.Clamp01(t / fall), e = Ease.OutQuad(d), rest = Mathf.Max(0, t - fall);
+                    // down and open: a bundle at the Tyrant, the full cloth as it lands; then it sags once and sways to rest
+                    float sag = calm ? 0 : Mathf.Exp(-9 * rest) * Mathf.Cos(rest * 22) * (t < fall ? 0 : 1);
+                    it.rt.pivot = new Vector2(0.5f, 1);
+                    it.rt.anchoredPosition = Vector2.Lerp(from, top, e) + new Vector2(0, (calm ? 0 : 90 * Mathf.Sin(d * Mathf.PI)) - 14 * sag) + fx.CardOffset(slot) * d;
+                    it.rt.sizeDelta = new Vector2(size.x * Mathf.Lerp(0.45f, 1, e), size.y * (Mathf.Lerp(0.5f, 1, e) + 0.05f * sag));
+                    float thin = Mathf.Lerp(1, k.shroudSheer, Ease.InOutSine(Mathf.Clamp01(rest / 0.25f)));   // solid as it falls, see-through once it hangs
+                    it.img.color = new Color(tint.r, tint.g, tint.b, tint.a * thin * Mathf.Clamp01(t / (calm ? fall : 0.05f)) * (1 - Ease.InQuad(Mathf.Clamp01((rest - hold) / melt))));
+                    if (mesh != null) { mesh.settle = e; mesh.wave = calm ? 0 : t; it.img.SetVerticesDirty(); }
+                }, 0, true);
+                mesh = cloth.go.AddComponent<Drape>(); mesh.share = k.shroudShare;
+            }
+            float wear = hold + melt + k.shroudWear;
+            fx.FigureGlow(slot, k.shroudDusk, wear, p => Ease.Win(p, 0, 0.08f) * (1 - Ease.InQuad(Ease.Win(p, 0.7f, 1))), 1f, false, false, 1f, fall * 0.8f);
+            fx.FigureGlow(slot, gem, wear, p => 0.55f * Ease.Win(p, 0, 0.08f) * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))), 1.04f, true, true, 1f, fall * 0.8f);
+        }
+
+        /// <summary>
+        /// Cuts an Image hanging from its top into a cloth over a head: a round crown, out to the shoulders, then folds that flare to
+        /// a wavy hem. <see cref="settle"/> 0 is a loose sheet, 1 the draped shape. The silk's gold edges run down both sides;
+        /// only the top <see cref="share"/> of the painting is used, so its folds stay large.
+        /// </summary>
+        sealed class Drape : BaseMeshEffect
+        {
+            public float share = 0.3f, settle, wave;
+            const int Rows = 16, Cols = 10;
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (!IsActive()) return;
+                var r = graphic.rectTransform.rect; if (r.width <= 0 || r.height <= 0) return;
+                var img = graphic as Image;
+                var uv = img != null && img.sprite != null ? UnityEngine.Sprites.DataUtility.GetOuterUV(img.sprite) : new Vector4(0, 0, 1, 1);
+                Color c = graphic.color; float mid = r.center.x;
+                vh.Clear();
+                for (int i = 0; i <= Rows; i++)
+                {
+                    float q = i / (float)Rows;
+                    // the width down the cloth: the crown of the head, the shoulders at a third, the flared hem
+                    float worn = q < 0.16f ? 0.5f * Mathf.Sqrt(Mathf.Clamp01(1 - (1 - q / 0.16f) * (1 - q / 0.16f))) : q < 0.36f ? Mathf.Lerp(0.5f, 0.86f, Ease.InOutSine((q - 0.16f) / 0.2f)) : Mathf.Lerp(0.86f, 1f, (q - 0.36f) / 0.64f);
+                    float half = r.width * 0.5f * Mathf.Lerp(0.8f, worn, settle);
+                    for (int j = 0; j <= Cols; j++)
+                    {
+                        float u = j / (float)Cols, s = u * 2 - 1;
+                        float x = mid + s * half + 7 * q * Mathf.Sin(wave * 7 + q * 5);
+                        float y = r.yMax - q * r.height + q * (12 * Mathf.Sin(u * 15 + wave * 4) - 26 * s * s * settle);   // the hem waves, its corners hang lower
+                        float shade = 0.82f + 0.18f * Mathf.Cos(u * 19);   // soft folds
+                        vh.AddVert(new Vector3(x, y), new Color(c.r * shade, c.g * shade, c.b * shade, c.a), new Vector2(Mathf.Lerp(uv.x, uv.z, u), Mathf.Lerp(uv.w, uv.y, 0.04f + q * share)));
+                        if (i == 0 || j == 0) continue;
+                        int n = i * (Cols + 1) + j, w = Cols + 1;
+                        vh.AddTriangle(n - w - 1, n - w, n); vh.AddTriangle(n - w - 1, n, n - 1);
+                    }
+                }
+            }
         }
 
         /// <summary>

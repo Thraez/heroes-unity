@@ -290,6 +290,16 @@ namespace Heroes.Presentation
         [Tooltip("Tint of the drain ribbons over their painted rose and gold, and their strength: dark silk, so the boss and the heroes' colours lead.")] public Color ribbonTint = new Color(0.62f, 0.38f, 0.48f, 0.9f);
         [Tooltip("Share of the painting's length spread down a ribbon (fewer folds), its width at the corona as a share of the full width, and how far it bows sideways, canvas px.")] public float ribbonShare = 0.4f, ribbonTop = 0.25f, ribbonBow = 36;
 
+        [Header("The veil: the silk that comes down over a hero")]
+        [Tooltip("Width and height of the cloth on the hero, canvas px (the heroes stand about 210 apart), and how far over the middle of the head its top lies.")] public Vector2 shroudSize = new Vector2(270, 330);
+        public float shroudTop = 100;
+        [Tooltip("Tint of the silk over its painted rose and gold: dark plum, with its strength while it falls.")] public Color shroudTint = new Color(0.5f, 0.24f, 0.36f, 0.95f);
+        [Tooltip("Share of that strength once it hangs, so the face shows through.")] [Range(0, 1)] public float shroudSheer = 0.6f;
+        [Tooltip("Seconds it hangs, and seconds it takes to melt away.")] public float shroudHold = 0.7f, shroudMelt = 0.35f;
+        [Tooltip("Share of the painting's length on the cloth.")] public float shroudShare = 0.28f;
+        [Tooltip("Dusk the hero keeps under and after the cloth (held to HeroesFx.FigureCoverMax), and the seconds it stays after the cloth has gone.")] public Color shroudDusk = new Color(0.2f, 0.08f, 0.24f, 1f);
+        public float shroudWear = 0.6f;
+
         [Header("Sweep (Lab only today): a blade of light with torn silk behind it")]
         [Tooltip("The blade (veil-beam stood on end): height on screen and depth, canvas px, and its strength over the figures.")] public Vector2 sweepBeam = new Vector2(540, 220);
         [Range(0, 1)] public float sweepBeamAlpha = 0.7f;

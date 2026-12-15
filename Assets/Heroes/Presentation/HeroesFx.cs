@@ -719,7 +719,7 @@ namespace Heroes.Presentation
                         for (int i = 0; i < cells.Count; i++) { float t = baseT + i * tk.frostStep; HideIce(cells[i], t); Board.FrostCrystal(cells[i], t, Boss.View != null ? Boss.View.pal : null); }
                         break;
                     }
-                case "veil": VeilCast(e.Int("c"), e.Int("slot"), e.Int("swaps")); break;
+                case "veil": VeilCast(e.Int("c"), e.Int("slot")); break;
                 case "hush": Boss.Hush(e.Int("slot"), Mathf.Max(0, attackLand - Now)); break;
                 case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
                 case "megabreak": Boss.MegaBreak(); break;
@@ -786,46 +786,13 @@ namespace Heroes.Presentation
         static string FirstName(string n) { if (string.IsNullOrEmpty(n)) return ""; int i = n.IndexOf(' '); return i > 0 ? n.Substring(0, i) : n; }
 
         /// <summary>
-        /// The veil (Veil Tyrant): a painted veil ribbon falls from the Tyrant onto the hero with the fullest bar as the
-        /// attack lands, a dusk glow in that hero's colour where it settles, and the line "No &lt;colour&gt; gems for N swaps".
-        /// The board shows the veiled colour from g.ban (HUD).
+        /// The veil (Veil Tyrant): the Tyrant's silk comes down over the hero with the fullest bar (VeilTyrant.Shroud). The
+        /// HUD's line says which colour stops falling and for how long; the board shows it from g.ban.
         /// </summary>
-        void VeilCast(int c, int slot, int swaps)
+        void VeilCast(int c, int slot)
         {
-            if (S == null) return;
-            var tk = Tuning<HeroesFxTuning>.I;
-            float land = Mathf.Max(0, attackLand - Now);
-            var to = slot >= 0 && slot < 5 ? Card(slot) : new Vector2(540, FightLayout.BoardTop + 200);
-            var from = BossCentre + new Vector2(0, -120);
-            var col = HeroesPalette.Glow(c);
-            var sp = FxArt.Get("veil-ribbon");
-            float fall = Mathf.Max(0.25f, land), len = Mathf.Abs(from.y - to.y);
-            var it = S.Sprite(FxLayer.Travel, sp != null ? sp : FxTex.Get(FxShape.Streak), from, new Vector2(sp != null ? 120 : 40, 10), sp != null ? new Color(1, 1, 1, 0) : Fx.Hdr(col, 0), sp != null ? FxMat.Alpha() : FxMat.Add(1.5f), fall + 0.5f, null, 0, true);
-            it.rt.pivot = new Vector2(0.5f, 1f);
-            if (sp == null) it.rt.localRotation = Quaternion.Euler(0, 0, 90);
-            var c0 = it.img.color;
-            it.tick = (q, p) =>
-            {
-                float t = q.age, down = Ease.OutCubic(Mathf.Clamp01(t / fall));
-                float h = Mathf.Max(10, len * down);
-                q.rt.anchoredPosition = new Vector2(Mathf.Lerp(from.x, to.x, down), from.y);
-                if (sp != null) q.rt.sizeDelta = new Vector2(120, h); else q.rt.sizeDelta = new Vector2(h, 40);
-                q.rt.localRotation = Quaternion.Euler(0, 0, (sp == null ? 90 : 0) + Mathf.Atan2(to.x - from.x, len) * Mathf.Rad2Deg * down);
-                float a = Mathf.Clamp01(t / 0.1f) * (1 - Ease.InQuad(Mathf.Clamp01((t - fall) / 0.5f)));
-                q.img.color = new Color(c0.r, c0.g, c0.b, sp != null ? a : a * 0.8f);
-            };
-            S.After(fall, () =>
-            {
-                Fx.Glow(FxLayer.Impact, to, col, 320, 0.5f, 1.4f);
-                var smoke = FxArt.Has("dusk-smoke") ? Fx.Smoke(Color.white) : Fx.Smoke(new Color(0.4f, 0.25f, 0.55f, 0.6f));
-                smoke.art = "dusk-smoke"; smoke.count = 5; smoke.sizeMin = 90; smoke.sizeMax = 150; smoke.radius = 50;
-                Fx.Emit(FxLayer.Impact, to, smoke);
-                if (Numbers != null)
-                {
-                    string name = c >= 0 && c < Data.Cols.Length ? Data.Cols[c].Name : "of that colour";
-                    Numbers.Stamp("No " + name + " gems for " + swaps + (swaps == 1 ? " swap" : " swaps"), tk.boardLineAt, tk.boardLineColour, tk.boardLineSize, tk.boardLineLife);
-                }
-            }, true);
+            if (S == null || slot < 0 || slot >= 5) return;
+            Bosses.VeilTyrant.Shroud(this, slot, HeroesPalette.Glow(c), Mathf.Max(0.25f, attackLand - Now));
         }
 
         /// <summary>A hero card goes down (HTML fxB_hit): hit-stop H4, shake S4 and a one-frame impact frame on the card.</summary>
