@@ -38,6 +38,7 @@ namespace Heroes.Presentation
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
+            ClearHint(); idleT = 0;
         }
 
         /// <summary>BoardLook notes each pop sprite and glow it spawns on cell j this frame.</summary>
@@ -120,6 +121,8 @@ namespace Heroes.Presentation
                 float k = tk.failSquash * Mathf.Clamp01(FailCurve(failT[j], tk));
                 if (Mathf.Abs(failTo[j].x) > Mathf.Abs(failTo[j].y)) s.x *= 1 - k; else s.y *= 1 - k;
             }
+            // the idle hint: the two gems of a legal move swell softly now and then (Reduced motion: the glow only)
+            if (hintOn && (j == hintA || j == hintB) && !ReducedMotion) s *= 1 + tk.hintScale * HintPulse(tk);
             // refills fall from above the board: grow them in as they cross the top edge so none is drawn over the boss
             if (fallH[j] > 0)
             {
@@ -148,12 +151,92 @@ namespace Heroes.Presentation
             SnapPieces();
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
             UpdateMarks();
+            HintTick(dt, tk);
+        }
+
+        // ------------------------------------------------------------------ idle hint
+
+        float idleT, hintClock; int hintA = -1, hintB = -1; bool hintOn, hintLooked; int gemsHash;
+        readonly FxItem[] hintGlow = new FxItem[2];
+
+        /// <summary>Any board event: the player is playing, so the idle clock starts again and a shown hint goes.</summary>
+        void Busy() { idleT = 0; hintLooked = false; ClearHint(); }
+
+        void ClearHint()
+        {
+            hintOn = false; hintA = hintB = -1;
+            for (int i = 0; i < 2; i++) { EndItem(hintGlow[i]); hintGlow[i] = null; }
+        }
+
+        /// <summary>0..1: a soft swell twice a period, then a rest, so the hint breathes rather than blinks.</summary>
+        float HintPulse(BoardFxTuning tk)
+        {
+            float u = Mathf.Repeat(hintClock, Mathf.Max(0.3f, tk.hintPeriod)) / Mathf.Max(0.3f, tk.hintPeriod);
+            return u < 0.5f ? Mathf.Pow(Mathf.Sin(u * 2 * Mathf.PI), 2) : 0f;
+        }
+
+        /// <summary>
+        /// After <c>hintDelay</c> idle seconds with the board free, finds one swap that makes a match (as the rules'
+        /// CountPlays does, on a copy of the gems, never the live board) and shimmers its two gems until the player acts.
+        /// </summary>
+        void HintTick(float dt, BoardFxTuning tk)
+        {
+            var g = fx.G;
+            if (g == null || g.gems == null || tk.hintDelay <= 0) { ClearHint(); return; }
+            int h = 17; for (int j = 0; j < g.gems.Length; j++) h = h * 31 + g.gems[j] * 7 + (g.sg != null && j < g.sg.Length ? g.sg[j] : 0);
+            bool moving = false; for (int j = 0; j < 25; j++) if (fallH[j] > 0 || swapT[j] < tk.swapTime || failT[j] < 99 && failT[j] < tk.failOut + tk.failBack) { moving = true; break; }
+            bool free = false; try { free = Rules.CanSwap(g); } catch (System.Exception) { free = false; }
+            if (!free || moving || h != gemsHash) { gemsHash = h; Busy(); return; }
+            idleT += dt;
+            if (hintOn) { hintClock += dt; return; }
+            if (idleT < tk.hintDelay || hintLooked) return;
+            hintLooked = true;
+            if (!FindHint(g, out hintA, out hintB)) { hintA = hintB = -1; return; }
+            hintOn = true; hintClock = 0;
+            if (S == null) return;
+            int k = 0;
+            foreach (int j in new[] { hintA, hintB })
+            {
+                int c = g.gems[j], sg = g.sg != null && j < g.sg.Length ? g.sg[j] : 0;
+                var sp = c >= 0 && c < 5 ? BoardLook.Gem(c, sg) : null;
+                if (sp == null) { k++; continue; }
+                var col = Color.Lerp(HeroesPalette.Glow(c), Color.white, tk.hintWhite); int jj = j;
+                var it = S.Sprite(FxLayer.BoardFx, sp, HeroesFx.Cell(j), Vector2.one * tk.hintSize, Fx.Hdr(col, 0), FxMat.Silhouette(tk.hintBright, true), 99999f, (q, p) =>
+                {
+                    var sc = Scale(jj); q.rt.localScale = new Vector3(sc.x, sc.y, 1);
+                    q.rt.anchoredPosition = HeroesFx.Cell(jj) + Offset(jj);
+                    float fadeIn = Mathf.Clamp01(hintClock / 0.3f);
+                    q.img.color = Fx.Hdr(col, tk.hintAlpha * fadeIn * (0.25f + 0.75f * HintPulse(tk)));
+                }, 0, true);
+                hintGlow[k++] = it;
+            }
+        }
+
+        /// <summary>The first swap of two unfrozen gems that makes a match of a standing hero's colour (Rules.CountPlays), on a copy of the gems.</summary>
+        static bool FindHint(Game g, out int a, out int b)
+        {
+            a = b = -1;
+            const int W = 5; var G = (int[])g.gems.Clone();
+            for (int j = 0; j < G.Length; j++)
+                for (int q = 0; q < 2; q++)
+                {
+                    int o = q == 0 ? j + 1 : j + W;
+                    if (o >= G.Length || (q == 0 && o % W == 0) || Rules.FixedCell(g, j) || Rules.FixedCell(g, o)) continue;
+                    int t = G[j]; G[j] = G[o]; G[o] = t;
+                    bool ok = false;
+                    foreach (var x in Rules.FindGroups(g, G, g.piece))
+                        if (g.team == null || Rules.ColourLive(g, x.K) || (g.lab != null && g.lab.revive)) { ok = true; break; }
+                    t = G[j]; G[j] = G[o]; G[o] = t;
+                    if (ok) { a = j; b = o; return true; }
+                }
+            return false;
         }
 
         // ------------------------------------------------------------------ events
 
         public void Fall(IReadOnlyList<int> fall)
         {
+            Busy();
             if (fall == null) return;
             var tk = Tuning<BoardFxTuning>.I;
             for (int j = 0; j < 25 && j < fall.Count; j++)
@@ -212,6 +295,7 @@ namespace Heroes.Presentation
         /// </summary>
         public void SwapFail(int a, int b)
         {
+            Busy();
             if (a < 0 || b < 0 || a >= 25 || b >= 25 || a == b) return;
             var tk = Tuning<BoardFxTuning>.I;
             Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b);
@@ -232,6 +316,7 @@ namespace Heroes.Presentation
 
         public void Swap(int a, int b)
         {
+            Busy();
             if (a < 0 || b < 0 || a >= 25 || b >= 25) return;
             swapFrom[a] = HeroesFx.Cell(b) - HeroesFx.Cell(a); swapT[a] = 0;
             swapFrom[b] = HeroesFx.Cell(a) - HeroesFx.Cell(b); swapT[b] = 0;
@@ -355,6 +440,7 @@ namespace Heroes.Presentation
 
         public void Match(GameEvent e)
         {
+            Busy();
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
             BoardLook.Match(this, e);
         }
@@ -461,6 +547,7 @@ namespace Heroes.Presentation
 
         public void Shuffle()
         {
+            Busy();
             var tk = Tuning<BoardFxTuning>.I;
             for (int j = 0; j < 25; j++) { bornT[j] = 0; Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), Color.white, tk.shuffleGlowSize, tk.shuffleGlowLife, tk.shuffleGlowBright, (j % 5 + j / 5) * tk.shuffleStep); }
         }

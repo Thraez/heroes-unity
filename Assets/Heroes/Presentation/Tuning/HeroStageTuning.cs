@@ -120,7 +120,8 @@ namespace Heroes.Presentation
         [Tooltip("Scale of the element-coloured silhouette behind a ready hero (its alpha is the ready glow above).")] public float readySilhouetteScale = 1.06f;
 
         [Header("Motion")]
-        [Tooltip("Breathe: scale on y (0.015 = 1.5%), seconds per breath.")] public Vector2 breathe = new Vector2(0.015f, 3.6f);
+        [Tooltip("Breathe: scale on y (0.008 = 0.8%, was 1.5%: the owner found the bobbing off), seconds per breath.")] public Vector2 breathe = new Vector2(0.008f, 3.8f);
+        [Tooltip("Spread of the breath period between heroes (0.25 = up to 12% faster or slower), so they stay out of step.")] public float breatheSpread = 0.25f;
         [Tooltip("Lean toward the boss when the hero's colour matches: canvas px up, degrees toward the middle, seconds.")] public Vector3 lean = new Vector3(10, 3, 0.45f);
         [Tooltip("Seconds from the match to the lean (the match orbs fly first and land at 0.33 s, so the lean starts as they arrive).")] public float leanDelay = 0.3f;
 

@@ -579,8 +579,9 @@ namespace Heroes.Presentation
             float br = 1f, leanY = 0f, leanR = 0f;
             if (!still && !down)
             {
-                float per = Mathf.Max(0.5f, k.breathe.y);
-                br = 1f + k.breathe.x * Mathf.Sin(2f * Mathf.PI * (Time.time / per + i * 0.23f));
+                // each hero breathes at its own pace and phase, so the row never bobs together (feel pass)
+                float per = Mathf.Max(0.5f, k.breathe.y * (1f + k.breatheSpread * (Mathf.Repeat(i * 0.618f, 1f) - 0.5f)));
+                br = 1f + k.breathe.x * Mathf.Sin(2f * Mathf.PI * (Time.time / per + i * 0.37f));
             }
             if (v.leanAt >= 0)
             {

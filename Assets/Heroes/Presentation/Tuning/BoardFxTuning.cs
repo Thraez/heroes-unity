@@ -30,6 +30,12 @@ namespace Heroes.Presentation
         [Tooltip("Height stretch of a falling gem at full speed (0.1 = 10%).")] public float fallStretch = 0.1f;
         [Tooltip("Fall speed in canvas pixels per second at which the stretch is full.")] public float fallStretchAt = 4500f;
 
+        [Header("Idle hint (feel pass): the gems of a legal move shimmer after a pause")]
+        [Tooltip("Idle seconds with the board free before the hint shows; 0 turns it off.")] public float hintDelay = 5f;
+        [Tooltip("Seconds per shimmer: a soft swell in the first half, a rest in the second.")] public float hintPeriod = 1.3f;
+        [Tooltip("How much the two gems swell at the top of a shimmer (0.06 = 6%). Reduced motion: no swell, the glow only.")] public float hintScale = 0.06f;
+        [Tooltip("The light over the two gems: peak alpha, brightness (added), how far its colour leans to white, and size in canvas px (the gem is 176).")] public float hintAlpha = 0.4f, hintBright = 1.2f, hintWhite = 0.5f, hintSize = 176f;
+
         [Header("Failed swap (part 9)")]
         [Tooltip("Seconds the two gems lunge at each other.")] public float failOut = 0.07f;
         [Tooltip("Share of a cell each gem lunges toward the other (0.28 = 56 px).")] public float failLunge = 0.26f;
