@@ -13,8 +13,10 @@ namespace Heroes.Presentation.Abilities
     /// rules' count each frame, so a burn past four moves ticks and flares like any other (BurnSig).
     /// Each <c>ramp grow</c> (from <see cref="Ramps"/>), and once after the catch when the trigger match already earned a
     /// move: the flame jumps. The lasting flames flare, a fan of flame tongues leaps from the chest (burn's catch), an ember
-    /// glow swells behind it and sparks fly up. The cast note says how many moves it burns. No text is covered: the jump
-    /// stays inside burn's catch radius on the chest.
+    /// glow swells behind it and painted coals fly up. The cast note says how many moves it burns. No text is covered: the
+    /// jump stays inside burn's catch radius on the chest. While the stoked burn lasts, the Ember gems matched on the
+    /// board wear the fire too (BoardLook.Dress): a painted burst, a flame tongue and coals on each cell in place of the
+    /// drawn rings, and coals as the orbs that fly to Pyra.
     /// </summary>
     public sealed class Stoke : AbilityFx
     {
@@ -51,6 +53,7 @@ namespace Heroes.Presentation.Abilities
             Fx.Glow(FxLayer.Impact, land + u.catchGlowOffset, Fx.Hdr(u.ember, k.jumpGlowAlpha), k.jumpGlowSize, Mathf.Max(0.05f, k.jumpGlowLife), 0.9f);
             int n = S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(k.jumpSparks * S.feel.particleScale)) : k.jumpSparks;
             var b = Fx.Sparks(u.flameTip, u.ember); b.count = n; b.angle = 90; b.arc = 70; b.speedMin = k.jumpSparkSpeed.x; b.speedMax = k.jumpSparkSpeed.y; b.gravity = 700; b.intensity = 1f; b.lifeMin = 0.3f; b.lifeMax = 0.5f;
+            b.Art("ember-coal", 1.2f, 3f);   // painted coals fly up; the drawn sparks stay when the painting is missing
             Fx.Emit(FxLayer.Impact, land, b);
             S.Shake(k.jumpShake, Vector2.up);
         }

@@ -355,6 +355,8 @@ namespace Heroes.Presentation
             int sg = kind == 2 ? 2 : 1;
             var glow = c >= 0 && c < 5 ? HeroesPalette.Glow(c) : Color.white;
             var light = Color.Lerp(glow, Color.white, 0.5f);
+            // a special born from a match that feeds a live ramp: painted rings in the gem's colour, no white ones
+            int dress = BoardLook.Dress(g, c);
             float gather = tk.gather;
             // the light: a bright mote from every other matched cell, accelerating into the special
             if (group != null)
@@ -401,8 +403,16 @@ namespace Heroes.Presentation
             {
                 var rc = kind == 2 ? Color.white : tk.bornColour;
                 HeroesAudio.Play(SoundId.SpecialBorn, kind == 2 ? 1.12f : 1f, 1, HeroesAudio.PanFor((at.x - 140) / 800f));
-                Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.slamRingFrom, tk.slamRingTo, tk.slamRingLife, tk.slamRingBright);
-                Fx.Ring(FxLayer.BoardFx, at, kind == 2 ? light : Color.Lerp(rc, glow, 0.5f), tk.slamRing2From, tk.slamRing2To, tk.slamRing2Life, tk.slamRing2Bright, true);
+                if (dress != 0)
+                {
+                    Fx.ArtRing(FxLayer.BoardFx, at, light, tk.slamRingFrom, Mathf.Min(240, tk.slamRingTo), tk.slamRingLife, 1f, false, 0, 1f);
+                    BoardLook.DressGroup(S, dress, at, c, Tuning<BoardLookTuning>.I);
+                }
+                else
+                {
+                    Fx.Ring(FxLayer.BoardFx, at, Color.white, tk.slamRingFrom, tk.slamRingTo, tk.slamRingLife, tk.slamRingBright);
+                    Fx.Ring(FxLayer.BoardFx, at, kind == 2 ? light : Color.Lerp(rc, glow, 0.5f), tk.slamRing2From, tk.slamRing2To, tk.slamRing2Life, tk.slamRing2Bright, true);
+                }
                 Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
                 if (kind == 2)
                 {
@@ -413,19 +423,30 @@ namespace Heroes.Presentation
                 }
                 else
                 {
-                    Fx.Ring(FxLayer.BoardFx, at, rc, tk.bornRingFrom, tk.bornRingTo, tk.bornRingLife, tk.bornRingBright);
+                    if (dress == 0) Fx.Ring(FxLayer.BoardFx, at, rc, tk.bornRingFrom, tk.bornRingTo, tk.bornRingLife, tk.bornRingBright);
                     S.Shake(tk.blastSlamShake);
                 }
             }, true);
         }
 
-        /// <summary>Pop ghosts: a gem-shaped copy that swells and fades, a light core and a few sparks per cell.</summary>
+        /// <summary>
+        /// Pop ghosts: a copy of the gem itself that swells and fades (its own cut and colours, so no flat pale octagon is
+        /// left on the board), a light core and a few sparks per cell. The plain gem-shaped copy is the fallback.
+        /// </summary>
         public void PopCell(int j, int c, float delay = 0, float sparks = 1f)
         {
             if (S == null || c < 0 || c > 4) return;
             var tk = Tuning<BoardFxTuning>.I;
             var at = HeroesFx.Cell(j); var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
             float swell = tk.popSwell, white = tk.popWhite;
+            var gem = BoardLook.Gem(c, 0);
+            if (gem != null)
+                S.Sprite(FxLayer.BoardFx, gem, at, new Vector2(tk.popSize, tk.popSize), Color.white, FxMat.Alpha(1f), tk.popLife, (it, p) =>
+                {
+                    it.rt.localScale = Vector3.one * (1 + swell * Ease.OutCubic(p));
+                    it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(p));
+                }, delay);
+            else
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Gem), at, new Vector2(tk.popSize, tk.popSize), core, FxMat.Alpha(tk.popBright), tk.popLife, (it, p) =>
             {
                 it.rt.localScale = Vector3.one * (1 + swell * Ease.OutCubic(p));
@@ -877,6 +898,7 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ embers, root shells, primed specials, chill
 
         readonly FxItem[] emberMark = new FxItem[25], primeMark = new FxItem[25];
+        FxItem sunMark; int sunCell = -1;
 
         static void EndItem(FxItem it) { if (it != null && it.Alive) it.life = Mathf.Min(it.life, it.age); }
 
@@ -887,6 +909,14 @@ namespace Heroes.Presentation
         void UpdateMarks()
         {
             var g = fx.G; if (g == null || S == null) return;
+            // Dawn's Sunspot: the lit cell wears a painted sun for as long as the rules keep it lit (g.sun can end with
+            // no event, on a new boss), and a recast on another cell moves it
+            int lit = g.sun != null && g.sun.Cell >= 0 && g.sun.Cell < 25 ? g.sun.Cell : -1;
+            if (sunMark != null && (lit != sunCell || !sunMark.Alive)) { EndItem(sunMark); sunMark = null; sunCell = -1; }
+            // the rules light it at the cast; the mark waits for the cutscene's sun bolt to land on the cell
+            var shot = fx.Cine != null ? fx.Cine.Shot : null;
+            bool inFlight = shot != null && shot.sp != null && shot.sp.Kind == "sunspot" && !Abilities.Sunspot.Landed;
+            if (lit >= 0 && sunMark == null && !inFlight) { sunMark = SunMark(lit); sunCell = lit; }
             int order = 0;
             for (int j = 0; j < 25; j++)
             {
@@ -901,6 +931,54 @@ namespace Heroes.Presentation
                 else if (!primed && primeMark[j] != null) { EndItem(primeMark[j]); primeMark[j] = null; }   // fell to another cell or fired (Blast flares it)
                 if (primed && primeMark[j] != null) primeMark[j].f0 = order;
             }
+        }
+
+        /// <summary>
+        /// The Sunspot on cell j, riding whatever gem sits there: slow painted rays of light over the cell (sun-flare, added
+        /// at a low alpha so the gem under it keeps its colour and shape), a warm glow, and a small painted sun (sun-disc)
+        /// on the cell's upper right corner with the delays still to earn on it. It flares each time a match through the
+        /// cell earns one (the count drops). Without the paintings the rays are a soft star and the sun a soft gold dot.
+        /// Numbers are the constants here: BoardFxTuning has an asset and this mark is a Lab variant's.
+        /// </summary>
+        FxItem SunMark(int j)
+        {
+            const float RaySize = 330, GlowSize = 250, DiscSize = 92, Pulse = 1.1f;
+            var gold = new Color(1f, 0.82f, 0.32f); var amber = new Color(1f, 0.62f, 0.16f);
+            var grp = S.Group(FxLayer.BoardFx, HeroesFx.Cell(j), 99999f, null, 0, true);
+            var glow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * GlowSize, FxMat.Add(1f));
+            var raySp = FxArt.Or("sun-flare", 0, FxShape.Star, out bool rayPainted);
+            var rays = KidImage(grp.rt, raySp, Vector2.zero, Vector2.one * RaySize * (rayPainted ? 1f : 0.7f), FxMat.Add(1f));
+            var discPos = new Vector2(62, 62);
+            var discSp = FxArt.Or("sun-disc", 0, FxShape.Glow, out bool discPainted);
+            var disc = KidImage(grp.rt, discSp, discPos, Vector2.one * DiscSize, discPainted ? FxMat.Alpha(1f) : FxMat.Add(1.2f));
+            var go = new GameObject("sunN", typeof(RectTransform));
+            var trt = (RectTransform)go.transform; trt.SetParent(grp.rt, false); trt.anchoredPosition = discPos; trt.sizeDelta = Vector2.one * DiscSize;
+            var num = go.AddComponent<TMPro.TextMeshProUGUI>();
+            num.fontSize = 40; num.fontStyle = TMPro.FontStyles.Bold; num.alignment = TMPro.TextAlignmentOptions.Center; num.raycastTarget = false;
+            num.textWrappingMode = TMPro.TextWrappingModes.NoWrap; num.color = new Color(0.25f, 0.12f, 0.02f);
+            float born = HeroesFx.Now, flareAt = -9; int uses = fx.G != null && fx.G.sun != null ? fx.G.sun.Uses : 0;
+            grp.tick = (it, p) =>
+            {
+                var m = fx.G != null ? fx.G.sun : null;
+                float t = HeroesFx.Now - born;
+                if (m != null && m.Uses < uses) flareAt = HeroesFx.Now;
+                if (m != null) uses = m.Uses;
+                float flare = Mathf.Clamp01(1 - (HeroesFx.Now - flareAt) / 0.5f);
+                float br = 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2 * Pulse);
+                bool last = m != null && m.Left <= 1;   // its last lit move: the light beats faster
+                if (last) br = 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2 * Pulse * 2.2f);
+                float popIn = Ease.OutBack(Mathf.Clamp01(t / 0.3f), 2f);
+                it.rt.anchoredPosition = HeroesFx.Cell(j) + Offset(j);
+                it.rt.localScale = Vector3.one * Mathf.Max(0.01f, popIn);
+                glow.color = Fx.Hdr(amber, Mathf.Lerp(0.22f, 0.36f, br) + 0.4f * flare);
+                rays.color = rayPainted ? new Color(1, 1, 1, Mathf.Lerp(0.34f, 0.5f, br) + 0.5f * flare) : Fx.Hdr(gold, Mathf.Lerp(0.3f, 0.45f, br) + 0.4f * flare);
+                rays.rectTransform.localRotation = Quaternion.Euler(0, 0, ReducedMotion ? 0 : t * 14f);
+                rays.rectTransform.localScale = Vector3.one * (1 + 0.05f * br + 0.3f * flare);
+                disc.color = discPainted ? Color.white : Fx.Hdr(gold, 0.95f);
+                disc.rectTransform.localScale = Vector3.one * (1 + 0.06f * br + 0.35f * flare);
+                num.text = m != null && m.Uses > 0 ? m.Uses.ToString() : "";
+            };
+            return grp;
         }
 
         /// <summary>The ember on cell j: a breathing glow, the painted coal (or a code glow), and a countdown badge.</summary>

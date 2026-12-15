@@ -16,6 +16,9 @@ namespace Heroes.Tests.PlayMode
     /// _run/fx/. Each test also asserts what the rule did to the board or the heroes, read from the rules events the HUD
     /// sees (HeroesGame.Seen, since the game clears g.ev every frame). Fast cutscenes. Each kind is pinned on its hero's
     /// own copy of the ability, so the tests pass before and after the data switch. Run with -testCategory Abilities2.
+    /// Banish, Bash and Sunspot (15 Dec) follow the same three frames: a2_banish_1..3, a2_bash_1..3, a2_sunspot_1..3.
+    /// Players get the full-length cutscene by default, so Mirel's, Garro's and Brann's kinds, which had fast shots only,
+    /// each have one frame of it as well: a2_swell_full, a2_temper_full, a2_rekindle_full (Fast effects off).
     /// </summary>
     [Category("Abilities2")]
     public class Abilities2Shots
@@ -30,9 +33,9 @@ namespace Heroes.Tests.PlayMode
             if (FxCapture.Game != null) FxCapture.Game.Seen -= See;
         }
 
-        IEnumerator Start(string kind, int slot, int[] team, double pow = double.NaN)
+        IEnumerator Start(string kind, int slot, int[] team, double pow = double.NaN, bool fast = true)
         {
-            yield return Abil2Kit.Setup(kind, slot, team, true, pow: pow);
+            yield return Abil2Kit.Setup(kind, slot, team, fast, pow: pow);
             seen.Clear(); FxCapture.Game.Seen += See;
         }
 
@@ -232,6 +235,119 @@ namespace Heroes.Tests.PlayMode
             Assert.AreNotEqual(2, sp.Int("to"), "the colour drawn is another hero's");
             Assert.Greater(sp.Ints("cells").Count, 0, "no gems turned");
             int ally = sp.Int("ally"); Assert.GreaterOrEqual(ally, 0); Assert.AreEqual(sp.Int("to"), g.team[ally].C);
+        }
+
+        // ---- banish (Wren's default since 15 Dec), and the two Lab variants bash and sunspot ----
+
+        [UnityTest]
+        public IEnumerator Banish()
+        {
+            // Wren Gloamweaver (Dusk, slot 4): every gem of her colour breaks and that colour stops falling for six swaps.
+            // Frames: the shadow crossing the board with her gems shelled, the hit with the shells cracked and the ban
+            // line, and the break once the rules take the gems (blast kind 5).
+            yield return Start("banish", 4, new[] { 1, 1, 2, 1, 1 }, 6);
+            var g = FxCapture.Game.Game; int c = g.team[4].C; int own = g.gems.Count(k => k == c);
+            Assert.Greater(own, 0, "no gem of Wren's colour on the board to banish");
+            yield return Shoot("banish", 4, e => e.T == "blast" && e.Int("kind") == 5, 9);
+            var sp = Special(); var bl = seen.First(e => e.T == "blast" && e.Int("kind") == 5);
+            Assert.AreEqual(c, sp.Int("from"), "banish takes her own colour"); Assert.AreEqual(c, bl.Int("k"));
+            Assert.AreEqual(own, bl.Ints("cells").Count, "every gem of her colour breaks");
+            Assert.IsNotNull(g.ban, "the colour is not banned"); Assert.AreEqual(c, g.ban.C);
+            Assert.AreEqual(6, sp.Int("swaps"));
+            Assert.IsFalse(g.gems.Any(k => k == c), "her colour still fell into the gaps");
+        }
+
+        [UnityTest]
+        public IEnumerator Bash()
+        {
+            // Orrin Stonevow is Sun pick 3; NewGame clamps picks to 0..2, so he is patched onto slot 3 as Part10SelfShield
+            // does. He kept 60 of his own Bulwark shield, so the slam on the boss shows (a first cast has none).
+            // Frames: the tower shield falling, the slam on the boss with the shield back up, and the wall settled.
+            yield return Start("bash", 3, new[] { 1, 1, 1, 1, 1 });
+            var g = FxCapture.Game.Game; var h = g.team[3]; var d = Data.Heroes[3][3];
+            Assert.AreEqual("Orrin Stonevow", d.Name, "Sun pick 3 should be Orrin");
+            h.Name = d.Name; h.Pick = 3; h.R = d.R; h.Sp = d.Sp.Clone(); h.Passive = d.Passive;
+            h.Sp.Kind = "bash"; h.Sp.Hit = 6; h.Sp.Pow = 80; h.Sp.Rest = 3;
+            h.ShSrc.Add(new ShieldSrc { Key = "sp3", Val = 60 }); h.Shield += 60;
+            yield return FxCapture.Frames(10);
+            yield return Shoot("bash", 3, null, 16);
+            var sp = Special();
+            Assert.IsNotNull(sp, "no special event");
+            Assert.AreEqual(60, sp.Num("left"), 1e-6, "the shield he kept"); Assert.AreEqual(180, sp.Num("bash"), 1e-6, "three times what was left");
+            Assert.GreaterOrEqual(h.Shield, 80 - 1e-6, "the shield is back up");
+        }
+
+        [UnityTest]
+        public IEnumerator Sunspot()
+        {
+            // Dawn Kestrel (Sun pick 0, slot 3). Frames: Glare's wind-up, the sun bolt landing on the middle gem (it leaves
+            // the boss at the hit and takes 0.3 s), and the painted sun mark that stays on the gem once the cutscene has gone.
+            yield return Start("sunspot", 3, new[] { 1, 1, 1, 0, 1 });
+            var g = FxCapture.Game.Game; var s0 = g.team[3].Sp; s0.Hit = 12; s0.Moves = 3; s0.Cap = 2;
+            yield return FxShowcase.Fire(3);
+            yield return Abil2Kit.UntilT(0.76f);
+            FxCapture.Shot("a2_sunspot_1");
+            yield return Abil2Kit.UntilImpact();
+            yield return Abil2Kit.Shots((22, "a2_sunspot_2"));
+            for (int n = 0; n < 300 && Abil2Kit.Cine.Shot != null; n++) yield return null;
+            yield return FxCapture.Frames(20);
+            FxCapture.Shot("a2_sunspot_3");
+            var sp = Special();
+            Assert.IsNotNull(sp, "no special event");
+            Assert.AreEqual(12, sp.Int("cell"), "the middle gem of the 5 x 5 board");
+            Assert.IsNotNull(g.sun, "nothing is lit"); Assert.AreEqual(12, g.sun.Cell);
+            Assert.AreEqual(3, g.sun.Left, "lit for three moves"); Assert.AreEqual(2, g.sun.Uses, "two delays to earn");
+        }
+
+        // ---- the full-length cutscene (the default; the tests above run Fast effects) ----
+
+        // one frame of the full-length cutscene, `frames` after its hit: a2_<kind>_full
+        IEnumerator FullShot(string kind, int slot, int frames)
+        {
+            Assert.AreEqual(false, CutsceneDirector.FastOverride, "this shot is for the full-length cutscene");
+            yield return FxShowcase.Fire(slot);
+            yield return Abil2Kit.UntilImpact();
+            yield return Abil2Kit.Shots((frames, "a2_" + kind + "_full"));
+            yield return UntilSeen(e => e.T == "special", "the " + kind + " special event");
+        }
+
+        [UnityTest]
+        public IEnumerator SwellFull()
+        {
+            // Mirel's Undertow as players see it: the heal wave on the cards, the team at half health
+            yield return Start("swell", 1, new[] { 1, 1, 1, 1, 1 }, fast: false);
+            var g = FxCapture.Game.Game;
+            PinRamp(1, 6, 0.03, 0.1, 3, 10, 4);
+            foreach (var x in g.team) x.Hp = System.Math.Round(x.Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return FullShot("swell", 1, 14);
+            Assert.AreEqual(4, Special().Int("n")); Assert.AreEqual(1, g.ramps.Count); Assert.AreEqual("swell", g.ramps[0].Kind);
+            Assert.IsTrue(g.team.All(x => x.Hp > System.Math.Round(x.Max * 0.5)), "the cast heals the team");
+        }
+
+        [UnityTest]
+        public IEnumerator TemperFull()
+        {
+            // Garro's temper as players see it: the forged Sun gems just after the hammer lands
+            yield return Start("temper", 3, new[] { 1, 1, 2, 2, 1 }, 3, fast: false);
+            var g = FxCapture.Game.Game; int sun = g.gems.Count(k => k == 3);
+            yield return FullShot("temper", 3, 10);
+            var cells = Special().Ints("cells");
+            Assert.AreEqual(System.Math.Min(3, sun), cells.Count, "up to three Sun gems are forged");
+            Assert.AreEqual(0, g.rush, "temper gives no Rush");
+        }
+
+        [UnityTest]
+        public IEnumerator RekindleFull()
+        {
+            // Brann's rekindle as players see it: the fallen hero back up and the spare healing banked as shields
+            yield return Start("rekindle", 0, new[] { 2, 1, 2, 1, 1 }, fast: false);
+            var g = FxCapture.Game.Game; var sp = g.team[0].Sp; sp.Pow = 0.7; sp.Rest = 0.4; sp.Heal = 0.5;
+            g.team[2].Hp = 0; g.team[3].Hp = System.Math.Round(g.team[3].Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return FullShot("rekindle", 0, 16);
+            Assert.Greater(g.team[2].Hp, 0, "the fallen hero is back up");
+            Assert.Greater(g.team[4].Shield, 0, "a full hero banks a shield");
         }
     }
 }

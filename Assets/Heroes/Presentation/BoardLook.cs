@@ -30,6 +30,8 @@ namespace Heroes.Presentation
             var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
             var hot = Color.Lerp(glow, Color.white, 0.55f * heat);
             var mid = Centroid(cells);
+            // a match that feeds a live ramp wears that ability's painted look in place of the drawn rings
+            int dress = alive ? Dress(fx.G, c) : 0;
 
             // shards per cell grow with the match size and the chain (HTML 4, 6, 10, plus 2 from chain 3)
             int size = Mathf.Clamp(n - 3, 0, 2), steps = Mathf.Clamp(chain - 1, 0, 4);
@@ -40,9 +42,11 @@ namespace Heroes.Presentation
             {
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), mid) / 200f * tk.matchStagger;
                 var chips = ShardBurst(c, shards, size, size + steps, tk);
-                Pop(b, S, cells[i], c, d, heat, 0, swell, null, chips, chain >= tk.outlineChainAt);
+                // dressed: the flat flash over the gem is cut right down, so the painting carries the cell
+                Pop(b, S, cells[i], c, d, heat, 0, swell, null, chips, chain >= tk.outlineChainAt, dress != 0 ? tk.dressFlash : 1f);
                 PaintedSparks(S, cells[i], c, d, tk);
-                if (n == 3) Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), hot, tk.threeRingFrom, tk.threeRingTo, tk.threeRingLife, tk.threeRingBright + heat, true, d);
+                if (dress != 0) DressCell(S, dress, cells[i], c, d, tk);
+                else if (n == 3) Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), hot, tk.threeRingFrom, tk.threeRingTo, tk.threeRingLife, tk.threeRingBright + heat, true, d);
             }
             if (n == 3 && tk.threeSparks > 0)
             {
@@ -72,7 +76,8 @@ namespace Heroes.Presentation
             if (n == 4)
             {
                 Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fourRingFrom, tk.fourRingTo, tk.fourRingLife, tk.fourRingBright + heat, false, 0, tk.artRingBright);
-                Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fourRing2From, tk.fourRing2To, tk.fourRing2Life, tk.fourRing2Bright, true);
+                if (dress != 0) DressGroup(S, dress, mid, c, tk);
+                else Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fourRing2From, tk.fourRing2To, tk.fourRing2Life, tk.fourRing2Bright, true);
                 Fx.Glow(FxLayer.BoardFx, mid, core, tk.fourGlowSize, tk.fourGlowLife, tk.fourGlowBright);
                 var burst = Fx.Sparks(glow, core).Count(tk.fourSparks); burst.radius = tk.fourRadius; burst.speedMin = tk.fourSpeedMin; burst.speedMax = tk.fourSpeedMax; burst.sizeMin = tk.fourSizeMin; burst.sizeMax = tk.fourSizeMax; burst.lifeMin = tk.fourLifeMin; burst.lifeMax = tk.fourLifeMax; burst.gravity = tk.fourGravity;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
@@ -84,7 +89,8 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.BoardFx, mid, glow, tk.fiveGlow2Size, tk.fiveGlow2Life, tk.fiveGlow2Bright, 0, tk.fiveGlow2Delay);
                 Flare(S, mid, Color.Lerp(glow, Color.white, tk.fiveFlareWhite), tk.fiveFlareSize, tk.fiveFlareLife, tk.fiveFlareBright);
                 Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fiveRingFrom, tk.fiveRingTo, tk.fiveRingLife, tk.fiveRingBright, false, 0, tk.artRingBright);
-                Fx.Ring(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveRing2White), tk.fiveRing2From, tk.fiveRing2To, tk.fiveRing2Life, tk.fiveRing2Bright, true);
+                if (dress != 0) DressGroup(S, dress, mid, c, tk);
+                else Fx.Ring(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveRing2White), tk.fiveRing2From, tk.fiveRing2To, tk.fiveRing2Life, tk.fiveRing2Bright, true);
                 var burst = Fx.Sparks(Color.Lerp(glow, Color.white, tk.fiveRing2White), glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
                 S.Shake(1); fx.HoldFx(tk.fiveHold); S.PostPulse(tk.fivePulse);
@@ -106,11 +112,109 @@ namespace Heroes.Presentation
             }
         }
 
+        // ================================================================== ramp dress
+
+        /// <summary>
+        /// What a match of colour <paramref name="c"/> wears while it feeds a live ramp ability: 1 water, when Mirel's
+        /// Undertow (swell) or Oska's Riptide (surge) is counting that colour, 2 ember, when a stoked burn of that colour (Pyra's Stoke) is on the
+        /// boss, else 0. Read from the rules' state at the match, so it ends with the ramp or the burn. The dress swaps the drawn rings of the plain match for painted pieces (FxArt), with the soft painted ring
+        /// as the fallback when a file is missing; nothing in it is a white line.
+        /// </summary>
+        internal static int Dress(Game g, int c)
+        {
+            if (g == null || c < 0 || c > 4) return 0;
+            if (g.ramps != null) foreach (var r in g.ramps) if (r != null && r.C == c && (r.Kind == "swell" || r.Kind == "surge")) return 1;
+            if (g.burns != null) foreach (var u in g.burns) if (u != null && u.C == c && u.Cap > 0 && u.Left > 0) return 2;
+            return 0;
+        }
+
+        /// <summary>A painted picture that opens from half size and fades: white tint for a cut-out, the piece's own blend.</summary>
+        static FxItem DressArt(FxStage S, Sprite sp, bool additive, Vector2 at, Vector3 sizeLifeAlpha, float delay, float turn = 0)
+        {
+            float size = sizeLifeAlpha.x, life = Mathf.Max(0.05f, sizeLifeAlpha.y), a0 = sizeLifeAlpha.z;
+            var it0 = S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * size * 0.5f, new Color(1, 1, 1, 0), additive ? FxMat.Add(1.2f) : FxMat.Alpha(1f), life, (it, p) =>
+            {
+                it.rt.sizeDelta = Vector2.one * size * (0.5f + 0.5f * Ease.OutCubic(p));
+                it.img.color = new Color(1, 1, 1, a0 * Ease.Win(p, 0, 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.4f, 1))));
+            }, delay);
+            if (it0 != null && turn != 0) it0.rt.localRotation = Quaternion.Euler(0, 0, turn);
+            return it0;
+        }
+
+        /// <summary>
+        /// One matched cell in the dress. Water throws up a painted crown and a few painted drops that fall back. Ember
+        /// flares a painted burst, a flame tongue licks up from the cell and a few painted coals rise.
+        /// </summary>
+        static void DressCell(FxStage S, int dress, int j, int c, float delay, BoardLookTuning tk)
+        {
+            if (j < 0 || j >= 25) return;
+            var at = HeroesFx.Cell(j); var glow = HeroesPalette.Glow(c); var core = HeroesPalette.Core(c);
+            if (dress == 2)
+            {
+                var burst = FxArt.Pick("ember-burst");
+                if (burst != null) DressArt(S, burst, true, at, tk.dressBurst, delay, Fx.Rand(0, 360));
+                else Fx.ArtRing(FxLayer.BoardFx, at, glow, tk.threeRingFrom, tk.threeRingTo, tk.dressBurst.y, 1f, false, delay, 1f);
+                var tongue = FxArt.Pick("ember-tongue", j);
+                if (tongue != null)
+                {
+                    float w = tk.dressTongue.x, h = tk.dressTongue.y, life = Mathf.Max(0.05f, tk.dressTongue.z);
+                    var it0 = S.Sprite(FxLayer.BoardFx, tongue, at + Vector2.down * 50, new Vector2(w, h * 0.4f), new Color(1, 1, 1, 0), FxMat.Add(1.2f), life, (it, p) =>
+                    {
+                        it.rt.sizeDelta = new Vector2(w * (1 - 0.25f * p), h * (0.4f + 0.6f * Ease.OutCubic(p)));
+                        it.img.color = new Color(1, 1, 1, Ease.Bump(p, 0.25f));
+                    }, delay);
+                    if (it0 != null) it0.rt.pivot = new Vector2(0.5f, 0.08f);   // it grows up from its root
+                }
+                if (tk.dressCoals <= 0) return;
+                var coals = new FxBurst { count = tk.dressCoals, lifeMin = 0.45f, lifeMax = 0.75f, speedMin = 120, speedMax = 320, sizeMin = tk.dressCoalSize.x * 0.5f, sizeMax = tk.dressCoalSize.y * 0.5f, radius = 40, angle = 90, arc = 80, gravity = -300, shape = FxShape.Glow, additive = true, intensity = 1.2f, sortOffset = tk.shardSort + 1 }.Cols(Color.Lerp(glow, Color.white, 0.3f), core);
+                coals.Art("ember-coal", 1.2f, 2f);
+                if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, coals); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, coals));
+                return;
+            }
+            var crown = FxArt.Pick("tide-splash", 0);
+            if (crown != null) DressArt(S, crown, false, at, tk.dressCrown, delay);
+            else Fx.ArtRing(FxLayer.BoardFx, at, glow, tk.threeRingFrom, tk.threeRingTo, tk.dressCrown.y, 1f, false, delay, 1f);
+            if (tk.dressDrops <= 0) return;
+            var drops = new FxBurst { count = tk.dressDrops, lifeMin = 0.4f, lifeMax = 0.65f, speedMin = 260, speedMax = 560, sizeMin = tk.dressDropSize.x * 0.5f, sizeMax = tk.dressDropSize.y * 0.5f, radius = 40, angle = 90, arc = 110, gravity = 1500, shape = FxShape.Glow, additive = false, intensity = 1f, shrink = false, sortOffset = tk.shardSort + 1 }.Cols(Color.Lerp(glow, Color.white, 0.4f), core);
+            drops.Art("tide-drop", 1f, 2f);
+            if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, drops); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, drops));
+        }
+
+        /// <summary>A group of four or more (and a new special's slam) in the dress: one painted splash over its middle.</summary>
+        internal static void DressGroup(FxStage S, int dress, Vector2 mid, int c, BoardLookTuning tk)
+        {
+            if (S == null) return;
+            if (dress == 2)
+            {
+                var burst = FxArt.Pick("ember-burst");
+                if (burst != null) DressArt(S, burst, true, mid, tk.dressBigBurst, 0, Fx.Rand(0, 360));
+                else Fx.ArtRing(FxLayer.BoardFx, mid, HeroesPalette.Glow(c), tk.fourRing2From * 0.5f, Mathf.Min(240, tk.dressBigBurst.x * 0.5f), tk.dressBigBurst.y, 1f, false, 0, 1f);
+                return;
+            }
+            var splash = FxArt.Pick("tide-splash", 3);
+            if (splash != null) DressArt(S, splash, false, mid, tk.dressSplash, 0, Fx.Rand(0, 360));
+            else Fx.ArtRing(FxLayer.BoardFx, mid, HeroesPalette.Glow(c), tk.fourRing2From * 0.5f, Mathf.Min(240, tk.dressSplash.x * 0.5f), tk.dressSplash.y, 1f, false, 0, 1f);
+        }
+
+        /// <summary>
+        /// The painted head of the orbs a dressed match sends to its hero (a water drop, a coal), or null for the plain orb.
+        /// <paramref name="additive"/> says which blend the picture wants; <paramref name="trails"/> is true when its
+        /// top points away from the flight (a drop's tip), so the orb turns it to trail.
+        /// </summary>
+        public static Sprite OrbHead(Game g, int c, int i, out bool additive, out bool trails)
+        {
+            additive = false; trails = false;
+            int dress = Dress(g, c);
+            if (dress == 1) { trails = true; return FxArt.Pick("tide-drop", i); }
+            if (dress == 2) { additive = true; return FxArt.Pick("ember-coal", i); }
+            return null;
+        }
+
         /// <summary>
         /// One cleared gem: a copy of its sprite swells and fades while a lit silhouette of it flashes over the top, a
         /// soft core glow and a few sparks. <paramref name="heat"/> 0..1 whitens the flash (chain escalation).
         /// </summary>
-        static void Pop(BoardFx b, FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null, bool hot = false)
+        static void Pop(BoardFx b, FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null, bool hot = false, float flashMul = 1f)
         {
             if (j < 0 || j >= 25 || c < 0 || c > 4) return;
             var tk = Tuning<BoardLookTuning>.I;
@@ -141,7 +245,7 @@ namespace Heroes.Presentation
             b.NotePop(j, S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Fx.Hdr(flash, 0), flashMat, tk.flashLife, (it, p) =>
             {
                 it.rt.localScale = Squash(p, swell * flashSwell);
-                it.img.color = Fx.Hdr(flash, flashAlpha * Ease.Bump(p, flashBump));
+                it.img.color = Fx.Hdr(flash, flashAlpha * flashMul * Ease.Bump(p, flashBump));
             }, delay));
             // under the pop: a painted burst in the gem colour (fx-impact, one of four drawings by cell), or the soft glow
             // when the painting is missing or popImpactSize is 0

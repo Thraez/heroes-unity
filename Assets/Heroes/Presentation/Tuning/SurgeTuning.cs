@@ -15,6 +15,8 @@ namespace Heroes.Presentation
         [Tooltip("Real seconds a pulse lasts.")] public float pulseLife = 0.45f;
         [Tooltip("Ring on each pulse, canvas pixels across at start (end is the glow size).")] public float ringFrom = 80;
         [Range(0, 1)] public float ringBright = 0.8f;
+        [Tooltip("Painted water crown on each pulse: its width as a share of the glow size, and its alpha.")] public float crownScale = 0.9f;
+        [Range(0, 1)] public float crownAlpha = 0.85f;
         [Tooltip("Drops thrown up per pulse, plus one for every two gems counted.")] public int pulseDrops = 4;
         [Tooltip("Real seconds between two pulses at least: a cascade sends one grow per match group.")] public float pulseGap = 0.12f;
 
