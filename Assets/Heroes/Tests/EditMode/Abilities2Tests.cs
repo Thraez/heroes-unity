@@ -572,6 +572,28 @@ namespace Heroes.Tests.EditMode
             Assert.IsFalse(sp.Has("cells"));
         }
 
+        // ---- Lab switch boardonly: the board-changing abilities skip their own boss hit ----
+
+        [Test]
+        public void BoardOnlySkipsTheHitOfBoardAbilitiesAndNoOthers()
+        {
+            foreach (var (slot, kind, pow) in new[] { (2, "bloom", 0.0), (2, "feed", 0.0), (4, "shatter", 0.0), (1, "wash", 2.0) })
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire,boardonly"), Team = TeamPick.Picks(Team), Contracts = new string[0], Mode = "moves" });
+                Pin(g, slot, kind, pow: pow, hit: 6);
+                var h = g.team[slot]; h.Charge = h.Need; int from = g.ev.Count; Rules.FireHero(g, slot);
+                for (int i = 0; i < 200 && g.cine != null && First(g, from, "bosshit") == null; i++) Rules.Step(g, 1 / 60.0);
+                var hit = First(g, from, "bosshit");
+                Assert.IsNotNull(hit, kind + ": the cast still sends its hit event"); Assert.AreEqual(0, hit.Num("d"), kind); Assert.AreEqual(slot, hit.Int("slot")); Assert.IsTrue(hit.Bool("big"));
+            }
+            var k = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire,boardonly"), Team = TeamPick.Picks(Team), Contracts = new string[0], Mode = "moves" });
+            Pin(k, 0, "nuke", hit: 28);
+            var own = g0Hit(k, 0); Assert.AreEqual(JsMath.Round(k.team[0].Atk * 28), own.Num("d"), 1e-9, "a hit ability keeps its hit");
+            var off = New(); Pin(off, 2, "bloom", pow: 0, hit: 4);
+            Assert.AreEqual(JsMath.Round(off.team[2].Atk * 4), g0Hit(off, 2).Num("d"), 1e-9, "with the switch off, bloom hits");
+        }
+        static GameEvent g0Hit(Game g, int slot) { int from = Fire(g, slot); return g.ev.Skip(from).First(e => e.T == "bosshit" && e.Int("slot") == slot && e.Bool("big")); }
+
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>

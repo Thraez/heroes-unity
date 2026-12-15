@@ -587,6 +587,8 @@ namespace Heroes.Logic
                 if (g.tu == null || g.tu.Made != g.made) g.tu = new Teamup { Made = g.made };
                 if (!g.tu.M.Any(m => m.H == h)) { tu = g.tu; mul = 1 + p * tu.M.Count; }
             }
+            // Lab 'boardonly': a board-changing ability skips its own hit. The 0 hit is still sent, so the view's cast lands.
+            if (g.lab.boardonly && IsBoardKind(s.Kind)) hit = 0;
             double bse = h.Atk * g.atkMul * hit; int stage = g.stage;
             double d = HitBoss(g, bse * mul, h.C, true, h.Slot, true);
             if (tu != null && !g.over && g.stage == stage)
