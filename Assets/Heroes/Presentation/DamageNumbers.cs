@@ -91,8 +91,10 @@ namespace Heroes.Presentation
             return c;
         }
 
-        /// <summary>A plain text item that pops in, holds and rises out. Returns the item; the text is item.data.</summary>
-        public FxItem Pop(string text, Vector2 at, Color col, float size, float life = 0.9f, float rise = 120, float popFrom = 1.6f, FxLayer layer = FxLayer.Numbers, float delay = 0, Color? outline = null, float outlineW = 0.22f, bool finisher = false)
+        /// <summary>A plain text item that pops in, holds and rises out. Returns the item; the text is item.data.
+        /// <paramref name="driftX"/> moves it that many canvas px sideways as it rises (a hero's damage number leaves the
+        /// chest for the side of the head, not the face).</summary>
+        public FxItem Pop(string text, Vector2 at, Color col, float size, float life = 0.9f, float rise = 120, float popFrom = 1.6f, FxLayer layer = FxLayer.Numbers, float delay = 0, Color? outline = null, float outlineW = 0.22f, bool finisher = false, float driftX = 0)
         {
             if (S == null) return null;
             var tk = Tuning<DamageNumbersTuning>.I;
@@ -115,7 +117,8 @@ namespace Heroes.Presentation
                 float s = a < popTime ? Mathf.Lerp(popFrom, 1f, Ease.OutCubic(a / popTime)) : 1f;
                 x.rt.localScale = Vector3.one * s;
                 float out01 = Mathf.Clamp01((a - hold) / Mathf.Max(0.01f, life - hold));
-                x.rt.anchoredPosition = x.a + new Vector2(0, rise * Ease.OutQuad(out01));
+                float up = Ease.OutQuad(out01);
+                x.rt.anchoredPosition = x.a + new Vector2(driftX * up, rise * up);
                 KeepInside(x, t, tk.playMargin, ref measured, ref lo, ref hi);
                 var c = t.color; c.a = 1 - out01; t.color = c;
             };
@@ -272,20 +275,31 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// Damage to a hero card (heroes.html fxB_apply and fxB_num): a red <c>-N</c> with a down chevron, the shield's
+        /// Damage to a hero (heroes.html fxB_apply and fxB_num): a red <c>-N</c> with a down chevron, the shield's
         /// share as a number in a hexagon above it, a hexagon with 0 and "blocked" when the shield took it all, DOWN in
-        /// place of the number when the hit downs the hero, and the bar-lost line under the card. Mega hits are bigger.
+        /// place of the number when the hit downs the hero, and the bar-lost line on the charge row. Mega hits are bigger.
+        /// The number starts low on the body, just over the ledge and the name strip (HeroesFx.CardFeet plus heroStartLift,
+        /// a row higher on alternate hits), and rises to one side: it stops heroHeadClear under HeroesFx.CardHead and ends
+        /// heroDrift px to the right, beside the chin, so no number sits on a face. The shield hexagon and the word
+        /// blocked follow the same rule.
         /// </summary>
         public void HeroHitFull(int s, double d, double blocked, double lost, int weight, bool mega, bool down)
         {
             var k = Tuning<DamageNumbersTuning>.I;
             heroAlt ^= 1;
-            var top = HeroesFx.CardTop(s) + new Vector2(0, heroAlt == 0 ? k.heroRows.x : k.heroRows.y);
             float size = mega ? k.heroSizeMega : weight >= 2 ? k.heroSizeHeavy : k.heroSizeLight;
-            // the damage number's baseline at CardTop + heroBaseline (play y 590, 30 px above the drawn card top), or a
-            // row higher on alternate hits; the text box is centred, so its centre sits baselineShare x size above that
-            var dmg = HeroesFx.CardTop(s) + new Vector2(0, k.heroBaseline + (heroAlt == 0 ? 0 : k.heroRowStep) + k.baselineShare * size);
+            var feet = HeroesFx.CardFeet(s);
+            float row = heroAlt == 0 ? 0 : k.heroRowLift, ceiling = HeroesFx.CardHead(s).y - k.heroHeadClear, drift = k.heroDrift;
+            // the text box is centred, so its centre sits baselineShare x size above the baseline and its top heroCapTop x size above the centre
+            var dmg = new Vector2(feet.x, feet.y + k.heroStartLift + row + k.baselineShare * size);
+            // shield badges and the word blocked: a little higher on the body, the same two rows
+            var top = new Vector2(feet.x, feet.y + k.heroBlockLift + row);
             var hd = k.heroDamage; var hs = k.heroShield; var bl = k.barLost;
+            // the shield's share sits above the damage number when there is one, at the badge row otherwise (DOWN)
+            bool share = blocked > 0 && (d > 0 || down), stacked = share && d > 0 && !down;
+            string shareText = share ? Mathf.RoundToInt((float)blocked).ToString() : null;
+            var shareAt = stacked ? dmg + new Vector2(0, k.heroShieldStep) : top;
+            float shareRise = share ? Mathf.Clamp(HexRoom(shareText, shareAt, k.hexNumberSize, null, k, ceiling), 0, hs.rise) : 0;
             if (down)
             {
                 // centred on its own card at a fixed height (not the alternating rows), small and tight enough to stay
@@ -297,16 +311,18 @@ namespace Heroes.Presentation
             else if (d > 0)
             {
                 // a pixel dark edge, so the number holds over bright boss effects (it vanished in the Cinder fire)
-                var hn = Pop("-" + Mathf.RoundToInt((float)d), dmg, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom);
+                float rise = Mathf.Clamp(ceiling - (dmg.y + k.heroCapTop * size), 0, hd.rise);
+                if (stacked) rise = shareRise = Mathf.Min(rise, shareRise);   // the number and the badge over it rise as one, so they never meet
+                var hn = Pop("-" + Mathf.RoundToInt((float)d), dmg, k.heroDamageColour, size, hd.life, rise, hd.popFrom, driftX: drift);
                 Chevron(hn, size, k);
                 if (hn != null) DarkEdge(hn, hn.data as TextMeshProUGUI, k.heroEdge, k.outlineColour);
             }
-            else if (blocked > 0) HexBadge("0", top, k.fullBlockSize, hd, "blocked", k);
-            // the shield's share sits above the damage number when there is one, above the card top otherwise (DOWN)
-            if (blocked > 0 && (d > 0 || down)) HexBadge(Mathf.RoundToInt((float)blocked).ToString(), (d > 0 && !down ? dmg : top) + new Vector2(0, k.heroShieldStep), k.hexNumberSize, hs, null, k);
+            else if (blocked > 0) HexBadge("0", top, k.fullBlockSize, hd, "blocked", k, Mathf.Clamp(HexRoom("0", top, k.fullBlockSize, "blocked", k, ceiling), 0, hd.rise), drift);
+            if (share) HexBadge(shareText, shareAt, k.hexNumberSize, hs, null, k, shareRise, drift);
             if (d <= 0 && blocked <= 0 && !down)
             {
-                var bw = Pop("blocked", top, k.shieldColour, k.blockedSize);
+                float rise = Mathf.Clamp(ceiling - (top.y + k.heroCapTop * k.blockedSize), 0, hd.rise);
+                var bw = Pop("blocked", top, k.shieldColour, k.blockedSize, 0.9f, rise, driftX: drift);
                 if (bw != null) DarkEdge(bw, bw.data as TextMeshProUGUI, k.smallEdge, k.outlineColour);
             }
             if (lost > k.barLostMin)
@@ -352,11 +368,12 @@ namespace Heroes.Presentation
         /// <summary>
         /// A pale blue number inside a hexagon (shield-blocked damage). The hexagon is its own item placed behind every
         /// number and moved with this one each frame, since a child would draw over the text. <paramref name="sub"/> puts
-        /// a small word above it (below it would land on the card's name).
+        /// a small word above it (below it would land on the card's name). It rises <paramref name="rise"/> px and drifts
+        /// <paramref name="driftX"/> px sideways as it goes (<see cref="HexRoom"/> says how far it may rise).
         /// </summary>
-        FxItem HexBadge(string text, Vector2 at, float size, DamageNumbersTuning.PopLook look, string sub, DamageNumbersTuning k)
+        FxItem HexBadge(string text, Vector2 at, float size, DamageNumbersTuning.PopLook look, string sub, DamageNumbersTuning k, float rise, float driftX)
         {
-            var it = Pop(text, at, k.shieldColour, size, look.life, look.rise, look.popFrom);
+            var it = Pop(text, at, k.shieldColour, size, look.life, rise, look.popFrom, driftX: driftX);
             if (it == null || !(it.data is TextMeshProUGUI t) || S == null) return it;
             float dia = Mathf.Max(size * k.hexPerSize, TextWidth(t, text, size) * k.hexPerWidth);
             var back = S.Sprite(FxLayer.Numbers, FxTex.Get(FxShape.Hex), at, new Vector2(dia, dia), k.hexFill, FxMat.Alpha(), look.life, null, 0, true);
@@ -394,6 +411,17 @@ namespace Heroes.Presentation
             // after the tick above, so the edge copies pick up the word's alpha in the same frame
             if (word != null) DarkEdge(it, word, k.smallEdge, k.outlineColour);
             return it;
+        }
+
+        /// <summary>
+        /// Canvas px a hexagon badge at <paramref name="at"/> may rise before its top (the word's, when it carries one)
+        /// reaches <paramref name="ceiling"/>. The hexagon's size comes from the same width estimate TextWidth falls back to;
+        /// the measured width can only make it a little wider, which the head clearance absorbs.
+        /// </summary>
+        static float HexRoom(string text, Vector2 at, float size, string sub, DamageNumbersTuning k, float ceiling)
+        {
+            float dia = Mathf.Max(size * k.hexPerSize, size * 0.58f * text.Length * k.hexPerWidth);
+            return ceiling - (at.y + dia * 0.5f + (string.IsNullOrEmpty(sub) ? 0 : k.blockedGap + k.blockedWordSize));
         }
 
         /// <summary>Damage to a hero card: red number, a blocked line above it, a bar-lost line below (see <see cref="HeroHitFull"/>).</summary>
