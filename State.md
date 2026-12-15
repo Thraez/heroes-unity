@@ -102,6 +102,15 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
     portrait.
   - **Tests**: the audit (`docs/test-audit.md`) cut 50 PlayMode tests and added a `Quick` category.
     `-testCategory` is a regex, so write `^Part9$`.
+- **15 Dec evening, after the first playtest** (all on main):
+  - Phone support (`PhoneSupport.cs`): 60 fps, safe area, touch, back button, focus loss, ASTC textures. Not tried on a phone.
+  - Moving cutscenes (`HeroBand.cs`, `docs/vfx-ideas-1.md`): every hero has a painted figure that moves, real particle
+    trails, own storyboards for Vessa, Mirel, Thorne, Sola and Wren. Ratings in `docs/polish-judge-8.md`.
+  - 43 new painted effects and icons (`docs/vfx-art-list.md`).
+  - Balance (`docs/balance-report-15dec-2.md`): a line of waiting blasts no longer feeds itself for ever, chains no longer
+    multiply charge, abilities fire about twice as often at half strength, bosses start softer and grow 3% an attack.
+    Bots say 38 to 41 moves a boss for a good player. The owner has not played it yet.
+  - Hero pieces (Lab) arrive after their hero's first cast; a switch starts them on the board.
 
 ## Open
 
