@@ -17,6 +17,8 @@ namespace Heroes.Tests.PlayMode
     /// sees (HeroesGame.Seen, since the game clears g.ev every frame). Fast cutscenes. Each kind is pinned on its hero's
     /// own copy of the ability, so the tests pass before and after the data switch. Run with -testCategory Abilities2.
     /// Banish, Bash and Sunspot (15 Dec) follow the same three frames: a2_banish_1..3, a2_bash_1..3, a2_sunspot_1..3.
+    /// Players get the full-length cutscene by default, so Mirel's, Garro's and Brann's kinds, which had fast shots only,
+    /// each have one frame of it as well: a2_swell_full, a2_temper_full, a2_rekindle_full (Fast effects off).
     /// </summary>
     [Category("Abilities2")]
     public class Abilities2Shots
@@ -31,9 +33,9 @@ namespace Heroes.Tests.PlayMode
             if (FxCapture.Game != null) FxCapture.Game.Seen -= See;
         }
 
-        IEnumerator Start(string kind, int slot, int[] team, double pow = double.NaN)
+        IEnumerator Start(string kind, int slot, int[] team, double pow = double.NaN, bool fast = true)
         {
-            yield return Abil2Kit.Setup(kind, slot, team, true, pow: pow);
+            yield return Abil2Kit.Setup(kind, slot, team, fast, pow: pow);
             seen.Clear(); FxCapture.Game.Seen += See;
         }
 
@@ -295,6 +297,57 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(12, sp.Int("cell"), "the middle gem of the 5 x 5 board");
             Assert.IsNotNull(g.sun, "nothing is lit"); Assert.AreEqual(12, g.sun.Cell);
             Assert.AreEqual(3, g.sun.Left, "lit for three moves"); Assert.AreEqual(2, g.sun.Uses, "two delays to earn");
+        }
+
+        // ---- the full-length cutscene (the default; the tests above run Fast effects) ----
+
+        // one frame of the full-length cutscene, `frames` after its hit: a2_<kind>_full
+        IEnumerator FullShot(string kind, int slot, int frames)
+        {
+            Assert.AreEqual(false, CutsceneDirector.FastOverride, "this shot is for the full-length cutscene");
+            yield return FxShowcase.Fire(slot);
+            yield return Abil2Kit.UntilImpact();
+            yield return Abil2Kit.Shots((frames, "a2_" + kind + "_full"));
+            yield return UntilSeen(e => e.T == "special", "the " + kind + " special event");
+        }
+
+        [UnityTest]
+        public IEnumerator SwellFull()
+        {
+            // Mirel's Undertow as players see it: the heal wave on the cards, the team at half health
+            yield return Start("swell", 1, new[] { 1, 1, 1, 1, 1 }, fast: false);
+            var g = FxCapture.Game.Game;
+            PinRamp(1, 6, 0.03, 0.1, 3, 10, 4);
+            foreach (var x in g.team) x.Hp = System.Math.Round(x.Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return FullShot("swell", 1, 14);
+            Assert.AreEqual(4, Special().Int("n")); Assert.AreEqual(1, g.ramps.Count); Assert.AreEqual("swell", g.ramps[0].Kind);
+            Assert.IsTrue(g.team.All(x => x.Hp > System.Math.Round(x.Max * 0.5)), "the cast heals the team");
+        }
+
+        [UnityTest]
+        public IEnumerator TemperFull()
+        {
+            // Garro's temper as players see it: the forged Sun gems just after the hammer lands
+            yield return Start("temper", 3, new[] { 1, 1, 2, 2, 1 }, 3, fast: false);
+            var g = FxCapture.Game.Game; int sun = g.gems.Count(k => k == 3);
+            yield return FullShot("temper", 3, 10);
+            var cells = Special().Ints("cells");
+            Assert.AreEqual(System.Math.Min(3, sun), cells.Count, "up to three Sun gems are forged");
+            Assert.AreEqual(0, g.rush, "temper gives no Rush");
+        }
+
+        [UnityTest]
+        public IEnumerator RekindleFull()
+        {
+            // Brann's rekindle as players see it: the fallen hero back up and the spare healing banked as shields
+            yield return Start("rekindle", 0, new[] { 2, 1, 2, 1, 1 }, fast: false);
+            var g = FxCapture.Game.Game; var sp = g.team[0].Sp; sp.Pow = 0.7; sp.Rest = 0.4; sp.Heal = 0.5;
+            g.team[2].Hp = 0; g.team[3].Hp = System.Math.Round(g.team[3].Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return FullShot("rekindle", 0, 16);
+            Assert.Greater(g.team[2].Hp, 0, "the fallen hero is back up");
+            Assert.Greater(g.team[4].Shield, 0, "a full hero banks a shield");
         }
     }
 }
