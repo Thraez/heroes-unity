@@ -73,8 +73,8 @@ namespace Heroes.Presentation
         [Tooltip("Timeline seconds the wave front leaves past the right edge (the wave has faded by then).")] public float waveEnd = 1.14f;
         [Tooltip("Canvas x of the wave front when it starts.")] public float waveFromX = -40;
         [Tooltip("Canvas x of the wave front when it ends.")] public float waveToX = 1500;
-        [Tooltip("Canvas y of the wave's middle (the card row centre is 325).")] public float waveY = 1560;
-        [Tooltip("Wave size (width, height), canvas pixels.")] public Vector2 waveSize = new Vector2(900, 620);
+        [Tooltip("Canvas y of the wave's middle. The painted wave's bottom sits at waveY - waveSize.y / 2: 1700 and 560 put it at 1420, just above the ledge top (1402), so the name strips stay clear.")] public float waveY = 1700;
+        [Tooltip("Wave size (width, height), canvas pixels.")] public Vector2 waveSize = new Vector2(900, 560);
         [Range(0, 1)] [Tooltip("Alpha of the code-drawn wave body when the hero has no painted wave.")] public float bodyAlpha = 0.85f;
         [Range(0, 1)] [Tooltip("Alpha of the code-drawn wave body under the painted wave, when the hero has one.")] public float bodyUnderPlate = 0.8f;
         [Range(0, 1)] [Tooltip("Alpha of the painted wave (the bottom of the hero's -fx plate).")] public float plateAlpha = 0.95f;
