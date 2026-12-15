@@ -261,5 +261,5 @@ shell's charge. The Echo boost says "Chain damage grows twice as fast", which ho
 3. `Heroes.Editor.AbilitySetsMenu.UseNew`: Wren. `BuildAll` skips her ability, because her asset was edited by hand.
 4. `Heroes.Editor.BalanceMenu.PrintFingerprints`, then the EditMode tests.
 
-`BuildAll` also makes every tuning asset that is missing: `MenuTuning`, `BloomTuning`, `HeroPieceTuning`, `StokeTuning`,
-`SurgeTuning` and `SwellTuning` in `Resources/Tuning`. This round needs none of them. `MenuTuning` is left out on purpose.
+`BuildAll` also makes every tuning asset that is missing: `MenuTuning`, `HeroBandTuning`, `BloomTuning`, `HeroPieceTuning`,
+`StokeTuning`, `SurgeTuning` and `SwellTuning` in `Resources/Tuning`. This round needs none of them. `MenuTuning` is left out on purpose.
