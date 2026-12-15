@@ -491,6 +491,22 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(a, g.team[1].Name); Assert.AreEqual(1, Rules.HeroAt(g, 20)); CollectionAssert.AreEqual(new[] { 0, 2, 4 }, g.hpq);
         }
 
+        // ---- the bot ----
+
+        [TestCase(-1, true)] [TestCase(-1, false)] [TestCase(0, true)] [TestCase(0, false)] [TestCase(1, true)] [TestCase(1, false)]
+        [TestCase(2, true)] [TestCase(2, false)] [TestCase(3, true)] [TestCase(3, false)]
+        public void BotFightsEndWithoutALock(int boss, bool careful)
+        {
+            foreach (var picks in new[] { new[] { 1, 1, 1, 1, 1 }, new[] { 0, 0, 0, 0, 0 } })
+                for (int s = 1; s <= 3; s++)
+                {
+                    var bot = new HeroesBot { Lab = Lab.Parse(Full), Boss = boss < 0 ? (int?)null : boss, Log = m => Assert.Fail(m) }; int steps = 0;
+                    bot.AfterStep = g => { if (g.ev.Count > 0) Assert.AreEqual(0, Ops(g.ev, "step").Count, "the bot never swaps without a match"); steps++; };
+                    var r = bot.Run(s * 7919, TeamPick.Picks(picks), careful);
+                    Assert.AreEqual(0, bot.Locks); Assert.IsFalse(r.outOfTime); Assert.IsTrue(r.game.over); Assert.Less(r.chain, 30); Check(r.game, false);
+                }
+        }
+
         // ---- fuzz: any legal input, every hero, everything on ----
 
         static List<(int a, int b)> Inputs(Game g)
