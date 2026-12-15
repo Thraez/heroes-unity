@@ -125,6 +125,89 @@ namespace Heroes.Presentation
             return s.Length == 0 || s.EndsWith(".") ? s : s + ".";
         }
 
+        // ---- boss info ----
+
+        /// <summary>The attacks of a boss in order. With boss board pieces on, one of them is a placed piece ("piece").</summary>
+        public static List<string> Attacks(BossDef d, bool pieces)
+        {
+            var l = new List<string>(d.Pat ?? new string[0]);
+            if (pieces && d.Pieces != null && d.Pieces.Length > 0 && d.PieceAt >= 0 && d.PieceAt < l.Count) l[d.PieceAt] = "piece";
+            return l;
+        }
+
+        /// <summary>"strike" as "Strike".</summary>
+        public static string KindName(string kind) => string.IsNullOrEmpty(kind) ? "" : char.ToUpperInvariant(kind[0]) + kind.Substring(1);
+
+        static string Moves(double n) => Number(n) + (n == 1 ? " move" : " moves");
+        // How long the boss waits. sooner: moves a contract takes off. In timed mode its clock ticks by itself.
+        static string Wait(int turns, int sooner, bool timed) { int n = Math.Max(1, turns - sooner); return timed ? Number(n * Data.TickS) + " seconds" : Moves(n); }
+
+        /// <summary>How often the boss attacks, then one line for each kind of attack it has. The veil is left to BoardLines.</summary>
+        public static List<string> AttackLines(BossDef d, bool pieces, int sooner, bool timed)
+        {
+            string wait = Wait(d.Turns, sooner, timed); if (wait.StartsWith("1 ")) wait = wait.Substring(2);
+            var l = new List<string> { "It attacks every " + wait + "." };
+            var seen = new HashSet<string>();
+            foreach (var kind in Attacks(d, pieces))
+            {
+                if (!seen.Add(kind)) continue;
+                string s;
+                switch (kind)
+                {
+                    case "strike": s = d.Rule == "topdmg" ? "lands on whoever dealt the most damage over the last 5 moves." : "hits one random hero."; break;
+                    case "sweep": s = "hits the whole team."; break;
+                    case "frost": s = "freezes " + Number(d.Ice) + " gems for " + Moves(d.Thaw) + " and nicks the whole team."; break;
+                    case "slash": s = "hits one hero and freezes that hero's column for " + Moves(d.SlashThaw) + "."; break;
+                    case "silence": s = "hits one hero, empties its charge and stops it charging for " + Moves(d.HushMoves) + "."; break;
+                    case "drain": s = "takes " + Percent(d.DrainAll) + " of every hero's charge."; break;
+                    case "piece": s = "puts one of its pieces on the board."; break;
+                    default: continue;
+                }
+                l.Add("<b>" + KindName(kind) + "</b>: " + s);
+            }
+            return l;
+        }
+
+        /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed)
+        {
+            var m = d.Mega; bool sweep = m.Kind == "sweep";
+            string s = "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(m.T, sooner, timed) + ", then lands on " + (sweep ? "the whole team" : "one hero") + " for <b>" + Number(m.Mul) + (sweep ? " sweeps" : " strikes") + " at once</b>";
+            if (m.Ice > 0) s += " and freezes " + Number(m.Ice) + " gems";
+            if (m.Hush) s += " and silences that hero";
+            return s + ". Deal <b>" + (need > 0 ? Count(need) + " damage" : Percent(d.MegaBreak) + " of its health") + "</b> while it charges and it fizzles.";
+        }
+
+        /// <summary>How the daze meter fills and what a full one does.</summary>
+        public static string DazeLine(BossDef d, bool elements)
+        {
+            return (elements ? Weak(d) + " hits and every ability fill it." : "Every ability fills it.") + " Full, the boss skips its next attack and takes <b>"
+                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. A charging mega is cancelled.";
+        }
+
+        /// <summary>The veil has no painted icon of its own; the crossed-out bubble says "shut off" best.</summary>
+        public const string VeilIcon = "silence";
+
+        /// <summary>One thing a boss does to the board: its icon, name and line.</summary>
+        public struct BoardLine { public string Icon, Name, Text; }
+
+        /// <summary>
+        /// What the boss does to the board: its own board action first, then its pieces. pieces: boss board pieces are on.
+        /// The chill and the veil happen either way; the roots and embers are pieces, so they need the switch.
+        /// </summary>
+        public static List<BoardLine> BoardLines(BossDef d, bool pieces)
+        {
+            var l = new List<BoardLine>();
+            void Add(string icon, string name, string text) => l.Add(new BoardLine { Icon = icon, Name = name, Text = text });
+            if (d.ChillThaw > 0) Add("frost", "Chill", "On every move it doesn't attack, one gem freezes for " + Moves(d.ChillThaw) + ".");
+            if (d.VeilSwaps > 0 && Does(d, "veil")) Add(VeilIcon, "Veil", "The colour of the hero with the fullest charge stops falling for " + Number(d.VeilSwaps) + (d.VeilSwaps == 1 ? " swap." : " swaps."));
+            if (!pieces) return l;
+            if (d.RootShells > 0) Add("slash", "Roots", "Its strikes and slashes grow " + (d.RootShells == 1 ? "a shell" : Number(d.RootShells) + " shells") + " in the struck hero's column.");
+            if (d.Embers > 0) Add("ember", "Embers", "Each sweep lights " + Number(d.Embers) + (d.Embers == 1 ? " gem" : " gems") + ". Match next to one within " + Moves(Data.EmberFuse) + ", or the hero in its column takes a " + Number(d.EmberBurn) + "x strike.");
+            if (d.Pieces != null) foreach (var p in d.Pieces) Add(p, PieceName(p, d), PieceLine(p, d));
+            return l;
+        }
+
         /// <summary>A whole number with thousands separators, the same in every language setting: 1851 is "1,851".</summary>
         public static string Count(double v) => Math.Round(v, MidpointRounding.AwayFromZero).ToString("#,0", CultureInfo.InvariantCulture);
 

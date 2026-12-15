@@ -164,5 +164,22 @@ namespace Heroes.Presentation
         [Tooltip("Space right of the run card's pictures and best line, where the arrow sits.")] public float runSide = 136;
         public float cardArrow = 96;
         public Color cardArrowFill = H(0x0a0d18, 0.8f);
+
+        [Header("Boss info")]
+        [Tooltip("Height of the painting with the name on it.")] public float infoArtHeight = 430;
+        [Tooltip("Which height of each boss painting stays in view, 0 the top, 1 the bottom. In the order of the bosses.")] public float[] infoArtFocus = { 0.34f, 0.2f, 0.05f, 0.22f };
+        [Tooltip("Width of the rim of the painted ui-panel. The painting starts inside it.")] public float panelArtRim = 10;
+        public float infoPad = 30;
+        [Tooltip("Space between the lines.")] public float infoGap = 10;
+        public float infoIcon = 56;
+        public float infoNameFont = 32;
+        [Tooltip("Name and icon of a board action or piece.")] public Color boardInk = H(0xe7c9ff);
+        public float chipHeight = 96;
+        public float chipIcon = 44;
+        public Color chipFill = H(0x3c0a0c, 0.55f);
+        public Color chipRim = H(0xff6252, 0.5f);
+        public Color chipInk = H(0xffd0c8);
+        public Color chipMegaFill = H(0x5a0e12, 0.8f);
+        public Color chipMegaRim = H(0xff5a4a);
     }
 }

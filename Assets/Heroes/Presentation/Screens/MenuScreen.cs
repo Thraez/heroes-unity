@@ -135,7 +135,7 @@ namespace Heroes.Presentation
         public readonly RectTransform Root, Panel, Content; public readonly UiTitle Heading; public readonly UiButton CloseButton; public readonly ScrollRect Scroll;
         /// <summary>Runs after the sheet closed, by its button or from code.</summary>
         public Action Closed;
-        readonly Image fade; readonly VerticalLayoutGroup list;
+        readonly Image fade;
         public bool Visible => Root.gameObject.activeSelf;
 
         internal MenuSheet(RectTransform screen, string name, string title, string subtitle, string close)
@@ -144,7 +144,7 @@ namespace Heroes.Presentation
             scrim.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             Panel = CentredPanel(Root, k.sheetWidth, 0);
             Heading = UiParts.Title(Panel, title, subtitle);
-            Content = UiParts.ScrollList(Panel, "Scroll", 12, out var sr); Scroll = sr; list = Content.GetComponent<VerticalLayoutGroup>();
+            Content = UiParts.ScrollList(Panel, "Scroll", 12, out var sr); Scroll = sr;
             fade = UiKit.ScrollFade(sr, UiParts.PanelColour);
             CloseButton = UiParts.Button(Panel, close, UiStyle.Secondary, Close); CloseButton.rt.name = name + "Close";
             Root.gameObject.SetActive(false);
@@ -170,16 +170,22 @@ namespace Heroes.Presentation
         /// <summary>Makes the sheet as high as its list, up to MenuTuning.sheetMaxList; a longer list scrolls and fades at the end. Call after changing Content while the sheet is open.</summary>
         public void Fit()
         {
-            var k = Tuning<MenuTuning>.I; var pad = list.padding;
+            FitList(Panel, Scroll, fade, Tuning<MenuTuning>.I.sheetMaxList);
+        }
+
+        /// <summary>Makes a list in a panel that grows as high as its rows, up to max; a longer one scrolls and fades at the end. fade: made by UiKit.ScrollFade. The panel must be on screen.</summary>
+        internal static void FitList(RectTransform panel, ScrollRect scroll, Image fade, float max)
+        {
+            var content = scroll.content; var list = content.GetComponent<VerticalLayoutGroup>(); var pad = list.padding;
             list.padding = new RectOffset(pad.left, pad.right, pad.top, 0);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(Panel);   // gives the list its width, so wrapped text knows its height
-            LayoutRebuilder.ForceRebuildLayoutImmediate(Content);
-            float want = LayoutUtility.GetPreferredHeight(Content); bool tooLong = want > k.sheetMaxList;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(panel);   // gives the list its width, so wrapped text knows its height
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float want = LayoutUtility.GetPreferredHeight(content); bool tooLong = want > max;
             if (tooLong) list.padding = new RectOffset(pad.left, pad.right, pad.top, Mathf.RoundToInt(Tuning<UiKitTuning>.I.scrollFade));   // the last row can scroll clear of the fade
-            float h = Mathf.Min(want, k.sheetMaxList);
-            UiKit.Le(Scroll.gameObject, minH: h, prefH: h, flexW: 1, flexH: 0);
-            Scroll.vertical = tooLong; fade.gameObject.SetActive(tooLong);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(Panel);
+            float h = Mathf.Min(want, max);
+            UiKit.Le(scroll.gameObject, minH: h, prefH: h, flexW: 1, flexH: 0);
+            scroll.vertical = tooLong; fade.gameObject.SetActive(tooLong);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
         }
     }
 

@@ -257,6 +257,12 @@ namespace Heroes.Presentation
             infoWasPaused = Host.Paused; HoldFight(true);
             info.Present(Host.Game); info.Show();
         }
+        /// <summary>The same screen before the fight, from a boss picture on the team screen: boss 0 to 3, with the switches and contracts that are on now.</summary>
+        public void OpenBossPreview(int boss)
+        {
+            var o = Store.BuildOptions(1); infoWasPaused = Host != null && Host.Paused;
+            info.Present(Data.Bosses[Mathf.Clamp(boss, 0, Data.Bosses.Length - 1)], o, o.Boss.HasValue ? 0 : boss + 1); info.Show();
+        }
         public void CloseBossInfo() { info.Hide(); HoldFight(infoWasPaused); }
 
         // ---------------------------------------------------------------- starting fights

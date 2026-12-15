@@ -1,4 +1,4 @@
-using System.Text;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,64 +6,127 @@ using Heroes.Logic;
 
 namespace Heroes.Presentation
 {
-    /// <summary>The boss info modal the HTML opens when you tap the boss: its name, element, the trait lines, the mega rule, the break rule (Break meter on) and the attack pattern.</summary>
+    /// <summary>
+    /// What a boss does: its painting with the name and pills, how it attacks, its mega, the daze meter (with the switch on)
+    /// and what it does to the board. Opened by a tap on the boss in a fight, or on a boss picture on the team screen. The
+    /// words come from MenuText, the numbers and switches from the fight. A long text scrolls.
+    /// </summary>
     public sealed class BossInfoModal : MenuScreen
     {
-        TextMeshProUGUI title, tag, traits, small; UiButton close;
-        RectTransform header, backdrop; Image bust;
-        const float BustSize = 190;
+        BossDef boss; Lab lab; ICollection<string> contracts; bool timed; int megaNeed, runAt;
+        RectTransform art, picture, pills, list; ScrollRect scroll; Image fade; TextMeshProUGUI title;
         public BossInfoModal(HeroesApp app) : base(app) { }
+
+        static MenuTuning K => Tuning<MenuTuning>.I;
 
         public override void Build(RectTransform frame)
         {
-            MakeModal(frame, "BossInfo", null, false);
-            // The header holds the name, the element tag, the bust and the trait lines, so a painted splash can sit behind just them.
-            header = UiKit.VBox(Card, "Header", T.spacing, T.padding * 0.5f);
-            var top = UiKit.HBox(header, "Top", T.spacing, 0, TextAnchor.MiddleLeft);
-            var names = UiKit.VBox(top, "Names", 6, 0, TextAnchor.MiddleLeft); UiKit.Le(names.gameObject, flexW: 1);
-            title = UiKit.Text(names, "", T.fontTitle, T.text, TextAlignmentOptions.TopLeft, FontStyles.Bold);
-            tag = UiKit.Text(names, "", T.fontSmall, T.text, TextAlignmentOptions.TopLeft, FontStyles.Bold);
-            bust = UiKit.Img(top, "Bust", Color.white); bust.preserveAspect = true; bust.type = Image.Type.Simple;
-            UiKit.Le(bust.gameObject, minW: BustSize, minH: BustSize, prefW: BustSize, prefH: BustSize, flexW: 0);
-            bust.gameObject.SetActive(false);
-            traits = UiKit.Text(header, "", T.fontBody, T.text);
-            small = UiKit.Text(Card, "", T.fontHelp, T.textMuted);
-            close = UiKit.Button(Card, "Close", T, true, () => app.CloseBossInfo());
+            var k = K; MakePanel(frame, "BossInfo", null);
+            int rim = Mathf.RoundToInt(UiArt.Panel != null ? k.panelArtRim : 2), side = Mathf.RoundToInt(k.infoPad);
+            UiKit.Vert(Card, 0, 0).padding = new RectOffset(rim, rim, rim, 0);
+
+            art = UiKit.Rect(Card, "Art"); UiKit.Le(art.gameObject, minH: k.infoArtHeight, prefH: k.infoArtHeight, flexW: 1, flexH: 0);
+            var low = UiKit.Img(art, "Fade", UiParts.PanelColour); low.sprite = UiKit.FadeDown(); UiKit.Stretch(low.rectTransform); low.rectTransform.anchorMax = new Vector2(1, 0.75f); low.rectTransform.localScale = new Vector3(1, -1, 1);   // solid at the bottom
+            var head = UiKit.VBox(art, "Head", 12, 0, TextAnchor.LowerLeft); UiKit.Stretch(head, side, 0, side, 20);
+            title = UiParts.Text(head, "", k.titleFont, k.white, true, oneLine: true);
+            pills = UiParts.RowBox(head, "Pills", 12);
+
+            var inner = UiKit.VBox(Card, "Inner", k.panelGap); inner.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(side, side, 0, side); UiKit.Le(inner.gameObject, flexW: 1, flexH: 0);
+            list = UiParts.ScrollList(inner, "Scroll", k.infoGap, out scroll);
+            fade = UiKit.ScrollFade(scroll, UiParts.PanelColour);
+            UiParts.Button(inner, "Close", UiStyle.Primary, () => app.CloseBossInfo());
         }
 
-        public static string MegaLine(BossState b)
+        /// <summary>The boss of a running fight. Call before Show.</summary>
+        public void Present(Game g) { Set(g.boss.D, g.lab, g.con, g.mode == "timed", g.boss.MegaNeed, g.single ? 0 : g.stage + 1); }
+
+        /// <summary>A boss before the fight, with the switches and contracts the next fight would have. runAt: its place in the run of three, 0 for a single fight.</summary>
+        public void Present(BossDef d, GameOptions next, int runAt) { Set(d, next.Lab ?? new Lab(), next.Contracts ?? new string[0], next.Mode == "timed", 0, runAt); }
+
+        void Set(BossDef d, Lab l, ICollection<string> con, bool t, int need, int at)
         {
-            var m = b.D.Mega;
-            return "Mega: " + m.Name + " lands for " + FightText.Num(m.Mul) + " times a " + (m.Kind == "sweep" ? "sweep on everyone" : "strike") + ". " + b.MegaNeed + " damage while it charges breaks it.";
+            boss = d; lab = l; contracts = con; timed = t; megaNeed = need; runAt = at;
+            if (Visible) Fill();
         }
 
-        public static string PatternLine(BossDef d)
+        // Filled when the screen is on: text has no size while its screen is off.
+        protected override void OnShow() { Fill(); }
+
+        void Fill()
         {
-            var sb = new StringBuilder("Pattern: ");
-            for (int i = 0; i < d.Pat.Length; i++) { if (i > 0) sb.Append(", "); sb.Append(d.Pat[i]); }
-            return sb.Append(". Every ").Append(Data.MegaEvery).Append("th attack is the mega.").ToString();
+            if (boss == null) return;
+            var k = K; var d = boss;
+            if (picture != null) { picture.SetParent(null, false); Object.Destroy(picture.gameObject); picture = null; }
+            var lib = HeroArtLibrary.BossArt(d.Name); var sprite = lib == null ? null : lib.splash != null ? lib.splash : lib.bg;
+            if (sprite != null)
+            {
+                int i = System.Array.IndexOf(Data.Bosses, d); float focus = i >= 0 && i < k.infoArtFocus.Length ? k.infoArtFocus[i] : 0.2f;
+                picture = UiKit.CoverImage(art, "Picture", sprite, Color.white); picture.SetAsFirstSibling();
+                ((RectTransform)picture.GetChild(0)).pivot = new Vector2(0.5f, 1 - focus);
+            }
+            title.text = d.Name;
+            UiKit.Clear(pills);
+            string resists = MenuText.Resists(d);
+            UiParts.ElementPill(pills, d.El, Data.Cols[d.El].Name + " boss", lab.elements ? "weak to " + MenuText.Weak(d) : null);
+            if (lab.elements && resists.Length > 0) UiParts.Pill(pills, "Resists " + resists, k.ink2);
+            if (runAt > 0) UiParts.Pill(pills, "Boss " + runAt + " of " + Data.Run);
+
+            UiKit.Clear(list);
+            UiParts.Section(list, "How it attacks");
+            Chips(MenuText.Attacks(d, lab.pieces));
+            int sooner = contracts.Contains("sooner") ? 1 : 0;
+            foreach (var s in MenuText.AttackLines(d, lab.pieces, sooner, timed)) Para(s);
+            if (d.Mega != null) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed)); }
+            if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements)); }
+            var board = MenuText.BoardLines(d, lab.pieces);
+            if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }
+            MenuSheet.FitList(Card, scroll, fade, k.panelTallHeight - k.infoArtHeight - k.primaryHeight - k.panelGap - k.infoPad - 2 * k.panelArtRim);
+            scroll.verticalNormalizedPosition = 1;
         }
 
-        public void Present(Game g)
-        {
-            var b = g.boss; var d = b.D;
-            int idx = System.Array.IndexOf(Data.Bosses, d);
-            title.text = UiKit.Tint(d.Name, T.BossName(Mathf.Max(0, idx)));
-            tag.text = UiKit.Tint(Data.Cols[d.El].Name.ToUpperInvariant(), T.Element(d.El));
-            var sb = new StringBuilder();
-            foreach (var t in d.Traits) sb.Append(t).Append("\n\n");
-            traits.text = sb.ToString().TrimEnd();
-            var s2 = new StringBuilder(MegaLine(b)).Append("\n\n").Append(PatternLine(d));
-            if (g.lab.@break) s2.Append("\n\nBreak meter: strong-element damage and every ability fill it. Full, the boss skips its next attack, takes 50% more for 2 moves, and a mega in progress is cancelled.");
-            small.text = s2.ToString();
+        void Para(string s) { UiParts.Text(list, s, K.bodyFont, K.ink); }
 
-            var art = HeroArtLibrary.BossArt(d.Name);
-            // the splash already shows the boss behind the header, so the bust is only the fallback when there is no splash
-            bool hasSplash = art != null && art.splash != null;
-            bust.sprite = art != null && !hasSplash ? art.bust : null; bust.gameObject.SetActive(bust.sprite != null);
-            if (backdrop != null) { backdrop.SetParent(null, false); Object.Destroy(backdrop.gameObject); backdrop = null; }
-            backdrop = UiKit.Backdrop(header, art != null ? art.splash : null, T.panel, 0.55f, 0);
-            if (backdrop != null) backdrop.SetAsFirstSibling();
+        // The attack order as chips, then the mega. They wrap onto a second row when the order is long.
+        void Chips(List<string> kinds)
+        {
+            var k = K; float room = k.panelWidth - 2 * (k.infoPad + k.panelArtRim), x = 0; const float gap = 10;
+            RectTransform row = null;
+            void Next(float w) { if (row == null || x + gap + w > room) { row = UiParts.RowBox(list, "Attacks", gap); x = w; } else x += gap + w; }
+            foreach (var kind in kinds)
+            {
+                string icon = kind == "piece" ? boss.Pieces[0] : kind == "veil" ? MenuText.VeilIcon : kind;
+                Next(ChipWidth(MenuText.KindName(kind))); Chip(row, icon, MenuText.KindName(kind), false);
+            }
+            if (boss.Mega == null) return;
+            string every = "every " + Data.MegaEvery + "th";
+            float words = Width(every, k.smallFont, false);
+            Next(words + gap + ChipWidth("Mega"));
+            UiParts.Text(row, every, k.smallFont, k.ink2, oneLine: true); Chip(row, "mega", "Mega", true);
+        }
+
+        TextMeshProUGUI ruler;
+        float Width(string s, float size, bool bold)
+        {
+            if (ruler == null) { ruler = UiParts.Text(Root, "", size, Color.clear, oneLine: true); ruler.gameObject.name = "Ruler"; }
+            ruler.fontSize = size; ruler.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal; return ruler.GetPreferredValues(s).x;
+        }
+        float ChipWidth(string s) => 14 + K.chipIcon + 8 + Width(s, K.bodyFont, true) + 18;
+
+        static void Chip(Transform row, string icon, string name, bool mega)
+        {
+            var k = K; var im = UiKit.Img(row, "Chip", mega ? k.chipMegaFill : k.chipFill, UiKit.Rounded(16)); var rt = im.rectTransform;
+            var h = UiKit.Horz(rt, 8, 0); h.childForceExpandHeight = false; h.padding = new RectOffset(14, 18, 0, 0); UiKit.Le(rt.gameObject, minH: k.chipHeight, prefH: k.chipHeight, flexW: 0, flexH: 0);
+            var line = UiKit.Img(rt, "Rim", mega ? k.chipMegaRim : k.chipRim, UiParts.Ring(16, 2)); line.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; UiKit.Stretch(line.rectTransform);
+            UiParts.KindIcon(rt, icon, k.chipIcon, k.chipInk);
+            UiParts.Text(rt, name, k.bodyFont, mega ? k.white : k.chipInk, true, oneLine: true);
+        }
+
+        void BoardRow(MenuText.BoardLine b)
+        {
+            var k = K; var row = UiParts.RowBox(list, "Board-" + b.Name, 18, TextAnchor.UpperLeft);
+            UiParts.KindIcon(row, b.Icon, k.infoIcon, k.boardInk);
+            var box = UiKit.VBox(row, "Text", 0); UiKit.Le(box.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
+            UiParts.Text(box, b.Name, k.infoNameFont, k.boardInk, true); UiParts.Text(box, b.Text, k.bodyFont, k.ink);
         }
     }
 }
