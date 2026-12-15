@@ -85,6 +85,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
     with its face on it; ten heroes have a piece power; side by side pieces team up. Shots from category `PieceMode`.
   - **Menus** in the new look (`docs/mockups/menus/`): boss select, team pick by element, boss info, results with
     damage per hero, pause, settings, Lab, tutorial panel. Numbers in `MenuTuning` (no asset yet, on purpose).
+  - **Polish round 2** (`docs/polish-judge-2.md`): 15 fixes for boss telegraphs, payoffs and feel (softer hit flash,
+    row telegraph for sweeps, painted frost front, sun rays and hammer, drain shown on the charge row, Bark Ward without
+    the root cage). Art rerolls: Pell and Quill splashes, Vessa's figure, shell and sweep icons.
   - **Tests**: the audit (`docs/test-audit.md`) cut 50 PlayMode tests and added a `Quick` category.
     `-testCategory` is a regex, so write `^Part9$`.
 
@@ -93,14 +96,10 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
   board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
   every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
-- **Splash art to redo**: all 11 later heroes now have a painted cut-in and splash (15 Dec). Two splashes are weak:
-  Pell (small face, eyes closed) and Quill (round spectacles instead of the monocle). Their second cut-in beat still
-  shows the code-drawn letter plate, since they have no `fx` or `char` image yet.
 - **Not seen by the owner yet**: everything from the night of 15 Dec. Look first at the fight screen with both
   teams, the five new abilities, hero pieces with the Lab switch on, and each menu.
 - **Balance**: the careful bot wins 91 to 100% whatever the boss hp, so hp is the wrong lever. Ione deals 32% of team
-  damage, Orrin and Sola 15%. Hero pieces are not balanced: fights get much shorter. Oska's cap of 8 counted gems is
-  not built.
+  damage, Orrin and Sola 15%. Hero pieces are not balanced: fights get much shorter. Oska's Riptide now counts at most 8 gems (`RulesTuning.riptideCap`).
 - **Second ability batch**: `docs/abilities-new.md` and `docs/abilities-brainstorm.md` disagree on some designs; the
   owner picks.
 - **Effect numbers set by hand** against the older hero head line may sit a little high or low after the figures were
