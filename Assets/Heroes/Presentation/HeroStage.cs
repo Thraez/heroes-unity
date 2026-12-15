@@ -49,7 +49,7 @@ namespace Heroes.Presentation
             public Sprite art; public bool artFigure; public float figWidth;
             // rings: on the ledge at the figure's base, behind the figure (children of the root)
             public bool raise;
-            public Image ring, targetRing;
+            public Image ring, targetRing, ringFront, targetRingFront;
             // in front of the ledge: bubbles
             public Bubble tap, strike, hush, bench, down;
             // strip
@@ -202,6 +202,7 @@ namespace Heroes.Presentation
 
             for (int i = 0; i < N; i++) heroes[i] = BuildFigure(i, k);
             BuildLedge(k);
+            for (int i = 0; i < N; i++) BuildRingFronts(i, heroes[i], k);
             for (int i = 0; i < N; i++) { BuildStrip(i, heroes[i], k); BuildFront(i, heroes[i], k); }
             BuildRushBar(k);
             BuildAbilityBar(k);
@@ -225,7 +226,11 @@ namespace Heroes.Presentation
             var rr = UiArt.RingReady; var rt = UiArt.RingTarget;
             v.targetRing = Img(root, "TargetRing", 0, 0, k.ringSize.x, k.ringSize.y, k.targetColour, rt != null ? rt : EllipseSprite());
             v.ring = Img(root, "TapRing", 0, 0, k.ringSize.x, k.ringSize.y, k.readyColour, rr != null ? rr : EllipseSprite());
-            foreach (var ri in new[] { v.ring, v.targetRing }) { ri.rectTransform.pivot = new Vector2(0.5f, 0.5f); ri.rectTransform.anchoredPosition = new Vector2(bs.x * 0.5f, feet + k.ringLift); ri.raycastTarget = false; }
+            foreach (var ri in new[] { v.ring, v.targetRing })
+            {
+                ri.rectTransform.pivot = new Vector2(0.5f, 0.5f); ri.rectTransform.anchoredPosition = new Vector2(bs.x * 0.5f, feet + k.ringLift); ri.raycastTarget = false;
+                ri.type = Image.Type.Filled; ri.fillMethod = Image.FillMethod.Vertical; ri.fillOrigin = (int)Image.OriginVertical.Top; ri.fillAmount = 0.5f;   // the back half
+            }
             v.ring.gameObject.SetActive(false); v.targetRing.gameObject.SetActive(false);
             // the figure box: from the hip line up to the head line. Each figure is sized from its measured head top
             // (HeroStageTuning.figures) so every head starts on the head line and the image bottom hides behind the ledge.
@@ -266,7 +271,7 @@ namespace Heroes.Presentation
                 float aspect = v.art.rect.width / Mathf.Max(1f, v.art.rect.height);
                 h = FigureHeight(k, t, row.scale); w = h * aspect;
                 float bottom = k.headLine - (1f - t) * h;
-                float shift = Mathf.Clamp((0.5f - row.headX) * w, -k.headCentreMax, k.headCentreMax);
+                float shift = Mathf.Clamp((0.5f - row.headX) * w, -k.headCentreMax, k.headCentreMax) + row.nudge;
                 fr.pivot = new Vector2(0.5f, 0f); fr.anchoredPosition = new Vector2(shift, bottom - k.hipLine);
                 v.figWidth = w;
             }
@@ -318,6 +323,19 @@ namespace Heroes.Presentation
             Img(root, "TopEdge", 0, h - 2, W, 2, new Color(1, 1, 1, 0.18f));
             Img(root, "Trim", 0, h - k.ledgeTopHeight - k.ledgeTrimThick, W, k.ledgeTrimThick, k.ledgeTrim);
             Img(root, "TrimLow", 0, 0, W, 2, new Color(k.ledgeTrim.r, k.ledgeTrim.g, k.ledgeTrim.b, 0.5f));
+        }
+
+        /// <summary>The front halves of the hero's rings: on the ledge, in front of the figure's base and under the strip.</summary>
+        void BuildRingFronts(int i, HeroView v, HeroStageTuning k)
+        {
+            v.targetRingFront = Img(play, "TargetRingFront" + i, 0, 0, k.ringSize.x, k.ringSize.y, k.targetColour, v.targetRing.sprite);
+            v.ringFront = Img(play, "TapRingFront" + i, 0, 0, k.ringSize.x, k.ringSize.y, k.readyColour, v.ring.sprite);
+            foreach (var ri in new[] { v.ringFront, v.targetRingFront })
+            {
+                ri.rectTransform.pivot = new Vector2(0.5f, 0.5f); ri.rectTransform.anchoredPosition = new Vector2(FightLayout.Col(i), k.ledgeY.y + k.ringLift); ri.raycastTarget = false;
+                ri.type = Image.Type.Filled; ri.fillMethod = Image.FillMethod.Vertical; ri.fillOrigin = (int)Image.OriginVertical.Bottom; ri.fillAmount = 0.5f;
+                ri.gameObject.SetActive(false);
+            }
         }
 
         void BuildStrip(int i, HeroView v, HeroStageTuning k)
@@ -459,12 +477,13 @@ namespace Heroes.Presentation
             abPlateT = MakeText(abPlate.transform, "T", 14, 0, 200, ph, k.namePlate.y, TextAlignmentOptions.MidlineLeft, Color.white);
             abPlateT.fontStyle = FontStyles.Bold; abPlateT.textWrappingMode = TextWrappingModes.NoWrap;
             // ability name in the element colour under the plate, then one sentence of what it does
-            float titleH = 50;
+            float titleH = 40;
             abTitle = MakeText(abBar, "Title", tx, r.w - 14 - ph - 2 - titleH, tw, titleH, k.abilityNameFont, TextAlignmentOptions.MidlineLeft, Color.white);
             abTitle.fontStyle = FontStyles.Bold; abTitle.enableAutoSizing = true; abTitle.fontSizeMin = 28; abTitle.fontSizeMax = k.abilityNameFont;
             float textTop = r.w - 14 - ph - 2 - titleH;
             abText = MakeText(abBar, "Text", tx, 12, tw, textTop - 12, k.abilityTextFont, TextAlignmentOptions.TopLeft, new Color(0.9f, 0.92f, 0.97f));
             abText.textWrappingMode = TextWrappingModes.Normal; abText.enableAutoSizing = true; abText.fontSizeMin = k.abilityTextFontMin; abText.fontSizeMax = k.abilityTextFont;
+            abText.lineSpacing = -10;   // three lines of 28 px fit; the longest ability text is about 145 characters
             // tap to fire button on the right
             var fb = UiArt.Button;
             var btnImg = Img(abBar, "Fire", r.z - k.fireButton.x - 16, (r.w - k.fireButton.y) * 0.5f, k.fireButton.x, k.fireButton.y, k.fireButtonColour, fb != null ? fb : RoundSprite(18), true);
@@ -663,6 +682,12 @@ namespace Heroes.Presentation
                 float pop = still ? 1f : Heroes.VFX.Ease.OutBack(Mathf.Clamp01((hudClock - v.readyAt) / 0.35f));
                 v.ring.rectTransform.localScale = new Vector3(pop, pop, 1);
             }
+            // the front halves on the ledge follow the hero (shove and drop included)
+            var ringAt = new Vector2(FightLayout.Col(i) + off.x, k.ledgeY.y + k.ringLift + off.y);
+            v.targetRingFront.gameObject.SetActive(strike != null); v.ringFront.gameObject.SetActive(ready);
+            v.targetRingFront.color = v.targetRing.color; v.ringFront.color = v.ring.color;
+            v.targetRingFront.rectTransform.anchoredPosition = ringAt; v.ringFront.rectTransform.anchoredPosition = ringAt;
+            v.ringFront.rectTransform.localScale = v.ring.rectTransform.localScale;
             // the ready bubble wears the hero's element colour, with dark text
             if (ready)
             {
@@ -845,6 +870,10 @@ namespace Heroes.Presentation
                 if (want != null && back.sprite != want) back.sprite = want;
             }
             abFire.gameObject.SetActive(held);
+            // the text uses the fire button's room while the button is hidden
+            float tw = abBar.sizeDelta.x - abText.rectTransform.anchoredPosition.x - (held ? k.fireButton.x + 30 : 24);
+            abText.rectTransform.sizeDelta = new Vector2(tw, abText.rectTransform.sizeDelta.y);
+            abTitle.rectTransform.sizeDelta = new Vector2(tw, abTitle.rectTransform.sizeDelta.y);
             if (held)
             {
                 float p = ReducedMotion ? 1f : 1f + 0.04f * Mathf.Sin(hudClock * 6f);

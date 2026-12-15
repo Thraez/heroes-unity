@@ -294,7 +294,9 @@ namespace Heroes.Presentation
             plStatus.text = st.ToString();
 
             // trait box
-            bool traitOn = same && !g.over;
+            // while dazed in a Rush the dazed tag takes the trait box's place (the Rush box and the hero heads fill the usual spot)
+            bool tagRush = dazed && same && !g.over && g.rush > 0;
+            bool traitOn = same && !g.over && !tagRush;
             plTrait.gameObject.SetActive(traitOn);
             if (traitOn)
             {
@@ -318,7 +320,8 @@ namespace Heroes.Presentation
                 float tw = 70 + a + 12 + s2 + 22;
                 plDazedTag.sizeDelta = new Vector2(tw, k.dazedTagHeight);
                 float pop = ReducedMotion ? 1f : 1f + 0.03f * Mathf.Sin(hudClock * 3f);
-                plDazedTag.pivot = new Vector2(0.5f, 0.5f); plDazedTag.anchoredPosition = g.rush > 0 ? k.dazedTagCentreRush : k.dazedTagCentre; plDazedTag.localScale = new Vector3(pop, pop, 1);
+                plDazedTag.pivot = new Vector2(0.5f, 0.5f);
+                plDazedTag.anchoredPosition = g.rush > 0 ? new Vector2(Mathf.Max(k.dazedTagCentreRush.x, 36 + tw * 0.5f), k.dazedTagCentreRush.y) : k.dazedTagCentre; plDazedTag.localScale = new Vector3(pop, pop, 1);
             }
         }
 
