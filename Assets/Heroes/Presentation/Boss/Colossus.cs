@@ -576,7 +576,7 @@ namespace Heroes.Presentation.Bosses
             armLift = Mathf.MoveTowards(armLift, liftGoal, dt * 160);
 
             if (strike) { float tx = HeroesFx.Card(target).x; teleX = Mathf.Abs(teleX - tx) > 300 || crackP < 0.02f ? tx : Mathf.Lerp(teleX, tx, 0.3f); }
-            crackP = Mathf.MoveTowards(crackP, locked && strike ? 1 : 0, dt * (locked ? k.teleCrackSpeed : 6f));
+            crackP = Mathf.MoveTowards(crackP, locked && strike && !brokenMega ? 1 : 0, dt * (locked ? k.teleCrackSpeed : 6f));
             sweepP = Mathf.MoveTowards(sweepP, locked && sweep ? 1 : 0, dt * (locked ? 4f : 6f));
             // once an attack plays, its warning crack and sweep line are spent: gone at once, not left over the cards
             if (time < teleOffUntil) { crackP = 0; sweepP = 0; }
@@ -1222,9 +1222,14 @@ namespace Heroes.Presentation.Bosses
             }
 
             // IMPACT: each card in turn, each left with a few short cracks
+            bool led = false;
             for (int s = 0; s < 5; s++)
             {
                 int c = s; float t = land + stag * s;
+                // a hero already down takes no hit. The shown bar is still the one from before this attack (the rules have
+                // taken the damage already), so a hero this sweep fells still gets its impact
+                if (fx != null && fx.shown.hp[c] <= 0) continue;
+                bool lead = !led; led = true;   // the hit stop and shake go with the first card that is hit
                 S.After(t, () =>
                 {
                     var at = HeroesFx.Card(c);
@@ -1233,7 +1238,7 @@ namespace Heroes.Presentation.Bosses
                     var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, sp);
                     Crater(at, 150, 0.5f);
                     CrackStar(new Vector2(at.x, (k.crackArtY.x + k.crackArtY.y) * 0.5f), k.cracksSweep, k.crackLenSweep * (mega ? 1.4f : 1f), k.crackWidth * 0.7f, 0, 360, k.crackArtHalfW);
-                    if (c == 0) { S.HitStop(1); S.Shake(3, Vector2.right); }
+                    if (lead) { S.HitStop(1); S.Shake(3, Vector2.right); }
                 }, true);
             }
             // AFTERMATH: leaves shaken loose drift down over the row
