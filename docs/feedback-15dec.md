@@ -97,3 +97,11 @@ was not checked. Thin coverage: `HeroesGame.Hud.cs`, `HeroesGame.cs`, `VeilTyran
 >
 > for hero abilities we might wanna make new cool ideas, maybe a brainstorm abilities and develop abilities session
 > could be worth it
+
+> here are good upper body references maybe we can try it for the UI UX for the characters
+
+(Seven images followed: character portraits and dialogue screens from another game, as examples of framing. What to
+take from them, in our own style and with our own characters: figures cut at the hips with a strong pose and a prop
+crossing the silhouette, a bold outline that reads small, and a talk-style panel where the speaking character stands
+at the left, overlaps the panel edge, and has a name plate with a short title under the name. The art itself is not
+to be copied.)

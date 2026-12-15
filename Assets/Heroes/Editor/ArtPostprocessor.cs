@@ -12,11 +12,13 @@ namespace Heroes.Editor
     public sealed class ArtPostprocessor : AssetPostprocessor
     {
         public const string ArtRoot = "Assets/Heroes/Art/";
+        /// <summary>Painted UI pieces the game loads by name (docs/ui-art-list.md).</summary>
+        public const string UiRoot = "Assets/Heroes/Resources/UI/";
         static readonly string[] Opaque = { "bg", "cutin", "splash" };
 
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(ArtRoot) || !assetPath.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase)) return;
+            if (!(assetPath.StartsWith(ArtRoot) || assetPath.StartsWith(UiRoot)) || !assetPath.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase)) return;
             if (!assetImporter.importSettingsMissing) return;
             if (assetImporter is TextureImporter ti) Apply(ti, assetPath);
         }
