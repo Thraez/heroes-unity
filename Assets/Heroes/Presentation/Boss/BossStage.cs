@@ -902,8 +902,9 @@ namespace Heroes.Presentation
             public void End() { for (int i = n; i < items.Count; i++) if (items[i].gameObject.activeSelf) items[i].gameObject.SetActive(false); }
         }
 
-        // the charge ring: an ellipse of 610 x 430 px (heroes.html fxA_ring: rx 1.45, ry 1.02 cells), top first, clockwise
-        const float RingRx = 305, RingRy = 215, RingGap = 0.14f;
+        // the charge ring: an ellipse of 380 x 400 px round the boss, top first, clockwise. Narrower than heroes.html's
+        // fxA_ring (610 x 430) so at the box row (canvas 2000) it runs between the trait and intent boxes, not over them.
+        const float RingRx = 190, RingRy = 200, RingGap = 0.14f;
         static Vector2 RingPt(float a) => new Vector2(Mathf.Cos(a) * RingRx, -Mathf.Sin(a) * RingRy);
 
         void BuildMega()
@@ -925,8 +926,9 @@ namespace Heroes.Presentation
                 dots[i] = d.GetComponent<Image>(); dots[i].sprite = FxTex.Get(FxShape.Star); dots[i].material = FxMat.Add(3f); dots[i].raycastTarget = false;
             }
             var t = new GameObject("name", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-            t.rectTransform.SetParent(megaRoot, false); t.rectTransform.sizeDelta = new Vector2(800, 70); t.rectTransform.anchoredPosition = new Vector2(0, -300);
-            t.fontSize = 46; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold | FontStyles.Italic; t.raycastTarget = false; DamageNumbers.Outline(t, 0.2f, Color.black);
+            t.rectTransform.SetParent(megaRoot, false); t.rectTransform.sizeDelta = new Vector2(330, 50); t.rectTransform.anchoredPosition = new Vector2(0, 250);
+            // above the boss (canvas 2185), between its bar and the box row, so it stays off the heroes' faces; shrinks to fit
+            t.fontSize = 32; t.enableAutoSizing = true; t.fontSizeMin = 18; t.fontSizeMax = 32; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold | FontStyles.Italic; t.raycastTarget = false; DamageNumbers.Outline(t, 0.2f, Color.black);
             megaName = t;
             megaRoot.gameObject.SetActive(false);
         }
