@@ -109,12 +109,14 @@ namespace Heroes.Presentation
 
         [Header("Break-out (full effects only)")]
         [Tooltip("Story seconds: the copy of the figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.56f, 0.58f, 0.615f, 0.665f);
+        [Tooltip("The same for Wren and Sola, whose thread and ribbons start in the band: the figure stays while they leave, and does not drop into the row.")] public Vector4 breakoutOwn = new Vector4(0.58f, 0.6f, 0.63f, 0.7f);
         [Tooltip("Size it grows to, about the prop, before it drops into the row.")] public float breakoutGrow = 1.06f;
         [Tooltip("Story seconds it shrinks down onto the hero's own figure in the row.")] public Vector2 breakoutDrop = new Vector2(0.595f, 0.665f);
         [Tooltip("The row shows heroes from the hips up: how much bigger than the row figure a picture drawn to the feet ends (fadeBottom 0).")] public float breakoutWhole = 1.6f;
 
         [Header("Hand-over: the attack leaves the hero's own figure in the row")]
         [Tooltip("Story seconds the band wipes shut between. It has to be nearly gone at the release (0.62), since it covers the row.")] public Vector2 bandShut = new Vector2(0.57f, 0.63f);
+        [Tooltip("The same for Wren and Sola, who let go from the band itself.")] public Vector2 bandShutOwn = new Vector2(0.6f, 0.7f);
         [Tooltip("Where each hero's attack starts on its figure in the row: share of the -figure picture, x from the left, y from the top. The name is the hero's slug. A hero not listed starts at its head.")] public Prop[] rowProps =
         {
             P("pyra-flint", 0.34f, 0.71f), P("vessa-coalheart", 0.195f, 0.385f), P("brann-ashward", 0.86f, 0.18f),

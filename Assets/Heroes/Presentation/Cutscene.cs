@@ -758,7 +758,7 @@ namespace Heroes.Presentation
                 float drift = calm ? 0 : s.t * k.drift;
                 float x = Mathf.LerpUnclamped(BandCentre.x + dir * k.slideDist, BandCentre.x, kk) - dir * drift;
                 rt.anchoredPosition = new Vector2(x, BandCentre.y);
-                float shut = Ease.InCubic(s.Win(hk.bandShut.x, hk.bandShut.y));
+                var shutAt = s.fromRow ? hk.bandShut : hk.bandShutOwn; float shut = Ease.InCubic(s.Win(shutAt.x, shutAt.y));
                 if (calm) { fade.alpha = Mathf.Max(0.002f, shown * (1 - shut)); shut = 0; }
                 rt.sizeDelta = new Vector2(BandW, BandH * (1 - shut));
                 float off = (x - BandCentre.x);
@@ -796,7 +796,7 @@ namespace Heroes.Presentation
         /// </summary>
         void BuildBreakout(CineShot s, Sprite body)
         {
-            var k = Tuning<HeroBandTuning>.I; var w = s.look.breakout.w > 0 ? s.look.breakout : k.breakout; LivingFigure copy = null;
+            var k = Tuning<HeroBandTuning>.I; var w = s.look.breakout.w > 0 ? s.look.breakout : s.fromRow ? k.breakout : k.breakoutOwn; LivingFigure copy = null;
             s.Own(S.Group(FxLayer.CineFront, Vector2.zero, 9f, (it, p) =>
             {
                 if (copy != null && s.t >= w.w) { UnityEngine.Object.Destroy(copy.gameObject); copy = null; it.age = it.life; return; }
@@ -811,7 +811,7 @@ namespace Heroes.Presentation
                 var rt = copy.rectTransform;
                 Vector2 at = pin + (centre - pin) * grow; float size = s.charImg.localScale.x * grow; var turn = s.charImg.localRotation;
                 var row = fx.HeroFigure(s.slot); float drop = Ease.InOutSine(s.Win(k.breakoutDrop.x, k.breakoutDrop.y));
-                if (row != null && drop > 0)
+                if (s.fromRow && row != null && drop > 0)
                 {
                     float small = row.rectTransform.rect.height / rt.rect.height * (s.look.fadeBottom > 0 ? 1 : k.breakoutWhole);
                     size = Mathf.Lerp(size, small, drop); turn = Quaternion.Slerp(turn, Quaternion.identity, drop);
@@ -824,13 +824,14 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The hand-over, the same for every hero: as the band shuts, the caster's own figure in the row stands lit over the dim
+        /// The hand-over, the same for every hero whose attack leaves the row (not Wren and Sola): as the band shuts, the caster's own figure in the row stands lit over the dim
         /// with a soft light in its colour behind it, throws itself a little toward the boss, and a painted flare of its element
         /// opens on the point the attack leaves (<see cref="CineShot.Launch"/>). The lit figure is a copy that follows the real
         /// one, cut off where the ledge hides it, and it is gone before the hit. Reduced motion: it fades in and out, nothing moves.
         /// </summary>
         void BuildHandOver(CineShot s)
         {
+            if (!s.fromRow) return;   // Wren's thread and Sola's ribbons leave the band on their own
             var k = Tuning<HeroBandTuning>.I; var u = k.rowLit; LivingFigure copy = null; Image light = null;
             s.Own(S.Group(FxLayer.CineFront, Vector2.zero, 9f, (it, p) =>
             {
@@ -864,10 +865,9 @@ namespace Heroes.Presentation
         void TickHandOver(CineShot s)
         {
             var k = Tuning<HeroBandTuning>.I;
-            if (s.impacted || !s.At(k.rowFlareTime.x, "row.flare")) return;
+            if (!s.fromRow || s.impacted || !s.At(k.rowFlareTime.x, "row.flare")) return;
             var at = s.RowPoint();
             if (!s.Calm) fx.Nudge(s.slot, (s.Boss - at).normalized * k.rowLean, k.rowLeanTime);
-            if (!s.fromRow) return;   // the effect itself joins the figure
             var f = k.rowFlare[Mathf.Clamp(s.c, 0, k.rowFlare.Length - 1)]; var sp = FxArt.Pick(f.art, f.cell); if (sp == null) return;
             bool calm = s.Calm;
             s.Own(S.Sprite(FxLayer.Impact, sp, at, new Vector2(f.width, f.width / Mathf.Max(0.05f, FxArt.Aspect(f.art))), new Color(1, 1, 1, 0), FxArt.Additive(f.art) ? FxMat.Add(1.2f) : FxMat.Alpha(), 9f, (it, p) =>
