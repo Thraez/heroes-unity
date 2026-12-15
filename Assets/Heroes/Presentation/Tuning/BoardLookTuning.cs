@@ -14,6 +14,11 @@ namespace Heroes.Presentation
         [Tooltip("Painted drops thrown up from each matched cell.")] public int dressDrops = 4;
         [Tooltip("Drop size, canvas pixels, small to large.")] public Vector2 dressDropSize = new Vector2(34, 58);
         [Tooltip("Painted splash over a group of four or more: canvas pixels across at full size, seconds, alpha.")] public Vector3 dressSplash = new Vector3(420, 0.5f, 0.85f);
+        [Tooltip("Ember dress, painted burst on each matched cell: canvas pixels across at full size, seconds, alpha.")] public Vector3 dressBurst = new Vector3(250, 0.4f, 0.9f);
+        [Tooltip("Ember dress, painted flame tongue that licks up from each matched cell: width and height in canvas pixels, seconds.")] public Vector3 dressTongue = new Vector3(110, 210, 0.45f);
+        [Tooltip("Ember dress, painted coals that rise from each matched cell, and their size, canvas pixels.")] public int dressCoals = 3;
+        public Vector2 dressCoalSize = new Vector2(34, 58);
+        [Tooltip("Ember dress, painted burst over a group of four or more: canvas pixels across at full size, seconds, alpha.")] public Vector3 dressBigBurst = new Vector3(460, 0.5f, 0.8f);
         [Tooltip("Painted head of the orbs that fly to the hero, times the orb's own size.")] public float dressOrbScale = 1.9f;
 
         [Header("Cell pop")]

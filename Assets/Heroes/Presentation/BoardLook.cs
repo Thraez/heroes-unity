@@ -115,14 +115,15 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// What a match of colour <paramref name="c"/> wears while it feeds a live ramp ability: 1 water, when Mirel's
-        /// Undertow (swell) is counting that colour, else 0. Read from the rules' state at the match, so it ends with the
-        /// ramp. The dress swaps the drawn rings of the plain match for painted pieces (FxArt), with the soft painted ring
+        /// Undertow (swell) is counting that colour, 2 ember, when a stoked burn of that colour (Pyra's Stoke) is on the
+        /// boss, else 0. Read from the rules' state at the match, so it ends with the ramp or the burn. The dress swaps the drawn rings of the plain match for painted pieces (FxArt), with the soft painted ring
         /// as the fallback when a file is missing; nothing in it is a white line.
         /// </summary>
         internal static int Dress(Game g, int c)
         {
             if (g == null || c < 0 || c > 4) return 0;
             if (g.ramps != null) foreach (var r in g.ramps) if (r != null && r.C == c && r.Kind == "swell") return 1;
+            if (g.burns != null) foreach (var u in g.burns) if (u != null && u.C == c && u.Cap > 0 && u.Left > 0) return 2;
             return 0;
         }
 
@@ -139,11 +140,36 @@ namespace Heroes.Presentation
             return it0;
         }
 
-        /// <summary>One matched cell in the dress: water throws up a painted crown and a few painted drops that fall back.</summary>
+        /// <summary>
+        /// One matched cell in the dress. Water throws up a painted crown and a few painted drops that fall back. Ember
+        /// flares a painted burst, a flame tongue licks up from the cell and a few painted coals rise.
+        /// </summary>
         static void DressCell(FxStage S, int dress, int j, int c, float delay, BoardLookTuning tk)
         {
             if (j < 0 || j >= 25) return;
             var at = HeroesFx.Cell(j); var glow = HeroesPalette.Glow(c); var core = HeroesPalette.Core(c);
+            if (dress == 2)
+            {
+                var burst = FxArt.Pick("ember-burst");
+                if (burst != null) DressArt(S, burst, true, at, tk.dressBurst, delay, Fx.Rand(0, 360));
+                else Fx.ArtRing(FxLayer.BoardFx, at, glow, tk.threeRingFrom, tk.threeRingTo, tk.dressBurst.y, 1f, false, delay, 1f);
+                var tongue = FxArt.Pick("ember-tongue", j);
+                if (tongue != null)
+                {
+                    float w = tk.dressTongue.x, h = tk.dressTongue.y, life = Mathf.Max(0.05f, tk.dressTongue.z);
+                    var it0 = S.Sprite(FxLayer.BoardFx, tongue, at + Vector2.down * 50, new Vector2(w, h * 0.4f), new Color(1, 1, 1, 0), FxMat.Add(1.2f), life, (it, p) =>
+                    {
+                        it.rt.sizeDelta = new Vector2(w * (1 - 0.25f * p), h * (0.4f + 0.6f * Ease.OutCubic(p)));
+                        it.img.color = new Color(1, 1, 1, Ease.Bump(p, 0.25f));
+                    }, delay);
+                    if (it0 != null) it0.rt.pivot = new Vector2(0.5f, 0.08f);   // it grows up from its root
+                }
+                if (tk.dressCoals <= 0) return;
+                var coals = new FxBurst { count = tk.dressCoals, lifeMin = 0.45f, lifeMax = 0.75f, speedMin = 120, speedMax = 320, sizeMin = tk.dressCoalSize.x * 0.5f, sizeMax = tk.dressCoalSize.y * 0.5f, radius = 40, angle = 90, arc = 80, gravity = -300, shape = FxShape.Glow, additive = true, intensity = 1.2f, sortOffset = tk.shardSort + 1 }.Cols(Color.Lerp(glow, Color.white, 0.3f), core);
+                coals.Art("ember-coal", 1.2f, 2f);
+                if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, coals); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, coals));
+                return;
+            }
             var crown = FxArt.Pick("tide-splash", 0);
             if (crown != null) DressArt(S, crown, false, at, tk.dressCrown, delay);
             else Fx.ArtRing(FxLayer.BoardFx, at, glow, tk.threeRingFrom, tk.threeRingTo, tk.dressCrown.y, 1f, false, delay, 1f);
@@ -157,13 +183,20 @@ namespace Heroes.Presentation
         internal static void DressGroup(FxStage S, int dress, Vector2 mid, int c, BoardLookTuning tk)
         {
             if (S == null) return;
+            if (dress == 2)
+            {
+                var burst = FxArt.Pick("ember-burst");
+                if (burst != null) DressArt(S, burst, true, mid, tk.dressBigBurst, 0, Fx.Rand(0, 360));
+                else Fx.ArtRing(FxLayer.BoardFx, mid, HeroesPalette.Glow(c), tk.fourRing2From * 0.5f, Mathf.Min(240, tk.dressBigBurst.x * 0.5f), tk.dressBigBurst.y, 1f, false, 0, 1f);
+                return;
+            }
             var splash = FxArt.Pick("tide-splash", 3);
             if (splash != null) DressArt(S, splash, false, mid, tk.dressSplash, 0, Fx.Rand(0, 360));
             else Fx.ArtRing(FxLayer.BoardFx, mid, HeroesPalette.Glow(c), tk.fourRing2From * 0.5f, Mathf.Min(240, tk.dressSplash.x * 0.5f), tk.dressSplash.y, 1f, false, 0, 1f);
         }
 
         /// <summary>
-        /// The painted head of the orbs a dressed match sends to its hero (a water drop), or null for the plain orb.
+        /// The painted head of the orbs a dressed match sends to its hero (a water drop, a coal), or null for the plain orb.
         /// <paramref name="additive"/> says which blend the picture wants; <paramref name="trails"/> is true when its
         /// top points away from the flight (a drop's tip), so the orb turns it to trail.
         /// </summary>
@@ -172,6 +205,7 @@ namespace Heroes.Presentation
             additive = false; trails = false;
             int dress = Dress(g, c);
             if (dress == 1) { trails = true; return FxArt.Pick("tide-drop", i); }
+            if (dress == 2) { additive = true; return FxArt.Pick("ember-coal", i); }
             return null;
         }
 
