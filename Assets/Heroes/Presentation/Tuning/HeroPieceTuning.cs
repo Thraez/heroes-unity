@@ -12,7 +12,6 @@ namespace Heroes.Presentation
         [Tooltip("Width of the rim in the element colour round the face.")] public float rim = 8;
         [Tooltip("Rim colour: the element colour mixed this far toward white.")] [Range(0, 1)] public float rimWhiten = 0.25f;
         [Tooltip("Width of the painted frame (piece-frame) as a multiple of the face: its hole is 0.64 of it, so 1.45 laps a few px over the face's edge.")] public float frameSize = 1.45f;
-        [Tooltip("Brightness of the painted frame under its element tint (it is painted mid grey).")] public float frameBright = 1.7f;
         [Tooltip("The painted clasp (piece-link) reaches this many canvas px over each of the two frames it joins.")] public float claspReach = 26;
         [Tooltip("Face backing: the element colour times this, behind the bust.")] [Range(0, 1)] public float backDim = 0.35f;
         [Tooltip("Bust size as a multiple of the face window: above 1 zooms in on the face.")] public float bustZoom = 1.9f;

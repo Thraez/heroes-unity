@@ -99,10 +99,10 @@ namespace Heroes.Presentation
             pv.initial = MakeText(pv.back.transform, "Initial", 0, 0, face, face, Tuning<HeroPieceTuning>.I.initialFont * face / 112f, TextAlignmentOptions.Center, Color.white);
             pv.initial.fontStyle = FontStyles.Bold; var irt = pv.initial.rectTransform; irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0.5f, 0.5f); irt.anchoredPosition = Vector2.zero;
             // the ring sprite's hole is 50/62 of its radius, so at this size it covers the mask's hard edge by a few px
-            // the painted frame is grey metal: the element colour tints it, at a higher brightness so the colour does not go dull
+            // the painted frame is grey metal tinted by the element colour. No FxMat on it: that shader has no clip rect, so a
+            // piece dropping into the top row would show its frame over the hero strips
             var frame = UiArt.Get("piece-frame");
             pv.rim = PImg(pv.root, "Rim", RimSize(face, rim), frame != null ? frame : CircleRingSprite(), Color.white);
-            if (frame != null) pv.rim.material = FxMat.Alpha(Tuning<HeroPieceTuning>.I.frameBright);
             return pv;
         }
 
