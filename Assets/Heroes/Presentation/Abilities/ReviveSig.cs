@@ -468,7 +468,8 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ private helpers
 
-        static int Scaled(int n) => S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
+        // a tuning count of 0 means none: only a count that was asked for is kept at 1 or more after scaling
+        static int Scaled(int n) => n <= 0 ? 0 : S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
 
         static void Anchor(RectTransform rt)
         {
