@@ -47,7 +47,7 @@ MonoBehaviour:
   dropSize: {x: 18, y: 30}
   dropRimWidth: 2
   apexAbove: 250
-  landOffset: {x: 0, y: 10}
+  landOffset: {x: 0, y: 0}
   landJitter: 56
   dropAlpha: 0.95
   dropShineAlpha: 0.85

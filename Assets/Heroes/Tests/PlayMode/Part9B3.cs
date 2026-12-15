@@ -79,6 +79,7 @@ namespace Heroes.Tests.PlayMode
                 yield return FxCapture.Load(seed: 5, boss: 2);
                 Assert.IsFalse(((VeilTyrant)FxCapture.Game.Director.Boss.View).Painted, "UseArt off still painted");
                 yield return FxCapture.Frames(40);
+                FxCapture.Shot("part7_veil_idle_code");
                 // the heavy code chain on the card after the impact frames (0.6 s)
                 yield return Attack("mega", 0, (36, "mega_code"));
             }

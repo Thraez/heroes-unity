@@ -66,7 +66,8 @@ The dropdowns read the live lists from the rules, so if this table and the dropd
 
 `Assets/Heroes/Resources/RulesTuning` holds the text and numbers that are not hero or boss fields: boost names and text,
 spell shapes, wants text, rarity names and costs, team-up numbers, the health points where boosts are offered, and the
-special step (seconds between stacked specials going off one at a time). Entries are
+special step (seconds between stacked specials going off one at a time), and the hero piece numbers (Hero pieces switch).
+Entries are
 matched by `key`; do not change a key. **Heroes > Data > Reset to code defaults** restores it. **Build assets from code
 defaults** keeps an existing asset, so new code entries only arrive after a reset.
 

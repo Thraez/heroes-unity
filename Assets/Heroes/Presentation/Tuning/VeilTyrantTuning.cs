@@ -151,9 +151,10 @@ namespace Heroes.Presentation
         [Tooltip("Size of the padlock body that seals the card.")]
         public Vector2 padlockSize = new Vector2(150, 132);
         [Tooltip("Canvas pixels from the card centre to the padlock.")]
-        public Vector2 padlockOffset = new Vector2(0, -40);
+        public Vector2 padlockOffset = new Vector2(0, -30);
         [Tooltip("Scale the padlock slams in from.")]
         public float padlockPop = 1.9f;
+        [Tooltip("Size of the painted padlock (veil-lock, one piece), canvas px, and the scale punch it lands with.")] public Vector2 paintedLock = new Vector2(150, 1.2f);
         [Tooltip("Seconds after the hit when the shackle snaps shut.")]
         public float padlockClick = 0.12f;
         [Tooltip("Seconds after the hit when the padlock starts to fade (the HUD lock takes over).")]
@@ -165,7 +166,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the silence chain takes to be pulled back.")]
         public float silenceRetract = 0.3f;
         [Tooltip("Canvas pixels from the card centre to the white SILENCED word, which sits above the card clear of the chain loops. The shared rose SILENCED pop and ring of the stage are hidden while the padlock shows.")]
-        public Vector2 silencedAt = new Vector2(0, 315);
+        public Vector2 silencedAt = new Vector2(0, 110);   // 60 px over the top of the 150 px padlock at padlockOffset
         [Tooltip("Font size of the SILENCED word.")]
         public float silencedSize = 44;
         [Tooltip("Seconds the SILENCED word lasts.")]

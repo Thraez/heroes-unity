@@ -130,5 +130,14 @@ namespace Heroes.Presentation
         [Tooltip("Seconds a mote takes to reach the boss.")] public float moteLife = 0.7f;
         [Tooltip("Mote size.")] public float moteSize = 16;
         [Tooltip("Seconds the ring cracks stay thick after a hit grows them.")] public float crackFlash = 0.25f;
+
+        [Header("Lock telegraph on the hero (layout B)")]
+        [Tooltip("Red rim round the locked target's figure: colour (alpha is ignored, see lockRimAlpha).")] public Color lockRimColour = new Color(1f, 0.25f, 0.22f, 1f);
+        [Tooltip("Rim alpha low and high; it pulses between them.")] public Vector2 lockRimAlpha = new Vector2(0.5f, 0.9f);
+        [Tooltip("Pulses per second of the rim and the strip glow.")] public float lockRimHz = 2f;
+        [Tooltip("Scale of the rim copy behind the figure (1.06 shows an edge).")] public float lockRimScale = 1.07f;
+        [Tooltip("Red glow under the locked target's strip: size, canvas px (centred on the strip).")] public Vector2 lockStripGlow = new Vector2(260, 220);
+        [Tooltip("Peak alpha of the strip glow.")] [Range(0, 1)] public float lockStripAlpha = 0.55f;
+        [Tooltip("Band (bottom, top) where the aim line is not drawn, canvas px above the target's body top (FightLayout.BodyTop), so it never runs through the Strike bubble over its head.")] public Vector2 aimSkipBand = new Vector2(20, 115);
     }
 }

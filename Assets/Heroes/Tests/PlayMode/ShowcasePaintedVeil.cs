@@ -10,8 +10,8 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Painted Veil Tyrant shots for review (not pass/fail), run with -testCategory Part7; PNGs go to _run/fx/ as
-    /// part7_veil_*: idle over the tinted hall, a locked judgment telegraph, the cutin band as the mega starts, the break
-    /// pose, and the code-built fallback with the art switched off.
+    /// part7_veil_*: idle over the tinted hall, a locked judgment telegraph, the cutin band as the mega starts, and the
+    /// break pose. The code-built fallback is in Part9B3.
     /// </summary>
     [Category("Part7")]
     public class ShowcasePaintedVeil
@@ -40,21 +40,6 @@ namespace Heroes.Tests.PlayMode
             AssertPainted(true);
             yield return FxCapture.Frames(60);
             FxCapture.Shot("part7_veil_idle");
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator IdleCodeFallback()
-        {
-            VeilTyrant.UseArt = false;
-            try
-            {
-                yield return FxCapture.Load(seed: 5, boss: 2);
-                AssertPainted(false);
-                yield return FxCapture.Frames(40);
-                FxCapture.Shot("part7_veil_idle_code");
-            }
-            finally { VeilTyrant.UseArt = true; }
             Assert.Pass();
         }
 

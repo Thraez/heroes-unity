@@ -32,7 +32,7 @@ namespace Heroes.Presentation
 
         [Header("Boss hits, big")]
         public PopLook bigNumber = new PopLook { offset = new Vector2(0, 40), size = 150, life = 1.1f, rise = 150, popFrom = 1.8f };
-        public PopLook bigChip = new PopLook { offset = new Vector2(0, 175), size = 56, life = 1.1f, rise = 150, popFrom = 1.5f };
+        public PopLook bigChip = new PopLook { offset = new Vector2(0, -90), size = 56, life = 1.1f, rise = 60, popFrom = 1.5f };   // under the big number, so it stays below canvas 2000
         [Tooltip("Edge width of the big number.")] public float bigOutline = 0.28f;
 
         [Header("Boss hits, small (stacked beside the boss)")]
@@ -104,7 +104,7 @@ namespace Heroes.Presentation
         public Color healColour = new Color(0.45f, 1f, 0.5f);
 
         [Header("Chain counter")]
-        [Tooltip("Right edge of the counter, play px: the board's top right, clear of the boss panel and its telegraph line. At chain 5 the text is about 380 px wide, so its middle is near x 820.")] public Vector2 chainAt = new Vector2(1010, 1500);
+        [Tooltip("Right edge of the counter, play px: the board's top right corner (the board top is 1222), off the hero figures. At chain 5 the text is about 380 px wide, so its middle is near x 820.")] public Vector2 chainAt = new Vector2(1030, 1190);
         [Tooltip("Canvas pixels of the counter's dark edge (8 offset copies behind it).")] public float chainEdge = 5;
         [Tooltip("Font size per chain level 0 to 5.")] public float[] chainSizes = { 44, 44, 44, 55, 66, 78 };
         [Tooltip("Colour per chain level 0 to 5.")] public Color[] chainColours = { new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(0.9f, 0.92f, 0.96f), new Color(1f, 0.82f, 0.29f), new Color(1f, 0.6f, 0.24f), new Color(1f, 0.42f, 0.29f) };

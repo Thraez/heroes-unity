@@ -8,8 +8,7 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Part 8, track W7 (HUD and menus), for review. Shots go to _run/fx/ as p8_w7_*: the boss row with the shorter HP bar and the
-    /// pill behind the boss line, a spike piece with its sawtooth frame, and a Lab preview played from boss select (the stand-in fight).
+    /// Part 8, track W7 (HUD and menus), for review. Shots go to _run/fx/ as p8_w7_*: a spike piece with its sawtooth frame, and a Lab preview played from boss select (the stand-in fight).
     /// </summary>
     [Category("Part8")]
     public class Part8W7
@@ -27,12 +26,11 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BossRowAndSpike()
+        public IEnumerator SpikeFrame()
         {
             HeroesApp app = null;
             yield return OpenApp(a => app = a);
             app.StartFightNow(); yield return FxCapture.Frames(60);
-            FxCapture.Shot("p8_w7_boss_row");
             var g = app.Host.Game;
             for (int j = 6; j < 9; j++) g.piece[j] = new Piece { K = "spike", N = 3 };
             g.piece[12] = new Piece { K = "lock", N = 1 };

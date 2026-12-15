@@ -25,7 +25,7 @@ MonoBehaviour:
   moteCold: {r: 1, g: 0.353, b: 0.102, a: 1}
   catchGlow: {r: 1, g: 0.353, b: 0.102, a: 1}
   portraitOffset: {x: 0, y: -49}
-  columnBase: {x: 0, y: 230}
+  columnBase: {x: 0, y: 0}
   coalSize: 210
   coalDimAlpha: 0.45
   coalHotAlpha: 0.85
@@ -62,9 +62,9 @@ MonoBehaviour:
   sweepAlpha: 0.45
   beamWidth: {x: 80, y: 300}
   beamAlpha: {x: 0.45, y: 0.3}
-  beamFootY: 380
+  beamFootY: 1402
   beamSoft: 40
-  columnSize: {x: 240, y: 640}
+  columnSize: {x: 220, y: 420}
   columnAlpha: 0.45
   columnGrow: 0.25
   columnHold: 0.75

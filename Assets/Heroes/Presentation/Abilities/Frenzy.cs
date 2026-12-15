@@ -76,7 +76,7 @@ namespace Heroes.Presentation.Abilities
         void BuildClock(CineShot s)
         {
             var u = Tuning<FrenzyTuning>.I; Color Gold = u.sunGold, Soft = u.softGold;
-            Vector2 BoardC = u.boardCentre; float ClockR = u.clockRadius; int Beads = u.beads;
+            Vector2 BoardC = u.Board; float ClockR = u.clockRadius; int Beads = u.beads;
             // 24 beads light one by one round the board, clockwise from twelve, as the clock winds to the impact
             for (int i = 0; i < Beads; i++)
             {
@@ -105,7 +105,7 @@ namespace Heroes.Presentation.Abilities
         public override void Impact(CineShot s, GameEvent sp)
         {
             var u = Tuning<FrenzyTuning>.I; Color Gold = u.gold, Pale = u.pale;
-            Color Frost = u.frost; Vector2 BoardC = u.boardCentre; float ClockR = u.clockRadius;
+            Color Frost = u.frost; Vector2 BoardC = u.Board; float ClockR = u.clockRadius;
             var at = s.Boss;
             // time stops: a gold beat on the boss, then the boss holds as a pale frozen silhouette (no full-screen flash:
             // the impact frame is the only one, part 9 rule)

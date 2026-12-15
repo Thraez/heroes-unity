@@ -11,10 +11,11 @@ namespace Heroes.Presentation.Abilities
     /// </summary>
     static class KindsBKit
     {
-        /// <summary>Card body size in play px (HeroesGame builds each card 192 x 470 centred on <see cref="HeroesFx.Card"/>).</summary>
-        public static readonly Vector2 CardSize = new Vector2(192, 470);
-        /// <summary>Offsets from the card centre to the charge bar and the health bar.</summary>
-        public static readonly Vector2 ChargeBar = new Vector2(0, 60), HpBar = new Vector2(0, 120);
+        /// <summary>The hero's body rect in play px (FightLayout.BodySize, 192 x 258), for anything that still needs a box.</summary>
+        public static Vector2 CardSize => FightLayout.BodySize;
+        /// <summary>Offsets from <see cref="HeroesFx.Card"/> (the chest) to the middle of the strip's charge segments and hp bar.</summary>
+        public static Vector2 ChargeBar { get { var k = Tuning<HeroStageTuning>.I; return new Vector2(0, k.segRow.x + k.segRow.y * 0.5f - FightLayout.Body(0).y); } }
+        public static Vector2 HpBar { get { var k = Tuning<HeroStageTuning>.I; return new Vector2(0, k.hpBar.x + k.hpBar.y * 0.5f - FightLayout.Body(0).y); } }
 
         public static bool Standing(Game g, int i) => i >= 0 && i < g.team.Length && !g.team[i].Bench && g.team[i].Hp > 0;
         public static bool Downed(Game g, int i) => i >= 0 && i < g.team.Length && !g.team[i].Bench && g.team[i].Hp <= 0;
@@ -67,11 +68,17 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Size of the soft oval that stands in for a card frame on the stage: the hero's upper body, not the old 192 x 470 card box.</summary>
         public static readonly Vector2 GlowSize = new Vector2(260, 340);
 
-        /// <summary>A bright oval glow (260 x 340, FxShape.Glow) on the hero, flaring then fading. Owned by the shot when given.
-        /// <paramref name="thick"/> is kept so the callers stay the same; an oval has no edge to thicken.</summary>
+        /// <summary>
+        /// A glow round the hero's own figure: a copy of its silhouette at 1.06 scale behind it, in <paramref name="col"/>,
+        /// flaring then fading (additive at a gentle intensity). Falls back to a soft oval (260 x 340) when the stage has no
+        /// figure. <paramref name="thick"/> is kept so the callers stay the same.
+        /// </summary>
         public static FxItem CardFrame(int slot, Color col, float life = 0.45f, float intensity = 3f, float thick = 8, float delay = 0, bool real = true)
         {
             var S = FxStage.I; if (S == null) return null;
+            var fx = HeroesFx.I;
+            if (fx != null && fx.HeroFigure(slot) != null)
+                return fx.FigureGlow(slot, col, life, p => Ease.Bump(p, 0.15f), Tuning<KindsBKitTuning>.I.silhouetteScale, true, true, Mathf.Clamp(intensity * 0.5f, 1f, 1.5f), delay, real);
             var u = Tuning<KindsBKitTuning>.I;
             var c = HeroesFx.Card(slot);
             var g = S.Group(FxLayer.Impact, c, life, null, delay, real);

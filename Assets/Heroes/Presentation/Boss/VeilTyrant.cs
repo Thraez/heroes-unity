@@ -546,6 +546,7 @@ namespace Heroes.Presentation.Bosses
                 case "mega": return Verdict(target);
                 case "silence": return Silence(target);
                 case "drain": return Drain();
+                case "veil": return VeilWind(target);
                 default: return Judgment(target);
             }
         }
@@ -762,6 +763,30 @@ namespace Heroes.Presentation.Bosses
             var body = Kid(grp.rt, "lock", lockBodySp, null);
             var hole = Kid(grp.rt, "keyhole", FxTex.Get(FxShape.Glow), FxMat.Add(3f));
             bool clicked = false;
+            var art = FxArt.Get("veil-lock");
+            if (art != null)
+            {
+                // the painted padlock in one piece: a 1.2x scale punch instead of the shackle snap, the rose glow behind
+                body.sprite = art; body.preserveAspect = true;
+                float size = k.paintedLock.x * scale, punch = Mathf.Max(1f, k.paintedLock.y);
+                grp.tick = (it, p) =>
+                {
+                    float t = it.age;
+                    float s = 1 + (punch - 1) * (1 - Ease.OutBack(Mathf.Clamp01(t / 0.16f), 2f));
+                    float a = Mathf.Clamp01(t / 0.05f) * (1 - Mathf.Clamp01((t - hold) / fade));
+                    if (t >= click && !clicked)
+                    {
+                        clicked = true;
+                        var g = Fx.Glints(Color.white, GoldLit).Count(5); g.sizeMin = 30; g.sizeMax = 52;
+                        Fx.Emit(FxLayer.Impact, at, g);
+                    }
+                    Place(glow, Vector2.zero, Vector2.one * 260 * scale, 0, Fx.Hdr(Rose, 0.6f * a));
+                    Place(shackle, Vector2.zero, Vector2.zero, 0, Color.clear);
+                    Place(body, Vector2.zero, Vector2.one * size * s, 0, new Color(1, 1, 1, a));
+                    Place(hole, Vector2.zero, Vector2.zero, 0, Color.clear);
+                };
+                return;
+            }
             grp.tick = (it, p) =>
             {
                 float t = it.age;
@@ -871,6 +896,23 @@ namespace Heroes.Presentation.Bosses
         /// bites (weight 1, the plain strike frame), links burst off. Aftermath: the chain goes slack and is pulled back,
         /// carrying the bit of the hero's bar a strike drains.
         /// </summary>
+        /// <summary>
+        /// The veil: no chain and no hit. The Tyrant draws itself up, rose light gathers at the hands and the corona, and
+        /// HeroesFx drops the veil ribbon onto the fullest-bar hero as this returns.
+        /// </summary>
+        float VeilWind(int target)
+        {
+            var k = Tuning<VeilTyrantTuning>.I;
+            float wind = 0.32f; float lx = Lx(HeroesFx.Card(target));
+            look = lookWant = new Vector2(lx * 12, -6);
+            Key(new BossPose { dy = -8, sy = 0.05f, dx = lx * 8 }, wind * 0.7f, wind * 0.3f + 0.05f, 0.35f);
+            Fx.Glow(FxLayer.Impact, Hands, Rose, k.gatherGlow, wind + 0.1f, 2f, 0, 0.8f);
+            Fx.Glow(FxLayer.Impact, Orb, Rose, 220, wind, 2f, 0, 0.6f);
+            var gm = Fx.Motes(GoldLit, Gold).Count(12); gm.inward = 150; gm.lifeMin = gm.lifeMax = wind; gm.sizeMin = 10; gm.sizeMax = 18;
+            Fx.Emit(FxLayer.Impact, Hands, gm);
+            return wind;
+        }
+
         float Judgment(int target)
         {
             var k = Tuning<VeilTyrantTuning>.I;

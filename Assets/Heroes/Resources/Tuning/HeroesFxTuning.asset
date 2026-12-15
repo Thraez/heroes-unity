@@ -28,7 +28,7 @@ MonoBehaviour:
   hitGlowWhite: 0.5
   hitGlowLife: 0.18
   hitGlowBright: 1.5
-  hitGlowLift: 110
+  hitGlowLift: -130
   borderGlowFull: 0.5
   shoveIn: 0.05
   shieldShove: 0.5
@@ -39,8 +39,14 @@ MonoBehaviour:
   crackWidth: {x: 4, y: 6}
   crackColour: {r: 1, g: 0.89, b: 0.85, a: 0.7}
   crackDark: {r: 0.15, g: 0.1, b: 0.1, a: 1}
-  crackTopInset: 180
+  crackTopInset: 60
   cardFlashWhole: 0
+  boardLineAt: {x: 540, y: 1120}
+  boardLineColour: {r: 1, g: 0.92, b: 0.8, a: 1}
+  boardLineSize: 46
+  boardLineLife: 1.4
+  hitMarkBox: 0
+  hitTintColour: {r: 1, g: 0.353, b: 0.29, a: 0.5}
   hitMarkLife: 0.15
   hitMarkHold: 0.6
   hitFlashColour: {r: 1, g: 1, b: 1, a: 0.3}
@@ -104,8 +110,8 @@ MonoBehaviour:
   boltTrailAlpha: 0.8
   boltBoardAlpha: 0.5
   boltTrailSegs: 8
-  boardBottomY: 590
-  boardTopY: 1610
+  boardBottomY: 222
+  boardTopY: 1222
   boardFadeEdge: 30
   orbGlowBig: 320
   orbGlowSmall: 240

@@ -25,10 +25,10 @@ MonoBehaviour:
   gold: {r: 0.9137255, g: 0.78431374, b: 0.46666667, a: 1}
   goldLine: {r: 0.9137255, g: 0.78431374, b: 0.46666667, a: 0.4}
   diamondSize: 15
-  namePos: {x: 36, y: 2266}
+  namePos: {x: 36, y: 2270}
   nameFont: 46
   hpFont: 38
-  hpSmallFont: 26
+  hpSmallFont: 28
   hpRight: 872
   hpSmallColour: {r: 0.7882353, g: 0.7607843, b: 0.7019608, a: 1}
   textOutline: 0.22
@@ -59,14 +59,14 @@ MonoBehaviour:
   dazeTip: {r: 1, g: 0.9490196, b: 0.72156864, a: 1}
   dazeStripeA: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
   dazeStripeB: {r: 1, g: 0.8980392, b: 0.56078434, a: 1}
-  dazeFont: 25
+  dazeFont: 28
   sun: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
   dazeStripeSpeed: 40
   statusPos: {x: 36, y: 2140}
   statusSize: {x: 1008, y: 32}
   statusFont: 24
   traitPos: {x: 36, y: 1994}
-  boxSize: {x: 340, y: 142}
+  boxSize: {x: 340, y: 170}
   intentPos: {x: 704, y: 1994}
   boxFill: {r: 0.039215688, g: 0.047058824, b: 0.08627451, a: 0.86}
   boxLine: {r: 0.9137255, g: 0.78431374, b: 0.46666667, a: 0.35}
@@ -74,7 +74,7 @@ MonoBehaviour:
   boxIconSize: 44
   boxTagFont: 24
   boxBodyFont: 25
-  boxBodyFontMin: 17
+  boxBodyFontMin: 28
   traitTag: {r: 0.8509804, g: 0.72156864, b: 1, a: 1}
   boxBody: {r: 0.95686275, g: 0.9372549, b: 0.89411765, a: 1}
   traitCycle: 7
@@ -88,19 +88,22 @@ MonoBehaviour:
   pipSize: 16
   pipOn: {r: 1, g: 0.41568628, b: 0.3529412, a: 1}
   pipOff: {r: 1, g: 0.5019608, b: 0.4392157, a: 0.35}
-  rushRingSize: 104
+  rushPos: {x: 36, y: 1854}
+  rushSize: {x: 1008, y: 126}
+  rushRingSize: 100
   rushRingThick: 12
   rushFill: {r: 0.22745098, g: 0.17254902, b: 0.023529412, a: 0.95}
   rushLine: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
   rushTitle: {r: 1, g: 0.9411765, b: 0.6901961, a: 1}
   rushText: {r: 0.9529412, g: 0.8862745, b: 0.6901961, a: 1}
   rushTrack: {r: 0, g: 0, b: 0, a: 0.55}
-  rushTitleFont: 27
-  rushTextFont: 21
+  rushTitleFont: 34
+  rushTextFont: 28
   rushSecsFont: 32
   rushLowPulse: 4
   rushLowSeconds: 1.5
   dazedTagCentre: {x: 540, y: 1948}
+  dazedTagCentreRush: {x: 206, y: 2079}
   dazedTagHeight: 64
   dazedTagFont: 32
   dazedTagSmallFont: 26
@@ -109,8 +112,9 @@ MonoBehaviour:
   starSize: 54
   starOrbit: {x: 120, y: 28}
   starRise: 30
+  starMaxY: 2100
   starSpin: 150
-  notePos: {x: 190, y: 1850}
+  notePos: {x: 190, y: 1860}
   breathePeriod: 4.2
   breatheScale: 0.018
   shiftEvery: {x: 3.5, y: 6.5}

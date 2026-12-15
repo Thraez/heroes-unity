@@ -130,7 +130,7 @@ namespace Heroes.Presentation
         public float flyStarLife = 0.35f;
 
         [Header("Signature: the pocket beside the card")]
-        [Tooltip("Canvas pixels from the card centre: just above Quill's card top, between the board and the card name.")] public Vector2 pocketOffset = new Vector2(0, 295);
+        [Tooltip("Canvas pixels from the hero's chest (HeroesFx.Card); the pocket x is kept inside 140..940.")] public Vector2 pocketOffset = new Vector2(0, 230);
         [Tooltip("Canvas pixels across the ink pocket.")] public float pocketSize = 150;
         [Range(0, 1)] public float pocketAlpha = 0.9f;
         [Tooltip("Canvas pixels wide of the violet rim.")] public float rimWidth = 5;

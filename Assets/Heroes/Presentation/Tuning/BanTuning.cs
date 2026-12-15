@@ -43,8 +43,8 @@ namespace Heroes.Presentation
         [Tooltip("Where the moon starts, relative to the eclipse centre.")] public Vector2 moonStart = new Vector2(-420, 110);
         [Tooltip("Alpha of the dusk over the boss panel at totality.")] [Range(0, 1)] public float duskAlpha = 0.55f;
         [Tooltip("Alpha of the dusk left over the boss panel after the hit, until the shot ends.")] [Range(0, 1)] public float duskAfter = 0.3f;
-        [Tooltip("Centre of the boss panel (HeroesGame BossPanel), which the dusk and the painted plate cover.")] public Vector2 panelCentre = new Vector2(540, 2000);
-        [Tooltip("Size of the boss panel.")] public Vector2 panelSize = new Vector2(1000, 700);
+        [Tooltip("Centre of the boss scene (canvas 1402 to 2402), which the dusk and the painted plate cover.")] public Vector2 panelCentre = new Vector2(540, 1902);
+        [Tooltip("Size of the boss scene the dusk covers.")] public Vector2 panelSize = new Vector2(1080, 1000);
         [Tooltip("Timeline second the gems about to be banned get a violet warning ring.")] public float markAt = 0.74f;
 
         [Header("Warning rings on the gems about to be banned")]
@@ -127,11 +127,11 @@ namespace Heroes.Presentation
         [Tooltip("Timeline seconds the veil takes to settle once its moth lands.")] public float veilIn = 0.04f;
 
         [Header("Ban tag (strip row, right of the board top)")]
-        [Tooltip("Centre of the ban tag text the moth trail hits.")] public Vector2 tag = new Vector2(925, 1628);
+        [Tooltip("Centre of the ban line the moth trail hits: the board bottom, where the HUD shows the banned colour.")] public Vector2 tag = new Vector2(540, 237);
         [Tooltip("Width of the light bar drawn under the tag on the hit.")] public float tagBar = 250;
         [Tooltip("Timeline seconds the tag moth takes from the moon.")] public float tagTravel = 0.1f;
         [Tooltip("Size of the tag moth sprite (bigger than the gem moths).")] public Vector2 tagMothSize = new Vector2(136, 104);
-        [Tooltip("Final width and height of the ellipse that opens round the tag, canvas pixels. Kept inside the screen's right edge.")] public Vector2 tagRing = new Vector2(330, 70);
+        [Tooltip("Final width and height of the ellipse that opens round the tag, canvas pixels. Kept inside the screen's right edge.")] public Vector2 tagRing = new Vector2(520, 70);
         [Tooltip("Line width of the tag ellipse, canvas pixels.")] public float tagRingWidth = 4;
         [Tooltip("Alpha of the tag ellipse (#B07CFF, alpha blended).")] [Range(0, 1)] public float tagRingAlpha = 0.7f;
         [Tooltip("Timeline seconds the tag ellipse takes to open once the moth lands.")] public float tagRingOpen = 0.08f;

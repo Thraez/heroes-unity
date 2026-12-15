@@ -127,7 +127,7 @@ namespace Heroes.Presentation.Abilities
             if (sp == null) return;
             var u = Tuning<ForgeTuning>.I;
             float w = u.plateWidth, hgt = w * sp.rect.height / Mathf.Max(1, sp.rect.width);
-            var at = u.boardCentre;
+            var at = u.Board;
             float feather = Mathf.Clamp(u.plateFeather, 0.05f, 0.95f), peak = u.plateAlpha, slam = u.plateSlam;
             var g = s.S.Group(FxLayer.Impact, Vector2.zero, u.plateLife, null, 0, true);
             Anchor(g.rt);
@@ -309,7 +309,7 @@ namespace Heroes.Presentation.Abilities
                 }
                 float runT = Mathf.Max(0.01f, u.rimRunTime), flashT = Mathf.Max(0.01f, u.rimFlashTime);
                 float head = 0.5f * Mathf.Clamp01(run / runT);
-                float h = u.rimHalf; var c = u.boardCentre; int n = Mathf.Max(4, u.rimSamples);
+                float h = u.rimHalf; var c = u.Board; int n = Mathf.Max(4, u.rimSamples);
                 float bar = u.rimBar, coreW = u.rimCore, gw = u.rimGlowWidth, gOut = u.rimGlowOut, coreA = u.rimCoreAlpha;
                 // the glow breathes between rimBreathLow and 1 of its alpha
                 float glowA = u.rimGlowAlpha * Mathf.Lerp(u.rimBreathLow, 1f, 0.5f + 0.5f * Mathf.Sin(age * u.rimBreathHz * 2 * Mathf.PI));
@@ -413,7 +413,7 @@ namespace Heroes.Presentation.Abilities
             void End(ForgeTuning u)
             {
                 ending = true; endAge = 0;
-                var c = u.boardCentre; float h = u.rimHalf;
+                var c = u.Board; float h = u.rimHalf;
                 // the quench: steam puffs rise off every edge while the bar goes dark, and the corners spit a last few sparks
                 int n = Mathf.Max(1, u.steamPerSide);
                 for (int e = 0; e < 4; e++)

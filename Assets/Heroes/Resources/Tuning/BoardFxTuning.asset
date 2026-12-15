@@ -22,7 +22,7 @@ MonoBehaviour:
   squashX: 0.2
   squashY: 0.24
   bornFrom: 1.3
-  boardTop: 1600
+  boardTop: 1222
   edgeGrow: 140
   landQuarter: 0.05
   landDecay: 9
@@ -295,3 +295,19 @@ MonoBehaviour:
   boomSparkSpeed: 900
   boomCardGlow: 0.8
   boomFrameDark: {r: 0.18, g: 0.03, b: 0.03, a: 1}
+  emberColour: {r: 1, g: 0.48, b: 0.16, a: 1}
+  emberCoalSize: 120
+  emberGlow: {x: 170, y: 0.35, z: 0.7}
+  emberBadge: {x: 48, y: 48, z: 46}
+  emberBadgeFont: 28
+  emberBadgeColour: {r: 0.62, g: 0.2, b: 0.04, a: 1}
+  emberBadgeUrgent: {r: 0.9, g: 0.14, b: 0.05, a: 1}
+  emberBurst: {x: 220, y: 300}
+  rootThorn: {x: 110, y: 200}
+  rootThornTime: {x: 0.3, y: 0.5}
+  primedRing: 1.1
+  primedPulse: {x: 0.5, y: 1, z: 3}
+  primedNumber: {x: 34, y: -60, z: 60}
+  primedFlare: 0.1
+  chillBloom: {x: 0.4, y: 190}
+  chillTagSize: 30

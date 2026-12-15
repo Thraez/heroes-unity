@@ -447,6 +447,8 @@ namespace Heroes.Presentation
         {
             static readonly Vector2[] Offs = { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(0, -1), new Vector2(0, 1), new Vector2(-0.7071f, -0.7071f), new Vector2(0.7071f, -0.7071f), new Vector2(-0.7071f, 0.7071f), new Vector2(0.7071f, 0.7071f) };
             readonly TextMeshProUGUI src; readonly TextMeshProUGUI[] copy;
+            static readonly System.Text.RegularExpressions.Regex ColourTag = new System.Text.RegularExpressions.Regex("</?color[^>]*>");
+            string lastSrc, edgeText = "";
             public readonly RectTransform root;
             public float width; public Color colour;
 
@@ -475,10 +477,12 @@ namespace Heroes.Presentation
                 if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
                 if (!on) return;
                 var c = colour; c.a *= src.color.a;
+                // the copies drop colour tags, so a coloured part (the hp bar's shield "+65") keeps a dark edge, not a light blob
+                if (src.text != lastSrc) { lastSrc = src.text; edgeText = ColourTag.Replace(src.text, ""); }
                 for (int i = 0; i < copy.Length; i++)
                 {
                     var t = copy[i];
-                    if (t.text != src.text) t.text = src.text;
+                    if (t.text != edgeText) t.text = edgeText;
                     t.fontStyle = src.fontStyle; t.alignment = src.alignment; t.textWrappingMode = src.textWrappingMode;
                     t.enableAutoSizing = src.enableAutoSizing; t.fontSizeMin = src.fontSizeMin; t.fontSizeMax = src.fontSizeMax;
                     if (!src.enableAutoSizing) t.fontSize = src.fontSize;

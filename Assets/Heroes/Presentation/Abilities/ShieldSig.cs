@@ -499,6 +499,29 @@ namespace Heroes.Presentation.Abilities
         /// A thin frame round a card, real time, not owned by the shot: it outlives the cutscene and fades from moss into
         /// the HUD's own pale shield outline, so the eye keeps the ward on the card after the bark frame has gone.
         /// </summary>
+        /// <summary>
+        /// A grove-leaf badge (badgeSize px, the painted leaf when it loads, else the code leaf in sap) at the right end of
+        /// hero <paramref name="slot"/>'s hp bar with the shield amount on it. Pops in, holds, fades. Real time.
+        /// </summary>
+        public static void Badge(int slot, double amount, ShieldTuning k)
+        {
+            var S = FxStage.I; if (S == null) return;
+            var hs = Tuning<HeroStageTuning>.I;
+            var at = new Vector2(FightLayout.Col(slot) + hs.hpBar.z * 0.5f, hs.hpBar.x + hs.hpBar.y * 0.5f);
+            var painted = FxArt.Get("grove-leaf", slot);
+            var sp = painted != null ? painted : FxTex.Get(FxShape.Leaf);
+            Color tint = painted != null ? Color.white : k.sap;
+            float life = Mathf.Max(0.3f, k.badgeLife), size = k.badgeSize;
+            S.Sprite(FxLayer.Numbers, sp, at, Vector2.one * size, Fx.Hdr(tint, 0), FxMat.Alpha(), life, (it, p) =>
+            {
+                float pop = Ease.OutBack(Ease.Win(p, 0, 0.12f), 2f);
+                it.rt.localScale = Vector3.one * Mathf.Max(0.01f, pop);
+                it.img.color = Fx.Hdr(tint, 1 - Ease.InQuad(Ease.Win(p, 0.75f, 1)));
+            }, 0, true);
+            if (amount > 0 && HeroesFx.I != null && HeroesFx.I.Numbers != null)
+                HeroesFx.I.Numbers.Pop("+" + Mathf.CeilToInt((float)amount), at, Color.white, k.badgeFont, life, 0, 1.3f, FxLayer.Numbers, 0, k.forest, 0.3f);
+        }
+
         public static FxItem AfterFrame(int slot, ShieldTuning k)
         {
             var S = FxStage.I; if (S == null) return null;

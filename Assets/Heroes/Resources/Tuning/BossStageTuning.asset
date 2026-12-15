@@ -85,11 +85,11 @@ MonoBehaviour:
   beadSize: 54
   beadTime: 0.55
   fireAimThick: 9
-  aimFullBelowY: 592
+  aimFullBelowY: 2000
   aimDimAlpha: 0.35
   aimDimSoft: 16
   guardChipSize: 56
-  guardChipY: 520
+  guardChipY: 1660
   guardChipFromCentre: 62
   guardColour: {r: 0.75, g: 0.9, b: 1, a: 1}
   guardChipFade: 0.5
@@ -117,3 +117,10 @@ MonoBehaviour:
   moteLife: 0.7
   moteSize: 16
   crackFlash: 0.25
+  lockRimColour: {r: 1, g: 0.25, b: 0.22, a: 1}
+  lockRimAlpha: {x: 0.5, y: 0.9}
+  lockRimHz: 2
+  lockRimScale: 1.07
+  lockStripGlow: {x: 260, y: 220}
+  lockStripAlpha: 0.55
+  aimSkipBand: {x: 20, y: 115}

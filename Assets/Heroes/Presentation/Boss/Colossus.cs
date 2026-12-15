@@ -863,6 +863,11 @@ namespace Heroes.Presentation.Bosses
             var twigDark = new Image[nTwig]; var twigBark = new Image[nTwig]; var twigLeaves = new Image[nTwig, 2];
             for (int i = 0; i < nTwig; i++) { twigDark[i] = Kid("twigDark", sq, FxMat.Alpha()); twigBark[i] = Kid("twig", sq, FxMat.Alpha()); }
             for (int i = 0; i < nTwig; i++) for (int j = 0; j < 2; j++) twigLeaves[i, j] = Kid("twigLeaf", leaf, FxMat.Alpha());
+            // the painted root arm (shoulder at the top of colossus-arm), laid end to end along the curve in place of the
+            // drawn bark, knots, twigs and moss; null keeps the drawn arm
+            var armArt = FxArt.Get("colossus-arm");
+            var armPieces = new Image[armArt != null ? 6 : 0];
+            for (int i = 0; i < armPieces.Length; i++) armPieces[i] = Kid("armArt", armArt, FxMat.Alpha());
             var dark = new Image[N]; var bark = new Image[N]; var core = new Image[N]; var streak = new Image[nStreak, N]; var shadow = new Image[N];
             for (int i = 0; i < N; i++) dark[i] = Kid("dark", sq, FxMat.Alpha());
             for (int i = 0; i < N; i++) bark[i] = Kid("bark", sq, FxMat.Alpha());
@@ -875,8 +880,11 @@ namespace Heroes.Presentation.Bosses
             var tufts = new Image[4];
             for (int i = 0; i < tufts.Length; i++) tufts[i] = Kid("moss", FxTex.Get(FxShape.Leaf), FxMat.Alpha());
             var trail = new Image[nTrail];
-            for (int i = nTrail - 1; i >= 0; i--) trail[i] = Kid("trail", fistSp, FxMat.Alpha());
-            var fistIm = Kid("fist", fistSp, FxMat.Alpha());
+            // the painted root fist (knuckles down, wrist at the top), white tint; no violet rim behind it
+            var fistArt = FxArt.Get("colossus-fist");
+            var fistUse = fistArt != null ? fistArt : fistSp;
+            for (int i = nTrail - 1; i >= 0; i--) trail[i] = Kid("trail", fistUse, FxMat.Alpha());
+            var fistIm = Kid("fist", fistUse, FxMat.Alpha());
             // streaks sit at these shares of the half width from the centre line, broken into one 20 to 50 px dash per arm
             // segment at a fixed random spot, so they read as bark grain, not rails (part 9 fix)
             float[] streakAt = { -0.55f, 0.42f, -0.18f };
@@ -903,6 +911,33 @@ namespace Heroes.Presentation.Bosses
                 var seamC = new Color(k.rootSeam.r, k.rootSeam.g, k.rootSeam.b, k.rootSeam.a * al);
                 var strC = new Color(k.rootStreak.r, k.rootStreak.g, k.rootStreak.b, k.rootStreak.a * al);
                 var shC = new Color(k.rootShadow.r, k.rootShadow.g, k.rootShadow.b, k.rootShadow.a * al);
+                if (armArt != null)
+                {
+                    // arc length along the curve, then up to six copies of the painted arm, each a chord of an equal share
+                    var pts = new Vector2[N + 1]; var cum = new float[N + 1];
+                    for (int i = 0; i <= N; i++) { pts[i] = Pt((float)i / N); if (i > 0) cum[i] = cum[i - 1] + (pts[i] - pts[i - 1]).magnitude; }
+                    float total = cum[N];
+                    Vector2 At(float d)
+                    {
+                        for (int i = 1; i <= N; i++) if (cum[i] >= d) { float f = cum[i] > cum[i - 1] ? (d - cum[i - 1]) / (cum[i] - cum[i - 1]) : 0; return Vector2.Lerp(pts[i - 1], pts[i], f); }
+                        return pts[N];
+                    }
+                    float aspect = armArt.rect.height / Mathf.Max(1f, armArt.rect.width);
+                    int n = Mathf.Clamp(Mathf.CeilToInt(total / Mathf.Max(40f, width * aspect)), 1, armPieces.Length);
+                    for (int i = 0; i < armPieces.Length; i++)
+                    {
+                        var im = armPieces[i];
+                        if (i >= n || total < 1) { im.color = Color.clear; continue; }
+                        float s0 = total * i / n, s1 = total * (i + 1) / n;
+                        var q0 = At(s0); var q1 = At(s1); var d = q1 - q0;
+                        float wd = Mathf.Lerp(width, wrist, (s0 + s1) * 0.5f / total) * 1.3f;
+                        var rt = im.rectTransform; rt.anchoredPosition = (q0 + q1) * 0.5f; rt.sizeDelta = new Vector2(wd, d.magnitude * 1.1f);
+                        rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-d.y, -d.x) * Mathf.Rad2Deg - 90f);   // the shoulder end of the art faces the shoulder
+                        im.color = new Color(1, 1, 1, al);
+                    }
+                }
+                else
+                {
                 for (int i = 0; i < N; i++)
                 {
                     float u0 = (float)i / N, u1 = (float)(i + 1) / N, um = (u0 + u1) * 0.5f;
@@ -981,6 +1016,7 @@ namespace Heroes.Presentation.Bosses
                     tr.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(perp.y, perp.x) * Mathf.Rad2Deg + (i % 2 == 0 ? 0 : 180));
                     tufts[i].color = new Color(MossLit.r, MossLit.g, MossLit.b, al);
                 }
+                }
                 float sc = scale(t), r = FistRot(t, h);
                 var fr2 = fistIm.rectTransform;
                 fr2.anchoredPosition = h; fr2.sizeDelta = Vector2.one * fist * sc; fr2.localRotation = Quaternion.Euler(0, 0, r);
@@ -997,7 +1033,7 @@ namespace Heroes.Presentation.Bosses
                 }
                 // the rim sprite is painted on the same canvas as the fist, so it shares the fist's rect and rotation
                 rim.rectTransform.anchoredPosition = h; rim.rectTransform.sizeDelta = Vector2.one * fist * sc; rim.rectTransform.localRotation = Quaternion.Euler(0, 0, r);
-                rim.color = new Color(k.fistRim.r, k.fistRim.g, k.fistRim.b, k.fistRim.a * al);
+                rim.color = fistArt != null ? Color.clear : new Color(k.fistRim.r, k.fistRim.g, k.fistRim.b, k.fistRim.a * al);
             };
         }
 
@@ -1115,14 +1151,14 @@ namespace Heroes.Presentation.Bosses
             float speed = 200f / stag;
             float End = land + stag * 4 + 0.04f;
             float Front(float t) => HeroesFx.Card(0).x + (t - land) * speed;
-            float y = 560;
+            float y = k.clubY;   // the arc, wake and splinters ride the club over the heroes (560 was the old card row, board row 4 now)
 
             // WARNING: a faint lit crack along the row, and a shadow band sweeping just ahead of the arc
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(540, k.teleCrackYEnd), new Vector2(1100, 36), Rot, FxMat.Add(k.teleIntensity), land, (it, p) => it.img.color = Fx.Hdr(Rot, 0.6f * Ease.InQuad(p)), 0, true);
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-300, 325), new Vector2(300, 600), Color.black, FxMat.Alpha(), End - rear, (it, p) =>
+            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-300, HeroesFx.Card(0).y), new Vector2(300, 600), Color.black, FxMat.Alpha(), End - rear, (it, p) =>
             {
                 float t = rear + it.age;
-                it.rt.anchoredPosition = new Vector2(Front(t) + 230, 325);
+                it.rt.anchoredPosition = new Vector2(Front(t) + 230, HeroesFx.Card(0).y);
                 it.img.color = new Color(0, 0, 0, 0.6f * Mathf.Clamp01(it.age / 0.08f) * (1 - Ease.InQuad((t - land - stag * 3) / (stag * 2))));
             }, rear, true);
 
@@ -1191,7 +1227,7 @@ namespace Heroes.Presentation.Bosses
                 int c = s; float t = land + stag * s;
                 S.After(t, () =>
                 {
-                    var at = HeroesFx.CardTop(c);
+                    var at = HeroesFx.Card(c);
                     Fx.Glow(FxLayer.Impact, at, MossLit, 260, 0.18f, 1.4f);
                     Fx.Ring(FxLayer.Impact, at, Rot, 20, 130, 0.25f, 1.6f, true, 0, 0.4f);
                     var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, sp);
@@ -1205,7 +1241,7 @@ namespace Heroes.Presentation.Bosses
             {
                 var lf = Fx.Embers(MossLit, Moss); lf.shape = FxShape.Leaf; lf.count = mega ? 18 : 10; lf.gravity = 140; lf.speedMin = 20; lf.speedMax = 90; lf.sizeMin = 16; lf.sizeMax = 26;
                 lf.lifeMin = 0.9f; lf.lifeMax = 1.4f; lf.spin = 260; lf.additive = false; lf.intensity = 1f; lf.radius = 480; lf.noise = 25; lf.shrink = false;
-                Fx.Emit(FxLayer.Impact, new Vector2(540, 600), lf);
+                Fx.Emit(FxLayer.Impact, new Vector2(540, HeroesFx.Card(0).y), lf);
             }, true);
             return land;
         }

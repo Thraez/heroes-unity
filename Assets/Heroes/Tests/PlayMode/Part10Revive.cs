@@ -84,18 +84,6 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Fast()
-        {
-            // the short Fast effects cutscene: the same payoff on the same timeline
-            yield return Setup(true);
-            yield return FxShowcase.Fire(Slot);
-            yield return UntilImpact();
-            yield return Shots((9, "p10_revive_fast_column"));
-            yield return FxCapture.Frames(90);
-            Assert.Pass();
-        }
-
-        [UnityTest]
         public IEnumerator NobodyDown()
         {
             // no one to raise: the column rises on Brann's own card (smaller), the others get the heal glow

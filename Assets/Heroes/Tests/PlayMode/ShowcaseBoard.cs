@@ -9,9 +9,9 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Board look screenshots for review (BoardLook): gem sprites, match pops, a cascade, blast and prism gems fired
-    /// through real swaps, and frost crystals. Run with -testCategory Showcase; files go to _run/fx/. Frame numbers on
-    /// match and blast shots count from the first resolve step (the frame the match fires), which is the frame after
+    /// Board look screenshots for review (BoardLook): gem sprites, a match pop and a cascade through a real
+    /// swap. Blast and prism gems are shot by Part9J1, frost by Part9B2. Run with -testCategory Showcase; files go to _run/fx/. Frame numbers on
+    /// match shots count from the first resolve step (the frame the match fires), which is the frame after
     /// the swap.
     /// </summary>
     [Category("Showcase")]
@@ -79,7 +79,7 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(FindSwap(g, out int a, out int b, out _), "no swap found");
             Assert.IsTrue(hg.TrySwap(a, b), "swap refused");
             yield return WaitResolve(g);
-            yield return Strip("board_match", 3, 8, 14);
+            yield return Strip("board_match", 8);
 
             // a cascade if the board gives one; otherwise a hand-built chain-3 match on the middle row
             float t = 0;
@@ -90,57 +90,7 @@ namespace Heroes.Tests.PlayMode
                 var e = new GameEvent("match").Add("cells", new List<int> { 11, 12, 13 }).Add("c", 1).Add("slot", 1).Add("n", 3).Add("chain", 3).Add("alive", true);
                 hg.Director.Board.Match(e);
             }
-            yield return Strip("board_chain", 3, 8, 14);
-            Assert.Pass();
-        }
-
-        /// <summary>Puts special sg on a cell of a legal swap's match (not a swapped cell), swaps, and captures the blast.</summary>
-        static IEnumerator Special(string prefix, int sg)
-        {
-            yield return FxCapture.Load(seed: 7, boss: 0);
-            yield return FxCapture.Frames(30);
-            var hg = FxCapture.Game; var g = hg.Game;
-            yield return WaitSwap(g);
-            Assert.IsTrue(FindSwap(g, out int a, out int b, out var group), "no swap found");
-            int cell = -1; foreach (int j in group) if (j != a && j != b) { cell = j; break; }
-            Assert.GreaterOrEqual(cell, 0, "no free cell in the match");
-            g.sg[cell] = sg;
-            yield return FxCapture.Frames(2);
-            FxCapture.Shot(prefix + "_armed");
-            Assert.IsTrue(hg.TrySwap(a, b), "swap refused");
-            yield return WaitResolve(g);
-            yield return Strip(prefix, 3, 8, 14);
-        }
-
-        [UnityTest]
-        public IEnumerator BoardBlast()
-        {
-            yield return Special("board_blast", 1);
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator BoardPrism()
-        {
-            yield return Special("board_prism", 2);
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator BoardFrost()
-        {
-            yield return FxCapture.Load(seed: 7, boss: 0);
-            yield return FxCapture.Frames(30);
-            var hg = FxCapture.Game; var g = hg.Game;
-            yield return WaitSwap(g);
-            int[] cells = { 6, 8, 12, 16, 18 };
-            for (int i = 0; i < cells.Length; i++)
-            {
-                int j = cells[i]; float land = 0.3f + 0.06f * i;
-                g.ice[j] = 1; hg.Director.HideIce(j, land);   // the ice overlay appears when its crystal lands
-                hg.Director.Board.FrostCrystal(j, land, null);
-            }
-            yield return Strip("board_frost", 10, 20, 30);
+            yield return Strip("board_chain", 8);
             Assert.Pass();
         }
     }

@@ -86,7 +86,8 @@ namespace Heroes.Presentation
 
         [Header("Each card as the wave reaches it")]
         [Tooltip("Real seconds the blue fill stays on a card.")] public float fillLife = 1.0f;
-        [Range(0, 1)] [Tooltip("Alpha of the blue fill.")] public float fillAlpha = 0.45f;
+        [Range(0, 1)] [Tooltip("Alpha of the old blue card-box fill (0 = off; the figure tint below shows instead).")] public float fillAlpha = 0f;
+        [Range(0, 1)] [Tooltip("Alpha of the sea-blue tint laid over each healed hero's figure (its silhouette) for fillLife. Replaces the old card-box fill.")] public float figureTintAlpha = 0.45f;
         [Range(0, 1)] [Tooltip("How high the water rises up the card (1 = the full card). 0.7 keeps the waterline under the name.")] public float fillLevel = 0.7f;
         [Tooltip("Waterline colour (#BFEFFF).")] public Color waterline = new Color(0.749f, 0.937f, 1f);
         [Range(0, 1)] [Tooltip("Waterline alpha.")] public float waterlineAlpha = 0.6f;
@@ -94,8 +95,8 @@ namespace Heroes.Presentation
         [Range(0, 1)] [Tooltip("Alpha of the soft sheen along the waterline.")] public float sheenAlpha = 0.25f;
         [Tooltip("Height of the soft sheen along the waterline, canvas pixels.")] public float sheenHeight = 60;
         [Tooltip("Dark backing behind each card's heal number while the water is up (#0B2A40), so the green reads on the blue.")] public Color numberBacking = new Color(0.043f, 0.165f, 0.251f);
-        [Range(0, 1)] [Tooltip("Alpha of the heal number backing.")] public float numberBackingAlpha = 0.8f;
-        [Tooltip("Size of the heal number backing (a soft disc), canvas pixels.")] public Vector2 numberBackingSize = new Vector2(170, 100);
+        [Range(0, 1)] [Tooltip("Alpha of the heal number backing.")] public float numberBackingAlpha = 0.6f;
+        [Tooltip("Size of the heal number backing (a soft disc), canvas pixels.")] public Vector2 numberBackingSize = new Vector2(120, 60);
         [Tooltip("Not drawn since part 9 round 3: the land rings crossed every card name and HP bar. Kept so saved assets still load.")] public Color landRing = new Color(0.498f, 0.831f, 1f, 0.35f);
         [Tooltip("Bubbles rising per card at one Tide gem; more gems add up to bubblesPerTen more.")] public int bubbles = 8;
         [Tooltip("Extra bubbles per card at ten or more Tide gems.")] public int bubblesPerTen = 6;

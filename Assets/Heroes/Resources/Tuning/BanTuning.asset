@@ -42,8 +42,8 @@ MonoBehaviour:
   moonStart: {x: -420, y: 110}
   duskAlpha: 0.55
   duskAfter: 0.3
-  panelCentre: {x: 540, y: 2000}
-  panelSize: {x: 1000, y: 700}
+  panelCentre: {x: 540, y: 1902}
+  panelSize: {x: 1080, y: 1000}
   markAt: 0.74
   markRing: {r: 0.6901961, g: 0.4862745, b: 1, a: 1}
   markRingSize: 170
@@ -117,11 +117,11 @@ MonoBehaviour:
   drainAlpha: 0.78
   veilCopyTint: {r: 0.9, g: 0.85, b: 1, a: 1}
   veilIn: 0.04
-  tag: {x: 925, y: 1628}
+  tag: {x: 540, y: 237}
   tagBar: 250
   tagTravel: 0.1
   tagMothSize: {x: 136, y: 104}
-  tagRing: {x: 330, y: 70}
+  tagRing: {x: 520, y: 70}
   tagRingWidth: 4
   tagRingAlpha: 0.7
   tagRingOpen: 0.08
@@ -129,7 +129,7 @@ MonoBehaviour:
   tagBurstGlow: 160
   tagBurstReach: 60
   tagGlowAlpha: 0.45
-  edge: 1612
+  edge: 1222
   ribbonX: 415
   ribbonWidth: 750
   ribbonHeight: 22

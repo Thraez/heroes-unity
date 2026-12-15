@@ -24,9 +24,9 @@ MonoBehaviour:
   brkHollow: {x: 0.527, y: 0.492}
   breakHold: 1.6
   bgTint: {r: 0.42, g: 0.36, b: 0.48, a: 1}
-  bgSize: {x: 1000, y: 700}
-  bgOffset: {x: 0, y: 65}
-  bgBottomRow: 1097
+  bgSize: {x: 1080, y: 1000}
+  bgOffset: {x: 0, y: -33}
+  bgBottomRow: 1332
   rotLightSize: {x: 210, y: 300}
   hollowGlowSize: {x: 120, y: 180}
   hollowGlowIntensity: 0.35
@@ -89,8 +89,8 @@ MonoBehaviour:
   reachTime: 0.12
   retractHold: 0.1
   retractTime: 0.26
-  fistStartY: 1640
-  fistLandY: 500
+  fistStartY: 1960
+  fistLandY: 1560
   fistStrike: 270
   fistOutline: {r: 0.29, g: 0.196, b: 0.125, a: 1}
   fistRim: {r: 0.76, g: 0.36, b: 1, a: 0.5}
@@ -98,7 +98,7 @@ MonoBehaviour:
   fistMossTop: 0.25
   fistMossRagged: 0.12
   clubSweep: 220
-  clubY: 610
+  clubY: 1560
   trailCopies: 4
   trailGap: 0.05
   cracksStrike: 6
@@ -108,7 +108,7 @@ MonoBehaviour:
   crackLenMega: {x: 90, y: 150}
   crackLenSweep: {x: 40, y: 80}
   crackWidth: 11
-  crackArtY: {x: 120, y: 370}
+  crackArtY: {x: 1420, y: 1700}
   crackArtHalfW: 88
   crackSeam: {r: 0.784, g: 0.627, b: 1, a: 0.7}
   crackDarkAlpha: 0.7
@@ -125,8 +125,8 @@ MonoBehaviour:
   chargeGlowColour: {r: 0.69, g: 0.376, b: 1, a: 1}
   chargeGlowShare: 0.5
   washColour: {r: 0.69, g: 0.376, b: 1, a: 1}
-  teleCrackY0: 583
-  teleCrackYEnd: 574
+  teleCrackY0: 1410
+  teleCrackYEnd: 1405
   teleCrackWobble: 2
   teleCrackStartX: 1040
   teleCrackWidth: 6

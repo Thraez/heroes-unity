@@ -34,7 +34,7 @@ namespace Heroes.Presentation
         public float moteSizeMax = 20;
 
         [Header("Release")]
-        [Tooltip("Canvas pixels above the casting card top.")] public Vector2 muzzleOffset = new Vector2(0, 20);
+        [Tooltip("Canvas pixels from the casting hero's chest (HeroesFx.Card).")] public Vector2 muzzleOffset = new Vector2(0, 0);
         public float muzzleGlowSize = 420;
         public float muzzleGlowLife = 0.22f;
         public float muzzleGlowIntensity = 4f;

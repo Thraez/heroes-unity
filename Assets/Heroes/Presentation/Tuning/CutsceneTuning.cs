@@ -19,6 +19,7 @@ namespace Heroes.Presentation
         [Header("Letterbox")]
         [Tooltip("Width of a letterbox bar, canvas pixels.")] public float letterW = 1400;
         [Tooltip("Height of a letterbox bar, canvas pixels.")] public float letterH = 230;
+        [Tooltip("Height of the top letterbox bar, canvas pixels. 0 on the hero stage, so the boss plate stays in view through the shot.")] public float letterTopH = 0;
         [Tooltip("Height the bottom bar eases down to for kinds whose result lands on the cards.")] public float letterBottomCards = 120;
 
         [Header("Speed lines")]
@@ -90,6 +91,7 @@ namespace Heroes.Presentation
         public float pillEdgeMat = 2f;
 
         [Header("Boss bar in the letterbox")]
+        [Tooltip("On: the hit draws its own flat boss bar and numbers at the screen top (the old card layout). Off: the boss plate stays in view and drains instead.")] public bool hitBar = false;
         public float hitBarW = 1008;
         public float hitBarH = 40;
         public float hitBarX = 36;

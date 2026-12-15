@@ -32,20 +32,16 @@ namespace Heroes.Tests.PlayMode
             var g = FxCapture.Game.Game;
             yield return FxCapture.Frames(120);          // two seconds of idle
             FxCapture.Shot("rares_idle");
-            yield return FxCapture.Frames(20);
-            FxCapture.Shot("rares_idle_b");
 
             for (int s = 0; s < 5; s++) g.team[s].Charge = g.team[s].Need;   // all five ready
             yield return FxCapture.Frames(90);
             FxCapture.Shot("rares_ready");
-            yield return FxCapture.Frames(15);
-            FxCapture.Shot("rares_ready_b");
 
             for (int s = 0; s < 5; s++)
             {
                 yield return FxShowcase.Fire(s);
                 int frame = 0;
-                foreach (int f in new[] { 3, 7, 12, 20 })
+                foreach (int f in new[] { 7 })
                 {
                     while (frame < f) { yield return null; frame++; }
                     FxCapture.Shot("rares_cast_" + Short[s] + "_f" + f.ToString("00"));
@@ -68,7 +64,7 @@ namespace Heroes.Tests.PlayMode
                 float t = 0;
                 while (!Rules.CanSwap(g) && t < 5) { t += UnityEngine.Time.deltaTime; yield return null; }
                 g.boss.Target = s;
-                yield return FxShowcase.BossAttack("rares_hit_" + Short[s], "strike");
+                yield return FxShowcase.BossAttack("rares_hit_" + Short[s], "strike", 24, 30);
                 yield return FxCapture.Frames(90);
             }
             Assert.Pass();
