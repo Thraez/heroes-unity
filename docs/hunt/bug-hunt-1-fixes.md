@@ -25,11 +25,11 @@ Nothing here was run in Unity. The only check is `Tools/fxcheck/check.sh`, which
 | 10 | Colossus sweep craters downed heroes | fixed | `Colossus.Sweep` | `445b0f3` | Look at a sweep with one hero down, and one that fells a hero |
 | 11 | Broken mega still shows the warning crack | fixed | `Colossus.Telegraph` | `445b0f3` | Look at a broken Hollow Crush on its turn |
 | 12 | Ghost bars drain in 1 s | already fixed | `Shown.DrainGhosts`, `Shown.GhostDrainTime` | `7767bf4` | no, EditMode test exists |
-| 13 | Riptide spray bobs through hit-stop and pause | fixed | `NukexSig` wave `Show` | `02f0ed1` | no |
+| 13 | Riptide spray bobs through hit-stop and pause | fixed | `NukexSig` wave `Show` | `02f0ed1` | Compiled only, no test. Look at Undertow's wave while paused |
 | 14 | `speeds` table grows all session | fixed | `FxStage.Update`, `FxStage.Clear` | `880bc42` | Hunt test `SpeedTableDropsDeadSystems` (new) |
-| 15 | Crack glow tied to the second mote | fixed | `BoardFx`, shell crack case | `05ef461` | no |
-| 16 | Rekindle makes one particle at count 0 | fixed | `ReviveSig.Scaled` | `1956bbb` | no |
-| 17 | Crashes with no FxStage | fixed | `BoardFx.MatchBasic`, `BoardFx.BlastBasic`, `DamageNumbers.AddTotal` | `05ef461` | no |
+| 15 | Crack glow tied to the second mote | fixed | `BoardFx`, shell crack case | `05ef461` | Compiled only, no test |
+| 16 | Rekindle makes one particle at count 0 | fixed | `ReviveSig.Scaled` | `1956bbb` | Hunt test `ScaledKeepsACountOfZero` (new) |
+| 17 | Crashes with no FxStage | fixed | `BoardFx.MatchBasic`, `BoardFx.BlastBasic`, `DamageNumbers.AddTotal` | `05ef461` | Compiled only, no test. The EditMode run covers it if any test plays a match with no stage |
 
 Counts: 9 fixed, 10 already fixed.
 
@@ -68,10 +68,26 @@ The task brief says eight items. The report has seven bullets that hold twelve s
 
 Counts: 6 fixed, 5 rejected, 1 already fixed.
 
+Three of these change what the player sees or hears and have no test. They need a look in Unity:
+
+- `c1f9be2`: a cutscene with Reduced motion on. Effect items in the 0.45 to 0.9 s wind-up window now run at full speed
+  instead of half, so check nothing arrives before its hit.
+- `9da5070`: cast Sunforge during a Quickstep Rush. One rim should be left, the forge one.
+- `e12459f`: turn Sound off in the pause menu and resume (no fight sound should restart), and with Fast effects on,
+  pause for a few seconds mid-cutscene and resume (the cast sound should carry on, not cut at once).
+
+## Tests
+
+Three new PlayMode tests in category `Hunt`, added to the existing files because a new file needs a `.meta` that only
+Unity may write: `PlainResumeKeepsTheMegaLoop` (HuntMenusFlow.cs), `SpeedTableDropsDeadSystems` and
+`ScaledKeepsACountOfZero` (HuntEffects.cs). None has been run. Findings 2 (Verdict), 10, 11, 13, 15 and 17 have no
+test: each needs a boss attack or a cutscene on screen, and a test written blind for those is more likely to be wrong
+than the one-line fix it guards.
+
 ## Outside the report
 
 - `7f92fac` fixes the same `Scaled()` helper as finding 16 in five more files (Burn, Hex, Nuke, Stash, Stun). It is its
-  own commit so it can be dropped.
+  own commit so it can be dropped. Every caller loops up to the count, so a count of 0 divides by nothing.
 
 ## Left open
 

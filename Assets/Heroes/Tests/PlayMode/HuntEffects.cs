@@ -92,6 +92,24 @@ namespace Heroes.Tests.PlayMode
             Assert.LessOrEqual(s.SpeedEntries, list.Count, "more speed entries than tracked systems");
         }
 
+        // A particle count of 0 in the tuning means none. Scaled() used to raise every count to at least 1.
+        [UnityTest]
+        public IEnumerator ScaledKeepsACountOfZero()
+        {
+            yield return Ready();
+            var asm = typeof(HeroesFx).Assembly;
+            foreach (var name in new[] { "ReviveSig", "BurnSig", "HexSig", "NukeSig", "StashSig", "StunSig" })
+            {
+                System.Type t = null;
+                foreach (var x in asm.GetTypes()) if (x.Name == name) t = x;
+                Assert.IsNotNull(t, name + " not found");
+                var m = t.GetMethod("Scaled", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+                Assert.IsNotNull(m, name + ".Scaled not found");
+                Assert.AreEqual(0, (int)m.Invoke(null, new object[] { 0 }), name + ": a count of 0 made particles");
+                Assert.GreaterOrEqual((int)m.Invoke(null, new object[] { 1 }), 1, name + ": a count that was asked for must stay at 1 or more");
+            }
+        }
+
         // A guarded strike must land where the hit goes: the guard's card, not the card that was aimed at.
         [UnityTest]
         public IEnumerator StrikeLandsOnTheGuardsCard()
