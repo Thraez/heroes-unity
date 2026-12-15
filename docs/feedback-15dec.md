@@ -87,3 +87,13 @@ was not checked. Thin coverage: `HeroesGame.Hud.cs`, `HeroesGame.cs`, `VeilTyran
 >
 > the piece they are have special effects, either when matched, or passive, like passive "the cube on my right is
 > always water element" etc so you can do cool combos, or "when i match turn the adjacent ones into element x" etc
+
+> the hero pieces would always be on board, and when matched they would be queued to spawn in again
+>
+> i would go for falling pieces frist but also cast by matching is cool, or cast by matching but their piece spawns
+> after they use the ability or something
+>
+> hero side by side could do teamup
+>
+> for hero abilities we might wanna make new cool ideas, maybe a brainstorm abilities and develop abilities session
+> could be worth it
