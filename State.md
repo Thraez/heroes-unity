@@ -88,6 +88,10 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   - **Polish round 2** (`docs/polish-judge-2.md`): 15 fixes for boss telegraphs, payoffs and feel (softer hit flash,
     row telegraph for sweeps, painted frost front, sun rays and hammer, drain shown on the charge row, Bark Ward without
     the root cage). Art rerolls: Pell and Quill splashes, Vessa's figure, shell and sweep icons.
+  - **Polish round 3**: the Cinder Swarm's strike, sweep and Wildfire rebuilt with painted moths and a fire wall; a
+    line and glow when a boss's locked target changes; the Colossus warning now names the hero the hit will land on
+    (`Rules.TopDealer` counted a move the hit no longer did); a feel pass on swaps, matches, cascades and charge
+    (`HeroesFx.HoldFx`, shots from category `Feel`).
   - **Tests**: the audit (`docs/test-audit.md`) cut 50 PlayMode tests and added a `Quick` category.
     `-testCategory` is a regex, so write `^Part9$`.
 
@@ -104,6 +108,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   owner picks.
 - **Effect numbers set by hand** against the older hero head line may sit a little high or low after the figures were
   made smaller (list in the polish fixer's notes, `docs/polish-judge.md`).
+- **One test fails for an outside reason**: `MenuShots.MenuStatesTheMainWalkMisses` fails when the Unity-MCP plugin
+  (`com.ivanmurzak.unity.mcp`) cannot reach its server and logs an error during the test. Stop the plugin connecting
+  in batchmode, or run with the server up.
 - **Sound has not been heard**: it was measured, never listened to. `docs/audio.md` has a list of what to listen for.
 - **Bug hunt on the new code not run**: `docs/bug-hunt-spec.md` is the spec; the owner runs it.
 - **Still in code**: the menu screens' own layout beyond `UiTheme` and `UiKitTuning`, the fight flow and input files,
