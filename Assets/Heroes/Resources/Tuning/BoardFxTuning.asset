@@ -22,7 +22,7 @@ MonoBehaviour:
   squashX: 0.2
   squashY: 0.24
   bornFrom: 1.3
-  boardTop: 1600
+  boardTop: 1222
   edgeGrow: 140
   landQuarter: 0.05
   landDecay: 9

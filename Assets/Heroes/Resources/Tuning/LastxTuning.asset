@@ -38,8 +38,8 @@ MonoBehaviour:
   duskGain: 0.15
   duskStill: 0.07
   duskCards: 0.583
-  duskFullAbove: 1650
-  duskLowBelow: 550
+  duskFullAbove: 2000
+  duskLowBelow: 1402
   duskIn: {x: 0.55, y: 0.7}
   duskLift: {x: 0.22, y: 0.44}
   vignetteMix: 0.7

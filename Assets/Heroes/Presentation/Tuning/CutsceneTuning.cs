@@ -73,12 +73,12 @@ namespace Heroes.Presentation
         public Vector2 abilityPos = new Vector2(-270, 62);
         public float abilitySize = 104;
         public Vector2 heroPos = new Vector2(-266, -42);
-        public float heroSize = 42;
+        public float heroSize = 46;
         [Tooltip("How far the hero name colour is lightened toward white.")] [Range(0, 1)] public float heroWhite = 0.4f;
         public Vector2 rarityPos = new Vector2(-266, -92);
-        public float raritySize = 30;
+        public float raritySize = 34;
         public Color outlineColour = new Color(0.04f, 0.02f, 0.05f);
-        public float outlineWidth = 0.18f;
+        public float outlineWidth = 0.26f;
         public Vector2 capPos = new Vector2(-250, -160);
         public float capSize = 36;
         public Vector2 capBox = new Vector2(1000, 60);
@@ -90,17 +90,17 @@ namespace Heroes.Presentation
         public float pillEdgeMat = 2f;
 
         [Header("Boss bar in the letterbox")]
-        public float hitBarW = 1000;
-        public float hitBarH = 36;
-        public float hitBarX = 40;
-        [Tooltip("Canvas pixels below the screen top.")] public float hitBarBelowTop = 190;
+        public float hitBarW = 1008;
+        public float hitBarH = 40;
+        public float hitBarX = 36;
+        [Tooltip("Canvas pixels below the screen top.")] public float hitBarBelowTop = 156;
         [Tooltip("Seconds the bar drains in full mode.")] public float hitBarDurFull = 0.45f;
         [Tooltip("Seconds the bar drains in fast mode.")] public float hitBarDurFast = 0.14f;
         public Color hitBarBack = new Color(0.05f, 0.04f, 0.07f, 0.9f);
         public Color hitBarFill = new Color(0.9f, 0.2f, 0.2f, 1);
         public float hitBarGhostDelay = 0.25f;
         [Range(0, 1)] public float hitBarGhostAlpha = 0.85f;
-        public float hitBarFont = 26;
+        public float hitBarFont = 28;
 
         [Header("Stamps")]
         [Tooltip("Canvas pixels below the boss centre for the nuke name stamp.")] public float nukeStampBelow = 110;

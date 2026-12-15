@@ -62,7 +62,7 @@ MonoBehaviour:
   sweepAlpha: 0.45
   beamWidth: {x: 80, y: 300}
   beamAlpha: {x: 0.45, y: 0.3}
-  beamFootY: 380
+  beamFootY: 1402
   beamSoft: 40
   columnSize: {x: 240, y: 640}
   columnAlpha: 0.45

@@ -55,7 +55,7 @@ MonoBehaviour:
   waveEnd: 1.14
   waveFromX: -40
   waveToX: 1500
-  waveY: 320
+  waveY: 1560
   waveSize: {x: 900, y: 620}
   bodyAlpha: 0.85
   bodyUnderPlate: 0.8

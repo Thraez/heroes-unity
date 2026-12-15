@@ -12,6 +12,14 @@ namespace Heroes.Tests.PlayMode
     [Category("Hunt")]
     public class HuntMenusFlow
     {
+        [TearDown]
+        public void SoundOff()
+        {
+            if (!HeroesAudio.AllowInBatchmode) return;
+            if (HeroesAudio.Instance != null) Object.DestroyImmediate(HeroesAudio.Instance.gameObject);
+            HeroesAudio.AllowInBatchmode = false; HeroesAudio.IsPaused = null;
+        }
+
         static IEnumerator OpenApp(System.Action<HeroesApp> got)
         {
             SettingsStore.ClearSavedPlayerSettings();
@@ -28,9 +36,10 @@ namespace Heroes.Tests.PlayMode
         [UnityTest]
         public IEnumerator BackToTheFightBringsTheFightMusicBack()
         {
+            HeroesAudio.AllowInBatchmode = true;   // without it batchmode has no sound director, so no wanted loop to read
             HeroesApp app = null; yield return OpenApp(a => app = a);
             app.StartFightNow(); yield return FxCapture.Frames(5);
-            if (HeroesAudio.WantedMusic != MusicId.Fight) Assert.Inconclusive("no audio device here, so the wanted loop is not recorded");
+            Assert.AreEqual(MusicId.Fight, HeroesAudio.WantedMusic, "setup: a running fight asks for the fight loop");
             app.OpenPause(); app.OpenTeamPick(); yield return FxCapture.Frames(2);
             Assert.AreEqual(MusicId.Menu, HeroesAudio.WantedMusic);
             app.BackToFight(); yield return FxCapture.Frames(2);
@@ -39,7 +48,7 @@ namespace Heroes.Tests.PlayMode
         }
 
         // A Lab preview from boss select starts a stand-in fight. Closing the Lab must not leave it looking like a real fight.
-        [UnityTest]
+        [UnityTest, Category("Quick")]
         public IEnumerator ClosedStandInIsNotARealFight()
         {
             HeroesApp app = null; yield return OpenApp(a => app = a);
@@ -56,7 +65,7 @@ namespace Heroes.Tests.PlayMode
         }
 
         // A hero that cannot fire must not show the TAP ring.
-        [UnityTest]
+        [UnityTest, Category("Quick")]
         public IEnumerator SilencedHeroShowsNoTapRing()
         {
             yield return FxCapture.Load(7, 0, "tapfire");
@@ -71,7 +80,7 @@ namespace Heroes.Tests.PlayMode
         }
 
         // A restart in the middle of a boss attack must not hold the first move of the new fight behind the old attack's input gate.
-        [UnityTest]
+        [UnityTest, Category("Quick")]
         public IEnumerator RestartClearsTheBossHitGate()
         {
             SettingsStore.ClearSavedPlayerSettings();

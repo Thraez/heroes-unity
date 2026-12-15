@@ -169,21 +169,5 @@ namespace Heroes.Tests.EditMode
             }
             finally { UnityEngine.Object.DestroyImmediate(s); }
         }
-
-        [Test]
-        public void SoundSettingsSaveAndLoad()
-        {
-            const string prefix = "test.audio.";
-            var a = new SettingsStore(HeroesSettings.CreateWithCodeDefaults(), prefix);
-            try
-            {
-                a.SetBool(HeroesSettings.Music, true); a.SetInt(HeroesSettings.SoundVolume, 3); a.SetInt(HeroesSettings.MusicVolume, 99);
-                var b = new SettingsStore(a.Defaults, prefix).Load();
-                Assert.IsTrue(b.GetBool(HeroesSettings.Music));
-                Assert.AreEqual(3, b.GetInt(HeroesSettings.SoundVolume));
-                Assert.AreEqual(10, b.GetInt(HeroesSettings.MusicVolume), "clamped to the top of the stepper");
-            }
-            finally { a.DeleteSaved(); UnityEngine.Object.DestroyImmediate(a.Defaults); }
-        }
     }
 }

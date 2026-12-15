@@ -17,8 +17,8 @@ MonoBehaviour:
   colour: 2
   pick: 1
   rarity: 1
-  hp: 200
-  atk: 22
+  hp: 185
+  atk: 26
   need: 16
   passive: 
   want: hurt
@@ -27,7 +27,7 @@ MonoBehaviour:
     kind: shield
     text: Every hero gets a #pow point shield. Hits for #hitx.
     pow: 65
-    hit: 10
+    hit: 12
     rest: 0
     heal: 0
   accent: {r: 0.3529412, g: 0.827451, b: 0.42352942, a: 1}
@@ -35,5 +35,5 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Thorne Mossback","slug":"thorne-mossback","colour":2,"pick":1,"rarity":1,"hp":200.0,"atk":22.0,"need":16.0,"passive":"","want":"hurt","ability":{"name":"Bark
-    Ward","kind":"shield","text":"Every hero gets a #pow point shield. Hits for #hitx.","pow":65.0,"hit":10.0,"rest":0.0,"heal":0.0},"accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+  codeBaseline: '{"heroName":"Thorne Mossback","slug":"thorne-mossback","colour":2,"pick":1,"rarity":1,"hp":185.0,"atk":26.0,"need":16.0,"passive":"","want":"hurt","ability":{"name":"Bark
+    Ward","kind":"shield","text":"Every hero gets a #pow point shield. Hits for #hitx.","pow":65.0,"hit":12.0,"rest":0.0,"heal":0.0},"accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

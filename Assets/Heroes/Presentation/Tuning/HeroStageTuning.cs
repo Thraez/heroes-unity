@@ -17,10 +17,11 @@ namespace Heroes.Presentation
         [Tooltip("Top edge of the 5 x 5 board. The board is 1000 tall, so it runs from boardTop - 1000 up to here.")] public float boardTop = 1222;
         [Tooltip("Ledge bottom and top. The ledge runs along the top edge of the board and hides the cut at the heroes' hips.")] public Vector2 ledgeY = new Vector2(1238, 1402);
         [Tooltip("Canvas y of the hip line: the bottom of each hero's visible box. A little under the ledge top, so the cut stays hidden.")] public float hipLine = 1372;
-        [Tooltip("Canvas y where every hero's head starts, so the heads line up.")] public float headLine = 1744;
-        [Tooltip("Width of the box each figure is laid out in (no clipping: arms and robes may overlap the neighbours a little).")] public float clipWidth = 380;
-        [Tooltip("Room above the head line inside the figure box, for hair, hats and the lean.")] public float clipAbove = 140;
-        [Tooltip("The body rect every effect aims at: width, and how far its top sits under the head line.")] public Vector2 bodySize = new Vector2(192, 330);
+        [Tooltip("Canvas y where every hero's head starts, so the heads line up.")] public float headLine = 1640;
+        [Tooltip("Width of the box each figure is laid out in (no clipping: arms and robes may overlap the neighbours a little).")] public float clipWidth = 250;
+        [Tooltip("Widest a figure may be drawn, canvas px. Keeps neighbours from overlapping and hiding the strike target.")] public float figureMaxWidth = 250;
+        [Tooltip("Room above the head line inside the figure box, for hair, hats and the lean.")] public float clipAbove = 100;
+        [Tooltip("The body rect every effect aims at: width, and how far its top sits under the head line.")] public Vector2 bodySize = new Vector2(192, 258);
         [Tooltip("Canvas pixels the head point sits under the head line.")] public float headDrop = 48;
         [Tooltip("The boss scene runs from this canvas y to the top of the screen. The ledge top, by default.")] public float sceneBottom = 1402;
 
@@ -55,7 +56,7 @@ namespace Heroes.Presentation
         public float gemSize = 30;
         [Tooltip("Hp bar: bottom y, height, width.")] public Vector3 hpBar = new Vector3(1300, 40, 184);
         public float hpFontBig = 32;
-        [Tooltip("Size of the max hp next to the current hp, as a share of the big size.")] [Range(0.3f, 1f)] public float hpFontSmallShare = 0.66f;
+        [Tooltip("Size of the max hp next to the current hp, as a share of the big size.")] [Range(0.3f, 1f)] public float hpFontSmallShare = 0.875f;
         public Color hpBack = H(0x14101a, 0.92f);
         public Color hpGood = H(0x5fd36e);
         public Color hpMid = H(0xf2b33d);
@@ -63,15 +64,16 @@ namespace Heroes.Presentation
         [Tooltip("Health shares where the bar turns amber and red.")] public Vector2 hpBreaks = new Vector2(0.5f, 0.25f);
         public Color hpFrame = H(0x8a7240);
         public Color shieldColour = H(0xbfe6ff);
-        [Tooltip("Charge segments: bottom y, height, gap between segments.")] public Vector3 segRow = new Vector3(1278, 14, 4);
+        [Tooltip("Charge segments: bottom y, height, gap between segments.")] public Vector3 segRow = new Vector3(1276, 18, 4);
         [Tooltip("Charge per segment.")] public float segCharge = 2;
-        public Color segOff = H(0x2a2833, 0.95f);
-        [Tooltip("Ability name: bottom y, height, font.")] public Vector3 abilityRow = new Vector3(1242, 34, 26);
+        public Color segOff = H(0x46435a, 0.95f);
+        [Tooltip("Ability name: bottom y, height, font.")] public Vector3 abilityRow = new Vector3(1238, 34, 28);
+        [Tooltip("Smallest font the strip texts shrink to (name and ability).")] public float stripFontMin = 28;
         [Range(0, 1), Tooltip("How far the ability name goes from the element colour toward white.")] public float abilityWhiten = 0.15f;
         [Range(0, 1)] public float stripDownAlpha = 0.55f;
 
         [Header("States on the figure")]
-        public Color downTint = new Color(0.32f, 0.3f, 0.36f, 1f);
+        public Color downTint = new Color(0.55f, 0.55f, 0.60f, 0.85f);
         [Tooltip("Canvas px a downed hero sinks behind the ledge, and its tilt in degrees. The effects director adds its own card drop and lean (HeroesFxTuning downDrop 17, downTilt 3) on top.")] public Vector2 downPose = new Vector2(53, 6);
         public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
         public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);
@@ -81,21 +83,28 @@ namespace Heroes.Presentation
         public Color readyColour = H(0x7dff9a);
         [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(240, 90);
         [Tooltip("Canvas px the ring centre sits over the ledge top, so it clears the name row.")] public float ringLift = 22;
-        [Tooltip("Bubble over a hero: height, font.")] public Vector2 bubble = new Vector2(52, 30);
-        public Color bubbleTarget = H(0x7a1414, 0.95f);
-        public Color bubbleReady = H(0x1f6b38, 0.96f);
+        [Tooltip("Bubble over a hero: height (one line), font.")] public Vector2 bubble = new Vector2(52, 28);
+        [Tooltip("Bubble width cap and height when the text wraps to two lines.")] public Vector2 bubbleWrap = new Vector2(196, 72);
+        [Tooltip("Smallest bubble font.")] public float bubbleFontMin = 28;
+        [Tooltip("Bubbles stay between these screen x values.")] public Vector2 bubbleScreenX = new Vector2(12, 1068);
+        [Tooltip("Rim round the strike bubble: width px.")] public float bubbleTargetRim = 3;
+        public Color bubbleTargetRimColour = H(0xffb0a6);
+        public Color bubbleReadyText = H(0x0d1a10);
+        public Color bubbleTarget = H(0x8e1c18, 0.95f);
+        [Tooltip("Ready bubble fill when a hero has no element colour of its own; the real colour is the hero's element colour.")] public Color bubbleReady = H(0x62d474, 0.96f);
         public Color bubbleHush = H(0x4a2a5e, 0.95f);
         public Color bubbleBench = H(0x30333d, 0.95f);
         [Tooltip("Shield glow behind the figure: alpha.")] [Range(0, 1)] public float shieldGlow = 0.5f;
-        [Tooltip("Ready glow behind the figure: base alpha, pulse amount, radians per second.")] public Vector3 readyGlow = new Vector3(0.55f, 0.25f, 5f);
+        [Tooltip("Ready silhouette behind the figure: base alpha, pulse amount, radians per second.")] public Vector3 readyGlow = new Vector3(0.6f, 0.25f, 5f);
+        [Tooltip("Scale of the element-coloured silhouette behind a ready hero (its alpha is the ready glow above).")] public float readySilhouetteScale = 1.06f;
 
         [Header("Motion")]
         [Tooltip("Breathe: scale on y (0.015 = 1.5%), seconds per breath.")] public Vector2 breathe = new Vector2(0.015f, 3.6f);
         [Tooltip("Lean toward the boss when the hero's colour matches: canvas px up, degrees toward the middle, seconds.")] public Vector3 lean = new Vector3(10, 3, 0.45f);
         [Tooltip("Seconds from the match to the lean (the match orbs fly first).")] public float leanDelay = 0.25f;
 
-        [Header("Rush bar (above the ability bar)")]
-        public Vector4 rushRect = new Vector4(40, 140, 1000, 64);
+        [Header("Boss clock and notes bar (above the ability bar; the Rush box is on the boss plate)")]
+        public Vector4 rushRect = new Vector4(40, 204, 1000, 64);
         public Color rushBack = H(0x1a1508, 0.95f);
         public Color rushRim = H(0xd9a93e);
         public Color rushFill = H(0xffd24a);
@@ -104,19 +113,24 @@ namespace Heroes.Presentation
         public float rushSubFont = 24;
 
         [Header("Ability bar (bottom)")]
-        public Vector4 abilityRect = new Vector4(22, 12, 1036, 122);
+        public Vector4 abilityRect = new Vector4(22, 12, 1036, 190);
         public Color panelBack = H(0x10131d, 0.96f);
         public Color panelRim = H(0x8a7240);
         public Color panelRimReady = H(0x58c382);
         public float abilityNameFont = 40;
-        public float abilityWhoFont = 26;
-        public float abilityTextFont = 27;
+        public float abilityWhoFont = 28;
+        public float abilityTextFont = 28;
+        [Tooltip("Smallest font of the ability text.")] public float abilityTextFontMin = 28;
         [Tooltip("Tap to fire button: width, height.")] public Vector2 fireButton = new Vector2(180, 90);
         public Color fireButtonColour = H(0x7fe39a);
         public Color fireButtonText = H(0x0d2a17);
 
         [Header("Board frame and cells")]
         public Color boardRim = H(0xd9a93e);
+        [Tooltip("Board rim during a Rush: colour (#f4cc52), thickness px, glow size px and glow alpha.")] public Color rushBoardRim = H(0xf4cc52);
+        public float rushBoardRimThick = 4;
+        public float rushBoardGlow = 40;
+        [Range(0, 1)] public float rushBoardGlowAlpha = 0.5f;
         public float boardRimThick = 5;
         [Tooltip("Corner radius of the code-drawn cells.")] public float cellCorner = 14;
 

@@ -9,7 +9,7 @@ namespace Heroes.Tests.PlayMode
     /// Part 10 review shots: Lio Briarshot's Overgrowth (convert) payoff. Lio is Grove pick 2 in slot 2 (the middle card).
     /// The full cutscene (Fast effects off) gives the arrow in flight, the landing with the lash to the boss, the wave
     /// part way out (near gems in bloom, far ones being wrapped), most flowers open, and the new Grove gems shown once the
-    /// last flower has gone (before the next cascade); one more run with Fast effects on shows the same wave mid way. After the hit everything runs on
+    /// last flower has gone (before the next cascade). After the hit everything runs on
     /// the effect clock, so frames after the impact land on the same moment in both modes. Run with -testCategory Part10;
     /// PNGs p10_convert_* go to _run/fx/. FxCapture runs at 60 fps.
     /// </summary>
@@ -74,17 +74,6 @@ namespace Heroes.Tests.PlayMode
             // flower starts at 0.33, so at frame 45 (age 0.68, last bloom + 0.35) every flower is gone and the Grove gems
             // show, before the cascade (which had started by frame 56).
             yield return Shots((3, "p10_convert_land"), (12, "p10_convert_wave"), (28, "p10_convert_bloom"), (45, "p10_convert_after"));
-            yield return FxCapture.Frames(60);
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator Fast()
-        {
-            yield return Setup(true);
-            yield return FxShowcase.Fire(Slot);
-            yield return UntilImpact();
-            yield return Shots((12, "p10_convert_fast_wave"));
             yield return FxCapture.Frames(60);
             Assert.Pass();
         }

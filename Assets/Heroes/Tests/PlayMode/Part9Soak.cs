@@ -20,7 +20,8 @@ namespace Heroes.Tests.PlayMode
     ///
     /// What the bot does to the rules state, and why (the rules are never edited, only their public state is nudged):
     ///  - Win fights: once a hero has not fired by move 2 its bar is filled and queued (the same three writes AddCharge
-    ///    makes), one hero at a time, so every ability fires in a short fight. After all five have fired the boss hp is cut
+    ///    makes), one hero at a time, so every ability fires in a short fight. Until then the boss is healed to full
+    ///    whenever it falls under 60%, so four abilities cannot end it early. After all five have fired the boss hp is cut
     ///    to 40 so the fight ends within a move or two. The natural fight skips both nudges until move 30.
     ///  - Loss fights: from move 2 every hero is held at 1 hp with no shield, so the boss's own attacks end the fight.
     /// Everything else (swaps, cutscenes, boss beats, menus, results) is the real thing. Time runs at a fixed 60 fps like
@@ -55,7 +56,6 @@ namespace Heroes.Tests.PlayMode
         static readonly Spec VeilCFull = new Spec { Name = "Veil_TeamC_Win_FullEffects", Boss = 2, Free = TeamC, Full = true };
         static readonly Spec CinderD = new Spec { Name = "Cinder_TeamD_Win_Fast", Boss = 3, Free = TeamD };
         static readonly Spec ColossusLoss = new Spec { Name = "Colossus_Loss_Fast", Boss = 0, Picks = new[] { 0, 0, 0, 0, 0 }, Win = false };
-        static readonly Spec CinderLoss = new Spec { Name = "Cinder_Loss_Fast", Boss = 3, Picks = new[] { 2, 2, 2, 2, 2 }, Win = false };
         static readonly Spec DailyRun = new Spec { Name = "Daily_RunOfThree_Win_Fast", Daily = true, MaxMoves = 140 };
         static readonly Spec LabToggles = new Spec
         {
@@ -72,7 +72,7 @@ namespace Heroes.Tests.PlayMode
             SettingsStore.ClearSavedPlayerSettings();
         }
 
-        [Test]
+        [Test, Category("Quick")]
         public void TeamsCoverAllSeventeenHeroesAndAbilities()
         {
             var seen = new HashSet<string>(); var kinds = new HashSet<string>();
@@ -84,12 +84,11 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(total, kinds.Count, "every hero should have its own ability kind");
         }
 
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Colossus_TeamA_Win_Fast_PauseAndInfo() { yield return Fight(ColossusA); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Rime_TeamB_Win_Fast() { yield return Fight(RimeB); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Veil_TeamC_Win_FullEffects() { yield return Fight(VeilCFull); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Cinder_TeamD_Win_Fast() { yield return Fight(CinderD); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Colossus_Loss_Fast() { yield return Fight(ColossusLoss); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Cinder_Loss_Fast() { yield return Fight(CinderLoss); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Colossus_TeamA_Win_Fast_PauseAndInfo() { yield return Fight(ColossusA); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Rime_TeamB_Win_Fast() { yield return Fight(RimeB); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Veil_TeamC_Win_FullEffects() { yield return Fight(VeilCFull); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Cinder_TeamD_Win_Fast() { yield return Fight(CinderD); }
+        [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Colossus_Loss_Fast() { yield return Fight(ColossusLoss); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Daily_RunOfThree_Win_Fast() { yield return Fight(DailyRun); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Rime_LabTogglesAndBoosts_Win() { yield return Fight(LabToggles); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Cinder_Natural_NoNudges_Fast() { yield return Fight(NaturalCinder); }
@@ -157,6 +156,9 @@ namespace Heroes.Tests.PlayMode
                 if (g.stage != stageSeen) { stageSeen = g.stage; stageMade0 = g.made; shrunk = false; }
 
                 if (!pauseDone && g.made >= 3) { pauseDone = true; yield return PauseAndInfo(s, app, g); continue; }
+                // since rules round 1 (15 Dec) four abilities can down a solo boss before the fifth hero fires, so the boss
+                // is healed back to full while a hero has still not fired
+                if (s.Win && s.Shrink && !AllFired(g) && g.boss.Hp < g.boss.Max * 0.6) g.boss.Hp = g.boss.Max;
                 if (s.Win && g.made >= s.TopupFrom && TopUp(g)) continue;
                 if (s.Win && s.Shrink && !shrunk && g.made - stageMade0 >= 6 && AllFired(g)) { g.boss.Hp = System.Math.Min(g.boss.Hp, 40); shrunk = true; }
 

@@ -11,6 +11,7 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>Fixes from the 15 Dec bug hunt in the effects code that need a running scene.</summary>
     [Category("Hunt")]
+    [Category("Quick")]
     public class HuntEffects
     {
         const BindingFlags NonPublic = BindingFlags.NonPublic | BindingFlags.Instance;

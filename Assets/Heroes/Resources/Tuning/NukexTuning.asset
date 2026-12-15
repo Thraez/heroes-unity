@@ -62,7 +62,7 @@ MonoBehaviour:
   waveWidthMin: 700
   waveWidthMax: 860
   waveAspect: 0.625
-  waveBottom: 1662
+  waveBottom: 1760
   frontStart: 330
   frontExit: 0.35
   formAt: 0.74

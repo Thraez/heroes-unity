@@ -28,10 +28,10 @@ namespace Heroes.Presentation
         public float diamondSize = 15;
 
         [Header("Name and health numbers")]
-        public Vector2 namePos = new Vector2(36, 2266);
+        public Vector2 namePos = new Vector2(36, 2270);
         public float nameFont = 46;
         public float hpFont = 38;
-        public float hpSmallFont = 26;
+        public float hpSmallFont = 28;
         [Tooltip("Right edge of the health numbers. Kept left of the pause button (UiTheme pauseButtonPos, x 890 to 1040).")] public float hpRight = 872;
         public Color hpSmallColour = H(0xc9c2b3);
         [Tooltip("TMP outline width on the name and numbers.")] public float textOutline = 0.22f;
@@ -66,7 +66,7 @@ namespace Heroes.Presentation
         public Color dazeTip = H(0xfff2b8);
         public Color dazeStripeA = H(0xf4cc52);
         public Color dazeStripeB = H(0xffe58f);
-        public float dazeFont = 25;
+        public float dazeFont = 28;
         public Color sun = H(0xf4cc52);
         [Tooltip("Stripe crawl speed (px per second) on the full meter while dazed. Still with Reduced motion.")] public float dazeStripeSpeed = 40;
 
@@ -77,7 +77,7 @@ namespace Heroes.Presentation
 
         [Header("Trait box (left) and intent box (right)")]
         public Vector2 traitPos = new Vector2(36, 1994);
-        public Vector2 boxSize = new Vector2(340, 142);
+        public Vector2 boxSize = new Vector2(340, 170);
         public Vector2 intentPos = new Vector2(704, 1994);
         public Color boxFill = H(0x0a0c16, 0.86f);
         public Color boxLine = H(0xe9c877, 0.35f);
@@ -85,7 +85,7 @@ namespace Heroes.Presentation
         public float boxIconSize = 44;
         public float boxTagFont = 24;
         public float boxBodyFont = 25;
-        public float boxBodyFontMin = 17;
+        public float boxBodyFontMin = 28;
         public Color traitTag = H(0xd9b8ff);
         public Color boxBody = H(0xf4efe4);
         [Tooltip("Seconds each boss trait shows before the box moves on to the next one (when no piece is on the board).")] public float traitCycle = 7;
@@ -101,21 +101,24 @@ namespace Heroes.Presentation
         public Color pipOff = H(0xff8070, 0.35f);
 
         [Header("Rush box (in place of the intent box)")]
-        public float rushRingSize = 104;
+        [Tooltip("Bottom left of the Rush box (canvas y 1854 is screen y 546), full width x 36 to 1044.")] public Vector2 rushPos = new Vector2(36, 1854);
+        public Vector2 rushSize = new Vector2(1008, 126);
+        public float rushRingSize = 100;
         public float rushRingThick = 12;
         public Color rushFill = H(0x3a2c06, 0.95f);
         public Color rushLine = H(0xf4cc52);
         public Color rushTitle = H(0xfff0b0);
         public Color rushText = H(0xf3e2b0);
         public Color rushTrack = new Color(0, 0, 0, 0.55f);
-        public float rushTitleFont = 27;
-        public float rushTextFont = 21;
+        public float rushTitleFont = 34;
+        public float rushTextFont = 28;
         public float rushSecsFont = 32;
         [Tooltip("The ring pulses this fast (Hz) in its last rushLowSeconds.")] public float rushLowPulse = 4;
         public float rushLowSeconds = 1.5f;
 
         [Header("Dazed tag and stars")]
         public Vector2 dazedTagCentre = new Vector2(540, 1948);
+        [Tooltip("Where the dazed tag sits while a Rush shows (the Rush box covers the usual spot): its top is at screen y 560.")] public Vector2 dazedTagCentreRush = new Vector2(540, 1808);
         public float dazedTagHeight = 64;
         public float dazedTagFont = 32;
         public float dazedTagSmallFont = 26;
@@ -124,6 +127,7 @@ namespace Heroes.Presentation
         public float starSize = 54;
         [Tooltip("Ellipse the three stars circle on, round the boss's head (half width, half height).")] public Vector2 starOrbit = new Vector2(120, 28);
         [Tooltip("Pixels above the head point the stars circle at.")] public float starRise = 30;
+        [Tooltip("Highest canvas y (up from the bottom) the star orbit centre may sit at, so the stars stay below the daze bar.")] public float starMaxY = 2100;
         public float starSpin = 150;
 
         [Header("Cast note (moved off the hero figures)")]

@@ -24,7 +24,7 @@ namespace Heroes.Tests.PlayMode
             got(app);
         }
 
-        [UnityTest, Category("Menus")]
+        [UnityTest, Category("Menus"), Category("Quick")]
         public IEnumerator EveryMenuScreen()
         {
             HeroesApp app = null;
@@ -73,7 +73,6 @@ namespace Heroes.Tests.PlayMode
             HeroesApp app = null;
             yield return OpenApp(a => app = a);
             app.OpenBossSelect(); yield return FxCapture.Frames(3);
-            FxCapture.Shot("part7-menu-bossselect-settings");
             var bossSel = app.Frame.Find("BossSelect"); var settings = app.Frame.Find("SettingsPanel");
             Button btn = null;
             foreach (var tr in bossSel.GetComponentsInChildren<Transform>(false))
@@ -81,12 +80,11 @@ namespace Heroes.Tests.PlayMode
             Assert.IsNotNull(btn, "no Settings button on boss select");
             Click(btn.gameObject); yield return FxCapture.Frames(3);
             Assert.IsTrue(settings.gameObject.activeSelf, "Settings panel did not open from boss select");
-            FxCapture.Shot("part7-menu-settings-from-bossselect");
             app.CloseSettings();
             SettingsStore.ClearSavedPlayerSettings();
         }
 
-        [UnityTest, Category("Menus")]
+        [UnityTest, Category("Menus"), Category("Quick")]
         public IEnumerator ClickThroughEventSystemChangesScreen()
         {
             HeroesApp app = null;

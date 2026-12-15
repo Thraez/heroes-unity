@@ -9,8 +9,8 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Painted Cinder Swarm beats for review (not pass/fail): idle over the tinted backdrop, a locked strike telegraph (tether
-    /// and ring), the cutin band as the mega starts, and the break pose. Run with -testCategory Part7; PNGs go to _run/fx/ as
+    /// Painted Cinder Swarm beats for review (not pass/fail): idle over the tinted backdrop, the cutin band
+    /// as the mega starts, the Wildfire wind-up, and the break pose. The locked strike is in Part9B4. Run with -testCategory Part7; PNGs go to _run/fx/ as
     /// part7_cinder_*. Same pattern as ShowcaseColossus.
     /// </summary>
     [Category("Part7")]
@@ -60,17 +60,6 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Telegraph()
-        {
-            yield return FxCapture.Load(seed: 5, boss: 3);
-            yield return FxCapture.Frames(40);
-            yield return Plan("strike", 3, 1);
-            yield return FxCapture.Frames(45);
-            FxCapture.Shot("part7_cinder_telegraph");
-            Assert.Pass();
-        }
-
-        [UnityTest]
         public IEnumerator MegaAndBreak()
         {
             yield return FxCapture.Load(seed: 5, boss: 3);
@@ -85,6 +74,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(60);
             yield return Plan("mega", 2, 1); b.Mdmg = b.MegaNeed * 0.99;
             yield return FxCapture.Frames(45);
+            FxCapture.Shot("part7_cinder_windup");
             b.Broken = true;
             Dir.Boss.MegaBreak();
             yield return FxCapture.Frames(20);

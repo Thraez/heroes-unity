@@ -64,8 +64,8 @@ MonoBehaviour:
   totalOutline: 0.2
   totalOutlineColour: {r: 0.165, g: 0.039, b: 0.071, a: 1}
   totalFade: 0.4
-  heroRows: {x: 30, y: 70}
-  heroBaseline: 50
+  heroRows: {x: -120, y: -80}
+  heroBaseline: -140
   heroRowStep: 40
   baselineShare: 0.345
   heroSizeHeavy: 72
@@ -87,8 +87,8 @@ MonoBehaviour:
   shieldColour: {r: 0.65, g: 0.85, b: 1, a: 1}
   blockedSize: 40
   barLost:
-    offset: {x: 0, y: -145}
-    size: 34
+    offset: {x: 0, y: -60}
+    size: 28
     life: 0.9
     rise: 40
     popFrom: 1.2

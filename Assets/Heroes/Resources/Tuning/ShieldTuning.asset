@@ -30,7 +30,7 @@ MonoBehaviour:
   rootTipWidth: 3
   rootHalo: 4
   rootHaloAlpha: 0.5
-  rootFootY: -40
+  rootFootY: 1238
   rootSide: 112
   rootTipLow: 260
   rootTipHigh: 470
@@ -46,7 +46,7 @@ MonoBehaviour:
   rootStagger: 0.03
   rootLeaf: {x: 28, y: 40}
   tipLeaf: {r: 0.5, g: 0.7, b: 0.29, a: 1}
-  frameSize: {x: 198, y: 476}
+  frameSize: {x: 198, y: 336}
   frameBase: 22
   frameTip: 10
   frameEdgePx: 3
@@ -59,7 +59,7 @@ MonoBehaviour:
   frameMoss: {r: 0.549, g: 0.757, b: 0.322, a: 1}
   coverTint: {r: 0.91, g: 0.96, b: 0.69, a: 1}
   coverAlpha: 0.45
-  coverTop: 140
+  coverTop: 60
   plateFrom: 0.64
   plateRise: 0.18
   plateStagger: 0.025
@@ -83,7 +83,7 @@ MonoBehaviour:
   wardSize: {x: 760, y: 1300}
   wardOffset: {x: 40, y: 22}
   wardTurn: 90
-  wardTopY: 600
+  wardTopY: 1760
   wardFeather: 120
   wardIn: 0.78
   wardFrom: 1.5

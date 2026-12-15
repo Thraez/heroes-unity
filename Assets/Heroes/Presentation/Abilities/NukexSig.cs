@@ -584,35 +584,18 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>
-        /// A ribbon of heal-green water round card <paramref name="slot"/>, just outside its edge, running down both
-        /// sides from the top centre in its first third, with a bright crest circling it, then fading. Real time.
+        /// A heal-green oval glow (260 x 340, FxShape.Glow) on hero <paramref name="slot"/>: it swells in, holds a beat and fades.
+        /// It replaces the ribbon that ran round the old 192 x 470 card box. Real time.
         /// </summary>
         static void CardFrame(int slot, NukexTuning u)
         {
-            var g = S.Group(FxLayer.Impact, Vector2.zero, u.frameLife, null, 0, true);
-            Anchor(g.rt);
-            const int n = 96;
-            var rb = NewRibbon(g.rt, FxMat.Alpha(), n, true, 4);
-            var c = HeroesFx.Card(slot); var half = KindsBKit.CardSize * 0.5f + Vector2.one * u.frameInflate;
-            var pts = RoundRect(c, half, 22, n);
-            Color col = u.life; float peak = u.frameAlpha, width = u.frameWidth;
+            var g = S.Group(FxLayer.Impact, HeroesFx.Card(slot), u.frameLife, null, 0, true);
+            var oval = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, KindsBKit.GlowSize, Fx.Hdr(u.life, 0), FxMat.Add(1.6f));
+            Color col = u.life; float peak = u.frameAlpha;
             g.tick = (it, p) =>
             {
-                float run = Ease.OutCubic(Ease.Win(p, 0, 0.32f));
-                float fade = 1 - Ease.InQuad(Ease.Win(p, 0.6f, 1));
-                for (int i = 0; i < n; i++)
-                {
-                    // pts[0] is the top centre and the points go round; distance from the top centre, 0..1 at the bottom centre
-                    float d = Mathf.Min(i, n - i) / (n * 0.5f);
-                    float shown = Mathf.Clamp01((run - d) * 12f + 1);
-                    float crest = Mathf.Exp(-Mathf.Pow((Mathf.Repeat(i / (float)n - p * 1.6f, 1f) - 0.5f) * 9f, 2));
-                    rb.pos[i] = pts[i];
-                    rb.wid[i] = width * (0.75f + 0.5f * crest);
-                    rb.alpha[i] = shown * (0.7f + 0.3f * crest);
-                }
-                rb.count = n;
-                rb.color = Fx.Hdr(col, peak * fade);
-                rb.SetVerticesDirty();
+                it.rt.localScale = Vector3.one * (1 + 0.08f * (1 - Ease.OutCubic(p)));
+                oval.color = Fx.Hdr(col, peak * Ease.Win(p, 0, 0.2f) * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
             };
         }
 
