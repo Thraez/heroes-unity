@@ -960,8 +960,7 @@ namespace Heroes.Presentation.Bosses
                     if (fx != null) fx.FlashHero(c);
                     var at = HeroesFx.Card(c);
                     HeroGlow(at, Fx.Hdr(k.emberOrange, Mathf.Min(k.burnGlowAlpha, k.impactAlphaCap)), 400, 0.25f, k.impactBright);
-                    EmberBurst(at, k.burstSize);
-                    Fx.Ring(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 40, k.burnRing, 0.35f, k.impactBright);
+                    if (!EmberBurst(at, k.burstSize)) Fx.Ring(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 40, k.burnRing, 0.35f, k.impactBright);
                     var em = Fx.Embers(pal.second, pal.accent).Count(18); em.radius = 90; em.speedMin = 120; em.speedMax = 420; em.angle = 90; em.arc = 120;
                     Fx.Emit(FxLayer.Impact, at, em);
                     Fx.Emit(FxLayer.Impact, at + new Vector2(0, 60), MothBits(k.burnMothBits));
@@ -976,7 +975,7 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>
         /// Wildfire's telegraph through the wind-up: an ember rim behind every hero it will hit (HeroesFx.FigureGlow), up to
-        /// half on the first beat and full on the second, pulsing, gone just after the hit; and a flat ember ring on the
+        /// half on the first beat and full on the second, pulsing, gone just after the hit; and a pool of ember light on the
         /// ledge under each of them on each beat (HeroesFx.CardFeet).
         /// </summary>
         void WildMarks(float beat, float land, CinderSwarmTuning k)
@@ -995,9 +994,13 @@ namespace Heroes.Presentation.Bosses
                     return peak * up * pulse * end;
                 }, k.wildMarkScale, true, false, 1f, 0, true);
                 var feet = HeroesFx.CardFeet(s) + new Vector2(0, 16);
-                float aspect = k.wildMarkRing.x > 0 ? k.wildMarkRing.y / k.wildMarkRing.x : 0.3f;
+                // a pool of ember light on the ledge on each beat, where two thin drawn ellipses popped
                 for (int b = 0; b < 2; b++)
-                    Fx.Ring(FxLayer.Impact, feet, Fx.Hdr(k.emberOrange, k.impactAlphaCap), k.wildMarkRing.x * 0.3f, k.wildMarkRing.x * 0.5f, 0.3f, k.impactBright, true, beat * b, aspect);
+                    S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), feet, k.wildMarkRing * 1.5f, Fx.Hdr(k.emberOrange, 0), FxMat.Add(k.impactBright), beat, (it, p) =>
+                    {
+                        it.rt.sizeDelta = k.wildMarkRing * Mathf.Lerp(1f, 1.7f, Ease.OutCubic(p));
+                        it.img.color = Fx.Hdr(k.emberOrange, k.impactAlphaCap * Ease.Bump(p, 0.2f));
+                    }, beat * b, true);
             }
         }
 
