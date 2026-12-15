@@ -51,6 +51,8 @@ namespace Heroes.Presentation.Bosses
 
         HeroArtLibrary.Entry art; bool painted, showBroken; float brokenUntil = -1, megaSeen = -9;
         RectTransform holder; Image figure, brokenImg, artFlash; RawImage bgImg;
+        /// <summary>The daze stars circle the crown.</summary>
+        protected override Vector2 HeadLocal => crownAt;
         Vector2 maskAt = MaskAt, coronaAt = CoronaAt, crownAt = new Vector2(0, 260), handsAt = new Vector2(0, -40);
         float eyeDx = 19;
         float megaGlow, coronaBoost, inhale, inhaleWant, voidOpen, voidWant, thirdOpen, thirdWant, flicker, coronaScale = 1, chimeTimer = 2f;
@@ -84,7 +86,8 @@ namespace Heroes.Presentation.Bosses
                 holder.sizeDelta = Vector2.zero; holder.anchoredPosition = k.figureOffset;
                 robe.enabled = false; robeFlash.enabled = false;
                 figure = Part("Figure", art.figure, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, figFeetV), null, holder);
-                if (art.broken != null)
+                DazeVeil(figure);   // greys the figure while dazed (BossView)
+                if (art.broken != null && BreakArt)   // the daze replaced the crack pose (fight screen B); the file stays
                 {
                     brokenImg = Part("Broken", art.broken, Vector2.zero, new Vector2(k.artW, k.artH), new Vector2(0.5f, brkFeetV), null, holder);
                     brokenImg.enabled = false;
@@ -432,7 +435,7 @@ namespace Heroes.Presentation.Bosses
             voidRim.color = Fx.Hdr(Gold, 1.2f * voidOpen);
             voidRim.rectTransform.localScale = Vector3.one * (0.25f + 0.95f * voidOpen) * (1 + 0.03f * Mathf.Sin(time * 20));
 
-            var eyeCol = Fx.Hdr(EyePink, 0.85f + 0.15f * Mathf.Sin(time * 2.6f) + 0.5f * megaGlow);
+            var eyeCol = Fx.Hdr(EyePink, (0.85f + 0.15f * Mathf.Sin(time * 2.6f) + 0.5f * megaGlow) * LifeGlow);   // LifeGlow: the slow pulse of fight screen B
             eyeL.color = eyeCol; eyeR.color = eyeCol;
             var es = new Vector3(eyePulse * (1 + 0.2f * (1 - eyeNarrow)), eyePulse * eyeNarrow, 1);
             eyeL.rectTransform.localScale = es; eyeR.rectTransform.localScale = es;

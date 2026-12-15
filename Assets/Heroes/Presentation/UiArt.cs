@@ -46,5 +46,13 @@ namespace Heroes.Presentation
         public static Sprite RingReady => Get("ui-ring-ready");
         public static Sprite RushRing => Get("ui-rush-ring");
         public static Sprite Button => Get("ui-button", 36);
+
+        // Layout B, boss side (boss worker).
+        public static Sprite Pill => Get("ui-pill", 30);
+        public static Sprite PlateBoss => Get("ui-plate-boss");
+        public static Sprite StarDaze => Get("ui-star-daze");
+        public static Sprite Spiral => Get("ui-spiral");
+        /// <summary>A boss attack or board piece icon (icon-strike, icon-spike, ...), white on transparent, or null.</summary>
+        public static Sprite Icon(string kind) => Get("icon-" + kind);
     }
 }

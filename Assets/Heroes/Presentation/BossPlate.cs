@@ -1,0 +1,730 @@
+using System.Collections.Generic;
+using System.Globalization;
+using Heroes.Logic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The boss plate of fight screen B (docs/mockups, b-heroes-on-stage): the stage line (element pill and run pill), the
+    /// boss name and health as large outlined text over a framed crimson bar with 10% ticks and a pale ghost, the gold
+    /// daze meter fed by the break value, a status row, the trait box on the left, the intent box on the right (which
+    /// becomes the Rush box from layout D while a Rush runs) and the "Dazed" tag. Built from code under the play rect
+    /// and drawn from state each frame; nothing here writes to the rules. Painted pieces from docs/ui-art-list.md are
+    /// used through <see cref="UiArt"/> when present, with code-drawn stand-ins otherwise. Numbers: BossPlateTuning.
+    /// </summary>
+    public sealed partial class HeroesGame
+    {
+        RectTransform plRoot;
+        // stage line
+        RectTransform plElPill, plRunPill; Image plElFill, plElLine, plElGem, plRunFill, plRunLine; readonly Image[] plDia = new Image[3], plDiaRim = new Image[3];
+        TextMeshProUGUI plElText, plElSmall, plRunText;
+        // name and numbers
+        TextMeshProUGUI plName, plHp, plHpMax;
+        // bar
+        RectTransform plBar; Vector2 plBarRest; Bar plFill, plGhost; Image plFlash, plGhostImg;
+        // daze meter
+        RectTransform plDaze; RectTransform plDazeFill; RawImage plStripes; TextMeshProUGUI plDazeLabel; Image plDazeTrackLine;
+        // status row, trait box, intent box, rush box, dazed tag
+        TextMeshProUGUI plStatus;
+        RectTransform plTrait; Image plTraitIcon; TextMeshProUGUI plTraitTag, plTraitBody;
+        RectTransform plIntent; Image plIntentFill, plIntentLine, plIntentIcon; TextMeshProUGUI plIntentTag; readonly Image[] plPips = new Image[8];
+        RectTransform plRush, plRushPause; Image plRushFillRing; TextMeshProUGUI plRushSecs, plRushTitle, plRushText, plRushThen;
+        RectTransform plDazedTag; Image plDazedIcon; TextMeshProUGUI plDazedText, plDazedSmall;
+        readonly List<TMP_Text> plNeedOutline = new List<TMP_Text>();
+        Game plGame; double plLastHp = -1, plRushFull, plRushLast; float plHitAge = 99f, plShakeAge = 99f, plShakeAmp, plFlashA, plRushStill;
+
+        /// <summary>The daze meter track (the tutorial's break bar part).</summary>
+        RectTransform PlateDazePart => plDaze;
+        /// <summary>The intent box (the tutorial's next-attack part).</summary>
+        RectTransform PlateIntentPart => plIntent != null && plIntent.gameObject.activeSelf ? plIntent : plRush;
+
+        // ------------------------------------------------------------------ build
+
+        /// <summary>Builds the plate and hides the old in-bar boss bar (HeroesGame.cs builds it; it stays, unused).</summary>
+        void PlateBuild()
+        {
+            var k = Tuning<BossPlateTuning>.I;
+            plRoot = HNode(play, "BossPlate", 0, 0, W, H);
+            if (bossBarRoot != null) bossBarRoot.gameObject.SetActive(false);
+            if (bossHpText != null) bossHpText.enabled = false;
+
+            // a dark shade down from the top so the white text reads over any painted backdrop (or the painted plate)
+            var plateArt = UiArt.Get("ui-plate-boss");
+            if (plateArt != null) PImg(plRoot, "PlateArt", 0, H - 220, W, 220, plateArt, Color.white);
+            else PImg(plRoot, "Shade", 0, H - 290, W, 290, PlGrad("shade", new[] { new Color(0.03f, 0.04f, 0.08f, 0f), new Color(0.03f, 0.04f, 0.08f, 0.85f) }, true), Color.white);
+
+            // stage line: element pill and run pill
+            float sh = k.stageHeight;
+            plElPill = HNode(plRoot, "ElementPill", k.stagePos.x, k.stagePos.y, 300, sh);
+            plElFill = PPill(plElPill, "Fill", sh, Color.black, false);
+            plElLine = PPill(plElPill, "Line", sh, Color.white, true);
+            plElGem = PImg(plElPill, "Gem", 10, (sh - k.stageGemSize) / 2, k.stageGemSize, k.stageGemSize, null, Color.white);
+            plElText = PText(plElPill, "Name", 0, 0, 300, sh, k.stageFont, TextAlignmentOptions.MidlineLeft, Color.white, true);
+            plElText.characterSpacing = 6; plElText.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+            plElSmall = PText(plElPill, "Weak", 0, 0, 300, sh, k.stageSmallFont, TextAlignmentOptions.MidlineLeft, Color.white, false);
+            plRunPill = HNode(plRoot, "RunPill", 400, k.stagePos.y, 260, sh);
+            plRunFill = PPill(plRunPill, "Fill", sh, k.runPillFill, false);
+            plRunLine = PPill(plRunPill, "Line", sh, k.goldLine, true);
+            plRunText = PText(plRunPill, "Run", 14, 0, 260, sh, k.stageFont, TextAlignmentOptions.MidlineLeft, k.gold, true);
+            plRunText.characterSpacing = 6; plRunText.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+            for (int i = 0; i < 3; i++)
+            {
+                plDia[i] = PImg(plRunPill, "Dia" + i, 0, sh / 2, k.diamondSize, k.diamondSize, PlRound(2, 0), k.gold);
+                plDiaRim[i] = PImg(plRunPill, "DiaRim" + i, 0, sh / 2, k.diamondSize, k.diamondSize, PlRound(2, 2), k.gold);
+                foreach (var d in new[] { plDia[i], plDiaRim[i] }) { var r = d.rectTransform; r.pivot = new Vector2(0.5f, 0.5f); r.localRotation = Quaternion.Euler(0, 0, 45); }
+            }
+
+            // name and health numbers
+            plName = PText(plRoot, "BossName", k.namePos.x, k.namePos.y, 820, 60, k.nameFont, TextAlignmentOptions.BottomLeft, Color.white, true);
+            plName.fontStyle = FontStyles.Bold;
+            plHpMax = PText(plRoot, "BossHpMax", 0, k.namePos.y, 260, 60, k.hpSmallFont, TextAlignmentOptions.BottomRight, k.hpSmallColour, true);
+            plHp = PText(plRoot, "BossHpNow", 0, k.namePos.y, 260, 60, k.hpFont, TextAlignmentOptions.BottomRight, Color.white, true);
+            plHp.fontStyle = FontStyles.Bold;
+
+            // health bar: dark back, pale ghost, crimson fill with a shine, ticks every 10%, frame and gold rim
+            Vector2 bp = k.barPos, bs = k.barSize; float ft = k.barFrameThick;
+            plBar = HNode(plRoot, "BossBar", bp.x, bp.y, bs.x, bs.y); plBarRest = plBar.anchoredPosition;
+            PImg(plBar, "Back", 0, 0, bs.x, bs.y, PlRound(8, 0), k.barBack);
+            var inner = HNode(plBar, "Inner", ft, ft, bs.x - 2 * ft, bs.y - 2 * ft); inner.gameObject.AddComponent<RectMask2D>();
+            float iw = bs.x - 2 * ft, ih = bs.y - 2 * ft;
+            plGhost = MakeBar(inner, "Ghost", 0, 0, iw, ih, new Color(0, 0, 0, 0), k.barGhost);
+            plGhostImg = plGhost.fill.GetComponent<Image>();
+            plFill = MakeBar(inner, "Fill", 0, 0, iw, ih, new Color(0, 0, 0, 0), Color.white);
+            plFill.fill.parent.GetComponent<Image>().enabled = false; plGhost.fill.parent.GetComponent<Image>().enabled = false;
+            var fi = plFill.fill.GetComponent<Image>(); fi.sprite = PlGrad("bar", new[] { k.barBottom, k.barMid, k.barTop }, true);
+            var shine = HBox(plFill.fill, "Shine", 0, 0, 0, 0, k.barShine); shine.anchorMin = new Vector2(0, 1); shine.anchorMax = new Vector2(1, 1); shine.pivot = new Vector2(0.5f, 1);
+            shine.offsetMin = new Vector2(2, -ih * 0.32f); shine.offsetMax = new Vector2(-2, -3);
+            plFlash = HBox(plFill.fill, "Flash", 0, 0, 0, 0, new Color(1, 1, 1, 0)).GetComponent<Image>();
+            var flr = plFlash.rectTransform; flr.anchorMin = Vector2.zero; flr.anchorMax = Vector2.one; flr.offsetMin = flr.offsetMax = Vector2.zero;
+            for (int i = 1; i < 10; i++) HBox(inner, "Tick" + i, iw * i / 10f - k.barTickWidth * 0.5f, 0, k.barTickWidth, ih, k.barTick);
+            var frameArt = UiArt.Get("ui-bar-frame", 24);
+            if (frameArt != null) PImg(plBar, "FrameArt", -8, -8, bs.x + 16, bs.y + 16, frameArt, Color.white);
+            else
+            {
+                PImg(plBar, "Frame", 0, 0, bs.x, bs.y, PlRound(8, Mathf.RoundToInt(ft)), k.barFrame);
+                PImg(plBar, "Rim", -k.barRimThick, -k.barRimThick, bs.x + 2 * k.barRimThick, bs.y + 2 * k.barRimThick, PlRound(10, Mathf.RoundToInt(k.barRimThick)), k.barRim);
+            }
+
+            // daze meter: spiral, gold track, label
+            float dh = k.dazeTrackHeight;
+            plDaze = HNode(plRoot, "DazeMeter", k.dazeTrackX, k.dazeRowY, k.dazeTrackWidth, dh);
+            var spiral = UiArt.Get("ui-spiral");
+            PImg(plRoot, "DazeIcon", k.stagePos.x, k.dazeRowY + dh / 2 - k.dazeIconSize / 2, k.dazeIconSize, k.dazeIconSize, spiral != null ? spiral : PlIcon("spiral"), Color.white);
+            PImg(plDaze, "Back", 0, 0, k.dazeTrackWidth, dh, PlRound(9, 0), k.dazeTrackBack);
+            var dIn = HNode(plDaze, "Inner", 2, 2, k.dazeTrackWidth - 4, dh - 4); dIn.gameObject.AddComponent<RectMask2D>();
+            var df = PImg(dIn, "Fill", 0, 0, k.dazeTrackWidth - 4, dh - 4, PlGrad("daze", new[] { k.dazeLow, k.dazeHigh, k.dazeHigh, k.dazeHigh, k.dazeTip }, false), Color.white);
+            plDazeFill = df.rectTransform; plDazeFill.anchorMin = Vector2.zero; plDazeFill.anchorMax = new Vector2(0, 1); plDazeFill.offsetMin = plDazeFill.offsetMax = Vector2.zero;
+            var sgo = new GameObject("Stripes", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            var srt = (RectTransform)sgo.transform; srt.SetParent(dIn, false); srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
+            plStripes = sgo.GetComponent<RawImage>(); plStripes.texture = PlStripeTex(k.dazeStripeA, k.dazeStripeB); plStripes.raycastTarget = false;
+            plDazeTrackLine = PImg(plDaze, "Line", 0, 0, k.dazeTrackWidth, dh, PlRound(9, 2), k.dazeTrackLine);
+            plDazeLabel = PText(plRoot, "DazeLabel", k.dazeTrackX + k.dazeTrackWidth, k.dazeRowY - 10, W - 36 - k.dazeTrackX - k.dazeTrackWidth, dh + 20, k.dazeFont, TextAlignmentOptions.MidlineRight, k.sun, true);
+
+            // status row
+            plStatus = PText(plRoot, "BossStatus", k.statusPos.x, k.statusPos.y, k.statusSize.x, k.statusSize.y, k.statusFont, TextAlignmentOptions.Center, Color.white, true);
+            plStatus.fontStyle = FontStyles.Bold;
+
+            // trait box (left)
+            Vector2 bz = k.boxSize; float pad = 14, ic = k.boxIconSize;
+            plTrait = HNode(plRoot, "TraitBox", k.traitPos.x, k.traitPos.y, bz.x, bz.y);
+            PPanel(plTrait, bz, k.boxFill, k.boxLine, out _, out _);
+            plTraitIcon = PImg(plTrait, "Icon", 12, bz.y - pad - ic, ic, ic, null, Color.white);
+            plTraitTag = PText(plTrait, "Tag", 68, bz.y - 12 - 30, bz.x - 68 - pad, 30, k.boxTagFont, TextAlignmentOptions.MidlineLeft, k.traitTag, false);
+            plTraitTag.fontStyle = FontStyles.Bold | FontStyles.UpperCase; plTraitTag.characterSpacing = 4;
+            plTraitBody = PText(plTrait, "Body", 68, 10, bz.x - 68 - pad, bz.y - 12 - 30 - 12, k.boxBodyFont, TextAlignmentOptions.TopLeft, k.boxBody, false);
+            plTraitBody.textWrappingMode = TextWrappingModes.Normal; plTraitBody.enableAutoSizing = true; plTraitBody.fontSizeMin = k.boxBodyFontMin; plTraitBody.fontSizeMax = k.boxBodyFont;
+            plTraitBody.lineSpacing = -8;
+
+            // intent box (right): icon, kind tag, the next-attack line, move pips
+            plIntent = HNode(plRoot, "IntentBox", k.intentPos.x, k.intentPos.y, bz.x, bz.y);
+            PPanel(plIntent, bz, k.intentFill, k.intentLine, out plIntentFill, out plIntentLine);
+            plIntentIcon = PImg(plIntent, "Icon", 12, bz.y - pad - ic, ic, ic, null, Color.white);
+            plIntentTag = PText(plIntent, "Tag", 68, bz.y - 12 - 30, bz.x - 68 - pad, 30, k.boxTagFont, TextAlignmentOptions.MidlineLeft, k.intentTag, false);
+            plIntentTag.fontStyle = FontStyles.Bold | FontStyles.UpperCase; plIntentTag.characterSpacing = 4;
+            plIntentTag.enableAutoSizing = true; plIntentTag.fontSizeMin = 16; plIntentTag.fontSizeMax = k.boxTagFont;
+            for (int i = 0; i < plPips.Length; i++)
+            {
+                plPips[i] = PImg(plIntent, "Pip" + i, 68 + i * (k.pipSize + 6), 12, k.pipSize, k.pipSize, FxTexDot(), k.pipOff);
+                plPips[i].gameObject.SetActive(false);
+            }
+            // the existing next-attack text moves in (StunSig finds it by the name "BossLine")
+            var lrt = bossLine.rectTransform; lrt.SetParent(plIntent, false);
+            lrt.anchorMin = lrt.anchorMax = Vector2.zero; lrt.pivot = Vector2.zero;
+            lrt.anchoredPosition = new Vector2(pad, 36); lrt.sizeDelta = new Vector2(bz.x - 2 * pad, bz.y - 12 - 30 - 6 - 36);
+            bossLine.alignment = TextAlignmentOptions.TopLeft; bossLine.textWrappingMode = TextWrappingModes.Normal;
+            bossLine.enableAutoSizing = true; bossLine.fontSizeMin = k.boxBodyFontMin; bossLine.fontSizeMax = k.boxBodyFont; bossLine.lineSpacing = -8;
+            hLinePill = plIntent;
+
+            // rush box: a gold countdown ring with the seconds, what Rush does, and a pause mark while gems resolve
+            plRush = HNode(plRoot, "RushBox", k.intentPos.x, k.intentPos.y, bz.x, bz.y);
+            PPanel(plRush, bz, k.rushFill, k.rushLine, out _, out _);
+            float rr = k.rushRingSize, ry = (bz.y - rr) / 2;
+            var ringFace = UiArt.Get("ui-rush-ring");
+            if (ringFace != null) PImg(plRush, "RingFace", 12, ry, rr, rr, ringFace, Color.white);
+            PImg(plRush, "RingTrack", 12, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushTrack);
+            plRushFillRing = PImg(plRush, "RingFill", 12, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushLine);
+            plRushFillRing.type = Image.Type.Filled; plRushFillRing.fillMethod = Image.FillMethod.Radial360; plRushFillRing.fillOrigin = (int)Image.Origin360.Top; plRushFillRing.fillClockwise = false;
+            plRushSecs = PText(plRush, "Secs", 12, ry, rr, rr, k.rushSecsFont, TextAlignmentOptions.Center, Color.white, true); plRushSecs.fontStyle = FontStyles.Bold;
+            // the pause mark: two drawn bars low in the ring (a font glyph may be missing from the TMP font)
+            plRushPause = HNode(plRush, "PauseMark", 12 + rr / 2 - 10, ry + rr * 0.16f, 20, 20);
+            HBox(plRushPause, "BarL", 0, 0, 7, 20, Color.white); HBox(plRushPause, "BarR", 13, 0, 7, 20, Color.white);
+            plRushPause.gameObject.SetActive(false);
+            float tx = 12 + rr + 10, tw = bz.x - tx - 10;
+            plRushTitle = PText(plRush, "Title", tx, bz.y - 10 - 34, tw, 34, k.rushTitleFont, TextAlignmentOptions.MidlineLeft, k.rushTitle, false);
+            plRushTitle.fontStyle = FontStyles.Bold; plRushTitle.enableAutoSizing = true; plRushTitle.fontSizeMin = 16; plRushTitle.fontSizeMax = k.rushTitleFont;
+            plRushText = PText(plRush, "Text", tx, 50, tw, bz.y - 10 - 34 - 50, k.rushTextFont, TextAlignmentOptions.TopLeft, k.rushText, false);
+            plRushText.textWrappingMode = TextWrappingModes.Normal; plRushText.enableAutoSizing = true; plRushText.fontSizeMin = 15; plRushText.fontSizeMax = k.rushTextFont; plRushText.lineSpacing = -10;
+            plRushThen = PText(plRush, "Then", tx, 8, tw, 42, k.rushTextFont, TextAlignmentOptions.BottomLeft, k.sun, false);
+            plRushThen.textWrappingMode = TextWrappingModes.Normal; plRushThen.enableAutoSizing = true; plRushThen.fontSizeMin = 14; plRushThen.fontSizeMax = k.rushTextFont - 1; plRushThen.lineSpacing = -10;
+            plRush.gameObject.SetActive(false);
+
+            // dazed tag: spiral, DAZED, moves and multiplier
+            float th = k.dazedTagHeight;
+            plDazedTag = HNode(plRoot, "DazedTag", k.dazedTagCentre.x - 200, k.dazedTagCentre.y - th / 2, 400, th);
+            PPill(plDazedTag, "Fill", th, k.dazedTagFill, false);
+            PPill(plDazedTag, "Line", th, k.sun, true, 3);
+            plDazedIcon = PImg(plDazedTag, "Icon", 18, (th - 42) / 2, 42, 42, spiral != null ? spiral : PlIcon("spiral"), Color.white);
+            plDazedText = PText(plDazedTag, "Dazed", 70, 0, 200, th, k.dazedTagFont, TextAlignmentOptions.MidlineLeft, k.dazedTagText, true);
+            plDazedText.fontStyle = FontStyles.Bold | FontStyles.UpperCase; plDazedText.characterSpacing = 6; plDazedText.text = "Dazed";
+            plDazedSmall = PText(plDazedTag, "Small", 200, 0, 220, th, k.dazedTagSmallFont, TextAlignmentOptions.MidlineLeft, new Color(1f, 0.95f, 0.79f), false);
+            plDazedTag.gameObject.SetActive(false);
+
+            // the cast note moves up, off the hero figures
+            if (hNoteBox != null) hNoteBox.anchoredPosition = k.notePos;
+            plRoot.SetAsLastSibling();
+        }
+
+        // ------------------------------------------------------------------ per frame
+
+        /// <summary>Stage line, name, numbers, bar and its hit feel, daze meter, status row, trait box and dazed tag.</summary>
+        void PlateRefresh(bool same, Shown sh, BossDef D)
+        {
+            var k = Tuning<BossPlateTuning>.I; var b = g.boss; var lab = g.lab;
+            if (!ReferenceEquals(g, plGame)) { plGame = g; plRushFull = 0; plRushLast = 0; plLastHp = -1; }   // a new fight: no carry-over
+            for (int i = plNeedOutline.Count - 1; i >= 0; i--) if (TextOutline(plNeedOutline[i], k.textOutline, Color.black)) plNeedOutline.RemoveAt(i);
+            if (k.hideOldStatus && status != null && status.enabled) status.enabled = false;
+
+            // stage line
+            var cd = Data.Cols[Mathf.Clamp(D.El, 0, 4)]; var ec = HHex(cd.Col);
+            float sh0 = k.stageHeight, x = 10;
+            plElGem.sprite = HudShape(D.El); plElGem.color = ec;
+            x += k.stageGemSize + 8;
+            plElText.text = cd.Name + " boss"; plElText.color = Color.Lerp(ec, Color.white, 0.55f);
+            float w1 = plElText.GetPreferredValues(plElText.text).x;
+            plElText.rectTransform.anchoredPosition = new Vector2(x, 0); plElText.rectTransform.sizeDelta = new Vector2(w1 + 4, sh0);
+            x += w1;
+            int weak = -1; for (int c = 0; c < 5; c++) if (Data.ElBeats[c] == D.El && c != D.El) { weak = c; break; }
+            bool showWeak = lab.elements && weak >= 0;
+            plElSmall.gameObject.SetActive(showWeak);
+            if (showWeak)
+            {
+                x += 10;
+                plElSmall.text = "weak to " + Data.Cols[weak].Name; plElSmall.color = Color.Lerp(ec, Color.white, 0.4f);
+                float w2 = plElSmall.GetPreferredValues(plElSmall.text).x;
+                plElSmall.rectTransform.anchoredPosition = new Vector2(x, 0); plElSmall.rectTransform.sizeDelta = new Vector2(w2 + 4, sh0);
+                x += w2;
+            }
+            x += 16;
+            plElPill.sizeDelta = new Vector2(x, sh0);
+            plElFill.color = PillArt ? ArtTint(ec) : new Color(Mathf.Lerp(ec.r, 0, k.stagePillDark), Mathf.Lerp(ec.g, 0, k.stagePillDark), Mathf.Lerp(ec.b, 0, k.stagePillDark), k.stagePillAlpha);
+            plElLine.color = new Color(ec.r, ec.g, ec.b, k.stageBorderAlpha);
+            plRunPill.anchoredPosition = new Vector2(k.stagePos.x + x + k.stageGap, k.stagePos.y);
+            plRunText.text = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + Data.Run;
+            float rw = plRunText.GetPreferredValues(plRunText.text).x;
+            plRunText.rectTransform.sizeDelta = new Vector2(rw + 4, sh0);
+            float rx = 14 + rw;
+            for (int i = 0; i < 3; i++)
+            {
+                bool on = !g.single && i < Data.Run;
+                plDia[i].gameObject.SetActive(on && i <= sh.stage); plDiaRim[i].gameObject.SetActive(on);
+                if (on) { var p = new Vector2(rx + 14 + i * (k.diamondSize + 10), sh0 / 2); plDia[i].rectTransform.anchoredPosition = p; plDiaRim[i].rectTransform.anchoredPosition = p; }
+            }
+            if (!g.single) rx += 14 + 3 * (k.diamondSize + 10) - 4;
+            plRunPill.sizeDelta = new Vector2(rx + 14, sh0);
+
+            // name and numbers: the big current health and a small max, right-aligned left of the pause button
+            double max = sh.bossMax > 0 ? sh.bossMax : b.Max;
+            plName.text = D.Name;
+            plHpMax.text = " / " + Mathf.RoundToInt((float)max).ToString("N0", CultureInfo.InvariantCulture);
+            plHp.text = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)).ToString("N0", CultureInfo.InvariantCulture);
+            float mw = plHpMax.GetPreferredValues(plHpMax.text).x;
+            plHpMax.rectTransform.anchoredPosition = new Vector2(k.hpRight - 260, k.namePos.y);
+            plHp.rectTransform.anchoredPosition = new Vector2(k.hpRight - mw - 260, k.namePos.y);
+
+            // bar and its feel
+            plFill.Set(sh.bossHp / max); plGhost.Set(sh.bossGhost / max);
+            PlateBarFeel(same, sh.bossHp, max);
+
+            // daze meter (the Break meter switch), full and striped while dazed
+            bool brk = lab.@break, dazed = brk && g.vuln > 0;
+            plDaze.gameObject.SetActive(brk); plDazeLabel.gameObject.SetActive(brk);
+            var icon = plRoot.Find("DazeIcon"); if (icon != null) icon.gameObject.SetActive(brk);
+            if (brk)
+            {
+                float f = dazed ? 1f : (float)(b.BrkMax > 0 ? b.Brk / b.BrkMax : 0);
+                plDazeFill.anchorMax = new Vector2(Mathf.Clamp01(f), 1);
+                plStripes.gameObject.SetActive(dazed);
+                if (dazed)
+                {
+                    float sx = ReducedMotion ? 0 : -hudClock * k.dazeStripeSpeed / 64f;
+                    plStripes.uvRect = new Rect(sx, 0, k.dazeTrackWidth / 32f, 1);
+                }
+                plDazeTrackLine.color = dazed ? k.sun : k.dazeTrackLine;
+                plDazeLabel.text = dazed ? "DAZED <size=80%><color=#c9c2b3>" + DazedMoves() + (DazedMoves() == 1 ? " move" : " moves") + "</color></size>"
+                                         : "DAZE <size=80%><color=#c9c2b3>" + Mathf.FloorToInt(f * 100) + "%</color></size>";
+            }
+
+            // status row: marked, burning, gem ban, forge (the old tags; "open" is the dazed tag now)
+            var st = new System.Text.StringBuilder();
+            void Add(string text, string hex) { if (st.Length > 0) st.Append("    "); st.Append("<color=").Append(hex).Append('>').Append(text).Append("</color>"); }
+            if (g.hex > 0) Add("Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), Data.Cols[4].Col);
+            if (g.burns.Count > 0) Add("Burning", Data.Cols[0].Col);
+            if (g.ban != null) Add("No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps"), Data.Cols[g.ban.C].Col);
+            if (g.forge && g.rush > 0) Add("Forge +50%", Data.Cols[3].Col);
+            plStatus.text = st.ToString();
+
+            // trait box
+            bool traitOn = same && !g.over;
+            plTrait.gameObject.SetActive(traitOn);
+            if (traitOn)
+            {
+                var t = PlateTrait(D, out string key);
+                plTraitTag.text = t.Key; plTraitBody.text = t.Value;
+                var art = UiArt.Get("icon-" + key);
+                plTraitIcon.sprite = art != null ? art : PlIcon(key);
+                plTraitIcon.color = art != null ? k.traitTag : Color.white;
+            }
+
+            // dazed tag over the boss
+            bool tagOn = dazed && same && !g.over;
+            plDazedTag.gameObject.SetActive(tagOn);
+            if (tagOn)
+            {
+                int n = DazedMoves();
+                plDazedSmall.text = n + (n == 1 ? " move" : " moves") + ", hits x" + Num(Data.BrkVuln);
+                float a = plDazedText.GetPreferredValues(plDazedText.text).x, s2 = plDazedSmall.GetPreferredValues(plDazedSmall.text).x;
+                plDazedText.rectTransform.sizeDelta = new Vector2(a + 4, k.dazedTagHeight);
+                plDazedSmall.rectTransform.anchoredPosition = new Vector2(70 + a + 12, 0); plDazedSmall.rectTransform.sizeDelta = new Vector2(s2 + 4, k.dazedTagHeight);
+                float tw = 70 + a + 12 + s2 + 22;
+                plDazedTag.sizeDelta = new Vector2(tw, k.dazedTagHeight);
+                float pop = ReducedMotion ? 1f : 1f + 0.03f * Mathf.Sin(hudClock * 3f);
+                plDazedTag.pivot = new Vector2(0.5f, 0.5f); plDazedTag.anchoredPosition = k.dazedTagCentre; plDazedTag.localScale = new Vector3(pop, pop, 1);
+            }
+        }
+
+        /// <summary>Dazed moves left as the player reads them: the rules set BrkMoves + 1 on the break, and the move that
+        /// broke it counts that down as it ends, so this is capped at BrkMoves.</summary>
+        int DazedMoves() => Mathf.Clamp(g.vuln, 0, Data.BrkMoves);
+
+        /// <summary>
+        /// The intent box (next attack, or dazed) or, while a Rush runs, the Rush box. The full ring is the Rush's starting
+        /// length, read as the highest value g.rush reached since it last rose (a new cast resets it), so it follows
+        /// whatever length the rules give. The pause mark shows while the Rush clock stands still (the rules stop it while
+        /// a swap resolves, and the cutscene hold stops it too).
+        /// </summary>
+        void PlateIntent(bool lineOn, bool soon, BossState b, BossDef D)
+        {
+            var k = Tuning<BossPlateTuning>.I;
+            bool rush = g.rush > 0 && !g.over;
+            // rush length and clock
+            if (g.rush > plRushLast + 1e-6) plRushFull = g.rush;
+            if (g.rush <= 0) plRushFull = 0;
+            if (rush && System.Math.Abs(g.rush - plRushLast) < 1e-9) plRushStill += Time.deltaTime; else plRushStill = 0;
+            plRushLast = g.rush;
+
+            plRush.gameObject.SetActive(rush);
+            plIntent.gameObject.SetActive(!rush && lineOn);
+            if (rush)
+            {
+                double full = System.Math.Max(plRushFull, g.rush);
+                float f = full > 0 ? (float)(g.rush / full) : 0;
+                plRushFillRing.fillAmount = Mathf.Clamp01(f);
+                bool low = g.rush < k.rushLowSeconds;
+                var rc = k.rushLine; if (low && !ReducedMotion) rc = Color.Lerp(rc, Color.white, 0.5f + 0.5f * Mathf.Sin(hudClock * Mathf.PI * 2 * k.rushLowPulse));
+                plRushFillRing.color = rc;
+                plRushSecs.text = g.rush.ToString("0.0", CultureInfo.InvariantCulture);
+                plRushTitle.text = g.frozen ? "RUSH: boss frozen" : "RUSH: boss waits";
+                bool paused = plRushStill > 0.1f;
+                plRushPause.gameObject.SetActive(paused);
+                plRushText.text = paused ? "Paused while gems fall" : "Free swaps until the ring runs out";
+                string then = g.over ? "" : BossLineText(b, D, out _, true);
+                plRushThen.text = string.IsNullOrEmpty(then) ? "" : "Then: " + char.ToLowerInvariant(then[0]) + then.Substring(1);
+                return;
+            }
+            if (!lineOn) return;
+            bool dazed = g.lab.@break && g.vuln > 0;
+            bool mega = b.Kind == "mega" && !b.Broken;
+            Color line = dazed ? k.sun : mega ? k.intentMegaLine : soon ? k.intentSoonLine : k.intentLine;
+            if (soon && !dazed && !ReducedMotion) line.a *= 0.75f + 0.25f * Mathf.Sin(hudClock * Mathf.PI * 4);
+            plIntentLine.color = line;
+            var fillCol = dazed ? k.dazedFill : k.intentFill;
+            plIntentFill.color = PanelArt ? ArtTint(fillCol) : fillCol;
+            string key = dazed ? "spiral" : b.Kind == "mega" ? "mega" : b.Kind == "piece" ? (b.Pk ?? "spike") : b.Kind;
+            var art = UiArt.Get(dazed ? "ui-spiral" : "icon-" + (key == "spiral" ? "strike" : key));
+            plIntentIcon.sprite = art != null ? art : PlIcon(dazed ? "spiral" : IntentIconKey(key));
+            plIntentIcon.color = art != null && !dazed ? k.intentTag : Color.white;
+            plIntentTag.text = dazed ? "Dazed" : b.Kind == "mega" ? (D.Mega.Name ?? "Mega") : b.Kind == "piece" ? "Board piece" : KindName(b.Kind);
+            plIntentTag.color = dazed ? k.dazedTagText : mega ? k.intentMegaTag : k.intentTag;
+            // pips: one per move of the wait, lit for the moves left (moves mode only, not while dazed or in a rush)
+            bool pips = !dazed && g.mode != "timed" && b.Timer > 0;
+            int n = Mathf.Clamp(Mathf.Max(D.Turns, b.Timer), 1, plPips.Length), on = Mathf.Clamp(b.Timer, 0, n);
+            for (int i = 0; i < plPips.Length; i++)
+            {
+                bool show = pips && i < n; plPips[i].gameObject.SetActive(show);
+                if (show) plPips[i].color = i < on ? (mega ? k.intentMegaLine : k.pipOn) : k.pipOff;
+            }
+        }
+
+        static string IntentIconKey(string kind)
+        {
+            switch (kind) { case "strike": case "sweep": case "frost": case "slash": case "silence": case "drain": case "mega": case "spike": case "shell": case "eye": case "lock": return kind; default: return "strike"; }
+        }
+
+        /// <summary>The white flash on the fill when the shown health drops, a shake of the bar and numbers on a big drop.</summary>
+        void PlateBarFeel(bool same, double hp, double max)
+        {
+            var gt = Tuning<HeroesGameTuning>.I;
+            plHitAge += Time.deltaTime; plShakeAge += Time.deltaTime;
+            if (same && plLastHp >= 0 && hp < plLastHp - 0.5 && max > 0)
+            {
+                float share = (float)((plLastHp - hp) / max);
+                plHitAge = 0;
+                if (share >= gt.bossShakeMinShare)
+                {
+                    plShakeAge = 0; plFlashA = gt.bossFlashAlpha.x;
+                    plShakeAmp = Mathf.Lerp(gt.bossShakeAmp.x, gt.bossShakeAmp.y, Mathf.InverseLerp(gt.bossShakeMinShare, gt.bossShakeFullShare, share));
+                }
+                else plFlashA = plShakeAge < gt.bossFlashTime ? Mathf.Max(plFlashA, gt.bossFlashAlpha.y) : gt.bossFlashAlpha.y;
+            }
+            plLastHp = same ? hp : -1;
+            float fq = plHitAge / Mathf.Max(0.01f, gt.bossFlashTime);
+            plFlash.color = new Color(1, 1, 1, fq < 1 ? plFlashA * (1f - fq) : 0f);
+            var k = Tuning<BossPlateTuning>.I;
+            plGhostImg.color = Color.Lerp(Color.white, k.barGhost, Mathf.Clamp01(plHitAge / Mathf.Max(0.01f, gt.bossGhostTintTime)));
+            float sq = plShakeAge / Mathf.Max(0.01f, gt.bossShakeTime);
+            Vector2 off = Vector2.zero; float punch = 1f;
+            if (sq < 1 && !ReducedMotion)
+            {
+                float d = (1f - sq) * (1f - sq), w = 2f * Mathf.PI * gt.bossShakeHz * plShakeAge;
+                off = new Vector2(Mathf.Sin(w), 0.45f * Mathf.Cos(w * 1.37f)) * plShakeAmp * d;
+                punch = 1f + gt.bossTextPunch * Mathf.Sin(Mathf.PI * Mathf.Clamp01(sq * 2.5f));
+            }
+            plBar.anchoredPosition = plBarRest + off;
+            plHp.rectTransform.localScale = new Vector3(punch, punch, 1);
+        }
+
+        // ------------------------------------------------------------------ trait lines
+
+        /// <summary>
+        /// What the trait box shows: a piece on the board (the spike nearest to going off first), else the piece the boss
+        /// is about to place, else the boss's own traits in turn. key names the icon.
+        /// </summary>
+        KeyValuePair<string, string> PlateTrait(BossDef D, out string key)
+        {
+            var b = g.boss;
+            if (g.lab.pieces && g.piece != null)
+            {
+                int best = -1;
+                for (int j = 0; j < g.piece.Length; j++)
+                {
+                    var p = g.piece[j]; if (p == null || Director == null || !Director.PieceShown(j)) continue;
+                    if (best < 0) { best = j; continue; }
+                    var q = g.piece[best];
+                    bool pSpike = p.K == "spike", qSpike = q.K == "spike";
+                    if ((pSpike && !qSpike) || (pSpike && qSpike && p.N < q.N)) best = j;
+                }
+                if (best >= 0) { key = g.piece[best].K; return PieceTrait(key, D); }
+                if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTrait(key, D); }
+            }
+            var list = BossTraits(D);
+            int i = Mathf.FloorToInt(hudClock / Mathf.Max(1f, Tuning<BossPlateTuning>.I.traitCycle)) % list.Count;
+            key = list[i].Key; return list[i].Value;
+        }
+
+        /// <summary>One short line for a boss board piece, numbers from the rules data. Public for tests.</summary>
+        public static KeyValuePair<string, string> PieceTrait(string kind, BossDef D)
+        {
+            switch (kind)
+            {
+                case "spike":
+                {
+                    double mul = D != null && D.Spike != 0 ? D.Spike : 1.5;
+                    return Pair("Spike", "Clear it in " + Data.PieceFuse + " moves or the hero in its column takes " + (System.Math.Abs(mul - 1) < 1e-6 ? "a full strike" : "a " + Num(mul) + "x strike"));
+                }
+                case "shell":
+                    return Pair("Shell", "Holds its gem in place. " + Data.ShellHits + " matches next to it crack it: +" + Num(Data.ShellCharge) + " charge for the hero in its column");
+                case "eye":
+                    return Pair("Eye", "While it watches, the mega charges twice as fast. Match next to it to close it");
+                case "lock":
+                    return Pair("Lock", "Its gem cannot be swapped. Match that gem where it sits to break the lock");
+                default:
+                    return Pair(string.IsNullOrEmpty(kind) ? "Piece" : KindName(kind), "A boss piece on the board. Match next to it to clear it");
+            }
+        }
+
+        /// <summary>The boss's own traits, each a name and one short line built from its rules data. Public for tests.</summary>
+        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D)
+        {
+            var list = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
+            void Add(string key, string name, string text) => list.Add(new KeyValuePair<string, KeyValuePair<string, string>>(key, Pair(name, text)));
+            if (D.Rule == "topdmg") Add("strike", "Grudge", "Every " + D.Turns + " moves it strikes whoever hurt it most lately");
+            else if (D.Turns <= 2) Add("strike", "Swarm", "Attacks every " + D.Turns + " moves: small strikes and sweeps");
+            var seen = new HashSet<string>();
+            if (D.Pat != null)
+                foreach (var kind in D.Pat)
+                {
+                    if (!seen.Add(kind)) continue;
+                    switch (kind)
+                    {
+                        case "frost": Add("frost", "Frost", "Ices " + D.Ice + " gems. Iced gems cannot move for " + D.Thaw + " moves"); break;
+                        case "slash": Add("slash", "Slash", "Freezes a whole column for " + D.SlashThaw + " moves and hits the hero standing in it"); break;
+                        case "silence": Add("silence", "Silence", "A silenced hero loses its charge and cannot charge for " + D.HushMoves + " moves"); break;
+                        case "drain": Add("drain", "Drain", "Takes " + Pct(D.DrainAll > 0 ? D.DrainAll : D.Drain) + "% of every hero's charge"); break;
+                        case "sweep": if (D.Turns > 2) Add("sweep", "Sweep", "Hits the whole team at once"); break;
+                    }
+                }
+            if (D.Mega != null)
+            {
+                string what = Num(D.Mega.Mul) + "x " + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
+                if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";
+                if (D.Mega.Hush) what += " that silences";
+                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". Deal " + Pct(D.MegaBreak) + "% of its health while it charges to break it");
+            }
+            if (list.Count == 0) Add("strike", "Boss", D.Line ?? "");
+            return list;
+        }
+
+        static KeyValuePair<string, string> Pair(string a, string b) => new KeyValuePair<string, string>(a, b);
+        static string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+        static string Pct(double v) => JsMath.Round(v * 100).ToString(CultureInfo.InvariantCulture);
+
+        // ------------------------------------------------------------------ small builders
+
+        static Image PImg(Transform parent, string name, float x, float y, float w, float h, Sprite sp, Color c, float ppuMul = 1f)
+        {
+            var rt = HBox(parent, name, x, y, w, h, c); var im = rt.GetComponent<Image>(); im.sprite = sp;
+            if (sp != null && sp.border != Vector4.zero) { im.type = Image.Type.Sliced; im.pixelsPerUnitMultiplier = ppuMul; }
+            return im;
+        }
+
+        TextMeshProUGUI PText(Transform parent, string name, float x, float y, float w, float h, float size, TextAlignmentOptions al, Color c, bool outline)
+        {
+            var t = MakeText(parent, name, x, y, w, h, size, al, c);
+            if (outline) plNeedOutline.Add(t);
+            return t;
+        }
+
+        /// <summary>True when the painted ui-pill is there: pill fills then stay light (the art carries its own dark) and
+        /// the state colour rides on the code-drawn line over it.</summary>
+        static bool PillArt => UiArt.Pill != null;
+        /// <summary>True when the painted ui-panel is there (same rule as <see cref="PillArt"/>).</summary>
+        static bool PanelArt => UiArt.Panel != null;
+        /// <summary>The fill colour to give a painted piece for a code colour: white with a hint of the colour's hue.</summary>
+        static Color ArtTint(Color c) => Color.Lerp(Color.white, new Color(c.r, c.g, c.b, 1f), 0.2f);
+
+        /// <summary>A pill (fully round ends) filling its parent: the painted ui-pill when present, else code. The line is
+        /// always code, so it can carry the state colour on either path.</summary>
+        static Image PPill(RectTransform parent, string name, float h, Color c, bool line, float thick = 2)
+        {
+            var art = UiArt.Pill;
+            Image im;
+            if (art != null && !line) im = PImg(parent, name, 0, 0, 0, 0, art, ArtTint(c), 30f / (h * 0.5f));
+            else im = PImg(parent, name, 0, 0, 0, 0, PlRound(Mathf.RoundToInt(h * 0.5f), line ? Mathf.RoundToInt(thick) : 0), c);
+            var rt = im.rectTransform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            return im;
+        }
+
+        /// <summary>A box panel: the painted ui-panel when present, else a rounded fill; a thin code line either way.</summary>
+        static void PPanel(RectTransform parent, Vector2 size, Color fill, Color line, out Image fillImg, out Image lineImg)
+        {
+            var k = Tuning<BossPlateTuning>.I;
+            var art = UiArt.Panel;
+            fillImg = PImg(parent, "Fill", 0, 0, size.x, size.y, art != null ? art : PlRound(14, 0), art != null ? ArtTint(fill) : fill, art != null ? 48f / 18f : 1f);
+            lineImg = PImg(parent, "Line", 0, 0, size.x, size.y, PlRound(14, Mathf.RoundToInt(k.boxLineThick)), art != null ? new Color(line.r, line.g, line.b, line.a * 0.6f) : line);
+        }
+
+        static Sprite FxTexDot() => Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Dot);
+
+        // ------------------------------------------------------------------ code-made sprites
+
+        static readonly Dictionary<int, Sprite> plRound = new Dictionary<int, Sprite>();
+        /// <summary>A white rounded rectangle, 9-sliced so its corners keep radius r at any size; thick 0 fills it, else a frame of that width.</summary>
+        static Sprite PlRound(int r, int thick)
+        {
+            r = Mathf.Max(1, r); int key = r * 1000 + thick;
+            if (plRound.TryGetValue(key, out var s) && s != null) return s;
+            int S = 2 * r + 4;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "PlRound", hideFlags = HideFlags.DontSave };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float fx = x + 0.5f, fy = y + 0.5f;
+                    float cx = Mathf.Clamp(fx, 1 + r, S - 1 - r), cy = Mathf.Clamp(fy, 1 + r, S - 1 - r);
+                    float d = r - Mathf.Sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy));
+                    float a = Mathf.Clamp01(d + 0.5f) * (thick > 0 ? Mathf.Clamp01(thick - d + 0.5f) : 1f);
+                    px[y * S + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255));
+                }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            float bd = r + 1;
+            s = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(bd, bd, bd, bd));
+            s.hideFlags = HideFlags.DontSave;
+            return plRound[key] = s;
+        }
+
+        static readonly Dictionary<string, Sprite> plGrad = new Dictionary<string, Sprite>();
+        /// <summary>A gradient strip through the given stops (bottom to top when vertical, else left to right).</summary>
+        static Sprite PlGrad(string name, Color[] stops, bool vertical)
+        {
+            if (plGrad.TryGetValue(name, out var s) && s != null) return s;
+            const int N = 64;
+            int w = vertical ? 4 : N, h = vertical ? N : 4;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "PlGrad_" + name, hideFlags = HideFlags.DontSave };
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = ((vertical ? y : x) + 0.5f) / N * (stops.Length - 1);
+                    int i = Mathf.Clamp(Mathf.FloorToInt(u), 0, stops.Length - 2);
+                    px[y * w + x] = Color.Lerp(stops[i], stops[i + 1], u - i);
+                }
+            tex.SetPixels(px); tex.Apply(false, true);
+            s = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            s.hideFlags = HideFlags.DontSave;
+            return plGrad[name] = s;
+        }
+
+        static Texture2D plStripeTex;
+        /// <summary>Gold diagonal stripes that tile, for the full daze meter.</summary>
+        static Texture2D PlStripeTex(Color a, Color b)
+        {
+            if (plStripeTex != null) return plStripeTex;
+            const int S = 32;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Repeat, name = "PlStripes", hideFlags = HideFlags.DontSave };
+            var px = new Color[S * S];
+            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) px[y * S + x] = ((x + y) % S) < S / 2 ? a : b;
+            tex.SetPixels(px); tex.Apply(false, true);
+            return plStripeTex = tex;
+        }
+
+        static readonly Dictionary<float, Sprite> plRing = new Dictionary<float, Sprite>();
+        /// <summary>A white ring whose width is the given share of its size.</summary>
+        static Sprite PlRing(float share)
+        {
+            if (plRing.TryGetValue(share, out var s) && s != null) return s;
+            var p = new BossPaint(128, 128); float w = share * 2f;
+            p.Fill(q => Mathf.Abs(q.magnitude - (0.96f - w * 0.5f)) - w * 0.5f, (q, d, n) => Color.white, 0.015f);
+            s = p.ToSprite("PlRing", new Vector2(0.5f, 0.5f)); s.hideFlags = HideFlags.DontSave; s.texture.hideFlags = HideFlags.DontSave;
+            return plRing[share] = s;
+        }
+
+        static readonly Dictionary<string, Sprite> plIcons = new Dictionary<string, Sprite>();
+        /// <summary>The code-drawn icon for a key: spiral, star, bolt, attack kinds and board pieces. Coloured, so draw it white.</summary>
+        static Sprite PlIcon(string key)
+        {
+            if (plIcons.TryGetValue(key, out var s) && s != null) return s;
+            var p = new BossPaint(96, 96);
+            Color ink = new Color(0.1f, 0.06f, 0.08f, 1f);
+            BossPaint.Shade Flat(Color c, Color rim, float rimW = 0.06f) => (q, d, n) => d > -rimW ? rim : c;
+            switch (key)
+            {
+                case "spiral":
+                    {
+                        const float a = 0.08f, c = 0.066f, top = 3.4f * Mathf.PI;
+                        float Sp(Vector2 q)
+                        {
+                            float r = q.magnitude, th = Mathf.Atan2(q.y, q.x); if (th < 0) th += Mathf.PI * 2;
+                            float best = 9;
+                            for (int t = 0; t < 3; t++) { float tt = Mathf.Min(top, th + t * Mathf.PI * 2); best = Mathf.Min(best, Mathf.Abs(r - (a + c * tt))); }
+                            return best - 0.075f;
+                        }
+                        p.Fill(Sp, (q, d, n) => new Color(0.96f, 0.8f, 0.32f), 0.03f);
+                        p.Fill(q => StarSdf(q - new Vector2(-0.62f, 0.66f), 0.26f, 0.11f), (q, d, n) => new Color(1f, 0.95f, 0.72f), 0.02f);
+                        break;
+                    }
+                case "star":
+                    p.Fill(q => StarSdf(q, 0.92f, 0.4f), Flat(new Color(1f, 0.89f, 0.48f), new Color(0.48f, 0.33f, 0.03f), 0.07f), 0.02f);
+                    break;
+                case "bolt":
+                    p.Fill(q => BossPaint.Poly(q, M48(28, 3, 9, 27, 22, 27, 18, 45, 39, 19, 25, 19)), Flat(new Color(1f, 0.94f, 0.63f), new Color(0.48f, 0.35f, 0.03f)), 0.02f);
+                    break;
+                case "spike":
+                    p.Fill(q => BossPaint.Poly(q, M48(24, 3, 29, 17, 42, 11, 35, 24, 45, 30, 31, 33, 33, 46, 24, 37, 15, 46, 17, 33, 3, 30, 13, 24, 6, 11, 19, 17)), Flat(new Color(0.48f, 0.35f, 0.56f), new Color(0.9f, 0.79f, 1f), 0.08f), 0.02f);
+                    p.Fill(q => BossPaint.Circle(q, M(24, 26), 0.25f), (q, d, n) => new Color(0.76f, 0.36f, 1f), 0.02f);
+                    break;
+                case "shell":
+                    p.Fill(q => BossPaint.Inter(BossPaint.Circle(q, new Vector2(0, -0.5f), 1.05f), -0.55f - q.y), (q, d, n) =>
+                    {
+                        float ang = Mathf.Atan2(q.y + 0.5f, q.x); float ridge = Mathf.Abs(Mathf.Sin(ang * 7f));
+                        return d > -0.07f ? new Color(0.35f, 0.24f, 0.12f) : Color.Lerp(new Color(0.62f, 0.47f, 0.25f), new Color(0.9f, 0.76f, 0.48f), ridge);
+                    }, 0.02f);
+                    break;
+                case "eye":
+                    p.Fill(q => BossPaint.Inter(BossPaint.Circle(q, new Vector2(0, -0.62f), 1.0f), BossPaint.Circle(q, new Vector2(0, 0.62f), 1.0f)), Flat(new Color(0.92f, 0.86f, 1f), new Color(0.42f, 0.2f, 0.6f), 0.07f), 0.02f);
+                    p.Fill(q => BossPaint.Circle(q, Vector2.zero, 0.3f), (q, d, n) => new Color(0.7f, 0.42f, 1f), 0.02f);
+                    p.Fill(q => BossPaint.Circle(q, Vector2.zero, 0.13f), (q, d, n) => ink, 0.02f);
+                    break;
+                case "lock":
+                    {
+                        var gold = new Color(0.91f, 0.78f, 0.47f); var rim = new Color(0.4f, 0.28f, 0.08f);
+                        p.Fill(q => BossPaint.Inter(BossPaint.Sub(BossPaint.Circle(q, new Vector2(0, 0.2f), 0.46f), BossPaint.Circle(q, new Vector2(0, 0.2f), 0.28f)), 0.05f - q.y), Flat(gold, rim), 0.02f);
+                        p.Fill(q => BossPaint.Box(q, new Vector2(0, -0.32f), new Vector2(0.6f, 0.44f), 0.1f), Flat(gold, rim), 0.02f);
+                        p.Fill(q => BossPaint.Union(BossPaint.Circle(q, new Vector2(0, -0.24f), 0.11f), BossPaint.Box(q, new Vector2(0, -0.42f), new Vector2(0.045f, 0.14f))), (q, d, n) => ink, 0.02f);
+                        break;
+                    }
+                case "frost":
+                    {
+                        var ice = new Color(0.78f, 0.92f, 1f);
+                        for (int i = 0; i < 3; i++) { float ang = i * 60; p.Fill(q => BossPaint.Box(q, Vector2.zero, new Vector2(0.86f, 0.07f), 0.05f, ang), (q, d, n) => ice, 0.02f); }
+                        p.Fill(q => BossPaint.Circle(q, Vector2.zero, 0.18f), (q, d, n) => Color.white, 0.02f);
+                        break;
+                    }
+                case "slash":
+                    p.Fill(q => BossPaint.Sub(BossPaint.Circle(q, new Vector2(-0.35f, -0.35f), 1.05f), BossPaint.Circle(q, new Vector2(-0.55f, -0.55f), 1.0f)), (q, d, n) => new Color(0.8f, 0.94f, 1f), 0.02f);
+                    break;
+                case "silence":
+                    p.Fill(q => Mathf.Abs(q.magnitude - 0.7f) - 0.1f, (q, d, n) => new Color(1f, 0.6f, 0.75f), 0.02f);
+                    p.Fill(q => BossPaint.Box(q, Vector2.zero, new Vector2(0.72f, 0.09f), 0.05f, 45), (q, d, n) => new Color(1f, 0.6f, 0.75f), 0.02f);
+                    break;
+                case "drain":
+                    p.Fill(q => BossPaint.Union(BossPaint.Circle(q, new Vector2(0, -0.25f), 0.5f), BossPaint.Poly(q, new[] { new Vector2(0, 0.95f), new Vector2(0.43f, -0.05f), new Vector2(-0.43f, -0.05f) })), Flat(new Color(1f, 0.82f, 0.4f), new Color(0.45f, 0.3f, 0.05f)), 0.02f);
+                    break;
+                case "sweep":
+                    for (int i = 0; i < 3; i++) { float y = 0.5f - i * 0.5f; p.Fill(q => BossPaint.Capsule(q, new Vector2(-0.8f, y - 0.1f), new Vector2(0.8f, y + 0.1f), 0.08f, 0.08f), (q, d, n) => new Color(1f, 0.72f, 0.62f), 0.02f); }
+                    break;
+                case "mega":
+                    p.Fill(q => StarSdf(q, 0.95f, 0.45f), Flat(new Color(1f, 0.7f, 0.3f), new Color(0.5f, 0.15f, 0.05f), 0.07f), 0.02f);
+                    p.Fill(q => BossPaint.Circle(q, Vector2.zero, 0.22f), (q, d, n) => new Color(1f, 0.95f, 0.8f), 0.02f);
+                    break;
+                default:   // strike: a sword pointing up and right
+                    {
+                        var steel = new Color(1f, 0.85f, 0.82f); var dark = new Color(0.23f, 0.05f, 0.05f);
+                        p.Fill(q => BossPaint.Box(q, new Vector2(0.18f, 0.18f), new Vector2(0.62f, 0.11f), 0.04f, 45), Flat(steel, dark, 0.05f), 0.02f);
+                        p.Fill(q => BossPaint.Box(q, new Vector2(-0.36f, -0.36f), new Vector2(0.3f, 0.08f), 0.04f, -45), Flat(new Color(1f, 0.48f, 0.42f), dark, 0.05f), 0.02f);
+                        p.Fill(q => BossPaint.Box(q, new Vector2(-0.62f, -0.62f), new Vector2(0.2f, 0.07f), 0.04f, 45), Flat(new Color(0.79f, 0.64f, 0.42f), dark, 0.05f), 0.02f);
+                        break;
+                    }
+            }
+            s = p.ToSprite("PlIcon_" + key, new Vector2(0.5f, 0.5f)); s.hideFlags = HideFlags.DontSave; s.texture.hideFlags = HideFlags.DontSave;
+            return plIcons[key] = s;
+        }
+
+        /// <summary>Signed distance to a five-point star (outer radius ro, inner ri), one point up.</summary>
+        static float StarSdf(Vector2 q, float ro, float ri)
+        {
+            var v = new Vector2[10];
+            for (int i = 0; i < 10; i++) { float an = Mathf.PI / 2 + i * Mathf.PI / 5; float r = i % 2 == 0 ? ro : ri; v[i] = new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * r; }
+            return BossPaint.Poly(q, v);
+        }
+
+        /// <summary>A point from the mockup's 48 x 48 icon grid (y down) in paint units (y up, -1..1).</summary>
+        static Vector2 M(float x, float y) => new Vector2((x - 24f) / 24f, (24f - y) / 24f);
+        static Vector2[] M48(params float[] xy) { var r = new Vector2[xy.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = M(xy[i * 2], xy[i * 2 + 1]); return r; }
+
+        /// <summary>The code-drawn icon sprites, for the capture test and the boss stage's daze stars.</summary>
+        public static Sprite PlateIcon(string key) => PlIcon(key);
+    }
+}
