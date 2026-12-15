@@ -470,7 +470,7 @@ namespace Heroes.Presentation
             foreach (var j in cells) PopCell(j, c);
             var glow = HeroesPalette.Glow(c);
             if (n >= 4) Fx.Ring(FxLayer.BoardFx, mid, glow, tk.matchRingFrom, tk.matchRingTo + tk.matchRingStep * (n - 4), tk.matchRingLife, tk.matchRingBright);
-            if (n >= 5) { Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.bigRingFrom, tk.bigRingTo, tk.bigRingLife, tk.bigRingBright, true, tk.bigRingDelay); S.Shake(1); }
+            if (n >= 5) { Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.bigRingFrom, tk.bigRingTo, tk.bigRingLife, tk.bigRingBright, true, tk.bigRingDelay); if (S != null) S.Shake(1); }
         }
 
         public void BlastBasic(GameEvent e)
@@ -487,7 +487,7 @@ namespace Heroes.Presentation
                     int j = cells[i]; float d = Vector2.Distance(HeroesFx.Cell(j), p) / tk.blastReach;
                     PopCell(j, ks != null && i < ks.Count ? ks[i] : 0, d, tk.blastSparks);
                 }
-            S.Shake(2); S.HitStop(1);
+            if (S != null) { S.Shake(2); S.HitStop(1); }
         }
 
         public void SpellBasic(GameEvent e)
@@ -673,7 +673,7 @@ namespace Heroes.Presentation
                         if (slot >= 0 && slot < 5)
                             for (int m = 0; m < tk.crackMotes; m++)
                             {
-                                bool last = m == 1;
+                                bool last = m == tk.crackMotes - 1;   // the card glows when the last mote arrives, however many there are
                                 Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(slot) + tk.crackMoteTo, tk.crackMote, tk.crackMoteLife, tk.crackMoteWidth, 0, last ? () => fx.CardGlow(slot, tk.crackGlowCard) : (System.Action)null, FxShape.Glow, tk.crackMoteBright, 5, m * tk.crackMoteGap, false, true);
                             }
                         break;

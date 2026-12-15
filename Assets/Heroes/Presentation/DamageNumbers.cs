@@ -205,7 +205,7 @@ namespace Heroes.Presentation
             if (totalHits < 2) return;   // one hit needs no total
             if (total == null || !total.Alive) MakeTotal();
             if (totalText != null) totalText.text = "-" + Mathf.RoundToInt((float)totalSum).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-            total.age = 0;
+            if (total != null) total.age = 0;   // MakeTotal makes nothing without an effect stage (batchmode, tests)
         }
 
         void MakeTotal()
