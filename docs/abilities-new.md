@@ -342,9 +342,55 @@ Filled in as the build goes. Each line is a default taken while the owner was aw
 - **The first batch is my own pick.** The owner had not chosen between the five when he went to sleep.
 - **Rekindle banks spare healing at half rate** (`heal` 0.5 on the asset), not one to one. One to one gave a full team a
   bigger shield than Bark Ward. See "Balance check".
-- **Swapping back needs no code.** `kind`, `name` and `text` are fields of the ability on each hero asset
-  (`Assets/Heroes/Data/Heroes/<slug>.asset`), so a hero goes back to its old ability in the Inspector. The old and new
-  kind per hero are in the first batch table above.
+- **Swapping back needs no code.** The menu below switches all six heroes at once. One hero can also go back by hand in
+  the Inspector: copy its old numbers from `Presentation/Data/AbilitySets.cs` into the ability block and `need`.
+- **Feed with nobody else standing grows Lio's own colour**, as convert did. Lio never feeds himself.
+- **Feed's `pow` caps the gems turned, in cell order from the top.** It ships at 0 (all of them).
+- **Shatter counts all five colours, ties to the lowest colour, and fixes the colour at the cast.** The gems go in the
+  next resolve step.
+- **Shatter and wash are blast kinds 5 and 6 in the rules**, paid like gems a blast takes. Shells stay. A special gem
+  caught by them waits its turn like one a blast catches.
+- **Temper picks its gems at random** when there are more plain Sun gems than `pow`, and skips iced gems, gems under a
+  piece and gems that are already special. It gives no Rush.
+- **Card texts are one sentence and no longer say "Hits for Nx".** The hit is still there and still on the asset.
+- **Oska's Riptide without its heal** skips the water falling back on the team, and its cast line drops the heal words.
+- **Oska's cap of 8 counted gems is not built.** It is a rules change of its own, for the next rules round.
+
+## What was built (15 Dec)
+
+All five kinds and the Oska change are in, on top of tonight's rules round. Each old kind (`convert`, `ban`, `healx`,
+`forge`, `revive`, Oska's heal) keeps its rules, its effect and its tests.
+
+| Kind | Rules (`Logic/Rules.cs`) | Effect (`Presentation/Abilities/`) | Cast line |
+|---|---|---|---|
+| `feed` | Strongest living ally by attack, ties to the lowest slot. `pow` caps the gems turned (0: all) | `Feed.cs`, `FeedSig.cs` | "Tide turns Ember" |
+| `shatter` | Most common colour cleared next step, blast kind 5 | `Shatter.cs`, `ShatterSig.cs` | "Dusk shattered" |
+| `wash` | Bottom `pow` rows cleared next step, blast kind 6; ice and spikes go, shells stay | `Wash.cs`, `WashSig.cs`, `WashTuning` | "Bottom 2 rows washed away" |
+| `temper` | Up to `pow` plain Sun gems become blasts, a born event each; no Rush | `Temper.cs` (forge's hammer inside), `TemperTuning` | "3 blasts forged" |
+| `rekindle` | Revive's numbers; `heal` share of spare healing becomes a shield, one source per caster | `Rekindle.cs`, `RekindleTuning` | "Team rekindled, 3 shields" |
+
+The ability clear (shatter, wash) is a small hook: `Rules.AddPop` puts a `Pop` on `Res.Pops`, and the next
+`ResolveStep` clears those cells, pays them like blast gems and sends the blast event. The careful bot, with Tap to
+fire on, fires feed, shatter, temper and rekindle when the board suits them and keeps them out of a volley when it does
+not. Tests: `Tests/EditMode/Abilities2Tests.cs` (rules and bot) and `Tests/PlayMode/Abilities2Shots.cs` (category
+`Abilities2`, shots `a2_<kind>_1..3` in `_run/fx/`).
+
+The cast lines for wash, temper, rekindle and Oska come from `Abilities/AbilityNotes.cs`, shown by each storyboard on
+the HUD's note line, because `HeroesGame.CastNoteText` was being edited by other work. Folding them into
+`CastNoteText` (and dropping its hardcoded "healed 4n%" for Riptide when `heal` is 0) is a two-line change there.
+
+## How to switch sets
+
+The new set is the code default in `Logic/Data.cs`. The old set is in `Presentation/Data/AbilitySets.cs`.
+
+- **Heroes > Data > Abilities: use the new set** (`Heroes.Editor.AbilitySetsMenu.UseNew`) writes the new ability and
+  bar size into the six hero assets.
+- **Heroes > Data > Abilities: use the old set** (`AbilitySetsMenu.UseOld`) writes the old ones back.
+- **Heroes > Data > Abilities: show which set is on** (`AbilitySetsMenu.Report`) logs it per hero.
+
+Both switches overwrite those two fields on purpose, even if they were tuned by hand. In Play mode the switch applies
+at once. Both sets pass `ValidateCatalog`: the old kinds stay valid rule words. The fingerprint hashes are recorded on
+the code defaults (the new set), so switching assets does not touch them.
 
 ## Folded in later
 
