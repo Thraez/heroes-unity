@@ -783,7 +783,7 @@ namespace Heroes.Logic
                 }
                 if (g.over) return;
             }
-            if (g.hpc != null) { ClearHeroPieces(g, gone, born); if (g.over) return; }
+            if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born); if (g.over) return; }
             if (g.piece.Any(p => p != null))
             {
                 foreach (var gr in groups)

@@ -249,6 +249,26 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(1, Ops(Step1(g), "power").Count, "ice does not stop an on-match power");
         }
 
+        [Test]
+        public void SpringHealsTheStandingHeroesOnceAStep()
+        {
+            Game Hurt(string lab = "heropieces", string[] con = null)
+            {
+                var x = New(lab, new[] { 2, 1, 2, 2, 2 }, con: con); Set(x, new[] { "01234", "23401", "40123", "21040", "00312" }, (1, 16));   // Mirel right above the line to come
+                foreach (var h in x.team) h.Hp = h.Max / 2; return x;
+            }
+            var g = Hurt(); CollectionAssert.AreEquivalent(new[] { 11, 21, 15, 17 }, Rules.PieceAuraCells(g, 1));
+            Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
+            Assert.AreEqual("spring", Ops(ev, "power").Single().Str("key")); Assert.AreEqual(0, Ops(ev, "clear").Count);
+            foreach (var h in g.team) Assert.AreEqual(h.Max * (0.5 + Data.SpringHeal), h.Hp, 1e-9);
+            g = Hurt("heropieces,revive"); g.team[0].Hp = 0; Rules.SwapGems(g, PlayA, PlayB); Step1(g);
+            Assert.AreEqual(0, g.team[0].Hp, "Spring never raises a fallen hero"); Assert.AreEqual(0, g.revives);
+            g = Hurt(con: new[] { "halfheal" }); Rules.SwapGems(g, PlayA, PlayB); Step1(g);
+            Assert.AreEqual(g.team[2].Max * (0.5 + Data.SpringHeal / 2), g.team[2].Hp, 1e-9, "heals do half with that contract");
+            g = Hurt(); g.ice[16] = 2; Assert.IsFalse(Rules.HeroPieceOn(g, 1)); Assert.AreEqual(0, Rules.PieceAuraCells(g, 1).Count);
+            Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "ice turns a passive off");
+        }
+
         // ---- the boss, the shuffle, swap places, converts ----
 
         [Test]

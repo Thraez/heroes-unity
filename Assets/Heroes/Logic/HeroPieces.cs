@@ -21,6 +21,25 @@ namespace Heroes.Logic
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
+        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring. Empty when the power is
+        /// off or marks nothing.</summary>
+        public static List<int> PieceAuraCells(Game g, int slot)
+        {
+            var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
+            string key = PiecePowerOf(g.team[slot].Name).Key;
+            if (key == "spring") o = Around(g, j);
+            return o;
+        }
+        // The cells up, down, left and right of j.
+        static List<int> Around(Game g, int j)
+        {
+            var o = new List<int>(4); int r = j / Gemc, c = j % Gemc;
+            if (r > 0) o.Add(j - Gemc); if (r < g.GR - 1) o.Add(j + Gemc); if (c > 0) o.Add(j - 1); if (c < Gemc - 1) o.Add(j + 1);
+            return o;
+        }
+        // A match touches a piece when one of its gems is next to it, or is it.
+        static bool Touches(Group gr, int j) { foreach (int i in gr.Cells) if (i == j || GemAdj(i, j)) return true; return false; }
+
         // The cell slot's piece works from, or -1; with a key, only if it is that power.
         static int PowerCell(Game g, int slot, string key)
         {
@@ -54,6 +73,21 @@ namespace Heroes.Logic
         }
         // A special is never born on a hero cell: the next cleared cell of the group without one, or -1 (no special).
         static int OffHeroCell(Game g, List<int> cells, bool[] gone) { foreach (int j in cells) if (gone[j] && g.hpc[j] < 0) return j; return -1; }
+
+        // Passive powers that answer a match, once per resolve step.
+        static void HeroPassives(Game g, List<Group> groups)
+        {
+            for (int s = 0; s < g.team.Length; s++)
+            {
+                int j = PowerCell(g, s, "spring"); if (j < 0) continue;
+                bool near = false; foreach (var gr in groups) if (Touches(gr, j)) { near = true; break; }
+                if (!near) continue;
+                // Not HealAll: with the Revive switch on that would raise fallen heroes.
+                double hf = g.con.Contains("halfheal") ? 0.5 : 1;
+                foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * SpringHeal * hf);
+                Ev(g, PowerEvent(g, j, s, "spring"));
+            }
+        }
 
         // The hero pieces in this step's cleared cells leave the board and queue to come back; then their on-match powers fire,
         // unless the hero is down. It runs after the step's damage is paid and before the cells empty.
