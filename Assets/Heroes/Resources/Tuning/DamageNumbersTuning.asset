@@ -22,7 +22,7 @@ MonoBehaviour:
   underlayDilate: 0.4
   underlaySoftness: 0.4
   bigNumber:
-    offset: {x: 0, y: 40}
+    offset: {x: 0, y: -15}
     size: 150
     life: 1.1
     rise: 150
@@ -57,17 +57,17 @@ MonoBehaviour:
     life: 0.9
     rise: 70
     popFrom: 1.4
-  stackMax: 6
+  stackMax: 4
   stackFadeOut: 0.15
-  stackStep: 64
+  stackStep: 58
   stackX: 870
   stackJitter: 20
-  stackBelow: 80
+  stackBelow: 15
   chipColour: {r: 1, g: 0.89, b: 0.48, a: 1}
   totalReset: 1.4
   totalPopTime: 0.12
   totalPopScale: 0.25
-  totalAt: {x: 840, y: 1795}
+  totalAt: {x: 840, y: 1862}
   totalBox: {x: 420, y: 80}
   totalLife: 2
   totalSize: 50
@@ -75,6 +75,12 @@ MonoBehaviour:
   totalOutline: 0.2
   totalOutlineColour: {r: 0.165, g: 0.039, b: 0.071, a: 1}
   totalFade: 0.4
+  heroStartLift: 14
+  heroRowLift: 44
+  heroBlockLift: 56
+  heroDrift: 58
+  heroHeadClear: 90
+  heroCapTop: 0.38
   heroRows: {x: -120, y: -80}
   heroBaseline: -140
   heroRowStep: 40

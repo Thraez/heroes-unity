@@ -120,6 +120,15 @@ MonoBehaviour:
   sweepPuffSpread: 60
   sweepPuffAlpha: 0.55
   sweepWisps: 5
+  sweepStreaks: 3
+  sweepStreakAlpha: 0.7
+  sweepStreakBack: {x: 170, y: 330}
+  fistWristAt: 0.46
+  fistWristWide: 0.4
+  cuffColour: {r: 0.17, g: 0.125, b: 0.1, a: 1}
+  cuffShade: 0.7
+  wristHook: 150
+  wristHookTime: 0.08
   flashTint: {r: 0.69, g: 0.376, b: 1, a: 1}
   flashCap: 0.5
   flashIntensity: 1

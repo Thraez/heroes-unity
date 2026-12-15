@@ -65,6 +65,7 @@ MonoBehaviour:
   plusEdgeStrength: 0.75
   plusWhite: 0.045
   plusWhiteSoft: 0.015
+  plusSoft: 0.65
   pipRing: {r: 0.08, g: 0.06, b: 0.12, a: 1}
   pipRadius: 0.3
   pipRingHalf: 0.03

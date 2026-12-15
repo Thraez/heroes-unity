@@ -14,6 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BoardLookTuning
   sweep: 4400
   maxStagger: 0.18
+  dressCrown: {x: 230, y: 0.42, z: 0.9}
+  dressDrops: 4
+  dressDropSize: {x: 34, y: 58}
+  dressSplash: {x: 420, y: 0.5, z: 0.85}
+  dressBurst: {x: 250, y: 0.4, z: 0.9}
+  dressTongue: {x: 110, y: 210, z: 0.45}
+  dressCoals: 3
+  dressCoalSize: {x: 34, y: 58}
+  dressBigBurst: {x: 460, y: 0.5, z: 0.8}
+  dressFlash: 0.25
+  dressOrbScale: 1.9
   gemSize: 176
   holdMin: 0.03
   ghostLife: 0.2

@@ -212,5 +212,7 @@ MonoBehaviour:
   boardRimThick: 5
   cellCorner: 14
   bannerRect: {x: 40, y: 860, z: 1000, w: 110}
-  noteRect: {x: 90, y: 1702, z: 900, w: 62}
+  noteRect: {x: 90, y: 1766, z: 900, w: 56}
+  notePanelGap: 6
+  noteSortOverImpact: 5
   previewRow: {x: 1082, y: 16}
