@@ -142,6 +142,8 @@ namespace Heroes.Presentation
         [Tooltip("Height of that glow, canvas pixels.")] public float bandUnderglowHeight = 180;
         [Tooltip("Brightness of that glow. It lies on the chests, so keep it low (0.25) or the struck heroes wash to flat gold.")] [Range(0, 1)] public float bandUnderglowAlpha = 0.25f;
         [Tooltip("Width of the hot front, canvas pixels.")] public float bandFrontWidth = 300;
+        [Tooltip("Height of the hot front as a multiple of bandSpread. 1.6 (was 2.6) keeps it from the ledge to the chests, off the faces.")] public float bandFrontTall = 1.6f;
+        [Tooltip("Brightness of the glow behind each band moth (the travelling streams use mothGlowAlpha). About five overlap on a hero, so at mothGlowAlpha 0.85 and strength 1.5 they summed to flat gold; 0.2 leaves a warm haze.")] [Range(0, 1)] public float bandMothGlowAlpha = 0.2f;
         [Tooltip("Moth shapes that scatter off each card as the band passes.")] public int sweepMothBits = 5;
         [Tooltip("Seconds the burn glow stays on each swept card.")] public float sweepScorchLife = 0.55f;
         [Tooltip("Cinders per second rising off each swept card.")] public float sweepEmberRate = 26;

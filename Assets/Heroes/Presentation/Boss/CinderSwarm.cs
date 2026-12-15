@@ -1178,8 +1178,9 @@ namespace Heroes.Presentation.Bosses
                 lits[i] = Img(g.rt, mothSp, litMat, Vector2.one * sz[i] / MothSpan, Fx.Hdr(k.mothGlow, 0));
             }
             // the hot front: ember orange and capped, so it never blows out to a white blob over the names and hp bars
-            var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(Mathf.Min(k.impactBright, 1.2f)), new Vector2(k.bandFrontWidth, spread * 2.6f), Fx.Hdr(k.emberOrange, 0));
-            float frontA = k.impactAlphaCap, glowA = k.mothGlowAlpha;
+            var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(Mathf.Min(k.impactBright, 1.2f)), new Vector2(k.bandFrontWidth, spread * k.bandFrontTall), Fx.Hdr(k.emberOrange, 0));
+            // the band's own moth glow, far below the stream one: dozens overlap on each hero, and their sum washed the row gold
+            float frontA = k.impactAlphaCap, glowA = k.bandMothGlowAlpha;
             float underW = k.bandUnderglowWidth, underA = k.bandUnderglowAlpha;
             g.tick = (it, p) =>
             {
