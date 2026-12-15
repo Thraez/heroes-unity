@@ -216,6 +216,13 @@ namespace Heroes.Logic
                 else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
                 else if (key == "hook") Hook(g, gone, j, s);
+                else if (key == "graft")
+                {
+                    // the hero standing over his column picks the colour; with nobody standing there nothing grows
+                    var h = g.team[j % Gemc]; if (h.Hp <= 0) continue;
+                    var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != h.C) { g.gems[b] = h.C; cells.Add(b); }
+                    if (cells.Count > 0) Ev(g, PowerEvent(g, j, s, key).Add("cells", cells).Add("to", h.Slot));
+                }
                 else if (key == "flare")
                 {
                     var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != g.team[s].C) { g.gems[b] = g.team[s].C; cells.Add(b); }

@@ -481,6 +481,19 @@ namespace Heroes.Tests.EditMode
             g = New(); Set(g, Column, (1, 11)); g.team[1].Hp = 0; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count);
         }
 
+        // The Column board with another colour in Tide's place, for the other heroes who are cleared at cell 11.
+        static string[] ColumnOf(int c) => Column.Select(r => new string(r.Select(x => x == '1' ? (char)('0' + c) : x == '0' + c ? '1' : x).ToArray())).ToArray();
+
+        [Test]
+        public void GraftTurnsTheNeighboursTheColourOfTheHeroOverTheColumn()
+        {
+            Give("Lio Briarshot"); var g = New(); Set(g, ColumnOf(2), (2, 11)); Rules.SwapGems(g, 16, 17);
+            var p = Ops(Step1(g), "power").Single(); Assert.AreEqual("graft", p.Str("key")); Assert.AreEqual(1, p.Int("to"), "Oska stands over column 1");
+            CollectionAssert.AreEqual(new[] { 10, 12 }, p.Ints("cells")); Assert.AreEqual(1, g.gems[10]); Assert.AreEqual(1, g.gems[12]);
+            g = New(); Set(g, ColumnOf(2), (2, 11), (3, 10)); Rules.SwapGems(g, 16, 17); p = Ops(Step1(g), "power").Single(); CollectionAssert.AreEqual(new[] { 12 }, p.Ints("cells"), "a hero piece keeps its colour"); Assert.AreEqual(3, g.gems[10]);
+            g = New(); Set(g, ColumnOf(2), (2, 11)); g.team[1].Hp = 0; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "nobody stands over the column");
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.

@@ -144,6 +144,7 @@ namespace Heroes.Logic
             { "Wren Gloamweaver", new PiecePowerDef("thread", "Thread", true, "The hero pieces in my row count as side by side.") },
             { "Brann Ashward", new PiecePowerDef("hearth", "Hearth", true, "Ice beside me melts, and after each move every Ember gem touching me burns the boss.") },
             { "Oska Deepfang", new PiecePowerDef("hook", "Hook", false, "When I am cleared, the two nearest Tide gems are pulled next to where I was.") },
+            { "Lio Briarshot", new PiecePowerDef("graft", "Graft", false, "When I am cleared, the gems touching me turn the colour of the hero over my column.") },
         };
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
