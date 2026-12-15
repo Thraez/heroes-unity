@@ -177,10 +177,12 @@ scripts in `docs/part9`, `docs/part10` and `docs/audio-workflow.js` still say `P
 fight screen tests do not. The five `ParityTests` stay too: they are Unity's own recordings and the alarm for a rules change
 nobody meant.
 
-**Old abilities:** the owner confirmed on 15 Dec that the old abilities of Lio, Wren, Mirel, Garro and Brann are gone for good.
-Their eight picture tests went (`Part10Convert`, `Part10Forge`, `Part10Revive`, `Part9H2`, `Part9H5`), and so did the old
-Eclipse cast in `ShowcaseFullMode`. `Part10Nukex` now shows Oska's current Riptide, which no longer heals. The old ability code is
-still in the game, with a few rules tests that use it: `AbilitySets.cs` quotes an earlier wish to keep it for reuse. The new
+**Old abilities:** the old abilities of Lio, Wren, Mirel, Garro and Brann are out of play since 15 Dec, so their tests are not
+worth running. Their eight picture tests went (`Part10Convert`, `Part10Forge`, `Part10Revive`, `Part9H2`, `Part9H5`), and so did the old
+Eclipse cast in `ShowcaseFullMode`. `Part10Nukex` now shows Oska's current Riptide, which no longer heals. **Keep the old
+ability code** and the few rules tests that use it. The owner, 15 Dec: "keep the code because maybe we will use them or
+iterate on them, unless you're refactoring the system for abilities". If one comes back, its picture tests are in git
+history before 4ccd75a. The new
 Undertow, Sunforge and Rekindle are only pictured in Fast effects (`Abilities2Shots`), not in full mode.
 
 ## Rules for new tests
