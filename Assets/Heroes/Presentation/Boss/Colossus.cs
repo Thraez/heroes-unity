@@ -709,7 +709,7 @@ namespace Heroes.Presentation.Bosses
 
         public override float Attack(string kind, int target, bool sweep, bool mega)
         {
-            float land = sweep || kind == "sweep" ? Sweep(mega) : Strike(target, mega);
+            float land = sweep || kind == "sweep" ? Sweep(mega) : kind == "slash" && !mega ? Rake(target) : Strike(target, mega);
             // the lock telegraph is spent: kill it now and keep it off through the attack and its tail
             teleOffUntil = time + land + 0.6f; crackP = 0; sweepP = 0; DrawCrack(); DrawSweepLine();
             return land;
@@ -818,6 +818,77 @@ namespace Heroes.Presentation.Bosses
                     k.crackWidth * (mega ? 1.5f : 1f), 0, 360, k.crackArtHalfW * (mega ? 1.6f : 1f));
                 Aftermath(knuckles, w, mega ? k.aftermathEmbers * 2 : k.aftermathEmbers);
                 if (mega) { HeroFrame(new Color(0.09f, 0.16f, 0.08f), at, Rot, HeroTargets(slot), 3, true); fx.FlashHero(slot); S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.8f); }
+            }, true);
+            return land;
+        }
+
+        /// <summary>
+        /// Slash: the arm comes over the top with three thorn claws out, rakes them down the hero, and the claw marks run on down
+        /// the hero's gem column, the column the slash freezes. Same wind-up and landing time as a strike (0.34 s), but nothing
+        /// lands and stays: the hand passes through, so it reads as a cut and not as the strike's punch.
+        /// </summary>
+        float Rake(int target)
+        {
+            var k = Tuning<ColossusTuning>.I;
+            if (target < 0 || target > 4) target = 2;
+            const float rear = 0.18f, land = 0.34f, through = 0.1f;   // through: seconds from the hit to the end of the stroke
+            var at = HeroesFx.Card(target); float side = target < 2 ? 1 : -1;   // it rakes inward from the outer shoulder, so it stays on the screen
+            float top = HeroesFx.CardHead(target).y + 60, foot = HeroesFx.CardFeet(target).y + 30;
+            eyeOff = (at - Centre).normalized * 16; eyeFlare = 1;
+            Key(new BossPose { dy = 18, sy = 0.03f, dx = side * 24, rot = -side * 5 }, rear * 0.8f, rear * 0.2f, 0.2f);
+            armTarget = 150; rearUntil = time + rear;
+            S.After(rear, () => { armTarget = -40; Key(new BossPose { dy = -16, sy = -0.05f, dx = -side * 34, rot = side * 7 }, 0.08f, 0.1f, 0.35f); Release(at, false); S.After(0.35f, () => armTarget = 0, true); }, true);
+
+            float w = k.clawHand, start = rear - Mathf.Min(k.reachTime, rear * 0.7f), total = land + through + k.retractTime;
+            var from = new Vector2(at.x - side * k.clawSlant, top + 130); var to = new Vector2(at.x + side * k.clawSlant, foot + w * 0.4f);
+            Vector2 Head(float t)
+            {
+                if (t < rear) return Vector2.Lerp(ShoulderNow(), from, Ease.OutCubic(Mathf.Clamp01((t - start) / (rear - start))));
+                if (t < land + through) { float q = (t - rear) / (land + through - rear); return Vector2.Lerp(from, to, q * q * (3 - 2 * q)); }
+                return Vector2.Lerp(to, ShoulderNow(), Ease.InQuad(Mathf.Clamp01((t - land - through) / k.retractTime)));
+            }
+            float Alpha(float t) => Mathf.Clamp01((t - start) / 0.05f) * (1 - Mathf.Clamp01((t - (total - 0.08f)) / 0.08f));
+            float Scale(float t) => t < rear ? Mathf.Lerp(0.5f, 1f, Ease.OutCubic(Mathf.Clamp01((t - start) / (rear - start)))) : t < land + through ? 1 : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((t - land - through) / k.retractTime));
+            // the claws: painted thorns, points down, their feet under the knuckles of the hand drawn after them
+            for (int i = -1; i <= 1; i++)
+            {
+                var sp = FxArt.Pick("grove-thorn", i + 1); if (sp == null) break;
+                int n = i; float h = k.clawLength * (i == 0 ? 1.1f : 1f), cw = h * FxArt.Aspect("grove-thorn"); var tint = k.clawTint;
+                S.Sprite(FxLayer.Travel, sp, from, new Vector2(cw, h), new Color(1, 1, 1, 0), FxMat.Alpha(), total - start, (it, p) =>
+                {
+                    float t = start + it.age, s = Scale(t);
+                    it.rt.pivot = new Vector2(0.5f, 0.1f);
+                    it.rt.anchoredPosition = Head(t) + new Vector2(n * w * 0.27f, -w * 0.22f) * s;
+                    it.rt.localRotation = Quaternion.Euler(0, 0, 180 + n * 10);
+                    it.rt.localScale = new Vector3(-side, 1, 1) * s;
+                    it.img.color = new Color(tint.r, tint.g, tint.b, Alpha(t));
+                }, start, true);
+            }
+            BarkArm(start, total, k.rootWidthStrike, k.rootWristStrike, w, Head, Alpha, Scale, t => t >= rear && t < land + through);
+
+            // the marks: three on the hero as the claws pass, then straight on down the board. The names and health bars between stay clear
+            var dark = new Color(0.07f, 0.02f, 0.09f, 0.75f); float boardTop = HeroesFx.Cell(0).y + 96, boardFoot = HeroesFx.Cell(20).y - 90;
+            for (int i = -1; i <= 1; i++)
+            {
+                float x = i * k.clawGap, up = i == 0 ? 0 : -30;
+                Gash(FxLayer.Impact, new Vector2(from.x + x, top + up), new Vector2(to.x + x, foot + up * 0.5f), k.clawMark, Rot, dark, k.clawBright, land - 0.07f + 0.015f * (i + 1), 0.13f, k.clawHold, 0.25f);
+                Gash(FxLayer.BoardFx, new Vector2(at.x + x, boardTop), new Vector2(at.x + x + side * 14, boardFoot - up), k.clawMark * 0.8f, Rot, dark, k.clawBright, land + through + 0.015f * (i + 1), k.clawRun, k.clawHold, 0.25f);
+            }
+            for (int r = 0; r < 5; r++)
+            {
+                var cell = new Vector2(at.x, HeroesFx.Cell(r * 5).y);
+                S.After(land + through + k.clawRun * (r + 0.5f) / 5f, () =>
+                {
+                    var c = Fx.Shards(Bark, BarkDark).Count(3); c.angle = 90; c.arc = 150; c.radius = 50; c.speedMin = 120; c.speedMax = 380; c.gravity = 1500; c.sizeMin = 10; c.sizeMax = 20;
+                    Fx.Emit(FxLayer.BoardFx, cell, Wood(c));
+                }, true);
+            }
+            S.After(land, () =>
+            {
+                Land(HeroesFx.CardTop(target), 1);
+                HeroFrame(new Color(0.09f, 0.16f, 0.08f), at, Rot, HeroTargets(target), 2); if (fx != null) fx.FlashHero(target);
+                var sp = Fx.Shards(Bark, Moss).Count(14); sp.angle = side > 0 ? -50 : 230; sp.arc = 80;
+                Fx.Emit(FxLayer.Impact, at, Wood(sp));
             }, true);
             return land;
         }

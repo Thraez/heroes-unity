@@ -100,6 +100,13 @@ namespace Heroes.Presentation
         [Tooltip("Canvas y where the fist starts its drop down the column (just under the boss panel).")] public float fistStartY = 1960;
         [Tooltip("Canvas y (up from the bottom) of the fist centre when it lands: 500 is the top third of the card, screen row 1900.")] public float fistLandY = 1420;
 
+        [Header("Slash: three claws rake the hero and run on down the gem column")]
+        [Tooltip("Size of the hand, length of the thorn claws under it, and how far the stroke slants across the hero, each side of the middle, canvas px.")] public float clawHand = 210;
+        public float clawLength = 170, clawSlant = 46;
+        [Tooltip("Bark brown over the painted green thorns.")] public Color clawTint = new Color(1f, 0.74f, 0.62f);
+        [Tooltip("Between two claw marks, and the width and light of one mark (at 1.5 and above it turns white).")] public float clawGap = 52, clawMark = 34, clawBright = 1.4f;
+        [Tooltip("Seconds the marks take to run down the column, and seconds they stay before they thin out.")] public float clawRun = 0.14f, clawHold = 0.28f;
+
         [Header("Fist and impact (part 9)")]
         [Tooltip("Fist size for a strike.")] public float fistStrike = 270;
         [Tooltip("Outline colour of the fist and its knuckles (#4A3220).")] public Color fistOutline = new Color(0.290f, 0.196f, 0.125f, 1f);
