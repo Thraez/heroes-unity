@@ -55,6 +55,9 @@ namespace Heroes.Tests.PlayMode
         static readonly string[] TopRow = { "01234", "02341", "10412", "23123", "34034" };
         static readonly (int, int)[] TopAt = { (0, 0), (1, 1), (2, 2), (3, 3), (4, 4) };
 
+        // No match, and none from swapping cells 3 and 8 (the board HeroPieceTests uses).
+        static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
+
         static IEnumerator Until(HeroesGame hg, System.Func<GameEvent, bool> want, int frames = 240)
         {
             bool seen = false;
@@ -122,6 +125,77 @@ namespace Heroes.Tests.PlayMode
             FxCapture.Shot("pm_power");
             FacesOnBoard(hg, g, "power");
             Assert.IsNotNull(hg.PieceWaiting(0), "Vessa was cleared, so her waiting face should show");
+        }
+
+        // Mirel on her own next to the match, in a hurt team: the match heals everyone.
+        [UnityTest]
+        public IEnumerator Spring()
+        {
+            yield return Begin();
+            var hg = FxCapture.Game; var g = hg.Game;
+            Set(g, TopRow, (0, 22), (1, 1), (2, 18), (3, 23), (4, 24));
+            foreach (var h in g.team) h.Hp = h.Max * 0.5;
+            yield return FxCapture.Frames(10);
+            Assert.IsTrue(Rules.SwapGems(g, 10, 11), "the staged swap was refused");
+            yield return Until(hg, e => Op(e, "power") && e.Str("key") == "spring");
+            yield return FxCapture.Frames(6);
+            FxCapture.Shot("pm_spring");
+            Assert.Greater(g.team[4].Hp, g.team[4].Max * 0.5, "Spring should have healed the team");
+        }
+
+        // Thorne low in column 0, under Vessa, and a strike on her.
+        [UnityTest]
+        public IEnumerator Bark()
+        {
+            yield return Begin();
+            var hg = FxCapture.Game; var g = hg.Game;
+            Set(g, Still, (0, 0), (1, 1), (2, 5), (3, 3), (4, 4));
+            yield return FxCapture.Frames(10);
+            g.boss.Kind = "strike"; g.boss.Target = 0; g.boss.Timer = 1; g.hist.Clear(); g.mv = new double[5]; g.pendTick = 1;
+            yield return Until(hg, e => Op(e, "bark"));
+            g.boss.Timer = 999;
+            yield return FxCapture.Frames(6);
+            FxCapture.Shot("pm_bark");
+        }
+
+        // Sola steps down one cell without a match: no move spent, and the ring that says the step is ready goes out.
+        [UnityTest]
+        public IEnumerator LightFeet()
+        {
+            yield return Begin();
+            var hg = FxCapture.Game; var g = hg.Game;
+            Set(g, Still, (0, 0), (1, 1), (2, 2), (3, 3), (4, 4));
+            yield return FxCapture.Frames(10);
+            Assert.IsTrue(Rules.FreeStepReady(g));
+            FxCapture.Shot("pm_step_ready");
+            int made = g.made;
+            Assert.IsTrue(Rules.SwapGems(g, 3, 8), "Sola's step was refused");
+            yield return Until(hg, e => Op(e, "step") && e.Bool("free"));
+            yield return FxCapture.Frames(6);
+            FxCapture.Shot("pm_step");
+            Assert.AreEqual(made, g.made, "the step should cost no move");
+            Assert.AreEqual(8, Rules.HeroCell(g, 3)); FacesOnBoard(hg, g, "step");
+        }
+
+        // The boss info panel in a fight lists what each piece does; the section is at the bottom, so scroll there.
+        [UnityTest]
+        public IEnumerator InfoPanel()
+        {
+            SettingsStore.ClearSavedPlayerSettings();
+            yield return FxCapture.Load();
+            var app = Object.FindFirstObjectByType<HeroesApp>(); Assert.IsNotNull(app, "HeroesApp missing from Main scene");
+            app.Init(); yield return FxCapture.Frames(3);
+            app.OpenBossSelect(); app.ChooseBoss("0"); app.Store.SetBool("heropieces", true);
+            Random.InitState(11);
+            app.StartFightNow(); yield return FxCapture.Frames(90);
+            app.OpenBossInfo(); yield return FxCapture.Frames(3);
+            string anvil = Data.PiecePowerOf("Vessa Coalheart").Text; bool found = false;
+            foreach (var t in Object.FindObjectsByType<TMPro.TextMeshProUGUI>(FindObjectsSortMode.None)) if (t.text.Contains(anvil)) found = true;
+            foreach (var s in Object.FindObjectsByType<UnityEngine.UI.ScrollRect>(FindObjectsSortMode.None)) s.verticalNormalizedPosition = 0;
+            yield return FxCapture.Frames(3);
+            FxCapture.Shot("pm_info");
+            SettingsStore.ClearSavedPlayerSettings();
+            Assert.IsTrue(found, "the panel should say what Vessa's piece does");
         }
 
         [UnityTest]

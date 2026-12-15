@@ -38,7 +38,7 @@ OURS="$OUT/Heroes.VFX.dll $OUT/Heroes.Presentation.dll"
 if [ -z "$E0$E1$E2" ]; then
   E3=$(build Heroes.Editor Editor "Unity.TextMeshPro Unity.InputSystem" "$OURS" 1)
   E4=$(build Heroes.Tests.EditMode Tests/EditMode "Unity.TextMeshPro UnityEngine.TestRunner UnityEditor.TestRunner" "$OURS $OUT/Heroes.Editor.dll" 1)
-  E5=$(build Heroes.Tests.PlayMode Tests/PlayMode "UnityEngine.TestRunner UnityEditor.TestRunner" "$OURS" 1)
+  E5=$(build Heroes.Tests.PlayMode Tests/PlayMode "Unity.TextMeshPro UnityEngine.TestRunner UnityEditor.TestRunner" "$OURS" 1)
   [ -z "$NUNIT" ] && E4="nunit.framework.dll not found under Library/PackageCache; set HEROES_SA to the main repo's ScriptAssemblies"
 fi
 rm -rf "$OUT"
