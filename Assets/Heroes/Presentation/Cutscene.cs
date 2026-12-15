@@ -820,7 +820,7 @@ namespace Heroes.Presentation
             hn.ForceMeshUpdate(); rar.rectTransform.anchoredPosition = k.heroPos + new Vector2(hn.preferredWidth + k.rarityAfter.x, k.rarityAfter.y);
             // the effect line: a pill under the name, in what the ability does (HTML CINE_CAP)
             string cap = CapFor(s);
-            Image pill = null; TextMeshProUGUI capT = null;
+            Image pill = null, rim = null; TextMeshProUGUI capT = null;
             if (!string.IsNullOrEmpty(cap))
             {
                 capT = T(cap, k.capPos, k.capSize, Color.white, FontStyles.Bold);
@@ -834,7 +834,7 @@ namespace Heroes.Presentation
                 var ring = new GameObject("pillEdge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 var rrt = (RectTransform)ring.transform; rrt.SetParent(prt, false); rrt.anchorMin = Vector2.zero; rrt.anchorMax = new Vector2(1, 0); rrt.pivot = new Vector2(0.5f, 0);
                 rrt.sizeDelta = new Vector2(0, k.pillEdge);
-                var rim = ring.GetComponent<Image>(); rim.color = Fx.Hdr(s.glow, 1); rim.material = FxMat.Add(k.pillEdgeMat); rim.raycastTarget = false;
+                rim = ring.GetComponent<Image>(); rim.color = Fx.Hdr(s.glow, 1); rim.material = FxMat.Add(k.pillEdgeMat); rim.raycastTarget = false;
                 s.Own(po);
             }
             root.tick = (it, p) =>
@@ -848,7 +848,7 @@ namespace Heroes.Presentation
                 float a = (1 - outK) * s.Win(0.03f, calm ? 0.15f : 0.09f);
                 plate.color = new Color(plateCol.r, plateCol.g, plateCol.b, plateCol.a * a);
                 ab.alpha = hn.alpha = rar.alpha = a; eim.color = Fx.Hdr(s.rarity, a);
-                if (capT != null) { capT.alpha = a; pill.color = new Color(k.pillColour.r, k.pillColour.g, k.pillColour.b, k.pillColour.a * a); }
+                if (capT != null) { capT.alpha = a; pill.color = new Color(k.pillColour.r, k.pillColour.g, k.pillColour.b, k.pillColour.a * a); rim.color = Fx.Hdr(s.glow, a); }
             };
         }
 
