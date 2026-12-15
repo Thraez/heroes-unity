@@ -189,6 +189,7 @@ namespace Heroes.Logic
             new SwitchDef("fusion", "Special fusion", "Special fusion: swapping two special gems always works. Blast + blast clears a 3-wide cross, blast + prism turns every gem of the blast's colour into blasts, prism + prism clears the board"),
             new SwitchDef("swapplaces", "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack"),
             new SwitchDef("bonds", "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)"),
+            new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up"),
             new SwitchDef("preview", "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned"),
         };
 

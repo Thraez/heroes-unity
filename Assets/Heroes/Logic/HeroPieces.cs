@@ -1,0 +1,77 @@
+// Hero pieces (switch 'heropieces', off by default): each hero is also a gem of its colour on the board, marked in g.hpc.
+// Rules.cs calls in here from small hooks; with the switch off g.hpc is null, nothing here runs and no random number is
+// drawn. Design: docs/hero-piece-mode.md; what was built and where it differs: docs/hero-piece-mode-built.md.
+// Every event is "hpiece" with an "op"; cells are where the gems stood before the step's "fall" event.
+using System;
+using System.Collections.Generic;
+using static Heroes.Logic.Data;
+
+namespace Heroes.Logic
+{
+    public static partial class Rules
+    {
+        // ---- read only, for the screens and the bot ----
+
+        /// <summary>The slot of the hero whose piece sits in this cell, or -1 (always -1 with the switch off).</summary>
+        public static int HeroAt(Game g, int j) => g.hpc != null && j >= 0 && j < g.hpc.Length ? g.hpc[j] : -1;
+        /// <summary>The cell this hero's piece sits in, or -1 while it is off the board.</summary>
+        public static int HeroCell(Game g, int slot) { if (g.hpc != null && slot >= 0) for (int j = 0; j < g.hpc.Length; j++) if (g.hpc[j] == slot) return j; return -1; }
+
+        static GameEvent Hp(string op) => E("hpiece").Add("op", op);
+        static int HeroCellsOf(Game g, int c) { int n = 0; if (g.hpc != null) foreach (int s in g.hpc) if (s >= 0 && g.team[s].C == c) n++; return n; }
+
+        // ---- start, places, clearing, coming back ----
+
+        // Each piece starts in the top row of its own column. Heroes of one colour (Free picks) take the top two rows in turn,
+        // so the faces alone are never a match. A benched hero has no piece.
+        static void StartHeroPieces(Game g)
+        {
+            g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
+            g.hpq = new List<int>(); var seen = new int[5];
+            foreach (var h in g.team) { if (h.Bench) continue; int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C; }
+        }
+        // Swap places: the heroes traded slots; their pieces stay where they are.
+        static void SwapHeroSlots(Game g, int a, int b)
+        {
+            int To(int s) => s == a ? b : s == b ? a : s;
+            for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = To(g.hpc[j]);
+            for (int i = 0; i < g.hpq.Count; i++) g.hpq[i] = To(g.hpq[i]);
+        }
+        // A special is never born on a hero cell: the next cleared cell of the group without one, or -1 (no special).
+        static int OffHeroCell(Game g, List<int> cells, bool[] gone) { foreach (int j in cells) if (gone[j] && g.hpc[j] < 0) return j; return -1; }
+
+        // The hero pieces in this step's cleared cells leave the board and queue to come back.
+        static void ClearHeroPieces(Game g, bool[] gone)
+        {
+            for (int j = 0; j < gone.Length; j++)
+            {
+                int s = g.hpc[j]; if (!gone[j] || s < 0) continue;
+                g.hpc[j] = -1; g.hpq.Add(s); Ev(g, Hp("clear").Add("j", j).Add("slot", s));
+            }
+        }
+
+        // The board has settled: queued pieces come back in order. A downed hero's piece stays away until the hero stands again.
+        static void HeroPiecesAtRest(Game g)
+        {
+            g.hpRests++; bool wait = false;
+            foreach (int s in g.hpq.ToArray()) if (g.team[s].Hp > 0) { if (ComeBack(g, s)) g.hpq.Remove(s); else wait = true; }
+            if (wait) g.hpWaits++;
+        }
+        // Into the top cell of its own column, else the next columns outwards, taking the place of a plain gem. Refused where it
+        // would make a match, or leave fewer plays than MinPlays (or than the board had, if that is fewer).
+        static bool ComeBack(Game g, int slot)
+        {
+            int c = g.team[slot].C, keep = CountPlays(g, MinPlays);
+            for (int i = 0; i < 2 * Gemc; i++)
+            {
+                int j = slot + (i % 2 == 1 ? (i + 1) / 2 : -(i / 2));
+                if (j < 0 || j >= Gemc || g.hpc[j] >= 0 || g.ice[j] != 0 || g.piece[j] != null || g.sg[j] != 0) continue;
+                int old = g.gems[j]; g.gems[j] = c;
+                if (FindGroups(g).Count > 0 || CountPlays(g, keep) < keep) { g.gems[j] = old; continue; }
+                g.hpc[j] = slot; Ev(g, Hp("back").Add("j", j).Add("slot", slot).Add("old", old));
+                return true;
+            }
+            return false;
+        }
+    }
+}
