@@ -236,8 +236,12 @@ namespace Heroes.Presentation
         // Text has no size while its screen is off, so the widths are settled here, before the first frame is drawn.
         protected override void OnShow()
         {
-            float w = Mathf.Ceil(score.GetPreferredValues(MenuText.Count(scoreTarget)).x) + 2;
-            UiKit.Le(score.gameObject, minW: w, prefW: w, flexW: 0);   // as wide as the final score, so the row stands still while it counts
+            // A loss hides the score, and text that was never switched on has no font material to measure with.
+            if (score != null && score.gameObject.activeInHierarchy)
+            {
+                float w = Mathf.Ceil(score.GetPreferredValues(MenuText.Count(scoreTarget)).x) + 2;
+                UiKit.Le(score.gameObject, minW: w, prefW: w, flexW: 0);   // as wide as the final score, so the row stands still while it counts
+            }
             LayoutRebuilder.ForceRebuildLayoutImmediate(Card);
         }
 

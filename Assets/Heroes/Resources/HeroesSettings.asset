@@ -14,9 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroesSettings
   settings:
   - key: gate
-    label: Wait for boss hits to land
-    help: Input is held while a boss attack plays. In timed mode this stays off because
-      the clock keeps running.
+    label: Wait for boss hits
+    help: Your moves wait while a boss attack plays.
     kind: 0
     group: 1
     favourite: 1
@@ -29,7 +28,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: shapes
     label: Spell shapes
-    help: 'Spell shapes: square heals, L hits, T shields'
+    help: Square heals, L hits, T shields.
     kind: 0
     group: 2
     favourite: 0
@@ -42,7 +41,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: boosts
     label: Boosts
-    help: Boost picks at half health and between bosses
+    help: Pick a boost at half health and between bosses.
     kind: 0
     group: 2
     favourite: 0
@@ -55,8 +54,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: revive
     label: Revive meter
-    help: 'Revive meter: matches of a downed hero''s colour revive it (12 fills it
-      up)'
+    help: Matching a fallen hero's colour brings it back.
     kind: 0
     group: 2
     favourite: 0
@@ -69,8 +67,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: swapcredit
     label: Swap credit
-    help: 'Swap credit: only matches with the swapped gem charge bars (every bar
-      is 40% smaller to pay for it)'
+    help: Only the swapped gem charges bars. Bars are 40% smaller.
     kind: 0
     group: 2
     favourite: 0
@@ -83,8 +80,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: freepick
     label: Free picks
-    help: 'Free picks: any 5 of the 17 heroes, colours may repeat; heroes of one
-      colour share its matches, and a colour nobody has makes a random hero attack'
+    help: Any 5 heroes. Colours may repeat.
     kind: 0
     group: 2
     favourite: 0
@@ -97,8 +93,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: elements
     label: Elements
-    help: 'Elements: Tide > Ember > Grove > Tide, Sun and Dusk beat each other; x1.5
-      on a boss you beat, x0.75 on one that beats you'
+    help: Hitting a boss's weak element does x1.5.
     kind: 0
     group: 2
     favourite: 1
@@ -110,9 +105,8 @@ MonoBehaviour:
     choices: []
     choiceLabels: []
   - key: wants
-    label: Wants
-    help: 'Wants: each hero has one trigger that charges its bar more (shown on the
-      pick cards)'
+    label: Hero wants
+    help: Each hero charges faster from one kind of match.
     kind: 0
     group: 2
     favourite: 0
@@ -125,8 +119,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: tapfire
     label: Tap to fire
-    help: 'Tap to fire: a full bar waits, glowing, until you tap the hero (no move
-      spent); drains and silences still wipe a held bar'
+    help: A full bar waits for your tap instead of firing.
     kind: 0
     group: 2
     favourite: 0
@@ -139,8 +132,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: teamup
     label: Team-up
-    help: 'Team-up: abilities fired on the same move hit 25% harder per extra hero
-      (15% with tap to fire); three or more add a joint finisher'
+    help: Abilities fired on the same move hit harder.
     kind: 0
     group: 2
     favourite: 1
@@ -152,10 +144,8 @@ MonoBehaviour:
     choices: []
     choiceLabels: []
   - key: break
-    label: Break meter
-    help: 'Break meter: strong-element damage and every ability fill it (with Elements
-      off, ability damage only); full, the boss skips its next attack, takes +50%
-      for 2 moves and a mega in progress is cancelled'
+    label: Daze meter
+    help: Fill it and the boss skips a hit, then takes 50% more.
     kind: 0
     group: 2
     favourite: 1
@@ -167,10 +157,8 @@ MonoBehaviour:
     choices: []
     choiceLabels: []
   - key: pieces
-    label: Boss pieces
-    help: 'Boss pieces: the boss puts spikes (3-move fuse, then a heavy hit on the
-      hero in that column), shells (two matches next to one crack it), eyes (the
-      mega charges twice as fast) and locks on the board'
+    label: Boss board pieces
+    help: The boss puts spikes, shells, eyes and locks on the board.
     kind: 0
     group: 2
     favourite: 1
@@ -182,10 +170,8 @@ MonoBehaviour:
     choices: []
     choiceLabels: []
   - key: fusion
-    label: Special fusion
-    help: 'Special fusion: swapping two special gems always works. Blast + blast
-      clears a 3-wide cross, blast + prism turns every gem of the blast''s colour
-      into blasts, prism + prism clears the board'
+    label: Combine special gems
+    help: Swap two special gems together for a bigger blast.
     kind: 0
     group: 2
     favourite: 1
@@ -198,8 +184,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: swapplaces
     label: Swap places
-    help: 'Swap places: drag a hero card onto its neighbour to swap their slots and
-      columns; it costs a move and works once for each boss attack'
+    help: Drag a hero onto a neighbour to trade columns.
     kind: 0
     group: 2
     favourite: 0
@@ -212,8 +197,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: bonds
     label: Hero bonds
-    help: 'Hero bonds: each hero names a partner; seated next to each other, both
-      abilities are 10% stronger (shown on the pick cards)'
+    help: Partners side by side get 10% stronger abilities.
     kind: 0
     group: 2
     favourite: 0
@@ -226,8 +210,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: preview
     label: Next-gem preview
-    help: 'Next-gem preview: a thin row above the board shows the next gem to fall
-      in each column, so cascades can be planned'
+    help: Shows the next gem to fall in each column.
     kind: 0
     group: 2
     favourite: 0
@@ -239,8 +222,8 @@ MonoBehaviour:
     choices: []
     choiceLabels: []
   - key: fastfx
-    label: Fast effects
-    help: 'Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.'
+    label: Short cutscenes
+    help: Ability cutscenes last 1.2 seconds.
     kind: 0
     group: 2
     favourite: 0
@@ -253,7 +236,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: reducedmotion
     label: Reduced motion
-    help: No screen shake or tilt; impact frames become a local flash.
+    help: No screen shake or tilt.
     kind: 0
     group: 2
     favourite: 0
@@ -266,7 +249,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: level
     label: Hero level
-    help: 'Hero level, 1 to 50: +2% health and attack a level.'
+    help: From 1 to 50. Each level adds 2% health and attack.
     kind: 1
     group: 3
     favourite: 0
@@ -279,7 +262,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: rank
     label: Rank
-    help: 'Rank, 0 to 5: +10% health, attack and ability strength a rank.'
+    help: From 0 to 5. Each adds 10% health, attack and ability strength.
     kind: 1
     group: 3
     favourite: 0
@@ -292,8 +275,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: sooner
     label: Boss acts sooner
-    help: 'The boss acts one move sooner: every wait is one move shorter, never below
-      1. Pick at most 2; each adds 25% to the score.'
+    help: Every wait is one move shorter.
     kind: 0
     group: 0
     favourite: 0
@@ -306,8 +288,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: halfheal
     label: Heals do half
-    help: Heals, revives and the heal boost do half. Pick at most 2; each adds 25%
-      to the score.
+    help: Heals, revives and the heal boost.
     kind: 0
     group: 0
     favourite: 0
@@ -320,8 +301,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: bench
     label: Bench your first hero
-    help: 'The hero in the first slot sits out: you fight with four. Pick at most
-      2; each adds 25% to the score.'
+    help: You fight with four.
     kind: 0
     group: 0
     favourite: 0
@@ -334,7 +314,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: bosshp
     label: Boss +30% health
-    help: The boss has 30% more health. Pick at most 2; each adds 25% to the score.
+    help: The boss has 30% more health.
     kind: 0
     group: 0
     favourite: 0
@@ -347,7 +327,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: boss
     label: Boss
-    help: Fight all three bosses in a row, or one boss.
+    help: Which fight the Fight button starts.
     kind: 2
     group: 0
     favourite: 0
@@ -363,15 +343,14 @@ MonoBehaviour:
     - 2
     - 3
     choiceLabels:
-    - All three in a row
-    - The Hollow Colossus
-    - The Rime Warden
-    - The Veil Tyrant
-    - The Cinder Swarm
+    - All three
+    - Colossus
+    - Warden
+    - Tyrant
+    - Swarm
   - key: mode
     label: Mode
-    help: 'Moves: the boss acts after a number of your moves. Timed: the boss acts
-      every 3ff999999999999a seconds.'
+    help: When the boss acts.
     kind: 2
     group: 3
     favourite: 0
@@ -384,11 +363,11 @@ MonoBehaviour:
     - moves
     - timed
     choiceLabels:
-    - Moves
-    - Timed
+    - After your moves
+    - Every 1.6 s
   - key: timedbutton
     label: Show the timed mode button
-    help: The timed button is hidden by default.
+    help: On the team screen.
     kind: 0
     group: 3
     favourite: 0
@@ -401,7 +380,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: sound
     label: Sound
-    help: Sound effects for gems, abilities, the boss and the menus.
+    help: Gems, abilities, the boss and the menus.
     kind: 0
     group: 2
     favourite: 0
@@ -414,7 +393,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: soundvolume
     label: Sound volume
-    help: Loudness of the sound effects, 0 to 10.
+    help: From 0 to 10.
     kind: 1
     group: 2
     favourite: 0
@@ -427,7 +406,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: music
     label: Music
-    help: A quiet music loop under the fight and the menus. Off by default.
+    help: A quiet loop under the fight and the menus.
     kind: 0
     group: 2
     favourite: 0
@@ -440,8 +419,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: musicvolume
     label: Music volume
-    help: Loudness of the music, 0 to 10. Starts below the sound volume so it stays
-      in the background.
+    help: From 0 to 10.
     kind: 1
     group: 2
     favourite: 0
@@ -454,9 +432,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: heropieces
     label: Hero pieces
-    help: 'Hero pieces: each hero is also a gem with their face on the board. Its
-      piece power works where it sits, or when it is cleared; a cleared hero piece
-      drops back in at the top of its column, and hero pieces side by side team up'
+    help: Each hero is also a gem on the board, with its own power.
     kind: 0
     group: 2
     favourite: 0

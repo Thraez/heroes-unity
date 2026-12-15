@@ -88,18 +88,18 @@ MonoBehaviour:
   pipSize: 16
   pipOn: {r: 1, g: 0.41568628, b: 0.3529412, a: 1}
   pipOff: {r: 1, g: 0.5019608, b: 0.4392157, a: 0.35}
-  rushPos: {x: 36, y: 1854}
-  rushSize: {x: 1008, y: 126}
-  rushRingSize: 100
-  rushRingThick: 12
+  rushPos: {x: 664, y: 2044}
+  rushSize: {x: 380, y: 120}
+  rushRingSize: 92
+  rushRingThick: 10
   rushFill: {r: 0.22745098, g: 0.17254902, b: 0.023529412, a: 0.95}
   rushLine: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
   rushTitle: {r: 1, g: 0.9411765, b: 0.6901961, a: 1}
   rushText: {r: 0.9529412, g: 0.8862745, b: 0.6901961, a: 1}
   rushTrack: {r: 0, g: 0, b: 0, a: 0.55}
-  rushTitleFont: 34
+  rushTitleFont: 32
   rushTextFont: 28
-  rushSecsFont: 32
+  rushSecsFont: 28
   rushLowPulse: 4
   rushLowSeconds: 1.5
   dazedTagCentre: {x: 540, y: 1948}
@@ -114,7 +114,7 @@ MonoBehaviour:
   starRise: 30
   starMaxY: 2100
   starSpin: 150
-  notePos: {x: 190, y: 1860}
+  notePos: {x: 90, y: 1842}
   breathePeriod: 4.2
   breatheScale: 0.018
   shiftEvery: {x: 3.5, y: 6.5}

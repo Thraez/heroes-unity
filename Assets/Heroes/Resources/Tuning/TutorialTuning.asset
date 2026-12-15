@@ -18,15 +18,18 @@ MonoBehaviour:
   hintFights: 5
   stepWaitLimit: 10
   swapText: Swipe these two gems to line up three.
-  heroText: Gems power the hero of their colour. This one attacked and filled its
-    bar.
-  lineText: This line shows who the boss hits next, and when. Corners mark that hero.
-  fillText: Keep matching. Fill a hero's bar to the top.
-  castTapText: Full bar! Tap the hero to cast.
-  castAutoText: Its bar filled, so this hero cast its ability on its own.
+  heroText: Gems power the hero of their colour. This one attacked and gained charge.
+  heroNamedText: Your {0} match made {1} attack. The charge bar under {1} filled
+    a little too.
+  lineText: This box shows who the boss hits next, and when. A red ring marks that
+    hero.
+  fillText: Keep matching until one hero's charge bar is full.
+  castTapText: Fully charged! Tap the hero to cast.
+  castAutoText: Its charge bar filled, so this hero cast its ability on its own.
   specialSwapText: Swap here to match four. That makes a special gem.
   specialText: Match four or more at once to make a special gem.
-  breakText: Damage fills this bar. Full, the boss skips a hit and takes 50% more.
+  breakText: Damage fills the daze meter. Full, the boss skips a hit and takes 50%
+    more.
   downText: A hero falls at zero health. If all five fall, you lose.
   doneText: Well done. Bring the boss's health to zero to win!
   nextLabel: Next
@@ -36,32 +39,37 @@ MonoBehaviour:
   hintSpecial: Special gem! Match it to set it off.
   hintMega: Mega soon! Deal the damage shown to stop it.
   hintDown: A hero is down. Lose all five and the fight is lost.
-  hintBreak: Boss broken! It skips its next hit.
+  hintBreak: Boss dazed! It skips its next hit.
   hintBlocked: A swap only counts if it makes a match.
   hintSeconds: 3.5
   hintFade: 0.4
-  hintY: 1960
   hintWidth: 1000
-  panelTopY: 2010
-  panelMidY: 1180
+  hintCentreY: 1950
+  hintHeight: 84
+  hintFont: 36
+  hintIcon: 48
+  hintFill: {r: 0.047, g: 0.055, b: 0.102, a: 0.94}
+  hintBarHeight: 6
+  hintBarBack: {r: 1, g: 1, b: 1, a: 0.14}
   panelWidth: 1000
-  skipSize: {x: 260, y: 70}
-  skipAt: {x: 880, y: 50}
+  panelSceneTop: 2168
+  panelBoardTop: 1126
+  stepFont: 30
+  lineFont: 42
+  stepDot: {x: 22, y: 10}
+  stepDotDone: {r: 1, g: 0.843, b: 0.369, a: 0.5}
+  stepDotNext: {r: 1, g: 1, b: 1, a: 0.14}
+  skipWidths: {x: 330, y: 236}
   dim: {r: 0, g: 0, b: 0, a: 0.62}
   pointer: {r: 1, g: 0.843, b: 0.369, a: 1}
   holePad: 12
   ringPad: 18
   ringThick: 8
   swapRingPad: 8
-  heroArrowTipY: 385
-  breakHole:
-    serializedVersion: 2
-    x: 50
-    y: 2236
-    width: 830
-    height: 42
-  breakRingPad: 2
-  breakRingThick: 4
+  heroRoomTop: 70
+  heroRing: {x: 4, y: 10, z: 6}
+  dazeRoom: {x: 54, y: 10, z: 226}
+  dazeRing: {x: 6, y: 5}
   ringPulse: {x: 0.75, y: 0.25}
   ringSpeed: 1.6
   arrowSize: {x: 70, y: 60}

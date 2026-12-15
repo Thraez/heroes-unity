@@ -224,7 +224,8 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Play px of a point given in body px from the body centre (follows the pose).</summary>
-        protected Vector2 BodyToPlay(Vector2 local) => S.Layer(FxLayer.Impact).InverseTransformPoint(body.TransformPoint(local + new Vector2(0, Size / 2)));
+        /// A late effect step can outlive its boss (the next boss of a run has come in): then the point is the stage middle, off the old body.
+        protected Vector2 BodyToPlay(Vector2 local) => body == null ? new Vector2(540, 1960) : (Vector2)S.Layer(FxLayer.Impact).InverseTransformPoint(body.TransformPoint(local + new Vector2(0, Size / 2)));
 
         // ------------------------------------------------------------------ reactions
 

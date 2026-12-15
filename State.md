@@ -68,6 +68,26 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   Fixed in `StashSig.cs`; `FxMeshGuard` in `VFX/FxStage.cs` now drops any code-drawn effect mesh with a bad vertex and
   logs one named error. Full pass after it: EditMode 49/49, PlayMode 167/167, `Part9Soak;AudioSoak` 11/11 twice.
 
+- **Night of 15 Dec** (`docs/overnight-plan.md`, feedback in `docs/feedback-15dec.md`):
+  - **Fight screen B**: heroes stand as hips-up figures behind a stone ledge, with strips for hp, charge segments and
+    ability name; boss plate with a framed hp bar, daze meter, trait and intent boxes; a talk-style ability bar; the
+    Alegreya Sans font; a painted UI kit loaded by `UiArt` from `Resources/UI` (list in `docs/ui-art-list.md`).
+    Numbers in `HeroStageTuning` and `BossPlateTuning`; shots from PlayMode category `ScreenB`.
+  - **Art**: all 17 heroes have a hips-up image in the figure slot. 47 painted effect textures load through `FxArt`
+    from `Resources/VFX` (`docs/vfx-art-list.md`), each with a code-drawn fallback.
+  - **Rules round 1** (Unity leads now, see `AGENTS.md`): special gems go off one at a time, Rush is 8 s (Sola) and
+    7 s (Garro) and waits while gems fall, each boss has one board action (root shells, chill, veil, embers), hero
+    and boss numbers from `docs/balance-proposal.md`, boss hp raised (commit 3a794c9, one unit). Report in
+    `docs/balance-report-15dec.md`; `Heroes.Editor.BalanceMenu` writes the report and prints the fingerprints.
+  - **Abilities batch 1** (`docs/abilities-new.md`): Lio feed, Wren shatter, Mirel wash, Garro temper, Brann
+    rekindle; Oska has no heal. The old kinds stay; Heroes > Data > Abilities switches every hero between the sets.
+  - **Hero pieces** (`docs/hero-piece-mode-built.md`): Lab switch `heropieces`, off by default. Each hero is a gem
+    with its face on it; ten heroes have a piece power; side by side pieces team up. Shots from category `PieceMode`.
+  - **Menus** in the new look (`docs/mockups/menus/`): boss select, team pick by element, boss info, results with
+    damage per hero, pause, settings, Lab, tutorial panel. Numbers in `MenuTuning` (no asset yet, on purpose).
+  - **Tests**: the audit (`docs/test-audit.md`) cut 50 PlayMode tests and added a `Quick` category.
+    `-testCategory` is a regex, so write `^Part9$`.
+
 ## Open
 
 - **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
@@ -76,9 +96,17 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Splash art to redo**: all 11 later heroes now have a painted cut-in and splash (15 Dec). Two splashes are weak:
   Pell (small face, eyes closed) and Quill (round spectacles instead of the monocle). Their second cut-in beat still
   shows the code-drawn letter plate, since they have no `fx` or `char` image yet.
+- **Not seen by the owner yet**: everything from the night of 15 Dec. Look first at the fight screen with both
+  teams, the five new abilities, hero pieces with the Lab switch on, and each menu.
+- **Balance**: the careful bot wins 91 to 100% whatever the boss hp, so hp is the wrong lever. Ione deals 32% of team
+  damage, Orrin and Sola 15%. Hero pieces are not balanced: fights get much shorter. Oska's cap of 8 counted gems is
+  not built.
+- **Second ability batch**: `docs/abilities-new.md` and `docs/abilities-brainstorm.md` disagree on some designs; the
+  owner picks.
+- **Effect numbers set by hand** against the older hero head line may sit a little high or low after the figures were
+  made smaller (list in the polish fixer's notes, `docs/polish-judge.md`).
 - **Sound has not been heard**: it was measured, never listened to. `docs/audio.md` has a list of what to listen for.
-- **Bug hunt not run**: `docs/bug-hunt-spec.md` is the spec; the owner runs it.
-- **Modest payoffs**: Glare (stun), Rally, Bulwark (selfshield) and Rekindle (revive) work but look plain.
+- **Bug hunt on the new code not run**: `docs/bug-hunt-spec.md` is the spec; the owner runs it.
 - **Still in code**: the menu screens' own layout beyond `UiTheme` and `UiKitTuning`, the fight flow and input files,
   the effect kit in `VFX/` (its feel is in `FxFeel`), and the code-drawn boss bodies.
 - **Boss rim colour**: stored on each boss asset but no boss view reads it.
@@ -88,5 +116,5 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Next
 
-Listen to the sound, run the bug hunt, then lift the four modest
-payoffs.
+Play it and give feedback on the night's work, listen to the sound, then the next rules round (a second lever for
+difficulty, Oska's cap, hero piece balance) and the second ability batch.

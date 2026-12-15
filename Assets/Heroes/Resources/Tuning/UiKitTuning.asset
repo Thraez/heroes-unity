@@ -16,14 +16,8 @@ MonoBehaviour:
   buttonPressed: {r: 0.75, g: 0.75, b: 0.75, a: 1}
   buttonDisabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.6}
   buttonFade: 0.05
-  toggleRowPressed: {r: 0.8, g: 0.8, b: 0.8, a: 1}
-  disabledRowAlpha: 0.5
   backdropDim: {r: 0.03, g: 0.04, b: 0.07, a: 1}
   scrollSensitivity: 70
-  stepButtonWidth: 120
-  stepValueWidth: 100
-  choiceWidth: 330
-  switchHeight: 60
   scrollFade: 60
   pressScale: 0.92
   pressSpring: 700

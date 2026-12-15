@@ -38,14 +38,14 @@ MonoBehaviour:
   tagRowPos: {x: 60, y: 2200}
   tagRowSize: {x: 960, y: 32}
   tagRowOutline: 0.25
-  notePos: {x: 190, y: 1742}
-  noteSize: {x: 700, y: 52}
-  noteColour: {r: 0.04, g: 0.05, b: 0.1, a: 0.8}
+  notePos: {x: 90, y: 1842}
+  noteSize: {x: 900, y: 62}
+  noteColour: {r: 0.03, g: 0.035, b: 0.07, a: 0.9}
   noteFont: 34
-  noteFontMin: 20
+  noteFontMin: 28
   noteFade: 0.3
   noteWhiten: 0.35
-  noteSeconds: 1.5
+  noteSeconds: 1.6
   linePos: {x: 60, y: 1680}
   lineSize: {x: 960, y: 56}
   linePillColour: {r: 0.04, g: 0.05, b: 0.1, a: 0.6}
