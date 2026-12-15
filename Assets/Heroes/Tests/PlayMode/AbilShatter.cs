@@ -23,13 +23,13 @@ namespace Heroes.Tests.PlayMode
         /// <summary>Waits for the first blast event of this kind after event index <paramref name="from"/>.</summary>
         public static IEnumerator UntilBlast(int from, int kind)
         {
-            var g = FxCapture.Game.Game;
-            for (int n = 0; n < 900; n++)
-            {
-                for (int i = from; i < g.ev.Count; i++) if (g.ev[i].T == "blast" && g.ev[i].Int("kind") == kind) yield break;
-                yield return null;
-            }
-            Assert.Fail("no blast of kind " + kind + " came after the cast");
+            // the game clears g.ev every frame, so listen on the HUD's event feed (from is kept for callers; unused)
+            bool got = false;
+            void See(Heroes.Logic.GameEvent e) { if (e.T == "blast" && e.Int("kind") == kind) got = true; }
+            var hg = FxCapture.Game; hg.Seen += See;
+            try { for (int n = 0; n < 900 && !got; n++) yield return null; }
+            finally { hg.Seen -= See; }
+            if (!got) Assert.Fail("no blast of kind " + kind + " came after the cast");
         }
 
         static IEnumerator Run(bool fast, string tag)
