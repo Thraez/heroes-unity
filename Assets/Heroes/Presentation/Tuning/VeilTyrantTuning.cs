@@ -183,8 +183,8 @@ namespace Heroes.Presentation
         public float silenceToken = 92;
 
         [Header("Stolen gem (silence, drain, strike, mega)")]
-        [Tooltip("Canvas pixels from the card centre to its ability bar, where the stolen gem comes from.")]
-        public Vector2 barOffset = new Vector2(0, 65);
+        [Tooltip("Canvas pixels from the hero's chest (FightLayout.Body, canvas 1562) to its charge segment row (canvas 1288), where the stolen gem comes from and the drain flash lands.")]
+        public Vector2 barOffset = new Vector2(0, -274);
         [Tooltip("Canvas pixels the gem torn out by silence and the mega rises above the bar, clear of the padlock, the SILENCED word and the damage number, before it is carried off.")]
         public float tokenLift = 330;
         [Tooltip("Canvas pixels the lifted gem moves sideways (negative is left), away from the damage number, which sits right of the card centre.")]
@@ -218,7 +218,7 @@ namespace Heroes.Presentation
         [Tooltip("Opacity the stage's shared pale gold drain bolts keep under the Veil's own siphon (0 to 1).")]
         [Range(0, 1)] public float drainBoltAlpha = 0.3f;
         [Tooltip("Size of the fill flash inside each drained ability bar (width, height).")]
-        public Vector2 barFlashSize = new Vector2(168, 30);
+        public Vector2 barFlashSize = new Vector2(180, 18);
         [Tooltip("Seconds the fill flash in the drained bar lasts.")]
         public float barFlashLife = 0.25f;
         [Tooltip("Strongest opacity of the fill flash (0 to 1).")]
@@ -231,8 +231,8 @@ namespace Heroes.Presentation
         public float drainToken = 64;
         [Tooltip("Font size of the share taken, shown on each drained ability bar (-40%).")]
         public float drainLabel = 40;
-        [Tooltip("Canvas pixels above the ability bar centre where the share taken pops (negative is below).")]
-        public float drainLabelUp = -5;
+        [Tooltip("Canvas pixels above the charge row where the share taken pops (130 is just above the ledge, clear of the hp numbers).")]
+        public float drainLabelUp = 130;
         [Tooltip("Canvas pixels the share label rises over its life.")]
         public float drainLabelRise = 10;
         [Tooltip("Colour of the share label.")]
