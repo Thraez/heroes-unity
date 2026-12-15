@@ -698,10 +698,11 @@ namespace Heroes.Logic
                 }
                 Ev(g, E("fusion").Add("what", what).Add("a", a).Add("b", b));
             }
-            GameEvent blast = null; List<int> hit = null;
+            GameEvent blast = null; List<int> hit = null; int ownCell = -1;
             if (queue.Count > 0)
             {
                 int j = queue[0]; queue.RemoveAt(0); P[j] = false;
+                if (!gone[j]) ownCell = j;   // a primed special still on the board: its own gem pops with its blast
                 int kind = fk.TryGetValue(j, out var fkj) && fkj != 0 ? fkj : S[j], k = G[j]; var cells = new List<int>();
                 // A primed special leaves the board as it fires. Its cell was paid when it was matched or caught, so it is not paid again.
                 gone[j] = true;
@@ -718,7 +719,7 @@ namespace Heroes.Logic
             foreach (int q in queue) { gone[q] = false; if (!P[q]) primedNow.Add(q); P[q] = true; }
             if (blast != null)
             {
-                var shown = hit.Where(i => !P[i]).ToList();
+                var shown = hit.Where(i => !P[i]).ToList(); if (ownCell >= 0) shown.Insert(0, ownCell);
                 Ev(g, blast.Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()));
             }
             if (primedNow.Count > 0) Ev(g, E("primed").Add("cells", primedNow).Add("ks", primedNow.Select(i => S[i]).ToList()));

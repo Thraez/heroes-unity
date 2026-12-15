@@ -328,12 +328,16 @@ namespace Heroes.Tests.EditMode
                 Assert.IsTrue(g.ev.Any(e => e.T == "primed"));
                 Assert.IsFalse(g.ev.Where(e => e.T == "match").Any(e => e.Ints("cells").Contains(pj)), "a primed cell is not shown as cleared");
                 Assert.AreEqual(0.5, g.res.T, 1e-12, "the step delay while a special waits is SpecialStepT");
-                int blasts = 0, stepsWithTwo = 0;
+                int blasts = 0, stepsWithTwo = 0; bool ownShown = false;
                 for (int i = 0; i < 600 && g.res != null; i++)
                 {
+                    int before = System.Array.IndexOf(g.prime, true);
                     g.ev.Clear(); Rules.Step(g, 1.0 / 60);
                     int n = g.ev.Count(e => e.T == "blast"); blasts += n; if (n > 1) stepsWithTwo++;
+                    var b = g.ev.FirstOrDefault(e => e.T == "blast");
+                    if (b != null && before >= 0 && b.Int("at") == before) ownShown |= b.Ints("cells").Contains(before);
                 }
+                Assert.IsTrue(ownShown, "a primed special's own gem is in its blast cells, so the board pops it");
                 Assert.IsNull(g.res, "the resolve ends");
                 Assert.GreaterOrEqual(blasts, 1, "the primed special fired on a later step");
                 Assert.AreEqual(0, stepsWithTwo);
