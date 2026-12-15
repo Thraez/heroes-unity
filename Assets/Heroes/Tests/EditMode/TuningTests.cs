@@ -71,6 +71,35 @@ namespace Heroes.Tests.EditMode
             Assert.IsEmpty(problems, "give these fields a default in the initialiser:\n" + string.Join("\n", problems));
         }
 
+        // Every hero has a place in the cutscene band and at least one prop point, on its picture.
+        [Test]
+        public void EveryHeroHasABandLookAndAProp()
+        {
+            var k = ScriptableObject.CreateInstance<HeroBandTuning>();
+            try
+            {
+                foreach (var col in Heroes.Logic.Data.Heroes)
+                    foreach (var h in col)
+                    {
+                        var l = k.Find(HeroArtLibrary.Slug(h.Name));
+                        Assert.IsNotNull(l, h.Name + " has no entry in HeroBandTuning.heroes");
+                        Assert.IsNotEmpty(l.props, h.Name);
+                        var names = new HashSet<string> { "" };
+                        foreach (var p in l.props)
+                        {
+                            Assert.IsTrue(p.at.x >= 0 && p.at.x <= 1 && p.at.y >= 0 && p.at.y <= 1, h.Name + " " + p.name + " is off the picture");
+                            Assert.IsTrue(names.Add(p.name), h.Name + " has two props called " + p.name);
+                            Assert.AreEqual(0f, LivingFigure.Weight(p.at, new[] { p.at }), 1e-4f, h.Name + " " + p.name + " sways");
+                        }
+                        Assert.IsTrue(names.Contains(l.trailProp) && names.Contains(l.launchInBand), h.Name + " names a prop it does not have");
+                    }
+                Assert.AreEqual(5, k.drift.Length, "one drift per element"); Assert.AreEqual(5, k.trail.Length, "one trail per element");
+                Assert.Greater(LivingFigure.Weight(new Vector2(0, 0.5f), null), 0.9f, "the far edge should sway");
+                Assert.AreEqual(0f, LivingFigure.Weight(new Vector2(0, 1), null), 1e-4f, "the feet should not");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(k); }
+        }
+
         [Test]
         public void TuningIWorksWithNoAsset()
         {
