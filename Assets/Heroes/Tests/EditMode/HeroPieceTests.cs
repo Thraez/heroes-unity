@@ -523,6 +523,8 @@ namespace Heroes.Tests.EditMode
         {
             // The fuzz checks boss pieces on every step. Here: Lio's Overgrowth and Quill's Stash leave hero cells alone.
             var g = New(picks: new[] { 2, 2, 2, 2, 3 }); Set(g, Still, (0, 0), (4, 4));
+            // Lio now feeds (15 Dec abilities); this test is about convert, so pin him to his old-set ability.
+            { var lio = g.team[2]; var oe = Heroes.Presentation.AbilitySets.OldOf(lio.Name); lio.Sp = oe.sp.Clone(); lio.Need = oe.need; }
             g.cine = new Cine { C = 2, Slot = 2, T = Data.Cine, Id = ++g.cineN };
             for (int i = 0; i < 80 && !g.cine.Hit; i++) Rules.Step(g, 1.0 / 60);
             var sp = g.ev.Single(e => e.T == "special"); Assert.AreEqual("convert", sp.Str("kind"));

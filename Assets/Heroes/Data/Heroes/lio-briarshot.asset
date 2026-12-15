@@ -19,15 +19,15 @@ MonoBehaviour:
   rarity: 2
   hp: 115
   atk: 34
-  need: 17
+  need: 18
   passive: 
   want: chain
   ability:
     name: Overgrowth
-    kind: convert
-    text: Turns every gem of the most common other colour into Grove. Hits for #hitx.
+    kind: feed
+    text: Turns every gem of the most common colour into your strongest ally's colour.
     pow: 0
-    hit: 16
+    hit: 4
     rest: 0
     heal: 0
   accent: {r: 0.3529412, g: 0.827451, b: 0.42352942, a: 1}
@@ -35,5 +35,5 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Lio Briarshot","slug":"lio-briarshot","colour":2,"pick":2,"rarity":2,"hp":115.0,"atk":34.0,"need":17.0,"passive":"","want":"chain","ability":{"name":"Overgrowth","kind":"convert","text":"Turns
-    every gem of the most common other colour into Grove. Hits for #hitx.","pow":0.0,"hit":16.0,"rest":0.0,"heal":0.0},"accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+  codeBaseline: '{"heroName":"Lio Briarshot","slug":"lio-briarshot","colour":2,"pick":2,"rarity":2,"hp":115.0,"atk":34.0,"need":18.0,"passive":"","want":"chain","ability":{"name":"Overgrowth","kind":"feed","text":"Turns
+    every gem of the most common colour into your strongest ally''s colour.","pow":0.0,"hit":4.0,"rest":0.0,"heal":0.0},"accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

@@ -24,10 +24,10 @@ MonoBehaviour:
   want: column
   ability:
     name: Undertow
-    kind: healx
-    text: Heals the team 8% for every Tide gem on the board. Hits for #hitx.
-    pow: 0.08
-    hit: 12
+    kind: wash
+    text: A wave washes away the bottom #pow rows of gems.
+    pow: 2
+    hit: 4
     rest: 0
     heal: 0
   accent: {r: 0.2901961, g: 0.65882355, b: 1, a: 1}
@@ -35,5 +35,5 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Mirel Tidecall","slug":"mirel-tidecall","colour":1,"pick":1,"rarity":1,"hp":135.0,"atk":28.0,"need":16.0,"passive":"","want":"column","ability":{"name":"Undertow","kind":"healx","text":"Heals
-    the team 8% for every Tide gem on the board. Hits for #hitx.","pow":0.08,"hit":12.0,"rest":0.0,"heal":0.0},"accent":{"r":0.29019609093666079,"g":0.658823549747467,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+  codeBaseline: '{"heroName":"Mirel Tidecall","slug":"mirel-tidecall","colour":1,"pick":1,"rarity":1,"hp":135.0,"atk":28.0,"need":16.0,"passive":"","want":"column","ability":{"name":"Undertow","kind":"wash","text":"A
+    wave washes away the bottom #pow rows of gems.","pow":2.0,"hit":4.0,"rest":0.0,"heal":0.0},"accent":{"r":0.29019609093666079,"g":0.658823549747467,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
