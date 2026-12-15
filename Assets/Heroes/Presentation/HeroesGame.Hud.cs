@@ -425,19 +425,96 @@ namespace Heroes.Presentation
             return new Vector2(v.x * cs - v.y * sn, v.x * sn + v.y * cs);
         }
 
+        // The frost in the four corners of an iced cell. Painted: the four quarters of rime-bloom (its crystals spread from
+        // the centre, so each quarter spreads from one corner). Without the painting: one drawn corner of streaky rime, turned.
+        static readonly Sprite[] iceFrostArt = new Sprite[4]; static bool iceFrostTried;
+        static Sprite IceFrost(int corner, out bool painted)
+        {
+            if (!iceFrostTried)
+            {
+                iceFrostTried = true;
+                var tex = Heroes.VFX.FxArt.Tex("rime-bloom");
+                if (tex != null)
+                {
+                    float hw = tex.width * 0.5f, hh = tex.height * 0.5f;
+                    // corner 0 bottom left, 1 bottom right, 2 top right, 3 top left: each takes the quarter that points into the cell
+                    var rects = new[] { new Rect(hw, hh, hw, hh), new Rect(0, hh, hw, hh), new Rect(0, 0, hw, hh), new Rect(hw, 0, hw, hh) };
+                    for (int i = 0; i < 4; i++)
+                    {
+                        iceFrostArt[i] = Sprite.Create(tex, rects[i], new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                        iceFrostArt[i].name = "rime-bloom-q" + i; iceFrostArt[i].hideFlags = HideFlags.DontSave;
+                    }
+                }
+            }
+            painted = iceFrostArt[corner & 3] != null;
+            if (painted) return iceFrostArt[corner & 3];
+            // drawn: rime thick in the bottom left corner, thinning along streaks that fan out from it
+            return MakeSprite("IceFrost", 64, 64, (x, y) =>
+            {
+                float r = Mathf.Sqrt(x * x + y * y) / 62f, th = Mathf.Atan2(y, x);
+                float streak = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(th * 9f + 0.6f)) * (0.6f + 0.4f * Mathf.Abs(Mathf.Sin(th * 23f)));
+                float f = Mathf.Clamp01(1f - r / streak);
+                return f * Mathf.Sqrt(f);
+            }, Vector4.zero);
+        }
+
+        /// <summary>A soft streak of light, long along x, fading at both ends and across (the glints on the ice).</summary>
+        static Sprite GlintSprite() => MakeSprite("IceGlint", 64, 16, (x, y) =>
+        {
+            float v = 1f - Mathf.Abs(y / 8f - 1f), u = Mathf.Sin(Mathf.PI * Mathf.Clamp01(x / 64f));
+            return v * v * Mathf.Sqrt(u);
+        }, Vector4.zero);
+
+        /// <summary>
+        /// The ice over a frozen gem, built once per cell and only shown while the cell is iced (HeroesGame.RefreshCell):
+        /// a thin pale pane rounded like the cell, so the gem's colour reads through it, frost creeping in from the four
+        /// corners, two diagonal glints, a bright rim with a fainter line inside it for thickness, and the thaw count on a
+        /// small dark badge in the bottom right corner. Every part is a still image: nothing here moves, so it costs
+        /// nothing per frame and Reduced motion needs no special case.
+        /// </summary>
+        void BuildIce(CellView v, CellHud ch, HeroesGameHudTuning k)
+        {
+            float inset = k.iceInset, s = 192 - 2 * inset;
+            int corner = Mathf.Max(2, Mathf.RoundToInt(Tuning<HeroStageTuning>.I.cellCorner));
+            var pane = v.ice.rectTransform; pane.anchoredPosition = new Vector2(inset, inset); pane.sizeDelta = new Vector2(s, s);
+            v.ice.sprite = RoundSprite(corner); v.ice.type = Image.Type.Sliced; v.ice.color = k.iceGlass;
+            // frost: bottom left, bottom right, top right, top left, each its own size; a little inside the rounded corner
+            for (int c = 0; c < 4; c++)
+            {
+                float fs = Mathf.Min(s, c == 0 ? k.iceFrostSizes.x : c == 1 ? k.iceFrostSizes.y : c == 2 ? k.iceFrostSizes.z : k.iceFrostSizes.w);
+                if (fs <= 1) continue;
+                var sp = IceFrost(c, out bool painted);
+                float cx = (c == 0 || c == 3) ? k.iceFrostInset + fs * 0.5f : s - k.iceFrostInset - fs * 0.5f;
+                float cy = (c == 0 || c == 1) ? k.iceFrostInset + fs * 0.5f : s - k.iceFrostInset - fs * 0.5f;
+                var f = Img(pane, "Frost" + c, 0, 0, fs, fs, painted ? new Color(1, 1, 1, k.iceFrostAlpha) : new Color(k.iceRim.r, k.iceRim.g, k.iceRim.b, k.iceFrostAlpha * 0.85f), sp);
+                f.rectTransform.pivot = new Vector2(0.5f, 0.5f); f.rectTransform.anchoredPosition = new Vector2(cx, cy);
+                if (!painted) f.rectTransform.localRotation = Quaternion.Euler(0, 0, 90f * c);   // the drawn corner is the bottom left one
+            }
+            // glints: a long and a short streak of light across the upper left, as on a pane of glass
+            var gs = GlintSprite();
+            foreach (var gl in new[] { k.iceGlintA, k.iceGlintB })
+            {
+                if (gl.z <= 1) continue;
+                var im = Img(pane, "Glint", 0, 0, gl.z, gl.w, k.iceGlint, gs);
+                im.rectTransform.pivot = new Vector2(0.5f, 0.5f); im.rectTransform.anchoredPosition = new Vector2(gl.x, gl.y);
+                im.rectTransform.localRotation = Quaternion.Euler(0, 0, k.iceGlintAngle);
+            }
+            // the inner line, then the bright rim on the pane's edge
+            if (k.iceInnerLine.a > 0.001f && corner > 6)
+                Img(pane, "Inner", 5, 5, s - 10, s - 10, k.iceInnerLine, FrameSprite(corner - 4, 2), true);
+            Img(pane, "Rim", 0, 0, s, s, k.iceRim, FrameSprite(corner, Mathf.Max(1, Mathf.RoundToInt(k.iceRimWidth))), true);
+            // thaw count: a small dark disc with a pale ring, bottom right
+            float bs = k.iceBadgeSize, bx = s - k.iceBadgeInset.x - bs, by = k.iceBadgeInset.y;
+            var badge = Img(pane, "Badge", bx, by, bs, bs, k.iceBadgeFill, CircleSprite());
+            Img(badge.transform, "Ring", 0, 0, bs, bs, k.iceBadgeRim, CircleRingSprite());
+            ch.iceN = MakeText(badge.transform, "T", 0, 0, bs, bs, k.iceBadgeFont, TextAlignmentOptions.Center, k.iceBadgeText); ch.iceN.fontStyle = FontStyles.Bold;
+        }
+
         void HudBuildCell(int j, RectTransform root, CellView v)
         {
             var k = Tuning<HeroesGameHudTuning>.I;
             var ch = new CellHud(); cellHud[j] = ch;
-            // ice: the thaw count in the corner and a few cracks
-            var it = v.ice.GetComponentInChildren<TextMeshProUGUI>(true);
-            if (it != null)
-            {
-                ch.iceN = it; it.alignment = TextAlignmentOptions.BottomRight; it.fontSize = k.iceFont; it.fontStyle = FontStyles.Bold; it.color = k.iceColour;
-                it.rectTransform.anchoredPosition = k.icePos; it.rectTransform.sizeDelta = k.iceSize;
-            }
-            var icn = v.ice.rectTransform; var crack = k.crackColour;
-            HBar(icn, "Crack1", 60, 120, 70, 4, -40, crack); HBar(icn, "Crack2", 90, 100, 60, 4, 60, crack); HBar(icn, "Crack3", 120, 125, 70, 4, 20, crack);
+            BuildIce(v, ch, k);
             // piece overlays follow the gem's own tween
             ch.over = HNode(root, "Over", 8, 8, k.overSize, k.overSize); ch.over.pivot = new Vector2(0.5f, 0.5f); ch.over.anchoredPosition = k.overCentre;
             var o = ch.over; float w = k.overSize;
