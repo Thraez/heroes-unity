@@ -155,7 +155,7 @@ namespace Heroes.Presentation
                     var top = resist ? Color.Lerp(k.resistColour, Color.white, 0.4f) : Color.white;
                     bt.enableVertexGradient = true; bt.colorGradient = new VertexGradient(top, top, low, low);
                 }
-                ElementWord(it, weak, resist, new Vector2(0, -bs * 0.62f), k);
+                ElementWord(it, weak, resist, new Vector2(0, bs * 0.62f), k);   // above: the multiplier chip sits under the big number
                 return;
             }
             stack.RemoveAll(x => !x.Alive);
@@ -364,7 +364,7 @@ namespace Heroes.Presentation
             if (it != null && it.data is TextMeshProUGUI t)
             {
                 t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f);
-                if (!calm) Punch(it, k.chainPunch.x, k.chainPunch.y + k.chainPunch.z * Mathf.Max(0, n - 2), k.chainPunch.w, k.chainPunchSettle);
+                if (!calm) Punch(it, k.chainPunch.x, k.chainPunch.y + k.chainPunch.z * Mathf.Max(0, lv - 2), k.chainPunch.w, k.chainPunchSettle);
                 DarkEdge(it, t, k.chainEdge, k.outlineColour);   // full alpha text over a 5 px dark edge, in front of the rays
             }
             if (n >= k.chainBurstFrom) ChainBurst(n, k);
