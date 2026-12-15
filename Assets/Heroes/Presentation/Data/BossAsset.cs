@@ -73,6 +73,7 @@ namespace Heroes.Presentation
 
         [Header("Board actions (0 is off)")]
         [Min(0), Tooltip("Roots: with Boss pieces on, each strike puts this many shells on gems in the struck hero's column (Hollow Colossus).")] public int rootShells;
+        [Min(0), Tooltip("Chill: on every move the boss does not attack, one random gem ices for this many moves (Rime Warden).")] public int chillThaw;
 
         [Header("Logic colours (as in the rules, off-element for two bosses)")]
         [Tooltip("Not read by the game. Kept so the rules data round-trips; edit the Look colours below instead.")] public string logicBody;
@@ -114,7 +115,7 @@ namespace Heroes.Presentation
             ice = d.Ice; thaw = d.Thaw; slashThaw = d.SlashThaw; hushMoves = d.HushMoves;
             mega = d.Mega == null ? new MegaData() : new MegaData { name = d.Mega.Name, kind = d.Mega.Kind, mul = d.Mega.Mul, turns = d.Mega.T, ice = d.Mega.Ice, hush = d.Mega.Hush };
             megaBreak = d.MegaBreak; pieces = Copy(d.Pieces); pieceAt = d.PieceAt; spike = d.Spike;
-            rootShells = d.RootShells;
+            rootShells = d.RootShells; chillThaw = d.ChillThaw;
             logicBody = d.Body; logicRim = d.Rim; logicEye = d.Eye;
             Look(d.Name, out body, out rim, out accent, out core); note = "";
         }
@@ -128,7 +129,7 @@ namespace Heroes.Presentation
             d.Ice = ice; d.Thaw = thaw; d.SlashThaw = slashThaw; d.HushMoves = hushMoves;
             if (d.Mega != null && mega != null) { d.Mega.Name = mega.name; d.Mega.Kind = mega.kind; d.Mega.Mul = mega.mul; d.Mega.T = mega.turns; d.Mega.Ice = mega.ice; d.Mega.Hush = mega.hush; }
             d.MegaBreak = megaBreak; d.Pieces = Copy(pieces); d.PieceAt = pieceAt; d.Spike = spike;
-            d.RootShells = rootShells;
+            d.RootShells = rootShells; d.ChillThaw = chillThaw;
             d.Body = logicBody; d.Rim = logicRim; d.Eye = logicEye;
         }
 

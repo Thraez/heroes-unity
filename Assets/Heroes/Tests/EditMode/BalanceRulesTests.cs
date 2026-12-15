@@ -199,6 +199,25 @@ namespace Heroes.Tests.EditMode
             Assert.IsFalse(g3.piece.Any(p => p != null && p.K == "shell"));
         }
 
+        [Test]
+        public void RimeChillFrostsOneGemOnAMoveWithNoAttack()
+        {
+            var g = New(1);
+            Assert.AreEqual(2, Data.Bosses[1].ChillThaw);
+            g.boss.Timer = 5; g.pendTick = 1;
+            for (int i = 0; i < 5 && g.pendTick > 0; i++) Rules.Step(g, 1.0 / 60);
+            Assert.AreEqual(4, g.boss.Timer, "no attack this move");
+            var chill = g.ev.Where(e => e.T == "frost" && e.Bool("chill")).ToList();
+            Assert.AreEqual(1, chill.Count);
+            Assert.AreEqual(1, chill[0].Ints("cells").Count);
+            Assert.AreEqual(1, g.ice.Count(v => v != 0));
+            Assert.AreEqual(2, g.ice.Max());
+            // Another boss (field 0) never chills.
+            var c = New(0); c.boss.Timer = 5; c.pendTick = 1;
+            for (int i = 0; i < 5 && c.pendTick > 0; i++) Rules.Step(c, 1.0 / 60);
+            Assert.AreEqual(0, c.ice.Count(v => v != 0));
+        }
+
         // ---- the balance report ----
 
         [Test]

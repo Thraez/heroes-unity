@@ -445,6 +445,12 @@ namespace Heroes.Logic
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
             var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
+            else if (b.D.ChillThaw > 0)
+            {
+                // Chill (Rime Warden): a move with no attack still frosts one gem over. IceRandom keeps MinPlays plays open.
+                var cells = IceRandom(g, 1, b.D.ChillThaw);
+                if (cells.Count > 0) Ev(g, E("frost").Add("cells", cells).Add("chill", true));
+            }
         }
 
         // Gem board: kinds 0..4 are the five colours. A banned colour does not fall in.
