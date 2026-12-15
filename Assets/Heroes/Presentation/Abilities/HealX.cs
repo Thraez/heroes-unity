@@ -37,12 +37,13 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>
         /// Turns a sprite whose +x is its front (the painted wave, crest on the right) to face <paramref name="angle"/>
-        /// degrees; facing left it is mirrored instead of turned upside down, so the wave's top stays up.
+        /// degrees. <paramref name="mirror"/> (chosen once by the caller, for a wave heading left) flips it top to bottom,
+        /// so the wave's top stays up instead of the wave turning upside down.
         /// </summary>
-        static void PointAlong(RectTransform rt, float angle)
+        static void PointAlong(RectTransform rt, float angle, bool mirror)
         {
             rt.localRotation = Quaternion.Euler(0, 0, angle);
-            rt.localScale = new Vector3(1, Mathf.Cos(angle * Mathf.Deg2Rad) < 0 ? -1 : 1, 1);
+            rt.localScale = new Vector3(1, mirror ? -1 : 1, 1);
         }
 
         static float FrontX(HealXTuning k, float t) => Mathf.LerpUnclamped(k.waveFromX, k.waveToX, Ease.Win(t, k.waveAt, k.waveEnd));
@@ -198,12 +199,15 @@ namespace Heroes.Presentation.Abilities
             if (blade != null)
             {
                 float ba = k.bladeAlpha, bs = k.bladeScale, asp = blade.rect.height / Mathf.Max(1f, blade.rect.width);
+                // the path bows sideways, so its tangent swings across straight up: pick the mirror once, from where it
+                // ends, and only turn per frame, so the crest never snaps to the other side mid-flight
+                bool mirror = Mathf.Cos((cutAngle + 90) * Mathf.Deg2Rad) < 0;
                 s.Own(s.S.Sprite(FxLayer.Impact, blade, c0, Vector2.one, Fx.Hdr(Color.white, 0), FxMat.Add(k.bladeBright), 9f, (it, p) =>
                 {
                     bool on = State(s.t, out var pos, out var size, out var rot, out var a);
                     float len = size.x * bs;
                     it.rt.anchoredPosition = pos; it.rt.sizeDelta = new Vector2(len, len * asp);
-                    PointAlong(it.rt, rot + 90);
+                    PointAlong(it.rt, rot + 90, mirror);
                     it.img.color = Fx.Hdr(Color.white, on ? ba * a : 0);
                 }, 0, true));
                 return;
@@ -474,12 +478,13 @@ namespace Heroes.Presentation.Abilities
                 // both ends
                 float ba = k.bladeAlpha, len0 = size.x * k.bladeScale, asp = blade.rect.height / Mathf.Max(1f, blade.rect.width);
                 var along = (Vector2)(Quaternion.Euler(0, 0, rot) * Vector2.right);
+                bool mirror = along.x < 0;
                 S.Sprite(FxLayer.Impact, blade, at, Vector2.one, Fx.Hdr(Color.white, 0), FxMat.Add(k.bladeBright), life, (it, p) =>
                 {
                     float grow = Ease.OutCubic(Ease.Win(p, 0, 0.5f)), len = len0 * (0.6f + 0.5f * grow);
                     it.rt.anchoredPosition = at + dir * 40 * grow + along * (-90 + 180 * grow);
                     it.rt.sizeDelta = new Vector2(len, len * asp);
-                    PointAlong(it.rt, rot);
+                    PointAlong(it.rt, rot, mirror);
                     it.img.color = Fx.Hdr(Color.white, ba * Ease.Bump(p, 0.15f));
                 }, delay, true);
                 return;
