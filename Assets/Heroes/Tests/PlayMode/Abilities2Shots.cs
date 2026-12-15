@@ -290,7 +290,7 @@ namespace Heroes.Tests.PlayMode
             yield return Start("bash", 3, new[] { 1, 1, 1, 1, 1 });
             var g = FxCapture.Game.Game; var h = g.team[3]; var d = Data.Heroes[3][3];
             Assert.AreEqual("Orrin Stonevow", d.Name, "Sun pick 3 should be Orrin");
-            h.Name = d.Name; h.Pick = 3; h.R = d.R; h.Sp = d.Sp.Clone(); h.Passive = d.Passive;
+            h.Name = d.Name; h.Pick = 3; h.R = d.R; h.Sp = d.Sp.Clone(); h.Passive = d.Passive; Abil2Kit.RefreshRow();
             h.Sp.Kind = "bash"; h.Sp.Hit = 6; h.Sp.Pow = 80; h.Sp.Rest = 3;
             h.ShSrc.Add(new ShieldSrc { Key = "sp3", Val = 60 }); h.Shield += 60;
             yield return FxCapture.Frames(10);

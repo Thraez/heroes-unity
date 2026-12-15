@@ -30,7 +30,7 @@ namespace Heroes.Tests.PlayMode
             if (pick > 2)
             {
                 var h = FxCapture.Game.Game.team[slot]; var d = Data.Heroes[slot][pick];
-                h.Name = d.Name; h.Pick = pick; h.R = d.R; h.Sp = d.Sp.Clone();
+                h.Name = d.Name; h.Pick = pick; h.R = d.R; h.Sp = d.Sp.Clone(); Abil2Kit.RefreshRow();
             }
             yield return FxShowcase.Fire(slot);
             int frame = 0;
@@ -89,7 +89,7 @@ namespace Heroes.Tests.PlayMode
             if (pick > 2)
             {
                 var h = FxCapture.Game.Game.team[slot]; var d = Data.Heroes[slot][pick];
-                h.Name = d.Name; h.Pick = pick; h.R = d.R; h.Sp = d.Sp.Clone();
+                h.Name = d.Name; h.Pick = pick; h.R = d.R; h.Sp = d.Sp.Clone(); Abil2Kit.RefreshRow();
             }
             Check(slug == HeroArtLibrary.Slug(FxCapture.Game.Game.team[slot].Name), slug + ": wrong hero in slot " + slot);
             yield return FxShowcase.Fire(slot);

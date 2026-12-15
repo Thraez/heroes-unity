@@ -30,6 +30,17 @@ namespace Heroes.Tests.PlayMode
             if (!double.IsNaN(pow)) h.Sp.Pow = pow;
         }
 
+        /// <summary>
+        /// Call after a test put another hero's name on a slot of the team (NewGame clamps picks to 0..2): the row of figures
+        /// follows the team only when a fight starts, so without this the shots show the old hero in the row.
+        /// </summary>
+        public static void RefreshRow()
+        {
+            var m = typeof(HeroesGame).GetMethod("RefreshPortraits", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            Assert.IsNotNull(m, "HeroesGame.RefreshPortraits has gone: the patched heroes would show the wrong figure in the row");
+            m.Invoke(FxCapture.Game, null);
+        }
+
         public static IEnumerator UntilT(float t)
         {
             int n = 0;
