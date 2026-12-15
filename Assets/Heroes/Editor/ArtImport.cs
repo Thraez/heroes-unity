@@ -124,6 +124,27 @@ namespace Heroes.Editor
             ti.SaveAndReimport();
         }
 
+        /// <summary>
+        /// Put the import settings of ArtPostprocessor on the painted strips that scroll sideways and import them again.
+        /// A strip that was imported before it was on the tiling list keeps its old clamp setting until this runs.
+        /// Batchmode: -executeMethod Heroes.Editor.ArtImport.ReimportStrips.
+        /// </summary>
+        [MenuItem("Heroes/Setup/Reimport Tiling Strips")]
+        public static void ReimportStrips()
+        {
+            int done = 0;
+            foreach (var name in new[] { "dusk-thread", "veil-beam", "rime-sleet", "tide-wash" })
+            {
+                string path = ArtPostprocessor.VfxRoot + name + ".png";
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) { Debug.LogWarning("[HeroesArt] no strip at " + path); continue; }
+                ArtPostprocessor.Apply(ti, path);
+                ti.SaveAndReimport();
+                if (ti.wrapModeU != TextureWrapMode.Repeat) Debug.LogWarning("[HeroesArt] " + name + " still does not repeat; is it on the list in ArtPostprocessor.Tiles?");
+                done++;
+            }
+            Debug.Log($"[HeroesArt] reimported {done} tiling strips");
+        }
+
         static Sprite Load(string path) => File.Exists(path) ? AssetDatabase.LoadAssetAtPath<Sprite>(path) : null;
     }
 }

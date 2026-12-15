@@ -249,12 +249,19 @@ namespace Heroes.Presentation
         public int b4Shards = 40;
         public float b4ShardRadius = 380;
 
+        [Header("Painted gem burst (fx-gemshard)")]
+        [Tooltip("Width of the burst on one cell of a match of 4 or a blast, canvas px, and how much wider it is in a match of 5.")] public float gemBurstCell = 300, gemBurstStep = 60;
+        [Tooltip("Width at the gem a blast or prism starts from.")] public float gemBurstBlast = 560;
+        [Tooltip("Painted bursts thrown over the board when two prisms meet.")] public int gemBurstBoard = 12;
+        [Tooltip("Seconds and light of every burst.")] public float gemBurstLife = 0.42f, gemBurstBright = 1.25f;
+
         [Header("Frost crystal")]
         public Color iceColour = new Color(0.75f, 0.92f, 1f);
         public float iceMix = 0.5f;
         [Tooltip("Flights shorter than this land at once.")] public float frostInstant = 0.04f;
         public float frostTravelMax = 0.34f, frostArc = 110;
         public float frostBoltWidth = 44, frostBoltBright = 2.4f;
+        [Tooltip("Length of the painted ice lance that flies to a cell (rime-lance), and its trail's width and light.")] public float frostLanceLen = 250, frostLanceTrail = 22, frostLanceTrailBright = 1.1f;
         public Vector2 crystalSize = new Vector2(64, 104);
         public float crystalBright = 1.25f, crystalFrom = 0.7f, crystalTo = 1.15f;
         [Tooltip("The landing ring starts at the cell's rim and opens outward, so it never crosses the gem.")] public float landRimFrom = 92, landRimTo = 130;

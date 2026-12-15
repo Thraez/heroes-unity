@@ -277,5 +277,13 @@ namespace Heroes.Presentation
         public int megaCoins = 18;
         [Tooltip("Half width the flat rose shockwave reaches across the card row.")]
         public float rowWave = 620;
+
+        [Header("Painted beam, seal and ribbon (15 Dec art)")]
+        [Tooltip("Height of the painted veil-beam in Void Verdict, canvas pixels. The bright band is a little under half of it.")] public float paintedBeamWidth = 300;
+        [Tooltip("Light of the painted beam, and strip widths its light runs per second.")] public float paintedBeamBright = 1.3f, paintedBeamScroll = 1.8f;
+        [Tooltip("Size of the closed chain ring (veil-seal) round a silenced hero, canvas pixels. Its open middle is about two thirds of it. The heroes stand about 210 apart, so a much larger ring lies on the neighbours.")] public float sealSize = 270;
+        [Tooltip("The ring comes in at this many times its size and takes this many seconds to close.")] public float sealFrom = 1.9f, sealClose = 0.14f;
+        [Tooltip("Canvas pixels from the middle of the hero's body to the middle of the ring.")] public Vector2 sealAt = new Vector2(0, 20);
+        [Tooltip("Width of the drain ribbons, how far their ends hang from the top of the body, and the seconds they stay down.")] public float ribbonWidth = 100, ribbonDip = -40, ribbonHold = 0.5f;
     }
 }

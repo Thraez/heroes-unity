@@ -83,6 +83,8 @@ namespace Heroes.Presentation
         [Tooltip("Seconds of one swipe shown by the hand: press, slide, lift.")] public float handPeriod = 1.5f;
         [Tooltip("Fingertip size in pixels.")] public float handSize = 74;
         [Tooltip("See-through, so the gem under the fingertip still shows.")] public Color hand = new Color(1f, 1f, 1f, 0.7f);
+        [Tooltip("Size of the painted hand (ui-finger) in pixels, and where its fingertip is on the picture, 0 to 1 from the bottom left.")] public float fingerSize = 200;
+        public Vector2 fingerTip = new Vector2(0.06f, 0.95f);
         [Tooltip("The dark rim round the fingertip.")] public Color handEdge = new Color(0.03f, 0.04f, 0.08f, 0.95f);
         [Tooltip("Rim width in pixels.")] public float handEdgeWidth = 7;
         [Tooltip("The faint line the fingertip leaves behind.")] public Color handTrail = new Color(1f, 1f, 1f, 0.35f);

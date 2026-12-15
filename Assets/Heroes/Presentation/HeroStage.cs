@@ -149,6 +149,15 @@ namespace Heroes.Presentation
             return Mathf.Max(line, fill) * front;
         }, Vector4.zero);
 
+        /// <summary>The target ring: a wide band of light that fades to nothing on both sides, with a faint pool inside it, so no
+        /// hard line lies under the hero. The front is a little stronger than the back.</summary>
+        static Sprite SoftRingSprite() => MakeSprite("SoftRing", 256, 96, (x, y) =>
+        {
+            float u = (x - 128) / 126f, v = (y - 48) / 46f, d = Mathf.Sqrt(u * u + v * v);
+            float band = Mathf.Exp(-(d - 0.68f) * (d - 0.68f) / 0.022f), pool = Mathf.Clamp01(1f - d) * 0.3f, rim = Mathf.Clamp01((1f - d) / 0.12f);
+            return Mathf.Max(band, pool) * rim * Mathf.Lerp(1f, 0.7f, Mathf.Clamp01(y / 96f));
+        }, Vector4.zero);
+
         /// <summary>A rounded frame that glows outward: alpha 1 on the line, fading to 0 over g px outside and a third of that inside. 9-sliced.</summary>
         static Sprite SoftFrameSprite(int r, int g)
         {
@@ -232,8 +241,9 @@ namespace Heroes.Presentation
             v.shieldGlow.material = Heroes.VFX.FxMat.Add(1.5f);
             // rings on the ledge at the figure's base, behind the figure: the ledge hides their front half, the back arc shows round the hips
             float feet = k.ledgeY.y - (body.y - bs.y * 0.5f);
-            var rr = UiArt.RingReady; var rt = UiArt.RingTarget;
-            v.targetRing = Img(root, "TargetRing", 0, 0, k.ringSize.x, k.ringSize.y, k.targetColour, rt != null ? rt : EllipseSprite());
+            var rr = UiArt.RingReady;
+            v.targetRing = Img(root, "TargetRing", 0, 0, k.targetRingSize.x, k.targetRingSize.y, k.targetColour, SoftRingSprite());
+            v.targetRing.material = Heroes.VFX.FxMat.Add(k.targetRingBright);   // light on the ground, not a red line
             v.ring = Img(root, "TapRing", 0, 0, k.ringSize.x, k.ringSize.y, k.readyColour, rr != null ? rr : EllipseSprite());
             foreach (var ri in new[] { v.ring, v.targetRing })
             {
@@ -374,7 +384,7 @@ namespace Heroes.Presentation
         /// <summary>The front halves of the hero's rings: on the ledge, in front of the figure's base and under the strip.</summary>
         void BuildRingFronts(int i, HeroView v, HeroStageTuning k)
         {
-            v.targetRingFront = Img(play, "TargetRingFront" + i, 0, 0, k.ringSize.x, k.ringSize.y, k.targetColour, v.targetRing.sprite);
+            v.targetRingFront = Img(play, "TargetRingFront" + i, 0, 0, k.targetRingSize.x, k.targetRingSize.y, k.targetColour, v.targetRing.sprite); v.targetRingFront.material = v.targetRing.material;
             v.ringFront = Img(play, "TapRingFront" + i, 0, 0, k.ringSize.x, k.ringSize.y, k.readyColour, v.ring.sprite);
             foreach (var ri in new[] { v.ringFront, v.targetRingFront })
             {
@@ -741,7 +751,7 @@ namespace Heroes.Presentation
                 && !BossStage.AttackShowing(k.planBubbleGrace) && !Director.HitShowing;
             string strike = canAim ? StrikeText(i) : null;
             v.targetRing.gameObject.SetActive(strike != null);
-            if (strike != null) { var tc = k.targetColour; tc.a = 0.75f + 0.25f * Mathf.Sin(hudClock * 6f); v.targetRing.color = tc; }
+            if (strike != null) { var tc = k.targetColour; tc.a = Mathf.Lerp(k.targetRingAlpha.x, k.targetRingAlpha.y, 0.5f + 0.5f * Mathf.Sin(hudClock * 4f)); v.targetRing.color = tc; }
             v.ring.gameObject.SetActive(ready);
             if (ready)
             {

@@ -125,7 +125,7 @@ namespace Heroes.Presentation.Bosses
                 // painted moths are dark: a soft glow behind at 1.4 (the art list's 1 to 1.5), not the 2.4 the code moths used
                 mothGlow[i] = Part("Glow" + i, FxTex.Get(FxShape.Glow), mp[i], Vector2.one * size[i] * 1.7f, null, FxMat.Add(MothArt ? 1.4f : 2.4f), glowRt, Fx.Hdr(pal.accent, 0.8f));
                 moth[i] = Part("Moth" + i, mothSp, mp[i], Vector2.one * size[i], null, null, swarmRt);
-                mothLit[i] = Part("MothLit" + i, mothSp, mp[i], Vector2.one * size[i], null, litMat, litRt, new Color(1, 1, 1, 0));
+                mothLit[i] = Part("MothLit" + i, Outlined ? FxArt.Get("cinder-moth-glow") : mothSp, mp[i], Vector2.one * size[i], null, Outlined ? FxMat.Add(1.2f) : litMat, litRt, new Color(1, 1, 1, 0));
             }
             if (painted) { core.enabled = false; coreFlash.enabled = false; }   // the painting has its own hive core
             Targets = painted ? new[] { figure.rectTransform, swarmRt } : new[] { core.rectTransform, swarmRt };
@@ -322,7 +322,7 @@ namespace Heroes.Presentation.Bosses
                 {
                     // the painted moth (as in travel) instead of the code shape, which read as lemon blocks in the knot; its
                     // cells already flap, so no x squash, and it is sized like the travelling moths
-                    m.sprite = mothLit[i].sprite = MothFrame(t, phase[i]);
+                    m.sprite = MothFrame(t, phase[i]); if (!Outlined) mothLit[i].sprite = m.sprite;
                     float ps = grow * tk.paintedMothScale;
                     rt.localScale = new Vector3(ps, ps, 1);
                 }
@@ -337,7 +337,13 @@ namespace Heroes.Presentation.Bosses
                 paintA *= 1 - underPlate;
                 m.color = new Color(1, 1, 1, fade * paintA);
                 // no flat colour layer over a painted moth (art list): it read as lemon blocks in the knot
-                mothLit[i].color = Fx.Hdr(tk.mothGlow, mothArt ? 0 : tk.knotMothLight * leanW * fade * paintA);
+                if (mothArt && Outlined)
+                {
+                    // the moths about to strike catch fire at the edges as they gather: every second one, so the knot does not burn white
+                    LayGlow(lt, mp[i], rt.localRotation, size[i] * rt.localScale.x, WingShare[MothCell(t, phase[i])]);
+                    mothLit[i].color = new Color(1, 1, 1, (i & 1) == 0 ? tk.outlineAlpha * leanW * fade * paintA : 0);
+                }
+                else mothLit[i].color = Fx.Hdr(tk.mothGlow, mothArt ? 0 : tk.knotMothLight * leanW * fade * paintA);
                 float flick = 0.75f + 0.25f * Mathf.PerlinNoise(t * 6 + phase[i], 0.5f);
                 // moths bunch at the core when hot: keep their glow flat so the charge does not blow out; under the vortex
                 // plate the glow goes too, or 34 glows stack the sun to white
@@ -794,7 +800,7 @@ namespace Heroes.Presentation.Bosses
                 // the painted ember-burst on the chest; the code flash and star only without it
                 bool art = EmberBurst(chest, k.burstSize);
                 float flareA = Mathf.Min(k.strikeFlareAlpha, k.impactAlphaCap);
-                Fx.Ring(FxLayer.Impact, chest, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 30, 220, 0.3f, k.impactBright);
+                if (!art) Fx.Ring(FxLayer.Impact, chest, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 30, 220, 0.3f, k.impactBright);
                 if (!art)
                 {
                     HeroGlow(chest, Fx.Hdr(Color.Lerp(pal.second, k.emberOrange, 0.4f), flareA), k.strikeFlare, 0.22f, k.impactBright, 0, 0.1f);
@@ -803,7 +809,7 @@ namespace Heroes.Presentation.Bosses
                 var sp = Fx.Sparks(pal.second, pal.accent).Count(14); sp.angle = 90; sp.arc = 160; sp.speedMax = 1000;
                 Fx.Emit(FxLayer.Impact, chest, sp);
                 var sh = Fx.Shards(pal.accent, pal.second).Count(Mathf.Max(1, k.strikeShards)); sh.angle = 90; sh.arc = 170; sh.speedMin = 380; sh.speedMax = 900; sh.sizeMin = 14; sh.sizeMax = 30;
-                Fx.Emit(FxLayer.Impact, chest, sh);
+                Fx.Emit(FxLayer.Impact, chest, sh.Art("ember-coal", 1.3f, 1.6f));   // glowing coals where they bit
                 Fx.Emit(FxLayer.Impact, chest, MothBits(k.strikeMothBits));
                 // aftermath: the figure smoulders (a scorch glow on its silhouette), cinders rise off it, a little smoke
                 FigureScorch(hit);
@@ -954,8 +960,7 @@ namespace Heroes.Presentation.Bosses
                     if (fx != null) fx.FlashHero(c);
                     var at = HeroesFx.Card(c);
                     HeroGlow(at, Fx.Hdr(k.emberOrange, Mathf.Min(k.burnGlowAlpha, k.impactAlphaCap)), 400, 0.25f, k.impactBright);
-                    EmberBurst(at, k.burstSize);
-                    Fx.Ring(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 40, k.burnRing, 0.35f, k.impactBright);
+                    if (!EmberBurst(at, k.burstSize)) Fx.Ring(FxLayer.Impact, at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 40, k.burnRing, 0.35f, k.impactBright);
                     var em = Fx.Embers(pal.second, pal.accent).Count(18); em.radius = 90; em.speedMin = 120; em.speedMax = 420; em.angle = 90; em.arc = 120;
                     Fx.Emit(FxLayer.Impact, at, em);
                     Fx.Emit(FxLayer.Impact, at + new Vector2(0, 60), MothBits(k.burnMothBits));
@@ -970,7 +975,7 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>
         /// Wildfire's telegraph through the wind-up: an ember rim behind every hero it will hit (HeroesFx.FigureGlow), up to
-        /// half on the first beat and full on the second, pulsing, gone just after the hit; and a flat ember ring on the
+        /// half on the first beat and full on the second, pulsing, gone just after the hit; and a pool of ember light on the
         /// ledge under each of them on each beat (HeroesFx.CardFeet).
         /// </summary>
         void WildMarks(float beat, float land, CinderSwarmTuning k)
@@ -989,9 +994,13 @@ namespace Heroes.Presentation.Bosses
                     return peak * up * pulse * end;
                 }, k.wildMarkScale, true, false, 1f, 0, true);
                 var feet = HeroesFx.CardFeet(s) + new Vector2(0, 16);
-                float aspect = k.wildMarkRing.x > 0 ? k.wildMarkRing.y / k.wildMarkRing.x : 0.3f;
+                // a pool of ember light on the ledge on each beat, where two thin drawn ellipses popped
                 for (int b = 0; b < 2; b++)
-                    Fx.Ring(FxLayer.Impact, feet, Fx.Hdr(k.emberOrange, k.impactAlphaCap), k.wildMarkRing.x * 0.3f, k.wildMarkRing.x * 0.5f, 0.3f, k.impactBright, true, beat * b, aspect);
+                    S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), feet, k.wildMarkRing * 1.5f, Fx.Hdr(k.emberOrange, 0), FxMat.Add(k.impactBright), beat, (it, p) =>
+                    {
+                        it.rt.sizeDelta = k.wildMarkRing * Mathf.Lerp(1f, 1.7f, Ease.OutCubic(p));
+                        it.img.color = Fx.Hdr(k.emberOrange, k.impactAlphaCap * Ease.Bump(p, 0.2f));
+                    }, beat * b, true);
             }
         }
 
@@ -1061,7 +1070,9 @@ namespace Heroes.Presentation.Bosses
         void Stream(Vector2 a, Vector2 b, Vector2 bend, float travel, CinderSwarmTuning.StreamLook look, Action arrive, bool behind = false)
         {
             var k = Tuning<CinderSwarmTuning>.I;
-            int nf = Mathf.Max(0, look.followers), ns = Mathf.Max(2, look.segments);
+            // the drawn ribbon only stands in when the painted cinder-trail is missing: under it, it read as a flat yellow band
+            var trailSp = FxArt.Pick("cinder-trail");
+            int nf = Mathf.Max(0, look.followers), ns = trailSp != null ? 0 : Mathf.Max(2, look.segments);
             // many followers fly as one pack: the lag between them shrinks so the whole pack trails the lead by at most
             // followerTrail (strike: 15 followers in 0.1 s, so about 10 of the 16 moths are in the air at once mid path)
             float lag = nf > 0 ? Mathf.Min(look.followerLag, Mathf.Max(0.001f, look.followerTrail) / nf) : look.followerLag;
@@ -1076,14 +1087,17 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < ns; i++) outer[i] = Img(g.rt, dotSp, ribbonMat, Vector2.zero, Fx.Hdr(look.trailTail, 0));
             for (int i = 0; i < ns; i++) inner[i] = Img(g.rt, dotSp, ribbonMat, Vector2.zero, Fx.Hdr(Color.white, 0));
             // the painted cinder-trail (head at the right, additive, white tint) behind the lead moth, over the ribbon
-            var trailSp = FxArt.Get("cinder-trail");
-            var trailArt = trailSp != null ? Img(g.rt, trailSp, FxMat.Add(1.2f), new Vector2(k.trailArtLength, Mathf.Max(24, look.trailWidth * 1.6f)), new Color(1, 1, 1, 0)) : null;
+            // as long as the stretch the ribbon covered, inside trailArtSpan, and never squashed: its own shape gives its height
+            float trailLen = Mathf.Clamp((b - a).magnitude * look.trailLength, k.trailArtSpan.x, k.trailArtSpan.y) * Mathf.Clamp(look.leadSize / 112f, 0.6f, 1.2f);
+            var trailArt = trailSp != null ? Img(g.rt, trailSp, FxMat.Add(1.2f), new Vector2(trailLen, trailLen / FxArt.Aspect("cinder-trail")), new Color(1, 1, 1, 0)) : null;
             if (trailArt != null) trailArt.rectTransform.pivot = new Vector2(1f, 0.5f);
             Vector2 trailAt = a, trailTan = b - a;
             // moths are sized by wingspan; the sprite is a little larger than the wings. Each gets a soft ember glow under it.
             // over each moth a flat ember colour layer (alpha blended) so the dark painted wings read #FFB040 on the board
             bool art = MothArt; float artK = art ? MothSpan * k.paintedMothScale : 1f;
-            var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = art ? FxMat.Alpha() : MothMat(k); var litMat = LitMat(k);
+            // these moths strike: each wears the painted outline of fire where the soft round glow was
+            var outline = art ? FxArt.Pick("cinder-moth-glow") : null; if (outline != null) glowSp = outline;
+            var glowMat = FxMat.Add(outline != null ? 1.2f : k.mothGlowBright); var mothMat = art ? FxMat.Alpha() : MothMat(k); var litMat = LitMat(k);
             var fGlow = new Image[nf]; var fol = new Image[nf]; var fLit = new Image[nf]; var fOff = new float[nf];
             for (int i = 0; i < nf; i++)
             {
@@ -1111,7 +1125,13 @@ namespace Heroes.Presentation.Bosses
                 {
                     // the painted moth flaps by stepping its cells 1, 2, 3, 2; a small orange glow behind, no flat colour layer over it
                     m.sprite = MothFrame(age, phase); m.rectTransform.localScale = Vector3.one;
-                    m.color = Color.white; gl.color = Fx.Hdr(k.mothGlow, glowA * 0.7f); lit.color = Fx.Hdr(k.mothGlow, 0);
+                    m.color = Color.white; lit.color = Fx.Hdr(k.mothGlow, 0);
+                    if (outline != null)
+                    {
+                        LayGlow(gl.rectTransform, pos, m.rectTransform.localRotation, m.rectTransform.sizeDelta.x, WingShare[MothCell(age, phase)]);
+                        gl.color = new Color(1, 1, 1, k.outlineAlpha);
+                    }
+                    else gl.color = Fx.Hdr(k.mothGlow, glowA * 0.7f);
                     return;
                 }
                 m.rectTransform.localScale = lit.rectTransform.localScale = new Vector3(flapMin + (1 - flapMin) * Mathf.Abs(Mathf.Sin(age * 40 + phase)), 1, 1);
@@ -1131,7 +1151,7 @@ namespace Heroes.Presentation.Bosses
                     float tf = age < travel ? Mathf.Clamp01(age / 0.04f) : 1 - Mathf.Clamp01((age - travel) / linger);
                     var trt = trailArt.rectTransform; trt.anchoredPosition = trailAt;
                     if (trailTan.sqrMagnitude > 1) trt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(trailTan.y, trailTan.x) * Mathf.Rad2Deg);
-                    trt.localScale = new Vector3(age < travel ? 1 : tf, 1, 1);
+                    trt.localScale = new Vector3(age < travel ? Mathf.Clamp(e * (b - a).magnitude / trailLen, 0.15f, 1) : tf, 1, 1);   // never longer than the way flown
                     trailArt.color = new Color(1, 1, 1, k.trailArtAlpha * tf);
                 }
                 for (int f = 0; f < nf; f++)
@@ -1451,7 +1471,20 @@ namespace Heroes.Presentation.Bosses
         /// <summary>True when the painted cinder-moth sheet loads (4 cells, wings open to folded, head up).</summary>
         static bool MothArt => FxArt.Has("cinder-moth");
         /// <summary>The painted moth cell for this moment of a flap: cells 1, 2, 3, 2 at about 16 steps a second.</summary>
-        static Sprite MothFrame(float age, float phase) => FxArt.Get("cinder-moth", MothSteps[Mathf.Abs((int)(age * 16f + phase * 3f)) % 4]);
+        static bool Outlined => MothArt && FxArt.Usable("cinder-moth-glow");
+        static int MothCell(float age, float phase) => MothSteps[Mathf.Abs((int)(age * 16f + phase * 3f)) % 4];
+        static Sprite MothFrame(float age, float phase) => FxArt.Get("cinder-moth", MothCell(age, phase));
+
+        // The painted cinder-moth-glow is an outline of fire round open wings. The moth stands in the upper half of its cell, so
+        // the outline sits MothUp cells toward the head, and it narrows with the wings (their width per cell of the moth sheet).
+        const float MothUp = 0.23f, MothGlowWide = 1.12f;
+        static readonly float[] WingShare = { 1f, 0.74f, 0.59f, 0.3f };
+        /// <summary>Lays the fire outline round a painted moth whose cell is <paramref name="cell"/> px at pos, head along rot.</summary>
+        static void LayGlow(RectTransform gl, Vector2 pos, Quaternion rot, float cell, float wing)
+        {
+            gl.anchoredPosition = pos + (Vector2)(rot * new Vector3(0, MothUp * cell, 0)); gl.localRotation = rot; gl.localScale = new Vector3(wing, 1, 1);
+            gl.sizeDelta = new Vector2(cell * MothGlowWide, cell * MothGlowWide / FxArt.Aspect("cinder-moth-glow"));
+        }
 
         static Material LitMat(CinderSwarmTuning k) => FxMat.Silhouette(Mathf.Max(1f, k.mothLightBright));
 

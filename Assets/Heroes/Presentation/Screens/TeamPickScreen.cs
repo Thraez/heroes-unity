@@ -283,7 +283,11 @@ namespace Heroes.Presentation
             string hits = h.Sp.Hit > 0 ? "  <size=" + UiTheme.Fmt(k.smallFont) + ">hits " + Short(h.Sp.Hit) + "x</size>" : "";
             UiParts.Text(body, UiKit.Tint(h.Sp.Name, e) + hits, k.heroAbilityFont, k.ink2, true, oneLine: true);
             UiParts.Text(body, MenuText.Ability(h), k.bodyFont, k.ink);
-            if (Store.GetBool("heropieces")) { var p = Data.PiecePowerOf(h); if (p != null) UiParts.Text(body, UiKit.Tint("Gem, " + p.Name + ":", e) + " " + p.Text, k.smallFont, k.ink2); }
+            if (Store.GetBool("heropieces")) { var p = Data.PiecePowerOf(h); if (p != null)
+                {
+                    var gem = UiParts.RowBox(body, "PiecePower", 10, TextAnchor.UpperLeft); UiParts.PieceIcon(gem, p.Key, k.heroStar * 1.4f, e);
+                    var line = UiParts.Text(gem, UiKit.Tint("Gem, " + p.Name + ":", e) + " " + p.Text, k.smallFont, k.ink2); UiKit.Le(line.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
+                } }
             if (Store.GetBool("wants") && !string.IsNullOrEmpty(h.Want) && Data.Wants.TryGetValue(h.Want, out var w)) UiParts.Text(body, "Wants: " + w.Short, k.smallFont, k.gold);
             if (Store.GetBool("bonds")) UiParts.Text(body, "Bond: " + Data.PartnerOf(c, i).Name, k.smallFont, k.gold);
             bool done = Store.HasFeat(h.Name); var feat = UiParts.RowBox(body, "Feat", 10); UiParts.Star(feat, done, k.heroStar);

@@ -83,7 +83,9 @@ namespace Heroes.Presentation.Bosses
             // ice spikes around the feet: hidden until the Whiteout charge grows them
             for (int i = 0; i < ground.Length; i++)
             {
-                ground[i] = Part("GroundSpike", icicleSp, new Vector2(GroundX[i], -282), new Vector2(48, 150 + 30 * (2 - Mathf.Abs(i - 2.5f))), new Vector2(0.5f, 0f));
+                float gh = 150 + 30 * (2 - Mathf.Abs(i - 2.5f)); var gs = FxArt.Pick("rime-spike", i);
+                if (gs != null) gh *= 1.25f;   // the painting has a little empty space over and under the ice
+                ground[i] = Part("GroundSpike", gs != null ? gs : icicleSp, new Vector2(GroundX[i], -282), new Vector2(gs != null ? gh * FxArt.Aspect("rime-spike") : 48, gh), new Vector2(0.5f, 0f));
                 ground[i].rectTransform.localRotation = Quaternion.Euler(0, 0, -GroundX[i] * 0.09f);
                 ground[i].rectTransform.localScale = new Vector3(1, 0, 1);
             }
@@ -670,13 +672,14 @@ namespace Heroes.Presentation.Bosses
                 float len = Mathf.Lerp(k.cellCrystalLen.x, k.cellCrystalLen.y, 1 - Mathf.Abs(u - 0.5f) * 2);
                 var root = baseAt + new Vector2(Mathf.Lerp(-55f, 55f, u), 0);
                 float delay = i * step, life = grow + hold + fade;
+                var spike = FxArt.Pick("rime-spike", seed + i); float artW0 = len * FxArt.Aspect("rime-spike") * 1.1f;
                 // layer 0 is the cyan rim (the same crystal drawn wider and longer as a flat silhouette), layer 1 the crystal
                 for (int layer = 0; layer < 2; layer++)
                 {
                     bool back = layer == 0;
-                    float ww = back ? w + rim * 2.5f : w, ll = back ? len + rim * 2 : len;
+                    float bw = spike != null ? artW0 : w, ww = back ? bw + rim * 2.5f : bw, ll = back ? len + rim * 2 : len;
                     var col = back ? edge : Color.white;
-                    S.Sprite(FxLayer.Travel, icicleSp, root, new Vector2(ww, 0), new Color(col.r, col.g, col.b, 0), back ? FxMat.Silhouette(1.3f) : null, life, (it, p) =>
+                    S.Sprite(FxLayer.Travel, spike != null ? spike : icicleSp, root, new Vector2(ww, 0), new Color(col.r, col.g, col.b, 0), back ? FxMat.Silhouette(1.3f) : spike != null ? FxMat.Alpha() : null, life, (it, p) =>
                     {
                         float t = it.age, gk = Ease.OutBack(Mathf.Clamp01(t / grow));
                         it.rt.pivot = new Vector2(0.5f, 0f);
@@ -695,7 +698,7 @@ namespace Heroes.Presentation.Bosses
             var at = CrownTip(i);
             crownGrow[i] = 0;
             var b = Fx.Shards(Frost, Glacier).Count(big ? 7 : 3); b.sizeMin = 8; b.sizeMax = big ? 20 : 14; b.speedMin = 150; b.speedMax = big ? 500 : 300; b.angle = 90; b.arc = 140;
-            Fx.Emit(FxLayer.Impact, at, b);
+            Fx.Emit(FxLayer.Impact, at, Ice(b));
             Fx.Glow(FxLayer.Impact, at, Frost, big ? 160 : 90, 0.18f, 2.2f);
         }
 
@@ -732,7 +735,7 @@ namespace Heroes.Presentation.Bosses
             {
                 Snap(Random.Range(0, 5), true);
                 var b = Fx.Shards(Frost, Glacier).Count(8); b.sizeMin = 10; b.sizeMax = 26;
-                Fx.Emit(FxLayer.Impact, Centre + new Vector2(Random.Range(-90f, 90f), 40), b);
+                Fx.Emit(FxLayer.Impact, Centre + new Vector2(Random.Range(-90f, 90f), 40), Ice(b));
             }
         }
 
@@ -742,7 +745,7 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < ground.Length; i++)
             {
                 var b = Fx.Shards(Frost, Glacier).Count(5); b.sizeMin = 12; b.sizeMax = 28; b.angle = 90; b.arc = 120;
-                Fx.Emit(FxLayer.Impact, BodyToPlay(new Vector2(GroundX[i], -230)), b);
+                Fx.Emit(FxLayer.Impact, BodyToPlay(new Vector2(GroundX[i], -230)), Ice(b));
             }
             megaGlow = 0;
         }
@@ -769,7 +772,7 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < 5; i++) Snap(i, true);
             var fl = new FxBurst { shape = FxShape.Flake, count = 50, speedMin = 200, speedMax = 900, sizeMin = 14, sizeMax = 32, lifeMin = 0.8f, lifeMax = 1.4f, drag = 0.05f, gravity = 300, spin = 360, radius = 120, intensity = 2f }.Cols(Frost, Glacier);
             Fx.Emit(FxLayer.Impact, Centre, fl);
-            Fx.Ring(FxLayer.Impact, Centre, Frost, 80, 700, 0.6f, 2.5f);
+            if (!RimeBurst(Centre, Tuning<RimeWardenTuning>.I.dieBurst, 0.6f, false)) Fx.Ring(FxLayer.Impact, Centre, Frost, 80, 700, 0.6f, 2.5f);
             return base.Die();
         }
 
@@ -893,14 +896,22 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>Ice spikes burst out of a point in a fan from <paramref name="a0"/> to <paramref name="a1"/> degrees (0 right, 90
         /// up): each shoots out of its root in 70 ms, holds, then melts (shrinks and fades) over the last 40 percent of its life.</summary>
-        void IceSpikes(FxLayer layer, Vector2 at, int n, Vector2 len, float w, float a0, float a1, float life, float delay = 0)
+        /// <remarks>The spikes are the painted rime-spike (its own shape sets the width, so <paramref name="w"/> is only for the
+        /// drawn one). <paramref name="spread"/> roots them along a line that many pixels to each side, so a row grows from the
+        /// ledge, the middle ones tallest, where one shared root would fan them out of a single point.</remarks>
+        void IceSpikes(FxLayer layer, Vector2 at, int n, Vector2 len, float w, float a0, float a1, float life, float delay = 0, float spread = 0)
         {
+            var tn = Tuning<RimeWardenTuning>.I; int cell0 = Random.Range(0, 4);
             for (int i = 0; i < n; i++)
             {
                 float u = n == 1 ? 0.5f : (float)i / (n - 1);
                 float ang = Mathf.Lerp(a0, a1, u) + (n == 1 ? 0 : Fx.Rand(-9f, 9f));
                 float l = Fx.Rand(len.x, len.y), ww = w * Fx.Rand(0.8f, 1.15f);
-                S.Sprite(layer, icicleSp, at, new Vector2(ww, 0), Color.white, null, life, (it, p) =>
+                if (spread > 0) { l = Mathf.Lerp(len.y, len.x, Mathf.Abs(u - 0.5f) * 2) * Fx.Rand(0.9f, 1.1f); if ((i & 1) == 1) l *= 0.8f; }
+                var art = FxArt.Pick("rime-spike", cell0 + i);
+                if (art != null) { l *= tn.spikeArtLen; ww = l * FxArt.Aspect("rime-spike") * Fx.Rand(0.95f, 1.15f); }
+                var root = at + new Vector2(n == 1 ? 0 : Mathf.Lerp(spread, -spread, u), 0);   // a0 leans right, so the first spike stands right
+                S.Sprite(layer, art != null ? art : icicleSp, root, new Vector2(ww, 0), Color.white, art != null ? FxMat.Alpha() : null, life, (it, p) =>
                 {
                     float grow = Ease.OutBack(Mathf.Clamp01(it.age / 0.07f), 2.2f), melt = Mathf.Clamp01((p - 0.6f) / 0.4f);
                     it.rt.pivot = new Vector2(0.5f, 0f);
@@ -909,6 +920,29 @@ namespace Heroes.Presentation.Bosses
                     it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(melt));
                 }, delay + i * 0.012f, true);
             }
+        }
+
+        /// <summary>Ice pieces as the painted rime-shard; the drawn shards stay when the painting is missing. Call it last: it
+        /// scales the sizes the recipe has by then.</summary>
+        static FxBurst Ice(FxBurst b) => b.Art("rime-shard", 1.1f, Tuning<RimeWardenTuning>.I.shardArtScale);
+
+        /// <summary>
+        /// The painted rime-burst: it snaps open to <paramref name="size"/> canvas px and fades, in the place of the old thin
+        /// rings. <paramref name="behind"/> puts it behind the hero figures, where it may be bright. False when the painting is
+        /// missing, so the caller draws its ring.
+        /// </summary>
+        bool RimeBurst(Vector2 at, float size, float life, bool behind, float delay = 0)
+        {
+            var sp = FxArt.Pick("rime-burst"); if (sp == null) return false;
+            var tn = Tuning<RimeWardenTuning>.I; float turn = Fx.Rand(-25f, 25f);
+            var it0 = S.Sprite(FxLayer.Impact, sp, at, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Add(tn.burstBright), life, (it, p) =>
+            {
+                it.rt.sizeDelta = Vector2.one * size * Mathf.Lerp(0.45f, 1f, Ease.OutCubic(Mathf.Clamp01(p / 0.45f)));
+                it.rt.localRotation = Quaternion.Euler(0, 0, turn);
+                it.img.color = new Color(1, 1, 1, Mathf.Clamp01(p / 0.06f) * (1 - Ease.InQuad(p)));
+            }, delay, true);
+            if (behind) Behind(it0);
+            return true;
         }
 
         /// <summary>Frost left on a card: a pale glaze that settles and fades, flakes drifting off it and a wisp of cold mist.</summary>
@@ -950,6 +984,7 @@ namespace Heroes.Presentation.Bosses
         float Lance(int target)
         {
             var k = Tuning<RimeWardenTuning>.I;
+            var feet = HeroesFx.CardFeet(HitSlot(target)) + new Vector2(0, 10);
             float wind = 0.18f, travel = 0.16f, land = wind + travel;
             var at = HeroesFx.CardTop(HitSlot(target)); float lx = Lx(HeroesFx.CardTop(target));   // the lance lands on the guard, the head turns to the marked card
             look = lookWant = new Vector2(lx * 16, -9);
@@ -959,24 +994,25 @@ namespace Heroes.Presentation.Bosses
             S.After(wind * 0.4f, () => Snap(2, true), true);
             var tip = CrownTip(2);
             float side = lx >= 0 ? 1 : -1;
-            var from = UnderCeiling(tip + new Vector2(k.lanceFrom.x * side, k.lanceFrom.y), at, k.lanceSize, k.lanceCeiling, out float ang);
-            var dir = (at - from).normalized; float h = k.lanceSize.y;
+            var from = UnderCeiling(tip + new Vector2(k.lanceFrom.x * side, k.lanceFrom.y), at, k.strikeLance, k.lanceCeiling, out float ang);
+            var dir = (at - from).normalized; float h = k.strikeLance.y;
             var stop = at - dir * h * 0.42f;   // the tip, not the centre, lands on the card
             // a cyan halo of added light behind the lance, so it glows cyan over the dark board. The Glow texture falls as
             // (1 - r)^3, down to 15 percent at 47 percent of its radius, so the quad is 2.1 times the size that shows: 220 px
             // wide shows about 0.7 x 1.5 x 0.15 = 0.16 at its edge and 0.46 at 110 px across. No bolt runs ahead of it any more
             // (its long thin streak read as the lance being a needle); frost puffs trail the tail instead
-            ThrowLance(tip, from, stop, ang, k.lanceSize, new Vector2(k.lanceHaloW, h * k.lanceHalo.y) * 2.1f, k.lanceHaloColor, k.lanceHaloAlpha, FxMat.Add(k.lanceHaloIntensity),
+            ThrowLance(tip, from, stop, ang, k.strikeLance, new Vector2(k.lanceHaloW, h * k.lanceHalo.y) * 2.1f, k.lanceHaloColor, k.lanceHaloAlpha, FxMat.Add(k.lanceHaloIntensity),
                 wind, travel, false, k.lanceCeiling, Mathf.Max(0, k.lanceWakePuffs));
             for (int i = 0; i < 3; i++) { float u = (i + 0.5f) / 3; ShedFrost(Vector2.Lerp(from, stop, u), wind + travel * u, 4); }
             S.After(land, () =>
             {
                 Land(at, 1);
-                Fx.Ring(FxLayer.Impact, at, Frost, 30, 230, 0.3f, 2.5f, true);
+                // the painted burst opens behind the figure where the lance went in; the ice then grows from the ledge at its feet
+                if (!RimeBurst(at, k.strikeBurst, 0.34f, true)) Fx.Ring(FxLayer.Impact, at, Frost, 30, 230, 0.3f, 2.5f, true);
                 var sh = Fx.Shards(Frost, Glacier).Count(12); sh.angle = 90; sh.arc = 220; sh.sizeMin = 12; sh.sizeMax = 30;
-                Fx.Emit(FxLayer.Impact, at, sh);
+                Fx.Emit(FxLayer.Impact, at, Ice(sh));
                 Fx.Emit(FxLayer.Impact, at, Fx.Glints(Color.white, Frost).Count(5));
-                IceSpikes(FxLayer.Impact, at + new Vector2(0, -60), k.strikeSpikes, k.strikeSpikeLen, k.strikeSpikeW, -25, 205, k.strikeSpikeLife);
+                IceSpikes(FxLayer.Impact, feet, k.strikeSpikes, k.strikeSpikeLen, k.strikeSpikeW, 62, 118, k.strikeSpikeLife, 0.03f, k.ledgeSpread);
                 FrostPatch(at + new Vector2(0, -50), k.strikePatch, 0.04f);
             }, true);
             return land;
@@ -999,8 +1035,11 @@ namespace Heroes.Presentation.Bosses
             S.After(cast, () =>
             {
                 castGlow = 1.3f;
-                Fx.Ring(FxLayer.Impact, c, Frost, 60, 300, 0.45f, 2.5f, true);
-                Fx.Ring(FxLayer.Impact, c, Glacier, 40, 240, 0.4f, 2f, true, 0.05f);
+                if (!RimeBurst(c, k.castBurst, 0.45f, false))
+                {
+                    Fx.Ring(FxLayer.Impact, c, Frost, 60, 300, 0.45f, 2.5f, true);
+                    Fx.Ring(FxLayer.Impact, c, Glacier, 40, 240, 0.4f, 2f, true, 0.05f);
+                }
                 // the burst: a cyan glow at light intensity gatherIntensity with a white core gatherCore of its size, so the chest
                 // reads as cold light and not as a white blob
                 Fx.Glow(FxLayer.Impact, c, k.gatherColor, k.frostBurst, 0.35f, k.gatherIntensity);
@@ -1026,7 +1065,7 @@ namespace Heroes.Presentation.Bosses
                         HeroGlow(at, Frost, 200, 0.18f, 2f);
                         var f = new FxBurst { shape = FxShape.Flake, count = 6, speedMin = 120, speedMax = 380, sizeMin = 10, sizeMax = 20, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -60, arc = 90, intensity = 2f }.Cols(Frost, Glacier);
                         Fx.Emit(FxLayer.Impact, at, f);
-                        IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(slot) + new Vector2(0, 10), k.frostCardSpikes, k.frostSpikeLen, 24, 65, 115, 0.45f);   // from the feet, up: a fan from the head crossed the faces
+                        IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(slot) + new Vector2(0, 10), k.frostCardSpikes, k.frostSpikeLen, 24, 65, 115, 0.45f, 0, 50);   // from the feet, up: a fan from the head crossed the faces
                     }, true);
                 }
             }, true);
@@ -1183,15 +1222,18 @@ namespace Heroes.Presentation.Bosses
                 for (int sgn = -1; sgn <= 1; sgn += 2)
                 {
                     var sh = Fx.Shards(Frost, Glacier).Count(8); sh.angle = sgn < 0 ? 235 : 55; sh.arc = 50; sh.sizeMin = 12; sh.sizeMax = 28;
-                    Fx.Emit(FxLayer.Impact, at, sh);
+                    Fx.Emit(FxLayer.Impact, at, Ice(sh));
                 }
                 // the frozen streak stays on the card a moment, ice spikes jutting out of it on both sides
-                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), at, new Vector2(len * 0.8f, 10), Fx.Hdr(Frost, 0.9f), FxMat.Add(2f), 0.8f, (it, p) =>
+                // with the painted ice the bar is left out (it read as a thin white rod): a row of ice grows from the ledge instead
+                bool grown = FxArt.Usable("rime-spike");
+                if (grown) IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(target) + new Vector2(0, 10), k.slashSpikes, k.slashSpikeLen, 26, 62, 118, 0.7f, 0.02f, k.ledgeSpread);
+                else S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), at, new Vector2(len * 0.8f, 10), Fx.Hdr(Frost, 0.9f), FxMat.Add(2f), 0.8f, (it, p) =>
                 {
                     it.rt.localRotation = Quaternion.Euler(0, 0, angD);
                     it.img.color = Fx.Hdr(Color.Lerp(Frost, Glacier, p), 0.9f * (1 - Ease.InQuad(p)));
                 }, 0, true);
-                int n = Mathf.Max(0, k.slashSpikes);
+                int n = grown ? 0 : Mathf.Max(0, k.slashSpikes);
                 for (int i = 0; i < n; i++)
                 {
                     float u = n == 1 ? 0.5f : (float)i / (n - 1);
@@ -1226,30 +1268,31 @@ namespace Heroes.Presentation.Bosses
             float X(float age) => 140 + speed * (age + rear - land);
             float life = 0.55f; var wall = k.sleetWall;
             float Fade(float age) => 1 - Mathf.Clamp01((age - 0.36f) / 0.19f);
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), wall, Fx.Hdr(Glacier, 0.8f), FxMat.Add(2f), life, (it, p) =>
+            bool storm = SleetStrip(X, Fade, life, rear, k);
+            if (!storm) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), wall, Fx.Hdr(Glacier, 0.8f), FxMat.Add(2f), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age), y);
                 it.img.color = Fx.Hdr(Glacier, 0.8f * Fade(it.age));
             }, rear, true);
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), new Vector2(wall.x * 0.4f, wall.y * 0.95f), Fx.Hdr(Frost, 0.9f), FxMat.Add(2.6f), life, (it, p) =>
+            if (!storm) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), new Vector2(wall.x * 0.4f, wall.y * 0.95f), Fx.Hdr(Frost, 0.9f), FxMat.Add(2.6f), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age) + 30, y);
                 it.img.color = Fx.Hdr(Frost, 0.9f * Fade(it.age));
             }, rear, true);
             // a solid frost band the height of the card row rides the front, under the bright edge, the streaks and the needles
             var bandSz = k.sleetBand; float bandY = k.sleetBandY, bandLead = k.sleetBandLead, bandA = k.sleetBandAlpha; var bc = k.sleetBandColor;
-            S.Sprite(FxLayer.Travel, null, new Vector2(X(0) + bandLead, bandY), bandSz, new Color(bc.r, bc.g, bc.b, 0), FxMat.Alpha(), life, (it, p) =>
+            if (!storm) S.Sprite(FxLayer.Travel, null, new Vector2(X(0) + bandLead, bandY), bandSz, new Color(bc.r, bc.g, bc.b, 0), FxMat.Alpha(), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age) + bandLead, bandY);
                 it.img.color = new Color(bc.r, bc.g, bc.b, bandA * Fade(it.age));
             }, rear, true);
             // the bright leading edge
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), new Vector2(70, wall.y * 0.9f), Fx.Hdr(Color.white, 1f), FxMat.Add(3f), life, (it, p) =>
+            if (!storm) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(X(0), y), new Vector2(70, wall.y * 0.9f), Fx.Hdr(Color.white, 1f), FxMat.Add(3f), life, (it, p) =>
             {
                 it.rt.anchoredPosition = new Vector2(X(it.age) + 110, y);
                 it.img.color = Fx.Hdr(Color.white, Fade(it.age));
             }, rear, true);
-            int streaks = Mathf.Max(0, k.sleetStreaks);
+            int streaks = storm ? 0 : Mathf.Max(0, k.sleetStreaks);
             for (int i = 0; i < streaks; i++)
             {
                 float ox = Random.Range(-170f, 80f), oy = Random.Range(-wall.y * 0.45f, wall.y * 0.45f), jit = Random.Range(0f, 6.28f), len = Random.Range(70f, 140f);
@@ -1261,7 +1304,7 @@ namespace Heroes.Presentation.Bosses
                 }, rear, true);
             }
             // flat ice needles at the front of the wall, points leading
-            int needles = Mathf.Max(0, k.sleetNeedles); var nd = k.sleetNeedle;
+            int needles = storm ? 0 : Mathf.Max(0, k.sleetNeedles); var nd = k.sleetNeedle;
             for (int i = 0; i < needles; i++)
             {
                 float ox = Random.Range(-40f, 110f), oy = Mathf.Lerp(-wall.y * 0.4f, wall.y * 0.4f, needles == 1 ? 0.5f : (float)i / (needles - 1)) + Random.Range(-15f, 15f);
@@ -1282,13 +1325,48 @@ namespace Heroes.Presentation.Bosses
                     HeroGlow(at, Frost, 250, 0.18f, 2.4f);
                     var f = new FxBurst { shape = FxShape.Flake, count = 8, speedMin = 200, speedMax = 600, sizeMin = 10, sizeMax = 22, lifeMin = 0.4f, lifeMax = 0.7f, spin = 300, angle = -10, arc = 100, intensity = 2f }.Cols(Frost, Glacier);
                     Fx.Emit(FxLayer.Impact, at, f);
+                    if (storm && k.sleetShards > 0)
+                    {
+                        // ice pieces torn along with the wind, low on the figure
+                        var sh = Fx.Shards(Frost, Glacier).Count(k.sleetShards); sh.angle = 12; sh.arc = 60; sh.speedMin = 350; sh.speedMax = 900; sh.sizeMin = 14; sh.sizeMax = 30; sh.radius = 60;
+                        Fx.Emit(FxLayer.Impact, HeroesFx.CardFeet(slot) + new Vector2(0, 90), Ice(sh));
+                    }
                     Fx.Emit(FxLayer.Impact, HeroesFx.Card(slot) + new Vector2(0, -210), Fx.Smoke(new Color(0.75f, 0.88f, 1f, 0.3f)).Count(3));
-                    IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(slot) + new Vector2(0, 10), k.sleetCardSpikes, k.frostSpikeLen, 24, 65, 115, 0.45f);   // from the feet, clear of the faces
+                    IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(slot) + new Vector2(0, 10), k.sleetCardSpikes, k.frostSpikeLen, 24, 50, 80, 0.55f, 0, 50);   // from the feet, clear of the faces
                     FrostPatch(at + new Vector2(0, -70), new Vector2(200, 160));
                     if (slot == 0) { S.HitStop(1); S.Shake(3, Vector2.right); }
                 }, true);
             }
             return land;
+        }
+
+        /// <summary>
+        /// The sweep's body: the painted rime-sleet strip as tall as the figures, its streaks running ahead inside it while it
+        /// crosses the row. The strong copy goes behind the figures; a second one in front stays under the figure cover cap.
+        /// False when the painting is missing, so the drawn wall, band, streaks and needles carry the sweep as before.
+        /// </summary>
+        bool SleetStrip(System.Func<float, float> X, System.Func<float, float> Fade, float life, float delay, RimeWardenTuning k)
+        {
+            var sp = FxArt.Pick("rime-sleet"); if (sp == null) return false;
+            sp.texture.wrapModeU = TextureWrapMode.Repeat;   // it scrolls; the file may still carry the old clamp setting
+            var size = k.stormSize; float y = (HeroesFx.CardTop(2).y + HeroesFx.CardFeet(2).y) * 0.5f;
+            float share = size.x / Mathf.Max(1, size.y * FxArt.Aspect("rime-sleet"));   // the part of the strip one copy shows, so it is never squashed
+            for (int layer = 0; layer < 2; layer++)
+            {
+                bool front = layer == 1; float top = front ? HeroesFx.FigureCoverMax / Mathf.Max(1, k.stormBright) : 1, lead = front ? 60 : 0, u0 = front ? 0.4f : 0;
+                var mesh = (Feather)null;
+                var strip = S.Sprite(FxLayer.Travel, sp, new Vector2(X(0), y), size, new Color(1, 1, 1, 0), FxMat.Add(k.stormBright), life, (it, p) =>
+                {
+                    // its front edge, not its middle, is the sweep's front
+                    it.rt.anchoredPosition = new Vector2(X(it.age) + lead - size.x * 0.32f, y);
+                    it.img.color = new Color(1, 1, 1, top * Mathf.Clamp01(it.age / 0.05f) * Fade(it.age));
+                    if (mesh != null) { mesh.scroll = u0 - it.age * k.stormScroll; it.img.SetVerticesDirty(); }
+                }, delay, true);
+                if (strip == null || strip.go == null) continue;
+                mesh = strip.go.AddComponent<Feather>(); mesh.edge = new Vector2(size.x * 0.3f, size.y * 0.12f); mesh.share = share; mesh.scroll = u0;
+                if (!front) Behind(strip);
+            }
+            return true;
         }
 
         /// <summary>
@@ -1351,17 +1429,20 @@ namespace Heroes.Presentation.Bosses
                 Land(at, 2);
                 HeroFrame(Ink, at, Frost, HeroTargets(HitSlot(target)), 3, true); fx.FlashHero(HitSlot(target));
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.9f);
-                // the rings spread flat on the ledge round the feet, not as circles through the face
-                Fx.Ring(FxLayer.Impact, feet, Frost, 60, 260, 0.4f, 3f, false, 0, 0.3f);
-                Fx.Ring(FxLayer.Impact, feet, Glacier, 40, 320, 0.35f, 2.5f, true, 0.04f, 0.3f);
+                // the painted burst opens behind the figure. Without it, rings spread flat on the ledge round the feet
+                if (!RimeBurst(at, k.megaBurst, 0.5f, true))
+                {
+                    Fx.Ring(FxLayer.Impact, feet, Frost, 60, 260, 0.4f, 3f, false, 0, 0.3f);
+                    Fx.Ring(FxLayer.Impact, feet, Glacier, 40, 320, 0.35f, 2.5f, true, 0.04f, 0.3f);
+                }
                 // shards kick up and out from the feet; the flakes burst from the chest and mostly fall
                 var sh = Fx.Shards(Frost, Glacier).Count(26); sh.angle = 90; sh.arc = 150;
-                Fx.Emit(FxLayer.Impact, feet, sh);
+                Fx.Emit(FxLayer.Impact, feet, Ice(sh));
                 var fl = new FxBurst { shape = FxShape.Flake, count = 40, speedMin = 300, speedMax = 1100, sizeMin = 14, sizeMax = 32, lifeMin = 0.6f, lifeMax = 1.2f, drag = 0.06f, gravity = 250, spin = 360, intensity = 2.2f, angle = -90, arc = 230 }.Cols(Color.white, Frost);
                 Fx.Emit(FxLayer.Impact, at, fl);
                 Fx.Emit(FxLayer.Impact, at, Fx.Smoke(new Color(0.8f, 0.9f, 1f, 0.5f)).Count(6));
                 // from the feet, up, like the frost and sleet spikes: a -20 to 200 star from face height covered the face
-                IceSpikes(FxLayer.Impact, feet, k.megaSpikes, k.megaSpikeLen, k.megaSpikeW, 60, 120, k.megaSpikeLife);
+                IceSpikes(FxLayer.Impact, feet, k.megaSpikes, k.megaSpikeLen, k.megaSpikeW, 58, 122, k.megaSpikeLife, 0.02f, k.ledgeSpread * 1.4f);
                 FrostPatch(at + new Vector2(0, -40), new Vector2(380, 240), 0.05f);
                 // the blizzard settles: snow over the hero row for a moment
                 var snow = new FxBurst { shape = FxShape.Flake, rate = k.snowRate, duration = k.snowLife, radius = 520, angle = -100, arc = 40, speedMin = 60, speedMax = 180, sizeMin = 10, sizeMax = 24, lifeMin = 0.7f, lifeMax = 1.1f, gravity = 120, drag = 0.03f, spin = 200, intensity = 1.8f }.Cols(Color.white, Frost);
@@ -1436,6 +1517,8 @@ namespace Heroes.Presentation.Bosses
             public Vector2 edge;
             public float capY = float.NegativeInfinity, cap = 1, capBlend = 80;
             public Vector2 rampU;
+            /// <summary>For a strip that repeats sideways: the part of its width shown (1 = all) and where that part starts.</summary>
+            public float share = 1, scroll;
             static readonly List<float> xs = new List<float>(), ys = new List<float>();
 
             public override void ModifyMesh(VertexHelper vh)
@@ -1464,7 +1547,7 @@ namespace Heroes.Presentation.Bosses
                         float fy = ey > 0 ? Mathf.Clamp01(Mathf.Min(y - r.yMin, r.yMax - y) / ey) : 1;
                         float a = capped ? Mathf.Lerp(Mathf.Min(c.a, cap), c.a, Mathf.Clamp01((y - capL) / Mathf.Max(1, capBlend))) : c.a;
                         if (ramp) a *= Mathf.Clamp01((x - r0) / Mathf.Max(1, r1 - r0));
-                        var u = new Vector2(Mathf.Lerp(uv.x, uv.z, (x - r.xMin) / r.width), Mathf.Lerp(uv.y, uv.w, (y - r.yMin) / r.height));
+                        var u = new Vector2(Mathf.LerpUnclamped(uv.x, uv.z, scroll + share * (x - r.xMin) / r.width), Mathf.Lerp(uv.y, uv.w, (y - r.yMin) / r.height));
                         vh.AddVert(new Vector3(x, y), new Color(c.r, c.g, c.b, a * Mathf.Min(fx, fy)), u);
                     }
                 for (int j = 0; j < ny - 1; j++)

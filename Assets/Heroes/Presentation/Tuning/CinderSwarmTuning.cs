@@ -219,5 +219,7 @@ namespace Heroes.Presentation
 
         [Header("Painted moths")]
         [Tooltip("Size of a painted cinder-moth cell as a share of the moth's wingspan (the cell has room round the wings).")] public float paintedMothScale = 1.2f;
+        [Tooltip("Strength of the painted outline of fire (cinder-moth-glow) on the moths that are about to strike and on those in flight.")] [Range(0, 1)] public float outlineAlpha = 0.8f;
+        [Tooltip("Shortest and longest painted cinder-trail behind a lead moth, canvas pixels. It is as long as the part of the path trailLength names, inside these.")] public Vector2 trailArtSpan = new Vector2(240, 460);
     }
 }

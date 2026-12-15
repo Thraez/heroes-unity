@@ -30,6 +30,20 @@ namespace Heroes.Presentation
             return s;
         }
 
+        // the two painted rows of power marks, left to right, by the power's key (docs/art-requests-1.md, 26 and 27)
+        static readonly string[][] pieceIcons = { new[] { "anvil", "spring", "bark", "lightfeet", "thread" }, new[] { "flare", "tidepool", "watering", "glint", "shade" } };
+
+        /// <summary>The mark of a hero piece's power (PiecePowerDef.Key), white, to be tinted; null without the painting or for an unknown key.</summary>
+        public static Sprite PieceIcon(string key)
+        {
+            for (int s = 0; s < pieceIcons.Length; s++)
+            {
+                int i = System.Array.IndexOf(pieceIcons[s], key);
+                if (i >= 0) return Part("piece-icons-" + (s + 1), key, new Rect(i / 5f, 0, 0.2f, 1));
+            }
+            return null;
+        }
+
         /// <summary>
         /// Part of a painted piece as its own sprite: <paramref name="share"/> is x, y, width, height as shares of the image
         /// (y from the bottom), with a 9-slice border in px. Null when the piece is not there.

@@ -59,6 +59,8 @@ namespace Heroes.Presentation
             // the rim is a hollow circle, so the gem under the see-through fingertip still shows
             handEdgeImg = UiKit.Img(hand, "Edge", k.handEdge); handEdgeImg.sprite = CircleRing(); handEdgeImg.type = Image.Type.Simple; handEdge = handEdgeImg.rectTransform;
             handTipImg = UiKit.Img(hand, "Tip", k.hand, UiKit.Rounded(k.handSize * 0.5f)); handTip = handTipImg.rectTransform;
+            var finger = UiArt.Get("ui-finger");
+            if (finger != null) { handTipImg.sprite = finger; handTipImg.type = Image.Type.Simple; handTipImg.preserveAspect = true; handEdgeImg.enabled = false; fingerOn = true; }
             foreach (var r in new[] { handTrail, handGoal, handEdge, handTip }) { r.anchorMin = r.anchorMax = Vector2.zero; r.pivot = new Vector2(0.5f, 0.5f); }
 
             // the coach panel: the step count with its dots, the line, and the buttons
@@ -217,6 +219,7 @@ namespace Heroes.Presentation
             if (handOn) TickHand(k, still);
         }
 
+        bool fingerOn;
         void TickHand(TutorialTuning k, bool still)
         {
             // still: the end of the swipe, with the trail showing where it came from
@@ -228,9 +231,16 @@ namespace Heroes.Presentation
             Vector2 at = Vector2.Lerp(handFrom, handTo, slide);
             float s = k.handSize;
             handTip.anchoredPosition = at; handTip.sizeDelta = new Vector2(s, s) * press;
+            if (fingerOn)
+            {
+                // the painted glove: its fingertip (upper left of the picture) is what touches the gem. By the right edge of the
+                // screen it is turned over, so the hand does not run off
+                bool flip = Mathf.Max(handFrom.x, handTo.x) + k.fingerSize * 0.8f > W;
+                handTip.pivot = k.fingerTip; handTip.sizeDelta = Vector2.one * k.fingerSize; handTip.localScale = new Vector3(flip ? -press : press, press, 1);
+            }
             float rim = Mathf.Max(1f, k.handEdgeWidth);
             handEdge.anchoredPosition = at; handEdge.sizeDelta = new Vector2(s + 2 * rim, s + 2 * rim) * press;
-            var tc = k.hand; tc.a *= alpha; handTipImg.color = tc;
+            var tc = fingerOn ? Color.white : k.hand; tc.a *= alpha; handTipImg.color = tc;
             var ec = k.handEdge; ec.a *= alpha; handEdgeImg.color = ec;
             // the trail runs from the first gem to the fingertip
             Vector2 d = at - handFrom; float len = d.magnitude;

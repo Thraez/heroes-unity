@@ -433,7 +433,40 @@ namespace Heroes.Presentation
             Pop("+" + Mathf.RoundToInt((float)amt), HeroesFx.Card(s) + h.offset, Tuning<DamageNumbersTuning>.I.healColour, h.size, h.life, h.rise, h.popFrom);
         }
 
-        FxItem chainItem; int chainN;
+        /// <summary>
+        /// A dark pill behind a short label, with the painted ui-chain-burst flaring out round it in the label's colour (its middle
+        /// is empty, so the pill is the ground), so the label reads over bright gems. It holds, rises and fades on Pop's own timing. Make it before the
+        /// label: what is made later draws on top. <paramref name="textW"/> is the label's width in canvas px.
+        /// </summary>
+        internal static FxItem LabelPlate(FxStage S, Vector2 at, float textW, float size, Color edge, float life, float rise)
+        {
+            if (S == null) return null;
+            var tk = Tuning<DamageNumbersTuning>.I; var art = UiArt.Get("ui-chain-burst");
+            float hold = Mathf.Max(tk.minHold, life - tk.fadeTime);
+            at.x = Mathf.Clamp(at.x, textW * 0.5f + tk.playMargin, Mathf.Max(textW * 0.5f + tk.playMargin, S.size.x - textW * 0.5f - tk.playMargin));   // where Pop keeps the label
+            var pill = new Vector2(textW + size * tk.platePad.x, size * tk.platePad.y); var flare = new Vector2(pill.x * tk.plateFlare.x, pill.y * tk.plateFlare.y);
+            var g = S.Group(FxLayer.Numbers, at, life, null, 0, true);
+            Image Layer(string name, Sprite sp, Vector2 box, bool sliced)
+            {
+                var o = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); var r = (RectTransform)o.transform;
+                r.SetParent(g.rt, false); r.sizeDelta = box; var im = o.GetComponent<Image>(); im.sprite = sp; if (sliced) im.type = Image.Type.Sliced; im.raycastTarget = false; im.color = Color.clear; return im;
+            }
+            var rim = art != null ? Layer("rim", art, flare, false) : null; var dark = Layer("dark", UiKit.Rounded(pill.y * 0.5f), pill, true); float darkA = tk.plateColour.a;
+            g.tick = (it, p) =>
+            {
+                float out01 = Mathf.Clamp01((it.age - hold) / Mathf.Max(0.01f, life - hold)), open = Ease.OutCubic(Mathf.Clamp01(it.age / 0.09f)), a = open * (1 - out01);
+                it.rt.anchoredPosition = at + new Vector2(0, rise * Ease.OutQuad(out01));
+                it.rt.localScale = Vector3.one * Mathf.Lerp(0.7f, 1f, open);
+                if (rim != null) rim.color = new Color(edge.r, edge.g, edge.b, a);
+                dark.color = new Color(tk.plateColour.r, tk.plateColour.g, tk.plateColour.b, darkA * a);
+            };
+            return g;
+        }
+
+        /// <summary>A bold label's width, near enough to size a plate by.</summary>
+        internal static float LabelWidth(string text, float size) => text.Length * size * 0.58f;
+
+        FxItem chainItem, chainPlate; int chainN;
 
         /// <summary>
         /// One chain step: the counter in the board's top right corner, sized and coloured by its level (HTML 3258-3262),
@@ -451,7 +484,11 @@ namespace Heroes.Presentation
             if (chainItem != null && chainItem.Alive) chainItem.life = Mathf.Min(chainItem.life, chainItem.age);   // one counter at a time
             int lv = Mathf.Clamp(n, 0, 5);
             bool calm = S != null && S.feel != null && S.feel.reducedMotion;
-            var it = chainItem = Pop("CHAIN x" + n, k.chainAt, k.chainColours[lv], k.chainSizes[lv] * sizeMul, life, k.chainRise, 1f);
+            // the low steps were pale grey and got lost over the gems: they are light gold now, on a dark torn plate
+            var col = lv < 3 ? k.chainLowColour : k.chainColours[lv]; float size = k.chainSizes[lv] * sizeMul, w = LabelWidth("CHAIN x" + n, size);
+            if (chainPlate != null && chainPlate.Alive) chainPlate.life = Mathf.Min(chainPlate.life, chainPlate.age);
+            chainPlate = LabelPlate(S, k.chainAt - new Vector2(w * 0.5f, 0), w, size, col, life, k.chainRise);
+            var it = chainItem = Pop("CHAIN x" + n, k.chainAt, col, k.chainSizes[lv] * sizeMul, life, k.chainRise, 1f);
             if (it == null || !(it.data is TextMeshProUGUI t)) return;
             t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f);
             if (!calm) Punch(it, k.chainPunch.x, peak, k.chainPunch.w, k.chainPunchSettle);
@@ -467,14 +504,8 @@ namespace Heroes.Presentation
             var k = Tuning<DamageNumbersTuning>.I;
             if (S == null || n < k.chainStampFrom) return;
             ChainText(n, k, k.chainStampSize, k.chainStampLife, k.chainPunch.y + k.chainPunch.z * Mathf.Clamp(n - 2, 0, 3));
-            var art = UiArt.Get("ui-chain-burst");
-            if (art == null) { if (n >= k.chainBurstFrom) ChainBurst(n, k); return; }
-            bool calm = S.feel != null && S.feel.reducedMotion; var col = k.chainColours[Mathf.Clamp(n, 0, 5)]; float a0 = k.chainArtAlpha;
-            S.Sprite(FxLayer.Impact, art, k.chainAt + k.chainBurstOffset, k.chainArtSize, Fx.Hdr(col, 0), FxMat.Add(1f), k.chainStampLife * 0.7f, (it, p) =>
-            {
-                float s0 = calm ? 1f : Mathf.Lerp(0.6f, 1f, Ease.OutCubic(Mathf.Clamp01(p / 0.3f)));
-                it.rt.localScale = new Vector3(s0, s0, 1); it.img.color = Fx.Hdr(col, a0 * Ease.Bump(p, 0.15f));
-            }, 0, true);
+            // the painted burst is part of the counter's own plate (LabelPlate); the drawn rays only stand in without it
+            if (UiArt.Get("ui-chain-burst") == null && n >= k.chainBurstFrom) ChainBurst(n, k);
         }
 
         /// <summary>
