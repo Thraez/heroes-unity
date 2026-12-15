@@ -116,6 +116,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   hero's ability was used once; a piece only charges its hero when it is matched; different or fixed spawn places
   (for example always the top row). The owner likes swapping heroes' places for a move.
   Ability cutscenes read as "2 pictures switched between each other": the owner wants real particle work there.
+  Settings in those fights: the owner says "switching hero places" was on. The saved best for the Colossus is 6 moves with
+  a longest chain of 11 and 16666 points. Whether Hero pieces was on is not certain, so measure with it on and off.
 - **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
   board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
   every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
