@@ -72,6 +72,26 @@ namespace Heroes.Tests.PlayMode
             Assert.LessOrEqual(alive, cap, "more live systems than the cap, in the frame they started");
         }
 
+        // A particle system that is gone must leave the speed table too, or the table grows with every cast all session.
+        [UnityTest]
+        public IEnumerator SpeedTableDropsDeadSystems()
+        {
+            yield return Ready();
+            var s = FxStage.I;
+            var made = new List<GameObject>();
+            for (int i = 0; i < 6; i++)
+            {
+                var go = new GameObject("hunt_ps"); s.Track(go.AddComponent<ParticleSystem>(), 1f, false); made.Add(go);
+            }
+            foreach (var go in made) Object.Destroy(go);
+            yield return FxCapture.Frames(3);
+            var speeds = (Dictionary<ParticleSystem, float>)typeof(FxStage).GetField("speeds", NonPublic).GetValue(s);
+            int dead = 0; foreach (var ps in speeds.Keys) if (ps == null) dead++;
+            Assert.AreEqual(0, dead, "destroyed particle systems still have a speed entry");
+            var list = (List<ParticleSystem>)typeof(FxStage).GetField("systems", NonPublic).GetValue(s);
+            Assert.LessOrEqual(s.SpeedEntries, list.Count, "more speed entries than tracked systems");
+        }
+
         // A guarded strike must land where the hit goes: the guard's card, not the card that was aimed at.
         [UnityTest]
         public IEnumerator StrikeLandsOnTheGuardsCard()
