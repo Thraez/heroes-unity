@@ -65,7 +65,10 @@ namespace Heroes.Logic
         public bool Broken;
     }
 
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; }
+    // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
+    // colour K (shatter). Kind 6: the bottom N rows (wash). At is the cell the effect starts from.
+    public sealed class Pop { public int At, Kind, K, N; }
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
     public sealed class Burn { public double Per; public int Left, C, Slot; }
     public sealed class Ban { public int C, Left; }

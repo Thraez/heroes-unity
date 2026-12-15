@@ -76,5 +76,57 @@ namespace Heroes.Tests.EditMode
             var sp = First(g, Fire(g, 2), "special");
             Assert.AreEqual(2, sp.Ints("cells").Count);
         }
+
+        // ---- shatter (Wren, Eclipse shattered) ----
+
+        [Test]
+        public void ShatterBreaksEveryGemOfTheMostCommonColour()
+        {
+            var g = New(); Pin(g, 4, "shatter");
+            var cnt = new int[5]; foreach (var k in g.gems) cnt[k]++;
+            int best = 0; for (int c = 1; c < 5; c++) if (cnt[c] > cnt[best]) best = c;
+            double hp = g.boss.Hp;
+            int from = Fire(g, 4);
+            var sp = First(g, from, "special");
+            Assert.AreEqual(best, sp.Int("from"));
+            Assert.AreEqual(cnt[best], sp.Ints("cells").Count);
+            var bl = First(g, from, "blast");
+            Assert.IsNotNull(bl, "the shatter clears in the next resolve step as a blast");
+            Assert.AreEqual(5, bl.Int("kind")); Assert.AreEqual(best, bl.Int("k"));
+            Assert.AreEqual(cnt[best], bl.Ints("cells").Count);
+            Assert.IsTrue(bl.Ints("ks").All(k => k == best));
+            Assert.IsNull(g.res, "the board settles");
+            Assert.AreEqual(0, Rules.FindGroups(g).Count);
+            Assert.Less(g.boss.Hp, hp);
+            Assert.AreEqual(0, g.pendTick, "an ability clear costs no move");
+        }
+
+        [Test]
+        public void ShatterPaysEachGemAtTheBlastRate()
+        {
+            // the shattered gems' hero attacks for half a hit per gem: compare the damage Wren's colour dealt with the rate
+            var g = New(); Pin(g, 4, "shatter", hit: 0);
+            var cnt = new int[5]; foreach (var k in g.gems) cnt[k]++;
+            int best = 0; for (int c = 1; c < 5; c++) if (cnt[c] > cnt[best]) best = c;
+            var owner = g.team.First(x => x.C == best);
+            int from = Fire(g, 4);
+            var bl = First(g, from, "blast"); int idx = g.ev.IndexOf(bl);
+            var firstHit = g.ev.Skip(idx).First(e => e.T == "bosshit" && e.Int("slot") == owner.Slot);
+            Assert.AreEqual(JsMath.Round(owner.Atk * 0.5 * cnt[best]), firstHit.Num("d"), 1e-9);
+        }
+
+        [Test]
+        public void ShatterLeavesShells()
+        {
+            var g = New(); Pin(g, 4, "shatter");
+            var cnt = new int[5]; foreach (var k in g.gems) cnt[k]++;
+            int best = 0; for (int c = 1; c < 5; c++) if (cnt[c] > cnt[best]) best = c;
+            int shelled = System.Array.IndexOf(g.gems, best);
+            g.piece[shelled] = new Piece { K = "shell", N = 2 };
+            int from = Fire(g, 4);
+            var bl = First(g, from, "blast");
+            Assert.IsFalse(bl.Ints("cells").Contains(shelled));
+            Assert.AreEqual(cnt[best] - 1, bl.Ints("cells").Count);
+        }
     }
 }

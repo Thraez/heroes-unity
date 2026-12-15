@@ -335,6 +335,14 @@ namespace Heroes.Logic
         }
         static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RevNeed) Raise(g, h, h.Max * 0.25, "meter"); }
         static int CountGems(Game g, int c) { int s = 0; foreach (var k in g.gems) if (k == c) s++; return s; }
+        // An ability clears cells through the next resolve step, so the pay, the blast event, pieces and gravity are the ones
+        // every blast uses. A cast can land in the middle of a cascade: the clear then joins that cascade's next step.
+        static void AddPop(Game g, Pop p)
+        {
+            if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+            if (g.res.Pops == null) g.res.Pops = new List<Pop>();
+            g.res.Pops.Add(p);
+        }
         static void DoSpecial(Game g, Hero h)
         {
             h.Fires++;
@@ -393,6 +401,18 @@ namespace Heroes.Logic
                     for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best) { g.gems[j] = to; cells.Add(j); }
                 }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+            }
+            else if (s.Kind == "shatter")
+            {
+                // Eclipse, shattered: every gem of the most common colour (all five counted, ties to the lowest colour) breaks
+                // in the next resolve step, each paid like a gem a blast takes. The colour is fixed at the cast.
+                int best = -1, n = 0; for (int c = 0; c < 5; c++) { int k = CountGems(g, c); if (k > n) { n = k; best = c; } }
+                if (best >= 0)
+                {
+                    var cells = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == best) cells.Add(j);
+                    info.Add("from", best).Add("cells", cells);
+                    AddPop(g, new Pop { At = cells[cells.Count >> 1], Kind = 5, K = best });
+                }
             }
             Ev(g, info);
             double mul = 1; Teamup tu = null; double p = g.lab.tapfire ? TeamupTap : TeamupAuto;
@@ -685,7 +705,8 @@ namespace Heroes.Logic
         static void ResolveStep(Game g)
         {
             var groups = FindGroups(g);
-            if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g))
+            bool pops = g.res.Pops != null && g.res.Pops.Count > 0;
+            if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
                 if (g.res.Swap) g.pendTick++;
                 g.res = null; EnsurePlay(g);
@@ -714,6 +735,23 @@ namespace Heroes.Logic
                 }
                 Ev(g, E("fusion").Add("what", what).Add("a", a).Add("b", b));
             }
+            // Clears asked for by abilities (shatter, wash): paid like blast gems (extra). Shells and specials primed on an
+            // earlier step stay; a special caught joins the queue like one a blast catches.
+            List<(Pop p, List<int> cells)> popped = null;
+            if (pops)
+            {
+                popped = new List<(Pop, List<int>)>();
+                foreach (var pop in g.res.Pops)
+                {
+                    var cells = new List<int>();
+                    if (pop.Kind == 6) { for (int r = Math.Max(0, g.GR - pop.N); r < g.GR; r++) for (int c = 0; c < Gemc; c++) cells.Add(r * Gemc + c); }
+                    else { for (int i = 0; i < G.Length; i++) if (G[i] == pop.K) cells.Add(i); }
+                    var took = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();
+                    foreach (int i in took) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !queue.Contains(i)) queue.Add(i); }
+                    popped.Add((pop, took));
+                }
+                g.res.Pops = null;
+            }
             GameEvent blast = null; List<int> hit = null; int ownCell = -1;
             if (queue.Count > 0)
             {
@@ -734,6 +772,12 @@ namespace Heroes.Logic
             // The rest stay on the board, primed. A caught one keeps its place in extra (its cell is paid now, once).
             var primedNow = new List<int>();
             foreach (int q in queue) { gone[q] = false; if (!P[q]) primedNow.Add(q); P[q] = true; }
+            if (popped != null)
+                foreach (var (pop, took) in popped)
+                {
+                    var shown = took.Where(i => !P[i]).ToList();
+                    Ev(g, E("blast").Add("at", pop.At).Add("kind", pop.Kind).Add("k", pop.K).Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()));
+                }
             if (blast != null)
             {
                 var shown = hit.Where(i => !P[i]).ToList(); if (ownCell >= 0) shown.Insert(0, ownCell);
