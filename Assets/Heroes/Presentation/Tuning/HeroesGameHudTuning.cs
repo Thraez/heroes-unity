@@ -149,9 +149,9 @@ namespace Heroes.Presentation
         public Vector2 spikeBadgePos = new Vector2(134, 136);
         public float spikeBadgeSize = 76;
         [Tooltip("Dark rim behind the spike's count, so the number stands clear of the gem and the thorns.")] public Color spikeBadgeRim = new Color(0.07f, 0.04f, 0.04f, 0.95f);
-        [Tooltip("Painted spike (grove-thorn): tint (bark brown), middle of the left and right thorn and their size, as shares of the piece's square.")] public Color spikeBark = new Color(0.88f, 0.66f, 0.5f);
+        [Tooltip("Painted spike (grove-thorn): tint (bark brown), middle of the left and right thorn and their size, as shares of the piece's square.")] public Color spikeBark = new Color(1f, 0.66f, 0.58f);
         public Vector2 spikeThornL = new Vector2(0.14f, 0.42f), spikeThornR = new Vector2(0.88f, 0.3f), spikeThornSize = new Vector2(0.46f, 0.92f);
-        [Tooltip("Lump of Colossus bark between the thorns' feet: middle and size, as shares of the piece's square.")] public Vector2 spikeLump = new Vector2(0.5f, 0.12f);
+        [Tooltip("Lump of Colossus bark between the thorns' feet: middle and size, as shares of the piece's square.")] public Vector2 spikeLump = new Vector2(0.5f, 0.2f);
         public float spikeLumpSize = 0.5f;
         public Color spikeBadgeColour = H(0xb01818);
         [Tooltip("Badge colour with one move left.")] public Color spikeBadgeUrgent = H(0xff2020);
