@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Tutorial step and hint</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="menus.css">
+<style>
+  .tp { left: 40px; right: 40px; padding: 32px 36px 32px; border-color: #ffd75e; }
+  .tp .top { display: flex; align-items: center; justify-content: space-between; }
+  .tp .stepn { font-size: 30px; font-weight: 700; color: #ffd75e; letter-spacing: .06em; text-transform: uppercase; }
+  .dots { display: flex; gap: 10px; }
+  .dots i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2px solid rgba(255,215,94,.4); }
+  .dots i.done { background: rgba(255,215,94,.55); border-color: transparent; }
+  .dots i.now { background: #ffd75e; box-shadow: 0 0 10px #ffd75e; border-color: #fff3c0; }
+  .tp .line { font-size: 42px; font-weight: 700; color: #fff; line-height: 1.18; margin-top: 18px; }
+  .tp .line em { font-style: normal; color: var(--ember); }
+  .tp .btns { margin-top: 26px; align-items: center; }
+  .arrow { position: absolute; width: 0; height: 0; border: 30px solid transparent; border-bottom: 44px solid #ffd75e; filter: drop-shadow(0 0 10px rgba(255,215,94,.8)); }
+  .hint { position: absolute; left: 90px; right: 90px; top: 489px; height: 82px; border-radius: 41px; display: flex; align-items: center; justify-content: center; gap: 16px;
+    background: rgba(12,14,26,.92); border: 3px solid #ffd75e; box-shadow: 0 0 26px rgba(255,215,94,.5), 0 10px 24px rgba(0,0,0,.6); font-size: 36px; font-weight: 700; color: #fff; }
+  .hint svg { width: 52px; height: 52px; }
+  .hint .life { position: absolute; left: 40px; right: 40px; bottom: 6px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .hint .life b { display: block; width: 60%; height: 100%; background: #ffd75e; }
+  .hint-mode .step-only { display: none; } .step-mode .hint-only { display: none; }
+</style></head>
+<body class="step-mode">
+  <img class="fight-bg" id="bg" src="../png/b-heroes-on-stage.png">
+  <div class="step-only">
+    <div class="spot" style="left:46px;top:640px;width:204px;height:508px"></div>
+    <div class="ring" style="left:40px;top:634px;width:216px;height:520px"></div>
+    <div class="arrow" style="left:118px;top:1160px"></div>
+    <div class="panel tp" style="top:1236px">
+      <div class="top"><span class="stepn">Step 2 of 8</span><span class="dots"><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="line">Your <em>Ember</em> match made Vessa attack. Her charge bar filled a little too.</div>
+      <div class="btns"><div class="btn quiet" style="flex:0 0 330px">Skip tutorial</div><div class="btn primary">Next</div></div>
+    </div>
+  </div>
+  <div class="hint-only"><div class="hint" id="hint"></div></div>
+<script src="../mockup.js"></script>
+<script src="menus.js"></script>
+<script>
+  if (location.hash.includes("hint")) {
+    document.body.className = "hint-mode";
+    document.getElementById("bg").src = "../png/b-heroes-on-stage-dazed.png";
+    mFill("hint", ICON.daze + "Boss dazed! It skips its next hit." + `<span class="life"><b></b></span>`);
+  }
+</script>
+</body></html>

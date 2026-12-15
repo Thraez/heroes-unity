@@ -1,0 +1,102 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Team pick</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="menus.css">
+<style>
+  .hdr { position: absolute; left: 40px; right: 40px; top: 40px; display: flex; align-items: center; gap: 16px; }
+  .hdr .h-title { flex: 1; }
+  .icobtn { width: 110px; height: 110px; padding: 0; }
+  .icobtn svg { width: 56px; height: 56px; }
+  .vs { position: absolute; left: 36px; right: 36px; top: 168px; height: 130px; display: flex; align-items: center; gap: 22px; padding: 0 20px 0 14px; }
+  .vs .face { width: 112px; height: 112px; border-radius: 50%; border: 3px solid var(--grove); background: #0d1626 center 20%/130% no-repeat; flex: none; }
+  .vs .t { flex: 1; }
+  .vs .t b { display: block; font-size: 38px; color: #fff; line-height: 1.1; }
+  .vs .t .muted { font-size: 28px; }
+  .tabs { position: absolute; left: 36px; right: 36px; top: 322px; display: flex; gap: 12px; }
+  .tab { flex: 1; height: 140px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; position: relative;
+    background: rgba(10,13,24,.7); border: 2px solid rgba(255,255,255,.1); }
+  .tab img.g { height: 44px; }
+  .tab .en { font-size: 30px; font-weight: 700; color: var(--elc); line-height: 1; }
+  .tab .hn { font-size: 28px; color: var(--ink-2); line-height: 1; }
+  .tab.on { border-color: var(--elc); background: linear-gradient(180deg, var(--eldark), rgba(10,13,24,.8)); box-shadow: 0 0 22px var(--elglow); }
+  .tab.on::after { content: ""; position: absolute; bottom: -16px; left: 50%; margin-left: -14px; border: 14px solid transparent; border-bottom: 0; border-top-color: var(--elc); }
+  .lead { position: absolute; left: 44px; right: 44px; top: 484px; font-size: 30px; color: var(--ink-2); }
+  .lead b { color: var(--ember); }
+  .hero { position: absolute; left: 36px; width: 1008px; height: 340px; --elc: var(--ember); --elglow: rgba(255,122,82,.35); }
+  .hero .bustbox { position: absolute; left: 0; top: 0; bottom: 0; width: 320px; overflow: hidden;
+    background: radial-gradient(circle at 50% 38%, rgba(255,122,82,.38), rgba(90,30,18,.5) 45%, rgba(18,22,42,0) 75%); }
+  .hero .bustbox img { position: absolute; left: -10px; top: 4px; width: 340px; }
+  .hero .bustbox::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(180deg, rgba(18,22,42,0), #12162a); }
+  .hero .body { position: absolute; left: 330px; right: 26px; top: 22px; }
+  .hero .rar { font-size: 28px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .hero .nm { font-size: 44px; font-weight: 700; color: #fff; line-height: 1.05; }
+  .hero .rar { margin-top: 2px; }
+  .ist { display: flex; gap: 26px; margin-top: 10px; font-size: 28px; color: var(--ink-3); letter-spacing: .04em; text-transform: uppercase; align-items: baseline; }
+  .ist b { font-size: 38px; color: #fff; letter-spacing: 0; margin-left: 8px; font-variant-numeric: tabular-nums lining-nums; }
+  .hero .ab { display: flex; align-items: baseline; gap: 14px; margin-top: 10px; }
+  .hero .ab b { font-size: 36px; color: var(--elc); }
+  .hero .ab span { font-size: 28px; font-weight: 700; color: var(--ink-2); }
+  .hero .say { font-size: 30px; color: var(--ink); line-height: 1.18; margin-top: 4px; }
+  .hero .feat { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 28px; color: var(--gold); }
+  .hero .feat .ms { width: 32px; height: 32px; flex: none; }
+  .hero .feat.off { color: var(--ink-3); }
+  .hero .feat.off .ms svg path { fill: #2a2f44; stroke: #6a6f84; }
+  .hero:not(.picked) .bustbox img { filter: saturate(.8) brightness(.85); }
+  .two { position: absolute; left: 36px; right: 36px; top: 1628px; }
+  .team { position: absolute; left: 36px; right: 36px; top: 1760px; height: 244px; padding: 14px 20px 0; }
+  .team .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 28px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  .team .top span { letter-spacing: .02em; text-transform: none; color: var(--ink); font-size: 30px; }
+  .team .top span b { color: var(--gold); font-size: 34px; }
+  .slots { display: flex; justify-content: space-between; margin-top: 10px; }
+  .slot { width: 180px; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+  .slot .c { width: 128px; height: 128px; border-radius: 50%; border: 4px solid var(--elc); background: #0d1626 center 18%/135% no-repeat; position: relative; }
+  .slot .c img { position: absolute; right: -6px; bottom: -4px; height: 40px; filter: drop-shadow(0 2px 2px #000); }
+  .slot .n { font-size: 30px; font-weight: 700; color: #fff; line-height: 1; }
+  .slot.on .c { box-shadow: 0 0 0 4px #fff3, 0 0 24px var(--elc); }
+  .foot { position: absolute; left: 36px; right: 36px; top: 2028px; }
+</style></head>
+<body>
+  <div class="menu-bg"><div class="art" style="background-image:url(../../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-bg.png)"></div></div>
+  <div class="hdr"><div class="h-title">Pick your team</div><div class="btn icobtn" id="bSet"></div><div class="btn icobtn" id="bLab"></div></div>
+  <div class="panel flat vs"><div class="face" id="vsface"></div>
+    <div class="t"><b>vs The Hollow Colossus</b><div id="vspill"></div></div><div class="btn sm" style="width:230px">Change</div></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="lead"><b>Ember gems</b> power this hero. Pick one of three.</div>
+  <div id="heroes"></div>
+  <div class="two btns"><div class="btn sm" id="bRules"></div><div class="btn sm" id="bCon"></div></div>
+  <div class="panel flat team"><div class="top">Your team <span>Team power <b>10</b></span></div><div class="slots" id="slots"></div></div>
+  <div class="foot">
+    <div class="btns"><div class="btn sm">Random team</div><div class="btn sm">Daily fight</div></div>
+    <div class="btn primary" style="margin-top:18px" id="bFight"></div>
+  </div>
+<script src="../mockup.js"></script>
+<script src="menus.js"></script>
+<script>
+  mFill("bSet", MI.gear); mFill("bLab", MI.flask);
+  document.getElementById("vsface").style.backgroundImage = `url(${mBoss("hollow-colossus")})`;
+  mFill("vspill", `<span class="muted">Grove boss. Ember hits it for x1.5.</span>`);
+  mFill("bRules", MI.info + "How the fight works");
+  mFill("bCon", "Contracts: none" + MI.chev);
+  mFill("bFight", MI.play + "Fight");
+  const elGlow = { ember: "rgba(255,122,82,.35)", tide: "rgba(82,170,255,.35)", grove: "rgba(98,212,116,.35)", sun: "rgba(244,204,82,.35)", dusk: "rgba(176,140,255,.35)" };
+  mFill("tabs", MELS.map((e, i) => `<div class="tab${i === 0 ? " on" : ""}" style="--elc:${EL[e].c};--eldark:${EL[e].dark};--elglow:${elGlow[e]}">
+    <img class="g" src="${mGem(e)}"><span class="en">${EL[e].name}</span><span class="hn">${MTEAM[i].name.split(" ")[0]}</span></div>`).join(""));
+  let y = 538, s = "";
+  MHEROES.ember.forEach((h, i) => {
+    const picked = i === 1, done = i === 0;
+    s += `<div class="card hero${picked ? " picked" : ""}" style="top:${y}px">
+      <div class="bustbox"><img src="${mBust(h.slug)}"></div>
+      ${picked ? `<div class="ribbon">${MI.check.replace('fill="#2f6b3a"', 'fill="none"').replace('stroke="#c9f5cf"', 'stroke="#10131f"')}On team</div>` : ""}
+      <div class="body">
+        <div class="nm">${h.name}</div>
+        <div class="rar" style="color:${MRAR[h.r].c}">${MRAR[h.r].n} <span style="color:var(--ink-3)">&middot; cost ${MRAR[h.r].cost}</span></div>
+        <div class="ist"><span>Health<b>${h.hp}</b></span><span>Attack<b>${h.atk}</b></span><span>Charge<b>${h.need}</b></span></div>
+        <div class="ab"><b>${h.ab}</b><span>hits ${h.hit}x</span></div>
+        <div class="say">${h.say}</div>
+        <div class="feat${done ? "" : " off"}"><span class="ms">${ICON.star}</span>${done ? "Feat done: " : "Feat: "}${MFEATS[h.feat]}</div>
+      </div></div>`;
+    y += 356;
+  });
+  mFill("heroes", s);
+  mFill("slots", MTEAM.map((h, i) => `<div class="slot${i === 0 ? " on" : ""}" style="--elc:${EL[MELS[i]].c}"><div class="c" style="background-image:url(${mBust(h.slug)})"><img src="${mGem(MELS[i])}"></div><span class="n">${h.name.split(" ")[0]}</span></div>`).join(""));
+</script>
+</body></html>

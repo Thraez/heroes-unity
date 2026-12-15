@@ -1,0 +1,84 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Results</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="menus.css">
+<style>
+  .res { left: 36px; right: 36px; top: 70px; padding: 40px 40px 36px; }
+  .art { height: 330px; margin-top: 10px; background: center 30%/contain no-repeat; filter: drop-shadow(0 12px 18px rgba(0,0,0,.7)); }
+  .verdict { text-align: center; font-size: 96px; font-weight: 700; letter-spacing: .14em; color: #ffe6a3; line-height: 1;
+    text-shadow: 0 0 30px rgba(233,200,119,.55), 0 4px 0 #3a2a0c; }
+  .loss .verdict { color: #ff9d8f; text-shadow: 0 0 30px rgba(255,90,74,.45), 0 4px 0 #3a0c0c; }
+  .ctx { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
+  .starbox { margin-top: -40px; }
+  .score { display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 10px; font-size: 64px; font-weight: 700; color: #fff; }
+  .score small { font-size: 34px; color: var(--ink-2); font-weight: 500; }
+  .crit { display: flex; justify-content: center; gap: 30px; margin-top: 14px; font-size: 28px; color: var(--ink-2); }
+  .crit span { display: flex; align-items: center; gap: 8px; } .crit svg { width: 34px; height: 34px; }
+  .head { text-align: center; font-size: 40px; font-weight: 700; color: #fff; margin-top: 24px; line-height: 1.15; }
+  .sum { text-align: center; font-size: 30px; color: var(--ink-2); margin-top: 6px; }
+  .bossleft { margin: 26px 20px 0; }
+  .dmg .r { display: flex; align-items: center; gap: 16px; height: 84px; }
+  .dmg .face { width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--elc); background: #0d1626 center 18%/135% no-repeat; flex: none; }
+  .dmg .nm { width: 130px; font-size: 32px; font-weight: 700; color: #fff; }
+  .dmg .bar { flex: 1; height: 30px; border-radius: 8px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.1); overflow: hidden; }
+  .dmg .bar b { display: block; height: 100%; border-radius: 7px; background: linear-gradient(180deg, #fff6, var(--elc) 40%); }
+  .dmg .v { width: 120px; text-align: right; font-size: 34px; font-weight: 700; color: #fff; }
+  .dmg .tag { font-size: 28px; color: var(--gold); width: 130px; }
+  .dmg .r.down .face { filter: grayscale(1) brightness(.6); }
+  .feat { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: 16px; background: rgba(60,46,10,.45); border: 2px solid rgba(233,200,119,.4); font-size: 30px; }
+  .feat .ms { width: 44px; height: 44px; flex: none; }
+  .bestline { text-align: center; font-size: 28px; color: var(--ink-3); margin-top: 18px; }
+  .foot { margin-top: 34px; }
+  .loss .win-only { display: none !important; } .win .loss-only { display: none !important; }
+</style></head>
+<body class="win">
+  <img class="fight-bg" src="../png/b-heroes-on-stage.png"><div class="scrim" style="background:rgba(6,8,16,.84)"></div>
+  <div class="panel res" id="res">
+    <div class="verdict"><span class="win-only">VICTORY</span><span class="loss-only">DEFEAT</span></div>
+    <div class="ctx"><span class="pill">Daily fight, 15 Dec</span><span class="pill" style="color:var(--ink-2)">vs The Hollow Colossus</span></div>
+    <div class="art" id="art"></div>
+    <div class="win-only starbox" id="stars"></div>
+    <div class="win-only score num">1,851 <span class="pill new">New best</span></div>
+    <div class="win-only crit" id="crit"></div>
+    <div class="head"><span class="win-only">Down in 54 moves</span><span class="loss-only">Your team fell to the Colossus</span></div>
+    <div class="sum"><span class="win-only">7 abilities fired. 4 of 5 heroes standing. 3:12 on the clock.</span><span class="loss-only">It had 23% left after 61 moves.</span></div>
+    <div class="loss-only bossleft" id="bossleft"></div>
+    <div class="sec">Damage by hero <span class="cnt" id="total"></span></div>
+    <div class="dmg" id="dmg"></div>
+    <div class="sec">This fight</div>
+    <div class="stats" id="stats"></div>
+    <div class="win-only feat" style="margin-top:20px"><span class="ms">${star}</span><span><b style="color:var(--gold)">Feat done, new:</b> Vessa fired Kiln Burst 3 times in a win</span></div>
+    <div class="bestline" id="bestline"></div>
+    <div class="foot">
+      <div class="btn primary" id="again"></div>
+      <div class="btns" style="margin-top:18px"><div class="btn sm" id="team"></div><div class="btn sm" id="copy"></div></div>
+    </div>
+  </div>
+<script src="../mockup.js"></script>
+<script src="menus.js"></script>
+<script>
+  const loss = location.hash.includes("loss");
+  document.body.className = loss ? "loss" : "win";
+  document.querySelector(".feat .ms").innerHTML = ICON.star;
+  mFill("stars", `<div class="starrow">${mStar(true).replace("<span", '<span')}${mStar(true).replace('<span class=""', '<span class="mid"')}${mStar(false)}</div>`);
+  mFill("crit", `<span>${MI.check}Win</span><span>${MI.check}70 moves or fewer</span><span>${MI.cross}No hero down</span>`);
+  const win = [2410, 820, 1180, 1350, 1440], lost = [1720, 610, 1050, 1064, 1100];
+  const d = loss ? lost : win, max = Math.max(...d), tot = d.reduce((a, b) => a + b, 0);
+  mFill("total", tot.toLocaleString("en") + " total");
+  mFill("dmg", MTEAM.map((h, i) => {
+    const down = loss || i === 1;
+    return `<div class="r${down ? " down" : ""}" style="--elc:${EL[MELS[i]].c}"><div class="face" style="background-image:url(${mBust(h.slug)})"></div>
+      <div class="nm">${h.name.split(" ")[0]}</div><div class="bar"><b style="width:${d[i] / max * 100}%"></b></div><div class="v num">${d[i].toLocaleString("en")}</div>
+      <div class="tag">${d[i] === max ? "Top hitter" : down ? "<span style='color:var(--ink-3)'>Fell</span>" : ""}</div></div>`;
+  }).join(""));
+  mFill("bossleft", `<div class="bossbar"><div class="fill" style="width:23%"></div><div class="ticks"></div></div>`);
+  mFill("stats", loss
+    ? `<div class="stat"><div class="k">Biggest hit</div><div class="v">992</div></div><div class="stat"><div class="k">Longest chain</div><div class="v">3</div></div><div class="stat"><div class="k">Moves</div><div class="v">61</div></div>`
+    : `<div class="stat"><div class="k">Moves</div><div class="v">54 <small style="color:var(--gold)">best</small></div></div><div class="stat"><div class="k">Biggest hit</div><div class="v">992</div></div><div class="stat"><div class="k">Longest chain</div><div class="v">4</div></div>`);
+  mFill("bestline", loss ? "Best with this team: 2 stars, 54 moves, hit 992, chain 4" : "Best with this team: score 1,851, 2 stars, 54 moves, hit 992, chain 4");
+  mFill("again", MI.play + "Fight again");
+  mFill("team", MI.team + "Change team");
+  mFill("copy", MI.copy + "Copy result");
+  document.getElementById("art").style.backgroundImage = `url(${mBoss("hollow-colossus", loss ? "figure" : "break")})`;
+  const res = document.getElementById("res"); res.style.top = Math.round((2400 - res.offsetHeight) / 2) + "px";
+</script>
+</body></html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Boss info</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="menus.css">
+<style>
+  .bi { left: 40px; right: 40px; padding: 0 0 36px; overflow: hidden; }
+  .hero-art { position: relative; height: 470px; background: center 22%/cover no-repeat; }
+  .hero-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,21,36,0) 30%, rgba(17,21,36,.75) 70%, #161b2d 100%); }
+  .hero-art .t { position: absolute; left: 36px; right: 36px; bottom: 24px; z-index: 2; }
+  .hero-art .pills { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .inner { padding: 0 36px; }
+  .pat { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .atk { height: 96px; padding: 0 18px 0 10px; border-radius: 16px; display: flex; align-items: center; gap: 8px; font-size: 30px; font-weight: 700;
+    background: rgba(60,10,12,.55); border: 2px solid rgba(255,98,82,.5); color: #ffd0c8; }
+  .atk .ico { width: 52px; height: 52px; }
+  .atk.mega { background: rgba(90,14,18,.8); border-color: #ff5a4a; box-shadow: 0 0 16px rgba(255,90,74,.45); color: #fff; }
+  .arrow { font-size: 36px; color: var(--ink-3); }
+  .para { font-size: 31px; line-height: 1.25; color: var(--ink); margin-top: 14px; }
+  .para b { color: #fff; }
+  .piece { display: flex; gap: 18px; align-items: flex-start; padding: 14px 0; }
+  .piece .ico { width: 64px; height: 64px; flex: none; }
+  .piece b { display: block; font-size: 32px; color: #e7c9ff; }
+  .piece div { font-size: 30px; line-height: 1.22; }
+</style></head>
+<body>
+  <img class="fight-bg" src="../png/b-heroes-on-stage.png"><div class="scrim"></div>
+  <div class="panel bi" id="bi">
+    <div class="hero-art" id="art"><div class="t"><div class="h-title outline">The Hollow Colossus</div><div class="pills" id="pills"></div></div></div>
+    <div class="inner">
+      <div class="sec">How it attacks</div>
+      <div class="pat" id="pat"></div>
+      <div class="para">It attacks every 4 moves. Strikes land on <b>whoever dealt the most damage</b> over the last 5 moves; sweeps hit everyone.</div>
+      <div class="sec">Mega: Hollow Crush</div>
+      <div class="para">Every 4th attack lands for <b>3 strikes at once</b>. Deal <b>432 damage</b> while it charges and it fizzles.</div>
+      <div class="sec">Daze meter</div>
+      <div class="para">Ember hits and every ability fill it. Full, the boss skips its next attack, takes <b>50% more for 2 moves</b>, and a charging mega is cancelled.</div>
+      <div class="sec">On the board</div>
+      <div id="pieces"></div>
+      <div class="btn primary" style="margin-top:26px">Close</div>
+    </div>
+  </div>
+<script src="../mockup.js"></script>
+<script src="menus.js"></script>
+<script>
+  document.getElementById("art").style.backgroundImage = `url(${mBoss("hollow-colossus", "splash")})`;
+  mFill("pills", mPillEl("grove", "Grove boss", "weak to Ember") + `<span class="pill" style="color:var(--ink-2)">Resists Tide</span><span class="pill">Boss 1 of 3</span>`);
+  const a = (ico, t, mega) => `<span class="atk${mega ? " mega" : ""}">${ico}${t}</span>`;
+  mFill("pat", a(ICON.sword, "Strike") + a(ICON.sword, "Strike") + a(MI.sweep, "Sweep") + `<span class="arrow">then</span>` + a(MI.mega, "Mega", true));
+  mFill("pieces", `<div class="piece">${ICON.spike}<div><b>Spike</b>Clear it in 3 moves, or the hero in its column takes a 1.5x hit.</div></div>
+    <div class="piece">${MI.shell}<div><b style="color:#cfefff">Shell</b>Match next to it twice to crack it open.</div></div>`);
+  const bi = document.getElementById("bi"); bi.style.top = Math.round((2400 - bi.offsetHeight) / 2) + "px";
+</script>
+</body></html>

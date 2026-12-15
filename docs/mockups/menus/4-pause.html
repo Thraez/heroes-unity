@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Pause</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="menus.css">
+<style>
+  .pp { left: 60px; right: 60px; padding: 44px 40px 40px; }
+  .ctxl { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+</style></head>
+<body>
+  <img class="fight-bg" src="../png/b-heroes-on-stage.png"><div class="scrim"></div>
+  <div class="panel pp" id="pp">
+    <div class="h-title">Paused</div>
+    <div class="ctxl" id="ctx"></div>
+    <div class="btn primary" style="margin-top:34px" id="resume"></div>
+    <div class="sec">Quick switches</div>
+    <div id="sw"></div>
+    <div class="sec">Menu</div>
+    <div id="menu"></div>
+    <div class="btn danger" style="margin-top:22px" id="restart"></div>
+  </div>
+<script src="../mockup.js"></script>
+<script src="menus.js"></script>
+<script>
+  mFill("ctx", mPillEl("grove", "The Hollow Colossus") + `<span class="pill" style="color:var(--ink-2)">Boss 1 of 3, move 9</span>`);
+  mFill("resume", MI.play + "Resume");
+  mFill("sw", mToggleRow("Wait for boss hits", "", true) + mToggleRow("Short cutscenes", "", false) + mToggleRow("Sound", "", true));
+  const link = (ico, label) => `<div class="row link"><span class="ico">${ico}</span><div class="txt"><div class="lbl">${label}</div></div>${MI.chev}</div>`;
+  mFill("menu", link(MI.team, "Change team") + link(MI.gear, "Settings") + link(MI.flask, "Lab and advanced"));
+  mFill("restart", MI.restart + "Restart this fight");
+  const pp = document.getElementById("pp"); pp.style.top = Math.round((2400 - pp.offsetHeight) / 2) + "px";
+</script>
+</body></html>
