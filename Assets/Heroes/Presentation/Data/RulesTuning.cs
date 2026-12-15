@@ -75,7 +75,7 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("Spring: share of each standing hero's health healed when a match touches the piece.")] public double springHeal = 0.02;
         [Min(0), Tooltip("Bark: share of a plain boss hit that still lands on the hero over the piece (0.5 is half damage).")] public double barkTake = 0.5;
         [Min(0), Tooltip("Bark: the same for a mega. 1 means megas land in full.")] public double barkMegaTake = 1;
-        [Min(0), Tooltip("Hearth: hit on the boss for each Ember gem touching the piece after a move, in multiples of attack.")] public double hearthBurn = 3;
+        [Min(0), Tooltip("Hearth: hit on the boss for each Ember gem touching the piece after a move, in multiples of attack.")] public double hearthBurn = 3.5;
         [Min(0), Tooltip("Hook: how many gems of her colour are pulled next to the cleared piece. The text says two.")] public int hookPull = 2;
         [Min(0), Tooltip("Stonefall: hit on the boss for each row the piece falls, in multiples of attack.")] public double stoneHit = 2.5;
         [Min(0), Tooltip("Ditto: the biggest match of the move lands again, this many times as hard.")] public double dittoMul = 2;

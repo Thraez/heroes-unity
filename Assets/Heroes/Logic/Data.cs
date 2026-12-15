@@ -162,7 +162,7 @@ namespace Heroes.Logic
         public static double StoneHit = 2.5;   // Stonefall: the hit for each row the piece falls, in attacks
         public static double DittoMul = 2;   // Ditto: how many times as hard as the first time the copied match lands
         public static int HookPull = 2;   // Hook: gems pulled
-        public static double HearthBurn = 3;   // Hearth: the hit for each Ember gem touching the piece after a move, in attacks
+        public static double HearthBurn = 3.5;   // Hearth: the hit for each Ember gem touching the piece after a move, in attacks
         // Lab 'hpcharge': the share of its bar a hero gains from a match through its own piece.
         public static double PieceMatchCharge = 0.2;
         public static double PieceTeamCharge = 0.5;   // side by side: charge for each hero in the group, once per hero per move
