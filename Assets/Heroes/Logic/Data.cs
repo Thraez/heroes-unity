@@ -207,7 +207,7 @@ namespace Heroes.Logic
         public static readonly BoostDef[] Boosts = {
             new BoostDef("atk", "Sharpen", "All heroes hit 20% harder."), new BoostDef("heal", "Second wind", "Heal the team 40%."),
             new BoostDef("moves", "Breather", "The boss's next attack waits 3 more moves."), new BoostDef("charge", "Overflow", "Every bar fills by half."),
-            new BoostDef("ward", "Ward", "Every hero gets a 60 point shield."), new BoostDef("chain", "Echo", "Chains give +30% a step instead of +15%."),
+            new BoostDef("ward", "Ward", "Every hero gets a 60 point shield."), new BoostDef("chain", "Echo", "Chain damage grows twice as fast."),
         };
 
         public static readonly Dictionary<string, ShapeDef> Shapes = new Dictionary<string, ShapeDef> {

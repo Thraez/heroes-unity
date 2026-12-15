@@ -120,14 +120,18 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   a longest chain of 11 and 16666 points. Whether Hero pieces was on is not certain, so measure with it on and off.
   **Variants to try are built** (`docs/variants-15dec.md`): six Lab switches, all off by default, for chain taper,
   blasts not chaining, a banish that only blocks new gems, late hero pieces, piece-only charge, and one that stops a
-  bug found on the way: a line of waiting blasts of one colour feeds itself and never runs out.
+  bug found on the way: a line of waiting blasts of one colour feeds itself and never runs out. Since then the loop fix
+  is the plain rule, and late hero pieces are the default for that mode (`hpstart` starts them on the board).
+  **Second balance round done** (`docs/balance-report-15dec-2.md`): the player bot needs 40 to 43 moves a boss with this
+  team, was 26 to 31. The report ends with the owner's open questions. Waiting on Unity: run
+  `HeroesDataMenu.BuildAll`, then `AbilitySetsMenu.UseNew`, so the assets take the new numbers.
 - **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
   board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
   every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
 - **Not seen by the owner yet**: everything from the night of 15 Dec. Look first at the fight screen with both
   teams, the five new abilities, hero pieces with the Lab switch on, and each menu.
-- **Balance**: the careful bot wins 91 to 100% whatever the boss hp, so hp is the wrong lever. Ione deals 32% of team
-  damage, Orrin and Sola 15%. Hero pieces are not balanced: fights get much shorter. Oska's Riptide now counts at most 8 gems (`RulesTuning.riptideCap`).
+- **Balance**: after the second round Ione deals 28% of her team's damage, Orrin, Sola and Wren 16%. With Hero pieces on,
+  single fights are within 10% of the mode off and the run of three is 26% shorter. Oska's Riptide now counts at most 8 gems (`RulesTuning.riptideCap`).
 - **Ramp round, not yet seen in Unity**: the effects, the running count in the boss plate's status row, the Lab's
   Abilities rows and the `Abilities2` shots only passed the compile check. Wren's asset needs
   `AbilitySetsMenu.UseNew`; the new `.cs` files and tuning assets need their `.meta` from a Unity run. Sunspot has no
