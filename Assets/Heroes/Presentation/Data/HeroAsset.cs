@@ -46,6 +46,12 @@ namespace Heroes.Presentation
         [RuleWord(RuleWords.Want), Tooltip("Want (Wants switch): big, hurt, column, chain, special, ability, or empty for none.")] public string want;
         public AbilityData ability = new AbilityData();
 
+        [Header("Menu text")]
+        [TextArea(1, 3), Tooltip("One plain sentence on what the ability does, for the team screen. Empty: the game writes it (MenuText). Numbers: #hit, #pow, #pow%, #rest%, #heal%, and #colour for the hero's gem colour.")]
+        public string abilityLine = "";
+        [Tooltip("The ability name that sentence was written for. Filled in for you. If the hero gets another ability, the sentence stops showing until you rewrite it and set this to the new name.")]
+        public string abilityLineFor = "";
+
         [Header("Look")]
         [Tooltip("Colour for this hero's UI and effects.")] public Color accent = Color.white;
         [Min(0), Tooltip("Idle bob height in pixels.")] public float bobAmplitude = 4f;
@@ -64,6 +70,7 @@ namespace Heroes.Presentation
             ability = new AbilityData { name = d.Sp.Name, kind = d.Sp.Kind, text = d.Sp.Text, pow = d.Sp.Pow, hit = d.Sp.Hit, rest = d.Sp.Rest, heal = d.Sp.Heal };
             accent = HexColour(Data.Cols[c].Col, Color.white);
             bobAmplitude = 4f; bobSpeed = 1.1f; breatheScale = 0.015f; note = "";
+            abilityLine = ""; abilityLineFor = "";
         }
 
         /// <summary>Write the numbers into the rules hero. Name, colour and pick are only used to find it.</summary>
@@ -79,6 +86,8 @@ namespace Heroes.Presentation
         // Warn when the name no longer finds a rules hero: the catalog then skips this asset and its numbers do nothing.
         void OnValidate()
         {
+            if (string.IsNullOrEmpty(abilityLine)) abilityLineFor = "";
+            else if (string.IsNullOrEmpty(abilityLineFor) && ability != null) abilityLineFor = ability.name;
             if (!string.IsNullOrEmpty(heroName) && !RuleWords.IsHeroName(heroName))
                 Debug.LogWarning($"[Heroes] Hero asset '{name}': heroName '{heroName}' matches no hero in the rules, so the game ignores it. Use the exact rules name.", this);
         }

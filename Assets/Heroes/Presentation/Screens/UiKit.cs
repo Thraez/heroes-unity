@@ -159,33 +159,39 @@ namespace Heroes.Presentation
         void OnDisable() { ((RectTransform)transform).anchoredPosition = goal; }
     }
 
-    /// <summary>A button made by UiKit: border, fill, label.</summary>
+    /// <summary>A button made by UiKit or UiParts: fill, rim, and a label, an icon or both.</summary>
     public sealed class UiButton
     {
-        public RectTransform rt; public Button button; public Image edge, fill; public TextMeshProUGUI label;
-        public void SetLabel(string s) { label.text = s; }
-        public void SetColors(Color fillColour, Color edgeColour) { fill.color = fillColour; edge.color = edgeColour; }
-        public bool Interactable { get => button.interactable; set => button.interactable = value; }
+        public RectTransform rt; public Button button; public Image edge, fill, icon; public TextMeshProUGUI label;
+        /// <summary>Set on UiParts buttons: dims the whole button, words too, while it cannot be used.</summary>
+        public CanvasGroup group;
+        public void SetLabel(string s) { if (label != null) label.text = s; }
+        public void SetColors(Color fillColour, Color edgeColour) { fill.color = fillColour; if (edge != null) edge.color = edgeColour; }
+        public bool Interactable { get => button.interactable; set { button.interactable = value; if (group != null) group.alpha = value ? 1f : Tuning<MenuTuning>.I.disabledAlpha; } }
         public void SetActive(bool on) { rt.gameObject.SetActive(on); }
     }
 
-    /// <summary>A switch drawn as a pill with a knob.</summary>
+    /// <summary>A switch drawn as a pill with a knob. Made by UiParts.Switch.</summary>
     public sealed class UiSwitch
     {
-        public RectTransform rt; public Image track; public RectTransform knob; UiTheme t; public bool On { get; private set; }
-        public UiSwitch(UiTheme theme) { t = theme; }
-        public void Set(bool on)
+        public RectTransform rt; public Image track, rim, knobImage; public RectTransform knob; public UiGradient gold;
+        /// <summary>Width of the track, and the space between the knob and the end it rests at.</summary>
+        public float width, pad;
+        public bool On { get; private set; }
+
+        /// <summary>snap: put the knob in place without a slide, for a switch that was just made.</summary>
+        public void Set(bool on, bool snap = false)
         {
+            var k = Tuning<MenuTuning>.I;
             bool changed = On != on;
-            On = on; track.color = on ? t.toggleOn : t.toggleOff;
-            float pad = 8, kw = knob.sizeDelta.x;
-            var goal = new Vector2(on ? t.toggleSize.x - kw - pad : pad, 0);
+            On = on; gold.enabled = on; track.color = on ? Color.white : k.switchOff; rim.color = on ? k.goldEdge : k.switchOffLine; knobImage.color = on ? k.knobOn : k.knobOff;
+            var goal = new Vector2(on ? width - knob.sizeDelta.x - pad : pad, 0);
             // a tap on a shown switch slides the knob over; a hidden one, or menus without motion, snap
             var sl = knob.GetComponent<UiSlide>(); if (sl == null) sl = knob.gameObject.AddComponent<UiSlide>();
             sl.goal = goal;
             // a refresh with the same value (the store redraws the rows the frame after a tap) leaves a running slide alone
-            if (!changed && sl.enabled && knob.gameObject.activeInHierarchy) return;
-            if (changed && MenuMotion.Plays && !MenuMotion.Reduced && knob.gameObject.activeInHierarchy) sl.enabled = true;
+            if (!snap && !changed && sl.enabled && knob.gameObject.activeInHierarchy) return;
+            if (!snap && changed && MenuMotion.Plays && !MenuMotion.Reduced && knob.gameObject.activeInHierarchy) sl.enabled = true;
             else { sl.enabled = false; knob.anchoredPosition = goal; }
         }
     }
@@ -193,11 +199,11 @@ namespace Heroes.Presentation
     /// <summary>A labelled row with a switch. The whole row is the tap target.</summary>
     public sealed class UiToggleRow
     {
-        public RectTransform rt; public Button button; public UiSwitch sw; public TextMeshProUGUI label, help; public CanvasGroup group;
+        public RectTransform rt; public Button button; public UiSwitch sw; public TextMeshProUGUI label, help; public CanvasGroup group; public UiRow row;
         public string key; public Action<bool> onChange;
         public bool Value => sw.On;
-        public void Set(bool on) { sw.Set(on); }
-        public void SetEnabled(bool on) { button.interactable = on; group.alpha = on ? 1f : Tuning<UiKitTuning>.I.disabledRowAlpha; }
+        public void Set(bool on) { sw.Set(on); row.SetOn(on); }
+        public void SetEnabled(bool on) { row.SetEnabled(on); }
     }
 
     /// <summary>Row with a minus button, a number and a plus button.</summary>
@@ -210,12 +216,12 @@ namespace Heroes.Presentation
         public void Set(int v) { Current = v; value.text = v.ToString(); minus.Interactable = v > min; plus.Interactable = v < max; }
     }
 
-    /// <summary>Row that cycles through named choices on a tap.</summary>
+    /// <summary>Row with a label, help and every choice side by side.</summary>
     public sealed class UiChoiceRow
     {
-        public RectTransform rt; public TextMeshProUGUI label, help; public UiButton cycle;
-        public string key, current; public string[] values, names;
-        public void Set(string v) { current = v; int i = Array.IndexOf(values, v); cycle.SetLabel(i >= 0 && i < names.Length ? names[i] : v); }
+        public RectTransform rt; public TextMeshProUGUI label, help; public UiChoice choice; public string key;
+        public string Current => choice.Current;
+        public void Set(string v) { choice.Set(v); }
     }
 
     /// <summary>Helpers that build uGUI from code with layout groups. Everything takes its look from UiTheme.</summary>
@@ -444,6 +450,20 @@ namespace Heroes.Presentation
             return b;
         }
 
+        /// <summary>
+        /// Makes an image that is already there into a button: press motion, the click, then the sound (the back sound when
+        /// the label says Back, Close and the like). disabled: the tint while it cannot be used. UiParts builds on this.
+        /// </summary>
+        public static void MakeClickable(UiButton b, Action click, Color disabled)
+        {
+            b.button = b.rt.gameObject.AddComponent<Button>(); b.button.targetGraphic = b.fill;
+            var uk = Tuning<UiKitTuning>.I; var cb = b.button.colors; cb.normalColor = Color.white; cb.highlightedColor = uk.buttonHighlight; cb.pressedColor = uk.buttonPressed; cb.disabledColor = disabled; cb.fadeDuration = uk.buttonFade;
+            b.button.colors = cb;
+            UiPress.On(b.button);
+            if (click != null) b.button.onClick.AddListener(() => click());
+            b.button.onClick.AddListener(() => { if (HeroesAudio.IsBackLabel(b.label != null ? b.label.text : null)) HeroesAudio.UiBack(); else HeroesAudio.UiClick(); });
+        }
+
         // ---- scroll view ----
         public static RectTransform Scroll(Transform parent, string name, float spacing, float pad, out ScrollRect sr)
         {
@@ -490,68 +510,9 @@ namespace Heroes.Presentation
         }
 
         // ---- rows ----
-        static RectTransform RowCard(Transform parent, UiTheme t, out TextMeshProUGUI label, out TextMeshProUGUI help, out RectTransform textBox, string labelText, string helpText)
-        {
-            var rt = Card(parent, "Row", t.card, t.cardEdge, t.cardCorner, t.borderWidth);
-            Horz(rt, t.spacing, t.padding * 0.6f + t.borderWidth);
-            Le(rt.gameObject, minH: t.rowHeight);
-            textBox = VBox(rt, "Text", 6, 0, TextAnchor.MiddleLeft); Le(textBox.gameObject, flexW: 1);
-            label = Text(textBox, labelText, t.fontBody, t.text);
-            help = Text(textBox, helpText ?? "", t.fontHelp, t.textMuted);
-            help.gameObject.SetActive(!string.IsNullOrEmpty(helpText));
-            return rt;
-        }
-
-        public static UiToggleRow ToggleRow(Transform parent, UiTheme t, string key, string labelText, string helpText, bool value, Action<bool> onChange)
-        {
-            var r = new UiToggleRow { key = key, onChange = onChange };
-            r.rt = RowCard(parent, t, out r.label, out r.help, out _, labelText, helpText);
-            r.group = r.rt.gameObject.AddComponent<CanvasGroup>();
-            var sw = new UiSwitch(t); r.sw = sw;
-            // the row's layout stretches its children to the row height, so the switch sits in a slot that takes the stretch and
-            // keeps its own fixed height, centred (it grew to about 150 x 140 on rows with two lines of help)
-            float swH = Tuning<UiKitTuning>.I.switchHeight;
-            var slot = Rect(r.rt, "SwitchSlot");
-            Le(slot.gameObject, minW: t.toggleSize.x, minH: swH, prefW: t.toggleSize.x, prefH: swH, flexW: 0);
-            var track = Img(slot, "Switch", t.toggleOff, Rounded(swH / 2f), false); sw.track = track; sw.rt = track.rectTransform;
-            sw.rt.anchorMin = new Vector2(0, 0.5f); sw.rt.anchorMax = new Vector2(1, 0.5f); sw.rt.pivot = new Vector2(0.5f, 0.5f); sw.rt.sizeDelta = new Vector2(0, swH); sw.rt.anchoredPosition = Vector2.zero;
-            var knob = Img(track.transform, "Knob", t.knob, Rounded((swH - 16) / 2f), false);
-            var kr = knob.rectTransform; kr.anchorMin = kr.anchorMax = new Vector2(0, 0.5f); kr.pivot = new Vector2(0, 0.5f); kr.sizeDelta = new Vector2(swH - 16, swH - 16);
-            sw.knob = kr; sw.Set(value);
-            var fill = r.rt.GetChild(0).GetComponent<Image>();
-            r.button = r.rt.gameObject.AddComponent<Button>(); r.button.targetGraphic = fill;
-            var cb = r.button.colors; var uk = Tuning<UiKitTuning>.I; cb.highlightedColor = uk.buttonHighlight; cb.pressedColor = uk.toggleRowPressed; cb.disabledColor = Color.white; r.button.colors = cb;
-            UiPress.On(r.button);
-            r.button.onClick.AddListener(() => { bool nv = !sw.On; sw.Set(nv); r.onChange?.Invoke(nv); });
-            r.button.onClick.AddListener(HeroesAudio.UiClick);
-            return r;
-        }
-
+        /// <summary>The stepper row of UiParts. The theme is not used any more; the parts take their look from MenuTuning.</summary>
         public static UiStepperRow StepperRow(Transform parent, UiTheme t, string key, string labelText, string helpText, int min, int max, int value, Action<int> onChange)
-        {
-            var r = new UiStepperRow { key = key, min = min, max = max };
-            r.rt = RowCard(parent, t, out r.label, out r.help, out _, labelText + "  (" + min + " to " + max + ")", helpText);
-            r.minus = Button(r.rt, "-", t, false, null, t.buttonHeight); var uk = Tuning<UiKitTuning>.I; Le(r.minus.rt.gameObject, minW: uk.stepButtonWidth, minH: t.buttonHeight, prefW: uk.stepButtonWidth, flexW: 0);
-            r.value = Text(r.rt, value.ToString(), t.fontHeading, t.accent, TextAlignmentOptions.Center, FontStyles.Bold); Le(r.value.gameObject, minW: uk.stepValueWidth, prefW: uk.stepValueWidth, flexW: 0);
-            r.plus = Button(r.rt, "+", t, false, null, t.buttonHeight); Le(r.plus.rt.gameObject, minW: uk.stepButtonWidth, minH: t.buttonHeight, prefW: uk.stepButtonWidth, flexW: 0);
-            r.minus.button.onClick.AddListener(() => { if (r.Current > min) { r.Set(r.Current - 1); onChange?.Invoke(r.Current); } });
-            r.plus.button.onClick.AddListener(() => { if (r.Current < max) { r.Set(r.Current + 1); onChange?.Invoke(r.Current); } });
-            r.Set(value);
-            return r;
-        }
-
-        public static UiChoiceRow ChoiceRow(Transform parent, UiTheme t, string key, string labelText, string helpText, string[] values, string[] names, string value, Action<string> onChange)
-        {
-            var r = new UiChoiceRow { key = key, values = values, names = names };
-            r.rt = RowCard(parent, t, out r.label, out r.help, out _, labelText, helpText);
-            r.cycle = Button(r.rt, "", t, false, null, t.buttonHeight, t.fontSmall); var uk = Tuning<UiKitTuning>.I; Le(r.cycle.rt.gameObject, minW: uk.choiceWidth, minH: t.buttonHeight, prefW: uk.choiceWidth, flexW: 0);
-            r.cycle.button.onClick.AddListener(() =>
-            {
-                int i = Array.IndexOf(values, r.current); i = (i + 1) % values.Length; r.Set(values[i]); onChange?.Invoke(values[i]);
-            });
-            r.Set(value);
-            return r;
-        }
+            => UiParts.StepperRow(parent, key, labelText, helpText, min, max, value, onChange);
 
         public static TextMeshProUGUI Heading(Transform parent, UiTheme t, string text)
         {

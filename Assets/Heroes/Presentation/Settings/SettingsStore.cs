@@ -10,6 +10,8 @@ namespace Heroes.Presentation
 {
     /// <summary>Best result for one team and boss key. Zero means "not set", as the HTML treats a missing field.</summary>
     public sealed class BestRecord { public double Score, Hit; public int Stars, Moves, Chain; }
+    /// <summary>The best win against a boss over all teams. The stars and the moves are each the team's best, so they can come from two fights.</summary>
+    public sealed class BossBest { public int Stars, Moves; }
     /// <summary>The updated best plus which parts beat the old one.</summary>
     public sealed class BestUpdate { public BestRecord Best; public bool NewScore, NewStars, NewMoves, NewHit, NewChain; }
 
@@ -247,6 +249,26 @@ namespace Heroes.Presentation
         }
 
         public BestRecord GetBest(string key) => bests.TryGetValue(key, out var b) ? b : null;
+
+        /// <summary>The best win against one boss (0 to 3) in a single fight, over every team, contract and level; null when it was never beaten.</summary>
+        public BossBest BestForBoss(int boss) => BestOver("b" + boss.ToString(CultureInfo.InvariantCulture) + "|");
+        /// <summary>The best win of the three-boss run, over every team, contract and level; null when it was never won.</summary>
+        public BossBest BestForRun() => BestOver("run|");
+
+        // Most stars, then fewest moves among the records with that many. A record is also kept for a loss (its biggest hit),
+        // so records without a star are skipped.
+        BossBest BestOver(string start)
+        {
+            BossBest best = null;
+            foreach (var kv in bests)
+            {
+                var b = kv.Value;
+                if (b.Stars <= 0 || !kv.Key.StartsWith(start, StringComparison.Ordinal)) continue;
+                bool fewer = b.Moves > 0 && best != null && (best.Moves == 0 || b.Moves < best.Moves);
+                if (best == null || b.Stars > best.Stars || (b.Stars == best.Stars && fewer)) best = new BossBest { Stars = b.Stars, Moves = b.Moves };
+            }
+            return best;
+        }
 
         /// <summary>Store a result like showRecords does: only a better value replaces the old one. Saves.</summary>
         public BestUpdate RecordFight(string key, bool won, double score, int stars, int moves, double bestHit, int maxChain)

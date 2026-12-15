@@ -35,6 +35,9 @@ namespace Heroes.Presentation
 
         DayInfo daily; bool saveResults = true, fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
         TutorialCoach coach;
+        readonly FightDamage damage = new FightDamage();
+        /// <summary>Damage to the boss by each hero over the running or last fight, for the results screen.</summary>
+        public FightDamage Damage => damage;
         /// <summary>The first-fight tutorial and the hints (Screens/TutorialCoach.cs).</summary>
         public TutorialCoach Coach => coach;
 
@@ -74,6 +77,7 @@ namespace Heroes.Presentation
             LoadTeam();
             Store.Changed += OnStoreChanged;
             Host.FightOver += OnFightOver;
+            Host.FightEvent += OnFightEvent;
             var pending = TakePending();
             if (pending != null) { coach.QuietNextFight(); LaunchOptions(pending, false); }   // a launcher fight is a tool: no saved bests or feats
             else if (TutorialGate.ShouldRunFirstTime) StartTutorial();   // first launch: the guided fight instead of boss select
@@ -83,7 +87,7 @@ namespace Heroes.Presentation
         void OnDestroy()
         {
             if (Store != null) Store.Changed -= OnStoreChanged;
-            if (Host != null) Host.FightOver -= OnFightOver;
+            if (Host != null) { Host.FightOver -= OnFightOver; Host.FightEvent -= OnFightEvent; }
         }
 
         void BuildFrame(Canvas cv)
@@ -114,7 +118,7 @@ namespace Heroes.Presentation
         void Update()
         {
             if (!inited) return;
-            if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); }
+            if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
             if (resultsPending && Time.unscaledTime >= resultsAt)
             {
                 resultsPending = false;
@@ -160,7 +164,7 @@ namespace Heroes.Presentation
 
         public bool IsInFreeTeam(int c, int i) { foreach (var t in FreeTeam) if (t[0] == c && t[1] == i) return true; return false; }
 
-        /// <summary>Make a hero the one whose splash backs the team screen, without picking it.</summary>
+        /// <summary>Open a hero's element tab on the team screen with its card in view, without picking it.</summary>
         public void InspectHero(int c, int i) { teamPick.Inspect(c, i); teamPick.Rebuild(); }
 
         /// <summary>A hero card was tapped.</summary>
@@ -190,6 +194,10 @@ namespace Heroes.Presentation
             else PickTeam = DailyFight.RandomTeam();
             SaveTeam(); teamPick.Rebuild();
         }
+
+        /// <summary>The two sheets of the team screen, for tests. Open the team screen first.</summary>
+        public void OpenTeamRules() { teamPick.OpenRules(); }
+        public void OpenContracts() { teamPick.OpenContracts(); }
 
         public string BossName()
         {
@@ -228,6 +236,8 @@ namespace Heroes.Presentation
         public void OpenSettings() { settings.Show(); }
         public void CloseSettings() { settings.Hide(); }
         public void OpenLab() { labPanel.Show(); }
+        /// <summary>Opens the Lab at a section, by the name on its chip (LabPanel.Chips).</summary>
+        public void OpenLabAt(string chip) { labPanel.Show(); labPanel.JumpTo(chip); }
         public void CloseLab() { labPanel.Hide(); DropStandIn(); }
 
         /// <summary>
@@ -235,7 +245,7 @@ namespace Heroes.Presentation
         /// for a real fight: the pause button, Restart and Back to the fight would all appear for it.
         /// </summary>
         void DropStandIn() { if (Host != null && Host.StandIn) { Host.EndStandIn(); fightStarted = false; } }
-        public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); }
+        public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
 
         public void ChooseBoss(string value) { Store.SetString(HeroesSettings.Boss, value); OpenTeamPick(); }
 
@@ -252,6 +262,12 @@ namespace Heroes.Presentation
             if (Host.Game == null || Host.Game.over || AnyMenuOpen || Host.Busy) return;
             infoWasPaused = Host.Paused; HoldFight(true);
             info.Present(Host.Game); info.Show();
+        }
+        /// <summary>The same screen before the fight, from a boss picture on the team screen: boss 0 to 3, with the switches and contracts that are on now.</summary>
+        public void OpenBossPreview(int boss)
+        {
+            var o = Store.BuildOptions(1); infoWasPaused = Host != null && Host.Paused;
+            info.Present(Data.Bosses[Mathf.Clamp(boss, 0, Data.Bosses.Length - 1)], o, o.Boss.HasValue ? 0 : boss + 1); info.Show();
         }
         public void CloseBossInfo() { info.Hide(); HoldFight(infoWasPaused); }
 
@@ -309,6 +325,7 @@ namespace Heroes.Presentation
             HideAll();
             Host.EndStandIn();
             Host.StartFight(o);
+            damage.Follow(Host.Game);
             HoldFight(false);
             fightStarted = true;
         }
@@ -322,6 +339,7 @@ namespace Heroes.Presentation
             HideAll();
             Host.EndStandIn();
             Host.StartFight(o);
+            damage.Follow(Host.Game);
             HoldFight(false);
             fightStarted = true;
         }
@@ -361,6 +379,9 @@ namespace Heroes.Presentation
 
         /// <summary>Lab: forget the tutorial and the hints, so the next launch is a first launch again.</summary>
         public void ResetFirstRun() { TutorialGate.ResetFirstRun(); }
+
+        // The host stays quiet for the Lab's stand-in fight, so only real fights are counted.
+        void OnFightEvent(GameEvent e) { damage.Follow(Host.Game); damage.See(e); }
 
         void OnFightOver(Game g)
         {

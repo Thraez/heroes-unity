@@ -13,12 +13,12 @@ namespace Heroes.Presentation
     /// Steps, in order (at most 8; break is left out when the Break meter is off):
     ///  swap    one ring round a real matching swap found on the board; the hand swipes the gem that makes the line.
     ///          Only that swap is taken
-    ///  hero    a ring on the hero whose colour matched and an arrow at its ability bar: it attacked and its bar filled
-    ///  line    an arrow at the next-attack line
+    ///  hero    a ring and an arrow on the hero whose colour matched and its strip: it attacked and its charge bar filled
+    ///  line    an arrow at the next-attack box
     ///  fill    free play until a hero's bar is full
     ///  cast    Tap to fire on: tap that hero. Off: the ability cast on its own, a ring on the hero
     ///  special a swap that matches four if the board has one (only that swap is taken), else a ring on the board
-    ///  break   a ring round the break bar and its Open +50% tag, and an arrow at the bar. If the boss breaks before
+    ///  break   a ring round the daze meter and an arrow at it. If the boss breaks before
     ///          special, break moves up to show right after cast (or next, if cast is past), so it is taught when it happens
     ///  down    a ring round the five heroes: heroes fall, all down loses
     /// Steps that explain end on a tap anywhere or Next; Skip ends the tutorial on any step. A step waits for the fight's
@@ -215,7 +215,7 @@ namespace Heroes.Presentation
         {
             showing = true;
             var k = K; bool last = idx == steps.Count - 1;
-            string line; float y = k.panelTopY;
+            string line; bool overBoard = false;   // the panel goes over the boss, or over the board when its subject is up there
             switch (id)
             {
                 case "swap":
@@ -228,11 +228,16 @@ namespace Heroes.Presentation
                         break;
                     }
                 case "hero":
-                    if (heroSlot < 0) heroSlot = 0;
-                    line = k.heroText; explain = true;
+                    if (heroSlot >= 0 && heroSlot < g.team.Length)
+                    {
+                        var h = g.team[heroSlot];
+                        line = string.Format(k.heroNamedText, UiKit.Tint(Data.Cols[h.C].Name, UiParts.Element(h.C)), h.Name.Split(' ')[0]);
+                    }
+                    else { heroSlot = 0; line = k.heroText; }
+                    explain = true; overBoard = true;
                     break;
                 case "line":
-                    line = k.lineText; explain = true; y = k.panelMidY;
+                    line = k.lineText; explain = true; overBoard = true;
                     break;
                 case "fill":
                     {
@@ -244,7 +249,7 @@ namespace Heroes.Presentation
                     }
                 case "cast":
                     // over the board, so the boss health drop and the damage number above stay in view
-                    y = k.panelMidY;
+                    overBoard = true;
                     if (g.lab.tapfire) { line = k.castTapText; fireSlot = castSlot; host.SetInputGate((a, b) => false, s => s == castSlot); }
                     else { line = k.castAutoText; explain = true; }
                     break;
@@ -253,13 +258,13 @@ namespace Heroes.Presentation
                     else { wantA = wantB = -1; line = k.specialText; explain = true; }
                     break;
                 case "break":
-                    line = k.breakText; explain = true; y = k.panelMidY;
+                    line = k.breakText; explain = true; overBoard = true;
                     break;
                 default:
-                    line = k.downText; explain = true; y = k.panelMidY;
+                    line = k.downText; explain = true; overBoard = true;
                     break;
             }
-            ov.ShowStep(line, idx + 1, steps.Count, explain, last, y);
+            ov.ShowStep(TutorialTuning.Now(line), idx + 1, steps.Count, explain, last, overBoard);
             Point(id, g);
         }
 
@@ -277,7 +282,7 @@ namespace Heroes.Presentation
         void Point(string id, Game g)
         {
             var k = K;
-            Rect? hole = null; bool dim = true; Rect? ring = null; Rect? arrow = null; bool up = true; Vector2? hFrom = null, hTo = null, tip = null;
+            Rect? hole = null; bool dim = true; Rect? ring = null; Rect? arrow = null; Vector2? hFrom = null, hTo = null;
             float holePad = k.holePad, ringPad = -1, ringThick = -1; bool breathe = true;
             switch (id)
             {
@@ -292,42 +297,56 @@ namespace Heroes.Presentation
                     else { hole = Part(FightPart.Board, 0); ring = hole; }
                     break;
                 case "hero":
-                    hole = Part(FightPart.Hero, heroSlot); ring = hole;
-                    if (hole != null) tip = new Vector2(hole.Value.center.x, k.heroArrowTipY);   // up at the ability bar
+                    hole = HeroPart(heroSlot); ring = hole; arrow = hole;
+                    holePad = k.heroRing.x; ringPad = k.heroRing.y; ringThick = k.heroRing.z;
                     break;
-                case "line": hole = Part(FightPart.BossLine, 0); ring = hole; arrow = hole; up = true; break;
+                case "line": hole = Part(FightPart.BossLine, 0); ring = hole; arrow = hole; break;
                 case "fill":
                     {
                         dim = false;
-                        int best = MostCharged(g); if (best >= 0) ring = Part(FightPart.Hero, best);
+                        int best = MostCharged(g); if (best >= 0) ring = HeroPart(best);
+                        ringPad = k.heroRing.y; ringThick = k.heroRing.z;
                         break;
                     }
-                case "cast": hole = Part(FightPart.Hero, castSlot); ring = hole; break;
+                case "cast":
+                    hole = HeroPart(castSlot); ring = hole; arrow = hole;   // the hole also lets the tap through, on the figure and on its strip
+                    holePad = k.heroRing.x; ringPad = k.heroRing.y; ringThick = k.heroRing.z;
+                    break;
                 case "break":
                     {
-                        // the bar and the tag row under it (Open +50%), with a thin, still ring that stays off the health bar text
-                        if (Part(FightPart.BreakBar, 0) != null)
+                        // the daze meter with its icon and label, in a thin, still ring that stays off the health bar
+                        var bar = Part(FightPart.BreakBar, 0);
+                        if (bar != null)
                         {
-                            hole = k.breakHole; ring = hole; arrow = hole; up = true; holePad = 0;
-                            ringPad = k.breakRingPad + k.breakRingThick; ringThick = k.breakRingThick; breathe = false;
+                            var r = bar.Value; var m = k.dazeRoom;
+                            hole = Rect.MinMaxRect(r.xMin - m.x, r.yMin - m.y, r.xMax + m.z, r.yMax + m.y); ring = hole; arrow = hole; holePad = 0;
+                            ringPad = k.dazeRing.x; ringThick = k.dazeRing.y; breathe = false;
                         }
                         break;
                     }
                 default:
                     {
                         Rect? all = null;
-                        for (int i = 0; i < 5; i++) { var r = Part(FightPart.Hero, i); if (r != null) all = all == null ? r : TutorialOverlay.Union(all.Value, r.Value); }
-                        hole = all; ring = all;
+                        for (int i = 0; i < 5; i++) { var r = HeroPart(i); if (r != null) all = all == null ? r : TutorialOverlay.Union(all.Value, r.Value); }
+                        hole = all; ring = all; arrow = all;
+                        holePad = k.heroRing.x; ringPad = k.heroRing.y; ringThick = k.heroRing.z;
                         break;
                     }
             }
             ov.SetHole(hole != null ? TutorialOverlay.Grow(hole.Value, holePad) : (Rect?)null, dim);
             ov.SetRing(ring, ringPad, ringThick, breathe);
-            if (tip != null) ov.SetArrowTip(tip); else ov.SetArrow(arrow, up);
+            ov.SetArrow(arrow, true);
             ov.SetHand(hFrom, hTo, ring == null);
         }
 
         Rect? Part(FightPart p, int i) => ov.Local(host.PartRect(p, i));
+
+        /// <summary>A hero as the player sees it: the fight gives the body above the ledge; this adds the hair and bubble over it and the strip under it (name, health, charge, ability).</summary>
+        Rect? HeroPart(int i)
+        {
+            var body = Part(FightPart.Hero, i); if (body == null) return null;
+            var r = body.Value; return Rect.MinMaxRect(r.xMin, Mathf.Min(r.yMin, Tuning<HeroStageTuning>.I.ledgeY.x), r.xMax, r.yMax + K.heroRoomTop);
+        }
 
         // ------------------------------------------------------------------ board reading (never writes the rules state)
 
@@ -463,11 +482,11 @@ namespace Heroes.Presentation
             var k = K;
             switch (id)
             {
-                case "special": return k.hintSpecial;
-                case "mega": return k.hintMega;
-                case "down": return k.hintDown;
-                case "break": return k.hintBreak;
-                case "blocked": return k.hintBlocked;
+                case "special": return TutorialTuning.Now(k.hintSpecial);
+                case "mega": return TutorialTuning.Now(k.hintMega);
+                case "down": return TutorialTuning.Now(k.hintDown);
+                case "break": return TutorialTuning.Now(k.hintBreak);
+                case "blocked": return TutorialTuning.Now(k.hintBlocked);
                 default: return null;
             }
         }
@@ -485,7 +504,8 @@ namespace Heroes.Presentation
             queue.Enqueue(id);
         }
 
-        void Say(string line) { hintLine = line; hintT = K.hintSeconds; }
+        string hintId;
+        void Say(string line, string id = null) { hintLine = line; hintId = id; hintT = K.hintSeconds; }
 
         void TickHints(Game g, float dt)
         {
@@ -495,14 +515,15 @@ namespace Heroes.Presentation
                 hintT -= dt;
                 if (hintT <= 0 || g == null || g.over) { hintLine = null; }
             }
-            if (hintLine == null && queue.Count > 0 && !Showing && g != null && !g.over)
+            // a Rush puts its countdown box where the hint goes, so a hint waits the few seconds it lasts
+            if (hintLine == null && queue.Count > 0 && !Showing && g != null && !g.over && g.rush <= 0)
             {
                 var id = queue.Dequeue();
                 TutorialGate.MarkHint(id);
-                Say(HintText(id));
+                Say(HintText(id), id);
             }
             var k = K;
-            ov.ShowHint(Showing ? null : hintLine, hintLine == null ? 0f : Mathf.Clamp01(hintT / Mathf.Max(0.01f, k.hintFade)));
+            ov.ShowHint(Showing ? null : hintLine, hintLine == null ? 0f : Mathf.Clamp01(hintT / Mathf.Max(0.01f, k.hintFade)), hintT / Mathf.Max(0.01f, k.hintSeconds), hintId);
         }
     }
 }

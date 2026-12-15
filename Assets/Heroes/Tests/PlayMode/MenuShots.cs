@@ -1,4 +1,5 @@
 using System.Collections;
+using Heroes.Logic;
 using Heroes.Presentation;
 using NUnit.Framework;
 using UnityEngine;
@@ -24,6 +25,22 @@ namespace Heroes.Tests.PlayMode
             got(app);
         }
 
+        /// <summary>Ends the running fight by hand (the rules end it through a private method) with numbers that agree with each
+        /// other, so every block of the results screen has something to show. The app opens results after Theme.resultsDelay.</summary>
+        static IEnumerator EndFight(HeroesApp app, bool won)
+        {
+            var g = app.Host.Game;
+            double[] hits = { 5200, 2100, 3400, 800, 1500 };
+            for (int i = 0; i < g.team.Length; i++) app.Damage.See(new GameEvent("bosshit").Add("d", hits[i]).Add("slot", i));
+            g.made = won ? g.par + 2 : 9; g.bestHit = 2450; g.maxChain = 4; g.specials = 6; g.fell = !won;
+            g.stars = won ? 2 : 0; g.score = won ? 12340 : 4200;   // a win over par with nobody down is two stars
+            if (!won) { foreach (var h in g.team) h.Hp = 0; g.boss.Hp = g.boss.Max * 0.3; }
+            g.won = won; g.over = true; g.endT = g.t;
+            // The app times the delay in real seconds, and batchmode runs far above 60 fps, so wait real time, not frames.
+            yield return new WaitForSecondsRealtime(app.Theme.resultsDelay + 0.5f); yield return FxCapture.Frames(3);
+            Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
+        }
+
         [UnityTest, Category("Menus"), Category("Quick")]
         public IEnumerator EveryMenuScreen()
         {
@@ -46,12 +63,56 @@ namespace Heroes.Tests.PlayMode
             app.OpenBossInfo(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7-boss-info");
             app.CloseBossInfo(); yield return FxCapture.Frames(3);
             // End the fight by hand (the rules end it through a private method); the app opens results after Theme.resultsDelay.
-            var g = app.Host.Game;
-            g.won = true; g.over = true; g.endT = g.t; g.stars = 2; g.score = 1234;
-            // The app times the delay in real seconds, and batchmode runs far above 60 fps, so wait real time, not frames.
-            yield return new WaitForSecondsRealtime(app.Theme.resultsDelay + 0.5f); yield return FxCapture.Frames(3);
-            Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
+            yield return EndFight(app, true);
             FxCapture.Shot("menu-8-results");
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
+        /// <summary>The states the main walk does not reach: both sheets, Free picks, the longest hero cards, team pick in the
+        /// middle of a fight, boss info before a fight, and a lost fight.</summary>
+        [UnityTest, Category("Menus")]
+        public IEnumerator MenuStatesTheMainWalkMisses()
+        {
+            HeroesApp app = null;
+            yield return OpenApp(a => app = a);
+            app.OpenBossSelect(); app.OpenBossPreview(2); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7b-boss-info-before-fight");
+            app.CloseBossInfo();
+            app.ChooseBoss("run"); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2c-team-pick-run");
+            app.ChooseBoss("0");
+            app.OpenTeamRules(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2d-team-rules");
+            app.OpenBossSelect(); app.OpenTeamPick(); app.OpenContracts(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2e-contracts");
+            app.OpenBossSelect(); app.OpenTeamPick();
+            foreach (var key in new[] { "wants", "bonds", "elements" }) app.Store.SetBool(key, true);
+            app.RefreshAll(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2f-team-pick-long-cards");
+            foreach (var key in new[] { "wants", "bonds", "elements" }) app.Store.SetBool(key, false);
+            app.Store.SetBool("freepick", true); app.RefreshAll(); app.TapSlot(1);
+            yield return FxCapture.Frames(3); FxCapture.Shot("menu-2g-free-picks");
+            app.Store.SetBool("freepick", false); app.RefreshAll();
+
+            UnityEngine.Random.InitState(11);
+            app.StartFightNow(); yield return FxCapture.Frames(30);
+            app.OpenPause(); app.OpenTeamPick(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2h-team-pick-mid-fight");
+            app.Resume(); yield return FxCapture.Frames(3);
+            yield return EndFight(app, false);
+            FxCapture.Shot("menu-8b-results-loss");
+            // The daily adds its date, its own lines and Copy result, so it is the tallest results screen.
+            app.StartDaily(); yield return FxCapture.Frames(30);
+            yield return EndFight(app, true); FxCapture.Shot("menu-8c-results-daily");
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
+        /// <summary>The Lab once per section chip. The last sections cannot reach the top of the list, so those shots differ little.</summary>
+        [UnityTest, Category("Menus")]
+        public IEnumerator EveryLabSection()
+        {
+            HeroesApp app = null;
+            yield return OpenApp(a => app = a);
+            app.OpenBossSelect();
+            foreach (var name in LabPanel.Chips)
+            {
+                app.OpenLabAt(name); yield return FxCapture.Frames(3); FxCapture.Shot("menu-4-lab-" + name.ToLowerInvariant());
+            }
+            app.CloseLab();
             SettingsStore.ClearSavedPlayerSettings();
         }
 

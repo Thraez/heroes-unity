@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using System.Globalization;
+using Heroes.Logic;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The words of every setting: one short label and one plain line of help, by setting key. HeroesSettings takes its code
+    /// text from here. Each entry also keeps the words the game shipped with before 15 Dec, because Resources/HeroesSettings
+    /// still holds those: <see cref="Refresh"/> swaps a label or a help line only where it still equals the old words, so
+    /// anything typed in the Inspector stays.
+    /// </summary>
+    public static class SettingText
+    {
+        sealed class Line
+        {
+            public readonly string Label, Help, OldLabel, OldHelp;
+            public Line(string label, string help, string oldLabel, string oldHelp) { Label = label; Help = help; OldLabel = oldLabel; OldHelp = oldHelp; }
+        }
+
+        // key, new label, new help, then the old label and help exactly as the asset has them. The old Mode help really does
+        // read "3ff999999999999a seconds": that was a number printed as hex, one more reason to replace it.
+        static readonly Dictionary<string, Line> lines = new Dictionary<string, Line>
+        {
+            { "gate", new Line("Wait for boss hits", "Your moves wait while a boss attack plays.",
+                "Wait for boss hits to land", "Input is held while a boss attack plays. In timed mode this stays off because the clock keeps running.") },
+            { "shapes", new Line("Spell shapes", "Square heals, L hits, T shields.",
+                "Spell shapes", "Spell shapes: square heals, L hits, T shields") },
+            { "boosts", new Line("Boosts", "Pick a boost at half health and between bosses.",
+                "Boosts", "Boost picks at half health and between bosses") },
+            { "revive", new Line("Revive meter", "Matching a fallen hero's colour brings it back.",
+                "Revive meter", "Revive meter: matches of a downed hero's colour revive it (12 fills it up)") },
+            { "swapcredit", new Line("Swap credit", "Only the swapped gem charges bars. Bars are 40% smaller.",
+                "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)") },
+            { "freepick", new Line("Free picks", "Any 5 heroes. Colours may repeat.",
+                "Free picks", "Free picks: any 5 of the 17 heroes, colours may repeat; heroes of one colour share its matches, and a colour nobody has makes a random hero attack") },
+            { "elements", new Line("Elements", "Hitting a boss's weak element does x1.5.",
+                "Elements", "Elements: Tide > Ember > Grove > Tide, Sun and Dusk beat each other; x1.5 on a boss you beat, x0.75 on one that beats you") },
+            { "wants", new Line("Hero wants", "Each hero charges faster from one kind of match.",
+                "Wants", "Wants: each hero has one trigger that charges its bar more (shown on the pick cards)") },
+            { "tapfire", new Line("Tap to fire", "A full bar waits for your tap instead of firing.",
+                "Tap to fire", "Tap to fire: a full bar waits, glowing, until you tap the hero (no move spent); drains and silences still wipe a held bar") },
+            { "teamup", new Line("Team-up", "Abilities fired on the same move hit harder.",
+                "Team-up", "Team-up: abilities fired on the same move hit 25% harder per extra hero (15% with tap to fire); three or more add a joint finisher") },
+            { "break", new Line("Daze meter", "Fill it and the boss skips a hit, then takes 50% more.",
+                "Break meter", "Break meter: strong-element damage and every ability fill it (with Elements off, ability damage only); full, the boss skips its next attack, takes +50% for 2 moves and a mega in progress is cancelled") },
+            { "pieces", new Line("Boss board pieces", "The boss puts spikes, shells, eyes and locks on the board.",
+                "Boss pieces", "Boss pieces: the boss puts spikes (3-move fuse, then a heavy hit on the hero in that column), shells (two matches next to one crack it), eyes (the mega charges twice as fast) and locks on the board") },
+            { "fusion", new Line("Combine special gems", "Swap two special gems together for a bigger blast.",
+                "Special fusion", "Special fusion: swapping two special gems always works. Blast + blast clears a 3-wide cross, blast + prism turns every gem of the blast's colour into blasts, prism + prism clears the board") },
+            { "swapplaces", new Line("Swap places", "Drag a hero onto a neighbour to trade columns.",
+                "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack") },
+            { "bonds", new Line("Hero bonds", "Partners side by side get 10% stronger abilities.",
+                "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)") },
+            { "heropieces", new Line("Hero pieces", "Each hero is also a gem on the board, with its own power.",
+                "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up") },
+            { "preview", new Line("Next-gem preview", "Shows the next gem to fall in each column.",
+                "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned") },
+            { "fastfx", new Line("Short cutscenes", "Ability cutscenes last 1.2 seconds.",
+                "Fast effects", "Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.") },
+            { "reducedmotion", new Line("Reduced motion", "No screen shake or tilt.",
+                "Reduced motion", "No screen shake or tilt; impact frames become a local flash.") },
+            { "level", new Line("Hero level", "From 1 to 50. Each level adds 2% health and attack.",
+                "Hero level", "Hero level, 1 to 50: +2% health and attack a level.") },
+            { "rank", new Line("Rank", "From 0 to 5. Each adds 10% health, attack and ability strength.",
+                "Rank", "Rank, 0 to 5: +10% health, attack and ability strength a rank.") },
+            { "sooner", new Line("Boss acts sooner", "Every wait is one move shorter.",
+                "Boss acts sooner", "The boss acts one move sooner: every wait is one move shorter, never below 1. Pick at most 2; each adds 25% to the score.") },
+            { "halfheal", new Line("Heals do half", "Heals, revives and the heal boost.",
+                "Heals do half", "Heals, revives and the heal boost do half. Pick at most 2; each adds 25% to the score.") },
+            { "bench", new Line("Bench your first hero", "You fight with four.",
+                "Bench your first hero", "The hero in the first slot sits out: you fight with four. Pick at most 2; each adds 25% to the score.") },
+            { "bosshp", new Line("Boss +30% health", "The boss has 30% more health.",
+                "Boss +30% health", "The boss has 30% more health. Pick at most 2; each adds 25% to the score.") },
+            { "boss", new Line("Boss", "Which fight the Fight button starts.",
+                "Boss", "Fight all three bosses in a row, or one boss.") },
+            { "mode", new Line("Mode", "When the boss acts.",
+                "Mode", "Moves: the boss acts after a number of your moves. Timed: the boss acts every 3ff999999999999a seconds.") },
+            { "timedbutton", new Line("Show the timed mode button", "On the team screen.",
+                "Show the timed mode button", "The timed button is hidden by default.") },
+            { "sound", new Line("Sound", "Gems, abilities, the boss and the menus.",
+                "Sound", "Sound effects for gems, abilities, the boss and the menus.") },
+            { "soundvolume", new Line("Sound volume", "From 0 to 10.",
+                "Sound volume", "Loudness of the sound effects, 0 to 10.") },
+            { "music", new Line("Music", "A quiet loop under the fight and the menus.",
+                "Music", "A quiet music loop under the fight and the menus. Off by default.") },
+            { "musicvolume", new Line("Music volume", "From 0 to 10.",
+                "Music volume", "Loudness of the music, 0 to 10. Starts below the sound volume so it stays in the background.") },
+        };
+
+        static readonly string[] OldBossNames = { "All three in a row", "The Hollow Colossus", "The Rime Warden", "The Veil Tyrant", "The Cinder Swarm" };
+        static readonly string[] OldModeNames = { "Moves", "Timed" };
+
+        /// <summary>Short boss names for the five-way Boss choice, in the order of its values (run, 0, 1, 2, 3).</summary>
+        public static string[] BossNames() => new[] { "All three", "Colossus", "Warden", "Tyrant", "Swarm" };
+        /// <summary>Names of the two modes (moves, timed).</summary>
+        public static string[] ModeNames() => new[] { "After your moves", "Every " + Data.TickS.ToString("0.##", CultureInfo.InvariantCulture) + " s" };
+
+        /// <summary>The label for a key, or the given text for a setting this table does not know yet.</summary>
+        public static string Label(string key, string fallback = "") => lines.TryGetValue(key, out var l) ? l.Label : fallback;
+        /// <summary>The help line for a key, or the given text for a setting this table does not know yet.</summary>
+        public static string Help(string key, string fallback = "") => lines.TryGetValue(key, out var l) ? l.Help : fallback;
+
+        /// <summary>
+        /// Puts the new words into one entry where it still has the old ones. Touches only the label, the help and the names of
+        /// the choices: never the key, the default, the group or the favourite tick. Returns true when something changed.
+        /// </summary>
+        public static bool Refresh(SettingInfo s)
+        {
+            if (s == null || s.key == null || !lines.TryGetValue(s.key, out var l)) return false;
+            bool changed = false;
+            if (s.label == l.OldLabel && s.label != l.Label) { s.label = l.Label; changed = true; }
+            if (s.help == l.OldHelp && s.help != l.Help) { s.help = l.Help; changed = true; }
+            if (s.key == HeroesSettings.Boss && SameWords(s.choiceLabels, OldBossNames)) { s.choiceLabels = BossNames(); changed = true; }
+            if (s.key == HeroesSettings.Mode && SameWords(s.choiceLabels, OldModeNames)) { s.choiceLabels = ModeNames(); changed = true; }
+            return changed;
+        }
+
+        /// <summary>Refresh for every entry of a settings object. Returns how many entries changed.</summary>
+        public static int Refresh(HeroesSettings settings)
+        {
+            int n = 0;
+            if (settings != null && settings.settings != null) foreach (var s in settings.settings) if (Refresh(s)) n++;
+            return n;
+        }
+
+        static bool SameWords(string[] a, string[] b)
+        {
+            if (a == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+    }
+}

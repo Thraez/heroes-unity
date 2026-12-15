@@ -67,6 +67,27 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void PauseSaysWhereTheFightIs()
+        {
+            var run = Rules.NewGame(new GameOptions { Seed = 1, Team = TeamPick.Picks(1, 1, 1, 1, 1) });
+            Assert.AreEqual("Boss 1 of 3, no moves yet", PauseScreen.Where(run));
+            run.made = 9; run.stage = 1; Assert.AreEqual("Boss 2 of 3, move 9", PauseScreen.Where(run));
+            var one = Rules.NewGame(new GameOptions { Seed = 1, Team = TeamPick.Picks(1, 1, 1, 1, 1), Boss = 0 });
+            one.made = 9; Assert.AreEqual("Move 9", PauseScreen.Where(one));
+        }
+
+        [Test]
+        public void ResultsLines()
+        {
+            Assert.AreEqual("5 Dec", FightText.ShortDate(new DayInfo { Ds = "2026-12-05" }));
+            Assert.AreEqual("Best with this team: score 1,851, 1 star, 54 moves, hit 992, chain 4", FightText.BestLine(new BestRecord { Score = 1851, Stars = 1, Moves = 54, Hit = 992, Chain = 4 }));
+            Assert.AreEqual("Best with this team: hit 0, chain 0", FightText.BestLine(new BestRecord()), "a team that never won has no score, stars or moves to show");
+            Assert.AreEqual("Vessa", FightText.FirstName("Vessa Coalheart")); Assert.AreEqual("Vessa", FightText.FirstName("Vessa"));
+            var first = new System.Collections.Generic.HashSet<string>();
+            foreach (var colour in Data.Heroes) foreach (var h in colour) Assert.IsTrue(first.Add(FightText.FirstName(h.Name)), "two heroes are called " + FightText.FirstName(h.Name));
+        }
+
+        [Test]
         public void StarGlyphsAndResultText()
         {
             Assert.AreEqual("\u2605\u2605\u2606", FightText.StarGlyphs(2));
@@ -124,11 +145,32 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void StrongWeakLineMatchesTheHtml()
+        public void LabHasAChipAndSomethingInItForEverySection()
+        {
+            var s = HeroesSettings.CreateWithCodeDefaults(); var list = LabPanel.Entries(s);
+            Assert.AreEqual(LabPanel.Sections.Length + 2, LabPanel.Chips.Length, "one chip per setting section, then Tutorial and Previews");
+            foreach (var sec in LabPanel.Sections) Assert.IsTrue(list.Exists(i => LabPanel.SectionOf(i) == sec), sec + " is empty");
+            var pieces = list.Find(i => i.key == "heropieces");
+            Assert.IsNotNull(pieces, "the hero pieces switch is missing"); Assert.AreEqual(LabPanel.Sections[0], LabPanel.SectionOf(pieces));
+        }
+
+        [Test]
+        public void TutorialLinesUseTheWordsOfTheFightScreen()
+        {
+            // the asset on disk may still hold the lines from before the daze meter; what the game shows may not
+            var k = Tuning<TutorialTuning>.I;
+            StringAssert.Contains("daze meter", TutorialTuning.Now(k.breakText)); StringAssert.Contains("red ring", TutorialTuning.Now(k.lineText));
+            StringAssert.Contains("dazed", TutorialCoach.HintText("break"));
+            Assert.AreEqual("My own words", TutorialTuning.Now("My own words"));
+            StringAssert.Contains("Ember", string.Format(k.heroNamedText, "Ember", "Vessa"));
+        }
+
+        [Test]
+        public void WeakAndResistedColoursFollowTheRules()
         {
             // The Colossus is Grove: Ember beats Grove (x1.5), and Grove beats Tide, so Tide hits it x0.75.
-            string t = BossSelectScreen.StrongWeak(Data.Bosses[0]);
-            Assert.AreEqual("Strong: Ember hit x1.5. Weak: Tide hit x0.75.", t);
+            Assert.AreEqual("Ember", MenuText.Weak(Data.Bosses[0])); Assert.AreEqual("Tide", MenuText.Resists(Data.Bosses[0]));
+            Assert.AreEqual("Dusk", MenuText.Weak(Data.Bosses[2])); Assert.AreEqual("", MenuText.Resists(Data.Bosses[2]), "Sun and Dusk beat each other");
         }
     }
 }

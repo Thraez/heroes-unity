@@ -75,7 +75,7 @@ namespace Heroes.Presentation
 
         public static string Summary(Game g)
         {
-            if (g.won) return g.specials + " abilities fired. " + Rules.Living(g).Count + "/5 heroes standing. " + MmSs(g.t) + " on the clock.";
+            if (g.won) return g.specials + (g.specials == 1 ? " ability" : " abilities") + " fired. " + Rules.Living(g).Count + " of 5 heroes standing. " + MmSs(g.t) + " on the clock.";
             int left = (int)Math.Ceiling(100 * g.boss.Hp / g.boss.Max);
             return g.boss.D.Name + " had " + left + "% left after " + g.made + " moves.";
         }
@@ -94,43 +94,41 @@ namespace Heroes.Presentation
             return sb.ToString();
         }
 
-        /// <summary>" (2 contracts, +50%)" after the score when contracts were on, else empty.</summary>
+        /// <summary>"2 contracts, +50%", shown beside the score when contracts were on, else empty.</summary>
         public static string ContractNote(Game g)
         {
-            return g.nCon > 0 ? " (" + g.nCon + (g.nCon > 1 ? " contracts" : " contract") + ", +" + 25 * g.nCon + "%)" : "";
+            return g.nCon > 0 ? g.nCon + (g.nCon > 1 ? " contracts" : " contract") + ", +" + 25 * g.nCon + "%" : "";
         }
 
-        /// <summary>"2 of 3": stars as words, since the results draw the stars themselves and the default font lacks the glyph.</summary>
-        public static string StarWords(int n) { return Math.Max(0, n) + " of 3"; }
-
-        /// <summary>
-        /// The stat block under the results header (rich text), as heroes.html showRecords writes it. scoreAbove: the results
-        /// screen shows the score as its own big counting line, so the block leaves it out.
-        /// </summary>
-        public static string Stats(Game g, UiTheme t, BestUpdate u, IList<string> feats, IList<string> fresh, bool scoreAbove = false)
+        /// <summary>"15 Dec" for a daily fight's date, or the stored text when it is not a date.</summary>
+        public static string ShortDate(DayInfo day)
         {
-            string nb(bool f) => f ? "  " + UiKit.Tint("new best", t.accent) : "";
-            var sb = new StringBuilder();
-            if (g.won)
+            return DateTime.TryParseExact(day.Ds, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("d MMM", CultureInfo.InvariantCulture) : day.Ds;
+        }
+
+        /// <summary>"Best with this team: score 1,851, 2 stars, 54 moves, hit 992, chain 4". Parts never reached are left out.</summary>
+        public static string BestLine(BestRecord b)
+        {
+            return "Best with this team: " + (b.Score > 0 ? "score " + MenuText.Count(b.Score) + ", " : "") + (b.Stars > 0 ? b.Stars + (b.Stars == 1 ? " star, " : " stars, ") : "")
+                + (b.Moves > 0 ? b.Moves + (b.Moves == 1 ? " move, " : " moves, ") : "") + "hit " + MenuText.Count(b.Hit) + ", chain " + b.Chain;
+        }
+
+        /// <summary>What a hero did for its feat, as a sentence: "Vessa fired Kiln Burst 3 times in a win". The three kinds follow Data.FeatTxt.</summary>
+        public static string FeatLine(Hero h)
+        {
+            string name = FirstName(h.Name);
+            switch (h.Pick % 3)
             {
-                if (!scoreAbove) sb.Append("Score ").Append(Num(g.score)).Append(nb(u.NewScore)).Append(ContractNote(g)).Append('\n');
-                // on the results screen the drawn star row already shows the stars, so only their criteria line stays
-                if (!scoreAbove) sb.Append("Stars ").Append(UiKit.Tint(StarWords(g.stars), t.accent)).Append(nb(u.NewStars)).Append('\n');
-                // under the drawn stars the line says what it is: "3 stars:" in the star gold, then the criteria
-                sb.Append("<size=80%>");
-                if (scoreAbove) sb.Append(UiKit.Tint("3 stars: ", Tuning<UiKitTuning>.I.starWon));
-                sb.Append(UiKit.Tint("win, no hero down, " + g.par + " moves or fewer", t.textMuted)).Append("</size>");
-                sb.Append("\nMoves ").Append(g.made).Append(nb(u.NewMoves)).Append('\n');
+                case 0: return name + " won without falling";
+                case 1: return name + " fired " + h.Sp.Name + " 3 times in a win";
+                default: return name + " landed the killing blow with " + h.Sp.Name;
             }
-            sb.Append("Biggest hit ").Append(Num(g.bestHit)).Append(nb(u.NewHit)).Append("\nLongest chain ").Append(g.maxChain).Append(nb(u.NewChain));
-            if (feats.Count > 0)
-            {
-                sb.Append("\nFeats: ").Append(string.Join(", ", feats));
-                if (fresh.Count > 0) sb.Append(" (new: ").Append(string.Join(", ", fresh)).Append(')');
-            }
-            var b = u.Best;
-            sb.Append("\n<size=80%>").Append(UiKit.Tint("Best for this team: " + (b.Score > 0 ? "score " + Num(b.Score) + ", " : "") + (b.Stars > 0 ? b.Stars + (b.Stars == 1 ? " star, " : " stars, ") : "") + (b.Moves > 0 ? b.Moves + " moves, " : "") + "hit " + Num(b.Hit) + ", chain " + b.Chain, t.textMuted)).Append("</size>");
-            return sb.ToString();
+        }
+
+        /// <summary>"Vessa" of "Vessa Coalheart". No two heroes share a first name.</summary>
+        public static string FirstName(string name)
+        {
+            int i = string.IsNullOrEmpty(name) ? -1 : name.IndexOf(' '); return i > 0 ? name.Substring(0, i) : name;
         }
     }
 }
