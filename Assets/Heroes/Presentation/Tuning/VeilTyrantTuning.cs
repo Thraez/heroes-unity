@@ -165,10 +165,10 @@ namespace Heroes.Presentation
         public float silenceHold = 0.55f;
         [Tooltip("Seconds the silence chain takes to be pulled back.")]
         public float silenceRetract = 0.3f;
-        [Tooltip("Canvas pixels from the card centre to the white SILENCED word, which sits above the card clear of the chain loops. The shared rose SILENCED pop and ring of the stage are hidden while the padlock shows.")]
-        public Vector2 silencedAt = new Vector2(0, 110);   // 60 px over the top of the 150 px padlock at padlockOffset
+        [Tooltip("Canvas pixels from the card centre to the white SILENCED word, which sits low on the figure, off the face. The shared rose SILENCED pop and ring of the stage are hidden while the padlock shows.")]
+        public Vector2 silencedAt = new Vector2(0, -150);   // over the hips and ledge; at +110 it covered the face
         [Tooltip("Font size of the SILENCED word.")]
-        public float silencedSize = 44;
+        public float silencedSize = 34;
         [Tooltip("Seconds the SILENCED word lasts.")]
         public float silencedLife = 1.1f;
         [Tooltip("Colour of the SILENCED word.")]
