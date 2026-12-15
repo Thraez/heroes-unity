@@ -387,11 +387,15 @@ namespace Heroes.Presentation.Abilities
             int e = d1;   // last glyph of the phrase: the end of "moves" after the space, or the number itself
             if (e + 1 < n && txt[e + 1] == ' ') { int f = e + 2; while (f < n && char.IsLetter(txt[f])) { e = f; f++; } }
             var ci = ti.characterInfo;
+            // the intent text now wraps beside the icon, so "moves" can sit on the next row: keep the phrase to the number's row
+            int st = k + 1;
+            if (ci[st].lineNumber != ci[d0].lineNumber) st = d0;
+            while (e > d1 && ci[e].lineNumber != ci[d0].lineNumber) e--;
             var rt = line.rectTransform; var layer = S.Layer(FxLayer.Impact);
             Vector2 P(float x, float y) => layer.InverseTransformPoint(rt.TransformPoint(new Vector3(x, y, 0)));
-            float lx0 = ci[k + 1].bottomLeft.x, lx1 = ci[e].topRight.x;
+            float lx0 = ci[st].bottomLeft.x, lx1 = ci[e].topRight.x;
             float lo = float.MaxValue, hi = float.MinValue;
-            for (int i = k + 1; i <= e; i++) { lo = Mathf.Min(lo, ci[i].descender); hi = Mathf.Max(hi, ci[i].ascender); }
+            for (int i = st; i <= e; i++) { lo = Mathf.Min(lo, ci[i].descender); hi = Mathf.Max(hi, ci[i].ascender); }
             var a = P(lx0, lo); var b = P(lx1, hi);
             float nx = (ci[d0].bottomLeft.x + ci[d1].topRight.x) * 0.5f;
             numAt = P(nx, ci[d0].baseLine);
