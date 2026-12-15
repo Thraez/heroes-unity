@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.Presentation.Abilities;
 using Heroes.VFX;
 using UnityEngine;
 
@@ -55,7 +56,7 @@ namespace Heroes.Presentation
                         if (h.Slot >= 0 && h.Slot < 5) fx.FigureGlow(h.Slot, k.healColour, k.figureGlowTime, p => 0.7f * Ease.Bump(p, 0.3f), 1f, false, true, 1.2f);
                     break;
                 case "shade":
-                    Fx.Ring(FxLayer.BoardFx, at, col, k.cellRing.y, k.cellRing.x, k.cellRingLife, 2f, true);
+                    BandShot.Burst(FxLayer.BoardFx, at, "dusk-sigil", 0, k.cellGlow, 0.45f);
                     break;
                 case "thread":
                     {
@@ -78,8 +79,8 @@ namespace Heroes.Presentation
                         {
                             if (!Cell(b)) continue;
                             var p = HeroesFx.Cell(b);
-                            Fx.Glow(FxLayer.BoardFx, p, col, k.cellGlow, 0.35f, 2f, d);
-                            Fx.Ring(FxLayer.BoardFx, p, col, k.cellRing.x, k.cellRing.y, k.cellRingLife, 2.5f, false, d);
+                            // a painted burst of the element on each, one after the other
+                            bool ember = c == 0; S.After(d, () => BandShot.Burst(FxLayer.BoardFx, p, ember ? "ember-burst" : "tide-splash", 0, k.cellGlow, 0.4f), true);
                             d += 0.04f;
                         }
                         var burst = c == 0 ? Fx.Embers(Core(c), col).Count(10) : Fx.Glints(Core(c), col).Count(6);
@@ -90,17 +91,20 @@ namespace Heroes.Presentation
                     {
                         int to = e.Int("to"); if (to < 0 || to >= 5) break;
                         var chargeCol = k.chargeColour; float glowT = k.figureGlowTime;
-                        Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(to), chargeCol, k.moteTime, 40, 60, () =>
+                        // painted drops of water run up the column to the hero
+                        for (int i = 1; i < 3; i++) BandShot.Dart(FxLayer.Travel, at, HeroesFx.Card(to), 30 + 20 * i, 0.06f * i, k.moteTime, "tide-drop", i, 34, null);
+                        BandShot.Dart(FxLayer.Travel, at, HeroesFx.Card(to), 30, 0, k.moteTime, "tide-drop", 0, 46, () =>
                         {
                             fx.CardGlow(to, 0.5f);
                             fx.FigureGlow(to, chargeCol, glowT, p => 0.6f * Ease.Bump(p, 0.25f), 1f, false, true, 1.2f);
-                        }, FxShape.Glow, 3f, 8, 0, true, true);
+                            BandShot.Open(fx, to, "tide-splash", 0, 170, 0, S.feel != null && S.feel.reducedMotion);
+                        });
                         break;
                     }
                 case "glint":
                     {
-                        var boss = fx.BossCentre; float r0 = k.cellRing.x, r1 = k.cellRing.y * 2;
-                        Fx.Bolt(FxLayer.Travel, at, boss, col, k.moteTime * 1.4f, 50, 80, () => Fx.Ring(FxLayer.Impact, boss, col, r0, r1, 0.45f, 2.5f), FxShape.Star, 3f, 8, 0, true, true);
+                        var boss = fx.BossCentre;
+                        BandShot.Dart(FxLayer.Travel, at, boss, 40, 0, k.moteTime * 1.4f, "sun-glint", 1, 90, () => BandShot.Burst(FxLayer.Impact, boss, "sun-flare", 0, 240, 0.45f, 20));
                         break;
                     }
                 default:
