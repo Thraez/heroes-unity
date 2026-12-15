@@ -195,6 +195,7 @@ Code: `Presentation/HeroesGame.Pieces.cs` (drawn from state), `Presentation/Hero
 - Power effects: a ghost medallion where a cleared piece stood, a pulse on a passive piece, a mark per power (heal glow
   on the team, guard glow and column light for Bark, coloured cells for Flare and Tide Pool, a mote to the hero or the
   boss for Watering and Glint), and a stronger pulse, link flare and joint ring for a team-up.
+- Reduced motion: no growing, bobbing or dropping in; the glows hold still and a pulse only flashes the rim.
 - The cast note line says what a power did in one line. An ability's note is never replaced, and a passive speaks once
   per move per hero.
 
