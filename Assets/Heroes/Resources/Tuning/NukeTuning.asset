@@ -65,14 +65,14 @@ MonoBehaviour:
   heatGlowIntensity: 2.2
   heatGlowAlpha: 0.5
   punch: 1.4
-  groundOffset: {x: 0, y: -170}
+  groundOffset: {x: 0, y: -30}
   groundFrom: 60
-  groundTo: 380
+  groundTo: 200
   groundLife: 0.45
   groundWidth: 1.2
   groundFlat: 0.3
   whiteRingFrom: 50
-  whiteRingTo: 280
+  whiteRingTo: 200
   whiteRingLife: 0.35
   whiteRingWidth: 1.2
   heatRingFrom: 40

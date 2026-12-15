@@ -152,8 +152,8 @@ MonoBehaviour:
   washAlpha: 0.2
   washTop: 1640
   washSoft: 80
-  megaSpikes: 9
-  megaSpikeLen: {x: 170, y: 300}
+  megaSpikes: 5
+  megaSpikeLen: {x: 150, y: 230}
   megaSpikeW: 54
   megaSpikeLife: 0.6
   wakeWidth: 130

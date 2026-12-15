@@ -128,8 +128,10 @@ MonoBehaviour:
   bandMothMax: 100
   bandUnderglowWidth: 620
   bandUnderglowHeight: 180
-  bandUnderglowAlpha: 0.6
+  bandUnderglowAlpha: 0.25
   bandFrontWidth: 300
+  bandFrontTall: 1.6
+  bandMothGlowAlpha: 0.2
   sweepMothBits: 5
   sweepScorchLife: 0.55
   sweepEmberRate: 26
@@ -173,22 +175,22 @@ MonoBehaviour:
     trailAlpha: 0.8
     segments: 10
   wildDives: 13
-  wallHeight: 700
-  wallY: 1560
+  wallHeight: 520
+  wallY: 1480
   wallLead: 40
-  wallAlpha: 0.9
+  wallAlpha: 0.75
   wallGlowAlpha: 0.2
   wallColumnAlpha: 0.25
   wallColumnBright: 1
   codeWallUnderPlate: 0.55
   wallTrailFade: 150
-  wallRise: 380
+  wallRise: 260
   wallSegWidth: 330
   wallRiseTime: 0.14
   wallRiseLead: 0.06
   wallLife: 0.7
-  wallArtAlpha: 0.85
-  wallArtBright: 1.2
+  wallArtAlpha: 0.7
+  wallArtBright: 1
   wallFeather: {x: 70, y: 70}
   burnRing: 260
   burnGlowAlpha: 0.3
