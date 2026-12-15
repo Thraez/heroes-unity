@@ -57,8 +57,8 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>
-        /// A real swap that matches: the two gems slide with their overshoot and stretch (1, 2) and settle (3) as the
-        /// match pops. Then a refused swap, feel_swapfail: the lunge (1) and the buzz back (2, 3).
+        /// A real swap that matches. The rules resolve in the same frame, so the gem that makes the match pops at once;
+        /// its partner slides with the overshoot and stretch (1, 2) and settles (3). Then a refused swap, feel_swapfail: the lunge (1) and the buzz back (2, 3).
         /// </summary>
         [UnityTest]
         public IEnumerator Swap()
@@ -173,13 +173,13 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        /// <summary>No input for 5.5 s: the two gems of a legal move shimmer (1 near the top of a swell, 2 at rest).</summary>
+        /// <summary>No input for 5.5 s: the two gems of a legal move shimmer; four shots 20 frames apart cover a swell and its rest.</summary>
         [UnityTest]
         public IEnumerator IdleHint()
         {
             yield return FxCapture.Load(seed: 7, boss: 0);
             yield return FxCapture.Frames(30 + 60 * 5 + 30);
-            yield return Shots("hint", 1, 40);
+            yield return Shots("hint", 1, 21, 41, 61);
             Assert.Pass();
         }
     }
