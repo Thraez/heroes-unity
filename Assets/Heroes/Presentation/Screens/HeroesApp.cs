@@ -389,6 +389,37 @@ namespace Heroes.Presentation
         /// <summary>Lab: forget the tutorial and the hints, so the next launch is a first launch again.</summary>
         public void ResetFirstRun() { TutorialGate.ResetFirstRun(); }
 
+        // ---------------------------------------------------------------- testing (Lab, Testing and the pause menu)
+
+        /// <summary>
+        /// A test button: changes the running fight through the host, then closes the menus so the change plays out (a held fight
+        /// shows nothing, and the results only come up with no menu open). That fight saves no best and no feat from then on,
+        /// so "Win now" cannot leave a record. False without a running fight.
+        /// </summary>
+        public bool RunCheat(FightCheat what)
+        {
+            if (!MidFight || !Host.Cheat(what)) return false;
+            saveResults = false;
+            Resume();
+            return true;
+        }
+
+        /// <summary>Testing: forget the tutorial and the hints, then start the tutorial fight.</summary>
+        public void RestartTutorial() { TutorialGate.ResetFirstRun(); ReplayTutorial(); }
+
+        /// <summary>
+        /// Testing: back to a fresh install. Settings, team, bests, feats, the tutorial and the hints are all erased, then the app
+        /// does what a first launch does: the tutorial where it may run, else boss select.
+        /// </summary>
+        public void ResetEverything()
+        {
+            Store.ResetAll(); TutorialGate.ResetFirstRun();
+            PickTeam = new[] { 1, 1, 1, 1, 1 }; FreeTeam = new[] { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };
+            LoadTeam();
+            CloseLab(); settings.Hide();
+            if (TutorialGate.ShouldRunFirstTime) StartTutorial(); else OpenBossSelect();
+        }
+
         // The host stays quiet for the Lab's stand-in fight, so only real fights are counted.
         void OnFightEvent(GameEvent e) { damage.Follow(Host.Game); damage.See(e); }
 

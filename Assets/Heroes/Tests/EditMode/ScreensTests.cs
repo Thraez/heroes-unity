@@ -152,6 +152,9 @@ namespace Heroes.Tests.EditMode
             foreach (var sec in LabPanel.Sections) Assert.IsTrue(list.Exists(i => LabPanel.SectionOf(i) == sec), sec + " is empty");
             var pieces = list.Find(i => i.key == "heropieces");
             Assert.IsNotNull(pieces, "the hero pieces switch is missing"); Assert.AreEqual(LabPanel.Sections[0], LabPanel.SectionOf(pieces));
+            var test = list.Find(i => i.key == HeroesSettings.TestButtons);
+            Assert.IsNotNull(test, "the test buttons switch is missing"); Assert.AreEqual("Testing", LabPanel.SectionOf(test));
+            Assert.IsFalse(test.defaultOn, "the pause menu stays clean until it is asked for");
         }
 
         [Test]
@@ -171,6 +174,97 @@ namespace Heroes.Tests.EditMode
             // The Colossus is Grove: Ember beats Grove (x1.5), and Grove beats Tide, so Tide hits it x0.75.
             Assert.AreEqual("Ember", MenuText.Weak(Data.Bosses[0])); Assert.AreEqual("Tide", MenuText.Resists(Data.Bosses[0]));
             Assert.AreEqual("Dusk", MenuText.Weak(Data.Bosses[2])); Assert.AreEqual("", MenuText.Resists(Data.Bosses[2]), "Sun and Dusk beat each other");
+        }
+
+        // ---- the test buttons (FightCheats): each one leaves a state the rules carry on from ----
+
+        static Game CheatGame(string lab = "") => Rules.NewGame(new GameOptions { Seed = 7, Team = TeamPick.Picks(1, 1, 1, 1, 1), Boss = 0, Lab = Lab.Parse(lab) });
+        static GameEvent Seen(Game g, string t) => g.ev.Find(e => e.T == t);
+
+        [Test]
+        public void CheatBossToOneHealthMakesTheNextHitWin()
+        {
+            var g = CheatGame();
+            Assert.IsTrue(FightCheats.Apply(g, FightCheat.BossOneHealth)); Assert.AreEqual(1, g.boss.Hp); Assert.IsFalse(g.over);
+            g.burns.Add(new Burn { Per = 5, Left = 1, C = 0, Slot = 0 }); g.pendTick = 1;   // the smallest real hit: one burn tick
+            Rules.Step(g, 1.0 / 60);
+            Assert.IsTrue(g.over); Assert.IsTrue(g.won);
+        }
+
+        [Test]
+        public void CheatFillChargeQueuesEveryHero()
+        {
+            var g = CheatGame(); g.team[4].Hp = 0;
+            Assert.IsTrue(FightCheats.Apply(g, FightCheat.FillCharge));
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, g.queue, "the fallen hero is left out");
+            Rules.Step(g, 1.0 / 60);
+            Assert.IsNotNull(g.cine, "the first hero starts its cast"); Assert.AreEqual(0, g.cine.Slot);
+            FightCheats.Apply(g, FightCheat.FillCharge);
+            Assert.AreEqual(4, g.queue.Count, "a second press queues the first hero again and no one twice");
+        }
+
+        [Test]
+        public void CheatFillChargeHoldsTheBarsWithTapToFire()
+        {
+            var g = CheatGame("tapfire"); g.team[2].Hush = 3;
+            FightCheats.Apply(g, FightCheat.FillCharge);
+            Assert.AreEqual(0, g.queue.Count);
+            for (int i = 0; i < 5; i++) { Assert.AreEqual(g.team[i].Need, g.team[i].Charge); Assert.IsTrue(Rules.CanFire(g, i), "hero " + i); }
+            Assert.IsNotNull(Seen(g, "unhush")); Assert.IsNotNull(Seen(g, "ready"));
+        }
+
+        [Test]
+        public void CheatHealRaisesTheFallenAndSkipsTheBench()
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 7, Team = TeamPick.Picks(1, 1, 1, 1, 1), Boss = 0, Contracts = new[] { "bench" } });
+            g.team[1].Hp = 0; g.team[2].Hp = 1;
+            FightCheats.Apply(g, FightCheat.HealTeam);
+            Assert.AreEqual(0, g.team[0].Hp, "the benched hero stays out");
+            for (int i = 1; i < 5; i++) Assert.AreEqual(g.team[i].Max, g.team[i].Hp);
+            var e = Seen(g, "revive"); Assert.IsNotNull(e); Assert.AreEqual(1, e.Int("slot")); Assert.AreEqual(1, g.revives);
+        }
+
+        [Test]
+        public void CheatDazeMakesTheBossWaitAndTakeMore()
+        {
+            var g = CheatGame(); int timer = g.boss.Timer;
+            FightCheats.Apply(g, FightCheat.DazeBoss);
+            Assert.AreEqual(timer + g.boss.D.Turns, g.boss.Timer); Assert.AreEqual(Data.BrkMoves + 1, g.vuln);
+            var e = Seen(g, "break"); Assert.IsNotNull(e); Assert.IsFalse(e.Bool("mega"));
+            FightCheats.Apply(g, FightCheat.MegaNext); FightCheats.Apply(g, FightCheat.DazeBoss);
+            Assert.IsTrue(g.boss.Broken, "a daze during the mega warning cancels the mega");
+        }
+
+        [Test]
+        public void CheatMegaNextAndTimerToOneBringTheMegaOnTheNextMove()
+        {
+            var g = CheatGame();
+            FightCheats.Apply(g, FightCheat.MegaNext);
+            Assert.AreEqual("mega", g.boss.Kind); Assert.AreEqual(g.boss.D.Mega.T, g.boss.Timer); Assert.IsFalse(g.boss.Broken);
+            if (Rules.Aimed(g.boss)) Assert.AreEqual(0, g.boss.Target);
+            FightCheats.Apply(g, FightCheat.TimerToOne);
+            Assert.AreEqual(1, g.boss.Timer);
+            g.pendTick = 1; Rules.Step(g, 1.0 / 60);
+            var e = Seen(g, "bossatk"); Assert.IsNotNull(e, "the boss attacks when the move ends"); Assert.AreEqual("mega", e.Str("kind"));
+            Assert.AreEqual(1, g.megaLanded);
+        }
+
+        [Test]
+        public void CheatWinAndLoseEndTheFightLikeTheRules()
+        {
+            var g = CheatGame(); g.made = 4;
+            Assert.IsTrue(FightCheats.Apply(g, FightCheat.Win));
+            Assert.IsTrue(g.over); Assert.IsTrue(g.won); Assert.AreEqual(0, g.boss.Hp);
+            Assert.AreEqual(3, g.stars, "no one fell and under par");
+            Assert.AreEqual(Math.Floor(Data.ScoreBase / 4), g.score);
+            Assert.IsTrue(Seen(g, "over").Bool("won"));
+            Assert.IsFalse(FightCheats.Apply(g, FightCheat.Lose), "a finished fight takes no more test buttons");
+
+            var l = CheatGame();
+            Assert.IsTrue(FightCheats.Apply(l, FightCheat.Lose));
+            Assert.IsTrue(l.over); Assert.IsFalse(l.won); Assert.AreEqual(0, l.stars); Assert.AreEqual(0, Rules.Living(l).Count);
+            Assert.IsFalse(Seen(l, "over").Bool("won"));
+            Assert.IsFalse(FightCheats.Apply(null, FightCheat.Win));
         }
     }
 }

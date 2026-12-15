@@ -14,10 +14,10 @@ namespace Heroes.Presentation
     public sealed class LabPanel : MenuScreen
     {
         /// <summary>Headers of the sections that hold settings. SectionOf gives one of these.</summary>
-        public static readonly string[] Sections = { "Rules", "Look and motion", "Sound", "Contracts", "Boss", "Dev", "Abilities" };
+        public static readonly string[] Sections = { "Rules", "Look and motion", "Sound", "Contracts", "Boss", "Dev", "Abilities", "Testing" };
         /// <summary>The chips, in the order of the sections: the setting sections under a short name, then the two with only buttons. JumpTo takes these names.</summary>
-        public static readonly string[] Chips = { "Rules", "Look", "Sound", "Contracts", "Boss", "Dev", "Abilities", "Tutorial", "Previews" };
-        const int Rules = 0, Look = 1, Contracts = 3, Dev = 5, Abilities = 6, Tutorial = 7, Previews = 8;
+        public static readonly string[] Chips = { "Rules", "Look", "Sound", "Contracts", "Boss", "Dev", "Abilities", "Testing", "Tutorial", "Previews" };
+        const int Rules = 0, Look = 1, Contracts = 3, Dev = 5, Abilities = 6, Testing = 7, Tutorial = 8, Previews = 9;
 
         sealed class Chip { public UiButton button; public TextMeshProUGUI count; }
         readonly Chip[] chips = new Chip[Chips.Length]; readonly UiSection[] heads = new UiSection[Chips.Length];
@@ -41,6 +41,7 @@ namespace Heroes.Presentation
         {
             if (i.key != null && i.key.StartsWith(HeroesSettings.AbilityPrefix, System.StringComparison.Ordinal)) return Sections[6];   // the ability switch
             // Dev: hero level, rank, mode and the timed button (the user's 13 Dec call: tools, not player settings).
+            if (i.key == HeroesSettings.TestButtons) return Sections[7];   // with the test buttons it shows
             foreach (var c in Data.Contracts) if (c.Key == i.key) return Sections[3];
             if (i.key == HeroesSettings.Sound || i.key == HeroesSettings.SoundVolume || i.key == HeroesSettings.Music || i.key == HeroesSettings.MusicVolume) return Sections[2];
             if (i.key == HeroesSettings.FastFx || i.key == HeroesSettings.ReducedMotion) return Sections[1];   // how it looks, not how it plays
@@ -56,9 +57,10 @@ namespace Heroes.Presentation
             RectTransform line = null;
             for (int i = 0; i < Chips.Length; i++)
             {
-                if (i % 3 == 0) line = UiParts.RowBox(box, "ChipRow", K.labChipGap);   // three rows of three: nine chips, and room for "2 changed"
+                if (i % 3 == 0) line = UiParts.RowBox(box, "ChipRow", K.labChipGap);   // rows of three, and room for "2 changed"
                 int at = i; chips[i] = MakeChip(line, Chips[i], () => Jump(at));
             }
+            for (int n = Chips.Length; n % 3 != 0; n++) UiKit.Le(UiKit.Rect(line, "Gap").gameObject, minW: 0, prefW: 0, flexW: 1);   // the last row keeps the three columns
 
             var content = ScrollList(out scroll);
             scroll.onValueChanged.AddListener(_ => Follow());
@@ -71,6 +73,7 @@ namespace Heroes.Presentation
                 if (i == Contracts) UiParts.Text(content, "Harder fights. Each one adds 25% to the score. Pick " + Data.ConMax + " at most.", K.smallFont, K.ink2);
                 if (i == Abilities) UiParts.Text(content, "Which ability each hero takes into your next fight. The first choice is the new one. Daily fights and the tutorial always use the new ones.", K.smallFont, K.ink2);
                 foreach (var info in inSection[i]) if (i == Abilities) AbilityRow(content, info); else rows.Add(content, info);
+                if (i == Testing) TestingButtons(content);
                 if (i == Tutorial) TutorialButtons(content);
                 if (i == Previews) PreviewButtons(content);
             }
@@ -139,8 +142,8 @@ namespace Heroes.Presentation
         {
             for (int i = 0; i < Chips.Length; i++)
             {
-                int on = SwitchesOn(i), all = i == Tutorial ? 2 : i == Previews ? previews : inSection[i].Count;
-                chips[i].count.text = i == Contracts ? on + " of " + Data.ConMax : (i == Rules || i == Look) && on > 0 ? on + " on" : i == Abilities && AbilitiesChanged() > 0 ? AbilitiesChanged() + " changed" : all.ToString();
+                int on = SwitchesOn(i), all = i == Tutorial ? 2 : i == Previews ? previews : i == Testing ? inSection[i].Count + FightCheats.All.Length + 2 : inSection[i].Count;
+                chips[i].count.text = i == Contracts ? on + " of " + Data.ConMax : (i == Rules || i == Look || i == Testing) && on > 0 ? on + " on" : i == Abilities && AbilitiesChanged() > 0 ? AbilitiesChanged() + " changed" : all.ToString();
             }
             heads[Abilities].SetCount(inSection[Abilities].Count + " heroes, " + AbilitiesChanged() + " changed");
             heads[Rules].SetCount(inSection[Rules].Count + " switches, " + SwitchesOn(Rules) + " on");
@@ -157,6 +160,38 @@ namespace Heroes.Presentation
             Small(row, "Replay tutorial", () => app.ReplayTutorial()).rt.name = "ReplayTutorial";
             resetBtn = Small(row, "Reset first run", () => { app.ResetFirstRun(); resetBtn.SetLabel("First run reset"); });
             resetBtn.rt.name = "ResetFirstRun";
+        }
+
+        // Testing: the fight buttons (the pause menu shows the same ones with the switch above on), the tutorial from a clean
+        // first run, and a fresh install. Erasing takes two taps, and the button goes back to its first words when the Lab opens.
+        UiButton wipeBtn; bool wipeArmed;
+        const string WipeLabel = "Erase all saved data", WipeAsk = "Tap again to erase";
+        void TestingButtons(RectTransform content)
+        {
+            UiParts.Text(content, "These change the fight you paused, then go back to it. A fight you use one in saves no best and no feat.", K.smallFont, K.ink2);
+            FightTestButtons(content, app);
+            UiParts.Text(content, "Restart tutorial forgets the tutorial and the hints, then starts it. Erase puts settings, team, bests, feats and the tutorial back to a first launch.", K.smallFont, K.ink2);
+            var row = UiParts.RowBox(content, "TestingRow");
+            Small(row, "Restart tutorial", () => app.RestartTutorial()).rt.name = "RestartTutorial";
+            wipeBtn = UiParts.Button(row, WipeLabel, UiStyle.Danger, () =>
+            {
+                if (!wipeArmed) { wipeArmed = true; wipeBtn.SetLabel(WipeAsk); return; }
+                wipeArmed = false; wipeBtn.SetLabel(WipeLabel); app.ResetEverything();
+            }, null, true);
+            wipeBtn.rt.name = "EraseAll";
+        }
+
+        /// <summary>One small button per test change of the fight, three to a row. Each does nothing without a running fight.</summary>
+        internal static void FightTestButtons(Transform parent, HeroesApp app)
+        {
+            RectTransform row = null; int n = 0;
+            foreach (var cheat in FightCheats.All)
+            {
+                if (n++ % 3 == 0) row = UiParts.RowBox(parent, "TestRow", 12);
+                var c = cheat;
+                Small(row, FightCheats.Label(c), () => app.RunCheat(c)).rt.name = "Test-" + c;
+            }
+            for (; n % 3 != 0; n++) UiKit.Le(UiKit.Rect(row, "Gap").gameObject, minW: 0, prefW: 0, flexW: 1);
         }
 
         static UiButton Small(Transform row, string label, System.Action click) => UiParts.Button(row, label, UiStyle.Secondary, click, null, true);
@@ -224,7 +259,11 @@ namespace Heroes.Presentation
 
         int AbilitiesChanged() { int n = 0; foreach (var i in inSection[Abilities]) { var v = Store.GetString(i.key); if (!string.IsNullOrEmpty(v) && v != HeroesSettings.AbilityDefault) n++; } return n; }
 
-        protected override void OnShow() { Refresh(); if (resetBtn != null) resetBtn.SetLabel("Reset first run"); }
+        protected override void OnShow()
+        {
+            Refresh(); if (resetBtn != null) resetBtn.SetLabel("Reset first run");
+            wipeArmed = false; if (wipeBtn != null) wipeBtn.SetLabel(WipeLabel);
+        }
         public void Refresh() { if (rows == null) return; rows.Refresh(); foreach (var r in abilityRows) r(); Counts(); }
     }
 }
