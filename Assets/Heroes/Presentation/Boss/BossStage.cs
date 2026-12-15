@@ -545,8 +545,9 @@ namespace Heroes.Presentation
             lastTimer = b.Timer;
             marker.gameObject.SetActive(on && (pieceTurn || row || (target >= 0 && target < 5)));
             // a locked single target gets a red pulsing rim on its figure and a red glow under its strip
-            // a locked sweep (or row mega) rims every live hero, dimmer, since all of them take it
-            bool rowHit = b.Kind == "sweep" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");
+            // a locked sweep (or row mega) rims every live hero, dimmer, since all of them take it; so does the Rime frost,
+            // which hurts every live hero as it falls (Rules.BossAttack "frost"), so it no longer warns by text only
+            bool rowHit = b.Kind == "sweep" || b.Kind == "frost" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");
             bool lockShow = !fire && planOn && locked && !pieceTurn && (fx.Cine == null || !fx.Cine.Active);
             LockRim(lockShow && !row && target >= 0 && target < 5 ? target : -1, lockShow && row && rowHit ? LiveMask() : 0);
             if (!marker.gameObject.activeSelf) return;
