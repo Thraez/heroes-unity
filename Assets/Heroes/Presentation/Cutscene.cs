@@ -190,12 +190,14 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Particles that drift over the eyes and on over the hero band in one stream, from now until story time <paramref name="until"/>.</summary>
-        public ParticleSystem Drift(FxBurst b, float until)
+        /// <param name="box">The area they fill, canvas px; null: the whole band (HeroBandTuning.driftBox).</param>
+        /// <param name="shift">How far that area lies from the middle, along the band, canvas px.</param>
+        public ParticleSystem Drift(FxBurst b, float until, Vector2? box = null, float shift = 0)
         {
             var k = Tuning<HeroBandTuning>.I; var c = Tuning<CutsceneTuning>.I; var e = Tuning<CutinBeatTuning>.I;
-            b = b.Clone(); b.box = k.driftBox; b.boxAngle = c.bandRot;
-            bool eyes = CutinBeat.Has(this);
-            return Trail(FxLayer.CineMid, () => eyes ? Vector2.Lerp(CutinBeat.Centre, c.bandCentre, Ease.InOutSine(Win(e.shotStart, e.slideEnd))) : c.bandCentre, b, until);
+            b = b.Clone(); b.box = box ?? k.driftBox; b.boxAngle = c.bandRot;
+            bool eyes = CutinBeat.Has(this); var aside = (Vector2)(Quaternion.Euler(0, 0, c.bandRot) * Vector2.right) * shift;
+            return Trail(FxLayer.CineMid, () => aside + (eyes ? Vector2.Lerp(CutinBeat.Centre, c.bandCentre, Ease.InOutSine(Win(e.shotStart, e.slideEnd))) : c.bandCentre), b, until);
         }
 
         /// <summary>Boss parts for impact-frame silhouettes.</summary>

@@ -204,7 +204,17 @@ namespace Heroes.Presentation.Abilities
 
     public sealed class BrannBand : PropBand { public override string Slug => "brann-ashward"; }
     public sealed class PyraBand : PropBand { public override string Slug => "pyra-flint"; }
-    public sealed class PellBand : PropBand { public override string Slug => "pell-shoreling"; }
+    /// <summary>His drops drift on the staff side of the band only, so none lies on his face.</summary>
+    public sealed class PellBand : PropBand
+    {
+        public override string Slug => "pell-shoreling";
+        public override void Drift(CineShot s)
+        {
+            var k = Tuning<HeroBandTuning>.I; var u = Tuning<BandShotTuning>.I;
+            var b = Recipe(HeroBandTuning.Of(k.drift, s.c)); b.rate *= u.pellDriftShare; b.start = Mathf.CeilToInt(b.start * u.pellDriftShare);
+            s.Drift(b, k.driftEnd, u.pellDriftBox, s.figureRight ? -u.pellDriftShift : u.pellDriftShift);
+        }
+    }
     /// <summary>The drops round the axe head are drawn by <see cref="Nukex"/>, so nothing more gathers here.</summary>
     public sealed class OskaBand : PropBand { public override string Slug => "oska-deepfang"; }
     public sealed class MossBand : PropBand { public override string Slug => "moss-tender"; protected override float Light => 0.7f; }

@@ -75,6 +75,11 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels the string shivers after the shot.")] public float stringShiver = 10;
         public float sapSize = 130;
 
+        [Header("Pell: the drops over the band")]
+        [Tooltip("Area they fill, canvas pixels: the staff's side of his face.")] public Vector2 pellDriftBox = new Vector2(360, 600);
+        [Tooltip("How far that area lies from the middle of the band toward the staff, canvas pixels.")] public float pellDriftShift = 350;
+        [Tooltip("Share of the Tide drift he gets, since the area is smaller.")] [Range(0, 1)] public float pellDriftShare = 0.5f;
+
         [Header("Oska: drops round the axe head")]
         public int swirlDrops = 7;
         public float swirlDropSize = 46;
