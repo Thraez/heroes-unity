@@ -32,7 +32,8 @@ namespace Heroes.Presentation
         [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 3;
         [Tooltip("Not drawn since the part 9 rework (the halo blew out to white); kept so saved assets still load.")] public float rootHalo = 4f;
         [Tooltip("Not drawn since the part 9 rework; kept so saved assets still load.")] [Range(0, 1)] public float rootHaloAlpha = 0.5f;
-        [Tooltip("Canvas y of the root feet (under the bottom letterbox).")] public float rootFootY = 1238;
+        [Tooltip("Canvas y of the root feet: the ledge top, so the roots never cross the strips' names and hp.")] public float rootFootY = 1402;
+        [Tooltip("Canvas y the roots curl over at, the heroes' head line.")] public float rootTopY = 1640;
         [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 112;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipLow = 260;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipHigh = 470;
@@ -135,6 +136,15 @@ namespace Heroes.Presentation
         [Tooltip("Shortest and longest throw, canvas px.")] public Vector2 hitChipThrow = new Vector2(200, 400);
         [Tooltip("Seconds a chip takes to reach the end of its throw.")] public float hitChipFly = 0.18f;
         [Tooltip("Seconds a chip lives in all (it drops and fades after the throw).")] public float hitChipLife = 0.6f;
+
+        [Header("Figure rim and leaf badge (instead of the bark frames)")]
+        [Tooltip("On: the old bark strips close round a card-size frame on each hero. Off: a sap rim round each hero's figure.")] public bool barkFrame = false;
+        [Tooltip("Rim round each warded hero's figure: colour and alpha.")] public Color rimColour = new Color(0.62f, 0.86f, 0.36f, 0.6f);
+        [Tooltip("Scale of the rim copy behind the figure (1.06 shows a thin edge).")] public float rimScale = 1.06f;
+        [Tooltip("Real seconds the rim stays after a hero's lock.")] public float rimLife = 1.1f;
+        [Tooltip("Leaf badge with the shield number at the right end of each hp bar: size, canvas px.")] public float badgeSize = 64;
+        [Tooltip("Real seconds the leaf badge stays.")] public float badgeLife = 1.6f;
+        [Tooltip("Font size of the shield number on the badge.")] public float badgeFont = 28;
 
         [Header("After frame (bridges the bark frame to the card's shield outline)")]
         [Tooltip("Timeline second it appears, as the frames fade.")] public float afterAt = 1.12f;

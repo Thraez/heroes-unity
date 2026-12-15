@@ -79,7 +79,7 @@ namespace Heroes.Presentation.Abilities
                 float lastLock = k.lockAt;
                 foreach (int i in warded) lastLock = Mathf.Max(lastLock, LockT(s, i, k));
                 s.Own(ShieldSig.Ward(s, s.art != null ? s.art.fx : null, k, lastLock));
-                foreach (int i in warded) BuildFrame(s, i, k);
+                if (k.barkFrame) foreach (int i in warded) BuildFrame(s, i, k);
                 foreach (int i in warded) BuildRoots(s, i, k);
             }
             if (s.At(k.slabFrom, "slab")) BuildSlab(s, k);
@@ -95,7 +95,8 @@ namespace Heroes.Presentation.Abilities
         void BuildRoots(CineShot s, int slot, ShieldTuning k)
         {
             var c = HeroesFx.Card(slot);
-            float top = c.y + k.frameSize.y / 2;
+            // the roots climb from the ledge top and curl over at the head line (rootTopY), never down over the strips
+            float top = Mathf.Min(c.y + k.frameSize.y / 2, k.rootTopY - k.rootOver - 6);
             int d = Mathf.Abs(slot - s.slot), n = Mathf.Max(0, k.rootsPerCard);
             if (n == 0) return;
             var grp = s.Own(s.S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true));
@@ -228,6 +229,13 @@ namespace Heroes.Presentation.Abilities
             bool me = i == s.slot;
             // the flash stays low on the card and at intensity 1 so names and HP never wash out
             s.Own(KindsBKit.CardFrame(i, k.coverTint, 0.35f, 1.2f, 4));
+            if (!k.barkFrame && s.fx != null)
+            {
+                // the ward locks as a soft sap rim round the hero's own figure, and a leaf badge with the amount on the hp bar
+                s.fx.FigureGlow(i, k.rimColour, k.rimLife, p => Ease.Win(p, 0, 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.6f, 1))), k.rimScale, true);
+                double amt = s.G != null && i < s.G.team.Length ? s.G.team[i].Shield : 0;
+                ShieldSig.Badge(i, amt, k);
+            }
             // the shield label line (canvas y about 300) stays clear: the glow, glints, chips and solid leaves sit and fly
             // below it, the glowing leaves start above it and only rise
             float labelLo = c.y + k.labelY - k.labelBand.y * 0.5f, labelHi = c.y + k.labelY + k.labelBand.y * 0.5f;
