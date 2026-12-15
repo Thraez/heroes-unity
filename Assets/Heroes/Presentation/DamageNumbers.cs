@@ -434,8 +434,8 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// A dark plate with a torn, coloured edge behind a short label (the painted ui-chain-burst, or a soft dark pool when it is
-        /// missing), so the label reads over bright gems. It holds, rises and fades on Pop's own timing. Make it before the
+        /// A dark pill behind a short label, with the painted ui-chain-burst flaring out round it in the label's colour (its middle
+        /// is empty, so the pill is the ground), so the label reads over bright gems. It holds, rises and fades on Pop's own timing. Make it before the
         /// label: what is made later draws on top. <paramref name="textW"/> is the label's width in canvas px.
         /// </summary>
         internal static FxItem LabelPlate(FxStage S, Vector2 at, float textW, float size, Color edge, float life, float rise)
@@ -444,14 +444,14 @@ namespace Heroes.Presentation
             var tk = Tuning<DamageNumbersTuning>.I; var art = UiArt.Get("ui-chain-burst");
             float hold = Mathf.Max(tk.minHold, life - tk.fadeTime);
             at.x = Mathf.Clamp(at.x, textW * 0.5f + tk.playMargin, Mathf.Max(textW * 0.5f + tk.playMargin, S.size.x - textW * 0.5f - tk.playMargin));   // where Pop keeps the label
-            var box = new Vector2(textW * tk.plateSize.x, size * tk.plateSize.y);
+            var pill = new Vector2(textW + size * tk.platePad.x, size * tk.platePad.y); var flare = new Vector2(pill.x * tk.plateFlare.x, pill.y * tk.plateFlare.y);
             var g = S.Group(FxLayer.Numbers, at, life, null, 0, true);
-            Image Layer(string name, float grow)
+            Image Layer(string name, Sprite sp, Vector2 box, bool sliced)
             {
                 var o = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); var r = (RectTransform)o.transform;
-                r.SetParent(g.rt, false); r.sizeDelta = box * grow; var im = o.GetComponent<Image>(); im.sprite = art != null ? art : FxTex.Get(FxShape.Glow); im.raycastTarget = false; im.color = Color.clear; return im;
+                r.SetParent(g.rt, false); r.sizeDelta = box; var im = o.GetComponent<Image>(); im.sprite = sp; if (sliced) im.type = Image.Type.Sliced; im.raycastTarget = false; im.color = Color.clear; return im;
             }
-            var rim = art != null ? Layer("rim", 1.14f) : null; var dark = Layer("dark", 1f); float darkA = tk.plateColour.a;
+            var rim = art != null ? Layer("rim", art, flare, false) : null; var dark = Layer("dark", UiKit.Rounded(pill.y * 0.5f), pill, true); float darkA = tk.plateColour.a;
             g.tick = (it, p) =>
             {
                 float out01 = Mathf.Clamp01((it.age - hold) / Mathf.Max(0.01f, life - hold)), open = Ease.OutCubic(Mathf.Clamp01(it.age / 0.09f)), a = open * (1 - out01);

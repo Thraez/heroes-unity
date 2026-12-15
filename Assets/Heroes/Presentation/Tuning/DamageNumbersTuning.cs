@@ -141,8 +141,8 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float chainArtAlpha = 0.7f;
         [Tooltip("Width of the painted light behind the stamp at the end of a chain; its height follows the picture (chainArtSize is no longer used).")] public float chainArtWidth = 720;
         [Tooltip("Colour of the counter at chain 1 and 2 (chainColours starts at 3).")] public Color chainLowColour = new Color(1f, 0.93f, 0.62f);
-        [Tooltip("Dark plate behind the chain counter and the x2, +15% tags: its colour, and its size as a multiple of the label's width (x) and font size (y).")] public Color plateColour = new Color(0.05f, 0.04f, 0.09f, 0.88f);
-        public Vector2 plateSize = new Vector2(1.75f, 2.5f);
+        [Tooltip("Dark plate behind the chain counter and the x2, +15% tags: its colour. Below, how much wider (x, in font sizes) and how tall (y, in font sizes) it is than the label, and the painted flare round it as a multiple of the plate.")] public Color plateColour = new Color(0.05f, 0.04f, 0.09f, 0.88f);
+        public Vector2 platePad = new Vector2(0.7f, 1.2f), plateFlare = new Vector2(1.75f, 2.1f);
 
         [Header("Chain burst (end of a chain of 5 and up, behind the counter)")]
         [Tooltip("Chain step from which the burst plays.")] public int chainBurstFrom = 5;
