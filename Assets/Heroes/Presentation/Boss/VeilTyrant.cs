@@ -1028,7 +1028,9 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, 1);
-                Fx.Ring(FxLayer.Impact, at, Rose, 30, 240, 0.3f, 2.5f, true);
+                // a painted star of light behind the figure where the hook bites, not a thin ring over it
+                var bite = Fx.ArtImpact(FxLayer.Impact, at, Rose, 380, 0.3f, 1.4f);
+                if (bite != null) Behind(bite); else Fx.Ring(FxLayer.Impact, at, Rose, 30, 240, 0.3f, 2.5f, true);
                 HeroGlow(at, Rose, 300, 0.25f, 3f);
                 var sh = Fx.Shards(Gold, Rose).Count(12); sh.angle = 90; sh.arc = 200;
                 Fx.Emit(FxLayer.Impact, at, sh);
