@@ -85,6 +85,9 @@ namespace Heroes.Tests.PlayMode
             foreach (var key in new[] { "wants", "bonds", "elements" }) app.Store.SetBool(key, true);
             app.RefreshAll(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2f-team-pick-long-cards");
             foreach (var key in new[] { "wants", "bonds", "elements" }) app.Store.SetBool(key, false);
+            app.Store.SetBool("heropieces", true); app.RefreshAll(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2i-team-pick-hero-pieces");
+            app.OpenBossPreview(1); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7c-boss-info-hero-pieces"); app.CloseBossInfo();
+            app.Store.SetBool("heropieces", false);
             app.Store.SetBool("freepick", true); app.RefreshAll(); app.TapSlot(1);
             yield return FxCapture.Frames(3); FxCapture.Shot("menu-2g-free-picks");
             app.Store.SetBool("freepick", false); app.RefreshAll();
