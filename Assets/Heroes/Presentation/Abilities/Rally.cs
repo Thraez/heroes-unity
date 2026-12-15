@@ -9,8 +9,8 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// rally (Moss Tender, Rally). Everything before the hit runs on the cutscene timeline, so it is the same picture in
     /// the fast and the full cutscene. There is one watering can: the one she holds.
-    /// Pour (0.62 to 0.89): from its spout painted drops run on true parabolas to every other standing hero, three each
-    /// 0.05 s apart, and land on the charge bar in a small crown of water. A bud leaves with them for the boss.
+    /// Pour (0.62 to 0.89): from its spout one arc of water runs to every other standing hero on a true parabola, a painted
+    /// wave head with drops close behind it on the same line, and lands on the charge bar in one small crown of water. A bud leaves with them for the boss.
     /// Impact (0.9): a light Grove hit (one painted mark, S2, H1) with leaves. Each other hero gets a "+N", a flower opening
     /// behind the figure, and its charge bar fills with a lime glow riding the running edge: drawn inside the HUD's own bar,
     /// under its text, the new part is held dark and a lime fill with a pale glint runs into it from the old level, then
@@ -53,20 +53,37 @@ namespace Heroes.Presentation.Abilities
                 else BuildStream(s, u, k, from);
         }
 
-        /// <summary>One card's drops: thrown from the spout one after another, each on a parabola down to the charge bar.</summary>
+        /// <summary>One hero's water: a painted stream head and its drops, one close behind the other on one parabola from the
+        /// spout down to the charge bar, so it reads as a single arc. A hero further off gets a higher one.</summary>
         void BuildStream(CineShot s, RallyTuning u, int k, Vector2 p0)
         {
             var top = HeroesFx.CardTop(k);
-            float lag = Order(s, k) * u.cardLag;
-            for (int q = 0; q < u.dropsPerCard; q++)
+            float lag = Order(s, k) * u.cardLag, apex = Mathf.Max(p0.y, top.y) + u.arcRise.x + u.arcRise.y * Order(s, k);
+            var p2 = HeroesFx.Card(k) + KindsBKit.ChargeBar + u.landOffset;
+            for (int q = u.dropsPerCard - 1; q >= 0; q--)   // last first, so the head lies on top
             {
-                float t0 = u.pourStart + lag + q * u.dropGap, t1 = t0 + u.dropTravel;
-                var p2 = HeroesFx.Card(k) + KindsBKit.ChargeBar + u.landOffset + new Vector2(Fx.Rand(-u.landJitter, u.landJitter), 0);
-                float apex = Mathf.Max(p0.y, top.y) + 50 + Fx.Rand(0, 50);   // a short rise off the spout, then down
-                float size = q == 0 ? u.dropSize.y : Fx.Rand(u.dropSize.x, u.dropSize.y);
-                Drop(s, u, p0, p2, apex, t0, t1, size);
-                landings.Add((t1, p2, "land" + k + "_" + q));
+                float t0 = u.pourStart + lag + q * u.dropGap;
+                Drop(s, u, p0, p2, apex, t0, t0 + u.dropTravel, Mathf.Lerp(u.dropSize.y, u.dropSize.x, q / Mathf.Max(1f, u.dropsPerCard - 1f)));
             }
+            StreamHead(s, u, p0, p2, apex, u.pourStart + lag, u.pourStart + lag + u.dropTravel);
+            landings.Add((u.pourStart + lag + u.dropTravel, p2, "land" + k));
+        }
+
+        /// <summary>The painted wave (crest to the right) that leads an arc of water, turned along the path and never upside down.</summary>
+        static void StreamHead(CineShot s, RallyTuning u, Vector2 p0, Vector2 p2, float apex, float t0, float t1)
+        {
+            var sp = FxArt.Pick("tide-stream"); if (sp == null) return;
+            float r0 = Mathf.Sqrt(Mathf.Max(1f, apex - p0.y)), r2 = Mathf.Sqrt(Mathf.Max(1f, apex - p2.y)), a = r0 / (r0 + r2), kk = (apex - p0.y) / (a * a);
+            float flip = p2.x < p0.x ? -1 : 1;
+            var head = s.Own(s.S.Sprite(FxLayer.Impact, sp, p0, new Vector2(u.streamWidth, u.streamWidth / FxArt.Aspect("tide-stream")), new Color(1, 1, 1, 0), FxMat.Alpha(), 8f, (x, p) =>
+            {
+                float w = Ease.Win(s.t, t0, t1); bool on = s.t >= t0 && s.t < t1;
+                x.rt.anchoredPosition = new Vector2(Mathf.Lerp(p0.x, p2.x, w), apex - kk * (w - a) * (w - a));
+                x.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-2 * kk * (w - a), p2.x - p0.x) * Mathf.Rad2Deg);
+                x.rt.localScale = new Vector3(1, flip, 1) * (0.5f + 0.5f * Ease.OutCubic(w * 4));
+                x.img.color = new Color(1, 1, 1, on ? Mathf.Clamp01(w * 10) : 0);
+            }, 0, true));
+            head.rt.pivot = new Vector2(0.85f, 0.5f);   // the crest is on the path, the tail runs back over the drops
         }
 
         /// <summary>
@@ -82,7 +99,7 @@ namespace Heroes.Presentation.Abilities
             var paint = FxArt.Pick("tide-drop", Mathf.RoundToInt(t0 * 100) % 4);
             if (paint != null)
             {
-                float big = size * 1.9f;
+                float big = size * 2.2f;
                 s.Own(s.S.Sprite(FxLayer.Impact, paint, p0, Vector2.one * big, new Color(1, 1, 1, 0), FxMat.Alpha(1f), 8f, (x, p) =>
                 {
                     float w = Ease.Win(s.t, t0, t1); bool on = s.t >= t0 && s.t < t1;
