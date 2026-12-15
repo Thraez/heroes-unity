@@ -570,6 +570,20 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ShatterAndWashClearHeroPiecesLikeABlast()
+        {
+            // The default team. Wren shatters the most common colour (Ember here, with Vessa's piece in it); Mirel washes the
+            // bottom rows, where Vessa's piece sits in cell 20.
+            foreach (var (slot, kind, cell) in new[] { (4, "shatter", 0), (1, "wash", 20) })
+            {
+                var g = New(); g.team[slot].Sp = Data.Heroes[slot].Single(h => h.Sp.Kind == kind).Sp.Clone(); Set(g, Still, (0, cell));
+                var sp = Cast(g, slot); Assert.AreEqual(kind, sp.Str("kind")); CollectionAssert.Contains(sp.Ints("cells"), cell, kind + ": test board");
+                var ev = Settle(g); var c = Ops(ev, "clear"); Assert.Greater(c.Count, 0, kind); Assert.AreEqual(0, c[0].Int("slot")); Assert.AreEqual(cell, c[0].Int("j"));
+                Assert.IsTrue(Rules.HeroCell(g, 0) >= 0 || g.hpq.Contains(0), kind + ": the piece is on the board or waiting"); Check(g);
+            }
+        }
+
+        [Test]
         public void ShuffleKeepsHeroCells()
         {
             // No play on this board: the next rest shuffles.
