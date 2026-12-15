@@ -28,7 +28,8 @@ namespace Heroes.Presentation
 
         /// <summary>Boss bar width: ends 20 px left of the pause button (x 890).</summary>
         const int BossBarW = 810;
-        const int W = 1080, H = 2400, N = 5, CellPitch = 200, BoardX = 40, BoardTop = 1600;
+        // BoardTop is in HeroStage.cs: the stage layout places the board
+        const int W = 1080, H = 2400, N = 5, CellPitch = 200, BoardX = 40;
 
         Game g;
         public Game Game => g;
@@ -42,7 +43,8 @@ namespace Heroes.Presentation
         public HeroesFx Director { get; private set; }
         RectTransform bossLayer;
         public RectTransform BossLayer => bossLayer;
-        public RectTransform HeroRect(int i) => heroes[i].bg.rectTransform;
+        /// <summary>The hero's body rect: its upper body above the ledge (layout B). Effects, boss attacks and the tutorial aim here.</summary>
+        public RectTransform HeroRect(int i) => heroes[i].root;
         public RectTransform CellRect(int j) => cells[j].gem.rectTransform;
         readonly Color[] cols = new Color[5];
         readonly CellView[] cells = new CellView[25];
@@ -61,7 +63,6 @@ namespace Heroes.Presentation
         readonly List<Floater> floaters = new List<Floater>();
 
         class CellView { public Image border, gem, mark, ice, flash; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
-        class HeroView { public Image bg, flash, glow, portrait; public TextMeshProUGUI name, hp, charge, shield, state, ability; public Bar hpBar, chBar, ghostBar; public TextEdge hpEdge; public float hurtT; public double lastHp = -1; public bool bigHit; public Color baseCol; public Vector2 basePos; }
         class Floater { public TextMeshProUGUI t; public float age, life; public Vector2 from; }
         class Bar
         {
@@ -94,25 +95,12 @@ namespace Heroes.Presentation
             selected = -1; bannerT = 0; bossLastHp = -1; bossHitAge = 99f; bossShakeAge = 99f; bossFlashA = 0;
             // what a restart mid-attack would carry into the new fight: leftover step time, the boss-hit input gate and its held swap, queued messages
             stepAcc = 0; gateUntil = 0; heldOn = false; hudSay = null; hudSayT = 0; hNoteT = 0;
-            foreach (var hh in heroHud) if (hh != null) { hh.pulseAt = -1; hh.wasReady = false; hh.hitAge = 99f; }
             foreach (var f in floaters) Destroy(f.t.gameObject);
             floaters.Clear();
-            foreach (var h in heroes) { h.hurtT = 0; h.lastHp = -1; }
+            foreach (var h in heroes) { h.hurtT = 0; h.lastHp = -1; h.hitAge = 99f; h.leanAt = -1; h.wasReady = false; }
             foreach (var c in cells) c.flashT = 0;
             if (Director != null) Director.ResetFight();
             RefreshPortraits();
-        }
-
-        /// <summary>Card busts follow the fight's team (the team can change between fights).</summary>
-        void RefreshPortraits()
-        {
-            for (int i = 0; i < heroes.Length && i < g.team.Length; i++)
-            {
-                var v = heroes[i]; if (v == null || v.portrait == null) continue;
-                var art = HeroArtLibrary.HeroArt(g.team[i].Name);
-                v.portrait.sprite = art != null ? art.bust : null;
-                v.portrait.gameObject.SetActive(v.portrait.sprite != null);
-            }
         }
 
         // ---------------------------------------------------------------- frame loop
@@ -284,7 +272,7 @@ namespace Heroes.Presentation
             var bfx = Director.Board;
             v.gem.rectTransform.anchoredPosition = new Vector2(96, 96) + bfx.Offset(j);
             var gs = bfx.Scale(j); v.gem.rectTransform.localScale = new Vector3(gs.x, gs.y, 1);
-            v.border.color = j == selected ? gt.cellSelectedColour : gt.cellColour;
+            v.border.color = j == selected ? gt.cellSelectedColour : UiArt.Cell != null ? Color.white : gt.cellColour;
             if (has)
             {
                 int sp = g.sg[j];
@@ -301,50 +289,6 @@ namespace Heroes.Presentation
             bool fl = v.flashT > 0;
             v.flash.gameObject.SetActive(fl);
             if (fl) { var c = v.flashCol; c.a = Mathf.Clamp01(v.flashT / feel.flashTime); v.flash.color = c; }
-        }
-
-        // HTML card drawing: with free picks and two heroes of one colour, cards show the first word (7 letters at most) so they can be told apart.
-        static string ShortName(string n) { var w = n.Split(' ')[0]; return w.Length > 7 ? w.Substring(0, 7) : w; }
-        bool ShortNames()
-        {
-            if (!g.lab.freepick) return false;
-            var seen = new HashSet<int>(); foreach (var h in g.team) seen.Add(h.C);
-            return seen.Count < 5;
-        }
-
-        void RefreshHero(int i)
-        {
-            var gt = Tuning<HeroesGameTuning>.I;
-            var h = g.team[i]; var v = heroes[i]; var sh = Director.shown;
-            double hpShown = sh.hp[i];
-            bool down = hpShown <= 0, hush = h.Hush > 0;
-            v.bg.rectTransform.anchoredPosition = v.basePos + Director.CardOffset(i);
-            v.bg.rectTransform.localRotation = Quaternion.Euler(0, 0, Director.CardTilt(i));
-            v.flash.color = new Color(1, 1, 1, Director.CardFlash(i) * gt.cardFlashAlpha);
-            v.glow.color = Heroes.VFX.Fx.Hdr(cols[h.C], Director.CardGlowAmt(i) * gt.cardGlowAlpha);
-            v.baseCol = Color.Lerp(cols[h.C], gt.cardDarkMix, gt.cardDarkAmount);
-            Color bc = v.baseCol;
-            if (down || hush) bc = Color.Lerp(bc, gt.cardDownColour, gt.cardDownAmount);
-            float tint = Director.CardTint(i);
-            if (tint > 0) bc = Color.Lerp(bc, gt.cardHurtColour, Mathf.Clamp01(tint) * gt.cardHurtAmount);
-            v.bg.color = bc;
-            v.name.text = ShortNames() ? ShortName(h.Name) : h.Name;
-            v.hpBar.Set(hpShown / h.Max); v.ghostBar.Set(sh.ghost[i] / h.Max);
-            // a drop in the shown health (so it lands with the boss beat) flashes the number red for HeroesFeel.hurtFlashTime
-            if (v.lastHp >= 0 && hpShown < v.lastHp - 0.5) { v.hurtT = feel.hurtFlashTime; v.bigHit = v.lastHp - hpShown >= 0.2 * h.Max; HudHeroHit(i); }
-            v.lastHp = hpShown;
-            float hf = feel.hurtFlashTime > 0 ? Mathf.Clamp01(v.hurtT / feel.hurtFlashTime) : 0f;
-            // the number stays white (a red number goes pink on the cream lagging bar); its dark edge goes deep red while hurt instead
-            v.hp.color = Color.white;
-            v.hpEdge.colour = Color.Lerp(gt.hpEdgeColour, gt.hpEdgeHurt, hf);
-            v.hp.fontSize = gt.hpLabelFont * (v.bigHit ? 1f + (feel.bigHitScale - 1f) * hf : 1f);
-            v.hp.text = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)) + "/" + Mathf.RoundToInt((float)h.Max);
-            v.chBar.Set(h.Charge / h.Need);
-            v.charge.text = h.Charge >= h.Need ? "READY" : Mathf.FloorToInt((float)h.Charge) + "/" + Mathf.RoundToInt((float)h.Need);
-            v.shield.text = sh.shield[i] > 0 ? "Shield " + Mathf.CeilToInt((float)sh.shield[i]) : "";
-            v.ability.text = h.Sp != null ? h.Sp.Name : "";
-            HudHero(i, h, v, down, hush, sh);
-            v.hpEdge.Sync();   // after HudHero, which writes the revive count into the same label
         }
 
         // ---------------------------------------------------------------- UI building
@@ -424,7 +368,7 @@ namespace Heroes.Presentation
         void BuildBoard()
         {
             var gt = Tuning<HeroesGameTuning>.I;
-            Box(play, "BoardBack", BoardX - gt.boardBackGrow, BoardTop - 1000 - gt.boardBackGrow, 1000 + 2 * gt.boardBackGrow, 1000 + 2 * gt.boardBackGrow, gt.boardBackColour);
+            BuildBoardFrame(gt);
             // gems that fall in from above the board are clipped to the board square (heroes.html 2231, cx.clip())
             int boardY = BoardTop - 1000;
             var clip = Box(play, "BoardClip", BoardX, boardY, 1000, 1000, new Color(0, 0, 0, 0));
@@ -435,7 +379,7 @@ namespace Heroes.Presentation
                 float x = c * CellPitch, y = 1000 - (r + 1) * CellPitch;
                 var v = new CellView();
                 var root = Box(clip, "Cell" + j, x + 4, y + 4, 192, 192, gt.cellColour);
-                v.border = root.GetComponent<Image>();
+                v.border = root.GetComponent<Image>(); StyleCell(v.border);
                 var ci = root.gameObject.AddComponent<CellInput>(); ci.owner = this; ci.index = j;
                 v.gem = Box(root, "Gem", 8, 8, 176, 176, Color.white).GetComponent<Image>(); v.gem.raycastTarget = false;
                 v.gem.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Gem); v.gem.rectTransform.pivot = new Vector2(0.5f, 0.5f); v.gem.rectTransform.anchoredPosition = new Vector2(96, 96);
@@ -450,47 +394,13 @@ namespace Heroes.Presentation
             HudBuildBoard();
         }
 
-        void BuildHeroes()
-        {
-            var gt = Tuning<HeroesGameTuning>.I;
-            for (int i = 0; i < N; i++)
-            {
-                var v = new HeroView(); float x = BoardX + i * CellPitch + 4;
-                v.baseCol = Color.Lerp(cols[i], gt.cardDarkMix, gt.cardDarkAmount);
-                var card = Box(play, "Hero" + i, x, gt.cardY, 192, 470, v.baseCol);
-                v.bg = card.GetComponent<Image>(); v.bg.raycastTarget = false; v.basePos = card.anchoredPosition;
-                card.pivot = new Vector2(0.5f, 0.5f); card.anchoredPosition = v.basePos = v.basePos + new Vector2(96, 235);
-                var pt = Box(card, "Portrait", 0, 90, 192, 192, Color.white); v.portrait = pt.GetComponent<Image>();
-                v.portrait.preserveAspect = true; v.portrait.raycastTarget = false; v.portrait.color = Color.white;
-                var gl = Box(card, "Glow", -30, -30, 252, 530, Color.white); v.glow = gl.GetComponent<Image>(); v.glow.raycastTarget = false;
-                v.glow.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow); v.glow.material = Heroes.VFX.FxMat.Add(2f); v.glow.color = new Color(0, 0, 0, 0);
-                var stripImg = Box(card, "Strip", 0, 456, 192, 14, cols[i]).GetComponent<Image>();
-                v.name = MakeText(card, "Name", 4, 390, 184, 60, gt.nameFont, TextAlignmentOptions.Center, Color.white); v.name.fontStyle = FontStyles.Bold;
-                v.name.textWrappingMode = TextWrappingModes.Normal; v.name.enableAutoSizing = true; v.name.fontSizeMin = gt.nameFontMin; v.name.fontSizeMax = gt.nameFontMax;
-                v.ghostBar = MakeBar(card, "HpGhost", 12, 340, 168, 30, gt.hpGhostBack, gt.hpGhostFill);
-                v.hpBar = MakeBar(card, "Hp", 12, 340, 168, 30, new Color(0, 0, 0, 0), gt.hpFill);
-                v.hp = MakeText(card, "HpT", 12, 340, 168, 30, gt.hpLabelFont, TextAlignmentOptions.Center, Color.white);
-                v.chBar = MakeBar(card, "Ch", 12, 280, 168, 30, gt.chargeBack, cols[i]);
-                v.charge = MakeText(card, "ChT", 12, 280, 168, 30, gt.hpLabelFont, TextAlignmentOptions.Center, Color.white);
-                v.shield = MakeText(card, "Shield", 4, 220, 184, 44, gt.shieldTextFont, TextAlignmentOptions.Center, gt.shieldTextColour);
-                v.state = MakeText(card, "State", 4, 150, 184, 60, gt.stateTextFont, TextAlignmentOptions.Center, gt.stateTextColour); v.state.fontStyle = FontStyles.Bold;
-                v.ability = MakeText(card, "Ability", 4, 20, 184, 100, gt.abilityFont, TextAlignmentOptions.Center, gt.abilityTextColour);
-                v.ability.textWrappingMode = TextWrappingModes.Normal;
-                HudBuildHero(i, card, v); heroHud[i].strip = stripImg;
-                var fl = Box(card, "Flash", 0, 0, 192, 470, Color.white); v.flash = fl.GetComponent<Image>(); v.flash.raycastTarget = false; v.flash.color = new Color(1, 1, 1, 0);
-                // the hp number and its dark edge go on top of the card, above the lagging bar, the fill flash and the card flash
-                v.hpEdge = new TextEdge(v.hp, gt.hpEdge, gt.hpEdgeColour);
-                v.hpEdge.root.SetAsLastSibling(); v.hp.rectTransform.SetAsLastSibling();
-                heroes[i] = v;
-            }
-        }
-
         void BuildBanner()
         {
             var gt = Tuning<HeroesGameTuning>.I;
-            var b = Box(play, "Banner", gt.bannerPos.x, gt.bannerPos.y, gt.bannerSize.x, gt.bannerSize.y, Color.black);
-            bannerBg = b.GetComponent<Image>(); bannerBg.raycastTarget = false;
-            bannerText = MakeText(b, "T", 20, 0, gt.bannerSize.x - 40, gt.bannerSize.y, gt.bannerFont, TextAlignmentOptions.Center, Color.white); bannerText.fontStyle = FontStyles.Bold;
+            var br = Tuning<HeroStageTuning>.I.bannerRect;   // layout B: over the board's top rows, clear of the heroes
+            var b = Box(play, "Banner", br.x, br.y, br.z, br.w, Color.black);
+            bannerBg = b.GetComponent<Image>(); bannerBg.raycastTarget = false; bannerBg.sprite = RoundSprite(18); bannerBg.type = Image.Type.Sliced;
+            bannerText = MakeText(b, "T", 20, 0, br.z - 40, br.w, gt.bannerFont, TextAlignmentOptions.Center, Color.white); bannerText.fontStyle = FontStyles.Bold;
             bannerText.enableAutoSizing = true; bannerText.fontSizeMin = gt.bannerFontMin; bannerText.fontSizeMax = gt.bannerFont; bannerText.textWrappingMode = TextWrappingModes.Normal;
             b.gameObject.SetActive(false);
         }
