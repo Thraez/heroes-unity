@@ -440,6 +440,7 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(6, Def("Mirel").Sp.Hit, "Undertow");
             Assert.AreEqual(4, Def("Pyra").Sp.Hit, "Stoke");
             Assert.AreEqual(45, Def("Ione").Sp.Pow, "Night Cut");
+            Assert.AreEqual(3, Def("Wren").Sp.Pow, "Eclipse: swaps without her colour");
 //PINS
         }
 

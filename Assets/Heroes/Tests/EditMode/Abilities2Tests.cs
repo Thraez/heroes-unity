@@ -631,10 +631,10 @@ namespace Heroes.Tests.EditMode
             var wren = Data.Heroes[4][1];
             Assert.AreEqual("Wren Gloamweaver", wren.Name);
             Assert.AreEqual("banish", wren.Sp.Kind); Assert.AreEqual("Eclipse", wren.Sp.Name);
-            Assert.AreEqual(8, wren.Sp.Hit); Assert.AreEqual(6, wren.Sp.Pow); Assert.AreEqual(16, wren.Need);
+            Assert.AreEqual(8, wren.Sp.Hit); Assert.AreEqual(3, wren.Sp.Pow); Assert.AreEqual(16, wren.Need);
             var g = New(); g.boss.Timer = 99;
             var sp = First(g, Fire(g, 4), "special");
-            Assert.AreEqual("banish", sp.Str("kind")); Assert.AreEqual(6, sp.Int("swaps"));
+            Assert.AreEqual("banish", sp.Str("kind")); Assert.AreEqual(3, sp.Int("swaps"));
             Assert.IsNotNull(g.ban); Assert.AreEqual(g.team[4].C, g.ban.C); Assert.AreEqual(0, Count(g, g.team[4].C));
         }
 
