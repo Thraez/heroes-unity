@@ -58,6 +58,40 @@ namespace Heroes.Tests.PlayMode
         // No match, and none from swapping cells 3 and 8 (the board HeroPieceTests uses).
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
 
+        // The default team with one hero swapped for another, so only that hero's power is new on the board.
+        static IEnumerator BeginWith(int colour, int pick)
+        {
+            yield return Begin();
+            var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(i, i == colour ? pick : 1);
+            var hg = FxCapture.Game;
+            hg.StartWith(new GameOptions { Seed = 7, Boss = 0, Team = t, Mode = "moves", Lab = Lab.Parse("heropieces,hpstart,freepick") });
+            yield return Quiet(hg.Game); yield return FxCapture.Frames(5);
+            Assert.AreEqual(Data.Heroes[colour][pick].Name, hg.Game.team[colour].Name);
+        }
+
+        // One power on its own: lay the board, take the staged swap, wait for the power and shoot it. The same boards are
+        // played in HeroPieceTests, so the event is sure.
+        static IEnumerator One(string key, int colour, int pick, string[] rows, (int, int)[] at, int a, int b, int frames, System.Action<Game> more = null)
+        {
+            yield return BeginWith(colour, pick);
+            var hg = FxCapture.Game; var g = hg.Game;
+            Set(g, rows, at); more?.Invoke(g);
+            yield return FxCapture.Frames(20);
+            FxCapture.Shot("pm_" + key + "_before");
+            FacesOnBoard(hg, g, key);
+            if (Data.PiecePowerOf(g.team[colour].Name).Passive && key != "stonefall") Assert.Greater(hg.PieceAurasShown, 0, key + " should mark its cells");
+            bool seen = false; System.Action<GameEvent> on = e => { if (Op(e, "power") && e.Str("key") == key) seen = true; };
+            hg.Seen += on;
+            Assert.IsTrue(Rules.SwapGems(g, a, b), "the staged swap was refused");
+            for (int i = 0; i < 240 && !seen; i++) yield return null;
+            hg.Seen -= on; Assert.IsTrue(seen, key + " never went off");
+            yield return FxCapture.Frames(frames);
+            FxCapture.Shot("pm_" + key);
+            // a second look later, where a mote or a falling stone has landed
+            yield return FxCapture.Frames(14);
+            FxCapture.Shot("pm_" + key + "_late");
+        }
+
         static IEnumerator Until(HeroesGame hg, System.Func<GameEvent, bool> want, int frames = 240)
         {
             bool seen = false;
@@ -196,6 +230,52 @@ namespace Heroes.Tests.PlayMode
             FxCapture.Shot("pm_info");
             SettingsStore.ClearSavedPlayerSettings();
             Assert.IsTrue(found, "the panel should say what Vessa's piece does");
+        }
+
+        // ---- the seven powers of 16 Dec, one shot set each ----
+
+        // Brann in the middle, Ember above him and on his right, ice on his left; Wren steps without a match to end a move.
+        [UnityTest] public IEnumerator Hearth() => One("hearth", 0, 2, new[] { "01234", "20401", "40023", "12340", "00312" }, new[] { (0, 11), (1, 1), (2, 2), (3, 3), (4, 4) }, 4, 9, 8, g => g.ice[10] = 3);
+
+        // Oska is cleared in a column, so a Tide gem lands on each side of her.
+        [UnityTest] public IEnumerator Hook() => One("hook", 1, 2, new[] { "02341", "41203", "31420", "20134", "12301" }, new[] { (1, 11) }, 16, 17, 8);
+
+        // Lio in Mirel's column: the gems beside him turn Tide.
+        [UnityTest] public IEnumerator Graft() => One("graft", 2, 2, new[] { "01342", "42103", "32410", "10234", "21302" }, new[] { (2, 11) }, 16, 17, 10);
+
+        // A blast in Garro's column goes off three wide.
+        [UnityTest] public IEnumerator Temper() => One("temper", 3, 2, Still, new[] { (3, 6) }, 17, 22, 8, g => g.sg[21] = 1);
+
+        // Orrin drops three rows as the line under him is cleared.
+        [UnityTest] public IEnumerator Stonefall() => One("stonefall", 3, 3, new[] { "03241", "41203", "31420", "20134", "12301" }, new[] { (3, 1) }, 16, 17, 18);
+
+        // Ione's X, five cells long one way and four cut gems more.
+        [UnityTest] public IEnumerator Scythe() => One("scythe", 4, 2, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 10);
+
+        // Quill's own match lands on the boss a second time.
+        [UnityTest] public IEnumerator Ditto() => One("ditto", 4, 3, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 24);
+
+        // The hero list and the boss info panel with heroes whose power has no painted mark yet: the face stands in for it.
+        [UnityTest]
+        public IEnumerator InfoWithFaces()
+        {
+            SettingsStore.ClearSavedPlayerSettings();
+            yield return FxCapture.Load();
+            var app = Object.FindFirstObjectByType<HeroesApp>(); Assert.IsNotNull(app, "HeroesApp missing from Main scene");
+            app.Init(); yield return FxCapture.Frames(3);
+            app.Store.SetBool("heropieces", true); app.OpenBossSelect(); app.ChooseBoss("0"); app.PickTeam = new[] { 2, 2, 2, 2, 2 }; app.OpenTeamPick();
+            yield return FxCapture.Frames(5);
+            FxCapture.Shot("pm_pick_faces");
+            Random.InitState(11);
+            app.StartFightNow(); yield return FxCapture.Frames(90);
+            app.OpenBossInfo(); yield return FxCapture.Frames(3);
+            var left = new HashSet<string>(); foreach (var h in new[] { "Brann Ashward", "Oska Deepfang", "Lio Briarshot", "Garro Sunhammer", "Ione Duskward" }) left.Add(Data.PiecePowerOf(h).Text);
+            foreach (var t in Object.FindObjectsByType<TMPro.TextMeshProUGUI>(FindObjectsSortMode.None)) if (t.text != null) left.RemoveWhere(x => t.text.Contains(x));
+            foreach (var s in Object.FindObjectsByType<UnityEngine.UI.ScrollRect>(FindObjectsSortMode.None)) s.verticalNormalizedPosition = 0;
+            yield return FxCapture.Frames(3);
+            FxCapture.Shot("pm_info_faces");
+            SettingsStore.ClearSavedPlayerSettings();
+            Assert.AreEqual(0, left.Count, "the panel should say what each of the five pieces does: " + string.Join(" | ", left));
         }
 
         [UnityTest]
