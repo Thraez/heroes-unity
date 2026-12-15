@@ -113,7 +113,7 @@ namespace Heroes.Presentation
             {
                 // a new special: small while the light gathers into it, then it slams in from big
                 float t = slamT[j];
-                s *= t < tk.gather ? Mathf.Lerp(tk.gatherFrom, tk.gatherTo, t / tk.gather) : Mathf.Lerp(tk.slamFrom, 1f, Ease.OutBack((t - tk.gather) / tk.slamTime, ReducedMotion ? 0f : tk.slamOvershoot));
+                s *= t < tk.gather ? Mathf.Lerp(tk.gatherFrom, tk.gatherTo, t / tk.gather) : Mathf.LerpUnclamped(tk.slamFrom, 1f, Ease.OutBack((t - tk.gather) / tk.slamTime, ReducedMotion ? 0f : tk.slamOvershoot));
             }
             if (failT[j] < tk.failOut + tk.failBack)
             {
@@ -244,6 +244,7 @@ namespace Heroes.Presentation
                 if (fall[j] <= 0) continue;
                 float h = fall[j] * tk.fallPerCell;
                 fallH[j] = h; fallT[j] = 0; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
+                swapT[j] = 99;   // a gem falling into a swapped cell is not the swapped gem: no slide, overshoot or stretch on it
             }
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
