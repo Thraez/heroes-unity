@@ -26,6 +26,8 @@ namespace Heroes.Presentation
         [Tooltip("Core size as a share of the flame width (width, height).")] public Vector2 coreSize = new Vector2(0.6f, 0.45f);
         [Tooltip("Where the core sits up the flame, as a share of its height.")] [Range(0, 0.5f)] public float coreAt = 0.13f;
         [Tooltip("Where a flame's base sits in its sprite, from the bottom (0 to 1).")] [Range(0, 0.5f)] public float flamePivot = 0.06f;
+        [Tooltip("On: the code-drawn brown gauntlet rises over her and strikes (the hero art already holds one). Off: an ember-burst flash on her chest and the coal leaves from there.")] public bool gauntlet = false;
+        [Tooltip("HDR brightness of the painted ember-tongue flames (additive, white tint).")] public float tongueBright = 1.2f;
         [Tooltip("Peak alpha of loose flames (wisps off the lasting flames).")] [Range(0, 1)] public float wispAlpha = 0.7f;
         [Tooltip("Flicker: height swings 1 +- this.")] [Range(0, 0.5f)] public float flickerAmount = 0.15f;
         [Tooltip("Flicker speed in swings per second.")] public float flickerHz = 6f;

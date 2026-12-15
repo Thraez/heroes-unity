@@ -115,7 +115,7 @@ namespace Heroes.Presentation
         [Tooltip("All ribbon times are multiplied by this in the full cutscene.")] public float fullStretch = 1.5f;
         [Tooltip("Canvas pixels below the boss centre where the ribbons leave: the boss's feet, under the label band.")] public float ribbonFeetY = -275;
         [Tooltip("The ribbons leave spread across the boss: this share of each card's x distance from the middle.")] public float ribbonFan = 0.18f;
-        [Tooltip("Canvas pixels above the card top where a ribbon lands (clear of the name).")] public float ribbonLandY = 40;
+        [Tooltip("Canvas pixels from the hero's chest (HeroesFx.Card) where a ribbon lands.")] public float ribbonLandY = 0;
         [Tooltip("Canvas pixels of outward bow of the ribbons.")] public float ribbonBow = 150;
         [Tooltip("Canvas pixels of the ribbon's flowing side wave.")] public float ribbonWave = 18;
         [Tooltip("Canvas pixels across a ribbon at its head.")] public float ribbonWidth = 76;
@@ -139,7 +139,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas pixels of a landing drop, smallest and largest.")] public Vector2 landDropSize = new Vector2(16, 28);
         [Tooltip("Colour of the soft glow inside the healed card's edge.")] public Color cardGlowColour = new Color(0.373f, 0.878f, 0.753f);
         [Tooltip("Canvas pixels the card's inner glow reaches in from the edge.")] public float cardGlowWidth = 30;
-        [Range(0, 1), Tooltip("Alpha of the card's inner glow at the edge.")] public float cardGlowAlpha = 0.45f;
+        [Range(0, 1), Tooltip("Alpha of the card's inner glow at the edge.")] public float cardGlowAlpha = 0f;
         [Tooltip("Seconds the card's inner glow takes to fade out.")] public float cardGlowLife = 0.5f;
         [Tooltip("Dark disc under the heal number while it shows, so the green number reads.")] public Color backing = new Color(0.03f, 0.12f, 0.16f);
         [Range(0, 1), Tooltip("Alpha of the heal number backing.")] public float backingAlpha = 0.6f;

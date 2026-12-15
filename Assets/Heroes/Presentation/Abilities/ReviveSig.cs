@@ -94,7 +94,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The lantern's parts under one group. <see cref="Mouth"/> is where the beam leaves it, in play px.</summary>
         public sealed class LanternRig
         {
-            public FxItem group; public Image plate, halo, glass, wick, frame;
+            public FxItem group; public Image plate, halo, glass, wick, frame; public bool painted;
             public Vector2 centre; public float tilt;
             public Vector2 Mouth(ReviveTuning u) => centre + (Vector2)(Quaternion.Euler(0, 0, tilt) * new Vector3(0, -u.lanternSize.y * 0.36f, 0));
         }
@@ -115,6 +115,15 @@ namespace Heroes.Presentation.Abilities
             if (plate != null) r.plate = Part(r.group.rt, plate, Vector2.zero, Vector2.one * u.plateSize, new Color(1, 1, 1, 0), FxMat.Alpha(1f));
             if (r.plate != null) r.plate.preserveAspect = true;
             r.halo = Part(r.group.rt, Soft, Vector2.zero, Vector2.one * u.haloSize, Fx.Hdr(u.gold, 0), FxMat.Add(1f));   // additive light, under the alpha blended glass
+            var art = FxArt.Get("prop-lantern");
+            if (art != null)
+            {
+                // the painted lantern alone (ring at the top), white tint; the halo stays as its light, no drawn wick or iron
+                r.painted = true;
+                r.glass = Part(r.group.rt, art, Vector2.zero, u.lanternSize, new Color(1, 1, 1, 0), FxMat.Alpha(1f));
+                r.glass.preserveAspect = true;
+                return r;
+            }
             r.glass = Part(r.group.rt, Glass, Vector2.zero, u.lanternSize, Fx.Hdr(u.gold, 0), FxMat.Alpha(1f));
             r.wick = Part(r.group.rt, Flame, Vector2.zero, u.wickSize, Fx.Hdr(u.emberHot, 0), FxMat.Alpha(1f));   // added on the gold glass it went lemon
             r.frame = Part(r.group.rt, Frame, Vector2.zero, u.lanternSize, Fx.Hdr(u.iron, 0), FxMat.Alpha(1f));
@@ -141,6 +150,7 @@ namespace Heroes.Presentation.Abilities
             Put(r.frame, u.lanternSize, Vector2.zero);
             if (r.plate != null) r.plate.color = new Color(1, 1, 1, u.plateAlpha * a);
             r.halo.color = Fx.Hdr(u.gold, Mathf.Lerp(u.haloAlpha, u.haloPeak, glow) * a);
+            if (r.painted) { r.glass.color = new Color(1, 1, 1, a); return; }
             r.glass.color = Fx.Hdr(Color.Lerp(u.gold, u.emberHot, 0.25f * glow), u.glassAlpha * a);
             r.wick.color = Fx.Hdr(u.emberHot, (0.8f + 0.2f * flick) * a);
             r.frame.color = Fx.Hdr(u.iron, a);

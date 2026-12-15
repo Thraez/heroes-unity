@@ -777,12 +777,14 @@ namespace Heroes.Presentation.Bosses
                     it.img.color = new Color(pale.r, pale.g, pale.b, k.lancePuffAlpha * (1 - 0.15f * n) * show * fade);
                 }, wind, true);
             }
-            S.Sprite(FxLayer.Travel, lanceSp, tip, Vector2.zero, Color.white, null, life, (it, p) =>
+            // the painted rime-lance is drawn tip down, the code lance tip up: turn the painting half round
+            var lanceArt = FxArt.Get("rime-lance"); float flip = lanceArt != null ? 180f : 0f;
+            S.Sprite(FxLayer.Travel, lanceArt != null ? lanceArt : lanceSp, tip, Vector2.zero, Color.white, lanceArt != null ? FxMat.Alpha() : null, life, (it, p) =>
             {
                 float t = it.age;
                 it.rt.pivot = new Vector2(0.5f, 0.5f);
                 it.rt.anchoredPosition = Pos(t);
-                it.rt.localRotation = Quaternion.Euler(0, 0, Rot(t));
+                it.rt.localRotation = Quaternion.Euler(0, 0, Rot(t) + flip);
                 it.rt.sizeDelta = Body(Grow(t));
             }, 0, true);
         }

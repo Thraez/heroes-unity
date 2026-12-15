@@ -143,7 +143,18 @@ namespace Heroes.Presentation
             c.flashT = c.flashHold = weight == 0 ? 0 : weight == 1 ? tk.flashTime.x : tk.flashTime.y; c.flashAge = 0;
             c.tintLen = c.tintT = weight == 0 ? tk.tintTime.x : weight == 1 ? tk.tintTime.y : tk.tintTime.z;
             if (weight >= 2) Crack(s);
-            if (weight > 0 && !tk.cardFlashWhole) HitMark(s, tk);
+            if (weight > 0 && !tk.cardFlashWhole)
+            {
+                if (tk.hitMarkBox) HitMark(s, tk);
+                else
+                {
+                    // the figure itself flashes white, then a red tint over its silhouette fades over the hit's tint time
+                    FlashHero(s, tk.hitMarkLife);
+                    float tl = Mathf.Max(0.05f, c.tintLen + tk.hitMarkLife);
+                    var red = tk.hitTintColour;
+                    FigureGlow(s, red, tl, p => 1 - Ease.InQuad(p), 1f, false, false, 1f, 0, true);
+                }
+            }
             if (weight > 0)
             {
                 var acc = Boss != null && Boss.View != null ? Boss.View.pal.accent : Color.white;
@@ -164,6 +175,49 @@ namespace Heroes.Presentation
         {
             var r = game != null ? CardRect(s) : null;
             return r != null && r.rect.width > 1 ? r.rect.size * 0.5f : FightLayout.BodySize * 0.5f;
+        }
+
+        /// <summary>The hero's figure image on the stage (HeroStage builds Hero&lt;i&gt;/Clip/Pose/Figure), or null when there is none.</summary>
+        public Image HeroFigure(int slot)
+        {
+            if (game == null || slot < 0 || slot >= 5) return null;
+            RectTransform r = null;
+            try { r = CardRect(slot); } catch { return null; }
+            var t = r != null ? r.Find("Clip/Pose/Figure") : null;
+            var img = t != null ? t.GetComponent<Image>() : null;
+            return img != null && img.sprite != null ? img : null;
+        }
+
+        /// <summary>
+        /// A flat-colour copy of hero <paramref name="slot"/>'s figure (its silhouette) in <paramref name="col"/>, alpha
+        /// col.a times <paramref name="alpha"/>(progress). It lives in the hero's pose, so it breathes, leans, shoves and
+        /// kneels with the figure: <paramref name="behind"/> puts it behind the figure (a rim when
+        /// <paramref name="scale"/> is above 1, pivot at the feet), otherwise over it (a tint). Without a figure it falls
+        /// back to a soft glow on the hero's body. Owned by the stage, so a cutscene or new fight clears it.
+        /// </summary>
+        public FxItem FigureGlow(int slot, Color col, float life, System.Func<float, float> alpha, float scale = 1f, bool behind = false, bool additive = false, float intensity = 1f, float delay = 0, bool real = true)
+        {
+            if (S == null || slot < 0 || slot >= 5) return null;
+            var fig = HeroFigure(slot);
+            if (fig == null)
+                return S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), Card(slot), FightLayout.BodySize * 1.3f, Fx.Hdr(col, 0), FxMat.Add(1.5f), life,
+                    (it, p) => it.img.color = Fx.Hdr(col, col.a * Mathf.Clamp01(alpha(p))), delay, real);
+            var item = S.Sprite(FxLayer.Impact, fig.sprite, Vector2.zero, Vector2.zero, Fx.Hdr(col, 0), FxMat.Silhouette(intensity, additive), life, null, delay, real);
+            var rt = item.rt; var fr = fig.rectTransform;
+            rt.SetParent(fr.parent, false);
+            int idx = fr.GetSiblingIndex(); rt.SetSiblingIndex(behind ? idx : idx + 1);
+            void Follow(FxItem it, float p)
+            {
+                if (fig == null) { it.img.color = Fx.Hdr(col, 0); return; }
+                rt.anchorMin = fr.anchorMin; rt.anchorMax = fr.anchorMax; rt.pivot = fr.pivot; rt.sizeDelta = fr.sizeDelta;
+                rt.anchoredPosition = fr.anchoredPosition; rt.localRotation = fr.localRotation;
+                rt.localScale = new Vector3(fr.localScale.x * scale, fr.localScale.y * scale, 1);
+                it.img.sprite = fig.sprite;
+                it.img.color = Fx.Hdr(col, col.a * Mathf.Clamp01(alpha(p)));
+            }
+            item.tick = Follow;
+            Follow(item, 0);
+            return item;
         }
 
         static Image NewImage(Transform parent, string name, Sprite sp, Material mat)
@@ -667,11 +721,19 @@ namespace Heroes.Presentation
                 case "frost":
                     {
                         var cells = e.Ints("cells"); if (cells == null) break;
+                        if (e.Bool("chill"))
+                        {
+                            // Chill: a quiet move frosts one gem. No hit-stop (attackKind is still the last attack's), just the cell
+                            foreach (var j in cells) { HideIce(j, tk.frostLead); Board.FrostCrystal(j, tk.frostLead, Boss.View != null ? Boss.View.pal : null); Board.Chill(j, 0); }
+                            break;
+                        }
                         float baseT = Mathf.Max(0, attackLand - Now) + tk.frostLead;
                         if (attackKind == "frost") S.After(Mathf.Max(0, attackLand - Now), () => S.HitStop(1), true);   // the cast lands as H1 (other kinds carry their own)
+                        if (attackKind == "frost" && Boss != null) Boss.FrostCount(cells.Count, G != null && G.boss != null && G.boss.D != null ? G.boss.D.Thaw : 0);
                         for (int i = 0; i < cells.Count; i++) { float t = baseT + i * tk.frostStep; HideIce(cells[i], t); Board.FrostCrystal(cells[i], t, Boss.View != null ? Boss.View.pal : null); }
                         break;
                     }
+                case "veil": VeilCast(e.Int("c"), e.Int("slot"), e.Int("swaps")); break;
                 case "hush": Boss.Hush(e.Int("slot"), Mathf.Max(0, attackLand - Now)); break;
                 case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
                 case "megabreak": Boss.MegaBreak(); break;
@@ -721,10 +783,63 @@ namespace Heroes.Presentation
                     {
                         // a placement arrives before its bossatk, whose beat lands 0.2 s later (BossStage.Attack "piece")
                         if (e.Str("op") == "place") { float beat = tk.placeBeat; HidePiece(e.Int("j"), beat); Board.PlaceFlight(e, beat); S.After(beat, () => Board.Piece(e), true); }
+                        if (e.Str("op") == "place" && e.Str("by") == "root" && Numbers != null && Now - rootLineAt > 1f)
+                        {
+                            rootLineAt = Now; int col = e.Int("j") % 5;
+                            string nm = G != null && col < G.team.Length ? FirstName(G.team[col].Name) : "a hero";
+                            S.After(tk.placeBeat, () => Numbers.Stamp("Roots on " + nm + "'s column", tk.boardLineAt, tk.boardLineColour, tk.boardLineSize, tk.boardLineLife), true);
+                        }
                         else Board.Piece(e);
                         break;
                     }
             }
+        }
+
+        float rootLineAt = -9;
+
+        static string FirstName(string n) { if (string.IsNullOrEmpty(n)) return ""; int i = n.IndexOf(' '); return i > 0 ? n.Substring(0, i) : n; }
+
+        /// <summary>
+        /// The veil (Veil Tyrant): a painted veil ribbon falls from the Tyrant onto the hero with the fullest bar as the
+        /// attack lands, a dusk glow in that hero's colour where it settles, and the line "No &lt;colour&gt; gems for N swaps".
+        /// The board shows the veiled colour from g.ban (HUD).
+        /// </summary>
+        void VeilCast(int c, int slot, int swaps)
+        {
+            if (S == null) return;
+            var tk = Tuning<HeroesFxTuning>.I;
+            float land = Mathf.Max(0, attackLand - Now);
+            var to = slot >= 0 && slot < 5 ? Card(slot) : new Vector2(540, FightLayout.BoardTop + 200);
+            var from = BossCentre + new Vector2(0, -120);
+            var col = HeroesPalette.Glow(c);
+            var sp = FxArt.Get("veil-ribbon");
+            float fall = Mathf.Max(0.25f, land), len = Mathf.Abs(from.y - to.y);
+            var it = S.Sprite(FxLayer.Travel, sp != null ? sp : FxTex.Get(FxShape.Streak), from, new Vector2(sp != null ? 120 : 40, 10), sp != null ? new Color(1, 1, 1, 0) : Fx.Hdr(col, 0), sp != null ? FxMat.Alpha() : FxMat.Add(1.5f), fall + 0.5f, null, 0, true);
+            it.rt.pivot = new Vector2(0.5f, 1f);
+            if (sp == null) it.rt.localRotation = Quaternion.Euler(0, 0, 90);
+            var c0 = it.img.color;
+            it.tick = (q, p) =>
+            {
+                float t = q.age, down = Ease.OutCubic(Mathf.Clamp01(t / fall));
+                float h = Mathf.Max(10, len * down);
+                q.rt.anchoredPosition = new Vector2(Mathf.Lerp(from.x, to.x, down), from.y);
+                if (sp != null) q.rt.sizeDelta = new Vector2(120, h); else q.rt.sizeDelta = new Vector2(h, 40);
+                q.rt.localRotation = Quaternion.Euler(0, 0, (sp == null ? 90 : 0) + Mathf.Atan2(to.x - from.x, len) * Mathf.Rad2Deg * down);
+                float a = Mathf.Clamp01(t / 0.1f) * (1 - Ease.InQuad(Mathf.Clamp01((t - fall) / 0.5f)));
+                q.img.color = new Color(c0.r, c0.g, c0.b, sp != null ? a : a * 0.8f);
+            };
+            S.After(fall, () =>
+            {
+                Fx.Glow(FxLayer.Impact, to, col, 320, 0.5f, 1.4f);
+                var smoke = FxArt.Has("dusk-smoke") ? Fx.Smoke(Color.white) : Fx.Smoke(new Color(0.4f, 0.25f, 0.55f, 0.6f));
+                smoke.art = "dusk-smoke"; smoke.count = 5; smoke.sizeMin = 90; smoke.sizeMax = 150; smoke.radius = 50;
+                Fx.Emit(FxLayer.Impact, to, smoke);
+                if (Numbers != null)
+                {
+                    string name = c >= 0 && c < Data.Cols.Length ? Data.Cols[c].Name : "of that colour";
+                    Numbers.Stamp("No " + name + " gems for " + swaps + (swaps == 1 ? " swap" : " swaps"), tk.boardLineAt, tk.boardLineColour, tk.boardLineSize, tk.boardLineLife);
+                }
+            }, true);
         }
 
         /// <summary>A hero card goes down (HTML fxB_hit): hit-stop H4, shake S4 and a one-frame impact frame on the card.</summary>

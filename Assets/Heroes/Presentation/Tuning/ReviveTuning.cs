@@ -26,7 +26,7 @@ namespace Heroes.Presentation
 
         [Header("Card geometry")]
         [Tooltip("From the card centre to the portrait centre.")] public Vector2 portraitOffset = new Vector2(0, -49);
-        [Tooltip("From the card centre to where the column of flame stands (just above the name).")] public Vector2 columnBase = new Vector2(0, 230);
+        [Tooltip("From the hero's feet on the ledge (FightLayout.Feet) to where the column of flame stands, so it rises through the figure.")] public Vector2 columnBase = new Vector2(0, 0);
 
         [Header("Coals on a fallen card (portrait square)")]
         [Tooltip("Coal bed size, canvas pixels.")] public float coalSize = 210;
@@ -74,7 +74,7 @@ namespace Heroes.Presentation
         [Tooltip("Soft edge of the beam, canvas pixels on each side.")] public float beamSoft = 40;
 
         [Header("Glow column on each fallen card (additive)")]
-        [Tooltip("Column size (width, height); its foot sits on the card top.")] public Vector2 columnSize = new Vector2(240, 640);
+        [Tooltip("Column size (width, height); its foot sits on the hero's feet.")] public Vector2 columnSize = new Vector2(220, 420);
         [Tooltip("Peak alpha of the column (0.45 plus the crown 0.3 plus its inner copy 0.25 stays at 1 where they overlap).")] [Range(0, 1)] public float columnAlpha = 0.45f;
         [Tooltip("Seconds to grow to full height.")] public float columnGrow = 0.25f;
         [Tooltip("Seconds from the start until the column begins to fade (grow 0.25 plus hold 0.5).")] public float columnHold = 0.75f;

@@ -690,6 +690,8 @@ namespace Heroes.Presentation.Abilities
         static Sprite MirrorSprite(StunTuning u)
         {
             if (mirrorSp != null) return mirrorSp;
+            var painted = FxArt.Get("prop-mirror");   // the painted brass mirror shield, drawn white; the baked code one is the fallback
+            if (painted != null) return mirrorSp = painted;
             Color rimLit = Color.Lerp(u.bronze, u.sunCream, 0.35f), rim = u.bronze, edge = u.bronzeDark;
             Color faceLit = u.sunCream, faceDeep = Color.Lerp(u.sunGold, u.sunAmber, 0.5f), shine = new Color(1f, 0.97f, 0.86f);
             mirrorSp = Make("stun_mirror", 160, (x, y) =>
@@ -718,6 +720,8 @@ namespace Heroes.Presentation.Abilities
         static Sprite SunSprite(StunTuning u)
         {
             if (sunSp != null) return sunSp;
+            var painted = FxArt.Get("sun-disc");   // the painted small sun (alpha, white tint) for the circling suns and glints
+            if (painted != null) return sunSp = painted;
             Color cream = u.sunCream, gold = u.sunGold, amber = u.sunAmber, edge = u.bronzeDark;
             const float disc = 0.46f, rayIn = 0.4f, rayOut = 0.98f, halfAng = 0.3f;
             bool InRay(float d, float ang, float grow)

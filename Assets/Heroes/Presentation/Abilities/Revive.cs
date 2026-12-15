@@ -136,13 +136,15 @@ namespace Heroes.Presentation.Abilities
                     int i = fallen[q]; var c = HeroesFx.Card(i); float d = q * u.columnStagger;
                     ReviveSig.Wash(c + u.portraitOffset, d, u);
                     ReviveSig.Hop(s, i, d, u);
-                    ReviveSig.Rise(c + u.columnBase, d, u);
-                    ReviveSig.Column(c + u.columnBase, 1f, d, u);
+                    var foot = HeroesFx.CardFeet(i) + u.columnBase;
+                    ReviveSig.Rise(foot, d, u);
+                    ReviveSig.Column(foot, 1f, d, u);
                 }
             else
             {
-                ReviveSig.Rise(s.Card + u.columnBase, 0, u, u.aloneScale);
-                ReviveSig.Column(s.Card + u.columnBase, u.aloneScale, 0, u);
+                var foot = HeroesFx.CardFeet(s.slot) + u.columnBase;
+                ReviveSig.Rise(foot, 0, u, u.aloneScale);
+                ReviveSig.Column(foot, u.aloneScale, 0, u);
             }
 
             // a soft amber heal on everyone still standing
