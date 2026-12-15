@@ -93,7 +93,8 @@ namespace Heroes.Logic
         // The living hero who dealt the most over the window, or -1. At the hit (atHit) the window is g.hist as Tick left it:
         // the move that just ended went in and the oldest dropped out. Before that (the telegraph, the bots) the window is
         // read as it will be at the hit: the move in play counts and the oldest move, which that shift drops, does not.
-        // Reading all of g.hist there marked one hero while the hit landed on another (Hollow Crush, 15 Dec).
+        // Reading all of g.hist there could mark one hero while the hit landed on another. Damage dealt later in the move,
+        // and burn ticks in Tick itself, can still move the target; the view follows it and shows the jump.
         public static int TopDealer(Game g, bool atHit = false)
         {
             var sum = new double[5]; int skip = !atHit && g.hist.Count >= HistLen ? g.hist.Count - HistLen + 1 : 0;

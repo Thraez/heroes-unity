@@ -444,7 +444,7 @@ namespace Heroes.Tests.EditMode
 
         // The Colossus (topdmg) hits whoever dealt the most over the last moves. The telegraph read during the last move
         // must name the hero the hit then picks: Tick drops the oldest move before the attack, so a read that still
-        // counted it marked one hero while the hit landed on another (Hollow Crush, 15 Dec).
+        // counted it could mark one hero while the hit landed on another.
         [Test]
         public void ColossusTelegraphNamesTheHeroItHits()
         {

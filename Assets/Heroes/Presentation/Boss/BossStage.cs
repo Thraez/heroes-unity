@@ -675,6 +675,8 @@ namespace Heroes.Presentation
 
         readonly FxItem[] lockRims = new FxItem[5], lockGlows = new FxItem[5];
         int lockRimSlot = -1, lockRowMask;
+        // the last hero a single-target lock was on, and the plan it was for (boss N and kind), for the jump line
+        int jumpSlot = -1, jumpPlanN = -1; string jumpPlanKind; BossState jumpBoss;
 
         /// <summary>Bit per hero still standing (bit s set when team[s] has hp).</summary>
         int LiveMask()
@@ -697,11 +699,18 @@ namespace Heroes.Presentation
             if (slot == lockRimSlot && rowMask == lockRowMask && ((slot < 0 && rowMask == 0) || alive)) return;
             void End(FxItem it) { if (it != null && it.Alive) it.life = Mathf.Min(it.life, it.age); }
             for (int s = 0; s < 5; s++) { End(lockRims[s]); End(lockGlows[s]); lockRims[s] = lockGlows[s] = null; }
-            int was = lockRimSlot;
             lockRimSlot = slot; lockRowMask = rowMask;
             if (S == null) return;
-            // the aim moved while locked (a hit this move changed who hurt the Colossus most): show the jump
-            if (slot >= 0 && was >= 0 && was < 5 && was != slot) TargetJump(was, slot);
+            // the aim moved for the same planned attack (this move's damage changed who hurt the Colossus most): show the
+            // jump. The last locked hero is kept while the lock hides (a hero's cutscene), so a target that moves during
+            // the cutscene still jumps when the lock comes back.
+            if (slot >= 0)
+            {
+                var b = G != null ? G.boss : null;
+                int planN = b != null ? b.N : -1; string planKind = b != null ? b.Kind : null;
+                if (jumpSlot >= 0 && jumpSlot < 5 && jumpSlot != slot && planN == jumpPlanN && planKind == jumpPlanKind && b == jumpBoss) TargetJump(jumpSlot, slot);
+                jumpSlot = slot; jumpPlanN = planN; jumpPlanKind = planKind; jumpBoss = b;
+            }
             if (slot >= 0) StartLockRim(slot, 1f);
             else for (int s = 0; s < 5; s++) if ((rowMask & (1 << s)) != 0) StartLockRim(s, 0.7f);
         }
