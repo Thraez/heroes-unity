@@ -23,7 +23,7 @@ namespace Heroes.Tests.PlayMode
 
         static IEnumerator Load(int seed, int boss, string lab = "")
         {
-            yield return FxCapture.Load(seed: seed, boss: boss, lab: lab);   // sets 60 fps
+            yield return FxCapture.Load(seed: seed, boss: boss, lab: lab, team: new[] { 1, 1, 1, 1, 1 });   // sets 60 fps
             Time.captureFramerate = Fps;
             yield return FxCapture.Frames(20);
         }
@@ -78,8 +78,8 @@ namespace Heroes.Tests.PlayMode
             foreach (var h in g.team) if (h.Hp > 0 && !h.Queued) h.Charge = h.Need * 0.5;
             yield return FxCapture.Frames(15);
             Assert.IsTrue(AnySwap(hg), "no swap");
-            yield return Until(() => BossStage.InFlight != null, "the attack");
-            Assert.AreEqual(kind, BossStage.InFlightKind);
+            // the kind, not just any beat: a board piece or a fizzle may show first
+            yield return Until(() => BossStage.InFlightKind == kind, "the " + kind);
             yield return Record(clip, () => BossStage.InFlight == null, 30);
         }
 
