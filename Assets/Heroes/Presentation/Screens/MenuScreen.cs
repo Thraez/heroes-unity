@@ -104,6 +104,10 @@ namespace Heroes.Presentation
         protected MenuSheet MakeSheet(string name, string title, string subtitle = null, string close = "Close") { var s = new MenuSheet(Root, name, title, subtitle, close); sheets.Add(s); return s; }
         /// <summary>Closes every sheet of this screen.</summary>
         protected void CloseSheets() { foreach (var s in sheets) s.Close(); }
+        /// <summary>True while a sheet of this screen is open, for the back button.</summary>
+        public bool SheetOpen { get { foreach (var s in sheets) if (s.Visible) return true; return false; } }
+        /// <summary>The back button closes the open sheet first.</summary>
+        public void BackOutOfSheet() { CloseSheets(); }
 
         RectTransform backdrop;
         /// <summary>Show a painted picture, darkened, behind everything on the panel. A null sprite removes it, so the panel looks as it did before the art existed.</summary>

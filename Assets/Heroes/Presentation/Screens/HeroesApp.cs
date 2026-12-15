@@ -98,6 +98,7 @@ namespace Heroes.Presentation
             Frame = UiKit.Rect(root, "Frame");
             Frame.anchorMin = Frame.anchorMax = Frame.pivot = new Vector2(0.5f, 0.5f); Frame.sizeDelta = new Vector2(1080, 2400); Frame.anchoredPosition = Vector2.zero;
             var fit = Frame.gameObject.AddComponent<UiFrameFit>(); fit.parent = root; fit.frame = Frame;
+            ScreenBars.Create(cv != null ? cv.transform : transform, sortingOrder + 10, Tuning<HeroesGameTuning>.I.screenBack);
         }
 
         // The pause button, and a see-through tap area over the boss that opens the boss info.
@@ -118,6 +119,8 @@ namespace Heroes.Presentation
         void Update()
         {
             if (!inited) return;
+            var keys = UnityEngine.InputSystem.Keyboard.current;   // Android sends its back button as Escape
+            if (keys != null && keys.escapeKey.wasPressedThisFrame) Back();
             if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
             if (resultsPending && Time.unscaledTime >= resultsAt)
             {
@@ -134,7 +137,29 @@ namespace Heroes.Presentation
             // for the panel and its fire button, not the boss info
             var heroPanel = live ? Host.PartRect(FightPart.AbilityPanel, 0) : null;
             bool panelUp = heroPanel != null && heroPanel.gameObject.activeInHierarchy;
+            int sleep = PhoneRules.Sleep(live); if (Screen.sleepTimeout != sleep) Screen.sleepTimeout = sleep;
             pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy && !panelUp && (coach == null || !coach.Blocking));
+        }
+
+        // ---------------------------------------------------------------- leaving the app
+
+        // The home button, a call or the notification shade: hold the fight behind the pause menu and save. Time does not
+        // skip on the way back: the fight and its effects take at most 0.1 s from any one frame.
+        void OnApplicationPause(bool away) { if (away) Leave(); }
+
+        // A call banner or the shade takes the focus without stopping the app. Only on a phone: a desktop window that loses the focus plays on.
+        void OnApplicationFocus(bool here)
+        {
+            if (!Application.isMobilePlatform) return;
+            AudioListener.volume = here ? 1 : 0;
+            if (!here) Leave();
+        }
+
+        void Leave()
+        {
+            if (!inited) return;
+            if (MidFight && !AnyMenuOpen) OpenPause();
+            PlayerPrefs.Save();
         }
 
         // ---------------------------------------------------------------- store changes
@@ -235,6 +260,28 @@ namespace Heroes.Presentation
 
         /// <summary>The preview is over (or the player pressed pause during it): back to boss select with the Lab open.</summary>
         void EndPreviewView() { OpenBossSelect(); OpenLab(); }
+
+        /// <summary>One step back: closes the top panel, pauses a running fight, or asks to quit on the first screen (BackButton has the list).</summary>
+        public void Back()
+        {
+            MenuScreen top = null;
+            foreach (var s in all) if (s.Visible && (top == null || s.Root.GetSiblingIndex() > top.Root.GetSiblingIndex())) top = s;
+            var from = top == null ? BackFrom.Fight : top == bossSel ? BackFrom.BossSelect : top == teamPick ? BackFrom.TeamPick : top == pause ? BackFrom.Pause
+                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : BackFrom.BossInfo;
+            if (top != null) Heroes.Presentation.Audio.HeroesAudio.UiBack();
+            switch (BackButton.Next(from, top != null && top.SheetOpen, MidFight))
+            {
+                case BackTo.CloseSheet: top.BackOutOfSheet(); break;
+                case BackTo.CloseSettings: CloseSettings(); break;
+                case BackTo.CloseLab: CloseLab(); break;
+                case BackTo.CloseBossInfo: CloseBossInfo(); break;
+                case BackTo.Fight: BackToFight(); break;
+                case BackTo.TeamPick: OpenTeamPick(); break;
+                case BackTo.BossSelect: OpenBossSelect(); break;
+                case BackTo.AskQuit: bossSel.AskQuit(); break;
+                default: OpenPause(); break;   // does nothing when no fight runs
+            }
+        }
 
         public void OpenPause() { if (Host != null && Host.StandIn && !AnyMenuOpen) { EndPreviewView(); return; } if (!MidFight) return; HoldFight(true); ShowOnly(pause); }
         public void OpenSettings() { settings.Show(); }

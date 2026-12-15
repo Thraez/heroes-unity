@@ -31,7 +31,8 @@ namespace Heroes.Presentation
         }
 
         const float SwapHoldLife = 1.5f;     // a held swap is dropped after this long
-        const float PlacesDragPx = 12f;      // swap places: screen px a press on a card must travel
+        static float PlacesDragPx => TouchGuard.Px(12f, Screen.dpi);   // swap places: screen px a press on a card must travel; less is a tap
+        readonly TouchGuard touch = new TouchGuard();   // one finger at a time on the board and the cards
 
         float gateUntil;                     // real time (FxClock.RealT) when the boss beat opens input
         bool heldOn; int heldA, heldB; float heldT;
@@ -139,19 +140,22 @@ namespace Heroes.Presentation
             GemSwap(i, r * N + c);
         }
 
-        sealed class CellInput : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+        sealed class CellInput : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler, IDragHandler
         {
             public HeroesGame owner; public int index; bool done;
             void Start() { if (owner != null) owner.EnsureInput(); }   // builds the hero and boss input the first frame after the UI exists
-            public void OnPointerClick(PointerEventData e) { owner.CellTapped(index); }
-            public void OnBeginDrag(PointerEventData e) { done = false; }
-            public void OnDrag(PointerEventData e)
+            public void OnPointerDown(PointerEventData e) { if (owner.touch.Down(e)) done = false; }
+            // a short swipe can end inside its own gem; that is still a swipe, not a tap on top of it
+            public void OnPointerClick(PointerEventData e) { if (!done && !owner.Paused && owner.touch.Counts(e)) owner.CellTapped(index); }
+            public void OnDrag(PointerEventData e) { Swipe(e); }
+            // on a slow frame a flick moves and lifts between two frames, and no drag event comes: the lift settles it
+            public void OnPointerUp(PointerEventData e) { Swipe(e); owner.touch.Up(e); }
+            void Swipe(PointerEventData e)
             {
-                if (done) return;
+                if (done || owner.Paused || !owner.touch.Counts(e)) return;
                 var total = e.position - e.pressPosition;
                 if (total.magnitude >= owner.DragPx) { done = true; owner.CellDragged(index, total); }
             }
-            public void OnEndDrag(PointerEventData e) { }
         }
 
         // ---------------------------------------------------------------- heroes and boss
@@ -213,8 +217,12 @@ namespace Heroes.Presentation
         sealed class HeroInput : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         {
             public HeroesGame owner; public int slot; Vector2 down;
-            public void OnPointerDown(PointerEventData e) { down = e.position; }
-            public void OnPointerUp(PointerEventData e) { owner.HeroReleased(slot, down, e.position); }
+            public void OnPointerDown(PointerEventData e) { if (owner.touch.Down(e)) down = e.position; }
+            public void OnPointerUp(PointerEventData e)
+            {
+                if (owner.touch.Counts(e) && !owner.Paused) owner.HeroReleased(slot, down, e.position);
+                owner.touch.Up(e);
+            }
         }
 
         sealed class InputPump : MonoBehaviour
