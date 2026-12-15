@@ -74,7 +74,7 @@ namespace Heroes.Presentation
         Bar hStripBar; Image hStripFill, hStripBack; GameObject hStripBarRoot;
         TextMeshProUGUI hStripText, hSwapText, hStashText, hBanText;
         // board extras
-        HFrame hRushF;
+        HFrame hRushF; Image hRushGlow;
         readonly Image[] hPrevBg = new Image[5], hPrevShape = new Image[5];
         RectTransform hPrevRoot;
 
@@ -289,7 +289,11 @@ namespace Heroes.Presentation
         void HudBuildBoard()
         {
             var k = Tuning<HeroesGameHudTuning>.I;
-            hRushF = new HFrame(play, "RushBorder", BoardX - k.rushFrameGrow, BoardTop - 1000 - k.rushFrameGrow, k.rushFrameSize, k.rushFrameSize, k.rushFrameThick, k.stripFill); hRushF.Show(false);
+            // the Rush rim: a thin gold line with a soft glow round it (layout B numbers live in HeroStageTuning)
+            var rk = Tuning<HeroStageTuning>.I; float gl = Mathf.Max(1f, rk.rushBoardGlow);
+            hRushGlow = Img(play, "RushGlow", BoardX - k.rushFrameGrow - gl, BoardTop - 1000 - k.rushFrameGrow - gl, k.rushFrameSize + 2 * gl, k.rushFrameSize + 2 * gl, new Color(1, 1, 1, 0), SoftFrameSprite(24, Mathf.RoundToInt(gl)), true);
+            hRushGlow.raycastTarget = false; hRushGlow.gameObject.SetActive(false);
+            hRushF = new HFrame(play, "RushBorder", BoardX - k.rushFrameGrow, BoardTop - 1000 - k.rushFrameGrow, k.rushFrameSize, k.rushFrameSize, rk.rushBoardRimThick, rk.rushBoardRim); hRushF.Show(false);
             // next-gem preview row above the board, just over the strip row (the boss line moved up to make room)
             var sk = Tuning<HeroStageTuning>.I;
             hPrevRoot = HNode(play, "Preview", 0, sk.previewRow.x, W, sk.previewRow.y); hPrevRoot.gameObject.SetActive(false);
@@ -459,8 +463,15 @@ namespace Heroes.Presentation
             RefreshAbilityBar();
 
             // rush border
-            hRushF.Show(rush);
-            if (rush) { var c = g.frozen ? ht.rushFrozenColour : ht.stripFill; c.a = ht.rushPulseBase + ht.rushPulseAmp * Mathf.Sin((float)g.t * ht.rushPulseSpeed); hRushF.Set(c); }
+            hRushF.Show(rush); hRushGlow.gameObject.SetActive(rush);
+            if (rush)
+            {
+                // gold in every Rush (frozen or not): the pale blue read as a shield, not a Rush
+                var sk = Tuning<HeroStageTuning>.I; var c = sk.rushBoardRim;
+                float pulse = ht.rushPulseBase + ht.rushPulseAmp * Mathf.Sin((float)g.t * ht.rushPulseSpeed);
+                c.a = pulse; hRushF.Set(c);
+                c.a = sk.rushBoardGlowAlpha * pulse; hRushGlow.color = c;
+            }
 
             // next-gem preview row
             bool pv = g.next != null;

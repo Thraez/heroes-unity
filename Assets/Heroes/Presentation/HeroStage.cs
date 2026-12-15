@@ -45,12 +45,13 @@ namespace Heroes.Presentation
         sealed class HeroView
         {
             // body rect (what HeroRect returns) and the figure inside it
-            public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow;
+            public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow, silhouette;
             public Sprite art; public bool artFigure;
             // in front of the ledge: rings and bubbles
+            public bool raise;
             public Image ring, targetRing; public Bubble tap, strike, hush, bench, down;
             // strip
-            public Image gem, hpFill, hpGhost, hpFlash, hpShield; public TextMeshProUGUI name, hp, shieldT, ability;
+            public Image gem, hpFill, hpGhost, hpFlash, hpShield; public TextMeshProUGUI name, hp, ability;
             public Bar hpBar, ghostBar; public TextEdge hpEdge; public CanvasGroup stripGroup;
             public RectTransform segRoot; public Image stripHit; public Image[] segBack = new Image[16], segFill = new Image[16]; public int segCount = -1; public float segNeed = -1;
             // feel
@@ -60,7 +61,7 @@ namespace Heroes.Presentation
 
         sealed class Bubble
         {
-            public RectTransform rt; public Image back, tail; public TextMeshProUGUI t;
+            public RectTransform rt; public Image back, tail, rim; public TextMeshProUGUI t; public float h;
             public void Show(bool on) { if (rt.gameObject.activeSelf != on) rt.gameObject.SetActive(on); }
         }
 
@@ -138,6 +139,20 @@ namespace Heroes.Presentation
             return Mathf.Max(line, fill) * front;
         }, Vector4.zero);
 
+        /// <summary>A rounded frame that glows outward: alpha 1 on the line, fading to 0 over g px outside and a third of that inside. 9-sliced.</summary>
+        static Sprite SoftFrameSprite(int r, int g)
+        {
+            int S = 2 * (g + r) + 8, edge = g + r + 4;
+            return MakeSprite("SoftFrame" + r + "_" + g, S, S, (x, y) =>
+            {
+                // distance outside the rounded square inset by g
+                float lo = g + r, hi = S - g - r;
+                float cx = Mathf.Clamp(x, lo, hi), cy = Mathf.Clamp(y, lo, hi);
+                float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r;
+                return d >= 0 ? 1f - d / g : 1f + d / (g * 0.33f);
+            }, new Vector4(edge, edge, edge, edge));
+        }
+
         /// <summary>A vertical ramp: alpha 1 at the bottom to 0 at the top, eased.</summary>
         static Sprite RampSprite() => MakeSprite("Ramp", 4, 128, (x, y) => { float q = 1f - y / 128f; return q * q * (3f - 2f * q); }, Vector4.zero);
 
@@ -206,6 +221,7 @@ namespace Heroes.Presentation
             var clip = HNode(root, "Clip", bs.x * 0.5f - k.clipWidth * 0.5f, hip, k.clipWidth, head - hip + k.clipAbove); v.clip = clip;
             var pose = HNode(clip, "Pose", 0, 0, k.clipWidth, head - hip);
             pose.pivot = new Vector2(0.5f, 0f); pose.anchoredPosition = new Vector2(k.clipWidth * 0.5f, 0); v.pose = pose;
+            v.silhouette = Img(pose, "ReadySilhouette", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.silhouette.material = Heroes.VFX.FxMat.Silhouette(1f, false); v.silhouette.enabled = false; v.silhouette.raycastTarget = false;
             v.figure = Img(pose, "Figure", 0, 0, 10, 10, Color.white); v.figure.preserveAspect = false;
             v.flash = Img(pose, "Flash", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.flash.material = Heroes.VFX.FxMat.Silhouette(1.4f, true);
             return v;
@@ -215,13 +231,23 @@ namespace Heroes.Presentation
         void FitFigure(HeroView v, string heroName, HeroStageTuning k)
         {
             float boxH = k.headLine - k.hipLine, boxW = k.clipWidth;
-            var fr = v.figure.rectTransform; fr.pivot = new Vector2(0.5f, 1f); fr.anchorMin = fr.anchorMax = new Vector2(0.5f, 0f);
+            var fr = v.figure.rectTransform; fr.anchorMin = fr.anchorMax = new Vector2(0.5f, 0f);
             float w, h;
-            if (v.art == null) { w = 150; h = 150; }
-            else if (v.artFigure) { h = boxH; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); }
-            else { h = k.bustSize; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); }
-            fr.sizeDelta = new Vector2(w, h); fr.anchoredPosition = new Vector2(0, v.art == null ? 160 : v.artFigure ? boxH : boxH - k.bustDrop);
-            var fl = v.flash.rectTransform; fl.pivot = fr.pivot; fl.anchorMin = fr.anchorMin; fl.anchorMax = fr.anchorMax; fl.sizeDelta = fr.sizeDelta; fl.anchoredPosition = fr.anchoredPosition;
+            if (v.art == null) { w = 150; h = 150; fr.pivot = new Vector2(0.5f, 1f); fr.anchoredPosition = new Vector2(0, 160); }
+            else if (v.artFigure)
+            {
+                // the figure stands on the hip line, as tall as the box allows and no wider than figureMaxWidth, so neighbours never overlap
+                float aspect = v.art.rect.width / Mathf.Max(1f, v.art.rect.height);
+                h = boxH; w = h * aspect;
+                if (w > k.figureMaxWidth) { w = k.figureMaxWidth; h = w / aspect; }
+                fr.pivot = new Vector2(0.5f, 0f); fr.anchoredPosition = Vector2.zero;
+            }
+            else { h = k.bustSize; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); fr.pivot = new Vector2(0.5f, 1f); fr.anchoredPosition = new Vector2(0, boxH - k.bustDrop); }
+            fr.sizeDelta = new Vector2(w, h);
+            foreach (var other in new[] { v.flash, v.silhouette })
+            {
+                var fl = other.rectTransform; fl.pivot = fr.pivot; fl.anchorMin = fr.anchorMin; fl.anchorMax = fr.anchorMax; fl.sizeDelta = fr.sizeDelta; fl.anchoredPosition = fr.anchoredPosition;
+            }
             _ = boxW;
         }
 
@@ -279,7 +305,7 @@ namespace Heroes.Presentation
             v.gem = Img(strip, "Gem", 0, k.nameRow.x - oy - k.gemSize * 0.5f, k.gemSize, k.gemSize, Color.white);
             v.gem.preserveAspect = true;
             v.name = MakeText(strip, "Name", 0, k.nameRow.x - oy - k.nameRow.y * 0.5f, sw, k.nameRow.y, k.nameFont, TextAlignmentOptions.Left, Color.white);
-            v.name.fontStyle = FontStyles.Bold; v.name.enableAutoSizing = true; v.name.fontSizeMin = 20; v.name.fontSizeMax = k.nameFont;
+            v.name.fontStyle = FontStyles.Bold; v.name.enableAutoSizing = true; v.name.fontSizeMin = k.stripFontMin; v.name.fontSizeMax = k.nameFont;
             // hp bar: back, lagging bar, fill, white flash, shield sliver, frame, then the number
             float hy = k.hpBar.x - oy, hh = k.hpBar.y;
             var gt = Tuning<HeroesGameTuning>.I;
@@ -297,10 +323,9 @@ namespace Heroes.Presentation
             if (frame != null) Img(strip, "HpFrame", -6, hy - 6, sw + 12, hh + 12, Color.white, frame, true);
             else Img(strip, "HpFrame", -1, hy - 1, sw + 2, hh + 2, k.hpFrame, FrameSprite(6, 2), true);
             v.hp = MakeText(strip, "HpT", 0, hy, sw, hh, k.hpFontBig, TextAlignmentOptions.Center, Color.white);
-            v.hp.fontStyle = FontStyles.Bold;
-            v.shieldT = MakeText(strip, "ShieldT", sw - 70, hy + hh - 2, 74, 28, 24, TextAlignmentOptions.Right, k.shieldColour); v.shieldT.fontStyle = FontStyles.Bold;
+            v.hp.fontStyle = FontStyles.Bold; v.hp.textWrappingMode = TextWrappingModes.NoWrap; v.hp.overflowMode = TextOverflowModes.Overflow;
             v.hpEdge = new TextEdge(v.hp, gt.hpEdge, gt.hpEdgeColour);
-            v.hpEdge.root.SetAsLastSibling(); v.hp.rectTransform.SetAsLastSibling(); v.shieldT.rectTransform.SetAsLastSibling();
+            v.hpEdge.root.SetAsLastSibling(); v.hp.rectTransform.SetAsLastSibling();
             // charge segments, laid out once the hero's need is known
             v.segRoot = HNode(strip, "Charge", 0, k.segRow.x - oy, sw, k.segRow.y);
             for (int s = 0; s < v.segBack.Length; s++)
@@ -312,10 +337,10 @@ namespace Heroes.Presentation
                 v.segBack[s].gameObject.SetActive(false);
             }
             v.ability = MakeText(strip, "Ability", -8, k.abilityRow.x - oy, sw + 16, k.abilityRow.y, k.abilityRow.z, TextAlignmentOptions.Center, Color.white);
-            v.ability.fontStyle = FontStyles.Bold; v.ability.enableAutoSizing = true; v.ability.fontSizeMin = 18; v.ability.fontSizeMax = k.abilityRow.z;
+            v.ability.fontStyle = FontStyles.Bold; v.ability.enableAutoSizing = true; v.ability.fontSizeMin = k.stripFontMin; v.ability.fontSizeMax = k.abilityRow.z;
         }
 
-        Bubble MakeBubble(Transform parent, string name, Color back, HeroStageTuning k)
+        Bubble MakeBubble(Transform parent, string name, Color back, HeroStageTuning k, Color? rimColour = null, int rimW = 2)
         {
             var b = new Bubble();
             b.rt = HNode(parent, name, 0, 0, 200, k.bubble.x); b.rt.pivot = new Vector2(0.5f, 0f);
@@ -325,11 +350,14 @@ namespace Heroes.Presentation
             {
                 b.tail = Img(b.rt, "Tail", 100 - 9, -9, 18, 18, back); b.tail.rectTransform.pivot = new Vector2(0.5f, 0.5f); b.tail.rectTransform.anchoredPosition = new Vector2(100, 2); b.tail.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
                 b.back = Img(b.rt, "Back", 0, 0, 200, k.bubble.x, back, RoundSprite(14), true);
-                var rim = Img(b.back.transform, "Rim", 0, 0, 200, k.bubble.x, new Color(1, 1, 1, 0.35f), FrameSprite(14, 2), true).rectTransform;
-                rim.anchorMin = Vector2.zero; rim.anchorMax = Vector2.one; rim.offsetMin = rim.offsetMax = Vector2.zero;
             }
+            // a rim over the bubble: faint white by default, a state colour when asked for (the strike bubble)
+            b.rim = Img(b.back.transform, "Rim", 0, 0, 200, k.bubble.x, rimColour ?? new Color(1, 1, 1, painted != null ? 0f : 0.35f), FrameSprite(14, rimW), true);
+            var rim = b.rim.rectTransform; rim.anchorMin = Vector2.zero; rim.anchorMax = Vector2.one; rim.offsetMin = rim.offsetMax = Vector2.zero;
+            b.rim.raycastTarget = false;
             b.t = MakeText(b.rt, "T", 0, 0, 200, k.bubble.x, k.bubble.y, TextAlignmentOptions.Center, Color.white); b.t.fontStyle = FontStyles.Bold;
-            b.t.enableAutoSizing = true; b.t.fontSizeMin = 18; b.t.fontSizeMax = k.bubble.y;
+            b.t.enableAutoSizing = true; b.t.fontSizeMin = k.bubbleFontMin; b.t.fontSizeMax = Mathf.Max(k.bubbleFontMin, k.bubble.y);
+            b.t.textWrappingMode = TextWrappingModes.Normal; b.t.overflowMode = TextOverflowModes.Overflow; b.t.margin = new Vector4(10, 0, 10, 0);
             b.rt.gameObject.SetActive(false);
             return b;
         }
@@ -344,7 +372,7 @@ namespace Heroes.Presentation
             v.ring = Img(front, "TapRing", -k.ringSize.x * 0.5f, feet - k.ringSize.y * 0.5f, k.ringSize.x, k.ringSize.y, k.readyColour, rr != null ? rr : EllipseSprite());
             foreach (var ri in new[] { v.ring, v.targetRing }) { ri.rectTransform.pivot = new Vector2(0.5f, 0.5f); ri.rectTransform.anchoredPosition = new Vector2(0, feet + k.ringLift); }
             v.ring.gameObject.SetActive(false); v.targetRing.gameObject.SetActive(false);
-            v.strike = MakeBubble(front, "Strike", k.bubbleTarget, k);
+            v.strike = MakeBubble(front, "Strike", k.bubbleTarget, k, k.bubbleTargetRimColour, Mathf.RoundToInt(k.bubbleTargetRim));
             v.tap = MakeBubble(front, "Tap", k.bubbleReady, k);
             v.hush = MakeBubble(front, "Silenced", k.bubbleHush, k);
             v.bench = MakeBubble(front, "Benched", k.bubbleBench, k);
@@ -385,10 +413,10 @@ namespace Heroes.Presentation
             abBust = Img(mask.transform, "Bust", -d * 0.1f, -d * 0.18f, d * 1.2f, d * 1.2f, Color.white); abBust.preserveAspect = true;
             abBustRim = Img(abBar, "BustRim", 16, 13, d, d, Color.white, CircleRingSprite());
             float tx = d + 36, tw = r.z - tx - k.fireButton.x - 30;
-            abTitle = MakeText(abBar, "Title", tx, r.w * 0.5f + 2, tw, r.w * 0.5f - 8, k.abilityNameFont, TextAlignmentOptions.BottomLeft, Color.white);
+            abTitle = MakeText(abBar, "Title", tx, r.w - 70, tw, 62, k.abilityNameFont, TextAlignmentOptions.BottomLeft, Color.white);
             abTitle.enableAutoSizing = true; abTitle.fontSizeMin = 22; abTitle.fontSizeMax = k.abilityNameFont;
-            abText = MakeText(abBar, "Text", tx, 8, tw, r.w * 0.5f - 6, k.abilityTextFont, TextAlignmentOptions.TopLeft, new Color(0.9f, 0.92f, 0.97f));
-            abText.textWrappingMode = TextWrappingModes.Normal; abText.enableAutoSizing = true; abText.fontSizeMin = 17; abText.fontSizeMax = k.abilityTextFont;
+            abText = MakeText(abBar, "Text", tx, 10, tw, r.w - 84, k.abilityTextFont, TextAlignmentOptions.TopLeft, new Color(0.9f, 0.92f, 0.97f));
+            abText.textWrappingMode = TextWrappingModes.Normal; abText.enableAutoSizing = true; abText.fontSizeMin = k.abilityTextFontMin; abText.fontSizeMax = k.abilityTextFont;
             // tap to fire button on the right
             var fb = UiArt.Button;
             var btnImg = Img(abBar, "Fire", r.z - k.fireButton.x - 16, (r.w - k.fireButton.y) * 0.5f, k.fireButton.x, k.fireButton.y, k.fireButtonColour, fb != null ? fb : RoundSprite(18), true);
@@ -427,9 +455,9 @@ namespace Heroes.Presentation
                 var art = HeroArtLibrary.HeroArt(g.team[i].Name);
                 v.artFigure = art != null && art.figure != null;
                 v.art = v.artFigure ? CropTop(art.figure, k.CropFor(g.team[i].Name)) : art != null ? art.bust : null;
-                v.figure.sprite = v.art; v.flash.sprite = v.art;
+                v.figure.sprite = v.art; v.flash.sprite = v.art; v.silhouette.sprite = v.art;
                 v.figure.enabled = true;
-                if (v.art == null) { v.figure.sprite = CircleSprite(); v.flash.sprite = CircleSprite(); }
+                if (v.art == null) { v.figure.sprite = CircleSprite(); v.flash.sprite = CircleSprite(); v.silhouette.sprite = CircleSprite(); }
                 FitFigure(v, g.team[i].Name, k);
                 v.segCount = -1; v.leanAt = -1; v.downK = 0; v.wasReady = false;
             }
@@ -523,14 +551,18 @@ namespace Heroes.Presentation
                 hpc = new Color(col.r, col.g, col.b, 0.75f);
                 v.hp.text = "<size=" + (k.hpFontBig * 0.7f).ToString("0", CultureInfo.InvariantCulture) + ">Rising " + Mathf.FloorToInt((float)h.Rev) + "/" + (int)Data.RevNeed + "</size>";
             }
-            else v.hp.text = cur + "<size=" + (big * k.hpFontSmallShare).ToString("0", CultureInfo.InvariantCulture) + ">/" + max + "</size>";
+            else
+            {
+                string small = (big * k.hpFontSmallShare).ToString("0", CultureInfo.InvariantCulture);
+                double shieldNow = sh.shield[i];
+                v.hp.text = cur + "<size=" + small + ">/" + max + (shieldNow > 0 ? " <color=" + HexOf(k.shieldColour) + ">+" + Mathf.CeilToInt((float)shieldNow) + "</color>" : "") + "</size>";
+            }
             v.hpFill.color = hpc; v.hp.fontSize = big;
             float ff = 1f - Mathf.Clamp01(v.hitAge / Mathf.Max(0.01f, Tuning<HeroesGameHudTuning>.I.hpFlashTime * 1.5f));
             v.hpFlash.color = new Color(1, 1, 1, ff * 0.9f);
             v.hpGhost.color = Color.Lerp(gt.hpGhostFill, Tuning<HeroesGameHudTuning>.I.hpGhostDrain, Mathf.Clamp01(v.hitAge / 0.45f));
             v.hpEdge.colour = Color.Lerp(gt.hpEdgeColour, gt.hpEdgeHurt, hf);
             double shield = sh.shield[i];
-            v.shieldT.text = shield > 0 ? "+" + Mathf.CeilToInt((float)shield) : "";
             float shW = shield > 0 && h.Max > 0 ? Mathf.Clamp01((float)(shield / h.Max)) * k.hpBar.z : 0f;
             v.hpShield.rectTransform.sizeDelta = new Vector2(shW, 7); v.hpShield.enabled = shW > 0;
 
@@ -557,8 +589,15 @@ namespace Heroes.Presentation
             if (ready && !v.wasReady) v.readyAt = hudClock;
             v.wasReady = ready;
             float glowA = Director.CardGlowAmt(i) * gt.cardGlowAlpha;
-            if (ready) glowA = Mathf.Max(glowA, k.readyGlow.x + k.readyGlow.y * Mathf.Sin((hudClock - v.readyAt) * k.readyGlow.z));
             v.glow.color = Heroes.VFX.Fx.Hdr(Color.Lerp(col, Color.white, 0.25f), glowA);
+            // a ready hero gets a copy of its own figure behind it, in the element colour, a little bigger and pulsing
+            v.silhouette.enabled = ready;
+            if (ready)
+            {
+                float sa = k.readyGlow.x + k.readyGlow.y * (still ? 0f : Mathf.Sin((hudClock - v.readyAt) * k.readyGlow.z));
+                v.silhouette.color = new Color(col.r, col.g, col.b, Mathf.Clamp01(sa));
+                v.silhouette.rectTransform.localScale = new Vector3(k.readySilhouetteScale, k.readySilhouetteScale, 1f);
+            }
             v.shieldGlow.color = Heroes.VFX.Fx.Hdr(k.shieldColour, shield > 0 ? k.shieldGlow * (0.85f + 0.15f * Mathf.Sin(hudClock * 3f)) : 0f);
 
             // rings at the feet and bubbles over the head
@@ -573,12 +612,21 @@ namespace Heroes.Presentation
                 float pop = still ? 1f : Heroes.VFX.Ease.OutBack(Mathf.Clamp01((hudClock - v.readyAt) / 0.35f));
                 v.ring.rectTransform.localScale = new Vector3(pop, pop, 1);
             }
-            float by = k.headLine - body.y + 18f, step = k.bubble.x + 12f;
-            by = BubbleAt(v.down, down, "Down", by, step);
-            by = BubbleAt(v.bench, h.Bench && !down, "Benched", by, step);
-            by = BubbleAt(v.hush, hush, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, step);
-            by = BubbleAt(v.tap, ready, g.lab.tapfire ? "READY, TAP" : "Fires on your next match", by, step);
-            BubbleAt(v.strike, strike != null, strike, by, step);
+            // the ready bubble wears the hero's element colour, with dark text
+            if (ready)
+            {
+                var rb = col; rb.a = k.bubbleReady.a;
+                v.tap.back.color = UiArt.Bubble != null ? Color.Lerp(rb, Color.white, 0.55f) : rb;
+                if (v.tap.tail != null) v.tap.tail.color = rb;
+                v.tap.t.color = k.bubbleReadyText;
+            }
+            float by = k.headLine - body.y + 18f;
+            by = BubbleAt(v.down, down, "Down", by, k, v.front.anchoredPosition.x);
+            by = BubbleAt(v.bench, h.Bench && !down, "Benched", by, k, v.front.anchoredPosition.x);
+            by = BubbleAt(v.hush, hush, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, k, v.front.anchoredPosition.x);
+            by = BubbleAt(v.tap, ready, g.lab.tapfire ? "READY, TAP" : "Fires on your next match", by, k, v.front.anchoredPosition.x);
+            BubbleAt(v.strike, strike != null, strike, by, k, v.front.anchoredPosition.x);
+            RaiseHero(i, strike != null || ready);
             if (ready && !still)
             {
                 float pq = Mathf.Clamp01((hudClock - v.readyAt) / 0.3f), s = Mathf.LerpUnclamped(1.4f, 1f, Heroes.VFX.Ease.OutBack(pq));
@@ -588,18 +636,43 @@ namespace Heroes.Presentation
             v.hpEdge.Sync();
         }
 
-        float BubbleAt(Bubble b, bool on, string text, float y, float step)
+        /// <summary>
+        /// Sizes and places one bubble over its hero: one line when the text fits in the width cap, else two lines, and always
+        /// inside the screen. Returns the y for the next bubble up.
+        /// </summary>
+        float BubbleAt(Bubble b, bool on, string text, float y, HeroStageTuning k, float heroX)
         {
             b.Show(on);
             if (!on) return y;
             if (b.t.text != text) b.t.text = text;
-            float w = Mathf.Clamp(b.t.GetPreferredValues(text, 600, 60).x + 36, 90, 340);
-            b.rt.sizeDelta = new Vector2(w, b.rt.sizeDelta.y);
-            b.back.rectTransform.sizeDelta = new Vector2(w, b.back.rectTransform.sizeDelta.y);
-            b.t.rectTransform.sizeDelta = new Vector2(w, b.t.rectTransform.sizeDelta.y);
-            if (b.tail != null) b.tail.rectTransform.anchoredPosition = new Vector2(w * 0.5f, 2);
-            b.rt.anchoredPosition = new Vector2(0, y);
-            return y + step;
+            float cap = k.bubbleWrap.x, one = b.t.GetPreferredValues(text, 600, 60).x + 24;
+            bool wrap = one > cap;
+            float w = wrap ? cap : Mathf.Max(90f, one), h = wrap ? k.bubbleWrap.y : k.bubble.x;
+            // keep the whole bubble on screen: slide it sideways, and the tail stays on the hero
+            float dx = Mathf.Clamp(heroX, k.bubbleScreenX.x + w * 0.5f, k.bubbleScreenX.y - w * 0.5f) - heroX;
+            b.rt.sizeDelta = new Vector2(w, h);
+            b.back.rectTransform.sizeDelta = new Vector2(w, h);
+            b.t.rectTransform.sizeDelta = new Vector2(w, h);
+            if (b.tail != null) b.tail.rectTransform.anchoredPosition = new Vector2(w * 0.5f - dx, 2);
+            b.rt.anchoredPosition = new Vector2(dx, y);
+            b.h = h;
+            return y + h + 12f;
+        }
+
+        /// <summary>
+        /// A targeted or ready hero draws in front of its neighbours (still under the ledge), so a fist or an arm never hides
+        /// the strike target. Only moves when the order is wrong, so it does not shuffle every frame.
+        /// </summary>
+        void RaiseHero(int i, bool raise)
+        {
+            heroes[i].raise = raise;
+            int mine = heroes[i].root.GetSiblingIndex();
+            for (int j = 0; j < heroes.Length; j++)
+            {
+                if (j == i || heroes[j] == null) continue;
+                int other = heroes[j].root.GetSiblingIndex();
+                if (raise && !heroes[j].raise && other > mine) { heroes[i].root.SetSiblingIndex(other); return; }
+            }
         }
 
         /// <summary>"Strike in 2" over the hero the boss aims at next, or null when this hero is not its single target.</summary>
@@ -724,7 +797,8 @@ namespace Heroes.Presentation
                 else if (g.ban != null) note = "<color=" + Data.Cols[g.ban.C].Col + ">No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps") + "</color>";
                 else if (g.lab.swapplaces && !g.over) note = g.spUsed ? "<color=#7b8499>Swap places used</color>" : "<color=#8ee6a4>Swap places ready: drag a hero onto another</color>";
             }
-            bool on = (rush || timed || note.Length > 0) && !g.over;
+            // layout B: the boss plate owns the Rush box, so this bar only carries the boss clock and the short notes
+            bool on = !rush && (timed || note.Length > 0) && !g.over;
             rushBar.gameObject.SetActive(on);
             if (!on) return;
             bool ring = rush || timed;

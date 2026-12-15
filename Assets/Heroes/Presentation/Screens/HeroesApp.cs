@@ -104,9 +104,10 @@ namespace Heroes.Presentation
             var zb = z.gameObject.AddComponent<Button>(); zb.transition = Selectable.Transition.None; zb.targetGraphic = z; zb.onClick.AddListener(OpenBossInfo);
             bossZone = z.gameObject;
 
-            var b = UiKit.Button(Frame, "II", Theme, false, OpenPause, Theme.pauseButtonSize.y, Theme.fontHeading);
-            var br = b.rt; br.anchorMin = br.anchorMax = Vector2.zero; br.pivot = new Vector2(1, 1); br.anchoredPosition = Theme.pauseButtonPos; br.sizeDelta = Theme.pauseButtonSize;
-            b.fill.color = Theme.pauseButton;
+            var b = UiKit.Button(Frame, "II", Theme, false, OpenPause, Theme.pauseSize.y, Theme.pauseGlyph, TMPro.TextAlignmentOptions.Center, 0);
+            var br = b.rt; br.anchorMin = br.anchorMax = Vector2.zero; br.pivot = new Vector2(1, 1); br.anchoredPosition = Theme.pausePos; br.sizeDelta = Theme.pauseSize;
+            b.fill.color = Theme.pauseFill; b.edge.color = Theme.pauseRim;
+            UiKit.Stretch(b.fill.rectTransform, Theme.pauseRimWidth, Theme.pauseRimWidth, Theme.pauseRimWidth, Theme.pauseRimWidth);
             pauseBtn = br.gameObject;
         }
 
