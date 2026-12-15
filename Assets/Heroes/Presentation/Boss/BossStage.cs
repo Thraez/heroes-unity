@@ -545,7 +545,10 @@ namespace Heroes.Presentation
             lastTimer = b.Timer;
             marker.gameObject.SetActive(on && (pieceTurn || row || (target >= 0 && target < 5)));
             // a locked single target gets a red pulsing rim on its figure and a red glow under its strip
-            LockRim(!fire && planOn && locked && !pieceTurn && !row && target >= 0 && target < 5 && (fx.Cine == null || !fx.Cine.Active) ? target : -1);
+            // a locked sweep (or row mega) rims every live hero, dimmer, since all of them take it
+            bool rowHit = b.Kind == "sweep" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");
+            bool lockShow = !fire && planOn && locked && !pieceTurn && (fx.Cine == null || !fx.Cine.Active);
+            LockRim(lockShow && !row && target >= 0 && target < 5 ? target : -1, lockShow && row && rowHit ? LiveMask() : 0);
             if (!marker.gameObject.activeSelf) return;
             bool isMega = fire ? beat.mega : b.Kind == "mega";
             string state = fire ? "fire" : locked ? "lock" : "watch";
@@ -670,25 +673,48 @@ namespace Heroes.Presentation
             marker.gameObject.SetActive(false);
         }
 
-        FxItem lockRim, lockGlow; int lockRimSlot = -1;
+        readonly FxItem[] lockRims = new FxItem[5], lockGlows = new FxItem[5];
+        int lockRimSlot = -1, lockRowMask;
 
-        /// <summary>Shows the lock telegraph on hero <paramref name="slot"/> (-1 = none): starts it on a new target, ends it when the lock goes.</summary>
-        void LockRim(int slot)
+        /// <summary>Bit per hero still standing (bit s set when team[s] has hp).</summary>
+        int LiveMask()
         {
-            if (slot == lockRimSlot && (slot < 0 || (lockRim != null && lockRim.Alive))) return;
+            int m = 0;
+            if (G != null && G.team != null) for (int s = 0; s < 5 && s < G.team.Length; s++) if (G.team[s].Hp > 0) m |= 1 << s;
+            return m;
+        }
+
+        /// <summary>
+        /// Shows the lock telegraph on hero <paramref name="slot"/> (-1 = none): starts it on a new target, ends it when the
+        /// lock goes. Row mode: a non-zero <paramref name="rowMask"/> (a locked sweep) puts the same rim and strip glow on
+        /// every hero in the mask, at 0.7 of lockRimAlpha so five rims do not shout.
+        /// </summary>
+        void LockRim(int slot, int rowMask = 0)
+        {
+            if (rowMask != 0) slot = -1;
+            bool alive = false;
+            for (int s = 0; s < 5; s++) if (lockRims[s] != null && lockRims[s].Alive) alive = true;
+            if (slot == lockRimSlot && rowMask == lockRowMask && ((slot < 0 && rowMask == 0) || alive)) return;
             void End(FxItem it) { if (it != null && it.Alive) it.life = Mathf.Min(it.life, it.age); }
-            End(lockRim); End(lockGlow); lockRim = lockGlow = null; lockRimSlot = slot;
-            if (slot < 0 || S == null) return;
+            for (int s = 0; s < 5; s++) { End(lockRims[s]); End(lockGlows[s]); lockRims[s] = lockGlows[s] = null; }
+            lockRimSlot = slot; lockRowMask = rowMask;
+            if (S == null) return;
+            if (slot >= 0) StartLockRim(slot, 1f);
+            else for (int s = 0; s < 5; s++) if ((rowMask & (1 << s)) != 0) StartLockRim(s, 0.7f);
+        }
+
+        void StartLockRim(int slot, float share)
+        {
             var tk = Tuning<BossStageTuning>.I;
             float t0 = HeroesFx.Now;
             float Pulse() => 0.5f + 0.5f * Mathf.Sin((HeroesFx.Now - t0) * Mathf.PI * 2 * tk.lockRimHz - Mathf.PI * 0.5f);
             float In() => Mathf.Clamp01((HeroesFx.Now - t0) / 0.15f);
             var rc = tk.lockRimColour; rc.a = 1;
-            lockRim = fx.FigureGlow(slot, rc, 600f, _ => In() * Mathf.Lerp(tk.lockRimAlpha.x, tk.lockRimAlpha.y, Pulse()), tk.lockRimScale, true, false, 1f, 0, true);
+            lockRims[slot] = fx.FigureGlow(slot, rc, 600f, _ => share * In() * Mathf.Lerp(tk.lockRimAlpha.x, tk.lockRimAlpha.y, Pulse()), tk.lockRimScale, true, false, 1f, 0, true);
             var hs = Tuning<HeroStageTuning>.I;
             var at = new Vector2(FightLayout.Col(slot), (hs.ledgeY.x + hs.ledgeY.y) * 0.5f);
-            lockGlow = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, tk.lockStripGlow, Fx.Hdr(rc, 0), FxMat.Add(1.2f), 600f,
-                (it, p) => it.img.color = Fx.Hdr(rc, tk.lockStripAlpha * In() * Mathf.Lerp(0.6f, 1f, Pulse())), 0, true);
+            lockGlows[slot] = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, tk.lockStripGlow, Fx.Hdr(rc, 0), FxMat.Add(1.2f), 600f,
+                (it, p) => it.img.color = Fx.Hdr(rc, share * tk.lockStripAlpha * In() * Mathf.Lerp(0.6f, 1f, Pulse())), 0, true);
         }
 
         static string PieceName(string pk)
