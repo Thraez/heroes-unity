@@ -134,7 +134,18 @@ namespace Heroes.Presentation
         public float sweepPuffGap = 62;
         [Tooltip("Canvas pixels the puffs and wisps scatter above and below the club's height, so the wake has a ragged edge.")] public float sweepPuffSpread = 60;
         [Tooltip("Brightness of the puff nearest the front; it falls to nothing along the wake.")] [Range(0, 1)] public float sweepPuffAlpha = 0.55f;
-        [Tooltip("Thin wisps drawn in front of the figures, each a different length.")] public int sweepWisps = 5;
+        [Tooltip("Unused since the wisps became soft streaks (sweepStreaks): five blunt wedges stacked behind the fist read as a grey box on the struck hero.")] public int sweepWisps = 5;
+        [Tooltip("Soft streaks of light drawn in front of the figures in the sweep's wake. Each fades to nothing on every side.")] public int sweepStreaks = 3;
+        [Tooltip("Brightness of those streaks as a share of the most a figure may be covered (sweepArc alpha, never above 0.25).")] [Range(0, 1)] public float sweepStreakAlpha = 0.7f;
+        [Tooltip("Canvas pixels the front end of a streak trails behind the sweep front, least and most. The fist rides 30 px behind the front and its wrist ends about 140 px behind it, so the least keeps the streaks off the wrist.")] public Vector2 sweepStreakBack = new Vector2(170, 330);
+
+        [Header("Fist: the wrist of the painted fist")]
+        [Tooltip("Where the painted fist's flat-cut wrist is: its distance from the fist's centre as a share of the fist's size (the cut is near the top edge of colossus-fist.png). The arm ends here.")] [Range(0, 0.5f)] public float fistWristAt = 0.46f;
+        [Tooltip("Width of the cut as a share of the fist's size. Sizes the bark knot that rounds the cut off.")] [Range(0.1f, 1)] public float fistWristWide = 0.4f;
+        [Tooltip("Colour of the bark knot under the cut.")] public Color cuffColour = new Color(0.17f, 0.125f, 0.1f, 1f);
+        [Tooltip("Opacity of the soft shade drawn over the cut line, which fades the fist's cut edge into the knot.")] [Range(0, 1)] public float cuffShade = 0.7f;
+        [Tooltip("While the fist is held at a fixed angle (the sweep), the arm bends to come in along the wrist: canvas pixels behind the wrist where the bend's control point sits, and the seconds the bend takes to form and to relax.")] public float wristHook = 150;
+        public float wristHookTime = 0.08f;
 
         [Header("Hit flash and charge on the figure (part 9 fix: the mega lock bleached it white)")]
         [Tooltip("Colour of the hit flash over the figure (#B060FF; was white).")] public Color flashTint = new Color(0.69f, 0.376f, 1f);
