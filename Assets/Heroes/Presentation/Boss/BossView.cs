@@ -314,6 +314,8 @@ namespace Heroes.Presentation
         /// The glow where a hit lands on a hero, by the round 5 rule (HeroesFx.FigureCoverMax): drawn on the Back layer, behind
         /// the hero figures, so it lights round the struck hero. On the Impact layer it washed chests and faces white or peach.
         /// </summary>
+        /// <summary>Moves an effect behind the hero figures and in front of the boss scene (HeroesFx.BehindFigures).</summary>
+        protected FxItem Behind(FxItem it) => fx != null ? fx.BehindFigures(it) : it;
         protected void HeroGlow(Vector2 at, Color col, float size, float life = 0.3f, float bright = 3f, float delay = 0, float peak = 0.15f)
             => Fx.Glow(FxLayer.Back, at, col, size, life, bright, delay, peak);
         /// <summary>Fill alpha for boss-on-hero impact frames: lighter than the default 0.95, so the stage still reads.</summary>

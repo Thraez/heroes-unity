@@ -53,9 +53,9 @@ namespace Heroes.Presentation
 
         [Header("Backdrop (-bg)")]
         [Tooltip("Multiply tint of the hall behind the boss: the dim level.")] public Color bgTint = new Color(0.5f, 0.42f, 0.5f, 1f);
-        [Tooltip("Play pixels the backdrop is cropped to (width, height).")] public Vector2 bgSize = new Vector2(1080, 1000);
-        [Tooltip("Play pixels from the boss centre.")] public Vector2 bgOffset = new Vector2(0, -33);
-        [Tooltip("Source image row (from the top) of the bottom of the crop.")] public float bgBottomRow = 1335;
+        [Tooltip("Play pixels the backdrop is cropped to (width, height). 1140 tall and 103 down (was 1000 and 33): the backdrop reaches the ledge top at 1262 now that the hero row sits 140 px lower; the crop row moved 133 rows down with it, so the painting keeps its place behind the boss.")] public Vector2 bgSize = new Vector2(1080, 1140);
+        [Tooltip("Play pixels from the boss centre.")] public Vector2 bgOffset = new Vector2(0, -103);
+        [Tooltip("Source image row (from the top) of the bottom of the crop.")] public float bgBottomRow = 1468;
         [Tooltip("Rows in the source image.")] public float bgImageRows = 1536;
 
         [Header("Cut-in band (-cutin)")]

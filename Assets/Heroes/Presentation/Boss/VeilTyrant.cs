@@ -1277,12 +1277,17 @@ namespace Heroes.Presentation.Bosses
                 Land(at, 2);
                 HeroFrame(Umber, at, Gold, HeroTargets(hit), 3, true); fx.FlashHero(hit);
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(1f);
-                Fx.Ring(FxLayer.Impact, at, Gold, 60, 480, 0.4f, 3f);
-                Fx.Ring(FxLayer.Impact, at, Rose, 40, 340, 0.35f, 2.5f, true, 0.04f);
-                Fx.Ring(FxLayer.Impact, HeroesFx.Card(hit) + new Vector2(0, 120), Rose, 80, k.rowWave, 0.45f, 2.5f, true, 0.06f, 0.22f);
+                // the two rings spread flat on the ledge at the feet and the shards and glints burst from the chest. Centred on
+                // the body top they drew thin circles over the marked hero's face, under the padlock and the damage number
+                // (p9_b3_mega_plate).
+                var feet = HeroesFx.CardFeet(hit) + new Vector2(0, 10); var chest = HeroesFx.Card(hit);
+                Fx.Ring(FxLayer.Impact, feet, Gold, 60, 480, 0.4f, 3f, false, 0, 0.25f);
+                Fx.Ring(FxLayer.Impact, feet, Rose, 40, 340, 0.35f, 2.5f, true, 0.04f, 0.25f);
+                // the row shockwave runs along the ledge too (it was 120 px over the body middle, at face height)
+                Fx.Ring(FxLayer.Impact, feet, Rose, 80, k.rowWave, 0.45f, 2.5f, true, 0.06f, 0.22f);
                 var sh = Fx.Shards(Gold, Rose).Count(26); sh.angle = 90; sh.arc = 200;
-                Fx.Emit(FxLayer.Impact, at, sh);
-                Fx.Emit(FxLayer.Impact, at, Fx.Glints(Color.white, GoldLit).Count(10));
+                Fx.Emit(FxLayer.Impact, chest, sh);
+                Fx.Emit(FxLayer.Impact, chest, Fx.Glints(Color.white, GoldLit).Count(10));
                 LinkDebris(at, k.strikeDebris + 6, 1.3f);
                 var coins = Fx.Shards(GoldLit, Gold).Count(k.megaCoins); coins.shape = FxShape.Ring; coins.sizeMin = 22; coins.sizeMax = 38;
                 coins.angle = 90; coins.arc = 140; coins.speedMin = 500; coins.speedMax = 1150; coins.gravity = 2100; coins.spin = 0; coins.lifeMin = 0.7f; coins.lifeMax = 1.1f;

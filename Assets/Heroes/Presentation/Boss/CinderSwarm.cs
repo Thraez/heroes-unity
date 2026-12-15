@@ -922,7 +922,9 @@ namespace Heroes.Presentation.Bosses
                     var from = corePlay + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-40, 40));
                     // into the chest (Card is the body middle, 1562): up to +120 ended the dives on the faces
                     var to = HeroesFx.Card(card) + new Vector2(Fx.Rand(-60, 60), Fx.Rand(-80, 20));
-                    Stream(from, to, new Vector2((jj % 2 == 0 ? -1 : 1) * Fx.Rand(60, 160), 0), travel, k.wildStream, null);
+                    // the dives come down behind the hero figures. In front, two or three gold ribbons and their trails burned
+                    // out on each chest and left the heroes as pale shapes (polish judge 4).
+                    Stream(from, to, new Vector2((jj % 2 == 0 ? -1 : 1) * Fx.Rand(60, 160), 0), travel, k.wildStream, null, true);
                 }, true);
             }
             // the wall: painted ember-wall pieces rising from the ledge hero by hero; the code columns and the -fx plate
@@ -998,11 +1000,22 @@ namespace Heroes.Presentation.Bosses
         /// tinted), one over each hero and one between each pair so they overlap, each rising from the ledge top
         /// (HeroesFx.CardFeet) just before the hit on its hero and sinking after. Feathered on every side, so its top is
         /// flame tips and it leaves no line on the ledge or over the top gem row.
+        /// The wall is two layers, so the heroes stand in the fire and keep their own colours: the full wall burns behind
+        /// the figures (HeroesFx.BehindFigures, wallBackTall times as high, its tips showing between the heads and shoulders), and a
+        /// low front of flames (wallFrontTall of the height) licks over their hips at no more than HeroesFx.FigureCoverMax.
         /// </summary>
         void RisingWall(float land, CinderSwarmTuning k)
         {
             var sp = FxArt.Get("ember-wall"); if (sp == null) return;
-            float life = Mathf.Max(0.2f, k.wallLife), riseT = Mathf.Max(0.02f, k.wallRiseTime), a0 = k.wallArtAlpha;
+            float bright = Mathf.Max(0.01f, k.wallArtBright);
+            WallLayer(sp, land, k, true, k.wallBackTall, k.wallArtAlpha);
+            WallLayer(sp, land, k, false, k.wallFrontTall, Mathf.Min(k.wallArtAlpha, HeroesFx.FigureCoverMax / Mathf.Max(1f, bright)));
+        }
+
+        void WallLayer(Sprite sp, float land, CinderSwarmTuning k, bool behind, float tall, float a0)
+        {
+            if (tall <= 0 || a0 <= 0) return;
+            float life = Mathf.Max(0.2f, k.wallLife), riseT = Mathf.Max(0.02f, k.wallRiseTime);
             for (int i = 0; i < 9; i++)
             {
                 // pieces 0, 2, 4, 6, 8 sit on the heroes; the odd ones between, a little lower, to break the line
@@ -1010,7 +1023,7 @@ namespace Heroes.Presentation.Bosses
                 bool between = (i & 1) == 1;
                 float x = FightLayout.Col(0) + slot * (FightLayout.Col(1) - FightLayout.Col(0));
                 float baseY = HeroesFx.CardFeet(near).y - 10;
-                float h = k.wallRise * (between ? 0.78f : 1f), delay = Mathf.Max(0, land + 0.045f * slot - k.wallRiseLead);
+                float h = k.wallRise * tall * (between ? 0.78f : 1f), delay = Mathf.Max(0, land + 0.045f * slot - k.wallRiseLead);
                 float ph = Fx.Rand(0, 10);
                 var it = S.Sprite(FxLayer.Impact, sp, new Vector2(x, baseY), new Vector2(k.wallSegWidth, 1), new Color(1, 1, 1, 0), FxMat.Add(k.wallArtBright), life, (item, p) =>
                 {
@@ -1020,6 +1033,7 @@ namespace Heroes.Presentation.Bosses
                     item.img.color = new Color(1, 1, 1, a0 * Mathf.Clamp01(t / 0.05f) * (1 - sink));
                 }, delay, true);
                 it.rt.pivot = new Vector2(0.5f, 0f);
+                if (behind) Behind(it);
                 it.img.gameObject.AddComponent<RimeWarden.Feather>().edge = k.wallFeather;
             }
         }
@@ -1044,7 +1058,7 @@ namespace Heroes.Presentation.Bosses
         /// that stays lit while it flies and burns down toward the target after it lands. <paramref name="arrive"/> runs
         /// when the lead lands.
         /// </summary>
-        void Stream(Vector2 a, Vector2 b, Vector2 bend, float travel, CinderSwarmTuning.StreamLook look, Action arrive)
+        void Stream(Vector2 a, Vector2 b, Vector2 bend, float travel, CinderSwarmTuning.StreamLook look, Action arrive, bool behind = false)
         {
             var k = Tuning<CinderSwarmTuning>.I;
             int nf = Mathf.Max(0, look.followers), ns = Mathf.Max(2, look.segments);
@@ -1053,6 +1067,7 @@ namespace Heroes.Presentation.Bosses
             float lag = nf > 0 ? Mathf.Min(look.followerLag, Mathf.Max(0.001f, look.followerTrail) / nf) : look.followerLag;
             float linger = Mathf.Max(0.01f, look.trailLinger), life = travel + Mathf.Max(linger, lag * nf + 0.04f);
             var g = S.Group(FxLayer.Travel, Vector2.zero, life, null, 0, true);
+            if (behind) Behind(g);
             var glowSp = FxTex.Get(FxShape.Glow); var dotSp = FxTex.Get(FxShape.Dot);
             // the ribbon: a solid ember band (alpha blend, so the overlapping pieces do not stack into white) with a thin
             // white core down its middle, drawn under the moths
@@ -1153,15 +1168,19 @@ namespace Heroes.Presentation.Bosses
         /// <summary>
         /// A band of moths sheeting left to right across the hero row, its front at x = enter when it starts (after
         /// <paramref name="delay"/>) and moving one card per 45 ms, dragging an ember glow behind the front, then thinning
-        /// out past the right edge.
+        /// out past the right edge. Its light (the underglow and each moth's glow) is drawn behind the hero figures
+        /// (HeroesFx.BehindFigures), so it lights round them; in front of the figures fly only the painted moths and a hot front capped
+        /// at HeroesFx.FigureCoverMax. Laid over the row, the added light turned Thorne flat gold and Mirel pale.
         /// </summary>
         void Band(float delay, float enter, float y, float spread, int count, float life, float szMin, float szMax)
         {
             var k = Tuning<CinderSwarmTuning>.I;
             count = Mathf.Max(1, count);
             var g = S.Group(FxLayer.Travel, Vector2.zero, life, null, delay, true);
+            // the light behind the figures; it outlives the band by a moment, so the band's tick never finds it gone
+            var gb = Behind(S.Group(FxLayer.Travel, Vector2.zero, life + 0.1f, null, delay, true));
             // strength 1, not 2.2: the shader multiplies colour by strength and alpha, so 2.2 x 0.6 blew the chests to flat gold
-            var under = Img(g.rt, FxTex.Get(FxShape.Glow), FxMat.Add(1f), new Vector2(k.bandUnderglowWidth, k.bandUnderglowHeight), Fx.Hdr(pal.accent, 0));
+            var under = Img(gb.rt, FxTex.Get(FxShape.Glow), FxMat.Add(1f), new Vector2(k.bandUnderglowWidth, k.bandUnderglowHeight), Fx.Hdr(pal.accent, 0));
             bool art = MothArt; float artK = art ? MothSpan * k.paintedMothScale : 1f;
             var glowMat = FxMat.Add(k.mothGlowBright); var mothMat = art ? FxMat.Alpha() : MothMat(k);
             float flapMin = Mathf.Clamp01(k.flapMin);
@@ -1170,7 +1189,7 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < count; i++)
             {
                 back[i] = Fx.Rand(0, 420); dy[i] = Fx.Rand(-spread, spread); ph[i] = Fx.Rand(0, 10); sz[i] = Fx.Rand(szMin, szMax);
-                glows[i] = Img(g.rt, FxTex.Get(FxShape.Glow), glowMat, Vector2.one * sz[i] * k.mothGlowScale, Fx.Hdr(k.mothGlow, 0));
+                glows[i] = Img(gb.rt, FxTex.Get(FxShape.Glow), glowMat, Vector2.one * sz[i] * k.mothGlowScale, Fx.Hdr(k.mothGlow, 0));
             }
             var lits = new Image[count]; var litMat = LitMat(k); float litA = k.mothLight;
             for (int i = 0; i < count; i++)
@@ -1179,9 +1198,11 @@ namespace Heroes.Presentation.Bosses
                 lits[i] = Img(g.rt, mothSp, litMat, Vector2.one * sz[i] / MothSpan, Fx.Hdr(k.mothGlow, 0));
             }
             // the hot front: ember orange and capped, so it never blows out to a white blob over the names and hp bars
-            var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(Mathf.Min(k.impactBright, 1.2f)), new Vector2(k.bandFrontWidth, spread * k.bandFrontTall), Fx.Hdr(k.emberOrange, 0));
-            // the band's own moth glow, far below the stream one: dozens overlap on each hero, and their sum washed the row gold
-            float frontA = k.impactAlphaCap, glowA = k.bandMothGlowAlpha;
+            float frontBright = Mathf.Min(k.impactBright, 1.2f);
+            var front = Img(g.rt, FxTex.Get(FxShape.Slash), FxMat.Add(frontBright), new Vector2(k.bandFrontWidth, spread * k.bandFrontTall), Fx.Hdr(k.emberOrange, 0));
+            // the front is the one piece of light that crosses the figures: alpha times strength stays at the figure cover cap.
+            // The band's own moth glow is far below the stream one: dozens overlap on each hero.
+            float frontA = Mathf.Min(k.impactAlphaCap, HeroesFx.FigureCoverMax / Mathf.Max(1f, frontBright)), glowA = k.bandMothGlowAlpha;
             float underW = k.bandUnderglowWidth, underA = k.bandUnderglowAlpha;
             g.tick = (it, p) =>
             {
@@ -1319,12 +1340,23 @@ namespace Heroes.Presentation.Bosses
             };
         }
 
-        /// <summary>Wildfire aftermath on one card: a few flame tongues licking up from behind its name, and cinders.</summary>
+        /// <summary>Wildfire aftermath on one card: a few flame tongues licking up from behind its name, and cinders. The
+        /// tongues burn at full strength behind the figure (HeroesFx.BehindFigures); half as many lick in front of it, capped at
+        /// HeroesFx.FigureCoverMax, so the hero keeps its colours.</summary>
         void Burn(int s, CinderSwarmTuning k)
         {
             var baseAt = new Vector2(HeroesFx.Card(s).x, k.flameBaseY);
             float life = Mathf.Max(0.05f, k.burnLife); int n = Mathf.Max(0, k.flamesPerCard);
+            BurnTongues(baseAt, life, n, k.flameAlpha, true, k);
+            BurnTongues(baseAt, life, (n + 1) / 2, Mathf.Min(k.flameAlpha, HeroesFx.FigureCoverMax / Mathf.Max(1f, k.flameBright)), false, k);
+            Cinders(baseAt + new Vector2(0, 80), k.burnEmberRate, life * 0.7f);
+        }
+
+        void BurnTongues(Vector2 baseAt, float life, int n, float alpha, bool behind, CinderSwarmTuning k)
+        {
+            if (n <= 0 || alpha <= 0) return;
             var g = S.Group(FxLayer.Impact, baseAt, life, null, 0, true);
+            if (behind) Behind(g);
             var fl = new Image[n]; var ph = new float[n];
             for (int i = 0; i < n; i++)
             {
@@ -1336,7 +1368,7 @@ namespace Heroes.Presentation.Bosses
                 fl[i].rectTransform.pivot = new Vector2(0.5f, 0.08f);
                 fl[i].rectTransform.anchoredPosition = new Vector2((i - (n - 1) * 0.5f) * k.flameGap + Fx.Rand(-8, 8), 0);
             }
-            float alpha = k.flameAlpha; Color root0 = k.flameRoot, tip = k.flameTip;
+            Color root0 = k.flameRoot, tip = k.flameTip;
             g.tick = (it, p) =>
             {
                 float a = Mathf.Clamp01(it.age / 0.06f) * (1 - Ease.InQuad(Mathf.Clamp01((p - 0.45f) / 0.55f)));
@@ -1349,7 +1381,6 @@ namespace Heroes.Presentation.Bosses
                     fl[i].color = fl[i].name == "tongue" ? new Color(1, 1, 1, alpha * a) : Fx.Hdr(Color.Lerp(root0, tip, f), alpha * a);
                 }
             };
-            Cinders(baseAt + new Vector2(0, 80), k.burnEmberRate, life * 0.7f);
         }
 
         /// <summary>Small moth shapes that scatter up and off whatever the swarm hit.</summary>

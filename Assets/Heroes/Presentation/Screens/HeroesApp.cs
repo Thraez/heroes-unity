@@ -130,7 +130,11 @@ namespace Heroes.Presentation
             if (standing && !Host.PreviewRunning) EndPreviewView();
             // the Lab's stand-in fight is not a real fight: the menu music stays, even when a boss preview asks for the mega or fight loop
             if (Host.StandIn && Heroes.Presentation.Audio.HeroesAudio.WantedMusic != Heroes.Presentation.Audio.MusicId.Menu) Heroes.Presentation.Audio.HeroesAudio.PlayMusic(Heroes.Presentation.Audio.MusicId.Menu);
-            pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy && (coach == null || !coach.Blocking));
+            // the tapped hero panel lies over the lower boss scene, inside the boss tap zone: while it shows, a tap there is
+            // for the panel and its fire button, not the boss info
+            var heroPanel = live ? Host.PartRect(FightPart.AbilityPanel, 0) : null;
+            bool panelUp = heroPanel != null && heroPanel.gameObject.activeInHierarchy;
+            pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy && !panelUp && (coach == null || !coach.Blocking));
         }
 
         // ---------------------------------------------------------------- store changes

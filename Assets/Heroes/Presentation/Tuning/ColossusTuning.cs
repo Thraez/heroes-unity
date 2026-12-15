@@ -27,9 +27,9 @@ namespace Heroes.Presentation
 
         [Header("Backdrop (-bg)")]
         [Tooltip("Multiply tint of the backdrop painting: lower is darker.")] public Color bgTint = new Color(0.42f, 0.36f, 0.48f, 1f);
-        [Tooltip("Size of the backdrop panel in play pixels.")] public Vector2 bgSize = new Vector2(1080, 1000);
-        [Tooltip("Play pixels from the boss centre to the backdrop centre.")] public Vector2 bgOffset = new Vector2(0, -33);
-        [Tooltip("Row of the painting (pixels from the top of 1536) at the bottom edge of the crop, where the feet stand.")] public float bgBottomRow = 1332f;
+        [Tooltip("Size of the backdrop panel in play pixels. 1140 tall and 103 down (was 1000 and 33): the backdrop reaches the ledge top at 1262 now that the hero row sits 140 px lower; the crop row moved 133 rows down with it, so the painting keeps its place behind the boss.")] public Vector2 bgSize = new Vector2(1080, 1140);
+        [Tooltip("Play pixels from the boss centre to the backdrop centre.")] public Vector2 bgOffset = new Vector2(0, -103);
+        [Tooltip("Row of the painting (pixels from the top of 1536) at the bottom edge of the crop, where the feet stand.")] public float bgBottomRow = 1465f;
 
         [Header("Glows on the painted figure")]
         [Tooltip("Size of the rot light behind the hollow.")] public Vector2 rotLightSize = new Vector2(210, 300);
@@ -101,7 +101,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the fist stays in the crater before the arm pulls back.")] public float retractHold = 0.1f;
         [Tooltip("Seconds the arm takes to pull back into the shoulder.")] public float retractTime = 0.26f;
         [Tooltip("Canvas y where the fist starts its drop down the column (just under the boss panel).")] public float fistStartY = 1960;
-        [Tooltip("Canvas y (up from the bottom) of the fist centre when it lands: 500 is the top third of the card, screen row 1900.")] public float fistLandY = 1560;
+        [Tooltip("Canvas y (up from the bottom) of the fist centre when it lands: 500 is the top third of the card, screen row 1900.")] public float fistLandY = 1420;
 
         [Header("Fist and impact (part 9)")]
         [Tooltip("Fist size for a strike.")] public float fistStrike = 270;
@@ -111,7 +111,7 @@ namespace Heroes.Presentation
         [Tooltip("Share of the fist height, from the top, that carries moss (part 9 fix).")] [Range(0, 1)] public float fistMossTop = 0.25f;
         [Tooltip("How far the moss edge wanders up and down, in fist units (part 9 fix).")] public float fistMossRagged = 0.12f;
         [Tooltip("Size of the bark club at the head of a sweep.")] public float clubSweep = 220;
-        [Tooltip("Canvas y of the sweep club as it crosses the cards.")] public float clubY = 1560;
+        [Tooltip("Canvas y of the sweep club as it crosses the cards.")] public float clubY = 1420;
         [Tooltip("Fading copies trailing the fist as it drops.")] public int trailCopies = 4;
         [Tooltip("Seconds between trail copies.")] public float trailGap = 0.05f;
         [Tooltip("Ground cracks from a strike.")] public int cracksStrike = 6;
@@ -121,7 +121,7 @@ namespace Heroes.Presentation
         [Tooltip("Shortest and longest crack of Hollow Crush, in pixels.")] public Vector2 crackLenMega = new Vector2(90, 150);
         [Tooltip("Shortest and longest crack of a sweep, in pixels.")] public Vector2 crackLenSweep = new Vector2(40, 80);
         [Tooltip("Crack width of a strike (the mega is 1.5 times).")] public float crackWidth = 11;
-        [Tooltip("Canvas y band (up from the bottom) the cracks stay inside: along the ledge at the heroes' feet (ledge top 1402), so no crack lies over a figure.")] public Vector2 crackArtY = new Vector2(1395, 1445);
+        [Tooltip("Canvas y band (up from the bottom) the cracks stay inside: along the ledge at the heroes' feet (ledge top 1262), so no crack lies over a figure.")] public Vector2 crackArtY = new Vector2(1255, 1305);
         [Tooltip("Half width the cracks stay inside around the card centre (the mega is 1.6 times).")] public float crackArtHalfW = 88;
         [Tooltip("Colour of the glowing crack seam (#C8A0FF); its alpha is the seam's opacity.")] public Color crackSeam = new Color(0.784f, 0.627f, 1f, 0.7f);
         [Tooltip("Opacity of the dark line under each crack.")] [Range(0, 1)] public float crackDarkAlpha = 0.7f;
@@ -129,7 +129,12 @@ namespace Heroes.Presentation
         [Tooltip("Rot-violet embers rising from the crater after a strike (twice for the mega).")] public int aftermathEmbers = 12;
 
         [Header("Sweep arc (part 9 fix)")]
-        [Tooltip("Colour of the arc and glow that ride the sweep front (#9AD27A); its alpha is their opacity.")] public Color sweepArc = new Color(0.604f, 0.824f, 0.478f, 0.35f);
+        [Tooltip("Colour of the arc and glow that ride the sweep front (#9AD27A); its alpha is the most the wisps and the front glow show over the figures (never above 0.25).")] public Color sweepArc = new Color(0.604f, 0.824f, 0.478f, 0.35f);
+        [Tooltip("Soft puffs in the sweep's wake, drawn behind the hero figures, and the canvas pixels between them along the wake.")] public int sweepPuffs = 9;
+        public float sweepPuffGap = 62;
+        [Tooltip("Canvas pixels the puffs and wisps scatter above and below the club's height, so the wake has a ragged edge.")] public float sweepPuffSpread = 60;
+        [Tooltip("Brightness of the puff nearest the front; it falls to nothing along the wake.")] [Range(0, 1)] public float sweepPuffAlpha = 0.55f;
+        [Tooltip("Thin wisps drawn in front of the figures, each a different length.")] public int sweepWisps = 5;
 
         [Header("Hit flash and charge on the figure (part 9 fix: the mega lock bleached it white)")]
         [Tooltip("Colour of the hit flash over the figure (#B060FF; was white).")] public Color flashTint = new Color(0.69f, 0.376f, 1f);
@@ -144,8 +149,8 @@ namespace Heroes.Presentation
         [Tooltip("Colour of the boss stage's card wash under this boss's marker (#B060FF).")] public Color washColour = new Color(0.69f, 0.376f, 1f);
 
         [Header("Lock telegraph: the root crack in the gap above the cards (part 9 fix)")]
-        [Tooltip("Canvas y of the crack at the screen edge; the gap between the board and the cards is about 562 to 590.")] public float teleCrackY0 = 1410;
-        [Tooltip("Canvas y of the crack where it reaches the marked card.")] public float teleCrackYEnd = 1405;
+        [Tooltip("Canvas y of the crack at the screen edge; the gap between the board and the cards is about 562 to 590.")] public float teleCrackY0 = 1270;
+        [Tooltip("Canvas y of the crack where it reaches the marked card.")] public float teleCrackYEnd = 1265;
         [Tooltip("Pixels the crack zigzags up and down (part 9 fix: was 4).")] public float teleCrackWobble = 2;
         [Tooltip("Canvas x the crack starts from at the screen edge on the right (the left start mirrors it) (part 9 fix: was off screen at 1110).")] public float teleCrackStartX = 1040;
         [Tooltip("Width of the crack line (part 9 fix: was 3 to 8 and pulsing).")] public float teleCrackWidth = 6;

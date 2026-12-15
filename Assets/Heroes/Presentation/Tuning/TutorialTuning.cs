@@ -46,7 +46,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds a hint stays up.")] public float hintSeconds = 3.5f;
         [Tooltip("Seconds it fades out at the end.")] public float hintFade = 0.4f;
         public float hintWidth = 1000;
-        [Tooltip("Centre height of the hint pill. It covers the dazed tag (y 1916 to 1980) and stays between the hero bubbles (up to 1872) and the trait and next-attack boxes (from 1994).")] public float hintCentreY = 1950;
+        [Tooltip("Centre height of the hint pill. It covers the dazed tag (y 1916 to 1980) and stays above the hero bubbles (up to 1760) and under the trait and next-attack boxes (from 1994).")] public float hintCentreY = 1950;
         public float hintHeight = 84;
         [Tooltip("Longer lines shrink to 28.")] public float hintFont = 36;
         public float hintIcon = 48;
@@ -57,7 +57,7 @@ namespace Heroes.Presentation
         [Header("Panel")]
         public float panelWidth = 1000;
         [Tooltip("Top edge of the panel when the subject is the board: over the boss, under the daze meter.")] public float panelSceneTop = 2168;
-        [Tooltip("Top edge of the panel when the subject is a hero or on the boss plate: over the board, under the arrow that points at a hero.")] public float panelBoardTop = 1126;
+        [Tooltip("Top edge of the panel when the subject is a hero or on the boss plate: over the board, under the arrow that points at a hero.")] public float panelBoardTop = 986;
         public float stepFont = 30;
         public float lineFont = 42;
         [Tooltip("The dot of each step: across, and the space between two.")] public Vector2 stepDot = new Vector2(22, 10);

@@ -29,7 +29,7 @@ namespace Heroes.Presentation
         /// <summary>The board centre this frame: boardCentre.x, and y from the board's top edge.</summary>
         public Vector2 Board => new Vector2(boardCentre.x, FightLayout.BoardTop - 500);
         public Vector2 boardSize = new Vector2(1010, 1010);
-        [Tooltip("The strike point: the middle of the board frame's bottom edge.")] public Vector2 anvil = new Vector2(540, 1230);
+        [Tooltip("The strike point: the middle of the board frame's bottom edge.")] public Vector2 anvil = new Vector2(540, 1090);
         [Tooltip("Canvas y of the top of the hammer's arc.")] public float hammerTop = 1960;
         [Tooltip("Canvas pixels the hammer climbs.")] public float hammerRise = 220;
         public float hammerX = 540;
@@ -77,7 +77,7 @@ namespace Heroes.Presentation
         public float smearAlpha = 0.4f;
 
         [Header("Spark rain")]
-        public Vector2 rainAt = new Vector2(540, 1680);
+        public Vector2 rainAt = new Vector2(540, 1540);
         public float rainRate = 40;
         public float rainDuration = 0.45f;
         public int rainCount = 1;
@@ -95,7 +95,7 @@ namespace Heroes.Presentation
         [Tooltip("Sprite width; the streak texture tapers to a point, so 10 reads as about 6 px at the head.")] public float fallWidth = 10;
         [Tooltip("Streak colour from hot (#FFB347) to cooled (#FF6A1E) over its life.")] public Color fallHot = new Color(1f, 0.702f, 0.278f);
         public Color fallCold = new Color(1f, 0.416f, 0.118f);
-        [Tooltip("Canvas y no streak goes below: the board frame line, above the card names.")] public float fallClipY = 1402;
+        [Tooltip("Canvas y no streak goes below: the board frame line, above the card names.")] public float fallClipY = 1262;
         [Tooltip("Canvas pixels over which a streak fades out as its head reaches the clip line.")] public float fallFeather = 24;
         [Tooltip("Start distance from the strike point of the in-lines at the release (min, max).")] public Vector2 inLineReach = new Vector2(420, 1000);
         [Tooltip("Canvas pixels per second the in-lines rush toward the strike point.")] public float inLineSpeed = 1600;

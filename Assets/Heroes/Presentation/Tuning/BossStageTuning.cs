@@ -96,7 +96,7 @@ namespace Heroes.Presentation
 
         [Header("Guard chip and bend (Orrin)")]
         [Tooltip("Shield chip size, the small hex with an arrow inside the marked card's top corner on the guard's side (part 9 fix: was 72).")] public float guardChipSize = 56;
-        [Tooltip("Canvas y of the shield chip (part 9 fix: 520 is screen row 1880, inside the card top; was 330).")] public float guardChipY = 1660;
+        [Tooltip("Canvas y of the shield chip (part 9 fix: 520 is screen row 1880, inside the card top; was 330).")] public float guardChipY = 1520;
         [Tooltip("Canvas pixels from the marked card's centre to the chip centre, toward the guard (part 9 fix).")] public float guardChipFromCentre = 62;
         [Tooltip("Colour of the chip rim, the arrow and the shield flare.")] public Color guardColour = new Color(0.75f, 0.9f, 1f);
         [Tooltip("Seconds the chip takes to fade after the guarded hit lands.")] public float guardChipFade = 0.5f;

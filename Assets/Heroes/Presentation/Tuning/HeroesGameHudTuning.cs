@@ -39,7 +39,7 @@ namespace Heroes.Presentation
         public float tagRowOutline = 0.25f;
 
         [Header("Boss panel: cast note")]
-        [Tooltip("Bottom left of the cast note before the stage moves it; HeroStageTuning.noteRect has the final say.")] public Vector2 notePos = new Vector2(90, 1842);
+        [Tooltip("Bottom left of the cast note before the stage moves it; HeroStageTuning.noteRect has the final say.")] public Vector2 notePos = new Vector2(90, 1702);
         public Vector2 noteSize = new Vector2(900, 62);
         [Tooltip("Dark backing behind the cast note, so it reads over the heroes and the boss scene.")] public Color noteColour = new Color(0.03f, 0.035f, 0.07f, 0.9f);
         public float noteFont = 34;

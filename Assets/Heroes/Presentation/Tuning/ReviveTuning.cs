@@ -70,7 +70,7 @@ namespace Heroes.Presentation
         [Tooltip("Peak alpha of the light band.")] [Range(0, 1)] public float sweepAlpha = 0.45f;
         [Tooltip("Beam width at the lantern and at the cards (the soft edges included, so the full part at the cards is 220).")] public Vector2 beamWidth = new Vector2(80, 300);
         [Tooltip("Beam alpha at the lantern and at the cards (additive, so text under it stays readable).")] public Vector2 beamAlpha = new Vector2(0.45f, 0.3f);
-        [Tooltip("Canvas y where the beam meets the cards.")] public float beamFootY = 1402;
+        [Tooltip("Canvas y where the beam meets the cards.")] public float beamFootY = 1262;
         [Tooltip("Soft edge of the beam, canvas pixels on each side.")] public float beamSoft = 40;
 
         [Header("Glow column on each fallen card (additive)")]

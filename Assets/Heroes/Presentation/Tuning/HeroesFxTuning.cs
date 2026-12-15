@@ -49,7 +49,7 @@ namespace Heroes.Presentation
         [Tooltip("Outline colour of the word on the plate.")] public Color statusPlateOutline = new Color(0.06f, 0.03f, 0.06f, 1f);
 
         [Header("Board action lines (veil, root slam, frost): a short stamp naming what the boss did to the board")]
-        [Tooltip("Where the line shows, canvas px: over the board's top rows, clear of the heroes and the intent box.")] public Vector2 boardLineAt = new Vector2(540, 1120);
+        [Tooltip("Where the line shows, canvas px: over the board's top rows, clear of the heroes and the intent box.")] public Vector2 boardLineAt = new Vector2(540, 980);
         public Color boardLineColour = new Color(1f, 0.92f, 0.8f);
         public float boardLineSize = 46;
         [Tooltip("Seconds the line stays.")] public float boardLineLife = 1.4f;
@@ -141,7 +141,7 @@ namespace Heroes.Presentation
         [Tooltip("Trail alpha above and below the board.")] [Range(0, 1)] public float boltTrailAlpha = 0.8f;
         [Tooltip("Trail alpha while it crosses the board, so the gems stay readable.")] [Range(0, 1)] public float boltBoardAlpha = 0.5f;
         [Tooltip("Trail segments: one per frame of the bolt's past positions.")] public int boltTrailSegs = 8;
-        [Tooltip("Board band in play px (bottom and top edge) where the bolt is faint.")] public float boardBottomY = 222, boardTopY = 1222;
+        [Tooltip("Board band in play px (bottom and top edge) where the bolt is faint.")] public float boardBottomY = 82, boardTopY = 1082;
         [Tooltip("Canvas pixels over which the bolt fades between full and board alpha.")] public float boardFadeEdge = 30;
         [Tooltip("Hero coloured glow where the bolt lands on the boss, canvas px, for a big and a small hit.")] public float orbGlowBig = 320, orbGlowSmall = 240, orbGlowLife = 0.2f, orbGlowBright = 1.2f;
         [Tooltip("Ring where the bolt lands: radius from and to (canvas px), seconds, line width (px) and HDR boost.")] public float boltRingFrom = 60, boltRingTo = 220, boltRingLife = 0.25f, boltRingWidth = 10, boltRingBright = 1.2f;
@@ -172,7 +172,7 @@ namespace Heroes.Presentation
         public int downStop = 4, downShake = 4;
 
         [Header("Ban lifted")]
-        public Vector2 unbanAt = new Vector2(540, 1500);
+        public Vector2 unbanAt = new Vector2(540, 1360);
         public float unbanRingFrom = 80, unbanRingTo = 620, unbanRingLife = 0.5f, unbanRingBright = 2.2f;
         public float unbanGlowSize = 900, unbanGlowLife = 0.4f, unbanGlowBright = 1.2f;
 

@@ -18,7 +18,7 @@ namespace Heroes.Presentation
         [Tooltip("Sideways stretch of the landing squash at its peak (0.2 = 20%), for a fall of bounceFullAt or more.")] public float squashX = 0.2f;
         [Tooltip("Height squash of the landing at its peak (0.24 = 24%), for a fall of bounceFullAt or more.")] public float squashY = 0.24f;
         [Tooltip("Start scale of a new gem.")] public float bornFrom = 1.3f;
-        [Tooltip("Canvas y of the board top edge; refills grow in as they cross it.")] public float boardTop = 1222f;
+        [Tooltip("Canvas y of the board top edge; refills grow in as they cross it.")] public float boardTop = 1082f;
         [Tooltip("Canvas pixels over which a refill grows in above the board top.")] public float edgeGrow = 140f;
 
         [Header("Gem motion, landing settle (part 9)")]

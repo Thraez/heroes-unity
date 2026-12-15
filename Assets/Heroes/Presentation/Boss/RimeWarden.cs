@@ -1301,7 +1301,11 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<RimeWardenTuning>.I;
             float wind = 0.35f, travel = 0.15f, land = wind + travel;
-            var at = HeroesFx.CardTop(HitSlot(target)); float lx = Lx(HeroesFx.CardTop(target));
+            // the lance, the blizzard's bright core and the burst land on the chest (the body middle), and the rings lie on
+            // the ledge at the feet. Aimed at the body top, the white burst, two rings and the shards made an ice star on
+            // the struck hero's face (p9_b2_whiteout_hit).
+            var at = HeroesFx.Card(HitSlot(target)); float lx = Lx(HeroesFx.CardTop(target));
+            var feet = HeroesFx.CardFeet(HitSlot(target)) + new Vector2(0, 10);
             look = lookWant = new Vector2(lx * 16, 4);
             Key(new BossPose { dy = 44, sy = 0.08f, rot = -lx * 3 }, wind * 0.9f, wind * 0.1f, 0.5f);
             S.After(wind, () => Key(new BossPose { dy = -22, sy = -0.08f, dx = lx * 22 }, 0.06f, 0.12f, 0.45f), true);
@@ -1348,19 +1352,21 @@ namespace Heroes.Presentation.Bosses
                 Land(at, 2);
                 HeroFrame(Ink, at, Frost, HeroTargets(HitSlot(target)), 3, true); fx.FlashHero(HitSlot(target));
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.9f);
-                Fx.Ring(FxLayer.Impact, at, Frost, 60, 260, 0.4f, 3f);
-                Fx.Ring(FxLayer.Impact, at, Glacier, 40, 320, 0.35f, 2.5f, true, 0.04f);
-                var sh = Fx.Shards(Frost, Glacier).Count(26); sh.angle = 90; sh.arc = 200;
-                Fx.Emit(FxLayer.Impact, at, sh);
-                var fl = new FxBurst { shape = FxShape.Flake, count = 40, speedMin = 300, speedMax = 1100, sizeMin = 14, sizeMax = 32, lifeMin = 0.6f, lifeMax = 1.2f, drag = 0.06f, gravity = 250, spin = 360, intensity = 2.2f }.Cols(Color.white, Frost);
+                // the rings spread flat on the ledge round the feet, not as circles through the face
+                Fx.Ring(FxLayer.Impact, feet, Frost, 60, 260, 0.4f, 3f, false, 0, 0.3f);
+                Fx.Ring(FxLayer.Impact, feet, Glacier, 40, 320, 0.35f, 2.5f, true, 0.04f, 0.3f);
+                // shards kick up and out from the feet; the flakes burst from the chest and mostly fall
+                var sh = Fx.Shards(Frost, Glacier).Count(26); sh.angle = 90; sh.arc = 150;
+                Fx.Emit(FxLayer.Impact, feet, sh);
+                var fl = new FxBurst { shape = FxShape.Flake, count = 40, speedMin = 300, speedMax = 1100, sizeMin = 14, sizeMax = 32, lifeMin = 0.6f, lifeMax = 1.2f, drag = 0.06f, gravity = 250, spin = 360, intensity = 2.2f, angle = -90, arc = 230 }.Cols(Color.white, Frost);
                 Fx.Emit(FxLayer.Impact, at, fl);
                 Fx.Emit(FxLayer.Impact, at, Fx.Smoke(new Color(0.8f, 0.9f, 1f, 0.5f)).Count(6));
                 // from the feet, up, like the frost and sleet spikes: a -20 to 200 star from face height covered the face
-                IceSpikes(FxLayer.Impact, HeroesFx.CardFeet(HitSlot(target)) + new Vector2(0, 10), k.megaSpikes, k.megaSpikeLen, k.megaSpikeW, 60, 120, k.megaSpikeLife);
-                FrostPatch(at + new Vector2(0, -70), new Vector2(380, 280), 0.05f);
+                IceSpikes(FxLayer.Impact, feet, k.megaSpikes, k.megaSpikeLen, k.megaSpikeW, 60, 120, k.megaSpikeLife);
+                FrostPatch(at + new Vector2(0, -40), new Vector2(380, 240), 0.05f);
                 // the blizzard settles: snow over the hero row for a moment
                 var snow = new FxBurst { shape = FxShape.Flake, rate = k.snowRate, duration = k.snowLife, radius = 520, angle = -100, arc = 40, speedMin = 60, speedMax = 180, sizeMin = 10, sizeMax = 24, lifeMin = 0.7f, lifeMax = 1.1f, gravity = 120, drag = 0.03f, spin = 200, intensity = 1.8f }.Cols(Color.white, Frost);
-                Fx.Emit(FxLayer.Impact, new Vector2(540, at.y + 220), snow);
+                Fx.Emit(FxLayer.Impact, new Vector2(540, HeroesFx.CardTop(HitSlot(target)).y + 220), snow);
             }, true);
             return land;
         }

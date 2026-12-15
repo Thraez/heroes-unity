@@ -70,7 +70,7 @@ namespace Heroes.Presentation
 
         [Header("Signature: the quill")]
         [Tooltip("Canvas pixels of the quill sprite: width, length nib to tip.")] public Vector2 quillSize = new Vector2(76, 290);
-        [Tooltip("Play px (origin bottom left) over the board where the thrown quill's nib waits at the hit, before it dives to the gem. Over the board so the quill never goes up to the boss.")] public Vector2 quillHover = new Vector2(540, 1180);
+        [Tooltip("Play px (origin bottom left) over the board where the thrown quill's nib waits at the hit, before it dives to the gem. Over the board so the quill never goes up to the boss.")] public Vector2 quillHover = new Vector2(540, 1040);
         [Tooltip("Canvas pixels the flight path bows out sideways at its middle.")] public float quillBow = 140;
         [Tooltip("Soft violet glow behind the feather, canvas pixels.")] public float quillGlowSize = 220;
         [Range(0, 1)] public float quillGlowAlpha = 0.45f;

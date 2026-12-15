@@ -1182,36 +1182,53 @@ namespace Heroes.Presentation.Bosses
             BarkArm(start, total, rw, rw * k.rootTaper, k.clubSweep * (mega ? 1.3f : 1f), Head, Alpha, Scale,
                 _ => false, t => t >= rear && t < exit ? 90f : (float?)null, false);
 
-            // SHOT: a faint moss-green double arc and glow riding the front, splinters trailing behind it. Kept at the
-            // sweepArc alpha (0.35) and material brightness 1 so the club and the card names show through it; the old white
-            // arcs at brightness 3 to 4 hid both.
+            // SHOT: a gust of moss light riding the front, in the sweepArc colour. The two slash arcs and the 700 x 50 streak
+            // it used to be lay edge to edge over the chests and read as one flat green bar (scrb_09_sweep_3,
+            // p9_b1_sweep_travel). Now it is three soft things:
+            //  - behind the hero figures (HeroesFx.BehindFigures), a wake of soft puffs of different sizes and heights, strongest
+            //    at the front and thinning to nothing behind it, each flickering on its own: a gradient with a ragged edge;
+            //  - in front of the figures, only a few thin wisps of different lengths and a small glow at the front, all capped
+            //    at HeroesFx.FigureCoverMax, so the heroes keep their own colours;
+            //  - leaves and splinters shaken loose along the way.
             float life = End - rear; var arc = k.sweepArc;
-            float ArcFade(float age) => arc.a * (1 - Ease.InQuad((age - (life - 0.1f)) / 0.1f));
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Slash), new Vector2(-300, y), new Vector2(560, 180), Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
+            float ArcFade(float age) => Mathf.Clamp01(age / 0.06f) * (1 - Ease.InQuad(Mathf.Clamp01((age - (life - 0.1f)) / 0.1f)));
+            int puffs = Mathf.Max(0, k.sweepPuffs); float puffGap = Mathf.Max(10f, k.sweepPuffGap), wakeLen = puffs * puffGap + 60;
+            for (int i = 0; i < puffs; i++)
             {
-                float t = rear + it.age;
-                it.rt.anchoredPosition = new Vector2(Front(t) - 110, y - 20 * p);
-                it.img.color = Fx.Hdr(arc, ArcFade(it.age));
-            }, rear, true);
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Slash), new Vector2(-300, y), new Vector2(430, 140), Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
+                float back = 30 + i * puffGap + Fx.Rand(-22, 22), dy = Fx.Rand(-k.sweepPuffSpread, k.sweepPuffSpread), ph = Fx.Rand(0, 10);
+                float thin = 1 - 0.55f * i / Mathf.Max(1, puffs - 1);
+                var size = new Vector2(Fx.Rand(210, 320), Fx.Rand(110, 170) * thin);
+                float near = Mathf.Clamp01(1 - back / wakeLen);
+                var col = Color.Lerp(arc, MossLit, 0.35f * near);
+                Behind(S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(-400, y), size, Fx.Hdr(col, 0), FxMat.Add(1f), life, (it, p) =>
+                {
+                    float t = rear + it.age;
+                    float fl = 0.7f + 0.3f * Mathf.PerlinNoise(it.age * 7 + ph, 0.3f);
+                    it.rt.anchoredPosition = new Vector2(Front(t) - back, y + dy + 12 * Mathf.Sin(it.age * 9 + ph));
+                    it.rt.localScale = new Vector3(1, 0.85f + 0.3f * fl, 1);
+                    it.img.color = Fx.Hdr(col, k.sweepPuffAlpha * near * near * fl * ArcFade(it.age));
+                }, rear, true));
+            }
+            float capA = Mathf.Min(arc.a, HeroesFx.FigureCoverMax);
+            int wisps = Mathf.Max(0, k.sweepWisps);
+            for (int i = 0; i < wisps; i++)
             {
-                float t = rear + it.age;
-                it.rt.anchoredPosition = new Vector2(Front(t) - 30, y - 8 - 20 * p);
-                it.img.color = Fx.Hdr(arc, ArcFade(it.age));
-            }, rear, true);
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(-300, y), new Vector2(200, 200), Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
+                float back = Fx.Rand(0, 140), dy = Fx.Rand(-k.sweepPuffSpread, k.sweepPuffSpread), ph = Fx.Rand(0, 10);
+                var size = new Vector2(Fx.Rand(220, 520), Fx.Rand(12, 26));
+                // the streak's fat end faces the front, so mirror it
+                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Streak), new Vector2(-400, y), size, Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
+                {
+                    float t = rear + it.age;
+                    it.rt.localScale = new Vector3(-1, 1, 1);
+                    it.rt.anchoredPosition = new Vector2(Front(t) - back - size.x * 0.5f, y + dy + 8 * Mathf.Sin(it.age * 12 + ph));
+                    it.img.color = Fx.Hdr(arc, capA * (0.6f + 0.4f * Mathf.PerlinNoise(it.age * 9 + ph, 0.7f)) * ArcFade(it.age));
+                }, rear, true);
+            }
+            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(-400, y), new Vector2(200, 200), Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
             {
                 float t = rear + it.age;
                 it.rt.anchoredPosition = new Vector2(Front(t) + 140, y - 10);
-                it.img.color = Fx.Hdr(arc, ArcFade(it.age));
-            }, rear, true);
-            // a tapered wake behind the front (the streak's fat end faces the front, so mirror it)
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Streak), new Vector2(-300, y), new Vector2(700, 50), Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
-            {
-                float t = rear + it.age;
-                it.rt.localScale = new Vector3(-1, 1, 1);
-                it.rt.anchoredPosition = new Vector2(Front(t) - 330, y - 20);
-                it.img.color = Fx.Hdr(arc, ArcFade(it.age));
+                it.img.color = Fx.Hdr(arc, capA * ArcFade(it.age));
             }, rear, true);
             for (int i = 0; i < 9; i++)
             {
@@ -1220,6 +1237,10 @@ namespace Heroes.Presentation.Bosses
                 {
                     var sp = Fx.Shards(Bark, Moss).Count(2); sp.angle = 200; sp.arc = 80; sp.speedMin = 120; sp.speedMax = 420; sp.gravity = 1300; sp.sizeMin = 10; sp.sizeMax = 22;
                     Fx.Emit(FxLayer.Travel, new Vector2(Front(t) - 160, y - 20), sp);
+                    // motes: a few small leaves torn off along the wake, drifting back and down
+                    var lf = Fx.Embers(MossLit, Moss); lf.shape = FxShape.Leaf; lf.count = 3; lf.radius = 70; lf.angle = 190; lf.arc = 70; lf.gravity = 220; lf.speedMin = 60; lf.speedMax = 240;
+                    lf.sizeMin = 10; lf.sizeMax = 20; lf.lifeMin = 0.4f; lf.lifeMax = 0.8f; lf.spin = 300; lf.additive = false; lf.intensity = 1f; lf.shrink = false;
+                    Fx.Emit(FxLayer.Travel, new Vector2(Front(t) - 90, y + Fx.Rand(-50, 50)), lf);
                 }, true);
             }
 
@@ -1236,7 +1257,7 @@ namespace Heroes.Presentation.Bosses
                 {
                     var at = HeroesFx.Card(c);
                     HeroGlow(at, MossLit, 260, 0.18f, 1.4f);
-                    Fx.Ring(FxLayer.Impact, at, Rot, 20, 130, 0.25f, 1.6f, true, 0, 0.4f);
+                    // no ring on the chest: the thin flat ellipse read as a code shape over the figure (p9_b1_sweep_travel)
                     var sp = Fx.Shards(Bark, Moss).Count(8); sp.angle = 0; sp.arc = 120; Fx.Emit(FxLayer.Impact, at, sp);
                     Crater(at, 150, 0.5f);
                     CrackStar(new Vector2(at.x, (k.crackArtY.x + k.crackArtY.y) * 0.5f), k.cracksSweep, k.crackLenSweep * (mega ? 1.4f : 1f), k.crackWidth * 0.7f, 0, 360, k.crackArtHalfW);

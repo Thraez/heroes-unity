@@ -84,7 +84,7 @@ namespace Heroes.Presentation
         public float lashTipWidth = 16;
         [Tooltip("Sideways bow of the lash, canvas pixels.")] public float lashBow = 140;
         [Tooltip("The lash ends this far below the boss centre, canvas pixels.")] public float lashBelowBoss = 40;
-        [Tooltip("Above this canvas y (the strip bottom, just over the board) the lash fades, so it never crosses the hero figures.")] public float lashFadeY = 1240;
+        [Tooltip("Above this canvas y (the strip bottom, just over the board) the lash fades, so it never crosses the hero figures.")] public float lashFadeY = 1100;
         [Range(0, 1)] public float lashTopAlpha = 0.4f;
         [Tooltip("Seconds (real time) to reach full length.")] public float lashGrow = 0.05f;
         public float lashHold = 0.22f;
@@ -171,7 +171,7 @@ namespace Heroes.Presentation
         public float cellLeafIntensity = 1f;
 
         [Header("Painted plate (only when the hero has an -fx plate)")]
-        [Tooltip("Centre over the board, canvas pixels.")] public Vector2 plateCentre = new Vector2(540, 1100);
+        [Tooltip("Centre over the board, canvas pixels.")] public Vector2 plateCentre = new Vector2(540, 960);
         [Tooltip("Long side, canvas pixels. Kept inside the board.")] public float plateSize = 860;
         [Range(0, 1)] public float plateAlpha = 0.5f;
         [Tooltip("Share of the radius left solid before the edge fades.")] [Range(0, 1)] public float plateFeather = 0.55f;
