@@ -9,14 +9,18 @@ using NUnit.Framework;
 
 namespace Heroes.Tests.EditMode
 {
-    /// <summary>The recorded fingerprint hashes. The one place to paste new ones; ParityTests and FlowTests both read them.</summary>
+    /// <summary>The recorded fingerprint hashes. The one place to paste new ones; ParityTests and FlowTests both read them.
+    /// PLACEHOLDERS since the 15 Dec balance pass: the HTML hashes no longer apply. The land agent runs
+    /// Heroes.Editor.BalanceMenu.PrintFingerprints after BuildAll and pastes the five "Code defaults" strings here.</summary>
     public static class FingerprintHashes
     {
-        public const string RunOfThree = "e4c62290f93e2e2d7dbee073e1d00593";
-        public const string HollowColossus = "a645088fe76670ff0a914e940fb5300e";
-        public const string RimeWarden = "74c923b7f8a3c2361ed54f6e09d669fb";
-        public const string VeilTyrant = "898b975b9074068e5c9a3675055683d7";
-        public const string CinderSwarm = "43c3e7c8c8f6d9d7ca5b00a0afd3f19a";
+        // Retired HTML recordings, 13 Dec: e4c62290f93e2e2d7dbee073e1d00593, a645088fe76670ff0a914e940fb5300e,
+        // 74c923b7f8a3c2361ed54f6e09d669fb, 898b975b9074068e5c9a3675055683d7, 43c3e7c8c8f6d9d7ca5b00a0afd3f19a.
+        public const string RunOfThree = "RE-RECORD from Unity: BalanceMenu.PrintFingerprints";
+        public const string HollowColossus = "RE-RECORD from Unity: BalanceMenu.PrintFingerprints";
+        public const string RimeWarden = "RE-RECORD from Unity: BalanceMenu.PrintFingerprints";
+        public const string VeilTyrant = "RE-RECORD from Unity: BalanceMenu.PrintFingerprints";
+        public const string CinderSwarm = "RE-RECORD from Unity: BalanceMenu.PrintFingerprints";
     }
 
     public class ParityTests

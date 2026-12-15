@@ -56,6 +56,32 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(lost / total, sp.Num("miss"), 1e-9);
         }
 
+        // ---- hero numbers (section 1, Lio option A) ----
+
+        // Every hero's plain match lands a visible number and every ability is worth casting: match attack 26 to 36, an
+        // ability hit of at least 10x attack (Riptide's comes from its pow per gem, Kindle's from its burn), and the damage
+        // a hero is worth per own 3-match (atk + ability damage / need, the proposal's measure) no lower than 40.
+        [Test]
+        public void EveryHeroDoesDecentDamage()
+        {
+            foreach (var col in Data.Heroes)
+                foreach (var h in col)
+                {
+                    Assert.That(h.Atk, Is.InRange(26, 36), h.Name + " match attack");
+                    double abil = h.Sp.Kind == "nukex" ? h.Sp.Pow * 5 : h.Sp.Kind == "burn" ? h.Sp.Hit + h.Sp.Pow : h.Sp.Kind == "lastx" ? h.Sp.Hit + h.Sp.Pow * 0.25 : h.Sp.Hit;
+                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn") Assert.GreaterOrEqual(h.Sp.Hit, 10, h.Name + " ability hit");
+                    Assert.GreaterOrEqual(h.Atk + h.Atk * abil / h.Need, 40, h.Name + " damage per own 3-match");
+                }
+        }
+
+        [Test]
+        public void LioIsADamageHero()
+        {
+            var lio = Data.Heroes[2][2];
+            Assert.AreEqual("Lio Briarshot", lio.Name);
+            Assert.AreEqual(34, lio.Atk); Assert.AreEqual(16, lio.Sp.Hit); Assert.AreEqual(115, lio.Hp);
+        }
+
         // ---- the balance report ----
 
         [Test]
