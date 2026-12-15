@@ -147,7 +147,7 @@ tests that only serve the HTML game can go. The tables above describe the first 
 | | Before | After |
 |---|---|---|
 | EditMode | 160 tests, 20 s | 157 tests, about 14 s |
-| PlayMode | 169 tests, 372 s | 152 tests, about 340 s |
+| PlayMode | 169 tests, 372 s | 144 tests, about 318 s |
 
 "Before" is the 15 Dec 12:17 run (`p5-edit.xml`, `p5-play.xml`), which passed in full. It is larger than the first pass
 left it because the night's work added tests for the new abilities, the new fight screen, game feel and hero pieces. "After" is
@@ -157,7 +157,7 @@ worked out, not measured: Unity has not run on these changes.
 - **Code-drawn bosses** (four tests): every boss is painted, so nobody sees that version. The four mega tests now fail if a
   boss loads without its painting.
 - **Abilities with their art taken away** (five tests and half of `Part9H1`): each of these abilities belongs to one hero, and
-  that hero has the art. Undertow's was also its only full-mode picture, so it became `Part9H2.Full` with the real art.
+  that hero has the art.
 - **HTML game checks:** two tests that compared number functions with JavaScript, and the retired scripts in
   `Tools/parity`. Four tests named after the HTML game stay under plain names, because they check what players see.
 - **Repeats from the night's work:**
@@ -177,9 +177,13 @@ scripts in `docs/part9`, `docs/part10` and `docs/audio-workflow.js` still say `P
 fight screen tests do not. The five `ParityTests` stay too: they are Unity's own recordings and the alarm for a rules change
 nobody meant.
 
-**Still open:** five heroes got new abilities on 15 Dec (Lio, Wren, Mirel, Garro, Brann). The game uses
-their old ones only if someone switches them back in the editor, yet eight tests (about 20 s) still picture them:
-`Part10Convert`, `Part10Forge`, `Part10Revive` (two), `Part9H2` (two) and `Part9H5` (two). If the old abilities are gone for good, remove those tests and the old ability code together.
+**Old abilities:** the old abilities of Lio, Wren, Mirel, Garro and Brann are out of play since 15 Dec, so their tests are not
+worth running. Their eight picture tests went (`Part10Convert`, `Part10Forge`, `Part10Revive`, `Part9H2`, `Part9H5`), and so did the old
+Eclipse cast in `ShowcaseFullMode`. `Part10Nukex` now shows Oska's current Riptide, which no longer heals. **Keep the old
+ability code** and the few rules tests that use it. The owner, 15 Dec: "keep the code because maybe we will use them or
+iterate on them, unless you're refactoring the system for abilities". If one comes back, its picture tests are in git
+history before 4ccd75a. The new
+Undertow, Sunforge and Rekindle are only pictured in Fast effects (`Abilities2Shots`), not in full mode.
 
 ## Rules for new tests
 

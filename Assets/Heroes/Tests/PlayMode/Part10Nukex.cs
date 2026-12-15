@@ -10,8 +10,7 @@ namespace Heroes.Tests.PlayMode
     /// <summary>
     /// Part 10 review shots: Oska Deepfang's Riptide (nukex) payoff. Shots before the hit wait on the cutscene timeline
     /// (Shot.t, 0.9 is the hit), so they land on the same moment in fast and full mode; shots after it wait on the wave's
-    /// front (NukexSig.FrontX) and the backwash landing (NukexSig.HealLanded), which run on the effect clock and real
-    /// time. The team is put at half health so the heal numbers show. Run with -testCategory Part10; PNGs p10_nukex_*
+    /// front (NukexSig.FrontX), which runs on the effect clock. Riptide no longer heals since 15 Dec. Run with -testCategory Part10; PNGs p10_nukex_*
     /// go to _run/fx/.
     /// </summary>
     [Category("Part10")]
@@ -28,9 +27,7 @@ namespace Heroes.Tests.PlayMode
             if (!fast) CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
             var g = FxCapture.Game.Game;
-            Abil2Kit.PinOld(Slot);   // on the new set since 15 Dec; the old kind stays playable
             Assert.AreEqual("nukex", g.team[Slot].Sp.Kind, "Oska is not in slot " + Slot);
-            foreach (var h in g.team) h.Hp = System.Math.Round(h.Max * 0.5);
             if (flood)
             {
                 // a flooded board with no line anywhere: Tide on every cell where row + column is even (13 gems, never
@@ -68,16 +65,6 @@ namespace Heroes.Tests.PlayMode
             FxCapture.Shot(name);
         }
 
-        /// <summary>Waits for the backwash to land on the first card, then <paramref name="frames"/> more, then saves the shot.</summary>
-        static IEnumerator Healed(int frames, string name)
-        {
-            int n = 0;
-            while (!NukexSig.HealLanded && n < 600) { n++; yield return null; }
-            Assert.IsTrue(NukexSig.HealLanded, "the backwash never reached the cards");
-            yield return FxCapture.Frames(frames);
-            FxCapture.Shot(name);
-        }
-
         [UnityTest]
         public IEnumerator Fast()
         {
@@ -90,8 +77,6 @@ namespace Heroes.Tests.PlayMode
             // the front (the hook) just past the boss centre: the wave over the boss's left half, the claw tears grown
             // over it (they start as the front passes x 540 and grow over 0.1 s), spray and torn fangs flying
             yield return Front(720, "p10_nukex_tear");
-            // the drops have landed on the cards: green water frames running round them, bubbles, the heal numbers up
-            yield return Healed(14, "p10_nukex_heal");
             yield return FxCapture.Frames(60);
             Assert.Pass();
         }
