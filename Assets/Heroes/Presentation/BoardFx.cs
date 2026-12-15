@@ -867,7 +867,6 @@ namespace Heroes.Presentation
                     fx.FlashHero(slot);
                 }
                 Fx.ArtRing(FxLayer.Impact, top, col, tk.boomRingFrom, tk.boomRingTo, tk.boomRingLife, tk.boomRingBright);
-                Fx.ArtImpact(FxLayer.Impact, top, col, tk.pieceImpact.x, tk.pieceImpact.y, tk.pieceImpact.z);
                 var b = Fx.Sparks(col, Color.white).Count(tk.boomSparks); b.speedMax = tk.boomSparkSpeed;
                 Fx.Emit(FxLayer.Impact, top, b);
                 fx.CardGlow(slot, tk.boomCardGlow);

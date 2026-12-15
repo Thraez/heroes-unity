@@ -174,6 +174,8 @@ namespace Heroes.Presentation
             ps.sizeMin = tk.paintedSparkSize.x; ps.sizeMax = tk.paintedSparkSize.y; ps.speedMin = tk.paintedSparkSpeed.x; ps.speedMax = tk.paintedSparkSpeed.y;
             ps.lifeMin = tk.paintedSparkLife.x; ps.lifeMax = tk.paintedSparkLife.y; ps.radius = 30; ps.sortOffset = tk.shardSort + 1;
             ps.Art("fx-spark", tk.paintedSparkBright);
+            // the size range was set for the painting, a thin streak in a mostly empty cell; the drawn spark fills its quad
+            if (ps.art == null) { ps.sizeMin *= tk.drawnSparkScale; ps.sizeMax *= tk.drawnSparkScale; }
             if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, ps); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, ps));
         }
 

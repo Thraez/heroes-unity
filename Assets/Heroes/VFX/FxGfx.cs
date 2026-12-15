@@ -31,13 +31,14 @@ namespace Heroes.VFX
 
         /// <summary>
         /// <see cref="Ring"/> with the painted fx-ring (grey, takes the tint) when the file is there; the drawn ring when it
-        /// is missing. The painting is thick and bright, so its brightness is capped at <paramref name="artBright"/>.
+        /// is missing, thin is asked for or the ring grows past 250 px. The painting is thick and bright, so its brightness is capped at <paramref name="artBright"/>.
         /// </summary>
         public static FxItem ArtRing(FxLayer layer, Vector2 pos, Color col, float r0, float r1, float life = 0.35f, float intensity = 3f, bool thin = false, float delay = 0, float artBright = 1.4f)
         {
             if (S == null) return null;
             var sp = FxArt.Pick("fx-ring");
-            if (sp == null) return Ring(layer, pos, col, r0, r1, life, intensity, thin, delay);
+            // a thin ring, or one that grows past 250 px, stays the drawn line: the painting scaled that big is a thick band
+            if (sp == null || thin || Mathf.Max(r0, r1) > 250) return Ring(layer, pos, col, r0, r1, life, intensity, thin, delay);
             float spin = Rand(0, 360);
             return S.Sprite(layer, sp, pos, Vector2.one * r0 * 2 * ArtRingScale, Hdr(col, 0), FxMat.Add(Mathf.Min(intensity, artBright)), life, (it, p) =>
             {
