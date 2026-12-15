@@ -42,6 +42,9 @@ namespace Heroes.Presentation.Abilities
                         if (g != null && g.con != null && g.con.Contains("halfheal")) share *= 0.5;
                         return "Healed " + Pct(share) + ", more with every " + Col(e.Int("c")) + " gem";
                     }
+                case "banish": { int n = e.Ints("cells") != null ? e.Ints("cells").Count : 0; return n + " " + Col(e.Int("from")) + (n == 1 ? " gem" : " gems") + " shattered, none fall for " + e.Int("swaps") + " swaps"; }
+                case "bash": { int b = (int)e.Num("bash"); return b > 0 ? "Shield bash +" + b : "Shield raised"; }
+                case "sunspot": return "Middle gem lit for " + e.Int("moves") + " moves";
                 case "bloom": return e.Has("from") && e.Has("to") ? Col(e.Int("from")) + " turns " + Col(e.Int("to")) : "No colour to turn";
                 case "wash": { int r = e.Int("rows"); return r == 1 ? "Bottom row washed away" : "Bottom " + r + " rows washed away"; }
                 case "temper": { int n = e.Ints("cells") != null ? e.Ints("cells").Count : 0; return n == 0 ? "No Sun gems to forge" : n == 1 ? "1 blast forged" : n + " blasts forged"; }

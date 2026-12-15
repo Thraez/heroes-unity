@@ -62,6 +62,8 @@ namespace Heroes.Presentation.Abilities
         public static void Tags(Game g, Action<string, int> add)
         {
             if (g == null || g.ramps == null || add == null) return;
+            // Dawn's Sunspot (Lab variant): the lit middle gem, moves left and delays left, in Sun's colour
+            if (g.sun != null) add("Sunspot on the middle gem, " + Moves(Mathf.Max(0, g.sun.Left)) + ", " + g.sun.Uses + " left", 3);
             foreach (var r in g.ramps)
             {
                 if (r == null || r.H == null) continue;
