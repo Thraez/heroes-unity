@@ -190,7 +190,7 @@ namespace Heroes.Tests.PlayMode
             app.StartFightNow(); yield return FxCapture.Frames(90);
             app.OpenBossInfo(); yield return FxCapture.Frames(3);
             string anvil = Data.PiecePowerOf("Vessa Coalheart").Text; bool found = false;
-            foreach (var t in Object.FindObjectsByType<TMPro.TextMeshProUGUI>(FindObjectsSortMode.None)) if (t.text.Contains(anvil)) found = true;
+            foreach (var t in Object.FindObjectsByType<TMPro.TextMeshProUGUI>(FindObjectsSortMode.None)) if (t.text != null && t.text.Contains(anvil)) found = true;
             foreach (var s in Object.FindObjectsByType<UnityEngine.UI.ScrollRect>(FindObjectsSortMode.None)) s.verticalNormalizedPosition = 0;
             yield return FxCapture.Frames(3);
             FxCapture.Shot("pm_info");
