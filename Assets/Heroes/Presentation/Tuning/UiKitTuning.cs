@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Heroes.Presentation
 {
-    /// <summary>Look numbers of Screens/UiKit.cs (button tints, backdrop dim, scroll feel, stepper and choice row widths). Defaults are the values the code used before part 8.</summary>
+    /// <summary>Look numbers of Screens/UiKit.cs (button tints, backdrop dim, scroll feel, motion). The menu parts have their own: MenuTuning. Defaults are the values the code used before part 8.</summary>
     public sealed class UiKitTuning : TuningAsset
     {
         [Header("Buttons")]
@@ -10,18 +10,11 @@ namespace Heroes.Presentation
         public Color buttonPressed = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color buttonDisabled = new Color(0.5f, 0.5f, 0.5f, 0.6f);
         [Tooltip("Seconds a button takes to change tint.")] public float buttonFade = 0.05f;
-        [Tooltip("Pressed tint of a toggle row.")] public Color toggleRowPressed = new Color(0.8f, 0.8f, 0.8f, 1f);
-        [Range(0, 1), Tooltip("Alpha of a switch row that is turned off for now.")] public float disabledRowAlpha = 0.5f;
 
         [Header("Backdrop and scrolling")]
         [Tooltip("Colour of the dim layer over a backdrop picture; its alpha comes from the screen.")] public Color backdropDim = new Color(0.03f, 0.04f, 0.07f, 1f);
         public float scrollSensitivity = 70;
 
-        [Header("Stepper and choice rows")]
-        public float stepButtonWidth = 120;
-        public float stepValueWidth = 100;
-        public float choiceWidth = 330;
-        [Tooltip("Canvas pixels of the switch pill height. The row may be taller; the switch stays this high, centred.")] public float switchHeight = 60;
         [Tooltip("Canvas pixels of the fade at the bottom of a long scroll list, into the panel colour, so a row cut by the edge fades instead of stopping mid-line.")] public float scrollFade = 60;
 
         [Header("Button press (part 9)")]

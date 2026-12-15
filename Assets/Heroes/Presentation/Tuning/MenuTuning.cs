@@ -1,0 +1,152 @@
+using UnityEngine;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// Sizes and colours of the menu parts in Screens/UiParts.cs and the page, panel and sheet bases in Screens/MenuScreen.cs.
+    /// Defaults follow docs/mockups/menus/README.md. Sizes are canvas pixels of the 1080 x 2400 design. Keep text at 28 or
+    /// more and tap targets at 96 or more. Element lists run Ember, Tide, Grove, Sun, Dusk.
+    /// </summary>
+    public sealed class MenuTuning : TuningAsset
+    {
+        static Color H(int rgb, float a = 1f) { var c = (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255); c.a = a; return c; }
+
+        [Header("Shared colours")]
+        [Tooltip("Section headers, stepper values, icons, the edge of a row that is on.")] public Color gold = H(0xe9c877);
+        [Tooltip("Rim of a card that is not chosen.")] public Color goldDim = H(0x8a7444);
+        [Tooltip("Gold line round panels and buttons.")] public Color rim = H(0xe9c877, 0.55f);
+        [Tooltip("Fainter gold line, inside a code-drawn panel.")] public Color rimSoft = H(0xe9c877, 0.25f);
+        [Tooltip("Titles, row labels and big numbers.")] public Color white = H(0xffffff);
+        [Tooltip("Body text.")] public Color ink = H(0xf4efe4);
+        [Tooltip("Help lines, subtitles, labels of rows that are off.")] public Color ink2 = H(0xc9c2b3);
+        [Tooltip("The quietest text: counts, stat labels, a feat not done.")] public Color ink3 = H(0x8f8a80);
+        [Tooltip("Text on gold and on element colours.")] public Color darkInk = H(0x1d1405);
+        [Tooltip("Gold gradient of the main button, the chosen option and the New best pill: top, middle, bottom.")] public Color goldTop = H(0xffe6a3);
+        public Color goldMid = H(0xe9c877);
+        public Color goldBottom = H(0xb88a34);
+        [Tooltip("Bright line round gold pieces.")] public Color goldEdge = H(0xfff0c0);
+        [Tooltip("Element colours on the menus.")] public Color[] elements = { H(0xff7a52), H(0x52aaff), H(0x62d474), H(0xf4cc52), H(0xb08cff) };
+        [Tooltip("Dark tone of each element, behind element pills and portraits.")] public Color[] elementDarks = { H(0x5a1e12), H(0x0f2c52), H(0x14401d), H(0x4d3c0c), H(0x2e1c52) };
+
+        [Header("Page background and scrim")]
+        [Tooltip("Colour behind everything on a full page.")] public Color pageBase = H(0x0a0d18);
+        [Tooltip("Multiplies the painted ui-menu-bg. White shows it as painted.")] public Color paintedBgTint = new Color(0.72f, 0.72f, 0.74f, 1f);
+        [Tooltip("Multiplies the boss picture used when there is no painted background.")] public Color bossBgTint = new Color(0.42f, 0.42f, 0.45f, 1f);
+        [Tooltip("Dark fade from the top edge, so the title reads over the candles.")] public Color topShade = H(0x060810, 0.8f);
+        public float topShadeHeight = 420;
+        [Tooltip("Dark fade from the bottom edge, behind the buttons there.")] public Color bottomShade = H(0x060810, 0.7f);
+        public float bottomShadeHeight = 520;
+        [Tooltip("Colour over the screen behind a panel.")] public Color scrim = H(0x060810, 0.78f);
+        [Tooltip("Scrim strength on the results screen.")] public float scrimResults = 0.84f;
+
+        [Header("Page layout")]
+        [Tooltip("Space at the left and right edge of a full page.")] public float pageSide = 36;
+        public float pageTop = 44;
+        public float pageBottom = 36;
+        [Tooltip("Space between the parts of a page.")] public float pageGap = 20;
+
+        [Header("Panel (ui-panel)")]
+        public float panelWidth = 1000;
+        [Tooltip("Height of a panel that scrolls.")] public float panelTallHeight = 2328;
+        public float panelCorner = 28;
+        public float panelPad = 40;
+        [Tooltip("Space between the parts of a panel.")] public float panelGap = 14;
+        public Color panelTop = H(0x1b2134, 0.98f);
+        public Color panelBottom = H(0x111524, 0.98f);
+        [Tooltip("The middle colour of the painted ui-panel. The fade at the end of a scrolling list goes to this colour, so change it with the art.")] public Color panelArtColour = H(0x111317);
+        [Tooltip("Width of a sheet, the small panel over a page.")] public float sheetWidth = 960;
+        [Tooltip("The most height the scrolling part of a sheet takes.")] public float sheetMaxList = 1500;
+
+        [Header("Type")]
+        public float titleFont = 60;
+        public float subtitleFont = 30;
+        public float bodyFont = 30;
+        [Tooltip("The smallest text on any menu.")] public float smallFont = 28;
+        public float sectionFont = 28;
+        [Tooltip("Letter spacing of section headers, in hundredths of the letter size.")] public float sectionSpacing = 14;
+        public float sectionHeight = 58;
+
+        [Header("Buttons (ui-button)")]
+        public float primaryHeight = 136;
+        public float primaryFont = 48;
+        public float buttonHeight = 120;
+        public float buttonFont = 40;
+        [Tooltip("Height of a button in a tight row, and of the quiet text button.")] public float buttonSmallHeight = 110;
+        public float buttonSmallFont = 34;
+        public float quietFont = 32;
+        public float buttonCorner = 20;
+        public float buttonIcon = 44;
+        public float buttonIconGap = 14;
+        [Tooltip("Side of a square icon button.")] public float iconButtonSize = 110;
+        public Color buttonTop = H(0x232a42);
+        public Color buttonBottom = H(0x181d30);
+        [Tooltip("The grey of the painted ui-button. Tints are divided by it, so the button comes out in the colour asked for.")] [Range(0.3f, 1f)] public float buttonArtGrey = 0.85f;
+        [Tooltip("Corner radius of the painted ui-button in its own pixels; scales the art to the corner above.")] public float buttonArtCorner = 23;
+        [Tooltip("Soft light round the main button.")] public Color primaryGlow = H(0xe9c877, 0.3f);
+        public float glowSize = 26;
+        [Tooltip("Text and icon of a button that loses something, such as Restart.")] public Color dangerInk = H(0xffb4a8);
+        public Color dangerRim = H(0xff6e5a, 0.55f);
+        [Range(0, 1), Tooltip("Alpha of a part that cannot be used now.")] public float disabledAlpha = 0.5f;
+
+        [Header("List rows")]
+        public float rowMinHeight = 116;
+        public float rowCorner = 18;
+        public float rowSidePad = 24;
+        public float rowLabelFont = 36;
+        public float rowHelpFont = 28;
+        public float rowIcon = 56;
+        public float rowChevron = 40;
+        [Tooltip("Row fill on a code-drawn panel.")] public Color rowFill = H(0x0a0d18, 0.55f);
+        [Tooltip("Row fill on the painted panel, which is nearly black: lighter, so the rows still stand out.")] public Color rowFillOnArt = H(0x232a42, 0.55f);
+        public Color rowLine = new Color(1, 1, 1, 0.09f);
+        [Tooltip("Width of the gold bar on the left edge of a row that is on.")] public float rowBarWidth = 6;
+        public Color rowPressed = new Color(0.8f, 0.8f, 0.8f, 1f);
+
+        [Header("Switch, stepper, choice")]
+        public Vector2 switchSize = new Vector2(120, 64);
+        public float switchKnob = 52;
+        public Color switchOff = H(0x262c42);
+        public Color switchOffLine = new Color(1, 1, 1, 0.2f);
+        public Color switchOnTop = H(0xf2d68c);
+        public Color switchOnBottom = H(0xc99a3e);
+        public Color knobOff = H(0x8f8a80);
+        public Color knobOn = H(0xfffaf0);
+        public float stepKey = 96;
+        public float stepValueWidth = 84;
+        public float stepValueFont = 46;
+        public float choiceHeight = 96;
+        public float choiceFont = 30;
+        public Color choiceWell = new Color(0, 0, 0, 0.4f);
+
+        [Header("Pill (ui-pill)")]
+        public float pillHeight = 52;
+        public float pillFont = 28;
+        public float pillGem = 34;
+        public Color pillFill = H(0x080a14, 0.75f);
+        public Color pillLine = H(0xe9c877, 0.4f);
+        [Range(0, 1), Tooltip("Strength of the coloured line round an element pill.")] public float pillElementLine = 0.6f;
+
+        [Header("Card (ui-card-frame)")]
+        public float cardCorner = 24;
+        public float cardRim = 3;
+        public Color cardTop = H(0x1b2134);
+        public Color cardBottom = H(0x12162a);
+        [Tooltip("How far the painted card frame is scaled down: 1.6 makes its 13 px gold rim 8 px wide.")] public float cardArtScale = 1.6f;
+        [Tooltip("Width of the painted card rim after scaling. The card's content starts inside it.")] public float cardArtRim = 9;
+        [Tooltip("Width of the coloured left edge.")] public float cardEdge = 10;
+        [Range(0, 1), Tooltip("Strength of the light round a chosen card.")] public float cardGlow = 0.5f;
+        public float ribbonHeight = 48;
+
+        [Header("Stats, stars, portraits, bars")]
+        public float statFont = 40;
+        public Color statTile = new Color(0, 0, 0, 0.38f);
+        public float miniStar = 36;
+        public float miniStarGap = 4;
+        public Color starEmptyFill = H(0x2a2f44);
+        public Color starEmptyLine = H(0x6a6f84);
+        public float portraitRing = 4;
+        [Tooltip("Laid over a greyed portrait (a fallen hero).")] public Color portraitGrey = H(0x3a3d48, 0.62f);
+        public Color barBack = new Color(0, 0, 0, 0.5f);
+        public float barHeight = 28;
+    }
+}
