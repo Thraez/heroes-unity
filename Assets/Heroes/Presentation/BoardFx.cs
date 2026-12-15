@@ -112,7 +112,7 @@ namespace Heroes.Presentation
             {
                 // a new special: small while the light gathers into it, then it slams in from big
                 float t = slamT[j];
-                s *= t < tk.gather ? Mathf.Lerp(tk.gatherFrom, tk.gatherTo, t / tk.gather) : Mathf.Lerp(tk.slamFrom, 1f, Ease.OutBack((t - tk.gather) / tk.slamTime, 1.2f));
+                s *= t < tk.gather ? Mathf.Lerp(tk.gatherFrom, tk.gatherTo, t / tk.gather) : Mathf.Lerp(tk.slamFrom, 1f, Ease.OutBack((t - tk.gather) / tk.slamTime, ReducedMotion ? 0f : tk.slamOvershoot));
             }
             if (failT[j] < tk.failOut + tk.failBack)
             {

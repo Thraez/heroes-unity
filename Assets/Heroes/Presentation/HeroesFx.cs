@@ -639,6 +639,18 @@ namespace Heroes.Presentation
         public void HoldBoss(float sec) => shown.bossHold = Mathf.Max(shown.bossHold, Now + Mathf.Min(sec, MaxHold));
         public void HoldHero(int s, float sec) { if (s >= 0 && s < 5) shown.heroHold[s] = Mathf.Max(shown.heroHold[s], Now + Mathf.Min(sec, MaxHold)); }
         public void HoldTeam(float sec) { for (int s = 0; s < 5; s++) HoldHero(s, sec); }
+        /// <summary>
+        /// A very short display hold for a big moment (a 4 or 5 match): the effect clock freezes for <paramref name="sec"/>
+        /// (at most 0.12 s) while the rules, the gems and the HUD run on. Never Time.timeScale. Off under Reduced motion
+        /// and Fast effects, so play never waits on it.
+        /// </summary>
+        public void HoldFx(float sec)
+        {
+            if (S == null || sec <= 0 || Calm) return;
+            bool fast = false; try { fast = HeroesGame.FastFx; } catch (System.Exception) { fast = false; }
+            if (fast) return;
+            FxClock.HitStop(Mathf.Min(sec, 0.12f));
+        }
         /// <summary>Hide ice on cell j until <paramref name="sec"/> from now (its crystal lands then).</summary>
         public void HideIce(int j, float sec) { if (j >= 0 && j < 25) shown.iceReveal[j] = Now + Mathf.Min(sec, MaxHold); }
         public bool IceShown(int j) => G.ice[j] > 0 && Now >= shown.iceReveal[j];

@@ -53,6 +53,7 @@ namespace Heroes.Presentation
         [Tooltip("Brightness of the gather glow, in the special's own colour. Above about 1.5 it clips to white.")] public float gatherGlowBright = 1f;
         [Tooltip("Seconds the slam takes to settle from slamFrom to full size.")] public float slamTime = 0.16f;
         [Tooltip("Scale the new special slams in from.")] public float slamFrom = 1.45f;
+        [Tooltip("Overshoot of the slam as it settles (Ease.OutBack strength; was 1.2). Higher snaps harder. Reduced motion: none.")] public float slamOvershoot = 2.2f;
         public float slamFlashLife = 0.24f, slamFlashBright = 2.6f;
         [Tooltip("Size of the white flash of the special's shape in canvas pixels (the gem is 176).")] public float slamFlashSize = 176;
         [Tooltip("Seconds the gather glow takes to fade once the special has slammed in.")] public float gatherGlowFade = 0.08f;
