@@ -22,7 +22,7 @@ namespace Heroes.Presentation
         [Tooltip("Canvas y of the bottom edge of a figure image at scale 1. 26 px under the ledge top: room for the biggest lean (14 px up and a 4 degree turn), so the cut never shows.")] public float figureFoot = 1376;
         [Tooltip("Most a figure slides sideways so its head sits over its column, canvas px.")] public float headCentreMax = 40;
         [Tooltip("Room above the head line inside the figure box, for hair, hats and the lean.")] public float clipAbove = 100;
-        [Tooltip("The body rect every effect aims at: width, and how far its top sits under the head line.")] public Vector2 bodySize = new Vector2(200, 390);
+        [Tooltip("The body rect every effect aims at: width and height; its top sits 10 px under the head line. 344 tall (was 390) keeps its bottom on the ledge top (1390 to 1734) since the head line came down to 1744.")] public Vector2 bodySize = new Vector2(200, 344);
         [Tooltip("Canvas pixels the head point sits under the head line.")] public float headDrop = 60;
         [Tooltip("The boss scene runs from this canvas y to the top of the screen. The ledge top, by default.")] public float sceneBottom = 1402;
 

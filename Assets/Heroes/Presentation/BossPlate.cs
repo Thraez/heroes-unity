@@ -162,7 +162,7 @@ namespace Heroes.Presentation
             hLinePill = plIntent;
 
             // rush box: compact, in the intent box's place at the top right (above the heroes' raised props), a gold
-            // countdown ring with the seconds, and three short rows: the title, "Free swaps", and whether the boss is frozen.
+            // countdown ring with the seconds, and three short rows: the title, "Free swaps", and the attack that comes after.
             // PlateToFront moves it in front of the heroes once they are built.
             Vector2 rz = k.rushSize;
             plRush = HNode(plRoot, "RushBox", k.rushPos.x, k.rushPos.y, rz.x, rz.y);
@@ -370,12 +370,13 @@ namespace Heroes.Presentation
                 plRushFillRing.color = rc;
                 plRushSecs.text = g.rush.ToString("0.0", CultureInfo.InvariantCulture);
                 // three short rows that fit the compact box at 28 px and up; the pause mark in the ring says the clock waits
-                // while gems fall, and the strike bubble over the target hero says what comes after
+                // while gems fall, and the strike bubble over the target hero says who the next attack aims at
                 plRushTitle.text = "RUSH";
                 bool paused = plRushStill > 0.1f;
                 plRushPause.gameObject.SetActive(paused);
-                plRushText.text = "Free swaps";
-                plRushThen.text = g.frozen ? "Boss frozen" : "Boss waits";
+                plRushText.text = "Free swaps";   // the boss is frozen for the whole Rush (Rules sets frozen with it)
+                string next = b.Kind == "mega" ? (b.Broken ? "Fizzle" : D.Mega.Name ?? "Mega") : b.Kind == "piece" ? BossStage.KindTitle(b.Pk ?? "piece") : BossStage.KindTitle(b.Kind);
+                plRushThen.text = string.IsNullOrEmpty(next) ? "" : "Then: " + next;
                 return;
             }
             if (!lineOn) return;

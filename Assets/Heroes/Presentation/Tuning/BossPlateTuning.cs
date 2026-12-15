@@ -101,8 +101,8 @@ namespace Heroes.Presentation
         public Color pipOff = H(0xff8070, 0.35f);
 
         [Header("Rush box (in place of the intent box)")]
-        [Tooltip("Bottom left of the Rush box. It takes the intent box's place at the top right (the intent box hides during a Rush), with its bottom at canvas 2044, above the heroes' raised props (Thorne's fist, Mirel's shell, Sola's ribbon, Garro's hammer reach about 2055 at most on the right half). It is also drawn in front of the heroes (BossPlateFront), so a prop that reaches it never covers the text.")] public Vector2 rushPos = new Vector2(704, 2044);
-        [Tooltip("Width and height: the intent box's width, three short rows (title, Free swaps, boss frozen or waits).")] public Vector2 rushSize = new Vector2(340, 120);
+        [Tooltip("Bottom left of the Rush box. It takes the intent box's place at the top right (the intent box hides during a Rush), a little wider to the left, with its bottom at canvas 2044, well above the heroes' raised props (Thorne's fist tops out near 1850). It is also drawn in front of the heroes (BossPlateFront), so a prop that reaches it never covers the text.")] public Vector2 rushPos = new Vector2(664, 2044);
+        [Tooltip("Width and height: three short rows (RUSH, Free swaps, Then: and the next attack's name) at 28 px and up.")] public Vector2 rushSize = new Vector2(380, 120);
         public float rushRingSize = 92;
         public float rushRingThick = 10;
         public Color rushFill = H(0x3a2c06, 0.95f);

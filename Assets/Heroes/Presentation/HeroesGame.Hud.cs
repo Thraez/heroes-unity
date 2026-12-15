@@ -69,7 +69,7 @@ namespace Heroes.Presentation
         // boss panel parts (the plate itself is in BossPlate.cs)
         RectTransform hBoost;
         // cast note under the boss (heroes.html 1651-1664)
-        RectTransform hLinePill, hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife;
+        RectTransform hLinePill, hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife, hNoteCineGap;
         // strip row
         Bar hStripBar; Image hStripFill, hStripBack; GameObject hStripBarRoot;
         TextMeshProUGUI hStripText, hSwapText, hStashText, hBanText;
@@ -297,7 +297,7 @@ namespace Heroes.Presentation
                 case "shield": return sp != null ? "All heroes shielded " + JsMath.Round(pow) : "Team shielded";
                 case "selfshield":
                     if (sp == null) return "Shielded";
-                    return who + " shielded " + JsMath.Round(pow) + (h.Passive == "guard" ? ", guards the heroes beside" : "");
+                    return who + " shielded " + JsMath.Round(pow) + (h.Passive == "guard" ? ", guards its neighbours" : "");
                 case "stun": return sp != null ? "Boss attack delayed " + Moves(pow) : "Boss attack delayed";
                 case "burn": return "Boss burns for 4 moves";
                 case "hex": return sp != null ? "Boss takes 50% more damage for " + Moves(pow) : "Boss takes 50% more damage";
@@ -576,8 +576,10 @@ namespace Heroes.Presentation
                 }
 
             // cast note: waits while a cutscene plays (its caption sits in the same band), then shows for noteSeconds
+            // (the shot lingers 0.15 s after Active turns off while its name card slides out, so the note waits 0.2 s more)
             var noteCine = Director != null ? Director.Cine : null;
-            bool cineOn = noteCine != null && noteCine.Active;
+            if (noteCine != null && noteCine.Active) hNoteCineGap = 0.2f; else if (hNoteCineGap > 0) hNoteCineGap -= Time.deltaTime;
+            bool cineOn = hNoteCineGap > 0;
             if (hNoteT > 0 && !cineOn) hNoteT -= Time.deltaTime;
             bool noteOn = hNoteT > 0 && !g.over && !cineOn;
             hNoteBox.gameObject.SetActive(noteOn);
