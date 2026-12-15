@@ -167,6 +167,23 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ResetAllIsAFreshInstall()
+        {
+            var s = NewStore(); var changed = new List<string>();
+            Assert.IsFalse(s.GetBool(HeroesSettings.TestButtons), "the test buttons are off by default");
+            s.SetBool(HeroesSettings.TestButtons, true); s.SetBool("gate", false); s.Team = TeamPick.Picks(0, 2, 0, 2, 0);
+            Assert.IsTrue(new SettingsStore(s.Defaults, Prefix).Load().GetBool(HeroesSettings.TestButtons), "the switch is saved");
+            s.RecordFight("b0|11111", true, 500, 3, 20, 90, 4); s.AddFeats(new[] { "Someone" });
+            s.Changed += k => changed.Add(k);
+            s.ResetAll();
+            Assert.IsTrue(s.GetBool("gate")); Assert.IsFalse(s.GetBool(HeroesSettings.TestButtons)); Assert.AreEqual(1, s.Team[1].Pick);
+            Assert.IsNull(s.GetBest("b0|11111")); Assert.AreEqual(0, s.FeatCount); Assert.IsNull(s.BestForBoss(0));
+            CollectionAssert.IsSupersetOf(changed, new[] { "gate", HeroesSettings.TestButtons, "team", "reset" });
+            var again = new SettingsStore(s.Defaults, Prefix).Load();
+            Assert.IsNull(again.GetBest("b0|11111")); Assert.AreEqual(0, again.FeatCount); Assert.IsTrue(again.GetBool("gate"));
+        }
+
+        [Test]
         public void BestsAndFeatsRoundTrip()
         {
             var s = NewStore();

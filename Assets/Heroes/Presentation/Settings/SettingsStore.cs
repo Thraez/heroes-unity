@@ -18,7 +18,7 @@ namespace Heroes.Presentation
     /// <summary>
     /// The live setting values. Saved in PlayerPrefs under the HTML key names: heroes.lab (JSON: the Lab switch keys plus level
     /// and rank), heroes.gate, heroes.fastfx, heroes.best, heroes.feats, and for the Unity side heroes.contracts, heroes.boss,
-    /// heroes.team, heroes.reducedmotion, heroes.mode, heroes.timedbutton, heroes.sound, heroes.soundvolume, heroes.music, heroes.musicvolume, heroes.abilities (the Lab's ability switch: setting key to variant id). A missing key falls back to HeroesSettings.
+    /// heroes.team, heroes.reducedmotion, heroes.mode, heroes.timedbutton, heroes.sound, heroes.soundvolume, heroes.music, heroes.musicvolume, heroes.abilities (the Lab's ability switch: setting key to variant id), heroes.testbuttons. A missing key falls back to HeroesSettings.
     /// Keys given to the getters and setters are the SettingInfo keys (gate, fastfx, shapes, level, boss, ...).
     /// </summary>
     public sealed class SettingsStore
@@ -27,9 +27,9 @@ namespace Heroes.Presentation
             PrefContracts = "heroes.contracts", PrefBoss = "heroes.boss", PrefTeam = "heroes.team", PrefReducedMotion = "heroes.reducedmotion",
             PrefMode = "heroes.mode", PrefTimedButton = "heroes.timedbutton",
             PrefSound = "heroes.sound", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume",
-            PrefAbilities = "heroes.abilities";
+            PrefAbilities = "heroes.abilities", PrefTestButtons = "heroes.testbuttons";
         public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton,
-            PrefSound, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities };
+            PrefSound, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons };
 
         static SettingsStore instance;
         /// <summary>The shared store, loaded on first use.</summary>
@@ -123,6 +123,21 @@ namespace Heroes.Presentation
             if (!TeamEqual(oldTeam, team)) Changed?.Invoke("team");
         }
 
+        /// <summary>
+        /// Back to a fresh install: every saved key is deleted, so settings, team, bests and feats are all gone, in memory too.
+        /// Raises Changed for each setting that changed, for "team" when it did, and last for "reset" so every screen redraws.
+        /// The tutorial's own keys are TutorialGate's; HeroesApp.ResetEverything clears both.
+        /// </summary>
+        public void ResetAll()
+        {
+            var before = new Dictionary<string, string>(); foreach (var s in Defaults.All()) before[s.key] = Describe(s.key);
+            var oldTeam = team;
+            DeleteSaved(); Load();
+            foreach (var s in Defaults.All()) if (before[s.key] != Describe(s.key)) Changed?.Invoke(s.key);
+            if (!TeamEqual(oldTeam, team)) Changed?.Invoke("team");
+            Changed?.Invoke("reset");
+        }
+
         string Describe(string key) => (bools.TryGetValue(key, out var b) ? b.ToString() : "") + "|" + (ints.TryGetValue(key, out var i) ? i.ToString() : "") + "|" + (strings.TryGetValue(key, out var s) ? s : "");
         static bool TeamEqual(TeamPick[] a, TeamPick[] b)
         {
@@ -158,6 +173,7 @@ namespace Heroes.Presentation
             Put(PrefLab, lab);
             Put(PrefGate, GetBool(HeroesSettings.Gate)); Put(PrefFastFx, GetBool(HeroesSettings.FastFx));
             Put(PrefReducedMotion, GetBool(HeroesSettings.ReducedMotion)); Put(PrefTimedButton, GetBool(HeroesSettings.TimedButton));
+            Put(PrefTestButtons, GetBool(HeroesSettings.TestButtons));
             Put(PrefSound, GetBool(HeroesSettings.Sound)); Put(PrefSoundVolume, GetInt(HeroesSettings.SoundVolume));
             Put(PrefMusic, GetBool(HeroesSettings.Music)); Put(PrefMusicVolume, GetInt(HeroesSettings.MusicVolume));
             var con = new List<object>(); foreach (var c in Contracts()) con.Add(c);
@@ -191,6 +207,7 @@ namespace Heroes.Presentation
             if (Get(PrefFastFx) is bool f) bools[HeroesSettings.FastFx] = f;
             if (Get(PrefReducedMotion) is bool rm) bools[HeroesSettings.ReducedMotion] = rm;
             if (Get(PrefTimedButton) is bool tb) bools[HeroesSettings.TimedButton] = tb;
+            if (Get(PrefTestButtons) is bool tt) bools[HeroesSettings.TestButtons] = tt;
             if (Get(PrefSound) is bool so) bools[HeroesSettings.Sound] = so;
             if (Get(PrefMusic) is bool mu) bools[HeroesSettings.Music] = mu;
             if (Get(PrefSoundVolume) is double sv) ints[HeroesSettings.SoundVolume] = Clamp(HeroesSettings.SoundVolume, (int)Math.Round(sv));

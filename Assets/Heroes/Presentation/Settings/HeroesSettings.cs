@@ -46,6 +46,8 @@ namespace Heroes.Presentation
         // Keys of the settings that are not Lab switches or contracts.
         public const string Gate = "gate", FastFx = "fastfx", ReducedMotion = "reducedmotion", Level = "level", Rank = "rank", Mode = "mode", Boss = "boss", TimedButton = "timedbutton";
         /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
+        /// <summary>Shows the test buttons in the pause menu. Off by default, so the pause menu stays clean in normal play.</summary>
+        public const string TestButtons = "testbuttons";
         public const string Sound = "sound", SoundVolume = "soundvolume", Music = "music", MusicVolume = "musicvolume";
 
         static HeroesSettings cached; static bool tried; static List<SettingInfo> codeInfos;
@@ -107,6 +109,7 @@ namespace Heroes.Presentation
             l.Add(Choice(Boss, SettingGroup.Main, "run", new[] { "run", "0", "1", "2", "3" }, SettingText.BossNames()));
             l.Add(Choice(Mode, SettingGroup.Debug, "moves", new[] { "moves", "timed" }, SettingText.ModeNames()));
             l.Add(Toggle(TimedButton, SettingGroup.Debug, false, false));
+            l.Add(Toggle(TestButtons, SettingGroup.Debug, false, false));
             foreach (var hero in AbilitySets.VariantHeroes()) l.Add(AbilityChoice(hero));
             return l;
         }
