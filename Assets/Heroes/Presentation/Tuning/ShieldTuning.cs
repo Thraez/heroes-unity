@@ -89,6 +89,7 @@ namespace Heroes.Presentation
         [Tooltip("Soft rim of the cut slab, as a fraction of its half size.")] [Range(0.01f, 1)] public float slabFeather = 0.3f;
         [Tooltip("Slab colour with no painted plate: a jagged seven point bark chunk (#6B4428).")] public Color slabBark = new Color(0.42f, 0.267f, 0.157f);
         [Tooltip("The slab leaves Thorne's card (timeline seconds); it lands on the impact.")] public float slabFrom = 0.64f;
+        [Tooltip("The slab starts at least this far above the ledge, canvas pixels, so it never crosses the names and hp bars.")] public float slabAboveLedge = 90;
         [Tooltip("Canvas px the flight bows sideways.")] public float slabArc = 260;
         [Tooltip("Spin of the slab in flight, degrees per timeline second.")] public float slabSpin = 540;
         [Tooltip("Extra scale it gains by the time it reaches the boss.")] public float slabGrow = 0.25f;
@@ -121,19 +122,29 @@ namespace Heroes.Presentation
         public float fistDustLife = 0.45f;
         [Tooltip("Bark that jumps at each fist: a count a fist.")] public HeroBandTuning.Motes fistBark = new HeroBandTuning.Motes { art = "", bright = 1f, perSecond = 6, size = new Vector2(22, 50), life = new Vector2(0.4f, 0.65f), speed = new Vector2(420, 900), angle = 90, arc = 110, wobble = 0, spin = 420 };
         [Tooltip("Canvas pixels the band jolts as the fists land.")] public float bandJolt = 18;
+        [Tooltip("Story time the blow reaches the ledge: the dust and the bark jump at his feet in the row, as the band gets out of the way.")] public float dustAt = 0.68f;
+        [Tooltip("Canvas pixels each puff lies to the side of his feet.")] public float dustSide = 85;
 
         [Header("Build plan A: the roots and the slab")]
         [Tooltip("Story time the two root fronts reach the ends of the ledge.")] public float rootsDone = 0.86f;
         [Tooltip("Canvas pixels above the heroes' feet the roots run.")] public float rootLift = 12;
         [Tooltip("How much they rise and dip on the way.")] public float rootWave = 22;
         [Tooltip("Canvas pixels from the screen side where a root ends.")] public float rootMargin = 40;
+        [Tooltip("The painted grove-ward-ground behind the figures, under the roots: its width on the ledge (it keeps its shape), canvas pixels. It takes the place of the drawn moss glow.")] public float groundWide = 1240;
+        [Range(0, 1)] public float groundAlpha = 0.9f;
+        [Tooltip("The painted grove-bark-ridge that comes up in front of each warded hero: its width, canvas pixels. Its foot stands on the ledge; a hero's column is 216 wide, so 250 makes one wall.")] public float ridgeWide = 250;
+        [Tooltip("Story seconds a ridge takes to come up; it stands at the hero's lock.")] public float ridgeRise = 0.06f;
         [Tooltip("Dirt thrown up at the two fronts, a second, shared by both.")] public HeroBandTuning.Motes rootDirt = new HeroBandTuning.Motes { art = "", bright = 1f, perSecond = 40, size = new Vector2(8, 20), life = new Vector2(0.25f, 0.45f), speed = new Vector2(160, 360), angle = 90, arc = 70, wobble = 0, spin = 0 };
         [Tooltip("Leaves left in the air behind the slab, a second.")] public HeroBandTuning.Motes slabTrailLeaves = new HeroBandTuning.Motes { art = "grove-leaf", bright = 1f, perSecond = 40, atStart = 2, size = new Vector2(30, 58), life = new Vector2(0.35f, 0.6f), speed = new Vector2(30, 130), angle = -90, arc = 200, wobble = 0, spin = 260 };
         [Tooltip("Reduced motion: thickness of the line from his fist to the boss.")] public float calmLine = 46;
 
         [Header("Build plan A: the hit and the locks")]
         [Tooltip("Size of the one contact shape on the boss, canvas pixels.")] public float contactSize = 620;
-        public float contactLife = 0.36f;
+        public float contactLife = 0.45f;
+        [Tooltip("Seconds it stays at full strength.")] public float contactHold = 0.2f;
+        public float contactBright = 1.7f;
+        [Tooltip("Canvas pixels it stands back from the middle of the boss, toward where the slab came from, clear of the number.")] public float contactBack = 120;
+        [Tooltip("How far the one frame of the hit darkens the screen. Low, so the heroes stay in view.")] [Range(0, 1)] public float frameFill = 0.3f;
         [Tooltip("Canvas pixels the boss gives way, and real seconds it takes to come back.")] public float bossPush = 34;
         public float bossPushBack = 0.6f;
         [Tooltip("Heavy bark off the boss: a count.")] public HeroBandTuning.Motes hitBark = new HeroBandTuning.Motes { art = "", bright = 1f, perSecond = 12, size = new Vector2(40, 84), life = new Vector2(0.5f, 0.8f), speed = new Vector2(420, 950), angle = 90, arc = 220, wobble = 0, spin = 380 };

@@ -467,6 +467,7 @@ namespace Heroes.Presentation.Abilities
                 whole = ShieldMesh.Make(g.rt, FxMat.Alpha(1.1f), plate.texture); whole.build = Whole;
                 hot = ShieldMesh.Make(g.rt, FxMat.Add(1.2f), plate.texture); hot.build = Cut;
             }
+            bool ground = FxArt.Usable("grove-ward-ground");   // the painted ground (Shield.Ground) lies here instead of the drawn glow
             float lastScale = -1;
             float pulseLen = Mathf.Max(0.01f, k.wardPulse), rise = Mathf.Clamp(k.wardPulseRise, 0.05f, 0.95f);
             g.tick = (it, p) =>
@@ -493,8 +494,8 @@ namespace Heroes.Presentation.Abilities
                 it.rt.localScale = Vector3.one * scale;
                 it.rt.localRotation = Quaternion.Euler(0, 0, twist);
                 // with the painted ring on screen the oval line would cross the names, so only its soft glow stays
-                oval.color = Fx.Hdr(k.moss, art != null ? 0 : a * k.wardRingAlpha * (0.6f + 0.4f * heat));
-                ovalGlow.color = Fx.Hdr(k.moss, a * 0.3f * (0.4f + 0.6f * heat));
+                oval.color = Fx.Hdr(k.moss, art != null || ground ? 0 : a * k.wardRingAlpha * (0.6f + 0.4f * heat));
+                ovalGlow.color = Fx.Hdr(k.moss, ground ? 0 : a * 0.3f * (0.4f + 0.6f * heat));
                 if (art != null)
                 {
                     // the fade line is fixed on screen, so move it in plate space as the group scales
