@@ -494,6 +494,23 @@ namespace Heroes.Tests.EditMode
             g = New(); Set(g, ColumnOf(2), (2, 11)); g.team[1].Hp = 0; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "nobody stands over the column");
         }
 
+        [Test]
+        public void TemperWidensABlastThatWouldCatchHim()
+        {
+            Give("Garro Sunhammer");
+            // The play lines up 20, 21, 22 with a special in 21; Garro stands in its column (6) or away from it (3).
+            GameEvent Blast(int at, out List<GameEvent> ev, int sg = 1, bool ice = false, bool down = false)
+            {
+                var g = New(); Set(g, Still, (3, at)); g.sg[21] = sg; if (ice) g.ice[at] = 3; if (down) g.team[3].Hp = 0;
+                Rules.SwapGems(g, PlayA, PlayB); ev = Step1(g); return ev.Single(e => e.T == "blast");
+            }
+            var b = Blast(6, out var evs); Assert.AreEqual(3, b.Int("kind")); CollectionAssert.IsSupersetOf(b.Ints("cells"), new[] { 0, 1, 2, 6, 15, 19, 23 }); CollectionAssert.DoesNotContain(b.Ints("cells"), 13);
+            var p = Ops(evs, "power").Single(); Assert.AreEqual("temper", p.Str("key")); Assert.AreEqual(6, p.Int("j")); Assert.AreEqual(21, p.Int("at")); Assert.AreEqual(1, Ops(evs, "clear").Count, "the blast takes him too");
+            Assert.AreEqual(1, Blast(3, out _).Int("kind"), "out of its way"); Assert.AreEqual(1, Blast(6, out _, ice: true).Int("kind")); Assert.AreEqual(1, Blast(6, out _, down: true).Int("kind"));
+            Assert.AreEqual(2, Blast(6, out _, sg: 2).Int("kind"), "a prism stays a prism");
+            var x = New(); Set(x, Still, (3, 6)); CollectionAssert.AreEquivalent(new[] { 5, 7, 8, 9, 1, 11, 16, 21 }, Rules.PieceAuraCells(x, 3));
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.

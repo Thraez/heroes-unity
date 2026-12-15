@@ -148,6 +148,7 @@ namespace Heroes.Logic.Bots
                 string key = PiecePowerOf(h.Name)?.Key; if (key == null || !Rules.HeroPieceOn(g, h.Slot)) continue;
                 int j = Rules.HeroCell(g, h.Slot); double hit = h.Atk * g.atkMul * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
                 if (key == "hearth") for (int b = 0; b < g.gems.Length; b++) if (Rules.GemAdj(j, b) && g.gems[b] == h.C) v += 0.7 * HearthBurn * hit;
+                if (key == "temper") for (int b = 0; b < g.sg.Length; b++) if (g.sg[b] == 1 && (b / Gemc == j / Gemc || b % Gemc == j % Gemc)) v += 100;   // it would go off three wide
             }
             return v;
         }

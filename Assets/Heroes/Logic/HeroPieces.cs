@@ -21,7 +21,7 @@ namespace Heroes.Logic
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
-        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring, Shade and Hearth, the gem on the
+        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring, Shade and Hearth, the piece's row and column for Temper, the gem on the
         /// right for Tide Pool, the cells above the piece up to its hero's feet for Bark, the other standing heroes' pieces in
         /// the row for Thread. Empty when the power is off or marks nothing.</summary>
         public static List<int> PieceAuraCells(Game g, int slot)
@@ -29,6 +29,7 @@ namespace Heroes.Logic
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
             string key = PiecePowerOf(g.team[slot].Name).Key;
             if (key == "spring" || key == "shade" || key == "hearth") o = Around(g, j);
+            else if (key == "temper") { for (int b = 0; b < g.hpc.Length; b++) if (b != j && InLine(b, j)) o.Add(b); }
             else if (key == "tidepool") { if ((j + 1) % Gemc != 0 && Paintable(g, j + 1)) o.Add(j + 1); }
             else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
             else if (key == "thread") for (int b = 0; b < g.hpc.Length; b++) if (b / Gemc == j / Gemc && HeroTouching(g, j, b)) o.Add(b);
@@ -172,6 +173,18 @@ namespace Heroes.Logic
                 g.hpJoint = true; g.hpJoints++; double sum = 0; foreach (int s in t.Slots) sum += g.team[s].Atk;
                 HitBoss(g, sum * g.atkMul, g.team[t.First].C, true, t.First); if (g.over) return;
             }
+        }
+
+        static bool InLine(int a, int b) => a / Gemc == b / Gemc || a % Gemc == b % Gemc;
+        // Temper: a blast in cell j, about to go off, has the piece in its row or column, so it would catch him, and becomes the three wide one a fusion makes.
+        static bool Temper(Game g, int j)
+        {
+            for (int s = 0; s < g.team.Length; s++)
+            {
+                int h = PowerCell(g, s, "temper"); if (h < 0 || !InLine(h, j)) continue;
+                Ev(g, PowerEvent(g, h, s, "temper").Add("at", j)); return true;
+            }
+            return false;
         }
 
         // Shade: what a match's damage is multiplied by. Two Shades on one match do not stack.

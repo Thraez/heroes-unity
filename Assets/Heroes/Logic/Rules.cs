@@ -1006,6 +1006,7 @@ namespace Heroes.Logic
                 int j = queue[0]; queue.RemoveAt(0); P[j] = false;
                 if (!gone[j]) ownCell = j;   // a primed special still on the board: its own gem pops with its blast
                 int kind = fk.TryGetValue(j, out var fkj) && fkj != 0 ? fkj : S[j], k = G[j]; var cells = new List<int>();
+                if (kind == 1 && g.hpc != null && Temper(g, j)) kind = 3;
                 // A primed special leaves the board as it fires. Its cell was paid when it was matched or caught, so it is not paid again.
                 gone[j] = true;
                 if (kind == 4) { for (int i = 0; i < G.Length; i++) cells.Add(i); }
