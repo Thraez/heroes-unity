@@ -105,6 +105,17 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Open
 
+- **Owner's first playtest, 15 Dec, build 3 (read this before any balance work)**. The game is far too easy. With one
+  Rare hero of every element (Vessa, Mirel, Thorne, Sola, Wren) the owner beat the Hollow Colossus in 6 moves, the Veil
+  Tyrant in 16, the Cinder Swarm in 23 and the Rime Warden in 25. Target for that team: about 35 to 50 moves a boss.
+  What the owner saw: cascades are "just win the game crazy" (blasts set each other off in chains); Vessa (Kiln Burst)
+  does far more damage than anyone else in the post-game stats; banishing a colour (Wren) may be too strong because
+  four colours on a 5x5 board chain far more often. The owner likes how the big chains look and feel and wants the
+  game balanced around them, not the chains removed. Chains also stack many animations; fine for now, maybe too much
+  for an average player. Ideas the owner raised for hero pieces, to try as variants: pieces only appear after the
+  hero's ability was used once; a piece only charges its hero when it is matched; different or fixed spawn places
+  (for example always the top row). The owner likes swapping heroes' places for a move.
+  Ability cutscenes read as "2 pictures switched between each other": the owner wants real particle work there.
 - **Menu shots are not a clean diff**: the fight behind the menus starts on a random seed (`HeroesGame.seed` 0), so its
   board and strike target change between runs. The migrate diff flagged three "stable" menu shots for that reason only;
   every panel matched pixel for pixel. Seeding that fight in `MenuShots.cs` would make the menu diff usable.
