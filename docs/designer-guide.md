@@ -20,7 +20,8 @@ Select an asset in `Assets/Heroes/Data/Heroes`. Hover any field for help.
 - Health, attack (`atk`), bar size (`need`), rarity (which sets the team cost), accent colour, idle bob and breathing.
 - **Ability**: its text, power, hit, heal. The text may use `#hit` and `#pow`, which the game fills with the numbers.
 - Never rename `heroName`. It is how the asset finds its rules entry. An asset whose name matches nothing is ignored.
-- **Heroes > Data > Reset to code defaults** puts every hero, boss and settings asset back to the HTML game's values.
+- **Heroes > Data > Reset to code defaults** puts every hero, boss and settings asset back to the code values in
+  `Logic/Data.cs` (the 15 Dec balance pass, no longer the HTML game's).
 
 ## Bosses
 
@@ -30,7 +31,16 @@ Select an asset in `Assets/Heroes/Data/Bosses`.
 - Damage per attack kind: strike, sweep, frost, slash, drain and the others. Solo (single fight) numbers are separate.
 - **Pattern** is the list of attacks the boss cycles through. **Mega** has a name, kind, damage multiplier, charge moves, ice
   and hush. `megaBreak` is the share of health you must deal to break it.
-- **Pieces** are what the boss places on the board, `pieceAt` is where in the pattern it does so.
+- **Pieces** are what the boss places on the board, `pieceAt` is where in the pattern it does so. The piece takes that
+  attack's place, so keep `pieceAt` off the boss's main board attack.
+- **Board actions** (0 is off): `rootShells` (each strike puts shells in the struck hero's column, with Boss pieces on;
+  Hollow Colossus), `chillThaw` (a move with no attack ices one gem for that many moves; Rime Warden), `veilSwaps` (the
+  `veil` attack stops the colour of the fullest bar falling for that many swaps; Veil Tyrant), `embers` and `emberBurn`
+  (with Boss pieces on, a sweep lights embers that burn their column's hero after 2 moves; Cinder Swarm).
+- The `traits` lines are the boss card. When you change `turns`, `ice`, `thaw`, `slashThaw`, `drainAll`, the pattern or a
+  board action, rewrite the line that names it, or the card lies.
+- **Heroes > Balance > Write balance report** runs the bot over every boss and a spread of teams with the shipped assets
+  and writes win rate, moves and damage per hero to `_run/balance.md`. Run it before and after a change.
 - Colours: body, accent and core change the boss look. Rim is stored but no boss view reads it yet, so it shows nothing.
   Outline is set only in `HeroesPalette`.
 - Never rename `bossName`. A Console warning appears if you do.
@@ -45,9 +55,9 @@ new word you must change the rules code, which is a programmer job.
 | Ability kind | burn, nuke, revive, siphon, healx, nukex, rally, shield, convert, stun, frenzy, forge, selfshield, hex, ban, lastx, stash |
 | Passive | empty, guard |
 | Want | empty, big, hurt, column, chain, special, ability |
-| Boss pattern | strike, sweep, frost, slash, silence, drain |
+| Boss pattern | strike, sweep, frost, slash, silence, drain, veil |
 | Mega kind | strike, sweep |
-| Pieces | spike, shell, eye, lock |
+| Pieces | spike, shell, eye, lock (ember is placed only by the embers board action) |
 | Boss rule | empty, topdmg |
 
 The dropdowns read the live lists from the rules, so if this table and the dropdown disagree, trust the dropdown.
@@ -55,7 +65,8 @@ The dropdowns read the live lists from the rules, so if this table and the dropd
 ## Rules tuning
 
 `Assets/Heroes/Resources/RulesTuning` holds the text and numbers that are not hero or boss fields: boost names and text,
-spell shapes, wants text, rarity names and costs, team-up numbers and the health points where boosts are offered. Entries are
+spell shapes, wants text, rarity names and costs, team-up numbers, the health points where boosts are offered, and the
+special step (seconds between stacked specials going off one at a time). Entries are
 matched by `key`; do not change a key. **Heroes > Data > Reset to code defaults** restores it. **Build assets from code
 defaults** keeps an existing asset, so new code entries only arrive after a reset.
 
