@@ -573,6 +573,81 @@ namespace Heroes.Presentation.Bosses
             }, delay, true);
         }
 
+        /// <summary>
+        /// The painted veil-beam from a to b: it grows like <see cref="Beam"/> but shows more of the strip instead of stretching
+        /// it, and its light runs toward b. It goes behind the hero figures, so it may be bright. False when the painting is missing.
+        /// </summary>
+        bool PaintedBeam(Vector2 a, Vector2 b, float width, float grow, float hold, float fade)
+        {
+            var sp = FxArt.Pick("veil-beam"); if (sp == null) return false;
+            var k = Tuning<VeilTyrantTuning>.I;
+            var dir = b - a; float len = dir.magnitude; dir /= Mathf.Max(1, len);
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, tile = width * FxArt.Aspect("veil-beam");
+            RimeWarden.Feather mesh = null;
+            var beam = S.Sprite(FxLayer.Travel, sp, a, new Vector2(1, width), new Color(1, 1, 1, 0), FxMat.Add(k.paintedBeamBright), grow + hold + fade, (it, p) =>
+            {
+                float t = it.age, q = Mathf.Clamp01(t / grow), e = Ease.InQuad(q) * 0.6f + q * 0.4f, f = Mathf.Clamp01((t - grow - hold) / fade);
+                float l = Mathf.Max(1, len * e);
+                it.rt.anchoredPosition = a + dir * l * 0.5f;
+                it.rt.localRotation = Quaternion.Euler(0, 0, ang);
+                it.rt.sizeDelta = new Vector2(l, width * (1 - 0.7f * f));
+                it.img.color = new Color(1, 1, 1, 1 - f);
+                if (mesh != null) { mesh.share = l / tile; mesh.scroll = -t * k.paintedBeamScroll; it.img.SetVerticesDirty(); }
+            }, 0, true);
+            if (beam != null && beam.go != null) { mesh = beam.go.AddComponent<RimeWarden.Feather>(); mesh.edge = new Vector2(70, 0); mesh.share = 0; }
+            Behind(beam);
+            return true;
+        }
+
+        /// <summary>
+        /// The painted veil-ribbon, let down from a to b behind the hero figures. It unrolls from its top, keeps its own shape
+        /// (a longer way shows more of the cloth) and is drawn back up to a at the end. False when the painting is missing.
+        /// </summary>
+        bool PaintedRibbon(Vector2 a, Vector2 b, float width, float grow, float hold, float back, float delay, float alpha)
+        {
+            var sp = FxArt.Pick("veil-ribbon"); if (sp == null) return false;
+            var dir = b - a; float len = dir.magnitude; dir /= Mathf.Max(1, len);
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90;   // the painting hangs down
+            var it0 = S.Sprite(FxLayer.Travel, sp, a, new Vector2(width, 1), new Color(1, 1, 1, 0), FxMat.Alpha(), grow + hold + back, (it, p) =>
+            {
+                float t = it.age, l = len * (t < grow ? Ease.OutCubic(t / grow) : 1 - Ease.InQuad(Mathf.Clamp01((t - grow - hold) / back)));
+                it.rt.pivot = new Vector2(0.5f, 1f);
+                it.rt.anchoredPosition = a;
+                it.rt.localRotation = Quaternion.Euler(0, 0, ang + 1.5f * Mathf.Sin(t * 9 + a.x + b.x));
+                it.rt.sizeDelta = new Vector2(width, Mathf.Max(1, l));
+                it.img.color = new Color(1, 1, 1, alpha * Mathf.Clamp01(t / 0.05f));
+            }, delay, true);
+            Behind(it0);
+            return true;
+        }
+
+        /// <summary>
+        /// The painted veil-seal: the ring of chain comes in wide, pulls tight round the hero at <paramref name="size"/> canvas
+        /// px and locks with a jolt and glints. Its middle is open, so the face stays clear. It stays as long as the padlock
+        /// did, then fades to the HUD's lock. False when the painting is missing.
+        /// </summary>
+        bool Seal(Vector2 at, float size, float delay)
+        {
+            var sp = FxArt.Pick("veil-seal"); if (sp == null) return false;
+            var k = Tuning<VeilTyrantTuning>.I;
+            float close = Mathf.Max(0.02f, k.sealClose), hold = k.padlockHold, fade = Mathf.Max(0.01f, k.padlockFade); bool shut = false;
+            var halo = S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), at, Vector2.one * size * 1.7f, Fx.Hdr(Rose, 0), FxMat.Add(1.6f), hold + fade, (it, p) =>
+                it.img.color = Fx.Hdr(Rose, 0.5f * Mathf.Clamp01(it.age / close) * (1 - Mathf.Clamp01((it.age - hold) / fade))), delay, true);
+            Behind(halo);
+            S.Sprite(FxLayer.Impact, sp, at, Vector2.one * size * k.sealFrom, new Color(1, 1, 1, 0), FxMat.Alpha(), hold + fade, (it, p) =>
+            {
+                float t = it.age, q = Mathf.Clamp01(t / close), jolt = t < close ? 0 : 0.06f * Mathf.Sin(Mathf.Clamp01((t - close) / 0.12f) * Mathf.PI);
+                it.rt.sizeDelta = Vector2.one * size * (Mathf.Lerp(k.sealFrom, 1, Ease.InQuad(q)) - jolt);
+                it.rt.localRotation = Quaternion.Euler(0, 0, 70 * (1 - Ease.OutQuad(q)));
+                it.img.color = new Color(1, 1, 1, Mathf.Clamp01(t / 0.04f) * (1 - Mathf.Clamp01((t - hold) / fade)));
+                if (shut || t < close) return;
+                shut = true;
+                var g = Fx.Glints(Color.white, GoldLit).Count(5); g.sizeMin = 30; g.sizeMax = 52;
+                Fx.Emit(FxLayer.Impact, at + new Vector2(0, -0.32f * size), g);   // at the lock
+            }, delay, true);
+            return true;
+        }
+
         // ------------------------------------------------------------------ attack parts: chain, padlock, stolen gem
 
         static Sprite linkFaceSp, linkEdgeSp, hookSp, lockBodySp, lockShackleSp;
@@ -1027,11 +1102,15 @@ namespace Heroes.Presentation.Bosses
             {
                 Land(to, 1);
                 float wl = Mathf.Max(0.1f, k.wrapLife);
-                WrapLoop(card + new Vector2(0, 30), 18, 1, wl, 0);
-                WrapLoop(card + new Vector2(0, 30), -18, -1, wl - 0.05f, 0.05f);
+                bool sealed_ = Seal(card + k.sealAt, k.sealSize, 0);
+                if (!sealed_)
+                {
+                    WrapLoop(card + new Vector2(0, 30), 18, 1, wl, 0);
+                    WrapLoop(card + new Vector2(0, 30), -18, -1, wl - 0.05f, 0.05f);
+                }
                 var m = Fx.Motes(Rose, Plum).Count(12); m.inward = 170; m.intensity = 2f;
                 Fx.Emit(FxLayer.Impact, card + new Vector2(0, 40), m);
-                Padlock(card + k.padlockOffset, 1f, 0.02f);   // made after the loops so it draws over them
+                if (!sealed_) Padlock(card + k.padlockOffset, 1f, 0.02f);   // made after the loops so it draws over them
             }, true);
             // the stage's own ring is hidden (its SILENCED plate, white for the Veil, says it on the name strip), and the bar
             // line waits for the lock
@@ -1082,7 +1161,9 @@ namespace Heroes.Presentation.Bosses
                 var tc = h != null && !h.Queued ? HeroesPalette.Glow(h.C) : GoldLit;
                 // a soft glow, then a solid line over it (alpha blended, so it keeps the hero's colour instead of blooming white)
                 Beam(corona, bar, tc, k.threadGlowWidth, 1.1f, reach, 0.35f, 0.15f, 0.02f * slot, null, k.threadGlowAlpha);
-                Beam(corona, bar, tc, k.threadWidth, 1f, reach, 0.35f, 0.15f, 0.02f * slot, FxTex.Get(FxShape.Square), k.threadAlpha, false);
+                // the Tyrant's own ribbon comes down to the hero in place of the flat line; the faint glow in the hero's colour stays
+                if (!PaintedRibbon(corona, HeroesFx.CardTop(slot) + new Vector2(0, k.ribbonDip), k.ribbonWidth, reach, k.ribbonHold, 0.3f, 0.02f * slot, h != null && !h.Queued ? 1 : 0.5f))
+                    Beam(corona, bar, tc, k.threadWidth, 1f, reach, 0.35f, 0.15f, 0.02f * slot, FxTex.Get(FxShape.Square), k.threadAlpha, false);
                 float tHit = reach + 0.045f * slot;
                 if (h == null || h.Queued)
                 {
@@ -1252,11 +1333,13 @@ namespace Heroes.Presentation.Bosses
             {
                 var from = CoronaPlay;
                 float hold = 0.3f;
-                Beam(from, at, Rose, plate ? 240 : 300, 1.6f, travel, hold, 0.2f, 0);
-                Beam(from, at, Gold, 170, 2.4f, travel, hold, 0.2f, 0);
-                Beam(from, at, k.beamCoreColour, k.beamCoreWidth, k.beamCoreBright, travel, hold, 0.18f, 0, FxTex.Get(FxShape.Square), k.beamCoreAlpha);
+                if (!PaintedBeam(from, at, k.paintedBeamWidth, travel, hold, 0.2f))
+                {
+                    Beam(from, at, Rose, plate ? 240 : 300, 1.6f, travel, hold, 0.2f, 0);
+                    Beam(from, at, Gold, 170, 2.4f, travel, hold, 0.2f, 0);
+                    Beam(from, at, k.beamCoreColour, k.beamCoreWidth, k.beamCoreBright, travel, hold, 0.18f, 0, FxTex.Get(FxShape.Square), k.beamCoreAlpha);
+                }
                 Fx.Glow(FxLayer.Impact, from, Gold, 420, 0.3f, 3f);
-                Fx.SpeedLines(FxLayer.Impact, from, Gold, 16, 0.3f, 200, 900, 2f);
             }, true);
             if (plate) PlateThrow(at, wind, travel);
             else
@@ -1282,7 +1365,6 @@ namespace Heroes.Presentation.Bosses
                 // (p9_b3_mega_plate).
                 var feet = HeroesFx.CardFeet(hit) + new Vector2(0, 10); var chest = HeroesFx.Card(hit);
                 Fx.Ring(FxLayer.Impact, feet, Gold, 60, 480, 0.4f, 3f, false, 0, 0.25f);
-                Fx.Ring(FxLayer.Impact, feet, Rose, 40, 340, 0.35f, 2.5f, true, 0.04f, 0.25f);
                 // the row shockwave runs along the ledge too (it was 120 px over the body middle, at face height)
                 Fx.Ring(FxLayer.Impact, feet, Rose, 80, k.rowWave, 0.45f, 2.5f, true, 0.06f, 0.22f);
                 var sh = Fx.Shards(Gold, Rose).Count(26); sh.angle = 90; sh.arc = 200;
@@ -1298,7 +1380,7 @@ namespace Heroes.Presentation.Bosses
             if (D.Mega != null && D.Mega.Hush && h != null && h.Hp > 0)
             {
                 var card = HeroesFx.Card(target);
-                Padlock(card + k.padlockOffset, k.megaPadlock, land + 0.06f);
+                if (!Seal(card + k.sealAt, k.sealSize * 1.1f, land + 0.06f)) Padlock(card + k.padlockOffset, k.megaPadlock, land + 0.06f);
                 Tame(target, land - 0.02f, land + 0.7f, true, false, land + 0.06f + k.padlockHold + k.padlockFade + k.barLostWait);
                 var bar = card + k.barOffset;
                 float start = land + 0.1f, hold = 0.2f, fly = 0.32f;
