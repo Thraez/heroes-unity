@@ -68,13 +68,14 @@ namespace Heroes.Presentation.Abilities
             if (s.t >= 0.15f && s.t < 0.62f) s.S.vignetteColor = Color.Lerp(Color.black, Ember * u.vignetteDim, s.Win(0.15f, 0.5f));
 
             // the gauntlet rises out of her card over 0.15 s, so it is up and hovering by the release
-            if (s.At(0.47f, "gauntlet")) gauntlet = s.Own(BurnSig.Gauntlet(s.CardTop, u));
+            if (u.gauntlet && s.At(0.47f, "gauntlet")) gauntlet = s.Own(BurnSig.Gauntlet(s.CardTop, u));
             if (s.At(0.62f, "release"))
             {
                 // the gauntlet strikes (sparks in a cone at the boss), and the coal it struck flies to the boss's chest,
                 // landing on the hit at 0.89 on either clock
                 var to = s.Boss + u.landOffset;
-                var from = BurnSig.Knuckles(gauntlet, s.CardTop, u);
+                var from = u.gauntlet ? BurnSig.Knuckles(gauntlet, s.CardTop, u) : s.Card;
+                if (!u.gauntlet) BurnSig.ChestFlash(s.Card, u);
                 BurnSig.Strike(gauntlet, s.CardTop, to, u);
                 ember = s.Own(BurnSig.ThrowEmber(from, to, u.emberArc, s.Real(0.62f, 0.89f), u));
                 s.S.Shake(1, Vector2.up);
