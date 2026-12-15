@@ -50,8 +50,9 @@ namespace Heroes.Presentation.Abilities
         Vector2 Rose(RallyTuning u, float t)
         {
             Pose(u, t, out var pos, out var ang, out var sc, out _);
-            var rs = RallySig.RoseShare;
-            return pos + Rot(new Vector2(rs.x * u.canSize.x * dir, rs.y * u.canSize.y) * sc, ang);
+            var rs = CanArt != null ? PaintedRose : RallySig.RoseShare;
+            var cs = CanSize(u);
+            return pos + Rot(new Vector2(rs.x * cs.x * dir, rs.y * cs.y) * sc, ang);
         }
 
         public override void Begin(CineShot s)
@@ -73,6 +74,12 @@ namespace Heroes.Presentation.Abilities
             foreach (int k in others) BuildStream(s, u, k);
         }
 
+        /// <summary>The painted watering can (prop-can, spout to the upper right), or null for the code-drawn one.</summary>
+        static Sprite CanArt => FxArt.Get("prop-can");
+        /// <summary>The painted can's spout tip as a share of its size from the centre: pixel (232, 35) from the top left of 256 x 192.</summary>
+        static readonly Vector2 PaintedRose = new Vector2(232f / 256f - 0.5f, 0.5f - 35f / 192f);
+        static Vector2 CanSize(RallyTuning u) { var a = CanArt; return a != null ? new Vector2(u.canSize.x, u.canSize.x * a.rect.height / Mathf.Max(1f, a.rect.width)) : u.canSize; }
+
         void BuildCan(CineShot s, RallyTuning u)
         {
             var S = s.S;
@@ -85,7 +92,22 @@ namespace Heroes.Presentation.Abilities
                 pl.tick = (it, p) => it.img.color = Fx.Hdr(Color.white, u.plateAlpha * Ease.Win(s.t, u.canIn.x, u.canIn.y) * (1 - Ease.Win(s.t, u.canOut.z, u.canOut.w)));
             }
             var grp = s.Own(S.Group(FxLayer.Impact, home, 8f, null, 0, true));
-            var size = u.canSize;
+            var size = CanSize(u);
+            var art = CanArt;
+            if (art != null)
+            {
+                // the painting alone, white tint: no drawn shade, trim, shine or outline over it
+                var can = RallySig.Part(grp.rt, art, Vector2.zero, size, new Color(1, 1, 1, 0), FxMat.Alpha(1f));
+                grp.tick = (it, p) =>
+                {
+                    Pose(u, s.t, out var pos, out var ang, out var sc, out var a);
+                    it.rt.anchoredPosition = pos;
+                    it.rt.localRotation = Quaternion.Euler(0, 0, ang);
+                    it.rt.localScale = new Vector3(dir * sc, sc, 1);
+                    can.color = new Color(1, 1, 1, a);
+                };
+                return;
+            }
             // layer order: body, shadow side, light stripe, brass, dark edge
             var body = RallySig.Part(grp.rt, RallySig.Can, Vector2.zero, size, Fx.Hdr(u.canBody, 0), FxMat.Alpha(1f));
             var shadow = RallySig.Part(grp.rt, RallySig.CanShade, Vector2.zero, size, Fx.Hdr(u.canShade, 0), FxMat.Alpha(1f));

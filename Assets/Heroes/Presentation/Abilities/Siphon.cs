@@ -98,7 +98,10 @@ namespace Heroes.Presentation.Abilities
         void BuildReed(CineShot s, SiphonTuning u)
         {
             float rIn = u.reedIn, rOut = u.reedOut; Color col = u.reedColour; Vector2 size = u.reedSize;
-            s.Own(s.S.Sprite(FxLayer.Impact, SiphonSig.Reed, s.CardTop, size, Fx.Hdr(col, 0), FxMat.Alpha(), 9f, (it, p) =>
+            // the painted reed pipe (mouthpiece at the top), white tint, its own width for the height
+            var art = FxArt.Get("prop-reed");
+            if (art != null) { col = Color.white; size = new Vector2(size.y * art.rect.width / Mathf.Max(1f, art.rect.height), size.y); }
+            s.Own(s.S.Sprite(FxLayer.Impact, art != null ? art : SiphonSig.Reed, s.CardTop, size, Fx.Hdr(col, 0), FxMat.Alpha(), 9f, (it, p) =>
             {
                 var dir = ReedDir(s, u);
                 float jab = Jab(s, u);
