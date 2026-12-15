@@ -222,6 +222,9 @@ namespace Heroes.Logic
         public const double RevNeed = 12;
         public const int Gemc = 5;
         public const double Cine = 1.2, CineHit = 0.3;
+        // Seconds between resolve steps, and between steps while primed specials wait to fire one at a time. Not const, so
+        // RulesTuning (presentation) can tune the special step.
+        public static double StepT = 0.33, SpecialStepT = 0.33;
         public const int MinPlays = 3;
         public const double TickS = 1.6;
         public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2;

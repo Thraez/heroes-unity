@@ -260,6 +260,86 @@ namespace Heroes.Tests.EditMode
             Assert.IsFalse(g2.piece.Any(p => p != null));
         }
 
+        // ---- specials one at a time ----
+
+        // A board with one match on the bottom row (cells 20, 21, 22, colour 0) and blasts on 20 and 22. The rest repeats a
+        // pattern with no line of three.
+        static Game TwoBlastsInOneMatch()
+        {
+            var g = New(0);
+            for (int j = 0; j < g.gems.Length; j++) { int r = j / Data.Gemc, c = j % Data.Gemc; g.gems[j] = 1 + (c + (r % 2) * 2) % 4; g.sg[j] = 0; }
+            g.gems[20] = g.gems[21] = g.gems[22] = 0; g.sg[20] = 1; g.sg[22] = 1;
+            return g;
+        }
+
+        [Test]
+        public void StackedSpecialsFireOneAtATime()
+        {
+            var g = TwoBlastsInOneMatch();
+            Assert.AreEqual(1, Rules.FindGroups(g).Count, "the test board has exactly one match");
+            double was = Data.SpecialStepT;
+            try
+            {
+                Data.SpecialStepT = 0.5;
+                g.res = new Res { T = 0, Chain = 0, Swap = false };
+                g.ev.Clear(); Rules.Step(g, 1.0 / 60);
+                Assert.AreEqual(1, g.ev.Count(e => e.T == "blast"), "only the first special fires on the first step");
+                Assert.AreEqual(1, g.prime.Count(p => p), "the second stays primed on the board");
+                int pj = System.Array.IndexOf(g.prime, true);
+                Assert.AreNotEqual(0, g.sg[pj], "a primed cell keeps its special");
+                Assert.IsTrue(g.ev.Any(e => e.T == "primed"));
+                Assert.IsFalse(g.ev.Where(e => e.T == "match").Any(e => e.Ints("cells").Contains(pj)), "a primed cell is not shown as cleared");
+                Assert.AreEqual(0.5, g.res.T, 1e-12, "the step delay while a special waits is SpecialStepT");
+                int blasts = 0, stepsWithTwo = 0;
+                for (int i = 0; i < 600 && g.res != null; i++)
+                {
+                    g.ev.Clear(); Rules.Step(g, 1.0 / 60);
+                    int n = g.ev.Count(e => e.T == "blast"); blasts += n; if (n > 1) stepsWithTwo++;
+                }
+                Assert.IsNull(g.res, "the resolve ends");
+                Assert.GreaterOrEqual(blasts, 1, "the primed special fired on a later step");
+                Assert.AreEqual(0, stepsWithTwo);
+                Assert.IsFalse(g.prime.Any(p => p), "nothing is left primed");
+                Assert.GreaterOrEqual(g.maxChain, 2, "each special step is a chain step");
+            }
+            finally { Data.SpecialStepT = was; }
+        }
+
+        // Blast + prism turns every gem of the blast's colour into a blast, and those go off one per step.
+        [Test]
+        public void BlastPlusPrismBlastsGoOffOneAtATime()
+        {
+            var g = New(0, lab: "fusion");
+            for (int j = 0; j < g.gems.Length; j++) { int r = j / Data.Gemc, c = j % Data.Gemc; g.gems[j] = 1 + (c + (r % 2) * 2) % 4; g.sg[j] = 0; }
+            Assert.AreEqual(0, Rules.FindGroups(g).Count);
+            int colour = g.gems[0], same = g.gems.Count(k => k == colour);
+            g.sg[0] = 1; g.sg[1] = 2;
+            Assert.IsTrue(Rules.SwapGems(g, 0, 1), "swapping two specials always works with fusion");
+            int blasts = 0, steps = 0;
+            for (int i = 0; i < 2000 && g.res != null; i++)
+            {
+                g.ev.Clear(); Rules.Step(g, 1.0 / 60);
+                int n = g.ev.Count(e => e.T == "blast"); blasts += n; if (n > 0) steps++;
+                Assert.LessOrEqual(n, 1);
+            }
+            Assert.IsNull(g.res);
+            Assert.GreaterOrEqual(blasts, same - 2, "about every gem of the blast's colour went off");
+            Assert.AreEqual(blasts, steps, "one blast per step");
+        }
+
+        // Over whole bot fights with fusion and pieces on, no resolve step ever fires two specials, and fights still end.
+        [Test]
+        public void NoStepFiresTwoSpecials()
+        {
+            int twice = 0, blasts = 0;
+            var bot = new HeroesBot { Boss = 3, Lab = Lab.Parse("fusion,pieces,shapes"), Log = _ => { } };
+            bot.AfterStep = g => { int n = g.ev.Count(e => e.T == "blast"); blasts += n; if (n > 1) twice++; };
+            for (int s = 1; s <= 6; s++) { var r = bot.Run(s * 31, TeamPick.Picks(1, 1, 1, 1, 1), true); Assert.IsFalse(r.outOfTime, "fight " + s + " ended"); }
+            Assert.Greater(blasts, 0);
+            Assert.AreEqual(0, twice);
+            Assert.AreEqual(0, bot.Locks);
+        }
+
         // ---- the balance report ----
 
         [Test]

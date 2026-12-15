@@ -63,7 +63,8 @@ namespace Heroes.Tests.EditMode
             var t = FromCode();
             try
             {
-                double auto = Data.TeamupAuto, at = Data.BoostAt[0]; int cost = Data.Rar[0].Cost; var heal = Data.Shapes["square"].Heal;
+                double auto = Data.TeamupAuto, at = Data.BoostAt[0], step = Data.SpecialStepT; int cost = Data.Rar[0].Cost; var heal = Data.Shapes["square"].Heal;
+                t.specialStep = step + 0.2;
                 t.teamupAuto = auto + 0.5; t.boostAt[0] = 0.4; t.rarities[0].cost = cost + 1;
                 foreach (var s in t.shapes) if (s.key == "square") s.heal = heal + 0.1;
                 foreach (var b in t.boosts) if (b.key == "atk") b.name = "Tuned";
@@ -73,7 +74,9 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(cost + 1, Data.Rar[0].Cost);
                 Assert.AreEqual(heal + 0.1, Data.Shapes["square"].Heal);
                 Assert.AreEqual("Tuned", Data.Boosts[0].Name);
+                Assert.AreEqual(step + 0.2, Data.SpecialStepT, 1e-12, "the special step delay is tunable");
                 RulesTuning.RestoreCodeDefaults();
+                Assert.AreEqual(step, Data.SpecialStepT);
                 Assert.AreEqual(auto, Data.TeamupAuto); Assert.AreEqual(at, Data.BoostAt[0]); Assert.AreEqual(cost, Data.Rar[0].Cost);
                 Assert.AreEqual(heal, Data.Shapes["square"].Heal); Assert.AreEqual("Sharpen", Data.Boosts[0].Name);
             }

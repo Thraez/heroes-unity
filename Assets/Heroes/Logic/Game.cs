@@ -88,6 +88,7 @@ namespace Heroes.Logic
         public List<int> queue = new List<int>();
         public int GR = 5;
         public int[] gems, sg, ice;
+        public bool[] prime;    // specials set off but waiting their turn: one fires per resolve step
         public Piece[] piece;
         public Hero[] team;
         public int stage;

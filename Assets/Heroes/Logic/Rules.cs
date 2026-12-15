@@ -476,7 +476,7 @@ namespace Heroes.Logic
         public static int GemKind(Game g) { int k; do k = Pick(g, 5); while (g.ban != null && k == g.ban.C); return k; }
         static void InitGems(Game g)
         {
-            int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n];
+            int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n]; g.prime = new bool[n];
             do { for (int j = 0; j < n; j++) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0 || !HasMove(g));
         }
         public static List<Group> FindGroups(Game g) => FindGroups(g, g.gems, g.piece);
@@ -604,17 +604,17 @@ namespace Heroes.Logic
         }
         static void Gravity(Game g)
         {
-            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var fall = new int[G.Length];
+            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var Q = g.prime; var fall = new int[G.Length];
             for (int c = 0; c < Gemc; c++)
             {
-                var col = new List<(int k, int r, int s, int i, Piece p)>();
-                for (int r = g.GR - 1; r >= 0; r--) { int j = r * Gemc + c; if (G[j] >= 0) col.Add((G[j], r, S[j], I[j], P[j])); }
+                var col = new List<(int k, int r, int s, int i, Piece p, bool q)>();
+                for (int r = g.GR - 1; r >= 0; r--) { int j = r * Gemc + c; if (G[j] >= 0) col.Add((G[j], r, S[j], I[j], P[j], Q[j])); }
                 int fresh = g.GR - col.Count;
                 for (int r = g.GR - 1, n = 0; r >= 0; r--, n++)
                 {
                     int j = r * Gemc + c;
-                    if (n < col.Count) { var e = col[n]; G[j] = e.k; S[j] = e.s; I[j] = e.i; P[j] = e.p; fall[j] = r - e.r; }
-                    else { G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; fall[j] = fresh; }
+                    if (n < col.Count) { var e = col[n]; G[j] = e.k; S[j] = e.s; I[j] = e.i; P[j] = e.p; Q[j] = e.q; fall[j] = r - e.r; }
+                    else { G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; Q[j] = false; fall[j] = fresh; }
                 }
             }
             Ev(g, E("fall").Add("fall", fall));
@@ -629,6 +629,7 @@ namespace Heroes.Logic
             return new Actors { hs = hs, who = hs.Where(x => x.Hp > 0).ToList(), owner = true };
         }
         // The cells a fusion swap of specials a and b would clear (the bot scores swaps with it; ResolveStep does the real clear).
+        // An estimate since specials fire one at a time: it clears the whole chain at once on the current board.
         public static InsertionSet FuseCells(Game g, int a, int b)
         {
             var G = g.gems; var S = (int[])g.sg.Clone(); int sa = S[a], sb = S[b]; var gone = new InsertionSet { a, b }; var fire = new List<int>(); var fk = new Dictionary<int, int>(); S[a] = S[b] = 0;
@@ -657,58 +658,80 @@ namespace Heroes.Logic
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => order.GetEnumerator();
         }
 
+        static bool AnyPrimed(Game g) { if (g.prime == null) return false; foreach (var p in g.prime) if (p) return true; return false; }
+        static bool Shelled(Game g, int i) => g.piece[i] != null && g.piece[i].K == "shell";
+
+        // One resolve step. Specials fire one at a time (15 Dec, proposal section 3 option C): of the specials set off this
+        // step (matched, caught in the blast, or primed on an earlier step) only the first fires; the rest stay on the board,
+        // primed (g.prime), fall with gravity and fire one per step on the refilled board. Each such step is a chain step.
         static void ResolveStep(Game g)
         {
             var groups = FindGroups(g);
-            if (groups.Count == 0 && !g.res.Fuse)
+            if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g))
             {
                 if (g.res.Swap) g.pendTick++;
                 g.res = null; EnsurePlay(g);
                 return;
             }
             int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
-            double cm = ChainMul(g, chain), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg;
-            var gone = new bool[G.Length]; var fire = new List<int>(); var born = new List<(int j, int k, int kind)>();
-            foreach (var gr in groups) foreach (var j in gr.Cells) { gone[j] = true; if (S[j] != 0) fire.Add(j); }
-            foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
-                {
-                    int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
-                    born.Add((sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1], gr.K, gr.Cells.Count >= 5 ? 2 : 1));
-                }
+            double cm = ChainMul(g, chain), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
+            var gone = new bool[G.Length]; var queue = new List<int>(); var born = new List<(int j, int k, int kind)>();
+            // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.
+            for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);
+            foreach (var gr in groups) foreach (var j in gr.Cells) { gone[j] = true; if (S[j] != 0 && !queue.Contains(j)) queue.Add(j); }
             var extra = new List<int>(); var fk = new Dictionary<int, int>();
             if (g.res.Fuse)
             {
                 g.res.Fuse = false; int a = g.res.A, b = g.res.B, sa = S[a], sb = S[b]; g.fusions++;
                 foreach (int i in new[] { a, b }) if (!gone[i]) { gone[i] = true; extra.Add(i); }
-                S[a] = S[b] = 0; for (int q = fire.Count - 1; q >= 0; q--) if (fire[q] == a || fire[q] == b) fire.RemoveAt(q);
+                S[a] = S[b] = 0; queue.Remove(a); queue.Remove(b);
                 string what = "Blast + blast";
-                if (sa == 1 && sb == 1) { fk[b] = 3; fire.Add(b); }
-                else if (sa == 2 && sb == 2) { fk[b] = 4; fire.Add(b); what = "Prism + prism"; }
+                if (sa == 1 && sb == 1) { fk[b] = 3; queue.Insert(0, b); }
+                else if (sa == 2 && sb == 2) { fk[b] = 4; queue.Insert(0, b); what = "Prism + prism"; }
                 else
                 {
+                    // Every gem of the blast's colour becomes a blast; they go off one per step.
                     what = "Blast + prism"; int k = G[sa == 1 ? a : b];
-                    for (int i = 0; i < G.Length; i++) if (G[i] == k && !gone[i] && !(g.piece[i] != null && g.piece[i].K == "shell")) { fk[i] = 1; fire.Add(i); }
+                    for (int i = 0; i < G.Length; i++) if (G[i] == k && !gone[i] && !Shelled(g, i)) { S[i] = 1; if (!queue.Contains(i)) queue.Add(i); }
                 }
                 Ev(g, E("fusion").Add("what", what).Add("a", a).Add("b", b));
             }
-            while (fire.Count > 0)
+            GameEvent blast = null; List<int> hit = null;
+            if (queue.Count > 0)
             {
-                int j = fire[0]; fire.RemoveAt(0);
+                int j = queue[0]; queue.RemoveAt(0); P[j] = false;
                 int kind = fk.TryGetValue(j, out var fkj) && fkj != 0 ? fkj : S[j], k = G[j]; var cells = new List<int>();
+                // A primed special leaves the board as it fires. Its cell was paid when it was matched or caught, so it is not paid again.
+                gone[j] = true;
                 if (kind == 4) { for (int i = 0; i < G.Length; i++) cells.Add(i); }
                 else if (kind == 3) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < G.Length; i++) { int ri = i / Gemc, ci = i % Gemc; if (Math.Abs(ri - r) <= 1 || Math.Abs(ci - c) <= 1) cells.Add(i); } }
                 else if (kind == 1) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < Gemc; i++) cells.Add(r * Gemc + i); for (int i = 0; i < g.GR; i++) cells.Add(i * Gemc + c); }
                 else { for (int i = 0; i < G.Length; i++) if (G[i] == k) cells.Add(i); }
-                var hit = cells.Where(i => !gone[i] && !(g.piece[i] != null && g.piece[i].K == "shell")).ToList();
-                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !(fk.TryGetValue(i, out var fki) && fki != 0)) fire.Add(i); }
-                Ev(g, E("blast").Add("at", j).Add("kind", kind).Add("k", k).Add("cells", hit).Add("ks", hit.Select(i => G[i]).ToList()));
-                if (fk.TryGetValue(j, out var fj) && fj != 0) fk.Remove(j);
+                hit = cells.Where(i => !gone[i] && !Shelled(g, i)).ToList();
+                foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !queue.Contains(i)) queue.Add(i); }
+                blast = E("blast").Add("at", j).Add("kind", kind).Add("k", k);
             }
+            // The rest stay on the board, primed. A caught one keeps its place in extra (its cell is paid now, once).
+            var primedNow = new List<int>();
+            foreach (int q in queue) { gone[q] = false; if (!P[q]) primedNow.Add(q); P[q] = true; }
+            if (blast != null)
+            {
+                var shown = hit.Where(i => !P[i]).ToList();
+                Ev(g, blast.Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()));
+            }
+            if (primedNow.Count > 0) Ev(g, E("primed").Add("cells", primedNow).Add("ks", primedNow.Select(i => S[i]).ToList()));
+            foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
+                {
+                    int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
+                    int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
+                    if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
+                    if (at >= 0) born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
+                }
             foreach (var gr in groups)
             {
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
-                Ev(g, E("match").Add("cells", gr.Cells.ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
+                Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
                 if (alive)
                 {
                     foreach (var x in A.who)
@@ -726,7 +749,7 @@ namespace Heroes.Logic
                 ShapeDef sh = g.lab.shapes && Shapes.TryGetValue(gr.Shape, out var shd) ? shd : null;
                 if (sh != null && alive)
                 {
-                    Ev(g, E("spell").Add("shape", gr.Shape).Add("c", c).Add("slot", h.Slot).Add("cells", gr.Cells.ToList())); g.spells++;
+                    Ev(g, E("spell").Add("shape", gr.Shape).Add("c", c).Add("slot", h.Slot).Add("cells", gr.Cells.Where(j => !P[j]).ToList())); g.spells++;
                     g.byShape.TryGetValue(gr.Shape, out var bs); g.byShape[gr.Shape] = bs + 1;
                     if (chain > 1 && gr.Shape == "square") { g.byShape.TryGetValue("sqCascade", out var sq); g.byShape["sqCascade"] = sq + 1; }
                     if (sh.Heal != 0) foreach (var x in A.who) x.Hp = Math.Min(x.Max, x.Hp + x.Max * sh.Heal / K * (g.con.Contains("halfheal") ? 0.5 : 1));
@@ -765,7 +788,7 @@ namespace Heroes.Logic
             for (int j = 0; j < G.Length; j++) if (gone[j]) { G[j] = -1; S[j] = 0; g.ice[j] = 0; }
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
-            Gravity(g); g.res.T = 0.33;
+            Gravity(g); g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
         }
     }
 }
