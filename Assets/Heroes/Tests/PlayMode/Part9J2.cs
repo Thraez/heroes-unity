@@ -70,7 +70,7 @@ namespace Heroes.Tests.PlayMode
             Assert.Pass();
         }
 
-        /// <summary>Chain 6: the counter pops in the board's top right with a 5 px dark edge, orange rays (alpha blended), glow and ring bursting behind it from x 820, clear of the boss panel and the screen edge (f06).</summary>
+        /// <summary>Chain 6: the counter at the left of the boss with CHAIN over it, its bump near the peak, clear of the trait box and the heroes' heads (f06).</summary>
         [UnityTest]
         public IEnumerator ChainBurst()
         {
@@ -79,6 +79,39 @@ namespace Heroes.Tests.PlayMode
             Fx.Play(new GameEvent("chain").Add("n", 6));
             yield return Shots("p9_j2_chain", 6);
             Assert.Pass();
+        }
+
+        /// <summary>
+        /// A fed chain of five links, 20 frames apart as the rules send them, each a match of 3 in its own colour and its hit.
+        /// p9_j2_link3 is taken 10 frames into link 3 (only that link's gems, ring and word on the board, one shot in the air),
+        /// p9_j2_link_end as the end stamp lands. Checks: the word and the rings of a link are gone 10 frames into the next,
+        /// and the numbers make one running total.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ChainReadsAsOneBeatALink()
+        {
+            yield return FxCapture.Load(seed: 7, boss: 0);
+            yield return FxCapture.Frames(30);
+            Fx.Numbers.NewRun();
+            var sum = typeof(DamageNumbers).GetField("totalSum", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            for (int n = 1; n <= 5; n++)
+            {
+                int c = (n - 1) % 5, row = (n - 1) % 5 * 5;
+                Fx.Play(new GameEvent("match").Add("c", c).Add("slot", c).Add("n", 3).Add("chain", n).Add("sm", n == 2 ? 2 : 1).Add("alive", true).Add("cells", new List<int> { row, row + 1, row + 2 }));
+                Fx.Play(new GameEvent("bosshit").Add("d", 10.0 * n).Add("c", c).Add("slot", c).Add("big", false));
+                if (n > 1) Fx.Play(new GameEvent("chain").Add("n", n));
+                yield return FxCapture.Frames(10);
+                if (n == 3)
+                {
+                    FxCapture.Shot("p9_j2_link3");
+                    int words = 0; foreach (Transform t in FxStage.I.Layer(FxLayer.Numbers)) { var x = t.GetComponent<TMPro.TextMeshProUGUI>(); if (x != null && x.text == "x2") words++; }
+                    Assert.AreEqual(0, words, "link 2's word is still up in link 3");
+                }
+                yield return FxCapture.Frames(10);
+            }
+            yield return FxCapture.Frames(18);
+            FxCapture.Shot("p9_j2_link_end");
+            Assert.AreEqual(150.0, (double)sum.GetValue(Fx.Numbers), 0.001, "the chain's hits make one total");
         }
 
         [UnityTest, Category("Quick")]

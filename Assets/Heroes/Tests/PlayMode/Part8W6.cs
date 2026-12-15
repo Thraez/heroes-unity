@@ -8,8 +8,8 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Part 8 track W6 shots, for review (not pass/fail): a boss piece placed (the mote flight, then settled), a shell
-    /// cracking with its two halves, and the damage numbers (big hit, small hits,
-    /// total and chain). Run with -testCategory Part8; PNGs go to _run/fx/ as p8_w6_*. Events are fed straight to the
+    /// cracking with its two halves, and the damage numbers (a big hit, the
+    /// running total small hits add to, and the chain counter). Run with -testCategory Part8; PNGs go to _run/fx/ as p8_w6_*. Events are fed straight to the
     /// director, so the rules do not move.
     /// </summary>
     [Category("Part8")]

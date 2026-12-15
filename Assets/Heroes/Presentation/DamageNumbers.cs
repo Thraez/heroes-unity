@@ -7,15 +7,23 @@ using UnityEngine.UI;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// Damage, heal and status numbers. Small boss hits stack in a column beside the boss (at most 6 on screen) instead of
-    /// piling up, a running total sits under the boss line on the right, the chain counter sits at the board's top right corner, and big hits get a large centred number with a pop
-    /// (160% to 100% in 0.1 s, hold, then rise and fade).
+    /// Damage, heal and status numbers. Boss hits add into one running total to the right of the boss, under the intent box;
+    /// the chain counter stands opposite it on the left and grows with every link; big hits also get a large centred number
+    /// with a pop (160% to 100% in 0.1 s, hold, then rise and fade).
     /// </summary>
     public sealed class DamageNumbers
     {
         readonly HeroesFx fx;
-        readonly List<FxItem> stack = new List<FxItem>();
-        FxItem total; TextMeshProUGUI totalText; double totalSum; int totalHits; float totalLast = -9, totalPop;
+        FxItem total; TextMeshProUGUI totalText, totalNote; double totalSum; int totalHits, totalSteps, totalRun; float totalLast = -9, totalPop, totalPopLen = 0.12f, totalPopAmt;
+        bool Calm => S != null && S.feel != null && S.feel.reducedMotion;
+        /// <summary>The player's move the numbers belong to. A shot still in the air keeps its own, so the total never mixes two moves.</summary>
+        public int Run { get; private set; }
+        /// <summary>A new move starts: its first hit starts the running total from nothing.</summary>
+        public void NewRun()
+        {
+            Run++;
+            if (chainN > 0) { int n = chainN; chainN = 0; ChainEnd(n); }   // a quick next move: the last chain's end beat plays now, not after this one
+        }
         int heroAlt;
 
         public DamageNumbers(HeroesFx fx) { this.fx = fx; }
@@ -36,8 +44,8 @@ namespace Heroes.Presentation
 
         public void Reset()
         {
-            stack.Clear(); total = null; totalText = null;
-            totalSum = 0; totalHits = 0; totalLast = -9; totalPop = 0; heroAlt = 0; chainItem = null; chainN = 0;
+            total = null; totalText = totalNote = null;
+            totalSum = 0; totalHits = totalSteps = 0; totalRun = Run; totalLast = -9; totalPop = 0; heroAlt = 0; chainItem = null; chainN = 0;
         }
 
         /// <summary>
@@ -177,17 +185,23 @@ namespace Heroes.Presentation
             return true;
         }
 
-        /// <summary>Boss damage: big hits centred and large, small hits stacked beside the boss.</summary>
-        public void BossHit(double d, int c, bool big, Vector2 at, float el = 1f)
+        /// <summary>
+        /// Boss damage: every hit adds to the running total beside the boss, and a big one also shows large on the boss.
+        /// Small hits had a number each, in a column that climbed into the intent box on a long chain.
+        /// <paramref name="run"/> is the move the hit belongs to (<see cref="Run"/>), -1 for the one now.
+        /// </summary>
+        public void BossHit(double d, int c, bool big, Vector2 at, float el = 1f, int run = -1)
         {
             var col = HeroesPalette.Core(c);   // the hero's own colour, so the player can see who hit (HTML 3434)
             bool weak = el > 1.01f, resist = el < 0.99f;
             string s = Mathf.RoundToInt((float)d).ToString();
-            AddTotal(d);
             // multiplier chip (HTML fxC_mulChip): only hex and an open break are known here
             var k = Tuning<DamageNumbersTuning>.I;
             double mul = (fx.G.hex > 0 ? 1.5 : 1) * (fx.G.vuln > 0 ? Heroes.Logic.Data.BrkVuln : 1);
             string chip = mul > 1 ? "x" + mul.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : null;
+            // the note over the total: this hit's element word and multiplier ("WEAK x1.5"), in one line
+            string word = weak ? k.weakWord : resist ? k.resistWord : null;
+            AddTotal(d, run < 0 ? Run : run, weak ? k.weakColour : col, big ? "" : string.IsNullOrEmpty(word) ? chip ?? "" : chip == null ? word : word + " " + chip, big);
             if (big)
             {
                 var bc = k.bigChip; var bn = k.bigNumber;
@@ -203,30 +217,12 @@ namespace Heroes.Presentation
                     bt.enableVertexGradient = true; bt.colorGradient = new VertexGradient(top, top, low, low);
                 }
                 ElementWord(it, weak, resist, new Vector2(0, bs * 0.62f), k);   // above: the multiplier chip sits under the big number
-                return;
             }
-            stack.RemoveAll(x => !x.Alive);
-            while (stack.Count >= k.stackMax) { var old = stack[0]; stack.RemoveAt(0); if (old.Alive) old.age = Mathf.Max(old.age, old.life - k.stackFadeOut); }
-            // push the column up, newest at the bottom
-            foreach (var x in stack) x.a += new Vector2(0, k.stackStep);
-            var p = new Vector2(k.stackX + Fx.Rand(-k.stackJitter, k.stackJitter), fx.BossCentre.y - k.stackBelow);
-            var sn = k.smallNumber; var sc = k.smallChip;
-            // weak hits read bigger and gold, resisted ones smaller and grey; all of them punch in scale
-            bool calm = S != null && S.feel != null && S.feel.reducedMotion;
-            float size = sn.size * (weak ? k.weakScale : resist ? k.resistScale : 1f);
-            var ncol = weak ? k.weakColour : resist ? k.resistColour : col;
-            var n = Pop(s, p + sn.offset, ncol, size, sn.life, sn.rise, calm ? sn.popFrom : 1f, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
-            if (n != null && !calm) Punch(n, k.hitPunch.x, k.hitPunch.y * (weak ? 1.1f : resist ? 0.9f : 1f), k.hitPunch.z, k.hitPunchSettle);
-            if (n != null) stack.Add(n);
-            ElementWord(n, weak, resist, k.elementWordOffset, k);
-            // the element word now sits on the left too, so the chip steps further out to stay clear of it
-            bool word = !string.IsNullOrEmpty(weak ? k.weakWord : resist ? k.resistWord : null);
-            if (chip != null) Pop(chip, p + sc.offset - new Vector2(word ? k.chipShiftForWord : 0, 0), k.chipColour, sc.size, sc.life, sc.rise, sc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c));
         }
 
         /// <summary>
-        /// The small WEAK or resist word under a boss hit number (Elements on), a child of the number so it moves, punches
-        /// and fades with it (the small hit column pushes numbers up).
+        /// The small WEAK or resist word under a boss hit number (Elements on), a child of the number so it moves and
+        /// fades with it.
         /// </summary>
         void ElementWord(FxItem host, bool weak, bool resist, Vector2 local, DamageNumbersTuning k)
         {
@@ -243,36 +239,54 @@ namespace Heroes.Presentation
             DarkEdge(host, t, k.smallEdge, k.outlineColour);
         }
 
-        void AddTotal(double d)
+        void AddTotal(double d, int run, Color col, string note, bool big)
         {
             var k = Tuning<DamageNumbersTuning>.I;
             float now = HeroesFx.Now;
-            if (now - totalLast > k.totalReset) { totalSum = 0; totalHits = 0; }
-            totalSum += d; totalLast = now; totalPop = k.totalPopTime; totalHits++;
-            if (totalHits < 2) return;   // one hit needs no total
+            if (now - totalLast > k.totalReset || run > totalRun) { totalSum = 0; totalHits = totalSteps = 0; }
+            totalRun = Mathf.Max(totalRun, run);
+            if (now - totalLast > 0.04f || totalSteps == 0) totalSteps++;   // hits that land together are one step
+            totalSum += d; totalLast = now; totalHits++;
+            totalPop = totalPopLen = k.totalPopTime; totalPopAmt = k.totalPopScale;
+            if (big && totalHits < 2) { EndTotal(); return; }   // one big hit has its own number on the boss
             if (total == null || !total.Alive) MakeTotal();
-            if (totalText != null) totalText.text = "-" + Mathf.RoundToInt((float)totalSum).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-            if (total != null) total.age = 0;   // MakeTotal makes nothing without an effect stage (batchmode, tests)
+            if (total == null || totalText == null) return;   // MakeTotal makes nothing without an effect stage (batchmode, tests)
+            totalText.text = Mathf.RoundToInt((float)totalSum).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            totalText.color = col; totalText.fontSize = Mathf.Min(k.totalSizes.y, k.totalSizes.x + k.totalSizeStep * (totalSteps - 1));
+            if (totalNote != null) { totalNote.text = note; totalNote.color = note == k.resistWord ? k.resistColour : k.chipColour; totalNote.rectTransform.anchoredPosition = new Vector2(0, totalText.fontSize * 0.5f + k.elementWordSize * 0.45f); }
+            total.age = 0; total.life = k.totalLife;
         }
 
+        void EndTotal() { if (total != null && total.Alive) total.life = Mathf.Min(total.life, total.age); }
+
+        /// <summary>The running total's text: the hero's colour of the last hit over a dark edge, a size up with every step, a pop on each.</summary>
         void MakeTotal()
         {
             if (S == null) return;
-            // under the per-hit stack on the right, clear of the boss line (y 1680) in the centre
             var tk = Tuning<DamageNumbersTuning>.I;
             total = S.Group(FxLayer.Numbers, tk.totalAt, tk.totalLife, null, 0, true);
             total.rt.sizeDelta = tk.totalBox;
-            var t = total.go.AddComponent<TextMeshProUGUI>();
-            t.fontSize = tk.totalSize; t.alignment = TextAlignmentOptions.Center; t.color = tk.totalColour; t.fontStyle = FontStyles.Bold;
-            t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.NoWrap; Outline(t, tk.totalOutline, tk.totalOutlineColour);
-            float popTime = tk.totalPopTime, popScale = tk.totalPopScale, fade = tk.totalFade;
-            totalText = t;
+            TextMeshProUGUI Text(GameObject o, float size)
+            {
+                var x = o.AddComponent<TextMeshProUGUI>();
+                x.fontSize = size; x.alignment = TextAlignmentOptions.Center; x.fontStyle = FontStyles.Bold;
+                x.raycastTarget = false; x.textWrappingMode = TextWrappingModes.NoWrap; x.overflowMode = TextOverflowModes.Overflow; return x;
+            }
+            var t = Text(total.go, tk.totalSizes.x);
+            var go = new GameObject("total_note", typeof(RectTransform)); var nrt = (RectTransform)go.transform;
+            nrt.SetParent(total.rt, false); nrt.anchorMin = nrt.anchorMax = nrt.pivot = new Vector2(0.5f, 0.5f); nrt.sizeDelta = new Vector2(tk.totalBox.x, tk.elementWordSize * tk.boxHeightPerSize);
+            var note = Text(go, tk.elementWordSize);
+            float fade = tk.totalFade, baseSize = tk.totalSizes.x;
+            totalText = t; totalNote = note;
             total.tick = (x, p) =>
             {
-                float k = totalPop > 0 ? 1 + popScale * (totalPop / popTime) : 1;
+                float k = totalPop > 0 && !Calm ? 1 + totalPopAmt * (totalPop / Mathf.Max(0.01f, totalPopLen)) : 1;
                 x.rt.localScale = Vector3.one * k;
-                var c = t.color; c.a = Mathf.Clamp01((x.life - x.age) / fade); t.color = c;
+                x.rt.anchoredPosition = x.a + new Vector2(0, (t.fontSize - baseSize) * 0.4f);   // it grows upward, off the cast note's row
+                float a = Mathf.Clamp01((x.life - x.age) / fade);
+                var c = t.color; c.a = a; t.color = c; c = note.color; c.a = a; note.color = c;
             };
+            DarkEdge(total, t, tk.totalEdge, tk.outlineColour); DarkEdge(total, note, tk.smallEdge, tk.outlineColour);
         }
 
         /// <summary>
@@ -467,47 +481,50 @@ namespace Heroes.Presentation
         /// <summary>A bold label's width, near enough to size a plate by.</summary>
         internal static float LabelWidth(string text, float size) => text.Length * size * 0.58f;
 
-        FxItem chainItem, chainPlate; int chainN;
+        FxItem chainItem; int chainN;
 
         /// <summary>
-        /// One chain step: the counter in the strip over the board's top right (between the ability names and the first gems), sized and coloured by its level (HTML 3258-3262),
-        /// takes the last step's place with a small bump. The big moment is saved for the end of the chain (ChainEnd), so a
-        /// long one builds up to one accent instead of repeating it on every step.
+        /// One chain link: the counter to the left of the boss, opposite the running total, takes the last one's place a size
+        /// bigger and a colour hotter, with a bump that grows too. It carries the excitement of a chain, since the board
+        /// itself shows one calm beat per link. It was a 40 px line squeezed between the ability names and the gems.
         /// </summary>
         public void Chain(int n)
         {
             var k = Tuning<DamageNumbersTuning>.I;
-            chainN = n; ChainText(n, k, 1f, k.chainLife, k.chainStepPeak);
+            chainN = n; ChainText(n, k, 1f, k.chainLife, 1 + k.chainStepPunch * Mathf.Clamp(n - 1, 1, 6));
         }
 
         void ChainText(int n, DamageNumbersTuning k, float sizeMul, float life, float peak)
         {
             if (chainItem != null && chainItem.Alive) chainItem.life = Mathf.Min(chainItem.life, chainItem.age);   // one counter at a time
             int lv = Mathf.Clamp(n, 0, 5);
-            bool calm = S != null && S.feel != null && S.feel.reducedMotion;
-            // the low steps were pale grey and got lost over the gems: they are light gold now, on a dark torn plate
-            var col = lv < 3 ? k.chainLowColour : k.chainColours[lv]; float size = k.chainSizes[lv] * sizeMul, w = LabelWidth("CHAIN x" + n, size);
-            if (chainPlate != null && chainPlate.Alive) chainPlate.life = Mathf.Min(chainPlate.life, chainPlate.age);
-            // no flare: the counter's strip is only as tall as the counter, and the flare lay over the gems and ability names
-            chainPlate = LabelPlate(S, k.chainAt - new Vector2(w * 0.5f, 0), w, size, col, life, k.chainRise, false, k.chainPlateTall);
-            var it = chainItem = Pop("CHAIN x" + n, k.chainAt, col, k.chainSizes[lv] * sizeMul, life, k.chainRise, 1f);
+            var col = lv < 3 ? k.chainLowColour : k.chainColours[lv]; float size = (k.chainSizes[lv] + k.chainSizePast * Mathf.Clamp(n - 5, 0, 4)) * sizeMul;
+            var it = chainItem = Pop("x" + n, k.chainAt, col, size, life, k.chainRise, 1f);
             if (it == null || !(it.data is TextMeshProUGUI t)) return;
-            t.alignment = TextAlignmentOptions.Right; it.rt.pivot = new Vector2(1f, 0.5f);
-            if (!calm) Punch(it, k.chainPunch.x, peak, k.chainPunch.w, k.chainPunchSettle);
-            DarkEdge(it, t, k.chainEdge, k.outlineColour);   // full alpha text over a 5 px dark edge, in front of the rays
+            // the word over the number, a child so it bumps and fades with it
+            var go = new GameObject("chain_word", typeof(RectTransform)); var rt = (RectTransform)go.transform;
+            rt.SetParent(it.rt, false); rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0, size * 0.42f + k.chainWordSize * 0.5f); rt.sizeDelta = new Vector2(k.boxWidth, k.chainWordSize * k.boxHeightPerSize);
+            var w = go.AddComponent<TextMeshProUGUI>();
+            w.text = "CHAIN"; w.fontSize = k.chainWordSize; w.alignment = TextAlignmentOptions.Center; w.fontStyle = FontStyles.Bold; w.color = col;
+            w.raycastTarget = false; w.textWrappingMode = TextWrappingModes.NoWrap; w.overflowMode = TextOverflowModes.Overflow;
+            var pop = it.tick; it.tick = (x, p) => { pop?.Invoke(x, p); var c = w.color; c.a = t.color.a; w.color = c; };
+            if (!Calm) Punch(it, 0.8f, peak, k.chainPunchRise, k.chainPunchSettle);
+            DarkEdge(it, t, k.chainEdge, k.outlineColour); DarkEdge(it, w, k.smallEdge, k.outlineColour);
         }
 
         /// <summary>
-        /// The chain is over (the rules have nothing left to resolve): from chainStampFrom steps the final count stamps in
-        /// once, bigger, over the painted ray burst (ui-chain-burst), or the drawn rays from chainBurstFrom without it.
+        /// The chain is over and its last shot has landed. From chainStampFrom links the final count stamps in once more, and
+        /// the running total jumps with it: both by more the longer the chain was, so a long chain ends bigger than a short one.
         /// </summary>
         void ChainEnd(int n)
         {
             var k = Tuning<DamageNumbersTuning>.I;
             if (S == null || n < k.chainStampFrom) return;
-            ChainText(n, k, k.chainStampSize, k.chainStampLife, k.chainPunch.y + k.chainPunch.z * Mathf.Clamp(n - 2, 0, 3));
-            // no burst behind it: the counter's strip has ability names over it and gems under it (chainBurstOn brings the rays back)
-            if (k.chainBurstOn && n >= k.chainBurstFrom) ChainBurst(n, k);
+            int past = Mathf.Clamp(n - k.chainStampFrom, 0, 4);
+            ChainText(n, k, k.chainStampSize + k.chainStampStep * past, k.chainStampLife, k.chainStampPunch.x + k.chainStampPunch.y * past);
+            if (total != null && total.Alive) { total.age = 0; totalPop = totalPopLen = k.totalEndTime; totalPopAmt = k.totalEndPunch.x + k.totalEndPunch.y * past; }
+            if (n >= k.chainBurstFrom) ChainBurst(n, k);
         }
 
         /// <summary>
@@ -530,51 +547,13 @@ namespace Heroes.Presentation
             };
         }
 
-        /// <summary>
-        /// The end of a chain of 5 and up (heroes.html fxC_chain): orange rays, a glow, a ring and sparks burst from behind the counter
-        /// on the Impact layer, which draws under the Numbers layer, so the counter stays on top and readable. The rays
-        /// are alpha blended at chainBurstColour's alpha (0.9) with no HDR boost, so bloom does not wash them cream. The
-        /// burst sits under the counter's middle (x 820); no ray reaches past chainRayReach (200 px, so x 1020 at most),
-        /// nor above chainRayTopY, so the boss panel, its telegraph line and the screen edge stay clear.
-        /// </summary>
+        /// <summary>The end of a chain of 5 and up: one painted burst behind the counter and a few sparks, on the Impact layer under the numbers.</summary>
         void ChainBurst(int n, DamageNumbersTuning k)
         {
-            if (S == null) return;
-            var at = k.chainAt + k.chainBurstOffset; var col = k.chainBurstColour; var hot = Color.Lerp(col, Color.white, k.chainHotWhite);
-            float life = k.chainBurstLife;
-            Fx.Glow(FxLayer.Impact, at, col, k.chainGlowSize, life, k.chainGlowBright, 0, 0.12f);
-            Fx.Ring(FxLayer.Impact, at, col, k.chainRingFrom, k.chainRingTo, life, k.chainRingBright, true);
-            int rays = Mathf.Min(k.chainRaysMax, k.chainRays + (n - k.chainBurstFrom));
-            var g = S.Group(FxLayer.Impact, at, life, null, 0, true);
-            var parts = new List<(RectTransform rt, Image img, float ang, float len, float reach)>();
-            for (int i = 0; i < rays; i++)
-            {
-                // even spokes with a little jitter, the HTML's 8 directions at 45 degrees from 11 degrees
-                float ang = i * 360f / rays + 11f + Fx.Rand(-6, 6);
-                var go = new GameObject("chain_ray", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                var rt = (RectTransform)go.transform; rt.SetParent(g.rt, false); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0, 0.5f);
-                rt.localRotation = Quaternion.Euler(0, 0, ang);
-                var img = go.GetComponent<Image>(); img.sprite = FxTex.Get(FxShape.Wedge); img.material = FxMat.Alpha(k.chainRayBright); img.raycastTarget = false;
-                // the farthest this ray may reach from the centre: the cap, and for upward rays the height limit
-                float up = Mathf.Sin(ang * Mathf.Deg2Rad), reach = k.chainRayReach;
-                if (up > 0.01f) reach = Mathf.Min(reach, (k.chainRayTopY - at.y) / up);
-                parts.Add((rt, img, ang, k.chainRaySize.x * Fx.Rand(0.75f, 1.15f), Mathf.Max(0, reach)));
-            }
-            float start = k.chainRayStart, wid = k.chainRaySize.y;
-            g.tick = (it, p) =>
-            {
-                float grow = Ease.OutCubic(Mathf.Clamp01(p / 0.45f)), fade = 1 - Ease.InQuad(p);
-                foreach (var q in parts)
-                {
-                    var dir = new Vector2(Mathf.Cos(q.ang * Mathf.Deg2Rad), Mathf.Sin(q.ang * Mathf.Deg2Rad));
-                    float off = Mathf.Min(start + q.len * 0.35f * p, q.reach), len = Mathf.Min(q.len * grow, q.reach - off);
-                    q.rt.anchoredPosition = dir * off;
-                    q.rt.sizeDelta = len < 0.5f ? Vector2.zero : new Vector2(len, wid * (1 - 0.4f * p));
-                    q.img.color = Fx.Hdr(Color.Lerp(hot, col, p), col.a * fade);
-                }
-            };
-            var b = Fx.Sparks(hot, col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = k.chainSparkSpeed.x; b.speedMax = k.chainSparkSpeed.y; b.sizeMin = k.chainSparkSize.x; b.sizeMax = k.chainSparkSize.y;
-            Fx.Emit(FxLayer.Impact, at, b);
+            var col = k.chainColours[k.chainColours.Length - 1];
+            Fx.ArtImpact(FxLayer.Impact, k.chainAt, col, k.chainBurstSize + k.chainBurstStep * Mathf.Min(4, n - k.chainBurstFrom), k.chainBurstLife, k.chainBurstBright);
+            var b = Fx.Sparks(Color.Lerp(col, Color.white, 0.3f), col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = k.chainSparkSpeed.x; b.speedMax = k.chainSparkSpeed.y; b.sizeMin = k.chainSparkSize.x; b.sizeMax = k.chainSparkSize.y;
+            Fx.Emit(FxLayer.Impact, k.chainAt, b);
         }
 
         /// <summary>A big word stamped over a point: 140% to 100%, held, then faded (mega names, BROKEN).</summary>
@@ -590,7 +569,7 @@ namespace Heroes.Presentation
         public void Tick(float dt)
         {
             if (totalPop > 0) totalPop -= dt;
-            if (chainN > 0 && (fx.G == null || fx.G.res == null || fx.G.over)) { int n = chainN; chainN = 0; ChainEnd(n); }
+            if (chainN > 0 && (fx.G == null || fx.G.res == null || fx.G.over) && HeroesFx.Now > fx.LinkLand + 0.03f) { int n = chainN; chainN = 0; ChainEnd(n); }
         }
     }
 }
