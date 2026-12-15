@@ -27,6 +27,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: team);
             if (!fast) CutsceneDirector.FastOverride = false;
             var g = FxCapture.Game.Game;
+            Abil2Kit.PinOld(Slot);   // on the new set since 15 Dec; the old kind stays playable
             Assert.AreEqual("revive", g.team[Slot].Sp.Kind, "Brann is not in slot " + Slot);
             foreach (var h in g.team) h.Hp = System.Math.Round(h.Max * 0.5);
             if (anyDown) { g.team[2].Hp = 0; g.team[4].Hp = 0; }

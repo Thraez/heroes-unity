@@ -28,6 +28,7 @@ namespace Heroes.Tests.PlayMode
             if (!fast) CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
             var g = FxCapture.Game.Game;
+            Abil2Kit.PinOld(Slot);   // on the new set since 15 Dec; the old kind stays playable
             Assert.AreEqual("nukex", g.team[Slot].Sp.Kind, "Oska is not in slot " + Slot);
             foreach (var h in g.team) h.Hp = System.Math.Round(h.Max * 0.5);
             if (flood)
