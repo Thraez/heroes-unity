@@ -884,12 +884,26 @@ namespace Heroes.Presentation.Bosses
             var fistArt = FxArt.Get("colossus-fist");
             var fistUse = fistArt != null ? fistArt : fistSp;
             for (int i = nTrail - 1; i >= 0; i--) trail[i] = Kid("trail", fistUse, FxMat.Alpha());
+            // the painted fist is cut off flat at the wrist. A dark bark knot under the fist rounds the cut off and a soft
+            // shade over it fades the cut line into the knot, so the arm seems to grow out of the fist (scrb_09_sweep_3
+            // showed the bare cut as a straight edge on the struck hero)
+            var cuff = fistArt != null ? Kid("cuff", dot, FxMat.Alpha()) : null;
             var fistIm = Kid("fist", fistUse, FxMat.Alpha());
+            var cuffShade = fistArt != null ? Kid("cuffShade", FxTex.Get(FxShape.Glow), FxMat.Alpha()) : null;
+            // with the painted arm, the drawn arm's parts (and the rim glow with the painted fist) are never placed: switch
+            // them off, so none of them is left lying in the scene as an unplaced 100 px square
+            if (armArt != null)
+                for (int i = 0; i < g.rt.childCount; i++)
+                {
+                    var ch = g.rt.GetChild(i); string n = ch.name;
+                    if (n != "armArt" && n != "fist" && n != "trail" && n != "cuff" && n != "cuffShade" && !(n == "rim" && fistArt == null)) ch.gameObject.SetActive(false);
+                }
+            foreach (var tr0 in trail) tr0.enabled = false;   // a trail copy is drawn only while it is on
             // streaks sit at these shares of the half width from the centre line, broken into one 20 to 50 px dash per arm
             // segment at a fixed random spot, so they read as bark grain, not rails (part 9 fix)
             float[] streakAt = { -0.55f, 0.42f, -0.18f };
             float Hash(int a, int b) { float v = Mathf.Sin(a * 12.9898f + b * 78.233f) * 43758.5453f; return v - Mathf.Floor(v); }
-            float rot = 0;
+            float rot = 0, hook = 0, lastAge = 0;
             float FistRot(float t, Vector2 h)
             {
                 var fr = fixedRot != null ? fixedRot(t) : null;
@@ -902,10 +916,19 @@ namespace Heroes.Presentation.Bosses
             {
                 float t = t0 + it.age, al = alpha(t);
                 var h = head(t); var a = ShoulderNow();
-                var c = overhand ? new Vector2(Mathf.Lerp(a.x, h.x, 0.85f), Mathf.Max(a.y, h.y) + k.rootArc)
-                                 : (a + h) * 0.5f + new Vector2(0, k.rootBow);
-                Vector2 Bez(float u) { float v = 1 - u; return v * v * a + 2 * v * u * c + u * u * h; }
-                var span = h - a; var perp = span.sqrMagnitude > 1 ? new Vector2(-span.y, span.x).normalized : Vector2.up;
+                float sc = scale(t), r = FistRot(t, h);
+                // the arm ends at the wrist of the painted fist (the middle of its flat cut), not at the fist's centre.
+                // While the fist is held at a fixed angle (the sweep), the arm also bends round to come in along the
+                // wrist; otherwise it hung straight down onto the back of the hand and left the cut bare.
+                var wristDir = new Vector2(-Mathf.Sin(r * Mathf.Deg2Rad), Mathf.Cos(r * Mathf.Deg2Rad));   // the sprite's up: from the knuckles to the wrist
+                var e = fistArt != null ? h + wristDir * (fist * sc * k.fistWristAt) : h;
+                bool held = fistArt != null && fixedRot != null && fixedRot(t).HasValue;
+                hook = Mathf.MoveTowards(hook, held ? 1 : 0, Mathf.Max(0, it.age - lastAge) / Mathf.Max(0.01f, k.wristHookTime)); lastAge = it.age;
+                var c = overhand ? new Vector2(Mathf.Lerp(a.x, e.x, 0.85f), Mathf.Max(a.y, e.y) + k.rootArc)
+                                 : (a + e) * 0.5f + new Vector2(0, k.rootBow);
+                if (hook > 0) c = Vector2.Lerp(c, e + wristDir * k.wristHook, Ease.OutCubic(hook));
+                Vector2 Bez(float u) { float v = 1 - u; return v * v * a + 2 * v * u * c + u * u * e; }
+                var span = e - a; var perp = span.sqrMagnitude > 1 ? new Vector2(-span.y, span.x).normalized : Vector2.up;
                 Vector2 Pt(float u) => Bez(u) + perp * Mathf.Sin(u * Mathf.PI) * Mathf.Sin(u * 9f + t * 7f) * k.rootWobble;
                 var darkC = new Color(k.rootDark.r, k.rootDark.g, k.rootDark.b, al);
                 var seamC = new Color(k.rootSeam.r, k.rootSeam.g, k.rootSeam.b, k.rootSeam.a * al);
@@ -1017,15 +1040,26 @@ namespace Heroes.Presentation.Bosses
                     tufts[i].color = new Color(MossLit.r, MossLit.g, MossLit.b, al);
                 }
                 }
-                float sc = scale(t), r = FistRot(t, h);
                 var fr2 = fistIm.rectTransform;
                 fr2.anchoredPosition = h; fr2.sizeDelta = Vector2.one * fist * sc; fr2.localRotation = Quaternion.Euler(0, 0, r);
                 fistIm.color = new Color(1, 1, 1, al);
+                if (cuff != null)
+                {
+                    float cut = fist * sc * k.fistWristWide, ang = Mathf.Atan2(wristDir.y, wristDir.x) * Mathf.Rad2Deg;
+                    // a Dot is solid to about 0.78 of its rect; its local x runs along the wrist, away from the knuckles
+                    var cr = cuff.rectTransform; cr.anchoredPosition = e + wristDir * cut * 0.12f; cr.localRotation = Quaternion.Euler(0, 0, ang);
+                    cr.sizeDelta = new Vector2(cut * 0.75f, cut * 1.12f) / 0.78f;
+                    cuff.color = new Color(k.cuffColour.r, k.cuffColour.g, k.cuffColour.b, k.cuffColour.a * al);
+                    var cs = cuffShade.rectTransform; cs.anchoredPosition = e; cs.localRotation = Quaternion.Euler(0, 0, ang);
+                    cs.sizeDelta = new Vector2(cut * 0.9f, cut * 1.5f);
+                    cuffShade.color = new Color(0, 0, 0, k.cuffShade * al);
+                }
                 bool tr2 = trailOn(t);
                 for (int i = 0; i < trail.Length; i++)
                 {
                     float ti = t - (i + 1) * k.trailGap;
                     bool on = tr2 && ti >= t0;
+                    trail[i].enabled = on;
                     trail[i].color = new Color(1, 1, 1, on ? 0.42f * al * (1 - (float)i / (trail.Length + 1)) : 0);
                     if (!on) continue;
                     var tt = trail[i].rectTransform;
@@ -1210,18 +1244,20 @@ namespace Heroes.Presentation.Bosses
                 }, rear, true));
             }
             float capA = Mathf.Min(arc.a, HeroesFx.FigureCoverMax);
-            int wisps = Mathf.Max(0, k.sweepWisps);
+            // The wisps were Streak wedges with their blunt ends at the front: five of them piled up just behind the fist,
+            // where their hard top and bottom edges and blunt ends read as one faint grey box on the struck hero
+            // (scrb_09_sweep_3, p9_b1_sweep_travel). Now they are a few stretched soft glows, which fade to nothing on
+            // every side, dimmer, and they trail well behind the fist so nothing stacks up at the wrist.
+            int wisps = Mathf.Max(0, k.sweepStreaks);
             for (int i = 0; i < wisps; i++)
             {
-                float back = Fx.Rand(0, 140), dy = Fx.Rand(-k.sweepPuffSpread, k.sweepPuffSpread), ph = Fx.Rand(0, 10);
-                var size = new Vector2(Fx.Rand(220, 520), Fx.Rand(12, 26));
-                // the streak's fat end faces the front, so mirror it
-                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Streak), new Vector2(-400, y), size, Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
+                float back = Fx.Rand(k.sweepStreakBack.x, k.sweepStreakBack.y), dy = k.sweepPuffSpread * (wisps > 1 ? Mathf.Lerp(-0.8f, 0.8f, (float)i / (wisps - 1)) : 0) + Fx.Rand(-10, 10), ph = Fx.Rand(0, 10);
+                var size = new Vector2(Fx.Rand(240, 420), Fx.Rand(20, 34));   // a Glow is bright only near its middle, so this reads about a third as big
+                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(-400, y), size, Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>
                 {
                     float t = rear + it.age;
-                    it.rt.localScale = new Vector3(-1, 1, 1);
                     it.rt.anchoredPosition = new Vector2(Front(t) - back - size.x * 0.5f, y + dy + 8 * Mathf.Sin(it.age * 12 + ph));
-                    it.img.color = Fx.Hdr(arc, capA * (0.6f + 0.4f * Mathf.PerlinNoise(it.age * 9 + ph, 0.7f)) * ArcFade(it.age));
+                    it.img.color = Fx.Hdr(arc, capA * k.sweepStreakAlpha * (0.6f + 0.4f * Mathf.PerlinNoise(it.age * 9 + ph, 0.7f)) * ArcFade(it.age));
                 }, rear, true);
             }
             S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), new Vector2(-400, y), new Vector2(200, 200), Fx.Hdr(arc, 0), FxMat.Add(1f), life, (it, p) =>

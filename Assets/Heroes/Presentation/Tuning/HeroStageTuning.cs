@@ -168,7 +168,9 @@ namespace Heroes.Presentation
 
         [Header("Moved panels (were placed for the old card row)")]
         [Tooltip("Message line: x, y, width, height. Over the board's top rows.")] public Vector4 bannerRect = new Vector4(40, 860, 1000, 110);
-        [Tooltip("Cast note: x, y, width, height. Drawn in front of the heroes, over the single bubble row (tops at about 1696) and under the tapped hero panel (1764), clear of the Rush box at the top right (BossPlateTuning.notePos and HeroesGameHudTuning.notePos match it).")] public Vector4 noteRect = new Vector4(90, 1702, 900, 62);
+        [Tooltip("Cast note: x, y, width, height. Its own row, 1766 to 1822: over two stacked hero bubbles (their tops reach about 1760), under the running damage total (DamageNumbersTuning.totalAt, glyphs from about 1842) and the big boss number (its foot is near 1868). Drawn in front of the heroes and of the effects. While the tapped hero panel is open (abilityRect, from 1764) the note sits notePanelGap under the panel. It was 90, 1702, 900, 62, which two stacked bubbles ran into.")] public Vector4 noteRect = new Vector4(90, 1766, 900, 56);
+        [Tooltip("Canvas px between the cast note and the tapped hero panel above it, while that panel is open.")] public float notePanelGap = 6;
+        [Tooltip("The cast note is sorted this far over the Impact effect layer (50), so an ability's effect on the boss does not cover the line that says what it did. Keep it under 10: damage numbers (60) and screen flashes (70) stay in front.")] [Range(1, 9)] public int noteSortOverImpact = 5;
         [Tooltip("Next-gem preview row: y, height. Along the board's top edge.")] public Vector2 previewRow = new Vector2(1082, 16);
 
         [Serializable]

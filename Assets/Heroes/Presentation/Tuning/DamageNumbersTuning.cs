@@ -31,7 +31,7 @@ namespace Heroes.Presentation
         public float underlaySoftness = 0.4f;
 
         [Header("Boss hits, big")]
-        public PopLook bigNumber = new PopLook { offset = new Vector2(0, 40), size = 150, life = 1.1f, rise = 150, popFrom = 1.8f };
+        [Tooltip("The big total on the boss. Its row: it starts with its foot near canvas 1868, over the cast note (HeroStageTuning.noteRect, top 1822), and after its rise its top is near 2123, under the boss status row (BossPlateTuning.statusPos, 2140). The offset is from the boss centre (y 1935); it was (0, 40), which ended on the status row.")] public PopLook bigNumber = new PopLook { offset = new Vector2(0, -15), size = 150, life = 1.1f, rise = 150, popFrom = 1.8f };
         public PopLook bigChip = new PopLook { offset = new Vector2(0, -90), size = 56, life = 1.1f, rise = 60, popFrom = 1.5f };   // under the big number, so it stays below canvas 2000
         [Tooltip("Edge width of the big number.")] public float bigOutline = 0.28f;
 
@@ -47,12 +47,12 @@ namespace Heroes.Presentation
         public Vector2 elementWordOffset = new Vector2(-115, -6);
         [Tooltip("Canvas px the multiplier chip of a small hit moves further left when the element word also shows there.")] public float chipShiftForWord = 110;
         public PopLook smallChip = new PopLook { offset = new Vector2(-125, 4), size = 36, life = 0.9f, rise = 70, popFrom = 1.4f };
-        [Tooltip("Most small numbers in the column; the oldest fades out early past this.")] public int stackMax = 6;
+        [Tooltip("Most small numbers in the column; the oldest fades out early past this.")] public int stackMax = 4;
         [Tooltip("Seconds left on a number pushed out of the column.")] public float stackFadeOut = 0.15f;
-        [Tooltip("Canvas pixels each new number pushes the column up.")] public float stackStep = 64;
+        [Tooltip("Canvas pixels each new number pushes the column up.")] public float stackStep = 58;
         [Tooltip("Canvas x of the column.")] public float stackX = 870;
         [Tooltip("Random spread of the column x, canvas pixels each way.")] public float stackJitter = 20;
-        [Tooltip("Canvas pixels the column sits below the boss centre.")] public float stackBelow = 80;
+        [Tooltip("Canvas pixels the column's first number sits below the boss centre (y 1935). 15 starts it at 1920, a row over the running total (totalAt); four numbers 58 apart then top out near 2115, under the boss status row (2140). It was 80 with six numbers 64 apart, which reached the status row.")] public float stackBelow = 15;
 
         [Header("Multiplier chip")]
         [Tooltip("Colour of the x1.5 style chip next to a boss hit.")] public Color chipColour = new Color(1f, 0.89f, 0.48f);
@@ -61,7 +61,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds without a hit before the total starts again.")] public float totalReset = 1.4f;
         [Tooltip("Pop timer set by each hit, seconds.")] public float totalPopTime = 0.12f;
         [Tooltip("Extra scale at the start of the total pop (0.25 = 25%).")] public float totalPopScale = 0.25f;
-        public Vector2 totalAt = new Vector2(840, 1795);
+        [Tooltip("Centre of the running total. Its row is between the cast note (HeroStageTuning.noteRect, top 1822) and the first number of the column (1920). It was at y 1795, inside the note's row.")] public Vector2 totalAt = new Vector2(840, 1862);
         public Vector2 totalBox = new Vector2(420, 80);
         public float totalLife = 2.0f;
         public float totalSize = 50;
@@ -70,17 +70,25 @@ namespace Heroes.Presentation
         public Color totalOutlineColour = new Color(0.165f, 0.039f, 0.071f);
         [Tooltip("Seconds over which the total fades out at the end of its life.")] public float totalFade = 0.4f;
 
+        [Header("Hero hits: where the numbers sit (off the faces)")]
+        [Tooltip("Canvas pixels above HeroesFx.CardFeet (the ledge top, where the figure meets the name strip) where a damage number's baseline starts: low on the body, clear of the name.")] public float heroStartLift = 14;
+        [Tooltip("Canvas pixels the second alternating row of numbers and badges starts above the first, so neighbours hit together do not run into each other.")] public float heroRowLift = 44;
+        [Tooltip("Canvas pixels above HeroesFx.CardFeet for the centre of a shield badge or the word blocked when no damage number shows.")] public float heroBlockLift = 56;
+        [Tooltip("Canvas pixels a hero's number, badge or the word blocked moves to the right while it rises, so it ends beside the head. The same side for every hero: mirrored, two neighbours' numbers would share one gap.")] public float heroDrift = 58;
+        [Tooltip("Canvas pixels under HeroesFx.CardHead (the middle of the head) where a rising number, badge or word stops: its top never passes this, so it ends at the chin, not on the face. heroDamage.rise and heroShield.rise are the most it rises; a number with a shield badge over it rises only as far as the badge can.")] public float heroHeadClear = 90;
+        [Tooltip("Top of a number's digits above its text-box centre, as a share of the font size (the cap height less baselineShare).")] public float heroCapTop = 0.38f;
+
         [Header("Hero card hits")]
-        [Tooltip("Canvas pixels above the card top for the two alternating rows of shield badges and the word blocked.")] public Vector2 heroRows = new Vector2(-120, -80);
-        [Tooltip("Canvas pixels above CardTop (play y 540) where a damage number's baseline sits: 50 puts it at play y 590, 30 px above the drawn card top (560), clear of the hero name.")] public float heroBaseline = -140;
-        [Tooltip("Canvas pixels the second alternating row of damage numbers sits above the first.")] public float heroRowStep = 40;
+        [Tooltip("Unused since the numbers moved off the faces (heroBlockLift and heroRowLift place the badges now).")] public Vector2 heroRows = new Vector2(-120, -80);
+        [Tooltip("Unused since the numbers moved off the faces: CardTop less 140 was play y 1454, on the face (heroStartLift places the baseline now).")] public float heroBaseline = -140;
+        [Tooltip("Unused since the numbers moved off the faces (heroRowLift).")] public float heroRowStep = 40;
         [Tooltip("Baseline to text-box centre as a share of the font size (centre-aligned TextMeshPro text), so every size gets the same baseline.")] public float baselineShare = 0.345f;
         public float heroSizeHeavy = 72;
         public float heroSizeLight = 58;
         public PopLook heroDamage = new PopLook { size = 58, life = 0.95f, rise = 110, popFrom = 1.6f };
         public Color heroDamageColour = new Color(1f, 0.32f, 0.3f);
         public PopLook heroShield = new PopLook { size = 40, life = 0.95f, rise = 110, popFrom = 1.4f };
-        [Tooltip("Canvas pixels the shield line sits above the damage line.")] public float heroShieldStep = 70;
+        [Tooltip("Canvas pixels the shield badge's centre sits above the damage number's centre.")] public float heroShieldStep = 70;
         public Color shieldColour = new Color(0.65f, 0.85f, 1f);
         public float blockedSize = 40;
         [Tooltip("Charge bar lost, shown as -0.4. Offset from the hero's chest (canvas 1562): -274 is the charge segment row (canvas 1288) it describes.")] public PopLook barLost = new PopLook { offset = new Vector2(0, -274), size = 36, life = 0.9f, rise = 40, popFrom = 1.2f };

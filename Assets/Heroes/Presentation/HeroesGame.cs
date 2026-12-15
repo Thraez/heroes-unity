@@ -319,6 +319,7 @@ namespace Heroes.Presentation
             BuildBoard();
             BuildHeroes();
             PlateToFront();   // the Rush box and the cast note in front of the hero figures
+            NoteToFront();    // and the cast note in front of the effects too
             BuildBanner();
             BuildOffer();
             BuildEnd();
@@ -389,8 +390,8 @@ namespace Heroes.Presentation
                 v.gem.sprite = Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Gem); v.gem.rectTransform.pivot = new Vector2(0.5f, 0.5f); v.gem.rectTransform.anchoredPosition = new Vector2(96, 96);
                 var mk = Box(root, "Mark", 48, 48, 96, 96, Color.black); v.mark = mk.GetComponent<Image>(); v.mark.raycastTarget = false;
                 v.label = MakeText(mk, "L", 0, 0, 96, 96, gt.markFont, TextAlignmentOptions.Center, Color.white); v.label.fontStyle = FontStyles.Bold;
-                var ice = Box(root, "Ice", 4, 4, 184, 184, gt.iceFill); v.ice = ice.GetComponent<Image>(); v.ice.raycastTarget = false;
-                var it = MakeText(ice, "T", 0, 0, 184, 50, gt.iceLabelFont, TextAlignmentOptions.Center, gt.iceLabel); it.text = "ICE"; it.rectTransform.anchoredPosition = new Vector2(0, 0);
+                // the ice over a frozen gem: this is only its glass pane; HudBuildCell (BuildIce) styles it and adds the rim, frost, glints and thaw badge
+                var ice = Box(root, "Ice", 0, 0, 192, 192, Color.white); v.ice = ice.GetComponent<Image>(); v.ice.raycastTarget = false;
                 v.flash = Box(root, "Flash", 8, 8, 176, 176, Color.white).GetComponent<Image>(); v.flash.raycastTarget = false;
                 cells[j] = v;
                 HudBuildCell(j, root, v);

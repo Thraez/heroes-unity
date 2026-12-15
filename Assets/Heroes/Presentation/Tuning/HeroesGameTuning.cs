@@ -32,9 +32,9 @@ namespace Heroes.Presentation
         public Color boardBackColour = new Color(0.04f, 0.04f, 0.07f);
         public Color cellColour = new Color(0.08f, 0.08f, 0.12f);
         [Tooltip("Border of the selected cell.")] public Color cellSelectedColour = Color.white;
-        public Color iceFill = new Color(0.8f, 0.95f, 1f, 0.6f);
-        public Color iceLabel = new Color(0.1f, 0.3f, 0.5f);
-        public float iceLabelFont = 30;
+        [Tooltip("Unused since the ice redraw: the ice pane's look is in HeroesGameHudTuning (iceGlass and the fields after it).")] public Color iceFill = new Color(0.8f, 0.95f, 1f, 0.6f);
+        [Tooltip("Unused since the ice redraw.")] public Color iceLabel = new Color(0.1f, 0.3f, 0.5f);
+        [Tooltip("Unused since the ice redraw.")] public float iceLabelFont = 30;
         public float markFont = 64;
         public Color markBombBack = new Color(0.1f, 0.1f, 0.15f, 0.85f);
         public Color markPowerBack = new Color(1f, 1f, 1f, 0.9f);
