@@ -349,6 +349,7 @@ namespace Heroes.Logic
             var s = h.Sp; if (g.lab.bonds && BondedWith(g, h)) { s = s.Clone(); s.Hit = h.Sp.Hit * 1.1; s.Pow = IsAmtPow(s.Kind) ? h.Sp.Pow * 1.1 : h.Sp.Pow; }
             var info = E("special").Add("c", h.C).Add("slot", h.Slot).Add("kind", s.Kind); double hit = s.Hit; g.specials++;
             if (g.lab.wants) foreach (var x in Living(g)) if (x != h && x.Want == "ability") AddCharge(g, x, 1.5);
+            List<int> forged = null;
             if (s.Kind == "healx") { int n = CountGems(g, h.C); info.Add("n", n); HealAll(g, x => x.Max * s.Pow * n, "heal"); }
             else if (s.Kind == "revive") { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
             else if (s.Kind == "shield") { foreach (var x in Living(g)) AddShield(x, "sp" + h.Slot, s.Pow); }
@@ -423,7 +424,18 @@ namespace Heroes.Logic
                 info.Add("rows", rows).Add("cells", cells);
                 AddPop(g, new Pop { At = (g.GR - 1) * Gemc + Gemc / 2, Kind = 6, K = h.C, N = rows });
             }
+            else if (s.Kind == "temper")
+            {
+                // Sunforge, struck: up to pow plain gems of the caster's colour become blasts where they lie, picked at random.
+                // Never a gem that is already special, iced, under a piece or primed. No Rush (forge keeps that).
+                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C && g.sg[j] == 0 && !g.prime[j] && !FixedCell(g, j) && !(g.piece != null && g.piece[j] != null)) cand.Add(j);
+                forged = new List<int>(); int want = Math.Max(0, (int)s.Pow);
+                while (forged.Count < want && cand.Count > 0) { int at = Pick(g, cand.Count); forged.Add(cand[at]); cand.RemoveAt(at); }
+                foreach (int j in forged) g.sg[j] = 1;
+                info.Add("cells", forged);
+            }
             Ev(g, info);
+            if (forged != null) foreach (int j in forged) Ev(g, E("born").Add("j", j).Add("kind", 1));
             double mul = 1; Teamup tu = null; double p = g.lab.tapfire ? TeamupTap : TeamupAuto;
             if (g.lab.teamup)
             {

@@ -164,6 +164,38 @@ namespace Heroes.Tests.EditMode
             Assert.IsTrue(g.piece.All(p => p == null || p.K == "shell"), "the spike goes with its gem");
         }
 
+        // ---- temper (Garro, Sunforge struck) ----
+
+        static readonly int[] GarroTeam = { 1, 1, 2, 2, 1 };   // Garro Sunhammer in slot 3
+
+        [Test]
+        public void TemperForgesUpToPowSunGemsIntoBlastsWithNoRush()
+        {
+            var g = New(GarroTeam); Pin(g, 3, "temper", pow: 3);
+            int sun = Count(g, 3);
+            int from = Fire(g, 3);
+            var sp = First(g, from, "special"); var cells = sp.Ints("cells");
+            Assert.AreEqual(System.Math.Min(3, sun), cells.Count);
+            var born = g.ev.Skip(from).Where(e => e.T == "born").Select(e => e.Int("j")).ToList();
+            foreach (int j in cells) { Assert.IsTrue(born.Contains(j), "a born event for cell " + j); Assert.AreEqual(3, g.gems[j]); Assert.AreEqual(1, g.sg[j]); }
+            Assert.AreEqual(0, g.rush); Assert.IsFalse(g.frozen);
+        }
+
+        [Test]
+        public void TemperNeverForgesASpecialGem()
+        {
+            var g = New(GarroTeam); Pin(g, 3, "temper", pow: 3);
+            var sun = Enumerable.Range(0, 25).Where(j => g.gems[j] == 3).ToList();
+            Assume(sun.Count >= 2);
+            for (int i = 1; i < sun.Count; i++) g.sg[sun[i]] = 2;   // all Sun gems but one are prisms already
+            var cells = First(g, Fire(g, 3), "special").Ints("cells");
+            Assert.AreEqual(1, cells.Count); Assert.AreEqual(sun[0], cells[0]);
+            Assert.AreEqual(1, g.sg[sun[0]]);
+            for (int i = 1; i < sun.Count; i++) Assert.AreEqual(2, g.sg[sun[i]]);
+        }
+
+        static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
+
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
             Assert.AreEqual(string.Join(",", want), string.Join(",", got));
     }
