@@ -5,11 +5,12 @@ namespace Heroes.Presentation
 {
     /// <summary>
     /// Pause menu: which boss and move the fight is at, Resume, three quick switches, then Change team, Settings and the Lab.
-    /// Restart stands apart at the bottom in red, because it loses the fight.
+    /// Restart stands apart at the bottom in red, because it loses the fight. With "Show test buttons in fights" on (Lab,
+    /// Testing) the test buttons follow under it; they are hidden otherwise.
     /// </summary>
     public sealed class PauseScreen : MenuScreen
     {
-        SettingRowSet rows; RectTransform pills; UiPill bossPill, movePill;
+        SettingRowSet rows; RectTransform pills, testBox; UiPill bossPill, movePill;
         public PauseScreen(HeroesApp app) : base(app) { }
 
         public override void Build(RectTransform frame)
@@ -28,13 +29,18 @@ namespace Heroes.Presentation
             UiParts.LinkRow(Card, "Settings", null, UiIcon.Gear, () => app.OpenSettings());
             UiParts.LinkRow(Card, "Lab and advanced", null, UiIcon.Flask, () => app.OpenLab());
             UiParts.Button(Card, "Restart this fight", UiStyle.Danger, () => app.RestartFight(), UiIcon.Restart);
+
+            testBox = UiKit.VBox(Card, "TestBox", 12); UiKit.Le(testBox.gameObject, flexW: 1, flexH: 0);
+            UiParts.Section(testBox, "Testing", "saves no best");
+            LabPanel.FightTestButtons(testBox, app);
+            testBox.gameObject.SetActive(false);
         }
 
         // Same keys, names and store as the Settings panel and the Lab, without the help line so the panel stays short.
         static SettingInfo Row(string key) { var i = HeroesSettings.I.Info(key).Copy(); i.help = ""; return i; }
 
         /// <summary>The Lab and Settings open over this screen, so the app calls this after a setting changed there.</summary>
-        public void Refresh() { rows?.Refresh(); }
+        public void Refresh() { rows?.Refresh(); if (testBox != null) testBox.gameObject.SetActive(app.Store.GetBool(HeroesSettings.TestButtons)); }
 
         protected override void OnShow()
         {

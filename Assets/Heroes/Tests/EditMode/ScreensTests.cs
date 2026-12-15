@@ -152,6 +152,9 @@ namespace Heroes.Tests.EditMode
             foreach (var sec in LabPanel.Sections) Assert.IsTrue(list.Exists(i => LabPanel.SectionOf(i) == sec), sec + " is empty");
             var pieces = list.Find(i => i.key == "heropieces");
             Assert.IsNotNull(pieces, "the hero pieces switch is missing"); Assert.AreEqual(LabPanel.Sections[0], LabPanel.SectionOf(pieces));
+            var test = list.Find(i => i.key == HeroesSettings.TestButtons);
+            Assert.IsNotNull(test, "the test buttons switch is missing"); Assert.AreEqual("Testing", LabPanel.SectionOf(test));
+            Assert.IsFalse(test.defaultOn, "the pause menu stays clean until it is asked for");
         }
 
         [Test]
