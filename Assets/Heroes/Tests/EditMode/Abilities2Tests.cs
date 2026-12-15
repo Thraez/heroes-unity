@@ -1,0 +1,80 @@
+// Tests for the second set of ability kinds (docs/abilities-new.md, first batch): feed, shatter, wash, temper, rekindle.
+// Each test pins the kind on its own copy of the hero's ability, so it passes whichever set the data is on, and only
+// reads events, gems and heroes (no new Logic types), so it compiles against any build of the rules. Plain C#.
+using System.Linq;
+using Heroes.Logic;
+using NUnit.Framework;
+
+namespace Heroes.Tests.EditMode
+{
+    public class Abilities2Tests
+    {
+        // Vessa (Ember, atk 32), Mirel (Tide), Lio (Grove), Sola (Sun), Wren (Dusk): Vessa is the strongest ally of Lio.
+        static readonly int[] Team = { 1, 1, 2, 1, 1 };
+
+        static Game New(int[] picks = null, int seed = 11, string[] con = null)
+        {
+            var p = picks ?? Team;
+            return Rules.NewGame(new GameOptions { Seed = seed, Boss = 0, Lab = Lab.Parse("tapfire"), Team = TeamPick.Picks(p), Contracts = con ?? new string[0], Mode = "moves" });
+        }
+
+        static void Pin(Game g, int slot, string kind, double pow = double.NaN, double hit = double.NaN, double heal = double.NaN, double rest = double.NaN)
+        {
+            var h = g.team[slot]; h.Sp = h.Sp.Clone(); h.Sp.Kind = kind;
+            if (!double.IsNaN(pow)) h.Sp.Pow = pow;
+            if (!double.IsNaN(hit)) h.Sp.Hit = hit;
+            if (!double.IsNaN(heal)) h.Sp.Heal = heal;
+            if (!double.IsNaN(rest)) h.Sp.Rest = rest;
+        }
+
+        // Fires the hero (tap to fire) and runs the rules until nothing is in flight. Returns the index of the first event
+        // of the cast; events are kept in g.ev.
+        static int Fire(Game g, int slot)
+        {
+            var h = g.team[slot]; h.Charge = h.Need; int from = g.ev.Count;
+            Assert.IsTrue(Rules.FireHero(g, slot), "could not fire slot " + slot);
+            for (int i = 0; i < 2000 && !g.over && (g.cine != null || g.res != null || g.queue.Count > 0); i++) Rules.Step(g, 1 / 60.0);
+            return from;
+        }
+
+        static GameEvent First(Game g, int from, string t) => g.ev.Skip(from).FirstOrDefault(e => e.T == t);
+        static int Count(Game g, int c) => g.gems.Count(k => k == c);
+
+        // ---- feed (Lio, Overgrowth fed) ----
+
+        [Test]
+        public void FeedTurnsTheMostCommonColourIntoTheStrongestAllysColour()
+        {
+            var g = New(); Pin(g, 2, "feed", pow: 0);
+            var cnt = new int[5]; foreach (var k in g.gems) cnt[k]++;
+            int exp = -1, n = 0; for (int c = 1; c < 5; c++) if (cnt[c] > n) { n = cnt[c]; exp = c; }
+            var before = (int[])g.gems.Clone();
+            int from = g.ev.Count; var h = g.team[2]; h.Charge = h.Need; Rules.FireHero(g, 2);
+            for (int i = 0; i < 200 && g.cine != null; i++) Rules.Step(g, 1 / 60.0);
+            var sp = First(g, from, "special");
+            Assert.AreEqual("feed", sp.Str("kind"));
+            Assert.AreEqual(0, sp.Int("to"), "Vessa (Ember) has the highest attack");
+            Assert.AreEqual(0, sp.Int("ally"));
+            Assert.AreEqual(exp, sp.Int("from"));
+            Assert.AreEqual(n, sp.Ints("cells").Count);
+            foreach (int j in sp.Ints("cells")) { Assert.AreEqual(exp, before[j]); Assert.AreEqual(0, g.gems[j]); }
+        }
+
+        [Test]
+        public void FeedNeverFeedsTheCasterAndGrowsItsOwnColourAlone()
+        {
+            var g = New(); Pin(g, 2, "feed", pow: 0);
+            foreach (var x in g.team) if (x.Slot != 2) x.Hp = 0;
+            var sp = First(g, Fire(g, 2), "special");
+            Assert.AreEqual(2, sp.Int("to")); Assert.AreEqual(-1, sp.Int("ally"));
+        }
+
+        [Test]
+        public void FeedPowCapsTheGemsTurned()
+        {
+            var g = New(); Pin(g, 2, "feed", pow: 2);
+            var sp = First(g, Fire(g, 2), "special");
+            Assert.AreEqual(2, sp.Ints("cells").Count);
+        }
+    }
+}

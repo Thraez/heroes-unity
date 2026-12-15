@@ -379,6 +379,21 @@ namespace Heroes.Logic
                 if (best >= 0) { info.Add("from", best); var cells = new List<int>(); info.Add("cells", cells); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == best) { g.gems[j] = h.C; cells.Add(j); } }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
+            else if (s.Kind == "feed")
+            {
+                // Overgrowth, fed (docs/abilities-new.md): the most common colour other than the ally's turns into the colour
+                // of the strongest living ally (highest attack, ties to the lowest slot). With nobody else standing it grows
+                // the caster's own colour. Pow above 0 caps the gems turned (the first in cell order); 0 turns them all.
+                Hero ally = null; foreach (var x in g.team) if (x != h && x.Hp > 0 && (ally == null || x.Atk > ally.Atk)) ally = x;
+                int to = ally != null ? ally.C : h.C, best = -1, n = 0, cap = s.Pow > 0 ? (int)s.Pow : int.MaxValue;
+                for (int c = 0; c < 5; c++) { if (c == to) continue; int k = CountGems(g, c); if (k > n) { n = k; best = c; } }
+                if (best >= 0)
+                {
+                    info.Add("from", best).Add("to", to).Add("ally", ally != null ? ally.Slot : -1); var cells = new List<int>(); info.Add("cells", cells);
+                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best) { g.gems[j] = to; cells.Add(j); }
+                }
+                if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+            }
             Ev(g, info);
             double mul = 1; Teamup tu = null; double p = g.lab.tapfire ? TeamupTap : TeamupAuto;
             if (g.lab.teamup)
