@@ -100,6 +100,7 @@ namespace Heroes.Presentation
         public Color intentMegaTag = H(0xffd08a);
         public Color dazedFill = H(0x2e2306, 0.92f);
         public float pipSize = 16;
+        [Tooltip("Dots gained by a delay: canvas px they slide in from the right, seconds each takes, seconds between one and the next.")] public Vector3 pipSlide = new Vector3(60, 0.3f, 0.12f);
         public Color pipOn = H(0xff6a5a);
         public Color pipOff = H(0xff8070, 0.35f);
 

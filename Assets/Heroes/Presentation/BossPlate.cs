@@ -32,7 +32,7 @@ namespace Heroes.Presentation
         sealed class StatusPill { public RectTransform rt; public Image line, icon, barEdge, bar; public TextMeshProUGUI text; }
         struct StatusTag { public string text, icon; public int c; public bool ban; }
         RectTransform plTrait; Image plTraitIcon; TextMeshProUGUI plTraitTag, plTraitBody;
-        RectTransform plIntent; Image plIntentFill, plIntentLine, plIntentIcon; TextMeshProUGUI plIntentTag; readonly Image[] plPips = new Image[8]; float plIntentH = -1;
+        RectTransform plIntent; Image plIntentFill, plIntentLine, plIntentIcon; TextMeshProUGUI plIntentTag; readonly Image[] plPips = new Image[8]; int plPipLast = -1, plPipAtk = -1, plPipNew; float plPipAt = -99f; float plIntentH = -1;
         RectTransform plRush, plRushPause; Image plRushFillRing; TextMeshProUGUI plRushSecs, plRushTitle, plRushText, plRushThen;
         RectTransform plDazedTag; Image plDazedIcon; TextMeshProUGUI plDazedText, plDazedSmall;
         readonly List<TMP_Text> plNeedOutline = new List<TMP_Text>();
@@ -463,7 +463,27 @@ namespace Heroes.Presentation
                 bool show = pips && i < n; plPips[i].gameObject.SetActive(show);
                 if (show) plPips[i].color = i < on ? (mega ? k.intentMegaLine : k.pipOn) : k.pipOff;
             }
+            // the same attack moved further off (Dawn's stun, a delay gem, the daze): the dots it gained slide in one by one.
+            // boss.N counts the attacks, so a fresh plan, whose wait also starts higher, does not slide
+            int atk = g.stage * 100000 + b.N;
+            if (pips && atk == plPipAtk && on > plPipLast && plPipLast >= 0) { plPipNew = on - plPipLast; plPipAt = hudClock; }
+            else if (atk != plPipAtk || on < plPipLast) plPipNew = 0;
+            plPipLast = pips ? on : atk == plPipAtk ? plPipLast : -1; plPipAtk = atk;
             PlateIntentLayout(pips ? n : 0);
+            PlatePipSlide(k, on);
+        }
+
+        /// <summary>Slides the newest lit dots in from the right, the first gained one first. Reduced motion: they are just there.</summary>
+        void PlatePipSlide(BossPlateTuning k, int on)
+        {
+            for (int i = 0; i < plPips.Length; i++)
+            {
+                int nth = i - (on - plPipNew);   // 0 for the first gained dot
+                float p = ReducedMotion || plPipNew <= 0 || nth < 0 || i >= on ? 1f : Mathf.Clamp01((hudClock - plPipAt - nth * k.pipSlide.z) / Mathf.Max(0.01f, k.pipSlide.y));
+                if (p >= 1f || !plPips[i].gameObject.activeSelf) continue;
+                plPips[i].rectTransform.anchoredPosition += new Vector2(k.pipSlide.x * (1f - Heroes.VFX.Ease.OutBack(p)), 0);
+                var c = plPips[i].color; c.a *= Mathf.Clamp01(p * 3f); plPips[i].color = c;
+            }
         }
 
         /// <summary>
