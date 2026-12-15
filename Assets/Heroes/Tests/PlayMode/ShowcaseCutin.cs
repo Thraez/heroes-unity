@@ -120,6 +120,30 @@ namespace Heroes.Tests.PlayMode
             Report();
         }
 
+        // The hit of the twelve later heroes: cut8_slug_hit_045, _060, _076, _090, _105. The team is hurt and one hero is down,
+        // so Brann has someone to raise, Pell and Moss someone to help, and Ione more than one cut.
+        [UnityTest, Timeout(900000)] public IEnumerator Cut8HitEveryLater()
+        {
+            foreach (var h in Later)
+            {
+                yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: Team(h.slot, h.pick));
+                CutsceneDirector.FastOverride = false;
+                yield return FxCapture.Frames(30);
+                var team = FxCapture.Game.Game.team;
+                if (h.pick > 2)
+                {
+                    var t = team[h.slot]; var d = Data.Heroes[h.slot][h.pick];
+                    t.Name = d.Name; t.Pick = h.pick; t.R = d.R; t.Sp = d.Sp.Clone(); t.Passive = d.Passive;
+                }
+                for (int i = 0; i < team.Length; i++) if (i != h.slot) team[i].Hp = System.Math.Round(team[i].Max * 0.5);
+                if (h.slug == "brann-ashward") team[2].Hp = 0;
+                yield return FxCapture.Frames(5);
+                yield return FxShowcase.Fire(h.slot);
+                yield return Abil2Kit.HitShots(h.slug);
+            }
+            Assert.Pass();
+        }
+
         // The two settings, on the five heroes with their own band art: cut8fast_ and cut8calm_.
         [UnityTest, Timeout(600000)] public IEnumerator Cut8FastAndReduced()
         {
