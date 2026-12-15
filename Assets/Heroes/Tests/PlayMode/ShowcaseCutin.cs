@@ -66,8 +66,8 @@ namespace Heroes.Tests.PlayMode
             ("orrin-stonevow", 3, 3), ("quill-marrow", 4, 3),
         };
 
-        // ---- cut8: every hero's whole band, full effects, at fixed story times (cut8_slug_010 is story 0.10)
-        static readonly float[] Story = { 0.10f, 0.25f, 0.45f, 0.60f, 0.66f, 0.75f };
+        // ---- cut8: every hero's whole band, full effects, at fixed story times (cut8_slug_010 is story 0.10). 0.16 is the peak of the eye glint
+        static readonly float[] Story = { 0.10f, 0.16f, 0.25f, 0.45f, 0.60f, 0.66f, 0.75f };
         static readonly (string slug, int slot, int pick)[] Five =
         {
             ("vessa-coalheart", 0, 1), ("mirel-tidecall", 1, 1), ("thorne-mossback", 2, 1), ("sola-brightstep", 3, 1), ("wren-gloamweaver", 4, 1),

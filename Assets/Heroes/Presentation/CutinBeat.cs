@@ -35,18 +35,36 @@ namespace Heroes.Presentation
         static readonly Dictionary<string, Look> Table = new Dictionary<string, Look>
         {
             // Vessa and Thorne: FIN_ART in heroes.html
-            ["vessa-coalheart"] = Make("#ff7a2a", "#ffd27a", "#3a0800", new Vector2(0.51f, 0.22f), new Vector2(0.39f, 0.23f), new Vector2(0.63f, 0.19f)),
-            ["thorne-mossback"] = Make("#9be04a", "#eaffd2", "#0e3a08", new Vector2(0.57f, 0.36f), new Vector2(0.44f, 0.34f), new Vector2(0.7f, 0.38f)),
-            // eye positions read off the plates by eye; colours from the Tide, Sun and Dusk palettes
-            ["mirel-tidecall"] = Make("#4aa8ff", "#bff0ff", "#10264a", new Vector2(0.57f, 0.4f), new Vector2(0.42f, 0.36f), new Vector2(0.73f, 0.42f)),
-            ["sola-brightstep"] = Make("#ffd24a", "#fff6c8", "#4a3410", new Vector2(0.55f, 0.42f), new Vector2(0.48f, 0.45f), new Vector2(0.71f, 0.33f)),
-            ["wren-gloamweaver"] = Make("#b67bff", "#e6ccff", "#241238", new Vector2(0.55f, 0.37f), new Vector2(0.45f, 0.355f), new Vector2(0.64f, 0.38f)),
+            ["vessa-coalheart"] = Make("#ff7a2a", "#ffd27a", "#3a0800", new Vector2(0.51f, 0.22f), new Vector2(0.39f, 0.232f), new Vector2(0.633f, 0.182f)),
+            ["thorne-mossback"] = Make("#9be04a", "#eaffd2", "#0e3a08", new Vector2(0.57f, 0.36f), new Vector2(0.407f, 0.33f), new Vector2(0.703f, 0.385f)),
+            // the glint sits on the iris; Sola winks, so she has one. Eye positions read off the plates by eye; colours from the Tide, Sun and Dusk palettes
+            ["mirel-tidecall"] = Make("#4aa8ff", "#bff0ff", "#10264a", new Vector2(0.57f, 0.4f), new Vector2(0.465f, 0.382f), new Vector2(0.743f, 0.397f)),
+            ["sola-brightstep"] = Make("#ffd24a", "#fff6c8", "#4a3410", new Vector2(0.55f, 0.42f), new Vector2(0.44f, 0.432f)),
+            ["wren-gloamweaver"] = Make("#b67bff", "#e6ccff", "#241238", new Vector2(0.725f, 0.35f), new Vector2(0.642f, 0.32f), new Vector2(0.798f, 0.374f)),
         };
 
-        /// <summary>The look for a hero: the table entry, or the element palette with centred eyes.</summary>
+        /// <summary>The irises of the twelve later heroes, read off their plates. Their colours are the element's own.</summary>
+        static readonly Dictionary<string, Vector2[]> Eyes = new Dictionary<string, Vector2[]>
+        {
+            ["pyra-flint"] = new[] { new Vector2(0.372f, 0.348f), new Vector2(0.54f, 0.428f) },
+            ["brann-ashward"] = new[] { new Vector2(0.445f, 0.283f), new Vector2(0.62f, 0.374f) },
+            ["pell-shoreling"] = new[] { new Vector2(0.296f, 0.288f), new Vector2(0.463f, 0.19f) },
+            ["oska-deepfang"] = new[] { new Vector2(0.433f, 0.385f), new Vector2(0.658f, 0.32f) },
+            ["moss-tender"] = new[] { new Vector2(0.413f, 0.434f), new Vector2(0.612f, 0.366f) },
+            ["lio-briarshot"] = new[] { new Vector2(0.346f, 0.388f), new Vector2(0.457f, 0.317f) },
+            ["dawn-kestrel"] = new[] { new Vector2(0.386f, 0.371f), new Vector2(0.66f, 0.367f) },
+            ["garro-sunhammer"] = new[] { new Vector2(0.632f, 0.262f), new Vector2(0.79f, 0.34f) },
+            ["vey-duskling"] = new[] { new Vector2(0.302f, 0.415f), new Vector2(0.645f, 0.348f) },
+            ["ione-duskward"] = new[] { new Vector2(0.544f, 0.379f), new Vector2(0.732f, 0.364f) },
+            ["orrin-stonevow"] = new[] { new Vector2(0.444f, 0.298f), new Vector2(0.685f, 0.398f) },
+            ["quill-marrow"] = new[] { new Vector2(0.553f, 0.273f), new Vector2(0.681f, 0.223f) },
+        };
+
+        /// <summary>The look for a hero: the table entry, or the element palette with the hero's eyes (centred ones for a hero not listed).</summary>
         public static Look LookFor(CineShot s)
         {
             if (Table.TryGetValue(HeroArtLibrary.Slug(s.hero.Name), out var l)) return l;
+            if (Eyes.TryGetValue(HeroArtLibrary.Slug(s.hero.Name), out var two)) return new Look { col = s.core, hot = s.glow, deep = s.shadow, eye = (two[0] + two[1]) / 2, eyes = two };
             var u = Tuning<CutinBeatTuning>.I;
             return new Look { col = s.core, hot = s.glow, deep = s.shadow, eye = u.fallbackEye, eyes = new[] { u.fallbackEyeLeft, u.fallbackEyeRight } };
         }
