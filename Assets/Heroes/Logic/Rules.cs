@@ -38,7 +38,9 @@ namespace Heroes.Logic
                 int c = fp ? Math.Max(0, Math.Min(4, t.Value.C)) : i;
                 int raw = t.HasValue ? (t.Value.IsPair ? (fp ? t.Value.Pick : 0) : t.Value.Pick) : 0;
                 int pick = Math.Max(0, Math.Min(fp ? Data.Heroes[c].Length - 1 : 2, raw));
-                var H = Scaled(Data.Heroes[c][pick], stat, ab, need);
+                var D0 = Data.Heroes[c][pick];
+                if (o.Abilities != null) foreach (var a in o.Abilities) if (a != null && a.Sp != null && a.Hero == D0.Name) { D0 = D0.Clone(); D0.Sp = a.Sp.Clone(); if (a.Need > 0) D0.Need = a.Need; break; }
+                var H = Scaled(D0, stat, ab, need);
                 g.team[i] = new Hero { C = c, Slot = i, Pick = pick, Name = H.Name, R = H.R, Passive = H.Passive, Want = H.Want, Atk = H.Atk, Need = H.Need, Sp = H.Sp, Max = H.Hp, Hp = H.Hp };
             }
             g.par = single ? Bosses[o.Boss.Value].Solo.Par : Bosses.Take(Run).Sum(b => b.Par);
@@ -73,7 +75,7 @@ namespace Heroes.Logic
         static void NextBoss(Game g)
         {
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; }
-            g.burns = new List<Burn>(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
+            g.burns = new List<Burn>(); g.ramps.Clear(); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
@@ -286,6 +288,7 @@ namespace Heroes.Logic
             if (h.Hp <= 0)
             {
                 g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot));
+                foreach (var r in g.ramps.ToList()) if (r.H == h) { g.ramps.Remove(r); Ev(g, E("ramp").Add("op", "lost").Add("kind", r.Kind).Add("c", r.C).Add("slot", h.Slot).Add("n", r.N)); }
                 if (Living(g).Count == 0) EndFight(g, false);
                 else if (g.res == null) EnsurePlay(g);
             }
@@ -332,7 +335,7 @@ namespace Heroes.Logic
             if (g.lab.tapfire)
             {
                 bool was = h.Charge >= h.Need; h.Charge = Math.Min(h.Need, h.Charge + amt);
-                if (!was && h.Charge >= h.Need) { h.HeldAt = g.made; Ev(g, E("ready").Add("c", h.C).Add("slot", h.Slot)); }
+                if (!was && h.Charge >= h.Need) { h.HeldAt = g.made; h.Trig = g.own[h.C]; Ev(g, E("ready").Add("c", h.C).Add("slot", h.Slot)); }
                 return;
             }
             h.Charge += amt;
@@ -367,6 +370,62 @@ namespace Heroes.Logic
             if (g.res.Pops == null) g.res.Pops = new List<Pop>();
             g.res.Pops.Add(p);
         }
+        // ---- ramp abilities (15 Dec, docs/abilities-new.md "Ramp round") ----
+        // A new player move starts: the per-move gem counts start over, and the board's next settle ends a move.
+        static void StartMove(Game g) { Array.Clear(g.own, 0, g.own.Length); g.moveOpen = true; }
+        // Gems of the caster's colour that count as "the match that triggered the cast". Bars fire by themselves: the cast
+        // lands in the same move that filled the bar, so it is every gem of that colour matched in this move so far (the
+        // rest of the cascade counts as it comes). Tap to fire: the bar waits, so it is the count of the move that filled it.
+        static int TriggerGems(Game g, Hero h) => g.lab.tapfire ? h.Trig : g.own[h.C];
+        // n gems of colour c were matched (a match group; gems a blast takes do not count).
+        static void Matched(Game g, int c, int n)
+        {
+            g.own[c] += n;
+            if (g.lab.tapfire) foreach (var x in g.team) if (x.C == c && x.HeldAt == g.made && x.Charge >= x.Need) x.Trig = g.own[c];
+            foreach (var r in g.ramps) if (r.C == c) RampAdd(g, r, n);
+            foreach (var u in g.burns) if (u.Cap > 0 && u.C == c && u.Left > 0 && g.team[u.Slot].Hp > 0) StokeAdd(g, u, n);
+        }
+        static void RampAdd(Game g, Ramp r, int n)
+        {
+            int add = Math.Min(n, r.Cap - r.N); if (add <= 0) return;
+            r.N += add;
+            Ev(g, E("ramp").Add("op", "grow").Add("kind", r.Kind).Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("add", add).Add("cap", r.Cap).Add("left", r.Left));
+            if (r.Kind == "swell") HealAll(g, x => x.Max * r.Per * add, "heal");
+        }
+        static void StokeAdd(Game g, Burn u, int n)
+        {
+            u.Got += n;
+            while (u.Extra < u.Cap && u.Got >= u.Need)
+            {
+                u.Got -= u.Need; u.Extra++; u.Left++;
+                Ev(g, E("ramp").Add("op", "grow").Add("kind", "stoke").Add("c", u.C).Add("slot", u.Slot).Add("n", u.Extra).Add("add", 1).Add("cap", u.Cap).Add("left", u.Left));
+            }
+        }
+        // A player move has ended (the board settled after a swap or a stash drop, or two heroes swapped places): every ramp
+        // cast before that move began counts it, and one that has counted its last move pays off.
+        static void RampMove(Game g)
+        {
+            foreach (var r in g.ramps.ToList())
+            {
+                if (r.Born >= g.made || !g.ramps.Contains(r) || --r.Left > 0) continue;
+                g.ramps.Remove(r); RampEnd(g, r); if (g.over) return;
+            }
+        }
+        static void RampEnd(Game g, Ramp r)
+        {
+            Ev(g, E("ramp").Add("op", "end").Add("kind", r.Kind).Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("cap", r.Cap));
+            if (r.Kind == "surge" && r.N > 0) HitBoss(g, r.H.Atk * g.atkMul * r.Per * r.N, r.C, true, r.H.Slot, true);
+        }
+        static Ramp StartRamp(Game g, Hero h, SpDef s)
+        {
+            // one ramp per hero and kind: a recast lands the wave already rolling (surge) or replaces the tide (swell)
+            foreach (var old in g.ramps.ToList()) if (old.H == h && old.Kind == s.Kind) { g.ramps.Remove(old); RampEnd(g, old); }
+            int cap = s.Cap > 0 ? (int)s.Cap : int.MaxValue, moves = Math.Max(1, (int)s.Moves);
+            var r = new Ramp { Kind = s.Kind, H = h, C = h.C, Cap = cap, Left = moves, Moves = moves, Born = g.made, Per = s.Pow, N = Math.Min(cap, TriggerGems(g, h)) };
+            if (!g.over) g.ramps.Add(r);
+            return r;
+        }
+
         static void DoSpecial(Game g, Hero h)
         {
             h.Fires++;
@@ -381,6 +440,12 @@ namespace Heroes.Logic
             else if (s.Kind == "stun") g.boss.Timer += (int)s.Pow;
             else if (s.Kind == "burn") g.burns.Add(new Burn { Per = h.Atk * g.atkMul * s.Pow / 4, Left = 4, C = h.C, Slot = h.Slot });
             else if (s.Kind == "hex") g.hex = (int)s.Pow + 1;
+            else if (s.Kind == "surge")
+            {
+                // Riptide, building (Oska): the wave counts every Tide gem matched over the next Moves moves, the gems of the
+                // move that triggered the cast included, at most Cap, then hits for Pow x attack for each (RampEnd).
+                var r = StartRamp(g, h, s); info.Add("n", r.N).Add("cap", r.Cap == int.MaxValue ? 0 : r.Cap).Add("moves", r.Moves);
+            }
             else if (s.Kind == "frenzy" || s.Kind == "forge")
             {
                 // Rush: swaps do not count as moves, so the boss is frozen until it ends. Rest is the grace after each resolve.
@@ -672,7 +737,7 @@ namespace Heroes.Logic
             if (!fuse && FindGroups(g).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = FreeStep(g, a, b); }
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
-            if (!free) g.made++;
+            if (!free) { g.made++; StartMove(g); }
             if (!free && g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
@@ -682,7 +747,7 @@ namespace Heroes.Logic
         public static bool PlaceStash(Game g, int cell)
         {
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
-            g.gems[cell] = g.stash.Value; g.stash = null; g.made++;
+            g.gems[cell] = g.stash.Value; g.stash = null; g.made++; StartMove(g);
             if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
             return true;
@@ -702,7 +767,8 @@ namespace Heroes.Logic
             foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
             if (g.hpc != null) SwapHeroSlots(g, a, b);
-            g.spUsed = true; g.made++; if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
+            g.spUsed = true; g.made++; Array.Clear(g.own, 0, g.own.Length); RampMove(g); if (g.over) return true;
+            if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
             Ev(g, E("places").Add("a", a).Add("b", b)); return true;
         }
         static void Gravity(Game g)
@@ -775,7 +841,9 @@ namespace Heroes.Logic
             {
                 if (g.res.Swap) g.pendTick++;
                 if (g.hpc != null) HeroPiecesAtRest(g);
-                g.res = null; EnsurePlay(g);
+                bool moved = g.moveOpen; g.moveOpen = false;
+                g.res = null; if (moved) RampMove(g);
+                EnsurePlay(g);
                 return;
             }
             int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
@@ -864,6 +932,7 @@ namespace Heroes.Logic
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
                 Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
+                Matched(g, c, n);
                 if (alive)
                 {
                     double hm = g.hpc != null ? Shade(g, gr) : 1;

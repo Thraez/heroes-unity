@@ -12,6 +12,9 @@ namespace Heroes.Logic
     {
         public string Name, Kind, Text;
         public double Pow, Hit, Rest, Heal;
+        // Ramp kinds (surge, swell, stoke): Moves is how many player moves the effect lasts (stoke: burn ticks), Cap the most
+        // it can grow (gems counted; stoke: extra ticks).
+        public double Moves, Cap;
         public SpDef Clone() => (SpDef)MemberwiseClone();
     }
 
@@ -67,8 +70,8 @@ namespace Heroes.Logic
 
         static HeroDef H(string name, int r, double hp, double atk, double need, SpDef sp, string passive = null) =>
             new HeroDef { Name = name, R = r, Hp = hp, Atk = atk, Need = need, Sp = sp, Passive = passive };
-        static SpDef S(string name, string kind, double hit, string text, double pow = 0, double rest = 0, double heal = 0) =>
-            new SpDef { Name = name, Kind = kind, Hit = hit, Pow = pow, Rest = rest, Heal = heal, Text = text };
+        static SpDef S(string name, string kind, double hit, string text, double pow = 0, double rest = 0, double heal = 0, double moves = 0, double cap = 0) =>
+            new SpDef { Name = name, Kind = kind, Hit = hit, Pow = pow, Rest = rest, Heal = heal, Moves = moves, Cap = cap, Text = text };
 
         // atk = the hit of a plain 3-match. need = bar size; a plain 3-match adds 1. sp.hit = the ability's hit, in ATKs.
         // 15 Dec balance (docs/balance-proposal.md section 1): match attack sits in a band of 26 to 36 so every match lands a
@@ -222,6 +225,7 @@ namespace Heroes.Logic
             new SwitchDef("swapplaces", "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack"),
             new SwitchDef("bonds", "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)"),
             new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up"),
+            new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both"),
             new SwitchDef("preview", "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned"),
         };
 
@@ -237,8 +241,10 @@ namespace Heroes.Logic
         // Elements: ElBeats[a] = the colour a beats. Sun and Dusk beat each other, so both ways are x1.5.
         public static readonly int[] ElBeats = { 2, 0, 1, 4, 3 };
         public static double ElMul(int hc, int bc) => ElBeats[hc] == bc ? 1.5 : ElBeats[bc] == hc ? 0.75 : 1;
-        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "shield", "burn", "nukex", "lastx", "healx", "siphon" };
+        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell" };
         public static bool IsAmtPow(string kind) => AmtPow.Contains(kind);
+        // The new abilities that change the board. With the Lab switch 'boardonly' they skip their own boss hit.
+        public static bool IsBoardKind(string kind) => kind == "feed" || kind == "bloom" || kind == "shatter" || kind == "wash" || kind == "temper";
 
         // A hero at a level and rank: base numbers are never changed.
         public static HeroDef Scaled(HeroDef h, double stat, double ab, double need)
