@@ -24,10 +24,10 @@ MonoBehaviour:
   want: column
   ability:
     name: Eclipse
-    kind: shatter
-    text: Shatters every gem of the most common colour.
-    pow: 0
-    hit: 6
+    kind: banish
+    text: Shatters every Dusk gem, and Dusk stops falling for your next #pow swaps.
+    pow: 6
+    hit: 8
     rest: 0
     heal: 0
     moves: 0
