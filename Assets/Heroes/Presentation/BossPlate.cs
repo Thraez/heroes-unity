@@ -83,6 +83,8 @@ namespace Heroes.Presentation
             plHpMax = PText(plRoot, "BossHpMax", 0, k.namePos.y, 260, 60, k.hpSmallFont, TextAlignmentOptions.BottomRight, k.hpSmallColour, true);
             plHp = PText(plRoot, "BossHpNow", 0, k.namePos.y, 260, 60, k.hpFont, TextAlignmentOptions.BottomRight, Color.white, true);
             plHp.fontStyle = FontStyles.Bold;
+            // fixed sizes: auto size shrank the numbers (hpFont 38, hpSmallFont 28 apply as written)
+            foreach (var t in new[] { plName, plHp, plHpMax }) t.enableAutoSizing = false;
 
             // health bar: dark back, pale ghost, crimson fill with a shine, ticks every 10%, frame and gold rim
             Vector2 bp = k.barPos, bs = k.barSize; float ft = k.barFrameThick;
@@ -144,7 +146,7 @@ namespace Heroes.Presentation
             plIntentIcon = PImg(plIntent, "Icon", 12, bz.y - pad - ic, ic, ic, null, Color.white);
             plIntentTag = PText(plIntent, "Tag", 68, bz.y - 12 - 30, bz.x - 68 - pad, 30, k.boxTagFont, TextAlignmentOptions.MidlineLeft, k.intentTag, false);
             plIntentTag.fontStyle = FontStyles.Bold | FontStyles.UpperCase; plIntentTag.characterSpacing = 4;
-            plIntentTag.enableAutoSizing = true; plIntentTag.fontSizeMin = 16; plIntentTag.fontSizeMax = k.boxTagFont;
+            plIntentTag.enableAutoSizing = true; plIntentTag.fontSizeMin = 28; plIntentTag.fontSizeMax = Mathf.Max(28, k.boxTagFont); plIntentTag.characterSpacing = 2;
             for (int i = 0; i < plPips.Length; i++)
             {
                 plPips[i] = PImg(plIntent, "Pip" + i, 68 + i * (k.pipSize + 6), 12, k.pipSize, k.pipSize, FxTexDot(), k.pipOff);
@@ -158,27 +160,28 @@ namespace Heroes.Presentation
             bossLine.enableAutoSizing = true; bossLine.fontSizeMin = k.boxBodyFontMin; bossLine.fontSizeMax = k.boxBodyFont; bossLine.lineSpacing = -8;
             hLinePill = plIntent;
 
-            // rush box: a gold countdown ring with the seconds, what Rush does, and a pause mark while gems resolve
-            plRush = HNode(plRoot, "RushBox", k.intentPos.x, k.intentPos.y, bz.x, bz.y);
-            PPanel(plRush, bz, k.rushFill, k.rushLine, out _, out _);
-            float rr = k.rushRingSize, ry = (bz.y - rr) / 2;
+            // rush box (docs/mockups d-spotlight): full width under the trait and intent row, a gold countdown ring with the
+            // seconds, and three lines: the title, what Rush does, and what comes after it
+            Vector2 rz = k.rushSize;
+            plRush = HNode(plRoot, "RushBox", k.rushPos.x, k.rushPos.y, rz.x, rz.y);
+            PPanel(plRush, rz, k.rushFill, k.rushLine, out _, out _);
+            float rr = k.rushRingSize, ry = (rz.y - rr) / 2;
             var ringFace = UiArt.Get("ui-rush-ring");
-            if (ringFace != null) PImg(plRush, "RingFace", 12, ry, rr, rr, ringFace, Color.white);
-            PImg(plRush, "RingTrack", 12, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushTrack);
-            plRushFillRing = PImg(plRush, "RingFill", 12, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushLine);
+            if (ringFace != null) PImg(plRush, "RingFace", 14, ry, rr, rr, ringFace, Color.white);
+            PImg(plRush, "RingTrack", 14, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushTrack);
+            plRushFillRing = PImg(plRush, "RingFill", 14, ry, rr, rr, PlRing(k.rushRingThick / rr), k.rushLine);
             plRushFillRing.type = Image.Type.Filled; plRushFillRing.fillMethod = Image.FillMethod.Radial360; plRushFillRing.fillOrigin = (int)Image.Origin360.Top; plRushFillRing.fillClockwise = false;
-            plRushSecs = PText(plRush, "Secs", 12, ry, rr, rr, k.rushSecsFont, TextAlignmentOptions.Center, Color.white, true); plRushSecs.fontStyle = FontStyles.Bold;
+            plRushSecs = PText(plRush, "Secs", 14, ry, rr, rr, k.rushSecsFont, TextAlignmentOptions.Center, Color.white, true); plRushSecs.fontStyle = FontStyles.Bold;
             // the pause mark: two drawn bars low in the ring (a font glyph may be missing from the TMP font)
-            plRushPause = HNode(plRush, "PauseMark", 12 + rr / 2 - 10, ry + rr * 0.16f, 20, 20);
+            plRushPause = HNode(plRush, "PauseMark", 14 + rr / 2 - 10, ry + rr * 0.16f, 20, 20);
             HBox(plRushPause, "BarL", 0, 0, 7, 20, Color.white); HBox(plRushPause, "BarR", 13, 0, 7, 20, Color.white);
             plRushPause.gameObject.SetActive(false);
-            float tx = 12 + rr + 10, tw = bz.x - tx - 10;
-            plRushTitle = PText(plRush, "Title", tx, bz.y - 10 - 34, tw, 34, k.rushTitleFont, TextAlignmentOptions.MidlineLeft, k.rushTitle, false);
-            plRushTitle.fontStyle = FontStyles.Bold; plRushTitle.enableAutoSizing = true; plRushTitle.fontSizeMin = 16; plRushTitle.fontSizeMax = k.rushTitleFont;
-            plRushText = PText(plRush, "Text", tx, 50, tw, bz.y - 10 - 34 - 50, k.rushTextFont, TextAlignmentOptions.TopLeft, k.rushText, false);
-            plRushText.textWrappingMode = TextWrappingModes.Normal; plRushText.enableAutoSizing = true; plRushText.fontSizeMin = 15; plRushText.fontSizeMax = k.rushTextFont; plRushText.lineSpacing = -10;
-            plRushThen = PText(plRush, "Then", tx, 8, tw, 42, k.rushTextFont, TextAlignmentOptions.BottomLeft, k.sun, false);
-            plRushThen.textWrappingMode = TextWrappingModes.Normal; plRushThen.enableAutoSizing = true; plRushThen.fontSizeMin = 14; plRushThen.fontSizeMax = k.rushTextFont - 1; plRushThen.lineSpacing = -10;
+            float tx = 14 + rr + 16, tw = rz.x - tx - 14, lh = Mathf.Max(k.rushTextFont, 1f) * 1.2f, th0 = k.rushTitleFont * 1.2f;
+            float gap = Mathf.Max(0, (rz.y - th0 - 2 * lh) / 4f);
+            plRushTitle = PText(plRush, "Title", tx, rz.y - gap - th0, tw, th0, k.rushTitleFont, TextAlignmentOptions.MidlineLeft, k.rushTitle, false);
+            plRushTitle.fontStyle = FontStyles.Bold;
+            plRushText = PText(plRush, "Text", tx, gap * 2 + lh, tw, lh, k.rushTextFont, TextAlignmentOptions.MidlineLeft, k.rushText, false);
+            plRushThen = PText(plRush, "Then", tx, gap, tw, lh, k.rushTextFont, TextAlignmentOptions.MidlineLeft, k.sun, false);
             plRush.gameObject.SetActive(false);
 
             // dazed tag: spiral, DAZED, moves and multiplier
@@ -273,8 +276,8 @@ namespace Heroes.Presentation
                     plStripes.uvRect = new Rect(sx, 0, k.dazeTrackWidth / 32f, 1);
                 }
                 plDazeTrackLine.color = dazed ? k.sun : k.dazeTrackLine;
-                plDazeLabel.text = dazed ? "DAZED <size=80%><color=#c9c2b3>" + DazedMoves() + (DazedMoves() == 1 ? " move" : " moves") + "</color></size>"
-                                         : "DAZE <size=80%><color=#c9c2b3>" + Mathf.FloorToInt(f * 100) + "%</color></size>";
+                plDazeLabel.text = dazed ? "DAZED <size=100%><color=#c9c2b3>" + DazedMoves() + (DazedMoves() == 1 ? " move" : " moves") + "</color></size>"
+                                         : "DAZE <size=100%><color=#c9c2b3>" + Mathf.FloorToInt(f * 100) + "%</color></size>";
             }
 
             // status row: marked, burning, gem ban, forge (the old tags; "open" is the dazed tag now)
@@ -311,7 +314,7 @@ namespace Heroes.Presentation
                 float tw = 70 + a + 12 + s2 + 22;
                 plDazedTag.sizeDelta = new Vector2(tw, k.dazedTagHeight);
                 float pop = ReducedMotion ? 1f : 1f + 0.03f * Mathf.Sin(hudClock * 3f);
-                plDazedTag.pivot = new Vector2(0.5f, 0.5f); plDazedTag.anchoredPosition = k.dazedTagCentre; plDazedTag.localScale = new Vector3(pop, pop, 1);
+                plDazedTag.pivot = new Vector2(0.5f, 0.5f); plDazedTag.anchoredPosition = g.rush > 0 ? k.dazedTagCentreRush : k.dazedTagCentre; plDazedTag.localScale = new Vector3(pop, pop, 1);
             }
         }
 
@@ -349,7 +352,7 @@ namespace Heroes.Presentation
                 plRushTitle.text = g.frozen ? "RUSH: boss frozen" : "RUSH: boss waits";
                 bool paused = plRushStill > 0.1f;
                 plRushPause.gameObject.SetActive(paused);
-                plRushText.text = paused ? "Paused while gems fall" : "Free swaps until the ring runs out";
+                plRushText.text = "Free swaps until the ring runs out, paused while gems fall";
                 string then = g.over ? "" : BossLineText(b, D, out _, true);
                 plRushThen.text = string.IsNullOrEmpty(then) ? "" : "Then: " + char.ToLowerInvariant(then[0]) + then.Substring(1);
                 return;

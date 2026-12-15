@@ -502,21 +502,15 @@ namespace Heroes.Presentation.Abilities
         public static FxItem AfterFrame(int slot, ShieldTuning k)
         {
             var S = FxStage.I; if (S == null) return null;
-            var c = HeroesFx.Card(slot); var sz = KindsBKit.CardSize + new Vector2(6, 6); float th = k.afterThick;
+            var c = HeroesFx.Card(slot);
             var g = S.Group(FxLayer.Impact, c, k.afterLife, null, 0, true);
-            var bars = new[]
-            {
-                KindsBKit.Child(g.rt, null, new Vector2(0, sz.y / 2), new Vector2(sz.x + th, th), Fx.Hdr(k.moss, 0), FxMat.Add(2f)),
-                KindsBKit.Child(g.rt, null, new Vector2(0, -sz.y / 2), new Vector2(sz.x + th, th), Fx.Hdr(k.moss, 0), FxMat.Add(2f)),
-                KindsBKit.Child(g.rt, null, new Vector2(sz.x / 2, 0), new Vector2(th, sz.y + th), Fx.Hdr(k.moss, 0), FxMat.Add(2f)),
-                KindsBKit.Child(g.rt, null, new Vector2(-sz.x / 2, 0), new Vector2(th, sz.y + th), Fx.Hdr(k.moss, 0), FxMat.Add(2f)),
-            };
+            var oval = KindsBKit.Child(g.rt, FxShape.Glow, Vector2.zero, KindsBKit.GlowSize, Fx.Hdr(k.moss, 0), FxMat.Add(2f));   // an oval on the hero, not the old card box
             Color from = k.moss, to = k.handOff;
             g.tick = (it, p) =>
             {
                 var col = Color.Lerp(from, to, Ease.InOutSine(p));
                 float a = 1 - Ease.InQuad(Ease.Win(p, 0.35f, 1));
-                foreach (var b in bars) b.color = Fx.Hdr(col, a);
+                oval.color = Fx.Hdr(col, a);
             };
             return g;
         }

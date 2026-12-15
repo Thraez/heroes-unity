@@ -32,7 +32,7 @@ namespace Heroes.Presentation
         [Tooltip("Root width at the tip, canvas px.")] public float rootTipWidth = 3;
         [Tooltip("Not drawn since the part 9 rework (the halo blew out to white); kept so saved assets still load.")] public float rootHalo = 4f;
         [Tooltip("Not drawn since the part 9 rework; kept so saved assets still load.")] [Range(0, 1)] public float rootHaloAlpha = 0.5f;
-        [Tooltip("Canvas y of the root feet (under the bottom letterbox).")] public float rootFootY = -40;
+        [Tooltip("Canvas y of the root feet (under the bottom letterbox).")] public float rootFootY = 1238;
         [Tooltip("Canvas px from the card centre to where the roots climb (the card is 96 px half wide).")] public float rootSide = 112;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipLow = 260;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float rootTipHigh = 470;
@@ -50,7 +50,7 @@ namespace Heroes.Presentation
         [Tooltip("Leaf colour on root tips and in the slab trail (#7FB24A).")] public Color tipLeaf = new Color(0.50f, 0.70f, 0.29f);
 
         [Header("Bark frame (four tapered bark strips round each card, closing bottom up)")]
-        [Tooltip("Frame rectangle round the card centre, canvas px (the HUD shield outline is 198 x 476).")] public Vector2 frameSize = new Vector2(198, 476);
+        [Tooltip("Frame rectangle round the card centre, canvas px (the HUD shield outline is 198 x 476).")] public Vector2 frameSize = new Vector2(198, 336);
         [Tooltip("Strip width at its base (middle of the bottom and top, foot of the sides), canvas px.")] public float frameBase = 22;
         [Tooltip("Strip width at the corners, canvas px.")] public float frameTip = 10;
         [Tooltip("Dark edge round each strip, canvas px.")] public float frameEdgePx = 3;
@@ -63,7 +63,7 @@ namespace Heroes.Presentation
         [Tooltip("Moss line outside the strip (#8CC152).")] public Color frameMoss = new Color(0.549f, 0.757f, 0.322f);
         [Tooltip("Sap tint over the strips at the lock (#E8F5B0).")] public Color coverTint = new Color(0.91f, 0.96f, 0.69f);
         [Tooltip("Peak alpha of the sap tint (normal blend, never additive, so it cannot blow out).")] [Range(0, 1)] public float coverAlpha = 0.45f;
-        [Tooltip("Canvas px below the card top kept clear of the tint (name and HP bar; the HP bar sits about 115 px down).")] public float coverTop = 140;
+        [Tooltip("Canvas px below the card top kept clear of the tint (name and HP bar; the HP bar sits about 115 px down).")] public float coverTop = 60;
         [Tooltip("Not used since the part 9 rework (the plates are now the bark frame); kept so saved assets still load.")] public float plateFrom = 0.64f;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float plateRise = 0.18f;
         [Tooltip("Not used since the part 9 rework; kept so saved assets still load.")] public float plateStagger = 0.025f;
@@ -91,7 +91,7 @@ namespace Heroes.Presentation
         [Tooltip("Width x height of the plate before its turn, canvas px (so x is the height on screen).")] public Vector2 wardSize = new Vector2(760, 1300);
         [Tooltip("Plate centre from the card row centre (540, 325), canvas px; puts the painted hole over the cards.")] public Vector2 wardOffset = new Vector2(40, 22);
         [Tooltip("Turn of the plate in degrees, rounded to a quarter turn; 90 lays the tall plate along the row.")] public float wardTurn = 90;
-        [Tooltip("Canvas y where the plate's top has faded to nothing (the bottom gem row ends near 600).")] public float wardTopY = 600;
+        [Tooltip("Canvas y where the plate's top has faded to nothing (the bottom gem row ends near 600).")] public float wardTopY = 1760;
         [Tooltip("Canvas px over which the plate's top fades out below wardTopY.")] public float wardFeather = 120;
         [Tooltip("The plate starts closing in (timeline seconds).")] public float wardIn = 0.78f;
         [Tooltip("Scale the plate closes in from.")] public float wardFrom = 1.5f;

@@ -64,25 +64,23 @@ namespace Heroes.Presentation.Abilities
             }, delay, real);
         }
 
-        /// <summary>A bright frame around a card (four bars), flaring then fading. Owned by the shot when given.</summary>
+        /// <summary>Size of the soft oval that stands in for a card frame on the stage: the hero's upper body, not the old 192 x 470 card box.</summary>
+        public static readonly Vector2 GlowSize = new Vector2(260, 340);
+
+        /// <summary>A bright oval glow (260 x 340, FxShape.Glow) on the hero, flaring then fading. Owned by the shot when given.
+        /// <paramref name="thick"/> is kept so the callers stay the same; an oval has no edge to thicken.</summary>
         public static FxItem CardFrame(int slot, Color col, float life = 0.45f, float intensity = 3f, float thick = 8, float delay = 0, bool real = true)
         {
             var S = FxStage.I; if (S == null) return null;
             var u = Tuning<KindsBKitTuning>.I;
-            var c = HeroesFx.Card(slot); var sz = CardSize;
+            var c = HeroesFx.Card(slot);
             var g = S.Group(FxLayer.Impact, c, life, null, delay, real);
-            var bars = new[]
-            {
-                Child(g.rt, null, new Vector2(0, sz.y / 2), new Vector2(sz.x + thick, thick), Fx.Hdr(col, 0), FxMat.Add(intensity)),
-                Child(g.rt, null, new Vector2(0, -sz.y / 2), new Vector2(sz.x + thick, thick), Fx.Hdr(col, 0), FxMat.Add(intensity)),
-                Child(g.rt, null, new Vector2(sz.x / 2, 0), new Vector2(thick, sz.y + thick), Fx.Hdr(col, 0), FxMat.Add(intensity)),
-                Child(g.rt, null, new Vector2(-sz.x / 2, 0), new Vector2(thick, sz.y + thick), Fx.Hdr(col, 0), FxMat.Add(intensity)),
-            };
+            var oval = Child(g.rt, FxShape.Glow, Vector2.zero, GlowSize, Fx.Hdr(col, 0), FxMat.Add(intensity));
             g.tick = (it, p) =>
             {
                 float a = Ease.Bump(p, 0.15f);
                 it.rt.localScale = Vector3.one * (1 + u.frameFlare * (1 - Ease.OutCubic(p)));
-                foreach (var b in bars) b.color = Fx.Hdr(col, col.a * a);
+                oval.color = Fx.Hdr(col, col.a * a);
             };
             return g;
         }

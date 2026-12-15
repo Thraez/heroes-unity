@@ -20,9 +20,9 @@ namespace Heroes.Presentation
 
         [Header("Backdrop (-bg)")]
         [Tooltip("Multiply tint of the backdrop painting. Lower is darker.")] public Color bgTint = new Color(0.5f, 0.4f, 0.38f, 1f);
-        [Tooltip("Size of the backdrop in play pixels.")] public Vector2 bgSize = new Vector2(1000, 700);
-        [Tooltip("Backdrop centre in play pixels from the boss panel centre.")] public Vector2 bgOffset = new Vector2(0, 65);
-        [Tooltip("Row in the 1536 row backdrop image where the crop ends, counted from the top.")] public float bgCropRow = 1097f;
+        [Tooltip("Size of the backdrop in play pixels.")] public Vector2 bgSize = new Vector2(1080, 1000);
+        [Tooltip("Backdrop centre in play pixels from the boss panel centre.")] public Vector2 bgOffset = new Vector2(0, -33);
+        [Tooltip("Row in the 1536 row backdrop image where the crop ends, counted from the top.")] public float bgCropRow = 1332f;
         [Tooltip("Rows in the backdrop image (the image height the crop was read against).")] public float bgImageRows = 1536f;
 
         [Header("Cut-in band (-cutin)")]
@@ -121,7 +121,7 @@ namespace Heroes.Presentation
         [Tooltip("Streams that pour from the swarm to the left edge before the band.")] public int pourCount = 8;
 
         [Header("Sweep: the band across the row")]
-        [Tooltip("Canvas y of the band's middle (card tops are at 540).")] public float bandY = 420;
+        [Tooltip("Canvas y of the band's middle (card tops are at 540).")] public float bandY = 1560;
         [Tooltip("Canvas pixels the band spreads above and below its middle.")] public float bandSpread = 150;
         [Tooltip("Moths in the band.")] public int bandCount = 34;
         [Tooltip("Smallest band moth, canvas pixels.")] public float bandMothMin = 64;
@@ -152,7 +152,7 @@ namespace Heroes.Presentation
         [Tooltip("White core brightness.")] [Range(0, 1)] public float sunCoreAlpha = 0.6f;
         [Tooltip("How much the code core glows (halo, heat, spark) fade as the painted swarm heats into the sun, so they do not stack the sun to white (1 gone at full heat).")] [Range(0, 1)] public float coreHushOnHeat = 0.8f;
         [Tooltip("Brightness of the telegraph pulse on the core while a mega charges.")] [Range(0, 1)] public float megaMarkAlpha = 0.25f;
-        [Tooltip("The boss panel the vortex is clipped to, canvas pixels.")] public Vector2 panelSize = new Vector2(1000, 700);
+        [Tooltip("The boss panel the vortex is clipped to, canvas pixels.")] public Vector2 panelSize = new Vector2(1080, 1000);
         [Tooltip("Canvas pixels the panel centre sits above the boss centre.")] public float panelAbove = 65;
 
         [Header("Wildfire: the moths dive")]
@@ -161,7 +161,7 @@ namespace Heroes.Presentation
 
         [Header("Wildfire: the -fx plate as a wall of moths across the row (travel)")]
         [Tooltip("Wall height on screen, canvas pixels. The painting is turned a quarter clockwise, so this is its width; the wall is 1.5 times as long.")] public float wallHeight = 700;
-        [Tooltip("Canvas y of the wall's middle. Low enough that its bottom (a hard edge of the painting) is below the screen.")] public float wallY = 280;
+        [Tooltip("Canvas y of the wall's middle. Low enough that its bottom (a hard edge of the painting) is below the screen.")] public float wallY = 1450;
         [Tooltip("Canvas pixels the wall's leading edge runs ahead of the hit front.")] public float wallLead = 40;
         [Tooltip("Wall opacity.")] [Range(0, 1)] public float wallAlpha = 0.9f;
         [Tooltip("Brightness of the additive copy behind the wall.")] [Range(0, 1)] public float wallGlowAlpha = 0.2f;
@@ -178,7 +178,7 @@ namespace Heroes.Presentation
         [Tooltip("Flame tongues per card.")] public int flamesPerCard = 4;
         [Tooltip("Flame tongue size, canvas pixels (width, height).")] public Vector2 flameSize = new Vector2(74, 170);
         [Tooltip("Canvas pixels between flame tongues.")] public float flameGap = 42;
-        [Tooltip("Canvas y the flames rise from (cards span about 90 to 560).")] public float flameBaseY = 390;
+        [Tooltip("Canvas y the flames rise from (cards span about 90 to 560).")] public float flameBaseY = 1402;
         [Tooltip("Flame brightness; kept under 1 so the hp bars read through.")] [Range(0, 1)] public float flameAlpha = 0.45f;
         [Tooltip("Flame colour at the root.")] public Color flameRoot = new Color(1f, 0.36f, 0.08f, 1f);
         [Tooltip("Flame colour at the flicker peak.")] public Color flameTip = new Color(1f, 0.541f, 0.165f, 1f);

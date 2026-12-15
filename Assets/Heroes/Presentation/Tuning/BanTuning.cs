@@ -141,7 +141,7 @@ namespace Heroes.Presentation
         [Tooltip("Peak alpha of the soft glow along the tag bar (added light over the tag text, so keep it low).")] [Range(0, 1)] public float tagGlowAlpha = 0.45f;
 
         [Header("Ribbon")]
-        [Tooltip("Canvas y of the board's top edge, just above the top row.")] public float edge = 1612;
+        [Tooltip("Canvas y of the board's top edge, just above the top row.")] public float edge = 1222;
         [Tooltip("Canvas x of the ribbon centre. With the width it stops where the ban tag starts.")] public float ribbonX = 415;
         public float ribbonWidth = 750;
         public float ribbonHeight = 22;

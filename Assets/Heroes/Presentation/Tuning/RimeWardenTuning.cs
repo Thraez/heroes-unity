@@ -37,9 +37,9 @@ namespace Heroes.Presentation
         [Tooltip("Size of the glow on the hands.")] public Vector2 handGlowSize = new Vector2(120, 120);
 
         [Header("Backdrop (-bg)")]
-        [Tooltip("Size of the backdrop panel in canvas pixels.")] public Vector2 bgSize = new Vector2(1000, 700);
-        [Tooltip("Canvas pixels the backdrop sits above the boss centre.")] public float bgRise = 65;
-        [Tooltip("Row of the painting (counted from the top) at the bottom edge of the crop.")] public float bgBottomRow = 1047;
+        [Tooltip("Size of the backdrop panel in canvas pixels.")] public Vector2 bgSize = new Vector2(1080, 1000);
+        [Tooltip("Canvas pixels the backdrop sits above the boss centre.")] public float bgRise = -33;
+        [Tooltip("Row of the painting (counted from the top) at the bottom edge of the crop.")] public float bgBottomRow = 1282;
         [Tooltip("Rows in the painting.")] public float bgRows = 1536;
         [Tooltip("Multiply tint of the backdrop: the painting is brighter than the fight wants.")] public Color bgTint = new Color(0.50f, 0.56f, 0.72f, 1f);
         [Tooltip("How much the backdrop red and green darken at full mega charge.")] public float bgDimRG = 0.4f;
@@ -161,7 +161,7 @@ namespace Heroes.Presentation
         [Tooltip("Width of the frozen glaze down the column in canvas pixels.")] public float columnGlazeW = 20;
 
         [Header("Part 9: sleet (sweep)")]
-        [Tooltip("Canvas y of the middle of the sleet wall (the card row, below the board).")] public float sleetY = 400;
+        [Tooltip("Canvas y of the middle of the sleet wall (the card row, below the board).")] public float sleetY = 1560;
         [Tooltip("Width and height of the sleet wall glow in canvas pixels.")] public Vector2 sleetWall = new Vector2(340, 520);
         [Tooltip("Sleet streaks in the wall.")] public int sleetStreaks = 24;
         [Tooltip("Ice needles flying flat at the front of the wall.")] public int sleetNeedles = 8;
@@ -169,7 +169,7 @@ namespace Heroes.Presentation
         [Tooltip("Small ice spikes on each card as the wall passes.")] public int sleetCardSpikes = 3;
         [Tooltip("Width and height of the solid frost band that rides the front of the wall under the needles (height: the card row).")]
         public Vector2 sleetBand = new Vector2(140, 470);
-        [Tooltip("Canvas y of the middle of the frost band (the middle of the card row).")] public float sleetBandY = 325;
+        [Tooltip("Canvas y of the middle of the frost band (the middle of the card row).")] public float sleetBandY = 1560;
         [Tooltip("Canvas pixels the middle of the frost band sits ahead of the wall's centre (the bright edge is 110 ahead).")] public float sleetBandLead = 60;
         [Tooltip("Colour of the frost band.")] public Color sleetBandColor = new Color(0.812f, 0.937f, 1f, 1f);
         [Tooltip("Strength of the frost band, 0 to 1.")]
@@ -190,7 +190,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds after the hit until the blizzard is gone (an even fade from its hit strength).")] public float fxFade = 0.3f;
         [Tooltip("Canvas pixels every border of the blizzard plate fades over, so no hard edge of the painting shows.")] public float fxFeather = 140;
         [Tooltip("Canvas y (from the bottom) under which the blizzard is held to fxCardCap, so the hero names and hp stay readable (570 is the card tops).")]
-        public float fxCardY = 570;
+        public float fxCardY = 1630;
         [Tooltip("Across the -fx painting's width (0 left, 1 right, before any mirroring) the blizzard climbs from clear at x to full at y. Off while y is at or below x (the default): a mock-up showed a ramp wide enough to soften the storm line at about 0.56 also loses the loose shards on the left that make the plate read.")]
         public Vector2 fxRampU = new Vector2(0, 0);
         [Tooltip("Highest strength of the blizzard over the card row, 0 to 1.")]

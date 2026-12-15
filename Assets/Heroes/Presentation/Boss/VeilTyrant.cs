@@ -185,6 +185,7 @@ namespace Heroes.Presentation.Bosses
             float y0 = 1f - k.bgBottomRow / k.bgImageRows;
             bgImg.uvRect = new Rect(tr.x / tex.width, tr.y / tex.height + y0 * tr.height / tex.height, tr.width / tex.width, h * tr.height / tex.height);
             bgImg.color = k.bgTint;
+            AddBackdropShade(rt);
         }
 
         /// <summary>Shows the break pose (or the standing figure) at once, moving the eyes, corona and crown to its landmarks.
@@ -1233,7 +1234,7 @@ namespace Heroes.Presentation.Bosses
             S.After(land, () =>
             {
                 Land(at, 2);
-                Fx.ImpactFrame(Umber, at, Gold, new[] { fx.CardRect(target) }, 3, true);
+                Fx.ImpactFrame(Umber, at, Gold, null, 3, true); fx.FlashHero(target);
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(1f);
                 Fx.Ring(FxLayer.Impact, at, Gold, 60, 480, 0.4f, 3f);
                 Fx.Ring(FxLayer.Impact, at, Rose, 40, 340, 0.35f, 2.5f, true, 0.04f);
