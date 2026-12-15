@@ -5,9 +5,6 @@ anyone scripting the project.
 
 ## Never
 
-- Edit `Assets/Heroes/Logic/`. It is the line-by-line port of `heroes.html` and `Tests/EditMode/ParityTests.cs` proves
-  it plays the same. Change numbers through the data assets (`Data/Heroes`, `Data/Bosses`); a rules change needs the
-  HTML game changed first and the parity recordings redone.
 - Edit anything in `C:/Users/pvpro/Documents/lane-game-vfx`: it is the HTML source, read only, owned by other work.
 - Push, `git add -A`, stash, reset or switch branches. Stage files by path; other sessions may share this checkout.
 - Hand-write `.meta` files or asset YAML. Unity writes them on import, and invented GUIDs collide.
@@ -19,6 +16,11 @@ anyone scripting the project.
 
 ## Do
 
+- Treat Unity as the source of truth for the rules. The owner decided on 15 Dec: "Yes, Unity leads". `Assets/Heroes/Logic/`
+  began as a line-by-line port of `heroes.html` and may now change on its own. A rules change is still a design
+  change: do it on purpose, one change per commit, with an EditMode test for the new behaviour. When it breaks
+  `Tests/EditMode/ParityTests.cs`, re-record that recording from Unity or retire it in the same commit and say which.
+  Plain numbers still go through the data assets (`Data/Heroes`, `Data/Bosses`), not code.
 - Run `sh Tools/fxcheck/check.sh` after any change to `Presentation/` or `VFX/`; it must print `fxcheck OK`. Then run
   Unity in batchmode for the real check (shaders, tests, asset references). Only one Unity instance can open the
   project, so close the Editor first and tell any other session working here.
