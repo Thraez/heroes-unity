@@ -32,6 +32,7 @@ namespace Heroes.VFX
         public float duration = 0;               // continuous emission length (0 with rate: forever)
         public float speed = 1f;                 // simulation speed multiplier
         public int sortOffset = 1;               // added to the layer order
+        public string art;                       // painted sheet name (FxArt, 4 x 1 cells, random start frame); null or missing: the shape
 
         public FxBurst Clone() => (FxBurst)MemberwiseClone();
         public FxBurst Count(int n) { count = n; return this; }
@@ -134,8 +135,20 @@ namespace Heroes.VFX
             var sz = ps.sizeOverLifetime; sz.enabled = true;
             sz.size = b.shrink ? new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, 0)) : new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, b.sizeGrow));
 
+            var artTex = FxArt.Tex(b.art);
+            if (artTex != null)
+            {
+                // a painted sheet: one random cell per particle, held for its life (no playback)
+                int cells = FxArt.Cells(b.art);
+                var ts = ps.textureSheetAnimation; ts.enabled = true;
+                ts.mode = ParticleSystemAnimationMode.Grid; ts.numTilesX = cells; ts.numTilesY = 1;
+                ts.animation = ParticleSystemAnimationType.WholeSheet;
+                ts.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+                ts.startFrame = new ParticleSystem.MinMaxCurve(0f, cells - 0.001f);
+                ts.cycleCount = 1;
+            }
             var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = MatFor(b);
+            r.sharedMaterial = MatFor(b, artTex);
             r.renderMode = b.stretch ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
             if (b.stretch) { r.velocityScale = b.stretchScale; r.lengthScale = 1.5f; }
             r.sortingOrder = order;
@@ -147,13 +160,15 @@ namespace Heroes.VFX
         }
 
         // Particle renderers take the texture from the material, so cache one material per (shape, blend, intensity).
-        static readonly System.Collections.Generic.Dictionary<long, Material> psMats = new System.Collections.Generic.Dictionary<long, Material>();
-        static Material MatFor(FxBurst b)
+        // Keyed by shape or painted sheet, blend and intensity.
+        static readonly System.Collections.Generic.Dictionary<(long, string), Material> psMats = new System.Collections.Generic.Dictionary<(long, string), Material>();
+        static Material MatFor(FxBurst b, Texture2D artTex)
         {
-            long key = ((long)b.shape << 20) | ((b.additive ? 1L : 0L) << 19) | (long)Mathf.RoundToInt(b.intensity * 8);
+            long bits = ((long)b.shape << 20) | ((b.additive ? 1L : 0L) << 19) | (long)Mathf.RoundToInt(b.intensity * 8);
+            var key = (bits, artTex != null ? b.art : null);
             if (psMats.TryGetValue(key, out var m) && m != null) return m;
-            m = new Material(b.additive ? FxMat.Add(b.intensity) : FxMat.Alpha(b.intensity)) { name = "ps_" + b.shape };
-            m.mainTexture = FxTex.Tex(b.shape);
+            m = new Material(b.additive ? FxMat.Add(b.intensity) : FxMat.Alpha(b.intensity)) { name = "ps_" + (artTex != null ? b.art : b.shape.ToString()) };
+            m.mainTexture = artTex != null ? artTex : FxTex.Tex(b.shape);
             psMats[key] = m;
             return m;
         }
