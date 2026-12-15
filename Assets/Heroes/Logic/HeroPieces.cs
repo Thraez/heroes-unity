@@ -187,6 +187,7 @@ namespace Heroes.Logic
             foreach (var (j, s, key) in fire)
             {
                 if (key == "anvil") { born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
+                else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
                 else if (key == "flare")
                 {
                     var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != g.team[s].C) { g.gems[b] = g.team[s].C; cells.Add(b); }

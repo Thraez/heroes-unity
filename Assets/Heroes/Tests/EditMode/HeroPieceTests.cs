@@ -349,6 +349,16 @@ namespace Heroes.Tests.EditMode
             g = With(0, 0); Set(g, Still, (0, 21), (2, 16)); Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "power").Single().Ints("cells").Count, "a hero piece keeps its colour");
         }
 
+        [Test]
+        public void WateringChargesTheHeroOverTheColumn()
+        {
+            // Moss's piece in column 1 is matched: Oska stands there.
+            Game G() { var x = With(2, 0); Set(x, new[] { "01234", "13401", "40123", "01240", "22312" }, (2, 21)); x.gems[17] = 2; x.gems[22] = 3; foreach (var h in x.team) h.Charge = 0; return x; }
+            var g = G(); Rules.SwapGems(g, PlayA, PlayB); var p = Ops(Step1(g), "power").Single();
+            Assert.AreEqual("watering", p.Str("key")); Assert.AreEqual(1, p.Int("to")); Assert.AreEqual(Data.WaterCharge, g.team[1].Charge, 1e-9);
+            g = G(); g.team[1].Hp = 0; Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "nobody stands there"); Assert.AreEqual(0, g.team[1].Charge);
+        }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.
