@@ -6,25 +6,27 @@ using UnityEngine.UI;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// The Kiln Burst payoff pieces (part 9 H1), drawn in code so the ability reads with or without painted art: the
-    /// bolt (a tapered heat sleeve, a fireball at the head, a gold core) with an ember trail, the painted fx plate slammed
-    /// over the boss, a fireball with a gold core and flame tongues thrown along the bolt's line, a coal-orange
-    /// shockwave ring, burning shards and embers that fall and cool, a dark backing under the number, and the boss lit
-    /// orange for a moment. Everything after the hit runs on the effect clock, so hit-stop and the pause
-    /// freeze it, and nothing is owned by the shot, so it finishes even when the fast cutscene ends first.
-    /// Private kit helpers live here (sprite particles with their own colour over life, a soft ribbon mesh) because the
-    /// kit's particle gradient cannot cool a colour to dark coal and its ring texture cannot hold a fixed band width.
+    /// The Kiln Burst pieces, drawn in code so the ability reads with or without painted art: the fire strip that follows
+    /// the swing, the bolt (a tapered heat sleeve, a fireball at the head, a gold core) on its bent flight from the tongs
+    /// past her figure in the row to the boss, the hooked contact mark, the painted fx plate slammed over the boss, a
+    /// fireball with a gold core and flame tongues thrown on along the flight, one coal-orange shockwave, a dark backing
+    /// under the number, and the boss lit orange for a moment. Up to the hit everything reads story time; after the hit it
+    /// runs on the effect clock, so hit-stop and the pause freeze it, and nothing is owned by the shot, so it finishes even
+    /// when the fast cutscene ends first.
+    /// Private mesh helpers live here (a soft ribbon) because the kit's ring and streak textures cannot hold a fixed width.
     /// </summary>
     static class NukeSig
     {
         static FxStage S => FxStage.I;
 
-        /// <summary>Head of a Fx.Bolt with easeIn on, at progress p: the same path, so trail pieces sit on the bolt.</summary>
-        public static Vector2 BoltHead(Vector2 a, Vector2 b, float arc, float p)
+        /// <summary>Point of the flight at progress p (0 the tongs, 1 the boss): one bend, speeding up as it goes.</summary>
+        public static Vector2 Flight(Vector2 from, Vector2 bend, Vector2 to, float p) => SiphonSig.Bez(from, bend, to, Ease.InQuad(p) * 0.6f + p * 0.4f);
+
+        /// <summary>The bend that takes the flight past <paramref name="card"/> (the caster in the row), on the side toward the middle of the screen.</summary>
+        public static Vector2 Bend(Vector2 from, Vector2 card, Vector2 to, NukeTuning u)
         {
-            float e = Ease.InQuad(p) * 0.6f + p * 0.4f;
-            var at = Vector2.Lerp(a, b, e); at.y += arc * 4 * e * (1 - e);
-            return at;
+            var pass = card + new Vector2(card.x <= HeroesFx.W / 2 ? u.passCard : -u.passCard, 0);
+            return 2 * pass - (from + to) / 2;   // a quadratic curve goes through this point half way along
         }
 
         static int Scaled(int n) => n <= 0 ? 0 : S != null && S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
@@ -39,16 +41,16 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ release
 
         /// <summary>
-        /// The bolt, drawn whole here: an orange heat sleeve (a ribbon along the bolt's path, rounded at the head, tapering
-        /// to sleeveTail of its width at the tail and fading out there), a #FF8A2A fireball glow riding the head, the hot
+        /// The bolt, drawn whole here: an orange heat sleeve (a ribbon along the flight, rounded at the head, tapering to
+        /// sleeveTail of its width at the tail and fading out there), a #FF8A2A fireball glow riding the head, and the hot
         /// core over both (a narrow alpha-blended ribbon in the fire core colour, so it keeps its tint and never adds up to
-        /// lemon white), and embers dropped from the head every frame that drift, fall and cool. Returns the driver, which
-        /// the caller owns and kills on impact; the dropped embers finish on their own. Real time, like the bolt it replaced.
+        /// lemon white). It follows story time from <paramref name="t0"/> to <paramref name="t1"/>. The caller owns it and
+        /// kills it on impact; the coals it drops are a particle trail (Nuke).
         /// </summary>
-        public static FxItem EmberTrail(Vector2 from, Vector2 to, float arc, NukeTuning u)
+        public static FxItem Bolt(CineShot s, Vector2 from, Vector2 bend, Vector2 to, float t0, float t1, NukeTuning u)
         {
             if (S == null) return null;
-            var g = S.Group(FxLayer.Impact, Vector2.zero, u.boltLife, null, 0, true);
+            var g = S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true);
             Anchor(g.rt);
             const int samples = 24, steps = 48;
             var under = NewRibbon(g.rt, FxMat.Add(u.sleeveIntensity), samples, false, u.sleeveSoft);
@@ -57,34 +59,99 @@ namespace Heroes.Presentation.Abilities
             var core = NewRibbon(g.rt, FxMat.Alpha(u.boltIntensity), samples, false, u.boltCoreSoft);
             core.color = Fx.Hdr(u.fireCoreColour, 1);
             var path = new List<Vector2>(steps + 1);
-            Vector2 last = from;
-            int per = Scaled(u.trailEmbersPerFrame);
-            Color hot = u.emberHot, mid = Color.Lerp(u.emberHot, u.emberCold, 0.5f), cold = u.emberCold;
-            g.tick = (it, p) =>
+            g.tick = (it, _) =>
             {
-                var head = BoltHead(from, to, arc, p);
-                // the flown path, head first, finely enough that the ribbons follow the arc
-                path.Clear();
-                float flown = 0;
-                for (int j = 0; j <= steps; j++)
-                {
-                    path.Add(BoltHead(from, to, arc, p * (1 - (float)j / steps)));
-                    if (j > 0) flown += Vector2.Distance(path[j - 1], path[j]);
-                }
-                float grow = Mathf.Clamp01(flown / 120f);   // both ribbons widen over the first 120 px out of the muzzle
+                float p = s.Win(t0, t1);
+                // the flown path, head first, finely enough that the ribbons follow the bend
+                float flown = Trace(path, steps, j => Flight(from, bend, to, p * (1 - j)));
+                float grow = Mathf.Clamp01(flown / 120f);   // both ribbons widen over the first 120 px out of the tongs
                 FillTaper(under, path, Mathf.Min(flown, u.sleeveLength), u.sleeveWidth * grow, u.sleeveTail);
                 FillTaper(core, path, Mathf.Min(flown, u.boltCoreLength), u.boltWidth * grow, u.boltCoreTail);
-                glow.rectTransform.anchoredPosition = head;
+                glow.rectTransform.anchoredPosition = path[0];
                 glow.color = Fx.Hdr(u.boltHeadGlowColour, Mathf.Clamp01(flown / 60f));
-                // embers along the stretch flown this frame, so a fast frame leaves no gap
-                for (int i = 0; i < per; i++)
-                {
-                    var at = Vector2.Lerp(last, head, Fx.Rand(0, 1)) + Random.insideUnitCircle * u.trailEmberJitter;
-                    var v = new Vector2(Fx.Rand(-u.trailEmberDrift, u.trailEmberDrift), Fx.Rand(-u.trailEmberDrift, u.trailEmberDrift * 0.5f));
-                    Mote(at, v, u.trailEmberFall, Fx.Rand(u.trailEmberSizeMin, u.trailEmberSizeMax), Fx.Rand(u.trailEmberLifeMin, u.trailEmberLifeMax), hot, mid, cold, u.trailEmberIntensity);
-                }
-                last = head;
             };
+            return g;
+        }
+
+        /// <summary>Fills a path with the points at 0..1 and returns its length.</summary>
+        static float Trace(List<Vector2> path, int steps, System.Func<float, Vector2> at)
+        {
+            path.Clear(); float len = 0;
+            for (int j = 0; j <= steps; j++)
+            {
+                path.Add(at((float)j / steps));
+                if (j > 0) len += Vector2.Distance(path[j - 1], path[j]);
+            }
+            return len;
+        }
+
+        /// <summary>
+        /// The tongs' arc at progress k: a circle that touches the tongs tip at k 1, moving toward the side her figure in the
+        /// row is on, so the swing runs straight on into the flight.
+        /// </summary>
+        static Vector2 SwingAt(CineShot s, NukeTuning u, float k)
+        {
+            var tip = s.t < 0.62f ? s.Prop(s.LaunchProp) : s.Launch;   // Launch freezes on the first read, so not before the release
+            float side = tip.x >= HeroesFx.Card(s.slot).x ? 1 : -1, r = s.full ? u.swingRadius : u.swingRadiusInBand;
+            return tip + new Vector2(0, r) + Dir(-90 + side * u.swingDegrees * (1 - k)) * r;
+        }
+
+        static float SwingK(CineShot s, NukeTuning u) => Ease.InQuad(s.Win(u.swingTime.x, u.swingTime.y));
+        /// <summary>Where the swing is now; the sparks come off it.</summary>
+        public static Vector2 SwingHead(CineShot s, NukeTuning u) => SwingAt(s, u, SwingK(s, u));
+
+        /// <summary>
+        /// The fire strip of the swing, on the front cutscene layer over the break-out: it grows out along the arc behind
+        /// the tongs, and goes out from the back as the bolt leaves. The painted ember-arc (a crescent with a hooked tip at
+        /// its upper right) is laid over the strip when the file is there.
+        /// </summary>
+        public static FxItem Swing(CineShot s, NukeTuning u)
+        {
+            if (S == null) return null;
+            var g = S.Group(FxLayer.CineFront, Vector2.zero, 9f, null, 0, true);
+            Anchor(g.rt);
+            const int samples = 24, steps = 24;
+            var under = NewRibbon(g.rt, FxMat.Add(u.sleeveIntensity), samples, false, u.sleeveSoft);
+            var core = NewRibbon(g.rt, FxMat.Alpha(u.boltIntensity), samples, false, u.boltCoreSoft);
+            var art = FxArt.Get("ember-arc");
+            var pic = art != null ? Part(g.rt, art, Vector2.zero, Vector2.one, Color.clear, FxMat.Add(1.2f)) : null;
+            var path = new List<Vector2>(steps + 1);
+            g.tick = (it, _) =>
+            {
+                float k = SwingK(s, u), gone = s.Win(0.63f, 0.72f);
+                float len = Trace(path, steps, j => SwingAt(s, u, k * (1 - j))) * (1 - gone);
+                FillTaper(under, path, len, u.swingWidth, 0.12f);
+                FillTaper(core, path, len * 0.7f, u.swingWidth * 0.3f, 0.1f);
+                under.color = Fx.Hdr(u.boltUnderColour, u.sleeveAlpha * (1 - gone)); core.color = Fx.Hdr(u.fireCoreColour, 1 - gone);
+                if (pic == null) return;
+                Vector2 a = SwingAt(s, u, 0), b = path[0]; var d = b - a;
+                // the painting's stroke runs from the lower left to the upper right corner of a 3 by 2 picture
+                pic.rectTransform.anchoredPosition = (a + b) / 2; pic.rectTransform.sizeDelta = new Vector2(1.5f, 1) * Mathf.Max(1, d.magnitude * 0.62f);
+                pic.rectTransform.localRotation = Quaternion.Euler(0, 0, Deg(d) - 33.7f);
+                pic.color = new Color(1, 1, 1, k * (1 - gone));
+            };
+            return g;
+        }
+
+        /// <summary>Reduced motion: the whole flight as one still line of fire that brightens from <paramref name="t0"/> to <paramref name="t1"/> and fades after the hit.</summary>
+        public static FxItem FireLine(CineShot s, Vector2 from, Vector2 bend, Vector2 to, float t0, float t1, NukeTuning u)
+        {
+            if (S == null) return null;
+            var g = S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true);
+            Anchor(g.rt);
+            const int n = 40;
+            var under = NewRibbon(g.rt, FxMat.Add(u.sleeveIntensity), n, false, u.sleeveSoft);
+            var core = NewRibbon(g.rt, FxMat.Alpha(u.boltIntensity), n, false, u.boltCoreSoft);
+            for (int i = 0; i < n; i++)
+            {
+                float e = (float)i / (n - 1), w = Mathf.Lerp(0.45f, 1, e);
+                under.pos[i] = core.pos[i] = SiphonSig.Bez(from, bend, to, e);
+                under.wid[i] = u.sleeveWidth * 0.5f * w; core.wid[i] = u.boltWidth * 0.6f * w; under.alpha[i] = core.alpha[i] = Mathf.Clamp01(e * 12);
+            }
+            under.count = core.count = n;
+            void Light(float a) { under.color = Fx.Hdr(u.boltUnderColour, u.sleeveAlpha * a); core.color = Fx.Hdr(u.fireCoreColour, a); }
+            Light(0);
+            g.tick = (it, _) => Light(Ease.OutQuad(s.Win(t0, t1)) * (1 - s.Win(t1 + 0.05f, t1 + 0.25f)));
             return g;
         }
 
@@ -124,21 +191,84 @@ namespace Heroes.Presentation.Abilities
             return path[path.Count - 1];
         }
 
-        /// <summary>One glowing ember on the effect clock: thrown with <paramref name="v"/>, pulled down by gravity, hot to mid to cold, then out.</summary>
-        static void Mote(Vector2 at, Vector2 v, float gravity, float size, float life, Color hot, Color mid, Color cold, float intensity)
+        // ------------------------------------------------------------------ impact
+
+        /// <summary>Coals as particles: the painted heavy coals when the file is there, else the small burning ones, drawn bigger.</summary>
+        public static FxBurst Coals(int n, NukeTuning u, float speedMin, float speedMax, float angle, float arc, float gravity)
         {
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), at, Vector2.one * size, Fx.Hdr(hot, 1), FxMat.Add(intensity), life, (it, p) =>
+            var b = new FxBurst
             {
-                float t = it.age;
-                it.rt.anchoredPosition = at + v * t + new Vector2(0, -0.5f * gravity * t * t);
-                var c = Cool(hot, mid, cold, p, 0.25f, 0.8f);
-                float a = 1 - Ease.InQuad(Mathf.Clamp01((p - 0.55f) / 0.45f));
-                it.img.color = Fx.Hdr(c, a);
-                it.rt.sizeDelta = Vector2.one * size * (1 - 0.45f * p);
-            });
+                count = n, lifeMin = 0.6f, lifeMax = 1f, speedMin = speedMin, speedMax = speedMax, sizeMin = u.heavyCoalSize.x, sizeMax = u.heavyCoalSize.y, angle = angle, arc = arc,
+                gravity = gravity, radius = 60, spin = 420, shrink = false, sizeGrow = 0.7f, shape = FxShape.Dot, intensity = 1.2f,
+            }.Cols(u.whiteHot, u.heat);
+            return FxArt.Usable("ember-coal-heavy") ? b.Art("ember-coal-heavy", 1f) : b.Art("ember-coal", 1.5f, 1.3f);
         }
 
-        // ------------------------------------------------------------------ impact
+        /// <summary>
+        /// The contact mark: one hooked stroke that comes in along the flight, curls back at its tip and splinters there. The
+        /// painted fx-contact-hook (white, tinted here, its stroke running left to right) when the file is there, else drawn
+        /// from two ribbons and a few wedges. It is whole within three frames and the hit-stop holds it. With
+        /// <paramref name="still"/> (Reduced motion) it fades in and out in place.
+        /// </summary>
+        public static FxItem Hook(Vector2 at, Vector2 dir, NukeTuning u, bool still)
+        {
+            if (S == null) return null;
+            float size = u.hookSize, life = u.hookLife * (still ? 1.6f : 1), rot = Deg(dir), bright = u.hookBright;
+            Color warm = u.fireCoreColour, heat = u.heat, white = u.whiteHot;
+            float Show(float p) => still ? Ease.Bump(p, 0.3f) : 1 - Ease.InQuad(Ease.Win(p, 0.35f, 1));
+            var art = FxArt.Get("fx-contact-hook");
+            if (art != null)
+            {
+                var pic = S.Sprite(FxLayer.Impact, art, at, Vector2.one * size, Fx.Hdr(warm, Show(0)), FxMat.Add(bright), life, (it, p) =>
+                {
+                    if (!still) it.rt.sizeDelta = Vector2.one * size * (0.8f + 0.2f * Ease.OutCubic(p * 6));
+                    it.img.color = Fx.Hdr(Color.Lerp(warm, heat, Ease.InQuad(p)), Show(p));
+                });
+                pic.rt.localRotation = Quaternion.Euler(0, 0, rot);
+                return pic;
+            }
+            var g = S.Group(FxLayer.Impact, Vector2.zero, life);
+            Anchor(g.rt);
+            Vector2 x = Dir(rot), y = new Vector2(-x.y, x.x); float up = y.y < 0 ? -1 : 1; y *= up;   // the hook curls upward whichever way the bolt came
+            Vector2 P(float px, float py) => at + (x * px + y * py) * size;
+            // tip first: back from the curled tip, round the bend, out along the stroke
+            const int n = 30; const float turn = 0.35f;
+            var path = new List<Vector2>();
+            Trace(path, n - 1, j => j < turn ? SiphonSig.Bez(P(0.1f, 0.3f), P(0.36f, 0.26f), P(0.3f, 0.04f), j / turn) : SiphonSig.Bez(P(0.3f, 0.04f), P(0.22f, -0.2f), P(-0.62f, -0.16f), (j - turn) / (1 - turn)));
+            Ribbon Stroke(Material mat, float w, float soft)
+            {
+                var r = NewRibbon(g.rt, mat, n, false, soft); r.count = n;
+                for (int i = 0; i < n; i++)
+                {
+                    float e = (float)i / (n - 1);
+                    r.pos[i] = path[i]; r.alpha[i] = 1;
+                    r.wid[i] = w * Mathf.Min(Mathf.Clamp01(e / 0.3f), 1 - Mathf.SmoothStep(0, 1, (e - turn) / (1 - turn))) + 2;   // pointed at both ends, fattest at the bend
+                }
+                return r;
+            }
+            var wide = Stroke(FxMat.Add(bright), size * 0.2f, size * 0.06f);
+            var hot = Stroke(FxMat.Alpha(bright), size * 0.1f, size * 0.02f);
+            var chips = new List<Image>(); float[] fan = { -38, -12, 14, 46, 80 };
+            foreach (float a in fan)
+            {
+                var im = Part(g.rt, FxTex.Get(FxShape.Wedge), P(0.31f, 0.02f), Vector2.one, Color.clear, FxMat.Add(bright));
+                im.rectTransform.pivot = new Vector2(0, 0.5f); im.rectTransform.localRotation = Quaternion.Euler(0, 0, rot + a * up);
+                chips.Add(im);
+            }
+            void Lay(float p)
+            {
+                float a = Show(p), open = still ? 1 : 0.4f + 0.6f * Ease.OutCubic(p * 7);
+                wide.color = Fx.Hdr(heat, a); hot.color = Fx.Hdr(Color.Lerp(white, warm, p), a);
+                for (int i = 0; i < chips.Count; i++)
+                {
+                    chips[i].rectTransform.sizeDelta = new Vector2(size * (i % 2 == 0 ? 0.3f : 0.42f) * open, size * 0.07f * (1 - 0.6f * p));
+                    chips[i].color = Fx.Hdr(warm, a);
+                }
+            }
+            Lay(0);
+            g.tick = (it, p) => Lay(p);
+            return g;
+        }
 
         /// <summary>
         /// The painted fireburst plate slammed over the boss: big at the hit (held there by the hit-stop), snaps to size,
@@ -389,105 +519,6 @@ namespace Heroes.Presentation.Abilities
             g.tick = (it, p) => Lay(p);
         }
 
-        /// <summary>
-        /// Burning shards: small jagged 1.8:1 chunks (long side 18 to 34 px) thrown all round from the boss at 250 to 450
-        /// px/s that spin and fall under gravity 900. Each is a #FFE0A0 body inside a #FF6A1E glowing edge (the same shape
-        /// drawn a few pixels bigger behind it, additive) from the spawn to shardHotHold (0.45 s: the shards capture at
-        /// 0.45 s still sees them hot); the body then cools through orange to #3A1408 coal by shardCoolTime before its
-        /// end, and spends that last stretch dark with a #FF5A1A edge, then both fade out.
-        /// Cool capture (1.0 s of effect clock): every shard is in its dark stretch, and one thrown at vertical speed vy
-        /// sits vy - 450 px from where it started, so every one thrown slower than 195 px/s upward is below the boss feet
-        /// (255 px under the centre).
-        /// </summary>
-        public static void Shards(Vector2 at, NukeTuning u)
-        {
-            if (S == null) return;
-            int n = Scaled(u.shardCount);
-            var shape = JaggedShard();
-            for (int i = 0; i < n; i++)
-            {
-                // thrown all round, slowly, so gravity pulls most of them down past the boss feet while they cool
-                float ang = Fx.Rand(u.shardAngleMin, u.shardAngleMax);
-                float spd = Fx.Rand(u.shardSpeedMin, u.shardSpeedMax);
-                var v = Dir(ang) * spd;
-                var p0 = at + Dir(ang) * Fx.Rand(0, u.shardSpawn);
-                float h = Fx.Rand(u.shardSizeMin, u.shardSizeMax), life = Fx.Rand(u.shardLifeMin, u.shardLifeMax);
-                var body = new Vector2(h, h / Mathf.Max(0.1f, u.shardAspect));
-                var rimSize = body + Vector2.one * u.shardRim * 2;
-                float rot0 = Fx.Rand(0, 360), spin = Fx.Rand(-u.shardSpin, u.shardSpin);
-                Color hot = u.shardHotColour, mid = u.shardRimHot, cold = u.coalColour, rimHot = u.shardRimHot, rim = u.shardRimColour; float g = u.shardGravity;
-                float coolAt = Mathf.Max(0.05f, life - u.shardCoolTime);   // fully coal from here
-                float hotTo = Mathf.Min(u.shardHotHold, coolAt - 0.05f);   // #FFE0A0 until here
-                float fadeFrom = Mathf.Max(0, life - u.shardRimFade);
-                // the root is the edge glow (drawn first, so behind); the body and the halo are its children, over it
-                var it0 = S.Sprite(FxLayer.Impact, shape, p0, rimSize, Fx.Hdr(rimHot, 1), FxMat.Add(u.shardRimIntensity), life, null);
-                var bgo = new GameObject("body", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                var brt = (RectTransform)bgo.transform; brt.SetParent(it0.rt, false); brt.sizeDelta = body;
-                var bim = bgo.GetComponent<Image>(); bim.sprite = shape; bim.material = FxMat.Alpha(u.shardIntensity); bim.raycastTarget = false; bim.color = Fx.Hdr(hot, 1);
-                var halo = new GameObject("halo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                var hrt = (RectTransform)halo.transform; hrt.SetParent(it0.rt, false); hrt.sizeDelta = Vector2.one * h * u.shardHaloSize; hrt.SetAsFirstSibling();
-                var him = halo.GetComponent<Image>(); him.sprite = FxTex.Get(FxShape.Glow); him.material = FxMat.Add(u.shardHaloIntensity); him.raycastTarget = false; him.color = Fx.Hdr(mid, 0);
-                it0.tick = (it, p) =>
-                {
-                    float t = it.age;
-                    it.rt.anchoredPosition = p0 + v * t + new Vector2(0, -0.5f * g * t * t);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + spin * t);
-                    float a = 1 - Ease.InQuad(Mathf.Clamp01((t - fadeFrom) / Mathf.Max(0.01f, life - fadeFrom)));
-                    float c = Mathf.Clamp01((t - hotTo) / Mathf.Max(0.05f, coolAt - hotTo));   // 0 while hot, 1 once fully coal
-                    bim.color = Fx.Hdr(Cool(hot, mid, cold, c, 0.3f, 1f), a);
-                    it.img.color = Fx.Hdr(Color.Lerp(rimHot, rim, c), a);
-                    him.color = Fx.Hdr(Color.Lerp(hot, mid, Mathf.Clamp01(c * 2)), (1 - Ease.OutQuad(c)) * 0.6f);
-                };
-            }
-        }
-
-        static Sprite jagged;
-
-        /// <summary>
-        /// A jagged 1.6:1 chunk (a broken quad with notched sides), rasterised once with 4 x 4 supersampling. The shape
-        /// fills its rect to within a texel or two, so drawing it a few pixels bigger gives an even edge band.
-        /// </summary>
-        static Sprite JaggedShard()
-        {
-            if (jagged != null) return jagged;
-            const int w = 96, h = 60;
-            // outline in 0..1 across the rect, going round: notches on every side so it never reads as a triangle
-            var pts = new[]
-            {
-                new Vector2(0.02f, 0.34f), new Vector2(0.16f, 0.06f), new Vector2(0.40f, 0.16f), new Vector2(0.56f, 0.02f),
-                new Vector2(0.80f, 0.12f), new Vector2(0.98f, 0.40f), new Vector2(0.88f, 0.60f), new Vector2(0.97f, 0.86f),
-                new Vector2(0.70f, 0.97f), new Vector2(0.50f, 0.84f), new Vector2(0.27f, 0.98f), new Vector2(0.07f, 0.80f),
-                new Vector2(0.15f, 0.56f),
-            };
-            var px = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    int hit = 0;
-                    for (int sy = 0; sy < 4; sy++)
-                        for (int sx = 0; sx < 4; sx++)
-                            if (InPoly(new Vector2((x + (sx + 0.5f) / 4) / w, (y + (sy + 0.5f) / 4) / h), pts)) hit++;
-                    px[y * w + x] = new Color32(255, 255, 255, (byte)(hit * 255 / 16));
-                }
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false, false) { name = "nuke_shard", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            tex.SetPixels32(px); tex.Apply(false, true);
-            jagged = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100);
-            jagged.name = "nuke_shard";
-            return jagged;
-        }
-
-        /// <summary>Even-odd point in polygon.</summary>
-        static bool InPoly(Vector2 q, Vector2[] poly)
-        {
-            bool inside = false;
-            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
-            {
-                var a = poly[i]; var b = poly[j];
-                if ((a.y > q.y) != (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
-            }
-            return inside;
-        }
-
         // ------------------------------------------------------------------ private mesh helpers (no kit primitive for these)
 
         /// <summary>
@@ -557,19 +588,6 @@ namespace Heroes.Presentation.Abilities
             rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = pos; rt.sizeDelta = size;
             var img = go.GetComponent<Image>(); img.sprite = sp; img.color = col; img.material = mat; img.raycastTarget = false;
             return img;
-        }
-
-        /// <summary>Embers kicked up all round the boss that hang, fall and cool from amber to a dying red.</summary>
-        public static void FallingEmbers(Vector2 at, NukeTuning u)
-        {
-            if (S == null) return;
-            int n = Scaled(u.fallCount);
-            for (int i = 0; i < n; i++)
-            {
-                var p0 = at + Random.insideUnitCircle * u.fallRadius;
-                var v = new Vector2(Fx.Rand(-u.fallSide, u.fallSide), Fx.Rand(u.fallUpMin, u.fallUpMax));
-                Mote(p0, v, u.fallGravity, Fx.Rand(u.fallSizeMin, u.fallSizeMax), Fx.Rand(u.fallLifeMin, u.fallLifeMax), u.emberHot, u.heat, u.coolColour, u.fallIntensity);
-            }
         }
 
         /// <summary>
