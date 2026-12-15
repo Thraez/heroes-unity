@@ -47,7 +47,7 @@ MonoBehaviour:
   statusPlateColour: {r: 0.07, g: 0.05, b: 0.09, a: 0.92}
   statusPlateEdge: 2
   statusPlateOutline: {r: 0.06, g: 0.03, b: 0.06, a: 1}
-  boardLineAt: {x: 540, y: 1120}
+  boardLineAt: {x: 540, y: 980}
   boardLineColour: {r: 1, g: 0.92, b: 0.8, a: 1}
   boardLineSize: 46
   boardLineLife: 1.4
@@ -129,8 +129,8 @@ MonoBehaviour:
   boltTrailAlpha: 0.8
   boltBoardAlpha: 0.5
   boltTrailSegs: 8
-  boardBottomY: 222
-  boardTopY: 1222
+  boardBottomY: 82
+  boardTopY: 1082
   boardFadeEdge: 30
   orbGlowBig: 320
   orbGlowSmall: 240
@@ -187,7 +187,7 @@ MonoBehaviour:
   downFrame: {r: 0.05, g: 0.04, b: 0.08, a: 1}
   downStop: 4
   downShake: 4
-  unbanAt: {x: 540, y: 1500}
+  unbanAt: {x: 540, y: 1360}
   unbanRingFrom: 80
   unbanRingTo: 620
   unbanRingLife: 0.5

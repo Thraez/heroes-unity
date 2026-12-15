@@ -39,8 +39,8 @@ MonoBehaviour:
   moonStart: {x: -420, y: 110}
   duskAlpha: 0.55
   duskAfter: 0.3
-  panelCentre: {x: 540, y: 1902}
-  panelSize: {x: 1080, y: 1000}
+  panelCentre: {x: 540, y: 1832}
+  panelSize: {x: 1080, y: 1140}
   markAt: 0.74
   markRing: {r: 0.6901961, g: 0.4862745, b: 1, a: 1}
   markRingSize: 170
@@ -126,7 +126,7 @@ MonoBehaviour:
   tagBurstGlow: 160
   tagBurstReach: 60
   tagGlowAlpha: 0.45
-  lineAt: {x: 540, y: 1120}
+  lineAt: {x: 540, y: 980}
   lineSize: 48
   lineLife: 2.2
   lineDelay: 0.12

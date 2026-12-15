@@ -30,7 +30,7 @@ MonoBehaviour:
   rootTipWidth: 3
   rootHalo: 4
   rootHaloAlpha: 0.5
-  rootFootY: 1402
+  rootFootY: 1262
   rootTopLift: 0
   rootSide: 112
   rootTipLow: 260
@@ -84,9 +84,9 @@ MonoBehaviour:
   wardSize: {x: 760, y: 1300}
   wardOffset: {x: 40, y: 22}
   wardTurn: 90
-  wardTopY: 1760
+  wardTopY: 1620
   wardFeather: 120
-  wardBottomY: 1402
+  wardBottomY: 1262
   wardBottomFeather: 24
   wardIn: 0.78
   wardFrom: 1.5

@@ -38,9 +38,9 @@ MonoBehaviour:
   seamSize: {x: 46, y: 360}
   seamSizeBroken: {x: 40, y: 150}
   handGlowSize: {x: 120, y: 120}
-  bgSize: {x: 1080, y: 1000}
-  bgRise: -33
-  bgBottomRow: 1282
+  bgSize: {x: 1080, y: 1140}
+  bgRise: -103
+  bgBottomRow: 1415
   bgRows: 1536
   bgTint: {r: 0.5, g: 0.56, b: 0.72, a: 1}
   bgDimRG: 0.4
@@ -111,7 +111,7 @@ MonoBehaviour:
   rimeAlpha: 0.45
   slashArc: {x: 580, y: 240}
   slashArcRise: 330
-  smearTop: 1640
+  smearTop: 1500
   smearWidth: 20
   smearBoardAlpha: 0.5
   smearFade: 0.06
@@ -125,14 +125,14 @@ MonoBehaviour:
   columnGlazeLife: 0.6
   columnGlazeAlpha: 0
   columnGlazeW: 20
-  sleetY: 1560
+  sleetY: 1420
   sleetWall: {x: 340, y: 520}
   sleetStreaks: 24
   sleetNeedles: 8
   sleetNeedle: {x: 26, y: 120}
   sleetCardSpikes: 2
   sleetBand: {x: 140, y: 260}
-  sleetBandY: 1560
+  sleetBandY: 1420
   sleetBandLead: 60
   sleetBandColor: {r: 0.812, g: 0.937, b: 1, a: 1}
   sleetBandAlpha: 0.3
@@ -146,11 +146,11 @@ MonoBehaviour:
   fxPeak: 0.8
   fxFade: 0.3
   fxFeather: 140
-  fxCardY: 1630
+  fxCardY: 1490
   fxRampU: {x: 0, y: 0}
   fxCardCap: 0.55
   washAlpha: 0.2
-  washTop: 1640
+  washTop: 1500
   washSoft: 80
   megaSpikes: 5
   megaSpikeLen: {x: 150, y: 230}

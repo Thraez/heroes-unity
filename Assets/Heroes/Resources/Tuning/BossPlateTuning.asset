@@ -114,7 +114,7 @@ MonoBehaviour:
   starRise: 30
   starMaxY: 2100
   starSpin: 150
-  notePos: {x: 90, y: 1842}
+  notePos: {x: 90, y: 1702}
   breathePeriod: 4.2
   breatheScale: 0.018
   shiftEvery: {x: 3.5, y: 6.5}

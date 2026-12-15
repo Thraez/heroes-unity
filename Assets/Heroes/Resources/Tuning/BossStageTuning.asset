@@ -89,7 +89,7 @@ MonoBehaviour:
   aimDimAlpha: 0.35
   aimDimSoft: 16
   guardChipSize: 56
-  guardChipY: 1660
+  guardChipY: 1520
   guardChipFromCentre: 62
   guardColour: {r: 0.75, g: 0.9, b: 1, a: 1}
   guardChipFade: 0.5

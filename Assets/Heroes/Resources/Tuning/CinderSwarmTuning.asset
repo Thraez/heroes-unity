@@ -17,9 +17,9 @@ MonoBehaviour:
   figCoreUV: {x: 0.497, y: 0.505}
   brkCoreUV: {x: 0.49, y: 0.59}
   bgTint: {r: 0.5, g: 0.4, b: 0.38, a: 1}
-  bgSize: {x: 1080, y: 1000}
-  bgOffset: {x: 0, y: -33}
-  bgCropRow: 1332
+  bgSize: {x: 1080, y: 1140}
+  bgOffset: {x: 0, y: -103}
+  bgCropRow: 1465
   bgImageRows: 1536
   cutinHeadV: 0.54589844
   cutinLife: 0.6
@@ -121,7 +121,7 @@ MonoBehaviour:
     trailAlpha: 0.7
     segments: 12
   pourCount: 8
-  bandY: 1560
+  bandY: 1420
   bandSpread: 150
   bandCount: 34
   bandMothMin: 64
@@ -176,7 +176,7 @@ MonoBehaviour:
     segments: 10
   wildDives: 13
   wallHeight: 520
-  wallY: 1480
+  wallY: 1340
   wallLead: 40
   wallAlpha: 0.75
   wallGlowAlpha: 0.2
@@ -185,6 +185,8 @@ MonoBehaviour:
   codeWallUnderPlate: 0.55
   wallTrailFade: 150
   wallRise: 260
+  wallBackTall: 1.5
+  wallFrontTall: 0.5
   wallSegWidth: 330
   wallRiseTime: 0.14
   wallRiseLead: 0.06
@@ -199,7 +201,7 @@ MonoBehaviour:
   flamesPerCard: 4
   flameSize: {x: 74, y: 170}
   flameGap: 42
-  flameBaseY: 1402
+  flameBaseY: 1262
   flameAlpha: 0.45
   flameRoot: {r: 1, g: 0.36, b: 0.08, a: 1}
   flameTip: {r: 1, g: 0.541, b: 0.165, a: 1}

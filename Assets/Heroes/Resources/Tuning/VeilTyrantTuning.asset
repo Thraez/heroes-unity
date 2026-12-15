@@ -44,9 +44,9 @@ MonoBehaviour:
   lookScale: 0.25
   orbRise: 8
   bgTint: {r: 0.5, g: 0.42, b: 0.5, a: 1}
-  bgSize: {x: 1080, y: 1000}
-  bgOffset: {x: 0, y: -33}
-  bgBottomRow: 1335
+  bgSize: {x: 1080, y: 1140}
+  bgOffset: {x: 0, y: -103}
+  bgBottomRow: 1468
   bgImageRows: 1536
   cutinLife: 0.6
   cutinHeight: 300

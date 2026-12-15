@@ -12,17 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dc4db1c5ac5c4940a383e94f2d99b08, type: 3}
   m_Name: HeroStageTuning
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroStageTuning
-  boardTop: 1222
-  ledgeY: {x: 1238, y: 1402}
-  hipLine: 1372
-  headLine: 1744
+  boardTop: 1082
+  ledgeY: {x: 1098, y: 1262}
+  hipLine: 1232
+  headLine: 1604
   clipWidth: 250
-  figureFoot: 1376
+  figureFoot: 1236
   headCentreMax: 40
   clipAbove: 100
   bodySize: {x: 200, y: 344}
   headDrop: 60
-  sceneBottom: 1402
+  sceneBottom: 1262
   bustSize: 380
   bustDrop: 12
   figureCropDefault: 1
@@ -122,10 +122,10 @@ MonoBehaviour:
   ledgeTopHeight: 14
   ledgeTrim: {r: 0.7882353, g: 0.63529414, b: 0.30588236, a: 1}
   ledgeTrimThick: 3
-  nameRow: {x: 1364, y: 38}
+  nameRow: {x: 1224, y: 38}
   nameFont: 34
   gemSize: 30
-  hpBar: {x: 1300, y: 40, z: 184}
+  hpBar: {x: 1160, y: 40, z: 184}
   hpFontBig: 32
   hpFontSmallShare: 0.875
   hpBack: {r: 0.078431375, g: 0.0627451, b: 0.101960786, a: 0.92}
@@ -137,14 +137,14 @@ MonoBehaviour:
   shieldColour: {r: 0.7490196, g: 0.9019608, b: 1, a: 1}
   shieldLabelFont: 26
   shieldLabelColour: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
-  segRow: {x: 1276, y: 18, z: 4}
+  segRow: {x: 1136, y: 18, z: 4}
   segCharge: 2
   segOff: {r: 0.22745098, g: 0.22352941, b: 0.26666668, a: 1}
   segRim: {r: 0.5529412, g: 0.5411765, b: 0.61960787, a: 0.9}
   segPulse: {x: 0.45, y: 6}
   chargeSweep: {x: 0.3, y: 0.18}
   segTick: {x: 0.22, y: 0.5}
-  abilityRow: {x: 1238, y: 34, z: 28}
+  abilityRow: {x: 1098, y: 34, z: 28}
   stripFontMin: 28
   abilityWhiten: 0.15
   stripDownAlpha: 0.55
@@ -181,20 +181,20 @@ MonoBehaviour:
   breatheSpread: 0.25
   lean: {x: 10, y: 3, z: 0.45}
   leanDelay: 0.3
-  rushRect: {x: 240, y: 204, z: 800, w: 64}
+  rushRect: {x: 40, y: 6, z: 1000, w: 56}
   rushBack: {r: 0.101960786, g: 0.08235294, b: 0.03137255, a: 0.95}
   rushRim: {r: 0.8509804, g: 0.6627451, b: 0.24313726, a: 1}
   rushFill: {r: 1, g: 0.8235294, b: 0.2901961, a: 1}
   rushFrozen: {r: 0.7490196, g: 0.9019608, b: 1, a: 1}
   rushTitleFont: 34
   rushSubFont: 24
-  abilityRect: {x: 22, y: 12, z: 1036, w: 190}
+  abilityRect: {x: 22, y: 1764, z: 1036, w: 160}
   panelBack: {r: 0.0627451, g: 0.07450981, b: 0.11372549, a: 0.96}
   panelRim: {r: 0.5411765, g: 0.44705883, b: 0.2509804, a: 1}
   panelRimReady: {r: 0.34509805, g: 0.7647059, b: 0.50980395, a: 1}
   abilityNameFont: 40
   abilityWhoFont: 28
-  portrait: {x: 16, y: 210, z: 40, w: 10}
+  portrait: {x: 16, y: 210, z: 10, w: 10}
   portraitScale: 1.125
   portraitHeadGap: 6
   namePlate: {x: 40, y: 28}
@@ -211,6 +211,6 @@ MonoBehaviour:
   rushBoardGlowAlpha: 0.5
   boardRimThick: 5
   cellCorner: 14
-  bannerRect: {x: 40, y: 1000, z: 1000, w: 110}
-  noteRect: {x: 90, y: 1842, z: 900, w: 62}
-  previewRow: {x: 1222, y: 16}
+  bannerRect: {x: 40, y: 860, z: 1000, w: 110}
+  noteRect: {x: 90, y: 1702, z: 900, w: 62}
+  previewRow: {x: 1082, y: 16}

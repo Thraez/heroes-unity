@@ -53,7 +53,7 @@ MonoBehaviour:
   hintBarBack: {r: 1, g: 1, b: 1, a: 0.14}
   panelWidth: 1000
   panelSceneTop: 2168
-  panelBoardTop: 1126
+  panelBoardTop: 986
   stepFont: 30
   lineFont: 42
   stepDot: {x: 22, y: 10}

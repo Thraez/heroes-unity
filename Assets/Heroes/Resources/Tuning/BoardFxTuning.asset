@@ -24,7 +24,7 @@ MonoBehaviour:
   squashX: 0.2
   squashY: 0.24
   bornFrom: 1.3
-  boardTop: 1222
+  boardTop: 1082
   edgeGrow: 140
   landQuarter: 0.05
   landDecay: 9
@@ -167,6 +167,8 @@ MonoBehaviour:
   thawCount: 8
   thawSizeMin: 12
   thawSizeMax: 26
+  artShardScale: 2.2
+  pieceImpact: {x: 300, y: 0.28, z: 1.2}
   frostColour: {r: 0.75, g: 0.92, b: 1, a: 1}
   frostTravel: 0.22
   frostBoltWidth: 70

@@ -61,7 +61,7 @@ MonoBehaviour:
   pocketViolet: {r: 0.69, g: 0.486, b: 1, a: 1}
   pocketInk: {r: 0.102, g: 0.059, b: 0.18, a: 1}
   quillSize: {x: 76, y: 290}
-  quillHover: {x: 540, y: 1180}
+  quillHover: {x: 540, y: 1040}
   quillBow: 140
   quillGlowSize: 220
   quillGlowAlpha: 0.45

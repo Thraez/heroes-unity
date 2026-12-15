@@ -138,7 +138,7 @@ MonoBehaviour:
     rise: 160
     popFrom: 1.4
   healColour: {r: 0.45, g: 1, b: 0.5, a: 1}
-  chainAt: {x: 1030, y: 1190}
+  chainAt: {x: 1030, y: 1050}
   chainEdge: 5
   chainSizes:
   - 44
@@ -167,7 +167,7 @@ MonoBehaviour:
   chainRaysMax: 14
   chainRaySize: {x: 200, y: 30}
   chainRayReach: 200
-  chainRayTopY: 1680
+  chainRayTopY: 1540
   chainRayStart: 40
   chainBurstLife: 0.42
   chainRayBright: 1

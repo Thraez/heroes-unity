@@ -372,6 +372,13 @@ MonoBehaviour:
   chainSwell: 0.05
   popSquash: 0.2
   popSquashPeak: 0.22
+  popImpactSize: 230
+  popImpactLife: 0.24
+  popImpactBright: 1.2
+  popImpactAlpha: 0.8
+  artRingBright: 1.4
+  artShardScale: 2.2
+  drawnSparkScale: 0.6
   paintedSparks: 3
   paintedSparkSize: {x: 46, y: 78}
   paintedSparkSpeed: {x: 420, y: 820}
@@ -379,7 +386,7 @@ MonoBehaviour:
   paintedSparkBright: 1.6
   fourHold: 0.04
   fiveHold: 0.08
-  tagTopY: 1170
+  tagTopY: 1030
   outlineAt: 5
   outlineBigAlpha: 0.5
   groupGlowPad: 150

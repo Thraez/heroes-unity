@@ -79,7 +79,7 @@ MonoBehaviour:
   lashTipWidth: 16
   lashBow: 140
   lashBelowBoss: 40
-  lashFadeY: 1240
+  lashFadeY: 1100
   lashTopAlpha: 0.4
   lashGrow: 0.05
   lashHold: 0.22
@@ -154,7 +154,7 @@ MonoBehaviour:
   cellLeafGravity: 500
   cellLeafSpin: 600
   cellLeafIntensity: 1
-  plateCentre: {x: 540, y: 1100}
+  plateCentre: {x: 540, y: 960}
   plateSize: 860
   plateAlpha: 0.5
   plateFeather: 0.55

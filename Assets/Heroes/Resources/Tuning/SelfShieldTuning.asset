@@ -45,9 +45,9 @@ MonoBehaviour:
   releaseGlowSize: 260
   releaseGlowLife: 0.2
   releaseGlowIntensity: 1
-  floorY: 1402
-  settleFloor: 1402
-  slamFloor: 1402
+  floorY: 1262
+  settleFloor: 1262
+  slamFloor: 1262
   settle: {x: 1.14, y: 1.24}
   fade: {x: 1.22, y: 1.33}
   shieldSize: {x: 150, y: 184}
@@ -118,7 +118,7 @@ MonoBehaviour:
   slabSinkTime: {x: 1.12, y: 1.2}
   riseChips: 5
   linkInset: 70
-  linkY: 1650
+  linkY: 1510
   linkRise: 18
   linkCore: {r: 1, g: 0.784, b: 0.227, a: 1}
   linkWidth: 6
@@ -173,7 +173,7 @@ MonoBehaviour:
   ringLift: 6
   cardShake: 8
   cardShakeTime: 0.12
-  dustY: 1410
+  dustY: 1270
   dustSpread: 110
   dustColour: {r: 0.55, g: 0.44, b: 0.28, a: 1}
   dustAlpha: 0.6
@@ -194,7 +194,7 @@ MonoBehaviour:
   chipSpeedMin: 250
   chipSpeedMax: 600
   moteAt: 0.97
-  moteY: 1420
+  moteY: 1280
   moteSpread: 150
   moteCount: 12
   moteArc: 60

@@ -26,7 +26,7 @@ MonoBehaviour:
   heatWhite: {r: 1, g: 0.94, b: 0.78, a: 1}
   boardCentre: {x: 540, y: 722}
   boardSize: {x: 1010, y: 1010}
-  anvil: {x: 540, y: 1230}
+  anvil: {x: 540, y: 1090}
   hammerTop: 1960
   hammerRise: 220
   hammerX: 540
@@ -66,7 +66,7 @@ MonoBehaviour:
   smearSize: {x: 240, y: 440}
   smearLift: 210
   smearAlpha: 0.4
-  rainAt: {x: 540, y: 1680}
+  rainAt: {x: 540, y: 1540}
   rainRate: 40
   rainDuration: 0.45
   rainCount: 1
@@ -84,7 +84,7 @@ MonoBehaviour:
   fallWidth: 10
   fallHot: {r: 1, g: 0.702, b: 0.278, a: 1}
   fallCold: {r: 1, g: 0.416, b: 0.118, a: 1}
-  fallClipY: 1402
+  fallClipY: 1262
   fallFeather: 24
   inLineReach: {x: 420, y: 1000}
   inLineSpeed: 1600

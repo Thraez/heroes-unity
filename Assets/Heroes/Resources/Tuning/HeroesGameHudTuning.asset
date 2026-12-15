@@ -38,7 +38,7 @@ MonoBehaviour:
   tagRowPos: {x: 60, y: 2200}
   tagRowSize: {x: 960, y: 32}
   tagRowOutline: 0.25
-  notePos: {x: 90, y: 1842}
+  notePos: {x: 90, y: 1702}
   noteSize: {x: 900, y: 62}
   noteColour: {r: 0.03, g: 0.035, b: 0.07, a: 0.9}
   noteFont: 34
