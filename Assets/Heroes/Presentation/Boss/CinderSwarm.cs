@@ -1250,7 +1250,7 @@ namespace Heroes.Presentation.Bosses
         sealed class ClipFade : BaseMeshEffect
         {
             public RectTransform clip; public float soft = 180;
-            const int N = 12;
+            const int N = 24;   // the vortex is up to 820 x 2.2 px tall: about 75 px a cell, fine enough for a 180 px fade
 
             public override void ModifyMesh(VertexHelper vh)
             {

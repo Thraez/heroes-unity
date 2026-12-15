@@ -279,7 +279,7 @@ namespace Heroes.Presentation
             {
                 it.rt.sizeDelta = Vector2.one * Mathf.Lerp(d0, d1, Ease.OutCubic(p));
                 it.img.color = Fx.Hdr(core, 1 - Ease.InQuad(p));
-            });
+            }, 0, true);   // real time, as the line ring
         }
 
         FxItem LineRing(FxLayer layer, Vector2 at, Color col, float r0, float r1, float life, float width, float bright, int pieces = 48)
