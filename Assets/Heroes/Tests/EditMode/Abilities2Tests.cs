@@ -407,6 +407,60 @@ namespace Heroes.Tests.EditMode
             Assert.GreaterOrEqual(from, 0); Assert.LessOrEqual(g.boss.Hp, hp);
         }
 
+        // ---- stoke (Pyra): a burn that gains a tick for every Rest Ember gems matched while it burns ----
+
+        static readonly int[] PyraTeam = { 0, 1, 1, 1, 1 };   // Pyra Flint in slot 0 (Ember)
+
+        static Game StokeGame(int trig, string lab = "tapfire")
+        {
+            var g = Auto(PyraTeam, lab); Pin(g, 0, "stoke", pow: 24, hit: 6, rest: 4, moves: 4, cap: 2);
+            g.team[0].Trig = trig; return g;
+        }
+
+        [Test]
+        public void StokeBurnsFourMovesAndTheTriggerMatchFeedsIt()
+        {
+            var g = StokeGame(3); var h = g.team[0];
+            var sp = First(g, Fire(g, 0), "special");
+            Assert.AreEqual("stoke", sp.Str("kind")); Assert.AreEqual(0, sp.Int("n")); Assert.AreEqual(4, sp.Int("moves")); Assert.AreEqual(3, sp.Int("got"));
+            var u = g.burns.Single();
+            Assert.AreEqual(h.Atk * 24 / 4, u.Per, 1e-9, "pow over the four ticks"); Assert.AreEqual(4, u.Left);
+            // a match of five that triggers the cast is already worth a tick
+            g = StokeGame(5); sp = First(g, Fire(g, 0), "special");
+            Assert.AreEqual(1, sp.Int("n")); Assert.AreEqual(5, sp.Int("moves")); Assert.AreEqual(1, g.burns.Single().Got);
+        }
+
+        [Test]
+        public void StokeGainsATickForEveryFourEmberGemsUpToTheCap()
+        {
+            var g = StokeGame(3); int cast = Fire(g, 0); var u = g.burns.Single(); var h = g.team[0];
+            g.boss.Timer = 99; h.Charge = 0;
+            TriggerBoard(g, 0); int from = g.ev.Count;
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            int ember = MatchedGems(g, 0, from, g.ev.Count); int extra = System.Math.Min(2, (3 + ember) / 4);
+            Assert.GreaterOrEqual(extra, 1, "three at the cast and three more make a tick");
+            var grow = Ramp(g, from, "grow"); Assert.IsNotNull(grow); Assert.AreEqual("stoke", grow.Str("kind")); Assert.AreEqual(1, grow.Int("n")); Assert.AreEqual(0, grow.Int("slot"));
+            Assert.AreEqual(extra, u.Extra);
+            Assert.AreEqual(4 + extra - 1, u.Left, "the move itself burned one tick");
+            // feed it far past the cap: it stops at two extra ticks, and the burn pays pow plus two ticks in all
+            for (int i = 0; i < 6 && u.Left > 0 && !g.over; i++) { h.Charge = 0; TriggerBoard(g, 0); Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g); }
+            Assert.AreEqual(2, u.Extra); Assert.AreEqual(0, u.Left); Assert.AreEqual(0, g.burns.Count);
+            int ticks = g.ev.Skip(cast).Count(e => e.T == "bosshit" && e.Int("slot") == 0 && !e.Bool("big") && e.Num("d") == JsMath.Round(u.Per));
+            Assert.AreEqual(6, ticks, "four ticks and two stoked ones");
+        }
+
+        [Test]
+        public void StokeStopsGrowingOnARecastAndWhenPyraFalls()
+        {
+            var g = StokeGame(0); Fire(g, 0); var first = g.burns[0];
+            g.team[0].Trig = 0; Fire(g, 0);
+            Assert.AreEqual(2, g.burns.Count); Assert.AreEqual(0, first.Cap, "only the newest fire is fed"); Assert.AreEqual(2, g.burns[1].Cap);
+            g.boss.Timer = 99; g.team[0].Hp = 0; int from = g.ev.Count;
+            TriggerBoard(g, 0); g.team[0].Charge = 0; Assert.IsTrue(Rules.SwapGems(g, 2, 7)); Settle(g);
+            Assert.IsNull(Ramp(g, from, "grow"), "a fallen Pyra's burn keeps burning but does not grow");
+            Assert.AreEqual(0, g.burns[1].Extra); Assert.AreEqual(3, g.burns[1].Left);
+        }
+
         static void Assume(bool ok) { if (!ok) Assert.Fail("the seed's board does not fit this test; pick another seed"); }
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>

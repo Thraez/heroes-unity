@@ -446,6 +446,18 @@ namespace Heroes.Logic
                 // move that triggered the cast included, at most Cap, then hits for Pow x attack for each (RampEnd).
                 var r = StartRamp(g, h, s); info.Add("n", r.N).Add("cap", r.Cap == int.MaxValue ? 0 : r.Cap).Add("moves", r.Moves);
             }
+            else if (s.Kind == "stoke")
+            {
+                // Stoke (Pyra): Kindle's burn, Pow x attack over Moves ticks, that grows while it burns: every Rest Ember
+                // gems matched add one tick, at most Cap extra. The gems of the match that triggered the cast count first.
+                // An older burn of hers keeps burning but stops growing, so only the newest fire is fed.
+                foreach (var o in g.burns) if (o.Slot == h.Slot) o.Cap = 0;
+                int ticks = s.Moves > 0 ? (int)s.Moves : 4, need = Math.Max(1, (int)s.Rest), got = TriggerGems(g, h);
+                var u = new Burn { Per = h.Atk * g.atkMul * s.Pow / ticks, Left = ticks, C = h.C, Slot = h.Slot, Cap = Math.Max(0, (int)s.Cap), Need = need };
+                while (u.Extra < u.Cap && got >= need) { got -= need; u.Extra++; u.Left++; }
+                u.Got = got; g.burns.Add(u);
+                info.Add("n", u.Extra).Add("cap", u.Cap).Add("moves", u.Left).Add("got", u.Got).Add("need", u.Need);
+            }
             else if (s.Kind == "frenzy" || s.Kind == "forge")
             {
                 // Rush: swaps do not count as moves, so the boss is frozen until it ends. Rest is the grace after each resolve.
