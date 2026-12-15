@@ -18,7 +18,7 @@ namespace Heroes.Presentation
     /// <summary>
     /// The live setting values. Saved in PlayerPrefs under the HTML key names: heroes.lab (JSON: the Lab switch keys plus level
     /// and rank), heroes.gate, heroes.fastfx, heroes.best, heroes.feats, and for the Unity side heroes.contracts, heroes.boss,
-    /// heroes.team, heroes.reducedmotion, heroes.mode, heroes.timedbutton, heroes.sound, heroes.soundvolume, heroes.music, heroes.musicvolume. A missing key falls back to HeroesSettings.
+    /// heroes.team, heroes.reducedmotion, heroes.mode, heroes.timedbutton, heroes.sound, heroes.soundvolume, heroes.music, heroes.musicvolume, heroes.abilities (the Lab's ability switch: setting key to variant id). A missing key falls back to HeroesSettings.
     /// Keys given to the getters and setters are the SettingInfo keys (gate, fastfx, shapes, level, boss, ...).
     /// </summary>
     public sealed class SettingsStore
@@ -26,9 +26,10 @@ namespace Heroes.Presentation
         public const string PrefLab = "heroes.lab", PrefGate = "heroes.gate", PrefFastFx = "heroes.fastfx", PrefBest = "heroes.best", PrefFeats = "heroes.feats",
             PrefContracts = "heroes.contracts", PrefBoss = "heroes.boss", PrefTeam = "heroes.team", PrefReducedMotion = "heroes.reducedmotion",
             PrefMode = "heroes.mode", PrefTimedButton = "heroes.timedbutton",
-            PrefSound = "heroes.sound", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume";
+            PrefSound = "heroes.sound", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume",
+            PrefAbilities = "heroes.abilities";
         public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton,
-            PrefSound, PrefSoundVolume, PrefMusic, PrefMusicVolume };
+            PrefSound, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities };
 
         static SettingsStore instance;
         /// <summary>The shared store, loaded on first use.</summary>
@@ -162,6 +163,9 @@ namespace Heroes.Presentation
             var con = new List<object>(); foreach (var c in Contracts()) con.Add(c);
             Put(PrefContracts, con);
             Put(PrefBoss, GetString(HeroesSettings.Boss)); Put(PrefMode, GetString(HeroesSettings.Mode));
+            var ab = new Dictionary<string, object>();   // the Lab's ability switch: only heroes not on their own ability
+            foreach (var k in HeroesSettings.AbilityKeys()) { var v = GetString(k); if (!string.IsNullOrEmpty(v) && v != HeroesSettings.AbilityDefault) ab[k] = v; }
+            Put(PrefAbilities, ab);
             var t = new List<object>();
             foreach (var p in team) t.Add(p.IsPair ? (object)new List<object> { p.C, p.Pick } : p.Pick);
             Put(PrefTeam, t);
@@ -195,6 +199,12 @@ namespace Heroes.Presentation
             if (Get(PrefContracts) is List<object> con) { int n = 0; foreach (var o in con) if (o is string s && IsContract(s) && n++ < Data.ConMax) bools[s] = true; }
             if (Get(PrefBoss) is string bs && Array.IndexOf(Defaults.Info(HeroesSettings.Boss).choices ?? new string[0], bs) >= 0) strings[HeroesSettings.Boss] = bs;
             if (Get(PrefMode) is string ms && Array.IndexOf(Defaults.Info(HeroesSettings.Mode).choices ?? new string[0], ms) >= 0) strings[HeroesSettings.Mode] = ms;
+            if (Get(PrefAbilities) is Dictionary<string, object> ab)
+                foreach (var kv in ab)
+                {
+                    var info = kv.Key.StartsWith(HeroesSettings.AbilityPrefix, StringComparison.Ordinal) ? Defaults.Info(kv.Key) : null;
+                    if (info != null && info.kind == SettingKind.Choice && kv.Value is string av && Array.IndexOf(info.choices ?? new string[0], av) >= 0) strings[kv.Key] = av;
+                }
             if (Get(PrefTeam) is List<object> tl && tl.Count > 0)
             {
                 var t = new List<TeamPick>();
