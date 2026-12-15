@@ -90,18 +90,28 @@ MonoBehaviour:
   bannerColour: {r: 0.04, g: 0.05, b: 0.1, a: 1}
   bannerAlpha: 0.85
   bannerFade: 0.3
+  heldColour: {r: 1, g: 0.93, b: 0.66, a: 1}
+  heldEdgeColour: {r: 0.04, g: 0.04, b: 0.08, a: 0.8}
+  heldHalf: 97
+  heldWidth: 7
+  heldEdge: 3
+  heldCorner: 24
+  heldPulse: 2
+  sunGlow: {r: 1, g: 0.72, b: 0.2, a: 0.95}
+  sunGlowSize: 250
+  sunRaysAlpha: 0.7
   iceInset: 5
-  iceGlass: {r: 0.72, g: 0.9, b: 1, a: 0.2}
+  iceGlass: {r: 0.72, g: 0.9, b: 1, a: 0.1}
   iceRim: {r: 0.88, g: 0.97, b: 1, a: 0.95}
-  iceRimWidth: 3
+  iceRimWidth: 6
   iceInnerLine: {r: 0.8, g: 0.95, b: 1, a: 0.3}
-  iceFrostSizes: {x: 108, y: 70, z: 92, w: 74}
+  iceFrostSizes: {x: 62, y: 44, z: 54, w: 48}
   iceFrostInset: 2
   iceFrostAlpha: 0.9
-  iceGlintA: {x: 64, y: 126, z: 92, w: 13}
-  iceGlintB: {x: 88, y: 108, z: 50, w: 7}
+  iceGlintA: {x: 40, y: 142, z: 56, w: 9}
+  iceGlintB: {x: 56, y: 126, z: 30, w: 5}
   iceGlintAngle: 45
-  iceGlint: {r: 1, g: 1, b: 1, a: 0.5}
+  iceGlint: {r: 1, g: 1, b: 1, a: 0.4}
   iceBadgeSize: 56
   iceBadgeInset: {x: 7, y: 7}
   iceBadgeFill: {r: 0.03, g: 0.09, b: 0.16, a: 0.9}

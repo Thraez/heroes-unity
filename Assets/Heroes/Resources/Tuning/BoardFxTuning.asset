@@ -323,5 +323,5 @@ MonoBehaviour:
   primedPulse: {x: 0.5, y: 1, z: 3}
   primedNumber: {x: 34, y: -60, z: 60}
   primedFlare: 0.1
-  chillBloom: {x: 0.4, y: 190}
+  chillRime: {x: 0.4, y: 84, z: 78}
   chillTagSize: 30

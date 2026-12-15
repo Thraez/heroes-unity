@@ -15,7 +15,6 @@ MonoBehaviour:
   heat: {r: 1, g: 0.353, b: 0.102, a: 1}
   whiteHot: {r: 1, g: 0.93, b: 0.8, a: 1}
   oxblood: {r: 0.353, g: 0.102, b: 0.078, a: 1}
-  chipColour: {r: 0.25, g: 0.1, b: 0.06, a: 1}
   smokeColour: {r: 0.16, g: 0.1, b: 0.09, a: 0.75}
   lantern: {x: -250, y: 400}
   coreIntensity: 3.5
@@ -25,94 +24,62 @@ MonoBehaviour:
   throbSpeed: 38
   coreAlphaRamp: 1.5
   vignetteMul: 0.6
-  moteCount: 24
-  moteInward: 320
-  moteOrbit: 260
-  moteLifeMin: 0.4
-  moteLifeMax: 0.5
-  moteSizeMin: 10
-  moteSizeMax: 20
-  muzzleOffset: {x: 0, y: 0}
-  muzzleGlowSize: 420
-  muzzleGlowLife: 0.22
-  muzzleGlowIntensity: 4
-  muzzleRingFrom: 30
-  muzzleRingTo: 200
-  muzzleRingLife: 0.25
-  muzzleRingWidth: 1
-  muzzleRingColour: {r: 1, g: 0.541, b: 0.165, a: 1}
-  sprayCount: 16
-  sprayAngle: 90
-  sprayArc: 70
-  sprayGravity: 600
-  boltLife: 0.27
+  bandSmoke: 4
+  bandSmokeColour: {r: 0.2, g: 0.13, b: 0.12, a: 0.6}
+  bandSmokeSize: {x: 300, y: 430}
+  pullCoals: 24
+  pullRadius: 320
+  pullOrbit: 200
+  pullCoalSize: {x: 26, y: 52}
+  swingTime: {x: 0.565, y: 0.62}
+  swingRadius: 440
+  swingRadiusInBand: 250
+  swingDegrees: 80
+  swingWidth: 120
+  swingSparks: 100
+  swingSparksAtStart: 6
+  passCard: 110
+  launchGlowSize: 300
+  launchGlowIntensity: 2
+  trailCoals: 60
+  trailCoalSize: {x: 24, y: 46}
+  trailCoalJitter: 34
+  trailCoalFall: 520
   boltWidth: 44
-  boltTrail: 60
   boltIntensity: 1
-  boltHead: 14
   boltCoreLength: 240
   boltCoreTail: 0.2
   boltCoreSoft: 10
   boltHeadGlowSize: 160
   boltHeadGlowColour: {r: 1, g: 0.541, b: 0.165, a: 1}
   boltHeadGlowIntensity: 1
-  whiteGlowSize: 420
-  whiteGlowAlpha: 0.7
-  whiteGlowLife: 0.35
-  whiteGlowIntensity: 1.2
-  heatGlowSize: 800
-  heatGlowLife: 0.5
-  heatGlowIntensity: 2.2
-  heatGlowAlpha: 0.5
+  hookSize: 480
+  hookLife: 0.34
+  hookBright: 1.2
+  bossPush: 46
+  bossPushTurn: 3.5
   punch: 1.4
-  groundOffset: {x: 0, y: -30}
-  groundFrom: 60
-  groundTo: 200
-  groundLife: 0.45
-  groundWidth: 1.2
-  groundFlat: 0.3
-  whiteRingFrom: 50
-  whiteRingTo: 200
-  whiteRingLife: 0.35
-  whiteRingWidth: 1.2
-  heatRingFrom: 40
-  heatRingTo: 260
-  heatRingLife: 0.35
-  heatRingWidth: 1.2
-  sparkCount: 36
+  heavyCoals: 10
+  heavyCoalSize: {x: 60, y: 110}
+  fineSparks: 24
+  hitSparks: 20
   sparkSpeedMax: 1700
-  emberCount: 40
+  hitEmbers: 16
   emberRadius: 160
   emberSpeedMax: 320
-  chipCount: 0
-  smokeCount: 12
+  afterSmoke: 8
+  afterCoals: 6
   smokeRadius: 140
   smokeGravity: -260
   smokeOffset: {x: 0, y: 40}
-  smokeEmberCount: 20
   flashAlpha: 0.35
-  boltUnderSize: 360
-  boltUnderIntensity: 0.9
   boltUnderColour: {r: 1, g: 0.416, b: 0, a: 1}
-  boltUnderTrail: 12
   sleeveLength: 460
   sleeveWidth: 190
   sleeveTail: 0.4
   sleeveSoft: 28
   sleeveIntensity: 1
   sleeveAlpha: 0.9
-  trailEmbersPerFrame: 3
-  trailEmberSizeMin: 14
-  trailEmberSizeMax: 22
-  trailEmberLifeMin: 0.45
-  trailEmberLifeMax: 0.8
-  trailEmberJitter: 34
-  trailEmberDrift: 140
-  trailEmberFall: 520
-  trailEmberIntensity: 1.1
-  emberHot: {r: 1, g: 0.702, b: 0.278, a: 1}
-  emberCold: {r: 0.878, g: 0.275, b: 0.102, a: 1}
-  coolColour: {r: 0.55, g: 0.08, b: 0.03, a: 1}
   plateHeight: 600
   plateStretch: 1.25
   plateOffset: {x: 0, y: 30}
@@ -163,42 +130,6 @@ MonoBehaviour:
   shockWidth: 36
   shockSoft: 12
   shockAlpha: 0.85
-  shardCount: 18
-  shardSizeMin: 18
-  shardSizeMax: 34
-  shardAspect: 1.8
-  shardRim: 3
-  shardRimColour: {r: 1, g: 0.353, b: 0.102, a: 1}
-  shardRimHot: {r: 1, g: 0.416, b: 0.118, a: 1}
-  shardHotColour: {r: 1, g: 0.878, b: 0.627, a: 1}
-  shardRimIntensity: 1
-  shardRimFade: 0.2
-  shardCoolTime: 0.5
-  shardHotHold: 0.45
-  shardSpeedMin: 250
-  shardSpeedMax: 450
-  shardAngleMin: 0
-  shardAngleMax: 360
-  shardGravity: 900
-  shardSpin: 720
-  shardLifeMin: 1.15
-  shardLifeMax: 1.4
-  shardSpawn: 60
-  shardIntensity: 1
-  coalColour: {r: 0.227, g: 0.078, b: 0.031, a: 1}
-  shardHaloSize: 2.4
-  shardHaloIntensity: 1
-  fallCount: 28
-  fallRadius: 200
-  fallUpMin: 100
-  fallUpMax: 450
-  fallSide: 300
-  fallGravity: 500
-  fallLifeMin: 1
-  fallLifeMax: 1.5
-  fallSizeMin: 10
-  fallSizeMax: 22
-  fallIntensity: 1.2
   litColour: {r: 1, g: 0.478, b: 0.118, a: 1}
   litDelay: 0.3
   litHold: 0.5

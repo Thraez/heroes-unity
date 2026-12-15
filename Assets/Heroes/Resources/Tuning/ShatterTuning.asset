@@ -34,19 +34,49 @@ MonoBehaviour:
   crackColour: {r: 0.9, g: 0.8, b: 1, a: 1}
   crackAlpha: 0.85
   crackIn: 0.06
+  threadGold: {r: 1, g: 0.79, b: 0.36, a: 1}
+  threadWidth: 46
+  threadArtWidth: 60
+  threadBright: 1.5
+  threadSag: 120
+  threadHum: 3
+  threadThrow: 0.53
+  threadNoGems: 0.57
+  threadSwing: 160
+  threadBoss: 0.86
+  threadSlack: 34
+  threadGlints: 40
+  tightTime: {x: 0.825, y: 0.865}
+  tightShrink: 0.06
+  knotSize: 64
+  snapTime: 0.22
+  snapWhip: 70
+  snapGlints: 12
+  slashSize: 460
+  slashBright: 1.2
+  slashLife: 0.3
+  hitShards: 10
+  bossPush: 22
+  tagKnot: {x: -235, y: 0}
+  tagDelay: 0.08
+  tagFly: 0.3
+  tagHold: 1.1
+  tagMoths: 3
+  bandDust: 10
+  bandGlints: 4
+  bandMotes: 16
   bossShards: 12
   bossGlowSize: 360
   bossGlowAlpha: 0.35
-  shellShards: 5
+  breakShards: 3
+  breakMost: 30
+  breakSmoke: 8
   shardSpeedMin: 300
   shardSpeedMax: 800
   shardSizeMin: 22
   shardSizeMax: 44
   shardGravity: 2000
-  popSparks: 1
-  ring: {x: 160, y: 620}
-  ringLife: 0.35
-  ringBright: 0.9
+  breakSparks: 0
   shake: 3
   hitStop: 1
   previewBreak: 0.45

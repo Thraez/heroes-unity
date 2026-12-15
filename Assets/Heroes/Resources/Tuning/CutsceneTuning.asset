@@ -61,7 +61,7 @@ MonoBehaviour:
   parallax: 0.6
   fxDrift: 60
   charGrow: 0.05
-  cardPos: {x: 330, y: 925}
+  cardPos: {x: 330, y: 620}
   cardStartX: -700
   cardOutDist: 900
   cardEdgePos: {x: -270, y: 0}
@@ -76,6 +76,9 @@ MonoBehaviour:
   raritySize: 34
   outlineColour: {r: 0.04, g: 0.02, b: 0.05, a: 1}
   outlineWidth: 0.26
+  platePos: {x: -350, y: 2}
+  plateSize: {x: 860, y: 236}
+  plateColour: {r: 0.05, g: 0.03, b: 0.07, a: 0.78}
   capPos: {x: -250, y: -160}
   capSize: 36
   capBox: {x: 1000, y: 60}
@@ -110,5 +113,6 @@ MonoBehaviour:
   pushFast: 0.06
   cardsFocusBoss: 0.15
   focusBand: 0.5
+  focusProp: 0.5
   vignetteTint: 0.8
   windupSlow: 0.5

@@ -162,14 +162,15 @@ MonoBehaviour:
   snowLife: 0.8
   snowRate: 60
   cellCrystals: 5
-  cellCrystalLen: {x: 50, y: 80}
-  cellCrystalW: 44
-  cellCrystalStep: 0.045
-  cellCrystalGrow: 0.12
+  cellCrystalLen: {x: 26, y: 42}
+  cellCrystalRoot: 90
+  cellCrystalW: 26
+  cellCrystalStep: 0.025
+  cellCrystalGrow: 0.1
   cellCrystalEdge: {r: 0.498, g: 0.847, b: 1, a: 1}
-  cellCrystalRim: 7
-  cellCrystalHold: 0.3
-  cellCrystalFade: 0.35
+  cellCrystalRim: 4
+  cellCrystalHold: 0.08
+  cellCrystalFade: 0.12
   cellCrystalAlpha: 0.85
   frostMarkColour: {r: 0.75, g: 0.94, b: 1, a: 0.95}
   frostMarkSize: 176

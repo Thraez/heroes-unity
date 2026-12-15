@@ -12,6 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c196836fc07b1b04abdf73df3a333d28, type: 3}
   m_Name: CutinBeatTuning
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.CutinBeatTuning
+  timeIn: 0
+  timeOut: 0.2
+  snap: 0.04
+  glint: 0.11
+  shotStart: 0.17
+  slideEnd: 0.3
   angle: 0.13
   widthScale: 1.7
   heightOfScreen: 0.3
@@ -32,14 +38,7 @@ MonoBehaviour:
   smearSlide: 0.5
   edgePx: 5
   linePx: 1.5
-  moteCount: 18
-  moteMat: 1.5
-  moteAlpha: 0.8
-  moteSpread: 1.3
-  moteWobblePx: 8
-  moteMinPx: 2
-  moteRangePx: 4
-  glintLife: 0.16
+  glintTime: 0.1
   glintMin: 0.05
   glintGain: 0.09
   glowMat: 2

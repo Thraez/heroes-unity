@@ -39,14 +39,11 @@ MonoBehaviour:
   streamSize: 150
   trailAlpha: 0.9
   trailFadeStep: 0.12
-  crescentAt: 0.66
   crescentFrom: {x: 300, y: 80}
   crescentTo: {x: 640, y: 170}
   crescentBow: 220
   crescentEchoes: 0
   slashSize: {x: 940, y: 250}
-  slashLife: 0.45
-  bossDrops: 26
   crescentBodyAlpha: 0.35
   crescentFoamBright: 1
   crescentFoamAlpha: 0.8
@@ -86,7 +83,6 @@ MonoBehaviour:
   waveFeatherPx: 60
   edgeFoamPx: 24
   edgeFoamAlpha: 0.8
-  frontGlowAlpha: 0.3
   fillLife: 1
   fillAlpha: 0
   figureTintAlpha: 0.45
@@ -99,18 +95,7 @@ MonoBehaviour:
   numberBacking: {r: 0.043, g: 0.165, b: 0.251, a: 1}
   numberBackingAlpha: 0.6
   numberBackingSize: {x: 120, y: 60}
-  landRing: {r: 0.498, g: 0.831, b: 1, a: 0.35}
-  bubbles: 8
-  bubblesPerTen: 6
   bubbleColor: {r: 0.875, g: 0.965, b: 1, a: 0.6}
-  bubbleSize: {x: 8, y: 18}
-  bubbleRise: {x: -175, y: 75}
-  bubbleSpreadX: 80
-  bubbleStagger: 0.05
-  bubbleLife: 0.8
-  bubbleClear: {x: 180, y: 100}
-  spray: 12
-  sprayColor: {r: 0.31, g: 0.765, b: 1, a: 0.5}
   plusMax: 3
   plusCount: 2
   plusSize: 40
@@ -119,3 +104,165 @@ MonoBehaviour:
   plusSide: 66
   plusY: -20
   plusRise: 70
+  conchPull:
+    art: tide-drop
+    tint: {r: 0.31, g: 0.765, b: 1, a: 1}
+    bright: 1.1
+    perSecond: 22
+    atStart: 6
+    size: {x: 22, y: 46}
+    life: {x: 0.32, y: 0.42}
+    speed: {x: 40, y: 120}
+    angle: 90
+    arc: 30
+    wobble: 0
+    spin: 0
+    upright: 0
+  conchRadius: 300
+  conchSwirl: 200
+  conchGlow: 340
+  blowAt: 0.52
+  blowFoam:
+    art: tide-foam
+    tint: {r: 0.82, g: 0.97, b: 1, a: 1}
+    bright: 1
+    perSecond: 16
+    atStart: 6
+    size: {x: 56, y: 120}
+    life: {x: 0.28, y: 0.5}
+    speed: {x: 380, y: 900}
+    angle: 90
+    arc: 60
+    wobble: 0
+    spin: 90
+    upright: 0
+  bandWave: {x: 1240, y: 620}
+  bandWaveAt: {x: 0.56, y: 0.72}
+  bandWaveAlpha: 0.95
+  bladeFrom: 0.62
+  bladeTrail:
+    art: tide-drop
+    tint: {r: 0.31, g: 0.765, b: 1, a: 1}
+    bright: 1.1
+    perSecond: 50
+    atStart: 3
+    size: {x: 24, y: 52}
+    life: {x: 0.28, y: 0.5}
+    speed: {x: 30, y: 120}
+    angle: -90
+    arc: 200
+    wobble: 0
+    spin: 0
+    upright: 1
+  calmLine: 46
+  gemSplash:
+    art: tide-drop
+    tint: {r: 0.31, g: 0.765, b: 1, a: 1}
+    bright: 1.1
+    perSecond: 2
+    atStart: 6
+    size: {x: 20, y: 38}
+    life: {x: 0.3, y: 0.45}
+    speed: {x: 90, y: 220}
+    angle: 90
+    arc: 120
+    wobble: 0
+    spin: 0
+    upright: 1
+  landSplash:
+    art: tide-drop
+    tint: {r: 0.31, g: 0.765, b: 1, a: 1}
+    bright: 1.1
+    perSecond: 3
+    atStart: 6
+    size: {x: 18, y: 34}
+    life: {x: 0.28, y: 0.42}
+    speed: {x: 100, y: 240}
+    angle: 90
+    arc: 120
+    wobble: 0
+    spin: 0
+    upright: 1
+  contactSize: 560
+  contactLife: 0.4
+  cutLife: 0.32
+  bossPush: 12
+  hitDrops:
+    art: tide-drop
+    tint: {r: 0.31, g: 0.765, b: 1, a: 1}
+    bright: 1.15
+    perSecond: 12
+    atStart: 6
+    size: {x: 44, y: 88}
+    life: {x: 0.5, y: 0.8}
+    speed: {x: 380, y: 900}
+    angle: 90
+    arc: 200
+    wobble: 0
+    spin: 0
+    upright: 1
+  hitFoam:
+    art: tide-foam
+    tint: {r: 0.82, g: 0.97, b: 1, a: 1}
+    bright: 1
+    perSecond: 8
+    atStart: 6
+    size: {x: 70, y: 140}
+    life: {x: 0.4, y: 0.7}
+    speed: {x: 140, y: 420}
+    angle: 90
+    arc: 300
+    wobble: 0
+    spin: 60
+    upright: 0
+  frontCrestLong: 620
+  frontCrestPx: 16
+  frontCrestAlpha: 0.85
+  crestFoam:
+    art: tide-foam
+    tint: {r: 0.82, g: 0.97, b: 1, a: 1}
+    bright: 1
+    perSecond: 40
+    atStart: 6
+    size: {x: 44, y: 92}
+    life: {x: 0.28, y: 0.5}
+    speed: {x: 40, y: 160}
+    angle: 120
+    arc: 80
+    wobble: 0
+    spin: 60
+    upright: 0
+  crestFoamFall: 500
+  crestDrops:
+    art: tide-drop
+    tint: {r: 0.31, g: 0.765, b: 1, a: 1}
+    bright: 1.1
+    perSecond: 30
+    atStart: 6
+    size: {x: 20, y: 42}
+    life: {x: 0.3, y: 0.5}
+    speed: {x: 140, y: 320}
+    angle: 80
+    arc: 70
+    wobble: 0
+    spin: 0
+    upright: 1
+  crestDropsFall: 1100
+  washLift: {x: 8, y: 0.3}
+  tintLife: 0.5
+  calmAt: 1.05
+  ledgeBubbles:
+    art: 
+    tint: {r: 0.875, g: 0.965, b: 1, a: 1}
+    bright: 1
+    perSecond: 10
+    atStart: 6
+    size: {x: 20, y: 44}
+    life: {x: 0.7, y: 1.2}
+    speed: {x: 40, y: 110}
+    angle: 90
+    arc: 20
+    wobble: 12
+    spin: 0
+    upright: 0
+  stillLine: {x: 34, y: 110}

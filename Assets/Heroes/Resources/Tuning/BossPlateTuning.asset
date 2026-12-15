@@ -62,12 +62,15 @@ MonoBehaviour:
   dazeFont: 28
   sun: {r: 0.95686275, g: 0.8, b: 0.32156864, a: 1}
   dazeStripeSpeed: 40
-  statusPos: {x: 36, y: 2140}
-  statusSize: {x: 1008, y: 40}
+  statusPos: {x: 36, y: 2138}
+  statusSize: {x: 1008, y: 42}
   statusFont: 30
-  traitPos: {x: 36, y: 1994}
+  statusFill: {r: 0.039215688, g: 0.047058824, b: 0.08627451, a: 0.92}
+  statusGeom: {x: 32, y: 16, z: 12}
+  statusBar: {r: 1, g: 0.41568628, b: 0.3529412, a: 1}
+  traitPos: {x: 36, y: 1960}
   boxSize: {x: 340, y: 170}
-  intentPos: {x: 704, y: 1994}
+  intentPos: {x: 704, y: 1960}
   boxFill: {r: 0.039215688, g: 0.047058824, b: 0.08627451, a: 0.86}
   boxLine: {r: 0.9137255, g: 0.78431374, b: 0.46666667, a: 0.35}
   boxLineThick: 2
@@ -86,9 +89,10 @@ MonoBehaviour:
   intentMegaTag: {r: 1, g: 0.8156863, b: 0.5411765, a: 1}
   dazedFill: {r: 0.18039216, g: 0.13725491, b: 0.023529412, a: 0.92}
   pipSize: 16
+  pipSlide: {x: 60, y: 0.3, z: 0.12}
   pipOn: {r: 1, g: 0.41568628, b: 0.3529412, a: 1}
   pipOff: {r: 1, g: 0.5019608, b: 0.4392157, a: 0.35}
-  rushPos: {x: 664, y: 2044}
+  rushPos: {x: 664, y: 2010}
   rushSize: {x: 380, y: 120}
   rushRingSize: 92
   rushRingThick: 10
@@ -102,8 +106,12 @@ MonoBehaviour:
   rushSecsFont: 28
   rushLowPulse: 4
   rushLowSeconds: 1.5
-  dazedTagCentre: {x: 540, y: 1948}
-  dazedTagCentreRush: {x: 206, y: 2079}
+  stateIconSize: 100
+  stateIconLift: 125
+  stateIconLife: {x: 0.95, y: 0.9, z: 1.3}
+  stateIconFall: 110
+  dazedTagCentre: {x: 540, y: 1926}
+  dazedTagCentreRush: {x: 206, y: 2045}
   dazedTagHeight: 64
   dazedTagFont: 32
   dazedTagSmallFont: 26
@@ -112,7 +120,7 @@ MonoBehaviour:
   starSize: 54
   starOrbit: {x: 120, y: 28}
   starRise: 30
-  starMaxY: 2100
+  starMaxY: 2080
   starSpin: 150
   notePos: {x: 90, y: 1702}
   breathePeriod: 4.2
