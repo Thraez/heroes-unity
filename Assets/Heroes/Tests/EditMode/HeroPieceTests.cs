@@ -527,6 +527,21 @@ namespace Heroes.Tests.EditMode
             g = New(picks: picks); Set(g, ColumnOf(3), (3, 11)); Rules.SwapGems(g, 16, 17); ev = Step1(g); Assert.AreEqual(1, Ops(ev, "clear").Count); Assert.AreEqual(0, Ops(ev, "power").Count);
         }
 
+        [Test]
+        public void ScytheCutsTheTwoDiagonals()
+        {
+            Give("Ione Duskward"); var g = New(); Set(g, ColumnOf(4), (4, 11)); double dealt = g.dealt; Rules.SwapGems(g, 16, 17); var ev = Step1(g);
+            var p = Ops(ev, "power").Single(); Assert.AreEqual("scythe", p.Str("key")); CollectionAssert.AreEquivalent(new[] { 3, 5, 7, 15, 17, 23 }, p.Ints("cells")); Assert.AreEqual(6, p.Ints("ks").Count);
+            var fall = ev.Single(e => e.T == "fall").Ints("fall"); Assert.AreEqual(2, fall[15 - 10], "column 0 lost two gems"); Assert.AreEqual(6, ev.Where(e => e.T == "bosshit").Skip(1).Sum(e => JsMath.Round(e.Num("d") / (0.5 * g.team[e.Int("slot")].Atk))), "every cut gem is paid like one a blast takes");
+            // A hero piece on the cut is cleared, a blast on it goes off on a later step, a shell stays.
+            g = New(); Set(g, ColumnOf(4), (4, 11), (1, 3)); g.sg[5] = 1; g.piece[7] = new Piece { K = "shell", N = 9 }; Rules.SwapGems(g, 16, 17); ev = Step1(g);
+            CollectionAssert.AreEquivalent(new[] { 4, 1 }, Ops(ev, "clear").Select(e => e.Int("slot"))); CollectionAssert.AreEqual(new[] { 5 }, ev.Single(e => e.T == "primed").Ints("cells"));
+            CollectionAssert.AreEquivalent(new[] { 3, 15, 17, 23 }, Ops(ev, "power").Single().Ints("cells")); Assert.AreEqual(1, g.piece.Count(x => x != null && x.K == "shell")); Assert.AreEqual(1, Step2(g).Count(e => e.T == "blast"));
+            g = New(); Set(g, ColumnOf(4), (4, 11)); g.team[4].Hp = 0; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count);
+        }
+        // The next resolve step of the cascade in play.
+        static List<GameEvent> Step2(Game g) { g.res.T = 0; return Step1(g); }
+
         // ---- side by side ----
 
         // Vessa is the on-match hero here; Free picks may seat her twice.

@@ -122,15 +122,26 @@ namespace Heroes.Logic
 
         /// <summary>From the cleared cells (gone): every on-match piece touching a cleared hero piece is cleared with it, and so on;
         /// its cell is added to gone and to extra. Returns the groups of two or more. Passive pieces, and pieces without a
-        /// power, stay on the board and count. A piece under a special waiting to go off counts but is not cleared.</summary>
-        public static List<HeroTeam> HeroTeams(Game g, bool[] gone, List<int> extra)
+        /// power, stay on the board and count. A piece under a special waiting to go off counts but is not cleared.
+        /// Scythe: the plain gems on the two diagonals through a cleared piece with that power are cleared too (cut), hero pieces
+        /// among them; specials on them are set off (lit) and shells stay, as with a blast.</summary>
+        public static List<HeroTeam> HeroTeams(Game g, bool[] gone, List<int> extra, List<int> cut = null, List<int> lit = null)
         {
             int n = gone.Length; var open = new List<int>();
             for (int j = 0; j < n; j++) if (gone[j] && g.hpc[j] >= 0 && g.team[g.hpc[j]].Hp > 0) open.Add(j);
             var starts = new List<int>(open);
             for (int i = 0; i < open.Count; i++)
+            {
+                if (PowerCell(g, g.hpc[open[i]], "scythe") == open[i])
+                    for (int b = 0; b < n; b++)
+                    {
+                        if (gone[b] || g.prime[b] || Shelled(g, b) || Math.Abs(b / Gemc - open[i] / Gemc) != Math.Abs(b % Gemc - open[i] % Gemc)) continue;
+                        if (g.sg[b] != 0) { if (lit != null && !lit.Contains(b)) lit.Add(b); continue; }
+                        gone[b] = true; extra.Add(b); cut?.Add(b); if (g.hpc[b] >= 0 && g.team[g.hpc[b]].Hp > 0) { open.Add(b); starts.Add(b); }
+                    }
                 for (int b = 0; b < n; b++)
                     if (!gone[b] && g.sg[b] == 0 && HeroTouching(g, open[i], b) && OnMatch(g, g.hpc[b])) { gone[b] = true; extra.Add(b); open.Add(b); }
+            }
             var o = new List<HeroTeam>(); var seen = new bool[n];
             foreach (int s in starts)
             {
@@ -151,7 +162,9 @@ namespace Heroes.Logic
         }
         static List<HeroTeam> ChainHeroPieces(Game g, List<Group> groups, bool[] gone, List<int> extra)
         {
-            var teams = HeroTeams(g, gone, extra);
+            var cut = new List<int>(); var lit = new List<int>(); var teams = HeroTeams(g, gone, extra, cut, lit); g.res.Cut = cut;
+            foreach (int b in lit) { g.prime[b] = true; extra.Add(b); }   // paid now, like one a blast catches; it goes off on a later step
+            if (lit.Count > 0) Ev(g, E("primed").Add("cells", lit).Add("ks", lit.ConvertAll(b => g.sg[b])));
             // With Swap credit the charge counts only when the swapped gem's match started the group.
             foreach (var t in teams)
                 t.Credit = !g.lab.swapcredit || (g.res.Chain == 1 && groups.Exists(x => (x.Cells.Contains(g.res.A) || x.Cells.Contains(g.res.B)) && x.Cells.Exists(j => t.Cells.Contains(j))));
@@ -228,6 +241,7 @@ namespace Heroes.Logic
                 if (key == "anvil") { if (g.hpAnvil == GlintMark(g)) continue; g.hpAnvil = GlintMark(g); born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
+                else if (key == "scythe") { var cut = g.res.Cut ?? new List<int>(); Ev(g, PowerEvent(g, j, s, key).Add("cells", cut).Add("ks", cut.ConvertAll(b => g.gems[b]))); }
                 else if (key == "hook") Hook(g, gone, j, s);
                 else if (key == "graft")
                 {

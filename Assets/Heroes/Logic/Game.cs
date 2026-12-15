@@ -88,7 +88,7 @@ namespace Heroes.Logic
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
     // colour K (shatter). Kind 6: the bottom N rows (wash). At is the cell the effect starts from.
     public sealed class Pop { public int At, Kind, K, N; }
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; }
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; public List<int> Cut; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
     // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
     // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.
