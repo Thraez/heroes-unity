@@ -269,6 +269,49 @@ namespace Heroes.Tests.EditMode
             Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "ice turns a passive off");
         }
 
+        // The boss acts once, now, with this attack; returns the events.
+        static List<GameEvent> Attack(Game g, string kind, int target)
+        {
+            g.boss.Kind = kind; g.boss.Target = target; g.boss.Timer = 1; g.hist.Clear(); g.mv = new double[5]; g.ev.Clear(); g.pendTick = 1;
+            Rules.Step(g, 1.0 / 60); Check(g); var ev = new List<GameEvent>(g.ev); g.boss.Timer = 999; return ev;
+        }
+        static double Hurt(IEnumerable<GameEvent> ev, int slot) => ev.Where(e => e.T == "hurt" && e.Int("slot") == slot).Sum(e => e.Num("d"));
+
+        [Test]
+        public void BarkHalvesPlainHitsButNotMegas()
+        {
+            // Thorne's piece low in column 1: Oska stands over it. The Colossus strikes slot 1 (12 x 2.3), then sweeps.
+            Game G(bool piece, int boss = 0) { var x = New(picks: new[] { 2, 2, 1, 2, 2 }, boss: boss); Set(x, new[] { "01234", "23401", "42123", "12040", "00312" }, piece ? new[] { (2, 11) } : new (int, int)[0]); return x; }
+            foreach (var kind in new[] { "strike", "sweep", "slash" })
+            {
+                var on = Attack(G(true), kind, 1); var off = Attack(G(false), kind, 1);
+                Assert.Greater(Hurt(off, 1), 0); Assert.AreEqual(Hurt(off, 1) / 2, Hurt(on, 1), 1, kind);
+                var b = Ops(on, "bark").Single(); Assert.AreEqual(1, b.Int("slot")); Assert.AreEqual(2, b.Int("by"));
+                Assert.AreEqual(Hurt(off, 0), Hurt(on, 0), "only the hero over the piece");
+            }
+            foreach (int boss in new[] { 0, 3 })   // a strike mega and a sweep mega
+            {
+                var on = Attack(G(true, boss), "mega", 1); Assert.AreEqual(Hurt(Attack(G(false, boss), "mega", 1), 1), Hurt(on, 1)); Assert.Greater(Hurt(on, 1), 0);
+                Assert.AreEqual(0, Ops(on, "bark").Count, "a mega lands in full");
+            }
+            double was = Data.BarkMegaTake;
+            try { Data.BarkMegaTake = 0.5; Assert.AreEqual(1, Ops(Attack(G(true), "mega", 1), "bark").Count, "the mega share is a number"); } finally { Data.BarkMegaTake = was; }
+            var g = G(true); CollectionAssert.AreEquivalent(new[] { 6, 1 }, Rules.PieceAuraCells(g, 2));
+            g.ice[11] = 3; Assert.AreEqual(0, Ops(Attack(g, "strike", 1), "bark").Count, "ice turns it off");
+            g = G(true); g.team[2].Hp = 0; Assert.AreEqual(0, Ops(Attack(g, "strike", 1), "bark").Count, "so does a fallen Thorne");
+        }
+
+        [Test]
+        public void BarkHalvesASpikeToo()
+        {
+            double Boom(bool piece)
+            {
+                var g = New("heropieces,pieces", new[] { 2, 2, 1, 2, 2 }); Set(g, new[] { "01234", "23401", "42123", "12040", "00312" }, piece ? new[] { (2, 11) } : new (int, int)[0]);
+                g.piece[1] = new Piece { K = "spike", N = 1 }; g.pendTick = 1; g.ev.Clear(); Rules.Step(g, 1.0 / 60); return Hurt(g.ev, 1);
+            }
+            Assert.Greater(Boom(false), 0); Assert.AreEqual(Boom(false) / 2, Boom(true), 1);
+        }
+
         // ---- the boss, the shuffle, swap places, converts ----
 
         [Test]

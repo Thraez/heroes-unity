@@ -196,8 +196,8 @@ namespace Heroes.Logic
             if (k == "mega")
             {
                 g.megaLanded++;
-                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, D.Sweep * M.Mul * mul, 0); if (g.over) return; } }
-                else if (h != null) { var hit = StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain); if (g.over) return; Root(g, hit); }
+                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
+                else if (h != null) { var hit = StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); }
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
             }
@@ -241,18 +241,19 @@ namespace Heroes.Logic
         }
         // Guard passive (Orrin Stonevow): a strike aimed at a neighbouring slot lands on the guard instead, at half damage, while the guard is over 30% health.
         // Returns the hero the strike landed on.
-        static Hero StrikeHero(Game g, Hero h, double d, double drain)
+        static Hero StrikeHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
             foreach (int dd in new[] { -1, 1 })
             {
                 int s = h.Slot + dd; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
-                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain); return x; }
+                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain, mega); return x; }
             }
-            HurtHero(g, h, d, drain);
+            HurtHero(g, h, d, drain, mega);
             return h;
         }
-        static void HurtHero(Game g, Hero h, double d, double drain)
+        static void HurtHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
+            if (g.hpc != null) d = Bark(g, h, d, mega);
             double a = Math.Min(h.Shield, d); h.Shield -= a; d -= a; h.Hp -= d;
             double left = a;
             for (int i = 0; i < h.ShSrc.Count; i++) { var s = h.ShSrc[i]; double t = Math.Min(left, s.Val); s.Val -= t; left -= t; if (s.Val <= 0) { h.ShSrc.RemoveAt(i); i--; } }

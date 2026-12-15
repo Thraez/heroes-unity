@@ -21,13 +21,14 @@ namespace Heroes.Logic
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
-        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring. Empty when the power is
-        /// off or marks nothing.</summary>
+        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring, the cells above the piece up to its
+        /// hero's feet for Bark. Empty when the power is off or marks nothing.</summary>
         public static List<int> PieceAuraCells(Game g, int slot)
         {
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
             string key = PiecePowerOf(g.team[slot].Name).Key;
             if (key == "spring") o = Around(g, j);
+            else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
             return o;
         }
         // The cells up, down, left and right of j.
@@ -115,6 +116,21 @@ namespace Heroes.Logic
         {
             int j = g.hpc[b] >= 0 ? b : a;
             Ev(g, Hp("step").Add("j", j).Add("slot", g.hpc[j]).Add("free", false));
+        }
+
+        // ---- the boss ----
+
+        // Bark: a hit on the hero over the piece's column is cut. Two Barks in one column do not stack.
+        static double Bark(Game g, Hero h, double d, bool mega)
+        {
+            double take = mega ? BarkMegaTake : BarkTake; if (d <= 0 || take >= 1) return d;
+            for (int s = 0; s < g.team.Length; s++)
+            {
+                int j = PowerCell(g, s, "bark"); if (j < 0 || j % Gemc != h.Slot) continue;
+                g.hpFires[s]++; Ev(g, Hp("bark").Add("slot", h.Slot).Add("by", s));
+                return d * take;
+            }
+            return d;
         }
 
         // ---- at rest ----
