@@ -180,6 +180,7 @@ namespace Heroes.Logic
         public int[] hpFires;       // how often each slot's piece power worked
         public int hpStepMade;      // the move (made) Sola's free step was last used on
         public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed
+        public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
         public int hpMove;          // the move (made) that hpPaid and hpJoint are about
         public bool[] hpPaid;       // slots that had their side by side charge this move
         public bool hpJoint;        // the joint hit landed this move

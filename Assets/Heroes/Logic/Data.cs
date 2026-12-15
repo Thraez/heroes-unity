@@ -133,7 +133,7 @@ namespace Heroes.Logic
             { "Dawn Kestrel", new PiecePowerDef("glint", "Glint", false, "When I am cleared, the boss's next attack waits one more move, once per boss attack.") },
             { "Vey Duskling", new PiecePowerDef("shade", "Shade", true, "Matches touching me hit harder.") },
             { "Pell Shoreling", new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right is always Tide.") },
-            { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was.") },
+            { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was, once per boss attack.") },
             { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "Any match touching me heals the team a little.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero over my column takes half damage from the boss, but a mega lands in full.") },
             { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move, I can swap without a match, and it costs no move.") },

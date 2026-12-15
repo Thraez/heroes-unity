@@ -253,6 +253,16 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void AnvilWorksOncePerBossAttack()
+        {
+            var g = With(0, 1); Set(g, Still, (0, 20)); Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(1, Ops(Step1(g), "power").Count);
+            void Again() { Set(g, Still, (0, 20)); g.res = null; g.queue.Clear(); g.pendTick = 0; foreach (var h in g.team) { h.Charge = 0; h.Queued = false; } Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); }
+            Again(); Assert.IsFalse(Rules.HeroPieceOn(g, 0), "spent until the boss attacks"); var ev = Step1(g);
+            Assert.AreEqual(0, Ops(ev, "power").Count); Assert.AreEqual(1, Ops(ev, "clear").Count, "the piece is cleared and pays as ever"); Assert.AreEqual(0, g.sg[20]);
+            g.boss.N++; Again(); Assert.AreEqual(1, Ops(Step1(g), "power").Count, "the next attack brings it back");
+        }
+
+        [Test]
         public void AnvilLeavesABlastThatWaits()
         {
             var g = With(0, 1); Set(g, Still, (0, 20)); Assert.IsTrue(Rules.HeroPieceOn(g, 0));
@@ -444,8 +454,8 @@ namespace Heroes.Tests.EditMode
             var g = NewTeam("heropieces", new[] { V, Oska, V, Garro, Ione }); Set(g, new[] { "01234", "23401", "40123", "01040", "00312" }, (0, 20), (2, 15), (1, 16), (3, 3), (4, 4));
             foreach (var h in g.team) h.Charge = 0; double atk = g.team.Take(3).Sum(h => h.Atk);
             Rules.SwapGems(g, PlayA, PlayB); var ev = Step1(g);
-            CollectionAssert.AreEqual(new[] { 15, 20 }, Ops(ev, "clear").Select(e => e.Int("j"))); Assert.AreEqual(2, Ops(ev, "power").Count(e => e.Str("key") == "anvil"));
-            Assert.AreEqual(1, g.sg[15]); Assert.AreEqual(1, g.sg[20]);
+            CollectionAssert.AreEqual(new[] { 15, 20 }, Ops(ev, "clear").Select(e => e.Int("j"))); Assert.AreEqual(1, Ops(ev, "power").Count(e => e.Str("key") == "anvil"), "one Anvil per boss attack, two Vessas or not");
+            Assert.AreEqual(0, g.sg[15]); Assert.AreEqual(1, g.sg[20], "the one blast fell into the empty cell under it");
             var t = Ops(ev, "team").Single(); Assert.AreEqual(3, t.Int("n")); Assert.IsTrue(t.Bool("joint")); CollectionAssert.AreEquivalent(new[] { 0, 1, 2 }, t.Ints("slots"));
             Assert.AreEqual(atk, ev.Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1, "the joint hit is the summed attack");
             Assert.IsTrue(g.hpc.Contains(1), "the piece without an on-match power stays"); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9); Assert.AreEqual(0, Charge(g, 3), 1e-9);

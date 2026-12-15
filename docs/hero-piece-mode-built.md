@@ -29,7 +29,7 @@ Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/Ed
 
 | Hero | Power (key) | Kind | What it does exactly |
 |---|---|---|---|
-| Vessa | Anvil (`anvil`) | on-match | Her cell becomes a blast of her colour. It does not go off in that step. |
+| Vessa | Anvil (`anvil`) | on-match | Her cell becomes a blast of her colour. It does not go off in that step. Once per boss attack (second balance round, 15 Dec), like Glint. |
 | Mirel | Spring (`spring`) | passive | A match touching her heals standing heroes 2%, once per resolve step. Never revives. |
 | Thorne | Bark (`bark`) | passive | The hero over his column takes half from plain boss hits. Megas land in full. |
 | Sola | Light Feet (`lightfeet`) | passive | Her own no-match swap is free once a move. |
@@ -124,6 +124,8 @@ Not built. The second variant (spec section 2) fits these places:
 4. `OnMatch`: true for every hero, so a whole group clears together.
 
 ## Measured
+
+These numbers are from before the second balance round; `docs/balance-report-15dec-2.md` has the current ones.
 
 Bot fights after merging main at 00d90a2, so with the raised boss health. Lab: elements, teamup, break, pieces, fusion.
 Default team Vessa, Mirel, Thorne, Sola, Wren. Careful bot, 100 seeds a row, level 1. No lock and no unfinished fight in
