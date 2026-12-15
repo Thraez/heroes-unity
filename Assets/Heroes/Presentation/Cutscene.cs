@@ -774,6 +774,18 @@ namespace Heroes.Presentation
             }, 0, true));
         }
 
+        static Sprite plateFade;
+        /// <summary>White, solid on the left and fading out over the right half: the drawn name plate.</summary>
+        static Sprite PlateFade()
+        {
+            if (plateFade != null) return plateFade;
+            var tex = new Texture2D(64, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "card_plate" };
+            for (int x = 0; x < 64; x++) tex.SetPixel(x, 0, new Color(1, 1, 1, 1 - Mathf.SmoothStep(0, 1, (x / 63f - 0.45f) / 0.55f)));
+            tex.Apply();
+            plateFade = Sprite.Create(tex, new Rect(0, 0, 64, 1), new Vector2(0.5f, 0.5f), 1f);
+            return plateFade;
+        }
+
         void BuildNameCard(CineShot s)
         {
             var k = Tuning<CutsceneTuning>.I;
@@ -788,6 +800,11 @@ namespace Heroes.Presentation
                 t.textWrappingMode = TextWrappingModes.NoWrap; t.raycastTarget = false; DamageNumbers.Outline(t, k.outlineWidth, k.outlineColour);
                 return t;
             }
+            // a dark plate under the three lines, so they read over the board's gems
+            var brush = UiArt.Get("ui-name-brush"); var plateCol = brush != null ? Color.white : k.plateColour;
+            var plo = new GameObject("plate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var plr = (RectTransform)plo.transform; plr.SetParent(root.rt, false); plr.pivot = new Vector2(0, 0.5f); plr.anchoredPosition = k.platePos; plr.sizeDelta = k.plateSize;
+            var plate = plo.GetComponent<Image>(); plate.sprite = brush != null ? brush : PlateFade(); plate.color = plateCol; plate.raycastTarget = false;
             var edge = new GameObject("edge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             var ert = (RectTransform)edge.transform; ert.SetParent(root.rt, false); ert.pivot = new Vector2(0, 0.5f); ert.anchoredPosition = k.cardEdgePos; ert.sizeDelta = k.cardEdgeSize;
             var eim = edge.GetComponent<Image>(); eim.color = Fx.Hdr(s.rarity, 1); eim.material = FxMat.Add(k.cardEdgeMat); eim.raycastTarget = false;
@@ -815,10 +832,12 @@ namespace Heroes.Presentation
             }
             root.tick = (it, p) =>
             {
-                float kk = Ease.OutBack(s.Win(0.03f, 0.45f), 1.4f);
+                bool calm = s.Calm;   // Reduced motion: the card fades in and out where it stands
+                float kk = calm ? 1 : Ease.OutBack(s.Win(0.03f, 0.3f), 1.4f);
                 float outK = Ease.InCubic(s.Win(0.58f, 0.68f));
-                it.rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(k.cardStartX, k.cardPos.x, kk) - k.cardOutDist * outK, k.cardPos.y);
-                float a = 1 - outK;
+                it.rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(k.cardStartX, k.cardPos.x, kk) - (calm ? 0 : k.cardOutDist * outK), k.cardPos.y);
+                float a = (1 - outK) * (calm ? s.Win(0.03f, 0.15f) : 1);
+                plate.color = new Color(plateCol.r, plateCol.g, plateCol.b, plateCol.a * a);
                 ab.alpha = hn.alpha = rar.alpha = a; eim.color = Fx.Hdr(s.rarity, a);
                 if (capT != null) { capT.alpha = a; pill.color = new Color(k.pillColour.r, k.pillColour.g, k.pillColour.b, k.pillColour.a * a); }
             };

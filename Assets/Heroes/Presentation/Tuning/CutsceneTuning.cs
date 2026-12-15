@@ -65,7 +65,7 @@ namespace Heroes.Presentation
         [Tooltip("Extra scale the figure grows by over the shot.")] public float charGrow = 0.05f;
 
         [Header("Name card")]
-        public Vector2 cardPos = new Vector2(330, 925);
+        [Tooltip("Below the band: its lower edge is near canvas y 740 at the left of the screen.")] public Vector2 cardPos = new Vector2(330, 620);
         [Tooltip("Card x before it slides in.")] public float cardStartX = -700;
         [Tooltip("Canvas pixels the card slides left on the way out.")] public float cardOutDist = 900;
         public Vector2 cardEdgePos = new Vector2(-270, 0);
@@ -80,6 +80,9 @@ namespace Heroes.Presentation
         public float raritySize = 34;
         public Color outlineColour = new Color(0.04f, 0.02f, 0.05f);
         public float outlineWidth = 0.26f;
+        [Tooltip("Dark plate behind the ability, hero and rarity lines, from the card's position (its left middle), canvas pixels.")] public Vector2 platePos = new Vector2(-350, 2);
+        public Vector2 plateSize = new Vector2(860, 236);
+        [Tooltip("Colour of the drawn plate; it fades out to the right. The painted ui-name-brush is used as it is when the file is there.")] public Color plateColour = new Color(0.05f, 0.03f, 0.07f, 0.78f);
         public Vector2 capPos = new Vector2(-250, -160);
         public float capSize = 36;
         public Vector2 capBox = new Vector2(1000, 60);
