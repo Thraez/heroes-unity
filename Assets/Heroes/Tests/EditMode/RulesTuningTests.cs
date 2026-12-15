@@ -27,6 +27,25 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ChainRunAndChargeNumbersAreTunable()
+        {
+            var t = FromCode();
+            try
+            {
+                int to = Data.ChainGrowTo; double late = Data.ChainLateGain, most = Data.ChainChargeMax, run = Data.RunDmg, daze = Data.BrkAb, shell = Data.ShellCharge;
+                // an asset made before these fields existed keeps the field defaults, so those have to be the code values
+                var old = ScriptableObject.CreateInstance<RulesTuning>();
+                try { Assert.AreEqual(new[] { to, late, most, run, daze, shell }, new[] { old.chainGrowTo, old.chainLateGain, old.chainChargeMax, old.runDmg, old.dazePerCast, old.shellCharge }); }
+                finally { Object.DestroyImmediate(old); }
+                t.chainGrowTo = to + 2; t.chainLateGain = late + 0.1; t.chainChargeMax = most + 1; t.runDmg = run + 1; t.dazePerCast = daze + 0.1; t.shellCharge = shell + 1; t.ApplyToLogic();
+                Assert.AreEqual(new[] { to + 2, late + 0.1, most + 1, run + 1, daze + 0.1, shell + 1 }, new[] { Data.ChainGrowTo, Data.ChainLateGain, Data.ChainChargeMax, Data.RunDmg, Data.BrkAb, Data.ShellCharge });
+                RulesTuning.RestoreCodeDefaults();
+                Assert.AreEqual(new[] { to, late, most, run, daze, shell }, new[] { Data.ChainGrowTo, Data.ChainLateGain, Data.ChainChargeMax, Data.RunDmg, Data.BrkAb, Data.ShellCharge });
+            }
+            finally { Object.DestroyImmediate(t); }
+        }
+
+        [Test]
         public void TunedValuesReachRulesThenRestore()
         {
             var t = FromCode();

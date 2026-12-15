@@ -33,6 +33,18 @@ namespace Heroes.Editor
         /// <summary>Batchmode entry for a full reset, no dialog.</summary>
         public static void ResetAll() { Build(true); }
 
+        /// <summary>
+        /// Writes the code values into Resources/RulesTuning.asset and nothing else. BuildAll keeps an existing one as it is, so
+        /// this is the way to take new rules numbers without resetting heroes, bosses and settings. Batchmode:
+        /// -executeMethod Heroes.Editor.HeroesDataMenu.ResetRulesTuning
+        /// </summary>
+        [MenuItem("Heroes/Data/Reset rules tuning to code values")]
+        public static void ResetRulesTuning()
+        {
+            BuildTuning(true); AssetDatabase.SaveAssets(); RulesTuning.ClearCache();
+            Debug.Log("[Heroes] " + TuningPath + " holds the code values.");
+        }
+
         [MenuItem("Heroes/Settings/Open settings asset")]
         static void OpenSettings()
         {
