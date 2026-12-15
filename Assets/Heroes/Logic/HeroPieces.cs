@@ -21,14 +21,14 @@ namespace Heroes.Logic
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
-        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring and Shade, the gem on the
+        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring, Shade and Hearth, the gem on the
         /// right for Tide Pool, the cells above the piece up to its hero's feet for Bark, the other standing heroes' pieces in
         /// the row for Thread. Empty when the power is off or marks nothing.</summary>
         public static List<int> PieceAuraCells(Game g, int slot)
         {
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
             string key = PiecePowerOf(g.team[slot].Name).Key;
-            if (key == "spring" || key == "shade") o = Around(g, j);
+            if (key == "spring" || key == "shade" || key == "hearth") o = Around(g, j);
             else if (key == "tidepool") { if ((j + 1) % Gemc != 0 && Paintable(g, j + 1)) o.Add(j + 1); }
             else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
             else if (key == "thread") for (int b = 0; b < g.hpc.Length; b++) if (b / Gemc == j / Gemc && HeroTouching(g, j, b)) o.Add(b);
@@ -251,6 +251,31 @@ namespace Heroes.Logic
                 return d * take;
             }
             return d;
+        }
+
+        // ---- the end of a move ----
+
+        // Hearth: no ice lands beside the piece.
+        static bool Warm(Game g, int j)
+        {
+            if (g.hpc != null) for (int s = 0; s < g.team.Length; s++) { int h = PowerCell(g, s, "hearth"); if (h >= 0 && GemAdj(h, j)) return true; }
+            return false;
+        }
+        // The board has settled after a counted move, pieces are back and ramps have counted it: the passive powers that work
+        // once a move. Not in a Rush, whose swaps are free.
+        static void HeroMoveEnd(Game g)
+        {
+            if (g.rush > 0) return;
+            for (int s = 0; s < g.team.Length && !g.over; s++) Hearth(g, s);
+        }
+        static void Hearth(Game g, int s)
+        {
+            int j = PowerCell(g, s, "hearth"); if (j < 0) return;
+            var hot = new List<int>(); var melt = new List<int>(); var h = g.team[s];
+            foreach (int b in Around(g, j)) { if (g.gems[b] == h.C) hot.Add(b); if (g.ice[b] != 0) { g.ice[b] = 0; melt.Add(b); } }
+            if (hot.Count + melt.Count == 0) return;
+            Ev(g, PowerEvent(g, j, s, "hearth").Add("cells", hot).Add("melt", melt));
+            if (hot.Count > 0) HitBoss(g, h.Atk * g.atkMul * HearthBurn * hot.Count, h.C, false, s);
         }
 
         // ---- at rest ----

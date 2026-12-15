@@ -124,7 +124,7 @@ namespace Heroes.Logic
         public static int BossTarget(Game g, bool atHit = false) { var b = g.boss; if (b.Kind == "veil") return FullestBar(g); if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g, atHit); if (t >= 0) return t; } return b.Target; }
         static List<int> IceCells(Game g, List<int> cells, int thaw)
         {
-            var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0) { g.ice[j] = thaw; set.Add(j); }
+            var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0 && !Warm(g, j)) { g.ice[j] = thaw; set.Add(j); }
             while (set.Count > 0 && CountPlays(g) < MinPlays) { g.ice[set[set.Count - 1]] = 0; set.RemoveAt(set.Count - 1); }
             return cells.Where(j => g.ice[j] != 0).ToList();
         }
@@ -956,6 +956,7 @@ namespace Heroes.Logic
                 if (g.hpc != null) HeroPiecesAtRest(g);
                 bool moved = g.moveOpen; g.moveOpen = false;
                 g.res = null; if (moved) RampMove(g);
+                if (moved && g.hpc != null && !g.over) HeroMoveEnd(g);
                 EnsurePlay(g);
                 return;
             }

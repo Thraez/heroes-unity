@@ -75,6 +75,7 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("Spring: share of each standing hero's health healed when a match touches the piece.")] public double springHeal = 0.02;
         [Min(0), Tooltip("Bark: share of a plain boss hit that still lands on the hero over the piece (0.5 is half damage).")] public double barkTake = 0.5;
         [Min(0), Tooltip("Bark: the same for a mega. 1 means megas land in full.")] public double barkMegaTake = 1;
+        [Min(0), Tooltip("Hearth: hit on the boss for each Ember gem touching the piece after a move, in multiples of attack.")] public double hearthBurn = 3;
 
         [Header("Abilities")]
         [Min(0), Tooltip("Riptide (Oska): most gems of her colour it counts; 0 counts them all. An asset made before this field existed reads 8.")] public int riptideCap = 8;
@@ -139,7 +140,7 @@ namespace Heroes.Presentation
             waterCharge = Data.WaterCharge;
             glintWait = Data.GlintWait;
             shadeMul = Data.ShadeMul;
-            pieceTeamCharge = Data.PieceTeamCharge; springHeal = Data.SpringHeal; barkTake = Data.BarkTake; barkMegaTake = Data.BarkMegaTake;
+            pieceTeamCharge = Data.PieceTeamCharge; springHeal = Data.SpringHeal; barkTake = Data.BarkTake; barkMegaTake = Data.BarkMegaTake; hearthBurn = Data.HearthBurn;
             riptideCap = Data.RiptideCap;
             chainGrowTo = Data.ChainGrowTo; chainLateGain = Data.ChainLateGain; chainChargeMax = Data.ChainChargeMax; runDmg = Data.RunDmg; dazePerCast = Data.BrkAb; shellCharge = Data.ShellCharge;
         }
@@ -177,7 +178,7 @@ namespace Heroes.Presentation
             Data.WaterCharge = waterCharge;
             Data.GlintWait = glintWait;
             Data.ShadeMul = shadeMul;
-            Data.PieceTeamCharge = pieceTeamCharge; Data.SpringHeal = springHeal; Data.BarkTake = barkTake; Data.BarkMegaTake = barkMegaTake;
+            Data.PieceTeamCharge = pieceTeamCharge; Data.SpringHeal = springHeal; Data.BarkTake = barkTake; Data.BarkMegaTake = barkMegaTake; Data.HearthBurn = hearthBurn;
             Data.RiptideCap = riptideCap;
             Data.ChainGrowTo = chainGrowTo; Data.ChainLateGain = chainLateGain; Data.ChainChargeMax = chainChargeMax; Data.RunDmg = runDmg; Data.BrkAb = dazePerCast; Data.ShellCharge = shellCharge;
             return n;
@@ -203,7 +204,7 @@ namespace Heroes.Presentation
             waterCharge = o.waterCharge;
             glintWait = o.glintWait;
             shadeMul = o.shadeMul;
-            pieceTeamCharge = o.pieceTeamCharge; springHeal = o.springHeal; barkTake = o.barkTake; barkMegaTake = o.barkMegaTake;
+            pieceTeamCharge = o.pieceTeamCharge; springHeal = o.springHeal; barkTake = o.barkTake; barkMegaTake = o.barkMegaTake; hearthBurn = o.hearthBurn;
             riptideCap = o.riptideCap;
             chainGrowTo = o.chainGrowTo; chainLateGain = o.chainLateGain; chainChargeMax = o.chainChargeMax; runDmg = o.runDmg; dazePerCast = o.dazePerCast; shellCharge = o.shellCharge;
         }
