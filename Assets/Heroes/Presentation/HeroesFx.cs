@@ -268,6 +268,20 @@ namespace Heroes.Presentation
         /// A ring with a line of fixed width (canvas px) whatever its radius, built from short straight pieces, since the kit
         /// ring's line grows with its size. Radius r0 to r1 (OutCubic), alpha 1 to 0 (InQuad), alpha blended in col.
         /// </summary>
+        /// <summary>The ring where a match bolt lands on the boss: the painted fx-ring (grey, additive, tinted the element colour)
+        /// growing from 2 x boltRingFrom to 2 x boltRingTo and fading, or the thin line ring without the painting.</summary>
+        void BoltRing(Vector2 to, Color core, HeroesFxTuning tk)
+        {
+            var ring = FxArt.Get("fx-ring");
+            if (ring == null) { LineRing(FxLayer.Impact, to, core, tk.boltRingFrom, tk.boltRingTo, tk.boltRingLife, tk.boltRingWidth, tk.boltRingBright); return; }
+            float d0 = 2 * tk.boltRingFrom, d1 = 2 * tk.boltRingTo;
+            S.Sprite(FxLayer.Impact, ring, to, Vector2.one * d0, Fx.Hdr(core, 0), FxMat.Add(tk.boltRingBright), tk.boltRingLife, (it, p) =>
+            {
+                it.rt.sizeDelta = Vector2.one * Mathf.Lerp(d0, d1, Ease.OutCubic(p));
+                it.img.color = Fx.Hdr(core, 1 - Ease.InQuad(p));
+            });
+        }
+
         FxItem LineRing(FxLayer layer, Vector2 at, Color col, float r0, float r1, float life, float width, float bright, int pieces = 48)
         {
             if (S == null) return null;
@@ -887,7 +901,7 @@ namespace Heroes.Presentation
                     Numbers.BossHit(d, c, big, to);
                     if (Boss.View != null) Boss.View.Hit(d, big, c);
                     Fx.Glow(FxLayer.Impact, to, core, big ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
-                    LineRing(FxLayer.Impact, to, core, tk.boltRingFrom, tk.boltRingTo, tk.boltRingLife, tk.boltRingWidth, tk.boltRingBright);
+                    BoltRing(to, core, tk);
                     Fx.Emit(FxLayer.Impact, to, Fx.Sparks(core, glow).Count(big ? tk.orbSparksBig : tk.orbSparksSmall));
                     if (big) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }
                 });

@@ -59,6 +59,18 @@ namespace Heroes.Presentation.Abilities
                 rays[i].rectTransform.pivot = new Vector2(0, 0.5f);
             }
             var disc = ForgeSig.SunDisc(grp.rt, u);
+            // the painted prop-hammer (alpha, white, head at the top of the painting) replaces the code haft, cap, rays and disc
+            // when it is there: turned head down like the code hammer, pivot on the head, so the head lands where the disc did
+            var paint = FxArt.Get("prop-hammer"); Image prop = null;
+            if (paint != null)
+            {
+                const float propH = 220f;
+                haft.enabled = cap.enabled = disc.enabled = false;
+                foreach (var r in rays) r.enabled = false;
+                prop = KindsBKit.Child(grp.rt, null, Vector2.zero, new Vector2(propH * FxArt.Aspect("prop-hammer"), propH), new Color(1, 1, 1, 0), FxMat.Alpha());
+                prop.sprite = paint; prop.rectTransform.pivot = new Vector2(0.5f, 0.83f); prop.rectTransform.anchoredPosition = Vector2.zero;
+                prop.rectTransform.localRotation = Quaternion.Euler(0, 0, 180);
+            }
             float spin = u.sunSpin, hitAge = -1;
             grp.tick = (it, p) =>
             {
@@ -76,6 +88,7 @@ namespace Heroes.Presentation.Abilities
                 haft.color = Fx.Hdr(u.shaftColour, a);
                 cap.color = Fx.Hdr(u.discRimColour, a);
                 disc.color = new Color(1, 1, 1, a);
+                if (prop != null) prop.color = new Color(1, 1, 1, a);
                 for (int i = 0; i < rays.Length; i++)
                 {
                     float ang = i * 360f / rays.Length + spin * s.t;
