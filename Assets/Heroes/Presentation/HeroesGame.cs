@@ -62,7 +62,7 @@ namespace Heroes.Presentation
         float bannerT; Color bannerCol;
         readonly List<Floater> floaters = new List<Floater>();
 
-        class CellView { public Image border, gem, mark, ice, flash; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
+        class CellView { public Image border, gem, mark, ice, flash, sun, sunRays; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
         class Floater { public TextMeshProUGUI t; public float age, life; public Vector2 from; }
         class Bar
         {
@@ -285,10 +285,11 @@ namespace Heroes.Presentation
                 // the ice goes on before HudCell, which writes its thaw count: the other way round the badge was empty for a frame
                 v.ice.gameObject.SetActive(Director.IceShown(j));
                 HudCell(j, v, true, k);
+                SunCell(j, v, bfx.SunLight(j));
                 v.mark.gameObject.SetActive(sp != 0 && art == null);
                 if (sp != 0 && art == null) { v.mark.color = sp == 1 ? gt.markBombBack : gt.markPowerBack; v.label.text = sp == 1 ? "B" : "P"; v.label.color = sp == 1 ? Color.white : Color.black; }
             }
-            else { v.mark.gameObject.SetActive(false); v.ice.gameObject.SetActive(false); HudCell(j, v, false, 0); }
+            else { v.mark.gameObject.SetActive(false); v.ice.gameObject.SetActive(false); HudCell(j, v, false, 0); SunCell(j, v, 0); }
             bool fl = v.flashT > 0;
             v.flash.gameObject.SetActive(fl);
             if (fl) { var c = v.flashCol; c.a = Mathf.Clamp01(v.flashT / feel.flashTime); v.flash.color = c; }

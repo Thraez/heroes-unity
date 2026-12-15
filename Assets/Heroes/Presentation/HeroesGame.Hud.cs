@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Heroes.Logic;
+using Heroes.VFX;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -693,6 +694,30 @@ namespace Heroes.Presentation
             bannerBg.gameObject.SetActive(bannerT > 0 && !MessagesWait);
             var bc = bannerCol; bc.a = ht.bannerAlpha * f; bannerBg.color = bc;
             bannerText.color = new Color(1, 1, 1, f);
+        }
+
+        /// <summary>
+        /// The Sunspot's light on its cell: a soft warm glow and the painted rays, both UNDER the gem, so the gem in front
+        /// keeps its own colour (they used to be added over it and bloomed it to a white disc). Made the first time a cell
+        /// is lit; <paramref name="light"/> 0 hides it. The rim ring, the small sun and its count are BoardFx.SunMark.
+        /// </summary>
+        void SunCell(int j, CellView v, float light)
+        {
+            if (light <= 0.001f) { if (v.sun != null && v.sun.gameObject.activeSelf) v.sun.gameObject.SetActive(false); return; }
+            var k = Tuning<HeroesGameHudTuning>.I;
+            if (v.sun == null)
+            {
+                var root = v.gem.rectTransform.parent; float s = k.sunGlowSize;
+                v.sun = Img(root, "SunGlow", 96 - s / 2, 96 - s / 2, s, s, k.sunGlow, FxTex.Get(FxShape.Glow)); v.sun.raycastTarget = false;
+                v.sun.rectTransform.SetSiblingIndex(v.gem.rectTransform.GetSiblingIndex());
+                var sp = FxArt.Or("sun-flare", 0, FxShape.Star, out bool painted);
+                v.sunRays = Img(v.sun.transform, "Rays", 0, 0, s, s, painted ? Color.white : k.sunGlow, sp); v.sunRays.raycastTarget = false;
+                v.sunRays.material = FxMat.Add(1f); v.sunRays.rectTransform.pivot = new Vector2(0.5f, 0.5f); v.sunRays.rectTransform.anchoredPosition = new Vector2(s / 2, s / 2);
+            }
+            v.sun.gameObject.SetActive(true);
+            var c = k.sunGlow; c.a *= Mathf.Clamp01(light); v.sun.color = c;
+            var rc = v.sunRays.color; rc.a = k.sunRaysAlpha * Mathf.Clamp01(light); v.sunRays.color = rc;
+            v.sunRays.rectTransform.localRotation = Quaternion.Euler(0, 0, ReducedMotion ? 0 : HeroesFx.Now * 14f);
         }
 
         void HudCell(int j, CellView v, bool has, int k)

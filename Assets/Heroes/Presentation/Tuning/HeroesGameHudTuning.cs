@@ -100,6 +100,11 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float bannerAlpha = 0.85f;
         [Tooltip("Seconds the message fades at its end.")] public float bannerFade = 0.3f;
 
+        [Header("Cells: the Sunspot's light, drawn under the gem")]
+        [Tooltip("Warm glow behind the lit gem (alpha is its brightest) and its size, canvas px. A cell is 192, the gem 176.")] public Color sunGlow = new Color(1f, 0.72f, 0.2f, 0.95f);
+        public float sunGlowSize = 250;
+        [Tooltip("Strength of the painted rays behind the gem.")] [Range(0, 1)] public float sunRaysAlpha = 0.7f;
+
         [Header("Cells: ice over a frozen gem (HeroesGame.Hud BuildIce)")]
         [Tooltip("Canvas px the ice pane sits inside the 192 px cell on every side. Its corners are rounded like the cell (HeroStageTuning.cellCorner).")] public float iceInset = 5;
         [Tooltip("Fill of the pane. The alpha is low so the gem's colour reads through the ice (the old flat tile was 0.6).")] public Color iceGlass = new Color(0.72f, 0.9f, 1f, 0.1f);
