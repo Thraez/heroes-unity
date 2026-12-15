@@ -879,7 +879,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The ability's own text from the rules, with its numbers filled in.</summary>
-        static string AbilityText(Hero h) => h.Sp == null || h.Sp.Text == null ? "" : h.Sp.Text.Replace("#hit", Js.NumStr(h.Sp.Hit)).Replace("#pow", Js.NumStr(h.Sp.Pow));
+        static string AbilityText(Hero h) => h.Sp == null ? "" : Data.Words(h.Sp.Text, h.Sp);
 
         void RefreshAbilityBar()
         {

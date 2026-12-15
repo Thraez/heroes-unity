@@ -447,6 +447,21 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(2, New(null).dmgMul, "the run of three"); Assert.AreEqual(4.2, New(1).dmgMul, "a single fight");
         }
 
+        // Every number a player reads in an ability text comes from the data. The fixed ones are rules, not ability numbers: the
+        // 50% of the mark and of the old Sunforge, the burn's 4 moves, Orrin's guard.
+        [Test]
+        public void AbilityTextsReadTheirNumbers()
+        {
+            foreach (var h in Data.Heroes.SelectMany(c => c))
+            {
+                string raw = h.Sp.Text.Replace("takes 50% more damage", "").Replace("above 30% health", "");
+                Assert.IsFalse(raw.Any(char.IsDigit), h.Name + " has a number typed by hand: " + h.Sp.Text);
+                string s = Data.SpText(h); Assert.IsFalse(s.Contains("#") || s.Contains("{") || s.Contains("|"), s);
+            }
+            var sp = new SpDef { Pow = 1, Rest = 0.05, Hit = 2.5 };
+            Assert.AreEqual("1 move, 5%, 2.5x, 100%", Data.Words("#pow{ move| moves}, #rest%, #hitx, #pow%", sp)); sp.Pow = 2; Assert.AreEqual("2 moves", Data.Words("#pow{ move| moves}", sp));
+        }
+
         // ---- the balance report ----
 
         [Test]

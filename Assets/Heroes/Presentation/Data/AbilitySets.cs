@@ -26,11 +26,11 @@ namespace Heroes.Presentation
         public static readonly Entry[] Old =
         {
             new Entry("Lio Briarshot", 17, S("Overgrowth", "convert", 16, "Turns every gem of the most common other colour into Grove. Hits for #hitx.")),
-            new Entry("Wren Gloamweaver", 16, S("Eclipse", "ban", 12, "One colour stops falling for #pow swaps: a fallen hero's, else the lowest-rarity hero's (ties: lowest level, then lowest attack). Hits for #hitx.", pow: 8)),
-            new Entry("Mirel Tidecall", 16, S("Undertow", "healx", 12, "Heals the team 8% for every Tide gem on the board. Hits for #hitx.", pow: 0.08)),
+            new Entry("Wren Gloamweaver", 16, S("Eclipse", "ban", 12, "One colour stops falling for #pow{ swap| swaps}: a fallen hero's, else the lowest-rarity hero's (ties: lowest level, then lowest attack). Hits for #hitx.", pow: 8)),
+            new Entry("Mirel Tidecall", 16, S("Undertow", "healx", 12, "Heals the team #pow% for every Tide gem on the board. Hits for #hitx.", pow: 0.08)),
             new Entry("Garro Sunhammer", 17, S("Sunforge", "forge", 18, "Rush: #pow seconds of free swaps that do not count as moves, and matches hit 50% harder. The clock waits while gems fall. Hits for #hitx.", pow: 7, rest: 0.4)),
-            new Entry("Brann Ashward", 17, S("Rekindle", "revive", 14, "Raises fallen heroes at 70% health, heals the rest 40%. Hits for #hitx.", pow: 0.7, rest: 0.4)),
-            new Entry("Oska Deepfang", 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board, and the team heals 4% for each.", pow: 5, heal: 0.04)),
+            new Entry("Brann Ashward", 17, S("Rekindle", "revive", 14, "Raises fallen heroes at #pow% health, heals the rest #rest%. Hits for #hitx.", pow: 0.7, rest: 0.4)),
+            new Entry("Oska Deepfang", 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board, and the team heals #heal% for each.", pow: 5, heal: 0.04)),
             new Entry("Pyra Flint", 14, S("Kindle", "burn", 8, "Hits for #hitx, then the boss burns for #powx more over your next 4 moves.", pow: 32)),
         };
 
@@ -41,7 +41,7 @@ namespace Heroes.Presentation
         public static readonly Entry[] Batch1 =
         {
             new Entry("Lio Briarshot", 18, S("Overgrowth", "feed", 4, "Turns every gem of the most common colour into your strongest ally's colour.")),
-            new Entry("Mirel Tidecall", 16, S("Undertow", "wash", 4, "A wave washes away the bottom #pow rows of gems.", pow: 2)),
+            new Entry("Mirel Tidecall", 16, S("Undertow", "wash", 4, "A wave washes away the bottom #pow{ row| rows} of gems.", pow: 2)),
             new Entry("Oska Deepfang", 16, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board.", pow: 6)),
             new Entry("Wren Gloamweaver", 16, S("Eclipse", "shatter", 6, "Shatters every gem of the most common colour.")),
         };
@@ -53,7 +53,7 @@ namespace Heroes.Presentation
         public static readonly Entry[] Batch2 =
         {
             new Entry("Orrin Stonevow", 16, S("Shield Bash", "bash", 6, "Hits for #hitx plus #rest times what is left of his own shield, then puts an #pow shield on himself again. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 80, rest: 3)),
-            new Entry("Dawn Kestrel", 14, S("Sunspot", "sunspot", 12, "Lights the middle gem for your next #moves moves; each match through it makes the boss wait one more move, up to #cap times. Hits for #hitx.", moves: 3, cap: 2)),
+            new Entry("Dawn Kestrel", 14, S("Sunspot", "sunspot", 12, "Lights the middle gem for your next #moves{ move| moves}; each match through it makes the boss wait one more move, up to #cap{ time| times}. Hits for #hitx.", moves: 3, cap: 2)),
         };
 
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>

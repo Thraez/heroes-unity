@@ -25,12 +25,12 @@ namespace Heroes.Presentation
             { "Rally", "Fills every other hero's charge by #pow%." },
             { "Bark Ward", "Gives every hero a shield worth #pow." },
             { "Overgrowth", "Turns the most common other colour into #colour gems." },
-            { "Glare", "The boss waits #pow more moves before its next attack." },
+            { "Glare", "The boss waits #pow{ more move| more moves} before its next attack." },
             { "Quickstep", "#pow seconds of free swaps. The boss can't attack meanwhile." },
             { "Sunforge", "#pow seconds of free swaps, and matches hit 50% harder." },
             { "Bulwark", "Puts a shield worth #pow on this hero." },
-            { "Shade Mark", "The boss takes 50% more damage for #pow moves." },
-            { "Eclipse", "One colour stops falling for #pow swaps." },
+            { "Shade Mark", "The boss takes 50% more damage for #pow{ move| moves}." },
+            { "Eclipse", "One colour stops falling for #pow{ swap| swaps}." },
             { "Night Cut", "Hits harder the more health your team has lost, up to #powx more." },
             { "Stash", "Lifts a #colour gem into a slot. Drop it on any gem later as your move." },
         };
@@ -45,8 +45,8 @@ namespace Heroes.Presentation
             { "stoke", "Hits, then burns the boss for #powx more over #moves moves. Matching #colour makes it burn longer." },
             { "swell", "Heals the team #rest%, then #pow% more for each #colour gem you match for #moves moves." },
             { "shatter", "Shatters every gem of the most common colour." },
-            { "banish", "Shatters every #colour gem, and #colour stops falling for #pow swaps." },
-            { "wash", "Washes away the bottom #pow rows of gems." },
+            { "banish", "Shatters every #colour gem, and #colour stops falling for #pow{ swap| swaps}." },
+            { "wash", "Washes away the bottom #pow{ row| rows} of gems." },
             { "temper", "Turns up to #pow #colour gems into blasts." },
             { "rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%. Spare healing becomes a shield." },
         };
@@ -83,11 +83,7 @@ namespace Heroes.Presentation
 
         static string Fill(string s, HeroDef h)
         {
-            var sp = h.Sp;
-            // the percent forms go first: "#pow" is the start of "#pow%"
-            s = s.Replace("#hit%", Percent(sp.Hit)).Replace("#pow%", Percent(sp.Pow)).Replace("#rest%", Percent(sp.Rest)).Replace("#heal%", Percent(sp.Heal));
-            s = s.Replace("#moves", Number(sp.Moves)).Replace("#cap", Number(sp.Cap));
-            s = s.Replace("#hit", Number(sp.Hit)).Replace("#pow", Number(sp.Pow)).Replace("#rest", Number(sp.Rest)).Replace("#heal", Number(sp.Heal));
+            s = Data.Words(s, h.Sp);
             return s.Contains("#colour") ? s.Replace("#colour", ColourOf(h)) : s;
         }
 

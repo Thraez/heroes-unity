@@ -90,24 +90,24 @@ namespace Heroes.Logic
                 H("Brann Ashward", 3, 170, 32, 17, S("Rekindle", "rekindle", 14, "Raises the fallen and heals the rest; spare healing becomes a shield.", pow: 0.7, rest: 0.4, heal: 0.5)),
             },
             new[] {
-                H("Pell Shoreling", 0, 120, 28, 14, S("Siphon", "siphon", 16, "Hits for #hitx; every hero heals a tenth of the damage.", pow: 0.1)),
-                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "swell", 6, "Heals the team 10%, then 3% more for every Tide gem you match in that move and your next #moves, up to #cap gems.", pow: 0.03, rest: 0.1, moves: 3, cap: 10)),
+                H("Pell Shoreling", 0, 120, 28, 14, S("Siphon", "siphon", 16, "Hits for #hitx; every hero heals #pow% of the damage.", pow: 0.1)),
+                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "swell", 6, "Heals the team #rest%, then #pow% more for every Tide gem you match in that move and your next #moves, up to #cap gems.", pow: 0.03, rest: 0.1, moves: 3, cap: 10)),
                 H("Oska Deepfang", 2, 120, 32, 16, S("Riptide", "surge", 4, "Counts every Tide gem you match in the move that fires it and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 4, moves: 3, cap: 10)),
             },
             new[] {
-                H("Moss Tender", 0, 160, 26, 14, S("Rally", "rally", 10, "Fills every other hero's bar by 30%. Hits for #hitx.", pow: 0.3)),
+                H("Moss Tender", 0, 160, 26, 14, S("Rally", "rally", 10, "Fills every other hero's bar by #pow%. Hits for #hitx.", pow: 0.3)),
                 H("Thorne Mossback", 1, 185, 26, 16, S("Bark Ward", "shield", 12, "Every hero gets a #pow point shield. Hits for #hitx.", pow: 65)),
                 H("Lio Briarshot", 2, 115, 34, 18, S("Overgrowth", "bloom", 4, "Turns every gem of the most common colour into another hero's colour, picked at random.")),
             },
             new[] {
-                H("Dawn Kestrel", 0, 115, 28, 14, S("Glare", "stun", 12, "The boss's next attack waits #pow more moves. Hits for #hitx.", pow: 2)),
+                H("Dawn Kestrel", 0, 115, 28, 14, S("Glare", "stun", 12, "The boss's next attack waits #pow{ more move| more moves}. Hits for #hitx.", pow: 2)),
                 H("Sola Brightstep", 1, 120, 28, 16, S("Quickstep", "frenzy", 12, "Rush: #pow seconds of free swaps that do not count as moves, so the boss cannot attack. The clock waits while gems fall. Hits for #hitx.", pow: 8, rest: 0.4)),
                 H("Garro Sunhammer", 3, 160, 32, 17, S("Sunforge", "temper", 6, "Turns up to #pow Sun gems into blasts.", pow: 3)),
                 H("Orrin Stonevow", 1, 195, 26, 16, S("Bulwark", "selfshield", 10, "Puts an #pow shield on itself. Hits for #hitx. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 80), passive: "guard"),
             },
             new[] {
-                H("Vey Duskling", 0, 115, 30, 14, S("Shade Mark", "hex", 10, "The boss takes 50% more damage for #pow moves. Hits for #hitx.", pow: 4)),
-                H("Wren Gloamweaver", 1, 125, 28, 16, S("Eclipse", "banish", 8, "Shatters every Dusk gem, and Dusk stops falling for your next #pow swaps.", pow: 3)),
+                H("Vey Duskling", 0, 115, 30, 14, S("Shade Mark", "hex", 10, "The boss takes 50% more damage for #pow{ move| moves}. Hits for #hitx.", pow: 4)),
+                H("Wren Gloamweaver", 1, 125, 28, 16, S("Eclipse", "banish", 8, "Shatters every Dusk gem, and Dusk stops falling for your next #pow{ swap| swaps}.", pow: 3)),
                 H("Ione Duskward", 3, 110, 36, 17, S("Night Cut", "lastx", 18, "Hits for #hitx, plus up to #powx more as your team loses health.", pow: 45)),
                 H("Quill Marrow", 2, 120, 28, 15, S("Stash", "stash", 12, "Lifts one Dusk gem off the board into a stash slot. Tap any gem to drop it there; that counts as your move. Hits for #hitx.")),
             },
@@ -159,7 +159,20 @@ namespace Heroes.Logic
             foreach (var col in Heroes) foreach (var h in col) h.Want = WantOf.TryGetValue(h.Name, out var w) ? w : null;
         }
 
-        public static string SpText(HeroDef h) => h.Sp.Text.Replace("#hit", Js.NumStr(h.Sp.Hit)).Replace("#pow", Js.NumStr(h.Sp.Pow)).Replace("#moves", Js.NumStr(h.Sp.Moves)).Replace("#cap", Js.NumStr(h.Sp.Cap)).Replace("#rest", Js.NumStr(h.Sp.Rest));
+        public static string SpText(HeroDef h) => Words(h.Sp.Text, h.Sp);
+
+        static readonly System.Text.RegularExpressions.Regex WordNum = new System.Text.RegularExpressions.Regex(@"#(hit|pow|rest|heal|moves|cap)(%?)(?:\{([^|{}]*)\|([^|{}]*)\})?");
+        /// <summary>
+        /// Fills an ability's numbers into a text, so no text holds a number typed by hand. #hit #pow #rest #heal #moves #cap:
+        /// the number. With % after it: the share as a percent. With {one|many} after it: also the words for 1 or for more,
+        /// as in "#pow{ move| moves}".
+        /// </summary>
+        public static string Words(string text, SpDef sp) => text == null ? "" : WordNum.Replace(text, m =>
+        {
+            double v; switch (m.Groups[1].Value) { case "hit": v = sp.Hit; break; case "pow": v = sp.Pow; break; case "rest": v = sp.Rest; break; case "heal": v = sp.Heal; break; case "moves": v = sp.Moves; break; default: v = sp.Cap; break; }
+            string n = m.Groups[2].Length > 0 ? (v * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%" : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            return m.Groups[3].Success ? n + (v == 1 ? m.Groups[3].Value : m.Groups[4].Value) : n;
+        });
 
         // A team is one pick per colour, or (colour, pick) pairs with freepick.
         public static int TeamCost(TeamPick[] team)
@@ -200,7 +213,8 @@ namespace Heroes.Logic
         };
 
         public const int MegaEvery = 4;
-        public const double BrkFrac = 0.15, BrkAb = 0.1, BrkVuln = 1.5;
+        public const double BrkFrac = 0.15, BrkVuln = 1.5;
+        public static double BrkAb = 0.1;
         public const int BrkMoves = 2;
 
         // Object.keys(BOOSTS) order matters: offers draw from it.
@@ -295,7 +309,7 @@ namespace Heroes.Logic
         public static double ChainTaperStep = 0.7, ChainTaperFloor = 0.25;
         public const double TickS = 1.6;
         public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2;
-        public const double ShellCharge = 2;
+        public static double ShellCharge = 2;
 
         // Bonds: each hero names the same-rank hero of the next colour as its partner.
         public static HeroDef PartnerOf(int c, int p) { var row = Heroes[(c + 1) % 5]; return p < row.Length ? row[p] : row[p % 3]; }
