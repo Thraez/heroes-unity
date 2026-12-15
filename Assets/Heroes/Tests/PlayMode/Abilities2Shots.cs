@@ -4,6 +4,7 @@ using System.Linq;
 using Heroes.Logic;
 using Heroes.Presentation;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace Heroes.Tests.PlayMode
@@ -120,6 +121,117 @@ namespace Heroes.Tests.PlayMode
             Assert.Greater(g.team[4].Shield, 0, "a full hero banks a shield");
             var banked = Special().Ints("banked");
             Assert.IsTrue(banked.Contains(4) && !banked.Contains(3) && !banked.Contains(2));
+        }
+
+        // ---- the ramp round (15 Dec): surge, stoke, swell, bloom ----
+        // For the ramp kinds the three frames are a2_<kind>_1 (just after the cast's hit), a2_<kind>_2 (the running count
+        // on the boss plate's status row once the cutscene has gone, count above zero) and a2_<kind>_3 (the payoff: the
+        // surge wave landing, the stoke flame jump, the swell heal pulse). Bloom keeps the wind-up, hit and result frames.
+
+        /// <summary>The pinned ability's ramp numbers, set here so the test does not lean on the hero's data asset.</summary>
+        static SpDef PinRamp(int slot, double hit, double pow, double rest, double moves, double cap, int trig)
+        {
+            var h = FxCapture.Game.Game.team[slot];
+            var sp = h.Sp; sp.Hit = hit; sp.Pow = pow; sp.Rest = rest; sp.Moves = moves; sp.Cap = cap; sp.Heal = 0;
+            h.Trig = trig;
+            return sp;
+        }
+
+        // the cast's hit, then the count once the cutscene has ended
+        IEnumerator CastAndCount(string kind, int slot)
+        {
+            yield return FxShowcase.Fire(slot);
+            yield return Abil2Kit.UntilImpact();
+            yield return Abil2Kit.Shots((6, "a2_" + kind + "_1"));
+            for (int n = 0; n < 300 && Abil2Kit.Cine.Shot != null; n++) yield return null;
+            yield return FxCapture.Frames(20);
+            FxCapture.Shot("a2_" + kind + "_2");
+        }
+
+        // one player move that matches three gems of colour c in the top row (cells 0, 1 and 7, then swap 2 and 7)
+        static IEnumerator MatchMove(int c)
+        {
+            var g = FxCapture.Game.Game;
+            for (int n = 0; n < 600 && !Rules.BoardFree(g); n++) yield return null;
+            Assert.IsTrue(Rules.BoardFree(g), "the board never came free");
+            foreach (int j in new[] { 0, 1, 7 }) { g.gems[j] = c; g.sg[j] = 0; }
+            if (g.gems[2] == c) { g.gems[2] = (c + 1) % 5; }
+            Assert.IsTrue(Rules.SwapGems(g, 2, 7), "the forced swap was refused");
+        }
+
+        [UnityTest]
+        public IEnumerator Surge()
+        {
+            // Oska Deepfang (Tide, slot 1); the trigger match counted 6 gems; the wave lands when the next move ends
+            yield return Start("surge", 1, new[] { 1, 2, 1, 1, 1 });
+            var g = FxCapture.Game.Game;
+            PinRamp(1, 4, 4, 0, 1, 10, 6);
+            yield return CastAndCount("surge", 1);
+            var sp = Special();
+            Assert.AreEqual(6, sp.Int("n"), "the trigger gems are the first counted"); Assert.AreEqual(10, sp.Int("cap"));
+            Assert.AreEqual(1, g.ramps.Count); Assert.AreEqual(6, g.ramps[0].N);
+            yield return MatchMove(1);
+            yield return UntilSeen(e => e.T == "ramp" && e.Str("op") == "end", "the wave land");
+            var end = seen.First(e => e.T == "ramp" && e.Str("op") == "end");
+            Assert.GreaterOrEqual(end.Int("n"), 9, "the forced Tide match of three is counted");
+            yield return FxCapture.Frames(Mathf.CeilToInt(Heroes.Presentation.Abilities.Surge.LastWaveDelay * 60) + 3);
+            FxCapture.Shot("a2_surge_3");
+            Assert.IsTrue(seen.Any(e => e.T == "bosshit" && e.Int("slot") == 1 && e.Bool("big") && seen.IndexOf(e) > seen.IndexOf(end)), "the wave hits the boss");
+            Assert.AreEqual(0, g.ramps.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator Stoke()
+        {
+            // Pyra Flint (Ember, slot 0); the trigger match of 5 earns one tick at the cast, and 1 + 3 more feeds another
+            yield return Start("stoke", 0, new[] { 0, 1, 1, 1, 1 });
+            var g = FxCapture.Game.Game;
+            PinRamp(0, 6, 24, 4, 4, 2, 5);
+            yield return CastAndCount("stoke", 0);
+            var sp = Special();
+            Assert.AreEqual(1, sp.Int("n")); Assert.AreEqual(5, sp.Int("moves"));
+            Assert.AreEqual(1, g.burns.Count); Assert.AreEqual(1, g.burns[0].Extra);
+            int from = seen.Count;
+            yield return MatchMove(0);
+            yield return UntilSeen(e => e.T == "ramp" && e.Str("op") == "grow" && e.Str("kind") == "stoke", "the stoke grow");
+            yield return FxCapture.Frames(8);
+            FxCapture.Shot("a2_stoke_3");
+            Assert.AreEqual(2, seen.Skip(from).First(e => e.T == "ramp" && e.Str("op") == "grow").Int("n"), "the second extra tick");
+        }
+
+        [UnityTest]
+        public IEnumerator Swell()
+        {
+            // Mirel Tidecall (Tide, slot 1), the team at half health so the heal shows
+            yield return Start("swell", 1, new[] { 1, 1, 1, 1, 1 });
+            var g = FxCapture.Game.Game;
+            PinRamp(1, 6, 0.03, 0.1, 3, 10, 4);
+            foreach (var x in g.team) x.Hp = System.Math.Round(x.Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return CastAndCount("swell", 1);
+            var sp = Special();
+            Assert.AreEqual(4, sp.Int("n")); Assert.AreEqual(1, g.ramps.Count); Assert.AreEqual("swell", g.ramps[0].Kind);
+            int from = seen.Count;
+            yield return MatchMove(1);
+            yield return UntilSeen(e => e.T == "ramp" && e.Str("op") == "grow" && e.Str("kind") == "swell", "the swell grow");
+            yield return FxCapture.Frames(8);
+            FxCapture.Shot("a2_swell_3");
+            Assert.GreaterOrEqual(seen.Skip(from).First(e => e.T == "ramp" && e.Str("op") == "grow").Int("n"), 7);
+        }
+
+        [UnityTest]
+        public IEnumerator Bloom()
+        {
+            yield return Start("bloom", 2, new[] { 1, 1, 2, 1, 1 }, 0);
+            var g = FxCapture.Game.Game;
+            yield return Shoot("bloom", 2, null, 28);
+            var sp = Special();
+            Assert.IsNotNull(sp, "no special event");
+            Assert.IsTrue(sp.Has("from") && sp.Has("to"), "a full team always has a colour to turn");
+            Assert.AreNotEqual(sp.Int("from"), sp.Int("to"));
+            Assert.AreNotEqual(2, sp.Int("to"), "the colour drawn is another hero's");
+            Assert.Greater(sp.Ints("cells").Count, 0, "no gems turned");
+            int ally = sp.Int("ally"); Assert.GreaterOrEqual(ally, 0); Assert.AreEqual(sp.Int("to"), g.team[ally].C);
         }
     }
 }

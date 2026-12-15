@@ -1,0 +1,157 @@
+using Heroes.Logic;
+using Heroes.VFX;
+using UnityEngine;
+
+namespace Heroes.Presentation.Abilities
+{
+    /// <summary>
+    /// surge (Oska Deepfang, Riptide, building). Counts every Tide gem matched in the move that fired it and the next
+    /// moves, then hits the boss for each.
+    /// Wind-up and cast hit: nukex's, played by a <see cref="Nukex"/> storyboard inside this one (the fang swirl, the
+    /// Tide gems throwing teeth into the wave left of the boss, the wave tearing across it), sized by the gems the trigger
+    /// match already counted. The cast note says how far the wave has built.
+    /// Building (each <c>ramp grow</c>, from <see cref="Ramps"/>): a sea glow and a ring pulse where the wave forms, left of
+    /// the boss, bigger with every gem counted, and a few drops thrown up.
+    /// Payoff (<c>ramp end</c> with gems counted): nukex's wave forms again at full size for the count and tears across the
+    /// boss; the big hit's number waits until the wave reaches the boss centre (HeroesFx.BossHit asks
+    /// <see cref="TakeWave"/>), with the impact frame, shake and number backing there. A recast lands the old wave at the
+    /// new cast's hit, so then the wave is skipped and its number waits a beat behind the new cast's. Lost (Oska fell): the swell drops.
+    /// No text is covered: the pulses sit left of the boss under its name bar, the wave is nukex's.
+    /// </summary>
+    public sealed class Surge : AbilityFx
+    {
+        public override string Kind => "surge";
+        readonly Nukex wind = new Nukex();
+
+        public override void Begin(CineShot s) => wind.Begin(s);
+        public override void Tick(CineShot s) => wind.Tick(s);
+
+        public override void Impact(CineShot s, GameEvent sp)
+        {
+            wind.Impact(s, sp);
+            // nukex shows the cast note itself when its heal is 0 (it always is for surge); a surge with a heal would not
+            if (s.sp != null && s.sp.Heal > 0) AbilityNotes.Show(s, sp, late: true);
+            if (!s.preview && sp != null && sp.Int("n") > 0) Pulse(sp.Int("n"), sp.Int("cap"));
+        }
+
+        public override float ResultShotDelay => 0.2f;
+
+        // ------------------------------------------------------------------ after the cast (Ramps routes the rules' ramp events here)
+
+        static FxStage S => FxStage.I;
+        static float lastPulse = -9;
+        static int waveSlot = -1; static float waveAt = -9, waveDelay;
+
+        /// <summary>Real seconds from the last wave's start to its tear on the boss (the shots wait this long).</summary>
+        public static float LastWaveDelay { get; private set; }
+
+        static Vector2 FormAt(NukexTuning u, SurgeTuning k) => new Vector2(u.frontStart, u.waveBottom) + k.pulseOffset;
+
+        /// <summary>A gem counted: the swell pulses where the wave forms, bigger the nearer the cap.</summary>
+        internal static void Grow(HeroesFx fx, GameEvent e) => Pulse(e.Int("n"), e.Int("cap"));
+
+        static void Pulse(int n, int cap)
+        {
+            if (S == null) return;
+            var k = Tuning<SurgeTuning>.I; var u = Tuning<NukexTuning>.I;
+            float since = HeroesFx.Now - lastPulse;
+            if (since >= 0 && since < k.pulseGap) return;
+            lastPulse = HeroesFx.Now;
+            float full = Mathf.Clamp01(n / (float)(cap > 0 ? cap : 10));
+            float size = Mathf.Lerp(k.pulseSize.x, k.pulseSize.y, full);
+            var at = FormAt(u, k);
+            float life = Mathf.Max(0.05f, k.pulseLife), peak = k.pulseAlpha; Color sea = u.sea, deep = u.deep;
+            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * size, Fx.Hdr(sea, 0), FxMat.Alpha(), life, (it, p) =>
+            {
+                it.rt.sizeDelta = Vector2.one * size * (0.7f + 0.3f * Ease.OutCubic(p));
+                it.img.color = Fx.Hdr(sea, peak * Ease.Bump(p, 0.2f));
+            }, 0, true);
+            Fx.Ring(FxLayer.Impact, at, Fx.Hdr(deep, 1), k.ringFrom * 0.5f, size * 0.5f, life * 0.8f, k.ringBright, true);
+            int drops = Mathf.Max(0, k.pulseDrops + n / 2);
+            if (drops > 0)
+            {
+                var b = new FxBurst { count = Scaled(drops), lifeMin = 0.35f, lifeMax = 0.55f, speedMin = 220, speedMax = 480, sizeMin = 12, sizeMax = 22, angle = 90, arc = 70, gravity = 1500, shape = FxShape.Dot, additive = false, intensity = 1f, shrink = false }.Cols(u.shallow, u.foam);
+                Fx.Emit(FxLayer.Impact, at, b);
+            }
+        }
+
+        static int Scaled(int n) => S != null && S.feel != null ? Mathf.Max(n > 0 ? 1 : 0, Mathf.RoundToInt(n * S.feel.particleScale)) : n;
+
+        /// <summary>The wave ends: with gems counted it lands on the boss (and its hit waits for it), with none it ebbs.</summary>
+        internal static void End(HeroesFx fx, GameEvent e)
+        {
+            if (S == null || fx == null) return;
+            int n = e.Int("n"), slot = e.Int("slot"), c = e.Int("c");
+            var u = Tuning<NukexTuning>.I; var k = Tuning<SurgeTuning>.I;
+            if (n <= 0) { Ebb(u, k); return; }
+            // a recast: the old wave lands at the new cast's hit (t 0.9), under the new cutscene. No second wave; its number
+            // waits a beat, since big numbers pop at one spot and the new cast's own comes in the same step
+            var shot = fx.Cine != null ? fx.Cine.Shot : null;
+            if (shot != null && shot.slot == slot && shot.t < 1.2f)
+            {
+                waveSlot = slot; waveAt = HeroesFx.Now; waveDelay = Mathf.Max(0.01f, k.recastNumberDelay);
+                return;
+            }
+
+            float w = Mathf.Clamp01(n / 10f);
+            float W = Mathf.Lerp(u.waveWidthMin, u.waveWidthMax, w), H = W * u.waveAspect;
+            int claws = Mathf.Clamp(u.clawsMin + n / 2, 1, NukexSig.MaxClaws);
+            var g = fx.G; Sprite plate = null;
+            if (g != null && slot >= 0 && slot < g.team.Length) { var art = HeroArtLibrary.HeroArt(g.team[slot].Name); plate = art != null ? art.fx : null; }
+            var boss = fx.BossCentre;
+            NukexSig.Sweep(boss, W, H, claws, plate, w, u);
+
+            // when the front reaches the boss centre: x(p) = lerp(start, end, 0.8p + 0.2p^2), solved for p
+            float life = Mathf.Max(0.1f, u.sweepLife), endX = 1080 + u.frontExit * W, span = endX - u.frontStart;
+            float q = span > 1f ? Mathf.Clamp01((boss.x - u.frontStart) / span) : 0f;
+            float p = (-0.8f + Mathf.Sqrt(Mathf.Max(0f, 0.64f + 0.8f * q))) / 0.4f;
+            float delay = Mathf.Clamp01(p) * life;
+            waveSlot = slot; waveAt = HeroesFx.Now; waveDelay = Mathf.Max(0.01f, delay); LastWaveDelay = waveDelay;
+
+            var shadow = HeroesPalette.Shadow(c);
+            S.After(waveDelay, () =>
+            {
+                if (S == null || fx == null) return;
+                var at = fx.BossCentre;
+                // read now: a killing wave swaps the boss in the step it is sent
+                var targets = fx.Boss != null && fx.Boss.View != null ? fx.Boss.View.Targets : null;
+                Fx.ImpactFrame(shadow, at, u.crest, targets, n >= 8 ? 2 : 1, kit: true);
+                S.Shake(n >= 8 ? k.landShake.y : k.landShake.x, Vector2.right);
+                S.HitStop(n >= 8 ? 3 : 2);
+                S.PostPulse(0.5f + 0.3f * w);
+                Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.sea, k.landGlowAlpha), k.landGlowSize, 0.45f, 0.9f);
+                NukexSig.NumberBacking(at, u);
+            }, true);
+        }
+
+        /// <summary>
+        /// HeroesFx.BossHit asks this for every boss hit: the real seconds to hold a surge wave's own hit (the big hit from
+        /// the caster's slot straight after its ramp end), or 0 for any other hit. A hold is used once.
+        /// </summary>
+        public static float TakeWave(GameEvent e)
+        {
+            if (waveSlot < 0 || e == null) return 0;
+            float since = HeroesFx.Now - waveAt;
+            if (since < 0 || since > 0.5f) { waveSlot = -1; return 0; }
+            if (!e.Bool("big") || e.Int("slot") != waveSlot) return 0;
+            waveSlot = -1;
+            return waveDelay;
+        }
+
+        /// <summary>A wave with no gems ebbs where it formed: a faint glow and a few drops falling.</summary>
+        static void Ebb(NukexTuning u, SurgeTuning k)
+        {
+            var at = FormAt(u, k);
+            Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.sea, k.lostGlowAlpha), k.lostGlowSize, 0.4f, 0.9f);
+            var b = new FxBurst { count = Scaled(k.lostDrops), lifeMin = 0.4f, lifeMax = 0.7f, speedMin = 40, speedMax = 160, sizeMin = 10, sizeMax = 18, radius = 60, angle = -90, arc = 60, gravity = 1400, shape = FxShape.Dot, additive = false, intensity = 1f, shrink = false }.Cols(u.sea, u.shallow);
+            Fx.Emit(FxLayer.Impact, at, b);
+        }
+
+        /// <summary>Oska fell before the wave landed: it drops back where it formed.</summary>
+        internal static void Lost(HeroesFx fx, GameEvent e)
+        {
+            if (S == null) return;
+            Ebb(Tuning<NukexTuning>.I, Tuning<SurgeTuning>.I);
+        }
+    }
+}

@@ -16,18 +16,21 @@ namespace Heroes.Presentation.Abilities
     /// colour opens and the card lights up (FeedSig). The wave and the vine run on the effect and real clocks, so they
     /// play out whole in the fast cutscene as well. Convert stays as it was for any hero still on the old kind.
     /// </summary>
-    public sealed class Feed : AbilityFx
+    public class Feed : AbilityFx
     {
         public override string Kind => "feed";
-        readonly List<int> targets = new List<int>();
+        protected readonly List<int> targets = new List<int>();
         readonly List<FxItem> marks = new List<FxItem>();
-        int from = -1, to = 2, ally = -1;
-        int land = 12;
+        protected int from = -1, to = 2, ally = -1;
+        protected int land = 12;
         FxItem arrow;
         Vector2 arrowA, arrowC, arrowB;
 
+        /// <summary>The look of the thorn marks on the gems about to turn (feed leans them to the fed ally's colour).</summary>
+        protected virtual ConvertTuning MarkTuning() => FeedSig.Tuned(to);
+
         // the board is frozen during the cine: this is the colour and the cells the rules will pick
-        void Scan(CineShot s)
+        protected virtual void Scan(CineShot s)
         {
             targets.Clear(); from = -1; ally = -1; to = s.c;
             var g = s.G; if (g == null || g.gems == null) return;
@@ -45,7 +48,7 @@ namespace Heroes.Presentation.Abilities
         }
 
         // the converted cell nearest the middle of them all, so the wave spreads out evenly; the board centre with none
-        static int Centre(List<int> cells)
+        protected static int Centre(List<int> cells)
         {
             if (cells.Count == 0) return 12;
             var m = Vector2.zero; foreach (var j in cells) m += HeroesFx.Cell(j); m /= cells.Count;
@@ -100,7 +103,7 @@ namespace Heroes.Presentation.Abilities
             // thorns close in on every gem about to turn, in a quick ripple, as the band shuts
             if (s.At(0.7f, "mark") && from >= 0)
             {
-                var ut = FeedSig.Tuned(to);
+                var ut = MarkTuning();
                 for (int i = 0; i < targets.Count; i++)
                     marks.Add(s.Own(ConvertSig.MarkThorns(s, HeroesFx.Cell(targets[i]), ut.markStagger * i, ut)));
             }
@@ -143,6 +146,7 @@ namespace Heroes.Presentation.Abilities
         {
             // who is fed: the rules say so on the event (the scan is the fallback for a Lab preview)
             if (sp != null && sp.Has("to")) { to = Mathf.Clamp(sp.Int("to"), 0, 4); ally = sp.Has("ally") ? sp.Int("ally") : -1; }
+            else if (!s.preview) ally = -1;   // a real cast where nothing turned feeds nobody
             var u = FeedSig.Tuned(to); Color Leaf = u.leaf;
             if (arrow != null && arrow.Alive) Object.Destroy(arrow.go);
             foreach (var m in marks) if (m != null && m.Alive) Object.Destroy(m.go);
@@ -151,7 +155,7 @@ namespace Heroes.Presentation.Abilities
             // the cells the rules turned (the scan is the fallback for a Lab preview)
             var cells = sp != null ? sp.Ints("cells") : null;
             var list = new List<int>();
-            if (cells != null) foreach (var j in cells) list.Add(j); else list.AddRange(targets);
+            if (cells != null) foreach (var j in cells) list.Add(j); else if (s.preview) list.AddRange(targets);
             int old = sp != null && sp.Has("from") ? sp.Int("from") : from;
             var landAt = HeroesFx.Cell(land);
 

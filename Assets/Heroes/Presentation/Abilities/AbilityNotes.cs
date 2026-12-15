@@ -5,21 +5,44 @@ namespace Heroes.Presentation.Abilities
 {
     /// <summary>
     /// The one short line each first-batch ability shows when it fires, for the kinds the HUD's cast note
-    /// (HeroesGame.CastNoteText) does not know yet: wash, temper, rekindle, and Riptide without its heal. The storyboard
-    /// shows it through the HUD's own note line at its impact. The storyboard plays before the HUD hears the same event,
-    /// so for a kind the HUD knows (nukex) the line is set a moment later to win. When the HUD learns these kinds, it can
-    /// call <see cref="Text"/> and the storyboards can stop calling <see cref="Show"/>.
+    /// (HeroesGame.CastNoteText) does not know yet: wash, temper, rekindle, Riptide without its heal, and the ramp round
+    /// (surge, stoke, swell, bloom). The storyboard shows it through the HUD's own note line at its impact. The storyboard
+    /// plays before the HUD hears the same event, so for a kind the HUD knows (nukex) the line is set a moment later to
+    /// win. When the HUD learns these kinds, it can call <see cref="Text"/> and the storyboards can stop calling
+    /// <see cref="Show"/>.
     /// </summary>
     public static class AbilityNotes
     {
         static string Col(int c) => Data.Cols[Mathf.Clamp(c, 0, 4)].Name;
+        static string Pct(double share) => JsMath.Round(share * 100) + "%";
 
-        /// <summary>The line for a special event, or null when this class has none for its kind.</summary>
-        public static string Text(GameEvent e, SpDef sp = null)
+        /// <summary>
+        /// The line for a special event, or null when this class has none for its kind. <paramref name="g"/>, when given,
+        /// lets a heal share follow the rules' bond bonus and the halfheal contract.
+        /// </summary>
+        public static string Text(GameEvent e, SpDef sp = null, Game g = null)
         {
             if (e == null) return null;
             switch (e.Str("kind"))
             {
+                case "surge":
+                    {
+                        int n = e.Int("n"), cap = e.Int("cap");
+                        string name = sp != null && !string.IsNullOrEmpty(sp.Name) ? sp.Name : "Riptide";
+                        return name + " building: " + n + (cap > 0 ? " of " + cap : n == 1 ? " gem" : " gems");
+                    }
+                case "stoke": { int m = e.Int("moves"); return "Burning " + m + (m == 1 ? " move" : " moves"); }
+                case "swell":
+                    {
+                        if (sp == null) return "Team healed, more with every " + Col(e.Int("c")) + " gem";
+                        double pow = sp.Pow;
+                        int slot = e.Int("slot");
+                        if (g != null && g.lab != null && g.lab.bonds && slot >= 0 && slot < g.team.Length && Rules.BondedWith(g, g.team[slot])) pow *= 1.1;
+                        double share = sp.Rest + pow * e.Int("n");
+                        if (g != null && g.con != null && g.con.Contains("halfheal")) share *= 0.5;
+                        return "Healed " + Pct(share) + ", more with every " + Col(e.Int("c")) + " gem";
+                    }
+                case "bloom": return e.Has("from") && e.Has("to") ? Col(e.Int("from")) + " turns " + Col(e.Int("to")) : "No colour to turn";
                 case "wash": { int r = e.Int("rows"); return r == 1 ? "Bottom row washed away" : "Bottom " + r + " rows washed away"; }
                 case "temper": { int n = e.Ints("cells") != null ? e.Ints("cells").Count : 0; return n == 0 ? "No Sun gems to forge" : n == 1 ? "1 blast forged" : n + " blasts forged"; }
                 case "rekindle":
@@ -38,7 +61,7 @@ namespace Heroes.Presentation.Abilities
         public static void Show(CineShot s, GameEvent e, bool late = false)
         {
             if (s == null || s.preview || s.fx == null || s.fx.game == null) return;
-            string line = Text(e, s.sp); if (string.IsNullOrEmpty(line)) return;
+            string line = Text(e, s.sp, s.G); if (string.IsNullOrEmpty(line)) return;
             var hg = s.fx.game; var col = HeroesPalette.Core(s.c); float secs = Tuning<HeroesGameHudTuning>.I.noteSeconds;
             if (late && s.S != null) s.S.After(0.02f, () => { if (hg != null) hg.Note(line, col, secs); }, true);
             else hg.Note(line, col, secs);

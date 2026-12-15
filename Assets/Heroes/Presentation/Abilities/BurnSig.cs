@@ -606,6 +606,12 @@ namespace Heroes.Presentation.Abilities
             current = new Blaze(fx, own, preview);
         }
 
+        /// <summary>
+        /// Flares the lasting flames now, if they burn: Stoke's grow (a burn past four moves shows no more tongues, so its
+        /// gained move would show nothing otherwise).
+        /// </summary>
+        public static void Stoked() { if (current != null && current.Alive && !current.ending) current.Jump(); }
+
         static int MaxLeft(Game g) { int m = 0; if (g != null) foreach (var b in g.burns) if (b.Left > m) m = b.Left; return m; }
 
         sealed class Blaze
@@ -652,6 +658,7 @@ namespace Heroes.Presentation.Abilities
             static Vector2 Local(RectTransform t) => S.Layer(FxLayer.Impact).InverseTransformPoint(t.position);
 
             public void Flare(CineShot by) { own = by; flareAt = item.age; for (int i = 0; i < Big; i++) gutter[i] = -1; shown = Big; }
+            public void Jump() { flareAt = item.age; }
 
             public void Kill()
             {
@@ -691,18 +698,19 @@ namespace Heroes.Presentation.Abilities
                 var u = Tuning<BurnTuning>.I;
                 if (fx == null || fx.G != game || game.over) { Kill(); return; }
                 float age = it.age;
-                int left = Mathf.Min(Big, Left());
+                // ticks and grows are read on the rules' own count (a stoked burn runs past four moves); the tongues show at most four
+                int raw = Left(), left = Mathf.Min(Big, raw);
                 if (!ending)
                 {
-                    if (last >= 0 && left < last)
+                    if (last >= 0 && raw < last)
                     {
                         // a jump from 2 or more straight to 0 is a reset (the boss fell, the next one came): go out quietly
-                        if (left <= 0 && last >= 2) { Kill(); return; }
-                        for (int k = left; k < last; k++) BurnTick(k, u);
-                        if (left <= 0) { ending = true; endAt = age; }
+                        if (raw <= 0 && last >= 2) { Kill(); return; }
+                        for (int k = raw; k < last; k++) BurnTick(k, u);
+                        if (raw <= 0) { ending = true; endAt = age; }
                     }
-                    else if (last >= 0 && left > last) Flare(own);
-                    last = left;
+                    else if (last >= 0 && raw > last) Flare(own);
+                    last = raw;
                 }
                 // the burns as they stand after this frame's tick (read before the next tick removes a spent one)
                 if (!preview && game.burns.Count > 0) { burnPer.Clear(); burnC.Clear(); foreach (var b in game.burns) { burnPer.Add(b.Per); burnC.Add(b.C); } }
