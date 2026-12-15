@@ -14,16 +14,16 @@ namespace Heroes.Tests.PlayMode
     /// without a filter skips them; run them with -testPlatform PlayMode -testCategory Clips. To watch one:
     /// ffmpeg -framerate 30 -i _run/clips/cast-vessa/%04d.png -pix_fmt yuv420p vessa.mp4
     /// </summary>
-    [Explicit("writes about 900 pictures; run with -testCategory Clips"), Category("Clips")]
+    [Explicit("writes about 1400 pictures; run with -testCategory Clips"), Category("Clips")]
     public class ClipShots
     {
         const int Fps = 30, MaxFrames = 4 * Fps - 2;
 
         [TearDown] public void Reset() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; }
 
-        static IEnumerator Load(int seed, int boss, string lab = "")
+        static IEnumerator Load(int seed, int boss, string lab = "", int[] team = null)
         {
-            yield return FxCapture.Load(seed: seed, boss: boss, lab: lab, team: new[] { 1, 1, 1, 1, 1 });   // sets 60 fps
+            yield return FxCapture.Load(seed: seed, boss: boss, lab: lab, team: team ?? new[] { 1, 1, 1, 1, 1 });   // sets 60 fps
             Time.captureFramerate = Fps;
             yield return FxCapture.Frames(20);
         }
@@ -42,11 +42,19 @@ namespace Heroes.Tests.PlayMode
         }
 
         // ---- casts: the full-length cutscene from the tap to the result. The others are hurt, so a heal or a ward has someone to help.
-        static IEnumerator Cast(string clip, string slug, int slot)
+        static IEnumerator Cast(string clip, string slug, int slot, int pick = 1)
         {
-            yield return Load(11, 0, "tapfire");
+            var picks = new[] { 1, 1, 1, 1, 1 }; picks[slot] = pick;
+            yield return Load(11, 0, "tapfire", picks);
             CutsceneDirector.FastOverride = false;
             var team = FxCapture.Game.Game.team; var cine = FxCapture.Game.Director.Cine;
+            if (pick > 2)
+            {
+                // a new game clamps picks to 0..2, so a fourth pick (Orrin, Quill) is patched onto the slot's hero
+                var t = team[slot]; var d = Data.Heroes[slot][pick];
+                t.Name = d.Name; t.Pick = pick; t.R = d.R; t.Sp = d.Sp.Clone(); t.Passive = d.Passive;
+                Abil2Kit.RefreshRow();
+            }
             Assert.AreEqual(slug, HeroArtLibrary.Slug(team[slot].Name), "wrong hero in slot " + slot);
             for (int i = 0; i < team.Length; i++) if (i != slot) team[i].Hp = Math.Round(team[i].Max * 0.5);
             yield return FxCapture.Frames(10);
@@ -65,6 +73,11 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator CastThorne() { yield return Cast("cast-thorne", "thorne-mossback", 2); }
         [UnityTest, Timeout(600000)] public IEnumerator CastSola() { yield return Cast("cast-sola", "sola-brightstep", 3); }
         [UnityTest, Timeout(600000)] public IEnumerator CastWren() { yield return Cast("cast-wren", "wren-gloamweaver", 4); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastPyra() { yield return Cast("cast-pyra", "pyra-flint", 0, 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastOska() { yield return Cast("cast-oska", "oska-deepfang", 1, 2); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastGarro() { yield return Cast("cast-garro", "garro-sunhammer", 3, 2); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastOrrin() { yield return Cast("cast-orrin", "orrin-stonevow", 3, 3); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastQuill() { yield return Cast("cast-quill", "quill-marrow", 4, 3); }
 
         // ---- boss attacks: from the frame the attack starts until it has cleared the screen
         static IEnumerator Attack(string clip, int boss, string bossName, string kind)
