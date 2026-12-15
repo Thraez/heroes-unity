@@ -19,6 +19,7 @@ namespace Heroes.Presentation
         [Tooltip("Ember dress, painted coals that rise from each matched cell, and their size, canvas pixels.")] public int dressCoals = 3;
         public Vector2 dressCoalSize = new Vector2(34, 58);
         [Tooltip("Ember dress, painted burst over a group of four or more: canvas pixels across at full size, seconds, alpha.")] public Vector3 dressBigBurst = new Vector3(460, 0.5f, 0.8f);
+        [Tooltip("How much of the flat colour flash over each popped gem a dressed match keeps (1 is the plain match).")] [Range(0, 1)] public float dressFlash = 0.25f;
         [Tooltip("Painted head of the orbs that fly to the hero, times the orb's own size.")] public float dressOrbScale = 1.9f;
 
         [Header("Cell pop")]

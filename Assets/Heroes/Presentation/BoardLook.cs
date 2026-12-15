@@ -42,7 +42,8 @@ namespace Heroes.Presentation
             {
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), mid) / 200f * tk.matchStagger;
                 var chips = ShardBurst(c, shards, size, size + steps, tk);
-                Pop(b, S, cells[i], c, d, heat, 0, swell, null, chips, chain >= tk.outlineChainAt);
+                // dressed: the flat flash over the gem is cut right down, so the painting carries the cell
+                Pop(b, S, cells[i], c, d, heat, 0, swell, null, chips, chain >= tk.outlineChainAt, dress != 0 ? tk.dressFlash : 1f);
                 PaintedSparks(S, cells[i], c, d, tk);
                 if (dress != 0) DressCell(S, dress, cells[i], c, d, tk);
                 else if (n == 3) Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), hot, tk.threeRingFrom, tk.threeRingTo, tk.threeRingLife, tk.threeRingBright + heat, true, d);
@@ -213,7 +214,7 @@ namespace Heroes.Presentation
         /// One cleared gem: a copy of its sprite swells and fades while a lit silhouette of it flashes over the top, a
         /// soft core glow and a few sparks. <paramref name="heat"/> 0..1 whitens the flash (chain escalation).
         /// </summary>
-        static void Pop(BoardFx b, FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null, bool hot = false)
+        static void Pop(BoardFx b, FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null, bool hot = false, float flashMul = 1f)
         {
             if (j < 0 || j >= 25 || c < 0 || c > 4) return;
             var tk = Tuning<BoardLookTuning>.I;
@@ -244,7 +245,7 @@ namespace Heroes.Presentation
             b.NotePop(j, S.Sprite(FxLayer.BoardFx, sp, at, GemSize, Fx.Hdr(flash, 0), flashMat, tk.flashLife, (it, p) =>
             {
                 it.rt.localScale = Squash(p, swell * flashSwell);
-                it.img.color = Fx.Hdr(flash, flashAlpha * Ease.Bump(p, flashBump));
+                it.img.color = Fx.Hdr(flash, flashAlpha * flashMul * Ease.Bump(p, flashBump));
             }, delay));
             // under the pop: a painted burst in the gem colour (fx-impact, one of four drawings by cell), or the soft glow
             // when the painting is missing or popImpactSize is 0
