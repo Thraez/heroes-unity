@@ -1,7 +1,8 @@
-// Port of lane-game-vfx/heroes-bot.cjs: the careful bot (best swap every move) and the careless one (a random legal swap),
-// including the Lab-switch scoring (pieces, preview, fusion, tap to fire, swap places, freepick, elements, break, wants).
-// It shows the rules run and how far a bot gets, never whether the fight is fun. Its choices come from its own seeded
-// generator, so the same seed gives the same fight as the JS bot; the parity test relies on that.
+// The careful bot (best swap every move) and the careless one (a random legal swap), including the Lab-switch scoring
+// (pieces, preview, fusion, tap to fire, swap places, freepick, elements, break, wants). It began as a port of
+// lane-game-vfx/heroes-bot.cjs; Unity now leads the rules, so it follows Rules.cs, not the JS. It shows the rules run and
+// how far a bot gets, never whether the fight is fun. Its choices come from its own seeded generator, so a seed always
+// gives the same fight; the parity tests rely on that.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -202,6 +203,20 @@ namespace Heroes.Logic.Bots
                         Log(string.Concat(t) + " " + (careful ? "c" : "x") + " " + (s * 7919) + " " + r.made + " " + Js.NumStr(r.dealt) + " " + (r.won ? 1 : 0));
                     }
             Log("LOCKS: " + Locks);
+        }
+
+        /// <summary>The md5 of the Fingerprint text for one boss (null: the run of three), with every Lab switch off, as the
+        /// parity tests check it. Heroes.Editor.BalanceMenu.PrintFingerprints prints all five.</summary>
+        public static string FingerprintHash(int? boss)
+        {
+            var sb = new System.Text.StringBuilder();
+            var bot = new HeroesBot { Boss = boss, Log = s => sb.Append(s).Append('\n') };
+            bot.Fingerprint();
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+            {
+                var h = md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes(sb.ToString()));
+                var o = new System.Text.StringBuilder(); foreach (var b in h) o.Append(b.ToString("x2")); return o.ToString();
+            }
         }
     }
 }
