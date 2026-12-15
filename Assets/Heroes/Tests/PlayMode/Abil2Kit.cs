@@ -44,6 +44,20 @@ namespace Heroes.Tests.PlayMode
             Assert.IsNotNull(Cine.Shot, "the shot never reached its impact");
         }
 
+        /// <summary>After a full-length cast: the attack from its prop to the boss and after, at fixed story times, as
+        /// cut8_slug_hit_045 and so on. The 0.90 shot waits for the hit itself and the one-frame impact flash to pass.</summary>
+        public static IEnumerator HitShots(string slug)
+        {
+            Assert.AreEqual(false, CutsceneDirector.FastOverride, "these shots are for the full-length cutscene");
+            foreach (int at in new[] { 45, 60, 76, 90, 105 })
+            {
+                yield return UntilT(at / 100f);
+                Assert.IsTrue(Cine.Shot.full, slug + ": not the full-length cutscene");
+                if (at == 90) { yield return UntilImpact(); yield return FxCapture.Frames(3); }
+                FxCapture.Shot("cut8_" + slug + "_hit_" + at.ToString("000"));
+            }
+        }
+
         /// <summary>Frames counted from the frame this is called on (the impact frame, when called right after UntilImpact).</summary>
         public static IEnumerator Shots(params (int frame, string name)[] at)
         {

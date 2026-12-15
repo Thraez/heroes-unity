@@ -1,4 +1,5 @@
 using System.Collections;
+using Heroes.Presentation;
 using Heroes.Presentation.Abilities;
 using NUnit.Framework;
 using UnityEngine.TestTools;
@@ -8,11 +9,12 @@ namespace Heroes.Tests.PlayMode
     /// <summary>
     /// Part 9 H4 review shots: Sola Brightstep's Quickstep (frenzy) payoff in fast mode, the short version. Run with
     /// -testCategory Part9; PNGs p9_h4_* go to _run/fx/.
-    /// p9_h4_rays: the sun burst from her card at full length, ribbons crossing the board.
-    /// p9_h4_hit: the painted clock slammed over the board, ribbons on the board edge, the glint wave, the frozen boss.
-    /// p9_h4_rim: Rush running, the gold rim part unwound with its head star, spent hour marks, motes rising.
+    /// p9_h4_rays: the ribbons from her wrist crossing the board.
+    /// p9_h4_hit: the painted clock slammed over the board, ribbons on the board edge, glints hanging, the frozen boss.
+    /// p9_h4_rim: Rush running, the gold rim part unwound with its head star, spent hour marks, glints off the leading end.
     /// p9_h4_rim_late: 0.75 s of Rush left, the whole rim coral at full alpha, the line at the top of its width pulse.
     /// p9_h4_end: the end beat as Rush runs out: the rim flares gold and opens out, a gold ring, rays from the corners.
+    /// cut8_sola-brightstep_hit_*: the full-length cutscene from the dance to the stopped clock.
     /// </summary>
     [Category("Part9")]
     public class Part9H4
@@ -21,9 +23,12 @@ namespace Heroes.Tests.PlayMode
 
         static int[] Team() { var t = new[] { 1, 1, 1, 1, 1 }; t[Slot] = Pick; return t; }
 
-        static IEnumerator Load()
+        [TearDown] public void BackToSetting() { CutsceneDirector.FastOverride = null; }
+
+        static IEnumerator Load(bool fast = true)
         {
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: Team());
+            CutsceneDirector.FastOverride = fast;
             yield return FxCapture.Frames(30);
             Assert.AreEqual("frenzy", FxCapture.Game.Game.team[Slot].Sp.Kind);
         }
@@ -31,6 +36,14 @@ namespace Heroes.Tests.PlayMode
         static IEnumerator Until(System.Func<bool> ok, int max = 900)
         {
             for (int i = 0; i < max && !ok(); i++) yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator QuickstepHitShots()
+        {
+            yield return Load(fast: false);
+            yield return FxShowcase.Fire(Slot);
+            yield return Abil2Kit.HitShots("sola-brightstep");
         }
 
         [UnityTest]
