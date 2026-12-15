@@ -171,6 +171,34 @@ namespace Heroes.Tests.EditMode
             StringAssert.Contains("five gems", string.Join(" ", Data.Bosses[1].Traits));
         }
 
+        // ---- boss board actions ----
+
+        // Make the boss's next attack happen now: plan it as `kind` aimed at `slot`, and tick once.
+        static void AttackNow(Game g, string kind, int slot)
+        {
+            g.boss.Kind = kind; g.boss.Target = slot; g.boss.Timer = 1; g.pendTick = 1;
+            for (int i = 0; i < 5 && g.pendTick > 0; i++) Rules.Step(g, 1.0 / 60);
+        }
+
+        [Test]
+        public void ColossusStrikeRootsAShellInTheStruckColumn()
+        {
+            var g = New(0, lab: "pieces", picks: new[] { 0, 0, 0, 0, 0 });
+            Assert.AreEqual(1, Data.Bosses[0].RootShells);
+            AttackNow(g, "strike", 2);
+            var shells = Enumerable.Range(0, g.piece.Length).Where(j => g.piece[j] != null && g.piece[j].K == "shell").ToList();
+            Assert.AreEqual(1, shells.Count, "one root shell");
+            Assert.AreEqual(2, shells[0] % Data.Gemc, "in the struck hero's column");
+            Assert.IsTrue(g.ev.Any(e => e.T == "piece" && e.Str("by") == "root"));
+            // Off without Boss pieces, and off for a boss whose field is 0.
+            var g2 = New(0, picks: new[] { 0, 0, 0, 0, 0 });
+            AttackNow(g2, "strike", 2);
+            Assert.IsFalse(g2.piece.Any(p => p != null));
+            var g3 = New(1, lab: "pieces", picks: new[] { 0, 0, 0, 0, 0 });
+            AttackNow(g3, "strike", 2);
+            Assert.IsFalse(g3.piece.Any(p => p != null && p.K == "shell"));
+        }
+
         // ---- the balance report ----
 
         [Test]

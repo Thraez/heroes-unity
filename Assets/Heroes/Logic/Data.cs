@@ -31,6 +31,9 @@ namespace Heroes.Logic
     {
         public string Name, Line, Rule, Body, Rim, Eye;
         public int El, First, Turns, Par, PieceAt, Ice, Thaw, SlashThaw, HushMoves;
+        // Board actions (15 Dec), each off at 0 and switched on per boss below. RootShells: with Boss pieces on, each strike
+        // (and a strike mega) puts this many shells on gems in the struck hero's column.
+        public int RootShells;
         public string[] Traits, Pat, Pieces;
         public SoloDef Solo;
         public MegaDef Mega;
@@ -126,10 +129,10 @@ namespace Heroes.Logic
         // grow and megaBreak come down with it so the hidden rises stay level. The traits text says the same numbers.
         public static readonly BossDef[] Bosses = {
             new BossDef { Name = "The Hollow Colossus", El = 2, Line = "Heavy strikes on whoever hurts it most.", Rule = "topdmg",
-                Traits = new[] { "Heavy: attacks every 3 moves. Its strike lands on whoever dealt the most damage over the last 5 moves, its root slam hits one hero and locks that hero's column for 2 moves, and its sweep hits everyone.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it." },
+                Traits = new[] { "Heavy: attacks every 3 moves. Its strike lands on whoever dealt the most damage over the last 5 moves, its root slam hits one hero and locks that hero's column for 2 moves, and its sweep hits everyone.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it.", "Roots: with Boss pieces on, each strike grows a shell over a gem in the struck hero's column. Two matches beside a shell crack it for charge." },
                 Solo = new SoloDef { Hp = 7200, Dmg = 2.3, Par = 70 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Hollow Crush", Kind = "strike", Mul = 3, T = 5 },
                 Hp = 10500, First = 4, Turns = 3, Strike = 12, Sweep = 7, Slash = 10, SlashThaw = 2, Grow = 1.008, Drain = 0.15, Par = 70, Pat = new[] { "strike", "slash", "sweep" },
-                PieceAt = 0, Pieces = new[] { "spike", "shell" }, Spike = 1.5, Body = "#2b2338", Rim = "#5b4a78", Eye = "#c25bff" },
+                PieceAt = 0, RootShells = 1, Pieces = new[] { "spike", "shell" }, Spike = 1.5, Body = "#2b2338", Rim = "#5b4a78", Eye = "#c25bff" },
             new BossDef { Name = "The Rime Warden", El = 1, Line = "Freezes gems and whole columns so they cannot be swapped.",
                 Traits = new[] { "Freezes the board, attacking every 2 moves: frost ices five gems for 3 moves, and its slash freezes a whole column for 3 moves and hits the hero standing in it.", "Every 4th attack is Whiteout, a mega strike that also ices gems. Deal enough damage while it charges to break it." },
                 Solo = new SoloDef { Hp = 6400, Dmg = 3, Par = 62 }, MegaBreak = 0.05, Mega = new MegaDef { Name = "Whiteout", Kind = "strike", Mul = 3, T = 4, Ice = 4 },

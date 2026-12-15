@@ -111,14 +111,32 @@ namespace Heroes.Logic
         {
             if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return false; }
             var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && (kind != "spike" || g.team[j % Gemc].Hp > 0)) free.Add(j);
+            return PlaceIn(g, kind, free, null);
+        }
+        // Place one piece of this kind on a random cell of free (a list it consumes), keeping MinPlays plays open. by names a
+        // board action ("root") on the event; null for a placed-piece attack.
+        static bool PlaceIn(Game g, string kind, List<int> free, string by)
+        {
             for (int tries = 0; tries < 10 && free.Count > 0; tries++)
             {
                 int at = Pick(g, free.Count), j = free[at]; free.RemoveAt(at);
                 g.piece[j] = new Piece { K = kind, N = kind == "spike" ? PieceFuse : kind == "shell" ? ShellHits : 1 };
                 if (CountPlays(g, MinPlays) < MinPlays) { g.piece[j] = null; continue; }
-                g.Pst("placed"); g.Pst("p_" + kind); Ev(g, E("piece").Add("op", "place").Add("k", kind).Add("j", j)); return true;
+                g.Pst("placed"); g.Pst("p_" + kind); var e = E("piece").Add("op", "place").Add("k", kind).Add("j", j); if (by != null) e.Add("by", by); Ev(g, e); return true;
             }
             return false;
+        }
+        // Root (Hollow Colossus, RootShells): with Boss pieces on, a strike puts shells over gems in the struck hero's column,
+        // within the piece cap.
+        static void Root(Game g, Hero h)
+        {
+            int n = g.boss.D.RootShells; if (n <= 0 || !g.lab.pieces || g.over || h == null || h.Hp <= 0) return;
+            for (int i = 0; i < n; i++)
+            {
+                if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return; }
+                var free = new List<int>(); for (int r = 0; r < g.GR; r++) { int j = r * Gemc + h.Slot; if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0) free.Add(j); }
+                if (!PlaceIn(g, "shell", free, "root")) return;
+            }
         }
         static void PieceTick(Game g)
         {
@@ -165,7 +183,7 @@ namespace Heroes.Logic
             {
                 g.megaLanded++;
                 if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, D.Sweep * M.Mul * mul, 0); if (g.over) return; } }
-                else if (h != null) { StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain); if (g.over) return; }
+                else if (h != null) { var hit = StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain); if (g.over) return; Root(g, hit); }
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
             }
@@ -190,7 +208,7 @@ namespace Heroes.Logic
                 HurtHero(g, h, D.Strike * 0.6 * mul, 0);
                 if (h.Hp > 0) Hush(g, h, D.HushMoves);
             }
-            else if (h != null) StrikeHero(g, h, D.Strike * mul, D.Drain);
+            else if (h != null) { var hit = StrikeHero(g, h, D.Strike * mul, D.Drain); Root(g, hit); }
             if (g.over) return;
             b.N++; if (k != "mega") b.NN++; PlanAttack(g);
         }
@@ -201,14 +219,16 @@ namespace Heroes.Logic
             if (p > cur) { if (e != null) e.Val = p; else h.ShSrc.Add(new ShieldSrc { Key = src, Val = p }); h.Shield += p - cur; }
         }
         // Guard passive (Orrin Stonevow): a strike aimed at a neighbouring slot lands on the guard instead, at half damage, while the guard is over 30% health.
-        static void StrikeHero(Game g, Hero h, double d, double drain)
+        // Returns the hero the strike landed on.
+        static Hero StrikeHero(Game g, Hero h, double d, double drain)
         {
             foreach (int dd in new[] { -1, 1 })
             {
                 int s = h.Slot + dd; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
-                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain); return; }
+                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain); return x; }
             }
             HurtHero(g, h, d, drain);
+            return h;
         }
         static void HurtHero(Game g, Hero h, double d, double drain)
         {
