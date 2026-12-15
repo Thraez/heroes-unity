@@ -41,6 +41,7 @@ namespace Heroes.Presentation
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), mid) / 200f * tk.matchStagger;
                 var chips = ShardBurst(c, shards, size, size + steps, tk);
                 Pop(b, S, cells[i], c, d, heat, 0, swell, null, chips, chain >= tk.outlineChainAt);
+                PaintedSparks(S, cells[i], c, d, tk);
                 if (n == 3) Fx.Ring(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), hot, tk.threeRingFrom, tk.threeRingTo, tk.threeRingLife, tk.threeRingBright + heat, true, d);
             }
             if (n == 3 && tk.threeSparks > 0)
@@ -141,15 +142,6 @@ namespace Heroes.Presentation
                 it.rt.localScale = Squash(p, swell * flashSwell);
                 it.img.color = Fx.Hdr(flash, flashAlpha * Ease.Bump(p, flashBump));
             }, delay));
-            // a few painted sparks in the gem's colour (fx-spark is grey and takes the tint); none without the painting
-            if (tk.paintedSparks > 0 && FxArt.Has("fx-spark"))
-            {
-                var ps = Fx.Sparks(Color.Lerp(glow, Color.white, 0.35f), glow).Count(tk.paintedSparks);
-                ps.art = "fx-spark"; ps.additive = true; ps.intensity = tk.paintedSparkBright; ps.gravity = 0; ps.drag = 0.1f;
-                ps.sizeMin = tk.paintedSparkSize.x; ps.sizeMax = tk.paintedSparkSize.y; ps.speedMin = tk.paintedSparkSpeed.x; ps.speedMax = tk.paintedSparkSpeed.y;
-                ps.lifeMin = tk.paintedSparkLife.x; ps.lifeMax = tk.paintedSparkLife.y; ps.radius = 30; ps.sortOffset = tk.shardSort + 1;
-                if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, ps); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, ps));
-            }
             b.NotePop(j, Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize + tk.popGlowHeat * heat, tk.popGlowLife, tk.popGlowBright + tk.popGlowBrightHeat * heat, delay));
             if (chips != null)
             {
@@ -161,6 +153,21 @@ namespace Heroes.Presentation
                 var bu = Fx.Sparks(glow, core).Count(sparks); bu.speedMin = tk.sparkSpeedMin; bu.speedMax = tk.sparkSpeedMax; bu.sizeMin = tk.sparkSizeMin; bu.sizeMax = tk.sparkSizeMax; bu.gravity = tk.sparkGravity; bu.lifeMin = tk.sparkLifeMin; bu.lifeMax = tk.sparkLifeMax;
                 if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, bu); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, bu));
             }
+        }
+
+        /// <summary>
+        /// A few painted sparks in the gem's colour on one matched cell (fx-spark is grey and takes the tint); none
+        /// without the painting or with paintedSparks 0. Matches only: blasts and board clears keep one system per cell.
+        /// </summary>
+        static void PaintedSparks(FxStage S, int j, int c, float delay, BoardLookTuning tk)
+        {
+            if (tk.paintedSparks <= 0 || j < 0 || j >= 25 || c < 0 || c > 4 || !FxArt.Has("fx-spark")) return;
+            var glow = HeroesPalette.Glow(c); var at = HeroesFx.Cell(j);
+            var ps = Fx.Sparks(Color.Lerp(glow, Color.white, 0.35f), glow).Count(tk.paintedSparks);
+            ps.art = "fx-spark"; ps.additive = true; ps.intensity = tk.paintedSparkBright; ps.gravity = 0; ps.drag = 0.1f;
+            ps.sizeMin = tk.paintedSparkSize.x; ps.sizeMax = tk.paintedSparkSize.y; ps.speedMin = tk.paintedSparkSpeed.x; ps.speedMax = tk.paintedSparkSpeed.y;
+            ps.lifeMin = tk.paintedSparkLife.x; ps.lifeMax = tk.paintedSparkLife.y; ps.radius = 30; ps.sortOffset = tk.shardSort + 1;
+            if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, ps); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, ps));
         }
 
         /// <summary>
