@@ -203,7 +203,13 @@ namespace Heroes.Presentation
         /// <summary>Boss parts for impact-frame silhouettes.</summary>
         public RectTransform[] BossTargets => fx.Boss.View != null ? fx.Boss.View.Targets : null;
 
-        public void Kill() { foreach (var go in owned) if (go != null) UnityEngine.Object.Destroy(go); owned.Clear(); }
+        /// <summary>Takes everything the shot owns off the screen. Destroy only works later in the frame, and a picture that had lost its
+        /// mask was drawn whole over the fight until then, so each object is switched off first.</summary>
+        public void Kill()
+        {
+            foreach (var go in owned) if (go != null) { go.SetActive(false); UnityEngine.Object.Destroy(go); }
+            owned.Clear();
+        }
     }
 
     /// <summary>Plays the bolt-and-ring fallback for kinds that have no storyboard yet.</summary>
@@ -680,7 +686,8 @@ namespace Heroes.Presentation
             var img = go.GetComponent<Image>(); img.color = Color.white; img.raycastTarget = false;
             go.GetComponent<Mask>().showMaskGraphic = false;
             s.Own(go); s.band = rt; s.bandHome = BandCentre;
-            var fade = calm ? go.AddComponent<CanvasGroup>() : null;   // Reduced motion: the band fades in where it stands
+            var veil = go.AddComponent<CanvasGroup>(); veil.blocksRaycasts = false;
+            var fade = calm ? veil : null;   // Reduced motion: the band fades in where it stands
 
             // content counter-rotated so the art stands upright inside the slanted band
             var cg = new GameObject("Content", typeof(RectTransform));
@@ -749,7 +756,7 @@ namespace Heroes.Presentation
                 };
             }
 
-            float dir = fromLeft ? -1 : 1;
+            float dir = fromLeft ? -1 : 1; bool cleared = false;
             s.Own(S.Group(FxLayer.CineMid, Vector2.zero, 9f, (it, p) =>
             {
                 if (rt == null) return;
@@ -761,6 +768,9 @@ namespace Heroes.Presentation
                 var shutAt = s.fromRow ? hk.bandShut : hk.bandShutOwn; float shut = Ease.InCubic(s.Win(shutAt.x, shutAt.y));
                 if (calm) { fade.alpha = Mathf.Max(0.002f, shown * (1 - shut)); shut = 0; }
                 rt.sizeDelta = new Vector2(BandW, BandH * (1 - shut));
+                // shut: nothing of the band may show again, whatever happens to its mask. Clear for one frame, then off, so the
+                // phone stops carrying three big pictures. The transforms below still move, since the break-out reads them.
+                if (s.t >= shutAt.y) { veil.alpha = 0; if (cleared && go.activeSelf) go.SetActive(false); cleared = true; }
                 float off = (x - BandCentre.x);
                 if (s.bgImg != null) s.bgImg.anchoredPosition = new Vector2(-off * k.parallax, bgY);       // parallax 0.4x
                 if (s.fxImg != null) s.fxImg.anchoredPosition = new Vector2((fromLeft ? k.fxX : -k.fxX) + off * k.parallax + (calm ? 0 : dir * s.t * k.fxDrift), k.fxY); // parallax 1.6x
@@ -799,7 +809,7 @@ namespace Heroes.Presentation
             var k = Tuning<HeroBandTuning>.I; var w = s.look.breakout.w > 0 ? s.look.breakout : s.fromRow ? k.breakout : k.breakoutOwn; LivingFigure copy = null;
             s.Own(S.Group(FxLayer.CineFront, Vector2.zero, 9f, (it, p) =>
             {
-                if (copy != null && s.t >= w.w) { UnityEngine.Object.Destroy(copy.gameObject); copy = null; it.age = it.life; return; }
+                if (copy != null && s.t >= w.w) { copy.gameObject.SetActive(false); UnityEngine.Object.Destroy(copy.gameObject); copy = null; it.age = it.life; return; }
                 if (s.t < w.x || s.t >= w.w || s.charImg == null) return;
                 if (copy == null)
                 {

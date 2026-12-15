@@ -55,6 +55,30 @@ namespace Heroes.Tests.PlayMode
             Debug.Log("[FxShot] " + path);
         }
 
+        /// <summary>The share of the board (the part of the screen under the strip, where nothing moves on its own) that differs
+        /// between two <see cref="Board"/> pictures: 0 the same, 1 black against white.</summary>
+        public static float Apart(Color32[] a, Color32[] b)
+        {
+            long sum = 0;
+            for (int i = 0; i < a.Length; i++) sum += Mathf.Abs(a[i].r - b[i].r) + Mathf.Abs(a[i].g - b[i].g) + Mathf.Abs(a[i].b - b[i].b);
+            return sum / (765f * a.Length);
+        }
+
+        /// <summary>What the camera sees of the board now, small (108 x 100 of a 108 x 240 screen).</summary>
+        public static Color32[] Board()
+        {
+            var cam = Camera.main; cam.targetTexture = target; cam.Render();
+            var small = RenderTexture.GetTemporary(108, 240, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(target, small);
+            var old = RenderTexture.active; RenderTexture.active = small;
+            var tex = new Texture2D(108, 240, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 108, 240), 0, 0); tex.Apply();
+            RenderTexture.active = old; RenderTexture.ReleaseTemporary(small);
+            var all = tex.GetPixels32(); Object.Destroy(tex);
+            var board = new Color32[108 * 100]; System.Array.Copy(all, board, board.Length);   // rows start at the bottom of the screen
+            return board;
+        }
+
         static RenderTexture half; static Texture2D halfTex;
         /// <summary>One frame of a motion clip at half size, _run/clips/clip/0007.png. Frame 0 clears what an older run left there.</summary>
         public static void ClipFrame(string clip, int n)
