@@ -138,6 +138,9 @@ namespace Heroes.Logic
         public static double BarkTake = 0.5, BarkMegaTake = 1;   // share of a plain boss hit (spikes and embers too), and of a mega, that gets through
         public static double WaterCharge = 2;   // Watering: the same as a cracked shell
         public static int GlintWait = 1;   // Glint: moves
+        // Riptide (nukex) counts at most this many gems of the hero's colour (0 = no cap), so hoarding Tide cannot make the
+        // biggest hit in the game (docs/abilities-new.md: 10 gems x 6 = 60x; capped, 48x).
+        public static int RiptideCap = 8;
         public static double ShadeMul = 1.25;   // Shade: damage of a match touching the piece
         public static double PieceTeamCharge = 1;   // side by side: charge for each hero in the group, once per hero per move
         public static PiecePowerDef PiecePowerOf(HeroDef h) => h != null ? PiecePowerOf(h.Name) : null;

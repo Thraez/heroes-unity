@@ -354,7 +354,7 @@ Filled in as the build goes. Each line is a default taken while the owner was aw
   piece and gems that are already special. It gives no Rush.
 - **Card texts are one sentence and no longer say "Hits for Nx".** The hit is still there and still on the asset.
 - **Oska's Riptide without its heal** skips the water falling back on the team, and its cast line drops the heal words.
-- **Oska's cap of 8 counted gems is not built.** It is a rules change of its own, for the next rules round.
+- **Oska's Riptide counts at most 8 gems** (`Data.RiptideCap`, tuned as `riptideCap` in RulesTuning; 0 counts them all). Built 15 Dec as a rules change of its own, with `Abilities2Tests.RiptideCountsAtMostEightGems`.
 
 ## What was built (15 Dec)
 
