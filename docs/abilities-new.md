@@ -425,8 +425,8 @@ Three more answers came while the round was being built, relayed by the master s
 
 Three ramp abilities, each with its own shape on purpose, and a new Overgrowth.
 
-Numbers changed since, in `docs/balance-report-15dec-2.md`: Stoke hits for 4x (was 6x), Undertow for 6x (was 12x), and
-Eclipse keeps Dusk away for 3 swaps (was 6). The text below still has the old ones.
+Numbers changed since: every bar is about 60% of what it was and every cast gives about half, for the new and the old
+abilities. The current ones are in `docs/balance-report-15dec-2.md`. The text below still has the old ones.
 
 | Hero | Was | Now | In one sentence |
 |---|---|---|---|

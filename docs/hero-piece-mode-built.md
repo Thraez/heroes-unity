@@ -36,14 +36,14 @@ Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/Ed
 | Wren | Thread (`thread`) | passive | All hero pieces in her row count as touching. |
 | Pyra | Flare (`flare`) | on-match | The plain gems touching her turn Ember. |
 | Pell | Tide Pool (`tidepool`) | passive | At rest, the gem on the right turns Tide. |
-| Moss | Watering (`watering`) | on-match | The hero over her column gains 2 charge. |
+| Moss | Watering (`watering`) | on-match | The hero over her column gains 1 charge. |
 | Dawn | Glint (`glint`) | on-match | The boss waits 1 more move, once per boss attack. |
 | Vey | Shade (`shade`) | passive | Matches touching her deal 1.25 times the damage. |
 
 Brann, Oska, Lio, Garro, Orrin, Ione and Quill have pieces with no power.
 
 **Team-up.** A cleared piece of a standing hero starts a group. On-match pieces touching it are cleared too, and so on from
-each of those. Passive pieces and pieces without a power stay, keep working and count. Two or more: each hero gains 1 charge,
+each of those. Passive pieces and pieces without a power stay, keep working and count. Two or more: each hero gains 0.5 charge,
 at most once per hero per move. Three or more: one joint hit for the summed attack, at most once per move.
 
 Names and player text are in `Data.PiecePowers`. The numbers (`PieceTeamCharge`, `SpringHeal`, `BarkTake`, `BarkMegaTake`,
