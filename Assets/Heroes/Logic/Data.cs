@@ -91,7 +91,7 @@ namespace Heroes.Logic
             },
             new[] {
                 H("Pell Shoreling", 0, 120, 28, 14, S("Siphon", "siphon", 16, "Hits for #hitx; every hero heals a tenth of the damage.", pow: 0.1)),
-                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "swell", 12, "Heals the team 10%, then 3% more for every Tide gem you match in that move and your next #moves, up to #cap gems.", pow: 0.03, rest: 0.1, moves: 3, cap: 10)),
+                H("Mirel Tidecall", 1, 135, 28, 16, S("Undertow", "swell", 6, "Heals the team 10%, then 3% more for every Tide gem you match in that move and your next #moves, up to #cap gems.", pow: 0.03, rest: 0.1, moves: 3, cap: 10)),
                 H("Oska Deepfang", 2, 120, 32, 16, S("Riptide", "surge", 4, "Counts every Tide gem you match in the move that fires it and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 4, moves: 3, cap: 10)),
             },
             new[] {

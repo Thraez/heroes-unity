@@ -36,11 +36,15 @@ namespace Heroes.Tests.EditMode
         // d8832be330636ae12e2f67230248953b, HollowColossus beffde67173e982b7e496c28b1baafff, RimeWarden
         // da7d803c581da4386b8c1c37c0769994, VeilTyrant b9d58dca534fdbccb802ca91ae42c5b1, CinderSwarm
         // 30b6a04552962b5d52589da5d7d81a51.
-        public const string RunOfThree = "bc6d0133c5b203b5ba7107bb1cb1135b";
-        public const string HollowColossus = "c057af4219c68718af9c3a8fbc164e11";
-        public const string RimeWarden = "33fa541d10b318fcdadb414e35187f8c";
-        public const string VeilTyrant = "95cc7f21a70f73e674c0234f9aded300";
-        public const string CinderSwarm = "cceca496988dbe4b706265257c1ca40c";
+        // Retired with Undertow at 6x, 15 Dec (re-recorded with the same harness outside Unity): RunOfThree
+        // bc6d0133c5b203b5ba7107bb1cb1135b, HollowColossus c057af4219c68718af9c3a8fbc164e11, RimeWarden
+        // 33fa541d10b318fcdadb414e35187f8c, VeilTyrant 95cc7f21a70f73e674c0234f9aded300, CinderSwarm
+        // cceca496988dbe4b706265257c1ca40c.
+        public const string RunOfThree = "938b06f6c13798639ec8728d0ff8c60c";
+        public const string HollowColossus = "4d0734a6ad22d0cf874e64e36a0dd2d8";
+        public const string RimeWarden = "b5a4686c52a6476de6dc3bb7799d809f";
+        public const string VeilTyrant = "39db67d3b23338239172e23e538a8e09";
+        public const string CinderSwarm = "f4ff7f80b1fa11d4b6de0c0b852ede22";
     }
 
     public class ParityTests

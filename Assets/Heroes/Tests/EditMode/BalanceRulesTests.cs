@@ -74,9 +74,11 @@ namespace Heroes.Tests.EditMode
                     bool board = BoardWorth.TryGetValue(h.Sp.Kind, out var bw);
                     // ramp kinds (15 Dec): surge is priced at 6 gems counted, stoke at its burn with no extra tick
                     bool ramp = h.Sp.Kind == "surge" || h.Sp.Kind == "stoke";
+                    // swell heals up to 40% of the team, so its hit is half a utility hit and its floor is a little lower
+                    bool healer = h.Sp.Kind == "swell"; if (healer) Assert.GreaterOrEqual(h.Sp.Hit, 6, h.Name + " ability hit");
                     double abil = h.Sp.Kind == "nukex" ? h.Sp.Pow * 5 : h.Sp.Kind == "surge" ? h.Sp.Hit + h.Sp.Pow * 6 : h.Sp.Kind == "burn" || h.Sp.Kind == "stoke" ? h.Sp.Hit + h.Sp.Pow : h.Sp.Kind == "lastx" ? h.Sp.Hit + h.Sp.Pow * 0.25 : board ? h.Sp.Hit + bw : h.Sp.Hit;
-                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn" && !ramp && !board) Assert.GreaterOrEqual(h.Sp.Hit, 10, h.Name + " ability hit");
-                    Assert.GreaterOrEqual(h.Atk + h.Atk * abil / h.Need, 40, h.Name + " damage per own 3-match");
+                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn" && !ramp && !board && !healer) Assert.GreaterOrEqual(h.Sp.Hit, 10, h.Name + " ability hit");
+                    Assert.GreaterOrEqual(h.Atk + h.Atk * abil / h.Need, healer ? 38 : 40, h.Name + " damage per own 3-match");
                 }
         }
 
@@ -435,6 +437,7 @@ namespace Heroes.Tests.EditMode
         public void SecondBalanceRoundNumbers()
         {
             Assert.AreEqual(20, Def("Vessa").Sp.Hit, "Kiln Burst");
+            Assert.AreEqual(6, Def("Mirel").Sp.Hit, "Undertow");
 //PINS
         }
 
