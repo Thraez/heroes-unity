@@ -1,0 +1,66 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>A. Polished cards</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .cards { position: absolute; left: 53px; top: 1846px; display: flex; gap: 6px; }
+  .card { position: relative; width: 190px; height: 536px; border-radius: 18px; padding: 14px 12px 12px;
+    background: linear-gradient(180deg, var(--tint) 0%, #161b2b 42%, #11151f 100%);
+    border: 2px solid rgba(233,200,119,.5); box-shadow: inset 0 0 0 2px rgba(0,0,0,.6), 0 8px 18px rgba(0,0,0,.5); }
+  .card .por { position: relative; width: 170px; height: 170px; margin: 0 auto; border-radius: 50%; border: 5px solid var(--elc);
+    background: radial-gradient(circle at 50% 35%, var(--tint) 0%, #0b0e18 80%); overflow: hidden; box-shadow: 0 0 0 3px #0b0d16, 0 0 0 5px rgba(233,200,119,.55); }
+  .card .por img { position: absolute; left: -8%; top: -2%; width: 116%; }
+  .card .badge { position: absolute; left: 130px; top: 140px; width: 52px; height: 52px; border-radius: 50%; background: #0d1020; border: 3px solid rgba(233,200,119,.7);
+    display: flex; align-items: center; justify-content: center; }
+  .card .badge img { max-width: 34px; max-height: 34px; }
+  .card .nm { margin-top: 12px; text-align: center; font-size: 36px; font-weight: 700; line-height: 1; color: #fff; }
+  .card .hpw { margin-top: 14px; }
+  .card .chw { margin-top: 12px; }
+  .card .ab { margin-top: 18px; font-size: 29px; font-weight: 700; color: var(--elc); line-height: 1.05; text-align: center; }
+  .card .fx { margin-top: 6px; font-size: 25px; line-height: 1.12; color: var(--ink-2); text-align: center; }
+  .card.ready { border-color: var(--elc); box-shadow: 0 0 0 3px var(--elc), 0 0 34px var(--elc); }
+  .card .fire { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 46px; border-radius: 12px; background: linear-gradient(180deg, #fff, var(--elc));
+    color: #0d1a10; font-size: 26px; font-weight: 700; letter-spacing: .08em; display: flex; align-items: center; justify-content: center; }
+  .card .hit { position: absolute; left: 6px; top: 6px; padding: 2px 10px; border-radius: 10px; background: #b8231c; border: 2px solid #ffb0a6; font-size: 20px; font-weight: 700; letter-spacing: .04em; }
+  .card.target .por { box-shadow: 0 0 0 3px #0b0d16, 0 0 0 6px #ff5a4a, 0 0 18px #ff5a4a; }
+</style></head>
+<body>
+  <div class="scene" style="top:0;height:772px">
+    <div class="bg" style="background-image:url(../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-bg.png)"></div>
+    <div class="ground-shadow" style="left:330px;top:640px;width:420px;height:80px"></div>
+    <div class="boss-tilt abs" style="left:0;top:0;width:1080px;height:772px">
+      <img class="boss" src="../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-figure.png" style="top:226px;height:470px">
+    </div>
+    <div class="stars" style="left:420px;top:240px;width:300px;height:80px" id="stars"></div>
+    <div class="shade"></div>
+    <div class="plate" style="top:22px" id="plate"></div>
+    <div class="pause" style="right:36px;top:16px"></div>
+    <div class="abs" style="left:0;right:0;top:330px;display:flex;justify-content:center"><div class="dazed-tag">${ICON.daze}</div></div>
+    <div class="abs" style="left:36px;right:36px;top:586px;display:flex;flex-direction:column;gap:12px;align-items:center" id="chips"></div>
+  </div>
+  <div class="board rushing" id="board" style="left:40px;top:830px"></div>
+  <div class="abs" style="left:64px;right:64px;top:780px" id="rush"></div>
+  <div class="cards" id="cards"></div>
+<script src="mockup.js"></script>
+<script>
+  fill("plate", bossPlate());
+  fill("chips", traitChip() + intentChip());
+  fill("rush", rushBar());
+  fill("stars", starsHtml(56));
+  document.querySelector(".dazed-tag").innerHTML = `${ICON.daze}Dazed <small>2 moves, hits x1.5</small>`;
+  boardInto(document.getElementById("board"), 190);
+  document.getElementById("cards").innerHTML = TEAM.map((h, i) => {
+    const e = EL[h.el], ready = h.ch >= h.need;
+    return `<div class="card${ready ? " ready" : ""}${i === TARGET ? " target" : ""}" style="--elc:${e.c};--tint:${e.dark}">
+      <div class="por"><img src="${bust(h)}"></div>
+      <div class="badge"><img src="${gem(h.el)}"></div>
+      ${i === TARGET ? '<div class="hit">NEXT HIT</div>' : ""}
+      <div class="nm">${h.first}</div>
+      <div class="hpw">${hpBar(h, 46, 33)}</div>
+      <div class="chw">${segs(h, 20)}</div>
+      <div class="ab">${h.ab}</div>
+      <div class="fx">${h.fx}</div>
+      ${ready ? '<div class="fire">TAP TO FIRE</div>' : ""}
+    </div>`;
+  }).join("");
+</script>
+</body></html>

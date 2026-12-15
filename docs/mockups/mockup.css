@@ -1,0 +1,126 @@
+/* Shared look for the four fight screen mockups. One font family: Alegreya Sans (SIL OFL, free to ship in a game). */
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; src: url(fonts/alegreya-sans-400.woff2) format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url(fonts/alegreya-sans-500.woff2) format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(fonts/alegreya-sans-700.woff2) format("woff2"); }
+
+:root {
+  --ember: #ff7a52; --tide: #52aaff; --grove: #62d474; --sun: #f4cc52; --dusk: #b08cff;
+  --gold: #e9c877; --gold-dim: #8a7444; --ink: #f4efe4; --ink-2: #c9c2b3; --ink-3: #8f8a80;
+  --bg: #0c0f1b; --panel: #151a2a; --panel-2: #1c2236; --line: rgba(233, 200, 119, 0.35);
+  --hp-hi: #6bdc6b; --hp-mid: #f0c043; --hp-lo: #ff5a4a; --boss-hp: #d8343e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 2400px; overflow: hidden; }
+body {
+  font-family: "Alegreya Sans", sans-serif; color: var(--ink); background: var(--bg); position: relative;
+  -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums;
+}
+.abs { position: absolute; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.outline { text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.9), 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; }
+
+/* ---------- boss scene ---------- */
+.scene { position: absolute; left: 0; width: 1080px; overflow: hidden; }
+.scene .bg { position: absolute; inset: 0; background-size: cover; background-position: center 60%; filter: brightness(.82) saturate(.95); }
+.scene .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,20,.82) 0%, rgba(8,10,20,0) 26%, rgba(8,10,20,0) 70%, rgba(12,15,27,1) 100%); }
+.scene .boss { position: absolute; left: 50%; transform: translateX(-50%); filter: drop-shadow(0 18px 24px rgba(0,0,0,.6)); }
+.ground-shadow { position: absolute; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.65) 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,0) 72%); }
+
+/* ---------- boss plate: stage line, name, hp, daze ---------- */
+.plate { position: absolute; left: 36px; right: 36px; }
+.stage-line { display: flex; align-items: center; gap: 14px; font-size: 27px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.stage-line .el { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 8px; border-radius: 20px;
+  background: rgba(10, 30, 16, .78); border: 2px solid rgba(98, 212, 116, .55); color: #bff0c6; }
+.stage-line .el img { height: 28px; }
+.stage-line .el small { font-size: 22px; font-weight: 500; letter-spacing: .02em; text-transform: none; color: #9fd8a8; }
+.stage-line .run { display: flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 20px; background: rgba(8,10,20,.72); border: 2px solid var(--line); color: var(--gold); }
+.stage-line .run i { display: inline-block; width: 14px; height: 14px; transform: rotate(45deg); border: 2px solid var(--gold); }
+.stage-line .run i.on { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.pause { position: absolute; width: 60px; height: 60px; border-radius: 14px; background: rgba(10,13,24,.8); border: 2px solid var(--line); }
+.pause::before, .pause::after { content: ""; position: absolute; top: 16px; width: 8px; height: 24px; border-radius: 2px; background: var(--ink-2); }
+.pause::before { left: 18px; } .pause::after { right: 18px; }
+
+.bname-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 10px; }
+.bname { font-size: 46px; font-weight: 700; color: #fff; letter-spacing: .01em; }
+.bhp { font-size: 38px; font-weight: 700; color: #fff; }
+.bhp small { font-size: 26px; font-weight: 500; color: var(--ink-2); }
+
+.bossbar { position: relative; height: 40px; margin-top: 6px; border-radius: 8px; background: #1a0d12;
+  border: 3px solid #3a2a1c; box-shadow: inset 0 3px 8px rgba(0,0,0,.8), 0 0 0 2px rgba(233,200,119,.45); overflow: hidden; }
+.bossbar .ghost { position: absolute; left: 0; top: 0; bottom: 0; background: #f6e1b0; opacity: .85; }
+.bossbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #ff6a5f 0%, #d8343e 45%, #9b1d2a 100%); }
+.bossbar .fill::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 8px; background: rgba(255,255,255,.28); border-radius: 4px; }
+.bossbar .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(0,0,0,.45) calc(10% - 2px) 10%); }
+
+.daze { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.daze .ico { width: 40px; height: 40px; flex: none; }
+.daze .track { position: relative; flex: 1; height: 18px; border-radius: 9px; background: rgba(10,10,18,.85); border: 2px solid rgba(244, 204, 82, .45); overflow: hidden; }
+.daze .track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: linear-gradient(90deg, #a77a1e, #f4cc52 80%, #fff2b8); }
+.daze .lbl { font-size: 25px; font-weight: 700; color: var(--sun); letter-spacing: .04em; text-transform: uppercase; min-width: 210px; text-align: right; }
+.daze .lbl small { font-weight: 500; color: var(--ink-2); text-transform: none; letter-spacing: 0; }
+body.dazed .daze .track { border-color: var(--sun); box-shadow: 0 0 14px rgba(244,204,82,.8); }
+body.dazed .daze .track b { width: 100% !important; background: repeating-linear-gradient(115deg, #f4cc52 0 22px, #ffe58f 22px 44px); }
+
+/* trait and next attack chips */
+.chip { display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 12px; border-radius: 14px;
+  background: rgba(10,12,22,.84); border: 2px solid var(--line); font-size: 27px; line-height: 1.15; }
+.chip .ico { width: 44px; height: 44px; flex: none; }
+.chip b { font-weight: 700; color: #fff; }
+.chip .tag { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 24px; color: #d9b8ff; }
+.intent { border-color: rgba(255, 98, 82, .7); background: linear-gradient(90deg, rgba(60,10,12,.9), rgba(16,10,16,.86)); }
+.intent .who { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--tide); background: #0d1626 center/cover; flex: none; }
+.intent .count { display: flex; gap: 6px; margin-left: 4px; }
+.intent .count i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #ff8070; }
+.intent .count i.on { background: #ff6a5a; box-shadow: 0 0 8px #ff6a5a; }
+.intent .when { font-weight: 700; color: #ffb0a6; white-space: nowrap; }
+
+/* dazed boss */
+.only-dazed { display: none; }
+body.dazed .only-dazed { display: inline; }
+body.dazed .only-normal { display: none; }
+.dazed-tag { display: none; }
+body.dazed .dazed-tag { display: flex; }
+body.dazed .boss { filter: drop-shadow(0 18px 24px rgba(0,0,0,.6)) saturate(.55) brightness(.92); }
+body.dazed .boss-tilt { transform: rotate(-5deg); transform-origin: 50% 100%; }
+.stars { position: absolute; display: none; }
+body.dazed .stars { display: block; }
+body.dazed .intent-normal { display: none; }
+.intent-dazed { display: none !important; }
+body.dazed .intent-dazed { display: flex !important; }
+.dazed-tag { white-space: nowrap; align-items: center; gap: 12px; padding: 8px 20px; border-radius: 30px; background: rgba(40,30,4,.9); border: 3px solid var(--sun);
+  box-shadow: 0 0 22px rgba(244,204,82,.6); font-size: 32px; font-weight: 700; color: #ffe9a0; letter-spacing: .06em; text-transform: uppercase; }
+.dazed-tag small { font-size: 26px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #fff3c9; }
+
+/* rush */
+.rush { display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-radius: 14px;
+  background: linear-gradient(90deg, rgba(70,52,6,.95), rgba(30,24,8,.92)); border: 2px solid var(--sun); box-shadow: 0 0 18px rgba(244,204,82,.45); }
+.rush .ico { width: 40px; height: 40px; flex: none; }
+.rush .t1 { font-size: 30px; font-weight: 700; color: #fff0b0; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.rush .t2 { font-size: 24px; font-weight: 500; color: #f3e2b0; white-space: nowrap; }
+.rush .track { position: relative; flex: 1; height: 16px; border-radius: 8px; background: rgba(0,0,0,.55); overflow: hidden; }
+.rush .track b { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #f4cc52, #fff3b8); border-radius: 8px; }
+.rush .secs { font-size: 34px; font-weight: 700; color: #fff; min-width: 70px; text-align: right; }
+.board.rushing { box-shadow: 0 0 0 4px var(--sun), 0 0 40px rgba(244,204,82,.5); }
+
+/* ---------- board ---------- */
+.board { position: absolute; background: #12162a; border-radius: 22px; border: 3px solid #2a3150; padding: 10px; display: grid; gap: 6px; }
+.cell { position: relative; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #222a44 0%, #181d31 75%); display: flex; align-items: center; justify-content: center; }
+.cell img { max-width: 74%; max-height: 78%; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
+.cell .spike { position: absolute; inset: 8%; }
+.cell .fuse { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; background: #c0392b; border: 3px solid #ffd0c0;
+  font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: #fff; }
+
+/* ---------- hero bars ---------- */
+.hp { position: relative; border-radius: 8px; background: #140c0e; border: 2px solid rgba(0,0,0,.9); box-shadow: inset 0 2px 5px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.12); overflow: hidden; }
+.hp b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+.hp b::after { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 30%; background: rgba(255,255,255,.25); border-radius: 4px; }
+.hp span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; }
+.hp span small { font-weight: 500; color: rgba(255,255,255,.75); margin-left: 2px; }
+.seg { display: flex; gap: 4px; }
+.seg i { flex: 1; border-radius: 3px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); position: relative; overflow: hidden; }
+.seg i.on { border-color: transparent; }
+.seg i.half::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 50%; }
+.seg.ready i { box-shadow: 0 0 8px currentColor; }
+.ready-pill { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-radius: 30px; padding: 2px 14px; color: #10131f; }
+.target-ring { position: absolute; border: 4px solid #ff5a4a; border-radius: 50%; box-shadow: 0 0 16px #ff5a4a; }
+.dazed-tag .ico { width: 42px; height: 42px; flex: none; }

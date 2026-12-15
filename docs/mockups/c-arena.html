@@ -1,0 +1,87 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>C. Arena</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .fig { position: absolute; filter: drop-shadow(0 8px 8px rgba(0,0,0,.6)); }
+  .fig.ready { filter: drop-shadow(0 0 12px var(--elc)) drop-shadow(0 0 4px var(--elc)); }
+  .info { position: absolute; left: 0; right: 0; top: 2084px; bottom: 0; background: linear-gradient(180deg, #121728, #0b0e19); border-top: 2px solid var(--line); }
+  .col { position: absolute; top: 14px; width: 180px; }
+  .col .nm { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 25px; font-weight: 700; line-height: 1; }
+  .col .nm img { height: 22px; }
+  .col.sel::before { content: ""; position: absolute; left: -6px; right: -6px; top: -8px; bottom: -8px; border-radius: 12px; border: 2px solid var(--elc); background: rgba(98,212,116,.08); box-shadow: 0 0 14px rgba(98,212,116,.4); }
+  .abil { position: absolute; left: 30px; right: 30px; top: 136px; height: 170px; display: flex; gap: 18px; align-items: center; }
+  .abil .t { flex: 1; }
+  .abil .face { width: 104px; height: 104px; border-radius: 50%; border: 4px solid var(--grove); background: center 12%/120% no-repeat; flex: none; box-shadow: 0 0 16px rgba(98,212,116,.5); }
+  .abil .t b { font-size: 34px; color: #c9f5cf; }
+  .abil .t span { font-size: 24px; color: var(--ink-2); }
+  .abil .t div { font-size: 27px; color: var(--ink); line-height: 1.15; margin-top: 4px; }
+  .abil .go { padding: 16px 22px; border-radius: 14px; background: linear-gradient(180deg, #fff, var(--grove)); color: #0d1a10; font-size: 27px; font-weight: 700; letter-spacing: .06em; text-align: center; line-height: 1.05; }
+  .rushtab { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 4px 20px 4px 12px; border-radius: 14px;
+    background: #3e2f06; border: 3px solid var(--sun); box-shadow: 0 0 18px rgba(244,204,82,.6); font-size: 28px; font-weight: 700; color: #fff0b0; letter-spacing: .05em; white-space: nowrap; }
+  .rushtab .ico { width: 34px; height: 34px; }
+  .rushtab small { font-size: 23px; font-weight: 500; color: #f3e2b0; letter-spacing: 0; }
+</style></head>
+<body>
+  <div class="scene" style="top:0;height:1084px">
+    <div class="bg" style="background-image:url(../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-bg.png);background-position:center 75%"></div>
+    <div class="ground-shadow" style="left:300px;top:700px;width:480px;height:90px"></div>
+    <div class="boss-tilt abs" style="left:0;top:0;width:1080px;height:800px">
+      <img class="boss" src="../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-figure.png" style="top:268px;height:480px">
+    </div>
+    <div class="stars" style="left:430px;top:270px;width:300px;height:80px" id="stars"></div>
+    <div class="shade" style="background:linear-gradient(180deg, rgba(8,10,20,.85) 0%, rgba(8,10,20,0) 25%, rgba(8,10,20,0) 75%, rgba(12,15,27,.75) 100%)"></div>
+    <div class="plate" style="top:22px" id="plate"></div>
+    <div class="pause" style="right:36px;top:16px"></div>
+    <div class="abs" style="left:36px;top:262px;" id="trait"></div>
+    <div class="abs" style="left:0;right:0;top:470px;display:flex;justify-content:center"><div class="dazed-tag"></div></div>
+    <svg class="abs intent-normal" style="left:0;top:0" width="1080" height="1084" id="arc"></svg>
+    <div id="heroes"></div>
+  </div>
+  <div class="board" id="board" style="left:50px;top:1086px"></div>
+  <svg class="abs" style="left:44px;top:1080px" width="992" height="992" id="rushring"></svg>
+  <div class="rushtab" style="top:1060px" id="rushtab"></div>
+  <div class="info" id="info"></div>
+<script src="mockup.js"></script>
+<script>
+  fill("plate", bossPlate());
+  fill("trait", traitChip(true));
+  fill("stars", starsHtml(56));
+  document.querySelector(".dazed-tag").innerHTML = `${ICON.daze}Dazed <small>2 moves, hits x1.5</small>`;
+  boardInto(document.getElementById("board"), 186);
+  // board columns: left 50 + border 3 + pad 10, cell 186, gap 6
+  const cx = i => 50 + 13 + 93 + 192 * i;
+  // perspective: outer heroes closer (bigger, lower), middle ones further back
+  const depth = [1, .86, .78, .86, 1];
+  let H = "";
+  TEAM.forEach((h, i) => {
+    const e = EL[h.el], s = depth[i], ht = 290 * s, feet = 1074 - (1 - s) * 190, ready = h.ch >= h.need;
+    H += `<div class="ground-shadow" style="left:${cx(i) - 90 * s}px;top:${feet - 22 * s}px;width:${180 * s}px;height:${44 * s}px"></div>`;
+    if (i === TARGET) H += `<div class="target-ring intent-normal" style="left:${cx(i) - 78 * s}px;top:${feet - 20 * s}px;width:${156 * s}px;height:${40 * s}px"></div>`;
+    H += `<img class="fig${ready ? " ready" : ""}" src="${figure(h)}" style="--elc:${e.c};height:${ht}px;left:${cx(i) - ht / 3}px;top:${feet - ht}px;z-index:${s === 1 ? 3 : s > .8 ? 2 : 1}">`;
+  });
+  fill("heroes", H);
+  // intent: an arc from the boss to its target, with the label on it
+  const t = TARGET, tx = cx(t), ty = 1074 - (1 - depth[t]) * 190 - 290 * depth[t] - 10;
+  fill("arc", `<path d="M520 560 Q ${tx + 30} ${ty - 160} ${tx + 10} ${ty}" fill="none" stroke="#ff5a4a" stroke-width="6" stroke-dasharray="16 12" style="filter:drop-shadow(0 0 6px #ff5a4a)"/>
+    <path d="M${tx - 6} ${ty - 22} L${tx + 10} ${ty + 4} L${tx + 28} ${ty - 18}" fill="none" stroke="#ff5a4a" stroke-width="7" stroke-linecap="round"/>
+    <g transform="translate(${tx - 60} ${ty - 190})"><rect width="230" height="54" rx="14" fill="#8e1c18" stroke="#ffb0a6" stroke-width="3"/>
+    <text x="115" y="37" text-anchor="middle" font-family="Alegreya Sans" font-weight="700" font-size="27" fill="#fff">Strike in 2 moves</text></g>`);
+  // rush: a gold frame round the board that drains clockwise
+  const P = 4 * 980, left = 0.62;
+  fill("rushring", `<rect x="4" y="4" width="984" height="984" rx="24" fill="none" stroke="rgba(244,204,82,.18)" stroke-width="8"/>
+    <rect x="4" y="4" width="984" height="984" rx="24" fill="none" stroke="#f4cc52" stroke-width="8" pathLength="1000" stroke-dasharray="${left * 1000} 1000" style="filter:drop-shadow(0 0 8px #f4cc52)"/>`);
+  fill("rushtab", `${ICON.bolt}RUSH 3.7s <small>free swaps, boss waits</small>`);
+  // info strip: one column per hero, lined up with its board column, then the selected hero's ability
+  let I = "";
+  TEAM.forEach((h, i) => {
+    const e = EL[h.el];
+    I += `<div class="col${i === READY ? " sel" : ""}" style="left:${cx(i) - 90}px;--elc:${e.c}">
+      <div class="nm"><img src="${gem(h.el)}">${h.first}</div>
+      <div style="margin-top:7px">${hpBar(h, 36, 28)}</div>
+      <div style="margin-top:7px">${segs(h, 14)}</div></div>`;
+  });
+  const r = TEAM[READY];
+  I += `<div class="abil"><div class="face" style="background-image:url(${bust(r)})"></div><div class="t"><b>${r.ab}</b> <span>${r.first} is ready</span><div>${r.long}</div></div><div class="go">TAP<br>TO FIRE</div></div>`;
+  fill("info", I);
+</script>
+</body></html>

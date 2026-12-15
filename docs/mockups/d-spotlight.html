@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>D. Medallions and spotlight</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .med { position: absolute; width: 176px; }
+  .med .ringbox { position: relative; width: 176px; height: 176px; }
+  .med .face { position: absolute; left: 16px; top: 16px; width: 144px; height: 144px; border-radius: 50%; background: center 14%/118% no-repeat, radial-gradient(circle, var(--tint), #0b0e18 80%);
+    box-shadow: inset 0 0 0 3px rgba(0,0,0,.7); }
+  .med .badge { position: absolute; right: 0; bottom: 4px; width: 50px; height: 50px; border-radius: 50%; background: #0d1020; border: 3px solid rgba(233,200,119,.7); display: flex; align-items: center; justify-content: center; }
+  .med .badge img { max-width: 32px; max-height: 32px; }
+  .med .nm { text-align: center; font-size: 25px; font-weight: 700; line-height: 1; margin-top: 2px; }
+  .med .pill { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 2px 12px; border-radius: 12px; font-size: 21px; font-weight: 700; letter-spacing: .05em; white-space: nowrap; }
+  .waitbox { position: absolute; left: 60px; right: 60px; top: 600px; border-radius: 18px; padding: 8px 18px; background: linear-gradient(90deg, rgba(70,52,6,.95), rgba(22,18,8,.92));
+    border: 3px solid var(--sun); box-shadow: 0 0 22px rgba(244,204,82,.45); display: flex; align-items: center; gap: 18px; }
+  .clock { position: relative; width: 96px; height: 96px; flex: none; }
+  .clock span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; color: #fff; }
+  .waitbox .t1 { font-size: 34px; font-weight: 700; color: #fff0b0; letter-spacing: .04em; }
+  .waitbox .t2 { font-size: 25px; color: #f3e2b0; }
+  .waitbox .t3 { margin-top: 2px; font-size: 25px; color: #ffb0a6; display: flex; align-items: center; gap: 8px; }
+  .waitbox .t3 .ico { width: 30px; height: 30px; }
+  .spot { position: absolute; left: 20px; right: 20px; top: 2030px; height: 356px; border-radius: 24px; overflow: visible;
+    background: linear-gradient(100deg, rgba(20,64,29,.98) 0%, #151a2a 55%, #11151f 100%); border: 3px solid var(--grove); box-shadow: 0 0 30px rgba(98,212,116,.35); }
+  .spot .fig { position: absolute; left: 20px; bottom: 0; height: 372px; filter: drop-shadow(0 0 14px rgba(98,212,116,.7)); }
+  .spot .txt { position: absolute; left: 300px; right: 24px; top: 22px; }
+  .spot .k { font-size: 24px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--grove); }
+  .spot .ab { font-size: 52px; font-weight: 700; color: #fff; line-height: 1; margin-top: 4px; }
+  .spot .fx { font-size: 30px; line-height: 1.18; color: var(--ink); margin-top: 10px; }
+  .spot .go { position: absolute; left: 300px; right: 24px; bottom: 22px; height: 76px; border-radius: 16px; background: linear-gradient(180deg, #fff, var(--grove));
+    color: #0d1a10; font-size: 32px; font-weight: 700; letter-spacing: .08em; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .spot .go small { font-size: 23px; font-weight: 500; letter-spacing: 0; }
+</style></head>
+<body>
+  <div class="scene" style="top:0;height:820px">
+    <div class="bg" style="background-image:url(../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-bg.png);background-position:center 65%"></div>
+    <div class="ground-shadow" style="left:340px;top:580px;width:400px;height:70px"></div>
+    <div class="boss-tilt abs" style="left:0;top:0;width:1080px;height:600px">
+      <img class="boss" src="../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-figure.png" style="top:236px;height:384px">
+    </div>
+    <div class="stars" style="left:450px;top:236px;width:300px;height:80px" id="stars"></div>
+    <div class="shade" style="background:linear-gradient(180deg, rgba(8,10,20,.85) 0%, rgba(8,10,20,0) 26%, rgba(8,10,20,0) 62%, rgba(12,15,27,1) 100%)"></div>
+    <div class="plate" style="top:22px" id="plate"></div>
+    <div class="pause" style="right:36px;top:16px"></div>
+    <div class="abs" style="left:36px;top:262px;" id="trait"></div>
+    <div class="abs" style="left:0;right:0;top:400px;display:flex;justify-content:center"><div class="dazed-tag"></div></div>
+    <div class="waitbox" id="wait"></div>
+  </div>
+  <div id="meds"></div>
+  <div class="board rushing" id="board" style="left:40px;top:1006px"></div>
+  <div class="spot" id="spot"></div>
+<script src="mockup.js"></script>
+<script>
+  fill("plate", bossPlate());
+  fill("trait", traitChip(true));
+  fill("stars", starsHtml(52));
+  document.querySelector(".dazed-tag").innerHTML = `${ICON.daze}Dazed <small>2 moves, hits x1.5</small>`;
+  boardInto(document.getElementById("board"), 190);
+  // Rush lives in the boss's intent box: while it runs the boss is frozen, so the timer replaces the countdown.
+  const C = 2 * Math.PI * 40;
+  fill("wait", `<div class="clock"><svg width="96" height="96" style="transform:rotate(-90deg)"><circle cx="48" cy="48" r="40" fill="rgba(0,0,0,.5)" stroke="rgba(244,204,82,.2)" stroke-width="10"/>
+      <circle cx="48" cy="48" r="40" fill="none" stroke="#f4cc52" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * .62} ${C}" style="filter:drop-shadow(0 0 6px #f4cc52)"/></svg><span class="num">3.7</span></div>
+    <div><div class="t1">RUSH: boss frozen</div><div class="t2">Free swaps until the ring runs out ${ICON.pause} pauses while gems fall</div>
+    <div class="t3 intent-normal">${ICON.sword}Then: strike on <b style="color:#fff">Mirel</b> in 2 moves</div>
+    <div class="t3 intent-dazed" style="color:#ffe9a0">${ICON.daze}Dazed 2 moves: hits x1.5, skips its next attack</div></div>`);
+  const cx = i => 148 + 196 * i;
+  let M = "";
+  TEAM.forEach((h, i) => {
+    const e = EL[h.el], ready = h.ch >= h.need;
+    M += `<div class="med" style="left:${cx(i) - 88}px;top:752px;--tint:${e.dark}">
+      <div class="ringbox">${ring(h, 176, 13)}<div class="face" style="background-image:url(${bust(h)}), radial-gradient(circle, ${e.dark}, #0b0e18 80%)"></div>
+      <div class="badge"><img src="${gem(h.el)}"></div>
+      ${i === TARGET ? `<div class="target-ring intent-normal" style="left:6px;top:6px;width:164px;height:164px"></div><div class="pill intent-normal" style="background:#8e1c18;border:2px solid #ffb0a6">NEXT HIT</div>` : ""}
+      ${ready ? `<div class="pill" style="background:${e.c};color:#0d1a10">READY</div>` : ""}</div>
+      <div class="nm">${h.first}</div>
+      <div style="margin-top:6px">${hpBar(h, 40, 30)}</div></div>`;
+  });
+  fill("meds", M);
+  const r = TEAM[READY];
+  fill("spot", `<img class="fig" src="${figure(r)}">
+    <div class="txt"><div class="k">${r.first} is ready</div><div class="ab">${r.ab}</div><div class="fx">${r.long}</div><div style="margin-top:14px;font-size:25px;color:var(--ink-2)">Next up: <b style="color:var(--dusk)">Wren</b>, 3 charge to go</div></div>
+    <div class="go">TAP TO FIRE <small>or tap a hero to read theirs</small></div>`);
+</script>
+</body></html>

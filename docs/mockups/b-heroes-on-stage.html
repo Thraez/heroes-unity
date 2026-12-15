@@ -1,0 +1,70 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>B. Heroes on stage</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .hero { position: absolute; width: 196px; }
+  .hero .fig { position: absolute; left: 50%; bottom: 0; height: 330px; transform: translateX(-50%); filter: drop-shadow(0 10px 10px rgba(0,0,0,.55)); }
+  .hero.ready .fig { filter: drop-shadow(0 0 14px var(--elc)) drop-shadow(0 0 4px var(--elc)); }
+  .strip { position: absolute; width: 184px; }
+  .strip .nm { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 27px; font-weight: 700; line-height: 1; }
+  .strip .nm img { height: 24px; }
+  .strip .ab { margin-top: 6px; text-align: center; font-size: 23px; font-weight: 700; color: var(--elc); line-height: 1; }
+  .bubble { position: absolute; padding: 6px 14px; border-radius: 14px; font-size: 24px; font-weight: 700; white-space: nowrap; transform: translateX(-50%); }
+  .bubble::after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-bottom: 0; border-top-color: inherit; }
+  .abil { position: absolute; left: 24px; right: 24px; top: 2262px; height: 122px; border-radius: 18px; display: flex; align-items: center; gap: 16px; padding: 0 18px;
+    background: linear-gradient(90deg, rgba(20,64,29,.95), #151a2a 70%); border: 2px solid var(--grove); box-shadow: 0 0 22px rgba(98,212,116,.35); }
+  .abil .face { width: 92px; height: 92px; border-radius: 50%; border: 4px solid var(--grove); background: center 12%/120% no-repeat; flex: none; }
+  .abil .t { flex: 1; }
+  .abil .t b { font-size: 32px; color: #c9f5cf; }
+  .abil .t div { font-size: 26px; color: var(--ink); line-height: 1.15; margin-top: 2px; }
+  .abil .go { padding: 14px 20px; border-radius: 14px; background: linear-gradient(180deg, #fff, var(--grove)); color: #0d1a10; font-size: 26px; font-weight: 700; letter-spacing: .06em; text-align: center; line-height: 1.05; }
+</style></head>
+<body>
+  <div class="scene" style="top:0;height:1010px">
+    <div class="bg" style="background-image:url(../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-bg.png);background-position:center 70%"></div>
+    <div class="ground-shadow" style="left:380px;top:600px;width:320px;height:60px"></div>
+    <div class="boss-tilt abs" style="left:0;top:0;width:1080px;height:700px">
+      <img class="boss" src="../../Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-figure.png" style="top:262px;height:378px">
+    </div>
+    <div class="stars" style="left:440px;top:262px;width:300px;height:80px" id="stars"></div>
+    <div class="shade" style="background:linear-gradient(180deg, rgba(8,10,20,.85) 0%, rgba(8,10,20,0) 26%, rgba(8,10,20,0) 80%, rgba(12,15,27,.9) 100%)"></div>
+    <div class="plate" style="top:22px" id="plate"></div>
+    <div class="pause" style="right:36px;top:16px"></div>
+    <div class="abs" style="left:36px;top:264px;" id="trait"></div>
+    <div class="abs" style="left:0;right:0;top:420px;display:flex;justify-content:center"><div class="dazed-tag"></div></div>
+    <div id="heroes"></div>
+  </div>
+  <div id="strips"></div>
+  <div class="board rushing" id="board" style="left:40px;top:1176px"></div>
+  <div class="abs" style="left:40px;right:40px;top:2192px" id="rush"></div>
+  <div class="abil" id="abil"></div>
+<script src="mockup.js"></script>
+<script>
+  fill("plate", bossPlate());
+  fill("trait", traitChip(true));
+  fill("rush", rushBar());
+  fill("stars", starsHtml(54));
+  document.querySelector(".dazed-tag").innerHTML = `${ICON.daze}Dazed <small>2 moves, hits x1.5</small>`;
+  boardInto(document.getElementById("board"), 190);
+  const cx = i => 148 + 196 * i;
+  let H = "", S = "";
+  TEAM.forEach((h, i) => {
+    const e = EL[h.el], ready = h.ch >= h.need, feet = 990 - (i === 0 || i === 4 ? 0 : i === 2 ? 14 : 6);
+    H += `<div class="ground-shadow" style="left:${cx(i) - 100}px;top:${feet - 26}px;width:200px;height:50px"></div>`;
+    if (i === TARGET) H += `<div class="target-ring intent-normal" style="left:${cx(i) - 86}px;top:${feet - 22}px;width:172px;height:44px"></div>`;
+    H += `<div class="hero${ready ? " ready" : ""}" style="left:${cx(i) - 98}px;top:${feet - 330}px;height:330px;--elc:${e.c}"><img class="fig" src="${figure(h)}"></div>`;
+    if (i === TARGET) H += `<div class="bubble intent-normal" style="left:${cx(i)}px;top:${feet - 400}px;background:#8e1c18;border:3px solid #ffb0a6;border-top-color:#8e1c18">Strike in 2</div>`;
+    if (ready) H += `<div class="bubble" style="left:${cx(i)}px;top:${feet - 400}px;background:${e.c};color:#0d1a10;border-top-color:${e.c}">READY, TAP</div>`;
+    S += `<div class="strip" style="left:${cx(i) - 92}px;top:1010px;--elc:${e.c}">
+      <div class="nm"><img src="${gem(h.el)}">${h.first}</div>
+      <div style="margin-top:8px">${hpBar(h, 38, 29)}</div>
+      <div style="margin-top:8px">${segs(h, 16)}</div>
+      <div class="ab">${h.ab}</div></div>`;
+  });
+  fill("heroes", H); fill("strips", S);
+  const t = TEAM[READY];
+  fill("abil", `<div class="face" style="background-image:url(${bust(t)})"></div>
+    <div class="t"><b>${t.ab}</b> <span style="font-size:24px;color:var(--ink-2)">${t.first}, ready</span><div>${t.long}</div></div>
+    <div class="go">TAP<br>TO FIRE</div>`);
+</script>
+</body></html>
