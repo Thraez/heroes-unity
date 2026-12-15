@@ -798,6 +798,30 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(1, ev.First(e => e.T == "blast").Int("at"));
         }
 
+        // The bottom row is five Ember blasts. Runs the rules (casts on the way included) until the board rests or the
+        // chain has `links` links; returns the chain reached.
+        static int RowOfBlasts(Game g, int links)
+        {
+            FillBoard(g, 0, 0); for (int j = 20; j < 25; j++) { g.gems[j] = 0; g.sg[j] = 1; }
+            g.boss.Hp = g.boss.Max = 1e15; g.boss.BrkMax = 1e18; g.boss.Timer = 999; g.res = new Res { T = 0, Chain = 0 }; int chain = 0;
+            for (int i = 0; i < 40000 && g.res != null && chain < links; i++) { g.res.T = 0; Rules.Step(g, 1 / 60.0); if (g.res != null) chain = g.res.Chain; }
+            return chain;
+        }
+
+        [Test]
+        public void ARowOfWaitingBlastsFeedsItselfUnlessTheSwitchIsOn()
+        {
+            Assert.IsFalse(new Lab().nospecialloop, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "nospecialloop"));
+            // Today's rule, kept as it is: the row never runs out. Each step one blast goes off, the row still counts as a
+            // match of five and a prism is born where the blast was. 200 steps in, it is still going and has dealt a boss's worth.
+            var off = Variant(""); int n = RowOfBlasts(off, 200);
+            Assert.AreEqual(200, n, "switch off: the chain is still running after 200 links"); Assert.IsNotNull(off.res);
+            Assert.Greater(off.dealt, 12000, "and has dealt more than the Colossus has health"); Assert.Greater(off.specials, 10, "with casts all the way: every link fills bars");
+            // Switch on: the five go off one by one and the board comes to rest.
+            var on = Variant("nospecialloop"); n = RowOfBlasts(on, 200);
+            Assert.IsNull(on.res, "switch on: the board rests"); Assert.Less(on.maxChain, 30); Assert.GreaterOrEqual(on.maxChain, 5, "all five still went off");
+        }
+
         [Test]
         public void BanishKeepLeavesTheGemsAndOnlyStopsTheColourFalling()
         {

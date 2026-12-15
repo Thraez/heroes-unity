@@ -1025,6 +1025,10 @@ namespace Heroes.Logic
             var teams = g.hpc != null ? ChainHeroPieces(g, groups, gone, extra) : null;
             foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
                 {
+                    // Lab 'nospecialloop': a line that holds a special still waiting to go off leaves no new special. Without
+                    // it, four or more waiting specials of one colour in a line never run out: each step one goes off, the
+                    // line counts as a match of four or five again and puts a new special where that one was.
+                    if (g.lab.nospecialloop && gr.Cells.Any(j => P[j])) continue;
                     int sw = -1; if (chain == 1) foreach (var j in gr.Cells) if (j == g.res.A || j == g.res.B) { sw = j; break; }
                     int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
                     if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
