@@ -72,6 +72,22 @@ namespace Heroes.Editor
             Debug.Log("[Heroes] Favourites synced from code: " + string.Join(", ", HeroesSettings.Favourites));
         }
 
+        /// <summary>
+        /// Puts the new setting labels and help into the settings asset, only where the old code words are still there. Nothing
+        /// else is touched: defaults, groups, favourite ticks and words typed in the Inspector stay. BuildAll does this too;
+        /// this entry does it alone. Batchmode: -executeMethod Heroes.Editor.HeroesDataMenu.RefreshSettingWords
+        /// </summary>
+        [MenuItem("Heroes/Settings/Update old labels and help")]
+        public static void RefreshSettingWords()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<HeroesSettings>(SettingsPath);
+            if (settings == null) { Build(false); return; }
+            int n = SettingText.Refresh(settings);
+            if (n > 0) { EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets(); }
+            HeroesSettings.ClearCache();
+            Debug.Log("[Heroes] Setting words updated on " + n + " settings.");
+        }
+
         /// <summary>Settings whose default the user decided in chat, so the code value wins over the asset.</summary>
         static readonly string[] CodeOwnedDefaults = { "preview" };
 
@@ -108,6 +124,7 @@ namespace Heroes.Editor
             var settings = LoadOrCreate<HeroesSettings>(SettingsPath);
             if (reset || settings.settings == null || settings.settings.Count == 0) settings.ResetToCodeDefaults();
             else foreach (var info in HeroesSettings.BuildCodeInfos()) { bool has = false; foreach (var s in settings.settings) if (s != null && s.key == info.key) { has = true; break; } if (!has) settings.settings.Add(info); }
+            SettingText.Refresh(settings);   // labels and help that still have the old words get the new ones; typed-in words stay
             EditorUtility.SetDirty(settings);
 
             BuildTuning(reset);

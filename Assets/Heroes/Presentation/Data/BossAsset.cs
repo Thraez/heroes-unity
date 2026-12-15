@@ -38,6 +38,7 @@ namespace Heroes.Presentation
         [Tooltip("File and art key: name lowercased, hyphens, no leading the-.")] public string slug;
         [Range(0, 4), Tooltip("Element colour: 0 Ember, 1 Tide, 2 Grove, 3 Sun, 4 Dusk.")] public int element;
         [TextArea(1, 3), Tooltip("One short line on the boss select screen.")] public string line;
+        [TextArea(1, 3), Tooltip("What makes this boss hard, one sentence for its card. Empty: the game writes it (MenuText). Numbers: #turns, #ice, #thaw, #hush, #drain%, #drainall%.")] public string hard = "";
         [RuleWord(RuleWords.Rule), Tooltip("Rule tag from the rules, such as topdmg. Do not change unless the rules do.")] public string rule;
         [TextArea(1, 4), Tooltip("Trait lines shown on the boss card.")] public string[] traits;
 
@@ -113,7 +114,7 @@ namespace Heroes.Presentation
             mega = d.Mega == null ? new MegaData() : new MegaData { name = d.Mega.Name, kind = d.Mega.Kind, mul = d.Mega.Mul, turns = d.Mega.T, ice = d.Mega.Ice, hush = d.Mega.Hush };
             megaBreak = d.MegaBreak; pieces = Copy(d.Pieces); pieceAt = d.PieceAt; spike = d.Spike;
             logicBody = d.Body; logicRim = d.Rim; logicEye = d.Eye;
-            Look(d.Name, out body, out rim, out accent, out core); note = "";
+            Look(d.Name, out body, out rim, out accent, out core); note = ""; hard = "";
         }
 
         public void WriteTo(BossDef d)

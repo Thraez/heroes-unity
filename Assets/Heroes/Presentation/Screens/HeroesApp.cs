@@ -35,6 +35,9 @@ namespace Heroes.Presentation
 
         DayInfo daily; bool saveResults = true, fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
         TutorialCoach coach;
+        readonly FightDamage damage = new FightDamage();
+        /// <summary>Damage to the boss by each hero over the running or last fight, for the results screen.</summary>
+        public FightDamage Damage => damage;
         /// <summary>The first-fight tutorial and the hints (Screens/TutorialCoach.cs).</summary>
         public TutorialCoach Coach => coach;
 
@@ -74,6 +77,7 @@ namespace Heroes.Presentation
             LoadTeam();
             Store.Changed += OnStoreChanged;
             Host.FightOver += OnFightOver;
+            Host.FightEvent += OnFightEvent;
             var pending = TakePending();
             if (pending != null) { coach.QuietNextFight(); LaunchOptions(pending, false); }   // a launcher fight is a tool: no saved bests or feats
             else if (TutorialGate.ShouldRunFirstTime) StartTutorial();   // first launch: the guided fight instead of boss select
@@ -83,7 +87,7 @@ namespace Heroes.Presentation
         void OnDestroy()
         {
             if (Store != null) Store.Changed -= OnStoreChanged;
-            if (Host != null) Host.FightOver -= OnFightOver;
+            if (Host != null) { Host.FightOver -= OnFightOver; Host.FightEvent -= OnFightEvent; }
         }
 
         void BuildFrame(Canvas cv)
@@ -308,6 +312,7 @@ namespace Heroes.Presentation
             HideAll();
             Host.EndStandIn();
             Host.StartFight(o);
+            damage.Follow(Host.Game);
             HoldFight(false);
             fightStarted = true;
         }
@@ -321,6 +326,7 @@ namespace Heroes.Presentation
             HideAll();
             Host.EndStandIn();
             Host.StartFight(o);
+            damage.Follow(Host.Game);
             HoldFight(false);
             fightStarted = true;
         }
@@ -360,6 +366,9 @@ namespace Heroes.Presentation
 
         /// <summary>Lab: forget the tutorial and the hints, so the next launch is a first launch again.</summary>
         public void ResetFirstRun() { TutorialGate.ResetFirstRun(); }
+
+        // The host stays quiet for the Lab's stand-in fight, so only real fights are counted.
+        void OnFightEvent(GameEvent e) { damage.Follow(Host.Game); damage.See(e); }
 
         void OnFightOver(Game g)
         {

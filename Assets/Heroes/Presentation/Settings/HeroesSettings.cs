@@ -54,10 +54,21 @@ namespace Heroes.Presentation
         {
             get
             {
-                if (cached == null && !tried) { tried = true; cached = Resources.Load<HeroesSettings>("HeroesSettings"); }
+                if (cached == null && !tried) { tried = true; cached = WithNewWords(Resources.Load<HeroesSettings>("HeroesSettings")); }
                 if (cached == null) { cached = CreateWithCodeDefaults(); }
                 return cached;
             }
+        }
+
+        // The asset still holds the old labels until Heroes/Data/Build assets runs. The panels then show a copy with the new
+        // words, so the asset on disk is never changed by the game. An asset that needs nothing is used as it is.
+        static HeroesSettings WithNewWords(HeroesSettings asset)
+        {
+            if (asset == null) return null;
+            var copy = Instantiate(asset); copy.name = asset.name; copy.hideFlags = HideFlags.DontSave;
+            if (SettingText.Refresh(copy) > 0) return copy;
+            if (Application.isPlaying) Destroy(copy); else DestroyImmediate(copy);
+            return asset;
         }
 
         /// <summary>Forget the cached asset (tests, and after the editor rebuilds it).</summary>
@@ -77,28 +88,25 @@ namespace Heroes.Presentation
         public static List<SettingInfo> BuildCodeInfos()
         {
             var l = new List<SettingInfo>();
-            l.Add(Toggle(Gate, "Wait for boss hits to land", "Input is held while a boss attack plays. In timed mode this stays off because the clock keeps running.", SettingGroup.Settings, true, true));
+            l.Add(Toggle(Gate, SettingGroup.Settings, true, true));
             foreach (var sw in Data.LabSwitches)
             {
                 bool fav = System.Array.IndexOf(Favourites, sw.Key) >= 0;
-                l.Add(Toggle(sw.Key, sw.Name, FixText(sw.Text), SettingGroup.Lab, fav, fav));
+                l.Add(Toggle(sw.Key, SettingGroup.Lab, fav, fav, sw.Name, sw.Text));
             }
-            l.Add(Toggle(FastFx, "Fast effects", "Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.", SettingGroup.Lab, false, false));
-            l.Add(Toggle(ReducedMotion, "Reduced motion", "No screen shake or tilt; impact frames become a local flash.", SettingGroup.Lab, false, false));
+            l.Add(Toggle(FastFx, SettingGroup.Lab, false, false));
+            l.Add(Toggle(ReducedMotion, SettingGroup.Lab, false, false));
             // Sound sits in the Lab group: the short panel is pinned to the user's six picks and holds at most seven rows.
-            l.Add(Toggle(Sound, "Sound", "Sound effects for gems, abilities, the boss and the menus.", SettingGroup.Lab, true, false));
-            l.Add(Number(SoundVolume, "Sound volume", "Loudness of the sound effects, 0 to 10.", SettingGroup.Lab, 0, 10, 8));
-            l.Add(Toggle(Music, "Music", "A quiet music loop under the fight and the menus. Off by default.", SettingGroup.Lab, false, false));
-            l.Add(Number(MusicVolume, "Music volume", "Loudness of the music, 0 to 10. Starts below the sound volume so it stays in the background.", SettingGroup.Lab, 0, 10, 4));
-            l.Add(Number(Level, "Hero level", "Hero level, 1 to 50: +2% health and attack a level.", SettingGroup.Debug, 1, 50, 1));
-            l.Add(Number(Rank, "Rank", "Rank, 0 to 5: +10% health, attack and ability strength a rank.", SettingGroup.Debug, 0, 5, 0));
-            foreach (var c in Data.Contracts)
-                l.Add(Toggle(c.Key, c.Name, c.Text + ". Pick at most " + Data.ConMax + "; each adds 25% to the score.", SettingGroup.Main, false, false));
-            l.Add(Choice(Boss, "Boss", "Fight all three bosses in a row, or one boss.", SettingGroup.Main, "run",
-                new[] { "run", "0", "1", "2", "3" }, new[] { "All three in a row", "The Hollow Colossus", "The Rime Warden", "The Veil Tyrant", "The Cinder Swarm" }));
-            l.Add(Choice(Mode, "Mode", "Moves: the boss acts after a number of your moves. Timed: the boss acts every " + Js.NumStr(Data.TickS) + " seconds.", SettingGroup.Debug, "moves",
-                new[] { "moves", "timed" }, new[] { "Moves", "Timed" }));
-            l.Add(Toggle(TimedButton, "Show the timed mode button", "The timed button is hidden by default.", SettingGroup.Debug, false, false));
+            l.Add(Toggle(Sound, SettingGroup.Lab, true, false));
+            l.Add(Number(SoundVolume, SettingGroup.Lab, 0, 10, 8));
+            l.Add(Toggle(Music, SettingGroup.Lab, false, false));
+            l.Add(Number(MusicVolume, SettingGroup.Lab, 0, 10, 4));
+            l.Add(Number(Level, SettingGroup.Debug, 1, 50, 1));
+            l.Add(Number(Rank, SettingGroup.Debug, 0, 5, 0));
+            foreach (var c in Data.Contracts) l.Add(Toggle(c.Key, SettingGroup.Main, false, false, c.Name, c.Text));
+            l.Add(Choice(Boss, SettingGroup.Main, "run", new[] { "run", "0", "1", "2", "3" }, SettingText.BossNames()));
+            l.Add(Choice(Mode, SettingGroup.Debug, "moves", new[] { "moves", "timed" }, SettingText.ModeNames()));
+            l.Add(Toggle(TimedButton, SettingGroup.Debug, false, false));
             return l;
         }
 
@@ -109,15 +117,13 @@ namespace Heroes.Presentation
         /// </summary>
         public static readonly string[] Favourites = { "elements", "teamup", "break", "pieces", "fusion" };
 
-        // The checklist names two stale texts: the Free picks line says 15 heroes, there are 17.
-        static string FixText(string t) => t.Replace("any 5 of the 15 heroes", "any 5 of the 17 heroes");
-
-        static SettingInfo Toggle(string key, string label, string help, SettingGroup g, bool on, bool fav) =>
-            new SettingInfo { key = key, label = label, help = help, kind = SettingKind.Toggle, group = g, defaultOn = on, favourite = fav };
-        static SettingInfo Number(string key, string label, string help, SettingGroup g, int min, int max, int def) =>
-            new SettingInfo { key = key, label = label, help = help, kind = SettingKind.Number, group = g, min = min, max = max, defaultNumber = def };
-        static SettingInfo Choice(string key, string label, string help, SettingGroup g, string def, string[] values, string[] labels) =>
-            new SettingInfo { key = key, label = label, help = help, kind = SettingKind.Choice, group = g, defaultChoice = def, choices = values, choiceLabels = labels };
+        // Labels and help come from SettingText. A switch that table does not know yet shows the words of the rules data.
+        static SettingInfo Toggle(string key, SettingGroup g, bool on, bool fav, string label = "", string help = "") =>
+            new SettingInfo { key = key, label = SettingText.Label(key, label), help = SettingText.Help(key, help), kind = SettingKind.Toggle, group = g, defaultOn = on, favourite = fav };
+        static SettingInfo Number(string key, SettingGroup g, int min, int max, int def) =>
+            new SettingInfo { key = key, label = SettingText.Label(key), help = SettingText.Help(key), kind = SettingKind.Number, group = g, min = min, max = max, defaultNumber = def };
+        static SettingInfo Choice(string key, SettingGroup g, string def, string[] values, string[] labels) =>
+            new SettingInfo { key = key, label = SettingText.Label(key), help = SettingText.Help(key), kind = SettingKind.Choice, group = g, defaultChoice = def, choices = values, choiceLabels = labels };
 
         /// <summary>The entry for a key. A key missing from the asset (added to the code later) falls back to the code default.</summary>
         public SettingInfo Info(string key)
