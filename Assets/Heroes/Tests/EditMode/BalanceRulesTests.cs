@@ -68,18 +68,30 @@ namespace Heroes.Tests.EditMode
                 foreach (var h in col)
                 {
                     Assert.That(h.Atk, Is.InRange(26, 36), h.Name + " match attack");
-                    double abil = h.Sp.Kind == "nukex" ? h.Sp.Pow * 5 : h.Sp.Kind == "burn" ? h.Sp.Hit + h.Sp.Pow : h.Sp.Kind == "lastx" ? h.Sp.Hit + h.Sp.Pow * 0.25 : h.Sp.Hit;
-                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn") Assert.GreaterOrEqual(h.Sp.Hit, 10, h.Name + " ability hit");
+                    // board kinds pay through the gems they clear, turn or forge: their hit is small on purpose and their worth
+                    // is the board share the abilities doc estimates ("Balance check", in multiples of attack) on top of the hit
+                    bool board = BoardWorth.TryGetValue(h.Sp.Kind, out var bw);
+                    double abil = h.Sp.Kind == "nukex" ? h.Sp.Pow * 5 : h.Sp.Kind == "burn" ? h.Sp.Hit + h.Sp.Pow : h.Sp.Kind == "lastx" ? h.Sp.Hit + h.Sp.Pow * 0.25 : board ? h.Sp.Hit + bw : h.Sp.Hit;
+                    if (h.Sp.Kind != "nukex" && h.Sp.Kind != "burn" && !board) Assert.GreaterOrEqual(h.Sp.Hit, 10, h.Name + " ability hit");
                     Assert.GreaterOrEqual(h.Atk + h.Atk * abil / h.Need, 40, h.Name + " damage per own 3-match");
                 }
         }
 
+        // docs/abilities-new.md "Balance check": what each board kind is worth beyond its own hit, in multiples of attack
+        static readonly System.Collections.Generic.Dictionary<string, double> BoardWorth = new System.Collections.Generic.Dictionary<string, double>
+        {
+            { "feed", 17 }, { "shatter", 8 }, { "wash", 9 }, { "temper", 19 },
+        };
+
+        // Lio keeps his damage-hero attack; with feed (15 Dec first batch) his own hit drops to 4 and his bar grows to 18,
+        // the guards from the balance check, because the charge he feeds an ally is worth more than the hit.
         [Test]
         public void LioIsADamageHero()
         {
             var lio = Data.Heroes[2][2];
             Assert.AreEqual("Lio Briarshot", lio.Name);
-            Assert.AreEqual(34, lio.Atk); Assert.AreEqual(16, lio.Sp.Hit); Assert.AreEqual(115, lio.Hp);
+            Assert.AreEqual(34, lio.Atk); Assert.AreEqual(115, lio.Hp);
+            Assert.AreEqual("feed", lio.Sp.Kind); Assert.AreEqual(4, lio.Sp.Hit); Assert.AreEqual(18, lio.Need);
         }
 
         // ---- Rush: longer, waits after each resolve, boss frozen for the whole rush ----
@@ -138,6 +150,8 @@ namespace Heroes.Tests.EditMode
         public void SunforgeIsSevenSecondsAndRushEndsWithTheBoss()
         {
             var g = New(null, picks: new[] { 0, 0, 0, 2, 0 });   // Garro Sunhammer, run of three
+            // Garro is on temper since the 15 Dec first batch; the old Sunforge (forge) stays in the rules, pinned here
+            var sp = g.team[3].Sp = g.team[3].Sp.Clone(); sp.Kind = "forge"; sp.Pow = 7; sp.Rest = 0.4;
             Fire(g, 3);
             Assert.AreEqual(7, g.rush, 1e-9);
             Assert.IsTrue(g.forge && g.frozen);
@@ -400,7 +414,8 @@ namespace Heroes.Tests.EditMode
         {
             int twice = 0, blasts = 0;
             var bot = new HeroesBot { Boss = 3, Lab = Lab.Parse("fusion,pieces,shapes"), Log = _ => { } };
-            bot.AfterStep = g => { int n = g.ev.Count(e => e.T == "blast"); blasts += n; if (n > 1) twice++; };
+            // kinds 5 and 6 are ability clears (shatter, wash), not special gems: they may share a step with one
+            bot.AfterStep = g => { int n = g.ev.Count(e => e.T == "blast" && e.Int("kind") <= 4); blasts += n; if (n > 1) twice++; };
             for (int s = 1; s <= 6; s++) { var r = bot.Run(s * 31, TeamPick.Picks(1, 1, 1, 1, 1), true); Assert.IsFalse(r.outOfTime, "fight " + s + " ended"); }
             Assert.Greater(blasts, 0);
             Assert.AreEqual(0, twice);

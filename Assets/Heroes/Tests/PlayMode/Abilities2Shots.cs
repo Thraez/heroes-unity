@@ -1,0 +1,125 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Heroes.Logic;
+using Heroes.Presentation;
+using NUnit.Framework;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>
+    /// Abilities2 capture shots and checks for the five first-batch kinds (docs/abilities-new.md): three frames each,
+    /// a2_&lt;kind&gt;_1 (the wind-up, story t 0.76), a2_&lt;kind&gt;_2 (just after the hit) and a2_&lt;kind&gt;_3 (the result:
+    /// the clear for shatter and wash, which wait for the rules' blast event, a moment later for the others), in
+    /// _run/fx/. Each test also asserts what the rule did to the board or the heroes, read from the rules events the HUD
+    /// sees (HeroesGame.Seen, since the game clears g.ev every frame). Fast cutscenes. Each kind is pinned on its hero's
+    /// own copy of the ability, so the tests pass before and after the data switch. Run with -testCategory Abilities2.
+    /// </summary>
+    [Category("Abilities2")]
+    public class Abilities2Shots
+    {
+        readonly List<GameEvent> seen = new List<GameEvent>();
+        void See(GameEvent e) => seen.Add(e);
+
+        [TearDown]
+        public void Done()
+        {
+            CutsceneDirector.FastOverride = null;
+            if (FxCapture.Game != null) FxCapture.Game.Seen -= See;
+        }
+
+        IEnumerator Start(string kind, int slot, int[] team, double pow = double.NaN)
+        {
+            yield return Abil2Kit.Setup(kind, slot, team, true, pow: pow);
+            seen.Clear(); FxCapture.Game.Seen += See;
+        }
+
+        GameEvent Special() => seen.FirstOrDefault(e => e.T == "special");
+
+        IEnumerator UntilSeen(System.Func<GameEvent, bool> ok, string what)
+        {
+            for (int n = 0; n < 900; n++) { if (seen.Any(ok)) yield break; yield return null; }
+            Assert.Fail("never saw " + what);
+        }
+
+        // the wind-up, the hit, then the result once `result` is seen (or straight after when null)
+        IEnumerator Shoot(string kind, int slot, System.Func<GameEvent, bool> result = null, int after = 12)
+        {
+            yield return FxShowcase.Fire(slot);
+            yield return Abil2Kit.UntilT(0.76f);
+            FxCapture.Shot("a2_" + kind + "_1");
+            yield return Abil2Kit.UntilImpact();
+            yield return Abil2Kit.Shots((4, "a2_" + kind + "_2"));
+            if (result != null) yield return UntilSeen(result, "the " + kind + " result");
+            yield return FxCapture.Frames(after);
+            FxCapture.Shot("a2_" + kind + "_3");
+        }
+
+        [UnityTest]
+        public IEnumerator Feed()
+        {
+            // Vessa (Ember, the highest attack) stands beside Lio, so Lio feeds Ember
+            yield return Start("feed", 2, new[] { 1, 1, 2, 1, 1 }, 0);
+            yield return Shoot("feed", 2, null, 28);
+            var sp = Special();
+            Assert.IsNotNull(sp, "no special event");
+            Assert.AreEqual(0, sp.Int("to"), "Lio feeds the strongest ally's colour (Vessa, Ember)");
+            Assert.AreEqual(0, sp.Int("ally"));
+            Assert.Greater(sp.Ints("cells").Count, 0, "no gems turned");
+            Assert.AreNotEqual(0, sp.Int("from"));
+        }
+
+        [UnityTest]
+        public IEnumerator Shatter()
+        {
+            yield return Start("shatter", 4, new[] { 1, 1, 2, 1, 1 });
+            yield return Shoot("shatter", 4, e => e.T == "blast" && e.Int("kind") == 5, 9);
+            var sp = Special(); var bl = seen.First(e => e.T == "blast" && e.Int("kind") == 5);
+            Assert.AreEqual(sp.Int("from"), bl.Int("k"), "the colour fixed at the cast is the one that breaks");
+            Assert.AreEqual(sp.Ints("cells").Count, bl.Ints("cells").Count, "every gem of that colour breaks");
+            Assert.IsTrue(bl.Ints("ks").All(k => k == bl.Int("k")));
+        }
+
+        [UnityTest]
+        public IEnumerator Wash()
+        {
+            yield return Start("wash", 1, new[] { 1, 1, 2, 1, 1 }, 2);
+            yield return Shoot("wash", 1, e => e.T == "blast" && e.Int("kind") == 6, 9);
+            var bl = seen.First(e => e.T == "blast" && e.Int("kind") == 6);
+            Assert.AreEqual(string.Join(",", Enumerable.Range(15, 10)), string.Join(",", bl.Ints("cells")), "the bottom two rows wash away");
+            Assert.IsTrue(seen.Any(e => e.T == "fall"), "the rows above drop");
+        }
+
+        [UnityTest]
+        public IEnumerator Temper()
+        {
+            yield return Start("temper", 3, new[] { 1, 1, 2, 2, 1 }, 3);
+            var g = FxCapture.Game.Game; int sun = g.gems.Count(k => k == 3 );
+            yield return FxShowcase.Fire(3);
+            yield return Abil2Kit.UntilT(0.76f);
+            FxCapture.Shot("a2_temper_1");
+            yield return Abil2Kit.UntilImpact();
+            var cells = Special().Ints("cells");
+            Assert.AreEqual(System.Math.Min(3, sun), cells.Count, "up to three Sun gems are forged");
+            foreach (int j in cells) { Assert.AreEqual(3, g.gems[j], "a forged gem stays Sun"); Assert.AreEqual(1, g.sg[j], "a forged gem is a blast"); }
+            Assert.AreEqual(0, g.rush, "temper gives no Rush");
+            yield return Abil2Kit.Shots((4, "a2_temper_2"), (24, "a2_temper_3"));
+        }
+
+        [UnityTest]
+        public IEnumerator Rekindle()
+        {
+            yield return Start("rekindle", 0, new[] { 2, 1, 2, 1, 1 });
+            var g = FxCapture.Game.Game; var sp = g.team[0].Sp; sp.Pow = 0.7; sp.Rest = 0.4; sp.Heal = 0.5;
+            g.team[2].Hp = 0; g.team[3].Hp = System.Math.Round(g.team[3].Max * 0.5);
+            yield return FxCapture.Frames(10);
+            yield return Shoot("rekindle", 0, null, 16);
+            Assert.Greater(g.team[2].Hp, 0, "the fallen hero is back up");
+            Assert.AreEqual(0, g.team[3].Shield, 1e-9, "a hero at half health has no spare healing");
+            Assert.Greater(g.team[4].Shield, 0, "a full hero banks a shield");
+            var banked = Special().Ints("banked");
+            Assert.IsTrue(banked.Contains(4) && !banked.Contains(3) && !banked.Contains(2));
+        }
+    }
+}

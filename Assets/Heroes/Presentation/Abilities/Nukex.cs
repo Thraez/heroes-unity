@@ -186,6 +186,9 @@ namespace Heroes.Presentation.Abilities
             NukexSig.Sweep(at, W, H, claws, plate, w, u);
             if (!s.preview) NukexSig.NumberBacking(at, u);   // a Lab preview pops no number
 
+            // Riptide without its heal (15 Dec first batch, heal 0): no water falls back on the team, and the cast line drops
+            // the heal words (set just after the HUD's own line, which does not know the heal is gone)
+            if (s.sp != null && s.sp.Heal <= 0) { AbilityNotes.Show(s, sp, late: true); return; }
             // result: the water falls back on every standing card, which shows its heal as the drop lands
             var g = s.G;
             if (g == null || g.team == null) return;

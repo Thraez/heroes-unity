@@ -26,6 +26,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 2, 1, 1 });
             CutsceneDirector.FastOverride = fast;
             var g = FxCapture.Game.Game;
+            Abil2Kit.PinOld(Slot);   // on the new set since 15 Dec; the old kind stays playable
             Assert.AreEqual("convert", g.team[Slot].Sp.Kind, "Lio is not in slot " + Slot);
             yield return FxCapture.Frames(30);
         }

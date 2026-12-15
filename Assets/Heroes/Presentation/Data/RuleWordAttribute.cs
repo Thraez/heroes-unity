@@ -56,6 +56,8 @@ namespace Heroes.Presentation
                     if (h.Sp != null && !string.IsNullOrEmpty(h.Sp.Kind)) kinds.Add(h.Sp.Kind);
                     if (!string.IsNullOrEmpty(h.Passive)) passives.Add(h.Passive);
                 }
+            // the old ability set stays playable (AbilitySets), so its kinds stay valid words
+            foreach (var k in AbilitySets.OldKinds()) kinds.Add(k);
             for (int i = 0; i < Data.Bosses.Length; i++)
             {
                 var b = HeroesCatalog.CodeBoss(i);

@@ -73,6 +73,7 @@ namespace Heroes.Tests.PlayMode
             CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
             yield return Cast("nuke", 0);
+            Abil2Kit.PinOld(4);   // on the new set since 15 Dec; the old kind stays playable
             yield return Cast("ban", 4);
             Assert.Pass();
         }

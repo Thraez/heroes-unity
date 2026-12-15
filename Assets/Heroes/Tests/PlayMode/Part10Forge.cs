@@ -35,6 +35,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: team);
             CutsceneDirector.FastOverride = fast;
             yield return FxCapture.Frames(30);
+            Abil2Kit.PinOld(Slot);   // on the new set since 15 Dec; the old kind stays playable
             Assert.AreEqual("forge", FxCapture.Game.Game.team[Slot].Sp.Kind, "Garro should be in slot 3");
         }
 
