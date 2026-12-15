@@ -34,6 +34,10 @@ The owner sleeps for 6 to 7 hours. The master session runs this. Source of every
    new font, panels and card frames; mock first, then build, judge, fix.
 4. **Read and polish** (needs A, B): every ability and boss attack judged on the new screen for "can you tell what it
    does"; visuals and words for the new boss board actions and one-at-a-time specials; weak ones fixed.
+   Painted effect textures come with this step: when the first of the two ChatGPT art agents finishes, a third paints
+   a VFX set per element (flame, water, leaf, sun ray, dusk wisp, impact bursts, smoke, sparks, as sprite sheets) into
+   `heroes-art-raw/vfx/`, and the fixers use them in the weak abilities and boss attacks. Owner, 15 Dec: "you can
+   control chatgpt or claude in chrome in order to make images and new vfx etc".
 5. **Merge the sessions** (needs F, G, and 2): test audit branch, abilities branch; Unity on each.
 6. **Close**: full Unity pass, short bug review of the night's diff, State.md and designer guide, push if green.
 
