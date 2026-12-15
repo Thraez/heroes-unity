@@ -571,7 +571,7 @@ namespace Heroes.Presentation
             HDot(ch.spike.transform, "BadgeRim", k.spikeBadgePos.x, k.spikeBadgePos.y, k.spikeBadgeSize + 12, k.spikeBadgeSize + 12, k.spikeBadgeRim);
             ch.spikeBadge = HDot(ch.spike.transform, "Badge", k.spikeBadgePos.x, k.spikeBadgePos.y, k.spikeBadgeSize, k.spikeBadgeSize, k.spikeBadgeColour);
             ch.spikeN = MakeText(ch.spikeBadge.transform, "N", 0, 0, k.spikeBadgeSize, k.spikeBadgeSize, k.spikeFont, TextAlignmentOptions.Center, Color.white); ch.spikeN.fontStyle = FontStyles.Bold;
-            // shell: sand frame, rivets, hits left
+            // shell: bark frame, rivets, hits left
             ch.shell = HNode(o, "Shell", 0, 0, w, w).gameObject;
             HBox(ch.shell.transform, "Fill", 0, 0, w, w, k.shellFill);
             new HFrame(ch.shell.transform, "F", 0, 0, w, w, k.shellFrameThick, k.shellFrame);

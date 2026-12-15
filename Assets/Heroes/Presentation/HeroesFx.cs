@@ -771,13 +771,13 @@ namespace Heroes.Presentation
                     {
                         // a placement arrives before its bossatk, whose beat lands 0.2 s later (BossStage.Attack "piece")
                         if (e.Str("op") == "place") { float beat = tk.placeBeat; HidePiece(e.Int("j"), beat); Board.PlaceFlight(e, beat); S.After(beat, () => Board.Piece(e), true); }
+                        else Board.Piece(e);
                         if (e.Str("op") == "place" && e.Str("by") == "root" && Numbers != null && Now - rootLineAt > 1f)
                         {
                             rootLineAt = Now; int col = e.Int("j") % 5;
                             string nm = G != null && col < G.team.Length ? FirstName(G.team[col].Name) : "a hero";
                             S.After(tk.placeBeat, () => Numbers.Stamp("Roots on " + nm + "'s column", tk.boardLineAt, tk.boardLineColour, tk.boardLineSize, tk.boardLineLife), true);
                         }
-                        else Board.Piece(e);
                         break;
                     }
             }

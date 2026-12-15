@@ -729,22 +729,31 @@ namespace Heroes.Presentation
             var accent = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
             var from = fx.BossCentre; var to = HeroesFx.Cell(j);
             var col = PieceColour(e.Str("k"));
-            // a spike flies as what it is: a painted thorn turning end over end. Every other piece keeps its mote
-            var thorn = e.Str("k") == "spike" ? FxArt.Pick("grove-thorn", 1) : null;
-            if (thorn != null)
+            // what flies is what lands: a painted thorn for a spike or a shell, the padlock, a coal. It falls point down and
+            // leans once on the way; an eye, which has no painting of its own, comes as one soft light
+            string kind = e.Str("k"); bool thorn = kind == "spike" || kind == "shell";
+            string name = thorn ? "grove-thorn" : kind == "lock" ? "veil-lock" : kind == "ember" ? "ember-coal" : null;
+            var art = name != null ? FxArt.Pick(name, thorn ? (kind == "spike" ? 1 : 0) : j) : null;
+            if (art == null)
             {
-                var bark = Tuning<HeroesGameHudTuning>.I.spikeBark; float h = tk.flightThorn, w = h * 0.5f;
-                S.Sprite(FxLayer.Travel, thorn, from, new Vector2(w, h), new Color(bark.r, bark.g, bark.b, 0), FxMat.Alpha(1f), beat, (it, p) =>
+                S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), from, Vector2.one * tk.flightMoteWidth, Fx.Hdr(Color.Lerp(col, accent, tk.placeAccent), 0), FxMat.Add(tk.flightMoteBright), beat, (it, p) =>
                 {
                     var q = Vector2.Lerp(from, to, p); q.y += tk.flightArc * 4 * p * (1 - p);
-                    it.rt.anchoredPosition = q; it.rt.localRotation = Quaternion.Euler(0, 0, 360 * (1 - p));
-                    it.rt.localScale = Vector3.one * Mathf.Lerp(0.7f, 1f, p);
-                    it.img.color = new Color(bark.r, bark.g, bark.b, Mathf.Clamp01(p / 0.1f));
+                    it.rt.anchoredPosition = q;
+                    it.img.color = Fx.Hdr(Color.Lerp(col, accent, tk.placeAccent), Mathf.Clamp01(p / 0.1f));
                 }, 0, true);
                 return;
             }
-            Fx.Bolt(FxLayer.Travel, from, to, col, beat, tk.flightMoteWidth, tk.flightArc, null, FxShape.Glow, tk.flightMoteBright, 4, 0, false, true);
-            Fx.Bolt(FxLayer.Travel, from, to, accent, beat, tk.flightDartWidth, tk.flightArc, null, FxShape.Glow, tk.flightDartBright, 0, 0, false, true);
+            bool add = FxArt.Additive(name); var bark = thorn ? Tuning<HeroesGameHudTuning>.I.spikeBark : Color.white;
+            float h = thorn ? tk.flightThorn : tk.flightThorn * 0.6f, w = h * FxArt.Aspect(name), lean = to.x < from.x ? 1 : -1;
+            S.Sprite(FxLayer.Travel, art, from, new Vector2(w, h), new Color(bark.r, bark.g, bark.b, 0), add ? FxMat.Add(1.2f) : FxMat.Alpha(1f), beat, (it, p) =>
+            {
+                float q = Ease.InQuad(p) * 0.5f + p * 0.5f;   // it falls faster as it nears the cell
+                var at = Vector2.Lerp(from, to, q); at.y += tk.flightArc * 4 * q * (1 - q);
+                it.rt.anchoredPosition = at; it.rt.localRotation = Quaternion.Euler(0, 0, (thorn ? 180 : 0) + lean * 35 * (1 - q));
+                it.rt.localScale = Vector3.one * Mathf.Lerp(0.7f, 1f, p);
+                it.img.color = new Color(bark.r, bark.g, bark.b, Mathf.Clamp01(p / 0.1f));
+            }, 0, true);
         }
 
 
@@ -768,52 +777,39 @@ namespace Heroes.Presentation
             {
                 case "place":
                     {
-                        // the outline settles in from 140 percent, a ring closes on it and a few glints mark the arrival
-                        float settleFrom = tk.placeSettleFrom, settleA = tk.placeSettleAlpha;
-                        Fx.ArtRing(FxLayer.BoardFx, at, col, tk.placeRingFrom, tk.placeRingTo, tk.placeRingLife, tk.placeRingBright);
-                        Fx.Glow(FxLayer.BoardFx, at, Color.Lerp(col, accent, tk.placeAccent), tk.placeGlowSize, tk.placeGlowLife, tk.placeGlowBright);
-                        if (k == "spike") RootThorns(at);   // the thorns punch up out of the cell
-                        else S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, new Vector2(tk.popSize, tk.popSize), Fx.Hdr(col, 0), FxMat.Add(tk.placeSettleBright), tk.placeSettleLife, (it, p) =>
+                        // a spike and a shell land as wood: bark chips and dust. A lock, an eye and a coal land with a soft light and glints
+                        if (k == "spike" || k == "shell") { if (k == "spike") RootThorns(at); BarkChips(at, tk.placeChips, 0.7f); if (k == "shell" && e.Str("by") != "root") Puff(at); }
+                        else Fx.Glow(FxLayer.BoardFx, at, Color.Lerp(col, accent, tk.placeAccent), tk.placeGlowSize, tk.placeGlowLife, tk.placeGlowBright);
+                        if (k != "spike" && k != "shell")
                         {
-                            it.rt.localScale = Vector3.one * Mathf.Lerp(settleFrom, 1f, Ease.OutCubic(p));
-                            it.img.color = Fx.Hdr(col, settleA * (1 - Ease.InQuad(p)));
-                        });
-                        var b = Fx.Glints(col, Color.white).Count(tk.placeGlints); b.radius = tk.placeGlintRadius; b.speedMax = tk.placeGlintSpeed;
-                        Fx.Emit(FxLayer.BoardFx, at, b);
+                            var b = Fx.Glints(col, Color.white).Count(tk.placeGlints); b.radius = tk.placeGlintRadius; b.speedMax = tk.placeGlintSpeed;
+                            Fx.Emit(FxLayer.BoardFx, at, b);
+                        }
                         if (e.Str("by") == "root") RootThorns(at);
                         break;
                     }
                 case "boom": if (k == "ember") EmberBoom(j, e.Int("slot"), col); else SpikeBoom(j, e.Int("slot"), col); break;
                 case "dent":
                     {
-                        // a white crack line runs across the shell and fades over 0.42 s, four sand chips fall (HTML 2554-2556)
-                        Fx.Ring(FxLayer.BoardFx, at, col, tk.dentRingFrom, tk.dentRingTo, tk.dentRingLife, tk.dentRingBright, true);
-                        float dentA = tk.dentAlpha;
-                        PolyLine(at, tk.dentLife, tk.dentWidth, Color.white, 4, p => new[] { new Vector2(-W4 * 0.4f, W4 * 0.3f), new Vector2(-W4 * 0.1f, 0), new Vector2(W4 * 0.1f, W4 * 0.12f), new Vector2(W4 * 0.4f, -W4 * 0.3f) }, p => dentA * (1 - p));
-                        var chip = tk.dentChip;
-                        var b = Fx.Shards(chip, chip).Count(tk.dentChips); b.sizeMin = tk.dentChipSizeMin; b.sizeMax = tk.dentChipSizeMax; b.speedMax = tk.dentChipSpeed;
-                        Fx.Emit(FxLayer.BoardFx, at, b);
+                        // the first hit knocks a few chips of bark off the shell; the shell itself shows the crack
+                        BarkChips(at, tk.dentChips, 0.8f);
                         S.Shake(1);
                         break;
                     }
                 case "crack":
                     {
-                        // the shell splits: a white flash, a burst of shards and a charge mote to the hero it fed
-                        Fx.Glow(FxLayer.BoardFx, at, Color.white, tk.crackGlowSize, tk.crackGlowLife, tk.crackGlowBright, 0, tk.crackGlowDelay);
-                        Fx.ArtRing(FxLayer.BoardFx, at, col, tk.crackRingFrom, tk.crackRingTo, tk.crackRingLife, tk.crackRingBright);
-                        Fx.ArtImpact(FxLayer.BoardFx, at, col, tk.pieceImpact.x, tk.pieceImpact.y, tk.pieceImpact.z);   // painted burst in the shell colour; nothing extra without the painting
-                        var b = Fx.Shards(col, Color.white).Count(tk.crackShards); b.sizeMin = tk.crackSizeMin; b.sizeMax = tk.crackSizeMax; b.speedMax = tk.crackSpeed;
-                        Fx.Emit(FxLayer.BoardFx, at, b);
-                        ShellHalves(at);
+                        // the shell splits: two big pieces of bark fall apart, chips and a little dust fly. No flash and no ring
+                        BarkChips(at, tk.crackChips, 1f); ShellHalves(at); Puff(at);
                         S.Shake(1); S.HitStop(1);
-                        // two gold motes, 90 ms apart, rise to the card the shell fed (HTML 2557-2561)
+                        // the charge it held goes to the hero it fed, as small pieces of that hero's own colour (HTML 2557-2561: two motes 90 ms apart)
                         int slot = e.Int("slot");
                         if (slot >= 0 && slot < 5)
+                        {
+                            int hc = fx.G != null && fx.G.team != null && slot < fx.G.team.Length ? fx.G.team[slot].C : slot;
                             for (int m = 0; m < tk.crackMotes; m++)
-                            {
-                                bool last = m == tk.crackMotes - 1;   // the card glows when the last mote arrives, however many there are
-                                Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(slot) + tk.crackMoteTo, tk.crackMote, tk.crackMoteLife, tk.crackMoteWidth, 0, last ? () => fx.CardGlow(slot, tk.crackGlowCard) : (System.Action)null, FxShape.Glow, tk.crackMoteBright, 5, m * tk.crackMoteGap, false, true);
-                            }
+                                BoardLook.Mote(S, FxLayer.Travel, at, HeroesFx.Card(slot) + tk.crackMoteTo, hc, HeroesPalette.Glow(hc), tk.crackMoteLife, tk.crackMoteWidth, m * tk.crackMoteGap);
+                            S.After(tk.crackMoteLife + (tk.crackMotes - 1) * tk.crackMoteGap, () => fx.CardGlow(slot, tk.crackGlowCard), true);   // the card glows when the last one arrives
+                        }
                         break;
                     }
                 case "clear":
@@ -916,32 +912,36 @@ namespace Heroes.Presentation
             }
         }
 
-        /// <summary>The shell drops away in two sand halves that slide apart, tip and fade over 0.42 s (HTML 2557-2561).</summary>
+        /// <summary>Painted splinters of bark (colossus-debris) thrown out of a cell and falling; plain brown shards without the painting.</summary>
+        void BarkChips(Vector2 at, int n, float power)
+        {
+            var tk = Tuning<BoardFxTuning>.I; if (n <= 0) return;
+            var b = Fx.Shards(tk.barkChip, tk.barkChip).Count(n); b.additive = false; b.intensity = 1f; b.radius = 40; b.angle = 90; b.arc = 230; b.gravity = 1700; b.spin = 320;
+            b.sizeMin = tk.barkChipSize.x; b.sizeMax = tk.barkChipSize.y; b.speedMin = tk.barkChipSpeed.x * power; b.speedMax = tk.barkChipSpeed.y * power; b.lifeMin = 0.4f; b.lifeMax = 0.65f; b.shrink = false;
+            Fx.Emit(FxLayer.BoardFx, at, b.Art("colossus-debris", 1f, tk.barkArtScale));
+        }
+
+        /// <summary>A small puff of brown dust at the foot of a cell.</summary>
+        static void Puff(Vector2 at)
+        {
+            var d = Fx.Smoke(new Color(0.35f, 0.26f, 0.15f, 0.5f)).Count(3); d.radius = 40; d.sizeMin = 60; d.sizeMax = 100; d.lifeMin = 0.3f; d.lifeMax = 0.5f;
+            Fx.Emit(FxLayer.BoardFx, at + new Vector2(0, -50), d.Art("fx-smoke", 1f));
+        }
+
+        /// <summary>The shell breaks in two big pieces of bark that slide apart, tip and fall. Nothing without the painting: the chips carry it.</summary>
         void ShellHalves(Vector2 at)
         {
-            var tk = Tuning<BoardFxTuning>.I;
-            float W = tk.shellSize, Life = tk.shellLife, ol = tk.shellOutline;
-            var fill = tk.shellFill; var edge = tk.shellEdge;
-            foreach (int sd in new[] { -1, 1 })
+            var tk = Tuning<BoardFxTuning>.I; float size = tk.shellSize;
+            for (int i = 0; i < 2; i++)
             {
-                int side = sd;
-                var g = S.Group(FxLayer.BoardFx, at, Life, null, 0, true);
-                foreach (bool outline in new[] { true, false })
+                var sp = FxArt.Pick("colossus-debris", i + 1); if (sp == null) return;
+                float side = i == 0 ? -1 : 1;
+                S.Sprite(FxLayer.BoardFx, sp, at, new Vector2(size * FxArt.Aspect("colossus-debris"), size), Color.white, FxMat.Alpha(), tk.shellLife, (it, p) =>
                 {
-                    var o = new GameObject("half", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
-                    var r = (RectTransform)o.transform; r.SetParent(g.rt, false);
-                    r.sizeDelta = outline ? new Vector2(W * 0.5f + ol, W * 0.8f + ol) : new Vector2(W * 0.5f, W * 0.8f);
-                    var im = o.GetComponent<UnityEngine.UI.Image>(); im.sprite = FxTex.Get(FxShape.Square); im.color = outline ? edge : fill; im.raycastTarget = false;
-                }
-                g.tick = (it, p) =>
-                {
-                    float x = side * W * 0.25f * Ease.OutCubic(p);
-                    float y = -W * 0.9f * p * p;
-                    it.rt.anchoredPosition = at + new Vector2(x, y);
-                    it.rt.localRotation = Quaternion.Euler(0, 0, -side * p * 0.9f * Mathf.Rad2Deg);
-                    float a = 1 - p;
-                    foreach (var im in it.rt.GetComponentsInChildren<UnityEngine.UI.Image>()) { var c = im.color; c.a = a; im.color = c; }
-                };
+                    it.rt.anchoredPosition = at + new Vector2(side * size * (0.16f + 0.3f * Ease.OutCubic(p)), size * (0.3f * p - 1.1f * p * p));
+                    it.rt.localRotation = Quaternion.Euler(0, 0, side * (25 - 80 * p));
+                    it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(Mathf.Clamp01((p - 0.5f) / 0.5f)));
+                }, 0, true);
             }
         }
 
