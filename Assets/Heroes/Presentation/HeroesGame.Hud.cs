@@ -301,6 +301,7 @@ namespace Heroes.Presentation
                 case "lastx": return "+" + JsMath.Round(100.0 * e.Num("miss")) + "% for lost health";
                 case "ban": return e.Has("ban") ? "No " + Data.Cols[Mathf.Clamp(e.Int("ban"), 0, 4)].Name + " gems" : null;
                 case "convert": return e.Has("from") ? Data.Cols[Mathf.Clamp(e.Int("from"), 0, 4)].Name + " turns " + Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name : null;
+                case "shatter": return e.Has("from") ? Data.Cols[Mathf.Clamp(e.Int("from"), 0, 4)].Name + " shattered" : null;
                 case "feed": return e.Has("from") && e.Has("to") ? Data.Cols[Mathf.Clamp(e.Int("from"), 0, 4)].Name + " turns " + Data.Cols[Mathf.Clamp(e.Int("to"), 0, 4)].Name : null;
                 default: return null;
             }
