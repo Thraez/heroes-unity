@@ -217,6 +217,21 @@ namespace Heroes.Presentation.Abilities
         {
             if (S == null) return;
             var heat = u.heat;
+            // the painted fire explosion (ember-burst) in its own colours when it loads: it swells, turns a little and
+            // cools as it fades; the flat orange disc only without it
+            var burst = FxArt.Get("ember-burst");
+            if (burst != null)
+            {
+                float size = u.fireBodySize * u.fireBurstScale, spin = Fx.Rand(-1f, 1f) * 25, rot0 = Fx.Rand(0, 360);
+                Color cool = Color.Lerp(Color.white, u.shockEndColour, 0.6f);
+                S.Sprite(FxLayer.Impact, burst, at, Vector2.one * size, Fx.Hdr(Color.white, 1), FxMat.Add(u.fireBodyIntensity), u.fireBodyLife, (it, p) =>
+                {
+                    it.rt.sizeDelta = Vector2.one * size * (0.75f + 0.4f * Ease.OutCubic(p));
+                    it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + spin * p);
+                    it.img.color = Fx.Hdr(Color.Lerp(Color.white, cool, Ease.InQuad(p)), 1 - Ease.InQuad(p));
+                });
+                return;
+            }
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Dot), at, Vector2.one * u.fireBodySize, Fx.Hdr(heat, 1), FxMat.Add(u.fireBodyIntensity), u.fireBodyLife, (it, p) =>
             {
                 it.rt.sizeDelta = Vector2.one * u.fireBodySize * (1.1f - 0.5f * Ease.InQuad(p));
@@ -259,7 +274,7 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>
-        /// Flame tongues: tapered streaks from the boss, most in a cone that carries on along the bolt's line (the blast
+        /// Flame tongues: painted flames (or tapered streaks without the art) from the boss, most in a cone that carries on along the bolt's line (the blast
         /// punches through), a few short ones all round. They shoot out fast, then thin and fade from gold through the
         /// shockwave orange to its dark end colour. Each is cut short so its tip stays inside the boss panel.
         /// </summary>
@@ -268,9 +283,11 @@ namespace Heroes.Presentation.Abilities
             if (S == null) return;
             float fwd = Deg(boltDir);
             int n = Scaled(u.tongueCount), cone = Mathf.Min(n, Scaled(u.tongueCone));
-            // the painted sun-ray (white, its bright ball near the bottom, standing upright) tinted heat when it loads; the
-            // code streak only without it, since a flat streak read as a plain orange spike
-            var ray = FxArt.Get("sun-ray");
+            // the painted flame (ember-tongue, tip up, base at the bottom, a different cell per tongue) in its own painted
+            // colours when it loads; else the painted sun-ray tinted heat; the code streak only without either, since a
+            // flat streak read as a plain orange spike
+            bool flames = FxArt.Has("ember-tongue");
+            var ray = flames ? null : FxArt.Get("sun-ray");
             for (int i = 0; i < n; i++)
             {
                 bool inCone = i < cone;
@@ -283,6 +300,25 @@ namespace Heroes.Presentation.Abilities
                 float delay = inCone ? 0 : 0.02f;
                 // orange from the start (not the gold core colour): several overlapping roots added up to white round the core
                 Color hot = u.shockColour, mid = u.heat, end = u.shockEndColour;
+                if (flames)
+                {
+                    // a flame is fat: its width follows its length (the painting is 1 wide to 2 tall); it licks out, sways
+                    // a little and cools to the dark end colour as it fades
+                    var flame = FxArt.Get("ember-tongue", i);
+                    float fw = len * u.tongueFlameAspect, sway = Fx.Rand(-1f, 1f) * u.tongueSway, ph = Fx.Rand(0, 6.28f), a0 = ang - 90;
+                    Color cool = Color.Lerp(Color.white, end, 0.6f);
+                    var f0 = S.Sprite(FxLayer.Impact, flame, at + Dir(ang) * u.tongueRoot, new Vector2(fw, 1), Fx.Hdr(Color.white, 0), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
+                    {
+                        float grow = Ease.OutExpo(it.age / Mathf.Max(0.01f, u.tongueIn));
+                        float thin = 1 - 0.35f * Ease.InQuad(p);
+                        it.rt.sizeDelta = new Vector2(fw * thin * (0.6f + 0.4f * grow), len * (0.2f + 0.8f * grow) * (1 + 0.12f * p));
+                        it.rt.localRotation = Quaternion.Euler(0, 0, a0 + sway * Mathf.Sin(it.age * 14f + ph));
+                        it.img.color = Fx.Hdr(Color.Lerp(Color.white, cool, Ease.InQuad(p)), 1 - Ease.InQuad(p));
+                    }, delay);
+                    f0.rt.pivot = new Vector2(0.5f, 0.05f);   // the flame's base sits on the root
+                    f0.rt.localRotation = Quaternion.Euler(0, 0, a0);
+                    continue;
+                }
                 if (ray != null)
                 {
                     var r0 = S.Sprite(FxLayer.Impact, ray, at + Dir(ang) * u.tongueRoot, new Vector2(w, 1), Fx.Hdr(mid, 0), FxMat.Add(u.tongueIntensity), u.tongueLife, (it, p) =>
