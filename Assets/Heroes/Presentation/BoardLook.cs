@@ -71,7 +71,7 @@ namespace Heroes.Presentation
 
             if (n == 4)
             {
-                Fx.Ring(FxLayer.BoardFx, mid, glow, tk.fourRingFrom, tk.fourRingTo, tk.fourRingLife, tk.fourRingBright + heat);
+                Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fourRingFrom, tk.fourRingTo, tk.fourRingLife, tk.fourRingBright + heat, false, 0, tk.artRingBright);
                 Fx.Ring(FxLayer.BoardFx, mid, Color.white, tk.fourRing2From, tk.fourRing2To, tk.fourRing2Life, tk.fourRing2Bright, true);
                 Fx.Glow(FxLayer.BoardFx, mid, core, tk.fourGlowSize, tk.fourGlowLife, tk.fourGlowBright);
                 var burst = Fx.Sparks(glow, core).Count(tk.fourSparks); burst.radius = tk.fourRadius; burst.speedMin = tk.fourSpeedMin; burst.speedMax = tk.fourSpeedMax; burst.sizeMin = tk.fourSizeMin; burst.sizeMax = tk.fourSizeMax; burst.lifeMin = tk.fourLifeMin; burst.lifeMax = tk.fourLifeMax; burst.gravity = tk.fourGravity;
@@ -83,7 +83,7 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveGlowWhite), tk.fiveGlowSize, tk.fiveGlowLife, tk.fiveGlowBright, 0, tk.fiveGlowDelay);
                 Fx.Glow(FxLayer.BoardFx, mid, glow, tk.fiveGlow2Size, tk.fiveGlow2Life, tk.fiveGlow2Bright, 0, tk.fiveGlow2Delay);
                 Flare(S, mid, Color.Lerp(glow, Color.white, tk.fiveFlareWhite), tk.fiveFlareSize, tk.fiveFlareLife, tk.fiveFlareBright);
-                Fx.Ring(FxLayer.BoardFx, mid, glow, tk.fiveRingFrom, tk.fiveRingTo, tk.fiveRingLife, tk.fiveRingBright);
+                Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fiveRingFrom, tk.fiveRingTo, tk.fiveRingLife, tk.fiveRingBright, false, 0, tk.artRingBright);
                 Fx.Ring(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveRing2White), tk.fiveRing2From, tk.fiveRing2To, tk.fiveRing2Life, tk.fiveRing2Bright, true);
                 var burst = Fx.Sparks(Color.Lerp(glow, Color.white, tk.fiveRing2White), glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
@@ -143,7 +143,10 @@ namespace Heroes.Presentation
                 it.rt.localScale = Squash(p, swell * flashSwell);
                 it.img.color = Fx.Hdr(flash, flashAlpha * Ease.Bump(p, flashBump));
             }, delay));
-            b.NotePop(j, Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize + tk.popGlowHeat * heat, tk.popGlowLife, tk.popGlowBright + tk.popGlowBrightHeat * heat, delay));
+            // under the pop: a painted burst in the gem colour (fx-impact, one of four drawings by cell), or the soft glow
+            // when the painting is missing or popImpactSize is 0
+            var under = tk.popImpactSize > 0 ? Fx.ArtImpact(FxLayer.BoardFx, at, glow, tk.popImpactSize + tk.popGlowHeat * heat, tk.popImpactLife, tk.popImpactBright, delay, j % 4, tk.popImpactAlpha) : null;
+            b.NotePop(j, under ?? Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize + tk.popGlowHeat * heat, tk.popGlowLife, tk.popGlowBright + tk.popGlowBrightHeat * heat, delay));
             if (chips != null)
             {
                 // one particle system per cell: the gem chips take the place of the sparks
@@ -157,17 +160,20 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// A few painted sparks in the gem's colour on one matched cell (fx-spark is grey and takes the tint); none
-        /// without the painting or with paintedSparks 0. Matches only: blasts and board clears keep one system per cell.
+        /// A few long sparks in the gem's colour on one matched cell; none with paintedSparks 0. They are the drawn Spark
+        /// shape for now: the art list holds the painted fx-spark back as too close to it at game size, and FxBurst.Art
+        /// skips a held back piece, so they turn painted on their own once it is redone and taken off FxArt's weak list.
+        /// Matches only: blasts and board clears keep one system per cell.
         /// </summary>
         static void PaintedSparks(FxStage S, int j, int c, float delay, BoardLookTuning tk)
         {
-            if (tk.paintedSparks <= 0 || j < 0 || j >= 25 || c < 0 || c > 4 || !FxArt.Has("fx-spark")) return;
+            if (tk.paintedSparks <= 0 || j < 0 || j >= 25 || c < 0 || c > 4) return;
             var glow = HeroesPalette.Glow(c); var at = HeroesFx.Cell(j);
             var ps = Fx.Sparks(Color.Lerp(glow, Color.white, 0.35f), glow).Count(tk.paintedSparks);
-            ps.art = "fx-spark"; ps.additive = true; ps.intensity = tk.paintedSparkBright; ps.gravity = 0; ps.drag = 0.1f;
+            ps.additive = true; ps.intensity = tk.paintedSparkBright; ps.gravity = 0; ps.drag = 0.1f;
             ps.sizeMin = tk.paintedSparkSize.x; ps.sizeMax = tk.paintedSparkSize.y; ps.speedMin = tk.paintedSparkSpeed.x; ps.speedMax = tk.paintedSparkSpeed.y;
             ps.lifeMin = tk.paintedSparkLife.x; ps.lifeMax = tk.paintedSparkLife.y; ps.radius = 30; ps.sortOffset = tk.shardSort + 1;
+            ps.Art("fx-spark", tk.paintedSparkBright);
             if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, ps); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, ps));
         }
 
@@ -304,7 +310,7 @@ namespace Heroes.Presentation
                     {
                         var col = Color.Lerp(fire, kg, tk.b1Mix);
                         Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b1GlowSize, tk.b1GlowLife, tk.b1GlowBright, 0, tk.b1GlowDelay);
-                        Fx.Ring(FxLayer.BoardFx, p, col, tk.b1RingFrom, tk.b1RingTo, tk.b1RingLife, tk.b1RingBright);
+                        Fx.ArtRing(FxLayer.BoardFx, p, col, tk.b1RingFrom, tk.b1RingTo, tk.b1RingLife, tk.b1RingBright, false, 0, tk.artRingBright);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), col, tk.b1Beam);
                         // weight: a soft band of light along the row and column, a burnt-in afterglow, chunks thrown from the origin
                         // warm bands drawn over the board (not added), so they stay orange instead of going white
@@ -700,15 +706,19 @@ namespace Heroes.Presentation
             var tk = Tuning<BoardLookTuning>.I; var IceCol = tk.iceColour;
             float turn = tk.landFlakeTurn, flakeFrom = tk.landFlakeFrom, flakeGrow = tk.landFlakeGrow, flakeBump = tk.landFlakeBump;
             Fx.Glow(FxLayer.BoardFx, to, Color.white, tk.landGlowSize, tk.landGlowLife, tk.landGlowBright);
-            Fx.Ring(FxLayer.BoardFx, to, tint, tk.landRingFrom, tk.landRingTo, tk.landRingLife, tk.landRingBright);
+            Fx.ArtRing(FxLayer.BoardFx, to, tint, tk.landRingFrom, tk.landRingTo, tk.landRingLife, tk.landRingBright, false, 0, tk.artRingBright);
             Fx.Ring(FxLayer.BoardFx, to, Color.white, tk.landRing2From, tk.landRing2To, tk.landRing2Life, tk.landRing2Bright, true);
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Flake), to, Vector2.one * tk.landFlakeSize, Fx.Hdr(IceCol, 0), FxMat.Add(tk.landFlakeBright), tk.landFlakeLife, (it, p) =>
+            // the painted frost crystal is drawn white over the cell (its colour is painted in); the drawn flake is added light
+            var flake = FxArt.Or("rime-bloom", 0, FxShape.Flake, out bool bloom);
+            var flakeCol = bloom ? Color.white : IceCol;
+            S.Sprite(FxLayer.BoardFx, flake, to, Vector2.one * tk.landFlakeSize, Fx.Hdr(flakeCol, 0), bloom ? FxMat.Alpha() : FxMat.Add(tk.landFlakeBright), tk.landFlakeLife, (it, p) =>
             {
                 it.rt.localRotation = Quaternion.Euler(0, 0, turn * p);
                 it.rt.sizeDelta = Vector2.one * (flakeFrom + flakeGrow * Ease.OutCubic(p));
-                it.img.color = Fx.Hdr(IceCol, Ease.Bump(p, flakeBump));
+                it.img.color = Fx.Hdr(flakeCol, Ease.Bump(p, flakeBump));
             }, 0, true);
             var sh = Fx.Shards(IceCol, Color.white).Count(tk.landShards); sh.sizeMin = tk.landShardMin; sh.sizeMax = tk.landShardMax; sh.angle = tk.landAngle; sh.arc = tk.landArc; sh.speedMin = tk.landSpeedMin; sh.speedMax = tk.landSpeedMax; sh.gravity = tk.landGravity;
+            sh.Art("rime-shard", 1f, tk.artShardScale);
             Fx.Emit(FxLayer.BoardFx, to, sh);
             var gl = Fx.Glints(Color.white, IceCol).Count(tk.landGlints); gl.radius = tk.landGlintRadius; gl.sizeMin = tk.landGlintMin; gl.sizeMax = tk.landGlintMax;
             Fx.Emit(FxLayer.BoardFx, to, gl);

@@ -174,6 +174,9 @@ namespace Heroes.Presentation
         [Header("Match feel (feel pass): squash before the pop, painted sparks, a short hold")]
         [Tooltip("The popped gem squashes before it swells: wider by this share and flatter by it at the peak (0.2 = 20%). Reduced motion: none.")] public float popSquash = 0.2f;
         [Tooltip("Where in the ghost's life the squash peaks (0 to 1); the swell takes over after it.")] public float popSquashPeak = 0.22f;
+        [Tooltip("Painted burst under each pop (FxArt fx-impact, tinted the gem colour) in place of the soft glow: size in canvas px (0: keep the glow), seconds, brightness (keep at or under 1.5, the painting burns white above it) and peak alpha.")] public float popImpactSize = 230, popImpactLife = 0.24f, popImpactBright = 1.2f, popImpactAlpha = 0.8f;
+        [Tooltip("Brightness cap for the painted shockwave ring (FxArt fx-ring) on the 4 match, 5 match, Blast and frost landing rings. The drawn rings keep their own brightness.")] public float artRingBright = 1.4f;
+        [Tooltip("Painted ice shards (FxArt rime-shard) are this many times the drawn shard size: a painting has empty space round it.")] public float artShardScale = 2.2f;
         [Tooltip("Painted sparks (FxArt fx-spark, grey, tinted the gem colour) per popped cell, on top of the chips. 0: none.")] public int paintedSparks = 3;
         [Tooltip("Painted spark size range and speed range, canvas px and px per second; life range in seconds.")] public Vector2 paintedSparkSize = new Vector2(46, 78), paintedSparkSpeed = new Vector2(420, 820), paintedSparkLife = new Vector2(0.16f, 0.28f);
         [Tooltip("Brightness of the painted sparks (added light).")] public float paintedSparkBright = 1.6f;
