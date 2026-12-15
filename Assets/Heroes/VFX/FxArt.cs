@@ -23,6 +23,7 @@ namespace Heroes.VFX
             { "grove-leaf", 4 }, { "grove-bloom", 4 }, { "grove-thorn", 4 }, { "sun-glint", 4 }, { "dusk-wisp", 4 },
             { "dusk-smoke", 4 }, { "fx-smoke", 4 }, { "fx-dust", 4 }, { "fx-star", 4 }, { "fx-impact", 4 }, { "fx-spark", 4 },
             { "colossus-debris", 4 }, { "rime-shard", 4 }, { "cinder-moth", 4 }, { "dusk-shard", 4 },
+            { "ember-coal-heavy", 4 },
         };
 
         /// <summary>How many cells the named sheet has (1 for a single picture).</summary>
@@ -36,9 +37,16 @@ namespace Heroes.VFX
         {
             "ember-tongue", "ember-coal", "ember-burst", "ember-wall", "sun-ray", "sun-flare", "sun-glint", "dusk-wisp", "dusk-slash",
             "dusk-sigil", "fx-glow", "fx-spark", "fx-ring", "fx-impact", "rime-sleet", "veil-glare", "cinder-trail", "rime-front",
+            // asked for in docs/vfx-ideas-1.md; each effect draws its own shape until the file is there
+            "ember-arc",
+            "fx-contact-hook",
+            "dusk-thread",
+            "dusk-snap",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
-        static readonly HashSet<string> grey = new HashSet<string> { "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust" };
+        static readonly HashSet<string> grey = new HashSet<string> { "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust",
+            "fx-contact-hook",
+        };
 
         /// <summary>True for the pieces the art list says to hold back for now (fx-crack, veil-ribbon, fx-spark, rime-sleet).</summary>
         public static bool Weak(string name) => name != null && weak.Contains(name);
