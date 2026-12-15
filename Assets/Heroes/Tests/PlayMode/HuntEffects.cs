@@ -80,7 +80,7 @@ namespace Heroes.Tests.PlayMode
             typeof(BossView).GetProperty("AtkGuard").SetValue(view, 3);
             var hit = typeof(BossView).GetMethod("HitSlot", BindingFlags.NonPublic | BindingFlags.Instance);
             Assert.AreEqual(3, (int)hit.Invoke(view, new object[] { 2 }), "a guarded strike should land on the guard");
-            Assert.AreEqual(2, (int)hit.Invoke(view, new object[] { 3 }), "the guard hit itself keeps its own slot");
+            Assert.AreEqual(3, (int)hit.Invoke(view, new object[] { 3 }), "the guard hit itself keeps its own slot");
             typeof(BossView).GetProperty("AtkGuard").SetValue(view, -1);
             Assert.AreEqual(2, (int)hit.Invoke(view, new object[] { 2 }), "no guard, no change");
         }
