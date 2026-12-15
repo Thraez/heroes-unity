@@ -1,7 +1,8 @@
 # Hero pieces: what is built (15 Dec)
 
 The design is in `docs/hero-piece-mode.md`. This file says what exists, where it differs and why. The rules half is done:
-switch, core, team-up, ten powers, bot, tests. The first drawing pass is in too (see Drawn, near the end).
+switch, core, team-up, ten powers, bot, tests. The first drawing pass is in too (see Drawn, near the end). The other seven
+powers came on 16 Dec: rules, bots, drawing and shots (see The seven powers of 16 Dec).
 
 **The mode was far too strong as first built** (pieces on the board from the start). With the default team, fights take well under half the moves. See Measured.
 
@@ -40,14 +41,22 @@ Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/Ed
 | Dawn | Glint (`glint`) | on-match | The boss waits 1 more move, once per boss attack. |
 | Vey | Shade (`shade`) | passive | Matches touching her deal 1.25 times the damage. |
 
-Brann, Oska, Lio, Garro, Orrin, Ione and Quill have pieces with no power.
+| Brann | Hearth (`hearth`) | passive | New ice does not take hold beside him. After each counted move ice beside him melts and every Ember gem touching him burns the boss for 3.5 times his attack. |
+| Oska | Hook (`hook`) | on-match | The two nearest Tide gems are pulled next to where she was, before the gems fall. |
+| Lio | Graft (`graft`) | on-match | The plain gems touching him turn the colour of the hero over his column. |
+| Garro | Temper (`temper`) | passive | A blast that goes off in his row or column goes off three wide. |
+| Orrin | Stonefall (`stonefall`) | passive | When he falls, he hits the boss for 2.5 times his attack for each row he fell. |
+| Ione | Scythe (`scythe`) | on-match | The gems on the two diagonals through her cell are cleared with her. |
+| Quill | Ditto (`ditto`) | on-match | The biggest match of this move so far hits the boss again, twice as hard. |
+
+Every hero now has a power: 8 on-match, 9 passive.
 
 **Team-up.** A cleared piece of a standing hero starts a group. On-match pieces touching it are cleared too, and so on from
 each of those. Passive pieces and pieces without a power stay, keep working and count. Two or more: each hero gains 0.5 charge,
 at most once per hero per move. Three or more: one joint hit for the summed attack, at most once per move.
 
 Names and player text are in `Data.PiecePowers`. The numbers (`PieceTeamCharge`, `SpringHeal`, `BarkTake`, `BarkMegaTake`,
-`WaterCharge`, `GlintWait`, `ShadeMul`) are in `Data` and tunable in `RulesTuning`.
+`WaterCharge`, `GlintWait`, `ShadeMul`, `HearthBurn`, `HookPull`, `StoneHit`, `DittoMul`) are in `Data` and tunable in `RulesTuning`.
 
 ## Where it differs from the spec
 
@@ -79,6 +88,58 @@ Names and player text are in `Data.PiecePowers`. The numbers (`PieceTeamCharge`,
 - A painted Tide gem stays Tide after Pell moves on.
 - The bot never makes a no-match swap. It adds points for power fires and groups and takes 2 off for clearing a passive.
 
+## The seven powers of 16 Dec
+
+None of them revives, and none adds up over moves: Hearth is capped by the four gems that can touch Brann, Stonefall by the
+rows left under Orrin, Ditto by one copy of one match.
+
+Two ideas in the design doc were left out, and two were bent:
+
+- **Stone Guard** (Orrin) was built and measured first. Boss pieces so rarely stand beside him that it went off 0.2 to 0.6
+  times a fight and changed nothing, so Stonefall took its place.
+- **Ink Swap** (Quill) needs a tap on the board and a second kind of swap, and no bot can play it yet. Ditto is his instead.
+- **Temper** first counted only blasts touching Garro. That saved 2 to 3%, so it now reaches along his row and column.
+- **Hearth** only melted ice, which does nothing on a boss with no ice. The burn gives a reason to stand him among Ember.
+
+Choices made without the owner:
+
+- Temper changes how wide a blast is when it goes off, not the special itself. A prism, a fusion and the wide blast from a
+  fusion are left alone.
+- Hearth burns at the end of a counted move, not at every step of a cascade, and not in a Rush. Ice that the boss throws at a
+  cell beside him does not take hold. The frost warning can still mark such a cell; that view was not in this work.
+- Hook and Graft never move or recolour a hero piece, a special or a boss piece.
+- Scythe cuts pay like any cleared gem, and a hero piece on the X is cleared too, with its own power.
+  A special on the X is set off, a shell stays.
+- Ditto copies the match with the most damage since the swap, from any hero, his own included. It copies damage only, never charge.
+- The player bot counts Ember gems beside Brann, blasts in Garro's lines and the rows left under Orrin. The four
+  on-match powers need nothing new: the bot tries each move and sees what they do.
+
+**Measured** outside Unity with the player bot, power on against off, same seeds, in moves. The team is the default one with
+that hero in place of the default of the colour (Orrin and Quill through Free picks). 150 fights swing by about 3.5 points
+either way, so the 2000-fight rows are the ones the numbers were set by;
+several of the 150-fight cells fall under 3%. Win rates did not move and no fight locked.
+
+| Power | Fights | Hollow Colossus | Rime Warden | Veil Tyrant | Cinder Swarm | Fires a fight |
+|---|---|---|---|---|---|---|
+| Hearth | 150 | -11.2% | -0.8% | -2.2% | -2.9% | 4.1 to 6.5 |
+| Hearth | 2000 | -9.0% | -2.2% | -4.0% | -3.3% | 4.5 to 6.5 |
+| Hook | 150 | -3.4% | -2.1% | -2.7% | -4.4% | 3.9 to 5.6 |
+| Hook | 2000 | -4.3% | -4.2% | -3.5% | -4.6% | 3.9 to 5.4 |
+| Graft | 150 | -3.7% | -5.7% | -0.8% | -6.0% | 4.1 to 5.3 |
+| Graft | 2000 | -5.7% | -5.9% | -3.9% | -3.8% | 4.1 to 5.7 |
+| Temper | 150 | -6.8% | -6.1% | -9.3% | -5.6% | 1.9 to 2.5 |
+| Temper | 2000 | -6.7% | -6.5% | -5.1% | -6.0% | 1.9 to 2.6 |
+| Stonefall | 150 | -7.9% | -1.9% | -5.2% | -5.1% | 5.3 to 7.6 |
+| Stonefall | 2000 | -5.5% | -3.9% | -3.9% | -4.2% | 5.7 to 7.7 |
+| Scythe | 150 | -10.0% | -7.0% | -6.7% | -9.4% | 3.5 to 5.2 |
+| Scythe | 2000 | -8.1% | -7.5% | -5.5% | -8.2% | 3.4 to 5.4 |
+| Ditto | 150 | -2.2% | -3.6% | -5.5% | -4.6% | 4.4 to 6.0 |
+| Ditto | 2000 | -5.1% | -4.4% | -4.5% | -4.5% | 4.4 to 6.1 |
+
+At 2000 fights every power lands between 3 and 12% on every boss but one: Hearth saves only 2.2% on the Rime Warden. Its
+burn is an Ember hit: 0.75 times against that Tide boss and 1.5 times against the Grove Colossus. A burn of 4 gave 2.7% there but 12.4% on the Colossus, so it stays at 3.5. The bot only looks one move
+ahead, so a player who places Brann, Garro or Orrin on purpose may get more than this.
+
 ## For the drawing side
 
 Read only helpers in `Rules`. A slot is an index into `g.team`; a cell is `row * 5 + column`.
@@ -89,7 +150,7 @@ Read only helpers in `Rules`. A slot is an index into `g.team`; a cell is `row *
 | `HeroCell(g, slot)` | Cell of that piece, or -1 while it is off the board (`g.hpq` lists those, in order) |
 | `HeroPieceOn(g, slot)` | The power works now: on the board, hero standing, a passive not frozen, Glint not yet used for this attack |
 | `HeroTouching(g, a, b)` | Both cells hold standing heroes' pieces that are side by side (Thread included) |
-| `PieceAuraCells(g, slot)` | Cells a working passive marks: neighbours (Spring, Shade), right cell (Tide Pool), cells above (Bark), other pieces in the row (Thread). Empty for the rest |
+| `PieceAuraCells(g, slot)` | Cells a working passive marks: neighbours (Spring, Shade, Hearth), his row and column (Temper), right cell (Tide Pool), cells above (Bark), other pieces in the row (Thread). Empty for the rest |
 | `FreeStepReady(g)` | Sola's free step can be used now |
 | `Data.PiecePowerOf(heroDef or name)` | Key, Name, Text, Passive, or null |
 
@@ -99,11 +160,21 @@ a still board.
 | `op` | Fields | When |
 |---|---|---|
 | `clear` | `j, slot` | A piece leaves the board, for any reason. Raised after the step's `match` and `bosshit` events |
-| `power` | `j, slot, key` | A power worked. Extra fields: `cells` (flare, tidepool: gems that changed colour), `to` (watering: slot charged) |
+| `power` | `j, slot, key` | A power worked. Extra fields: `cells` (flare, tidepool: gems that changed colour), `to` (watering: slot charged). The seven of 16 Dec are in the next table |
 | `team` | `cells, slots, n, joint` | A group was paid. `cells` and `slots` match by index. With `joint`, the next `bosshit` is the joint hit |
 | `step` | `j, slot, free` | A swap without a match, right after `swap`. `j` is the piece's new cell |
 | `bark` | `slot, by` | A hit on `slot` was halved by the hero in `by`, right before `hurt` |
 | `back` | `j, slot, old` | A piece came back; `old` is the colour of the gem it replaced |
+
+| `key` | Extra fields on `power` |
+|---|---|
+| `hearth` | `cells` (Ember gems that burned), `melt` (cells that thawed) |
+| `hook` | `cells` (where the gems are now), `from` (where they were), matched by index |
+| `graft` | `cells`, `to` (slot whose colour they took) |
+| `temper` | `j` is Garro's cell, `at` the blast's. The `blast` event that follows is the wide one |
+| `stonefall` | `j` is the cell he landed in, `rows`. Comes after `fall` |
+| `scythe` | `cells` (cut), `ks` (their colours), matched by index |
+| `ditto` | `c`, `by` (slot of the copied match). The next `bosshit` is the copy |
 
 Order in a resolve step: `blast`, `primed`, `match` and `bosshit` (with `power` for Shade), `power` (Spring), `clear`, `power`
 (on-match), `power` (Thread), `team`, joint `bosshit`, `born` (Anvil's blast too), `chain`, `fall`.
@@ -199,6 +270,12 @@ Code: `Presentation/HeroesGame.Pieces.cs` (drawn from state), `Presentation/Hero
 - Power effects: a ghost medallion where a cleared piece stood, a pulse on a passive piece, a mark per power (heal glow
   on the team, guard glow and column light for Bark, coloured cells for Flare and Tide Pool, a mote to the hero or the
   boss for Watering and Glint), and a stronger pulse, link flare and joint ring for a team-up.
+- The seven of 16 Dec use paintings the game already had: flames and coals for Hearth, a water stream for Hook, vines and
+  blooms for Graft, the hammer for Temper, a crack with dust for Stonefall, two crossed blades for Scythe, a shard and a
+  second strike on the boss for Ditto. Strips between cells and Stonefall's timing have numbers in `HeroPieceTuning`.
+- Where a power has no painted mark (these seven, for now) the hero list and the boss info panel show the hero's face.
+- Their shots: `pm_hearth`, `pm_hook`, `pm_graft`, `pm_temper`, `pm_stonefall`, `pm_scythe`, `pm_ditto`, each with a
+  `_before` and a `_late`, plus `pm_pick_faces` and `pm_info_faces`.
 - Reduced motion: no growing, bobbing or dropping in; the glows hold still and a pulse only flashes the rim.
 - The cast note line says what a power did in one line. An ability's note is never replaced, and a passive speaks once
   per move per hero.
@@ -208,6 +285,23 @@ Code: `Presentation/HeroesGame.Pieces.cs` (drawn from state), `Presentation/Hero
 1. Drawing still to do: tutorial hints. The power texts are in the boss info panel (tap the boss), section Hero pieces,
    while the switch is on; a long press on a piece shows nothing yet.
 2. A play test, then the balance questions above.
-3. The other seven powers: Brann, Oska, Lio, Garro, Orrin, Ione, Quill.
+3. Seven painted marks, asked for below.
 4. Bot moves that use no-match swaps, so Sola and positioning can be measured.
 5. Casting by matching.
+
+## Image briefs: seven power marks
+
+Same style and use as `piece-icons-1` and `piece-icons-2` in `docs/art-requests-1.md`. Save them as
+`Assets/Heroes/Resources/UI/piece-icons-3.png` and `piece-icons-4.png`, cut to one even row like the first two. The order
+left to right matters, and the game shows them by itself once the files are there: `UiArt.cs` already knows both names.
+
+```
+piece-icons-3. Five simple icons in one row with clear gaps, each a bold flat shape with a soft bevel: a stone hearth with a small fire in it, a curved fishing hook with a drop of water, a cut twig bound to a branch with one new leaf, a sun-faced war hammer, a heavy boulder falling with two short lines above it. Wide 3:2. BLACK, WHITE ONLY.
+
+piece-icons-4. Two simple icons side by side with a clear gap, in the same bold flat style with a soft bevel: two crossed scythe blades that make an X, a quill pen with its own fainter copy just behind it. Wide 3:2. BLACK, WHITE ONLY.
+```
+
+| File | Where it shows | Why |
+|---|---|---|
+| `piece-icons-3` | Power marks for Hearth, Hook, Graft, Temper, Stonefall (hero list, boss info panel) | These show the hero's face now |
+| `piece-icons-4` | Power marks for Scythe, Ditto | Same |

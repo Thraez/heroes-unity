@@ -88,7 +88,7 @@ namespace Heroes.Logic
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
     // colour K (shatter). Kind 6: the bottom N rows (wash). At is the cell the effect starts from.
     public sealed class Pop { public int At, Kind, K, N; }
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; }
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; public List<int> Cut; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
     // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
     // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.
@@ -184,6 +184,9 @@ namespace Heroes.Logic
         public int hpMove;          // the move (made) that hpPaid and hpJoint are about
         public bool[] hpPaid;       // slots that had their side by side charge this move
         public bool hpJoint;        // the joint hit landed this move
+        public int hpTopMove;       // the move (made) that the biggest match below is about
+        public double hpTop, hpTopSeen;         // Ditto: that match's hit before the boss's own multipliers, and the damage it did
+        public int hpTopC, hpTopSlot;           // and its colour and the hero who hit
         public int hpTeams, hpJoints;           // side by side groups paid, and joint hits
         public int hpRests, hpWaits;            // rests, and rests after which a living hero's piece still had to wait
         public double endT;

@@ -124,7 +124,7 @@ namespace Heroes.Logic
         public static int BossTarget(Game g, bool atHit = false) { var b = g.boss; if (b.Kind == "veil") return FullestBar(g); if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g, atHit); if (t >= 0) return t; } return b.Target; }
         static List<int> IceCells(Game g, List<int> cells, int thaw)
         {
-            var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0) { g.ice[j] = thaw; set.Add(j); }
+            var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0 && !Warm(g, j)) { g.ice[j] = thaw; set.Add(j); }
             while (set.Count > 0 && CountPlays(g) < MinPlays) { g.ice[set[set.Count - 1]] = 0; set.RemoveAt(set.Count - 1); }
             return cells.Where(j => g.ice[j] != 0).ToList();
         }
@@ -956,6 +956,7 @@ namespace Heroes.Logic
                 if (g.hpc != null) HeroPiecesAtRest(g);
                 bool moved = g.moveOpen; g.moveOpen = false;
                 g.res = null; if (moved) RampMove(g);
+                if (moved && g.hpc != null && !g.over) HeroMoveEnd(g);
                 EnsurePlay(g);
                 return;
             }
@@ -1005,6 +1006,7 @@ namespace Heroes.Logic
                 int j = queue[0]; queue.RemoveAt(0); P[j] = false;
                 if (!gone[j]) ownCell = j;   // a primed special still on the board: its own gem pops with its blast
                 int kind = fk.TryGetValue(j, out var fkj) && fkj != 0 ? fkj : S[j], k = G[j]; var cells = new List<int>();
+                if (kind == 1 && g.hpc != null && Temper(g, j)) kind = 3;
                 // A primed special leaves the board as it fires. Its cell was paid when it was matched or caught, so it is not paid again.
                 gone[j] = true;
                 if (kind == 4) { for (int i = 0; i < G.Length; i++) cells.Add(i); }
@@ -1054,7 +1056,7 @@ namespace Heroes.Logic
                 Matched(g, c, n); SunMatch(g, gr.Cells);
                 if (alive)
                 {
-                    double hm = g.hpc != null ? Shade(g, gr) : 1;
+                    double hm = g.hpc != null ? Shade(g, gr) : 1, did = g.dealt;
                     foreach (var x in A.who)
                     {
                         HitBoss(g, x.Atk * g.atkMul * sm * cm * fm * hm / K, x.C, false, x.Slot);
@@ -1066,6 +1068,7 @@ namespace Heroes.Logic
                             if (g.lab.wants && ((x.Want == "big" && n >= 4) || (x.Want == "chain" && chain >= 2) || (x.Want == "column" && gr.Cells.Any(j => j % Gemc == x.Slot)))) AddCharge(g, x, 0.5 * sm * qm / K);
                         }
                     }
+                    if (g.hpc != null && !g.over) KeepTop(g, A.who, sm * cm * fm * hm, g.dealt - did);
                 }
                 else if (g.lab.revive && credit) foreach (var x in A.hs) AddRev(g, x, sm * cm / A.hs.Count);
                 if (g.over) return;
@@ -1112,7 +1115,9 @@ namespace Heroes.Logic
             for (int j = 0; j < G.Length; j++) if (gone[j]) { G[j] = -1; S[j] = 0; g.ice[j] = 0; }
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
+            int[] stones = g.hpc != null ? Stones(g) : null;
             Gravity(g); g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
+            if (stones != null) Stonefall(g, stones);
         }
     }
 }

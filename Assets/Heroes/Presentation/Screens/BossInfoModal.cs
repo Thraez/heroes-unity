@@ -125,7 +125,7 @@ namespace Heroes.Presentation
             {
                 var p = Data.PiecePowerOf(name); if (p == null || n >= lines.Count) continue;
                 var row = UiParts.RowBox(list, "Piece-" + p.Key, 18, TextAnchor.UpperLeft);
-                UiParts.PieceIcon(row, p.Key, k.infoIcon, UiParts.Element(ElementOf(name)));
+                UiParts.PieceMark(row, name, p.Key, k.infoIcon, ElementOf(name));
                 var t = UiParts.Text(row, lines[n++], k.bodyFont, k.ink); UiKit.Le(t.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
             }
         }

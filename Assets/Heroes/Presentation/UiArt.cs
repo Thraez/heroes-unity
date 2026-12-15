@@ -30,8 +30,9 @@ namespace Heroes.Presentation
             return s;
         }
 
-        // the two painted rows of power marks, left to right, by the power's key (docs/art-requests-1.md, 26 and 27)
-        static readonly string[][] pieceIcons = { new[] { "anvil", "spring", "bark", "lightfeet", "thread" }, new[] { "flare", "tidepool", "watering", "glint", "shade" } };
+        // the painted rows of power marks, left to right, by the power's key (docs/art-requests-1.md, 26 and 27; the last two
+        // rows are asked for at the end of docs/hero-piece-mode-built.md and show by themselves once the files are there)
+        static readonly string[][] pieceIcons = { new[] { "anvil", "spring", "bark", "lightfeet", "thread" }, new[] { "flare", "tidepool", "watering", "glint", "shade" }, new[] { "hearth", "hook", "graft", "temper", "stonefall" }, new[] { "scythe", "ditto" } };
 
         /// <summary>The mark of a hero piece's power (PiecePowerDef.Key), white, to be tinted; null without the painting or for an unknown key.</summary>
         public static Sprite PieceIcon(string key)
@@ -39,7 +40,7 @@ namespace Heroes.Presentation
             for (int s = 0; s < pieceIcons.Length; s++)
             {
                 int i = System.Array.IndexOf(pieceIcons[s], key);
-                if (i >= 0) return Part("piece-icons-" + (s + 1), key, new Rect(i / 5f, 0, 0.2f, 1));
+                if (i >= 0) return Part("piece-icons-" + (s + 1), key, new Rect(i / (float)pieceIcons[s].Length, 0, 1f / pieceIcons[s].Length, 1));
             }
             return null;
         }

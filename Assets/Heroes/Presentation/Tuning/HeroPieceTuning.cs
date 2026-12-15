@@ -57,6 +57,10 @@ namespace Heroes.Presentation
         [Tooltip("Glow size on a cell a power changed.")] public float cellGlow = 230;
         [Tooltip("Seconds a power's mote takes to fly to a hero or the boss.")] public float moteTime = 0.35f;
         [Tooltip("Seconds of a glow on a hero's figure (heal, guard, charge).")] public float figureGlowTime = 0.5f;
+        [Tooltip("Hook, Graft and Scythe draw a painted strip between cells: its thickness for the water and the vine, and for Scythe's blade.")] public Vector2 stripWidth = new Vector2(96, 150);
+        [Tooltip("Seconds of a painted strip.")] public float stripTime = 0.42f;
+        [Tooltip("Stonefall: seconds after the rules' fall until the dust and the crack show, so they land with the gem.")] public float stoneLand = 0.22f;
+        [Tooltip("Stonefall: width of the crack for a fall of one row, and what each more row adds.")] public Vector2 stoneCrack = new Vector2(210, 45);
         [Tooltip("Joint hit: a ring that grows from the group's middle, start and end radius.")] public Vector2 jointRing = new Vector2(60, 420);
         public Color healColour = new Color(0.55f, 1f, 0.6f, 1f);
         public Color guardColour = new Color(0.75f, 0.6f, 0.35f, 1f);

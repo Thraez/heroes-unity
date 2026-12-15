@@ -285,7 +285,7 @@ namespace Heroes.Presentation
             UiParts.Text(body, MenuText.Ability(h), k.bodyFont, k.ink);
             if (Store.GetBool("heropieces")) { var p = Data.PiecePowerOf(h); if (p != null)
                 {
-                    var gem = UiParts.RowBox(body, "PiecePower", 10, TextAnchor.UpperLeft); UiParts.PieceIcon(gem, p.Key, k.heroStar * 1.4f, e);
+                    var gem = UiParts.RowBox(body, "PiecePower", 10, TextAnchor.UpperLeft); UiParts.PieceMark(gem, h.Name, p.Key, k.heroStar * 1.4f, c);
                     var line = UiParts.Text(gem, UiKit.Tint("Gem, " + p.Name + ":", e) + " " + p.Text, k.smallFont, k.ink2); UiKit.Le(line.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
                 } }
             if (Store.GetBool("wants") && !string.IsNullOrEmpty(h.Want) && Data.Wants.TryGetValue(h.Want, out var w)) UiParts.Text(body, "Wants: " + w.Short, k.smallFont, k.gold);

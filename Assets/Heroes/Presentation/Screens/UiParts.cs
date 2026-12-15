@@ -717,6 +717,13 @@ namespace Heroes.Presentation
             im.rectTransform.sizeDelta = new Vector2(size, size); Pin(im.gameObject, size, size); return im;
         }
 
+        /// <summary>The mark of a hero piece's power, or the hero's own face in a ring while that mark has no painting.</summary>
+        public static void PieceMark(Transform parent, string hero, string key, float size, int element)
+        {
+            if (PieceIcon(parent, key, size, Element(element)) != null) return;
+            var a = HeroArtLibrary.HeroArt(hero); Portrait(parent, size).Set(a != null ? a.bust : null, hero, element);
+        }
+
         // The mockup's icons are drawn on a 48 x 48 grid with y down; the painter works from -1 to 1 with y up.
         static Vector2 G(float x, float y) => new Vector2((x - 24) / 24, (24 - y) / 24);
 

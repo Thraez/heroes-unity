@@ -107,10 +107,137 @@ namespace Heroes.Presentation
                         BandShot.Dart(FxLayer.Travel, at, boss, 40, 0, k.moteTime * 1.4f, "sun-glint", 1, 90, () => BandShot.Burst(FxLayer.Impact, boss, "sun-flare", 0, 240, 0.45f, 20));
                         break;
                     }
+                case "hearth":
+                    {
+                        // a flame stands up on every Ember gem beside him and throws a coal at the boss; ice goes in a splash
+                        var hot = e.Ints("cells"); var melt = e.Ints("melt"); var boss = fx.BossCentre; int n = 0;
+                        if (hot != null) foreach (int b in hot)
+                            {
+                                if (!Cell(b)) continue;
+                                var p = HeroesFx.Cell(b);
+                                Paint(FxLayer.BoardFx, p + new Vector2(0, 20), "ember-tongue", n % 4, 110, 0.5f, 0, Color.white, 0.04f * n);
+                                BandShot.Dart(FxLayer.Travel, p, boss, 30 + 20 * n, 0.08f + 0.05f * n, k.moteTime * 1.2f, "ember-coal", n % 4, 64, null);
+                                n++;
+                            }
+                        if (n > 0) S.After(0.08f + k.moteTime * 1.2f, () => BandShot.Burst(FxLayer.Impact, boss, "ember-burst", 0, 170 + 30 * n, 0.45f), true);
+                        if (melt != null) foreach (int b in melt) if (Cell(b)) BandShot.Burst(FxLayer.BoardFx, HeroesFx.Cell(b), "tide-splash", 0, k.cellGlow * 0.8f, 0.45f);
+                        break;
+                    }
+                case "hook":
+                    {
+                        // a stream of water drags each gem from where it was to its place beside her
+                        var to = e.Ints("cells"); var from = e.Ints("from"); if (to == null || from == null) break;
+                        for (int i = 0; i < to.Count && i < from.Count; i++)
+                        {
+                            if (!Cell(to[i]) || !Cell(from[i])) continue;
+                            Vector2 a = HeroesFx.Cell(from[i]), b = HeroesFx.Cell(to[i]);
+                            Strip(a, b, "tide-stream", k.stripWidth.x, k.stripTime, 0.05f * i);
+                            Paint(FxLayer.BoardFx, b, "tide-splash", 3, k.cellGlow * 0.8f, 0.4f, 0, Color.white, 0.05f * i + k.stripTime * 0.4f);
+                        }
+                        break;
+                    }
+                case "graft":
+                    {
+                        // vines run out of his cell and a bud opens on every gem they reach, lit in its new colour
+                        var cells = e.Ints("cells"); int to = e.Int("to"); if (cells == null) break;
+                        var nc = to >= 0 && to < g.team.Length ? Glow(g.team[to].C) : col; float d = 0;
+                        foreach (int b in cells)
+                        {
+                            if (!Cell(b)) continue;
+                            var p = HeroesFx.Cell(b);
+                            Strip(at, p, "grove-vine", k.stripWidth.x * 0.6f, k.stripTime, d);
+                            Fx.Glow(FxLayer.BoardFx, p, nc, k.cellGlow, 0.45f, 2f, d + k.stripTime * 0.3f);
+                            Paint(FxLayer.BoardFx, p, "grove-bloom", 3, 92, 0.5f, 0, Color.white, d + k.stripTime * 0.3f);
+                            d += 0.04f;
+                        }
+                        if (to >= 0 && to < 5) fx.CardGlow(to, 0.4f);
+                        break;
+                    }
+                case "temper":
+                    {
+                        // his hammer comes down on the blast; the wide blast itself is the board's own
+                        int b = e.Int("at"); if (!Cell(b)) break;
+                        var p = HeroesFx.Cell(b); bool calm = Calm;
+                        S.Sprite(FxLayer.BoardFx, FxArt.Pick("prop-hammer"), p, new Vector2(120, 180), new Color(1, 1, 1, 0), FxMat.Alpha(), 0.4f, (it, q) =>
+                        {
+                            it.rt.localRotation = Quaternion.Euler(0, 0, calm ? -20 : Mathf.Lerp(60, -35, Ease.InQuad(Ease.Win(q, 0, 0.35f))));
+                            it.img.color = new Color(1, 1, 1, Ease.Win(q, 0, 0.1f) * (1 - Ease.Win(q, 0.6f, 1)));
+                        }, 0, true);
+                        Paint(FxLayer.BoardFx, p, "sun-flare", 0, k.cellGlow * 1.3f, 0.45f, 0, Color.white, 0.14f);
+                        CellRing(at, col, k);
+                        break;
+                    }
+                case "stonefall":
+                    {
+                        // he lands: dust to both sides and a crack that grows with the fall, then a stone's worth of light at the boss
+                        float d = k.stoneLand, w = k.stoneCrack.x + k.stoneCrack.y * Mathf.Max(0, e.Int("rows") - 1); var boss = fx.BossCentre;
+                        Paint(FxLayer.BoardFx, at, "fx-crack", 0, w, 0.5f, Fx.Rand(-30, 30), Color.Lerp(col, Color.white, 0.3f), d);
+                        for (int i = 0; i < 2; i++) Paint(FxLayer.BoardFx, at + new Vector2(i == 0 ? -70 : 70, -56), "fx-dust", i, 150, 0.55f, 0, new Color(0.85f, 0.78f, 0.62f), d);
+                        BandShot.Dart(FxLayer.Travel, at, boss, 40, d, k.moteTime * 1.2f, "colossus-debris", 1, 70, () => Paint(FxLayer.Impact, boss, "fx-impact", 0, w, 0.4f, 0, col, 0));
+                        S.After(d, () => S.Shake(1), true);
+                        break;
+                    }
+                case "scythe":
+                    {
+                        // two blades, corner to corner of what the X reaches on the board, and every cut gem breaks in its colour
+                        if (!Cell(j)) break;
+                        int r = j / 5, cc = j % 5;
+                        for (int q = 0; q < 2; q++)
+                        {
+                            int dir = q == 0 ? 1 : -1, up = Mathf.Min(r, dir > 0 ? cc : 4 - cc), dn = Mathf.Min(4 - r, dir > 0 ? 4 - cc : cc);
+                            if (up + dn == 0) continue;
+                            Strip(HeroesFx.Cell(j - up * (5 + dir)), HeroesFx.Cell(j + dn * (5 + dir)), "dusk-slash", k.stripWidth.y, k.stripTime, 0.06f * q);
+                        }
+                        var cells = e.Ints("cells"); var ks = e.Ints("ks");
+                        if (cells != null) for (int i = 0; i < cells.Count; i++)
+                                if (Cell(cells[i])) Paint(FxLayer.BoardFx, HeroesFx.Cell(cells[i]), "fx-gemshard", i % 4, k.cellGlow, 0.45f, Fx.Rand(-35, 35), Glow(ks != null && i < ks.Count ? ks[i] : c), 0.06f);
+                        break;
+                    }
+                case "ditto":
+                    {
+                        // the match flies again: a shard of night from Quill, and the mark of the copied match on the boss in its own colour
+                        var boss = fx.BossCentre; var mc = Glow(e.Int("c")); int by = e.Int("by");
+                        BandShot.Burst(FxLayer.BoardFx, at, "dusk-sigil", 0, k.cellGlow, 0.45f);
+                        for (int i = 0; i < 2; i++) BandShot.Dart(FxLayer.Travel, at, boss, 30 + 60 * i, 0.07f * i, k.moteTime * 1.3f, "dusk-shard", i, 80, null);
+                        for (int i = 0; i < 2; i++) Paint(FxLayer.Impact, boss + new Vector2(50 * i - 25, 30 * i - 15), "fx-impact", 1 + i, 240 + 90 * i, 0.45f, 25 * i, mc, k.moteTime * 1.3f + 0.1f * i);
+                        if (by >= 0 && by < 5) fx.CardGlow(by, 0.4f);
+                        break;
+                    }
                 default:
                     CellRing(at, col, k);
                     break;
             }
+        }
+
+        bool Calm => S.feel != null && S.feel.reducedMotion;
+
+        /// <summary>One painted piece that opens at a point and fades, like BandShot.Burst, with a delay and a tint for the grey pieces.
+        /// Reduced motion: it fades in at full size.</summary>
+        void Paint(FxLayer layer, Vector2 at, string art, int cell, float width, float life, float turn, Color tint, float delay)
+        {
+            var sp = FxArt.Pick(art, cell); if (sp == null) return;
+            bool calm = Calm; var col = FxArt.Tintable(art) ? tint : Color.white;
+            var it0 = S.Sprite(layer, sp, at, new Vector2(width, width / Mathf.Max(0.05f, FxArt.Aspect(art))), Fx.Hdr(col, 0), FxArt.Additive(art) ? FxMat.Add(1.2f) : FxMat.Alpha(), life, (it, p) =>
+            {
+                it.rt.localScale = Vector3.one * (calm ? 1 : 0.55f + 0.45f * Ease.OutCubic(p * 2.5f));
+                it.img.color = Fx.Hdr(col, Ease.Win(p, 0, 0.1f) * (1 - Ease.InQuad(Ease.Win(p, 0.35f, 1))));
+            }, delay, true);
+            it0.rt.localRotation = Quaternion.Euler(0, 0, turn);
+        }
+
+        /// <summary>A painted strip laid from one cell to another, its right end at <paramref name="to"/>. It runs out along the
+        /// way and fades; with Reduced motion it only fades.</summary>
+        void Strip(Vector2 from, Vector2 to, string art, float width, float life, float delay)
+        {
+            var sp = FxArt.Pick(art); if (sp == null) return;
+            bool calm = Calm; var d = to - from; float len = d.magnitude + 60; var dir = d.normalized; var start = from - dir * 30;
+            var it0 = S.Sprite(FxLayer.BoardFx, sp, from, new Vector2(calm ? len : 1, width), new Color(1, 1, 1, 0), FxArt.Additive(art) ? FxMat.Add(1.4f) : FxMat.Alpha(), life, (it, p) =>
+            {
+                float l = calm ? len : len * Mathf.Max(0.05f, Ease.OutCubic(Ease.Win(p, 0, 0.45f)));
+                it.rt.sizeDelta = new Vector2(l, width); it.rt.anchoredPosition = start + dir * l * 0.5f;
+                it.img.color = new Color(1, 1, 1, Ease.Win(p, 0, 0.08f) * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
+            }, delay, true);
+            it0.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
         }
 
         /// <summary>Light Feet: Sola's free step leaves a few glints on her new cell.</summary>

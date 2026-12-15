@@ -134,7 +134,24 @@ namespace Heroes.Logic.Bots
             if (bs.Kind == "mega") v += bs.Broken ? MegaStop : MegaStop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
             v += 25 * Math.Min(4, bs.Timer);
             if (g.piece != null) foreach (var p in g.piece) if (p != null) v -= p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
+            if (g.hpc != null) v += Pieces(g);
             return v + Ahead * Offers(g);
+        }
+
+        // Hero pieces: what a piece is worth where it stands, for the moves after this one. Only the powers that pay for a good
+        // place are here; everything a power does in the move itself is already in the numbers above.
+        static double Pieces(Game g)
+        {
+            double v = 0;
+            foreach (var h in g.team)
+            {
+                string key = PiecePowerOf(h.Name)?.Key; if (key == null || !Rules.HeroPieceOn(g, h.Slot)) continue;
+                int j = Rules.HeroCell(g, h.Slot); double hit = h.Atk * g.atkMul * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
+                if (key == "hearth") for (int b = 0; b < g.gems.Length; b++) if (Rules.GemAdj(j, b) && g.gems[b] == h.C) v += 0.7 * HearthBurn * hit;
+                if (key == "stonefall") v += 0.3 * StoneHit * hit * (g.GR - 1 - j / Gemc);   // the rows left to fall
+                if (key == "temper") for (int b = 0; b < g.sg.Length; b++) if (g.sg[b] == 1 && (b / Gemc == j / Gemc || b % Gemc == j % Gemc)) v += 100;   // it would go off three wide
+            }
+            return v;
         }
 
         // The best plain sight of the next move: the match or fusion the board offers now, before anything falls.

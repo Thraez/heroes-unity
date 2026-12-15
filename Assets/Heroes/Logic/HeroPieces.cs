@@ -21,14 +21,15 @@ namespace Heroes.Logic
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
 
-        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring and Shade, the gem on the
+        /// <summary>The cells a working passive power marks, for drawing: the four neighbours for Spring, Shade and Hearth, the piece's row and column for Temper, the gem on the
         /// right for Tide Pool, the cells above the piece up to its hero's feet for Bark, the other standing heroes' pieces in
         /// the row for Thread. Empty when the power is off or marks nothing.</summary>
         public static List<int> PieceAuraCells(Game g, int slot)
         {
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
             string key = PiecePowerOf(g.team[slot].Name).Key;
-            if (key == "spring" || key == "shade") o = Around(g, j);
+            if (key == "spring" || key == "shade" || key == "hearth") o = Around(g, j);
+            else if (key == "temper") { for (int b = 0; b < g.hpc.Length; b++) if (b != j && InLine(b, j)) o.Add(b); }
             else if (key == "tidepool") { if ((j + 1) % Gemc != 0 && Paintable(g, j + 1)) o.Add(j + 1); }
             else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
             else if (key == "thread") for (int b = 0; b < g.hpc.Length; b++) if (b / Gemc == j / Gemc && HeroTouching(g, j, b)) o.Add(b);
@@ -86,7 +87,7 @@ namespace Heroes.Logic
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; var seen = new int[5];
+            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; var seen = new int[5];
             foreach (var h in g.team)
             {
                 if (h.Bench) continue;
@@ -121,15 +122,26 @@ namespace Heroes.Logic
 
         /// <summary>From the cleared cells (gone): every on-match piece touching a cleared hero piece is cleared with it, and so on;
         /// its cell is added to gone and to extra. Returns the groups of two or more. Passive pieces, and pieces without a
-        /// power, stay on the board and count. A piece under a special waiting to go off counts but is not cleared.</summary>
-        public static List<HeroTeam> HeroTeams(Game g, bool[] gone, List<int> extra)
+        /// power, stay on the board and count. A piece under a special waiting to go off counts but is not cleared.
+        /// Scythe: the plain gems on the two diagonals through a cleared piece with that power are cleared too (cut), hero pieces
+        /// among them; specials on them are set off (lit) and shells stay, as with a blast.</summary>
+        public static List<HeroTeam> HeroTeams(Game g, bool[] gone, List<int> extra, List<int> cut = null, List<int> lit = null)
         {
             int n = gone.Length; var open = new List<int>();
             for (int j = 0; j < n; j++) if (gone[j] && g.hpc[j] >= 0 && g.team[g.hpc[j]].Hp > 0) open.Add(j);
             var starts = new List<int>(open);
             for (int i = 0; i < open.Count; i++)
+            {
+                if (PowerCell(g, g.hpc[open[i]], "scythe") == open[i])
+                    for (int b = 0; b < n; b++)
+                    {
+                        if (gone[b] || g.prime[b] || Shelled(g, b) || Math.Abs(b / Gemc - open[i] / Gemc) != Math.Abs(b % Gemc - open[i] % Gemc)) continue;
+                        if (g.sg[b] != 0) { if (lit != null && !lit.Contains(b)) lit.Add(b); continue; }
+                        gone[b] = true; extra.Add(b); cut?.Add(b); if (g.hpc[b] >= 0 && g.team[g.hpc[b]].Hp > 0) { open.Add(b); starts.Add(b); }
+                    }
                 for (int b = 0; b < n; b++)
                     if (!gone[b] && g.sg[b] == 0 && HeroTouching(g, open[i], b) && OnMatch(g, g.hpc[b])) { gone[b] = true; extra.Add(b); open.Add(b); }
+            }
             var o = new List<HeroTeam>(); var seen = new bool[n];
             foreach (int s in starts)
             {
@@ -150,7 +162,9 @@ namespace Heroes.Logic
         }
         static List<HeroTeam> ChainHeroPieces(Game g, List<Group> groups, bool[] gone, List<int> extra)
         {
-            var teams = HeroTeams(g, gone, extra);
+            var cut = new List<int>(); var lit = new List<int>(); var teams = HeroTeams(g, gone, extra, cut, lit); g.res.Cut = cut;
+            foreach (int b in lit) { g.prime[b] = true; extra.Add(b); }   // paid now, like one a blast catches; it goes off on a later step
+            if (lit.Count > 0) Ev(g, E("primed").Add("cells", lit).Add("ks", lit.ConvertAll(b => g.sg[b])));
             // With Swap credit the charge counts only when the swapped gem's match started the group.
             foreach (var t in teams)
                 t.Credit = !g.lab.swapcredit || (g.res.Chain == 1 && groups.Exists(x => (x.Cells.Contains(g.res.A) || x.Cells.Contains(g.res.B)) && x.Cells.Exists(j => t.Cells.Contains(j))));
@@ -172,6 +186,18 @@ namespace Heroes.Logic
                 g.hpJoint = true; g.hpJoints++; double sum = 0; foreach (int s in t.Slots) sum += g.team[s].Atk;
                 HitBoss(g, sum * g.atkMul, g.team[t.First].C, true, t.First); if (g.over) return;
             }
+        }
+
+        static bool InLine(int a, int b) => a / Gemc == b / Gemc || a % Gemc == b % Gemc;
+        // Temper: a blast in cell j, about to go off, has the piece in its row or column, so it would catch him, and becomes the three wide one a fusion makes.
+        static bool Temper(Game g, int j)
+        {
+            for (int s = 0; s < g.team.Length; s++)
+            {
+                int h = PowerCell(g, s, "temper"); if (h < 0 || !InLine(h, j)) continue;
+                Ev(g, PowerEvent(g, h, s, "temper").Add("at", j)); return true;
+            }
+            return false;
         }
 
         // Shade: what a match's damage is multiplied by. Two Shades on one match do not stack.
@@ -215,6 +241,16 @@ namespace Heroes.Logic
                 if (key == "anvil") { if (g.hpAnvil == GlintMark(g)) continue; g.hpAnvil = GlintMark(g); born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
+                else if (key == "scythe") { var cut = g.res.Cut ?? new List<int>(); Ev(g, PowerEvent(g, j, s, key).Add("cells", cut).Add("ks", cut.ConvertAll(b => g.gems[b]))); }
+                else if (key == "ditto") { Ditto(g, j, s); if (g.over) return; }
+                else if (key == "hook") Hook(g, gone, j, s);
+                else if (key == "graft")
+                {
+                    // the hero standing over his column picks the colour; with nobody standing there nothing grows
+                    var h = g.team[j % Gemc]; if (h.Hp <= 0) continue;
+                    var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != h.C) { g.gems[b] = h.C; cells.Add(b); }
+                    if (cells.Count > 0) Ev(g, PowerEvent(g, j, s, key).Add("cells", cells).Add("to", h.Slot));
+                }
                 else if (key == "flare")
                 {
                     var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != g.team[s].C) { g.gems[b] = g.team[s].C; cells.Add(b); }
@@ -222,6 +258,37 @@ namespace Heroes.Logic
                 }
             }
             PayHeroTeams(g, teams);
+        }
+
+        // Hook: the nearest plain gems of her colour (ties: the lower cell) change places with the plain gems beside the empty
+        // cell. Gems already beside it stay, and every gem taken is on the board still, so nothing is made or lost.
+        static void Hook(Game g, bool[] gone, int j, int s)
+        {
+            int c = g.team[s].C; var to = new List<int>(); var from = new List<int>(); var free = new List<int>();
+            foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != c) free.Add(b);
+            int Far(int b) => Math.Abs(b / Gemc - j / Gemc) + Math.Abs(b % Gemc - j % Gemc);
+            foreach (int t in free)
+            {
+                if (from.Count >= HookPull) break;
+                int best = -1; for (int b = 0; b < gone.Length; b++) if (!gone[b] && b != j && !GemAdj(b, j) && g.gems[b] == c && Paintable(g, b) && (best < 0 || Far(b) < Far(best))) best = b;
+                if (best < 0) break;
+                g.gems[best] = g.gems[t]; g.gems[t] = c; from.Add(best); to.Add(t);
+            }
+            if (to.Count > 0) Ev(g, PowerEvent(g, j, s, "hook").Add("cells", to).Add("from", from));
+        }
+
+        // Ditto: the biggest match of this move so far, by the damage it did; a move lasts until the next counted swap.
+        static void KeepTop(Game g, List<Hero> who, double mul, double did)
+        {
+            if (g.hpTopMove != g.made) { g.hpTopMove = g.made; g.hpTop = g.hpTopSeen = 0; }
+            if (did <= g.hpTopSeen) return;
+            double atk = 0; foreach (var x in who) atk += x.Atk;
+            g.hpTopSeen = did; g.hpTop = atk / who.Count * g.atkMul * mul; g.hpTopC = who[0].C; g.hpTopSlot = who[0].Slot;
+        }
+        static void Ditto(Game g, int j, int s)
+        {
+            if (g.hpTopMove != g.made || g.hpTop <= 0) return;
+            Ev(g, PowerEvent(g, j, s, "ditto").Add("c", g.hpTopC).Add("by", g.hpTopSlot)); HitBoss(g, g.hpTop * DittoMul, g.hpTopC, true, g.hpTopSlot);
         }
 
         // ---- moving ----
@@ -251,6 +318,46 @@ namespace Heroes.Logic
                 return d * take;
             }
             return d;
+        }
+
+        // ---- falling ----
+
+        // Stonefall: where each working piece with the power stands before the gems fall (-1: no such piece).
+        static int[] Stones(Game g) { var o = new int[g.team.Length]; for (int s = 0; s < o.Length; s++) o[s] = PowerCell(g, s, "stonefall"); return o; }
+        // After the fall: one hit for every row the piece dropped. A piece drops at most four rows before it has to be cleared
+        // and come back to the top, or be swapped up again, so one stay on the board pays a limited sum.
+        static void Stonefall(Game g, int[] was)
+        {
+            for (int s = 0; s < was.Length && !g.over; s++)
+            {
+                int j = was[s] >= 0 ? HeroCell(g, s) : -1, rows = j >= 0 ? j / Gemc - was[s] / Gemc : 0; if (rows <= 0) continue;
+                Ev(g, PowerEvent(g, j, s, "stonefall").Add("rows", rows)); HitBoss(g, g.team[s].Atk * g.atkMul * StoneHit * rows, g.team[s].C, false, s);
+            }
+        }
+
+        // ---- the end of a move ----
+
+        // Hearth: no ice lands beside the piece.
+        static bool Warm(Game g, int j)
+        {
+            if (g.hpc != null) for (int s = 0; s < g.team.Length; s++) { int h = PowerCell(g, s, "hearth"); if (h >= 0 && GemAdj(h, j)) return true; }
+            return false;
+        }
+        // The board has settled after a counted move, pieces are back and ramps have counted it: the passive powers that work
+        // once a move. Not in a Rush, whose swaps are free.
+        static void HeroMoveEnd(Game g)
+        {
+            if (g.rush > 0) return;
+            for (int s = 0; s < g.team.Length && !g.over; s++) Hearth(g, s);
+        }
+        static void Hearth(Game g, int s)
+        {
+            int j = PowerCell(g, s, "hearth"); if (j < 0) return;
+            var hot = new List<int>(); var melt = new List<int>(); var h = g.team[s];
+            foreach (int b in Around(g, j)) { if (g.gems[b] == h.C) hot.Add(b); if (g.ice[b] != 0) { g.ice[b] = 0; melt.Add(b); } }
+            if (hot.Count + melt.Count == 0) return;
+            Ev(g, PowerEvent(g, j, s, "hearth").Add("cells", hot).Add("melt", melt));
+            if (hot.Count > 0) HitBoss(g, h.Atk * g.atkMul * HearthBurn * hot.Count, h.C, false, s);
         }
 
         // ---- at rest ----

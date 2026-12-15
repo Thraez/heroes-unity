@@ -78,8 +78,8 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void PieceLinesNameEachHeroWithAPower()
         {
-            // Vessa has a piece power, Garro has none yet
-            var l = MenuText.PieceLines(new[] { "Vessa Coalheart", "Garro Sunhammer" });
+            // Vessa has a piece power; a name the table does not know has none
+            var l = MenuText.PieceLines(new[] { "Vessa Coalheart", "Nobody Known" });
             Assert.AreEqual(2, l.Count);
             Assert.AreEqual("Vessa, Anvil: " + Data.PiecePowerOf("Vessa Coalheart").Text, l[1]);
         }

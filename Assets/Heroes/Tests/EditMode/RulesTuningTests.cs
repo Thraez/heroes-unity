@@ -45,6 +45,26 @@ namespace Heroes.Tests.EditMode
             finally { Object.DestroyImmediate(t); }
         }
 
+        // The seven hero pieces that got a power last: an asset without these fields keeps the field defaults, so those have to
+        // be the code values, and a tuned number reaches the rules and comes back.
+        [Test]
+        public void PiecePowerNumbersAreTunable()
+        {
+            var names = new[] { ("hearthBurn", "HearthBurn"), ("hookPull", "HookPull"), ("stoneHit", "StoneHit"), ("dittoMul", "DittoMul") };
+            var t = FromCode(); var old = ScriptableObject.CreateInstance<RulesTuning>();
+            try
+            {
+                foreach (var (field, name) in names)
+                {
+                    var f = typeof(RulesTuning).GetField(field); var d = typeof(Data).GetField(name); double code = System.Convert.ToDouble(d.GetValue(null));
+                    Assert.AreEqual(code, System.Convert.ToDouble(f.GetValue(old)), field + ": the field default is not the code value");
+                    f.SetValue(t, System.Convert.ChangeType(code + 1, f.FieldType)); t.ApplyToLogic(); Assert.AreEqual(code + 1, System.Convert.ToDouble(d.GetValue(null)), name);
+                    RulesTuning.RestoreCodeDefaults(); Assert.AreEqual(code, System.Convert.ToDouble(d.GetValue(null)), name);
+                }
+            }
+            finally { Object.DestroyImmediate(t); Object.DestroyImmediate(old); }
+        }
+
         [Test]
         public void TunedValuesReachRulesThenRestore()
         {

@@ -142,6 +142,13 @@ namespace Heroes.Logic
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero over my column takes half damage from the boss, but a mega lands in full.") },
             { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move, I can swap without a match, and it costs no move.") },
             { "Wren Gloamweaver", new PiecePowerDef("thread", "Thread", true, "The hero pieces in my row count as side by side.") },
+            { "Brann Ashward", new PiecePowerDef("hearth", "Hearth", true, "Ice beside me melts, and after each move every Ember gem touching me burns the boss.") },
+            { "Oska Deepfang", new PiecePowerDef("hook", "Hook", false, "When I am cleared, the two nearest Tide gems are pulled next to where I was.") },
+            { "Lio Briarshot", new PiecePowerDef("graft", "Graft", false, "When I am cleared, the gems touching me turn the colour of the hero over my column.") },
+            { "Garro Sunhammer", new PiecePowerDef("temper", "Temper", true, "A blast that goes off in my row or column goes off three wide.") },
+            { "Orrin Stonevow", new PiecePowerDef("stonefall", "Stonefall", true, "When I fall, I hit the boss, harder for each row I fell.") },
+            { "Ione Duskward", new PiecePowerDef("scythe", "Scythe", false, "When I am cleared, I cut an X across the board, and every gem in it breaks.") },
+            { "Quill Marrow", new PiecePowerDef("ditto", "Ditto", false, "When I am cleared, the biggest match of this move hits the boss again, and harder.") },
         };
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
@@ -152,6 +159,10 @@ namespace Heroes.Logic
         // biggest hit in the game (docs/abilities-new.md: 10 gems x 6 = 60x; capped, 48x).
         public static int RiptideCap = 8;
         public static double ShadeMul = 1.25;   // Shade: damage of a match touching the piece
+        public static double StoneHit = 2.5;   // Stonefall: the hit for each row the piece falls, in attacks
+        public static double DittoMul = 2;   // Ditto: how many times as hard as the first time the copied match lands
+        public static int HookPull = 2;   // Hook: gems pulled
+        public static double HearthBurn = 3.5;   // Hearth: the hit for each Ember gem touching the piece after a move, in attacks
         // Lab 'hpcharge': the share of its bar a hero gains from a match through its own piece.
         public static double PieceMatchCharge = 0.2;
         public static double PieceTeamCharge = 0.5;   // side by side: charge for each hero in the group, once per hero per move

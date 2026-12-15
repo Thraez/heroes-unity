@@ -13,7 +13,14 @@ namespace Heroes.Tests.EditMode
         // ---- helpers ----
 
         const string Full = "heropieces,hpstart,elements,teamup,break,pieces,fusion";
-        static readonly int[] Plain = { 2, 2, 2, 2, 2 };   // Brann, Oska, Lio, Garro, Ione: no piece power yet
+        // Brann, Oska, Lio, Garro, Ione: the neutral team. Every hero has a power by now, so the powers that came last are taken
+        // out for each test (a hero without an entry has a piece with no power); a test that wants them puts them back.
+        static readonly int[] Plain = { 2, 2, 2, 2, 2 };
+        static readonly string[] LastSeven = { "Brann Ashward", "Oska Deepfang", "Lio Briarshot", "Garro Sunhammer", "Orrin Stonevow", "Ione Duskward", "Quill Marrow" };
+        static readonly Dictionary<string, PiecePowerDef> All = new Dictionary<string, PiecePowerDef>(Data.PiecePowers);
+        [SetUp] public void Neutral() { foreach (var n in LastSeven) Data.PiecePowers.Remove(n); }
+        [TearDown] public void AllPowers() { foreach (var n in LastSeven) if (All.TryGetValue(n, out var p)) Data.PiecePowers[n] = p; }
+        static void Give(params string[] names) { foreach (var n in names) Data.PiecePowers[n] = All[n]; }
 
         static Game New(string lab = "heropieces", int[] picks = null, int seed = 11, int? boss = 0, string[] con = null)
         {
@@ -243,13 +250,14 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void EveryPowerIsFoundByHeroAndSaysOneSentence()
         {
+            Assert.IsNull(Data.PiecePowerOf(Data.Heroes[0][2]), "taken out by the setup"); Assert.IsNull(Data.PiecePowerOf((HeroDef)null));
+            AllPowers();
             foreach (var kv in Data.PiecePowers)
             {
                 var h = Data.Heroes.SelectMany(c => c).Single(x => x.Name == kv.Key); Assert.AreSame(kv.Value, Data.PiecePowerOf(h));
                 Assert.IsFalse(string.IsNullOrEmpty(kv.Value.Name)); Assert.AreEqual(1, kv.Value.Text.Count(c => c == '.'), kv.Value.Text); Assert.IsTrue(kv.Value.Text.EndsWith("."));
             }
             Assert.AreEqual(Data.PiecePowers.Count, Data.PiecePowers.Values.Select(p => p.Key).Distinct().Count());
-            Assert.IsNull(Data.PiecePowerOf(Data.Heroes[0][2])); Assert.IsNull(Data.PiecePowerOf((HeroDef)null));
         }
 
         [Test]
@@ -426,6 +434,129 @@ namespace Heroes.Tests.EditMode
             var h = With(1, 0); Set(h, Still, (1, 12), (2, 13), (3, 3), (4, 4)); Rules.SwapGems(h, 4, 9); Settle(h); Assert.AreEqual(2, Rules.HeroAt(h, 13)); Assert.AreEqual(2, h.gems[13]);
             h = With(1, 0); Set(h, Still, (1, 12), (3, 3), (4, 4)); h.sg[13] = 1; Rules.SwapGems(h, 4, 9); Settle(h); Assert.AreEqual(2, h.gems[13]);
             h = With(1, 0); Set(h, new[] { "01214", "23410", "40123", "12040", "00312" }, (1, 12), (3, 14)); Rules.SwapGems(h, 14, 19); Settle(h); Assert.AreEqual(2, h.gems[13], "Tide there would line up with the two above");
+        }
+
+        // A counted move that changed nothing on the board comes to its end.
+        static List<GameEvent> EndMove(Game g) { g.moveOpen = true; g.res = new Res { T = 0 }; return Step1(g); }
+
+        // Brann in the middle with Ember gems above him and on his right.
+        static readonly string[] Fire = { "01234", "20401", "40023", "12340", "00312" };
+
+        [Test]
+        public void HearthBurnsFromTheEmberGemsBesideItOnceAMove()
+        {
+            Give("Brann Ashward");
+            Game G(string lab = "heropieces") { var x = New(lab); Set(x, Fire, (0, 11), (1, 1), (2, 2), (3, 3), (4, 4)); return x; }
+            var g = G(); CollectionAssert.AreEquivalent(new[] { 6, 16, 10, 12 }, Rules.PieceAuraCells(g, 0)); g.ice[10] = 3; g.ice[24] = 3;
+            double hp = g.boss.Hp; var ev = EndMove(g); var p = Ops(ev, "power").Single(); Assert.AreEqual("hearth", p.Str("key"));
+            CollectionAssert.AreEquivalent(new[] { 6, 12 }, p.Ints("cells")); CollectionAssert.AreEqual(new[] { 10 }, p.Ints("melt"));
+            Assert.AreEqual(JsMath.Round(2 * Data.HearthBurn * g.team[0].Atk), hp - g.boss.Hp, 1e-9); Assert.AreEqual(0, g.ice[10]); Assert.AreEqual(3, g.ice[24], "only beside him");
+            g.res = new Res { T = 0 }; Assert.AreEqual(0, Ops(Step1(g), "power").Count, "a second rest in the same move pays nothing");
+            g = G(); g.rush = 5; g.rushMax = 5; Assert.AreEqual(0, Ops(EndMove(g), "power").Count, "nor does a free swap in a Rush");
+            g = G(); g.ice[11] = 2; Assert.AreEqual(0, Ops(EndMove(g), "power").Count, "ice on himself turns it off");
+            g = G(); g.team[0].Hp = 0; Assert.AreEqual(0, Ops(EndMove(g), "power").Count);
+            g = G(); g.boss.Hp = 1; EndMove(g); Assert.IsTrue(g.over && g.won, "it may land the last hit");
+        }
+
+        [Test]
+        public void NoIceLandsBesideHearth()
+        {
+            Give("Brann Ashward"); var g = New(); Set(g, Fire, (0, 11), (1, 1), (2, 2), (3, 3), (4, 4));
+            var f = Attack(g, "slash", 1).Single(e => e.T == "frost");   // the Colossus freezes Oska's column: 1, 6, 11, 16, 21
+            CollectionAssert.IsSubsetOf(f.Ints("cells"), new[] { 1, 11, 21 }, "6 and 16 stay warm"); Assert.Contains(11, f.Ints("cells").ToList(), "his own cell can freeze"); Assert.AreEqual(0, g.ice[6]); Assert.AreEqual(0, g.ice[16]);
+        }
+
+        // Swapping 16 and 17 lines up Tide in column 1 (6, 11, 16), so both cells beside 11 keep their gems. More Tide in 4, 20, 24.
+        static readonly string[] Column = { "02341", "41203", "31420", "20134", "12301" };
+
+        [Test]
+        public void HookPullsTheTwoNearestTideGems()
+        {
+            Give("Oska Deepfang"); var g = New(); Set(g, Column, (1, 11)); Assert.IsTrue(Rules.SwapGems(g, 16, 17));
+            var p = Ops(Step1(g), "power").Single(); Assert.AreEqual("hook", p.Str("key")); Assert.AreEqual(11, p.Int("j"));
+            CollectionAssert.AreEqual(new[] { 10, 12 }, p.Ints("cells")); CollectionAssert.AreEqual(new[] { 20, 4 }, p.Ints("from"), "20 is nearest; 4 and 24 tie, the lower cell goes");
+            Assert.AreEqual(1, g.gems[10]); Assert.AreEqual(1, g.gems[12]); Assert.AreEqual(3, g.gems[20], "they trade places"); Assert.AreEqual(4, g.gems[4]); Assert.AreEqual(1, g.gems[24]);
+            g = New(); Set(g, Column, (1, 11)); g.piece[12] = new Piece { K = "spike", N = 9 }; g.sg[20] = 1; Rules.SwapGems(g, 16, 17); p = Ops(Step1(g), "power").Single();
+            CollectionAssert.AreEqual(new[] { 10 }, p.Ints("cells"), "a gem under a boss piece stays"); CollectionAssert.AreEqual(new[] { 4 }, p.Ints("from"), "and so does a blast");
+            g = New(); Set(g, Column, (1, 11)); g.team[1].Hp = 0; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count);
+        }
+
+        // The Column board with another colour in Tide's place, for the other heroes who are cleared at cell 11.
+        static string[] ColumnOf(int c) => Column.Select(r => new string(r.Select(x => x == '1' ? (char)('0' + c) : x == '0' + c ? '1' : x).ToArray())).ToArray();
+
+        [Test]
+        public void GraftTurnsTheNeighboursTheColourOfTheHeroOverTheColumn()
+        {
+            Give("Lio Briarshot"); var g = New(); Set(g, ColumnOf(2), (2, 11)); Rules.SwapGems(g, 16, 17);
+            var p = Ops(Step1(g), "power").Single(); Assert.AreEqual("graft", p.Str("key")); Assert.AreEqual(1, p.Int("to"), "Oska stands over column 1");
+            CollectionAssert.AreEqual(new[] { 10, 12 }, p.Ints("cells")); Assert.AreEqual(1, g.gems[10]); Assert.AreEqual(1, g.gems[12]);
+            g = New(); Set(g, ColumnOf(2), (2, 11), (3, 10)); Rules.SwapGems(g, 16, 17); p = Ops(Step1(g), "power").Single(); CollectionAssert.AreEqual(new[] { 12 }, p.Ints("cells"), "a hero piece keeps its colour"); Assert.AreEqual(3, g.gems[10]);
+            g = New(); Set(g, ColumnOf(2), (2, 11)); g.team[1].Hp = 0; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "nobody stands over the column");
+        }
+
+        [Test]
+        public void TemperWidensABlastThatWouldCatchHim()
+        {
+            Give("Garro Sunhammer");
+            // The play lines up 20, 21, 22 with a special in 21; Garro stands in its column (6) or away from it (3).
+            GameEvent Blast(int at, out List<GameEvent> ev, int sg = 1, bool ice = false, bool down = false)
+            {
+                var g = New(); Set(g, Still, (3, at)); g.sg[21] = sg; if (ice) g.ice[at] = 3; if (down) g.team[3].Hp = 0;
+                Rules.SwapGems(g, PlayA, PlayB); ev = Step1(g); return ev.Single(e => e.T == "blast");
+            }
+            var b = Blast(6, out var evs); Assert.AreEqual(3, b.Int("kind")); CollectionAssert.IsSupersetOf(b.Ints("cells"), new[] { 0, 1, 2, 6, 15, 19, 23 }); CollectionAssert.DoesNotContain(b.Ints("cells"), 13);
+            var p = Ops(evs, "power").Single(); Assert.AreEqual("temper", p.Str("key")); Assert.AreEqual(6, p.Int("j")); Assert.AreEqual(21, p.Int("at")); Assert.AreEqual(1, Ops(evs, "clear").Count, "the blast takes him too");
+            Assert.AreEqual(1, Blast(3, out _).Int("kind"), "out of its way"); Assert.AreEqual(1, Blast(6, out _, ice: true).Int("kind")); Assert.AreEqual(1, Blast(6, out _, down: true).Int("kind"));
+            Assert.AreEqual(2, Blast(6, out _, sg: 2).Int("kind"), "a prism stays a prism");
+            var x = New(); Set(x, Still, (3, 6)); CollectionAssert.AreEquivalent(new[] { 5, 7, 8, 9, 1, 11, 16, 21 }, Rules.PieceAuraCells(x, 3));
+        }
+
+        [Test]
+        public void StonefallHitsForEveryRowHeFalls()
+        {
+            Give("Orrin Stonevow"); var picks = new[] { 2, 2, 2, 3, 2 };
+            // Orrin on top of column 1; the Tide line in 6, 11, 16 is cleared under him.
+            Game G() { var x = New(picks: picks); Set(x, new[] { "03241", "41203", "31420", "20134", "12301" }, (3, 1)); return x; }
+            var g = G(); Rules.SwapGems(g, 16, 17); var ev = Step1(g); var p = Ops(ev, "power").Single();
+            Assert.AreEqual("stonefall", p.Str("key")); Assert.AreEqual(3, p.Int("rows")); Assert.AreEqual(16, p.Int("j"), "where he landed"); Assert.AreEqual(16, Rules.HeroCell(g, 3));
+            int at = ev.IndexOf(p); Assert.Greater(at, ev.FindIndex(e => e.T == "fall")); Assert.AreEqual("bosshit", ev[at + 1].T); Assert.AreEqual(3, ev[at + 1].Int("slot"));
+            Assert.AreEqual(JsMath.Round(3 * Data.StoneHit * g.team[3].Atk), ev[at + 1].Num("d"), 1e-9);
+            g = G(); g.ice[1] = 3; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count, "ice turns it off, he falls all the same"); Assert.AreEqual(16, Rules.HeroCell(g, 3));
+            g = G(); g.boss.Hp = 100; Rules.SwapGems(g, 16, 17); Step1(g); Assert.IsTrue(g.over && g.won, "it may land the last hit");
+            // Cleared himself, he does not count as falling.
+            g = New(picks: picks); Set(g, ColumnOf(3), (3, 11)); Rules.SwapGems(g, 16, 17); ev = Step1(g); Assert.AreEqual(1, Ops(ev, "clear").Count); Assert.AreEqual(0, Ops(ev, "power").Count);
+        }
+
+        [Test]
+        public void ScytheCutsTheTwoDiagonals()
+        {
+            Give("Ione Duskward"); var g = New(); Set(g, ColumnOf(4), (4, 11)); double dealt = g.dealt; Rules.SwapGems(g, 16, 17); var ev = Step1(g);
+            var p = Ops(ev, "power").Single(); Assert.AreEqual("scythe", p.Str("key")); CollectionAssert.AreEquivalent(new[] { 3, 5, 7, 15, 17, 23 }, p.Ints("cells")); Assert.AreEqual(6, p.Ints("ks").Count);
+            var fall = ev.Single(e => e.T == "fall").Ints("fall"); Assert.AreEqual(2, fall[15 - 10], "column 0 lost two gems"); Assert.AreEqual(6, ev.Where(e => e.T == "bosshit").Skip(1).Sum(e => JsMath.Round(e.Num("d") / (0.5 * g.team[e.Int("slot")].Atk))), "every cut gem is paid like one a blast takes");
+            // A hero piece on the cut is cleared, a blast on it goes off on a later step, a shell stays.
+            g = New(); Set(g, ColumnOf(4), (4, 11), (1, 3)); g.sg[5] = 1; g.piece[7] = new Piece { K = "shell", N = 9 }; Rules.SwapGems(g, 16, 17); ev = Step1(g);
+            CollectionAssert.AreEquivalent(new[] { 4, 1 }, Ops(ev, "clear").Select(e => e.Int("slot"))); CollectionAssert.AreEqual(new[] { 5 }, ev.Single(e => e.T == "primed").Ints("cells"));
+            CollectionAssert.AreEquivalent(new[] { 3, 15, 17, 23 }, Ops(ev, "power").Single().Ints("cells")); Assert.AreEqual(1, g.piece.Count(x => x != null && x.K == "shell")); Assert.AreEqual(1, Step2(g).Count(e => e.T == "blast"));
+            g = New(); Set(g, ColumnOf(4), (4, 11)); g.team[4].Hp = 0; Rules.SwapGems(g, 16, 17); Assert.AreEqual(0, Ops(Step1(g), "power").Count);
+        }
+        // The next resolve step of the cascade in play.
+        static List<GameEvent> Step2(Game g) { g.res.T = 0; return Step1(g); }
+
+        [Test]
+        public void DittoLandsTheBiggestMatchOfTheMoveAgain()
+        {
+            Give("Quill Marrow"); var picks = new[] { 2, 2, 2, 2, 3 };
+            // On his own match: that one, again.
+            var g = New(picks: picks); Set(g, ColumnOf(4), (4, 11)); Rules.SwapGems(g, 16, 17); var ev = Step1(g); var p = Ops(ev, "power").Single();
+            Assert.AreEqual("ditto", p.Str("key")); Assert.AreEqual(4, p.Int("c")); var hit = ev.Single(e => e.T == "bosshit" && e.Bool("big")); Assert.AreEqual(JsMath.Round(Data.DittoMul * g.team[4].Atk), hit.Num("d"), 1e-9);
+            // A match of four came first in this move, then his own small one: the four lands again, in its own colour. A new move forgets it.
+            foreach (bool later in new[] { false, true })
+            {
+                g = New(picks: picks); Set(g, new[] { "01234", "23401", "40123", "12041", "00301" }); Rules.SwapGems(g, PlayA, PlayB); Step1(g); if (later) g.made++;
+                string[] rows = ColumnOf(4); for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.prime[j] = false; } g.gems[16] = 4; g.gems[17] = 0; g.hpc[11] = 4; g.hpq.Remove(4);
+                ev = Step2(g); p = Ops(ev, "power").Single(); hit = ev.Single(e => e.T == "bosshit" && e.Bool("big")); Assert.AreEqual(later ? 4 : 0, p.Int("by")); Assert.AreEqual(later ? 4 : 0, hit.Int("slot"));
+                if (!later) Assert.AreEqual(JsMath.Round(Data.DittoMul * 2 * g.team[0].Atk), hit.Num("d"), 1e-9);
+            }
         }
 
         // ---- side by side ----
@@ -645,13 +776,14 @@ namespace Heroes.Tests.EditMode
         [TestCase(2, true)] [TestCase(2, false)] [TestCase(3, true)] [TestCase(3, false)]
         public void BotFightsEndWithoutALock(int boss, bool careful)
         {
-            foreach (var lab in new[] { Full, Full.Replace("hpstart,", "") })
-            foreach (var picks in new[] { new[] { 1, 1, 1, 1, 1 }, new[] { 0, 0, 0, 0, 0 } })
+            AllPowers();
+            foreach (var lab in new[] { Full + ",freepick", Full.Replace("hpstart,", "") + ",freepick" })
+            foreach (var picks in new[] { new[] { 1, 1, 1, 1, 1 }, new[] { 0, 0, 0, 0, 0 }, new[] { 2, 2, 2, 2, 2 }, new[] { 2, 2, 2, 3, 3 } })
                 for (int s = 1; s <= 3; s++)
                 {
                     var bot = new HeroesBot { Lab = Lab.Parse(lab), Boss = boss < 0 ? (int?)null : boss, Log = m => Assert.Fail(m) }; int steps = 0;
                     bot.AfterStep = g => { if (g.ev.Count > 0) Assert.AreEqual(0, Ops(g.ev, "step").Count, "the bot never swaps without a match"); steps++; };
-                    var r = bot.Run(s * 7919, TeamPick.Picks(picks), careful);
+                    var r = bot.Run(s * 7919, picks.Select((p, c) => TeamPick.Pair(c, p)).ToArray(), careful);
                     Assert.AreEqual(0, bot.Locks); Assert.IsFalse(r.outOfTime); Assert.IsTrue(r.game.over); Assert.Less(r.chain, 30); Check(r.game, false);
                 }
         }
@@ -669,7 +801,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void FuzzHoldsTheRules()
         {
-            var used = new HashSet<string>(); int longest = 0, clears = 0;
+            AllPowers(); var used = new HashSet<string>(); int longest = 0, clears = 0;
             for (int seed = 1; seed <= 300; seed++)
             {
                 var r = new Rng(seed * 31); int N(int n) => (int)(r.Next() * n);
@@ -677,7 +809,7 @@ namespace Heroes.Tests.EditMode
                 for (int i = 0; i < 5; i++) { int c = free ? N(5) : i; t[i] = TeamPick.Pair(c, N(Data.Heroes[c].Length)); }
                 string lab = Full + (seed % 3 == 0 ? ",swapplaces,revive,wants" : "") + (seed % 5 == 0 ? ",shapes,preview" : "") + (seed % 7 == 0 ? ",boosts,swapcredit" : "");
                 var g = NewTeam(lab, t, seed, seed % 5 == 4 ? (int?)null : seed % 5, seed % 11 == 0 ? new[] { "bench" } : null); Check(g);
-                foreach (var h in g.team) used.Add(h.Name);
+                foreach (var h in g.team) if (Data.PiecePowerOf(h.Name) != null) used.Add(h.Name);
                 g.boss.Hp = Math.Min(g.boss.Hp, 3000);
                 bool still = true;
                 for (int it = 0, moves = 0; it < 20000 && moves < 25 && !g.over; it++)
@@ -696,7 +828,7 @@ namespace Heroes.Tests.EditMode
                 }
                 longest = Math.Max(longest, g.maxChain);
             }
-            Assert.AreEqual(17, used.Count, "every hero took part"); Assert.Greater(clears, 500);
+            Assert.AreEqual(Data.PiecePowers.Count, used.Count, "every hero with a power took part"); Assert.Greater(clears, 500);
             Assert.Less(longest, 30, "cascades end");
         }
 
