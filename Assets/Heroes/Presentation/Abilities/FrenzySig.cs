@@ -34,14 +34,27 @@ namespace Heroes.Presentation.Abilities
             var g = s.Own(S.Group(FxLayer.Impact, Vector2.zero, life, null, 0, true));
             Anchor(g.rt);
             var rays = new List<(Image img, float ang, float k, Color col)>();
+            // the painted sun-ray (white, additive, its bright source ball at the bottom) when it is there; the gold wedge
+            // otherwise. The painting stands upright, so its rect is (width, length) with the pivot on the ball and turned
+            // a quarter less than the wedge.
+            var ray = FxArt.Get("sun-ray");
             for (int i = 0; i < n; i++)
             {
                 float ang = 90 + i * 360f / n + Fx.Rand(-6, 6);
                 // longer upward (over the board), shorter down (the cards and the letterbox are there)
                 float up = Mathf.Max(0, Mathf.Sin(ang * Mathf.Deg2Rad));
                 float k = (0.5f + 0.5f * up) * (i % 2 == 0 ? 1f : 0.72f);
-                var img = Part(g.rt, FxShape.Wedge, at, new Vector2(0, w), Fx.Hdr(gold, 0), FxMat.Alpha(u.sunRayBright));
-                img.rectTransform.pivot = new Vector2(0, 0.5f);
+                Image img;
+                if (ray != null)
+                {
+                    img = Part(g.rt, null, at, new Vector2(w, 0), new Color(1, 1, 1, 0), FxMat.Add(1.2f));
+                    img.sprite = ray; img.rectTransform.pivot = new Vector2(0.5f, 0.08f);   // the ball sits about 0.08 up the painting
+                }
+                else
+                {
+                    img = Part(g.rt, FxShape.Wedge, at, new Vector2(0, w), Fx.Hdr(gold, 0), FxMat.Alpha(u.sunRayBright));
+                    img.rectTransform.pivot = new Vector2(0, 0.5f);
+                }
                 rays.Add((img, ang, k, i % 2 == 0 ? amber : gold));
             }
             // the core: a small sun gold glow and star, alpha blended at sunCoreAlpha, so Brightstep and her HP read through
@@ -57,6 +70,13 @@ namespace Heroes.Presentation.Abilities
                 {
                     var rt = r.img.rectTransform;
                     rt.anchoredPosition = at;
+                    if (ray != null)
+                    {
+                        rt.localRotation = Quaternion.Euler(0, 0, r.ang - 90 + spin * a);
+                        rt.sizeDelta = new Vector2(w * (1 - 0.35f * p), len * r.k * out_);
+                        r.img.color = new Color(1, 1, 1, fade);
+                        continue;
+                    }
                     rt.localRotation = Quaternion.Euler(0, 0, r.ang + spin * a);
                     rt.sizeDelta = new Vector2(len * r.k * out_, w * (1 - 0.35f * p));
                     r.img.color = Fx.Hdr(r.col, fade);

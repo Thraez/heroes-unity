@@ -50,9 +50,9 @@ namespace Heroes.Presentation
         [Tooltip("HDR brightness of the release ring on her card.")] public float releaseRingBright = 1f;
 
         [Header("Sun burst from her card (release)")]
-        [Tooltip("Rays in the burst.")] [Min(1)] public int sunRays = 14;
+        [Tooltip("Rays in the burst.")] [Min(1)] public int sunRays = 10;
         [Tooltip("Longest ray, canvas pixels from the card top.")] public float sunRayLength = 760;
-        [Tooltip("Ray width at its root, canvas pixels.")] public float sunRayWidth = 66;
+        [Tooltip("Ray width at its root, canvas pixels (the painted sun-ray's full width).")] public float sunRayWidth = 96;
         [Tooltip("Seconds the rays take to shoot out to full length.")] public float sunRayGrow = 0.14f;
         [Tooltip("Seconds the burst lasts (real time, the same in fast and full mode).")] public float sunLife = 0.55f;
         [Tooltip("Degrees per second the burst turns.")] public float sunSpin = 36f;
