@@ -39,6 +39,82 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
             ClearHint(); idleT = 0;
+            link.Clear(); tag.Clear(); leaving.Clear(); linkAt = tagAt = -9; tagRank = 0;
+        }
+
+        // ------------------------------------------------------------------ one link of a chain at a time
+
+        // what this link's matches and blasts drew on the board, its word, and the last link's, on their way out
+        readonly List<GameObject> link = new List<GameObject>(), tag = new List<GameObject>();
+        readonly List<(CanvasGroup cg, float at)> leaving = new List<(CanvasGroup, float)>();
+        float linkAt = -9, tagAt = -9; int tagRank;
+
+        /// <summary>Word tags, weakest first: of two in one link only the stronger shows (<see cref="Tag"/>).</summary>
+        internal const int TagSize = 1, TagBlast = 2, TagWide = 3, TagPrism = 4, TagFusion = 5, TagClear = 6;
+        /// <summary>True while the first match or blast of a link draws, so things wanted once a link are drawn once.</summary>
+        internal bool LinkFirst { get; private set; }
+
+        /// <summary>
+        /// Draws one match or blast of a chain link. The first one of a new link fades what the last link left on the board
+        /// (its rings, bands, beams, glows and word) over linkFade, so a long chain reads as one beat after another and not
+        /// as a pile. Everything a rules step sends comes in one frame, so a new moment is a new link. Particles are left to
+        /// die by themselves: they live about half a second and fall off the gems.
+        /// </summary>
+        void Link(System.Action draw)
+        {
+            if (S == null) { draw(); return; }
+            LinkFirst = SameLink(linkAt) == false;
+            if (LinkFirst) { Leave(link); Leave(tag); tagRank = 0; linkAt = HeroesFx.Now; }
+            Collect(FxLayer.BoardFx, link, draw);
+        }
+
+        static bool SameLink(float at) => HeroesFx.Now - at < 0.04f;
+
+        /// <summary>
+        /// One word on the board at a time ("x3", "Blast!", "Prism!", a fusion's name). <paramref name="rank"/> is a Tag
+        /// constant: within a link a weaker word never takes the place of a stronger one; otherwise the new word takes over.
+        /// </summary>
+        internal void Tag(int rank, System.Action draw)
+        {
+            if (S == null) { draw(); return; }
+            if (rank < tagRank && SameLink(tagAt)) return;
+            if (SameLink(tagAt)) { foreach (var go in tag) if (go != null) UnityEngine.Object.Destroy(go); tag.Clear(); }   // the same frame: it was never seen
+            else Leave(tag);
+            tagRank = rank; tagAt = HeroesFx.Now;
+            Collect(FxLayer.Numbers, tag, draw);
+        }
+
+        /// <summary>Runs <paramref name="draw"/> and notes every picture and text it put on <paramref name="layer"/>.</summary>
+        void Collect(FxLayer layer, List<GameObject> into, System.Action draw)
+        {
+            var root = S.Layer(layer); int from = root.childCount;
+            draw();
+            for (int i = from; i < root.childCount; i++) { var go = root.GetChild(i).gameObject; if (go.GetComponent<ParticleSystem>() == null) into.Add(go); }
+        }
+
+        /// <summary>Starts the fade of <paramref name="old"/>. A piece still waiting for its delay fades too, so it never shows late.</summary>
+        void Leave(List<GameObject> old)
+        {
+            foreach (var go in old)
+            {
+                if (go == null) continue;
+                var cg = go.GetComponent<CanvasGroup>(); if (cg == null) cg = go.AddComponent<CanvasGroup>();
+                leaving.Add((cg, HeroesFx.Now));
+            }
+            old.Clear();
+        }
+
+        void LeaveTick()
+        {
+            float fade = Mathf.Max(0.01f, Tuning<BoardLookTuning>.I.linkFade);
+            for (int i = leaving.Count - 1; i >= 0; i--)
+            {
+                var (cg, at) = leaving[i];
+                float k = cg == null ? 1 : Mathf.Clamp01((HeroesFx.Now - at) / fade);
+                if (k < 1) { cg.alpha = 1 - k; continue; }
+                if (cg != null) UnityEngine.Object.Destroy(cg.gameObject);
+                leaving.RemoveAt(i);
+            }
         }
 
         /// <summary>BoardLook notes each pop sprite and glow it spawns on cell j this frame.</summary>
@@ -148,6 +224,7 @@ namespace Heroes.Presentation
                 if (failT[j] < 99) failT[j] += dt;
                 if (slamT[j] < 99) slamT[j] += dt;
             }
+            LeaveTick();
             SnapPieces();
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
             UpdateMarks();
@@ -339,7 +416,7 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// The matched gems' light pulls into the new special's cell over <c>gather</c> seconds while the special sits
-        /// small, then it slams in from big with a white flash of its shape, rings and a shake (S1 blast, S2 prism plus
+        /// small, then it slams in from big with a flash of its shape in its own colour, a painted burst and a shake (S1 blast, S2 prism plus
         /// sparks). Everything runs on real time so it meets the gem tween even through a hit-stop.
         /// </summary>
         void Slam(int j, int kind, IReadOnlyList<int> group, int from)
@@ -375,14 +452,14 @@ namespace Heroes.Presentation
                 it.rt.sizeDelta = Vector2.one * Mathf.Lerp(g0, g1, Ease.InQuad(Mathf.Clamp01(t)));
                 it.img.color = Fx.Hdr(glow, t < 1 ? 0.4f + 0.6f * t : 1 - (it.age - gather) / fade);
             }, 0, true);
-            // the slam: a white flash of the special's own shape, shrinking with it
+            // the slam: a flash of the special's own shape in its own light (a prism's is white), shrinking with it
             var sp = BoardLook.Gem(c >= 0 ? c : 0, sg);
-            float from0 = tk.slamFrom, flashLife = tk.slamFlashLife;
+            float from0 = tk.slamFrom, flashLife = tk.slamFlashLife; var flashCol = kind == 2 ? light : glow;
             if (sp != null)
-                S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * tk.slamFlashSize, Fx.Hdr(Color.white, 0), FxMat.Silhouette(tk.slamFlashBright, true), flashLife, (it, p) =>
+                S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * tk.slamFlashSize, Fx.Hdr(flashCol, 0), FxMat.Silhouette(tk.slamFlashBright, true), flashLife, (it, p) =>
                 {
                     it.rt.localScale = Vector3.one * Mathf.Lerp(from0 * 1.08f, 1.02f, Ease.OutCubic(p));
-                    it.img.color = Fx.Hdr(Color.white, 0.95f * (1 - Ease.InQuad(p)));
+                    it.img.color = Fx.Hdr(flashCol, 0.95f * (1 - Ease.InQuad(p)));
                 }, gather, true);
             // the special itself, drawn a sort step above the board effects while it gathers and slams, so no glow,
             // ring or ghost covers it; it follows the cell's own offset and scale and hides once the slam has settled and
@@ -411,8 +488,8 @@ namespace Heroes.Presentation
                 }
                 else
                 {
-                    // painted: a gold sun burst for a blast gem, a burst in the gem's light for a prism, and one soft painted
-                    // ring. The drawn white rings read as flat grey hoops over the gems.
+                    // painted: a gold sun burst for a blast gem, a burst in the gem's light for a prism. No rings: they
+                    // stood over the gems as clear bubbles.
                     var burst = kind == 2 ? null : FxArt.Pick("sun-flare");
                     if (burst != null)
                         S.Sprite(FxLayer.BoardFx, burst, at, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Add(tk.slamBurst.z), tk.slamBurst.y, (it, p) =>
@@ -421,12 +498,10 @@ namespace Heroes.Presentation
                             it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(p));
                         }, 0, true);
                     else Fx.ArtImpact(FxLayer.BoardFx, at, light, tk.slamBurst.x * 1.2f, tk.slamBurst.y, tk.slamBurst.z);
-                    Fx.ArtRing(FxLayer.BoardFx, at, kind == 2 ? light : rc, tk.slamRing2From, Mathf.Min(BoardLook.PaintRingMax, tk.slamRing2To), tk.slamRing2Life, 1.2f, false, 0, 1.2f);
                 }
                 Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
                 if (kind == 2)
                 {
-                    Fx.ArtRing(FxLayer.BoardFx, at, Color.white, tk.bornRingFrom, Mathf.Min(BoardLook.PaintRingMax, tk.bornRingTo + tk.prismRingExtra), tk.bornRingLife, 1.2f, false, tk.prismRingDelay, 1.2f);
                     var b = Fx.Sparks(Color.white, light).Count(tk.prismSparks); b.speedMin = tk.prismSparkSpeed * 0.7f; b.speedMax = tk.prismSparkSpeed; b.gravity = 0; b.radius = tk.prismSparkRadius;
                     Fx.Emit(FxLayer.BoardFx, at, b);
                     S.Shake(tk.prismSlamShake);
@@ -473,7 +548,7 @@ namespace Heroes.Presentation
         {
             Busy();
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
-            BoardLook.Match(this, e);
+            Link(() => BoardLook.Match(this, e));
         }
         public void Blast(GameEvent e)
         {
@@ -485,7 +560,7 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(at) + Offset(at), Color.white, 200 * tk.primedRing, Mathf.Max(0.05f, tk.primedFlare), 2f, 0, 0.3f);
                 EndItem(primeMark[at]); primeMark[at] = null;
             }
-            BoardLook.Blast(this, e);
+            Link(() => BoardLook.Blast(this, e));
         }
         public void Spell(GameEvent e) => BoardLook.Spell(this, e);
         public void FrostCrystal(int j, float delay, HeroesPalette.BossCols pal) => BoardLook.Frost(this, j, delay, pal);
@@ -587,7 +662,7 @@ namespace Heroes.Presentation
             Fx.ArtRing(FxLayer.BoardFx, mid, tk.bornColour, tk.fuseRingFrom, Mathf.Min(BoardLook.PaintRingMax, tk.fuseRingTo), tk.fuseRingLife, tk.fuseRingBright, false, Pull * split);
             S.After(Pull * split, () => { Fx.Emit(FxLayer.BoardFx, mid, Fx.Glints(Color.white, tk.fuseGlint)); S.Shake(2); }, true);
             // prism + prism is the board clear and blast + blast the wide blast: each shows its own single name
-            if (!string.IsNullOrEmpty(what) && !what.StartsWith("Prism + prism") && !what.StartsWith("Blast + blast")) S.After(tk.fuseNameDelay, () => fx.Numbers.Stamp(what + "!", mid + tk.fuseNameOffset, Color.white, tk.fuseNameSize, tk.fuseNameLife), true);
+            if (!string.IsNullOrEmpty(what) && !what.StartsWith("Prism + prism") && !what.StartsWith("Blast + blast")) S.After(tk.fuseNameDelay, () => Tag(TagFusion, () => fx.Numbers.Stamp(what + "!", mid + tk.fuseNameOffset, Color.white, tk.fuseNameSize, tk.fuseNameLife)), true);
         }
 
         public void Shuffle()

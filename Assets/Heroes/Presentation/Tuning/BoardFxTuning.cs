@@ -60,17 +60,14 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the slam takes to settle from slamFrom to full size.")] public float slamTime = 0.16f;
         [Tooltip("Scale the new special slams in from.")] public float slamFrom = 1.45f;
         [Tooltip("Overshoot of the slam as it settles (Ease.OutBack strength; was 1.2). Higher snaps harder. Reduced motion: none.")] public float slamOvershoot = 2.2f;
-        public float slamFlashLife = 0.24f, slamFlashBright = 2.6f;
+        public float slamFlashLife = 0.16f, slamFlashBright = 1.2f;
         [Tooltip("Size of the white flash of the special's shape in canvas pixels (the gem is 176).")] public float slamFlashSize = 176;
         [Tooltip("Seconds the gather glow takes to fade once the special has slammed in.")] public float gatherGlowFade = 0.08f;
         [Tooltip("Size of the copy of the new special drawn over the board effects while it gathers and slams (the gem is 176).")] public float specialSize = 176;
         [Tooltip("Sort steps above the board effects layer for that copy, so no pop ghost, glow or ring covers the special.")] public int specialSort = 1;
         public float slamRingFrom = 50, slamRingTo = 150, slamRingLife = 0.28f, slamRingBright = 3.4f;
-        public float slamRing2From = 40, slamRing2To = 250, slamRing2Life = 0.36f, slamRing2Bright = 2.4f;
-        [Tooltip("Seconds after the slam before a prism's second ring.")] public float prismRingDelay = 0.06f;
         public int prismSparks = 8;
         public float prismSparkSpeed = 900, prismSparkRadius = 30;
-        [Tooltip("How much wider the prism's second ring grows than the born ring, canvas pixels.")] public float prismRingExtra = 60;
         [Tooltip("Shake tier at the slam of a blast gem and of a prism (HTML S1 and S2).")] public int blastSlamShake = 1, prismSlamShake = 2;
 
         [Tooltip("Painted burst as a new special slams in (gold sun-flare for a blast gem, the gem's light for a prism): canvas px across, seconds, brightness.")] public Vector3 slamBurst = new Vector3(380, 0.32f, 1.2f);
@@ -78,8 +75,7 @@ namespace Heroes.Presentation
         [Header("New gem (born)")]
         public Color bornColour = new Color(1f, 0.6f, 0.3f);
         public Color bornGlint = new Color(0.8f, 0.9f, 1f);
-        public float bornRingFrom = 40, bornRingTo = 150, bornRingLife = 0.3f, bornRingBright = 3f;
-        public float bornGlowSize = 260, bornGlowLife = 0.25f, bornGlowBright = 2.5f;
+        public float bornGlowSize = 260, bornGlowLife = 0.25f, bornGlowBright = 1.5f;
 
         [Header("Pop ghost")]
         public float popSize = 176;
