@@ -38,10 +38,13 @@ namespace Heroes.Logic
         public int ChillThaw;
         // VeilSwaps: the "veil" attack in the pattern stops the colour of the hero with the fullest bar falling for this many swaps.
         public int VeilSwaps;
+        // Embers: with Boss pieces on, each sweep lights this many gems; an ember not put out within EmberFuse moves burns the
+        // hero in its column for EmberBurn x strike.
+        public int Embers;
         public string[] Traits, Pat, Pieces;
         public SoloDef Solo;
         public MegaDef Mega;
-        public double MegaBreak, Hp, Strike, Sweep, Frost, Slash, Grow, Drain, DrainAll, Spike;
+        public double MegaBreak, Hp, Strike, Sweep, Frost, Slash, Grow, Drain, DrainAll, Spike, EmberBurn;
     }
 
     public sealed class BoostDef { public string Key, Name, Text; public BoostDef(string k, string n, string t) { Key = k; Name = n; Text = t; } }
@@ -148,10 +151,10 @@ namespace Heroes.Logic
                 Hp = 16000, First = 4, Turns = 2, Strike = 10, Sweep = 7, Grow = 1.007, Drain = 0.2, DrainAll = 0.3, HushMoves = 3, Par = 120,
                 Pat = new[] { "strike", "silence", "drain", "strike", "veil" }, PieceAt = 3, VeilSwaps = 3, Pieces = new[] { "eye", "lock", "spike" }, Spike = 1, Body = "#331d2a", Rim = "#d0577f", Eye = "#ff9ac0" },
             new BossDef { Name = "The Cinder Swarm", El = 0, Line = "Fast, light strikes and sweeps every 2 moves.",
-                Traits = new[] { "Fast and light: attacks every 2 moves with small strikes and sweeps.", "Every 4th attack is Wildfire, a mega sweep on the whole team. Deal enough damage while it charges to break it." },
+                Traits = new[] { "Fast and light: attacks every 2 moves with small strikes and sweeps.", "Every 4th attack is Wildfire, a mega sweep on the whole team. Deal enough damage while it charges to break it.", "Embers: with Boss pieces on, each sweep lights 2 gems. Match next to an ember within 2 moves to put it out, or it burns the hero in its column." },
                 Solo = new SoloDef { Hp = 7000, Dmg = 1.7, Par = 55 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Wildfire", Kind = "sweep", Mul = 3, T = 4 },
                 Hp = 14000, First = 2, Turns = 2, Strike = 8, Sweep = 5, Grow = 1.005, Drain = 0.1, Par = 90, Pat = new[] { "strike", "sweep", "strike", "strike" },
-                PieceAt = 3, Pieces = new[] { "spike", "eye", "shell" }, Spike = 1.5, Body = "#3a2118", Rim = "#e0703a", Eye = "#ffc46b" },
+                PieceAt = 3, Pieces = new[] { "spike", "eye", "shell" }, Embers = 2, EmberBurn = 0.5, Spike = 1.5, Body = "#3a2118", Rim = "#e0703a", Eye = "#ffc46b" },
         };
 
         public const int MegaEvery = 4;
@@ -221,7 +224,7 @@ namespace Heroes.Logic
         public const double Cine = 1.2, CineHit = 0.3;
         public const int MinPlays = 3;
         public const double TickS = 1.6;
-        public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2;
+        public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2;
         public const double ShellCharge = 2;
 
         // Bonds: each hero names the same-rank hero of the next colour as its partner.

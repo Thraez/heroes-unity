@@ -65,7 +65,7 @@ namespace Heroes.Logic.Bots
                     foreach (int i in around)
                     {
                         var p = g.piece[i]; if (p == null || seen.Contains(i)) continue; seen.Add(i); bool near = i != j;
-                        bonus += p.K == "spike" ? SpikeVal[Math.Min(3, p.N)] : p.K == "eye" ? (g.boss.Kind == "mega" || g.boss.Timer <= 3 ? 24 : 14) : p.K == "shell" ? (near ? 9 : 0) : (near ? 0 : 6);
+                        bonus += p.K == "spike" || p.K == "ember" ? SpikeVal[Math.Min(3, p.N)] : p.K == "eye" ? (g.boss.Kind == "mega" || g.boss.Timer <= 3 ? 24 : 14) : p.K == "shell" ? (near ? 9 : 0) : (near ? 0 : 6);
                     }
                 }
             return bonus;
@@ -121,7 +121,7 @@ namespace Heroes.Logic.Bots
             double Hp(int s) => g.team[s].Hp > 0 ? g.team[s].Hp / g.team[s].Max : -1;
             var b = g.boss; var threats = new List<int>();
             if (b.Timer <= 1 && (b.Kind == "strike" || b.Kind == "silence" || b.Kind == "slash" || (b.Kind == "mega" && b.D.Mega.Kind == "strike"))) threats.Add(Rules.BossTarget(g));
-            if (g.lab.pieces) for (int j = 0; j < g.piece.Length; j++) { var p = g.piece[j]; if (p != null && p.K == "spike" && p.N <= 1) threats.Add(j % Gemc); }
+            if (g.lab.pieces) for (int j = 0; j < g.piece.Length; j++) { var p = g.piece[j]; if (p != null && (p.K == "spike" || p.K == "ember") && p.N <= 1) threats.Add(j % Gemc); }
             foreach (int s in threats)
             {
                 if (s < 0 || Hp(s) < 0 || Hp(s) >= 0.35) continue;

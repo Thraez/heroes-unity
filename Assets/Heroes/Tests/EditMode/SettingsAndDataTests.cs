@@ -27,7 +27,7 @@ namespace Heroes.Tests.EditMode
             $"{b.Name}|{b.Line}|{b.Rule}|{b.Body}|{b.Rim}|{b.Eye}|{b.El}|{b.First}|{b.Turns}|{b.Par}|{b.PieceAt}|{b.Ice}|{b.Thaw}|{b.SlashThaw}|{b.HushMoves}" +
             $"|{string.Join(";", b.Traits ?? new string[0])}|{string.Join(";", b.Pat ?? new string[0])}|{string.Join(";", b.Pieces ?? new string[0])}" +
             $"|{b.Solo?.Hp}|{b.Solo?.Dmg}|{b.Solo?.Par}|{b.Mega?.Name}|{b.Mega?.Kind}|{b.Mega?.Mul}|{b.Mega?.T}|{b.Mega?.Ice}|{b.Mega?.Hush}" +
-            $"|{b.MegaBreak}|{b.Hp}|{b.Strike}|{b.Sweep}|{b.Frost}|{b.Slash}|{b.Grow}|{b.Drain}|{b.DrainAll}|{b.Spike}|{b.RootShells}|{b.ChillThaw}|{b.VeilSwaps}";
+            $"|{b.MegaBreak}|{b.Hp}|{b.Strike}|{b.Sweep}|{b.Frost}|{b.Slash}|{b.Grow}|{b.Drain}|{b.DrainAll}|{b.Spike}|{b.RootShells}|{b.ChillThaw}|{b.VeilSwaps}|{b.Embers}|{b.EmberBurn}";
 
         static List<string> DumpAll()
         {

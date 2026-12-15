@@ -110,8 +110,8 @@ namespace Heroes.Logic
         static bool PlacePiece(Game g, string kind)
         {
             if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return false; }
-            var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && (kind != "spike" || g.team[j % Gemc].Hp > 0)) free.Add(j);
-            return PlaceIn(g, kind, free, null);
+            var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && ((kind != "spike" && kind != "ember") || g.team[j % Gemc].Hp > 0)) free.Add(j);
+            return PlaceIn(g, kind, free, kind == "ember" ? "embers" : null);
         }
         // Place one piece of this kind on a random cell of free (a list it consumes), keeping MinPlays plays open. by names a
         // board action ("root") on the event; null for a placed-piece attack.
@@ -120,7 +120,7 @@ namespace Heroes.Logic
             for (int tries = 0; tries < 10 && free.Count > 0; tries++)
             {
                 int at = Pick(g, free.Count), j = free[at]; free.RemoveAt(at);
-                g.piece[j] = new Piece { K = kind, N = kind == "spike" ? PieceFuse : kind == "shell" ? ShellHits : 1 };
+                g.piece[j] = new Piece { K = kind, N = kind == "spike" ? PieceFuse : kind == "ember" ? EmberFuse : kind == "shell" ? ShellHits : 1 };
                 if (CountPlays(g, MinPlays) < MinPlays) { g.piece[j] = null; continue; }
                 g.Pst("placed"); g.Pst("p_" + kind); var e = E("piece").Add("op", "place").Add("k", kind).Add("j", j); if (by != null) e.Add("by", by); Ev(g, e); return true;
             }
@@ -143,10 +143,12 @@ namespace Heroes.Logic
             var b = g.boss; var D = b.D;
             for (int j = 0; j < g.piece.Length; j++)
             {
-                var p = g.piece[j]; if (p == null || p.K != "spike" || --p.N > 0) continue;
-                g.piece[j] = null; g.Pst("exploded"); int col = j % Gemc; var h = g.team[col];
-                Ev(g, E("piece").Add("op", "boom").Add("k", "spike").Add("j", j).Add("slot", col));
-                if (h.Hp > 0) { HurtHero(g, h, D.Strike * (D.Spike != 0 ? D.Spike : 1.5) * JsMath.PowInt(D.Grow, b.N) * g.dmgMul, 0); if (g.over) return; }
+                var p = g.piece[j]; if (p == null || (p.K != "spike" && p.K != "ember") || --p.N > 0) continue;
+                bool ember = p.K == "ember";
+                g.piece[j] = null; g.Pst(ember ? "burned" : "exploded"); int col = j % Gemc; var h = g.team[col];
+                Ev(g, E("piece").Add("op", "boom").Add("k", p.K).Add("j", j).Add("slot", col));
+                double x = ember ? D.EmberBurn : D.Spike != 0 ? D.Spike : 1.5;
+                if (h.Hp > 0) { HurtHero(g, h, D.Strike * x * JsMath.PowInt(D.Grow, b.N) * g.dmgMul, 0); if (g.over) return; }
             }
             if (g.lab.wants) FlushHurt(g);
         }
@@ -154,6 +156,7 @@ namespace Heroes.Logic
         {
             var p = g.piece[j]; if (p == null) return;
             if (p.K == "spike") { g.piece[j] = null; g.Pst("defused"); Ev(g, E("piece").Add("op", "defuse").Add("k", "spike").Add("j", j)); }
+            else if (p.K == "ember") { g.piece[j] = null; g.Pst("doused"); Ev(g, E("piece").Add("op", "defuse").Add("k", "ember").Add("j", j)); }
             else if (p.K == "eye") { g.piece[j] = null; g.Pst("eyes"); Ev(g, E("piece").Add("op", "clear").Add("k", "eye").Add("j", j)); }
             else if (p.K == "shell")
             {
@@ -197,7 +200,12 @@ namespace Heroes.Logic
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
             }
-            else if (k == "sweep") { foreach (var x in Living(g)) HurtHero(g, x, D.Sweep * mul, 0); }
+            else if (k == "sweep")
+            {
+                foreach (var x in Living(g)) HurtHero(g, x, D.Sweep * mul, 0);
+                // Embers (Cinder Swarm): with Boss pieces on, a sweep lights gems that burn their column's hero if left.
+                if (!g.over && g.lab.pieces) for (int i = 0; i < D.Embers; i++) if (!PlacePiece(g, "ember")) break;
+            }
             else if (k == "frost")
             {
                 foreach (var x in Living(g)) { HurtHero(g, x, D.Frost * mul, 0); if (g.over) return; }
@@ -750,7 +758,7 @@ namespace Heroes.Logic
                 }
                 for (int j = 0; j < G.Length; j++) if (gone[j] && g.piece[j] != null)
                     {
-                        var p = g.piece[j]; g.piece[j] = null; if (p.K == "spike") g.Pst("defused"); else if (p.K == "eye") g.Pst("eyes"); else if (p.K == "lock") g.Pst("locks");
+                        var p = g.piece[j]; g.piece[j] = null; if (p.K == "spike") g.Pst("defused"); else if (p.K == "ember") g.Pst("doused"); else if (p.K == "eye") g.Pst("eyes"); else if (p.K == "lock") g.Pst("locks");
                         Ev(g, E("piece").Add("op", "clear").Add("k", p.K).Add("j", j));
                     }
             }

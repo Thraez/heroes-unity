@@ -237,6 +237,29 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, g.ban.C); Assert.AreEqual(5, g.ban.Left);
         }
 
+        [Test]
+        public void CinderSweepLightsEmbersThatBurnIfLeft()
+        {
+            var g = New(3, lab: "pieces");
+            Assert.AreEqual(2, Data.Bosses[3].Embers);
+            AttackNow(g, "sweep", -1);
+            var embers = Enumerable.Range(0, g.piece.Length).Where(j => g.piece[j] != null && g.piece[j].K == "ember").ToList();
+            Assert.AreEqual(2, embers.Count, "a sweep lights 2 embers");
+            int col = embers[0] % Data.Gemc; var h = g.team[col];
+            // Two moves with no match: the embers burn their columns' heroes.
+            g.ev.Clear();
+            for (int m = 0; m < 2; m++) { g.boss.Timer = 9; g.pendTick = 1; for (int i = 0; i < 5 && g.pendTick > 0; i++) Rules.Step(g, 1.0 / 60); }
+            var booms = g.ev.Where(e => e.T == "piece" && e.Str("op") == "boom" && e.Str("k") == "ember").ToList();
+            Assert.AreEqual(2, booms.Count);
+            var hurt = g.ev.First(e => e.T == "hurt" && e.Int("slot") == col);
+            var D = Data.Bosses[3];
+            Assert.AreEqual(System.Math.Round(D.Strike * D.EmberBurn * g.dmgMul * System.Math.Pow(D.Grow, g.boss.N)), hurt.Num("d") + hurt.Num("blocked"), 1);
+            Assert.IsFalse(g.piece.Any(p => p != null && p.K == "ember"));
+            // Without Boss pieces a sweep lights nothing.
+            var g2 = New(3); AttackNow(g2, "sweep", -1);
+            Assert.IsFalse(g2.piece.Any(p => p != null));
+        }
+
         // ---- the balance report ----
 
         [Test]
