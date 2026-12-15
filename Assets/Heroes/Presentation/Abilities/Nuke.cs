@@ -93,8 +93,9 @@ namespace Heroes.Presentation.Abilities
             NukeSig.FlameTongues(at, boltDir, u);
             NukeSig.Shockwave(at, u);
             // ground shock ring (flattened) plus two round rings 60 ms apart, all kept inside the boss panel
-            Fx.Ring(FxLayer.Impact, at + u.groundOffset, u.heat, u.groundFrom, u.groundTo, u.groundLife, u.groundWidth, false, 0, u.groundFlat);
-            Fx.Ring(FxLayer.Impact, at, u.fireCoreColour, u.whiteRingFrom, u.whiteRingTo, u.whiteRingLife, u.whiteRingWidth);
+            // thin: at radius 200 Fx.Ring would pick the thick ring sprite (it goes thin only past 250)
+            Fx.Ring(FxLayer.Impact, at + u.groundOffset, u.heat, u.groundFrom, u.groundTo, u.groundLife, u.groundWidth, true, 0, u.groundFlat);
+            Fx.Ring(FxLayer.Impact, at, u.fireCoreColour, u.whiteRingFrom, u.whiteRingTo, u.whiteRingLife, u.whiteRingWidth, true);
             Fx.Ring(FxLayer.Impact, at, u.shockColour, u.heatRingFrom, u.heatRingTo, u.heatRingLife, u.heatRingWidth, true, 0.06f);
 
             var sparks = Fx.Sparks(u.whiteHot, u.heat); sparks.count = u.sparkCount; sparks.speedMax = u.sparkSpeedMax;
