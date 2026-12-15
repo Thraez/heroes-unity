@@ -508,8 +508,9 @@ board (rule 3) and give no shield (rule 5).
 - **Shield Bash's order:** it hits with what is left of the shield, then renews it. The first cast is the plain hit;
   later casts reward a shield that was kept. Its plain hit is 6, below Bulwark's 10, so it is not Bulwark plus a bonus.
 - **Sunspot** counts match groups only (not blasts), goes out after 3 moves or 2 delays, on the next boss or on a
-  recast, and stays lit if Dawn falls. **The lit gem has no mark on the board yet**: the boss plate's status row says
-  "Sunspot on the middle gem, 2 moves, 1 left". A board mark is the next piece of work for it.
+  recast, and stays lit if Dawn falls. The lit gem wears a painted sun on the board (`BoardFx.SunMark`, drawn from `g.sun`: rays over the gem and a small
+  sun on the cell's corner with the delays left to earn), and the boss plate's status row says
+  "Sunspot on the middle gem, 2 moves, 1 left".
 - **Names.** Pyra's ability is now called Stoke, the owner's word for it. Riptide, Undertow and Overgrowth keep their
   names; the Lab switch tells the variants apart by what they do.
 - **Old and new in the asset menu.** Heroes > Data > Abilities: "use the old set" writes the abilities from before
