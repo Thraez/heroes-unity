@@ -134,6 +134,17 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void TutorialLinesUseTheWordsOfTheFightScreen()
+        {
+            // the asset on disk may still hold the lines from before the daze meter; what the game shows may not
+            var k = Tuning<TutorialTuning>.I;
+            StringAssert.Contains("daze meter", TutorialTuning.Now(k.breakText)); StringAssert.Contains("red ring", TutorialTuning.Now(k.lineText));
+            StringAssert.Contains("dazed", TutorialCoach.HintText("break"));
+            Assert.AreEqual("My own words", TutorialTuning.Now("My own words"));
+            StringAssert.Contains("Ember", string.Format(k.heroNamedText, "Ember", "Vessa"));
+        }
+
+        [Test]
         public void WeakAndResistedColoursFollowTheRules()
         {
             // The Colossus is Grove: Ember beats Grove (x1.5), and Grove beats Tide, so Tide hits it x0.75.

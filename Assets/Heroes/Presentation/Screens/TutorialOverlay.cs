@@ -8,29 +8,28 @@ namespace Heroes.Presentation
 {
     /// <summary>
     /// What the tutorial draws on the menu layer: a dim with a hole over the subject, a tap catcher for steps that only
-    /// explain, a ring, an arrow, a hand that shows a swipe, the coach panel (step count, one line, a small Skip at its top
-    /// right and Next on steps that only explain) and the
-    /// hint line. All in the 1080 x 2400 design frame, origin at the bottom left. It only draws; TutorialCoach decides.
+    /// explain, a ring, an arrow, a hand that shows a swipe, the coach panel (step count with a dot per step, one line, Skip,
+    /// and Next on steps that only explain) and the hint pill with a bar that runs out. All in the 1080 x 2400 design frame, origin at the bottom left. It only draws; TutorialCoach decides.
     /// </summary>
     public sealed class TutorialOverlay
     {
         public const float W = 1080, H = 2400;
 
         public readonly RectTransform root;
-        readonly UiTheme T;
         readonly Image[] dims = new Image[4];
         readonly GameObject catcher;
         readonly Image ring, arrow;
         readonly RectTransform hand, handTip, handEdge, handTrail, handGoal;
         readonly Image handTipImg, handEdgeImg, handTrailImg, handGoalImg;
-        readonly RectTransform panel, hintBox, buttonRow;
+        readonly RectTransform panel, hintBox, lineRow, buttonRow, hintBar;
+        readonly Image[] dots = new Image[10]; readonly Image hintIcon;
         readonly TextMeshProUGUI stepText, lineText, hintText;
         readonly UiButton next, skip;
         readonly CanvasGroup hintGroup, panelGroup;
         float clock;
 
         // the pointer this frame
-        Rect? ringAt; float ringPadNow, ringThickNow; bool ringBreathes = true; bool arrowUp; Rect arrowAt; bool arrowOn, arrowTip; Vector2 arrowTipAt;
+        Rect? ringAt; float ringPadNow, ringThickNow; bool ringBreathes = true; bool arrowUp; Rect arrowAt; bool arrowOn;
         Vector2 handFrom, handTo; bool handOn, handGoalOn;
 
         public RectTransform Panel => panel;
@@ -41,7 +40,7 @@ namespace Heroes.Presentation
 
         public TutorialOverlay(RectTransform frame, UiTheme theme, Action onNext, Action onSkip)
         {
-            T = theme; var k = Tuning<TutorialTuning>.I;
+            var k = Tuning<TutorialTuning>.I; var m = Tuning<MenuTuning>.I;
             root = UiKit.Rect(frame, "Tutorial"); UiKit.Stretch(root); root.pivot = Vector2.zero;
             for (int i = 0; i < 4; i++) { dims[i] = UiKit.Img(root, "Dim" + i, k.dim, null, true); Place(dims[i].rectTransform, 0, 0, 0, 0); }
 
@@ -62,38 +61,41 @@ namespace Heroes.Presentation
             handTipImg = UiKit.Img(hand, "Tip", k.hand, UiKit.Rounded(k.handSize * 0.5f)); handTip = handTipImg.rectTransform;
             foreach (var r in new[] { handTrail, handGoal, handEdge, handTip }) { r.anchorMin = r.anchorMax = Vector2.zero; r.pivot = new Vector2(0.5f, 0.5f); }
 
-            // the coach panel: step count and the line, Next under them on steps that only explain, Skip small at the top right
-            panel = UiKit.Card(root, "TutorialPanel", T.panel, T.accent, T.corner, T.borderWidth);
-            panel.anchorMin = panel.anchorMax = Vector2.zero; panel.pivot = new Vector2(0.5f, 0.5f);
-            panel.sizeDelta = new Vector2(k.panelWidth, 0);
-            UiKit.Vert(panel, T.spacing, T.padding + T.borderWidth); UiKit.FitHeight(panel);
+            // the coach panel: the step count with its dots, the line, and the buttons
+            panel = UiParts.Panel(root, "TutorialPanel");
+            panel.anchorMin = panel.anchorMax = Vector2.zero; panel.pivot = new Vector2(0.5f, 1f);   // placed by its top edge, so a longer line only grows down
+            panel.sizeDelta = new Vector2(k.panelWidth, 0); UiKit.FitHeight(panel);
+            if (UiArt.Panel == null) Over(UiKit.Img(panel, "PointerRim", k.pointer, UiParts.Ring(m.panelCorner, 2)));
             panelGroup = panel.gameObject.AddComponent<CanvasGroup>();
-            stepText = UiKit.Text(panel, "", T.fontHelp, T.accent, TextAlignmentOptions.TopLeft, FontStyles.Bold);
-            lineText = UiKit.Text(panel, "", T.fontHeading, T.text, TextAlignmentOptions.TopLeft, FontStyles.Bold);
-            var row = UiKit.HBox(panel, "TutorialButtons", 16); buttonRow = row;
-            UiKit.Le(row.gameObject, minH: T.buttonHeight, prefH: T.buttonHeight, flexH: 0);
-            next = UiKit.Button(row, k.nextLabel, T, true, () => onNext()); next.rt.name = "TutorialNext"; UiKit.Le(next.rt.gameObject, flexW: 1);
-            // Skip is a plain text button outside the layout, so it never looks like an answer to the step
-            skip = UiKit.Button(panel, k.skipLabel, T, false, () => onSkip(), k.skipSize.y, T.fontHelp, TextAlignmentOptions.Center, 4); skip.rt.name = "TutorialSkip";
-            UiKit.Le(skip.rt.gameObject).ignoreLayout = true;
-            skip.rt.anchorMin = skip.rt.anchorMax = new Vector2(0f, 1f); skip.rt.pivot = new Vector2(0.5f, 0.5f);
-            skip.rt.sizeDelta = k.skipSize;
-            skip.rt.anchoredPosition = new Vector2(k.skipAt.x - (W - k.panelWidth) / 2f, -k.skipAt.y);
-            skip.SetColors(new Color(0, 0, 0, 0), new Color(0, 0, 0, 0));
-            skip.label.color = T.textMuted; skip.label.fontStyle = FontStyles.Underline;
+            var top = UiParts.RowBox(panel, "StepRow", k.stepDot.y);
+            stepText = UiParts.Text(top, "", k.stepFont, k.pointer, true, TextAlignmentOptions.Left, true); stepText.fontStyle |= FontStyles.UpperCase; stepText.characterSpacing = 6;
+            UiKit.Le(stepText.gameObject, minW: 0, prefW: 0, flexW: 1);
+            for (int i = 0; i < dots.Length; i++) { dots[i] = UiKit.Img(top, "Dot" + i, k.stepDotNext, UiKit.Rounded(k.stepDot.x * 0.5f)); UiKit.Le(dots[i].gameObject, minW: k.stepDot.x, minH: k.stepDot.x, prefW: k.stepDot.x, prefH: k.stepDot.x, flexW: 0, flexH: 0); }
+            lineRow = UiParts.RowBox(panel, "LineRow");
+            lineText = UiParts.Text(lineRow, "", k.lineFont, m.white, true); UiKit.Le(lineText.gameObject, minW: 0, prefW: 0, flexW: 1);
+            buttonRow = UiParts.RowBox(panel, "TutorialButtons");
+            skip = UiParts.Button(buttonRow, k.skipLabel, UiStyle.Quiet, () => onSkip()); skip.rt.name = "TutorialSkip";
+            next = UiParts.Button(buttonRow, k.nextLabel, UiStyle.Primary, () => onNext()); next.rt.name = "TutorialNext";
 
-            // the hint line: one short line, taps go through it
-            Image hintEdge, hintFill;
-            hintBox = UiKit.Card(root, "TutorialHint", T.panel, T.accent, T.cardCorner, T.borderWidth, out hintEdge, out hintFill);
-            hintEdge.raycastTarget = false;
+            // the hint pill: one line and the bar of its time. Taps go through it
+            float hr = k.hintHeight * 0.5f;
+            hintBox = UiKit.Img(root, "TutorialHint", k.hintFill, UiKit.Rounded(hr)).rectTransform;
             hintBox.anchorMin = hintBox.anchorMax = Vector2.zero; hintBox.pivot = new Vector2(0.5f, 0.5f);
-            hintBox.sizeDelta = new Vector2(k.hintWidth, 0); hintBox.anchoredPosition = new Vector2(W / 2f, k.hintY);
-            UiKit.Vert(hintBox, 0, T.padding * 0.6f + T.borderWidth, TextAnchor.MiddleCenter); UiKit.FitHeight(hintBox);
+            hintBox.sizeDelta = new Vector2(k.hintWidth, k.hintHeight); hintBox.anchoredPosition = new Vector2(W / 2f, k.hintCentreY);
             hintGroup = hintBox.gameObject.AddComponent<CanvasGroup>(); hintGroup.blocksRaycasts = false; hintGroup.interactable = false;
-            hintText = UiKit.Text(hintBox, "", T.fontBody, T.text, TextAlignmentOptions.Center, FontStyles.Bold);
+            Over(UiKit.Img(hintBox, "Rim", k.pointer, UiParts.Ring(hr, 3)));
+            var hl = UiKit.Horz(hintBox, 14, 0, TextAnchor.MiddleCenter); hl.childForceExpandHeight = false; hl.padding = new RectOffset(40, 40, 0, 10);
+            hintIcon = UiParts.Icon(hintBox, UiIcon.Info, k.hintIcon, k.pointer);
+            hintText = UiParts.Fitted(hintBox, "", k.hintFont, m.white, true, TextAlignmentOptions.Center);
+            var track = UiKit.Img(hintBox, "Time", k.hintBarBack, UiKit.Rounded(k.hintBarHeight * 0.5f)); Over(track);
+            var tr = track.rectTransform; tr.anchorMin = Vector2.zero; tr.anchorMax = new Vector2(1, 0); tr.pivot = new Vector2(0.5f, 0); tr.sizeDelta = new Vector2(-2 * hr, k.hintBarHeight); tr.anchoredPosition = new Vector2(0, 8);
+            hintBar = UiKit.Img(tr, "Left", k.pointer, UiKit.Rounded(k.hintBarHeight * 0.5f)).rectTransform; UiKit.Stretch(hintBar);
 
             HideStep(); ShowHint(null, 0);
         }
+
+        // Fills its parent and stays out of the parent's layout.
+        static void Over(Image im) { im.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; UiKit.Stretch(im.rectTransform); }
 
         static void Place(RectTransform r, float x, float y, float w, float h)
         {
@@ -116,17 +118,23 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ the step
 
-        /// <summary>Puts the panel up: its line, the step count, whether Next shows (steps that only explain) and where it sits.</summary>
-        public void ShowStep(string line, int n, int of, bool explain, bool last, float centreY)
+        /// <summary>
+        /// Puts the panel up: its line, the step count, whether Next shows (steps that only explain) and where it sits: over
+        /// the board, or over the boss. Without Next, Skip moves up beside the line, so the panel stays small.
+        /// </summary>
+        public void ShowStep(string line, int n, int of, bool explain, bool last, bool overBoard)
         {
-            var k = Tuning<TutorialTuning>.I;
+            var k = Tuning<TutorialTuning>.I; float h = Tuning<MenuTuning>.I.buttonSmallHeight, w = explain ? k.skipWidths.x : k.skipWidths.y;
             panel.gameObject.SetActive(true); SetStepVisible(true);
             stepText.text = string.Format(k.stepLabel, n, of);
+            for (int i = 0; i < dots.Length; i++) { dots[i].gameObject.SetActive(i < of); dots[i].color = i + 1 < n ? k.stepDotDone : i + 1 == n ? k.pointer : k.stepDotNext; }
             lineText.text = line;
-            next.SetActive(explain); buttonRow.gameObject.SetActive(explain);   // no Next: the panel loses its button row and shrinks
+            buttonRow.gameObject.SetActive(explain);
+            skip.rt.SetParent(explain ? buttonRow : lineRow, false); if (explain) skip.rt.SetAsFirstSibling(); else skip.rt.SetAsLastSibling();
+            UiKit.Le(skip.rt.gameObject, minW: w, minH: h, prefW: w, prefH: h, flexW: 0, flexH: 0);
             next.SetLabel(last ? k.lastLabel : k.nextLabel);
             catcher.SetActive(explain);
-            panel.anchoredPosition = new Vector2(W / 2f, centreY);
+            panel.anchoredPosition = new Vector2(W / 2f, overBoard ? k.panelBoardTop : k.panelSceneTop);
             LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
         }
 
@@ -135,7 +143,7 @@ namespace Heroes.Presentation
         {
             panel.gameObject.SetActive(false); catcher.SetActive(false);
             SetHole(null, false);
-            ringAt = null; arrowOn = false; arrowTip = false; handOn = false;
+            ringAt = null; arrowOn = false; handOn = false;
             ring.gameObject.SetActive(false); arrow.gameObject.SetActive(false); hand.gameObject.SetActive(false);
         }
 
@@ -172,15 +180,8 @@ namespace Heroes.Presentation
         /// <summary>An arrow beside the subject pointing at it: from below (up) or from above (down).</summary>
         public void SetArrow(Rect? subject, bool pointUp)
         {
-            arrowOn = subject != null; arrowTip = false; arrow.gameObject.SetActive(arrowOn);
+            arrowOn = subject != null; arrow.gameObject.SetActive(arrowOn);
             if (arrowOn) { arrowAt = subject.Value; arrowUp = pointUp; }
-        }
-
-        /// <summary>An up arrow whose tip reaches this point at the end of each bob (null hides it).</summary>
-        public void SetArrowTip(Vector2? tip)
-        {
-            arrowOn = tip != null; arrowTip = arrowOn; arrow.gameObject.SetActive(arrowOn);
-            if (arrowOn) { arrowTipAt = tip.Value; arrowUp = true; }
         }
 
         /// <summary>The hand swiping from one point to another (centres of the two gems). goal puts a small ring on the second gem.</summary>
@@ -210,16 +211,16 @@ namespace Heroes.Presentation
                 a.pivot = new Vector2(0.5f, 0.5f); a.sizeDelta = new Vector2(w, h);
                 // the tip touches the gap at the end of each bob; the triangle is drawn pointing up, so a down arrow is turned over
                 float off = gap + h / 2f + k.arrowBob - bob;
-                if (arrowTip) a.anchoredPosition = new Vector2(arrowTipAt.x, arrowTipAt.y - h / 2f - (k.arrowBob - bob));
-                else a.anchoredPosition = new Vector2(arrowAt.center.x, arrowUp ? arrowAt.yMin - off : arrowAt.yMax + off);
+                a.anchoredPosition = new Vector2(arrowAt.center.x, arrowUp ? arrowAt.yMin - off : arrowAt.yMax + off);
                 a.localRotation = Quaternion.Euler(0, 0, arrowUp ? 0f : 180f);
             }
-            if (handOn) TickHand(k);
+            if (handOn) TickHand(k, still);
         }
 
-        void TickHand(TutorialTuning k)
+        void TickHand(TutorialTuning k, bool still)
         {
-            float q = Mathf.Repeat(clock / Mathf.Max(0.2f, k.handPeriod), 1f);
+            // still: the end of the swipe, with the trail showing where it came from
+            float q = still ? 0.7f : Mathf.Repeat(clock / Mathf.Max(0.2f, k.handPeriod), 1f);
             // 0 to 0.2 press at the first gem, 0.2 to 0.7 slide to the second, 0.7 to 1 lift and fade
             float slide = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.7f, q));
             float alpha = q < 0.1f ? q / 0.1f : q > 0.8f ? 1f - (q - 0.8f) / 0.2f : 1f;
@@ -245,13 +246,21 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ hints
 
-        /// <summary>Shows a hint line (null hides it). alpha fades it at the end of its time.</summary>
-        public void ShowHint(string line, float alpha)
+        /// <summary>Shows a hint line (null hides it). alpha fades it at the end of its time, left is the share of its time still to go, id picks its icon.</summary>
+        public void ShowHint(string line, float alpha, float left = 1f, string id = null)
         {
             bool on = !string.IsNullOrEmpty(line) && alpha > 0f;
             if (hintBox.gameObject.activeSelf != on) hintBox.gameObject.SetActive(on);
             if (!on) return;
-            if (hintText.text != line) { hintText.text = line; LayoutRebuilder.ForceRebuildLayoutImmediate(hintBox); }
+            if (hintText.text != line)
+            {
+                hintText.text = line;
+                var art = id == "break" ? UiArt.Get("ui-spiral") : id == "mega" ? UiArt.Get("icon-mega") : null;
+                hintIcon.sprite = art != null ? art : UiParts.IconSprite(UiIcon.Info);
+                hintIcon.color = art != null && id == "break" ? Color.white : Tuning<TutorialTuning>.I.pointer;   // the spiral has its own colours
+                LayoutRebuilder.ForceRebuildLayoutImmediate(hintBox);
+            }
+            hintBar.anchorMax = new Vector2(Mathf.Clamp01(left), 1);
             hintGroup.alpha = alpha;
         }
 
