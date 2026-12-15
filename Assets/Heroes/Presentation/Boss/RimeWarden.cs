@@ -1348,6 +1348,7 @@ namespace Heroes.Presentation.Bosses
         bool SleetStrip(System.Func<float, float> X, System.Func<float, float> Fade, float life, float delay, RimeWardenTuning k)
         {
             var sp = FxArt.Pick("rime-sleet"); if (sp == null) return false;
+            sp.texture.wrapModeU = TextureWrapMode.Repeat;   // it scrolls; the file may still carry the old clamp setting
             var size = k.stormSize; float y = (HeroesFx.CardTop(2).y + HeroesFx.CardFeet(2).y) * 0.5f;
             float share = size.x / Mathf.Max(1, size.y * FxArt.Aspect("rime-sleet"));   // the part of the strip one copy shows, so it is never squashed
             for (int layer = 0; layer < 2; layer++)

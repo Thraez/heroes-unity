@@ -600,8 +600,8 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>
-        /// The painted veil-ribbon, let down from a to b behind the hero figures. It unrolls from its top, keeps its own shape
-        /// (a longer way shows more of the cloth) and is drawn back up to a at the end. False when the painting is missing.
+        /// The painted veil-ribbon, let down from a to b behind the hero figures. It stretches down from its top
+        /// to a length near its own shape and is drawn back up to a at the end. False when the painting is missing.
         /// </summary>
         bool PaintedRibbon(Vector2 a, Vector2 b, float width, float grow, float hold, float back, float delay, float alpha)
         {
