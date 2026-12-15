@@ -224,6 +224,20 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
+        /// Moves a stage effect (a sprite or a group, positions in play px) behind the hero figures: in front of the boss
+        /// scene, behind every figure and the ledge. For the wide effects of a row attack (a wall of fire, the light a sweep
+        /// drags), which wash the heroes out when laid over them at full strength; what stays in front of the figures is
+        /// capped at <see cref="FigureCoverMax"/>, as FigureGlow is. FxLayer.Back does not do this: it lies under the whole
+        /// play canvas, so the boss backdrop hides it. Without a hero stage the item stays where it is.
+        /// </summary>
+        public FxItem BehindFigures(FxItem it)
+        {
+            var layer = game != null ? game.HeroBackLayer : null;
+            if (it != null && it.rt != null && layer != null) it.rt.SetParent(layer, false);
+            return it;
+        }
+
+        /// <summary>
         /// A flat-colour copy of hero <paramref name="slot"/>'s figure (its silhouette) in <paramref name="col"/>, alpha
         /// col.a times <paramref name="alpha"/>(progress). It lives in the hero's pose, so it breathes, leans, shoves and
         /// kneels with the figure: <paramref name="behind"/> puts it behind the figure (a rim when

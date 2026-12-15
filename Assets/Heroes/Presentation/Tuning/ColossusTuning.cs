@@ -129,7 +129,12 @@ namespace Heroes.Presentation
         [Tooltip("Rot-violet embers rising from the crater after a strike (twice for the mega).")] public int aftermathEmbers = 12;
 
         [Header("Sweep arc (part 9 fix)")]
-        [Tooltip("Colour of the arc and glow that ride the sweep front (#9AD27A); its alpha is their opacity.")] public Color sweepArc = new Color(0.604f, 0.824f, 0.478f, 0.35f);
+        [Tooltip("Colour of the arc and glow that ride the sweep front (#9AD27A); its alpha is the most the wisps and the front glow show over the figures (never above 0.25).")] public Color sweepArc = new Color(0.604f, 0.824f, 0.478f, 0.35f);
+        [Tooltip("Soft puffs in the sweep's wake, drawn behind the hero figures, and the canvas pixels between them along the wake.")] public int sweepPuffs = 9;
+        public float sweepPuffGap = 62;
+        [Tooltip("Canvas pixels the puffs and wisps scatter above and below the club's height, so the wake has a ragged edge.")] public float sweepPuffSpread = 60;
+        [Tooltip("Brightness of the puff nearest the front; it falls to nothing along the wake.")] [Range(0, 1)] public float sweepPuffAlpha = 0.55f;
+        [Tooltip("Thin wisps drawn in front of the figures, each a different length.")] public int sweepWisps = 5;
 
         [Header("Hit flash and charge on the figure (part 9 fix: the mega lock bleached it white)")]
         [Tooltip("Colour of the hit flash over the figure (#B060FF; was white).")] public Color flashTint = new Color(0.69f, 0.376f, 1f);

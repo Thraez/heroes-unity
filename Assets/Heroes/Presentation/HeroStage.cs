@@ -86,6 +86,9 @@ namespace Heroes.Presentation
         public RectTransform HeroFront(int i) => heroes[i] != null ? heroes[i].front : null;
         /// <summary>The tapped hero panel (the tutorial and tests can point at it; the menus turn the boss tap off while it shows).</summary>
         public RectTransform AbilityBarPart => abBar;
+        /// <summary>A full-screen layer in play pixels just behind the five hero figures and in front of the boss scene.</summary>
+        public RectTransform HeroBackLayer => heroBack;
+        RectTransform heroBack;
         /// <summary>The hero the ability bar shows now.</summary>
         public int AbilityBarSlot => g != null ? AbilitySlot() : -1;
 
@@ -202,6 +205,9 @@ namespace Heroes.Presentation
 
             // a soft dark gradient behind the hero row, so the figures read against the scene
             Img(play, "RowShade", 0, k.ledgeY.y - 20, W, k.rowShade.y, new Color(k.rowShadeColour.r, k.rowShadeColour.g, k.rowShadeColour.b, k.rowShade.x), RampSprite());
+            // effects that belong behind the row (a wall of fire, the light of a sweep) are parented here: in front of the boss
+            // scene, behind every hero figure and the ledge (HeroesFx.BehindFigures)
+            heroBack = HNode(play, "HeroBack", 0, 0, W, H);
 
             for (int i = 0; i < N; i++) heroes[i] = BuildFigure(i, k);
             BuildLedge(k);

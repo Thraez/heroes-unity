@@ -192,6 +192,8 @@ namespace Heroes.Presentation
 
         [Header("Wildfire: the painted wall rising from the ledge (ember-wall)")]
         [Tooltip("Height the painted fire wall rises to above the ledge top, canvas pixels. 260 puts its top at canvas 1512 with the 70 px feather, so the flames stop at the chests and the faces (1500 to 1604) stay clear.")] public float wallRise = 260;
+        [Tooltip("Height of the wall drawn behind the hero figures, as a multiple of wallRise. Behind the figures it covers no face, so it can stand taller: 1.5 shows its flame tips between the heads and shoulders.")] public float wallBackTall = 1.5f;
+        [Tooltip("Height of the low flames drawn in front of the figures, as a multiple of wallRise. They lick over the hips, capped at the figure cover strength (0.25), so the heroes keep their own colours.")] [Range(0, 1)] public float wallFrontTall = 0.5f;
         [Tooltip("Width of each wall piece; one per hero plus one between each pair, so neighbours overlap.")] public float wallSegWidth = 330;
         [Tooltip("Seconds a piece takes to rise.")] public float wallRiseTime = 0.14f;
         [Tooltip("Seconds a piece starts rising before the hit on its hero.")] public float wallRiseLead = 0.06f;
