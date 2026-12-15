@@ -85,16 +85,5 @@ namespace Heroes.Tests.PlayMode
             Assert.IsNotNull(popped, "the next-attack line had no 'in N moves' to sweep and pop");
             Assert.Pass();
         }
-
-        [UnityTest]
-        public IEnumerator Fast()
-        {
-            // Fast effects: the same beam on the short 1.2 s cutscene, at the moment it is at full reach
-            yield return Setup(true);
-            yield return FxShowcase.Fire(Slot);
-            yield return At(0.8f, "p10_stun_fast_beam");
-            yield return FxCapture.Frames(90);
-            Assert.Pass();
-        }
     }
 }

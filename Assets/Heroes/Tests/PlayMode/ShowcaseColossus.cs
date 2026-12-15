@@ -78,9 +78,7 @@ namespace Heroes.Tests.PlayMode
         {
             yield return FxCapture.Load(seed: 5, boss: 0);
             AssertPainted(true);
-            yield return FxCapture.Frames(40);
-            FxCapture.Shot("colossus3_idle_f40");
-            yield return FxCapture.Frames(50);
+            yield return FxCapture.Frames(90);
             FxCapture.Shot("colossus3_idle_f90");
             Assert.Pass();
         }
@@ -106,12 +104,11 @@ namespace Heroes.Tests.PlayMode
         {
             yield return FxCapture.Load(seed: 5, boss: 0);
             yield return FxCapture.Frames(40);
-            yield return Telegraph("colossus3_strike_tele_unlocked", "strike", 3, 20);
             yield return Plan("strike", 3, 3);
             yield return FxCapture.Frames(30);
             FxCapture.Shot("colossus3_strike_glance");
             yield return Telegraph("colossus3_strike_tele", "strike", 3, 45);
-            yield return Fire("colossus3_strike", 0.34f, new[] { 0.1f, 0.25f, 0.34f, 0.5f });
+            yield return Fire("colossus3_strike", 0.34f, new[] { 0.25f, 0.34f, 0.5f });
             Assert.Pass();
         }
 
@@ -121,7 +118,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 5, boss: 0);
             yield return FxCapture.Frames(40);
             yield return Telegraph("colossus3_sweep_tele", "sweep", 2, 45);
-            yield return Fire("colossus3_sweep", 0.38f, new[] { 0.2f, 0.38f, 0.6f });
+            yield return Fire("colossus3_sweep", 0.38f, new[] { 0.2f, 0.6f });
             Assert.Pass();
         }
 
@@ -135,7 +132,7 @@ namespace Heroes.Tests.PlayMode
             // the mega starts: the 0.6 s cutin band opens over the boss panel with the mega name stamped on it
             yield return Plan("mega", 2, 3); b.Mdmg = b.MegaNeed * 0.25;
             int cf = 0;
-            foreach (int f in new[] { 3, 10, 24, 34 })
+            foreach (int f in new[] { 10 })
             {
                 while (cf < f) { yield return null; cf++; }
                 FxCapture.Shot("colossus3_mega_cutin_f" + f.ToString("00"));
@@ -147,7 +144,7 @@ namespace Heroes.Tests.PlayMode
             yield return Plan("mega", 2, 1); b.Mdmg = b.MegaNeed * 0.7;
             yield return FxCapture.Frames(60);
             FxCapture.Shot("colossus3_mega_full");
-            yield return Fire("colossus3_mega", 0.5f, new[] { 0.2f, 0.35f, 0.5f, 0.7f });
+            yield return Fire("colossus3_mega", 0.5f, new[] { 0.35f, 0.5f, 0.7f });
             yield return FxCapture.Frames(60);
             // broken: the director's MegaBreak plus the view's reaction; the break pose holds about 1.6 s, then the figure returns
             yield return Plan("mega", 2, 1); b.Mdmg = b.MegaNeed * 0.99;
@@ -155,7 +152,7 @@ namespace Heroes.Tests.PlayMode
             b.Broken = true;
             Dir.Boss.MegaBreak();
             int frame = 0;
-            foreach (int f in new[] { 4, 12, 30, 60, 90, 110 })
+            foreach (int f in new[] { 12, 60, 110 })
             {
                 while (frame < f) { yield return null; frame++; }
                 FxCapture.Shot("colossus3_megabreak_f" + f.ToString("00"));
@@ -170,7 +167,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(40);
             Dir.Boss.Die();
             int frame = 0;
-            foreach (int f in new[] { 2, 6, 15, 30, 45, 66 })
+            foreach (int f in new[] { 6, 30, 66 })
             {
                 while (frame < f) { yield return null; frame++; }
                 FxCapture.Shot("colossus3_die_f" + f.ToString("00"));

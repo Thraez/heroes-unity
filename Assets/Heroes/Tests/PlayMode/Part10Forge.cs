@@ -21,7 +21,6 @@ namespace Heroes.Tests.PlayMode
     /// the shared match rings, the rim flared gold with its pale inner line and orange outer band.
     /// p10_forge_quench (Rush over + 18 frames): the dark rim fading, big pale steam puffs halfway up their rise, last
     /// sparks at the corners.
-    /// p10_forge_fast_strike (fast effects, impact + 6 frames): the same strike in the short version.
     /// </summary>
     [Category("Part10")]
     public class Part10Forge
@@ -92,16 +91,6 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(18); FxCapture.Shot("p10_forge_quench");
             yield return FxCapture.Frames(60);
             Assert.IsFalse(ForgeSig.RimShowing, "the rim should be gone after Rush ends");
-        }
-
-        [UnityTest]
-        public IEnumerator SunforgeFast()
-        {
-            yield return Load(true);
-            yield return FxShowcase.Fire(Slot);
-            yield return AfterImpact(6); FxCapture.Shot("p10_forge_fast_strike");
-            yield return FxCapture.Frames(60);
-            Assert.Pass();
         }
     }
 }

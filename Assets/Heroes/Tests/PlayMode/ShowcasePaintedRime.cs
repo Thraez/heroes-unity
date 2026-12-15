@@ -9,8 +9,8 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Painted Rime Warden shots for review (not pass/fail): idle over the dimmed backdrop, a locked lance telegraph, the
-    /// 0.6 s cutin band as a mega starts, the kneeling break pose, and the code-built fallback. Run with -testCategory Part7;
+    /// Painted Rime Warden shots for review (not pass/fail): idle over the dimmed backdrop, the 0.6 s cutin
+    /// band as a mega starts, and the kneeling break pose. The locked lance and the code-built fallback are in Part9B2. Run with -testCategory Part7;
     /// PNGs go to _run/fx/ as paintedrime_*.
     /// </summary>
     [Category("Part7")]
@@ -41,32 +41,6 @@ namespace Heroes.Tests.PlayMode
             AssertPainted(true);
             yield return FxCapture.Frames(60);
             FxCapture.Shot("paintedrime_idle");
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator IdleCodeFallback()
-        {
-            RimeWarden.UseArt = false;
-            try
-            {
-                yield return FxCapture.Load(seed: 5, boss: RimeBoss);
-                AssertPainted(false);
-                yield return FxCapture.Frames(40);
-                FxCapture.Shot("paintedrime_idle_code");
-            }
-            finally { RimeWarden.UseArt = true; }
-            Assert.Pass();
-        }
-
-        [UnityTest]
-        public IEnumerator Telegraph()
-        {
-            yield return FxCapture.Load(seed: 5, boss: RimeBoss);
-            yield return FxCapture.Frames(40);
-            yield return Plan("strike", 3, 1);
-            yield return FxCapture.Frames(45);
-            FxCapture.Shot("paintedrime_telegraph");
             Assert.Pass();
         }
 
