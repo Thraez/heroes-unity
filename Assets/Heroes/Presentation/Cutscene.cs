@@ -866,7 +866,7 @@ namespace Heroes.Presentation
             var k = Tuning<HeroBandTuning>.I;
             if (s.impacted || !s.At(k.rowFlareTime.x, "row.flare")) return;
             var at = s.RowPoint();
-            fx.Nudge(s.slot, (s.Boss - at).normalized * k.rowLean, k.rowLeanTime);
+            if (!s.Calm) fx.Nudge(s.slot, (s.Boss - at).normalized * k.rowLean, k.rowLeanTime);
             if (!s.fromRow) return;   // the effect itself joins the figure
             var f = k.rowFlare[Mathf.Clamp(s.c, 0, k.rowFlare.Length - 1)]; var sp = FxArt.Pick(f.art, f.cell); if (sp == null) return;
             bool calm = s.Calm;
