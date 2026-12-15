@@ -11,14 +11,18 @@ namespace Heroes.Tests.EditMode
 {
     /// <summary>The recorded fingerprint hashes. The one place to paste new ones; ParityTests and FlowTests both read them.
     /// Recorded from Unity on 15 Dec after the polish round 2 merge (Riptide cap; ResetAllToCodeDefaults, then
-    /// BalanceMenu.PrintFingerprints).</summary>
+    /// BalanceMenu.PrintFingerprints). RunOfThree and RimeWarden re-recorded on 15 Dec for polish round 5 (frost picks
+    /// its cells when it is planned), by running HeroesBot.FingerprintHash on the Logic sources under .NET 8 outside
+    /// Unity; that harness reproduced all five earlier hashes first. Re-check them from Unity on the next batch run.</summary>
     public static class FingerprintHashes
     {
         // Retired HTML recordings, 13 Dec: e4c62290f93e2e2d7dbee073e1d00593, a645088fe76670ff0a914e940fb5300e,
         // 74c923b7f8a3c2361ed54f6e09d669fb, 898b975b9074068e5c9a3675055683d7, 43c3e7c8c8f6d9d7ca5b00a0afd3f19a.
-        public const string RunOfThree = "c699dcb1e14b127dfb2f4dac21e6fb65";
+        // Retired before the frost plan, 15 Dec: RunOfThree c699dcb1e14b127dfb2f4dac21e6fb65, RimeWarden
+        // bbccfa7d825dc2212c1995ffe616d34b.
+        public const string RunOfThree = "ceb4734f3b29360d0c2b4004e5c13adc";
         public const string HollowColossus = "18f646310e36fee3110da61e1b6c53c3";
-        public const string RimeWarden = "bbccfa7d825dc2212c1995ffe616d34b";
+        public const string RimeWarden = "113ea10aa83e3086a02d8f07efe7abf7";
         public const string VeilTyrant = "451d5f5c87f1329c1a107567ccc57dcc";
         public const string CinderSwarm = "502d1cfb8fc31d2136057843c1036a6d";
     }

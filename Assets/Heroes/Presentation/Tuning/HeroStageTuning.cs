@@ -99,13 +99,14 @@ namespace Heroes.Presentation
         [Tooltip("Size of a downed hero's figure (1 = full size). A downed hero is drawn in front of its neighbours, so it shrinks to keep off their faces.")] [Range(0.5f, 1f)] public float downScale = 0.82f;
         public Color hushTint = new Color(0.55f, 0.45f, 0.68f, 1f);
         public Color benchTint = new Color(0.45f, 0.45f, 0.5f, 0.7f);
-        public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
-        [Range(0, 1)] public float flashAlpha = 0.55f;
+        [Tooltip("Unused since polish round 5: a hit no longer tints the whole figure (HeroesFx.FigureFlash and the rim behind it say hit).")] public Color hurtTint = new Color(1f, 0.35f, 0.3f, 1f);
+        [Tooltip("Unused since polish round 5: the figure flash strength is HeroesFxTuning.hitFigureFlash, capped at HeroesFx.FigureCoverMax.")] [Range(0, 1)] public float flashAlpha = 0.55f;
         public Color targetColour = H(0xff4a3d);
         public Color readyColour = H(0x7dff9a);
         [Tooltip("Ring round the hero where it meets the ledge: width, height (the painted rings are 256 x 96).")] public Vector2 ringSize = new Vector2(300, 100);
         [Tooltip("Canvas px the ring centre sits over the ledge top. The back half is drawn behind the figure, the front half on the ledge in front of it (under the strip).")] public float ringLift = 0;
         [Tooltip("Canvas px the lowest bubble sits over the head line.")] public float bubbleLift = 40;
+        [Tooltip("Seconds after a boss attack's beat ends before the next-plan bubble (\"Strike in 2\") and its target ring come back.")] public float planBubbleGrace = 0.35f;
         [Tooltip("Bubble over a hero: height (one line), font.")] public Vector2 bubble = new Vector2(52, 28);
         [Tooltip("Bubble width cap and height when the text wraps to two lines.")] public Vector2 bubbleWrap = new Vector2(196, 72);
         [Tooltip("Smallest bubble font.")] public float bubbleFontMin = 28;

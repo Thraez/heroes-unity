@@ -241,7 +241,7 @@ namespace Heroes.Presentation
             pose.pivot = new Vector2(0.5f, 0f); pose.anchoredPosition = new Vector2(k.clipWidth * 0.5f, 0); v.pose = pose;
             v.silhouette = Img(pose, "ReadySilhouette", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.silhouette.material = Heroes.VFX.FxMat.Silhouette(1f, false); v.silhouette.enabled = false; v.silhouette.raycastTarget = false;
             v.figure = Img(pose, "Figure", 0, 0, 10, 10, Color.white); v.figure.preserveAspect = false;
-            v.flash = Img(pose, "Flash", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.flash.material = Heroes.VFX.FxMat.Silhouette(1.4f, true);
+            v.flash = Img(pose, "Flash", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.flash.material = Heroes.VFX.FxMat.Silhouette(1f, true);
             return v;
         }
 
@@ -607,10 +607,10 @@ namespace Heroes.Presentation
             if (h.Bench) fc = k.benchTint;
             if (hush) fc = Color.Lerp(fc, k.hushTint, 0.8f);
             fc = Color.Lerp(fc, k.downTint, v.downK);
-            float tint = Director.CardTint(i);
-            if (tint > 0) fc = Color.Lerp(fc, k.hurtTint, Mathf.Clamp01(tint) * 0.4f);
+            // a hit no longer tints the figure (a 0.4 multiply toward red for 0.2 to 0.3 s read as a salmon cut-out): the
+            // director's capped colour flash and the rim behind the figure say hit (HeroesFx.FigureFlash, polish round 5)
             v.figure.color = fc;
-            v.flash.color = new Color(1, 1, 1, Director.CardFlash(i) * k.flashAlpha);
+            v.flash.color = Director.FigureFlash(i);
 
             // health: number big, max small; a drop flashes the fill and reddens the number's edge
             v.hpBar.Set(hpShown / h.Max); v.ghostBar.Set(sh.ghost[i] / h.Max);
@@ -682,8 +682,10 @@ namespace Heroes.Presentation
             v.shieldGlow.color = Heroes.VFX.Fx.Hdr(k.shieldColour, shield > 0 ? k.shieldGlow * (0.85f + 0.15f * Mathf.Sin(hudClock * 3f)) : 0f);
 
             // rings at the feet and bubbles over the head
-            // no next-attack bubble while an attack is still in the air: "Strike in 2" during the strike read as a second one
-            bool canAim = !g.over && sh.bossDef == g.boss.D && (Director.Cine == null || !Director.Cine.Active) && BossStage.InFlightKind == null;
+            // no next-attack bubble while an attack still shows, nor for planBubbleGrace after: "Strike in 2" during the strike
+            // read as a second one
+            bool canAim = !g.over && sh.bossDef == g.boss.D && (Director.Cine == null || !Director.Cine.Active) && BossStage.InFlightKind == null
+                && !BossStage.AttackShowing(k.planBubbleGrace) && !Director.HitShowing;
             string strike = canAim ? StrikeText(i) : null;
             v.targetRing.gameObject.SetActive(strike != null);
             if (strike != null) { var tc = k.targetColour; tc.a = 0.75f + 0.25f * Mathf.Sin(hudClock * 6f); v.targetRing.color = tc; }

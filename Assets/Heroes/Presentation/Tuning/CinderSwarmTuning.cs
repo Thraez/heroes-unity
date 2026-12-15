@@ -125,7 +125,7 @@ namespace Heroes.Presentation
         [Tooltip("Size of the painted ember-burst on the struck chest at its largest, canvas pixels.")] public float burstSize = 380;
         [Tooltip("Brightness of the ember-burst (additive, white tint).")] [Range(0, 1)] public float burstAlpha = 0.8f;
         [Tooltip("Seconds the ember-burst lasts.")] public float burstLife = 0.3f;
-        [Tooltip("Ember scorch glow laid over the struck figure (HeroesFx.FigureGlow, additive): peak alpha.")] [Range(0, 1)] public float figureScorchAlpha = 0.2f;
+        [Tooltip("Ember scorch rim behind the struck figure (HeroesFx.FigureGlow, behind, additive): peak alpha.")] [Range(0, 1)] public float figureScorchAlpha = 0.6f;
         [Tooltip("Seconds that scorch glow takes to fade.")] public float figureScorchLife = 0.6f;
 
         [Header("Sweep: the swarm pours off the left edge")]

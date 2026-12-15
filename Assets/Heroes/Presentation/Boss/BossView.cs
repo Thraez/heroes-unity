@@ -283,10 +283,16 @@ namespace Heroes.Presentation
         /// <summary>Strike landing helper: the target card reacts (numbers come from the hurt events).</summary>
         protected void Land(Vector2 at, int weight)
         {
-            Fx.Glow(FxLayer.Impact, at, Color.Lerp(pal.accent, Color.white, 0.4f), weight >= 2 ? 520 : 320, 0.2f, 3f);
+            // over the head, not on the face: a 320 to 520 px glow at brightness 3 on the card top washed the struck face out
+            var tk = Tuning<HeroesFxTuning>.I;
+            HeroGlow(at + new Vector2(0, tk.landGlowLift), Color.Lerp(pal.accent, Color.white, 0.4f), weight >= 2 ? tk.landGlow.y : tk.landGlow.x, 0.2f, tk.landGlow.z);
             S.Shake(weight >= 2 ? 5 : 2, Vector2.down); S.HitStop(weight >= 2 ? 4 : 2);
             StrikeFrame(at);
         }
+
+        /// <summary>Colour and seconds of the SILENCED plate BossStage.Hush puts on a silenced hero's name strip.</summary>
+        public virtual Color HushColour => pal.second;
+        public virtual float HushLife => 1.1f;
 
         /// <summary>The attack being played, set by BossStage just before <see cref="Attack"/> (read only for subclasses).</summary>
         public string AtkKind { get; internal set; }
@@ -304,8 +310,21 @@ namespace Heroes.Presentation
             var f = fx != null ? fx.HeroFigure(slot) : null;
             return f != null ? new[] { f.rectTransform } : null;
         }
+        /// <summary>
+        /// The glow where a hit lands on a hero, by the round 5 rule (HeroesFx.FigureCoverMax): drawn on the Back layer, behind
+        /// the hero figures, so it lights round the struck hero. On the Impact layer it washed chests and faces white or peach.
+        /// </summary>
+        protected void HeroGlow(Vector2 at, Color col, float size, float life = 0.3f, float bright = 3f, float delay = 0, float peak = 0.15f)
+            => Fx.Glow(FxLayer.Back, at, col, size, life, bright, delay, peak);
         /// <summary>Fill alpha for boss-on-hero impact frames: lighter than the default 0.95, so the stage still reads.</summary>
         protected const float HeroFrameFill = 0.75f;
+        /// <summary>An impact frame on struck heroes (<paramref name="figs"/>, from <see cref="HeroTargets"/>): the struck figures
+        /// show over the ink in their own colours (HeroesFx.HeroImpactFrame), not as white cut-outs.</summary>
+        protected void HeroFrame(Color fill, Vector2 at, Color stroke, RectTransform[] figs, int frames, bool inverse = false)
+        {
+            if (fx != null) fx.HeroImpactFrame(fill, at, stroke, figs, frames, inverse, HeroFrameFill);
+            else Fx.ImpactFrame(fill, at, stroke, null, frames, inverse, HeroFrameFill);
+        }
         /// <summary>The slot a strike really lands on: the guard's when a guard takes it for <paramref name="target"/>, else the target.</summary>
         protected int HitSlot(int target) => AtkGuard >= 0 && AtkGuard < 5 && AtkGuard != target ? AtkGuard : target;
         /// <summary>Real time (HeroesFx.Now) of the last <see cref="Hit"/>, and whether it was big. Read by the hex overlay.</summary>
@@ -335,7 +354,7 @@ namespace Heroes.Presentation
             if (HeroesFx.Now - lastStrikeFrame < 0.25f) return;
             lastStrikeFrame = HeroesFx.Now;
             int slot = AtkGuard >= 0 && AtkGuard < 5 ? AtkGuard : AtkTarget;   // a guarded strike lands on the guard's card
-            Fx.ImpactFrame(pal.outline, at, pal.accent, HeroTargets(slot), 2, false, HeroFrameFill);
+            HeroFrame(pal.outline, at, pal.accent, HeroTargets(slot), 2);
             if (slot >= 0 && slot < 5 && fx != null) fx.FlashHero(slot);
         }
 

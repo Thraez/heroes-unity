@@ -63,6 +63,10 @@ namespace Heroes.Logic
         public int Timer, N, NN, Target, MegaNeed, Pn;
         public string Kind, Alt, Pk;
         public bool Broken;
+        // The cells a planned frost attack will ice, picked when the attack is planned (Rules.PlanAttack) so the view can
+        // mark them before the hit; null when the planned attack is not frost. The hit ices these cells, skipping any that
+        // are already iced by then, and still keeps MinPlays plays open.
+        public List<int> Frost;
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of

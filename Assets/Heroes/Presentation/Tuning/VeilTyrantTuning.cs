@@ -165,17 +165,17 @@ namespace Heroes.Presentation
         public float silenceHold = 0.55f;
         [Tooltip("Seconds the silence chain takes to be pulled back.")]
         public float silenceRetract = 0.3f;
-        [Tooltip("Canvas pixels from the card centre to the white SILENCED word, which sits low on the figure, off the face. The shared rose SILENCED pop and ring of the stage are hidden while the padlock shows.")]
-        public Vector2 silencedAt = new Vector2(0, -150);   // over the hips and ledge; at +110 it covered the face
-        [Tooltip("Font size of the SILENCED word.")]
+        [Tooltip("Unused since polish round 5: the word is the stage's SILENCED plate on the name strip (HeroesFx.StatusPlate).")]
+        public Vector2 silencedAt = new Vector2(0, -150);
+        [Tooltip("Unused since polish round 5 (the plate's font is HeroesFxTuning.statusPlateFont).")]
         public float silencedSize = 34;
-        [Tooltip("Seconds the SILENCED word lasts.")]
+        [Tooltip("Seconds the SILENCED plate lasts on the Veil's silence.")]
         public float silencedLife = 1.1f;
-        [Tooltip("Colour of the SILENCED word.")]
+        [Tooltip("Colour of the SILENCED word and the plate's edge on the Veil's silence.")]
         public Color silencedColour = new Color(1f, 1f, 1f, 1f);
-        [Tooltip("Outline colour of the SILENCED word.")]
+        [Tooltip("Unused since polish round 5 (HeroesFxTuning.statusPlateOutline).")]
         public Color silencedOutline = new Color(0.06f, 0.03f, 0.06f, 1f);
-        [Tooltip("Outline width of the SILENCED word (TextMeshPro units, 0.3 is about 3 px at this size).")]
+        [Tooltip("Unused since polish round 5.")]
         public float silencedOutlineWidth = 0.3f;
         [Tooltip("Seconds after the padlock has faded before the card's 'bar -N' line shows, so the card does not stack every label at once.")]
         public float barLostWait = 0.3f;

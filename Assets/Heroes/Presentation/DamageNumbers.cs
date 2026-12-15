@@ -105,6 +105,7 @@ namespace Heroes.Presentation
             bool lined = Outline(t, outlineW, oc), under = false;
             it.data = t;
             float hold = Mathf.Max(tk.minHold, life - tk.fadeTime), popTime = tk.popTime;
+            bool measured = false; Vector2 lo = default, hi = default;
             it.tick = (x, p) =>
             {
                 if (!lined) lined = Outline(t, outlineW, oc);
@@ -115,9 +116,51 @@ namespace Heroes.Presentation
                 x.rt.localScale = Vector3.one * s;
                 float out01 = Mathf.Clamp01((a - hold) / Mathf.Max(0.01f, life - hold));
                 x.rt.anchoredPosition = x.a + new Vector2(0, rise * Ease.OutQuad(out01));
+                KeepInside(x, t, tk.playMargin, ref measured, ref lo, ref hi);
                 var c = t.color; c.a = 1 - out01; t.color = c;
             };
             return it;
+        }
+
+        /// <summary>
+        /// Moves label <paramref name="x"/> so that its text and every child it carries (the WEAK word, the chevron, a hex
+        /// word) stay <paramref name="margin"/> canvas px inside the play area at its current scale. Runs in Pop's tick before
+        /// the wrappers that follow the label's place (the hex badge, the edge copies), so they move with it. The text
+        /// widths are measured once, on the first tick, when every child has been added.
+        /// </summary>
+        void KeepInside(FxItem x, TextMeshProUGUI t, float margin, ref bool measured, ref Vector2 lo, ref Vector2 hi)
+        {
+            if (S == null || x.rt == null) return;
+            if (!measured)
+            {
+                // the extents in the label's own space, from its pivot: the main text in its box by its alignment, then the
+                // children (the dark edge copies only repeat the text, so they are skipped)
+                var r = x.rt; float bw = r.sizeDelta.x, w = TextWidth(t, t.text, t.fontSize), h = t.fontSize;
+                var al = t.alignment;
+                float cx = al == TextAlignmentOptions.Right ? (1 - r.pivot.x) * bw - w / 2 : al == TextAlignmentOptions.Left ? -r.pivot.x * bw + w / 2 : (0.5f - r.pivot.x) * bw;
+                lo = new Vector2(cx - w / 2, -h / 2); hi = new Vector2(cx + w / 2, h / 2);
+                for (int i = 0; i < r.childCount; i++)
+                {
+                    var c = r.GetChild(i) as RectTransform;
+                    if (c == null || c.name == "text_edge" || c.name == "text_face") continue;
+                    var ct = c.GetComponent<TextMeshProUGUI>();
+                    Vector2 half = ct != null ? new Vector2(TextWidth(ct, ct.text, ct.fontSize) / 2, ct.fontSize / 2) : c.sizeDelta / 2;
+                    lo = Vector2.Min(lo, c.anchoredPosition - half); hi = Vector2.Max(hi, c.anchoredPosition + half);
+                }
+                measured = true;
+            }
+            // 10% spare on the scale: a Punch wrapper scales the label after this tick (1.35 at its peak for a few frames, so
+            // the margin can shrink then; it holds once the punch settles)
+            var s = x.rt.localScale * 1.1f; var size = S.size; var at = x.rt.anchoredPosition;
+            float x0 = at.x + lo.x * s.x, x1 = at.x + hi.x * s.x, y0 = at.y + lo.y * s.y, y1 = at.y + hi.y * s.y;
+            float dx = 0, dy = 0;
+            if (x1 - x0 > size.x - 2 * margin) dx = size.x / 2 - (x0 + x1) / 2;
+            else if (x0 < margin) dx = margin - x0;
+            else if (x1 > size.x - margin) dx = size.x - margin - x1;
+            if (y1 - y0 > size.y - 2 * margin) dy = size.y / 2 - (y0 + y1) / 2;
+            else if (y0 < margin) dy = margin - y0;
+            else if (y1 > size.y - margin) dy = size.y - margin - y1;
+            if (dx != 0 || dy != 0) x.rt.anchoredPosition = at + new Vector2(dx, dy);
         }
 
         /// <summary>A soft dark halo behind a finisher number so it holds against additive glow and bloom. False until the material exists.</summary>
@@ -251,7 +294,13 @@ namespace Heroes.Presentation
                 var it = Pop("DOWN", HeroesFx.CardTop(s) + dn.offset, k.downColour, dn.size, dn.life, dn.rise, dn.popFrom, FxLayer.Numbers, 0, k.downEdge, k.downOutline);
                 if (it != null && it.data is TextMeshProUGUI dt) dt.characterSpacing = k.downSpacing;
             }
-            else if (d > 0) Chevron(Pop("-" + Mathf.RoundToInt((float)d), dmg, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom), size, k);
+            else if (d > 0)
+            {
+                // a pixel dark edge, so the number holds over bright boss effects (it vanished in the Cinder fire)
+                var hn = Pop("-" + Mathf.RoundToInt((float)d), dmg, k.heroDamageColour, size, hd.life, hd.rise, hd.popFrom);
+                Chevron(hn, size, k);
+                if (hn != null) DarkEdge(hn, hn.data as TextMeshProUGUI, k.heroEdge, k.outlineColour);
+            }
             else if (blocked > 0) HexBadge("0", top, k.fullBlockSize, hd, "blocked", k);
             // the shield's share sits above the damage number when there is one, above the card top otherwise (DOWN)
             if (blocked > 0 && (d > 0 || down)) HexBadge(Mathf.RoundToInt((float)blocked).ToString(), (d > 0 && !down ? dmg : top) + new Vector2(0, k.heroShieldStep), k.hexNumberSize, hs, null, k);

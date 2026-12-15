@@ -223,5 +223,15 @@ namespace Heroes.Presentation
         [Tooltip("Seconds a crystal takes to fade.")] public float cellCrystalFade = 0.35f;
         [Tooltip("Strength of the crystals, 0 to 1.")]
         [Range(0, 1)] public float cellCrystalAlpha = 0.85f;
+
+        [Header("Polish round 5: frost warning on the cells it will take")]
+        [Tooltip("Colour of the frost outline on each cell a planned frost will ice (alpha is its peak strength).")] public Color frostMarkColour = new Color(0.75f, 0.94f, 1f, 0.95f);
+        [Tooltip("Side of the outline square in canvas pixels (a cell is 200).")] public float frostMarkSize = 176;
+        [Tooltip("Width of the outline lines in canvas pixels.")] public float frostMarkWidth = 6;
+        [Tooltip("Dark edge drawn under the outline, so it reads on pale gems: extra width in canvas pixels each side.")] public float frostMarkEdge = 2;
+        public Color frostMarkEdgeColour = new Color(0.04f, 0.1f, 0.18f, 0.7f);
+        [Tooltip("Soft cold glow inside the outline (additive): peak strength, 0 to 1.")] [Range(0, 1)] public float frostMarkGlow = 0.22f;
+        [Tooltip("Pulses per second of the outline, and how far it dims at the low point (0.3 = to 70%).")] public Vector2 frostMarkPulse = new Vector2(1.4f, 0.3f);
+        [Tooltip("Seconds after the frost hits that an outlined cell the rules left free (to keep enough plays open) lets go.")] public float frostMarkLinger = 0.6f;
     }
 }
