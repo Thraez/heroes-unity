@@ -161,12 +161,13 @@ namespace Heroes.Presentation
             bossLine.enableAutoSizing = false; bossLine.fontSize = Mathf.Max(k.boxBodyFontMin, k.boxBodyFont); bossLine.lineSpacing = -8;
             hLinePill = plIntent;
 
-            // rush box (docs/mockups d-spotlight): full width under the trait and intent row, a gold countdown ring with the
-            // seconds, and three lines: the title, what Rush does, and what comes after it
+            // rush box: compact, in the intent box's place at the top right (above the heroes' raised props), a gold
+            // countdown ring with the seconds, and three short rows: the title, "Free swaps", and the attack that comes after.
+            // PlateToFront moves it in front of the heroes once they are built.
             Vector2 rz = k.rushSize;
             plRush = HNode(plRoot, "RushBox", k.rushPos.x, k.rushPos.y, rz.x, rz.y);
             PPanel(plRush, rz, k.rushFill, k.rushLine, out _, out _);
-            float rr = k.rushRingSize, ry = (rz.y - rr) / 2;
+            float rr = Mathf.Min(k.rushRingSize, rz.y - 8), ry = (rz.y - rr) / 2;
             var ringFace = UiArt.Get("ui-rush-ring");
             if (ringFace != null) PImg(plRush, "RingFace", 14, ry, rr, rr, ringFace, Color.white);
             // the painted face has an opaque dark centre inside its gold frame (about 64% of its width): the track and the
@@ -180,7 +181,7 @@ namespace Heroes.Presentation
             plRushPause = HNode(plRush, "PauseMark", 14 + rr / 2 - 10, ry + rr * 0.16f, 20, 20);
             HBox(plRushPause, "BarL", 0, 0, 7, 20, Color.white); HBox(plRushPause, "BarR", 13, 0, 7, 20, Color.white);
             plRushPause.gameObject.SetActive(false);
-            float tx = 14 + rr + 16, tw = rz.x - tx - 14, lh = Mathf.Max(k.rushTextFont, 1f) * 1.2f, th0 = k.rushTitleFont * 1.2f;
+            float tx = 14 + rr + 12, tw = rz.x - tx - 12, lh = Mathf.Max(k.rushTextFont, 1f) * 1.2f, th0 = k.rushTitleFont * 1.2f;
             float gap = Mathf.Max(0, (rz.y - th0 - 2 * lh) / 4f);
             plRushTitle = PText(plRush, "Title", tx, rz.y - gap - th0, tw, th0, k.rushTitleFont, TextAlignmentOptions.MidlineLeft, k.rushTitle, false);
             plRushTitle.fontStyle = FontStyles.Bold;
@@ -202,6 +203,18 @@ namespace Heroes.Presentation
             // the cast note moves up, off the hero figures
             if (hNoteBox != null) hNoteBox.anchoredPosition = k.notePos;
             plRoot.SetAsLastSibling();
+        }
+
+        /// <summary>
+        /// Moves the Rush box and the cast note onto a layer in front of the hero figures (built after the plate), so a raised
+        /// fist, shell or ribbon never covers their text. Called once the heroes are built; the banner and the end screens are
+        /// built later, so they stay in front of it.
+        /// </summary>
+        void PlateToFront()
+        {
+            var front = HNode(play, "BossPlateFront", 0, 0, W, H);
+            if (plRush != null) plRush.SetParent(front, false);
+            if (hNoteBox != null) hNoteBox.SetParent(front, false);
         }
 
         // ------------------------------------------------------------------ per frame
@@ -356,12 +369,14 @@ namespace Heroes.Presentation
                 var rc = k.rushLine; if (low && !ReducedMotion) rc = Color.Lerp(rc, Color.white, 0.5f + 0.5f * Mathf.Sin(hudClock * Mathf.PI * 2 * k.rushLowPulse));
                 plRushFillRing.color = rc;
                 plRushSecs.text = g.rush.ToString("0.0", CultureInfo.InvariantCulture);
-                plRushTitle.text = g.frozen ? "RUSH: boss frozen" : "RUSH: boss waits";
+                // three short rows that fit the compact box at 28 px and up; the pause mark in the ring says the clock waits
+                // while gems fall, and the strike bubble over the target hero says who the next attack aims at
+                plRushTitle.text = "RUSH";
                 bool paused = plRushStill > 0.1f;
                 plRushPause.gameObject.SetActive(paused);
-                plRushText.text = "Free swaps until the ring runs out, paused while gems fall";
-                string then = g.over ? "" : BossLineText(b, D, out _, true);
-                plRushThen.text = string.IsNullOrEmpty(then) ? "" : "Then: " + char.ToLowerInvariant(then[0]) + then.Substring(1);
+                plRushText.text = "Free swaps";   // the boss is frozen for the whole Rush (Rules sets frozen with it)
+                string next = b.Kind == "mega" ? (b.Broken ? "Fizzle" : D.Mega.Name ?? "Mega") : b.Kind == "piece" ? BossStage.KindTitle(b.Pk ?? "piece") : BossStage.KindTitle(b.Kind);
+                plRushThen.text = string.IsNullOrEmpty(next) ? "" : "Then: " + next;
                 return;
             }
             if (!lineOn) return;
@@ -376,7 +391,10 @@ namespace Heroes.Presentation
             var art = UiArt.Get(dazed ? "ui-spiral" : "icon-" + (key == "spiral" ? "strike" : key));
             plIntentIcon.sprite = art != null ? art : PlIcon(dazed ? "spiral" : IntentIconKey(key));
             plIntentIcon.color = art != null && !dazed ? k.intentTag : Color.white;
-            plIntentTag.text = dazed ? "Dazed" : b.Kind == "mega" ? (D.Mega.Name ?? "Mega") : b.Kind == "piece" ? "Board piece" : KindName(b.Kind);
+            // during an attack's flight the title names the attack in flight (the line already says "Sweep!"), not the next plan
+            string fly = dazed ? null : BossStage.InFlightKind;
+            if (fly != null) { mega = fly == "mega"; key = fly == "piece" ? (b.Pk ?? "spike") : fly == "fizzle" ? "mega" : fly; art = UiArt.Get("icon-" + key); plIntentIcon.sprite = art != null ? art : PlIcon(IntentIconKey(key)); plIntentIcon.color = art != null ? k.intentTag : Color.white; }
+            plIntentTag.text = dazed ? "Dazed" : fly != null ? BossStage.KindTitle(fly) : b.Kind == "mega" ? (D.Mega.Name ?? "Mega") : b.Kind == "piece" ? "Board piece" : KindName(b.Kind);
             plIntentTag.color = dazed ? k.dazedTagText : mega ? k.intentMegaTag : k.intentTag;
             // pips: one per move of the wait, lit for the moves left (moves mode only, not while dazed or in a rush)
             bool pips = !dazed && g.mode != "timed" && b.Timer > 0;

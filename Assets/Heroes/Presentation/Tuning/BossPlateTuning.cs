@@ -101,18 +101,18 @@ namespace Heroes.Presentation
         public Color pipOff = H(0xff8070, 0.35f);
 
         [Header("Rush box (in place of the intent box)")]
-        [Tooltip("Bottom left of the Rush box (canvas y 1854 is screen y 546), full width x 36 to 1044.")] public Vector2 rushPos = new Vector2(36, 1854);
-        public Vector2 rushSize = new Vector2(1008, 126);
-        public float rushRingSize = 100;
-        public float rushRingThick = 12;
+        [Tooltip("Bottom left of the Rush box. It takes the intent box's place at the top right (the intent box hides during a Rush), a little wider to the left, with its bottom at canvas 2044, well above the heroes' raised props (Thorne's fist tops out near 1850). It is also drawn in front of the heroes (BossPlateFront), so a prop that reaches it never covers the text.")] public Vector2 rushPos = new Vector2(664, 2044);
+        [Tooltip("Width and height: three short rows (RUSH, Free swaps, Then: and the next attack's name) at 28 px and up.")] public Vector2 rushSize = new Vector2(380, 120);
+        public float rushRingSize = 92;
+        public float rushRingThick = 10;
         public Color rushFill = H(0x3a2c06, 0.95f);
         public Color rushLine = H(0xf4cc52);
         public Color rushTitle = H(0xfff0b0);
         public Color rushText = H(0xf3e2b0);
         public Color rushTrack = new Color(0, 0, 0, 0.55f);
-        public float rushTitleFont = 34;
+        public float rushTitleFont = 32;
         public float rushTextFont = 28;
-        public float rushSecsFont = 32;
+        public float rushSecsFont = 28;
         [Tooltip("The ring pulses this fast (Hz) in its last rushLowSeconds.")] public float rushLowPulse = 4;
         public float rushLowSeconds = 1.5f;
 
@@ -131,7 +131,7 @@ namespace Heroes.Presentation
         public float starSpin = 150;
 
         [Header("Cast note (moved off the hero figures)")]
-        public Vector2 notePos = new Vector2(190, 1860);
+        [Tooltip("Bottom left of the cast note; HeroStageTuning.noteRect has the final say (its size too) and should match.")] public Vector2 notePos = new Vector2(90, 1842);
 
         [Header("Boss life: breathe, weight shift, lean, recoil")]
         [Tooltip("Seconds per breath.")] public float breathePeriod = 4.2f;

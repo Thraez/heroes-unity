@@ -58,7 +58,7 @@ namespace Heroes.Presentation
             public RectTransform segRoot; public Image stripHit; public Image[] segBack = new Image[16], segFill = new Image[16], segRim = new Image[16]; public int segCount = -1; public float segNeed = -1;
             // feel
             public float hurtT; public double lastHp = -1; public bool bigHit;
-            public float hitAge = 99f, leanAt = -1, leanAmp, downK, readyAt; public bool wasReady;
+            public float hitAge = 99f, leanAt = -1, leanAmp, downK, readyAt; public bool wasReady, isDown;
         }
 
         sealed class Bubble
@@ -592,7 +592,10 @@ namespace Heroes.Presentation
             if (still) tilt = 0;
             v.pose.anchoredPosition = new Vector2(k.clipWidth * 0.5f, leanY - sink);
             v.pose.localRotation = Quaternion.Euler(0, 0, leanR + tilt + Director.CardTilt(i));
-            v.pose.localScale = new Vector3(1f, br, 1f);
+            // a downed hero shrinks toward its hips: it is drawn in front of its neighbours (OrderHeroes), so it stays in view
+            // without covering their faces
+            float ds = Mathf.Lerp(1f, k.downScale, v.downK);
+            v.pose.localScale = new Vector3(ds, br * ds, 1f);
 
             Color fc = Color.white;
             if (h.Bench) fc = k.benchTint;
@@ -702,7 +705,7 @@ namespace Heroes.Presentation
             by = BubbleAt(v.hush, hush, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, k, v.front.anchoredPosition.x);
             by = BubbleAt(v.tap, ready, g.lab.tapfire ? "READY, TAP" : "Fires on your next match", by, k, v.front.anchoredPosition.x);
             BubbleAt(v.strike, strike != null, strike, by, k, v.front.anchoredPosition.x);
-            v.raise = strike != null || ready;
+            v.raise = strike != null || ready; v.isDown = down;
             if (i == N - 1 || i == g.team.Length - 1) OrderHeroes();
             if (ready && !still)
             {
@@ -737,9 +740,9 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// Draw order of the five figures (all under the ledge): a targeted or ready hero in front, so a fist or an arm never
-        /// hides the strike target; the rest with the widest figures at the back, so a big figure never covers a
-        /// neighbour's face. Only moves when the order is wrong, so it does not shuffle every frame.
+        /// Draw order of the five figures (all under the ledge): a downed hero in front of all (it is lowered and shrunk, so
+        /// behind its neighbours it vanished), then a targeted or ready hero, so a fist or an arm never hides the strike
+        /// target; the rest with the widest figures at the back, so a big figure never covers a neighbour's face. Only moves when the order is wrong, so it does not shuffle every frame.
         /// </summary>
         readonly System.Collections.Generic.List<int> orderSlots = new System.Collections.Generic.List<int>(), orderIdx = new System.Collections.Generic.List<int>();
 
@@ -750,7 +753,7 @@ namespace Heroes.Presentation
             idx.Sort();
             slots.Sort((a, b) =>
             {
-                int ra = heroes[a].raise ? 1 : 0, rb = heroes[b].raise ? 1 : 0;
+                int ra = heroes[a].isDown ? 2 : heroes[a].raise ? 1 : 0, rb = heroes[b].isDown ? 2 : heroes[b].raise ? 1 : 0;
                 if (ra != rb) return ra - rb;
                 int wc = heroes[b].figWidth.CompareTo(heroes[a].figWidth);
                 return wc != 0 ? wc : a - b;

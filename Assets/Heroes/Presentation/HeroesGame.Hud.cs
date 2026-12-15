@@ -69,7 +69,7 @@ namespace Heroes.Presentation
         // boss panel parts (the plate itself is in BossPlate.cs)
         RectTransform hBoost;
         // cast note under the boss (heroes.html 1651-1664)
-        RectTransform hLinePill, hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife;
+        RectTransform hLinePill, hNoteBox; TextMeshProUGUI hNoteText; float hNoteT, hNoteLife, hNoteCineGap;
         // strip row
         Bar hStripBar; Image hStripFill, hStripBack; GameObject hStripBarRoot;
         TextMeshProUGUI hStripText, hSwapText, hStashText, hBanText;
@@ -184,8 +184,30 @@ namespace Heroes.Presentation
                 case "megabreak": s = "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = "The mega fizzles"; t = 1.1f; break;
                 case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Dazed! The boss skips its attack"; t = 1.5f; break;
-                case "drainall": s = "Every bar drained"; t = 1.0f; break;
-                case "hush": s = FirstOf(e.Int("slot")) + " is silenced"; t = 1.1f; break;
+                case "drainall":
+                    {
+                        double share = g.boss != null && g.boss.D != null ? g.boss.D.DrainAll : 0;
+                        s = share > 0 ? "Every bar lost " + JsMath.Round(share * 100) + "%" : "Every bar drained"; t = 1.2f; break;
+                    }
+                case "hush":
+                    {
+                        int slot = e.Int("slot"), mv = slot >= 0 && slot < g.team.Length ? g.team[slot].Hush : 0;
+                        s = FirstOf(slot) + " is silenced" + (mv > 0 ? ": no charge for " + mv + (mv == 1 ? " move" : " moves") : ""); t = 1.4f; break;
+                    }
+                case "veil":
+                    {
+                        int n = e.Int("swaps");
+                        string what = "no " + Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name + " gems for " + n + (n == 1 ? " swap" : " swaps");
+                        s = FirstTime("veil") ? "Veil: " + what + " (the fullest bar's colour)" : "Veil: " + what; t = 1.4f; break;
+                    }
+                case "frost":
+                    // chill: on a move with no attack one gem ices over; said once a fight, since it comes nearly every move
+                    if (e.Bool("chill") && FirstTime("chill"))
+                    {
+                        int thaw = g.boss != null && g.boss.D != null ? g.boss.D.ChillThaw : 0;
+                        s = "Chill: one gem iced" + (thaw > 0 ? " for " + thaw + (thaw == 1 ? " move" : " moves") : "") + " on every quiet move"; t = 1.5f;
+                    }
+                    break;
                 case "revive": s = FirstOf(e.Int("slot")) + " is back up"; t = 1.1f; break;
                 case "down": s = FirstOf(e.Int("slot")) + " is down"; t = 1.1f; break;
                 case "boost":
@@ -199,8 +221,22 @@ namespace Heroes.Presentation
                 case "piece":
                     {
                         string op = e.Str("op"), k = e.Str("k");
-                        if (op == "place") { s = "The boss placed " + (k == "eye" ? "an eye" : "a " + k); t = 1.1f; }
-                        else if (op == "defuse") { s = "Spike defused"; t = 0.9f; }
+                        string by = e.Str("by");
+                        if (op == "place" && by == "root")
+                        {
+                            // a slam places a shell or two in one batch: the first one's line stays (a queued line is this batch's)
+                            string who = FirstOf(e.Int("j") % N);
+                            if (FirstTime("root")) { s = "Roots on " + who + "'s column: shells grow over gems"; t = 1.6f; }
+                            else if (hudSay == null) { s = "Roots on " + who + "'s column"; t = 1.2f; }
+                        }
+                        else if (op == "place" && k == "ember")
+                        {
+                            // a sweep lights two at once: the first one's line stays (a queued line is this batch's)
+                            if (FirstTime("ember")) { s = "Ember lit: clear it in " + Data.EmberFuse + " moves or it burns the hero above"; t = 1.8f; }
+                            else if (hudSay == null) { s = "The boss lit an ember"; t = 1.1f; }
+                        }
+                        else if (op == "place") { s = "The boss placed " + Article(k) + " " + k; t = 1.1f; }
+                        else if (op == "defuse") { s = k == "ember" ? "Ember put out" : "Spike defused"; t = 0.9f; }
                         else if (op == "crack") { s = "Shell cracked: +2 charge"; t = 1.0f; }
                         else if (op == "free") { s = "The board was stuck: shells and locks fell away"; t = 1.2f; }
                         break;
@@ -210,37 +246,92 @@ namespace Heroes.Presentation
             if (s != null) { hudSay = s; hudSayT = t; }
         }
 
+        // toasts said once a fight (the first root slam, ember, chill and veil): which ones this fight has shown
+        readonly HashSet<string> toastSeen = new HashSet<string>(); Game toastGame;
+
+        /// <summary>True the first time a toast key comes up in this fight, false after (a new fight starts over).</summary>
+        bool FirstTime(string key)
+        {
+            if (!ReferenceEquals(g, toastGame)) { toastGame = g; toastSeen.Clear(); }
+            return toastSeen.Add(key);
+        }
+
+        /// <summary>"a" or "an" for a word ("an ember", "an eye", "a spike").</summary>
+        static string Article(string word) => !string.IsNullOrEmpty(word) && "aeiouAEIOU".IndexOf(word[0]) >= 0 ? "an" : "a";
+
         // ------------------------------------------------------------------ cast note
 
-        /// <summary>The one line the HTML shows after a cast ("Rush! Swap fast", "Boss burning", "Healed 24% (3 gems)"). Null when the kind has none.</summary>
-        public static string CastNoteText(GameEvent e)
+        /// <summary>The cast note without a fight to read numbers from (the hero's own numbers are left out).</summary>
+        public static string CastNoteText(GameEvent e) => CastNoteText(e, null, null);
+
+        /// <summary>
+        /// The one line that says what a cast did, with its numbers, in plain words ("All heroes shielded 65", "Mirel healed
+        /// the team 40% (5 gems)", "Boss attack delayed 2 moves"). The numbers are the caster's own (h.Sp, 10% more for an
+        /// amount ability when bonded, as the rules do). fallen names the heroes a revive raised. Null when the kind needs no
+        /// line (a plain big hit: its damage number says it).
+        /// </summary>
+        public static string CastNoteText(GameEvent e, Game g, string fallen = null)
         {
-            int n = e.Int("n"); string k = e.Str("kind");
+            int n = e.Int("n"), slot = e.Int("slot"); string k = e.Str("kind");
+            Hero h = g != null && slot >= 0 && slot < g.team.Length ? g.team[slot] : null;
+            SpDef sp = h != null ? h.Sp : null;
+            double pow = sp != null ? sp.Pow : 0;
+            if (h != null && g.lab.bonds && Data.IsAmtPow(k) && Rules.BondedWith(g, h)) pow *= 1.1;
+            string who = h != null ? First(h.Name) : null;
+            string ShareText(double share) => JsMath.Round(share * 100) + "%";
+            string Moves(double m) { int i = (int)m; return i + (i == 1 ? " move" : " moves"); }
+            string ColName(string key) => Data.Cols[Mathf.Clamp(e.Int(key), 0, 4)].Name;
             switch (k)
             {
-                case "healx": return "Healed " + JsMath.Round(8.0 * n) + "% (" + n + " gems)";
-                case "revive": return "Team rekindled";
-                case "shield": return "Team shielded";
-                case "stun": return "Boss dazzled";
-                case "burn": return "Boss burning";
-                case "hex": return "Boss marked";
-                case "frenzy": return "Rush! Swap fast";
-                case "forge": return "Rush! Boss frozen, +50%";
-                case "rally": return "Bars rallied";
-                case "siphon": return "Team siphons";
-                case "nukex": return n + " " + Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name + " gems, healed " + JsMath.Round(4.0 * n) + "%";
+                case "healx":
+                    {
+                        string amt = sp != null ? ShareText(pow * n) : JsMath.Round(8.0 * n) + "%";
+                        return (who != null ? who + " healed the team " : "Healed ") + amt + " (" + n + (n == 1 ? " gem)" : " gems)");
+                    }
+                case "revive":
+                    {
+                        string rest = sp != null ? "team healed " + ShareText(sp.Rest) : "team healed";
+                        if (!string.IsNullOrEmpty(fallen)) return fallen + " back up, " + rest;
+                        return sp != null ? "Team healed " + ShareText(sp.Rest) : "Team rekindled";
+                    }
+                case "shield": return sp != null ? "All heroes shielded " + JsMath.Round(pow) : "Team shielded";
+                case "selfshield":
+                    if (sp == null) return "Shielded";
+                    return who + " shielded " + JsMath.Round(pow) + (h.Passive == "guard" ? ", guards its neighbours" : "");
+                case "stun": return sp != null ? "Boss attack delayed " + Moves(pow) : "Boss attack delayed";
+                case "burn": return "Boss burns for 4 moves";
+                case "hex": return sp != null ? "Boss takes 50% more damage for " + Moves(pow) : "Boss takes 50% more damage";
+                case "frenzy": return sp != null ? "Rush: free swaps for " + JsMath.Round(sp.Pow) + " s, boss frozen" : "Rush! Swap fast";
+                case "forge": return sp != null ? "Rush: free swaps for " + JsMath.Round(sp.Pow) + " s, boss frozen, hits +50%" : "Rush! Boss frozen, +50%";
+                case "rally": return sp != null ? "Every other hero +" + ShareText(pow) + " charge" : "Bars rallied";
+                case "siphon": return sp != null ? "Team heals " + ShareText(pow) + " of the hit" : "Team siphons";
+                case "nukex": return n + " " + ColName("c") + " gems, healed " + (sp != null ? ShareText(sp.Heal * n) : JsMath.Round(4.0 * n) + "%");
                 case "lastx": return "+" + JsMath.Round(100.0 * e.Num("miss")) + "% for lost health";
-                case "ban": return e.Has("ban") ? "No " + Data.Cols[Mathf.Clamp(e.Int("ban"), 0, 4)].Name + " gems" : null;
-                case "convert": return e.Has("from") ? Data.Cols[Mathf.Clamp(e.Int("from"), 0, 4)].Name + " turns " + Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name : null;
-                case "shatter": return e.Has("from") ? Data.Cols[Mathf.Clamp(e.Int("from"), 0, 4)].Name + " shattered" : null;
-                case "feed": return e.Has("from") && e.Has("to") ? Data.Cols[Mathf.Clamp(e.Int("from"), 0, 4)].Name + " turns " + Data.Cols[Mathf.Clamp(e.Int("to"), 0, 4)].Name : null;
+                case "ban":
+                    {
+                        if (!e.Has("ban")) return null;
+                        int sw = sp != null ? (int)sp.Pow : 0;
+                        return "No " + ColName("ban") + " gems" + (sw > 0 ? " for " + sw + (sw == 1 ? " swap" : " swaps") : "");
+                    }
+                case "convert": return e.Has("from") ? ColName("from") + " turns " + ColName("c") : null;
+                case "stash": return e.Has("cell") ? ColName("c") + " gem stashed: tap any gem to drop it" : null;
+                case "shatter": return e.Has("from") ? ColName("from") + " shattered" : null;
+                case "feed": return e.Has("from") && e.Has("to") ? ColName("from") + " turns " + ColName("to") : null;
                 default: return null;
             }
         }
 
         void CastNote(GameEvent e)
         {
-            string s = CastNoteText(e);
+            // a revive names the heroes the player saw down (the shown state still has them down when the event arrives)
+            string fallen = null;
+            if (e.Str("kind") == "revive" && Director != null && Director.shown != null)
+            {
+                var names = new List<string>();
+                for (int i = 0; i < g.team.Length && i < Director.shown.hp.Length; i++) if (!g.team[i].Bench && Director.shown.hp[i] <= 0) names.Add(First(g.team[i].Name));
+                if (names.Count > 0) fallen = names.Count == 1 ? names[0] : string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
+            }
+            string s = CastNoteText(e, g, fallen);
             if (string.IsNullOrEmpty(s) || hNoteText == null) return;
             Note(s, cols[Mathf.Clamp(e.Int("c"), 0, 4)], Tuning<HeroesGameHudTuning>.I.noteSeconds);
         }
@@ -488,9 +579,13 @@ namespace Heroes.Presentation
                     hPrevShape[c].sprite = HudShape(k); hPrevShape[c].color = col;
                 }
 
-            // cast note
-            if (hNoteT > 0) hNoteT -= Time.deltaTime;
-            bool noteOn = hNoteT > 0 && !g.over;
+            // cast note: waits while a cutscene plays (its caption sits in the same band), then shows for noteSeconds
+            // (the shot lingers 0.15 s after Active turns off while its name card slides out, so the note waits 0.2 s more)
+            var noteCine = Director != null ? Director.Cine : null;
+            if (noteCine != null && noteCine.Active) hNoteCineGap = 0.2f; else if (hNoteCineGap > 0) hNoteCineGap -= Time.deltaTime;
+            bool cineOn = hNoteCineGap > 0;
+            if (hNoteT > 0 && !cineOn) hNoteT -= Time.deltaTime;
+            bool noteOn = hNoteT > 0 && !g.over && !cineOn;
             hNoteBox.gameObject.SetActive(noteOn);
             if (noteOn) { float na = Mathf.Clamp01(hNoteT / ht.noteFade); hNoteBox.GetComponent<Image>().color = new Color(ht.noteColour.r, ht.noteColour.g, ht.noteColour.b, ht.noteColour.a * na); var nc = hNoteText.color; nc.a = na; hNoteText.color = nc; }
 

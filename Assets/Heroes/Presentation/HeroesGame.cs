@@ -318,6 +318,7 @@ namespace Heroes.Presentation
             status = MakeText(play, "Status", gt.statusPos.x, gt.statusPos.y, gt.statusSize.x, gt.statusSize.y, gt.statusFont, TextAlignmentOptions.Left, gt.statusColour);
             BuildBoard();
             BuildHeroes();
+            PlateToFront();   // the Rush box and the cast note in front of the hero figures
             BuildBanner();
             BuildOffer();
             BuildEnd();
@@ -526,6 +527,9 @@ namespace Heroes.Presentation
             rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = Vector2.zero;
             rt.anchoredPosition = new Vector2(x, y); rt.sizeDelta = new Vector2(w, h);
             var t = go.AddComponent<TextMeshProUGUI>();
+            // TMP swaps a rect of exactly 100 x 100 for its default 200 x 50 when the component is added (this pushed the
+            // Rush ring's seconds off to the lower right), so the size goes on again after
+            rt.sizeDelta = new Vector2(w, h);
             t.fontSize = size; t.alignment = al; t.color = c; t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Overflow;
             return t;
