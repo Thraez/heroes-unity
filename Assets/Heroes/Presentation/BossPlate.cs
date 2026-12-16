@@ -255,7 +255,7 @@ namespace Heroes.Presentation
             plElFill.color = PillArt ? ArtTint(ec) : new Color(Mathf.Lerp(ec.r, 0, k.stagePillDark), Mathf.Lerp(ec.g, 0, k.stagePillDark), Mathf.Lerp(ec.b, 0, k.stagePillDark), k.stagePillAlpha);
             plElLine.color = new Color(ec.r, ec.g, ec.b, k.stageBorderAlpha);
             plRunPill.anchoredPosition = new Vector2(k.stagePos.x + x + k.stageGap, k.stagePos.y);
-            plRunText.text = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + Data.Run;
+            plRunText.text = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + g.fights.Length;
             float rw = plRunText.GetPreferredValues(plRunText.text).x;
             plRunText.rectTransform.sizeDelta = new Vector2(rw + 4, sh0);
             float rx = 14 + rw;

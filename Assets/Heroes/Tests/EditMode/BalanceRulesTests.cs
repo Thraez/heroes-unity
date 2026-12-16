@@ -573,5 +573,30 @@ namespace Heroes.Tests.EditMode
             Assert.IsNotNull(cells);
             Assert.Greater(cells.Count, 0, "it still ices gems");
         }
+
+        // ---- a picked set of bosses (GameOptions.Bosses)
+        static System.Collections.Generic.List<string> WalkSet(int? boss, int[] set, out Game last, int seed = 7919)
+        {
+            var log = new System.Collections.Generic.List<string>(); var names = new System.Collections.Generic.List<string>();
+            var bot = new Heroes.Logic.Bots.HeroesBot { Boss = boss, Bosses = set, Log = _ => { } };
+            bot.AfterStep = g => { foreach (var h in g.team) h.Hp = h.Max; if (names.Count == 0 || names[names.Count - 1] != g.boss.D.Name) names.Add(g.boss.D.Name); foreach (var e in g.ev) log.Add(e.T + " " + g.t + " " + g.boss.Hp); };
+            last = bot.Run(seed, TeamPick.Picks(1, 1, 1, 1, 1), true).game; log.Insert(0, string.Join("|", names)); return log;
+        }
+        static string SetNames(params int[] set) => string.Join("|", System.Array.ConvertAll(set, i => Data.Bosses[i].Name));
+
+        [Test]
+        public void ASetOfBossesIsFoughtInOrder()
+        {
+            var all = WalkSet(null, new[] { 3, 1, 0, 2 }, out var g); Assert.AreEqual(SetNames(0, 1, 2, 3), all[0]); Assert.IsTrue(g.won); Assert.AreEqual(3, g.stage);
+            var two = WalkSet(null, new[] { 1, 3 }, out g); Assert.AreEqual(SetNames(1, 3), two[0]); Assert.IsTrue(g.won); Assert.AreEqual(1, g.stage); Assert.IsFalse(g.single);
+            Assert.AreEqual(Data.Bosses[1].Par + Data.Bosses[3].Par, g.par);
+        }
+
+        [Test]
+        public void OneEntryIsTheSingleFightAndTheFirstThreeAreTheRun()
+        {
+            for (int b = 0; b < 4; b++) { CollectionAssert.AreEqual(WalkSet(b, null, out var a), WalkSet(null, new[] { b }, out var c)); Assert.IsTrue(c.single); Assert.AreEqual(b, c.stage); Assert.AreEqual(a.par, c.par); }
+            CollectionAssert.AreEqual(WalkSet(null, null, out _), WalkSet(null, new[] { 0, 1, 2 }, out _));
+        }
     }
 }

@@ -28,15 +28,22 @@ namespace Heroes.Logic
         static double ChainChargeMul(Game g, int step, double cm) =>
             Math.Min(cm, ChainChargeMax) * (g.lab.chaintaper && step > ChainTaperFrom ? Math.Max(ChainTaperFloor, Math.Pow(ChainTaperStep, step - ChainTaperFrom)) : 1);
 
+        /// <summary>The bosses a fight goes through, in their fixed order: the set when one is given, else the one boss, else the first three.</summary>
+        public static int[] Fights(GameOptions o)
+        {
+            var set = o.Bosses == null ? new int[0] : o.Bosses.Where(i => i >= 0 && i < Bosses.Length).Distinct().OrderBy(i => i).ToArray();
+            return set.Length > 0 ? set : o.Boss.HasValue ? new[] { o.Boss.Value } : Enumerable.Range(0, Run).ToArray();
+        }
+
         public static Game NewGame(GameOptions o)
         {
             int lvIn = o.Level == 0 ? 1 : o.Level;
             int lv = Math.Max(1, Math.Min(50, lvIn)), rk = Math.Max(0, Math.Min(5, o.Rank));
             double stat = 1 + 0.02 * (lv - 1) + 0.1 * rk, ab = 1 + 0.1 * rk;
-            bool single = o.Boss.HasValue;
+            var fights = Fights(o); bool single = fights.Length == 1;
             var lab = o.Lab != null ? o.Lab.Clone() : new Lab();
             double need = lab.swapcredit ? 0.6 : 1;
-            var g = new Game { single = single, seed = o.Seed != 0 ? o.Seed : 1, mode = o.Mode == "timed" ? "timed" : "moves", lab = lab };
+            var g = new Game { single = single, fights = fights, seed = o.Seed != 0 ? o.Seed : 1, mode = o.Mode == "timed" ? "timed" : "moves", lab = lab };
             g.team = new Hero[5];
             for (int i = 0; i < 5; i++)
             {
@@ -50,11 +57,11 @@ namespace Heroes.Logic
                 var H = Scaled(D0, stat, ab, need);
                 g.team[i] = new Hero { C = c, Slot = i, Pick = pick, Name = H.Name, R = H.R, Passive = H.Passive, Want = H.Want, Atk = H.Atk, Need = H.Need, Sp = H.Sp, Max = H.Hp, Hp = H.Hp };
             }
-            g.par = single ? Bosses[o.Boss.Value].Solo.Par : Bosses.Take(Run).Sum(b => b.Par);
+            g.par = single ? Bosses[fights[0]].Solo.Par : fights.Sum(i => Bosses[i].Par);
             if (o.Contracts != null) foreach (var k in o.Contracts.Take(ConMax)) if (Contracts.Any(c => c.Key == k)) g.con.Add(k);
             g.nCon = g.con.Count; g.score = 0; g.spUsed = false;
             if (g.con.Contains("bench")) { var h = g.team[0]; h.Hp = 0; h.Bench = true; }
-            g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? o.Boss.Value : 0);
+            g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? fights[0] : 0);
             g.fusions = 0; if (g.lab.preview) { g.next = new int[5]; for (int i = 0; i < 5; i++) g.next[i] = GemKind(g); }
             return g;
         }
@@ -75,7 +82,7 @@ namespace Heroes.Logic
         }
         static void SetBoss(Game g, int i)
         {
-            var D = Bosses[i]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
+            var D = Bosses[g.single ? i : g.fights[i]]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
             g.boss = new BossState { D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
             PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }
@@ -324,7 +331,7 @@ namespace Heroes.Logic
             if (g.lab.elements) d *= ElMul(c, g.boss.D.El);
             d = JsMath.Round(d); if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
             Ev(g, E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big));
-            if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (g.stage < Run - 1 && !g.single) NextBoss(g); else EndFight(g, true); return d; }
+            if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
             if (b.Kind == "mega" && !b.Broken) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
             if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }

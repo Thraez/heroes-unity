@@ -47,6 +47,9 @@ namespace Heroes.Logic
         public Lab Lab;
         public string[] Contracts;
         public int? Boss;              // null: the run of three; else one boss fight
+        // A set of bosses fought one after another in their fixed order. Null or empty: Boss decides. One entry is the same
+        // as Boss with that number.
+        public int[] Bosses;
         public int Level = 1, Rank;
         // Per-hero ability variants for this fight (the Lab's ability switch), matched by hero name. Null or empty: every
         // hero uses its data. The rules data is never written; the hero gets its own copy.
@@ -112,6 +115,7 @@ namespace Heroes.Logic
     public sealed class Game
     {
         public bool single;
+        public int[] fights;           // the bosses of this fight, as places in Data.Bosses, in order; stage counts through it in a run
         public int seed;
         public double t;
         public bool over, won;
