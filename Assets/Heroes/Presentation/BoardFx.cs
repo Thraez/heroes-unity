@@ -568,7 +568,7 @@ namespace Heroes.Presentation
             if (at == nextLightCell) ClearNextLight();
             if (kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.LightNext))
                 nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
-            if (S != null && kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.OneStar))
+            if (S != null && at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.OneStar))
             {
                 pendingBlasts.Add(e);
                 return;

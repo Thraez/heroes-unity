@@ -601,13 +601,19 @@ namespace Heroes.Presentation
             var atPx = HeroesFx.Cell(at);
             var colour = HeroesPalette.Glow(c);
             float life = k.Duration(k.starLife);
-            Fx.Ring(FxLayer.BoardFx, atPx, colour, k.starRingFrom, k.starRingTo * k.starSmallRing, life, k.starSmallAlpha);
+            float radius = k.starRingTo * k.starSmallRing;
+            if (s.feel.reducedMotion)
+            {
+                s.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.RingThin), atPx, Vector2.one * (radius * 2),
+                    Fx.Hdr(colour, k.starSmallAlpha), FxMat.Add(k.starRingBright), life);
+                return;
+            }
+            Fx.Ring(FxLayer.BoardFx, atPx, colour, k.starRingFrom, radius, life, k.starSmallAlpha);
             var tk = Tuning<BoardLookTuning>.I;
-            if (s.feel.reducedMotion) return;
             var points = new List<Vector2>();
             foreach (int j in cells) if (j >= 0 && j < 25) points.Add(HeroesFx.Cell(j));
             var dust = ShardBurst(c, Mathf.Max(1, Mathf.RoundToInt(tk.shards3 * k.starSmallBits)), 1, 2, tk);
-            Fx.EmitAt(FxLayer.BoardFx, points, dust);
+            Fx.EmitAt(FxLayer.BoardFx, points, dust, k.starSmallParticleCap);
         }
 
         /// <summary>An impact frame for a heavy blast (HTML fxImpactFrame n 1 or 2), stroked in the blast colour.</summary>

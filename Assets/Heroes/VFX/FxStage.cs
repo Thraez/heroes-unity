@@ -58,6 +58,7 @@ namespace Heroes.VFX
 
         /// <summary>Asked every frame: true freezes the effect clock (the game is paused), so effects do not finish behind a menu.</summary>
         public Func<bool> IsPaused;
+        public Func<bool> HoldCamera;
         public bool Frozen { get; private set; }
 
         // loss drain: grey over 600 ms of the effect clock (frozen while paused), started by LossDrain
@@ -155,7 +156,7 @@ namespace Heroes.VFX
                 var m = ps.main; if (m.simulationSpeed != want) m.simulationSpeed = want;
             }
 
-            UpdateCamera(rdt);
+            if (HoldCamera?.Invoke() != true) UpdateCamera(rdt);
             UpdatePost(rdt);
         }
 

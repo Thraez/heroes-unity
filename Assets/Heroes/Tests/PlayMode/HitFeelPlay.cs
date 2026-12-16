@@ -12,22 +12,22 @@ namespace Heroes.Tests.PlayMode
     [Category("HitFeel")]
     public class HitFeelPlay
     {
-        static readonly string[] Keys = { HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend };
+        static readonly string[] Keys = { HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend };
 
         internal sealed class Looks : IDisposable
         {
             readonly SettingsStore store = SettingsStore.I;
             readonly bool[] previous = new bool[Keys.Length + 1];
 
-            public Looks(string enabled)
+            public Looks(string enabled, bool all = false, bool reduced = false)
             {
                 for (int i = 0; i < Keys.Length; i++)
                 {
                     previous[i] = store.GetBool(Keys[i]);
-                    Assert.IsTrue(store.SetBool(Keys[i], Keys[i] == enabled));
+                    Assert.IsTrue(store.SetBool(Keys[i], all || Keys[i] == enabled));
                 }
                 previous[Keys.Length] = store.GetBool(HeroesSettings.ReducedMotion);
-                store.SetBool(HeroesSettings.ReducedMotion, false);
+                store.SetBool(HeroesSettings.ReducedMotion, reduced);
             }
 
             public void Dispose()
@@ -58,6 +58,27 @@ namespace Heroes.Tests.PlayMode
             }
         }
 
+        [Test]
+        public void LabLooksRoundTripWithoutChangingRules()
+        {
+            string prefix = "hit-feel-test." + Guid.NewGuid().ToString("N") + ".";
+            try
+            {
+                var store = new SettingsStore(HeroesSettings.I, prefix).Load();
+                var before = store.BuildOptions(21).Lab;
+                foreach (var key in Keys) Assert.IsTrue(store.SetBool(key, true));
+                var loaded = new SettingsStore(HeroesSettings.I, prefix).Load();
+                foreach (var key in Keys) Assert.IsTrue(loaded.GetBool(key), key);
+                var after = loaded.BuildOptions(21).Lab;
+                foreach (var field in typeof(Lab).GetFields()) Assert.AreEqual(field.GetValue(before), field.GetValue(after), field.Name);
+            }
+            finally
+            {
+                foreach (string key in SettingsStore.AllPrefKeys) PlayerPrefs.DeleteKey(prefix + key);
+                PlayerPrefs.Save();
+            }
+        }
+
         internal static void BigHit(HeroesFx fx)
         {
             int slot = 0;
@@ -81,13 +102,98 @@ namespace Heroes.Tests.PlayMode
             fx.Play(new GameEvent("chain").Add("n", link));
         }
 
-        internal static void PrimeNext(HeroesFx fx)
+        internal static void PrimeNext(HeroesFx fx, int chain = 0)
         {
             fx.G.sg[13] = 2;
             fx.G.prime[13] = true;
             Blast(fx, 11, 0, 10, 11, 12, 16, 21);
             fx.Play(new GameEvent("primed").Add("cells", new[] { 13 }).Add("ks", new[] { 2 }));
+            if (chain > 0) fx.Play(new GameEvent("chain").Add("n", chain));
             fx.Play(new GameEvent("fall").Add("fall", new int[25]));
+        }
+
+        internal static void ArmMega(HeroesFx fx)
+        {
+            fx.G.boss.Kind = "mega";
+            fx.G.boss.Target = 2;
+            fx.G.boss.Timer = 1;
+            fx.G.boss.Broken = false;
+        }
+
+        internal static void CancelMega(HeroesFx fx)
+        {
+            fx.G.boss.Broken = true;
+            fx.Play(new GameEvent("megabreak"));
+        }
+
+        internal static void Defeat(HeroesFx fx)
+        {
+            fx.Play(new GameEvent("bosshit").Add("d", 300d).Add("slot", 4).Add("c", 4).Add("big", false));
+            fx.Boss.Die();
+        }
+
+        [UnityTest]
+        public IEnumerator StunCancelAndDefeatHaveDifferentPictures()
+        {
+            Color32[] oldStun = null, oldCancel = null, oldDefeat = null;
+            foreach (bool on in new[] { false, true })
+            {
+                using var settings = new Looks(on ? HeroesSettings.Endings : null);
+                yield return FxCapture.Load(seed: 24, boss: 2);
+                CutsceneDirector.FastOverride = false;
+                var fx = FxCapture.Game.Director;
+                UnityEngine.Random.InitState(24);
+                fx.Play(new GameEvent("break").Add("mega", false));
+                yield return FxCapture.Frames(8);
+                var stun = FxCapture.Rows(160, 74);
+                Assert.AreEqual(on, fx.S.Layer(FxLayer.Impact).Find("Stun rim") != null);
+                Assert.IsFalse(fx.Boss.Dead);
+                yield return FxCapture.Frames(40);
+
+                ArmMega(fx);
+                yield return FxCapture.Frames(10);
+                CancelMega(fx);
+                yield return FxCapture.Frames(8);
+                var cancel = FxCapture.Rows(160, 74);
+                Assert.AreEqual(on, fx.S.Layer(FxLayer.Impact).Find("Open shackle") != null);
+                Assert.IsFalse(fx.Boss.Dead);
+                yield return FxCapture.Frames(45);
+
+                Defeat(fx);
+                for (int i = 0; i < 50 && fx.Boss.PoseNow != BossPoseId.Fallen; i++) yield return null;
+                Assert.AreEqual(BossPoseId.Fallen, fx.Boss.PoseNow);
+                yield return FxCapture.Frames(5);
+                var defeat = FxCapture.Rows(160, 74);
+                Assert.AreEqual(on, fx.S.Layer(FxLayer.Impact).Find("Defeat echo") != null);
+
+                if (on)
+                {
+                    Assert.Greater(FxCapture.Apart(oldStun, stun), 0.0005f, "stun pixels");
+                    Assert.Greater(FxCapture.Apart(oldCancel, cancel), 0.0005f, "cancel pixels");
+                    Assert.Greater(FxCapture.Apart(oldDefeat, defeat), 0.0005f, "defeat pixels");
+                }
+                else { oldStun = stun; oldCancel = cancel; oldDefeat = defeat; }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AllLooksCanPlayTogetherWithReducedMotion()
+        {
+            using var settings = new Looks(null, all: true, reduced: true);
+            yield return FxCapture.Load(seed: 25, boss: 0);
+            var fx = FxCapture.Game.Director;
+            Assert.IsTrue(fx.S.feel.reducedMotion);
+            PrimeNext(fx, 3);
+            Assert.IsNotNull(fx.S.Layer(FxLayer.BoardFx).Find("Bright blast centre"));
+            BigHit(fx);
+            Assert.IsNotNull(fx.S.Layer(FxLayer.Impact).Find("Hit bend rim"));
+            fx.Play(new GameEvent("break").Add("mega", false));
+            yield return FxCapture.Frames(10);
+            Assert.IsNotNull(fx.S.Layer(FxLayer.BoardFx).Find("Next special rim"));
+            Assert.IsNotNull(fx.S.Layer(FxLayer.Impact).Find("Stun rim"));
+            Assert.LessOrEqual(fx.S.LiveSystems, fx.S.feel.maxSystems);
+            var rim = fx.S.Layer(FxLayer.BoardFx).Find("Next special rim");
+            Assert.AreEqual(Vector3.one, rim.localScale);
         }
 
         [UnityTest]
@@ -146,6 +252,18 @@ namespace Heroes.Tests.PlayMode
                 if (on) Assert.Greater(FxCapture.Apart(before, pixels), 0.001f);
                 else before = pixels;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator OrdinaryHitsDoNotStartABend()
+        {
+            using var settings = new Looks(HeroesSettings.HitBend);
+            yield return FxCapture.Load(seed: 21, boss: 0);
+            var fx = FxCapture.Game.Director;
+            fx.Play(new GameEvent("chain").Add("n", 4));
+            fx.Play(new GameEvent("bosshit").Add("slot", 0).Add("c", 0).Add("big", false).Add("d", 300d));
+            Assert.IsFalse(fx.S.HoldCamera());
+            Assert.IsNull(fx.S.Layer(FxLayer.Impact).Find("Hit bend rim"));
         }
 
         [UnityTest]

@@ -29,10 +29,11 @@ namespace Heroes.Presentation
             GameEvent winner = null;
             if (sharedCentre)
             {
+                if (brightCentre != null && brightCentre.Alive) brightCentre.go.SetActive(false);
                 EndItem(brightCentre);
                 foreach (var old in blastLooks) old.Leave();
                 foreach (var e in pendingBlasts)
-                    if (winner == null || BlastSize(e) > BlastSize(winner)) winner = e;
+                    if (winner == null || BlastSize(e) >= BlastSize(winner)) winner = e;
             }
 
             foreach (var e in pendingBlasts)
@@ -187,7 +188,7 @@ namespace Heroes.Presentation
                 if (fadeAt >= 0 && !behind)
                 {
                     var k = Tuning<HitFeelTuning>.I;
-                    float progress = Mathf.Clamp01((FxClock.RealT - fadeAt) / k.Duration(k.starFade));
+                    float progress = Ease.Win(FxClock.RealT - fadeAt, 0, k.Duration(k.starFade));
                     alpha = Mathf.Lerp(1f, k.starOldAlpha, progress);
                     foreach (var image in images) image.alpha = alpha;
                     foreach (var item in particles) Tint(item);

@@ -74,7 +74,13 @@ namespace Heroes.Tests.PlayMode
             {
                 n++;
                 if (n == 8 || n == 16 || n == 24 || n == 32)
-                    HitFeelPlay.BlastLink(FxCapture.Game.Director, n / 8 + 1);
+                {
+                    var fx = FxCapture.Game.Director;
+                    HitFeelPlay.BlastLink(fx, n / 8 + 1);
+                    var fall = new int[25];
+                    fall[11] = fall[13] = fall[17] = 1;
+                    fx.Play(new GameEvent("fall").Add("fall", fall));
+                }
                 return n >= 55;
             }, 5);
         }
@@ -104,6 +110,29 @@ namespace Heroes.Tests.PlayMode
 
         [UnityTest, Timeout(600000)] public IEnumerator FeelNextOff() { yield return FeelNext(false); }
         [UnityTest, Timeout(600000)] public IEnumerator FeelNextOn() { yield return FeelNext(true); }
+
+        static IEnumerator FeelEndings(bool on)
+        {
+            using var settings = new HitFeelPlay.Looks(on ? HeroesSettings.Endings : null);
+            yield return Load(24, 0);
+            CutsceneDirector.FastOverride = false;
+            UnityEngine.Random.InitState(24);
+            int n = 0;
+            var fx = FxCapture.Game.Director;
+            yield return Record(on ? "feel-endings-on" : "feel-endings-off", () =>
+            {
+                n++;
+                if (n == 5) fx.Play(new GameEvent("break").Add("mega", false));
+                if (n == 24) HitFeelPlay.ArmMega(fx);
+                if (n == 39) HitFeelPlay.CancelMega(fx);
+                if (n == 67) HitFeelPlay.Defeat(fx);
+                return n >= 110;
+            }, 3);
+            Assert.LessOrEqual(fx.S.LiveSystems, fx.S.feel.maxSystems);
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator FeelEndingsOff() { yield return FeelEndings(false); }
+        [UnityTest, Timeout(600000)] public IEnumerator FeelEndingsOn() { yield return FeelEndings(true); }
 
         // ---- casts: the full-length cutscene from the tap to the result. The others are hurt, so a heal or a ward has someone to help.
         static IEnumerator Cast(string clip, string slug, int slot, int pick = 1)
@@ -369,6 +398,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)]
         public IEnumerator WorstMoment()
         {
+            using var settings = new HitFeelPlay.Looks(null, all: true);
             yield return Load(11, 0, "tapfire");
             var found = LongChain(); Assert.GreaterOrEqual(found.chain, 4, "no long chain in 4000 fights");
             CutsceneDirector.FastOverride = false;

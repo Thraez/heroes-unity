@@ -44,7 +44,8 @@ namespace Heroes.Presentation
         public List<SettingInfo> settings = new List<SettingInfo>();
 
         // Keys of the settings that are not Lab switches or contracts.
-        public const string Gate = "gate", FastFx = "fastfx", LightNext = "lightnext", OneStar = "onestar", HitBend = "hitbend", ReducedMotion = "reducedmotion", Level = "level", Rank = "rank", Mode = "mode", Boss = "boss", TimedButton = "timedbutton";
+        public const string Gate = "gate", FastFx = "fastfx", ReducedMotion = "reducedmotion", Level = "level", Rank = "rank", Mode = "mode", Boss = "boss", TimedButton = "timedbutton";
+        public const string HitBend = "hitbend", OneStar = "onestar", LightNext = "lightnext", Endings = "endings";
         /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
         /// <summary>Shows the test buttons in the pause menu. Off by default, so the pause menu stays clean in normal play.</summary>
         public const string TestButtons = "testbuttons";
@@ -97,9 +98,10 @@ namespace Heroes.Presentation
                 l.Add(Toggle(sw.Key, SettingGroup.Lab, fav, fav, sw.Name, LabText(sw)));
             }
             l.Add(Toggle(FastFx, SettingGroup.Lab, false, false));
-            l.Add(Toggle(LightNext, SettingGroup.Lab, false, false));
-            l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
+            l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));
+            l.Add(Toggle(LightNext, SettingGroup.Lab, false, false));
+            l.Add(Toggle(Endings, SettingGroup.Lab, false, false));
             l.Add(Toggle(ReducedMotion, SettingGroup.Lab, false, false));
             // Sound sits in the Lab group: the short panel is pinned to the user's six picks and holds at most seven rows.
             l.Add(Toggle(Sound, SettingGroup.Lab, true, false));

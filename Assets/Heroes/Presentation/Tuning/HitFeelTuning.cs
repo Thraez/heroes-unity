@@ -34,6 +34,7 @@ namespace Heroes.Presentation
         public float starTrackingWindow = 1.5f;
         public float starSmallRing = 0.64f;
         public float starSmallBits = 0.35f;
+        public int starSmallParticleCap = 24;
         public float starSmallAlpha = 0.5f;
 
         [Header("Next special")]
@@ -44,6 +45,64 @@ namespace Heroes.Presentation
         public float nextRimAlpha = 0.85f;
         public float nextSqueeze = 0.85f;
         public float nextOldRimShare = 0.25f;
+
+        [Header("Boss endings")]
+        public float stunSeconds = 0.6f;
+        public float stunDegrees = 8f;
+        public float stunSwayCycles = 1.65f;
+        public float stunSwayPixels = 16f;
+        public float stunRimSize = 130f;
+        public float cancelSeconds = 0.72f;
+        public float cancelPoseFraction = 0.65f;
+        public float cancelDrop = 42f;
+        public float cancelTurn = 5f;
+        public float cancelRimSize = 148f;
+        public float endingRimAlpha = 0.8f;
+        public float endingRimBright = 1.3f;
+        public float materialGravity = 920f;
+        public Vector2 materialSpeed = new Vector2(90f, 290f);
+        public Vector2 materialSize = new Vector2(18f, 52f);
+        public float materialSpin = 270f;
+        public int barkCount = 18;
+        public int dustCount = 9;
+        public float barkStartWidth = 72f;
+        public float barkTravel = 235f;
+        public float barkFall = 200f;
+        public float barkAngle = -74f;
+        public float barkArc = 41f;
+        public float barkDustWidth = 260f;
+        public float barkDustDelay = 0.35f;
+        public float rimeLine = 300f;
+        public float rimeLineWidth = 26f;
+        public int rimeSegments = 5;
+        public float rimeFragmentDrop = 230f;
+        public float rimeFragmentSide = 45f;
+        public float rimeFragmentTurn = 41f;
+        public float rimeSheetSize = 320f;
+        public float rimeSheetDelay = 0.16f;
+        public Vector2 latchBodySize = new Vector2(160f, 138f);
+        public float latchShackleSize = 138f;
+        public float latchOpening = 60f;
+        public float latchTurn = 60f;
+        public float latchDrop = 190f;
+        public int mothCountPerSide = 14;
+        public float mothGap = 48f;
+        public float mothArc = 28f;
+        public float mothSize = 44f;
+        public Vector2 mothSpeed = new Vector2(150f, 470f);
+
+        public float defeatSeconds = 1.25f;
+        public float defeatReel = 0.32f;
+        public float defeatFloorShare = 0.4f;
+        public float defeatRimSize = 270f;
+        public float defeatEchoSize = 410f;
+        public float defeatRingStart = 90f;
+        public float defeatRingEnd = 310f;
+        public float defeatDrop = 142f;
+        public float defeatTilt = 13f;
+        public int defeatBits = 20;
+        public float defeatLift = -150f;
+        public float defeatSpin = 160f;
 
         public float Duration(float seconds) => CutsceneDirector.FastMode ? seconds * fastDuration : seconds;
     }
