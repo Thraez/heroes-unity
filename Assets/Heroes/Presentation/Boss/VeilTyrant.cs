@@ -132,6 +132,7 @@ namespace Heroes.Presentation.Bosses
             var dust = Fx.Embers(GoldLit, Gold); dust.rate = 3f; dust.radius = painted ? k.dustRadius : 160; dust.speedMin = 10; dust.speedMax = 40; dust.gravity = -40; dust.sizeMin = 5; dust.sizeMax = 10;
             dust.lifeMin = 2f; dust.lifeMax = 3f; dust.intensity = 2f;
             dustPs = Fx.Attach(body, new Vector2(0, Size / 2 + coronaAt.y), dust, 2);
+            UsePoses(holder, new Vector2(0, -Size / 2), k.artH / k.figImage.y, figure, artFlash);
         }
 
         void BuildVoid()
@@ -162,6 +163,9 @@ namespace Heroes.Presentation.Bosses
             float r = painted ? k.haloRimSize : 370;
             haloRim = Part("HaloRim", FxTex.Get(FxShape.Ring), Vector2.zero, new Vector2(r, r), null, FxMat.Add(2f), haloRt, Fx.Hdr(Rose, painted ? k.haloRimCalm : 0.6f));
         }
+
+        /// <summary>How far the mask of the painted pose that shows is from the standing figure's, body px. The corona, the void and the halo go with it.</summary>
+        Vector2 Moved => PoseMoved ? EyeLocal - maskAt : Vector2.zero;
 
         /// <summary>True when the painted figure replaces the code body (art found and <see cref="UseArt"/> on).</summary>
         public bool Painted => painted;
@@ -390,7 +394,7 @@ namespace Heroes.Presentation.Bosses
 
         Vector2 PartToPlay(RectTransform rt, Vector2 local) => S.Layer(FxLayer.Impact).InverseTransformPoint(rt.TransformPoint(local));
         Vector2 Orb => painted ? BodyToPlay(crownAt + new Vector2(0, Tuning<VeilTyrantTuning>.I.orbRise)) : PartToPlay(sceptreRt, new Vector2(0, 184));
-        Vector2 CoronaPlay => BodyToPlay(coronaAt);
+        Vector2 CoronaPlay => BodyToPlay(coronaAt + Moved);
 
         protected override BossPose Idle(float t)
         {
@@ -416,7 +420,7 @@ namespace Heroes.Presentation.Bosses
             voidOpen = Mathf.Lerp(voidOpen, voidWant, 1 - Mathf.Exp(-dt * 7));
             thirdOpen = Mathf.Lerp(thirdOpen, showBroken ? 0 : Mathf.Max(thirdWant, megaGlow * 0.35f), 1 - Mathf.Exp(-dt * 10));
             // the painted eyes are small slits, so the glance moves the glow less there
-            maskRt.anchoredPosition = maskAt + new Vector2(0, Size / 2) + (painted ? look * tk.lookScale : look);
+            maskRt.anchoredPosition = maskAt + Moved + new Vector2(0, Size / 2) + (painted ? look * tk.lookScale : look);
             maskRt.localRotation = painted ? Quaternion.identity : Quaternion.Euler(0, 0, -look.x * 0.5f);
 
             // chains sway and jangle; the veil parts outward and the side facing a silenced card reaches toward it
@@ -435,14 +439,15 @@ namespace Heroes.Presentation.Bosses
             if (painted) { artFlash.color = fc; SetBroken(dead || time < brokenUntil); }
             float pulse = 0.85f + 0.15f * Mathf.Sin(time * 2f);
             float fl = flicker > 0 ? (Mathf.Sin(time * 70f) > 0 ? 0.3f : 1f) : 1f;
-            coronaGlow.color = Fx.Hdr(Rose, (0.7f + 0.6f * megaGlow + 0.8f * coronaBoost) * pulse * fl);
+            coronaGlow.color = Fx.Hdr(Rose, (0.7f + 0.6f * megaGlow + 0.8f * coronaBoost) * pulse * fl * (0.25f + 0.75f * Lit));
             float cs = coronaScale * (1 + 0.45f * megaGlow + 0.25f * coronaBoost - 0.22f * inhale);
             coronaGlow.rectTransform.localScale = Vector3.one * cs;
             haloRt.localScale = Vector3.one * coronaScale * (1 + 0.2f * megaGlow - 0.1f * inhale);
-            haloRt.anchoredPosition = coronaAt + new Vector2(0, Size / 2) + look * 0.5f;
+            haloRt.anchoredPosition = coronaAt + Moved + new Vector2(0, Size / 2) + look * 0.5f;
+            if (Posed) coronaGlow.rectTransform.anchoredPosition = voidDisc.rectTransform.anchoredPosition = voidRim.rectTransform.anchoredPosition = coronaAt + Moved + new Vector2(0, Size / 2);
             haloRt.localRotation = Quaternion.Euler(0, 0, time * 6f + 30f * megaGlow * Mathf.Sin(time * 3f));
             // painted: the art has its own halo, so the code rim only rises with the mega glow and corona beats
-            haloRim.color = Fx.Hdr(Rose, ((painted ? tk.haloRimIdle : 0.5f) + 0.7f * megaGlow + 0.6f * coronaBoost) * fl);
+            haloRim.color = Fx.Hdr(Rose, ((painted ? tk.haloRimIdle : 0.5f) + 0.7f * megaGlow + 0.6f * coronaBoost) * fl * Lit);
             voidDisc.color = new Color(0.02f, 0.01f, 0.02f, (painted ? tk.voidAlpha : 0.92f) * voidOpen);   // painted: it sits over the face, so it stays see-through
             voidDisc.rectTransform.localScale = Vector3.one * (0.2f + 0.9f * voidOpen);
             for (int i = 0; i < voidWisps.Length; i++)
@@ -456,12 +461,12 @@ namespace Heroes.Presentation.Bosses
             voidRim.color = Fx.Hdr(Gold, 1.2f * voidOpen);
             voidRim.rectTransform.localScale = Vector3.one * (0.25f + 0.95f * voidOpen) * (1 + 0.03f * Mathf.Sin(time * 20));
 
-            var eyeCol = Fx.Hdr(EyePink, (0.85f + 0.15f * Mathf.Sin(time * 2.6f) + 0.5f * megaGlow) * LifeGlow);   // LifeGlow: the slow pulse of fight screen B
+            var eyeCol = Fx.Hdr(EyePink, (0.85f + 0.15f * Mathf.Sin(time * 2.6f) + 0.5f * megaGlow) * LifeGlow * Lit);   // LifeGlow: the slow pulse of fight screen B
             eyeL.color = eyeCol; eyeR.color = eyeCol;
             var es = new Vector3(eyePulse * (1 + 0.2f * (1 - eyeNarrow)), eyePulse * eyeNarrow, 1);
             eyeL.rectTransform.localScale = es; eyeR.rectTransform.localScale = es;
             third.rectTransform.localScale = new Vector3(1 + 0.3f * thirdOpen, thirdOpen * 1.3f, 1);
-            third.color = Fx.Hdr(GoldLit, 0.6f + 0.6f * thirdOpen);
+            third.color = Fx.Hdr(GoldLit, (0.6f + 0.6f * thirdOpen) * Lit);
 
             // idle chime: a glint runs down one chain now and then
             chimeTimer -= dt;
@@ -471,7 +476,7 @@ namespace Heroes.Presentation.Bosses
                 int i = Random.Range(0, chains.Length);
                 var g = Fx.Glints(Color.white, GoldLit).Count(1); g.sizeMin = 26; g.sizeMax = 40; g.speedMax = 20;
                 // painted: a glint somewhere on the hanging chains of the figure
-                var at = painted ? BodyToPlay(handsAt + new Vector2(Random.Range(-60f, 60f), -Random.Range(0f, 200f)))
+                var at = painted ? BodyToPlay(TipOr(handsAt) + new Vector2(Random.Range(-60f, 60f), -Random.Range(0f, 200f)))
                                  : PartToPlay(chains[i], new Vector2(0, -Random.Range(60f, ChainLen[i] - 40)));
                 Fx.Emit(FxLayer.Impact, at, g);
             }
@@ -575,7 +580,7 @@ namespace Heroes.Presentation.Bosses
         static float Lx(Vector2 at) => Mathf.Clamp((at.x - 540) / 400f, -1, 1);
 
         /// <summary>Play px of the hands, where the chains gather (painted: the chain bar and padlock; code: the bottom of the veil).</summary>
-        Vector2 Hands => BodyToPlay(painted ? handsAt : new Vector2(0, BarY - 230));
+        Vector2 Hands => BodyToPlay(painted ? TipOr(handsAt) : new Vector2(0, BarY - 230));
 
         /// <summary>A straight beam from a to b that grows over <paramref name="grow"/>, holds and thins out.</summary>
         void Beam(Vector2 a, Vector2 b, Color col, float width, float intensity, float grow, float hold, float fade, float delay, Sprite tex = null, float alpha = 1, bool additive = true)
@@ -1170,7 +1175,8 @@ namespace Heroes.Presentation.Bosses
         float Judgment(int target)
         {
             var k = Tuning<VeilTyrantTuning>.I;
-            float wind = 0.18f, travel = 0.16f, land = wind + travel;
+            // painted: the figure throws the hook itself, so the drawn chain stays unseen and only its streak crosses to the hero
+            float wind = Posed ? 0.28f : 0.18f, travel = Posed ? 0.06f : 0.16f, land = wind + travel;
             var at = HeroesFx.CardTop(HitSlot(target)); float lx = Lx(HeroesFx.CardTop(target));   // the hook bites the guard's card
             look = lookWant = new Vector2(lx * 16, -9);
             Key(new BossPose { dy = 10, sy = -0.06f, dx = lx * 16, rot = -lx * 4 }, wind * 0.8f, wind * 0.2f + 0.05f, 0.35f);
@@ -1188,7 +1194,7 @@ namespace Heroes.Presentation.Bosses
             float bend = k.bend, slack = k.slack;
             var st = ChainBody(scale, maxLen, travel + bite + retract, wind, 0, (c, t) =>
             {
-                c.a = Hands; c.b = at;
+                c.a = Posed ? StrikeFrom : Hands; c.b = at;
                 var d = c.b - c.a; var perp = new Vector2(-d.y, d.x).normalized;
                 float sl = 0;
                 if (t < travel) { float q = t / travel; c.reach = Mathf.Pow(q, 1.4f); c.whip = 1 - 0.6f * q; c.flare = 1; c.hookSpin = 0; }
@@ -1201,7 +1207,9 @@ namespace Heroes.Presentation.Bosses
                     c.alpha = 1 - Ease.InQuad(Mathf.Clamp01((r - 0.7f) / 0.3f));
                 }
                 c.ctl = (c.a + c.b) * 0.5f + perp * bend * side + Vector2.down * slack * sl;
+                if (Posed) c.alpha = 0;
             });
+            if (Posed) Streak(at, land);
 
             // IMPACT and AFTERMATH
             S.After(land, () =>
@@ -1245,7 +1253,7 @@ namespace Heroes.Presentation.Bosses
         float Silence(int target)
         {
             var k = Tuning<VeilTyrantTuning>.I;
-            float wind = 0.16f, travel = 0.16f, land = wind + travel;
+            float wind = Posed ? 0.26f : 0.16f, travel = Posed ? 0.06f : 0.16f, land = wind + travel;
             var card = HeroesFx.Card(target); float lx = Lx(card);
             float sgn = lx < -0.05f ? -1 : lx > 0.05f ? 1 : (target < 2 ? -1 : 1);
             look = lookWant = new Vector2(lx * 16, -10);
@@ -1261,7 +1269,7 @@ namespace Heroes.Presentation.Bosses
             // the hook bites at the chest, above the name strip: on the bar it lay over the hero's health number
             var to = card + k.grabOffset;
             float scale = k.silenceScale, holdT = k.silenceHold, retract = Mathf.Max(0.05f, k.silenceRetract), bend = k.bend * 1.3f, slack = k.slack;
-            System.Func<Vector2> from = () => BodyToPlay(painted ? handsAt + new Vector2(sgn * 60, -40) : new Vector2(sgn * 110, -160));
+            System.Func<Vector2> from = () => Posed ? StrikeFrom : BodyToPlay(painted ? handsAt + new Vector2(sgn * 60, -40) : new Vector2(sgn * 110, -160));
             float maxLen = (from() - to).magnitude * 1.5f + 200;
             var st = ChainBody(scale, maxLen, travel + holdT + retract, wind, k.shroudAlpha, (c, t) =>
             {
@@ -1277,7 +1285,9 @@ namespace Heroes.Presentation.Bosses
                     c.alpha = 1 - Ease.InQuad(Mathf.Clamp01((r - 0.75f) / 0.25f));
                 }
                 c.ctl = (c.a + c.b) * 0.5f + perp * bend * -sgn + new Vector2(0, 120) + Vector2.down * slack * sl;
+                if (Posed) c.alpha = 0;
             }, k.silenceGlow, k.silenceLinkTint);
+            if (Posed) Streak(to, land, 0.9f);
 
             // IMPACT: the bite, the wrap and the padlock
             S.After(land, () =>
@@ -1330,7 +1340,7 @@ namespace Heroes.Presentation.Bosses
             Key(new BossPose { dy = 22, sy = 0.05f }, reach, 0.4f, 0.4f);
             veilWant = 0.35f; inhaleWant = 1; sceptreTarget = 25;
             S.After(0.6f, () => { veilWant = 0; inhaleWant = 0; sceptreTarget = 0; coronaBoost = 1; Fx.Glow(FxLayer.Impact, CoronaPlay, Rose, 520, 0.35f, 2.5f); }, true);
-            var corona = CoronaPlay;
+            var corona = Posed ? StrikeFrom : CoronaPlay;   // painted: the raised hand drinks
             var pull = Fx.Motes(Rose, GoldLit).Count(16); pull.inward = 260; pull.lifeMin = pull.lifeMax = reach + 0.05f;
             Fx.Emit(FxLayer.Impact, corona, pull);
             string share = "-" + Mathf.RoundToInt((float)D.DrainAll * 100) + "%";
@@ -1519,7 +1529,7 @@ namespace Heroes.Presentation.Bosses
             bool plate = painted && art != null && art.fx != null;
             S.After(wind, () =>
             {
-                var from = CoronaPlay;
+                var from = Posed ? StrikeFrom : CoronaPlay;
                 float hold = 0.3f;
                 if (!PaintedBeam(from, at, k.paintedBeamWidth, travel, hold, 0.2f))
                 {
@@ -1529,7 +1539,8 @@ namespace Heroes.Presentation.Bosses
                 }
                 Fx.Glow(FxLayer.Impact, from, Gold, 420, 0.3f, 3f);
             }, true);
-            if (plate) PlateThrow(at, wind, travel);
+            if (Posed) Streak(at, land, 1.7f);   // no painted chain plate over it: the figure throws the hook itself
+            else if (plate) PlateThrow(at, wind, travel);
             else
             {
                 float scale = k.megaScale, retract = 0.35f, holdT = 0.3f;

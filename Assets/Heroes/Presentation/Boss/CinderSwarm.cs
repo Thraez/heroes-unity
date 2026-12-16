@@ -20,7 +20,10 @@ namespace Heroes.Presentation.Bosses
 
         const int N = 34;                         // moths in the cloud
         const float CardStep = 200f / 0.045f;     // px/s: a row front over card s at land + 0.045 s
-        static readonly Vector2 CoreAt = new Vector2(0, 40);
+        static readonly Vector2 CoreHome = new Vector2(0, 40);
+        /// <summary>The burning core, body px: where the painted pose that shows has it.</summary>
+        Vector2 CoreAt => EyeOr(CoreHome);
+        Vector2 coreWas = CoreHome;
         const float MothSpan = 0.95f;             // the painted moth's wing tips reach 0.95 of its sprite's half width
         const float DotSolid = 0.775f;            // FxShape.Dot is half opaque at 0.775 of its radius: a quad h tall reads 0.775h wide
         static Sprite coreSp, mothSp;
@@ -62,7 +65,7 @@ namespace Heroes.Presentation.Bosses
         // shape goals: Telegraph and MegaCharge set the goals every frame, TickParts eases toward them
         Vector2 leanDir = Vector2.down;
         // the strike knot: body px, over the target's column above its head (KnotLocal), and the slot it gathers over
-        Vector2 knotLocal = CoreAt + Vector2.down * 150; int knotSlot = -1;
+        Vector2 knotLocal = CoreHome + Vector2.down * 150; int knotSlot = -1;
         float vortexA, vortexAt = -9;   // Wildfire's painted vortex: the code moths fade out under it
         float leanW, leanGoal, sheetW, sheetGoal, tight, tightGoal, heat, heatGoal, flare, scatter, stun, buzz;
         bool dying; float dieT;
@@ -135,6 +138,7 @@ namespace Heroes.Presentation.Bosses
             var em = Fx.Embers(pal.second, pal.accent); em.rate = 16; em.radius = 70; em.gravity = -140; em.speedMin = 20; em.speedMax = 90;
             em.sizeMin = 5; em.sizeMax = 11; em.lifeMin = 0.7f; em.lifeMax = 1.3f; em.noise = 50; em.intensity = 2.2f;
             stream = Fx.Attach(body, CoreAt + new Vector2(Size / 2, Size / 2), em, 2);   // Attach anchors at the body's bottom-left
+            UsePoses(holder, CoreHome, k.artH / 1536f, figure, artFlash);
         }
 
         RectTransform Container(string name)
@@ -357,6 +361,15 @@ namespace Heroes.Presentation.Bosses
             }
 
             awayFrac = Mathf.Lerp(awayFrac, (float)awayN / N, 1 - Mathf.Exp(-dt * 12));
+            if (Posed && CoreAt != coreWas)
+            {
+                // the pose has its core elsewhere: the lights and the sparks go there with it, at once, as the picture does
+                var to = CoreAt + new Vector2(0, Size / 2);
+                coreHalo.rectTransform.anchoredPosition = aura.rectTransform.anchoredPosition = to;
+                coreHeat.rectTransform.anchoredPosition = coreSpark.rectTransform.anchoredPosition = to + new Vector2(0, -10);
+                if (stream != null) stream.transform.localPosition += (Vector3)(CoreAt - coreWas);
+                coreWas = CoreAt;
+            }
             // core: fast flicker, heats and swells with the mega charge and attack flares
             float fl = 0.8f + 0.2f * Mathf.PerlinNoise(t * 7, 0.3f);
             float hot = Mathf.Clamp01(heat + flare);
@@ -381,6 +394,7 @@ namespace Heroes.Presentation.Bosses
                 float sw = 1 + 0.02f * Mathf.Sin(t * 3.1f) + 0.04f * flare - 0.1f * tight;
                 holder.localScale = new Vector3(sw, sw, 1);
                 float figA = (1 - 0.5f * tight) * (1 - 0.45f * awayFrac) * (1 - tk.figureDimOnWindup * Mathf.Max(leanW, sheetW)) * dieFade;
+                if (PoseMoved) figA = 1;   // a pose is the swarm itself: it never thins while the loose moths are out, or on the floor
                 figure.color = new Color(1, 1, 1, figA);
                 if (brokenImg != null) brokenImg.color = new Color(1, 1, 1, dieFade);
                 artFlash.color = new Color(1, 1, 1, flash * 0.8f);
@@ -796,6 +810,7 @@ namespace Heroes.Presentation.Bosses
                     });
                 }, true);
             }
+            if (Posed) Streak(chest, land, 1.2f);   // the dive's point, on to the chest
             // first contact on its own timer so it lands exactly when the director expects
             S.After(land, () =>
             {

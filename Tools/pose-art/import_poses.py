@@ -35,7 +35,9 @@ def boss(key):
     data = json.load(open(f"{src}/anim-points.json", encoding="utf-8"))
     rows, size = [], None
     for p in POSES:
-        wh = half(f"{src}/wide/pose-{p}.png", f"{dst}/{p}.png")
+        pic = f"{src}/wide/pose-{p}.png"
+        # the base pose is the figure the project already has, so only its points come along
+        wh = Image.open(pic).size if p == "base" else half(pic, f"{dst}/{p}.png")
         if size and wh != size: sys.exit(f"{key} {p}: canvas {wh}, the others are {size}")
         size, at = wh, data["poses"][p]
         rows.append({"pose": p, **{k: {"x": at[k][0], "y": at[k][1]} for k in ("anchor", "eye", "tip")}})

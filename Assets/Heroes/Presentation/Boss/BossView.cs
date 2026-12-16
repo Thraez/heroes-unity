@@ -25,7 +25,7 @@ namespace Heroes.Presentation
     /// play their own attacks in <see cref="Attack"/>, returning the seconds until the hit lands (the director holds the
     /// hero bars and numbers until then).
     /// </summary>
-    public abstract class BossView
+    public abstract partial class BossView
     {
         public abstract string BossName { get; }
         public HeroesFx fx; public BossDef D; public HeroesPalette.BossCols pal;
@@ -118,7 +118,7 @@ namespace Heroes.Presentation
         /// <summary>The head (or core) in body px from the body centre: where the daze stars circle. Views override it.</summary>
         protected virtual Vector2 HeadLocal => new Vector2(0, Size * 0.36f);
         /// <summary>The head point in play px, following the pose.</summary>
-        public Vector2 HeadPlay => BodyToPlay(HeadLocal);
+        public Vector2 HeadPlay => BodyToPlay(PoseMoved ? EyeLocal + new Vector2(0, 60) : HeadLocal);
 
         /// <summary>
         /// A grey silhouette copy over a painted figure that fades in while dazed, so the boss loses its colour. Made in
@@ -194,19 +194,21 @@ namespace Heroes.Presentation
         {
             time += dt; if (flash > 0) flash = Mathf.Max(0, flash - dt * 8);
             if (flashLeft > 0) { flashLeft = Mathf.Max(0, flashLeft - dt); flash = Mathf.Max(flash, Mathf.Min(1, flashLeft * 4)); }
-            var p = Idle(time) + Life(dt);
+            var pose = StepPose(dt);
+            var p = Idle(time) * KeyShare + Life(dt) + pose;
             for (int i = keys.Count - 1; i >= 0; i--)
             {
                 var k = keys[i]; float t = time - k.start;
                 if (t < 0) continue;
                 if (t > k.inT + k.hold + k.outT) { keys.RemoveAt(i); continue; }
                 float w = t < k.inT ? Ease.OutCubic(t / Mathf.Max(0.001f, k.inT)) : t < k.inT + k.hold ? 1 : 1 - Ease.InOutSine((t - k.inT - k.hold) / Mathf.Max(0.001f, k.outT));
-                p += k.p * w;
+                p += k.p * (w * KeyShare);
             }
             body.anchoredPosition = new Vector2(p.dx, -Size / 2 + p.dy);
             body.localScale = new Vector3(1 + p.sx, 1 + p.sy, 1);
             body.localRotation = Quaternion.Euler(0, 0, p.rot);
             TickParts(dt);
+            EndPose();
         }
 
         protected virtual void TickParts(float dt) { }
@@ -256,19 +258,30 @@ namespace Heroes.Presentation
         public virtual void MegaCharge(float charge, float cracks) { }
         // the three big moments each move the body their own way: the mega break drops it at once, the daze rocks it side to
         // side, the kill is one long fall
-        public virtual void OnMegaBreak() { Key(new BossPose { dy = -44, sy = -0.16f, rot = 5 }, 0.04f, 0.32f, 0.5f); }
+        public virtual void OnMegaBreak() { Key(new BossPose { dy = -44, sy = -0.16f, rot = 5 }, 0.04f, 0.32f, 0.5f); Flinch(true); }
         public virtual void OnFizz() { Key(new BossPose { dy = 10, sy = 0.05f }, 0.2f, 0.05f, 0.3f); }
         public virtual void OnBreak()
         {
-            Key(new BossPose { dy = -14, sy = -0.04f }, 0.08f, 0.45f, 0.3f);
+            Key(new BossPose { dy = -14, sy = -0.04f }, 0.08f, 0.45f, 0.3f); Flinch(true);
             if (Calm) return;
             Key(new BossPose { rot = -7 }, 0.08f, 0.02f, 0.14f);
             Key(new BossPose { rot = 6 }, 0.1f, 0.02f, 0.14f, 0.2f);
             Key(new BossPose { rot = -4 }, 0.1f, 0.02f, 0.16f, 0.42f);
         }
 
-        /// <summary>Death: returns its length in seconds. Default sinks and fades with shards.</summary>
+        /// <summary>Death: returns its length in seconds. With painted poses it falls and lies there; without, it sinks and fades.</summary>
         public virtual float Die()
+        {
+            if (Posed) PoseDie(); else Sink();
+            Fx.Emit(FxLayer.Impact, Centre, Fx.Shards(pal.accent, pal.second).Count(30));
+            Fx.Emit(FxLayer.Impact, Centre, Fx.Smoke(new Color(0.15f, 0.13f, 0.12f, 0.8f)).Count(14));
+            Fx.ImpactFrame(pal.outline, Centre, pal.accent, Targets, 3, true);
+            S.Shake(5); S.PostPulse(1f);
+            return 1.2f;
+        }
+
+        /// <summary>The old way out, for a boss without painted poses: it sinks and fades.</summary>
+        void Sink()
         {
             // a stagger, then further and further down: the three poses add up, so the fall gathers speed
             Key(new BossPose { dy = -14, sy = -0.03f, rot = 2 }, 0.25f, 2f, 0.01f);
@@ -276,11 +289,6 @@ namespace Heroes.Presentation
             Key(new BossPose { dy = -90, sy = -0.07f, rot = 6 }, 0.6f, 2f, 0.01f, 0.5f);
             var cg = root.gameObject.GetComponent<CanvasGroup>(); if (cg == null) cg = root.gameObject.AddComponent<CanvasGroup>();
             S.Group(FxLayer.Screen, Vector2.zero, 1.0f, (it, p) => { if (cg != null) cg.alpha = 1 - Ease.InQuad(p); }, 0.2f, true);
-            Fx.Emit(FxLayer.Impact, Centre, Fx.Shards(pal.accent, pal.second).Count(30));
-            Fx.Emit(FxLayer.Impact, Centre, Fx.Smoke(new Color(0.15f, 0.13f, 0.12f, 0.8f)).Count(14));
-            Fx.ImpactFrame(pal.outline, Centre, pal.accent, Targets, 3, true);
-            S.Shake(5); S.PostPulse(1f);
-            return 1.2f;
         }
 
         /// <summary>Entrance after a boss swap.</summary>
@@ -486,7 +494,7 @@ namespace Heroes.Presentation
 
         static int MaxLeft(Game g) { int m = 0; foreach (var b in g.burns) if (b.Left > m) m = b.Left; return m; }
 
-        public void Destroy() { if (root != null) UnityEngine.Object.Destroy(root.gameObject); }
+        public void Destroy() { FreePoses(); if (root != null) UnityEngine.Object.Destroy(root.gameObject); }
     }
 
     /// <summary>Stand-in for bosses without a view yet: an aura and a glowing core in the boss colours.</summary>

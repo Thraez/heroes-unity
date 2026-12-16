@@ -144,6 +144,7 @@ namespace Heroes.Presentation.Bosses
             dieSplit.enabled = !(painted && brokenImg != null);   // the painted break pose carries its own split
             BuildTele();
             ShowCodeBody(!painted);
+            UsePoses(holder, new Vector2(0, -Size / 2), k.artH / 1536f, figure, artFlash);
         }
         RectTransform hollowGlowRt;
 
@@ -462,13 +463,20 @@ namespace Heroes.Presentation.Bosses
             rotLight.rectTransform.localScale = Vector3.one * (1 + ck.rotLightGrow * megaGlow);
             // the painted eye socket is small, so the glance moves the glow less there
             var look = painted ? eyeOff * 0.5f : eyeOff;
-            eye.rectTransform.anchoredPosition = eyeAt + new Vector2(0, Size / 2) + look;
-            eyeCore.rectTransform.anchoredPosition = eyeAt + new Vector2(0, Size / 2) + look * 1.6f;
+            // in a pose the knot sits where that picture has it, and the hollow's light moves along with it
+            var eyeNow = EyeOr(eyeAt) + new Vector2(0, Size / 2); var moved = PoseMoved ? EyeLocal - eyeAt : Vector2.zero;
+            eye.rectTransform.anchoredPosition = eyeNow + look;
+            eyeCore.rectTransform.anchoredPosition = eyeNow + look * 1.6f;
+            if (Posed)
+            {
+                rotLight.rectTransform.anchoredPosition = hollowAt + moved + new Vector2(0, Size / 2); rotLight.enabled = hollowGlowRt.GetComponent<Image>().enabled = Lit > 0;
+                hollowGlowRt.anchoredPosition = hollowAt + moved + new Vector2(0, Size / 2 - 30);
+            }
             megaGlow = Mathf.MoveTowards(megaGlow, 0, dt * 0.5f);
             // the knot flickers after a break
             float fl = time < flickerUntil ? (Random.value > 0.45f ? 1f : 0.12f) : 1f;
             if (showBroken) fl *= 0.5f;   // the break pose's eye is half shut
-            fl *= LifeGlow;   // fight screen B: the knot breathes with a slow glow pulse
+            fl *= LifeGlow * Lit;   // fight screen B: the knot breathes with a slow glow pulse
             eye.color = Fx.Hdr(Rot, fl); eyeCore.color = Fx.Hdr(new Color(1f, 0.85f, 1f), fl);
             TickGather(dt);
             TickCracks(dt);
@@ -482,7 +490,8 @@ namespace Heroes.Presentation.Bosses
             windup = Mathf.MoveTowards(windup, goal, dt * (goal > windup ? 3f : 5f));
             eyeFlare = Mathf.MoveTowards(eyeFlare, 0, dt * 2.5f);
             float beat = 0.5f + 0.5f * Mathf.Sin(time * Mathf.PI * 2 * (1.5f + 2.5f * Mathf.Min(1, windup)));
-            float w = Mathf.Max(0, windup);
+            float w = Mathf.Max(0, windup) * (Posed && Player.Pose != BossPoseId.Windup ? 0 : 1);
+            if (Posed) gather.rectTransform.anchoredPosition = gatherCore.rectTransform.anchoredPosition = Hand + new Vector2(0, Size / 2);
             // violet glow peaking at gatherAlpha, with a white core gatherCoreShare of its size
             float gs = (k.gatherSize + k.gatherGrow * w) * (0.88f + 0.18f * beat);
             gather.rectTransform.sizeDelta = Vector2.one * gs;
@@ -491,16 +500,19 @@ namespace Heroes.Presentation.Bosses
             gatherCore.color = Fx.Hdr(Color.Lerp(k.gatherColour, Color.white, k.gatherCoreWhite), Mathf.Min(k.gatherAlpha, k.gatherAlpha * w));
         }
 
+        /// <summary>Where the blow gathers, body px: the big arm's shoulder, or the raised hand of the painted wind-up.</summary>
+        Vector2 Hand => TipOr(shoulderAt);
+
         /// <summary>The frame the marker locks on a strike or sweep: the shoulder bursts, motes rush in, the knot flares, the trunk rears.</summary>
         void LockBurst(bool sweep)
         {
             var k = Tuning<ColossusTuning>.I;
-            var at = BodyToPlay(shoulderAt);
+            var at = BodyToPlay(Hand);
             Fx.Glow(FxLayer.Impact, at, k.gatherColour, k.lockBurstSize, 0.45f, k.gatherIntensity * 1.2f);
             Fx.Ring(FxLayer.Impact, at, Color.Lerp(k.gatherColour, Color.white, 0.25f), k.lockBurstSize * 0.6f, 60, 0.35f, k.gatherIntensity * 1.3f, true);
             var m = Fx.Motes(Rot, MossLit).Count(k.lockMotes); m.inward = k.lockBurstSize * 0.55f;
             Fx.Emit(FxLayer.Impact, at, m);
-            Fx.Glow(FxLayer.Impact, BodyToPlay(eyeAt), Rot, 280, 0.35f, 1.6f);
+            Fx.Glow(FxLayer.Impact, BodyToPlay(EyeOr(eyeAt)), Rot, 280, 0.35f, 1.6f);
             eyeFlare = 1;
             Key(new BossPose { dy = 10, sy = 0.035f, rot = sweep ? -3f : 2.5f }, 0.12f, 0.15f, 0.35f);
         }
@@ -510,7 +522,7 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<ColossusTuning>.I;
             if (body == null) return;
-            var at = BodyToPlay(shoulderAt);
+            var at = Posed ? StrikeFrom : BodyToPlay(shoulderAt);
             Fx.Glow(FxLayer.Impact, at, MossLit, k.releaseGlow * (mega ? 1.4f : 1f), 0.22f, 1.4f);   // 1.4 keeps it green, not white
             var d = toward - at;
             var sp = Fx.Shards(Bark, Moss).Count(mega ? 14 : 8); sp.angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; sp.arc = 70; sp.speedMin = 300; sp.speedMax = 800; sp.sizeMin = 14; sp.sizeMax = 30; Wood(sp);
@@ -526,7 +538,7 @@ namespace Heroes.Presentation.Bosses
             chargeLvl = Mathf.MoveTowards(chargeLvl, tc, dt * (tc > chargeLvl ? 2f : 1.2f));
             splitLvl = Mathf.MoveTowards(splitLvl, ts, dt * (ts > splitLvl ? 2f : 1.2f));
             float flick = 0.75f + 0.25f * Mathf.Sin(time * 9f);
-            float vis = showBroken ? 0 : 1;   // the break painting has its own glowing splits
+            float vis = showBroken || PoseMoved ? 0 : 1;   // the cracks are fitted to the standing figure   // the break painting has its own glowing splits
             for (int i = 0; i < chargeSegs.Count; i++)
             {
                 var im = chargeSegs[i]; float a = chargeLvl <= 0.01f ? 0 : (0.25f + 0.75f * chargeLvl) * flick * vis;
@@ -542,7 +554,7 @@ namespace Heroes.Presentation.Bosses
             if (dieT >= 0)
             {
                 float e = Ease.OutCubic(dieT / 0.7f);
-                dieSplit.color = Fx.Hdr(Rot, Mathf.Clamp01(e * 1.5f));
+                dieSplit.color = Fx.Hdr(Rot, Posed ? 0 : Mathf.Clamp01(e * 1.5f));
                 dieSplit.rectTransform.sizeDelta = new Vector2(4 + 46 * e, 520);
                 armTarget = -30; limpUntil = Mathf.Max(limpUntil, time + 2f);
             }
@@ -740,13 +752,13 @@ namespace Heroes.Presentation.Bosses
             armTarget = mega ? 165 : 140;
             rearUntil = time + rear;
             var aimCard = HeroesFx.Card(target);
-            S.After(rear, () => { armTarget = -10; Key(new BossPose { dy = -14, sy = -0.06f }, 0.06f, 0.05f, 0.3f); Release(aimCard, mega); }, true);
+            S.After(Posed ? land - StrikeLead : rear, () => { armTarget = -10; Key(new BossPose { dy = -14, sy = -0.06f }, 0.06f, 0.05f, 0.3f); Release(aimCard, mega); }, true);
             if (mega)
             {
                 Fx.Dim(FxLayer.Back, Color.black, 0.6f, 1.3f, 0.3f, 0.3f, true);   // background to 60 percent, like Rime and Veil
                 megaGlow = 1;
                 var burn = Fx.Embers(MossLit, new Color(0.9f, 1f, 0.5f)); burn.count = 40; burn.radius = 160;
-                Fx.Emit(FxLayer.Impact, BodyToPlay(shoulderAt), burn);
+                Fx.Emit(FxLayer.Impact, BodyToPlay(Hand), burn);
             }
             float w = mega ? k.fistMega : k.fistStrike;
 
@@ -788,8 +800,10 @@ namespace Heroes.Presentation.Bosses
             }
             float Alpha(float t) => Mathf.Clamp01((t - start) / 0.05f) * (1 - Mathf.Clamp01((t - (total - 0.08f)) / 0.08f));
             float HeadScale(float t) => t < rear ? Mathf.Lerp(0.5f, 1f, Ease.OutCubic(Mathf.Clamp01((t - start) / reach))) : t < land + k.retractHold ? 1 : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((t - land - k.retractHold) / k.retractTime));
-            BarkArm(start, total, mega ? k.rootWidthMega : k.rootWidthStrike, mega ? k.rootWristMega : k.rootWristStrike, w, Head, Alpha, HeadScale, t => t >= rear && t < land);
-            for (int i = 0; i < 4; i++)
+            // the painted arm slams down itself: the blow leaves its claws, and no second arm is drawn
+            if (Posed) Streak(hitEnd, land, mega ? 1.7f : 1.1f);
+            else BarkArm(start, total, mega ? k.rootWidthMega : k.rootWidthStrike, mega ? k.rootWristMega : k.rootWristStrike, w, Head, Alpha, HeadScale, t => t >= rear && t < land);
+            for (int i = 0; i < (Posed ? 0 : 4); i++)
             {
                 float t = rear + i * 0.035f; var pos = Head(t);
                 S.After(t, () =>
@@ -839,7 +853,7 @@ namespace Heroes.Presentation.Bosses
             eyeOff = (at - Centre).normalized * 16; eyeFlare = 1;
             Key(new BossPose { dy = 18, sy = 0.03f, dx = side * 24, rot = -side * 5 }, rear * 0.8f, rear * 0.2f, 0.2f);
             armTarget = 150; rearUntil = time + rear;
-            S.After(rear, () => { armTarget = -40; Key(new BossPose { dy = -16, sy = -0.05f, dx = -side * 34, rot = side * 7 }, 0.08f, 0.1f, 0.35f); Release(at, false); S.After(0.35f, () => armTarget = 0, true); }, true);
+            S.After(rear, () => { armTarget = -40; if (!Posed) Key(new BossPose { dy = -16, sy = -0.05f, dx = -side * 34, rot = side * 7 }, 0.08f, 0.1f, 0.35f); Release(at, false); S.After(0.35f, () => armTarget = 0, true); }, true);
 
             float w = k.clawHand, start = rear - Mathf.Min(k.reachTime, rear * 0.7f), total = land + through + k.retractTime;
             var from = new Vector2(at.x - side * k.clawSlant, top + 130); var to = new Vector2(at.x + side * k.clawSlant, foot + w * 0.4f);
@@ -854,7 +868,7 @@ namespace Heroes.Presentation.Bosses
             // the claws: painted thorns, points down, their feet under the knuckles of the hand drawn after them
             for (int i = -1; i <= 1; i++)
             {
-                var sp = FxArt.Pick("grove-thorn", i + 1); if (sp == null) break;
+                var sp = Posed ? null : FxArt.Pick("grove-thorn", i + 1); if (sp == null) break;
                 int n = i; float h = k.clawLength * (i == 0 ? 1.1f : 1f), cw = h * FxArt.Aspect("grove-thorn"); var tint = k.clawTint;
                 S.Sprite(FxLayer.Travel, sp, from, new Vector2(cw, h), new Color(1, 1, 1, 0), FxMat.Alpha(), total - start, (it, p) =>
                 {
@@ -866,7 +880,8 @@ namespace Heroes.Presentation.Bosses
                     it.img.color = new Color(tint.r, tint.g, tint.b, Alpha(t));
                 }, start, true);
             }
-            BarkArm(start, total, k.rootWidthStrike, k.rootWristStrike, w, Head, Alpha, Scale, t => t >= rear && t < land + through);
+            if (Posed) Streak(from, land, 0.9f);   // the claws of the painted hand do the raking
+            else BarkArm(start, total, k.rootWidthStrike, k.rootWristStrike, w, Head, Alpha, Scale, t => t >= rear && t < land + through);
 
             // the marks: three on the hero as the claws pass, then straight on down the board. The names and health bars between stay clear
             var dark = new Color(0.07f, 0.02f, 0.09f, 0.75f); float boardTop = HeroesFx.Cell(0).y + 96, boardFoot = HeroesFx.Cell(20).y - 90;
@@ -1373,7 +1388,7 @@ namespace Heroes.Presentation.Bosses
                 it.rt.anchoredPosition = new Vector2(Front(t) + 140, y - 10);
                 it.img.color = Fx.Hdr(arc, capA * ArcFade(it.age));
             }, rear, true);
-            SweepFist(rear, End + 0.24f, land, stag, k.clubSweep * big, k.sweepArmLength * big, k);
+            if (!Posed) SweepFist(rear, End + 0.24f, land, stag, k.clubSweep * big, k.sweepArmLength * big, k);
             for (int i = 0; i < 9; i++)
             {
                 float t = rear + i * ((End - rear) / 9f);

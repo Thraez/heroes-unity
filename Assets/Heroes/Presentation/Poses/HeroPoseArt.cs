@@ -70,7 +70,7 @@ namespace Heroes.Presentation
             }
         }
 
-        static Sprite Load(string path, out bool made)
+        internal static Sprite Load(string path, out bool made)
         {
             made = false;
             var sp = Resources.Load<Sprite>(path); if (sp != null) return sp;

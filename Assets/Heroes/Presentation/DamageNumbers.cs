@@ -520,6 +520,7 @@ namespace Heroes.Presentation
         void ChainEnd(int n)
         {
             var k = Tuning<DamageNumbersTuning>.I;
+            if (n >= 4) fx.Boss.Flinch();   // the last link of a long chain
             if (S == null || n < k.chainStampFrom) return;
             int past = Mathf.Clamp(n - k.chainStampFrom, 0, 4);
             ChainText(n, k, k.chainStampSize + k.chainStampStep * past, k.chainStampLife, k.chainStampPunch.x + k.chainStampPunch.y * past);
