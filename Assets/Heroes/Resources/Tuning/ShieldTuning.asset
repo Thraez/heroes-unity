@@ -289,3 +289,5 @@ MonoBehaviour:
     wobble: 16
     spin: 90
     upright: 0
+  dustFlip: {x: 440, y: 0.75}
+  lockSwirl: {x: 250, y: 0.95, z: 0.95}
