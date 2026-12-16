@@ -569,7 +569,7 @@ namespace Heroes.Presentation
             {
                 BoardLook.Blast(this, e);
                 FocusBlast(at, e.Int("kind"), e.Int("k"));
-                FeedSpecials(at, e.Int("kind"), e.Int("k"));
+                FeedSpecials(e);
             });
         }
 
@@ -591,53 +591,42 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// Only a newly primed special reached by THIS blast catches fire. The old prime marks are deliberately
-        /// excluded, since those gems were already waiting before this blow. This is purely a visual cue.
+        /// This blast's exact newly queued specials catch its spark. Rules captures the links
+        /// before gravity, so a previously primed gem or unrelated match cannot falsely light.
         /// </summary>
-        void FeedSpecials(int source, int kind, int colour)
+        void FeedSpecials(GameEvent e)
         {
-            if (S == null || source < 0 || source >= 25 || kind < 1 || kind > 4 || fx.G == null) return;
-            var g = fx.G;
-            if (g.prime == null || g.sg == null || g.gems == null) return;
+            var fed = e.IgnitedSpecials;
+            if (S == null || fed == null || fed.Count == 0) return;
+            int source = e.Int("at");
+            if (source < 0 || source >= 25) return;
             var from = HeroesFx.Cell(source);
-            for (int j = 0; j < 25; j++)
+            var colours = e.IgnitedColours;
+            for (int i = 0; i < fed.Count; i++)
             {
-                if (j == source || !g.prime[j] || g.sg[j] == 0 || (primeMark[j] != null && primeMark[j].Alive)) continue;
-                if (!BlastReaches(kind, source, j, colour, g.gems[j])) continue;
-                int dest = j;
-                var to = HeroesFx.Cell(j);
-                var tint = HeroesPalette.Glow(Mathf.Clamp(g.gems[j], 0, 4));
-                // A short travelling spark establishes which blast lit the waiting special.
+                int dest = fed[i];
+                if (dest < 0 || dest >= 25 || dest == source) continue;
+                var to = HeroesFx.Cell(dest);
+                int gemColour = colours != null && i < colours.Count ? colours[i] : e.Int("k");
+                var tint = HeroesPalette.Glow(Mathf.Clamp(gemColour, 0, 4));
+                // A short travelling spark shows which blast reached the waiting special.
                 float travel = Mathf.Clamp(Vector2.Distance(from, to) / 2800f, 0.045f, 0.11f);
                 S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), from, Vector2.one * 40,
                     tint, FxMat.Add(1.1f), travel, (it, p) =>
                     {
-                        it.rt.anchoredPosition = Vector2.Lerp(from, to + Offset(dest), Ease.OutCubic(p));
+                        it.rt.anchoredPosition = Vector2.Lerp(from, to, Ease.OutCubic(p));
                         it.rt.sizeDelta = Vector2.one * (40f - 18f * p);
-                        it.img.color = Fx.Hdr(tint, 0.55f * (1 - 0.6f * p));
+                        it.img.color = Fx.Hdr(tint, 0.5f * (1 - 0.6f * p));
                     }, 0, true);
-                // The gem rim catches, squeezes inward, then waits for its own next-step detonation.
-                var start = to;
-                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), start, Vector2.one * 208,
+                // The gem rim catches, squeezes inward, and gives way to its own next-step detonation.
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), to, Vector2.one * 208,
                     tint, FxMat.Add(1.1f), 0.20f, (it, p) =>
                     {
                         float q = Mathf.Clamp01((p * 0.20f - travel) / 0.09f);
-                        it.rt.anchoredPosition = start + Offset(dest);
                         it.rt.sizeDelta = Vector2.one * Mathf.Lerp(215, 136, Ease.InQuad(q));
                         it.img.color = Fx.Hdr(tint, p * 0.20f < travel ? 0 : 0.65f * (1 - Ease.InQuad(q)));
                     }, 0, true);
             }
-        }
-
-        /// <summary>The same target footprint the four special types use in Rules.Resolve.</summary>
-        public static bool BlastReaches(int kind, int source, int target, int colour, int targetColour)
-        {
-            if (source < 0 || source >= 25 || target < 0 || target >= 25) return false;
-            int sr = source / 5, sc = source % 5, tr = target / 5, tc = target % 5;
-            return kind == 4
-                || (kind == 1 && (sr == tr || sc == tc))
-                || (kind == 2 && colour == targetColour)
-                || (kind == 3 && (Mathf.Abs(sr - tr) <= 1 || Mathf.Abs(sc - tc) <= 1));
         }
 
         public void Spell(GameEvent e) => BoardLook.Spell(this, e);
