@@ -775,21 +775,19 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void ChainTaperFallsOffAfterTheThirdLink()
+        public void LongChainsChargeLessButHitAsHard()
         {
             Assert.IsFalse(new Lab().chaintaper, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "chaintaper"));
-            double[] want = { 1, 1.15, 1.3, 1.3 * 0.7, 1.3 * 0.7 * 0.7, 1.3 * 0.7 * 0.7 * 0.7, 1.3 * 0.7 * 0.7 * 0.7 * 0.7, 0.25, 0.25, 0.25 };
+            double[] want = { 1, 1, 1, 0.7, 0.49, 0.343, 0.25, 0.25, 0.25, 0.25 };
             for (int link = 1; link <= want.Length; link++)
             {
                 var off = LinkStep(Variant(""), link).First(e => e.T == "match");
                 Assert.AreEqual(1 + 0.15 * System.Math.Min(4, link - 1) + 0.05 * System.Math.Max(0, link - 5), off.Num("cm"), 1e-12, "switch off, link " + link + ": +15% a link up to link 5, then +5%");
                 var g = Variant("chaintaper"); double before = g.team[0].Charge; var ev = LinkStep(g, link);
-                Assert.AreEqual(want[link - 1], ev.First(e => e.T == "match").Num("cm"), 1e-12, "link " + link);
-                Assert.AreEqual(JsMath.Round(g.team[0].Atk * want[link - 1]), ev.First(e => e.T == "bosshit").Num("d"), 1e-9, "the hit of link " + link);
-                Assert.AreEqual(System.Math.Min(1, want[link - 1]), g.team[0].Charge - before, 1e-12, "the charge of link " + link + " tapers with it, and is never more than a plain match's");
+                Assert.AreEqual(off.Num("cm"), ev.First(e => e.T == "match").Num("cm"), 1e-12, "the damage of link " + link + " is untouched");
+                Assert.AreEqual(JsMath.Round(g.team[0].Atk * off.Num("cm")), ev.First(e => e.T == "bosshit").Num("d"), 1e-9, "the hit of link " + link);
+                Assert.AreEqual(want[link - 1], g.team[0].Charge - before, 1e-12, "the charge of link " + link);
             }
-            var echo = Variant("chaintaper"); echo.chainB = true;
-            Assert.AreEqual(1.6 * 0.7, LinkStep(echo, 4).First(e => e.T == "match").Num("cm"), 1e-12, "Echo: links 1 to 3 still grow by 30%");
         }
 
         // The numbers of a long chain keep climbing, only slower after link 5; the Echo boost doubles both parts.

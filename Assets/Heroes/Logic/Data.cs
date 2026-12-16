@@ -267,7 +267,7 @@ namespace Heroes.Logic
             new SwitchDef("hpcharge", "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, a hero's bar fills by a fifth for each match through its own piece and no longer from plain gems of its colour"),
             new SwitchDef("hpturn", "Pieces take over a gem", "Pieces take over a gem: with Hero pieces on, a hero's piece no longer drops in at the top; a gem of its colour already on the board turns into it, and it waits while there is none"),
             new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both"),
-            new SwitchDef("chaintaper", "Chain damage tapers", "Chain damage tapers: the first three links of a chain grow as usual, then each later link deals and charges 70% of the one before, never under a quarter of a plain match"),
+            new SwitchDef("chaintaper", "Long chains charge less", "Long chains charge less: from the fourth link of a chain on, each link fills ability bars 70% as much as the one before, never under a quarter of a plain match. Damage stays the same"),
             new SwitchDef("noblastchain", "Blasts do not chain", "Blasts do not chain: a blast or prism caught in another one's blast is cleared like a plain gem and does not go off"),
             new SwitchDef("banishkeep", "Banish only blocks new gems", "Banish only blocks new gems: Wren's Eclipse stops her colour falling but breaks nothing, so the gems of that colour already on the board stay until you match them"),
             new SwitchDef("preview", "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned"),
@@ -321,7 +321,7 @@ namespace Heroes.Logic
         // The most a chain link multiplies the charge it gives by. 1: a match fills a bar the same wherever it falls in a chain,
         // so a long chain pays in damage and does not hand out a round of casts on top.
         public static double ChainChargeMax = 1;
-        // Lab 'chaintaper': the last chain link that still grows, what each later link keeps of the one before, and the
+        // Lab 'chaintaper': the last chain link that charges in full, what each later link keeps of the one before, and the
         // least a link is worth. Not const, so they can be tuned.
         public static int ChainTaperFrom = 3;
         public static double ChainTaperStep = 0.7, ChainTaperFloor = 0.25;

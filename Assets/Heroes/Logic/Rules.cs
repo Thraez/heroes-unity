@@ -20,15 +20,13 @@ namespace Heroes.Logic
         public static bool FixedCell(Game g, int j) => g.ice[j] != 0 || (g.piece != null && g.piece[j] != null && (g.piece[j].K == "shell" || g.piece[j].K == "lock"));
         static int SizeMul(int n) => n >= 5 ? 3 : n == 4 ? 2 : 1;
         // What a chain link multiplies damage by: +15% a link up to ChainGrowTo, then ChainLateGain for each later one, so a
-        // long chain's numbers still climb but do not decide the fight. The Echo boost doubles both. Lab 'chaintaper': links grow as usual up to ChainTaperFrom, then each later link is worth ChainTaperStep of the one
-        // before, never under ChainTaperFloor.
-        static double ChainMul(Game g, int step)
-        {
-            if (!g.lab.chaintaper || step <= ChainTaperFrom) return 1 + (g.chainB ? 2 : 1) * (0.15 * (Math.Min(step, ChainGrowTo) - 1) + ChainLateGain * Math.Max(0, step - ChainGrowTo));
-            double m = 1 + (g.chainB ? 0.3 : 0.15) * (ChainTaperFrom - 1);
-            for (int i = ChainTaperFrom; i < step; i++) m *= ChainTaperStep;
-            return Math.Max(ChainTaperFloor, m);
-        }
+        // long chain's numbers still climb but do not decide the fight. The Echo boost doubles both.
+        static double ChainMul(Game g, int step) => 1 + (g.chainB ? 2 : 1) * (0.15 * (Math.Min(step, ChainGrowTo) - 1) + ChainLateGain * Math.Max(0, step - ChainGrowTo));
+        // What a chain link multiplies the charge it gives by: never more than ChainChargeMax. Lab 'chaintaper': from the link
+        // after ChainTaperFrom on, each link charges ChainTaperStep of the one before, never under ChainTaperFloor. Damage does
+        // not taper (the owner, 16 Dec: "that should be for the hero ability charge mainly, not for the damage").
+        static double ChainChargeMul(Game g, int step, double cm) =>
+            Math.Min(cm, ChainChargeMax) * (g.lab.chaintaper && step > ChainTaperFrom ? Math.Max(ChainTaperFloor, Math.Pow(ChainTaperStep, step - ChainTaperFrom)) : 1);
 
         public static Game NewGame(GameOptions o)
         {
@@ -961,7 +959,7 @@ namespace Heroes.Logic
                 return;
             }
             g.links++; int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
-            double cm = ChainMul(g, chain), qm = Math.Min(cm, ChainChargeMax), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
+            double cm = ChainMul(g, chain), qm = ChainChargeMul(g, chain, cm), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
             var gone = new bool[G.Length]; var queue = new List<int>(); var born = new List<(int j, int k, int kind)>();
             // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.
             for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);
