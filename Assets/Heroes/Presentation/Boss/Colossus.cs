@@ -684,11 +684,36 @@ namespace Heroes.Presentation.Bosses
         {
             brokenUntil = time + Tuning<ColossusTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak();
-            armTarget = 0; armVel -= 400; limpUntil = time + 1.5f; flickerUntil = time + 1.4f;
+            // The roots holding the attack aloft tear away first, then the unsupported arm drops.
+            armLift = 0; windGoal = 0; armTarget = -40;
+            armVel -= 650; limpUntil = time + 1.8f; flickerUntil = time + 1.4f;
+            Key(new BossPose { dx = 36, dy = -80, sy = -0.10f, rot = -11 }, 0.11f, 0.13f, 0.56f);
+            RootsLetGo();
             CrackBurst(7, 1f);
             // dust bursts out of the broken body, behind the bark BossStage.BreakPieces throws
             Abilities.ElementFx.Dust(BodyToPlay(new Vector2(0, -60)), Tuning<ColossusTuning>.I.breakDust, new Color(Dust.r, Dust.g, Dust.b, 0.9f), 0.95f, false);
             Fx.Emit(FxLayer.Impact, BodyToPlay(new Vector2(0, 40)), Fx.Embers(Rot, new Color(1f, 0.85f, 1f)).Count(30));
+        }
+
+        /// <summary>Five visible root ties split at the shoulder, then fall before the arm goes limp.</summary>
+        void RootsLetGo()
+        {
+            var shoulder = BodyToPlay(shoulderAt);
+            for (int n = 0; n < 5; n++)
+            {
+                int i = n;
+                var origin = shoulder + new Vector2((i - 2) * 26, 35 + (i % 2) * 22);
+                var col = i % 2 == 0 ? Moss : Bark;
+                var vel = new Vector2((i - 2) * 145, 90 + 45 * (i % 2));
+                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Square), origin, new Vector2(9, 120 - i * 7),
+                    col, FxMat.Alpha(1), 0.7f, (item, p) =>
+                    {
+                        float t = p * 0.7f;
+                        item.rt.anchoredPosition = origin + vel * t + new Vector2(0, -690 * t * t);
+                        item.rt.localRotation = Quaternion.Euler(0, 0, (i - 2) * 26 * p - 36 * p * p);
+                        item.img.color = new Color(col.r, col.g, col.b, 0.95f * (1 - Ease.InQuad(p)));
+                    }, i * 0.018f, true);
+            }
         }
 
         public override void OnBreak()
