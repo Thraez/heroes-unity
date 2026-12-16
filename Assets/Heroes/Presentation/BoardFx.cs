@@ -50,7 +50,7 @@ namespace Heroes.Presentation
 
         // what this link's matches and blasts drew on the board, its word, and the last link's, on their way out
         readonly List<GameObject> link = new List<GameObject>(), tag = new List<GameObject>();
-        readonly List<(CanvasGroup cg, float at)> leaving = new List<(CanvasGroup, float)>();
+        readonly List<(CanvasGroup cg, float at, float cap)> leaving = new List<(CanvasGroup, float, float)>();
         float linkAt = -9, tagAt = -9; int tagRank;
 
         /// <summary>Word tags, weakest first: of two in one link only the stronger shows (<see cref="Tag"/>).</summary>
@@ -68,7 +68,7 @@ namespace Heroes.Presentation
         {
             if (S == null) { draw(); return; }
             LinkFirst = SameLink(linkAt) == false;
-            if (LinkFirst) { Leave(link); Leave(tag); tagRank = 0; linkAt = HeroesFx.Now; }
+            if (LinkFirst) { Leave(link, 0.3f); Leave(tag, 0.45f); tagRank = 0; linkAt = HeroesFx.Now; }
             Collect(FxLayer.BoardFx, link, draw);
         }
 
@@ -97,13 +97,14 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Starts the fade of <paramref name="old"/>. A piece still waiting for its delay fades too, so it never shows late.</summary>
-        void Leave(List<GameObject> old)
+        void Leave(List<GameObject> old, float cap = 1f)
         {
             foreach (var go in old)
             {
                 if (go == null) continue;
                 var cg = go.GetComponent<CanvasGroup>(); if (cg == null) cg = go.AddComponent<CanvasGroup>();
-                leaving.Add((cg, HeroesFx.Now));
+                cg.alpha = Mathf.Min(cg.alpha, cap); // the new link owns the only bright centre immediately
+                leaving.Add((cg, HeroesFx.Now, cg.alpha));
             }
             old.Clear();
         }
@@ -113,9 +114,9 @@ namespace Heroes.Presentation
             float fade = Mathf.Max(0.01f, Tuning<BoardLookTuning>.I.linkFade);
             for (int i = leaving.Count - 1; i >= 0; i--)
             {
-                var (cg, at) = leaving[i];
+                var (cg, at, cap) = leaving[i];
                 float k = cg == null ? 1 : Mathf.Clamp01((HeroesFx.Now - at) / fade);
-                if (k < 1) { cg.alpha = 1 - k; continue; }
+                if (k < 1) { cg.alpha = cap * (1 - k); continue; }
                 if (cg != null) UnityEngine.Object.Destroy(cg.gameObject);
                 leaving.RemoveAt(i);
             }
