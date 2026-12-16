@@ -1138,7 +1138,7 @@ namespace Heroes.Logic
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
             int[] stones = g.hpc != null ? Stones(g) : null;
-            Gravity(g); g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
+            Gravity(g); if (g.hpc != null) FlyMoths(g); g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
             if (stones != null) Stonefall(g, stones);
         }
     }

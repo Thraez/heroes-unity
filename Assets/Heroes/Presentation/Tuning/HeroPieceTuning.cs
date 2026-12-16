@@ -60,6 +60,9 @@ namespace Heroes.Presentation
         [Tooltip("Glow size on a cell a power changed.")] public float cellGlow = 230;
         [Tooltip("Seconds a power's mote takes to fly to a hero or the boss.")] public float moteTime = 0.35f;
         [Tooltip("Seconds of a glow on a hero's figure (heal, guard, charge).")] public float figureGlowTime = 0.5f;
+        [Tooltip("Moth: its size on the board, play pixels.")] public Vector2 mothSize = new Vector2(190, 145);
+        [Tooltip("Moth: seconds of its flight to the blast (the rules fire the blast 0.33 s after the gems start to fall), and of the flutter when there is none.")] public Vector2 mothTime = new Vector2(0.3f, 0.6f);
+        [Tooltip("Moth: wing beats a second, and how far its path bows, play pixels.")] public Vector2 mothFlap = new Vector2(9, 90);
         [Tooltip("Hook, Graft and Scythe draw a painted strip between cells: its thickness for the water and the vine, and for Scythe's blade.")] public Vector2 stripWidth = new Vector2(96, 150);
         [Tooltip("Seconds of a painted strip.")] public float stripTime = 0.42f;
         [Tooltip("Stonefall: seconds after the rules' fall until the dust and the crack show, so they land with the gem.")] public float stoneLand = 0.22f;

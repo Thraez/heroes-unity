@@ -19,7 +19,7 @@ namespace Heroes.Tests.EditMode
         static readonly string[] LastSeven = { "Brann Ashward", "Oska Deepfang", "Lio Briarshot", "Garro Sunhammer", "Orrin Stonevow", "Ione Duskward", "Quill Marrow" };
         static readonly Dictionary<string, PiecePowerDef> All = new Dictionary<string, PiecePowerDef>(Data.PiecePowers);
         [SetUp] public void Neutral() { foreach (var n in LastSeven) Data.PiecePowers.Remove(n); }
-        [TearDown] public void AllPowers() { foreach (var n in LastSeven) if (All.TryGetValue(n, out var p)) Data.PiecePowers[n] = p; }
+        [TearDown] public void AllPowers() { foreach (var n in LastSeven) if (All.TryGetValue(n, out var p)) Data.PiecePowers[n] = p; Data.PiecePowers["Wren Gloamweaver"] = All["Wren Gloamweaver"]; }
         static void Give(params string[] names) { foreach (var n in names) Data.PiecePowers[n] = All[n]; }
 
         static Game New(string lab = "heropieces", int[] picks = null, int seed = 11, int? boss = 0, string[] con = null)
@@ -646,8 +646,31 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void MothSetsOffTheNearestBlastAfterTheFall()
+        {
+            // Wren at 11 is matched in a column (6, 11, 16). Blasts far and near: the near one goes, and only that one.
+            Game G(params int[] blasts) { var x = New(picks: new[] { 2, 2, 2, 2, 1 }); Set(x, ColumnOf(4), (4, 11)); foreach (int b in blasts) x.sg[b] = 1; Rules.SwapGems(x, 16, 17); return x; }
+            var g = G(13, 24); var ev = Step1(g); var p = Ops(ev, "power").Single();
+            Assert.AreEqual("moth", p.Str("key")); Assert.AreEqual(11, p.Int("j")); Assert.AreEqual(4, p.Int("slot")); Assert.AreEqual(13, p.Int("to"));
+            Assert.Greater(ev.IndexOf(p), ev.FindIndex(e => e.T == "fall"), "it flies after the fall");
+            Assert.IsTrue(g.prime[13]); Assert.IsFalse(g.prime[24]); Assert.AreEqual(0, ev.Count(e => e.T == "blast"), "it goes off on the next step");
+            Assert.AreEqual(13, Step2(g).Single(e => e.T == "blast").Int("at"));
+            // The blast above her falls three rows first, and the moth finds it where it lands.
+            g = G(1); p = Ops(Step1(g), "power").Single(); Assert.AreEqual(1, g.sg[p.Int("to")]); Assert.Greater(p.Int("to"), 5);
+            // One already waiting to go off is skipped for the next nearest.
+            g = G(13, 24); g.prime[13] = true; g.sg[23] = 1; g.prime[23] = true; ev = Step1(g); Assert.AreEqual(24, Ops(ev, "power").Single().Int("to"));
+            // Nothing to light: no blast, only a prism, or only a shelled blast. It misses and nothing is set off.
+            g = G(); Assert.IsFalse(Ops(Step1(g), "power").Single().Has("to")); Assert.IsFalse(g.prime.Any(x => x));
+            g = G(); g.sg[13] = 2; Assert.IsFalse(Ops(Step1(g), "power").Single().Has("to")); Assert.IsFalse(g.prime.Any(x => x));
+            g = G(13); g.piece[13] = new Piece { K = "shell", N = 9 }; Assert.IsFalse(Ops(Step1(g), "power").Single().Has("to"));
+            g = G(13); g.team[4].Hp = 0; Assert.AreEqual(0, Ops(Step1(g), "power").Count, "a downed Wren sends no moth");
+        }
+
+        // Thread is off the roster since Moth; the rules still know it, so this gives it back to Wren for the test.
+        [Test]
         public void ThreadMakesHerWholeRowSideBySide()
         {
+            Data.PiecePowers["Wren Gloamweaver"] = Data.ThreadPower;
             // Bottom row after the swap: Vessa at 20 in the match, Wren at 24 and Garro at 23 well away from her.
             Game G() { var x = New(picks: new[] { 1, 2, 2, 2, 1 }); Set(x, new[] { "01234", "23401", "40123", "12040", "00334" }, (0, 20), (3, 23), (4, 24), (1, 1), (2, 2)); foreach (var h in x.team) h.Charge = 0; return x; }
             var g = G(); Assert.IsTrue(Rules.HeroTouching(g, 20, 23)); Assert.IsTrue(Rules.HeroTouching(g, 20, 24)); Assert.IsFalse(Rules.HeroTouching(g, 1, 20));

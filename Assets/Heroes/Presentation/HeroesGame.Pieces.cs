@@ -401,6 +401,7 @@ namespace Heroes.Presentation
                 case "anvil": return who + " left a blast behind";
                 case "spring": return who + " healed the team " + JsMath.Round(100.0 * Data.SpringHeal).ToString(CultureInfo.InvariantCulture) + "%";
                 case "thread": return who + " tied the row together";
+                case "moth": return e.Has("to") ? who + "'s moth set off a blast" : who + "'s moth found no blast";
                 case "flare": return n <= 0 ? null : who + " turned " + n + (n == 1 ? " gem " : " gems ") + colour;
                 case "tidepool": return who + " turned a gem " + colour;
                 case "watering": return who + " gave " + FirstOf(e.Int("to")) + " +" + Data.WaterCharge.ToString(CultureInfo.InvariantCulture) + " charge";

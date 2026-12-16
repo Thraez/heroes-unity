@@ -65,6 +65,19 @@ namespace Heroes.Presentation
                         Open(at, col, k.burstSize, k);
                         break;
                     }
+                case "moth":
+                    {
+                        // a moth leaves her cell and lights the blast it lands on; with no blast left it flutters up and fades
+                        int to = e.Has("to") ? e.Int("to") : -1; bool hit = Cell(to);
+                        if (!Cell(j)) break;
+                        Open(at, col, k.burstSize, k);
+                        Moth(at, hit ? HeroesFx.Cell(to) : at + new Vector2(60, 190), hit, k);
+                        if (!hit) break;
+                        float land = Calm ? 0 : k.mothTime.x; var p = HeroesFx.Cell(to);
+                        Fx.Glow(FxLayer.BoardFx, p, col, k.cellGlow * 1.3f, 0.4f, 2f, land * 0.85f);
+                        Open(p, col, k.burstSize * 1.2f, k, land * 0.85f);
+                        break;
+                    }
                 case "flare":
                 case "tidepool":
                     {
@@ -321,6 +334,24 @@ namespace Heroes.Presentation
             var k = Tuning<HeroPieceTuning>.I; var at = HeroesFx.Cell(j);
             Open(at, Glow(c), k.burstSize, k, land * 0.8f);
             S.After(land * 0.8f, () => Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(Core(c), Glow(c)).Count(6)), true);
+        }
+
+        // Wren's moth, the one her old Eclipse flies. Reduced motion shows no flight, only the marks at both ends.
+        void Moth(Vector2 from, Vector2 to, bool hit, HeroPieceTuning k)
+        {
+            if (Calm) return;
+            var sp = Heroes.Presentation.Abilities.BanSig.MothSprite(Tuning<BanTuning>.I); if (sp == null) return;
+            var d = to - from; var mid = (from + to) / 2 + (d.sqrMagnitude > 1 ? new Vector2(-d.y, d.x).normalized : Vector2.up) * k.mothFlap.y;
+            float life = hit ? k.mothTime.x : k.mothTime.y;
+            S.Sprite(FxLayer.Travel, sp, from, k.mothSize, new Color(1, 1, 1, 0), FxMat.Alpha(), life, (it, q) =>
+            {
+                float u = Ease.OutCubic(q), v = 1 - u;
+                it.rt.anchoredPosition = v * v * from + 2 * v * u * mid + u * u * to;
+                var dir = v * (mid - from) + u * (to - mid);
+                it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90);
+                it.rt.localScale = new Vector3(0.4f + 0.6f * Mathf.Abs(Mathf.Cos(q * life * k.mothFlap.x * Mathf.PI)), 1, 1);
+                it.img.color = new Color(1, 1, 1, Mathf.Clamp01(q * 10) * (hit ? 1 : 1 - Ease.Win(q, 0.5f, 1)));
+            }, 0, true);
         }
 
         /// <summary>The mark on a cell a power touched: a painted burst in the hero's colour, turned a new way each time. It was a

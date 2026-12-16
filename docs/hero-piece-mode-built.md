@@ -35,7 +35,7 @@ Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/Ed
 | Mirel | Spring (`spring`) | passive | A match touching her heals standing heroes 2%, once per resolve step. Never revives. |
 | Thorne | Bark (`bark`) | passive | The hero over his column takes half from plain boss hits. Megas land in full. |
 | Sola | Light Feet (`lightfeet`) | passive | Her own no-match swap is free once a move. |
-| Wren | Thread (`thread`) | passive | All hero pieces in her row count as touching. |
+| Wren | Moth (`moth`, since 16 Dec; it was Thread) | on-match | After the fall, sets off the blast gem nearest to where she was. Blasts already going off are skipped; with none left it misses. |
 | Pyra | Flare (`flare`) | on-match | The plain gems touching her turn Ember. |
 | Pell | Tide Pool (`tidepool`) | passive | At rest, the gem on the right turns Tide. |
 | Moss | Watering (`watering`) | on-match | The hero over her column gains 1 charge. |

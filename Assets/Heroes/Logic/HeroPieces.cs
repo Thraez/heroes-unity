@@ -244,6 +244,7 @@ namespace Heroes.Logic
                 else if (key == "scythe") { var cut = g.res.Cut ?? new List<int>(); Ev(g, PowerEvent(g, j, s, key).Add("cells", cut).Add("ks", cut.ConvertAll(b => g.gems[b]))); }
                 else if (key == "ditto") { Ditto(g, j, s); if (g.over) return; }
                 else if (key == "hook") Hook(g, gone, j, s);
+                else if (key == "moth") (g.res.Moths ??= new List<(int, int)>()).Add((j, s));   // it flies after the fall
                 else if (key == "graft")
                 {
                     // the hero standing over his column picks the colour; with nobody standing there nothing grows
@@ -275,6 +276,21 @@ namespace Heroes.Logic
                 g.gems[best] = g.gems[t]; g.gems[t] = c; from.Add(best); to.Add(t);
             }
             if (to.Count > 0) Ev(g, PowerEvent(g, j, s, "hook").Add("cells", to).Add("from", from));
+        }
+
+        // Moth: once the gems have landed, the blast gem nearest to where the piece was is set off and fires on the next step.
+        // Blasts already waiting to go off are skipped, and so are shelled ones; prisms do not count. Equal distances go to the
+        // first cell, top left first. With no blast left the moth misses: the event has no "to".
+        static void FlyMoths(Game g)
+        {
+            var moths = g.res.Moths; if (moths == null) return; g.res.Moths = null;
+            foreach (var (j, s) in moths)
+            {
+                int Far(int b) => Math.Abs(b / Gemc - j / Gemc) + Math.Abs(b % Gemc - j % Gemc);
+                int best = -1; for (int b = 0; b < g.gems.Length; b++) if (g.sg[b] == 1 && !g.prime[b] && !Shelled(g, b) && (best < 0 || Far(b) < Far(best))) best = b;
+                var e = PowerEvent(g, j, s, "moth"); if (best >= 0) { g.prime[best] = true; e.Add("to", best); }
+                Ev(g, e);
+            }
         }
 
         // Ditto: the biggest match of this move so far, by the damage it did; a move lasts until the next counted swap.

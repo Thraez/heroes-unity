@@ -251,6 +251,9 @@ namespace Heroes.Tests.PlayMode
         // Ione's X, five cells long one way and four cut gems more.
         [UnityTest] public IEnumerator Scythe() => One("scythe", 4, 2, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 10);
 
+        // Wren is cleared and her moth lights the blast two cells to the right.
+        [UnityTest] public IEnumerator Moth() => One("moth", 4, 1, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 9, g => g.sg[13] = 1);
+
         // Quill's own match lands on the boss a second time.
         [UnityTest] public IEnumerator Ditto() => One("ditto", 4, 3, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 24);
 
@@ -280,6 +283,9 @@ namespace Heroes.Tests.PlayMode
         [UnityTest]
         public IEnumerator TeamUp()
         {
+            // Thread, off the roster since Moth, joins the whole row: one Vessa match is enough for a joint hit
+            var was = Data.PiecePowers["Wren Gloamweaver"]; Data.PiecePowers["Wren Gloamweaver"] = Data.ThreadPower;
+            try {
             yield return Begin();
             var hg = FxCapture.Game; var g = hg.Game;
             Set(g, TopRow, TopAt);
@@ -297,6 +303,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(18);
             FxCapture.Shot("pm_teamup");
             FacesOnBoard(hg, g, "team-up");
+            } finally { Data.PiecePowers["Wren Gloamweaver"] = was; }
         }
 
         [UnityTest]

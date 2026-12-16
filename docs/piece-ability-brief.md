@@ -84,7 +84,7 @@ Too complicated: "The hero pieces in my row count as side by side."
 | Vey | Dusk | The boss takes more damage for a while | Shade: matches touching it hit harder |
 | Ione | Dusk | A hit that grows as the team is hurt | Scythe: when cleared, cuts an X across the board |
 | Quill | Dusk | Puts a Dusk gem in a pocket to drop later | Ditto: when cleared, repeats the move's biggest match hit |
-| **Wren** | Dusk | Breaks every Dusk gem; none fall for 2 swaps | **Needs a new one** |
+| **Wren** | Dusk | Breaks every Dusk gem; none fall for 2 swaps | Moth (a trial): when cleared, sets off the nearest blast gem |
 
 ## The job now: Wren
 

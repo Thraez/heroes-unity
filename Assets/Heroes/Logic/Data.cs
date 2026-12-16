@@ -129,6 +129,9 @@ namespace Heroes.Logic
             { "Sola Brightstep", "chain" }, { "Garro Sunhammer", "big" }, { "Vey Duskling", "ability" }, { "Wren Gloamweaver", "column" }, { "Ione Duskward", "hurt" },
         };
 
+        // Wren's first piece power (the hero pieces in her row count as side by side). The owner swapped it for Moth on 16 Dec
+        // as too complicated; the rules still know the key "thread".
+        public static readonly PiecePowerDef ThreadPower = new PiecePowerDef("thread", "Thread", true, "The hero pieces in my row count as side by side.");
         // Hero pieces (switch 'heropieces'): what a hero's gem on the board does, by hero name. Passive: works while the piece
         // sits there. Otherwise it fires when the piece is cleared. A hero without an entry has a piece with no power.
         public static readonly Dictionary<string, PiecePowerDef> PiecePowers = new Dictionary<string, PiecePowerDef> {
@@ -141,7 +144,7 @@ namespace Heroes.Logic
             { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "Any match touching me heals the team a little.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero over my column takes half damage from the boss, but a mega lands in full.") },
             { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move, I can swap without a match, and it costs no move.") },
-            { "Wren Gloamweaver", new PiecePowerDef("thread", "Thread", true, "The hero pieces in my row count as side by side.") },
+            { "Wren Gloamweaver", new PiecePowerDef("moth", "Moth", false, "When I am cleared, I set off the nearest blast gem.") },
             { "Brann Ashward", new PiecePowerDef("hearth", "Hearth", true, "Ice beside me melts, and after each move every Ember gem touching me burns the boss.") },
             { "Oska Deepfang", new PiecePowerDef("hook", "Hook", false, "When I am cleared, the two nearest Tide gems are pulled next to where I was.") },
             { "Lio Briarshot", new PiecePowerDef("graft", "Graft", false, "When I am cleared, the gems touching me turn the colour of the hero over my column.") },
