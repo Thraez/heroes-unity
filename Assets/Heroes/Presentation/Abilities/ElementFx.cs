@@ -164,6 +164,17 @@ namespace Heroes.Presentation.Abilities
             return Fx.Trail(layer, point, new TrailLook { col = HeroesPalette.Glow(c), width = Mathf.Clamp(width * k.ribbon.x, k.ribbonSize.x, k.ribbonSize.y), tail = k.ribbon.y, end = 0.05f, intensity = k.ribbon.z, soft = 12, samples = 20 }, life, delay, true);
         }
 
+        /// <summary>A moving sheet as a part of a bigger effect, centred in <paramref name="parent"/> and clear until the caller gives it a colour. The caller runs it with Show(seconds). Null when the file is missing.</summary>
+        public static FlipGraphic Part(RectTransform parent, string name, float width, float bright)
+        {
+            var sheet = FxArt.Flip(name); if (sheet == null || !FxArt.Usable(name)) return null;
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
+            var rt = (RectTransform)go.transform; rt.SetParent(parent, false); rt.sizeDelta = new Vector2(width, width / FxArt.Aspect(name));
+            var g = go.AddComponent<FlipGraphic>(); bool add = FxArt.Additive(name);
+            g.material = add ? FxMat.Add(bright) : FxMat.Alpha(bright); g.Set(FxArt.Tex(name), sheet, add, Calm); g.color = new Color(1, 1, 1, 0);
+            return g;
+        }
+
         /// <summary>Sets a trail recipe to run on behind its point and swirl round the path, instead of hanging where it was dropped.</summary>
         public static FxBurst Alive(FxBurst b)
         {
