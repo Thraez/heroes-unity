@@ -31,6 +31,7 @@ namespace Heroes.Presentation.Bosses
         const float BarY = 105;
 
         Image robeFlash, maskFlash, sceptreFlash, coronaGlow, haloRim, voidDisc, voidRim, eyeL, eyeR, third;
+        FlipGraphic[] voidWisps = System.Array.Empty<FlipGraphic>();
         RectTransform maskRt, haloRt, sceptreRt;
         readonly RectTransform[] chains = new RectTransform[7];
         float sceptreRot, sceptreTarget, sceptreVel;
@@ -137,6 +138,17 @@ namespace Heroes.Presentation.Bosses
         {
             float d = painted ? Tuning<VeilTyrantTuning>.I.voidSize : 340;
             voidDisc = Part("Void", FxTex.Get(FxShape.Dot), coronaAt, new Vector2(d, d), null, FxMat.Alpha(), null, new Color(0.02f, 0.01f, 0.02f, 0));
+            // shadow licks out round it while it is open: wisps with their feet on its edge and their tips outward. They are parts
+            // of the disc, so they open and move with it
+            var tk = Tuning<VeilTyrantTuning>.I; int n = Mathf.Max(0, tk.voidWisps); voidWisps = new FlipGraphic[n];
+            for (int i = 0; i < n; i++)
+            {
+                float a = 360f * i / n + 12 * (i % 2); var w = Abilities.ElementFx.Part(voidDisc.rectTransform, "flip-shadow-wisp", d * tk.voidWisp.x * (i % 2 == 0 ? 1 : 0.8f), tk.voidWisp.z);
+                voidWisps[i] = w; if (w == null) continue;
+                var rt = w.rectTransform; rt.pivot = new Vector2(0.5f, 0.1f); rt.localRotation = Quaternion.Euler(0, 0, a - 90);
+                rt.anchoredPosition = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad)) * d * tk.voidWisp.y;
+                rt.localScale = new Vector3(i % 2 == 0 ? 1 : -1, 1, 1); w.gameObject.SetActive(false);
+            }
             voidRim = Part("VoidRim", FxTex.Get(FxShape.RingThin), coronaAt, new Vector2(d + 20, d + 20), null, FxMat.Add(3f), null, Fx.Hdr(Gold, 0));
         }
 
@@ -433,6 +445,14 @@ namespace Heroes.Presentation.Bosses
             haloRim.color = Fx.Hdr(Rose, ((painted ? tk.haloRimIdle : 0.5f) + 0.7f * megaGlow + 0.6f * coronaBoost) * fl);
             voidDisc.color = new Color(0.02f, 0.01f, 0.02f, (painted ? tk.voidAlpha : 0.92f) * voidOpen);   // painted: it sits over the face, so it stays see-through
             voidDisc.rectTransform.localScale = Vector3.one * (0.2f + 0.9f * voidOpen);
+            for (int i = 0; i < voidWisps.Length; i++)
+            {
+                var w = voidWisps[i]; if (w == null) continue;
+                bool on = voidOpen > 0.03f; if (w.gameObject.activeSelf != on) w.gameObject.SetActive(on);
+                if (!on) continue;
+                w.Show(time * (1 + 0.07f * (i % 3)) + i * 0.37f);   // each starts elsewhere in the loop and runs at its own speed
+                w.color = new Color(tk.voidWispTint.r, tk.voidWispTint.g, tk.voidWispTint.b, tk.voidWispTint.a * voidOpen * (w.Still ? 1 : 0.85f + 0.15f * Mathf.Sin(time * 5 + i)));
+            }
             voidRim.color = Fx.Hdr(Gold, 1.2f * voidOpen);
             voidRim.rectTransform.localScale = Vector3.one * (0.25f + 0.95f * voidOpen) * (1 + 0.03f * Mathf.Sin(time * 20));
 
@@ -1188,7 +1208,7 @@ namespace Heroes.Presentation.Bosses
             {
                 Land(at, 1);
                 // a painted star of light behind the figure where the hook bites, not a thin ring over it
-                var bite = Fx.ArtImpact(FxLayer.Impact, at, Rose, 380, 0.3f, 1.4f);
+                var bite = Abilities.ElementFx.Flash(FxLayer.Impact, at, k.biteFlash.x, 0.4f, Fx.Rand(0, 360), k.biteTint) ?? Fx.ArtImpact(FxLayer.Impact, at, Rose, 380, 0.3f, 1.4f);
                 if (bite != null) Behind(bite); else Fx.Ring(FxLayer.Impact, at, Rose, 30, 240, 0.3f, 2.5f, true);
                 HeroGlow(at, Rose, 300, 0.25f, 3f);
                 var sh = Fx.Shards(Gold, Rose).Count(12); sh.angle = 90; sh.arc = 200;
@@ -1532,6 +1552,7 @@ namespace Heroes.Presentation.Bosses
                 // the body top they drew thin circles over the marked hero's face, under the padlock and the damage number
                 // (p9_b3_mega_plate).
                 var feet = HeroesFx.CardFeet(hit) + new Vector2(0, 10); var chest = HeroesFx.Card(hit);
+                Behind(Abilities.ElementFx.Flash(FxLayer.Impact, at, k.biteFlash.y, 0.5f, Fx.Rand(0, 360), k.biteTint));   // gold light behind the figure where it bites
                 Fx.Ring(FxLayer.Impact, feet, Gold, 60, 480, 0.4f, 3f, false, 0, 0.25f);
                 // the row shockwave runs along the ledge too (it was 120 px over the body middle, at face height)
                 Fx.Ring(FxLayer.Impact, feet, Rose, 80, k.rowWave, 0.45f, 2.5f, true, 0.06f, 0.22f);

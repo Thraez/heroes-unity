@@ -159,7 +159,7 @@ namespace Heroes.Presentation.Abilities
             var at = s.Boss;
             BandShot.Mark(s, Tuning<BandShotTuning>.I.moss);
             S.Shake(2, Vector2.up); S.HitStop(1); S.PostPulse(0.5f);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.splashGlowSize, Fx.Hdr(u.limeDeep, 0), FxMat.Alpha(1f), u.splashGlowLife, (it, p) =>
+            if (!ElementFx.Live(ElementFx.Leaf)) S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.splashGlowSize, Fx.Hdr(u.limeDeep, 0), FxMat.Alpha(1f), u.splashGlowLife, (it, p) =>
             {
                 float k = Ease.Bump(p, 0.2f);
                 it.rt.sizeDelta = Vector2.one * u.splashGlowSize * (0.7f + 0.3f * Ease.OutCubic(p));

@@ -147,5 +147,8 @@ namespace Heroes.Presentation
         [Tooltip("Real seconds they hang before they fall.")] public float hangTime = 0.12f;
         [Tooltip("Pull once they fall, canvas pixels a second squared.")] public float hangFall = 1900;
         [Tooltip("Glints off the leading end of the Rush rim, a second. They stop while the clock waits for a cascade.")] public HeroBandTuning.Motes rimTrail = new HeroBandTuning.Motes { art = "sun-glint", tint = new Color(1f, 0.82f, 0.42f), bright = 1.1f, perSecond = 10, atStart = 0, size = new Vector2(28, 54), life = new Vector2(0.5f, 0.9f), speed = new Vector2(20, 80), angle = -90, arc = 160, wobble = 0, spin = 60 };
+
+        [Header("Moving sheet (flip-light-flash)")]
+        [Tooltip("Width of the flash where the ribbons leave her wrist, canvas pixels.")] public float flareFlip = 430;
     }
 }

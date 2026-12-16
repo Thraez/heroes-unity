@@ -181,5 +181,9 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float dustAlpha = 0.75f;
         [Tooltip("Length of the painted trail behind the sweeping arm, canvas pixels, and its light. It is drawn behind the heroes.")] public float trailWidth = 900, trailBright = 1.2f;
         [Tooltip("Strength of the copy of that trail drawn over the heroes as the fist passes.")] [Range(0, 1)] public float trailFront = 0.4f;
+
+        [Header("Rolling dust (flip-dust-puff)")]
+        [Tooltip("Width of a puff against dustWidth (the cloud fills 70 percent of its cell), seconds.")] public Vector2 dustFlip = new Vector2(1.45f, 0.85f);
+        [Tooltip("Width of the dust that bursts out of the body when its mega is broken.")] public float breakDust = 512;
     }
 }

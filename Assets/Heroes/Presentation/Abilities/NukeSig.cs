@@ -66,8 +66,11 @@ namespace Heroes.Presentation.Abilities
             var g = S.Group(FxLayer.Impact, Vector2.zero, 9f, null, 0, true);
             Anchor(g.rt);
             const int samples = 24, steps = 48;
-            var under = NewRibbon(g.rt, FxMat.Add(u.sleeveIntensity), samples, false, u.sleeveSoft);
-            under.color = Fx.Hdr(u.boltUnderColour, u.sleeveAlpha);
+            // the heat behind the head is live fire, its tips streaming back along the flight; the drawn sleeve only without the sheet
+            var fire = ElementFx.Part(g.rt, "flip-fire-stream", u.boltFire.x, u.boltFire.z);
+            if (fire != null) { fire.rectTransform.anchorMin = fire.rectTransform.anchorMax = Vector2.zero; fire.rectTransform.pivot = new Vector2(0.5f, 0.2f); }
+            var under = fire != null ? null : NewRibbon(g.rt, FxMat.Add(u.sleeveIntensity), samples, false, u.sleeveSoft);
+            if (under != null) under.color = Fx.Hdr(u.boltUnderColour, u.sleeveAlpha);
             var glow = Part(g.rt, FxTex.Get(FxShape.Glow), from, Vector2.one * u.boltHeadGlowSize, Fx.Hdr(u.boltHeadGlowColour, 0), FxMat.Add(u.boltHeadGlowIntensity));
             var core = NewRibbon(g.rt, FxMat.Alpha(u.boltIntensity), samples, false, u.boltCoreSoft);
             core.color = Fx.Hdr(u.fireCoreColour, 1);
@@ -78,7 +81,15 @@ namespace Heroes.Presentation.Abilities
                 // the flown path, head first, finely enough that the ribbons follow the bend
                 float flown = Trace(path, steps, j => Flight(from, bend, to, p * (1 - j)));
                 float grow = Mathf.Clamp01(flown / 120f);   // both ribbons widen over the first 120 px out of the tongs
-                FillTaper(under, path, Mathf.Min(flown, u.sleeveLength), u.sleeveWidth * grow, u.sleeveTail);
+                if (under != null) FillTaper(under, path, Mathf.Min(flown, u.sleeveLength), u.sleeveWidth * grow, u.sleeveTail);
+                if (fire != null)
+                {
+                    var back = path[Mathf.Min(path.Count - 1, 6)] - path[0]; var rt = fire.rectTransform;
+                    rt.anchoredPosition = path[0];
+                    if (back.sqrMagnitude > 1) rt.localRotation = Quaternion.Euler(0, 0, Deg(back) - 90);
+                    rt.localScale = new Vector3(0.6f + 0.4f * grow, Mathf.Clamp(flown / (u.boltFire.x * 0.75f), 0.15f, 1) * u.boltFire.y, 1);
+                    fire.Show(it.age * 1.5f); fire.color = new Color(1, 1, 1, Mathf.Clamp01(flown / 40f));
+                }
                 FillTaper(core, path, Mathf.Min(flown, u.boltCoreLength), u.boltWidth * grow, u.boltCoreTail);
                 glow.rectTransform.anchoredPosition = path[0];
                 glow.color = Fx.Hdr(u.boltHeadGlowColour, Mathf.Clamp01(flown / 60f));
@@ -369,6 +380,8 @@ namespace Heroes.Presentation.Abilities
         {
             if (S == null) return;
             var heat = u.heat;
+            float life = u.fireFlip.y * (CutsceneDirector.FastMode ? u.flipFast : 1);
+            if (Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, u.fireFlip.x, life, null, Fx.Rand(-50, 50), u.fireFlip.z) != null) return;   // it opens, curls and burns out by itself
             // the painted fire explosion (ember-burst) in its own colours when it loads: it swells, turns a little and
             // cools as it fades; the flat orange disc only without it
             var burst = FxArt.Get("ember-burst");
@@ -425,6 +438,20 @@ namespace Heroes.Presentation.Abilities
             }, 0, true);
         }
 
+        /// <summary>One flame of the cone as live fire (flip-fire-stream), <paramref name="len"/> px long; false without the sheet.</summary>
+        static bool LiveTongue(Vector2 at, float ang, float len, int i, NukeTuning u)
+        {
+            float life = u.tongueLiveLife * (CutsceneDirector.FastMode ? u.flipFast : 1) * Fx.Rand(0.85f, 1.1f); int side = i % 2 == 0 ? 1 : -1;
+            var it0 = Fx.Flip(FxLayer.Impact, "flip-fire-stream", at + Dir(ang) * u.tongueRoot, len / 0.85f, life, null, ang - 90, u.tongueIntensity, 0, false, (it, g, p) =>
+            {
+                float grow = g.Still ? 1 : Ease.OutExpo(it.age / Mathf.Max(0.01f, u.tongueIn));
+                it.rt.localScale = new Vector3(side * (0.65f + 0.35f * grow) * (1 - 0.3f * Ease.InQuad(p)), 0.2f + 0.8f * grow, 1);
+            });
+            if (it0 == null) return false;
+            it0.rt.pivot = new Vector2(0.5f, 0.05f);
+            return true;
+        }
+
         /// <summary>
         /// Flame tongues: painted flames (or tapered streaks without the art) from the boss, most in a cone that carries on along the bolt's line (the blast
         /// punches through), a few short ones all round. They shoot out fast, then thin and fade from gold through the
@@ -448,6 +475,9 @@ namespace Heroes.Presentation.Abilities
                 float len = inCone ? Fx.Rand(u.tongueLenMin, u.tongueLenMax) : Fx.Rand(u.tongueBackLenMin, u.tongueBackLenMax);
                 len = Mathf.Min(len, Room(Dir(ang), u) / 1.15f - u.tongueRoot);   // 1.15: the swell below; the root sits off the centre
                 if (len < 40) continue;
+                // live fire where the sheet is sharp enough: every flame of the cone that is short, and every second long one cut
+                // to that length. The long ones between and the short ones all round stay painted
+                if (inCone && (len <= u.tongueLiveMax || i % 2 == 1) && LiveTongue(at, ang, Mathf.Min(len, u.tongueLiveMax), i, u)) continue;
                 float w = Fx.Rand(u.tongueWidthMin, u.tongueWidthMax) * (inCone ? 1 : 0.7f);
                 float delay = inCone ? 0 : 0.02f;
                 // orange from the start (not the gold core colour): several overlapping roots added up to white round the core

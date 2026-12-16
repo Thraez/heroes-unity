@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using Heroes.Logic;
 using Heroes.Presentation;
+using Heroes.VFX;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -14,7 +15,7 @@ namespace Heroes.Tests.PlayMode
     /// without a filter skips them; run them with -testPlatform PlayMode -testCategory Clips. To watch one:
     /// ffmpeg -framerate 30 -i _run/clips/cast-vessa/%04d.png -pix_fmt yuv420p vessa.mp4
     /// </summary>
-    [Explicit("writes about 1400 pictures; run with -testCategory Clips"), Category("Clips")]
+    [Explicit("writes about 4500 pictures; run with -testCategory Clips"), Category("Clips")]
     public class ClipShots
     {
         const int Fps = 30, MaxFrames = 4 * Fps - 2;
@@ -32,10 +33,10 @@ namespace Heroes.Tests.PlayMode
         static IEnumerator LoadFull() { yield return Load(11, 0, "tapfire"); CutsceneDirector.FastOverride = false; }
 
         /// <summary>Writes a frame now and on every frame after it, until <paramref name="over"/> has held for <paramref name="tail"/> frames or the clip is full.</summary>
-        static IEnumerator Record(string clip, Func<bool> over, int tail)
+        static IEnumerator Record(string clip, Func<bool> over, int tail, int most = MaxFrames)
         {
             int n = 0, quiet = 0;
-            while (n < MaxFrames && quiet <= tail)
+            while (n < most && quiet <= tail)
             {
                 FxCapture.ClipFrame(clip, n++);
                 quiet = over() ? quiet + 1 : 0;
@@ -80,6 +81,13 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator CastOska() { yield return Cast("cast-oska", "oska-deepfang", 1, 2); }
         [UnityTest, Timeout(600000)] public IEnumerator CastGarro() { yield return Cast("cast-garro", "garro-sunhammer", 3, 2); }
         [UnityTest, Timeout(600000)] public IEnumerator CastOrrin() { yield return Cast("cast-orrin", "orrin-stonevow", 3, 3); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastBrann() { yield return Cast("cast-brann", "brann-ashward", 0, 2); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastPell() { yield return Cast("cast-pell", "pell-shoreling", 1, 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastMoss() { yield return Cast("cast-moss", "moss-tender", 2, 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastLio() { yield return Cast("cast-lio", "lio-briarshot", 2, 2); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastDawn() { yield return Cast("cast-dawn", "dawn-kestrel", 3, 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastVey() { yield return Cast("cast-vey", "vey-duskling", 4, 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator CastIone() { yield return Cast("cast-ione", "ione-duskward", 4, 2); }
         [UnityTest, Timeout(600000)] public IEnumerator CastQuill() { yield return Cast("cast-quill", "quill-marrow", 4, 3); }
 
         // ---- boss attacks: from the frame the attack starts until it has cleared the screen
@@ -89,7 +97,7 @@ namespace Heroes.Tests.PlayMode
             var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
             StringAssert.Contains(bossName, b.D.Name);
             yield return Until(() => Rules.CanSwap(g) && BossStage.InFlight == null, "a free board");
-            b.Kind = kind; b.Target = -1; b.Timer = 1; b.Broken = false; b.Mdmg = 0;
+            b.Kind = kind; b.Target = -1; b.Timer = 1; b.Broken = false; b.Mdmg = kind == "mega" ? -1e9 : 0;   // the swap that sets it off must not break the mega
             // half full bars, so a drain has something to take
             foreach (var h in g.team) if (h.Hp > 0 && !h.Queued) h.Charge = h.Need * 0.5;
             yield return FxCapture.Frames(15);
@@ -116,6 +124,41 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator VeilDrain() { yield return Attack("veil-drain", 2, "Veil", "drain"); }
         [UnityTest, Timeout(600000)] public IEnumerator VeilVeil() { yield return Attack("veil-veil", 2, "Veil", "veil"); }
         [UnityTest, Timeout(600000)] public IEnumerator CinderSweep() { yield return Attack("cinder-sweep", 3, "Cinder", "sweep"); }
+        /// <summary>Wildfire: the wall of flame, then the fires that stay on the heroes.</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator CinderBurn() { yield return Attack("cinder-burn", 3, "Cinder", "mega"); }
+
+        // ---- the moving pictures: each flipbook over the fight screen in turn, then two as particles, then the bending trail.
+        // About 15 seconds, so it has its own frame cap.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator FlipbookShow()
+        {
+            yield return Load(11, 0);
+            var s = FxStage.I; Assert.IsFalse(s.feel.reducedMotion, "Reduced motion is on: this clip would show stills");
+            var at = new Vector2(540, 1450); float t = 0.2f;
+            foreach (var name in FxArt.Flips)
+            {
+                var f = FxArt.Flip(name); float life = f.loop ? f.Length * 2 : f.Length; string n = name;
+                Assert.IsTrue(FxArt.Usable(n), n + " is missing");
+                s.After(t, () => Fx.Flip(FxLayer.Impact, n, at, n == "flip-water-wave" ? 900 : 700, life, n == "flip-dust-puff" ? new Color(0.86f, 0.74f, 0.58f) : (Color?)null));
+                t += life + 0.15f;
+            }
+            s.After(t, () =>
+            {
+                Fx.Emit(FxLayer.Impact, at, new FxBurst { count = 7, radius = 220, speedMin = 40, speedMax = 160, lifeMin = 0.7f, lifeMax = 1f, sizeMin = 220, sizeMax = 360 }.Flip("flip-fire-burst"));
+                Fx.Emit(FxLayer.Impact, at - new Vector2(0, 500), new FxBurst { count = 6, box = new Vector2(800, 40), angle = 90, arc = 0, speedMin = 0, speedMax = 20, lifeMin = 1f, lifeMax = 1.3f, sizeMin = 180, sizeMax = 260 }.Flip("flip-fire-stream"));
+            });
+            t += 1.4f; const float fly = 1.2f;
+            Vector2 Bend() { float k = Mathf.Clamp01((FxClock.T - start) / fly); return new Vector2(540 + 380 * Mathf.Sin(k * 9), 700 + 1200 * k); }
+            s.After(t, () =>
+            {
+                start = FxClock.T;
+                Fx.Trail(FxLayer.Impact, Bend, new TrailLook { art = "veil-beam", width = 110, tail = 0.45f, longest = 1200, scroll = 500 }, fly);
+                Fx.Trail(FxLayer.Impact, () => Bend() + new Vector2(-140, 0), new TrailLook { art = "rime-sleet", width = 90, tail = 0.45f, longest = 1200 }, fly);
+            });
+            float end = t + fly + 0.6f, began = FxClock.T;
+            yield return Record("flipbook-show", () => FxClock.T - began > end, 5, 20 * Fps);
+        }
+        static float start;
 
         // ---- the hero row's poses
         /// <summary>A plain hit, a shielded one, a heavy one, then a hero who falls and is brought back.</summary>
@@ -192,6 +235,56 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(hg.TrySwap(found.a, found.b), "swap refused");
             yield return Record("board-chain", () => g.res == null, 20);
             Assert.AreEqual(found.chain, g.maxChain, "the fight on screen did not chain as the rules did alone");
+        }
+
+        // ---- a blast gem of each colour in the middle of the board, one after the other, then a wide blast of two of them
+        [UnityTest, Timeout(600000)]
+        public IEnumerator BoardBlasts()
+        {
+            yield return Load(11, 0);
+            var board = FxCapture.Game.Director.Board; float began = FxClock.RealT, next = 0; int shown = 0;
+            var cross = new[] { 10, 11, 13, 14, 2, 7, 17, 22 }; var wide = new[] { 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 1, 2, 3, 21, 22, 23 };
+            yield return Record("board-blasts", () =>
+            {
+                float t = FxClock.RealT - began;
+                if (shown < 7 && t >= next)
+                {
+                    int c = shown < 5 ? shown : shown == 5 ? 1 : 4; bool big = shown >= 5; var cells = big ? wide : cross;
+                    var ks = new int[cells.Length]; for (int i = 0; i < ks.Length; i++) ks[i] = c;
+                    board.Blast(new GameEvent("blast").Add("at", 12).Add("kind", big ? 3 : 1).Add("k", c).Add("cells", cells).Add("ks", ks));
+                    shown++; next = t + 1.1f;
+                }
+                return shown == 7 && t > next;
+            }, 5, 10 * Fps);
+            Assert.AreEqual(7, shown);
+        }
+
+        // ---- the busiest moment: a cast that starts in the middle of a long chain. Writes what is on screen at its peak to the log.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator WorstMoment()
+        {
+            yield return Load(11, 0, "tapfire");
+            var found = LongChain(); Assert.GreaterOrEqual(found.chain, 4, "no long chain in 4000 fights");
+            CutsceneDirector.FastOverride = false;
+            foreach (var kind in new[] { "nuke", "swell", "shield", "frenzy", "banish", "rekindle", "siphon", "temper" })
+            {
+                var hg = FxCapture.Game; hg.StartWith(Board(found.seed));
+                yield return FxCapture.Frames(20);
+                var g = hg.Game; var s = FxStage.I; var cine = hg.Director.Cine; string k = kind;
+                Assert.IsTrue(hg.TrySwap(found.a, found.b), "swap refused");
+                int systems = 0, dots = 0, flips = 0; bool cast = false, hit = false;
+                // the chain has three links on screen when the cast takes over; a preview holds the rules the way a cast does
+                yield return Record("worst-" + k, () =>
+                {
+                    if (!cast && g.maxChain >= 3) cast = cine.Preview(k);
+                    if (cine.Shot != null) hit |= cine.Shot.impacted;
+                    systems = Mathf.Max(systems, s.LiveSystems); dots = Mathf.Max(dots, s.LiveParticles); flips = Mathf.Max(flips, s.LiveFlips);
+                    return cast && cine.Shot == null && g.res == null;
+                }, 10, 10 * Fps);
+                int sheets = FxArt.LoadedFlips(out long bytes);
+                Debug.Log("[Load] " + k + " in a chain: " + systems + " systems of " + s.feel.maxSystems + ", " + dots + " particles, " + flips + " flipbooks, " + sheets + " sheets loaded, " + (bytes / 1048576f).ToString("0.0") + " MB");
+                Assert.IsTrue(cast && hit, "no cast of " + k + " with its hit"); Assert.LessOrEqual(systems, s.feel.maxSystems, "past the cap");
+            }
         }
 
         /// <summary>The first opening move that chains exactly twice, the everyday chain next to the long one above.</summary>

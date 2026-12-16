@@ -29,7 +29,7 @@ namespace Heroes.Presentation.Abilities
             var anvil = Forge.Anvil(f);
             var boss = s.Boss;
             BandShot.Mark(s, Tuning<BandShotTuning>.I.garroSpark);
-            Fx.Glow(FxLayer.Impact, boss, f.gold, u.bossGlowSize, 0.3f, f.bossGlowBright);
+            if (!ElementFx.Live(ElementFx.Light)) Fx.Glow(FxLayer.Impact, boss, f.gold, u.bossGlowSize, 0.3f, f.bossGlowBright);
             s.S.Shake(5, Vector2.down); s.S.HitStop(2); s.S.Punch(anvil, 1f);
             ForgeSig.Strike(s, anvil);
             var up = ForgeSig.Sparks(f, f.whiteGold, f.orange); up.count = f.fountainCount / 2; up.angle = f.fountainAngle; up.arc = f.fountainArc; up.speedMin = f.fountainSpeedMin; up.speedMax = f.fountainSpeedMax; up.gravity = f.fountainGravity;

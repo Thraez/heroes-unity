@@ -40,13 +40,32 @@ namespace Heroes.VFX
             "dusk-sigil", "fx-glow", "fx-spark", "fx-ring", "fx-impact", "rime-sleet", "veil-glare", "cinder-trail", "rime-front",
             "fx-crack", "fx-gemshard", "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "tide-bubble", "cinder-moth-glow",
             "rime-burst", "sun-dome", "dusk-snap", "dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
+            "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
         {
             "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust", "fx-crack", "fx-gemshard",
-            "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc",
+            "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
         };
+
+        // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
+        static readonly Dictionary<string, FlipSheet> flips = new Dictionary<string, FlipSheet>
+        {
+            { "flip-fire-burst", new FlipSheet(5, 5, 25, 30, false, 8) },
+            { "flip-fire-stream", new FlipSheet(6, 4, 24, 24, true, 18, true) },
+            { "flip-water-wave", new FlipSheet(6, 4, 24, 20, true, 18, true) },
+            { "flip-dust-puff", new FlipSheet(6, 4, 24, 30, false, 12, true) },
+            { "flip-leaf-swirl", new FlipSheet(6, 5, 30, 30, false, 15, true) },
+            { "flip-light-flash", new FlipSheet(5, 4, 20, 30, false, 4) },
+            { "flip-shadow-wisp", new FlipSheet(6, 5, 30, 18, true, 7, true) },
+            { "flip-ice-shatter", new FlipSheet(6, 4, 24, 30, false, 4) },
+        };
+
+        /// <summary>Every flipbook by name.</summary>
+        public static IEnumerable<string> Flips => flips.Keys;
+        /// <summary>The grid, speed and loop of a flipbook, or null when the name is not one. It does not look for the file: ask <see cref="Usable"/> for that.</summary>
+        public static FlipSheet Flip(string name) => name != null && flips.TryGetValue(name, out var f) ? f : null;
 
         /// <summary>True for the pieces the art list says to hold back for now (none at the moment).</summary>
         public static bool Weak(string name) => name != null && weak.Contains(name);
@@ -83,17 +102,26 @@ namespace Heroes.VFX
             return t;
         }
 
+        /// <summary>Flipbooks loaded so far and what they weigh on a phone at one byte a pixel (how ArtPostprocessor packs effect art), for measuring.</summary>
+        public static int LoadedFlips(out long bytes)
+        {
+            int n = 0; bytes = 0;
+            foreach (var name in flips.Keys) if (texCache.TryGetValue(name, out var t) && t != null) { n++; bytes += (long)t.width * t.height; }
+            return n;
+        }
+
         /// <summary>True when the painted texture is there.</summary>
         public static bool Has(string name) => Tex(name) != null;
 
         /// <summary>
         /// Cell <paramref name="cell"/> of the named sheet as a sprite (centre pivot), or null when the file is missing.
-        /// <paramref name="cells"/> 0 reads the count from the art list.
+        /// <paramref name="cells"/> 0 reads the count from the art list. For a flipbook the cell is the frame.
         /// </summary>
         public static Sprite Get(string name, int cell = 0, int cells = 0)
         {
             if (string.IsNullOrEmpty(name)) return null;
-            if (cells <= 0) cells = Cells(name);
+            var flip = cells <= 0 ? Flip(name) : null;
+            if (cells <= 0) cells = flip != null ? flip.frames : Cells(name);
             cell = ((cell % cells) + cells) % cells;
             var key = (name, cell, cells);
             if (cache.TryGetValue(key, out var hit)) return hit;
@@ -102,7 +130,8 @@ namespace Heroes.VFX
             if (tex != null)
             {
                 float w = tex.width / (float)cells;
-                s = Sprite.Create(tex, new Rect(cell * w, 0, w, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                var at = flip != null ? flip.Uv(cell) : new Rect(cell * w / tex.width, 0, w / tex.width, 1);
+                s = Sprite.Create(tex, new Rect(at.x * tex.width, at.y * tex.height, at.width * tex.width, at.height * tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 s.name = cells > 1 ? name + "-" + cell : name; s.hideFlags = HideFlags.DontSave;
             }
             cache[key] = s;
@@ -113,6 +142,8 @@ namespace Heroes.VFX
         public static float Aspect(string name, int cells = 0)
         {
             var t = Tex(name); if (t == null) return 1f;
+            var flip = cells <= 0 ? Flip(name) : null;
+            if (flip != null) return t.width / (float)flip.cols / Mathf.Max(1f, t.height / (float)flip.rows);
             if (cells <= 0) cells = Cells(name);
             return t.width / (float)cells / Mathf.Max(1, t.height);
         }

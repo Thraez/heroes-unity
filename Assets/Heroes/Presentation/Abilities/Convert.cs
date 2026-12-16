@@ -151,6 +151,7 @@ namespace Heroes.Presentation.Abilities
             ConvertSig.BossThorns(boss, u);
             ConvertSig.Lash(landAt, boss - new Vector2(0, u.lashBelowBoss), u);
             var hitLeaves = new FxBurst { count = u.hitLeafCount, lifeMin = u.hitLeafLifeMin, lifeMax = u.hitLeafLifeMax, speedMin = u.hitLeafSpeedMin, speedMax = u.hitLeafSpeedMax, sizeMin = u.hitLeafSizeMin, sizeMax = u.hitLeafSizeMax, gravity = u.hitLeafGravity, shape = FxShape.Leaf, spin = u.hitLeafSpin, additive = false, intensity = 1f, shrink = false }.Cols(u.petalColour, u.vineLight);
+            if (ElementFx.Live(ElementFx.Leaf)) hitLeaves.count = Mathf.Max(1, hitLeaves.count / 2);   // the swirl brings its own
             hitLeaves.end = new Color(u.vineLight.r, u.vineLight.g, u.vineLight.b, 0);
             Fx.Emit(FxLayer.Impact, boss, s.Ruled(hitLeaves.Art("grove-leaf", 1f, 1.4f)));
 

@@ -1,0 +1,12 @@
+"""The sheets and what they stand next to: name -> columns, frames, cell width, cell height, frames a second, loops, additive, the still painting it would replace, that painting's cells.
+FxArt.cs holds the same numbers for the game (FlipbookTests checks the pictures against them)."""
+FLIPS = {
+    "fire-burst": (5, 25, 256, 256, 30, False, True, "ember-burst", 1),
+    "fire-stream": (6, 24, 256, 256, 24, True, True, "ember-tongue", 4),
+    "shadow-wisp": (6, 30, 256, 256, 18, True, True, "dusk-wisp", 4),
+    "dust-puff": (6, 24, 256, 256, 30, False, False, "fx-dust", 4),
+    "light-flash": (5, 20, 256, 256, 30, False, True, "sun-flare", 1),
+    "leaf-swirl": (6, 30, 256, 256, 30, False, False, "grove-leaf", 4),
+    "ice-shatter": (6, 24, 256, 256, 30, False, False, "rime-burst", 1),
+    "water-wave": (6, 24, 256, 128, 20, True, False, "tide-wave", 1),
+}

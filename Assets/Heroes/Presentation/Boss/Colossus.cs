@@ -674,6 +674,8 @@ namespace Heroes.Presentation.Bosses
             base.OnMegaBreak();
             armTarget = 0; armVel -= 400; limpUntil = time + 1.5f; flickerUntil = time + 1.4f;
             CrackBurst(7, 1f);
+            // dust bursts out of the broken body, behind the bark BossStage.BreakPieces throws
+            Abilities.ElementFx.Dust(BodyToPlay(new Vector2(0, -60)), Tuning<ColossusTuning>.I.breakDust, new Color(Dust.r, Dust.g, Dust.b, 0.9f), 0.95f, false);
             Fx.Emit(FxLayer.Impact, BodyToPlay(new Vector2(0, 40)), Fx.Embers(Rot, new Color(1f, 0.85f, 1f)).Count(30));
         }
 
@@ -1192,13 +1194,25 @@ namespace Heroes.Presentation.Bosses
         internal static FxBurst Wood(FxBurst b) => b.Art("colossus-debris", 1f, Tuning<ColossusTuning>.I.debrisScale);
 
         /// <summary>
-        /// Painted dust (fx-dust, in the dust colour) thrown up where something heavy lands: one puff to each side and one up the
+        /// Rolling dust (flip-dust-puff, or the painted fx-dust without it, in the dust colour) thrown up where something heavy lands: one puff to each side and one up the
         /// middle, opening low and wide from <paramref name="at"/>. False when the painting is missing.
         /// </summary>
         bool DustPuff(Vector2 at, float width, float delay)
         {
+            var k = Tuning<ColossusTuning>.I;
+            if (FxArt.Usable("flip-dust-puff"))
+            {
+                // three puffs that roll up and come apart by themselves; the middle one is the biggest and a moment later
+                var col = new Color(Dust.r, Dust.g, Dust.b, k.dustAlpha);
+                for (int i = 0; i < 3; i++)
+                {
+                    float w = width * k.dustFlip.x * (i == 1 ? 1f : 0.8f) * Fx.Rand(0.92f, 1.08f);
+                    Abilities.ElementFx.Dust(at + new Vector2((i - 1) * width * 0.12f, 0), w, col, k.dustFlip.y * (i == 1 ? 1 : 0.88f), i == 0 || (i == 1 && at.x > 540), i == 1 ? 0 : width * 0.34f, delay + (i == 1 ? 0.03f : 0));
+                }
+                return true;
+            }
             if (!FxArt.Usable("fx-dust")) return false;
-            var k = Tuning<ColossusTuning>.I; float aspect = Mathf.Max(0.2f, FxArt.Aspect("fx-dust"));
+            float aspect = Mathf.Max(0.2f, FxArt.Aspect("fx-dust"));
             for (int i = 0; i < 3; i++)
             {
                 float side = i - 1, w = width * (i == 1 ? 1f : 0.8f) * Fx.Rand(0.9f, 1.1f), flip = side < 0 ? -1 : 1;

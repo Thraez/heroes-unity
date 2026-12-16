@@ -515,19 +515,26 @@ namespace Heroes.Presentation
             var head = BoardLook.OrbHead(G, c, 0, out bool add, out bool trails); var streak = FxArt.Pick("fx-spark", c & 3);
             if (head == null || streak == null) { Fx.Bolt(FxLayer.Travel, a, b, col, time, size * 0.5f, bend, arrive, FxShape.Glow, 1.6f, 4, delay, false, true); return; }
             var g = S.Group(FxLayer.Travel, a, time, null, delay, true);
-            var tail = NewImage(g.rt, "shot_tail", streak, FxMat.Add(tk.shotTailBright)); tail.rectTransform.pivot = new Vector2(0, 0.5f);   // the painting's fat head is at its left
+            var d = b - a; var side = d.sqrMagnitude > 1 ? new Vector2(-d.y, d.x).normalized : Vector2.zero; bool calm = Calm;
+            // alive: a flame, a wisp or a ribbon bends along behind it; the painted streak only without that (a downed hero, Reduced motion)
+            float start = FxClock.RealT + delay;
+            var live = alive ? Abilities.ElementFx.Body(FxLayer.Travel, c, () => a + Pos(Mathf.Clamp01((FxClock.RealT - start) / Mathf.Max(0.01f, time))), size, time, delay) : null;
+            if (live != null && live.rt != null) live.rt.SetSiblingIndex(Mathf.Max(0, g.rt.GetSiblingIndex()));   // under the head
+            var tail = live != null ? null : NewImage(g.rt, "shot_tail", streak, FxMat.Add(tk.shotTailBright)); if (tail != null) tail.rectTransform.pivot = new Vector2(0, 0.5f);   // the painting's fat head is at its left
             var headMat = !alive ? FxMat.Silhouette(1f, false) : add ? FxMat.Add(1.3f) : FxMat.Alpha(1f);
             var parts = new Image[1 + Mathf.Max(0, bits)];
             for (int i = parts.Length - 1; i >= 0; i--) parts[i] = NewImage(g.rt, i == 0 ? "shot_head" : "shot_bit", i == 0 ? head : BoardLook.OrbHead(G, c, i, out _, out _) ?? head, headMat);   // the head last, on top
-            var d = b - a; var side = d.sqrMagnitude > 1 ? new Vector2(-d.y, d.x).normalized : Vector2.zero; bool calm = Calm;
             // same ease as the kit bolt: slow start, fast arrival
             Vector2 Pos(float t) { t = Mathf.Max(0, t); float e = Ease.InQuad(t) * 0.6f + t * 0.4f; return d * e + side * (bend * 4 * e * (1 - e)); }
             var tint = alive ? Color.white : col;
             g.tick = (it, p) =>
             {
                 var at = Pos(p); var back = at - Pos(p - 0.12f); float ang = Mathf.Atan2(back.y, back.x) * Mathf.Rad2Deg, show = Mathf.Clamp01(it.age / 0.04f);
-                var tr = tail.rectTransform; tr.anchoredPosition = at; tr.localRotation = Quaternion.Euler(0, 0, ang + 180);
-                tr.sizeDelta = new Vector2(Mathf.Min(at.magnitude, size * tk.shotTail.x), size * tk.shotTail.y); tail.color = Fx.Hdr(col, tk.shotTailAlpha * show);
+                if (tail != null)
+                {
+                    var tr = tail.rectTransform; tr.anchoredPosition = at; tr.localRotation = Quaternion.Euler(0, 0, ang + 180);
+                    tr.sizeDelta = new Vector2(Mathf.Min(at.magnitude, size * tk.shotTail.x), size * tk.shotTail.y); tail.color = Fx.Hdr(col, tk.shotTailAlpha * show);
+                }
                 for (int i = 0; i < parts.Length; i++)
                 {
                     float lag = p - i * tk.shotBitLag; var r = parts[i].rectTransform;
@@ -899,8 +906,11 @@ namespace Heroes.Presentation
                     shown.SetBoss(System.Math.Min(shown.bossHp, G.boss.Hp + linkPending), G.boss.Max);
                 if (Boss.View != null) Boss.View.Hit(sum, heavy > 0, h.c);
                 // no ring: the painted one stood round the boss as a clear bubble
-                Fx.Glow(FxLayer.Impact, to, glow, heavy > 0 ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
-                Fx.Emit(FxLayer.Impact, to, Fx.Sparks(HeroesPalette.Core(h.c), glow).Count(heavy > 0 ? tk.orbSparksBig : tk.orbSparksSmall));
+                // the element's own hit in place of the plain glow; water's hit is its drops, so it needs no sparks on top
+                var ek = Tuning<ElementFxTuning>.I; bool moves = Abilities.ElementFx.Live(h.c);
+                if (moves) Abilities.ElementFx.Hit(h.c, to, ek.orbHit * (heavy > 0 ? ek.orbHeavy : 1), null, 0, false);
+                else Fx.Glow(FxLayer.Impact, to, glow, heavy > 0 ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
+                if (!moves || h.c != Abilities.ElementFx.Water) Fx.Emit(FxLayer.Impact, to, Fx.Sparks(HeroesPalette.Core(h.c), glow).Count(heavy > 0 ? tk.orbSparksBig : tk.orbSparksSmall));
                 if (heavy > 0) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }
             });
         }

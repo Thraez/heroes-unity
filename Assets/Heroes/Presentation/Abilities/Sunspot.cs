@@ -35,7 +35,7 @@ namespace Heroes.Presentation.Abilities
             var boss = s.Boss;
             BandShot.Mark(s, Tuning<BandShotTuning>.I.dawn);
             s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.6f);
-            Fx.Glow(FxLayer.Impact, boss, Fx.Hdr(u.sunGold, u.impactGlowAlpha), Mathf.Max(150f, u.impactGlowSize * 0.6f), u.impactGlowLife, Mathf.Min(Bright, u.impactGlowIntensity));
+            if (!ElementFx.Live(ElementFx.Light)) Fx.Glow(FxLayer.Impact, boss, Fx.Hdr(u.sunGold, u.impactGlowAlpha), Mathf.Max(150f, u.impactGlowSize * 0.6f), u.impactGlowLife, Mathf.Min(Bright, u.impactGlowIntensity));
 
             int cell = sp != null && sp.Has("cell") ? sp.Int("cell") : Middle(s.G);
             var at = HeroesFx.Cell(cell);
@@ -52,7 +52,8 @@ namespace Heroes.Presentation.Abilities
             // the landing: a painted burst of sunlight that opens over the cell (sun-flare), or the soft painted ring
             var flare = FxArt.Pick("sun-flare");
             var S = FxStage.I;
-            if (flare != null && S != null)
+            if (ElementFx.Flash(FxLayer.BoardFx, at, FlareSize, 0.45f, Fx.Rand(0, 360)) != null) { }
+            else if (flare != null && S != null)
             {
                 float turn = Fx.Rand(0, 360);
                 var it0 = S.Sprite(FxLayer.BoardFx, flare, at, Vector2.one * FlareSize * 0.5f, new Color(1, 1, 1, 0), FxMat.Add(Bright), 0.45f, (it, p) =>
