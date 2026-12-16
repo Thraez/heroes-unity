@@ -36,6 +36,16 @@ namespace Heroes.Presentation
             return l;
         }
 
+        /// <summary>The Rules section in three parts (the owner's list, 16 Dec): what is being tried now, the rest, and ideas kept for much later.</summary>
+        public static readonly string[] TryNow = { "hpstart", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
+        /// <summary>The Rules rows in the order shown: TryNow, the others, Later.</summary>
+        public static List<SettingInfo> RulesOrder(List<SettingInfo> l)
+        {
+            var o = new List<SettingInfo>(); void Pick(string[] keys) { foreach (var k in keys) { var i = l.Find(x => x.key == k); if (i != null) o.Add(i); } }
+            Pick(TryNow); foreach (var i in l) if (System.Array.IndexOf(TryNow, i.key) < 0 && System.Array.IndexOf(Later, i.key) < 0) o.Add(i);
+            Pick(Later); return o;
+        }
+
         /// <summary>Which heading a setting sits under.</summary>
         public static string SectionOf(SettingInfo i)
         {
@@ -65,14 +75,20 @@ namespace Heroes.Presentation
             var content = ScrollList(out scroll);
             scroll.onValueChanged.AddListener(_ => Follow());
             rows = new SettingRowSet(app);
-            var list = Entries(Store.Defaults);
+            var list = Entries(Store.Defaults); string first = null;
             for (int i = 0; i < Chips.Length; i++)
             {
                 heads[i] = UiParts.Section(content, i < Sections.Length ? Sections[i] : i == Tutorial ? "Tutorial" : "Cutscene preview");
                 inSection[i] = i < Sections.Length ? list.FindAll(x => SectionOf(x) == Sections[i]) : new List<SettingInfo>();
                 if (i == Contracts) UiParts.Text(content, "Harder fights. Each one adds 25% to the score. Pick " + Data.ConMax + " at most.", K.smallFont, K.ink2);
                 if (i == Abilities) UiParts.Text(content, "Which ability each hero takes into your next fight. The first choice is the new one. Daily fights and the tutorial always use the new ones.", K.smallFont, K.ink2);
-                foreach (var info in inSection[i]) if (i == Abilities) AbilityRow(content, info); else rows.Add(content, info);
+                if (i == Rules) { inSection[i] = RulesOrder(inSection[i]); Part(content, "Trying now"); }
+                foreach (var info in inSection[i])
+                {
+                    if (i == Rules && info.key == Later[0]) Part(content, "Ideas for later");
+                    if (i == Rules && !ReferenceEquals(info, inSection[i][0]) && first == null && System.Array.IndexOf(TryNow, info.key) < 0) { first = info.key; Part(content, "Other switches"); }
+                    if (i == Abilities) AbilityRow(content, info); else rows.Add(content, info);
+                }
                 if (i == Testing) TestingButtons(content);
                 if (i == Tutorial) TutorialButtons(content);
                 if (i == Previews) PreviewButtons(content);
@@ -134,6 +150,8 @@ namespace Heroes.Presentation
             int at = 0; for (int i = 1; i < heads.Length; i++) if (Top(i) <= line) at = i;
             Light(at);
         }
+
+        static void Part(RectTransform content, string name) => UiParts.Text(content, name, K.rowHelpFont, K.gold, true);
 
         int SwitchesOn(int section) { int n = 0; foreach (var i in inSection[section]) if (i.kind == SettingKind.Toggle && Store.GetBool(i.key)) n++; return n; }
 
