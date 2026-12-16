@@ -231,16 +231,22 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ reactions
 
-        public virtual void Hit(double d, bool big, int c)
+        public virtual void Hit(double d, bool big, int c, float sourceX = float.NaN)
         {
             var k = Tuning<BossStageTuning>.I;
             flashLeft = Mathf.Max(flashLeft, big ? k.flashBig : k.flashSmall);
             flash = Mathf.Max(flash, Mathf.Min(1, flashLeft * 4));
             LastHitAt = HeroesFx.Now; LastHitBig = big;
-            // a big hit knocks the body up and back with a squash and a turn (fight screen B: a visible recoil); smaller with Reduced motion
-            var rk = Tuning<BossPlateTuning>.I; float rs = Calm ? 0.5f : 1f;
-            Key(big ? new BossPose { dy = rk.recoilLift * rs, sx = rk.recoilSquash * 0.6f * rs, sy = -rk.recoilSquash * rs, rot = (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(0.6f, 1f) * rk.recoilRot * rs }
-                    : new BossPose { dy = 5, sy = -0.02f }, 0.04f, big ? 0.07f : 0.02f, big ? 0.38f : 0.15f);
+            // Painted bosses bend away from the actual source during hit-stop, then spring back.
+            // Keep the old keyframe as fallback for code-painted bosses and for small hits.
+            if (big && Posed && !Calm)
+                Player.Impact(float.IsNaN(sourceX) || sourceX <= Centre.x ? 1f : -1f);
+            else
+            {
+                var rk = Tuning<BossPlateTuning>.I; float rs = Calm ? 0.5f : 1f;
+                Key(big ? new BossPose { dy = rk.recoilLift * rs, sx = rk.recoilSquash * 0.6f * rs, sy = -rk.recoilSquash * rs, rot = rk.recoilRot * rs }
+                        : new BossPose { dy = 5, sy = -0.02f }, 0.04f, big ? 0.07f : 0.02f, big ? 0.38f : 0.15f);
+            }
         }
 
         /// <summary>Plays the attack and returns seconds until it lands on the cards.</summary>
