@@ -15,7 +15,7 @@ namespace Heroes.Tests.PlayMode
     /// without a filter skips them; run them with -testPlatform PlayMode -testCategory Clips. To watch one:
     /// ffmpeg -framerate 30 -i _run/clips/cast-vessa/%04d.png -pix_fmt yuv420p vessa.mp4
     /// </summary>
-    [Explicit("writes about 3500 pictures; run with -testCategory Clips"), Category("Clips")]
+    [Explicit("writes about 4500 pictures; run with -testCategory Clips"), Category("Clips")]
     public class ClipShots
     {
         const int Fps = 30, MaxFrames = 4 * Fps - 2;
@@ -228,17 +228,18 @@ namespace Heroes.Tests.PlayMode
                 yield return FxCapture.Frames(20);
                 var g = hg.Game; var s = FxStage.I; var cine = hg.Director.Cine; string k = kind;
                 Assert.IsTrue(hg.TrySwap(found.a, found.b), "swap refused");
-                int systems = 0, dots = 0, flips = 0; bool cast = false;
+                int systems = 0, dots = 0, flips = 0; bool cast = false, hit = false;
                 // the chain has three links on screen when the cast takes over; a preview holds the rules the way a cast does
                 yield return Record("worst-" + k, () =>
                 {
                     if (!cast && g.maxChain >= 3) cast = cine.Preview(k);
+                    if (cine.Shot != null) hit |= cine.Shot.impacted;
                     systems = Mathf.Max(systems, s.LiveSystems); dots = Mathf.Max(dots, s.LiveParticles); flips = Mathf.Max(flips, s.LiveFlips);
                     return cast && cine.Shot == null && g.res == null;
-                }, 10);
+                }, 10, 10 * Fps);
                 int sheets = FxArt.LoadedFlips(out long bytes);
                 Debug.Log("[Load] " + k + " in a chain: " + systems + " systems of " + s.feel.maxSystems + ", " + dots + " particles, " + flips + " flipbooks, " + sheets + " sheets loaded, " + (bytes / 1048576f).ToString("0.0") + " MB");
-                Assert.IsTrue(cast, "no cast of " + k); Assert.LessOrEqual(systems, s.feel.maxSystems, "past the cap");
+                Assert.IsTrue(cast && hit, "no cast of " + k + " with its hit"); Assert.LessOrEqual(systems, s.feel.maxSystems, "past the cap");
             }
         }
 
