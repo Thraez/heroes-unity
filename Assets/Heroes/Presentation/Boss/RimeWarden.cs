@@ -163,6 +163,7 @@ namespace Heroes.Presentation.Bosses
             breathPs = Fx.Attach(body, new Vector2(0, Size / 2 + (painted ? eyeAt.y - 40 : HelmAt.y - 10)), br, 3);
             var fl = new FxBurst { shape = FxShape.Flake, rate = 3f, lifeMin = 2.5f, lifeMax = 3.5f, speedMin = 10, speedMax = 40, sizeMin = 10, sizeMax = 20, gravity = 40, spin = 120, noise = 30, radius = 260, intensity = 1.6f }.Cols(Frost, Glacier);
             flakePs = Fx.Attach(body, new Vector2(0, Size / 2 + 60), fl, 2);
+            UsePoses(holder, new Vector2(0, -Size / 2), k.artH / 1536f, figure, artFlash);
         }
 
         /// <summary>Body px (from the body centre) of a normalized point on a painted pose whose feet row is <paramref name="feetV"/>.</summary>
@@ -179,10 +180,10 @@ namespace Heroes.Presentation.Bosses
         {
             switch (m)
             {
-                case Mark.Hands: return painted ? handsAt : Shoulder + new Vector2(0, -40);
-                case Mark.Blade: return painted ? bladeAt : Shoulder + new Vector2(0, -200);
+                case Mark.Hands: return painted ? TipOr(handsAt) : Shoulder + new Vector2(0, -40);
+                case Mark.Blade: return painted ? TipOr(bladeAt) : Shoulder + new Vector2(0, -200);
                 case Mark.Feet: return new Vector2(0, -Size / 2 + 30);
-                default: return painted ? crownTips[2] : HelmAt + new Vector2(0, 164);
+                default: return painted ? crownTips[2] + Moved : HelmAt + new Vector2(0, 164);
             }
         }
 
@@ -436,7 +437,11 @@ namespace Heroes.Presentation.Bosses
         // ------------------------------------------------------------------ motion
 
         Vector2 PartToPlay(RectTransform rt, Vector2 local) => S.Layer(FxLayer.Impact).InverseTransformPoint(rt.TransformPoint(local));
-        Vector2 CrownTip(int i) => painted ? BodyToPlay(crownTips[i]) : PartToPlay(crown[i].rectTransform, new Vector2(0, CrownH[i]));
+        /// <summary>How far the head of the pose that shows is from the standing figure's, body px.</summary>
+        Vector2 Moved => PoseMoved ? EyeLocal - eyeAt : Vector2.zero;
+        Vector2 breathWas;
+
+        Vector2 CrownTip(int i) => painted ? BodyToPlay(crownTips[i] + Moved) : PartToPlay(crown[i].rectTransform, new Vector2(0, CrownH[i]));
 
         protected override BossPose Idle(float t)
         {
@@ -470,16 +475,24 @@ namespace Heroes.Presentation.Bosses
                 holder.localRotation = Quaternion.Euler(0, 0, tilt);
                 holder.localScale = new Vector3(1, 1 + Mathf.Clamp(bladeRot, 0, 180) * 0.00022f, 1);
                 artFlash.color = fc;
-                eyeL.rectTransform.anchoredPosition = eyeBaseL + look * 0.3f; eyeR.rectTransform.anchoredPosition = eyeBaseR + look * 0.3f;
+                // the painted poses turn the head, so the two eye lights stand closer together there
+                var eyes = Moved; var near = PoseMoved ? new Vector2(tn.eyeSpread * 0.4f, 0) : Vector2.zero;
+                eyeL.rectTransform.anchoredPosition = eyeBaseL + eyes + near + look * 0.3f; eyeR.rectTransform.anchoredPosition = eyeBaseR + eyes - near + look * 0.3f;
+                if (Posed)
+                {
+                    handGlow.rectTransform.anchoredPosition = TipOr(handsAt) + new Vector2(0, Size / 2);
+                    if (breathPs != null) breathPs.transform.localPosition += (Vector3)(eyes - breathWas);
+                    breathWas = eyes;
+                }
                 if (bgImg != null) bgImg.color = tn.bgTint * new Color(1 - tn.bgDimRG * megaGlow, 1 - tn.bgDimRG * megaGlow, 1 - tn.bgDimB * megaGlow, 1);
-                handGlow.color = Fx.Hdr(tn.gatherColor, 1.0f * castGlow + 0.6f * megaGlow);
+                handGlow.color = Fx.Hdr(tn.gatherColor, (1.0f * castGlow + 0.6f * megaGlow) * Lit);
                 SetBroken(dead || time < brokenUntil);
             }
             float pulse = 0.85f + 0.15f * Mathf.Sin(time * 2.4f);
-            seam.color = Fx.Hdr(Glacier, (0.65f + 0.8f * megaGlow + 0.6f * castGlow) * pulse);
+            seam.color = Fx.Hdr(Glacier, PoseMoved ? 0 : (0.65f + 0.8f * megaGlow + 0.6f * castGlow) * pulse);   // fitted to the hanging blade of the standing figure
             coldAura.color = Fx.Hdr(tn.gatherColor, 0.55f * castGlow + 0.35f * megaGlow);
             coldAura.rectTransform.localScale = Vector3.one * (1 + 0.35f * castGlow + 0.25f * megaGlow);
-            var eyeCol = Fx.Hdr(Frost, (0.85f + 0.15f * Mathf.Sin(time * 3f) + 0.5f * megaGlow) * LifeGlow);   // LifeGlow: the slow pulse of fight screen B
+            var eyeCol = Fx.Hdr(Frost, (0.85f + 0.15f * Mathf.Sin(time * 3f) + 0.5f * megaGlow) * LifeGlow * Lit);   // LifeGlow: the slow pulse of fight screen B
             eyeL.color = eyeCol; eyeR.color = eyeCol;
             eyeL.rectTransform.localScale = eyeR.rectTransform.localScale = Vector3.one * eyePulse;
 
@@ -988,14 +1001,15 @@ namespace Heroes.Presentation.Bosses
         {
             var k = Tuning<RimeWardenTuning>.I;
             var feet = HeroesFx.CardFeet(HitSlot(target)) + new Vector2(0, 10);
-            float wind = 0.18f, travel = 0.16f, land = wind + travel;
+            // painted: the lance grows at the raised sword and flies only as the sword comes down, so the hit time stays
+            float wind = Posed ? 0.28f : 0.18f, travel = Posed ? 0.06f : 0.16f, land = wind + travel;
             var at = HeroesFx.CardTop(HitSlot(target)); float lx = Lx(HeroesFx.CardTop(target));   // the lance lands on the guard, the head turns to the marked card
             look = lookWant = new Vector2(lx * 16, -9);
             Key(new BossPose { dy = 8, sy = -0.06f, dx = lx * 18, rot = -lx * 4 }, wind * 0.8f, wind * 0.2f + 0.05f, 0.35f);
             bladeTarget = 35; S.After(wind, () => bladeTarget = 0, true);
-            WindUp(Mark.Crown, wind, k.rimPeak);
-            S.After(wind * 0.4f, () => Snap(2, true), true);
-            var tip = CrownTip(2);
+            WindUp(Posed ? Mark.Hands : Mark.Crown, wind, k.rimPeak);
+            if (Posed) Streak(at, land); else S.After(wind * 0.4f, () => Snap(2, true), true);
+            var tip = Posed ? TipAt(BossPoseId.Windup) : CrownTip(2);
             float side = lx >= 0 ? 1 : -1;
             var from = UnderCeiling(tip + new Vector2(k.lanceFrom.x * side, k.lanceFrom.y), at, k.strikeLance, k.lanceCeiling, out float ang);
             var dir = (at - from).normalized; float h = k.strikeLance.y;
@@ -1026,13 +1040,13 @@ namespace Heroes.Presentation.Bosses
         float FrostCast(bool hitsRow)
         {
             var k = Tuning<RimeWardenTuning>.I;
-            float wind = 0.3f, cast = Mathf.Clamp(k.frostCastAt, 0.05f, wind - 0.05f), fall = wind - cast;
+            float wind = 0.3f, cast = Posed ? wind - 0.1f : Mathf.Clamp(k.frostCastAt, 0.05f, wind - 0.05f), fall = wind - cast;
             Key(new BossPose { dy = 26, sy = 0.06f }, cast * 0.9f, 0.08f + (wind - cast), 0.4f);
             bladeTarget = 150; S.After(wind + 0.15f, () => bladeTarget = 0, true);
             look = lookWant = new Vector2(0, 10);
             WindUp(Mark.Hands, cast, k.rimPeak);
             S.Group(FxLayer.Screen, Vector2.zero, cast, (it, p) => castGlow = Mathf.Max(castGlow, Ease.InQuad(p)), 0, true);
-            var c = BodyToPlay(MarkPos(Mark.Hands));
+            var c = Posed ? StrikeFrom : BodyToPlay(MarkPos(Mark.Hands));
             var m = Fx.Motes(Frost, Glacier).Count(24); m.inward = 320; m.lifeMin = m.lifeMax = cast; m.intensity = 2.4f;
             Fx.Emit(FxLayer.Impact, c, m);
             S.After(cast, () =>
@@ -1164,14 +1178,16 @@ namespace Heroes.Presentation.Bosses
             S.After(wind, () => { bladeTarget = -60; bladeVel -= 600; S.After(0.4f, () => bladeTarget = 0, true); }, true);
             WindUp(Mark.Blade, wind, k.rimPeak);
             S.Group(FxLayer.Screen, Vector2.zero, wind, (it, p) => castGlow = Mathf.Max(castGlow, Ease.InQuad(p)), 0, true);
-            // the blade arc forms above the boss and tilts toward the slot, a cold glow behind it
+            // the blade arc forms above the boss and tilts toward the slot, a cold glow behind it. The painted sword needs no second
+            // blade: it comes down itself and its streak takes the place of the column smear
+            if (Posed) Streak(at, land, 1.2f);
             var arcAt = Centre + new Vector2(0, k.slashArcRise); float tilt = -lx * 25 - 20; var arc = k.slashArc;
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), arcAt, arc * 1.3f, Fx.Hdr(Glacier, 0), FxMat.Add(2f), wind + 0.1f, (it, p) =>
+            if (!Posed) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Glow), arcAt, arc * 1.3f, Fx.Hdr(Glacier, 0), FxMat.Add(2f), wind + 0.1f, (it, p) =>
             {
                 float e = Ease.OutCubic(Mathf.Clamp01(it.age / wind));
                 it.img.color = Fx.Hdr(Glacier, 0.6f * (it.age <= wind ? e : 1 - Mathf.Clamp01((it.age - wind) / 0.1f)));
             }, 0, true);
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Slash), arcAt, arc, Fx.Hdr(Frost, 0), FxMat.Add(2.4f), wind + 0.06f, (it, p) =>
+            if (!Posed) S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Slash), arcAt, arc, Fx.Hdr(Frost, 0), FxMat.Add(2.4f), wind + 0.06f, (it, p) =>
             {
                 float kk = Mathf.Clamp01(it.age / wind), e = Ease.OutCubic(kk);
                 it.rt.localRotation = Quaternion.Euler(0, 0, tilt * e);
@@ -1184,7 +1200,7 @@ namespace Heroes.Presentation.Bosses
             float top = k.smearTop, bottom = at.y - 40, sw = k.smearWidth, boardA = k.smearBoardAlpha, sFade = Mathf.Max(0.01f, k.smearFade);
             var blade = Color.Lerp(Frost, Color.white, 0.5f);
             var smear = FxArt.Or("fx-spark", 1, FxShape.Streak, out bool smearArt);
-            S.Sprite(FxLayer.Travel, smear, new Vector2(at.x, top), new Vector2(0, sw), new Color(blade.r, blade.g, blade.b, 0), smearArt ? FxMat.Add(1f) : FxMat.Alpha(), cut + sFade, (it, p) =>
+            if (!Posed) S.Sprite(FxLayer.Travel, smear, new Vector2(at.x, top), new Vector2(0, sw), new Color(blade.r, blade.g, blade.b, 0), smearArt ? FxMat.Add(1f) : FxMat.Alpha(), cut + sFade, (it, p) =>
             {
                 float t = it.age, head = Mathf.Lerp(top, bottom, Mathf.Clamp01(t / cut)), len = top - head;
                 float fade = Mathf.Clamp01((t - cut) / sFade);
@@ -1394,7 +1410,7 @@ namespace Heroes.Presentation.Bosses
         float Whiteout(int target)
         {
             var k = Tuning<RimeWardenTuning>.I;
-            float wind = 0.35f, travel = 0.15f, land = wind + travel;
+            float wind = Posed ? 0.42f : 0.35f, travel = Posed ? 0.08f : 0.15f, land = wind + travel;
             // the lance, the blizzard's bright core and the burst land on the chest (the body middle), and the rings lie on
             // the ledge at the feet. Aimed at the body top, the white burst, two rings and the shards made an ice star on
             // the struck hero's face (p9_b2_whiteout_hit).
@@ -1406,7 +1422,8 @@ namespace Heroes.Presentation.Bosses
             bladeTarget = 175;
             S.After(wind, () => { bladeTarget = -30; bladeVel -= 500; S.After(0.5f, () => bladeTarget = 0, true); }, true);
             megaGlow = 1; castGlow = 1;
-            WindUp(Mark.Crown, wind, k.rimPeakMega);
+            WindUp(Posed ? Mark.Hands : Mark.Crown, wind, k.rimPeakMega);
+            if (Posed) Streak(at, land, 1.7f);
             Fx.Dim(FxLayer.Back, Color.black, 0.6f, 1.3f, 0.3f, 0.3f, true);
             bool plate = painted && art != null && art.fx != null;
             // the whiteout wash: an alpha sheet (not a flash, so the impact frame keeps its flash budget); thinner under the -fx blizzard
@@ -1429,7 +1446,7 @@ namespace Heroes.Presentation.Bosses
             var m = Fx.Motes(Frost, Glacier).Count(30); m.inward = 520; m.lifeMin = m.lifeMax = wind;
             Fx.Emit(FxLayer.Impact, Centre, m);
             // the giant lance forms on the crown, moves out beside the helm and turns to aim, then flies
-            var tip = CrownTip(2);
+            var tip = Posed ? TipAt(BossPoseId.Windup) : CrownTip(2);
             float side = lx >= 0 ? 1 : -1;
             var from = UnderCeiling(tip + new Vector2(k.megaLanceFrom.x * side, k.megaLanceFrom.y), at, k.megaLanceSize, k.lanceCeiling, out float ang);
             var dir = (at - from).normalized; float h = k.megaLanceSize.y;

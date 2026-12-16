@@ -73,7 +73,7 @@ namespace Heroes.Presentation
             L("mirel-tidecall", 699, 1210.5f, 0.949f, false, Smear.Rings,
                 P(HeroPose.Base, 661, 846, 909, 666), P(HeroPose.Windup, 716, 755, 518, 1488),
                 P(HeroPose.Strike, 1048, 865, 1394, 749), P(HeroPose.Follow, 652, 862, 1113, 809), P(HeroPose.Hurt, 664, 845, 896, 1424),
-                P(HeroPose.Down, 872, 862, 816, 1312), P(HeroPose.Cheer, 646, 878, 1014, 602)),
+                P(HeroPose.Down, 882, 918, 803, 1322, 1.07f), P(HeroPose.Cheer, 646, 878, 1014, 602)),
             L("thorne-mossback", 450.5f, 1306.5f, 0.929f, true, Smear.Ground,
                 P(HeroPose.Base, 878, 713, 638, 419), P(HeroPose.IdleB, 853, 697, 645, 415), P(HeroPose.Windup, 782, 794, 782, 333),
                 P(HeroPose.Strike, 798, 913, 794, 1661), P(HeroPose.Follow, 844, 634, 812, 1599), P(HeroPose.Hurt, 577, 656, 738, 806),

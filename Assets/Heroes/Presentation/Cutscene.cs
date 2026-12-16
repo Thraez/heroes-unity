@@ -536,6 +536,7 @@ namespace Heroes.Presentation
             double hpBefore = fx.shown.bossHp;
             if (d > 0) fx.Numbers.BossHit(d, shot.c, true, fx.BossCentre);
             if (fx.Boss.View != null) fx.Boss.View.Hit(d, true, shot.c);
+            if (d > 0) fx.Boss.Flinch();
             // a killing hit swaps g.boss in the same frame: drop the old boss's bar to zero now, the death plays after
             if (fx.G.boss.D != fx.shown.bossDef) fx.shown.SetBoss(0, fx.shown.bossMax);
             else fx.shown.SetBoss(fx.G.boss.Hp, fx.G.boss.Max);

@@ -199,9 +199,11 @@ namespace Heroes.Presentation
             int guard = GuardOf(kind, target, mega);
             View.AtkKind = kind; View.AtkTarget = target; View.AtkMega = mega; View.AtkGuard = guard;
             float land;
+            View.PoseAim(kind, target, sweep, mega);
             if (kind == "piece") { View.Key(new BossPose { dy = 12 }, 0.1f, 0.05f, 0.2f); land = 0.2f; }
             else land = View.Attack(kind, target, sweep, mega);
             bool row = sweep || kind == "sweep" || kind == "frost" || kind == "drain";
+            View.PoseAttack(row, land);
             float t0 = HeroesFx.Now;
             frostCells = 0;
             beat = new Beat { kind = mega ? "mega" : kind, target = target, guard = guard, sweep = row, mega = mega, t0 = t0, hit = t0 + land, end = t0 + land + Tail(mega ? "mega" : kind) };
@@ -256,6 +258,11 @@ namespace Heroes.Presentation
         }
 
         public void OnHit(double d) { }
+
+        /// <summary>The boss flinches: the player's ability hit, or the last link of a chain of 4 or more. It does so once a second at most.</summary>
+        public void Flinch() { if (!Dead && !InTransition) View?.Flinch(); }
+        /// <summary>The painted pose the boss shows now.</summary>
+        public BossPoseId PoseNow => View != null ? View.PoseNow : BossPoseId.Base;
 
         public void Hush(int slot, float delay)
         {
@@ -396,9 +403,11 @@ namespace Heroes.Presentation
         public void Tick(float dt)
         {
             if (View == null) return;
-            View.Tick(dt); tickDt = dt;
             var b = G.boss;
             bool live = !G.over && !InTransition && b.D == fx.shown.bossDef;
+            // it stands coiled for the whole move before it acts; a broken mega fizzles, and a Rush holds its turn
+            View.PoseArm(live && b.Timer <= 1 && G.rush <= 0 && !(b.Kind == "mega" && b.Broken));
+            View.Tick(dt); tickDt = dt;
             if (beatOn && HeroesFx.Now >= beat.end) beatOn = false;
             int tg = Rules.BossTarget(G);
             bool sweepy = b.Kind == "sweep" || b.Kind == "frost" || b.Kind == "drain" || (b.Kind == "mega" && b.D.Mega.Kind == "sweep");

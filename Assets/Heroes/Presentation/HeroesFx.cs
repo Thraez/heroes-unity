@@ -857,6 +857,7 @@ namespace Heroes.Presentation
                     var at = BossCentre;
                     Numbers.BossHit(d, c, big, at, el);
                     if (Boss.View != null) Boss.View.Hit(d, big, c);
+                    if (d > 0) Boss.Flinch();
                 }, true);
                 Boss.OnHit(d);
                 return;
@@ -866,6 +867,7 @@ namespace Heroes.Presentation
             var plain = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
             Numbers.BossHit(d, c, big, plain, el);
             if (Boss.View != null) Boss.View.Hit(d, big, c);
+            if (big && d > 0) Boss.Flinch();   // an ability or piece hit with no scene of its own
             Boss.OnHit(d);
         }
 

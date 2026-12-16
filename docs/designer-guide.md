@@ -97,6 +97,7 @@ player settings** wipes them on this PC.
 ## Poses of the hero row
 
 - `Resources/Poses/<hero>/`: the poses of a hero in the row (base, windup, strike, follow, hurt, down, cheer, and idle-b when it swaps with the base without a jump), 768 x 896 with the hips at 384, 728 in every one. To add a hero, put the files in and give it an entry in `HeroPoseTuning.heroes` with its head and prop points. Without both it keeps its single figure. A pose the list names but the folder lacks is in the log as `[Poses]`.
+- `Resources/Poses/<boss>/`: windup, strike, rage, hurt and fallen of a boss, with `points.json` (feet or core, eye, striking hand). The base is the figure the boss already has. `BossPoseTuning` holds size, place and timing. After a picture in heroes-art-raw changes, run `python Tools/pose-art/import_poses.py rime` (or colossus, cinder, veil, icons).
 
 ## Colours
 

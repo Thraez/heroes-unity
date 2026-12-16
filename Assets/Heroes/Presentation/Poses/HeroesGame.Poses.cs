@@ -32,6 +32,15 @@ namespace Heroes.Presentation
         {
             at = default; if (!Posed(slot, out var v)) return false;
             var k = Tuning<HeroPoseTuning>.I; at = PosePoint(slot, v, HeroPose.Strike, true, k);
+            // where the painted hand really is on this frame: the camera has pushed in and the pose stretches, so the place at rest
+            // was about 150 px under Sola's raised hand, on Wren beside her
+            var pt = v.look.At(HeroPose.Strike); var s = Director != null ? Director.S : null;
+            if (pt != null && s != null && v.figure != null)
+            {
+                float more = PoseShift(slot, v, HeroPose.Strike, true, k, out _) - PoseShift(slot, v, v.shown ?? HeroPose.Base, v.shownCast, k, out _);
+                var local = new Vector2(pt.tip.x - k.hips.x, k.hips.y - pt.tip.y) * (v.poseU * pt.scale) + new Vector2(more, 0);
+                at = s.Layer(FxLayer.Impact).InverseTransformPoint(v.figure.rectTransform.TransformPoint(local));
+            }
             at.x = Mathf.Clamp(at.x, k.launchEdge, W - k.launchEdge); return true;
         }
 

@@ -112,7 +112,7 @@ namespace Heroes.Presentation
         public Color healColour = new Color(0.45f, 1f, 0.5f);
 
         [Header("Chain counter")]
-        [Tooltip("Middle of the number, play px: left of the boss, opposite the running total, under the trait box (its foot is near 1960) and over the heroes' heads (1620).")] public Vector2 chainAt = new Vector2(215, 1800);
+        [Tooltip("Where the foot of the number stands, play px: left of the boss, over the cast note (HeroStageTuning.noteRect, top 1822) and under the trait box (its foot is near 1960).")] public Vector2 chainFoot = new Vector2(215, 1832);
         [Tooltip("Canvas pixels of the number's dark edge (8 offset copies behind it).")] public float chainEdge = 5;
         [Tooltip("Font size per chain level 0 to 5: each link reads bigger.")] public float[] chainSizes = { 72, 72, 72, 92, 114, 136 };
         [Tooltip("Font size added per link past 5, for four links.")] public float chainSizePast = 8;

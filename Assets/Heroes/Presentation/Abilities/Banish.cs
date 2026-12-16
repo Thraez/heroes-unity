@@ -286,16 +286,16 @@ namespace Heroes.Presentation.Abilities
             int swaps = g != null && g.ban != null && g.ban.C == c ? g.ban.Left : s.sp != null ? (int)s.sp.Pow : 0;
             string text = "No " + Data.Cols[c].Name + " gems" + (swaps > 0 ? " for " + swaps + (swaps == 1 ? " swap" : " swaps") : "");
             var col = Color.Lerp(HeroesPalette.Glow(c), Color.white, b.lineWhite);
-            s.S.After(b.lineDelay, () => StampLine(nums, text, col), true);
+            s.S.After(b.lineDelay, () => StampLine(nums, text, col, b.lineBrief), true);   // short: the row and the boss plate say it too, and the gems under it are in play
         }
 
         /// <summary>The ban line on its dark bar, the same colour as the bar behind the HUD's cast note ("Healed 22%"), so it reads on
         /// the gems. The bar follows the words: their width, their pop and their fade. Ban.BanLine uses it too.</summary>
-        internal static void StampLine(DamageNumbers nums, string text, Color col)
+        internal static void StampLine(DamageNumbers nums, string text, Color col, float life = 0)
         {
             var S = FxStage.I; if (S == null || nums == null) return;
             var b = Tuning<BanTuning>.I;
-            var line = nums.Stamp(text, LineAt, col, b.lineSize, b.lineLife, b.lineOutline); var words = line != null ? line.data as TMPro.TextMeshProUGUI : null;
+            var line = nums.Stamp(text, LineAt, col, b.lineSize, life > 0 ? life : b.lineLife, b.lineOutline); var words = line != null ? line.data as TMPro.TextMeshProUGUI : null;
             if (words == null) return;
             var back = Tuning<HeroesGameHudTuning>.I.noteColour; float wide = words.GetPreferredValues(text).x;
             var bar = S.Sprite(FxLayer.Numbers, null, LineAt, new Vector2(wide + b.lineBarPad.x * 2, b.lineSize + b.lineBarPad.y * 2), Fx.Hdr(back, 0), FxMat.Alpha(), b.lineLife, (it, p) =>
