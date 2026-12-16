@@ -1,0 +1,7 @@
+{
+ "vessa-coalheart": {"hip": [490, 1199], "scale": 1.0, "poses": {"strike": {"scale": 1.12}}},
+ "mirel-tidecall": {"hip": [699, 1210.5], "scale": 0.949, "poses": {"down": {"picture": "anim-app-test/mirel-down.png", "head": [882, 918], "tip": [803, 1322], "scale": 1.07}}},
+ "thorne-mossback": {"hip": [450.5, 1306.5], "scale": 0.929, "smear": "ground", "wideStrike": true, "poses": {"strike": {"scale": 0.96}}},
+ "sola-brightstep": {"hip": [656.5, 1492.5], "scale": 0.84, "poses": {"strike": {"shift": -90}}},
+ "wren-gloamweaver": {"hip": [682.5, 1313], "scale": 0.88, "smear": "straight", "poses": {"strike": {"scale": 1.12}}}
+}

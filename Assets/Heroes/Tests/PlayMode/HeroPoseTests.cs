@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// The painted poses in the hero row: each of the five has them, and a cast, a hit, a fall, a win and a swap of places
+    /// The painted poses in the hero row: each of the five and Pyra has them, and a cast, a hit, a fall, a win and a swap of places
     /// show the right one. A hero without poses keeps its library figure. Pictures go to _run/fx/poses_*.png.
     /// Run with -testPlatform PlayMode -testCategory Poses.
     /// </summary>
@@ -27,6 +27,9 @@ namespace Heroes.Tests.PlayMode
             CutsceneDirector.FastOverride = false;   // full effects: the row follows the same setting as the cutscene
             yield return FxCapture.Frames(30);
         }
+
+        /// <summary>The pick in slot 0 of a hero without poses, or -1 once all of them are painted.</summary>
+        static int Unposed() { for (int i = 0; i < 3 && i < Data.Heroes[0].Length; i++) if (HeroPoseLook.Find(HeroArtLibrary.Slug(Data.Heroes[0][i].Name)) == null) return i; return -1; }
 
         static IEnumerator Until(Func<bool> done, string what, int frames = 600)
         {
@@ -49,9 +52,14 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator ACastCoilsStrikesOnTheReleaseAndSettles([Values(0, 1, 2, 3, 4)] int slot)
+        public IEnumerator ACastCoilsStrikesOnTheReleaseAndSettles([Values(0, 1, 2, 3, 4)] int slot) { yield return Cast(slot, 1); }
+
+        /// <summary>Pyra has the second strike pose: her arm comes through right after the hit.</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator PyrasCastHasASecondStrike() { yield return Cast(0, 0); }
+
+        static IEnumerator Cast(int slot, int first)
         {
-            yield return Load();
+            yield return Load(first);
             foreach (var h in G.team) if (h.Slot != slot) h.Hp = h.Max * 0.5;   // a heal or a ward has someone to help
             string name = HeroArtLibrary.Slug(G.team[slot].Name); var cine = Hg.Director.Cine;
             yield return FxShowcase.Fire(slot);
@@ -86,6 +94,8 @@ namespace Heroes.Tests.PlayMode
                 yield return null;
             }
             Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "on the hit frame");
+            bool second = HeroPoseLook.Find(name).At(HeroPose.Strike2) != null; if (first == 0) Assert.IsTrue(second, name);
+            if (second) { yield return Until(() => Hg.HeroPoseNow(slot) != HeroPose.Strike, "the end of the strike", 60); Assert.AreEqual(HeroPose.Strike2, Hg.HeroPoseNow(slot)); FxCapture.Shot("poses_strike2_" + name); }
             yield return Until(() => Hg.HeroPoseNow(slot) == HeroPose.Follow, "the follow-through", 90); FxCapture.Shot("poses_follow_" + name);
             yield return Until(() => Hg.HeroPoseNow(slot) != HeroPose.Follow, "the end of it", 90);
         }
@@ -132,19 +142,21 @@ namespace Heroes.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwappingPlacesTakesThePoseAlong()
         {
-            yield return Load(0, "tapfire,swapplaces");   // Pyra, who has no poses yet, stands in slot 0
-            Assert.IsNull(Hg.HeroPoseNow(0)); string pyra = Hg.Director.HeroFigure(0).sprite.name;
+            int plain = Unposed(); if (plain < 0) Assert.Ignore("every hero in slot 0 has poses");
+            yield return Load(plain, "tapfire,swapplaces");   // a hero without poses stands in slot 0
+            Assert.IsNull(Hg.HeroPoseNow(0)); string old = Hg.Director.HeroFigure(0).sprite.name;
             G.team[1].Hp = 0; yield return FxCapture.Frames(40); Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(1));
             yield return Until(() => Rules.CanSwapPlaces(G, 0, 1), "a free board");
             Assert.IsTrue(Rules.SwapPlaces(G, 0, 1)); yield return null; yield return null;
-            Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(0)); Assert.IsNull(Hg.HeroPoseNow(1)); Assert.AreEqual(pyra, Hg.Director.HeroFigure(1).sprite.name);
+            Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(0)); Assert.IsNull(Hg.HeroPoseNow(1)); Assert.AreEqual(old, Hg.Director.HeroFigure(1).sprite.name);
             yield return FxCapture.Frames(5); FxCapture.Shot("poses_swapped");
         }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator AHeroWithoutPosesKeepsItsFigure()
         {
-            yield return Load(0);
+            int plain = Unposed(); if (plain < 0) Assert.Ignore("every hero in slot 0 has poses");
+            yield return Load(plain);
             var fig = Hg.Director.HeroFigure(0); var sprite = fig.sprite; var size = fig.rectTransform.sizeDelta; var at = fig.rectTransform.anchoredPosition;
             Assert.IsNull(Hg.HeroPoseNow(0)); Assert.IsFalse(Hg.HeroStrikeTip(0, out _));
             Hg.PulseCard(0, 5, 3); Hg.Director.CardHitBlocked(0, 2, Hg.Director.BossCentre, false);
