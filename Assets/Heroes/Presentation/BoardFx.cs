@@ -607,7 +607,7 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// Special fusion (HTML fxC_fusion): the two swapped specials, drawn as white outlined squares with a cross, pull
-        /// together to their midpoint, then flare white with a ring and the fusion's name over the board. The blasts it
+        /// together to their midpoint, then flare white with a ring and the fusion's name over the board. With the sheet a sweep of light on each closes on the other. The blasts it
         /// sets off arrive in the same rules step and play through <see cref="Blast"/> as usual.
         /// </summary>
         public void Fusion(int a, int b, string what)
@@ -617,8 +617,20 @@ namespace Heroes.Presentation
             Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b), mid = (pa + pb) / 2;
             float Pull = tk.fusePull, Size = tk.fuseSize, Line = tk.fuseLine, cross = tk.fuseCross, split = tk.fuseSplit, shrink = tk.fuseShrink, fuseA = tk.fuseAlpha;
             var flare = FxArt.Pick("sun-flare");
+            // moving: a sweep of light on each special, in its own colour, closes on the other at the middle. Two blasts or two
+            // prisms set off their own sheets in the same step (BoardLook.Blast), so there the fusion adds none
+            var ek = Tuning<ElementFxTuning>.I; bool sheets = FxArt.Usable("flip-slash-arc"), own = what != null && (what.StartsWith("Prism + prism") || what.StartsWith("Blast + blast"));
             foreach (var from in new[] { pa, pb })
             {
+                if (sheets)
+                {
+                    if (own) continue;
+                    var gems = fx.G != null ? fx.G.gems : null; int cell = from == pa ? a : b, gem = gems != null && cell < gems.Length ? gems[cell] : -1;
+                    var begin = from; float way = Mathf.Atan2(mid.y - from.y, mid.x - from.x) * Mathf.Rad2Deg;
+                    Abilities.ElementFx.Gem("flip-slash-arc", from, ek.fuseSweep, gem >= 0 && gem < 5 ? HeroesPalette.Glow(gem) : tk.bornColour, way + 90, false, 0.5f, 0, (it, fg, p) =>
+                        it.rt.anchoredPosition = fg.Still ? begin : Vector2.Lerp(begin, mid, Ease.InOutSine(p)));
+                    continue;
+                }
                 if (flare != null)
                 {
                     // painted: a sun burst on each special pulls in to the middle (the white outlined squares were code shapes)

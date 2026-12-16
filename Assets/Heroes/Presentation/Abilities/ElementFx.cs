@@ -73,6 +73,21 @@ namespace Heroes.Presentation.Abilities
         public static FxItem Blaze(FxLayer layer, Vector2 at, float width, float life, float turn = 0, float delay = 0)
             => Fx.Flip(layer, "flip-fire-burst", at, Mathf.Min(width * K.flashWider, K.flashMost), Life(Mathf.Max(life, K.fireLife)), null, turn, K.fireBright, delay, true);
 
+        static readonly List<FxItem> onBoard = new List<FxItem>();
+        /// <summary>
+        /// A light sheet on one gem (a sweep, a bolt, a flash), tinted in the gem's colour, so the gems under it can always be
+        /// read. Never more than <c>boardMost</c> at once: null past that, or without the sheet, and the caller draws its glow.
+        /// </summary>
+        public static FxItem Gem(string sheet, Vector2 at, float width, Color tint, float turn = 0, bool mirror = false, float foot = 0.5f, float delay = 0, Action<FxItem, FlipGraphic, float> tick = null)
+        {
+            onBoard.RemoveAll(x => x == null || !x.Alive);
+            if (onBoard.Count >= K.boardMost) return null;
+            var it0 = Fx.Flip(FxLayer.BoardFx, sheet, at, width, Life(K.boardLife), tint, turn, K.boardBright, delay, true, tick); if (it0 == null) return null;
+            it0.rt.pivot = new Vector2(0.5f, foot); if (mirror) it0.rt.localScale = new Vector3(-1, 1, 1);
+            onBoard.Add(it0);
+            return it0;
+        }
+
         /// <summary>Dust thrown up from a point on the ledge, in <paramref name="tint"/>, its foot on the point. Null without the sheet.</summary>
         public static FxItem Dust(Vector2 foot, float width, Color tint, float life, bool left, float drift = 0, float delay = 0)
         {

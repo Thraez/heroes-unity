@@ -434,10 +434,14 @@ namespace Heroes.Presentation
             var fire = tk.fire; var kg = HeroesPalette.Glow(k);
             float Sweep = tk.sweep, MaxStagger = tk.maxStagger;
             int count = cells != null ? cells.Count : 0;
-            // the blast's own colour goes off at its middle as a moving hit (fire, water, leaves, light or shadow), in place of
-            // the soft glow and the painted burst that stood there. The board's own shards are the bits, so it throws none
-            var ek = Tuning<ElementFxTuning>.I; int ec = kind == 4 ? Abilities.ElementFx.Light : k; bool live = Abilities.ElementFx.Live(ec);
-            if (live) Abilities.ElementFx.Hit(ec, p, kind >= 3 ? ek.blastSize.y : ek.blastSize.x, null, 0, false, 1, FxLayer.BoardFx);
+            // a light sheet in the gem's own colour, at gem size, in place of the soft glow and the painted burst that stood there:
+            // one sweep for a blast gem, two that cross for a wide one, a flash for the whole board. A prism's are bolts on the
+            // gems it takes, below. Light only, so no gem is ever covered, and two at most at any moment (ElementFx.Gem)
+            var ek = Tuning<ElementFxTuning>.I; float tilt = Fx.Rand(-25, 25);
+            bool live = kind == 1 ? Abilities.ElementFx.Gem("flip-slash-arc", p, ek.blastSweep.x, kg, tilt, at % 2 == 1) != null
+                : kind == 3 ? Abilities.ElementFx.Gem("flip-slash-arc", p, ek.blastSweep.y, kg, tilt) != null
+                : kind == 4 && Abilities.ElementFx.Gem("flip-light-flash", p, ek.clearFlash, Color.white, tilt) != null;
+            if (live && kind == 3) Abilities.ElementFx.Gem("flip-slash-arc", p, ek.blastSweep.y, kg, tilt + 180);
 
             switch (kind)
             {
@@ -488,6 +492,7 @@ namespace Heroes.Presentation
                         // the centre glow and flare in the colour the prism eats, kept low so they do not clip to white
                         if (!live) Fx.Glow(FxLayer.BoardFx, p, kg, tk.b2GlowSize, tk.b2GlowLife, tk.b2GlowBright, 0, tk.b2GlowDelay);
                         Flare(S, p, kg, tk.b2FlareSize, tk.b2FlareLife, tk.b2FlareBright);
+                        int bolt0 = count > 0 && cells[0] == at ? 1 : 0, bolt1 = Mathf.Max(bolt0 + 1, count / 2);   // not on the prism itself
                         for (int i = 0; i < count; i++)
                         {
                             int j = cells[i]; var to = HeroesFx.Cell(j);
@@ -502,6 +507,8 @@ namespace Heroes.Presentation
                             // (the pop's own painted burst marks the landing, so no ring there)
                             Mote(S, FxLayer.Travel, p, to, gk, rc, t, tk.b2RayWidth * 2);
                             Ray(S, p, to, rc, body, t);
+                            // a small bolt strikes the first and the middle gem as the ray gets there; the others keep their pop
+                            if (i == bolt0 || i == bolt1) Abilities.ElementFx.Gem("flip-lightning-strike", to, ek.prismBolt, gc, 0, i == bolt1, 0.16f, t);
                         }
                         OriginShards(S, p, kg, HeroesPalette.Core(k), tk.prismShards, tk);
                         S.Shake(tk.b2Shake); S.HitStop(tk.b2Stop);

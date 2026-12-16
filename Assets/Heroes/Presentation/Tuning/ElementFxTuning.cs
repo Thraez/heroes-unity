@@ -68,8 +68,14 @@ namespace Heroes.Presentation
         [Header("An orb that flies from a match to its hero or the boss")]
         [Tooltip("Width of the hit it leaves, canvas pixels.")] public float orbHit = 190;
 
-        [Header("Wide blasts on the board")]
-        [Tooltip("Width of the element's sheet on the gem that blows up: rocket or cross, bomb, canvas pixels.")] public Vector2 blastSize = new Vector2(330, 460);
+        [Header("Special gems on the board: one or two light sheets in the gem's colour, over in a moment")]
+        [Tooltip("Most of these sheets on the board at once; the rest of a blast keeps its beams and glows.")] public int boardMost = 2;
+        [Tooltip("Width of the sweep on a blast gem and of the two that cross on a wide blast, canvas pixels. A cell is 200.")] public Vector2 blastSweep = new Vector2(270, 400);
+        [Tooltip("Width of the bolt on a gem a prism takes (two of them get one), its foot on the gem.")] public float prismBolt = 240;
+        [Tooltip("Width of the two sweeps that close on each other when two special gems fuse.")] public float fuseSweep = 230;
+        [Tooltip("Width of the flash when two prisms clear the board.")] public float clearFlash = 460;
+        [Tooltip("Seconds any of them lasts. Short: the new gems land 0.12 to 0.27 s after a clear.")] public float boardLife = 0.3f;
+        public float boardBright = 1.15f;
 
         [Header("The twelve heroes' shots (BandShot)")]
         [Tooltip("Size of the element's hit against the painted mark's width, then the smallest and the largest, canvas pixels.")] public Vector3 markHit = new Vector3(1.05f, 300, 480);
