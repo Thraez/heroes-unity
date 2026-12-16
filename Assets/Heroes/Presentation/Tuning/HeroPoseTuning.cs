@@ -51,6 +51,14 @@ namespace Heroes.Presentation
         [Tooltip("The most the motion may lift a figure, play pixels: its painted bottom must stay behind the ledge.")] public float liftMost = 20;
         [Tooltip("A hero at zero health: size, and play pixels it sinks. The pose does the rest.")] public Vector2 down = new Vector2(0.92f, 10);
 
+        [Header("The cast: from the band to the figure in the row")]
+        [Tooltip("Story seconds the band wipes shut between, for a caster with painted poses. It has to be shut by 0.605: from there time slows until the release at 0.62, and the row shows the windup (CutsceneDirector.PosedT).")] public Vector2 bandShut = new Vector2(0.545f, 0.605f);
+        [Tooltip("The same with Fast effects, where time does not slow: the windup shows from here to 0.62.")] public Vector2 bandShutFast = new Vector2(0.47f, 0.53f);
+        [Tooltip("Story seconds the big figure shows over the band, has faded in, starts to fade, is gone.")] public Vector4 breakout = new Vector4(0.48f, 0.51f, 0.555f, 0.585f);
+        [Tooltip("Story seconds the caster in the row stands lit over the dim: fades in from, is full, starts to fade, is gone.")] public Vector4 rowLit = new Vector4(0.585f, 0.605f, 0.8f, 0.89f);
+        [Tooltip("The same with Fast effects.")] public Vector4 rowLitFast = new Vector4(0.5f, 0.53f, 0.8f, 0.89f);
+        [Tooltip("Particles that run into the prop while the figure is coiled, and from how far, play pixels.")] public int gather = 18; public float gatherFrom = 130;
+
         [Header("The strike near the side of the screen")]
         [Tooltip("The prop's tip stays this far from the side, play pixels, as far as the next number allows.")] public float edge = 34;
         [Tooltip("The most a strike moves in from the side: for a match, where both faces stay in view, and for a cast, where the caster stands lit over the dim and the attack has to leave from the prop. It goes behind its neighbour then, so it hides no face.")] public Vector2 edgeMost = new Vector2(70, 190);

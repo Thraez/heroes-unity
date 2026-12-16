@@ -119,7 +119,7 @@ namespace Heroes.Presentation.Abilities
             s.Own(s.S.Sprite(FxLayer.CineFront, FxTex.Get(FxShape.Glow), s.Prop(prop), Vector2.one * size, Fx.Hdr(col, 0), FxMat.Add(2f), 9f, (it, p) =>
             {
                 it.rt.anchoredPosition = s.Prop(prop);
-                it.img.color = Fx.Hdr(col, Ease.OutCubic(s.Win(a, b)) * (1 - s.Win(0.58f, 0.63f)));
+                it.img.color = Fx.Hdr(col, Ease.OutCubic(s.Win(a, b)) * (1 - (s.posed ? s.Win(s.BandShut.x, s.BandShut.y) : s.Win(0.58f, 0.63f))));
             }, 0, true));
 
         /// <summary>

@@ -96,12 +96,13 @@ namespace Heroes.Presentation
         /// <summary>How the figure stands this frame. Not asked under Reduced motion (the figure stands still).</summary>
         public virtual BandPose Pose(CineShot s) => LeanAndThrow(s);
 
-        /// <summary>The default motion: it sinks and leans back while the power builds, then throws its weight forward. The
+        /// <summary>The default motion: it sinks and leans back while the power builds, then throws its weight forward (a caster
+        /// with painted poses stays coiled here and throws it in the row). The
         /// amounts are the hero's own in HeroBandTuning.</summary>
         public static BandPose LeanAndThrow(CineShot s)
         {
             var l = s.look; if (l == null) return BandPose.Rest;
-            float back = Ease.InOutSine(s.Win(0.27f, 0.5f)), go = Ease.OutBack(s.Win(0.55f, 0.62f), 2f), held = back * (1 - go);
+            float back = Ease.InOutSine(s.Win(0.27f, 0.5f)), go = s.posed ? 0 : Ease.OutBack(s.Win(0.55f, 0.62f), 2f), held = back * (1 - go);
             float side = s.figureRight ? 1 : -1;   // forward is toward the middle of the screen
             return new BandPose
             {

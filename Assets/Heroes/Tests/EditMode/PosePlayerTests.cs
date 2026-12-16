@@ -89,6 +89,33 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void TheRowShowsAFewCoiledFramesAndTheCastIsNoLonger()
+        {
+            foreach (float t in new[] { 0f, 0.3f, 0.62f, 0.9f, 1.05f, 1.2f })
+                Assert.AreEqual(CutsceneDirector.ToClock(t), CutsceneDirector.ToClock(t, true), 0.0001f, "story " + t + " comes at the same moment");
+            for (float T = 0; T < 2.4f; T += 0.01f) Assert.AreEqual(T, CutsceneDirector.ToClock(CutsceneDirector.ToStory(T, true), true), 0.0001f);
+            var k = UnityEngine.ScriptableObject.CreateInstance<HeroPoseTuning>();
+            float full = CutsceneDirector.ToClock(0.62f, true) - CutsceneDirector.ToClock(k.bandShut.y, true), fast = 0.62f - k.bandShutFast.y;
+            Assert.GreaterOrEqual(full * 30, 4, "frames at 30 a second"); Assert.GreaterOrEqual(fast * 30, 2.6f);
+            Assert.LessOrEqual(k.rowLit.y, k.bandShut.y + 0.001f, "the caster is lit when the band is shut"); Assert.LessOrEqual(k.breakout.w, k.bandShut.y);
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
+        public void TheCoilSinksInTheLastMomentAndStretchesOnce()
+        {
+            const float dt = 1 / 30f; var p = New(); var shot = new object(); float before = 0, deepest = 0; int tall = 0;
+            for (int i = 20; i > 0; i--)
+            {
+                float left = (i - 0.5f) * dt; p.Cast(shot, 0.62f - left * 0.1f, 0.62f, false, false, left); p.Step(dt, false); Assert.AreEqual(HeroPose.Windup, p.Pose);
+                if (i == 8) before = p.X;
+                if (p.SY > 1) { tall++; Assert.AreEqual(1, i, "only on the last frame"); } else if (i <= 6) { Assert.Less(p.X, deepest); deepest = p.X; }
+            }
+            Assert.AreEqual(1, tall); Assert.Less(deepest, 2 * before, "a clear pull back, not a drift");
+            p.Cast(shot, 0.62f, 0.62f, false, false, 0); p.Step(dt, false); Assert.AreEqual(HeroPose.Strike, p.Pose); Assert.Greater(p.X, 0);
+        }
+
+        [Test]
         public void ACutOrLateCastStillEnds()
         {
             var p = New(); p.Cast(new object(), 0.3f, 0.62f, false, false); p.Step(Dt, false);

@@ -58,7 +58,14 @@ namespace Heroes.Tests.PlayMode
             yield return Until(() => cine.Shot != null && cine.Shot.slot == slot && cine.Shot.t > 0.3f, "the windup");
             Assert.AreEqual(HeroPose.Windup, Hg.HeroPoseNow(slot));
             float release = slot == 1 ? Tuning<HealXTuning>.I.bladeFrom : slot == 2 ? Tuning<ShieldTuning>.I.slabFrom : 0.62f;
-            while (cine.Shot != null && cine.Shot.t < release) { Assert.AreNotEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "before the release, at " + cine.Shot.t); yield return null; }
+            float coiled = 0; bool seen = false;
+            while (cine.Shot != null && cine.Shot.t < release)
+            {
+                Assert.AreNotEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "before the release, at " + cine.Shot.t);
+                if (cine.Shot.t >= cine.Shot.BandShut.y && Hg.HeroPoseNow(slot) == HeroPose.Windup) { coiled += Time.deltaTime; if (!seen && coiled > 0.08f) { seen = true; FxCapture.Shot("poses_coil_" + name); } }
+                yield return null;
+            }
+            Assert.GreaterOrEqual(coiled, 0.1f, "the row shows the windup after the band has shut");
             Assert.IsNotNull(cine.Shot); Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "on the release frame");
             Assert.IsTrue(Hg.HeroStrikeTip(slot, out var tip)); var from = cine.Shot.Launch;
             // the tip moves with the stretch of the pose and with the camera, so it may be a few frames further on than where the attack left

@@ -22,6 +22,12 @@ namespace Heroes.Presentation
         public float settle = 0.4f;
         /// <summary>Story seconds before the release the coiled figure stretches.</summary>
         public float stretch = 0.02f;
+        /// <summary>The same in real seconds, for a cast that says how long it still has (1 frame at 30 fps): the last thing before the strike.</summary>
+        public float stretchLast = 0.034f;
+        /// <summary>Real seconds before that in which the coil sinks to its deepest: the part the row shows once the band is shut.</summary>
+        public float deepen = 0.13f;
+        /// <summary>The deepest coil: how far it draws back, the share of its height it loses, and how far it leans back.</summary>
+        public float coilBack = 85, coilSink = 0.085f, coilLean = 7;
         /// <summary>Story seconds at the start of a cast the base dips before the windup.</summary>
         public float dip = 0.06f;
         /// <summary>Seconds of the follow-through after a cast's hit.</summary>
@@ -72,7 +78,7 @@ namespace Heroes.Presentation
         bool down;
         // cast
         object cast; enum Stage { None, Coil, Strike, Follow }
-        Stage stage; float stageAge, castT, castRelease; bool castHit, castGone, stopped;
+        Stage stage; float stageAge, castT, castRelease, castLeft = -1; bool castHit, castGone, stopped;
         // hurt
         float hurtAge = -1, hurtLen, hurtAmp;
         // attack: the strike that plays or waits, and the one after it
@@ -121,13 +127,15 @@ namespace Heroes.Presentation
         /// The running cast of this hero, told on every frame before <see cref="Step"/>: <paramref name="id"/> is the cutscene
         /// (null when there is none), <paramref name="t"/> its story time, <paramref name="release"/> the story time its
         /// attack leaves, <paramref name="hit"/> whether it landed and <paramref name="stop"/> whether the hit-stop runs.
+        /// <paramref name="left"/>: real seconds until the release, so the deep coil lasts as long as the eye needs whatever
+        /// the story's pace (below 0: not known, and only the short stretch before the release shows).
         /// </summary>
-        public void Cast(object id, float t, float release, bool hit, bool stop)
+        public void Cast(object id, float t, float release, bool hit, bool stop, float left = -1)
         {
             stopped = stop;
             if (id == null) { castGone = true; return; }
             if (!ReferenceEquals(id, cast)) { cast = id; stage = Stage.Coil; stageAge = 0; }
-            castGone = false; castT = t; castRelease = release; castHit = hit;
+            castGone = false; castT = t; castRelease = release; castHit = hit; castLeft = t < release ? left : -1;
         }
 
         /// <summary>One frame: <paramref name="dt"/> is the effect clock's step (0 during hit-stop).</summary>
@@ -194,10 +202,17 @@ namespace Heroes.Presentation
             if (stage == Stage.Coil)
             {
                 if (castT < m.dip) { float d = castT / m.dip; Set(HeroPose.Base, PoseAct.Cast, 0, 0, 1 + 0.015f * d, 1 - 0.035f * d); return; }
-                if (castT >= castRelease - m.stretch) { Set(HeroPose.Windup, PoseAct.Cast, 24, 0, 0.98f, 1.05f, 3f); return; }
+                if (castLeft >= 0 ? castLeft <= m.stretchLast : castT >= castRelease - m.stretch) { Set(HeroPose.Windup, PoseAct.Cast, 24, 0, 0.98f, 1.05f, 3f); return; }
                 // it sinks in, a little past the mark first, then keeps coiling slowly until the release
                 float over = Exp(-(castT - m.dip) * 30f), u = Math.Min(1, (castT - m.dip) / Math.Max(0.01f, castRelease - m.dip));
-                Set(HeroPose.Windup, PoseAct.Cast, -22 - 12 * u, 0, 1.005f + 0.018f * u, 0.985f - 0.03f * u + 0.03f * over, -2.2f - 1.4f * u - 1.5f * over);
+                float x = -22 - 12 * u, sx = 1.005f + 0.018f * u, sy = 0.985f - 0.03f * u + 0.03f * over, lean = -2.2f - 1.4f * u - 1.5f * over;
+                if (castLeft >= 0)
+                {
+                    // the last part, which the row shows: one clear pull back and down that eases into its end
+                    float d = Math.Max(0, Math.Min(1, 1 - (castLeft - m.stretchLast) / Math.Max(0.01f, m.deepen))); d = 1 - (1 - d) * (1 - d);
+                    x += (-m.coilBack - x) * d; sx += (1 + 0.6f * m.coilSink - sx) * d; sy += (1 - m.coilSink - sy) * d; lean += (-m.coilLean - lean) * d;
+                }
+                Set(HeroPose.Windup, PoseAct.Cast, x, 0, sx, sy, lean);
                 return;
             }
             if (stage == Stage.Strike) { ShowStrike(PoseAct.Cast, stageAge, 1.2f); return; }

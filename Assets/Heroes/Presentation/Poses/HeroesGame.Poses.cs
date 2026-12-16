@@ -30,18 +30,25 @@ namespace Heroes.Presentation
         /// </summary>
         public bool HeroStrikeTip(int slot, out Vector2 at)
         {
+            if (!HeroTip(slot, HeroPose.Strike, out at)) return false;
+            var k = Tuning<HeroPoseTuning>.I; at.x = Mathf.Clamp(at.x, k.launchEdge, W - k.launchEdge); return true;
+        }
+
+        /// <summary>Where the prop's tip is on this frame if the hero shows pose <paramref name="p"/> of a cast, play pixels. False for a hero without poses.</summary>
+        public bool HeroTip(int slot, HeroPose p, out Vector2 at)
+        {
             at = default; if (!Posed(slot, out var v)) return false;
-            var k = Tuning<HeroPoseTuning>.I; at = PosePoint(slot, v, HeroPose.Strike, true, k);
+            var k = Tuning<HeroPoseTuning>.I; at = PosePoint(slot, v, p, true, k);
             // where the painted hand really is on this frame: the camera has pushed in and the pose stretches, so the place at rest
             // was about 150 px under Sola's raised hand, on Wren beside her
-            var pt = v.look.At(HeroPose.Strike); var s = Director != null ? Director.S : null;
+            var pt = v.look.At(p); var s = Director != null ? Director.S : null;
             if (pt != null && s != null && v.figure != null)
             {
-                float more = PoseShift(slot, v, HeroPose.Strike, true, k, out _) - PoseShift(slot, v, v.shown ?? HeroPose.Base, v.shownCast, k, out _);
+                float more = PoseShift(slot, v, p, true, k, out _) - PoseShift(slot, v, v.shown ?? HeroPose.Base, v.shownCast, k, out _);
                 var local = new Vector2(pt.tip.x - k.hips.x, k.hips.y - pt.tip.y) * (v.poseU * pt.scale) + new Vector2(more, 0);
                 at = s.Layer(FxLayer.Impact).InverseTransformPoint(v.figure.rectTransform.TransformPoint(local));
             }
-            at.x = Mathf.Clamp(at.x, k.launchEdge, W - k.launchEdge); return true;
+            return true;
         }
 
         /// <summary>A boss hit on this hero (HeroesFx.CardHitBlocked): 0 light, 1 normal, 2 heavy.</summary>
@@ -114,7 +121,7 @@ namespace Heroes.Presentation
         {
             var pk = Tuning<HeroPoseTuning>.I; var p = v.player; var shot = Director.Cine != null ? Director.Cine.Shot : null;
             p.m = pk.motion; p.calm = ReducedMotion; p.fast = CutsceneDirector.FastMode;
-            if (shot != null && shot.slot == i) p.Cast(shot, shot.t, PoseRelease(shot.kind), shot.impacted, FxClock.Stopped); else p.Cast(null, 0, 0, false, false);
+            if (shot != null && shot.slot == i) p.Cast(shot, shot.t, PoseRelease(shot.kind), shot.impacted, FxClock.Stopped, shot.Real(shot.t, PoseRelease(shot.kind))); else p.Cast(null, 0, 0, false, false);
             if (g.over && g.won && !down && Director.Boss != null && Director.Boss.Dead) p.Cheer(pk.cheer.x + pk.cheer.y * i);
             p.Step(FxClock.Dt, down);
             ShowPose(i, v, p.Pose, p.Act == PoseAct.Cast, pk);
