@@ -134,6 +134,8 @@ def icons():
 
 if __name__ == "__main__":
     done = sorted(os.path.basename(os.path.dirname(f))[5:] for f in glob.glob(f"{RAW}/anim-*/anim-points.json"))
+    missed = 0
     for t in sys.argv[1:] or [*done, "icons"]:
-        if t == "icons": icons()
-        else: folder(t)
+        try: icons() if t == "icons" else folder(t)
+        except SystemExit as e: missed += 1; print("skipped:", e)   # one that is still being drawn must not stop the rest
+    sys.exit(1 if missed else 0)

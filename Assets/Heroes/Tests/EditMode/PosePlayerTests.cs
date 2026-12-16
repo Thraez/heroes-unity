@@ -100,9 +100,9 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void AChainStrikesAtMostOncePerGapAndEndsOnTheBiggest()
         {
-            foreach (float every in new[] { 0.08f, 0.15f, 0.2f, 0.3f, 0.4f, 0.6f })
+            foreach (bool second in new[] { false, true }) foreach (float every in new[] { 0.08f, 0.15f, 0.2f, 0.3f, 0.4f, 0.6f })
             {
-                var p = New(); int link = 0; float next = 0;
+                var p = New(); p.hasStrike2 = second; int link = 0; float next = 0;
                 var l = Strikes(p, 8 * every + 2, t => { if (link < 8 && t >= next - 0.0001f) { link++; next += every; p.Match(0.7f + 0.1f * link, 0.3f); } });
                 Assert.GreaterOrEqual(l.Count, 2, "every " + every);
                 for (int i = 1; i < l.Count; i++)
