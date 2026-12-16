@@ -264,7 +264,7 @@ namespace Heroes.Presentation
         public virtual void MegaCharge(float charge, float cracks) { }
         // the three big moments each move the body their own way: the mega break drops it at once, the daze rocks it side to
         // side, the kill is one long fall
-        public virtual void OnMegaBreak() { Key(new BossPose { dy = -44, sy = -0.16f, rot = 5 }, 0.04f, 0.32f, 0.5f); Flinch(true); }
+        public virtual void OnMegaBreak() { Key(new BossPose { dy = -54, sy = -0.18f, rot = 5 }, 0.04f, 0.30f, 0.55f); if (Posed) Player.CancelMega(); else Flinch(true); }
         public virtual void OnFizz() { Key(new BossPose { dy = 10, sy = 0.05f }, 0.2f, 0.05f, 0.3f); }
         public virtual void OnBreak()
         {
