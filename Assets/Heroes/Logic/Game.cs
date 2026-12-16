@@ -25,7 +25,8 @@ namespace Heroes.Logic
         public bool chaintaper, noblastchain, banishkeep;
         // Hero piece variants: they do nothing unless 'heropieces' is on too.
         // hpstart: the five pieces are on the board from the first move, instead of arriving after their hero's first cast.
-        public bool hpstart, hpcharge;
+        // hpturn: a piece comes back by turning a gem of its hero's colour that already lies on the board into itself.
+        public bool hpstart, hpcharge, hpturn;
         public static Lab Parse(string list)
         {
             var l = new Lab();

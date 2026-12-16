@@ -384,9 +384,19 @@ namespace Heroes.Logic
         }
         // Into the top cell of its own column, else the next columns outwards, taking the place of a plain gem. Refused where it
         // would make a match, or leave fewer plays than MinPlays (or than the board had, if that is fewer).
+        // Lab 'hpturn': a plain gem of the hero's colour, picked at random, turns into the piece where it lies. No colour
+        // changes, so no match can start and no play is lost. With no such gem the piece waits.
         static bool ComeBack(Game g, int slot)
         {
-            int c = g.team[slot].C, keep = CountPlays(g, MinPlays);
+            int c = g.team[slot].C;
+            if (g.lab.hpturn)
+            {
+                var cand = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == c && g.sg[j] == 0 && !g.prime[j] && g.hpc[j] < 0 && g.ice[j] == 0 && g.piece[j] == null) cand.Add(j);
+                if (cand.Count == 0) return false;
+                int at = cand[Pick(g, cand.Count)]; g.hpc[at] = slot; Ev(g, Hp("back").Add("j", at).Add("slot", slot).Add("old", c).Add("turn", true));
+                return true;
+            }
+            int keep = CountPlays(g, MinPlays);
             for (int i = 0; i < 2 * Gemc; i++)
             {
                 int j = slot + (i % 2 == 1 ? (i + 1) / 2 : -(i / 2));

@@ -151,6 +151,27 @@ namespace Heroes.Tests.EditMode
             Assert.Greater(home, n / 2, "its own column comes first"); Assert.Less(waited, n / 4, "waiting is the exception");
         }
 
+        // Lab 'hpturn', the owner's idea (16 Dec): "they just change one piece of their element on the board into themselves".
+        [Test]
+        public void WithTurnAPieceComesBackAsAGemOfItsColourAlreadyOnTheBoard()
+        {
+            Assert.IsFalse(new Lab().hpturn, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "hpturn"));
+            var seen = new HashSet<int>();
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = New("heropieces,hpturn", seed: seed); Set(g, Still, (1, 1), (2, 2), (3, 3), (4, 4));   // slot 0 waits
+                var before = (int[])g.gems.Clone(); g.sg[0] = 1; g.ice[8] = 1;   // a blast and an iced gem of colour 0 are passed over
+                g.res = new Res { T = 0 }; var back = Ops(Step1(g), "back").Single();
+                int j = back.Int("j"); Assert.IsTrue(back.Bool("turn")); Assert.AreEqual(0, back.Int("slot")); Assert.AreEqual(j, Rules.HeroCell(g, 0));
+                Assert.AreNotEqual(0, j); Assert.AreNotEqual(8, j); seen.Add(j);
+                CollectionAssert.AreEqual(before, g.gems, "no gem changes colour"); Assert.IsNull(g.res, "and no match starts");
+            }
+            Assert.Greater(seen.Count, 1, "which gem is up to chance");
+            var none = New("heropieces,hpturn"); Set(none, Still, (1, 1), (2, 2), (3, 3), (4, 4));
+            for (int j = 0; j < 25; j++) if (none.gems[j] == 0) none.ice[j] = 9;
+            none.res = new Res { T = 0 }; Assert.AreEqual(0, Ops(Step1(none), "back").Count); CollectionAssert.AreEqual(new[] { 0 }, none.hpq, "with no free gem of its colour it waits");
+        }
+
         [Test]
         public void ComingBackNeverTakesPlaysAwayBelowThree()
         {
@@ -807,7 +828,7 @@ namespace Heroes.Tests.EditMode
                 var r = new Rng(seed * 31); int N(int n) => (int)(r.Next() * n);
                 bool free = seed % 4 == 0; var t = new TeamPick[5];
                 for (int i = 0; i < 5; i++) { int c = free ? N(5) : i; t[i] = TeamPick.Pair(c, N(Data.Heroes[c].Length)); }
-                string lab = Full + (seed % 3 == 0 ? ",swapplaces,revive,wants" : "") + (seed % 5 == 0 ? ",shapes,preview" : "") + (seed % 7 == 0 ? ",boosts,swapcredit" : "");
+                string lab = Full + (seed % 3 == 0 ? ",swapplaces,revive,wants" : "") + (seed % 5 == 0 ? ",shapes,preview" : "") + (seed % 7 == 0 ? ",boosts,swapcredit" : "") + (seed % 2 == 0 ? ",hpturn" : "");
                 var g = NewTeam(lab, t, seed, seed % 5 == 4 ? (int?)null : seed % 5, seed % 11 == 0 ? new[] { "bench" } : null); Check(g);
                 foreach (var h in g.team) if (Data.PiecePowerOf(h.Name) != null) used.Add(h.Name);
                 g.boss.Hp = Math.Min(g.boss.Hp, 3000);
