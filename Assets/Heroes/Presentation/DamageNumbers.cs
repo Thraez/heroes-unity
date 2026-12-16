@@ -494,12 +494,15 @@ namespace Heroes.Presentation
             chainN = n; ChainText(n, k, 1f, k.chainLife, 1 + k.chainStepPunch * Mathf.Clamp(n - 1, 1, 6));
         }
 
+        /// <summary>The middle of the count: its foot stays on one line over the cast note, however big it is.</summary>
+        static Vector2 ChainAt(float size, DamageNumbersTuning k) => k.chainFoot + new Vector2(0, size * 0.36f);
+
         void ChainText(int n, DamageNumbersTuning k, float sizeMul, float life, float peak)
         {
             if (chainItem != null && chainItem.Alive) chainItem.life = Mathf.Min(chainItem.life, chainItem.age);   // one counter at a time
             int lv = Mathf.Clamp(n, 0, 5);
             var col = lv < 3 ? k.chainLowColour : k.chainColours[lv]; float size = (k.chainSizes[lv] + k.chainSizePast * Mathf.Clamp(n - 5, 0, 4)) * sizeMul;
-            var it = chainItem = Pop("x" + n, k.chainAt, col, size, life, k.chainRise, 1f);
+            var it = chainItem = Pop("x" + n, ChainAt(size, k), col, size, life, k.chainRise, 1f);
             if (it == null || !(it.data is TextMeshProUGUI t)) return;
             // the word over the number, a child so it bumps and fades with it
             var go = new GameObject("chain_word", typeof(RectTransform)); var rt = (RectTransform)go.transform;
@@ -552,9 +555,10 @@ namespace Heroes.Presentation
         void ChainBurst(int n, DamageNumbersTuning k)
         {
             var col = k.chainColours[k.chainColours.Length - 1];
-            Fx.ArtImpact(FxLayer.Impact, k.chainAt, col, k.chainBurstSize + k.chainBurstStep * Mathf.Min(4, n - k.chainBurstFrom), k.chainBurstLife, k.chainBurstBright);
+            var at = ChainAt(k.chainSizes[k.chainSizes.Length - 1], k);
+            Fx.ArtImpact(FxLayer.Impact, at, col, k.chainBurstSize + k.chainBurstStep * Mathf.Min(4, n - k.chainBurstFrom), k.chainBurstLife, k.chainBurstBright);
             var b = Fx.Sparks(Color.Lerp(col, Color.white, 0.3f), col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = k.chainSparkSpeed.x; b.speedMax = k.chainSparkSpeed.y; b.sizeMin = k.chainSparkSize.x; b.sizeMax = k.chainSparkSize.y;
-            Fx.Emit(FxLayer.Impact, k.chainAt, b);
+            Fx.Emit(FxLayer.Impact, at, b);
         }
 
         /// <summary>A big word stamped over a point: 140% to 100%, held, then faded (mega names, BROKEN).</summary>

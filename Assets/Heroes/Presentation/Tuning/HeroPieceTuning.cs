@@ -52,8 +52,11 @@ namespace Heroes.Presentation
 
         [Header("Power effects")]
         [Tooltip("Seconds the one-line note stays up for a piece power. A note from an ability is never replaced by one.")] public float noteSeconds = 1.3f;
-        [Tooltip("Ring on a cell a power touched: start and end radius.")] public Vector2 cellRing = new Vector2(40, 120);
-        [Tooltip("Seconds of a cell ring.")] public float cellRingLife = 0.4f;
+        [Tooltip("Width of the painted burst on a cell a power touched (a cell is 216 wide).")] public float burstSize = 220;
+        [Tooltip("How bright that burst is: its colour is added light, so at 1 a pale element nears white.")] [Range(0, 1)] public float burstBright = 0.8f;
+        [Tooltip("Who did it (Temper, Stonefall, Ditto): the thread of light from the hero to its cell, seconds and width.")] public float threadTime = 0.2f, threadWidth = 44;
+        [Tooltip("And how far the hero leans into it, play pixels.")] public float threadNudge = 16;
+        [Tooltip("Seconds of a cell burst.")] public float cellRingLife = 0.4f;
         [Tooltip("Glow size on a cell a power changed.")] public float cellGlow = 230;
         [Tooltip("Seconds a power's mote takes to fly to a hero or the boss.")] public float moteTime = 0.35f;
         [Tooltip("Seconds of a glow on a hero's figure (heal, guard, charge).")] public float figureGlowTime = 0.5f;
@@ -61,7 +64,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds of a painted strip.")] public float stripTime = 0.42f;
         [Tooltip("Stonefall: seconds after the rules' fall until the dust and the crack show, so they land with the gem.")] public float stoneLand = 0.22f;
         [Tooltip("Stonefall: width of the crack for a fall of one row, and what each more row adds.")] public Vector2 stoneCrack = new Vector2(210, 45);
-        [Tooltip("Joint hit: a ring that grows from the group's middle, start and end radius.")] public Vector2 jointRing = new Vector2(60, 420);
+        [Tooltip("Joint hit: the burst in the group's middle. Only the second number is used: its width.")] public Vector2 jointRing = new Vector2(60, 420);
         public Color healColour = new Color(0.55f, 1f, 0.6f, 1f);
         public Color guardColour = new Color(0.75f, 0.6f, 0.35f, 1f);
         [Tooltip("Guard rim behind the guarded hero's figure: the shield colour of the hero strips (#BFE6FF), its peak brightness, and the size of the rim copy (1 = the figure's own size, so a little over 1 shows as a soft edge).")] public Color guardRimColour = new Color(0.749f, 0.902f, 1f, 1f);

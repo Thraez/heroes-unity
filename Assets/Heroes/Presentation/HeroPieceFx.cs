@@ -21,17 +21,13 @@ namespace Heroes.Presentation
         static Color Core(int c) => HeroesPalette.Core(Mathf.Clamp(c, 0, 4));
         static bool Cell(int j) => j >= 0 && j < 25;
 
-        /// <summary>A cleared piece: a ghost medallion pops and fades where it stood, with a ring and a few glints.</summary>
+        /// <summary>A cleared piece: a ghost medallion pops and fades where it stood, with a burst of its colour and a few glints.</summary>
         public void Ghost(int j, int c)
         {
             if (S == null || !Cell(j)) return;
             var k = Tuning<HeroPieceTuning>.I; var at = HeroesFx.Cell(j); var col = Glow(c);
-            float tot = k.face + 2 * k.rim, grow = S.feel != null && S.feel.reducedMotion ? 1f : k.ghostGrow;
-            S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), at, Vector2.one * tot, Fx.Hdr(col, 0), FxMat.Add(2f), k.ghostTime, (it, p) =>
-            {
-                it.rt.localScale = Vector3.one * Mathf.Lerp(1f, grow, Ease.OutCubic(p));
-                it.img.color = Fx.Hdr(col, 1 - Ease.InQuad(p));
-            });
+            float tot = k.face + 2 * k.rim;
+            Open(at, col, tot * k.ghostGrow, k);
             Fx.Glow(FxLayer.BoardFx, at, col, k.cellGlow, k.ghostTime, 1.6f);
             Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(Core(c), col).Count(6));
         }
@@ -48,10 +44,10 @@ namespace Heroes.Presentation
             {
                 case "anvil":
                     // the blast itself slams in through BoardFx.Born; this marks who left it
-                    Fx.Ring(FxLayer.BoardFx, at, col, k.cellRing.x, k.cellRing.y * 1.3f, k.cellRingLife, 2.5f);
+                    Open(at, col, k.burstSize * 1.3f, k);
                     break;
                 case "spring":
-                    CellRing(at, k.healColour, k);
+                    Open(at, k.healColour, k.burstSize, k);
                     foreach (var h in Rules.Living(g))
                         if (h.Slot >= 0 && h.Slot < 5) fx.FigureGlow(h.Slot, k.healColour, k.figureGlowTime, p => 0.7f * Ease.Bump(p, 0.3f), 1f, false, true, 1.2f);
                     break;
@@ -66,7 +62,7 @@ namespace Heroes.Presentation
                         for (int b = row * 5; b < row * 5 + 5; b++)
                             if (b != j && g.hpc != null && g.hpc[b] >= 0)
                                 Fx.Bolt(FxLayer.BoardFx, at, HeroesFx.Cell(b), col, k.moteTime * 0.6f, 30, 0, null, FxShape.Glow, 2.5f, 6, 0, false, true);
-                        CellRing(at, col, k);
+                        Open(at, col, k.burstSize, k);
                         break;
                     }
                 case "flare":
@@ -163,6 +159,7 @@ namespace Heroes.Presentation
                     {
                         // his hammer comes down on the blast; the wide blast itself is the board's own
                         int b = e.Int("at"); if (!Cell(b)) break;
+                        From(slot, HeroesFx.Cell(b), col, k);
                         var p = HeroesFx.Cell(b); bool calm = Calm;
                         S.Sprite(FxLayer.BoardFx, FxArt.Pick("prop-hammer"), p, new Vector2(120, 180), new Color(1, 1, 1, 0), FxMat.Alpha(), 0.4f, (it, q) =>
                         {
@@ -170,13 +167,14 @@ namespace Heroes.Presentation
                             it.img.color = new Color(1, 1, 1, Ease.Win(q, 0, 0.1f) * (1 - Ease.Win(q, 0.6f, 1)));
                         }, 0, true);
                         Paint(FxLayer.BoardFx, p, "sun-flare", 0, k.cellGlow * 1.3f, 0.45f, 0, Color.white, 0.14f);
-                        CellRing(at, col, k);
+                        Open(at, col, k.burstSize, k);
                         break;
                     }
                 case "stonefall":
                     {
                         // he lands: dust to both sides and a crack that grows with the fall, then a stone's worth of light at the boss
                         float d = k.stoneLand, w = k.stoneCrack.x + k.stoneCrack.y * Mathf.Max(0, e.Int("rows") - 1); var boss = fx.BossCentre;
+                        From(slot, at, col, k);
                         Paint(FxLayer.BoardFx, at, "fx-crack", 0, w, 0.5f, Fx.Rand(-30, 30), Color.Lerp(col, Color.white, 0.3f), d);
                         for (int i = 0; i < 2; i++) Paint(FxLayer.BoardFx, at + new Vector2(i == 0 ? -70 : 70, -56), "fx-dust", i, 150, 0.55f, 0, new Color(0.85f, 0.78f, 0.62f), d);
                         BandShot.Dart(FxLayer.Travel, at, boss, 40, d, k.moteTime * 1.2f, "colossus-debris", 1, 70, () => Paint(FxLayer.Impact, boss, "fx-impact", 0, w, 0.4f, 0, col, 0));
@@ -203,6 +201,7 @@ namespace Heroes.Presentation
                     {
                         // the match flies again: a shard of night from Quill, and the mark of the copied match on the boss in its own colour
                         var boss = fx.BossCentre; var mc = Glow(e.Int("c")); int by = e.Int("by");
+                        From(slot, at, col, k);
                         BandShot.Burst(FxLayer.BoardFx, at, "dusk-sigil", 0, k.cellGlow, 0.45f);
                         for (int i = 0; i < 2; i++) BandShot.Dart(FxLayer.Travel, at, boss, 30 + 60 * i, 0.07f * i, k.moteTime * 1.3f, "dusk-shard", i, 80, null);
                         for (int i = 0; i < 2; i++) Paint(FxLayer.Impact, boss + new Vector2(50 * i - 25, 30 * i - 15), "fx-impact", 1 + i, 240 + 90 * i, 0.45f, 25 * i, mc, k.moteTime * 1.3f + 0.1f * i);
@@ -210,7 +209,7 @@ namespace Heroes.Presentation
                         break;
                     }
                 default:
-                    CellRing(at, col, k);
+                    Open(at, col, k.burstSize, k);
                     break;
             }
         }
@@ -252,7 +251,7 @@ namespace Heroes.Presentation
             if (S == null || !Cell(j)) return;
             var at = HeroesFx.Cell(j);
             Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(Core(c), Glow(c)).Count(8));
-            CellRing(at, Glow(c), Tuning<HeroPieceTuning>.I);
+            var k = Tuning<HeroPieceTuning>.I; Open(at, Glow(c), k.burstSize, k);
         }
 
         /// <summary>
@@ -288,8 +287,8 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// Pieces side by side went off together: a ring on each piece and a charge glow on each hero; a joint hit also pulls
-        /// a mote from every piece to the group's middle and throws a big ring from there.
+        /// Pieces side by side went off together: a burst on each piece and a charge glow on each hero; a joint hit also pulls
+        /// a mote from every piece to the group's middle and throws a big burst from there.
         /// </summary>
         public void Team(IReadOnlyList<int> cells, IReadOnlyList<int> slots, bool joint, Game g)
         {
@@ -304,26 +303,40 @@ namespace Heroes.Presentation
                 var at = HeroesFx.Cell(j);
                 int s = slots != null && i < slots.Count ? slots[i] : -1;
                 var col = g != null && s >= 0 && s < g.team.Length ? Glow(g.team[s].C) : gold;
-                Fx.Ring(FxLayer.BoardFx, at, col, k.cellRing.x, k.cellRing.y * (joint ? 1.4f : 1.1f), k.cellRingLife, 3f);
+                Open(at, col, k.burstSize * (joint ? 1.3f : 1.1f), k);
                 if (s >= 0 && s < 5) fx.CardGlow(s, 0.45f);
                 if (joint) Fx.Bolt(FxLayer.BoardFx, at, mid, gold, k.moteTime * 0.7f, 36, 0, null, FxShape.Glow, 3f, 6, 0, true, true);
             }
             if (!joint) return;
             float t = k.moteTime * 0.7f;
-            Fx.Ring(FxLayer.Impact, mid, gold, k.jointRing.x, k.jointRing.y, 0.5f, 3f, true, t);
+            Paint(FxLayer.Impact, mid, "fx-impact", 2, k.jointRing.y, 0.5f, Fx.Rand(0, 360), gold, t);
             Fx.Glow(FxLayer.Impact, mid, Color.white, k.cellGlow * 1.6f, 0.4f, 2.5f, t);
             S.After(t, () => S.Shake(2), true);
         }
 
-        /// <summary>A queued piece came back: a ring and glints on its cell as the drop lands.</summary>
+        /// <summary>A queued piece came back: a burst and glints on its cell as the drop lands.</summary>
         public void Back(int j, int c, float land)
         {
             if (S == null || !Cell(j)) return;
             var k = Tuning<HeroPieceTuning>.I; var at = HeroesFx.Cell(j);
-            Fx.Ring(FxLayer.BoardFx, at, Glow(c), k.cellRing.x, k.cellRing.y, k.cellRingLife, 2.5f, false, land * 0.8f);
+            Open(at, Glow(c), k.burstSize, k, land * 0.8f);
             S.After(land * 0.8f, () => Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(Core(c), Glow(c)).Count(6)), true);
         }
 
-        static void CellRing(Vector2 at, Color col, HeroPieceTuning k) => Fx.Ring(FxLayer.BoardFx, at, col, k.cellRing.x, k.cellRing.y, k.cellRingLife, 2.5f);
+        /// <summary>The mark on a cell a power touched: a painted burst in the hero's colour, turned a new way each time. It was a
+        /// drawn ring so bright that every colour burnt out to the same white circle.</summary>
+        void Open(Vector2 at, Color col, float width, HeroPieceTuning k, float delay = 0)
+            => Paint(FxLayer.BoardFx, at, "fx-impact", Fx.Rand(0, 1) < 0.5f ? 0 : 3, width, k.cellRingLife, Fx.Rand(0, 360), new Color(col.r * k.burstBright, col.g * k.burstBright, col.b * k.burstBright), delay);
+
+        /// <summary>Who did it: a thread of light in the hero's colour runs from its figure to the cell and the figure lights up,
+        /// so a power on the board points back at its owner. With Reduced motion only the figure lights up.</summary>
+        void From(int slot, Vector2 to, Color col, HeroPieceTuning k)
+        {
+            if (slot < 0 || slot >= 5) return;
+            fx.FigureGlow(slot, col, k.figureGlowTime, p => 0.7f * Ease.Bump(p, 0.15f), 1f, false, true, 1.2f);
+            if (Calm) return;
+            fx.Nudge(slot, Vector2.down * k.threadNudge, 0.25f);
+            Fx.Bolt(FxLayer.Travel, HeroesFx.Card(slot), to, col, k.threadTime, k.threadWidth, 0, null, FxShape.Glow, 1.6f, 8, 0, true, true);
+        }
     }
 }
