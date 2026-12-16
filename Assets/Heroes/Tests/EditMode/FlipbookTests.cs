@@ -44,6 +44,17 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(new Rect(0, 0.5f, 0.25f, 0.5f), Once.Uv(0)); Assert.AreEqual(new Rect(0.75f, 0.5f, 0.25f, 0.5f), Once.Uv(3)); Assert.AreEqual(new Rect(0, 0, 0.25f, 0.5f), Once.Uv(4));
         }
 
+        [Test]
+        public void ASheetWithWeakLastFramesFadesBeforeThem()
+        {
+            var f = new FlipSheet(4, 2, 8, 10, false, 2, false, 4, 6);
+            Assert.AreEqual(0.6f, f.Length, 0.001f); Assert.AreEqual(1, f.Strength(4)); Assert.AreEqual(0.5f, f.Strength(5), 0.001f); Assert.AreEqual(0, f.Strength(6)); Assert.AreEqual(0, f.Strength(8));
+            Assert.AreEqual(1, Once.Strength(8), "the others play to their end");
+            Fx.FlipOver(f, 0.5f, false, out _, out _, out float run, out _); Assert.AreEqual(5, Mathf.FloorToInt(run * 8), "particles stop there too");
+            // the two the judges named: water hung in the air, frost turned square from about frame 10
+            Assert.AreEqual(10, FxArt.Flip("flip-water-burst").fade); Assert.Less(FxArt.Flip("flip-water-burst").Length, 0.5f); Assert.LessOrEqual(FxArt.Flip("flip-frost-burst").gone, 13);
+        }
+
         // light must not get brighter or darker half way between two frames, and a cut-out must not turn see-through there
         [Test]
         public void FramesCrossOverWithoutADip()
@@ -84,10 +95,10 @@ namespace Heroes.Tests.EditMode
                 int most = name == "flip-finisher" || name == "flip-portal-swirl" ? 384 : 256;   // the two big ones
                 Assert.That(t.width / f.cols, Is.InRange(128, most), name); Assert.That(t.height / f.rows, Is.InRange(128, most), name);
                 Assert.LessOrEqual(Mathf.Max(t.width, t.height), 1536, name); Assert.AreEqual(0, t.width % 4 + t.height % 4, name);
-                Assert.AreEqual(f.cols * f.rows, f.frames, name + " has empty cells"); Assert.Less(f.peak, f.frames, name);
+                Assert.AreEqual(f.cols * f.rows, f.frames, name + " has empty cells"); Assert.Less(f.peak, f.gone > 0 ? f.fade : f.frames, name + ": the still frame is a strong one");
                 var last = FxArt.Get(name, f.frames - 1); Assert.AreEqual(t.width / f.cols, last.rect.width, 0.01f, name); Assert.AreEqual(0, last.rect.y, 0.01f, name + ": the last frame is in the bottom row");
             }
-            Assert.AreEqual(18, n);
+            Assert.AreEqual(17, n);
         }
 
         // a grey sheet drawn without its tint comes out white, and a coloured one with a tint comes out muddy
@@ -97,7 +108,7 @@ namespace Heroes.Tests.EditMode
             var grey = new List<string>(); foreach (var name in FxArt.Flips) if (FxArt.Tintable(name)) grey.Add(name);
             CollectionAssert.AreEquivalent(new[] { "flip-dust-puff", "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl" }, grey);
             foreach (var name in new[] { "flip-water-burst", "flip-finisher", "flip-shadow-burst", "flip-root-burst" }) Assert.IsFalse(FxArt.Additive(name), name + " is a cut-out");
-            foreach (var name in new[] { "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-ember-swirl", "flip-frost-burst" }) Assert.IsTrue(FxArt.Additive(name), name + " is light on black");
+            foreach (var name in new[] { "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst" }) Assert.IsTrue(FxArt.Additive(name), name + " is light on black");
         }
 
         [Test]

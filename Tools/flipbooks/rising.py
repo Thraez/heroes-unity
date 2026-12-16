@@ -1,16 +1,12 @@
-"""The two that rise and loop: heal-bloom (soft light, curling ribbons and motes, grey to be tinted) and ember-swirl (a loose
-spiral of embers in warm smoke). Both additive.
+"""heal-bloom: soft light that rises with curling ribbons and motes, and loops. Grey to be tinted, additive.
 
 The air is the plume sim of fire-stream, slower and wider. The motes ride a screw path round it: dimmer and smaller behind,
 brighter and bigger in front. Every mote makes a whole number of trips a loop, so the loop closes by itself."""
-import sys
 import numpy as np
 from kit import *
 from plume import plume
 R = 512
 GLOW = [(0, (0, 0, 0)), (.1, (18, 18, 19)), (.25, (54, 55, 57)), (.45, (108, 110, 113)), (.65, (172, 174, 177)), (.85, (232, 233, 235)), (1.1, (255, 255, 255))]
-SMOKE = [(0, (0, 0, 0)), (.1, (14, 7, 7)), (.3, (44, 19, 14)), (.5, (84, 36, 20)), (.7, (140, 62, 22)), (.9, (212, 104, 30)), (1.1, (255, 170, 70))]
-EMBER = [(0, (0, 0, 0)), (.15, (70, 14, 4)), (.35, (170, 40, 2)), (.55, (246, 98, 4)), (.75, (255, 178, 40)), (.92, (255, 240, 150)), (1.1, (255, 255, 230))]
 
 
 def dot(h, x, y, rad, lum, star=0.0, along=None, long=1.0):
@@ -46,25 +42,5 @@ def heal(frames=30, fps=20, seed=3):
     pack("heal-bloom", out, 6, fps, loop=True)
 
 
-def ember(frames=30, fps=20, seed=8):
-    air = plume(frames, fps, [(0, (0, 0, 0)), (1, (255, 255, 255))], 120, 520, 2.6, .30, .70, 34, 31, 8, 40, 5, .16); r = np.random.default_rng(seed); out = []
-    bits = [(r.random(), (k % 2) * 3.14 + r.normal(0, .55), r.uniform(.55, 1.2), r.choice([2.2, 2.8, 3.6, 4.6, 6], p=[.28, .28, .24, .13, .07]), r.uniform(0, 6.283), r.integers(2, 5)) for k in range(78)]
-    path = lambda s, a0, w: (256 + np.cos(a0 + s * 8.2) * (36 + 150 * s ** .8) * w * (1 - .25 * s), 452 - 412 * s + np.sin(a0 + s * 8.2) * (12 + 26 * s) * w)
-    for i in range(frames):
-        t = i / frames; a = np.clip(air[i][..., 0], 0, 1); smoke = ramp(steps(np.clip(a * .66 * smooth(474, 250, np.mgrid[0:R, 0:R][0]), 0, 1), 7, .5), SMOKE); h = np.zeros((R, R), np.float32)
-        for p0, a0, w, sz, ph, f in bits:
-            s = (p0 + t) % 1; x, y = path(s, a0, w); x2, y2 = path(max(0, s - .016), a0, w); z = np.sin(a0 + s * 8.2); k = smooth(0, .08, s) * smooth(1, .55, s); wink = .72 + .28 * np.sin(ph + 2 * np.pi * f * t)
-            ln = np.hypot(x - x2, y - y2); dot(h, x, y, sz * (.8 + .3 * z) * (.45 + .55 * k), k * wink * (.86 + .22 * z), along=np.arctan2(y - y2, x - x2), long=1 + ln / sz * .42)
-        for p0, a0, w, sz, ph, f in bits:      # each ember's tail bends along its own way
-            s = (p0 + t) % 1; z = np.sin(a0 + s * 8.2)
-            for b in np.linspace(0, 1, 46)[1:]:
-                u = s - b * .055
-                if u > 0: X_, Y_ = path(u, a0, w); dot(h, X_, Y_, max(.9, sz * .7 * (1 - b)), smooth(0, .08, s) * smooth(1, .55, s) * (.62 + .2 * z) * (1 - b) ** .8)
-        e = ramp(steps(np.clip(h + .34 * blur(h, 7), 0, 1.08), 9, .6), EMBER); out.append(np.maximum(smoke, e) * edge_fade(R, R, 22)[..., None])
-    pack("ember-swirl", out, 6, fps, loop=True)
-
-
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["heal-bloom", "ember-swirl"]
-    if "heal-bloom" in want: heal()
-    if "ember-swirl" in want: ember()
+    heal()
