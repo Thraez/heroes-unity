@@ -62,6 +62,23 @@ namespace Heroes.Presentation.Abilities
             }, delay, true);
         }
 
+        /// <summary>A flash of light where the painted sun-flare stood, about as wide. The sheet opens and dies by itself, so it needs no swell or fade on top. Null without the sheet.</summary>
+        public static FxItem Flash(FxLayer layer, Vector2 at, float width, float life, float turn = 0, Color? tint = null, float delay = 0)
+            => Fx.Flip(layer, "flip-light-flash", at, Mathf.Min(width * K.flashWider, K.flashMost), Life(Mathf.Max(life, K.lightLife)), tint, turn, K.lightBright, delay, true);
+
+        /// <summary>Fire that opens where the painted ember-burst stood. Null without the sheet.</summary>
+        public static FxItem Blaze(FxLayer layer, Vector2 at, float width, float life, float turn = 0, float delay = 0)
+            => Fx.Flip(layer, "flip-fire-burst", at, Mathf.Min(width * K.flashWider, K.flashMost), Life(Mathf.Max(life, K.fireLife)), null, turn, K.fireBright, delay, true);
+
+        /// <summary>Dust thrown up from a point on the ledge, in <paramref name="tint"/>, its foot on the point. Null without the sheet.</summary>
+        public static FxItem Dust(Vector2 foot, float width, Color tint, float life, bool left, float drift = 0, float delay = 0)
+        {
+            int side = left ? -1 : 1;
+            var it0 = Fx.Flip(FxLayer.Impact, "flip-dust-puff", foot, width, Life(life), tint, 0, 1f, delay, true, (it, g, p) => it.rt.anchoredPosition = foot + Vector2.right * side * drift * (g.Still ? 1 : Ease.OutCubic(p)));
+            if (it0 != null) { it0.rt.pivot = new Vector2(0.5f, 0.21f); it0.rt.localScale = new Vector3(side, 1, 1); }
+            return it0;
+        }
+
         /// <summary>The element's painted bits, thrown from a hit in one system. Nothing under Reduced motion.</summary>
         static void Throw(FxLayer layer, Vector2 at, float size, string art, int n, Vector2 dot, float gravity, float delay)
         {

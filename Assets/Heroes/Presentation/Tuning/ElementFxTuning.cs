@@ -67,5 +67,9 @@ namespace Heroes.Presentation
 
         [Header("Wide blasts on the board")]
         [Tooltip("Width of the element's sheet on the gem that blows up: rocket or cross, bomb, canvas pixels.")] public Vector2 blastSize = new Vector2(330, 460);
+
+        [Header("Where a sheet stands in for a painted flare or burst")]
+        [Tooltip("The sheets start small and fill 85 percent of their cell, so they are drawn this much wider than the painting was.")] public float flashWider = 1.15f;
+        [Tooltip("Widest a sheet is drawn, canvas pixels: twice its cell.")] public float flashMost = 512;
     }
 }

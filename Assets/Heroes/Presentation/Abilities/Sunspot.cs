@@ -52,7 +52,8 @@ namespace Heroes.Presentation.Abilities
             // the landing: a painted burst of sunlight that opens over the cell (sun-flare), or the soft painted ring
             var flare = FxArt.Pick("sun-flare");
             var S = FxStage.I;
-            if (flare != null && S != null)
+            if (ElementFx.Flash(FxLayer.BoardFx, at, FlareSize, 0.45f, Fx.Rand(0, 360)) != null) { }
+            else if (flare != null && S != null)
             {
                 float turn = Fx.Rand(0, 360);
                 var it0 = S.Sprite(FxLayer.BoardFx, flare, at, Vector2.one * FlareSize * 0.5f, new Color(1, 1, 1, 0), FxMat.Add(Bright), 0.45f, (it, p) =>

@@ -151,10 +151,13 @@ namespace Heroes.Presentation.Abilities
             if (land != null) S.After(delay + travel, land, true);
         }
 
-        /// <summary>One painted piece that opens at a point and fades. Real time.</summary>
+        /// <summary>One painted piece that opens at a point and fades; a sun flare or a fire burst plays its moving sheet instead. Real time.</summary>
         public static FxItem Burst(FxLayer layer, Vector2 at, string art, int cell, float width, float life, float turn = 0, float bright = 1.2f)
         {
             var S = FxStage.I; var sp = FxArt.Pick(art, cell); if (S == null || sp == null) return null;
+            // the two big painted bursts move now: the sheet opens, curls and dies by itself
+            var live = art == "sun-flare" ? ElementFx.Flash(layer, at, width, life, turn) : art == "ember-burst" ? ElementFx.Blaze(layer, at, width, life, turn) : null;
+            if (live != null) return live;
             bool calm = S.feel != null && S.feel.reducedMotion;
             var it0 = S.Sprite(layer, sp, at, new Vector2(width, width / Mathf.Max(0.05f, FxArt.Aspect(art))), new Color(1, 1, 1, 0), FxArt.Additive(art) ? FxMat.Add(bright) : FxMat.Alpha(), life, (it, p) =>
             {
