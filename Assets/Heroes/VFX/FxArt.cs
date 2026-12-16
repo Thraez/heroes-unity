@@ -63,8 +63,8 @@ namespace Heroes.VFX
             { "flip-shadow-wisp", new FlipSheet(6, 5, 30, 18, true, 7, true) },
             { "flip-ice-shatter", new FlipSheet(6, 4, 24, 30, false, 4) },
             { "flip-water-burst", new FlipSheet(6, 4, 24, 30, false, 8, true) },
-            { "flip-lightning-strike", new FlipSheet(5, 4, 20, 30, false, 2, true) },
-            { "flip-slash-arc", new FlipSheet(5, 4, 20, 30, false, 3) },
+            { "flip-lightning-strike", new FlipSheet(5, 4, 20, 30, false, 2, true) },   // frame 5 is brighter but shows two bolts at once
+            { "flip-slash-arc", new FlipSheet(5, 4, 20, 30, false, 4) },
             { "flip-heal-bloom", new FlipSheet(6, 5, 30, 20, true, 12, true) },
             { "flip-finisher", new FlipSheet(4, 4, 16, 18, false, 6, true) },        // 384 px cells
             { "flip-shadow-burst", new FlipSheet(6, 5, 30, 30, false, 16) },

@@ -209,6 +209,10 @@ often for line numbers. The wiring rules above still hold.
 Two traps. A grey sheet with no tint comes out white, so always give it one. `flip-shadow-burst` hits on its 11th frame, not
 its first: start it 0.33 s before the hit, or it lands late.
 
+Weakest of the ten, so judge them in a clip before relying on them: `flip-ember-swirl` (the spiral hardly reads, it looks
+like loose sparks), `flip-water-burst` (it hangs still for a moment in the middle) and `flip-frost-burst` (a little square
+as it fades).
+
 ### Do these first
 
 | | Where | Sheet | Why |
@@ -263,16 +267,16 @@ These lines say what to add or swap on top.
 
 | Gain | Where | Sheet |
 |---|---|---|
-| High | `BoardLook.Lightning`, the bolts a prism throws | Keep the drawn line for the way there, and end each on a small `flip-lightning-strike` in the gem's colour. Six at most, the rest keep the flash |
+| High | `BoardLook.Blast`, kind 2 (a prism takes every gem of one colour) | A small `flip-lightning-strike` in that colour, its foot on the gem. Six at most, the rest keep what they have |
 | High | `BoardLook.Blast`, kind 4 (two prisms, the whole board) | `flip-portal-swirl` that closes over the board for 0.5 s, then `flip-finisher` at 800 |
 | Medium | `BoardLook.Blast`, kind 3 (two blasts) and `BoardFx.Fusion` | `flip-finisher` at 560 in place of the element's sheet |
 | Medium | `BoardFx.RootThorns`, a root shell landing | `flip-root-burst`, 200 wide, for its first 0.4 s. The shell outline has to take over, so fade it early |
 | Medium | `BoardFx.EmberBoom`, at the hero's chest | `flip-ember-swirl` for half a second after the burst |
-| Medium | `BoardLook.Spell`, the square that heals and the L that hits | `flip-heal-bloom` on the healed hero, `flip-lightning-strike` on the boss |
+| Medium | `BoardLook.Spell`, the square that heals and the L that hits (`BoardLook.Lightning`) | `flip-heal-bloom` on the healed hero. Keep the drawn bolt for the way to the boss and end it on `flip-lightning-strike` |
 | Low | `BoardFx.Thaw` and `BoardLook.FrostLand` | `flip-frost-burst` at 160 on a thaw only. A landing must stay clear: the player needs the gem's colour |
 
 ### What it costs
 
-The ten take 17.6 MB on a phone at one byte a pixel, if all are loaded at once: 2.25 each for the two big ones, 1.9 for
-heal, shadow, root and ember, 1.6 for frost, 1.5 for water, 1.25 for lightning and slash. With the first eight that is
-29.4 MB. A fight needs only its own heroes' and boss's sheets, so load those when it starts and let the others go.
+The ten take 18.4 MB on a phone at one byte a pixel, if all are loaded at once: 2.4 each for the two big ones, 2.0 for
+heal, shadow, root and ember, 1.6 for frost and water, 1.3 for lightning and slash. With the first eight that is
+30.8 MB. A fight needs only its own heroes' and boss's sheets, so load those when it starts and let the others go.
