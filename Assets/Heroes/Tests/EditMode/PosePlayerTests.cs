@@ -214,6 +214,31 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ASecondStrikeShowsRightAfterTheHitAndOnlyWhereItIsPainted()
+        {
+            foreach (bool has in new[] { true, false })
+            {
+                var p = New(); p.hasStrike2 = has; var shot = new object(); float t = 0; int second = 0, follow = 0;
+                for (; t < 0.9f; t += Dt) { p.Cast(shot, t, 0.62f, false, false); p.Step(Dt, false); Assert.AreNotEqual(HeroPose.Strike2, p.Pose, "not before the hit"); }
+                for (int i = 0; i < 6; i++) { p.Cast(shot, t, 0.62f, true, true); p.Step(0, false); Assert.AreEqual(HeroPose.Strike, p.Pose, "the hit-stop holds the strike"); }
+                for (int i = 0; i < 60; i++)
+                {
+                    p.Cast(shot, t, 0.62f, true, false); p.Step(Dt, false); Assert.IsFalse(p.Struck, "one smear");
+                    if (has && i == 0) Assert.AreEqual(HeroPose.Strike2, p.Pose, "the first step after it");
+                    if (p.Pose == HeroPose.Strike2) { second++; Assert.AreEqual(0, follow); } else if (p.Pose == HeroPose.Follow) follow++;
+                }
+                if (has) Assert.That(second * Dt, Is.InRange(0.06f, 0.14f), "2 to 4 frames"); else Assert.AreEqual(0, second);
+                Assert.Greater(follow, 0); Assert.AreEqual(HeroPose.Base, p.Pose);
+
+                // a match: the strike, the second one, and back
+                p.Match(1, 0.2f); var seen = new List<HeroPose>(); int hits = 0;
+                for (int i = 0; i < 60; i++) { p.Step(Dt, false); if (p.Struck) hits++; if (seen.Count == 0 || seen[seen.Count - 1] != p.Pose) seen.Add(p.Pose); }
+                CollectionAssert.AreEqual(has ? new[] { HeroPose.Base, HeroPose.Windup, HeroPose.Strike, HeroPose.Strike2, HeroPose.Base } : new[] { HeroPose.Base, HeroPose.Windup, HeroPose.Strike, HeroPose.Base }, seen);
+                Assert.AreEqual(1, hits);
+            }
+        }
+
+        [Test]
         public void ALaterLinkStrikesBigger()
         {
             var k = UnityEngine.ScriptableObject.CreateInstance<HeroPoseTuning>();

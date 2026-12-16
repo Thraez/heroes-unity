@@ -90,7 +90,7 @@ namespace Heroes.Presentation
             v.look = v.artFigure && HeroPoseArt.Has(slug) ? HeroPoseLook.Find(slug) : null; v.shown = null; v.shownCast = false; v.behind = v.casting = false; v.castK = v.castX = v.figShift = 0;
             if (v.look == null) { v.player = null; return; }
             if (v.player == null) { v.player = new PosePlayer { phase = i * 0.37f }; fresh = true; }
-            v.player.m = pk.motion; v.player.hasIdleB = v.look.idleB;
+            v.player.m = pk.motion; v.player.hasIdleB = v.look.idleB; v.player.hasStrike2 = v.look.At(HeroPose.Strike2) != null;
             if (fresh) v.player.Reset();
             var fr = v.figure.rectTransform; Vector2 size = fr.sizeDelta, at = fr.anchoredPosition;
             // play pixels for one pixel of the library figure, then the place of the canvas's hips in the pose box
@@ -131,7 +131,7 @@ namespace Heroes.Presentation
         /// <summary>Sideways move of a match pose in this slot: the look's own, and in from the side of the screen when a strike's tip would leave it.</summary>
         static float PoseShift(int slot, HeroView v, HeroPose p, HeroPoseTuning k, out bool edge)
         {
-            edge = false; if (slot == 0 || (p != HeroPose.Strike && p != HeroPose.Follow)) return 0;
+            edge = false; if (slot == 0 || (p != HeroPose.Strike && p != HeroPose.Strike2 && p != HeroPose.Follow)) return 0;
             var pt = v.look.At(HeroPose.Strike); if (pt == null) return 0;
             float shift = slot < N - 1 ? pt.shift : 0;
             float over = FightLayout.Col(slot) + v.hipAt.x + shift + (pt.tip.x - k.hips.x) * v.poseU * pt.scale - (W - k.edge);
@@ -155,7 +155,7 @@ namespace Heroes.Presentation
             var pt = v.look.At(p); var sp = HeroPoseArt.Get(slug, p); float u = v.poseU * (pt != null ? pt.scale : 1);
             // a caster moves as a whole (PoseHero), so its figure keeps one place from the windup to the follow-through
             v.behind = false; float shift = v.figShift = cast ? 0 : PoseShift(slot, v, p, k, out v.behind);
-            if (!cast && v.look.wideStrike && p == HeroPose.Strike) v.behind = true;
+            if (!cast && v.look.wideStrike && (p == HeroPose.Strike || p == HeroPose.Strike2)) v.behind = true;
             foreach (var im in new[] { v.figure, v.flash, v.silhouette })
             {
                 im.sprite = sp; var rt = im.rectTransform;

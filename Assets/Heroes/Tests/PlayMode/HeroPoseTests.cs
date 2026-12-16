@@ -54,8 +54,8 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)]
         public IEnumerator ACastCoilsStrikesOnTheReleaseAndSettles([Values(0, 1, 2, 3, 4)] int slot) { yield return Cast(slot, 1); }
 
-        /// <summary>Pyra in slot 0, in place of the first of the five.</summary>
-        [UnityTest, Timeout(600000)] public IEnumerator PyrasCastDoesTheSame() { yield return Cast(0, 0); }
+        /// <summary>Pyra has the second strike pose: her arm comes through right after the hit.</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator PyrasCastHasASecondStrike() { yield return Cast(0, 0); }
 
         static IEnumerator Cast(int slot, int first)
         {
@@ -94,6 +94,8 @@ namespace Heroes.Tests.PlayMode
                 yield return null;
             }
             Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "on the hit frame");
+            bool second = HeroPoseLook.Find(name).At(HeroPose.Strike2) != null; if (first == 0) Assert.IsTrue(second, name);
+            if (second) { yield return Until(() => Hg.HeroPoseNow(slot) != HeroPose.Strike, "the end of the strike", 60); Assert.AreEqual(HeroPose.Strike2, Hg.HeroPoseNow(slot)); FxCapture.Shot("poses_strike2_" + name); }
             yield return Until(() => Hg.HeroPoseNow(slot) == HeroPose.Follow, "the follow-through", 90); FxCapture.Shot("poses_follow_" + name);
             yield return Until(() => Hg.HeroPoseNow(slot) != HeroPose.Follow, "the end of it", 90);
         }

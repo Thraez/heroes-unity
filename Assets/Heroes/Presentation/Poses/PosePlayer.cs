@@ -34,6 +34,8 @@ namespace Heroes.Presentation
         public float follow = 0.34f;
         /// <summary>Seconds a cast's strike stays after its hit, the hit-stop not counted (2 to 3 frames at 30 fps).</summary>
         public float holdHit = 0.08f;
+        /// <summary>Seconds the second strike shows, for a hero who has one: in a cast from the end of the hit-stop, in a match after the strike.</summary>
+        public float strike2 = 0.1f;
         /// <summary>The longest a cast's strike waits for its hit, in seconds.</summary>
         public float holdMost = 1.4f;
         /// <summary>Seconds the hurt pose shows on a hit, and on a light or shielded one.</summary>
@@ -66,6 +68,8 @@ namespace Heroes.Presentation
         public bool calm, fast;
         /// <summary>The second idle pose may be used.</summary>
         public bool hasIdleB;
+        /// <summary>The hero has a second strike pose: the arm has come through, right after the hit.</summary>
+        public bool hasStrike2;
         /// <summary>Where in the idle swap this hero starts, as a share of one change, so a row never swaps together.</summary>
         public float phase;
 
@@ -91,7 +95,7 @@ namespace Heroes.Presentation
         double now; float idleT;
         bool down; float downAge, riseAge = -1;
         // cast
-        object cast; enum Stage { None, Coil, Strike, Follow }
+        object cast; enum Stage { None, Coil, Strike, Strike2, Follow }
         Stage stage; float stageAge, castT, castRelease, castLeft = -1, hitAge; bool castHit, castGone, stopped;
         // hurt
         float hurtAge = -1, hurtLen, hurtAmp;
@@ -177,6 +181,8 @@ namespace Heroes.Presentation
                 else if (castGone) { stage = Stage.None; Settle(0.6f); }
             }
             if (stage == Stage.Strike && castHit) hitAge += dt;
+            if (hasStrike2 && stage == Stage.Strike && castHit && !stopped && hitAge > 0 && stageAge >= m.strike * F) { stage = Stage.Strike2; stageAge = 0; }
+            if (stage == Stage.Strike2 && stageAge >= m.strike2 * F) { stage = Stage.Follow; stageAge = 0; }
             if (stage == Stage.Strike && ((castHit && !stopped && hitAge >= m.holdHit && stageAge >= m.strike * F) || castGone || stageAge > m.holdMost)) { stage = Stage.Follow; stageAge = 0; }
             if (stage == Stage.Follow && stageAge >= m.follow * F) { stage = Stage.None; Settle(1f); }
             if (castGone && stage == Stage.None) cast = null;
@@ -187,7 +193,7 @@ namespace Heroes.Presentation
             // attack
             if (hasA && now >= a.at && !a.done) { a.done = true; lastStrike = a.at; Power = a.power; }
             float hold = m.strike * F;
-            bool ends = hasA && a.done && now >= a.at + hold * (0.8f + 0.2f * a.power);
+            bool ends = hasA && a.done && now >= a.at + hold * (0.8f + 0.2f * a.power) + (hasStrike2 && !(hasB && now >= b.at - m.windup) ? m.strike2 * F : 0);   // the next strike cuts the second one
             if (ends && followAt >= 0) ends = now >= followAt + m.lastFollow * F || (hasB && now >= b.at - m.windup);
             else if (ends && !hasB && a.link >= m.lastLink && a.link == chainLink)
             {
@@ -245,6 +251,7 @@ namespace Heroes.Presentation
                 Set(HeroPose.Windup, PoseAct.Cast, x, 0, sx, sy, lean);
                 return;
             }
+            if (stage == Stage.Strike2) { ShowStrike2(PoseAct.Cast, stageAge, 1.2f); return; }
             if (stage == Stage.Strike) { ShowStrike(PoseAct.Cast, castHit ? Math.Min(stageAge, hitAge + 0.03f) : stageAge, 1.2f); return; }   // it jolts once more as it lands
             ShowFollow(PoseAct.Cast, stageAge / Math.Max(0.01f, m.follow * F), 1);
         }
@@ -262,6 +269,12 @@ namespace Heroes.Presentation
             Set(HeroPose.Strike, act, 20, 0, 1 - 0.02f * k, 1 + 0.045f * k, 0.8f + 2f * k);
         }
 
+        /// <summary>The arm has come through: a push forward that eases out.</summary>
+        void ShowStrike2(PoseAct act, float age, float power)
+        {
+            float k = Exp(-age * 18f) * power; Set(HeroPose.Strike2, act, 34 - 14 * k, 0, 1 + 0.03f * k, 1 - 0.03f * k, 2.4f - 1.2f * k);
+        }
+
         void ShowAttack()
         {
             if (now < a.at)
@@ -270,6 +283,7 @@ namespace Heroes.Presentation
                 Set(HeroPose.Windup, PoseAct.Attack, -16 * a.power, 0, 1 + 0.012f * a.power, 1 - 0.025f * u * a.power, -1.5f * a.power);
             }
             else if (followAt >= 0) ShowFollow(PoseAct.Attack, (float)(now - followAt) / Math.Max(0.01f, m.lastFollow * F), 0.7f);
+            else if (hasStrike2 && now >= a.at + m.strike * F * (0.8f + 0.2f * a.power)) ShowStrike2(PoseAct.Attack, (float)(now - a.at) - m.strike * F * (0.8f + 0.2f * a.power), a.power);
             else ShowStrike(PoseAct.Attack, (float)(now - a.at), a.power);
         }
 
