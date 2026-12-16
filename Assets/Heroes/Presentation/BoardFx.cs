@@ -31,6 +31,8 @@ namespace Heroes.Presentation
         readonly List<(int j, FxItem it)> pops = new List<(int, FxItem)>();
         int[] lastFall;
         FxItem focusBlast;
+        sealed class IgnitionCue { public int before, after; }
+        readonly List<IgnitionCue> pendingIgnitions = new List<IgnitionCue>();
 
         public BoardFx(HeroesFx fx) { this.fx = fx; }
         FxStage S => fx.S;
@@ -39,7 +41,7 @@ namespace Heroes.Presentation
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
-            EndItem(focusBlast); focusBlast = null;
+            EndItem(focusBlast); focusBlast = null; pendingIgnitions.Clear();
             ClearHint(); idleT = 0;
             link.Clear(); tag.Clear(); leaving.Clear(); linkAt = tagAt = -9; tagRank = 0;
         }
@@ -215,7 +217,7 @@ namespace Heroes.Presentation
             var tk = Tuning<BoardFxTuning>.I;
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
             foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
-            pendingBorn.Clear(); groups.Clear(); pops.Clear(); lastFall = null;
+            pendingBorn.Clear(); groups.Clear(); pops.Clear(); lastFall = null; pendingIgnitions.Clear();
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
@@ -327,6 +329,9 @@ namespace Heroes.Presentation
             }
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+            // The ring that caught fire stays attached to its gem as gravity pulls it down.
+            foreach (var cue in pendingIgnitions) cue.after = LandedCell(cue.before);
+            pendingIgnitions.Clear();
         }
 
         /// <summary>
@@ -606,6 +611,8 @@ namespace Heroes.Presentation
             {
                 int dest = fed[i];
                 if (dest < 0 || dest >= 25 || dest == source) continue;
+                var cue = new IgnitionCue { before = dest, after = dest };
+                pendingIgnitions.Add(cue);
                 var to = HeroesFx.Cell(dest);
                 int gemColour = colours != null && i < colours.Count ? colours[i] : e.Int("k");
                 var tint = HeroesPalette.Glow(Mathf.Clamp(gemColour, 0, 4));
@@ -614,7 +621,7 @@ namespace Heroes.Presentation
                 S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), from, Vector2.one * 40,
                     tint, FxMat.Add(1.1f), travel, (it, p) =>
                     {
-                        it.rt.anchoredPosition = Vector2.Lerp(from, to, Ease.OutCubic(p));
+                        it.rt.anchoredPosition = Vector2.Lerp(from, HeroesFx.Cell(cue.after) + Offset(cue.after), Ease.OutCubic(p));
                         it.rt.sizeDelta = Vector2.one * (40f - 18f * p);
                         it.img.color = Fx.Hdr(tint, 0.5f * (1 - 0.6f * p));
                     }, 0, true);
@@ -623,6 +630,7 @@ namespace Heroes.Presentation
                     tint, FxMat.Add(1.1f), 0.20f, (it, p) =>
                     {
                         float q = Mathf.Clamp01((p * 0.20f - travel) / 0.09f);
+                        it.rt.anchoredPosition = HeroesFx.Cell(cue.after) + Offset(cue.after);
                         it.rt.sizeDelta = Vector2.one * Mathf.Lerp(215, 136, Ease.InQuad(q));
                         it.img.color = Fx.Hdr(tint, p * 0.20f < travel ? 0 : 0.65f * (1 - Ease.InQuad(q)));
                     }, 0, true);
