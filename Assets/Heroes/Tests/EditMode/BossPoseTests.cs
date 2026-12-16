@@ -76,6 +76,51 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void HeavyHitBendsThroughHitStopThenSpringsBack()
+        {
+            var p = new BossPosePlayer(); p.Step(Dt);
+            float oldTime = p.Since;
+            p.Impact(1);
+            p.Step(Dt, true);
+            float first = p.X;
+            Assert.Greater(first, 0, "the body moves toward the recoil even when the pose clock is frozen");
+            Run(p, 0.1f, true);
+            Assert.AreEqual(oldTime, p.Since, 1e-5f, "the rest of the pose stays stopped");
+            Assert.Greater(p.X, first, "the blow bends the boss farther during hit-stop");
+            Run(p, 0.35f);
+            Assert.AreEqual(0, p.X, 0.01f, "the boss returns without leaving a permanent translation");
+            Assert.AreEqual(0, p.Lean, 0.01f);
+        }
+
+        [Test]
+        public void RecoilDirectionFollowsTheAttackingHeroAndReducedMotionDisablesIt()
+        {
+            var left = new BossPosePlayer(); left.Step(Dt); left.Impact(1); left.Step(Dt, true);
+            var right = new BossPosePlayer(); right.Step(Dt); right.Impact(-1); right.Step(Dt, true);
+            Assert.Greater(left.X, 0);
+            Assert.Less(right.X, 0);
+            Assert.AreEqual(-left.X, right.X, 0.0001f);
+            var calm = new BossPosePlayer { calm = true };
+            calm.Step(Dt); calm.Impact(1); Run(calm, 0.1f, true);
+            Assert.AreEqual(0, calm.X); Assert.AreEqual(0, calm.Lean);
+        }
+
+        [Test]
+        public void MegaCancellationHangsLowRatherThanPlayingTheDazeFlinch()
+        {
+            var p = new BossPosePlayer(); p.Arm(true); p.Step(Dt);
+            p.CancelMega(); p.Step(Dt);
+            Assert.IsTrue(p.Cancelling); Assert.AreEqual(BossPoseId.Hurt, p.Pose);
+            Assert.Less(p.Y, 0, "cancelling an attack drops the boss, unlike its upward daze flinch");
+            Run(p, 0.76f);
+            Assert.IsFalse(p.Cancelling); Assert.AreEqual(BossPoseId.Base, p.Pose);
+            p.Die(); p.Step(Dt);
+            Assert.AreEqual(BossPoseId.Hurt, p.Pose);
+            Run(p, 0.3f);
+            Assert.AreEqual(BossPoseId.Fallen, p.Pose, "defeat ends in the floor pose, not in cancellation");
+        }
+
+        [Test]
         public void EveryBossHasItsPointsOnTheCanvas()
         {
             var k = UnityEngine.ScriptableObject.CreateInstance<BossPoseTuning>(); Assert.AreEqual(4, k.bosses.Length);
