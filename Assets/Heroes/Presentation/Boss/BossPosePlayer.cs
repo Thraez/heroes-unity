@@ -59,6 +59,17 @@ namespace Heroes.Presentation
 
         BossPoseId attack; bool armed;
         float atkT, snapAt, hitAt, freeAt, push, hurtLeft, sinceHurt = 99, deadT, clock;
+        float impactWeight, impactDirection, impactRelease = -1;
+        const float ImpactRise = 0.09f, ImpactReturn = 0.26f;
+
+        /// <summary>A directional reaction to a heavy blow. Its first bend advances on real time even during hit-stop.</summary>
+        public void Impact(float direction)
+        {
+            if (Dead || calm) return;
+            impactDirection = direction < 0 ? -1 : 1;
+            impactWeight = 0.32f;
+            impactRelease = -1;
+        }
 
         float Hold(float s) => s * (fast ? k.fast : 1);
 
@@ -99,7 +110,7 @@ namespace Heroes.Presentation
         public void Die()
         {
             if (Dead) return;
-            Dead = true; Attacking = false; hurtLeft = 0; deadT = 0;
+            Dead = true; Attacking = false; hurtLeft = 0; deadT = 0; impactWeight = 0; impactRelease = -1;
         }
 
         /// <summary>The pose the rules above pick right now.</summary>
@@ -120,6 +131,19 @@ namespace Heroes.Presentation
         {
             Changed = false;
             bool frozen = stopped && !(Attacking && atkT < hitAt);
+            float realDt = Mathf.Max(0, dt);
+            // The body bends during hit-stop. All other pose timers hold exactly as before.
+            if (impactWeight != 0 && !calm)
+            {
+                if (stopped && impactRelease < 0) impactWeight = Mathf.MoveTowards(impactWeight, 1, realDt / ImpactRise);
+                else
+                {
+                    if (impactRelease < 0) impactRelease = 0;
+                    impactRelease += realDt;
+                    impactWeight = impactRelease >= ImpactReturn ? 0
+                        : Mathf.Exp(-impactRelease * 12) * Mathf.Cos(impactRelease * 18);
+                }
+            }
             if (frozen) dt = 0;
             clock += dt; Since += dt; sinceHurt += dt;
             if (hurtLeft > 0) hurtLeft = Mathf.Max(0, hurtLeft - dt);
@@ -127,7 +151,7 @@ namespace Heroes.Presentation
             if (Attacking) { atkT += dt; if (atkT >= freeAt) Attacking = false; }
             var p = Pick();
             if (p != Pose) { Before = Pose; Pose = p; Since = 0; Changed = true; }
-            if (!frozen || Changed) Shape();
+            if (!frozen || Changed || Mathf.Abs(impactWeight) > 0.0001f) Shape();
         }
 
         static float Wobble(float t, float fade, float speed) => Mathf.Exp(-t * fade) * Mathf.Cos(t * speed);
@@ -145,6 +169,7 @@ namespace Heroes.Presentation
                 if (hit < 0) { SY += k.strike.x; SX -= k.strike.x * 0.4f; }
                 else { float q = k.strike.y * Wobble(hit, 12, 22); SY -= q; SX += q * 0.7f; }
                 Lean -= side * 1.5f * Mathf.Exp(-t * 6);
+                Recoil();
                 return;
             }
             switch (Pose)
@@ -175,6 +200,18 @@ namespace Heroes.Presentation
                     if (Before != BossPoseId.Base && t < k.settle) { float s = 0.05f * Wobble(t, 11, 21) * (1 - t / k.settle); SY += s; SX -= s * 0.6f; }
                     break;
             }
+            Recoil();
+        }
+
+        void Recoil()
+        {
+            if (calm || impactWeight == 0) return;
+            float w = impactWeight;
+            X += impactDirection * k.flinch.x * w;
+            Y += k.flinch.x * 0.38f * w;
+            Lean -= impactDirection * k.flinch.y * 1.8f * w;
+            SX += 0.035f * w;
+            SY -= 0.055f * w;
         }
     }
 }
