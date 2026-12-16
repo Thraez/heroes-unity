@@ -8,7 +8,6 @@ FLIPS = {
     "light-flash": (5, 20, 256, 256, 30, False, True, "sun-flare", 1),
     "leaf-swirl": (6, 30, 256, 256, 30, False, False, "grove-leaf", 4),
     "ice-shatter": (6, 24, 256, 256, 30, False, False, "rime-burst", 1),
-    "water-splash": (6, 24, 256, 256, 30, False, False, "tide-splash", 4),
     "water-wave": (6, 24, 256, 128, 20, True, False, "tide-wave", 1),
     # second batch: nothing stands behind these, so no still painting
     "water-burst": (6, 24, 256, 256, 30, False, False, None, 1),

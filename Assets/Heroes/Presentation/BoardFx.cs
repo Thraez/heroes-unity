@@ -491,7 +491,8 @@ namespace Heroes.Presentation
                     // painted: a gold sun burst for a blast gem, a burst in the gem's light for a prism. No rings: they
                     // stood over the gems as clear bubbles.
                     var burst = kind == 2 ? null : FxArt.Pick("sun-flare");
-                    if (burst != null)
+                    if (burst != null && Abilities.ElementFx.Flash(FxLayer.BoardFx, at, tk.slamBurst.x, tk.slamBurst.y) != null) { }
+                    else if (burst != null)
                         S.Sprite(FxLayer.BoardFx, burst, at, Vector2.zero, new Color(1, 1, 1, 0), FxMat.Add(tk.slamBurst.z), tk.slamBurst.y, (it, p) =>
                         {
                             it.rt.sizeDelta = Vector2.one * tk.slamBurst.x * (0.55f + 0.45f * Ease.OutCubic(p));
@@ -1217,7 +1218,7 @@ namespace Heroes.Presentation
             {
                 var team = fx.G != null ? fx.G.team : null;
                 bool hit = team == null || slot >= team.Length || team[slot] == null || team[slot].Hp > 0;
-                Burst(burst, chest, tk.emberBurst.y, 0.5f, 0);
+                Burst(burst, chest, tk.emberBurst.y, 0.5f, 0, true);
                 var b = Fx.Embers(col, Color.white).Count(14); b.art = "ember-coal"; b.additive = true; b.intensity = 1.2f; b.core = b.glow = Color.white; b.sizeMin = 18; b.sizeMax = 34;
                 Fx.Emit(FxLayer.Impact, chest, b);
                 if (hit) { fx.FlashHero(slot); S.Shake(3); S.HitStop(2); } else S.Shake(1);
@@ -1227,8 +1228,11 @@ namespace Heroes.Presentation
         }
 
         /// <summary>A painted burst: pops from 60 percent to full and fades, additive at intensity 1.2, white tint.</summary>
-        void Burst(Sprite sp, Vector2 at, float size, float life, float delay)
+        void Burst(Sprite sp, Vector2 at, float size, float life, float delay, bool behind = false)
         {
+            // fire that moves where it can (its caller hands it the ember burst); on a hero it goes behind the figures, on a cell it stays over the board
+            var live = Abilities.ElementFx.Blaze(FxLayer.Impact, at, size, life, 0, delay);
+            if (live != null) { if (behind) fx.BehindFigures(live); return; }
             S.Sprite(FxLayer.Impact, sp, at, Vector2.one * size, new Color(1, 1, 1, 0), FxMat.Add(1.2f), life, (q, p) =>
             {
                 q.rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1.15f, Ease.OutCubic(p));

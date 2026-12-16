@@ -1,0 +1,249 @@
+using System;
+
+namespace Heroes.Presentation
+{
+    /// <summary>The painted poses of a hero in the row, one file each in Resources/Poses/&lt;slug&gt;.</summary>
+    public enum HeroPose { Base, IdleB, Windup, Strike, Follow, Hurt, Down, Cheer }
+
+    /// <summary>What a hero in the row is doing now, the weakest first: a stronger one covers a weaker one.</summary>
+    public enum PoseAct { Idle, Cheer, Attack, Hurt, Cast, Down }
+
+    /// <summary>The lengths and sizes of the pose motion. Seconds of the effect clock, pixels of the painted canvas (1536 wide), degrees.</summary>
+    [Serializable]
+    public sealed class PoseMotion
+    {
+        /// <summary>Seconds the windup shows before a match attack lands (2 to 3 frames at 30 fps).</summary>
+        public float windup = 0.08f;
+        /// <summary>Seconds the strike holds in a match attack.</summary>
+        public float strike = 0.1f;
+        /// <summary>The least seconds between two strikes of one hero, so a long chain stays calm.</summary>
+        public float chainGap = 0.35f;
+        /// <summary>Seconds the damped bounce back into the base pose takes.</summary>
+        public float settle = 0.4f;
+        /// <summary>Story seconds before the release the coiled figure stretches.</summary>
+        public float stretch = 0.02f;
+        /// <summary>Story seconds at the start of a cast the base dips before the windup.</summary>
+        public float dip = 0.06f;
+        /// <summary>Seconds of the follow-through after a cast's hit.</summary>
+        public float follow = 0.34f;
+        /// <summary>The longest a cast's strike waits for its hit, in seconds.</summary>
+        public float holdMost = 1.4f;
+        /// <summary>Seconds the hurt pose shows on a hit, and on a light or shielded one.</summary>
+        public float hurt = 0.42f, flinch = 0.2f;
+        /// <summary>Sideways shake of a hit, and its push back.</summary>
+        public float shake = 26, push = 40;
+        /// <summary>The cheer: hop height, seconds of one hop and how many before the hero stands and holds it.</summary>
+        public float hop = 60, hopTime = 0.36f; public int hops = 3;
+        /// <summary>Seconds between two changes of the base and the second idle pose, where a hero has one that does not jump.</summary>
+        public float idleEvery = 3.1f;
+        /// <summary>Length of holds and settles with Fast effects on.</summary>
+        public float fast = 0.6f;
+    }
+
+    /// <summary>
+    /// Picks the pose of one hero in the row and the small move that goes with it. No Unity in here, so the order of the
+    /// acts and the limit in a chain can be tested on their own. A covered act still runs, so it never plays late.
+    /// Poses snap: only squash, stretch and a short push carry the eye from one to the next.
+    /// </summary>
+    public sealed class PosePlayer
+    {
+        public PoseMotion m = new PoseMotion();
+        /// <summary>Reduced motion: poses change, nothing moves. Fast effects: shorter holds.</summary>
+        public bool calm, fast;
+        /// <summary>The second idle pose may be used.</summary>
+        public bool hasIdleB;
+        /// <summary>Where in the idle swap this hero starts, as a share of one change, so a row never swaps together.</summary>
+        public float phase;
+
+        // ---- what to show
+        public HeroPose Pose { get; private set; }
+        public PoseAct Act { get; private set; }
+        /// <summary>Move in painted pixels, size, and degrees to the right.</summary>
+        public float X { get; private set; }
+        public float Y { get; private set; }
+        public float SX { get; private set; } = 1;
+        public float SY { get; private set; } = 1;
+        public float Lean { get; private set; }
+        /// <summary>True on the step a strike shows first: the smear starts here. <see cref="Power"/> is its size, 1 for a plain match.</summary>
+        public bool Struck { get; private set; }
+        public float Power { get; private set; }
+
+        double now; float idleT;
+        bool down;
+        // cast
+        object cast; enum Stage { None, Coil, Strike, Follow }
+        Stage stage; float stageAge, castT, castRelease; bool castHit, castGone, stopped;
+        // hurt
+        float hurtAge = -1, hurtLen, hurtAmp;
+        // attack: the strike that plays or waits, and the one after it
+        struct Blow { public double at; public float power; public bool done; }
+        Blow a, b; bool hasA, hasB; double lastStrike = -99;
+        // cheer
+        double cheerAt = -1;
+        // settle
+        double settleAt = -99; float settleAmp;
+
+        float F => fast ? m.fast : 1f;
+
+        /// <summary>A new fight: back to the base pose with nothing running.</summary>
+        public void Reset()
+        {
+            down = false; cast = null; stage = Stage.None; hurtAge = -1; hasA = hasB = false; lastStrike = now - 99; cheerAt = -1; settleAt = now - 99; idleT = phase % 1 * m.idleEvery; Struck = false;
+            Set(HeroPose.Base, PoseAct.Idle);
+        }
+
+        /// <summary>
+        /// A match in the hero's colour: strike in <paramref name="delay"/> seconds, when its light lands. The first waiting
+        /// strike keeps its time. The next one waits for the gap, and a newer match takes its place, so the last link of a
+        /// chain always gets its strike.
+        /// </summary>
+        public void Match(float power, float delay)
+        {
+            if (down) return;
+            double want = now + delay;
+            if (!hasA) { a = new Blow { at = Math.Max(want, lastStrike + m.chainGap), power = power }; hasA = true; return; }
+            if (!a.done && want < a.at + 0.12) { a.power = Math.Max(a.power, power); return; }   // two matches of one link land together: one strike
+            b = new Blow { at = Math.Max(want, a.at + m.chainGap), power = power }; hasB = true;
+        }
+
+        /// <summary>A boss hit. A light or shielded one is a short flinch, and never cuts a heavy one short.</summary>
+        public void Hurt(float force, bool light)
+        {
+            if (down) return;
+            if (light && hurtAge >= 0 && hurtLen > m.flinch * F) return;
+            hurtAge = 0; hurtLen = (light ? m.flinch : m.hurt) * F; hurtAmp = light ? force * 0.5f : force;
+        }
+
+        /// <summary>The fight is won: cheer after <paramref name="delay"/> seconds, until the next fight.</summary>
+        public void Cheer(float delay) { if (cheerAt < 0) cheerAt = now + delay; }
+
+        /// <summary>
+        /// The running cast of this hero, told on every frame before <see cref="Step"/>: <paramref name="id"/> is the cutscene
+        /// (null when there is none), <paramref name="t"/> its story time, <paramref name="release"/> the story time its
+        /// attack leaves, <paramref name="hit"/> whether it landed and <paramref name="stop"/> whether the hit-stop runs.
+        /// </summary>
+        public void Cast(object id, float t, float release, bool hit, bool stop)
+        {
+            stopped = stop;
+            if (id == null) { castGone = true; return; }
+            if (!ReferenceEquals(id, cast)) { cast = id; stage = Stage.Coil; stageAge = 0; }
+            castGone = false; castT = t; castRelease = release; castHit = hit;
+        }
+
+        /// <summary>One frame: <paramref name="dt"/> is the effect clock's step (0 during hit-stop).</summary>
+        public void Step(float dt, bool isDown)
+        {
+            now += dt; idleT += dt; Struck = false; stageAge += dt;
+            bool wasStrike = Pose == HeroPose.Strike; var was = Act;
+
+            if (isDown != down)
+            {
+                down = isDown; hasA = hasB = false; hurtAge = -1; cheerAt = -1;
+                if (down) stage = Stage.None; else Settle(1.2f);
+            }
+
+            // cast
+            if (stage == Stage.Coil)
+            {
+                if (castHit || (!castGone && castT >= castRelease)) { stage = Stage.Strike; stageAge = 0; }
+                else if (castGone) { stage = Stage.None; Settle(0.6f); }
+            }
+            if (stage == Stage.Strike && ((castHit && !stopped && stageAge >= m.strike * F) || castGone || stageAge > m.holdMost)) { stage = Stage.Follow; stageAge = 0; }
+            if (stage == Stage.Follow && stageAge >= m.follow * F) { stage = Stage.None; Settle(1f); }
+            if (castGone && stage == Stage.None) cast = null;
+
+            // hurt
+            if (hurtAge >= 0 && (hurtAge += dt) > hurtLen) { hurtAge = -1; if (stage == Stage.None) Settle(0.6f * hurtAmp); }
+
+            // attack
+            if (hasA && now >= a.at && !a.done) { a.done = true; lastStrike = a.at; Power = a.power; }
+            float hold = m.strike * F;
+            if (hasA && a.done && now >= a.at + hold * (0.8f + 0.2f * a.power))
+            {
+                if (hurtAge < 0 && stage == Stage.None) Settle(0.7f * a.power);
+                hasA = hasB; a = b; hasB = false;
+            }
+
+            // ---- the strongest act shows
+            if (down) { Set(HeroPose.Down, PoseAct.Down); return; }
+            if (stage != Stage.None) { ShowCast(); Struck = Pose == HeroPose.Strike && !(wasStrike && was == PoseAct.Cast); if (Struck) Power = 2f; return; }
+            if (hurtAge >= 0) { ShowHurt(); return; }
+            if (hasA && now >= a.at - m.windup)
+            {
+                ShowAttack(); Struck = Pose == HeroPose.Strike && !(wasStrike && was == PoseAct.Attack); return;
+            }
+            if (cheerAt >= 0 && now >= cheerAt) { ShowCheer((float)(now - cheerAt)); return; }
+            if (idleT >= 2 * m.idleEvery) idleT -= 2 * m.idleEvery;
+            Set(hasIdleB && idleT >= m.idleEvery ? HeroPose.IdleB : HeroPose.Base, PoseAct.Idle);
+            ShowSettle();
+        }
+
+        void Settle(float amp) { settleAt = now; settleAmp = Math.Min(1.4f, amp); idleT = phase % 1 * m.idleEvery * 0.7f; }
+
+        void Set(HeroPose p, PoseAct act, float x = 0, float y = 0, float sx = 1, float sy = 1, float lean = 0)
+        {
+            Pose = p; Act = act;
+            if (calm) { x = y = lean = 0; sx = sy = 1; }
+            X = x; Y = y; SX = sx; SY = sy; Lean = lean;
+        }
+
+        static float Exp(float v) => (float)Math.Exp(v);
+
+        void ShowCast()
+        {
+            if (stage == Stage.Coil)
+            {
+                if (castT < m.dip) { float d = castT / m.dip; Set(HeroPose.Base, PoseAct.Cast, 0, 0, 1 + 0.015f * d, 1 - 0.035f * d); return; }
+                if (castT >= castRelease - m.stretch) { Set(HeroPose.Windup, PoseAct.Cast, 24, 0, 0.98f, 1.05f, 3f); return; }
+                // it sinks in, a little past the mark first, then keeps coiling slowly until the release
+                float over = Exp(-(castT - m.dip) * 30f), u = Math.Min(1, (castT - m.dip) / Math.Max(0.01f, castRelease - m.dip));
+                Set(HeroPose.Windup, PoseAct.Cast, -22 - 12 * u, 0, 1.005f + 0.018f * u, 0.985f - 0.03f * u + 0.03f * over, -2.2f - 1.4f * u - 1.5f * over);
+                return;
+            }
+            if (stage == Stage.Strike) { ShowStrike(PoseAct.Cast, stageAge, 1.2f); return; }
+            float q = Math.Min(1, stageAge / Math.Max(0.01f, m.follow * F)), e = 1 - (1 - q) * (1 - q);
+            Set(HeroPose.Follow, PoseAct.Cast, 40 - 28 * e, 0, 1.03f - 0.025f * e, 0.95f + 0.04f * e, 1.2f * (1 - e));
+        }
+
+        void ShowStrike(PoseAct act, float age, float power)
+        {
+            // a hard stretch on the first frames that eases into the hold
+            float k = Exp(-age * 22f) * power;
+            Set(HeroPose.Strike, act, 20, 0, 1 - 0.02f * k, 1 + 0.045f * k, 0.8f + 2f * k);
+        }
+
+        void ShowAttack()
+        {
+            if (now < a.at)
+            {
+                float u = 1 - (float)(a.at - now) / m.windup;
+                Set(HeroPose.Windup, PoseAct.Attack, -16 * a.power, 0, 1 + 0.012f * a.power, 1 - 0.025f * u * a.power, -1.5f * a.power);
+            }
+            else ShowStrike(PoseAct.Attack, (float)(now - a.at), a.power);
+        }
+
+        void ShowHurt()
+        {
+            float q = Exp(-hurtAge * 9f) * hurtAmp, x = -m.push * hurtAmp * (0.4f + 0.6f * q) + m.shake * q * (float)Math.Cos(hurtAge * 75f);
+            Set(HeroPose.Hurt, PoseAct.Hurt, x, 0, 1 + 0.01f * hurtAmp, 1 - 0.03f * hurtAmp, 1f * hurtAmp + 3f * q);
+        }
+
+        void ShowCheer(float age)
+        {
+            float y = 0, sx = 1, sy = 1; int n = (int)(age / m.hopTime);
+            if (n < m.hops)
+            {
+                float p = age / m.hopTime - n, big = 1 - 0.28f * n; y = 4 * p * (1 - p) * m.hop * big;
+                float land = Math.Max(0, 1 - Math.Min(p, 1 - p) * 6) * big; sy = 1 - 0.05f * land; sx = 1 + 0.03f * land;
+            }
+            Set(HeroPose.Cheer, PoseAct.Cheer, 0, y, sx, sy);
+        }
+
+        void ShowSettle()
+        {
+            float t = (float)(now - settleAt), len = m.settle * F; if (t >= len || t < 0) return;
+            float s = t * (m.settle / Math.Max(0.01f, len)), q = Exp(-12f * s) * (float)Math.Cos(22f * s) * settleAmp * (1 - t / len);
+            Set(Pose, Act, 14 * q, 0, 1 + 0.015f * q, 1 - 0.03f * q, 1.6f * q);
+        }
+    }
+}

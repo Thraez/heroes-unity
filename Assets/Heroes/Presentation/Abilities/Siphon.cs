@@ -52,7 +52,7 @@ namespace Heroes.Presentation.Abilities
             s.S.Punch(at, 0.9f);
             s.S.PostPulse(0.7f);
 
-            Crown(s, u, at);
+            if (!ElementFx.Live(ElementFx.Water)) Crown(s, u, at);   // the mark's own hit throws real drops
             Plate(s, u, at);
             BossNumberBacking(s, u);
 
@@ -194,7 +194,7 @@ namespace Heroes.Presentation.Abilities
         static void Land(CineShot s, SiphonTuning u, int slot, Vector2 at)
         {
             var S = FxStage.I; if (S == null) return;
-            Fx.Emit(FxLayer.Impact, at, Drops(u.life, u.lifeLight, u.landDrops, 90, 150, 200, 450, 1500, u.landDropSize.x, u.landDropSize.y, 0.25f, 0.4f));
+            if (!ElementFx.Live(ElementFx.Water)) Fx.Emit(FxLayer.Impact, at, Drops(u.life, u.lifeLight, u.landDrops, 90, 150, 200, 450, 1500, u.landDropSize.x, u.landDropSize.y, 0.25f, 0.4f));
 
             // a soft inner glow (no hard frame line), fading out over cardGlowLife
             Color gc = u.cardGlowColour; float gA = u.cardGlowAlpha, gLife = Mathf.Max(0.05f, u.cardGlowLife);

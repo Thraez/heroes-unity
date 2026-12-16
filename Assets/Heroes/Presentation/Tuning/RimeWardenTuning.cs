@@ -257,5 +257,12 @@ namespace Heroes.Presentation
         [Tooltip("Sideways px and degrees the Warden leans back before the sweep; it swings the other way, further, as the front comes in.")] public Vector2 sleetLean = new Vector2(36, 5);
         [Tooltip("How fast its streaks run ahead inside it: strip widths per second.")] public float stormScroll = 1.6f;
         [Tooltip("Painted ice pieces torn along at each hero as the sweep passes.")] public int sleetShards = 5;
+
+        [Header("Breaking ice (flip-ice-shatter, over the painted ring)")]
+        [Tooltip("Width against the ring, seconds, brightness.")] public Vector3 shatterFlip = new Vector3(0.95f, 0.7f, 1f);
+        [Tooltip("Widest it is drawn, canvas pixels: twice its cell.")] public float shatterMost = 512;
+        [Tooltip("Fast effects: it plays this share of its time.")] [Range(0.3f, 1)] public float flipFast = 0.7f;
+        [Tooltip("Ring of ice that bursts out of the Warden when its mega is broken.")] public float breakBurst = 640;
+        [Tooltip("Sleet behind the mega's lance: width, longest, strength.")] public Vector3 wakeTrail = new Vector3(150, 900, 0.6f);
     }
 }

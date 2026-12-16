@@ -159,5 +159,9 @@ namespace Heroes.Presentation
         [Tooltip("Story time the last leaves fall.")] public float settleAt = 1.05f;
         [Tooltip("Canvas pixels above the ledge they start.")] public float settleHeight = 130;
         [Tooltip("Leaves that settle on the ledge: a count.")] public HeroBandTuning.Motes settleLeaves = new HeroBandTuning.Motes { art = "grove-leaf", bright = 1f, perSecond = 10, size = new Vector2(26, 46), life = new Vector2(0.9f, 1.3f), speed = new Vector2(70, 130), angle = -90, arc = 40, wobble = 16, spin = 90 };
+
+        [Header("Moving sheets (flip-dust-puff, flip-leaf-swirl)")]
+        [Tooltip("Dust at each foot as the blow reaches the ledge: width, seconds.")] public Vector2 dustFlip = new Vector2(440, 0.75f);
+        [Tooltip("Leaves that swirl up round each warded hero as the ward locks: width, seconds, strength.")] public Vector3 lockSwirl = new Vector3(250, 0.95f, 0.95f);
     }
 }

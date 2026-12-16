@@ -223,5 +223,17 @@ namespace Heroes.Presentation
         [Tooltip("Size of a painted cinder-moth cell as a share of the moth's wingspan (the cell has room round the wings).")] public float paintedMothScale = 1.2f;
         [Tooltip("Strength of the painted outline of fire (cinder-moth-glow) on the moths that are about to strike and on those in flight.")] [Range(0, 1)] public float outlineAlpha = 0.8f;
         [Tooltip("Shortest and longest painted cinder-trail behind a lead moth, canvas pixels. It is as long as the part of the path trailLength names, inside these.")] public Vector2 trailArtSpan = new Vector2(240, 460);
+
+        [Header("Moving fire (the flip-fire sheets)")]
+        [Tooltip("Fast effects: the moving sheets play this share of their time.")] [Range(0.3f, 1)] public float flipFast = 0.7f;
+        [Tooltip("The burst on a struck chest: width against burstSize (the sheet starts small and fills 85 percent of its cell), seconds, brightness.")] public Vector3 burstFlip = new Vector3(1.2f, 0.55f, 1.15f);
+        [Tooltip("Flames in the wall behind the heroes.")] public int wallFlames = 7;
+        [Range(0, 1)] public float wallFlameAlpha = 0.85f;
+        public float wallFlameBright = 1.1f;
+        [Tooltip("Flames behind each burning hero, and small ones in front at the hips.")] public int burnBack = 2;
+        public int burnFront = 1;
+        [Tooltip("Size of one flame's square, canvas pixels; the flame fills 85 percent of the height and under half the width.")] public float burnFlame = 270;
+        [Tooltip("Canvas pixels between the outer flames of one hero.")] public float burnSpread = 130;
+        [Range(0, 1)] public float burnAlpha = 0.8f;
     }
 }

@@ -47,7 +47,9 @@ namespace Heroes.Presentation
         {
             // body rect (what HeroRect returns) and the figure inside it
             public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow, silhouette, prop, propStar; public bool hasProp; public float propK;
-            public Sprite art; public bool artFigure; public float figWidth;
+            public Sprite art; public bool artFigure; public float figWidth, figHeight;
+            // the painted poses (Poses/HeroesGame.Poses.cs); player and look are null for a hero without them
+            public PosePlayer player; public HeroPoseTuning.Look look; public HeroPose? shown; public Vector2 hipAt; public float poseU; public bool behind, shownCast;
             // rings: on the ledge at the figure's base, behind the figure (children of the root)
             public bool raise;
             public Image ring, targetRing, ringFront, targetRingFront;
@@ -325,7 +327,7 @@ namespace Heroes.Presentation
                 v.figWidth = w;
             }
             else { h = k.bustSize; w = h * v.art.rect.width / Mathf.Max(1f, v.art.rect.height); fr.pivot = new Vector2(0.5f, 1f); fr.anchoredPosition = new Vector2(0, boxH - k.bustDrop); v.figWidth = w; }
-            fr.sizeDelta = new Vector2(w, h);
+            fr.sizeDelta = new Vector2(w, h); v.figHeight = h;
             // the prop's point, as a share of the shown (maybe cropped) image
             Vector2 pp = Vector2.zero; v.hasProp = v.artFigure && k.PropFor(heroName, out pp); v.propK = 0;
             if (v.hasProp)
@@ -581,17 +583,25 @@ namespace Heroes.Presentation
             for (int i = 0; i < heroes.Length && i < g.team.Length; i++)
             {
                 var v = heroes[i]; if (v == null) continue;
-                var art = HeroArtLibrary.HeroArt(g.team[i].Name);
-                v.artFigure = art != null && art.figure != null;
-                v.art = v.artFigure ? CropTop(art.figure, k.CropFor(g.team[i].Name)) : art != null ? art.bust : null;
-                v.figure.sprite = v.art; v.flash.sprite = v.art; v.silhouette.sprite = v.art;
-                v.figure.enabled = true;
-                if (v.art == null) { v.figure.sprite = CircleSprite(); v.flash.sprite = CircleSprite(); v.silhouette.sprite = CircleSprite(); }
-                FitFigure(v, g.team[i].Name, k);
+                DressHero(i, v, k);
                 v.segCount = -1; v.leanAt = -1; v.downK = 0; v.woundK = 0; v.wasReady = false;
             }
+            LoadPoses();   // after the figures let go of the last team's
+            for (int i = 0; i < heroes.Length && i < g.team.Length; i++) if (heroes[i] != null) SeatPoses(i, heroes[i], k, true);
             abPick = -1; abPickAt = -99f; rushMax = 0; abBustFor = null;
             OrderHeroes();
+        }
+
+        /// <summary>Puts the library picture of the hero in slot <paramref name="i"/> on its figure and fits it.</summary>
+        void DressHero(int i, HeroView v, HeroStageTuning k)
+        {
+            var art = HeroArtLibrary.HeroArt(g.team[i].Name);
+            v.artFigure = art != null && art.figure != null;
+            v.art = v.artFigure ? CropTop(art.figure, k.CropFor(g.team[i].Name)) : art != null ? art.bust : null;
+            v.figure.sprite = v.art; v.flash.sprite = v.art; v.silhouette.sprite = v.art;
+            v.figure.enabled = true;
+            if (v.art == null) { v.figure.sprite = CircleSprite(); v.flash.sprite = CircleSprite(); v.silhouette.sprite = CircleSprite(); }
+            FitFigure(v, g.team[i].Name, k);
         }
 
         static readonly System.Collections.Generic.Dictionary<(Sprite, int), Sprite> cropped = new System.Collections.Generic.Dictionary<(Sprite, int), Sprite>();
@@ -612,11 +622,12 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ per frame
 
 
-        /// <summary>Starts the lean toward the boss for a match of n gems in the hero's colour.</summary>
-        public void PulseCard(int slot, int n)
+        /// <summary>A match of n gems in the hero's colour, as link <paramref name="chain"/> of a chain: a hero with poses strikes, the others lean toward the boss.</summary>
+        public void PulseCard(int slot, int n, int chain = 1)
         {
             if (slot < 0 || slot >= N || heroes[slot] == null) return;
             var k = Tuning<HeroStageTuning>.I; var v = heroes[slot];
+            if (v.player != null) { v.player.Match(Tuning<HeroPoseTuning>.I.Power(n, chain), k.leanDelay); return; }
             float amp = n >= 5 ? 1.4f : n == 4 ? 1.2f : 1f;
             if (v.leanAt >= 0 && hudClock - v.leanAt < k.lean.z && v.leanAmp > amp) return;
             v.leanAt = hudClock + k.leanDelay; v.leanAmp = amp;
@@ -663,6 +674,7 @@ namespace Heroes.Presentation
             // without covering their faces
             float ds = Mathf.Lerp(1f, k.downScale, dk);
             v.pose.localScale = new Vector3(ds, br * ds, 1f);
+            if (v.player != null) PoseHero(i, v, down, dk, wk, k);
 
             Color fc = Color.white;
             if (h.Bench) fc = k.benchTint;
@@ -734,6 +746,8 @@ namespace Heroes.Presentation
             float glowA = Director.CardGlowAmt(i) * gt.cardGlowAlpha;
             v.glow.color = Heroes.VFX.Fx.Hdr(Color.Lerp(col, Color.white, 0.25f), glowA);
             RefreshProp(v, h, ready, down || hush || h.Bench, col, k);
+            // the light's point is the prop in the base pose: while another pose shows it is off
+            if (v.player != null && v.player.Pose != HeroPose.Base && v.player.Pose != HeroPose.IdleB) { v.prop.enabled = false; v.propStar.enabled = false; }
             // a ready hero gets a copy of its own figure behind it, in the element colour, a little bigger and pulsing
             v.silhouette.enabled = ready;
             if (ready)
@@ -830,7 +844,7 @@ namespace Heroes.Presentation
             idx.Sort();
             slots.Sort((a, b) =>
             {
-                int ra = heroes[a].isDown ? 2 : heroes[a].raise ? 1 : 0, rb = heroes[b].isDown ? 2 : heroes[b].raise ? 1 : 0;
+                int ra = Rank(heroes[a]), rb = Rank(heroes[b]);
                 if (ra != rb) return ra - rb;
                 int wc = heroes[b].figWidth.CompareTo(heroes[a].figWidth);
                 return wc != 0 ? wc : a - b;
@@ -840,6 +854,9 @@ namespace Heroes.Presentation
             if (same) return;
             for (int n = 0; n < slots.Count; n++) heroes[slots[n]].root.SetSiblingIndex(idx[n]);
         }
+
+        /// <summary>A strike that had to move in from the side of the screen goes to the back, so it hides no neighbour's face.</summary>
+        static int Rank(HeroView v) => v.isDown ? 2 : v.behind ? -1 : v.raise ? 1 : 0;
 
         /// <summary>"Strike in 2" over the hero the boss aims at next, or null when this hero is not its single target.</summary>
         string StrikeText(int i)

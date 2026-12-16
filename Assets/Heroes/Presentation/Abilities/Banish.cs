@@ -30,7 +30,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The thread stays tied to the shuttle in the band and goes over to her figure in the row by itself.</summary>
         public override bool LeavesFromRow => false;
         readonly List<int> targets = new List<int>();
-        FxItem sweep, edge; Thread thread;
+        FxItem sweep, edge; Thread thread; bool wispy;
         static float MidY => (HeroesFx.Cell(0).y + HeroesFx.Cell(20).y) * 0.5f;
 
         static void Own(Game g, int c, List<int> cells)
@@ -45,7 +45,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<ShatterTuning>.I;
             Own(s.G, s.c, targets);
             ShatterSig.Build(targets, u, s.c);
-            sweep = edge = null; thread = null;
+            sweep = edge = null; thread = null; wispy = false;
             if (s.S == null) return;
             thread = new Thread(s, u, targets);
             if (s.Calm) return;   // no shadow sliding across the board
@@ -60,6 +60,7 @@ namespace Heroes.Presentation.Abilities
             float k = s.Win(u.sweepTime.x, u.sweepTime.y);
             if (s.Calm) { if (k > 0) ShatterSig.Show(float.MaxValue); return; }
             float x = Thread.SweepX(u, k);
+            if (k > 0 && !wispy) { wispy = true; Wisps(s, u); }
             float on = s.Win(u.sweepTime.x, u.sweepTime.x + 0.04f) * (1 - s.Win(u.sweepTime.y - 0.03f, u.sweepTime.y));
             if (sweep != null && sweep.Alive) { sweep.rt.anchoredPosition = new Vector2(x, MidY + u.sweepY); sweep.img.color = Fx.Hdr(u.sweepColour, u.sweepAlpha * on); }
             if (edge != null && edge.Alive) { edge.rt.anchoredPosition = new Vector2(x + u.sweepSize.x * 0.3f, MidY + u.sweepY); edge.img.color = Fx.Hdr(u.edgeColour, u.edgeAlpha * on); }
@@ -73,6 +74,20 @@ namespace Heroes.Presentation.Abilities
                 s.Trail(FxLayer.Impact, () => thread.Head, g.Art("sun-glint", 1.4f, 1.3f), u.threadBoss);
             }
             if (targets.Count == 0 && s.At(u.threadNoGems - 0.03f, "thread.none")) Snap(s, u, thread.InHand, thread.HandsAlong, 8);
+        }
+
+        /// <summary>Wisps that ride the front of the shadow over the board, their tips trailing back, so it reads as living shadow and not as a dark bar.</summary>
+        static void Wisps(CineShot s, ShatterTuning u)
+        {
+            float life = s.Real(u.sweepTime.x, u.sweepTime.y) + 0.12f; int n = Mathf.Max(0, u.edgeWisps);
+            for (int i = 0; i < n; i++)
+            {
+                int j = i; float y = MidY + u.sweepY + u.sweepSize.y * 0.8f * (n > 1 ? i / (n - 1f) - 0.5f : 0), w = u.edgeWisp.x * (i % 2 == 0 ? 1 : 0.8f);
+                var it0 = s.Own(Fx.Flip(FxLayer.BoardFx, "flip-shadow-wisp", new Vector2(-2000, y), w, life, new Color(1, 1, 1, u.edgeWisp.y), 90 + (i % 2 == 0 ? 8 : -8), 1.1f, 0, true, (it, g, p) =>
+                    it.rt.anchoredPosition = new Vector2(Thread.SweepX(u, s.Win(u.sweepTime.x, u.sweepTime.y)) + u.sweepSize.x * (0.34f - 0.07f * (j % 2)), y + 14 * Mathf.Sin(it.age * 9 + j * 2))));
+                if (it0 == null) return;
+                it0.rt.pivot = new Vector2(0.5f, 0.1f); if (i % 2 == 1) it0.rt.localScale = new Vector3(-1, 1, 1);
+            }
         }
 
         /// <summary>Where the thread parts: the painted dusk-snap (two frayed ends with a star between) laid along the thread
@@ -122,6 +137,7 @@ namespace Heroes.Presentation.Abilities
                     var b = Fx.Shards(u.shellColour, s.core).Count(u.hitShards); b.angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg; b.arc = 200; b.radius = 50;
                     Fx.Emit(FxLayer.Impact, boss, s.Ruled(b.Art("dusk-shard", 1f, 1.8f)));
                 }
+                ElementFx.Wisps(FxLayer.Impact, boss, u.cutWisp, 1, 0);   // shadow rises out of the cut
                 // a light push the way the thread came in; the recoil that comes with the number adds to it
                 var view = s.fx.Boss != null ? s.fx.Boss.View : null;
                 if (view != null) view.Key(new BossPose { dx = dir.x * u.bossPush, dy = dir.y * u.bossPush * 0.5f, rot = -Mathf.Sign(dir.x) * 1.5f }, 0.05f, 0.04f, 0.35f);
@@ -420,7 +436,7 @@ namespace Heroes.Presentation.Abilities
                 Segment(Shuttle, Hand, 0, 0); Show(0, float.MaxValue, 0, 0);
                 return s.Win(0.28f, 0.5f) * (1 - s.Win(0.56f, 0.62f));
             }
-            Vector2 a = HeroesFx.Card(s.slot);
+            Vector2 a = s.RowHold;
             for (int i = 1; i < nodes.Count; i++) { Segment(a, nodes[i], 0, 0); a = nodes[i]; }
             Show(0, float.MaxValue, 0, 0);
             // it fades as the gems break (Release); with no gem to wait for, right after the hit
@@ -444,7 +460,7 @@ namespace Heroes.Presentation.Abilities
             }
             if (hand == Vector2.zero) hand = Hand;   // a long frame skipped the part above
             // as the band shuts the start goes over to her figure in the row, which holds it until the snap
-            Vector2 start = t < 0.62f ? Shuttle : Vector2.Lerp(s.Launch, HeroesFx.Card(s.slot), Ease.InOutSine(s.Win(0.62f, 0.72f)));
+            Vector2 start = t < 0.62f ? Shuttle : Vector2.Lerp(s.BandLaunch, s.RowHold, Ease.InOutSine(s.Win(0.62f, 0.72f)));
             float slack = 1 - Ease.InCubic(s.Win(u.tightTime.x, u.tightTime.y)), cut = 0; Vector2 from = start;
             for (int i = 0; i + 1 < nodes.Count; i++)
             {

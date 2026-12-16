@@ -97,17 +97,21 @@ namespace Heroes.Presentation.Abilities
             line.enabled = art == null;
             var side = new Vector2(-(to - from).y, (to - from).x).normalized;
             Vector2 prev = from; bool started = false;
+            Vector2 At(float w) { float tt = Ease.InQuad(w) * 0.6f + w * 0.4f; return Vector2.Lerp(from, to, tt) + side * (u.arc * 4 * tt * (1 - tt)); }
+            // shadow streams off it as it flies, with one trail of bits that swirl after it; the drawn strokes only without the sheet
+            var live = s.Own(ElementFx.Body(FxLayer.Impact, ElementFx.Shadow, () => At(s.Win(0.62f, 0.9f)), u.sigilSize, s.Real(0.62f, 0.9f)));
+            if (live != null) s.Trail(FxLayer.Impact, () => At(s.Win(0.62f, 0.9f)), ElementFx.Alive(BandShot.Wake(s, 70, 1.2f)), 0.9f);
             g.tick = (it, p) =>
             {
                 float q = s.Win(0.62f, 0.9f);
-                float tt = Ease.InQuad(q) * 0.6f + q * 0.4f;
-                var pos = Vector2.Lerp(from, to, tt) + side * (u.arc * 4 * tt * (1 - tt));
+                var pos = At(q);
                 float size = Mathf.Lerp(u.sigilSize, u.brandSize * (art != null ? 1 : u.stampFrom), Ease.OutCubic(q));
                 var rot = Quaternion.Euler(0, 0, u.doodleTilt - (s.t - 0.62f) * u.spin);
                 fill.rectTransform.anchoredPosition = line.rectTransform.anchoredPosition = pos;
                 fill.rectTransform.localRotation = line.rectTransform.localRotation = rot;
                 fill.rectTransform.sizeDelta = line.rectTransform.sizeDelta = Vector2.one * size;
-                if (q > 0 && q < 1)
+                if (live != null) g.rt.SetAsLastSibling();
+                else if (q > 0 && q < 1)
                 {
                     if (started) TrailBit(prev, pos, u);
                     prev = pos; started = true;

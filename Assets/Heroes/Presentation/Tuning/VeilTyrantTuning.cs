@@ -307,5 +307,12 @@ namespace Heroes.Presentation
         [Tooltip("Silk ribbons behind the blade: how many, width and height of the first, and canvas px between them.")] public int sweepRibbons = 3;
         public Vector2 sweepRibbon = new Vector2(110, 500);
         public float sweepRibbonGap = 80;
+
+        [Header("Moving sheets (flip-shadow-wisp, flip-light-flash)")]
+        [Tooltip("Wisps of shadow round the void while the mega opens it. 0 turns them off.")] public int voidWisps = 7;
+        [Tooltip("Size of one against the void, how far from its middle the foot stands against the void, brightness.")] public Vector3 voidWisp = new Vector3(1.25f, 0.36f, 1.1f);
+        [Tooltip("The sheet is violet; this turns it toward his rose.")] public Color voidWispTint = new Color(1f, 0.62f, 0.72f, 0.8f);
+        [Tooltip("Width of the flash behind the hero where the hook bites: the strike, the mega.")] public Vector2 biteFlash = new Vector2(400, 440);
+        public Color biteTint = new Color(1f, 0.86f, 0.6f, 1f);
     }
 }

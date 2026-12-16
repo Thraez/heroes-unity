@@ -67,7 +67,7 @@ namespace Heroes.Presentation.Abilities
             Fx.Emit(FxLayer.Impact, at, back);
             var chips = Fx.Shards(u.chipColour, u.lilac).Count(u.chipCount + Mathf.RoundToInt(u.chipCountGain * miss));
             chips.speedMax = u.shardSpeedMax;
-            Fx.Emit(FxLayer.Impact, at, chips);
+            if (!ElementFx.Live(ElementFx.Shadow)) Fx.Emit(FxLayer.Impact, at, chips);
 
             if (miss > 0.05f && s.fx != null && s.fx.Numbers != null && s.sp.Hit > 0)
             {

@@ -115,6 +115,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>One soft sun flare where the ribbons leave her wrist.</summary>
         static void Flare(CineShot s, Vector2 at, FrenzyTuning u)
         {
+            if (s.Own(ElementFx.Flash(FxLayer.Impact, at, u.flareFlip, 0.45f)) != null) return;
             var sp = FxArt.Or("sun-flare", 0, FxShape.Glow, out bool painted); var col = painted ? Color.white : u.sunGold;
             s.Own(s.S.Sprite(FxLayer.Impact, sp, at, Vector2.one * u.flareSize, Fx.Hdr(col, 0), FxMat.Add(1f), u.flareLife, (it, p) =>
             {

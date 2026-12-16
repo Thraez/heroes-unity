@@ -71,7 +71,7 @@ namespace Heroes.Presentation.Abilities
                     radius = u.trailCoalJitter, gravity = u.trailCoalFall, spin = 140, shape = FxShape.Dot, intensity = 1.3f,
                 }.Cols(u.whiteHot, u.heat).Art("ember-coal", 1.3f, 1.5f);
                 Vector2 a = from, b = bend;
-                s.Trail(FxLayer.Impact, () => NukeSig.Flight(a, b, to, s.Win(Release, Hit)), coal, Hit);
+                s.Trail(FxLayer.Impact, () => NukeSig.Flight(a, b, to, s.Win(Release, Hit)), ElementFx.Alive(coal), Hit);
                 s.S.Shake(2, Vector2.up);
             }
         }
@@ -135,6 +135,8 @@ namespace Heroes.Presentation.Abilities
             if (!s.preview && s.sp != null) Caption(s, at, u);
             // result: smoke rolls up off the boss while the last coals drop out of it
             var smoke = Fx.Smoke(u.smokeColour); smoke.count = u.afterSmoke; smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity;
+            // rolling smoke: fewer and bigger puffs that curl and come apart by themselves
+            smoke.Flip("flip-dust-puff", 1f, u.smokeFlip.x); if (smoke.flip != null) { smoke.count = Mathf.Max(1, Mathf.RoundToInt(u.smokeFlip.y)); smoke.spin = 20; smoke.additive = false; }
             smoke = s.Ruled(smoke);
             var late = s.Ruled(NukeSig.Coals(u.afterCoals, u, 40, 260, 90, 200, 1300));
             s.S.After(0.1f, () =>

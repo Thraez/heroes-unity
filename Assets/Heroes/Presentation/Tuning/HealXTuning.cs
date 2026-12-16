@@ -134,7 +134,7 @@ namespace Heroes.Presentation
 
         [Header("Build plan A: gems and landings, one system each")]
         [Tooltip("Drops that jump off each Tide gem as its droplet lifts: a count a gem.")] public HeroBandTuning.Motes gemSplash = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.1f, perSecond = 2, size = new Vector2(20, 38), life = new Vector2(0.3f, 0.45f), speed = new Vector2(90, 220), arc = 120, spin = 0, wobble = 0, upright = true };
-        [Tooltip("Drops where the droplets land on a hero: a count a hero.")] public HeroBandTuning.Motes landSplash = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.1f, perSecond = 3, size = new Vector2(18, 34), life = new Vector2(0.28f, 0.42f), speed = new Vector2(100, 240), arc = 120, spin = 0, wobble = 0, upright = true };
+        [Tooltip("The water that breaks on each hero as the streams land (ElementFx.WaterAt): width of the painted splash behind the figure, and drops against a full hit.")] public Vector2 landBreak = new Vector2(310, 0.7f);
 
         [Header("Build plan A: the hit on the boss")]
         [Tooltip("Size of the one splash where the blade lands, canvas pixels.")] public float contactSize = 560;

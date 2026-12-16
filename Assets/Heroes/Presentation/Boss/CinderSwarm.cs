@@ -454,10 +454,13 @@ namespace Heroes.Presentation.Bosses
             fx.FigureGlow(s, col, k.figureScorchLife, p => a0 * (0.8f + 0.2f * Mathf.PerlinNoise(p * 9 + ph, 0.3f)) * Mathf.Clamp01(p * 12) * (1 - Ease.InQuad(p)), 1.03f, true, true, 1.2f, delay, true);
         }
 
-        /// <summary>The painted ember-burst (additive, white tint) opening on <paramref name="at"/>; false when the art is missing.</summary>
+        /// <summary>A burst of fire on <paramref name="at"/>: the moving sheet (flip-fire-burst) behind the hero figures, the
+        /// painted ember-burst without it; false when both are missing.</summary>
         bool EmberBurst(Vector2 at, float size, float delay = 0)
         {
-            var k = Tuning<CinderSwarmTuning>.I; var sp = FxArt.Get("ember-burst");
+            var k = Tuning<CinderSwarmTuning>.I; float fast = CutsceneDirector.FastMode ? k.flipFast : 1;
+            if (Behind(Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, size * k.burstFlip.x, k.burstFlip.y * fast, null, Fx.Rand(-50, 50), k.burstFlip.z, delay, true)) != null) return true;
+            var sp = FxArt.Get("ember-burst");
             if (sp == null) return false;
             float a0 = k.burstAlpha, rot0 = Fx.Rand(0, 360);
             // behind the hero figures (Back layer), by the round 5 rule: on the chest at 0.8 additive it washed the figure out
@@ -1025,8 +1028,33 @@ namespace Heroes.Presentation.Bosses
         {
             var sp = FxArt.Get("ember-wall"); if (sp == null) return;
             float bright = Mathf.Max(0.01f, k.wallArtBright);
-            WallLayer(sp, land, k, true, k.wallBackTall, k.wallArtAlpha);
+            if (!FlameRow(land, k)) WallLayer(sp, land, k, true, k.wallBackTall, k.wallArtAlpha);
             WallLayer(sp, land, k, false, k.wallFrontTall, Mathf.Min(k.wallArtAlpha, HeroesFx.FigureCoverMax / Mathf.Max(1f, bright)));
+        }
+
+        /// <summary>
+        /// The wall behind the figures as live fire: a row of flip-fire-stream that leaps up from the ledge as the front
+        /// reaches it and sinks after. Every flame has its own life, width and start, and every second one is mirrored, so
+        /// the row does not burn in step. False without the sheet.
+        /// </summary>
+        bool FlameRow(float land, CinderSwarmTuning k)
+        {
+            int n = Mathf.Max(1, k.wallFlames); if (!FxArt.Usable("flip-fire-stream")) return false;
+            float fast = CutsceneDirector.FastMode ? k.flipFast : 1, riseT = Mathf.Max(0.02f, k.wallRiseTime) * 1.4f;
+            for (int i = 0; i < n; i++)
+            {
+                float slot = n > 1 ? 4f * i / (n - 1) : 2; int near = Mathf.Clamp(Mathf.RoundToInt(slot), 0, 4); bool odd = (i & 1) == 1;
+                // the flame fills about 85 percent of its square cell
+                float tall = k.wallRise * k.wallBackTall * (odd ? 0.8f : 1f) * Fx.Rand(0.94f, 1.06f), life = Mathf.Max(0.2f, k.wallLife) * fast * (1 - 0.06f * (i % 3));
+                var at = new Vector2(Mathf.Lerp(FightLayout.Col(0), FightLayout.Col(4), slot / 4), HeroesFx.CardFeet(near).y - 10);
+                var it0 = Behind(Fx.Flip(FxLayer.Impact, "flip-fire-stream", at, tall / 0.85f, life, new Color(1, 1, 1, k.wallFlameAlpha), 0, k.wallFlameBright, Mathf.Max(0, land + 0.045f * slot - k.wallRiseLead), true, (it, g, p) =>
+                {
+                    float up = Ease.OutBack(Mathf.Clamp01(it.age / riseT), 1.4f), sink = Ease.InQuad(Ease.Win(p, 0.62f, 1));
+                    it.rt.localScale = new Vector3((odd ? -1 : 1) * (1 - 0.25f * sink), Mathf.Max(0.02f, g.Still ? 1 : up * (1 - 0.6f * sink)), 1);
+                }));
+                it0.rt.pivot = new Vector2(0.5f, 0.05f);
+            }
+            return true;
         }
 
         void WallLayer(Sprite sp, float land, CinderSwarmTuning k, bool behind, float tall, float a0)
@@ -1097,9 +1125,6 @@ namespace Heroes.Presentation.Bosses
             // the painted cinder-trail (head at the right, additive, white tint) behind the lead moth, over the ribbon
             // as long as the stretch the ribbon covered, inside trailArtSpan, and never squashed: its own shape gives its height
             float trailLen = Mathf.Clamp((b - a).magnitude * look.trailLength, k.trailArtSpan.x, k.trailArtSpan.y) * Mathf.Clamp(look.leadSize / 112f, 0.6f, 1.2f);
-            var trailArt = trailSp != null ? Img(g.rt, trailSp, FxMat.Add(1.2f), new Vector2(trailLen, trailLen / FxArt.Aspect("cinder-trail")), new Color(1, 1, 1, 0)) : null;
-            if (trailArt != null) trailArt.rectTransform.pivot = new Vector2(1f, 0.5f);
-            Vector2 trailAt = a, trailTan = b - a;
             // moths are sized by wingspan; the sprite is a little larger than the wings. Each gets a soft ember glow under it.
             // over each moth a flat ember colour layer (alpha blended) so the dark painted wings read #FFB040 on the board
             bool art = MothArt; float artK = art ? MothSpan * k.paintedMothScale : 1f;
@@ -1147,21 +1172,22 @@ namespace Heroes.Presentation.Bosses
                 gl.color = Fx.Hdr(k.mothGlow, glowA);
                 lit.color = Fx.Hdr(k.mothGlow, litA);
             }
+            if (trailSp != null)
+            {
+                // the painted fire bends along the way the lead flew and burns out into the target over trailLinger. It has its
+                // own clock, started with the group's, and lies under the moths
+                float began = -1;
+                var trail = Fx.Trail(FxLayer.Travel, () => { if (began < 0) began = FxClock.RealT; return P(E((FxClock.RealT - began) / travel)); },
+                    new TrailLook { art = "cinder-trail", col = new Color(1, 1, 1, k.trailArtAlpha), intensity = 1.2f, width = trailLen / FxArt.Aspect("cinder-trail"), end = 0.7f, tail = linger, longest = trailLen, soft = 4, samples = 18 }, travel, 0, true);
+                if (behind) Behind(trail);
+                if (trail != null) trail.rt.SetSiblingIndex(g.rt.GetSiblingIndex());
+            }
             g.tick = (it, p) =>
             {
                 float age = it.age, e = E(age / travel);
                 if (!landed && age >= travel) { landed = true; arrive?.Invoke(); }
-                if (age < travel) { Place(head, hGlow, hLit, P(e), T(e), age, ph); trailAt = P(e); trailTan = T(e); }
+                if (age < travel) Place(head, hGlow, hLit, P(e), T(e), age, ph);
                 else { head.color = new Color(1, 1, 1, 0); hGlow.color = hLit.color = Fx.Hdr(k.mothGlow, 0); }
-                if (trailArt != null)
-                {
-                    // rides the lead while it flies, then burns out where it landed over trailLinger
-                    float tf = age < travel ? Mathf.Clamp01(age / 0.04f) : 1 - Mathf.Clamp01((age - travel) / linger);
-                    var trt = trailArt.rectTransform; trt.anchoredPosition = trailAt;
-                    if (trailTan.sqrMagnitude > 1) trt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(trailTan.y, trailTan.x) * Mathf.Rad2Deg);
-                    trt.localScale = new Vector3(age < travel ? Mathf.Clamp(e * (b - a).magnitude / trailLen, 0.15f, 1) : tf, 1, 1);   // never longer than the way flown
-                    trailArt.color = new Color(1, 1, 1, k.trailArtAlpha * tf);
-                }
                 for (int f = 0; f < nf; f++)
                 {
                     float tf = (age - lag * (f + 1)) / travel;
@@ -1369,15 +1395,36 @@ namespace Heroes.Presentation.Bosses
         }
 
         /// <summary>Wildfire aftermath on one card: a few flame tongues licking up from behind its name, and cinders. The
-        /// tongues burn at full strength behind the figure (HeroesFx.BehindFigures); half as many lick in front of it, capped at
+        /// flames burn at full strength behind the figure (HeroesFx.BehindFigures); half as many lick in front of it, capped at
         /// HeroesFx.FigureCoverMax, so the hero keeps its colours.</summary>
         void Burn(int s, CinderSwarmTuning k)
         {
             var baseAt = new Vector2(HeroesFx.Card(s).x, k.flameBaseY);
             float life = Mathf.Max(0.05f, k.burnLife); int n = Mathf.Max(0, k.flamesPerCard);
+            if (BurnFlames(s, baseAt, life * (CutsceneDirector.FastMode ? k.flipFast : 1), k)) { Cinders(baseAt + new Vector2(0, 80), k.burnEmberRate, life * 0.7f); return; }
             BurnTongues(baseAt, life, n, k.flameAlpha, true, k);
             BurnTongues(baseAt, life, (n + 1) / 2, Mathf.Min(k.flameAlpha, HeroesFx.FigureCoverMax / Mathf.Max(1f, k.flameBright)), false, k);
             Cinders(baseAt + new Vector2(0, 80), k.burnEmberRate, life * 0.7f);
+        }
+
+        /// <summary>The burning hero as live fire (flip-fire-stream): burnBack flames at full strength behind the figure and
+        /// burnFront small ones over the hips, capped at the figure cover strength. False without the sheet.</summary>
+        bool BurnFlames(int s, Vector2 baseAt, float life, CinderSwarmTuning k)
+        {
+            if (!FxArt.Usable("flip-fire-stream")) return false;
+            int back = Mathf.Max(0, k.burnBack), n = back + Mathf.Max(0, k.burnFront);
+            for (int i = 0; i < n; i++)
+            {
+                bool behind = i < back; int j = behind ? i : i - back, of = behind ? back : n - back;
+                float x = of > 1 ? (j / (of - 1f) - 0.5f) * k.burnSpread : (s % 2 == 0 ? -1 : 1) * k.burnSpread * 0.18f;
+                float size = k.burnFlame * (behind ? 1 : 0.7f) * Fx.Rand(0.88f, 1.12f), a = behind ? k.burnAlpha : Mathf.Min(k.burnAlpha, HeroesFx.FigureCoverMax / Mathf.Max(1f, k.flameBright));
+                int side = (i + s) % 2 == 0 ? 1 : -1;
+                var it0 = Fx.Flip(FxLayer.Impact, "flip-fire-stream", baseAt + new Vector2(x, 0), size, life * Fx.Rand(0.8f, 1.05f), new Color(1, 1, 1, a), 0, k.flameBright, 0.04f * j, true, (it, g, p) =>
+                    it.rt.localScale = new Vector3(side, g.Still ? 1 : (0.35f + 0.65f * Ease.OutCubic(p * 5)) * (1 - 0.45f * Ease.InQuad(Ease.Win(p, 0.5f, 1))), 1));
+                it0.rt.pivot = new Vector2(0.5f, 0.05f);
+                if (behind) Behind(it0);
+            }
+            return true;
         }
 
         void BurnTongues(Vector2 baseAt, float life, int n, float alpha, bool behind, CinderSwarmTuning k)

@@ -96,5 +96,10 @@ namespace Heroes.Presentation
         public int shake = 3;
         public int hitStop = 1;
         [Tooltip("Preview only (no rules behind it): seconds after the hit before the gems break.")] public float previewBreak = 0.45f;
+
+        [Header("Moving sheet (flip-shadow-wisp)")]
+        [Tooltip("Wisps that ride the front of the shadow over the board.")] public int edgeWisps = 4;
+        [Tooltip("Size of one, strength.")] public Vector2 edgeWisp = new Vector2(400, 0.5f);
+        [Tooltip("Size of the wisp that rises out of the cut on the boss.")] public float cutWisp = 420;
     }
 }

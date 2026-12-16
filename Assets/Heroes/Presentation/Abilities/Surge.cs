@@ -61,6 +61,11 @@ namespace Heroes.Presentation.Abilities
             float full = Mathf.Clamp01(n / (float)(cap > 0 ? cap : 10));
             float size = Mathf.Lerp(k.pulseSize.x, k.pulseSize.y, full);
             var at = FormAt(u, k);
+            if (ElementFx.Live(ElementFx.Water))
+            {
+                // the water there breaks for every gem, and its drops arc and fall
+                ElementFx.WaterAt(new[] { at }, size * k.crownScale, null, false, 0, 0.5f + 0.5f * full); return;
+            }
             float life = Mathf.Max(0.05f, k.pulseLife), peak = k.pulseAlpha; Color sea = u.sea, deep = u.deep;
             S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * size, Fx.Hdr(sea, 0), FxMat.Alpha(), life, (it, p) =>
             {

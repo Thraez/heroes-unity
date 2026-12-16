@@ -189,6 +189,7 @@ namespace Heroes.Presentation
             if (S == null) return;
             if (dress == 2)
             {
+                if (Abilities.ElementFx.Blaze(FxLayer.BoardFx, mid, tk.dressBigBurst.x, tk.dressBigBurst.y, Fx.Rand(0, 360)) != null) return;
                 var burst = FxArt.Pick("ember-burst");
                 if (burst != null) DressArt(S, burst, true, mid, tk.dressBigBurst, 0, Fx.Rand(0, 360));
                 else Fx.ArtRing(FxLayer.BoardFx, mid, HeroesPalette.Glow(c), tk.fourRing2From * 0.5f, Mathf.Min(240, tk.dressBigBurst.x * 0.5f), tk.dressBigBurst.y, 1f, false, 0, 1f);
@@ -433,13 +434,17 @@ namespace Heroes.Presentation
             var fire = tk.fire; var kg = HeroesPalette.Glow(k);
             float Sweep = tk.sweep, MaxStagger = tk.maxStagger;
             int count = cells != null ? cells.Count : 0;
+            // the blast's own colour goes off at its middle as a moving hit (fire, water, leaves, light or shadow), in place of
+            // the soft glow and the painted burst that stood there. The board's own shards are the bits, so it throws none
+            var ek = Tuning<ElementFxTuning>.I; int ec = kind == 4 ? Abilities.ElementFx.Light : k; bool live = Abilities.ElementFx.Live(ec);
+            if (live) Abilities.ElementFx.Hit(ec, p, kind >= 3 ? ek.blastSize.y : ek.blastSize.x, null, 0, false, 1, FxLayer.BoardFx);
 
             switch (kind)
             {
                 case 1:
                     {
                         var col = Color.Lerp(fire, kg, tk.b1Mix);
-                        Fx.Glow(FxLayer.BoardFx, p, col, tk.b1GlowSize, tk.b1GlowLife, tk.b1GlowBright, 0, tk.b1GlowDelay);
+                        if (!live) Fx.Glow(FxLayer.BoardFx, p, col, tk.b1GlowSize, tk.b1GlowLife, tk.b1GlowBright, 0, tk.b1GlowDelay);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), col, tk.b1Beam);
                         // weight: a soft band of light along the row and column, chunks thrown from the origin. No ring (it stood over
                         // the gems as a clear bubble) and no afterglow (it lay under the next link)
@@ -456,10 +461,10 @@ namespace Heroes.Presentation
                 case 3:
                     {
                         var col = Color.Lerp(fire, Color.white, tk.b3White);
-                        Fx.Glow(FxLayer.BoardFx, p, Color.Lerp(fire, Color.white, 0.3f), tk.b3GlowSize, tk.b3GlowLife, tk.b3GlowBright, 0, tk.b3GlowDelay);
+                        if (!live) Fx.Glow(FxLayer.BoardFx, p, Color.Lerp(fire, Color.white, 0.3f), tk.b3GlowSize, tk.b3GlowLife, tk.b3GlowBright, 0, tk.b3GlowDelay);
                         Flare(S, p, tk.b3Flare, tk.b3FlareSize, tk.b3FlareLife, tk.b3FlareBright);
                         // a painted fire burst over the crossing in place of the drawn white ring
-                        var boom = FxArt.Pick("ember-burst");
+                        var boom = live ? null : FxArt.Pick("ember-burst");
                         if (boom != null) DressArt(S, boom, true, p, tk.b3Burst, 0, Fx.Rand(0, 360));
                         Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2(BoardR - BoardL + tk.b3BandExtra, tk.b3BandWidth), true, col);
                         Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b3BandWidth, BoardT - BoardB + tk.b3BandExtra), false, col);
@@ -481,7 +486,7 @@ namespace Heroes.Presentation
                     {
                         // prism: a white-rainbow burst at the prism, then a quick ray to each gem of colour k
                         // the centre glow and flare in the colour the prism eats, kept low so they do not clip to white
-                        Fx.Glow(FxLayer.BoardFx, p, kg, tk.b2GlowSize, tk.b2GlowLife, tk.b2GlowBright, 0, tk.b2GlowDelay);
+                        if (!live) Fx.Glow(FxLayer.BoardFx, p, kg, tk.b2GlowSize, tk.b2GlowLife, tk.b2GlowBright, 0, tk.b2GlowDelay);
                         Flare(S, p, kg, tk.b2FlareSize, tk.b2FlareLife, tk.b2FlareBright);
                         for (int i = 0; i < count; i++)
                         {
@@ -507,7 +512,7 @@ namespace Heroes.Presentation
                     {
                         // both prisms: the whole board goes white from the centre out in a rainbow wave
                         Fx.Glow(FxLayer.BoardFx, new Vector2((BoardL + BoardR) / 2, (BoardB + BoardT) / 2), Color.white, tk.b4WashSize, tk.b4WashLife, tk.b4WashBright, 0, tk.b4WashDelay);
-                        Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b4GlowSize, tk.b4GlowLife, tk.b4GlowBright, 0, tk.b4GlowDelay);
+                        if (!live) Fx.Glow(FxLayer.BoardFx, p, Color.white, tk.b4GlowSize, tk.b4GlowLife, tk.b4GlowBright, 0, tk.b4GlowDelay);
                         Flare(S, p, Color.white, tk.b4FlareSize, tk.b4FlareLife, tk.b4FlareBright);
                         // gold line rings drawn over the board (not added, so they stay gold), from the board centre so a
                         // 560 px ring stays between the boss panel and the hero names

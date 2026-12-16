@@ -178,5 +178,13 @@ namespace Heroes.Presentation
         [Tooltip("Real seconds the caption stays.")] public float captionLife = 1.1f;
         [Tooltip("Soft dark pill under the caption (alpha blended), canvas px.")] public Vector2 captionBackingSize = new Vector2(460, 96);
         [Range(0, 1)] public float captionBackingAlpha = 0.55f;
+
+        [Header("Moving sheets (flip-fire-burst, flip-fire-stream, flip-dust-puff)")]
+        [Tooltip("Fast effects: the sheets play this share of their time.")] [Range(0.3f, 1)] public float flipFast = 0.7f;
+        [Tooltip("The fire that opens on the boss: width in canvas pixels, seconds, brightness. The cell is 256, so under 512 stays sharp.")] public Vector3 fireFlip = new Vector3(510, 0.62f, 1.15f);
+        [Tooltip("The fire round the bolt's head: size of its square, length against that, brightness.")] public Vector3 boltFire = new Vector3(400, 1.1f, 1.05f);
+        [Tooltip("Longest flame of the cone drawn as live fire, canvas pixels.")] public float tongueLiveMax = 435;
+        public float tongueLiveLife = 0.5f;
+        [Tooltip("Smoke after the hit: size against the old puffs, how many.")] public Vector2 smokeFlip = new Vector2(1.5f, 4);
     }
 }

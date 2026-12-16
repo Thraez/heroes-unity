@@ -94,6 +94,10 @@ panel. **Sync favourites from code** overwrites your ticks, and asks first.
 `heroes.gate`. If you change a default and nothing happens, a saved value is hiding it. **Heroes > Settings > Clear saved
 player settings** wipes them on this PC.
 
+## Poses of the hero row
+
+- `Resources/Poses/<hero>/`: the poses of a hero in the row (base, windup, strike, follow, hurt, down, cheer, and idle-b when it swaps with the base without a jump), 768 x 896 with the hips at 384, 728 in every one. To add a hero, put the files in and give it an entry in `HeroPoseTuning.heroes` with its head and prop points. Without both it keeps its single figure. A pose the list names but the folder lacks is in the log as `[Poses]`.
+
 ## Colours
 
 - `Resources/HeroesPalette`: gem core, glow and shadow colours, rarity colours, and per-boss colours.

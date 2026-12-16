@@ -146,10 +146,15 @@ namespace Heroes.Presentation
         /// </summary>
         public Vector2 Launch { get { if (!fromRow) return BandLaunch; if (launch == null) launch = RowPoint(); return launch.Value; } }
 
+        /// <summary>Where something stays tied to the caster in the row after the release (Wren's thread): the strike pose's tip, else the middle of the figure.</summary>
+        public Vector2 RowHold => fx.HasStrike(slot) ? Launch : HeroesFx.Card(slot);
+
         /// <summary>The start point on the caster's figure in the row (HeroBandTuning.rowProps), play px, clear of the ledge and of the screen's sides.</summary>
         public Vector2 RowPoint()
         {
             var k = Tuning<HeroBandTuning>.I; var img = fx.HeroFigure(slot); Vector2 at = HeroesFx.CardHead(slot);
+            // a hero with painted poses starts it at the tip of its strike pose, which shows on this same frame
+            if (fx.game != null && fx.game.HeroStrikeTip(slot, out var tip)) return new Vector2(tip.x, Mathf.Max(tip.y, HeroesFx.CardFeet(slot).y + k.rowAboveLedge));
             // a Lab preview plays a stand-in on this slot, so ask for the hero who really stands there
             var who = G != null && slot < G.team.Length ? G.team[slot] : hero;
             if (img != null && k.RowProp(HeroArtLibrary.Slug(who.Name), out var share))
@@ -481,7 +486,8 @@ namespace Heroes.Presentation
                 art = HeroArtLibrary.HeroArt(h.Name),
             };
             shot.full = hold != null && hold.full && (id == int.MinValue ? hold.preview : !hold.preview && hold.k != null && hold.k.Id == id);
-            ability = Make(shot.kind); heroBand = null; shot.fromRow = ability.LeavesFromRow;
+            ability = Make(shot.kind); heroBand = null; // Sola's ribbons and Wren's thread leave the band on their own, unless the figure in the row has a strike pose to send them from
+            shot.fromRow = ability.LeavesFromRow || fx.HasStrike(slot);
             awaitingHit = false;
             try
             {
@@ -826,7 +832,8 @@ namespace Heroes.Presentation
                 var row = fx.HeroFigure(s.slot); float drop = Ease.InOutSine(s.Win(k.breakoutDrop.x, k.breakoutDrop.y));
                 if (s.fromRow && row != null && drop > 0)
                 {
-                    float small = row.rectTransform.rect.height / rt.rect.height * (s.look.fadeBottom > 0 ? 1 : k.breakoutWhole);
+                    float tall = fx.game != null ? fx.game.HeroFigureHeight(s.slot) : 0;   // not the picture's height: a pose has room for the raised prop
+                    float small = (tall > 0 ? tall : row.rectTransform.rect.height) / rt.rect.height * (s.look.fadeBottom > 0 ? 1 : k.breakoutWhole);
                     size = Mathf.Lerp(size, small, drop); turn = Quaternion.Slerp(turn, Quaternion.identity, drop);
                     at = Vector2.Lerp(at, HeroesFx.CardHead(s.slot) - CineShot.OnPicture(s.look.face) * small, drop);
                 }
@@ -880,7 +887,7 @@ namespace Heroes.Presentation
             var k = Tuning<HeroBandTuning>.I;
             if (!s.fromRow || s.impacted || !s.At(k.rowFlareTime.x, "row.flare")) return;
             var at = s.RowPoint();
-            if (!s.Calm) fx.Nudge(s.slot, (s.Boss - at).normalized * k.rowLean, k.rowLeanTime);
+            if (!s.Calm && !fx.HasStrike(s.slot)) fx.Nudge(s.slot, (s.Boss - at).normalized * k.rowLean, k.rowLeanTime);
             var f = k.rowFlare[Mathf.Clamp(s.c, 0, k.rowFlare.Length - 1)]; var sp = FxArt.Pick(f.art, f.cell); if (sp == null) return;
             bool calm = s.Calm;
             s.Own(S.Sprite(FxLayer.Impact, sp, at, new Vector2(f.width, f.width / Mathf.Max(0.05f, FxArt.Aspect(f.art))), new Color(1, 1, 1, 0), FxArt.Additive(f.art) ? FxMat.Add(1.2f) : FxMat.Alpha(), 9f, (it, p) =>

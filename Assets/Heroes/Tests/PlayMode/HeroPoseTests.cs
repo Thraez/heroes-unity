@@ -1,0 +1,147 @@
+using System;
+using System.Collections;
+using Heroes.Logic;
+using Heroes.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>
+    /// The painted poses in the hero row: each of the five has them, and a cast, a hit, a fall, a win and a swap of places
+    /// show the right one. A hero without poses keeps its library figure. Pictures go to _run/fx/poses_*.png.
+    /// Run with -testPlatform PlayMode -testCategory Poses.
+    /// </summary>
+    [Category("Poses")]
+    public class HeroPoseTests
+    {
+        static HeroesGame Hg => FxCapture.Game;
+        static Game G => Hg.Game;
+
+        [TearDown] public void Reset() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; }
+
+        static IEnumerator Load(int first = 1, string lab = "tapfire")
+        {
+            yield return FxCapture.Load(seed: 11, boss: 0, lab: lab, team: new[] { first, 1, 1, 1, 1 });
+            CutsceneDirector.FastOverride = false;   // full effects: the row follows the same setting as the cutscene
+            yield return FxCapture.Frames(30);
+        }
+
+        static IEnumerator Until(Func<bool> done, string what, int frames = 600)
+        {
+            for (int i = 0; i < frames && !done(); i++) yield return null;
+            Assert.IsTrue(done(), "never came: " + what);
+        }
+
+        [UnityTest]
+        public IEnumerator AllFiveHavePosesAndOnlyTheTeamIsLoaded()
+        {
+            yield return Load();
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.AreEqual(HeroPose.Base, Hg.HeroPoseNow(i) == HeroPose.IdleB ? HeroPose.Base : Hg.HeroPoseNow(i), G.team[i].Name);
+                Assert.IsTrue(Hg.HeroStrikeTip(i, out var tip) && tip.x > 0 && tip.x < HeroesFx.W && tip.y > HeroesFx.CardFeet(i).y - 60, G.team[i].Name + " " + tip);
+            }
+            FxCapture.Shot("poses_row");
+            yield return Load(0);
+            Assert.IsFalse(HeroPoseArt.Has("vessa-coalheart"), "the last team's poses are freed"); Assert.IsTrue(HeroPoseArt.Has("mirel-tidecall"));
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ACastCoilsStrikesOnTheReleaseAndSettles([Values(0, 1, 2, 3, 4)] int slot)
+        {
+            yield return Load();
+            foreach (var h in G.team) if (h.Slot != slot) h.Hp = h.Max * 0.5;   // a heal or a ward has someone to help
+            string name = HeroArtLibrary.Slug(G.team[slot].Name); var cine = Hg.Director.Cine;
+            yield return FxShowcase.Fire(slot);
+            yield return Until(() => cine.Shot != null && cine.Shot.slot == slot && cine.Shot.t > 0.3f, "the windup");
+            Assert.AreEqual(HeroPose.Windup, Hg.HeroPoseNow(slot));
+            float release = slot == 1 ? Tuning<HealXTuning>.I.bladeFrom : slot == 2 ? Tuning<ShieldTuning>.I.slabFrom : 0.62f;
+            while (cine.Shot != null && cine.Shot.t < release) { Assert.AreNotEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "before the release, at " + cine.Shot.t); yield return null; }
+            Assert.IsNotNull(cine.Shot); Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "on the release frame");
+            Assert.IsTrue(Hg.HeroStrikeTip(slot, out var tip)); var from = cine.Shot.Launch;
+            Assert.AreEqual(tip.x, from.x, 1f, "the attack starts at the tip"); Assert.AreEqual(Mathf.Max(tip.y, HeroesFx.CardFeet(slot).y + Tuning<HeroBandTuning>.I.rowAboveLedge), from.y, 1f);
+            yield return FxCapture.Frames(2); FxCapture.Shot("poses_strike_" + name);
+            while (cine.Shot != null && !cine.Shot.impacted) { Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "held to the hit"); yield return null; }
+            yield return Until(() => Hg.HeroPoseNow(slot) == HeroPose.Follow, "the follow-through", 90); FxCapture.Shot("poses_follow_" + name);
+            yield return Until(() => Hg.HeroPoseNow(slot) != HeroPose.Follow, "the end of it", 90);
+        }
+
+        [UnityTest]
+        public IEnumerator AHitFlinchesAFallKneelsAndAHealStandsUp()
+        {
+            yield return Load(); var fx = Hg.Director; var from = fx.BossCentre;
+            fx.CardHitBlocked(0, 2, from, false); fx.CardHitBlocked(1, 1, from, true);
+            yield return FxCapture.Frames(4);
+            Assert.AreEqual(HeroPose.Hurt, Hg.HeroPoseNow(0)); Assert.AreEqual(HeroPose.Hurt, Hg.HeroPoseNow(1)); FxCapture.Shot("poses_hurt");
+            yield return FxCapture.Frames(14);
+            Assert.AreEqual(HeroPose.Hurt, Hg.HeroPoseNow(0)); Assert.AreNotEqual(HeroPose.Hurt, Hg.HeroPoseNow(1), "a shielded flinch is shorter");
+            yield return FxCapture.Frames(40); Assert.AreNotEqual(HeroPose.Hurt, Hg.HeroPoseNow(0));
+            double hp = G.team[2].Hp; G.team[2].Hp = 0;
+            yield return FxCapture.Frames(40);
+            fx.CardHitBlocked(2, 2, from, false); Hg.PulseCard(2, 5); yield return FxCapture.Frames(22);
+            Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(2)); FxCapture.Shot("poses_down");
+            G.team[2].Hp = hp; yield return FxCapture.Frames(6);
+            Assert.AreNotEqual(HeroPose.Down, Hg.HeroPoseNow(2));
+        }
+
+        [UnityTest]
+        public IEnumerator AMatchStrikesAndAWinCheersOneAfterAnother()
+        {
+            yield return Load();
+            Hg.PulseCard(1, 3);
+            yield return Until(() => Hg.HeroPoseNow(1) == HeroPose.Strike, "the strike of a match", 40); FxCapture.Shot("poses_match");
+            yield return Until(() => Hg.HeroPoseNow(1) == HeroPose.Base, "the base after it", 40);
+            G.team[4].Hp = 0; yield return FxCapture.Frames(30);
+            G.over = G.won = true;
+            yield return Until(() => Hg.HeroPoseNow(0) == HeroPose.Cheer, "the first cheer"); Assert.AreNotEqual(HeroPose.Cheer, Hg.HeroPoseNow(3), "not all at once");
+            yield return Until(() => Hg.HeroPoseNow(3) == HeroPose.Cheer, "the last cheer", 120); yield return FxCapture.Frames(8); FxCapture.Shot("poses_cheer");
+            for (int i = 0; i < 4; i++) Assert.AreEqual(HeroPose.Cheer, Hg.HeroPoseNow(i));
+            Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(4), "a fallen hero does not cheer");
+        }
+
+        [UnityTest]
+        public IEnumerator SwappingPlacesTakesThePoseAlong()
+        {
+            yield return Load(0, "tapfire,swapplaces");   // Pyra, who has no poses yet, stands in slot 0
+            Assert.IsNull(Hg.HeroPoseNow(0)); string pyra = Hg.Director.HeroFigure(0).sprite.name;
+            G.team[1].Hp = 0; yield return FxCapture.Frames(40); Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(1));
+            yield return Until(() => Rules.CanSwapPlaces(G, 0, 1), "a free board");
+            Assert.IsTrue(Rules.SwapPlaces(G, 0, 1)); yield return null; yield return null;
+            Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(0)); Assert.IsNull(Hg.HeroPoseNow(1)); Assert.AreEqual(pyra, Hg.Director.HeroFigure(1).sprite.name);
+            yield return FxCapture.Frames(5); FxCapture.Shot("poses_swapped");
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator AHeroWithoutPosesKeepsItsFigure()
+        {
+            yield return Load(0);
+            var fig = Hg.Director.HeroFigure(0); var sprite = fig.sprite; var size = fig.rectTransform.sizeDelta; var at = fig.rectTransform.anchoredPosition;
+            Assert.IsNull(Hg.HeroPoseNow(0)); Assert.IsFalse(Hg.HeroStrikeTip(0, out _));
+            Hg.PulseCard(0, 5, 3); Hg.Director.CardHitBlocked(0, 2, Hg.Director.BossCentre, false);
+            yield return FxShowcase.Fire(0);
+            yield return Until(() => Hg.Director.Cine.Shot != null, "the cast"); yield return Until(() => Hg.Director.Cine.Shot == null, "its end");
+            Assert.AreSame(sprite, fig.sprite); Assert.AreEqual(size, fig.rectTransform.sizeDelta); Assert.AreEqual(at, fig.rectTransform.anchoredPosition);
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ReducedMotionChangesPosesAndMovesNothing()
+        {
+            yield return Load(); bool was = Hg.fxFeel.reducedMotion; Hg.fxFeel.reducedMotion = true;
+            try
+            {
+                yield return FxCapture.Frames(40);
+                var pose = (RectTransform)Hg.Director.HeroFigure(0).transform.parent; var at = pose.anchoredPosition;
+                Hg.Director.CardHitBlocked(0, 2, Hg.Director.BossCentre, false); bool hurt = false;
+                for (int i = 0; i < 40; i++)
+                {
+                    yield return null; hurt |= Hg.HeroPoseNow(0) == HeroPose.Hurt;
+                    Assert.AreEqual(at, pose.anchoredPosition); Assert.AreEqual(Vector3.one, pose.localScale); Assert.AreEqual(0, pose.localEulerAngles.z, 0.001f);
+                }
+                Assert.IsTrue(hurt);
+            }
+            finally { Hg.fxFeel.reducedMotion = was; }
+        }
+    }
+}
