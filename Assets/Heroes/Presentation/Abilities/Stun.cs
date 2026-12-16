@@ -62,7 +62,7 @@ namespace Heroes.Presentation.Abilities
             if (eyes == null) eyes = new StunSig.EyeFinder(s.fx, u);
             var at = s.Boss;
             var eye = eyes.At;
-            BandShot.Mark(s, Tuning<BandShotTuning>.I.dawn, eye, BandShot.Arrive(s.Launch, eye, 0));
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.dawn, eye, BandShot.Arrive(s.Launch, eye, 0), HeroHits.Looks.dawn);
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(eye, 0.8f);

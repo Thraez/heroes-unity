@@ -28,7 +28,7 @@ namespace Heroes.Presentation.Abilities
             var f = Tuning<ForgeTuning>.I; var u = Tuning<TemperTuning>.I;
             var anvil = Forge.Anvil(f);
             var boss = s.Boss;
-            BandShot.Mark(s, Tuning<BandShotTuning>.I.garroSpark);
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.garroSpark, HeroHits.Looks.garro);
             if (!ElementFx.Live(ElementFx.Light)) Fx.Glow(FxLayer.Impact, boss, f.gold, u.bossGlowSize, 0.3f, f.bossGlowBright);
             s.S.Shake(5, Vector2.down); s.S.HitStop(2); s.S.Punch(anvil, 1f);
             ForgeSig.Strike(s, anvil);
@@ -57,7 +57,8 @@ namespace Heroes.Presentation.Abilities
             var S = FxStage.I; if (S == null) return;
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * u.glowSize, Fx.Hdr(u.heat, 0), FxMat.Add(1.6f), u.glowLife, (it, p) =>
                 it.img.color = Fx.Hdr(u.heat, u.glowAlpha * Ease.Bump(p, 0.15f)), 0, true);
-            BandShot.Burst(FxLayer.BoardFx, at, "sun-flare", 0, u.ring.y, u.ringLife + 0.1f, Fx.Rand(0, 360));   // painted sunlight, no drawn rings
+            if (HeroHits.Sheet(HeroHits.Looks.garroGem, at, default, null, 0, 1, Fx.Rand(0, 1) < 0.5f, FxLayer.BoardFx) == null)   // a gold bolt strikes the gem
+                BandShot.Burst(FxLayer.BoardFx, at, "sun-flare", 0, u.ring.y, u.ringLife + 0.1f, Fx.Rand(0, 360));
             var sp = ForgeSig.Sparks(f, f.whiteGold, f.orange); sp.count = u.sparkCount;
             Fx.Emit(FxLayer.BoardFx, at, sp);
             S.Shake(1, Vector2.down);

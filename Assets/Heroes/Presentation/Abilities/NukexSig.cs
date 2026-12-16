@@ -461,7 +461,10 @@ namespace Heroes.Presentation.Abilities
         static void Tear(Vector2 boss, float w, NukexTuning u)
         {
             // one painted mark; the drawn rakes and torn teeth are the stand-in when the art is missing
-            bool painted = BandShot.Mark(Tuning<BandShotTuning>.I.oska, boss, Vector2.right, S.feel != null && S.feel.reducedMotion, ElementFx.Water) != null;
+            // the axe's sweep in sea blue with heavy drops, and the water he built up breaks over it, bigger the fuller the wave
+            var looks = HeroHits.Looks; bool painted = HeroHits.Play(looks.oska, boss, Vector2.right);
+            if (painted && w > 0.15f) HeroHits.Sheet(looks.oskaWave, boss, default, null, 0.05f, Mathf.Lerp(0.6f, 1, w));
+            painted = painted || BandShot.Mark(Tuning<BandShotTuning>.I.oska, boss, Vector2.right, S.feel != null && S.feel.reducedMotion, ElementFx.Water) != null;
             int n = painted ? 0 : Mathf.Max(1, u.rakeCount);
             for (int i = 0; i < n; i++)
             {

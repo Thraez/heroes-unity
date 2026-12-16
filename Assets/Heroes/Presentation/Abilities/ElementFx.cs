@@ -20,8 +20,8 @@ namespace Heroes.Presentation.Abilities
         static ElementFxTuning K => Tuning<ElementFxTuning>.I;
         public static bool Calm => S != null && S.feel != null && S.feel.reducedMotion;
         static bool Fast => CutsceneDirector.FastMode;
-        static float Life(float life) => Mathf.Max(0.05f, Fast ? life * K.fastLife : life);
-        static int Bits(int n) => n <= 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(Fast ? n * K.fastBits : n));
+        internal static float Life(float life) => Mathf.Max(0.05f, Fast ? life * K.fastLife : life);
+        internal static int Bits(int n) => n <= 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(Fast ? n * K.fastBits : n));
 
         /// <summary>A hit of element <paramref name="c"/> (the colours' order: ember, tide, grove, sun, dusk), about <paramref name="size"/> px wide.</summary>
         /// <param name="behind">Set: the picture goes behind the hero figures. The small bits still fall in front.</param>
@@ -94,7 +94,7 @@ namespace Heroes.Presentation.Abilities
         static void Soon(float delay, Action act) { if (delay <= 0) act(); else S.After(delay, act, true); }
 
         /// <summary>
-        /// Water breaks at every place: the painted splash for its first moment, then drops that arc up and fall, all in one
+        /// Water breaks at every place: the painted splash on the ledge, the moving burst (flip-water-burst) on a body, and drops that arc up and fall, all in one
         /// system, and, off the ledge, a ring that runs out flat. <paramref name="ledge"/>: the places are points on the
         /// ledge, and the crown stands on it; else the water breaks on a body and flies to all sides.
         /// </summary>
@@ -107,7 +107,10 @@ namespace Heroes.Presentation.Abilities
             {
                 // neighbours differ a little, so five crowns do not look stamped
                 float w = size * (1 + 0.08f * ((i * 2) % 3 - 1)), late = delay + (ledge ? 0.025f * i : 0); int side = i % 2 == 0 ? 1 : -1; var foot = at[i];
-                if (sp != null)
+                // on a body the water moves: it breaks, tears and is gone while the drops still fall
+                var body = ledge ? null : Fx.Flip(layer, "flip-water-burst", foot, Mathf.Min(w * k.burstWider, k.flashMost), Life(k.burstLife), null, Fx.Rand(-k.burstTurn, k.burstTurn), 1f, late, true);
+                if (body != null) { if (side < 0) body.rt.localScale = new Vector3(-1, 1, 1); Back(behind, body); }
+                else if (sp != null)
                 {
                     var it0 = S.Sprite(layer, sp, foot, Vector2.one * w, new Color(1, 1, 1, 0), FxMat.Alpha(), calm ? 0.5f : Life(k.splashLife), (it, p) =>
                     {
@@ -122,10 +125,10 @@ namespace Heroes.Presentation.Abilities
                 if (ledge) Ripple(layer, foot, size * k.ripple.x, late + (calm ? 0 : 0.05f));
             }
             int n = calm ? 0 : Bits(Mathf.RoundToInt(k.drops * drops)); if (n <= 0) return;
-            var speed = ledge ? k.dropSpeed : k.bodySpeed;
+            var speed = ledge ? k.dropSpeed : k.bodySpeed; var life = ledge ? k.dropLife : k.bodyLife;
             var b = new FxBurst
             {
-                count = n, lifeMin = k.dropLife.x, lifeMax = k.dropLife.y, speedMin = speed.x, speedMax = speed.y, sizeMin = k.dropSize.x, sizeMax = k.dropSize.y, radius = size * 0.16f,
+                count = n, lifeMin = life.x, lifeMax = life.y, speedMin = speed.x, speedMax = speed.y, sizeMin = k.dropSize.x, sizeMax = k.dropSize.y, radius = size * 0.16f,
                 angle = 90, arc = ledge ? k.dropArc.x : k.dropArc.y, gravity = k.dropGravity, upright = true, shrink = false, sizeGrow = 0.6f, additive = false, real = true
             }.Cols(k.water, k.water).Art("tide-drop", 1.15f);
             Soon(delay, () => Fx.EmitAt(layer, at, b, k.mostBits));

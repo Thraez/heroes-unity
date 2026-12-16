@@ -90,11 +90,12 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
-        /// <summary>Where the thread parts: the painted dusk-snap (two frayed ends with a star between) laid along the thread
+        /// <summary>Where the thread parts: a violet cut that sweeps across it (HeroHitTuning.wrenSnap), or the painted dusk-snap (two frayed ends with a star between) laid along the thread
         /// when the file is there, with gold glints either way.</summary>
         static void Snap(CineShot s, ShatterTuning u, Vector2 at, Vector2 along, int glints)
         {
-            var art = FxArt.Pick("dusk-snap");
+            var cut = HeroHits.Sheet(HeroHits.Looks.wrenSnap, at, along); if (cut != null) cut.rt.localRotation = Quaternion.Euler(0, 0, Level(along) + 90);   // across the thread
+            var art = cut != null ? null : FxArt.Pick("dusk-snap");
             if (art != null)
             {
                 var full = new Vector2(u.snapArt.x, u.snapArt.x / FxArt.Aspect("dusk-snap")); float hold = Mathf.Min(0.9f, u.snapArt.z / Mathf.Max(0.01f, u.snapArt.y));
@@ -104,7 +105,7 @@ namespace Heroes.Presentation.Abilities
                 }, 0, true);
                 it0.rt.localRotation = Quaternion.Euler(0, 0, Level(along));
             }
-            else Fx.Glow(FxLayer.Impact, at, u.threadGold, 220, 0.2f, 1.4f);
+            else if (cut == null) Fx.Glow(FxLayer.Impact, at, u.threadGold, 220, 0.2f, 1.4f);
             var b = Fx.Glints(Color.white, u.threadGold).Count(glints); b.speedMin = 120; b.speedMax = 420; b.lifeMin = 0.35f; b.lifeMax = 0.6f; b.sizeMin = 24; b.sizeMax = 56; b.gravity = 500; b.real = true;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(b.Art("sun-glint", 1.4f, 1.3f)));
         }
@@ -137,7 +138,7 @@ namespace Heroes.Presentation.Abilities
                     var b = Fx.Shards(u.shellColour, s.core).Count(u.hitShards); b.angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg; b.arc = 200; b.radius = 50;
                     Fx.Emit(FxLayer.Impact, boss, s.Ruled(b.Art("dusk-shard", 1f, 1.8f)));
                 }
-                ElementFx.Wisps(FxLayer.Impact, boss, u.cutWisp, 1, 0);   // shadow rises out of the cut
+                if (!HeroHits.Play(HeroHits.Looks.wren, boss, dir)) ElementFx.Wisps(FxLayer.Impact, boss, u.cutWisp, 1, 0);   // shadow rises out of the cut
                 // a light push the way the thread came in; the recoil that comes with the number adds to it
                 var view = s.fx.Boss != null ? s.fx.Boss.View : null;
                 if (view != null) view.Key(new BossPose { dx = dir.x * u.bossPush, dy = dir.y * u.bossPush * 0.5f, rot = -Mathf.Sign(dir.x) * 1.5f }, 0.05f, 0.04f, 0.35f);

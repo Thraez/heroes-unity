@@ -21,7 +21,7 @@ namespace Heroes.Presentation.Abilities
     {
         public override string Kind => "hex";
         // the colours, the stub spot and the brand spot live in HexTuning
-        FxItem thrown;
+        FxItem thrown, drawn;
         Vector2 doodleAt;
 
         public override void Begin(CineShot s)
@@ -52,6 +52,8 @@ namespace Heroes.Presentation.Abilities
                 {
                     thrown = s.Own(HexSig.Fling(s, from, to, u));
                     s.Emit(FxLayer.Impact, from, BandShot.Wake(s, 12, 1.2f, true));
+                    // shadow is drawn into the brand spot while the mark flies, and bursts as it lands
+                    if (HeroHits.Has(HeroHits.Looks.vey)) drawn = HeroHits.DrawnIn(s, HeroHits.Looks.vey[0], () => HexSig.Spot(s.fx, u.brandSpot), 0.62f, 0.9f);
                 }
                 s.S.Shake(1, Vector2.up);
             }
@@ -62,7 +64,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<HexTuning>.I;
             if (thrown != null && thrown.Alive) Object.Destroy(thrown.go);
             var mark = HexSig.Spot(s.fx, u.brandSpot);
-            BandShot.Mark(s, Tuning<BandShotTuning>.I.vey, mark, BandShot.Arrive(s.Launch, mark, 60));
+            if (drawn == null || !drawn.Alive) BandShot.Mark(s, Tuning<BandShotTuning>.I.vey, mark, BandShot.Arrive(s.Launch, mark, 60), HeroHits.Looks.vey);
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(mark, u.punch);

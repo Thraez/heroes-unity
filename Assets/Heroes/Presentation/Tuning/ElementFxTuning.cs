@@ -25,6 +25,9 @@ namespace Heroes.Presentation
         [Tooltip("Drop size as painted, canvas pixels; the drop fills about half of it.")] public Vector2 dropSize = new Vector2(16, 42);
         [Tooltip("Speed the drops leave the ledge with, canvas pixels a second. Speed squared over twice the gravity is how high they rise: 560 and 1700 make 92.")] public Vector2 dropSpeed = new Vector2(220, 560);
         [Tooltip("Speed the drops leave a body with (the boss, a chest).")] public Vector2 bodySpeed = new Vector2(160, 620);
+        [Tooltip("Seconds a drop off a body lives: longer than the burst, so it is seen to fall.")] public Vector2 bodyLife = new Vector2(0.5f, 0.9f);
+        [Tooltip("On a body the moving burst: its width against the painted splash, seconds, degrees it may be turned either way.")] public float burstWider = 1.1f;
+        public float burstLife = 0.42f, burstTurn = 25;
         public float dropGravity = 1700;
         [Tooltip("Seconds a drop lives.")] public Vector2 dropLife = new Vector2(0.42f, 0.72f);
         [Tooltip("Degrees the drops spread over, straight up in the middle: off the ledge, off a body.")] public Vector2 dropArc = new Vector2(105, 300);

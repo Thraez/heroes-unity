@@ -135,6 +135,13 @@ namespace Heroes.Presentation.Abilities
                 if (s.t >= LockT(s, i, k) && s.Once("lock" + i)) LockBurst(s, i, k);
 
             if (!s.Calm && warded.Count > 0 && s.At(k.lockAt, "locks")) LockBits(s, k);
+            // roots break out of the ledge where the two runners end, behind the heroes
+            if (!s.Calm && s.At(k.rootsDone, "roots up"))
+                foreach (float end in new[] { k.rootMargin, s.S.size.x - k.rootMargin })
+                {
+                    var foot = HeroesFx.CardFeet(s.slot); if (Mathf.Abs(end - foot.x) < 120) continue;
+                    HeroHits.Sheet(HeroHits.Looks.thorneRoots, new Vector2(Mathf.Lerp(foot.x, end, 0.8f), foot.y), default, s.fx, end < foot.x ? 0 : 0.06f, 1, end < foot.x);
+                }
             if (s.full && !s.Calm && s.At(k.settleAt, "settle"))
             {
                 var b = KindsBKit.Burst(k.settleLeaves); b.box = new Vector2(s.S.size.x - 140, 60); b.fadeIn = 0.15f; b.shrink = false; b.noise = k.settleLeaves.wobble;
@@ -346,7 +353,7 @@ namespace Heroes.Presentation.Abilities
             s.S.Shake(3, Vector2.up); s.S.HitStop(1); if (!s.Calm) s.S.Punch(at, 0.6f); s.S.PostPulse(0.6f);
             var dir = s.Calm ? at - s.Launch : slabDir;
             // one shape says where it hit and from which side; the pieces carry the weight
-            KindsBKit.Contact(s, "fx-contact-wedge", 0, 1, at - dir.normalized * k.contactBack, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, k.contactSize, k.sap, k.contactLife, k.contactBright, k.contactHold);
+            if (!HeroHits.Play(HeroHits.Looks.thorne, at, dir)) KindsBKit.Contact(s, "fx-contact-wedge", 0, 1, at - dir.normalized * k.contactBack, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, k.contactSize, k.sap, k.contactLife, k.contactBright, k.contactHold);
             KindsBKit.PushBoss(s, dir, k.bossPush, k.bossPushBack);
             var bark = Bark(k.hitBark, k, 2200); bark.radius = 70;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(bark));

@@ -95,12 +95,6 @@ namespace Heroes.Presentation
         [Tooltip("Width of the fan of sunlight over the struck board edge (sun-dome).")] public float strikeDome = 900;
         public float strikeFlare = 300;
         [Tooltip("Width of the fan of sunlight behind Orrin as his guard goes up.")] public float guardDome = 460;
-        [Tooltip("Orrin: width of the wall of lit stone that rises from the ledge in front of him (cut from his -fx picture).")] public float wallWide = 290;
-        [Tooltip("Tallest it stands, as a share of the way from the ledge to his head, so it stays under his face.")] [Range(0.2f, 1)] public float wallTop = 0.62f;
-        [Tooltip("Share of that picture the wall is, from the bottom: where it starts and ends.")] public Vector2 wallCut = new Vector2(0.035f, 0.48f);
-        public float wallBright = 1.35f;
-        [Tooltip("Width of the fan of sunlight in front of it as it rises.")] public float wallFlash = 420;
-        [Tooltip("Real seconds it rises, and stays in all.")] public Vector2 wallTime = new Vector2(0.18f, 1.1f);
         [Tooltip("Real seconds the gold edge round him and the two he guards stays lit.")] public float guardLife = 1.1f;
 
         [Header("Glow on a prop while the power builds")]

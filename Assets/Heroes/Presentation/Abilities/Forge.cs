@@ -53,7 +53,7 @@ namespace Heroes.Presentation.Abilities
             var u = Tuning<ForgeTuning>.I; Color Gold = u.gold, WhiteGold = u.whiteGold, Orange = u.orange, GoldFill = u.goldFill; var Anvil = Forge.Anvil(u);
             // the boss: one painted mark; the rest of the weight lands on the board
             var at = s.Boss;
-            BandShot.Mark(s, Tuning<BandShotTuning>.I.garroSpark);
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.garroSpark, HeroHits.Looks.garro);
             if (!ElementFx.Live(ElementFx.Light)) Fx.Glow(FxLayer.Impact, at, Gold, u.bossGlowSize, 0.3f, u.bossGlowBright);
             var bs = ForgeSig.Sparks(u, Gold, Orange); bs.count = u.bossSparkCount; Fx.Emit(FxLayer.Impact, at, bs);
 

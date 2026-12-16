@@ -36,13 +36,13 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<StashTuning>.I;
             var at = s.Boss + u.hitOffset;
-            BandShot.Mark(s, Tuning<BandShotTuning>.I.quill);
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.quill, HeroHits.Looks.quill);
             s.S.Shake(3, Vector2.up);
             s.S.HitStop(1);
             s.S.PostPulse(0.5f);
             // the hit on the boss: ink flecks, no blot, so the only ink pocket is the one by the card
             var flecks = new FxBurst { count = u.fleckCount, lifeMin = u.fleckLifeMin, lifeMax = u.fleckLifeMax, speedMin = u.fleckSpeedMin, speedMax = u.fleckSpeedMax, sizeMin = u.fleckSizeMin, sizeMax = u.fleckSizeMax, gravity = u.fleckGravity, shape = FxShape.Dot, additive = false, intensity = u.fleckIntensity }.Cols(u.ink, u.fleckInk);
-            Fx.Emit(FxLayer.Impact, at, flecks);
+            if (!HeroHits.Has(HeroHits.Looks.quill)) Fx.Emit(FxLayer.Impact, at, flecks);   // dark ink on a dark boss was not seen; his own hit throws shards
 
             int j = sp.Has("cell") ? sp.Int("cell") : -1;
             bool cell = j >= 0 && j < 25;
