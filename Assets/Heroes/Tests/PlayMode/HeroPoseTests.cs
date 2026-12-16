@@ -24,6 +24,7 @@ namespace Heroes.Tests.PlayMode
         static IEnumerator Load(int first = 1, string lab = "tapfire")
         {
             yield return FxCapture.Load(seed: 11, boss: 0, lab: lab, team: new[] { first, 1, 1, 1, 1 });
+            CutsceneDirector.FastOverride = false;   // full effects: the row follows the same setting as the cutscene
             yield return FxCapture.Frames(30);
         }
 
@@ -95,7 +96,7 @@ namespace Heroes.Tests.PlayMode
             G.team[4].Hp = 0; yield return FxCapture.Frames(30);
             G.over = G.won = true;
             yield return Until(() => Hg.HeroPoseNow(0) == HeroPose.Cheer, "the first cheer"); Assert.AreNotEqual(HeroPose.Cheer, Hg.HeroPoseNow(3), "not all at once");
-            yield return FxCapture.Frames(40); FxCapture.Shot("poses_cheer");
+            yield return Until(() => Hg.HeroPoseNow(3) == HeroPose.Cheer, "the last cheer", 120); yield return FxCapture.Frames(8); FxCapture.Shot("poses_cheer");
             for (int i = 0; i < 4; i++) Assert.AreEqual(HeroPose.Cheer, Hg.HeroPoseNow(i));
             Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(4), "a fallen hero does not cheer");
         }

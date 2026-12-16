@@ -46,15 +46,15 @@ namespace Heroes.Presentation
         [Tooltip("Strike size of a match of 3; each more link of a chain, the most the links add, and what a match of 4 and of 5 adds.")] public float power = 0.75f;
         public float powerLink = 0.12f, powerLinkMost = 0.75f, powerFour = 0.06f, powerFive = 0.11f;
         [Tooltip("Strength of a light, a normal and a heavy boss hit.")] public Vector3 hurtForce = new Vector3(0.7f, 1f, 1.3f);
-        [Tooltip("Seconds after the boss falls before the first cheer, and between one hero and the next.")] public Vector2 cheer = new Vector2(0.15f, 0.13f);
+        [Tooltip("Seconds after the boss falls before the first cheer, and between one hero and the next.")] public Vector2 cheer = new Vector2(0.05f, 0.08f);
         [Tooltip("Breath: the share it grows, and play pixels it rises.")] public Vector2 breath = new Vector2(0.009f, 1.5f);
         [Tooltip("The most the motion may lift a figure, play pixels: its painted bottom must stay behind the ledge.")] public float liftMost = 20;
         [Tooltip("A hero at zero health: size, and play pixels it sinks. The pose does the rest.")] public Vector2 down = new Vector2(0.92f, 10);
 
         [Header("The strike near the side of the screen")]
         [Tooltip("The prop's tip stays this far from the side, play pixels, as far as the next number allows.")] public float edge = 34;
-        [Tooltip("The most a strike moves in from the side. It goes behind its neighbour then, so it hides no face.")] public float edgeMost = 90;
-        [Tooltip("An attack never starts closer to the side than this, play pixels.")] public float launchEdge = 40;
+        [Tooltip("The most a strike moves in from the side: for a match, where both faces stay in view, and for a cast, where the caster stands lit over the dim and the attack has to leave from the prop. It goes behind its neighbour then, so it hides no face.")] public Vector2 edgeMost = new Vector2(70, 190);
+        [Tooltip("An attack never starts closer to the side than this, play pixels: the camera has pushed in by then.")] public float launchEdge = 60;
 
         [Header("Smear")]
         [Tooltip("Real seconds the smear lives for a match, and for a cast.")] public Vector2 smearLife = new Vector2(0.11f, 0.16f);

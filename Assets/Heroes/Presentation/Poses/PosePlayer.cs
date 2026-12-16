@@ -52,6 +52,8 @@ namespace Heroes.Presentation
         public bool calm, fast;
         /// <summary>The second idle pose may be used.</summary>
         public bool hasIdleB;
+        /// <summary>Where in the idle swap this hero starts, as a share of one change, so a row never swaps together.</summary>
+        public float phase;
 
         // ---- what to show
         public HeroPose Pose { get; private set; }
@@ -86,7 +88,7 @@ namespace Heroes.Presentation
         /// <summary>A new fight: back to the base pose with nothing running.</summary>
         public void Reset()
         {
-            down = false; cast = null; stage = Stage.None; hurtAge = -1; hasA = hasB = false; lastStrike = now - 99; cheerAt = -1; settleAt = now - 99; idleT = 0; Struck = false;
+            down = false; cast = null; stage = Stage.None; hurtAge = -1; hasA = hasB = false; lastStrike = now - 99; cheerAt = -1; settleAt = now - 99; idleT = phase % 1 * m.idleEvery; Struck = false;
             Set(HeroPose.Base, PoseAct.Idle);
         }
 
@@ -176,7 +178,7 @@ namespace Heroes.Presentation
             ShowSettle();
         }
 
-        void Settle(float amp) { settleAt = now; settleAmp = Math.Min(1.4f, amp); idleT = 0; }
+        void Settle(float amp) { settleAt = now; settleAmp = Math.Min(1.4f, amp); idleT = phase % 1 * m.idleEvery * 0.7f; }
 
         void Set(HeroPose p, PoseAct act, float x = 0, float y = 0, float sx = 1, float sy = 1, float lean = 0)
         {

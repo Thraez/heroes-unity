@@ -28,6 +28,9 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(20);
         }
 
+        /// <summary>Load with full effects, for the row clips.</summary>
+        static IEnumerator LoadFull() { yield return Load(11, 0, "tapfire"); CutsceneDirector.FastOverride = false; }
+
         /// <summary>Writes a frame now and on every frame after it, until <paramref name="over"/> has held for <paramref name="tail"/> frames or the clip is full.</summary>
         static IEnumerator Record(string clip, Func<bool> over, int tail)
         {
@@ -119,7 +122,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)]
         public IEnumerator RowHitsAndFall()
         {
-            yield return Load(11, 0, "tapfire");
+            yield return LoadFull();
             var hg = FxCapture.Game; var fx = hg.Director; var team = hg.Game.team; double hp = team[2].Hp; int n = 0;
             yield return Record("row-hits", () =>
             {
@@ -136,7 +139,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)]
         public IEnumerator RowChainOfFive()
         {
-            yield return Load(11, 0, "tapfire"); var hg = FxCapture.Game; int n = 0, strikes = 0; bool was = false;
+            yield return LoadFull(); var hg = FxCapture.Game; int n = 0, strikes = 0; bool was = false;
             yield return Record("row-chain", () =>
             {
                 n++; int link = (n - 8) / 8 + 1;
@@ -150,7 +153,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)]
         public IEnumerator RowWinCheer()
         {
-            yield return Load(11, 0, "tapfire"); var hg = FxCapture.Game; hg.Game.over = hg.Game.won = true; int n = 0;
+            yield return LoadFull(); var hg = FxCapture.Game; hg.Game.over = hg.Game.won = true; int n = 0;
             yield return Record("row-cheer", () => ++n > 75, 10);
             Assert.AreEqual(HeroPose.Cheer, hg.HeroPoseNow(4));
         }

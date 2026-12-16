@@ -31,7 +31,7 @@ namespace Heroes.Presentation
         public bool HeroStrikeTip(int slot, out Vector2 at)
         {
             at = default; if (!Posed(slot, out var v)) return false;
-            var k = Tuning<HeroPoseTuning>.I; at = PosePoint(slot, v, HeroPose.Strike, k);
+            var k = Tuning<HeroPoseTuning>.I; at = PosePoint(slot, v, HeroPose.Strike, true, k);
             at.x = Mathf.Clamp(at.x, k.launchEdge, W - k.launchEdge); return true;
         }
 
@@ -54,9 +54,9 @@ namespace Heroes.Presentation
         void SeatPoses(int i, HeroView v, HeroStageTuning k, bool fresh)
         {
             var pk = Tuning<HeroPoseTuning>.I; string name = g.team[i].Name, slug = HeroArtLibrary.Slug(name);
-            v.look = v.artFigure && HeroPoseArt.Has(slug) ? pk.Find(slug) : null; v.shown = null; v.behind = false;
+            v.look = v.artFigure && HeroPoseArt.Has(slug) ? pk.Find(slug) : null; v.shown = null; v.shownCast = false; v.behind = false;
             if (v.look == null) { v.player = null; return; }
-            if (v.player == null) { v.player = new PosePlayer(); fresh = true; }
+            if (v.player == null) { v.player = new PosePlayer { phase = i * 0.37f }; fresh = true; }
             v.player.m = pk.motion; v.player.hasIdleB = v.look.idleB;
             if (fresh) v.player.Reset();
             var fr = v.figure.rectTransform; Vector2 size = fr.sizeDelta, at = fr.anchoredPosition;
@@ -64,35 +64,35 @@ namespace Heroes.Presentation
             float shownPx = pk.figureHeight * Mathf.Clamp(k.CropFor(name), 0.2f, 1f), u = size.y / shownPx;
             v.hipAt = new Vector2(at.x - size.x * 0.5f + v.look.hip.x * u, at.y + (shownPx - v.look.hip.y) * u);
             v.poseU = u / Mathf.Max(0.01f, v.look.scale);
-            ShowPose(i, v, v.player.Pose, pk);
+            ShowPose(i, v, v.player.Pose, v.player.Act == PoseAct.Cast, pk);
         }
 
         /// <summary>Sideways move of a pose in this slot: the look's own, and in from the side of the screen when a strike's tip would leave it.</summary>
-        static float PoseShift(int slot, HeroView v, HeroPose p, HeroPoseTuning k, out bool edge)
+        static float PoseShift(int slot, HeroView v, HeroPose p, bool cast, HeroPoseTuning k, out bool edge)
         {
             edge = false; if (slot == 0 || (p != HeroPose.Strike && p != HeroPose.Follow)) return 0;
             var pt = v.look.At(HeroPose.Strike); if (pt == null) return 0;
             float shift = slot < N - 1 ? pt.shift : 0;
             float over = FightLayout.Col(slot) + v.hipAt.x + shift + (pt.tip.x - k.hips.x) * v.poseU * pt.scale - (W - k.edge);
-            if (over > 0) { edge = true; shift = Mathf.Max(shift - over, -k.edgeMost); }
+            if (over > 0) { edge = true; shift = Mathf.Max(shift - over, -(cast ? k.edgeMost.y : k.edgeMost.x)); }
             return p == HeroPose.Strike ? shift : shift * 0.5f;   // the follow-through is half way back
         }
 
         /// <summary>The prop's tip in a pose, play pixels, with the hero standing at rest in its slot.</summary>
-        static Vector2 PosePoint(int slot, HeroView v, HeroPose p, HeroPoseTuning k)
+        static Vector2 PosePoint(int slot, HeroView v, HeroPose p, bool cast, HeroPoseTuning k)
         {
             var pt = v.look.At(p) ?? v.look.At(HeroPose.Base); float u = v.poseU * pt.scale;
-            return new Vector2(FightLayout.Col(slot) + v.hipAt.x + PoseShift(slot, v, p, k, out _) + (pt.tip.x - k.hips.x) * u, Tuning<HeroStageTuning>.I.hipLine + v.hipAt.y + (k.hips.y - pt.tip.y) * u);
+            return new Vector2(FightLayout.Col(slot) + v.hipAt.x + PoseShift(slot, v, p, cast, k, out _) + (pt.tip.x - k.hips.x) * u, Tuning<HeroStageTuning>.I.hipLine + v.hipAt.y + (k.hips.y - pt.tip.y) * u);
         }
 
         /// <summary>Puts a pose on the figure, its flash and its ready rim: the picture, its size, and the hips on their point.</summary>
-        void ShowPose(int slot, HeroView v, HeroPose p, HeroPoseTuning k)
+        void ShowPose(int slot, HeroView v, HeroPose p, bool cast, HeroPoseTuning k)
         {
-            if (v.shown == p) return;
-            v.shown = p;
+            if (v.shown == p && v.shownCast == cast) return;
+            v.shown = p; v.shownCast = cast;
             string slug = v.look.slug; if (!HeroPoseArt.Loaded(slug, p)) p = HeroPose.Base;
             var pt = v.look.At(p); var sp = HeroPoseArt.Get(slug, p); float u = v.poseU * (pt != null ? pt.scale : 1);
-            float shift = PoseShift(slot, v, p, k, out v.behind);
+            float shift = PoseShift(slot, v, p, cast, k, out v.behind);
             foreach (var im in new[] { v.figure, v.flash, v.silhouette })
             {
                 im.sprite = sp; var rt = im.rectTransform;
@@ -104,11 +104,11 @@ namespace Heroes.Presentation
         void PoseHero(int i, HeroView v, bool down, float dk, float wk, HeroStageTuning k)
         {
             var pk = Tuning<HeroPoseTuning>.I; var p = v.player; var shot = Director.Cine != null ? Director.Cine.Shot : null;
-            p.m = pk.motion; p.calm = ReducedMotion; p.fast = FastFx;
+            p.m = pk.motion; p.calm = ReducedMotion; p.fast = CutsceneDirector.FastMode;
             if (shot != null && shot.slot == i) p.Cast(shot, shot.t, PoseRelease(shot.kind), shot.impacted, FxClock.Stopped); else p.Cast(null, 0, 0, false, false);
             if (g.over && g.won && !down && Director.Boss != null && Director.Boss.Dead) p.Cheer(pk.cheer.x + pk.cheer.y * i);
             p.Step(FxClock.Dt, down);
-            ShowPose(i, v, p.Pose, pk);
+            ShowPose(i, v, p.Pose, p.Act == PoseAct.Cast, pk);
             if (p.Struck && !p.calm) StrikeSmear(i, v, p, pk);
 
             float u = v.poseU, breath = 0;
@@ -134,7 +134,7 @@ namespace Heroes.Presentation
         {
             bool cast = p.Act == PoseAct.Cast; float power = cast ? 1 : p.Power; int c = g.team[i].C;
             Color hot = HeroesPalette.Core(c), glow = HeroesPalette.Glow(c);
-            Vector2 from = PosePoint(i, v, HeroPose.Windup, k), to = PosePoint(i, v, HeroPose.Strike, k), mid = (from + to) / 2;
+            Vector2 from = PosePoint(i, v, HeroPose.Windup, cast, k), to = PosePoint(i, v, HeroPose.Strike, cast, k), mid = (from + to) / 2;
             var hip = new Vector2(FightLayout.Col(i) + v.hipAt.x, Tuning<HeroStageTuning>.I.hipLine + v.hipAt.y);
             float bow = v.look.smear == HeroPoseTuning.Smear.Straight ? 0 : k.smearBow, width = (cast ? k.smearWidth.y : k.smearWidth.x) * power, life = cast ? k.smearLife.y : k.smearLife.x;
             PoseSmear.Play(Director, cast, from, mid + (mid - hip).normalized * Vector2.Distance(from, to) * bow, to, width, k.smearAlpha, life, hot, glow);

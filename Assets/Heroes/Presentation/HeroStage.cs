@@ -49,7 +49,7 @@ namespace Heroes.Presentation
             public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow, silhouette, prop, propStar; public bool hasProp; public float propK;
             public Sprite art; public bool artFigure; public float figWidth, figHeight;
             // the painted poses (Poses/HeroesGame.Poses.cs); player and look are null for a hero without them
-            public PosePlayer player; public HeroPoseTuning.Look look; public HeroPose? shown; public Vector2 hipAt; public float poseU; public bool behind;
+            public PosePlayer player; public HeroPoseTuning.Look look; public HeroPose? shown; public Vector2 hipAt; public float poseU; public bool behind, shownCast;
             // rings: on the ledge at the figure's base, behind the figure (children of the root)
             public bool raise;
             public Image ring, targetRing, ringFront, targetRingFront;
