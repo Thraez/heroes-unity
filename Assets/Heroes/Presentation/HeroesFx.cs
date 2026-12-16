@@ -856,7 +856,7 @@ namespace Heroes.Presentation
                 {
                     var at = BossCentre;
                     Numbers.BossHit(d, c, big, at, el);
-                    if (Boss.View != null) Boss.View.Hit(d, big, c);
+                    if (Boss.View != null) Boss.View.Hit(d, big, c, slot >= 0 && slot < 5 ? Card(slot).x : BossCentre.x - 100);
                     if (d > 0) Boss.Flinch();
                 }, true);
                 Boss.OnHit(d);
@@ -866,7 +866,7 @@ namespace Heroes.Presentation
             if (matchesThisFrame.Count > 0) { linkHits.Add(new LinkHit { d = d, c = c, slot = slot, big = big, el = el }); return; }
             var plain = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
             Numbers.BossHit(d, c, big, plain, el);
-            if (Boss.View != null) Boss.View.Hit(d, big, c);
+            if (Boss.View != null) Boss.View.Hit(d, big, c, slot >= 0 && slot < 5 ? Card(slot).x : BossCentre.x - 100);
             if (big && d > 0) Boss.Flinch();   // an ability or piece hit with no scene of its own
             Boss.OnHit(d);
         }
@@ -910,7 +910,7 @@ namespace Heroes.Presentation
                 // the bar steps down with each link's shot: held to the end of the chain it dropped all at once, after it
                 if (G != null && G.boss != null && G.boss.D == shown.bossDef && !Cine.Active && shown.bossHold <= linkHoldTo + 0.001f)
                     shown.SetBoss(System.Math.Min(shown.bossHp, G.boss.Hp + linkPending), G.boss.Max);
-                if (Boss.View != null) Boss.View.Hit(sum, heavy > 0, h.c);
+                if (Boss.View != null) Boss.View.Hit(sum, heavy > 0, h.c, from.x);
                 // no ring: the painted one stood round the boss as a clear bubble
                 // the element's own hit in place of the plain glow; water's hit is its drops, so it needs no sparks on top
                 var ek = Tuning<ElementFxTuning>.I; bool moves = Abilities.ElementFx.Live(h.c);
