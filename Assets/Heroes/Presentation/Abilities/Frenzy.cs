@@ -34,7 +34,7 @@ namespace Heroes.Presentation.Abilities
         {
             var l = s.look; if (l == null) return BandPose.Rest;
             var u = Tuning<FrenzyTuning>.I;
-            float one = s.Win(0.2f, 0.35f), two = s.Win(0.35f, 0.5f), dip = Ease.InOutSine(s.Win(0.5f, 0.55f)), go = Ease.OutBack(s.Win(0.55f, 0.62f), 2f);
+            float one = s.Win(0.2f, 0.35f), two = s.Win(0.35f, 0.5f), dip = Ease.InOutSine(s.Win(0.5f, 0.55f)), go = s.posed ? 0 : Ease.OutBack(s.Win(0.55f, 0.62f), 2f);
             float lean = Mathf.Lerp(Mathf.Lerp(0, -l.leanBack, Ease.InOutSine(one)), l.leanForward, Ease.InOutSine(two));
             float hop = u.danceHop * (Mathf.Sin(one * Mathf.PI) + Mathf.Sin(two * Mathf.PI));
             return new BandPose { move = new Vector2(0, hop - 24 * dip * (1 - go)) + l.lunge * go, lean = (s.figureRight ? 1 : -1) * lean, scale = 1 };

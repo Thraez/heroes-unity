@@ -461,7 +461,7 @@ namespace Heroes.Presentation.Abilities
             }
             if (hand == Vector2.zero) hand = Hand;   // a long frame skipped the part above
             // as the band shuts the start goes over to her figure in the row, which holds it until the snap
-            Vector2 start = t < 0.62f ? Shuttle : Vector2.Lerp(s.BandLaunch, s.RowHold, Ease.InOutSine(s.Win(0.62f, 0.72f)));
+            Vector2 start = t < 0.62f ? Shuttle : Vector2.Lerp(s.BandLaunch, s.RowHold, Ease.InOutSine(s.Win(0.62f, s.posed ? 0.64f : 0.72f)));   // a painted pose snaps to its strike, so the thread goes with it
             float slack = 1 - Ease.InCubic(s.Win(u.tightTime.x, u.tightTime.y)), cut = 0; Vector2 from = start;
             for (int i = 0; i + 1 < nodes.Count; i++)
             {

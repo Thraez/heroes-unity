@@ -426,8 +426,8 @@ namespace Heroes.Presentation.Abilities
             var d = s.Boss - s.Prop("conch");
             var b = KindsBKit.Burst(k.blowFoam); b.angle = Angle(d); b.drag = 0.08f; b.shrink = false; b.sizeGrow = 1.4f;
             // the foam lives on the real clock, so it stops early enough for the last of it to fade with the band
-            var shut = Tuning<HeroBandTuning>.I.bandShut;
-            float stop = s.full ? CutsceneDirector.ToStory(CutsceneDirector.ToClock(shut.y) - k.blowFoam.life.y) : shut.y - k.blowFoam.life.y;
+            var shut = s.BandShut;
+            float stop = s.Before(shut.y, k.blowFoam.life.y);
             if (stop > s.t) s.Trail(FxLayer.CineFront, () => s.Prop("conch"), b, stop);
             if (s.band == null) return;
             var wave = FxArt.Pick("tide-wave"); bool painted = wave != null;

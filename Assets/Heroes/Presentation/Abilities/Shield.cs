@@ -36,7 +36,7 @@ namespace Heroes.Presentation.Abilities
         public override BandPose Pose(CineShot s)
         {
             var l = s.look; if (l == null) return BandPose.Rest;
-            float sink = Ease.InOutSine(s.Win(0.2f, 0.46f)), raise = Ease.InOutSine(s.Win(0.5f, 0.57f)), drop = s.Win(Shield.FistsFrom, Shield.FistsDown);
+            float sink = Ease.InOutSine(s.Win(0.2f, 0.46f)), raise = Ease.InOutSine(s.Win(0.5f, 0.57f)), drop = s.posed ? 0 : s.Win(Shield.FistsFrom, Shield.FistsDown);   // with painted poses the figure in the row brings them down
             float side = s.figureRight ? 1 : -1;
             return new BandPose
             {
@@ -86,7 +86,7 @@ namespace Heroes.Presentation.Abilities
                     it.rt.anchoredPosition = s.Prop(prop);
                     float grow = Ease.OutCubic(s.Win(0.1f + delay, 0.5f));
                     float throb = s.Calm ? 1 : 1 + 0.1f * Mathf.Sin(s.t * 22f + delay * 10) * grow;
-                    float fade = 1 - s.Win(0.58f, 0.63f);
+                    float fade = 1 - (s.posed ? s.Win(s.BandShut.x, s.BandShut.y) : s.Win(0.58f, 0.63f));
                     it.rt.sizeDelta = Vector2.one * (s.Calm ? 40 + size : 40 + size * grow) * throb;
                     it.img.color = Fx.Hdr(Color.Lerp(moss, sap, grow * 0.6f), fade * grow);
                 }, 0, true));
@@ -105,7 +105,7 @@ namespace Heroes.Presentation.Abilities
                 for (int i = 0; i < g.team.Length; i++)
                     if (KindsBKit.Standing(g, i)) { s.Own(KindsBKit.CardFrame(i, k.moss, 0.35f, 2.2f, 6, 0.03f * Mathf.Abs(i - s.slot))); s.fx.CardGlow(i, 0.4f); }
 
-            if (s.At(FistsDown, "fists") && !s.Calm) s.S.Shake(1, Vector2.down);
+            if (s.At(s.posed ? Tuning<ShieldTuning>.I.slabFrom : FistsDown, "fists") && !s.Calm) s.S.Shake(1, Vector2.down);
             if (s.At(k.dustAt, "dust") && !s.Calm) Dust(s, k);
             if (s.bandContent != null && !s.Calm)
             {

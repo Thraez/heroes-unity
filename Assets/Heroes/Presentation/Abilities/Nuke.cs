@@ -37,7 +37,7 @@ namespace Heroes.Presentation.Abilities
                     it.rt.anchoredPosition = s.ToPlay(host, u.lantern);
                     float grow = Ease.OutCubic(s.Win(0.12f, 0.58f));
                     float throb = calm ? 1 : 1 + u.throbDepth * Mathf.Sin(s.t * u.throbSpeed) * grow;
-                    float fade = 1 - s.Win(0.58f, 0.63f);
+                    float fade = 1 - (s.posed ? s.Win(s.BandShut.x, s.BandShut.y) : s.Win(0.58f, 0.63f));
                     it.rt.sizeDelta = Vector2.one * (u.coreSizeMin + u.coreSizeGain * (calm ? 1 : grow)) * throb;
                     it.img.color = Fx.Hdr(Color.Lerp(u.heat, u.whiteHot, grow), fade * Mathf.Min(1, grow * u.coreAlphaRamp));
                 }, 0, true));
@@ -50,7 +50,8 @@ namespace Heroes.Presentation.Abilities
             if (s.t >= 0.15f && s.t < Release) s.S.vignetteColor = Color.Lerp(Color.black, u.heat * u.vignetteMul, s.Win(0.15f, 0.5f));
             if (s.impacted) return;
 
-            if (!s.Calm && s.figure != null && s.t < Release && s.At(u.swingTime.x, "swing"))
+            // with painted poses her figure in the row swings (its windup, strike and smear), so the band does not swing first
+            if (!s.posed && !s.Calm && s.figure != null && s.t < Release && s.At(u.swingTime.x, "swing"))
             {
                 s.Own(NukeSig.Swing(s, u));
                 // coals would be lost against the strip, so these are drawn sparks

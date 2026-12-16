@@ -50,6 +50,8 @@ namespace Heroes.Presentation
             public Sprite art; public bool artFigure; public float figWidth, figHeight;
             // the painted poses (Poses/HeroesGame.Poses.cs); player and look are null for a hero without them
             public PosePlayer player; public HeroPoseTuning.Look look; public HeroPose? shown; public Vector2 hipAt; public float poseU; public bool behind, shownCast;
+            // a cast: how far the caster stands in from the side of the screen, and how far this hero steps out of a caster's way
+            public float castTo, castK, castX, aside, figShift; public bool casting;
             // rings: on the ledge at the figure's base, behind the figure (children of the root)
             public bool raise;
             public Image ring, targetRing, ringFront, targetRingFront;
@@ -626,8 +628,8 @@ namespace Heroes.Presentation
         public void PulseCard(int slot, int n, int chain = 1)
         {
             if (slot < 0 || slot >= N || heroes[slot] == null) return;
-            var k = Tuning<HeroStageTuning>.I; var v = heroes[slot];
-            if (v.player != null) { v.player.Match(Tuning<HeroPoseTuning>.I.Power(n, chain), k.leanDelay); return; }
+            var k = Tuning<HeroStageTuning>.I; var v = heroes[slot]; chainLink = chain;
+            if (v.player != null) { v.player.Match(Tuning<HeroPoseTuning>.I.Power(n, chain), MatchDelay(k), chain); return; }
             float amp = n >= 5 ? 1.4f : n == 4 ? 1.2f : 1f;
             if (v.leanAt >= 0 && hudClock - v.leanAt < k.lean.z && v.leanAmp > amp) return;
             v.leanAt = hudClock + k.leanDelay; v.leanAmp = amp;
@@ -647,7 +649,7 @@ namespace Heroes.Presentation
             v.root.anchoredPosition = body + off; v.front.anchoredPosition = body + off;
 
             // the figure: breathe, lean toward the boss on a match, kneel when down
-            v.downK = Mathf.MoveTowards(v.downK, down ? 1f : 0f, Heroes.VFX.FxClock.RealDt / 0.35f);
+            v.downK = Mathf.MoveTowards(v.downK, down ? 1f : 0f, Heroes.VFX.FxClock.RealDt / (v.player == null ? 0.35f : down ? v.player.m.drop : v.player.m.rise));
             float br = 1f, leanY = 0f, leanR = 0f;
             if (!still && !down)
             {
@@ -674,6 +676,7 @@ namespace Heroes.Presentation
             // without covering their faces
             float ds = Mathf.Lerp(1f, k.downScale, dk);
             v.pose.localScale = new Vector3(ds, br * ds, 1f);
+            float aside = StepAside(i, v); v.pose.anchoredPosition += new Vector2(aside, 0);
             if (v.player != null) PoseHero(i, v, down, dk, wk, k);
 
             Color fc = Color.white;
@@ -855,8 +858,9 @@ namespace Heroes.Presentation
             for (int n = 0; n < slots.Count; n++) heroes[slots[n]].root.SetSiblingIndex(idx[n]);
         }
 
-        /// <summary>A strike that had to move in from the side of the screen goes to the back, so it hides no neighbour's face.</summary>
-        static int Rank(HeroView v) => v.isDown ? 2 : v.behind ? -1 : v.raise ? 1 : 0;
+        /// <summary>A caster stands in front of everyone from the windup to the end of its follow-through. A match strike that had
+        /// to move in from the side of the screen, or is too wide for its place, goes to the back, so it hides no neighbour's face.</summary>
+        static int Rank(HeroView v) => v.casting ? 3 : v.isDown ? 2 : v.behind ? -1 : v.raise ? 1 : 0;
 
         /// <summary>"Strike in 2" over the hero the boss aims at next, or null when this hero is not its single target.</summary>
         string StrikeText(int i)

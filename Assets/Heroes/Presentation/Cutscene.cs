@@ -88,7 +88,25 @@ namespace Heroes.Presentation
         public float Win(float a, float b) => Ease.Win(t, a, b);
         /// <summary>Real seconds the shot takes to go from timeline <paramref name="a"/> to <paramref name="b"/>: b - a in
         /// fast mode, longer in full mode. Use it for real-time lifetimes that must last a stretch of the timeline.</summary>
-        public float Real(float a, float b) => full ? CutsceneDirector.ToClock(b) - CutsceneDirector.ToClock(a) : b - a;
+        public float Real(float a, float b) => full ? CutsceneDirector.ToClock(b, posed) - CutsceneDirector.ToClock(a, posed) : b - a;
+        /// <summary>The timeline moment that lies <paramref name="seconds"/> real seconds before <paramref name="time"/>.</summary>
+        public float Before(float time, float seconds) => full ? CutsceneDirector.ToStory(CutsceneDirector.ToClock(time, posed) - seconds, posed) : time - seconds;
+
+        /// <summary>
+        /// True when the caster's figure in the row has painted poses. The band then shuts early and time slows just before
+        /// the release, so the row shows a few frames of the windup before the strike. The release, the hit and the end
+        /// stay where they are.
+        /// </summary>
+        public bool posed;
+        /// <summary>Story seconds the band wipes shut between. Anything tied to the figure in the band has to be gone by the second one.</summary>
+        public Vector2 BandShut
+        {
+            get
+            {
+                if (posed) { var p = Tuning<HeroPoseTuning>.I; return full ? p.bandShut : p.bandShutFast; }
+                var k = Tuning<HeroBandTuning>.I; return fromRow ? k.bandShut : k.bandShutOwn;
+            }
+        }
 
         /// <summary>Converts a point local to <paramref name="rt"/> into play px (effect layer space).</summary>
         public Vector2 ToPlay(RectTransform rt, Vector2 local)
@@ -113,9 +131,18 @@ namespace Heroes.Presentation
         /// <summary>
         /// Where a prop of the figure in the band is now, play px: the name from HeroBandTuning ("tongs", "conch", "acorn"),
         /// or none for the first one, where the attack starts. It follows the lean, the throw and the break-out. Without a
-        /// figure it is the middle of the band's sigil, and without a band the hero's head in the row.
+        /// figure it is the middle of the band's sigil, and without a band the hero's head in the row. A caster with painted
+        /// poses takes it over as the band shuts: the point goes to the prop of its coiled figure in the row.
         /// </summary>
         public Vector2 Prop(string name = null)
+        {
+            var at = BandProp(name); if (!posed) return at;
+            var shut = BandShut; float k = Ease.InOutSine(Win(shut.x, shut.y));
+            return k > 0 && fx.game != null && fx.game.HeroTip(slot, HeroPose.Windup, out var tip) ? Vector2.Lerp(at, tip, k) : at;
+        }
+
+        /// <summary><see cref="Prop"/> on the figure in the band, also after the band has shut.</summary>
+        public Vector2 BandProp(string name = null)
         {
             if (charImg == null) return HeroesFx.CardHead(slot);
             if (figure == null || look == null || look.props.Length == 0) return ToPlay(charImg, Vector2.zero);
@@ -132,6 +159,8 @@ namespace Heroes.Presentation
         /// <summary>A point given as shares of the picture (x from the left, y from the top) in charImg's local pixels.</summary>
         public static Vector2 OnPicture(Vector2 share) { var size = Tuning<CutsceneTuning>.I.charSize; return new Vector2((share.x - 0.5f) * size.x, (0.5f - share.y) * size.y); }
 
+        /// <summary>Puts the lit copy of the caster on its figure in the row. The row calls it once the figure has its pose for the frame.</summary>
+        public Action followRow;
         Vector2? launch, bandLaunch;
         /// <summary>The storyboard's <see cref="AbilityFx.LeavesFromRow"/>.</summary>
         public bool fromRow = true;
@@ -349,11 +378,16 @@ namespace Heroes.Presentation
         // impact and result follow the full windows (impact [1.8, 2.15], outro to 2.4). Past 2.4 time runs 1:1.
         static readonly float[] KnotT = { 0f, 0.95f, 1.52f, 1.8f, 2.15f, 2.4f };
         static readonly float[] KnotS = { 0f, 0.3f, 0.62f, 0.9f, 1.05f, 1.2f };
+        // A caster with painted poses: the band part runs a little quicker and shuts at story 0.605, and the 0.16 s saved show
+        // the coiled figure in the row (about 5 frames at 30 a second). The release, the hit and the end keep their clock times.
+        static readonly float[] PosedT = { 0f, 0.95f, 1.36f, 1.52f, 1.8f, 2.15f, 2.4f };
+        static readonly float[] PosedS = { 0f, 0.3f, 0.605f, 0.62f, 0.9f, 1.05f, 1.2f };
 
         /// <summary>Full-mode cutscene clock (real seconds) to storyboard timeline seconds.</summary>
-        public static float ToStory(float T) => Remap(T, KnotT, KnotS);
+        /// <param name="posed">The caster has painted poses (<see cref="CineShot.posed"/>).</param>
+        public static float ToStory(float T, bool posed = false) => Remap(T, posed ? PosedT : KnotT, posed ? PosedS : KnotS);
         /// <summary>Storyboard timeline seconds to the full-mode cutscene clock (inverse of <see cref="ToStory"/>).</summary>
-        public static float ToClock(float t) => Remap(t, KnotS, KnotT);
+        public static float ToClock(float t, bool posed = false) => Remap(t, posed ? PosedS : KnotS, posed ? PosedT : KnotT);
 
         static float Remap(float x, float[] from, float[] to)
         {
@@ -487,7 +521,7 @@ namespace Heroes.Presentation
             };
             shot.full = hold != null && hold.full && (id == int.MinValue ? hold.preview : !hold.preview && hold.k != null && hold.k.Id == id);
             ability = Make(shot.kind); heroBand = null; // Sola's ribbons and Wren's thread leave the band on their own, unless the figure in the row has a strike pose to send them from
-            shot.fromRow = ability.LeavesFromRow || fx.HasStrike(slot);
+            shot.posed = fx.HasStrike(slot); shot.fromRow = ability.LeavesFromRow || shot.posed;
             awaitingHit = false;
             try
             {
@@ -617,7 +651,7 @@ namespace Heroes.Presentation
             }
             if (shot == null) return;
             bool driven = hold != null && (shot.preview ? hold.preview : !hold.preview && hold.k != null && hold.k.Id == shot.id);
-            if (driven) { shot.clock = Clock; shot.t = shot.full ? ToStory(shot.clock) : shot.clock; }
+            if (driven) { shot.clock = Clock; shot.t = shot.full ? ToStory(shot.clock, shot.posed) : shot.clock; }
             else if (g.cine != null && g.cine.Id == shot.id) shot.clock = shot.t = (float)(Data.Cine - g.cine.T);
             else { shot.t += FxClock.RealDt; shot.clock += FxClock.RealDt; }
             if (shot.preview && !shot.impacted && shot.t >= 0.9f) { Special(PreviewSpecial(shot)); awaitingHit = false; }
@@ -775,7 +809,7 @@ namespace Heroes.Presentation
                 float drift = calm ? 0 : s.t * k.drift;
                 float x = Mathf.LerpUnclamped(BandCentre.x + dir * k.slideDist, BandCentre.x, kk) - dir * drift;
                 rt.anchoredPosition = new Vector2(x, BandCentre.y);
-                var shutAt = s.fromRow ? hk.bandShut : hk.bandShutOwn; float shut = Ease.InCubic(s.Win(shutAt.x, shutAt.y));
+                var shutAt = s.BandShut; float shut = Ease.InCubic(s.Win(shutAt.x, shutAt.y));
                 if (calm) { fade.alpha = Mathf.Max(0.002f, shown * (1 - shut)); shut = 0; }
                 rt.sizeDelta = new Vector2(BandW, BandH * (1 - shut));
                 // shut: nothing of the band may show again, whatever happens to its mask. Clear for one frame, then off, so the
@@ -816,7 +850,7 @@ namespace Heroes.Presentation
         /// </summary>
         void BuildBreakout(CineShot s, Sprite body)
         {
-            var k = Tuning<HeroBandTuning>.I; var w = s.look.breakout.w > 0 ? s.look.breakout : s.fromRow ? k.breakout : k.breakoutOwn; LivingFigure copy = null;
+            var k = Tuning<HeroBandTuning>.I; var w = s.posed ? Tuning<HeroPoseTuning>.I.breakout : s.look.breakout.w > 0 ? s.look.breakout : s.fromRow ? k.breakout : k.breakoutOwn; LivingFigure copy = null;
             s.Own(S.Group(FxLayer.CineFront, Vector2.zero, 9f, (it, p) =>
             {
                 if (copy != null && s.t >= w.w) { copy.gameObject.SetActive(false); UnityEngine.Object.Destroy(copy.gameObject); copy = null; it.age = it.life; return; }
@@ -827,11 +861,11 @@ namespace Heroes.Presentation
                     it.rt.SetAsFirstSibling();   // under the prop glows and the name
                 }
                 float grow = Mathf.Lerp(1, k.breakoutGrow, Ease.OutCubic(s.Win(w.x, w.w)));
-                Vector2 pin = s.Prop(), centre = s.ToPlay(s.charImg, Vector2.zero);
+                Vector2 pin = s.BandProp(), centre = s.ToPlay(s.charImg, Vector2.zero);
                 var rt = copy.rectTransform;
                 Vector2 at = pin + (centre - pin) * grow; float size = s.charImg.localScale.x * grow; var turn = s.charImg.localRotation;
                 var row = fx.HeroFigure(s.slot); float drop = Ease.InOutSine(s.Win(k.breakoutDrop.x, k.breakoutDrop.y));
-                if (s.fromRow && row != null && drop > 0)
+                if (s.fromRow && !s.posed && row != null && drop > 0)   // a painted pose shows there already, so nothing big falls on it
                 {
                     float tall = fx.game != null ? fx.game.HeroFigureHeight(s.slot) : 0;   // not the picture's height: a pose has room for the raised prop
                     float small = (tall > 0 ? tall : row.rectTransform.rect.height) / rt.rect.height * (s.look.fadeBottom > 0 ? 1 : k.breakoutWhole);
@@ -848,17 +882,17 @@ namespace Heroes.Presentation
         /// The hand-over, the same for every hero whose attack leaves the row (not Wren and Sola): as the band shuts, the caster's own figure in the row stands lit over the dim
         /// with a soft light in its colour behind it, throws itself a little toward the boss, and a painted flare of its element
         /// opens on the point the attack leaves (<see cref="CineShot.Launch"/>). The lit figure is a copy that follows the real
-        /// one, cut off where the ledge hides it, and it is gone before the hit. Reduced motion: it fades in and out, nothing moves.
+        /// one, cut off where the ledge hides it, and it is gone before the hit (a caster with painted poses stays lit until just after it). Reduced motion: it fades in and out, nothing moves.
         /// </summary>
         void BuildHandOver(CineShot s)
         {
             if (!s.fromRow) return;   // Wren's thread and Sola's ribbons leave the band on their own
-            var k = Tuning<HeroBandTuning>.I; var u = k.rowLit; LivingFigure copy = null; Image light = null;
+            var k = Tuning<HeroBandTuning>.I; var pk = Tuning<HeroPoseTuning>.I; var u = !s.posed ? k.rowLit : s.full ? pk.rowLit : pk.rowLitFast; LivingFigure copy = null; Image light = null;
             s.Own(S.Group(FxLayer.CineFront, Vector2.zero, 9f, (it, p) =>
             {
                 if (s.t < u.x) return;
                 var fig = fx.HeroFigure(s.slot);
-                if (s.t >= u.w || fig == null || s.impacted) { it.age = it.life; return; }
+                if (s.t >= u.w || fig == null || (s.impacted && !s.posed)) { s.followRow = null; if (copy != null) { copy.enabled = false; light.enabled = false; } it.age = it.life; return; }
                 if (copy == null)
                 {
                     var glow = FxArt.Pick("fx-glow");
@@ -866,34 +900,50 @@ namespace Heroes.Presentation
                     light.rectTransform.SetParent(it.rt, false); light.rectTransform.sizeDelta = Vector2.one * k.rowGlowSize;
                     light.sprite = glow != null ? glow : FxTex.Get(FxShape.Glow); light.material = FxMat.Add(1.2f); light.raycastTarget = false;
                     copy = new GameObject("Caster", typeof(RectTransform), typeof(CanvasRenderer), typeof(LivingFigure)).GetComponent<LivingFigure>();
-                    copy.rectTransform.SetParent(it.rt, false); copy.raycastTarget = false; copy.fadeBottom = 0.06f;
+                    copy.rectTransform.SetParent(it.rt, false); copy.raycastTarget = false; copy.fadeBottom = 0.06f; copy.keepBorder = true;
                     it.rt.SetAsFirstSibling();   // under the break-out and the name
+                    if (s.posed) s.followRow = () => Follow(it.rt);   // the row sets the pose later in the frame
                 }
+                Follow(it.rt);
+            }, 0, true));
+
+            void Follow(RectTransform box)
+            {
+                var fig = fx.HeroFigure(s.slot); if (copy == null || fig == null || box == null) return;
                 RectTransform from = fig.rectTransform, rt = copy.rectTransform; var r = from.rect;
                 rt.pivot = from.pivot; rt.sizeDelta = r.size; rt.anchoredPosition = s.ToPlay(from, Vector2.zero);
-                rt.rotation = from.rotation; Vector3 a = from.lossyScale, b = it.rt.lossyScale;
+                rt.rotation = from.rotation; Vector3 a = from.lossyScale, b = box.lossyScale;
                 rt.localScale = new Vector3(a.x / Mathf.Max(1e-5f, b.x), a.y / Mathf.Max(1e-5f, b.y), 1);
                 float foot = s.ToPlay(from, new Vector2(0, r.yMin)).y, head = s.ToPlay(from, new Vector2(0, r.yMax)).y;
                 copy.cutBottom = Mathf.Clamp(Ease.Win(HeroesFx.CardFeet(s.slot).y, foot, head), 0, 0.9f);
                 copy.sprite = fig.sprite;
                 float on = s.Win(u.x, u.y) * (1 - s.Win(u.z, u.w));
                 copy.color = new Color(1, 1, 1, k.rowLitAlpha * on); copy.SetAllDirty();
-                light.rectTransform.anchoredPosition = HeroesFx.Card(s.slot); light.color = Fx.Hdr(s.core, k.rowGlowAlpha * on);
-            }, 0, true));
+                light.rectTransform.anchoredPosition = new Vector2(s.posed ? rt.anchoredPosition.x : HeroesFx.Card(s.slot).x, HeroesFx.Card(s.slot).y); light.color = Fx.Hdr(s.core, k.rowGlowAlpha * on);
+            }
         }
 
         /// <summary>The beats of the hand-over: the figure's throw and the flare on its prop, just before the attack leaves.</summary>
         void TickHandOver(CineShot s)
         {
             var k = Tuning<HeroBandTuning>.I;
-            if (!s.fromRow || s.impacted || !s.At(k.rowFlareTime.x, "row.flare")) return;
+            // the power runs into the prop of the coiled figure until the attack leaves
+            if (s.posed && !s.Calm && !s.impacted && s.t < 0.62f && s.At(s.BandShut.y, "row.gather"))
+            {
+                var pk = Tuning<HeroPoseTuning>.I; var g = HeroBand.Recipe(HeroBandTuning.Of(k.trail, s.c));
+                g.count = pk.gather; g.inward = pk.gatherFrom; g.rate = 0; g.start = pk.gather / 3; g.lifeMin = 0.1f; g.lifeMax = 0.15f;
+                s.Trail(FxLayer.CineFront, () => s.Prop(), g, 0.6195f);
+            }
+            // a strike pose flares as it strikes, not while it coils
+            float from = s.posed ? 0.62f : k.rowFlareTime.x;
+            if (!s.fromRow || s.impacted || !s.At(from, "row.flare")) return;
             var at = s.RowPoint();
             if (!s.Calm && !fx.HasStrike(s.slot)) fx.Nudge(s.slot, (s.Boss - at).normalized * k.rowLean, k.rowLeanTime);
             var f = k.rowFlare[Mathf.Clamp(s.c, 0, k.rowFlare.Length - 1)]; var sp = FxArt.Pick(f.art, f.cell); if (sp == null) return;
             bool calm = s.Calm;
             s.Own(S.Sprite(FxLayer.Impact, sp, at, new Vector2(f.width, f.width / Mathf.Max(0.05f, FxArt.Aspect(f.art))), new Color(1, 1, 1, 0), FxArt.Additive(f.art) ? FxMat.Add(1.2f) : FxMat.Alpha(), 9f, (it, p) =>
             {
-                float q = s.Win(k.rowFlareTime.x, k.rowFlareTime.y);
+                float q = s.Win(from, k.rowFlareTime.y);
                 it.rt.anchoredPosition = s.RowPoint();
                 it.rt.localScale = Vector3.one * (calm ? 1 : 0.4f + 0.6f * Ease.OutCubic(q * 1.6f));
                 it.img.color = new Color(1, 1, 1, q >= 1 ? 0 : Ease.Win(q, 0, 0.15f) * (1 - Ease.InQuad(Ease.Win(q, 0.4f, 1))));
@@ -1019,7 +1069,7 @@ namespace Heroes.Presentation
             // results that land on the cards keep the camera on the card row (HTML focus), 15% toward the boss
             if (LandsOnCards(s.kind)) after = Vector2.Lerp(new Vector2(540, HeroesFx.Card(s.slot).y), fx.BossCentre, k.cardsFocusBoss);
             var wind = Vector2.Lerp(S.size / 2, BandCentre, k.focusBand);
-            if (t < 0.62f && s.figure != null) wind = Vector2.Lerp(wind, s.Prop(s.look.launchInBand), k.focusProp * s.Win(0.5f, 0.6f));   // the eye goes to where the attack starts
+            if (t < 0.62f && s.figure != null) wind = Vector2.Lerp(wind, s.BandProp(s.look.launchInBand), k.focusProp * s.Win(0.5f, 0.6f));   // the eye goes to where the attack starts
             S.holdFocus = t < 0.62f ? wind : after;
             S.vignetteHold = S.feel.cineVignette * Ease.Win(t, 0, 0.3f) * (1 - Ease.Win(t, 1.05f, 1.2f));
             if (t < 0.62f) S.vignetteColor = Color.Lerp(Color.black, s.shadow, k.vignetteTint); else S.vignetteColor = Color.black;

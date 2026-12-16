@@ -26,7 +26,7 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>Ends the running fight by hand (the rules end it through a private method) with numbers that agree with each
-        /// other, so every block of the results screen has something to show. The app opens results after Theme.resultsDelay.</summary>
+        /// other, so every block of the results screen has something to show. The app opens results after Theme.resultsDelay, after a win once the team has cheered.</summary>
         static IEnumerator EndFight(HeroesApp app, bool won)
         {
             var g = app.Host.Game;
@@ -37,7 +37,9 @@ namespace Heroes.Tests.PlayMode
             if (!won) { foreach (var h in g.team) h.Hp = 0; g.boss.Hp = g.boss.Max * 0.3; }
             g.won = won; g.over = true; g.endT = g.t;
             // The app times the delay in real seconds, and batchmode runs far above 60 fps, so wait real time, not frames.
-            yield return new WaitForSecondsRealtime(app.Theme.resultsDelay + 0.5f); yield return FxCapture.Frames(3);
+            float until = Time.realtimeSinceStartup + (won ? app.Theme.resultsCheer.y : app.Theme.resultsDelay) + 5f;
+            while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null;
+            yield return FxCapture.Frames(3);
             Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
         }
 
@@ -62,7 +64,7 @@ namespace Heroes.Tests.PlayMode
             Assert.IsFalse(app.AnyMenuOpen, "a menu is still open before boss info");
             app.OpenBossInfo(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-7-boss-info");
             app.CloseBossInfo(); yield return FxCapture.Frames(3);
-            // End the fight by hand (the rules end it through a private method); the app opens results after Theme.resultsDelay.
+            // End the fight by hand (the rules end it through a private method); the app opens results once the team has cheered.
             yield return EndFight(app, true);
             FxCapture.Shot("menu-8-results");
             SettingsStore.ClearSavedPlayerSettings();

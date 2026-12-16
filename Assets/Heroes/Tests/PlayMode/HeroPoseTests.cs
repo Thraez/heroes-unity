@@ -58,13 +58,34 @@ namespace Heroes.Tests.PlayMode
             yield return Until(() => cine.Shot != null && cine.Shot.slot == slot && cine.Shot.t > 0.3f, "the windup");
             Assert.AreEqual(HeroPose.Windup, Hg.HeroPoseNow(slot));
             float release = slot == 1 ? Tuning<HealXTuning>.I.bladeFrom : slot == 2 ? Tuning<ShieldTuning>.I.slabFrom : 0.62f;
-            while (cine.Shot != null && cine.Shot.t < release) { Assert.AreNotEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "before the release, at " + cine.Shot.t); yield return null; }
+            float coiled = 0; bool seen = false;
+            while (cine.Shot != null && cine.Shot.t < release)
+            {
+                Assert.AreNotEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "before the release, at " + cine.Shot.t);
+                if (cine.Shot.t >= cine.Shot.BandShut.y && Hg.HeroPoseNow(slot) == HeroPose.Windup) { coiled += Time.deltaTime; if (!seen && coiled > 0.08f) { seen = true; FxCapture.Shot("poses_coil_" + name); } }
+                yield return null;
+            }
+            Assert.GreaterOrEqual(coiled, 0.1f, "the row shows the windup after the band has shut");
             Assert.IsNotNull(cine.Shot); Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "on the release frame");
             Assert.IsTrue(Hg.HeroStrikeTip(slot, out var tip)); var from = cine.Shot.Launch;
             // the tip moves with the stretch of the pose and with the camera, so it may be a few frames further on than where the attack left
             Assert.AreEqual(tip.x, from.x, 60f, "the attack starts at the tip"); Assert.AreEqual(Mathf.Max(tip.y, HeroesFx.CardFeet(slot).y + Tuning<HeroBandTuning>.I.rowAboveLedge), from.y, 60f);
             yield return FxCapture.Frames(2); FxCapture.Shot("poses_strike_" + name);
-            while (cine.Shot != null && !cine.Shot.impacted) { Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "held to the hit"); yield return null; }
+            // from the strike to the hit one figure stands lit, in the pose and at the size of the one in the row, whole and in front of the others
+            var fig = Hg.Director.HeroFigure(slot); var copy = GameObject.Find("Caster").GetComponent<LivingFigure>(); Assert.IsTrue(copy.keepBorder);
+            var painted = LivingFigure.Painted(fig.sprite); Assert.Less((painted.z - painted.x) * (painted.w - painted.y), 1, "the import trims the picture, so the copy has to keep its border");
+            var hero = fig.transform.parent.parent.parent; var before = hero.GetSiblingIndex();
+            for (int i = 0; i < 5; i++) if (i != slot) Assert.Greater(before, hero.parent.Find("Hero" + i).GetSiblingIndex(), "the caster is in front of slot " + i);
+            Assert.IsTrue(Hg.HeroTip(slot, HeroPose.Strike, out var prop)); Assert.That(prop.x, Is.InRange(5f, HeroesFx.W - 5f), "its prop is in view");
+            int next = slot == 4 ? 3 : slot + 1; var aside = Hg.Director.HeroFigure(next).transform.parent.position.x - hero.parent.Find("Hero" + next).position.x;
+            Assert.Greater(aside * (next - slot), 0, "the hero beside it stands aside");
+            while (cine.Shot != null && !cine.Shot.impacted)
+            {
+                Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "held to the hit"); Assert.AreSame(fig.sprite, copy.sprite); Assert.AreEqual(1, copy.color.a, 0.001f);
+                Assert.Less(Vector3.Distance(fig.transform.position, copy.transform.position), 0.02f * Mathf.Abs(fig.transform.lossyScale.x) * 100, "on the same place");
+                yield return null;
+            }
+            Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "on the hit frame");
             yield return Until(() => Hg.HeroPoseNow(slot) == HeroPose.Follow, "the follow-through", 90); FxCapture.Shot("poses_follow_" + name);
             yield return Until(() => Hg.HeroPoseNow(slot) != HeroPose.Follow, "the end of it", 90);
         }
@@ -80,11 +101,12 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(HeroPose.Hurt, Hg.HeroPoseNow(0)); Assert.AreNotEqual(HeroPose.Hurt, Hg.HeroPoseNow(1), "a shielded flinch is shorter");
             yield return FxCapture.Frames(40); Assert.AreNotEqual(HeroPose.Hurt, Hg.HeroPoseNow(0));
             double hp = G.team[2].Hp; G.team[2].Hp = 0;
-            yield return FxCapture.Frames(40);
+            yield return Until(() => Hg.HeroPoseNow(2) == HeroPose.Hurt, "the fall", 30); yield return FxCapture.Frames(3); FxCapture.Shot("poses_fall");
+            yield return Until(() => Hg.HeroPoseNow(2) == HeroPose.Down, "the landing", 20); yield return FxCapture.Frames(3); FxCapture.Shot("poses_thud");
+            yield return FxCapture.Frames(30);
             fx.CardHitBlocked(2, 2, from, false); Hg.PulseCard(2, 5); yield return FxCapture.Frames(22);
             Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(2)); FxCapture.Shot("poses_down");
-            G.team[2].Hp = hp; yield return FxCapture.Frames(6);
-            Assert.AreNotEqual(HeroPose.Down, Hg.HeroPoseNow(2));
+            G.team[2].Hp = hp; yield return Until(() => Hg.HeroPoseNow(2) == HeroPose.Base, "the rise", 20); FxCapture.Shot("poses_rise");
         }
 
         [UnityTest]
@@ -94,6 +116,11 @@ namespace Heroes.Tests.PlayMode
             Hg.PulseCard(1, 3);
             yield return Until(() => Hg.HeroPoseNow(1) == HeroPose.Strike, "the strike of a match", 40); FxCapture.Shot("poses_match");
             yield return Until(() => Hg.HeroPoseNow(1) == HeroPose.Base, "the base after it", 40);
+            // the wide strike goes behind the heroes beside it, also while its hero is ready or aimed at
+            G.team[2].Charge = G.team[2].Need; Hg.PulseCard(2, 3);
+            yield return Until(() => Hg.HeroPoseNow(2) == HeroPose.Strike, "Thorne's strike", 40); FxCapture.Shot("poses_match_thorne");
+            var row = Hg.Director.HeroFigure(2).transform.parent.parent.parent;
+            for (int i = 0; i < 5; i++) if (i != 2) Assert.Less(row.GetSiblingIndex(), row.parent.Find("Hero" + i).GetSiblingIndex(), "behind slot " + i);
             G.team[4].Hp = 0; yield return FxCapture.Frames(30);
             G.over = G.won = true;
             yield return Until(() => Hg.HeroPoseNow(0) == HeroPose.Cheer, "the first cheer"); Assert.AreNotEqual(HeroPose.Cheer, Hg.HeroPoseNow(3), "not all at once");

@@ -96,12 +96,13 @@ namespace Heroes.Presentation
         /// <summary>How the figure stands this frame. Not asked under Reduced motion (the figure stands still).</summary>
         public virtual BandPose Pose(CineShot s) => LeanAndThrow(s);
 
-        /// <summary>The default motion: it sinks and leans back while the power builds, then throws its weight forward. The
+        /// <summary>The default motion: it sinks and leans back while the power builds, then throws its weight forward (a caster
+        /// with painted poses stays coiled here and throws it in the row). The
         /// amounts are the hero's own in HeroBandTuning.</summary>
         public static BandPose LeanAndThrow(CineShot s)
         {
             var l = s.look; if (l == null) return BandPose.Rest;
-            float back = Ease.InOutSine(s.Win(0.27f, 0.5f)), go = Ease.OutBack(s.Win(0.55f, 0.62f), 2f), held = back * (1 - go);
+            float back = Ease.InOutSine(s.Win(0.27f, 0.5f)), go = s.posed ? 0 : Ease.OutBack(s.Win(0.55f, 0.62f), 2f), held = back * (1 - go);
             float side = s.figureRight ? 1 : -1;   // forward is toward the middle of the screen
             return new BandPose
             {
@@ -158,6 +159,9 @@ namespace Heroes.Presentation
         [NonSerialized] public float fadeSides;
         /// <summary>Share of the height at the bottom that is not drawn at all (the part of a figure in the row the ledge hides); fadeBottom starts above it.</summary>
         [NonSerialized] public float cutBottom;
+        /// <summary>Draws a trimmed picture where an Image draws it, inside its empty border, so a copy over a figure in the row has that figure's
+        /// size. Off, the painted part fills the whole box: the pictures in the band are placed by eye that way.</summary>
+        [NonSerialized] public bool keepBorder;
         public override Texture mainTexture => sprite != null ? sprite.texture : s_WhiteTexture;
 
         /// <summary>0..1 how much a point sways: 0 in the middle, at the feet and near a pin, 1 at the far edges.</summary>
@@ -173,15 +177,28 @@ namespace Heroes.Presentation
             return w;
         }
 
+        /// <summary>The part of a picture's box that is painted, as shares (left, bottom, right, top); a tight import trims the rest away.</summary>
+        public static Vector4 Painted(Sprite s)
+        {
+            var pad = DataUtility.GetPadding(s); var px = s.rect.size;
+            return new Vector4(pad.x / px.x, pad.y / px.y, 1 - pad.z / px.x, 1 - pad.w / px.y);
+        }
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
             if (sprite == null) return;
-            var o = DataUtility.GetOuterUV(sprite); var r = rectTransform.rect;
+            var o = DataUtility.GetOuterUV(sprite); var r = rectTransform.rect; var full = keepBorder ? Painted(sprite) : new Vector4(0, 0, 1, 1);
             for (int y = 0; y <= Rows; y++)
                 for (int x = 0; x <= Cols; x++)
                 {
-                    float fx = (float)x / Cols, fy = Mathf.Lerp(cutBottom, 1, (float)y / Rows);
+                    float fx = (float)x / Cols, fy = Mathf.Lerp(cutBottom, 1, (float)y / Rows), ux = fx, uy = fy;
+                    if (keepBorder)
+                    {
+                        // the grid covers the painted part only, from the cut up
+                        fx = Mathf.Lerp(full.x, full.z, fx); fy = Mathf.Lerp(Mathf.Clamp(cutBottom, full.y, full.w), full.w, (float)y / Rows);
+                        ux = Mathf.InverseLerp(full.x, full.z, fx); uy = Mathf.InverseLerp(full.y, full.w, fy);
+                    }
                     var pos = new Vector2(Mathf.Lerp(r.xMin, r.xMax, fx), Mathf.Lerp(r.yMin, r.yMax, fy));
                     if (sway > 0)
                     {
@@ -190,7 +207,7 @@ namespace Heroes.Presentation
                     }
                     Color c = color; if (fadeBottom > 0) c.a *= Mathf.Clamp01((fy - cutBottom) / fadeBottom);
                     if (fadeSides > 0) c.a *= Mathf.SmoothStep(0, 1, Mathf.Min(fx, 1 - fx) / fadeSides);
-                    vh.AddVert(pos, c, new Vector4(Mathf.Lerp(o.x, o.z, fx), Mathf.Lerp(o.y, o.w, fy), 0, 0));
+                    vh.AddVert(pos, c, new Vector4(Mathf.Lerp(o.x, o.z, ux), Mathf.Lerp(o.y, o.w, uy), 0, 0));
                 }
             for (int y = 0; y < Rows; y++)
                 for (int x = 0; x < Cols; x++)
