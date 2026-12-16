@@ -142,6 +142,7 @@ namespace Heroes.Presentation
             Seen?.Invoke(e);
             switch (e.T)
             {
+                case "places": SwapFigures(e.Int("a"), e.Int("b")); break;
                 // fall, born, shuffle, thaw, blast, special, ready, down, offer, over: the board and panels are redrawn from state each frame
             }
         }
@@ -242,6 +243,7 @@ namespace Heroes.Presentation
             for (int i = 0; i < 25; i++) RefreshCell(i);
             PieceRefresh();
             for (int i = 0; i < N; i++) RefreshHero(i);
+            TrimPoses();
 
             bool offer = g.offer != null;
             if (offer && !offerPanel.gameObject.activeSelf) { offerOpenAt = Time.unscaledTime; offerAge = 0; }   // HTML boostOpenAt

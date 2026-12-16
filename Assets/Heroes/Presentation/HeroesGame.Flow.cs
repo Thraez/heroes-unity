@@ -57,6 +57,7 @@ namespace Heroes.Presentation
         {
             if (feelSubscribed) { SettingsStore.I.Changed -= OnSettingChanged; feelSubscribed = false; }
             if (runtimeFeel != null) Destroy(runtimeFeel);
+            HeroPoseArt.FreeAll();
         }
     }
 }
