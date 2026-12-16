@@ -218,7 +218,7 @@ namespace Heroes.Presentation
                 case "rushend": s = "Rush over"; t = 0.8f; break;
                 case "unban": s = Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name + " gems fall again"; t = 0.9f; break;
                 case "special": CastNote(e); break;
-                case "match": if (e.Bool("alive")) PulseCard(e.Int("slot"), e.Int("n")); break;
+                case "match": if (e.Bool("alive")) PulseCard(e.Int("slot"), e.Int("n"), e.Int("chain")); break;
                 case "piece":
                     {
                         string op = e.Str("op"), k = e.Str("k");

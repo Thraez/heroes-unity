@@ -184,6 +184,7 @@ namespace Heroes.Presentation
             var dir = (at - from); dir = dir.sqrMagnitude > 1 ? dir.normalized : Vector2.down;
             float px = weight == 0 ? tk.shovePx.x : weight == 1 ? tk.shovePx.y : tk.shovePx.z;
             float half = shielded ? tk.shieldShove : 1f;
+            if (game != null) game.HeroHurt(s, weight, shielded);   // a hero with painted poses flinches
             c.shove = dir * px * half; c.shoveT = tk.shoveTime; c.shoveAge = 0;
             c.tilt = weight >= 2 ? (dir.x >= 0 ? -tk.tiltDeg : tk.tiltDeg) * half : 0;
             c.flashT = c.flashHold = weight == 0 ? 0 : weight == 1 ? tk.flashTime.x : tk.flashTime.y; c.flashAge = 0;
@@ -236,6 +237,9 @@ namespace Heroes.Presentation
             var img = t != null ? t.GetComponent<Image>() : null;
             return img != null && img.sprite != null ? img : null;
         }
+
+        /// <summary>True when the hero in this slot has painted poses, so its casts leave from its strike pose.</summary>
+        public bool HasStrike(int slot) => game != null && game.HeroPosed(slot);
 
         /// <summary>
         /// Moves a stage effect (a sprite or a group, positions in play px) behind the hero figures: in front of the boss

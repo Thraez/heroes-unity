@@ -420,7 +420,7 @@ namespace Heroes.Presentation.Abilities
                 Segment(Shuttle, Hand, 0, 0); Show(0, float.MaxValue, 0, 0);
                 return s.Win(0.28f, 0.5f) * (1 - s.Win(0.56f, 0.62f));
             }
-            Vector2 a = HeroesFx.Card(s.slot);
+            Vector2 a = s.RowHold;
             for (int i = 1; i < nodes.Count; i++) { Segment(a, nodes[i], 0, 0); a = nodes[i]; }
             Show(0, float.MaxValue, 0, 0);
             // it fades as the gems break (Release); with no gem to wait for, right after the hit
@@ -444,7 +444,7 @@ namespace Heroes.Presentation.Abilities
             }
             if (hand == Vector2.zero) hand = Hand;   // a long frame skipped the part above
             // as the band shuts the start goes over to her figure in the row, which holds it until the snap
-            Vector2 start = t < 0.62f ? Shuttle : Vector2.Lerp(s.Launch, HeroesFx.Card(s.slot), Ease.InOutSine(s.Win(0.62f, 0.72f)));
+            Vector2 start = t < 0.62f ? Shuttle : Vector2.Lerp(s.BandLaunch, s.RowHold, Ease.InOutSine(s.Win(0.62f, 0.72f)));
             float slack = 1 - Ease.InCubic(s.Win(u.tightTime.x, u.tightTime.y)), cut = 0; Vector2 from = start;
             for (int i = 0; i + 1 < nodes.Count; i++)
             {

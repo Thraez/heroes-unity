@@ -28,6 +28,9 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(20);
         }
 
+        /// <summary>Load with full effects, for the row clips.</summary>
+        static IEnumerator LoadFull() { yield return Load(11, 0, "tapfire"); CutsceneDirector.FastOverride = false; }
+
         /// <summary>Writes a frame now and on every frame after it, until <paramref name="over"/> has held for <paramref name="tail"/> frames or the clip is full.</summary>
         static IEnumerator Record(string clip, Func<bool> over, int tail)
         {
@@ -113,6 +116,47 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator VeilDrain() { yield return Attack("veil-drain", 2, "Veil", "drain"); }
         [UnityTest, Timeout(600000)] public IEnumerator VeilVeil() { yield return Attack("veil-veil", 2, "Veil", "veil"); }
         [UnityTest, Timeout(600000)] public IEnumerator CinderSweep() { yield return Attack("cinder-sweep", 3, "Cinder", "sweep"); }
+
+        // ---- the hero row's poses
+        /// <summary>A plain hit, a shielded one, a heavy one, then a hero who falls and is brought back.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RowHitsAndFall()
+        {
+            yield return LoadFull();
+            var hg = FxCapture.Game; var fx = hg.Director; var team = hg.Game.team; double hp = team[2].Hp; int n = 0;
+            yield return Record("row-hits", () =>
+            {
+                n++;
+                if (n == 8) fx.CardHitBlocked(0, 1, fx.BossCentre, false);
+                if (n == 24) fx.CardHitBlocked(1, 1, fx.BossCentre, true);
+                if (n == 40) { fx.CardHitBlocked(2, 2, fx.BossCentre, false); team[2].Hp = 0; }
+                if (n == 85) team[2].Hp = hp;
+                return n > 100;
+            }, 10);
+        }
+
+        /// <summary>Five links in one hero's colour, as fast as a chain runs: she strikes at most once in 0.35 s, and the last is the biggest.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RowChainOfFive()
+        {
+            yield return LoadFull(); var hg = FxCapture.Game; int n = 0, strikes = 0; bool was = false;
+            yield return Record("row-chain", () =>
+            {
+                n++; int link = (n - 8) / 8 + 1;
+                if (n >= 8 && (n - 8) % 8 == 0 && link <= 5) { hg.PulseCard(0, 3, link); hg.PulseCard(link % 2 == 0 ? 3 : 1, 3, link); }
+                bool on = hg.HeroPoseNow(0) == HeroPose.Strike; if (on && !was) strikes++; was = on;
+                return n > 70;
+            }, 5);
+            Assert.That(strikes, Is.InRange(2, 4), "five links in 1.1 seconds");
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RowWinCheer()
+        {
+            yield return LoadFull(); var hg = FxCapture.Game; hg.Game.over = hg.Game.won = true; int n = 0;
+            yield return Record("row-cheer", () => ++n > 75, 10);
+            Assert.AreEqual(HeroPose.Cheer, hg.HeroPoseNow(4));
+        }
 
         // ---- the board: a real cascade. The rules are played ahead without a screen to find a fight whose first move chains far enough.
         const int WantChain = 6;
