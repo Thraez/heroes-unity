@@ -31,17 +31,20 @@ namespace Heroes.Presentation
             {
                 if (brightCentre != null && brightCentre.Alive) brightCentre.go.SetActive(false);
                 EndItem(brightCentre);
-                foreach (var old in blastLooks) old.Leave();
+                // a match of this same step has dimmed the older looks already, and its own look stays
+                if (!SameLink(linkAt)) foreach (var old in blastLooks) old.Leave();
                 foreach (var e in pendingBlasts)
                     if (winner == null || BlastSize(e) >= BlastSize(winner)) winner = e;
             }
 
-            foreach (var e in pendingBlasts)
+            // emptied first: an error while drawing must not leave the same blasts to fail again every frame
+            var blasts = pendingBlasts.ToArray();
+            pendingBlasts.Clear();
+            foreach (var e in blasts)
             {
-                var look = new BlastLook(S);
-                blastLooks.Add(look);
                 bool main = e == winner;
-                S.ObserveBoardEffects(look.Add, () =>
+                // Link fades the pictures of the last link, the same as without this switch; the look dims what Link leaves alone
+                Observed(() =>
                 {
                     FinishPrimeMark(e.Int("at"), !sharedCentre);
                     if (sharedCentre && !main) BoardLook.SecondaryBlast(this, e);
@@ -49,8 +52,21 @@ namespace Heroes.Presentation
                     if (main) Star(e, chain, k);
                 });
             }
-            pendingBlasts.Clear();
             blastLink = 0;
+        }
+
+        /// <summary>One bright centre, for a match: from link starFromLink on, the dust and sparks of older links fade back.</summary>
+        void MatchLook(GameEvent e)
+        {
+            if (e.Int("chain") >= Tuning<HitFeelTuning>.I.starFromLink && !SameLink(linkAt)) foreach (var old in blastLooks) old.Leave();
+            Observed(() => BoardLook.Match(this, e));
+        }
+
+        void Observed(System.Action draw)
+        {
+            var look = new BlastLook();
+            blastLooks.Add(look);
+            Link(() => S.ObserveBoardEffects(look.Add, draw));
         }
 
         static int BlastSize(GameEvent e)
@@ -133,41 +149,22 @@ namespace Heroes.Presentation
             nextLight.go.name = "Next special rim";
         }
 
+        /// <summary>The particles of one blast or match. Pictures and words are faded by Link.</summary>
         sealed class BlastLook
         {
-            readonly FxStage stage;
-            readonly List<CanvasGroup> images = new List<CanvasGroup>();
             readonly List<(ParticleSystem ps, Gradient original)> particles = new List<(ParticleSystem, Gradient)>();
             readonly float began = FxClock.RealT;
             float fadeAt = -1;
             float alpha = 1f;
-            bool behind;
 
-            public BlastLook(FxStage stage) { this.stage = stage; }
             public void Leave() { if (fadeAt < 0) fadeAt = FxClock.RealT; }
 
             public void Add(GameObject obj)
             {
-                var particle = obj.GetComponent<ParticleSystem>();
-                if (particle != null)
-                {
-                    var item = (particle, particle.colorOverLifetime.color.gradient);
-                    particles.Add(item);
-                    if (alpha < 1f) Tint(item);
-                    if (behind) Under(particle);
-                    return;
-                }
-                var image = obj.GetComponent<CanvasGroup>() ?? obj.AddComponent<CanvasGroup>();
-                image.alpha = alpha;
-                if (behind) Under(image);
-                images.Add(image);
-            }
-
-            void Under(CanvasGroup image) => image.transform.SetParent(stage.Layer(FxLayer.Back), true);
-            void Under(ParticleSystem particle)
-            {
-                particle.transform.SetParent(stage.Layer(FxLayer.Back), true);
-                particle.GetComponent<ParticleSystemRenderer>().sortingOrder = (int)FxLayer.Back;
+                if (!obj.TryGetComponent<ParticleSystem>(out var particle)) return;
+                var item = (particle, particle.colorOverLifetime.color.gradient);
+                particles.Add(item);
+                if (alpha < 1f) Tint(item);
             }
 
             void Tint((ParticleSystem ps, Gradient original) item)
@@ -183,24 +180,16 @@ namespace Heroes.Presentation
 
             public bool Tick()
             {
-                images.RemoveAll(image => image == null);
                 particles.RemoveAll(item => item.ps == null);
-                if (fadeAt >= 0 && !behind)
+                var k = Tuning<HitFeelTuning>.I;
+                if (fadeAt >= 0 && alpha > k.starOldAlpha)
                 {
-                    var k = Tuning<HitFeelTuning>.I;
                     float progress = Ease.Win(FxClock.RealT - fadeAt, 0, k.Duration(k.starFade));
-                    alpha = Mathf.Lerp(1f, k.starOldAlpha, progress);
-                    foreach (var image in images) image.alpha = alpha;
-                    foreach (var item in particles) Tint(item);
-                    if (progress >= 1)
-                    {
-                        behind = true;
-                        foreach (var image in images) Under(image);
-                        foreach (var item in particles) Under(item.ps);
-                    }
+                    float to = progress >= 1 ? k.starOldAlpha : Mathf.Lerp(1f, k.starOldAlpha, Mathf.Floor(progress * 4) / 4);   // four steps: each one builds a gradient per system
+                    if (to < alpha) { alpha = to; foreach (var item in particles) Tint(item); }
                 }
                 // Delayed effects can still add to the look after its first short-lived pieces disappear.
-                return images.Count > 0 || particles.Count > 0 || FxClock.RealT - began < Tuning<HitFeelTuning>.I.starTrackingWindow;
+                return particles.Count > 0 || FxClock.RealT - began < k.starTrackingWindow;
             }
         }
     }

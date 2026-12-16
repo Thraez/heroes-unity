@@ -396,7 +396,8 @@ namespace Heroes.Presentation
         /// <summary>The break meter filled: the boss is dazed (fight screen B). The stars, tilt and grey come from the daze state.</summary>
         public void Break(bool mega)
         {
-            if (mega && BossView.EndingsEnabled) { MegaBreak(); return; }
+            // a big attack that damage already broke is not broken twice: a meter that fills later in it plays the daze
+            if (mega && BossView.EndingsEnabled && (megaCancelledAt < 0 || megaCancelledAt == HeroesFx.Now)) { MegaBreak(); return; }
             View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f);
             var k = Tuning<BossPlateTuning>.I;
             fx.Numbers.Stamp("DAZED", fx.BossCentre + new Vector2(0, 40), Color.Lerp(k.sun, Color.white, 0.35f), 72, 0.9f, new Color(0.3f, 0.2f, 0.02f));
@@ -1108,7 +1109,7 @@ namespace Heroes.Presentation
                 HeroesAudio.Play(SoundId.MegaWarning); HeroesAudio.PlayMusic(MusicId.Mega);
                 // the stamp lands 0.12 s after the band's white pop, in the accent with the boss's dark edge
                 var name = b.D.Mega.Name.ToUpperInvariant(); var v = View;
-                float startedAt = HeroesFx.Now;
+                float startedAt = HeroesFx.Now; megaCancelledAt = -1;
                 var edge = StampEdge.TryGetValue(b.D.Name, out var ec) ? ec : v.pal.outline;
                 S.After(0.12f, () =>
                 {

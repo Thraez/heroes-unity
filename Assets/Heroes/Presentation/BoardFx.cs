@@ -559,7 +559,8 @@ namespace Heroes.Presentation
             Busy();
             blastLink = e.Int("chain");
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
-            Link(() => BoardLook.Match(this, e));
+            if (S != null && SettingsStore.I.GetBool(HeroesSettings.OneStar)) MatchLook(e);
+            else Link(() => BoardLook.Match(this, e));
         }
         public void Blast(GameEvent e)
         {

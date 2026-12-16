@@ -39,7 +39,7 @@ namespace Heroes.Presentation
 
         [Header("Next special")]
         public float nextLightSeconds = 0.3f;
-        public float nextLightGrace = 0.06f;
+        public float nextLightGrace = 8f;   // the rim ends when the special fires; this is only the longest it may wait, under a cutscene
         public float nextRimSize = 176f;
         public float nextRimBright = 1.55f;
         public float nextRimAlpha = 0.85f;

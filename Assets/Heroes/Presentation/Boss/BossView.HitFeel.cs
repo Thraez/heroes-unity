@@ -130,7 +130,7 @@ namespace Heroes.Presentation
             if (Posed) PoseDie(reel);
             else
             {
-                var group = root.GetComponent<CanvasGroup>() ?? root.gameObject.AddComponent<CanvasGroup>();
+                if (!root.TryGetComponent<CanvasGroup>(out var group)) group = root.gameObject.AddComponent<CanvasGroup>();
                 S.Group(FxLayer.Impact, Centre, endingSpan, (_, u) => group.alpha = 1 - Ease.InQuad(u), real: true);
                 S.After(reel, DefeatEcho, true);
             }

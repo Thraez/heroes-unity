@@ -97,8 +97,9 @@ namespace Heroes.Tests.PlayMode
 
         internal static void BlastLink(HeroesFx fx, int link)
         {
+            // what one rules step sends: its match, then the one special that went off
+            fx.Play(new GameEvent("match").Add("c", 2).Add("n", 3).Add("chain", link).Add("cm", 1d).Add("cells", link % 2 == 0 ? new[] { 0, 1, 2 } : new[] { 22, 23, 24 }));
             Blast(fx, 11, 0, 10, 11, 12, 16, 21);
-            if (link >= 3) Blast(fx, 13, 1, 13, 14, 18);
             fx.Play(new GameEvent("chain").Add("n", link));
         }
 
