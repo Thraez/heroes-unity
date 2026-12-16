@@ -715,6 +715,7 @@ namespace Heroes.Presentation.Bosses
         {
             brokenUntil = time + Tuning<CinderSwarmTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak();
+            if (EndingsEnabled) { SplitSwarm(); return; }
             tight = tightGoal = 0; heat = heatGoal = 0; scatter = 1; Kick(900);
             var sp = Fx.Sparks(pal.accent, pal.outline).Count(18); sp.radius = 80;
             Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt), sp);
@@ -725,13 +726,36 @@ namespace Heroes.Presentation.Bosses
 
         public override void OnFizz() { base.OnFizz(); heatGoal = 0; scatter = Mathf.Max(scatter, 0.4f); }
 
-        public override void OnBreak() { base.OnBreak(); scatter = 1; stun = 1.2f; Kick(600); }
+        void SplitSwarm()
+        {
+            var k = Tuning<HitFeelTuning>.I;
+            float life = k.Duration(k.cancelSeconds);
+            Vector2 at = BodyToPlay(CoreAt);
+            tight = tightGoal = heat = heatGoal = 0;
+            if (Calm)
+            {
+                EndingRim("Split swarm left", at + Vector2.left * k.mothGap, pal.accent, k.cancelRimSize, life);
+                EndingRim("Split swarm right", at + Vector2.right * k.mothGap, pal.accent, k.cancelRimSize, life);
+                return;
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var b = CancelDebris(pal.second, pal.accent, k.mothCountPerSide, life);
+                b.shape = FxShape.Moth; b.angle = side < 0 ? 180f : 0f; b.arc = k.mothArc;
+                b.sizeMax = k.mothSize; b.speedMin = k.mothSpeed.x; b.speedMax = k.mothSpeed.y;
+                b.gravity = 0;
+                Fx.Emit(FxLayer.Impact, at + Vector2.right * (side * k.mothGap), b.Art("cinder-moth", k.endingRimBright));
+            }
+        }
+
+        public override void OnBreak() { base.OnBreak(); if (!EndingsEnabled) { scatter = 1; stun = 1.2f; Kick(600); } }
 
         public override float Die()
         {
             dead = true; SetBroken(true);   // before base.Die takes its impact frame
             dying = true; dieT = 0; Kick(700);
             if (stream != null) stream.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (EndingsEnabled) return base.Die();
             var em = Fx.Embers(pal.second, pal.accent).Count(40); em.radius = 120; em.speedMax = 420;
             Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt), em);
             return base.Die();

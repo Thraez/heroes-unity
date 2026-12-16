@@ -525,14 +525,48 @@ namespace Heroes.Presentation.Bosses
         {
             brokenUntil = time + Tuning<VeilTyrantTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak();
+            if (EndingsEnabled)
+            {
+                voidWant = thirdWant = veilWant = megaGlow = 0;
+                UndoLatch();
+                return;
+            }
             voidWant = 0; thirdWant = 0; veilWant = 0; megaGlow = 0; flicker = 0.6f;
             var b = Fx.Shards(Gold, Rose).Count(12); b.radius = 140;
             Fx.Emit(FxLayer.Impact, CoronaPlay, b);
         }
 
+        void UndoLatch()
+        {
+            var k = Tuning<HitFeelTuning>.I;
+            float life = k.Duration(k.cancelSeconds);
+            Vector2 at = Hands;
+            if (lockShackleSp == null) PaintAttack();
+            Vector2 top = at + Vector2.up * k.latchOpening;
+            var mat = FxMat.Alpha(1f);
+            var shackle = S.Sprite(FxLayer.Impact, lockShackleSp, top, Vector2.one * k.latchShackleSize, Color.white, mat, life,
+                (it, u) =>
+                {
+                    if (Calm) return;
+                    float open = Ease.OutCubic(u);
+                    it.rt.anchoredPosition = top + Vector2.up * k.latchOpening * open;
+                    it.rt.localRotation = Quaternion.Euler(0, 0, k.latchTurn * open);
+                    it.img.color = Fx.Hdr(Color.white, 1 - Ease.InQuad(u));
+                }, real: true);
+            shackle.go.name = "Open shackle";
+            if (Calm) shackle.rt.localRotation = Quaternion.Euler(0, 0, k.latchTurn);
+            S.Sprite(FxLayer.Impact, lockBodySp, at, k.latchBodySize, Color.white, mat, life, (it, u) =>
+            {
+                if (Calm) return;
+                it.rt.anchoredPosition = at + Vector2.down * k.latchDrop * Ease.InQuad(u);
+                it.img.color = Fx.Hdr(Color.white, 1 - Ease.InQuad(u));
+            }, real: true);
+        }
+
         public override void OnBreak()
         {
             base.OnBreak();
+            if (EndingsEnabled) return;
             flicker = 0.8f; chainVel += 90; sceptreVel -= 300;
         }
 
@@ -540,6 +574,7 @@ namespace Heroes.Presentation.Bosses
         {
             dead = true; SetBroken(true);   // before base.Die takes its impact frame
             if (dustPs != null) dustPs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            if (EndingsEnabled) return base.Die();
             flicker = 1.2f; chainVel += 120; voidWant = 0; thirdWant = 0;
             S.Group(FxLayer.Screen, Vector2.zero, 0.9f, (it, p) => coronaScale = 1 - Ease.InQuad(p), 0, true);
             var b = Fx.Shards(Gold, Rose).Count(24); b.radius = 160;

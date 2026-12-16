@@ -684,6 +684,7 @@ namespace Heroes.Presentation.Bosses
         {
             brokenUntil = time + Tuning<ColossusTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
             base.OnMegaBreak();
+            if (EndingsEnabled) { DropRaisedArm(); return; }
             armTarget = 0; armVel -= 400; limpUntil = time + 1.5f; flickerUntil = time + 1.4f;
             CrackBurst(7, 1f);
             // dust bursts out of the broken body, behind the bark BossStage.BreakPieces throws
@@ -691,9 +692,36 @@ namespace Heroes.Presentation.Bosses
             Fx.Emit(FxLayer.Impact, BodyToPlay(new Vector2(0, 40)), Fx.Embers(Rot, new Color(1f, 0.85f, 1f)).Count(30));
         }
 
+        void DropRaisedArm()
+        {
+            var k = Tuning<HitFeelTuning>.I;
+            float life = k.Duration(k.cancelSeconds);
+            Vector2 start = Posed ? TipAt(BossPoseId.Windup) : BodyToPlay(Hand);
+            if (Calm) { EndingRim("Broken roots", start, MossLit, k.cancelRimSize, life); return; }
+
+            float side = start.x < Centre.x ? -1f : 1f;
+            Vector2 shoulder = BodyToPlay(shoulderAt);
+            Vector2 end = start + new Vector2(side * k.barkStartWidth, -k.barkFall);
+            var positions = new List<Vector2>();
+            for (int i = 0; i < k.barkCount; i++)
+                positions.Add(Vector2.Lerp(shoulder, start, (i + 1f) / k.barkCount));
+            var bark = CancelDebris(Bark, Moss, k.barkCount, life);
+            bark.angle = k.barkAngle; bark.arc = k.barkArc;
+            bark.speedMax = k.barkTravel;
+            Fx.EmitAt(FxLayer.Impact, positions, Wood(bark), k.barkCount);
+            S.After(life * k.barkDustDelay, () =>
+            {
+                var dust = Fx.Smoke(Dust).Count(k.dustCount);
+                dust.real = true; dust.lifeMax = life * (1 - k.barkDustDelay); dust.lifeMin = dust.lifeMax * k.cancelPoseFraction;
+                Fx.Emit(FxLayer.Impact, end, dust);
+                Fx.Flip(FxLayer.Impact, "flip-dust-puff", end, k.barkDustWidth, life * (1 - k.barkDustDelay), Dust, real: true);
+            }, true);
+        }
+
         public override void OnBreak()
         {
             base.OnBreak();
+            if (EndingsEnabled) return;
             armTarget = 0; armVel -= 220; limpUntil = time + 0.8f; flickerUntil = time + 0.7f;
             CrackBurst(3, 0.6f);
         }
@@ -702,6 +730,7 @@ namespace Heroes.Presentation.Bosses
         {
             dead = true; SetBroken(true);   // before base.Die takes its impact frame
             float len = base.Die();
+            if (EndingsEnabled) return len;
             dieT = 0; limpUntil = time + 2f; flickerUntil = time + 1f;
             var crown = BodyToPlay(crownAt); var mid = BodyToPlay(painted ? hollowAt : new Vector2(-20, 0));
             // crown splinters fly

@@ -126,8 +126,11 @@ namespace Heroes.Presentation
             foreach (var e in g.ev) { if (Director != null) Director.Play(e); Play(e); }
             g.ev.Clear();
             if (Director != null) Director.LateTick(dt);
-            Tick(dt);
-            Refresh();
+            if (!Director.HoldingBendPicture)
+            {
+                Tick(dt);
+                Refresh();
+            }
             if (!ShowOwnEndPanel) endPanel.gameObject.SetActive(false);
         }
 

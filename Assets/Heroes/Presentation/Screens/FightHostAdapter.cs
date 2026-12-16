@@ -168,7 +168,8 @@ namespace Heroes.Presentation
             var g = Game; if (g == null) return;
             if (!ReferenceEquals(g, watched)) { watched = g; raised = false; }
             // The results timer starts when the cutscene is over, so an ability kill is seen out before the results (heroes.html 859).
-            if (g.over && !raised && !CineOn) { raised = true; FightOver?.Invoke(g); }
+            bool defeatShowing = g.over && g.won && game.Director?.Boss?.ShowingDefeat == true;
+            if (g.over && !raised && !CineOn && !defeatShowing) { raised = true; FightOver?.Invoke(g); }
         }
     }
 }

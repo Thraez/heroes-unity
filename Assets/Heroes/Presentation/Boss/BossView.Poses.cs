@@ -123,10 +123,10 @@ namespace Heroes.Presentation
         float KeyShare => !PoseMoved ? 1 : Player.Dead ? 0 : 0.2f;
 
         /// <summary>The fall, in place of the fade: it reels, goes down in its own dust and lies there until the next boss comes.</summary>
-        void PoseDie()
+        void PoseDie(float reel = -1)
         {
             Player.fast = CutsceneDirector.FastMode; Player.calm = Calm;
-            Player.Die(); Player.Step(0);
+            Player.Die(reel); Player.Step(0);
             if (Player.Changed) ShowPose();
         }
 
@@ -153,7 +153,10 @@ namespace Heroes.Presentation
                 }
                 Front(k.frontBelow);
             }
-            else if (p == BossPoseId.Fallen) Fell(k);
+            else if (p == BossPoseId.Fallen)
+            {
+                if (feelDefeated) DefeatEcho(); else Fell(k);
+            }
             PoseShown(p);
         }
 
