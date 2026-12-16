@@ -42,6 +42,8 @@ namespace Heroes.VFX
         public string art;                       // painted sheet name (FxArt, 4 x 1 cells, random start frame); null or missing: the shape
         public int artCell = -1;                 // 0 and up: every particle shows this cell of the sheet; -1: a random cell each
 
+        public string flip;                      // flipbook name (FxArt.Flip): every particle plays it, once over its life or round and round when it loops
+
         public FxBurst Clone() => (FxBurst)MemberwiseClone();
         public FxBurst Count(int n) { count = n; return this; }
         /// <summary>
@@ -57,6 +59,20 @@ namespace Heroes.VFX
             art = name; artCell = cell; additive = FxArt.Additive(name); intensity = bright; shape = FxShape.Dot; stretch = false;
             sizeMin *= sizeMul; sizeMax *= sizeMul;
             if (!FxArt.Tintable(name)) { core = glow = Color.white; end = new Color(1, 1, 1, 0); }
+            return this;
+        }
+        /// <summary>
+        /// Switches this recipe to a flipbook when the file is there; otherwise leaves it alone, like <see cref="Art"/>. Each
+        /// particle plays it once over its own life (a looping one at its own speed, starting anywhere), so set the life to
+        /// about <see cref="FlipSheet.Length"/>. Under Reduced motion each shows the peak frame and fades. A particle is a
+        /// square, so a wide sheet (flip-water-wave) is refused: draw that one with <see cref="Fx.Flip"/>.
+        /// </summary>
+        public FxBurst Flip(string name, float bright = 1.2f, float sizeMul = 1f)
+        {
+            var f = FxArt.Flip(name);
+            if (f == null || !FxArt.Usable(name) || Mathf.Abs(FxArt.Aspect(name) - 1) > 0.01f) return this;
+            Art(name, bright, sizeMul);
+            art = null; flip = name; shrink = false; sizeGrow = 1f; upright = f.stands;
             return this;
         }
         public FxBurst Cols(Color c, Color g) { core = c; glow = g; end = new Color(g.r, g.g, g.b, 0); return this; }
@@ -218,16 +234,30 @@ namespace Heroes.VFX
 
             var col = ps.colorOverLifetime; col.enabled = true;
             var gr = new Gradient();
+            var flip = FxArt.Tex(b.flip) != null ? FxArt.Flip(b.flip) : null;
+            bool still = flip != null && S != null && S.feel.reducedMotion;
+            float hold = flip != null && !flip.loop && !still ? 0.85f : 0.55f;   // a one-shot flipbook ends by itself, so it keeps its strength longer
             gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(b.end.r, b.end.g, b.end.b) * 0.5f + Color.white * 0.5f, 1) },
-                       b.fadeIn > 0 ? new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, Mathf.Min(b.fadeIn, 0.5f)), new GradientAlphaKey(1, 0.55f), new GradientAlphaKey(0, 1) }
-                                    : new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 0.55f), new GradientAlphaKey(0, 1) });
+                       b.fadeIn > 0 ? new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, Mathf.Min(b.fadeIn, 0.5f)), new GradientAlphaKey(1, hold), new GradientAlphaKey(0, 1) }
+                                    : new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, hold), new GradientAlphaKey(0, 1) });
             col.color = new ParticleSystem.MinMaxGradient(gr);
 
             var sz = ps.sizeOverLifetime; sz.enabled = true;
             sz.size = b.shrink ? new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, 0)) : new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, b.sizeGrow));
 
             var artTex = ArtSheet(b, out int cells, out float frame0, out float frame1);
-            if (artTex != null)
+            if (flip != null)
+            {
+                artTex = FxArt.Tex(b.flip);
+                FlipOver(flip, (b.lifeMin + b.lifeMax) / 2, still, out float start0, out float start1, out float run, out int rounds);
+                var ts = ps.textureSheetAnimation; ts.enabled = true;
+                ts.mode = ParticleSystemAnimationMode.Grid; ts.numTilesX = flip.cols; ts.numTilesY = flip.rows;
+                ts.animation = ParticleSystemAnimationType.WholeSheet;
+                ts.frameOverTime = run > 0 ? new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0, 1, run)) : new ParticleSystem.MinMaxCurve(0f);
+                ts.startFrame = new ParticleSystem.MinMaxCurve(start0, start1);
+                ts.cycleCount = rounds;
+            }
+            else if (artTex != null)
             {
                 // a painted sheet: one cell per particle (random, or the recipe's fixed one), held for its life (no playback)
                 var ts = ps.textureSheetAnimation; ts.enabled = true;
@@ -239,7 +269,7 @@ namespace Heroes.VFX
                 ts.cycleCount = 1;
             }
             var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = MatFor(b, artTex);
+            r.sharedMaterial = MatFor(b, artTex, flip != null ? b.flip : b.art);
             r.renderMode = b.stretch ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
             if (b.stretch) { r.velocityScale = b.stretchScale; r.lengthScale = 1.5f; }
             r.sortingOrder = order;
@@ -266,6 +296,22 @@ namespace Heroes.VFX
             return tex;
         }
 
+        /// <summary>
+        /// How a particle of <paramref name="life"/> seconds runs through a flipbook, all as shares of the sheet (Unity counts
+        /// the cells from the top left, as our sheets do): the start frame range, how far it runs in one round, and the
+        /// rounds. Once through for a one-shot, whole rounds near its own speed from any frame for a loop, and the peak frame
+        /// with no run when <paramref name="still"/>.
+        /// </summary>
+        public static void FlipOver(FlipSheet f, float life, bool still, out float start0, out float start1, out float run, out int rounds)
+        {
+            float cells = f.cols * f.rows; rounds = 1; start0 = start1 = 0;
+            if (still) { run = 0; start0 = start1 = (f.peak + 0.5f) / cells; return; }
+            run = (f.frames - 0.01f) / cells;   // just short of the end, where Unity would show the first cell again
+            if (!f.loop) return;
+            rounds = Mathf.Max(1, Mathf.RoundToInt(life / f.Length));
+            if (f.frames == f.cols * f.rows) start1 = 1f - 0.5f / cells;   // with empty cells at the end a late start would run into them
+        }
+
         /// <summary>Start frame range, as a share of a sheet of <paramref name="cells"/> cells, for a random cell (cell below 0) or one fixed cell.</summary>
         public static void FrameRange(int cells, int cell, out float frame0, out float frame1)
         {
@@ -277,12 +323,12 @@ namespace Heroes.VFX
         // Particle renderers take the texture from the material, so cache one material per (shape, blend, intensity).
         // Keyed by shape or painted sheet, blend and intensity.
         static readonly System.Collections.Generic.Dictionary<(long, string), Material> psMats = new System.Collections.Generic.Dictionary<(long, string), Material>();
-        static Material MatFor(FxBurst b, Texture2D artTex)
+        static Material MatFor(FxBurst b, Texture2D artTex, string name)
         {
             long bits = ((long)b.shape << 20) | ((b.additive ? 1L : 0L) << 19) | (long)Mathf.RoundToInt(b.intensity * 8);
-            var key = (bits, artTex != null ? b.art : null);
+            var key = (bits, artTex != null ? name : null);
             if (psMats.TryGetValue(key, out var m) && m != null) return m;
-            m = new Material(b.additive ? FxMat.Add(b.intensity) : FxMat.Alpha(b.intensity)) { name = "ps_" + (artTex != null ? b.art : b.shape.ToString()) };
+            m = new Material(b.additive ? FxMat.Add(b.intensity) : FxMat.Alpha(b.intensity)) { name = "ps_" + (artTex != null ? name : b.shape.ToString()) };
             m.mainTexture = artTex != null ? artTex : FxTex.Tex(b.shape);
             psMats[key] = m;
             return m;
