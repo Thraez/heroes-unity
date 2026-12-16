@@ -22,7 +22,7 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(Rules.FireHero(g, slot), "could not fire slot " + slot);
         }
 
-        static bool TryAnySwap(HeroesGame hg)
+        public static bool TryAnySwap(HeroesGame hg)
         {
             for (int a = 0; a < 25; a++)
             {

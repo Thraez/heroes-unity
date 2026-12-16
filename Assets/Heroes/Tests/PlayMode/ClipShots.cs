@@ -127,6 +127,44 @@ namespace Heroes.Tests.PlayMode
         /// <summary>Wildfire: the wall of flame, then the fires that stay on the heroes.</summary>
         [UnityTest, Timeout(600000)] public IEnumerator CinderBurn() { yield return Attack("cinder-burn", 3, "Cinder", "mega"); }
 
+        // ---- the painted poses: the main attack of each boss from the move before it (it stands coiled) until it has settled, and a defeat
+        static IEnumerator Poses(string clip, int boss, string bossName, string kind)
+        {
+            yield return Load(5, boss); CutsceneDirector.FastOverride = false;
+            var hg = FxCapture.Game; var g = hg.Game; var b = g.boss; var stage = hg.Director.Boss;
+            StringAssert.Contains(bossName, b.D.Name); Assert.IsTrue(stage.View.Posed, bossName + " has no poses");
+            yield return Until(() => Rules.CanSwap(g) && BossStage.InFlight == null, "a free board");
+            b.Kind = kind; b.Target = -1; b.Timer = 2; b.Broken = false; b.Mdmg = kind == "mega" ? -1e9 : 0;
+            foreach (var h in g.team) if (h.Hp > 0 && !h.Queued) h.Charge = h.Need * 0.5;
+            yield return FxCapture.Frames(20);
+            int n = 0; bool seen = false, swapped = false; var shown = new System.Collections.Generic.List<BossPoseId>();
+            yield return Record(clip, () =>
+            {
+                n++;
+                if (n == 10) b.Timer = 1;   // the telegraph
+                if (n >= 40 && !swapped) swapped = AnySwap(hg);
+                if (shown.Count == 0 || shown[shown.Count - 1] != stage.PoseNow) shown.Add(stage.PoseNow);
+                seen |= BossStage.InFlightKind == kind;
+                return seen && BossStage.InFlight == null;
+            }, 25, 6 * Fps);
+            Debug.Log("[Clip] " + clip + " poses: " + string.Join(", ", shown));
+            Assert.IsTrue(seen, "the " + kind + " is not in the clip"); CollectionAssert.Contains(shown, BossPoseId.Windup); CollectionAssert.Contains(shown, BossPosePlayer.For(kind, kind == "sweep", kind == "mega"));
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator PoseColossus() { yield return Poses("pose-colossus", 0, "Colossus", "strike"); }
+        [UnityTest, Timeout(600000)] public IEnumerator PoseRime() { yield return Poses("pose-rime", 1, "Rime", "slash"); }
+        [UnityTest, Timeout(600000)] public IEnumerator PoseVeil() { yield return Poses("pose-veil", 2, "Veil", "strike"); }
+        [UnityTest, Timeout(600000)] public IEnumerator PoseCinder() { yield return Poses("pose-cinder", 3, "Cinder", "strike"); }
+
+        /// <summary>The Colossus is hurt, reels, and goes down in its dust.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PoseDefeat()
+        {
+            yield return Load(5, 0); CutsceneDirector.FastOverride = false; var stage = FxCapture.Game.Director.Boss; int n = 0;
+            yield return Record("pose-defeat", () => { n++; if (n == 8) stage.Flinch(); if (n == 30) stage.Die(); return n > 85; }, 5);
+            Assert.AreEqual(BossPoseId.Fallen, stage.PoseNow);
+        }
+
         // ---- the moving pictures: each flipbook over the fight screen in turn, then two as particles, then the bending trail.
         // About 15 seconds, so it has its own frame cap.
         [UnityTest, Timeout(600000)]
