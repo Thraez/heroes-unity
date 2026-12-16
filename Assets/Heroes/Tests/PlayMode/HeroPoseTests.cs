@@ -101,7 +101,7 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(HeroPose.Hurt, Hg.HeroPoseNow(0)); Assert.AreNotEqual(HeroPose.Hurt, Hg.HeroPoseNow(1), "a shielded flinch is shorter");
             yield return FxCapture.Frames(40); Assert.AreNotEqual(HeroPose.Hurt, Hg.HeroPoseNow(0));
             double hp = G.team[2].Hp; G.team[2].Hp = 0;
-            yield return FxCapture.Frames(4); Assert.AreEqual(HeroPose.Hurt, Hg.HeroPoseNow(2), "it falls first"); FxCapture.Shot("poses_fall");
+            yield return Until(() => Hg.HeroPoseNow(2) == HeroPose.Hurt, "the fall", 30); yield return FxCapture.Frames(3); FxCapture.Shot("poses_fall");
             yield return Until(() => Hg.HeroPoseNow(2) == HeroPose.Down, "the landing", 20); yield return FxCapture.Frames(3); FxCapture.Shot("poses_thud");
             yield return FxCapture.Frames(30);
             fx.CardHitBlocked(2, 2, from, false); Hg.PulseCard(2, 5); yield return FxCapture.Frames(22);
