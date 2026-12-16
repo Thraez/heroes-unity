@@ -39,6 +39,7 @@ namespace Heroes.Presentation
             var k = Tuning<BossPoseTuning>.I;
             look = UsePoseArt && holder != null ? k.Find(BossName) : null; if (look == null) return;
             poseArt = BossPoseArt.Load(look.slug); if (poseArt == null) return;
+            root.gameObject.AddComponent<PoseOwner>().gone = () => { poseArt?.Free(); poseArt = null; };   // a scene that closes never calls Destroy()
             poseHolder = holder; poseHome = home; poseUnit = unit / Mathf.Max(0.01f, look.scale);
             foreach (var im in images) Keep(im);
             foreach (var im in dazeVeils) Keep(im);
@@ -213,6 +214,8 @@ namespace Heroes.Presentation
             var k = Tuning<BossPoseTuning>.I; var dark = new Color(look.cool.r * 0.25f, look.cool.g * 0.25f, look.cool.b * 0.25f, 0.6f);
             Gash(FxLayer.Travel, StrikeFrom, to, k.streak.x * size, look.light, dark, k.streak.y, Mathf.Max(0, land - StrikeLead), StrikeLead, 0.05f, 0.16f);
         }
+
+        sealed class PoseOwner : MonoBehaviour { public System.Action gone; void OnDestroy() { gone?.Invoke(); } }
 
         void FreePoses()
         {
