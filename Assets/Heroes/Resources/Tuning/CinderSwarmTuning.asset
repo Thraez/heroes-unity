@@ -212,3 +212,13 @@ MonoBehaviour:
   paintedMothScale: 1.2
   outlineAlpha: 0.8
   trailArtSpan: {x: 240, y: 460}
+  flipFast: 0.7
+  burstFlip: {x: 1.2, y: 0.55, z: 1.15}
+  wallFlames: 7
+  wallFlameAlpha: 0.85
+  wallFlameBright: 1.1
+  burnBack: 2
+  burnFront: 1
+  burnFlame: 270
+  burnSpread: 130
+  burnAlpha: 0.8

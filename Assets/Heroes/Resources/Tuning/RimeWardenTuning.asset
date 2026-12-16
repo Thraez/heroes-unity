@@ -201,3 +201,8 @@ MonoBehaviour:
   sleetLean: {x: 36, y: 5}
   stormScroll: 1.6
   sleetShards: 5
+  shatterFlip: {x: 0.95, y: 0.7, z: 1}
+  shatterMost: 512
+  flipFast: 0.7
+  breakBurst: 640
+  wakeTrail: {x: 150, y: 900, z: 0.6}
