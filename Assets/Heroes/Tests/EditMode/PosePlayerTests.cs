@@ -1,0 +1,140 @@
+using System.Collections.Generic;
+using Heroes.Presentation;
+using NUnit.Framework;
+
+namespace Heroes.Tests.EditMode
+{
+    /// <summary>The pose player on its own: which act shows over which, the strike limit in a chain, the cast's beats and the settings.</summary>
+    public class PosePlayerTests
+    {
+        const float Dt = 1 / 60f;
+
+        static PosePlayer New() { var p = new PosePlayer(); p.Reset(); return p; }
+        static void Run(PosePlayer p, float sec, bool down = false) { for (int i = 0; i < (int)(sec / Dt + 0.5f); i++) p.Step(Dt, down); }
+
+        /// <summary>Runs and returns the times and sizes of the strikes that showed.</summary>
+        static List<(float t, float power)> Strikes(PosePlayer p, float sec, System.Action<float> each = null)
+        {
+            var l = new List<(float, float)>();
+            for (int i = 0; i * Dt < sec; i++) { each?.Invoke(i * Dt); p.Step(Dt, false); if (p.Struck) l.Add((i * Dt, p.Power)); }
+            return l;
+        }
+
+        [Test]
+        public void TheStrongerActShows()
+        {
+            var p = New(); var shot = new object();
+            p.Step(Dt, false); Assert.AreEqual(HeroPose.Base, p.Pose);
+            p.Match(1, 0); p.Step(Dt, false); Assert.AreEqual(PoseAct.Attack, p.Act);
+            p.Hurt(1, false); p.Step(Dt, false); Assert.AreEqual(PoseAct.Hurt, p.Act); Assert.AreEqual(HeroPose.Hurt, p.Pose);
+            p.Cast(shot, 0.3f, 0.62f, false, false); p.Step(Dt, false); Assert.AreEqual(PoseAct.Cast, p.Act); Assert.AreEqual(HeroPose.Windup, p.Pose);
+            p.Step(Dt, true); Assert.AreEqual(HeroPose.Down, p.Pose);
+            p.Hurt(1, false); p.Match(1, 0); p.Step(Dt, true); Assert.AreEqual(HeroPose.Down, p.Pose);
+        }
+
+        [Test]
+        public void ACoveredStrikeDoesNotPlayLate()
+        {
+            var p = New(); p.Match(1, 0.1f); p.Hurt(1, false);
+            bool struck = false; for (int i = 0; i < 90; i++) { p.Step(Dt, false); struck |= p.Pose == HeroPose.Strike; }
+            Assert.IsFalse(struck); Assert.AreEqual(PoseAct.Idle, p.Act);
+        }
+
+        [Test]
+        public void DownLastsUntilTheHeroIsBack()
+        {
+            var p = New(); Run(p, 3, true); Assert.AreEqual(HeroPose.Down, p.Pose);
+            p.Step(Dt, false); Assert.AreEqual(HeroPose.Base, p.Pose);
+        }
+
+        [Test]
+        public void AChainStrikesAtMostOncePerGapAndEndsOnTheBiggest()
+        {
+            foreach (float every in new[] { 0.08f, 0.15f, 0.2f, 0.3f, 0.4f, 0.6f })
+            {
+                var p = New(); int link = 0; float next = 0;
+                var l = Strikes(p, 8 * every + 2, t => { if (link < 8 && t >= next - 0.0001f) { link++; next += every; p.Match(0.7f + 0.1f * link, 0.3f); } });
+                Assert.GreaterOrEqual(l.Count, 2, "every " + every);
+                for (int i = 1; i < l.Count; i++)
+                {
+                    Assert.GreaterOrEqual(l[i].t - l[i - 1].t, p.m.chainGap - 1.5f * Dt, "every " + every);
+                    Assert.Greater(l[i].power, l[i - 1].power, "every " + every);
+                }
+                Assert.AreEqual(1.5f, l[l.Count - 1].power, 0.001f, "the last link strikes, every " + every);
+            }
+        }
+
+        [Test]
+        public void TwoMatchesOfOneLinkAreOneStrike()
+        {
+            var p = New(); bool first = true;
+            var l = Strikes(p, 2, t => { if (first) { p.Match(0.8f, 0.3f); p.Match(1f, 0.3f); first = false; } });
+            Assert.AreEqual(1, l.Count); Assert.AreEqual(1f, l[0].power);
+        }
+
+        [Test]
+        public void ACastCoilsStrikesOnTheReleaseHoldsThroughTheStopAndFollows()
+        {
+            var p = New(); var shot = new object(); float t = 0;
+            for (; t < 0.62f; t += Dt) { p.Cast(shot, t, 0.62f, false, false); p.Step(Dt, false); Assert.AreNotEqual(HeroPose.Strike, p.Pose, "at " + t); }
+            Assert.AreEqual(HeroPose.Windup, p.Pose);
+            p.Cast(shot, t, 0.62f, false, false); p.Step(Dt, false); Assert.AreEqual(HeroPose.Strike, p.Pose); Assert.IsTrue(p.Struck);
+            for (; t < 0.9f; t += Dt) { p.Cast(shot, t, 0.62f, false, false); p.Step(Dt, false); Assert.AreEqual(HeroPose.Strike, p.Pose); Assert.IsFalse(p.Struck); }
+            for (int i = 0; i < 6; i++) { p.Cast(shot, t, 0.62f, true, true); p.Step(0, false); Assert.AreEqual(HeroPose.Strike, p.Pose, "held in the hit-stop"); }
+            p.Cast(shot, t, 0.62f, true, false); p.Step(Dt, false); Assert.AreEqual(HeroPose.Follow, p.Pose);
+            for (int i = 0; i < 40; i++) { p.Cast(shot, 1.3f, 0.62f, true, false); p.Step(Dt, false); }
+            Assert.AreEqual(HeroPose.Base, p.Pose, "the same cutscene never strikes twice");
+            p.Cast(null, 0, 0, false, false); p.Step(Dt, false); p.Cast(new object(), 0.2f, 0.62f, false, false); p.Step(Dt, false);
+            Assert.AreEqual(HeroPose.Windup, p.Pose, "the next one does");
+        }
+
+        [Test]
+        public void ACutOrLateCastStillEnds()
+        {
+            var p = New(); p.Cast(new object(), 0.3f, 0.62f, false, false); p.Step(Dt, false);
+            p.Cast(null, 0, 0, false, false); p.Step(Dt, false); Assert.AreEqual(HeroPose.Base, p.Pose, "cut in the windup");
+            var late = new object(); p.Cast(late, 0.9f, 0.62f, true, false); p.Step(Dt, false); Assert.AreEqual(HeroPose.Strike, p.Pose, "a hit with no lead-in");
+            for (int i = 0; i < 60; i++) { p.Cast(late, 1, 0.62f, true, false); p.Step(Dt, false); }
+            Assert.AreEqual(HeroPose.Base, p.Pose);
+        }
+
+        [Test]
+        public void ALightHitIsShorterAndNeverCutsAHeavyOne()
+        {
+            var p = New(); p.Hurt(1, true); Run(p, p.m.flinch + 0.05f); Assert.AreEqual(HeroPose.Base, p.Pose);
+            p.Hurt(1, false); Run(p, 0.1f); p.Hurt(1, true); Run(p, p.m.flinch + 0.05f); Assert.AreEqual(HeroPose.Hurt, p.Pose);
+        }
+
+        [Test]
+        public void FastEffectsShortenAndReducedMotionStandsStill()
+        {
+            var p = New(); p.fast = true; p.Hurt(1, false); Run(p, p.m.hurt * p.m.fast + 0.04f); Assert.AreEqual(HeroPose.Base, p.Pose);
+            p = New(); p.calm = true; p.hasIdleB = true; p.Match(1, 0.3f); bool struck = false; var shot = new object();
+            for (int i = 0; i < 400; i++)
+            {
+                if (i == 60) p.Hurt(1.3f, false);
+                if (i >= 120 && i < 220) p.Cast(shot, (i - 120) * Dt, 0.62f, i > 180, false); else p.Cast(null, 0, 0, false, false);
+                if (i == 260) p.Cheer(0);
+                p.Step(Dt, false); struck |= p.Pose == HeroPose.Strike;
+                Assert.IsTrue(p.X == 0 && p.Y == 0 && p.SX == 1 && p.SY == 1 && p.Lean == 0, "frame " + i);
+            }
+            Assert.IsTrue(struck); Assert.AreEqual(HeroPose.Cheer, p.Pose);
+        }
+
+        [Test]
+        public void EveryPoseOfEveryListedHeroHasAPointAndAPicture()
+        {
+            var k = UnityEngine.ScriptableObject.CreateInstance<HeroPoseTuning>();
+            foreach (var l in k.heroes)
+                foreach (HeroPose p in System.Enum.GetValues(typeof(HeroPose)))
+                {
+                    if (p == HeroPose.IdleB && !l.idleB) continue;
+                    Assert.IsNotNull(l.At(p), l.slug + " " + p); Assert.Greater(l.At(p).scale, 0.5f);
+                    Assert.IsNotNull(UnityEngine.Resources.Load<UnityEngine.Texture2D>(HeroPoseArt.PathOf(l.slug, p)), HeroPoseArt.PathOf(l.slug, p));
+                }
+            float last = 0; for (int c = 1; c <= 5; c++) { Assert.Greater(k.Power(3, c), last, "link " + c); last = k.Power(3, c); }
+            Assert.Less(k.Power(5, 1), k.Power(3, 2), "a later link is always the bigger one");
+            UnityEngine.Object.DestroyImmediate(k);
+        }
+    }
+}
