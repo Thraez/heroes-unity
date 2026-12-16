@@ -26,6 +26,16 @@ namespace Heroes.Presentation.Abilities
             return true;
         }
 
+        /// <summary>
+        /// The same with the hero's painted mark under it: with the sheets the painting is only the first frames, and they open
+        /// and tear it. Without them, or with no sheet, it stays for <paramref name="look"/> as before (size, seconds, seconds at full, light).
+        /// </summary>
+        public static void Struck(CineShot s, Look[] looks, Vector2 at, Vector2 dir, string art, int stand, float back, Color col, Vector4 look)
+        {
+            bool live = Play(looks, at, dir); if (live && s.Calm) return;
+            KindsBKit.Contact(s, art, 0, stand, at - dir * back, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, look.x, col, live ? K.markFlash.x : look.y, look.w, live ? K.markFlash.y : look.z);
+        }
+
         /// <summary>One sheet. <paramref name="behind"/>: it goes behind the hero figures. Null when it is missing.</summary>
         /// <param name="mirror">Flip it the other way, for the second of two.</param>
         public static FxItem Sheet(Look k, Vector2 at, Vector2 dir = default, HeroesFx behind = null, float delay = 0, float scale = 1, bool mirror = false, FxLayer layer = FxLayer.Impact)

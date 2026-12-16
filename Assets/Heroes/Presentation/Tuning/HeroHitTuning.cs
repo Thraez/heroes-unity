@@ -37,6 +37,8 @@ namespace Heroes.Presentation
             public Color bitTint = Color.white;
         }
 
+        [Tooltip("Wren and Sola: their painted mark is only the first frames; the sheet takes over. Seconds it stays, seconds at full strength.")] public Vector2 markFlash = new Vector2(0.14f, 0.04f);
+
         static Color C(float r, float g, float b) => new Color(r, g, b);
 
         [Header("Ember")]
@@ -78,16 +80,26 @@ namespace Heroes.Presentation
         public Look[] garro = { new Look { sheet = "flip-lightning-strike", tint = C(1f, 0.72f, 0.26f), width = 400, bright = 1.2f, foot = 0.3f, life = 0.5f, bits = "sun-glint", count = 10, bitSize = new Vector2(20, 44), bitSpeed = new Vector2(260, 700), bitWay = new Vector2(90, 170), bitFall = 1300 } };
         [Tooltip("Garro: the small bolt on each gem he forges, its foot on the gem.")]
         public Look garroGem = new Look { sheet = "flip-lightning-strike", tint = C(1f, 0.78f, 0.36f), width = 230, bright = 1.15f, foot = 0.16f, life = 0.42f };
+        [Tooltip("Sola: two ribbons of light sweep across each other, gold then coral, and the glints they shed hang in the stopped time.")]
+        public Look[] sola =
+        {
+            new Look { sheet = "flip-slash-arc", tint = C(1f, 0.84f, 0.45f), width = 330, turn = -90, aim = true, bright = 1.15f, life = 0.6f, bits = "sun-glint", count = 9, bitSize = new Vector2(22, 46), bitSpeed = new Vector2(30, 170), bitLife = new Vector2(0.7f, 1.1f), bitFall = 0 },
+            new Look { sheet = "flip-slash-arc", tint = C(1f, 0.55f, 0.42f), width = 290, turn = -50, aim = true, mirror = true, bright = 1.15f, life = 0.6f, delay = 0.07f },
+        };
         [Tooltip("The edge of his shield swings across in gold, with stone chips.")]
         public Look[] orrin = { new Look { sheet = "flip-slash-arc", tint = C(1f, 0.74f, 0.3f), width = 440, turn = 16, mirror = true, bright = 1.2f, bits = "colossus-debris", count = 9, bitSize = new Vector2(26, 54), bitSpeed = new Vector2(220, 620), bitWay = new Vector2(90, 200), bitFall = 1900 } };
 
         [Header("Dusk")]
-        [Tooltip("Shadow that rises out of her cut. The thread's own arc stays the mark.")]
-        public Look[] wren = { new Look { sheet = "flip-shadow-wisp", width = 360, life = 0.75f, bright = 1.1f, foot = 0.1f } };
+        [Tooltip("The cut opens along the thread and tears, and shadow rises out of it.")]
+        public Look[] wren =
+        {
+            new Look { sheet = "flip-shadow-wisp", width = 360, life = 0.75f, bright = 1.1f, foot = 0.1f },
+            new Look { sheet = "flip-slash-arc", tint = C(0.9f, 0.5f, 0.95f), width = 420, turn = -90, aim = true, life = 0.5f, bright = 1.25f },
+        };
         [Tooltip("Wren: the cut where the thread parts.")]
         public Look wrenSnap = new Look { sheet = "flip-slash-arc", tint = C(0.72f, 0.45f, 1f), width = 250, life = 0.4f, bright = 1.2f };
         [Tooltip("Ione: one sweep a cut, laid on the cut's own line.")]
-        public Look[] ione = { new Look { sheet = "flip-slash-arc", tint = C(0.78f, 0.6f, 1f), width = 500, life = 0.45f, bright = 1.2f } };
+        public Look[] ione = { new Look { sheet = "flip-slash-arc", tint = C(0.78f, 0.6f, 1f), width = 500, life = 0.45f, bright = 1.2f, bits = "dusk-shard", count = 8, bitSize = new Vector2(24, 48), bitSpeed = new Vector2(200, 620) } };
         [Tooltip("Ione at three cuts: the dark behind them bursts.")]
         public Look ioneNight = new Look { sheet = "flip-shadow-burst", width = 460, bright = 1f };
         [Tooltip("Vey: shadow is pulled into the brand while his mark flies and bursts as it lands.")]
@@ -101,7 +113,7 @@ namespace Heroes.Presentation
 
         static readonly Look[] none = new Look[0];
 
-        /// <summary>What lands on the boss when this ability kind hits (RuleWord kinds). Empty for Sola.</summary>
+        /// <summary>What lands on the boss when this ability kind hits (RuleWord kinds).</summary>
         public Look[] Boss(string kind)
         {
             switch (kind)
@@ -109,7 +121,7 @@ namespace Heroes.Presentation
                 case "nuke": return vessa; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
                 case "swell": case "healx": return mirel; case "siphon": return pell; case "surge": case "nukex": return oska;
                 case "shield": return thorne; case "bloom": case "convert": case "feed": return lio; case "rally": return moss;
-                case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": return orrin;
+                case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": return orrin; case "frenzy": return sola;
                 case "banish": return wren; case "lastx": return ione; case "hex": return vey; case "stash": return quill;
                 default: return none;
             }

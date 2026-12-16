@@ -138,7 +138,7 @@ namespace Heroes.Presentation.Abilities
                     var b = Fx.Shards(u.shellColour, s.core).Count(u.hitShards); b.angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg; b.arc = 200; b.radius = 50;
                     Fx.Emit(FxLayer.Impact, boss, s.Ruled(b.Art("dusk-shard", 1f, 1.8f)));
                 }
-                if (!HeroHits.Play(HeroHits.Looks.wren, boss, dir)) ElementFx.Wisps(FxLayer.Impact, boss, u.cutWisp, 1, 0);   // shadow rises out of the cut
+                if (!HeroHits.Has(HeroHits.Looks.wren)) ElementFx.Wisps(FxLayer.Impact, boss, u.cutWisp, 1, 0);   // shadow rises out of the cut
                 // a light push the way the thread came in; the recoil that comes with the number adds to it
                 var view = s.fx.Boss != null ? s.fx.Boss.View : null;
                 if (view != null) view.Key(new BossPose { dx = dir.x * u.bossPush, dy = dir.y * u.bossPush * 0.5f, rot = -Mathf.Sign(dir.x) * 1.5f }, 0.05f, 0.04f, 0.35f);
@@ -170,7 +170,7 @@ namespace Heroes.Presentation.Abilities
         {
             if (FxArt.Usable("fx-contact-arc"))
             {
-                KindsBKit.Contact(s, "fx-contact-arc", 0, 3, at - dir * u.contactBack, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, u.contact.x, u.edgeColour, u.contact.y, u.contact.w, u.contact.z);
+                HeroHits.Struck(s, HeroHits.Looks.wren, at, dir, "fx-contact-arc", 3, u.contactBack, u.edgeColour, u.contact);
                 return;
             }
             bool calm = s.Calm; var art = FxArt.Get("dusk-slash");

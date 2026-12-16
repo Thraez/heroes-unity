@@ -27,8 +27,10 @@ namespace Heroes.Presentation.Abilities
             { 1, new[] { "flip-ice-shatter" } },    // Rime Warden
         };
 
+        /// <summary>A sheet still on screen is tried again once a second, this often. One a boss wears for good (the Veil Tyrant's void) stays until the next fight.</summary>
+        const int MostTries = 10;
         static readonly HashSet<string> wanted = new HashSet<string>();
-        static string key; static float overFor, next; static bool waiting;
+        static string key; static float overFor, next; static int tries;
 
         /// <summary>The sheets a fight of these ability kinds against this boss needs.</summary>
         public static HashSet<string> For(IEnumerable<string> kinds, int bossElement)
@@ -43,7 +45,7 @@ namespace Heroes.Presentation.Abilities
         public static void Keep(ICollection<string> names)
         {
             wanted.Clear(); foreach (var n in names) { wanted.Add(n); FxArt.Tex(n); }
-            waiting = !Sweep(); next = Time.unscaledTime + 1;
+            tries = Sweep() ? 0 : MostTries; next = Time.unscaledTime + 1;
         }
 
         /// <summary>Forgets the fight, so the next <see cref="Tick"/> sets it up again.</summary>
@@ -61,7 +63,7 @@ namespace Heroes.Presentation.Abilities
                 if (now == "") Keep(new string[0]);
                 else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El)); }
             }
-            else if (waiting && Time.unscaledTime >= next) { waiting = !Sweep(); next = Time.unscaledTime + 1; }
+            else if (tries > 0 && Time.unscaledTime >= next) { tries = Sweep() ? 0 : tries - 1; next = Time.unscaledTime + 1; }
         }
 
         static object lastTeam, lastBoss; static string lastKey;

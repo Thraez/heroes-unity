@@ -34,7 +34,6 @@ namespace Heroes.Tests.EditMode
                 foreach (var h in Data.Heroes[c])
                 {
                     heroes++; var looks = u.Boss(h.Sp.Kind);
-                    if (h.Sp.Kind == "frenzy") { Assert.AreEqual(0, looks.Length, "time stands still: nothing moves"); continue; }
                     Assert.That(looks.Length, Is.InRange(1, 2), h.Name + " (" + h.Sp.Kind + ")");
                     foreach (var k in looks) Check(k, h.Name);
                     foreach (var k in u.Others(h.Sp.Kind)) Check(k, h.Name + ", beside the hit");

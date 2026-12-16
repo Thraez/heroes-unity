@@ -79,7 +79,7 @@ namespace Heroes.Presentation.Abilities
     /// Release (0.62): the colour comes back, one soft sun flare opens at her raised wrist (CineShot.Launch) and three
     /// ribbons (gold, coral, amber) run from there across the board and wrap its edge, each head trailing glints, while a
     /// clock ring of 24 beads winds itself round the board. The camera looks at the board.
-    /// Impact: time stops. The boss takes a small hit and no push, shake or ring: one gold contact arc, and it holds as a pale
+    /// Impact: time stops. The boss takes a small hit and no push, shake or ring: two light sweeps cross on it, and it holds as a pale
     /// frozen silhouette. Her painted clock plate slams over the board and stops, a thin gold hand sweeps one turn and stops at
     /// twelve, every bead flares, and 24 glints hang still over the board for a moment, then fall. Each standing hero gets
     /// a gold rim. Then the Rush rim takes over the board edge for as long as Rush lasts (FrenzySig.StartRim).
@@ -156,7 +156,7 @@ namespace Heroes.Presentation.Abilities
         public override void Impact(CineShot s, GameEvent sp)
         {
             var u = Tuning<FrenzyTuning>.I; Color Frost = u.frost; Vector2 BoardC = u.Board; float ClockR = u.clockRadius;
-            // time stops: the boss holds as a pale frozen silhouette. Her hit is a small one: one mark, and nothing bursts, shakes or pushes
+            // time stops: the boss holds as a pale frozen silhouette. Her hit is a small one: two ribbons of light sweep over it and their glints hang still; nothing shakes or pushes
             s.S.HitStop(1); s.S.PostPulse(0.4f);
             var targets = s.BossTargets;
             if (targets != null)
@@ -169,7 +169,7 @@ namespace Heroes.Presentation.Abilities
                 s.Own(frost);
             }
             var way = s.Boss - HeroesFx.Card(s.slot); way = way.sqrMagnitude < 1 ? Vector2.up : way.normalized;
-            KindsBKit.Contact(s, "fx-contact-arc", 0, 3, s.Boss - way * u.contactBack, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, u.contact.x, u.sunGold, u.contact.y, u.contact.w, u.contact.z);
+            HeroHits.Struck(s, HeroHits.Looks.sola, s.Boss, way, "fx-contact-arc", 3, u.contactBack, u.sunGold, u.contact);
 
             // the clock hand: one fast sweep and a hard stop at twelve. A thin gold hand, a small soft gold glow at the pin
             // and a faint soft gold ring: nothing white over the gems

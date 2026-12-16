@@ -70,12 +70,17 @@ namespace Heroes.Presentation
 
         [Header("Special gems on the board: one or two light sheets in the gem's colour, over in a moment")]
         [Tooltip("Most of these sheets on the board at once; the rest of a blast keeps its beams and glows.")] public int boardMost = 2;
-        [Tooltip("Width of the sweep on a blast gem and of the two that cross on a wide blast, canvas pixels. A cell is 200.")] public Vector2 blastSweep = new Vector2(270, 400);
+        [Tooltip("What opens on a blast gem of each colour (ember, tide, grove, sun, dusk). Light only: a painted cut-out would cover gems.")]
+        public string[] blastSheet = { "flip-fire-burst", "flip-slash-arc", "flip-slash-arc", "flip-light-flash", "flip-shadow-wisp" };
+        [Tooltip("Degrees it is turned, by colour: the tide sweeps flat, the grove sweeps upright.")] public float[] blastTurn = { 0, 0, 80, 0, 0 };
+        [Tooltip("Width of it on a blast gem, and of the two that cross on a wide blast, canvas pixels. A cell is 200.")] public Vector2 blastSweep = new Vector2(270, 400);
+        [Tooltip("The colour's painted bits (coal, drop, leaf, glint, shard) on every cell a blast takes: how many a cell, and at most in all.")] public Vector2Int blastBits = new Vector2Int(2, 28);
         [Tooltip("Width of the bolt on a gem a prism takes (two of them get one), its foot on the gem.")] public float prismBolt = 240;
         [Tooltip("Width of the two sweeps that close on each other when two special gems fuse.")] public float fuseSweep = 230;
         [Tooltip("Width of the flash when two prisms clear the board.")] public float clearFlash = 460;
         [Tooltip("Seconds any of them lasts. Short: the new gems land 0.12 to 0.27 s after a clear.")] public float boardLife = 0.3f;
         public float boardBright = 1.15f;
+        [Tooltip("The light over a match of five and where its prism lands, against the size it used to have. At 1 it was a white blob over four cells.")] [Range(0, 1)] public float primeSize = 0.5f;
 
         [Header("Memory")]
         [Tooltip("Seconds after the fight until its sheets are let go (FlipLoader).")] public float freeAfter = 6;

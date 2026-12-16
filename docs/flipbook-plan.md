@@ -229,15 +229,25 @@ plain hit in `ElementFx` is left for match shots and as the fallback.
 | Dawn | `light-flash` 460 | |
 | Garro | gold `lightning-strike` 400, glints | gold bolt 230 on each forged gem |
 | Orrin | gold `slash-arc` 440, stone chips. The stone wall is gone | |
-| Sola | nothing: time stands still | |
-| Wren | `shadow-wisp` 360 out of her painted cut | violet `slash-arc` 250 where the thread parts |
-| Ione | a violet `slash-arc` per cut, `shadow-burst` 460 at three | |
+| Sola | two `slash-arc` ribbons, gold and coral, that cross, and glints that hang in the stopped time. Her painted arc is only the first four frames | |
+| Wren | a pink violet `slash-arc` 420 along the thread, `shadow-wisp` 360 out of it. Her painted arc is only the first four frames | violet `slash-arc` 250 where the thread parts |
+| Ione | a violet `slash-arc` per cut and shards, `shadow-burst` 460 at three | |
 | Vey | `shadow-burst` 420, pulled in while the mark flies | |
 | Quill | a bright violet `portal-swirl` 500 that closes, a pale `slash-arc`, shards | |
 
-On the board only light sheets play, tinted in the gem's colour, so no gem is covered. Two at most at once, 0.3 s each
-(`ElementFx.Gem`). A blast gem gets one `slash-arc` of 270, two crossing blasts get two of 400, a prism a small
-`lightning-strike` on two of the gems it takes, two prisms one `light-flash`, and a fusion two sweeps that close on each other.
+On the board only light sheets play, so no gem is covered. Two at most at once, 0.3 s each (`ElementFx.Gem`). Each colour
+has its own blast (`ElementFxTuning.blastSheet`), with bars in its own colour and its own painted bits off every cell:
+
+| Colour | Sheet, 270 on a blast gem, two at 400 on a wide one | Bits |
+|---|---|---|
+| Ember | `fire-burst` | coals |
+| Tide | `slash-arc`, blue, flat | drops |
+| Grove | `slash-arc`, green, upright | leaves |
+| Sun | `light-flash` | glints |
+| Dusk | `shadow-wisp` | shards |
+
+A prism puts a small `lightning-strike` on two of the gems it takes, two prisms get one `light-flash`, and a fusion two
+sweeps that close on each other.
 
 The portal and finisher over the whole board and the six prism bolts from the first version of this list were left out:
 they hide gems or pass the limit of two.
@@ -279,5 +289,6 @@ that every fight needs (the five elements, the blast sweep and the prism bolt), 
 | Worst team (Vessa, Mirel or Pell, Thorne, any Sun hero, Quill) against the Rime Warden | 23.3 |
 | Cheapest team | 12.1, and 13.6 against the Colossus or the Rime Warden |
 
-They load when the fight starts or the next boss comes, and go 6 seconds after the fight. A fight left through the pause menu
+They load when the fight starts or the next boss comes, and go 6 seconds after the fight. A sheet a boss wears for good (the Veil
+Tyrant's `shadow-wisp`, 1.9 MB) stays until the next fight starts. A fight left through the pause menu
 keeps its sheets until the next one starts. Worked out from the size of the pictures, not yet measured on a phone.

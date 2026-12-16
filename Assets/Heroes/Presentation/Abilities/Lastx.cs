@@ -54,6 +54,7 @@ namespace Heroes.Presentation.Abilities
             if (sweeps)
             {
                 if (cuts >= 3) HeroHits.Sheet(looks.ioneNight, at);
+                HeroHits.Bits(looks.ione[0], at);
                 for (int i = 0; i < cuts; i++)
                 {
                     var look = LastxSig.Look(u, i);
