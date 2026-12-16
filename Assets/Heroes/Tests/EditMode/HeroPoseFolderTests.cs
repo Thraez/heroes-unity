@@ -24,7 +24,7 @@ namespace Heroes.Tests.EditMode
         {
             HeroPoseLook.Forget();
             var k = ScriptableObject.CreateInstance<HeroPoseTuning>(); var names = new HashSet<string>(Heroes.Logic.Data.Heroes.SelectMany(c => c).Select(h => HeroArtLibrary.Slug(h.Name)));
-            var folders = HeroFolders(); CollectionAssert.IsSupersetOf(folders, new[] { "vessa-coalheart", "mirel-tidecall", "thorne-mossback", "sola-brightstep", "wren-gloamweaver" });
+            var folders = HeroFolders(); CollectionAssert.IsSupersetOf(folders, new[] { "vessa-coalheart", "mirel-tidecall", "thorne-mossback", "sola-brightstep", "wren-gloamweaver", "pyra-flint" });
             foreach (var slug in folders)
             {
                 CollectionAssert.Contains(names, slug, "the folder names no hero");
