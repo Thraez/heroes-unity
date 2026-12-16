@@ -11,7 +11,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed partial class HeroesGame
     {
-        float overFor; bool posesTrimmed;
+        float overFor; bool posesTrimmed; int chainLink;
 
         /// <summary>The pose hero <paramref name="slot"/> shows now, or null for a hero without poses.</summary>
         public HeroPose? HeroPoseNow(int slot) => Posed(slot, out var v) ? v.player.Pose : (HeroPose?)null;
@@ -69,7 +69,7 @@ namespace Heroes.Presentation
         void LoadPoses()
         {
             var slugs = new HashSet<string>(); foreach (var h in g.team) slugs.Add(HeroArtLibrary.Slug(h.Name));
-            HeroPoseArt.Keep(slugs); overFor = 0; posesTrimmed = false;
+            HeroPoseArt.Keep(slugs); chainLink = 0; overFor = 0; posesTrimmed = false;
         }
 
         /// <summary>Gives the figure in slot <paramref name="i"/> its hero's poses. Call it after FitFigure, which places the library figure they are lined up with.</summary>
@@ -156,7 +156,7 @@ namespace Heroes.Presentation
         void PoseHero(int i, HeroView v, bool down, float dk, float wk, HeroStageTuning k)
         {
             var pk = Tuning<HeroPoseTuning>.I; var p = v.player; var shot = Director.Cine != null ? Director.Cine.Shot : null;
-            p.m = pk.motion; p.calm = ReducedMotion; p.fast = CutsceneDirector.FastMode;
+            p.m = pk.motion; p.calm = ReducedMotion; p.fast = CutsceneDirector.FastMode; p.chainLink = chainLink; p.chainOver = g.res == null;
             if (shot != null && shot.slot == i) p.Cast(shot, shot.t, PoseRelease(shot.kind), shot.impacted, FxClock.Stopped, shot.Real(shot.t, PoseRelease(shot.kind))); else p.Cast(null, 0, 0, false, false);
             if (g.over && g.won && !down && Director.Boss != null && Director.Boss.Dead) p.Cheer(pk.cheer.x + pk.cheer.y * i);
             p.Step(FxClock.Dt, down);
@@ -182,6 +182,20 @@ namespace Heroes.Presentation
             // the lit copy of a caster is put on it now, so the two never show two poses or two sizes on one frame
             if (shot != null && shot.slot == i) shot.followRow?.Invoke();
             if (p.Struck && !p.calm) StrikeSmear(i, v, p, pk);
+            if (p.Landed && !p.calm) Thud(i, v, pk);
+        }
+
+        /// <summary>A fallen hero lands: dust rolls out along the ledge to both sides and the screen takes a small knock.</summary>
+        void Thud(int i, HeroView v, HeroPoseTuning k)
+        {
+            var at = new Vector2(FightLayout.Col(i) + v.hipAt.x, FightLayout.Feet(i).y + 14); var c = k.dust; int count = Mathf.RoundToInt(k.dustCount * (v.player.fast ? 0.5f : 1));
+            foreach (float way in new[] { 0f, 180f })
+            {
+                var b = Heroes.VFX.Fx.Smoke(c).Count(count); b.arc = 36; b.angle = way == 0 ? 12 : 168; b.radius = 26; b.lifeMin = 0.35f; b.lifeMax = 0.6f;
+                b.speedMin = 90; b.speedMax = 260; b.sizeMin = 34; b.sizeMax = 70; b.gravity = -30; b.drag = 0.12f;
+                Heroes.VFX.Fx.Emit(FxLayer.Impact, at, b);
+            }
+            Director.S.Shake(k.thudShake, Vector2.down);
         }
 
         /// <summary>The story time a kind's attack leaves the row: the moment its storyboard asks for the launch point.</summary>

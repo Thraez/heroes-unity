@@ -28,7 +28,7 @@ namespace Heroes.Tests.EditMode
             p.Match(1, 0); p.Step(Dt, false); Assert.AreEqual(PoseAct.Attack, p.Act);
             p.Hurt(1, false); p.Step(Dt, false); Assert.AreEqual(PoseAct.Hurt, p.Act); Assert.AreEqual(HeroPose.Hurt, p.Pose);
             p.Cast(shot, 0.3f, 0.62f, false, false); p.Step(Dt, false); Assert.AreEqual(PoseAct.Cast, p.Act); Assert.AreEqual(HeroPose.Windup, p.Pose);
-            p.Step(Dt, true); Assert.AreEqual(HeroPose.Down, p.Pose);
+            p.Step(Dt, true); Assert.AreEqual(PoseAct.Down, p.Act, "the fall starts at once"); Run(p, 0.2f, true); Assert.AreEqual(HeroPose.Down, p.Pose);
             p.Hurt(1, false); p.Match(1, 0); p.Step(Dt, true); Assert.AreEqual(HeroPose.Down, p.Pose);
         }
 
@@ -44,7 +44,57 @@ namespace Heroes.Tests.EditMode
         public void DownLastsUntilTheHeroIsBack()
         {
             var p = New(); Run(p, 3, true); Assert.AreEqual(HeroPose.Down, p.Pose);
-            p.Step(Dt, false); Assert.AreEqual(HeroPose.Base, p.Pose);
+            Run(p, 0.5f); Assert.AreEqual(HeroPose.Base, p.Pose); Assert.AreEqual(PoseAct.Idle, p.Act);
+        }
+
+        [Test]
+        public void AFallDropsForAFewFramesAndLandsOnce()
+        {
+            const float dt = 1 / 30f; var p = New(); int falling = 0, landed = 0; float y = 1;
+            for (int i = 0; i < 30; i++)
+            {
+                p.Step(dt, true); if (p.Landed) { landed++; Assert.AreEqual(HeroPose.Down, p.Pose); Assert.Less(p.SY, 0.93f, "flat as it lands"); }
+                if (p.Pose == HeroPose.Down) continue;
+                falling++; Assert.AreEqual(0, landed); Assert.Less(p.Y, y, "always further down"); y = p.Y;
+            }
+            Assert.That(falling, Is.InRange(3, 4)); Assert.AreEqual(1, landed); Assert.AreEqual(1, p.SY, 0.01f);
+            p = New(); p.calm = true; p.Step(dt, true); Assert.AreEqual(HeroPose.Down, p.Pose, "Reduced motion: no fall");
+        }
+
+        [Test]
+        public void ARevivedHeroRisesAndACastCutsIn()
+        {
+            const float dt = 1 / 30f; var p = New(); for (int i = 0; i < 20; i++) p.Step(dt, true);
+            int kneel = 0, rise = 0; float y = -999;
+            for (int i = 0; i < 12; i++)
+            {
+                p.Step(dt, false); if (p.Act != PoseAct.Down) continue;
+                if (p.Pose == HeroPose.Down) { kneel++; Assert.AreEqual(0, rise); } else { rise++; Assert.AreEqual(HeroPose.Base, p.Pose); Assert.Greater(p.Y, y); Assert.LessOrEqual(p.Y, 0); y = p.Y; }
+            }
+            Assert.That(kneel, Is.InRange(2, 3)); Assert.That(rise, Is.InRange(3, 4)); Assert.AreEqual(PoseAct.Idle, p.Act);
+            p.Step(dt, true); p.Step(dt, false); p.Cast(new object(), 0.3f, 0.62f, false, false); p.Step(dt, false); Assert.AreEqual(HeroPose.Windup, p.Pose);
+        }
+
+        /// <summary>Links every .3 s; the board rests <paramref name="rest"/> s after the last. Returns the seconds of follow-through that showed.</summary>
+        static float Follows(int links, float rest, int othersFrom = 99)
+        {
+            var p = New(); float follow = 0; int strikes = 0;
+            for (int i = 0; i < 240; i++)
+            {
+                int link = i / 18 + 1; float over = (links - 1) * 18 * Dt + rest;
+                if (i % 18 == 0 && link <= links) { p.chainLink = link; if (link < othersFrom) p.Match(1, 0.38f, link); }
+                p.chainOver = i * Dt >= over; p.Step(Dt, false); if (p.Struck) strikes++;
+                if (p.Pose == HeroPose.Follow) { follow += Dt; Assert.Greater(strikes, 0); }
+            }
+            Assert.AreEqual(HeroPose.Base, p.Pose); return follow;
+        }
+
+        [Test]
+        public void OnlyTheLastLinkOfALongChainFollowsThrough()
+        {
+            Assert.AreEqual(0, Follows(1, 0.4f)); Assert.AreEqual(0, Follows(2, 0.4f));
+            Assert.AreEqual(0.16f, Follows(3, 0.4f), 0.03f); Assert.AreEqual(0.16f, Follows(5, 0.6f), 0.03f, "the strike waits for the board to rest");
+            Assert.AreEqual(0, Follows(3, 2f), "not for ever"); Assert.AreEqual(0, Follows(4, 0.4f, 4), "another hero made the last link");
         }
 
         [Test]

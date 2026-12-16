@@ -628,8 +628,8 @@ namespace Heroes.Presentation
         public void PulseCard(int slot, int n, int chain = 1)
         {
             if (slot < 0 || slot >= N || heroes[slot] == null) return;
-            var k = Tuning<HeroStageTuning>.I; var v = heroes[slot];
-            if (v.player != null) { v.player.Match(Tuning<HeroPoseTuning>.I.Power(n, chain), MatchDelay(k)); return; }
+            var k = Tuning<HeroStageTuning>.I; var v = heroes[slot]; chainLink = chain;
+            if (v.player != null) { v.player.Match(Tuning<HeroPoseTuning>.I.Power(n, chain), MatchDelay(k), chain); return; }
             float amp = n >= 5 ? 1.4f : n == 4 ? 1.2f : 1f;
             if (v.leanAt >= 0 && hudClock - v.leanAt < k.lean.z && v.leanAmp > amp) return;
             v.leanAt = hudClock + k.leanDelay; v.leanAmp = amp;
@@ -649,7 +649,7 @@ namespace Heroes.Presentation
             v.root.anchoredPosition = body + off; v.front.anchoredPosition = body + off;
 
             // the figure: breathe, lean toward the boss on a match, kneel when down
-            v.downK = Mathf.MoveTowards(v.downK, down ? 1f : 0f, Heroes.VFX.FxClock.RealDt / 0.35f);
+            v.downK = Mathf.MoveTowards(v.downK, down ? 1f : 0f, Heroes.VFX.FxClock.RealDt / (v.player == null ? 0.35f : down ? v.player.m.drop : v.player.m.rise));
             float br = 1f, leanY = 0f, leanR = 0f;
             if (!still && !down)
             {

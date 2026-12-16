@@ -53,6 +53,7 @@ namespace Heroes.Presentation
         [Tooltip("Breath: the share it grows, and play pixels it rises.")] public Vector2 breath = new Vector2(0.009f, 1.5f);
         [Tooltip("The most the motion may lift a figure, play pixels: its painted bottom must stay behind the ledge.")] public float liftMost = 20;
         [Tooltip("A hero at zero health: size, and play pixels it sinks. The pose does the rest.")] public Vector2 down = new Vector2(0.92f, 10);
+        [Tooltip("The dust where a fallen hero lands: its colour, puffs to each side, and the tier of the screen's knock (1 to 5).")] public Color dust = new Color(0.62f, 0.56f, 0.48f, 0.55f); public int dustCount = 5, thudShake = 1;
 
         [Header("The cast: from the band to the figure in the row")]
         [Tooltip("Story seconds the band wipes shut between, for a caster with painted poses. It has to be shut by 0.605: from there time slows until the release at 0.62, and the row shows the windup (CutsceneDirector.PosedT).")] public Vector2 bandShut = new Vector2(0.545f, 0.605f);
