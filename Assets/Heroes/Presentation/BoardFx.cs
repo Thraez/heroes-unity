@@ -600,15 +600,10 @@ namespace Heroes.Presentation
             var g = fx.G;
             if (g.prime == null || g.sg == null || g.gems == null) return;
             var from = HeroesFx.Cell(source);
-            int sr = source / 5, sc = source % 5;
             for (int j = 0; j < 25; j++)
             {
                 if (j == source || !g.prime[j] || g.sg[j] == 0 || (primeMark[j] != null && primeMark[j].Alive)) continue;
-                int r = j / 5, c = j % 5;
-                bool reached = kind == 4 || (kind == 1 && (r == sr || c == sc))
-                    || (kind == 2 && g.gems[j] == colour)
-                    || (kind == 3 && (Mathf.Abs(r - sr) <= 1 || Mathf.Abs(c - sc) <= 1));
-                if (!reached) continue;
+                if (!BlastReaches(kind, source, j, colour, g.gems[j])) continue;
                 int dest = j;
                 var to = HeroesFx.Cell(j);
                 var tint = HeroesPalette.Glow(Mathf.Clamp(g.gems[j], 0, 4));
@@ -632,6 +627,17 @@ namespace Heroes.Presentation
                         it.img.color = Fx.Hdr(tint, p * 0.20f < travel ? 0 : 0.65f * (1 - Ease.InQuad(q)));
                     }, 0, true);
             }
+        }
+
+        /// <summary>The same target footprint the four special types use in Rules.Resolve.</summary>
+        public static bool BlastReaches(int kind, int source, int target, int colour, int targetColour)
+        {
+            if (source < 0 || source >= 25 || target < 0 || target >= 25) return false;
+            int sr = source / 5, sc = source % 5, tr = target / 5, tc = target % 5;
+            return kind == 4
+                || (kind == 1 && (sr == tr || sc == tc))
+                || (kind == 2 && colour == targetColour)
+                || (kind == 3 && (Mathf.Abs(sr - tr) <= 1 || Mathf.Abs(sc - tc) <= 1));
         }
 
         public void Spell(GameEvent e) => BoardLook.Spell(this, e);
