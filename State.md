@@ -111,6 +111,13 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
     multiply charge, abilities fire about twice as often at half strength, bosses start softer and grow 3% an attack.
     Bots say 38 to 41 moves a boss for a good player. The owner has not played it yet.
   - Hero pieces (Lab) arrive after their hero's first cast; a switch starts them on the board.
+- **Rounds 9 to 13** (15 and 16 Dec, verdicts in `docs/polish-judge-9.md` to `-12.md`):
+  - Painted poses in fights for Vessa, Mirel, Thorne, Sola and Wren and for all four bosses (`Presentation/Poses/`,
+    `Resources/Poses/`, imported by `Tools/pose-art/import_poses.py`). The other 12 heroes have one figure and no poses yet.
+  - Simulated effect sheets and trails (`FxFlip.cs`, `FxTrail.cs`, `docs/flipbook-plan.md`) on hero hits and board blasts.
+    Boss attacks and deaths do not use the second batch of sheets yet.
+  - Cast windups, falls, get-ups and cheers. EditMode 297/297, PlayMode 213 passed and 37 skipped, clips 37/37.
+  - Next: four hit feel tests, `docs/chatgpt-hit-feel-spec.md`, not built.
 
 ## Open
 
