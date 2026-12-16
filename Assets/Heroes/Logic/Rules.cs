@@ -1015,6 +1015,14 @@ namespace Heroes.Logic
                 else { for (int i = 0; i < G.Length; i++) if (G[i] == k) cells.Add(i); }
                 // A special primed on an earlier step stays primed when a blast crosses it: it was paid when it was set off.
                 hit = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();
+                // A prism whose own colour is already gone (Wren's Eclipse just broke all of it) would go off and hit nothing.
+                // It takes the colour the board has most of instead, so a prism set off always does something.
+                if (kind == 2 && hit.Count == 0)
+                {
+                    int best = -1, most = 0;
+                    for (int c = 0; c < 5; c++) { int n = 0; for (int i = 0; i < G.Length; i++) if (G[i] == c && !gone[i] && !Shelled(g, i) && !P[i]) n++; if (n > most) { most = n; best = c; } }
+                    if (best >= 0) { k = best; hit = Enumerable.Range(0, G.Length).Where(i => G[i] == best && !gone[i] && !Shelled(g, i) && !P[i]).ToList(); }
+                }
                 // Lab 'noblastchain': a special caught in this blast is cleared like any gem and does not go off.
                 foreach (int i in hit) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !g.lab.noblastchain && !queue.Contains(i)) queue.Add(i); }
                 blast = E("blast").Add("at", j).Add("kind", kind).Add("k", k);

@@ -614,6 +614,25 @@ namespace Heroes.Tests.EditMode
             Assert.IsNull(g.ban, "the colour falls again after six swaps");
         }
 
+        // The owner's report (16 Dec): "when he banishes his element they dont trigger their special effect for exdample the 5
+        // match piece just disappears". The prism did go off, but her colour was already gone, so it hit nothing.
+        [Test]
+        public void BanishSetsOffTheBlastsAndPrismsItCatches()
+        {
+            foreach (int kind in new[] { 1, 2 })
+            {
+                var g = New(); Pin(g, 4, "banish", pow: 6, hit: 8); g.boss.Timer = 99; g.boss.Hp = g.boss.Max = 1e7;
+                FillBoard(g, 4, 0); foreach (int j in new[] { 0, 7, 14, 21 }) g.gems[j] = 4;
+                g.sg[7] = kind; Assert.AreEqual(0, Rules.FindGroups(g).Count, "test board: no match");
+                int from = Fire(g, 4);
+                var own = g.ev.Skip(from).Where(e => e.T == "blast" && e.Int("kind") == kind).ToList();
+                Assert.IsTrue(own.Count > 0, "the special of kind " + kind + " goes off");
+                Assert.AreEqual(7, own[0].Int("at")); Assert.Greater(own[0].Ints("cells").Count, 2, "and it clears gems");
+                if (kind == 2) { Assert.AreNotEqual(4, own[0].Int("k"), "her colour is gone, so the prism takes another"); Assert.AreEqual(1, own[0].Ints("ks").Distinct().Count()); }
+                Assert.AreEqual(0, g.sg.Where((s, j) => s == kind && g.prime[j]).Count(), "it is spent");
+            }
+        }
+
         [Test]
         public void BanishWithNoGemOfHerColourStillBansIt()
         {
