@@ -208,7 +208,12 @@ namespace Heroes.Presentation
                         break;
                     }
                     float f = Mathf.Exp(-t * 9);
-                    Y += k.flinch.x * 0.4f * f; X += k.flinch.x * f; Lean -= k.flinch.y * f; SY -= 0.04f * f; SX += 0.03f * f;
+                    // With a live directional recoil, the painted hurt pose only lends a small squash.
+                    // Otherwise its fixed positive X would cancel a hit arriving from the right.
+                    bool liveImpact = Mathf.Abs(impactWeight) > 0.0001f;
+                    float share = liveImpact ? 0.25f : 1f, dir = liveImpact ? impactDirection : 1f;
+                    Y += k.flinch.x * 0.4f * f * share; X += dir * k.flinch.x * f * share;
+                    Lean -= dir * k.flinch.y * f * share; SY -= 0.04f * f * share; SX += 0.03f * f * share;
                     break;
                 }
                 case BossPoseId.Fallen:
