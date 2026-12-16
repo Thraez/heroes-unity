@@ -103,7 +103,7 @@ namespace Heroes.Logic
             },
             new[] {
                 H("Dawn Kestrel", 0, 115, 28, 9, S("Glare", "stun", 6, "The boss's next attack waits #pow{ more move| more moves}. Hits for #hitx.", pow: 1)),
-                H("Sola Brightstep", 1, 120, 28, 10, S("Quickstep", "frenzy", 6, "Rush: #pow seconds of free swaps that do not count as moves, so the boss cannot attack. The clock waits while gems fall. Hits for #hitx.", pow: 4, rest: 0.4)),
+                H("Sola Brightstep", 1, 120, 28, 10, S("Quickstep", "frenzy", 6, "Rush: #pow seconds of free swaps: the boss cannot attack, but each swap still counts toward your score. The clock waits while gems fall. Hits for #hitx.", pow: 6, rest: 0.4)),
                 H("Garro Sunhammer", 3, 160, 32, 11, S("Sunforge", "temper", 3, "Turns up to #pow Sun gems into blasts.", pow: 2)),
                 H("Orrin Stonevow", 1, 195, 26, 10, S("Bulwark", "selfshield", 6, "Puts an #pow shield on itself. Hits for #hitx. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 40), passive: "guard"),
             },

@@ -307,7 +307,7 @@ namespace Heroes.Presentation
             if (b.Kind == "mega" && !b.Broken && b.MegaNeed > 0) Add("Break it: " + Mathf.Clamp(Mathf.FloorToInt((float)(b.Mdmg / b.MegaNeed * 100)), 0, 100) + "%", 0, false, "mega");
             if (g.hex > 0) Add("Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), 4);
             if (g.burns.Count > 0) Add(Abilities.Ramps.BurnTag(g), 0);
-            if (g.ban != null) Add(g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps"), g.ban.C, true);   // the crossed-out gem says which one
+            if (g.ban != null) Add(g.ban.Left <= 0 ? "last swap" : g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps"), g.ban.C, true);   // the crossed-out gem says which one
             if (g.forge && g.rush > 0) Add("Forge +50%", 3);
             // surge and swell counts, and the Sunspot (its gem is lit on the board, so the pill leaves out where it is)
             Abilities.Ramps.Tags(g, (text, c) => Add(text.Replace(" on the middle gem", ""), c));

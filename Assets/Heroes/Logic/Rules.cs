@@ -846,7 +846,7 @@ namespace Heroes.Logic
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
             if (!free) { g.made++; StartMove(g); }
-            if (!free && g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
+            if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
             return true;
@@ -856,7 +856,7 @@ namespace Heroes.Logic
         {
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
             g.gems[cell] = g.stash.Value; g.stash = null; g.made++; StartMove(g);
-            if (g.ban != null && --g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
+            if (g.ban != null) g.ban.Left--;
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
             return true;
         }
@@ -965,6 +965,8 @@ namespace Heroes.Logic
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
                 if (g.res.Swap) g.pendTick++;
+                // The ban covers every gem its last swap brings down, so "2 swaps" is two full swaps (the owner, 16 Dec).
+                if (g.ban != null && g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
                 if (g.hpc != null) HeroPiecesAtRest(g);
                 bool moved = g.moveOpen; g.moveOpen = false;
                 g.res = null; if (moved) RampMove(g);

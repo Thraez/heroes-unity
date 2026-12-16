@@ -611,6 +611,7 @@ namespace Heroes.Tests.EditMode
             for (int i = 0; i < 5; i++) { foreach (var x in g.team) x.Charge = 0; AnyMove(g); Assert.AreEqual(0, Count(g, 4), "move " + i); }
             Assert.AreEqual(1, g.ban.Left);
             foreach (var x in g.team) x.Charge = 0; AnyMove(g);
+            Assert.AreEqual(0, Count(g, 4), "the last swap is covered in full: none fell in with it");
             Assert.IsNull(g.ban, "the colour falls again after six swaps");
         }
 

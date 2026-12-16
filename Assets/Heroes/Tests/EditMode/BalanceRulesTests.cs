@@ -108,8 +108,8 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("frenzy", g.team[3].Sp.Kind);
             int timer = g.boss.Timer;
             Fire(g, 3);
-            Assert.AreEqual(4, g.rush, 1e-9, "Quickstep lasts 4 s");
-            Assert.AreEqual(4, g.rushMax, 1e-9);
+            Assert.AreEqual(6, g.rush, 1e-9, "Quickstep lasts 6 s");
+            Assert.AreEqual(6, g.rushMax, 1e-9);
             Assert.IsTrue(g.frozen, "the boss is frozen for the rush");
             // A resolve in flight stops the clock.
             g.res = new Res { T = 0.5, Chain = 0, Swap = false };
@@ -137,8 +137,8 @@ namespace Heroes.Tests.EditMode
         {
             var g = New(0, picks: new[] { 0, 0, 0, 1, 0 });
             Fire(g, 3);
-            Assert.AreEqual(4, g.rush, 1e-9);
-            Assert.AreEqual(4 * Data.RushGraceShare, g.rushGrace, 1e-9);
+            Assert.AreEqual(6, g.rush, 1e-9);
+            Assert.AreEqual(6 * Data.RushGraceShare, g.rushGrace, 1e-9);
             double next = g.t, start = g.t;
             for (int i = 0; i < 60 * 120 && g.rush > 0; i++)
             {
@@ -147,7 +147,7 @@ namespace Heroes.Tests.EditMode
             }
             Assert.AreEqual(0, g.rush, "the rush ended");
             Assert.IsFalse(g.frozen);
-            // 4 s of clock at about 0.17 s a swap, plus at most 2 s of grace: well under a minute.
+            // 6 s of clock at about 0.17 s a swap, plus at most 3 s of grace: well under a minute.
             Assert.Less(g.t - start, 60);
         }
 

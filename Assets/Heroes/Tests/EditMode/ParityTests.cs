@@ -79,11 +79,15 @@ namespace Heroes.Tests.EditMode
         // harness outside Unity): RunOfThree 1cb826afa92a90220011bf5386d53123, HollowColossus
         // c3f871e12e7d4dd1ac0f78d5a23a526f, RimeWarden 1f08ba20808d5e8ffb958ba2241edb2d, VeilTyrant
         // 4164ca824fbd15b3ad89e80fd11a6bfc, CinderSwarm 6afdadc9fdc6edb4bf0a3bc5784e545f.
-        public const string RunOfThree = "344ce734f530a98a0ba982c839762be7";
-        public const string HollowColossus = "7f0e0c17828acb835fa97ab683441032";
-        public const string RimeWarden = "534601e60f589bb3634bc0d8328d2ea2";
-        public const string VeilTyrant = "0795c01adb30fc66d19dfad097410ed5";
-        public const string CinderSwarm = "ea8fca37791e9ad75781da39ca202cdd";
+        // Retired with a 6 s Quickstep and a colour ban that covers its last swap in full, 16 Dec (re-recorded from Unity):
+        // RunOfThree 344ce734f530a98a0ba982c839762be7, HollowColossus 7f0e0c17828acb835fa97ab683441032, RimeWarden
+        // 534601e60f589bb3634bc0d8328d2ea2, VeilTyrant 0795c01adb30fc66d19dfad097410ed5, CinderSwarm
+        // ea8fca37791e9ad75781da39ca202cdd.
+        public const string RunOfThree = "a96dc287816d63206f084775aac5ae10";
+        public const string HollowColossus = "d56e5b1bc08539c5aad00b94fa811535";
+        public const string RimeWarden = "930ccaa119b4464977cebb8d49d51784";
+        public const string VeilTyrant = "ee5c2399dc754d99fc29c29f87d794c1";
+        public const string CinderSwarm = "1b2c7272110b8a2985814be110e08d49";
     }
 
     public class ParityTests

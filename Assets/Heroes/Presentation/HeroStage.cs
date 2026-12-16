@@ -1047,7 +1047,7 @@ namespace Heroes.Presentation
             if (!rush && !timed)
             {
                 if (g.stash.HasValue) note = "<color=" + Data.Cols[g.stash.Value].Col + ">Stash held: tap a gem to place it</color>";
-                else if (g.ban != null) note = "<color=" + Data.Cols[g.ban.C].Col + ">No " + Data.Cols[g.ban.C].Name + " gems: " + g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps") + "</color>";
+                else if (g.ban != null) note = "<color=" + Data.Cols[g.ban.C].Col + ">No " + Data.Cols[g.ban.C].Name + " gems: " + (g.ban.Left <= 0 ? "last swap" : g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps")) + "</color>";
                 else if (g.lab.swapplaces && !g.over) note = g.spUsed ? "<color=#7b8499>Swap places used</color>" : "<color=#8ee6a4>Swap places ready: drag a hero onto another</color>";
             }
             // layout B: the boss plate owns the Rush box, so this bar only carries the boss clock and the short notes
