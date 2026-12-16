@@ -211,6 +211,49 @@ namespace Heroes.Tests.EditMode
             StringAssert.Contains("five gems", string.Join(" ", Data.Bosses[1].Traits));
         }
 
+        // ---- presentation causality: no changes to the serialized rules trace ----
+
+        static Game BlastChainBoard(string lab = "")
+        {
+            var g = New(0, lab: lab);
+            // A Latin-shifted board with no incidental three-match: column two holds two blast gems.
+            for (int j = 0; j < g.gems.Length; j++)
+            {
+                g.gems[j] = ((j / 5) * 2 + j % 5) % 5;
+                g.sg[j] = 0; g.prime[j] = false;
+            }
+            g.sg[12] = 1; g.prime[12] = true; // firing now
+            g.sg[17] = 1; // caught by the same column, not already queued
+            g.sg[22] = 1; g.prime[22] = true; // already queued: not a fresh ignition
+            g.res = new Res { T = 0, Chain = 0, Swap = false };
+            g.ev.Clear();
+            return g;
+        }
+
+        [Test]
+        public void BlastRecordsExactlyWhichSpecialItIgnitesForPresentation()
+        {
+            var g = BlastChainBoard();
+            int targetColour = g.gems[17];
+            Rules.Step(g, 1.0 / 60);
+            var shot = g.ev.FirstOrDefault(e => e.T == "blast" && e.Int("at") == 12);
+            Assert.IsNotNull(shot);
+            CollectionAssert.Contains(shot.IgnitedSpecials, 17, "caught in the column");
+            CollectionAssert.DoesNotContain(shot.IgnitedSpecials, 22, "already primed is not ignited twice");
+            Assert.AreEqual(targetColour, shot.IgnitedColours[0]);
+            Assert.IsFalse(shot.Has("IgnitedSpecials"), "causal metadata is separate from parity events");
+        }
+
+        [Test]
+        public void DisabledSpecialChainsNeverProduceFalseIgnition()
+        {
+            var g = BlastChainBoard("noblastchain");
+            Rules.Step(g, 1.0 / 60);
+            var shot = g.ev.FirstOrDefault(e => e.T == "blast" && e.Int("at") == 12);
+            Assert.IsNotNull(shot);
+            Assert.AreEqual(0, shot.IgnitedSpecials.Count);
+        }
+
         // ---- boss board actions ----
 
         // Make the boss's next attack happen now: plan it as `kind` aimed at `slot`, and tick once.
