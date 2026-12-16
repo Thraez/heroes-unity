@@ -658,9 +658,9 @@ namespace Heroes.Presentation.Bosses
             megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge); megaSeen = time; chargeGoal = charge; splitGoal = cracks;
         }
 
-        public override void Hit(double d, bool big, int c)
+        public override void Hit(double d, bool big, int c, float sourceX = float.NaN)
         {
-            base.Hit(d, big, c);
+            base.Hit(d, big, c, sourceX);
             armVel += big ? -260 : -80;
             if (big) Fx.Emit(FxLayer.Impact, Centre + new Vector2(0, 150), Wood(Fx.Shards(Bark, Moss).Count(10)));
         }
