@@ -77,6 +77,9 @@ namespace Heroes.Presentation
         [Tooltip("Seconds any of them lasts. Short: the new gems land 0.12 to 0.27 s after a clear.")] public float boardLife = 0.3f;
         public float boardBright = 1.15f;
 
+        [Header("Memory")]
+        [Tooltip("Seconds after the fight until its sheets are let go (FlipLoader).")] public float freeAfter = 6;
+
         [Header("The twelve heroes' shots (BandShot)")]
         [Tooltip("Size of the element's hit against the painted mark's width, then the smallest and the largest, canvas pixels.")] public Vector3 markHit = new Vector3(1.05f, 300, 480);
         [Tooltip("Share of a shot's wake particles kept once it has a live body.")] [Range(0, 1)] public float wakeShare = 0.7f;

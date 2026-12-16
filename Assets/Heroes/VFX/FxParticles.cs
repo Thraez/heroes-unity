@@ -325,6 +325,17 @@ namespace Heroes.VFX
         // Particle renderers take the texture from the material, so cache one material per (shape, blend, intensity).
         // Keyed by shape or painted sheet, blend and intensity.
         static readonly System.Collections.Generic.Dictionary<(long, string), Material> psMats = new System.Collections.Generic.Dictionary<(long, string), Material>();
+        /// <summary>Drops the particle materials that hold this picture, before it is freed. The next burst makes its own again.</summary>
+        public static void DropMaterials(Texture tex)
+        {
+            foreach (var key in new System.Collections.Generic.List<(long, string)>(psMats.Keys))
+            {
+                var m = psMats[key]; if (m != null && m.mainTexture != tex) continue;
+                psMats.Remove(key); if (m == null) continue;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(m); else UnityEngine.Object.DestroyImmediate(m);
+            }
+        }
+
         static Material MatFor(FxBurst b, Texture2D artTex, string name)
         {
             long bits = ((long)b.shape << 20) | ((b.additive ? 1L : 0L) << 19) | (long)Mathf.RoundToInt(b.intensity * 8);

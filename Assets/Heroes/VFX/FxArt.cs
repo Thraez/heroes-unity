@@ -15,6 +15,7 @@ namespace Heroes.VFX
     {
         static readonly Dictionary<(string, int, int), Sprite> cache = new Dictionary<(string, int, int), Sprite>();
         static readonly Dictionary<string, Texture2D> texCache = new Dictionary<string, Texture2D>();
+        static readonly Dictionary<string, Sprite> made = new Dictionary<string, Sprite>();   // the imported sprites, so Free can let them go with their texture
 
         /// <summary>Cells per sheet from the art list (names not here are single pictures).</summary>
         static readonly Dictionary<string, int> sheets = new Dictionary<string, int>
@@ -109,7 +110,7 @@ namespace Heroes.VFX
             if (texCache.TryGetValue(name, out var t)) return t;
             var s = Resources.Load<Sprite>("VFX/" + name);
             t = s != null ? s.texture : Resources.Load<Texture2D>("VFX/" + name);
-            texCache[name] = t;
+            texCache[name] = t; if (s != null) made[name] = s;
             return t;
         }
 
@@ -119,6 +120,24 @@ namespace Heroes.VFX
             int n = 0; bytes = 0;
             foreach (var name in flips.Keys) if (texCache.TryGetValue(name, out var t) && t != null) { n++; bytes += (long)t.width * t.height; }
             return n;
+        }
+
+        /// <summary>True when the picture is in memory now. Does not load it.</summary>
+        public static bool Loaded(string name) => name != null && texCache.TryGetValue(name, out var t) && t != null;
+
+        /// <summary>Takes a picture out of memory, its cut cells too. Nothing may show it any more; the next use loads it again.</summary>
+        public static void Free(string name)
+        {
+            if (!Loaded(name)) return;
+            var t = texCache[name]; texCache.Remove(name);
+            foreach (var key in new List<(string, int, int)>(cache.Keys))
+            {
+                if (key.Item1 != name) continue;
+                var cut = cache[key]; cache.Remove(key); if (cut == null) continue;
+                if (Application.isPlaying) Object.Destroy(cut); else Object.DestroyImmediate(cut);
+            }
+            if (made.TryGetValue(name, out var sp)) { made.Remove(name); if (sp != null) Resources.UnloadAsset(sp); }
+            Resources.UnloadAsset(t);
         }
 
         /// <summary>True when the painted texture is there.</summary>
@@ -160,6 +179,6 @@ namespace Heroes.VFX
         }
 
         /// <summary>Forget what was loaded, so files added while the game runs are picked up.</summary>
-        public static void ClearCache() { cache.Clear(); texCache.Clear(); }
+        public static void ClearCache() { cache.Clear(); texCache.Clear(); made.Clear(); }
     }
 }

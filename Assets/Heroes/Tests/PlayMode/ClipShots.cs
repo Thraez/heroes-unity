@@ -325,5 +325,31 @@ namespace Heroes.Tests.PlayMode
             yield return Record("board-chain-short", () => g.res == null, 20);
             Assert.AreEqual(2, g.maxChain, "the fight on screen did not chain as the rules did alone");
         }
+
+        /// <summary>A prism in each colour, then a fusion of a blast and a prism, with the fight's own gems under them. Never more than two sheets on the board.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator BoardPrisms()
+        {
+            yield return Load(11, 0);
+            var hg = FxCapture.Game; var board = hg.Director.Board; float began = FxClock.RealT, next = 0; int shown = 0, most = 0;
+            yield return Record("board-prisms", () =>
+            {
+                float t = FxClock.RealT - began; most = Mathf.Max(most, FxStage.I.LiveFlips);
+                if (shown < 6 && t >= next)
+                {
+                    int c = shown; var cells = new System.Collections.Generic.List<int> { 12 }; var gems = hg.Game.gems;
+                    if (c == 5) board.Fusion(11, 12, "Blast + prism");
+                    else
+                    {
+                        for (int i = 0; i < 25; i++) if (gems[i] == c && i != 12) cells.Add(i);
+                        var ks = new int[cells.Count]; for (int i = 0; i < ks.Length; i++) ks[i] = c;
+                        board.Blast(new GameEvent("blast").Add("at", 12).Add("kind", 2).Add("k", c).Add("cells", cells.ToArray()).Add("ks", ks));
+                    }
+                    shown++; next = t + 1.1f;
+                }
+                return shown == 6 && t > next;
+            }, 5, 10 * Fps);
+            Assert.AreEqual(6, shown); Assert.That(most, Is.InRange(1, 2), "sheets on the board at once");
+        }
     }
 }

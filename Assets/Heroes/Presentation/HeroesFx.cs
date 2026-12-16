@@ -587,7 +587,10 @@ namespace Heroes.Presentation
             return d;
         }
 
-        void OnDestroy() { if (I == this) I = null; }
+        void OnDestroy() { if (I == this) I = null; Abilities.FlipLoader.Reset(); Abilities.FlipLoader.Keep(new string[0]); }
+
+        /// <summary>In a pause too: the results screen holds the game, and the sheets go then.</summary>
+        void Update() { Abilities.FlipLoader.Tick(game != null ? G : null, Tuning<ElementFxTuning>.I.freeAfter); }
 
         /// <summary>A new fight: drop every running effect and snap the displayed state to the game.</summary>
         public void ResetFight()
@@ -604,6 +607,7 @@ namespace Heroes.Presentation
             // an attack in flight when the fight restarts must not delay or stagger the new fight's first beat
             attackLand = -1; attackStagger = 0; attackSweep = false; attackTarget = -1; attackWeight = 1;
             if (S != null) S.ClearLoss();
+            Abilities.FlipLoader.Reset(); Abilities.FlipLoader.Tick(game != null ? G : null, Tuning<ElementFxTuning>.I.freeAfter);   // the sheets of this team and boss, before the first hit
             HeroesAudio.StopAll();   // the fight music starts with a real fight (FightHostAdapter.StartFight), not with the Lab's stand-in
         }
 
