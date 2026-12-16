@@ -509,9 +509,9 @@ namespace Heroes.Presentation.Bosses
             megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge);
         }
 
-        public override void Hit(double d, bool big, int c)
+        public override void Hit(double d, bool big, int c, float sourceX = float.NaN)
         {
-            base.Hit(d, big, c);
+            base.Hit(d, big, c, sourceX);
             chainVel += (Random.value < 0.5f ? -1 : 1) * (big ? 60 : 20);
             sceptreVel += big ? -200 : -60;
             if (big)
