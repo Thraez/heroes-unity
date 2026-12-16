@@ -30,6 +30,7 @@ namespace Heroes.Presentation
         // this frame's pop ghosts and glows by cell, so a new special's cell can drop its own pop (it would hide the special)
         readonly List<(int j, FxItem it)> pops = new List<(int, FxItem)>();
         int[] lastFall;
+        FxItem focusBlast;
 
         public BoardFx(HeroesFx fx) { this.fx = fx; }
         FxStage S => fx.S;
@@ -38,6 +39,7 @@ namespace Heroes.Presentation
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
+            EndItem(focusBlast); focusBlast = null;
             ClearHint(); idleT = 0;
             link.Clear(); tag.Clear(); leaving.Clear(); linkAt = tagAt = -9; tagRank = 0;
         }
@@ -563,8 +565,75 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(at) + Offset(at), Color.white, 200 * tk.primedRing, Mathf.Max(0.05f, tk.primedFlare), 2f, 0, 0.3f);
                 EndItem(primeMark[at]); primeMark[at] = null;
             }
-            Link(() => BoardLook.Blast(this, e));
+            Link(() =>
+            {
+                BoardLook.Blast(this, e);
+                FocusBlast(at, e.Int("kind"), e.Int("k"));
+                FeedSpecials(at, e.Int("kind"), e.Int("k"));
+            });
         }
+
+        /// <summary>One highest-brightness centre across all pending blasts, not one flash per old link.</summary>
+        void FocusBlast(int at, int kind, int colour)
+        {
+            if (S == null || at < 0 || at >= 25 || kind < 1 || kind > 4) return;
+            EndItem(focusBlast);
+            var col = kind == 4 ? Color.white : HeroesPalette.Glow(Mathf.Clamp(colour, 0, 4));
+            var pos = HeroesFx.Cell(at);
+            float life = 0.27f;
+            focusBlast = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), pos, Vector2.one * 165,
+                col, FxMat.Add(1.15f), life, (it, p) =>
+                {
+                    float bright = 0.82f * (1f - Ease.InQuad(p));
+                    it.rt.sizeDelta = Vector2.one * (100f + 115f * Ease.OutCubic(p));
+                    it.img.color = Fx.Hdr(col, bright);
+                }, 0, true);
+        }
+
+        /// <summary>
+        /// Only a newly primed special reached by THIS blast catches fire. The old prime marks are deliberately
+        /// excluded, since those gems were already waiting before this blow. This is purely a visual cue.
+        /// </summary>
+        void FeedSpecials(int source, int kind, int colour)
+        {
+            if (S == null || source < 0 || source >= 25 || kind < 1 || kind > 4 || fx.G == null) return;
+            var g = fx.G;
+            if (g.prime == null || g.sg == null || g.gems == null) return;
+            var from = HeroesFx.Cell(source);
+            int sr = source / 5, sc = source % 5;
+            for (int j = 0; j < 25; j++)
+            {
+                if (j == source || !g.prime[j] || g.sg[j] == 0 || (primeMark[j] != null && primeMark[j].Alive)) continue;
+                int r = j / 5, c = j % 5;
+                bool reached = kind == 4 || (kind == 1 && (r == sr || c == sc))
+                    || (kind == 2 && g.gems[j] == colour)
+                    || (kind == 3 && (Mathf.Abs(r - sr) <= 1 || Mathf.Abs(c - sc) <= 1));
+                if (!reached) continue;
+                int dest = j;
+                var to = HeroesFx.Cell(j);
+                var tint = HeroesPalette.Glow(Mathf.Clamp(g.gems[j], 0, 4));
+                // A short travelling spark establishes which blast lit the waiting special.
+                float travel = Mathf.Clamp(Vector2.Distance(from, to) / 2800f, 0.045f, 0.11f);
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), from, Vector2.one * 40,
+                    tint, FxMat.Add(1.1f), travel, (it, p) =>
+                    {
+                        it.rt.anchoredPosition = Vector2.Lerp(from, to + Offset(dest), Ease.OutCubic(p));
+                        it.rt.sizeDelta = Vector2.one * (40f - 18f * p);
+                        it.img.color = Fx.Hdr(tint, 0.55f * (1 - 0.6f * p));
+                    }, 0, true);
+                // The gem rim catches, squeezes inward, then waits for its own next-step detonation.
+                var start = to;
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Ring), start, Vector2.one * 208,
+                    tint, FxMat.Add(1.1f), 0.20f, (it, p) =>
+                    {
+                        float q = Mathf.Clamp01((p * 0.20f - travel) / 0.09f);
+                        it.rt.anchoredPosition = start + Offset(dest);
+                        it.rt.sizeDelta = Vector2.one * Mathf.Lerp(215, 136, Ease.InQuad(q));
+                        it.img.color = Fx.Hdr(tint, p * 0.20f < travel ? 0 : 0.65f * (1 - Ease.InQuad(q)));
+                    }, 0, true);
+            }
+        }
+
         public void Spell(GameEvent e) => BoardLook.Spell(this, e);
         public void FrostCrystal(int j, float delay, HeroesPalette.BossCols pal) => BoardLook.Frost(this, j, delay, pal);
 
