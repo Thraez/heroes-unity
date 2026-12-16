@@ -109,5 +109,26 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(20);
             Assert.IsFalse(it.Alive);
         }
+        /// <summary>Frame numbers ran fine while nothing was drawn (round 12), so this one looks at the picture.</summary>
+        [UnityTest]
+        public IEnumerator SheetsAndTrailsShowOnTheScreen()
+        {
+            yield return Ready();
+            var low = new Vector2(540, 500);
+            foreach (string name in new[] { "flip-fire-burst", "flip-fire-stream", "flip-dust-puff", "flip-light-flash", "flip-shadow-wisp", "flip-ice-shatter" })
+            {
+                var it = Fx.Flip(FxLayer.Impact, name, low, 900, 2f); Assert.IsNotNull(it, name + " did not load");
+                yield return FxCapture.Frames(30);
+                var with = FxCapture.Board(); it.go.SetActive(false); yield return null;
+                Assert.Greater(FxCapture.Apart(with, FxCapture.Board()), 0.01f, name + " is not on the screen");
+                Object.Destroy(it.go); yield return null;
+            }
+            float t0 = Time.time;
+            var trail = Fx.Trail(FxLayer.Impact, () => new Vector2(150 + 1500 * (Time.time - t0), 500), new TrailLook { art = "veil-beam", width = 160, tail = 0.5f, longest = 1200 }, 2f);
+            yield return FxCapture.Frames(24);
+            var drawn = FxCapture.Board(); trail.go.SetActive(false); yield return null;
+            Assert.Greater(FxCapture.Apart(drawn, FxCapture.Board()), 0.005f, "the trail is not on the screen");
+            Object.Destroy(trail.go);
+        }
     }
 }

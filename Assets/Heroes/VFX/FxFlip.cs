@@ -52,6 +52,7 @@ namespace Heroes.VFX
     }
 
     /// <summary>One flipbook on the canvas: the frame and the one it turns into, drawn as two quads of one mesh, so it is one draw call and needs nothing new from the shader.</summary>
+    [RequireComponent(typeof(CanvasRenderer))]   // without it the Editor draws nothing and gives no error
     public sealed class FlipGraphic : MaskableGraphic
     {
         Texture tex; FlipSheet sheet; bool additive;
