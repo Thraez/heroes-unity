@@ -151,6 +151,7 @@ namespace Heroes.Presentation.Abilities
             var at = new List<Vector2> { foot + new Vector2(-side.x, side.y), foot + side };
             for (int i = 0; i < at.Count; i++)
             {
+                if (s.Own(ElementFx.Dust(at[i] - Vector2.up * side.y, k.dustFlip.x * (i == 0 ? 1 : 0.9f), k.dust, k.dustFlip.y * (i == 0 ? 1 : 0.9f), i == 0, k.dustFlip.x * 0.12f)) != null) continue;
                 var sp = FxArt.Or("fx-dust", i, FxShape.Smoke, out _); var p0 = at[i]; var size = k.fistDust; float flip = i == 0 ? 1 : -1;
                 s.Own(s.S.Sprite(FxLayer.Impact, sp, p0, size * 0.5f, Fx.Hdr(k.dust, 0), FxMat.Alpha(), k.fistDustLife, (it, p) =>
                 {
@@ -323,6 +324,15 @@ namespace Heroes.Presentation.Abilities
             var at = new List<Vector2>(); foreach (int i in warded) at.Add(Vector2.Lerp(HeroesFx.CardFeet(i), HeroesFx.Card(i), 0.4f));
             var chips = Bark(k.lockBark, k, 1500); chips.radius = 50;
             var leaves = KindsBKit.Burst(k.lockLeaf, 500); leaves.radius = 50; leaves.shrink = false;
+            // one swirl of leaves round every warded hero, low so it stays off the faces; the single leaves are half as many then
+            bool swirls = false; int n = 0;
+            foreach (int i in warded)
+            {
+                var it0 = Fx.Flip(FxLayer.Impact, "flip-leaf-swirl", HeroesFx.CardFeet(i), k.lockSwirl.x * (n % 2 == 0 ? 1 : 0.9f), k.lockSwirl.y * (s.Fast ? 0.7f : 1), new Color(1, 1, 1, k.lockSwirl.z), 0, 1f, 0.03f * n, true);
+                if (it0 == null) break;
+                it0.rt.pivot = new Vector2(0.5f, 0.12f); it0.rt.localScale = new Vector3(n % 2 == 0 ? 1 : -1, 1, 1); swirls = true; n++;
+            }
+            if (swirls) leaves.count = Mathf.Max(1, leaves.count / 2);
             s.EmitAt(FxLayer.Impact, at, chips); s.EmitAt(FxLayer.Impact, at, leaves);
         }
 
