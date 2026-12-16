@@ -46,6 +46,23 @@ namespace Heroes.Tests.PlayMode
             Debug.Log("[Clip] " + clip + ": " + n + " frames at " + Fps + " fps");
         }
 
+        static IEnumerator FeelBend(bool on)
+        {
+            using var settings = new HitFeelPlay.Looks(on ? HeroesSettings.HitBend : null);
+            yield return Load(21, 0);
+            CutsceneDirector.FastOverride = false;
+            UnityEngine.Random.InitState(21);
+            int n = 0;
+            yield return Record(on ? "feel-bend-on" : "feel-bend-off", () =>
+            {
+                if (++n == 8) HitFeelPlay.BigHit(FxCapture.Game.Director);
+                return n >= 45;
+            }, 5);
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator FeelBendOff() { yield return FeelBend(false); }
+        [UnityTest, Timeout(600000)] public IEnumerator FeelBendOn() { yield return FeelBend(true); }
+
         // ---- casts: the full-length cutscene from the tap to the result. The others are hurt, so a heal or a ward has someone to help.
         static IEnumerator Cast(string clip, string slug, int slot, int pick = 1)
         {

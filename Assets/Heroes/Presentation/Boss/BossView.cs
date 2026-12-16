@@ -204,6 +204,7 @@ namespace Heroes.Presentation
                 float w = t < k.inT ? Ease.OutCubic(t / Mathf.Max(0.001f, k.inT)) : t < k.inT + k.hold ? 1 : 1 - Ease.InOutSine((t - k.inT - k.hold) / Mathf.Max(0.001f, k.outT));
                 p += k.p * (w * KeyShare);
             }
+            p += BendPose();
             body.anchoredPosition = new Vector2(p.dx, -Size / 2 + p.dy);
             body.localScale = new Vector3(1 + p.sx, 1 + p.sy, 1);
             body.localRotation = Quaternion.Euler(0, 0, p.rot);

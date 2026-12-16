@@ -58,6 +58,8 @@ namespace Heroes.Presentation
                 "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned") },
             { "fastfx", new Line("Short cutscenes", "Ability cutscenes last 1.2 seconds.",
                 "Fast effects", "Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.") },
+            { "hitbend", new Line("Boss bends on heavy hits", "The boss reels during the brief freeze on an ability hit.",
+                "Boss bends on heavy hits", "The boss reels during the brief freeze on an ability hit.") },
             { "reducedmotion", new Line("Reduced motion", "No screen shake or tilt.",
                 "Reduced motion", "No screen shake or tilt; impact frames become a local flash.") },
             { "level", new Line("Hero level", "From 1 to 50. Each level adds 2% health and attack.",

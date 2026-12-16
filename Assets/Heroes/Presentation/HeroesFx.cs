@@ -708,7 +708,13 @@ namespace Heroes.Presentation
                 case "hurt": Hurt(e); break;
                 case "guard": { int s = e.Int("slot"); CardGlow(s, tk.guardGlow); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), tk.guardRingFrom, tk.guardRingTo, tk.guardRingLife, tk.guardRingBright); break; }
                 case "cine": Rares.Cast(e.Int("slot")); Cine.Begin(e.Int("slot")); break;
-                case "special": Cine.Special(e); break;
+                case "special":
+                {
+                    uint stopBefore = FxClock.StopRequest;
+                    Cine.Special(e);
+                    abilityStopped = FxClock.StopRequest != stopBefore;
+                    break;
+                }
                 case "ramp": Abilities.Ramps.Play(this, e); break;   // surge, stoke and swell after their cast
                 case "teamup":
                     {
@@ -851,10 +857,18 @@ namespace Heroes.Presentation
             }, 0, true);
         }
 
+        bool abilityStopped;
+
         void BossHit(GameEvent e)
         {
             double d = e.Num("d"); int c = e.Int("c"); bool big = e.Bool("big"); int slot = e.Int("slot");
-            if (Cine.TakesHit(e)) return;    // the cutscene shows its own impact and number
+            if (Cine.TakesHit(e))
+            {
+                if (abilityStopped && SettingsStore.I.GetBool(HeroesSettings.HitBend))
+                    Boss.View?.BendOnHit(d, c, CardTop(slot), BossCentre);
+                abilityStopped = false;
+                return;
+            }
             var tk = Tuning<HeroesFxTuning>.I;
             float el = ElementOf(c);   // read now: the boss may change before the bolt lands
             // a surge wave's own hit: its number and the boss reaction wait for the wave to reach the boss (Abilities/Surge)

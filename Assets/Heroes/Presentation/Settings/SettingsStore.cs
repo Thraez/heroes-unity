@@ -165,10 +165,13 @@ namespace Heroes.Presentation
 
         static string[] LabKeys() { var k = new string[Data.LabSwitches.Length]; for (int i = 0; i < k.Length; i++) k[i] = Data.LabSwitches[i].Key; return k; }
 
+        static readonly string[] LookLabKeys = { HeroesSettings.HitBend };
+
         public void Save()
         {
             var lab = new Dictionary<string, object>();
             foreach (var k in LabKeys()) lab[k] = GetBool(k);
+            foreach (var k in LookLabKeys) lab[k] = GetBool(k);
             lab["level"] = GetInt(HeroesSettings.Level); lab["rank"] = GetInt(HeroesSettings.Rank);
             Put(PrefLab, lab);
             Put(PrefGate, GetBool(HeroesSettings.Gate)); Put(PrefFastFx, GetBool(HeroesSettings.FastFx));
@@ -198,6 +201,7 @@ namespace Heroes.Presentation
             if (Get(PrefLab) is Dictionary<string, object> lab)
             {
                 foreach (var k in LabKeys()) if (lab.TryGetValue(k, out var v) && v is bool b) bools[k] = b;
+                foreach (var key in LookLabKeys) if (lab.TryGetValue(key, out var saved) && saved is bool on) bools[key] = on;
                 // HTML reads `LAB.level || 1`, so 0 or missing is the minimum; clamp like the input does.
                 if (lab.TryGetValue("level", out var lv) && lv is double dl) ints[HeroesSettings.Level] = Clamp(HeroesSettings.Level, (int)Math.Round(dl));
                 if (lab.TryGetValue("rank", out var rk) && rk is double dr) ints[HeroesSettings.Rank] = Clamp(HeroesSettings.Rank, (int)Math.Round(dr));

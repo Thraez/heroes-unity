@@ -17,6 +17,8 @@ namespace Heroes.VFX
         public static float Slow = 1f;
         static float stopLeft;
         public static bool Stopped => stopLeft > 0;
+        /// <summary>Lets a presentation event tell whether its own impact requested a stop.</summary>
+        public static uint StopRequest { get; private set; }
         /// <summary>Seconds of hit-stop still to run (0 when the clock runs).</summary>
         public static float StopLeft => stopLeft > 0 ? stopLeft : 0;
 
@@ -29,7 +31,12 @@ namespace Heroes.VFX
         }
 
         /// <summary>Hit-stop: holds the effect clock. Never stacks; extends to the longer of the two.</summary>
-        public static void HitStop(float seconds) { if (seconds > stopLeft) stopLeft = seconds; }
+        public static void HitStop(float seconds)
+        {
+            if (seconds <= 0) return;
+            StopRequest++;
+            if (seconds > stopLeft) stopLeft = seconds;
+        }
         public static void Reset() { stopLeft = 0; Slow = 1; }
     }
 
