@@ -54,10 +54,16 @@ namespace Heroes.Logic
         // Per-hero ability variants for this fight (the Lab's ability switch), matched by hero name. Null or empty: every
         // hero uses its data. The rules data is never written; the hero gets its own copy.
         public AbilityPick[] Abilities;
+        // The same for piece powers: the key of one of Data.PieceOptions, by hero name. Null or empty: every hero has the
+        // power in Data.PiecePowers.
+        public PiecePick[] Pieces;
     }
 
     /// <summary>One hero's ability for one fight, in place of its data. Need 0 keeps the hero's own bar size.</summary>
     public sealed class AbilityPick { public string Hero; public SpDef Sp; public double Need; }
+
+    /// <summary>One hero's piece power for one fight, by key (Data.PieceOptions).</summary>
+    public sealed class PiecePick { public string Hero, Key; }
 
     public sealed class ShieldSrc { public string Key; public double Val; }
 
@@ -67,6 +73,9 @@ namespace Heroes.Logic
         public string Name, Passive, Want;
         public double Hp, Max, Atk, Need, Charge, Shield, Rev;
         public SpDef Sp;
+        public PiecePowerDef Power;   // the piece power picked for this fight, or null for the one in Data.PiecePowers (Rules.PowerOf)
+        public int Shots;             // Longshot (Lio): matches that will still grow by a gem
+        public bool ShotPrism;        // this cast has already grown a four into a five
         public bool Queued, Bench;
         public int Hush, Downs, Fires, HeldAt;
         // Tap to fire: gems of this hero's colour matched in the move that filled its held bar (Rules.Matched, AddCharge).
@@ -89,9 +98,10 @@ namespace Heroes.Logic
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
-    // colour K (shatter). Kind 6: the bottom N rows (wash). At is the cell the effect starts from.
-    public sealed class Pop { public int At, Kind, K, N; }
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths; }
+    // colour K (shatter). Kind 6: the bottom N rows (wash). Kind 7: the gems in Cells (Afterimage, Dive); with Plain set, only
+    // those that are plain when it happens. At is the cell the effect starts from. Cells is never changed once it is set.
+    public sealed class Pop { public int At, Kind, K, N; public List<int> Cells; public bool Plain; }
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths; public List<(int j, int slot, List<int> cells)> Afters; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
     // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
     // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.
@@ -100,7 +110,14 @@ namespace Heroes.Logic
     // Cap) until Left more player moves have ended. Kind "surge" pays Per x attack x N to the boss when it ends; kind
     // "swell" heals the team Per of its health for each gem as it is counted. Born is g.made at the cast: the move in
     // play then is not one of the window's moves.
-    public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per; }
+    // Kind "wall" (Thorne) shields the hero over each matched gem for Per, at most Cap per hero per move: Got is what each slot
+    // got in move GotMade. Kind "kiln" (Vessa) counts the blasts that go off (N, at most Cap) and ends in one hit of Base plus
+    // Per for each, in attacks.
+    public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per, Base; public double[] Got; public int GotMade = -1; }
+    // What the last main ability did, for Quill's Reread: who cast it, and the damage (before the boss's own multipliers),
+    // healing (a share of health, and a flat part) and shields (by slot) it has given so far. An ability that pays later (a
+    // burn, a wave) adds to it as it pays, for as long as it is the last one.
+    public sealed class CastLog { public string By, Kind; public int Slot; public double Hit, Heal, Flat; public double[] Sh = new double[5]; }
     public sealed class Ban { public int C, Left; }
     // Sunspot (Dawn, docs/abilities-new.md "Two more ideas"): Cell is lit for Left more player moves; each match group
     // through it makes the boss wait one more move, Uses more times at most. Slot is the caster's, Born is g.made at the
@@ -133,6 +150,8 @@ namespace Heroes.Logic
         public BossState boss;
         public List<Burn> burns = new List<Burn>();
         public List<Ramp> ramps = new List<Ramp>();
+        public CastLog last;             // the last main ability used, Reread itself left out
+        public int netMove = -1;         // the move (made) Pell's Cast Net last sorted the board in
         public SunMark sun;              // Dawn's Sunspot while it is lit, else null
         public int[] own = new int[5];   // gems matched per colour in the move in play (cleared when the next move starts)
         public int links;                // resolve steps since the last swap, the cascades of its casts included (Data.MoveLinkMax)
@@ -186,6 +205,8 @@ namespace Heroes.Logic
         public int hpStepMade;      // the move (made) Sola's free step was last used on
         public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed
         public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
+        public int[] hpDive;        // Dive: rows each slot's piece has fallen in move hpDiveMove, or -1 once it has dived
+        public int hpDiveMove;
         public int hpMove;          // the move (made) that hpPaid and hpJoint are about
         public bool[] hpPaid;       // slots that had their side by side charge this move
         public bool hpJoint;        // the joint hit landed this move

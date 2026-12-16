@@ -283,7 +283,7 @@ namespace Heroes.Presentation
             string hits = h.Sp.Hit > 0 ? "  <size=" + UiTheme.Fmt(k.smallFont) + ">hits " + Short(h.Sp.Hit) + "x</size>" : "";
             UiParts.Text(body, UiKit.Tint(h.Sp.Name, e) + hits, k.heroAbilityFont, k.ink2, true, oneLine: true);
             UiParts.Text(body, MenuText.Ability(h), k.bodyFont, k.ink);
-            if (Store.GetBool("heropieces")) { var p = Data.PiecePowerOf(h); if (p != null)
+            if (Store.GetBool("heropieces")) { var p = AbilityChoices.PieceOf(h.Name, Store); if (p != null)
                 {
                     var gem = UiParts.RowBox(body, "PiecePower", 10, TextAnchor.UpperLeft); UiParts.PieceMark(gem, h.Name, p.Key, k.heroStar * 1.4f, c);
                     var line = UiParts.Text(gem, UiKit.Tint("Gem, " + p.Name + ":", e) + " " + p.Text, k.smallFont, k.ink2); UiKit.Le(line.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);

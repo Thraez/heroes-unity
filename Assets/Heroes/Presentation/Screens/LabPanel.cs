@@ -81,7 +81,7 @@ namespace Heroes.Presentation
                 heads[i] = UiParts.Section(content, i < Sections.Length ? Sections[i] : i == Tutorial ? "Tutorial" : "Cutscene preview");
                 inSection[i] = i < Sections.Length ? list.FindAll(x => SectionOf(x) == Sections[i]) : new List<SettingInfo>();
                 if (i == Contracts) UiParts.Text(content, "Harder fights. Each one adds 25% to the score. Pick " + Data.ConMax + " at most.", K.smallFont, K.ink2);
-                if (i == Abilities) UiParts.Text(content, "Which ability each hero takes into your next fight. The first choice is the new one. Daily fights and the tutorial always use the new ones.", K.smallFont, K.ink2);
+                if (i == Abilities) UiParts.Text(content, "Which ability each hero takes into your next fight. The first choice is the default. Daily fights and the tutorial always use the defaults.", K.smallFont, K.ink2);
                 if (i == Rules) { inSection[i] = RulesOrder(inSection[i]); Part(content, "Trying now"); }
                 foreach (var info in inSection[i])
                 {
@@ -264,15 +264,15 @@ namespace Heroes.Presentation
         readonly List<System.Action> abilityRows = new List<System.Action>();
         void AbilityRow(RectTransform content, SettingInfo info)
         {
-            string key = info.key, hero = AbilityChoices.HeroOfKey(key) ?? info.label;
+            string key = info.key, hero = info.label;
             var values = info.choices ?? new string[0]; var names = new string[values.Length];
             for (int j = 0; j < values.Length; j++)
-                names[j] = values[j] == HeroesSettings.AbilityDefault ? AbilityChoices.DefaultLabel(hero) : info.choiceLabels != null && j < info.choiceLabels.Length ? info.choiceLabels[j] : values[j];
+                names[j] = values[j] == HeroesSettings.AbilityDefault ? AbilityChoices.DefaultLabelOf(key) : info.choiceLabels != null && j < info.choiceLabels.Length ? info.choiceLabels[j] : values[j];
             TextMeshProUGUI line = null;
-            var row = UiParts.ChoiceRow(content, key, hero, "", values, names, Store.GetString(key), v => { Store.SetString(key, v); line.text = AbilityChoices.Describe(hero, v); });
+            var row = UiParts.ChoiceRow(content, key, hero, "", values, names, Store.GetString(key), v => { Store.SetString(key, v); line.text = AbilityChoices.DescribeOf(key, v); });
             row.rt.name = "Ability-" + key;
-            line = UiParts.Text(row.rt, AbilityChoices.Describe(hero, row.Current), K.rowHelpFont, K.ink2);
-            abilityRows.Add(() => { row.Set(Store.GetString(key)); line.text = AbilityChoices.Describe(hero, row.Current); });
+            line = UiParts.Text(row.rt, AbilityChoices.DescribeOf(key, row.Current), K.rowHelpFont, K.ink2);
+            abilityRows.Add(() => { row.Set(Store.GetString(key)); line.text = AbilityChoices.DescribeOf(key, row.Current); });
         }
 
         int AbilitiesChanged() { int n = 0; foreach (var i in inSection[Abilities]) { var v = Store.GetString(i.key); if (!string.IsNullOrEmpty(v) && v != HeroesSettings.AbilityDefault) n++; } return n; }

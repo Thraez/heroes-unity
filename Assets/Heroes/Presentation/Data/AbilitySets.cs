@@ -56,6 +56,19 @@ namespace Heroes.Presentation
             new Entry("Dawn Kestrel", 9, S("Sunspot", "sunspot", 6, "Lights the middle gem for your next #moves{ move| moves}; each match through it makes the boss wait one more move, up to #cap{ time| times}. Hits for #hitx.", moves: 3, cap: 1)),
         };
 
+        /// <summary>
+        /// The third batch (16 Dec, docs/hero-swaps-brief.md): five abilities the owner asked to try beside the ones in the data.
+        /// Like Batch2 they are for the Lab's ability switch only, and their cutscenes reuse effects the game already had.
+        /// </summary>
+        public static readonly Entry[] Batch3 =
+        {
+            new Entry("Pell Shoreling", 9, S("Cast Net", "castnet", 6, "Hits for #hitx, heals the team #pow% and sinks every Tide gem to the bottom of its column. Each match that makes heals #rest% more.", pow: 0.12, rest: 0.03)),
+            new Entry("Thorne Mossback", 10, S("Living Wall", "wall", 6, "Hits for #hitx. For #moves{ move| moves}, every gem you match gives #pow shield to the hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
+            new Entry("Vessa Coalheart", 10, S("Kiln Pressure", "kiln", 9, "Gathers for #moves{ move| moves}, then hits for #hitx and #restx more for each blast that went off, up to #cap. Lets go early if it would finish the boss.", rest: 2, moves: 3, cap: 3)),
+            new Entry("Lio Briarshot", 11, S("Longshot", "longshot", 6, "Hits for #hitx. Your next #pow{ match| matches} of three or four in a line each grow by one gem.", pow: 2)),
+            new Entry("Quill Marrow", 9.5, S("Reread", "reread", 8, "Repeats the damage, healing and shields of the last ability an ally used. Always hits for at least #hitx.")),
+        };
+
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
         public sealed class Variant
         {
@@ -73,7 +86,7 @@ namespace Heroes.Presentation
 
         static readonly Dictionary<string, Variant[]> variants = new Dictionary<string, Variant[]>
         {
-            { "Lio Briarshot", new[] { new Variant("feed", "Feeds the strongest ally", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
+            { "Lio Briarshot", new[] { new Variant("longshot", "Longshot: your next matches grow", In(Batch3, "Lio Briarshot")), new Variant("feed", "Feeds the strongest ally", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
             { "Wren Gloamweaver", new[] { new Variant("shatter", "Shatters the most common colour", In(Batch1, "Wren Gloamweaver")), new Variant("ban", "Stops a colour falling", In(Old, "Wren Gloamweaver")) } },
             { "Mirel Tidecall", new[] { new Variant("wash", "Washes away the bottom rows", In(Batch1, "Mirel Tidecall")), new Variant("healx", "Heals for Tide gems on the board", In(Old, "Mirel Tidecall")) } },
             { "Garro Sunhammer", new[] { new Variant("forge", "Rush with harder matches", In(Old, "Garro Sunhammer")) } },
@@ -81,6 +94,10 @@ namespace Heroes.Presentation
             { "Oska Deepfang", new[] { new Variant("nukex", "Hits for Tide gems on the board", In(Batch1, "Oska Deepfang")), new Variant("nukex-heal", "Hits for Tide gems on the board, and heals", In(Old, "Oska Deepfang")) } },
             { "Pyra Flint", new[] { new Variant("burn", "A burn that does not grow", In(Old, "Pyra Flint")) } },
             { "Dawn Kestrel", new[] { new Variant("sunspot", "Lights the middle gem", In(Batch2, "Dawn Kestrel")) } },
+            { "Pell Shoreling", new[] { new Variant("castnet", "Cast Net: sinks the Tide gems", In(Batch3, "Pell Shoreling")) } },
+            { "Thorne Mossback", new[] { new Variant("wall", "Living Wall: matches shield", In(Batch3, "Thorne Mossback")) } },
+            { "Vessa Coalheart", new[] { new Variant("kiln", "Kiln Pressure: gathers, then hits", In(Batch3, "Vessa Coalheart")) } },
+            { "Quill Marrow", new[] { new Variant("reread", "Reread: repeats an ally", In(Batch3, "Quill Marrow")) } },
             { "Orrin Stonevow", new[] { new Variant("bash", "Hits with the shield he kept", In(Batch2, "Orrin Stonevow")) } },
         };
         static readonly Variant[] none = new Variant[0];
@@ -111,6 +128,7 @@ namespace Heroes.Presentation
             foreach (var e in Old) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Batch1) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Batch2) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
+            foreach (var e in Batch3) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
         }
 
         /// <summary>A hero and an ability for an old-set kind, for the Lab preview. False when no old hero had the kind.</summary>
@@ -119,6 +137,7 @@ namespace Heroes.Presentation
             foreach (var e in Batch1) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Old) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Batch2) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
+            foreach (var e in Batch3) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             hero = null; sp = null; return false;
         }
     }

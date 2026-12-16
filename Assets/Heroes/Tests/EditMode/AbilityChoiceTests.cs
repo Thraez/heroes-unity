@@ -57,6 +57,9 @@ namespace Heroes.Tests.EditMode
         public void EveryVariantHeroHasALabSettingOutsideTheShortPanel()
         {
             var settings = HeroesSettings.CreateWithCodeDefaults();
+            // an asset saved before a variant was added must not hide it
+            settings.settings.Add(new SettingInfo { key = HeroesSettings.AbilityKey(Lio), kind = SettingKind.Choice, choices = new[] { "default" }, choiceLabels = new[] { "old" } });
+            Assert.AreEqual(1, settings.All().FindAll(x => x.key == HeroesSettings.AbilityKey(Lio)).Count); Assert.Contains("longshot", settings.All().Find(x => x.key == HeroesSettings.AbilityKey(Lio)).choices);
             var shortKeys = settings.ShortPanel().ConvertAll(x => x.key);
             var heroes = new List<string>(AbilitySets.VariantHeroes());
             Assert.Greater(heroes.Count, 0); Assert.Contains(Lio, heroes);

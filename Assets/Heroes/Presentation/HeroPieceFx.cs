@@ -65,6 +65,22 @@ namespace Heroes.Presentation
                         Open(at, col, k.burstSize, k);
                         break;
                     }
+                case "afterimage":
+                    {
+                        // her sign shows again on each space where a new gem has just landed, and takes it
+                        var cells = e.Ints("cells"); if (cells == null) break;
+                        foreach (int b in cells) if (Cell(b)) BandShot.Burst(FxLayer.BoardFx, HeroesFx.Cell(b), "dusk-sigil", 0, k.cellGlow, 0.45f);
+                        break;
+                    }
+                case "dive":
+                    {
+                        // he lands in a splash, and the gems he breaks splash with him
+                        BandShot.Burst(FxLayer.BoardFx, at, "tide-splash", 0, k.cellGlow * 1.4f, 0.5f);
+                        var cells = e.Ints("cells"); if (cells == null) break;
+                        foreach (int b in cells) if (Cell(b)) BandShot.Burst(FxLayer.BoardFx, HeroesFx.Cell(b), "tide-splash", 0, k.cellGlow, 0.45f);
+                        if (!Calm) S.Shake(2, Vector2.down);
+                        break;
+                    }
                 case "moth":
                     {
                         // a moth leaves her cell and lights the blast it lands on; with no blast left it flutters up and fades

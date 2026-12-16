@@ -153,6 +153,19 @@ namespace Heroes.Logic
             { "Ione Duskward", new PiecePowerDef("scythe", "Scythe", false, "When I am cleared, I cut an X across the board, and every gem in it breaks.") },
             { "Quill Marrow", new PiecePowerDef("ditto", "Ditto", false, "When I am cleared, the biggest match of this move hits the boss again, and harder.") },
         };
+        // Other powers a hero's piece can be given for one fight (GameOptions.Pieces, the Lab's ability switch).
+        public static readonly Dictionary<string, PiecePowerDef[]> PieceOptions = new Dictionary<string, PiecePowerDef[]> {
+            { "Wren Gloamweaver", new[] { new PiecePowerDef("afterimage", "Afterimage", false, "When I am cleared, I break the gems that land where my match was. If a blast cleared me, only the one that lands where I was."), ThreadPower } },
+            { "Oska Deepfang", new[] { new PiecePowerDef("dive", "Dive", true, "When I fall two rows or more in one move, I break the two gems under me, once a move.") } },
+        };
+        public static PiecePowerDef PieceOption(string hero, string key)
+        {
+            if (hero != null && PieceOptions.TryGetValue(hero, out var l)) foreach (var p in l) if (p.Key == key) return p;
+            return null;
+        }
+        public static int DiveRows = 2, DiveGems = 2;   // Dive: the rows he has to fall in one move, and the gems he breaks
+        // Longshot: whether one cast may grow more than one match of four into a five, which leaves a prism.
+        public static bool LongshotPrisms = true;
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
         public static double BarkTake = 0.5, BarkMegaTake = 1;   // share of a plain boss hit (spikes and embers too), and of a mega, that gets through
@@ -288,7 +301,7 @@ namespace Heroes.Logic
         // Elements: ElBeats[a] = the colour a beats. Sun and Dusk beat each other, so both ways are x1.5.
         public static readonly int[] ElBeats = { 2, 0, 1, 4, 3 };
         public static double ElMul(int hc, int bc) => ElBeats[hc] == bc ? 1.5 : ElBeats[bc] == hc ? 0.75 : 1;
-        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell" };
+        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell", "castnet", "wall" };
         public static bool IsAmtPow(string kind) => AmtPow.Contains(kind);
         // The new abilities that change the board. With the Lab switch 'boardonly' they skip their own boss hit.
         public static bool IsBoardKind(string kind) => kind == "feed" || kind == "bloom" || kind == "shatter" || kind == "banish" || kind == "wash" || kind == "temper";

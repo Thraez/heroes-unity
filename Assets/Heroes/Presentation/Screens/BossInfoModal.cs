@@ -120,10 +120,10 @@ namespace Heroes.Presentation
         // how the pieces work, then each hero's power with its painted mark in the hero's element colour
         void PieceRows()
         {
-            var k = K; var lines = MenuText.PieceLines(team); Para(lines[0]); int n = 1;
+            var k = K; var lines = MenuText.PieceLines(team, x => AbilityChoices.PieceOf(x, Store)); Para(lines[0]); int n = 1;
             foreach (var name in team)
             {
-                var p = Data.PiecePowerOf(name); if (p == null || n >= lines.Count) continue;
+                var p = AbilityChoices.PieceOf(name, Store); if (p == null || n >= lines.Count) continue;
                 var row = UiParts.RowBox(list, "Piece-" + p.Key, 18, TextAnchor.UpperLeft);
                 UiParts.PieceMark(row, name, p.Key, k.infoIcon, ElementOf(name));
                 var t = UiParts.Text(row, lines[n++], k.bodyFont, k.ink); UiKit.Le(t.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);

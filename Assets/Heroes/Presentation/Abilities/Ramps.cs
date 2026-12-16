@@ -29,6 +29,11 @@ namespace Heroes.Presentation.Abilities
                 case "stoke":
                     if (op == "grow") Stoke.Grow(fx, e);
                     break;
+                case "wall": if (op == "grow") LivingWall.Grow(fx, e); break;
+                case "kiln":
+                    if (op == "grow") KilnPressure.Grow(fx, e);
+                    else if (op == "end") KilnPressure.End(fx, e);
+                    break;
                 case "swell":
                     if (op == "grow") Swell.Grow(fx, e);
                     else if (op == "end") Swell.End(fx, e);
@@ -71,7 +76,10 @@ namespace Heroes.Presentation.Abilities
                 string count = r.Cap > 0 && r.Cap < int.MaxValue ? r.N + "/" + r.Cap : r.N.ToString();
                 if (r.Kind == "surge") add(name + " " + count + ", " + Moves(Mathf.Max(0, r.Left)), r.C);
                 else if (r.Kind == "swell") add(name + " " + count, r.C);
+                else if (r.Kind == "wall") add(name + ", " + Moves(Mathf.Max(0, r.Left)), r.C);
+                else if (r.Kind == "kiln") add(name + " " + count + " blasts, " + Moves(Mathf.Max(0, r.Left)), r.C);
             }
+            foreach (var h in g.team) if (h.Shots > 0 && h.Hp > 0) add("Longshot, " + h.Shots + (h.Shots == 1 ? " match" : " matches"), h.C);
         }
     }
 }

@@ -17,6 +17,9 @@ namespace Heroes.Logic
         /// <summary>The cell this hero's piece sits in, or -1 while it is off the board.</summary>
         public static int HeroCell(Game g, int slot) { if (g.hpc != null && slot >= 0) for (int j = 0; j < g.hpc.Length; j++) if (g.hpc[j] == slot) return j; return -1; }
 
+        /// <summary>This hero's piece power in this fight: the one picked for it, else the one in the data. Null for none.</summary>
+        public static PiecePowerDef PowerOf(Hero h) => h == null ? null : h.Power ?? PiecePowerOf(h.Name);
+
         /// <summary>Whether this hero's piece power works now: the piece is on the board, its hero stands, and a passive one is
         /// not frozen. An on-match power "works" while it would fire if its piece were cleared.</summary>
         public static bool HeroPieceOn(Game g, int slot) => PowerCell(g, slot, null) >= 0;
@@ -27,7 +30,7 @@ namespace Heroes.Logic
         public static List<int> PieceAuraCells(Game g, int slot)
         {
             var o = new List<int>(); int j = PowerCell(g, slot, null); if (j < 0) return o;
-            string key = PiecePowerOf(g.team[slot].Name).Key;
+            string key = PowerOf(g.team[slot]).Key;
             if (key == "spring" || key == "shade" || key == "hearth") o = Around(g, j);
             else if (key == "temper") { for (int b = 0; b < g.hpc.Length; b++) if (b != j && InLine(b, j)) o.Add(b); }
             else if (key == "tidepool") { if ((j + 1) % Gemc != 0 && Paintable(g, j + 1)) o.Add(j + 1); }
@@ -71,7 +74,7 @@ namespace Heroes.Logic
         static int PowerCell(Game g, int slot, string key)
         {
             if (g.hpc == null || slot < 0 || g.team[slot].Hp <= 0) return -1;
-            var p = PiecePowerOf(g.team[slot].Name); if (p == null || (key != null && p.Key != key) || (p.Key == "glint" && g.hpGlint == GlintMark(g)) || (p.Key == "anvil" && g.hpAnvil == GlintMark(g))) return -1;
+            var p = PowerOf(g.team[slot]); if (p == null || (key != null && p.Key != key) || (p.Key == "glint" && g.hpGlint == GlintMark(g)) || (p.Key == "anvil" && g.hpAnvil == GlintMark(g))) return -1;
             int j = HeroCell(g, slot); return j >= 0 && !(p.Passive && g.ice[j] != 0) ? j : -1;
         }
         static GameEvent PowerEvent(Game g, int j, int slot, string key) { g.hpFires[slot]++; return Hp("power").Add("j", j).Add("slot", slot).Add("key", key); }
@@ -86,7 +89,7 @@ namespace Heroes.Logic
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; g.hpIn = new int[5];
+            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; g.hpIn = new int[5]; g.hpDive = new int[5]; g.hpDiveMove = -1;
             foreach (var h in g.team) if (!h.Bench) g.hpq.Add(h.Slot);
         }
         // Lab 'hpstart', once the board is dealt. The events are dropped: the view draws the first board as it is.
@@ -118,7 +121,7 @@ namespace Heroes.Logic
         /// <summary>Hero pieces that go off together: at least one of them is cleared, the rest touch a cleared one.</summary>
         public sealed class HeroTeam { public List<int> Cells = new List<int>(), Slots = new List<int>(); public int First = -1, Thread = -1, ThreadCell = -1; public bool Credit; }
 
-        static bool OnMatch(Game g, int slot) { var p = PiecePowerOf(g.team[slot].Name); return p != null && !p.Passive; }
+        static bool OnMatch(Game g, int slot) { var p = PowerOf(g.team[slot]); return p != null && !p.Passive; }
 
         /// <summary>From the cleared cells (gone): every on-match piece touching a cleared hero piece is cleared with it, and so on;
         /// its cell is added to gone and to extra. Returns the groups of two or more. Passive pieces, and pieces without a
@@ -227,14 +230,14 @@ namespace Heroes.Logic
 
         // The hero pieces in this step's cleared cells leave the board and queue to come back; then their on-match powers fire,
         // unless the hero is down, and the groups are paid. It runs after the step's damage is paid and before the cells empty.
-        static void ClearHeroPieces(Game g, bool[] gone, List<(int j, int k, int kind)> born, List<HeroTeam> teams)
+        static void ClearHeroPieces(Game g, bool[] gone, List<(int j, int k, int kind)> born, List<HeroTeam> teams, List<Group> groups)
         {
             var fire = new List<(int j, int slot, string key)>();
             for (int j = 0; j < gone.Length; j++)
             {
                 int s = g.hpc[j]; if (!gone[j] || s < 0) continue;
                 g.hpc[j] = -1; g.hpq.Add(s); Ev(g, Hp("clear").Add("j", j).Add("slot", s));
-                var p = PiecePowerOf(g.team[s].Name); if (p != null && !p.Passive && g.team[s].Hp > 0) fire.Add((j, s, p.Key));
+                var p = PowerOf(g.team[s]); if (p != null && !p.Passive && g.team[s].Hp > 0) fire.Add((j, s, p.Key));
             }
             foreach (var (j, s, key) in fire)
             {
@@ -245,6 +248,12 @@ namespace Heroes.Logic
                 else if (key == "ditto") { Ditto(g, j, s); if (g.over) return; }
                 else if (key == "hook") Hook(g, gone, j, s);
                 else if (key == "moth") (g.res.Moths ??= new List<(int, int)>()).Add((j, s));   // it flies after the fall
+                else if (key == "afterimage")
+                {
+                    // the spaces of her match, or only her own when no match took her; the gems there break after the fall
+                    var mine = groups.Find(x => x.Cells.Contains(j));
+                    (g.res.Afters ??= new List<(int, int, List<int>)>()).Add((j, s, mine != null ? new List<int>(mine.Cells) : new List<int> { j }));
+                }
                 else if (key == "graft")
                 {
                     // the hero standing over his column picks the colour; with nobody standing there nothing grows
@@ -293,6 +302,21 @@ namespace Heroes.Logic
             }
         }
 
+        // Afterimage: once the gems have landed, the plain ones in her spaces break in the next resolve step, paid like gems a
+        // blast takes. Blasts, prisms, hero pieces and boss pieces stay. Her own piece is off the board by then, and the break
+        // is not a match, so it cannot set itself off again.
+        static void Afterimages(Game g)
+        {
+            var l = g.res.Afters; if (l == null) return; g.res.Afters = null;
+            foreach (var (j, s, at) in l)
+            {
+                var cells = at.FindAll(b => Breakable(g, b)); if (cells.Count == 0) continue;
+                Ev(g, PowerEvent(g, j, s, "afterimage").Add("cells", cells));
+                AddPop(g, new Pop { At = j, Kind = 7, K = g.team[s].C, Cells = cells, Plain = true });
+            }
+        }
+        static bool Breakable(Game g, int b) => Paintable(g, b) && !g.prime[b] && g.ice[b] == 0;
+
         // Ditto: the biggest match of this move so far, by the damage it did; a move lasts until the next counted swap.
         static void KeepTop(Game g, List<Hero> who, double mul, double did)
         {
@@ -339,7 +363,26 @@ namespace Heroes.Logic
         // ---- falling ----
 
         // Stonefall: where each working piece with the power stands before the gems fall (-1: no such piece).
-        static int[] Stones(Game g) { var o = new int[g.team.Length]; for (int s = 0; s < o.Length; s++) o[s] = PowerCell(g, s, "stonefall"); return o; }
+        static int[] Stones(Game g, string key) { var o = new int[g.team.Length]; for (int s = 0; s < o.Length; s++) o[s] = PowerCell(g, s, key); return o; }
+        // Dive: the rows his piece has fallen this move add up over the chain. From DiveRows on it breaks DiveGems gems, once a
+        // move: the ones straight under it, and beside it when there are too few. They break as a blast would break them, so a
+        // blast under him goes off. With nothing he can break he has not dived yet and may still do it later in the move.
+        static void Dive(Game g, int[] was)
+        {
+            if (g.hpDiveMove != g.made) { g.hpDiveMove = g.made; Array.Clear(g.hpDive, 0, g.hpDive.Length); }
+            for (int s = 0; s < was.Length; s++)
+            {
+                int j = was[s] >= 0 ? HeroCell(g, s) : -1; if (j < 0 || g.hpDive[s] < 0) continue;
+                int rows = j / Gemc - was[s] / Gemc; if (rows <= 0 || (g.hpDive[s] += rows) < DiveRows) continue;
+                var cells = new List<int>(); void Try(int b) { if (cells.Count < DiveGems && !Shelled(g, b) && !g.prime[b]) cells.Add(b); }
+                for (int b = j + Gemc; b < g.gems.Length; b += Gemc) Try(b);
+                if (j % Gemc > 0) Try(j - 1); if (j % Gemc < Gemc - 1) Try(j + 1);
+                if (cells.Count == 0) continue;
+                int fell = g.hpDive[s]; g.hpDive[s] = -1;
+                Ev(g, PowerEvent(g, j, s, "dive").Add("cells", cells).Add("rows", fell));
+                AddPop(g, new Pop { At = j, Kind = 7, K = g.team[s].C, Cells = cells });
+            }
+        }
         // After the fall: one hit for every row the piece dropped. A piece drops at most four rows before it has to be cleared
         // and come back, or be swapped up again, so one stay on the board pays a limited sum.
         static void Stonefall(Game g, int[] was)

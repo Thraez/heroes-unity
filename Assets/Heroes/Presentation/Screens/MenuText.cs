@@ -49,6 +49,11 @@ namespace Heroes.Presentation
             { "wash", "Washes away the bottom #pow{ row| rows} of gems." },
             { "temper", "Turns up to #pow #colour gems into blasts." },
             { "rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%. Spare healing becomes a shield." },
+            { "castnet", "Heals the team #pow% and sinks every #colour gem to the bottom. Each match that makes heals #rest% more." },
+            { "wall", "For #moves{ move| moves}, every gem you match shields the hero above it." },
+            { "kiln", "Gathers for #moves{ move| moves}, then hits for #hitx, and #restx more for each blast that goes off (up to #cap)." },
+            { "longshot", "Your next #pow{ match| matches} of three or four in a line each grow by one gem." },
+            { "reread", "Repeats the damage, healing and shields of the last ability an ally used." },
         };
         const string NukexNoHeal = "Hits #powx for every #colour gem on the board.";
 
@@ -215,12 +220,12 @@ namespace Heroes.Presentation
         /// The hero pieces of a team, for the Hero pieces switch: how they work, then one line per hero with a piece power, as
         /// "Vessa, Anvil: ...". Heroes without a power are left out; their piece is only a gem with a face.
         /// </summary>
-        public static List<string> PieceLines(IEnumerable<string> heroes)
+        public static List<string> PieceLines(IEnumerable<string> heroes, System.Func<string, PiecePowerDef> powerOf = null)
         {
             var l = new List<string> { "Each hero also becomes a gem on the board after their first ability. Match it and another gem of that colour takes its place. Pieces side by side team up when one is cleared." };
             foreach (var name in heroes)
             {
-                var p = Data.PiecePowerOf(name); if (p == null) continue;
+                var p = powerOf != null ? powerOf(name) : Data.PiecePowerOf(name); if (p == null) continue;
                 int cut = name.IndexOf(' ');
                 l.Add((cut > 0 ? name.Substring(0, cut) : name) + ", " + p.Name + ": " + p.Text);
             }

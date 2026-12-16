@@ -118,11 +118,11 @@ namespace Heroes.Presentation
         {
             switch (kind)
             {
-                case "nuke": return vessa; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
-                case "swell": case "healx": return mirel; case "siphon": return pell; case "surge": case "nukex": return oska;
-                case "shield": return thorne; case "bloom": case "convert": case "feed": return lio; case "rally": return moss;
+                case "nuke": case "kiln": return vessa; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
+                case "swell": case "healx": return mirel; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
+                case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": case "longshot": return lio; case "rally": return moss;
                 case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": return orrin; case "frenzy": return sola;
-                case "banish": return wren; case "lastx": return ione; case "hex": return vey; case "stash": return quill;
+                case "banish": return wren; case "lastx": return ione; case "hex": return vey; case "stash": case "reread": return quill;
                 default: return none;
             }
         }
@@ -134,7 +134,7 @@ namespace Heroes.Presentation
             {
                 case "rekindle": case "revive": return new[] { brannHealed };
                 case "swell": case "healx": return new[] { mirelHealed };
-                case "siphon": return new[] { pellHealed };
+                case "siphon": case "castnet": return new[] { pellHealed };
                 case "surge": case "nukex": return new[] { oskaWave };
                 case "shield": return new[] { thorneRoots };
                 case "rally": return new[] { mossWatered };

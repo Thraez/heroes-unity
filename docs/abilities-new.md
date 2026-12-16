@@ -563,3 +563,25 @@ on screen. Wren's hero asset still says shatter until Unity runs `AbilitySetsMen
 ## Folded in later
 
 `docs/abilities-brainstorm.md` was not on `main` when this was written. When it lands, the differences go here.
+
+## Third batch (16 Dec): seven Lab choices
+
+Built from `docs/hero-swaps-brief.md`. The current abilities stay the default; these are picked in the Lab, Abilities.
+
+| Hero | Where | Name | Kind |
+|---|---|---|---|
+| Pell | main | Cast Net | `castnet` |
+| Thorne | main | Living Wall | `wall` |
+| Vessa | main | Kiln Pressure | `kiln` |
+| Lio | main | Longshot | `longshot` |
+| Quill | main | Reread | `reread` |
+| Wren | piece | Afterimage (Thread is offered too) | `afterimage` |
+| Oska | piece | Dive | `dive` |
+
+Main abilities are `AbilitySets.Batch3`; piece powers are `Data.PieceOptions`, handed over in `GameOptions.Pieces` from the
+settings `ability.piece.<hero-slug>`. Tests: `Abilities3Tests` (rules) and `Abilities3Shots` (pictures). The effects are
+borrowed from what the heroes already had (`Abilities/LabKinds.cs`).
+
+Bot check, 400 fights a row with `PlayerBot`, hero pieces on, average moves to win (current ability, then the new one):
+Vessa 34.5, 33.7. Thorne 34.5, 34.6. Wren 34.5, 34.0. Pell 32.9, 30.2. Lio 31.4, 28.4. Quill 36.6, 36.7. Oska 30.4, 31.0.
+Every row won 99.5% or more. Allowing Longshot only one prism a cast (`Data.LongshotPrisms` off) changed nothing, so it is on.

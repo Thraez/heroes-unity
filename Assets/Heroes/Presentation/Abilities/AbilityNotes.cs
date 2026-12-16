@@ -44,6 +44,21 @@ namespace Heroes.Presentation.Abilities
                     }
                 case "banish": { int n = e.Ints("cells") != null ? e.Ints("cells").Count : 0; return n + " " + Col(e.Int("from")) + (n == 1 ? " gem" : " gems") + " shattered, none fall for " + e.Int("swaps") + " swaps"; }
                 case "bash": { int b = (int)e.Num("bash"); return b > 0 ? "Shield bash +" + b : "Shield raised"; }
+                case "castnet":
+                    {
+                        int n = e.Int("n"); if (!e.Bool("sort")) return "Team healed, the net is out until your next move";
+                        return n == 0 ? Col(e.Int("c")) + " gems sunk" : Col(e.Int("c")) + " gems sunk into " + n + (n == 1 ? " match" : " matches");
+                    }
+                case "wall": return "Matches shield the hero above them";
+                case "kiln": return "Gathering heat for " + e.Int("moves") + (e.Int("moves") == 1 ? " move" : " moves");
+                case "longshot": { int n = e.Int("n"); return n == 1 ? "Your next match grows by one" : "Your next " + n + " matches grow by one"; }
+                case "reread":
+                    {
+                        if (!e.Has("of")) return "Nothing to repeat yet";
+                        int of = e.Int("of"); string who = g != null && of >= 0 && of < g.team.Length ? g.team[of].Name.Split(' ')[0] : "an ally";
+                        string what = (e.Bool("heals") ? ", heals" : "") + (e.Bool("shields") ? ", shields" : "");
+                        return "Repeats " + who + what;
+                    }
                 case "sunspot": return "Middle gem lit for " + e.Int("moves") + " moves";
                 case "bloom": return e.Has("from") && e.Has("to") ? Col(e.Int("from")) + " turns " + Col(e.Int("to")) : "No colour to turn";
                 case "wash": { int r = e.Int("rows"); return r == 1 ? "Bottom row washed away" : "Bottom " + r + " rows washed away"; }

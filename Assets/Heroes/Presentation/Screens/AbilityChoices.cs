@@ -38,14 +38,41 @@ namespace Heroes.Presentation
         public static string HeroOfKey(string key)
         {
             foreach (var hero in AbilitySets.VariantHeroes()) if (HeroesSettings.AbilityKey(hero) == key) return hero;
+            foreach (var hero in HeroesSettings.PieceHeroes()) if (HeroesSettings.PieceKey(hero) == key) return hero;
             return null;
         }
 
-        /// <summary>The name of the choice that keeps the hero's own ability: its ability name, marked as the new one.</summary>
+        // ---- the same switch for the hero's piece on the board (Data.PieceOptions) ----
+
+        /// <summary>The piece powers picked for a fight, from the live settings.</summary>
+        public static PiecePick[] Pieces(SettingsStore s)
+        {
+            var l = new List<PiecePick>(); if (s == null) return l.ToArray();
+            foreach (var hero in HeroesSettings.PieceHeroes()) { var p = Data.PieceOption(hero, s.GetString(HeroesSettings.PieceKey(hero))); if (p != null) l.Add(new PiecePick { Hero = hero, Key = p.Key }); }
+            return l.ToArray();
+        }
+        /// <summary>The power a hero's piece has in the next fight: the one picked in the Lab, else the one in the data. Null for none.</summary>
+        public static PiecePowerDef PieceOf(string hero, SettingsStore s) =>
+            (s != null && Data.PieceOptions.ContainsKey(hero ?? "") ? Data.PieceOption(hero, s.GetString(HeroesSettings.PieceKey(hero))) : null) ?? Data.PiecePowerOf(hero);
+
+        static bool IsPiece(string key) => key != null && key.StartsWith(HeroesSettings.PiecePrefix, StringComparison.Ordinal);
+        /// <summary>DefaultLabel by setting key, for either switch.</summary>
+        public static string DefaultLabelOf(string key)
+        {
+            string hero = HeroOfKey(key); return IsPiece(key) ? (Data.PiecePowerOf(hero)?.Name ?? "None") + " (default)" : DefaultLabel(hero);
+        }
+        /// <summary>Describe by setting key, for either switch.</summary>
+        public static string DescribeOf(string key, string id)
+        {
+            string hero = HeroOfKey(key); if (!IsPiece(key)) return Describe(hero, id);
+            var p = Data.PieceOption(hero, id) ?? Data.PiecePowerOf(hero); return p == null ? "" : p.Name + ": " + p.Text;
+        }
+
+        /// <summary>The name of the choice that keeps the hero's own ability: its ability name, marked as the default.</summary>
         public static string DefaultLabel(string hero)
         {
             var d = DefaultOf(hero);
-            return (d != null && d.Sp != null && !string.IsNullOrEmpty(d.Sp.Name) ? d.Sp.Name : "Default") + " (new)";
+            return (d != null && d.Sp != null && !string.IsNullOrEmpty(d.Sp.Name) ? d.Sp.Name : "Default") + " (default)";
         }
 
         /// <summary>One sentence on the ability a choice gives the hero, with its name in front.</summary>

@@ -32,12 +32,13 @@ namespace Heroes.Logic.Bots
             o.cine = C(g.cine); o.queue = L(g.queue); o.gems = A(g.gems); o.sg = A(g.sg); o.ice = A(g.ice); o.prime = A(g.prime); o.next = A(g.next);
             o.piece = A(g.piece); for (int j = 0; j < o.piece.Length; j++) o.piece[j] = C(o.piece[j]);
             o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost);
-            o.burns = g.burns.Select(C).ToList(); o.ramps = g.ramps.Select(r => { var x = C(r); x.H = H(r.H); return x; }).ToList();
+            o.burns = g.burns.Select(C).ToList(); o.ramps = g.ramps.Select(r => { var x = C(r); x.H = H(r.H); x.Got = A(r.Got); return x; }).ToList();
             o.sun = C(g.sun); o.ban = C(g.ban); o.own = A(g.own); o.mv = A(g.mv); o.hist = g.hist.Select(A).ToList();
             o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
             if (g.tu != null) o.tu = new Teamup { Made = g.tu.Made, M = g.tu.M.Select(m => new TeamupMember { H = H(m.H), Base = m.Base }).ToList() };
             o.byShape = new Dictionary<string, int>(g.byShape); o.pst = new Dictionary<string, int>(g.pst);
-            o.hpc = A(g.hpc); o.hpq = L(g.hpq); o.hpFires = A(g.hpFires); o.hpPaid = A(g.hpPaid); o.hpIn = A(g.hpIn);
+            o.hpc = A(g.hpc); o.hpq = L(g.hpq); o.hpFires = A(g.hpFires); o.hpPaid = A(g.hpPaid); o.hpIn = A(g.hpIn); o.hpDive = A(g.hpDive);
+            o.last = C(g.last); if (o.last != null) o.last.Sh = A(g.last.Sh);
             return o;
         }
     }
@@ -69,6 +70,7 @@ namespace Heroes.Logic.Bots
         public int Level = 1, Rank;
         public string[] Contracts = new string[0];
         public AbilityPick[] Abilities;
+        public PiecePick[] PiecePicks;
         /// <summary>How many made-up refills each move is tried with. More is a steadier judge, not a cheat.</summary>
         public int Samples = 4;
         /// <summary>Seconds a person needs to see and make the next swap while a Rush runs.</summary>
@@ -97,6 +99,9 @@ namespace Heroes.Logic.Bots
                 case "shatter": case "wash": x = s.Hit + 9; break;
                 case "banish": case "ban": x = s.Hit + 6; break;
                 case "frenzy": case "forge": x = s.Hit + 14; break;
+                case "kiln": x = s.Hit + s.Rest * 1.5; break;
+                case "longshot": x = s.Hit + 10; break;
+                case "castnet": x = s.Hit + 10; break;
                 case "nuke": x = s.Hit; break;
                 default: x = s.Hit + 6; break;   // heals, shields, delays
             }
@@ -127,8 +132,9 @@ namespace Heroes.Logic.Bots
                 }
             }
             if (g.rush > 0) v += RushSecond * g.rush;
+            foreach (var h in g.team) if (h.Hp > 0) v += 0.8 * Blast * h.Shots;
             foreach (var u in g.burns) v += 0.9 * u.Per * u.Left;
-            foreach (var r in g.ramps) if (r.Kind == "surge") v += 0.9 * r.H.Atk * r.Per * Math.Min(r.Cap, r.N + 2 * r.Left);
+            foreach (var r in g.ramps) if (r.Kind == "kiln") v += 0.9 * r.H.Atk * g.atkMul * (r.Base + r.Per * Math.Min(r.Cap, r.N + 0.4 * r.Left)); else if (r.Kind == "surge") v += 0.9 * r.H.Atk * r.Per * Math.Min(r.Cap, r.N + 2 * r.Left);
             var bs = g.boss; if (g.lab.@break) v += Daze * bs.Brk / bs.BrkMax;
             if (g.vuln > 0) v += 120 * g.vuln; if (g.hex > 0) v += 120 * g.hex;
             if (bs.Kind == "mega") v += bs.Broken ? MegaStop : MegaStop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
@@ -145,7 +151,7 @@ namespace Heroes.Logic.Bots
             double v = 0;
             foreach (var h in g.team)
             {
-                string key = PiecePowerOf(h.Name)?.Key; if (key == null || !Rules.HeroPieceOn(g, h.Slot)) continue;
+                string key = Rules.PowerOf(h)?.Key; if (key == null || !Rules.HeroPieceOn(g, h.Slot)) continue;
                 int j = Rules.HeroCell(g, h.Slot); double hit = h.Atk * g.atkMul * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
                 if (key == "hearth") for (int b = 0; b < g.gems.Length; b++) if (Rules.GemAdj(j, b) && g.gems[b] == h.C) v += 0.7 * HearthBurn * hit;
                 if (key == "stonefall") v += 0.3 * StoneHit * hit * (g.GR - 1 - j / Gemc);   // the rows left to fall
@@ -236,7 +242,7 @@ namespace Heroes.Logic.Bots
         public BotResult Run(int seed, TeamPick[] team, int maxMoves = 600)
         {
             brng = new Rng(seed ^ 0x5bd1e995);
-            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = "moves", Lab = Lab, Contracts = Contracts, Boss = Boss, Level = Level, Rank = Rank, Abilities = Abilities });
+            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = "moves", Lab = Lab, Contracts = Contracts, Boss = Boss, Level = Level, Rank = Rank, Abilities = Abilities, Pieces = PiecePicks });
             double next = 0; int it = 0;
             while (!g.over && g.made < maxMoves && it++ < 2000000)
             {

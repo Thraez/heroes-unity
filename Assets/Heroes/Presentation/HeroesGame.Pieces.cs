@@ -168,7 +168,7 @@ namespace Heroes.Presentation
             if (pv.root.gameObject.activeSelf != on) pv.root.gameObject.SetActive(on);
             if (!on) return;
             var k = Tuning<HeroPieceTuning>.I; var h = g.team[s];
-            var pp = Data.PiecePowerOf(h.Name);
+            var pp = Rules.PowerOf(h);
             bool off = h.Hp <= 0 || (pp != null && !Rules.HeroPieceOn(g, s));
             float pq = piecePulse[s] / Mathf.Max(0.01f, k.pulseTime), pulse = pq < 1 ? Mathf.Sin(Mathf.PI * pq) : 0;
             PaintMedallion(pv, h, k.face, off, v.gem.color.a, pulse);
@@ -206,7 +206,7 @@ namespace Heroes.Presentation
             if (live)
                 for (int s = 0; s < g.team.Length; s++)
                 {
-                    var pp = Data.PiecePowerOf(g.team[s].Name); if (pp == null || !pp.Passive) continue;
+                    var pp = Rules.PowerOf(g.team[s]); if (pp == null || !pp.Passive) continue;
                     var c = Color.Lerp(cols[Mathf.Clamp(g.team[s].C, 0, 4)], Color.white, 0.2f);
                     foreach (int j in Rules.PieceAuraCells(g, s)) if (j >= 0 && j < 25) auraCol[j] = c;
                 }
@@ -327,7 +327,7 @@ namespace Heroes.Presentation
                         string key = e.Str("key");
                         Pulse(slot, false);
                         if (pieceFx != null) pieceFx.Power(e, g);
-                        bool passive = Data.PiecePowerOf(ValidSlot(slot) ? g.team[slot].Name : null)?.Passive ?? false;
+                        bool passive = Rules.PowerOf(ValidSlot(slot) ? g.team[slot] : null)?.Passive ?? false;
                         PieceNote(slot, PowerLine(e, key, slot), passive);
                         break;
                     }
@@ -401,6 +401,8 @@ namespace Heroes.Presentation
                 case "anvil": return who + " left a blast behind";
                 case "spring": return who + " healed the team " + JsMath.Round(100.0 * Data.SpringHeal).ToString(CultureInfo.InvariantCulture) + "%";
                 case "thread": return who + " tied the row together";
+                case "afterimage": return who + " broke " + n + (n == 1 ? " new gem" : " new gems");
+                case "dive": return who + " dived and broke " + n + (n == 1 ? " gem" : " gems");
                 case "moth": return e.Has("to") ? who + "'s moth set off a blast" : who + "'s moth found no blast";
                 case "flare": return n <= 0 ? null : who + " turned " + n + (n == 1 ? " gem " : " gems ") + colour;
                 case "tidepool": return who + " turned a gem " + colour;

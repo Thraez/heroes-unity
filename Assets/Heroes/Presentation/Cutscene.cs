@@ -292,7 +292,7 @@ namespace Heroes.Presentation
         // preview queue (HTML CDQ): kinds waiting to play one after another
         readonly Queue<string> queue = new Queue<string>();
         /// <summary>Kinds PreviewAll plays: every hero kind in the HTML's order, the boss-only kinds, then the finisher.</summary>
-        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "surge", "stoke", "swell", "bloom", "banish", "bash", "sunspot", "finisher" };
+        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "surge", "stoke", "swell", "bloom", "banish", "bash", "sunspot", "castnet", "wall", "kiln", "longshot", "reread", "finisher" };
 
         // ------------------------------------------------------------------ rules hold (HTML cdSync, cdHold, cdTick, cdTime)
 
@@ -1041,6 +1041,8 @@ namespace Heroes.Presentation
             { "surge", "Builds with every Tide gem you match" }, { "stoke", "Burns longer as you match Ember" },
             { "swell", "Heals more with every Tide gem" }, { "bloom", "Turns a colour into an ally's colour" },
             { "banish", "Shatters her own colour and stops it falling" }, { "bash", "Hits with the shield he kept" }, { "sunspot", "Lights the middle gem" },
+            { "castnet", "Sinks the Tide gems and heals" }, { "wall", "Matches shield the hero above" }, { "kiln", "Gathers heat, then one huge hit" },
+            { "longshot", "Your next matches grow by one" }, { "reread", "Repeats an ally's ability" },
         };
 
         static string Fmt(double v) => Math.Abs(v - Math.Round(v)) < 0.005 ? ((long)Math.Round(v)).ToString() : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);

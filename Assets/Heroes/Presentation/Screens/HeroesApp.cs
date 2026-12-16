@@ -405,7 +405,7 @@ namespace Heroes.Presentation
         {
             var seed = day != null ? day.Seed : UnityEngine.Random.Range(1, 1000000000);
             var o = Store.BuildOptions(seed);
-            if (day == null) { o.Team = CurrentTeam(); o.Abilities = AbilityChoices.Picks(Store); return o; }   // the Lab's ability switch; the daily keeps the abilities in the data
+            if (day == null) { o.Team = CurrentTeam(); o.Abilities = AbilityChoices.Picks(Store); o.Pieces = AbilityChoices.Pieces(Store); return o; }   // the Lab's ability switch; the daily keeps the abilities in the data
             var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
             o.Team = TeamPick.Picks(day.Team); o.Lab = lab; o.Contracts = new string[0]; o.Boss = null; o.Mode = "moves"; o.Level = 1; o.Rank = 0;
             return o;

@@ -116,6 +116,7 @@ namespace Heroes.Presentation
             l.Add(Toggle(TimedButton, SettingGroup.Debug, false, false));
             l.Add(Toggle(TestButtons, SettingGroup.Debug, false, false));
             foreach (var hero in AbilitySets.VariantHeroes()) l.Add(AbilityChoice(hero));
+            foreach (var hero in PieceHeroes()) l.Add(PieceChoice(hero));
             return l;
         }
 
@@ -124,7 +125,22 @@ namespace Heroes.Presentation
         /// <summary>The setting key of a hero's ability choice, such as ability.lio-briarshot.</summary>
         public static string AbilityKey(string hero) => AbilityPrefix + (hero ?? "").ToLowerInvariant().Replace(' ', '-');
         /// <summary>Every ability choice key, in roster order.</summary>
-        public static IEnumerable<string> AbilityKeys() { foreach (var hero in AbilitySets.VariantHeroes()) yield return AbilityKey(hero); }
+        public static IEnumerable<string> AbilityKeys() { foreach (var hero in AbilitySets.VariantHeroes()) yield return AbilityKey(hero); foreach (var hero in PieceHeroes()) yield return PieceKey(hero); }
+
+        /// <summary>Keys of the Lab's piece power switch; the value is "default" or the key of one of Data.PieceOptions.</summary>
+        public const string PiecePrefix = AbilityPrefix + "piece.";
+        /// <summary>The setting key of a hero's piece power choice, such as ability.piece.wren-gloamweaver.</summary>
+        public static string PieceKey(string hero) => PiecePrefix + (hero ?? "").ToLowerInvariant().Replace(' ', '-');
+        /// <summary>The heroes whose piece has more than one power to choose from, in roster order.</summary>
+        public static IEnumerable<string> PieceHeroes() { foreach (var col in Data.Heroes) foreach (var h in col) if (Data.PieceOptions.ContainsKey(h.Name)) yield return h.Name; }
+        static SettingInfo PieceChoice(string hero)
+        {
+            var ps = Data.PieceOptions[hero]; var values = new string[ps.Length + 1]; var labels = new string[ps.Length + 1];
+            values[0] = AbilityDefault; labels[0] = (Data.PiecePowerOf(hero)?.Name ?? "None") + " (default)";
+            for (int i = 0; i < ps.Length; i++) { values[i + 1] = ps[i].Key; labels[i + 1] = ps[i].Name; }
+            return new SettingInfo { key = PieceKey(hero), label = hero + ", piece", help = "What " + hero.Split(' ')[0] + "'s piece does on the board in your next fight.",
+                kind = SettingKind.Choice, group = SettingGroup.Lab, defaultChoice = AbilityDefault, choices = values, choiceLabels = labels };
+        }
 
         // One per hero with variants, in the Lab group and never a favourite, so it stays out of the short panel.
         static SettingInfo AbilityChoice(string hero)
@@ -133,7 +149,7 @@ namespace Heroes.Presentation
             values[0] = AbilityDefault; labels[0] = AbilityChoices.DefaultLabel(hero);
             for (int i = 0; i < vs.Length; i++) { values[i + 1] = vs[i].id; labels[i + 1] = vs[i].label; }
             string first = hero.Split(' ')[0];
-            return new SettingInfo { key = AbilityKey(hero), label = hero, help = "Which ability " + first + " uses in your next fight. The first choice is the new one.",
+            return new SettingInfo { key = AbilityKey(hero), label = hero, help = "Which ability " + first + " uses in your next fight. The first choice is the default.",
                 kind = SettingKind.Choice, group = SettingGroup.Lab, defaultChoice = AbilityDefault, choices = values, choiceLabels = labels };
         }
 
@@ -161,10 +177,13 @@ namespace Heroes.Presentation
         static SettingInfo Choice(string key, SettingGroup g, string def, string[] values, string[] labels) =>
             new SettingInfo { key = key, label = SettingText.Label(key), help = SettingText.Help(key), kind = SettingKind.Choice, group = g, defaultChoice = def, choices = values, choiceLabels = labels };
 
+        // The ability switch is made from the tables in the code, so its rows come from there even when the asset holds older ones.
+        static bool FromCode(string key) => key != null && key.StartsWith(AbilityPrefix, System.StringComparison.Ordinal);
+
         /// <summary>The entry for a key. A key missing from the asset (added to the code later) falls back to the code default.</summary>
         public SettingInfo Info(string key)
         {
-            foreach (var s in settings) if (s != null && s.key == key) return s;
+            if (!FromCode(key)) foreach (var s in settings) if (s != null && s.key == key) return s;
             if (codeInfos == null) codeInfos = BuildCodeInfos();
             foreach (var s in codeInfos) if (s.key == key) return s;
             return null;
@@ -173,10 +192,9 @@ namespace Heroes.Presentation
         /// <summary>All settings: the asset's entries, then any code-default keys the asset lacks.</summary>
         public List<SettingInfo> All()
         {
-            var l = new List<SettingInfo>(settings);
+            var l = settings.FindAll(s => s != null && !FromCode(s.key));
             if (codeInfos == null) codeInfos = BuildCodeInfos();
-            foreach (var c in codeInfos) { bool has = false; foreach (var s in settings) if (s != null && s.key == c.key) { has = true; break; } if (!has) l.Add(c); }
-            l.RemoveAll(s => s == null);
+            foreach (var c in codeInfos) { bool has = false; foreach (var s in l) if (s.key == c.key) { has = true; break; } if (!has) l.Add(c); }
             return l;
         }
 

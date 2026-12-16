@@ -131,6 +131,12 @@ namespace Heroes.Tests.PlayMode
             foreach (var name in LabPanel.Chips)
             {
                 app.OpenLabAt(name); yield return FxCapture.Frames(3); FxCapture.Shot("menu-4-lab-" + name.ToLowerInvariant());
+                if (name != "Abilities") continue;
+                // the rest of the long abilities list, a screen at a time
+                foreach (var s in Object.FindObjectsByType<ScrollRect>(FindObjectsSortMode.None))
+                    if (s.vertical && s.content.rect.height > s.viewport.rect.height * 2f)
+                        for (int k = 1; k <= 3; k++)
+                        { s.content.anchoredPosition += new Vector2(0, s.viewport.rect.height * 0.9f); yield return FxCapture.Frames(3); FxCapture.Shot("menu-4-lab-abilities-" + k); }
             }
             app.CloseLab();
             SettingsStore.ClearSavedPlayerSettings();
