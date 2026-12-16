@@ -10,4 +10,15 @@ FLIPS = {
     "ice-shatter": (6, 24, 256, 256, 30, False, False, "rime-burst", 1),
     "water-splash": (6, 24, 256, 256, 30, False, False, "tide-splash", 4),
     "water-wave": (6, 24, 256, 128, 20, True, False, "tide-wave", 1),
+    # second batch: nothing stands behind these, so no still painting
+    "water-burst": (6, 24, 256, 256, 30, False, False, None, 1),
+    "lightning-strike": (5, 20, 256, 256, 30, False, True, None, 1),
+    "slash-arc": (5, 20, 256, 256, 30, False, True, None, 1),
+    "heal-bloom": (6, 30, 256, 256, 20, True, True, None, 1),
+    "finisher": (4, 16, 384, 384, 18, False, False, None, 1),
+    "shadow-burst": (6, 30, 256, 256, 30, False, False, None, 1),
+    "root-burst": (6, 30, 256, 256, 30, False, False, None, 1),
+    "portal-swirl": (4, 16, 384, 384, 14, True, True, None, 1),
+    "ember-swirl": (6, 30, 256, 256, 20, True, True, None, 1),
+    "frost-burst": (5, 25, 256, 256, 30, False, True, None, 1),
 }

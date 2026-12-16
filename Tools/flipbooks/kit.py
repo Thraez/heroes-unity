@@ -178,7 +178,7 @@ def shrink(f, w, h):
     return np.stack([np.asarray(Image.fromarray(f[..., c].astype(np.float32)).resize((w, h), Image.BOX)) for c in range(f.shape[2])], -1)
 
 
-def pack(name, frames, cols, fps, cell=(256, 256), loop=False, additive=True):
+def pack(name, frames, cols, fps, cell=(256, 256), loop=False, additive=True, most=MAX_BYTES):
     """Writes Resources/VFX/flip-<name>.png and checks it. Frames: RGB for additive, premultiplied RGBA for alpha."""
     w, h = cell; n = len(frames); rows = -(-n // cols)
     assert w % 4 == 0 and h % 4 == 0 and cols * w <= 1536 and rows * h <= 1536 and 16 <= n <= 36 and cols * rows == n, "sheet size, or a row left part empty"
@@ -195,10 +195,43 @@ def pack(name, frames, cols, fps, cell=(256, 256), loop=False, additive=True):
     im = Image.fromarray((sheet * 255 + 0.5).astype(np.uint8)); im = im.convert("RGB") if additive else im
     path = os.path.join(VFX, "flip-" + name + ".png")
     buf = io.BytesIO(); im.save(buf, "PNG", optimize=True); kind = "full colour"
-    if buf.tell() > MAX_BYTES:   # too big: 256 picked colours keep the flat painted tones
-        im = im.quantize(256, method=Image.Quantize.FASTOCTREE if not additive else Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-        buf = io.BytesIO(); im.save(buf, "PNG", optimize=True); kind = "256 colours"
+    raw = np.asarray(im).astype(np.float32)
+    for q in (3, 4, 6, 8, 11, 15):   # too big: fewer shades, evenly spaced, which the flat painted tones hide. No palette: Unity's reader of see-through palettes is untested here
+        if buf.tell() <= most: break
+        im = Image.fromarray(np.clip(np.round(raw / q) * q, 0, 255).astype(np.uint8)); buf = io.BytesIO(); im.save(buf, "PNG", optimize=True); kind = f"shades {q} apart"
     open(path, "wb").write(buf.getvalue())
     seam = f", seam {d[0] / np.mean(d[1:]):.2f} of a normal step" if loop else ""
     if loop: assert d[0] < 1.5 * np.max(d[1:]), name + " jumps at the loop"
     print(f"{name}: {n} frames, {cols} x {rows} cells of {w} x {h}, {fps} fps, peak frame {peak}{seam}, {buf.tell() // 1024} KB, {kind}")
+
+
+def ribbon(dst, tex, pts, half, u0=0.0, u1=1.0, hole=None, tint=None, dense=1.0):
+    """Lays a premultiplied strip painting along a line of points, u0 to u1 of it from the first point to the last. half: the
+    strip's half height in pixels at each point. hole(u, v) 0..1 keeps or cuts; tint(u, v, rgba) recolours. Later parts cover earlier. dense: more for a line that bends
+    hard, where the outer side would show gaps."""
+    pts = np.asarray(pts, np.float32); half = np.broadcast_to(np.asarray(half, np.float32), len(pts))
+    seg = np.hypot(*np.diff(pts, axis=0).T); at = np.concatenate([[0], np.cumsum(seg)]); long = at[-1]; wide = float(half.max()) * 2
+    if long < 2 or wide < 1: return
+    n, m = int(long * 2.2 * dense) + 2, int(wide * 1.7) + 2; s = np.linspace(0, long, n); P = np.stack([np.interp(s, at, pts[:, c]) for c in (0, 1)], 1); W = np.interp(s, at, half)
+    d = np.gradient(P, axis=0); k = max(3, int(wide * .5 * dense)) | 1; pad = np.pad(d, ((k // 2, k // 2), (0, 0)), "edge"); d = np.stack([np.convolve(pad[:, c], np.ones(k) / k, "valid") for c in (0, 1)], 1)
+    d /= np.hypot(*d.T)[:, None] + 1e-6; v = np.linspace(-1, 1, m, dtype=np.float32)
+    X = P[:, :1] - d[:, 1:] * v * W[:, None]; Y = P[:, 1:] + d[:, :1] * v * W[:, None]; u = np.broadcast_to((u0 + (u1 - u0) * s / long)[:, None], X.shape).astype(np.float32); V = np.broadcast_to(v, X.shape)
+    th, tw = tex.shape[:2]; c = sample(tex, u * tw, (V + 1) / 2 * th)
+    if tint is not None: c = tint(u, V, c)
+    if hole is not None: c = c * hole(u, V)[..., None]
+    h, w = dst.shape[:2]; i = np.floor(X).astype(int); j = np.floor(Y).astype(int); ok = (i >= 0) & (i < w) & (j >= 0) & (j < h) & (c[..., 3] > .02)
+    lay = np.zeros((h * w, 4), np.float32); lay[(j * w + i)[ok]] = c[ok]; over(dst, lay.reshape(h, w, 4))
+
+
+class Carry:
+    """Remembers where every bit of a picture came from while a Flow moves it, so a painting can be torn and curled without going soft."""
+    def __init__(self, n, seed, kick, cells=7):
+        self.n = n; self.f = Flow(n); self.f.swirl(Noise(n, n, cells, seed, octaves=2)() * kick); self.f.project(); self.mx, self.my = grid(n)
+
+    def step(self, dt, eps=9, drag=.9, eu=0, ev=0):
+        f = self.f; f.curl_up(eps, dt); f.project(); f.u *= 1 - drag * dt; f.v *= 1 - drag * dt
+        bx, by = f.back(dt, eu, ev); f.carry(bx, by); self.mx, self.my = sample(self.mx, bx, by), sample(self.my, bx, by)
+
+    def where(self, r):
+        """For each pixel of an r x r picture, the place in that picture it came from."""
+        x, y = grid(r); k = r / self.n; return sample(self.mx, x / k, y / k) * k, sample(self.my, x / k, y / k) * k
