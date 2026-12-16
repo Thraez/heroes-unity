@@ -167,6 +167,7 @@ namespace Heroes.Tests.EditMode
         public void EveryPoseOfEveryListedHeroHasAPointAndAPicture()
         {
             var k = UnityEngine.ScriptableObject.CreateInstance<HeroPoseTuning>();
+            CollectionAssert.DoesNotContain(System.Enum.GetNames(typeof(HeroPoseTuning.Smear)), "Rings", "thin rings over the row read as stray lines");
             foreach (var l in k.heroes)
                 foreach (HeroPose p in System.Enum.GetValues(typeof(HeroPose)))
                 {

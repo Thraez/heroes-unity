@@ -11,7 +11,7 @@ namespace Heroes.Presentation
     public sealed class HeroPoseTuning : TuningAsset
     {
         /// <summary>What the strike leaves in the air.</summary>
-        public enum Smear { Arc, Straight, Ground, Rings }
+        public enum Smear { Arc, Straight, Ground }
 
         [Serializable]
         public sealed class Point
@@ -84,7 +84,7 @@ namespace Heroes.Presentation
                 P(HeroPose.Base, 898, 647, 468, 447), P(HeroPose.IdleB, 898, 647, 468, 447), P(HeroPose.Windup, 1014, 647, 389, 382),
                 P(HeroPose.Strike, 1078, 787, 1244, 117, 1.12f), P(HeroPose.Follow, 997, 667, 1139, 1746), P(HeroPose.Hurt, 783, 757, 327, 1608),
                 P(HeroPose.Down, 940, 743, 830, 1103), P(HeroPose.Cheer, 906, 664, 579, 228)),
-            L("mirel-tidecall", 699, 1210.5f, 0.949f, false, Smear.Rings,
+            L("mirel-tidecall", 699, 1210.5f, 0.949f, false, Smear.Arc,
                 P(HeroPose.Base, 661, 846, 909, 666), P(HeroPose.Windup, 716, 755, 518, 1488),
                 P(HeroPose.Strike, 1048, 865, 1394, 749), P(HeroPose.Follow, 652, 862, 1113, 809), P(HeroPose.Hurt, 664, 845, 896, 1424),
                 P(HeroPose.Down, 882, 918, 803, 1322, 1.07f), P(HeroPose.Cheer, 646, 878, 1014, 602)),

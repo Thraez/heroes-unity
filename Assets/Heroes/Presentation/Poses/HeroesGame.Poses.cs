@@ -197,9 +197,7 @@ namespace Heroes.Presentation
             float bow = v.look.smear == HeroPoseTuning.Smear.Straight ? 0 : k.smearBow, width = (cast ? k.smearWidth.y : k.smearWidth.x) * power, life = cast ? k.smearLife.y : k.smearLife.x;
             PoseSmear.Play(Director, cast, from, mid + (mid - hip).normalized * Vector2.Distance(from, to) * bow, to, width, k.smearAlpha, life, hot, glow);
             float big = cast ? 1.6f : power;
-            if (v.look.smear == HeroPoseTuning.Smear.Rings)
-                for (int n = 0; n < (cast ? 3 : 2); n++) Director.BehindFigures(Heroes.VFX.Fx.Ring(FxLayer.Impact, to, glow, 14, (44 + 26 * n) * big, 0.2f + 0.07f * n, 1.6f, true, 0.04f * n));
-            else if (v.look.smear == HeroPoseTuning.Smear.Ground)
+            if (v.look.smear == HeroPoseTuning.Smear.Ground)
                 Director.BehindFigures(Heroes.VFX.Fx.Ring(FxLayer.Impact, new Vector2(to.x, FightLayout.Feet(i).y + 12), glow, 40, 120 * big, 0.26f, 1.6f, true, 0, 0.3f));
             int count = Mathf.RoundToInt((cast ? k.sparks.y : k.sparks.x * power) * (p.fast ? 0.5f : 1f)); if (count <= 0) return;
             to.x = Mathf.Min(to.x, W - 6);
