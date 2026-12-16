@@ -740,9 +740,9 @@ namespace Heroes.Presentation.Bosses
             megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge);
         }
 
-        public override void Hit(double d, bool big, int c)
+        public override void Hit(double d, bool big, int c, float sourceX = float.NaN)
         {
-            base.Hit(d, big, c);
+            base.Hit(d, big, c, sourceX);
             bladeVel += big ? -240 : -70;
             if (big)
             {
