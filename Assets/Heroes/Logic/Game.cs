@@ -199,6 +199,9 @@ namespace Heroes.Logic
     {
         public readonly string T;
         public readonly List<KeyValuePair<string, object>> Fields = new List<KeyValuePair<string, object>>(6);
+        // Presentation-only causal metadata. Deliberately not serialized in Fields or the JS parity trace.
+        public IReadOnlyList<int> IgnitedSpecials;
+        public IReadOnlyList<int> IgnitedColours;
         public GameEvent(string t) { T = t; }
         public GameEvent Add(string k, object v) { Fields.Add(new KeyValuePair<string, object>(k, v)); return this; }
         public bool Has(string k) { foreach (var f in Fields) if (f.Key == k) return true; return false; }
