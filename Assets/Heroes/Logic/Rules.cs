@@ -742,6 +742,7 @@ namespace Heroes.Logic
             int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n]; g.prime = new bool[n];
             if (g.lab.heropieces) StartHeroPieces(g);
             do { for (int j = 0; j < n; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0 || !HasMove(g));
+            if (g.hpc != null && g.lab.hpstart) PutHeroPieces(g);
         }
         public static List<Group> FindGroups(Game g) => FindGroups(g, g.gems, g.piece);
         // gems/piece can be stand-ins (the bot's lookahead scores a guessed board this way).
@@ -874,7 +875,7 @@ namespace Heroes.Logic
         }
         static void Gravity(Game g)
         {
-            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var Q = g.prime; var H = g.hpc; var fall = new int[G.Length];
+            var G = g.gems; var S = g.sg; var I = g.ice; var P = g.piece; var Q = g.prime; var H = g.hpc; var fall = new int[G.Length]; List<int> came = null;
             for (int c = 0; c < Gemc; c++)
             {
                 var col = new List<(int k, int r, int s, int i, Piece p, bool q, int h)>();
@@ -884,10 +885,16 @@ namespace Heroes.Logic
                 {
                     int j = r * Gemc + c;
                     if (n < col.Count) { var e = col[n]; G[j] = e.k; S[j] = e.s; I[j] = e.i; P[j] = e.p; Q[j] = e.q; if (H != null) H[j] = e.h; fall[j] = r - e.r; }
-                    else { G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; Q[j] = false; if (H != null) H[j] = -1; fall[j] = fresh; }
+                    else
+                    {
+                        G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; Q[j] = false; fall[j] = fresh;
+                        if (H == null) continue;
+                        int s = PieceDue(g); H[j] = s; if (s >= 0) { G[j] = g.team[s].C; (came ??= new List<int>()).Add(j); }
+                    }
                 }
             }
             Ev(g, E("fall").Add("fall", fall));
+            if (came != null) foreach (int j in came) Ev(g, Hp("back").Add("j", j).Add("slot", H[j]).Add("fall", true));   // a piece that fell in as a new gem; its cell is where it landed
         }
         // Who acts on a match of colour c: the living heroes of that colour (they split it), or with freepick and a colour nobody has,
         // one random living hero hitting with its own attack and no charge (owner false).

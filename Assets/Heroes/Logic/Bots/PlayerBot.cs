@@ -37,7 +37,7 @@ namespace Heroes.Logic.Bots
             o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
             if (g.tu != null) o.tu = new Teamup { Made = g.tu.Made, M = g.tu.M.Select(m => new TeamupMember { H = H(m.H), Base = m.Base }).ToList() };
             o.byShape = new Dictionary<string, int>(g.byShape); o.pst = new Dictionary<string, int>(g.pst);
-            o.hpc = A(g.hpc); o.hpq = L(g.hpq); o.hpFires = A(g.hpFires); o.hpPaid = A(g.hpPaid);
+            o.hpc = A(g.hpc); o.hpq = L(g.hpq); o.hpFires = A(g.hpFires); o.hpPaid = A(g.hpPaid); o.hpIn = A(g.hpIn);
             return o;
         }
     }

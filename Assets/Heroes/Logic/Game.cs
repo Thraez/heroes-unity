@@ -25,8 +25,7 @@ namespace Heroes.Logic
         public bool chaintaper, noblastchain, banishkeep;
         // Hero piece variants: they do nothing unless 'heropieces' is on too.
         // hpstart: the five pieces are on the board from the first move, instead of arriving after their hero's first cast.
-        // hpturn: a piece comes back by turning a gem of its hero's colour that already lies on the board into itself.
-        public bool hpstart, hpcharge, hpturn;
+        public bool hpstart, hpcharge;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -178,6 +177,7 @@ namespace Heroes.Logic
         // Hero pieces (switch 'heropieces', HeroPieces.cs); the arrays and the list are null while the switch is off.
         public int[] hpc;           // the hero slot whose piece sits in each cell, or -1
         public List<int> hpq;       // slots whose piece is off the board, in the order they were cleared
+        public int[] hpIn;          // for a queued slot: its piece is this many new gems away (1: the next one), or 0 while not on its way
         public int[] hpFires;       // how often each slot's piece power worked
         public int hpStepMade;      // the move (made) Sola's free step was last used on
         public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed

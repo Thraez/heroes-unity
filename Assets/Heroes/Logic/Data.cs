@@ -165,6 +165,7 @@ namespace Heroes.Logic
         public static double HearthBurn = 3.5;   // Hearth: the hit for each Ember gem touching the piece after a move, in attacks
         // Lab 'hpcharge': the share of its bar a hero gains from a match through its own piece.
         public static double PieceMatchCharge = 0.2;
+        public static int PieceWithin = 5;   // with no gem of its colour to take over, a piece is one of this many next new gems
         public static double PieceTeamCharge = 0.5;   // side by side: charge for each hero in the group, once per hero per move
         public static PiecePowerDef PiecePowerOf(HeroDef h) => h != null ? PiecePowerOf(h.Name) : null;
         public static PiecePowerDef PiecePowerOf(string hero) => hero != null && PiecePowers.TryGetValue(hero, out var p) ? p : null;
@@ -262,10 +263,9 @@ namespace Heroes.Logic
             new SwitchDef("fusion", "Special fusion", "Special fusion: swapping two special gems always works. Blast + blast clears a 3-wide cross, blast + prism turns every gem of the blast's colour into blasts, prism + prism clears the board"),
             new SwitchDef("swapplaces", "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack"),
             new SwitchDef("bonds", "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)"),
-            new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board, from its first ability on. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up"),
-            new SwitchDef("hpstart", "Pieces start on the board", "Pieces start on the board: with Hero pieces on, all five hero pieces are there from the first move instead of dropping in after each hero's first ability"),
+            new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board, from its first ability on. Its piece power works where it sits, or when it is cleared; a cleared hero piece comes back by turning a random gem of its colour into itself, or falls in among the next 5 new gems if there is none, and hero pieces side by side team up"),
+            new SwitchDef("hpstart", "Pieces start on the board", "Pieces start on the board: with Hero pieces on, all five hero pieces take over random gems of their colours before the first move instead of coming after each hero's first ability"),
             new SwitchDef("hpcharge", "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, a hero's bar fills by a fifth for each match through its own piece and no longer from plain gems of its colour"),
-            new SwitchDef("hpturn", "Pieces take over a gem", "Pieces take over a gem: with Hero pieces on, a hero's piece no longer drops in at the top; a gem of its colour already on the board turns into it, and it waits while there is none"),
             new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both"),
             new SwitchDef("chaintaper", "Long chains charge less", "Long chains charge less: from the fourth link of a chain on, each link fills ability bars 70% as much as the one before, never under a quarter of a plain match. Damage stays the same"),
             new SwitchDef("noblastchain", "Blasts do not chain", "Blasts do not chain: a blast or prism caught in another one's blast is cleared like a plain gem and does not go off"),
