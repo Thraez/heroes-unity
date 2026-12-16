@@ -42,6 +42,8 @@ namespace Heroes.VFX
         public string art;                       // painted sheet name (FxArt, 4 x 1 cells, random start frame); null or missing: the shape
         public int artCell = -1;                 // 0 and up: every particle shows this cell of the sheet; -1: a random cell each
 
+        public float carry = 0;                  // trail only: share of the moving point's speed new particles leave with, along its way (0: they stand where they are dropped)
+        public float swirl = 0;                  // trail only: px the place they leave from swings to either side of the path, so the trail swirls
         public string flip;                      // flipbook name (FxArt.Flip): every particle plays it, once over its life or round and round when it loops
 
         public FxBurst Clone() => (FxBurst)MemberwiseClone();
@@ -275,7 +277,7 @@ namespace Heroes.VFX
             r.sortingOrder = order;
             r.alignment = ParticleSystemRenderSpace.View;
 
-            if (S != null) S.Track(ps, b.speed, oneShot, b.real, b.trail);
+            if (S != null) S.Track(ps, b.speed, oneShot, b.real, b.trail, new Vector2(b.carry, b.swirl));
             ps.Play(true);
             if (b.rate > 0 && b.start > 0) ps.Emit(Mathf.Max(1, Mathf.RoundToInt(b.start * scale)));
             return ps;

@@ -151,22 +151,25 @@ namespace Heroes.VFX
 
         // systems that ignore hit-stop and slow-mo, systems whose particles stay behind a moving emitter, and the emitters that move
         readonly HashSet<ParticleSystem> reals = new HashSet<ParticleSystem>(), trails = new HashSet<ParticleSystem>();
-        sealed class Follower { public ParticleSystem ps; public Func<Vector2> point; public bool trail; }
+        // trails that carry the speed of their point and swirl round its path: (share of the speed, px of the swirl)
+        readonly Dictionary<ParticleSystem, Vector2> carries = new Dictionary<ParticleSystem, Vector2>();
+        sealed class Follower { public ParticleSystem ps; public Func<Vector2> point; public bool trail; public Vector2 carry, last; public float age, arc; public bool moved; }
         readonly List<Follower> follows = new List<Follower>();
         /// <summary>How many emitters are following a point (tests).</summary>
         public int Following => follows.Count;
 
-        void Forget(ParticleSystem ps) { if (ReferenceEquals(ps, null)) return; speeds.Remove(ps); reals.Remove(ps); trails.Remove(ps); }
+        void Forget(ParticleSystem ps) { if (ReferenceEquals(ps, null)) return; speeds.Remove(ps); reals.Remove(ps); trails.Remove(ps); carries.Remove(ps); }
 
         /// <summary>Moves the emitter to <paramref name="point"/> (px of its parent layer) now and every frame until the system is gone. Use <see cref="Fx.Follow"/>.</summary>
         public void Follow(ParticleSystem ps, Func<Vector2> point)
         {
             follows.RemoveAll(x => x.ps == ps);
             var f = new Follower { ps = ps, point = point, trail = trails.Contains(ps) };
-            follows.Add(f); MoveTo(f);
+            if (f.trail && carries.TryGetValue(ps, out var c)) { f.carry = c; f.arc = ps.shape.arc; }
+            follows.Add(f); MoveTo(f, 0);
         }
 
-        static void MoveTo(Follower f)
+        static void MoveTo(Follower f, float dt)
         {
             var p = f.point();
             if (!float.IsFinite(p.x) || !float.IsFinite(p.y)) return;
@@ -174,7 +177,22 @@ namespace Heroes.VFX
             if (!f.trail) { rt.anchoredPosition = p; return; }
             // the system stands still and only the place new particles appear moves, so the old ones stay in the air
             var at = p - rt.anchoredPosition;
-            var sh = f.ps.shape; sh.position = at;
+            var sh = f.ps.shape;
+            if (f.carry != Vector2.zero && dt > 0)
+            {
+                // new particles leave along the flight at a share of its speed, so the trail runs on behind the head instead of
+                // hanging where it was dropped, and the place they leave from turns round the path, so the trail swirls
+                f.age += dt; var go = f.moved ? (p - f.last) / dt : Vector2.zero; f.last = p; f.moved = true;
+                float speed = go.magnitude;
+                if (speed > 1)
+                {
+                    var m = f.ps.main; m.startSpeed = new ParticleSystem.MinMaxCurve(speed * f.carry.x * 0.6f, speed * f.carry.x);
+                    sh.rotation = new Vector3(0, 0, Mathf.Atan2(go.y, go.x) * Mathf.Rad2Deg - f.arc / 2);
+                    at += Vector2.Perpendicular(go / speed) * Mathf.Sin(f.age * 26f) * f.carry.y;
+                }
+            }
+            else if (f.carry != Vector2.zero) { f.last = p; f.moved = true; }
+            sh.position = at;
             var v = f.ps.velocityOverLifetime;
             if (v.enabled) { v.orbitalOffsetX = at.x; v.orbitalOffsetY = at.y; }   // the centre of an inward pull moves with it
         }
@@ -186,17 +204,18 @@ namespace Heroes.VFX
                 var f = follows[i];
                 if (f.ps == null) { follows.RemoveAt(i); continue; }
                 if (Frozen) continue;
-                try { MoveTo(f); } catch (Exception e) { Debug.LogException(e); follows.RemoveAt(i); }
+                try { MoveTo(f, reals.Contains(f.ps) ? FxClock.RealDt : FxClock.Dt); } catch (Exception e) { Debug.LogException(e); follows.RemoveAt(i); }
             }
         }
 
         /// <summary>Puts a particle system on the effect clock and the system budget. <paramref name="real"/>: it ignores hit-stop
         /// and slow-mo and stops only on pause. <paramref name="trail"/>: its particles stay behind when it follows a point.</summary>
-        public void Track(ParticleSystem ps, float speed = 1f, bool oneShot = true, bool real = false, bool trail = false)
+        public void Track(ParticleSystem ps, float speed = 1f, bool oneShot = true, bool real = false, bool trail = false, Vector2 carry = default)
         {
             speeds[ps] = speed;
             if (real) reals.Add(ps);
             if (trail) trails.Add(ps);
+            if (trail && carry != Vector2.zero) carries[ps] = carry;
             systems.Add(ps);
             if (oneShot)
             {
@@ -365,6 +384,13 @@ namespace Heroes.VFX
         }
 
         public int LiveItems => items.Count;
+
+        /// <summary>Particle systems alive now (the cap is FxFeel.maxSystems).</summary>
+        public int LiveSystems { get { int n = 0; for (int i = 0; i < systems.Count; i++) if (systems[i] != null) n++; return n; } }
+        /// <summary>Particles alive now, over every tracked system (measuring and tests).</summary>
+        public int LiveParticles { get { int n = 0; for (int i = 0; i < systems.Count; i++) if (systems[i] != null) n += systems[i].particleCount; return n; } }
+        /// <summary>Flipbooks on screen now, counted by their graphic (measuring and tests).</summary>
+        public int LiveFlips { get { int n = 0; for (int i = 0; i < items.Count; i++) if (items[i].data is FlipGraphic) n++; return n; } }
 
         Tonemapping tonemap;
         /// <summary>Overrides the project tonemapper on the effect volume (review A/B shots): 0 none, 1 neutral, 2 ACES, -1 off.</summary>

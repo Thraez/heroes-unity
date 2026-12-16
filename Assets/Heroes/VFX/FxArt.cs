@@ -54,7 +54,6 @@ namespace Heroes.VFX
         {
             { "flip-fire-burst", new FlipSheet(5, 5, 25, 30, false, 8) },
             { "flip-fire-stream", new FlipSheet(6, 4, 24, 24, true, 18, true) },
-            { "flip-water-splash", new FlipSheet(6, 4, 24, 30, false, 11, true) },
             { "flip-water-wave", new FlipSheet(6, 4, 24, 20, true, 18, true) },
             { "flip-dust-puff", new FlipSheet(6, 4, 24, 30, false, 12, true) },
             { "flip-leaf-swirl", new FlipSheet(6, 5, 30, 30, false, 15, true) },
@@ -101,6 +100,14 @@ namespace Heroes.VFX
             t = s != null ? s.texture : Resources.Load<Texture2D>("VFX/" + name);
             texCache[name] = t;
             return t;
+        }
+
+        /// <summary>Flipbooks loaded so far and what they weigh on a phone at one byte a pixel (how ArtPostprocessor packs effect art), for measuring.</summary>
+        public static int LoadedFlips(out long bytes)
+        {
+            int n = 0; bytes = 0;
+            foreach (var name in flips.Keys) if (texCache.TryGetValue(name, out var t) && t != null) { n++; bytes += (long)t.width * t.height; }
+            return n;
         }
 
         /// <summary>True when the painted texture is there.</summary>

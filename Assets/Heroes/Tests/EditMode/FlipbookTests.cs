@@ -85,7 +85,7 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(f.cols * f.rows, f.frames, name + " has empty cells"); Assert.Less(f.peak, f.frames, name);
                 var last = FxArt.Get(name, f.frames - 1); Assert.AreEqual(t.width / f.cols, last.rect.width, 0.01f, name); Assert.AreEqual(0, last.rect.y, 0.01f, name + ": the last frame is in the bottom row");
             }
-            Assert.AreEqual(9, n);
+            Assert.AreEqual(8, n);
         }
 
         [Test]

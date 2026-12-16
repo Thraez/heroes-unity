@@ -475,9 +475,11 @@ namespace Heroes.Presentation.Abilities
             }
             if (!s.Calm && landSlots.Count > 0 && s.At(k.landAt, "land"))
             {
-                // the streams land on the heroes' chests together: one small splash of drop-blue water
+                // the streams land on the heroes' chests together: the water breaks behind each figure, its drops fly up and
+                // fall in front, and a ring runs out at each hero's feet
                 var at = new List<Vector2>(); foreach (int slot in landSlots) at.Add(HeroesFx.Card(slot));
-                s.EmitAt(FxLayer.Impact, at, KindsBKit.Burst(k.landSplash, 1600), 20);
+                ElementFx.WaterAt(at, k.landBreak.x, s.fx, false, 0, k.landBreak.y);
+                foreach (int slot in landSlots) ElementFx.Ripple(FxLayer.Impact, HeroesFx.CardFeet(slot) + Vector2.up * 6, k.landBreak.x * 0.8f, 0.12f);
             }
             if (n > 0 && s.At(k.waveAt, "crest")) { if (s.Calm) Waterline(s, k); else CrestSpray(s, k); }
             // after: a few bubbles off the ledge, one system; it outlives the shot
