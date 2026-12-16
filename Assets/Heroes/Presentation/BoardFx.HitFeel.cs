@@ -103,6 +103,7 @@ namespace Heroes.Presentation
 
         void ClearNextLight()
         {
+            if (nextLight != null && nextLight.Alive) nextLight.go.SetActive(false);
             EndItem(nextLight);
             nextLight = null;
             nextLightCell = -1;

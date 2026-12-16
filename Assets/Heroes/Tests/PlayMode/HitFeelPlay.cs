@@ -222,7 +222,7 @@ namespace Heroes.Tests.PlayMode
                 else { Assert.IsNull(rim); before = pixels; normalScale = scale; }
                 fx.G.prime[13] = false;
                 Blast(fx, 13, 1, 13, 14);
-                yield return null;
+                yield return FxCapture.Frames(3);
                 Assert.IsNull(fx.S.Layer(FxLayer.BoardFx).Find("Next special rim"));
             }
         }
