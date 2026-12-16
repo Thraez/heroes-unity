@@ -43,7 +43,7 @@ namespace Heroes.Tests.PlayMode
         // The boss is pushed far off so no attack lands during the shots.
         static void Set(Game g, string[] rows, params (int slot, int cell)[] at)
         {
-            g.hpq.Clear(); g.boss.Timer = 999; g.boss.Hp = g.boss.Max = 1e7; g.boss.BrkMax = 1e9;
+            g.hpq.Clear(); System.Array.Clear(g.hpIn, 0, 5); g.boss.Timer = 999; g.boss.Hp = g.boss.Max = 1e7; g.boss.BrkMax = 1e9;
             for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.ice[j] = 0; g.piece[j] = null; g.prime[j] = false; g.hpc[j] = -1; }
             foreach (var (slot, cell) in at) { Assert.AreEqual(g.team[slot].C, g.gems[cell], "test board: cell " + cell + " has the wrong colour"); g.hpc[cell] = slot; }
             foreach (var h in g.team) if (!h.Bench && Rules.HeroCell(g, h.Slot) < 0) g.hpq.Add(h.Slot);
@@ -317,8 +317,7 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(top.x, wm.x, 3f, "the waiting face is not over column 0");
             Assert.Greater(wm.y, top.y, "the waiting face should sit above the top row");
             FacesOnBoard(hg, g, "waiting");
-            // a match in her column: once the board settles she comes back to the top of it. The rules refuse a return that
-            // would make a match or take plays away, and the refill is random, so stage it again if she has to wait.
+            // a match: once the board settles she takes over a gem of her colour. The refill is random, so stage it again if none is left.
             bool back = false;
             System.Action<GameEvent> on = e => { if (Op(e, "back") && e.Int("slot") == 0) back = true; };
             hg.Seen += on;
@@ -336,6 +335,20 @@ namespace Heroes.Tests.PlayMode
             Assert.IsNotNull(hg.PieceFace(0), "Vessa's medallion after she came back");
             yield return FxCapture.Frames(20);
             Assert.IsNull(hg.PieceWaiting(0), "the waiting face should be gone once she is back");
+        }
+
+        [UnityTest]
+        public IEnumerator FallsIn()
+        {
+            yield return Begin();
+            var hg = FxCapture.Game; var g = hg.Game;
+            Set(g, TopRow, (1, 1), (2, 2), (3, 3), (4, 4)); g.hpIn[0] = 2;   // no gem to take over last time: the second new gem is hers
+            yield return FxCapture.Frames(5);
+            int at = -1; System.Action<GameEvent> on = e => { if (Op(e, "back") && e.Int("slot") == 0) { at = e.Int("j"); Assert.IsTrue(e.Bool("fall")); } };
+            hg.Seen += on; Assert.IsTrue(Rules.SwapGems(g, 10, 11), "the staged swap was refused");
+            for (int i = 0; i < 600 && at < 0; i++) yield return null;
+            for (int i = 0; i < 4; i++) { FxCapture.Shot("pm_fall_" + i); yield return FxCapture.Frames(5); }
+            hg.Seen -= on; Assert.GreaterOrEqual(at, 0, "Vessa never fell in");
         }
     }
 }
