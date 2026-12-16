@@ -3,7 +3,7 @@ using System;
 namespace Heroes.Presentation
 {
     /// <summary>The painted poses of a hero in the row, one file each in Resources/Poses/&lt;slug&gt;.</summary>
-    public enum HeroPose { Base, IdleB, Windup, Strike, Follow, Hurt, Down, Cheer }
+    public enum HeroPose { Base, IdleB, Windup, Strike, Follow, Hurt, Down, Cheer, Strike2 }
 
     /// <summary>What a hero in the row is doing now, the weakest first: a stronger one covers a weaker one.</summary>
     public enum PoseAct { Idle, Cheer, Attack, Hurt, Cast, Down }

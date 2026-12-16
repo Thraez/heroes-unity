@@ -87,7 +87,7 @@ namespace Heroes.Presentation
         void SeatPoses(int i, HeroView v, HeroStageTuning k, bool fresh)
         {
             var pk = Tuning<HeroPoseTuning>.I; string name = g.team[i].Name, slug = HeroArtLibrary.Slug(name);
-            v.look = v.artFigure && HeroPoseArt.Has(slug) ? pk.Find(slug) : null; v.shown = null; v.shownCast = false; v.behind = v.casting = false; v.castK = v.castX = v.figShift = 0;
+            v.look = v.artFigure && HeroPoseArt.Has(slug) ? HeroPoseLook.Find(slug) : null; v.shown = null; v.shownCast = false; v.behind = v.casting = false; v.castK = v.castX = v.figShift = 0;
             if (v.look == null) { v.player = null; return; }
             if (v.player == null) { v.player = new PosePlayer { phase = i * 0.37f }; fresh = true; }
             v.player.m = pk.motion; v.player.hasIdleB = v.look.idleB;
@@ -104,7 +104,7 @@ namespace Heroes.Presentation
         /// sides that the prop stays in view from the deepest coil to the strike.</summary>
         static float CastShift(int slot, HeroView v, HeroPoseTuning k)
         {
-            HeroPoseTuning.Point strike = v.look.At(HeroPose.Strike), coil = v.look.At(HeroPose.Windup); if (strike == null) return 0;
+            HeroPoseLook.Point strike = v.look.At(HeroPose.Strike), coil = v.look.At(HeroPose.Windup); if (strike == null) return 0;
             float at = FightLayout.Col(slot) + v.hipAt.x, hit = at + (strike.tip.x - k.hips.x) * v.poseU * strike.scale;
             float wind = coil == null ? at : at + (coil.tip.x - k.hips.x - k.motion.coilBack) * v.poseU * coil.scale;
             float shift = slot < N - 1 ? strike.shift : 0;
@@ -136,7 +136,7 @@ namespace Heroes.Presentation
             float shift = slot < N - 1 ? pt.shift : 0;
             float over = FightLayout.Col(slot) + v.hipAt.x + shift + (pt.tip.x - k.hips.x) * v.poseU * pt.scale - (W - k.edge);
             if (over > 0) { edge = true; shift = Mathf.Max(shift - over, -k.edgeMost); }
-            return p == HeroPose.Strike ? shift : shift * 0.5f;   // the follow-through is half way back
+            return p != HeroPose.Follow ? shift : shift * 0.5f;   // the follow-through is half way back
         }
 
         /// <summary>The prop's tip in a pose, play pixels, with the hero standing at rest in its slot.</summary>
@@ -219,10 +219,10 @@ namespace Heroes.Presentation
             Color hot = HeroesPalette.Core(c), glow = HeroesPalette.Glow(c);
             HeroTip(i, HeroPose.Windup, out var from, cast); HeroTip(i, HeroPose.Strike, out var to, cast); var mid = (from + to) / 2;
             var hip = new Vector2(FightLayout.Col(i) + v.hipAt.x + v.castX, Tuning<HeroStageTuning>.I.hipLine + v.hipAt.y);
-            float bow = v.look.smear == HeroPoseTuning.Smear.Straight ? 0 : k.smearBow, width = (cast ? k.smearWidth.y : k.smearWidth.x) * power, life = cast ? k.smearLife.y : k.smearLife.x;
+            float bow = v.look.smear == HeroPoseLook.Smear.Straight ? 0 : k.smearBow, width = (cast ? k.smearWidth.y : k.smearWidth.x) * power, life = cast ? k.smearLife.y : k.smearLife.x;
             PoseSmear.Play(Director, cast, from, mid + (mid - hip).normalized * Vector2.Distance(from, to) * bow, to, width, k.smearAlpha, life, hot, glow);
             float big = cast ? 1.6f : power;
-            if (v.look.smear == HeroPoseTuning.Smear.Ground)
+            if (v.look.smear == HeroPoseLook.Smear.Ground)
                 Director.BehindFigures(Heroes.VFX.Fx.Ring(FxLayer.Impact, new Vector2(to.x, FightLayout.Feet(i).y + 12), glow, 40, 120 * big, 0.26f, 1.6f, true, 0, 0.3f));
             int count = Mathf.RoundToInt((cast ? k.sparks.y : k.sparks.x * power) * (p.fast ? 0.5f : 1f)); if (count <= 0) return;
             to.x = Mathf.Min(to.x, W - 6);

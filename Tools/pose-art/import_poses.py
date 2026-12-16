@@ -1,19 +1,29 @@
 """Copies the painted poses and piece icons from heroes-art-raw into the project, at the size they are drawn.
 
-  python Tools/pose-art/import_poses.py            everything
-  python Tools/pose-art/import_poses.py rime icons only those (colossus, cinder, rime, veil, icons, mirel)
+  python Tools/pose-art/import_poses.py            everything that is complete
+  python Tools/pose-art/import_poses.py pyra rime  only those: the names of the anim-<name> folders, and "icons"
 
-Run it again whenever a picture is replaced: it overwrites the copies and writes points.json from the art's own data.
-Boss canvases are halved: a boss is drawn at about 0.5 play px for one canvas px, so half size is one file px for one
+A folder anim-<name> holds wide/pose-*.png and anim-points.json, which names its hero or its boss. Run it again whenever a
+picture is replaced: it overwrites the copies and writes points.json. Nothing else is needed for a new hero: its place on
+the old figure is measured here. Choices made by eye go into heroes.json beside this file (all of them optional):
+  hip, scale    the place, when the measured one is off; smear: arc, straight or ground; wideStrike; idleB
+  poses         per pose: scale, shift (play pixels), picture (another file), head, tip
+Canvases are halved: a figure is drawn at about 0.5 play px or less for one canvas px, so half size is one file px for one
 play px. Unity makes the .meta files on import (Editor/ArtPostprocessor.cs sets how).
 """
-import json, os, sys
+import glob, json, os, sys
+import numpy as np
 from PIL import Image
 
 RAW = os.environ.get("HEROES_ART_RAW", "C:/Users/pvpro/Documents/heroes-art-raw")
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "Assets", "Heroes", "Resources"))
-BOSSES = {"colossus": "hollow-colossus", "cinder": "cinder-swarm", "rime": "rime-warden", "veil": "veil-tyrant"}
-POSES = ["base", "windup", "strike", "rage", "hurt", "fallen"]
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.join(HERE, "..", "..", "Assets", "Heroes").replace("\\", "/")
+ROOT = os.path.abspath(f"{ASSETS}/Resources").replace("\\", "/")
+BOSS_POSES = ["base", "windup", "strike", "rage", "hurt", "fallen"]
+HERO_POSES = ["base", "windup", "strike", "follow", "hurt", "down", "cheer"]   # needed; idle-b and strike2 are extras
+HERO_ORDER = ["base", "idle-b", "windup", "strike", "strike2", "follow", "hurt", "down", "cheer"]
+CANVAS, HIPS = (1536, 1792), [768, 1456]   # the same for every hero: HeroPoseTuning.canvas and hips
+IDLE_JUMP = 45   # mean difference of idle-b from the base (0 to 255) above which the swap reads as a jump: the used ones are 32 to 38, the dropped ones 50 and up
 SHEETS = {3: ["hearth", "hook", "graft", "temper", "stonefall"], 4: ["scythe", "ditto"]}   # the order in UiArt.pieceIcons
 CELL, ICON = 128, 108
 
@@ -30,20 +40,84 @@ def half(src, dst):
     return im.size
 
 
-def boss(key):
-    src, dst = f"{RAW}/anim-{key}", f"{ROOT}/Poses/{BOSSES[key]}"
-    data = json.load(open(f"{src}/anim-points.json", encoding="utf-8"))
+def write(dst, data):
+    with open(f"{dst}/points.json", "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=1); f.write("\n")
+
+
+def xy(v): return {"x": v[0], "y": v[1]}
+
+
+def boss(src, data):
+    dst = f"{ROOT}/Poses/{data['boss']}"
     rows, size = [], None
-    for p in POSES:
+    for p in BOSS_POSES:
         pic = f"{src}/wide/pose-{p}.png"
         # the base pose is the figure the project already has, so only its points come along
         wh = Image.open(pic).size if p == "base" else half(pic, f"{dst}/{p}.png")
-        if size and wh != size: sys.exit(f"{key} {p}: canvas {wh}, the others are {size}")
+        if size and wh != size: sys.exit(f"{data['boss']} {p}: canvas {wh}, the others are {size}")
         size, at = wh, data["poses"][p]
-        rows.append({"pose": p, **{k: {"x": at[k][0], "y": at[k][1]} for k in ("anchor", "eye", "tip")}})
-    with open(f"{dst}/points.json", "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"canvas": {"x": size[0], "y": size[1]}, "poses": rows}, f, indent=1); f.write("\n")
-    print(key, "->", dst)
+        rows.append({"pose": p, **{k: xy(at[k]) for k in ("anchor", "eye", "tip")}})
+    write(dst, {"canvas": xy(size), "poses": rows})
+    print(data["boss"], "->", dst)
+
+
+def measure(fig, base):
+    """Where the library figure lies under the base pose: canvas pixels for one of its pixels, and the canvas's hips on it."""
+    def small(im, f):
+        return np.asarray(im.convert("RGBA").convert("RGBa").resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.BOX)).astype(np.float32) / 255
+
+    def run(f, scales):
+        b = small(base, f); h0, w0 = b.shape[:2]; shape = (h0 * 2, w0 * 2); best = (9.0,)
+        fb = [np.fft.rfft2(b[..., c], shape) for c in range(4)]; fb2 = np.fft.rfft2((b ** 2).sum(2), shape)
+        for s in scales:
+            t = small(fig, f * s); t = t[:round(len(t) * 0.8)]   # the legs may be painted anew
+            if t.shape[0] > shape[0] or t.shape[1] > shape[1]: continue
+            both = sum(np.fft.irfft2(fb[c] * np.conj(np.fft.rfft2(t[..., c], shape)), shape) for c in range(4)); own = (t ** 2).sum()
+            under = np.fft.irfft2(fb2 * np.conj(np.fft.rfft2((t[..., 3] > 0).astype(np.float32), shape)), shape)
+            d = (own + under - 2 * both) / own; y, x = np.unravel_index(d.argmin(), d.shape)
+            best = min(best, (float(d[y, x]), float(s), (x if x < w0 else x - 2 * w0) / f, (y if y < h0 else y - 2 * h0) / f))
+        return best
+    a = run(1 / 16, np.arange(0.6, 1.3, 0.02)); a = run(1 / 4, np.arange(a[1] - 0.03, a[1] + 0.031, 0.004)); a = run(1 / 2, np.arange(a[1] - 0.004, a[1] + 0.0041, 0.001))
+    return a[0], round(a[1], 3), [round(float((HIPS[k] - a[2 + k]) / a[1]), 1) for k in (0, 1)]
+
+
+def idle_jump(a, b):
+    a, b = (np.asarray(Image.open(p).convert("RGBA").convert("RGBa").resize((384, 448), Image.BOX)).astype(float) for p in (a, b))
+    return abs(a - b).max(2)[(a[..., 3] > 128) | (b[..., 3] > 128)].mean()
+
+
+def hero(src, data):
+    slug = data["hero"]; own = json.load(open(f"{HERE}/heroes.json", encoding="utf-8")).get(slug, {}); fixes = own.get("poses", {})
+    pics = {p: f"{RAW}/{fixes[p]['picture']}" if "picture" in fixes.get(p, {}) else f"{src}/wide/pose-{p}.png" for p in HERO_ORDER}
+    lost = [p for p in HERO_ORDER if (p in HERO_POSES or os.path.exists(pics[p])) and (p not in data["poses"] or not os.path.exists(pics[p]))]
+    if lost: sys.exit(f"{slug}: no picture or no point for {', '.join(lost)}")
+    for p in HERO_ORDER:
+        if not os.path.exists(pics[p]): continue
+        if Image.open(pics[p]).size != CANVAS: sys.exit(f"{slug} {p}: the canvas is not {CANVAS}")
+        if data["poses"][p]["hips"] != HIPS: sys.exit(f"{slug} {p}: the hips are not at {HIPS}")
+    jump = idle_jump(pics["base"], pics["idle-b"]) if os.path.exists(pics["idle-b"]) else 999
+    idle = own.get("idleB", bool(jump <= IDLE_JUMP))
+    if "hip" in own and "scale" in own: off, scale, hip = 0, own["scale"], own["hip"]
+    else:
+        off, scale, hip = measure(Image.open(f"{ASSETS}/Art/Cutscenes/{slug}/{slug}-figure.png"), Image.open(pics["base"]))
+        scale, hip = own.get("scale", scale), own.get("hip", hip)
+    dst, rows = f"{ROOT}/Poses/{slug}", []
+    for p in HERO_ORDER:
+        if not os.path.exists(pics[p]) or (p == "idle-b" and not idle): continue
+        half(pics[p], f"{dst}/{p}.png"); at, f = data["poses"][p], fixes.get(p, {})
+        rows.append({"pose": p, "head": xy(f.get("head", at["head"])), "tip": xy(f.get("tip", at["tip"])), "scale": f.get("scale", 1), "shift": f.get("shift", 0)})
+    write(dst, {"canvas": xy(CANVAS), "hip": xy(hip), "scale": scale, "idleB": idle, "wideStrike": own.get("wideStrike", False), "smear": own.get("smear", "arc"), "poses": rows})
+    print(f"{slug} -> {dst}: hips at {hip} of the old figure, scale {scale}, {'idle-b used' if idle else 'no idle-b'} (jump {jump:.0f}), {'strike2' if os.path.exists(pics['strike2']) else 'no strike2'}")
+    if off > 0.2: print(f"  look at it: the old figure fits the base pose badly ({off:.2f}); set hip and scale in heroes.json")
+
+
+def folder(name):
+    src = f"{RAW}/anim-{name}"; path = f"{src}/anim-points.json"
+    if not os.path.exists(path): sys.exit(f"{name}: no {path}")
+    data = json.load(open(path, encoding="utf-8"))
+    if "boss" in data: boss(src, data)
+    else: hero(src, data)
 
 
 def icons():
@@ -58,14 +132,8 @@ def icons():
     print("icons ->", f"{ROOT}/UI")
 
 
-def mirel():
-    half(f"{RAW}/anim-app-test/mirel-down.png", f"{ROOT}/Poses/mirel-tidecall/down.png"); print("mirel down")
-
-
 if __name__ == "__main__":
-    todo = sys.argv[1:] or [*BOSSES, "icons", "mirel"]
-    for t in todo:
-        if t in BOSSES: boss(t)
-        elif t == "icons": icons()
-        elif t == "mirel": mirel()
-        else: sys.exit("unknown: " + t)
+    done = sorted(os.path.basename(os.path.dirname(f))[5:] for f in glob.glob(f"{RAW}/anim-*/anim-points.json"))
+    for t in sys.argv[1:] or [*done, "icons"]:
+        if t == "icons": icons()
+        else: folder(t)

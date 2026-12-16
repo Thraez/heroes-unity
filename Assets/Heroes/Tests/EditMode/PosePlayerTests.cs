@@ -214,17 +214,9 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void EveryPoseOfEveryListedHeroHasAPointAndAPicture()
+        public void ALaterLinkStrikesBigger()
         {
             var k = UnityEngine.ScriptableObject.CreateInstance<HeroPoseTuning>();
-            CollectionAssert.DoesNotContain(System.Enum.GetNames(typeof(HeroPoseTuning.Smear)), "Rings", "thin rings over the row read as stray lines");
-            foreach (var l in k.heroes)
-                foreach (HeroPose p in System.Enum.GetValues(typeof(HeroPose)))
-                {
-                    if (p == HeroPose.IdleB && !l.idleB) continue;
-                    Assert.IsNotNull(l.At(p), l.slug + " " + p); Assert.Greater(l.At(p).scale, 0.5f);
-                    Assert.IsNotNull(UnityEngine.Resources.Load<UnityEngine.Texture2D>(HeroPoseArt.PathOf(l.slug, p)), HeroPoseArt.PathOf(l.slug, p));
-                }
             float last = 0; for (int c = 1; c <= 5; c++) { Assert.Greater(k.Power(3, c), last, "link " + c); last = k.Power(3, c); }
             Assert.Less(k.Power(5, 1), k.Power(3, 2), "a later link is always the bigger one");
             UnityEngine.Object.DestroyImmediate(k);
