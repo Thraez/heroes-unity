@@ -19,6 +19,8 @@ namespace Heroes.Presentation
         Game Game { get; }
         /// <summary>Raised once per fight when Game.over becomes true.</summary>
         event Action<Game> FightOver;
+        /// <summary>After a win: seconds the team has cheered so far, 0 while the boss still falls. Below 0 when nobody cheers.</summary>
+        float CheerTime { get; }
         /// <summary>Play the cutscene for an ability kind on a stand-in hero, without touching the rules (Lab Dev tool). False if it cannot.</summary>
         bool PreviewCutscene(string kind);
         /// <summary>Queue every cutscene one after another on the current fight (Lab Dev tool). False if it cannot.</summary>

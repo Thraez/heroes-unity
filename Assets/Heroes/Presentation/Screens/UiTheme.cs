@@ -77,6 +77,7 @@ namespace Heroes.Presentation
 
         [Header("Behaviour")]
         [Tooltip("Seconds after the fight ends before the results screen opens (the HTML waits 1.1).")] public float resultsDelay = 1.1f;
+        [Tooltip("After a win: seconds the team cheers before the results screen opens, a tap skips the rest; and the most seconds it waits in all.")] public Vector2 resultsCheer = new Vector2(1.8f, 4.5f);
         [Tooltip("Shown for a won star. The default font may lack the star glyph, so the default is plain.")] public string starFull = "*";
         public string starEmpty = "-";
 

@@ -143,6 +143,8 @@ namespace Heroes.Presentation
 
         bool CineOn { get { var d = game != null ? game.Director : null; return d != null && d.Cine != null && d.Cine.Active; } }
 
+        public float CheerTime => game != null ? game.CheerTime : -1;
+
         public bool Busy => game != null && game.Busy;
 
         public bool Paused

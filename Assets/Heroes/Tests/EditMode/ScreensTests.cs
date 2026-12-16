@@ -22,6 +22,16 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ResultsWaitForTheCheerAndATapSkipsIt()
+        {
+            var t = UnityEngine.ScriptableObject.CreateInstance<UiTheme>();
+            Assert.IsFalse(HeroesApp.ResultsDue(1f, -1, true, t), "a lost fight waits its short time"); Assert.IsTrue(HeroesApp.ResultsDue(t.resultsDelay, -1, false, t));
+            Assert.IsFalse(HeroesApp.ResultsDue(2f, 0, false, t), "the boss still falls"); Assert.IsFalse(HeroesApp.ResultsDue(2.5f, 1.7f, false, t)); Assert.IsTrue(HeroesApp.ResultsDue(2.5f, 1.8f, false, t));
+            Assert.IsTrue(HeroesApp.ResultsDue(1f, 0.4f, true, t), "a tap"); Assert.IsFalse(HeroesApp.ResultsDue(0.1f, 0, true, t), "not the last tap on the board");
+            Assert.IsTrue(HeroesApp.ResultsDue(t.resultsCheer.y, 0, false, t), "never stuck"); UnityEngine.Object.DestroyImmediate(t);
+        }
+
+        [Test]
         public void ScreenStaysOnOnlyInAFight()
         {
             Assert.AreEqual(UnityEngine.SleepTimeout.NeverSleep, PhoneRules.Sleep(true));

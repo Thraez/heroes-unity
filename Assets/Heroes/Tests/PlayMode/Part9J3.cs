@@ -98,8 +98,8 @@ namespace Heroes.Tests.PlayMode
             app.StartFightNow(); yield return FxCapture.Frames(60);
             var g = app.Host.Game;
             g.won = true; g.over = true; g.endT = g.t; g.stars = 2; g.score = 4321;
-            // the app opens results after Theme.resultsDelay in real seconds; poll frames so the shots count from the opening
-            float until = Time.realtimeSinceStartup + app.Theme.resultsDelay + 5f;
+            // the app opens results once the team has cheered, in real seconds; poll frames so the shots count from the opening
+            float until = Time.realtimeSinceStartup + app.Theme.resultsCheer.y + 5f;
             while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null;
             Assert.IsTrue(app.AnyMenuOpen, "results did not open after the fight ended");
             var k = Tuning<UiKitTuning>.I;

@@ -122,7 +122,7 @@ namespace Heroes.Presentation
             var keys = UnityEngine.InputSystem.Keyboard.current;   // Android sends its back button as Escape
             if (keys != null && keys.escapeKey.wasPressedThisFrame) Back();
             if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
-            if (resultsPending && Time.unscaledTime >= resultsAt)
+            if (resultsPending && ResultsDue(Time.unscaledTime - resultsAt, Host.CheerTime, Tapped(), Theme))
             {
                 resultsPending = false;
                 if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily, saveResults); ShowOnly(results); }
@@ -472,7 +472,20 @@ namespace Heroes.Presentation
 
         void OnFightOver(Game g)
         {
-            resultsPending = true; resultsAt = Time.unscaledTime + Theme.resultsDelay;
+            resultsPending = true; resultsAt = Time.unscaledTime;
         }
+
+        /// <summary>
+        /// Whether the results open now, <paramref name="since"/> seconds after the fight ended: after a short wait, or after a
+        /// win once the team has cheered for a while (<paramref name="cheer"/>, IFightHost.CheerTime) or the player taps.
+        /// </summary>
+        public static bool ResultsDue(float since, float cheer, bool tapped, UiTheme t)
+        {
+            if (cheer < 0) return since >= t.resultsDelay;
+            // a tap meant for the board in the moment the fight ends does not count
+            return (tapped && since >= 0.3f) || cheer >= t.resultsCheer.x || since >= t.resultsCheer.y;
+        }
+
+        static bool Tapped() { var p = UnityEngine.InputSystem.Pointer.current; return p != null && p.press.wasPressedThisFrame; }
     }
 }

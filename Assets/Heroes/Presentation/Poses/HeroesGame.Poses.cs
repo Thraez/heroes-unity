@@ -11,13 +11,24 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed partial class HeroesGame
     {
-        float overFor; bool posesTrimmed; int chainLink;
+        float overFor; bool posesTrimmed; int chainLink; float cheerFor;
 
         /// <summary>The pose hero <paramref name="slot"/> shows now, or null for a hero without poses.</summary>
         public HeroPose? HeroPoseNow(int slot) => Posed(slot, out var v) ? v.player.Pose : (HeroPose?)null;
 
         /// <summary>True when the hero in this slot has painted poses.</summary>
         public bool HeroPosed(int slot) => Posed(slot, out _);
+
+        /// <summary>After a win: real seconds since the team started to cheer, 0 while the boss still falls. Below 0 when no standing hero has the pose.</summary>
+        public float CheerTime
+        {
+            get
+            {
+                if (g == null || !g.over || !g.won) return -1;
+                for (int i = 0; i < heroes.Length; i++) if (Posed(i, out _) && i < g.team.Length && g.team[i].Hp > 0) return cheerFor;
+                return -1;
+            }
+        }
 
         bool Posed(int slot, out HeroView v) { v = slot >= 0 && slot < heroes.Length ? heroes[slot] : null; return v != null && v.player != null; }
 
@@ -69,7 +80,7 @@ namespace Heroes.Presentation
         void LoadPoses()
         {
             var slugs = new HashSet<string>(); foreach (var h in g.team) slugs.Add(HeroArtLibrary.Slug(h.Name));
-            HeroPoseArt.Keep(slugs); chainLink = 0; overFor = 0; posesTrimmed = false;
+            HeroPoseArt.Keep(slugs); chainLink = 0; cheerFor = 0; overFor = 0; posesTrimmed = false;
         }
 
         /// <summary>Gives the figure in slot <paramref name="i"/> its hero's poses. Call it after FitFigure, which places the library figure they are lined up with.</summary>
@@ -236,6 +247,7 @@ namespace Heroes.Presentation
         /// <summary>A while after the fight the poses nobody shows are freed; the next fight loads them again.</summary>
         void TrimPoses()
         {
+            if (g.over && g.won && Director.Boss != null && Director.Boss.Dead) cheerFor += FxClock.RealDt;
             if (!g.over || posesTrimmed) return;
             overFor += FxClock.RealDt; if (overFor < 6f || (Director.Cine != null && Director.Cine.Active)) return;
             posesTrimmed = true;
