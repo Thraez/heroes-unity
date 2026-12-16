@@ -231,7 +231,7 @@ namespace Heroes.Tests.EditMode
                 }
                 foreach (var k in new[] { "gate", "fastfx", "reducedmotion", "level", "rank", "mode", "boss", "timedbutton" }) Assert.IsNotNull(settings.Info(k), k);
                 var fav = settings.ShortPanel().ConvertAll(x => x.key);
-                CollectionAssert.AreEquivalent(new[] { "gate", "elements", "teamup", "break", "pieces", "fusion" }, fav);
+                CollectionAssert.AreEquivalent(new[] { "gate", "elements", "teamup", "break", "pieces", "fusion", "heropieces" }, fav);
                 Assert.IsFalse(settings.DefaultBool("preview"), "next-gem preview is off by default (user, 13 Dec)");
                 foreach (var k in fav) Assert.IsTrue(settings.DefaultBool(k), k + " should be on by default");
                 StringAssert.DoesNotContain("15 heroes", settings.Info("freepick").help);
