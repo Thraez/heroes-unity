@@ -18,11 +18,13 @@ namespace Heroes.Editor
         public const string UiRoot = "Assets/Heroes/Resources/UI/";
         /// <summary>Painted effect textures the effects load by name (docs/vfx-art-list.md, VFX/FxArt.cs).</summary>
         public const string VfxRoot = "Assets/Heroes/Resources/VFX/";
+        /// <summary>The animation poses of the heroes in the row, one folder a hero, loaded by name for the team that fights (Presentation/Poses).</summary>
+        public const string PoseRoot = "Assets/Heroes/Resources/Poses/";
         static readonly string[] Opaque = { "bg", "cutin", "splash" };
 
         void OnPreprocessTexture()
         {
-            if (!(assetPath.StartsWith(ArtRoot) || assetPath.StartsWith(UiRoot) || assetPath.StartsWith(VfxRoot)) || !assetPath.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase)) return;
+            if (!(assetPath.StartsWith(ArtRoot) || assetPath.StartsWith(UiRoot) || assetPath.StartsWith(VfxRoot) || assetPath.StartsWith(PoseRoot)) || !assetPath.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase)) return;
             if (!(assetImporter is TextureImporter ti)) return;
             if (assetImporter.importSettingsMissing) Apply(ti, assetPath);
             if (!ti.GetPlatformTextureSettings("Android").overridden) ti.SetPlatformTextureSettings(Android(assetPath));
@@ -39,7 +41,7 @@ namespace Heroes.Editor
         /// </summary>
         public static TextureImporterPlatformSettings Android(string path)
         {
-            bool painting = path.StartsWith(ArtRoot);
+            bool painting = path.StartsWith(ArtRoot) || path.StartsWith(PoseRoot);
             return new TextureImporterPlatformSettings
             {
                 name = "Android", overridden = true,
