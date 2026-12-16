@@ -4,14 +4,14 @@ using UnityEngine;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// The pose pictures of the five heroes in the fight (Resources/Poses/&lt;slug&gt;/&lt;pose&gt;.png). Only the team's are in
+    /// The pose pictures of the heroes in the fight (Resources/Poses/&lt;slug&gt;/&lt;pose&gt;.png). Only the team's are in
     /// memory: <see cref="Keep"/> loads them when a fight starts, so the first cast has nothing to load, and frees the rest.
     /// About 0.3 MB a pose on a phone. A hero with any pose missing has none, and keeps the old figure.
     /// </summary>
     public static class HeroPoseArt
     {
         public const string Folder = "Poses";
-        static readonly string[] Files = { "base", "idle-b", "windup", "strike", "follow", "hurt", "down", "cheer" };
+        static string[] Files => HeroPoseLook.Names;
 
         sealed class Set { public readonly Sprite[] art = new Sprite[Files.Length]; public readonly bool[] made = new bool[Files.Length]; public bool whole; }
         static readonly Dictionary<string, Set> sets = new Dictionary<string, Set>();
@@ -36,15 +36,15 @@ namespace Heroes.Presentation
         public static void Keep(ICollection<string> slugs)
         {
             foreach (var old in new List<string>(sets.Keys)) if (!slugs.Contains(old)) { Free(old, null); sets.Remove(old); }
-            var k = Tuning<HeroPoseTuning>.I;
+            HeroPoseLook.Forget();
             foreach (var slug in slugs)
             {
-                var look = k.Find(slug); if (look == null) continue;
+                var look = HeroPoseLook.Find(slug); if (look == null) continue;
                 if (!sets.TryGetValue(slug, out var s)) sets[slug] = s = new Set();
                 s.whole = true;
                 for (int i = 0; i < Files.Length; i++)
                 {
-                    var p = (HeroPose)i; if (p == HeroPose.IdleB && !look.idleB) continue;
+                    var p = (HeroPose)i; if (!look.Needs(p)) continue;
                     if (s.art[i] == null) s.art[i] = Load(PathOf(slug, p), out s.made[i]);
                     if (s.art[i] == null) { s.whole = false; Debug.LogWarning("[Poses] no " + PathOf(slug, p) + ": the hero keeps the old figure"); break; }
                 }

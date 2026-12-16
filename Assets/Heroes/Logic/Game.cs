@@ -47,6 +47,9 @@ namespace Heroes.Logic
         public Lab Lab;
         public string[] Contracts;
         public int? Boss;              // null: the run of three; else one boss fight
+        // A set of bosses fought one after another in their fixed order. Null or empty: Boss decides. One entry is the same
+        // as Boss with that number.
+        public int[] Bosses;
         public int Level = 1, Rank;
         // Per-hero ability variants for this fight (the Lab's ability switch), matched by hero name. Null or empty: every
         // hero uses its data. The rules data is never written; the hero gets its own copy.
@@ -112,6 +115,7 @@ namespace Heroes.Logic
     public sealed class Game
     {
         public bool single;
+        public int[] fights;           // the bosses of this fight, as places in Data.Bosses, in order; stage counts through it in a run
         public int seed;
         public double t;
         public bool over, won;
@@ -177,6 +181,7 @@ namespace Heroes.Logic
         // Hero pieces (switch 'heropieces', HeroPieces.cs); the arrays and the list are null while the switch is off.
         public int[] hpc;           // the hero slot whose piece sits in each cell, or -1
         public List<int> hpq;       // slots whose piece is off the board, in the order they were cleared
+        public int[] hpIn;          // for a queued slot: its piece is this many new gems away (1: the next one), or 0 while not on its way
         public int[] hpFires;       // how often each slot's piece power worked
         public int hpStepMade;      // the move (made) Sola's free step was last used on
         public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed

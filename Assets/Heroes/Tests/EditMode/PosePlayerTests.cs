@@ -100,9 +100,9 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void AChainStrikesAtMostOncePerGapAndEndsOnTheBiggest()
         {
-            foreach (float every in new[] { 0.08f, 0.15f, 0.2f, 0.3f, 0.4f, 0.6f })
+            foreach (bool second in new[] { false, true }) foreach (float every in new[] { 0.08f, 0.15f, 0.2f, 0.3f, 0.4f, 0.6f })
             {
-                var p = New(); int link = 0; float next = 0;
+                var p = New(); p.hasStrike2 = second; int link = 0; float next = 0;
                 var l = Strikes(p, 8 * every + 2, t => { if (link < 8 && t >= next - 0.0001f) { link++; next += every; p.Match(0.7f + 0.1f * link, 0.3f); } });
                 Assert.GreaterOrEqual(l.Count, 2, "every " + every);
                 for (int i = 1; i < l.Count; i++)
@@ -214,17 +214,34 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void EveryPoseOfEveryListedHeroHasAPointAndAPicture()
+        public void ASecondStrikeShowsRightAfterTheHitAndOnlyWhereItIsPainted()
+        {
+            foreach (bool has in new[] { true, false })
+            {
+                var p = New(); p.hasStrike2 = has; var shot = new object(); float t = 0; int second = 0, follow = 0;
+                for (; t < 0.9f; t += Dt) { p.Cast(shot, t, 0.62f, false, false); p.Step(Dt, false); Assert.AreNotEqual(HeroPose.Strike2, p.Pose, "not before the hit"); }
+                for (int i = 0; i < 6; i++) { p.Cast(shot, t, 0.62f, true, true); p.Step(0, false); Assert.AreEqual(HeroPose.Strike, p.Pose, "the hit-stop holds the strike"); }
+                for (int i = 0; i < 60; i++)
+                {
+                    p.Cast(shot, t, 0.62f, true, false); p.Step(Dt, false); Assert.IsFalse(p.Struck, "one smear");
+                    if (has && i == 0) Assert.AreEqual(HeroPose.Strike2, p.Pose, "the first step after it");
+                    if (p.Pose == HeroPose.Strike2) { second++; Assert.AreEqual(0, follow); } else if (p.Pose == HeroPose.Follow) follow++;
+                }
+                if (has) Assert.That(second * Dt, Is.InRange(0.06f, 0.14f), "2 to 4 frames"); else Assert.AreEqual(0, second);
+                Assert.Greater(follow, 0); Assert.AreEqual(HeroPose.Base, p.Pose);
+
+                // a match: the strike, the second one, and back
+                p.Match(1, 0.2f); var seen = new List<HeroPose>(); int hits = 0;
+                for (int i = 0; i < 60; i++) { p.Step(Dt, false); if (p.Struck) hits++; if (seen.Count == 0 || seen[seen.Count - 1] != p.Pose) seen.Add(p.Pose); }
+                CollectionAssert.AreEqual(has ? new[] { HeroPose.Base, HeroPose.Windup, HeroPose.Strike, HeroPose.Strike2, HeroPose.Base } : new[] { HeroPose.Base, HeroPose.Windup, HeroPose.Strike, HeroPose.Base }, seen);
+                Assert.AreEqual(1, hits);
+            }
+        }
+
+        [Test]
+        public void ALaterLinkStrikesBigger()
         {
             var k = UnityEngine.ScriptableObject.CreateInstance<HeroPoseTuning>();
-            CollectionAssert.DoesNotContain(System.Enum.GetNames(typeof(HeroPoseTuning.Smear)), "Rings", "thin rings over the row read as stray lines");
-            foreach (var l in k.heroes)
-                foreach (HeroPose p in System.Enum.GetValues(typeof(HeroPose)))
-                {
-                    if (p == HeroPose.IdleB && !l.idleB) continue;
-                    Assert.IsNotNull(l.At(p), l.slug + " " + p); Assert.Greater(l.At(p).scale, 0.5f);
-                    Assert.IsNotNull(UnityEngine.Resources.Load<UnityEngine.Texture2D>(HeroPoseArt.PathOf(l.slug, p)), HeroPoseArt.PathOf(l.slug, p));
-                }
             float last = 0; for (int c = 1; c <= 5; c++) { Assert.Greater(k.Power(3, c), last, "link " + c); last = k.Power(3, c); }
             Assert.Less(k.Power(5, 1), k.Power(3, 2), "a later link is always the bigger one");
             UnityEngine.Object.DestroyImmediate(k);

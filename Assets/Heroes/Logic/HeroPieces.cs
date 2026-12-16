@@ -82,18 +82,18 @@ namespace Heroes.Logic
         // ---- start, places, clearing, coming back ----
 
         // A piece comes onto the board at the first rest after its hero's first cast (the owner's pick, 15 Dec). With the Lab
-        // switch 'hpstart' each starts in the top row of its own column. Heroes of one colour (Free picks) take the top two rows in turn,
-        // so the faces alone are never a match. A benched hero has no piece.
+        // switch 'hpstart' all come before the first move, the way they come back later (ComeBack). A benched hero has no piece.
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; var seen = new int[5];
-            foreach (var h in g.team)
-            {
-                if (h.Bench) continue;
-                if (!g.lab.hpstart) { g.hpq.Add(h.Slot); continue; }   // it waits off the board until its hero has cast once
-                int j = seen[h.C]++ % 2 * Gemc + h.Slot; g.hpc[j] = h.Slot; g.gems[j] = h.C;
-            }
+            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; g.hpIn = new int[5];
+            foreach (var h in g.team) if (!h.Bench) g.hpq.Add(h.Slot);
+        }
+        // Lab 'hpstart', once the board is dealt. The events are dropped: the view draws the first board as it is.
+        static void PutHeroPieces(Game g)
+        {
+            int n = g.ev.Count; foreach (int s in g.hpq.ToArray()) if (ComeBack(g, s)) g.hpq.Remove(s);
+            g.ev.RemoveRange(n, g.ev.Count - n);
         }
         /// <summary>This hero has not cast yet, so its piece has not come onto the board. Always false with Hero pieces off,
         /// or with the Lab switch 'hpstart'.</summary>
@@ -108,7 +108,7 @@ namespace Heroes.Logic
             int To(int s) => s == a ? b : s == b ? a : s;
             for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = To(g.hpc[j]);
             for (int i = 0; i < g.hpq.Count; i++) g.hpq[i] = To(g.hpq[i]);
-            Trade(g.hpFires, a, b); Trade(g.hpPaid, a, b);
+            Trade(g.hpFires, a, b); Trade(g.hpPaid, a, b); Trade(g.hpIn, a, b);
         }
         // A special is never born on a hero cell: the next cleared cell of the group without one, or -1 (no special).
         static int OffHeroCell(Game g, List<int> cells, bool[] gone) { foreach (int j in cells) if (gone[j] && g.hpc[j] < 0) return j; return -1; }
@@ -325,7 +325,7 @@ namespace Heroes.Logic
         // Stonefall: where each working piece with the power stands before the gems fall (-1: no such piece).
         static int[] Stones(Game g) { var o = new int[g.team.Length]; for (int s = 0; s < o.Length; s++) o[s] = PowerCell(g, s, "stonefall"); return o; }
         // After the fall: one hit for every row the piece dropped. A piece drops at most four rows before it has to be cleared
-        // and come back to the top, or be swapped up again, so one stay on the board pays a limited sum.
+        // and come back, or be swapped up again, so one stay on the board pays a limited sum.
         static void Stonefall(Game g, int[] was)
         {
             for (int s = 0; s < was.Length && !g.over; s++)
@@ -370,7 +370,7 @@ namespace Heroes.Logic
             if (wait) g.hpWaits++;
             PaintPools(g);
         }
-        // Tide Pool: the gem on the piece's right turns its colour. Only at rest, and refused like ComeBack where it would make a
+        // Tide Pool: the gem on the piece's right turns its colour. Only at rest, and refused where it would make a
         // match or take plays away, so painting never starts a cascade.
         static void PaintPools(Game g)
         {
@@ -382,21 +382,31 @@ namespace Heroes.Logic
                 Ev(g, PowerEvent(g, j, s, "tidepool").Add("cells", new List<int> { b }));
             }
         }
-        // Into the top cell of its own column, else the next columns outwards, taking the place of a plain gem. Refused where it
-        // would make a match, or leave fewer plays than MinPlays (or than the board had, if that is fewer).
+        // A piece comes back as one of the gems of its colour that already lie on the board, picked at random: the gem turns into
+        // the piece where it is. No colour changes, so no match can start and no play is lost. With no such gem the piece falls
+        // in as one of the next PieceWithin new gems (PieceDue), so nobody can plan on its place (the owner, 16 Dec: a piece that
+        // always came back on top of its own column was too strong).
         static bool ComeBack(Game g, int slot)
         {
-            int c = g.team[slot].C, keep = CountPlays(g, MinPlays);
-            for (int i = 0; i < 2 * Gemc; i++)
+            if (g.hpIn[slot] > 0) return false;   // it is on its way down
+            int c = g.team[slot].C; var cand = new List<int>();
+            for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == c && g.sg[j] == 0 && !g.prime[j] && g.hpc[j] < 0 && g.ice[j] == 0 && g.piece[j] == null) cand.Add(j);
+            if (cand.Count == 0) { g.hpIn[slot] = 1 + Pick(g, Math.Max(1, PieceWithin)); return false; }
+            int at = cand[Pick(g, cand.Count)]; g.hpc[at] = slot; Ev(g, Hp("back").Add("j", at).Add("slot", slot).Add("fall", false));
+            return true;
+        }
+        // Gravity asks this for every new gem: the slot of the hero whose piece this gem is, or -1. Two pieces due at once come
+        // one after the other; a downed hero's piece waits where its count stands.
+        static int PieceDue(Game g)
+        {
+            int due = -1;
+            foreach (int s in g.hpq)
             {
-                int j = slot + (i % 2 == 1 ? (i + 1) / 2 : -(i / 2));
-                if (j < 0 || j >= Gemc || g.hpc[j] >= 0 || g.ice[j] != 0 || g.piece[j] != null || g.sg[j] != 0) continue;
-                int old = g.gems[j]; g.gems[j] = c;
-                if (FindGroups(g).Count > 0 || CountPlays(g, keep) < keep) { g.gems[j] = old; continue; }
-                g.hpc[j] = slot; Ev(g, Hp("back").Add("j", j).Add("slot", slot).Add("old", old));
-                return true;
+                if (g.hpIn[s] <= 0 || g.team[s].Hp <= 0) continue;
+                if (g.hpIn[s] > 1) g.hpIn[s]--; else if (due < 0) due = s;
             }
-            return false;
+            if (due >= 0) { g.hpIn[due] = 0; g.hpq.Remove(due); }
+            return due;
         }
     }
 }

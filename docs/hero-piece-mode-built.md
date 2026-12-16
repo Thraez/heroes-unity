@@ -16,13 +16,14 @@ plays exactly as before: same events, same random draws, `Game.hpc` is null.
 
 Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/EditMode/HeroPieceTests.cs`.
 
-- **Start:** a hero's piece drops in at the first rest after that hero's first ability (the default since 15 Dec). With
-  the Lab switch **Pieces start on the board** (`hpstart`) all five are in the top row, each in its own column, from the
-  first move, as first built. A benched hero has none.
+- **Start:** a hero's piece comes at the first rest after that hero's first ability (the default since 15 Dec). With
+  the Lab switch **Pieces start on the board** (`hpstart`) all five take over random gems of their colours before the
+  first move. A benched hero has none.
 - **On the board:** it falls and matches like a gem of its colour. It counts as one for abilities that count gems.
 - **Cleared** (match, blast, prism, fusion, team-up): it pays as normal, its power fires, and it queues.
-- **At rest** queued pieces come back in order, in the top cell of their own column or the next columns outwards. A cell is
-  refused if it holds a hero, ice, a boss piece or a special, if the piece would make a match, or if it would take plays away.
+- **At rest** each queued piece takes over a plain gem of its colour, picked at random: the gem turns into the piece where
+  it lies, so no match can start. With no such gem the piece is one of the next 5 new gems, picked at random
+  (`Data.PieceWithin`), and falls in like any gem. Since 16 Dec: coming back on top of its own column was too strong.
 - **Swaps:** a hero piece can swap without a match. That costs the move, and a Rush refuses it.
 - **Downed hero:** the piece stays until it is cleared, with no power and no team-up, then waits until the hero stands.
 - **Protected cells:** boss pieces, Lio's convert and feed, Garro's temper, Quill's stash, Flare, Tide Pool and the shuffle leave hero cells alone. A special
@@ -73,7 +74,7 @@ Names and player text are in `Data.PiecePowers`. The numbers (`PieceTeamCharge`,
 
 ## Decided without the owner
 
-- Same-colour heroes (Free picks) start in the top two rows in turn, so five faces are never a line.
+- Same-colour heroes (Free picks) share the gems of their colour; a piece that finds none left falls in.
 - Spikes and embers count as plain hits for Bark. Two Barks in one column do not stack, and neither do two Shades on a match.
 - A Rush refuses Sola's free step too. The free step does not count down Wren's ban and does not move the boss clock.
 - A free step still brings the board to rest, so a waiting piece gets another try.
@@ -235,7 +236,7 @@ swaps without a match. "Bark off" means both Bark shares at 1.
 | No powers, team-up only | 47.8 | 3.5 |
 | No powers, no team-up charge | 61.1 | 3.9 |
 
-Anvil matters most: it leaves a blast about every second move. Pieces come back to the top row, so they tend to sit side by
+Anvil matters most: it leaves a blast about every second move. Pieces came back to the top row then (until 16 Dec), so they tended to sit side by
 side there, and Wren's Thread joins them all. The bare pieces are not the problem: with no powers and no team-up charge the
 fight is a little longer than with the mode off, because faces take up board space. Bark is fine: it cuts damage taken by 6
 to 10%, far from the spec's limit of a third.
@@ -266,7 +267,7 @@ Code: `Presentation/HeroesGame.Pieces.cs` (drawn from state), `Presentation/Hero
 - Two pieces side by side get a gold link. Thread's row joins show as its aura, not as links.
 - A working passive puts a faint breathing frame on the cells it marks (`PieceAuraCells`). Sola gets a ring while her
   free step is ready.
-- A queued piece shows a small bobbing face over the top of its column, and drops into its cell when it comes back.
+- A queued piece shows a small bobbing face over the top of its column, and pops up on the gem it takes over, or falls in with the new gems.
 - Power effects: a ghost medallion where a cleared piece stood, a pulse on a passive piece, a mark per power (heal glow
   on the team, guard glow and column light for Bark, coloured cells for Flare and Tide Pool, a mote to the hero or the
   boss for Watering and Glint), and a stronger pulse, link flare and joint ring for a team-up.

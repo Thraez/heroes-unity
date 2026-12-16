@@ -217,7 +217,7 @@ namespace Heroes.Presentation
         /// </summary>
         public static List<string> PieceLines(IEnumerable<string> heroes)
         {
-            var l = new List<string> { "Each hero also becomes a gem on the board after their first ability. Match it and it drops back in from the top. Pieces side by side team up when one is cleared." };
+            var l = new List<string> { "Each hero also becomes a gem on the board after their first ability. Match it and another gem of that colour takes its place. Pieces side by side team up when one is cleared." };
             foreach (var name in heroes)
             {
                 var p = Data.PiecePowerOf(name); if (p == null) continue;

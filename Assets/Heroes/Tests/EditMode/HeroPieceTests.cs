@@ -42,7 +42,7 @@ namespace Heroes.Tests.EditMode
         // Lay the board out by hand: gems by row, then hero pieces as (slot, cell). Other pieces are queued, the boss is far off.
         static void Set(Game g, string[] rows, params (int slot, int cell)[] at)
         {
-            g.ev.Clear(); g.hpq.Clear(); g.boss.Timer = 999; g.boss.Hp = g.boss.Max = 1e7; g.boss.BrkMax = 1e9;
+            g.ev.Clear(); g.hpq.Clear(); System.Array.Clear(g.hpIn, 0, 5); g.boss.Timer = 999; g.boss.Hp = g.boss.Max = 1e7; g.boss.BrkMax = 1e9;
             for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.ice[j] = 0; g.piece[j] = null; g.prime[j] = false; g.hpc[j] = -1; }
             foreach (var (slot, cell) in at) { Assert.AreEqual(g.team[slot].C, g.gems[cell], "test board: cell " + cell + " has the wrong colour"); g.hpc[cell] = slot; }
             foreach (var h in g.team) if (!h.Bench && Rules.HeroCell(g, h.Slot) < 0) g.hpq.Add(h.Slot);
@@ -102,16 +102,21 @@ namespace Heroes.Tests.EditMode
         // ---- start, falling, clearing, coming back ----
 
         [Test]
-        public void EachPieceStartsOnTopOfItsOwnColumn()
+        public void WithStartEachPieceTakesOverAGemOfItsColour()
         {
+            var seen = new HashSet<int>(); int on = 0;
             for (int seed = 1; seed <= 60; seed++)
             {
-                var g = New(seed: seed); Check(g);
-                for (int s = 0; s < 5; s++) { Assert.AreEqual(s, Rules.HeroAt(g, s)); Assert.AreEqual(s, Rules.HeroCell(g, s)); }
+                var g = New(seed: seed); Check(g); Assert.AreEqual(0, g.ev.Count(e => e.T == "hpiece"), "the first board needs no events");
+                for (int s = 0; s < 5; s++)
+                {
+                    int j = Rules.HeroCell(g, s); if (j >= 0) { on++; seen.Add(j); continue; }
+                    Assert.IsFalse(g.gems.Contains(g.team[s].C), "only a colour with no gem has to wait"); Assert.Greater(g.hpIn[s], 0);
+                }
                 Assert.IsTrue(Rules.HasMove(g));
             }
-            var b = New(con: new[] { "bench" }); Check(b);
-            Assert.AreEqual(-1, Rules.HeroAt(b, 0), "a benched hero has no piece");
+            Assert.Greater(on, 285, "nearly every piece is there"); Assert.AreEqual(25, seen.Count, "any cell will do");
+            var b = New(con: new[] { "bench" }); Check(b); Assert.AreEqual(-1, Rules.HeroCell(b, 0), "a benched hero has no piece");
         }
 
         [Test]
@@ -123,11 +128,12 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(3, Rules.HeroAt(g, 3), "column 3 did not move");
         }
 
+        // The owner, 16 Dec: "they should convert one of their already existing colors to their hero piece, if there is one".
         [Test]
-        public void ClearedPieceQueuesAndComesBackAtRestNeverIntoAMatch()
+        public void AClearedPieceTakesOverARandomGemOfItsColourAtRest()
         {
-            int home = 0, waited = 0, n = 60;
-            for (int seed = 1; seed <= n; seed++)
+            int came = 0; var seen = new HashSet<int>();
+            for (int seed = 1; seed <= 80; seed++)
             {
                 var g = New(seed: seed); Set(g, Still, (0, 20), (3, 3), (4, 4));
                 Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB));
@@ -135,35 +141,46 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(20, clear.Int("j")); Assert.AreEqual(0, clear.Int("slot"));
                 Assert.Less(first.IndexOf(clear), first.FindIndex(e => e.T == "fall"), "cells are from before the fall");
                 Assert.AreEqual(-1, Rules.HeroCell(g, 0)); Assert.Contains(0, g.hpq);
-                var all = first; bool gone = true;
-                for (int i = 0; i < 2000 && g.res != null; i++)
+                while (g.res != null)
                 {
-                    var ev = Step1(g); all.AddRange(ev);
-                    if (Ops(ev, "back").Any(e => e.Int("slot") == 0)) { gone = false; Assert.IsNull(g.res, "it comes back only at rest"); }
-                    Assert.AreEqual(gone, Rules.HeroCell(g, 0) < 0);
+                    var was = (int[])g.gems.Clone(); var ev = Step1(g); if (ev.Any(e => e.T == "shuffle" || e.Str("op") == "power")) continue; var back = Ops(ev, "back").Find(e => e.Int("slot") == 0); if (back == null) continue;
+                    int j = back.Int("j"); came++; seen.Add(j); Assert.IsFalse(back.Bool("fall")); Assert.IsNull(g.res, "it comes back at rest");
+                    Assert.AreEqual(j, Rules.HeroCell(g, 0)); Assert.AreEqual(0, was[j], "the gem was Ember already"); CollectionAssert.AreEqual(was, g.gems, "no gem changes colour");
                 }
-                if (gone) { waited++; Assert.Contains(0, g.hpq); continue; }   // no top cell would take it: it stays queued
-                var back = Ops(all, "back").Single(e => e.Int("slot") == 0); int j = back.Int("j");
-                Assert.Less(j, 5, "it comes back in the top row"); Assert.AreEqual(0, g.gems[j]); Assert.AreEqual(j, Rules.HeroCell(g, 0));
-                if (j == 0) home++;
                 Assert.AreEqual(0, Rules.FindGroups(g).Count);
             }
-            Assert.Greater(home, n / 2, "its own column comes first"); Assert.Less(waited, n / 4, "waiting is the exception");
+            Assert.Greater(came, 25); Assert.Greater(seen.Count(j => j >= 5), seen.Count / 2, "anywhere, not on top"); Assert.Greater(seen.Select(j => j % 5).Distinct().Count(), 3, "and not in its own column");
         }
 
         [Test]
-        public void ComingBackNeverTakesPlaysAwayBelowThree()
+        public void APiecePassesOverSpecialsAndIce()
         {
-            int back = 0;
-            for (int seed = 1; seed <= 400; seed++)
+            for (int seed = 1; seed <= 40; seed++)
             {
-                var g = New(seed: seed); g.hpc[0] = -1; g.hpq.Add(0); g.gems[0] = 1 + seed % 4; if (Rules.FindGroups(g).Count > 0) continue;
-                int before = Rules.CountPlays(g, Data.MinPlays); if (before == 0) continue;
-                g.res = new Res { T = 0 }; var ev = Step1(g);
-                if (Ops(ev, "back").Count == 0) continue;
-                back++; Assert.GreaterOrEqual(Rules.CountPlays(g, Data.MinPlays), before, "seed " + seed);
+                var g = New(seed: seed); Set(g, Still, (1, 1), (2, 2), (3, 3), (4, 4)); g.sg[0] = 1; g.ice[8] = 1;   // slot 0 waits
+                g.res = new Res { T = 0 }; int j = Ops(Step1(g), "back").Single().Int("j");
+                Assert.AreNotEqual(0, j); Assert.AreNotEqual(8, j);
             }
-            Assert.Greater(back, 100);
+        }
+
+        // "And if there isn't one, they should be spawning in one out of the next X pieces, and X might be 5."
+        [Test]
+        public void WithNoGemOfItsColourAPieceFallsInAmongTheNextFiveNewGems()
+        {
+            Assert.AreEqual(5, Data.PieceWithin); var counts = new HashSet<int>(); int fell = 0;
+            for (int seed = 1; seed <= 120; seed++)
+            {
+                // no Ember on the board, slot 0's piece waits; swapping cells 17 and 22 clears a line of three
+                var g = New(seed: seed); Set(g, new[] { "41234", "23441", "42123", "12141", "11322" }, (1, 1), (2, 2), (3, 3), (4, 4));
+                g.res = new Res { T = 0 }; Assert.AreEqual(0, Ops(Step1(g), "back").Count); int left = g.hpIn[0]; counts.Add(left);
+                Assert.That(left, Is.InRange(1, 5)); Assert.Contains(0, g.hpq);
+                Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); var ev = Step1(g); int fresh = ev.First(e => e.T == "match").Int("n");
+                var back = Ops(ev, "back").Find(e => e.Int("slot") == 0);
+                if (left > fresh) { Assert.IsNull(back); Assert.AreEqual(left - fresh, g.hpIn[0]); continue; }
+                fell++; Assert.IsNotNull(back, "seed " + seed); Assert.IsTrue(back.Bool("fall")); Assert.Greater(ev.IndexOf(back), ev.FindIndex(e => e.T == "fall"), "its cell is where it landed");
+                Assert.AreEqual(back.Int("j"), Rules.HeroCell(g, 0)); Assert.AreEqual(0, g.gems[back.Int("j")]); Assert.AreEqual(0, g.hpIn[0]);
+            }
+            Assert.AreEqual(5, counts.Count, "any of the next five"); Assert.Greater(fell, 40);
         }
 
         [Test]
@@ -225,22 +242,6 @@ namespace Heroes.Tests.EditMode
             var g = New(); Set(g, Still, (3, 3)); g.rush = 5; g.rushMax = 5;
             Assert.IsFalse(Rules.SwapGems(g, 3, 8)); Assert.AreEqual(3, g.gems[3]); Assert.AreEqual(3, Rules.HeroAt(g, 3));
             Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB), "a match is still free");
-        }
-
-        [Test]
-        public void APieceWaitsWhileTheTopRowIsBlocked()
-        {
-            var g = New(); Set(g, Still, (2, 13), (1, 1), (3, 3), (4, 4));
-            for (int j = 0; j < 5; j++) g.ice[j] = 99;
-            int waits = g.hpWaits;
-            for (int i = 0; i < 3; i++)
-            {
-                Assert.IsTrue(Rules.SwapGems(g, i % 2 == 0 ? 13 : 8, i % 2 == 0 ? 8 : 13)); var ev = Settle(g);
-                Assert.AreEqual(0, Ops(ev, "back").Count); CollectionAssert.AreEqual(new[] { 0 }, g.hpq);
-            }
-            Assert.AreEqual(waits + 3, g.hpWaits);
-            for (int j = 0; j < 5; j++) g.ice[j] = 0;
-            Assert.IsTrue(Rules.SwapGems(g, 8, 13)); Assert.AreEqual(1, Ops(Settle(g), "back").Count); Assert.AreEqual(0, g.hpq.Count);
         }
 
         // ---- the powers ----
@@ -750,7 +751,6 @@ namespace Heroes.Tests.EditMode
             {
                 int c = seed % 5; var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(c, 2);
                 var g = NewTeam(lab, t, seed); Check(g);
-                for (int s = 0; s < 5; s++) Assert.AreEqual(s, Rules.HeroCell(g, s) % 5);
                 // Break the board so it has no play, then let the rules shuffle round the five faces.
                 int tries = 0; var r = new Rng(seed);
                 do { for (int j = 0; j < 25; j++) if (Rules.HeroAt(g, j) < 0) g.gems[j] = (int)(r.Next() * 5); } while ((Rules.FindGroups(g).Count > 0 || Rules.HasMove(g)) && ++tries < 4000);
@@ -758,7 +758,7 @@ namespace Heroes.Tests.EditMode
                 // Every piece off the board at once: they all find a way back within a few rests.
                 for (int j = 0; j < 25; j++) if (g.hpc[j] >= 0) { g.hpq.Add(g.hpc[j]); g.hpc[j] = -1; }
                 for (int i = 0; i < 6 && g.hpq.Count > 0; i++) { g.res = new Res { T = 0 }; Settle(g); }
-                Assert.LessOrEqual(g.hpq.Count, 3);
+                foreach (int s in g.hpq) Assert.Greater(g.hpIn[s], 0, "a piece with no gem to take over is on its way down");
             }
         }
 
@@ -847,14 +847,14 @@ namespace Heroes.Tests.EditMode
             // A move settles and nobody has cast: nothing comes.
             Set(g, Still); Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); var ev = Settle(g);
             Assert.AreEqual(0, Ops(ev, "back").Count); Assert.AreEqual(5, g.hpq.Count); Assert.AreEqual(0, g.hpWaits, "held pieces are not counted as waiting");
-            // Lio casts (pinned to a plain hit, so the board stays put); at the next rest his piece drops in, top row first.
+            // Lio casts (pinned to a plain hit, so the board stays put); at the next rest his piece takes over a Grove gem.
             g = New("heropieces,late"); Set(g, Still); g.team[2].Sp = g.team[2].Sp.Clone(); g.team[2].Sp.Kind = "nuke";
             Cast(g, 2); Settle(g); Assert.IsFalse(Rules.HeroPieceHeld(g, 2)); Assert.AreEqual(-1, Rules.HeroCell(g, 2), "it comes at a rest, not at the cast");
             Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); ev = Settle(g);
-            var back = Ops(ev, "back").Single(); Assert.AreEqual(2, back.Int("slot")); Assert.Less(back.Int("j"), 5, "into the top row");
+            var back = Ops(ev, "back").Single(); Assert.AreEqual(2, back.Int("slot")); Assert.IsFalse(back.Bool("fall"));
             Assert.AreEqual(back.Int("j"), Rules.HeroCell(g, 2)); CollectionAssert.AreEqual(new[] { 0, 1, 3, 4 }, g.hpq);
             // With the switch on the same hero starts on the board.
-            Assert.AreEqual(2, Rules.HeroCell(New(), 2));
+            Assert.GreaterOrEqual(Rules.HeroCell(New(), 2), 0);
         }
 
         [Test]

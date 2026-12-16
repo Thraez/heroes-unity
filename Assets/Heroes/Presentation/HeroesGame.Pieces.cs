@@ -357,8 +357,10 @@ namespace Heroes.Presentation
                     }
                 case "back":
                     {
-                        int j = e.Int("j"); if (j >= 0 && j < 25) pieceDrop[j] = 0;
-                        if (pieceFx != null && ValidSlot(slot)) pieceFx.Back(j, g.team[slot].C, Tuning<HeroPieceTuning>.I.dropTime);
+                        // the gem turns into the piece where it lies and swells; one that came as a new gem falls with the board
+                        int j = e.Int("j"); bool fell = e.Bool("fall"); if (j >= 0 && j < 25) pieceDrop[j] = 99;
+                        if (!fell) Pulse(slot, true);
+                        if (pieceFx != null && ValidSlot(slot)) pieceFx.Back(j, g.team[slot].C, !fell ? 0 : Tuning<HeroPieceTuning>.I.dropTime);
                         break;
                     }
             }

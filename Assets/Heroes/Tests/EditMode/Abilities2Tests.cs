@@ -614,6 +614,25 @@ namespace Heroes.Tests.EditMode
             Assert.IsNull(g.ban, "the colour falls again after six swaps");
         }
 
+        // The owner's report (16 Dec): "when he banishes his element they dont trigger their special effect for exdample the 5
+        // match piece just disappears". The prism did go off, but her colour was already gone, so it hit nothing.
+        [Test]
+        public void BanishSetsOffTheBlastsAndPrismsItCatches()
+        {
+            foreach (int kind in new[] { 1, 2 })
+            {
+                var g = New(); Pin(g, 4, "banish", pow: 6, hit: 8); g.boss.Timer = 99; g.boss.Hp = g.boss.Max = 1e7;
+                FillBoard(g, 4, 0); foreach (int j in new[] { 0, 7, 14, 21 }) g.gems[j] = 4;
+                g.sg[7] = kind; Assert.AreEqual(0, Rules.FindGroups(g).Count, "test board: no match");
+                int from = Fire(g, 4);
+                var own = g.ev.Skip(from).Where(e => e.T == "blast" && e.Int("kind") == kind).ToList();
+                Assert.IsTrue(own.Count > 0, "the special of kind " + kind + " goes off");
+                Assert.AreEqual(7, own[0].Int("at")); Assert.Greater(own[0].Ints("cells").Count, 2, "and it clears gems");
+                if (kind == 2) { Assert.AreNotEqual(4, own[0].Int("k"), "her colour is gone, so the prism takes another"); Assert.AreEqual(1, own[0].Ints("ks").Distinct().Count()); }
+                Assert.AreEqual(0, g.sg.Where((s, j) => s == kind && g.prime[j]).Count(), "it is spent");
+            }
+        }
+
         [Test]
         public void BanishWithNoGemOfHerColourStillBansIt()
         {
@@ -756,21 +775,19 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void ChainTaperFallsOffAfterTheThirdLink()
+        public void LongChainsChargeLessButHitAsHard()
         {
             Assert.IsFalse(new Lab().chaintaper, "off by default"); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "chaintaper"));
-            double[] want = { 1, 1.15, 1.3, 1.3 * 0.7, 1.3 * 0.7 * 0.7, 1.3 * 0.7 * 0.7 * 0.7, 1.3 * 0.7 * 0.7 * 0.7 * 0.7, 0.25, 0.25, 0.25 };
+            double[] want = { 1, 1, 1, 0.7, 0.49, 0.343, 0.25, 0.25, 0.25, 0.25 };
             for (int link = 1; link <= want.Length; link++)
             {
                 var off = LinkStep(Variant(""), link).First(e => e.T == "match");
                 Assert.AreEqual(1 + 0.15 * System.Math.Min(4, link - 1) + 0.05 * System.Math.Max(0, link - 5), off.Num("cm"), 1e-12, "switch off, link " + link + ": +15% a link up to link 5, then +5%");
                 var g = Variant("chaintaper"); double before = g.team[0].Charge; var ev = LinkStep(g, link);
-                Assert.AreEqual(want[link - 1], ev.First(e => e.T == "match").Num("cm"), 1e-12, "link " + link);
-                Assert.AreEqual(JsMath.Round(g.team[0].Atk * want[link - 1]), ev.First(e => e.T == "bosshit").Num("d"), 1e-9, "the hit of link " + link);
-                Assert.AreEqual(System.Math.Min(1, want[link - 1]), g.team[0].Charge - before, 1e-12, "the charge of link " + link + " tapers with it, and is never more than a plain match's");
+                Assert.AreEqual(off.Num("cm"), ev.First(e => e.T == "match").Num("cm"), 1e-12, "the damage of link " + link + " is untouched");
+                Assert.AreEqual(JsMath.Round(g.team[0].Atk * off.Num("cm")), ev.First(e => e.T == "bosshit").Num("d"), 1e-9, "the hit of link " + link);
+                Assert.AreEqual(want[link - 1], g.team[0].Charge - before, 1e-12, "the charge of link " + link);
             }
-            var echo = Variant("chaintaper"); echo.chainB = true;
-            Assert.AreEqual(1.6 * 0.7, LinkStep(echo, 4).First(e => e.T == "match").Num("cm"), 1e-12, "Echo: links 1 to 3 still grow by 30%");
         }
 
         // The numbers of a long chain keep climbing, only slower after link 5; the Echo boost doubles both parts.

@@ -70,7 +70,7 @@ namespace Heroes.Presentation
         public static string Header(Game g)
         {
             if (g.single) return g.won ? g.boss.D.Name + " is down in " + g.made + " moves" : "Your team fell to " + g.boss.D.Name;
-            return g.won ? "All three bosses down in " + g.made + " moves" : "Your team fell to boss " + (g.stage + 1) + " of " + Data.Run;
+            return g.won ? (g.fights.Length == 3 ? "All three" : g.fights.Length == 2 ? "Both" : "All four") + " bosses down in " + g.made + " moves" : "Your team fell to boss " + (g.stage + 1) + " of " + g.fights.Length;
         }
 
         public static string Summary(Game g)

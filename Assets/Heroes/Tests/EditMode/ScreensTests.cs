@@ -240,8 +240,10 @@ namespace Heroes.Tests.EditMode
             var s = HeroesSettings.CreateWithCodeDefaults(); var list = LabPanel.Entries(s);
             Assert.AreEqual(LabPanel.Sections.Length + 2, LabPanel.Chips.Length, "one chip per setting section, then Tutorial and Previews");
             foreach (var sec in LabPanel.Sections) Assert.IsTrue(list.Exists(i => LabPanel.SectionOf(i) == sec), sec + " is empty");
-            var pieces = list.Find(i => i.key == "heropieces");
-            Assert.IsNotNull(pieces, "the hero pieces switch is missing"); Assert.AreEqual(LabPanel.Sections[0], LabPanel.SectionOf(pieces));
+            Assert.IsTrue(s.DefaultBool("heropieces"), "hero pieces are part of the base game"); Assert.IsTrue(SettingsPanel.Entries(s).Exists(i => i.key == "heropieces"), "and sit in the short panel");
+            var rules = LabPanel.RulesOrder(list.FindAll(i => LabPanel.SectionOf(i) == LabPanel.Sections[0])).ConvertAll(i => i.key);
+            Assert.AreEqual(list.FindAll(i => LabPanel.SectionOf(i) == LabPanel.Sections[0]).Count, rules.Count, "the order drops no switch");
+            CollectionAssert.AreEqual(LabPanel.TryNow, rules.GetRange(0, LabPanel.TryNow.Length)); CollectionAssert.AreEqual(LabPanel.Later, rules.GetRange(rules.Count - LabPanel.Later.Length, LabPanel.Later.Length));
             var test = list.Find(i => i.key == HeroesSettings.TestButtons);
             Assert.IsNotNull(test, "the test buttons switch is missing"); Assert.AreEqual("Testing", LabPanel.SectionOf(test));
             Assert.IsFalse(test.defaultOn, "the pause menu stays clean until it is asked for");

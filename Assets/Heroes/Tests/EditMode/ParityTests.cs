@@ -75,11 +75,15 @@ namespace Heroes.Tests.EditMode
         // ee3b48aec384a8f7f2df5c95ef4d8544, HollowColossus d6c0e519c0f35dd9382e017f7e42ee8c, RimeWarden
         // b9a2f1f7c79279eba5986d931bd70056, VeilTyrant 0556e9459dd991c688efccbae48cf73c, CinderSwarm
         // 91310daacc4b054e9bf54daf35fcbe57.
-        public const string RunOfThree = "1cb826afa92a90220011bf5386d53123";
-        public const string HollowColossus = "c3f871e12e7d4dd1ac0f78d5a23a526f";
-        public const string RimeWarden = "1f08ba20808d5e8ffb958ba2241edb2d";
-        public const string VeilTyrant = "4164ca824fbd15b3ad89e80fd11a6bfc";
-        public const string CinderSwarm = "6afdadc9fdc6edb4bf0a3bc5784e545f";
+        // Retired with the prism that takes the most common colour when its own is gone, 16 Dec (re-recorded with the same
+        // harness outside Unity): RunOfThree 1cb826afa92a90220011bf5386d53123, HollowColossus
+        // c3f871e12e7d4dd1ac0f78d5a23a526f, RimeWarden 1f08ba20808d5e8ffb958ba2241edb2d, VeilTyrant
+        // 4164ca824fbd15b3ad89e80fd11a6bfc, CinderSwarm 6afdadc9fdc6edb4bf0a3bc5784e545f.
+        public const string RunOfThree = "344ce734f530a98a0ba982c839762be7";
+        public const string HollowColossus = "7f0e0c17828acb835fa97ab683441032";
+        public const string RimeWarden = "534601e60f589bb3634bc0d8328d2ea2";
+        public const string VeilTyrant = "0795c01adb30fc66d19dfad097410ed5";
+        public const string CinderSwarm = "ea8fca37791e9ad75781da39ca202cdd";
     }
 
     public class ParityTests

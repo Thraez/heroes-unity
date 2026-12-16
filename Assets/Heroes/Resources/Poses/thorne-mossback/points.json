@@ -1,0 +1,120 @@
+{
+ "canvas": {
+  "x": 1536,
+  "y": 1792
+ },
+ "hip": {
+  "x": 450.5,
+  "y": 1306.5
+ },
+ "scale": 0.929,
+ "idleB": true,
+ "wideStrike": true,
+ "smear": "ground",
+ "poses": [
+  {
+   "pose": "base",
+   "head": {
+    "x": 878,
+    "y": 713
+   },
+   "tip": {
+    "x": 638,
+    "y": 419
+   },
+   "scale": 1,
+   "shift": 0
+  },
+  {
+   "pose": "idle-b",
+   "head": {
+    "x": 853,
+    "y": 697
+   },
+   "tip": {
+    "x": 645,
+    "y": 415
+   },
+   "scale": 1,
+   "shift": 0
+  },
+  {
+   "pose": "windup",
+   "head": {
+    "x": 782,
+    "y": 794
+   },
+   "tip": {
+    "x": 782,
+    "y": 333
+   },
+   "scale": 1,
+   "shift": 0
+  },
+  {
+   "pose": "strike",
+   "head": {
+    "x": 798,
+    "y": 913
+   },
+   "tip": {
+    "x": 794,
+    "y": 1661
+   },
+   "scale": 0.96,
+   "shift": 0
+  },
+  {
+   "pose": "follow",
+   "head": {
+    "x": 844,
+    "y": 634
+   },
+   "tip": {
+    "x": 812,
+    "y": 1599
+   },
+   "scale": 1,
+   "shift": 0
+  },
+  {
+   "pose": "hurt",
+   "head": {
+    "x": 577,
+    "y": 656
+   },
+   "tip": {
+    "x": 738,
+    "y": 806
+   },
+   "scale": 1,
+   "shift": 0
+  },
+  {
+   "pose": "down",
+   "head": {
+    "x": 882,
+    "y": 841
+   },
+   "tip": {
+    "x": 802,
+    "y": 1780
+   },
+   "scale": 1,
+   "shift": 0
+  },
+  {
+   "pose": "cheer",
+   "head": {
+    "x": 780,
+    "y": 696
+   },
+   "tip": {
+    "x": 791,
+    "y": 460
+   },
+   "scale": 1,
+   "shift": 0
+  }
+ ]
+}

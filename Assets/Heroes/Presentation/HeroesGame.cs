@@ -237,7 +237,7 @@ namespace Heroes.Presentation
             bossEdge.Sync();   // after the text and the shake, so the dark edge follows both
             HudBoss(same, sh);
             // HTML hud(): "Boss 1/3 85% · move 4" over "5/5 heroes standing"
-            status.text = (g.single ? "Single fight" : "Boss " + (g.stage + 1) + "/" + Data.Run) + " <b>" + Mathf.CeilToInt((float)(100 * b.Hp / b.Max)) + "%</b> \u00B7 move " + g.made
+            status.text = (g.single ? "Single fight" : "Boss " + (g.stage + 1) + "/" + g.fights.Length) + " <b>" + Mathf.CeilToInt((float)(100 * b.Hp / b.Max)) + "%</b> \u00B7 move " + g.made
                 + "  \u00B7  " + Rules.Living(g).Count + "/5 heroes standing";
 
             for (int i = 0; i < 25; i++) RefreshCell(i);

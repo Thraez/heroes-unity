@@ -96,7 +96,7 @@ player settings** wipes them on this PC.
 
 ## Poses of the hero row
 
-- `Resources/Poses/<hero>/`: the poses of a hero in the row (base, windup, strike, follow, hurt, down, cheer, and idle-b when it swaps with the base without a jump), 768 x 896 with the hips at 384, 728 in every one. To add a hero, put the files in and give it an entry in `HeroPoseTuning.heroes` with its head and prop points. Without both it keeps its single figure. A pose the list names but the folder lacks is in the log as `[Poses]`.
+- `Resources/Poses/<hero>/`: the poses of a hero in the row (base, windup, strike, follow, hurt, down, cheer, idle-b when it swaps with the base without a jump, and strike2, the arm come through right after the hit, when it is painted), 768 x 896 with the hips at 384, 728 in every one, and `points.json` (head and prop tip of every pose, place on the old figure). To add a hero: `python Tools/pose-art/import_poses.py <name>` for the folder `heroes-art-raw/anim-<name>`, open Unity once so it writes the `.meta` files, and look at its cast. Nothing in code. A pose that looks too small, a wide strike or another smear is a line in `Tools/pose-art/heroes.json`, then the same command again. A hero without a whole folder keeps its single figure; what is missing is in the log as `[Poses]`.
 - `Resources/Poses/<boss>/`: windup, strike, rage, hurt and fallen of a boss, with `points.json` (feet or core, eye, striking hand). The base is the figure the boss already has. `BossPoseTuning` holds size, place and timing. After a picture in heroes-art-raw changes, run `python Tools/pose-art/import_poses.py rime` (or colossus, cinder, veil, icons).
 
 ## Colours

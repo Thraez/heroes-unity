@@ -134,16 +134,16 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// The user's picks (13 Dec, from their ticked HTML Lab panel): shown in the short Settings panel and on by default.
-        /// Wait for boss hits (gate) is the sixth. Next-gem preview is off by default (the user did not like it); it stays a Lab switch. Every other switch starts off and lives in the Lab panel; hero level,
+        /// Wait for boss hits (gate) is the sixth, Hero pieces the seventh (16 Dec: the one Lab mode that is now part of the base game). Next-gem preview is off by default (the user did not like it); it stays a Lab switch. Every other switch starts off and lives in the Lab panel; hero level,
         /// rank and the cutscene previews are in the Dev section.
         /// </summary>
-        public static readonly string[] Favourites = { "elements", "teamup", "break", "pieces", "fusion" };
+        public static readonly string[] Favourites = { "elements", "teamup", "break", "pieces", "fusion", "heropieces" };
 
         // Lab rows whose rules text (Data.LabSwitches, in Logic) reads badly under its label; the Lab shows these instead.
         static string LabText(SwitchDef sw)
         {
             if (sw.Key == "heropieces")
-                return "After a hero's first ability, a gem with their face drops onto the board. Matched, it pays as usual, its power goes off and it drops back in at the top of its column. "
+                return "After a hero's first ability, a gem of their colour turns into a gem with their face. Matched, it pays as usual, its power goes off, and another gem of that colour takes its place. "
                     + "Some powers work where the piece sits (a glow shows what they reach). Pieces side by side team up.";
             return sw.Text;
         }
