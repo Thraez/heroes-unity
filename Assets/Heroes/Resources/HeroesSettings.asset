@@ -435,10 +435,10 @@ MonoBehaviour:
     help: Each hero is also a gem on the board, with its own power.
     kind: 0
     group: 2
-    favourite: 0
+    favourite: 1
     min: 0
     max: 0
-    defaultOn: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []
@@ -460,8 +460,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: hpstart
     label: Pieces start on the board
-    help: 'Pieces start on the board: with Hero pieces on, all five hero pieces are
-      there from the first move instead of dropping in after each hero''s first ability'
+    help: Five random gems are hero pieces from the first move.
     kind: 0
     group: 2
     favourite: 0
@@ -474,9 +473,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: hpcharge
     label: Pieces charge only when matched
-    help: 'Pieces charge only when matched: with Hero pieces on, a hero''s bar fills
-      by a fifth for each match through its own piece and no longer from plain gems
-      of its colour'
+    help: A match through a hero's piece fills a fifth of its bar. Plain gems fill
+      none.
     kind: 0
     group: 2
     favourite: 0
@@ -488,10 +486,9 @@ MonoBehaviour:
     choices: []
     choiceLabels: []
   - key: chaintaper
-    label: Chain damage tapers
-    help: 'Chain damage tapers: the first three links of a chain grow as usual, then
-      each later link deals and charges 70% of the one before, never under a quarter
-      of a plain match'
+    label: Long chains charge less
+    help: From the fourth link on, each link charges 70% of the one before. Damage
+      stays.
     kind: 0
     group: 2
     favourite: 0
@@ -504,8 +501,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: noblastchain
     label: Blasts do not chain
-    help: 'Blasts do not chain: a blast or prism caught in another one''s blast is
-      cleared like a plain gem and does not go off'
+    help: A special gem caught in a blast breaks like a plain gem.
     kind: 0
     group: 2
     favourite: 0
@@ -714,3 +710,57 @@ MonoBehaviour:
     - Eclipse (new)
     - Shatters the most common colour
     - Stops a colour falling
+  - key: hitbend
+    label: Boss bends on heavy hits
+    help: The boss reels during the brief freeze on an ability hit.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: onestar
+    label: One bright blast at a time
+    help: From the third link, the newest blast takes the light and earlier blasts
+      fade.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: lightnext
+    label: Light the next special
+    help: The next waiting special lights up and squeezes just before it fires.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: endings
+    label: Distinct boss endings
+    help: A stun, a cancelled big attack and a defeat each have their own motion
+      and effects.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []

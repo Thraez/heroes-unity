@@ -65,7 +65,9 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>What the camera sees of the board now, small (108 x 100 of a 108 x 240 screen).</summary>
-        public static Color32[] Board()
+        public static Color32[] Board() => Rows(0, 100);
+
+        public static Color32[] Rows(int bottom, int height)
         {
             var cam = Camera.main; cam.targetTexture = target; cam.Render();
             var small = RenderTexture.GetTemporary(108, 240, 0, RenderTextureFormat.ARGB32);
@@ -75,7 +77,7 @@ namespace Heroes.Tests.PlayMode
             tex.ReadPixels(new Rect(0, 0, 108, 240), 0, 0); tex.Apply();
             RenderTexture.active = old; RenderTexture.ReleaseTemporary(small);
             var all = tex.GetPixels32(); Object.Destroy(tex);
-            var board = new Color32[108 * 100]; System.Array.Copy(all, board, board.Length);   // rows start at the bottom of the screen
+            var board = new Color32[108 * height]; System.Array.Copy(all, 108 * bottom, board, 0, board.Length);   // rows start at the bottom of the screen
             return board;
         }
 

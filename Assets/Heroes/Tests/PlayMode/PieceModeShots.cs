@@ -121,7 +121,6 @@ namespace Heroes.Tests.PlayMode
             int on = 0; for (int s = 0; s < 5; s++) if (hg.PieceFace(s) != null) on++;
             Assert.AreEqual(5, on, "five medallions at the start");
             FacesOnBoard(hg, g, "rest");
-            Assert.AreEqual(4, hg.PieceLinksShown, "the start row is side by side: four links");
             // the first link sits between the gems of cells 0 and 1, and the medallion on its gem
             var link = hg.PieceLink(0); Assert.IsNotNull(link);
             Vector3 c0 = Mid(hg.CellRect(0)), c1 = Mid(hg.CellRect(1)), lm = Mid(link);

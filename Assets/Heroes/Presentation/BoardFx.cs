@@ -13,7 +13,7 @@ namespace Heroes.Presentation
     /// gems' light and slams in; a refused swap bumps and shakes back (<see cref="SwapFail"/>). All display only. Match, clear and gravity happen in the same rules step, so pop ghosts are spawned at the
     /// matched cells in the matched colour from the event, never read back from the board.
     /// </summary>
-    public sealed class BoardFx
+    public sealed partial class BoardFx
     {
         readonly HeroesFx fx;
         public HeroesFx Host => fx;
@@ -39,6 +39,9 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
             ClearHint(); idleT = 0;
+            ResetBlastLooks();
+            nextBlastColour = -1;
+            ClearNextLight();
             link.Clear(); tag.Clear(); leaving.Clear(); linkAt = tagAt = -9; tagRank = 0;
         }
 
@@ -205,11 +208,13 @@ namespace Heroes.Presentation
                 float above = HeroesFx.Cell(j).y + Offset(j).y - tk.boardTop;
                 if (above > 0) s *= Mathf.Clamp01(1 - above / tk.edgeGrow);
             }
-            return s;
+            return s * NextGemScale(j);
         }
 
         public void Tick(float dt)
         {
+            FinishBlasts();
+            TickBlastLooks();
             var tk = Tuning<BoardFxTuning>.I;
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
             foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
@@ -313,6 +318,7 @@ namespace Heroes.Presentation
 
         public void Fall(IReadOnlyList<int> fall)
         {
+            FinishBlasts();
             Busy();
             if (fall == null) return;
             var tk = Tuning<BoardFxTuning>.I;
@@ -325,6 +331,7 @@ namespace Heroes.Presentation
             }
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+            LightNextAfterFall();
         }
 
         /// <summary>
@@ -550,21 +557,38 @@ namespace Heroes.Presentation
         public void Match(GameEvent e)
         {
             Busy();
+            blastLink = e.Int("chain");
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
-            Link(() => BoardLook.Match(this, e));
+            if (S != null && SettingsStore.I.GetBool(HeroesSettings.OneStar)) MatchLook(e);
+            else Link(() => BoardLook.Match(this, e));
         }
         public void Blast(GameEvent e)
         {
-            // a special that was waiting its turn fires: its ring flares white for a moment
+            int kind = e.Int("kind");
             int at = e.Int("at");
-            if (at >= 0 && at < 25 && primeMark[at] != null && primeMark[at].Alive && S != null)
+            if (at == nextLightCell) ClearNextLight();
+            if (kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.LightNext))
+                nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
+            if (S != null && at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.OneStar))
+            {
+                pendingBlasts.Add(e);
+                return;
+            }
+            FinishPrimeMark(e.Int("at"), true);
+            Link(() => BoardLook.Blast(this, e));
+        }
+
+        void FinishPrimeMark(int at, bool flare)
+        {
+            if (at < 0 || at >= 25 || primeMark[at] == null || !primeMark[at].Alive || S == null) return;
+            if (flare)
             {
                 var tk = Tuning<BoardFxTuning>.I;
                 Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(at) + Offset(at), Color.white, 200 * tk.primedRing, Mathf.Max(0.05f, tk.primedFlare), 2f, 0, 0.3f);
-                EndItem(primeMark[at]); primeMark[at] = null;
             }
-            Link(() => BoardLook.Blast(this, e));
+            EndItem(primeMark[at]); primeMark[at] = null;
         }
+
         public void Spell(GameEvent e) => BoardLook.Spell(this, e);
         public void FrostCrystal(int j, float delay, HeroesPalette.BossCols pal) => BoardLook.Frost(this, j, delay, pal);
 
@@ -1183,8 +1207,16 @@ namespace Heroes.Presentation
                 // the cell index follows the rules (gravity moves g.prime); the draw offset follows the gem's fall
                 it.rt.anchoredPosition = HeroesFx.Cell(j) + Offset(j);
                 float pulse = 0.5f + 0.5f * Mathf.Sin((HeroesFx.Now - born) * Mathf.PI * 2 * tk.primedPulse.z);
-                ring.color = Fx.Hdr(col, Mathf.Lerp(tk.primedPulse.x, tk.primedPulse.y, pulse));
-                ring.rectTransform.localScale = Vector3.one * (1f + 0.04f * pulse);
+                if (NextLightIsOn(j))
+                {
+                    ring.color = Fx.Hdr(col, tk.primedPulse.x * Tuning<HitFeelTuning>.I.nextOldRimShare);
+                    ring.rectTransform.localScale = Vector3.one;
+                }
+                else
+                {
+                    ring.color = Fx.Hdr(col, Mathf.Lerp(tk.primedPulse.x, tk.primedPulse.y, pulse));
+                    ring.rectTransform.localScale = Vector3.one * (1f + 0.04f * pulse);
+                }
                 num.text = it.f0 > 0 ? ((int)it.f0).ToString() : "";
             };
             return grp;

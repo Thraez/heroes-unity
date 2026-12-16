@@ -59,6 +59,7 @@ namespace Heroes.Presentation
 
         BossPoseId attack; bool armed;
         float atkT, snapAt, hitAt, freeAt, push, hurtLeft, sinceHurt = 99, deadT, clock;
+        float reelOverride = -1;
 
         float Hold(float s) => s * (fast ? k.fast : 1);
 
@@ -90,22 +91,22 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The player hurt it. False when it does not flinch: it strikes, is down, or flinched less than a second ago (a break always shows).</summary>
-        public bool Hurt(bool broken = false)
+        public bool Hurt(bool broken = false, float seconds = -1)
         {
             if (Dead || Attacking || (sinceHurt < k.hurtEvery && !broken)) return false;
-            sinceHurt = 0; hurtLeft = Hold(broken ? k.hurt.y : k.hurt.x); return true;
+            sinceHurt = 0; hurtLeft = seconds >= 0 ? seconds : Hold(broken ? k.hurt.y : k.hurt.x); return true;
         }
 
-        public void Die()
+        public void Die(float seconds = -1)
         {
             if (Dead) return;
-            Dead = true; Attacking = false; hurtLeft = 0; deadT = 0;
+            Dead = true; Attacking = false; hurtLeft = 0; deadT = 0; reelOverride = seconds;
         }
 
         /// <summary>The pose the rules above pick right now.</summary>
         public BossPoseId Pick()
         {
-            if (Dead) return deadT < Hold(k.stagger) ? BossPoseId.Hurt : BossPoseId.Fallen;
+            if (Dead) return deadT < (reelOverride >= 0 ? reelOverride : Hold(k.stagger)) ? BossPoseId.Hurt : BossPoseId.Fallen;
             if (Attacking) return atkT < snapAt - 0.0005f ? BossPoseId.Windup : attack;
             if (hurtLeft > 0) return BossPoseId.Hurt;
             return armed ? BossPoseId.Windup : BossPoseId.Base;

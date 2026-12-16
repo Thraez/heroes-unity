@@ -42,6 +42,8 @@ namespace Heroes.Presentation.Abilities
         static FxStage S => FxStage.I;
         static float lastPulse = -9;
         static int waveSlot = -1; static float waveAt = -9, waveDelay;
+        sealed class Landing { public System.Action OnStop; }
+        static Landing nextLanding;
 
         /// <summary>Real seconds from the last wave's start to its tear on the boss (the shots wait this long).</summary>
         public static float LastWaveDelay { get; private set; }
@@ -107,6 +109,7 @@ namespace Heroes.Presentation.Abilities
             var shot = fx.Cine != null ? fx.Cine.Shot : null;
             if (shot != null && shot.slot == slot && shot.t < 1.2f)
             {
+                nextLanding = null;
                 waveSlot = slot; waveAt = HeroesFx.Now; waveDelay = Mathf.Max(0.01f, k.recastNumberDelay);
                 return;
             }
@@ -126,12 +129,14 @@ namespace Heroes.Presentation.Abilities
             float delay = Mathf.Clamp01(p) * life;
             waveSlot = slot; waveAt = HeroesFx.Now; waveDelay = Mathf.Max(0.01f, delay); LastWaveDelay = waveDelay;
 
+            var landing = nextLanding = new Landing();
             S.After(waveDelay, () =>
             {
                 if (S == null || fx == null) return;
                 var at = fx.BossCentre;
                 S.Shake(n >= 8 ? k.landShake.y : k.landShake.x, Vector2.right);
                 S.HitStop(n >= 8 ? 3 : 2);
+                landing.OnStop?.Invoke();
                 S.PostPulse(0.5f + 0.3f * w);
                 Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.sea, k.landGlowAlpha), k.landGlowSize, 0.45f, 0.9f);
                 NukexSig.NumberBacking(at, u);
@@ -142,13 +147,15 @@ namespace Heroes.Presentation.Abilities
         /// HeroesFx.BossHit asks this for every boss hit: the real seconds to hold a surge wave's own hit (the big hit from
         /// the caster's slot straight after its ramp end), or 0 for any other hit. A hold is used once.
         /// </summary>
-        public static float TakeWave(GameEvent e)
+        public static float TakeWave(GameEvent e, System.Action onStop = null)
         {
             if (waveSlot < 0 || e == null) return 0;
             float since = HeroesFx.Now - waveAt;
-            if (since < 0 || since > 0.5f) { waveSlot = -1; return 0; }
+            if (since < 0 || since > 0.5f) { waveSlot = -1; nextLanding = null; return 0; }
             if (!e.Bool("big") || e.Int("slot") != waveSlot) return 0;
             waveSlot = -1;
+            if (nextLanding != null) nextLanding.OnStop = onStop;
+            nextLanding = null;
             return waveDelay;
         }
 

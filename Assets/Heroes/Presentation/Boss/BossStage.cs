@@ -20,6 +20,9 @@ namespace Heroes.Presentation
         public BossView View { get; private set; }
         public bool InTransition { get; private set; }
         public bool Dead { get; private set; }
+        float defeatUntil, megaCancelledAt = -1;
+        FxItem megaWarningStamp;
+        internal bool ShowingDefeat => BossView.EndingsEnabled && (!Dead || HeroesFx.Now < defeatUntil);
         RectTransform parent;
         static Dictionary<string, Type> views;
 
@@ -155,7 +158,7 @@ namespace Heroes.Presentation
         {
             if (parent == null) parent = fx.game.BossLayer;
             Swap(G.boss.D);
-            InTransition = false; Dead = false;
+            InTransition = false; Dead = false; defeatUntil = 0; megaCancelledAt = -1; megaWarningStamp = null;
             // whatever the old fight's attack left behind: the beat, the guard prediction, the marker state, the mega ring
             beat = default; beatOn = false;
             planGuard = -1; planGuardFrom = -1; planGuardAt = -9;
@@ -191,7 +194,15 @@ namespace Heroes.Presentation
             }, true);
         }
 
-        public void Die() { if (Dead) return; Dead = true; View?.StopLife(); View?.Die(); StateIcon("boss-down"); HeroesAudio.Play(SoundId.BossDeath); }
+        public void Die()
+        {
+            if (Dead) return;
+            Dead = true;
+            View?.StopLife();
+            defeatUntil = HeroesFx.Now + (View?.Die() ?? 0);
+            StateIcon("boss-down");
+            HeroesAudio.Play(SoundId.BossDeath);
+        }
 
         public float Attack(string kind, int target, bool sweep, bool mega)
         {
@@ -283,16 +294,45 @@ namespace Heroes.Presentation
 
         public void MegaBreak()
         {
+            bool distinct = BossView.EndingsEnabled;
+            if (distinct)
+            {
+                if (megaCancelledAt == HeroesFx.Now) return;
+                megaCancelledAt = HeroesFx.Now;
+                HideMegaWarning();
+            }
             View?.OnMegaBreak();
             HeroesAudio.Play(SoundId.BossBreak); HeroesAudio.PlayMusic(MusicId.Fight);
-            Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
-            S.HitStop(3); S.Shake(4);
-            BreakPieces();
+            if (!distinct) Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
+            S.HitStop(3);
+            if (!distinct)
+            {
+                S.Shake(4);
+                BreakPieces();
+            }
             // a dark plate under the word: the break's own burst is white behind its middle letters
             DamageNumbers.LabelPlate(S, fx.BossCentre, DamageNumbers.LabelWidth("BROKEN", 110), 110, Color.black, 1.0f, Tuning<DamageNumbersTuning>.I.stampRise, false, 1.05f);
             fx.Numbers.Stamp("BROKEN", fx.BossCentre, Color.white, 110, 1.0f);
             StateIcon("mega-broken");
-            DropBrackets();
+            if (!distinct) DropBrackets();
+        }
+
+        void HideMegaWarning()
+        {
+            if (beatOn && beat.mega) beatOn = false;
+            marker.gameObject.SetActive(false);
+            aimOn = false;
+            aimRoot.gameObject.SetActive(false);
+            megaRoot.gameObject.SetActive(false);
+            if (!fx.Cine.Active) S.vignetteHold = 0;
+            foreach (var rim in lockRims) if (rim != null && rim.Alive) rim.go.SetActive(false);
+            foreach (var glow in lockGlows) if (glow != null && glow.Alive) glow.go.SetActive(false);
+            LockRim(-1, 0);
+            if (megaWarningStamp != null && megaWarningStamp.Alive)
+            {
+                megaWarningStamp.go.SetActive(false);
+                megaWarningStamp.life = megaWarningStamp.age;
+            }
         }
 
         /// <summary>What a mega break throws: the boss's own painted stuff (bark, ice), or one painted burst of gem shards in its
@@ -356,11 +396,13 @@ namespace Heroes.Presentation
         /// <summary>The break meter filled: the boss is dazed (fight screen B). The stars, tilt and grey come from the daze state.</summary>
         public void Break(bool mega)
         {
+            // a big attack that damage already broke is not broken twice: a meter that fills later in it plays the daze
+            if (mega && BossView.EndingsEnabled && (megaCancelledAt < 0 || megaCancelledAt == HeroesFx.Now)) { MegaBreak(); return; }
             View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f);
             var k = Tuning<BossPlateTuning>.I;
             fx.Numbers.Stamp("DAZED", fx.BossCentre + new Vector2(0, 40), Color.Lerp(k.sun, Color.white, 0.35f), 72, 0.9f, new Color(0.3f, 0.2f, 0.02f));
             StateIcon("dazed");
-            if (View != null) Fx.Emit(FxLayer.Impact, View.HeadPlay, Fx.Glints(k.sun, Color.white).Count(10));
+            if (View != null && !BossView.EndingsEnabled) Fx.Emit(FxLayer.Impact, View.HeadPlay, Fx.Glints(k.sun, Color.white).Count(10));
         }
 
         /// <summary>
@@ -1067,11 +1109,13 @@ namespace Heroes.Presentation
                 HeroesAudio.Play(SoundId.MegaWarning); HeroesAudio.PlayMusic(MusicId.Mega);
                 // the stamp lands 0.12 s after the band's white pop, in the accent with the boss's dark edge
                 var name = b.D.Mega.Name.ToUpperInvariant(); var v = View;
+                float startedAt = HeroesFx.Now; megaCancelledAt = -1;
                 var edge = StampEdge.TryGetValue(b.D.Name, out var ec) ? ec : v.pal.outline;
                 S.After(0.12f, () =>
                 {
-                    if (View != v || v == null) return;
+                    if (View != v || v == null || (BossView.EndingsEnabled && megaCancelledAt >= startedAt)) return;
                     var it = fx.Numbers.Stamp(name, fx.BossCentre + new Vector2(0, MegaNameRow), v.pal.accent, 84, 1.2f, edge);
+                    megaWarningStamp = it;
                     if (it != null && it.data is TMP_Text tt) tt.outlineWidth = 0.3f;
                 }, true);
             }

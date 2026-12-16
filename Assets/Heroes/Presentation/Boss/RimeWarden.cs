@@ -766,12 +766,48 @@ namespace Heroes.Presentation.Bosses
         public override void OnMegaBreak()
         {
             brokenUntil = time + Tuning<RimeWardenTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
-            base.OnMegaBreak(); RimeBurst(Centre, Tuning<RimeWardenTuning>.I.breakBurst, 0.55f, false); ShatterGround(); for (int i = 0; i < 5; i++) Snap(i, true);
+            base.OnMegaBreak();
+            if (EndingsEnabled) { DropLanceSeam(); return; }
+            RimeBurst(Centre, Tuning<RimeWardenTuning>.I.breakBurst, 0.55f, false); ShatterGround(); for (int i = 0; i < 5; i++) Snap(i, true);
+        }
+
+        void DropLanceSeam()
+        {
+            var k = Tuning<HitFeelTuning>.I;
+            float life = k.Duration(k.cancelSeconds);
+            Vector2 tip = Posed ? TipAt(BossPoseId.Windup) : CrownTip(2);
+            Vector2 shaft = (tip - BodyToPlay(handsAt)).normalized;
+            if (shaft == Vector2.zero) shaft = Vector2.up;
+            if (Calm) { EndingRim("Cold lance broken", tip, Glacier, k.cancelRimSize, life); return; }
+
+            var sp = FxTex.Get(FxShape.Streak);
+            float angle = Mathf.Atan2(shaft.y, shaft.x) * Mathf.Rad2Deg;
+            var points = new List<Vector2>();
+            for (int i = 0; i < k.rimeSegments; i++)
+            {
+                float along = (i + 0.5f) / k.rimeSegments;
+                float side = (i % 2 == 0 ? 1f : -1f) * along;
+                Vector2 at = tip - shaft * (k.rimeLine * along);
+                points.Add(at);
+                var crack = S.Sprite(FxLayer.Impact, sp, at, new Vector2(k.rimeLine / k.rimeSegments, k.rimeLineWidth),
+                    Glacier, FxMat.Add(k.endingRimBright), life, (it, u) =>
+                    {
+                        it.rt.anchoredPosition = at + new Vector2(side * k.rimeFragmentSide * u, -k.rimeFragmentDrop * Ease.InQuad(u));
+                        it.rt.localRotation = Quaternion.Euler(0, 0, angle + side * k.rimeFragmentTurn * u);
+                        it.img.color = Fx.Hdr(Glacier, 1 - Ease.InQuad(u));
+                    }, real: true);
+                crack.rt.localRotation = Quaternion.Euler(0, 0, angle);
+            }
+            var shards = CancelDebris(Glacier, Frost, k.rimeSegments, life);
+            Fx.EmitAt(FxLayer.Impact, points, shards.Art("rime-shard", k.endingRimBright), k.rimeSegments);
+            Fx.Flip(FxLayer.Impact, "flip-frost-burst", tip, k.rimeSheetSize,
+                life * (1 - k.rimeSheetDelay), delay: life * k.rimeSheetDelay, real: true);
         }
 
         public override void OnBreak()
         {
             base.OnBreak();
+            if (EndingsEnabled) return;
             ShatterGround();
             for (int i = 0; i < 5; i++) Snap(i, true);
             bladeVel -= 300;
@@ -782,6 +818,7 @@ namespace Heroes.Presentation.Bosses
             dead = true; SetBroken(true);   // before base.Die takes its impact frame
             if (breathPs != null) breathPs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             if (flakePs != null) flakePs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            if (EndingsEnabled) return base.Die();
             for (int i = 0; i < 5; i++) Snap(i, true);
             var fl = new FxBurst { shape = FxShape.Flake, count = 50, speedMin = 200, speedMax = 900, sizeMin = 14, sizeMax = 32, lifeMin = 0.8f, lifeMax = 1.4f, drag = 0.05f, gravity = 300, spin = 360, radius = 120, intensity = 2f }.Cols(Frost, Glacier);
             Fx.Emit(FxLayer.Impact, Centre, fl);

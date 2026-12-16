@@ -593,6 +593,7 @@ namespace Heroes.Presentation
             d.Board = new BoardFx(d);
             d.Cine = new CutsceneDirector(d);
             d.Boss = new BossStage(d);
+            if (stage != null) stage.HoldCamera = () => d.HoldingBendPicture;
             d.Rares = new RareKit(d);
             return d;
         }
@@ -699,6 +700,7 @@ namespace Heroes.Presentation
                     {
                         // heroes.html fxC_chain: S1 for chain 2 and 3, S2 and H1 from 4; the counter bursts from 5 (DamageNumbers)
                         int n = e.Int("n");
+                        Board.FinishBlasts(n);
                         Numbers.Chain(n);
                         if (n >= 2 && S != null) S.Shake(n >= tk.chainStopFrom ? tk.chainShake.y : tk.chainShake.x);
                         if (n >= tk.chainStopFrom && S != null) S.HitStop(1);
@@ -708,7 +710,13 @@ namespace Heroes.Presentation
                 case "hurt": Hurt(e); break;
                 case "guard": { int s = e.Int("slot"); CardGlow(s, tk.guardGlow); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), tk.guardRingFrom, tk.guardRingTo, tk.guardRingLife, tk.guardRingBright); break; }
                 case "cine": Rares.Cast(e.Int("slot")); Cine.Begin(e.Int("slot")); break;
-                case "special": Cine.Special(e); break;
+                case "special":
+                {
+                    uint stopBefore = FxClock.StopRequest;
+                    Cine.Special(e);
+                    abilityStopped = FxClock.StopRequest != stopBefore;
+                    break;
+                }
                 case "ramp": Abilities.Ramps.Play(this, e); break;   // surge, stoke and swell after their cast
                 case "teamup":
                     {
@@ -851,14 +859,29 @@ namespace Heroes.Presentation
             }, 0, true);
         }
 
+        bool abilityStopped;
+
         void BossHit(GameEvent e)
         {
             double d = e.Num("d"); int c = e.Int("c"); bool big = e.Bool("big"); int slot = e.Int("slot");
-            if (Cine.TakesHit(e)) return;    // the cutscene shows its own impact and number
+            if (d > 0) Boss.View?.RememberEndingColour(c);
+            if (Cine.TakesHit(e))
+            {
+                if (abilityStopped && SettingsStore.I.GetBool(HeroesSettings.HitBend))
+                    Boss.View?.BendOnHit(d, c, CardTop(slot), BossCentre);
+                abilityStopped = false;
+                return;
+            }
             var tk = Tuning<HeroesFxTuning>.I;
             float el = ElementOf(c);   // read now: the boss may change before the bolt lands
             // a surge wave's own hit: its number and the boss reaction wait for the wave to reach the boss (Abilities/Surge)
-            float wave = Abilities.Surge.TakeWave(e);
+            System.Action waveBend = null;
+            if (SettingsStore.I.GetBool(HeroesSettings.HitBend) && Boss.View != null && slot >= 0 && slot < cards.Length)
+            {
+                var view = Boss.View;
+                waveBend = () => { if (Boss.View == view) view.BendOnHit(d, c, CardTop(slot), BossCentre); };
+            }
+            float wave = Abilities.Surge.TakeWave(e, waveBend);
             if (wave > 0)
             {
                 HoldBoss(wave);
@@ -1023,10 +1046,12 @@ namespace Heroes.Presentation
         /// </summary>
         public bool BeatBusy => Now < attackLand + Tuning<HeroesFxTuning>.I.beatFollow || (Boss != null && Boss.InTransition);
 
+        internal bool HoldingBendPicture => Boss?.View?.DuringBendStop == true;
+
         /// <summary>Called by HeroesGame after the frame's events, before it redraws from state.</summary>
         public void LateTick(float dt)
         {
-            float rdt = FxClock.RealDt;
+            float rdt = HoldingBendPicture ? 0f : FxClock.RealDt;
             var tk = Tuning<HeroesFxTuning>.I;
             for (int s = 0; s < cards.Length; s++)
             {

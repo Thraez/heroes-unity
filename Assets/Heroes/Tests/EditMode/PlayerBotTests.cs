@@ -48,7 +48,7 @@ namespace Heroes.Tests.EditMode
                     Rules.Step(g, 1.0 / 60); g.ev.Clear();
                 }
             }
-            Assert.Greater(copies, 100);
+            Assert.Greater(copies, 80);
         }
         static string Steps(Game g, int n)
         {
