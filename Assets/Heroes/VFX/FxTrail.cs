@@ -82,6 +82,7 @@ namespace Heroes.VFX
     }
 
     /// <summary>A bending strip: places, widths and alphas from head to tail, with the texture running along it. Play px from the corner of the play area.</summary>
+    [RequireComponent(typeof(CanvasRenderer))]   // without it the Editor draws nothing and gives no error
     public sealed class FxRibbon : MaskableGraphic
     {
         [NonSerialized] public Vector2[] pos; [NonSerialized] public float[] wid, alpha, along;
