@@ -238,7 +238,7 @@ namespace Heroes.VFX
             var gr = new Gradient();
             var flip = FxArt.Tex(b.flip) != null ? FxArt.Flip(b.flip) : null;
             bool still = flip != null && S != null && S.feel.reducedMotion;
-            float hold = flip != null && !flip.loop && !still ? 0.85f : 0.55f;   // a one-shot flipbook ends by itself, so it keeps its strength longer
+            float hold = flip != null && !flip.loop && !still ? (flip.gone > 0 ? flip.fade / (float)flip.End : 0.85f) : 0.55f;   // a one-shot flipbook ends by itself, so it keeps its strength longer
             gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(b.end.r, b.end.g, b.end.b) * 0.5f + Color.white * 0.5f, 1) },
                        b.fadeIn > 0 ? new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, Mathf.Min(b.fadeIn, 0.5f)), new GradientAlphaKey(1, hold), new GradientAlphaKey(0, 1) }
                                     : new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, hold), new GradientAlphaKey(0, 1) });
@@ -308,7 +308,7 @@ namespace Heroes.VFX
         {
             float cells = f.cols * f.rows; rounds = 1; start0 = start1 = 0;
             if (still) { run = 0; start0 = start1 = (f.peak + 0.5f) / cells; return; }
-            run = (f.frames - 0.01f) / cells;   // just short of the end, where Unity would show the first cell again
+            run = (f.End - 0.01f) / cells;   // just short of the end, where Unity would show the first cell again
             if (!f.loop) return;
             rounds = Mathf.Max(1, Mathf.RoundToInt(life / f.Length));
             if (f.frames == f.cols * f.rows) start1 = 1f - 0.5f / cells;   // with empty cells at the end a late start would run into them
@@ -325,6 +325,17 @@ namespace Heroes.VFX
         // Particle renderers take the texture from the material, so cache one material per (shape, blend, intensity).
         // Keyed by shape or painted sheet, blend and intensity.
         static readonly System.Collections.Generic.Dictionary<(long, string), Material> psMats = new System.Collections.Generic.Dictionary<(long, string), Material>();
+        /// <summary>Drops the particle materials that hold this picture, before it is freed. The next burst makes its own again.</summary>
+        public static void DropMaterials(Texture tex)
+        {
+            foreach (var key in new System.Collections.Generic.List<(long, string)>(psMats.Keys))
+            {
+                var m = psMats[key]; if (m != null && m.mainTexture != tex) continue;
+                psMats.Remove(key); if (m == null) continue;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(m); else UnityEngine.Object.DestroyImmediate(m);
+            }
+        }
+
         static Material MatFor(FxBurst b, Texture2D artTex, string name)
         {
             long bits = ((long)b.shape << 20) | ((b.additive ? 1L : 0L) << 19) | (long)Mathf.RoundToInt(b.intensity * 8);

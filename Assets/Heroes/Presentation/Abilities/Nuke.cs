@@ -92,16 +92,20 @@ namespace Heroes.Presentation.Abilities
             if (s.Calm)
             {
                 // Reduced motion: the mark fades in where it stands, with the number; nothing is thrown
-                Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.heat, 0.5f), 420, 0.5f, 1.2f, 0, 0.3f);
-                NukeSig.Hook(at, dir, u, true);
+                if (!HeroHits.Play(HeroHits.Looks.vessa, at, dir))
+                {
+                    Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.heat, 0.5f), 420, 0.5f, 1.2f, 0, 0.3f);
+                    NukeSig.Hook(at, dir, u, true);
+                }
                 if (!s.preview) NukeSig.NumberBacking(at, u);
                 if (!s.preview && s.sp != null) Caption(s, at, u);
                 s.S.HitStop(3);
                 return;
             }
 
-            // Vessa's painted fireburst, turned along the bolt; heroes with no plate get the code-drawn burst alone
-            NukeSig.PlateSlam(s.art != null ? s.art.fx : null, at, dir, u);
+            // the rolling blast takes the place of the plate, the fire sheet, the hot core, the hook and the smoke after it
+            bool blast = HeroHits.Play(HeroHits.Looks.vessa, at, dir);
+            if (!blast) NukeSig.PlateSlam(s.art != null ? s.art.fx : null, at, dir, u);
             s.S.Shake(4, dir);
             s.S.HitStop(3);
             s.S.Punch(at, u.punch);
@@ -110,7 +114,7 @@ namespace Heroes.Presentation.Abilities
             var view = s.fx.Boss != null ? s.fx.Boss.View : null;
             if (view != null) view.Key(new BossPose { dx = dir.x * u.bossPush, dy = dir.y * u.bossPush * 0.5f, rot = -Mathf.Sign(dir.x) * u.bossPushTurn }, 0.05f, 0.08f, 0.45f);
 
-            NukeSig.Fireball(at, u);
+            if (!blast) NukeSig.Fireball(at, u);
             NukeSig.FlameTongues(at, dir, u);
             NukeSig.Shockwave(at, u);
 
@@ -129,19 +133,18 @@ namespace Heroes.Presentation.Abilities
             Fx.Emit(FxLayer.Impact, at, s.Ruled(embers));
 
             // last, over every additive piece under it: the gold core, the contact mark, then the dark disc under the number
-            NukeSig.FireCore(at, u);
-            NukeSig.Hook(at, dir, u, false);
+            if (!blast) { NukeSig.FireCore(at, u); NukeSig.Hook(at, dir, u, false); }
             if (!s.preview) NukeSig.NumberBacking(at, u);   // a Lab preview pops no number
             if (!s.preview && s.sp != null) Caption(s, at, u);
             // result: smoke rolls up off the boss while the last coals drop out of it
             var smoke = Fx.Smoke(u.smokeColour); smoke.count = u.afterSmoke; smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity;
             // rolling smoke: fewer and bigger puffs that curl and come apart by themselves
-            smoke.Flip("flip-dust-puff", 1f, u.smokeFlip.x); if (smoke.flip != null) { smoke.count = Mathf.Max(1, Mathf.RoundToInt(u.smokeFlip.y)); smoke.spin = 20; smoke.additive = false; }
+            if (!blast) smoke.Flip("flip-dust-puff", 1f, u.smokeFlip.x); if (smoke.flip != null) { smoke.count = Mathf.Max(1, Mathf.RoundToInt(u.smokeFlip.y)); smoke.spin = 20; smoke.additive = false; }
             smoke = s.Ruled(smoke);
             var late = s.Ruled(NukeSig.Coals(u.afterCoals, u, 40, 260, 90, 200, 1300));
             s.S.After(0.1f, () =>
             {
-                Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke);
+                if (!blast) Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke);
                 Fx.Emit(FxLayer.Impact, at, late);
             });
             Fx.Flash(u.heat, u.flashAlpha);

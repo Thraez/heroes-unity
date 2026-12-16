@@ -49,14 +49,28 @@ namespace Heroes.Presentation.Abilities
             float ang = u.cuts != null && u.cuts.Length > 0 && u.cuts[0] != null ? u.cuts[0].angle : -16f;
             var dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
 
-            BandShot.Mark(s, Tuning<BandShotTuning>.I.ione);
+            // every cut is a violet sweep along its own line, one after the other; at three the dark behind them bursts
+            var looks = HeroHits.Looks; bool sweeps = HeroHits.Has(looks.ione);
+            if (sweeps)
+            {
+                if (cuts >= 3) HeroHits.Sheet(looks.ioneNight, at);
+                HeroHits.Bits(looks.ione[0], at);
+                for (int i = 0; i < cuts; i++)
+                {
+                    var look = LastxSig.Look(u, i);
+                    var it0 = HeroHits.Sheet(looks.ione[0], at + look.offset * 0.5f, default, null, 0.07f * i, look.scale, look.flip);
+                    if (it0 != null) it0.rt.localRotation = Quaternion.Euler(0, 0, look.angle);
+                }
+                KindsBKit.PushBoss(s, dir, Tuning<BandShotTuning>.I.push, 0.4f);
+            }
+            else BandShot.Mark(s, Tuning<BandShotTuning>.I.ione);
             s.S.Shake(4 + Mathf.RoundToInt(2 * miss), dir);
             s.S.HitStop(miss > 0.5f ? 3 : 2);
             s.S.Punch(at, u.punchMin + u.punchGain * miss);
             s.S.PostPulse(0.7f + 0.5f * miss);
 
             // one more painted crescent for every further cut, then a dark patch under the big number so it keeps its contrast
-            for (int i = 1; i < cuts; i++)
+            for (int i = 1; i < cuts && !sweeps; i++)
                 BandShot.Burst(FxLayer.Impact, at, "dusk-slash", 0, LastxSig.Length(u, i, miss) * 0.7f, 0.5f + 0.06f * i, u.cuts != null && i < u.cuts.Length && u.cuts[i] != null ? u.cuts[i].angle : 50f - 100f * (i - 1));
             LastxSig.Backing(s, u);
 

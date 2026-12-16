@@ -46,7 +46,7 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<SiphonTuning>.I;
             var at = s.Boss + u.jetHit;
-            BandShot.Mark(s, Tuning<BandShotTuning>.I.pell);
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.pell, HeroHits.Looks.pell);
             s.S.Shake(5, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(at, 0.9f);
@@ -75,8 +75,8 @@ namespace Heroes.Presentation.Abilities
                 var to = HeroesFx.Card(slot) + new Vector2(0, u.ribbonLandY);
                 // hold the bar (and its + number) until this card's ribbon lands
                 if (s.fx != null) s.fx.HoldHero(slot, delay + travel + 0.02f);
-                // a stream of painted drops from the boss to the hero, and a crown of water opening behind the figure
-                BandShot.Carry(s, from, slot, u.ribbonBow * 0.5f, delay, travel, "tide-splash", 0, 300);
+                // a stream of painted drops from the boss to the hero, and a soft sea light that rises behind the figure
+                BandShot.Carry(s, from, slot, u.ribbonBow * 0.5f, delay, travel, "tide-splash", 0, 300, HeroHits.Looks.pellHealed);
                 s.S.After(delay + travel, () => Land(s, u, slot, to), true);
             }
         }

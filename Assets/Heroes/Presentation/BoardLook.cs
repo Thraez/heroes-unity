@@ -15,7 +15,10 @@ namespace Heroes.Presentation
     public static class BoardLook
     {
         // board edges in play px (cells 140..940 x 700..1500, 200 px each)
-        const float BoardL = 40, BoardR = 1040, BoardB = 600, BoardT = 1600;
+        const float BoardL = 40, BoardR = 1040;
+        // where the board is now: fixed numbers here sent every upright beam and band over the heroes after the board moved down
+        static float BoardT => HeroesFx.Cell(0).y + 100;
+        static float BoardB => HeroesFx.Cell(24).y - 100;
 
         // ================================================================== match
 
@@ -90,12 +93,14 @@ namespace Heroes.Presentation
             }
             else if (n >= 5)
             {
-                Fx.Glow(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveGlowWhite), tk.fiveGlowSize, tk.fiveGlowLife, tk.fiveGlowBright, 0, tk.fiveGlowDelay);
-                Fx.Glow(FxLayer.BoardFx, mid, glow, tk.fiveGlow2Size, tk.fiveGlow2Life, tk.fiveGlow2Bright, 0, tk.fiveGlow2Delay);
-                Flare(S, mid, Color.Lerp(glow, Color.white, tk.fiveFlareWhite), tk.fiveFlareSize, tk.fiveFlareLife, tk.fiveFlareBright);
+                // one soft glow in the gem's colour and one painted burst. Two glows, a flare and a burst on top of each other were a
+                // white blob over four cells, just where the prism forms
+                float less = Tuning<ElementFxTuning>.I.primeSize; bool burstArt = FxArt.Usable("fx-impact");
+                Fx.Glow(FxLayer.BoardFx, mid, core, tk.fiveGlow2Size * less, tk.fiveGlow2Life, tk.fiveGlow2Bright, 0, tk.fiveGlow2Delay);
+                if (!burstArt) Flare(S, mid, glow, tk.fiveFlareSize * less, tk.fiveFlareLife, tk.fiveFlareBright);
                 Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fiveRingFrom, tk.fiveRingTo, tk.fiveRingLife, tk.fiveRingBright, false, 0, tk.artRingBright);
                 if (dress != 0) DressGroup(S, dress, mid, c, tk);
-                else Fx.ArtImpact(FxLayer.BoardFx, mid, Color.Lerp(glow, Color.white, tk.fiveRing2White), tk.fiveRing2To * 3, tk.fiveRing2Life, tk.groupImpactBright);
+                else Fx.ArtImpact(FxLayer.BoardFx, mid, glow, tk.fiveRing2To * 3 * less, tk.fiveRing2Life, tk.groupImpactBright);
                 var burst = Fx.Sparks(Color.Lerp(glow, Color.white, tk.fiveRing2White), glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
                 S.Shake(1); fx.HoldFx(tk.fiveHold); S.PostPulse(tk.fivePulse);
@@ -434,24 +439,41 @@ namespace Heroes.Presentation
             var fire = tk.fire; var kg = HeroesPalette.Glow(k);
             float Sweep = tk.sweep, MaxStagger = tk.maxStagger;
             int count = cells != null ? cells.Count : 0;
-            // the blast's own colour goes off at its middle as a moving hit (fire, water, leaves, light or shadow), in place of
-            // the soft glow and the painted burst that stood there. The board's own shards are the bits, so it throws none
-            var ek = Tuning<ElementFxTuning>.I; int ec = kind == 4 ? Abilities.ElementFx.Light : k; bool live = Abilities.ElementFx.Live(ec);
-            if (live) Abilities.ElementFx.Hit(ec, p, kind >= 3 ? ek.blastSize.y : ek.blastSize.x, null, 0, false, 1, FxLayer.BoardFx);
+            // a light sheet of the gem's own colour, at gem size, in place of the soft glow and the painted burst that stood there:
+            // fire, a flat blue sweep, an upright green one, a flash, wisps. One for a blast gem, two that cross for a wide one, a
+            // flash for the whole board. A prism's are bolts on the gems it takes, below. Light only, so no gem is ever covered,
+            // and two at most at any moment (ElementFx.Gem); a blast past that has its beams and bits, not the old glow
+            var ek = Tuning<ElementFxTuning>.I; float tilt = Fx.Rand(-15, 15); var kc0 = HeroesPalette.Core(k);
+            string sheet = kind == 4 ? "flip-light-flash" : kind == 2 ? "flip-lightning-strike" : ek.blastSheet[k];
+            bool live = FxArt.Usable(sheet); var sheetTint = FxArt.Tintable(sheet) ? kg : Color.white;
+            if (kind == 4) Abilities.ElementFx.Gem(sheet, p, ek.clearFlash, Color.white, tilt);
+            else if (kind != 2)
+            {
+                float turn = ek.blastTurn[k] + tilt, wide = kind == 3 ? ek.blastSweep.y : ek.blastSweep.x, foot = k == Abilities.ElementFx.Shadow ? 0.3f : 0.5f;
+                Abilities.ElementFx.Gem(sheet, p, wide, sheetTint, turn, kind == 1 && at % 2 == 1, foot);
+                if (kind == 3) Abilities.ElementFx.Gem(sheet, p, wide, sheetTint, turn + 180, false, foot);
+            }
+            // and the colour's own bits fly off every cell it takes, in one system, in place of the glass chips and the sparks
+            bool bitsFly = kind != 4 && count > 0 && FxArt.Usable(Bit(k));
+            if (bitsFly && !Abilities.ElementFx.Calm)
+            {
+                var from = new List<Vector2>(); foreach (int j in cells) if (j >= 0 && j < 25) from.Add(HeroesFx.Cell(j));
+                Fx.EmitAt(FxLayer.BoardFx, from, ShardBurst(k, ek.blastBits.x, 2, 2, tk), ek.blastBits.y);
+            }
 
             switch (kind)
             {
                 case 1:
                     {
-                        var col = Color.Lerp(fire, kg, tk.b1Mix);
+                        var col = kg;
                         if (!live) Fx.Glow(FxLayer.BoardFx, p, col, tk.b1GlowSize, tk.b1GlowLife, tk.b1GlowBright, 0, tk.b1GlowDelay);
                         for (int a = 0; a < 4; a++) Beam(S, p, a * 90, EdgeDist(p, a), col, tk.b1Beam);
                         // weight: a soft band of light along the row and column, chunks thrown from the origin. No ring (it stood over
                         // the gems as a clear bubble) and no afterglow (it lay under the next link)
-                        // warm bands drawn over the board (not added), so they stay orange instead of going white
-                        Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2((BoardR - BoardL) * 0.75f, tk.b1BandWidth), true, tk.b1BandColour, tk.b1BandAlpha, true);
-                        Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b1BandWidth, (BoardT - BoardB) * 0.75f), false, tk.b1BandColour, tk.b1BandAlpha, true);   // the band opens to 1.4 times this, about the board
-                        OriginShards(S, p, col, kg, tk.b1Shards, tk);
+                        // bands in the gem's own colour drawn over the board (not added), so they keep it instead of going white
+                        Band(S, new Vector2((BoardL + BoardR) / 2, p.y), new Vector2((BoardR - BoardL) * 0.75f, tk.b1BandWidth), true, kc0, tk.b1BandAlpha, true);
+                        Band(S, new Vector2(p.x, (BoardB + BoardT) / 2), new Vector2(tk.b1BandWidth, (BoardT - BoardB) * 0.75f), false, kc0, tk.b1BandAlpha, true);   // the band opens to 1.4 times this, about the board
+                        if (!bitsFly) OriginShards(S, p, col, kg, tk.b1Shards, tk);
                         S.Shake(tk.b1Shake); S.HitStop(tk.b1Stop);
                         // the name in gold with a dark edge on the Numbers layer, clear of the origin's ghost
                         var dn1 = Tuning<DamageNumbersTuning>.I;
@@ -460,9 +482,9 @@ namespace Heroes.Presentation
                     }
                 case 3:
                     {
-                        var col = Color.Lerp(fire, Color.white, tk.b3White);
+                        var col = Color.Lerp(kc0, Color.white, tk.b3White);
                         if (!live) Fx.Glow(FxLayer.BoardFx, p, Color.Lerp(fire, Color.white, 0.3f), tk.b3GlowSize, tk.b3GlowLife, tk.b3GlowBright, 0, tk.b3GlowDelay);
-                        Flare(S, p, tk.b3Flare, tk.b3FlareSize, tk.b3FlareLife, tk.b3FlareBright);
+                        Flare(S, p, kg, tk.b3FlareSize, tk.b3FlareLife, tk.b3FlareBright);
                         // a painted fire burst over the crossing in place of the drawn white ring
                         var boom = live ? null : FxArt.Pick("ember-burst");
                         if (boom != null) DressArt(S, boom, true, p, tk.b3Burst, 0, Fx.Rand(0, 360));
@@ -476,7 +498,7 @@ namespace Heroes.Presentation
                             if (ph.y > BoardB && ph.y < BoardT) { Beam(S, ph, 0, EdgeDist(ph, 0), col, tk.b3SideBeam); Beam(S, ph, 180, EdgeDist(ph, 2), col, tk.b3SideBeam); }
                             if (pv.x > BoardL && pv.x < BoardR) { Beam(S, pv, 90, EdgeDist(pv, 1), col, tk.b3SideBeam); Beam(S, pv, 270, EdgeDist(pv, 3), col, tk.b3SideBeam); }
                         }
-                        OriginShards(S, p, col, kg, tk.b3Shards, tk);
+                        if (!bitsFly) OriginShards(S, p, col, kg, tk.b3Shards, tk);
                         S.Shake(tk.b3Shake); S.HitStop(tk.b3Stop); S.PostPulse(tk.b3Pulse);
                         Frame(fx, p, col, 1);
                         b.Tag(BoardFx.TagWide, () => Stamp(fx, p, "Wide blast!", col));
@@ -488,6 +510,7 @@ namespace Heroes.Presentation
                         // the centre glow and flare in the colour the prism eats, kept low so they do not clip to white
                         if (!live) Fx.Glow(FxLayer.BoardFx, p, kg, tk.b2GlowSize, tk.b2GlowLife, tk.b2GlowBright, 0, tk.b2GlowDelay);
                         Flare(S, p, kg, tk.b2FlareSize, tk.b2FlareLife, tk.b2FlareBright);
+                        int bolt0 = count > 0 && cells[0] == at ? 1 : 0, bolt1 = Mathf.Max(bolt0 + 1, count / 2);   // not on the prism itself
                         for (int i = 0; i < count; i++)
                         {
                             int j = cells[i]; var to = HeroesFx.Cell(j);
@@ -502,8 +525,10 @@ namespace Heroes.Presentation
                             // (the pop's own painted burst marks the landing, so no ring there)
                             Mote(S, FxLayer.Travel, p, to, gk, rc, t, tk.b2RayWidth * 2);
                             Ray(S, p, to, rc, body, t);
+                            // a small bolt strikes the first and the middle gem as the ray gets there; the others keep their pop
+                            if (i == bolt0 || i == bolt1) Abilities.ElementFx.Gem("flip-lightning-strike", to, ek.prismBolt, gc, 0, i == bolt1, 0.16f, t);
                         }
-                        OriginShards(S, p, kg, HeroesPalette.Core(k), tk.prismShards, tk);
+                        if (!bitsFly) OriginShards(S, p, kg, HeroesPalette.Core(k), tk.prismShards, tk);
                         S.Shake(tk.b2Shake); S.HitStop(tk.b2Stop);
                         b.Tag(BoardFx.TagPrism, () => Stamp(fx, p, "Prism!", kg));
                         break;
@@ -559,9 +584,9 @@ namespace Heroes.Presentation
                 float delay = kind == 2 ? Mathf.Min(MaxStagger, tk.b2RayBase + dist / tk.prismRayDivisor) : Mathf.Min(MaxStagger, dist / Sweep);
                 Color? tint = null;
                 if (kind == 4) tint = Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat + tk.b4CellSat, 1f);   // the same rainbow as the cell wave
-                int sparks = kind == 4 ? 0 : (i & 1) == 0 ? tk.blastPopSparks : 0;
+                int sparks = kind == 4 || bitsFly ? 0 : (i & 1) == 0 ? tk.blastPopSparks : 0;
                 // the other cells throw gem chips instead, so it stays one particle system per cell
-                var chips = kind == 4 || (i & 1) == 0 || count > tk.chipCellsMax || GemBurst(S, cp, HeroesPalette.Glow(Mathf.Clamp(kc, 0, 4)), tk.gemBurstCell, delay, i, tk) ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
+                var chips = kind == 4 || bitsFly || (i & 1) == 0 || count > tk.chipCellsMax || GemBurst(S, cp, HeroesPalette.Glow(Mathf.Clamp(kc, 0, 4)), tk.gemBurstCell, delay, i, tk) ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
                 Pop(b, S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
             }
         }

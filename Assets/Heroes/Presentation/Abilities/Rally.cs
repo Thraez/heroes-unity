@@ -157,7 +157,7 @@ namespace Heroes.Presentation.Abilities
             var S = s.S;
             // the boss: a light Grove hit, a crown of lime drops and leaves
             var at = s.Boss;
-            BandShot.Mark(s, Tuning<BandShotTuning>.I.moss);
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.moss, HeroHits.Looks.moss);
             S.Shake(2, Vector2.up); S.HitStop(1); S.PostPulse(0.5f);
             if (!ElementFx.Live(ElementFx.Leaf)) S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.splashGlowSize, Fx.Hdr(u.limeDeep, 0), FxMat.Alpha(1f), u.splashGlowLife, (it, p) =>
             {
@@ -167,7 +167,7 @@ namespace Heroes.Presentation.Abilities
             }, 0, true);
             var lv = Fx.Sparks(u.leaf, u.limeDeep); lv.shape = FxShape.Leaf; lv.stretch = false; lv.additive = false; lv.intensity = 1f;
             lv.count = u.bossLeaves; lv.angle = 90; lv.arc = 200; lv.speedMin = 250; lv.speedMax = 600; lv.gravity = 900; lv.spin = 540; lv.sizeMin = 18; lv.sizeMax = 30;
-            Fx.Emit(FxLayer.Impact, at, s.Ruled(lv.Art("grove-leaf", 1f, 1.7f)));
+            if (!HeroHits.Has(HeroHits.Looks.moss)) Fx.Emit(FxLayer.Impact, at, s.Ruled(lv.Art("grove-leaf", 1f, 1.7f)));   // the swirl is made of leaves, and throws flowers
 
             // every other card: its bar filling and the gain number
             var g = s.G;
@@ -182,7 +182,7 @@ namespace Heroes.Presentation.Abilities
                 if (gain > 0)
                     s.fx.Numbers.Pop("+" + gain, HeroesFx.Card(k) + new Vector2(0, -49), u.gainColour, u.gainSize, 0.9f, 90, 1.6f, FxLayer.Numbers, d + u.fillRun * 0.5f, outline: u.gainOutline);
                 s.fx.CardGlow(k, u.cardGlow);
-                BandShot.Open(s.fx, k, "grove-bloom", 3, 210, d, s.Calm);   // a flower opens behind each watered hero
+                if (!HeroHits.Behind(HeroHits.Looks.mossWatered, s.fx, k, d, k % 2 == 1)) BandShot.Open(s.fx, k, "grove-bloom", 3, 210, d, s.Calm);   // leaves turn behind each watered hero
                 if (h.Charge >= h.Need && before[k] < h.Need)
                     KindsBKit.CardFrame(k, u.gold, u.readyFrameLife, u.readyFrameIntensity, 8, d + u.fillRun);
             }

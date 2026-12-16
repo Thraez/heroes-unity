@@ -17,7 +17,7 @@ namespace Heroes.Presentation.Abilities
             return Mathf.Max(1, n);
         }
 
-        static LastxTuning.CutLook Look(LastxTuning u, int i) =>
+        public static LastxTuning.CutLook Look(LastxTuning u, int i) =>
             u.cuts != null && i < u.cuts.Length && u.cuts[i] != null ? u.cuts[i] : new LastxTuning.CutLook();
 
         public static float Length(LastxTuning u, int i, float miss) => (u.bladeLength + u.bladeLengthGain * miss) * Look(u, i).scale;

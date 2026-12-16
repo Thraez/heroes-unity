@@ -15,6 +15,7 @@ namespace Heroes.VFX
     {
         static readonly Dictionary<(string, int, int), Sprite> cache = new Dictionary<(string, int, int), Sprite>();
         static readonly Dictionary<string, Texture2D> texCache = new Dictionary<string, Texture2D>();
+        static readonly Dictionary<string, Sprite> made = new Dictionary<string, Sprite>();   // the imported sprites, so Free can let them go with their texture
 
         /// <summary>Cells per sheet from the art list (names not here are single pictures).</summary>
         static readonly Dictionary<string, int> sheets = new Dictionary<string, int>
@@ -41,12 +42,14 @@ namespace Heroes.VFX
             "fx-crack", "fx-gemshard", "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "tide-bubble", "cinder-moth-glow",
             "rime-burst", "sun-dome", "dusk-snap", "dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
             "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
+            "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
         {
             "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust", "fx-crack", "fx-gemshard",
             "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
+            "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -60,6 +63,15 @@ namespace Heroes.VFX
             { "flip-light-flash", new FlipSheet(5, 4, 20, 30, false, 4) },
             { "flip-shadow-wisp", new FlipSheet(6, 5, 30, 18, true, 7, true) },
             { "flip-ice-shatter", new FlipSheet(6, 4, 24, 30, false, 4) },
+            { "flip-water-burst", new FlipSheet(6, 4, 24, 40, false, 8, true, 10, 17) },   // fast, and gone before its drops hang in the air: the caller throws real ones
+            { "flip-lightning-strike", new FlipSheet(5, 4, 20, 30, false, 2, true) },   // frame 5 is brighter but shows two bolts at once
+            { "flip-slash-arc", new FlipSheet(5, 4, 20, 30, false, 4) },
+            { "flip-heal-bloom", new FlipSheet(6, 5, 30, 20, true, 12, true) },
+            { "flip-finisher", new FlipSheet(4, 4, 16, 18, false, 6, true) },        // 384 px cells
+            { "flip-shadow-burst", new FlipSheet(6, 5, 30, 30, false, 16) },
+            { "flip-root-burst", new FlipSheet(6, 5, 30, 30, false, 8, true) },
+            { "flip-portal-swirl", new FlipSheet(4, 4, 16, 14, true, 12) },          // 384 px cells
+            { "flip-frost-burst", new FlipSheet(5, 5, 25, 30, false, 6, false, 7, 13) },           // gone before its mist fills the square cell
         };
 
         /// <summary>Every flipbook by name.</summary>
@@ -98,7 +110,7 @@ namespace Heroes.VFX
             if (texCache.TryGetValue(name, out var t)) return t;
             var s = Resources.Load<Sprite>("VFX/" + name);
             t = s != null ? s.texture : Resources.Load<Texture2D>("VFX/" + name);
-            texCache[name] = t;
+            texCache[name] = t; if (s != null) made[name] = s;
             return t;
         }
 
@@ -108,6 +120,24 @@ namespace Heroes.VFX
             int n = 0; bytes = 0;
             foreach (var name in flips.Keys) if (texCache.TryGetValue(name, out var t) && t != null) { n++; bytes += (long)t.width * t.height; }
             return n;
+        }
+
+        /// <summary>True when the picture is in memory now. Does not load it.</summary>
+        public static bool Loaded(string name) => name != null && texCache.TryGetValue(name, out var t) && t != null;
+
+        /// <summary>Takes a picture out of memory, its cut cells too. Nothing may show it any more; the next use loads it again.</summary>
+        public static void Free(string name)
+        {
+            if (!Loaded(name)) return;
+            var t = texCache[name]; texCache.Remove(name);
+            foreach (var key in new List<(string, int, int)>(cache.Keys))
+            {
+                if (key.Item1 != name) continue;
+                var cut = cache[key]; cache.Remove(key); if (cut == null) continue;
+                if (Application.isPlaying) Object.Destroy(cut); else Object.DestroyImmediate(cut);
+            }
+            if (made.TryGetValue(name, out var sp)) { made.Remove(name); if (sp != null) Resources.UnloadAsset(sp); }
+            Resources.UnloadAsset(t);
         }
 
         /// <summary>True when the painted texture is there.</summary>
@@ -149,6 +179,6 @@ namespace Heroes.VFX
         }
 
         /// <summary>Forget what was loaded, so files added while the game runs are picked up.</summary>
-        public static void ClearCache() { cache.Clear(); texCache.Clear(); }
+        public static void ClearCache() { cache.Clear(); texCache.Clear(); made.Clear(); }
     }
 }

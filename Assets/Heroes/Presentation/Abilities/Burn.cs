@@ -45,7 +45,7 @@ namespace Heroes.Presentation.Abilities
             // her painted plate, if she ever gets one, goes behind the catch; the code-drawn fire stands on its own
             BurnSig.Plate(s.art != null ? s.art.fx : null, land, u);
             var k = Tuning<BandShotTuning>.I; var way = BandShot.Arrive(s.Launch, land, k.pyra.bow);
-            BandShot.Mark(s, k.pyra, land, way); KindsBKit.PushBoss(s, way, k.push, 0.4f);
+            BandShot.Mark(s, k.pyra, land, way, HeroHits.Looks.pyra); KindsBKit.PushBoss(s, way, k.push, 0.4f);
             s.S.Shake(5, Vector2.up);
             s.S.HitStop(2);
             s.S.Punch(land, 1.0f);

@@ -115,9 +115,10 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Ready();
             var low = new Vector2(540, 500);
-            foreach (string name in new[] { "flip-fire-burst", "flip-fire-stream", "flip-dust-puff", "flip-light-flash", "flip-shadow-wisp", "flip-ice-shatter" })
+            foreach (string name in FxArt.Flips)
             {
-                var it = Fx.Flip(FxLayer.Impact, name, low, 900, 2f); Assert.IsNotNull(it, name + " did not load");
+                var sheet = FxArt.Flip(name);   // held on its strongest frame, so a short one is not judged on its last wisps
+                var it = Fx.Flip(FxLayer.Impact, name, low, 900, 2f, tick: (_, g, p) => g.Show((sheet.peak + 0.01f) / g.Rate)); Assert.IsNotNull(it, name + " did not load");
                 yield return FxCapture.Frames(30);
                 var with = FxCapture.Board(); it.go.SetActive(false); yield return null;
                 Assert.Greater(FxCapture.Apart(with, FxCapture.Board()), 0.01f, name + " is not on the screen");

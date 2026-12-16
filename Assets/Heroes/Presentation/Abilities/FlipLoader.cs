@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using Heroes.Logic;
+using Heroes.VFX;
+using UnityEngine;
+
+namespace Heroes.Presentation.Abilities
+{
+    /// <summary>
+    /// Keeps only the flipbooks a fight can show in memory: the board's and the five elements', the sheets of the five
+    /// heroes' own hits, and the boss's. They load when a fight starts or the next boss comes, so no hit waits for a file. The
+    /// rest is freed, and all of it a few seconds after the fight. A sheet somebody still shows is never freed: it waits until
+    /// it is let go. A sheet outside the list still loads by itself the first time it is played.
+    /// </summary>
+    public static class FlipLoader
+    {
+        /// <summary>In every fight: a hit, a match shot and a prime of each colour, and the sweeps and bolts of the special gems.</summary>
+        static readonly string[] always =
+        {
+            "flip-fire-burst", "flip-fire-stream", "flip-water-burst", "flip-leaf-swirl", "flip-light-flash", "flip-shadow-wisp",
+            "flip-slash-arc", "flip-lightning-strike",
+        };
+
+        /// <summary>What a boss's own attacks play beside those (Presentation/Boss), by its element.</summary>
+        static readonly Dictionary<int, string[]> bosses = new Dictionary<int, string[]>
+        {
+            { 2, new[] { "flip-dust-puff" } },      // Colossus
+            { 1, new[] { "flip-ice-shatter" } },    // Rime Warden
+        };
+
+        /// <summary>A sheet still on screen is tried again once a second, this often. One a boss wears for good (the Veil Tyrant's void) stays until the next fight.</summary>
+        const int MostTries = 10;
+        static readonly HashSet<string> wanted = new HashSet<string>();
+        static string key; static float overFor, next; static int tries;
+
+        /// <summary>The sheets a fight of these ability kinds against this boss needs.</summary>
+        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement)
+        {
+            var need = new HashSet<string>(always); var u = HeroHits.Looks;
+            foreach (var kind in kinds) need.UnionWith(u.Sheets(kind));
+            if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
+            return need;
+        }
+
+        /// <summary>Loads these and lets every other sheet go.</summary>
+        public static void Keep(ICollection<string> names)
+        {
+            wanted.Clear(); foreach (var n in names) { wanted.Add(n); FxArt.Tex(n); }
+            tries = Sweep() ? 0 : MostTries; next = Time.unscaledTime + 1;
+        }
+
+        /// <summary>Forgets the fight, so the next <see cref="Tick"/> sets it up again.</summary>
+        public static void Reset() { key = null; overFor = 0; lastTeam = lastBoss = null; }
+
+        /// <summary>Every frame, in a pause too: sets up a new fight or boss, and empties the list <paramref name="after"/> seconds after the fight.</summary>
+        public static void Tick(Game g, float after)
+        {
+            if (g == null || g.boss == null || g.team == null) return;
+            overFor = g.over ? overFor + Time.unscaledDeltaTime : 0;
+            string now = overFor >= after ? "" : Key(g);
+            if (now != key)
+            {
+                key = now;
+                if (now == "") Keep(new string[0]);
+                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El)); }
+            }
+            else if (tries > 0 && Time.unscaledTime >= next) { tries = Sweep() ? 0 : tries - 1; next = Time.unscaledTime + 1; }
+        }
+
+        static object lastTeam, lastBoss; static string lastKey;
+        static string Key(Game g)
+        {
+            if (ReferenceEquals(g.team, lastTeam) && ReferenceEquals(g.boss.D, lastBoss)) return lastKey;
+            lastTeam = g.team; lastBoss = g.boss.D; lastKey = g.boss.D.El + ":"; foreach (var h in g.team) lastKey += h.Sp.Kind + ",";
+            return lastKey;
+        }
+
+        /// <summary>Frees what is loaded, not wanted and not on screen. True when nothing is left to free.</summary>
+        static bool Sweep()
+        {
+            List<string> drop = null;
+            foreach (var n in FxArt.Flips) if (!wanted.Contains(n) && FxArt.Loaded(n)) (drop ??= new List<string>()).Add(n);
+            if (drop == null) return true;
+            var shown = new HashSet<Texture>(); bool all = true;
+            foreach (var p in Object.FindObjectsByType<UnityEngine.UI.MaskableGraphic>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (p is FlipGraphic || p is UnityEngine.UI.Image) shown.Add(p.mainTexture);
+            foreach (var r in Object.FindObjectsByType<ParticleSystemRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (r.sharedMaterial != null) shown.Add(r.sharedMaterial.mainTexture);
+            foreach (var n in drop) if (shown.Contains(FxArt.Tex(n))) all = false; else { Fx.DropMaterials(FxArt.Tex(n)); FxArt.Free(n); }
+            return all;
+        }
+    }
+}

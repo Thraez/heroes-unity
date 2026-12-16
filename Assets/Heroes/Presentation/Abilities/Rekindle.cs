@@ -50,7 +50,7 @@ namespace Heroes.Presentation.Abilities
         {
             var r = Tuning<ReviveTuning>.I; var u = Tuning<RekindleTuning>.I; var k = Tuning<BandShotTuning>.I;
             s.S.Shake(3, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.7f);
-            BandShot.Mark(s, k.brann);
+            BandShot.Mark(s, k.brann, HeroHits.Looks.brann);
 
             Color gold = new Color(r.gold.r, r.gold.g, r.gold.b, 1), heal = new Color(r.heal.r, r.heal.g, r.heal.b, 1);
             for (int q = 0; q < fallen.Count; q++)
@@ -58,13 +58,15 @@ namespace Heroes.Presentation.Abilities
                 int i = fallen[q]; float d = q * r.columnStagger;
                 ReviveSig.Hop(s, i, d, r);
                 BandShot.Open(s.fx, i, "ember-burst", 0, k.brannRise.x, d, s.Calm);
-                BandShot.Open(s.fx, i, "ember-tongue", i, k.brannRise.y * 1.2f, d + 0.06f, s.Calm);
-                Motes(i, u.healMotes * 2, r);
+                Motes(i, u.healMotes, r);
                 s.fx.FigureGlow(i, gold, 0.7f, p => 0.7f * Ease.Bump(p, 0.2f), 1f, false, true, 1.6f, d);
             }
+            // loose embers rise round everyone he raised, in one system; where they cannot fly the painted flame stands
+            var risen = new List<Vector2>(); foreach (int i in fallen) risen.Add(HeroesFx.CardFeet(i) + Vector2.up * 30);
+            if (risen.Count > 0) HeroHits.Bits(HeroHits.Looks.brannRaised, risen);
             foreach (int i in standing)
             {
-                BandShot.Open(s.fx, i, "ember-tongue", i, k.brannRise.y, 0, s.Calm);
+                if (!HeroHits.Behind(HeroHits.Looks.brannHealed, s.fx, i, 0, i % 2 == 1)) BandShot.Open(s.fx, i, "ember-tongue", i, k.brannRise.y, 0, s.Calm);
                 s.fx.FigureGlow(i, heal, u.healLife, p => u.healTint * Ease.Bump(p, 0.25f), 1f, false, true, 1.3f);
                 Motes(i, u.healMotes, r);
             }

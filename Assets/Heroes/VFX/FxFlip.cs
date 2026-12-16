@@ -15,14 +15,22 @@ namespace Heroes.VFX
         public readonly bool loop;
         /// <summary>It has a top and a bottom (a flame, a splash), so it should not be turned at random.</summary>
         public readonly bool stands;
+        /// <summary>A one-shot whose last frames are weak (they hang, or go square) fades from this frame on and is gone at <see cref="gone"/>. Both 0: it plays to its end at full strength.</summary>
+        public readonly int fade, gone;
 
-        public FlipSheet(int cols, int rows, int frames, float fps, bool loop, int peak, bool stands = false)
+        public FlipSheet(int cols, int rows, int frames, float fps, bool loop, int peak, bool stands = false, int fade = 0, int gone = 0)
         {
-            this.cols = cols; this.rows = rows; this.frames = frames; this.fps = fps; this.loop = loop; this.peak = peak; this.stands = stands;
+            this.cols = cols; this.rows = rows; this.frames = frames; this.fps = fps; this.loop = loop; this.peak = peak; this.stands = stands; this.fade = fade; this.gone = gone;
         }
 
+        /// <summary>How many of the frames are shown.</summary>
+        public int End => gone > 0 ? Mathf.Min(gone, frames) : frames;
+
         /// <summary>Seconds it takes once through.</summary>
-        public float Length => frames / fps;
+        public float Length => End / fps;
+
+        /// <summary>Strength of a one-shot at <paramref name="frame"/> (a running count, not a whole frame).</summary>
+        public float Strength(float frame) => gone <= 0 ? 1 : 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(fade, End, frame));
 
         /// <summary>
         /// The frame that shows after <paramref name="age"/> seconds, the one it is turning into, and how far it has turned
@@ -105,7 +113,7 @@ namespace Heroes.VFX
         /// Plays one flipbook (FxArt.Flips) as a single picture, its middle at <paramref name="pos"/> and
         /// <paramref name="width"/> px wide. A one-shot plays once over <paramref name="life"/> seconds (0: its own length); a
         /// loop runs at its own speed for that long and eases in and out. <paramref name="turn"/> is in degrees. A null tint
-        /// is white, which is right for every sheet but the grey flip-dust-puff.
+        /// is white, which is right for every sheet but the grey ones (<see cref="FxArt.Tintable"/>): give those a colour.
         /// <para>It is an ordinary effect item, so hit-stop, slow motion and pause hold it (<paramref name="real"/>: only
         /// pause does). Reduced motion shows the peak frame, which fades in and out. With Fast effects give it a shorter life,
         /// as for any other effect. <paramref name="tick"/> can move, scale (it.rt) or recolour it (the graphic) every frame;
@@ -123,12 +131,12 @@ namespace Heroes.VFX
             var g = it.go.AddComponent<FlipGraphic>();
             g.material = add ? FxMat.Add(intensity) : FxMat.Alpha(intensity);
             g.Set(FxArt.Tex(name), sheet, add, still);
-            if (!sheet.loop) g.Rate = sheet.frames / life;
+            if (!sheet.loop) g.Rate = sheet.End / life;
             var col = tint ?? Color.white; it.col = col; it.data = g;
             void Lay(float p)
             {
                 g.Show(it.age);
-                g.color = Hdr(col, col.a * FlipStrength(sheet.loop, still, it.age, life));
+                g.color = Hdr(col, col.a * FlipStrength(sheet.loop, still, it.age, life) * (sheet.loop || still ? 1 : sheet.Strength(it.age * g.Rate)));
                 tick?.Invoke(it, g, p);
             }
             Lay(0);

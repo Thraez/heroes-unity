@@ -444,7 +444,9 @@ namespace Heroes.Presentation
                     else Fx.Bolt(FxLayer.BoardFx, HeroesFx.Cell(m), at, light, gather, tk.gatherMoteWidth, 0, null, FxShape.Glow, tk.gatherMoteBright, tk.gatherTrail, 0, true, true);
                 }
             // a glow that swells at the cell as the light arrives
-            float g0 = tk.gatherGlowFrom, g1 = tk.gatherGlowTo;
+            // a prism takes a smaller light than a blast gem: it lands in the glow of its own match of five
+            float less = kind == 2 ? Tuning<ElementFxTuning>.I.primeSize : 1;
+            float g0 = tk.gatherGlowFrom * less, g1 = tk.gatherGlowTo * less;
             float fade = tk.gatherGlowFade;
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * g0, Fx.Hdr(glow, 0), FxMat.Add(tk.gatherGlowBright), gather + fade, (it, p) =>
             {
@@ -479,7 +481,7 @@ namespace Heroes.Presentation
             }
             S.After(gather, () =>
             {
-                var rc = kind == 2 ? Color.white : tk.bornColour;
+                var rc = kind == 2 ? glow : tk.bornColour;
                 HeroesAudio.Play(SoundId.SpecialBorn, kind == 2 ? 1.12f : 1f, 1, HeroesAudio.PanFor((at.x - 140) / 800f));
                 if (dress != 0)
                 {
@@ -498,9 +500,9 @@ namespace Heroes.Presentation
                             it.rt.sizeDelta = Vector2.one * tk.slamBurst.x * (0.55f + 0.45f * Ease.OutCubic(p));
                             it.img.color = new Color(1, 1, 1, 1 - Ease.InQuad(p));
                         }, 0, true);
-                    else Fx.ArtImpact(FxLayer.BoardFx, at, light, tk.slamBurst.x * 1.2f, tk.slamBurst.y, tk.slamBurst.z);
+                    else Fx.ArtImpact(FxLayer.BoardFx, at, light, tk.slamBurst.x * 1.2f * less, tk.slamBurst.y, tk.slamBurst.z);
                 }
-                Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize, tk.bornGlowLife, tk.bornGlowBright);
+                Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize * less, tk.bornGlowLife, tk.bornGlowBright);
                 if (kind == 2)
                 {
                     var b = Fx.Sparks(Color.white, light).Count(tk.prismSparks); b.speedMin = tk.prismSparkSpeed * 0.7f; b.speedMax = tk.prismSparkSpeed; b.gravity = 0; b.radius = tk.prismSparkRadius;
@@ -607,7 +609,7 @@ namespace Heroes.Presentation
 
         /// <summary>
         /// Special fusion (HTML fxC_fusion): the two swapped specials, drawn as white outlined squares with a cross, pull
-        /// together to their midpoint, then flare white with a ring and the fusion's name over the board. The blasts it
+        /// together to their midpoint, then flare white with a ring and the fusion's name over the board. With the sheet a sweep of light on each closes on the other. The blasts it
         /// sets off arrive in the same rules step and play through <see cref="Blast"/> as usual.
         /// </summary>
         public void Fusion(int a, int b, string what)
@@ -617,8 +619,20 @@ namespace Heroes.Presentation
             Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b), mid = (pa + pb) / 2;
             float Pull = tk.fusePull, Size = tk.fuseSize, Line = tk.fuseLine, cross = tk.fuseCross, split = tk.fuseSplit, shrink = tk.fuseShrink, fuseA = tk.fuseAlpha;
             var flare = FxArt.Pick("sun-flare");
+            // moving: a sweep of light on each special, in its own colour, closes on the other at the middle. Two blasts or two
+            // prisms set off their own sheets in the same step (BoardLook.Blast), so there the fusion adds none
+            var ek = Tuning<ElementFxTuning>.I; bool sheets = FxArt.Usable("flip-slash-arc"), own = what != null && (what.StartsWith("Prism + prism") || what.StartsWith("Blast + blast"));
             foreach (var from in new[] { pa, pb })
             {
+                if (sheets)
+                {
+                    if (own) continue;
+                    var gems = fx.G != null ? fx.G.gems : null; int cell = from == pa ? a : b, gem = gems != null && cell < gems.Length ? gems[cell] : -1;
+                    var begin = from; float way = Mathf.Atan2(mid.y - from.y, mid.x - from.x) * Mathf.Rad2Deg;
+                    Abilities.ElementFx.Gem("flip-slash-arc", from, ek.fuseSweep, gem >= 0 && gem < 5 ? HeroesPalette.Glow(gem) : tk.bornColour, way + 90, false, 0.5f, 0, (it, fg, p) =>
+                        it.rt.anchoredPosition = fg.Still ? begin : Vector2.Lerp(begin, mid, Ease.InOutSine(p)));
+                    continue;
+                }
                 if (flare != null)
                 {
                     // painted: a sun burst on each special pulls in to the middle (the white outlined squares were code shapes)

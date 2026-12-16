@@ -156,7 +156,7 @@ namespace Heroes.Presentation.Abilities
         public static void Stamp(Vector2 at, HexTuning u)
         {
             if (S == null) return;
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.inkSize, Fx.Hdr(u.ink, 0), FxMat.Alpha(), u.inkLife, (it, p) =>
+            if (!HeroHits.Has(HeroHits.Looks.vey)) S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * u.inkSize, Fx.Hdr(u.ink, 0), FxMat.Alpha(), u.inkLife, (it, p) =>
             {
                 float k = Ease.Bump(p, 0.12f);
                 it.rt.sizeDelta = Vector2.one * u.inkSize * (0.7f + 0.3f * Ease.OutCubic(p * 4));

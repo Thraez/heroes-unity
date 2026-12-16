@@ -505,7 +505,8 @@ namespace Heroes.Presentation.Abilities
             if (k.figureTintAlpha > 0)
                 s.fx.FigureGlow(i, Fx.Hdr(k.sea, k.figureTintAlpha), k.tintLife, p => Ease.OutCubic(Ease.Win(p, 0, 0.25f)) * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
             // a few small plus glyphs beside the heal number (left, right, left...), clear of the name at the top
-            int plus = s.Calm ? 0 : Mathf.Clamp(k.plusCount, 0, Mathf.Max(0, k.plusMax));
+            // where the sheet is there, sea-green light rises behind the figure and the drawn glyphs stay away
+            int plus = s.Calm || HeroHits.Behind(HeroHits.Looks.mirelHealed, s.fx, i, 0, i % 2 == 1) ? 0 : Mathf.Clamp(k.plusCount, 0, Mathf.Max(0, k.plusMax));
             for (int q = 0; q < plus; q++)
                 Plus(k, c + new Vector2((q % 2 == 0 ? -1 : 1) * k.plusSide, k.plusY + Fx.Rand(-10, 10)), 0.05f + q * 0.07f);
             NumberBacking(k, i);
@@ -652,14 +653,15 @@ namespace Heroes.Presentation.Abilities
             Fx.ImpactFrame(s.shadow, at, k.foam, s.BossTargets, 1, false, k.frameFill, kit: true, silhouette: false);
             s.S.Shake(2, dir); s.S.HitStop(1); s.S.PostPulse(0.5f);
             KindsBKit.PushBoss(s, dir, k.bossPush, 0.35f);
+            bool burst = HeroHits.Play(HeroHits.Looks.mirel, at, dir);   // the water breaks on the boss; her blade goes on through it
             if (!s.Calm) Cut(k, at, Crescent(k) != null ? cutAngle : cutAngle * 0.6f - 8, k.slashSize, k.cutLife, 0);
             // the painted crescent is the mark itself; a second arc over it read as a pair of claws
-            if (s.Calm || Crescent(k) == null) KindsBKit.Contact(s, "fx-contact-arc", 0, 3, at - dir * k.contactBack, way, k.contactSize, k.sea, k.contactLife, k.contactBright, k.contactHold);
+            if (!burst && (s.Calm || Crescent(k) == null)) KindsBKit.Contact(s, "fx-contact-arc", 0, 3, at - dir * k.contactBack, way, k.contactSize, k.sea, k.contactLife, k.contactBright, k.contactHold);
             Fx.Glow(FxLayer.Impact, at, k.bossFlash, 420, 0.22f, 1.2f);   // light blue, so the boss and its number read through it
             var drops = KindsBKit.Burst(k.hitDrops, 2300); drops.radius = 90;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(drops));
             var foam = KindsBKit.Burst(k.hitFoam, 420); foam.radius = 110; foam.drag = 0.06f; foam.shrink = false; foam.sizeGrow = 1.3f;
-            Fx.Emit(FxLayer.Impact, at, s.Ruled(foam));
+            if (!burst) Fx.Emit(FxLayer.Impact, at, s.Ruled(foam));
 
             var g = s.G;
             if (n > 0 && count > 0)

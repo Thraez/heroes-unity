@@ -2,6 +2,7 @@ using System;
 using Heroes.VFX;
 using UnityEngine;
 using UnityEngine.UI;
+using Look = Heroes.Presentation.HeroHitTuning.Look;
 using Shot = Heroes.Presentation.BandShotTuning.Shot;
 
 namespace Heroes.Presentation.Abilities
@@ -87,10 +88,11 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>The painted mark on the boss where the piece landed, turned the way it flew, and the boss giving way. Call from Impact.</summary>
-        public static void Mark(CineShot s, Shot k) { var at = s.Boss; Mark(s, k, at, Arrive(s.Launch, at, k.bow)); KindsBKit.PushBoss(s, Arrive(s.Launch, at, k.bow), Tuning<BandShotTuning>.I.push, 0.4f); }
+        /// <param name="looks">The hero's own moving hit (HeroHitTuning); it stands in for the element's hit and the painted mark.</param>
+        public static void Mark(CineShot s, Shot k, Look[] looks = null) { var at = s.Boss; Mark(s, k, at, Arrive(s.Launch, at, k.bow), looks); KindsBKit.PushBoss(s, Arrive(s.Launch, at, k.bow), Tuning<BandShotTuning>.I.push, 0.4f); }
 
         /// <summary>One painted mark, snapped open and fading. Real time, and it outlives the shot. Reduced motion: it fades in where it stands.</summary>
-        public static FxItem Mark(CineShot s, Shot k, Vector2 at, Vector2 dir) => Mark(k, at, dir, s.Calm, s.c);
+        public static void Mark(CineShot s, Shot k, Vector2 at, Vector2 dir, Look[] looks = null) { if (!HeroHits.Play(looks, at, dir)) Mark(k, at, dir, s.Calm, s.c); }
 
         /// <summary>The same for a hit that comes after the shot (Oska's built wave).</summary>
         /// <param name="c">The element whose moving hit opens under the mark; below 0: only the mark.</param>
@@ -121,9 +123,9 @@ namespace Heroes.Presentation.Abilities
         /// <summary>
         /// After the hit: the element runs on to a hero as a stream of its particles, from <paramref name="from"/>, and opens
         /// one painted piece behind the figure where it lands. Real time, and it outlives the shot. Reduced motion: only the
-        /// piece, fading in.
+        /// piece, fading in. <paramref name="land"/>: a moving sheet at the hero's feet in place of the painted piece.
         /// </summary>
-        public static void Carry(CineShot s, Vector2 from, int slot, float bow, float delay, float travel, string art, int cell, float size)
+        public static void Carry(CineShot s, Vector2 from, int slot, float bow, float delay, float travel, string art, int cell, float size, Look land = null)
         {
             var S = s.S; var fx = s.fx; bool calm = s.Calm;
             var to = HeroesFx.Card(slot);
@@ -139,7 +141,7 @@ namespace Heroes.Presentation.Abilities
                     Fx.Follow(Fx.Emit(FxLayer.Impact, from, b), Now);
                 }, true);
             }
-            Open(fx, slot, art, cell, size, delay + (calm ? 0 : travel), calm);
+            if (land == null || !HeroHits.Behind(land, fx, slot, delay + (calm ? 0 : travel), slot % 2 == 1)) Open(fx, slot, art, cell, size, delay + (calm ? 0 : travel), calm);
         }
 
         /// <summary>A painted piece that runs between two points after the hit (a spark to a forged gem), then calls

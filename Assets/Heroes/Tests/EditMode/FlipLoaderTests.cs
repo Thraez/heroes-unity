@@ -1,0 +1,58 @@
+using System.Collections.Generic;
+using Heroes.Logic;
+using Heroes.Presentation.Abilities;
+using Heroes.VFX;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Heroes.Tests.EditMode
+{
+    /// <summary>A fight loads only the flipbooks its team, its boss and the board play, and lets the others go (FlipLoader).</summary>
+    public class FlipLoaderTests
+    {
+        static readonly string[] Default = { "nuke", "swell", "shield", "frenzy", "banish" };
+
+        [TearDown] public void Empty() { FlipLoader.Keep(new string[0]); }
+
+        static float MB(ICollection<string> names)
+        {
+            FlipLoader.Keep(names); int n = FxArt.LoadedFlips(out long bytes);
+            Assert.AreEqual(names.Count, n, "loaded and wanted differ"); return bytes / 1048576f;
+        }
+
+        [Test]
+        public void OnlyTheTeamsAndTheBosssSheetsAreLoaded()
+        {
+            var need = FlipLoader.For(Default, 2);
+            Assert.That(need, Has.Member("flip-finisher")); Assert.That(need, Has.Member("flip-dust-puff")); Assert.That(need, Has.Member("flip-root-burst"));
+            foreach (var n in new[] { "flip-portal-swirl", "flip-shadow-burst", "flip-ice-shatter", "flip-water-wave", "flip-frost-burst" }) Assert.That(need, Has.No.Member(n));
+            FlipLoader.Keep(need); Assert.IsFalse(FxArt.Loaded("flip-portal-swirl"));
+            FlipLoader.Keep(FlipLoader.For(new[] { "stash" }, 1));
+            Assert.IsTrue(FxArt.Loaded("flip-portal-swirl")); Assert.IsTrue(FxArt.Loaded("flip-ice-shatter")); Assert.IsFalse(FxArt.Loaded("flip-finisher"), "the last team's sheet is still there");
+        }
+
+        [Test]
+        public void AFreedSheetLoadsAgain()
+        {
+            Assert.IsNotNull(FxArt.Get("flip-slash-arc", 3)); FlipLoader.Keep(new string[0]);
+            Assert.IsFalse(FxArt.Loaded("flip-slash-arc")); Assert.AreEqual(0, FxArt.LoadedFlips(out _));
+            Assert.IsTrue(FxArt.Usable("flip-slash-arc")); var cut = FxArt.Get("flip-slash-arc", 3); Assert.IsTrue(cut != null && cut.texture != null);
+        }
+
+        /// <summary>One hero of each colour against every boss. The numbers go to the log for docs/flipbook-plan.md.</summary>
+        [Test]
+        public void NoTeamNeedsMoreThanTwentyFourMegabytes()
+        {
+            var size = new Dictionary<string, float>(); foreach (var n in FxArt.Flips) { var t = FxArt.Tex(n); size[n] = t.width * t.height / 1048576f; }
+            float worst = 0; string who = "";
+            foreach (var a in Data.Heroes[0]) foreach (var b in Data.Heroes[1]) foreach (var c in Data.Heroes[2]) foreach (var d in Data.Heroes[3]) foreach (var e in Data.Heroes[4]) foreach (var boss in Data.Bosses)
+            {
+                float sum = 0; foreach (var n in FlipLoader.For(new[] { a.Sp.Kind, b.Sp.Kind, c.Sp.Kind, d.Sp.Kind, e.Sp.Kind }, boss.El)) sum += size[n];
+                if (sum > worst) { worst = sum; who = a.Name + ", " + b.Name + ", " + c.Name + ", " + d.Name + ", " + e.Name + " against " + boss.Name; }
+            }
+            float usual = MB(FlipLoader.For(Default, 2));
+            Debug.Log("[Load] default team " + usual.ToString("0.0") + " MB, worst " + worst.ToString("0.0") + " MB: " + who);
+            Assert.Less(worst, 24); Assert.Less(usual, worst);
+        }
+    }
+}

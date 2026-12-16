@@ -9,4 +9,16 @@ FLIPS = {
     "leaf-swirl": (6, 30, 256, 256, 30, False, False, "grove-leaf", 4),
     "ice-shatter": (6, 24, 256, 256, 30, False, False, "rime-burst", 1),
     "water-wave": (6, 24, 256, 128, 20, True, False, "tide-wave", 1),
+    # second batch: nothing stands behind these, so no still painting
+    "water-burst": (6, 24, 256, 256, 40, False, False, None, 1),
+    "lightning-strike": (5, 20, 256, 256, 30, False, True, None, 1),
+    "slash-arc": (5, 20, 256, 256, 30, False, True, None, 1),
+    "heal-bloom": (6, 30, 256, 256, 20, True, True, None, 1),
+    "finisher": (4, 16, 384, 384, 18, False, False, None, 1),
+    "shadow-burst": (6, 30, 256, 256, 30, False, False, None, 1),
+    "root-burst": (6, 30, 256, 256, 30, False, False, None, 1),
+    "portal-swirl": (4, 16, 384, 384, 14, True, True, None, 1),
+    "frost-burst": (5, 25, 256, 256, 30, False, True, None, 1),
 }
+# a one-shot whose last frames are weak: the game fades it from the first frame named to the second
+FADES = {"water-burst": (10, 17), "frost-burst": (7, 13)}

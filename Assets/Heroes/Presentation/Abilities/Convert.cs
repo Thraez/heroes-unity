@@ -144,11 +144,11 @@ namespace Heroes.Presentation.Abilities
             // the boss: one painted cut along the lash, thorns and the lash from the arrow
             var boss = s.Boss;
             var shot = Tuning<BandShotTuning>.I.lio; var whip = (boss - landAt).normalized;
-            BandShot.Mark(s, shot, boss, whip); KindsBKit.PushBoss(s, whip, Tuning<BandShotTuning>.I.push, 0.4f);
+            BandShot.Mark(s, shot, boss, whip, HeroHits.Looks.lio); KindsBKit.PushBoss(s, whip, Tuning<BandShotTuning>.I.push, 0.4f);
             s.S.Shake(4, Vector2.up);
             s.S.HitStop(2);
             s.S.PostPulse(0.7f);
-            ConvertSig.BossThorns(boss, u);
+            if (!HeroHits.Has(HeroHits.Looks.lio)) ConvertSig.BossThorns(boss, u);   // the roots come up under it instead
             ConvertSig.Lash(landAt, boss - new Vector2(0, u.lashBelowBoss), u);
             var hitLeaves = new FxBurst { count = u.hitLeafCount, lifeMin = u.hitLeafLifeMin, lifeMax = u.hitLeafLifeMax, speedMin = u.hitLeafSpeedMin, speedMax = u.hitLeafSpeedMax, sizeMin = u.hitLeafSizeMin, sizeMax = u.hitLeafSizeMax, gravity = u.hitLeafGravity, shape = FxShape.Leaf, spin = u.hitLeafSpin, additive = false, intensity = 1f, shrink = false }.Cols(u.petalColour, u.vineLight);
             if (ElementFx.Live(ElementFx.Leaf)) hitLeaves.count = Mathf.Max(1, hitLeaves.count / 2);   // the swirl brings its own
