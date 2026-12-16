@@ -172,20 +172,7 @@ MonoBehaviour:
     wobble: 0
     spin: 0
     upright: 1
-  landSplash:
-    art: tide-drop
-    tint: {r: 0.31, g: 0.765, b: 1, a: 1}
-    bright: 1.1
-    perSecond: 3
-    atStart: 6
-    size: {x: 18, y: 34}
-    life: {x: 0.28, y: 0.42}
-    speed: {x: 100, y: 240}
-    angle: 90
-    arc: 120
-    wobble: 0
-    spin: 0
-    upright: 1
+  landBreak: {x: 310, y: 0.7}
   contactSize: 560
   contactBack: 120
   contactHold: 0.2

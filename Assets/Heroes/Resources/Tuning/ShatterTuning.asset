@@ -84,3 +84,6 @@ MonoBehaviour:
   shake: 3
   hitStop: 1
   previewBreak: 0.45
+  edgeWisps: 4
+  edgeWisp: {x: 400, y: 0.5}
+  cutWisp: 420

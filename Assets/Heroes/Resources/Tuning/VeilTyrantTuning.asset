@@ -190,3 +190,8 @@ MonoBehaviour:
   sweepRibbons: 3
   sweepRibbon: {x: 110, y: 500}
   sweepRibbonGap: 80
+  voidWisps: 7
+  voidWisp: {x: 1.25, y: 0.36, z: 1.1}
+  voidWispTint: {r: 1, g: 0.62, b: 0.72, a: 0.8}
+  biteFlash: {x: 400, y: 440}
+  biteTint: {r: 1, g: 0.86, b: 0.6, a: 1}

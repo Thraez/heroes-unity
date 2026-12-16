@@ -181,3 +181,4 @@ MonoBehaviour:
     wobble: 0
     spin: 60
     upright: 0
+  flareFlip: 430
