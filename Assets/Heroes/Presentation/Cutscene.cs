@@ -159,6 +159,8 @@ namespace Heroes.Presentation
         /// <summary>A point given as shares of the picture (x from the left, y from the top) in charImg's local pixels.</summary>
         public static Vector2 OnPicture(Vector2 share) { var size = Tuning<CutsceneTuning>.I.charSize; return new Vector2((share.x - 0.5f) * size.x, (0.5f - share.y) * size.y); }
 
+        /// <summary>Puts the lit copy of the caster on its figure in the row. The row calls it once the figure has its pose for the frame.</summary>
+        public Action followRow;
         Vector2? launch, bandLaunch;
         /// <summary>The storyboard's <see cref="AbilityFx.LeavesFromRow"/>.</summary>
         public bool fromRow = true;
@@ -880,7 +882,7 @@ namespace Heroes.Presentation
         /// The hand-over, the same for every hero whose attack leaves the row (not Wren and Sola): as the band shuts, the caster's own figure in the row stands lit over the dim
         /// with a soft light in its colour behind it, throws itself a little toward the boss, and a painted flare of its element
         /// opens on the point the attack leaves (<see cref="CineShot.Launch"/>). The lit figure is a copy that follows the real
-        /// one, cut off where the ledge hides it, and it is gone before the hit. Reduced motion: it fades in and out, nothing moves.
+        /// one, cut off where the ledge hides it, and it is gone before the hit (a caster with painted poses stays lit until just after it). Reduced motion: it fades in and out, nothing moves.
         /// </summary>
         void BuildHandOver(CineShot s)
         {
@@ -890,7 +892,7 @@ namespace Heroes.Presentation
             {
                 if (s.t < u.x) return;
                 var fig = fx.HeroFigure(s.slot);
-                if (s.t >= u.w || fig == null || s.impacted) { it.age = it.life; return; }
+                if (s.t >= u.w || fig == null || (s.impacted && !s.posed)) { s.followRow = null; if (copy != null) { copy.enabled = false; light.enabled = false; } it.age = it.life; return; }
                 if (copy == null)
                 {
                     var glow = FxArt.Pick("fx-glow");
@@ -898,20 +900,27 @@ namespace Heroes.Presentation
                     light.rectTransform.SetParent(it.rt, false); light.rectTransform.sizeDelta = Vector2.one * k.rowGlowSize;
                     light.sprite = glow != null ? glow : FxTex.Get(FxShape.Glow); light.material = FxMat.Add(1.2f); light.raycastTarget = false;
                     copy = new GameObject("Caster", typeof(RectTransform), typeof(CanvasRenderer), typeof(LivingFigure)).GetComponent<LivingFigure>();
-                    copy.rectTransform.SetParent(it.rt, false); copy.raycastTarget = false; copy.fadeBottom = 0.06f;
+                    copy.rectTransform.SetParent(it.rt, false); copy.raycastTarget = false; copy.fadeBottom = 0.06f; copy.keepBorder = true;
                     it.rt.SetAsFirstSibling();   // under the break-out and the name
+                    if (s.posed) s.followRow = () => Follow(it.rt);   // the row sets the pose later in the frame
                 }
+                Follow(it.rt);
+            }, 0, true));
+
+            void Follow(RectTransform box)
+            {
+                var fig = fx.HeroFigure(s.slot); if (copy == null || fig == null || box == null) return;
                 RectTransform from = fig.rectTransform, rt = copy.rectTransform; var r = from.rect;
                 rt.pivot = from.pivot; rt.sizeDelta = r.size; rt.anchoredPosition = s.ToPlay(from, Vector2.zero);
-                rt.rotation = from.rotation; Vector3 a = from.lossyScale, b = it.rt.lossyScale;
+                rt.rotation = from.rotation; Vector3 a = from.lossyScale, b = box.lossyScale;
                 rt.localScale = new Vector3(a.x / Mathf.Max(1e-5f, b.x), a.y / Mathf.Max(1e-5f, b.y), 1);
                 float foot = s.ToPlay(from, new Vector2(0, r.yMin)).y, head = s.ToPlay(from, new Vector2(0, r.yMax)).y;
                 copy.cutBottom = Mathf.Clamp(Ease.Win(HeroesFx.CardFeet(s.slot).y, foot, head), 0, 0.9f);
                 copy.sprite = fig.sprite;
                 float on = s.Win(u.x, u.y) * (1 - s.Win(u.z, u.w));
                 copy.color = new Color(1, 1, 1, k.rowLitAlpha * on); copy.SetAllDirty();
-                light.rectTransform.anchoredPosition = HeroesFx.Card(s.slot); light.color = Fx.Hdr(s.core, k.rowGlowAlpha * on);
-            }, 0, true));
+                light.rectTransform.anchoredPosition = new Vector2(s.posed ? rt.anchoredPosition.x : HeroesFx.Card(s.slot).x, HeroesFx.Card(s.slot).y); light.color = Fx.Hdr(s.core, k.rowGlowAlpha * on);
+            }
         }
 
         /// <summary>The beats of the hand-over: the figure's throw and the flare on its prop, just before the attack leaves.</summary>

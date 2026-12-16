@@ -32,6 +32,8 @@ namespace Heroes.Presentation
         public float dip = 0.06f;
         /// <summary>Seconds of the follow-through after a cast's hit.</summary>
         public float follow = 0.34f;
+        /// <summary>Seconds a cast's strike stays after its hit, the hit-stop not counted (2 to 3 frames at 30 fps).</summary>
+        public float holdHit = 0.08f;
         /// <summary>The longest a cast's strike waits for its hit, in seconds.</summary>
         public float holdMost = 1.4f;
         /// <summary>Seconds the hurt pose shows on a hit, and on a light or shielded one.</summary>
@@ -78,7 +80,7 @@ namespace Heroes.Presentation
         bool down;
         // cast
         object cast; enum Stage { None, Coil, Strike, Follow }
-        Stage stage; float stageAge, castT, castRelease, castLeft = -1; bool castHit, castGone, stopped;
+        Stage stage; float stageAge, castT, castRelease, castLeft = -1, hitAge; bool castHit, castGone, stopped;
         // hurt
         float hurtAge = -1, hurtLen, hurtAmp;
         // attack: the strike that plays or waits, and the one after it
@@ -134,7 +136,7 @@ namespace Heroes.Presentation
         {
             stopped = stop;
             if (id == null) { castGone = true; return; }
-            if (!ReferenceEquals(id, cast)) { cast = id; stage = Stage.Coil; stageAge = 0; }
+            if (!ReferenceEquals(id, cast)) { cast = id; stage = Stage.Coil; stageAge = hitAge = 0; }
             castGone = false; castT = t; castRelease = release; castHit = hit; castLeft = t < release ? left : -1;
         }
 
@@ -153,10 +155,11 @@ namespace Heroes.Presentation
             // cast
             if (stage == Stage.Coil)
             {
-                if (castHit || (!castGone && castT >= castRelease)) { stage = Stage.Strike; stageAge = 0; }
+                if (castHit || (!castGone && castT >= castRelease)) { stage = Stage.Strike; stageAge = hitAge = 0; }
                 else if (castGone) { stage = Stage.None; Settle(0.6f); }
             }
-            if (stage == Stage.Strike && ((castHit && !stopped && stageAge >= m.strike * F) || castGone || stageAge > m.holdMost)) { stage = Stage.Follow; stageAge = 0; }
+            if (stage == Stage.Strike && castHit) hitAge += dt;
+            if (stage == Stage.Strike && ((castHit && !stopped && hitAge >= m.holdHit && stageAge >= m.strike * F) || castGone || stageAge > m.holdMost)) { stage = Stage.Follow; stageAge = 0; }
             if (stage == Stage.Follow && stageAge >= m.follow * F) { stage = Stage.None; Settle(1f); }
             if (castGone && stage == Stage.None) cast = null;
 
@@ -215,7 +218,7 @@ namespace Heroes.Presentation
                 Set(HeroPose.Windup, PoseAct.Cast, x, 0, sx, sy, lean);
                 return;
             }
-            if (stage == Stage.Strike) { ShowStrike(PoseAct.Cast, stageAge, 1.2f); return; }
+            if (stage == Stage.Strike) { ShowStrike(PoseAct.Cast, castHit ? Math.Min(stageAge, hitAge + 0.03f) : stageAge, 1.2f); return; }   // it jolts once more as it lands
             float q = Math.Min(1, stageAge / Math.Max(0.01f, m.follow * F)), e = 1 - (1 - q) * (1 - q);
             Set(HeroPose.Follow, PoseAct.Cast, 40 - 28 * e, 0, 1.03f - 0.025f * e, 0.95f + 0.04f * e, 1.2f * (1 - e));
         }

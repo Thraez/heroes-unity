@@ -71,7 +71,21 @@ namespace Heroes.Tests.PlayMode
             // the tip moves with the stretch of the pose and with the camera, so it may be a few frames further on than where the attack left
             Assert.AreEqual(tip.x, from.x, 60f, "the attack starts at the tip"); Assert.AreEqual(Mathf.Max(tip.y, HeroesFx.CardFeet(slot).y + Tuning<HeroBandTuning>.I.rowAboveLedge), from.y, 60f);
             yield return FxCapture.Frames(2); FxCapture.Shot("poses_strike_" + name);
-            while (cine.Shot != null && !cine.Shot.impacted) { Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "held to the hit"); yield return null; }
+            // from the strike to the hit one figure stands lit, in the pose and at the size of the one in the row, whole and in front of the others
+            var fig = Hg.Director.HeroFigure(slot); var copy = GameObject.Find("Caster").GetComponent<LivingFigure>(); Assert.IsTrue(copy.keepBorder);
+            var painted = LivingFigure.Painted(fig.sprite); Assert.Less((painted.z - painted.x) * (painted.w - painted.y), 1, "the import trims the picture, so the copy has to keep its border");
+            var hero = fig.transform.parent.parent.parent; var before = hero.GetSiblingIndex();
+            for (int i = 0; i < 5; i++) if (i != slot) Assert.Greater(before, hero.parent.Find("Hero" + i).GetSiblingIndex(), "the caster is in front of slot " + i);
+            Assert.IsTrue(Hg.HeroTip(slot, HeroPose.Strike, out var prop)); Assert.That(prop.x, Is.InRange(5f, HeroesFx.W - 5f), "its prop is in view");
+            int next = slot == 4 ? 3 : slot + 1; var aside = Hg.Director.HeroFigure(next).transform.parent.position.x - hero.parent.Find("Hero" + next).position.x;
+            Assert.Greater(aside * (next - slot), 0, "the hero beside it stands aside");
+            while (cine.Shot != null && !cine.Shot.impacted)
+            {
+                Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "held to the hit"); Assert.AreSame(fig.sprite, copy.sprite); Assert.AreEqual(1, copy.color.a, 0.001f);
+                Assert.Less(Vector3.Distance(fig.transform.position, copy.transform.position), 0.02f * Mathf.Abs(fig.transform.lossyScale.x) * 100, "on the same place");
+                yield return null;
+            }
+            Assert.AreEqual(HeroPose.Strike, Hg.HeroPoseNow(slot), "on the hit frame");
             yield return Until(() => Hg.HeroPoseNow(slot) == HeroPose.Follow, "the follow-through", 90); FxCapture.Shot("poses_follow_" + name);
             yield return Until(() => Hg.HeroPoseNow(slot) != HeroPose.Follow, "the end of it", 90);
         }

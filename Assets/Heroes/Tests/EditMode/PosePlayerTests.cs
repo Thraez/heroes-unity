@@ -81,7 +81,8 @@ namespace Heroes.Tests.EditMode
             p.Cast(shot, t, 0.62f, false, false); p.Step(Dt, false); Assert.AreEqual(HeroPose.Strike, p.Pose); Assert.IsTrue(p.Struck);
             for (; t < 0.9f; t += Dt) { p.Cast(shot, t, 0.62f, false, false); p.Step(Dt, false); Assert.AreEqual(HeroPose.Strike, p.Pose); Assert.IsFalse(p.Struck); }
             for (int i = 0; i < 6; i++) { p.Cast(shot, t, 0.62f, true, true); p.Step(0, false); Assert.AreEqual(HeroPose.Strike, p.Pose, "held in the hit-stop"); }
-            p.Cast(shot, t, 0.62f, true, false); p.Step(Dt, false); Assert.AreEqual(HeroPose.Follow, p.Pose);
+            float held = 0; for (; held < 0.5f; held += Dt) { p.Cast(shot, t, 0.62f, true, false); p.Step(Dt, false); if (p.Pose == HeroPose.Follow) break; Assert.AreEqual(HeroPose.Strike, p.Pose); }
+            Assert.GreaterOrEqual(held, 2 / 30f - 0.001f, "2 to 3 frames after the hit, the stop not counted"); Assert.LessOrEqual(held, 0.1f);
             for (int i = 0; i < 40; i++) { p.Cast(shot, 1.3f, 0.62f, true, false); p.Step(Dt, false); }
             Assert.AreEqual(HeroPose.Base, p.Pose, "the same cutscene never strikes twice");
             p.Cast(null, 0, 0, false, false); p.Step(Dt, false); p.Cast(new object(), 0.2f, 0.62f, false, false); p.Step(Dt, false);
