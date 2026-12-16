@@ -120,7 +120,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>How much of the old body keys (rears, stomps, sinks) is left: the poses do that work while one shows.</summary>
-        float KeyShare => !PoseMoved ? 1 : Player.Dead ? 0 : 0.2f;
+        float KeyShare => !PoseMoved || Player.Cancelling ? 1 : Player.Dead ? 0 : 0.2f;
 
         /// <summary>The fall, in place of the fade: it reels, goes down in its own dust and lies there until the next boss comes.</summary>
         void PoseDie()
