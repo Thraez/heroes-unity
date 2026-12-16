@@ -195,7 +195,7 @@ often for line numbers. The wiring rules above still hold.
 
 | Sheet | What it is | Tint | Widest |
 |---|---|---|---|
-| `flip-water-burst` | a blow of water that tears into strings and drops, 0.8 s | no | 512 |
+| `flip-water-burst` | a blow of water that tears into strings and drops, 0.43 s: it fades from frame 10, and real drops take over | no | 512 |
 | `flip-lightning-strike` | three strikes on one point and an afterglow, 0.67 s. The point is 84 percent of the way down the cell | yes | 512 |
 | `flip-slash-arc` | a crescent that sweeps left to right over the top and tears into wisps, 0.67 s | yes | 512 |
 | `flip-heal-bloom` | light rising from a pool, ribbons and motes, loops in 1.5 s. The pool is 86 percent down | yes | 512 |
@@ -203,52 +203,48 @@ often for line numbers. The wiring rules above still hold.
 | `flip-shadow-burst` | pulls in for a third of a second, then throws curling arms out, 1 s in all | no | 512 |
 | `flip-root-burst` | thorny roots shoot up, curl and crumble, 1 s. The ground is 89 percent down | no | 512 |
 | `flip-portal-swirl` | a turning vortex with a black middle, loops in 1.1 s, 384 px cells | yes | 800 |
-| `flip-ember-swirl` | embers and smoke rising in a loose spiral, loops in 1.5 s | no | 512 |
-| `flip-frost-burst` | needles and icy mist, 0.83 s | no | 512 |
+| `flip-frost-burst` | needles and icy mist, 0.43 s: it fades from frame 7, before the mist fills the square | no | 512 |
 
 Two traps. A grey sheet with no tint comes out white, so always give it one. `flip-shadow-burst` hits on its 11th frame, not
 its first: start it 0.33 s before the hit, or it lands late.
 
-Weakest of the ten, so judge them in a clip before relying on them: `flip-ember-swirl` (the spiral hardly reads, it looks
-like loose sparks), `flip-water-burst` (it hangs still for a moment in the middle) and `flip-frost-burst` (a little square
-as it fades).
+The embers that rose in a spiral (`flip-ember-swirl`) hardly read as one, so the sheet is gone. Live coal particles do that job.
 
-### Do these first
+### Done: heroes and board
 
-| | Where | Sheet | Why |
-|---|---|---|---|
-| 1 | Every boss's death, `BossStage.Die`, and the broken mega, `BossStage.MegaBreak` | `flip-finisher`, 800 wide, behind the BROKEN plate | The biggest moments of a fight, and the best sheet of the ten |
-| 2 | Every water hit, `ElementFx.WaterAt` when it breaks on a body (`ledge` false) | `flip-water-burst` in place of the painted splash, with fewer drops | One change serves Mirel, Pell, Oska, match shots and board blasts. Keep the painted crown and ripple on the ledge |
-| 3 | The Veil Tyrant's open void, `VeilTyrant.BuildVoid` | `flip-portal-swirl` as an `ElementFx.Part` under the dark disc, tinted rose, in place of most wisps | It turns, where the disc stands still |
-| 4 | Ice hits, `RimeWarden.RimeBurst` | `flip-frost-burst` in place of `flip-ice-shatter`, over the painted ring | Richer and faster. The old sheet stays for small breaks |
-| 5 | Healing, `HealX.Wash` and `Rekindle.Impact` | `flip-heal-bloom` at each healed hero's feet, behind the figure | Healing is thin today: a plus sign and a wash |
+Every hero's own hit is one line in `HeroHitTuning` (sheet, tint, size, turn, bits), played by `HeroHits`. The colour's
+plain hit in `ElementFx` is left for match shots and as the fallback.
 
-### Heroes, best gain first
+| Hero | On the boss | On heroes or the board |
+|---|---|---|
+| Vessa | `finisher` 760, the largest fire hit | |
+| Pyra | `fire-burst` 420 and coals that rise | |
+| Brann | a standing `fire-stream` 320 and ash | raised: live embers. Healed: gold `heal-bloom` |
+| Mirel | `water-burst` 512 behind her blade | sea green `heal-bloom` |
+| Pell | `water-burst` 350 along his stream, bubbles | small blue `heal-bloom` |
+| Oska | sea blue `slash-arc` 460, heavy drops | his wave lands as `water-burst`, up to 512 as it fills |
+| Thorne | brown `dust-puff` 400 and bark | two `root-burst` 270 on the ledge, behind the heroes |
+| Lio | `root-burst` 430 at the boss's foot | |
+| Moss | `leaf-swirl` 350 and flowers | small `leaf-swirl` behind each watered hero |
+| Dawn | `light-flash` 460 | |
+| Garro | gold `lightning-strike` 400, glints | gold bolt 230 on each forged gem |
+| Orrin | gold `slash-arc` 440, stone chips. The stone wall is gone | |
+| Sola | nothing: time stands still | |
+| Wren | `shadow-wisp` 360 out of her painted cut | violet `slash-arc` 250 where the thread parts |
+| Ione | a violet `slash-arc` per cut, `shadow-burst` 460 at three | |
+| Vey | `shadow-burst` 420, pulled in while the mark flies | |
+| Quill | a bright violet `portal-swirl` 500 that closes, a pale `slash-arc`, shards | |
 
-All seventeen already get their element's hit through `BandShot.Mark` (Vessa, Mirel, Thorne, Sola and Wren have their own).
-These lines say what to add or swap on top.
+On the board only light sheets play, tinted in the gem's colour, so no gem is covered. Two at most at once, 0.3 s each
+(`ElementFx.Gem`). A blast gem gets one `slash-arc` of 270, two crossing blasts get two of 400, a prism a small
+`lightning-strike` on two of the gems it takes, two prisms one `light-flash`, and a fusion two sweeps that close on each other.
 
-| Gain | Hero | Where | Sheet |
-|---|---|---|---|
-| High | Vessa Coalheart (nuke) | `NukeSig.Fireball` | `flip-finisher` at 700 when the hit is her full one. `flip-fire-burst` for weaker hits and Fast effects |
-| High | Ione Duskward (lastx) | `Lastx.Impact`, one for each cut she has earned | `flip-slash-arc` in violet, turned to the cut's angle, 0.06 s apart. At full miss add one `flip-shadow-burst` behind them |
-| High | Brann Ashward (rekindle) | `Rekindle.Impact`, on each hero raised | `flip-ember-swirl` round the figure for about 1.2 s, then `flip-heal-bloom` in gold for heroes only healed |
-| High | Mirel Tidecall (swell) | `HealX.Wash`, per card, and `Swell.Grow` | `flip-heal-bloom` in sea green behind each healed hero. Her cut on the boss gets `flip-water-burst` |
-| High | Lio Briarshot (bloom) | `ConvertSig.BossThorns` | `flip-root-burst` at the boss's foot in place of the drawn thorns. Keep the thorns on the board: the gems must stay readable |
-| High | Oska Deepfang (surge) | `Surge.End`, when the built wave lands | `flip-water-burst`, 300 to 512 wide with the gem count. His cast hit comes with the shared change |
-| High | Vey Duskling (hex) | `Hex.Impact`, on the brand's spot | `flip-shadow-burst`, started 0.33 s early so it pulls in as the sigil flies and bursts as it brands |
-| Medium | Pell Shoreling (siphon) | `Siphon.Impact`, then the healed heroes | `flip-water-burst` on the boss through the shared hit. A small `flip-heal-bloom` where the life lands |
-| Medium | Thorne Mossback (shield) | `Shield.LedgeRoots` | Two `flip-root-burst` at 260, one at each front, one mirrored, behind the figures |
-| Medium | Garro Sunhammer (temper) | `Temper.Land`, per forged gem | `flip-lightning-strike` in gold, foot on the gem. At most three. 0.45 s, so the gem is clear again at once |
-| Medium | Wren Gloamweaver (banish) | `Banish.Snap` | `flip-slash-arc` in violet where the thread snaps, under the painted arc |
-| Medium | Pyra Flint (stoke) | `Burn.Impact`, and while the boss burns | One `flip-ember-swirl` behind the tongues on the boss, dimmer as moves run out |
-| Medium | Orrin Stonevow (selfshield) | `SelfShield.Impact`, on the boss | `flip-slash-arc` in gold as the glint strikes. The stone wall stays painted |
-| Low | Dawn Kestrel (stun) | `Stun.Impact`, at the eyes | `flip-lightning-strike` in pale gold if the flash reads thin. Her power is light, not storm, so try it and be ready to drop it |
-| Low | Moss Tender (rally) | `Rally.Splash`, on each watered hero | `flip-heal-bloom` in lime, small, 0.8 s. It must not read as healing, so drop it if it does |
-| Low | Quill Marrow (stash) | `Stash.Impact` | The first wisps already fit. `flip-shadow-burst` is too big for a theft |
-| None | Sola Brightstep (frenzy) | | Time stops in hers. Add nothing that moves |
+The portal and finisher over the whole board and the six prism bolts from the first version of this list were left out:
+they hide gems or pass the limit of two.
 
-### Bosses, best gain first
+### Later: bosses, best gain first
+
+Not wired yet. A sheet named here that is not in a fight's list must be added to `FlipLoader.bosses`, or it loads on its first use.
 
 | Gain | Boss | Where | Sheet |
 |---|---|---|---|
@@ -257,26 +253,31 @@ These lines say what to add or swap on top.
 | High | Veil Tyrant | `VeilTyrant.Verdict`, the mega landing | `flip-lightning-strike` in gold on the hero it seals, behind the figure |
 | High | Rime Warden | `RimeBurst` (strike, frost and mega) | `flip-frost-burst` |
 | High | Cinder Swarm | `CinderSwarm.Wildfire`, where the mega lands | `flip-finisher` behind the figures, once, in the middle of the row |
-| Medium | Cinder Swarm | `CinderSwarm.MegaCharge` and the swarm's idle below half health | `flip-ember-swirl` round the hive, two of them with different widths, one mirrored |
+| Medium | Cinder Swarm | `CinderSwarm.MegaCharge` and the swarm's idle below half health | Live coals that circle the hive (one particle system) |
 | Medium | Rime Warden | `RimeWarden.Slash` | `flip-slash-arc` in pale blue along the cut, under the painted arc |
 | Medium | Colossus | `Colossus.Aftermath`, strike and mega | `flip-root-burst` breaking out of the ledge beside the fist, behind the figures |
 | Medium | All four | The charge of any mega, `BossStage.UpdateMega` | `flip-portal-swirl` in the boss's own colour at low alpha behind the body. Skip it where the line above already uses it |
 | Low | Colossus | `Colossus.Sweep` | Dust does this well. `flip-slash-arc` would make a fist look like a blade |
 
-### Board, best gain first
+### Later: board
 
 | Gain | Where | Sheet |
 |---|---|---|
-| High | `BoardLook.Blast`, kind 2 (a prism takes every gem of one colour) | A small `flip-lightning-strike` in that colour, its foot on the gem. Six at most, the rest keep what they have |
-| High | `BoardLook.Blast`, kind 4 (two prisms, the whole board) | `flip-portal-swirl` that closes over the board for 0.5 s, then `flip-finisher` at 800 |
-| Medium | `BoardLook.Blast`, kind 3 (two blasts) and `BoardFx.Fusion` | `flip-finisher` at 560 in place of the element's sheet |
 | Medium | `BoardFx.RootThorns`, a root shell landing | `flip-root-burst`, 200 wide, for its first 0.4 s. The shell outline has to take over, so fade it early |
-| Medium | `BoardFx.EmberBoom`, at the hero's chest | `flip-ember-swirl` for half a second after the burst |
+| Medium | `BoardFx.EmberBoom`, at the hero's chest | Live coals for half a second after the burst |
 | Medium | `BoardLook.Spell`, the square that heals and the L that hits (`BoardLook.Lightning`) | `flip-heal-bloom` on the healed hero. Keep the drawn bolt for the way to the boss and end it on `flip-lightning-strike` |
 | Low | `BoardFx.Thaw` and `BoardLook.FrostLand` | `flip-frost-burst` at 160 on a thaw only. A landing must stay clear: the player needs the gem's colour |
 
 ### What it costs
 
-The ten take 18.4 MB on a phone at one byte a pixel, if all are loaded at once: 2.4 each for the two big ones, 2.0 for
-heal, shadow, root and ember, 1.6 for frost and water, 1.3 for lightning and slash. With the first eight that is
-30.8 MB. A fight needs only its own heroes' and boss's sheets, so load those when it starts and let the others go.
+At one byte a pixel on a phone all seventeen sheets would take 27.9 MB. A fight loads only its own (`FlipLoader`): 12.1 MB
+that every fight needs (the five elements, the blast sweep and the prism bolt), then what the team and the boss add.
+
+| Fight | MB |
+|---|---|
+| Default team (Vessa, Mirel, Thorne, Sola, Wren) | 19.6, and 21.1 against the Rime Warden |
+| Worst team (Vessa, Mirel or Pell, Thorne, any Sun hero, Quill) against the Rime Warden | 23.3 |
+| Cheapest team | 12.1, and 13.6 against the Colossus or the Rime Warden |
+
+They load when the fight starts or the next boss comes, and go 6 seconds after the fight. A fight left through the pause menu
+keeps its sheets until the next one starts. Worked out from the size of the pictures, not yet measured on a phone.
