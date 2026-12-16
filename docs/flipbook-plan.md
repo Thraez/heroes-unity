@@ -1,11 +1,34 @@
 # Flipbook plan: where the moving sheets go
 
-Nothing here is wired in yet. Each line says which still picture to replace, where it is, and with what. The best gain
-in each list comes first. Paths are under `Assets/Heroes/Presentation/`. Line numbers are from commit 3cb1764, and other
-work is editing these files, so search for the method name when a line has moved.
+The High and Medium lines below are wired in (16 Dec), and the same hits serve the other twelve heroes, the match shots and
+the board blasts. The tables are kept as the reason for each choice; their line numbers are from commit 3cb1764, before the
+work, so search for the method name. Paths are under `Assets/Heroes/Presentation/`.
 
-Sheets: `flip-fire-burst`, `flip-fire-stream`, `flip-water-splash`, `flip-water-wave`, `flip-dust-puff`, `flip-leaf-swirl`,
-`flip-light-flash`, `flip-shadow-wisp`, `flip-ice-shatter`. How to call them is in `Assets/Heroes/VFX/README.md`.
+Sheets: `flip-fire-burst`, `flip-fire-stream`, `flip-water-wave`, `flip-dust-puff`, `flip-leaf-swirl`, `flip-light-flash`,
+`flip-shadow-wisp`, `flip-ice-shatter`. The ninth, `flip-water-splash`, is deleted: its crown looked like stiff jelly. How to
+call them is in `Assets/Heroes/VFX/README.md`.
+
+## What was built
+
+- **One hit for each element**, `Abilities/ElementFx.cs`, numbers in `ElementFxTuning`: fire curls up, water breaks, leaves
+  swirl, light flashes, shadow rises in wisps. Heroes (through `BandShot.Mark`), match shots (`HeroesFx`) and board blasts
+  (`BoardLook.Blast`) all call it. A glow, smoke or chip burst that stood in for it is drawn only when the sheet is missing.
+- **Water** is the painted splash for its first moment, then real drops that arc and fall in one particle system, and a flat
+  ring on the ledge (`ElementFx.WaterAt`). Every line below that names `flip-water-splash` uses this.
+- **Things that fly** keep their painted core and get a live body (`ElementFx.Body`): a flame or a wisp that streams back, or
+  a ribbon that bends. Their particles keep part of the speed and swirl round the path (`ElementFx.Alive`).
+- **Cinder's burst** was on the Back layer, where the painted backdrop hides it. It is now on the Impact layer behind the figures.
+
+Not built, and why:
+
+- Rime's slash: there is no painted ring there, and the ice sheet is used only over one.
+- `flip-water-wave`: no place draws a wave under twice its cell. It is in the flipbook clip and nowhere else.
+- The held lights on Dawn's shield (`Stun.cs`, `StunSig.cs`): they stay lit for a second, and the flash sheet dies in half of one.
+- Vessa's longest tongues stay painted, as her table says.
+- All the Low lines.
+
+To judge it, run `-testCategory Clips`. `WorstMoment` starts a cast in the middle of a long chain and logs the particle
+systems, particles, flipbooks and sheet memory at their peak.
 
 ## Do these first
 
@@ -121,7 +144,7 @@ Stays painted: the arm and fist (`:870`, `:886`, `:1343`), bark pieces (`:1121`)
 | Sweep | Low | `RimeWarden.cs:1280` mist at the feet, soft puffs | `.Flip("flip-dust-puff")` in the same pale blue |
 
 Stays painted: the lance (`:865`), spikes (`:911`), the frost front (`:1084`, `:1288`), the sleet strip (`:1370`, it
-already scrolls) and the blizzard plate. A moving frost front would be a good tenth sheet. None of the nine fits it.
+already scrolls) and the blizzard plate. A moving frost front would be a good new sheet. None of the eight fits it.
 
 ### Veil Tyrant
 
@@ -156,7 +179,7 @@ behind the pieces that fly. The gem shards for the other two (`:302` to `:306`) 
 ## What it costs
 
 Each sheet is one draw for one thing on screen. At one byte a pixel (how `Editor/ArtPostprocessor.cs` packs effect
-art) a sheet takes 0.8 to 2 MB of memory against 0.25 MB for a 512 px still, and about 14 MB for all nine. Two or three sheets in one attack is fine. The first frame
+art) a sheet takes 0.8 to 2 MB of memory against 0.25 MB for a 512 px still, and about 12.4 MB for all eight. Two or three sheets in one attack is fine. The first frame
 that uses a sheet also loads it, so load the ones a fight needs when the fight starts if a hitch shows.
 
 ## Later
