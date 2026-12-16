@@ -199,7 +199,7 @@ namespace Heroes.Logic
 
         // What every boss hit is multiplied by in the run of three (a single fight uses the boss's own Solo.Dmg).
         public static double RunDmg = 1.4;
-        public const int Run = 3;   // the three-in-a-row run uses the first three bosses; the fourth is a single fight only
+        public const int Run = 3;   // the usual run is the first three bosses; GameOptions.Bosses picks any other set
 
         // 15 Dec balance (docs/balance-proposal.md section 4, the Medium row for every boss): bosses act more often and the
         // board piece no longer replaces each boss's main board attack. Where the wait drops to 2 or the mega charges in 4,

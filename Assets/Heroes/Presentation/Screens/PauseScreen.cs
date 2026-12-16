@@ -55,7 +55,7 @@ namespace Heroes.Presentation
         public static string Where(Game g)
         {
             string move = g.made > 0 ? "move " + g.made : "no moves yet";
-            return g.single ? char.ToUpperInvariant(move[0]) + move.Substring(1) : "Boss " + (g.stage + 1) + " of " + Data.Run + ", " + move;
+            return g.single ? char.ToUpperInvariant(move[0]) + move.Substring(1) : "Boss " + (g.stage + 1) + " of " + g.fights.Length + ", " + move;
         }
     }
 }
