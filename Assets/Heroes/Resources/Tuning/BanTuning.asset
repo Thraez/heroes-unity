@@ -130,6 +130,7 @@ MonoBehaviour:
   lineSize: 48
   lineBarPad: {x: 26, y: 9}
   lineLife: 2.2
+  lineBrief: 0.7
   lineDelay: 0.12
   lineWhite: 0.35
   lineOutline: {r: 0.08, g: 0.03, b: 0.14, a: 1}

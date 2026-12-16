@@ -123,7 +123,7 @@ MonoBehaviour:
     rise: 160
     popFrom: 1.4
   healColour: {r: 0.45, g: 1, b: 0.5, a: 1}
-  chainAt: {x: 215, y: 1800}
+  chainFoot: {x: 215, y: 1832}
   chainEdge: 5
   chainSizes:
   - 72
