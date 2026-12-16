@@ -699,9 +699,9 @@ namespace Heroes.Presentation.Bosses
 
         // ------------------------------------------------------------------ reactions
 
-        public override void Hit(double d, bool big, int c)
+        public override void Hit(double d, bool big, int c, float sourceX = float.NaN)
         {
-            base.Hit(d, big, c);
+            base.Hit(d, big, c, sourceX);
             scatter = Mathf.Min(1, scatter + (big ? 0.7f : 0.25f));
             Kick(big ? 520 : 180);
             if (big)
