@@ -80,6 +80,58 @@ namespace Heroes.Presentation
                 if (!blastLooks[i].Tick()) blastLooks.RemoveAt(i);
         }
 
+        int nextBlastColour = -1, nextLightCell = -1;
+        float nextLightStarts, nextLightSpan;
+        FxItem nextLight;
+
+        void ClearNextLight()
+        {
+            EndItem(nextLight);
+            nextLight = null;
+            nextLightCell = -1;
+        }
+
+        bool NextLightIsOn(int cell) =>
+            cell == nextLightCell && nextLight != null && nextLight.Alive && FxClock.RealT >= nextLightStarts;
+
+        float NextGemScale(int cell)
+        {
+            if (!NextLightIsOn(cell) || ReducedMotion) return 1f;
+            float amount = Ease.OutQuad((FxClock.RealT - nextLightStarts) / nextLightSpan);
+            return Mathf.Lerp(1f, Tuning<HitFeelTuning>.I.nextSqueeze, amount);
+        }
+
+        void LightNextAfterFall()
+        {
+            int colour = nextBlastColour;
+            nextBlastColour = -1;
+            if (colour < 0 || S == null || fx.G?.prime == null) return;
+
+            // The first primed gem after gravity goes first on the next step. Blast cells omit primed gems,
+            // so the last blast supplies the rim colour without drawing a line between unproven endpoints.
+            int cell = System.Array.FindIndex(fx.G.prime, primed => primed);
+            ClearNextLight();
+            if (cell < 0 || cell >= fallH.Length) return;
+            var k = Tuning<HitFeelTuning>.I;
+            float wait = (float)Data.SpecialStepT;
+            nextLightSpan = Mathf.Min(wait, k.Duration(k.nextLightSeconds));
+            if (nextLightSpan <= 0) return;
+            float delay = wait - nextLightSpan;
+            nextLightCell = cell;
+            nextLightStarts = FxClock.RealT + delay;
+            var at = HeroesFx.Cell(cell);
+            var col = Fx.Hdr(HeroesPalette.Glow(colour), k.nextRimAlpha);
+            nextLight = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.RingThin), at + Offset(cell),
+                Vector2.one * k.nextRimSize, col, FxMat.Add(k.nextRimBright), nextLightSpan + k.nextLightGrace,
+                (it, _) =>
+                {
+                    it.rt.anchoredPosition = at + Offset(cell);
+                    it.rt.localScale = Vector3.one * NextGemScale(cell);
+                    if (!fx.G.prime[cell]) ClearNextLight();
+                }, delay, true);
+            nextLight.go.name = "Next special rim";
+        }
+
         sealed class BlastLook
         {
             readonly FxStage stage;

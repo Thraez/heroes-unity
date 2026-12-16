@@ -165,7 +165,7 @@ namespace Heroes.Presentation
 
         static string[] LabKeys() { var k = new string[Data.LabSwitches.Length]; for (int i = 0; i < k.Length; i++) k[i] = Data.LabSwitches[i].Key; return k; }
 
-        static readonly string[] LookLabKeys = { HeroesSettings.OneStar, HeroesSettings.HitBend };
+        static readonly string[] LookLabKeys = { HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend };
 
         public void Save()
         {

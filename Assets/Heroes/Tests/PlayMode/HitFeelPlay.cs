@@ -12,7 +12,7 @@ namespace Heroes.Tests.PlayMode
     [Category("HitFeel")]
     public class HitFeelPlay
     {
-        static readonly string[] Keys = { HeroesSettings.OneStar, HeroesSettings.HitBend };
+        static readonly string[] Keys = { HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend };
 
         internal sealed class Looks : IDisposable
         {
@@ -79,6 +79,45 @@ namespace Heroes.Tests.PlayMode
             Blast(fx, 11, 0, 10, 11, 12, 16, 21);
             if (link >= 3) Blast(fx, 13, 1, 13, 14, 18);
             fx.Play(new GameEvent("chain").Add("n", link));
+        }
+
+        internal static void PrimeNext(HeroesFx fx)
+        {
+            fx.G.sg[13] = 2;
+            fx.G.prime[13] = true;
+            Blast(fx, 11, 0, 10, 11, 12, 16, 21);
+            fx.Play(new GameEvent("primed").Add("cells", new[] { 13 }).Add("ks", new[] { 2 }));
+            fx.Play(new GameEvent("fall").Add("fall", new int[25]));
+        }
+
+        [UnityTest]
+        public IEnumerator NextSpecialRimShowsBeforeFiring()
+        {
+            Color32[] before = null;
+            float normalScale = 1f;
+            foreach (bool on in new[] { false, true })
+            {
+                using var settings = new Looks(on ? HeroesSettings.LightNext : null);
+                yield return FxCapture.Load(seed: 23, boss: 0);
+                var fx = FxCapture.Game.Director;
+                UnityEngine.Random.InitState(23);
+                PrimeNext(fx);
+                yield return FxCapture.Frames(13);
+                var rim = fx.S.Layer(FxLayer.BoardFx).Find("Next special rim");
+                float scale = fx.Board.Scale(13).x;
+                var pixels = FxCapture.Board();
+                if (on)
+                {
+                    Assert.IsNotNull(rim);
+                    Assert.Less(scale, normalScale);
+                    Assert.Greater(FxCapture.Apart(before, pixels), 0.0002f);
+                }
+                else { Assert.IsNull(rim); before = pixels; normalScale = scale; }
+                fx.G.prime[13] = false;
+                Blast(fx, 13, 1, 13, 14);
+                yield return null;
+                Assert.IsNull(fx.S.Layer(FxLayer.BoardFx).Find("Next special rim"));
+            }
         }
 
         [UnityTest]

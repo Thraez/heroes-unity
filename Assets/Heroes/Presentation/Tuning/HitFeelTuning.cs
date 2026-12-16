@@ -36,6 +36,15 @@ namespace Heroes.Presentation
         public float starSmallBits = 0.35f;
         public float starSmallAlpha = 0.5f;
 
+        [Header("Next special")]
+        public float nextLightSeconds = 0.3f;
+        public float nextLightGrace = 0.06f;
+        public float nextRimSize = 176f;
+        public float nextRimBright = 1.55f;
+        public float nextRimAlpha = 0.85f;
+        public float nextSqueeze = 0.85f;
+        public float nextOldRimShare = 0.25f;
+
         public float Duration(float seconds) => CutsceneDirector.FastMode ? seconds * fastDuration : seconds;
     }
 }

@@ -82,6 +82,29 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator FeelStarOff() { yield return FeelStar(false); }
         [UnityTest, Timeout(600000)] public IEnumerator FeelStarOn() { yield return FeelStar(true); }
 
+        static IEnumerator FeelNext(bool on)
+        {
+            using var settings = new HitFeelPlay.Looks(on ? HeroesSettings.LightNext : null);
+            yield return Load(23, 0);
+            CutsceneDirector.FastOverride = false;
+            UnityEngine.Random.InitState(23);
+            int n = 0, wait = Mathf.CeilToInt((float)Data.SpecialStepT * Fps);
+            var fx = FxCapture.Game.Director;
+            yield return Record(on ? "feel-next-on" : "feel-next-off", () =>
+            {
+                if (++n == 8) HitFeelPlay.PrimeNext(fx);
+                if (n == 8 + wait)
+                {
+                    fx.G.prime[13] = false;
+                    HitFeelPlay.Blast(fx, 13, 1, 13, 14);
+                }
+                return n >= 45;
+            }, 5);
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator FeelNextOff() { yield return FeelNext(false); }
+        [UnityTest, Timeout(600000)] public IEnumerator FeelNextOn() { yield return FeelNext(true); }
+
         // ---- casts: the full-length cutscene from the tap to the result. The others are hurt, so a heal or a ward has someone to help.
         static IEnumerator Cast(string clip, string slug, int slot, int pick = 1)
         {

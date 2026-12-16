@@ -40,6 +40,8 @@ namespace Heroes.Presentation
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
             ClearHint(); idleT = 0;
             ResetBlastLooks();
+            nextBlastColour = -1;
+            ClearNextLight();
             link.Clear(); tag.Clear(); leaving.Clear(); linkAt = tagAt = -9; tagRank = 0;
         }
 
@@ -206,7 +208,7 @@ namespace Heroes.Presentation
                 float above = HeroesFx.Cell(j).y + Offset(j).y - tk.boardTop;
                 if (above > 0) s *= Mathf.Clamp01(1 - above / tk.edgeGrow);
             }
-            return s;
+            return s * NextGemScale(j);
         }
 
         public void Tick(float dt)
@@ -329,6 +331,7 @@ namespace Heroes.Presentation
             }
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+            LightNextAfterFall();
         }
 
         /// <summary>
@@ -561,6 +564,10 @@ namespace Heroes.Presentation
         public void Blast(GameEvent e)
         {
             int kind = e.Int("kind");
+            int at = e.Int("at");
+            if (at == nextLightCell) ClearNextLight();
+            if (kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.LightNext))
+                nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
             if (S != null && kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.OneStar))
             {
                 pendingBlasts.Add(e);
@@ -1199,8 +1206,16 @@ namespace Heroes.Presentation
                 // the cell index follows the rules (gravity moves g.prime); the draw offset follows the gem's fall
                 it.rt.anchoredPosition = HeroesFx.Cell(j) + Offset(j);
                 float pulse = 0.5f + 0.5f * Mathf.Sin((HeroesFx.Now - born) * Mathf.PI * 2 * tk.primedPulse.z);
-                ring.color = Fx.Hdr(col, Mathf.Lerp(tk.primedPulse.x, tk.primedPulse.y, pulse));
-                ring.rectTransform.localScale = Vector3.one * (1f + 0.04f * pulse);
+                if (NextLightIsOn(j))
+                {
+                    ring.color = Fx.Hdr(col, tk.primedPulse.x * Tuning<HitFeelTuning>.I.nextOldRimShare);
+                    ring.rectTransform.localScale = Vector3.one;
+                }
+                else
+                {
+                    ring.color = Fx.Hdr(col, Mathf.Lerp(tk.primedPulse.x, tk.primedPulse.y, pulse));
+                    ring.rectTransform.localScale = Vector3.one * (1f + 0.04f * pulse);
+                }
                 num.text = it.f0 > 0 ? ((int)it.f0).ToString() : "";
             };
             return grp;

@@ -62,6 +62,8 @@ namespace Heroes.Presentation
                 "Boss bends on heavy hits", "The boss reels during the brief freeze on an ability hit.") },
             { "onestar", new Line("One bright blast at a time", "From the third link, the newest blast takes the light and earlier blasts fade.",
                 "One bright blast at a time", "From the third link, the newest blast takes the light and earlier blasts fade.") },
+            { "lightnext", new Line("Light the next special", "The next waiting special lights up and squeezes just before it fires.",
+                "Light the next special", "The next waiting special lights up and squeezes just before it fires.") },
             { "reducedmotion", new Line("Reduced motion", "No screen shake or tilt.",
                 "Reduced motion", "No screen shake or tilt; impact frames become a local flash.") },
             { "level", new Line("Hero level", "From 1 to 50. Each level adds 2% health and attack.",
