@@ -104,7 +104,7 @@ namespace Heroes.VFX
         /// Plays one flipbook (FxArt.Flips) as a single picture, its middle at <paramref name="pos"/> and
         /// <paramref name="width"/> px wide. A one-shot plays once over <paramref name="life"/> seconds (0: its own length); a
         /// loop runs at its own speed for that long and eases in and out. <paramref name="turn"/> is in degrees. A null tint
-        /// is white, which is right for every sheet but the grey flip-dust-puff.
+        /// is white, which is right for every sheet but the grey ones (<see cref="FxArt.Tintable"/>): give those a colour.
         /// <para>It is an ordinary effect item, so hit-stop, slow motion and pause hold it (<paramref name="real"/>: only
         /// pause does). Reduced motion shows the peak frame, which fades in and out. With Fast effects give it a shorter life,
         /// as for any other effect. <paramref name="tick"/> can move, scale (it.rt) or recolour it (the graphic) every frame;

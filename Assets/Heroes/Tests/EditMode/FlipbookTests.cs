@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Heroes.VFX;
 using NUnit.Framework;
 using UnityEngine;
@@ -80,12 +81,23 @@ namespace Heroes.Tests.EditMode
                 var f = FxArt.Flip(name); var t = FxArt.Tex(name);
                 Assert.IsNotNull(t, name + " is missing from Resources/VFX");
                 Assert.AreEqual(0, t.width % f.cols, name); Assert.AreEqual(0, t.height % f.rows, name);
-                Assert.That(t.width / f.cols, Is.InRange(128, 256), name); Assert.That(t.height / f.rows, Is.InRange(128, 256), name);
+                int most = name == "flip-finisher" || name == "flip-portal-swirl" ? 384 : 256;   // the two big ones
+                Assert.That(t.width / f.cols, Is.InRange(128, most), name); Assert.That(t.height / f.rows, Is.InRange(128, most), name);
                 Assert.LessOrEqual(Mathf.Max(t.width, t.height), 1536, name); Assert.AreEqual(0, t.width % 4 + t.height % 4, name);
                 Assert.AreEqual(f.cols * f.rows, f.frames, name + " has empty cells"); Assert.Less(f.peak, f.frames, name);
                 var last = FxArt.Get(name, f.frames - 1); Assert.AreEqual(t.width / f.cols, last.rect.width, 0.01f, name); Assert.AreEqual(0, last.rect.y, 0.01f, name + ": the last frame is in the bottom row");
             }
-            Assert.AreEqual(8, n);
+            Assert.AreEqual(18, n);
+        }
+
+        // a grey sheet drawn without its tint comes out white, and a coloured one with a tint comes out muddy
+        [Test]
+        public void TheGreySheetsTakeATint()
+        {
+            var grey = new List<string>(); foreach (var name in FxArt.Flips) if (FxArt.Tintable(name)) grey.Add(name);
+            CollectionAssert.AreEquivalent(new[] { "flip-dust-puff", "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl" }, grey);
+            foreach (var name in new[] { "flip-water-burst", "flip-finisher", "flip-shadow-burst", "flip-root-burst" }) Assert.IsFalse(FxArt.Additive(name), name + " is a cut-out");
+            foreach (var name in new[] { "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-ember-swirl", "flip-frost-burst" }) Assert.IsTrue(FxArt.Additive(name), name + " is light on black");
         }
 
         [Test]

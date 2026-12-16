@@ -31,6 +31,7 @@ def main(out):
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{S * 2 + 40}x{S + 60}", "-r", str(FPS), "-i", "-", "-pix_fmt", "yuv420p", "-crf", "16", os.path.join(out, "compare.mp4")]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE); rows = []
     for name, (cols, n, w, h, fps, loop, add, old, parts) in FLIPS.items():
+        if old is None: continue      # nothing to stand next to: proof.py shows those
         fr = cells(name); life = n / fps; plays = max(3, round(2.6 / life)); rest = 0 if loop else .25
         for i in range(int(plays * (life + rest) * FPS)):
             t = i / FPS; age = t if loop else t % (life + rest); page = Image.new("RGB", (S * 2 + 40, S + 60), BG); d = ImageDraw.Draw(page)

@@ -25,9 +25,9 @@ def frames(seed=7):
     drops = []
     for a0, a1, v, w, sd, _, _ in SHEETS:
         for _ in range(int((a1 - a0) / 17)):
-            b = np.deg2rad(r.uniform(a0 + 8, a1 - 8)); drops.append((np.array([np.cos(b), np.sin(b)]) * v * S * r.uniform(.6, 1.15), r.choice([5, 7, 9, 13, 17]) * S, r.integers(4), r.uniform(0, .05), r.uniform(.66, 1.05)))
+            b = np.deg2rad(r.uniform(a0 + 8, a1 - 8)); drops.append((np.array([np.cos(b), np.sin(b)]) * v * S * r.uniform(.6, 1.15), r.choice([7, 10, 13, 18, 23]) * S, r.integers(4), r.uniform(0, .05), r.uniform(.66, 1.05)))
     for i in range(FRAMES):
-        t = (i + .8) / FPS; T = i / (FRAMES - 1); pic = np.zeros((R, R, 4), np.float32); g = smooth(.10, 1.12, T)
+        t = (i + .8) / FPS; T = i / (FRAMES - 1); pic = np.zeros((R, R, 4), np.float32); g = smooth(.10, 1.25, T)
         for _ in range(3): C.step(dt, 3, 1.0)
         for j, (a0, a1, v, w, sd, u0, u1) in enumerate(SHEETS):
             q = np.linspace(0, 1, 120); b = np.deg2rad(a0 + (a1 - a0) * q); e = np.sin(np.pi * q); lump = 1 + .13 * np.sin(5.2 * b + sd) + .08 * np.sin(9.1 * b + 2 * sd)
@@ -39,7 +39,7 @@ def frames(seed=7):
         wx, wy = C.where(R); pic = sample(pic, wx, wy)
         for v, sz, c, late, end in drops:
             if t < .05 + late: continue
-            f = lambda t: v * way(t) + np.array([0, .5 * fall * t * t]); p = O + f(t); u = f(t + .02) - f(t); z = sz * (1 - smooth(end - .35, end, T)) * smooth(.05 + late, .13 + late, t)
+            f = lambda t: v * way(t) + np.array([0, .5 * fall * t * t]); p = O + f(t); u = f(t + .02) - f(t); z = sz * (1 - smooth(end - .30, end + .08, T)) * smooth(.05 + late, .13 + late, t)
             if z > 1 and 20 < p[1] < R - 24 and 20 < p[0] < R - 20: stamp(pic, drop[c], p[0], p[1], turn(np.rad2deg(np.arctan2(u[1], u[0])) + 90, z * .75, z * (1 + .5 * (1 - T))))
         for j, f in enumerate(foam[:3]):
             b = np.deg2rad([-150, -60, 60][j]); p = O + np.array([np.cos(b), np.sin(b)]) * 34 * S * out_cubic(t / .3); stamp(pic, f, p[0], p[1], turn(j * 70, 34 * S * out_cubic((t + .02) / .12)), eat=smooth(.0, .15, t))

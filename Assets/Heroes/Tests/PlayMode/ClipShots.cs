@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.Presentation;
 using Heroes.VFX;
@@ -128,8 +129,14 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator CinderBurn() { yield return Attack("cinder-burn", 3, "Cinder", "mega"); }
 
         // ---- the moving pictures: each flipbook over the fight screen in turn, then two as particles, then the bending trail.
-        // About 15 seconds, so it has its own frame cap.
-        [UnityTest, Timeout(600000)]
+        // About 33 seconds, so it has its own frame cap.
+        static readonly Dictionary<string, Color> FlipTints = new Dictionary<string, Color>
+        {
+            { "flip-dust-puff", new Color(0.86f, 0.74f, 0.58f) }, { "flip-lightning-strike", new Color(0.62f, 0.82f, 1) }, { "flip-slash-arc", new Color(1, 0.84f, 0.5f) },
+            { "flip-heal-bloom", new Color(0.5f, 1, 0.56f) }, { "flip-portal-swirl", new Color(0.95f, 0.42f, 0.72f) },
+        };
+
+        [UnityTest, Timeout(1200000)]
         public IEnumerator FlipbookShow()
         {
             yield return Load(11, 0);
@@ -139,7 +146,9 @@ namespace Heroes.Tests.PlayMode
             {
                 var f = FxArt.Flip(name); float life = f.loop ? f.Length * 2 : f.Length; string n = name;
                 Assert.IsTrue(FxArt.Usable(n), n + " is missing");
-                s.After(t, () => Fx.Flip(FxLayer.Impact, n, at, n == "flip-water-wave" ? 900 : 700, life, n == "flip-dust-puff" ? new Color(0.86f, 0.74f, 0.58f) : (Color?)null));
+                float wide = n == "flip-water-wave" || n == "flip-finisher" || n == "flip-portal-swirl" ? 900 : 700;
+                Assert.AreEqual(FxArt.Tintable(n), FlipTints.ContainsKey(n), n + ": a grey sheet needs a tint here, the others none");
+                s.After(t, () => Fx.Flip(FxLayer.Impact, n, at, wide, life, FlipTints.TryGetValue(n, out var tint) ? tint : (Color?)null));
                 t += life + 0.15f;
             }
             s.After(t, () =>
@@ -156,7 +165,7 @@ namespace Heroes.Tests.PlayMode
                 Fx.Trail(FxLayer.Impact, () => Bend() + new Vector2(-140, 0), new TrailLook { art = "rime-sleet", width = 90, tail = 0.45f, longest = 1200 }, fly);
             });
             float end = t + fly + 0.6f, began = FxClock.T;
-            yield return Record("flipbook-show", () => FxClock.T - began > end, 5, 20 * Fps);
+            yield return Record("flipbook-show", () => FxClock.T - began > end, 5, 42 * Fps);
         }
         static float start;
 

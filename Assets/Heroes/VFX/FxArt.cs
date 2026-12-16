@@ -41,12 +41,14 @@ namespace Heroes.VFX
             "fx-crack", "fx-gemshard", "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "tide-bubble", "cinder-moth-glow",
             "rime-burst", "sun-dome", "dusk-snap", "dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
             "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
+            "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-ember-swirl", "flip-frost-burst",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
         {
             "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust", "fx-crack", "fx-gemshard",
             "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
+            "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -60,6 +62,16 @@ namespace Heroes.VFX
             { "flip-light-flash", new FlipSheet(5, 4, 20, 30, false, 4) },
             { "flip-shadow-wisp", new FlipSheet(6, 5, 30, 18, true, 7, true) },
             { "flip-ice-shatter", new FlipSheet(6, 4, 24, 30, false, 4) },
+            { "flip-water-burst", new FlipSheet(6, 4, 24, 30, false, 8, true) },
+            { "flip-lightning-strike", new FlipSheet(5, 4, 20, 30, false, 2, true) },
+            { "flip-slash-arc", new FlipSheet(5, 4, 20, 30, false, 3) },
+            { "flip-heal-bloom", new FlipSheet(6, 5, 30, 20, true, 12, true) },
+            { "flip-finisher", new FlipSheet(4, 4, 16, 18, false, 6, true) },        // 384 px cells
+            { "flip-shadow-burst", new FlipSheet(6, 5, 30, 30, false, 16) },
+            { "flip-root-burst", new FlipSheet(6, 5, 30, 30, false, 8, true) },
+            { "flip-portal-swirl", new FlipSheet(4, 4, 16, 14, true, 12) },          // 384 px cells
+            { "flip-ember-swirl", new FlipSheet(6, 5, 30, 20, true, 24, true) },
+            { "flip-frost-burst", new FlipSheet(5, 5, 25, 30, false, 7) },
         };
 
         /// <summary>Every flipbook by name.</summary>
