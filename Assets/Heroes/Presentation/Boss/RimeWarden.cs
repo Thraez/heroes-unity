@@ -753,7 +753,7 @@ namespace Heroes.Presentation.Bosses
         public override void OnMegaBreak()
         {
             brokenUntil = time + Tuning<RimeWardenTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next
-            base.OnMegaBreak(); ShatterGround(); for (int i = 0; i < 5; i++) Snap(i, true);
+            base.OnMegaBreak(); RimeBurst(Centre, Tuning<RimeWardenTuning>.I.breakBurst, 0.55f, false); ShatterGround(); for (int i = 0; i < 5; i++) Snap(i, true);
         }
 
         public override void OnBreak()
@@ -942,6 +942,9 @@ namespace Heroes.Presentation.Bosses
                 it.img.color = new Color(1, 1, 1, Mathf.Clamp01(p / 0.06f) * (1 - Ease.InQuad(p)));
             }, delay, true);
             if (behind) Behind(it0);
+            // ice that really breaks, over the ring: shards fly out of its middle and fade. Never blown up past twice its cell
+            var bits = Fx.Flip(FxLayer.Impact, "flip-ice-shatter", at, Mathf.Min(size * tn.shatterFlip.x, tn.shatterMost), Mathf.Max(life, tn.shatterFlip.y * (CutsceneDirector.FastMode ? tn.flipFast : 1)), null, Fx.Rand(-30, 30), tn.shatterFlip.z, delay, true);
+            if (behind) Behind(bits);
             return true;
         }
 
@@ -1497,23 +1500,19 @@ namespace Heroes.Presentation.Bosses
             fe.edge = Vector2.one * Mathf.Max(0, k.fxFeather); fe.capY = k.fxCardY; fe.cap = k.fxCardCap; fe.rampU = k.fxRampU;
         }
 
-        /// <summary>The frost wake behind the giant lance: a pale trail from the crown that stretches with the lance, lingers
+        /// <summary>The frost wake behind the giant lance: a strip of sleet that streams back off the lance, lingers
         /// after the hit and sheds flakes along its length.</summary>
         void FrostWake(Vector2 from, Vector2 stop, float wind, float travel, RimeWardenTuning k)
         {
             var d = stop - from; float total = d.magnitude; if (total < 1) return;
-            float rot = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 180;   // the fat root follows the lance
-            float linger = Mathf.Max(0.05f, k.wakeLinger), w = k.wakeWidth, a = k.wakeAlpha;
-            S.Sprite(FxLayer.Travel, FxTex.Get(FxShape.Streak), from, new Vector2(0, w), Fx.Hdr(Frost, 0), FxMat.Add(2f), travel + linger, (it, p) =>
+            float linger = Mathf.Max(0.05f, k.wakeLinger), began = -1;
+            // a strip of driven sleet that runs back off the lance and burns out into the hit
+            Fx.Trail(FxLayer.Travel, () =>
             {
-                float t = it.age, q = Mathf.Clamp01(t / travel), e = Ease.InQuad(q) * 0.6f + q * 0.4f;
-                var head = Vector2.Lerp(from, stop, e); float len = (head - from).magnitude;
-                float fade = Mathf.Clamp01((t - travel) / linger);
-                it.rt.anchoredPosition = (from + head) * 0.5f;
-                it.rt.localRotation = Quaternion.Euler(0, 0, rot);
-                it.rt.sizeDelta = new Vector2(len, w * (1 - 0.5f * fade));
-                it.img.color = Fx.Hdr(Frost, a * (1 - fade));
-            }, wind, true);
+                if (began < 0) began = FxClock.RealT;
+                float q = Mathf.Clamp01((FxClock.RealT - began) / travel);
+                return Vector2.Lerp(from, stop, Ease.InQuad(q) * 0.6f + q * 0.4f);
+            }, new TrailLook { art = "rime-sleet", col = new Color(1, 1, 1, k.wakeTrail.z), intensity = 1.2f, width = k.wakeTrail.x, end = 0.35f, tail = linger, longest = k.wakeTrail.y, scroll = 900, soft = 18, samples = 24 }, travel, wind, true);
             for (int i = 0; i < 6; i++) { float u = (i + 0.5f) / 6f; ShedFrost(Vector2.Lerp(from, stop, u), wind + travel * u, 5); }
         }
 
