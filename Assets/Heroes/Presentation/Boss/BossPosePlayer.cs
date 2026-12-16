@@ -59,6 +59,8 @@ namespace Heroes.Presentation
 
         BossPoseId attack; bool armed;
         float atkT, snapAt, hitAt, freeAt, push, hurtLeft, sinceHurt = 99, deadT, clock;
+        float cancelLeft, cancelAge;
+        public bool Cancelling => cancelLeft > 0;
         float impactWeight, impactDirection, impactRelease = -1;
         const float ImpactRise = 0.09f, ImpactReturn = 0.26f;
 
@@ -107,16 +109,26 @@ namespace Heroes.Presentation
             sinceHurt = 0; hurtLeft = Hold(broken ? k.hurt.y : k.hurt.x); return true;
         }
 
+        /// <summary>A cancelled mega loses its whole wind-up and hangs low, unlike a short daze flinch.</summary>
+        public void CancelMega()
+        {
+            if (Dead) return;
+            Attacking = false; hurtLeft = 0; armed = false;
+            cancelAge = 0; cancelLeft = Hold(0.75f);
+            sinceHurt = 0;
+        }
+
         public void Die()
         {
             if (Dead) return;
-            Dead = true; Attacking = false; hurtLeft = 0; deadT = 0; impactWeight = 0; impactRelease = -1;
+            Dead = true; Attacking = false; hurtLeft = 0; cancelLeft = 0; deadT = 0; impactWeight = 0; impactRelease = -1;
         }
 
         /// <summary>The pose the rules above pick right now.</summary>
         public BossPoseId Pick()
         {
             if (Dead) return deadT < Hold(k.stagger) ? BossPoseId.Hurt : BossPoseId.Fallen;
+            if (Cancelling) return BossPoseId.Hurt;
             if (Attacking) return atkT < snapAt - 0.0005f ? BossPoseId.Windup : attack;
             if (hurtLeft > 0) return BossPoseId.Hurt;
             return armed ? BossPoseId.Windup : BossPoseId.Base;
@@ -147,6 +159,7 @@ namespace Heroes.Presentation
             if (frozen) dt = 0;
             clock += dt; Since += dt; sinceHurt += dt;
             if (hurtLeft > 0) hurtLeft = Mathf.Max(0, hurtLeft - dt);
+            if (cancelLeft > 0) { cancelLeft = Mathf.Max(0, cancelLeft - dt); cancelAge += dt; }
             if (Dead) deadT += dt;
             if (Attacking) { atkT += dt; if (atkT >= freeAt) Attacking = false; }
             var p = Pick();
@@ -187,6 +200,13 @@ namespace Heroes.Presentation
                 }
                 case BossPoseId.Hurt:
                 {
+                    if (Cancelling)
+                    {
+                        float drop = EaseDrop(cancelAge / Mathf.Max(0.01f, Hold(0.75f)));
+                        Y -= 38f * drop; X += 28f * drop; Lean -= 10f * drop;
+                        SY -= 0.13f * drop; SX += 0.08f * drop;
+                        break;
+                    }
                     float f = Mathf.Exp(-t * 9);
                     Y += k.flinch.x * 0.4f * f; X += k.flinch.x * f; Lean -= k.flinch.y * f; SY -= 0.04f * f; SX += 0.03f * f;
                     break;
@@ -201,6 +221,13 @@ namespace Heroes.Presentation
                     break;
             }
             Recoil();
+        }
+
+        static float EaseDrop(float t)
+        {
+            float down = Mathf.Clamp01(t / 0.24f);
+            float settle = Mathf.Clamp01((t - 0.55f) / 0.45f);
+            return (1f - Mathf.Pow(1f - down, 3f)) * (1f - settle * settle);
         }
 
         void Recoil()
