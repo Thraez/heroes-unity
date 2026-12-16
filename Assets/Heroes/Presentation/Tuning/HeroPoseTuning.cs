@@ -46,6 +46,8 @@ namespace Heroes.Presentation
         public PoseMotion motion = new PoseMotion();
         [Tooltip("Strike size of a match of 3; each more link of a chain, the most the links add, and what a match of 4 and of 5 adds.")] public float power = 0.75f;
         public float powerLink = 0.12f, powerLinkMost = 0.75f, powerFour = 0.06f, powerFive = 0.11f;
+        [Tooltip("Seconds between the light of a match landing on the prop and the strike that sends it on.")] public float strikeAfter = 0.05f;
+        [Tooltip("Size of that light against the one a hero without poses gets on its body.")] public float matchGlow = 0.7f;
         [Tooltip("Strength of a light, a normal and a heavy boss hit.")] public Vector3 hurtForce = new Vector3(0.7f, 1f, 1.3f);
         [Tooltip("Seconds after the boss falls before the first cheer, and between one hero and the next.")] public Vector2 cheer = new Vector2(0.05f, 0.08f);
         [Tooltip("Breath: the share it grows, and play pixels it rises.")] public Vector2 breath = new Vector2(0.009f, 1.5f);
@@ -88,7 +90,7 @@ namespace Heroes.Presentation
                 P(HeroPose.Down, 882, 918, 803, 1322, 1.07f), P(HeroPose.Cheer, 646, 878, 1014, 602)),
             Wide(L("thorne-mossback", 450.5f, 1306.5f, 0.929f, true, Smear.Ground,
                 P(HeroPose.Base, 878, 713, 638, 419), P(HeroPose.IdleB, 853, 697, 645, 415), P(HeroPose.Windup, 782, 794, 782, 333),
-                P(HeroPose.Strike, 798, 913, 794, 1661, 0.92f), P(HeroPose.Follow, 844, 634, 812, 1599), P(HeroPose.Hurt, 577, 656, 738, 806),
+                P(HeroPose.Strike, 798, 913, 794, 1661, 0.96f), P(HeroPose.Follow, 844, 634, 812, 1599), P(HeroPose.Hurt, 577, 656, 738, 806),
                 P(HeroPose.Down, 882, 841, 802, 1780), P(HeroPose.Cheer, 780, 696, 791, 460))),
             L("sola-brightstep", 656.5f, 1492.5f, 0.84f, false, Smear.Arc,
                 P(HeroPose.Base, 542, 712, 970, 313), P(HeroPose.Windup, 751, 587, 965, 785),

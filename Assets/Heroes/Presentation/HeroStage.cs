@@ -629,7 +629,7 @@ namespace Heroes.Presentation
         {
             if (slot < 0 || slot >= N || heroes[slot] == null) return;
             var k = Tuning<HeroStageTuning>.I; var v = heroes[slot];
-            if (v.player != null) { v.player.Match(Tuning<HeroPoseTuning>.I.Power(n, chain), k.leanDelay); return; }
+            if (v.player != null) { v.player.Match(Tuning<HeroPoseTuning>.I.Power(n, chain), MatchDelay(k)); return; }
             float amp = n >= 5 ? 1.4f : n == 4 ? 1.2f : 1f;
             if (v.leanAt >= 0 && hudClock - v.leanAt < k.lean.z && v.leanAmp > amp) return;
             v.leanAt = hudClock + k.leanDelay; v.leanAmp = amp;

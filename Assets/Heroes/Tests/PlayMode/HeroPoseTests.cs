@@ -115,6 +115,11 @@ namespace Heroes.Tests.PlayMode
             Hg.PulseCard(1, 3);
             yield return Until(() => Hg.HeroPoseNow(1) == HeroPose.Strike, "the strike of a match", 40); FxCapture.Shot("poses_match");
             yield return Until(() => Hg.HeroPoseNow(1) == HeroPose.Base, "the base after it", 40);
+            // the wide strike goes behind the heroes beside it, also while its hero is ready or aimed at
+            G.team[2].Charge = G.team[2].Need; Hg.PulseCard(2, 3);
+            yield return Until(() => Hg.HeroPoseNow(2) == HeroPose.Strike, "Thorne's strike", 40); FxCapture.Shot("poses_match_thorne");
+            var row = Hg.Director.HeroFigure(2).transform.parent.parent.parent;
+            for (int i = 0; i < 5; i++) if (i != 2) Assert.Less(row.GetSiblingIndex(), row.parent.Find("Hero" + i).GetSiblingIndex(), "behind slot " + i);
             G.team[4].Hp = 0; yield return FxCapture.Frames(30);
             G.over = G.won = true;
             yield return Until(() => Hg.HeroPoseNow(0) == HeroPose.Cheer, "the first cheer"); Assert.AreNotEqual(HeroPose.Cheer, Hg.HeroPoseNow(3), "not all at once");

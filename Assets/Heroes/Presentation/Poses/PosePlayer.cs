@@ -12,8 +12,8 @@ namespace Heroes.Presentation
     [Serializable]
     public sealed class PoseMotion
     {
-        /// <summary>Seconds the windup shows before a match attack lands (2 to 3 frames at 30 fps).</summary>
-        public float windup = 0.08f;
+        /// <summary>Seconds the windup shows before a match attack lands (3 frames at 30 fps).</summary>
+        public float windup = 0.1f;
         /// <summary>Seconds the strike holds in a match attack.</summary>
         public float strike = 0.1f;
         /// <summary>The least seconds between two strikes of one hero, so a long chain stays calm.</summary>
@@ -113,6 +113,9 @@ namespace Heroes.Presentation
             if (!a.done && want < a.at + 0.12) { a.power = Math.Max(a.power, power); return; }   // two matches of one link land together: one strike
             b = new Blow { at = Math.Max(want, a.at + m.chainGap), power = power }; hasB = true;
         }
+
+        /// <summary>Seconds until the strike that the last <see cref="Match"/> asked for or joined, or -1 when none waits.</summary>
+        public float StrikeIn => hasB ? (float)(b.at - now) : hasA && !a.done ? (float)(a.at - now) : -1;
 
         /// <summary>A boss hit. A light or shielded one is a short flinch, and never cuts a heavy one short.</summary>
         public void Hurt(float force, bool light)

@@ -73,6 +73,20 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void AShotCanLeaveOnTheStrikeOfItsOwnMatch()
+        {
+            var p = New(); Assert.AreEqual(-1, p.StrikeIn);
+            float leaves = 0; int shots = 0, hit = 0;
+            for (int i = 0; i < 120; i++)
+            {
+                if (i == 5 || i == 14) { p.Match(1, 0.2f); leaves = i * Dt + p.StrikeIn; shots++; if (shots == 2) Assert.Greater(p.StrikeIn, 0.2f, "the second one waits for its own strike"); }
+                p.Step(Dt, false); if (!p.Struck) continue;
+                hit++; if (hit == 2) Assert.AreEqual(leaves, (i + 1) * Dt, 1.5f * Dt);
+            }
+            Assert.AreEqual(2, hit); Assert.AreEqual(-1, p.StrikeIn);
+        }
+
+        [Test]
         public void ACastCoilsStrikesOnTheReleaseHoldsThroughTheStopAndFollows()
         {
             var p = New(); var shot = new object(); float t = 0;

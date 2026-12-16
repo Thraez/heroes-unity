@@ -460,6 +460,13 @@ namespace Heroes.Presentation
             return (a, a);
         }
 
+        /// <summary>The prop's tip in a match pose of a hero with painted poses, play px, clear of the ledge. False for the others.</summary>
+        bool MatchTip(int s, HeroPose p, out Vector2 at)
+        {
+            at = default; if (game == null || !game.HeroTip(s, p, out at, false)) return false;
+            at.y = Mathf.Max(at.y, CardFeet(s).y + Tuning<HeroBandTuning>.I.rowAboveLedge); return true;
+        }
+
         /// <summary>
         /// Match orbs landed on a card (heroes.html fxC_pulse): a glow where they land, the border lit, a scale bump
         /// (<see cref="CardScale"/>), and a hero tinted flare over the portrait only for 5 and up (the name and bars stay readable).
@@ -470,7 +477,9 @@ namespace Heroes.Presentation
             var tk = Tuning<HeroesFxTuning>.I; var c = cards[s];
             c.pulseAmp = n >= 5 ? tk.pulseScale.z : n == 4 ? tk.pulseScale.y : tk.pulseScale.x; c.pulseAge = 0;
             CardGlow(s, tk.pulseBorder);
-            Fx.Glow(FxLayer.Impact, Card(s) + tk.orbCardOffset, col, n >= 5 ? tk.pulseGlowSize.z : n == 4 ? tk.pulseGlowSize.y : tk.pulseGlowSize.x, tk.pulseGlowLife, tk.pulseGlowBright);
+            // a hero with painted poses takes the light on the prop it is drawing back, and its body stays clear
+            bool prop = MatchTip(s, HeroPose.Windup, out var tip); float small = prop ? Tuning<HeroPoseTuning>.I.matchGlow : 1;
+            Fx.Glow(FxLayer.Impact, prop ? tip : Card(s) + tk.orbCardOffset, col, small * (n >= 5 ? tk.pulseGlowSize.z : n == 4 ? tk.pulseGlowSize.y : tk.pulseGlowSize.x), tk.pulseGlowLife, tk.pulseGlowBright);
             if (tk.landSparks > 0)
             {
                 // a few small sparks that stay on this card: 30 px start radius + 120 px/s x 0.35 s = 72 px at most from
@@ -479,8 +488,9 @@ namespace Heroes.Presentation
                 sp.radius = tk.landSparkRadius; sp.speedMin = tk.landSparkSpeed.x; sp.speedMax = tk.landSparkSpeed.y;
                 sp.lifeMin = tk.landSparkLife.x; sp.lifeMax = tk.landSparkLife.y; sp.sizeMin = sp.sizeMax = tk.landSparkSize;
                 sp.gravity = 0; sp.drag = 0;
-                Fx.Emit(FxLayer.Impact, Card(s) + tk.flareOffset, sp);
+                Fx.Emit(FxLayer.Impact, prop ? tip : Card(s) + tk.flareOffset, sp);
             }
+            if (prop) return;
             if (n >= 5) PortraitFlare(s, col, tk);
             else
             {
@@ -557,7 +567,7 @@ namespace Heroes.Presentation
             var tk = Tuning<HeroesFxTuning>.I;
             if (S == null || !tk.orbViaCard || m.pts == null || m.pts.Length == 0 || m.slot < 0 || m.slot >= 5) return -1;
             var col = m.alive ? HeroesPalette.Glow(m.c) : tk.orbDeadColour;
-            var to = Card(m.slot) + tk.orbCardOffset;
+            var to = Card(m.slot) + tk.orbCardOffset; if (m.alive && MatchTip(m.slot, HeroPose.Windup, out var tip)) to = tip;
             float d0 = tk.orbDelay, fly = tk.orbToCard;
             HeroShot(m.at, to, m.c, col, m.alive, fly, m.n >= 5 ? tk.shotSize.z : m.n == 4 ? tk.shotSize.y : tk.shotSize.x, Mathf.Clamp(m.n - 1, 2, tk.shotBitsMax), 0, d0, null);
             float land = d0 + fly; int slot = m.slot, n = m.n; bool alive = m.alive;
@@ -899,6 +909,8 @@ namespace Heroes.Presentation
             bool viaCard = m.cardAt >= 0 && m.alive;
             float wait = viaCard ? Mathf.Max(0, m.cardAt - Now) : 0, travel = viaCard ? tk.cardToBoss : tk.orbTravel;
             var from = viaCard ? Card(m.slot) + tk.orbCardOffset : m.at;
+            // painted poses: it leaves the prop on the frame the hero strikes
+            if (viaCard && MatchTip(m.slot, HeroPose.Strike, out var tip)) { from = tip; wait = Mathf.Max(wait, game.HeroStrikeIn(m.slot)); }
             HoldBoss(wait + travel); linkHoldTo = Mathf.Max(linkHoldTo, Now + wait + travel); linkPending += sum; LinkLand = linkHoldTo;
             var glow = HeroesPalette.Glow(h.c); int run = Numbers.Run;
             var to = BossCentre + new Vector2(Fx.Rand(tk.orbJitterX.x, tk.orbJitterX.y), Fx.Rand(tk.orbJitterY.x, tk.orbJitterY.y));

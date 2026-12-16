@@ -51,6 +51,12 @@ namespace Heroes.Presentation
             return true;
         }
 
+        /// <summary>Seconds until the strike of the last match this hero was told of, or -1 when it has none waiting.</summary>
+        public float HeroStrikeIn(int slot) => Posed(slot, out var v) ? v.player.StrikeIn : -1;
+
+        /// <summary>A match of this hero's colour: it strikes just after the match's light has landed on its prop.</summary>
+        static float MatchDelay(HeroStageTuning k) { var f = Tuning<HeroesFxTuning>.I; return f.orbViaCard ? f.orbDelay + f.orbToCard + Tuning<HeroPoseTuning>.I.strikeAfter : k.leanDelay; }
+
         /// <summary>A boss hit on this hero (HeroesFx.CardHitBlocked): 0 light, 1 normal, 2 heavy.</summary>
         public void HeroHurt(int slot, int weight, bool shielded)
         {
