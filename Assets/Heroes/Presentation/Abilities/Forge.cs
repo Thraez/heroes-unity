@@ -54,7 +54,7 @@ namespace Heroes.Presentation.Abilities
             // the boss: one painted mark; the rest of the weight lands on the board
             var at = s.Boss;
             BandShot.Mark(s, Tuning<BandShotTuning>.I.garroSpark);
-            Fx.Glow(FxLayer.Impact, at, Gold, u.bossGlowSize, 0.3f, u.bossGlowBright);
+            if (!ElementFx.Live(ElementFx.Light)) Fx.Glow(FxLayer.Impact, at, Gold, u.bossGlowSize, 0.3f, u.bossGlowBright);
             var bs = ForgeSig.Sparks(u, Gold, Orange); bs.count = u.bossSparkCount; Fx.Emit(FxLayer.Impact, at, bs);
 
             // the star: the sun-disc hammer strikes the board frame

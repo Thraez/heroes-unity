@@ -49,6 +49,9 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
+        /// <summary>The element's moving picture is there, so the drawn glow, smoke or chips that stood in for it can go.</summary>
+        public static bool Live(int c) => FxArt.Usable(c == Fire ? "flip-fire-burst" : c == Water ? "tide-splash" : c == Leaf ? "flip-leaf-swirl" : c == Light ? "flip-light-flash" : "flip-shadow-wisp");
+
         static FxItem Back(HeroesFx fx, FxItem it) => fx != null ? fx.BehindFigures(it) : it;
 
         /// <summary>The still picture a sheet stands in for, when its file is missing.</summary>

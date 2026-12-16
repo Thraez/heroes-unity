@@ -58,7 +58,8 @@ namespace Heroes.Presentation.Abilities
             var mid = Middle(from, to, k);
             float At() { float q = s.Win(a, b); return 0.55f * q + 0.45f * q * q; }
             if (puff) s.Emit(FxLayer.Impact, from, Wake(s, u.puff, 1.2f, true));
-            if (k.wake > 0) s.Trail(FxLayer.Impact, () => Bez(from, mid, to, At()), Wake(s, k.wake, k.wakeSize), b);
+            var live = s.Own(ElementFx.Body(FxLayer.Impact, s.c, () => Bez(from, mid, to, At()), k.width, s.Real(a, b)));   // under the piece
+            if (k.wake > 0) s.Trail(FxLayer.Impact, () => Bez(from, mid, to, At()), ElementFx.Alive(Wake(s, k.wake * (live != null ? Tuning<ElementFxTuning>.I.wakeShare : 1), k.wakeSize)), b);
             var sp = FxArt.Pick(k.art, k.cell); if (sp == null) return null;
             float h = k.width / Mathf.Max(0.05f, FxArt.Aspect(k.art));
             var col = FxArt.Tintable(k.art) ? s.core : Color.white;
@@ -75,7 +76,7 @@ namespace Heroes.Presentation.Abilities
                 it.img.color = Fx.Hdr(col, a1);
                 if (heat != null) heat.color = Fx.Hdr(k.markTint, a1);
             }, 0, true));
-            if (k.glow > 0)
+            if (k.glow > 0 && (live == null || s.c != ElementFx.Fire))   // the flame lights a coal by itself
             {
                 var soft = FxArt.Pick("fx-glow"); if (soft == null) soft = FxTex.Get(FxShape.Glow);
                 var go = new GameObject("Heat", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -89,11 +90,18 @@ namespace Heroes.Presentation.Abilities
         public static void Mark(CineShot s, Shot k) { var at = s.Boss; Mark(s, k, at, Arrive(s.Launch, at, k.bow)); KindsBKit.PushBoss(s, Arrive(s.Launch, at, k.bow), Tuning<BandShotTuning>.I.push, 0.4f); }
 
         /// <summary>One painted mark, snapped open and fading. Real time, and it outlives the shot. Reduced motion: it fades in where it stands.</summary>
-        public static FxItem Mark(CineShot s, Shot k, Vector2 at, Vector2 dir) => Mark(k, at, dir, s.Calm);
+        public static FxItem Mark(CineShot s, Shot k, Vector2 at, Vector2 dir) => Mark(k, at, dir, s.Calm, s.c);
 
         /// <summary>The same for a hit that comes after the shot (Oska's built wave).</summary>
-        public static FxItem Mark(Shot k, Vector2 at, Vector2 dir, bool calm)
+        /// <param name="c">The element whose moving hit opens under the mark; below 0: only the mark.</param>
+        public static FxItem Mark(Shot k, Vector2 at, Vector2 dir, bool calm, int c = -1)
         {
+            if (c >= 0)
+            {
+                var e = Tuning<ElementFxTuning>.I;
+                ElementFx.Hit(c, at, Mathf.Clamp(k.markWidth * e.markHit.x, e.markHit.y, e.markHit.z), null, 0, false);
+                if (k.mark == "ember-burst" && ElementFx.Live(ElementFx.Fire)) return null;   // the sheet is that burst, moving
+            }
             var S = FxStage.I; var sp = FxArt.Pick(k.mark, k.markCell); if (S == null || sp == null) return null;
             var col = FxArt.Tintable(k.mark) ? k.markTint : Color.white;
             var size = new Vector2(k.markWidth, k.markWidth / Mathf.Max(0.05f, FxArt.Aspect(k.mark)));
@@ -121,12 +129,14 @@ namespace Heroes.Presentation.Abilities
             var to = HeroesFx.Card(slot);
             if (!calm)
             {
-                var mid = Bend(from, to, bow); float begin = 0; var b = s.Ruled(Wake(s, 90, 1.2f));
+                var mid = Bend(from, to, bow); float begin = 0; var b = ElementFx.Alive(s.Ruled(Wake(s, 90 * Tuning<ElementFxTuning>.I.wakeShare, 1.2f)));
                 b.trail = true; b.real = true; b.duration = travel;
                 S.After(delay, () =>
                 {
                     begin = FxClock.RealT;
-                    Fx.Follow(Fx.Emit(FxLayer.Impact, from, b), () => Bez(from, mid, to, Ease.InOutSine((FxClock.RealT - begin) / Mathf.Max(0.01f, travel))));
+                    Vector2 Now() => Bez(from, mid, to, Ease.InOutSine((FxClock.RealT - begin) / Mathf.Max(0.01f, travel)));
+                    ElementFx.Body(FxLayer.Impact, s.c, Now, 60, travel);
+                    Fx.Follow(Fx.Emit(FxLayer.Impact, from, b), Now);
                 }, true);
             }
             Open(fx, slot, art, cell, size, delay + (calm ? 0 : travel), calm);
@@ -172,6 +182,13 @@ namespace Heroes.Presentation.Abilities
         public static void Open(HeroesFx fx, int slot, string art, int cell, float size, float delay, bool calm)
         {
             var S = FxStage.I; var sp = FxArt.Pick(art, cell); if (S == null || sp == null) return;
+            // water breaks into drops and fire curls up, instead of one picture that swells and fades
+            if (art == "tide-splash") { ElementFx.WaterAt(new[] { HeroesFx.Card(slot) }, size, fx, false, delay, Tuning<ElementFxTuning>.I.landDrops); return; }
+            if (art == "ember-burst")
+            {
+                var fire = ElementFx.Blaze(FxLayer.Impact, HeroesFx.Card(slot), size, 0.7f, 0, delay);
+                if (fire != null) { if (fx != null) fx.BehindFigures(fire); return; }
+            }
             var box = new Vector2(size, size / Mathf.Max(0.05f, FxArt.Aspect(art)));
             var it0 = S.Sprite(FxLayer.Impact, sp, HeroesFx.Card(slot), box, new Color(1, 1, 1, 0), FxArt.Additive(art) ? FxMat.Add(1.2f) : FxMat.Alpha(), 0.7f, (it, p) =>
             {

@@ -461,7 +461,7 @@ namespace Heroes.Presentation.Abilities
         static void Tear(Vector2 boss, float w, NukexTuning u)
         {
             // one painted mark; the drawn rakes and torn teeth are the stand-in when the art is missing
-            bool painted = BandShot.Mark(Tuning<BandShotTuning>.I.oska, boss, Vector2.right, S.feel != null && S.feel.reducedMotion) != null;
+            bool painted = BandShot.Mark(Tuning<BandShotTuning>.I.oska, boss, Vector2.right, S.feel != null && S.feel.reducedMotion, ElementFx.Water) != null;
             int n = painted ? 0 : Mathf.Max(1, u.rakeCount);
             for (int i = 0; i < n; i++)
             {
@@ -484,7 +484,7 @@ namespace Heroes.Presentation.Abilities
                 }, delay);
                 lt.rt.pivot = new Vector2(0, 0.5f); lt.rt.localRotation = Quaternion.Euler(0, 0, ang);
             }
-            int spray = Scaled(u.sprayCount + Mathf.RoundToInt(u.sprayGain * w));
+            int spray = painted ? 0 : Scaled(u.sprayCount + Mathf.RoundToInt(u.sprayGain * w));
             for (int i = 0; i < spray; i++)
                 Flung(boss + Random.insideUnitCircle * 80, Dir(Fx.Rand(10, 100)) * Fx.Rand(u.spraySpeedMin, u.spraySpeedMax), u.sprayGravity, Drop,
                       Fx.Rand(u.spraySizeMin, u.spraySizeMax), Fx.Rand(u.sprayLife.x, u.sprayLife.y), Color.Lerp(u.sea, u.foam, Fx.Rand(0, 1)), 0.95f, 0, false, u, 0.3f);

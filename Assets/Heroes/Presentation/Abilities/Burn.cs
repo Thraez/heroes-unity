@@ -53,7 +53,7 @@ namespace Heroes.Presentation.Abilities
 
             // the coal catches on the chest: a small fan of flame tongues, gold sparks and motes, a little smoke
             BurnSig.Catch(land, u);
-            s.S.After(0.06f, () =>
+            if (!ElementFx.Live(ElementFx.Fire)) s.S.After(0.06f, () =>   // the moving burst ends in its own smoke
             {
                 var smoke = Fx.Smoke(new Color(u.charColour.r, u.charColour.g, u.charColour.b, u.smokeAlpha)); smoke.count = u.smokeCount; smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity;
                 Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke);

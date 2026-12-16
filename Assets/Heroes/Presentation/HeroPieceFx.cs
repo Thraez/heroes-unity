@@ -75,12 +75,18 @@ namespace Heroes.Presentation
                         // the gems that changed colour light up in the piece's colour
                         var cells = e.Ints("cells"); if (cells == null) break;
                         float d = 0;
-                        foreach (int b in cells)
+                        if (c != 0)
+                        {
+                            // water breaks on every cell at once, all its drops in one system
+                            var wet = new System.Collections.Generic.List<Vector2>(); foreach (int b in cells) if (Cell(b)) wet.Add(HeroesFx.Cell(b));
+                            ElementFx.WaterAt(wet, k.cellGlow, null, false, 0, 1, FxLayer.BoardFx);
+                        }
+                        else foreach (int b in cells)
                         {
                             if (!Cell(b)) continue;
                             var p = HeroesFx.Cell(b);
                             // a painted burst of the element on each, one after the other
-                            bool ember = c == 0; S.After(d, () => BandShot.Burst(FxLayer.BoardFx, p, ember ? "ember-burst" : "tide-splash", 0, k.cellGlow, 0.4f), true);
+                            S.After(d, () => BandShot.Burst(FxLayer.BoardFx, p, "ember-burst", 0, k.cellGlow, 0.4f), true);
                             d += 0.04f;
                         }
                         var burst = c == 0 ? Fx.Embers(Core(c), col).Count(10) : Fx.Glints(Core(c), col).Count(6);

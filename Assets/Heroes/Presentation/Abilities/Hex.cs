@@ -70,7 +70,7 @@ namespace Heroes.Presentation.Abilities
 
             HexSig.Stamp(mark, u);
             var puff = Fx.Smoke(new Color(u.soot.r, u.soot.g, u.soot.b, u.puffAlpha)); puff.count = u.puffCount; puff.radius = u.puffRadius; puff.sizeMin = u.puffSizeMin; puff.sizeMax = u.puffSizeMax;
-            Fx.Emit(FxLayer.Impact, mark, puff);
+            if (!ElementFx.Live(ElementFx.Shadow)) Fx.Emit(FxLayer.Impact, mark, puff);   // the wisps of the hit are the smoke
             var flecks = new FxBurst { count = u.fleckCount, lifeMin = u.fleckLifeMin, lifeMax = u.fleckLifeMax, speedMin = u.fleckSpeedMin, speedMax = u.fleckSpeedMax, sizeMin = u.fleckSizeMin, sizeMax = u.fleckSizeMax, gravity = u.fleckGravity, shape = FxShape.Moth, spin = u.fleckSpin, additive = false, intensity = u.fleckIntensity }.Cols(u.lilac, u.violet);
             Fx.Emit(FxLayer.Impact, mark, s.Ruled(flecks.Art("dusk-shard", 1f, 1.4f)));
 

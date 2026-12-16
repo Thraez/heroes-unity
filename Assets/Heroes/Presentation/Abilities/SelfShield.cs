@@ -28,7 +28,7 @@ namespace Heroes.Presentation.Abilities
             BandShot.Mark(s, k.orrin);
             s.S.HitStop(1); s.S.PostPulse(0.6f);
             var chips = Fx.Shards(u.sandDark, u.sand).Count(u.bossChips); chips.sizeMin = u.bossChipSizeMin; chips.sizeMax = u.bossChipSizeMax;
-            Fx.Emit(FxLayer.Impact, s.Boss, chips);
+            if (!ElementFx.Live(ElementFx.Light)) Fx.Emit(FxLayer.Impact, s.Boss, chips);
 
             Guard(s, s.slot, 0);
             Wall(s);

@@ -35,7 +35,7 @@ namespace Heroes.Presentation.Abilities
             var boss = s.Boss;
             BandShot.Mark(s, Tuning<BandShotTuning>.I.dawn);
             s.S.Shake(2, Vector2.up); s.S.HitStop(1); s.S.PostPulse(0.6f);
-            Fx.Glow(FxLayer.Impact, boss, Fx.Hdr(u.sunGold, u.impactGlowAlpha), Mathf.Max(150f, u.impactGlowSize * 0.6f), u.impactGlowLife, Mathf.Min(Bright, u.impactGlowIntensity));
+            if (!ElementFx.Live(ElementFx.Light)) Fx.Glow(FxLayer.Impact, boss, Fx.Hdr(u.sunGold, u.impactGlowAlpha), Mathf.Max(150f, u.impactGlowSize * 0.6f), u.impactGlowLife, Mathf.Min(Bright, u.impactGlowIntensity));
 
             int cell = sp != null && sp.Has("cell") ? sp.Int("cell") : Middle(s.G);
             var at = HeroesFx.Cell(cell);

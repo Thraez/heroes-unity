@@ -76,7 +76,7 @@ namespace Heroes.Presentation.Abilities
             }
 
             // sun light off the eyes: a soft gold glow, gold rays and a few pale glints, all kept off the name bar
-            Fx.Glow(FxLayer.Impact, eye, Fx.Hdr(u.sunGold, u.impactGlowAlpha), u.impactGlowSize, u.impactGlowLife, u.impactGlowIntensity, 0, 0.1f);
+            if (!ElementFx.Live(ElementFx.Light)) Fx.Glow(FxLayer.Impact, eye, Fx.Hdr(u.sunGold, u.impactGlowAlpha), u.impactGlowSize, u.impactGlowLife, u.impactGlowIntensity, 0, 0.1f);
             var gl = Fx.Glints(u.sunCream, u.sunGold); gl.intensity = u.glintIntensity; gl.count = u.glintCount; gl.sizeMin = 36; gl.sizeMax = 64; gl.Art("sun-glint", 1.2f, 1.3f);
             Fx.Emit(FxLayer.Impact, eye, gl);
             if (!s.preview) StunSig.NumberBacking(at, u);   // a Lab preview pops no number
