@@ -19,6 +19,23 @@ namespace Heroes.Presentation
         public float bendRimAlpha = 0.75f;
         public float bendRimLife = 0.18f;
 
+        [Header("One bright blast")]
+        [Min(2)] public int starFromLink = 3;
+        public float starFade = 0.12f;
+        [Range(0f, 1f)] public float starOldAlpha = 0.33f;
+        public float starLife = 0.26f;
+        public float starSize = 168f;
+        public float starBright = 1.8f;
+        public float starRingFrom = 58f;
+        public float starRingTo = 155f;
+        public float starRingStep = 22f;
+        public float starRingMax = 420f;
+        public float starRingBright = 1.4f;
+        public float starTrackingWindow = 1.5f;
+        public float starSmallRing = 0.64f;
+        public float starSmallBits = 0.35f;
+        public float starSmallAlpha = 0.5f;
+
         public float Duration(float seconds) => CutsceneDirector.FastMode ? seconds * fastDuration : seconds;
     }
 }

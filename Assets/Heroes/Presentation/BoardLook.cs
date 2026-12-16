@@ -425,7 +425,7 @@ namespace Heroes.Presentation
         /// 3 a cross three rows and three columns wide (blast + blast), 4 the whole board (prism + prism). The origin gem
         /// is already gone, so it gets its own flash.
         /// </summary>
-        public static void Blast(BoardFx b, GameEvent e)
+        public static void Blast(BoardFx b, GameEvent e, bool singleCentre = false)
         {
             var fx = b.Host; var S = fx != null ? fx.S : null;
             int at = e.Int("at"), kind = e.Int("kind"), k = Mathf.Clamp(e.Int("k"), 0, 4);
@@ -500,7 +500,7 @@ namespace Heroes.Presentation
                         }
                         if (!bitsFly) OriginShards(S, p, col, kg, tk.b3Shards, tk);
                         S.Shake(tk.b3Shake); S.HitStop(tk.b3Stop); S.PostPulse(tk.b3Pulse);
-                        Frame(fx, p, col, 1);
+                        if (!singleCentre) Frame(fx, p, col, 1);
                         b.Tag(BoardFx.TagWide, () => Stamp(fx, p, "Wide blast!", col));
                         break;
                     }
@@ -560,7 +560,7 @@ namespace Heroes.Presentation
                         if (FxArt.Usable("fx-gemshard")) { chunks.Count(tk.gemBurstBoard); chunks.sizeMin = tk.gemBurstCell * 0.5f; chunks.sizeMax = tk.gemBurstCell; chunks.speedMax = tk.blastShardSpeed * 0.5f; chunks.gravity = 0; chunks.Art("fx-gemshard", tk.gemBurstBright); }
                         S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
                         S.Shake(tk.b4Shake); S.HitStop(tk.b4Stop); S.PostPulse(tk.b4Pulse);
-                        Frame(fx, p, Color.white, 2);
+                        if (!singleCentre) Frame(fx, p, Color.white, 2);
                         // one name for the whole move, gold at the board centre (the fusion skips its own name for prism + prism):
                         // a dark plate behind it and a solid dark edge, so it holds over the white of the board
                         if (fx.Numbers != null)
@@ -589,6 +589,25 @@ namespace Heroes.Presentation
                 var chips = kind == 4 || bitsFly || (i & 1) == 0 || count > tk.chipCellsMax || GemBurst(S, cp, HeroesPalette.Glow(Mathf.Clamp(kc, 0, 4)), tk.gemBurstCell, delay, i, tk) ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
                 Pop(b, S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
             }
+        }
+
+        internal static void SecondaryBlast(BoardFx b, GameEvent e)
+        {
+            var s = b.Host.S;
+            int at = e.Int("at"), c = Mathf.Clamp(e.Int("k"), 0, 4);
+            var cells = e.Ints("cells");
+            if (at < 0 || at >= 25 || cells == null) return;
+            var k = Tuning<HitFeelTuning>.I;
+            var atPx = HeroesFx.Cell(at);
+            var colour = HeroesPalette.Glow(c);
+            float life = k.Duration(k.starLife);
+            Fx.Ring(FxLayer.BoardFx, atPx, colour, k.starRingFrom, k.starRingTo * k.starSmallRing, life, k.starSmallAlpha);
+            var tk = Tuning<BoardLookTuning>.I;
+            if (s.feel.reducedMotion) return;
+            var points = new List<Vector2>();
+            foreach (int j in cells) if (j >= 0 && j < 25) points.Add(HeroesFx.Cell(j));
+            var dust = ShardBurst(c, Mathf.Max(1, Mathf.RoundToInt(tk.shards3 * k.starSmallBits)), 1, 2, tk);
+            Fx.EmitAt(FxLayer.BoardFx, points, dust);
         }
 
         /// <summary>An impact frame for a heavy blast (HTML fxImpactFrame n 1 or 2), stroked in the blast colour.</summary>

@@ -699,6 +699,7 @@ namespace Heroes.Presentation
                     {
                         // heroes.html fxC_chain: S1 for chain 2 and 3, S2 and H1 from 4; the counter bursts from 5 (DamageNumbers)
                         int n = e.Int("n");
+                        Board.FinishBlasts(n);
                         Numbers.Chain(n);
                         if (n >= 2 && S != null) S.Shake(n >= tk.chainStopFrom ? tk.chainShake.y : tk.chainShake.x);
                         if (n >= tk.chainStopFrom && S != null) S.HitStop(1);

@@ -13,7 +13,7 @@ namespace Heroes.Presentation
     /// gems' light and slams in; a refused swap bumps and shakes back (<see cref="SwapFail"/>). All display only. Match, clear and gravity happen in the same rules step, so pop ghosts are spawned at the
     /// matched cells in the matched colour from the event, never read back from the board.
     /// </summary>
-    public sealed class BoardFx
+    public sealed partial class BoardFx
     {
         readonly HeroesFx fx;
         public HeroesFx Host => fx;
@@ -39,6 +39,7 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
             ClearHint(); idleT = 0;
+            ResetBlastLooks();
             link.Clear(); tag.Clear(); leaving.Clear(); linkAt = tagAt = -9; tagRank = 0;
         }
 
@@ -210,6 +211,8 @@ namespace Heroes.Presentation
 
         public void Tick(float dt)
         {
+            FinishBlasts();
+            TickBlastLooks();
             var tk = Tuning<BoardFxTuning>.I;
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
             foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
@@ -313,6 +316,7 @@ namespace Heroes.Presentation
 
         public void Fall(IReadOnlyList<int> fall)
         {
+            FinishBlasts();
             Busy();
             if (fall == null) return;
             var tk = Tuning<BoardFxTuning>.I;
@@ -550,21 +554,33 @@ namespace Heroes.Presentation
         public void Match(GameEvent e)
         {
             Busy();
+            blastLink = e.Int("chain");
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
             Link(() => BoardLook.Match(this, e));
         }
         public void Blast(GameEvent e)
         {
-            // a special that was waiting its turn fires: its ring flares white for a moment
-            int at = e.Int("at");
-            if (at >= 0 && at < 25 && primeMark[at] != null && primeMark[at].Alive && S != null)
+            int kind = e.Int("kind");
+            if (S != null && kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.OneStar))
+            {
+                pendingBlasts.Add(e);
+                return;
+            }
+            FinishPrimeMark(e.Int("at"), true);
+            Link(() => BoardLook.Blast(this, e));
+        }
+
+        void FinishPrimeMark(int at, bool flare)
+        {
+            if (at < 0 || at >= 25 || primeMark[at] == null || !primeMark[at].Alive || S == null) return;
+            if (flare)
             {
                 var tk = Tuning<BoardFxTuning>.I;
                 Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(at) + Offset(at), Color.white, 200 * tk.primedRing, Mathf.Max(0.05f, tk.primedFlare), 2f, 0, 0.3f);
-                EndItem(primeMark[at]); primeMark[at] = null;
             }
-            Link(() => BoardLook.Blast(this, e));
+            EndItem(primeMark[at]); primeMark[at] = null;
         }
+
         public void Spell(GameEvent e) => BoardLook.Spell(this, e);
         public void FrostCrystal(int j, float delay, HeroesPalette.BossCols pal) => BoardLook.Frost(this, j, delay, pal);
 

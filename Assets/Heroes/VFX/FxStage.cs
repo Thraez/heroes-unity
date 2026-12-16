@@ -37,6 +37,7 @@ namespace Heroes.VFX
         public Vector2 size = new Vector2(1080, 2400);
 
         readonly Dictionary<FxLayer, RectTransform> layers = new Dictionary<FxLayer, RectTransform>();
+        Action<GameObject> boardSpawn;
         readonly List<FxItem> items = new List<FxItem>();
         readonly List<ParticleSystem> systems = new List<ParticleSystem>();
 
@@ -91,6 +92,20 @@ namespace Heroes.VFX
         }
 
         public RectTransform Layer(FxLayer l) => layers[l];
+
+        /// <summary>Collects board and travel effects made by one blast, including its delayed spawns.</summary>
+        public void ObserveBoardEffects(Action<GameObject> spawned, Action draw)
+        {
+            var previous = boardSpawn;
+            boardSpawn = spawned;
+            try { draw(); }
+            finally { boardSpawn = previous; }
+        }
+
+        void ObserveBoardEffect(GameObject go, RectTransform parent)
+        {
+            if (boardSpawn != null && (parent == layers[FxLayer.BoardFx] || parent == layers[FxLayer.Travel])) boardSpawn(go);
+        }
         public static int Order(FxLayer l) => (int)l + 1;
 
         void MakeVolume()
@@ -217,6 +232,7 @@ namespace Heroes.VFX
             if (trail) trails.Add(ps);
             if (trail && carry != Vector2.zero) carries[ps] = carry;
             systems.Add(ps);
+            ObserveBoardEffect(ps.gameObject, ps.transform.parent as RectTransform);
             if (oneShot)
             {
                 // Destroy waits for the end of the frame, so a system cut here still counts as alive until then. Take it off the
@@ -341,6 +357,7 @@ namespace Heroes.VFX
             var it = new FxItem { go = go, rt = rt, img = img, life = life, tick = tick, delay = delay, real = real, a = pos, col = col };
             if (delay > 0) go.SetActive(false); else it.started = true;
             items.Add(it);
+            ObserveBoardEffect(go, layers[layer]);
             return it;
         }
 
@@ -353,6 +370,7 @@ namespace Heroes.VFX
             var it = new FxItem { go = go, rt = rt, life = life, tick = tick, delay = delay, real = real, a = pos };
             if (delay > 0) go.SetActive(false); else it.started = true;
             items.Add(it);
+            ObserveBoardEffect(go, layers[layer]);
             return it;
         }
 
@@ -360,7 +378,11 @@ namespace Heroes.VFX
         public void After(float delay, Action act, bool real = false)
         {
             if (delay <= 0) { act(); return; }
-            Group(FxLayer.Screen, Vector2.zero, 0, null, delay, real).done = _ => act();
+            var spawned = boardSpawn;
+            Group(FxLayer.Screen, Vector2.zero, 0, null, delay, real).done = _ =>
+            {
+                if (spawned == null) act(); else ObserveBoardEffects(spawned, act);
+            };
         }
 
         /// <summary>Removes every running effect (new fight).</summary>

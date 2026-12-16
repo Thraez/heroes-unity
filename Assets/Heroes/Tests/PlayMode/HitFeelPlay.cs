@@ -12,7 +12,7 @@ namespace Heroes.Tests.PlayMode
     [Category("HitFeel")]
     public class HitFeelPlay
     {
-        static readonly string[] Keys = { HeroesSettings.HitBend };
+        static readonly string[] Keys = { HeroesSettings.OneStar, HeroesSettings.HitBend };
 
         internal sealed class Looks : IDisposable
         {
@@ -66,6 +66,47 @@ namespace Heroes.Tests.PlayMode
             hero.Sp.Kind = "nuke";
             fx.Play(new GameEvent("special").Add("slot", slot).Add("kind", "nuke"));
             fx.Play(new GameEvent("bosshit").Add("slot", slot).Add("c", hero.C).Add("big", true).Add("d", 300d));
+        }
+
+        internal static void Blast(HeroesFx fx, int at, int colour, params int[] cells)
+        {
+            var colours = Array.ConvertAll(cells, _ => colour);
+            fx.Play(new GameEvent("blast").Add("at", at).Add("kind", 1).Add("k", colour).Add("cells", cells).Add("ks", colours));
+        }
+
+        internal static void BlastLink(HeroesFx fx, int link)
+        {
+            Blast(fx, 11, 0, 10, 11, 12, 16, 21);
+            if (link >= 3) Blast(fx, 13, 1, 13, 14, 18);
+            fx.Play(new GameEvent("chain").Add("n", link));
+        }
+
+        [UnityTest]
+        public IEnumerator TheBiggerBlastGetsTheOnlyWhiteCentre()
+        {
+            Color32[] before = null;
+            foreach (bool on in new[] { false, true })
+            {
+                using var settings = new Looks(on ? HeroesSettings.OneStar : null);
+                yield return FxCapture.Load(seed: 22, boss: 0);
+                var fx = FxCapture.Game.Director;
+                UnityEngine.Random.InitState(22);
+                BlastLink(fx, 2);
+                Assert.IsNull(fx.S.Layer(FxLayer.BoardFx).Find("Bright blast centre"));
+                yield return FxCapture.Frames(8);
+                BlastLink(fx, 3);
+                var centre = fx.S.Layer(FxLayer.BoardFx).Find("Bright blast centre") as RectTransform;
+                if (on)
+                {
+                    Assert.IsNotNull(centre);
+                    Assert.AreEqual(HeroesFx.Cell(11), centre.anchoredPosition);
+                }
+                else Assert.IsNull(centre);
+                yield return FxCapture.Frames(4);
+                var pixels = FxCapture.Board();
+                if (on) Assert.Greater(FxCapture.Apart(before, pixels), 0.001f);
+                else before = pixels;
+            }
         }
 
         [UnityTest]
