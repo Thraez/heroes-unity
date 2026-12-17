@@ -105,6 +105,11 @@ MonoBehaviour:
   chainGrowTo: 5
   chainLateGain: 0.05
   chainChargeMax: 1
-  runDmg: 1.4
+  runDmg: 3.5
   dazePerCast: 0.05
   shellCharge: 1
+  rageAfter: 35
+  rageGrow: 1.05
+  woundHit: 0.5
+  woundNeed: 6
+  reviveNeed: 6

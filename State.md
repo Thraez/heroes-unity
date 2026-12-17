@@ -15,6 +15,10 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   fires once the hero is up. The Revive meter (Lab, off) needs 6 matches, was 12 (`RulesTuning.reviveNeed`). Bot with bosses
   hitting twice as hard: 59% won without the meter, 90% with it. With the meter on, a team that only stalls can outlast the
   angry Veil Tyrant, as it nearly could at 12.
+- **Harder bosses, 17 Dec** (owner: "Yes, 50% harder"; no hero had died in a run of all four): single fights hit 1.5 times as
+  hard (`Solo.Dmg` 3.9, 4.35, 4.05, 3). Several bosses in a row hit 2.5 times as hard (`runDmg` 1.4 to 3.5), because 1.5 times
+  changed little there and the number was about half the single one. Bot, owner's team: single 96% to 75% won; four in a row
+  98% to 89%, with a hero falling in 34% of them (was 5%); run of three 98% to 93%.
 - **Owner's word, 17 Dec, afternoon**: Brisk hero casts is on by default (a save from before today takes the new default
   once), and "Light hero pieces" is gone again: it did not say why it was there and changed several heroes at once. If one
   piece is too much, change that one piece.
@@ -177,6 +181,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   Abilities rows and the `Abilities2` shots only passed the compile check. Wren's asset needs
   `AbilitySetsMenu.UseNew`; the new `.cs` files and tuning assets need their `.meta` from a Unity run. Sunspot has no
   mark on the board yet, only a status line.
+- **Later, owner's word 17 Dec**: "eventually we will balance power around level rank and rarity". The numbers now are for
+  level 1, rank 0.
 - **The seven Lab abilities**: the owner picks which stay, then those get their own effects.
 - **Strength of free picks with hero pieces**: the owner finds the two together too strong and wants it tuned later.
 - **Battle poses**: `docs/chatgpt-poses-orrin-ione.md` is the ready prompt for Orrin and Ione. Image making is paused.

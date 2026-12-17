@@ -87,7 +87,7 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("Chain damage grows 15% a link up to this link.")] public int chainGrowTo = 5;
         [Min(0), Tooltip("Chain damage each later link adds (0.05 is 5%).")] public double chainLateGain = 0.05;
         [Min(0), Tooltip("The most a chain link multiplies the charge it gives by. 1: a match fills a bar the same wherever it falls in a chain.")] public double chainChargeMax = 1;
-        [Min(0), Tooltip("What every boss hit is multiplied by in the run of three. A single fight uses the boss's own number.")] public double runDmg = 1.4;
+        [Min(0), Tooltip("What every boss hit is multiplied by when several bosses are fought in a row. A single fight uses the boss's own number.")] public double runDmg = 3.5;
         [Min(0), Tooltip("Share of the Daze meter one ability fills.")] public double dazePerCast = 0.05;
         [Min(0), Tooltip("Charge a cracked shell gives the hero over its column.")] public double shellCharge = 1;
         [Min(0), Tooltip("Moves on one boss before it gets angry.")] public int rageAfter = 35;

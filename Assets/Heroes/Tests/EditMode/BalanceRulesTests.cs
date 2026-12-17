@@ -482,12 +482,12 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0.05, Data.BrkAb);
             CollectionAssert.AreEqual(new double[] { 12800, 10800, 11600, 12400 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
             CollectionAssert.AreEqual(new double[] { 11000, 14500, 16000 }, Data.Bosses.Take(3).Select(b => b.Hp).ToArray(), "run of three");
-            CollectionAssert.AreEqual(new double[] { 2.6, 2.9, 2.7, 2 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(1.4, Data.RunDmg);
+            CollectionAssert.AreEqual(new double[] { 3.9, 4.35, 4.05, 3 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(3.5, Data.RunDmg);
             foreach (var b in Data.Bosses) Assert.AreEqual(1.03, b.Grow, b.Name + ": hits grow 3% an attack");
             Assert.AreEqual(0.2, Data.Bosses[2].DrainAll); StringAssert.Contains("takes 20% of", Data.Bosses[2].Traits[0]);
             // the star for few moves: a good player earns it in about half the wins, a careful one in about one of ten
             CollectionAssert.AreEqual(new[] { 40, 38, 40, 39 }, Data.Bosses.Select(b => b.Solo.Par).ToArray()); Assert.AreEqual(155, New(null).par);
-            Assert.AreEqual(1.4, New(null).dmgMul, "the run of three"); Assert.AreEqual(2.9, New(1).dmgMul, "a single fight");
+            Assert.AreEqual(3.5, New(null).dmgMul, "the run of three"); Assert.AreEqual(4.35, New(1).dmgMul, "a single fight");
         }
 
         // Every number a player reads in an ability text comes from the data. The fixed ones are rules, not ability numbers: the
