@@ -159,6 +159,9 @@ namespace Heroes.Tests.PlayMode
                 // since rules round 1 (15 Dec) four abilities can down a solo boss before the fifth hero fires, so the boss
                 // is healed back to full while a hero has still not fired
                 if (s.Win && s.Shrink && !AllFired(g) && g.boss.Hp < g.boss.Max * 0.6) g.boss.Hp = g.boss.Max;
+                // the natural fight tests a long fight's flow, not the balance: this bot swaps at random, so it keeps the boss
+                // damage from before bosses got harder on 17 Dec
+                if (s.Win && !s.Shrink) g.dmgMul = 2;
                 if (s.Win && g.made >= s.TopupFrom && TopUp(g)) continue;
                 if (s.Win && s.Shrink && !shrunk && g.made - stageMade0 >= 6 && AllFired(g)) { g.boss.Hp = System.Math.Min(g.boss.Hp, 40); shrunk = true; }
 
