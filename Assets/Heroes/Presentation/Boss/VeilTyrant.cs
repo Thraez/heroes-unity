@@ -1598,6 +1598,7 @@ namespace Heroes.Presentation.Bosses
                 // the body top they drew thin circles over the marked hero's face, under the padlock and the damage number
                 // (p9_b3_mega_plate).
                 var feet = HeroesFx.CardFeet(hit) + new Vector2(0, 10); var chest = HeroesFx.Card(hit);
+                Behind(BossSheets.Bolt(HeroesFx.CardFeet(hit)));
                 Behind(Abilities.ElementFx.Flash(FxLayer.Impact, at, k.biteFlash.y, 0.5f, Fx.Rand(0, 360), k.biteTint));   // gold light behind the figure where it bites
                 Fx.Ring(FxLayer.Impact, feet, Gold, 60, 480, 0.4f, 3f, false, 0, 0.25f);
                 // the row shockwave runs along the ledge too (it was 120 px over the body middle, at face height)

@@ -861,6 +861,7 @@ namespace Heroes.Presentation.Bosses
                 Crater(knuckles, w, mega ? 1.3f : 1f, dusty);
                 CrackStar(new Vector2(at.x, (k.crackArtY.x + k.crackArtY.y) * 0.5f), mega ? k.cracksMega : k.cracksStrike, mega ? k.crackLenMega : k.crackLenStrike,
                     k.crackWidth * (mega ? 1.5f : 1f), 0, 360, k.crackArtHalfW * (mega ? 1.6f : 1f));
+                Behind(BossSheets.Roots(HeroesFx.CardFeet(slot), mega));
                 Aftermath(knuckles, w, mega ? k.aftermathEmbers * 2 : k.aftermathEmbers);
                 if (mega) { HeroFrame(new Color(0.09f, 0.16f, 0.08f), at, Rot, HeroTargets(slot), 3, true); fx.FlashHero(slot); S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.8f); }
             }, true);

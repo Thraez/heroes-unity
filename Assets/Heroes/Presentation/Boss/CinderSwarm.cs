@@ -982,6 +982,7 @@ namespace Heroes.Presentation.Bosses
             }
             // the wall: painted ember-wall pieces rising from the ledge hero by hero; the code columns and the -fx plate
             // crossing the row only without that painting
+            S.After(land, () => Behind(BossSheets.Wildfire(pal.accent)), true);
             if (wallArt) RisingWall(land, k);
             else
             {

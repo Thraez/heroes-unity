@@ -254,6 +254,9 @@ they hide gems or pass the limit of two.
 
 ### Later: bosses, best gain first
 
+Done on 17 Dec in `Boss/BossSheets.cs`. The Warden and the Colossus use frost and roots for their deaths, not the finisher,
+because its orange fire looked wrong on them.
+
 Not wired yet. A sheet named here that is not in a fight's list must be added to `FlipLoader.bosses`, or it loads on its first use.
 
 | Gain | Boss | Where | Sheet |

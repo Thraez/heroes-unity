@@ -296,6 +296,14 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator VeilDrain() { yield return Attack("veil-drain", 2, "Veil", "drain"); }
         [UnityTest, Timeout(600000)] public IEnumerator VeilVeil() { yield return Attack("veil-veil", 2, "Veil", "veil"); }
         [UnityTest, Timeout(600000)] public IEnumerator CinderSweep() { yield return Attack("cinder-sweep", 3, "Cinder", "sweep"); }
+        [UnityTest, Timeout(600000)] public IEnumerator ColossusMega() { yield return Attack("colossus-mega", 0, "Colossus", "mega"); }
+        [UnityTest, Timeout(600000)] public IEnumerator RimeMega() { yield return Attack("rime-mega", 1, "Rime", "mega"); }
+        [UnityTest, Timeout(600000)] public IEnumerator VeilMega() { yield return Attack("veil-mega", 2, "Veil", "mega"); }
+        [UnityTest, Timeout(600000)] public IEnumerator RimeDefeat()
+        {
+            yield return Load(5, 1); CutsceneDirector.FastOverride = false; var stage = FxCapture.Game.Director.Boss; int n = 0;
+            yield return Record("rime-defeat", () => { n++; if (n == 8) stage.Die(); return n > 60; }, 5);
+        }
         /// <summary>Wildfire: the wall of flame, then the fires that stay on the heroes.</summary>
         [UnityTest, Timeout(600000)] public IEnumerator CinderBurn() { yield return Attack("cinder-burn", 3, "Cinder", "mega"); }
 
@@ -326,6 +334,8 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator PoseColossus() { yield return Poses("pose-colossus", 0, "Colossus", "strike"); }
         [UnityTest, Timeout(600000)] public IEnumerator PoseRime() { yield return Poses("pose-rime", 1, "Rime", "slash"); }
         [UnityTest, Timeout(600000)] public IEnumerator PoseVeil() { yield return Poses("pose-veil", 2, "Veil", "strike"); }
+        [UnityTest, Timeout(600000)] public IEnumerator ChargeVeil() { yield return Poses("charge-veil", 2, "Veil", "mega"); }
+        [UnityTest, Timeout(600000)] public IEnumerator ChargeColossus() { yield return Poses("charge-colossus", 0, "Colossus", "mega"); }
         [UnityTest, Timeout(600000)] public IEnumerator PoseCinder() { yield return Poses("pose-cinder", 3, "Cinder", "strike"); }
 
         /// <summary>The Colossus is hurt, reels, and goes down in its dust.</summary>

@@ -25,10 +25,10 @@ namespace Heroes.Tests.EditMode
         {
             var need = FlipLoader.For(Default, 2);
             Assert.That(need, Has.Member("flip-finisher")); Assert.That(need, Has.Member("flip-dust-puff")); Assert.That(need, Has.Member("flip-root-burst"));
-            foreach (var n in new[] { "flip-portal-swirl", "flip-shadow-burst", "flip-ice-shatter", "flip-water-wave", "flip-frost-burst" }) Assert.That(need, Has.No.Member(n));
-            FlipLoader.Keep(need); Assert.IsFalse(FxArt.Loaded("flip-portal-swirl"));
+            foreach (var n in new[] { "flip-shadow-burst", "flip-ice-shatter", "flip-water-wave", "flip-frost-burst" }) Assert.That(need, Has.No.Member(n));
+            FlipLoader.Keep(need); Assert.IsFalse(FxArt.Loaded("flip-frost-burst"));
             FlipLoader.Keep(FlipLoader.For(new[] { "stash" }, 1));
-            Assert.IsTrue(FxArt.Loaded("flip-portal-swirl")); Assert.IsTrue(FxArt.Loaded("flip-ice-shatter")); Assert.IsFalse(FxArt.Loaded("flip-finisher"), "the last team's sheet is still there");
+            Assert.IsTrue(FxArt.Loaded("flip-frost-burst")); Assert.IsTrue(FxArt.Loaded("flip-ice-shatter")); Assert.IsFalse(FxArt.Loaded("flip-root-burst"), "the last team's sheet is still there");
         }
 
         [Test]
@@ -41,7 +41,7 @@ namespace Heroes.Tests.EditMode
 
         /// <summary>One hero of each colour against every boss. The numbers go to the log for docs/flipbook-plan.md.</summary>
         [Test]
-        public void NoTeamNeedsMoreThanTwentyFourMegabytes()
+        public void NoTeamNeedsMoreThanTwentyEightMegabytes()
         {
             var size = new Dictionary<string, float>(); foreach (var n in FxArt.Flips) { var t = FxArt.Tex(n); size[n] = t.width * t.height / 1048576f; }
             float worst = 0; string who = "";
@@ -52,7 +52,7 @@ namespace Heroes.Tests.EditMode
             }
             float usual = MB(FlipLoader.For(Default, 2));
             Debug.Log("[Load] default team " + usual.ToString("0.0") + " MB, worst " + worst.ToString("0.0") + " MB: " + who);
-            Assert.Less(worst, 24); Assert.Less(usual, worst);
+            Assert.Less(worst, 28); Assert.Less(usual, worst);
         }
     }
 }

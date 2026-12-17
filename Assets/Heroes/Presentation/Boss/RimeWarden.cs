@@ -1253,6 +1253,7 @@ namespace Heroes.Presentation.Bosses
             Gash(FxLayer.Impact, at - dir * len * 0.5f, at + dir * len * 0.5f, k.slashCut.y, Frost, new Color(0.02f, 0.1f, 0.26f, 0.8f), k.slashCut.z, wind, cut, k.slashCutHold, 0.22f);
             S.After(land, () =>
             {
+                Behind(BossSheets.Slash(at));
                 // the impact glow on the card: painted cyan, never above slashGlowAlpha, so the card stays readable
                 float ga0 = k.slashGlowAlpha; var gc = k.gatherColor;
                 S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), at, Vector2.one * k.slashGlow, new Color(gc.r, gc.g, gc.b, 0), FxMat.Alpha(), 0.14f, (it, p) =>
@@ -1501,6 +1502,7 @@ namespace Heroes.Presentation.Bosses
                 HeroFrame(Ink, at, Frost, HeroTargets(HitSlot(target)), 3, true); fx.FlashHero(HitSlot(target));
                 S.Shake(5, Vector2.down); S.HitStop(4); S.PostPulse(0.9f);
                 // the painted burst opens behind the figure. Without it, rings spread flat on the ledge round the feet
+                Behind(BossSheets.FrostMega(at));
                 if (!RimeBurst(at, k.megaBurst, 0.5f, true))
                 {
                     Fx.Ring(FxLayer.Impact, feet, Frost, 60, 260, 0.4f, 3f, false, 0, 0.3f);

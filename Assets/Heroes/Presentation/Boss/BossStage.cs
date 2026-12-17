@@ -36,7 +36,7 @@ namespace Heroes.Presentation
         Beat beat; bool beatOn;
         static BossStage current;
         // mega ring
-        RectTransform megaRoot, ringRoot, crackRoot; Image[] dots; bool megaWas;
+        FlipGraphic chargeSwirl; RectTransform megaRoot, ringRoot, crackRoot; Image[] dots; bool megaWas;
         LinePool ringTrack, ringFill, ringCore, crackDark, crackWhite;
         float ringShown, megaOnAt, tickDt;
         // the second bracket pass a mega draws 12 px outside the first, and the moves-left number on the chip star
@@ -200,6 +200,7 @@ namespace Heroes.Presentation
             Dead = true;
             View?.StopLife();
             defeatUntil = HeroesFx.Now + (View?.Die() ?? 0);
+            if (View != null && !BossView.EndingsEnabled) BossSheets.Death(View, fx.BossCentre);   // the Lab endings play their own sheet
             StateIcon("boss-down");
             HeroesAudio.Play(SoundId.BossDeath);
         }
@@ -309,6 +310,7 @@ namespace Heroes.Presentation
             {
                 S.Shake(4);
                 BreakPieces();
+                if (View != null) BossSheets.MegaBreak(View, fx.BossCentre);
             }
             // a dark plate under the word: the break's own burst is white behind its middle letters
             DamageNumbers.LabelPlate(S, fx.BossCentre, DamageNumbers.LabelWidth("BROKEN", 110), 110, Color.black, 1.0f, Tuning<DamageNumbersTuning>.I.stampRise, false, 1.05f);
@@ -1077,6 +1079,8 @@ namespace Heroes.Presentation
             var cg = new GameObject("chargeGlow", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             var cgr = (RectTransform)cg.transform; cgr.SetParent(megaRoot, false); cgr.anchorMin = cgr.anchorMax = new Vector2(0.5f, 0.5f);
             chargeGlow = cg.GetComponent<Image>(); chargeGlow.sprite = FxTex.Get(FxShape.Glow); chargeGlow.material = FxMat.Add(2f); chargeGlow.raycastTarget = false;
+            chargeSwirl = Abilities.ElementFx.Part(megaRoot, "flip-portal-swirl", 100, Tuning<BossSheetsTuning>.I.charge.z);
+            if (chargeSwirl != null) chargeSwirl.transform.SetAsFirstSibling();
             ringRoot = NewRoot("ring"); crackRoot = NewRoot("cracks");
             ringTrack = new LinePool(ringRoot, FxMat.Alpha()); ringFill = new LinePool(ringRoot, FxMat.Alpha()); ringCore = new LinePool(ringRoot, FxMat.Add(1.5f));   // plain blend so the ring reads in the boss accent, not washed to white
             crackDark = new LinePool(crackRoot, FxMat.Alpha()); crackWhite = new LinePool(crackRoot, FxMat.Alpha());
@@ -1155,6 +1159,13 @@ namespace Heroes.Presentation
             chargeGlow.rectTransform.anchoredPosition = Vector2.zero; chargeGlow.rectTransform.sizeDelta = Vector2.one * k.chargeGlowSize;
             // a boss may tint and cap the glow so its painted figure stays readable (the Colossus: violet, half)
             chargeGlow.color = Fx.Hdr(View.ChargeGlowColour, Mathf.Min(0.9f, k.chargeGlowBase + k.chargeGlowStep * sh) * k.chargeGlowScale * Mathf.Clamp01(View.ChargeGlowShare));
+            if (chargeSwirl != null)
+            {
+                // it turns and grows with the charge
+                var sk = Tuning<BossSheetsTuning>.I; chargeSwirl.Show(HeroesFx.Now);
+                chargeSwirl.rectTransform.localScale = Vector3.one * (Mathf.Lerp(sk.charge.x, sk.charge.y, sh) / 100f);
+                var sc = View.ChargeGlowColour; sc.a = sh > 0 ? Mathf.Lerp(sk.chargeAlpha.x, sk.chargeAlpha.y, sh) : 0; chargeSwirl.color = sc;
+            }
             bool still = S.feel != null && S.feel.reducedMotion;
             if (still || sh <= 0) { moteAcc = 0; return; }
             moteAcc += tickDt * (k.motesMin + (k.motesMax - k.motesMin) * sh) / Mathf.Max(0.05f, k.moteLife);

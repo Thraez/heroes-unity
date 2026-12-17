@@ -18,13 +18,16 @@ namespace Heroes.Presentation.Abilities
         {
             "flip-fire-burst", "flip-fire-stream", "flip-water-burst", "flip-leaf-swirl", "flip-light-flash", "flip-shadow-wisp",
             "flip-slash-arc", "flip-lightning-strike",
+            "flip-portal-swirl",   // behind a boss that charges its big attack (Boss/BossSheets.cs)
         };
 
         /// <summary>What a boss's own attacks play beside those (Presentation/Boss), by its element.</summary>
         static readonly Dictionary<int, string[]> bosses = new Dictionary<int, string[]>
         {
-            { 2, new[] { "flip-dust-puff" } },      // Colossus
-            { 1, new[] { "flip-ice-shatter" } },    // Rime Warden
+            { 2, new[] { "flip-dust-puff", "flip-root-burst" } },      // Colossus
+            { 1, new[] { "flip-ice-shatter", "flip-frost-burst" } },   // Rime Warden
+            { 3, new[] { "flip-finisher" } },       // Veil Tyrant
+            { 0, new[] { "flip-finisher" } },       // Cinder Swarm
         };
 
         /// <summary>A sheet still on screen is tried again once a second, this often. One a boss wears for good (the Veil Tyrant's void) stays until the next fight.</summary>
