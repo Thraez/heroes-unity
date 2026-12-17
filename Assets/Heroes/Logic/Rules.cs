@@ -90,7 +90,7 @@ namespace Heroes.Logic
         static void SetBoss(Game g, int i)
         {
             var D = Bosses[g.single ? i : g.fights[i]]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
-            g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
+            g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = g.lab.counter ? MarkLong * MarkWide : (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
             PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }
         static void NextBoss(Game g)
@@ -114,6 +114,32 @@ namespace Heroes.Logic
             b.Target = Aimed(b) && L.Count > 0 ? L[Pick(g, L.Count)].Slot : -1;
             // frost picks its cells now, not at the hit, so the board can show where it will land (polish round 5)
             b.Frost = b.Kind == "frost" ? PickFree(g, D.Ice) : null;
+            b.Marks = null; if (mega) MarkCounter(g);
+        }
+        /// <summary>Lab 'counter': the mega being planned marks its patch, lying or standing, away from shells when it can (a
+        /// shelled gem needs two matches next to it first). Does nothing with the switch off.</summary>
+        public static void MarkCounter(Game g)
+        {
+            if (!g.lab.counter) return;
+            var b = g.boss; List<int> best = null; int few = 99;
+            for (int n = 0; n < 12 && few > 0; n++)
+            {
+                bool lying = Pick(g, 2) == 0; int w = lying ? MarkLong : MarkWide, t = lying ? MarkWide : MarkLong, r = Pick(g, g.GR - t + 1), c = Pick(g, Gemc - w + 1); var l = new List<int>();
+                for (int y = 0; y < t; y++) for (int x = 0; x < w; x++) l.Add((r + y) * Gemc + c + x);
+                int shells = l.Count(j => Shelled(g, j)); if (shells < few) { few = shells; best = l; }
+            }
+            b.Marks = best; b.Mdmg = 0; b.MegaNeed = best.Count; Ev(g, E("marks").Add("cells", new List<int>(best)));
+        }
+        /// <summary>The marked squares the charging mega still has; 0 when it has none, is stopped, or the switch is off.</summary>
+        public static int MarksLeft(Game g) { var b = g.boss; return g.lab.counter && b != null && b.Kind == "mega" && !b.Broken && b.Marks != null ? b.Marks.Count : 0; }
+        // Any gem that leaves a marked square clears the mark: matched, blasted or broken by an ability. The last one stops the
+        // mega and dazes the boss. What was left of the wait still runs, so being early buys free moves.
+        static void CounterClear(Game g, bool[] gone)
+        {
+            if (MarksLeft(g) == 0) return;
+            var b = g.boss; var hit = b.Marks.Where(j => gone[j]).ToList(); if (hit.Count == 0) return;
+            b.Marks.RemoveAll(j => gone[j]); b.Mdmg = b.MegaNeed - b.Marks.Count; Ev(g, E("unmark").Add("cells", hit).Add("left", b.Marks.Count));
+            if (b.Marks.Count == 0) { b.Broken = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true)); }
         }
         // Moves of damage the Colossus remembers (g.hist), not counting the move in play (g.mv).
         public const int HistLen = 5;
@@ -251,8 +277,9 @@ namespace Heroes.Logic
             if (k == "mega")
             {
                 g.megaLanded++;
-                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
-                else if (h != null) { var hit = StrikeHero(g, h, D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); }
+                double left = g.lab.counter && b.Marks != null ? (double)b.Marks.Count / b.MegaNeed : -1;   // the share of the marks not cleared
+                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, left >= 0 ? x.Max * CounterSweep * left : D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
+                else if (h != null) { var hit = StrikeHero(g, h, left >= 0 ? h.Max * CounterHit * left : D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); }
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
             }
@@ -340,8 +367,9 @@ namespace Heroes.Logic
             if (b.Brk >= b.BrkMax)
             {
                 b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
-                if (b.Kind == "mega") b.Broken = true; else b.Timer += b.D.Turns;
-                Ev(g, E("break").Add("mega", b.Kind == "mega"));
+                bool held = MarksLeft(g) > 0;   // Lab 'counter': only the marks stop a mega; a daze buys time for them
+                if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
+                Ev(g, E("break").Add("mega", b.Kind == "mega" && !held));
             }
         }
         // What a hit of d by colour c takes off the boss now.
@@ -358,7 +386,7 @@ namespace Heroes.Logic
             d = Lands(g, d, c); if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
             Ev(g, E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big));
             if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
-            if (b.Kind == "mega" && !b.Broken) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
+            if (b.Kind == "mega" && !b.Broken && b.Marks == null) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
             if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }
             return d;
@@ -1220,6 +1248,7 @@ namespace Heroes.Logic
                     if (at >= 0 && HeroAt(g, at) >= 0) at = OffHeroCell(g, gr.Cells, gone);
                     if (at >= 0) born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
                 }
+            CounterClear(g, gone);
             foreach (var gr in groups)
             {
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;

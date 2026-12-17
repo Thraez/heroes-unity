@@ -483,7 +483,7 @@ namespace Heroes.Presentation
             switch (id)
             {
                 case "special": return TutorialTuning.Now(k.hintSpecial);
-                case "mega": return TutorialTuning.Now(k.hintMega);
+                case "mega": return SettingsStore.I.GetBool("counter") ? "Mega soon! Clear the marked squares to stop it." : TutorialTuning.Now(k.hintMega);
                 case "down": return TutorialTuning.Now(k.hintDown);
                 case "break": return TutorialTuning.Now(k.hintBreak);
                 case "blocked": return TutorialTuning.Now(k.hintBlocked);

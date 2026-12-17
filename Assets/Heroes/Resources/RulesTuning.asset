@@ -113,3 +113,5 @@ MonoBehaviour:
   woundHit: 0.5
   woundNeed: 6
   reviveNeed: 6
+  counterHit: 2
+  counterSweep: 1

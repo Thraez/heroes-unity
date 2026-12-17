@@ -1095,9 +1095,13 @@ namespace Heroes.Presentation
             var shot = fx.Cine != null ? fx.Cine.Shot : null;
             bool inFlight = shot != null && shot.sp != null && shot.sp.Kind == "sunspot" && !Abilities.Sunspot.Landed;
             if (lit >= 0 && sunMark == null && !inFlight) { sunLight = 0; sunMark = SunMark(lit); sunCell = lit; }
-            int order = 0;
+            int order = 0; bool marked = Rules.MarksLeft(g) > 0;
             for (int j = 0; j < 25; j++)
             {
+                // Lab 'counter': the squares the mega marked. They belong to the square, so they do not ride a gem's fall
+                bool mark = marked && g.boss.Marks.Contains(j);
+                if (mark && (megaMark[j] == null || !megaMark[j].Alive)) megaMark[j] = MegaMark(j);
+                else if (!mark && megaMark[j] != null) { EndItem(megaMark[j]); megaMark[j] = null; }
                 var p = g.piece != null && j < g.piece.Length ? g.piece[j] : null;
                 bool ember = p != null && p.K == "ember" && fx.PieceShown(j);
                 if (ember && (emberMark[j] == null || !emberMark[j].Alive)) emberMark[j] = EmberMark(j);
@@ -1154,6 +1158,52 @@ namespace Heroes.Presentation
                 num.text = m != null && m.Uses > 0 ? m.Uses.ToString() : "";
             };
             return grp;
+        }
+
+        readonly FxItem[] megaMark = new FxItem[25];
+
+        /// <summary>One square the charging mega marked (Lab 'counter'): a thick orange frame over a dark edge with a warm glow
+        /// inside, dropping in from large. It beats faster on the last move before the mega lands.</summary>
+        FxItem MegaMark(int j)
+        {
+            const float Size = 176, Width = 9, Edge = 4, Beat = 1.2f;
+            var hot = new Color(1f, 0.5f, 0.12f); var pale = new Color(1f, 0.86f, 0.5f);
+            var grp = S.Group(FxLayer.BoardFx, HeroesFx.Cell(j), 99999f, null, 0, true);
+            var glow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * Size * 1.15f, FxMat.Add(1.1f));
+            var sq = FxTex.Get(FxShape.Square); float h = Size * 0.5f; var lines = new List<UnityEngine.UI.Image>(); var edges = new List<UnityEngine.UI.Image>();
+            for (int layer = 0; layer < 2; layer++)
+            {
+                float w = layer == 0 ? Width + 2 * Edge : Width; var list = layer == 0 ? edges : lines;
+                list.Add(KidImage(grp.rt, sq, new Vector2(0, h), new Vector2(Size + w, w), FxMat.Alpha()));
+                list.Add(KidImage(grp.rt, sq, new Vector2(0, -h), new Vector2(Size + w, w), FxMat.Alpha()));
+                list.Add(KidImage(grp.rt, sq, new Vector2(-h, 0), new Vector2(w, Size - w), FxMat.Alpha()));
+                list.Add(KidImage(grp.rt, sq, new Vector2(h, 0), new Vector2(w, Size - w), FxMat.Alpha()));
+            }
+            float born = HeroesFx.Now;
+            grp.tick = (it, p) =>
+            {
+                bool calm = S.feel != null && S.feel.reducedMotion, last = fx.G != null && fx.G.boss != null && fx.G.boss.Timer <= 1;
+                float t = HeroesFx.Now - born, a = Mathf.Clamp01(t / 0.2f), br = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2 * (last ? Beat * 2.2f : Beat));
+                it.rt.localScale = Vector3.one * (calm ? 1 : Mathf.Lerp(1.5f, 1f, Ease.OutBack(Mathf.Clamp01(t / 0.35f), 1.4f)));
+                var c = Color.Lerp(hot, pale, br * (last ? 0.8f : 0.45f)); c.a = a;
+                foreach (var l in lines) l.color = c;
+                foreach (var l in edges) l.color = new Color(0.12f, 0.02f, 0.01f, 0.85f * a);
+                glow.color = new Color(hot.r, hot.g, hot.b, a * Mathf.Lerp(0.14f, last ? 0.42f : 0.28f, br));
+            };
+            return grp;
+        }
+
+        /// <summary>Marked squares were cleared: each one bursts, and a number over the last says how many are left.</summary>
+        public void Unmarked(IReadOnlyList<int> cells, int left)
+        {
+            if (cells == null || cells.Count == 0 || S == null) return;
+            var gold = new Color(1f, 0.72f, 0.28f); Vector2 mid = Vector2.zero;
+            foreach (int j in cells)
+            {
+                var at = HeroesFx.Cell(j); mid += at / cells.Count;
+                Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(gold, Color.white).Count(7));
+            }
+            if (left > 0) fx.Numbers.Pop(left + " left", mid, gold, 52);
         }
 
         /// <summary>The ember on cell j: a breathing glow, the painted coal (or a code glow), and a countdown badge.</summary>

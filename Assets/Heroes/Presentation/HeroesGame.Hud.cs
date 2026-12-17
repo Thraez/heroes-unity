@@ -182,10 +182,10 @@ namespace Heroes.Presentation
                         if (!what.StartsWith("Prism + prism", System.StringComparison.OrdinalIgnoreCase)) { s = what + "!"; t = 1.1f; }
                         break;
                     }
-                case "megabreak": s = "Mega broken!"; t = 1.3f; break;
+                case "megabreak": s = e.Bool("counter") ? "Countered! The boss is dazed" : "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = "The mega fizzles"; t = 1.1f; break;
                 case "rage": s = "The boss is angry: it hits harder every move"; t = 2f; break;
-                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Dazed! The boss skips its attack"; t = 1.5f; break;
+                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : Rules.MarksLeft(g) > 0 ? "Dazed! The mega is held back" : "Dazed! The boss skips its attack"; t = 1.5f; break;
                 case "drainall":
                     {
                         double share = g.boss != null && g.boss.D != null ? g.boss.D.DrainAll : 0;
@@ -655,6 +655,14 @@ namespace Heroes.Presentation
                 case "mega":
                     {
                         int need = (int)System.Math.Ceiling(System.Math.Max(0, b.MegaNeed - b.Mdmg));
+                        int marks = Rules.MarksLeft(g);
+                        if (marks > 0)
+                        {
+                            double share = M.Kind == "sweep" ? Data.CounterSweep * marks / b.MegaNeed : Data.CounterHit * marks / b.MegaNeed;
+                            string cost = share >= 1 ? (M.Kind == "sweep" ? "fells everyone" : "fells " + nm) : "takes " + (int)JsMath.Round(share * 100) + "% of " + (M.Kind == "sweep" ? "everyone's" : nm + "'s") + " health";
+                            who = "Mega: " + cost + ". Clear the marks!";
+                            break;
+                        }
                         who = b.Broken ? "Mega broken, it fizzles" : "Mega: " + (long)md + (M.Kind == "sweep" ? " each" : " on " + nm) + ", " + need + " damage breaks it";
                         break;
                     }

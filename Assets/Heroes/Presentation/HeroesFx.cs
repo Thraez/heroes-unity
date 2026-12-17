@@ -697,6 +697,7 @@ namespace Heroes.Presentation
                 case "shuffle": Board.Shuffle(); HeroesAudio.Play(SoundId.BoardClear, 1, 0.7f); break;
                 case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
+                case "unmark": Board.Unmarked(e.Ints("cells"), e.Int("left")); break;
                 case "chain":
                     {
                         // heroes.html fxC_chain: S1 for chain 2 and 3, S2 and H1 from 4; the counter bursts from 5 (DamageNumbers)

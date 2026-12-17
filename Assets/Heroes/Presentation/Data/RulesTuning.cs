@@ -95,6 +95,8 @@ namespace Heroes.Presentation
         [Range(0, 1), Tooltip("Lab 'Wounded heroes': the share of its strength a hero at 0 health still hits for.")] public double woundHit = 0.5;
         [Min(1), Tooltip("Lab 'Wounded heroes': matches of its colour that bring a wounded hero back.")] public double woundNeed = 6;
         [Min(1), Tooltip("Lab 'Revive meter': matches of its colour that bring a fallen hero back.")] public double reviveNeed = 6;
+        [Min(0), Tooltip("Lab 'Boss counter': what a mega on one hero takes with no marked square cleared, as a share of its full health.")] public double counterHit = 2;
+        [Min(0), Tooltip("Lab 'Boss counter': the same for a mega on the whole team, from every hero.")] public double counterSweep = 1;
 
         static RulesTuning cached; static bool tried;
         public static RulesTuning I
@@ -150,7 +152,7 @@ namespace Heroes.Presentation
             shadeMul = Data.ShadeMul;
             pieceTeamCharge = Data.PieceTeamCharge; springHeal = Data.SpringHeal; barkTake = Data.BarkTake; barkMegaTake = Data.BarkMegaTake; hearthBurn = Data.HearthBurn; hookPull = Data.HookPull; stoneHit = Data.StoneHit; dittoMul = Data.DittoMul;
             riptideCap = Data.RiptideCap;
-            chainGrowTo = Data.ChainGrowTo; chainLateGain = Data.ChainLateGain; chainChargeMax = Data.ChainChargeMax; runDmg = Data.RunDmg; dazePerCast = Data.BrkAb; shellCharge = Data.ShellCharge; rageAfter = Data.RageAfter; rageGrow = Data.RageGrow; woundHit = Data.WoundHit; woundNeed = Data.WoundNeed; reviveNeed = Data.RevNeed;
+            chainGrowTo = Data.ChainGrowTo; chainLateGain = Data.ChainLateGain; chainChargeMax = Data.ChainChargeMax; runDmg = Data.RunDmg; dazePerCast = Data.BrkAb; shellCharge = Data.ShellCharge; rageAfter = Data.RageAfter; rageGrow = Data.RageGrow; woundHit = Data.WoundHit; woundNeed = Data.WoundNeed; reviveNeed = Data.RevNeed; counterHit = Data.CounterHit; counterSweep = Data.CounterSweep;
         }
 
         int WriteLive()
@@ -188,7 +190,7 @@ namespace Heroes.Presentation
             Data.ShadeMul = shadeMul;
             Data.PieceTeamCharge = pieceTeamCharge; Data.SpringHeal = springHeal; Data.BarkTake = barkTake; Data.BarkMegaTake = barkMegaTake; Data.HearthBurn = hearthBurn; Data.HookPull = hookPull; Data.StoneHit = stoneHit; Data.DittoMul = dittoMul;
             Data.RiptideCap = riptideCap;
-            Data.ChainGrowTo = chainGrowTo; Data.ChainLateGain = chainLateGain; Data.ChainChargeMax = chainChargeMax; Data.RunDmg = runDmg; Data.BrkAb = dazePerCast; Data.ShellCharge = shellCharge; Data.RageAfter = rageAfter; Data.RageGrow = Math.Max(1, rageGrow); Data.WoundHit = woundHit; Data.WoundNeed = Math.Max(1, woundNeed); Data.RevNeed = Math.Max(1, reviveNeed);
+            Data.ChainGrowTo = chainGrowTo; Data.ChainLateGain = chainLateGain; Data.ChainChargeMax = chainChargeMax; Data.RunDmg = runDmg; Data.BrkAb = dazePerCast; Data.ShellCharge = shellCharge; Data.RageAfter = rageAfter; Data.RageGrow = Math.Max(1, rageGrow); Data.WoundHit = woundHit; Data.WoundNeed = Math.Max(1, woundNeed); Data.RevNeed = Math.Max(1, reviveNeed); Data.CounterHit = counterHit; Data.CounterSweep = counterSweep;
             return n;
         }
 
@@ -214,7 +216,7 @@ namespace Heroes.Presentation
             shadeMul = o.shadeMul;
             pieceTeamCharge = o.pieceTeamCharge; springHeal = o.springHeal; barkTake = o.barkTake; barkMegaTake = o.barkMegaTake; hearthBurn = o.hearthBurn; hookPull = o.hookPull; stoneHit = o.stoneHit; dittoMul = o.dittoMul;
             riptideCap = o.riptideCap;
-            chainGrowTo = o.chainGrowTo; chainLateGain = o.chainLateGain; chainChargeMax = o.chainChargeMax; runDmg = o.runDmg; dazePerCast = o.dazePerCast; shellCharge = o.shellCharge; rageAfter = o.rageAfter; rageGrow = o.rageGrow; woundHit = o.woundHit; woundNeed = o.woundNeed; reviveNeed = o.reviveNeed;
+            chainGrowTo = o.chainGrowTo; chainLateGain = o.chainLateGain; chainChargeMax = o.chainChargeMax; runDmg = o.runDmg; dazePerCast = o.dazePerCast; shellCharge = o.shellCharge; rageAfter = o.rageAfter; rageGrow = o.rageGrow; woundHit = o.woundHit; woundNeed = o.woundNeed; reviveNeed = o.reviveNeed; counterHit = o.counterHit; counterSweep = o.counterSweep;
         }
     }
 }

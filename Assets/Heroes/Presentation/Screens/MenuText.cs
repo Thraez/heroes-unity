@@ -194,9 +194,12 @@ namespace Heroes.Presentation
         }
 
         /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
-        public static string MegaLine(BossDef d, int need, int sooner, bool timed)
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false)
         {
-            var m = d.Mega; bool sweep = m.Kind == "sweep";
+            var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
+            if (counter)
+                return "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(m.T, sooner, timed) + " and marks <b>" + Number(marks) + " squares</b> of the board. Clear the gem on each one and the mega is stopped and the boss dazed. "
+                    + "Each square left costs " + (sweep ? "<b>every hero " : "<b>its target ") + (int)JsMath.Round(100 * (sweep ? Data.CounterSweep : Data.CounterHit) / marks) + "% of full health</b>.";
             string s = "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(m.T, sooner, timed) + ", then lands on " + (sweep ? "the whole team" : "one hero") + " for <b>" + Number(m.Mul) + (sweep ? " sweeps" : " strikes") + " at once</b>";
             if (m.Ice > 0) s += " and freezes " + Number(m.Ice) + " gems";
             if (m.Hush) s += " and silences that hero";

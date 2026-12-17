@@ -32,6 +32,8 @@ namespace Heroes.Presentation
                 "Revive meter", "Revive meter: matches of a downed hero's colour revive it (6 fills it up)") },
             { "wounded", new Line("Wounded heroes", "A hero at 0 health stays and hits at half strength. A heal or 6 matches bring it back, until the boss is angry.",
                 "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field. Matches of its colour still hit, at half strength, but its ability waits until a heal ability or 6 matches of its colour bring it back; once the boss is angry nobody gets back up. You lose when all five are wounded") },
+            { "counter", new Line("Boss counter", "A mega marks six squares. Clear them all before it lands, or it can kill.",
+                "Boss counter", "Boss counter: the boss's mega marks six squares of the board, two by three. Clear the gem on each one before the mega lands and the mega is stopped and the boss dazed. Each square left costs the target a third of its health, or every hero a sixth when the mega hits the whole team. Damage no longer stops a mega, and a full Daze meter only holds it back") },
             { "swapcredit", new Line("Swap credit", "Only the swapped gem charges bars. Bars are 40% smaller.",
                 "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)") },
             { "freepick", new Line("Free picks", "Any 5 heroes. Colours may repeat.",

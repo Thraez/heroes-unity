@@ -11,6 +11,13 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   after that, so stalling loses; a Rush no longer charges its own caster; single fights have more health and damage.
 - **Lab switch "Wounded heroes", 17 Dec** (off): a hero at 0 health stays, hits at half strength and cannot cast;
   6 matches of its colour or a heal bring it back until the boss is angry (`Data.WoundHit`, `WoundNeed`).
+- **Lab switch "Boss counter", 17 Dec** (off, first in "Trying now"): a charging mega marks a patch of six squares, two by
+  three. Clear the gem on each one (a match, a blast or an ability) before it lands and it is stopped and the boss dazed. Each
+  square left costs the target a third of its health, or every hero a sixth when the mega sweeps (`RulesTuning.counterHit`,
+  `counterSweep`). Damage no longer stops a mega, and a full Daze meter only holds it back. Bot, single fights, 150 each: stops
+  76% of megas and wins 96%; ignoring the boss 62% and 89%; only chasing damage 50% and 79%; without the switch 61% and 84%.
+  So it rewards attention but makes fights easier; if it stays, the ordinary hits need to go up. Asking for a colour instead
+  was tried and dropped: bots that went all out stopped 58%, bots that ignored it 53%, so it was luck.
 - **Falling and the Revive meter, 17 Dec**: a hero that falls keeps its bar, and a cast that was waiting goes back into it and
   fires once the hero is up. The Revive meter (Lab, off) needs 6 matches, was 12 (`RulesTuning.reviveNeed`). Bot with bosses
   hitting twice as hard: 59% won without the meter, 90% with it. With the meter on, a team that only stalls can outlast the

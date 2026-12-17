@@ -31,7 +31,7 @@ namespace Heroes.Logic.Bots
             o.res = C(g.res); if (o.res != null && g.res.Pops != null) o.res.Pops = g.res.Pops.Select(C).ToList();
             o.cine = C(g.cine); o.queue = L(g.queue); o.gems = A(g.gems); o.sg = A(g.sg); o.ice = A(g.ice); o.prime = A(g.prime); o.next = A(g.next);
             o.piece = A(g.piece); for (int j = 0; j < o.piece.Length; j++) o.piece[j] = C(o.piece[j]);
-            o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost);
+            o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost); o.boss.Marks = L(g.boss.Marks);
             o.burns = g.burns.Select(C).ToList(); o.ramps = g.ramps.Select(r => { var x = C(r); x.H = H(r.H); x.Got = A(r.Got); return x; }).ToList();
             o.sun = C(g.sun); o.ban = C(g.ban); o.own = A(g.own); o.mv = A(g.mv); o.hist = g.hist.Select(A).ToList();
             o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
@@ -83,7 +83,7 @@ namespace Heroes.Logic.Bots
         public int Locks;
 
         // What things are worth, in points of boss damage.
-        const double Blast = 220, Prism = 380, Health = 900, Down = 900, RushSecond = 90, Daze = 350, MegaStop = 350;
+        const double Blast = 220, Prism = 380, Health = 900, Down = 900, RushSecond = 90, Daze = 350, MegaStop = 350, CounterStop = 3000;
 
         Rng brng;
 
@@ -139,7 +139,7 @@ namespace Heroes.Logic.Bots
             foreach (var r in g.ramps) if (r.Kind == "kiln") v += 0.9 * r.H.Atk * g.atkMul * (r.Base + r.Per * Math.Min(r.Cap, r.N + 0.4 * r.Left)); else if (r.Kind == "surge") v += 0.9 * r.H.Atk * r.Per * Math.Min(r.Cap, r.N + 2 * r.Left);
             var bs = g.boss; if (g.lab.@break) v += Daze * bs.Brk / bs.BrkMax;
             if (g.vuln > 0) v += 120 * g.vuln; if (g.hex > 0) v += 120 * g.hex;
-            if (bs.Kind == "mega") v += bs.Broken ? MegaStop : MegaStop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
+            double stop = bs.Marks != null ? CounterStop : MegaStop; if (bs.Kind == "mega") v += bs.Broken ? stop : stop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
             v += 25 * Math.Min(4, bs.Timer);
             if (g.piece != null) foreach (var p in g.piece) if (p != null) v -= p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
             if (g.hpc != null) v += Pieces(g);

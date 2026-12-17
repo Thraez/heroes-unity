@@ -29,6 +29,9 @@ namespace Heroes.Logic
         // Wounded heroes (17 Dec, the owner's question): a hero at 0 health stays and fights at half strength without its
         // ability, until a heal or Data.WoundNeed matches of its colour bring it back. Five wounded heroes is still a loss.
         public bool wounded;
+        // Boss counter (17 Dec, the owner: "this thing will kill you in X amount of moves unless you do this action"): a mega
+        // marks squares to clear before it lands, in place of damage to deal. See Rules.CounterClear.
+        public bool counter;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -99,6 +102,8 @@ namespace Heroes.Logic
         // mark them before the hit; null when the planned attack is not frost. The hit ices these cells, skipping any that
         // are already iced by then, and still keeps MinPlays plays open.
         public List<int> Frost;
+        // Lab 'counter': the marked squares the charging mega still has, or null. MegaNeed and Mdmg then count squares, not damage.
+        public List<int> Marks;
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
