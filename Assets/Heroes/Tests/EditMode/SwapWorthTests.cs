@@ -62,6 +62,32 @@ namespace Heroes.Tests
         }
 
         [Test]
+        public void WithAHeroPieceTheBossLosesWhatWasShown()
+        {
+            // every single-link swap with a hero piece in it, played for real up to the gems that fall in
+            int seen = 0; var off = new System.Collections.Generic.List<string>();
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                var f = Rules.NewGame(new GameOptions { Seed = seed, Boss = seed % 4, Mode = "moves", Lab = Lab.Parse("heropieces,hpstart,elements,teamup,break,pieces,fusion") });
+                for (int j = 0; j < 25; j++) foreach (int s in new[] { 1, 5 })
+                    {
+                        if (j + s >= 25 || (s == 1 && j % 5 == 4)) continue;
+                        var w = SwapWorth.Of(f, j, j + s); if (!w.Ok || w.Links != 1 || w.Pieces.Count == 0) continue;
+                        var real = GameCopy.Of(f); double hp = real.boss.Hp; int made = real.made; Rules.SwapGems(real, j, j + s); double first = -1; bool chained = false;
+                        for (int i = 0; i < 4000 && real.res != null; i++)
+                        {
+                            real.queue.Clear(); Rules.Step(real, 1.0 / 60);
+                            if (real.res != null && real.res.Chain > 1) { chained = true; break; }
+                        }
+                        if (chained) continue;   // the gems that fell in made a match of their own
+                        first = hp - real.boss.Hp; seen++;
+                        if (System.Math.Abs(first - w.Damage) > 0.01) off.Add("seed " + seed + " swap " + j + "+" + s + " shown " + w.Damage.ToString("0.0") + " real " + first.ToString("0.0") + " pieces " + string.Join(",", w.Pieces.Select(x => Rules.PowerOf(f.team[x])?.Name)));
+                    }
+            }
+            Assert.Greater(seen, 40); Assert.IsEmpty(off, off.Count + " of " + seen + "\n" + string.Join("\n", off.Take(12)));
+        }
+
+        [Test]
         public void ASwapWithNoMatchSaysSo()
         {
             var g = Board("", "12341", "23412", "34123", "41034", "00212");

@@ -49,5 +49,5 @@ need more health with it.
 ## What was built from this, 17 Dec evening
 
 The owner turned down "a piece counts as one gem bigger": pieces are a bonus, chains pay most. Built instead: pieces on the
-board from move 1, matches of 6 and 7 worth more than 5, a plate that shows what a held swap does, and harder boss hits with the
+board from move 1, matches of 6 and 7 worth more than 5, a combo meter beside the boss, and harder boss hits with the
 same health. The bot now finds 31% of moves dull (was 38%) and first casts at move 10 (was 14).

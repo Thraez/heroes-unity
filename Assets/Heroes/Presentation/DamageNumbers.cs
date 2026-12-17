@@ -11,7 +11,7 @@ namespace Heroes.Presentation
     /// the chain counter stands opposite it on the left and grows with every link; big hits also get a large centred number
     /// with a pop (160% to 100% in 0.1 s, hold, then rise and fade).
     /// </summary>
-    public sealed class DamageNumbers
+    public sealed partial class DamageNumbers
     {
         readonly HeroesFx fx;
         FxItem total; TextMeshProUGUI totalText, totalNote; double totalSum; int totalHits, totalSteps, totalRun; float totalLast = -9, totalPop, totalPopLen = 0.12f, totalPopAmt;
@@ -46,7 +46,7 @@ namespace Heroes.Presentation
         {
             total = null; totalText = totalNote = null;
             totalSum = 0; totalHits = totalSteps = 0; totalRun = Run; totalLast = -9; totalPop = 0; heroAlt = 0; chainItem = null; chainN = 0;
-            HidePersistentChain();
+            HidePersistentChain(); potOpen = false; slamN = 0;
         }
 
         /// <summary>
@@ -191,7 +191,7 @@ namespace Heroes.Presentation
         /// Small hits had a number each, in a column that climbed into the intent box on a long chain.
         /// <paramref name="run"/> is the move the hit belongs to (<see cref="Run"/>), -1 for the one now.
         /// </summary>
-        public void BossHit(double d, int c, bool big, Vector2 at, float el = 1f, int run = -1)
+        public void BossHit(double d, int c, bool big, Vector2 at, float el = 1f, int run = -1, double pot = -1)
         {
             var col = HeroesPalette.Core(c);   // the hero's own colour, so the player can see who hit (HTML 3434)
             bool weak = el > 1.01f, resist = el < 0.99f;
@@ -202,7 +202,8 @@ namespace Heroes.Presentation
             string chip = mul > 1 ? "x" + mul.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : null;
             // the note over the total: this hit's element word and multiplier ("WEAK x1.5"), in one line
             string word = weak ? k.weakWord : resist ? k.resistWord : null;
-            AddTotal(d, run < 0 ? Run : run, weak ? k.weakColour : col, big ? "" : string.IsNullOrEmpty(word) ? chip ?? "" : chip == null ? word : word + " " + chip, big);
+            if (ComboOn && pot < 0 && potOpen && G.res != null) { }   // an ability in the middle of a chain is not in the pot: its own number says it
+            else AddTotal(ComboOn && pot >= 0 ? pot : d, run < 0 ? Run : run, weak ? k.weakColour : col, big ? "" : string.IsNullOrEmpty(word) ? chip ?? "" : chip == null ? word : word + " " + chip, big);
             if (big)
             {
                 var bc = k.bigChip; var bn = k.bigNumber;
@@ -244,7 +245,7 @@ namespace Heroes.Presentation
         {
             var k = Tuning<DamageNumbersTuning>.I;
             float now = HeroesFx.Now;
-            if (now - totalLast > k.totalReset || run > totalRun) { totalSum = 0; totalHits = totalSteps = 0; }
+            if ((now - totalLast > k.totalReset && !(potOpen && G != null && G.res != null)) || run > totalRun) { totalSum = 0; totalHits = totalSteps = 0; }
             totalRun = Mathf.Max(totalRun, run);
             if (now - totalLast > 0.04f || totalSteps == 0) totalSteps++;   // hits that land together are one step
             totalSum += d; totalLast = now; totalHits++;
@@ -265,7 +266,7 @@ namespace Heroes.Presentation
         {
             if (S == null) return;
             var tk = Tuning<DamageNumbersTuning>.I;
-            total = S.Group(FxLayer.Numbers, tk.totalAt, tk.totalLife, null, 0, true);
+            total = S.Group(FxLayer.Numbers, ComboOn ? tk.comboPotAt : tk.totalAt, tk.totalLife, null, 0, true);
             total.rt.sizeDelta = tk.totalBox;
             TextMeshProUGUI Text(GameObject o, float size)
             {
@@ -500,12 +501,13 @@ namespace Heroes.Presentation
             var k = Tuning<DamageNumbersTuning>.I;
             chainN = n;
             float peak = 1 + k.chainStepPunch * Mathf.Clamp(n - 1, 1, 6);
-            if (OneCounter) PersistentChain(n, k, peak);
+            if (ComboOn) { potOpen = true; PersistentChain(n, k, Mathf.Min(peak, k.comboMaxBump)); }
+            else if (OneCounter) PersistentChain(n, k, peak);
             else { HidePersistentChain(); ChainText(n, k, 1f, k.chainLife, peak); }
         }
 
         /// <summary>The middle of the count: its foot stays on one line over the cast note, however big it is.</summary>
-        static Vector2 ChainAt(float size, DamageNumbersTuning k) => k.chainFoot + new Vector2(0, size * 0.36f);
+        Vector2 ChainAt(float size, DamageNumbersTuning k) => (ComboOn ? k.comboMulAt : k.chainFoot) + new Vector2(0, size * 0.36f);
 
         void ChainText(int n, DamageNumbersTuning k, float sizeMul, float life, float peak)
         {
@@ -548,7 +550,7 @@ namespace Heroes.Presentation
 
             // One label for the whole chain. Hold the count steady between links even if a cast delays resolution.
             int lv = Mathf.Clamp(n, 0, 5);
-            float size = k.chainSizes[lv];
+            float size = k.chainSizes[lv] * (ComboOn ? k.comboMulSize : 1);
             if (chainCounter == null || !chainCounter.Alive)
             {
                 chainCounter = S.Group(FxLayer.Numbers, Vector2.zero, float.PositiveInfinity, null, 0, true);
@@ -578,7 +580,7 @@ namespace Heroes.Presentation
             chainCounter.life = counterFadeAt = float.PositiveInfinity;
             counterPeak = peak;
             chainCounter.rt.anchoredPosition = ChainAt(size, k);
-            chainCount.text = "x" + n; chainCount.fontSize = size; chainCount.color = colour;
+            chainCount.text = ComboOn ? MulText(G.potMul) : "x" + n; chainWord.text = ComboOn ? n + " CHAIN" : "CHAIN"; chainCount.fontSize = size; chainCount.color = colour;
             chainCount.rectTransform.sizeDelta = new Vector2(k.boxWidth, size * k.boxHeightPerSize);
             chainWord.color = colour;
             chainWord.rectTransform.anchoredPosition = new Vector2(0, size * 0.42f + k.chainWordSize * 0.5f);
@@ -618,6 +620,7 @@ namespace Heroes.Presentation
             var k = Tuning<DamageNumbersTuning>.I;
             if (n >= 4) fx.Boss.Flinch();   // the last link of a long chain
             if (S == null) return;
+            if (ComboOn) { StartSlam(n, k); return; }
             if (n < k.chainStampFrom)
             {
                 FinishPersistentChain(k.chainLife, k);
@@ -662,7 +665,7 @@ namespace Heroes.Presentation
         void ChainBurst(int n, DamageNumbersTuning k)
         {
             var col = k.chainColours[k.chainColours.Length - 1];
-            var at = ChainAt(k.chainSizes[k.chainSizes.Length - 1], k);
+            var at = ComboOn ? k.comboPotAt : ChainAt(k.chainSizes[k.chainSizes.Length - 1], k);
             Fx.ArtImpact(FxLayer.Impact, at, col, k.chainBurstSize + k.chainBurstStep * Mathf.Min(4, n - k.chainBurstFrom), k.chainBurstLife, k.chainBurstBright);
             var b = Fx.Sparks(Color.Lerp(col, Color.white, 0.3f), col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = k.chainSparkSpeed.x; b.speedMax = k.chainSparkSpeed.y; b.sizeMin = k.chainSparkSize.x; b.sizeMax = k.chainSparkSize.y;
             Fx.Emit(FxLayer.Impact, at, b);
@@ -681,6 +684,7 @@ namespace Heroes.Presentation
         public void Tick(float dt)
         {
             if (totalPop > 0) totalPop -= dt;
+            SlamTick(dt);
             if (chainN > 0 && (fx.G == null || fx.G.res == null || fx.G.over) && HeroesFx.Now > fx.LinkLand + 0.03f) { int n = chainN; chainN = 0; ChainEnd(n); }
         }
     }

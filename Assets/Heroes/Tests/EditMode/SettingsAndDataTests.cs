@@ -106,7 +106,7 @@ namespace Heroes.Tests.EditMode
         {
             var s = NewStore(); var d = s.Defaults;
             Assert.IsTrue(s.GetBool("gate")); Assert.IsFalse(s.GetBool("fastfx")); Assert.IsFalse(s.GetBool("reducedmotion"));
-            foreach (var sw in Data.LabSwitches) Assert.AreEqual(System.Array.IndexOf(HeroesSettings.Favourites, sw.Key) >= 0 || sw.Key == HeroesSettings.PiecesFromStart, s.GetBool(sw.Key), sw.Key);
+            foreach (var sw in Data.LabSwitches) Assert.AreEqual(System.Array.IndexOf(HeroesSettings.Favourites, sw.Key) >= 0 || System.Array.IndexOf(HeroesSettings.LabOn, sw.Key) >= 0, s.GetBool(sw.Key), sw.Key);
             Assert.AreEqual(1, s.GetInt("level")); Assert.AreEqual(0, s.GetInt("rank"));
             Assert.AreEqual("moves", s.GetString("mode")); Assert.AreEqual("run", s.GetString("boss")); Assert.IsFalse(s.GetBool("timedbutton"));
             Assert.AreEqual(0, s.Contracts().Length);
@@ -181,7 +181,7 @@ namespace Heroes.Tests.EditMode
         public void PiecesFromTheStartIsTheDefaultAndEachSwitchTakesItsNewDefaultInItsOwnRound()
         {
             var s = NewStore(); Assert.IsTrue(s.GetBool("hpstart")); Assert.IsTrue(s.BuildOptions(1).Lab.hpstart); Assert.IsTrue(HeroesSettings.I.DefaultBool("hpstart"), "the shipped settings asset says so too");
-            Assert.IsTrue(s.GetBool(HeroesSettings.SwapWorth));
+            Assert.IsFalse(s.GetBool(HeroesSettings.SwapWorth), "the owner found the number on a held swap strange"); Assert.IsTrue(s.GetBool(HeroesSettings.Combo)); Assert.IsTrue(HeroesSettings.I.DefaultBool("combo")); Assert.IsFalse(HeroesSettings.I.DefaultBool("swapworth"));
             PlayerPrefs.SetString(Prefix + SettingsStore.PrefLab, "{\"briskcasts\":false,\"hpstart\":false,\"defaults\":1}");
             s = new SettingsStore(s.Defaults, Prefix).Load();
             Assert.IsTrue(s.GetBool("hpstart"), "a save from the first round takes the second round's default"); Assert.IsFalse(s.GetBool(HeroesSettings.BriskCasts), "and keeps what was chosen since the first");

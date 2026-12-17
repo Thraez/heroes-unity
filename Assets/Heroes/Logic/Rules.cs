@@ -102,6 +102,7 @@ namespace Heroes.Logic
             g.burns = new List<Burn>(); g.ramps.Clear(); foreach (var x in kilns) AddCharge(g, x, 0); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SunOut(g);   // nor does a Sunspot
+            PotOut(g);
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
@@ -382,11 +383,26 @@ namespace Heroes.Logic
             if (g.lab.elements) d *= ElMul(c, g.boss.D.El);
             return JsMath.Round(d);
         }
-        static double HitBoss(Game g, double d, int c, bool big, int slot, bool ab = false)
+        /// <summary>Lab 'combo': the board has come to rest. The last link's multiplier counts for the whole move, so what the
+        /// earlier links are short of lands now, as one hit of the hero who hit last.</summary>
+        static void ComboEnd(Game g)
+        {
+            if (!g.lab.combo) return;
+            double bse = g.potBase, mul = g.potMul, more = JsMath.Round(bse * mul) - g.potDealt; int links = g.potLinks, slot = g.potSlot, c = g.potC;
+            PotOut(g); if (links == 0) return;
+            more = links > 1 ? Math.Max(0, more) : 0;
+            Ev(g, E("combo").Add("links", links).Add("base", bse).Add("mul", mul).Add("total", JsMath.Round(bse * mul)).Add("more", more));
+            if (more > 0) HitBoss(g, more, c, false, slot, false, true);
+        }
+        static void PotOut(Game g) { g.potBase = g.potDealt = 0; g.potMul = 1; g.potLinks = 0; g.potSlot = -1; g.potC = 0; }
+        // fin: the last hit of a combo, already worked out (ComboEnd).
+        static double HitBoss(Game g, double d, int c, bool big, int slot, bool ab = false, bool fin = false)
         {
             if (g.over) return 0;
-            d = Lands(g, d, c); if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
-            Ev(g, E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big));
+            double pot = -1;
+            if (!fin) { d = Lands(g, d, c); if (g.lab.combo && !ab && g.res != null) { pot = d / g.potMul; g.potBase += pot; g.potDealt += d; g.potSlot = slot; g.potC = c; } }
+            if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
+            var hitEv = E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big); if (pot >= 0) hitEv.Add("pot", pot); if (fin) hitEv.Add("fin", true); Ev(g, hitEv);
             if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
             if (b.Kind == "mega" && !b.Broken && b.Marks == null) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
@@ -1141,6 +1157,7 @@ namespace Heroes.Logic
             if (g.links >= MoveLinkMax && (groups.Count > 0 || g.res.Fuse || AnyPrimed(g) || pops)) { StopMove(g); groups = FindGroups(g); pops = false; }
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
+                ComboEnd(g); if (g.over) return;
                 if (g.res.Swap) g.pendTick++;
                 // The ban covers every gem its last swap brings down, so "2 swaps" is two full swaps (the owner, 16 Dec).
                 if (g.ban != null && g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
@@ -1153,7 +1170,7 @@ namespace Heroes.Logic
             }
             if (g.res.Chain == 0 && !g.res.Fuse && g.res.A >= 0) Longshot(g, groups);
             g.links++; int chain = ++g.res.Chain; if (chain > g.maxChain) g.maxChain = chain;
-            double cm = ChainMul(g, chain), qm = ChainChargeMul(g, chain, cm), fm = g.forge ? 1.5 : 1; var G = g.gems; var S = g.sg; var P = g.prime;
+            double cm = ChainMul(g, chain), qm = ChainChargeMul(g, chain, cm), fm = g.forge ? 1.5 : 1; if (g.lab.combo) { g.potMul = Math.Max(g.potMul, cm); g.potLinks++; } var G = g.gems; var S = g.sg; var P = g.prime;
             var gone = new bool[G.Length]; var queue = new List<int>(); var born = new List<(int j, int k, int kind)>();
             // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.
             for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);

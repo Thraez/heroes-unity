@@ -708,6 +708,7 @@ namespace Heroes.Presentation
                         if (n >= tk.chainStopFrom && S != null) S.HitStop(1);
                         break;
                     }
+                case "combo": Numbers.Combo(e.Int("links"), e.Num("mul"), e.Num("total")); break;
                 case "bosshit": BossHit(e); break;
                 case "hurt": Hurt(e); break;
                 case "guard": { int s = e.Int("slot"); CardGlow(s, tk.guardGlow); Fx.Ring(FxLayer.Impact, CardTop(s), HeroesPalette.Glow(3), tk.guardRingFrom, tk.guardRingTo, tk.guardRingLife, tk.guardRingBright); break; }
@@ -869,6 +870,8 @@ namespace Heroes.Presentation
         {
             double d = e.Num("d"); int c = e.Int("c"); bool big = e.Bool("big"); int slot = e.Int("slot");
             if (d > 0) Boss.View?.RememberEndingColour(c);
+            if (e.Bool("fin")) { ComboHit(d, c); return; }
+            double pot = e.Has("pot") ? e.Num("pot") : -1;
             if (Cine.TakesHit(e))
             {
                 if (abilityStopped && SettingsStore.I.GetBool(HeroesSettings.HitBend))
@@ -892,7 +895,7 @@ namespace Heroes.Presentation
                 S.After(wave, () =>
                 {
                     var at = BossCentre;
-                    Numbers.BossHit(d, c, big, at, el);
+                    Numbers.BossHit(d, c, big, at, el, -1, pot);
                     if (Boss.View != null) Boss.View.Hit(d, big, c);
                     if (d > 0) Boss.Flinch();
                 }, true);
@@ -900,15 +903,30 @@ namespace Heroes.Presentation
                 return;
             }
             // hits of the frame a match broke in belong to that link: they go to the boss together (SendLinkHits)
-            if (matchesThisFrame.Count > 0) { linkHits.Add(new LinkHit { d = d, c = c, slot = slot, big = big, el = el }); return; }
+            if (matchesThisFrame.Count > 0) { linkHits.Add(new LinkHit { d = d, pot = pot, c = c, slot = slot, big = big, el = el }); return; }
             var plain = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
-            Numbers.BossHit(d, c, big, plain, el);
+            Numbers.BossHit(d, c, big, plain, el, -1, pot);
             if (Boss.View != null) Boss.View.Hit(d, big, c);
             if (big && d > 0) Boss.Flinch();   // an ability or piece hit with no scene of its own
             Boss.OnHit(d);
         }
 
-        struct LinkHit { public double d; public int c, slot; public bool big; public float el; }
+        // The last hit of a combo: it lands as the multiplier slams into the pot (DamageNumbers.Combo).
+        void ComboHit(double d, int c)
+        {
+            float wait = Mathf.Max(0, LinkLand - Now) + Numbers.ComboSlamIn; HoldBoss(wait);
+            Boss.OnHit(d); int n = G != null ? G.links : 1; var view = Boss.View;
+            S.After(wait, () =>
+            {
+                if (Cine.Active) return;
+                if (Boss.View != null && Boss.View == view) Boss.View.Hit(d, true, c);
+                Boss.Flinch(); var k = Tuning<DamageNumbersTuning>.I;
+                S.Shake(n >= 4 ? Tuning<HeroesFxTuning>.I.bigShake : Tuning<HeroesFxTuning>.I.chainShake.x, Vector2.up);
+                Fx.ArtImpact(FxLayer.Impact, BossCentre, HeroesPalette.Glow(c), k.comboBurst.x + k.comboBurst.y * Mathf.Min(5, n - 2), k.chainBurstLife, k.chainBurstBright);
+            }, true);
+        }
+
+        struct LinkHit { public double d, pot; public int c, slot; public bool big; public float el; }
         readonly List<LinkHit> linkHits = new List<LinkHit>();
         double linkPending; float linkHoldTo = -1;
         /// <summary>When the last link's shot lands on the boss (real time). The chain's end beat waits for it.</summary>
@@ -931,7 +949,7 @@ namespace Heroes.Presentation
             var h = linkHits[lead]; linkHits.RemoveAt(lead); linkHits.Add(h);   // last, so the total ends in its colour
             var hits = linkHits.ToArray(); linkHits.Clear();
             var m = matchesThisFrame[Mathf.Min(mi, matchesThisFrame.Count - 1)];
-            double sum = 0, heavy = 0; foreach (var x in hits) { sum += x.d; if (x.big) heavy += x.d; }
+            double sum = 0, heavy = 0, heavyPot = 0; foreach (var x in hits) { sum += x.d; if (x.big) { heavy += x.d; heavyPot += System.Math.Max(0, x.pot); } }
             // heroes.html: the match's light reaches the hero first, then the shot leaves the hero for the boss
             bool viaCard = m.cardAt >= 0 && m.alive;
             float wait = viaCard ? Mathf.Max(0, m.cardAt - Now) : 0, travel = viaCard ? tk.cardToBoss : tk.orbTravel;
@@ -944,8 +962,8 @@ namespace Heroes.Presentation
             HeroShot(from, to, h.c, glow, true, travel, heavy > 0 ? tk.shotBoss.y : tk.shotBoss.x, 2, tk.orbArc * (from.x < 540 ? 1 : -1) * 0.5f, wait, () =>
             {
                 linkPending = System.Math.Max(0, linkPending - sum);
-                foreach (var x in hits) if (!x.big) Numbers.BossHit(x.d, x.c, false, to, x.el, run);
-                if (heavy > 0) Numbers.BossHit(heavy, h.c, true, to, h.el, run);
+                foreach (var x in hits) if (!x.big) Numbers.BossHit(x.d, x.c, false, to, x.el, run, x.pot);
+                if (heavy > 0) Numbers.BossHit(heavy, h.c, true, to, h.el, run, heavyPot > 0 ? heavyPot : -1);
                 // the bar steps down with each link's shot: held to the end of the chain it dropped all at once, after it
                 if (G != null && G.boss != null && G.boss.D == shown.bossDef && !Cine.Active && shown.bossHold <= linkHoldTo + 0.001f)
                     shown.SetBoss(System.Math.Min(shown.bossHp, G.boss.Hp + linkPending), G.boss.Max);

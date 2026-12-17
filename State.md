@@ -35,7 +35,12 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   - A match of 6 pays 4 times a match of 3, and 7 or more 5 times. Before, both paid 3 times, like a 5.
   - Boss health stays. Boss damage went up to take back the help: single 7, 8.5, 7.7 and 4.8, several in a row 5. Bot, owner's
     team: single 93% won in about 36 moves, four in a row 83% (before all this 84%, 83% and about 45 moves).
-  - "Show what a swap does" (`swapworth`, Lab, default on): drag and hold, and the gems slide over with the damage and what
+  - Combo meter (`combo`, Lab, default on; owner: "total damage unmultiplied and a growing multiplier"): right of the boss the
+    move's plain damage adds up and each link raises one multiplier (x1.15, x1.3 and so on). When the chain ends the last
+    multiplier counts for the whole move, and what it adds lands as one last hit (`Rules.ComboEnd`). Abilities are not in it. Bot:
+    singles 95% won, about 3 moves shorter; four in a row 96%. So chains pay more than before.
+  - Turning "Pieces start on the board" off makes fights much harder now: the bot wins 53% of single fights.
+  - "Show what a swap does" (`swapworth`, Lab, off: the owner found the number on a held swap strange): drag and hold, and the gems slide over with the damage and what
     goes off on a plate. Letting go swaps, pulling back drops it, a quick flick swaps as before. `Logic/SwapWorth.cs` plays the
     swap on a copy and counts only gems on the board now, never the ones that fall in.
 - **Boss effect sheets, 17 Dec** (`Boss/BossSheets.cs`, numbers in `BossSheetsTuning`): a burst for every boss death and

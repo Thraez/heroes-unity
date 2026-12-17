@@ -47,7 +47,9 @@ namespace Heroes.Presentation
         public const string Gate = "gate", FastFx = "fastfx", ReducedMotion = "reducedmotion", Level = "level", Rank = "rank", Mode = "mode", Boss = "boss", TimedButton = "timedbutton";
         public const string HitBend = "hitbend", OneStar = "onestar", LightNext = "lightnext", Endings = "endings";
         public const string BriskCasts = "briskcasts", SwapWorth = "swapworth";
-        public const string PiecesFromStart = "hpstart";
+        public const string PiecesFromStart = "hpstart", Combo = "combo";
+        /// <summary>Lab switches that start on without being favourites.</summary>
+        public static readonly string[] LabOn = { PiecesFromStart, Combo };
         public const string ReadableChains = "readablechains";
         /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
         /// <summary>Shows the test buttons in the pause menu. Off by default, so the pause menu stays clean in normal play.</summary>
@@ -98,11 +100,11 @@ namespace Heroes.Presentation
             foreach (var sw in Data.LabSwitches)
             {
                 bool fav = System.Array.IndexOf(Favourites, sw.Key) >= 0;
-                l.Add(Toggle(sw.Key, SettingGroup.Lab, fav || sw.Key == PiecesFromStart, fav, sw.Name, LabText(sw)));
+                l.Add(Toggle(sw.Key, SettingGroup.Lab, fav || System.Array.IndexOf(LabOn, sw.Key) >= 0, fav, sw.Name, LabText(sw)));
             }
             l.Add(Toggle(FastFx, SettingGroup.Lab, false, false));
             l.Add(Toggle(BriskCasts, SettingGroup.Lab, true, false));
-            l.Add(Toggle(SwapWorth, SettingGroup.Lab, true, false));
+            l.Add(Toggle(SwapWorth, SettingGroup.Lab, false, false));
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
             l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));
             l.Add(Toggle(LightNext, SettingGroup.Lab, false, false));

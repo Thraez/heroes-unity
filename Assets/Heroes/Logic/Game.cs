@@ -32,6 +32,9 @@ namespace Heroes.Logic
         // Boss counter (17 Dec, the owner: "this thing will kill you in X amount of moves unless you do this action"): a mega
         // marks squares to clear before it lands, in place of damage to deal. See Rules.CounterClear.
         public bool counter;
+        // Combo finish (17 Dec, the owner: "total damage unmultiplied and a growing multiplier"): everything the board hits for in
+        // a move goes in one pot at plain strength, and the multiplier of the last link counts for all of it. See Rules.ComboEnd.
+        public bool combo;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -187,6 +190,9 @@ namespace Heroes.Logic
         public double[] mv = new double[5];
         public List<double[]> hist = new List<double[]>();
         public int breaks, megaLanded, megaFizz, maxChain;
+        // Lab 'combo': the plain damage of the move so far, what of it has already landed, its multiplier, its links, and
+        // the hero and colour that hit last.
+        public double potBase, potDealt, potMul = 1; public int potLinks, potSlot = -1, potC;
         public double bestHit;
         public bool fell;
         public int stars, par;

@@ -133,6 +133,16 @@ namespace Heroes.Presentation
         [Tooltip("Dark plate behind the chain counter and the x2, +15% tags: its colour. Below, how much wider (x, in font sizes) and how tall (y, in font sizes) it is than the label, and the painted flare round it as a multiple of the plate.")] public Color plateColour = new Color(0.05f, 0.04f, 0.09f, 0.88f);
         public Vector2 platePad = new Vector2(0.7f, 1.2f), plateFlare = new Vector2(1.6f, 2.1f);
 
+        [Header("Combo meter (Lab 'combo')")]
+        [Tooltip("Centre of the pot, right of the boss: the move's plain damage.")] public Vector2 comboPotAt = new Vector2(770, 1862);
+        [Tooltip("Foot of the multiplier, right of the pot.")] public Vector2 comboMulAt = new Vector2(955, 1832);
+        [Tooltip("The most the multiplier bumps on a link, so it stays on the screen and off the pot.")] public float comboMaxBump = 1.14f;
+        [Tooltip("The multiplier's size against the chain counter's.")] public float comboMulSize = 0.62f;
+        [Tooltip("Seconds the pot and the multiplier stand side by side after the last shot, then seconds of the slide into the pot.")] public float comboHold = 0.14f;
+        public float comboSlam = 0.14f;
+        [Tooltip("Size of the total after the slam at two links, and more per link after.")] public Vector2 comboEndSize = new Vector2(92, 9);
+        [Tooltip("The burst on the boss: its size at two links, and more per link after.")] public Vector2 comboBurst = new Vector2(260, 50);
+
         [Header("Chain burst (end of a chain of 5 and up, behind the counter)")]
         [Tooltip("Chain link from which the burst plays.")] public int chainBurstFrom = 5;
         [Tooltip("The painted burst (fx-impact): size, size per link past chainBurstFrom (for four), seconds and brightness.")] public float chainBurstSize = 420;
