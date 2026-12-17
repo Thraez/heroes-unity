@@ -16,6 +16,9 @@ namespace Heroes.Tests.EditMode
     /// Unity; that harness reproduced all five earlier hashes first. Re-check them from Unity on the next batch run.</summary>
     public static class FingerprintHashes
     {
+        // Retired with the boss damage for pieces from move 1, 17 Dec (all five re-recorded from Unity): RunOfThree e2603afcd8b322cae92f474998de0daf,
+        // HollowColossus 9d25251cb62bd7a450977142ce884fca, RimeWarden b151c1720983d889435884308be0fc83,
+        // VeilTyrant a453edcb0049d15e8c4157e1b642c06a, CinderSwarm f96602db88367b305acfd00c9d8ce4c8.
         // Retired when matches of 6 and 7 came to pay more than 5, 17 Dec (all five re-recorded from Unity): RunOfThree 60984392da2cf7862d3f9eaf117c948a, HollowColossus
         // 1b6be990d5e60fa3c20f6ccffbc2e79d, RimeWarden 614ae568874dddac17438a81fa1c34c6, VeilTyrant
         // b1c7c1e30a0382ee7b0e361f5a46b7da, CinderSwarm 8be69c6d822bfbd056bfee46e494b8c9.
@@ -94,11 +97,11 @@ namespace Heroes.Tests.EditMode
         // (re-recorded outside Unity): RunOfThree a96dc287816d63206f084775aac5ae10, HollowColossus d56e5b1bc08539c5aad00b94fa811535,
         // RimeWarden 930ccaa119b4464977cebb8d49d51784, VeilTyrant ee5c2399dc754d99fc29c29f87d794c1,
         // CinderSwarm 1b2c7272110b8a2985814be110e08d49.
-        public const string RunOfThree = "e2603afcd8b322cae92f474998de0daf";
-        public const string HollowColossus = "9d25251cb62bd7a450977142ce884fca";
-        public const string RimeWarden = "b151c1720983d889435884308be0fc83";
-        public const string VeilTyrant = "a453edcb0049d15e8c4157e1b642c06a";
-        public const string CinderSwarm = "f96602db88367b305acfd00c9d8ce4c8";
+        public const string RunOfThree = "bdb42c282fddb504a0620836843f78fe";
+        public const string HollowColossus = "64e26d15b16f4c955d7d229371088886";
+        public const string RimeWarden = "c6cdebf1ed78026f40be2c5c403e11a9";
+        public const string VeilTyrant = "980d391ee94688ca52f94b039bdeda13";
+        public const string CinderSwarm = "5d00f304e0496da97a51dd5608f85de6";
     }
 
     public class ParityTests

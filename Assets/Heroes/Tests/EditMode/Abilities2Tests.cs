@@ -292,6 +292,7 @@ namespace Heroes.Tests.EditMode
                 var bot = new HeroesBot { Lab = Lab.Parse("tapfire,elements,teamup,break,pieces,fusion"), Boss = 0, Log = _ => locks++ };
                 bot.AfterStep = g =>
                 {
+                    g.dmgMul = 3.9;   // the boss damage this simple bot was measured at; the bosses since are tuned for hero pieces on the board
                     if (g.made == 0 && g.team[2].Sp.Kind != "feed")   // pin the new set whatever the data says
                         foreach (var (slot, kind, pow, heal) in new[] { (0, "rekindle", 0.7, 0.5), (1, "wash", 2.0, 0.0), (2, "feed", 0.0, 0.0), (3, "temper", 3.0, 0.0), (4, "shatter", 0.0, 0.0) })
                         { var h = g.team[slot]; h.Sp = h.Sp.Clone(); h.Sp.Kind = kind; h.Sp.Pow = pow; h.Sp.Heal = heal; if (kind == "rekindle") h.Sp.Rest = 0.4; }
