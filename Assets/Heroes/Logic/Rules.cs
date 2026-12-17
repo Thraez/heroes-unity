@@ -1341,7 +1341,7 @@ namespace Heroes.Logic
                 }
                 if (g.over) return;
             }
-            if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born, teams, groups); if (g.over) return; }
+            if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born, teams, groups, g.lab.specialcombo ? hit : null); if (g.over) return; }
             if (g.piece.Any(p => p != null))
             {
                 foreach (var gr in groups)
@@ -1360,7 +1360,7 @@ namespace Heroes.Logic
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
             int[] stones = g.hpc != null ? Stones(g, "stonefall") : null, divers = g.hpc != null ? Stones(g, "dive") : null;
-            Gravity(g); if (g.hpc != null) { FlyMoths(g); Afterimages(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
+            Gravity(g); if (g.hpc != null) { FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
             if (stones != null) Stonefall(g, stones);
             KilnEarly(g);
         }

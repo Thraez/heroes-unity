@@ -289,6 +289,33 @@ namespace Heroes.Presentation
             }
         }
 
+        /// <summary>Lab 'specialcombo': a blast or a prism caught this piece. A big burst in the hero's colour where it stood, a
+        /// thread back to its hero, then what it did lands on the heroes, the board or the boss.</summary>
+        public void Combo(GameEvent e, Game g)
+        {
+            int j = e.Int("j"), slot = e.Int("slot"); if (S == null || g == null || !Cell(j) || slot < 0 || slot >= g.team.Length) return;
+            var k = Tuning<HeroPieceTuning>.I; int c = g.team[slot].C; var col = Glow(c); var at = HeroesFx.Cell(j);
+            Open(at, col, k.burstSize * 1.7f, k); Fx.Glow(FxLayer.BoardFx, at, col, k.cellGlow * 1.5f, k.ghostTime * 1.4f, 2f);
+            Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(Core(c), col).Count(12)); From(slot, at, col, k);
+            switch (e.Str("key"))
+            {
+                case "heal":
+                    foreach (var h in Rules.Living(g)) if (h.Slot < 5) fx.FigureGlow(h.Slot, k.healColour, k.figureGlowTime, p => 0.8f * Ease.Bump(p, 0.3f), 1f, false, true, 1.2f);
+                    break;
+                case "shield":
+                case "charge":
+                    foreach (var h in Rules.Living(g)) if (h.Slot < 5)
+                    {
+                        Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(h.Slot), col, k.moteTime, k.threadWidth, 0, null, FxShape.Glow, 1.6f, 8, 0.03f * h.Slot, true, true);
+                        fx.FigureGlow(h.Slot, e.Str("key") == "charge" ? k.chargeColour : col, k.figureGlowTime, p => 0.7f * Ease.Bump(p, 0.3f), 1f, false, true, 1.2f);
+                    }
+                    break;
+                case "hit":
+                    BandShot.Dart(FxLayer.Travel, at, fx.BossCentre, 40, 0, k.moteTime, "sun-glint", 1, 80, null);
+                    break;
+            }
+        }
+
         /// <summary>Light Feet: Sola's free step leaves a few glints on her new cell.</summary>
         public void FreeStep(int j, int c)
         {

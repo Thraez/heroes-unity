@@ -259,6 +259,10 @@ namespace Heroes.Logic
         public const int MarkLong = 3, MarkWide = 2;
         public static double CounterHit = 2, CounterSweep = 1;
         public static double RageGrow = 1.05;
+        // Lab 'specialcombo': what a piece adds when a blast or a prism catches it, by its hero. Mirel heals ComboHeal of full
+        // health and Thorne shields the hero above ComboShield for each gem broken, Sola fills ComboCharge of every bar, and
+        // a hero with nothing of its own hits for ComboHit attacks.
+        public static double ComboHeal = 0.005, ComboShield = 5, ComboCharge = 0.1, ComboHit = 1.5;
         // Lab 'boardcast': Vessa's hit grows CastBlast per blast waiting on the board (CastBlasts at most), Mirel heals
         // CastTide of full health more per Tide gem (CastTides at most), Thorne's shield grows CastRow per row his piece
         // sits down from the top row.

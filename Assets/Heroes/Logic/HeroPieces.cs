@@ -230,8 +230,9 @@ namespace Heroes.Logic
 
         // The hero pieces in this step's cleared cells leave the board and queue to come back; then their on-match powers fire,
         // unless the hero is down, and the groups are paid. It runs after the step's damage is paid and before the cells empty.
-        static void ClearHeroPieces(Game g, bool[] gone, List<(int j, int k, int kind)> born, List<HeroTeam> teams, List<Group> groups)
+        static void ClearHeroPieces(Game g, bool[] gone, List<(int j, int k, int kind)> born, List<HeroTeam> teams, List<Group> groups, List<int> hit)
         {
+            var caught = new List<(int j, int slot)>(); if (hit != null) foreach (int j in hit) if (gone[j] && g.hpc[j] >= 0 && g.team[g.hpc[j]].Hp > 0) caught.Add((j, g.hpc[j]));
             var fire = new List<(int j, int slot, string key)>();
             for (int j = 0; j < gone.Length; j++)
             {
@@ -267,7 +268,57 @@ namespace Heroes.Logic
                     Ev(g, PowerEvent(g, j, s, key).Add("cells", cells));
                 }
             }
+            foreach (var (j, s) in caught) { PieceCombo(g, gone, hit, j, s); if (g.over) return; }
             PayHeroTeams(g, teams);
+        }
+        /// <summary>Lab 'specialcombo', in a few words: what this hero's piece adds when a blast or a prism catches it.</summary>
+        public static string ComboText(string hero)
+        {
+            switch (ComboOf(hero))
+            {
+                case "burst": return "breaks the gems around it";
+                case "heal": return "heals the team for each gem broken";
+                case "shield": return "shields the hero over each gem broken";
+                case "charge": return "fills every bar a little";
+                case "moth": return "sends a second moth";
+                case "": return "makes the blast three wide";
+                default: return "hits the boss once";
+            }
+        }
+        // Which combo a hero has, by its own piece power, so a hero with another power picked keeps its own. Garro has none:
+        // Temper already changes the blast that catches him.
+        static string ComboOf(string hero)
+        {
+            switch (PiecePowerOf(hero)?.Key)
+            {
+                case "anvil": return "burst"; case "spring": return "heal"; case "bark": return "shield"; case "lightfeet": return "charge";
+                case "moth": return "moth"; case "temper": return ""; default: return "hit";
+            }
+        }
+        // Lab 'specialcombo': a piece a blast or a prism caught, on top of what clearing it does. hit is what that blast broke.
+        static void PieceCombo(Game g, bool[] gone, List<int> hit, int j, int s)
+        {
+            var h = g.team[s]; string key = ComboOf(h.Name); if (key == "") return;
+            var broke = hit.FindAll(b => gone[b]); var e = Hp("combo").Add("j", j).Add("slot", s).Add("key", key).Add("n", broke.Count);
+            switch (key)
+            {
+                case "burst": (g.res.Bursts ??= new List<(int, int)>()).Add((j, s)); break;   // after the fall, like an Afterimage
+                case "heal": { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * ComboHeal * broke.Count * hf); break; }   // not HealAll: that raises the fallen
+                case "shield": { var per = new int[Gemc]; foreach (int b in broke) per[b % Gemc]++; foreach (var x in Living(g)) if (per[x.Slot] > 0) AddShield(x, "combo" + s, ComboShield * per[x.Slot]); break; }
+                case "charge": foreach (var x in Living(g)) AddCharge(g, x, x.Need * ComboCharge); break;
+                case "moth": (g.res.Moths ??= new List<(int, int)>()).Add((j, s)); break;
+            }
+            Ev(g, e); if (key == "hit") HitBoss(g, h.Atk * g.atkMul * ComboHit, h.C, true, s);
+        }
+        // Vessa's combo: once the gems have landed, the plain ones in the eight squares around where she was break, like an Afterimage.
+        static void ComboBursts(Game g)
+        {
+            var l = g.res.Bursts; if (l == null) return; g.res.Bursts = null;
+            foreach (var (j, s) in l)
+            {
+                var cells = new List<int>(); for (int b = 0; b < g.gems.Length; b++) if (Math.Abs(b / Gemc - j / Gemc) <= 1 && Math.Abs(b % Gemc - j % Gemc) <= 1 && Breakable(g, b)) cells.Add(b);
+                if (cells.Count > 0) AddPop(g, new Pop { At = j, Kind = 7, K = g.team[s].C, Cells = cells, Plain = true });
+            }
         }
 
         // Hook: the nearest plain gems of her colour (ties: the lower cell) change places with the plain gems beside the empty

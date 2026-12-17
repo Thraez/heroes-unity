@@ -331,6 +331,11 @@ namespace Heroes.Presentation
                         PieceNote(slot, PowerLine(e, key, slot), passive);
                         break;
                     }
+                case "combo":
+                    Pulse(slot, true);
+                    if (pieceFx != null) pieceFx.Combo(e, g);
+                    PieceNote(slot, "Combo! " + ComboLine(e, slot), false);
+                    break;
                 case "step":
                     if (!e.Bool("free")) break;
                     Pulse(slot, false);
@@ -388,6 +393,21 @@ namespace Heroes.Presentation
             var col = ValidSlot(slot) ? cols[Mathf.Clamp(g.team[slot].C, 0, 4)] : Tuning<HeroPieceTuning>.I.linkColour;
             Note(text, col, Tuning<HeroPieceTuning>.I.noteSeconds);
             pieceNoteText = hNoteText.text;
+        }
+
+        /// <summary>Lab 'specialcombo': one plain line for what a piece caught by a blast or a prism added.</summary>
+        string ComboLine(GameEvent e, int slot)
+        {
+            string who = FirstOf(slot); int n = e.Int("n");
+            switch (e.Str("key"))
+            {
+                case "burst": return who + " breaks the gems around";
+                case "heal": return who + " healed the team " + (100.0 * Data.ComboHeal * n).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+                case "shield": return who + " shielded the heroes over the blast";
+                case "charge": return who + " filled every bar by " + JsMath.Round(100 * Data.ComboCharge).ToString(CultureInfo.InvariantCulture) + "%";
+                case "moth": return who + " sent a second moth";
+                default: return who + " hit the boss";
+            }
         }
 
         /// <summary>One plain line for what a piece power did, built from the rules numbers.</summary>

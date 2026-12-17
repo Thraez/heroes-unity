@@ -223,14 +223,14 @@ namespace Heroes.Presentation
         /// The hero pieces of a team, for the Hero pieces switch: how they work, then one line per hero with a piece power, as
         /// "Vessa, Anvil: ...". Heroes without a power are left out; their piece is only a gem with a face.
         /// </summary>
-        public static List<string> PieceLines(IEnumerable<string> heroes, System.Func<string, PiecePowerDef> powerOf = null)
+        public static List<string> PieceLines(IEnumerable<string> heroes, System.Func<string, PiecePowerDef> powerOf = null, bool combos = false)
         {
             var l = new List<string> { "Each hero is also a gem on the board. Match it and another gem of that colour takes its place. Pieces side by side team up when one is cleared." };
             foreach (var name in heroes)
             {
                 var p = powerOf != null ? powerOf(name) : Data.PiecePowerOf(name); if (p == null) continue;
                 int cut = name.IndexOf(' ');
-                l.Add((cut > 0 ? name.Substring(0, cut) : name) + ", " + p.Name + ": " + p.Text);
+                l.Add((cut > 0 ? name.Substring(0, cut) : name) + ", " + p.Name + ": " + p.Text + (combos ? " Caught by a blast or prism, it also " + Rules.ComboText(name) + "." : ""));
             }
             return l;
         }

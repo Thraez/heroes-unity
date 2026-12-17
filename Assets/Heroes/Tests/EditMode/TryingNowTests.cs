@@ -68,6 +68,63 @@ namespace Heroes.Tests.EditMode
             var g = New("boardcast"); Still(g); g.sg[3] = g.sg[9] = 1; var b = Rules.CastBonus(g, g.team[0]); CollectionAssert.AreEqual(new[] { 3, 9 }, b.Cells); Assert.AreEqual("+40% hit", HeroesGame.BonusText(g.team[0], b.Add));
             Assert.AreEqual(0, Rules.CastBonus(g, g.team[3]).Add, "Sola has none"); Assert.AreEqual(0, Rules.CastBonus(New(""), New("").team[0]).Add, "off");
         }
+        // ---- hero and blast combos ----
+
+        /// <summary>Two matching steps on a still board: a match of three Dusk gems in the top row, the middle one a blast, so its
+        /// cross clears the top row and column 1. The piece of slot sits at the bottom of that column. All events of the resolve.</summary>
+        static List<GameEvent> Caught(Game g, int slot, int steps = 60)
+        {
+            Still(g); foreach (int j in new[] { 0, 1, 2 }) g.gems[j] = 4; g.sg[1] = 1; if (slot >= 0) Put(g, slot, 21);
+            Assert.AreEqual(1, Rules.FindGroups(g).Count, "test board: one match"); g.res = new Res { T = 0, Chain = 0 };
+            var o = new List<GameEvent>(); for (int i = 0; i < steps && g.res != null; i++) { g.ev.Clear(); Rules.Step(g, 1 / 60.0); o.AddRange(g.ev); g.queue.Clear(); if (o.Any(e => e.T == "blast") && steps < 10) break; } return o;
+        }
+        static GameEvent Combo(List<GameEvent> ev) => ev.FirstOrDefault(e => e.T == "hpiece" && e.Str("op") == "combo");
+
+        [Test]
+        public void OnlyAPieceCaughtByABlastMakesACombo()
+        {
+            for (int s = 0; s < 5; s++)
+            {
+                Assert.IsNull(Combo(Caught(New(""), s)), "off");
+                var e = Combo(Caught(New("specialcombo"), s)); Assert.IsNotNull(e, "slot " + s); Assert.AreEqual(s, e.Int("slot")); Assert.AreEqual(21, e.Int("j")); Assert.Greater(e.Int("n"), 3);
+            }
+            Assert.IsNull(Combo(Caught(New("specialcombo"), -1)), "no piece there");
+            var g = New("specialcombo"); Still(g); foreach (int j in new[] { 0, 1, 2 }) g.gems[j] = 4; g.hpc[0] = 4; g.res = new Res { T = 0, Chain = 0 }; g.ev.Clear(); Rules.Step(g, 1 / 60.0);
+            Assert.IsTrue(g.ev.Any(e => e.T == "hpiece" && e.Str("op") == "clear")); Assert.IsNull(Combo(g.ev), "a plain match is not one");
+        }
+        [Test]
+        public void VessasComboBreaksTheGemsAroundHer()
+        {
+            var ev = Caught(New("specialcombo"), 0); Assert.AreEqual("burst", Combo(ev).Str("key"));
+            var b = ev.First(e => e.T == "blast" && e.Int("kind") == 7); Assert.AreEqual(21, b.Int("at")); Assert.Greater(b.Ints("cells").Count, 2);
+            Assert.IsTrue(b.Ints("cells").All(c => c >= 15 && c % 5 <= 2), "only squares around 21");
+        }
+        [Test]
+        public void MirelsComboHealsForEachGemBroken()
+        {
+            double Hp(string lab, out int n) { var g = New(lab); foreach (var h in g.team) { h.Max = 1000; h.Hp = 100; } var ev = Caught(g, 1, 1); n = Combo(ev)?.Int("n") ?? 0; return g.team[0].Hp; }
+            double off = Hp("", out _), on = Hp("specialcombo", out int gems); Assert.Greater(gems, 3); Assert.AreEqual(off + 1000 * Data.ComboHeal * gems, on, 1e-6);
+        }
+        [Test]
+        public void ThornesComboShieldsTheHeroesOverTheBlast()
+        {
+            var g = New("specialcombo"); Caught(g, 2, 1); Assert.AreEqual(Data.ComboShield * 4, g.team[1].Shield, 1e-6, "four gems broke under slot 1: the blast's own gem was matched");
+            Assert.Greater(g.team[3].Shield, 0); Assert.AreEqual(0, g.team[0].Shield, "only matched gems under slot 0");
+        }
+        [Test]
+        public void SolasComboFillsEveryBarAndWrensSendsASecondMoth()
+        {
+            double Bar(string lab) { var g = New(lab); foreach (var h in g.team) h.Charge = 0; Caught(g, 3, 1); return g.team[2].Charge / g.team[2].Need; }
+            Assert.AreEqual(Bar("") + Data.ComboCharge, Bar("specialcombo"), 1e-6);
+            int Moths(string lab) => Caught(New(lab), 4).Count(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "moth");
+            Assert.AreEqual(1, Moths("")); Assert.AreEqual(2, Moths("specialcombo"));
+        }
+        [Test]
+        public void TheHeroPageSaysWhatACaughtPieceAdds()
+        {
+            foreach (var row in Data.Heroes) foreach (var h in row) StringAssert.DoesNotContain("  ", Rules.ComboText(h.Name));
+            var l = MenuText.PieceLines(new[] { "Vessa Coalheart" }, null, true); StringAssert.EndsWith("Caught by a blast or prism, it also breaks the gems around it.", l[1]);
+        }
         //MORE
     }
 }

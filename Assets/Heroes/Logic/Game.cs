@@ -118,7 +118,7 @@ namespace Heroes.Logic
     // colour K (shatter). Kind 6: the bottom N rows (wash). Kind 7: the gems in Cells (Afterimage, Dive); with Plain set, only
     // those that are plain when it happens. At is the cell the effect starts from. Cells is never changed once it is set.
     public sealed class Pop { public int At, Kind, K, N; public List<int> Cells; public bool Plain; }
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths; public List<(int j, int slot, List<int> cells)> Afters; }
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
     // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
     // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.

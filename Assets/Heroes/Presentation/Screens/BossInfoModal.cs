@@ -120,7 +120,7 @@ namespace Heroes.Presentation
         // how the pieces work, then each hero's power with its painted mark in the hero's element colour
         void PieceRows()
         {
-            var k = K; var lines = MenuText.PieceLines(team, x => AbilityChoices.PieceOf(x, Store)); Para(lines[0]); int n = 1;
+            var k = K; var lines = MenuText.PieceLines(team, x => AbilityChoices.PieceOf(x, Store), lab.specialcombo); Para(lines[0]); int n = 1;
             foreach (var name in team)
             {
                 var p = AbilityChoices.PieceOf(name, Store); if (p == null || n >= lines.Count) continue;
