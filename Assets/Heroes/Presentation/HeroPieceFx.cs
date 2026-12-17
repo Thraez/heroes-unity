@@ -43,6 +43,13 @@ namespace Heroes.Presentation
             switch (e.Str("key"))
             {
                 case "anvil":
+                    if (e.Has("to"))
+                    {
+                        // Lab: the small Anvil. Sparks fly up the column and her figure warms.
+                        for (int i = 0; i < 3; i++) BandShot.Dart(FxLayer.Travel, at, HeroesFx.Card(slot), 30 + 20 * i, 0.06f * i, k.moteTime, "kiln-spark", i, 34, null);
+                        fx.FigureGlow(slot, col, k.figureGlowTime, p => 0.6f * Ease.Bump(p, 0.4f), 1f, false, true, 1.2f);
+                        Open(at, col, k.burstSize, k); break;
+                    }
                     // the blast itself slams in through BoardFx.Born; this marks who left it
                     Open(at, col, k.burstSize * 1.3f, k);
                     break;
@@ -214,10 +221,10 @@ namespace Heroes.Presentation
                     {
                         // two blades, corner to corner of what the X reaches on the board, and every cut gem breaks in its colour
                         if (!Cell(j)) break;
-                        int r = j / 5, cc = j % 5;
+                        int r = j / 5, cc = j % 5, most = Rules.LightPiece(g, slot) ? 1 : 4;
                         for (int q = 0; q < 2; q++)
                         {
-                            int dir = q == 0 ? 1 : -1, up = Mathf.Min(r, dir > 0 ? cc : 4 - cc), dn = Mathf.Min(4 - r, dir > 0 ? 4 - cc : cc);
+                            int dir = q == 0 ? 1 : -1, up = Mathf.Min(most, r, dir > 0 ? cc : 4 - cc), dn = Mathf.Min(most, 4 - r, dir > 0 ? 4 - cc : cc);
                             if (up + dn == 0) continue;
                             Strip(HeroesFx.Cell(j - up * (5 + dir)), HeroesFx.Cell(j + dn * (5 + dir)), "dusk-slash", k.stripWidth.y, k.stripTime, 0.06f * q);
                         }

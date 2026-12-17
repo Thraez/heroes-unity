@@ -11,6 +11,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   after that, so stalling loses; a Rush no longer charges its own caster; single fights have more health and damage.
 - **Lab switch "Wounded heroes", 17 Dec** (off): a hero at 0 health stays, hits at half strength and cannot cast;
   6 matches of its colour or a heal bring it back until the boss is angry (`Data.WoundHit`, `WoundNeed`).
+- **Lab switch "Light hero pieces", 17 Dec** (off): Anvil, Moth, Graft and Scythe do one small thing for their hero's
+  ability instead of a big one (`Data.LightPowers`, key `lightpieces`).
 - **Boss effect sheets, 17 Dec** (`Boss/BossSheets.cs`, numbers in `BossSheetsTuning`): a burst for every boss death and
   broken mega, a swirl behind a charging boss, roots for the Colossus, frost and a slash for the Rime Warden, a gold bolt
   for the Veil Tyrant, a fire burst for the Cinder Swarm. The most a fight loads is now under 28 MB of sheets (was 24).

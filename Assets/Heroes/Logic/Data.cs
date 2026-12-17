@@ -55,7 +55,7 @@ namespace Heroes.Logic
     public sealed class SwitchDef { public string Key, Name, Text; public SwitchDef(string k, string n, string t) { Key = k; Name = n; Text = t; } }
     public sealed class WantDef { public string Short, Text; public WantDef(string s, string t) { Short = s; Text = t; } }
 
-    public sealed class PiecePowerDef { public string Key, Name, Text; public bool Passive; public PiecePowerDef(string k, string n, bool passive, string t) { Key = k; Name = n; Passive = passive; Text = t; } }
+    public sealed class PiecePowerDef { public string Key, Name, Text; public bool Passive, Light; public PiecePowerDef(string k, string n, bool passive, string t) { Key = k; Name = n; Passive = passive; Text = t; } }
 
     public static class Data
     {
@@ -158,6 +158,18 @@ namespace Heroes.Logic
             { "Wren Gloamweaver", new[] { new PiecePowerDef("afterimage", "Afterimage", false, "When I am cleared, I break the gems that land where my match was. If a blast cleared me, only the one that lands where I was."), ThreadPower } },
             { "Oska Deepfang", new[] { new PiecePowerDef("dive", "Dive", true, "When I fall two rows or more in one move, I break the two gems under me, once a move.") } },
         };
+        // Lab 'lightpieces': the small version of a power, by power key. Same key, so it keeps its icon and its place in the
+        // code; Light tells the rules which of the two it is.
+        static PiecePowerDef Small(string key, string name, string text) => new PiecePowerDef(key, name, false, text) { Light = true };
+        public static double AnvilCharge = 1;   // light Anvil: a plain match of three is worth 1
+        public static readonly Dictionary<string, PiecePowerDef> LightPowers = new Dictionary<string, PiecePowerDef> {
+            { "anvil", Small("anvil", "Anvil", "When I am cleared, my own ability charges a little more.") },
+            { "moth", Small("moth", "Moth", "When I am cleared, the gem nearest to me turns Dusk.") },
+            { "graft", Small("graft", "Graft", "When I am cleared, one gem touching me turns the colour of the hero over my column.") },
+            { "scythe", Small("scythe", "Scythe", "When I am cleared, the four gems at my corners break.") },
+        };
+        /// <summary>The small version of this power, or the power itself when it has none.</summary>
+        public static PiecePowerDef LightOf(PiecePowerDef p) => p != null && LightPowers.TryGetValue(p.Key, out var l) ? l : p;
         public static PiecePowerDef PieceOption(string hero, string key)
         {
             if (hero != null && PieceOptions.TryGetValue(hero, out var l)) foreach (var p in l) if (p.Key == key) return p;
@@ -293,6 +305,7 @@ namespace Heroes.Logic
             new SwitchDef("heropieces", "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board, from its first ability on. Its piece power works where it sits, or when it is cleared; a cleared hero piece comes back by turning a random gem of its colour into itself, or falls in among the next 5 new gems if there is none, and hero pieces side by side team up"),
             new SwitchDef("hpstart", "Pieces start on the board", "Pieces start on the board: with Hero pieces on, all five hero pieces take over random gems of their colours before the first move instead of coming after each hero's first ability"),
             new SwitchDef("hpcharge", "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, a hero's bar fills by a fifth for each match through its own piece and no longer from plain gems of its colour"),
+            new SwitchDef("lightpieces", "Light hero pieces", "Light hero pieces: with Hero pieces on, four piece powers get smaller and help their hero's own ability. Anvil charges Vessa, Moth turns one gem Dusk, Graft turns one gem, Scythe breaks only the four gems at its corners"),
             new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both"),
             new SwitchDef("chaintaper", "Long chains charge less", "Long chains charge less: from the fourth link of a chain on, each link fills ability bars 70% as much as the one before, never under a quarter of a plain match. Damage stays the same"),
             new SwitchDef("noblastchain", "Blasts do not chain", "Blasts do not chain: a blast or prism caught in another one's blast is cleared like a plain gem and does not go off"),

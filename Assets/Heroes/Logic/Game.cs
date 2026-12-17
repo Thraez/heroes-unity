@@ -29,6 +29,9 @@ namespace Heroes.Logic
         // Wounded heroes (17 Dec, the owner's question): a hero at 0 health stays and fights at half strength without its
         // ability, until a heal or Data.WoundNeed matches of its colour bring it back. Five wounded heroes is still a loss.
         public bool wounded;
+        // Light hero pieces (17 Dec): the four piece powers that put on a show as big as an ability do one small thing that
+        // helps their hero's own ability instead (Data.LightPowers).
+        public bool lightpieces;
         public static Lab Parse(string list)
         {
             var l = new Lab();

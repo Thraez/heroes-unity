@@ -59,22 +59,22 @@ namespace Heroes.Tests.PlayMode
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
 
         // The default team with one hero swapped for another, so only that hero's power is new on the board.
-        static IEnumerator BeginWith(int colour, int pick)
+        static IEnumerator BeginWith(int colour, int pick, string lab = "")
         {
             yield return Begin();
             var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(i, i == colour ? pick : 1);
             var hg = FxCapture.Game;
-            hg.StartWith(new GameOptions { Seed = 7, Boss = 0, Team = t, Mode = "moves", Lab = Lab.Parse("heropieces,hpstart,freepick") });
+            hg.StartWith(new GameOptions { Seed = 7, Boss = 0, Team = t, Mode = "moves", Lab = Lab.Parse("heropieces,hpstart,freepick" + lab) });
             yield return Quiet(hg.Game); yield return FxCapture.Frames(5);
             Assert.AreEqual(Data.Heroes[colour][pick].Name, hg.Game.team[colour].Name);
         }
 
         // One power on its own: lay the board, take the staged swap, wait for the power and shoot it. The same boards are
         // played in HeroPieceTests, so the event is sure.
-        static IEnumerator One(string key, int colour, int pick, string[] rows, (int, int)[] at, int a, int b, int frames, System.Action<Game> more = null, string name = null)
+        static IEnumerator One(string key, int colour, int pick, string[] rows, (int, int)[] at, int a, int b, int frames, System.Action<Game> more = null, string name = null, string lab = "")
         {
             name ??= key;
-            yield return BeginWith(colour, pick);
+            yield return BeginWith(colour, pick, lab);
             var hg = FxCapture.Game; var g = hg.Game;
             Set(g, rows, at); more?.Invoke(g);
             yield return FxCapture.Frames(20);
@@ -257,6 +257,13 @@ namespace Heroes.Tests.PlayMode
 
         // With no blast on the board her moth flutters up and fades.
         [UnityTest] public IEnumerator MothMiss() => One("moth", 4, 1, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 9, null, "moth_miss");
+
+        // Lab 'lightpieces': the four small powers on the boards above.
+        static readonly string[] DuskRows = { "02314", "14203", "34120", "20431", "42304" };
+        [UnityTest] public IEnumerator LightAnvil() => One("anvil", 0, 1, Still, new[] { (0, 20) }, 17, 22, 8, null, "light_anvil", ",lightpieces");
+        [UnityTest] public IEnumerator LightMoth() => One("moth", 4, 1, DuskRows, new[] { (4, 11) }, 16, 17, 9, null, "light_moth", ",lightpieces");
+        [UnityTest] public IEnumerator LightGraft() => One("graft", 2, 2, new[] { "01342", "42103", "32410", "10234", "21302" }, new[] { (2, 11) }, 16, 17, 10, null, "light_graft", ",lightpieces");
+        [UnityTest] public IEnumerator LightScythe() => One("scythe", 4, 2, DuskRows, new[] { (4, 11) }, 16, 17, 10, null, "light_scythe", ",lightpieces");
 
         // Quill's own match lands on the boss a second time.
         [UnityTest] public IEnumerator Ditto() => One("ditto", 4, 3, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 24);
