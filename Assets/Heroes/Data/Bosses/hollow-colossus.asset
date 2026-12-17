@@ -24,8 +24,8 @@ MonoBehaviour:
     for 2 moves, and its sweep hits everyone.'
   - Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage
     while it charges to break it.
-  - 'Roots: with Boss pieces on, each strike and root slam grows a shell over a gem
-    in the struck hero''s column. Two matches beside a shell crack it for charge.'
+  - 'Shells: with Boss pieces on, each strike and root slam grows a shell over a
+    gem in the struck hero''s column. Two matches beside a shell crack it for charge.'
   hp: 11000
   solo:
     hp: 12800
@@ -80,7 +80,7 @@ MonoBehaviour:
     attacks every 3 moves. Its strike lands on whoever dealt the most damage over
     the last 5 moves, its root slam hits one hero and locks that hero''s column for
     2 moves, and its sweep hits everyone.","Every 4th attack is the Hollow Crush,
-    a mega worth 3 strikes. Deal enough damage while it charges to break it.","Roots:
+    a mega worth 3 strikes. Deal enough damage while it charges to break it.","Shells:
     with Boss pieces on, each strike and root slam grows a shell over a gem in the
     struck hero''s column. Two matches beside a shell crack it for charge."],"hp":11000.0,"solo":{"hp":12800.0,"dmg":7.0,"par":40},"first":4,"turns":3,"par":45,"grow":1.03,"pattern":["strike","slash","sweep"],"strike":12.0,"sweep":7.0,"frost":0.0,"slash":10.0,"drain":0.15,"drainAll":0.0,"ice":0,"thaw":0,"slashThaw":2,"hushMoves":0,"mega":{"name":"Hollow
     Crush","kind":"strike","mul":3.0,"turns":5,"ice":0,"hush":false},"megaBreak":0.06,"pieces":["spike","shell"],"pieceAt":0,"spike":1.5,"rootShells":1,"chillThaw":0,"veilSwaps":0,"embers":0,"emberBurn":0.0,"logicBody":"#2b2338","logicRim":"#5b4a78","logicEye":"#c25bff","body":{"r":0.22745098173618318,"g":0.19607843458652497,"b":0.14901961386203767,"a":1.0},"rim":{"r":0.5607843399047852,"g":0.8313725590705872,"b":0.3686274588108063,"a":1.0},"accent":{"r":0.5607843399047852,"g":0.8313725590705872,"b":0.3686274588108063,"a":1.0},"core":{"r":0.7607843279838562,"g":0.35686275362968447,"b":1.0,"a":1.0},"note":"","codeBaseline":""}'

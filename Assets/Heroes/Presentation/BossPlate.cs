@@ -304,8 +304,8 @@ namespace Heroes.Presentation
             plTags.Clear();
             void Add(string text, int c, bool ban = false, string icon = null) => plTags.Add(new StatusTag { text = text, c = Mathf.Clamp(c, 0, 4), ban = ban, icon = icon });
             // how near a charging mega is to breaking (its name and wait are in the attack box)
-            int marks = Rules.MarksLeft(g);
-            if (marks > 0) Add("Clear " + marks + (marks == 1 ? " marked square" : " marked squares"), 0, false, "mega");
+            int marks = Rules.MarksLeft(g); bool roots = Rules.RootsOn(g.lab, b.D);
+            if (marks > 0) Add("Clear " + marks + (roots ? marks == 1 ? " root" : " roots" : marks == 1 ? " marked square" : " marked squares"), 0, false, "mega");
             else if (b.Kind == "mega" && !b.Broken && b.MegaNeed > 0) Add("Break it: " + Mathf.Clamp(Mathf.FloorToInt((float)(b.Mdmg / b.MegaNeed * 100)), 0, 100) + "%", 0, false, "mega");
             // its anger: a warning for the last five calm moves, then how much harder it hits for it
             int calm = Data.RageAfter + 1 - Rules.BossMoves(g);
@@ -584,7 +584,7 @@ namespace Heroes.Presentation
                 if (best >= 0) { key = g.piece[best].K; return PieceTrait(key, D); }
                 if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTrait(key, D); }
             }
-            var list = BossTraits(D, g.lab.counter);
+            var list = BossTraits(D, g.lab.counter, Rules.RootsOn(g.lab, D));
             int i = Mathf.FloorToInt(hudClock / Mathf.Max(1f, Tuning<BossPlateTuning>.I.traitCycle)) % list.Count;
             key = list[i].Key; return list[i].Value;
         }
@@ -611,7 +611,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The boss's own traits, each a name and one short line built from its rules data. Public for tests.</summary>
-        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false)
+        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false)
         {
             var list = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
             void Add(string key, string name, string text) => list.Add(new KeyValuePair<string, KeyValuePair<string, string>>(key, Pair(name, text)));
@@ -636,7 +636,7 @@ namespace Heroes.Presentation
                 string what = Num(D.Mega.Mul) + "x " + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";
                 if (D.Mega.Hush) what += " that silences";
-                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (counter ? "Clear the squares it marks to stop it" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to break it"));
+                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (roots ? "Clear its roots off the board to make it drop its arm" : counter ? "Clear the squares it marks to stop it" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to break it"));
             }
             if (list.Count == 0) Add("strike", "Boss", D.Line ?? "");
             return list;

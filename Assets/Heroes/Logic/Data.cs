@@ -225,7 +225,7 @@ namespace Heroes.Logic
         // drags on gets dangerous while a quick one stays safe.
         public static readonly BossDef[] Bosses = {
             new BossDef { Name = "The Hollow Colossus", El = 2, Line = "Heavy strikes on whoever hurts it most.", Rule = "topdmg",
-                Traits = new[] { "Heavy: attacks every 3 moves. Its strike lands on whoever dealt the most damage over the last 5 moves, its root slam hits one hero and locks that hero's column for 2 moves, and its sweep hits everyone.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it.", "Roots: with Boss pieces on, each strike and root slam grows a shell over a gem in the struck hero's column. Two matches beside a shell crack it for charge." },
+                Traits = new[] { "Heavy: attacks every 3 moves. Its strike lands on whoever dealt the most damage over the last 5 moves, its root slam hits one hero and locks that hero's column for 2 moves, and its sweep hits everyone.", "Every 4th attack is the Hollow Crush, a mega worth 3 strikes. Deal enough damage while it charges to break it.", "Shells: with Boss pieces on, each strike and root slam grows a shell over a gem in the struck hero's column. Two matches beside a shell crack it for charge." },
                 Solo = new SoloDef { Hp = 12800, Dmg = 7, Par = 40 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Hollow Crush", Kind = "strike", Mul = 3, T = 5 },
                 Hp = 11000, First = 4, Turns = 3, Strike = 12, Sweep = 7, Slash = 10, SlashThaw = 2, Grow = 1.03, Drain = 0.15, Par = 45, Pat = new[] { "strike", "slash", "sweep" },
                 PieceAt = 0, RootShells = 1, Pieces = new[] { "spike", "shell" }, Spike = 1.5, Body = "#2b2338", Rim = "#5b4a78", Eye = "#c25bff" },
@@ -259,6 +259,9 @@ namespace Heroes.Logic
         public const int MarkLong = 3, MarkWide = 2;
         public static double CounterHit = 2, CounterSweep = 1;
         public static double RageGrow = 1.05;
+        // Lab 'roots': the Colossus's mega starts with RootStart roots (two by two) and holds at most RootMost. Each one left
+        // costs a sixth of CounterHit, the same price as a marked square.
+        public const int RootStart = 2, RootMost = 6;
         // Lab 'specialcombo': what a piece adds when a blast or a prism catches it, by its hero. Mirel heals ComboHeal of full
         // health and Thorne shields the hero above ComboShield for each gem broken, Sola fills ComboCharge of every bar, and
         // a hero with nothing of its own hits for ComboHit attacks.

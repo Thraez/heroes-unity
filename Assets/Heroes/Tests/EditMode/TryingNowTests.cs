@@ -125,6 +125,71 @@ namespace Heroes.Tests.EditMode
             foreach (var row in Data.Heroes) foreach (var h in row) StringAssert.DoesNotContain("  ", Rules.ComboText(h.Name));
             var l = MenuText.PieceLines(new[] { "Vessa Coalheart" }, null, true); StringAssert.EndsWith("Caught by a blast or prism, it also breaks the gems around it.", l[1]);
         }
-        //MORE
+        // ---- the Colossus's roots ----
+
+        static void Raise(Game g) { var b = g.boss; b.Kind = "mega"; b.Alt = null; b.Broken = false; b.Timer = 5; b.Target = 4; Rules.MarkCounter(g); }
+        /// <summary>One move of the boss's clock, with nothing cleared.</summary>
+        static List<GameEvent> Move(Game g) { var o = new List<GameEvent>(); g.pendTick = 1; Steps(g, 1, o); return o; }
+
+        [Test]
+        public void OnlyTheColossusGrowsRootsFourOfThemInASquare()
+        {
+            for (int seed = 1; seed < 30; seed++)
+            {
+                var g = New("roots", 0, seed); Raise(g); var m = g.boss.Marks; Assert.AreEqual(4, m.Distinct().Count()); Assert.AreEqual(6, g.boss.MegaNeed); Assert.AreEqual(4, Rules.MarksLeft(g));
+                Assert.AreEqual(1, m.Max(j => j % 5) - m.Min(j => j % 5)); Assert.AreEqual(1, m.Max(j => j / 5) - m.Min(j => j / 5));
+                Assert.Contains(g.boss.RootFrom, m); Assert.IsFalse(m.Contains(g.boss.RootTo)); Assert.IsTrue(Rules.GemAdj(g.boss.RootFrom, g.boss.RootTo));
+            }
+            var r = New("roots", 1); Raise(r); Assert.IsNull(r.boss.Marks); var c = New("roots,counter", 1); Raise(c); Assert.AreEqual(6, c.boss.Marks.Count, "the boss counter still marks six squares on the others");
+            var off = New("", 0); Raise(off); Assert.IsNull(off.boss.Marks);
+        }
+        [Test]
+        public void OneRootGrowsAMoveWhereTheShootPointsUpToSix()
+        {
+            var g = New("roots"); Still(g); Raise(g);
+            for (int n = 5; n <= 8; n++)
+            {
+                int to = g.boss.RootTo; var ev = Move(g); if (n > 6) { Assert.AreEqual(6, g.boss.Marks.Count); Assert.IsFalse(ev.Any(e => e.T == "rootgrow")); continue; }
+                Assert.AreEqual(n, g.boss.Marks.Count); Assert.Contains(to, g.boss.Marks); Assert.AreEqual(to, ev.Single(e => e.T == "rootgrow").Int("to"));
+            }
+        }
+        [Test]
+        public void ClearingTheRootAShootComesFromMakesItWither()
+        {
+            var g = New("roots"); Still(g); Raise(g); g.boss.Marks = new List<int> { 0, 1, 5, 6 }; g.boss.RootFrom = 1; g.boss.RootTo = 2; foreach (int j in new[] { 0, 1, 2 }) g.gems[j] = 4;
+            g.res = new Res { T = 0, Chain = 0 }; var o = new List<GameEvent>(); Steps(g, 1, o); Assert.AreEqual(-1, g.boss.RootTo); Assert.AreEqual(2, Rules.MarksLeft(g));
+            g.res = null; var ev = Move(g); Assert.IsFalse(ev.Any(e => e.T == "rootgrow")); Assert.AreEqual(2, g.boss.Marks.Count); Assert.GreaterOrEqual(g.boss.RootTo, 0, "a new shoot starts");
+        }
+        [Test]
+        public void TheLastRootDropsTheArmAndTheColossusPlacesNoSpikes()
+        {
+            var g = New("roots"); Still(g); Raise(g); g.boss.Marks = new List<int> { 0, 2 }; foreach (int j in new[] { 0, 1, 2 }) g.gems[j] = 4;
+            g.res = new Res { T = 0, Chain = 0 }; var o = new List<GameEvent>(); Steps(g, 1, o); Assert.IsTrue(g.boss.Broken); Assert.Greater(g.vuln, 0); Assert.AreEqual(1, o.Count(e => e.T == "megabreak"));
+            Assert.IsTrue(Placed("pieces", 4).Contains("spike")); CollectionAssert.DoesNotContain(Placed("pieces,roots", 4), "spike"); CollectionAssert.Contains(Placed("pieces,roots", 4), "shell");
+        }
+        static List<string> Placed(string lab, int seeds)
+        {
+            var l = new List<string>();
+            for (int seed = 1; seed <= seeds; seed++)
+            {
+                var g = New(lab, 0, seed); g.boss.Timer = 1; foreach (var h in g.team) h.Max = h.Hp = 1e6;
+                for (int i = 0; i < 12; i++) { g.boss.Timer = 1; foreach (var e in Move(g)) if (e.T == "piece" && e.Str("op") == "place") l.Add(e.Str("k")); g.res = null; g.queue.Clear(); g.over = false; }
+            }
+            return l;
+        }
+        [Test]
+        public void RootsLeftCostTheTargetAThirdOfItsHealthEach()
+        {
+            var g = New("roots"); Still(g); Raise(g); foreach (var h in g.team) h.Max = h.Hp = 900; g.boss.Marks = new List<int> { 12, 13 }; g.boss.Timer = 1;
+            var ev = Move(g); var hurt = ev.First(e => e.T == "hurt"); Assert.AreEqual(900 * Data.CounterHit * 2 / 6, hurt.Num("d") + hurt.Num("blocked"), 1);
+            StringAssert.Contains("33%", MenuText.MegaLine(Data.Bosses[0], 6, 0, false, false, true));
+        }
+        [Test]
+        public void AFightPlaysTheSameFromACopyWithEverySwitchOn()
+        {
+            var g = New("roots,boardcast,specialcombo,pieces,elements,teamup,break,fusion,combo"); g.boss.Timer = 1; Raise(g); var c = GameCopy.Of(g);
+            foreach (var x in new[] { g, c }) for (int i = 0; i < 3000 && !x.over; i++) { if (Rules.CanSwap(x)) for (int j = 0; j < 24; j++) if ((j % 5 < 4 && Rules.SwapGems(x, j, j + 1)) || (j < 20 && Rules.SwapGems(x, j, j + 5))) break; Rules.Step(x, 1 / 60.0); x.ev.Clear(); }
+            Assert.AreEqual(g.dealt, c.dealt, 1e-6); CollectionAssert.AreEqual(g.gems, c.gems); Assert.AreEqual(g.boss.RootTo, c.boss.RootTo);
+        }
     }
 }

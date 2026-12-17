@@ -194,9 +194,12 @@ namespace Heroes.Presentation
         }
 
         /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
-        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false)
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false)
         {
             var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
+            if (roots)
+                return "Every " + Data.MegaEvery + "th attack. It raises its arm for " + Wait(m.T, sooner, timed) + " and grows <b>" + Number(Data.RootStart * Data.RootStart) + " roots</b> on the board, one more each move, up to " + Number(Data.RootMost) + ". A shoot shows where the next one goes: clear the root it comes from and it withers. "
+                    + "Clear every root and the arm drops and the boss is dazed. Each root left costs its target <b>" + (int)JsMath.Round(100 * Data.CounterHit / Data.RootMost) + "% of full health</b>.";
             if (counter)
                 return "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(m.T, sooner, timed) + " and marks <b>" + Number(marks) + " squares</b> of the board. Clear the gem on each one and the mega is stopped and the boss dazed. "
                     + "Each square left costs " + (sweep ? "<b>every hero " : "<b>its target ") + (int)JsMath.Round(100 * (sweep ? Data.CounterSweep : Data.CounterHit) / marks) + "% of full health</b>.";

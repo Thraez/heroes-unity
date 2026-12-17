@@ -92,7 +92,7 @@ namespace Heroes.Logic
         static void SetBoss(Game g, int i)
         {
             var D = Bosses[g.single ? i : g.fights[i]]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
-            g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = g.lab.counter ? MarkLong * MarkWide : (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
+            g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = MarksOn(g.lab, D) ? MarkLong * MarkWide : (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
             PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }
         static void NextBoss(Game g)
@@ -112,29 +112,51 @@ namespace Heroes.Logic
         {
             var b = g.boss; var D = b.D; var L = Living(g); bool mega = b.N % MegaEvery == MegaEvery - 1;
             b.Kind = mega ? "mega" : D.Pat[b.NN % D.Pat.Length]; b.Alt = null;
-            if (!mega && g.lab.pieces && b.NN % D.Pat.Length == D.PieceAt) { b.Alt = b.Kind; b.Kind = "piece"; b.Pk = D.Pieces[b.Pn % D.Pieces.Length]; }
+            if (!mega && g.lab.pieces && b.NN % D.Pat.Length == D.PieceAt) { b.Alt = b.Kind; b.Kind = "piece"; b.Pk = D.Pieces[b.Pn % D.Pieces.Length]; if (RootsOn(g.lab, D) && b.Pk == "spike") b.Pk = "shell"; }
             b.Timer = Math.Max(1, (mega ? D.Mega.T : D.Turns) - (g.con.Contains("sooner") ? 1 : 0)); b.Mdmg = 0; g.spUsed = false; b.Broken = false;
             b.Target = Aimed(b) && L.Count > 0 ? L[Pick(g, L.Count)].Slot : -1;
             // frost picks its cells now, not at the hit, so the board can show where it will land (polish round 5)
             b.Frost = b.Kind == "frost" ? PickFree(g, D.Ice) : null;
             b.Marks = null; if (mega) MarkCounter(g);
         }
+        /// <summary>Lab 'roots': this boss's mega grows roots (the Colossus, the one boss whose strikes leave shells).</summary>
+        public static bool RootsOn(Lab lab, BossDef d) => lab != null && d != null && lab.roots && d.RootShells > 0;
+        /// <summary>This boss's mega is stopped by clearing squares, not by damage: the boss counter, or the Colossus's roots.</summary>
+        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter || RootsOn(lab, d);
         /// <summary>Lab 'counter': the mega being planned marks its patch, lying or standing, away from shells when it can (a
         /// shelled gem needs two matches next to it first). Does nothing with the switch off.</summary>
         public static void MarkCounter(Game g)
         {
-            if (!g.lab.counter) return;
-            var b = g.boss; List<int> best = null; int few = 99;
+            var b = g.boss; if (!MarksOn(g.lab, b.D)) return; bool roots = RootsOn(g.lab, b.D);
+            List<int> best = null; int few = 99;
             for (int n = 0; n < 12 && few > 0; n++)
             {
-                bool lying = Pick(g, 2) == 0; int w = lying ? MarkLong : MarkWide, t = lying ? MarkWide : MarkLong, r = Pick(g, g.GR - t + 1), c = Pick(g, Gemc - w + 1); var l = new List<int>();
+                bool lying = Pick(g, 2) == 0; int w = roots ? RootStart : lying ? MarkLong : MarkWide, t = roots ? RootStart : lying ? MarkWide : MarkLong, r = Pick(g, g.GR - t + 1), c = Pick(g, Gemc - w + 1); var l = new List<int>();
                 for (int y = 0; y < t; y++) for (int x = 0; x < w; x++) l.Add((r + y) * Gemc + c + x);
                 int shells = l.Count(j => Shelled(g, j)); if (shells < few) { few = shells; best = l; }
             }
-            b.Marks = best; b.Mdmg = 0; b.MegaNeed = best.Count; Ev(g, E("marks").Add("cells", new List<int>(best)));
+            b.Marks = best; b.Mdmg = 0; b.MegaNeed = roots ? RootMost : best.Count; Ev(g, E("marks").Add("cells", new List<int>(best)).Add("roots", roots));
+            if (roots) { b.Mdmg = b.MegaNeed - best.Count; PlanRoot(g); }
+        }
+        // Lab 'roots': one shoot at a time, picked a move ahead so the board can show it. It leaves from a root still standing
+        // for a square beside it that is not shelled; clear that root first and the shoot withers.
+        static void PlanRoot(Game g)
+        {
+            var b = g.boss; b.RootTo = b.RootFrom = -1; if (b.Marks == null || b.Marks.Count >= RootMost) return;
+            var l = new List<(int from, int to)>();
+            for (int i = 0; i < g.gems.Length; i++) if (b.Marks.Contains(i)) for (int j = 0; j < g.gems.Length; j++) if (GemAdj(i, j) && !b.Marks.Contains(j) && !Shelled(g, j)) l.Add((i, j));
+            if (l.Count == 0) return; var at = l[Pick(g, l.Count)]; b.RootFrom = at.from; b.RootTo = at.to;
+        }
+        // One move of the boss's clock: the shoot becomes a root, if the root it came from still stands, and the next is picked.
+        static void GrowRoot(Game g)
+        {
+            var b = g.boss; if (!RootsOn(g.lab, b.D) || MarksLeft(g) == 0) return;
+            if (b.RootTo >= 0 && b.Marks.Contains(b.RootFrom) && !b.Marks.Contains(b.RootTo) && b.Marks.Count < RootMost)
+            { b.Marks.Add(b.RootTo); b.Mdmg = b.MegaNeed - b.Marks.Count; Ev(g, E("rootgrow").Add("from", b.RootFrom).Add("to", b.RootTo)); }
+            PlanRoot(g);
         }
         /// <summary>The marked squares the charging mega still has; 0 when it has none, is stopped, or the switch is off.</summary>
-        public static int MarksLeft(Game g) { var b = g.boss; return g.lab.counter && b != null && b.Kind == "mega" && !b.Broken && b.Marks != null ? b.Marks.Count : 0; }
+        public static int MarksLeft(Game g) { var b = g.boss; return b != null && MarksOn(g.lab, b.D) && b.Kind == "mega" && !b.Broken && b.Marks != null ? b.Marks.Count : 0; }
         // Any gem that leaves a marked square clears the mark: matched, blasted or broken by an ability. The last one stops the
         // mega and dazes the boss. What was left of the wait still runs, so being early buys free moves.
         static void CounterClear(Game g, bool[] gone)
@@ -142,6 +164,7 @@ namespace Heroes.Logic
             if (MarksLeft(g) == 0) return;
             var b = g.boss; var hit = b.Marks.Where(j => gone[j]).ToList(); if (hit.Count == 0) return;
             b.Marks.RemoveAll(j => gone[j]); b.Mdmg = b.MegaNeed - b.Marks.Count; Ev(g, E("unmark").Add("cells", hit).Add("left", b.Marks.Count));
+            if (!b.Marks.Contains(b.RootFrom)) b.RootTo = b.RootFrom = -1;
             if (b.Marks.Count == 0) { b.Broken = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true)); }
         }
         // Moves of damage the Colossus remembers (g.hist), not counting the move in play (g.mv).
@@ -280,7 +303,7 @@ namespace Heroes.Logic
             if (k == "mega")
             {
                 g.megaLanded++;
-                double left = g.lab.counter && b.Marks != null ? (double)b.Marks.Count / b.MegaNeed : -1;   // the share of the marks not cleared
+                double left = MarksOn(g.lab, D) && b.Marks != null ? (double)b.Marks.Count / b.MegaNeed : -1;   // the share of the marks not cleared
                 if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, left >= 0 ? x.Max * CounterSweep * left : D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
                 else if (h != null) { var hit = StrikeHero(g, h, left >= 0 ? h.Max * CounterHit * left : D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); }
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
@@ -942,6 +965,7 @@ namespace Heroes.Logic
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
             var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
+            else if (RootsOn(g.lab, b.D)) GrowRoot(g);
             else if (b.D.ChillThaw > 0)
             {
                 // Chill (Rime Warden): a move with no attack still frosts one gem over. IceRandom keeps MinPlays plays open.

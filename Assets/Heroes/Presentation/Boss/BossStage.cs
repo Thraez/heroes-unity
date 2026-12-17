@@ -467,7 +467,9 @@ namespace Heroes.Presentation
             // the warning waits for the previous attack's beat to finish; a charge that is already running stays on
             bool mega = live && b.Kind == "mega" && !b.Broken && (megaWas || !beatOn);
             float charge = mega ? Mathf.Clamp01(1f - (b.Timer - 1f) / Mathf.Max(1, b.D.Mega.T)) : 0;
-            float cracks = mega && b.MegaNeed > 0 ? Mathf.Clamp01((float)(b.Mdmg / b.MegaNeed)) : 0;
+            float cracks = !mega || b.MegaNeed <= 0 ? 0 : Rules.RootsOn(fx.G.lab, b.D) && b.Marks != null
+                ? 1 - Mathf.Clamp01(b.Marks.Count / (float)(Data.RootStart * Data.RootStart))   // the roots it started with; more only undo the cracks
+                : Mathf.Clamp01((float)(b.Mdmg / b.MegaNeed));
             if (mega) View.MegaCharge(charge, cracks);
             if (!mega) lastCracks = -1;
             else { if (lastCracks >= 0 && cracks > lastCracks + 0.001f) crackFlashAt = HeroesFx.Now; lastCracks = cracks; }

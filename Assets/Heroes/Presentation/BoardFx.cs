@@ -1098,12 +1098,13 @@ namespace Heroes.Presentation
             var shot = fx.Cine != null ? fx.Cine.Shot : null;
             bool inFlight = shot != null && shot.sp != null && shot.sp.Kind == "sunspot" && !Abilities.Sunspot.Landed;
             if (lit >= 0 && sunMark == null && !inFlight) { sunLight = 0; sunMark = SunMark(lit); sunCell = lit; }
-            int order = 0; bool marked = Rules.MarksLeft(g) > 0;
+            int order = 0; bool marked = Rules.MarksLeft(g) > 0, roots = marked && Rules.RootsOn(g.lab, g.boss.D);
+            UpdateShoot(roots ? g.boss.RootFrom : -1, roots ? g.boss.RootTo : -1);
             for (int j = 0; j < 25; j++)
             {
                 // Lab 'counter': the squares the mega marked. They belong to the square, so they do not ride a gem's fall
                 bool mark = marked && g.boss.Marks.Contains(j);
-                if (mark && (megaMark[j] == null || !megaMark[j].Alive)) megaMark[j] = MegaMark(j);
+                if (mark && (megaMark[j] == null || !megaMark[j].Alive)) megaMark[j] = roots ? RootMark(j) : MegaMark(j);
                 else if (!mark && megaMark[j] != null) { EndItem(megaMark[j]); megaMark[j] = null; }
                 var p = g.piece != null && j < g.piece.Length ? g.piece[j] : null;
                 bool ember = p != null && p.K == "ember" && fx.PieceShown(j);
@@ -1194,6 +1195,66 @@ namespace Heroes.Presentation
                 glow.color = new Color(hot.r, hot.g, hot.b, a * Mathf.Lerp(0.14f, last ? 0.42f : 0.28f, br));
             };
             return grp;
+        }
+
+        // ---- the Colossus's roots (Lab 'roots') ----
+        // The painted vine is green; this tint turns it into the brown of its body's roots.
+        static readonly Color RootTint = new Color(1f, 0.62f, 0.86f), RootLight = new Color(0.72f, 0.4f, 1f);
+
+        /// <summary>One rooted square: thorny roots round its rim, so the gem stays readable, over a violet glow that beats
+        /// faster on the last move. It grows out of the middle. Without the painting it is the plain mark.</summary>
+        FxItem RootMark(int j)
+        {
+            var vine = FxArt.Get("grove-vine", 0); if (vine == null) return MegaMark(j);
+            const float Size = 168, Wide = 214, Thick = 54;
+            var grp = S.Group(FxLayer.BoardFx, HeroesFx.Cell(j), 99999f, null, 0, true); float h = Size * 0.5f;
+            var glow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * Size * 1.25f, FxMat.Add(1.2f));
+            var lines = new List<UnityEngine.UI.Image>();
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * 90; var dir = new Vector2(Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad));
+                var l = KidImage(grp.rt, vine, dir * h, new Vector2(Wide, Thick), FxMat.Alpha()); l.rectTransform.localRotation = Quaternion.Euler(0, 0, -a); lines.Add(l);
+            }
+            float born = HeroesFx.Now;
+            grp.tick = (it, p) =>
+            {
+                bool calm = S.feel != null && S.feel.reducedMotion, last = fx.G != null && fx.G.boss != null && fx.G.boss.Timer <= 1;
+                float t = HeroesFx.Now - born, a = Mathf.Clamp01(t / 0.15f), br = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2 * (last ? 2.6f : 1f));
+                it.rt.localScale = Vector3.one * (calm ? 1 : Mathf.Lerp(0.25f, 1f, Ease.OutBack(Mathf.Clamp01(t / 0.45f), 1.6f)));
+                var c = Color.Lerp(RootTint, Color.white, last ? br * 0.35f : 0); c.a = a; foreach (var l in lines) l.color = c;
+                glow.color = new Color(RootLight.r, RootLight.g, RootLight.b, a * Mathf.Lerp(0.2f, last ? 0.6f : 0.38f, br));
+            };
+            return grp;
+        }
+
+        FxItem shoot; int shootFrom = -1, shootTo = -1;
+        // Where the next root grows: a thin root reaches out of the square it comes from and into the next, over a faint glow.
+        void UpdateShoot(int from, int to)
+        {
+            if (shoot != null && (from != shootFrom || to != shootTo || !shoot.Alive)) { EndItem(shoot); shoot = null; }
+            shootFrom = from; shootTo = to; if (shoot != null || from < 0 || to < 0) return;
+            var vine = FxArt.Get("grove-vine", 1); if (vine == null) return;
+            Vector2 a = HeroesFx.Cell(from), b = HeroesFx.Cell(to), d = (b - a).normalized; float gap = (b - a).magnitude;
+            var grp = S.Group(FxLayer.BoardFx, Vector2.Lerp(a, b, 0.5f), 99999f, null, 0, true);
+            var glow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), d * gap * 0.5f, Vector2.one * 190, FxMat.Add(1f));
+            var line = KidImage(grp.rt, vine, d * gap * 0.12f, new Vector2(gap * 0.75f, 40), FxMat.Alpha()); line.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            float born = HeroesFx.Now;
+            grp.tick = (it, p) =>
+            {
+                bool calm = S.feel != null && S.feel.reducedMotion; float t = HeroesFx.Now - born, br = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(t * 4f), on = Mathf.Clamp01((t - 0.3f) / 0.4f);
+                var c = RootTint; c.a = on * Mathf.Lerp(0.65f, 0.95f, br); line.color = c;
+                line.rectTransform.localScale = new Vector3(calm ? 1 : Mathf.Lerp(0.4f, 1f, Ease.OutCubic(on)) * Mathf.Lerp(0.94f, 1.04f, br), 1, 1);
+                glow.color = new Color(RootLight.r, RootLight.g, RootLight.b, on * Mathf.Lerp(0.1f, 0.26f, br));
+            };
+            shoot = grp;
+        }
+
+        /// <summary>A root has just grown on this square: crumbs of earth and a puff of violet. The root itself is drawn from state.</summary>
+        public void RootGrew(int j)
+        {
+            if (S == null || j < 0 || j >= 25) return;
+            Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), RootLight, 200, 0.45f, 1.5f);
+            Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), Fx.Glints(new Color(0.75f, 0.5f, 0.35f), RootLight).Count(8));
         }
 
         /// <summary>Marked squares were cleared: each one bursts, and a number over the last says how many are left.</summary>

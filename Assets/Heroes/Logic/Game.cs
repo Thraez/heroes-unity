@@ -110,6 +110,8 @@ namespace Heroes.Logic
         // mark them before the hit; null when the planned attack is not frost. The hit ices these cells, skipping any that
         // are already iced by then, and still keeps MinPlays plays open.
         public List<int> Frost;
+        // Lab 'roots': where the next root grows, and the root it grows from; -1 when nothing can.
+        public int RootTo = -1, RootFrom = -1;
         // Lab 'counter': the marked squares the charging mega still has, or null. MegaNeed and Mdmg then count squares, not damage.
         public List<int> Marks;
     }

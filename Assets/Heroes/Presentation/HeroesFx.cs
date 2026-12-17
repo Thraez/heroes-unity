@@ -697,6 +697,7 @@ namespace Heroes.Presentation
                 case "shuffle": Board.Shuffle(); HeroesAudio.Play(SoundId.BoardClear, 1, 0.7f); break;
                 case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
+                case "rootgrow": Board.RootGrew(e.Int("to")); break;
                 case "unmark": Board.Unmarked(e.Ints("cells"), e.Int("left")); break;
                 case "chain":
                     {
