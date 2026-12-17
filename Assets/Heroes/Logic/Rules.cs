@@ -613,6 +613,19 @@ namespace Heroes.Logic
             return r;
         }
 
+        /// <summary>Lab 'boardcast': what the board adds to this hero's ability if it went off now. Cells are the gems that count,
+        /// Add is a share: of the hit (nuke), of full health (swell), of the shield (shield). Cells is empty when nothing counts.</summary>
+        public static (List<int> Cells, double Add) CastBonus(Game g, Hero h)
+        {
+            var l = new List<int>(); if (!g.lab.boardcast || h == null || h.Sp == null) return (l, 0);
+            switch (h.Sp.Kind)
+            {
+                case "nuke": for (int j = 0; j < g.sg.Length && l.Count < CastBlasts; j++) if (g.sg[j] == 1 && g.gems[j] >= 0 && !Shelled(g, j)) l.Add(j); return (l, CastBlast * l.Count);
+                case "swell": for (int j = 0; j < g.gems.Length && l.Count < CastTides; j++) if (g.gems[j] == h.C) l.Add(j); return (l, CastTide * l.Count);
+                case "shield": { int at = g.hpc != null && h.Hp > 0 ? HeroCell(g, h.Slot) : -1; if (at < Gemc) return (l, 0); l.Add(at); return (l, CastRow * (at / Gemc)); }
+            }
+            return (l, 0);
+        }
         static void DoSpecial(Game g, Hero h)
         {
             h.Fires++;
@@ -620,6 +633,8 @@ namespace Heroes.Logic
             var info = E("special").Add("c", h.C).Add("slot", h.Slot).Add("kind", s.Kind); double hit = s.Hit; g.specials++;
             if (g.lab.wants) foreach (var x in Living(g)) if (x != h && x.Want == "ability") AddCharge(g, x, WantAbility);
             List<int> forged = null; double bash = 0; int[] sank = null; double flat = 0;
+            var board = CastBonus(g, h); if (board.Cells.Count > 0) info.Add("board", board.Cells).Add("boardAdd", board.Add);
+            if (s.Kind == "nuke") hit *= 1 + board.Add;
             var copy = s.Kind == "reread" && g.last != null && g.last.By != h.Name ? g.last : null;
             var log = new CastLog { By = h.Name, Kind = s.Kind, Slot = h.Slot }; if (s.Kind != "reread") g.last = log;
             if (s.Kind == "healx") { int n = CountGems(g, h.C); info.Add("n", n); log.Heal = s.Pow * n; HealAll(g, x => x.Max * s.Pow * n, "heal"); }
@@ -657,7 +672,7 @@ namespace Heroes.Logic
                 }
             }
             else if (s.Kind == "revive") { log.Heal = s.Rest; double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; AddCharge(g, x, 0); } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
-            else if (s.Kind == "shield") { foreach (var x in Living(g)) { AddShield(x, "sp" + h.Slot, s.Pow); log.Sh[x.Slot] = s.Pow; } }
+            else if (s.Kind == "shield") { foreach (var x in Living(g)) { AddShield(x, "sp" + h.Slot, s.Pow * (1 + board.Add)); log.Sh[x.Slot] = s.Pow * (1 + board.Add); } }
             else if (s.Kind == "selfshield") { AddShield(h, "sp" + h.Slot, s.Pow); log.Sh[h.Slot] = s.Pow; }
             else if (s.Kind == "bash")
             {
@@ -696,7 +711,7 @@ namespace Heroes.Logic
                 // Undertow, swelling (Mirel): the team heals Rest of its health at the cast and Pow more for every Tide gem
                 // matched over the next Moves moves, the gems of the match that triggered the cast included, at most Cap gems.
                 var r = StartRamp(g, h, s); info.Add("n", r.N).Add("cap", r.Cap == int.MaxValue ? 0 : r.Cap).Add("moves", r.Moves);
-                log.Heal = s.Rest + s.Pow * r.N; HealAll(g, x => x.Max * (s.Rest + s.Pow * r.N), "heal");
+                double now = s.Rest + s.Pow * r.N + board.Add; log.Heal = now; HealAll(g, x => x.Max * now, "heal");
             }
             else if (s.Kind == "stoke")
             {

@@ -47,6 +47,7 @@ namespace Heroes.Presentation
         public const string Gate = "gate", FastFx = "fastfx", ReducedMotion = "reducedmotion", Level = "level", Rank = "rank", Mode = "mode", Boss = "boss", TimedButton = "timedbutton";
         public const string HitBend = "hitbend", OneStar = "onestar", LightNext = "lightnext", Endings = "endings";
         public const string BriskCasts = "briskcasts", SwapWorth = "swapworth";
+        public const string Landing = "landing", BossBreak = "bossbreak", Ladder = "ladder";
         public const string PiecesFromStart = "hpstart", Combo = "combo";
         /// <summary>Lab switches that start on without being favourites.</summary>
         public static readonly string[] LabOn = { PiecesFromStart, Combo };
@@ -105,6 +106,9 @@ namespace Heroes.Presentation
             l.Add(Toggle(FastFx, SettingGroup.Lab, false, false));
             l.Add(Toggle(BriskCasts, SettingGroup.Lab, true, false));
             l.Add(Toggle(SwapWorth, SettingGroup.Lab, false, false));
+            l.Add(Toggle(Landing, SettingGroup.Lab, false, false));
+            l.Add(Toggle(BossBreak, SettingGroup.Lab, false, false));
+            l.Add(Toggle(Ladder, SettingGroup.Lab, false, false));
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
             l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));
             l.Add(Toggle(LightNext, SettingGroup.Lab, false, false));

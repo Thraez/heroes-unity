@@ -741,8 +741,10 @@ namespace Heroes.Presentation
             float gx = Mathf.Max(0, (room - nw - k.gemSize - 6) * 0.5f);
             v.gem.rectTransform.anchoredPosition = new Vector2(gx, v.gem.rectTransform.anchoredPosition.y);
             var nr = v.name.rectTransform; nr.anchoredPosition = new Vector2(gx + k.gemSize + 6, nr.anchoredPosition.y); nr.sizeDelta = new Vector2(nw, nr.sizeDelta.y);
-            v.ability.text = h.Sp != null ? h.Sp.Name : "";
-            v.ability.color = Color.Lerp(col, Color.white, k.abilityWhiten);
+            // Lab 'boardcast': what the board adds to this hero's ability right now stands under its name
+            double add = h.Hp > 0 && !h.Bench ? Rules.CastBonus(g, h).Add : 0;
+            v.ability.text = h.Sp == null ? "" : add > 0 ? BonusText(h, add) : h.Sp.Name;
+            v.ability.color = Color.Lerp(col, Color.white, add > 0 ? 0.8f : k.abilityWhiten);
             v.stripGroup.alpha = gone || h.Bench ? k.stripDownAlpha : 1f;
 
             // glow behind the figure: the director's glow, a pulse while queued or held, the ready breathe
@@ -956,6 +958,8 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The ability's own text from the rules, with its numbers filled in.</summary>
+        /// <summary>Lab 'boardcast': the bonus the board gives this hero's ability now, as it shows on the hero's card.</summary>
+        public static string BonusText(Hero h, double add) => "+" + JsMath.Round(100 * add).ToString(System.Globalization.CultureInfo.InvariantCulture) + (h.Sp.Kind == "swell" ? "% heal" : h.Sp.Kind == "shield" ? "% shield" : "% hit");
         static string AbilityText(Hero h) => h.Sp == null ? "" : Data.Words(h.Sp.Text, h.Sp);
 
         void RefreshAbilityBar()

@@ -274,6 +274,21 @@ namespace Heroes.Presentation
             it0.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
         }
 
+        /// <summary>Lab 'boardcast': the gems a cast counted light up in the caster's colour, and a thread of light runs from each to the hero.</summary>
+        public void BoardCast(int slot, int c, IReadOnlyList<int> cells)
+        {
+            if (S == null || cells == null) return;
+            var k = Tuning<HeroPieceTuning>.I; float d = 0;
+            foreach (int j in cells)
+            {
+                if (!Cell(j)) continue; var at = HeroesFx.Cell(j);
+                Fx.Glow(FxLayer.BoardFx, at, Glow(c), k.cellGlow, k.ghostTime * 1.6f, 1.8f, d);
+                Open(at, Glow(c), k.burstSize, k, d);
+                if (!Calm) Fx.Bolt(FxLayer.Travel, at, HeroesFx.Card(slot), Glow(c), k.threadTime, k.threadWidth, 0, null, FxShape.Glow, 1.6f, 8, d, true, true);
+                d += 0.04f;
+            }
+        }
+
         /// <summary>Light Feet: Sola's free step leaves a few glints on her new cell.</summary>
         public void FreeStep(int j, int c)
         {

@@ -949,3 +949,82 @@ MonoBehaviour:
     defaultChoice: 
     choices: []
     choiceLabels: []
+  - key: boardcast
+    label: Casts read the board
+    help: Vessa, Mirel and Thorne cast stronger when the board is set up for them.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: specialcombo
+    label: Hero and blast combos
+    help: A hero piece caught by a blast or prism does something extra.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: roots
+    label: Colossus roots
+    help: Its big attack grows roots on the board. Clear them to make it drop its
+      arm.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: landing
+    label: Landing preview
+    help: 'Drag a gem and hold: faint gems show where the ones above will land.'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: bossbreak
+    label: Boss breaks at half health
+    help: At half health the boss cracks open, and it stays that way.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: ladder
+    label: Loudness ladder
+    help: A small match stays quiet, so a big moment sounds and shakes bigger.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []

@@ -283,6 +283,14 @@ namespace Heroes.Presentation
             string ShareText(double share) => JsMath.Round(share * 100) + "%";
             string Moves(double m) { int i = (int)m; return i + (i == 1 ? " move" : " moves"); }
             string ColName(string key) => Data.Cols[Mathf.Clamp(e.Int(key), 0, 4)].Name;
+            if (h != null && e.Has("board"))
+            {
+                // Lab 'boardcast': what the cast found on the board
+                int found = e.Ints("board").Count; string more = JsMath.Round(100 * e.Num("boardAdd")).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+                if (k == "nuke") return who + " hit " + more + " harder: " + found + (found == 1 ? " blast" : " blasts") + " on the board";
+                if (k == "swell") return who + " healed " + more + " more: " + found + " Tide" + (found == 1 ? " gem" : " gems") + " on the board";
+                if (k == "shield") return "All heroes shielded " + JsMath.Round(pow * (1 + e.Num("boardAdd"))) + ", " + more + " more: the piece sits low";
+            }
             switch (k)
             {
                 case "healx":
@@ -333,6 +341,7 @@ namespace Heroes.Presentation
                 for (int i = 0; i < g.team.Length && i < Director.shown.hp.Length; i++) if (!g.team[i].Bench && Director.shown.hp[i] <= 0) names.Add(First(g.team[i].Name));
                 if (names.Count > 0) fallen = names.Count == 1 ? names[0] : string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
             }
+            if (e.Has("board") && Director != null) { if (pieceFx == null) pieceFx = new HeroPieceFx(Director); pieceFx.BoardCast(e.Int("slot"), e.Int("c"), e.Ints("board")); }
             string s = CastNoteText(e, g, fallen);
             if (string.IsNullOrEmpty(s) || hNoteText == null) return;
             Note(s, cols[Mathf.Clamp(e.Int("c"), 0, 4)], Tuning<HeroesGameHudTuning>.I.noteSeconds);
