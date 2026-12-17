@@ -63,6 +63,8 @@ namespace Heroes.Presentation
         [Tooltip("Chain step from which a plain match of 3 gets a ring.")] public int chainRingAt = 3;
         public float chainRingFrom = 50, chainRingTo = 180, chainRingStep = 30, chainRingLife = 0.3f, chainRingBright = 2.2f, chainRingHeat = 0.8f, chainRingDelay = 0.03f;
         public int chainCap = 6;
+        [Tooltip("The moving link of light on each cascade match (flip-chain-1 to 3): width at chain 2, width per step, and the chain steps from which the second and the largest sheet play.")] public float chainSheetWidth = 260, chainSheetStep = 30;
+        public int chainSheet2At = 3, chainSheet3At = 5;
         public float chainGlowBase = 0.2f, chainGlowStep = 0.06f;
         [Tooltip("Feel pass: the soft pop flash grows this much in alpha at full chain heat (chain 5), so each cascade step pops brighter.")] public float chainFlashGain = 0.3f;
         [Tooltip("Feel pass: a soft glow over each cascade match from chain 2: size, size per step, seconds, brightness, brightness per step.")] public float chainBloomSize = 260, chainBloomStep = 40, chainBloomLife = 0.2f, chainBloomBright = 0.9f, chainBloomBrightStep = 0.25f;

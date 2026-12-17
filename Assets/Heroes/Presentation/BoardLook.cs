@@ -117,6 +117,10 @@ namespace Heroes.Presentation
                 // carries the light to the hero, so no second streak flies ahead of it
                 int cc = Mathf.Min(chain, tk.chainCap);
                 Fx.Glow(FxLayer.BoardFx, mid, hot, tk.chainBloomSize + tk.chainBloomStep * (cc - 2), tk.chainBloomLife, tk.chainBloomBright + tk.chainBloomBrightStep * (cc - 2));
+                // and a moving link of light where it lands, bigger as the chain grows; the largest only on long chains, so it stays
+                // rare. It shares the board's cap of two sheets (ElementFx.Gem): when the cap is full the glow above carries it alone
+                string link = chain >= tk.chainSheet3At ? "flip-chain-3" : chain >= tk.chainSheet2At ? "flip-chain-2" : "flip-chain-1";
+                Abilities.ElementFx.Gem(link, mid, (tk.chainSheetWidth + tk.chainSheetStep * (cc - 2)) * (ladder != null ? Mathf.Sqrt(loud) : 1), hot, Fx.Rand(0f, 360f));
                 if (b.LinkFirst && n == 3 && chain >= tk.chainRingAt)
                     Fx.ArtRing(FxLayer.BoardFx, mid, hot, tk.chainRingFrom, Mathf.Min(PaintRingMax, tk.chainRingTo + tk.chainRingStep * cc), tk.chainRingLife, tk.chainRingBright + tk.chainRingHeat * heat, false, tk.chainRingDelay, tk.artRingBright);
                 if (alive && slot >= 0 && slot < 5) fx.CardGlow(slot, tk.chainGlowBase + tk.chainGlowStep * cc);
@@ -561,6 +565,8 @@ namespace Heroes.Presentation
                         chunks.sizeMin = tk.blastShardSizeMin; chunks.sizeMax = tk.blastShardSizeMax; chunks.speedMax = tk.blastShardSpeed;
                         // painted bursts as particles over the board, not one picture as large as it
                         if (FxArt.Usable("fx-gemshard")) { chunks.Count(tk.gemBurstBoard); chunks.sizeMin = tk.gemBurstCell * 0.5f; chunks.sizeMax = tk.gemBurstCell; chunks.speedMax = tk.blastShardSpeed * 0.5f; chunks.gravity = 0; chunks.Art("fx-gemshard", tk.gemBurstBright); }
+                        // with the tumbling shard the chunks are solid bits of gem that turn as they fly, in the glint's colour
+                        if (FxArt.Usable("flip-tumble-shard")) { chunks.Count(tk.b4Shards); chunks.sizeMin = tk.blastShardSizeMin * 1.6f; chunks.sizeMax = tk.blastShardSizeMax * 1.6f; chunks.speedMax = tk.blastShardSpeed; chunks.gravity = 1400; chunks.Cols(tk.b4Glint, tk.b4Glint); chunks.Flip("flip-tumble-shard", 1f); }
                         S.After(tk.b4SpokeLife, () => Fx.Emit(FxLayer.BoardFx, centre, chunks));
                         S.Shake(tk.b4Shake); S.HitStop(tk.b4Stop); S.PostPulse(tk.b4Pulse);
                         if (!singleCentre) Frame(fx, p, Color.white, 2);

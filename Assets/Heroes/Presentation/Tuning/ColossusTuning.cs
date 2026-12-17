@@ -177,6 +177,7 @@ namespace Heroes.Presentation
         [Header("Painted debris, dust and sweep trail (15 Dec art)")]
         [Tooltip("The painted bark piece is this many times the size of the drawn shard it replaces (it has empty space round it).")] public float debrisScale = 2.1f;
         [Tooltip("Width of a dust puff where the fist lands, canvas pixels; the mega is half as wide again, a sweep hit 0.7 of it.")] public float dustWidth = 230;
+        [Tooltip("The flat shock ring (flip-ring) that runs out on the ledge where the fist lands, behind the figures: width for a strike and a mega, brightness.")] public Vector3 slamRing = new Vector3(460, 680, 1.1f);
         [Tooltip("Seconds the dust hangs, and its strength.")] public float dustLife = 0.8f;
         [Range(0, 1)] public float dustAlpha = 0.75f;
         [Tooltip("Length of the painted trail behind the sweeping arm, canvas pixels, and its light. It is drawn behind the heroes.")] public float trailWidth = 900, trailBright = 1.2f;

@@ -19,12 +19,14 @@ namespace Heroes.Presentation.Abilities
             "flip-fire-burst", "flip-fire-stream", "flip-water-burst", "flip-leaf-swirl", "flip-light-flash", "flip-shadow-wisp",
             "flip-slash-arc", "flip-lightning-strike",
             "flip-portal-swirl",   // behind a boss that charges its big attack (Boss/BossSheets.cs)
+            "flip-chain-1", "flip-chain-2", "flip-chain-3",   // a chain link landing on the board (BoardLook)
+            "flip-tumble-shard", "flip-tumble-leaf",          // the prism's flying gem shards, and the leaves a grove hit throws
         };
 
         /// <summary>What a boss's own attacks play beside those (Presentation/Boss), by its element.</summary>
         static readonly Dictionary<int, string[]> bosses = new Dictionary<int, string[]>
         {
-            { 2, new[] { "flip-dust-puff", "flip-root-burst" } },      // Colossus
+            { 2, new[] { "flip-dust-puff", "flip-root-burst", "flip-ring", "flip-tumble-rock" } },      // Colossus
             { 1, new[] { "flip-ice-shatter", "flip-frost-burst" } },   // Rime Warden
             { 3, new[] { "flip-finisher" } },       // Veil Tyrant
             { 0, new[] { "flip-finisher" } },       // Cinder Swarm
@@ -39,7 +41,7 @@ namespace Heroes.Presentation.Abilities
         public static HashSet<string> For(IEnumerable<string> kinds, int bossElement)
         {
             var need = new HashSet<string>(always); var u = HeroHits.Looks;
-            foreach (var kind in kinds) need.UnionWith(u.Sheets(kind));
+            foreach (var kind in kinds) { need.UnionWith(u.Sheets(kind)); if (kind == "nuke" || kind == "kiln") need.Add("flip-smoke"); }   // Vessa's smoke after the hit (Nuke.cs)
             if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
             return need;
         }

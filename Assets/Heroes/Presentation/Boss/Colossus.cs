@@ -855,6 +855,8 @@ namespace Heroes.Presentation.Bosses
                 // rings and shards spread from the knuckles, the rings about one hero wide (they were three wide); the cracks stay in the card art
                 // the painted dust and bark carry it; the drawn rings only stand in when they are missing
                 bool dusty = DustPuff(knuckles, (mega ? 1.5f : 1f) * k.dustWidth, 0);
+                var ring = Fx.Flip(FxLayer.Impact, "flip-ring", knuckles, mega ? k.slamRing.y : k.slamRing.x, 0, MossLit, 0, k.slamRing.z, 0, true);
+                if (ring != null) Behind(ring);
                 if (!dusty) Fx.Ring(FxLayer.Impact, knuckles, MossLit, 40, mega ? 220 : 130, 0.35f, 1.6f, false, 0, 0.35f);
                 if (!dusty) Fx.Ring(FxLayer.Impact, knuckles + new Vector2(0, 6), Rot, 30, mega ? 280 : 170, 0.3f, 1.6f, true, 0, 0.3f);
                 var sp = Fx.Shards(Bark, Moss).Count(mega ? 30 : 16); sp.angle = 90; sp.arc = 150;
@@ -1236,9 +1238,9 @@ namespace Heroes.Presentation.Bosses
             };
         }
 
-        /// <summary>Bark pieces as the painted colossus-debris; the drawn shards stay when it is missing. Call it last: it scales
+        /// <summary>Bark and stone pieces that tumble as they fly (flip-tumble-rock, in the burst's own colour), or the painted colossus-debris without it; the drawn shards stay when both are missing. Call it last: it scales
         /// the sizes the recipe has by then.</summary>
-        internal static FxBurst Wood(FxBurst b) => b.Art("colossus-debris", 1f, Tuning<ColossusTuning>.I.debrisScale);
+        internal static FxBurst Wood(FxBurst b) => FxArt.Usable("flip-tumble-rock") ? b.Flip("flip-tumble-rock", 1f, Tuning<ColossusTuning>.I.debrisScale) : b.Art("colossus-debris", 1f, Tuning<ColossusTuning>.I.debrisScale);
 
         /// <summary>
         /// Rolling dust (flip-dust-puff, or the painted fx-dust without it, in the dust colour) thrown up where something heavy lands: one puff to each side and one up the

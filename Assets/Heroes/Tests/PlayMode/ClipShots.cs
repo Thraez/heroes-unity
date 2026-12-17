@@ -406,11 +406,14 @@ namespace Heroes.Tests.PlayMode
         }
 
         // ---- the moving pictures: each flipbook over the fight screen in turn, then two as particles, then the bending trail.
-        // About 33 seconds, so it has its own frame cap.
+        // About 45 seconds, so it has its own frame cap.
         static readonly Dictionary<string, Color> FlipTints = new Dictionary<string, Color>
         {
             { "flip-dust-puff", new Color(0.86f, 0.74f, 0.58f) }, { "flip-lightning-strike", new Color(0.62f, 0.82f, 1) }, { "flip-slash-arc", new Color(1, 0.84f, 0.5f) },
             { "flip-heal-bloom", new Color(0.5f, 1, 0.56f) }, { "flip-portal-swirl", new Color(0.95f, 0.42f, 0.72f) },
+            { "flip-chain-1", new Color(1, 0.8f, 0.45f) }, { "flip-chain-2", new Color(0.5f, 0.85f, 1) }, { "flip-chain-3", new Color(0.8f, 1, 0.55f) },
+            { "flip-ring", new Color(0.56f, 0.83f, 0.37f) }, { "flip-smoke", new Color(0.62f, 0.47f, 0.3f) }, { "flip-tumble-shard", new Color(0.9f, 0.85f, 1) },
+            { "flip-tumble-rock", new Color(0.55f, 0.45f, 0.35f) },
         };
 
         [UnityTest, Timeout(1200000)]
@@ -442,7 +445,7 @@ namespace Heroes.Tests.PlayMode
                 Fx.Trail(FxLayer.Impact, () => Bend() + new Vector2(-140, 0), new TrailLook { art = "rime-sleet", width = 90, tail = 0.45f, longest = 1200 }, fly);
             });
             float end = t + fly + 0.6f, began = FxClock.T;
-            yield return Record("flipbook-show", () => FxClock.T - began > end, 5, 42 * Fps);
+            yield return Record("flipbook-show", () => FxClock.T - began > end, 5, 56 * Fps);
         }
         static float start;
 

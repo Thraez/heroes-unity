@@ -92,13 +92,13 @@ namespace Heroes.Tests.EditMode
                 var f = FxArt.Flip(name); var t = FxArt.Tex(name);
                 Assert.IsNotNull(t, name + " is missing from Resources/VFX");
                 Assert.AreEqual(0, t.width % f.cols, name); Assert.AreEqual(0, t.height % f.rows, name);
-                int most = name == "flip-finisher" || name == "flip-portal-swirl" ? 384 : 256;   // the two big ones
+                int most = name == "flip-finisher" || name == "flip-portal-swirl" || name == "flip-ring" ? 384 : name.StartsWith("flip-cast-") ? 288 : 256;   // the big ones
                 Assert.That(t.width / f.cols, Is.InRange(128, most), name); Assert.That(t.height / f.rows, Is.InRange(128, most), name);
                 Assert.LessOrEqual(Mathf.Max(t.width, t.height), 1536, name); Assert.AreEqual(0, t.width % 4 + t.height % 4, name);
                 Assert.AreEqual(f.cols * f.rows, f.frames, name + " has empty cells"); Assert.Less(f.peak, f.gone > 0 ? f.fade : f.frames, name + ": the still frame is a strong one");
                 var last = FxArt.Get(name, f.frames - 1); Assert.AreEqual(t.width / f.cols, last.rect.width, 0.01f, name); Assert.AreEqual(0, last.rect.y, 0.01f, name + ": the last frame is in the bottom row");
             }
-            Assert.AreEqual(17, n);
+            Assert.AreEqual(28, n);
         }
 
         // a grey sheet drawn without its tint comes out white, and a coloured one with a tint comes out muddy
@@ -106,9 +106,10 @@ namespace Heroes.Tests.EditMode
         public void TheGreySheetsTakeATint()
         {
             var grey = new List<string>(); foreach (var name in FxArt.Flips) if (FxArt.Tintable(name)) grey.Add(name);
-            CollectionAssert.AreEquivalent(new[] { "flip-dust-puff", "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl" }, grey);
-            foreach (var name in new[] { "flip-water-burst", "flip-finisher", "flip-shadow-burst", "flip-root-burst" }) Assert.IsFalse(FxArt.Additive(name), name + " is a cut-out");
-            foreach (var name in new[] { "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst" }) Assert.IsTrue(FxArt.Additive(name), name + " is light on black");
+            CollectionAssert.AreEquivalent(new[] { "flip-dust-puff", "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
+                "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock" }, grey);
+            foreach (var name in new[] { "flip-water-burst", "flip-finisher", "flip-shadow-burst", "flip-root-burst", "flip-smoke", "flip-cast-leaf", "flip-tumble-leaf" }) Assert.IsFalse(FxArt.Additive(name), name + " is a cut-out");
+            foreach (var name in new[] { "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow" }) Assert.IsTrue(FxArt.Additive(name), name + " is light on black");
         }
 
         [Test]
