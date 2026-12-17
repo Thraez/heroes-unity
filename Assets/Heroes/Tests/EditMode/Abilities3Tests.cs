@@ -151,6 +151,19 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void KilnPressureCastFromAnEmberMatchStartsEmpty()
+        {
+            // The usual way she casts: a match of three Ember fills her bar. Those three gems must not count as blasts.
+            var g = New(lab: ""); Set(g, Still); var v = g.team[0]; Assert.AreEqual(0, v.C, "Vessa is Ember");
+            v.Charge = v.Need - 0.001; Rules.SwapGems(g, PlayA, PlayB);
+            var sp = Until(g, e => e.T == "special").Last(e => e.T == "special"); Assert.AreEqual(0, sp.Int("slot"));
+            Assert.GreaterOrEqual(g.own[0], 3, "the cast came from a match of Ember"); var r = g.ramps.Single();
+            Assert.AreEqual(0, r.N, "no blast has gone off yet"); Settle(g); Assert.AreEqual(0, r.N);
+            // one blast in the next move raises it to one
+            Set(g, Still); g.sg[20] = 1; Rules.SwapGems(g, PlayA, PlayB); Step(g); Assert.AreEqual(1, r.N);
+        }
+
+        [Test]
         public void KilnPressureHoldsItsNextCastWithoutTapToFire()
         {
             var g = New(lab: ""); Set(g, Still); var v = g.team[0]; v.Queued = true; g.queue.Add(0); Until(g, e => e.T == "special"); Settle(g);

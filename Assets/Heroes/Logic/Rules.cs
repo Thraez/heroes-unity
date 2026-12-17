@@ -677,8 +677,9 @@ namespace Heroes.Logic
             else if (s.Kind == "kiln")
             {
                 // Kiln Pressure (Vessa): nothing lands now. She gathers for Moves moves, then hits for Hit and Rest more for each
-                // blast that went off, at most Cap (RampEnd). A cast of hers already waiting goes back into her bar.
-                var r = StartRamp(g, h, s); r.Base = s.Hit; r.Per = s.Rest; hit = 0; info.Add("n", 0).Add("cap", r.Cap).Add("moves", r.Moves);
+                // blast that went off, at most Cap (RampEnd). A cast of hers already waiting goes back into her bar. Her count
+                // starts at 0: StartRamp starts it at the gems matched this move, which is right for a surge or a swell only.
+                var r = StartRamp(g, h, s); r.N = 0; r.Base = s.Hit; r.Per = s.Rest; hit = 0; info.Add("n", 0).Add("cap", r.Cap).Add("moves", r.Moves);
                 if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); h.Charge = Math.Min(h.Need, h.Charge + h.Need); }
             }
             else if (s.Kind == "longshot") { h.Shots = Math.Max(1, (int)s.Pow); h.ShotPrism = false; info.Add("n", h.Shots); }
