@@ -5,13 +5,13 @@ and checks it by screenshot. Nothing goes in without that review.
 
 ## Worth making now
 
-These are needed whichever of the new ideas stay.
+The owner, 17 Dec: effects before heroes, because heroes may still change and effects are used again whoever the heroes are.
 
-| | What | How | Count |
-|---|---|---|---|
-| 1 | Battle poses for Oska, Lio, Dawn, Moss, Pell, Vey and Quill. They still stand in one picture while the other ten heroes move. | Pictures, same recipe as `chatgpt-poses-orrin-ione.md` | 9 each, 63 in all |
-| 2 | A cast effect for each colour that is bigger than its normal hit: fire, water, leaf, light, shadow. Today a cast and a match share the same sheets. | Blender | 5 sheets |
-| 3 | A chain burst that grows in 3 steps: small, big, huge. Neutral white, so the game can tint it. | Blender | 3 sheets |
+**Effects: 16 sheets in Blender.** The prompt to paste is `chatgpt-effects-1.md`. Three chain bursts, a ground ring, a gathering
+charge, a flying orb, smoke, one great cast for each colour, and four small pieces that tumble as particles.
+
+**Heroes: nothing now.** All six Rares (Vessa, Mirel, Thorne, Sola, Wren, Orrin) and all three Legendaries (Brann, Garro, Ione)
+have their battle poses. The seven without are Epics (Oska, Lio, Quill) and Commons (Pell, Moss, Dawn, Vey). They wait.
 
 ## Only if you keep the idea after playing it
 
@@ -27,7 +27,7 @@ Not yet: minions, new bosses, backgrounds for levels. Those wait for the design.
 
 ## Rules for a Blender sheet
 
-- One PNG, 5 columns by 5 rows, each frame 256 x 256, read left to right and top to bottom. The last frame is empty.
+- One PNG, 5 columns by 5 rows, each frame 384 x 384 (the old 256 went soft when drawn large), read left to right and top to bottom. The last frame is empty.
 - Light effects (fire, flash, glow): on pure black, because the game adds them to the picture. Solid things (roots, ice,
   rocks): on a transparent background.
 - Nothing touches the edge of its frame. The effect starts strong in frame 1 or 2, since the hit lands then.
