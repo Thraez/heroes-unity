@@ -11,6 +11,10 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   after that, so stalling loses; a Rush no longer charges its own caster; single fights have more health and damage.
 - **Lab switch "Wounded heroes", 17 Dec** (off): a hero at 0 health stays, hits at half strength and cannot cast;
   6 matches of its colour or a heal bring it back until the boss is angry (`Data.WoundHit`, `WoundNeed`).
+- **Falling and the Revive meter, 17 Dec**: a hero that falls keeps its bar, and a cast that was waiting goes back into it and
+  fires once the hero is up. The Revive meter (Lab, off) needs 6 matches, was 12 (`RulesTuning.reviveNeed`). Bot with bosses
+  hitting twice as hard: 59% won without the meter, 90% with it. With the meter on, a team that only stalls can outlast the
+  angry Veil Tyrant, as it nearly could at 12.
 - **Lab switch "Light hero pieces", 17 Dec** (off): Anvil, Moth, Graft and Scythe do one small thing for their hero's
   ability instead of a big one (`Data.LightPowers`, key `lightpieces`).
 - **Boss effect sheets, 17 Dec** (`Boss/BossSheets.cs`, numbers in `BossSheetsTuning`): a burst for every boss death and

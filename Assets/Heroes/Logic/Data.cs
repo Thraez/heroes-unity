@@ -289,7 +289,7 @@ namespace Heroes.Logic
         public static readonly SwitchDef[] LabSwitches = {
             new SwitchDef("shapes", "Spell shapes", "Spell shapes: square heals, L hits, T shields"),
             new SwitchDef("boosts", "Boosts", "Boost picks at half health and between bosses"),
-            new SwitchDef("revive", "Revive meter", "Revive meter: matches of a downed hero's colour revive it (12 fills it up)"),
+            new SwitchDef("revive", "Revive meter", "Revive meter: matches of a downed hero's colour revive it (6 fills it up)"),
             new SwitchDef("wounded", "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field. Matches of its colour still hit, at half strength, but its ability waits until a heal ability or 6 matches of its colour bring it back; once the boss is angry nobody gets back up. You lose when all five are wounded"),
             new SwitchDef("swapcredit", "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)"),
             new SwitchDef("freepick", "Free picks", "Free picks: any 5 of the 15 heroes, colours may repeat; heroes of one colour share its matches, and a colour nobody has makes a random hero attack"),
@@ -342,7 +342,8 @@ namespace Heroes.Logic
         // Step 6 team-up: abilities fired on the same move combine.
         public static double TeamupAuto = 0.25, TeamupTap = 0.15, TeamupFinisher = 2;
         public static readonly double[] BoostAt = { 0.5 };
-        public const double RevNeed = 12;
+        /// <summary>Lab 'revive': matches of its colour that bring a fallen hero back. Was 12 until 17 Dec.</summary>
+        public static double RevNeed = 6;
         public const int Gemc = 5;
         public const double Cine = 1.2, CineHit = 0.3;
         // Seconds between resolve steps, and between steps while primed specials wait to fire one at a time. Not const, so

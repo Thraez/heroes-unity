@@ -81,7 +81,7 @@ namespace Heroes.Logic
         static void Raise(Game g, Hero h, double hp, string why)
         {
             if (h.Bench) return;
-            h.Hp = Math.Min(h.Max, Math.Max(hp, 0.0001)); h.Rev = 0; g.revives++; Ev(g, E("revive").Add("c", h.C).Add("slot", h.Slot).Add("why", why));
+            h.Hp = Math.Min(h.Max, Math.Max(hp, 0.0001)); h.Rev = 0; g.revives++; Ev(g, E("revive").Add("c", h.C).Add("slot", h.Slot).Add("why", why)); AddCharge(g, h, 0);   // a bar kept full fires now
         }
         static void HealAll(Game g, Func<Hero, double> amt, string why)
         {
@@ -96,7 +96,7 @@ namespace Heroes.Logic
         }
         static void NextBoss(Game g)
         {
-            foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; }
+            foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; AddCharge(g, x, 0); }
             var kilns = g.ramps.Where(x => x.Kind == "kiln").Select(x => x.H).ToList();
             g.burns = new List<Burn>(); g.ramps.Clear(); foreach (var x in kilns) AddCharge(g, x, 0); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
@@ -318,11 +318,17 @@ namespace Heroes.Logic
             if (g.lab.wants && d > 0) g.hurtNow.Add(h.Slot);
             if (h.Hp <= 0)
             {
-                g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot));
+                g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); Unqueue(g, h); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot));
                 foreach (var r in g.ramps.ToList()) if (r.H == h) { g.ramps.Remove(r); Ev(g, E("ramp").Add("op", "lost").Add("kind", r.Kind).Add("c", r.C).Add("slot", h.Slot).Add("n", r.N)); }
                 if (Living(g).Count == 0) EndFight(g, false);
                 else if (g.res == null) EnsurePlay(g);
             }
+        }
+        /// <summary>A falling hero keeps its bar (17 Dec, the owner's word). A cast that was waiting goes back into it.</summary>
+        static void Unqueue(Game g, Hero h)
+        {
+            if (!h.Queued) return;
+            h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); h.Charge = h.Need;
         }
         static void FlushHurt(Game g)
         {
@@ -605,7 +611,7 @@ namespace Heroes.Logic
                     info.Add("of", copy.Slot).Add("what", copy.Kind).Add("heals", copy.Heal + copy.Flat > 0).Add("shields", copy.Sh.Any(v => v > 0));
                 }
             }
-            else if (s.Kind == "revive") { log.Heal = s.Rest; double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
+            else if (s.Kind == "revive") { log.Heal = s.Rest; double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; AddCharge(g, x, 0); } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
             else if (s.Kind == "shield") { foreach (var x in Living(g)) { AddShield(x, "sp" + h.Slot, s.Pow); log.Sh[x.Slot] = s.Pow; } }
             else if (s.Kind == "selfshield") { AddShield(h, "sp" + h.Slot, s.Pow); log.Sh[h.Slot] = s.Pow; }
             else if (s.Kind == "bash")
@@ -775,7 +781,7 @@ namespace Heroes.Logic
                 foreach (var x in g.team)
                 {
                     if (x.Bench) continue;
-                    if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; continue; }
+                    if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; AddCharge(g, x, 0); continue; }
                     double heal = x.Max * s.Rest * hf, spare = (heal - (x.Max - x.Hp)) * s.Heal;
                     x.Hp = Math.Min(x.Max, x.Hp + heal);
                     if (spare >= 1) { log.Sh[x.Slot] = spare; AddShield(x, "sp" + h.Slot, spare); banked.Add(x.Slot); }

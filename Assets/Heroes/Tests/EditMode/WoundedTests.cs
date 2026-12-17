@@ -71,6 +71,41 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, g.team[0].Hp); Assert.AreEqual(0, g.team[0].Rev);
         }
 
+        // The plain fall and the Revive meter (17 Dec): 6 matches bring a hero back, and it keeps its bar.
+        static void BossFells(Game g, int slot)
+        {
+            foreach (var h in g.team) h.Passive = null;
+            g.team[slot].Hp = 1; g.team[slot].Shield = 0; g.boss.Target = slot; g.boss.Kind = "strike"; g.boss.Timer = 1; g.boss.Alt = null; g.boss.Pk = null;
+            typeof(Rules).GetMethod("HurtHero", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { g, g.team[slot], 1e5, 0.0, false });
+            Assert.AreEqual(0, g.team[slot].Hp);
+        }
+
+        [Test]
+        public void SixMatchesFillTheReviveMeter()
+        {
+            var g = New("revive"); Fell(g, 0); int n = 0;
+            while (g.team[0].Hp <= 0 && n < 20) { g.res = null; Match(g); n++; }
+            Assert.AreEqual(6, n); Assert.AreEqual(1, g.revives);
+        }
+
+        [Test]
+        public void AFallingHeroKeepsItsBar()
+        {
+            var g = New("revive"); g.team[0].Charge = 2.5; BossFells(g, 0);
+            Assert.AreEqual(2.5, g.team[0].Charge, 1e-9);
+            while (g.team[0].Hp <= 0) { g.res = null; Match(g); Assert.IsFalse(g.team[0].Queued); }
+            Assert.GreaterOrEqual(g.team[0].Charge, 2.5);
+        }
+
+        [Test]
+        public void ACastThatWaitedGoesBackIntoTheBarAndFiresOnceItIsUp()
+        {
+            var g = New("revive"); var h = g.team[0]; h.Queued = true; h.Charge = 0; g.queue.Add(0); BossFells(g, 0);
+            Assert.AreEqual(h.Need, h.Charge, 1e-9); Assert.IsFalse(h.Queued); CollectionAssert.DoesNotContain(g.queue, 0);
+            for (int n = 0; h.Hp <= 0 && n < 20; n++) { g.res = null; Match(g); }
+            Assert.Greater(h.Hp, 0); Assert.IsTrue(h.Queued || g.cine != null && g.cine.Slot == 0, "the kept cast fires");
+        }
+
         [Test]
         public void TheBenchedHeroIsNotWounded()
         {
