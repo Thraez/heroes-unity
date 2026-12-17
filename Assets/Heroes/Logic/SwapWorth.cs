@@ -24,18 +24,19 @@ namespace Heroes.Logic
         public List<int> Cells = new List<int>(), Pieces = new List<int>(), Ready = new List<int>();   // the first link's cells, as the board stands after the swap; slots of hero pieces matched; slots whose bar fills
 
         /// <summary>A gem already on the board that the first fall moves: from and to cells (as the board stands after the swap), its
-        /// colour, its special (0 none, 1 blast, 2 prism) and the slot of the hero piece on it, or -1.</summary>
-        public struct Landing { public int From, To, C, Sg, Slot; }
+        /// colour, its special (0 none, 1 blast, 2 prism) and the slot of the hero piece on it, or -1. New: the match makes this
+        /// blast or prism; it is listed even when it stays in its cell.</summary>
+        public struct Landing { public int From, To, C, Sg, Slot; public bool New; }
         /// <summary>Where the gems on the board come to lie after the first match (setting "Landing preview"). New gems are not in it.</summary>
         public List<Landing> Lands = new List<Landing>();
-        bool fell;
+        bool fell; readonly List<int> made = new List<int>();   // cells where the link just played made a blast or a prism
 
         // The first fall only, read before the unknown gems get their stand-in colours.
         void Landed(Game o, IReadOnlyList<int> fall)
         {
             if (fell) return; fell = true; const int W = Data.Gemc;
             for (int j = 0; j < fall.Count; j++)
-                if (fall[j] > 0 && j / W >= fall[j % W]) Lands.Add(new Landing { From = j - fall[j] * W, To = j, C = o.gems[j], Sg = o.sg[j], Slot = o.hpc != null ? o.hpc[j] : -1 });
+                if (fall[j] > 0 ? j / W >= fall[j % W] : made.Contains(j)) Lands.Add(new Landing { From = j - fall[j] * W, To = j, C = o.gems[j], Sg = o.sg[j], Slot = o.hpc != null ? o.hpc[j] : -1, New = made.Contains(j - fall[j] * W) });
         }
 
         public static SwapWorth Of(Game g, int a, int b)
@@ -55,7 +56,7 @@ namespace Heroes.Logic
                 // a full bar casts in the real fight; here it is only named, and the chain goes on
                 foreach (int s in o.queue) if (!full[s] && !w.Ready.Contains(s)) w.Ready.Add(s);
                 o.queue.Clear();
-                bool next = false;
+                bool next = false; w.made.Clear();
                 foreach (var e in o.ev) next |= w.See(e, link == 0);
                 var fall = o.ev.LastOrDefault(e => e.T == "fall"); o.ev.Clear();
                 w.Links = Math.Max(w.Links, o.res != null ? o.res.Chain : w.Links);
@@ -80,7 +81,7 @@ namespace Heroes.Logic
                     if (e.Int("n") > Size) { Size = e.Int("n"); Mul = e.Int("sm"); }
                     Cells.AddRange(e.Ints("cells")); break;
                 case "blast": if (e.Int("kind") == 2) Prisms++; else if (e.Int("kind") == 1 || e.Int("kind") == 3) Blasts++; break;
-                case "born": Makes = Math.Max(Makes, e.Int("kind")); break;
+                case "born": made.Add(e.Int("j")); Makes = Math.Max(Makes, e.Int("kind")); break;
                 case "fusion": Fusion = e.Str("what"); break;
                 case "unmark": Marks += e.Ints("cells").Count; break;
                 case "megabreak": Breaks = true; break;

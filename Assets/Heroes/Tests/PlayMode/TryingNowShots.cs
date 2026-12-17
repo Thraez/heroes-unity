@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Heroes.Logic;
 using Heroes.Presentation;
 using NUnit.Framework;
@@ -65,6 +66,23 @@ namespace Heroes.Tests.PlayMode
         }
 
         static GameObject Cell(int j) => GameObject.Find("Cell" + j);
+
+        [UnityTest]
+        public IEnumerator LandingPreviewShowsTheBlastAMatchOfFourMakes()
+        {
+            yield return Begin(""); var hg = FxCapture.Game; var g = hg.Game; var S = SettingsStore.I; bool was = S.GetBool(HeroesSettings.Landing); S.SetBool(HeroesSettings.Landing, true);
+            try
+            {
+                for (int j = 0; j < 25; j++) { g.gems[j] = (j % 5 + 2 * (j / 5)) % 5; g.sg[j] = 0; g.ice[j] = 0; g.piece[j] = null; g.prime[j] = false; g.hpc[j] = -1; }
+                foreach (int j in new[] { 10, 11, 13, 17 }) g.gems[j] = 0; g.gems[12] = 3;   // 17 up into 12: four Ember gems in the middle row
+                Assert.AreEqual(0, Rules.FindGroups(g).Count); yield return FxCapture.Frames(20); var w = SwapWorth.Of(g, 12, 17); Assert.IsTrue(w.Ok); Assert.AreEqual(1, w.Lands.Count(l => l.New));
+                var e = new PointerEventData(EventSystem.current) { position = new Vector2(400, 400), pressPosition = new Vector2(400, 400), pointerPress = Cell(17) };
+                ExecuteEvents.Execute(Cell(17), e, ExecuteEvents.pointerDownHandler); e.position += new Vector2(0, 130); ExecuteEvents.Execute(Cell(17), e, ExecuteEvents.dragHandler);
+                yield return FxCapture.Frames(40); Assert.IsNotNull(hg.Held); Assert.AreEqual(2 * w.Lands.Count, hg.Director.Board.AimDrawn); FxCapture.Shot("try_land_3_new_blast");
+                e.position = e.pressPosition; ExecuteEvents.Execute(Cell(17), e, ExecuteEvents.dragHandler); ExecuteEvents.Execute(Cell(17), e, ExecuteEvents.pointerUpHandler); yield return null;
+            }
+            finally { S.SetBool(HeroesSettings.Landing, was); }
+        }
 
         [UnityTest]
         public IEnumerator LandingPreview()

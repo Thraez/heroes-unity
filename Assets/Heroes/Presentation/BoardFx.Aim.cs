@@ -69,7 +69,7 @@ namespace Heroes.Presentation
                 grp.tick = (q, p) =>
                 {
                     float t = HeroesFx.Now - born - tk.landDelay, k = ReducedMotion ? 1 : Ease.InOutSine(Mathf.Clamp01(t / Mathf.Max(0.01f, tk.landTime)));
-                    cg.alpha = tk.landAlpha * Mathf.Clamp01(t / 0.1f); q.rt.anchoredPosition = Vector2.Lerp(a, b, k); q.rt.localScale = Vector3.one * tk.landScale;
+                    cg.alpha = (l.New ? 1 : tk.landAlpha) * Mathf.Clamp01(t / 0.1f); q.rt.anchoredPosition = Vector2.Lerp(a, b, k); q.rt.localScale = Vector3.one * (l.New ? (ReducedMotion ? tk.landNew.x : tk.landNew.x + tk.landNew.y * Mathf.Sin(HeroesFx.Now * tk.landNew.z)) : tk.landScale);
                 };
                 aimGlow.Add(grp);
             }

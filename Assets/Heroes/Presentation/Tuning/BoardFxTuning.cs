@@ -232,6 +232,7 @@ namespace Heroes.Presentation
         public float landTime = 0.28f;
         [Range(0, 1), Tooltip("How solid the gems are, and their size next to the real ones.")] public float landAlpha = 0.7f;
         public float landScale = 0.82f;
+        [Tooltip("A blast or prism the match makes: its size next to a real one, how much it pulses, and how fast.")] public Vector3 landNew = new Vector3(0.96f, 0.06f, 7f);
         [Range(0, 1), Tooltip("How dark the square under each is, and its size in canvas px (a cell is 200).")] public float landDim = 0.72f;
         public float landDimSize = 176;
     }
