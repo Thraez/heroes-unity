@@ -162,6 +162,55 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest, Timeout(600000)] public IEnumerator CastVessa() { yield return Cast("cast-vessa", "vessa-coalheart", 0); }
+
+        static IEnumerator RepeatCastComparison(bool on)
+        {
+            var store = SettingsStore.I;
+            bool saved = store.GetBool(HeroesSettings.BriskCasts);
+            try
+            {
+                Assert.IsTrue(store.SetBool(HeroesSettings.BriskCasts, on));
+                yield return LoadFull();
+                UnityEngine.Random.InitState(11);
+                var hg = FxCapture.Game;
+                var g = hg.Game;
+                var director = hg.Director.Cine;
+                // Both clips start with a fresh Vessa. The second cast starts on the same captured frame in both clips.
+                for (int i = 1; i < g.team.Length; i++) g.team[i].Hp = Math.Round(g.team[i].Max * 0.5);
+                yield return FxShowcase.Fire(0);
+                int n = 0;
+                bool firedRepeat = false, firstFull = false, repeatFull = false, repeatSeen = false;
+                int impactFrame = -1, openFrame = -1;
+                yield return Record(on ? "brisk-casts-after" : "brisk-casts-before", () =>
+                {
+                    var shot = director.Shot;
+                    if (!firedRepeat && shot != null) firstFull |= shot.full;
+                    if (n == 83 && Rules.BoardFree(g) && !hg.Busy)
+                    {
+                        g.team[0].Charge = g.team[0].Need;
+                        firedRepeat = Rules.FireHero(g, 0);
+                    }
+                    else if (firedRepeat && shot != null)
+                    {
+                        repeatSeen = true;
+                        repeatFull |= shot.full;
+                        if (impactFrame < 0 && shot.impacted) impactFrame = n;
+                    }
+                    if (repeatSeen && openFrame < 0 && Rules.CanSwap(g) && !hg.Busy) openFrame = n;
+                    return ++n >= 165;
+                }, 0, 166);
+                Assert.IsTrue(firstFull && firedRepeat && repeatSeen);
+                Assert.AreEqual(!on, repeatFull);
+                Assert.Greater(impactFrame, 83);
+                Assert.Greater(openFrame, impactFrame);
+                Debug.Log($"[Combat animation comparison] {(on ? "after" : "before")}: repeat contact frame {impactFrame}, board open frame {openFrame} at {Fps} fps");
+            }
+            finally { store.SetBool(HeroesSettings.BriskCasts, saved); }
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator BriskCastsBefore() { yield return RepeatCastComparison(false); }
+        [UnityTest, Timeout(600000)] public IEnumerator BriskCastsAfter() { yield return RepeatCastComparison(true); }
+
         [UnityTest, Timeout(600000)] public IEnumerator CastMirel() { yield return Cast("cast-mirel", "mirel-tidecall", 1); }
         [UnityTest, Timeout(600000)] public IEnumerator CastThorne() { yield return Cast("cast-thorne", "thorne-mossback", 2); }
         [UnityTest, Timeout(600000)] public IEnumerator CastSola() { yield return Cast("cast-sola", "sola-brightstep", 3); }

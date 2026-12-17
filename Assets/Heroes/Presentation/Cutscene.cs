@@ -298,7 +298,11 @@ namespace Heroes.Presentation
 
         /// <summary>Tests force a mode here (true fast, false full); null reads the Fast effects setting.</summary>
         public static bool? FastOverride;
-        public static bool FastMode => FastOverride ?? HeroesGame.FastFx;
+        static bool ShortCutscenes => FastOverride ?? HeroesGame.FastFx;
+        // Shared particles and poses also use fast tuning during an abbreviated cast. A previous shot's
+        // visual tail cannot choose the pace of the next cast, which uses ShortCutscenes directly.
+        public static bool FastMode => ShortCutscenes || (HeroesFx.I != null && HeroesFx.I.Cine?.ShowingShortCast == true);
+        bool ShowingShortCast => shot != null && !shot.preview && !shot.full && shot.t < Data.Cine;
 
         /// <summary>Full mode, as CD_MODE.full: hold A before the cine runs, hold B after the hit.</summary>
         public const float HoldA = 0.9f, HoldB = 0.3f;
@@ -326,7 +330,10 @@ namespace Heroes.Presentation
             if (hold == null && g.cine != null && g.cine != seenCine)
             {
                 seenCine = g.cine;
-                if (!FastMode) hold = new Hold { k = g.cine, full = true, A = HoldA, B = HoldB };   // fast mode holds nothing
+                // Fires is the actual hero's count and advances at contact, so this works for both tapped and queued casts.
+                // Choose once per cast. An explicit Short cutscenes preference still takes precedence.
+                bool repeat = SettingsStore.I.GetBool(HeroesSettings.BriskCasts) && g.team[g.cine.Slot].Fires > 0;
+                if (!ShortCutscenes && !repeat) hold = new Hold { k = g.cine, full = true, A = HoldA, B = HoldB };
             }
             if (hold != null && !hold.hit && (hold.preview ? hold.lp >= Run : hold.k.Hit)) hold.hit = true;
         }
@@ -476,7 +483,7 @@ namespace Heroes.Presentation
                 stand = new Hero { C = c, Slot = slot, R = def.R, Name = def.Name, Passive = def.Passive, Want = def.Want, Hp = def.Hp, Max = def.Hp, Atk = def.Atk, Need = def.Need, Sp = def.Sp.Clone() };
             }
             // a preview holds the rules the whole way (HTML CD.test), on the full or fast clock
-            bool full = !FastMode;
+            bool full = !ShortCutscenes;
             hold = new Hold { preview = true, full = full, A = full ? HoldA : 0, B = full ? HoldB : 0 };
             if (g.cine != null) seenCine = g.cine;
             Start(slot, stand, int.MinValue);

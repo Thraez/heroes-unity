@@ -75,6 +75,87 @@ namespace Heroes.Tests.PlayMode
 
         [TearDown] public void BackToSetting() { CutsceneDirector.FastOverride = null; }
 
+        [UnityTest, Category("BriskCasts")]
+        public IEnumerator BriskCastsKeepEachHerosFirstQueuedCastFull()
+        {
+            var store = SettingsStore.I;
+            bool old = store.GetBool(HeroesSettings.BriskCasts);
+            try
+            {
+                Assert.IsTrue(store.SetBool(HeroesSettings.BriskCasts, true));
+                yield return FxCapture.Load(seed: 11, boss: 0, team: Team(0, 1));
+                CutsceneDirector.FastOverride = false;
+                var g = FxCapture.Game.Game;
+
+                // Fill the queue with two different heroes. Step owns their cast starts and their actual hits.
+                g.queue.Add(0);
+                g.queue.Add(2);
+                yield return ObserveCast(0, true);
+                yield return ObserveCast(2, true);
+
+                g.queue.Add(0);
+                yield return ObserveCast(0, false);
+                Assert.AreEqual(2, g.team[0].Fires);
+                Assert.AreEqual(1, g.team[2].Fires);
+
+                // A restart creates new heroes and their first cast gets the full reveal again.
+                yield return FxCapture.Load(seed: 11, boss: 0, team: Team(0, 1));
+                CutsceneDirector.FastOverride = false;
+                FxCapture.Game.Game.queue.Add(0);
+                yield return ObserveCast(0, true);
+            }
+            finally { store.SetBool(HeroesSettings.BriskCasts, old); }
+        }
+
+        [UnityTest, Category("BriskCasts")]
+        public IEnumerator ShortCutscenesStillUsesFastForTheFirstCast()
+        {
+            var store = SettingsStore.I;
+            bool old = store.GetBool(HeroesSettings.BriskCasts);
+            bool oldShort = store.GetBool(HeroesSettings.FastFx);
+            try
+            {
+                Assert.IsTrue(store.SetBool(HeroesSettings.BriskCasts, true));
+                Assert.IsTrue(store.SetBool(HeroesSettings.FastFx, true));
+                yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: Team(0, 1));
+                CutsceneDirector.FastOverride = null;
+                yield return FxShowcase.Fire(0);
+                yield return ObserveCast(0, false);
+            }
+            finally
+            {
+                store.SetBool(HeroesSettings.BriskCasts, old);
+                store.SetBool(HeroesSettings.FastFx, oldShort);
+            }
+        }
+
+        static IEnumerator ObserveCast(int slot, bool full)
+        {
+            var hg = FxCapture.Game;
+            var g = hg.Game;
+            for (int i = 0; g.cine == null && i < 10; i++) yield return null;
+            Assert.IsNotNull(g.cine, "the cast never started");
+            Assert.AreEqual(slot, g.cine.Slot, "the queued casts fired out of order");
+            var cast = g.cine;
+            bool sawShot = false;
+            int frames = 0, hitAt = -1;
+            while (g.cine == cast && frames < 190)
+            {
+                var shot = hg.Director.Cine.Shot;
+                if (!sawShot && shot != null && shot.id == cast.Id)
+                {
+                    Assert.AreEqual(full, shot.full, "incorrect cutscene pacing for hero in slot " + slot);
+                    sawShot = true;
+                }
+                if (hitAt < 0 && cast.Hit) hitAt = frames;
+                frames++;
+                yield return null;
+            }
+            Assert.IsTrue(sawShot);
+            Assert.That(hitAt / 60f, Is.EqualTo(full ? 1.8f : 0.9f).Within(0.1f), "hit timing");
+            Assert.That(frames / 60f, Is.EqualTo(full ? 2.4f : 1.2f).Within(0.1f), "cast duration");
+        }
+
         // calm is set on the stage's runtime copy of the feel, which the next Load makes again
         // what went wrong is kept and reported at the end, so one bad hero does not cost the others their shots
         static readonly System.Collections.Generic.List<string> wrong = new System.Collections.Generic.List<string>();
