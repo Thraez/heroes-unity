@@ -131,6 +131,17 @@ namespace Heroes.Presentation
         [Tooltip("Mote size.")] public float moteSize = 16;
         [Tooltip("Seconds the ring cracks stay thick after a hit grows them.")] public float crackFlash = 0.25f;
 
+        [Header("Angry boss (the fight went past RulesTuning.rageAfter moves)")]
+        [Tooltip("Moves of anger until the glow is at its strongest.")] public float angerFullAt = 15;
+        [Tooltip("Colour of the glow behind the boss when it has just turned angry.")] public Color angerFrom = new Color(0.95f, 0.08f, 0.04f);
+        [Tooltip("Colour at its strongest.")] public Color angerTo = new Color(1f, 0.16f, 0.05f);
+        [Tooltip("Size of the glow at the start and at its strongest.")] public Vector2 angerSize = new Vector2(900, 1300);
+        [Tooltip("Strength of the glow at the start and at its strongest.")] public Vector2 angerAlpha = new Vector2(0.9f, 1f);
+        [Tooltip("Beats per second of the glow at the start and at its strongest.")] public Vector2 angerBeat = new Vector2(0.7f, 1.8f);
+        [Tooltip("How much of the glow each beat takes away.")] [Range(0, 1)] public float angerDip = 0.35f;
+        [Tooltip("Sparks rising round the boss per second, at the start and at its strongest.")] public Vector2 angerSparks = new Vector2(5, 22);
+        [Tooltip("Size of a spark.")] public float angerSparkSize = 15;
+
         [Header("Lock telegraph on the hero (layout B)")]
         [Tooltip("Red rim round the locked target's figure: colour (alpha is ignored, see lockRimAlpha).")] public Color lockRimColour = new Color(1f, 0.25f, 0.22f, 1f);
         [Tooltip("Rim alpha low and high; it pulses between them.")] public Vector2 lockRimAlpha = new Vector2(0.5f, 0.9f);

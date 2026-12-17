@@ -14,7 +14,7 @@ namespace Heroes.Presentation
     /// brackets, whole-row bracket for sweeps), the mega charge ring with its break meter, silence and drain fallbacks,
     /// and the death-then-entrance transition when g.boss changes.
     /// </summary>
-    public sealed class BossStage
+    public sealed partial class BossStage
     {
         readonly HeroesFx fx;
         public BossView View { get; private set; }
@@ -463,6 +463,7 @@ namespace Heroes.Presentation
             UpdateAim();
             UpdateGuardChip(live);
             UpdateGlass(live);
+            UpdateAnger(live);
             // the warning waits for the previous attack's beat to finish; a charge that is already running stays on
             bool mega = live && b.Kind == "mega" && !b.Broken && (megaWas || !beatOn);
             float charge = mega ? Mathf.Clamp01(1f - (b.Timer - 1f) / Mathf.Max(1, b.D.Mega.T)) : 0;

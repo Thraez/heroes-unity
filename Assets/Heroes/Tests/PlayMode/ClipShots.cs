@@ -338,6 +338,31 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator ChargeColossus() { yield return Poses("charge-colossus", 0, "Colossus", "mega"); }
         [UnityTest, Timeout(600000)] public IEnumerator PoseCinder() { yield return Poses("pose-cinder", 3, "Cinder", "strike"); }
 
+        /// <summary>A boss gets angry: the warning pill, the move it turns, then 5, 12 and 20 moves later (the glow steps up).</summary>
+        static IEnumerator Angry(string clip, int boss)
+        {
+            yield return Load(5, boss); CutsceneDirector.FastOverride = false;
+            var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
+            yield return Until(() => Rules.CanSwap(g) && BossStage.InFlight == null, "a free board");
+            b.Kind = "strike"; b.Timer = 9; b.From = g.made - Data.RageAfter;
+            yield return FxCapture.Frames(5);
+            int n = 0; bool swapped = false;
+            yield return Record(clip, () =>
+            {
+                n++;
+                if (n == 15) swapped = AnySwap(hg);
+                if (n == 85) b.From = g.made - Data.RageAfter - 5;
+                if (n == 105) b.From = g.made - Data.RageAfter - 12;
+                if (n == 130) b.From = g.made - Data.RageAfter - 20;
+                return n > 160;
+            }, 2, 6 * Fps);
+            Assert.IsTrue(swapped); Assert.IsTrue(Rules.Raging(g));
+        }
+        [UnityTest, Timeout(600000)] public IEnumerator AngryColossus() { yield return Angry("angry-colossus", 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator AngryRime() { yield return Angry("angry-rime", 1); }
+        [UnityTest, Timeout(600000)] public IEnumerator AngryVeil() { yield return Angry("angry-veil", 2); }
+        [UnityTest, Timeout(600000)] public IEnumerator AngryCinder() { yield return Angry("angry-cinder", 3); }
+
         /// <summary>The Colossus is hurt, reels, and goes down in its dust.</summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator PoseDefeat()

@@ -761,6 +761,7 @@ namespace Heroes.Presentation
                 case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
                 case "megabreak": Boss.MegaBreak(); break;
                 case "megafizz": Boss.Fizz(); break;
+                case "rage": Boss.TurnAngry(); break;
                 case "break": Boss.Break(e.Bool("mega")); break;
                 case "ready": { int s = e.Int("slot"); HeroesAudio.Play(SoundId.AbilityReady, 1, 1, HeroesAudio.PanFor(s / 4f)); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); ReadyBurst(s, e.Int("c")); break; }
                 case "down":
