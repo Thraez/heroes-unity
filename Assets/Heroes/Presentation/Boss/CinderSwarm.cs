@@ -711,6 +711,7 @@ namespace Heroes.Presentation.Bosses
             }
         }
 
+        protected override void BrokenPose(float hold) { brokenUntil = time + hold; SetBroken(true); }
         public override void OnMegaBreak()
         {
             brokenUntil = time + Tuning<CinderSwarmTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next

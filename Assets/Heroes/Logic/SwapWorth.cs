@@ -23,6 +23,21 @@ namespace Heroes.Logic
         public bool Wins, Breaks;         // it ends this boss; it breaks the boss's mega
         public List<int> Cells = new List<int>(), Pieces = new List<int>(), Ready = new List<int>();   // the first link's cells, as the board stands after the swap; slots of hero pieces matched; slots whose bar fills
 
+        /// <summary>A gem already on the board that the first fall moves: from and to cells (as the board stands after the swap), its
+        /// colour, its special (0 none, 1 blast, 2 prism) and the slot of the hero piece on it, or -1.</summary>
+        public struct Landing { public int From, To, C, Sg, Slot; }
+        /// <summary>Where the gems on the board come to lie after the first match (setting "Landing preview"). New gems are not in it.</summary>
+        public List<Landing> Lands = new List<Landing>();
+        bool fell;
+
+        // The first fall only, read before the unknown gems get their stand-in colours.
+        void Landed(Game o, IReadOnlyList<int> fall)
+        {
+            if (fell) return; fell = true; const int W = Data.Gemc;
+            for (int j = 0; j < fall.Count; j++)
+                if (fall[j] > 0 && j / W >= fall[j % W]) Lands.Add(new Landing { From = j - fall[j] * W, To = j, C = o.gems[j], Sg = o.sg[j], Slot = o.hpc != null ? o.hpc[j] : -1 });
+        }
+
         public static SwapWorth Of(Game g, int a, int b)
         {
             var w = new SwapWorth();
@@ -45,6 +60,7 @@ namespace Heroes.Logic
                 var fall = o.ev.LastOrDefault(e => e.T == "fall"); o.ev.Clear();
                 w.Links = Math.Max(w.Links, o.res != null ? o.res.Chain : w.Links);
                 if (next) { w.Wins = true; break; }
+                if (fall != null) w.Landed(o, fall.Ints("fall"));
                 if (fall != null) Unseen(o, fall.Ints("fall"), ref unseen);
             }
             if (o.lab.combo && !o.over && !w.Wins && o.potLinks > 1) w.Damage += Math.Max(0, JsMath.Round(o.potBase * o.potMul) - o.potDealt);   // the combo's last hit

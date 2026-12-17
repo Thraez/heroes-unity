@@ -51,7 +51,10 @@ namespace Heroes.Presentation
         {
             if (runtimeFeel != null && key == HeroesSettings.ReducedMotion)
                 runtimeFeel.reducedMotion = SettingsStore.I.GetBool(HeroesSettings.ReducedMotion);
+            if (string.IsNullOrEmpty(key) || key == HeroesSettings.Ladder) ApplyLadder();
         }
+
+        void ApplyLadder() { var k = LadderTuning.On; if (Director != null && Director.S != null) Director.S.SetLadder(k?.shake, k?.stop, k != null ? k.pulse : Vector2.one); }
 
         void OnDestroy()
         {

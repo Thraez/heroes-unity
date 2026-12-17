@@ -194,7 +194,7 @@ namespace Heroes.Presentation
         {
             time += dt; if (flash > 0) flash = Mathf.Max(0, flash - dt * 8);
             if (flashLeft > 0) { flashLeft = Mathf.Max(0, flashLeft - dt); flash = Mathf.Max(flash, Mathf.Min(1, flashLeft * 4)); }
-            var pose = StepPose(dt);
+            var pose = StepPose(dt); StepCracks(dt);
             var p = Idle(time) * KeyShare + Life(dt) + pose;
             for (int i = keys.Count - 1; i >= 0; i--)
             {

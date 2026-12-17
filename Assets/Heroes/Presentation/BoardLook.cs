@@ -41,6 +41,8 @@ namespace Heroes.Presentation
             int shards = (n >= 5 ? tk.shards5 : n == 4 ? tk.shards4 : tk.shards3) + (chain >= 3 ? tk.shardsChain + tk.shardsChainStep * (chain - 3) : 0);
             shards = Mathf.Min(shards, tk.shardsCap);
             float swell = tk.swellBase + tk.swellStep * Mathf.Min(n - 3, 3) + tk.chainSwell * steps;
+            var ladder = LadderTuning.On; float loud = ladder != null ? ladder.Match(n, chain) : 1;
+            if (ladder != null) { shards = Mathf.Max(1, Mathf.RoundToInt(shards * loud)); swell *= loud; }
             for (int i = 0; i < cells.Count; i++)
             {
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), mid) / 200f * tk.matchStagger;
@@ -52,7 +54,7 @@ namespace Heroes.Presentation
                 PaintedSparks(S, cells[i], c, d, tk);
                 if (dress != 0) DressCell(S, dress, cells[i], c, d, tk);
             }
-            if (n == 3 && tk.threeSparks > 0)
+            if (n == 3 && tk.threeSparks > 0 && loud >= 1)
             {
                 var sp3 = Fx.Sparks(glow, core).Count(tk.threeSparks); sp3.radius = tk.threeSparkRadius; sp3.speedMin = tk.sparkSpeedMin; sp3.speedMax = tk.sparkSpeedMax * 1.2f; sp3.sizeMin = tk.sparkSizeMin; sp3.sizeMax = tk.sparkSizeMax; sp3.gravity = tk.sparkGravity; sp3.lifeMin = tk.sparkLifeMin; sp3.lifeMax = tk.sparkLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, sp3);
@@ -103,7 +105,8 @@ namespace Heroes.Presentation
                 else Fx.ArtImpact(FxLayer.BoardFx, mid, glow, tk.fiveRing2To * 3 * less, tk.fiveRing2Life, tk.groupImpactBright);
                 var burst = Fx.Sparks(Color.Lerp(glow, Color.white, tk.fiveRing2White), glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
-                S.Shake(1); fx.HoldFx(tk.fiveHold); S.PostPulse(tk.fivePulse);
+                if (ladder != null) { S.Shake(ladder.five.x); S.HitStop(ladder.five.y); } else S.Shake(1);
+                fx.HoldFx(tk.fiveHold); S.PostPulse(tk.fivePulse);
             }
 
             if (chain >= 3) S.HitStop(1);

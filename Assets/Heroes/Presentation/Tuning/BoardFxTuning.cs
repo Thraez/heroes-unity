@@ -226,5 +226,13 @@ namespace Heroes.Presentation
         [Range(0, 1), Tooltip("How far they lean when the swap makes no match.")] public float aimLean = 0.35f;
         [Tooltip("Peak alpha of the glow on the gems that would match.")] public float aimGlow = 0.45f;
         [Tooltip("Glow beats per second.")] public float aimPulse = 1.6f;
+
+        [Header("Landing preview: where the gems on the board will lie")]
+        [Tooltip("Seconds a swap is held before they show, and seconds they take to glide there.")] public float landDelay = 0.12f;
+        public float landTime = 0.28f;
+        [Range(0, 1), Tooltip("How solid the gems are, and their size next to the real ones.")] public float landAlpha = 0.7f;
+        public float landScale = 0.82f;
+        [Range(0, 1), Tooltip("How dark the square under each is, and its size in canvas px (a cell is 200).")] public float landDim = 0.72f;
+        public float landDimSize = 176;
     }
 }

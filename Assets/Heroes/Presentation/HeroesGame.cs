@@ -79,7 +79,7 @@ namespace Heroes.Presentation
             if (fxFeel == null) { var a = Resources.Load<FxAssets>("HeroesFxAssets"); if (a != null) fxFeel = a.feel; }
             fxFeel = MakeRuntimeFeel(fxFeel);
             Fx = FxStage.Create(play, fxFeel);
-            Director = HeroesFx.Create(this, Fx);
+            Director = HeroesFx.Create(this, Fx); ApplyLadder();
             if (ShouldAutoStart()) StartGame();
         }
 

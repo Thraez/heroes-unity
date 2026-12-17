@@ -314,24 +314,29 @@ namespace Heroes.VFX
 
         // ------------------------------------------------------------------ camera API
 
+        float[] shakeShare, stopShare; Vector2 pulseShare;
+        /// <summary>Scales every shake and freeze by its tier and every pulse by its strength (setting "Loudness ladder"); null tables are off.</summary>
+        public void SetLadder(float[] shake, float[] stop, Vector2 pulse) { shakeShare = shake; stopShare = stop; pulseShare = pulse; }
+        static float Share(float[] t, int tier) => t != null && tier < t.Length ? t[tier] : 1;
+
         /// <summary>Screen shake by tier S0..S6. Never adds: takes the larger. Optional push direction (play px).</summary>
         public void Shake(int tier, Vector2 dir = default)
         {
             tier = Mathf.Clamp(tier, 0, feel.shake.Length - 1);
-            float a = feel.shake[tier];
+            float a = feel.shake[tier] * Share(shakeShare, tier);
             if (a <= shakeAmp) return;
             shakeAmp = a;
             if (dir.sqrMagnitude > 0.0001f) { shakeDir = dir.normalized; leanLeft = feel.shakeLeanFrames; }
         }
 
         /// <summary>Hit-stop by tier H0..H5.</summary>
-        public void HitStop(int tier) { tier = Mathf.Clamp(tier, 0, feel.hitStop.Length - 1); FxClock.HitStop(feel.hitStop[tier]); }
+        public void HitStop(int tier) { tier = Mathf.Clamp(tier, 0, feel.hitStop.Length - 1); FxClock.HitStop(feel.hitStop[tier] * Share(stopShare, tier)); }
 
         /// <summary>Camera punch toward a point in play px. <paramref name="scale"/> multiplies the feel's punch zoom.</summary>
         public void Punch(Vector2 focus, float scale = 1f) { punchT = 0; punchAmt = feel.punchZoom * scale; punchFocus = focus; }
 
         /// <summary>Bloom and chromatic split pulse for an impact (0..1 strength).</summary>
-        public void PostPulse(float strength = 1f) { bloomPulse = Mathf.Max(bloomPulse, feel.bloomImpact * strength); chromaPulse = Mathf.Max(chromaPulse, feel.chromaImpact * strength); }
+        public void PostPulse(float strength = 1f) { if (shakeShare != null) strength *= Mathf.Lerp(pulseShare.x, pulseShare.y, Mathf.InverseLerp(0.4f, 1f, strength)); bloomPulse = Mathf.Max(bloomPulse, feel.bloomImpact * strength); chromaPulse = Mathf.Max(chromaPulse, feel.chromaImpact * strength); }
 
         /// <summary>True (and counted) if a full-screen flash is allowed now under the flashes-per-second cap.</summary>
         public bool FlashOk()

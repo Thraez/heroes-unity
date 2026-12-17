@@ -680,6 +680,8 @@ namespace Heroes.Presentation.Bosses
             Fx.Glow(FxLayer.Impact, BodyToPlay(hollowAt), Rot, 520 * power, 0.5f, 3f);
         }
 
+        protected override Color CrackColour => Rot;
+        protected override void BrokenPose(float hold) { brokenUntil = time + hold; SetBroken(true); }
         public override void OnMegaBreak()
         {
             brokenUntil = time + Tuning<ColossusTuning>.I.breakHold; SetBroken(true);   // before the impact frame BossStage takes next

@@ -46,7 +46,8 @@ namespace Heroes.Presentation.Audio
         {
             var tk = Tuning<AudioTuning>.I;
             int step = Mathf.Clamp(chain - tk.chainForFirstStep, 0, SoundBank.MatchSteps - 1);
-            Play(SoundId.Match, 1, 1, pan, SoundBank.MatchVariant(size, step));
+            var ladder = LadderTuning.On;
+            Play(SoundId.Match, 1, ladder != null ? ladder.Chime(size, chain) : 1, pan, SoundBank.MatchVariant(size, step));
         }
 
         /// <summary>An ability cast, one voice per element: element is the Data.Cols index (0 Ember, 1 Tide, 2 Grove, 3 Sun, 4 Dusk).</summary>

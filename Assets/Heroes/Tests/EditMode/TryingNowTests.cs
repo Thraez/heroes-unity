@@ -191,5 +191,34 @@ namespace Heroes.Tests.EditMode
             foreach (var x in new[] { g, c }) for (int i = 0; i < 3000 && !x.over; i++) { if (Rules.CanSwap(x)) for (int j = 0; j < 24; j++) if ((j % 5 < 4 && Rules.SwapGems(x, j, j + 1)) || (j < 20 && Rules.SwapGems(x, j, j + 5))) break; Rules.Step(x, 1 / 60.0); x.ev.Clear(); }
             Assert.AreEqual(g.dealt, c.dealt, 1e-6); CollectionAssert.AreEqual(g.gems, c.gems); Assert.AreEqual(g.boss.RootTo, c.boss.RootTo);
         }
+        // ---- landing preview and loudness ladder ----
+
+        [Test]
+        public void TheLandingPreviewIsWhereTheGemsReallyLand()
+        {
+            int swaps = 0, moved = 0;
+            for (int seed = 1; seed <= 25; seed++)
+                for (int j = 0; j < 25; j++) foreach (int d in new[] { 1, 5 })
+                {
+                    if (j + d >= 25 || (d == 1 && j % 5 == 4)) continue;
+                    var g = New("fusion,pieces", seed % 4, seed); var w = Heroes.Logic.SwapWorth.Of(g, j, j + d); if (!w.Ok) continue;
+                    Assert.IsTrue(Rules.SwapGems(g, j, j + d)); swaps++; GameEvent fall = null;
+                    for (int i = 0; i < 400 && fall == null && g.res != null; i++) { g.ev.Clear(); Rules.Step(g, 1 / 60.0); fall = g.ev.FirstOrDefault(e => e.T == "fall"); }
+                    if (fall == null) { Assert.AreEqual(0, w.Lands.Count); continue; }
+                    var f = fall.Ints("fall"); int old = Enumerable.Range(0, 25).Count(i => f[i] > 0 && i / 5 >= f[i % 5]); Assert.AreEqual(old, w.Lands.Count);
+                    foreach (var l in w.Lands) { moved++; Assert.AreEqual(f[l.To] * 5, l.To - l.From); Assert.AreEqual(g.gems[l.To], l.C, "seed " + seed + " cell " + l.To); Assert.AreEqual(g.hpc[l.To], l.Slot); }
+                }
+            Assert.Greater(swaps, 60); Assert.Greater(moved, 200);
+        }
+        [Test]
+        public void EachRungOfTheLadderIsLouderThanTheOneBelow()
+        {
+            var k = UnityEngine.ScriptableObject.CreateInstance<LadderTuning>();
+            Assert.Less(k.Match(3, 1), k.Match(4, 1)); Assert.Less(k.Match(4, 1), k.Match(5, 1)); Assert.Less(k.Chime(3, 1), k.Chime(5, 1));
+            for (int n = 2; n < 6; n++) { Assert.Less(k.Match(3, n - 1), k.Match(3, n)); Assert.Less(k.Chain(n).x, k.Chain(n + 1).x); }
+            Assert.GreaterOrEqual(k.mega.x, k.Chain(9).x); Assert.Greater(k.kill.x, k.mega.x); Assert.Greater(k.kill.y, k.mega.y); Assert.Less(k.shake[1], k.shake[6]);
+            Assert.AreEqual(7, k.shake.Length); Assert.AreEqual(6, k.stop.Length); UnityEngine.Object.DestroyImmediate(k);
+        }
+        //MORE
     }
 }

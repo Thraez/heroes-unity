@@ -17,6 +17,9 @@ namespace Heroes.Presentation
         RectTransform worthPlate; CanvasGroup worthGroup; TextMeshProUGUI worthBig, worthSmall;
 
         bool WorthOn => SettingsStore.I.GetBool(HeroesSettings.SwapWorth);
+        bool LandingOn => SettingsStore.I.GetBool(HeroesSettings.Landing);
+        /// <summary>Either setting makes a drag hold the swap until the finger lifts; the plate with the damage needs its own.</summary>
+        bool HoldOn => WorthOn || LandingOn;
         /// <summary>What the held swap would do, or null when none is held (read by tests).</summary>
         public SwapWorth Held { get; private set; }
 
@@ -52,13 +55,14 @@ namespace Heroes.Presentation
                 if (free && !aimRead)
                 {
                     aimRead = true; Held = SwapWorth.Of(g, aimFrom, aimAt);
-                    Director.Board.Aim(aimFrom, aimAt, Held.Ok, Held.Cells);
-                    ShowWorth(Held);
+                    Director.Board.Aim(aimFrom, aimAt, Held.Ok, WorthOn ? Held.Cells : null);
+                    if (LandingOn && Held.Ok) Director.Board.AimLandings(Held.Lands, PieceFace);
+                    if (WorthOn) ShowWorth(Held);
                 }
             }
             if (worthPlate == null) return;
             var tk = Tuning<HeroesGameHudTuning>.I;
-            bool show = Held != null && FxClock.RealT - aimSince >= tk.worthDelay;
+            bool show = Held != null && WorthOn && FxClock.RealT - aimSince >= tk.worthDelay;
             worthGroup.alpha = Mathf.MoveTowards(worthGroup.alpha, show ? 1 : 0, Time.unscaledDeltaTime / Mathf.Max(0.01f, tk.worthFade));
             if (worthPlate.gameObject.activeSelf != worthGroup.alpha > 0) worthPlate.gameObject.SetActive(worthGroup.alpha > 0);
             if (show) worthPlate.SetAsLastSibling();

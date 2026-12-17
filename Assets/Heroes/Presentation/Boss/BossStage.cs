@@ -172,7 +172,7 @@ namespace Heroes.Presentation
 
         void Swap(BossDef d)
         {
-            View?.Destroy();
+            View?.Destroy(); halfAt = -1;
             View = Make(d.Name);
             View.Init(fx, parent, d, HeroesFx.BossHome, 560);
         }
@@ -181,7 +181,7 @@ namespace Heroes.Presentation
         {
             InTransition = true;
             fx.shown.SetBoss(0, fx.shown.bossMax);
-            View?.StopLife();
+            View?.StopLife(); Loud(LadderTuning.On?.kill);
             float len = View != null ? View.Die() : 0.5f; StateIcon("boss-down");
             HeroesAudio.Play(SoundId.BossDeath);
             S.After(len, () =>
@@ -198,7 +198,7 @@ namespace Heroes.Presentation
         {
             if (Dead) return;
             Dead = true;
-            View?.StopLife();
+            View?.StopLife(); Loud(LadderTuning.On?.kill);
             defeatUntil = HeroesFx.Now + (View?.Die() ?? 0);
             if (View != null && !BossView.EndingsEnabled) BossSheets.Death(View, fx.BossCentre);   // the Lab endings play their own sheet
             StateIcon("boss-down");
@@ -305,7 +305,7 @@ namespace Heroes.Presentation
             View?.OnMegaBreak();
             HeroesAudio.Play(SoundId.BossBreak); HeroesAudio.PlayMusic(MusicId.Fight);
             if (!distinct) Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
-            S.HitStop(3);
+            S.HitStop(3); Loud(LadderTuning.On?.mega);
             if (!distinct)
             {
                 S.Shake(4);
@@ -318,6 +318,9 @@ namespace Heroes.Presentation
             StateIcon("mega-broken");
             if (!distinct) DropBrackets();
         }
+
+        // the top steps of the loudness ladder: shake and freeze strength
+        void Loud(Vector2Int? step) { if (step == null) return; S.Shake(step.Value.x); S.HitStop(step.Value.y); S.PostPulse(1f); S.Punch(fx.BossCentre, 1f); }
 
         void HideMegaWarning()
         {
@@ -474,6 +477,27 @@ namespace Heroes.Presentation
             if (!mega) lastCracks = -1;
             else { if (lastCracks >= 0 && cracks > lastCracks + 0.001f) crackFlashAt = HeroesFx.Now; lastCracks = cracks; }
             UpdateMega(mega, charge, cracks, b);
+            if (live && !Dead && b.Hp > 0) HalfBreak();
+        }
+
+        float halfAt = -1;
+        /// <summary>
+        /// Setting "Boss breaks at half health": the first time the bar the player sees is down to half, the boss cracks open in
+        /// one big beat and the cracks stay. It waits for a cast, an attack or a broken mega to finish, so it is a beat of its
+        /// own. The rules do not know about it.
+        /// </summary>
+        void HalfBreak()
+        {
+            if (View == null || View.Cracked || halfAt >= 0 || !SettingsStore.I.GetBool(HeroesSettings.BossBreak)) return;
+            if (fx.shown.bossMax <= 0 || fx.shown.bossHp > fx.shown.bossMax * Tuning<BossBreakTuning>.I.at) return;
+            if (fx.Cine.Active || beatOn || (megaCancelledAt > 0 && HeroesFx.Now - megaCancelledAt < 1.6f)) return;
+            halfAt = HeroesFx.Now; View.CrackOpen(); HeroesAudio.Play(SoundId.BossBreak, 0.85f);
+            var acc = View.pal.accent;
+            Fx.ImpactFrame(View.pal.outline, fx.BossCentre, Color.Lerp(acc, Color.white, 0.5f), View.Targets, 2);
+            S.HitStop(4); S.Shake(5); S.PostPulse(1f); S.Punch(fx.BossCentre, 1f); BreakPieces();
+            var at = fx.BossCentre + new Vector2(0, 20);
+            DamageNumbers.LabelPlate(S, at, DamageNumbers.LabelWidth("CRACKED OPEN", 92), 92, Color.black, 1.1f, Tuning<DamageNumbersTuning>.I.stampRise, false, 1.05f);
+            fx.Numbers.Stamp("CRACKED OPEN", at, Color.Lerp(acc, Color.white, 0.6f), 92, 1.1f);
         }
 
         // ------------------------------------------------------------------ fight screen B: daze and lean

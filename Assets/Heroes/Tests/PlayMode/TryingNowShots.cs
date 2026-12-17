@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Heroes.Logic;
 using Heroes.Presentation;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 
 namespace Heroes.Tests.PlayMode
@@ -61,6 +63,67 @@ namespace Heroes.Tests.PlayMode
             b.Marks.Clear(); b.Mdmg = 6; b.Broken = true; g.vuln = Data.BrkMoves + 1; hg.Director.Play(new GameEvent("megabreak").Add("counter", true));
             yield return FxCapture.Frames(20); FxCapture.Shot("try_roots_5_dropped");
         }
-        //MORE
+
+        static GameObject Cell(int j) => GameObject.Find("Cell" + j);
+
+        [UnityTest]
+        public IEnumerator LandingPreview()
+        {
+            yield return Begin("fusion"); var hg = FxCapture.Game; var g = hg.Game; var S = SettingsStore.I; bool was = S.GetBool(HeroesSettings.Landing), plate = S.GetBool(HeroesSettings.SwapWorth);
+            S.SetBool(HeroesSettings.Landing, true); S.SetBool(HeroesSettings.SwapWorth, false);
+            try
+            {
+                int bj = -1, bd = 0, top = 0;
+                for (int j = 0; j < 25; j++) foreach (int d in new[] { 1, 5 }) { if (j + d >= 25 || (d == 1 && j % 5 == 4)) continue; var w = SwapWorth.Of(g, j, j + d); if (w.Ok && w.Lands.Count > top) { top = w.Lands.Count; bj = j; bd = d; } }
+                Assert.Greater(top, 2); int made = g.made; yield return FxCapture.Frames(5); FxCapture.Shot("try_land_1_before");
+                var e = new PointerEventData(EventSystem.current) { position = new Vector2(400, 400), pressPosition = new Vector2(400, 400), pointerPress = Cell(bj) };
+                ExecuteEvents.Execute(Cell(bj), e, ExecuteEvents.pointerDownHandler); e.position += bd == 1 ? new Vector2(130, 0) : new Vector2(0, -130); ExecuteEvents.Execute(Cell(bj), e, ExecuteEvents.dragHandler);
+                yield return FxCapture.Frames(40); Assert.IsNotNull(hg.Held); Assert.AreEqual(2 * top, hg.Director.Board.AimDrawn, "a square and a gem for each"); FxCapture.Shot("try_land_2_held");
+                Assert.IsTrue(GameObject.Find("SwapWorth") == null, "no damage plate"); Assert.AreEqual(made, g.made);
+                e.position = e.pressPosition; ExecuteEvents.Execute(Cell(bj), e, ExecuteEvents.dragHandler); yield return FxCapture.Frames(20); Assert.AreEqual(0, hg.Director.Board.AimDrawn); Assert.AreEqual(made, g.made);
+                ExecuteEvents.Execute(Cell(bj), e, ExecuteEvents.pointerUpHandler); yield return null;
+            }
+            finally { S.SetBool(HeroesSettings.Landing, was); S.SetBool(HeroesSettings.SwapWorth, plate); }
+        }
+
+        [UnityTest]
+        public IEnumerator TheBossCracksAtHalfHealthAndStaysCracked()
+        {
+            var S = SettingsStore.I; bool was = S.GetBool(HeroesSettings.BossBreak);
+            try
+            {
+                for (int boss = 0; boss < 4; boss++)
+                {
+                    S.SetBool(HeroesSettings.BossBreak, true); yield return Begin("", boss); var hg = FxCapture.Game; var g = hg.Game; var fx = hg.Director; yield return FxCapture.Frames(60);
+                    Assert.IsFalse(fx.Boss.View.Cracked);
+                    g.boss.Hp = g.boss.Max * 0.49; fx.shown.SetBoss(g.boss.Hp, g.boss.Max); for (int i = 0; i < 300 && !fx.Boss.View.Cracked; i++) yield return null;
+                    Assert.IsTrue(fx.Boss.View.Cracked, "boss " + boss); yield return FxCapture.Frames(10); FxCapture.Shot("try_break_" + boss + "_a");
+                    yield return FxCapture.Frames(120); Assert.IsTrue(fx.Boss.View.Cracked); FxCapture.Shot("try_break_" + boss + "_b");
+                }
+                S.SetBool(HeroesSettings.BossBreak, false); yield return Begin("", 0); var h2 = FxCapture.Game; h2.Game.boss.Hp *= 0.4; h2.Director.shown.SetBoss(h2.Game.boss.Hp, h2.Game.boss.Max);
+                yield return FxCapture.Frames(90); Assert.IsFalse(h2.Director.Boss.View.Cracked, "off");
+            }
+            finally { S.SetBool(HeroesSettings.BossBreak, was); }
+        }
+
+        [UnityTest]
+        public IEnumerator LoudnessLadder()
+        {
+            var S = SettingsStore.I; bool was = S.GetBool(HeroesSettings.Ladder);
+            try
+            {
+                foreach (bool on in new[] { false, true })
+                {
+                    S.SetBool(HeroesSettings.Ladder, on);
+                    foreach (var (n, cells) in new[] { (3, new[] { 11, 12, 13 }), (5, new[] { 10, 11, 12, 13, 14 }) })
+                    {
+                        yield return Begin(""); yield return FxCapture.Frames(30);
+                        FxCapture.Game.Director.Play(new GameEvent("match").Add("cells", new List<int>(cells)).Add("c", 0).Add("n", n).Add("chain", 1).Add("slot", 0).Add("sm", n == 5 ? 3 : 1).Add("alive", true));
+                        yield return FxCapture.Frames(7); FxCapture.Shot("try_ladder_" + n + (on ? "_on" : "_off"));
+                    }
+                }
+            }
+            finally { S.SetBool(HeroesSettings.Ladder, was); }
+        }
     }
 }

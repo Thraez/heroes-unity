@@ -157,7 +157,7 @@ namespace Heroes.Presentation
                 if (owner.Paused) { if (aiming) { done = true; owner.AimEnd(); } return; }
                 var total = e.position - e.pressPosition; bool far = total.magnitude >= owner.DragPx * (aiming ? 0.7f : 1f);
                 if (!far && !aiming) return;
-                if (!lift && owner.WorthOn) { aiming = true; owner.AimSwap(index, far ? owner.DragCell(index, total) : -1); return; }
+                if (!lift && owner.HoldOn) { aiming = true; owner.AimSwap(index, far ? owner.DragCell(index, total) : -1); return; }
                 done = true; if (far) owner.CellDragged(index, total); owner.AimEnd();
             }
         }

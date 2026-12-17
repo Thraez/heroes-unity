@@ -38,6 +38,45 @@ namespace Heroes.Presentation
             }
         }
 
+        /// <summary>Setting "Landing preview": the gems the first match lets fall glide, faint, from where they are to where they will
+        /// lie, each over a dark square that dims the gem there now. Cells that only new gems will fill stay as they are.</summary>
+        public void AimLandings(IReadOnlyList<SwapWorth.Landing> lands, System.Func<int, GameObject> face)
+        {
+            if (lands == null || S == null) return; var tk = Tuning<BoardFxTuning>.I;
+            foreach (var l in lands)
+            {
+                Vector2 a = HeroesFx.Cell(l.From), b = HeroesFx.Cell(l.To); float born = HeroesFx.Now;
+                var dim = S.Group(FxLayer.BoardFx, b, 99999f, null, 0, true);
+                var sq = KidImage(dim.rt, UiKit.Rounded(24), Vector2.zero, Vector2.one * tk.landDimSize, null); sq.type = UnityEngine.UI.Image.Type.Sliced;
+                dim.tick = (q, p) => sq.color = new Color(0.03f, 0.04f, 0.08f, tk.landDim * Mathf.Clamp01((HeroesFx.Now - born - tk.landDelay) / Mathf.Max(0.01f, tk.landTime)));
+                aimGlow.Add(dim);
+            }
+            foreach (var l in lands)
+            {
+                Vector2 a = HeroesFx.Cell(l.From), b = HeroesFx.Cell(l.To); float born = HeroesFx.Now;
+                var grp = S.Group(FxLayer.BoardFx, a, 99999f, null, 0, true); var cg = grp.go.AddComponent<CanvasGroup>(); cg.alpha = 0; cg.blocksRaycasts = false;
+                var from = l.Slot >= 0 && face != null ? face(l.Slot) : null;
+                if (from != null)
+                {
+                    var copy = Object.Instantiate(from, grp.rt); var rt = (RectTransform)copy.transform;
+                    rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = Vector2.zero; rt.localScale = Vector3.one; rt.localRotation = Quaternion.identity;
+                }
+                else
+                {
+                    var sp = l.C >= 0 && l.C < 5 ? BoardLook.Gem(l.C, l.Sg) : null; if (sp == null) { EndItem(grp); continue; }
+                    KidImage(grp.rt, sp, Vector2.zero, Vector2.one * tk.hintSize, null).color = Color.white;
+                }
+                grp.tick = (q, p) =>
+                {
+                    float t = HeroesFx.Now - born - tk.landDelay, k = ReducedMotion ? 1 : Ease.InOutSine(Mathf.Clamp01(t / Mathf.Max(0.01f, tk.landTime)));
+                    cg.alpha = tk.landAlpha * Mathf.Clamp01(t / 0.1f); q.rt.anchoredPosition = Vector2.Lerp(a, b, k); q.rt.localScale = Vector3.one * tk.landScale;
+                };
+                aimGlow.Add(grp);
+            }
+        }
+        /// <summary>Things drawn for a held swap: glows, and the landing preview's squares and gems (read by tests).</summary>
+        public int AimDrawn => aimGlow.Count;
+
         /// <summary>The cell whose tile would cover the gem sliding into it (cells draw in order), or -1.</summary>
         public int AimUnder => aimA < 0 ? -1 : Mathf.Max(aimA, aimB);
 

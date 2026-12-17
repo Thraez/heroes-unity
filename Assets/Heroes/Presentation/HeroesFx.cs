@@ -705,6 +705,8 @@ namespace Heroes.Presentation
                         int n = e.Int("n");
                         Board.FinishBlasts(n);
                         Numbers.Chain(n);
+                        var step = LadderTuning.On?.Chain(n);
+                        if (step != null) { if (S != null && n >= 2) { S.Shake(step.Value.x); S.HitStop(step.Value.y); } break; }
                         if (n >= 2 && S != null) S.Shake(n >= tk.chainStopFrom ? tk.chainShake.y : tk.chainShake.x);
                         if (n >= tk.chainStopFrom && S != null) S.HitStop(1);
                         break;
