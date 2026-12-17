@@ -265,12 +265,11 @@ namespace Heroes.Logic
         // Lab 'specialcombo': what a piece adds when a blast or a prism catches it, by its hero. Mirel heals ComboHeal of full
         // health and Thorne shields the hero above ComboShield for each gem broken, Sola fills ComboCharge of every bar, and
         // a hero with nothing of its own hits for ComboHit attacks.
-        public static double ComboHeal = 0.005, ComboShield = 5, ComboCharge = 0.1, ComboHit = 1.5;
-        // Lab 'boardcast': Vessa's hit grows CastBlast per blast waiting on the board (CastBlasts at most), Mirel heals
-        // CastTide of full health more per Tide gem (CastTides at most), Thorne's shield grows CastRow per row his piece
-        // sits down from the top row.
-        public static double CastBlast = 0.2, CastTide = 0.01, CastRow = 0.15;
-        public static int CastBlasts = 4, CastTides = 8;
+        public static double ComboHeal = 0.003, ComboShield = 5, ComboCharge = 0.04, ComboHit = 1.5;
+        // Lab 'boardcast': Vessa's hit grows CastBlast per blast waiting on the board (CastBlasts at most), Thorne's shield
+        // grows CastRow per row his piece sits down from the top row. Mirel stays out: her heal already counts Tide gems.
+        public static double CastBlast = 0.2, CastRow = 0.15;
+        public static int CastBlasts = 4;
         // Whether a hero who casts a Rush charges while it runs. Off since 17 Dec: with it, Sola's next Rush was ready as the
         // last one ended, and a boss made 9 attacks in 160 moves.
         public static bool RushCharges = false;
@@ -299,7 +298,7 @@ namespace Heroes.Logic
             new SwitchDef("wounded", "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field. Matches of its colour still hit, at half strength, but its ability waits until a heal ability or 6 matches of its colour bring it back; once the boss is angry nobody gets back up. You lose when all five are wounded"),
             new SwitchDef("counter", "Boss counter", "Boss counter: the boss's mega marks six squares of the board, two by three. Clear the gem on each one before the mega lands and the mega is stopped and the boss dazed. Each square left costs the target a third of its health, or every hero a sixth when the mega hits the whole team. Damage no longer stops a mega, and a full Daze meter only holds it back"),
             new SwitchDef("combo", "Combo meter", "Combo meter: a move's plain damage adds up beside the boss and every link of a chain raises one multiplier. When the chain ends the last multiplier counts for the whole move, and what it adds lands as one last hit. Abilities are not part of it"),
-            new SwitchDef("boardcast", "Casts read the board", "Casts read the board: an ability grows with what is on the board when it goes off. Vessa hits 20% harder for each blast waiting on the board, up to 4. Mirel heals 1% more for each Tide gem, up to 8. Thorne's shield is 15% bigger for each row his own piece sits down from the top. The bonus shows on the hero's card before the cast"),
+            new SwitchDef("boardcast", "Casts read the board", "Casts read the board: an ability grows with what is on the board when it goes off. Vessa hits 20% harder for each blast waiting on the board, up to 4. Thorne's shield is 15% bigger for each row his own piece sits down from the top. The bonus shows on the hero's card before the cast"),
             new SwitchDef("specialcombo", "Hero and blast combos", "Hero and blast combos: a hero piece caught by a blast or a prism does something extra. Vessa breaks the gems around her. Mirel heals the team for each gem broken. Thorne shields the hero over each gem broken. Sola fills every bar a little. Wren sends a second moth. Everyone else hits the boss once. Needs Hero pieces"),
             new SwitchDef("roots", "Colossus roots", "Colossus roots: while its arm is raised for the Hollow Crush, roots grow on the board, four squares at first and up to six. Clear the gem on each one and the arm drops and the boss is dazed. A shoot shows where the next root will grow; clear the root it comes from and it withers. Each root left costs the target a third of its health. It also leaves its spikes out and places only shells"),
             new SwitchDef("swapcredit", "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)"),

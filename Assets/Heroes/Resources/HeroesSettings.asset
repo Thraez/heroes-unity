@@ -951,7 +951,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: boardcast
     label: Casts read the board
-    help: Vessa, Mirel and Thorne cast stronger when the board is set up for them.
+    help: Vessa and Thorne cast stronger when the board is set up for them.
     kind: 0
     group: 2
     favourite: 0
@@ -991,7 +991,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: landing
     label: Landing preview
-    help: 'Drag a gem and hold: faint gems show where the ones above will land.'
+    help: 'Drag a gem and hold: faint gems show where the ones above will land, and
+      a new blast pulses.'
     kind: 0
     group: 2
     favourite: 0

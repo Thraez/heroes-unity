@@ -959,7 +959,7 @@ namespace Heroes.Presentation
 
         /// <summary>The ability's own text from the rules, with its numbers filled in.</summary>
         /// <summary>Lab 'boardcast': the bonus the board gives this hero's ability now, as it shows on the hero's card.</summary>
-        public static string BonusText(Hero h, double add) => "+" + JsMath.Round(100 * add).ToString(System.Globalization.CultureInfo.InvariantCulture) + (h.Sp.Kind == "swell" ? "% heal" : h.Sp.Kind == "shield" ? "% shield" : "% hit");
+        public static string BonusText(Hero h, double add) => "+" + JsMath.Round(100 * add).ToString(System.Globalization.CultureInfo.InvariantCulture) + (h.Sp.Kind == "shield" ? "% shield" : "% hit");
         static string AbilityText(Hero h) => h.Sp == null ? "" : Data.Words(h.Sp.Text, h.Sp);
 
         void RefreshAbilityBar()

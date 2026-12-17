@@ -288,7 +288,6 @@ namespace Heroes.Presentation
                 // Lab 'boardcast': what the cast found on the board
                 int found = e.Ints("board").Count; string more = JsMath.Round(100 * e.Num("boardAdd")).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
                 if (k == "nuke") return who + " hit " + more + " harder: " + found + (found == 1 ? " blast" : " blasts") + " on the board";
-                if (k == "swell") return who + " healed " + more + " more: " + found + " Tide" + (found == 1 ? " gem" : " gems") + " on the board";
                 if (k == "shield") return "All heroes shielded " + JsMath.Round(pow * (1 + e.Num("boardAdd"))) + ", " + more + " more: the piece sits low";
             }
             switch (k)

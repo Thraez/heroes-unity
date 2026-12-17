@@ -637,14 +637,13 @@ namespace Heroes.Logic
         }
 
         /// <summary>Lab 'boardcast': what the board adds to this hero's ability if it went off now. Cells are the gems that count,
-        /// Add is a share: of the hit (nuke), of full health (swell), of the shield (shield). Cells is empty when nothing counts.</summary>
+        /// Add is a share: of the hit (nuke) or of the shield (shield). Cells is empty when nothing counts.</summary>
         public static (List<int> Cells, double Add) CastBonus(Game g, Hero h)
         {
             var l = new List<int>(); if (!g.lab.boardcast || h == null || h.Sp == null) return (l, 0);
             switch (h.Sp.Kind)
             {
                 case "nuke": for (int j = 0; j < g.sg.Length && l.Count < CastBlasts; j++) if (g.sg[j] == 1 && g.gems[j] >= 0 && !Shelled(g, j)) l.Add(j); return (l, CastBlast * l.Count);
-                case "swell": for (int j = 0; j < g.gems.Length && l.Count < CastTides; j++) if (g.gems[j] == h.C) l.Add(j); return (l, CastTide * l.Count);
                 case "shield": { int at = g.hpc != null && h.Hp > 0 ? HeroCell(g, h.Slot) : -1; if (at < Gemc) return (l, 0); l.Add(at); return (l, CastRow * (at / Gemc)); }
             }
             return (l, 0);
@@ -734,7 +733,7 @@ namespace Heroes.Logic
                 // Undertow, swelling (Mirel): the team heals Rest of its health at the cast and Pow more for every Tide gem
                 // matched over the next Moves moves, the gems of the match that triggered the cast included, at most Cap gems.
                 var r = StartRamp(g, h, s); info.Add("n", r.N).Add("cap", r.Cap == int.MaxValue ? 0 : r.Cap).Add("moves", r.Moves);
-                double now = s.Rest + s.Pow * r.N + board.Add; log.Heal = now; HealAll(g, x => x.Max * now, "heal");
+                double now = s.Rest + s.Pow * r.N; log.Heal = now; HealAll(g, x => x.Max * now, "heal");
             }
             else if (s.Kind == "stoke")
             {

@@ -36,7 +36,7 @@ namespace Heroes.Logic
         // a move goes in one pot at plain strength, and the multiplier of the last link counts for all of it. See Rules.ComboEnd.
         public bool combo;
         // Three ideas being tried (17 Dec, the owner: "build all of the 6 ideas ... but make it toggleable to begin with").
-        // boardcast: Vessa, Mirel and Thorne cast stronger for what is on the board. See Rules.CastBonus.
+        // boardcast: Vessa and Thorne cast stronger for what is on the board. See Rules.CastBonus.
         // specialcombo: a hero piece caught by a blast or a prism does something extra. See Rules.PieceCombos.
         // roots: the Colossus's mega grows roots to clear, in place of damage to deal. See Rules.MarkCounter.
         public bool boardcast, specialcombo, roots;

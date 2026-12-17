@@ -49,10 +49,10 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(plain * 1.2, Deal("boardcast", 1), 1e-6); Assert.AreEqual(plain * 1.6, Deal("boardcast", 3), 1e-6); Assert.AreEqual(plain * 1.8, Deal("boardcast", 7), 1e-6, "four at most");
         }
         [Test]
-        public void MirelHealsMoreForEachTideGem()
+        public void MirelStaysOutBecauseHerHealAlreadyCountsTideGems()
         {
             double Heal(string lab) { var g = New(lab); Still(g); foreach (var h in g.team) { h.Max = 1000; h.Hp = 100; } Cast(g, 1); return g.team[2].Hp - 100; }
-            Assert.AreEqual(Heal("") + 1000 * Data.CastTide * 5, Heal("boardcast"), 1e-6, "five Tide gems lie on the still board");
+            Assert.AreEqual(Heal(""), Heal("boardcast"), 1e-6); var g2 = New("boardcast"); Still(g2); Assert.AreEqual(0, Rules.CastBonus(g2, g2.team[1]).Add);
         }
         [Test]
         public void ThornesShieldGrowsWithTheRowHisPieceIsIn()
@@ -196,8 +196,8 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void TheLandingPreviewIsWhereTheGemsReallyLand()
         {
-            int swaps = 0, moved = 0;
-            for (int seed = 1; seed <= 25; seed++)
+            int swaps = 0, moved = 0, made = 0, still = 0;
+            for (int seed = 1; seed <= 60; seed++)
                 for (int j = 0; j < 25; j++) foreach (int d in new[] { 1, 5 })
                 {
                     if (j + d >= 25 || (d == 1 && j % 5 == 4)) continue;
@@ -205,10 +205,11 @@ namespace Heroes.Tests.EditMode
                     Assert.IsTrue(Rules.SwapGems(g, j, j + d)); swaps++; GameEvent fall = null;
                     for (int i = 0; i < 400 && fall == null && g.res != null; i++) { g.ev.Clear(); Rules.Step(g, 1 / 60.0); fall = g.ev.FirstOrDefault(e => e.T == "fall"); }
                     if (fall == null) { Assert.AreEqual(0, w.Lands.Count); continue; }
-                    var f = fall.Ints("fall"); int old = Enumerable.Range(0, 25).Count(i => f[i] > 0 && i / 5 >= f[i % 5]); Assert.AreEqual(old, w.Lands.Count);
-                    foreach (var l in w.Lands) { moved++; Assert.AreEqual(f[l.To] * 5, l.To - l.From); Assert.AreEqual(g.gems[l.To], l.C, "seed " + seed + " cell " + l.To); Assert.AreEqual(g.hpc[l.To], l.Slot); }
+                    var f = fall.Ints("fall"); var born = g.ev.Where(e => e.T == "born").Select(e => e.Int("j")).ToList(); made += born.Count; still += born.Count(i => f[i] == 0);
+                    int old = Enumerable.Range(0, 25).Count(i => f[i] > 0 && i / 5 >= f[i % 5]); Assert.AreEqual(old + born.Count(i => f[i] == 0), w.Lands.Count); Assert.AreEqual(born.Count, w.Lands.Count(l => l.New), "every blast and prism the match makes is shown");
+                    foreach (var l in w.Lands) { moved++; Assert.AreEqual(f[l.To] * 5, l.To - l.From); Assert.AreEqual(g.gems[l.To], l.C, "seed " + seed + " cell " + l.To); Assert.AreEqual(g.hpc[l.To], l.Slot); Assert.AreEqual(g.sg[l.To], l.Sg); if (l.New) { Assert.Contains(l.From, born); Assert.Greater(l.Sg, 0); } }
                 }
-            Assert.Greater(swaps, 60); Assert.Greater(moved, 200);
+            Assert.Greater(swaps, 60); Assert.Greater(moved, 200); Assert.Greater(made, 10); Assert.Greater(still, 0, "some stay where they are made");
         }
         [Test]
         public void EachRungOfTheLadderIsLouderThanTheOneBelow()
