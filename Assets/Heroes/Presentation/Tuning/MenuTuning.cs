@@ -164,6 +164,7 @@ namespace Heroes.Presentation
         [Tooltip("Space right of the run card's pictures and best line, where the arrow sits.")] public float runSide = 136;
         public float cardArrow = 96;
         public Color cardArrowFill = H(0x0a0d18, 0.8f);
+        [Tooltip("The check on a picked boss card, on its gold disc.")] public Color markInk = H(0x1a1206);
 
         [Header("Results: the fight's echo (longest chain, embers)")]
         [Tooltip("Seconds the longest chain takes to count up, after the score has landed.")] public float resChainTime = 0.4f;

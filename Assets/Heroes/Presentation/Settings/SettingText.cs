@@ -89,7 +89,7 @@ namespace Heroes.Presentation
             { "bosshp", new Line("Boss +30% health", "The boss has 30% more health.",
                 "Boss +30% health", "The boss has 30% more health. Pick at most 2; each adds 25% to the score.") },
             { "boss", new Line("Boss", "Which fight the Fight button starts.",
-                "Boss", "Fight all three bosses in a row, or one boss.") },
+                "Boss", "The bosses you picked on the first screen, fought in a row.") },
             { "mode", new Line("Mode", "When the boss acts.",
                 "Mode", "Moves: the boss acts after a number of your moves. Timed: the boss acts every 3ff999999999999a seconds.") },
             { "timedbutton", new Line("Show the timed mode button", "On the team screen.",

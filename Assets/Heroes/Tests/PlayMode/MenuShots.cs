@@ -185,12 +185,20 @@ namespace Heroes.Tests.PlayMode
             // The first button inside the boss list is the first boss.
             var first = bossSel.GetComponentInChildren<Button>(false);
             Assert.IsNotNull(first, "no button on the boss select screen");
+            // It starts on the first three; a tap takes the first one out, and the gold button goes on with the two left.
             Click(first.gameObject);
             yield return FxCapture.Frames(3);
-
-            Assert.IsFalse(bossSel.gameObject.activeSelf, "boss select should close after tapping a boss");
-            Assert.IsTrue(team.gameObject.activeSelf, "team pick should open after tapping a boss");
-            Assert.AreEqual("0", app.Store.GetString(HeroesSettings.Boss));
+            Assert.IsTrue(bossSel.gameObject.activeSelf, "a tap on a boss picks it and stays on the screen");
+            Assert.AreEqual("1,2", app.Store.GetString(HeroesSettings.Boss));
+            FxCapture.Shot("menu-1b-boss-select-two");
+            Click(GameObject.Find("PickTeam"));
+            yield return FxCapture.Frames(3);
+            Assert.IsFalse(bossSel.gameObject.activeSelf, "boss select should close after the gold button");
+            Assert.IsTrue(team.gameObject.activeSelf, "team pick should open after the gold button");
+            FxCapture.Shot("menu-2j-team-pick-two");
+            app.ChooseBoss("0,1,2,3"); yield return FxCapture.Frames(3); FxCapture.Shot("menu-2k-team-pick-four");
+            app.OpenBossSelect(); yield return FxCapture.Frames(3); FxCapture.Shot("menu-1c-boss-select-four");
+            app.OpenTeamPick(); app.StartFightNow(); yield return FxCapture.Frames(30); FxCapture.Shot("menu-9-fight-four-bosses");
             SettingsStore.ClearSavedPlayerSettings();
         }
     }

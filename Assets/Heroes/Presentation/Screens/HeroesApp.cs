@@ -230,8 +230,7 @@ namespace Heroes.Presentation
 
         public string BossName()
         {
-            var b = Store.GetString(HeroesSettings.Boss);
-            return int.TryParse(b, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i >= 0 && i < Data.Bosses.Length ? Data.Bosses[i].Name : "All three in a row";
+            return BossSet.Title(Store.Bosses);
         }
 
         // ---------------------------------------------------------------- navigation
@@ -298,6 +297,7 @@ namespace Heroes.Presentation
         void DropStandIn() { if (Host != null && Host.StandIn) { Host.EndStandIn(); fightStarted = false; } }
         public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
 
+        /// <summary>Pick the bosses (a BossSet value) and go on to the team.</summary>
         public void ChooseBoss(string value) { Store.SetString(HeroesSettings.Boss, value); OpenTeamPick(); }
 
         public void Resume()
@@ -323,7 +323,7 @@ namespace Heroes.Presentation
         public void OpenBossPreview(int boss)
         {
             var o = Store.BuildOptions(1); infoWasPaused = Host != null && Host.Paused;
-            info.Present(Data.Bosses[Mathf.Clamp(boss, 0, Data.Bosses.Length - 1)], o, o.Boss.HasValue ? 0 : boss + 1); info.Show();
+            info.Present(Data.Bosses[Mathf.Clamp(boss, 0, Data.Bosses.Length - 1)], o, Store.Bosses.Length == 1 ? 0 : System.Array.IndexOf(Store.Bosses, boss) + 1, Store.Bosses.Length); info.Show();
         }
         public void CloseBossInfo() { info.Hide(); HoldFight(infoWasPaused); }
 
@@ -407,7 +407,7 @@ namespace Heroes.Presentation
             var o = Store.BuildOptions(seed);
             if (day == null) { o.Team = CurrentTeam(); o.Abilities = AbilityChoices.Picks(Store); o.Pieces = AbilityChoices.Pieces(Store); return o; }   // the Lab's ability switch; the daily keeps the abilities in the data
             var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
-            o.Team = TeamPick.Picks(day.Team); o.Lab = lab; o.Contracts = new string[0]; o.Boss = null; o.Mode = "moves"; o.Level = 1; o.Rank = 0;
+            o.Team = TeamPick.Picks(day.Team); o.Lab = lab; o.Contracts = new string[0]; o.Boss = null; o.Bosses = null; o.Mode = "moves"; o.Level = 1; o.Rank = 0;
             return o;
         }
 
@@ -424,7 +424,7 @@ namespace Heroes.Presentation
             var o = Store.BuildOptions(k.seed);
             var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
             var picks = new int[5]; for (int i = 0; i < 5; i++) picks[i] = k.team != null && i < k.team.Length ? Mathf.Clamp(k.team[i], 0, 2) : 1;
-            o.Lab = lab; o.Team = TeamPick.Picks(picks); o.Boss = Mathf.Clamp(k.boss, 0, Data.Bosses.Length - 1);
+            o.Lab = lab; o.Team = TeamPick.Picks(picks); o.Boss = Mathf.Clamp(k.boss, 0, Data.Bosses.Length - 1); o.Bosses = null;
             o.Mode = "moves"; o.Contracts = new string[0]; o.Level = 1; o.Rank = 0;
             coach.Begin();
             LaunchOptions(o);

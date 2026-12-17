@@ -13,7 +13,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class BossInfoModal : MenuScreen
     {
-        BossDef boss; Lab lab; ICollection<string> contracts; bool timed; int megaNeed, runAt; List<string> team;
+        BossDef boss; Lab lab; ICollection<string> contracts; bool timed; int megaNeed, runAt, runOf; List<string> team;
         RectTransform art, picture, pills, list; ScrollRect scroll; Image fade; RectTransform more; TextMeshProUGUI title;
         public BossInfoModal(HeroesApp app) : base(app) { }
 
@@ -39,21 +39,21 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The boss of a running fight. Call before Show.</summary>
-        public void Present(Game g) { team = g.lab.heropieces ? TeamOf(g) : null; Set(g.boss.D, g.lab, g.con, g.mode == "timed", g.boss.MegaNeed, g.single ? 0 : g.stage + 1); }
+        public void Present(Game g) { team = g.lab.heropieces ? TeamOf(g) : null; Set(g.boss.D, g.lab, g.con, g.mode == "timed", g.boss.MegaNeed, g.single ? 0 : g.stage + 1, g.fights.Length); }
 
-        /// <summary>A boss before the fight, with the switches and contracts the next fight would have. runAt: its place in the run of three, 0 for a single fight.</summary>
-        public void Present(BossDef d, GameOptions next, int runAt)
+        /// <summary>A boss before the fight, with the switches and contracts the next fight would have. runAt: its place in a fight of runOf bosses, 0 for a single fight.</summary>
+        public void Present(BossDef d, GameOptions next, int runAt, int runOf)
         {
             // the rules decide who is on the team (Free picks, missing picks), so ask them
             team = next.Lab != null && next.Lab.heropieces ? TeamOf(Rules.NewGame(next)) : null;
-            Set(d, next.Lab ?? new Lab(), next.Contracts ?? new string[0], next.Mode == "timed", 0, runAt);
+            Set(d, next.Lab ?? new Lab(), next.Contracts ?? new string[0], next.Mode == "timed", 0, runAt, runOf);
         }
 
         static List<string> TeamOf(Game g) { var l = new List<string>(); foreach (var h in g.team) l.Add(h.Name); return l; }
 
-        void Set(BossDef d, Lab l, ICollection<string> con, bool t, int need, int at)
+        void Set(BossDef d, Lab l, ICollection<string> con, bool t, int need, int at, int of)
         {
-            boss = d; lab = l; contracts = con; timed = t; megaNeed = need; runAt = at;
+            boss = d; lab = l; contracts = con; timed = t; megaNeed = need; runAt = at; runOf = of;
             if (Visible) Fill();
         }
 
@@ -77,7 +77,7 @@ namespace Heroes.Presentation
             string resists = MenuText.Resists(d);
             UiParts.ElementPill(pills, d.El, Data.Cols[d.El].Name + " boss", lab.elements ? "weak to " + MenuText.Weak(d) : null);
             if (lab.elements && resists.Length > 0) UiParts.Pill(pills, "Resists " + resists, k.ink2);
-            if (runAt > 0) UiParts.Pill(pills, "Boss " + runAt + " of " + Data.Run);
+            if (runAt > 0) UiParts.Pill(pills, "Boss " + runAt + " of " + runOf);
 
             UiKit.Clear(list);
             UiParts.Section(list, "How it attacks");

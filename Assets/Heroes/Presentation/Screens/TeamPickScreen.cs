@@ -17,7 +17,7 @@ namespace Heroes.Presentation
         sealed class Tab { public UiButton button; public UiGradient shade; public Image rim, pointer; public TextMeshProUGUI hero; }
         sealed class Slot { public UiPortrait face; public Image mark; public TextMeshProUGUI name; }
 
-        readonly UiPortrait[] bosses = new UiPortrait[Data.Run]; readonly int[] bossOf = new int[Data.Run];
+        readonly UiPortrait[] bosses = new UiPortrait[Data.Bosses.Length]; readonly int[] bossOf = new int[Data.Bosses.Length];
         readonly Tab[] tabs = new Tab[5]; readonly Slot[] slots = new Slot[5];
         TextMeshProUGUI vsName, vsLine, lead, hint, power;
         RectTransform list; ScrollRect scroll; UiChoice modes;
@@ -208,15 +208,16 @@ namespace Heroes.Presentation
 
         void ShowBoss()
         {
-            bool elements = Store.GetBool("elements"), single = int.TryParse(Store.GetString(HeroesSettings.Boss), out int b) && b >= 0 && b < Data.Bosses.Length;
+            bool elements = Store.GetBool("elements"); var set = Store.Bosses; bool single = set.Length == 1;
             for (int i = 0; i < bosses.Length; i++)
             {
-                bosses[i].rt.gameObject.SetActive(!single || i == 0); bossOf[i] = single ? b : i;
+                bosses[i].rt.gameObject.SetActive(i < set.Length); if (i >= set.Length) continue;
+                bossOf[i] = set[i];
                 bosses[i].SetBoss(Data.Bosses[bossOf[i]]);
             }
             vsName.text = single ? "vs " + app.BossName() : app.BossName();
-            if (!single) { vsLine.text = "Colossus, Warden, Tyrant"; return; }
-            var d = Data.Bosses[b]; string resists = MenuText.Resists(d);
+            if (!single) { vsLine.text = set.Length == Data.Bosses.Length ? "Every boss" : BossSet.Names(set); return; }
+            var d = Data.Bosses[set[0]]; string resists = MenuText.Resists(d);
             vsLine.text = Data.Cols[d.El].Name + " boss" + (!elements ? "" : ". " + MenuText.Weak(d) + " hits x1.5" + (resists.Length > 0 ? ", " + resists + " x0.75." : "."));
         }
 

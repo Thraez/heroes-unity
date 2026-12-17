@@ -19,7 +19,7 @@ namespace Heroes.Presentation
     {
         RectTransform plRoot;
         // stage line
-        RectTransform plElPill, plRunPill; Image plElFill, plElLine, plElGem, plRunFill, plRunLine; readonly Image[] plDia = new Image[3], plDiaRim = new Image[3];
+        RectTransform plElPill, plRunPill; Image plElFill, plElLine, plElGem, plRunFill, plRunLine; readonly Image[] plDia = new Image[Data.Bosses.Length], plDiaRim = new Image[Data.Bosses.Length];
         TextMeshProUGUI plElText, plElSmall, plRunText;
         // name and numbers
         TextMeshProUGUI plName, plHp, plHpMax;
@@ -72,7 +72,7 @@ namespace Heroes.Presentation
             plRunLine = PPill(plRunPill, "Line", sh, k.goldLine, true);
             plRunText = PText(plRunPill, "Run", 14, 0, 260, sh, k.stageFont, TextAlignmentOptions.MidlineLeft, k.gold, true);
             plRunText.characterSpacing = 6; plRunText.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < plDia.Length; i++)
             {
                 plDia[i] = PImg(plRunPill, "Dia" + i, 0, sh / 2, k.diamondSize, k.diamondSize, PlRound(2, 0), k.gold);
                 plDiaRim[i] = PImg(plRunPill, "DiaRim" + i, 0, sh / 2, k.diamondSize, k.diamondSize, PlRound(2, 2), k.gold);
@@ -259,13 +259,13 @@ namespace Heroes.Presentation
             float rw = plRunText.GetPreferredValues(plRunText.text).x;
             plRunText.rectTransform.sizeDelta = new Vector2(rw + 4, sh0);
             float rx = 14 + rw;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < plDia.Length; i++)
             {
-                bool on = !g.single && i < Data.Run;
+                bool on = !g.single && i < g.fights.Length;
                 plDia[i].gameObject.SetActive(on && i <= sh.stage); plDiaRim[i].gameObject.SetActive(on);
                 if (on) { var p = new Vector2(rx + 14 + i * (k.diamondSize + 10), sh0 / 2); plDia[i].rectTransform.anchoredPosition = p; plDiaRim[i].rectTransform.anchoredPosition = p; }
             }
-            if (!g.single) rx += 14 + 3 * (k.diamondSize + 10) - 4;
+            if (!g.single) rx += 14 + g.fights.Length * (k.diamondSize + 10) - 4;
             plRunPill.sizeDelta = new Vector2(rx + 14, sh0);
 
             // name and numbers: the big current health and a small max, right-aligned left of the pause button

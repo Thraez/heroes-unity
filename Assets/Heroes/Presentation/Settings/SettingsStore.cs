@@ -91,7 +91,8 @@ namespace Heroes.Presentation
         public bool SetString(string key, string value)
         {
             var info = Defaults.Info(key); if (info == null || info.kind != SettingKind.Choice) return false;
-            if (info.choices != null && Array.IndexOf(info.choices, value) < 0) return false;
+            if (key == HeroesSettings.Boss) { var set = BossSet.Parse(value); if (set == null) return false; value = BossSet.Value(set); }   // any set of bosses, not only the listed choices
+            else if (info.choices != null && Array.IndexOf(info.choices, value) < 0) return false;
             if (strings.TryGetValue(key, out var old) && old == value) return true;
             strings[key] = value; Save(); Changed?.Invoke(key); return true;
         }
@@ -146,17 +147,20 @@ namespace Heroes.Presentation
             return true;
         }
 
+        /// <summary>The bosses of the next fight, in order, as places in Data.Bosses. Never empty.</summary>
+        public int[] Bosses => BossSet.Parse(GetString(HeroesSettings.Boss)) ?? BossSet.Parse(BossSet.RunValue);
+
         /// <summary>The options for a new fight from the live values.</summary>
         public GameOptions BuildOptions(int seed)
         {
             var lab = new Lab();
             if (labFields == null) labFields = typeof(Lab).GetFields(BindingFlags.Public | BindingFlags.Instance);
             foreach (var f in labFields) if (f.FieldType == typeof(bool) && GetBool(f.Name)) f.SetValue(lab, true);
-            var boss = GetString(HeroesSettings.Boss);
+            var bosses = Bosses; bool run = BossSet.IsRun(bosses);   // the run needs neither field
             return new GameOptions
             {
                 Seed = seed, Team = Team, Mode = GetString(HeroesSettings.Mode) ?? "moves", Lab = lab, Contracts = Contracts(),
-                Boss = int.TryParse(boss, NumberStyles.Integer, CultureInfo.InvariantCulture, out var b) ? (int?)b : null,
+                Boss = bosses.Length == 1 ? (int?)bosses[0] : null, Bosses = bosses.Length > 1 && !run ? bosses : null,
                 Level = GetInt(HeroesSettings.Level), Rank = GetInt(HeroesSettings.Rank),
             };
         }
@@ -218,7 +222,7 @@ namespace Heroes.Presentation
             if (Get(PrefMusicVolume) is double mv) ints[HeroesSettings.MusicVolume] = Clamp(HeroesSettings.MusicVolume, (int)Math.Round(mv));
             foreach (var c in Data.Contracts) bools[c.Key] = false;
             if (Get(PrefContracts) is List<object> con) { int n = 0; foreach (var o in con) if (o is string s && IsContract(s) && n++ < Data.ConMax) bools[s] = true; }
-            if (Get(PrefBoss) is string bs && Array.IndexOf(Defaults.Info(HeroesSettings.Boss).choices ?? new string[0], bs) >= 0) strings[HeroesSettings.Boss] = bs;
+            if (Get(PrefBoss) is string bs && BossSet.Parse(bs) is int[] set) strings[HeroesSettings.Boss] = BossSet.Value(set);
             if (Get(PrefMode) is string ms && Array.IndexOf(Defaults.Info(HeroesSettings.Mode).choices ?? new string[0], ms) >= 0) strings[HeroesSettings.Mode] = ms;
             if (Get(PrefAbilities) is Dictionary<string, object> ab)
                 foreach (var kv in ab)
@@ -259,10 +263,10 @@ namespace Heroes.Presentation
 
         // ---- bests and feats, same JSON shapes as heroes.html ----
 
-        /// <summary>The key heroes.html uses for a result: b0..b3 for one boss, else run; |C and the sorted contracts; |picks; |L..R.. when level or rank is raised.</summary>
-        public static string BestKey(bool single, int stage, IEnumerable<string> contracts, TeamPick[] team, bool freepick, int level, int rank)
+        /// <summary>The key heroes.html uses for a result: b0..b3 for one boss, run for the first three, s and the places for any other set (s03); |C and the sorted contracts; |picks; |L..R.. when level or rank is raised.</summary>
+        public static string BestKey(bool single, int stage, IEnumerable<string> contracts, TeamPick[] team, bool freepick, int level, int rank, int[] fights = null)
         {
-            var sb = new StringBuilder(single ? "b" + stage : "run");
+            var sb = new StringBuilder(single ? "b" + stage : fights == null || BossSet.IsRun(fights) ? "run" : "s" + string.Concat(fights));
             var con = new List<string>(contracts ?? new string[0]); con.Sort(StringComparer.Ordinal);
             if (con.Count > 0) sb.Append("|C").Append(string.Join("+", con));
             sb.Append('|');
@@ -276,7 +280,7 @@ namespace Heroes.Presentation
         {
             var team = new TeamPick[g.team.Length];
             for (int i = 0; i < team.Length; i++) team[i] = TeamPick.Pair(g.team[i].C, g.team[i].Pick);
-            return BestKey(g.single, g.stage, g.con, team, g.lab.freepick, GetInt(HeroesSettings.Level), GetInt(HeroesSettings.Rank));
+            return BestKey(g.single, g.stage, g.con, team, g.lab.freepick, GetInt(HeroesSettings.Level), GetInt(HeroesSettings.Rank), g.fights);
         }
 
         public BestRecord GetBest(string key) => bests.TryGetValue(key, out var b) ? b : null;
@@ -285,6 +289,8 @@ namespace Heroes.Presentation
         public BossBest BestForBoss(int boss) => BestOver("b" + boss.ToString(CultureInfo.InvariantCulture) + "|");
         /// <summary>The best win of the three-boss run, over every team, contract and level; null when it was never won.</summary>
         public BossBest BestForRun() => BestOver("run|");
+        /// <summary>The best win against exactly this set of bosses in one fight.</summary>
+        public BossBest BestForSet(int[] set) => set.Length == 1 ? BestForBoss(set[0]) : BossSet.IsRun(set) ? BestForRun() : BestOver("s" + string.Concat(set) + "|");
 
         // Most stars, then fewest moves among the records with that many. A record is also kept for a loss (its biggest hit),
         // so records without a star are skipped.
