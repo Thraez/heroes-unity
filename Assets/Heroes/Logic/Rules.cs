@@ -69,7 +69,13 @@ namespace Heroes.Logic
 
         public static List<Hero> Living(Game g) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.Hp > 0) l.Add(h); return l; }
         public static List<Hero> HeroesOf(Game g, int c) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.C == c) l.Add(h); return l; }
-        public static bool ColourLive(Game g, int c) { var hs = HeroesOf(g, c); return hs.Count > 0 ? hs.Any(h => h.Hp > 0) : Living(g).Count > 0; }
+        public static bool ColourLive(Game g, int c) { var hs = HeroesOf(g, c); return hs.Count > 0 ? hs.Any(h => h.Hp > 0 || IsWounded(g, h)) : Living(g).Count > 0; }
+        /// <summary>Lab 'wounded': at 0 health and still fighting at half strength.</summary>
+        public static bool IsWounded(Game g, Hero h) => g.lab.wounded && h.Hp <= 0 && !h.Bench;
+        /// <summary>Whether matches and heals bring a hero at 0 health back, and how many matches that takes. A wounded hero
+        /// stays wounded once the boss is angry: without that a stalling team never fell to the Veil Tyrant.</summary>
+        public static bool CanRise(Game g) => g.lab.revive || (g.lab.wounded && (g.boss == null || !Raging(g)));
+        public static double RiseNeed(Lab lab) => lab.wounded ? WoundNeed : RevNeed;
 
         static void Raise(Game g, Hero h, double hp, string why)
         {
@@ -79,7 +85,7 @@ namespace Heroes.Logic
         static void HealAll(Game g, Func<Hero, double> amt, string why)
         {
             double hf = g.con.Contains("halfheal") ? 0.5 : 1;
-            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (g.lab.revive) Raise(g, x, Math.Max(x.Max * 0.25, amt(x) * hf), why); }
+            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (CanRise(g)) Raise(g, x, Math.Max(x.Max * 0.25, amt(x) * hf), why); }
         }
         static void SetBoss(Game g, int i)
         {
@@ -391,7 +397,7 @@ namespace Heroes.Logic
             var h = g.team[slot]; h.Charge -= h.Need; g.cine = new Cine { C = h.C, Slot = slot, T = Data.Cine, Hit = false, Id = ++g.cineN }; Ev(g, E("cine").Add("c", h.C).Add("slot", slot));
             return true;
         }
-        static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RevNeed) Raise(g, h, h.Max * 0.25, "meter"); }
+        static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RiseNeed(g.lab)) Raise(g, h, h.Max * 0.25, "meter"); }
         static int CountGems(Game g, int c) { int s = 0; foreach (var k in g.gems) if (k == c) s++; return s; }
         // An ability clears cells through the next resolve step, so the pay, the blast event, pieces and gravity are the ones
         // every blast uses. A cast can land in the middle of a cascade: the clear then joins that cascade's next step.
@@ -947,7 +953,7 @@ namespace Heroes.Logic
                     int b = q == 0 ? j + 1 : j + Gemc;
                     if (b >= G.Length || (q == 0 && b % Gemc == 0) || FixedCell(g, j) || FixedCell(g, b)) continue;
                     int tmp = G[j]; G[j] = G[b]; G[b] = tmp;
-                    bool ok = false; foreach (var x in FindGroups(g)) if (g.team == null || ColourLive(g, x.K) || (g.lab != null && g.lab.revive)) { ok = true; break; }
+                    bool ok = false; foreach (var x in FindGroups(g)) if (g.team == null || ColourLive(g, x.K) || (g.lab != null && CanRise(g))) { ok = true; break; }
                     tmp = G[j]; G[j] = G[b]; G[b] = tmp;
                     if (ok && ++n >= stop) return n;
                 }
@@ -1211,8 +1217,9 @@ namespace Heroes.Logic
             foreach (var gr in groups)
             {
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
+                var hurt = alive || !A.owner || !g.lab.wounded ? null : A.hs.Where(x => IsWounded(g, x)).ToList(); if (hurt != null && hurt.Count == 0) hurt = null; if (hurt != null) h = hurt[0];
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
-                Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && g.lab.revive));
+                Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && CanRise(g)).Add("wounded", hurt != null));
                 Matched(g, c, n); WallMatch(g, gr.Cells); SunMatch(g, gr.Cells);
                 if (alive)
                 {
@@ -1230,7 +1237,11 @@ namespace Heroes.Logic
                     }
                     if (g.hpc != null && !g.over) KeepTop(g, A.who, sm * cm * fm * hm, g.dealt - did);
                 }
-                else if (g.lab.revive && credit) foreach (var x in A.hs) AddRev(g, x, sm * cm / A.hs.Count);
+                else
+                {
+                    if (hurt != null) foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * WoundHit * sm * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; }
+                    if (CanRise(g) && credit) foreach (var x in A.hs) AddRev(g, x, sm * cm / A.hs.Count);
+                }
                 if (g.over) return;
                 ShapeDef sh = g.lab.shapes && Shapes.TryGetValue(gr.Shape, out var shd) ? shd : null;
                 if (sh != null && alive)
@@ -1249,7 +1260,11 @@ namespace Heroes.Logic
             for (int c = 0; c < 5; c++)
             {
                 if (per[c] == 0) continue; var A = GetActors(g, c); int K = A.who.Count;
-                if (K == 0) { if (g.lab.revive && !g.lab.swapcredit) foreach (var x in A.hs) AddRev(g, x, per[c] * cm / 5 / A.hs.Count); continue; }
+                if (K == 0)
+                {
+                    if (A.owner && g.lab.wounded) { var hurt = A.hs.Where(x => IsWounded(g, x)).ToList(); foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * 0.5 * WoundHit * per[c] * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; } }
+                    if (CanRise(g) && !g.lab.swapcredit) foreach (var x in A.hs) AddRev(g, x, per[c] * cm / 5 / A.hs.Count); continue;
+                }
                 foreach (var x in A.who)
                 {
                     HitBoss(g, x.Atk * g.atkMul * 0.5 * per[c] * cm * fm / K, x.C, false, x.Slot);

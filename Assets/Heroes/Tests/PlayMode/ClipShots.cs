@@ -338,6 +338,39 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator ChargeColossus() { yield return Poses("charge-colossus", 0, "Colossus", "mega"); }
         [UnityTest, Timeout(600000)] public IEnumerator PoseCinder() { yield return Poses("pose-cinder", 3, "Cinder", "strike"); }
 
+        /// <summary>Lab 'wounded': a strike fells a hero that stays on its feet, then matches of its colour bring it back.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Wounded()
+        {
+            yield return Load(5, 0, "wounded"); CutsceneDirector.FastOverride = false;
+            var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
+            yield return Until(() => Rules.CanSwap(g) && BossStage.InFlight == null, "a free board");
+            b.Kind = "strike"; b.Target = 1; b.Timer = 1; var h = g.team[1]; h.Hp = 2; h.Shield = 0; foreach (var x in g.team) x.Charge = 0;
+            yield return FxCapture.Frames(15);
+            int n = 0, at = 0;
+            yield return Record("wounded", () =>
+            {
+                n++;
+                if (n == 5) AnySwap(hg);
+                if (h.Hp <= 0 && at == 0) at = n;
+                if (h.Hp <= 0 && Rules.CanSwap(g) && BossStage.InFlight == null && n > at + 45) { b.Timer = 9; if (n > 190) h.Rev = Data.WoundNeed - 0.5; Swap1(hg); }
+                return at > 0 && h.Hp > 0;
+            }, 40, 11 * Fps);
+            Assert.Greater(at, 0, "nobody fell");
+        }
+        // a swap that matches colour 1 if there is one, else any
+        static void Swap1(HeroesGame hg)
+        {
+            var g = hg.Game;
+            for (int a = 0; a < 25; a++) foreach (int d in new[] { 1, 5 })
+            {
+                int q = a + d; if (q >= 25 || d == 1 && a % 5 == 4) continue;
+                (g.gems[a], g.gems[q]) = (g.gems[q], g.gems[a]); bool ok = Rules.FindGroups(g).Exists(x => x.K == 1); (g.gems[a], g.gems[q]) = (g.gems[q], g.gems[a]);
+                if (ok && hg.TrySwap(a, q)) return;
+            }
+            AnySwap(hg);
+        }
+
         /// <summary>A boss gets angry: the warning pill, the move it turns, then 5, 12 and 20 moves later (the glow steps up).</summary>
         static IEnumerator Angry(string clip, int boss)
         {

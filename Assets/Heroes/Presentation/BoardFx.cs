@@ -308,7 +308,7 @@ namespace Heroes.Presentation
                     int t = G[j]; G[j] = G[o]; G[o] = t;
                     bool ok = false;
                     foreach (var x in Rules.FindGroups(g, G, g.piece))
-                        if (g.team == null || Rules.ColourLive(g, x.K) || (g.lab != null && g.lab.revive)) { ok = true; break; }
+                        if (g.team == null || Rules.ColourLive(g, x.K) || (g.lab != null && Rules.CanRise(g))) { ok = true; break; }
                     t = G[j]; G[j] = G[o]; G[o] = t;
                     if (ok) { a = j; b = o; return true; }
                 }

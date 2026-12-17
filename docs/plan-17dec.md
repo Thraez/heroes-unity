@@ -11,7 +11,7 @@ that starts off, so the game plays the same until the owner turns it on.
 |---|---|---|
 | now | [x] 1. Boss attack and death effects | full tests pass, on main |
 | 07:10 (was 04:40) | [x] 2. Look at the angry boss: the warning, the "Angry" tag, and a glow that grows as it gets angrier | seen in screenshots, on main |
-| after 2 | [ ] 3. Lab switch "Wounded heroes": a hero at 0 health stays, hits at half strength and cannot cast until healed or until enough gems of their colour are matched; the team loses when all five are wounded | rules tests, bot numbers with it on and off, seen in a clip, on main |
+| after 2 | [x] 3. Lab switch "Wounded heroes": a hero at 0 health stays, hits at half strength and cannot cast until healed or until enough gems of their colour are matched; the team loses when all five are wounded | rules tests, bot numbers with it on and off, seen in a clip, on main |
 | 08:40 | [ ] 4. Lab switch "Light hero pieces": the piece powers that repeat a big ability get smaller, so the ability stays the show | same as above |
 | 10:10 | [ ] 5. Full test run of everything, State.md, and a short list of what to try first | report to the owner |
 
@@ -29,3 +29,8 @@ that starts off, so the game plays the same until the owner turns it on.
   reset, and piece 3 follows once it is on main.
 - 07:40, piece 2: seen on all four bosses. The word "ANGRY" with a jolt on the move it turns, then a red glow behind the
   figure that beats faster and grows for 15 moves, with sparks. 80 of 80 boss tests pass in PlayMode.
+- 08:20, piece 3: "Wounded heroes" is in the Lab, off. 6 matches of the hero's colour or a heal ability bring it back. One rule
+  came from the numbers: once the boss is angry nobody gets back up, because a stalling team otherwise never fell to the
+  Veil Tyrant. Bot, the owner's team, off and then on: normal fights won 96% and 100%, bosses hitting twice as hard 65% and
+  93%, a boss that cannot be beaten takes the team down around move 78 and 81. Fights stay about 40 moves. So it is the
+  kinder rule, and a harder boss would have to come with it. EditMode 326 of 326, seen in a clip.

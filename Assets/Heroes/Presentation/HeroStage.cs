@@ -641,6 +641,8 @@ namespace Heroes.Presentation
             var h = g.team[i]; var v = heroes[i]; var sh = Director.shown;
             double hpShown = sh.hp[i];
             bool down = hpShown <= 0, hush = h.Hush > 0 && !down;
+            // Lab 'wounded': it stays on its feet, bent and dim, instead of sliding behind the ledge
+            bool stays = down && g.lab.wounded && !h.Bench, gone = down && !stays;
             Color col = cols[h.C];
             bool still = ReducedMotion;
 
@@ -649,9 +651,9 @@ namespace Heroes.Presentation
             v.root.anchoredPosition = body + off; v.front.anchoredPosition = body + off;
 
             // the figure: breathe, lean toward the boss on a match, kneel when down
-            v.downK = Mathf.MoveTowards(v.downK, down ? 1f : 0f, Heroes.VFX.FxClock.RealDt / (v.player == null ? 0.35f : down ? v.player.m.drop : v.player.m.rise));
+            v.downK = Mathf.MoveTowards(v.downK, gone ? 1f : 0f, Heroes.VFX.FxClock.RealDt / (v.player == null ? 0.35f : gone ? v.player.m.drop : v.player.m.rise));
             float br = 1f, leanY = 0f, leanR = 0f;
-            if (!still && !down)
+            if (!still && !gone)
             {
                 // each hero breathes at its own pace and phase, so the row never bobs together (feel pass)
                 float per = Mathf.Max(0.5f, k.breathe.y * (1f + k.breatheSpread * (Mathf.Repeat(i * 0.618f, 1f) - 0.5f)));
@@ -661,11 +663,11 @@ namespace Heroes.Presentation
             {
                 float a = (hudClock - v.leanAt) / Mathf.Max(0.05f, k.lean.z);
                 if (a >= 1f) v.leanAt = -1;
-                else if (a > 0 && !down && !still) { float e = Mathf.Sin(Mathf.PI * a); leanY = k.lean.x * v.leanAmp * e; leanR = (i < 2 ? -1f : i > 2 ? 1f : 0f) * k.lean.y * v.leanAmp * e; }
+                else if (a > 0 && !gone && !still) { float e = Mathf.Sin(Mathf.PI * a); leanY = k.lean.x * v.leanAmp * e; leanR = (i < 2 ? -1f : i > 2 ? 1f : 0f) * k.lean.y * v.leanAmp * e; }
             }
             // a hero under a quarter of its health sags: a small tilt, a few px down and a little dimmer, until healed or down.
             // A fallen one slides down behind the ledge, and rises the same way back.
-            bool wounded = !down && h.Max > 0 && hpShown / h.Max < k.woundBelow;
+            bool wounded = stays || !down && h.Max > 0 && hpShown / h.Max < k.woundBelow;
             v.woundK = Mathf.MoveTowards(v.woundK, wounded ? 1f : 0f, Heroes.VFX.FxClock.RealDt / 0.35f);
             float dk = Mathf.SmoothStep(0f, 1f, v.downK), wk = Mathf.SmoothStep(0f, 1f, v.woundK);
             float sink = k.downPose.x * dk + k.woundPose.x * wk, tilt = (i >= 2 ? -1f : 1f) * (k.downPose.y * dk + k.woundPose.y * wk);
@@ -677,12 +679,12 @@ namespace Heroes.Presentation
             float ds = Mathf.Lerp(1f, k.downScale, dk);
             v.pose.localScale = new Vector3(ds, br * ds, 1f);
             float aside = StepAside(i, v); v.pose.anchoredPosition += new Vector2(aside, 0);
-            if (v.player != null) PoseHero(i, v, down, dk, wk, k);
+            if (v.player != null) PoseHero(i, v, gone, dk, wk, k);
 
             Color fc = Color.white;
             if (h.Bench) fc = k.benchTint;
             if (hush) fc = Color.Lerp(fc, k.hushTint, 0.8f);
-            fc = Color.Lerp(fc, fc * k.woundTint, wk);
+            fc = Color.Lerp(fc, fc * k.woundTint, wk); if (stays) fc = Color.Lerp(fc, k.woundedStayTint, wk);
             fc = Color.Lerp(fc, k.downTint, dk);
             // a hit no longer tints the figure (a 0.4 multiply toward red for 0.2 to 0.3 s read as a salmon cut-out): the
             // director's capped colour flash and the rim behind the figure say hit (HeroesFx.FigureFlash, polish round 5)
@@ -700,14 +702,14 @@ namespace Heroes.Presentation
             int cur = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)), max = Mathf.RoundToInt((float)h.Max);
             float big = k.hpFontBig * (v.bigHit ? 1f + (feel.bigHitScale - 1f) * hf * 0.5f : 1f);
             double shieldNow = sh.shield[i];
-            bool shieldLabel = shieldNow > 0 && !(down && g.lab.revive);
+            bool shieldLabel = shieldNow > 0 && !(down && Rules.CanRise(g));
             v.shieldT.enabled = shieldLabel;
             if (shieldLabel) v.shieldT.text = "+" + Mathf.CeilToInt((float)shieldNow);
-            if (down && g.lab.revive)
+            if (down && Rules.CanRise(g))
             {
-                v.hpBar.Set(h.Rev / Data.RevNeed); v.ghostBar.Set(0);
+                v.hpBar.Set(h.Rev / Rules.RiseNeed(g.lab)); v.ghostBar.Set(0);
                 hpc = new Color(col.r, col.g, col.b, 0.75f);
-                v.hp.text = "<size=" + (k.hpFontBig * 0.7f).ToString("0", CultureInfo.InvariantCulture) + ">Rising " + Mathf.FloorToInt((float)h.Rev) + "/" + (int)Data.RevNeed + "</size>";
+                v.hp.text = "<size=" + (k.hpFontBig * 0.7f).ToString("0", CultureInfo.InvariantCulture) + ">Rising " + Mathf.FloorToInt((float)h.Rev) + "/" + (int)Rules.RiseNeed(g.lab) + "</size>";
             }
             else
             {
@@ -741,7 +743,7 @@ namespace Heroes.Presentation
             var nr = v.name.rectTransform; nr.anchoredPosition = new Vector2(gx + k.gemSize + 6, nr.anchoredPosition.y); nr.sizeDelta = new Vector2(nw, nr.sizeDelta.y);
             v.ability.text = h.Sp != null ? h.Sp.Name : "";
             v.ability.color = Color.Lerp(col, Color.white, k.abilityWhiten);
-            v.stripGroup.alpha = down || h.Bench ? k.stripDownAlpha : 1f;
+            v.stripGroup.alpha = gone || h.Bench ? k.stripDownAlpha : 1f;
 
             // glow behind the figure: the director's glow, a pulse while queued or held, the ready breathe
             if (ready && !v.wasReady) v.readyAt = hudClock;
@@ -791,7 +793,7 @@ namespace Heroes.Presentation
                 v.tap.t.color = k.bubbleReadyText;
             }
             float by = k.headLine - body.y + k.bubbleLift;
-            by = BubbleAt(v.down, down, "Down", by, k, v.front.anchoredPosition.x);
+            by = BubbleAt(v.down, down && !(stays && v.hitAge < 1.2f), stays ? "Wounded" : "Down", by, k, v.front.anchoredPosition.x);
             by = BubbleAt(v.bench, h.Bench && !down, "Benched", by, k, v.front.anchoredPosition.x);
             // no "Silenced" bubble while an attack is in flight or a hit shows: the SILENCED tag on the strip says it, and the
             // bubbles stacked over the heads during Void Verdict
@@ -799,7 +801,7 @@ namespace Heroes.Presentation
             by = BubbleAt(v.hush, hushBubble, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, k, v.front.anchoredPosition.x);
             by = BubbleAt(v.tap, ready, g.lab.tapfire ? "READY, TAP" : "Fires on your next match", by, k, v.front.anchoredPosition.x);
             BubbleAt(v.strike, strike != null, strike, by, k, v.front.anchoredPosition.x);
-            v.raise = strike != null || ready; v.isDown = down;
+            v.raise = strike != null || ready; v.isDown = gone;
             if (i == N - 1 || i == g.team.Length - 1) OrderHeroes();
             if (ready && !still)
             {
@@ -971,7 +973,7 @@ namespace Heroes.Presentation
             bool held = g.lab.tapfire && !down && !hush && h.Charge >= h.Need;
             bool ready = !down && !hush && (h.Queued || h.Charge >= h.Need);
             string first = First(h.Name), who;
-            if (down) who = first + " is down";
+            if (down) who = first + (g.lab.wounded ? " is wounded" : " is down");
             else if (h.Bench) who = first + ", benched";
             else if (hush) who = first + ", silenced " + h.Hush + (h.Hush > 1 ? " moves" : " move");
             else if (held) who = first + ", ready";

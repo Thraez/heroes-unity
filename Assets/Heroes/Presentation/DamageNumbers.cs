@@ -321,7 +321,8 @@ namespace Heroes.Presentation
                 // centred on its own card at a fixed height (not the alternating rows), small and tight enough to stay
                 // inside the card's width and clear of the neighbour's number
                 var dn = k.down;
-                var it = Pop("DOWN", HeroesFx.CardTop(s) + dn.offset, k.downColour, dn.size, dn.life, dn.rise, dn.popFrom, FxLayer.Numbers, 0, k.downEdge, k.downOutline);
+                bool hurt = fx.G != null && fx.G.lab.wounded;   // Lab: it fights on at half strength
+                var it = Pop(hurt ? "WOUNDED" : "DOWN", HeroesFx.CardTop(s) + dn.offset, k.downColour, hurt ? dn.size * 0.7f : dn.size, dn.life, dn.rise, dn.popFrom, FxLayer.Numbers, 0, k.downEdge, k.downOutline);
                 if (it != null && it.data is TextMeshProUGUI dt) dt.characterSpacing = k.downSpacing;
             }
             else if (d > 0)

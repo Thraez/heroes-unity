@@ -27,7 +27,7 @@ namespace Heroes.Presentation
             var fx = b.Host; var S = fx != null ? fx.S : null; var cells = e.Ints("cells");
             if (S == null || cells == null || cells.Count == 0) { b.MatchBasic(e); return; }
             int c = Mathf.Clamp(e.Int("c"), 0, 4), n = Mathf.Max(cells.Count, e.Int("n")), chain = Mathf.Max(1, e.Int("chain")), slot = e.Int("slot");
-            bool alive = !e.Has("alive") || e.Bool("alive");
+            bool wounded = e.Bool("wounded"), alive = !e.Has("alive") || e.Bool("alive") || wounded;
             var tk = Tuning<BoardLookTuning>.I;
             float heat = Mathf.Clamp01((chain - 1) / tk.heatChains);                 // chain 1 = 0, chain 5+ = 1
             var core = HeroesPalette.Core(c); var glow = HeroesPalette.Glow(c);
@@ -63,9 +63,9 @@ namespace Heroes.Presentation
             // size and chain tags (HTML "x2 +15%"), and a dead colour's "down" or "revive"
             // the chain's share (+15% a step) has no tag of its own: it sat on the gems, and the chain counter says it
             int sm = e.Int("sm");
-            if (sm > 1 || !alive)
+            if (sm > 1 || !alive || wounded)
             {
-                string tag = !alive ? (e.Bool("rev") ? "revive" : "down") : "x" + sm;
+                string tag = !alive ? (e.Bool("rev") ? "revive" : "down") : wounded ? "half" : "x" + sm;
                 // alive tags in gold with a dark edge so they read over a white ghost; a dead colour's tag stays grey
                 var tagCol = alive ? tk.tagColour : new Color(0.53f, 0.58f, 0.67f);
                 if (fx.Numbers != null)

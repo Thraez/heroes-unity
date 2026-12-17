@@ -30,6 +30,8 @@ namespace Heroes.Presentation
                 "Boosts", "Boost picks at half health and between bosses") },
             { "revive", new Line("Revive meter", "Matching a fallen hero's colour brings it back.",
                 "Revive meter", "Revive meter: matches of a downed hero's colour revive it (12 fills it up)") },
+            { "wounded", new Line("Wounded heroes", "A hero at 0 health stays and hits at half strength. A heal or 6 matches bring it back, until the boss is angry.",
+                "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field. Matches of its colour still hit, at half strength, but its ability waits until a heal ability or 6 matches of its colour bring it back; once the boss is angry nobody gets back up. You lose when all five are wounded") },
             { "swapcredit", new Line("Swap credit", "Only the swapped gem charges bars. Bars are 40% smaller.",
                 "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)") },
             { "freepick", new Line("Free picks", "Any 5 heroes. Colours may repeat.",

@@ -26,6 +26,9 @@ namespace Heroes.Logic
         // Hero piece variants: they do nothing unless 'heropieces' is on too.
         // hpstart: the five pieces are on the board from the first move, instead of arriving after their hero's first cast.
         public bool hpstart, hpcharge;
+        // Wounded heroes (17 Dec, the owner's question): a hero at 0 health stays and fights at half strength without its
+        // ability, until a heal or Data.WoundNeed matches of its colour bring it back. Five wounded heroes is still a loss.
+        public bool wounded;
         public static Lab Parse(string list)
         {
             var l = new Lab();

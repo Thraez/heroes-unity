@@ -249,6 +249,9 @@ namespace Heroes.Logic
         // Anger (17 Dec, the owner: "bosses should slowly ramp up their power so the game is an inevitable defeat if you
         // stall"): after RageAfter moves on one boss its hits grow by RageGrow for every move on top of Grow.
         public static int RageAfter = 35;
+        // Lab 'wounded': what a hero at 0 health still hits for, and the matches of its colour (bigger ones count for more)
+        // that bring it back.
+        public static double WoundHit = 0.5, WoundNeed = 6;
         public static double RageGrow = 1.05;
         // Whether a hero who casts a Rush charges while it runs. Off since 17 Dec: with it, Sola's next Rush was ready as the
         // last one ended, and a boss made 9 attacks in 160 moves.
@@ -275,6 +278,7 @@ namespace Heroes.Logic
             new SwitchDef("shapes", "Spell shapes", "Spell shapes: square heals, L hits, T shields"),
             new SwitchDef("boosts", "Boosts", "Boost picks at half health and between bosses"),
             new SwitchDef("revive", "Revive meter", "Revive meter: matches of a downed hero's colour revive it (12 fills it up)"),
+            new SwitchDef("wounded", "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field. Matches of its colour still hit, at half strength, but its ability waits until a heal ability or 6 matches of its colour bring it back; once the boss is angry nobody gets back up. You lose when all five are wounded"),
             new SwitchDef("swapcredit", "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)"),
             new SwitchDef("freepick", "Free picks", "Free picks: any 5 of the 15 heroes, colours may repeat; heroes of one colour share its matches, and a colour nobody has makes a random hero attack"),
             new SwitchDef("elements", "Elements", "Elements: Tide > Ember > Grove > Tide, Sun and Dusk beat each other; x1.5 on a boss you beat, x0.75 on one that beats you"),

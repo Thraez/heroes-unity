@@ -1,0 +1,96 @@
+using System.Collections.Generic;
+using System.Linq;
+using Heroes.Logic;
+using NUnit.Framework;
+
+namespace Heroes.Tests.EditMode
+{
+    /// <summary>Lab 'wounded' (17 Dec): a hero at 0 health stays, hits at half strength and cannot cast until it is back up.</summary>
+    public class WoundedTests
+    {
+        static Game New(string lab, int boss = 0)
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = boss, Lab = Lab.Parse(lab), Team = Enumerable.Range(0, 5).Select(c => TeamPick.Pair(c, 0)).ToArray(), Contracts = new string[0], Mode = "moves" });
+            g.boss.Hp = g.boss.Max = 1e7; return g;
+        }
+
+        /// <summary>Puts one plain match of three in colour 0 on a board with no other match, and resolves that one step.</summary>
+        static List<GameEvent> Match(Game g)
+        {
+            for (int j = 0; j < g.gems.Length; j++) { g.gems[j] = 1 + (j % 5 + 2 * (j / 5)) % 4; g.sg[j] = 0; }
+            g.gems[0] = g.gems[1] = g.gems[2] = 0;
+            Assert.AreEqual(1, Rules.FindGroups(g).Count, "test board: one match");
+            g.ev.Clear(); g.res = new Res { T = 0, Chain = 0 }; Rules.Step(g, 1 / 60.0); return g.ev.ToList();
+        }
+        static double Dealt(List<GameEvent> ev) => ev.Where(e => e.T == "bosshit").Sum(e => e.Num("d"));
+        static void Fell(Game g, int slot) { g.team[slot].Hp = 0; g.team[slot].Charge = 0; }
+
+        [Test]
+        public void OffByDefaultAndAFallenHeroDoesNothing()
+        {
+            Assert.IsFalse(new Lab().wounded); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "wounded"));
+            var g = New(""); Fell(g, 0);
+            Assert.AreEqual(0, Dealt(Match(g))); Assert.IsFalse(Rules.ColourLive(g, 0)); Assert.AreEqual(0, g.team[0].Rev);
+        }
+
+        [Test]
+        public void AWoundedHeroHitsAtHalfStrengthAndItsBarStaysEmpty()
+        {
+            double full = Dealt(Match(New("wounded")));
+            var g = New("wounded"); Fell(g, 0); var ev = Match(g);
+            Assert.AreEqual(full * Data.WoundHit, Dealt(ev), 1); Assert.Greater(full, 0);
+            Assert.AreEqual(0, g.team[0].Charge, "a wounded hero does not charge"); Assert.IsFalse(Rules.CanFire(g, 0));
+            Assert.IsTrue(Rules.ColourLive(g, 0), "its gems still count as a play"); Assert.IsTrue(ev.Any(e => e.T == "match" && e.Bool("wounded")));
+        }
+
+        [Test]
+        public void MatchesOfItsColourBringItBack()
+        {
+            var g = New("wounded"); Fell(g, 0); int n = 0;
+            while (g.team[0].Hp <= 0 && n < 20) { g.res = null; Match(g); n++; }
+            Assert.AreEqual((int)Data.WoundNeed, n, "plain matches of three"); Assert.Greater(g.team[0].Hp, 0); Assert.AreEqual(1, g.revives); Assert.AreEqual(0, g.team[0].Rev);
+        }
+
+        [Test]
+        public void AHealAbilityBringsItBack()
+        {
+            // the swell ends in a heal for the whole team; any heal ability goes through the same rule
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("wounded"), Contracts = new string[0], Mode = "moves",
+                Team = Enumerable.Range(0, 5).Select(c => TeamPick.Pair(c, 0)).ToArray() });
+            g.boss.Hp = g.boss.Max = 1e7; Fell(g, 0); g.team[1].Sp = new SpDef { Name = "Test heal", Kind = "healx", Pow = 0.02 };
+            g.cine = new Cine { C = 1, Slot = 1, T = Data.Cine, Id = ++g.cineN };
+            for (int i = 0; i < 200 && g.cine != null; i++) Rules.Step(g, 1 / 60.0);
+            Assert.GreaterOrEqual(g.team[0].Hp, g.team[0].Max * 0.25);
+        }
+
+        [Test]
+        public void NobodyGetsBackUpOnceTheBossIsAngry()
+        {
+            var g = New("wounded"); Fell(g, 0); g.boss.From = g.made - Data.RageAfter - 1; Assert.IsTrue(Rules.Raging(g));
+            for (int n = 0; n < 10; n++) { g.res = null; Assert.Greater(Dealt(Match(g)), 0, "it still hits"); }
+            Assert.AreEqual(0, g.team[0].Hp); Assert.AreEqual(0, g.team[0].Rev);
+        }
+
+        [Test]
+        public void TheBenchedHeroIsNotWounded()
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("wounded"), Contracts = new[] { "bench" }, Mode = "moves",
+                Team = Enumerable.Range(0, 5).Select(c => TeamPick.Pair(c, 0)).ToArray() });
+            g.boss.Hp = g.boss.Max = 1e7; Assert.IsFalse(Rules.IsWounded(g, g.team[0])); Assert.AreEqual(0, Dealt(Match(g)));
+        }
+
+        [Test]
+        public void FiveWoundedHeroesLoseTheFight()
+        {
+            var g = New("wounded"); for (int s = 0; s < 4; s++) Fell(g, s);
+            g.team[4].Hp = 1; g.team[4].Shield = 0; g.boss.Kind = "strike"; g.boss.Target = 4; g.boss.Timer = 1; g.boss.N = 30;
+            for (int i = 0; i < 20000 && !g.over; i++)
+            {
+                if (g.offer != null) Rules.PickBoost(g, 0);
+                if (Rules.CanSwap(g)) { g.team[0].Rev = g.team[1].Rev = g.team[2].Rev = g.team[3].Rev = 0; for (int a = 0; a < 24; a++) if (a % 5 < 4 && Rules.SwapGems(g, a, a + 1)) break; else if (a < 20 && Rules.SwapGems(g, a, a + 5)) break; }
+                Rules.Step(g, 1 / 60.0);
+            }
+            Assert.IsTrue(g.over); Assert.IsFalse(g.won);
+        }
+    }
+}

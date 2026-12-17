@@ -211,7 +211,7 @@ namespace Heroes.Presentation
                     }
                     break;
                 case "revive": s = FirstOf(e.Int("slot")) + " is back up"; t = 1.1f; break;
-                case "down": s = FirstOf(e.Int("slot")) + " is down"; t = 1.1f; break;
+                case "down": s = FirstOf(e.Int("slot")) + (g.lab.wounded ? " is wounded: half strength" : " is down"); t = g.lab.wounded ? 1.5f : 1.1f; break;
                 case "boost":
                     foreach (var x in Data.Boosts) if (x.Key == e.Str("k")) s = x.Name + "!";
                     t = 0.9f; break;
@@ -219,7 +219,7 @@ namespace Heroes.Presentation
                 case "rushend": s = "Rush over"; t = 0.8f; break;
                 case "unban": s = Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name + " gems fall again"; t = 0.9f; break;
                 case "special": CastNote(e); break;
-                case "match": if (e.Bool("alive")) PulseCard(e.Int("slot"), e.Int("n"), e.Int("chain")); break;
+                case "match": if (e.Bool("alive") || e.Bool("wounded")) PulseCard(e.Int("slot"), e.Int("n"), e.Int("chain")); break;
                 case "piece":
                     {
                         string op = e.Str("op"), k = e.Str("k");
@@ -782,7 +782,7 @@ namespace Heroes.Presentation
             ch.over.anchoredPosition = ht.overCentre + bfx.Offset(j);
             var gs = bfx.Scale(j); ch.over.localScale = new Vector3(gs.x, gs.y, 1);
             // dead colour 35%, board locked 80%
-            bool dead = !colLive[k] && !g.lab.revive;
+            bool dead = !colLive[k] && !Rules.CanRise(g);
             var gc = v.gem.color; gc.a = dead ? ht.gemDeadAlpha : lockDim ? ht.gemLockedAlpha : 1f; v.gem.color = gc;
             if (ch.iceN != null) ch.iceN.text = g.ice[j] > 0 ? g.ice[j].ToString() : "";
             // pieces: hidden until the director's placement beat lands (PieceShown)
