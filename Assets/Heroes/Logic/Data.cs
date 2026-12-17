@@ -262,7 +262,7 @@ namespace Heroes.Logic
         // Lab 'roots': the Colossus's mega starts with RootStart roots (two by two) and holds at most RootMost. Each one left
         // costs a sixth of CounterHit, the same price as a marked square.
         public const int RootStart = 2, RootMost = 6;
-        // Lab 'specialcombo': what a piece adds when a blast or a prism catches it, by its hero. Mirel heals ComboHeal of full
+        // Lab 'specialcombo': what a piece adds when a blast or a prism catches it, by its piece power. Mirel heals ComboHeal of full
         // health and Thorne shields the hero above ComboShield for each gem broken, Sola fills ComboCharge of every bar, and
         // a hero with nothing of its own hits for ComboHit attacks.
         public static double ComboHeal = 0.003, ComboShield = 5, ComboCharge = 0.04, ComboHit = 1.5;

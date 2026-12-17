@@ -271,10 +271,10 @@ namespace Heroes.Logic
             foreach (var (j, s) in caught) { PieceCombo(g, gone, hit, j, s); if (g.over) return; }
             PayHeroTeams(g, teams);
         }
-        /// <summary>Lab 'specialcombo', in a few words: what this hero's piece adds when a blast or a prism catches it.</summary>
-        public static string ComboText(string hero)
+        /// <summary>Lab 'specialcombo', in a few words: what a piece with this power adds when a blast or a prism catches it.</summary>
+        public static string ComboText(PiecePowerDef power)
         {
-            switch (ComboOf(hero))
+            switch (ComboOf(power))
             {
                 case "burst": return "breaks the gems around it";
                 case "heal": return "heals the team for each gem broken";
@@ -285,11 +285,12 @@ namespace Heroes.Logic
                 default: return "hits the boss once";
             }
         }
-        // Which combo a hero has, by its own piece power, so a hero with another power picked keeps its own. Garro has none:
-        // Temper already changes the blast that catches him.
-        static string ComboOf(string hero)
+        // Which combo a piece has, by the power it has this fight (PowerOf), so a picked power brings its own combo. Powers with
+        // none of their own (a picked Afterimage, Thread or Dive, and most defaults) hit the boss once. Temper has none:
+        // it already changes the blast that catches it.
+        static string ComboOf(PiecePowerDef power)
         {
-            switch (PiecePowerOf(hero)?.Key)
+            switch (power?.Key)
             {
                 case "anvil": return "burst"; case "spring": return "heal"; case "bark": return "shield"; case "lightfeet": return "charge";
                 case "moth": return "moth"; case "temper": return ""; default: return "hit";
@@ -298,7 +299,7 @@ namespace Heroes.Logic
         // Lab 'specialcombo': a piece a blast or a prism caught, on top of what clearing it does. hit is what that blast broke.
         static void PieceCombo(Game g, bool[] gone, List<int> hit, int j, int s)
         {
-            var h = g.team[s]; string key = ComboOf(h.Name); if (key == "") return;
+            var h = g.team[s]; string key = ComboOf(PowerOf(h)); if (key == "") return;
             var broke = hit.FindAll(b => gone[b]); var e = Hp("combo").Add("j", j).Add("slot", s).Add("key", key).Add("n", broke.Count);
             switch (key)
             {

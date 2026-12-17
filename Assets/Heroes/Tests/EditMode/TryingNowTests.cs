@@ -120,9 +120,27 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(1, Moths("")); Assert.AreEqual(2, Moths("specialcombo"));
         }
         [Test]
+        public void TheComboFollowsThePiecePowerPicked()
+        {
+            // Wren with Afterimage has no Moth, so no second moth: a picked power with no combo of its own hits once.
+            Game Picked(TeamPick[] team, string hero, string key) =>
+                Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("heropieces,hpstart,specialcombo"), Team = team, Contracts = new string[0], Mode = "moves", Pieces = new[] { new PiecePick { Hero = hero, Key = key } } });
+            var g = Picked(TeamPick.Picks(1, 1, 1, 1, 1), "Wren Gloamweaver", "afterimage"); g.boss.Hp = g.boss.Max = 1e7; g.boss.Timer = 999;
+            Assert.AreEqual("afterimage", Rules.PowerOf(g.team[4]).Key); var ev = Caught(g, 4);
+            Assert.AreEqual("hit", Combo(ev).Str("key")); Assert.IsFalse(ev.Any(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "moth"));
+            // Oska with Dive: Dive has no combo either, so he hits once, the same as with Hook.
+            g = Picked(TeamPick.Picks(1, 2, 1, 1, 1), "Oska Deepfang", "dive"); g.boss.Hp = g.boss.Max = 1e7; g.boss.Timer = 999;
+            Assert.AreEqual("dive", Rules.PowerOf(g.team[1]).Key); double was = g.dealt; ev = Caught(g, 1);
+            Assert.AreEqual("hit", Combo(ev).Str("key")); Assert.Greater(g.dealt, was);
+            // and the hero page says so
+            Assert.AreEqual("hits the boss once", Rules.ComboText(Data.PieceOption("Wren Gloamweaver", "afterimage")));
+            Assert.AreEqual("sends a second moth", Rules.ComboText(Data.PiecePowerOf("Wren Gloamweaver")));
+            StringAssert.Contains("hits the boss once", MenuText.PieceLines(new[] { "Wren Gloamweaver" }, n => Data.PieceOption(n, "afterimage"), true)[1]);
+        }
+        [Test]
         public void TheHeroPageSaysWhatACaughtPieceAdds()
         {
-            foreach (var row in Data.Heroes) foreach (var h in row) StringAssert.DoesNotContain("  ", Rules.ComboText(h.Name));
+            foreach (var row in Data.Heroes) foreach (var h in row) StringAssert.DoesNotContain("  ", Rules.ComboText(Data.PiecePowerOf(h.Name)));
             var l = MenuText.PieceLines(new[] { "Vessa Coalheart" }, null, true); StringAssert.EndsWith("Caught by a blast or prism, it also breaks the gems around it.", l[1]);
         }
         // ---- the Colossus's roots ----

@@ -233,7 +233,7 @@ namespace Heroes.Presentation
             {
                 var p = powerOf != null ? powerOf(name) : Data.PiecePowerOf(name); if (p == null) continue;
                 int cut = name.IndexOf(' ');
-                l.Add((cut > 0 ? name.Substring(0, cut) : name) + ", " + p.Name + ": " + p.Text + (combos ? " Caught by a blast or prism, it also " + Rules.ComboText(name) + "." : ""));
+                l.Add((cut > 0 ? name.Substring(0, cut) : name) + ", " + p.Name + ": " + p.Text + (combos ? " Caught by a blast or prism, it also " + Rules.ComboText(p) + "." : ""));
             }
             return l;
         }
