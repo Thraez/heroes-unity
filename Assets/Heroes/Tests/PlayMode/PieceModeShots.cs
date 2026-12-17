@@ -71,13 +71,14 @@ namespace Heroes.Tests.PlayMode
 
         // One power on its own: lay the board, take the staged swap, wait for the power and shoot it. The same boards are
         // played in HeroPieceTests, so the event is sure.
-        static IEnumerator One(string key, int colour, int pick, string[] rows, (int, int)[] at, int a, int b, int frames, System.Action<Game> more = null)
+        static IEnumerator One(string key, int colour, int pick, string[] rows, (int, int)[] at, int a, int b, int frames, System.Action<Game> more = null, string name = null)
         {
+            name ??= key;
             yield return BeginWith(colour, pick);
             var hg = FxCapture.Game; var g = hg.Game;
             Set(g, rows, at); more?.Invoke(g);
             yield return FxCapture.Frames(20);
-            FxCapture.Shot("pm_" + key + "_before");
+            FxCapture.Shot("pm_" + name + "_before");
             FacesOnBoard(hg, g, key);
             if (Data.PiecePowerOf(g.team[colour].Name).Passive && key != "stonefall") Assert.Greater(hg.PieceAurasShown, 0, key + " should mark its cells");
             bool seen = false; System.Action<GameEvent> on = e => { if (Op(e, "power") && e.Str("key") == key) seen = true; };
@@ -86,10 +87,10 @@ namespace Heroes.Tests.PlayMode
             for (int i = 0; i < 240 && !seen; i++) yield return null;
             hg.Seen -= on; Assert.IsTrue(seen, key + " never went off");
             yield return FxCapture.Frames(frames);
-            FxCapture.Shot("pm_" + key);
+            FxCapture.Shot("pm_" + name);
             // a second look later, where a mote or a falling stone has landed
             yield return FxCapture.Frames(14);
-            FxCapture.Shot("pm_" + key + "_late");
+            FxCapture.Shot("pm_" + name + "_late");
         }
 
         static IEnumerator Until(HeroesGame hg, System.Func<GameEvent, bool> want, int frames = 240)
@@ -253,6 +254,9 @@ namespace Heroes.Tests.PlayMode
 
         // Wren is cleared and her moth lights the blast two cells to the right.
         [UnityTest] public IEnumerator Moth() => One("moth", 4, 1, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 9, g => g.sg[13] = 1);
+
+        // With no blast on the board her moth flutters up and fades.
+        [UnityTest] public IEnumerator MothMiss() => One("moth", 4, 1, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 9, null, "moth_miss");
 
         // Quill's own match lands on the boss a second time.
         [UnityTest] public IEnumerator Ditto() => One("ditto", 4, 3, new[] { "02314", "14203", "34120", "20431", "42304" }, new[] { (4, 11) }, 16, 17, 24);

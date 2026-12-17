@@ -1212,7 +1212,7 @@ namespace Heroes.Presentation
                 float pulse = 0.5f + 0.5f * Mathf.Sin((HeroesFx.Now - born) * Mathf.PI * 2 * tk.primedPulse.z);
                 if (NextLightIsOn(j))
                 {
-                    ring.color = Fx.Hdr(col, tk.primedPulse.x * Tuning<HitFeelTuning>.I.nextOldRimShare);
+                    ring.color = Fx.Hdr(col, tk.primedPulse.x * (ReadableChains ? Tuning<HitFeelTuning>.I.chainOldRimShare : Tuning<HitFeelTuning>.I.nextOldRimShare));
                     ring.rectTransform.localScale = Vector3.one;
                 }
                 else

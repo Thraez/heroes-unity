@@ -32,6 +32,8 @@ namespace Heroes.Presentation
         public float starRingStep = 22f;
         public float starRingMax = 420f;
         public float starRingBright = 1.4f;
+        [Tooltip("Readable chains: the ring of the newest blast is a thin one, this bright and this big against the plain one.")] public float chainRingBright = 0.8f;
+        [Range(0f, 1f)] public float chainRingSize = 0.8f;
         public float starTrackingWindow = 1.5f;
         public float starSmallRing = 0.64f;
         public float starSmallBits = 0.35f;
@@ -40,9 +42,10 @@ namespace Heroes.Presentation
 
         [Header("Next special")]
         public float nextLightSeconds = 0.3f;
-        public Vector2 nextSparkSize = new Vector2(90, 22);
-        public float nextSparkMax = 0.11f;
-        public float nextSparkHold = 0.11f;
+        [Tooltip("Readable chains: the spark that runs to the next special, play pixels.")] public Vector2 chainSparkSize = new Vector2(170, 46);
+        [Tooltip("Readable chains: longest flight of the spark, and the time the lit special keeps before it fires, seconds.")] public float chainSparkMax = 0.17f;
+        public float chainSparkHold = 0.11f;
+        [Tooltip("Readable chains: how bright the next special's own rim stays under the new one. The plain next-light look dims it.")] public float chainOldRimShare = 1f;
         public float nextLightGrace = 8f;   // the rim ends when the special fires; this is only the longest it may wait, under a cutscene
         public float nextRimSize = 176f;
         public float nextRimBright = 1.55f;

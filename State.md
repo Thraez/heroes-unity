@@ -113,15 +113,23 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   - Hero pieces (Lab) arrive after their hero's first cast; a switch starts them on the board.
 - **Rounds 9 to 13** (15 and 16 Dec, verdicts in `docs/polish-judge-9.md` to `-12.md`):
   - Painted poses in fights for Vessa, Mirel, Thorne, Sola and Wren and for all four bosses (`Presentation/Poses/`,
-    `Resources/Poses/`, imported by `Tools/pose-art/import_poses.py`). The other 12 heroes have one figure and no poses yet.
+    `Resources/Poses/`, imported by `Tools/pose-art/import_poses.py`). More heroes since, see 16 and 17 Dec.
   - Simulated effect sheets and trails (`FxFlip.cs`, `FxTrail.cs`, `docs/flipbook-plan.md`) on hero hits and board blasts.
     Boss attacks and deaths do not use the second batch of sheets yet.
   - Cast windups, falls, get-ups and cheers. EditMode 297/297, PlayMode 213 passed and 37 skipped, clips 37/37.
-  - Next: four hit feel tests, `docs/chatgpt-hit-feel-spec.md`, not built.
+- **16 and 17 Dec** (all on main):
+  - Hero pieces are on by default. A hero's piece now converts a gem of the hero's own colour, else one of the next five.
+    Wren's piece is Moth: cleared, she sets off the nearest blast gem. Quickstep lasts 6 seconds.
+  - Boss picker (`BossSelectScreen.cs`, `BossSet.cs`): pick one boss or any set up to all four, fought in list order. The
+    `boss` setting holds `run` (the first three), one number, or a set such as `0,3`. Each set keeps its own best result.
+  - Seven new abilities to try in the Lab's Abilities section, all off. They borrow effects until the owner picks.
+  - Lab look switches, all off: four hit feel tests, Brisk hero casts (each hero's first cast full, repeats 1.2 s) and
+    Readable chains (the last two by ChatGPT).
+  - Painted poses for Pyra, Garro and Brann too. Still one figure each: Oska, Lio, Orrin, Dawn, Ione, Moss, Pell, Vey, Quill.
 
 ## Open
 
-- **Owner's first playtest, 15 Dec, build 3 (read this before any balance work)**. The game is far too easy. With one
+- **Owner's first playtest, 15 Dec, build 3 (read this before any balance work; later rounds changed the numbers)**. The game was far too easy. With one
   Rare hero of every element (Vessa, Mirel, Thorne, Sola, Wren) the owner beat the Hollow Colossus in 6 moves, the Veil
   Tyrant in 16, the Cinder Swarm in 23 and the Rime Warden in 25. Target for that team: about 35 to 50 moves a boss.
   What the owner saw: cascades are "just win the game crazy" (blasts set each other off in chains); Vessa (Kiln Burst)
@@ -152,8 +160,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   Abilities rows and the `Abilities2` shots only passed the compile check. Wren's asset needs
   `AbilitySetsMenu.UseNew`; the new `.cs` files and tuning assets need their `.meta` from a Unity run. Sunspot has no
   mark on the board yet, only a status line.
-- **Second ability batch**: `docs/abilities-new.md` and `docs/abilities-brainstorm.md` disagree on some designs; the
-  owner picks.
+- **The seven Lab abilities**: the owner picks which stay, then those get their own effects.
+- **Strength of free picks with hero pieces**: the owner finds the two together too strong and wants it tuned later.
+- **Battle poses**: `docs/chatgpt-poses-orrin-ione.md` is the ready prompt for Orrin and Ione. Image making is paused.
 - **Effect numbers set by hand** against the older hero head line may sit a little high or low after the figures were
   made smaller (list in the polish fixer's notes, `docs/polish-judge.md`).
 - **Sound has not been heard**: it was measured, never listened to. `docs/audio.md` has a list of what to listen for.
@@ -167,5 +176,5 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Next
 
-Play it and give feedback on the night's work, listen to the sound, then the next rules round (a second lever for
-difficulty, Oska's cap, hero piece balance) and the second ability batch.
+Play a fight with several bosses, the seven Lab abilities and the two new Lab looks, and say which to keep. Then their own
+effects, the balance round for free picks with hero pieces, and the boss attacks and deaths on the second batch of sheets.

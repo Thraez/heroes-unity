@@ -90,10 +90,12 @@ namespace Heroes.Presentation
             var glow = HeroesPalette.Glow(Mathf.Clamp(e.Int("k"), 0, 4));
             float life = k.Duration(k.starLife);
             float reach = Mathf.Min(k.starRingMax, k.starRingTo + k.starRingStep * (chain - k.starFromLink));
+            float bright = k.starRingBright;
+            if (ReadableChains) { reach *= k.chainRingSize; bright = k.chainRingBright; }
             if (ReducedMotion)
-                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.RingThin), p, Vector2.one * (reach * 2), glow, FxMat.Add(k.starRingBright), life);
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.RingThin), p, Vector2.one * (reach * 2), glow, FxMat.Add(bright), life);
             else
-                Fx.Ring(FxLayer.BoardFx, p, glow, k.starRingFrom, reach, life, k.starRingBright);
+                Fx.Ring(FxLayer.BoardFx, p, glow, k.starRingFrom, reach, life, bright, ReadableChains);
             brightCentre = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Star), p, Vector2.one * k.starSize,
                 Color.white, FxMat.Add(k.starBright), life, (it, u) => it.img.color = Fx.Hdr(Color.white, 1 - Ease.InQuad(u)), real: true);
             brightCentre.go.name = "Bright blast centre";
@@ -184,8 +186,8 @@ namespace Heroes.Presentation
                 foreach (int was in fresh)
                 {
                     if (LandedCell(was) != cell || !CanReachNext(origin, was, game.gems[cell])) continue;
-                    float room = Mathf.Max(0, nextLightSpan - k.nextSparkHold);
-                    float pulse = Mathf.Min(room, Mathf.Min(k.nextSparkMax, Vector2.Distance(from, to) / Tuning<BoardLookTuning>.I.sweep));
+                    float room = Mathf.Max(0, nextLightSpan - k.chainSparkHold);
+                    float pulse = Mathf.Min(room, Mathf.Min(k.chainSparkMax, Vector2.Distance(from, to) / Tuning<BoardLookTuning>.I.sweep));
                     if (pulse > 0) { SparkToNext(from, at, cell, glow, pulse, delay, k); delay += pulse; nextLightSpan -= pulse; }
                     break;
                 }
@@ -218,7 +220,7 @@ namespace Heroes.Presentation
         void SparkToNext(Vector2 from, Vector2 at, int cell, Color glow, float seconds, float delay, HitFeelTuning k)
         {
             nextSpark = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Streak), from,
-                k.nextSparkSize, Fx.Hdr(glow, 0), FxMat.Add(k.nextRimBright), seconds, (it, u) =>
+                k.chainSparkSize, Fx.Hdr(glow, 0), FxMat.Add(k.nextRimBright), seconds, (it, u) =>
                 {
                     var to = at + Offset(cell);
                     var path = to - from;
