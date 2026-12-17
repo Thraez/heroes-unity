@@ -46,6 +46,7 @@ namespace Heroes.Presentation
         {
             total = null; totalText = totalNote = null;
             totalSum = 0; totalHits = totalSteps = 0; totalRun = Run; totalLast = -9; totalPop = 0; heroAlt = 0; chainItem = null; chainN = 0;
+            HidePersistentChain();
         }
 
         /// <summary>
@@ -481,7 +482,12 @@ namespace Heroes.Presentation
         /// <summary>A bold label's width, near enough to size a plate by.</summary>
         internal static float LabelWidth(string text, float size) => text.Length * size * 0.58f;
 
-        FxItem chainItem; int chainN;
+        FxItem chainItem, chainCounter;
+        TextMeshProUGUI chainCount, chainWord;
+        float counterPeak, counterFadeAt;
+        int chainN;
+
+        static bool OneCounter => SettingsStore.I.GetBool(HeroesSettings.ReadableChains);
 
         /// <summary>
         /// One chain link: the counter to the left of the boss, opposite the running total, takes the last one's place a size
@@ -491,7 +497,10 @@ namespace Heroes.Presentation
         public void Chain(int n)
         {
             var k = Tuning<DamageNumbersTuning>.I;
-            chainN = n; ChainText(n, k, 1f, k.chainLife, 1 + k.chainStepPunch * Mathf.Clamp(n - 1, 1, 6));
+            chainN = n;
+            float peak = 1 + k.chainStepPunch * Mathf.Clamp(n - 1, 1, 6);
+            if (OneCounter) PersistentChain(n, k, peak);
+            else { HidePersistentChain(); ChainText(n, k, 1f, k.chainLife, peak); }
         }
 
         /// <summary>The middle of the count: its foot stays on one line over the cast note, however big it is.</summary>
@@ -516,6 +525,89 @@ namespace Heroes.Presentation
             DarkEdge(it, t, k.chainEdge, k.outlineColour); DarkEdge(it, w, k.smallEdge, k.outlineColour);
         }
 
+        void HidePersistentChain()
+        {
+            if (chainCounter != null && chainCounter.Alive)
+            {
+                chainCounter.go.SetActive(false);
+                chainCounter.life = chainCounter.age;
+            }
+            chainCounter = null;
+        }
+
+        void PersistentChain(int n, DamageNumbersTuning k, float peak)
+        {
+            if (S == null) return;
+            if (chainItem != null && chainItem.Alive)
+            {
+                chainItem.go.SetActive(false);
+                chainItem.life = chainItem.age;
+                chainItem = null;
+            }
+
+            // One label for the whole chain. Hold the count steady between links even if a cast delays resolution.
+            int lv = Mathf.Clamp(n, 0, 5);
+            float size = k.chainSizes[lv];
+            if (chainCounter == null || !chainCounter.Alive)
+            {
+                chainCounter = S.Group(FxLayer.Numbers, Vector2.zero, float.PositiveInfinity, null, 0, true);
+                chainCounter.go.name = "Chain counter";
+                chainCount = CounterLabel(chainCounter, "Chain count", k.boxWidth);
+                chainWord = CounterLabel(chainCounter, "Chain heading", k.boxWidth);
+                chainWord.text = "CHAIN";
+                chainWord.fontSize = k.chainWordSize;
+                chainCounter.tick = (it, _) =>
+                {
+                    if (it != chainCounter) return;
+                    float p = Ease.Win(it.age, counterFadeAt, it.life);
+                    float alpha = (fx.Cine == null || !fx.Cine.Active) ? 1 - p : 0;
+                    var countColour = chainCount.color; countColour.a = alpha; chainCount.color = countColour;
+                    var wordColour = chainWord.color; wordColour.a = alpha; chainWord.color = wordColour;
+                    float t = it.age;
+                    float scale = t < k.chainPunchRise ? Mathf.Lerp(1, counterPeak, Ease.OutQuad(t / Mathf.Max(0.01f, k.chainPunchRise)))
+                        : 1 + (counterPeak - 1) * Mathf.Exp(-(t - k.chainPunchRise) * k.chainPunchSettle.x);
+                    chainCount.rectTransform.localScale = Vector3.one * (Calm ? 1 : scale);
+                };
+                DarkEdge(chainCounter, chainCount, k.chainEdge, k.outlineColour);
+                DarkEdge(chainCounter, chainWord, k.smallEdge, k.outlineColour);
+            }
+
+            var colour = lv < 3 ? k.chainLowColour : k.chainColours[lv];
+            chainCounter.age = 0;
+            chainCounter.life = counterFadeAt = float.PositiveInfinity;
+            counterPeak = peak;
+            chainCounter.rt.anchoredPosition = ChainAt(size, k);
+            chainCount.text = "x" + n; chainCount.fontSize = size; chainCount.color = colour;
+            chainCount.rectTransform.sizeDelta = new Vector2(k.boxWidth, size * k.boxHeightPerSize);
+            chainWord.color = colour;
+            chainWord.rectTransform.anchoredPosition = new Vector2(0, size * 0.42f + k.chainWordSize * 0.5f);
+            chainWord.rectTransform.sizeDelta = new Vector2(k.boxWidth, k.chainWordSize * k.boxHeightPerSize);
+        }
+
+        static TextMeshProUGUI CounterLabel(FxItem host, string name, float width)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var label = go.AddComponent<TextMeshProUGUI>();
+            var rt = label.rectTransform;
+            rt.SetParent(host.rt, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(width, 0);
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Overflow;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        void FinishPersistentChain(float life, DamageNumbersTuning k)
+        {
+            if (chainCounter == null || !chainCounter.Alive) return;
+            chainCounter.life = chainCounter.age + life;
+            counterFadeAt = Mathf.Max(chainCounter.age, chainCounter.life - k.fadeTime);
+        }
+
         /// <summary>
         /// The chain is over and its last shot has landed. From chainStampFrom links the final count stamps in once more, and
         /// the running total jumps with it: both by more the longer the chain was, so a long chain ends bigger than a short one.
@@ -524,9 +616,23 @@ namespace Heroes.Presentation
         {
             var k = Tuning<DamageNumbersTuning>.I;
             if (n >= 4) fx.Boss.Flinch();   // the last link of a long chain
-            if (S == null || n < k.chainStampFrom) return;
+            if (S == null) return;
+            if (n < k.chainStampFrom)
+            {
+                FinishPersistentChain(k.chainLife, k);
+                return;
+            }
             int past = Mathf.Clamp(n - k.chainStampFrom, 0, 4);
-            ChainText(n, k, k.chainStampSize + k.chainStampStep * past, k.chainStampLife, k.chainStampPunch.x + k.chainStampPunch.y * past);
+            if (OneCounter)
+            {
+                PersistentChain(n, k, k.chainStampPunch.x + k.chainStampPunch.y * past);
+                FinishPersistentChain(k.chainStampLife, k);
+            }
+            else
+            {
+                HidePersistentChain();
+                ChainText(n, k, k.chainStampSize + k.chainStampStep * past, k.chainStampLife, k.chainStampPunch.x + k.chainStampPunch.y * past);
+            }
             if (total != null && total.Alive) { total.age = 0; totalPop = totalPopLen = k.totalEndTime; totalPopAmt = k.totalEndPunch.x + k.totalEndPunch.y * past; }
             if (n >= k.chainBurstFrom) ChainBurst(n, k);
         }

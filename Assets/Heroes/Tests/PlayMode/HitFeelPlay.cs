@@ -12,7 +12,7 @@ namespace Heroes.Tests.PlayMode
     [Category("HitFeel")]
     public class HitFeelPlay
     {
-        static readonly string[] Keys = { HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend };
+        static readonly string[] Keys = { HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend, HeroesSettings.ReadableChains };
 
         internal sealed class Looks : IDisposable
         {
@@ -253,6 +253,34 @@ namespace Heroes.Tests.PlayMode
                 if (on) Assert.Greater(FxCapture.Apart(before, pixels), 0.001f);
                 else before = pixels;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ReadableChainsKeepTheCounterAndPutTheTailBehindTheGem()
+        {
+            using var settings = new Looks(HeroesSettings.ReadableChains);
+            yield return FxCapture.Load(seed: 22, boss: 0);
+            var fx = FxCapture.Game.Director;
+            PrimeNext(fx, 3);
+            var board = fx.S.Layer(FxLayer.BoardFx);
+            Assert.IsNotNull(board.Find("Blast handoff spark"));
+            var gem = fx.CellRect(11);
+            var tail = gem.parent.Find("Blast tail under gem");
+            Assert.IsNotNull(tail);
+            Assert.Less(tail.GetSiblingIndex(), gem.GetSiblingIndex());
+
+            var numbers = fx.S.Layer(FxLayer.Numbers);
+            var counter = numbers.Find("Chain counter");
+            Assert.IsNotNull(counter);
+            fx.Play(new GameEvent("chain").Add("n", 4));
+            Assert.AreSame(counter, numbers.Find("Chain counter"));
+            Assert.AreEqual("x4", counter.Find("Chain count").GetComponent<TMPro.TextMeshProUGUI>().text);
+
+            fx.G.prime[13] = false;
+            Blast(fx, 13, 1, 13, 14);
+            yield return FxCapture.Frames(3);
+            Assert.IsNull(board.Find("Blast handoff spark"));
+            Assert.IsNull(board.Find("Next special rim"));
         }
 
         [UnityTest]

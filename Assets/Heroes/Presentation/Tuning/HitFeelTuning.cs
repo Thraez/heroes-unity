@@ -24,6 +24,7 @@ namespace Heroes.Presentation
         public float starFade = 0.12f;
         [Range(0f, 1f)] public float starOldAlpha = 0.33f;
         public float starLife = 0.26f;
+        public float starTailLife = 0.38f;
         public float starSize = 168f;
         public float starBright = 1.8f;
         public float starRingFrom = 58f;
@@ -39,6 +40,9 @@ namespace Heroes.Presentation
 
         [Header("Next special")]
         public float nextLightSeconds = 0.3f;
+        public Vector2 nextSparkSize = new Vector2(90, 22);
+        public float nextSparkMax = 0.11f;
+        public float nextSparkHold = 0.11f;
         public float nextLightGrace = 8f;   // the rim ends when the special fires; this is only the longest it may wait, under a cutscene
         public float nextRimSize = 176f;
         public float nextRimBright = 1.55f;

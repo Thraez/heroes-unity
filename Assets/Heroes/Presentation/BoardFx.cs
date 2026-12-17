@@ -40,7 +40,7 @@ namespace Heroes.Presentation
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
             ClearHint(); idleT = 0;
             ResetBlastLooks();
-            nextBlastColour = -1;
+            nextBlastOrigin = -1; newlyPrimed = null;
             ClearNextLight();
             link.Clear(); tag.Clear(); leaving.Clear(); linkAt = tagAt = -9; tagRank = 0;
         }
@@ -219,6 +219,7 @@ namespace Heroes.Presentation
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
             foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
             pendingBorn.Clear(); groups.Clear(); pops.Clear(); lastFall = null;
+            nextBlastOrigin = -1; newlyPrimed = null;
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
@@ -559,7 +560,7 @@ namespace Heroes.Presentation
             Busy();
             blastLink = e.Int("chain");
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
-            if (S != null && SettingsStore.I.GetBool(HeroesSettings.OneStar)) MatchLook(e);
+            if (S != null && OneBrightBlast) MatchLook(e);
             else Link(() => BoardLook.Match(this, e));
         }
         public void Blast(GameEvent e)
@@ -567,9 +568,11 @@ namespace Heroes.Presentation
             int kind = e.Int("kind");
             int at = e.Int("at");
             if (at == nextLightCell) ClearNextLight();
-            if (kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.LightNext))
-                nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
-            if (S != null && at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && SettingsStore.I.GetBool(HeroesSettings.OneStar))
+            if (at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && LightNextBlast)
+            {
+                nextBlastOrigin = at; nextBlastKind = kind; nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
+            }
+            if (S != null && at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && OneBrightBlast)
             {
                 pendingBlasts.Add(e);
                 return;

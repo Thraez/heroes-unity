@@ -173,6 +173,7 @@ namespace Heroes.Presentation
         {
             HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend,
             HeroesSettings.BriskCasts,
+            HeroesSettings.ReadableChains,
         };
 
         public void Save()

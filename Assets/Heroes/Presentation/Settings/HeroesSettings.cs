@@ -47,6 +47,7 @@ namespace Heroes.Presentation
         public const string Gate = "gate", FastFx = "fastfx", ReducedMotion = "reducedmotion", Level = "level", Rank = "rank", Mode = "mode", Boss = "boss", TimedButton = "timedbutton";
         public const string HitBend = "hitbend", OneStar = "onestar", LightNext = "lightnext", Endings = "endings";
         public const string BriskCasts = "briskcasts";
+        public const string ReadableChains = "readablechains";
         /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
         /// <summary>Shows the test buttons in the pause menu. Off by default, so the pause menu stays clean in normal play.</summary>
         public const string TestButtons = "testbuttons";
@@ -103,6 +104,7 @@ namespace Heroes.Presentation
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
             l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));
             l.Add(Toggle(LightNext, SettingGroup.Lab, false, false));
+            l.Add(Toggle(ReadableChains, SettingGroup.Lab, false, false));
             l.Add(Toggle(Endings, SettingGroup.Lab, false, false));
             l.Add(Toggle(ReducedMotion, SettingGroup.Lab, false, false));
             // Sound sits in the Lab group: the short panel is pinned to the user's six picks and holds at most seven rows.

@@ -12,6 +12,10 @@ namespace Heroes.Presentation
         FxItem brightCentre;
         int blastLink;
 
+        static bool ReadableChains => SettingsStore.I.GetBool(HeroesSettings.ReadableChains);
+        static bool OneBrightBlast => ReadableChains || SettingsStore.I.GetBool(HeroesSettings.OneStar);
+        static bool LightNextBlast => ReadableChains || SettingsStore.I.GetBool(HeroesSettings.LightNext);
+
         void ResetBlastLooks()
         {
             pendingBlasts.Clear();
@@ -49,7 +53,11 @@ namespace Heroes.Presentation
                     FinishPrimeMark(e.Int("at"), !sharedCentre);
                     if (sharedCentre && !main) BoardLook.SecondaryBlast(this, e);
                     else BoardLook.Blast(this, e, sharedCentre);
-                    if (main) Star(e, chain, k);
+                    if (main)
+                    {
+                        Star(e, chain, k);
+                        if (ReadableChains) UnderGemTail(e, k);
+                    }
                 });
             }
             blastLink = 0;
@@ -64,7 +72,7 @@ namespace Heroes.Presentation
 
         void Observed(System.Action draw)
         {
-            var look = new BlastLook();
+            var look = new BlastLook(ReadableChains ? S.Layer(FxLayer.Travel) : null);
             blastLooks.Add(look);
             Link(() => S.ObserveBoardEffects(look.Add, draw));
         }
@@ -91,22 +99,52 @@ namespace Heroes.Presentation
             brightCentre.go.name = "Bright blast centre";
         }
 
+        // A low-colour afterglow lives in the cell hierarchy, so falling gems cover it naturally.
+        void UnderGemTail(GameEvent e, HitFeelTuning k)
+        {
+            int cell = e.Int("at");
+            var gem = fx.CellRect(cell);
+            var col = HeroesPalette.Glow(Mathf.Clamp(e.Int("k"), 0, 4));
+            var pos = gem.parent is RectTransform root ? root.rect.size * 0.5f : Vector2.zero;
+            if (gem.parent == null) return;
+            var tail = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), pos, Vector2.one * k.starSize,
+                Fx.Hdr(col, 0), FxMat.Add(1), k.Duration(k.starTailLife),
+                (it, u) => it.img.color = Fx.Hdr(col, k.starOldAlpha * Ease.Bump(u, 0.15f)),
+                k.Duration(k.starLife * 0.5f), true);
+            tail.go.name = "Blast tail under gem";
+            tail.rt.SetParent(gem.parent, false);
+            tail.rt.SetSiblingIndex(gem.GetSiblingIndex());
+        }
+
         void TickBlastLooks()
         {
             for (int i = blastLooks.Count - 1; i >= 0; i--)
                 if (!blastLooks[i].Tick()) blastLooks.RemoveAt(i);
         }
 
-        int nextBlastColour = -1, nextLightCell = -1;
+        int nextBlastOrigin = -1, nextBlastColour, nextBlastKind;
+        IReadOnlyList<int> newlyPrimed;
+        int nextLightCell = -1;
         float nextLightStarts, nextLightSpan;
-        FxItem nextLight;
+        FxItem nextLight, nextSpark;
+
+        public void Primed(IReadOnlyList<int> cells) => newlyPrimed = cells;
 
         void ClearNextLight()
         {
-            if (nextLight != null && nextLight.Alive) nextLight.go.SetActive(false);
-            EndItem(nextLight);
-            nextLight = null;
+            EndCue(nextLight);
+            EndCue(nextSpark);
+            nextLight = nextSpark = null;
             nextLightCell = -1;
+        }
+
+        static void EndCue(FxItem cue)
+        {
+            if (cue == null || !cue.Alive) return;
+            cue.go.SetActive(false);
+            cue.delay = 0;
+            cue.started = true;
+            EndItem(cue);
         }
 
         bool NextLightIsOn(int cell) =>
@@ -121,13 +159,15 @@ namespace Heroes.Presentation
 
         void LightNextAfterFall()
         {
-            int colour = nextBlastColour;
-            nextBlastColour = -1;
-            if (colour < 0 || S == null || fx.G?.prime == null) return;
+            int origin = nextBlastOrigin;
+            var fresh = newlyPrimed;
+            nextBlastOrigin = -1;
+            newlyPrimed = null;
+            var game = fx.G;
+            if (origin < 0 || S == null || game?.prime == null) return;
 
-            // The first primed gem after gravity goes first on the next step. Blast cells omit primed gems,
-            // so the last blast supplies the rim colour without drawing a line between unproven endpoints.
-            int cell = System.Array.FindIndex(fx.G.prime, primed => primed);
+            // Both the rules and the cue use first primed cell in post-gravity board order.
+            int cell = System.Array.FindIndex(game.prime, primed => primed);
             ClearNextLight();
             if (cell < 0 || cell >= fallH.Length) return;
             var k = Tuning<HitFeelTuning>.I;
@@ -135,34 +175,86 @@ namespace Heroes.Presentation
             nextLightSpan = Mathf.Min(wait, k.Duration(k.nextLightSeconds));
             if (nextLightSpan <= 0) return;
             float delay = wait - nextLightSpan;
+            var from = HeroesFx.Cell(origin);
+            var at = HeroesFx.Cell(cell);
+            var to = at + Offset(cell);
+            var glow = HeroesPalette.Glow(nextBlastColour);
+            if (ReadableChains && !ReducedMotion && fresh != null)
+            {
+                foreach (int was in fresh)
+                {
+                    if (LandedCell(was) != cell || !CanReachNext(origin, was, game.gems[cell])) continue;
+                    float room = Mathf.Max(0, nextLightSpan - k.nextSparkHold);
+                    float pulse = Mathf.Min(room, Mathf.Min(k.nextSparkMax, Vector2.Distance(from, to) / Tuning<BoardLookTuning>.I.sweep));
+                    if (pulse > 0) { SparkToNext(from, at, cell, glow, pulse, delay, k); delay += pulse; nextLightSpan -= pulse; }
+                    break;
+                }
+            }
+
             nextLightCell = cell;
             nextLightStarts = FxClock.RealT + delay;
-            var at = HeroesFx.Cell(cell);
-            var col = Fx.Hdr(HeroesPalette.Glow(colour), k.nextRimAlpha);
-            nextLight = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.RingThin), at + Offset(cell),
+            var col = Fx.Hdr(glow, k.nextRimAlpha);
+            nextLight = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.RingThin), to,
                 Vector2.one * k.nextRimSize, col, FxMat.Add(k.nextRimBright), nextLightSpan + k.nextLightGrace,
                 (it, _) =>
                 {
+                    if (it != nextLight) return;
                     it.rt.anchoredPosition = at + Offset(cell);
                     it.rt.localScale = Vector3.one * NextGemScale(cell);
-                    if (!fx.G.prime[cell]) ClearNextLight();
+                    if (!game.prime[cell]) ClearNextLight();
                 }, delay, true);
             nextLight.go.name = "Next special rim";
         }
 
-        /// <summary>The particles of one blast or match. Pictures and words are faded by Link.</summary>
+        bool CanReachNext(int origin, int target, int colour)
+        {
+            if (origin == target) return false;
+            int rows = Mathf.Abs(origin / Data.Gemc - target / Data.Gemc);
+            int cols = Mathf.Abs(origin % Data.Gemc - target % Data.Gemc);
+            return nextBlastKind == 4 || (nextBlastKind == 3 && (rows <= 1 || cols <= 1))
+                || (nextBlastKind == 2 && colour == nextBlastColour) || (nextBlastKind == 1 && (rows == 0 || cols == 0));
+        }
+
+        void SparkToNext(Vector2 from, Vector2 at, int cell, Color glow, float seconds, float delay, HitFeelTuning k)
+        {
+            nextSpark = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Streak), from,
+                k.nextSparkSize, Fx.Hdr(glow, 0), FxMat.Add(k.nextRimBright), seconds, (it, u) =>
+                {
+                    var to = at + Offset(cell);
+                    var path = to - from;
+                    it.rt.anchoredPosition = Vector2.Lerp(from, to, Ease.OutQuad(u));
+                    it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(path.y, path.x) * Mathf.Rad2Deg);
+                    it.img.color = Fx.Hdr(glow, Ease.Bump(u, 0.15f));
+                }, delay, true);
+            nextSpark.go.name = "Blast handoff spark";
+        }
+
+        /// <summary>Particles and travelling rays of one blast or match. Board pictures and words are faded by Link.</summary>
         sealed class BlastLook
         {
             readonly List<(ParticleSystem ps, Gradient original)> particles = new List<(ParticleSystem, Gradient)>();
+            readonly List<CanvasGroup> rays = new List<CanvasGroup>();
+            readonly RectTransform travel;
             readonly float began = FxClock.RealT;
             float fadeAt = -1;
             float alpha = 1f;
+
+            public BlastLook(RectTransform travel) { this.travel = travel; }
 
             public void Leave() { if (fadeAt < 0) fadeAt = FxClock.RealT; }
 
             public void Add(GameObject obj)
             {
-                if (!obj.TryGetComponent<ParticleSystem>(out var particle)) return;
+                if (!obj.TryGetComponent<ParticleSystem>(out var particle))
+                {
+                    if (obj.transform.parent == travel)
+                    {
+                        var group = obj.GetComponent<CanvasGroup>() ?? obj.AddComponent<CanvasGroup>();
+                        rays.Add(group);
+                        if (alpha < 1f) group.alpha = alpha;
+                    }
+                    return;
+                }
                 var item = (particle, particle.colorOverLifetime.color.gradient);
                 particles.Add(item);
                 if (alpha < 1f) Tint(item);
@@ -182,15 +274,21 @@ namespace Heroes.Presentation
             public bool Tick()
             {
                 particles.RemoveAll(item => item.ps == null);
+                rays.RemoveAll(group => group == null);
                 var k = Tuning<HitFeelTuning>.I;
                 if (fadeAt >= 0 && alpha > k.starOldAlpha)
                 {
                     float progress = Ease.Win(FxClock.RealT - fadeAt, 0, k.Duration(k.starFade));
                     float to = progress >= 1 ? k.starOldAlpha : Mathf.Lerp(1f, k.starOldAlpha, Mathf.Floor(progress * 4) / 4);   // four steps: each one builds a gradient per system
-                    if (to < alpha) { alpha = to; foreach (var item in particles) Tint(item); }
+                    if (to < alpha)
+                    {
+                        alpha = to;
+                        foreach (var item in particles) Tint(item);
+                        foreach (var group in rays) group.alpha = alpha;
+                    }
                 }
                 // Delayed effects can still add to the look after its first short-lived pieces disappear.
-                return particles.Count > 0 || FxClock.RealT - began < k.starTrackingWindow;
+                return particles.Count > 0 || rays.Count > 0 || FxClock.RealT - began < k.starTrackingWindow;
             }
         }
     }

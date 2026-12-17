@@ -111,6 +111,40 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator FeelNextOff() { yield return FeelNext(false); }
         [UnityTest, Timeout(600000)] public IEnumerator FeelNextOn() { yield return FeelNext(true); }
 
+        static IEnumerator ChainComparison(bool on)
+        {
+            using var looks = new HitFeelPlay.Looks(null);
+            var store = SettingsStore.I;
+            bool saved = store.GetBool(HeroesSettings.ReadableChains);
+            try
+            {
+                Assert.IsTrue(store.SetBool(HeroesSettings.ReadableChains, on));
+                yield return LoadFull();
+                UnityEngine.Random.InitState(23);
+                var fx = FxCapture.Game.Director;
+                int n = 0;
+                yield return Record(on ? "readable-chains-after" : "readable-chains-before", () =>
+                {
+                    if (++n == 8) HitFeelPlay.PrimeNext(fx, 3);
+                    if (n == 18)
+                    {
+                        fx.G.prime[13] = false;
+                        HitFeelPlay.Blast(fx, 13, 1, 8, 12, 13, 14, 18);
+                        fx.Play(new GameEvent("chain").Add("n", 4));
+                        var fall = new int[25];
+                        fall[8] = fall[13] = fall[18] = 1;
+                        fx.Play(new GameEvent("fall").Add("fall", fall));
+                    }
+                    if (n == 28) HitFeelPlay.BlastLink(fx, 5);
+                    return n >= 62;
+                }, 0);
+            }
+            finally { store.SetBool(HeroesSettings.ReadableChains, saved); }
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator ReadableChainsBefore() { yield return ChainComparison(false); }
+        [UnityTest, Timeout(600000)] public IEnumerator ReadableChainsAfter() { yield return ChainComparison(true); }
+
         static IEnumerator FeelEndings(bool on)
         {
             using var settings = new HitFeelPlay.Looks(on ? HeroesSettings.Endings : null);
