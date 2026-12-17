@@ -10,8 +10,8 @@ that starts off, so the game plays the same until the owner turns it on.
 | When | Piece | Done when |
 |---|---|---|
 | now | [x] 1. Boss attack and death effects | full tests pass, on main |
-| 04:40 | [ ] 2. Look at the angry boss: the warning, the "Angry" tag, and a glow that grows as it gets angrier | seen in screenshots, on main |
-| 07:10 | [ ] 3. Lab switch "Wounded heroes": a hero at 0 health stays, hits at half strength and cannot cast until healed or until enough gems of their colour are matched; the team loses when all five are wounded | rules tests, bot numbers with it on and off, seen in a clip, on main |
+| 07:10 (was 04:40) | [ ] 2. Look at the angry boss: the warning, the "Angry" tag, and a glow that grows as it gets angrier | seen in screenshots, on main |
+| after 2 | [ ] 3. Lab switch "Wounded heroes": a hero at 0 health stays, hits at half strength and cannot cast until healed or until enough gems of their colour are matched; the team loses when all five are wounded | rules tests, bot numbers with it on and off, seen in a clip, on main |
 | 08:40 | [ ] 4. Lab switch "Light hero pieces": the piece powers that repeat a big ability get smaller, so the ability stays the show | same as above |
 | 10:10 | [ ] 5. Full test run of everything, State.md, and a short list of what to try first | report to the owner |
 
@@ -25,3 +25,5 @@ that starts off, so the game plays the same until the owner turns it on.
 
 - 03:27, piece 1: EditMode 319 of 319. The PlayMode run lost the graphics driver halfway (error 887a0005), which failed
   35 tests; all 35 passed in a fresh run. If that error comes back at the same test, look for a cause in the game.
+- 04:40, piece 2 not started: usage was at 78% of the 5-hour limit, over the 75% line. It starts at 07:10, after the
+  reset, and piece 3 follows once it is on main.
