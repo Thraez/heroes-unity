@@ -43,6 +43,7 @@ namespace Heroes.VFX
             "rime-burst", "sun-dome", "dusk-snap", "dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
             "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst",
+            "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -50,6 +51,7 @@ namespace Heroes.VFX
             "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust", "fx-crack", "fx-gemshard",
             "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
+            "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -72,6 +74,18 @@ namespace Heroes.VFX
             { "flip-root-burst", new FlipSheet(6, 5, 30, 30, false, 8, true) },
             { "flip-portal-swirl", new FlipSheet(4, 4, 16, 14, true, 12) },          // 384 px cells
             { "flip-frost-burst", new FlipSheet(5, 5, 25, 30, false, 6, false, 7, 13) },           // gone before its mist fills the square cell
+            // the Blender sheets (heroes-art-raw/vfx-2), packed smaller by Tools/flipbooks/pack_vfx2.py: the grids here are the game copies'
+            { "flip-chain-1", new FlipSheet(4, 2, 8, 30, false, 3) },                // board, 176 px cells
+            { "flip-chain-2", new FlipSheet(4, 2, 8, 15, false, 2) },                // board, every second frame, 200 px
+            { "flip-chain-3", new FlipSheet(5, 2, 10, 15, false, 3) },               // board, every second frame, 224 px
+            { "flip-ring", new FlipSheet(4, 4, 16, 30, false, 6) },                  // a flat ring, 336 x 136 cells
+            { "flip-smoke", new FlipSheet(5, 4, 20, 30, false, 5, true) },           // 192 px
+            { "flip-cast-fire", new FlipSheet(5, 4, 20, 30, false, 7) },             // 288 px cells, a hero's cast
+            { "flip-cast-shadow", new FlipSheet(5, 4, 20, 30, false, 7, false, 16, 20) },
+            { "flip-cast-leaf", new FlipSheet(5, 4, 20, 30, false, 8, false, 16, 20) },
+            { "flip-tumble-shard", new FlipSheet(4, 4, 16, 30, true, 0) },           // 128 px loops, one a particle
+            { "flip-tumble-rock", new FlipSheet(4, 4, 16, 30, true, 0) },
+            { "flip-tumble-leaf", new FlipSheet(4, 4, 16, 30, true, 0) },
         };
 
         /// <summary>Every flipbook by name.</summary>

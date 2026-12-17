@@ -24,8 +24,9 @@ namespace Heroes.Tests.EditMode
         public void OnlyTheTeamsAndTheBosssSheetsAreLoaded()
         {
             var need = FlipLoader.For(Default, 2);
-            Assert.That(need, Has.Member("flip-finisher")); Assert.That(need, Has.Member("flip-dust-puff")); Assert.That(need, Has.Member("flip-root-burst"));
-            foreach (var n in new[] { "flip-shadow-burst", "flip-ice-shatter", "flip-water-wave", "flip-frost-burst" }) Assert.That(need, Has.No.Member(n));
+            Assert.That(need, Has.Member("flip-cast-fire")); Assert.That(need, Has.Member("flip-smoke")); Assert.That(need, Has.Member("flip-dust-puff")); Assert.That(need, Has.Member("flip-root-burst"));
+            Assert.That(need, Has.Member("flip-chain-1")); Assert.That(need, Has.Member("flip-chain-3")); Assert.That(need, Has.Member("flip-ring")); Assert.That(need, Has.Member("flip-tumble-rock"));
+            foreach (var n in new[] { "flip-shadow-burst", "flip-ice-shatter", "flip-water-wave", "flip-frost-burst", "flip-finisher", "flip-cast-shadow" }) Assert.That(need, Has.No.Member(n));
             FlipLoader.Keep(need); Assert.IsFalse(FxArt.Loaded("flip-frost-burst"));
             FlipLoader.Keep(FlipLoader.For(new[] { "stash" }, 1));
             Assert.IsTrue(FxArt.Loaded("flip-frost-burst")); Assert.IsTrue(FxArt.Loaded("flip-ice-shatter")); Assert.IsFalse(FxArt.Loaded("flip-root-burst"), "the last team's sheet is still there");

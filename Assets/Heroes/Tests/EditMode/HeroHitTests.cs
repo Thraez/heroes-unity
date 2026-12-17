@@ -19,7 +19,7 @@ namespace Heroes.Tests.EditMode
             var f = FxArt.Flip(k.sheet); Assert.IsNotNull(f, who + ": no such sheet " + k.sheet); Assert.IsTrue(FxArt.Usable(k.sheet), who + ": " + k.sheet + " is missing");
             Assert.AreEqual(FxArt.Tintable(k.sheet), k.tint != Color.white, who + ": a grey sheet needs a tint, a painted one takes none");
             if (f.loop) Assert.Greater(k.life, 0, who + ": a loop needs a length");
-            Assert.LessOrEqual(k.width, k.sheet == "flip-finisher" || k.sheet == "flip-portal-swirl" ? 800 : 512, who + " is drawn past twice its cell");
+            Assert.LessOrEqual(k.width, k.sheet == "flip-finisher" || k.sheet == "flip-portal-swirl" ? 800 : k.sheet.StartsWith("flip-cast-") ? 640 : 512, who + " is drawn past twice its cell");
             Assert.LessOrEqual(k.life, 1.2f, who);
             if (k.bits != "") Assert.IsTrue(FxArt.Usable(k.bits) && k.count > 0, who + ": " + k.bits);
         }

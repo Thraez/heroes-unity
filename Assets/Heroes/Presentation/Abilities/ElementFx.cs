@@ -103,6 +103,7 @@ namespace Heroes.Presentation.Abilities
             n = Bits(n); if (n <= 0 || Calm || !FxArt.Usable(art)) return;
             var b = new FxBurst { count = n, lifeMin = 0.4f, lifeMax = 0.75f, speedMin = size * 0.5f, speedMax = size * 1.7f, sizeMin = dot.x, sizeMax = dot.y, radius = size * 0.12f, gravity = gravity, drag = 0.03f, spin = 260, real = true };
             b.Art(art, 1.2f);
+            if (art == "grove-leaf") b.Flip("flip-tumble-leaf", 1f);   // leaves that turn over as they fly; the painted leaf without the sheet
             Soon(delay, () => Fx.Emit(layer, at, b));
         }
 

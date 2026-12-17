@@ -8,7 +8,7 @@ namespace Heroes.Presentation
     /// How each hero's ability lands, as moving sheets (Abilities/HeroHits.cs): on the boss, and on the heroes it helps. One
     /// look a hero, so two heroes of one element never hit the same way: the sheet differs, or else its size, its turn and
     /// what flies off it. Sola has none: her hit is stopped time, and nothing in it may move. Widths are canvas pixels; the
-    /// cells are 256 (finisher and portal 384), so past twice that a sheet goes soft.
+    /// cells are 256 (finisher and portal 384, the cast sheets 288), so past about twice that a sheet goes soft.
     /// </summary>
     public sealed class HeroHitTuning : TuningAsset
     {
@@ -42,8 +42,8 @@ namespace Heroes.Presentation
         static Color C(float r, float g, float b) => new Color(r, g, b);
 
         [Header("Ember")]
-        [Tooltip("The largest fire hit there is.")]
-        public Look[] vessa = { new Look { sheet = "flip-finisher", width = 760, bright = 1f, foot = 0.46f } };
+        [Tooltip("The largest fire hit there is: her own cast sheet. Match shots keep the smaller fire-burst.")]
+        public Look[] vessa = { new Look { sheet = "flip-cast-fire", width = 640, bright = 1f, foot = 0.48f } };
         public Look[] pyra = { new Look { sheet = "flip-fire-burst", width = 420, turn = 12, bright = 1.15f, bits = "ember-coal", count = 16, bitSize = new Vector2(16, 34), bitSpeed = new Vector2(60, 300), bitLife = new Vector2(0.8f, 1.4f), bitWay = new Vector2(90, 110), bitFall = -220 } };
         [Tooltip("A tall flame that stands on the boss for a moment, with ash.")]
         public Look[] brann = { new Look { sheet = "flip-fire-stream", width = 320, life = 0.75f, bright = 1.1f, foot = 0.1f, offset = new Vector2(0, -130), swell = new Vector2(0.7f, 1.1f), bits = "fx-dust", count = 8, bitTint = C(0.34f, 0.28f, 0.28f), bitSize = new Vector2(30, 64), bitSpeed = new Vector2(60, 240), bitLife = new Vector2(0.7f, 1.1f), bitWay = new Vector2(90, 120), bitFall = -60 } };
@@ -64,11 +64,11 @@ namespace Heroes.Presentation
 
         [Header("Grove")]
         [Tooltip("The bark slab breaks: brown dust, and the bark his storyboard throws.")]
-        public Look[] thorne = { new Look { sheet = "flip-dust-puff", tint = C(0.62f, 0.47f, 0.3f), width = 400, turn = 0, bright = 1f, life = 0.8f, foot = 0.35f } };
+        public Look[] thorne = { new Look { sheet = "flip-smoke", tint = C(0.62f, 0.47f, 0.3f), width = 400, turn = 0, bright = 1f, life = 0.8f, foot = 0.3f } };
         [Tooltip("Thorne: the roots that break out of the ledge at the front of each runner, behind the heroes.")]
         public Look thorneRoots = new Look { sheet = "flip-root-burst", width = 270, bright = 1f, foot = 0.11f, life = 0.9f };
-        [Tooltip("Roots break out under the boss and hold it.")]
-        public Look[] lio = { new Look { sheet = "flip-root-burst", width = 430, bright = 1f, foot = 0.11f, offset = new Vector2(0, -170) } };
+        [Tooltip("Leaves and thorns burst round the boss and hold it: his own cast sheet, centred on the boss.")]
+        public Look[] lio = { new Look { sheet = "flip-cast-leaf", width = 500, bright = 1f } };
         public Look[] moss = { new Look { sheet = "flip-leaf-swirl", width = 350, mirror = true, bright = 1f, bits = "grove-bloom", count = 7, bitSize = new Vector2(34, 58), bitSpeed = new Vector2(120, 420), bitLife = new Vector2(0.7f, 1f), bitFall = 360 } };
         [Tooltip("Moss: leaves that turn round each hero he waters.")]
         public Look mossWatered = new Look { sheet = "flip-leaf-swirl", width = 220, bright = 1f, foot = 0.12f, life = 0.8f };
@@ -101,7 +101,7 @@ namespace Heroes.Presentation
         [Tooltip("Ione: one sweep a cut, laid on the cut's own line.")]
         public Look[] ione = { new Look { sheet = "flip-slash-arc", tint = C(0.78f, 0.6f, 1f), width = 500, life = 0.45f, bright = 1.2f, bits = "dusk-shard", count = 8, bitSize = new Vector2(24, 48), bitSpeed = new Vector2(200, 620) } };
         [Tooltip("Ione at three cuts: the dark behind them bursts.")]
-        public Look ioneNight = new Look { sheet = "flip-shadow-burst", width = 460, bright = 1f };
+        public Look ioneNight = new Look { sheet = "flip-cast-shadow", width = 500, bright = 1f };
         [Tooltip("Vey: shadow is pulled into the brand while his mark flies and bursts as it lands.")]
         public Look[] vey = { new Look { sheet = "flip-shadow-burst", width = 420, bright = 1.1f, turn = 20 } };
         [Tooltip("Quill: a bright ring of dusk closes on what he steals, and a pale cut across it.")]
