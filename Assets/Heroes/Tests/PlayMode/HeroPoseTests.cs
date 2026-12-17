@@ -57,6 +57,24 @@ namespace Heroes.Tests.PlayMode
         /// <summary>Pyra has the second strike pose: her arm comes through right after the hit.</summary>
         [UnityTest, Timeout(600000)] public IEnumerator PyrasCastHasASecondStrike() { yield return Cast(0, 0); }
 
+        /// <summary>Orrin and Ione, painted on 17 Dec: coil, both strikes, follow-through, flinch and kneel.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator OrrinAndIoneShowTheirPoses([Values(3, 4)] int slot)
+        {
+            yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 2 }); CutsceneDirector.FastOverride = false;
+            var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(i, i == 3 ? 3 : i == 4 ? 2 : 1);   // the scene itself only knows the first three of a colour
+            Hg.StartWith(new GameOptions { Seed = 11, Boss = 0, Mode = "moves", Lab = Lab.Parse("tapfire,freepick"), Team = t }); yield return FxCapture.Frames(30);
+            string name = HeroArtLibrary.Slug(G.team[slot].Name); Assert.AreEqual(slot == 3 ? "orrin-stonevow" : "ione-duskward", name); FxCapture.Shot("poses_row_orrin_ione");
+            yield return FxShowcase.Fire(slot);
+            foreach (var p in new[] { HeroPose.Windup, HeroPose.Strike, HeroPose.Strike2, HeroPose.Follow })
+            {
+                yield return Until(() => Hg.HeroPoseNow(slot) == p, name + " " + p); yield return FxCapture.Frames(p == HeroPose.Windup ? 24 : 3); FxCapture.Shot("poses_" + name + "_" + p);
+            }
+            yield return Until(() => Hg.Director.Cine.Shot == null, "its end"); yield return FxCapture.Frames(40);
+            Hg.Director.CardHitBlocked(slot, 2, Hg.Director.BossCentre, false); yield return FxCapture.Frames(4); Assert.AreEqual(HeroPose.Hurt, Hg.HeroPoseNow(slot)); FxCapture.Shot("poses_" + name + "_Hurt");
+            G.team[slot].Hp = 0; yield return Until(() => Hg.HeroPoseNow(slot) == HeroPose.Down, "the landing", 90); yield return FxCapture.Frames(25); FxCapture.Shot("poses_" + name + "_Down");
+        }
+
         static IEnumerator Cast(int slot, int first)
         {
             yield return Load(first);

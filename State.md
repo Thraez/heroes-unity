@@ -150,7 +150,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   - Seven new abilities to try in the Lab's Abilities section, all off. They borrow effects until the owner picks.
   - Lab look switches, all off: four hit feel tests, Brisk hero casts (each hero's first cast full, repeats 1.2 s) and
     Readable chains (the last two by ChatGPT).
-  - Painted poses for Pyra, Garro and Brann too. Still one figure each: Oska, Lio, Orrin, Dawn, Ione, Moss, Pell, Vey, Quill.
+  - Painted poses for Pyra, Garro, Brann, Orrin and Ione too. Still one figure each: Oska, Lio, Dawn, Moss, Pell, Vey, Quill.
 
 - **Full test run, 17 Dec, 10:20, on `630e23b`**: fxcheck OK, EditMode 330 of 330, PlayMode 237 passed, 0 failed, 62 skipped (60 are
   clip recorders that only run when asked for, 2 are hero pose tests). No graphics driver loss this time.
@@ -192,7 +192,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   level 1, rank 0.
 - **The seven Lab abilities**: the owner picks which stay, then those get their own effects.
 - **Strength of free picks with hero pieces**: the owner finds the two together too strong and wants it tuned later.
-- **Battle poses**: `docs/chatgpt-poses-orrin-ione.md` is the ready prompt for Orrin and Ione. Image making is paused.
+- **Core loop**: `docs/core-loop-17dec.md` has what is dull, what a match is worth and how far hero pieces mislead. Open: pieces
+  on the board from the start, with more boss health.
+- **Battle poses**: `docs/chatgpt-poses-orrin-ione.md` is the prompt that worked for Orrin and Ione; reuse it for the other seven.
 - **Effect numbers set by hand** against the older hero head line may sit a little high or low after the figures were
   made smaller (list in the polish fixer's notes, `docs/polish-judge.md`).
 - **Sound has not been heard**: it was measured, never listened to. `docs/audio.md` has a list of what to listen for.
