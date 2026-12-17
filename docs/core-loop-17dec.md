@@ -45,3 +45,9 @@ In 16% of turns the best move would be another one without the heroes' powers: 5
 With the pieces on the board from the start it is 27%. Strongest: Brann, Lio, Ione, Garro. Weakest: Thorne, Mirel, Pell,
 Vey, Orrin. With pieces from the start the test player wins 98% in about 36 moves (today 82% in about 47), so bosses
 need more health with it.
+
+## What was built from this, 17 Dec evening
+
+The owner turned down "a piece counts as one gem bigger": pieces are a bonus, chains pay most. Built instead: pieces on the
+board from move 1, matches of 6 and 7 worth more than 5, a plate that shows what a held swap does, and harder boss hits with the
+same health. The bot now finds 31% of moves dull (was 38%) and first casts at move 10 (was 14).

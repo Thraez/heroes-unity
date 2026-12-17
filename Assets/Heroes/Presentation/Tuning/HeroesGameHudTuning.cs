@@ -250,5 +250,13 @@ namespace Heroes.Presentation
         [Header("Boost offer pop (part 9)")]
         [Tooltip("Seconds the boost offer panel takes to pop in.")] public float offerPopTime = 0.3f;
         [Range(0.5f, 1)] public float offerPopFrom = 0.85f;
+
+        [Header("What a held swap does (the plate above the finger)")]
+        [Tooltip("Seconds a swap is held before the plate shows, so a quick flick never flashes it.")] public float worthDelay = 0.12f;
+        [Tooltip("Seconds the plate takes to fade in or out.")] public float worthFade = 0.08f;
+        [Tooltip("Canvas pixels from the centre of the higher cell up to the plate.")] public float worthLift = 112;
+        public float worthBigSize = 58, worthSmallSize = 36, worthPad = 14;
+        public Color worthBack = new Color(0.05f, 0.04f, 0.09f, 0.92f);
+        public Color worthBigColour = new Color(1f, 0.86f, 0.42f);
     }
 }

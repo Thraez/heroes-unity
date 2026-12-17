@@ -281,6 +281,7 @@ namespace Heroes.Presentation
             v.gem.rectTransform.anchoredPosition = new Vector2(96, 96) + bfx.Offset(j);
             var gs = bfx.Scale(j); v.gem.rectTransform.localScale = new Vector3(gs.x, gs.y, 1);
             v.border.color = j == selected ? gt.cellSelectedColour : UiArt.Cell != null ? Color.white : gt.cellColour;
+            AimTile(j, v);
             if (has)
             {
                 int sp = g.sg[j];

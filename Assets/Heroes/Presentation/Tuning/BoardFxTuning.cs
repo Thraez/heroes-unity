@@ -220,5 +220,11 @@ namespace Heroes.Presentation
         [Header("Chill (Rime Warden: one gem frosts on a quiet move)")]
         [Tooltip("The rime in the four corners of a chilled cell: seconds it lasts, size of each bloom, and its distance from the cell centre along x and y, canvas px.")] public Vector3 chillRime = new Vector3(0.4f, 84, 78);
         [Tooltip("Font size of the small Chill tag over the cell.")] public float chillTagSize = 30;
+
+        [Header("A swap held under the finger (Show what a swap does)")]
+        [Tooltip("Seconds the two gems take to slide to each other's cells.")] public float aimTime = 0.1f;
+        [Range(0, 1), Tooltip("How far they lean when the swap makes no match.")] public float aimLean = 0.35f;
+        [Tooltip("Peak alpha of the glow on the gems that would match.")] public float aimGlow = 0.45f;
+        [Tooltip("Glow beats per second.")] public float aimPulse = 1.6f;
     }
 }

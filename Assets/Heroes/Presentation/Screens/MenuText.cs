@@ -225,7 +225,7 @@ namespace Heroes.Presentation
         /// </summary>
         public static List<string> PieceLines(IEnumerable<string> heroes, System.Func<string, PiecePowerDef> powerOf = null)
         {
-            var l = new List<string> { "Each hero also becomes a gem on the board after their first ability. Match it and another gem of that colour takes its place. Pieces side by side team up when one is cleared." };
+            var l = new List<string> { "Each hero is also a gem on the board. Match it and another gem of that colour takes its place. Pieces side by side team up when one is cleared." };
             foreach (var name in heroes)
             {
                 var p = powerOf != null ? powerOf(name) : Data.PiecePowerOf(name); if (p == null) continue;

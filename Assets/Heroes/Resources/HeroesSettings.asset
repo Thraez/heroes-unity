@@ -466,7 +466,7 @@ MonoBehaviour:
     favourite: 0
     min: 0
     max: 0
-    defaultOn: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []
@@ -760,6 +760,178 @@ MonoBehaviour:
     min: 0
     max: 0
     defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: wounded
+    label: Wounded heroes
+    help: A hero at 0 health stays and hits at half strength. A heal or 6 matches
+      bring it back, until the boss is angry.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: briskcasts
+    label: Brisk hero casts
+    help: Each hero's first cast plays in full, and repeats take 1.2 seconds. Short
+      cutscenes still shortens every cast.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 1
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: readablechains
+    label: Readable chains
+    help: The newest blast gets the light, and a spark shows which special it primes.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: ability.vessa-coalheart
+    label: Vessa Coalheart
+    help: Which ability Vessa uses in your next fight. The first choice is the default.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - kiln
+    choiceLabels:
+    - Kiln Burst (default)
+    - 'Kiln Pressure: gathers, then hits'
+  - key: ability.pell-shoreling
+    label: Pell Shoreling
+    help: Which ability Pell uses in your next fight. The first choice is the default.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - castnet
+    choiceLabels:
+    - Siphon (default)
+    - 'Cast Net: sinks the Tide gems'
+  - key: ability.thorne-mossback
+    label: Thorne Mossback
+    help: Which ability Thorne uses in your next fight. The first choice is the default.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - wall
+    choiceLabels:
+    - Bark Ward (default)
+    - 'Living Wall: matches shield'
+  - key: ability.quill-marrow
+    label: Quill Marrow
+    help: Which ability Quill uses in your next fight. The first choice is the default.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - reread
+    choiceLabels:
+    - Stash (default)
+    - 'Reread: repeats an ally'
+  - key: ability.piece.oska-deepfang
+    label: Oska Deepfang, piece
+    help: What Oska's piece does on the board in your next fight.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - dive
+    choiceLabels:
+    - Hook (default)
+    - Dive
+  - key: ability.piece.wren-gloamweaver
+    label: Wren Gloamweaver, piece
+    help: What Wren's piece does on the board in your next fight.
+    kind: 2
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: default
+    choices:
+    - default
+    - afterimage
+    - thread
+    choiceLabels:
+    - Moth (default)
+    - Afterimage
+    - Thread
+  - key: counter
+    label: Boss counter
+    help: A mega marks six squares. Clear them all before it lands, or it can kill.
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 0
+    defaultNumber: 0
+    defaultChoice: 
+    choices: []
+    choiceLabels: []
+  - key: swapworth
+    label: Show what a swap does
+    help: 'Drag a gem and hold: you see the damage and what it sets off. Let go to
+      swap, pull back to cancel.'
+    kind: 0
+    group: 2
+    favourite: 0
+    min: 0
+    max: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []

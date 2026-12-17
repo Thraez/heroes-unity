@@ -172,13 +172,15 @@ namespace Heroes.Presentation
         static readonly string[] LookLabKeys =
         {
             HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend,
-            HeroesSettings.BriskCasts,
+            HeroesSettings.BriskCasts, HeroesSettings.SwapWorth,
             HeroesSettings.ReadableChains,
         };
 
-        // A save holds every switch, so a new default never reached a player who had saved before. A save without this number
-        // is from before 17 Dec: it takes the new Brisk casts default once, and keeps whatever is chosen after that.
-        const string DefaultsKey = "defaults"; const int DefaultsNow = 1;
+        // A save holds every switch, so a new default never reached a player who had saved before. The save notes
+        // how many of these rounds it has seen; each switch takes its new default once, in its round, and keeps whatever is
+        // chosen after that. Both rounds are from 17 Dec.
+        const string DefaultsKey = "defaults"; const int DefaultsNow = 2;
+        static int DefaultRound(string key) => key == HeroesSettings.BriskCasts ? 1 : key == HeroesSettings.PiecesFromStart ? 2 : 0;
 
         public void Save()
         {
@@ -214,9 +216,9 @@ namespace Heroes.Presentation
             SetAllDefaults();
             if (Get(PrefLab) is Dictionary<string, object> lab)
             {
-                foreach (var k in LabKeys()) if (lab.TryGetValue(k, out var v) && v is bool b) bools[k] = b;
-                bool old = !(lab.TryGetValue(DefaultsKey, out var dv) && dv is double round && round >= DefaultsNow);
-                foreach (var key in LookLabKeys) if (!(old && key == HeroesSettings.BriskCasts) && lab.TryGetValue(key, out var saved) && saved is bool on) bools[key] = on;
+                double seen = lab.TryGetValue(DefaultsKey, out var dv) && dv is double round ? round : 0;
+                foreach (var keys in new[] { LabKeys(), LookLabKeys })
+                    foreach (var key in keys) if (seen >= DefaultRound(key) && lab.TryGetValue(key, out var saved) && saved is bool on) bools[key] = on;
                 // HTML reads `LAB.level || 1`, so 0 or missing is the minimum; clamp like the input does.
                 if (lab.TryGetValue("level", out var lv) && lv is double dl) ints[HeroesSettings.Level] = Clamp(HeroesSettings.Level, (int)Math.Round(dl));
                 if (lab.TryGetValue("rank", out var rk) && rk is double dr) ints[HeroesSettings.Rank] = Clamp(HeroesSettings.Rank, (int)Math.Round(dr));

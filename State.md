@@ -29,6 +29,15 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Owner's word, 17 Dec, afternoon**: Brisk hero casts is on by default (a save from before today takes the new default
   once), and "Light hero pieces" is gone again: it did not say why it was there and changed several heroes at once. If one
   piece is too much, change that one piece.
+- **Pieces from move 1, and what a swap is worth, 17 Dec, evening** (owner: chains should always pay most, hero pieces are a
+  bonus, and fights should be more engaging, not longer):
+  - Hero pieces start on the board (`hpstart`, default on; older saves take it once).
+  - A match of 6 pays 4 times a match of 3, and 7 or more 5 times. Before, both paid 3 times, like a 5.
+  - Boss health stays. Boss damage went up to take back the help: single 7, 8.5, 7.7 and 4.8, several in a row 5. Bot, owner's
+    team: single 93% won in about 36 moves, four in a row 83% (before all this 84%, 83% and about 45 moves).
+  - "Show what a swap does" (`swapworth`, Lab, default on): drag and hold, and the gems slide over with the damage and what
+    goes off on a plate. Letting go swaps, pulling back drops it, a quick flick swaps as before. `Logic/SwapWorth.cs` plays the
+    swap on a copy and counts only gems on the board now, never the ones that fall in.
 - **Boss effect sheets, 17 Dec** (`Boss/BossSheets.cs`, numbers in `BossSheetsTuning`): a burst for every boss death and
   broken mega, a swirl behind a charging boss, roots for the Colossus, frost and a slash for the Rime Warden, a gold bolt
   for the Veil Tyrant, a fire burst for the Cinder Swarm. The most a fight loads is now under 28 MB of sheets (was 24).
@@ -173,7 +182,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   **Variants to try are built** (`docs/variants-15dec.md`): six Lab switches, all off by default, for chain taper,
   blasts not chaining, a banish that only blocks new gems, late hero pieces, piece-only charge, and one that stops a
   bug found on the way: a line of waiting blasts of one colour feeds itself and never runs out. Since then the loop fix
-  is the plain rule, and late hero pieces are the default for that mode (`hpstart` starts them on the board).
+  is the plain rule, and `hpstart` starts the hero pieces on the board (the default since 17 Dec).
   **Second balance round done** (`docs/balance-report-15dec-2.md`): the player bot needs 38 to 41 moves a boss with this
   team, was 26 to 31, and every hero casts about twice a fight. The report ends with the decisions made. Waiting on Unity:
   run `HeroesDataMenu.BuildAll`, `HeroesDataMenu.ResetRulesTuning`, then `AbilitySetsMenu.UseNew`.
