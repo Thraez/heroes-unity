@@ -6,8 +6,9 @@ average hero. Team: Vessa, Mirel, Thorne, Sola, Wren, single fights, all four bo
 ## The answer
 
 **Yes, a player can make an exciting moment on purpose.** The planner, which looks three moves ahead, does 16% more damage over
-3 moves than the player who always takes the most damage now, and 20% more over 10 moves. Hunting the longest chain every
-move is the worst plan of all. So setting up pays, but most of it comes from blasts, not from long chains by themselves.
+3 moves than the player who always takes the most damage now, and 20% more over 10 moves. So
+setting up pays. The chain hunter did worst of the four, but it is a crude one: it counts links and ignores damage, so it does not
+show that going for chains is a bad way to play.
 
 ## a. How much the choice of move matters
 
@@ -50,13 +51,15 @@ You have a chance, play the best other match that does not touch it, and look ag
 | Two blasts side by side | 38% | 5% | 43% | 9% | 2% | 2% |
 | A match with a blast in it | 48% | 20% | 19% | 3% | 1% | 9% |
 
-So casts and the boss are not what ruins plans. Falling gems are. A visible chain is a "now or never" chance; a blast is the
+So over a wait of one move, casts and the boss are not what ruins plans. Falling gems are. The boss only acts every few moves, so
+a longer wait would cost more. A visible chain is a "now or never" chance; a blast is the
 thing you can really save.
 
 ## d. Carrying a blast with a hero piece
 
-Possible on 18% of boards (600), free with Sola on 4%. The best carry is clearly better than the best other move on 6% of boards and
-clearly worse on 62%. It costs a whole move, so it rarely pays. With Hero and blast combos on it is clearly better on 11%.
+Possible on 18% of boards (600), free with Sola on 4%. Where it is
+possible, the best carry is clearly better than the best other move 6% of the time and clearly worse 62% (so better on about 1 board
+in 100). It costs a whole move, so it rarely pays. With Hero and blast combos on, the 6% becomes 11%.
 
 ## e. The Colossus's roots
 
@@ -81,7 +84,8 @@ So at most about 1 in 6 cannot be cleared in time. A better player might save so
 | All three | 99% | 29 |
 
 Combos make fights easier. If they stay, bosses need to hit harder. The three look-only switches change no numbers.
-With casts and combos on, planning pays more: 28% ahead over 10 moves, against 20% without.
+Whether casts and combos make planning pay more is not clear yet: 28% ahead over 10 moves against 20% without, but on only 150
+boards, and the margins of error overlap.
 
 ## How far to trust this
 
