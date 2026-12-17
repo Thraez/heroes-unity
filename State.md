@@ -136,6 +136,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
     Readable chains (the last two by ChatGPT).
   - Painted poses for Pyra, Garro and Brann too. Still one figure each: Oska, Lio, Orrin, Dawn, Ione, Moss, Pell, Vey, Quill.
 
+- **Full test run, 17 Dec, 10:20, on `630e23b`**: fxcheck OK, EditMode 330 of 330, PlayMode 237 passed, 0 failed, 62 skipped (60 are
+  clip recorders that only run when asked for, 2 are hero pose tests). No graphics driver loss this time.
+
 ## Open
 
 - **Owner's first playtest, 15 Dec, build 3 (read this before any balance work; later rounds changed the numbers)**. The game was far too easy. With one
@@ -185,5 +188,13 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Next
 
-Play a fight with several bosses, the seven Lab abilities and the two new Lab looks, and say which to keep. Then their own
-effects, the balance round for free picks with hero pieces, and the boss attacks and deaths on the second batch of sheets.
+The owner plays, in this order, and says what stays:
+1. A normal fight with nothing changed in the Lab: stall past move 35 once to see the angry boss, and watch the new
+   attack and death effects.
+2. Lab switch "Light hero pieces", a fight or two with the usual team.
+3. Lab switch "Wounded heroes", on a fight where a hero really falls.
+4. "Brisk hero casts", to decide whether it becomes the default.
+
+After that: the seven Lab abilities (which stay, then their own effects), and the balance of free picks with hero pieces.
+If fights are still never lost, lower `rageAfter` (35) first. "Wounded heroes" should only become the default together with
+harder bosses, since it makes the game easier.

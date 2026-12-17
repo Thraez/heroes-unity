@@ -13,7 +13,7 @@ that starts off, so the game plays the same until the owner turns it on.
 | 07:10 (was 04:40) | [x] 2. Look at the angry boss: the warning, the "Angry" tag, and a glow that grows as it gets angrier | seen in screenshots, on main |
 | after 2 | [x] 3. Lab switch "Wounded heroes": a hero at 0 health stays, hits at half strength and cannot cast until healed or until enough gems of their colour are matched; the team loses when all five are wounded | rules tests, bot numbers with it on and off, seen in a clip, on main |
 | 08:40 | [x] 4. Lab switch "Light hero pieces": the piece powers that repeat a big ability get smaller, so the ability stays the show | same as above |
-| 10:10 | [ ] 5. Full test run of everything, State.md, and a short list of what to try first | report to the owner |
+| 10:10 | [x] 5. Full test run of everything, State.md, and a short list of what to try first | report to the owner |
 
 ## Not in the plan, because they wait on the owner
 
@@ -38,3 +38,5 @@ that starts off, so the game plays the same until the owner turns it on.
   Vessa, Moth turns the nearest gem Dusk, Graft turns one gem, Scythe breaks its four corners. Bot, the owner's team (so
   Anvil and Moth only), off and then on: fights take 39 and 43 moves, normal fights won 96% and 96%, bosses hitting twice as
   hard 68% and 64% (80 fights a boss, so that gap is within the noise). EditMode 330 of 330, all four seen in screenshots.
+- 10:20, piece 5: EditMode 330 of 330, PlayMode 237 passed and 0 failed (62 skipped, nearly all clip recorders), no graphics
+  driver loss. What to try first is under "Next" in `State.md`. The plan is finished.
