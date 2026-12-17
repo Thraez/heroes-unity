@@ -55,7 +55,6 @@ namespace Heroes.Logic
                 var D0 = Data.Heroes[c][pick];
                 if (o.Abilities != null) foreach (var a in o.Abilities) if (a != null && a.Sp != null && a.Hero == D0.Name) { D0 = D0.Clone(); D0.Sp = a.Sp.Clone(); if (a.Need > 0) D0.Need = a.Need; break; }
                 PiecePowerDef pw = null; if (o.Pieces != null) foreach (var x in o.Pieces) if (x != null && x.Hero == D0.Name) { pw = PieceOption(x.Hero, x.Key); break; }
-                if (g.lab.lightpieces) pw = LightOf(pw ?? PiecePowerOf(D0.Name));
                 var H = Scaled(D0, stat, ab, need);
                 g.team[i] = new Hero { C = c, Slot = i, Pick = pick, Name = H.Name, R = H.R, Passive = H.Passive, Want = H.Want, Atk = H.Atk, Need = H.Need, Sp = H.Sp, Max = H.Hp, Hp = H.Hp, Power = pw };
             }

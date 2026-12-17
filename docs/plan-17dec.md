@@ -40,3 +40,4 @@ that starts off, so the game plays the same until the owner turns it on.
   hard 68% and 64% (80 fights a boss, so that gap is within the noise). EditMode 330 of 330, all four seen in screenshots.
 - 10:20, piece 5: EditMode 330 of 330, PlayMode 237 passed and 0 failed (62 skipped, nearly all clip recorders), no graphics
   driver loss. What to try first is under "Next" in `State.md`. The plan is finished.
+- Afternoon: the owner did not like "Light hero pieces", so piece 4 is taken out again.

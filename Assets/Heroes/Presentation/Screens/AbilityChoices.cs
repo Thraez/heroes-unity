@@ -52,11 +52,7 @@ namespace Heroes.Presentation
             return l.ToArray();
         }
         /// <summary>The power a hero's piece has in the next fight: the one picked in the Lab, else the one in the data. Null for none.</summary>
-        public static PiecePowerDef PieceOf(string hero, SettingsStore s)
-        {
-            var p = PickedPiece(hero, s); return s != null && s.GetBool("lightpieces") ? Data.LightOf(p) : p;
-        }
-        static PiecePowerDef PickedPiece(string hero, SettingsStore s) =>
+        public static PiecePowerDef PieceOf(string hero, SettingsStore s) =>
             (s != null && Data.PieceOptions.ContainsKey(hero ?? "") ? Data.PieceOption(hero, s.GetString(HeroesSettings.PieceKey(hero))) : null) ?? Data.PiecePowerOf(hero);
 
         static bool IsPiece(string key) => key != null && key.StartsWith(HeroesSettings.PiecePrefix, StringComparison.Ordinal);

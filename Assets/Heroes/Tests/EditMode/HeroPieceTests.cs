@@ -666,42 +666,6 @@ namespace Heroes.Tests.EditMode
             g = G(13); g.team[4].Hp = 0; Assert.AreEqual(0, Ops(Step1(g), "power").Count, "a downed Wren sends no moth");
         }
 
-        // Lab 'lightpieces': the same boards as the full powers above, with the small ones.
-        const string Light = "heropieces,lightpieces";
-        [Test]
-        public void LightPiecesAreOffByDefaultAndLeaveTheOtherPowersAlone()
-        {
-            AllPowers(); Assert.IsFalse(new Lab().lightpieces); Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == "lightpieces"));
-            foreach (var h in With(0, 1).team) Assert.IsFalse(Rules.PowerOf(h)?.Light ?? false);
-            foreach (var kv in Data.LightPowers) { Assert.AreEqual(kv.Key, kv.Value.Key); Assert.IsTrue(kv.Value.Light); Assert.IsFalse(Data.PiecePowers.Values.Single(p => p.Key == kv.Key).Passive); Assert.AreEqual(1, kv.Value.Text.Count(c => c == '.')); }
-            Assert.AreSame(Data.PiecePowers["Mirel Tidecall"], Data.LightOf(Data.PiecePowers["Mirel Tidecall"])); Assert.IsNull(Data.LightOf(null));
-        }
-
-        [Test]
-        public void LightAnvilChargesVessaInsteadOfLeavingABlast()
-        {
-            double Filled(string lab, out Game g, out List<GameEvent> ev) { g = With(0, 1, lab: lab); Set(g, Still, (0, 20)); Rules.SwapGems(g, PlayA, PlayB); ev = Step1(g); return g.team[0].Charge; }
-            double full = Filled("heropieces", out _, out _), light = Filled(Light, out var x, out var e);
-            Assert.AreEqual(full + Data.AnvilCharge, light, 1e-9); Assert.AreEqual(0, x.sg[20], "no blast"); Assert.AreEqual(0, Ops(e, "power").Single().Int("to"));
-            Set(x, Still, (0, 20)); Assert.IsTrue(Rules.HeroPieceOn(x, 0), "no wait for the boss's attack");
-        }
-
-        [Test]
-        public void LightMothTurnsTheNearestGemDuskAndLeavesBlasts()
-        {
-            var g = New(Light, new[] { 2, 2, 2, 2, 1 }); Set(g, ColumnOf(4), (4, 11)); g.sg[13] = 1; Rules.SwapGems(g, 16, 17); var ev = Step1(g);
-            var p = Ops(ev, "power").Single(); int to = p.Int("to"); Assert.AreEqual("moth", p.Str("key")); Assert.IsTrue(p.Bool("paint"));
-            Assert.AreEqual(4, g.gems[to]); Assert.IsTrue(Rules.GemAdj(11, to)); Assert.IsFalse(g.prime.Any(x => x)); Assert.AreEqual(1, g.sg[13]);
-        }
-
-        [Test]
-        public void LightGraftTurnsOneGemAndLightScytheOnlyItsCorners()
-        {
-            Give("Lio Briarshot", "Ione Duskward");
-            var g = New(Light); Set(g, ColumnOf(2), (2, 11)); Rules.SwapGems(g, 16, 17); Assert.AreEqual(1, Ops(Step1(g), "power").Single().Ints("cells").Count);
-            g = New(Light); Set(g, ColumnOf(4), (4, 11)); Rules.SwapGems(g, 16, 17); CollectionAssert.AreEquivalent(new[] { 5, 7, 15, 17 }, Ops(Step1(g), "power").Single().Ints("cells"));
-        }
-
         // Thread is off the roster since Moth; the rules still know it, so this gives it back to Wren for the test.
         [Test]
         public void ThreadMakesHerWholeRowSideBySide()

@@ -15,8 +15,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   fires once the hero is up. The Revive meter (Lab, off) needs 6 matches, was 12 (`RulesTuning.reviveNeed`). Bot with bosses
   hitting twice as hard: 59% won without the meter, 90% with it. With the meter on, a team that only stalls can outlast the
   angry Veil Tyrant, as it nearly could at 12.
-- **Lab switch "Light hero pieces", 17 Dec** (off): Anvil, Moth, Graft and Scythe do one small thing for their hero's
-  ability instead of a big one (`Data.LightPowers`, key `lightpieces`).
+- **Owner's word, 17 Dec, afternoon**: Brisk hero casts is on by default (a save from before today takes the new default
+  once), and "Light hero pieces" is gone again: it did not say why it was there and changed several heroes at once. If one
+  piece is too much, change that one piece.
 - **Boss effect sheets, 17 Dec** (`Boss/BossSheets.cs`, numbers in `BossSheetsTuning`): a burst for every boss death and
   broken mega, a swirl behind a charging boss, roots for the Colossus, frost and a slash for the Rime Warden, a gold bolt
   for the Veil Tyrant, a fire burst for the Cinder Swarm. The most a fight loads is now under 28 MB of sheets (was 24).
@@ -195,9 +196,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 The owner plays, in this order, and says what stays:
 1. A normal fight with nothing changed in the Lab: stall past move 35 once to see the angry boss, and watch the new
    attack and death effects.
-2. Lab switch "Light hero pieces", a fight or two with the usual team.
-3. Lab switch "Wounded heroes", on a fight where a hero really falls.
-4. "Brisk hero casts", to decide whether it becomes the default.
+2. The Revive meter at 6 matches, and then "Wounded heroes", in a fight where a hero really falls.
 
 After that: the seven Lab abilities (which stay, then their own effects), and the balance of free picks with hero pieces.
 If fights are still never lost, lower `rageAfter` (35) first. "Wounded heroes" should only become the default together with

@@ -30,8 +30,6 @@ namespace Heroes.Presentation
                 "Boosts", "Boost picks at half health and between bosses") },
             { "revive", new Line("Revive meter", "6 matches of a fallen hero's colour bring it back.",
                 "Revive meter", "Revive meter: matches of a downed hero's colour revive it (6 fills it up)") },
-            { "lightpieces", new Line("Light hero pieces", "Anvil, Moth, Graft and Scythe do one small thing that helps their hero's ability.",
-                "Light hero pieces", "Light hero pieces: with Hero pieces on, four piece powers get smaller and help their hero's own ability. Anvil charges Vessa, Moth turns one gem Dusk, Graft turns one gem, Scythe breaks only the four gems at its corners") },
             { "wounded", new Line("Wounded heroes", "A hero at 0 health stays and hits at half strength. A heal or 6 matches bring it back, until the boss is angry.",
                 "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field. Matches of its colour still hit, at half strength, but its ability waits until a heal ability or 6 matches of its colour bring it back; once the boss is angry nobody gets back up. You lose when all five are wounded") },
             { "swapcredit", new Line("Swap credit", "Only the swapped gem charges bars. Bars are 40% smaller.",

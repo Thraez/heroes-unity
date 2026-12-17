@@ -178,6 +178,17 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ASaveFromBeforeTakesTheNewBriskCastsDefaultOnceAndKeepsALaterChoice()
+        {
+            var s = NewStore(); Assert.IsTrue(s.GetBool(HeroesSettings.BriskCasts), "on by default since 17 Dec");
+            PlayerPrefs.SetString(Prefix + SettingsStore.PrefLab, "{\"briskcasts\":false,\"revive\":true,\"lightpieces\":true}");
+            s = new SettingsStore(s.Defaults, Prefix).Load();
+            Assert.IsTrue(s.GetBool(HeroesSettings.BriskCasts), "an old save takes the new default"); Assert.IsTrue(s.GetBool("revive"), "and keeps the rest");
+            s.SetBool(HeroesSettings.BriskCasts, false);
+            Assert.IsFalse(new SettingsStore(s.Defaults, Prefix).Load().GetBool(HeroesSettings.BriskCasts), "switched off after that, it stays off");
+        }
+
+        [Test]
         public void ResetAllIsAFreshInstall()
         {
             var s = NewStore(); var changed = new List<string>();

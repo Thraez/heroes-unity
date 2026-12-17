@@ -74,7 +74,7 @@ namespace Heroes.Logic
         static int PowerCell(Game g, int slot, string key)
         {
             if (g.hpc == null || slot < 0 || g.team[slot].Hp <= 0) return -1;
-            var p = PowerOf(g.team[slot]); if (p == null || (key != null && p.Key != key) || (p.Key == "glint" && g.hpGlint == GlintMark(g)) || (p.Key == "anvil" && !p.Light && g.hpAnvil == GlintMark(g))) return -1;
+            var p = PowerOf(g.team[slot]); if (p == null || (key != null && p.Key != key) || (p.Key == "glint" && g.hpGlint == GlintMark(g)) || (p.Key == "anvil" && g.hpAnvil == GlintMark(g))) return -1;
             int j = HeroCell(g, slot); return j >= 0 && !(p.Passive && g.ice[j] != 0) ? j : -1;
         }
         static GameEvent PowerEvent(Game g, int j, int slot, string key) { g.hpFires[slot]++; return Hp("power").Add("j", j).Add("slot", slot).Add("key", key); }
@@ -121,8 +121,6 @@ namespace Heroes.Logic
         /// <summary>Hero pieces that go off together: at least one of them is cleared, the rest touch a cleared one.</summary>
         public sealed class HeroTeam { public List<int> Cells = new List<int>(), Slots = new List<int>(); public int First = -1, Thread = -1, ThreadCell = -1; public bool Credit; }
 
-        /// <summary>Lab 'lightpieces': this hero's piece has the small version of its power.</summary>
-        public static bool LightPiece(Game g, int slot) => PowerOf(g.team[slot])?.Light ?? false;
         static bool OnMatch(Game g, int slot) { var p = PowerOf(g.team[slot]); return p != null && !p.Passive; }
 
         /// <summary>From the cleared cells (gone): every on-match piece touching a cleared hero piece is cleared with it, and so on;
@@ -138,15 +136,12 @@ namespace Heroes.Logic
             for (int i = 0; i < open.Count; i++)
             {
                 if (PowerCell(g, g.hpc[open[i]], "scythe") == open[i])
-                {
-                    bool small = LightPiece(g, g.hpc[open[i]]);   // only the four corners
                     for (int b = 0; b < n; b++)
                     {
-                        if (gone[b] || g.prime[b] || Shelled(g, b) || Math.Abs(b / Gemc - open[i] / Gemc) != Math.Abs(b % Gemc - open[i] % Gemc) || (small && Math.Abs(b / Gemc - open[i] / Gemc) > 1)) continue;
+                        if (gone[b] || g.prime[b] || Shelled(g, b) || Math.Abs(b / Gemc - open[i] / Gemc) != Math.Abs(b % Gemc - open[i] % Gemc)) continue;
                         if (g.sg[b] != 0) { if (lit != null && !lit.Contains(b)) lit.Add(b); continue; }
                         gone[b] = true; extra.Add(b); cut?.Add(b); if (g.hpc[b] >= 0 && g.team[g.hpc[b]].Hp > 0) { open.Add(b); starts.Add(b); }
                     }
-                }
                 for (int b = 0; b < n; b++)
                     if (!gone[b] && g.sg[b] == 0 && HeroTouching(g, open[i], b) && OnMatch(g, g.hpc[b])) { gone[b] = true; extra.Add(b); open.Add(b); }
             }
@@ -246,8 +241,7 @@ namespace Heroes.Logic
             }
             foreach (var (j, s, key) in fire)
             {
-                if (key == "anvil" && LightPiece(g, s)) { Ev(g, PowerEvent(g, j, s, key).Add("to", s)); AddCharge(g, g.team[s], AnvilCharge); }
-                else if (key == "anvil") { if (g.hpAnvil == GlintMark(g)) continue; g.hpAnvil = GlintMark(g); born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
+                if (key == "anvil") { if (g.hpAnvil == GlintMark(g)) continue; g.hpAnvil = GlintMark(g); born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
                 else if (key == "scythe") { var cut = g.res.Cut ?? new List<int>(); Ev(g, PowerEvent(g, j, s, key).Add("cells", cut).Add("ks", cut.ConvertAll(b => g.gems[b]))); }
@@ -264,7 +258,7 @@ namespace Heroes.Logic
                 {
                     // the hero standing over his column picks the colour; with nobody standing there nothing grows
                     var h = g.team[j % Gemc]; if (h.Hp <= 0) continue;
-                    var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != h.C && !(cells.Count > 0 && LightPiece(g, s))) { g.gems[b] = h.C; cells.Add(b); }
+                    var cells = new List<int>(); foreach (int b in Around(g, j)) if (!gone[b] && Paintable(g, b) && g.gems[b] != h.C) { g.gems[b] = h.C; cells.Add(b); }
                     if (cells.Count > 0) Ev(g, PowerEvent(g, j, s, key).Add("cells", cells).Add("to", h.Slot));
                 }
                 else if (key == "flare")
@@ -302,13 +296,6 @@ namespace Heroes.Logic
             foreach (var (j, s) in moths)
             {
                 int Far(int b) => Math.Abs(b / Gemc - j / Gemc) + Math.Abs(b % Gemc - j % Gemc);
-                if (LightPiece(g, s))
-                {
-                    // it settles on the nearest plain gem of another colour and turns it Dusk; the gem that landed in her own cell does not count
-                    int c = g.team[s].C, to = -1; for (int b = 0; b < g.gems.Length; b++) if (b != j && g.gems[b] != c && Breakable(g, b) && (to < 0 || Far(b) < Far(to))) to = b;
-                    var l = PowerEvent(g, j, s, "moth").Add("paint", true); if (to >= 0) { g.gems[to] = c; l.Add("to", to); }
-                    Ev(g, l); continue;
-                }
                 int best = -1; for (int b = 0; b < g.gems.Length; b++) if (g.sg[b] == 1 && !g.prime[b] && !Shelled(g, b) && (best < 0 || Far(b) < Far(best))) best = b;
                 var e = PowerEvent(g, j, s, "moth"); if (best >= 0) { g.prime[best] = true; e.Add("to", best); }
                 Ev(g, e);

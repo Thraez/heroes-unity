@@ -176,12 +176,17 @@ namespace Heroes.Presentation
             HeroesSettings.ReadableChains,
         };
 
+        // A save holds every switch, so a new default never reached a player who had saved before. A save without this number
+        // is from before 17 Dec: it takes the new Brisk casts default once, and keeps whatever is chosen after that.
+        const string DefaultsKey = "defaults"; const int DefaultsNow = 1;
+
         public void Save()
         {
             var lab = new Dictionary<string, object>();
             foreach (var k in LabKeys()) lab[k] = GetBool(k);
             foreach (var k in LookLabKeys) lab[k] = GetBool(k);
             lab["level"] = GetInt(HeroesSettings.Level); lab["rank"] = GetInt(HeroesSettings.Rank);
+            lab[DefaultsKey] = DefaultsNow;
             Put(PrefLab, lab);
             Put(PrefGate, GetBool(HeroesSettings.Gate)); Put(PrefFastFx, GetBool(HeroesSettings.FastFx));
             Put(PrefReducedMotion, GetBool(HeroesSettings.ReducedMotion)); Put(PrefTimedButton, GetBool(HeroesSettings.TimedButton));
@@ -210,7 +215,8 @@ namespace Heroes.Presentation
             if (Get(PrefLab) is Dictionary<string, object> lab)
             {
                 foreach (var k in LabKeys()) if (lab.TryGetValue(k, out var v) && v is bool b) bools[k] = b;
-                foreach (var key in LookLabKeys) if (lab.TryGetValue(key, out var saved) && saved is bool on) bools[key] = on;
+                bool old = !(lab.TryGetValue(DefaultsKey, out var dv) && dv is double round && round >= DefaultsNow);
+                foreach (var key in LookLabKeys) if (!(old && key == HeroesSettings.BriskCasts) && lab.TryGetValue(key, out var saved) && saved is bool on) bools[key] = on;
                 // HTML reads `LAB.level || 1`, so 0 or missing is the minimum; clamp like the input does.
                 if (lab.TryGetValue("level", out var lv) && lv is double dl) ints[HeroesSettings.Level] = Clamp(HeroesSettings.Level, (int)Math.Round(dl));
                 if (lab.TryGetValue("rank", out var rk) && rk is double dr) ints[HeroesSettings.Rank] = Clamp(HeroesSettings.Rank, (int)Math.Round(dr));

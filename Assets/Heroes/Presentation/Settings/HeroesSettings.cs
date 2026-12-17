@@ -100,7 +100,7 @@ namespace Heroes.Presentation
                 l.Add(Toggle(sw.Key, SettingGroup.Lab, fav, fav, sw.Name, LabText(sw)));
             }
             l.Add(Toggle(FastFx, SettingGroup.Lab, false, false));
-            l.Add(Toggle(BriskCasts, SettingGroup.Lab, false, false));
+            l.Add(Toggle(BriskCasts, SettingGroup.Lab, true, false));
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
             l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));
             l.Add(Toggle(LightNext, SettingGroup.Lab, false, false));
