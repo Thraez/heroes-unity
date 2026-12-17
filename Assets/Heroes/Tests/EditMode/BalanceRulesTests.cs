@@ -10,6 +10,12 @@ namespace Heroes.Tests.EditMode
 {
     public class BalanceRulesTests
     {
+        [Test]
+        public void BiggerMatchesPayMoreUpToSeven()
+        {
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5, 5, 5 }, new[] { 3, 4, 5, 6, 7, 8, 9 }.Select(Rules.SizeMul).ToArray());
+        }
+
         // ---- helpers ----
 
         static Game New(int? boss = 0, string lab = "", string[] con = null, int[] picks = null, int seed = 11)

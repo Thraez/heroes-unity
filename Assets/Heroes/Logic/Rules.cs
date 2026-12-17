@@ -18,7 +18,9 @@ namespace Heroes.Logic
         public static Piece PieceAt(Game g, int j) => g.piece != null ? g.piece[j] : null;
         public static bool HasPiece(Game g, string k) { if (g.piece == null) return false; foreach (var p in g.piece) if (p != null && p.K == k) return true; return false; }
         public static bool FixedCell(Game g, int j) => g.ice[j] != 0 || (g.piece != null && g.piece[j] != null && (g.piece[j].K == "shell" || g.piece[j].K == "lock"));
-        static int SizeMul(int n) => n >= 5 ? 3 : n == 4 ? 2 : 1;
+        /// <summary>What the size of a match multiplies its damage and charge by: one more for each gem past three, up to 5 for
+        /// seven. On average a chain of three still pays more than any single match (the owner, 17 Dec: chains stay on top).</summary>
+        public static int SizeMul(int n) => Math.Max(1, Math.Min(5, n - 2));
         // What a chain link multiplies damage by: +15% a link up to ChainGrowTo, then ChainLateGain for each later one, so a
         // long chain's numbers still climb but do not decide the fight. The Echo boost doubles both.
         static double ChainMul(Game g, int step) => 1 + (g.chainB ? 2 : 1) * (0.15 * (Math.Min(step, ChainGrowTo) - 1) + ChainLateGain * Math.Max(0, step - ChainGrowTo));
