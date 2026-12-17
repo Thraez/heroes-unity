@@ -84,7 +84,7 @@ namespace Heroes.Logic
         static void SetBoss(Game g, int i)
         {
             var D = Bosses[g.single ? i : g.fights[i]]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
-            g.boss = new BossState { D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
+            g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
             PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }
         static void NextBoss(Game g)
@@ -192,7 +192,7 @@ namespace Heroes.Logic
                 g.piece[j] = null; g.Pst(ember ? "burned" : "exploded"); int col = j % Gemc; var h = g.team[col];
                 Ev(g, E("piece").Add("op", "boom").Add("k", p.K).Add("j", j).Add("slot", col));
                 double x = ember ? D.EmberBurn : D.Spike != 0 ? D.Spike : 1.5;
-                if (h.Hp > 0) { HurtHero(g, h, D.Strike * x * JsMath.PowInt(D.Grow, b.N) * g.dmgMul, 0); if (g.over) return; }
+                if (h.Hp > 0) { HurtHero(g, h, D.Strike * x * BossPower(g) * g.dmgMul, 0); if (g.over) return; }
             }
             if (g.lab.wants) FlushHurt(g);
         }
@@ -222,9 +222,16 @@ namespace Heroes.Logic
             if (best == null || best.Hp <= 0 || !Living(g).Any(x => x.C != best.C)) return;
             g.ban = new Ban { C = best.C, Left = n }; Ev(g, E("veil").Add("c", best.C).Add("slot", best.Slot).Add("swaps", n));
         }
+        /// <summary>Moves made on this boss, the swaps of a Rush included, so a Rush does not put its anger off.</summary>
+        public static int BossMoves(Game g) => g.made - g.boss.From;
+        static void CountMove(Game g) { g.made++; if (BossMoves(g) == RageAfter + 1) Ev(g, E("rage")); }
+        public static bool Raging(Game g) => BossMoves(g) > RageAfter;
+        /// <summary>What the boss's hits have grown to: Grow for each attack so far, and RageGrow for each move past RageAfter.
+        /// So a team that only stalls goes down in the end, however well it heals.</summary>
+        public static double BossPower(Game g) => JsMath.PowInt(g.boss.D.Grow, g.boss.N) * JsMath.PowInt(RageGrow, Math.Max(0, BossMoves(g) - RageAfter));
         static void BossAttack(Game g)
         {
-            var b = g.boss; var D = b.D; double mul = JsMath.PowInt(D.Grow, b.N) * g.dmgMul; var M = D.Mega; string k = b.Kind;
+            var b = g.boss; var D = b.D; double mul = BossPower(g) * g.dmgMul; var M = D.Mega; string k = b.Kind;
             if (k == "piece")
             {
                 if (PlacePiece(g, b.Pk)) { Ev(g, E("bossatk").Add("kind", "piece").Add("sweep", false).Add("target", -1).Add("pk", b.Pk)); b.Pn++; b.N++; b.NN++; PlanAttack(g); return; }
@@ -354,6 +361,7 @@ namespace Heroes.Logic
         static void AddCharge(Game g, Hero h, double amt)
         {
             if (h.Hush > 0) return;
+            if (g.rush > 0 && h.Sp.Kind == "frenzy" && !RushCharges) return;   // a Rush does not pay for the next one
             if (KilnOf(g, h) != null && !g.lab.tapfire) { h.Charge = Math.Min(h.Need, h.Charge + amt); return; }   // her next cast waits for this one's hit
             if (g.lab.tapfire)
             {
@@ -972,7 +980,7 @@ namespace Heroes.Logic
             if (!fuse && FindGroups(g).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = FreeStep(g, a, b); }
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
-            if (!free) { g.made++; StartMove(g); }
+            if (!free) { CountMove(g); StartMove(g); }
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
@@ -982,7 +990,7 @@ namespace Heroes.Logic
         public static bool PlaceStash(Game g, int cell)
         {
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
-            g.gems[cell] = g.stash.Value; g.stash = null; g.made++; StartMove(g);
+            g.gems[cell] = g.stash.Value; g.stash = null; CountMove(g); StartMove(g);
             if (g.ban != null) g.ban.Left--;
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
             return true;
@@ -1003,7 +1011,7 @@ namespace Heroes.Logic
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
             if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
             if (g.hpc != null) SwapHeroSlots(g, a, b);
-            g.spUsed = true; g.made++; Array.Clear(g.own, 0, g.own.Length); RampMove(g); if (g.over) return true;
+            g.spUsed = true; CountMove(g); Array.Clear(g.own, 0, g.own.Length); RampMove(g); if (g.over) return true;
             if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
             Ev(g, E("places").Add("a", a).Add("b", b)); return true;
         }

@@ -184,6 +184,7 @@ namespace Heroes.Presentation
                     }
                 case "megabreak": s = "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = "The mega fizzles"; t = 1.1f; break;
+                case "rage": s = "The boss is angry: it hits harder every move"; t = 2f; break;
                 case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : "Dazed! The boss skips its attack"; t = 1.5f; break;
                 case "drainall":
                     {
@@ -640,7 +641,7 @@ namespace Heroes.Presentation
         {
             var M = D.Mega; int tg = Rules.BossTarget(g);
             string nm = tg >= 0 && tg < N ? FirstOf(tg) : "a hero";
-            double md = JsMath.Round(D.Strike * M.Mul * System.Math.Pow(D.Grow, b.N) * g.dmgMul * (M.Kind == "sweep" ? D.Sweep / D.Strike : 1));
+            double md = JsMath.Round(D.Strike * M.Mul * Rules.BossPower(g) * g.dmgMul * (M.Kind == "sweep" ? D.Sweep / D.Strike : 1));
             string who;
             switch (b.Kind)
             {

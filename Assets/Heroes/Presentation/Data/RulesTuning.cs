@@ -90,6 +90,8 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("What every boss hit is multiplied by in the run of three. A single fight uses the boss's own number.")] public double runDmg = 1.4;
         [Min(0), Tooltip("Share of the Daze meter one ability fills.")] public double dazePerCast = 0.05;
         [Min(0), Tooltip("Charge a cracked shell gives the hero over its column.")] public double shellCharge = 1;
+        [Min(0), Tooltip("Moves on one boss before it gets angry.")] public int rageAfter = 35;
+        [Min(1), Tooltip("What an angry boss's hits are multiplied by for every further move (1.05 is 5% harder each move).")] public double rageGrow = 1.05;
 
         static RulesTuning cached; static bool tried;
         public static RulesTuning I
@@ -145,7 +147,7 @@ namespace Heroes.Presentation
             shadeMul = Data.ShadeMul;
             pieceTeamCharge = Data.PieceTeamCharge; springHeal = Data.SpringHeal; barkTake = Data.BarkTake; barkMegaTake = Data.BarkMegaTake; hearthBurn = Data.HearthBurn; hookPull = Data.HookPull; stoneHit = Data.StoneHit; dittoMul = Data.DittoMul;
             riptideCap = Data.RiptideCap;
-            chainGrowTo = Data.ChainGrowTo; chainLateGain = Data.ChainLateGain; chainChargeMax = Data.ChainChargeMax; runDmg = Data.RunDmg; dazePerCast = Data.BrkAb; shellCharge = Data.ShellCharge;
+            chainGrowTo = Data.ChainGrowTo; chainLateGain = Data.ChainLateGain; chainChargeMax = Data.ChainChargeMax; runDmg = Data.RunDmg; dazePerCast = Data.BrkAb; shellCharge = Data.ShellCharge; rageAfter = Data.RageAfter; rageGrow = Data.RageGrow;
         }
 
         int WriteLive()
@@ -183,7 +185,7 @@ namespace Heroes.Presentation
             Data.ShadeMul = shadeMul;
             Data.PieceTeamCharge = pieceTeamCharge; Data.SpringHeal = springHeal; Data.BarkTake = barkTake; Data.BarkMegaTake = barkMegaTake; Data.HearthBurn = hearthBurn; Data.HookPull = hookPull; Data.StoneHit = stoneHit; Data.DittoMul = dittoMul;
             Data.RiptideCap = riptideCap;
-            Data.ChainGrowTo = chainGrowTo; Data.ChainLateGain = chainLateGain; Data.ChainChargeMax = chainChargeMax; Data.RunDmg = runDmg; Data.BrkAb = dazePerCast; Data.ShellCharge = shellCharge;
+            Data.ChainGrowTo = chainGrowTo; Data.ChainLateGain = chainLateGain; Data.ChainChargeMax = chainChargeMax; Data.RunDmg = runDmg; Data.BrkAb = dazePerCast; Data.ShellCharge = shellCharge; Data.RageAfter = rageAfter; Data.RageGrow = Math.Max(1, rageGrow);
             return n;
         }
 
@@ -209,7 +211,7 @@ namespace Heroes.Presentation
             shadeMul = o.shadeMul;
             pieceTeamCharge = o.pieceTeamCharge; springHeal = o.springHeal; barkTake = o.barkTake; barkMegaTake = o.barkMegaTake; hearthBurn = o.hearthBurn; hookPull = o.hookPull; stoneHit = o.stoneHit; dittoMul = o.dittoMul;
             riptideCap = o.riptideCap;
-            chainGrowTo = o.chainGrowTo; chainLateGain = o.chainLateGain; chainChargeMax = o.chainChargeMax; runDmg = o.runDmg; dazePerCast = o.dazePerCast; shellCharge = o.shellCharge;
+            chainGrowTo = o.chainGrowTo; chainLateGain = o.chainLateGain; chainChargeMax = o.chainChargeMax; runDmg = o.runDmg; dazePerCast = o.dazePerCast; shellCharge = o.shellCharge; rageAfter = o.rageAfter; rageGrow = o.rageGrow;
         }
     }
 }

@@ -99,6 +99,40 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("bloom", lio.Sp.Kind); Assert.AreEqual(2, lio.Sp.Hit); Assert.AreEqual(5, lio.Sp.Pow); Assert.AreEqual(11, lio.Need);
         }
 
+        // ---- Anger: a team that stalls goes down in the end (17 Dec) ----
+        [Test]
+        public void ABossGetsAngryAfterManyMovesAndHitsHarderEveryMove()
+        {
+            var g = New(0); g.boss.N = 0; g.made = g.boss.From + Data.RageAfter;
+            Assert.IsFalse(Rules.Raging(g)); Assert.AreEqual(1, Rules.BossPower(g), 1e-12);
+            g.made += 10; Assert.IsTrue(Rules.Raging(g)); Assert.AreEqual(System.Math.Pow(Data.RageGrow, 10), Rules.BossPower(g), 1e-9);
+            g.boss.From = g.made; Assert.IsFalse(Rules.Raging(g), "the next boss starts calm");
+        }
+
+        [Test]
+        public void StallingLosesTheFight()
+        {
+            // a boss that cannot be beaten: the careful bot goes down well before move 150, where it used to last for ever
+            double hp = Data.Bosses[0].Solo.Hp; Data.Bosses[0].Solo.Hp = 1e8;
+            try
+            {
+                var lab = new Lab { elements = true, teamup = true, @break = true, pieces = true, fusion = true, heropieces = true };
+                var r = new Heroes.Logic.Bots.HeroesBot { Lab = lab, Boss = 0, Log = _ => { } }.Run(13, TeamPick.Picks(1, 1, 1, 1, 1), true);
+                Assert.IsTrue(r.game.over); Assert.IsFalse(r.won); Assert.Less(r.made, 150);
+            }
+            finally { Data.Bosses[0].Solo.Hp = hp; }
+        }
+
+        [Test]
+        public void ARushDoesNotChargeItsOwnCaster()
+        {
+            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 }); var sola = g.team[3]; sola.Charge = 0; g.rush = 5; g.rushMax = 5;
+            var add = typeof(Rules).GetMethod("AddCharge", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            add.Invoke(null, new object[] { g, sola, 1.0 }); Assert.AreEqual(0, sola.Charge);
+            add.Invoke(null, new object[] { g, g.team[0], 1.0 }); Assert.AreEqual(1, g.team[0].Charge, "the others charge");
+            g.rush = 0; add.Invoke(null, new object[] { g, sola, 1.0 }); Assert.AreEqual(1, sola.Charge);
+        }
+
         // ---- Rush: longer, waits after each resolve, boss frozen for the whole rush ----
 
         [Test]
@@ -313,7 +347,7 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(2, booms.Count);
             var hurt = g.ev.First(e => e.T == "hurt" && e.Int("slot") == col);
             var D = Data.Bosses[3];
-            Assert.AreEqual(System.Math.Round(D.Strike * D.EmberBurn * g.dmgMul * System.Math.Pow(D.Grow, g.boss.N)), hurt.Num("d") + hurt.Num("blocked"), 1);
+            Assert.AreEqual(System.Math.Round(D.Strike * D.EmberBurn * g.dmgMul * Rules.BossPower(g)), hurt.Num("d") + hurt.Num("blocked"), 1);
             Assert.IsFalse(g.piece.Any(p => p != null && p.K == "ember"));
             // Without Boss pieces a sweep lights nothing.
             var g2 = New(3); AttackNow(g2, "sweep", -1);
@@ -446,9 +480,9 @@ namespace Heroes.Tests.EditMode
             Assert.GreaterOrEqual(Def("Vessa").Sp.Hit, 3 * 3, "a Rare's nuke is worth at least three matches of 5 (3x attack each)");
             // two casts of everyone fill the Daze meter half way, so casts alone cannot keep the boss dazed
             Assert.AreEqual(0.05, Data.BrkAb);
-            CollectionAssert.AreEqual(new double[] { 10800, 9000, 9500, 10000 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
+            CollectionAssert.AreEqual(new double[] { 12800, 10800, 11600, 12400 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
             CollectionAssert.AreEqual(new double[] { 11000, 14500, 16000 }, Data.Bosses.Take(3).Select(b => b.Hp).ToArray(), "run of three");
-            CollectionAssert.AreEqual(new double[] { 2.4, 2.9, 1.95, 1.65 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(1.4, Data.RunDmg);
+            CollectionAssert.AreEqual(new double[] { 2.6, 2.9, 2.7, 2 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(1.4, Data.RunDmg);
             foreach (var b in Data.Bosses) Assert.AreEqual(1.03, b.Grow, b.Name + ": hits grow 3% an attack");
             Assert.AreEqual(0.2, Data.Bosses[2].DrainAll); StringAssert.Contains("takes 20% of", Data.Bosses[2].Traits[0]);
             // the star for few moves: a good player earns it in about half the wins, a careful one in about one of ten

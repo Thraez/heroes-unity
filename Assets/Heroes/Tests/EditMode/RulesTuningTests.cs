@@ -37,6 +37,7 @@ namespace Heroes.Tests.EditMode
                 var old = ScriptableObject.CreateInstance<RulesTuning>();
                 try { Assert.AreEqual(new[] { to, late, most, run, daze, shell }, new[] { old.chainGrowTo, old.chainLateGain, old.chainChargeMax, old.runDmg, old.dazePerCast, old.shellCharge }); }
                 finally { Object.DestroyImmediate(old); }
+                Assert.AreEqual(Data.RageAfter, t.rageAfter); Assert.AreEqual(Data.RageGrow, t.rageGrow);
                 t.chainGrowTo = to + 2; t.chainLateGain = late + 0.1; t.chainChargeMax = most + 1; t.runDmg = run + 1; t.dazePerCast = daze + 0.1; t.shellCharge = shell + 1; t.ApplyToLogic();
                 Assert.AreEqual(new[] { to + 2, late + 0.1, most + 1, run + 1, daze + 0.1, shell + 1 }, new[] { Data.ChainGrowTo, Data.ChainLateGain, Data.ChainChargeMax, Data.RunDmg, Data.BrkAb, Data.ShellCharge });
                 RulesTuning.RestoreCodeDefaults();

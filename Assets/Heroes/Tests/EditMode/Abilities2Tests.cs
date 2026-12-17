@@ -289,7 +289,7 @@ namespace Heroes.Tests.EditMode
             var team = new[] { 2, 1, 2, 2, 1 };
             for (int seed = 1; seed <= 4; seed++)
             {
-                var bot = new HeroesBot { Lab = Lab.Parse("tapfire"), Boss = 0, Log = _ => locks++ };
+                var bot = new HeroesBot { Lab = Lab.Parse("tapfire,elements,teamup,break,pieces,fusion"), Boss = 0, Log = _ => locks++ };
                 bot.AfterStep = g =>
                 {
                     if (g.made == 0 && g.team[2].Sp.Kind != "feed")   // pin the new set whatever the data says

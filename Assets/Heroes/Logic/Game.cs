@@ -89,6 +89,7 @@ namespace Heroes.Logic
         public BossDef D;
         public double Hp, Max, Brk, BrkMax, Mdmg;
         public int Timer, N, NN, Target, MegaNeed, Pn;
+        public int From;   // g.made when this boss came, so its anger counts the moves made on it
         public string Kind, Alt, Pk;
         public bool Broken;
         // The cells a planned frost attack will ice, picked when the attack is planned (Rules.PlanAttack) so the view can

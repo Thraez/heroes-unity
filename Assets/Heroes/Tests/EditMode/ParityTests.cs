@@ -83,11 +83,15 @@ namespace Heroes.Tests.EditMode
         // RunOfThree 344ce734f530a98a0ba982c839762be7, HollowColossus 7f0e0c17828acb835fa97ab683441032, RimeWarden
         // 534601e60f589bb3634bc0d8328d2ea2, VeilTyrant 0795c01adb30fc66d19dfad097410ed5, CinderSwarm
         // ea8fca37791e9ad75781da39ca202cdd.
-        public const string RunOfThree = "a96dc287816d63206f084775aac5ae10";
-        public const string HollowColossus = "d56e5b1bc08539c5aad00b94fa811535";
-        public const string RimeWarden = "930ccaa119b4464977cebb8d49d51784";
-        public const string VeilTyrant = "ee5c2399dc754d99fc29c29f87d794c1";
-        public const string CinderSwarm = "1b2c7272110b8a2985814be110e08d49";
+        // Retired with the bosses' anger, their new health and hits, and no charge for the caster of a Rush, 17 Dec
+        // (re-recorded outside Unity): RunOfThree a96dc287816d63206f084775aac5ae10, HollowColossus d56e5b1bc08539c5aad00b94fa811535,
+        // RimeWarden 930ccaa119b4464977cebb8d49d51784, VeilTyrant ee5c2399dc754d99fc29c29f87d794c1,
+        // CinderSwarm 1b2c7272110b8a2985814be110e08d49.
+        public const string RunOfThree = "e6571da6422785a0ee251c9b0fbb2b4f";
+        public const string HollowColossus = "fe2478f3bf7c5dd667d75b1744dcd411";
+        public const string RimeWarden = "6d5cbdf2be4257f7aa0ccc6839f49cb7";
+        public const string VeilTyrant = "6f7b047bd4f2272906747cae5e3d6721";
+        public const string CinderSwarm = "3471a671e4d79f857efc86202a0fe3fa";
     }
 
     public class ParityTests

@@ -305,6 +305,10 @@ namespace Heroes.Presentation
             void Add(string text, int c, bool ban = false, string icon = null) => plTags.Add(new StatusTag { text = text, c = Mathf.Clamp(c, 0, 4), ban = ban, icon = icon });
             // how near a charging mega is to breaking (its name and wait are in the attack box)
             if (b.Kind == "mega" && !b.Broken && b.MegaNeed > 0) Add("Break it: " + Mathf.Clamp(Mathf.FloorToInt((float)(b.Mdmg / b.MegaNeed * 100)), 0, 100) + "%", 0, false, "mega");
+            // its anger: a warning for the last five calm moves, then how much harder it hits for it
+            int calm = Data.RageAfter + 1 - Rules.BossMoves(g);
+            if (calm <= 0) Add("Angry: hits +" + Mathf.RoundToInt((Mathf.Pow((float)Data.RageGrow, 1 - calm) - 1) * 100) + "%", 0, false, "strike");
+            else if (calm <= 5) Add("Angry in " + calm + (calm == 1 ? " move" : " moves"), 0, false, "strike");
             if (g.hex > 0) Add("Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), 4);
             if (g.burns.Count > 0) Add(Abilities.Ramps.BurnTag(g), 0);
             if (g.ban != null) Add(g.ban.Left <= 0 ? "last swap" : g.ban.Left + (g.ban.Left == 1 ? " swap" : " swaps"), g.ban.C, true);   // the crossed-out gem says which one

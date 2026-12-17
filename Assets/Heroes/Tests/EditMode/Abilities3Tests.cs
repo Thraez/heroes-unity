@@ -197,9 +197,10 @@ namespace Heroes.Tests.EditMode
             var ab = AbilitySets.Batch3.Select(e => new AbilityPick { Hero = e.hero, Sp = e.sp.Clone(), Need = e.need }).ToArray();
             foreach (var lab in new[] { "heropieces,elements,teamup,break,pieces,fusion,swapplaces,freepick", "elements,teamup,break,pieces,fusion,freepick" })
                 foreach (int grove in new[] { 1, 2 })
+                {
+                    var seen = new HashSet<string>();   // over the three fights: a hero can fall before a first cast
                     for (int seed = 1; seed <= 3; seed++)
                     {
-                        var seen = new HashSet<string>();
                         var bot = new PlayerBot { Lab = Lab.Parse(lab), Boss = seed % 4, Abilities = ab, PiecePicks = new[] { Pick("Wren Gloamweaver", "afterimage"), Pick("Oska Deepfang", "dive") } };
                         bot.AfterStep = g =>
                         {
@@ -208,8 +209,9 @@ namespace Heroes.Tests.EditMode
                             if (g.hpc != null) for (int j = 0; j < 25; j++) if (g.hpc[j] >= 0) Assert.AreEqual(g.team[g.hpc[j]].C, g.gems[j], "a hero cell keeps its colour");
                         };
                         bot.Run(seed * 7919, new[] { TeamPick.Pair(0, 1), TeamPick.Pair(1, seed == 2 ? 2 : 0), TeamPick.Pair(2, grove), TeamPick.Pair(3, 1), TeamPick.Pair(4, seed == 3 ? 2 : 3) });
-                        Assert.IsTrue(seen.Contains("kiln")); Assert.IsTrue(seen.Contains(grove == 1 ? "wall" : "longshot"));
                     }
+                    Assert.IsTrue(seen.Contains("kiln"), $"no kiln: lab {lab}, grove {grove}"); Assert.IsTrue(seen.Contains(grove == 1 ? "wall" : "longshot"), $"no grove cast: lab {lab}, grove {grove}");
+                }
         }
     }
 }

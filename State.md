@@ -7,6 +7,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 - **Rules port** (`Assets/Heroes/Logic/`): the whole HTML rules engine, proven by the EditMode parity tests (bot games
   fingerprinted against the HTML game).
+- **Balance, 17 Dec** (`docs/balance-report-17dec.md`): a boss gets angry after 35 moves and hits 5% harder every move
+  after that, so stalling loses; a Rush no longer charges its own caster; single fights have more health and damage.
 - **Data**: one ScriptableObject per hero (17) and boss (4) in `Assets/Heroes/Data/`, applied to the rules at play
   start through `Resources/HeroesCatalog`. A test compares these files with the code, hero by hero.
 - **Settings**: `Resources/HeroesSettings` (every setting with label, help, default and group) and `SettingsStore`
