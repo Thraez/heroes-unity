@@ -43,6 +43,22 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   - "Show what a swap does" (`swapworth`, Lab, off: the owner found the number on a held swap strange): drag and hold, and the gems slide over with the damage and what
     goes off on a plate. Letting go swaps, pulling back drops it, a quick flick swaps as before. `Logic/SwapWorth.cs` plays the
     swap on a copy and counts only gems on the board now, never the ones that fall in.
+- **Six ideas to try, 17 Dec, night** (owner: "build all of the 6 ideas excluding manual casting but make it toggleable"; the
+  reasons are in `docs/design-guidelines.md`). All six are Lab switches, off, first under "Trying now". Off, the fight plays
+  exactly as before: the recordings still match.
+  - Landing preview (`landing`, looks only): hold a swap and the gems on the board glide, faint, to where the first match will
+    drop them. New gems and later links are not shown. A blast or prism the match makes pulses.
+  - Casts read the board (`boardcast`): Vessa hits 20% harder for each blast on the board (4 count), Thorne shields 15% more
+    for each row his piece sits below the top. The strip shows the bonus. Mirel stays out: her heal already counts Tide gems.
+  - Hero and blast combos (`specialcombo`): a hero piece caught by a blast or a prism does something extra (`Rules.PieceCombo`).
+  - Colossus roots (`roots`): its big attack grows four roots on the board and one more each move, up to six; a shoot shows where
+    the next one goes, and clearing the root it comes from kills it. No roots left: the attack stops and it is dazed. It places
+    no spikes meanwhile. Works with or without Boss counter.
+  - Boss breaks at half health (`bossbreak`, looks only): one big beat, then glowing cracks until it falls (`BossView.Cracks`).
+  - Loudness ladder (`ladder`, looks and sound only): one table, `LadderTuning`; small matches get quieter, kills louder.
+  - How to play them: `docs/play-the-six-ideas.md`. Bot numbers and the test player (greedy, chain hunter, planner):
+    `docs/test-player-17dec.md`. The owner plays first and reads the numbers after.
+- **Art to make next, 17 Dec**: `docs/art-requests-2.md`.
 - **Boss effect sheets, 17 Dec** (`Boss/BossSheets.cs`, numbers in `BossSheetsTuning`): a burst for every boss death and
   broken mega, a swirl behind a charging boss, roots for the Colossus, frost and a slash for the Rime Warden, a gold bolt
   for the Veil Tyrant, a fire burst for the Cinder Swarm. The most a fight loads is now under 28 MB of sheets (was 24).
