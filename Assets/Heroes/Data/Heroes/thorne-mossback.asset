@@ -25,7 +25,7 @@ MonoBehaviour:
   ability:
     name: Bark Ward
     kind: shield
-    text: Every hero gets a #pow point shield. Hits for #hitx.
+    text: Every standing hero gets a #pow point shield. Hits for #hitx.
     pow: 32
     hit: 6
     rest: 0
@@ -40,4 +40,5 @@ MonoBehaviour:
   breatheScale: 0.015
   note: 
   codeBaseline: '{"heroName":"Thorne Mossback","slug":"thorne-mossback","colour":2,"pick":1,"rarity":1,"hp":185.0,"atk":26.0,"need":10.0,"passive":"","want":"hurt","ability":{"name":"Bark
-    Ward","kind":"shield","text":"Every hero gets a #pow point shield. Hits for #hitx.","pow":32.0,"hit":6.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    Ward","kind":"shield","text":"Every standing hero gets a #pow point shield. Hits
+    for #hitx.","pow":32.0,"hit":6.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

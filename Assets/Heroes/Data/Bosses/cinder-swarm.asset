@@ -15,15 +15,16 @@ MonoBehaviour:
   bossName: The Cinder Swarm
   slug: cinder-swarm
   element: 0
-  line: Fast, light strikes and sweeps every 2 moves.
+  line: Fast, light strikes and sweeps.
   hard: 
   rule: 
   traits:
-  - 'Fast and light: attacks every 2 moves with small strikes and sweeps.'
-  - Every 4th attack is Wildfire, a mega sweep on the whole team. Deal enough damage
-    while it charges to break it.
-  - 'Embers: with Boss pieces on, each sweep lights 2 gems. Match next to an ember
-    within 2 moves to put it out, or it burns the hero in its column.'
+  - 'Fast: its first hit comes after 2 moves, then it attacks every 2 moves with
+    small strikes and sweeps.'
+  - Every 4th attack is Wildfire. It charges for 4 moves, then hits the whole team.
+    Deal 6% of its health while it charges to stop it.
+  - 'Embers: with Boss pieces on, a sweep can light up to 2 embers. Clear one or
+    match beside it within 2 moves, or it burns the hero above it.'
   hp: 14000
   solo:
     hp: 12400
@@ -76,8 +77,9 @@ MonoBehaviour:
   core: {r: 1, g: 0.76862746, b: 0.41960785, a: 1}
   note: 
   codeBaseline: '{"bossName":"The Cinder Swarm","slug":"cinder-swarm","element":0,"line":"Fast,
-    light strikes and sweeps every 2 moves.","hard":"","rule":"","traits":["Fast
-    and light: attacks every 2 moves with small strikes and sweeps.","Every 4th attack
-    is Wildfire, a mega sweep on the whole team. Deal enough damage while it charges
-    to break it.","Embers: with Boss pieces on, each sweep lights 2 gems. Match next
-    to an ember within 2 moves to put it out, or it burns the hero in its column."],"hp":14000.0,"solo":{"hp":12400.0,"dmg":4.8,"par":39},"first":2,"turns":2,"par":90,"grow":1.03,"pattern":["strike","sweep","strike","strike"],"strike":8.0,"sweep":5.0,"frost":0.0,"slash":0.0,"drain":0.1,"drainAll":0.0,"ice":0,"thaw":0,"slashThaw":0,"hushMoves":0,"mega":{"name":"Wildfire","kind":"sweep","mul":3.0,"turns":4,"ice":0,"hush":false},"megaBreak":0.06,"pieces":["spike","eye","shell"],"pieceAt":3,"spike":1.5,"rootShells":0,"chillThaw":0,"veilSwaps":0,"embers":2,"emberBurn":0.5,"logicBody":"#3a2118","logicRim":"#e0703a","logicEye":"#ffc46b","body":{"r":0.16470588743686677,"g":0.10196078568696976,"b":0.0784313753247261,"a":1.0},"rim":{"r":0.8784313797950745,"g":0.43921568989753725,"b":0.22745098173618318,"a":1.0},"accent":{"r":0.8784313797950745,"g":0.43921568989753725,"b":0.22745098173618318,"a":1.0},"core":{"r":1.0,"g":0.7686274647712708,"b":0.41960784792900088,"a":1.0},"note":"","codeBaseline":""}'
+    light strikes and sweeps.","hard":"","rule":"","traits":["Fast: its first hit
+    comes after 2 moves, then it attacks every 2 moves with small strikes and sweeps.","Every
+    4th attack is Wildfire. It charges for 4 moves, then hits the whole team. Deal
+    6% of its health while it charges to stop it.","Embers: with Boss pieces on,
+    a sweep can light up to 2 embers. Clear one or match beside it within 2 moves,
+    or it burns the hero above it."],"hp":14000.0,"solo":{"hp":12400.0,"dmg":4.8,"par":39},"first":2,"turns":2,"par":90,"grow":1.03,"pattern":["strike","sweep","strike","strike"],"strike":8.0,"sweep":5.0,"frost":0.0,"slash":0.0,"drain":0.1,"drainAll":0.0,"ice":0,"thaw":0,"slashThaw":0,"hushMoves":0,"mega":{"name":"Wildfire","kind":"sweep","mul":3.0,"turns":4,"ice":0,"hush":false},"megaBreak":0.06,"pieces":["spike","eye","shell"],"pieceAt":3,"spike":1.5,"rootShells":0,"chillThaw":0,"veilSwaps":0,"embers":2,"emberBurn":0.5,"logicBody":"#3a2118","logicRim":"#e0703a","logicEye":"#ffc46b","body":{"r":0.16470588743686677,"g":0.10196078568696976,"b":0.0784313753247261,"a":1.0},"rim":{"r":0.8784313797950745,"g":0.43921568989753725,"b":0.22745098173618318,"a":1.0},"accent":{"r":0.8784313797950745,"g":0.43921568989753725,"b":0.22745098173618318,"a":1.0},"core":{"r":1.0,"g":0.7686274647712708,"b":0.41960784792900088,"a":1.0},"note":"","codeBaseline":""}'

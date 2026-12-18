@@ -25,8 +25,8 @@ MonoBehaviour:
   ability:
     name: Stash
     kind: stash
-    text: Lifts one Dusk gem off the board into a stash slot. Tap any gem to drop
-      it there; that counts as your move. Hits for #hitx.
+    text: Lifts one plain Dusk gem into a stash slot, and a new gem takes its place.
+      Tap a plain gem to drop it there. That costs a move. Hits for #hitx.
     pow: 0
     hit: 6
     rest: 0
@@ -41,5 +41,5 @@ MonoBehaviour:
   breatheScale: 0.015
   note: 
   codeBaseline: '{"heroName":"Quill Marrow","slug":"quill-marrow","colour":4,"pick":3,"rarity":2,"hp":120.0,"atk":28.0,"need":9.5,"passive":"","want":"","ability":{"name":"Stash","kind":"stash","text":"Lifts
-    one Dusk gem off the board into a stash slot. Tap any gem to drop it there; that
-    counts as your move. Hits for #hitx.","pow":0.0,"hit":6.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    one plain Dusk gem into a stash slot, and a new gem takes its place. Tap a plain
+    gem to drop it there. That costs a move. Hits for #hitx.","pow":0.0,"hit":6.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

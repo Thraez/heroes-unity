@@ -276,15 +276,16 @@ namespace Heroes.Logic
         {
             switch (ComboOf(power))
             {
-                case "burst": return "breaks the gems around it";
-                case "heal": return "heals the team for each gem broken";
-                case "shield": return "shields the hero over each gem broken";
-                case "charge": return "fills every bar a little";
-                case "moth": return "sends a second moth";
-                case "": return "makes the blast three wide";
-                default: return "hits the boss once";
+                case "burst": return "also breaks the plain gems around it after the gems land";
+                case "heal": return "also heals standing heroes " + Pc(ComboHeal) + " for each gem it clears";
+                case "shield": return "also gives the hero above each cleared gem " + Pc(ComboShield, false) + " shield";
+                case "charge": return "also fills " + Pc(ComboCharge) + " of every standing hero's bar";
+                case "moth": return "also sets off one more nearby blast";
+                case "": return "";   // Temper: it already widens the blast that catches it
+                default: return "also hits the boss for " + Pc(ComboHit, false) + "x attack";
             }
         }
+        static string Pc(double v, bool share = true) => share ? (v * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%" : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         // Which combo a piece has, by the power it has this fight (PowerOf), so a picked power brings its own combo. Powers with
         // none of their own (a picked Afterimage, Thread or Dive, and most defaults) hit the boss once. Temper has none:
         // it already changes the blast that catches it.

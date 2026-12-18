@@ -248,7 +248,7 @@ namespace Heroes.Tests.EditMode
                 if (d.Turns == 2) Assert.AreEqual(1.03, d.Grow, 1e-12, d.Name);
             }
             StringAssert.Contains("20%", string.Join(" ", Data.Bosses[2].Traits));
-            StringAssert.Contains("five gems", string.Join(" ", Data.Bosses[1].Traits));
+            StringAssert.Contains("up to 5 gems", string.Join(" ", Data.Bosses[1].Traits));
         }
 
         // ---- boss board actions ----

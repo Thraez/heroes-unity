@@ -133,15 +133,15 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("dive", Rules.PowerOf(g.team[1]).Key); double was = g.dealt; ev = Caught(g, 1);
             Assert.AreEqual("hit", Combo(ev).Str("key")); Assert.Greater(g.dealt, was);
             // and the hero page says so
-            Assert.AreEqual("hits the boss once", Rules.ComboText(Data.PieceOption("Wren Gloamweaver", "afterimage")));
-            Assert.AreEqual("sends a second moth", Rules.ComboText(Data.PiecePowerOf("Wren Gloamweaver")));
-            StringAssert.Contains("hits the boss once", MenuText.PieceLines(new[] { "Wren Gloamweaver" }, n => Data.PieceOption(n, "afterimage"), true)[1]);
+            Assert.AreEqual("also hits the boss for 1.5x attack", Rules.ComboText(Data.PieceOption("Wren Gloamweaver", "afterimage")));
+            Assert.AreEqual("also sets off one more nearby blast", Rules.ComboText(Data.PiecePowerOf("Wren Gloamweaver")));
+            StringAssert.Contains("also hits the boss for 1.5x attack", MenuText.PieceLines(new[] { "Wren Gloamweaver" }, n => Data.PieceOption(n, "afterimage"), true)[1]);
         }
         [Test]
         public void TheHeroPageSaysWhatACaughtPieceAdds()
         {
             foreach (var row in Data.Heroes) foreach (var h in row) StringAssert.DoesNotContain("  ", Rules.ComboText(Data.PiecePowerOf(h.Name)));
-            var l = MenuText.PieceLines(new[] { "Vessa Coalheart" }, null, true); StringAssert.EndsWith("Caught by a blast or prism, it also breaks the gems around it.", l[1]);
+            var l = MenuText.PieceLines(new[] { "Vessa Coalheart" }, null, true); StringAssert.EndsWith("Caught by a blast or prism, it also breaks the plain gems around it after the gems land.", l[1]);
         }
         // ---- the Colossus's roots ----
 
