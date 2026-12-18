@@ -121,6 +121,8 @@ namespace Heroes.Presentation
         [Tooltip("The same for a boss's Sweep attack, which every boss draws as one tall painted front crossing the row at this pace: five heroes in 0.32 s, slow enough to see it pass each one. sweepStagger stays for drains and megas.")] public float sweepStep = 0.08f;
         [Tooltip("Seconds the team bars wait after a sweep or drain lands, and after a single hit.")] public Vector2 holdAfter = new Vector2(0.25f, 0.05f);
         [Tooltip("Seconds a hit on a card that is not the target lands later (guard).")] public float guardLag = 0.05f;
+        [Tooltip("Ribbons that rise over a healed hero's card (flip-heal-rise): width, seconds (0: its own 0.8 s), light, and px up from the card's middle.")] public Vector4 healRise = new Vector4(240, 0, 1.2f, 10);
+        [Tooltip("Seconds round a healer's own heal-bloom on a card (before it starts, after it starts) when the plain heal ribbons stay off that card.")] public Vector2 healRiseQuiet = new Vector2(0.5f, 2.5f);
         [Tooltip("A hit that uses up a hero's last shield breaks it (flip-shield-break): width, seconds with Fast effects (its own 0.8 s otherwise), light, and px up from the body's middle.")] public Vector4 shieldBreak = new Vector4(260, 0.5f, 1.3f, 20);
         [Tooltip("Seconds after the attack lands that a cutscene still counts the beat as busy.")] public float beatFollow = 0.15f;
 

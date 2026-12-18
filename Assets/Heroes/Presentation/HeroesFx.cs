@@ -1064,6 +1064,21 @@ namespace Heroes.Presentation
             Fx.Flip(FxLayer.Impact, "flip-shield-break", Card(s) + new Vector2(0, k.w), k.x, CutsceneDirector.FastMode ? k.y : 0, Tuning<DamageNumbersTuning>.I.shieldColour, 0, k.z);
         }
 
+        readonly float[] healLookAt = { -99, -99, -99, -99, -99 }, healRiseAt = { -99, -99, -99, -99, -99 };
+
+        /// <summary>A healer's own heal-bloom plays on this card <paramref name="delay"/> seconds from now (HeroHits.Behind), so <see cref="HealRise"/> leaves it alone.</summary>
+        public void HealLook(int s, float delay) { if (s >= 0 && s < 5) healLookAt[s] = Now + Mathf.Max(0, delay); }
+
+        /// <summary>The hero's health went up: ribbons rise in the outer thirds of the card, clear of the face (flip-heal-rise). Not
+        /// over a healer's own heal-bloom, and not again while one still rises (a heal spread over steps). Nothing without the sheet.</summary>
+        void HealRise(int s)
+        {
+            var tk = Tuning<HeroesFxTuning>.I; var k = tk.healRise; float now = Now;
+            if (now > healLookAt[s] - tk.healRiseQuiet.x && now < healLookAt[s] + tk.healRiseQuiet.y) return;
+            var sheet = FxArt.Flip("flip-heal-rise"); if (sheet == null || now < healRiseAt[s] + sheet.Length * 0.6f) return;
+            if (Fx.Flip(FxLayer.Impact, "flip-heal-rise", Card(s) + new Vector2(0, k.w), k.x, k.y, Tuning<DamageNumbersTuning>.I.healColour, 0, k.z, 0, true) != null) healRiseAt[s] = now;
+        }
+
         // ------------------------------------------------------------------ frame
 
         /// <summary>
@@ -1154,7 +1169,7 @@ namespace Heroes.Presentation
                 var h = g.team[s];
                 double before = shown.hp[s];
                 shown.SetHero(s, h.Hp, h.Max, h.Shield);
-                if (h.Hp - before > 0.5 && before > 0 && shown.ready) { Numbers.Heal(s, h.Hp - before); HeroesAudio.Play(SoundId.Heal, 1, 1, HeroesAudio.PanFor(s / 4f)); }
+                if (h.Hp - before > 0.5 && before > 0 && shown.ready) { Numbers.Heal(s, h.Hp - before); HealRise(s); HeroesAudio.Play(SoundId.Heal, 1, 1, HeroesAudio.PanFor(s / 4f)); }
             }
             shown.ready = true;
         }

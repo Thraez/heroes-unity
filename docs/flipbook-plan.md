@@ -283,17 +283,20 @@ Not wired yet. A sheet named here that is not in a fight's list must be added to
 
 ### What it costs
 
-Numbers from 18 Dec. The limit for one fight was 28 MB until the owner raised it that day so the Blender sheets all fit:
-"raise the limit to 32 MB". `FlipLoaderTests` fails a fight past it. A fight loads only its own sheets (`FlipLoader`):
-17.4 MB that every fight needs (the five elements, the blast sweep, the prism bolt, the portal behind a charging boss,
-the gather on a boss's big attack, the three chain links and two tumbling bits), then what the team and the boss add.
+Numbers from 18 Dec, after round 3. The limit for one fight was 28 MB, then 32 MB, and is 36 MB since round 3 put the mega
+break and the heal ribbons in every fight. The owner: "i dont mind the 32mb limit, i dont know the reason for the limit but i
+dont mind it being higher either i think". `FlipLoaderTests.NoTeamNeedsMoreThanThirtySixMegabytes` fails a fight past it. A
+fight loads only its own sheets (`FlipLoader`): about 19.4 MB that every fight needs (the five elements, the blast sweep, the
+prism bolt, the portal behind a charging boss, the gather, the three chain links, two tumbling bits, daze, shield-break,
+counter-break and heal-rise), then what the team and the boss add.
 
 | Fight | MB |
 |---|---|
-| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 26.8 |
-| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Rime Warden | 31.6 |
+| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 28.4 |
+| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Rime Warden | 33.2 |
 
-That leaves 0.4 MB, so the casts stay at the 288 px game copies: at the raw 384 px the worst fight would be about 40 MB.
+That leaves 2.8 MB. The casts stay at the 288 px game copies: at the raw 384 px the worst fight would be about 41 MB.
+`portal-swirl` has 320 px cells since round 2 (384 before) to make room.
 
 They load when the fight starts or the next boss comes, and go 6 seconds after the fight. A sheet a boss wears for good (the Veil
 Tyrant's `shadow-wisp`, 1.9 MB) stays until the next fight starts. A fight left through the pause menu
@@ -322,8 +325,22 @@ frames). The raw files stay as they are; run the script again after a new raw sh
 | `gather` | 256 px cells | `BossStage.Attack` on a mega: draws in behind the boss and snaps on frame 19, timed to land on the hit |
 | `ring` again | | under Vessa's cast (`Nuke.cs`): her plate does not show when the cast plays |
 
+Rounds 2 and 3 (`docs/chatgpt-effects-2.md`, 18 Dec) went through the same script:
+
+| Sheet | Game copy | Where |
+|---|---|---|
+| `shield-break` | 160 px cells, every second frame, 12 frames | `HeroesFx.ShieldBreak`: a hit used up a hero's last shield. Any team, so it is always loaded |
+| `daze` | 208 x 128 cells, a loop of 16 | `BossStage.Life`: the stars round a dazed boss's head. Always loaded |
+| `counter-break` | 256 px cells, raw frames 2 to 21 as 5 x 4, fades from frame 12 | `BossStage.MegaBreak` through `BossSheets.MegaBreak`, in the boss's accent colour, in place of the boss's own burst (that stays as the fallback and for the Endings setting's off path). "BROKEN" keeps its dark plate over the bright frames. Always loaded |
+| `heal-rise` | 168 x 174 cells, every second frame, 12 frames | `HeroesFx.HealRise`, over each card whose health went up (the heal number's moment). Skipped on a card that plays a healer's own `heal-bloom` (Brann, Mirel, Pell) and while a previous one still rises. Always loaded: a heal reaches any team (heal boost, square spell, Rally) |
+| `orb` | 180 x 128 cells, a loop of 16 | registered, not played yet: see below |
+
 Left out, and why:
 
-- `tumble-feather` has no use yet. `orb` was rejected in review (it read as a plastic toy).
+- `orb` is packed and in `FxArt` but nothing plays it, and it is not in `FlipLoader`, so it costs no fight memory. A bolt that
+  flies to the boss at 90 px or more for a quarter second or longer is a hero's own storyboard (`HeroShot` uses the gem's
+  painted head, the cutscene bolts are built per hero), and the one fallback bolt (`GenericAbility`) is not reached by any
+  hero today. Nothing clearly fit, so it waits for a projectile that needs it.
+- `tumble-feather` has no use yet. `orb` was rejected in review in round 1 (it read as a plastic toy), then redone in round 3.
 - Vessa's smoke after the hit and her plate only play without her cast sheet, so smoke is not loaded for her.
 - Gather on hero cast wind-ups: not tried. Only the boss mega has a known hit time to land the snap on.

@@ -17,7 +17,12 @@ namespace Heroes.Presentation
             string own = Own(v); Play(own, at, K.death, own == "flip-finisher" ? v.pal.accent : (Color?)null, 0, K.deathDelay);
         }
 
-        public static void MegaBreak(BossView v, Vector2 at) { string own = Own(v); Play(own, at, K.megaBreak, own == "flip-finisher" ? v.pal.accent : (Color?)null); }
+        /// <summary>The shell over the boss cracks and bursts in its accent (flip-counter-break). Without that sheet, the boss's own burst.</summary>
+        public static void MegaBreak(BossView v, Vector2 at)
+        {
+            if (FxArt.Usable("flip-counter-break")) { Play("flip-counter-break", at, K.counterBreak, v.pal.accent); return; }
+            string own = Own(v); Play(own, at, K.megaBreak, own == "flip-finisher" ? v.pal.accent : (Color?)null);
+        }
 
         /// <summary>Ice and roots burst out of the two bosses made of them. The finisher is fire, so it is for the other two.</summary>
         static string Own(BossView v) => v is Bosses.RimeWarden ? "flip-frost-burst" : v is Bosses.Colossus ? "flip-root-burst" : "flip-finisher";

@@ -52,7 +52,12 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>The same sheet behind each of these heroes, its foot at theirs.</summary>
-        public static bool Behind(Look k, HeroesFx fx, int slot, float delay = 0, bool mirror = false) => Sheet(k, HeroesFx.CardFeet(slot), default, fx, delay, 1, mirror) != null;
+        public static bool Behind(Look k, HeroesFx fx, int slot, float delay = 0, bool mirror = false)
+        {
+            bool shown = Sheet(k, HeroesFx.CardFeet(slot), default, fx, delay, 1, mirror) != null;
+            if (shown && fx != null && k.sheet == "flip-heal-bloom") fx.HealLook(slot, delay);   // so the plain heal ribbons stay off this card
+            return shown;
+        }
 
         /// <summary>The bits of a look at one point. Nothing under Reduced motion.</summary>
         public static void Bits(Look k, Vector2 at, float scale = 1) => Bits(k, new[] { at }, scale);

@@ -24,6 +24,8 @@ namespace Heroes.Presentation.Abilities
             "flip-gather",                                    // snaps in on a boss's big attack (BossStage.Attack)
             "flip-daze",                                      // the stars round a dazed boss's head (BossStage.Life)
             "flip-shield-break",                              // a hero's shield running out: any team can make shields (HeroesFx.Hurt)
+            "flip-counter-break",                             // the mega break over the boss (BossSheets.MegaBreak): every fight has megas
+            "flip-heal-rise",                                 // ribbons over a healed hero (HeroesFx.HealRise): the heal boost and board heals reach any team
         };
 
         /// <summary>What a boss's own attacks play beside those (Presentation/Boss), by its element.</summary>

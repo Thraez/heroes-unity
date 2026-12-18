@@ -13,7 +13,8 @@ namespace Heroes.Presentation
         [Header("Every boss")]
         public Vector3 death = new Vector3(820, 0.95f, 1.15f);
         [Tooltip("Seconds after the death starts, so the burst follows the impact frame.")] public float deathDelay = 0.1f;
-        public Vector3 megaBreak = new Vector3(620, 0.6f, 1f);
+        [Tooltip("The boss's own burst on a mega break, when flip-counter-break is missing: width, seconds, light.")] public Vector3 megaBreak = new Vector3(620, 0.6f, 1f);
+        [Tooltip("The shell that cracks and bursts on a mega break (flip-counter-break), in the boss's accent: width, seconds, light.")] public Vector3 counterBreak = new Vector3(760, 0.9f, 1.2f);
         [Tooltip("The swirl behind a boss that charges its big attack: size at the start, size when full, light.")] public Vector3 charge = new Vector3(380, 760, 0.9f);
         [Tooltip("How strong the swirl is at the start and when full.")] public Vector2 chargeAlpha = new Vector2(0.12f, 0.45f);
         [Tooltip("The charge that draws in and snaps on the big attack (flip-gather), behind the boss: width, the frame it snaps on, light.")] public Vector3 gather = new Vector3(600, 19, 1f);
