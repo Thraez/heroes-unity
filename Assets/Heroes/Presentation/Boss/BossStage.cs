@@ -221,7 +221,18 @@ namespace Heroes.Presentation
             beat = new Beat { kind = mega ? "mega" : kind, target = target, guard = guard, sweep = row, mega = mega, t0 = t0, hit = t0 + land, end = t0 + land + Tail(mega ? "mega" : kind) };
             beatOn = true;
             if (guard >= 0) GuardFlare(guard, land);
+            if (mega) Gather(land);
             return land;
+        }
+
+        /// <summary>The boss's power draws in and snaps on the release: the sheet is started so its snap frame lands on <paramref name="land"/>, and played faster when the wind-up is shorter than the draw.</summary>
+        void Gather(float land)
+        {
+            var f = FxArt.Flip("flip-gather"); if (f == null || land <= 0) return;
+            var g = Tuning<BossSheetsTuning>.I.gather; float snap = g.y / f.fps, life = f.Length;
+            if (land < snap) { life *= land / snap; snap = land; }
+            var it = Fx.Flip(FxLayer.BoardFx, "flip-gather", HeroesFx.BossHome, g.x, life, View.ChargeGlowColour, 0, g.z, land - snap, true);
+            if (it != null) it.rt.SetAsFirstSibling();
         }
 
         /// <summary>

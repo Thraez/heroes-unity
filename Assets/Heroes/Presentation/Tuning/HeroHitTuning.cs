@@ -52,7 +52,7 @@ namespace Heroes.Presentation
         public Look brannHealed = new Look { sheet = "flip-heal-bloom", tint = C(1f, 0.66f, 0.28f), width = 250, life = 0.9f, bright = 1f, foot = 0.14f };
 
         [Header("Tide")]
-        public Look[] mirel = { new Look { sheet = "flip-water-burst", width = 512, turn = -20, bright = 1f } };
+        public Look[] mirel = { new Look { sheet = "flip-cast-water", width = 560, bright = 1f, foot = 0.375f } };
         public Look mirelHealed = new Look { sheet = "flip-heal-bloom", tint = C(0.3f, 0.95f, 0.78f), width = 270, life = 1f, bright = 1f, foot = 0.14f };
         [Tooltip("Smaller than Mirel's, thrown the way his stream came in, with bubbles.")]
         public Look[] pell = { new Look { sheet = "flip-water-burst", width = 350, turn = -90, aim = true, mirror = true, bright = 1f, bits = "tide-bubble", count = 14, bitSize = new Vector2(18, 46), bitSpeed = new Vector2(40, 220), bitLife = new Vector2(0.7f, 1.2f), bitFall = -200 } };
@@ -75,7 +75,7 @@ namespace Heroes.Presentation
 
         [Header("Sun")]
         [Tooltip("A white-gold flash on the eyes.")]
-        public Look[] dawn = { new Look { sheet = "flip-light-flash", width = 460, bright = 0.95f } };
+        public Look[] dawn = { new Look { sheet = "flip-cast-light", width = 540, bright = 0.95f } };
         [Tooltip("A gold bolt comes down on the boss like a hammer.")]
         public Look[] garro = { new Look { sheet = "flip-lightning-strike", tint = C(1f, 0.72f, 0.26f), width = 400, bright = 1.2f, foot = 0.3f, life = 0.5f, bits = "sun-glint", count = 10, bitSize = new Vector2(20, 44), bitSpeed = new Vector2(260, 700), bitWay = new Vector2(90, 170), bitFall = 1300 } };
         [Tooltip("Garro: the small bolt on each gem he forges, its foot on the gem.")]

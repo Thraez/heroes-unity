@@ -413,7 +413,7 @@ namespace Heroes.Tests.PlayMode
             { "flip-heal-bloom", new Color(0.5f, 1, 0.56f) }, { "flip-portal-swirl", new Color(0.95f, 0.42f, 0.72f) },
             { "flip-chain-1", new Color(1, 0.8f, 0.45f) }, { "flip-chain-2", new Color(0.5f, 0.85f, 1) }, { "flip-chain-3", new Color(0.8f, 1, 0.55f) },
             { "flip-ring", new Color(0.56f, 0.83f, 0.37f) }, { "flip-smoke", new Color(0.62f, 0.47f, 0.3f) }, { "flip-tumble-shard", new Color(0.9f, 0.85f, 1) },
-            { "flip-tumble-rock", new Color(0.55f, 0.45f, 0.35f) },
+            { "flip-tumble-rock", new Color(0.55f, 0.45f, 0.35f) }, { "flip-gather", new Color(0.95f, 0.5f, 0.85f) },
         };
 
         [UnityTest, Timeout(1200000)]

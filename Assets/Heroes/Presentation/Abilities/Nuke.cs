@@ -107,6 +107,7 @@ namespace Heroes.Presentation.Abilities
             // the rolling blast takes the place of the plate, the fire sheet, the hot core, the hook and the smoke after it
             bool blast = HeroHits.Play(HeroHits.Looks.vessa, at, dir);
             if (!blast) NukeSig.PlateSlam(s.art != null ? s.art.fx : null, at, dir, u);
+            else Fx.Flip(FxLayer.Impact, "flip-ring", at, u.slamRing.x, 0, u.heat, 0, u.slamRing.y, 0, true);   // the slam's shock ring runs out under the cast
             s.S.Shake(4, dir);
             s.S.HitStop(3);
             s.S.Punch(at, u.punch);
