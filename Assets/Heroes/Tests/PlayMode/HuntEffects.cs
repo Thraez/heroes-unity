@@ -310,5 +310,24 @@ namespace Heroes.Tests.PlayMode
             for (int n = 0; n < 10 && (int)pt.GetField("dropCell", NonPublic).GetValue(pocket) < 0; n++) yield return null;
             Assert.AreEqual(placed, (int)pt.GetField("dropCell", NonPublic).GetValue(pocket), "the gem flew to the wrong square (lifted from " + lifted + ")");
         }
+
+        // Bug hunt 4: with Distinct boss endings off, the counter break's BROKEN and the half-health crack no longer play on
+        // top of each other: the crack waits as it does with endings on.
+        [UnityTest]
+        public IEnumerator HalfHealthCrackWaitsForTheBreak()
+        {
+            var store = SettingsStore.I; bool brk = store.GetBool(HeroesSettings.BossBreak), end = store.GetBool(HeroesSettings.Endings);
+            try
+            {
+                store.SetBool(HeroesSettings.BossBreak, true); store.SetBool(HeroesSettings.Endings, false);
+                yield return Ready();
+                var fx = FxCapture.Game.Director; var stage = fx.Boss;
+                stage.MegaBreak();
+                fx.shown.bossHp = fx.shown.bossMax * 0.3;
+                typeof(BossStage).GetMethod("HalfBreak", NonPublic).Invoke(stage, null);
+                Assert.Less((float)typeof(BossStage).GetField("halfAt", NonPublic).GetValue(stage), 0f, "the crack played over BROKEN");
+            }
+            finally { store.SetBool(HeroesSettings.BossBreak, brk); store.SetBool(HeroesSettings.Endings, end); }
+        }
     }
 }

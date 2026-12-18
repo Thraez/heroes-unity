@@ -20,7 +20,7 @@ namespace Heroes.Presentation
         public BossView View { get; private set; }
         public bool InTransition { get; private set; }
         public bool Dead { get; private set; }
-        float defeatUntil, megaCancelledAt = -1;
+        float defeatUntil, megaCancelledAt = -1, megaBrokeAt = -1;   // megaBrokeAt: the last BROKEN, in both effects modes
         FxItem megaWarningStamp;
         internal bool ShowingDefeat => BossView.EndingsEnabled && (!Dead || HeroesFx.Now < defeatUntil);
         RectTransform parent;
@@ -158,7 +158,7 @@ namespace Heroes.Presentation
         {
             if (parent == null) parent = fx.game.BossLayer;
             Swap(G.boss.D);
-            InTransition = false; Dead = false; defeatUntil = 0; megaCancelledAt = -1; megaWarningStamp = null;
+            InTransition = false; Dead = false; defeatUntil = 0; megaCancelledAt = -1; megaBrokeAt = -1; megaWarningStamp = null;
             // whatever the old fight's attack left behind: the beat, the guard prediction, the marker state, the mega ring
             beat = default; beatOn = false;
             planGuard = -1; planGuardFrom = -1; planGuardAt = -9;
@@ -316,6 +316,7 @@ namespace Heroes.Presentation
                 megaCancelledAt = HeroesFx.Now;
                 HideMegaWarning();
             }
+            megaBrokeAt = HeroesFx.Now;
             View?.OnMegaBreak();
             HeroesAudio.Play(SoundId.BossBreak); HeroesAudio.PlayMusic(MusicId.Fight);
             if (!distinct) Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
@@ -504,7 +505,7 @@ namespace Heroes.Presentation
         {
             if (View == null || View.Cracked || halfAt >= 0 || !SettingsStore.I.GetBool(HeroesSettings.BossBreak)) return;
             if (fx.shown.bossMax <= 0 || fx.shown.bossHp > fx.shown.bossMax * Tuning<BossBreakTuning>.I.at) return;
-            if (fx.Cine.Active || beatOn || (megaCancelledAt > 0 && HeroesFx.Now - megaCancelledAt < 1.6f)) return;
+            if (fx.Cine.Active || beatOn || (megaBrokeAt > 0 && HeroesFx.Now - megaBrokeAt < 1.6f)) return;
             halfAt = HeroesFx.Now; View.CrackOpen(); HeroesAudio.Play(SoundId.BossBreak, 0.85f);
             var acc = View.pal.accent;
             Fx.ImpactFrame(View.pal.outline, fx.BossCentre, Color.Lerp(acc, Color.white, 0.5f), View.Targets, 2);
