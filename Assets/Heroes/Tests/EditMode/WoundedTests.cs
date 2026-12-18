@@ -127,5 +127,18 @@ namespace Heroes.Tests.EditMode
             }
             Assert.IsTrue(g.over); Assert.IsFalse(g.won);
         }
+
+        // The owner, 18 Dec: once the boss is angry the Revive meter and revive abilities still bring heroes back, and the
+        // switch text says so (it said nobody gets back up).
+        [Test]
+        public void WoundedTextSaysRevivesStillWorkOnceTheBossIsAngry()
+        {
+            var text = Data.LabSwitches.First(s => s.Key == "wounded").Text;
+            StringAssert.DoesNotContain("nobody gets back up", text);
+            StringAssert.Contains("Revive meter still", text);
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("wounded,revive"), Team = TeamPick.Picks(1, 1, 1, 1, 1), Contracts = new string[0], Mode = "moves" });
+            g.made = 999; Assert.IsTrue(Rules.Raging(g), "setup: the boss is angry");
+            Assert.IsTrue(Rules.CanRise(g), "the Revive meter still raises an angry boss's fallen");
+        }
     }
 }
