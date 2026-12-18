@@ -25,10 +25,10 @@ namespace Heroes.Presentation
         /// <summary>The old set, from before the switch. Its bars and numbers were cut with the rest in the second balance round (15 Dec).</summary>
         public static readonly Entry[] Old =
         {
-            new Entry("Lio Briarshot", 11, S("Overgrowth", "convert", 8, "Turns every gem of the most common other colour into Grove. Hits for #hitx.")),
-            new Entry("Wren Gloamweaver", 10, S("Eclipse", "ban", 6, "One colour stops falling for #pow{ swap| swaps}: a fallen hero's, else the lowest-rarity hero's (ties: lowest level, then lowest attack). Hits for #hitx.", pow: 4)),
+            new Entry("Lio Briarshot", 11, S("Overgrowth", "convert", 8, "Turns every gem of the most common colour other than Grove into Grove. Hero pieces keep their colour. Hits for #hitx.")),
+            new Entry("Wren Gloamweaver", 10, S("Eclipse", "ban", 6, "For #pow{ swap| swaps}, no new gems fall of the colour of the first fallen hero, or else of the lowest-rarity hero, then lowest attack. Never her own colour. Hits for #hitx.", pow: 4)),
             new Entry("Mirel Tidecall", 10, S("Undertow", "healx", 6, "Heals the team #pow% for every Tide gem on the board. Hits for #hitx.", pow: 0.04)),
-            new Entry("Garro Sunhammer", 11, S("Sunforge", "forge", 9, "Rush: #pow seconds of free swaps that do not count as moves, and matches hit 50% harder. The clock waits while gems fall. Hits for #hitx.", pow: 4, rest: 0.4)),
+            new Entry("Garro Sunhammer", 11, S("Sunforge", "forge", 9, "Rush: for #pow seconds the boss can't attack, and gem hits deal 50% more. Swaps still count for score. The clock waits while gems fall. Hits for #hitx.", pow: 4, rest: 0.4)),
             new Entry("Brann Ashward", 11, S("Rekindle", "revive", 7, "Raises fallen heroes at #pow% health, heals the rest #rest%. Hits for #hitx.", pow: 0.45, rest: 0.2)),
             new Entry("Oska Deepfang", 10, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board#ripcap, and the team heals #heal% for each.", pow: 2.5, heal: 0.02)),
             new Entry("Pyra Flint", 9, S("Kindle", "burn", 4, "Hits for #hitx, then the boss burns for #powx more over your next 4 moves.", pow: 16)),
@@ -40,10 +40,10 @@ namespace Heroes.Presentation
         /// </summary>
         public static readonly Entry[] Batch1 =
         {
-            new Entry("Lio Briarshot", 11, S("Overgrowth", "feed", 2, "Turns up to #pow gems of the most common colour into your strongest ally's colour.", pow: 5)),
-            new Entry("Mirel Tidecall", 10, S("Undertow", "wash", 2, "A wave washes away the bottom #pow{ row| rows} of gems.", pow: 1)),
+            new Entry("Lio Briarshot", 11, S("Overgrowth", "feed", 2, "Turns up to #pow gems of the most common other colour into the colour of the standing ally with the highest attack. Hero pieces keep their colour.", pow: 5)),
+            new Entry("Mirel Tidecall", 10, S("Undertow", "wash", 2, "Clears the bottom #pow{ row| rows} of gems, except gems in shells. Specials it catches go off.", pow: 1)),
             new Entry("Oska Deepfang", 10, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board#ripcap.", pow: 3)),
-            new Entry("Wren Gloamweaver", 10, S("Eclipse", "shatter", 3, "Shatters every gem of the most common colour.")),
+            new Entry("Wren Gloamweaver", 10, S("Eclipse", "shatter", 3, "Breaks every gem of the most common colour, except gems in shells. Specials it catches go off.")),
         };
 
         /// <summary>
@@ -52,8 +52,8 @@ namespace Heroes.Presentation
         /// </summary>
         public static readonly Entry[] Batch2 =
         {
-            new Entry("Orrin Stonevow", 10, S("Shield Bash", "bash", 3, "Hits for #hitx plus #rest times what is left of his own shield, then puts an #pow shield on himself again. Passive: takes strikes aimed at a neighbour for half damage while above 30% health.", pow: 40, rest: 3)),
-            new Entry("Dawn Kestrel", 9, S("Sunspot", "sunspot", 6, "Lights the middle gem for your next #moves{ move| moves}; each match through it makes the boss wait one more move, up to #cap{ time| times}. Hits for #hitx.", moves: 3, cap: 1)),
+            new Entry("Orrin Stonevow", 10, S("Shield Bash", "bash", 3, "Hits for #hitx, plus #rest damage for each point left on his Shield Bash shield, then sets that shield back to #pow. Passive: above 30% health, he takes strikes aimed at a hero beside him, at half damage.", pow: 40, rest: 3)),
+            new Entry("Dawn Kestrel", 9, S("Sunspot", "sunspot", 6, "Marks the middle square for this move and your next #moves. A match through it makes the boss wait one more move, up to #cap{ time| times}. Hits for #hitx.", moves: 3, cap: 1)),
         };
 
         /// <summary>
@@ -62,11 +62,11 @@ namespace Heroes.Presentation
         /// </summary>
         public static readonly Entry[] Batch3 =
         {
-            new Entry("Pell Shoreling", 9, S("Cast Net", "castnet", 6, "Hits for #hitx, heals the team #pow% and sinks every Tide gem to the bottom of its column. Each match that makes heals #rest% more.", pow: 0.12, rest: 0.03)),
-            new Entry("Thorne Mossback", 10, S("Living Wall", "wall", 6, "Hits for #hitx. For #moves{ move| moves}, every gem you match gives #pow shield to the hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
-            new Entry("Vessa Coalheart", 10, S("Kiln Pressure", "kiln", 9, "Gathers for #moves{ move| moves}, then hits for #hitx and #restx more for each blast that went off, up to #cap. Lets go early if it would finish the boss.", rest: 2, moves: 3, cap: 3)),
-            new Entry("Lio Briarshot", 11, S("Longshot", "longshot", 6, "Hits for #hitx. Your next #pow{ match| matches} of three or four in a line each grow by one gem.", pow: 2)),
-            new Entry("Quill Marrow", 9.5, S("Reread", "reread", 8, "Repeats the damage, healing and shields of the last ability an ally used. Always hits for at least #hitx.")),
+            new Entry("Pell Shoreling", 9, S("Cast Net", "castnet", 6, "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns. Each match a sunk gem makes right away heals #rest% more.", pow: 0.12, rest: 0.03)),
+            new Entry("Thorne Mossback", 10, S("Living Wall", "wall", 6, "Hits for #hitx. For the rest of this move and your next #moves, every gem you match gives #pow shield to the standing hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
+            new Entry("Vessa Coalheart", 10, S("Kiln Pressure", "kiln", 9, "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that went off meanwhile, up to #cap blasts. Fires early if that would finish the boss.", rest: 2, moves: 3, cap: 3)),
+            new Entry("Lio Briarshot", 11, S("Longshot", "longshot", 6, "Hits for #hitx. Your next #pow{ line| lines} of three or four made by your swap each grow by one gem, if a plain gem sits at an end.", pow: 2)),
+            new Entry("Quill Marrow", 9.5, S("Reread", "reread", 8, "Copies the damage, healing and shields of the last ability an ally used. Hits for at least #hitx. Copied healing does not raise the fallen.")),
         };
 
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
@@ -86,17 +86,17 @@ namespace Heroes.Presentation
 
         static readonly Dictionary<string, Variant[]> variants = new Dictionary<string, Variant[]>
         {
-            { "Lio Briarshot", new[] { new Variant("longshot", "Longshot: your next matches grow", In(Batch3, "Lio Briarshot")), new Variant("feed", "Feeds the strongest ally", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
-            { "Wren Gloamweaver", new[] { new Variant("shatter", "Shatters the most common colour", In(Batch1, "Wren Gloamweaver")), new Variant("ban", "Stops a colour falling", In(Old, "Wren Gloamweaver")) } },
-            { "Mirel Tidecall", new[] { new Variant("wash", "Washes away the bottom rows", In(Batch1, "Mirel Tidecall")), new Variant("healx", "Heals for Tide gems on the board", In(Old, "Mirel Tidecall")) } },
+            { "Lio Briarshot", new[] { new Variant("longshot", "Longshot: your next lines grow", In(Batch3, "Lio Briarshot")), new Variant("feed", "Turns gems into the strongest ally's colour", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
+            { "Wren Gloamweaver", new[] { new Variant("shatter", "Breaks the most common colour", In(Batch1, "Wren Gloamweaver")), new Variant("ban", "Stops a colour falling", In(Old, "Wren Gloamweaver")) } },
+            { "Mirel Tidecall", new[] { new Variant("wash", "Clears the bottom rows", In(Batch1, "Mirel Tidecall")), new Variant("healx", "Heals for Tide gems on the board", In(Old, "Mirel Tidecall")) } },
             { "Garro Sunhammer", new[] { new Variant("forge", "Rush with harder matches", In(Old, "Garro Sunhammer")) } },
             { "Brann Ashward", new[] { new Variant("revive", "Raises and heals, no shield", In(Old, "Brann Ashward")) } },
             { "Oska Deepfang", new[] { new Variant("nukex", "Hits for Tide gems on the board", In(Batch1, "Oska Deepfang")), new Variant("nukex-heal", "Hits for Tide gems on the board, and heals", In(Old, "Oska Deepfang")) } },
             { "Pyra Flint", new[] { new Variant("burn", "A burn that does not grow", In(Old, "Pyra Flint")) } },
-            { "Dawn Kestrel", new[] { new Variant("sunspot", "Lights the middle gem", In(Batch2, "Dawn Kestrel")) } },
+            { "Dawn Kestrel", new[] { new Variant("sunspot", "Match the middle to delay the boss", In(Batch2, "Dawn Kestrel")) } },
             { "Pell Shoreling", new[] { new Variant("castnet", "Cast Net: sinks the Tide gems", In(Batch3, "Pell Shoreling")) } },
             { "Thorne Mossback", new[] { new Variant("wall", "Living Wall: matches shield", In(Batch3, "Thorne Mossback")) } },
-            { "Vessa Coalheart", new[] { new Variant("kiln", "Kiln Pressure: gathers, then hits", In(Batch3, "Vessa Coalheart")) } },
+            { "Vessa Coalheart", new[] { new Variant("kiln", "Kiln Pressure: blasts build a bigger hit", In(Batch3, "Vessa Coalheart")) } },
             { "Quill Marrow", new[] { new Variant("reread", "Reread: repeats an ally", In(Batch3, "Quill Marrow")) } },
             { "Orrin Stonevow", new[] { new Variant("bash", "Hits with the shield he kept", In(Batch2, "Orrin Stonevow")) } },
         };

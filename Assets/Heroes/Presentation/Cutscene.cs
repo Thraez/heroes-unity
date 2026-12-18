@@ -1038,8 +1038,8 @@ namespace Heroes.Presentation
             { "stun", "The boss attack waits" }, { "ban", "One colour stops falling" }, { "convert", "Turns a colour into Grove" },
             { "open", "Opens the boss to more damage" }, { "piece", "Works a piece on the board" }, { "siphon", "A hit that heals the team" },
             { "shield", "A shield on every hero" }, { "selfshield", "A shield on the caster" }, { "healx", "Heals the team for every Tide gem" },
-            { "rally", "Fills every other hero's bar" }, { "revive", "Raises the fallen, heals the rest" }, { "frenzy", "Rush: free swaps" },
-            { "forge", "Rush: free swaps that hit 50% harder" }, { "stash", "Lifts a gem into the stash" },
+            { "rally", "Fills every other hero's bar" }, { "revive", "Raises the fallen, heals the rest" }, { "frenzy", "Rush: the boss waits" },
+            { "forge", "Rush: the boss waits, gem hits +50%" }, { "stash", "Lifts a gem into the stash" },
             // the second set of kinds (docs/abilities-new.md); the old kinds above stay playable
             { "feed", "Turns a colour into an ally's colour" }, { "shatter", "Shatters the most common colour" },
             { "wash", "A wave washes away the bottom rows" }, { "temper", "Forges Sun gems into blasts" },

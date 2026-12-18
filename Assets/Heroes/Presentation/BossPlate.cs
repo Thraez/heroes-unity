@@ -597,16 +597,16 @@ namespace Heroes.Presentation
                 case "spike":
                 {
                     double mul = D != null && D.Spike != 0 ? D.Spike : 1.5;
-                    return Pair("Spike", "Clear it in " + Data.PieceFuse + " moves or the hero in its column takes " + (System.Math.Abs(mul - 1) < 1e-6 ? "a full strike" : "a " + Num(mul) + "x strike"));
+                    return Pair("Spike", "Clear it or match beside it within " + Data.PieceFuse + " moves, or the hero above it takes " + (System.Math.Abs(mul - 1) < 1e-6 ? "a full strike" : "a " + Num(mul) + "x strike"));
                 }
                 case "shell":
-                    return Pair("Shell", "Holds its gem in place. " + Data.ShellHits + " matches next to it crack it: +" + Num(Data.ShellCharge) + " charge for the hero in its column");
+                    return Pair("Shell", "Holds its gem in place. " + Data.ShellHits + " matches beside it crack it and give the hero above " + Num(Data.ShellCharge) + " charge");
                 case "eye":
-                    return Pair("Eye", "While it watches, the mega charges twice as fast. Match next to it to close it");
+                    return Pair("Eye", "While it stays, a charging mega counts down twice as fast. Clear it or match beside it");
                 case "lock":
-                    return Pair("Lock", "Its gem cannot be swapped. Match that gem where it sits to break the lock");
+                    return Pair("Lock", "Its gem can't be swapped. Match that gem where it sits to break the lock");
                 default:
-                    return Pair(string.IsNullOrEmpty(kind) ? "Piece" : KindName(kind), "A boss piece on the board. Match next to it to clear it");
+                    return Pair(string.IsNullOrEmpty(kind) ? "Piece" : KindName(kind), "A boss piece. Clear it or match beside it");
             }
         }
 
@@ -615,8 +615,8 @@ namespace Heroes.Presentation
         {
             var list = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
             void Add(string key, string name, string text) => list.Add(new KeyValuePair<string, KeyValuePair<string, string>>(key, Pair(name, text)));
-            if (D.Rule == "topdmg") Add("strike", "Grudge", "Every " + D.Turns + " moves it strikes whoever hurt it most lately");
-            else if (D.Turns <= 2) Add("strike", "Swarm", "Attacks every " + D.Turns + " moves: small strikes and sweeps");
+            if (D.Rule == "topdmg") Add("strike", "Grudge", "Every " + D.Turns + " moves it strikes the hero who dealt the most damage in the last " + Rules.HistLen + " moves");
+            else if (D.Turns <= 2) Add("strike", "Swarm", "First hit after " + D.First + " moves, then every " + D.Turns + ": small strikes and sweeps");
             var seen = new HashSet<string>();
             if (D.Pat != null)
                 foreach (var kind in D.Pat)
@@ -624,11 +624,11 @@ namespace Heroes.Presentation
                     if (!seen.Add(kind)) continue;
                     switch (kind)
                     {
-                        case "frost": Add("frost", "Frost", "Ices " + D.Ice + " gems. Iced gems cannot move for " + D.Thaw + " moves"); break;
-                        case "slash": Add("slash", "Slash", "Freezes a whole column for " + D.SlashThaw + " moves and hits the hero standing in it"); break;
-                        case "silence": Add("silence", "Silence", "A silenced hero loses its charge and cannot charge for " + D.HushMoves + " moves"); break;
-                        case "drain": Add("drain", "Drain", "Takes " + Pct(D.DrainAll > 0 ? D.DrainAll : D.Drain) + "% of every hero's charge"); break;
-                        case "sweep": if (D.Turns > 2) Add("sweep", "Sweep", "Hits the whole team at once"); break;
+                        case "frost": Add("frost", "Frost", "Hits the team and freezes up to " + D.Ice + " gems for " + D.Thaw + " moves"); break;
+                        case "slash": Add("slash", "Slash", "Hits one hero and freezes their column for " + D.SlashThaw + " moves"); break;
+                        case "silence": Add("silence", "Silence", "Empties one hero's bar and stops it filling for " + D.HushMoves + " moves"); break;
+                        case "drain": Add("drain", "Drain", "Takes " + Pct(D.DrainAll > 0 ? D.DrainAll : D.Drain) + "% of each standing hero's charge"); break;
+                        case "sweep": if (D.Turns > 2) Add("sweep", "Sweep", "Hits the whole team"); break;
                     }
                 }
             if (D.Mega != null)
@@ -636,7 +636,7 @@ namespace Heroes.Presentation
                 string what = Num(D.Mega.Mul) + "x " + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";
                 if (D.Mega.Hush) what += " that silences";
-                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (roots ? "Clear its roots off the board to make it drop its arm" : counter ? "Clear the squares it marks to stop it" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to break it"));
+                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (roots ? "Break every rooted gem to stop it. Each root left adds damage" : counter ? "Break the gem on every marked square to stop it. Each one left adds damage" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to stop it"));
             }
             if (list.Count == 0) Add("strike", "Boss", D.Line ?? "");
             return list;
