@@ -42,7 +42,7 @@ namespace Heroes.Presentation.Abilities
         public static HashSet<string> For(IEnumerable<string> kinds, int bossElement)
         {
             var need = new HashSet<string>(always); var u = HeroHits.Looks;
-            foreach (var kind in kinds) { need.UnionWith(u.Sheets(kind)); if (kind == "nuke" || kind == "kiln") need.Add("flip-ring"); }   // the shock ring under Vessa's cast (Nuke.cs)
+            foreach (var kind in kinds) { need.UnionWith(u.Sheets(kind)); if (kind == "nuke" || kind == "kiln") need.Add("flip-ring"); if (kind == "shield") need.Add("flip-dust-puff"); }   // the shock ring under Vessa's cast (Nuke.cs); Bark Ward's dust (Shield.cs)
             if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
             return need;
         }
