@@ -101,5 +101,28 @@ namespace Heroes.Tests
             g.sg[20] = 1; var w = SwapWorth.Of(g, 22, 17);
             Assert.GreaterOrEqual(w.Blasts, 1); Assert.Greater(w.Damage, plain * 2);
         }
+
+        // Finding 6: with the Combo meter on, a swap whose last combo hit beats the boss says so, not only the damage.
+        [Test]
+        public void ALethalComboLastHitBeatsTheBoss()
+        {
+            int seen = 0;
+            for (int seed = 1; seed <= 40 && seen < 5; seed++)
+            {
+                var f = Rules.NewGame(new GameOptions { Seed = seed, Boss = 0, Mode = "moves", Lab = Lab.Parse("combo") });
+                for (int j = 0; j < 25 && seen < 5; j++) foreach (int s in new[] { 1, 5 })
+                    {
+                        if (j + s >= 25 || (s == 1 && j % 5 == 4)) continue;
+                        var w = SwapWorth.Of(f, j, j + s); if (!w.Ok || w.Links < 2 || w.Wins) continue;
+                        seen++;
+                        var g = GameCopy.Of(f); g.boss.Hp = w.Damage;
+                        var at = SwapWorth.Of(g, j, j + s);
+                        Assert.IsTrue(at.Wins, "seed " + seed + " swap " + j + "+" + s + ": " + at.Damage + " damage on a boss with " + g.boss.Hp + " left, and no Beats the boss");
+                        g.boss.Hp = w.Damage + 1;
+                        Assert.IsFalse(SwapWorth.Of(g, j, j + s).Wins, "one more health and it lives");
+                    }
+            }
+            Assert.Greater(seen, 0, "no chain in sight on 40 boards");
+        }
     }
 }
