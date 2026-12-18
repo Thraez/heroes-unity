@@ -86,7 +86,7 @@ namespace Heroes.Presentation
             UiParts.Section(list, "How it attacks");
             Chips(MenuText.Attacks(d, lab.pieces));
             foreach (var s in MenuText.AttackLines(d, lab.pieces, sooner, timed)) Para(s);
-            if (d.Mega != null) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d))); }
+            if (d.Mega != null) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d))); }
             if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements)); }
             var board = MenuText.BoardLines(d, lab.pieces);
             if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }

@@ -65,6 +65,21 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(20); FxCapture.Shot("try_roots_5_dropped");
         }
 
+        [UnityTest]
+        public IEnumerator SpreadingEmbers()
+        {
+            yield return Begin("spread", 3); var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
+            foreach (var h in g.team) h.Max = h.Hp = 1e6;
+            b.N = 1; b.NN = 1; b.Kind = "strike"; b.Alt = null; b.Frost = null; b.Broken = false; b.Timer = 5;
+            foreach (int j in new[] { 11, 13 }) if (g.hpc[j] < 0) g.piece[j] = new Piece { K = "ember", N = 0 };
+            g.piece[11].Spark = 0; if (g.piece[13] != null) g.piece[13].Spark = 2;
+            yield return FxCapture.Frames(60); FxCapture.Shot("try_spread_1_sparks"); Assert.Greater(Rules.Sparks(g).Count, 0);
+            int was = Rules.EmberCount(g); g.pendTick = 1; yield return FxCapture.Frames(50); Assert.Greater(Rules.EmberCount(g), was); FxCapture.Shot("try_spread_2_spread");
+            b.N = 3; b.Kind = "mega"; b.Timer = 3; yield return FxCapture.Frames(40); FxCapture.Shot("try_spread_3_wildfire_charging");
+            for (int j = 0; j < 25; j++) if (g.piece[j] != null && g.piece[j].K == "ember") g.piece[j] = null;
+            yield return FxCapture.Frames(30); FxCapture.Shot("try_spread_4_all_out");
+        }
+
         static GameObject Cell(int j) => GameObject.Find("Cell" + j);
 
         [UnityTest]

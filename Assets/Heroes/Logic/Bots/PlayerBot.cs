@@ -146,7 +146,11 @@ namespace Heroes.Logic.Bots
             // Marks stay listed after the counter breaks, so they are safe.
             double stop = (bs.Marks != null ? CounterStop : MegaStop) * MegaCare; if (bs.Kind == "mega") v += bs.Broken ? stop : stop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
             v += 25 * Math.Min(4, bs.Timer);
-            if (g.piece != null) foreach (var p in g.piece) if (p != null) v -= p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
+            // Lab 'spread': an ember is worth the share of Wildfire it adds, on the same scale as a marked square (CounterStop for all
+            // of it), and a spark half of one more. MegaCare 0 prices them at nothing, for the all-out against ignoring test.
+            bool spread = Rules.SpreadOn(g.lab, bs.D);
+            if (spread) v -= MegaCare * CounterStop * SpreadHit * (Rules.EmberCount(g) + 0.5 * Rules.Sparks(g).Count);
+            if (g.piece != null) foreach (var p in g.piece) if (p != null && !(spread && p.K == "ember")) v -= p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
             if (g.hpc != null) v += Pieces(g);
             return v + Ahead * Offers(g);
         }

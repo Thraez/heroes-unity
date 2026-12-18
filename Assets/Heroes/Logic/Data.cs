@@ -263,6 +263,12 @@ namespace Heroes.Logic
         // Lab 'roots': the Colossus's mega starts with RootStart roots (two by two) and holds at most RootMost. Each one left
         // costs a sixth of CounterHit, the same price as a marked square.
         public const int RootStart = 2, RootMost = 6;
+        // Lab 'spread' (spreading embers, 18 Dec): the Cinder Swarm lights SpreadSeed embers on the first attack of every Wildfire
+        // cycle. Every move SpreadMoves of them spread to a gem next door, up to SpreadCap on the board. Wildfire takes SpreadHit
+        // of every hero's full health for each ember left. Two arms were tried (docs/spreading-embers.md): A spreads 1 a move at
+        // 10% each up to 6, B (the owner's idea) spreads 2 a move at 5% each up to 12. Both top out at 60%.
+        public static int SpreadSeed = 2, SpreadMoves = 1, SpreadCap = 6;
+        public static double SpreadHit = 0.1;
         // Lab 'specialcombo': what a piece adds when a blast or a prism catches it, by its piece power. Mirel heals ComboHeal of full
         // health and Thorne shields the hero above ComboShield for each gem broken, Sola fills ComboCharge of every bar, and
         // a hero with nothing of its own hits for ComboHit attacks.
@@ -302,6 +308,7 @@ namespace Heroes.Logic
             new SwitchDef("boardcast", "Casts read the board", "Casts read the board: an ability grows with what is on the board when it goes off. Vessa hits 20% harder for each blast on the board not in a shell, up to 4. Thorne's shield is 15% bigger for each row his own piece sits down from the top, so it needs his piece on the board. The bonus shows on the hero's card before the cast"),
             new SwitchDef("specialcombo", "Hero and blast combos", "Hero and blast combos: a hero piece caught by a blast or a prism does something extra, set by its piece power. Anvil (Vessa's) breaks the plain gems around it after the gems land. Spring (Mirel's) heals standing heroes for each gem broken. Bark (Thorne's) shields the hero above each gem broken. Light Feet (Sola's) fills every bar a little. Moth (Wren's) sets off one more blast. Temper adds nothing, since it already widens the blast. Any other power hits the boss once. Needs Hero pieces"),
             new SwitchDef("roots", "Colossus roots", "Colossus roots: while its arm is raised for the Hollow Crush, roots grow on the board, four squares at first and up to six. Break the gem on each one and the arm drops and the boss is dazed. A shoot shows where the next root may grow. Clear the root it comes from and it withers. Each root left costs the target a third of its full health. It also leaves its spikes out and places only shells"),
+            new SwitchDef("spread", "Spreading embers", "Spreading embers: the Cinder Swarm lights 2 embers on the first attack of every Wildfire cycle, and every move the fire spreads to a gem next to an ember; a spark shows where it goes next. A match next to an ember puts it out, and so does clearing its gem. When Wildfire lands it takes a share of every hero's health for each ember left, shown on its intent. With no ember left it fizzles and the swarm is dazed. Damage no longer stops Wildfire, and a full Daze meter only holds it back. Only the Cinder Swarm; works without Boss pieces"),
             new SwitchDef("swapcredit", "Swap credit", "Swap credit: only the first matches through either swapped gem charge bars, and later chain links don't. To make up for it, every bar needs 40% less charge"),
             new SwitchDef("freepick", "Free picks", "Free picks: any 5 heroes, and colours may repeat. Standing heroes of one colour share its damage and charge. Matches of a colour nobody has make a random hero hit, with no charge"),
             new SwitchDef("elements", "Elements", "Elements: Tide beats Ember, Ember beats Grove, Grove beats Tide, and Sun and Dusk beat each other. Hits on a boss your colour beats do 50% more, and 25% less on one that beats you. The boss page shows both"),

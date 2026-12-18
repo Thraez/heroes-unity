@@ -125,7 +125,97 @@ namespace Heroes.Logic
         /// <summary>Lab 'roots': this boss's mega grows roots (the Colossus, the one boss whose strikes leave shells).</summary>
         public static bool RootsOn(Lab lab, BossDef d) => lab != null && d != null && lab.roots && d.RootShells > 0;
         /// <summary>This boss's mega is stopped by clearing squares, not by damage: the boss counter, or the Colossus's roots.</summary>
-        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter || RootsOn(lab, d);
+        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter && !SpreadOn(lab, d) || RootsOn(lab, d);
+        /// <summary>Lab 'spread': the Cinder Swarm's embers spread every move and feed Wildfire (the one boss whose sweeps light
+        /// embers). It takes the place of the boss counter and of damage to break Wildfire.</summary>
+        public static bool SpreadOn(Lab lab, BossDef d) => lab != null && d != null && lab.spread && d.Embers > 0;
+        static bool IsEmber(Piece p) => p != null && p.K == "ember";
+        /// <summary>The embers on the board.</summary>
+        public static int EmberCount(Game g) { int n = 0; if (g.piece != null) foreach (var p in g.piece) if (IsEmber(p)) n++; return n; }
+        /// <summary>Lab 'spread': what Wildfire takes off every hero if it lands now, as a share of full health.</summary>
+        public static double EmberShare(Game g) => SpreadHit * Math.Min(SpreadCap, EmberCount(g));
+        static readonly int[] Side = { -Gemc, 1, Gemc, -1 };
+        /// <summary>The cell on side s of j (0 up, 1 right, 2 down, 3 left), or -1 off the board.</summary>
+        public static int SideCell(Game g, int j, int s)
+        {
+            int r = j / Gemc, c = j % Gemc;
+            if ((s == 0 && r == 0) || (s == 2 && r == g.GR - 1) || (s == 1 && c == Gemc - 1) || (s == 3 && c == 0)) return -1;
+            return j + Side[s];
+        }
+        // A cell the fire can take: a gem with no piece, no ice and no hero piece on it.
+        static bool Burnable(Game g, int j) => j >= 0 && g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && HeroAt(g, j) < 0;
+        /// <summary>The sparks the board shows: each ember that spreads after this move, and the cell it spreads to.</summary>
+        public static List<(int from, int to)> Sparks(Game g)
+        {
+            var l = new List<(int, int)>(); if (g.piece == null) return l;
+            for (int j = 0; j < g.piece.Length; j++) { var p = g.piece[j]; if (IsEmber(p) && p.Spark >= 0) { int t = SideCell(g, j, p.Spark); if (t >= 0) l.Add((j, t)); } }
+            return l;
+        }
+        // The first attack of a Wildfire cycle lights SpreadSeed embers, whatever the attack is.
+        static void SeedEmbers(Game g)
+        {
+            var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (Burnable(g, j)) free.Add(j);
+            // straight on, not through PlaceIn: an ember never blocks a swap, so its plays check would only refuse on a board
+            // that already has few plays
+            for (int i = 0; i < SpreadSeed && EmberCount(g) < SpreadCap && free.Count > 0; i++)
+            {
+                int at = Pick(g, free.Count), j = free[at]; free.RemoveAt(at); g.piece[j] = new Piece { K = "ember", N = 0 };
+                g.Pst("placed"); g.Pst("p_ember"); Ev(g, E("piece").Add("op", "place").Add("k", "ember").Add("j", j).Add("by", "seed"));
+            }
+            PlanSparks(g);
+        }
+        // Picks the sparks for the next move, a move ahead so the board can show them: SpreadMoves embers, each toward a side
+        // the fire can take, never two on one cell, never past SpreadCap.
+        static void PlanSparks(Game g)
+        {
+            var l = new List<(int j, int s)>();
+            for (int j = 0; j < g.piece.Length; j++)
+            {
+                var p = g.piece[j]; if (!IsEmber(p)) continue; p.Spark = -1;
+                for (int s = 0; s < 4; s++) { int t = SideCell(g, j, s); if (t >= 0 && Burnable(g, t)) l.Add((j, s)); }
+            }
+            int n = Math.Min(SpreadMoves, SpreadCap - EmberCount(g));
+            for (int i = 0; i < n && l.Count > 0; i++)
+            {
+                var at = l[Pick(g, l.Count)]; g.piece[at.j].Spark = at.s; int t = SideCell(g, at.j, at.s);
+                l.RemoveAll(x => x.j == at.j || SideCell(g, x.j, x.s) == t);
+            }
+        }
+        // One move of the boss's clock: every ember with a spark lights the gem it points at. The spark rode the ember as it
+        // fell; an ember put out took its spark with it. When the cell it points at is taken by now, it takes another side.
+        static void SpreadEmbers(Game g)
+        {
+            var go = new List<(int j, int s)>();
+            for (int j = 0; j < g.piece.Length; j++) { var p = g.piece[j]; if (IsEmber(p) && p.Spark >= 0) { go.Add((j, p.Spark)); p.Spark = -1; } }
+            foreach (var (j, s) in go)
+            {
+                if (EmberCount(g) >= SpreadCap) break;
+                int t = SideCell(g, j, s);
+                if (t < 0 || !Burnable(g, t))
+                {
+                    var alt = new List<int>(); for (int q = 0; q < 4; q++) { int u = SideCell(g, j, q); if (u >= 0 && Burnable(g, u)) alt.Add(u); }
+                    if (alt.Count == 0) continue; t = alt[Pick(g, alt.Count)];
+                }
+                g.piece[t] = new Piece { K = "ember", N = 0 }; g.Pst("spread");
+                Ev(g, E("piece").Add("op", "spread").Add("k", "ember").Add("j", t).Add("from", j));
+            }
+            PlanSparks(g);
+        }
+        // Wildfire burns up every ember left; the next cycle starts clean.
+        static void BurnOut(Game g)
+        {
+            for (int j = 0; j < g.piece.Length; j++) if (IsEmber(g.piece[j])) { g.piece[j] = null; Ev(g, E("piece").Add("op", "clear").Add("k", "ember").Add("j", j).Add("by", "wildfire")); }
+        }
+        // Lab 'spread': an ember put out says by which link of the move (1 is the player's own match, later ones falling gems) and
+        // whether an ability's clear did it.
+        static GameEvent Doused(Game g, GameEvent e, bool cast)
+        {
+            if (!SpreadOn(g.lab, g.boss.D) || g.res == null) return e;
+            g.Pst(cast ? "embers_cast" : g.res.Chain <= 1 ? "embers_you" : "embers_fall");
+            return e.Add("chain", g.res.Chain).Add("cast", cast);
+        }
+        // Boss pieces on the board, for the PieceMax cap. Embers under 'spread' have their own cap.
+        static int BossPieces(Game g) { bool s = SpreadOn(g.lab, g.boss.D); int n = 0; foreach (var p in g.piece) if (p != null && !(s && p.K == "ember")) n++; return n; }
         /// <summary>Lab 'counter': the mega being planned marks its patch, lying or standing, away from shells when it can (a
         /// shelled gem needs two matches next to it first). Does nothing with the switch off.</summary>
         public static void MarkCounter(Game g)
@@ -214,7 +304,7 @@ namespace Heroes.Logic
         }
         static bool PlacePiece(Game g, string kind)
         {
-            if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return false; }
+            if (BossPieces(g) >= PieceMax) { g.Pst("full"); return false; }
             var free = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && HeroAt(g, j) < 0 && ((kind != "spike" && kind != "ember") || g.team[j % Gemc].Hp > 0)) free.Add(j);
             return PlaceIn(g, kind, free, kind == "ember" ? "embers" : null);
         }
@@ -238,7 +328,7 @@ namespace Heroes.Logic
             int n = g.boss.D.RootShells; if (n <= 0 || !g.lab.pieces || g.over || h == null || h.Hp <= 0) return;
             for (int i = 0; i < n; i++)
             {
-                if (g.piece.Count(p => p != null) >= PieceMax) { g.Pst("full"); return; }
+                if (BossPieces(g) >= PieceMax) { g.Pst("full"); return; }
                 var free = new List<int>(); for (int r = 0; r < g.GR; r++) { int j = r * Gemc + h.Slot; if (g.piece[j] == null && g.ice[j] == 0 && g.gems[j] >= 0 && HeroAt(g, j) < 0) free.Add(j); }
                 if (!PlaceIn(g, "shell", free, "root")) return;
             }
@@ -248,7 +338,7 @@ namespace Heroes.Logic
             var b = g.boss; var D = b.D;
             for (int j = 0; j < g.piece.Length; j++)
             {
-                var p = g.piece[j]; if (p == null || (p.K != "spike" && p.K != "ember") || --p.N > 0) continue;
+                var p = g.piece[j]; if (p == null || (p.K != "spike" && p.K != "ember") || (p.K == "ember" && SpreadOn(g.lab, D)) || --p.N > 0) continue;   // embers under 'spread' feed Wildfire instead
                 bool ember = p.K == "ember";
                 g.piece[j] = null; g.Pst(ember ? "burned" : "exploded"); int col = j % Gemc; var h = g.team[col];
                 Ev(g, E("piece").Add("op", "boom").Add("k", p.K).Add("j", j).Add("slot", col));
@@ -257,11 +347,11 @@ namespace Heroes.Logic
             }
             if (g.lab.wants) FlushHurt(g);
         }
-        static void PieceHit(Game g, int j)
+        static void PieceHit(Game g, int j, bool cast = false)
         {
             var p = g.piece[j]; if (p == null) return;
             if (p.K == "spike") { g.piece[j] = null; g.Pst("defused"); Ev(g, E("piece").Add("op", "defuse").Add("k", "spike").Add("j", j)); }
-            else if (p.K == "ember") { g.piece[j] = null; g.Pst("doused"); Ev(g, E("piece").Add("op", "defuse").Add("k", "ember").Add("j", j)); }
+            else if (p.K == "ember") { g.piece[j] = null; g.Pst("doused"); Ev(g, Doused(g, E("piece").Add("op", "defuse").Add("k", "ember").Add("j", j), cast)); }
             else if (p.K == "eye") { g.piece[j] = null; g.Pst("eyes"); Ev(g, E("piece").Add("op", "clear").Add("k", "eye").Add("j", j)); }
             else if (p.K == "shell")
             {
@@ -293,6 +383,13 @@ namespace Heroes.Logic
         static void BossAttack(Game g)
         {
             var b = g.boss; var D = b.D; double mul = BossPower(g) * g.dmgMul; var M = D.Mega; string k = b.Kind;
+            bool spread = SpreadOn(g.lab, D);
+            if (spread && b.N % MegaEvery == 0) SeedEmbers(g);   // first, so a piece turn opening the cycle seeds too
+            if (k == "mega" && spread && EmberCount(g) == 0)
+            {
+                // Lab 'spread': no ember left, so Wildfire fizzles and the swarm is dazed (this Tick's own count-down is done)
+                g.megaFizz++; g.vuln = Math.Max(g.vuln, BrkMoves); Ev(g, E("megafizz").Add("embers", true)); b.N++; PlanAttack(g); return;
+            }
             if (k == "piece")
             {
                 if (PlacePiece(g, b.Pk)) { Ev(g, E("bossatk").Add("kind", "piece").Add("sweep", false).Add("target", -1).Add("pk", b.Pk)); b.Pn++; b.N++; b.NN++; PlanAttack(g); return; }
@@ -306,12 +403,16 @@ namespace Heroes.Logic
             // sends the attack where the rules land it
             bool strikes = h != null && (k == "mega" ? M.Kind != "sweep" : k != "sweep" && k != "frost" && k != "slash" && k != "drain" && k != "veil" && k != "silence");
             var guard = strikes ? GuardOf(g, h) : null;
-            Ev(g, E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1).Add("guard", guard != null ? guard.Slot : -1));
+            var atk = E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1).Add("guard", guard != null ? guard.Slot : -1);
+            if (k == "mega" && spread) atk.Add("embers", Math.Min(SpreadCap, EmberCount(g)));
+            Ev(g, atk);
             if (k == "mega")
             {
                 g.megaLanded++;
                 double left = MarksOn(g.lab, D) && b.Marks != null ? (double)b.Marks.Count / b.MegaNeed : -1;   // the share of the marks not cleared
-                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, left >= 0 ? x.Max * CounterSweep * left : D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
+                double share = spread ? EmberShare(g) : -1;   // Lab 'spread': a share of full health for each ember left
+                if (spread) BurnOut(g);
+                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, share >= 0 ? x.Max * share : left >= 0 ? x.Max * CounterSweep * left : D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
                 else if (h != null) { var hit = StrikeHero(g, h, left >= 0 ? h.Max * CounterHit * left : D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); }
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
@@ -320,7 +421,7 @@ namespace Heroes.Logic
             {
                 foreach (var x in Living(g)) HurtHero(g, x, D.Sweep * mul, 0);
                 // Embers (Cinder Swarm): with Boss pieces on, a sweep lights gems that burn their column's hero if left.
-                if (!g.over && g.lab.pieces) for (int i = 0; i < D.Embers; i++) if (!PlacePiece(g, "ember")) break;
+                if (!g.over && g.lab.pieces && !spread) for (int i = 0; i < D.Embers; i++) if (!PlacePiece(g, "ember")) break;   // under 'spread' the cycle's seeding lights them
             }
             else if (k == "frost")
             {
@@ -407,7 +508,7 @@ namespace Heroes.Logic
             if (b.Brk >= b.BrkMax)
             {
                 b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
-                bool held = MarksLeft(g) > 0;   // Lab 'counter': only the marks stop a mega; a daze buys time for them
+                bool held = MarksLeft(g) > 0 || SpreadOn(g.lab, b.D);   // Lab 'counter' / 'spread': only the marks or the embers stop a mega; a daze buys time
                 if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
                 Ev(g, E("break").Add("mega", b.Kind == "mega" && !held));
             }
@@ -441,7 +542,7 @@ namespace Heroes.Logic
             if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
             var hitEv = E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big); if (pot >= 0) hitEv.Add("pot", pot); if (fin) hitEv.Add("fin", true); Ev(g, hitEv);
             if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
-            if (b.Kind == "mega" && !b.Broken && b.Marks == null) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
+            if (b.Kind == "mega" && !b.Broken && b.Marks == null && !SpreadOn(g.lab, b.D)) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
             if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }
             return d;
@@ -981,6 +1082,7 @@ namespace Heroes.Logic
             if (g.stage != stage) return;   // nor does the rest of the tick: the next boss gets its full opening wait
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
             var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
+            if (SpreadOn(g.lab, b.D) && !(b.Kind == "mega" && b.Timer <= 1)) SpreadEmbers(g);   // every move but the one Wildfire lands on
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
             else if (RootsOn(g.lab, b.D)) GrowRoot(g);
             else if (b.D.ChillThaw > 0)
@@ -1212,7 +1314,7 @@ namespace Heroes.Logic
         static void ResolveStep(Game g)
         {
             var groups = FindGroups(g);
-            bool pops = g.res.Pops != null && g.res.Pops.Count > 0;
+            bool pops = g.res.Pops != null && g.res.Pops.Count > 0, cast = pops;   // cast: an ability's clear is in this step
             if (g.links >= MoveLinkMax && (groups.Count > 0 || g.res.Fuse || AnyPrimed(g) || pops)) { StopMove(g); groups = FindGroups(g); pops = false; }
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
@@ -1396,12 +1498,12 @@ namespace Heroes.Logic
                 {
                     var nb = new InsertionSet();
                     foreach (int j in gr.Cells) { int r = j / Gemc, c = j % Gemc; if (r > 0) nb.Add(j - Gemc); if (r < g.GR - 1) nb.Add(j + Gemc); if (c > 0) nb.Add(j - 1); if (c < Gemc - 1) nb.Add(j + 1); }
-                    foreach (int j in nb) if (!gone[j]) PieceHit(g, j);
+                    foreach (int j in nb) if (!gone[j]) PieceHit(g, j, cast);
                 }
                 for (int j = 0; j < G.Length; j++) if (gone[j] && g.piece[j] != null)
                     {
                         var p = g.piece[j]; g.piece[j] = null; if (p.K == "spike") g.Pst("defused"); else if (p.K == "ember") g.Pst("doused"); else if (p.K == "eye") g.Pst("eyes"); else if (p.K == "lock") g.Pst("locks");
-                        Ev(g, E("piece").Add("op", "clear").Add("k", p.K).Add("j", j));
+                        var ce = E("piece").Add("op", "clear").Add("k", p.K).Add("j", j); Ev(g, p.K == "ember" ? Doused(g, ce, cast) : ce);
                     }
             }
             for (int j = 0; j < G.Length; j++) if (gone[j]) { G[j] = -1; S[j] = 0; g.ice[j] = 0; }
