@@ -14,115 +14,119 @@ namespace Heroes.Presentation
     {
         sealed class Line
         {
-            public readonly string Label, Help, OldLabel, OldHelp;
-            public Line(string label, string help, string oldLabel, string oldHelp) { Label = label; Help = help; OldLabel = oldLabel; OldHelp = oldHelp; }
+            public readonly string Label, Help, OldLabel, OldHelp, ShippedLabel, ShippedHelp;
+            // shippedLabel, shippedHelp: the words the asset got from this table before the 18 Dec rewrite, so those are
+            // replaced too. Null when that word did not change.
+            public Line(string label, string help, string oldLabel, string oldHelp, string shippedHelp = null, string shippedLabel = null)
+            { Label = label; Help = help; OldLabel = oldLabel; OldHelp = oldHelp; ShippedHelp = shippedHelp; ShippedLabel = shippedLabel; }
         }
 
         // key, new label, new help, then the old label and help exactly as the asset has them. The old Mode help really does
         // read "3ff999999999999a seconds": that was a number printed as hex, one more reason to replace it.
         static readonly Dictionary<string, Line> lines = new Dictionary<string, Line>
         {
-            { "gate", new Line("Wait for boss hits", "Your moves wait while a boss attack plays.",
-                "Wait for boss hits to land", "Input is held while a boss attack plays. In timed mode this stays off because the clock keeps running.") },
-            { "shapes", new Line("Spell shapes", "Square heals, L hits, T shields.",
-                "Spell shapes", "Spell shapes: square heals, L hits, T shields") },
-            { "boosts", new Line("Boosts", "Pick a boost at half health and between bosses.",
-                "Boosts", "Boost picks at half health and between bosses") },
-            { "revive", new Line("Revive meter", "6 matches of a fallen hero's colour bring it back.",
-                "Revive meter", "Revive meter: matches of a downed hero's colour revive it (6 fills it up)") },
-            { "wounded", new Line("Wounded heroes", "A hero at 0 health stays and hits at half strength. A heal or 6 matches bring it back until the boss is angry; revives always do.",
-                "Wounded heroes", "A hero at 0 health stays and hits at half strength. A heal or 6 matches bring it back, until the boss is angry.") },
-            { "combo", new Line("Combo meter", "A chain's last multiplier counts for the whole move.",
-                "Combo meter", "Combo meter: a move's plain damage adds up beside the boss and every link of a chain raises one multiplier. When the chain ends the last multiplier counts for the whole move, and what it adds lands as one last hit. Abilities are not part of it") },
-            { "counter", new Line("Boss counter", "A mega marks six squares. Clear them all before it lands, or it can kill.",
-                "Boss counter", "Boss counter: the boss's mega marks six squares of the board, two by three. Clear the gem on each one before the mega lands and the mega is stopped and the boss dazed. Each square left costs the target a third of its health, or every hero a sixth when the mega hits the whole team. Damage no longer stops a mega, and a full Daze meter only holds it back") },
-            { "boardcast", new Line("Casts read the board", "Vessa and Thorne cast stronger when the board is set up for them.",
-                "Casts read the board", "Casts read the board: an ability grows with what is on the board when it goes off. Vessa hits 20% harder for each blast waiting on the board, up to 4. Thorne's shield is 15% bigger for each row his own piece sits down from the top. The bonus shows on the hero's card before the cast") },
-            { "specialcombo", new Line("Hero and blast combos", "A hero piece caught by a blast or prism does something extra.",
-                "Hero and blast combos", "Hero and blast combos: a hero piece caught by a blast or a prism does something extra. Vessa breaks the gems around her. Mirel heals the team for each gem broken. Thorne shields the hero over each gem broken. Sola fills every bar a little. Wren sends a second moth. Everyone else hits the boss once. Needs Hero pieces") },
-            { "roots", new Line("Colossus roots", "Its big attack grows roots on the board. Clear them to make it drop its arm.",
-                "Colossus roots", "Colossus roots: while its arm is raised for the Hollow Crush, roots grow on the board, four squares at first and up to six. Clear the gem on each one and the arm drops and the boss is dazed. A shoot shows where the next root will grow; clear the root it comes from and it withers. Each root left costs the target a third of its health. It also leaves its spikes out and places only shells") },
-            { "swapcredit", new Line("Swap credit", "Only the swapped gem charges bars. Bars are 40% smaller.",
-                "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)") },
-            { "freepick", new Line("Free picks", "Any 5 heroes. Colours may repeat.",
-                "Free picks", "Free picks: any 5 of the 17 heroes, colours may repeat; heroes of one colour share its matches, and a colour nobody has makes a random hero attack") },
-            { "elements", new Line("Elements", "Hitting a boss's weak element does x1.5.",
-                "Elements", "Elements: Tide > Ember > Grove > Tide, Sun and Dusk beat each other; x1.5 on a boss you beat, x0.75 on one that beats you") },
-            { "wants", new Line("Hero wants", "Each hero charges faster from one kind of match.",
-                "Wants", "Wants: each hero has one trigger that charges its bar more (shown on the pick cards)") },
-            { "tapfire", new Line("Tap to fire", "A full bar waits for your tap instead of firing.",
-                "Tap to fire", "Tap to fire: a full bar waits, glowing, until you tap the hero (no move spent); drains and silences still wipe a held bar") },
-            { "teamup", new Line("Team-up", "Abilities fired on the same move hit harder.",
-                "Team-up", "Team-up: abilities fired on the same move hit 25% harder per extra hero (15% with tap to fire); three or more add a joint finisher") },
-            { "break", new Line("Daze meter", "Fill it and the boss skips a hit, then takes 50% more.",
-                "Break meter", "Break meter: strong-element damage and every ability fill it (with Elements off, ability damage only); full, the boss skips its next attack, takes +50% for 2 moves and a mega in progress is cancelled") },
-            { "pieces", new Line("Boss board pieces", "The boss puts spikes, shells, eyes and locks on the board.",
-                "Boss pieces", "Boss pieces: the boss puts spikes (3-move fuse, then a heavy hit on the hero in that column), shells (two matches next to one crack it), eyes (the mega charges twice as fast) and locks on the board") },
-            { "fusion", new Line("Combine special gems", "Swap two special gems together for a bigger blast.",
-                "Special fusion", "Special fusion: swapping two special gems always works. Blast + blast clears a 3-wide cross, blast + prism turns every gem of the blast's colour into blasts, prism + prism clears the board") },
-            { "swapplaces", new Line("Swap places", "Drag a hero onto a neighbour to trade columns.",
-                "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack") },
+            { "gate", new Line("Wait for boss hits", "In moves mode, your swaps wait while a boss hit plays.",
+                "Wait for boss hits to land", "Input is held while a boss attack plays. In timed mode this stays off because the clock keeps running.", "Your moves wait while a boss attack plays.") },
+            { "shapes", new Line("Spell shapes", "A square of 4 heals, an L of 5 hits and delays the boss, a T or plus of 5 shields.",
+                "Spell shapes", "Spell shapes: square heals, L hits, T shields", "Square heals, L hits, T shields.") },
+            { "boosts", new Line("Boosts", "Pick a boost when the boss drops below half health, and between bosses.",
+                "Boosts", "Boost picks at half health and between bosses", "Pick a boost at half health and between bosses.") },
+            { "revive", new Line("Revive meter", "Matching a fallen hero's colour fills a meter that brings them back.",
+                "Revive meter", "Revive meter: matches of a downed hero's colour revive it (6 fills it up)", "6 matches of a fallen hero's colour bring it back.") },
+            { "wounded", new Line("Wounded heroes", "At 0 health a hero can't cast but its colour still hits, at half strength. Heals and matches raise it until the boss is angry.",
+                "Wounded heroes", "A hero at 0 health stays and hits at half strength. A heal or 6 matches bring it back, until the boss is angry.", "A hero at 0 health stays and hits at half strength. A heal or 6 matches bring it back until the boss is angry; revives always do.") },
+            { "combo", new Line("Combo meter", "A chain's last damage boost also counts for its earlier gem hits.",
+                "Combo meter", "Combo meter: a move's plain damage adds up beside the boss and every link of a chain raises one multiplier. When the chain ends the last multiplier counts for the whole move, and what it adds lands as one last hit. Abilities are not part of it", "A chain's last multiplier counts for the whole move.") },
+            { "counter", new Line("Boss counter", "A mega marks " + N(Data.MarkLong * Data.MarkWide) + " squares. Break the gem on each to stop it. Each one left adds damage.",
+                "Boss counter", "Boss counter: the boss's mega marks six squares of the board, two by three. Clear the gem on each one before the mega lands and the mega is stopped and the boss dazed. Each square left costs the target a third of its health, or every hero a sixth when the mega hits the whole team. Damage no longer stops a mega, and a full Daze meter only holds it back", "A mega marks six squares. Clear them all before it lands, or it can kill.") },
+            { "boardcast", new Line("Casts read the board", "Vessa hits 20% harder per blast on the board. Thorne shields 15% more per row his piece sits down.",
+                "Casts read the board", "Casts read the board: an ability grows with what is on the board when it goes off. Vessa hits 20% harder for each blast waiting on the board, up to 4. Thorne's shield is 15% bigger for each row his own piece sits down from the top. The bonus shows on the hero's card before the cast", "Vessa and Thorne cast stronger when the board is set up for them.") },
+            { "specialcombo", new Line("Hero and blast combos", "A hero piece caught by a blast or prism adds a bonus. Each piece lists its own.",
+                "Hero and blast combos", "Hero and blast combos: a hero piece caught by a blast or a prism does something extra. Vessa breaks the gems around her. Mirel heals the team for each gem broken. Thorne shields the hero over each gem broken. Sola fills every bar a little. Wren sends a second moth. Everyone else hits the boss once. Needs Hero pieces", "A hero piece caught by a blast or prism does something extra.") },
+            { "roots", new Line("Colossus roots", "Its mega grows roots on the board. Break every rooted gem to stop it.",
+                "Colossus roots", "Colossus roots: while its arm is raised for the Hollow Crush, roots grow on the board, four squares at first and up to six. Clear the gem on each one and the arm drops and the boss is dazed. A shoot shows where the next root will grow; clear the root it comes from and it withers. Each root left costs the target a third of its health. It also leaves its spikes out and places only shells", "Its big attack grows roots on the board. Clear them to make it drop its arm.") },
+            { "swapcredit", new Line("Swap credit", "Only matches through the swapped gems charge bars. Bars need 40% less.",
+                "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)", "Only the swapped gem charges bars. Bars are 40% smaller.") },
+            { "freepick", new Line("Free picks", "Any 5 heroes. Heroes of the same colour share its matches.",
+                "Free picks", "Free picks: any 5 of the 17 heroes, colours may repeat; heroes of one colour share its matches, and a colour nobody has makes a random hero attack", "Any 5 heroes. Colours may repeat.") },
+            { "elements", new Line("Elements", "A colour the boss is weak to deals " + Pct(Data.ElMul(0, Data.ElBeats[0]) - 1) + " more. One it resists deals " + Pct(1 - Data.ElMul(Data.ElBeats[0], 0)) + " less.",
+                "Elements", "Elements: Tide > Ember > Grove > Tide, Sun and Dusk beat each other; x1.5 on a boss you beat, x0.75 on one that beats you", "Hitting a boss's weak element does x1.5.") },
+            { "wants", new Line("Hero wants", "Some heroes get extra charge from one trigger, shown on their card.",
+                "Wants", "Wants: each hero has one trigger that charges its bar more (shown on the pick cards)", "Each hero charges faster from one kind of match.") },
+            { "tapfire", new Line("Tap to fire", "A full bar waits until you tap the hero. The cast costs no move.",
+                "Tap to fire", "Tap to fire: a full bar waits, glowing, until you tap the hero (no move spent); drains and silences still wipe a held bar", "A full bar waits for your tap instead of firing.") },
+            { "teamup", new Line("Team-up", "Each extra hero casting on the same move adds " + Pct(Data.TeamupAuto) + " damage.",
+                "Team-up", "Team-up: abilities fired on the same move hit 25% harder per extra hero (15% with tap to fire); three or more add a joint finisher", "Abilities fired on the same move hit harder.") },
+            { "break", new Line("Daze meter", "Fill it to delay the boss's next attack and deal " + Pct(Data.BrkVuln - 1) + " more for " + N(Data.BrkMoves) + " moves.",
+                "Break meter", "Break meter: strong-element damage and every ability fill it (with Elements off, ability damage only); full, the boss skips its next attack, takes +50% for 2 moves and a mega in progress is cancelled", "Fill it and the boss skips a hit, then takes 50% more.") },
+            { "pieces", new Line("Boss board pieces", "Bosses put pieces on the board in place of some attacks. The boss page lists them.",
+                "Boss pieces", "Boss pieces: the boss puts spikes (3-move fuse, then a heavy hit on the hero in that column), shells (two matches next to one crack it), eyes (the mega charges twice as fast) and locks on the board", "The boss puts spikes, shells, eyes and locks on the board.") },
+            { "fusion", new Line("Combine special gems", "Swap two special gems to combine them into a bigger clear.",
+                "Special fusion", "Special fusion: swapping two special gems always works. Blast + blast clears a 3-wide cross, blast + prism turns every gem of the blast's colour into blasts, prism + prism clears the board", "Swap two special gems together for a bigger blast.") },
+            { "swapplaces", new Line("Swap places", "Drag a hero onto a neighbour to trade columns. Costs a move, once per boss attack.",
+                "Swap places", "Swap places: drag a hero card onto its neighbour to swap their slots and columns; it costs a move and works once for each boss attack", "Drag a hero onto a neighbour to trade columns.") },
             { "bonds", new Line("Hero bonds", "Partners side by side get 10% stronger abilities.",
                 "Hero bonds", "Hero bonds: each hero names a partner; seated next to each other, both abilities are 10% stronger (shown on the pick cards)") },
-            { "heropieces", new Line("Hero pieces", "Each hero is also a gem on the board, with its own power.",
-                "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up") },
-            { "hpstart", new Line("Pieces start on the board", "Five random gems are hero pieces from the first move.",
-                "Pieces start on the board", "Pieces start on the board: with Hero pieces on, all five hero pieces are there from the first move instead of dropping in after each hero's first ability") },
-            { "hpcharge", new Line("Pieces charge only when matched", "A match through a hero's piece fills a fifth of its bar. Plain gems fill none.",
-                "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, a hero's bar fills by a fifth for each match through its own piece and no longer from plain gems of its colour") },
-            { "chaintaper", new Line("Long chains charge less", "From the fourth link on, each link charges 70% of the one before. Damage stays.",
-                "Chain damage tapers", "Chain damage tapers: the first three links of a chain grow as usual, then each later link deals and charges 70% of the one before, never under a quarter of a plain match") },
-            { "noblastchain", new Line("Blasts do not chain", "A special gem caught in a blast breaks like a plain gem.",
-                "Blasts do not chain", "Blasts do not chain: a blast or prism caught in another one's blast is cleared like a plain gem and does not go off") },
+            { "heropieces", new Line("Hero pieces", "Each hero gets a gem on the board with its own power.",
+                "Hero pieces", "Hero pieces: each hero is also a gem with their face on the board. Its piece power works where it sits, or when it is cleared; a cleared hero piece drops back in at the top of its column, and hero pieces side by side team up", "Each hero is also a gem on the board, with its own power.") },
+            { "hpstart", new Line("Pieces start on the board", "With Hero pieces on, every hero's piece is on the board from the first move.",
+                "Pieces start on the board", "Pieces start on the board: with Hero pieces on, all five hero pieces are there from the first move instead of dropping in after each hero's first ability", "Five random gems are hero pieces from the first move.") },
+            { "hpcharge", new Line("Pieces charge only when matched", "Once a hero's piece is out, only matches through it charge that hero: " + Pct(Data.PieceMatchCharge) + " of the bar each.",
+                "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, a hero's bar fills by a fifth for each match through its own piece and no longer from plain gems of its colour", "A match through a hero's piece fills a fifth of its bar. Plain gems fill none.") },
+            { "chaintaper", new Line("Long chains charge less", "From link " + N(Data.ChainTaperFrom + 1) + ", each link gives " + Pct(Data.ChainTaperStep) + " of the charge of the one before. Damage is unchanged.",
+                "Chain damage tapers", "Chain damage tapers: the first three links of a chain grow as usual, then each later link deals and charges 70% of the one before, never under a quarter of a plain match", "From the fourth link on, each link charges 70% of the one before. Damage stays.") },
+            { "noblastchain", new Line("Blasts do not chain", "A blast or prism clears other specials it catches without setting them off.",
+                "Blasts do not chain", "Blasts do not chain: a blast or prism caught in another one's blast is cleared like a plain gem and does not go off", "A special gem caught in a blast breaks like a plain gem.") },
+            { "boardonly", new Line("Board-only abilities", "Abilities that only change the board skip their own hit. Cleared gems still deal damage.",
+                "Board-only abilities", "Board-only abilities: the new abilities that change the board (Lio, Wren, Mirel's wash, Garro) skip their own hit on the boss, to compare with doing both") },
+            { "banishkeep", new Line("Eclipse keeps Dusk gems", "Wren's Eclipse stops new Dusk gems falling but leaves the ones on the board.",
+                "Banish only blocks new gems", "Banish only blocks new gems: Wren's Eclipse stops her colour falling but breaks nothing, so the gems of that colour already on the board stay until you match them") },
             { "preview", new Line("Next-gem preview", "Shows the next gem to fall in each column.",
                 "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column, so cascades can be planned") },
             { "fastfx", new Line("Short cutscenes", "Ability cutscenes last 1.2 seconds.",
                 "Fast effects", "Short ability cutscenes: 1.2 seconds instead of 2.4 or 3.2.") },
-            { HeroesSettings.BriskCasts, new Line("Brisk hero casts",
-                "Each hero's first cast plays in full, and repeats take 1.2 seconds. Short cutscenes still shortens every cast.",
-                "Brisk hero casts", "Each hero's first cast in a fight plays in full. Later casts use the 1.2-second version.") },
-            { HeroesSettings.SwapWorth, new Line("Show what a swap does",
-                "Drag a gem and hold: you see the damage and what it sets off. Let go to swap, pull back to cancel.",
-                "Show what a swap does", "Drag a gem and hold: you see the damage and what it sets off. Let go to swap, pull back to cancel.") },
-            { HeroesSettings.Landing, new Line("Landing preview", "Drag a gem and hold: faint gems show where the ones above will land, and a new blast pulses.",
-                "Landing preview", "Drag a gem and hold: faint gems show where the gems on the board will land after the first match. New gems and later matches stay a surprise. Let go to swap, pull back to cancel.") },
-            { HeroesSettings.BossBreak, new Line("Boss breaks at half health", "At half health the boss cracks open, and it stays that way.",
-                "Boss breaks at half health", "At half health the boss cracks open in one big moment, and the cracks stay until it falls. It changes how the fight looks, not how it plays.") },
+            { HeroesSettings.BriskCasts, new Line("Brisk hero casts", "Each hero's first cast plays in full and later ones take " + N(Data.Cine) + " seconds. Short cutscenes makes every cast short.",
+                "Brisk hero casts", "Each hero's first cast in a fight plays in full. Later casts use the 1.2-second version.", "Each hero's first cast plays in full, and repeats take 1.2 seconds. Short cutscenes still shortens every cast.") },
+            { HeroesSettings.SwapWorth, new Line("Show what a swap does", "Hold a drag to preview the damage and the specials it sets off. Let go to swap, pull back to cancel.",
+                "Show what a swap does", "Drag a gem and hold: you see the damage and what it sets off. Let go to swap, pull back to cancel.", "Drag a gem and hold: you see the damage and what it sets off. Let go to swap, pull back to cancel.") },
+            { HeroesSettings.Landing, new Line("Landing preview", "Hold a drag to see where the gems on the board land after the first clear.",
+                "Landing preview", "Drag a gem and hold: faint gems show where the gems on the board will land after the first match. New gems and later matches stay a surprise. Let go to swap, pull back to cancel.", "Drag a gem and hold: faint gems show where the ones above will land, and a new blast pulses.") },
+            { HeroesSettings.BossBreak, new Line("Boss breaks at half health", "The boss shows lasting cracks below half health. Only the look changes.",
+                "Boss breaks at half health", "At half health the boss cracks open in one big moment, and the cracks stay until it falls. It changes how the fight looks, not how it plays.", "At half health the boss cracks open, and it stays that way.") },
             { HeroesSettings.Ladder, new Line("Loudness ladder", "A small match stays quiet, so a big moment sounds and shakes bigger.",
                 "Loudness ladder", "Shake, freeze and flash follow a ladder: a match of 3 is nearly still, a match of 5, a late chain link, an ability, a broken mega and a kill each get more than the step below.") },
             { "hitbend", new Line("Boss bends on heavy hits", "The boss reels during the brief freeze on an ability hit.",
                 "Boss bends on heavy hits", "The boss reels during the brief freeze on an ability hit.") },
-            { "onestar", new Line("One bright blast at a time", "From the third link, the newest blast takes the light and earlier blasts fade.",
-                "One bright blast at a time", "From the third link, the newest blast takes the light and earlier blasts fade.") },
-            { "lightnext", new Line("Light the next special", "The next waiting special lights up and squeezes just before it fires.",
-                "Light the next special", "The next waiting special lights up and squeezes just before it fires.") },
-            { HeroesSettings.ReadableChains, new Line("Readable chains",
-                "The newest blast gets the light, and a spark shows which special it primes.",
-                "Readable chains", "The newest blast gets the light, and a spark shows which special it primes.") },
+            { "onestar", new Line("One bright blast at a time", "From link 3, the latest blast stays bright and older ones fade.",
+                "One bright blast at a time", "From the third link, the newest blast takes the light and earlier blasts fade.", "From the third link, the newest blast takes the light and earlier blasts fade.") },
+            { "lightnext", new Line("Light the next special", "The next blast or prism to fire lights up first.",
+                "Light the next special", "The next waiting special lights up and squeezes just before it fires.", "The next waiting special lights up and squeezes just before it fires.") },
+            { HeroesSettings.ReadableChains, new Line("Readable chains", "The latest blast stays bright, and sparks show which specials it sets off.",
+                "Readable chains", "The newest blast gets the light, and a spark shows which special it primes.", "The newest blast gets the light, and a spark shows which special it primes.") },
             { "endings", new Line("Distinct boss endings", "A stun, a cancelled big attack and a defeat each have their own motion and effects.",
                 "Distinct boss endings", "A stun, a cancelled big attack and a defeat each have their own motion and effects.") },
             { "reducedmotion", new Line("Reduced motion", "No screen shake, tilt or full-screen flashes.",
                 "Reduced motion", "No screen shake or tilt.") },
-            { "level", new Line("Hero level", "From 1 to 50. Each level adds 2% health and attack.",
-                "Hero level", "Hero level, 1 to 50: +2% health and attack a level.") },
-            { "rank", new Line("Rank", "From 0 to 5. Each adds 10% health, attack and ability strength.",
-                "Rank", "Rank, 0 to 5: +10% health, attack and ability strength a rank.") },
-            { "sooner", new Line("Boss acts sooner", "Every wait is one move shorter.",
-                "Boss acts sooner", "The boss acts one move sooner: every wait is one move shorter, never below 1. Pick at most 2; each adds 25% to the score.") },
-            { "halfheal", new Line("Heals do half", "Heals, revives and the heal boost.",
-                "Heals do half", "Heals, revives and the heal boost do half. Pick at most 2; each adds 25% to the score.") },
-            { "bench", new Line("Bench your first hero", "You fight with four.",
-                "Bench your first hero", "The hero in the first slot sits out: you fight with four. Pick at most 2; each adds 25% to the score.") },
+            { "level", new Line("Hero level", "From 1 to 50. Each level above 1 adds 2% health and attack.",
+                "Hero level", "Hero level, 1 to 50: +2% health and attack a level.", "From 1 to 50. Each level adds 2% health and attack.") },
+            { "rank", new Line("Rank", "From 0 to 5. Each rank adds 10% health and attack, and makes abilities stronger.",
+                "Rank", "Rank, 0 to 5: +10% health, attack and ability strength a rank.", "From 0 to 5. Each adds 10% health, attack and ability strength.") },
+            { "sooner", new Line("Boss acts sooner", "Every boss countdown starts one move shorter, never below 1.",
+                "Boss acts sooner", "The boss acts one move sooner: every wait is one move shorter, never below 1. Pick at most 2; each adds 25% to the score.", "Every wait is one move shorter.") },
+            { "halfheal", new Line("Heals do half", "Heals and revives restore half as much health.",
+                "Heals do half", "Heals, revives and the heal boost do half. Pick at most 2; each adds 25% to the score.", "Heals, revives and the heal boost.") },
+            { "bench", new Line("Bench your first hero", "The hero in the first slot sits out. You fight with four.",
+                "Bench your first hero", "The hero in the first slot sits out: you fight with four. Pick at most 2; each adds 25% to the score.", "You fight with four.") },
             { "bosshp", new Line("Boss +30% health", "The boss has 30% more health.",
                 "Boss +30% health", "The boss has 30% more health. Pick at most 2; each adds 25% to the score.") },
             { "boss", new Line("Boss", "Which fight the Fight button starts.",
                 "Boss", "The bosses you picked on the first screen, fought in a row.") },
-            { "mode", new Line("Mode", "When the boss acts.",
-                "Mode", "Moves: the boss acts after a number of your moves. Timed: the boss acts every 3ff999999999999a seconds.") },
+            { "mode", new Line("Boss clock", "What moves the boss's countdown.",
+                "Mode", "Moves: the boss acts after a number of your moves. Timed: the boss acts every 3ff999999999999a seconds.", "When the boss acts.", "Mode") },
             { "timedbutton", new Line("Show the timed mode button", "On the team screen.",
                 "Show the timed mode button", "The timed button is hidden by default.") },
-            { "testbuttons", new Line("Show test buttons in fights", "Adds them to the pause menu. A fight you use one in saves no best.",
-                "Show test buttons in fights", "Adds them to the pause menu. A fight you use one in saves no best.") },
+            { "testbuttons", new Line("Show test buttons in fights", "Adds test buttons to the pause menu. A fight that uses one saves no record.",
+                "Show test buttons in fights", "Adds them to the pause menu. A fight you use one in saves no best.", "Adds them to the pause menu. A fight you use one in saves no best.") },
             { "sound", new Line("Sound", "Gems, abilities, the boss and the menus.",
                 "Sound", "Sound effects for gems, abilities, the boss and the menus.") },
             { "soundvolume", new Line("Sound volume", "From 0 to 10.",
@@ -133,13 +137,17 @@ namespace Heroes.Presentation
                 "Music volume", "Loudness of the music, 0 to 10. Starts below the sound volume so it stays in the background.") },
         };
 
+        static string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+        static string Pct(double v) => (v * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+
         static readonly string[] OldBossNames = { "All three in a row", "The Hollow Colossus", "The Rime Warden", "The Veil Tyrant", "The Cinder Swarm" };
         static readonly string[] OldModeNames = { "Moves", "Timed" };
+        static readonly string[] ShippedModeNames = { "After your moves", "Every " + Data.TickS.ToString("0.##", CultureInfo.InvariantCulture) + " s" };
 
         /// <summary>Short boss names for the five-way Boss choice, in the order of its values (run, 0, 1, 2, 3).</summary>
         public static string[] BossNames() => new[] { "All three", "Colossus", "Warden", "Tyrant", "Swarm" };
         /// <summary>Names of the two modes (moves, timed).</summary>
-        public static string[] ModeNames() => new[] { "After your moves", "Every " + Data.TickS.ToString("0.##", CultureInfo.InvariantCulture) + " s" };
+        public static string[] ModeNames() => new[] { "Your moves", "Time" };
 
         /// <summary>The label for a key, or the given text for a setting this table does not know yet.</summary>
         public static string Label(string key, string fallback = "") => lines.TryGetValue(key, out var l) ? l.Label : fallback;
@@ -154,10 +162,10 @@ namespace Heroes.Presentation
         {
             if (s == null || s.key == null || !lines.TryGetValue(s.key, out var l)) return false;
             bool changed = false;
-            if (s.label == l.OldLabel && s.label != l.Label) { s.label = l.Label; changed = true; }
-            if (s.help == l.OldHelp && s.help != l.Help) { s.help = l.Help; changed = true; }
+            if ((s.label == l.OldLabel || (l.ShippedLabel != null && s.label == l.ShippedLabel)) && s.label != l.Label) { s.label = l.Label; changed = true; }
+            if ((s.help == l.OldHelp || (l.ShippedHelp != null && s.help == l.ShippedHelp)) && s.help != l.Help) { s.help = l.Help; changed = true; }
             if (s.key == HeroesSettings.Boss && SameWords(s.choiceLabels, OldBossNames)) { s.choiceLabels = BossNames(); changed = true; }
-            if (s.key == HeroesSettings.Mode && SameWords(s.choiceLabels, OldModeNames)) { s.choiceLabels = ModeNames(); changed = true; }
+            if (s.key == HeroesSettings.Mode && (SameWords(s.choiceLabels, OldModeNames) || SameWords(s.choiceLabels, ShippedModeNames))) { s.choiceLabels = ModeNames(); changed = true; }
             return changed;
         }
 

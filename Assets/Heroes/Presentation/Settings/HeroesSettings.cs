@@ -176,9 +176,9 @@ namespace Heroes.Presentation
         static string LabText(SwitchDef sw)
         {
             if (sw.Key == "heropieces")
-                return "Each hero is also a gem with their face on the board, from the first move."
-                    + " It is a bonus, not always the best match. Matched, it pays as usual, its power goes off, and another gem of that colour takes its place. "
-                    + "Some powers work where the piece sits (a glow shows what they reach). Pieces side by side team up.";
+                return "Each hero is also a gem with their face on the board, from their first cast."
+                    + " Matched, it pays as usual, its power goes off, and another gem of that colour takes its place. "
+                    + "Some powers work where the piece sits, and a glow shows what they reach. Clearing a hero piece next to another gives both extra charge.";
             return sw.Text;
         }
 
