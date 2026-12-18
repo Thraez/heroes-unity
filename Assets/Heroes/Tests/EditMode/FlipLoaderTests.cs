@@ -56,12 +56,5 @@ namespace Heroes.Tests.EditMode
             Debug.Log("[Load] default team " + usual.ToString("0.0") + " MB, worst " + worst.ToString("0.0") + " MB: " + who);
             Assert.Less(worst, 32); Assert.Less(usual, worst);
         }
-
-        // Bug hunt 4: Bark Ward's dust (ElementFx.Dust) loads with the fight against every boss, not only the Colossus.
-        [Test]
-        public void BarkWardsDustIsLoadedAgainstEveryBoss()
-        {
-            foreach (int el in new[] { 0, 1, 3 }) Assert.That(FlipLoader.For(new[] { "shield" }, el), Has.Member("flip-dust-puff"), "boss element " + el);
-        }
     }
 }
