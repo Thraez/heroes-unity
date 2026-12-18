@@ -141,5 +141,21 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(app.SavesResults); Assert.AreNotEqual(4242, app.Host.Game.seed);
             SettingsStore.ClearSavedPlayerSettings();
         }
+
+        // Bug hunt 3, finding 12: with Bench your first hero and the Revive meter on, the benched hero shows no Rising meter
+        // it can never fill.
+        [UnityTest]
+        public IEnumerator BenchedHeroShowsNoRisingMeter()
+        {
+            yield return FxCapture.Load(7, 0, "revive");
+            var hg = FxCapture.Game;
+            hg.StartWith(new GameOptions { Seed = 7, Team = TeamPick.Picks(1, 1, 1, 1, 1), Mode = "moves", Lab = Lab.Parse("revive"), Contracts = new[] { "bench" }, Boss = 0, Level = 1, Rank = 0 });
+            var g = hg.Game; Assert.IsTrue(g.team[0].Bench, "setup: the first hero is benched");
+            g.team[3].Hp = 0;   // a hero who fell: this one may rise
+            yield return FxCapture.Frames(6);
+            var texts = new System.Collections.Generic.List<string>();
+            foreach (var t in Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None)) if (t.name == "HpT") texts.Add(t.text);
+            Assert.AreEqual(1, texts.FindAll(s => s.Contains("Rising")).Count, "one Rising meter, the fallen hero's: " + string.Join(" | ", texts));
+        }
     }
 }
