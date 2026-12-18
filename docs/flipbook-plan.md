@@ -283,16 +283,17 @@ Not wired yet. A sheet named here that is not in a fight's list must be added to
 
 ### What it costs
 
-Numbers from 17 Dec, after the Blender sheets below went in. A fight loads only its own sheets (`FlipLoader`): 15.8 MB
-that every fight needs (the five elements, the blast sweep, the prism bolt, the portal behind a charging boss, the three
-chain links and two tumbling bits), then what the team and the boss add. `FlipLoaderTests` fails a fight past 28 MB.
+Numbers from 18 Dec. The limit for one fight was 28 MB until the owner raised it that day so the Blender sheets all fit:
+"raise the limit to 32 MB". `FlipLoaderTests` fails a fight past it. A fight loads only its own sheets (`FlipLoader`):
+17.4 MB that every fight needs (the five elements, the blast sweep, the prism bolt, the portal behind a charging boss,
+the gather on a boss's big attack, the three chain links and two tumbling bits), then what the team and the boss add.
 
 | Fight | MB |
 |---|---|
-| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 24.3 |
-| Worst team (Vessa, Pell, Lio, Dawn, Vey) against the Colossus | 27.8 |
+| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 26.8 |
+| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Rime Warden | 31.6 |
 
-That leaves 0.2 MB. The next sheet a team or a boss adds has to free as much first, or the limit has to be talked about.
+That leaves 0.4 MB, so the casts stay at the 288 px game copies: at the raw 384 px the worst fight would be about 40 MB.
 
 They load when the fight starts or the next boss comes, and go 6 seconds after the fight. A sheet a boss wears for good (the Veil
 Tyrant's `shadow-wisp`, 1.9 MB) stays until the next fight starts. A fight left through the pause menu
@@ -309,18 +310,20 @@ frames). The raw files stay as they are; run the script again after a new raw sh
 |---|---|---|
 | `chain-1`, `chain-2`, `chain-3` | 176, 200 and 224 px cells, 8 to 10 frames | `BoardLook.Match`: a link of light on each cascade match, chain 2, 3 and 4, 5 and up, through `ElementFx.Gem`. The glow stays under it |
 | `ring` | 336 x 136 px cells | `Colossus` fist landing, a flat ring on the ledge behind the figures |
-| `smoke` | 192 px cells | Thorne's brown hit, and Vessa's smoke after her hit (`Nuke.cs`). The Colossus keeps `dust-puff` |
+| `smoke` | 192 px cells | Thorne's brown hit, and Vessa's smoke when her cast sheet is missing (`Nuke.cs`). The Colossus keeps `dust-puff` |
 | `cast-fire` | 288 px cells | Vessa's hit on the boss, 640 wide, in place of `finisher` (the bosses keep that) |
 | `cast-shadow` | 288 px cells, fades from frame 16 | Ione at three cuts, in place of `shadow-burst` (Vey keeps that) |
 | `cast-leaf` | 288 px cells, fades from frame 16 | Lio's hit on the boss, centred, in place of `root-burst` |
 | `tumble-shard` | 128 px loop | the prism's flying gem shards on the board |
 | `tumble-rock` | 128 px loop | the Colossus's flying bark and stone (`Colossus.Wood`) |
 | `tumble-leaf` | 128 px loop | the leaves every grove hit throws (`ElementFx.Throw`) |
+| `cast-water` | 288 x 186 px cells, cut round the band of water | Mirel's hit on the boss, 560 wide, in place of `water-burst` (match shots keep that) |
+| `cast-light` | 288 px cells | Dawn's hit on the boss, 540 wide, in place of `light-flash` (match shots keep that) |
+| `gather` | 256 px cells | `BossStage.Attack` on a mega: draws in behind the boss and snaps on frame 19, timed to land on the hit |
+| `ring` again | | under Vessa's cast (`Nuke.cs`): her plate does not show when the cast plays |
 
 Left out, and why:
 
-- `cast-water` (Mirel), `cast-light` (Dawn) and `gather` (the boss's mega charge) fit no fight under 28 MB. Mirel and Dawn
-  keep `water-burst` and `light-flash`. Those stay loaded for match shots anyway, so a cast for either adds a whole sheet.
-  The raw sheets are ready if room is found.
-- `ring` on Vessa's plate slam: her fight is the worst one already.
 - `tumble-feather` has no use yet. `orb` was rejected in review (it read as a plastic toy).
+- Vessa's smoke after the hit and her plate only play without her cast sheet, so smoke is not loaded for her.
+- Gather on hero cast wind-ups: not tried. Only the boss mega has a known hit time to land the snap on.

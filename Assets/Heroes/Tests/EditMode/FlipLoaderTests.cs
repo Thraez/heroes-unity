@@ -24,7 +24,7 @@ namespace Heroes.Tests.EditMode
         public void OnlyTheTeamsAndTheBosssSheetsAreLoaded()
         {
             var need = FlipLoader.For(Default, 2);
-            Assert.That(need, Has.Member("flip-cast-fire")); Assert.That(need, Has.Member("flip-smoke")); Assert.That(need, Has.Member("flip-dust-puff")); Assert.That(need, Has.Member("flip-root-burst"));
+            Assert.That(need, Has.Member("flip-cast-fire")); Assert.That(need, Has.Member("flip-smoke")); Assert.That(need, Has.Member("flip-gather")); Assert.That(need, Has.Member("flip-cast-water")); Assert.That(need, Has.Member("flip-dust-puff")); Assert.That(need, Has.Member("flip-root-burst"));
             Assert.That(need, Has.Member("flip-chain-1")); Assert.That(need, Has.Member("flip-chain-3")); Assert.That(need, Has.Member("flip-ring")); Assert.That(need, Has.Member("flip-tumble-rock"));
             foreach (var n in new[] { "flip-shadow-burst", "flip-ice-shatter", "flip-water-wave", "flip-frost-burst", "flip-finisher", "flip-cast-shadow" }) Assert.That(need, Has.No.Member(n));
             FlipLoader.Keep(need); Assert.IsFalse(FxArt.Loaded("flip-frost-burst"));
@@ -40,9 +40,10 @@ namespace Heroes.Tests.EditMode
             Assert.IsTrue(FxArt.Usable("flip-slash-arc")); var cut = FxArt.Get("flip-slash-arc", 3); Assert.IsTrue(cut != null && cut.texture != null);
         }
 
-        /// <summary>One hero of each colour against every boss. The numbers go to the log for docs/flipbook-plan.md.</summary>
+        /// <summary>One hero of each colour against every boss. The numbers go to the log for docs/flipbook-plan.md. The limit was
+        /// 28 MB until the owner raised it on 18 Dec, so the Blender sheets all fit: "raise the limit to 32 MB".</summary>
         [Test]
-        public void NoTeamNeedsMoreThanTwentyEightMegabytes()
+        public void NoTeamNeedsMoreThanThirtyTwoMegabytes()
         {
             var size = new Dictionary<string, float>(); foreach (var n in FxArt.Flips) { var t = FxArt.Tex(n); size[n] = t.width * t.height / 1048576f; }
             float worst = 0; string who = "";
@@ -53,7 +54,7 @@ namespace Heroes.Tests.EditMode
             }
             float usual = MB(FlipLoader.For(Default, 2));
             Debug.Log("[Load] default team " + usual.ToString("0.0") + " MB, worst " + worst.ToString("0.0") + " MB: " + who);
-            Assert.Less(worst, 28); Assert.Less(usual, worst);
+            Assert.Less(worst, 32); Assert.Less(usual, worst);
         }
     }
 }

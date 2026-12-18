@@ -17,7 +17,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "..", "Asse
 RAW_COLS, RAW_CELL = 5, 384
 
 # name: cut width, cut height (round the middle of the 384 cell), cell width and height in the game copy, first frame,
-# step, columns, rows. Frames taken: first, first + step, ... columns * rows of them. FxArt.flips holds the same grid.
+# step, columns, rows, and where the cut starts from the top when it is not round the middle. Frames taken: first, first + step, ... columns * rows of them. FxArt.flips holds the same grid.
 PACK = {
     # board: drawn 260 to 400 wide for 0.3 s
     "chain-1": (176, 176, 176, 176, 0, 1, 4, 2),     # visible to frame 7
@@ -31,17 +31,22 @@ PACK = {
     "cast-fire": (384, 384, 288, 288, 0, 1, 5, 4),    # visible to frame 19
     "cast-shadow": (384, 384, 288, 288, 0, 1, 5, 4),  # visible to frame 21: the game fades the last frames
     "cast-leaf": (384, 384, 288, 288, 0, 1, 5, 4),    # visible to frame 20: the same
+    "cast-light": (384, 384, 288, 288, 0, 1, 5, 4),   # visible to frame 18
+    # water fills only a band: cut from y 37, so the cell's old middle sits 0.375 up the new cell (Mirel's foot)
+    "cast-water": (384, 248, 288, 186, 0, 1, 5, 4, 37),   # visible to frame 17
+    # the charge that snaps in on a boss's big attack, drawn up to about 600 wide behind the boss
+    "gather": (344, 344, 256, 256, 0, 1, 6, 4),       # visible to frame 23
 }
 # small loops of 4 x 4 cells of 128 for particles: copied as they are
 AS_IS = ["tumble-shard", "tumble-rock", "tumble-leaf"]
 
 
 def pack(name):
-    cw, ch, ow, oh, first, step, cols, rows = PACK[name]
+    cw, ch, ow, oh, first, step, cols, rows = PACK[name][:8]
     src = Image.open(os.path.join(RAW, name + ".png"))
     mode = src.mode
     out = Image.new(mode, (cols * ow, rows * oh), (0, 0, 0) if mode == "RGB" else (0, 0, 0, 0))
-    x0, y0 = (RAW_CELL - cw) // 2, (RAW_CELL - ch) // 2
+    x0, y0 = (RAW_CELL - cw) // 2, PACK[name][8] if len(PACK[name]) > 8 else (RAW_CELL - ch) // 2
     for i in range(cols * rows):
         f = first + i * step
         r, q = divmod(f, RAW_COLS)

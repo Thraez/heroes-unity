@@ -43,7 +43,7 @@ namespace Heroes.VFX
             "rime-burst", "sun-dome", "dusk-snap", "dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
             "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst",
-            "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow",
+            "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow", "flip-cast-light", "flip-gather",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -51,7 +51,7 @@ namespace Heroes.VFX
             "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust", "fx-crack", "fx-gemshard",
             "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
-            "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock",
+            "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -83,6 +83,9 @@ namespace Heroes.VFX
             { "flip-cast-fire", new FlipSheet(5, 4, 20, 30, false, 7) },             // 288 px cells, a hero's cast
             { "flip-cast-shadow", new FlipSheet(5, 4, 20, 30, false, 7, false, 16, 20) },
             { "flip-cast-leaf", new FlipSheet(5, 4, 20, 30, false, 8, false, 16, 20) },
+            { "flip-cast-light", new FlipSheet(5, 4, 20, 30, false, 6) },
+            { "flip-cast-water", new FlipSheet(5, 4, 20, 30, false, 7) },            // 288 x 186 cells: the raw cell's middle is 0.375 up
+            { "flip-gather", new FlipSheet(6, 4, 24, 30, false, 17) },               // 256 px; draws in and snaps on frame 19 (BossStage.Attack)
             { "flip-tumble-shard", new FlipSheet(4, 4, 16, 30, true, 0) },           // 128 px loops, one a particle
             { "flip-tumble-rock", new FlipSheet(4, 4, 16, 30, true, 0) },
             { "flip-tumble-leaf", new FlipSheet(4, 4, 16, 30, true, 0) },

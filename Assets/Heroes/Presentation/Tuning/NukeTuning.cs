@@ -9,6 +9,7 @@ namespace Heroes.Presentation
     {
         [Header("Colours")]
         public Color heat = new Color(1f, 0.353f, 0.102f);
+        [Tooltip("The flat shock ring (flip-ring) under her cast sheet: width, light.")] public Vector2 slamRing = new Vector2(620, 1.1f);
         public Color whiteHot = new Color(1f, 0.93f, 0.8f);
         public Color oxblood = new Color(0.353f, 0.102f, 0.078f);
         public Color smokeColour = new Color(0.16f, 0.1f, 0.09f, 0.75f);
