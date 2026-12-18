@@ -109,5 +109,14 @@ namespace Heroes.Tests.EditMode
             g = Rules.NewGame(new GameOptions { Seed = 3, Mode = "moves", Lab = new Lab(), Team = TeamPick.Picks(1, 1, 1, 1, 1), Level = 1, Rank = 0 });
             StringAssert.DoesNotContain("|L", s.BestKeyFor(g));
         }
+
+        // Hero and blast combos follow the piece power, so the switch text names the powers, not only the heroes.
+        [Test]
+        public void HeroAndBlastCombosTextNamesThePowers()
+        {
+            var text = Data.LabSwitches.First(s => s.Key == "specialcombo").Text;
+            StringAssert.Contains("Moth", text); StringAssert.Contains("piece power", text);
+            StringAssert.DoesNotContain("Wren sends a second moth", text);
+        }
     }
 }
