@@ -698,6 +698,7 @@ namespace Heroes.Presentation
                 case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
                 case "rootgrow": Board.RootGrew(e.Int("to")); break;
+                case "mothhit": Board.MothHit(e.Int("col")); break;
                 case "unmark": Board.Unmarked(e.Ints("cells"), e.Int("left")); break;
                 case "chain":
                     {
@@ -764,7 +765,7 @@ namespace Heroes.Presentation
                 case "veil": VeilCast(e.Int("c"), e.Int("slot")); break;
                 case "hush": Boss.Hush(e.Int("slot"), Mathf.Max(0, attackLand - Now)); break;
                 case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
-                case "megabreak": Boss.MegaBreak(); break;
+                case "megabreak": Boss.MegaBreak(); if (e.Has("moth")) Board.MothDown(e.Int("moth")); break;
                 case "megafizz": Boss.Fizz(); break;
                 case "rage": Boss.TurnAngry(); break;
                 case "break": Boss.Break(e.Bool("mega")); break;
