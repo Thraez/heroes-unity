@@ -95,5 +95,19 @@ namespace Heroes.Tests.EditMode
             }
             finally { Data.RiptideCap = was; }
         }
+
+        // Finding 8: the saved result goes under the level and rank the fight was played at, not what the settings say now.
+        [Test]
+        public void ResultKeyUsesTheFightsLevelAndRank()
+        {
+            var s = NewStore();
+            s.SetInt(HeroesSettings.Level, 1); s.SetInt(HeroesSettings.Rank, 0);
+            var g = Rules.NewGame(new GameOptions { Seed = 3, Boss = 0, Mode = "moves", Lab = new Lab(), Team = TeamPick.Picks(1, 1, 1, 1, 1), Level = 5, Rank = 2 });
+            StringAssert.EndsWith("|L5R2", s.BestKeyFor(g), "level and rank changed in the Lab mid-fight");
+            // the daily fight is always level 1, rank 0, whatever the settings say
+            s.SetInt(HeroesSettings.Level, 7); s.SetInt(HeroesSettings.Rank, 3);
+            g = Rules.NewGame(new GameOptions { Seed = 3, Mode = "moves", Lab = new Lab(), Team = TeamPick.Picks(1, 1, 1, 1, 1), Level = 1, Rank = 0 });
+            StringAssert.DoesNotContain("|L", s.BestKeyFor(g));
+        }
     }
 }

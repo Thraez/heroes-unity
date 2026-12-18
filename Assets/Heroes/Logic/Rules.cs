@@ -45,7 +45,7 @@ namespace Heroes.Logic
             var fights = Fights(o); bool single = fights.Length == 1;
             var lab = o.Lab != null ? o.Lab.Clone() : new Lab();
             double need = lab.swapcredit ? 0.6 : 1;
-            var g = new Game { single = single, fights = fights, seed = o.Seed != 0 ? o.Seed : 1, mode = o.Mode == "timed" ? "timed" : "moves", lab = lab };
+            var g = new Game { single = single, fights = fights, seed = o.Seed != 0 ? o.Seed : 1, level = lv, rank = rk, mode = o.Mode == "timed" ? "timed" : "moves", lab = lab };
             g.team = new Hero[5];
             for (int i = 0; i < 5; i++)
             {

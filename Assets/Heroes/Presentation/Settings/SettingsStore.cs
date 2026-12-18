@@ -288,12 +288,13 @@ namespace Heroes.Presentation
             return sb.ToString();
         }
 
-        /// <summary>The best key for a finished fight, using the live level and rank.</summary>
+        /// <summary>The best key for a finished fight, at the level and rank it was played at (the daily is always 1 and 0, and
+        /// the Lab can change the settings mid-fight).</summary>
         public string BestKeyFor(Game g)
         {
             var team = new TeamPick[g.team.Length];
             for (int i = 0; i < team.Length; i++) team[i] = TeamPick.Pair(g.team[i].C, g.team[i].Pick);
-            return BestKey(g.single, g.stage, g.con, team, g.lab.freepick, GetInt(HeroesSettings.Level), GetInt(HeroesSettings.Rank), g.fights);
+            return BestKey(g.single, g.stage, g.con, team, g.lab.freepick, g.level, g.rank, g.fights);
         }
 
         public BestRecord GetBest(string key) => bests.TryGetValue(key, out var b) ? b : null;
