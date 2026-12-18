@@ -1,8 +1,8 @@
 using System;using System.Collections.Generic;using System.Runtime.CompilerServices;using Heroes.Logic;
 namespace Heroes.Logic{
-public sealed class LuckRec{public List<char> Links=new List<char>();public bool Swap;public bool Break,CounterBreak,DmgBreak,DazeBreak;}
+public sealed class LuckRec{public List<char> Links=new List<char>();public bool Swap;public int BreakAt;public char BreakLab;public bool Break,CounterBreak,DmgBreak,DazeBreak;}
 public static class ChainLuck{
- sealed class St{public bool[] Fr;public List<int> Cells=new List<int>();public LuckRec Cur;}
+ sealed class St{public bool WasBroken;public bool[] Fr;public List<int> Cells=new List<int>();public LuckRec Cur;}
  static readonly ConditionalWeakTable<Game,St> T=new ConditionalWeakTable<Game,St>();
  public static Action<Game,LuckRec> Done;
  public static bool NoLuck=Environment.GetEnvironmentVariable("NOLUCK")=="1";
@@ -17,8 +17,9 @@ public static class ChainLuck{
  static St Of(Game g){var s=T.GetOrCreateValue(g);if(s.Fr==null||s.Fr.Length!=g.gems.Length)s.Fr=new bool[g.gems.Length];return s;}
  public static LuckRec Current(Game g)=>Of(g).Cur;
  public static void Step(Game g,List<Group> groups){var s=Of(g);
-  if(g.res.Chain==0){Array.Clear(s.Fr,0,s.Fr.Length);s.Cur=new LuckRec{Swap=g.res.Swap||g.res.A>=0};}
+  if(g.res.Chain==0){Array.Clear(s.Fr,0,s.Fr.Length);s.Cur=new LuckRec{Swap=g.res.Swap||g.res.A>=0};s.WasBroken=g.boss.Broken;}
   if(s.Cur==null)s.Cur=new LuckRec();
+  Broke(g,s);
   s.Cells.Clear();char c;
   if(groups.Count==0)c='C';else{bool anyF=false,allNeed=true;foreach(var gr in groups){bool gf=false;foreach(int j in gr.Cells){s.Cells.Add(j);if(s.Fr[j])gf=true;}if(gf)anyF=true;if(!gf||Stands(gr.Cells,s.Fr))allNeed=false;}
    c=Strict?(allNeed?'L':'S'):(anyF?'L':'S');}
@@ -29,5 +30,7 @@ public static class ChainLuck{
   for(int c=0;c<W;c++){var col=new List<bool>();for(int r=g.GR-1;r>=0;r--){int j=r*W+c;if(G[j]>=0)col.Add(s.Fr[j]);}
    for(int r=g.GR-1,n=0;r>=0;r--,n++){int j=r*W+c;nf[j]=n<col.Count?col[n]:true;}}
   s.Fr=nf;}
- public static void End(Game g){var s=Of(g);if(s.Cur!=null&&s.Cur.Links.Count>0)Done?.Invoke(g,s.Cur);s.Cur=null;}
+ // the mega broke during the link just played: note which link and how it was labelled
+ static void Broke(Game g,St s){if(g.boss.Broken&&!s.WasBroken&&s.Cur.BreakAt==0&&s.Cur.Links.Count>0){s.Cur.BreakAt=s.Cur.Links.Count;char p='S';for(int i=1;i<s.Cur.Links.Count;i++){char c=s.Cur.Links[i];if(c!='C')p=c;}s.Cur.BreakLab=s.Cur.Links.Count<=1?'1':p;}s.WasBroken=g.boss.Broken;}
+ public static void End(Game g){var s=Of(g);if(s.Cur!=null)Broke(g,s);if(s.Cur!=null&&s.Cur.Links.Count>0)Done?.Invoke(g,s.Cur);s.Cur=null;}
 }}
