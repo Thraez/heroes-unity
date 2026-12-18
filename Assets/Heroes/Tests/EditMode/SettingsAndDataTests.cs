@@ -190,6 +190,19 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void LongChainsChargeLessIsOnInANewDefaultGameAndReachesSavesFromBefore()
+        {
+            var s = NewStore(); Assert.IsTrue(s.GetBool("chaintaper")); Assert.IsTrue(s.BuildOptions(1).Lab.chaintaper, "a new default game has it on");
+            Assert.IsTrue(HeroesSettings.I.DefaultBool("chaintaper"), "the shipped settings asset says so too");
+            Assert.IsFalse(new Lab().chaintaper, "the rules' own Lab stays all off, so bots and parity recordings are unchanged");
+            PlayerPrefs.SetString(Prefix + SettingsStore.PrefLab, "{\"chaintaper\":false,\"hpstart\":false,\"defaults\":2}");
+            s = new SettingsStore(s.Defaults, Prefix).Load();
+            Assert.IsTrue(s.GetBool("chaintaper"), "a save from round 2 takes the round 3 default"); Assert.IsFalse(s.GetBool("hpstart"), "and keeps what was chosen since round 2");
+            s.SetBool("chaintaper", false);
+            Assert.IsFalse(new SettingsStore(s.Defaults, Prefix).Load().GetBool("chaintaper"), "switched off after that, it stays off");
+        }
+
+        [Test]
         public void ASaveFromBeforeTakesTheNewBriskCastsDefaultOnceAndKeepsALaterChoice()
         {
             var s = NewStore(); Assert.IsTrue(s.GetBool(HeroesSettings.BriskCasts), "on by default since 17 Dec");

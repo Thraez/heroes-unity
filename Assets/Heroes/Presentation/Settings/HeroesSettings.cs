@@ -48,9 +48,10 @@ namespace Heroes.Presentation
         public const string HitBend = "hitbend", OneStar = "onestar", LightNext = "lightnext", Endings = "endings";
         public const string BriskCasts = "briskcasts", SwapWorth = "swapworth";
         public const string Landing = "landing", BossBreak = "bossbreak", Ladder = "ladder";
-        public const string PiecesFromStart = "hpstart", Combo = "combo";
-        /// <summary>Lab switches that start on without being favourites.</summary>
-        public static readonly string[] LabOn = { PiecesFromStart, Combo };
+        public const string PiecesFromStart = "hpstart", Combo = "combo", ChainTaper = "chaintaper";
+        /// <summary>Lab switches that start on without being favourites. Long chains charge less since 18 Dec (the owner: "yes we
+        /// can try both"), after a 17-link chain took two thirds of a boss in one move.</summary>
+        public static readonly string[] LabOn = { PiecesFromStart, Combo, ChainTaper };
         public const string ReadableChains = "readablechains";
         /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
         /// <summary>Shows the test buttons in the pause menu. Off by default, so the pause menu stays clean in normal play.</summary>

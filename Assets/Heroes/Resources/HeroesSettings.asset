@@ -498,7 +498,7 @@ MonoBehaviour:
     favourite: 0
     min: 0
     max: 0
-    defaultOn: 0
+    defaultOn: 1
     defaultNumber: 0
     defaultChoice: 
     choices: []

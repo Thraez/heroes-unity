@@ -178,9 +178,9 @@ namespace Heroes.Presentation
 
         // A save holds every switch, so a new default never reached a player who had saved before. The save notes
         // how many of these rounds it has seen; each switch takes its new default once, in its round, and keeps whatever is
-        // chosen after that. Both rounds are from 17 Dec.
-        const string DefaultsKey = "defaults"; const int DefaultsNow = 2;
-        static int DefaultRound(string key) => key == HeroesSettings.BriskCasts ? 1 : key == HeroesSettings.PiecesFromStart ? 2 : 0;
+        // chosen after that. Rounds 1 and 2 are from 17 Dec, round 3 (Long chains charge less) from 18 Dec.
+        const string DefaultsKey = "defaults"; const int DefaultsNow = 3;
+        static int DefaultRound(string key) => key == HeroesSettings.BriskCasts ? 1 : key == HeroesSettings.PiecesFromStart ? 2 : key == HeroesSettings.ChainTaper ? 3 : 0;
 
         public void Save()
         {
