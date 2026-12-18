@@ -122,6 +122,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Invalid AABB** (15 Dec): the stash ink circle took the square root of a tiny negative number and gave a NaN width.
   Fixed in `StashSig.cs`; `FxMeshGuard` in `VFX/FxStage.cs` now drops any code-drawn effect mesh with a bad vertex and
   logs one named error. Full pass after it: EditMode 49/49, PlayMode 167/167, `Part9Soak;AudioSoak` 11/11 twice.
+- **Owner's playtest verdicts, 18 Dec:** Landing preview: no ("messy, too much information, and removes player discovery"); keep off. Colossus roots: "cool". Boss counter: "cool". Boss breaks at half health: "can work". Wounded heroes: "might be nice". Not sure yet: Casts read the board, Hero and blast combos, Loudness ladder (explained to the owner, to be played again).
+
 
 - **Night of 15 Dec** (`docs/overnight-plan.md`, feedback in `docs/feedback-15dec.md`):
   - **Fight screen B**: heroes stand as hips-up figures behind a stone ledge, with strips for hp, charge segments and
