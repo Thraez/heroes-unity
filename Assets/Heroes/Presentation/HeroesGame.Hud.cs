@@ -628,7 +628,7 @@ namespace Heroes.Presentation
             bool lineOn = same && !g.over && !(cine != null && cine.Active);
             bool soon = false;
             if (!lineOn || g.rush > 0) bossLine.text = "";
-            else if (lab.@break && g.vuln > 0)
+            else if (g.vuln > 0)
             {
                 int n = DazedMoves();
                 bossLine.text = "Dazed " + n + (n == 1 ? " move" : " moves") + ": hits x" + Num(Data.BrkVuln) + ", skips its next attack";

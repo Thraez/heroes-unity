@@ -520,13 +520,13 @@ namespace Heroes.Presentation
         RectTransform starsRoot; readonly Image[] stars = new Image[3];
 
         /// <summary>
-        /// Feeds the view its daze (the break: g.vuln with the Break meter on) and its lean toward the hero it will hit
+        /// Feeds the view its daze (g.vuln: a full Break meter or a Boss counter break) and its lean toward the hero it will hit
         /// (a share two moves out, full on the last move), and draws the three daze stars circling its head.
         /// </summary>
         void Life(bool live, BossState b, int tg, bool sweepy)
         {
             var k = Tuning<BossPlateTuning>.I;
-            bool dazed = live && G.lab.@break && G.vuln > 0;
+            bool dazed = live && G.vuln > 0;   // a full Break meter or a Boss counter break
             View.DazeGoal = dazed ? 1 : 0;
             float lean = 0;
             bool aimed = !sweepy && b.Kind != "piece" && !(b.Kind == "mega" && b.Broken) && tg >= 0 && tg < 5;

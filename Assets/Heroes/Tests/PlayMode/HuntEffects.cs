@@ -329,5 +329,21 @@ namespace Heroes.Tests.PlayMode
             }
             finally { store.SetBool(HeroesSettings.BossBreak, brk); store.SetBool(HeroesSettings.Endings, end); }
         }
+
+        // Bug hunt 4: Boss counter dazes the boss (its hits land harder) with the Break meter off, so the Dazed tag and the
+        // daze pose show then too.
+        [UnityTest]
+        public IEnumerator DazeShowsWithTheBreakMeterOff()
+        {
+            yield return FxCapture.Load(seed: 7, boss: 0, lab: "counter");
+            yield return FxCapture.Frames(20);
+            var hg = FxCapture.Game; var g = hg.Game;
+            Assert.IsFalse(g.lab.@break, "setup: Break meter off");
+            g.vuln = 3;
+            yield return FxCapture.Frames(5);
+            var tag = (RectTransform)typeof(HeroesGame).GetField("plDazedTag", NonPublic).GetValue(hg);
+            Assert.IsTrue(tag.gameObject.activeSelf, "the boss is dazed but no Dazed tag shows");
+            Assert.AreEqual(1f, hg.Director.Boss.View.DazeGoal, "the boss is dazed but does not look it");
+        }
     }
 }

@@ -282,7 +282,7 @@ namespace Heroes.Presentation
             PlateBarFeel(same, sh.bossHp, max);
 
             // daze meter (the Break meter switch), full and striped while dazed
-            bool brk = lab.@break, dazed = brk && g.vuln > 0;
+            bool brk = lab.@break, dazed = g.vuln > 0;   // Boss counter dazes too, with no meter
             plDaze.gameObject.SetActive(brk); plDazeLabel.gameObject.SetActive(brk);
             var icon = plRoot.Find("DazeIcon"); if (icon != null) icon.gameObject.SetActive(brk);
             if (brk)
@@ -446,7 +446,7 @@ namespace Heroes.Presentation
                 return;
             }
             if (!lineOn) return;
-            bool dazed = g.lab.@break && g.vuln > 0;
+            bool dazed = g.vuln > 0;
             bool mega = b.Kind == "mega" && !b.Broken;
             Color line = dazed ? k.sun : mega ? k.intentMegaLine : soon ? k.intentSoonLine : k.intentLine;
             if (soon && !dazed && !ReducedMotion) line.a *= 0.75f + 0.25f * Mathf.Sin(hudClock * Mathf.PI * 4);
