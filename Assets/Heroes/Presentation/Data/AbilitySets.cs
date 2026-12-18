@@ -30,7 +30,7 @@ namespace Heroes.Presentation
             new Entry("Mirel Tidecall", 10, S("Undertow", "healx", 6, "Heals the team #pow% for every Tide gem on the board. Hits for #hitx.", pow: 0.04)),
             new Entry("Garro Sunhammer", 11, S("Sunforge", "forge", 9, "Rush: #pow seconds of free swaps that do not count as moves, and matches hit 50% harder. The clock waits while gems fall. Hits for #hitx.", pow: 4, rest: 0.4)),
             new Entry("Brann Ashward", 11, S("Rekindle", "revive", 7, "Raises fallen heroes at #pow% health, heals the rest #rest%. Hits for #hitx.", pow: 0.45, rest: 0.2)),
-            new Entry("Oska Deepfang", 10, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board, and the team heals #heal% for each.", pow: 2.5, heal: 0.02)),
+            new Entry("Oska Deepfang", 10, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board#ripcap, and the team heals #heal% for each.", pow: 2.5, heal: 0.02)),
             new Entry("Pyra Flint", 9, S("Kindle", "burn", 4, "Hits for #hitx, then the boss burns for #powx more over your next 4 moves.", pow: 16)),
         };
 
@@ -42,7 +42,7 @@ namespace Heroes.Presentation
         {
             new Entry("Lio Briarshot", 11, S("Overgrowth", "feed", 2, "Turns up to #pow gems of the most common colour into your strongest ally's colour.", pow: 5)),
             new Entry("Mirel Tidecall", 10, S("Undertow", "wash", 2, "A wave washes away the bottom #pow{ row| rows} of gems.", pow: 1)),
-            new Entry("Oska Deepfang", 10, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board.", pow: 3)),
+            new Entry("Oska Deepfang", 10, S("Riptide", "nukex", 0, "Hits for #powx attack for every Tide gem on the board#ripcap.", pow: 3)),
             new Entry("Wren Gloamweaver", 10, S("Eclipse", "shatter", 3, "Shatters every gem of the most common colour.")),
         };
 

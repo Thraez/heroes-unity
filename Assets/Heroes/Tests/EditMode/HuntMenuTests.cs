@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using Heroes.Logic;
@@ -66,6 +67,33 @@ namespace Heroes.Tests.EditMode
             Assert.IsNotNull(s.GetBest(key));
             Assert.IsTrue(u.NewHit || g.bestHit <= 0);
             Assert.AreEqual(fresh.Count, s.FeatCount);
+        }
+
+        // Finding 7: Riptide counts at most Data.RiptideCap Tide gems, and every text of it says so (0 is no cap).
+        [Test]
+        public void RiptideTextsSayTheCap()
+        {
+            int was = Data.RiptideCap;
+            try
+            {
+                var sps = AbilitySets.Old.Concat(AbilitySets.Batch1).Where(e => e.sp.Kind == "nukex").Select(e => e.sp).ToList();
+                Assert.AreEqual(2, sps.Count);
+                foreach (int cap in new[] { 8, 5, 0 })
+                {
+                    Data.RiptideCap = cap;
+                    foreach (var sp in sps)
+                    {
+                        var h = new HeroDef { Name = "Oska Deepfang", Sp = sp };
+                        foreach (var text in new[] { Data.Words(sp.Text, sp), MenuText.Ability(h, null, null) })
+                        {
+                            if (cap > 0) StringAssert.Contains("up to " + cap, text, "cap " + cap);
+                            else StringAssert.DoesNotContain("up to", text);
+                            StringAssert.DoesNotContain("#", text);
+                        }
+                    }
+                }
+            }
+            finally { Data.RiptideCap = was; }
         }
     }
 }

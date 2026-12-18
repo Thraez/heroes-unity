@@ -197,9 +197,10 @@ namespace Heroes.Logic
         /// <summary>
         /// Fills an ability's numbers into a text, so no text holds a number typed by hand. #hit #pow #rest #heal #moves #cap:
         /// the number. With % after it: the share as a percent. With {one|many} after it: also the words for 1 or for more,
-        /// as in "#pow{ move| moves}".
+        /// as in "#pow{ move| moves}". #ripcap: " (up to N)" for Riptide's cap on the gems it counts (RiptideCap), or
+        /// nothing with no cap.
         /// </summary>
-        public static string Words(string text, SpDef sp) => text == null ? "" : WordNum.Replace(text, m =>
+        public static string Words(string text, SpDef sp) => text == null ? "" : WordNum.Replace(text.Replace("#ripcap", RiptideCap > 0 ? " (up to " + RiptideCap + ")" : ""), m =>
         {
             double v; switch (m.Groups[1].Value) { case "hit": v = sp.Hit; break; case "pow": v = sp.Pow; break; case "rest": v = sp.Rest; break; case "heal": v = sp.Heal; break; case "moves": v = sp.Moves; break; default: v = sp.Cap; break; }
             string n = m.Groups[2].Length > 0 ? (v * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%" : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
