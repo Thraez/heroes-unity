@@ -129,6 +129,32 @@ namespace Heroes.Presentation
                 .Replace("#drainall%", Percent(d.DrainAll)).Replace("#drain%", Percent(d.Drain));
         }
 
+        /// <summary>
+        /// The boss's trait lines with their numbers filled in from the rules data, so a tuned boss is never misdescribed.
+        /// The mega line is left out when Boss counter or Colossus roots change how the mega is stopped (the mega section
+        /// says that instead). sooner: moves a contract takes off the waits.
+        /// </summary>
+        public static List<string> Traits(BossDef d, int sooner = 0, bool counter = false, bool roots = false, bool pieces = true)
+        {
+            var l = new List<string>(); if (d == null || d.Traits == null) return l;
+            var m = d.Mega;
+            foreach (var t in d.Traits)
+            {
+                if (string.IsNullOrWhiteSpace(t)) continue;
+                if (t.Contains("#megabreak") && (counter || roots)) continue;
+                if (!pieces && t.Contains("with Boss pieces on")) continue;
+                string s = t.Replace("#turns", Number(Math.Max(1, d.Turns - sooner))).Replace("#first", Number(Math.Max(1, d.First - sooner)))
+                    .Replace("#window", Number(Rules.HistLen)).Replace("#slashthaw", Number(d.SlashThaw)).Replace("#nth", Number(Data.MegaEvery) + "th")
+                    .Replace("#megat", Number(m != null ? m.T : 0)).Replace("#megamul", Number(m != null ? m.Mul : 0)).Replace("#megaice", Number(m != null ? m.Ice : 0))
+                    .Replace("#megabreak%", Percent(d.MegaBreak)).Replace("#shellhits", Number(Data.ShellHits)).Replace("#shellcharge", Number(Data.ShellCharge))
+                    .Replace("#ice", Number(d.Ice)).Replace("#thaw", Number(d.Thaw)).Replace("#chill", Number(d.ChillThaw)).Replace("#hush", Number(d.HushMoves))
+                    .Replace("#drainall%", Percent(d.DrainAll)).Replace("#veil", Number(d.VeilSwaps)).Replace("#embers", Number(d.Embers)).Replace("#emberfuse", Number(Data.EmberFuse));
+                s = s.Replace("every 1 moves", "every move").Replace(" 1 moves", " 1 move").Replace(" 1 swaps", " 1 swap").Replace(" 1 times", " once");
+                l.Add(s);
+            }
+            return l;
+        }
+
         /// <summary>The colour that hits this boss for x1.5 ("Ember"). Only true with Elements on.</summary>
         public static string Weak(BossDef d) => ColoursAt(d, 1.5);
         /// <summary>The colour this boss shrugs off, x0.75, or empty: the Sun boss has none. Only true with Elements on.</summary>

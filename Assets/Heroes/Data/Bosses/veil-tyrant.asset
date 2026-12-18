@@ -19,12 +19,12 @@ MonoBehaviour:
   hard: 
   rule: 
   traits:
-  - Attacks every 2 moves. Silence empties one hero's bar and stops it filling for
-    3 moves. Drain takes 20% of each standing hero's charge.
-  - Every 4th attack is Void Verdict. It charges for 4 moves, then hits one hero
-    as hard as 3 strikes and silences them. Deal 5% of its health while it charges
-    to stop it.
-  - 'Veil: no new gems of the colour of the hero with the fullest bar fall for 3
+  - Attacks every #turns moves. Silence empties one hero's bar and stops it filling
+    for #hush moves. Drain takes #drainall% of each standing hero's charge.
+  - Every #nth attack is Void Verdict. It charges for #megat moves, then hits one
+    hero as hard as #megamul strikes and silences them. Deal #megabreak% of its health
+    while it charges to stop it.
+  - 'Veil: no new gems of the colour of the hero with the fullest bar fall for #veil
     swaps. Gems already on the board still work.'
   hp: 16000
   solo:
@@ -80,10 +80,10 @@ MonoBehaviour:
   note: 
   codeBaseline: '{"bossName":"The Veil Tyrant","slug":"veil-tyrant","element":3,"line":"Silences
     a hero and drains every charge bar.","hard":"","rule":"","traits":["Attacks every
-    2 moves. Silence empties one hero''s bar and stops it filling for 3 moves. Drain
-    takes 20% of each standing hero''s charge.","Every 4th attack is Void Verdict.
-    It charges for 4 moves, then hits one hero as hard as 3 strikes and silences
-    them. Deal 5% of its health while it charges to stop it.","Veil: no new gems
-    of the colour of the hero with the fullest bar fall for 3 swaps. Gems already
-    on the board still work."],"hp":16000.0,"solo":{"hp":11600.0,"dmg":7.7,"par":40},"first":4,"turns":2,"par":58,"grow":1.03,"pattern":["strike","silence","drain","strike","veil"],"strike":10.0,"sweep":7.0,"frost":0.0,"slash":0.0,"drain":0.2,"drainAll":0.2,"ice":0,"thaw":0,"slashThaw":0,"hushMoves":3,"mega":{"name":"Void
+    #turns moves. Silence empties one hero''s bar and stops it filling for #hush
+    moves. Drain takes #drainall% of each standing hero''s charge.","Every #nth attack
+    is Void Verdict. It charges for #megat moves, then hits one hero as hard as #megamul
+    strikes and silences them. Deal #megabreak% of its health while it charges to
+    stop it.","Veil: no new gems of the colour of the hero with the fullest bar fall
+    for #veil swaps. Gems already on the board still work."],"hp":16000.0,"solo":{"hp":11600.0,"dmg":7.7,"par":40},"first":4,"turns":2,"par":58,"grow":1.03,"pattern":["strike","silence","drain","strike","veil"],"strike":10.0,"sweep":7.0,"frost":0.0,"slash":0.0,"drain":0.2,"drainAll":0.2,"ice":0,"thaw":0,"slashThaw":0,"hushMoves":3,"mega":{"name":"Void
     Verdict","kind":"strike","mul":3.0,"turns":4,"ice":0,"hush":true},"megaBreak":0.05,"pieces":["eye","lock","spike"],"pieceAt":3,"spike":1.0,"rootShells":0,"chillThaw":0,"veilSwaps":3,"embers":0,"emberBurn":0.0,"logicBody":"#331d2a","logicRim":"#d0577f","logicEye":"#ff9ac0","body":{"r":0.20000000298023225,"g":0.11372549086809159,"b":0.16470588743686677,"a":1.0},"rim":{"r":0.8509804010391235,"g":0.6627451181411743,"b":0.24313725531101228,"a":1.0},"accent":{"r":0.8509804010391235,"g":0.6627451181411743,"b":0.24313725531101228,"a":1.0},"core":{"r":0.8156862854957581,"g":0.34117648005485537,"b":0.49803921580314639,"a":1.0},"note":"","codeBaseline":""}'

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Heroes.Logic;
 using Heroes.Logic.Bots;
+using Heroes.Presentation;
 using NUnit.Framework;
 
 namespace Heroes.Tests.EditMode
@@ -239,7 +240,7 @@ namespace Heroes.Tests.EditMode
             {
                 var d = Data.Bosses[b];
                 Assert.AreEqual(turns[b], d.Turns, d.Name);
-                StringAssert.Contains("every " + d.Turns + " moves", string.Join(" ", d.Traits), d.Name + " traits");
+                StringAssert.Contains("every " + d.Turns + " moves", string.Join(" ", MenuText.Traits(d)), d.Name + " traits");
             }
             // The hidden rises are paired: a 4-move mega has a smaller break share, a 2-move wait slower growth.
             foreach (var d in Data.Bosses.Take(3))
@@ -247,8 +248,8 @@ namespace Heroes.Tests.EditMode
                 if (d.Mega.T == 4) Assert.AreEqual(0.05, d.MegaBreak, 1e-12, d.Name);
                 if (d.Turns == 2) Assert.AreEqual(1.03, d.Grow, 1e-12, d.Name);
             }
-            StringAssert.Contains("20%", string.Join(" ", Data.Bosses[2].Traits));
-            StringAssert.Contains("up to 5 gems", string.Join(" ", Data.Bosses[1].Traits));
+            StringAssert.Contains("20%", string.Join(" ", MenuText.Traits(Data.Bosses[2])));
+            StringAssert.Contains("up to 5 gems", string.Join(" ", MenuText.Traits(Data.Bosses[1])));
         }
 
         // ---- boss board actions ----
@@ -490,7 +491,7 @@ namespace Heroes.Tests.EditMode
             CollectionAssert.AreEqual(new double[] { 11000, 14500, 16000 }, Data.Bosses.Take(3).Select(b => b.Hp).ToArray(), "run of three");
             CollectionAssert.AreEqual(new double[] { 7, 8.5, 7.7, 4.8 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(5, Data.RunDmg);
             foreach (var b in Data.Bosses) Assert.AreEqual(1.03, b.Grow, b.Name + ": hits grow 3% an attack");
-            Assert.AreEqual(0.2, Data.Bosses[2].DrainAll); StringAssert.Contains("takes 20% of", Data.Bosses[2].Traits[0]);
+            Assert.AreEqual(0.2, Data.Bosses[2].DrainAll); StringAssert.Contains("takes 20% of", MenuText.Traits(Data.Bosses[2])[0]);
             // the star for few moves: a good player earns it in about half the wins, a careful one in about one of ten
             CollectionAssert.AreEqual(new[] { 40, 38, 40, 39 }, Data.Bosses.Select(b => b.Solo.Par).ToArray()); Assert.AreEqual(155, New(null).par);
             Assert.AreEqual(5, New(null).dmgMul, "the run of three"); Assert.AreEqual(8.5, New(1).dmgMul, "a single fight");
