@@ -33,7 +33,7 @@ namespace Heroes.Logic
             string key = PowerOf(g.team[slot]).Key;
             if (key == "spring" || key == "shade" || key == "hearth") o = Around(g, j);
             else if (key == "temper") { for (int b = 0; b < g.hpc.Length; b++) if (b != j && InLine(b, j)) o.Add(b); }
-            else if (key == "tidepool") { if ((j + 1) % Gemc != 0 && Paintable(g, j + 1)) o.Add(j + 1); }
+            else if (key == "tidepool") { int b = GlowCell(g, slot); if (b >= 0) o.Add(b); }
             else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
             else if (key == "thread") for (int b = 0; b < g.hpc.Length; b++) if (b / Gemc == j / Gemc && HeroTouching(g, j, b)) o.Add(b);
             return o;
@@ -480,20 +480,28 @@ namespace Heroes.Logic
             g.hpRests++; bool wait = false;
             foreach (int s in g.hpq.ToArray()) if (g.team[s].Hp > 0 && !HeroPieceHeld(g, s)) { if (ComeBack(g, s)) g.hpq.Remove(s); else wait = true; }
             if (wait) g.hpWaits++;
-            PaintPools(g);
         }
-        // Tide Pool: the gem on the piece's right turns its colour. Only at rest, and refused where it would make a
-        // match or take plays away, so painting never starts a cascade.
-        static void PaintPools(Game g)
+        // Tide Pool (rebuilt 18 Dec, the owner: "some kind of painted hover next to pell so it works, and so it is recognized for
+        // matches as well"): the cell on the right of a working Pell piece is covered by a Tide glow. That cell counts as Tide and
+        // only Tide in every match check (FindGroups), whatever gem lies under it, and it never refuses anything: a Tide link
+        // the glow makes clears like any cascade link. It follows the piece, and is gone with the piece or the power. In the
+        // right-hand column there is no cell to the right, so it does nothing.
+        /// <summary>The cell Pell's glow covers (slot's Tide Pool works), or -1: no piece, power off, or the piece is in the last column.</summary>
+        public static int GlowCell(Game g, int slot) { int j = PowerCell(g, slot, "tidepool"); return j >= 0 && (j + 1) % Gemc != 0 && j + 1 < g.gems.Length ? j + 1 : -1; }
+        // The board as the match check sees it: the glow cells read as their hero's colour. Returns G itself when there is none.
+        // hpc is where the hero pieces stand (a hypothetical swap passes its own); gems is the caller's array, never written to.
+        static int[] TideGlow(Game g, int[] G, int[] gems, Piece[] piece, int[] hpc)
         {
-            for (int s = 0; s < g.team.Length; s++)
+            int[] o = G;
+            for (int j = 0; j < hpc.Length && j < G.Length; j++)
             {
-                int j = PowerCell(g, s, "tidepool"), b = j + 1; if (j < 0 || b % Gemc == 0 || !Paintable(g, b) || g.gems[b] == g.team[s].C) continue;
-                int old = g.gems[b], keep = CountPlays(g, MinPlays); g.gems[b] = g.team[s].C;
-                if (FindGroups(g).Count > 0 || CountPlays(g, keep) < keep) { g.gems[b] = old; continue; }
-                Ev(g, PowerEvent(g, j, s, "tidepool").Add("cells", new List<int> { b }));
+                int s = hpc[j]; if (s < 0 || s >= g.team.Length || g.team[s].Hp <= 0 || g.ice[j] != 0 || (j + 1) % Gemc == 0 || j + 1 >= G.Length) continue;
+                var p = PowerOf(g.team[s]); if (p == null || p.Key != "tidepool" || G[j + 1] < 0) continue;   // shells and unknown gems keep their own
+                if (o == gems) o = (int[])G.Clone(); o[j + 1] = g.team[s].C;
             }
+            return o;
         }
+        static int[] SwappedHpc(int[] hpc, int a, int b) { var o = (int[])hpc.Clone(); o[a] = hpc[b]; o[b] = hpc[a]; return o; }
         // A piece comes back as one of the gems of its colour that already lie on the board, picked at random: the gem turns into
         // the piece where it is. No colour changes, so no match can start and no play is lost. With no such gem the piece falls
         // in as one of the next PieceWithin new gems (PieceDue), so nobody can plan on its place (the owner, 16 Dec: a piece that
@@ -503,6 +511,8 @@ namespace Heroes.Logic
             if (g.hpIn[slot] > 0) return false;   // it is on its way down
             int c = g.team[slot].C; var cand = new List<int>();
             for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == c && g.sg[j] == 0 && !g.prime[j] && g.hpc[j] < 0 && g.ice[j] == 0 && g.piece[j] == null) cand.Add(j);
+            // Pell's glow comes with her piece: she does not come back where her glow would line up Tide at rest (the board stays still; she waits for the next rest)
+            if (cand.Count > 0 && PowerOf(g.team[slot])?.Key == "tidepool") { int all = cand.Count; cand.RemoveAll(j => { g.hpc[j] = slot; bool hit = FindGroups(g).Count > 0; g.hpc[j] = -1; return hit; }); if (cand.Count == 0 && all > 0) return false; }
             if (cand.Count == 0) { g.hpIn[slot] = 1 + Pick(g, Math.Max(1, PieceWithin)); return false; }
             int at = cand[Pick(g, cand.Count)]; g.hpc[at] = slot; Ev(g, Hp("back").Add("j", at).Add("slot", slot).Add("fall", false));
             return true;

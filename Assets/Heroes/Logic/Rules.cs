@@ -1064,6 +1064,8 @@ namespace Heroes.Logic
             else if (g.mode == "timed" && g.res == null) { g.tickT += dt; if (g.tickT >= TickS) { g.tickT -= TickS; g.pendTick++; } }
             if (g.res != null) { g.res.T -= dt; if (g.res.T <= 0) ResolveStep(g); if (g.over || g.res != null || g.queue.Count > 0) return; }
             if (g.pendTick != 0) { g.pendTick--; Tick(g); }
+            // Pell's glow can line Tide up without a swap: a frozen piece thaws, a downed Pell is raised, the ice goes. That match clears like any link.
+            if (g.hpc != null && g.res == null && !g.over && g.cine == null && g.queue.Count == 0 && FindGroups(g).Count > 0) { g.links = 0; g.res = new Res { T = 0.15, Chain = 0, Swap = false }; }
         }
         // One tick of the boss's clock: a finished move (or TickS seconds in timed mode).
         static void Tick(Game g)
@@ -1100,15 +1102,17 @@ namespace Heroes.Logic
             int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n]; g.prime = new bool[n];
             if (g.lab.heropieces) StartHeroPieces(g);
             do { for (int j = 0; j < n; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0 || !HasMove(g));
-            if (g.hpc != null && g.lab.hpstart) PutHeroPieces(g);
+            if (g.hpc != null && g.lab.hpstart) { PutHeroPieces(g); for (int tries = 0; tries < 1000 && (FindGroups(g).Count > 0 || !HasMove(g)); tries++) for (int j = 0; j < n; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); }
         }
         public static List<Group> FindGroups(Game g) => FindGroups(g, g.gems, g.piece);
         // gems/piece can be stand-ins (the bot's lookahead scores a guessed board this way).
-        public static List<Group> FindGroups(Game g, int[] gems, Piece[] piece)
+        // hpc: where the hero pieces stand in a stand-in board (a hypothetical swap moves them too); null means g.hpc.
+        public static List<Group> FindGroups(Game g, int[] gems, Piece[] piece, int[] hpc = null)
         {
             int[] G = gems;
             bool anyShell = false; if (piece != null) foreach (var p in piece) if (p != null && p.K == "shell") { anyShell = true; break; }
             if (anyShell) { G = new int[gems.Length]; for (int j = 0; j < G.Length; j++) G[j] = piece[j] != null && piece[j].K == "shell" ? -10 - j : gems[j]; }
+            if (g.hpc != null) G = TideGlow(g, G, gems, piece, hpc ?? g.hpc);   // Pell's Tide Pool: the cell on her right counts as Tide
             int R = g.GR, n = G.Length; var mark = new bool[n]; bool shapes = g.lab != null && g.lab.shapes;
             for (int r = 0; r < R; r++) for (int c = 0; c < Gemc; c++)
                 {
@@ -1156,15 +1160,17 @@ namespace Heroes.Logic
         // A play is a swap of two unfrozen gems that makes a match of a standing hero's colour.
         public static int CountPlays(Game g, int stop = 99)
         {
-            var G = g.gems; int n = 0;
+            var G = g.gems; int n = 0; int[] hp = g.hpc != null ? (int[])g.hpc.Clone() : null;
             for (int j = 0; j < G.Length; j++)
                 for (int q = 0; q < 2; q++)
                 {
                     int b = q == 0 ? j + 1 : j + Gemc;
                     if (b >= G.Length || (q == 0 && b % Gemc == 0) || FixedCell(g, j) || FixedCell(g, b)) continue;
+                    if (hp != null) { hp[j] = g.hpc[b]; hp[b] = g.hpc[j]; }
                     int tmp = G[j]; G[j] = G[b]; G[b] = tmp;
-                    bool ok = false; foreach (var x in FindGroups(g)) if (g.team == null || ColourLive(g, x.K) || (g.lab != null && CanRise(g))) { ok = true; break; }
+                    bool ok = false; foreach (var x in FindGroups(g, G, g.piece, hp)) if (g.team == null || ColourLive(g, x.K) || (g.lab != null && CanRise(g))) { ok = true; break; }
                     tmp = G[j]; G[j] = G[b]; G[b] = tmp;
+                    if (hp != null) { hp[j] = g.hpc[j]; hp[b] = g.hpc[b]; }
                     if (ok && ++n >= stop) return n;
                 }
             return n;
@@ -1181,7 +1187,7 @@ namespace Heroes.Logic
             if (g.ban != null && !Living(g).Any(h => h.C != g.ban.C)) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             int tries = 0;
             while (CountPlays(g, 1) == 0 && tries++ < 80) { do { for (int j = 0; j < g.gems.Length; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0); }
-            Ev(g, E("shuffle")); if (g.hpc != null) PaintPools(g);
+            Ev(g, E("shuffle"));
         }
         public static bool GemAdj(int a, int b) { int ra = a / Gemc, rb = b / Gemc; return (ra == rb && Math.Abs(a - b) == 1) || Math.Abs(a - b) == Gemc; }
         public static bool BoardFree(Game g) => !g.over && g.res == null && g.cine == null && g.queue.Count == 0 && g.offer == null && g.pendingOffers == 0;
@@ -1193,7 +1199,7 @@ namespace Heroes.Logic
             var G = g.gems; var S = g.sg; bool fuse = g.lab.fusion && S[a] != 0 && S[b] != 0;
             int t = G[a]; G[a] = G[b]; G[b] = t;
             bool step = false, free = false;
-            if (!fuse && FindGroups(g).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = FreeStep(g, a, b); }
+            if (!fuse && FindGroups(g, G, g.piece, g.hpc != null ? SwappedHpc(g.hpc, a, b) : null).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = FreeStep(g, a, b); }
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
             if (!free) { CountMove(g); StartMove(g); }

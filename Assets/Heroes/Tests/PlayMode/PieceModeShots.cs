@@ -237,6 +237,21 @@ namespace Heroes.Tests.PlayMode
         // Brann in the middle, Ember above him and on his right, ice on his left; Wren steps without a match to end a move.
         [UnityTest] public IEnumerator Hearth() => One("hearth", 0, 2, new[] { "01234", "20401", "40023", "12340", "00312" }, new[] { (0, 11), (1, 1), (2, 2), (3, 3), (4, 4) }, 4, 9, 8, g => g.ice[10] = 3);
 
+        // Pell low in column 2: the gem on her right wears the Tide glow. Swapping 18 and 19 lines up Tide through it.
+        [UnityTest]
+        public IEnumerator TidePool()
+        {
+            yield return BeginWith(1, 0);
+            var hg = FxCapture.Game; var g = hg.Game;
+            Set(g, new[] { "02340", "23412", "40123", "34031", "02404" }, (1, 12));
+            yield return FxCapture.Frames(30);
+            Assert.AreEqual(13, Rules.GlowCell(g, 1));
+            FxCapture.Shot("pm_tidepool_glow");
+            Assert.IsTrue(Rules.SwapGems(g, 18, 19));
+            yield return FxCapture.Frames(14);
+            FxCapture.Shot("pm_tidepool_match");
+        }
+
         // Oska is cleared in a column, so a Tide gem lands on each side of her.
         [UnityTest] public IEnumerator Hook() => One("hook", 1, 2, new[] { "02341", "41203", "31420", "20134", "12301" }, new[] { (1, 11) }, 16, 17, 8);
 

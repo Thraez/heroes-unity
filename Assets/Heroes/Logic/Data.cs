@@ -139,7 +139,7 @@ namespace Heroes.Logic
             { "Moss Tender", new PiecePowerDef("watering", "Watering", false, "When I am cleared, the standing hero above my column gains 1 charge.") },
             { "Dawn Kestrel", new PiecePowerDef("glint", "Glint", false, "When I am cleared, the boss's next attack waits one more move, once per boss attack.") },
             { "Vey Duskling", new PiecePowerDef("shade", "Shade", true, "Matches through me or beside me hit 25% harder.") },
-            { "Pell Shoreling", new PiecePowerDef("tidepool", "Tide Pool", true, "When the board settles, the plain gem to my right turns Tide, unless that would make a match.") },
+            { "Pell Shoreling", new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a Tide glow and counts as Tide, whatever gem lies under it.") },
             { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was, once per boss attack.") },
             { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "A match through me or beside me heals standing heroes 2% of their health.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero above my column takes half damage from normal boss hits, spikes and embers, but not from megas.") },

@@ -417,24 +417,55 @@ namespace Heroes.Tests.EditMode
             double plain = Hit(false, false); Assert.AreEqual(plain * Data.ShadeMul, Hit(true, false), 1); Assert.AreEqual(plain, Hit(true, true), "frozen, it is off");
         }
 
+        // Tide Pool, rebuilt: Pell (slot 1, cell 12) puts a Tide glow on the cell to her right (13). No match stands on any of these.
+        static readonly string[] Pool = { "02310", "23403", "40112", "34024", "02341" };
+
         [Test]
-        public void TidePoolPaintsTheGemOnItsRightAtRest()
+        public void TidePoolGlowCountsAsTideAndNothingElse()
         {
-            // Pell low in column 2 with a Sun gem on her right. A hero swap that matches nothing brings the board to rest.
-            int painted = 0;
-            for (int seed = 1; seed <= 30; seed++)
-            {
-                var g = With(1, 0, seed); Set(g, Still, (1, 12), (3, 3), (4, 4)); Assert.AreEqual(2, g.gems[13]); CollectionAssert.AreEqual(new[] { 13 }, Rules.PieceAuraCells(g, 1));
-                int plays = Rules.CountPlays(g, Data.MinPlays); Assert.IsTrue(Rules.SwapGems(g, 4, 9)); var ev = Settle(g);
-                var p = Ops(ev, "power").Where(e => e.Str("key") == "tidepool").ToList();
-                if (p.Count > 0) { painted++; Assert.AreEqual(13, p[0].Ints("cells")[0]); Assert.AreEqual(1, g.gems[13]); Assert.IsNull(g.res); }
-                Assert.GreaterOrEqual(Rules.CountPlays(g, Data.MinPlays), Math.Min(Data.MinPlays, 1)); Assert.AreEqual(0, Rules.FindGroups(g).Count);
-            }
-            Assert.Greater(painted, 0);
-            // It does not paint a hero piece, a special, or a gem that would complete a line.
-            var h = With(1, 0); Set(h, Still, (1, 12), (2, 13), (3, 3), (4, 4)); Rules.SwapGems(h, 4, 9); Settle(h); Assert.AreEqual(2, Rules.HeroAt(h, 13)); Assert.AreEqual(2, h.gems[13]);
-            h = With(1, 0); Set(h, Still, (1, 12), (3, 3), (4, 4)); h.sg[13] = 1; Rules.SwapGems(h, 4, 9); Settle(h); Assert.AreEqual(2, h.gems[13]);
-            h = With(1, 0); Set(h, new[] { "01214", "23410", "40123", "12040", "00312" }, (1, 12), (3, 14)); Rules.SwapGems(h, 14, 19); Settle(h); Assert.AreEqual(2, h.gems[13], "Tide there would line up with the two above");
+            var g = With(1, 0); Set(g, new[] { "02340", "23412", "40123", "34031", "02404" }, (1, 12)); Assert.AreEqual(13, Rules.GlowCell(g, 1)); CollectionAssert.AreEqual(new[] { 13 }, Rules.PieceAuraCells(g, 1));
+            Assert.AreEqual(2, g.gems[13], "the gem under the glow is still there");
+            Assert.IsTrue(Rules.CountPlays(g, 1) > 0);
+            Assert.IsTrue(Rules.SwapGems(g, 18, 19)); var ev = Settle(g);
+            var m = ev.Where(e => e.T == "match" && e.Int("c") == 1).ToList(); Assert.IsNotEmpty(m); Assert.IsTrue(m[0].Ints("cells").Contains(13) && m[0].Ints("cells").Contains(8) && m[0].Ints("cells").Contains(18), "Tide through the glow cell");
+            // it is Tide and only Tide: its own colour (2) no longer lines up through it
+            g = With(1, 0); Set(g, new[] { "02340", "23412", "40123", "34031", "02404" }, (1, 12)); g.gems[8] = 2; g.gems[18] = 2; Assert.AreEqual(0, Rules.FindGroups(g).Count);
+        }
+
+        [Test]
+        public void TidePoolRefusesNothing()
+        {
+            // the old power skipped specials and any gem that would line up; the glow covers them all
+            var g = With(1, 0); Set(g, new[] { "02340", "23412", "40123", "34031", "02404" }, (1, 12)); g.gems[8] = 1; g.gems[18] = 1; g.sg[13] = 1;
+            var gr = Rules.FindGroups(g); Assert.AreEqual(1, gr.Count); Assert.AreEqual(1, gr[0].K); CollectionAssert.AreEquivalent(new[] { 8, 13, 18 }, gr[0].Cells);
+            // and the line it makes clears when play resumes, like any link
+            g = With(1, 0); Set(g, new[] { "02340", "23412", "40123", "34031", "02404" }, (1, 12)); g.gems[8] = 1; g.gems[18] = 1;
+            g.res = new Res { T = 0, Chain = 0, Swap = false }; var ev = Settle(g); Assert.IsTrue(ev.Any(e => e.T == "match" && e.Int("c") == 1 && e.Ints("cells").Contains(13)));
+            Assert.AreEqual(0, Rules.FindGroups(g).Count); Assert.IsNull(g.res);
+            // a settled board is never painted, and no power event fires
+            Assert.AreEqual(0, ev.Count(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "tidepool"));
+        }
+
+        [Test]
+        public void TidePoolDoesNothingInTheRightHandColumn()
+        {
+            var g = With(1, 0); Set(g, new[] { "02340", "23402", "40231", "31104", "20342" }, (1, 14));
+            Assert.AreEqual(-1, Rules.GlowCell(g, 1)); Assert.AreEqual(0, Rules.PieceAuraCells(g, 1).Count);
+            Assert.AreEqual(0, Rules.FindGroups(g).Count, "cell 15 on the next row must not read as Tide (it would line up with 16 and 17)");
+        }
+
+        [Test]
+        public void TidePoolGlowFollowsThePieceAndEndsWithIt()
+        {
+            var g = With(1, 0); Set(g, Pool, (1, 12)); Assert.AreEqual(13, Rules.GlowCell(g, 1));
+            // the piece steps up: the glow moves to 8, and Tide at 3 and 13 now lines up through it
+            Assert.IsTrue(Rules.SwapGems(g, 12, 7)); Assert.AreEqual(1, Rules.HeroAt(g, 7)); Assert.AreEqual(8, Rules.GlowCell(g, 1));
+            var ev = Settle(g); Assert.IsTrue(ev.Any(e => e.T == "match" && e.Int("c") == 1 && e.Ints("cells").Contains(8) && e.Ints("cells").Contains(3)));
+            // off: frozen piece, downed hero, cleared piece
+            g = With(1, 0); Set(g, new[] { "02340", "23412", "40123", "34031", "02404" }, (1, 12)); g.gems[8] = 1; g.gems[18] = 1; Assert.AreEqual(1, Rules.FindGroups(g).Count);
+            g.ice[12] = 3; Assert.AreEqual(-1, Rules.GlowCell(g, 1)); Assert.AreEqual(0, Rules.FindGroups(g).Count); g.ice[12] = 0; Assert.AreEqual(1, Rules.FindGroups(g).Count);
+            g.team[1].Hp = 0; Assert.AreEqual(0, Rules.FindGroups(g).Count); g.team[1].Hp = g.team[1].Max;
+            g.hpc[12] = -1; Assert.AreEqual(-1, Rules.GlowCell(g, 1)); Assert.AreEqual(0, Rules.FindGroups(g).Count);
         }
 
         // A counted move that changed nothing on the board comes to its end.

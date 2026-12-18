@@ -23,7 +23,7 @@ namespace Heroes.Presentation
         }
 
         readonly PieceView[] pieceViews = new PieceView[25];
-        readonly Image[] pieceAura = new Image[25];
+        readonly Image[] pieceAura = new Image[25], pieceWash = new Image[25];   // pieceWash: Pell's Tide glow, a watery wash over the gem
         readonly PieceView[] pieceWait = new PieceView[5];
         readonly List<Image> pieceLinks = new List<Image>();
         RectTransform pieceLinkRoot, pieceWaitRoot;
@@ -62,6 +62,9 @@ namespace Heroes.Presentation
             var aura = Img(cellRoot, "PieceAura", 0, 0, 192, 192, new Color(1, 1, 1, 0), AuraSprite(k), UiArt.Get("piece-aura") == null);   // the painted frame is drawn for one cell, so it is not sliced
             aura.raycastTarget = false; aura.transform.SetSiblingIndex(over.GetSiblingIndex());
             aura.gameObject.SetActive(false); pieceAura[j] = aura;
+            var wash = Img(cellRoot, "PieceTideGlow", 0, 0, 172, 172, new Color(1, 1, 1, 0), RoundSprite(34), true);   // the gem shows through it
+            wash.raycastTarget = false; wash.transform.SetSiblingIndex(over.GetSiblingIndex());
+            wash.gameObject.SetActive(false); pieceWash[j] = wash;
             var pv = BuildMedallion(over, "HeroPiece", k.face, k.rim, true);
             pv.root.gameObject.SetActive(false); pieceViews[j] = pv;
         }
@@ -211,6 +214,20 @@ namespace Heroes.Presentation
                     foreach (int j in Rules.PieceAuraCells(g, s)) if (j >= 0 && j < 25) auraCol[j] = c;
                 }
             float br = PieceBreath(Mathf.PI * 2 * k.auraBreath);
+            // Tide Pool: a Tide wash over the gem on Pell's right, lighter bands drifting across it; the gem's own face shows through
+            for (int j = 0; j < 25; j++)
+            {
+                var w = pieceWash[j]; if (w == null) continue;
+                bool tide = false;
+                if (live) for (int s = 0; s < g.team.Length && !tide; s++) tide = Rules.GlowCell(g, s) == j;
+                bool show = tide && cells[j].gem.gameObject.activeSelf;
+                if (w.gameObject.activeSelf != show) w.gameObject.SetActive(show);
+                if (show)
+                {
+                    float sh = ReducedMotion ? 0.5f : 0.5f + 0.5f * Mathf.Sin(pieceClock * 2.2f + j);
+                    var c = Color.Lerp(cols[1], new Color(0.75f, 0.95f, 1f), 0.35f + 0.3f * sh); c.a = Mathf.Lerp(0.34f, 0.5f, sh) * cells[j].gem.color.a; w.color = c;
+                }
+            }
             for (int j = 0; j < 25; j++)
             {
                 var a = pieceAura[j]; if (a == null) continue;
@@ -425,7 +442,6 @@ namespace Heroes.Presentation
                 case "dive": return who + " dived and broke " + n + (n == 1 ? " gem" : " gems");
                 case "moth": return e.Has("to") ? who + "'s moth set off a blast" : who + "'s moth found no blast";
                 case "flare": return n <= 0 ? null : who + " turned " + n + (n == 1 ? " gem " : " gems ") + colour;
-                case "tidepool": return who + " turned a gem " + colour;
                 case "watering": return who + " gave " + FirstOf(e.Int("to")) + " +" + Data.WaterCharge.ToString(CultureInfo.InvariantCulture) + " charge";
                 case "glint": return who + ": the boss waits " + Data.GlintWait + (Data.GlintWait == 1 ? " more move" : " more moves");
                 case "hearth": return n <= 0 ? who + " melted the ice" : who + " burned the boss from " + n + (n == 1 ? " gem" : " gems");

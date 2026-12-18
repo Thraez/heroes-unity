@@ -94,8 +94,7 @@ namespace Heroes.Presentation
                         Open(p, col, k.burstSize * 1.2f, k, land * 0.85f);
                         break;
                     }
-                case "flare":
-                case "tidepool":
+                case "flare":   // Tide Pool is a standing glow, drawn from state in HeroesGame.Pieces (PieceAuras)
                     {
                         // the gems that changed colour light up in the piece's colour
                         var cells = e.Ints("cells"); if (cells == null) break;

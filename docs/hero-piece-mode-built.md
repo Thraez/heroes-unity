@@ -26,7 +26,7 @@ Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/Ed
   (`Data.PieceWithin`), and falls in like any gem. Since 16 Dec: coming back on top of its own column was too strong.
 - **Swaps:** a hero piece can swap without a match. That costs the move, and a Rush refuses it.
 - **Downed hero:** the piece stays until it is cleared, with no power and no team-up, then waits until the hero stands.
-- **Protected cells:** boss pieces, Lio's convert and feed, Garro's temper, Quill's stash, Flare, Tide Pool and the shuffle leave hero cells alone. A special
+- **Protected cells:** boss pieces, Lio's convert and feed, Garro's temper, Quill's stash, Flare and the shuffle leave hero cells alone. A special
   is never born on one. Ice can land on one: it blocks swaps and turns a passive off, but an on-match power still fires.
 
 | Hero | Power (key) | Kind | What it does exactly |
@@ -37,7 +37,7 @@ Code: `Logic/HeroPieces.cs`, with one-line hooks in `Rules.cs`. Tests: `Tests/Ed
 | Sola | Light Feet (`lightfeet`) | passive | Her own no-match swap is free once a move. |
 | Wren | Moth (`moth`, since 16 Dec; it was Thread) | on-match | After the fall, sets off the blast gem nearest to where she was. Blasts already going off are skipped; with none left it misses. |
 | Pyra | Flare (`flare`) | on-match | The plain gems touching her turn Ember. |
-| Pell | Tide Pool (`tidepool`) | passive | At rest, the gem on the right turns Tide. |
+| Pell | Tide Pool (`tidepool`) | passive | The gem on the right wears a Tide glow and counts as Tide (and only Tide) in every match check, whatever lies under it. It refuses nothing, follows the piece, does nothing in the right-hand column. |
 | Moss | Watering (`watering`) | on-match | The hero over her column gains 1 charge. |
 | Dawn | Glint (`glint`) | on-match | The boss waits 1 more move, once per boss attack. |
 | Vey | Shade (`shade`) | passive | Matches touching her deal 1.25 times the damage. |
@@ -151,7 +151,7 @@ Read only helpers in `Rules`. A slot is an index into `g.team`; a cell is `row *
 | `HeroCell(g, slot)` | Cell of that piece, or -1 while it is off the board (`g.hpq` lists those, in order) |
 | `HeroPieceOn(g, slot)` | The power works now: on the board, hero standing, a passive not frozen, Glint not yet used for this attack |
 | `HeroTouching(g, a, b)` | Both cells hold standing heroes' pieces that are side by side (Thread included) |
-| `PieceAuraCells(g, slot)` | Cells a working passive marks: neighbours (Spring, Shade, Hearth), his row and column (Temper), right cell (Tide Pool), cells above (Bark), other pieces in the row (Thread). Empty for the rest |
+| `PieceAuraCells(g, slot)` | Cells a working passive marks: neighbours (Spring, Shade, Hearth), his row and column (Temper), right cell (Tide Pool, the glow cell: `GlowCell`), cells above (Bark), other pieces in the row (Thread). Empty for the rest |
 | `FreeStepReady(g)` | Sola's free step can be used now |
 | `Data.PiecePowerOf(heroDef or name)` | Key, Name, Text, Passive, or null |
 
@@ -269,7 +269,7 @@ Code: `Presentation/HeroesGame.Pieces.cs` (drawn from state), `Presentation/Hero
   free step is ready.
 - A queued piece shows a small bobbing face over the top of its column, and pops up on the gem it takes over, or falls in with the new gems.
 - Power effects: a ghost medallion where a cleared piece stood, a pulse on a passive piece, a mark per power (heal glow
-  on the team, guard glow and column light for Bark, coloured cells for Flare and Tide Pool, a mote to the hero or the
+  on the team, guard glow and column light for Bark, coloured cells for Flare, a standing Tide wash over the glow cell for Tide Pool, a mote to the hero or the
   boss for Watering and Glint), and a stronger pulse, link flare and joint ring for a team-up.
 - The seven of 16 Dec use paintings the game already had: flames and coals for Hearth, a water stream for Hook, vines and
   blooms for Graft, the hammer for Temper, a crack with dust for Stonefall, two crossed blades for Scythe, a shard and a
