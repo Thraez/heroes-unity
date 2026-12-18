@@ -124,6 +124,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   logs one named error. Full pass after it: EditMode 49/49, PlayMode 167/167, `Part9Soak;AudioSoak` 11/11 twice.
 - **Owner's playtest verdicts, 18 Dec:** Landing preview: no ("messy, too much information, and removes player discovery"); keep off. Colossus roots: "cool". Boss counter: "cool". Boss breaks at half health: "can work". Wounded heroes: "might be nice". Not sure yet: Casts read the board, Hero and blast combos, Loudness ladder (explained to the owner, to be played again).
 - **Owner, 18 Dec, later:** Casts read the board: drop ("doesnt sound like a cool effect anyways"; it was also not in the ability text, so it could not be planned around). Hero and blast combos: drop as a third effect ("adding a 3rd effect to heroes is too much"); a blast that clears a hero piece already does that piece's match effect, which is all the owner wants. Loudness ladder: "we might use" it. Both dropped switches stay in code, off.
+- **Owner on Boss counter, 18 Dec:** "it feels rewarding and especially when doing a huge combo to do it when it is really hard to pull off". Keep that payoff in any mega answer (roots, minions).
 
 
 - **Night of 15 Dec** (`docs/overnight-plan.md`, feedback in `docs/feedback-15dec.md`):
