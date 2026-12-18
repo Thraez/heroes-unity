@@ -140,5 +140,28 @@ namespace Heroes.Tests.EditMode
             g.made = 999; Assert.IsTrue(Rules.Raging(g), "setup: the boss is angry");
             Assert.IsTrue(Rules.CanRise(g), "the Revive meter still raises an angry boss's fallen");
         }
+
+        // Bug hunt 4. The owner, 18 Dec: once the boss is angry, matches and heals no longer raise heroes under Wounded
+        // heroes, with the Revive meter on as well; the meter and revive abilities still do.
+        [Test]
+        public void OnceTheBossIsAngryAHealRaisesNobodyEvenWithTheReviveMeter()
+        {
+            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+            var heal = typeof(Rules).GetMethod("HealAll", F); var add = typeof(Rules).GetMethod("AddRev", F);
+            System.Func<Hero, double> amt = h => h.Max * 0.3;
+            var g = New("wounded,revive"); g.made = 999; Assert.IsTrue(Rules.Raging(g), "setup: the boss is angry");
+            Fell(g, 2);
+            heal.Invoke(null, new object[] { g, amt, "heal" });
+            Assert.AreEqual(0, g.team[2].Hp, "a heal raised a hero after the boss got angry");
+            add.Invoke(null, new object[] { g, g.team[2], Rules.RiseNeed(g.lab) });
+            Assert.Greater(g.team[2].Hp, 0, "the Revive meter still raises");
+            // before the boss is angry a heal still raises, and the Revive meter alone keeps its heals that raise
+            foreach (var lab in new[] { "wounded", "revive" })
+            {
+                var q = New(lab); if (lab == "revive") q.made = 999; Fell(q, 2);
+                heal.Invoke(null, new object[] { q, amt, "heal" });
+                Assert.Greater(q.team[2].Hp, 0, lab);
+            }
+        }
     }
 }

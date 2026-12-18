@@ -74,9 +74,12 @@ namespace Heroes.Logic
         public static bool ColourLive(Game g, int c) { var hs = HeroesOf(g, c); return hs.Count > 0 ? hs.Any(h => h.Hp > 0 || IsWounded(g, h)) : Living(g).Count > 0; }
         /// <summary>Lab 'wounded': at 0 health and still fighting at half strength.</summary>
         public static bool IsWounded(Game g, Hero h) => g.lab.wounded && h.Hp <= 0 && !h.Bench;
-        /// <summary>Whether matches and heals bring a hero at 0 health back, and how many matches that takes. A wounded hero
+        /// <summary>Whether matches (the Rising meter) bring a hero at 0 health back, and how many matches that takes. A wounded hero
         /// stays wounded once the boss is angry: without that a stalling team never fell to the Veil Tyrant.</summary>
         public static bool CanRise(Game g) => g.lab.revive || (g.lab.wounded && (g.boss == null || !Raging(g)));
+        /// <summary>Whether a heal brings a hero at 0 health back. Under Wounded heroes only until the boss is angry, with the
+        /// Revive meter on as well (the owner, 18 Dec): then the meter and revive abilities still raise heroes, heals do not.</summary>
+        public static bool HealRaises(Game g) => g.lab.wounded ? g.boss == null || !Raging(g) : g.lab.revive;
         public static double RiseNeed(Lab lab) => lab.wounded ? WoundNeed : RevNeed;
 
         static void Raise(Game g, Hero h, double hp, string why)
@@ -87,7 +90,7 @@ namespace Heroes.Logic
         static void HealAll(Game g, Func<Hero, double> amt, string why)
         {
             double hf = g.con.Contains("halfheal") ? 0.5 : 1;
-            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (CanRise(g) && amt(x) > 0) Raise(g, x, Math.Max(x.Max * 0.25, amt(x)) * hf, why); }   // Heals do half: revives too; a heal of nothing raises nobody
+            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (HealRaises(g) && amt(x) > 0) Raise(g, x, Math.Max(x.Max * 0.25, amt(x)) * hf, why); }   // Heals do half: revives too; a heal of nothing raises nobody
         }
         static void SetBoss(Game g, int i)
         {
