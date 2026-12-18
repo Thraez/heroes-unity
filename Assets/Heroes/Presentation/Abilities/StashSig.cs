@@ -293,6 +293,10 @@ namespace Heroes.Presentation.Abilities
             };
         }
 
+        /// <summary>The rules' stash event: the square the player dropped the gem on. Events are cleared before the pocket
+        /// ticks, and a drop on a gem of the same colour changes nothing on the board to find it by.</summary>
+        public static void Placed(int cell) { if (current != null) current.Place(cell); }
+
         sealed class Pocket
         {
             readonly HeroesFx fx; readonly Game game; readonly int slot, c, cell; readonly bool preview; readonly Sprite plate;
@@ -301,7 +305,7 @@ namespace Heroes.Presentation.Abilities
             readonly Ribbon rim, trail;
             readonly Vector2[] starAt; readonly float[] starPhase, starSize;
             readonly int[] seen;
-            float dropAt = -1, starAcc; int dropCell = -1; Vector2 dropFrom; float dropRot, dropSize; bool arrived, moved;
+            float dropAt = -1, starAcc; int dropCell = -1, placed = -1; Vector2 dropFrom; float dropRot, dropSize; bool arrived, moved;
             public bool Alive => item != null && item.Alive;
 
             public Pocket(HeroesFx fx, int slot, int c, int cell, bool preview, Sprite plate)
@@ -350,8 +354,11 @@ namespace Heroes.Presentation.Abilities
                 if (current == this) current = null;
             }
 
+            public void Place(int at) { if (!preview) placed = at; }
+
             int FindDrop()
             {
+                if (placed >= 0) return placed;
                 if (game.ev != null) foreach (var e in game.ev) if (e.T == "stash" && e.Has("cell")) return e.Int("cell");
                 if (seen == null || game.gems == null) return -1;
                 int any = -1;

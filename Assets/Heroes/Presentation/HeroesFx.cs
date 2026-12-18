@@ -693,6 +693,7 @@ namespace Heroes.Presentation
                 case "primed": Board.Primed(e.Ints("cells")); break;
                 case "fall": Board.Fall(e.Ints("fall")); break;
                 case "born": Board.Born(e.Int("j"), e.Int("kind")); break;
+                case "stash": if (e.Has("cell")) Abilities.StashSig.Placed(e.Int("cell")); break;
                 case "swap": Numbers.NewRun(); Board.Swap(e.Int("a"), e.Int("b")); HeroesAudio.Play(SoundId.GemSwap); break;
                 case "shuffle": Board.Shuffle(); HeroesAudio.Play(SoundId.BoardClear, 1, 0.7f); break;
                 case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;

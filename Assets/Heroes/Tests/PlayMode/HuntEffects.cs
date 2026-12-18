@@ -282,5 +282,33 @@ namespace Heroes.Tests.PlayMode
             fx.Boss.Attack("strike", 1, false, false, 2);
             Assert.AreEqual(2, fx.Boss.View.AtkGuard);
         }
+
+        // Bug hunt 4: Quill's stored gem drops into the square the player tapped, also when that square already holds a gem
+        // of its colour (the board then shows no change to find the square by).
+        [UnityTest]
+        public IEnumerator StashDropsIntoTheTappedSquare()
+        {
+            yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 2 });
+            yield return FxCapture.Frames(30);
+            var g = FxCapture.Game.Game; var h = g.team[4]; var q = Heroes.Logic.Data.Heroes[4][3];
+            h.Name = q.Name; h.Pick = 3; h.R = q.R; h.Sp = q.Sp.Clone(); Abil2Kit.RefreshRow();
+            yield return FxShowcase.Fire(4);
+            for (int n = 0; n < 900 && !g.stash.HasValue; n++) yield return null;
+            Assert.IsTrue(g.stash.HasValue, "nothing was stashed");
+            yield return FxCapture.Frames(150);
+            var sig = typeof(HeroesFx).Assembly.GetType("Heroes.Presentation.Abilities.StashSig");
+            object pocket = sig.GetField("current", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            Assert.IsNotNull(pocket, "no pocket");
+            var pt = pocket.GetType();
+            int lifted = (int)pt.GetField("cell", NonPublic).GetValue(pocket), c = g.stash.Value, placed = -1;
+            for (int n = 0; n < 300 && placed < 0; n++)
+            {
+                for (int j = 0; j < g.gems.Length && placed < 0; j++) if (j != lifted && g.gems[j] == c && Heroes.Logic.Rules.PlaceStash(g, j)) placed = j;
+                if (placed < 0) yield return null;
+            }
+            Assert.GreaterOrEqual(placed, 0, "no square of the stashed colour to drop on");
+            for (int n = 0; n < 10 && (int)pt.GetField("dropCell", NonPublic).GetValue(pocket) < 0; n++) yield return null;
+            Assert.AreEqual(placed, (int)pt.GetField("dropCell", NonPublic).GetValue(pocket), "the gem flew to the wrong square (lifted from " + lifted + ")");
+        }
     }
 }
