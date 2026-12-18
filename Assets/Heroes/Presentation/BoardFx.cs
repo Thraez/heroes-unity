@@ -834,6 +834,15 @@ namespace Heroes.Presentation
                         break;
                     }
                 case "boom": if (k == "ember") EmberBoom(j, e.Int("slot"), col); else SpikeBoom(j, e.Int("slot"), col); break;
+                case "spread":
+                    {
+                        // Lab 'spread': the fire catches the next gem, a lick of flame from the ember it came from (the coal is drawn from state)
+                        int from = e.Int("from"); var src = from >= 0 && from < 25 ? HeroesFx.Cell(from) : at;
+                        Fx.Glow(FxLayer.BoardFx, at, col, tk.placeGlowSize, tk.placeGlowLife, tk.placeGlowBright);
+                        var b = Fx.Glints(col, Color.white).Count(tk.placeGlints); b.radius = tk.placeGlintRadius; b.speedMax = tk.placeGlintSpeed;
+                        Fx.Emit(FxLayer.BoardFx, Vector2.Lerp(src, at, 0.6f), b);
+                        break;
+                    }
                 case "dent":
                     {
                         // the first hit knocks a few chips of bark off the shell; the shell itself shows the crack
@@ -1100,6 +1109,7 @@ namespace Heroes.Presentation
             if (lit >= 0 && sunMark == null && !inFlight) { sunLight = 0; sunMark = SunMark(lit); sunCell = lit; }
             int order = 0; bool marked = Rules.MarksLeft(g) > 0, roots = marked && Rules.RootsOn(g.lab, g.boss.D);
             UpdateShoot(roots ? g.boss.RootFrom : -1, roots ? g.boss.RootTo : -1);
+            UpdateSparks(g);
             for (int j = 0; j < 25; j++)
             {
                 // Lab 'counter': the squares the mega marked. They belong to the square, so they do not ride a gem's fall
@@ -1227,6 +1237,36 @@ namespace Heroes.Presentation
             return grp;
         }
 
+        // ---- Lab 'spread': the sparks that show where the fire goes next ----
+        readonly List<FxItem> sparks = new List<FxItem>(); string sparkKey = "";
+        /// <summary>Each ember that spreads after this move: a hot chevron on the edge it crosses, pointing at the gem it lights,
+        /// and a faint glow on that gem. Drawn from state, so it rides the ember's fall and goes when the ember goes out.</summary>
+        void UpdateSparks(Game g)
+        {
+            var l = Rules.SpreadOn(g.lab, g.boss.D) ? Rules.Sparks(g).FindAll(x => fx.PieceShown(x.from)) : new List<(int from, int to)>();
+            string key = string.Join(";", l.ConvertAll(x => x.from + ">" + x.to));
+            if (key == sparkKey && sparks.TrueForAll(x => x.Alive)) return;
+            foreach (var it in sparks) EndItem(it); sparks.Clear(); sparkKey = key;
+            var tk = Tuning<BoardFxTuning>.I; Color hot = tk.emberColour, pale = new Color(1f, 0.9f, 0.6f);
+            foreach (var (from, to) in l)
+            {
+                Vector2 a = HeroesFx.Cell(from), b = HeroesFx.Cell(to), d = (b - a).normalized; float gap = (b - a).magnitude;
+                var grp = S.Group(FxLayer.BoardFx, Vector2.Lerp(a, b, 0.5f), 99999f, null, 0, true);
+                var glow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), d * gap * 0.5f, Vector2.one * gap * 1.1f, FxMat.Add(1f));
+                var chev = KidImage(grp.rt, FxTex.Get(FxShape.Chevron), Vector2.zero, Vector2.one * gap * 0.34f, FxMat.Alpha(1.4f));
+                chev.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f);
+                float born = HeroesFx.Now;
+                grp.tick = (it, p) =>
+                {
+                    bool calm = S.feel != null && S.feel.reducedMotion; float t = HeroesFx.Now - born, on = Mathf.Clamp01(t / 0.3f), br = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(t * 6f);
+                    var c = Color.Lerp(hot, pale, br * 0.5f); c.a = on * Mathf.Lerp(0.8f, 1f, br); chev.color = c;
+                    chev.rectTransform.anchoredPosition = d * (calm ? 0 : 6f * br);
+                    glow.color = new Color(hot.r, hot.g, hot.b, on * Mathf.Lerp(0.12f, 0.3f, br));
+                };
+                sparks.Add(grp);
+            }
+        }
+
         FxItem shoot; int shootFrom = -1, shootTo = -1;
         // Where the next root grows: a thin root reaches out of the square it comes from and into the next, over a faint glow.
         void UpdateShoot(int from, int to)
@@ -1296,7 +1336,7 @@ namespace Heroes.Presentation
                 it.rt.localScale = Vector3.one * Mathf.Max(0.01f, popIn);
                 glow.color = Fx.Hdr(tk.emberColour, Mathf.Lerp(tk.emberGlow.y, tk.emberGlow.z, br));
                 coal.color = coalSp != null ? new Color(1, 1, 1, 0.85f + 0.15f * br) : Fx.Hdr(tk.emberColour, 0.9f);
-                badge.color = n <= 1 ? tk.emberBadgeUrgent : tk.emberBadgeColour;
+                badge.color = n <= 0 ? Color.clear : n <= 1 ? tk.emberBadgeUrgent : tk.emberBadgeColour;   // Lab 'spread': no fuse, no badge
                 num.text = n > 0 ? n.ToString() : "";
             };
             return grp;

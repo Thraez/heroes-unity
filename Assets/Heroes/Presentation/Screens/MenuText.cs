@@ -194,9 +194,12 @@ namespace Heroes.Presentation
         }
 
         /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
-        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false)
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false)
         {
             var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
+            if (spread)
+                return "Every " + Data.MegaEvery + "th attack. The first attack of every cycle lights <b>" + Number(Data.SpreadSeed) + " embers</b>, and every move the fire spreads to " + (Data.SpreadMoves == 1 ? "a gem" : Number(Data.SpreadMoves) + " gems") + " next to an ember, up to " + Number(Data.SpreadCap) + "; a spark shows where it goes next. A match next to an ember puts it out. "
+                    + "When it lands after " + Wait(m.T, sooner, timed) + " of charging, each ember left takes <b>" + (int)JsMath.Round(100 * Data.SpreadHit) + "% of every hero's health</b>. With none left it fizzles and the swarm is dazed.";
             if (roots)
                 return "Every " + Data.MegaEvery + "th attack. It raises its arm for " + Wait(m.T, sooner, timed) + " and grows <b>" + Number(Data.RootStart * Data.RootStart) + " roots</b> on the board, one more each move, up to " + Number(Data.RootMost) + ". A shoot shows where the next one goes: clear the root it comes from and it withers. "
                     + "Clear every root and the arm drops and the boss is dazed. Each root left costs its target <b>" + (int)JsMath.Round(100 * Data.CounterHit / Data.RootMost) + "% of full health</b>.";

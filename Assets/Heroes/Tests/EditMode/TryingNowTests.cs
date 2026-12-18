@@ -30,7 +30,7 @@ namespace Heroes.Tests.EditMode
         {
             var l = new Lab(); Assert.IsFalse(l.boardcast || l.specialcombo || l.roots);
             foreach (var k in new[] { "boardcast", "specialcombo", "roots" }) Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == k), k);
-            foreach (var k in new[] { "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
+            foreach (var k in new[] { "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
         }
 
         // ---- casts read the board ----
@@ -209,6 +209,125 @@ namespace Heroes.Tests.EditMode
             foreach (var x in new[] { g, c }) for (int i = 0; i < 3000 && !x.over; i++) { if (Rules.CanSwap(x)) for (int j = 0; j < 24; j++) if ((j % 5 < 4 && Rules.SwapGems(x, j, j + 1)) || (j < 20 && Rules.SwapGems(x, j, j + 5))) break; Rules.Step(x, 1 / 60.0); x.ev.Clear(); }
             Assert.AreEqual(g.dealt, c.dealt, 1e-6); CollectionAssert.AreEqual(g.gems, c.gems); Assert.AreEqual(g.boss.RootTo, c.boss.RootTo);
         }
+        // ---- spreading embers (the Cinder Swarm) ----
+
+        static void Arm(int moves, double hit, int cap) { Data.SpreadMoves = moves; Data.SpreadHit = hit; Data.SpreadCap = cap; }
+        static (int, double, int) ArmNow() => (Data.SpreadMoves, Data.SpreadHit, Data.SpreadCap);
+        static Game Swarm(string lab = "", int seed = 11) { var g = New("spread," + lab, 3, seed); Still(g); foreach (var h in g.team) h.Max = h.Hp = 1e6; return g; }
+        /// <summary>Sets the Swarm's next attack: its count in the cycle, its kind and its wait.</summary>
+        static void Next(Game g, int n, string kind, int timer) { var b = g.boss; b.N = n; b.NN = n; b.Kind = kind; b.Alt = null; b.Broken = false; b.Timer = timer; b.Target = 0; }
+        static void Ember(Game g, int j, int spark = -1) => g.piece[j] = new Piece { K = "ember", N = 0, Spark = spark };
+        static List<GameEvent> Settle(Game g, List<GameEvent> o) { for (int i = 0; i < 600 && (g.res != null || g.pendTick != 0); i++) Steps(g, 1, o); return o; }
+
+        [Test]
+        public void TheSwarmLightsTwoEmbersOnTheFirstAttackOfEveryCycleAndIgnoresTheCounter()
+        {
+            int seeded = 0;
+            foreach (var lab in new[] { "", "pieces", "pieces,counter" })
+            {
+                var g = Swarm(lab); int fires = 0;
+                for (int i = 0; i < 80 && g.boss.N < 20; i++)
+                {
+                    int n0 = g.boss.N; g.boss.Timer = 1; foreach (var h in g.team) h.Hp = h.Max; var ev = Move(g); g.res = null; g.queue.Clear(); g.cine = null;
+                    if (g.boss.N == n0) { Assert.IsFalse(ev.Any(e => e.Str("by") == "seed")); continue; }   // a cast's turn, no tick
+                    int seeds = ev.Count(e => e.T == "piece" && e.Str("op") == "place" && e.Str("by") == "seed");
+                    Assert.AreEqual(n0 % Data.MegaEvery == 0 ? Data.SpreadSeed : 0, seeds, lab + " attack " + n0); seeded += seeds;
+                    Assert.IsFalse(ev.Any(e => e.T == "piece" && e.Str("op") == "place" && e.Str("k") == "ember" && e.Str("by") != "seed"), "a sweep lights no embers of its own");
+                    if (g.boss.Kind == "mega") Assert.IsNull(g.boss.Marks, "no counter patch on the Swarm");
+                    fires += ev.Count(e => e.T == "megafizz" || (e.T == "bossatk" && e.Str("kind") == "mega"));
+                    Assert.LessOrEqual(Rules.EmberCount(g), Data.SpreadCap);
+                    Assert.IsTrue(g.piece.Where(p => p != null && p.K == "ember").All(p => p.N == 0), "no fuse");
+                }
+                Assert.AreEqual(5, fires, lab);
+            }
+            Assert.AreEqual(3 * 5 * Data.SpreadSeed, seeded);
+            var off = New("pieces", 3); Still(off); Next(off, 0, "strike", 1); Assert.IsFalse(Move(off).Any(e => e.Str("by") == "seed"), "off by default");
+            var other = New("spread", 0); Still(other); Next(other, 0, "strike", 1); Assert.IsFalse(Move(other).Any(e => e.Str("by") == "seed"), "only the Swarm");
+        }
+        [Test]
+        public void EmbersSpreadWhereTheSparkPointsEveryMoveButTheOneWildfireLandsOn()
+        {
+            var keep = ArmNow();
+            try
+            {
+                foreach (var (moves, hit, cap) in new[] { (1, 0.1, 6), (2, 0.05, 12) })
+                {
+                    Arm(moves, hit, cap); var g = Swarm(); Next(g, 0, "strike", 1); Move(g);
+                    Assert.AreEqual(2, Rules.EmberCount(g)); Assert.AreEqual(System.Math.Min(moves, 2), Rules.Sparks(g).Count, "the next spread shows a move ahead");
+                    var to = Rules.Sparks(g).Select(x => x.to).ToList(); g.boss.Timer = 5; var ev = Move(g);
+                    CollectionAssert.AreEquivalent(to, ev.Where(e => e.Str("op") == "spread").Select(e => e.Int("j"))); Assert.AreEqual(2 + to.Count, Rules.EmberCount(g));
+                    for (int i = 0; i < 10; i++) { g.boss.Timer = 5; Move(g); } Assert.AreEqual(cap, Rules.EmberCount(g), "up to the cap");
+                    Next(g, 3, "mega", 1); var land = Move(g);
+                    Assert.IsFalse(land.Any(e => e.Str("op") == "spread"), "no spread on the move Wildfire lands");
+                    Assert.AreEqual(cap, land.Single(e => e.T == "bossatk").Int("embers")); Assert.AreEqual(0, Rules.EmberCount(g), "Wildfire burns them all up");
+                }
+            }
+            finally { Arm(keep.Item1, keep.Item2, keep.Item3); }
+        }
+        [Test]
+        public void LeftAloneBothArmsReachSixtyPercent()
+        {
+            var keep = ArmNow();
+            try
+            {
+                foreach (var (moves, hit, cap) in new[] { (1, 0.1, 6), (2, 0.05, 12) })
+                {
+                    Arm(moves, hit, cap); var g = Swarm(); Next(g, 0, "strike", 1); GameEvent fire = null;
+                    for (int i = 0; i < 20 && fire == null; i++) { fire = Move(g).FirstOrDefault(e => e.T == "bossatk" && e.Str("kind") == "mega"); g.res = null; g.queue.Clear(); }
+                    Assert.IsNotNull(fire); Assert.AreEqual(0.6, fire.Int("embers") * hit, 1e-9, "arm " + moves);
+                }
+            }
+            finally { Arm(keep.Item1, keep.Item2, keep.Item3); }
+        }
+        [Test]
+        public void AMatchNextToAnEmberPutsItOutAndItsSparkWithIt()
+        {
+            var g = Swarm(); Next(g, 1, "strike", 5); Ember(g, 5, 2); Ember(g, 24); foreach (int j in new[] { 0, 1, 2 }) g.gems[j] = 4;
+            g.res = new Res { T = 0, Chain = 0 }; var o = new List<GameEvent>(); Steps(g, 1, o);
+            var put = o.Single(e => e.T == "piece" && e.Int("j") == 5); Assert.AreEqual("defuse", put.Str("op")); Assert.AreEqual(1, put.Int("chain"), "the player's own link"); Assert.IsFalse(put.Bool("cast"));
+            Assert.IsNull(g.piece[5]); Assert.AreEqual(1, g.pst["embers_you"]);
+            Settle(g, o); g.res = null; var ev = Move(g); Assert.IsFalse(ev.Any(e => e.Str("op") == "spread"), "the spark went out with its ember");
+            Assert.AreEqual(1, Rules.Sparks(g).Count, "the ember left gets a new spark");
+        }
+        [Test]
+        public void WildfireTakesAShareForEachEmberLeft()
+        {
+            var keep = ArmNow();
+            try
+            {
+                foreach (var (moves, hit, cap) in new[] { (1, 0.1, 6), (2, 0.05, 12) })
+                {
+                    Arm(moves, hit, cap); var g = Swarm(); foreach (var h in g.team) h.Max = h.Hp = 1000;
+                    Ember(g, 6); Ember(g, 12); Ember(g, 18); Next(g, 3, "mega", 1); Assert.AreEqual(3 * hit, Rules.EmberShare(g), 1e-9);
+                    var hurt = Move(g).Where(e => e.T == "hurt").ToList(); Assert.AreEqual(5, hurt.Count);
+                    foreach (var e in hurt) Assert.AreEqual(1000 * hit * 3, e.Num("d") + e.Num("blocked"), 1);
+                    Assert.AreEqual(1, g.megaLanded); Assert.AreEqual(0, Rules.EmberCount(g));
+                }
+            }
+            finally { Arm(keep.Item1, keep.Item2, keep.Item3); }
+        }
+        [Test]
+        public void WithNoEmberLeftWildfireFizzlesAndTheSwarmIsDazed()
+        {
+            var g = Swarm("break"); Next(g, 3, "mega", 1); g.vuln = 0; var ev = Move(g);
+            Assert.IsTrue(ev.Single(e => e.T == "megafizz").Bool("embers")); Assert.IsFalse(ev.Any(e => e.T == "hurt")); Assert.Greater(g.vuln, 0);
+            Assert.AreEqual(1, g.megaFizz); Assert.AreEqual(0, g.megaLanded);
+            // damage no longer breaks it, and a full Daze meter only holds it back
+            var d = Swarm("break"); Ember(d, 12); Next(d, 3, "mega", 3); d.boss.MegaNeed = 1; double was = d.boss.Hp;
+            foreach (int j in new[] { 0, 1, 2 }) d.gems[j] = 4; d.res = new Res { T = 0, Chain = 0 }; Settle(d, new List<GameEvent>());
+            Assert.Less(d.boss.Hp, was); Assert.IsFalse(d.boss.Broken, "damage does not break it");
+            typeof(Rules).GetMethod("AddBreak", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { d, d.boss.BrkMax });
+            Assert.IsFalse(d.boss.Broken); Assert.AreEqual(3 + d.boss.D.Turns, d.boss.Timer, "a full Daze meter holds it back");
+            StringAssert.Contains("10% of every hero's health", MenuText.MegaLine(Data.Bosses[3], 0, 0, false, false, false, true));
+        }
+        [Test]
+        public void ASwarmFightWithEmbersPlaysTheSameFromACopy()
+        {
+            var g = New("spread,pieces,elements,teamup,break,fusion,combo", 3); g.boss.Timer = 1; var c = GameCopy.Of(g);
+            foreach (var x in new[] { g, c }) for (int i = 0; i < 3000 && !x.over; i++) { if (Rules.CanSwap(x)) for (int j = 0; j < 24; j++) if ((j % 5 < 4 && Rules.SwapGems(x, j, j + 1)) || (j < 20 && Rules.SwapGems(x, j, j + 5))) break; Rules.Step(x, 1 / 60.0); x.ev.Clear(); }
+            Assert.AreEqual(g.dealt, c.dealt, 1e-6); CollectionAssert.AreEqual(g.gems, c.gems); CollectionAssert.AreEqual(Rules.Sparks(g), Rules.Sparks(c));
+            Assert.Greater(g.pst.TryGetValue("spread", out var n) ? n : 0, 0, "the fire spread in this fight");
+        }
         // ---- landing preview and loudness ladder ----
 
         [Test]
@@ -241,26 +360,51 @@ namespace Heroes.Tests.EditMode
         /// <summary>Is stopping a mega skill or luck? The player bot fights each case with today's default switches plus the case's,
         /// once going all out to stop the mega (MegaCare 1) and once ignoring it (MegaCare 0). Compare the gap with Boss counter's
         /// from this same report (the first case), not with State.md's 75% against 51%: that 51 was a bot chasing only damage. Edit Cases for the idea under test. Writes _run/mega-bot.txt. Slow: run by name.</summary>
-        static readonly (string name, string lab, int boss)[] Cases = { ("Boss counter, Cinder Swarm", "counter", 3) };
+        static readonly (string name, string lab, int boss, int moves, double hit, int cap)[] Cases =
+        {
+            ("Boss counter, Cinder Swarm", "counter", 3, 1, 0.1, 6),
+            ("Spreading embers A (1 a move, 10% each, cap 6)", "spread", 3, 1, 0.1, 6),
+            ("Spreading embers B (2 a move, 5% each, cap 12)", "spread", 3, 2, 0.05, 12),
+        };
         [Test, Explicit]
         public void MegaStopBotReport()
         {
             var def = HeroesSettings.CreateWithCodeDefaults(); string lab = string.Join(",", Data.LabSwitches.Where(w => def.DefaultBool(w.Key)).Select(w => w.Key));
-            int n = 30; var lines = new List<string> { "Single fight, owner's team, " + n + " fights each. Defaults: " + lab };
-            foreach (var (name, extra, boss) in Cases)
-                foreach (var care in new[] { 1.0, 0.0 })
-                {
-                    int stopped = 0, landed = 0, wins = 0; double moves = 0;
-                    for (int s = 0; s < n; s++)
+            int n = 100; var lines = new List<string> { "Single fight, owner's team, " + n + " fights each, same seeds. Defaults: " + lab,
+                "Wildfire damage: share of each hero's full health per Wildfire due, a stopped one counting 0. Chain: the longest link of each move, averaged." };
+            var keep = ArmNow();
+            try
+            {
+                foreach (var (name, extra, boss, am, ah, ac) in Cases)
+                    foreach (var care in new[] { 1.0, 0.0 })
                     {
-                        var bot = new PlayerBot { Lab = Lab.Parse(lab + "," + extra), Boss = boss, Samples = 2, MegaCare = care };
-                        bot.AfterStep = g => { foreach (var e in g.ev) if (e.T == "megabreak" || (e.T == "break" && e.Bool("mega"))) stopped++; };   // stopped by the rule, or by a full Daze meter
-                        var r = bot.Run(9001 + 31 * s, TeamPick.Picks(1, 1, 1, 1, 1));
-                        if (r.won) wins++; moves += r.made; landed += r.mL;
+                        Arm(am, ah, ac);
+                        int fizz = 0, fires = 0, wins = 0, you = 0, fall = 0, cast = 0, moved = 0, chainMoves = 0; double moves = 0, hurt = 0, chains = 0;
+                        for (int s = 0; s < n; s++)
+                        {
+                            var bot = new PlayerBot { Lab = Lab.Parse(lab + "," + extra), Boss = boss, Samples = 2, MegaCare = care }; int cur = 0;
+                            bot.AfterStep = g =>
+                            {
+                                if (g.ev.Any(e => e.T == "swap")) { if (cur > 0) { chains += cur; chainMoves++; } cur = 0; }
+                                if (g.res != null) cur = System.Math.Max(cur, g.res.Chain);
+                                if (g.ev.Any(e => e.T == "megafizz")) { fizz++; fires++; }
+                                if (g.ev.Any(e => e.T == "bossatk" && e.Str("kind") == "mega"))
+                                {
+                                    var hs = g.ev.Where(e => e.T == "hurt").ToList(); fires++;
+                                    if (hs.Count > 0) hurt += hs.Average(e => (e.Num("d") + e.Num("blocked")) / g.team[e.Int("slot")].Max);
+                                }
+                                foreach (var e in g.ev) if (e.T == "piece" && e.Str("k") == "ember" && e.Has("chain")) { if (e.Bool("cast")) cast++; else if (e.Int("chain") <= 1) you++; else fall++; }
+                            };
+                            var r = bot.Run(9001 + 31 * s, TeamPick.Picks(1, 1, 1, 1, 1));
+                            if (cur > 0) { chains += cur; chainMoves++; }
+                            if (r.won) wins++; moves += r.made; moved++;
+                        }
+                        string embers = extra == "spread" ? ", embers put out by your match " + you + ", by falling gems " + fall + ", by casts " + cast : "";
+                        lines.Add(name + (care > 0 ? ", all out" : ", ignored") + ": won " + wins + "/" + n + ", moves " + (moves / n).ToString("0.0") + ", Wildfire stopped " + fizz + "/" + fires + " (" + (fires > 0 ? 100 * fizz / fires : 0) + "%)"
+                            + ", Wildfire damage " + (fires > 0 ? 100 * hurt / fires : 0).ToString("0.0") + "% a hero, chain " + (chainMoves > 0 ? chains / chainMoves : 0).ToString("0.00") + embers);
                     }
-                    int megas = stopped + landed;
-                    lines.Add(name + (care > 0 ? ", all out" : ", ignored") + ": won " + wins + "/" + n + ", moves " + (moves / n).ToString("0.0") + ", megas stopped " + stopped + "/" + megas + " (" + (megas > 0 ? 100 * stopped / megas : 0) + "%)");
-                }
+            }
+            finally { Arm(keep.Item1, keep.Item2, keep.Item3); }
             System.IO.Directory.CreateDirectory("_run"); System.IO.File.WriteAllLines("_run/mega-bot.txt", lines);
             foreach (var x in lines) UnityEngine.Debug.Log(x);
         }

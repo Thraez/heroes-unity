@@ -40,6 +40,9 @@ namespace Heroes.Logic
         // specialcombo: a hero piece caught by a blast or a prism does something extra. See Rules.PieceCombos.
         // roots: the Colossus's mega grows roots to clear, in place of damage to deal. See Rules.MarkCounter.
         public bool boardcast, specialcombo, roots;
+        // spread (18 Dec, the owner: "Drop it, try spreading embers"): the Cinder Swarm's embers spread every move, and Wildfire
+        // takes a share for each one left. See Rules.SpreadOn.
+        public bool spread;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -142,7 +145,9 @@ namespace Heroes.Logic
     // through it makes the boss wait one more move, Uses more times at most. Slot is the caster's, Born is g.made at the
     // cast (the move in play then is not one of the lit moves, as for a ramp).
     public sealed class SunMark { public int Cell, Left, Uses, Slot, Born; }
-    public sealed class Piece { public string K; public int N; }
+    // Spark (Lab 'spread', embers only): the side this ember spreads to after this move (0 up, 1 right, 2 down, 3 left), or -1.
+    // It rides on the piece, so it falls with the gem and goes out with the ember.
+    public sealed class Piece { public string K; public int N; public int Spark = -1; }
     public sealed class TeamupMember { public Hero H; public double Base; }
     public sealed class Teamup { public int Made; public List<TeamupMember> M = new List<TeamupMember>(); }
 
