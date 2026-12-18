@@ -942,5 +942,26 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(y.Max * share, y.Hp, 1e-6, "a heal that raises the fallen, halfheal " + half);
             }
         }
+
+        // Finding 9: Swap places says who moved before a payoff at the move's end, so the hit is credited to the hero who
+        // dealt it, and a lethal payoff still moves the figures.
+        [Test]
+        public void SwapPlacesTellsTheMoveBeforeTheRampPays()
+        {
+            foreach (bool lethal in new[] { false, true })
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("swapplaces"), Team = TeamPick.Picks(OskaTeam), Contracts = new string[0], Mode = "moves" });
+                var oska = g.team[1]; if (lethal) g.boss.Hp = 1;
+                g.ramps.Add(new Ramp { Kind = "surge", H = oska, C = oska.C, N = 5, Cap = 10, Left = 1, Moves = 1, Born = -1, Per = 1 });
+                int from = g.ev.Count;
+                Assert.IsTrue(Rules.SwapPlaces(g, 0, 1));
+                var ev = g.ev.Skip(from).ToList();
+                int places = ev.FindIndex(e => e.T == "places"), hit = ev.FindIndex(e => e.T == "bosshit");
+                Assert.GreaterOrEqual(places, 0, "no places event, lethal " + lethal);
+                Assert.GreaterOrEqual(hit, 0, "the ramp paid nothing");
+                Assert.Less(places, hit, "the payoff came before the places event, lethal " + lethal);
+                Assert.AreEqual(0, ev[hit].Int("slot"), "Oska stands in slot 0 when the wave lands");
+            }
+        }
     }
 }

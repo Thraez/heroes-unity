@@ -1110,9 +1110,12 @@ namespace Heroes.Logic
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
             if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
             if (g.hpc != null) SwapHeroSlots(g, a, b);
-            g.spUsed = true; CountMove(g); Array.Clear(g.own, 0, g.own.Length); RampMove(g); if (g.over) return true;
+            // the move is told before a payoff at its end, so a hit is credited to the slot the hero stands in now and a
+            // lethal payoff still moves the figures
+            g.spUsed = true; CountMove(g); Array.Clear(g.own, 0, g.own.Length); Ev(g, E("places").Add("a", a).Add("b", b));
+            RampMove(g); if (g.over) return true;
             if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
-            Ev(g, E("places").Add("a", a).Add("b", b)); return true;
+            return true;
         }
         static void Gravity(Game g)
         {
