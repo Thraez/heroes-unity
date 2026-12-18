@@ -268,5 +268,19 @@ namespace Heroes.Tests.PlayMode
             }
             finally { s.feel.reducedMotion = calm; }
         }
+
+        // Bug hunt 3, finding 14: the attack bends into the guard the rules named on bossatk, not into the one the view guesses.
+        [UnityTest]
+        public IEnumerator TheBossAttackBendsWhereTheRulesSay()
+        {
+            yield return Ready();
+            var fx = FxCapture.Game.Director; var g = FxCapture.Game.Game;
+            var orrin = g.team[2]; orrin.Passive = "guard"; orrin.Hp = orrin.Max;   // a guard the view would pick
+            fx.Boss.Attack("strike", 1, false, false, -1);
+            Assert.AreEqual(-1, fx.Boss.View.AtkGuard, "the rules said nobody guards this strike");
+            yield return FxCapture.Frames(90);
+            fx.Boss.Attack("strike", 1, false, false, 2);
+            Assert.AreEqual(2, fx.Boss.View.AtkGuard);
+        }
     }
 }
