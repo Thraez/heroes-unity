@@ -141,6 +141,8 @@ namespace Heroes.Presentation
         [Tooltip("Pixels above the head point the stars circle at.")] public float starRise = 30;
         [Tooltip("Highest canvas y (up from the bottom) the star orbit centre may sit at, so the stars stay below the status row.")] public float starMaxY = 2080;
         public float starSpin = 150;
+        [Tooltip("The Blender daze sheet (flip-daze) that takes the three stars' place when it is there: width, light.")] public Vector2 dazeSheet = new Vector2(300, 1.3f);
+        public Color dazeTint = H(0xffe27a);
 
         [Header("Cast note (moved off the hero figures)")]
         [Tooltip("Bottom left of the cast note; HeroStageTuning.noteRect has the final say (its size too) and should match.")] public Vector2 notePos = new Vector2(90, 1702);

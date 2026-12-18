@@ -1042,16 +1042,26 @@ namespace Heroes.Presentation
             }
             int w = attackWeight; var from = BossCentre;
             bool mega = attackKind == "mega" && attackLand > Now;
+            // read now: by the time the hit lands on screen a later event may have given the hero a new shield
+            bool shieldGone = blocked > 0 && G != null && G.team != null && s < G.team.Length && G.team[s].Shield <= 0;
             HoldHero(s, delay);
             S.After(delay, () =>
             {
                 // the rules already applied the hit, so a hero at 0 here was downed by it: DOWN replaces the number
                 bool down = G != null && G.team != null && s < G.team.Length && G.team[s].Hp <= 0;
                 CardHitBlocked(s, w, from, blocked > 0);
+                if (shieldGone) ShieldBreak(s);
                 Rares.Hurt(s, w);
                 Numbers.HeroHitFull(s, d, blocked, lost, w, mega, down);
                 if (!mega && delay > 0) HeroesAudio.BossHit(w, HeroesAudio.PanFor(s / 4f)); if (blocked > 0) HeroesAudio.Play(SoundId.ShieldBlock, 1, 1, HeroesAudio.PanFor(s / 4f)); if (d > 0) HeroesAudio.Play(SoundId.HeroHurt, 1, 1, HeroesAudio.PanFor(s / 4f));
             }, true);
+        }
+
+        /// <summary>The hit used up the hero's last shield: the pane of light in front of it cracks and falls apart (flip-shield-break). Nothing without the sheet.</summary>
+        void ShieldBreak(int s)
+        {
+            var k = Tuning<HeroesFxTuning>.I.shieldBreak;
+            Fx.Flip(FxLayer.Impact, "flip-shield-break", Card(s) + new Vector2(0, k.w), k.x, CutsceneDirector.FastMode ? k.y : 0, Tuning<DamageNumbersTuning>.I.shieldColour, 0, k.z);
         }
 
         // ------------------------------------------------------------------ frame

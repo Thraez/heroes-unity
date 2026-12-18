@@ -22,6 +22,8 @@ namespace Heroes.Presentation.Abilities
             "flip-chain-1", "flip-chain-2", "flip-chain-3",   // a chain link landing on the board (BoardLook)
             "flip-tumble-shard", "flip-tumble-leaf",          // the prism's flying gem shards, and the leaves a grove hit throws
             "flip-gather",                                    // snaps in on a boss's big attack (BossStage.Attack)
+            "flip-daze",                                      // the stars round a dazed boss's head (BossStage.Life)
+            "flip-shield-break",                              // a hero's shield running out: any team can make shields (HeroesFx.Hurt)
         };
 
         /// <summary>What a boss's own attacks play beside those (Presentation/Boss), by its element.</summary>

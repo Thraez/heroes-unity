@@ -44,6 +44,7 @@ namespace Heroes.VFX
             "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow", "flip-cast-light", "flip-gather",
+            "flip-shield-break", "flip-daze",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -52,6 +53,7 @@ namespace Heroes.VFX
             "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
+            "flip-shield-break", "flip-daze",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -72,7 +74,7 @@ namespace Heroes.VFX
             { "flip-finisher", new FlipSheet(4, 4, 16, 18, false, 6, true) },        // 384 px cells
             { "flip-shadow-burst", new FlipSheet(6, 5, 30, 30, false, 16) },
             { "flip-root-burst", new FlipSheet(6, 5, 30, 30, false, 8, true) },
-            { "flip-portal-swirl", new FlipSheet(4, 4, 16, 14, true, 12) },          // 384 px cells
+            { "flip-portal-swirl", new FlipSheet(4, 4, 16, 14, true, 12) },          // 320 px cells (384 until 18 Dec: memory)
             { "flip-frost-burst", new FlipSheet(5, 5, 25, 30, false, 6, false, 7, 13) },           // gone before its mist fills the square cell
             // the Blender sheets (heroes-art-raw/vfx-2), packed smaller by Tools/flipbooks/pack_vfx2.py: the grids here are the game copies'
             { "flip-chain-1", new FlipSheet(4, 2, 8, 30, false, 3) },                // board, 176 px cells
@@ -89,6 +91,9 @@ namespace Heroes.VFX
             { "flip-tumble-shard", new FlipSheet(4, 4, 16, 30, true, 0) },           // 128 px loops, one a particle
             { "flip-tumble-rock", new FlipSheet(4, 4, 16, 30, true, 0) },
             { "flip-tumble-leaf", new FlipSheet(4, 4, 16, 30, true, 0) },
+            // round 2 (docs/chatgpt-effects-2.md)
+            { "flip-shield-break", new FlipSheet(4, 3, 12, 15, false, 5) },         // every second frame, 160 px: a hero's shield runs out (HeroesFx.Hurt)
+            { "flip-daze", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 208 x 128 cells, the band of a tilted ring: stars round a dazed boss's head
         };
 
         /// <summary>Every flipbook by name.</summary>

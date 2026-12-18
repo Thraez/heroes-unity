@@ -1,4 +1,4 @@
-"""portal-swirl: a vortex that turns and drinks light into a black middle. Additive, grey, loops, 384 cells.
+"""portal-swirl: a vortex that turns and drinks light into a black middle. Additive, grey, loops, 320 cells (384 until 18 Dec: memory).
 
 Brushed streaks on a winding spiral, read by angle and by the log of the distance, so they stretch and speed up as they fall
 in. Two layers repeat round the circle a different number of times and each slides by one repeat a loop, so the loop closes
@@ -27,4 +27,4 @@ def frames():
 
 
 if __name__ == "__main__":
-    pack("portal-swirl", frames(), 4, FPS, cell=(384, 384), loop=True, most=1_200_000)
+    pack("portal-swirl", frames(), 4, FPS, cell=(320, 320), loop=True, most=1_200_000)

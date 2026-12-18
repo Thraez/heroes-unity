@@ -517,11 +517,12 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ fight screen B: daze and lean
 
-        RectTransform starsRoot; readonly Image[] stars = new Image[3];
+        RectTransform starsRoot; readonly Image[] stars = new Image[3]; FlipGraphic dazeSheet;
 
         /// <summary>
         /// Feeds the view its daze (g.vuln: a full Break meter or a Boss counter break) and its lean toward the hero it will hit
-        /// (a share two moves out, full on the last move), and draws the three daze stars circling its head.
+        /// (a share two moves out, full on the last move), and draws the three daze stars circling its head: the Blender sheet
+        /// (flip-daze) when it is there, else three star pictures.
         /// </summary>
         void Life(bool live, BossState b, int tg, bool sweepy)
         {
@@ -558,6 +559,16 @@ namespace Heroes.Presentation
             var starAt = View.HeadPlay + new Vector2(0, k.starRise);
             starAt.y = Mathf.Min(starAt.y, k.starMaxY);   // keep the orbit clear of the daze bar
             starsRoot.anchoredPosition = starAt;
+            if (dazeSheet == null && FxArt.Usable("flip-daze"))
+                dazeSheet = Abilities.ElementFx.Part(starsRoot, "flip-daze", k.dazeSheet.x, k.dazeSheet.y);
+            if (dazeSheet != null)
+            {
+                foreach (var st in stars) st.enabled = false;
+                dazeSheet.Show(HeroesFx.Now);   // a loop on the clock; reduced motion holds a frame (ElementFx.Part)
+                dazeSheet.rectTransform.localScale = Vector3.one * Ease.OutBack(Mathf.Clamp01(d));
+                var tint = k.dazeTint; tint.a *= Mathf.Clamp01(d); dazeSheet.color = tint;
+                return;
+            }
             bool calm = S.feel != null && S.feel.reducedMotion;
             float spin = calm ? 0 : HeroesFx.Now * k.starSpin;
             for (int i = 0; i < stars.Length; i++)

@@ -36,21 +36,29 @@ PACK = {
     "cast-water": (384, 248, 288, 186, 0, 1, 5, 4, 37),   # visible to frame 17
     # the charge that snaps in on a boss's big attack, drawn up to about 600 wide behind the boss
     "gather": (344, 344, 256, 256, 0, 1, 6, 4),       # visible to frame 23
+    # round 2 (docs/chatgpt-effects-2.md), raw cells of 256 (RAW_GRID)
+    # glass breaking over a hero card, drawn about 300 wide: every second frame, as the board sheets
+    "shield-break": (232, 232, 160, 160, 0, 2, 4, 3),  # visible to frame 22
+    # the stars circling a dazed boss's head: only the band the tilted ring fills
+    "daze": (224, 138, 208, 128, 0, 1, 4, 4),          # a loop of all 16 frames
 }
+# raw grid (columns, cell) of the sheets not made as 5 x 5 of 384
+RAW_GRID = {"shield-break": (5, 256), "daze": (4, 256)}
 # small loops of 4 x 4 cells of 128 for particles: copied as they are
 AS_IS = ["tumble-shard", "tumble-rock", "tumble-leaf"]
 
 
 def pack(name):
     cw, ch, ow, oh, first, step, cols, rows = PACK[name][:8]
+    raw_cols, raw_cell = RAW_GRID.get(name, (RAW_COLS, RAW_CELL))
     src = Image.open(os.path.join(RAW, name + ".png"))
     mode = src.mode
     out = Image.new(mode, (cols * ow, rows * oh), (0, 0, 0) if mode == "RGB" else (0, 0, 0, 0))
-    x0, y0 = (RAW_CELL - cw) // 2, PACK[name][8] if len(PACK[name]) > 8 else (RAW_CELL - ch) // 2
+    x0, y0 = (raw_cell - cw) // 2, PACK[name][8] if len(PACK[name]) > 8 else (raw_cell - ch) // 2
     for i in range(cols * rows):
         f = first + i * step
-        r, q = divmod(f, RAW_COLS)
-        cell = src.crop((q * RAW_CELL + x0, r * RAW_CELL + y0, q * RAW_CELL + x0 + cw, r * RAW_CELL + y0 + ch))
+        r, q = divmod(f, raw_cols)
+        cell = src.crop((q * raw_cell + x0, r * raw_cell + y0, q * raw_cell + x0 + cw, r * raw_cell + y0 + ch))
         if (ow, oh) != (cw, ch): cell = cell.resize((ow, oh), Image.LANCZOS)
         out.paste(cell, ((i % cols) * ow, (i // cols) * oh))
     assert max(out.size) <= 1536 and out.size[0] % 4 == 0 and out.size[1] % 4 == 0, name

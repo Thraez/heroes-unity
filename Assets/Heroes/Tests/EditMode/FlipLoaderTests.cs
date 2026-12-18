@@ -53,7 +53,7 @@ namespace Heroes.Tests.EditMode
                 if (sum > worst) { worst = sum; who = a.Name + ", " + b.Name + ", " + c.Name + ", " + d.Name + ", " + e.Name + " against " + boss.Name; }
             }
             float usual = MB(FlipLoader.For(Default, 2));
-            Debug.Log("[Load] default team " + usual.ToString("0.0") + " MB, worst " + worst.ToString("0.0") + " MB: " + who);
+            Debug.Log("[Load] default team " + usual.ToString("0.0") + " MB, worst " + worst.ToString("0.00") + " MB: " + who);
             Assert.Less(worst, 32); Assert.Less(usual, worst);
         }
     }

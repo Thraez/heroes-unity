@@ -307,6 +307,26 @@ namespace Heroes.Tests.PlayMode
         /// <summary>Wildfire: the wall of flame, then the fires that stay on the heroes.</summary>
         [UnityTest, Timeout(600000)] public IEnumerator CinderBurn() { yield return Attack("cinder-burn", 3, "Cinder", "mega"); }
 
+        // ---- round 2 sheets (docs/chatgpt-effects-2.md): the stars round a dazed boss, and shields that a sweep uses up
+        [UnityTest, Timeout(600000)] public IEnumerator Daze()
+        {
+            yield return Load(5, 0);
+            FxCapture.Game.Game.vuln = Data.BrkMoves;
+            int n = 0; yield return Record("daze", () => ++n >= 60, 0);
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator ShieldBreak()
+        {
+            yield return Load(5, 0);
+            var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
+            yield return Until(() => Rules.CanSwap(g) && BossStage.InFlight == null, "a free board");
+            b.Kind = "sweep"; b.Target = -1; b.Timer = 1; foreach (var h in g.team) if (h.Hp > 0) h.Shield = 1;   // less than any hit, so every shield goes
+            yield return FxCapture.Frames(15);
+            Assert.IsTrue(AnySwap(hg), "no swap");
+            yield return Until(() => BossStage.InFlightKind == "sweep", "the sweep");
+            yield return Record("shield-break", () => BossStage.InFlight == null, 30);
+        }
+
         // ---- the painted poses: the main attack of each boss from the move before it (it stands coiled) until it has settled, and a defeat
         static IEnumerator Poses(string clip, int boss, string bossName, string kind)
         {

@@ -17,7 +17,7 @@ FLIPS = {
     "finisher": (4, 16, 384, 384, 18, False, False, None, 1),
     "shadow-burst": (6, 30, 256, 256, 30, False, False, None, 1),
     "root-burst": (6, 30, 256, 256, 30, False, False, None, 1),
-    "portal-swirl": (4, 16, 384, 384, 14, True, True, None, 1),
+    "portal-swirl": (4, 16, 320, 320, 14, True, True, None, 1),
     "frost-burst": (5, 25, 256, 256, 30, False, True, None, 1),
 }
 # a one-shot whose last frames are weak: the game fades it from the first frame named to the second
