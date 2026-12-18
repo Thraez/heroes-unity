@@ -498,7 +498,7 @@ namespace Heroes.Logic
         }
         // ---- ramp abilities (15 Dec, docs/abilities-new.md "Ramp round") ----
         // A new player move starts: the per-move gem counts start over, and the board's next settle ends a move.
-        static void StartMove(Game g) { Array.Clear(g.own, 0, g.own.Length); g.moveOpen = true; }
+        static void StartMove(Game g) { Array.Clear(g.own, 0, g.own.Length); g.moveOpen = true; g.moveStage = g.stage; }
         // Gems of the caster's colour that count as "the match that triggered the cast". Bars fire by themselves: the cast
         // lands in the same move that filled the bar, so it is every gem of that colour matched in this move so far (the
         // rest of the cascade counts as it comes). Tap to fire: the bar waits, so it is the count of the move that filled it.
@@ -978,6 +978,7 @@ namespace Heroes.Logic
             // a burn that beats a boss in a run ends that boss's burns (NextBoss clears them): the rest of the copy stops there
             int stage = g.stage;
             foreach (var u in g.burns.ToList()) { if (g.stage != stage) break; u.Left--; var log = LogOf(g, g.team[u.Slot], u.Cap > 0 || u.Extra > 0 ? "stoke" : "burn"); if (log != null) log.Hit += u.Per; HitBoss(g, u.Per, u.C, false, u.Slot, true); if (g.over) return; }
+            if (g.stage != stage) return;   // nor does the rest of the tick: the next boss gets its full opening wait
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
             var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
@@ -1127,8 +1128,8 @@ namespace Heroes.Logic
             // the move is told before a payoff at its end, so a hit is credited to the slot the hero stands in now and a
             // lethal payoff still moves the figures
             g.spUsed = true; CountMove(g); Array.Clear(g.own, 0, g.own.Length); Ev(g, E("places").Add("a", a).Add("b", b));
-            RampMove(g); if (g.over) return true;
-            if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
+            int stage = g.stage; RampMove(g); if (g.over) return true;
+            if (g.mode == "moves" && !(g.rush > 0) && g.stage == stage) g.pendTick++;   // a payoff that beat the boss spends no tick of the next
             return true;
         }
         static void Gravity(Game g)
@@ -1216,7 +1217,8 @@ namespace Heroes.Logic
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
                 ComboEnd(g); if (g.over) return;
-                if (g.res.Swap) g.pendTick++;
+                // the move that beats a boss in a run does not tick the next one: each boss gets its full opening wait (the owner, 18 Dec)
+                if (g.res.Swap && g.moveStage == g.stage) g.pendTick++;
                 // The ban covers every gem its last swap brings down, so "2 swaps" is two full swaps (the owner, 16 Dec).
                 if (g.ban != null && g.ban.Left <= 0) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
                 if (g.hpc != null) HeroPiecesAtRest(g);

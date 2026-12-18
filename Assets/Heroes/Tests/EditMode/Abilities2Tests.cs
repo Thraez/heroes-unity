@@ -1035,5 +1035,27 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(80, h.Shield, 1e-9, "the recast stacked a second shield");
             Assert.AreEqual(1, h.ShSrc.Count);
         }
+
+        // The owner, 18 Dec ("Yes, full wait"): the move or burn that beats a boss in a run spends no tick of the next boss,
+        // so it gets its full opening wait, Boss attacks sooner included, and Rime's chill does not frost a gem at the handoff.
+        [Test]
+        public void TheNextBossGetsItsFullOpeningWait()
+        {
+            foreach (bool sooner in new[] { false, true })
+                foreach (bool burn in new[] { false, true })
+                {
+                    var g = Rules.NewGame(new GameOptions { Seed = 11, Lab = new Lab(), Team = TeamPick.Picks(PyraTeam), Contracts = sooner ? new[] { "sooner" } : new string[0], Mode = "moves" });
+                    Assert.IsFalse(g.single, "setup: a run of bosses");
+                    g.boss.Hp = burn ? 10 : 1; g.boss.Timer = 99;
+                    int from = g.ev.Count;
+                    if (burn) { g.burns.Add(new Burn { Per = 50, Left = 3, C = 0, Slot = 0 }); Call("Tick", g); }
+                    else AnyMove(g);
+                    string what = (burn ? "burn" : "match") + (sooner ? ", sooner" : "");
+                    Assert.AreEqual(1, g.stage, what + ": the first boss is beaten");
+                    Assert.AreEqual(System.Math.Max(1, g.boss.D.First - (sooner ? 1 : 0)), g.boss.Timer, what + ": the killing move ticked the next boss");
+                    Assert.IsNull(First(g, from, "bossatk"), what + ": the next boss attacked at once");
+                    Assert.IsNull(g.ev.Skip(from).FirstOrDefault(e => e.T == "frost" && e.Has("chill")), what + ": a chill at the handoff");
+                }
+        }
     }
 }

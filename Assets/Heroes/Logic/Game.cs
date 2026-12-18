@@ -216,6 +216,7 @@ namespace Heroes.Logic
         public int nCon;
         public double score;
         public bool spUsed;
+        public int moveStage;   // the boss the player's move in play started against (Rules.StartMove)
         public double dmgMul = 1;
         public Rng rnd;
         public int[] next;
