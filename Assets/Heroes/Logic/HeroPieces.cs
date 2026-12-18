@@ -507,13 +507,14 @@ namespace Heroes.Logic
             return true;
         }
         // Gravity asks this for every new gem: the slot of the hero whose piece this gem is, or -1. Two pieces due at once come
-        // one after the other; a downed hero's piece waits where its count stands.
+        // one after the other; a downed hero's piece waits where its count stands, and so does the piece of a banned colour
+        // (the owner, 18 Dec: a ban stops that colour falling, hero pieces too).
         static int PieceDue(Game g)
         {
             int due = -1;
             foreach (int s in g.hpq)
             {
-                if (g.hpIn[s] <= 0 || g.team[s].Hp <= 0) continue;
+                if (g.hpIn[s] <= 0 || g.team[s].Hp <= 0 || (g.ban != null && g.team[s].C == g.ban.C)) continue;
                 if (g.hpIn[s] > 1) g.hpIn[s]--; else if (due < 0) due = s;
             }
             if (due >= 0) { g.hpIn[due] = 0; g.hpq.Remove(due); }
