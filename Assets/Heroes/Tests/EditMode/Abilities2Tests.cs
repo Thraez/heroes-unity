@@ -982,5 +982,25 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(guard != null ? guard.Int("slot") : -1, atk.Int("guard"), "seed " + seed);
             }
         }
+
+        // ---- bug hunt 4 (18 Dec) ----
+
+        // Riptide with no heal (Oska's damage-only choice) raised the fallen through the heal floor of a raise.
+        [Test]
+        public void ARiptideThatHealsNothingRaisesNobody()
+        {
+            foreach (string lab in new[] { "tapfire,revive", "tapfire,wounded" })
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse(lab), Team = TeamPick.Picks(OskaTeam), Contracts = new string[0], Mode = "moves" });
+                Pin(g, 1, "nukex", pow: 4, hit: 0, heal: 0); g.boss.Timer = 99; g.boss.Hp = g.boss.Max = 1e7;
+                var x = g.team[2]; x.Hp = 0; x.Charge = 0;
+                int from = Fire(g, 1);
+                Assert.AreEqual(0, x.Hp, lab + ": a heal of nothing raised the fallen");
+                Assert.IsNull(First(g, from, "revive"), lab);
+                Pin(g, 1, "nukex", pow: 4, hit: 0, heal: 0.02); Assert.Greater(Count(g, 1), 0, "setup: Tide gems on the board");
+                Fire(g, 1);
+                Assert.Greater(x.Hp, 0, lab + ": a real heal no longer raises");
+            }
+        }
     }
 }

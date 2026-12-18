@@ -87,7 +87,7 @@ namespace Heroes.Logic
         static void HealAll(Game g, Func<Hero, double> amt, string why)
         {
             double hf = g.con.Contains("halfheal") ? 0.5 : 1;
-            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (CanRise(g)) Raise(g, x, Math.Max(x.Max * 0.25, amt(x)) * hf, why); }   // Heals do half: revives too
+            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (CanRise(g) && amt(x) > 0) Raise(g, x, Math.Max(x.Max * 0.25, amt(x)) * hf, why); }   // Heals do half: revives too; a heal of nothing raises nobody
         }
         static void SetBoss(Game g, int i)
         {
