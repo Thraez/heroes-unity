@@ -909,5 +909,20 @@ namespace Heroes.Tests.EditMode
             g.team[0].Fires = 1; g.team[0].Charge = 0; g.gems[5] = g.gems[6] = g.gems[7] = 0; g.res = new Res { T = 0, Chain = 0 }; Step1(g);
             Assert.AreEqual(0, Charge(g, 0), 1e-12, "after his first cast only his piece charges him");
         }
+
+        // The owner, 18 Dec: a colour ban stops that colour falling, hero pieces too. A banned hero's piece waits where its
+        // count stands and comes once the ban lifts.
+        [Test]
+        public void ABannedColoursPieceWaitsForTheBanToLift()
+        {
+            var g = New(); var due = typeof(Rules).GetMethod("PieceDue", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            int s = 4, other = 1; g.hpq.Clear(); g.hpq.Add(s); g.hpq.Add(other); g.hpIn[s] = 1; g.hpIn[other] = 3;
+            g.ban = new Ban { C = g.team[s].C, Left = 2 };
+            Assert.AreEqual(-1, (int)due.Invoke(null, new object[] { g }), "a banned colour's piece fell in");
+            Assert.AreEqual(1, g.hpIn[s], "its count holds while the ban lasts");
+            Assert.AreEqual(2, g.hpIn[other], "other pieces count on");
+            g.ban = null;
+            Assert.AreEqual(s, (int)due.Invoke(null, new object[] { g }), "the piece comes once the ban lifts");
+        }
     }
 }
