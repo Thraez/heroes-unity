@@ -289,11 +289,11 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The best key for a finished fight, at the level and rank it was played at (the daily is always 1 and 0, and
-        /// the Lab can change the settings mid-fight).</summary>
+        /// the Lab can change the settings mid-fight), under the team in the order it started (Swap places moves heroes).</summary>
         public string BestKeyFor(Game g)
         {
             var team = new TeamPick[g.team.Length];
-            for (int i = 0; i < team.Length; i++) team[i] = TeamPick.Pair(g.team[i].C, g.team[i].Pick);
+            foreach (var h in g.team) team[h.Start] = TeamPick.Pair(h.C, h.Pick);
             return BestKey(g.single, g.stage, g.con, team, g.lab.freepick, g.level, g.rank, g.fights);
         }
 

@@ -1002,5 +1002,21 @@ namespace Heroes.Tests.EditMode
                 Assert.Greater(x.Hp, 0, lab + ": a real heal no longer raises");
             }
         }
+
+        // After Swap places the result was saved under the swapped order, so the best went to a team that never started.
+        [Test]
+        public void SwapPlacesKeepsTheResultUnderTheStartingTeam()
+        {
+            var store = new Heroes.Presentation.SettingsStore(Heroes.Presentation.HeroesSettings.CreateWithCodeDefaults(), "hunt4.");
+            foreach (bool free in new[] { false, true })
+            {
+                var team = free ? new[] { TeamPick.Pair(0, 1), TeamPick.Pair(1, 0), TeamPick.Pair(2, 0), TeamPick.Pair(3, 0), TeamPick.Pair(4, 0) } : TeamPick.Picks(1, 0, 1, 1, 1);
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse(free ? "swapplaces,freepick" : "swapplaces"), Team = team, Contracts = new string[0], Mode = "moves" });
+                string before = store.BestKeyFor(g);
+                Assert.IsTrue(Rules.SwapPlaces(g, 0, 1));
+                Assert.AreEqual(0, g.team[0].Pick, "setup: the picks moved");
+                Assert.AreEqual(before, store.BestKeyFor(g), "free picks " + free);
+            }
+        }
     }
 }

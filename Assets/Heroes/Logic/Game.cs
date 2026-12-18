@@ -84,6 +84,7 @@ namespace Heroes.Logic
     public sealed class Hero
     {
         public int C, Slot, Pick, R;
+        public int Start;             // the slot it started the fight in: Swap places moves Slot, never this
         public string Name, Passive, Want;
         public double Hp, Max, Atk, Need, Charge, Shield, Rev;
         public SpDef Sp;
