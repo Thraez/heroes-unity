@@ -97,7 +97,9 @@ namespace Heroes.Tests.EditMode
         // (re-recorded outside Unity): RunOfThree a96dc287816d63206f084775aac5ae10, HollowColossus d56e5b1bc08539c5aad00b94fa811535,
         // RimeWarden 930ccaa119b4464977cebb8d49d51784, VeilTyrant ee5c2399dc754d99fc29c29f87d794c1,
         // CinderSwarm 1b2c7272110b8a2985814be110e08d49.
-        public const string RunOfThree = "bdb42c282fddb504a0620836843f78fe";
+        // Retired with boss damage 6 in a run (RunDmg, was 5), 18 Dec (re-recorded with the harness outside Unity, which
+        // reproduced all five hashes first; the four single fights do not change): RunOfThree bdb42c282fddb504a0620836843f78fe.
+        public const string RunOfThree = "6f3302e82e27e5e672d4f4b3fc366240";
         public const string HollowColossus = "64e26d15b16f4c955d7d229371088886";
         public const string RimeWarden = "c6cdebf1ed78026f40be2c5c403e11a9";
         public const string VeilTyrant = "980d391ee94688ca52f94b039bdeda13";

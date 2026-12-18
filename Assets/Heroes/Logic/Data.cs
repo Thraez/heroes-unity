@@ -216,7 +216,9 @@ namespace Heroes.Logic
         }
 
         // What every boss hit is multiplied by when several bosses are fought in a row (a single fight uses the boss's own Solo.Dmg).
-        public static double RunDmg = 5;
+        // 18 Dec, the owner: "yes we can try both". Bosses hit harder in the run, health unchanged: 5 became 6. The owner's own
+        // swaps from that day, played again at 6, end one run at 14% team health with four heroes down.
+        public static double RunDmg = 6;
         public const int Run = 3;   // the usual run is the first three bosses; GameOptions.Bosses picks any other set
 
         // 15 Dec balance (docs/balance-proposal.md section 4, the Medium row for every boss): bosses act more often and the

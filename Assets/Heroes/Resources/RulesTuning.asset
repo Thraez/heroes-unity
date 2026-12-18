@@ -105,7 +105,7 @@ MonoBehaviour:
   chainGrowTo: 5
   chainLateGain: 0.05
   chainChargeMax: 1
-  runDmg: 5
+  runDmg: 6
   dazePerCast: 0.05
   shellCharge: 1
   rageAfter: 35
