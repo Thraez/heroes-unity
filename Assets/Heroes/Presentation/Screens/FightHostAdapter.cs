@@ -62,7 +62,7 @@ namespace Heroes.Presentation
         public bool MessageShowing => game != null && game.MessageShowing;
 
         // A test button (Lab, Testing and the pause menu). The Lab's stand-in fight is never changed.
-        public bool Cheat(FightCheat what) { return !standIn && FightCheats.Apply(Game, what); }
+        public bool Cheat(FightCheat what) { return !standIn && PlayLog.Act("cheat", (int)what, -1, () => FightCheats.Apply(Game, what), new System.Collections.Generic.Dictionary<string, object> { ["cheat"] = what.ToString() }); }
 
         public bool Settled
         {
@@ -79,6 +79,7 @@ namespace Heroes.Presentation
             if (!game.UiReady) { pendingStart = o; return; }   // HeroesGame has not built its UI yet; start on the first Update after it has
             standIn = false; pendingPreview = null; previewed = false;
             game.SwapGate = null; game.FireGate = null;   // a new fight starts with no tutorial limits; the tutorial sets its own
+            game.NoLog = false;
             game.StartWith(o);
             Heroes.Presentation.Audio.HeroesAudio.PlayMusic(Heroes.Presentation.Audio.MusicId.Fight);
             raised = false; watched = game.Game;
@@ -116,6 +117,7 @@ namespace Heroes.Presentation
             pendingStart = null;
             if (!game.UiReady) { pendingStart = o; standIn = true; raised = true; standReadyFrame = Time.frameCount + 3; return; }
             game.SwapGate = null; game.FireGate = null;
+            game.NoLog = true;
             game.StartWith(o);
             standIn = true; raised = true; watched = game.Game; previewed = false; pendingPreview = null;
             standReadyFrame = Time.frameCount + 3;

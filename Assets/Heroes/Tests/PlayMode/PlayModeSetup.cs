@@ -12,8 +12,8 @@ namespace Heroes.Tests.PlayMode
     [SetUpFixture]
     public class PlayModeSetup
     {
-        [OneTimeSetUp] public void MenusOff() { HeroesApp.AutoOpen = false; McpNoise.Start(); }
-        [OneTimeTearDown] public void MenusOn() { HeroesApp.AutoOpen = true; McpNoise.Stop(); }
+        [OneTimeSetUp] public void MenusOff() { HeroesApp.AutoOpen = false; McpNoise.Start(); PlayLog.Force = false; }   // no play logs unless a test asks
+        [OneTimeTearDown] public void MenusOn() { HeroesApp.AutoOpen = true; McpNoise.Stop(); PlayLog.Force = null; PlayLog.FolderOverride = null; }
     }
 
     /// <summary>The third-party Unity-MCP package (com.ivanmurzak.unity.mcp) logs "TaskCanceledException: A task was canceled."

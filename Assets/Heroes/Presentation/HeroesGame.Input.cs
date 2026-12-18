@@ -76,8 +76,15 @@ namespace Heroes.Presentation
         {
             selected = -1;
             if (g == null) return false;
-            return Rules.SwapGems(g, a, b);
+            var more = swapMore; swapMore = null;
+            return PlayLog.Act("swap", a, b, () => Rules.SwapGems(g, a, b), more);
         }
+
+        /// <summary>Play log extras for the next TrySwap: held by the boss-hit gate, the swap preview, finger time.</summary>
+        System.Collections.Generic.Dictionary<string, object> swapMore;
+        bool swapWasHeld; float pressAt = -1;
+        /// <summary>True when the next stage of the fight should not be logged (the Lab's stand-in fight).</summary>
+        public bool NoLog;
 
         /// <summary>The tutorial's limits on player input (null: no limit). A refused swap or tap is dropped quietly.</summary>
         public System.Func<int, int, bool> SwapGate;
@@ -98,6 +105,8 @@ namespace Heroes.Presentation
             if (!Rules.BoardFree(g)) return;
             if (g.ice[a] != 0 || g.ice[b] != 0) { selected = -1; Refuse("Iced gems cannot move until they thaw or are matched"); return; }
             if (Rules.FixedCell(g, a) || Rules.FixedCell(g, b)) { selected = -1; Refuse("Shells and locked gems cannot move"); return; }
+            swapMore = new System.Collections.Generic.Dictionary<string, object> { ["held"] = swapWasHeld, ["preview"] = HoldOn, ["press"] = pressAt >= 0 ? (object)System.Math.Round(Time.unscaledTime - pressAt, 3) : null };
+            swapWasHeld = false;
             if (!TrySwap(a, b)) { if (Director != null && Director.Board != null) Director.Board.SwapFail(a, b); Refuse("No match there"); }
         }
 
@@ -108,7 +117,7 @@ namespace Heroes.Presentation
             if (!heldOn) return;
             if (g == null || g.over || g.offer != null || g.cine != null || CineLocked || selected != heldA || FxClock.RealT - heldT >= SwapHoldLife) { heldOn = false; return; }
             if (GateHeld) return;
-            heldOn = false; selected = -1; GemSwap(heldA, heldB);
+            heldOn = false; selected = -1; swapWasHeld = true; GemSwap(heldA, heldB);
         }
 
         void CellTapped(int i)
@@ -119,7 +128,7 @@ namespace Heroes.Presentation
             if (g.stash != null)
             {
                 if (GateHeld) return;                                   // held while the boss attack plays
-                if (Rules.PlaceStash(g, i)) { selected = -1; return; }
+                if (PlayLog.Act("stash", i, -1, () => Rules.PlaceStash(g, i))) { selected = -1; return; }
             }
             if (selected < 0) { selected = i; return; }
             if (selected == i) { selected = -1; heldOn = false; return; }
@@ -143,7 +152,7 @@ namespace Heroes.Presentation
         {
             public HeroesGame owner; public int index; bool done, aiming;
             void Start() { if (owner != null) owner.EnsureInput(); }   // builds the hero and boss input the first frame after the UI exists
-            public void OnPointerDown(PointerEventData e) { if (owner.touch.Down(e)) done = aiming = false; }
+            public void OnPointerDown(PointerEventData e) { if (owner.touch.Down(e)) { done = aiming = false; owner.pressAt = Time.unscaledTime; } }
             // a short swipe can end inside its own gem; that is still a swipe, not a tap on top of it
             public void OnPointerClick(PointerEventData e) { if (!done && !owner.Paused && owner.touch.Counts(e)) owner.CellTapped(index); }
             public void OnDrag(PointerEventData e) { Swipe(e, false); }
@@ -212,10 +221,10 @@ namespace Heroes.Presentation
             int to = CardAt(upPos);
             if (g.lab.swapplaces && Mathf.Abs(upPos.x - pressPos.x) > PlacesDragPx && to >= 0 && to != from)
             {
-                if (!Rules.SwapPlaces(g, from, to))
+                if (!PlayLog.Act("places", from, to, () => Rules.SwapPlaces(g, from, to)))
                     Banner(g.spUsed ? "Swap places is used until the boss attacks" : "Cannot swap places now", Color.white);
             }
-            else if (g.lab.tapfire && Mathf.Abs(upPos.x - pressPos.x) <= PlacesDragPx) Rules.FireHero(g, from);
+            else if (g.lab.tapfire && Mathf.Abs(upPos.x - pressPos.x) <= PlacesDragPx) PlayLog.Act("fire", from, -1, () => Rules.FireHero(g, from));
         }
 
         sealed class HeroInput : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
