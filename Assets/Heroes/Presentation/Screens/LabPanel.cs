@@ -37,7 +37,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The Rules section in three parts (the owner's list, 16 Dec): what is being tried now, the rest, and ideas kept for much later.</summary>
-        public static readonly string[] TryNow = { "moth", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "counter", "wounded", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
+        public static readonly string[] TryNow = { "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "counter", "wounded", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
         /// <summary>The Rules rows in the order shown: TryNow, the others, Later.</summary>
         public static List<SettingInfo> RulesOrder(List<SettingInfo> l)
         {

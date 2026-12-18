@@ -263,10 +263,6 @@ namespace Heroes.Logic
         // Lab 'roots': the Colossus's mega starts with RootStart roots (two by two) and holds at most RootMost. Each one left
         // costs a sixth of CounterHit, the same price as a marked square.
         public const int RootStart = 2, RootMost = 6;
-        // Lab 'moth': the hits that kill the moth (one per link that clears the gem on its square), and what Wildfire takes off
-        // every hero when the moth is not hit at all, as a share of full health. Each hit takes a third of that away.
-        public static int MothHits = 3;
-        public static double MothSweep = 0.5;
         // Lab 'specialcombo': what a piece adds when a blast or a prism catches it, by its piece power. Mirel heals ComboHeal of full
         // health and Thorne shields the hero above ComboShield for each gem broken, Sola fills ComboCharge of every bar, and
         // a hero with nothing of its own hits for ComboHit attacks.
@@ -306,7 +302,6 @@ namespace Heroes.Logic
             new SwitchDef("boardcast", "Casts read the board", "Casts read the board: an ability grows with what is on the board when it goes off. Vessa hits 20% harder for each blast waiting on the board, up to 4. Thorne's shield is 15% bigger for each row his own piece sits down from the top. The bonus shows on the hero's card before the cast"),
             new SwitchDef("specialcombo", "Hero and blast combos", "Hero and blast combos: a hero piece caught by a blast or a prism does something extra, set by its piece power. Anvil (Vessa's) breaks the gems around it. Spring (Mirel's) heals the team for each gem broken. Bark (Thorne's) shields the hero over each gem broken. Light Feet (Sola's) fills every bar a little. Moth (Wren's) sends a second moth. Temper adds nothing, since it already widens the blast. Any other power hits the boss once. Needs Hero pieces"),
             new SwitchDef("roots", "Colossus roots", "Colossus roots: while its arm is raised for the Hollow Crush, roots grow on the board, four squares at first and up to six. Clear the gem on each one and the arm drops and the boss is dazed. A shoot shows where the next root will grow; clear the root it comes from and it withers. Each root left costs the target a third of its health. It also leaves its spikes out and places only shells"),
-            new SwitchDef("moth", "Cinder Moth", "Cinder Moth: while the Cinder Swarm charges Wildfire, a moth sits on one square of the inner board, never the outer ring, and hops to a square next to it after every move; a chevron shows where it goes next. Every link that clears the gem on its square is one hit, chain links too, so one big chain can hit it more than once. Three hits kill it: Wildfire is stopped and the boss dazed. If it lives, Wildfire takes up to half of every hero's health, a third less for each hit. Only the Cinder Swarm; the boss counter still works on the others"),
             new SwitchDef("swapcredit", "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)"),
             new SwitchDef("freepick", "Free picks", "Free picks: any 5 of the 15 heroes, colours may repeat; heroes of one colour share its matches, and a colour nobody has makes a random hero attack"),
             new SwitchDef("elements", "Elements", "Elements: Tide > Ember > Grove > Tide, Sun and Dusk beat each other; x1.5 on a boss you beat, x0.75 on one that beats you"),

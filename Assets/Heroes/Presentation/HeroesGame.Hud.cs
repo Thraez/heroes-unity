@@ -182,7 +182,7 @@ namespace Heroes.Presentation
                         if (!what.StartsWith("Prism + prism", System.StringComparison.OrdinalIgnoreCase)) { s = what + "!"; t = 1.1f; }
                         break;
                     }
-                case "megabreak": s = e.Has("moth") ? "The moth is down! Wildfire fizzles, the swarm is dazed" : e.Bool("counter") && g.boss != null && Rules.RootsOn(g.lab, g.boss.D) ? "The last root is gone! It drops its arm, dazed" : e.Bool("counter") ? "Countered! The boss is dazed" : "Mega broken!"; t = 1.3f; break;
+                case "megabreak": s = e.Bool("counter") && g.boss != null && Rules.RootsOn(g.lab, g.boss.D) ? "The last root is gone! It drops its arm, dazed" : e.Bool("counter") ? "Countered! The boss is dazed" : "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = "The mega fizzles"; t = 1.1f; break;
                 case "rage": s = "The boss is angry: it hits harder every move"; t = 2f; break;
                 case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : Rules.MarksLeft(g) > 0 ? "Dazed! The mega is held back" : "Dazed! The boss skips its attack"; t = 1.5f; break;
@@ -664,12 +664,6 @@ namespace Heroes.Presentation
                     {
                         int need = (int)System.Math.Ceiling(System.Math.Max(0, b.MegaNeed - b.Mdmg));
                         int marks = Rules.MarksLeft(g);
-                        if (Rules.MothLeft(g))
-                        {
-                            double share = Data.MothSweep * System.Math.Max(0, 1 - b.Mdmg / System.Math.Max(1, b.MegaNeed));
-                            who = "Mega: takes " + (int)JsMath.Round(share * 100) + "% of everyone's health. Clear the moth's square!";
-                            break;
-                        }
                         if (marks > 0)
                         {
                             double share = M.Kind == "sweep" ? Data.CounterSweep * marks / b.MegaNeed : Data.CounterHit * marks / b.MegaNeed;

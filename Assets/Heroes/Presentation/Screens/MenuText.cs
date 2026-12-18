@@ -194,12 +194,9 @@ namespace Heroes.Presentation
         }
 
         /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
-        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool moth = false)
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false)
         {
             var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
-            if (moth)
-                return "Every " + Data.MegaEvery + "th attack. While it charges for " + Wait(m.T, sooner, timed) + " a <b>moth</b> sits on one square of the inner board and hops to a square next to it after every move; a chevron shows where it goes next. "
-                    + "Every link that clears the gem on its square is one hit, chain links too. " + Number(Data.MothHits) + " hits kill it, and Wildfire is stopped and the boss dazed. If it lives, Wildfire takes up to <b>" + (int)JsMath.Round(100 * Data.MothSweep) + "% of every hero's health</b>, less for each hit.";
             if (roots)
                 return "Every " + Data.MegaEvery + "th attack. It raises its arm for " + Wait(m.T, sooner, timed) + " and grows <b>" + Number(Data.RootStart * Data.RootStart) + " roots</b> on the board, one more each move, up to " + Number(Data.RootMost) + ". A shoot shows where the next one goes: clear the root it comes from and it withers. "
                     + "Clear every root and the arm drops and the boss is dazed. Each root left costs its target <b>" + (int)JsMath.Round(100 * Data.CounterHit / Data.RootMost) + "% of full health</b>.";

@@ -1,4 +1,18 @@
-# Cinder Moth (Lab switch `moth`, off)
+# Cinder Moth (Lab switch `moth`, dropped 18 Dec)
+
+## Dropped, 18 Dec
+
+The owner dropped it after hearing the swap-first proposal: "eh sounds like its still bad design and going against our design
+guidelines, is this moth that important or can we do something different here?", then "Drop it, try spreading embers".
+
+Why it failed: on a 5x5 board with cascades, any one square is cleared by luck so often that random play nearly matches
+aiming, in both the column and the square version. The one rule that made aiming count (the swap's own match must hit first)
+is a hidden condition the player only learns by failing, which goes against "show facts, never the answer". Taken out in the
+commit after ca3a739. Kept from it: `PlayerBot.MegaCare`, the bot pricing lesson in `PlayerBot.Value`, and the all-out against
+ignoring test as `MegaStopBotReport` in `Tests/EditMode/TryingNowTests.cs`, for the next idea.
+
+The rest of this page is the record as it stood.
+
 
 18 December. The owner's ideas for minions, what was taken from each, and what was built.
 

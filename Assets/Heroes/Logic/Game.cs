@@ -40,9 +40,6 @@ namespace Heroes.Logic
         // specialcombo: a hero piece caught by a blast or a prism does something extra. See Rules.PieceCombos.
         // roots: the Colossus's mega grows roots to clear, in place of damage to deal. See Rules.MarkCounter.
         public bool boardcast, specialcombo, roots;
-        // moth (18 Dec, the owner: "maybe a boss can summon minions as part of their fight, like kill the minion or the boss does
-        // its special"): the Cinder Swarm's Wildfire sends a moth onto one inner square. See Rules.MothOn.
-        public bool moth;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -117,9 +114,6 @@ namespace Heroes.Logic
         public int RootTo = -1, RootFrom = -1;
         // Lab 'counter': the marked squares the charging mega still has, or null. MegaNeed and Mdmg then count squares, not damage.
         public List<int> Marks;
-        // Lab 'moth': the inner square the Cinder Moth sits on while Wildfire charges, or -1; the square it hops to after this move.
-        // MegaNeed and Mdmg then count hits: links that cleared the gem on its square.
-        public int Moth = -1, MothTo = -1;
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of

@@ -118,45 +118,11 @@ namespace Heroes.Logic
             // frost picks its cells now, not at the hit, so the board can show where it will land (polish round 5)
             b.Frost = b.Kind == "frost" ? PickFree(g, D.Ice) : null;
             b.Marks = null; if (mega) MarkCounter(g);
-            b.Moth = -1; if (mega && MothOn(g.lab, D)) SendMoth(g);
-        }
-        /// <summary>Lab 'moth': the Cinder Swarm's Wildfire sends a moth onto a square (the one boss whose sweeps light embers).</summary>
-        public static bool MothOn(Lab lab, BossDef d) => lab != null && d != null && lab.moth && d.Embers > 0;
-        /// <summary>The moth is out and Wildfire is still charging.</summary>
-        public static bool MothLeft(Game g) { var b = g.boss; return b != null && b.Moth >= 0 && b.Kind == "mega" && !b.Broken; }
-        /// <summary>The square the moth hops to after this move, picked a move ahead so the board can show it.</summary>
-        public static int MothNext(BossState b) => b.MothTo;
-        /// <summary>A square the moth may sit on: never the outer ring of gems (the owner, 18 Dec).</summary>
-        public static bool MothSquare(Game g, int j) { int r = j / Gemc, c = j % Gemc; return j >= 0 && r >= 1 && r <= g.GR - 2 && c >= 1 && c <= Gemc - 2; }
-        /// <summary>The inner squares next to j (up, down, left, right), the one it just left last when there is another.</summary>
-        public static List<int> MothHops(Game g, int j, int from = -1)
-        {
-            var l = new List<int>(); foreach (int k in new[] { j - Gemc, j + 1, j + Gemc, j - 1 }) if (MothSquare(g, k) && (k / Gemc == j / Gemc || k % Gemc == j % Gemc) && k != from) l.Add(k);
-            if (l.Count == 0 && from >= 0) l.Add(from); return l;
-        }
-        static void SendMoth(Game g)
-        {
-            var b = g.boss; var inner = new List<int>(); for (int j = 0; j < g.GR * Gemc; j++) if (MothSquare(g, j)) inner.Add(j);
-            b.Moth = inner[Pick(g, inner.Count)]; var hops = MothHops(g, b.Moth); b.MothTo = hops[Pick(g, hops.Count)];
-            b.Mdmg = 0; b.MegaNeed = MothHits;
-            Ev(g, E("moth").Add("cell", b.Moth).Add("next", b.MothTo).Add("need", b.MegaNeed));
-        }
-        // One move of the boss's clock: the moth hops to the square it showed, and picks the next one.
-        static void MothDrift(Game g)
-        {
-            var b = g.boss; int from = b.Moth; b.Moth = b.MothTo; var hops = MothHops(g, b.Moth, from); b.MothTo = hops[Pick(g, hops.Count)];
-            Ev(g, E("mothmove").Add("from", from).Add("to", b.Moth).Add("next", b.MothTo));
-        }
-        // A link cleared the gem on the moth's square: one hit. The last one stops Wildfire and dazes the boss.
-        static void MothHit(Game g)
-        {
-            var b = g.boss; int at = b.Moth; b.Mdmg++; Ev(g, E("mothhit").Add("cell", at).Add("left", Math.Max(0, b.MegaNeed - (int)b.Mdmg)));
-            if (b.Mdmg >= b.MegaNeed) { b.Broken = true; b.Moth = -1; b.MothTo = -1; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("moth", at)); }
         }
         /// <summary>Lab 'roots': this boss's mega grows roots (the Colossus, the one boss whose strikes leave shells).</summary>
         public static bool RootsOn(Lab lab, BossDef d) => lab != null && d != null && lab.roots && d.RootShells > 0;
         /// <summary>This boss's mega is stopped by clearing squares, not by damage: the boss counter, or the Colossus's roots.</summary>
-        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter && !MothOn(lab, d) || RootsOn(lab, d);
+        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter || RootsOn(lab, d);
         /// <summary>Lab 'counter': the mega being planned marks its patch, lying or standing, away from shells when it can (a
         /// shelled gem needs two matches next to it first). Does nothing with the switch off.</summary>
         public static void MarkCounter(Game g)
@@ -342,8 +308,7 @@ namespace Heroes.Logic
             {
                 g.megaLanded++;
                 double left = MarksOn(g.lab, D) && b.Marks != null ? (double)b.Marks.Count / b.MegaNeed : -1;   // the share of the marks not cleared
-                double per = CounterSweep; if (b.Moth >= 0) { left = Math.Max(0, 1 - b.Mdmg / Math.Max(1, b.MegaNeed)); per = MothSweep; }   // the moth's health left
-                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, left >= 0 ? x.Max * per * left : D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
+                if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, left >= 0 ? x.Max * CounterSweep * left : D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
                 else if (h != null) { var hit = StrikeHero(g, h, left >= 0 ? h.Max * CounterHit * left : D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); }
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
@@ -439,7 +404,7 @@ namespace Heroes.Logic
             if (b.Brk >= b.BrkMax)
             {
                 b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
-                bool held = MarksLeft(g) > 0 || MothLeft(g);   // Lab 'counter': only the marks stop a mega; a daze buys time for them
+                bool held = MarksLeft(g) > 0;   // Lab 'counter': only the marks stop a mega; a daze buys time for them
                 if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
                 Ev(g, E("break").Add("mega", b.Kind == "mega" && !held));
             }
@@ -473,7 +438,7 @@ namespace Heroes.Logic
             if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
             var hitEv = E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big); if (pot >= 0) hitEv.Add("pot", pot); if (fin) hitEv.Add("fin", true); Ev(g, hitEv);
             if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
-            if (b.Kind == "mega" && !b.Broken && b.Marks == null && b.Moth < 0) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
+            if (b.Kind == "mega" && !b.Broken && b.Marks == null) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
             if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }
             return d;
@@ -1014,7 +979,6 @@ namespace Heroes.Logic
             var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
             else if (RootsOn(g.lab, b.D)) GrowRoot(g);
-            else if (MothLeft(g)) MothDrift(g);
             else if (b.D.ChillThaw > 0)
             {
                 // Chill (Rime Warden): a move with no attack still frosts one gem over. IceRandom keeps MinPlays plays open.
@@ -1359,7 +1323,6 @@ namespace Heroes.Logic
                     if (at >= 0) born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
                 }
             CounterClear(g, gone);
-            if (MothLeft(g) && gone[g.boss.Moth]) MothHit(g);   // Lab 'moth': any link that clears its square, chain links too
             foreach (var gr in groups)
             {
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
