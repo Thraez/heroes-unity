@@ -64,7 +64,12 @@ namespace Heroes.Logic
                 if (fall != null) w.Landed(o, fall.Ints("fall"));
                 if (fall != null) Unseen(o, fall.Ints("fall"), ref unseen);
             }
-            if (o.lab.combo && !o.over && !w.Wins && o.potLinks > 1) w.Damage += Math.Max(0, JsMath.Round(o.potBase * o.potMul) - o.potDealt);   // the combo's last hit
+            if (o.lab.combo && !o.over && !w.Wins && o.potLinks > 1)
+            {
+                // the combo's last hit; it lands as worked out (no hex or element on top), so it beats the boss when it is at least what is left
+                double last = Math.Max(0, JsMath.Round(o.potBase * o.potMul) - o.potDealt);
+                w.Damage += last; if (last > 0 && last >= o.boss.Hp) w.Wins = true;
+            }
             if (o.over && o.won) w.Wins = true;
             for (int i = 0; i < o.team.Length; i++) { var h = o.team[i]; if (!full[i] && h.Hp > 0 && h.Charge >= h.Need && !w.Ready.Contains(i)) w.Ready.Add(i); }
             return w;

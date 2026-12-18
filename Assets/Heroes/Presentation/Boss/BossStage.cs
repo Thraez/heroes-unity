@@ -205,10 +205,12 @@ namespace Heroes.Presentation
             HeroesAudio.Play(SoundId.BossDeath);
         }
 
-        public float Attack(string kind, int target, bool sweep, bool mega)
+        /// <param name="ruled">The guard slot the rules named on the bossatk event (-1: nobody guards), or -2 when there is
+        /// none (a preview): then the marker's prediction or the team now decides.</param>
+        public float Attack(string kind, int target, bool sweep, bool mega, int ruled = -2)
         {
             if (View == null) return 0.3f;
-            int guard = GuardOf(kind, target, mega);
+            int guard = ruled >= -1 ? ruled : GuardOf(kind, target, mega);
             View.AtkKind = kind; View.AtkTarget = target; View.AtkMega = mega; View.AtkGuard = guard;
             float land;
             View.PoseAim(kind, target, sweep, mega);
@@ -236,9 +238,10 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The guard slot that takes this attack, or -1. Only strikes and strike megas are guarded. The rules have already
-        /// applied the hit when bossatk arrives (the guard's health is the hit-after value), so the prediction the marker
-        /// made on the frame before wins; a direct call (lab preview, tests) with no fresh prediction checks the team now.
+        /// The guard slot that takes this attack, or -1, when the rules did not name it. Only strikes and strike megas are
+        /// guarded. The rules have already applied the hit by then (the guard's health is the hit-after value), so the
+        /// prediction the marker made on the frame before wins; a direct call (lab preview, tests) with no fresh prediction
+        /// checks the team now.
         /// </summary>
         int GuardOf(string kind, int target, bool mega)
         {

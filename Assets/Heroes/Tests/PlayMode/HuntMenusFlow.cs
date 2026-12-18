@@ -109,5 +109,53 @@ namespace Heroes.Tests.PlayMode
             Assert.IsFalse(hg.InputHeld, "the new fight starts behind the old attack's gate");
             SettingsStore.ClearSavedPlayerSettings();
         }
+
+        // Bug hunt 3, finding 10: Restart this fight after a Fight Launcher fight plays the launcher's fight again, still
+        // without saving bests, instead of a fight built from the menus.
+        [UnityTest]
+        public IEnumerator RestartKeepsTheLauncherFight()
+        {
+            SettingsStore.ClearSavedPlayerSettings();
+            yield return FxCapture.Load();
+            HeroesApp app = null;
+            for (int i = 0; i < 60 && app == null; i++) { app = Object.FindFirstObjectByType<HeroesApp>(); yield return null; }
+            Assert.IsNotNull(app, "HeroesApp missing from Main scene");
+            HeroesApp.PendingOptions = new GameOptions { Seed = 4242, Team = TeamPick.Picks(0, 2, 0, 2, 0), Mode = "moves", Lab = Lab.Parse("combo"), Contracts = new[] { "bosshp" }, Boss = 3, Level = 4, Rank = 1 };
+            app.Init();
+            yield return FxCapture.Frames(3);
+            Assert.AreEqual(4242, app.Host.Game.seed, "setup: the launcher fight runs");
+            Assert.IsFalse(app.SavesResults, "setup: a launcher fight saves nothing");
+            foreach (var again in new System.Action[] { app.RestartFight, app.FightAgain })
+            {
+                again();
+                yield return FxCapture.Frames(2);
+                var g = app.Host.Game;
+                Assert.AreEqual(4242, g.seed); Assert.IsTrue(g.single); Assert.AreEqual(3, g.fights[0]);
+                Assert.IsTrue(g.lab.combo); CollectionAssert.AreEqual(new[] { "bosshp" }, g.con); Assert.AreEqual(4, g.level); Assert.AreEqual(1, g.rank);
+                Assert.IsFalse(app.SavesResults, "a restarted launcher fight saves bests");
+            }
+            // a fight started from the menus is a normal fight again
+            app.StartFightNow(); yield return FxCapture.Frames(2);
+            Assert.IsTrue(app.SavesResults);
+            app.RestartFight(); yield return FxCapture.Frames(2);
+            Assert.IsTrue(app.SavesResults); Assert.AreNotEqual(4242, app.Host.Game.seed);
+            SettingsStore.ClearSavedPlayerSettings();
+        }
+
+        // Bug hunt 3, finding 12: with Bench your first hero and the Revive meter on, the benched hero shows no Rising meter
+        // it can never fill.
+        [UnityTest]
+        public IEnumerator BenchedHeroShowsNoRisingMeter()
+        {
+            yield return FxCapture.Load(7, 0, "revive");
+            var hg = FxCapture.Game;
+            hg.StartWith(new GameOptions { Seed = 7, Team = TeamPick.Picks(1, 1, 1, 1, 1), Mode = "moves", Lab = Lab.Parse("revive"), Contracts = new[] { "bench" }, Boss = 0, Level = 1, Rank = 0 });
+            var g = hg.Game; Assert.IsTrue(g.team[0].Bench, "setup: the first hero is benched");
+            g.team[3].Hp = 0;   // a hero who fell: this one may rise
+            yield return FxCapture.Frames(6);
+            var texts = new System.Collections.Generic.List<string>();
+            foreach (var t in Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None)) if (t.name == "HpT") texts.Add(t.text);
+            Assert.AreEqual(1, texts.FindAll(s => s.Contains("Rising")).Count, "one Rising meter, the fallen hero's: " + string.Join(" | ", texts));
+        }
     }
 }

@@ -702,10 +702,11 @@ namespace Heroes.Presentation
             int cur = Mathf.CeilToInt((float)System.Math.Max(0, hpShown)), max = Mathf.RoundToInt((float)h.Max);
             float big = k.hpFontBig * (v.bigHit ? 1f + (feel.bigHitScale - 1f) * hf * 0.5f : 1f);
             double shieldNow = sh.shield[i];
-            bool shieldLabel = shieldNow > 0 && !(down && Rules.CanRise(g));
+            bool rising = down && !h.Bench && Rules.CanRise(g);   // a benched hero never rises (the rules skip it), so it shows no meter
+            bool shieldLabel = shieldNow > 0 && !rising;
             v.shieldT.enabled = shieldLabel;
             if (shieldLabel) v.shieldT.text = "+" + Mathf.CeilToInt((float)shieldNow);
-            if (down && Rules.CanRise(g))
+            if (rising)
             {
                 v.hpBar.Set(h.Rev / Rules.RiseNeed(g.lab)); v.ghostBar.Set(0);
                 hpc = new Color(col.r, col.g, col.b, 0.75f);

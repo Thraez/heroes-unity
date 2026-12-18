@@ -25,6 +25,9 @@ namespace Heroes.Editor
         {
             var old = TMP_Settings.defaultFontAsset;
             if (old != null && old.name.StartsWith("AlegreyaSans")) old = old.fallbackFontAssetTable != null && old.fallbackFontAssetTable.Count > 0 ? old.fallbackFontAssetTable[0] : null;
+            // both faces the theme needs are checked before any is rebuilt, so a missing one stops the build with the old fonts whole
+            foreach (var need in new[] { "AlegreyaSans-Medium", "AlegreyaSans-Bold" })
+                if (!System.IO.File.Exists(Dir + need + ".ttf")) { Debug.LogError("[FontSetup] font file missing: " + Dir + need + ".ttf"); return; }
             var medium = Make("AlegreyaSans-Medium", old);
             var regular = Make("AlegreyaSans-Regular", old);
             var bold = Make("AlegreyaSans-Bold", old);
@@ -69,10 +72,10 @@ namespace Heroes.Editor
             var font = AssetDatabase.LoadAssetAtPath<Font>(src);
             if (font == null) { AssetDatabase.ImportAsset(src); font = AssetDatabase.LoadAssetAtPath<Font>(src); }
             if (font == null) return null;
-            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(dst) != null) AssetDatabase.DeleteAsset(dst);   // rebuilt fresh on a rerun
-
             var fa = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, false);
             if (fa == null) { Debug.LogError("[FontSetup] could not read " + src); return null; }
+            // rebuilt fresh on a rerun, but only once the new one exists, so a failed build leaves the old font in place
+            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(dst) != null) AssetDatabase.DeleteAsset(dst);
             fa.name = file + " SDF";
             fa.TryAddCharacters(Chars, out string missing);
             if (!string.IsNullOrEmpty(missing)) Debug.Log("[FontSetup] " + file + " has no glyph for: " + missing);

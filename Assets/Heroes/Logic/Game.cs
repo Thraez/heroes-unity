@@ -153,6 +153,7 @@ namespace Heroes.Logic
         public bool single;
         public int[] fights;           // the bosses of this fight, as places in Data.Bosses, in order; stage counts through it in a run
         public int seed;
+        public int level = 1, rank;    // what the team was raised to for this fight (GameOptions, clamped); saved results go under them
         public double t;
         public bool over, won;
         public List<GameEvent> ev = new List<GameEvent>();

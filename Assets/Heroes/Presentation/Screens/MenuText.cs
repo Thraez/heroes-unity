@@ -21,7 +21,7 @@ namespace Heroes.Presentation
             { "Rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%." },
             { "Siphon", "A heavy hit, and every hero heals #pow% of its damage." },
             { "Undertow", "Heals the team #pow% for every #colour gem on the board." },
-            { "Riptide", "Hits #powx per #colour gem on the board; the team heals #heal% per gem." },
+            { "Riptide", "Hits #powx per #colour gem on the board#ripcap; the team heals #heal% per gem." },
             { "Rally", "Fills every other hero's charge by #pow%." },
             { "Bark Ward", "Gives every hero a shield worth #pow." },
             { "Overgrowth", "Turns the most common other colour into #colour gems." },
@@ -55,7 +55,7 @@ namespace Heroes.Presentation
             { "longshot", "Your next #pow{ match| matches} of three or four in a line each grow by one gem." },
             { "reread", "Repeats the damage, healing and shields of the last ability an ally used." },
         };
-        const string NukexNoHeal = "Hits #powx for every #colour gem on the board.";
+        const string NukexNoHeal = "Hits #powx for every #colour gem on the board#ripcap.";
 
         static string LineOf(SpDef sp)
         {

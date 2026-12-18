@@ -905,5 +905,82 @@ namespace Heroes.Tests.EditMode
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
             Assert.AreEqual(string.Join(",", want), string.Join(",", got));
+
+        // ---- bug hunt 3 (18 Dec) ----
+
+        static void Call(string name, params object[] args) =>
+            typeof(Rules).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, args);
+
+        // Finding 2: a burn tick that beats a boss in a run ends that boss's burns; the ones left must not hit the next boss.
+        [Test]
+        public void BurnsLeftOnABeatenBossDoNotHitTheNext()
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Lab = new Lab(), Team = TeamPick.Picks(PyraTeam), Contracts = new string[0], Mode = "moves" });
+            Assert.IsFalse(g.single, "setup: a run of bosses");
+            g.boss.Hp = 10;
+            g.burns.Add(new Burn { Per = 50, Left = 3, C = 0, Slot = 0 });
+            g.burns.Add(new Burn { Per = 50, Left = 3, C = 0, Slot = 0 });
+            Call("Tick", g);
+            Assert.AreEqual(1, g.stage, "the first burn beat the first boss");
+            Assert.AreEqual(g.boss.Max, g.boss.Hp, "the second burn hit the next boss");
+            Assert.AreEqual(0, g.burns.Count);
+        }
+
+        // Finding 5: Heals do half says revives do half too, so a meter revive and the heal floor that raises the fallen are halved.
+        [Test]
+        public void HealsDoHalfHalvesMeterRevivesAndTheRaiseFloor()
+        {
+            foreach (bool half in new[] { false, true })
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("revive"), Team = TeamPick.Picks(Team), Contracts = half ? new[] { "halfheal" } : new string[0], Mode = "moves" });
+                double share = half ? 0.125 : 0.25;
+                var x = g.team[1]; x.Hp = 0;
+                Call("AddRev", g, x, Rules.RiseNeed(g.lab));
+                Assert.AreEqual(x.Max * share, x.Hp, 1e-6, "meter revive, halfheal " + half);
+                var y = g.team[2]; y.Hp = 0;
+                Call("HealAll", g, (System.Func<Hero, double>)(h => h.Max * 0.04), "heal");
+                Assert.AreEqual(y.Max * share, y.Hp, 1e-6, "a heal that raises the fallen, halfheal " + half);
+            }
+        }
+
+        // Finding 9: Swap places says who moved before a payoff at the move's end, so the hit is credited to the hero who
+        // dealt it, and a lethal payoff still moves the figures.
+        [Test]
+        public void SwapPlacesTellsTheMoveBeforeTheRampPays()
+        {
+            foreach (bool lethal in new[] { false, true })
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("swapplaces"), Team = TeamPick.Picks(OskaTeam), Contracts = new string[0], Mode = "moves" });
+                var oska = g.team[1]; if (lethal) g.boss.Hp = 1;
+                g.ramps.Add(new Ramp { Kind = "surge", H = oska, C = oska.C, N = 5, Cap = 10, Left = 1, Moves = 1, Born = -1, Per = 1 });
+                int from = g.ev.Count;
+                Assert.IsTrue(Rules.SwapPlaces(g, 0, 1));
+                var ev = g.ev.Skip(from).ToList();
+                int places = ev.FindIndex(e => e.T == "places"), hit = ev.FindIndex(e => e.T == "bosshit");
+                Assert.GreaterOrEqual(places, 0, "no places event, lethal " + lethal);
+                Assert.GreaterOrEqual(hit, 0, "the ramp paid nothing");
+                Assert.Less(places, hit, "the payoff came before the places event, lethal " + lethal);
+                Assert.AreEqual(0, ev[hit].Int("slot"), "Oska stands in slot 0 when the wave lands");
+            }
+        }
+
+        // Finding 14: the boss attack names the hero who guards it, so the view sends the attack where the rules land it.
+        [Test]
+        public void ABossStrikeNamesItsGuard()
+        {
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = seed, Boss = 0, Lab = new Lab(), Team = TeamPick.Picks(Team), Contracts = new string[0], Mode = "moves" });
+                var orrin = g.team[2]; orrin.Passive = "guard";
+                g.boss.Kind = "strike"; g.boss.Target = seed % 2 == 0 ? 1 : 3; g.boss.Timer = 1;
+                if (seed % 3 == 0) orrin.Hp = orrin.Max * 0.2;   // too hurt to guard
+                int from = g.ev.Count;
+                Call("Tick", g);
+                var ev = g.ev.Skip(from).ToList();
+                var atk = ev.First(e => e.T == "bossatk"); var guard = ev.FirstOrDefault(e => e.T == "guard");
+                Assert.IsTrue(atk.Has("guard"), "seed " + seed + ": bossatk names no guard");
+                Assert.AreEqual(guard != null ? guard.Int("slot") : -1, atk.Int("guard"), "seed " + seed);
+            }
+        }
     }
 }

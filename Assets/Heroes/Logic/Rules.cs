@@ -45,7 +45,7 @@ namespace Heroes.Logic
             var fights = Fights(o); bool single = fights.Length == 1;
             var lab = o.Lab != null ? o.Lab.Clone() : new Lab();
             double need = lab.swapcredit ? 0.6 : 1;
-            var g = new Game { single = single, fights = fights, seed = o.Seed != 0 ? o.Seed : 1, mode = o.Mode == "timed" ? "timed" : "moves", lab = lab };
+            var g = new Game { single = single, fights = fights, seed = o.Seed != 0 ? o.Seed : 1, level = lv, rank = rk, mode = o.Mode == "timed" ? "timed" : "moves", lab = lab };
             g.team = new Hero[5];
             for (int i = 0; i < 5; i++)
             {
@@ -87,7 +87,7 @@ namespace Heroes.Logic
         static void HealAll(Game g, Func<Hero, double> amt, string why)
         {
             double hf = g.con.Contains("halfheal") ? 0.5 : 1;
-            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (CanRise(g)) Raise(g, x, Math.Max(x.Max * 0.25, amt(x) * hf), why); }
+            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (CanRise(g)) Raise(g, x, Math.Max(x.Max * 0.25, amt(x)) * hf, why); }   // Heals do half: revives too
         }
         static void SetBoss(Game g, int i)
         {
@@ -299,7 +299,11 @@ namespace Heroes.Logic
             int tg = BossTarget(g, true);
             Hero h = tg >= 0 ? g.team[tg] : null; if (tg >= 0 && h.Hp <= 0) { var L = Living(g); h = L[Pick(g, L.Count)]; }
             bool sweepy = k == "sweep" || k == "frost" || k == "drain" || (k == "mega" && M.Kind == "sweep");
-            Ev(g, E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1));
+            // the hero who will guard a strike, worked out before the hit (after it the guard may be under 30%), so the view
+            // sends the attack where the rules land it
+            bool strikes = h != null && (k == "mega" ? M.Kind != "sweep" : k != "sweep" && k != "frost" && k != "slash" && k != "drain" && k != "veil" && k != "silence");
+            var guard = strikes ? GuardOf(g, h) : null;
+            Ev(g, E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1).Add("guard", guard != null ? guard.Slot : -1));
             if (k == "mega")
             {
                 g.megaLanded++;
@@ -351,13 +355,20 @@ namespace Heroes.Logic
         // Returns the hero the strike landed on.
         static Hero StrikeHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
+            var x = GuardOf(g, h);
+            if (x != null) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain, mega); return x; }
+            HurtHero(g, h, d, drain, mega);
+            return h;
+        }
+        // The guard hero next to h who takes a strike aimed at h, or null.
+        static Hero GuardOf(Game g, Hero h)
+        {
             foreach (int dd in new[] { -1, 1 })
             {
                 int s = h.Slot + dd; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
-                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain, mega); return x; }
+                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) return x;
             }
-            HurtHero(g, h, d, drain, mega);
-            return h;
+            return null;
         }
         static void HurtHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
@@ -472,7 +483,7 @@ namespace Heroes.Logic
             var h = g.team[slot]; h.Charge -= h.Need; g.cine = new Cine { C = h.C, Slot = slot, T = Data.Cine, Hit = false, Id = ++g.cineN }; Ev(g, E("cine").Add("c", h.C).Add("slot", slot));
             return true;
         }
-        static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RiseNeed(g.lab)) Raise(g, h, h.Max * 0.25, "meter"); }
+        static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RiseNeed(g.lab)) Raise(g, h, h.Max * 0.25 * (g.con.Contains("halfheal") ? 0.5 : 1), "meter"); }
         static int CountGems(Game g, int c) { int s = 0; foreach (var k in g.gems) if (k == c) s++; return s; }
         // An ability clears cells through the next resolve step, so the pay, the blast event, pieces and gravity are the ones
         // every blast uses. A cast can land in the middle of a cascade: the clear then joins that cascade's next step.
@@ -961,7 +972,9 @@ namespace Heroes.Logic
             bool thawed = false; for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] > 0 && --g.ice[j] == 0) thawed = true;
             if (thawed) Ev(g, E("thaw"));
             if (g.lab.pieces) { PieceTick(g); if (g.over) return; }
-            foreach (var u in g.burns.ToList()) { u.Left--; var log = LogOf(g, g.team[u.Slot], u.Cap > 0 || u.Extra > 0 ? "stoke" : "burn"); if (log != null) log.Hit += u.Per; HitBoss(g, u.Per, u.C, false, u.Slot, true); if (g.over) return; }
+            // a burn that beats a boss in a run ends that boss's burns (NextBoss clears them): the rest of the copy stops there
+            int stage = g.stage;
+            foreach (var u in g.burns.ToList()) { if (g.stage != stage) break; u.Left--; var log = LogOf(g, g.team[u.Slot], u.Cap > 0 || u.Extra > 0 ? "stoke" : "burn"); if (log != null) log.Hit += u.Per; HitBoss(g, u.Per, u.C, false, u.Slot, true); if (g.over) return; }
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
             var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
@@ -1108,9 +1121,12 @@ namespace Heroes.Logic
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
             if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
             if (g.hpc != null) SwapHeroSlots(g, a, b);
-            g.spUsed = true; CountMove(g); Array.Clear(g.own, 0, g.own.Length); RampMove(g); if (g.over) return true;
+            // the move is told before a payoff at its end, so a hit is credited to the slot the hero stands in now and a
+            // lethal payoff still moves the figures
+            g.spUsed = true; CountMove(g); Array.Clear(g.own, 0, g.own.Length); Ev(g, E("places").Add("a", a).Add("b", b));
+            RampMove(g); if (g.over) return true;
             if (g.mode == "moves" && !(g.rush > 0)) g.pendTick++;
-            Ev(g, E("places").Add("a", a).Add("b", b)); return true;
+            return true;
         }
         static void Gravity(Game g)
         {

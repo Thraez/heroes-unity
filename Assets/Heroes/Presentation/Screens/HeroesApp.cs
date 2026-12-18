@@ -331,8 +331,13 @@ namespace Heroes.Presentation
 
         public void StartFightNow() { Launch(null); }
         public void StartDaily() { Launch(DailyFight.Today()); }
-        public void RestartFight() { Launch(daily); }
-        public void FightAgain() { Launch(daily); }
+        // A Fight Launcher fight plays the same launcher fight again, still saving nothing; any other fight is built anew from
+        // the menus (or the day's recipe).
+        public void RestartFight() { if (launcher != null) LaunchOptions(launcher, false); else Launch(daily); }
+        public void FightAgain() { RestartFight(); }
+        GameOptions launcher;
+        /// <summary>False for a fight whose bests and feats are not saved (a Fight Launcher fight, or one a test button changed).</summary>
+        public bool SavesResults => saveResults;
 
         /// <summary>
         /// Set by the Fight Launcher window (Heroes, Fight Launcher). The next HeroesApp that starts runs this fight instead of
@@ -377,7 +382,7 @@ namespace Heroes.Presentation
         /// <summary>Start a fight from ready-made options (the launcher). Settings, team and bests the player stored are left alone.</summary>
         void LaunchOptions(GameOptions o, bool save = true)
         {
-            daily = null; resultsPending = false; saveResults = save;
+            daily = null; resultsPending = false; saveResults = save; launcher = save ? null : o;
             HideAll();
             Host.EndStandIn();
             Host.StartFight(o);
@@ -388,7 +393,7 @@ namespace Heroes.Presentation
 
         void Launch(DayInfo day)
         {
-            daily = day; resultsPending = false; saveResults = true;
+            daily = day; resultsPending = false; saveResults = true; launcher = null;
             var o = BuildOptions(day);
             if (day != null) PickTeam = (int[])day.Team.Clone();
             SaveTeam();
