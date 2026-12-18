@@ -961,7 +961,9 @@ namespace Heroes.Logic
             bool thawed = false; for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] > 0 && --g.ice[j] == 0) thawed = true;
             if (thawed) Ev(g, E("thaw"));
             if (g.lab.pieces) { PieceTick(g); if (g.over) return; }
-            foreach (var u in g.burns.ToList()) { u.Left--; var log = LogOf(g, g.team[u.Slot], u.Cap > 0 || u.Extra > 0 ? "stoke" : "burn"); if (log != null) log.Hit += u.Per; HitBoss(g, u.Per, u.C, false, u.Slot, true); if (g.over) return; }
+            // a burn that beats a boss in a run ends that boss's burns (NextBoss clears them): the rest of the copy stops there
+            int stage = g.stage;
+            foreach (var u in g.burns.ToList()) { if (g.stage != stage) break; u.Left--; var log = LogOf(g, g.team[u.Slot], u.Cap > 0 || u.Extra > 0 ? "stoke" : "burn"); if (log != null) log.Hit += u.Per; HitBoss(g, u.Per, u.C, false, u.Slot, true); if (g.over) return; }
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
             var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }

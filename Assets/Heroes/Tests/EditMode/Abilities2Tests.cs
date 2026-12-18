@@ -905,5 +905,25 @@ namespace Heroes.Tests.EditMode
 
         static void SameCells(System.Collections.Generic.IEnumerable<int> want, System.Collections.Generic.IEnumerable<int> got) =>
             Assert.AreEqual(string.Join(",", want), string.Join(",", got));
+
+        // ---- bug hunt 3 (18 Dec) ----
+
+        static void Call(string name, params object[] args) =>
+            typeof(Rules).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, args);
+
+        // Finding 2: a burn tick that beats a boss in a run ends that boss's burns; the ones left must not hit the next boss.
+        [Test]
+        public void BurnsLeftOnABeatenBossDoNotHitTheNext()
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Lab = new Lab(), Team = TeamPick.Picks(PyraTeam), Contracts = new string[0], Mode = "moves" });
+            Assert.IsFalse(g.single, "setup: a run of bosses");
+            g.boss.Hp = 10;
+            g.burns.Add(new Burn { Per = 50, Left = 3, C = 0, Slot = 0 });
+            g.burns.Add(new Burn { Per = 50, Left = 3, C = 0, Slot = 0 });
+            Call("Tick", g);
+            Assert.AreEqual(1, g.stage, "the first burn beat the first boss");
+            Assert.AreEqual(g.boss.Max, g.boss.Hp, "the second burn hit the next boss");
+            Assert.AreEqual(0, g.burns.Count);
+        }
     }
 }
