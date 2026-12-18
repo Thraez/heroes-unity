@@ -87,7 +87,7 @@ namespace Heroes.Logic
         static void HealAll(Game g, Func<Hero, double> amt, string why)
         {
             double hf = g.con.Contains("halfheal") ? 0.5 : 1;
-            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (CanRise(g)) Raise(g, x, Math.Max(x.Max * 0.25, amt(x) * hf), why); }
+            foreach (var x in g.team) { if (x.Hp > 0) x.Hp = Math.Min(x.Max, x.Hp + amt(x) * hf); else if (CanRise(g)) Raise(g, x, Math.Max(x.Max * 0.25, amt(x)) * hf, why); }   // Heals do half: revives too
         }
         static void SetBoss(Game g, int i)
         {
@@ -472,7 +472,7 @@ namespace Heroes.Logic
             var h = g.team[slot]; h.Charge -= h.Need; g.cine = new Cine { C = h.C, Slot = slot, T = Data.Cine, Hit = false, Id = ++g.cineN }; Ev(g, E("cine").Add("c", h.C).Add("slot", slot));
             return true;
         }
-        static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RiseNeed(g.lab)) Raise(g, h, h.Max * 0.25, "meter"); }
+        static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RiseNeed(g.lab)) Raise(g, h, h.Max * 0.25 * (g.con.Contains("halfheal") ? 0.5 : 1), "meter"); }
         static int CountGems(Game g, int c) { int s = 0; foreach (var k in g.gems) if (k == c) s++; return s; }
         // An ability clears cells through the next resolve step, so the pay, the blast event, pieces and gravity are the ones
         // every blast uses. A cast can land in the middle of a cascade: the clear then joins that cascade's next step.

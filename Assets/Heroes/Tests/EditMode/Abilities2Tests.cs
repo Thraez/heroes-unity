@@ -925,5 +925,22 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(g.boss.Max, g.boss.Hp, "the second burn hit the next boss");
             Assert.AreEqual(0, g.burns.Count);
         }
+
+        // Finding 5: Heals do half says revives do half too, so a meter revive and the heal floor that raises the fallen are halved.
+        [Test]
+        public void HealsDoHalfHalvesMeterRevivesAndTheRaiseFloor()
+        {
+            foreach (bool half in new[] { false, true })
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("revive"), Team = TeamPick.Picks(Team), Contracts = half ? new[] { "halfheal" } : new string[0], Mode = "moves" });
+                double share = half ? 0.125 : 0.25;
+                var x = g.team[1]; x.Hp = 0;
+                Call("AddRev", g, x, Rules.RiseNeed(g.lab));
+                Assert.AreEqual(x.Max * share, x.Hp, 1e-6, "meter revive, halfheal " + half);
+                var y = g.team[2]; y.Hp = 0;
+                Call("HealAll", g, (System.Func<Hero, double>)(h => h.Max * 0.04), "heal");
+                Assert.AreEqual(y.Max * share, y.Hp, 1e-6, "a heal that raises the fallen, halfheal " + half);
+            }
+        }
     }
 }
