@@ -79,6 +79,8 @@ namespace Heroes.Logic.Bots
         public double RushGap = 0.9;
         /// <summary>How much the next move the board offers counts, 0 to 1.</summary>
         public double Ahead = 0.5;
+        /// <summary>How much stopping a mega counts, 0 to ignore it (for testing whether stopping it is skill or luck: see Tests/EditMode/TryingNowTests.MegaStopBotReport).</summary>
+        public double MegaCare = 1;
         public Action<Game> AfterStep;   // sees g.ev after each step, before the bot clears it
         public int Locks;
 
@@ -139,7 +141,10 @@ namespace Heroes.Logic.Bots
             foreach (var r in g.ramps) if (r.Kind == "kiln") v += 0.9 * r.H.Atk * g.atkMul * (r.Base + r.Per * Math.Min(r.Cap, r.N + 0.4 * r.Left)); else if (r.Kind == "surge") v += 0.9 * r.H.Atk * r.Per * Math.Min(r.Cap, r.N + 2 * r.Left);
             var bs = g.boss; if (g.lab.@break) v += Daze * bs.Brk / bs.BrkMax;
             if (g.vuln > 0) v += 120 * g.vuln; if (g.hex > 0) v += 120 * g.hex;
-            double stop = bs.Marks != null ? CounterStop : MegaStop; if (bs.Kind == "mega") v += bs.Broken ? stop : stop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
+            // Price a stop by the rule, never by state that goes away when the stop happens: the Cinder Moth (dropped 18 Dec) was
+            // priced by "moth still out", so its kill scored less than two hits and the bot steered away from the last one.
+            // Marks stay listed after the counter breaks, so they are safe.
+            double stop = (bs.Marks != null ? CounterStop : MegaStop) * MegaCare; if (bs.Kind == "mega") v += bs.Broken ? stop : stop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
             v += 25 * Math.Min(4, bs.Timer);
             if (g.piece != null) foreach (var p in g.piece) if (p != null) v -= p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
             if (g.hpc != null) v += Pieces(g);

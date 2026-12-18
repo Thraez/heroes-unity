@@ -122,6 +122,10 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Invalid AABB** (15 Dec): the stash ink circle took the square root of a tiny negative number and gave a NaN width.
   Fixed in `StashSig.cs`; `FxMeshGuard` in `VFX/FxStage.cs` now drops any code-drawn effect mesh with a bad vertex and
   logs one named error. Full pass after it: EditMode 49/49, PlayMode 167/167, `Part9Soak;AudioSoak` 11/11 twice.
+- **Cinder Moth, dropped 18 Dec** (`docs/cinder-moth.md`): a Lab switch where the Cinder Swarm's Wildfire sent a moth to
+  kill, first over a column, then on one inner square. It failed the bot luck test both times (at best 84% going for it
+  against 74% ignoring it), and the only fix, the swap's own match must hit first, is a hidden condition. The owner: "Drop it,
+  try spreading embers". Removed; `PlayerBot.MegaCare` and `MegaStopBotReport` stay for the next idea.
 - **Owner's playtest verdicts, 18 Dec:** Landing preview: no ("messy, too much information, and removes player discovery"); keep off. Colossus roots: "cool". Boss counter: "cool". Boss breaks at half health: "can work". Wounded heroes: "might be nice". Not sure yet: Casts read the board, Hero and blast combos, Loudness ladder (explained to the owner, to be played again).
 - **Owner, 18 Dec, later:** Casts read the board: drop ("doesnt sound like a cool effect anyways"; it was also not in the ability text, so it could not be planned around). Hero and blast combos: drop as a third effect ("adding a 3rd effect to heroes is too much"); a blast that clears a hero piece already does that piece's match effect, which is all the owner wants. Loudness ladder: "we might use" it. Both dropped switches stay in code, off.
 - **Owner on Boss counter, 18 Dec:** "it feels rewarding and especially when doing a huge combo to do it when it is really hard to pull off". Keep that payoff in any mega answer (roots, minions).

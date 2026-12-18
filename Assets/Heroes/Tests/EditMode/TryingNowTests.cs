@@ -238,6 +238,32 @@ namespace Heroes.Tests.EditMode
             Assert.GreaterOrEqual(k.mega.x, k.Chain(9).x); Assert.Greater(k.kill.x, k.mega.x); Assert.Greater(k.kill.y, k.mega.y); Assert.Less(k.shake[1], k.shake[6]);
             Assert.AreEqual(7, k.shake.Length); Assert.AreEqual(6, k.stop.Length); UnityEngine.Object.DestroyImmediate(k);
         }
+        /// <summary>Is stopping a mega skill or luck? The player bot fights each case with today's default switches plus the case's,
+        /// once going all out to stop the mega (MegaCare 1) and once ignoring it (MegaCare 0). Compare the gap with Boss counter's
+        /// from this same report (the first case), not with State.md's 75% against 51%: that 51 was a bot chasing only damage. Edit Cases for the idea under test. Writes _run/mega-bot.txt. Slow: run by name.</summary>
+        static readonly (string name, string lab, int boss)[] Cases = { ("Boss counter, Cinder Swarm", "counter", 3) };
+        [Test, Explicit]
+        public void MegaStopBotReport()
+        {
+            var def = HeroesSettings.CreateWithCodeDefaults(); string lab = string.Join(",", Data.LabSwitches.Where(w => def.DefaultBool(w.Key)).Select(w => w.Key));
+            int n = 30; var lines = new List<string> { "Single fight, owner's team, " + n + " fights each. Defaults: " + lab };
+            foreach (var (name, extra, boss) in Cases)
+                foreach (var care in new[] { 1.0, 0.0 })
+                {
+                    int stopped = 0, landed = 0, wins = 0; double moves = 0;
+                    for (int s = 0; s < n; s++)
+                    {
+                        var bot = new PlayerBot { Lab = Lab.Parse(lab + "," + extra), Boss = boss, Samples = 2, MegaCare = care };
+                        bot.AfterStep = g => { foreach (var e in g.ev) if (e.T == "megabreak" || (e.T == "break" && e.Bool("mega"))) stopped++; };   // stopped by the rule, or by a full Daze meter
+                        var r = bot.Run(9001 + 31 * s, TeamPick.Picks(1, 1, 1, 1, 1));
+                        if (r.won) wins++; moves += r.made; landed += r.mL;
+                    }
+                    int megas = stopped + landed;
+                    lines.Add(name + (care > 0 ? ", all out" : ", ignored") + ": won " + wins + "/" + n + ", moves " + (moves / n).ToString("0.0") + ", megas stopped " + stopped + "/" + megas + " (" + (megas > 0 ? 100 * stopped / megas : 0) + "%)");
+                }
+            System.IO.Directory.CreateDirectory("_run"); System.IO.File.WriteAllLines("_run/mega-bot.txt", lines);
+            foreach (var x in lines) UnityEngine.Debug.Log(x);
+        }
         //MORE
     }
 }
