@@ -607,6 +607,7 @@ namespace Heroes.Presentation
         public void ResetFight()
         {
             Cine.Abort();
+            Abilities.ShatterSig.Clear();   // a Banish cut short lets go of its thread and shells
             Cine.ResetHold();
             Board.Reset();
             Numbers.Reset();

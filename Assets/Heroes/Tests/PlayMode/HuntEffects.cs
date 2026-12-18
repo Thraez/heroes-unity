@@ -345,5 +345,18 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(tag.gameObject.activeSelf, "the boss is dazed but no Dazed tag shows");
             Assert.AreEqual(1f, hg.Director.Boss.View.DazeGoal, "the boss is dazed but does not look it");
         }
+
+        // Bug hunt 4: a restart in the middle of Wren's Banish lets go of the thread and shells the cast was holding.
+        [UnityTest]
+        public IEnumerator RestartLetsGoOfWhatTheShellsHold()
+        {
+            yield return Ready();
+            var sig = typeof(HeroesFx).Assembly.GetType("Heroes.Presentation.Abilities.ShatterSig");
+            bool let = false;
+            sig.GetMethod("Hold", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { (System.Action)(() => let = true) });
+            FxCapture.Game.Director.ResetFight();
+            Assert.IsTrue(let, "the held thread was never let go");
+            Assert.AreEqual(0, ((System.Collections.IList)sig.GetField("held", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).Count);
+        }
     }
 }
