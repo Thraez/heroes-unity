@@ -55,6 +55,8 @@ namespace Heroes.Presentation
         /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
         /// <summary>Shows the test buttons in the pause menu. Off by default, so the pause menu stays clean in normal play.</summary>
         public const string TestButtons = "testbuttons";
+        /// <summary>Saves each fight as a play log file on this device (PlayLog.cs). On by default; nothing is sent anywhere.</summary>
+        public const string PlayLogs = "playlogs";
         public const string Sound = "sound", SoundVolume = "soundvolume", Music = "music", MusicVolume = "musicvolume";
 
         static HeroesSettings cached; static bool tried; static List<SettingInfo> codeInfos;
@@ -127,6 +129,7 @@ namespace Heroes.Presentation
             l.Add(Choice(Mode, SettingGroup.Debug, "moves", new[] { "moves", "timed" }, SettingText.ModeNames()));
             l.Add(Toggle(TimedButton, SettingGroup.Debug, false, false));
             l.Add(Toggle(TestButtons, SettingGroup.Debug, false, false));
+            l.Add(Toggle(PlayLogs, SettingGroup.Settings, true, false));
             foreach (var hero in AbilitySets.VariantHeroes()) l.Add(AbilityChoice(hero));
             foreach (var hero in PieceHeroes()) l.Add(PieceChoice(hero));
             return l;

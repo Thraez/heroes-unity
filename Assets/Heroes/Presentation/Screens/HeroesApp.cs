@@ -84,8 +84,11 @@ namespace Heroes.Presentation
             else OpenBossSelect();
         }
 
+        void OnApplicationQuit() { PlayLog.End("quit"); }
+
         void OnDestroy()
         {
+            PlayLog.End("quit");
             if (Store != null) Store.Changed -= OnStoreChanged;
             if (Host != null) { Host.FightOver -= OnFightOver; Host.FightEvent -= OnFightEvent; }
         }
@@ -158,6 +161,7 @@ namespace Heroes.Presentation
         void Leave()
         {
             if (!inited) return;
+            PlayLog.Note("away");
             if (MidFight && !AnyMenuOpen) OpenPause();
             PlayerPrefs.Save();
         }
@@ -246,8 +250,8 @@ namespace Heroes.Presentation
 
         void HoldFight(bool on) { if (Host != null) Host.Paused = on; }
 
-        public void OpenBossSelect() { HoldFight(true); bossSel.Rebuild(); ShowOnly(bossSel); }
-        public void OpenTeamPick() { HoldFight(true); ShowOnly(teamPick); }
+        public void OpenBossSelect() { PlayLog.Note("bossSelect"); HoldFight(true); bossSel.Rebuild(); ShowOnly(bossSel); }
+        public void OpenTeamPick() { PlayLog.Note("team"); HoldFight(true); ShowOnly(teamPick); }
         /// <summary>Runs a Lab preview. With no fight running, a quiet stand-in fight is started behind the panel first (it closes with the Lab).</summary>
         public bool RunPreview(System.Func<IFightHost, bool> play)
         {
@@ -282,12 +286,12 @@ namespace Heroes.Presentation
             }
         }
 
-        public void OpenPause() { if (Host != null && Host.StandIn && !AnyMenuOpen) { EndPreviewView(); return; } if (!MidFight) return; HoldFight(true); ShowOnly(pause); }
-        public void OpenSettings() { settings.Show(); }
+        public void OpenPause() { if (Host != null && Host.StandIn && !AnyMenuOpen) { EndPreviewView(); return; } if (!MidFight) return; PlayLog.Note("pause"); HoldFight(true); ShowOnly(pause); }
+        public void OpenSettings() { PlayLog.Note("settings"); settings.Show(); }
         public void CloseSettings() { settings.Hide(); }
-        public void OpenLab() { labPanel.Show(); }
+        public void OpenLab() { PlayLog.Note("lab"); labPanel.Show(); }
         /// <summary>Opens the Lab at a section, by the name on its chip (LabPanel.Chips).</summary>
-        public void OpenLabAt(string chip) { labPanel.Show(); labPanel.JumpTo(chip); }
+        public void OpenLabAt(string chip) { PlayLog.Note("lab", new System.Collections.Generic.Dictionary<string, object> { ["at"] = chip }); labPanel.Show(); labPanel.JumpTo(chip); }
         public void CloseLab() { labPanel.Hide(); DropStandIn(); }
 
         /// <summary>
@@ -302,6 +306,7 @@ namespace Heroes.Presentation
 
         public void Resume()
         {
+            PlayLog.Note("resume");
             HideAll(); HoldFight(false);
             // Change team and boss select play the menu loop. Going back to a real fight puts the fight's loop back (a stand-in keeps
             // the menu loop). Only then: a plain pause never changed the loop, so resuming must not swap the mega loop for the fight loop.
@@ -333,7 +338,7 @@ namespace Heroes.Presentation
         public void StartDaily() { Launch(DailyFight.Today()); }
         // A Fight Launcher fight plays the same launcher fight again, still saving nothing; any other fight is built anew from
         // the menus (or the day's recipe).
-        public void RestartFight() { if (launcher != null) LaunchOptions(launcher, false); else Launch(daily); }
+        public void RestartFight() { PlayLog.Note("restart"); PlayLog.NextEndReason = "restart"; if (launcher != null) LaunchOptions(launcher, false); else Launch(daily); }
         public void FightAgain() { RestartFight(); }
         GameOptions launcher;
         /// <summary>False for a fight whose bests and feats are not saved (a Fight Launcher fight, or one a test button changed).</summary>
@@ -383,6 +388,7 @@ namespace Heroes.Presentation
         void LaunchOptions(GameOptions o, bool save = true)
         {
             daily = null; resultsPending = false; saveResults = save; launcher = save ? null : o;
+            if (!save) PlayLog.NextKind = "launcher"; else if (PlayLog.NextKind == null) PlayLog.NextKind = "launcher";
             HideAll();
             Host.EndStandIn();
             Host.StartFight(o);
@@ -394,6 +400,7 @@ namespace Heroes.Presentation
         void Launch(DayInfo day)
         {
             daily = day; resultsPending = false; saveResults = true; launcher = null;
+            if (day != null) PlayLog.NextKind = "daily";
             var o = BuildOptions(day);
             if (day != null) PickTeam = (int[])day.Team.Clone();
             SaveTeam();
@@ -432,6 +439,7 @@ namespace Heroes.Presentation
             o.Lab = lab; o.Team = TeamPick.Picks(picks); o.Boss = Mathf.Clamp(k.boss, 0, Data.Bosses.Length - 1); o.Bosses = null;
             o.Mode = "moves"; o.Contracts = new string[0]; o.Level = 1; o.Rank = 0;
             coach.Begin();
+            PlayLog.NextKind = "tutorial";
             LaunchOptions(o);
         }
 

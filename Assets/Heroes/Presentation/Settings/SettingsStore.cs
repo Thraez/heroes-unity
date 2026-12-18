@@ -27,9 +27,9 @@ namespace Heroes.Presentation
             PrefContracts = "heroes.contracts", PrefBoss = "heroes.boss", PrefTeam = "heroes.team", PrefReducedMotion = "heroes.reducedmotion",
             PrefMode = "heroes.mode", PrefTimedButton = "heroes.timedbutton",
             PrefSound = "heroes.sound", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume",
-            PrefAbilities = "heroes.abilities", PrefTestButtons = "heroes.testbuttons";
+            PrefAbilities = "heroes.abilities", PrefTestButtons = "heroes.testbuttons", PrefPlayLogs = "heroes.playlogs";
         public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton,
-            PrefSound, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons };
+            PrefSound, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs };
 
         static SettingsStore instance;
         /// <summary>The shared store, loaded on first use.</summary>
@@ -192,7 +192,7 @@ namespace Heroes.Presentation
             Put(PrefLab, lab);
             Put(PrefGate, GetBool(HeroesSettings.Gate)); Put(PrefFastFx, GetBool(HeroesSettings.FastFx));
             Put(PrefReducedMotion, GetBool(HeroesSettings.ReducedMotion)); Put(PrefTimedButton, GetBool(HeroesSettings.TimedButton));
-            Put(PrefTestButtons, GetBool(HeroesSettings.TestButtons));
+            Put(PrefTestButtons, GetBool(HeroesSettings.TestButtons)); Put(PrefPlayLogs, GetBool(HeroesSettings.PlayLogs));
             Put(PrefSound, GetBool(HeroesSettings.Sound)); Put(PrefSoundVolume, GetInt(HeroesSettings.SoundVolume));
             Put(PrefMusic, GetBool(HeroesSettings.Music)); Put(PrefMusicVolume, GetInt(HeroesSettings.MusicVolume));
             var con = new List<object>(); foreach (var c in Contracts()) con.Add(c);
@@ -229,6 +229,7 @@ namespace Heroes.Presentation
             if (Get(PrefReducedMotion) is bool rm) bools[HeroesSettings.ReducedMotion] = rm;
             if (Get(PrefTimedButton) is bool tb) bools[HeroesSettings.TimedButton] = tb;
             if (Get(PrefTestButtons) is bool tt) bools[HeroesSettings.TestButtons] = tt;
+            if (Get(PrefPlayLogs) is bool pl) bools[HeroesSettings.PlayLogs] = pl;
             if (Get(PrefSound) is bool so) bools[HeroesSettings.Sound] = so;
             if (Get(PrefMusic) is bool mu) bools[HeroesSettings.Music] = mu;
             if (Get(PrefSoundVolume) is double sv) ints[HeroesSettings.SoundVolume] = Clamp(HeroesSettings.SoundVolume, (int)Math.Round(sv));

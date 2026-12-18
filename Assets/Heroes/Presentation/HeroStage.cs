@@ -572,7 +572,7 @@ namespace Heroes.Presentation
             if (!InputOpen || GateHeld) return;
             int s = AbilitySlot(); if (s < 0) return;
             if (FireGate != null && !FireGate(s)) return;
-            Rules.FireHero(g, s);
+            PlayLog.Act("fire", s, -1, () => Rules.FireHero(g, s));
         }
 
         /// <summary>A tap on a hero shows its ability in the bar (it never fires by itself; Input decides that).</summary>

@@ -91,6 +91,7 @@ namespace Heroes.Presentation
         {
             if (o.Seed == 0) o.Seed = Random.Range(1, int.MaxValue);
             g = Rules.NewGame(o);
+            if (NoLog) PlayLog.End("left"); else PlayLog.Begin(g, o, RuleStep);   // play logs (PlayLog.cs); never the Lab's stand-in
             if (Fx != null) Fx.Clear();
             selected = -1; bannerT = 0; bossLastHp = -1; bossHitAge = 99f; bossShakeAge = 99f; bossFlashA = 0;
             // what a restart mid-attack would carry into the new fight: leftover step time, the boss-hit input gate and its held swap, queued messages
@@ -120,11 +121,12 @@ namespace Heroes.Presentation
             while (stepAcc >= RuleStep)
             {
                 if (Director != null && Director.HoldRules()) { stepAcc = 0; break; }
-                Rules.Step(g, RuleStep);
+                Rules.Step(g, RuleStep); PlayLog.Stepped();
                 stepAcc -= RuleStep;
             }
-            foreach (var e in g.ev) { if (Director != null) Director.Play(e); Play(e); }
+            foreach (var e in g.ev) { PlayLog.Event(e); if (Director != null) Director.Play(e); Play(e); }
             g.ev.Clear();
+            PlayLog.Tick(); if (g.over) PlayLog.Over(g);
             if (Director != null) Director.LateTick(dt);
             if (!Director.HoldingBendPicture)
             {
@@ -431,7 +433,7 @@ namespace Heroes.Presentation
                 var bt = Box(offerPanel, "Opt" + i, 60 + i * 480, 80, 440, 420, gt.offerButton);
                 var btn = bt.gameObject.AddComponent<Button>(); btn.targetGraphic = bt.GetComponent<Image>();
                 bt.pivot = new Vector2(0.5f, 0.5f); bt.anchoredPosition += new Vector2(220, 210); UiPress.On(btn);   // centre pivot so the press sinks in place
-                btn.onClick.AddListener(() => { if (g != null && g.offer != null && Time.unscaledTime - offerOpenAt >= ignoreFor) Rules.PickBoost(g, idx); });   // HTML: clicks inside 500 ms of opening are ignored
+                btn.onClick.AddListener(() => { if (g != null && g.offer != null && Time.unscaledTime - offerOpenAt >= ignoreFor) PlayLog.Act("boost", idx, -1, () => { Rules.PickBoost(g, idx); return true; }); });   // HTML: clicks inside 500 ms of opening are ignored
                 offerLabels[i] = MakeText(bt, "L", 20, 20, 400, 380, gt.offerLabelFont, TextAlignmentOptions.Center, Color.white);
                 offerLabels[i].textWrappingMode = TextWrappingModes.Normal; offerLabels[i].raycastTarget = false;
             }

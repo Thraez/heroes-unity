@@ -121,6 +121,8 @@ namespace Heroes.Presentation
                 "Mode", "Moves: the boss acts after a number of your moves. Timed: the boss acts every 3ff999999999999a seconds.") },
             { "timedbutton", new Line("Show the timed mode button", "On the team screen.",
                 "Show the timed mode button", "The timed button is hidden by default.") },
+            { "playlogs", new Line("Save play logs", "Keeps a file of each fight on this device, so your play can be looked at later. Nothing is sent anywhere.",
+                "Save play logs", "Keeps a file of each fight on this device, so your play can be looked at later. Nothing is sent anywhere.") },
             { "testbuttons", new Line("Show test buttons in fights", "Adds them to the pause menu. A fight you use one in saves no best.",
                 "Show test buttons in fights", "Adds them to the pause menu. A fight you use one in saves no best.") },
             { "sound", new Line("Sound", "Gems, abilities, the boss and the menus.",
