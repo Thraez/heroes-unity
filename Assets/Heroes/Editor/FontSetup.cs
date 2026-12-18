@@ -25,6 +25,9 @@ namespace Heroes.Editor
         {
             var old = TMP_Settings.defaultFontAsset;
             if (old != null && old.name.StartsWith("AlegreyaSans")) old = old.fallbackFontAssetTable != null && old.fallbackFontAssetTable.Count > 0 ? old.fallbackFontAssetTable[0] : null;
+            // both faces the theme needs are checked before any is rebuilt, so a missing one stops the build with the old fonts whole
+            foreach (var need in new[] { "AlegreyaSans-Medium", "AlegreyaSans-Bold" })
+                if (!System.IO.File.Exists(Dir + need + ".ttf")) { Debug.LogError("[FontSetup] font file missing: " + Dir + need + ".ttf"); return; }
             var medium = Make("AlegreyaSans-Medium", old);
             var regular = Make("AlegreyaSans-Regular", old);
             var bold = Make("AlegreyaSans-Bold", old);
