@@ -1251,62 +1251,72 @@ namespace Heroes.Presentation
         }
 
         // ---- the Cinder Moth (Lab 'moth') ----
-        static readonly Color MothHot = new Color(1f, 0.55f, 0.16f), MothPale = new Color(1f, 0.85f, 0.5f);
-        FxItem moth; UnityEngine.UI.Image mothBody, mothBar, mothArrow, mothCol;
+        static readonly Color MothHot = new Color(1f, 0.55f, 0.16f), MothPale = new Color(1f, 0.85f, 0.5f), MothSpent = new Color(0.16f, 0.08f, 0.05f);
+        FxItem moth; UnityEngine.UI.Image mothBody, mothGlow, mothArrow; UnityEngine.UI.Image[] mothFrame, mothPips;
+        /// <summary>Where the moth sits on its square, as a share of a cell: on the gem's top right corner, so the gem's colour still reads.</summary>
+        static readonly Vector2 MothPerch = new Vector2(0.3f, 0.3f);
 
-        /// <summary>The moth over its column, drawn from state: a faint glow down the column, the painted moth at its top with a
-        /// health bar, and a chevron toward the column it drifts to next. It glides when it moves.</summary>
+        /// <summary>The moth on its square, drawn from state: an orange frame round the square, the painted moth on the gem's corner,
+        /// a pip for each hit it has left along the square's bottom edge, and a chevron on the edge toward the square it hops to
+        /// next. It glides when it hops and pulses faster on the last move before Wildfire.</summary>
         void UpdateMoth(Game g)
         {
             bool on = Rules.MothLeft(g);
             if (!on) { if (moth != null) { EndItem(moth); moth = null; } return; }
-            var b = g.boss; Vector2 top = HeroesFx.Cell(b.Moth), bottom = HeroesFx.Cell(20 + b.Moth); float cell = Mathf.Abs(HeroesFx.Cell(1).x - HeroesFx.Cell(0).x);
-            if (moth == null || !moth.Alive)
+            var b = g.boss; Vector2 at = HeroesFx.Cell(b.Moth); float cell = Mathf.Abs(HeroesFx.Cell(1).x - HeroesFx.Cell(0).x);
+            if (moth != null && moth.Alive) return;
+            var grp = S.Group(FxLayer.BoardFx, at, 99999f, null, 0, true); moth = grp;
+            var sq = FxTex.Get(FxShape.Square);
+            mothGlow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), Vector2.zero, Vector2.one * cell * 1.5f, FxMat.Add(1f));
+            float e = cell * 0.47f, len = cell * 0.98f, th = 6;
+            mothFrame = new[]
             {
-                var grp = S.Group(FxLayer.BoardFx, new Vector2(top.x, 0), 99999f, null, 0, true); moth = grp;
-                float h = Mathf.Abs(top.y - bottom.y) + cell;
-                mothCol = KidImage(grp.rt, FxTex.Get(FxShape.Glow), new Vector2(0, (top.y + bottom.y) * 0.5f), new Vector2(cell * 1.5f, h * 1.25f), FxMat.Add(1f));
-                var art = FxArt.Get("cinder-moth", 1);
-                mothBody = KidImage(grp.rt, art != null ? art : FxTex.Get(FxShape.Glow), new Vector2(0, top.y + cell * 0.62f), Vector2.one * cell * 0.95f, FxMat.Alpha(1.3f));
-                var sq = FxTex.Get(FxShape.Square);
-                KidImage(grp.rt, sq, new Vector2(0, top.y + cell * 0.12f), new Vector2(cell * 0.7f + 6, 14), FxMat.Alpha()).color = new Color(0.1f, 0.02f, 0.01f, 0.85f);
-                mothBar = KidImage(grp.rt, sq, new Vector2(0, top.y + cell * 0.12f), new Vector2(cell * 0.7f, 8), FxMat.Alpha()); mothBar.color = MothHot;
-                mothArrow = KidImage(grp.rt, FxTex.Get(FxShape.Glow), new Vector2(0, top.y + cell * 0.62f), new Vector2(cell * 0.3f, cell * 0.3f), FxMat.Add(1.2f));
-                grp.a = new Vector2(top.x, 0); float born = HeroesFx.Now;
-                grp.tick = (it, p) =>
-                {
-                    var gg = fx.G; if (gg == null || gg.boss == null || !Rules.MothLeft(gg)) return;
-                    var bs = gg.boss; bool calm = S.feel != null && S.feel.reducedMotion, last = bs.Timer <= 1;
-                    float t = HeroesFx.Now - born, a = Mathf.Clamp01(t / 0.3f), br = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2 * (last ? 2.6f : 1.2f));
-                    float x = HeroesFx.Cell(bs.Moth).x, k = calm ? 1 : 0.18f;
-                    it.rt.anchoredPosition = new Vector2(Mathf.Lerp(it.rt.anchoredPosition.x, x, k), 0);
-                    mothCol.color = new Color(MothHot.r, MothHot.g, MothHot.b, a * Mathf.Lerp(0.12f, last ? 0.3f : 0.2f, br));
-                    var bc = Color.Lerp(Color.white, MothPale, br * 0.4f); bc.a = a; mothBody.color = bc;
-                    float bob = calm ? 0 : Mathf.Sin(t * 5f) * 5f; mothBody.rectTransform.localScale = new Vector3(calm ? 1 : Mathf.Lerp(0.92f, 1.04f, br), 1, 1);
-                    mothBody.rectTransform.anchoredPosition = new Vector2(0, HeroesFx.Cell(0).y + cell * 0.62f + bob);
-                    float left = Mathf.Clamp01((float)((bs.MegaNeed - bs.Mdmg) / System.Math.Max(1, bs.MegaNeed)));
-                    mothBar.rectTransform.localScale = new Vector3(left, 1, 1); mothBar.color = new Color(MothHot.r, MothHot.g, MothHot.b, a);
-                    int dir = Rules.MothNext(bs) - bs.Moth; float nx = HeroesFx.Cell(Rules.MothNext(bs)).x - it.rt.anchoredPosition.x;
-                    mothArrow.rectTransform.anchoredPosition = new Vector2(dir * cell * 0.55f + (calm ? 0 : dir * 6f * br), HeroesFx.Cell(0).y + cell * 0.62f);
-                    mothArrow.color = new Color(MothPale.r, MothPale.g, MothPale.b, a * Mathf.Lerp(0.5f, 0.9f, br) * Mathf.Clamp01(Mathf.Abs(nx) / cell));
-                };
-            }
+                KidImage(grp.rt, sq, new Vector2(0, e), new Vector2(len, th), FxMat.Alpha()), KidImage(grp.rt, sq, new Vector2(0, -e), new Vector2(len, th), FxMat.Alpha()),
+                KidImage(grp.rt, sq, new Vector2(-e, 0), new Vector2(th, len), FxMat.Alpha()), KidImage(grp.rt, sq, new Vector2(e, 0), new Vector2(th, len), FxMat.Alpha()),
+            };
+            int n = Mathf.Max(1, b.MegaNeed); mothPips = new UnityEngine.UI.Image[n]; float gap = cell * 0.17f, py = -cell * 0.37f;
+            KidImage(grp.rt, sq, new Vector2(0, py), new Vector2(gap * n + 6, 18), FxMat.Alpha()).color = new Color(0.08f, 0.02f, 0.01f, 0.8f);
+            for (int i = 0; i < n; i++) mothPips[i] = KidImage(grp.rt, FxTex.Get(FxShape.Dot), new Vector2((i - (n - 1) * 0.5f) * gap, py), Vector2.one * 14, FxMat.Alpha());
+            var art = FxArt.Get("cinder-moth", 1);
+            mothBody = KidImage(grp.rt, art != null ? art : FxTex.Get(FxShape.Moth), MothPerch * cell, Vector2.one * cell * 0.62f, FxMat.Alpha(1.3f));
+            mothArrow = KidImage(grp.rt, FxTex.Get(FxShape.Chevron), Vector2.zero, Vector2.one * cell * 0.28f, FxMat.Alpha(1.4f));
+            float born = HeroesFx.Now;
+            grp.tick = (it, p) =>
+            {
+                var gg = fx.G; if (gg == null || gg.boss == null || !Rules.MothLeft(gg)) return;
+                var bs = gg.boss; bool calm = S.feel != null && S.feel.reducedMotion, last = bs.Timer <= 1;
+                float t = HeroesFx.Now - born, a = Mathf.Clamp01(t / 0.3f), br = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2 * (last ? 2.6f : 1.1f));
+                Vector2 here = HeroesFx.Cell(bs.Moth); float k = calm ? 1 : 0.2f;
+                it.rt.anchoredPosition = Vector2.Lerp(it.rt.anchoredPosition, here, k);
+                mothGlow.color = new Color(MothHot.r, MothHot.g, MothHot.b, a * Mathf.Lerp(0.1f, last ? 0.34f : 0.2f, br));
+                var fc = Color.Lerp(MothHot, MothPale, br * 0.5f); fc.a = a * Mathf.Lerp(0.75f, 1f, br); foreach (var f in mothFrame) f.color = fc;
+                var bc = Color.Lerp(Color.white, MothPale, br * 0.4f); bc.a = a; mothBody.color = bc;
+                float bob = calm ? 0 : Mathf.Sin(t * 5f) * 3f, flap = calm ? 1 : Mathf.Lerp(0.85f, 1.05f, 0.5f + 0.5f * Mathf.Sin(t * 11f));
+                mothBody.rectTransform.anchoredPosition = MothPerch * cell + new Vector2(0, bob); mothBody.rectTransform.localScale = new Vector3(flap, 1, 1);
+                int left = Mathf.Max(0, bs.MegaNeed - (int)bs.Mdmg);
+                for (int i = 0; i < mothPips.Length; i++) { var c = i < left ? Color.Lerp(MothHot, MothPale, br * 0.6f) : MothSpent; c.a = a; mothPips[i].color = c; }
+                int nx = Rules.MothNext(bs); bool show = nx >= 0 && nx != bs.Moth;
+                Vector2 d = show ? (HeroesFx.Cell(nx) - here).normalized : Vector2.zero;
+                mothArrow.rectTransform.anchoredPosition = here - it.rt.anchoredPosition + d * (cell * 0.4f + (calm ? 0 : 5f * br));
+                mothArrow.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f);
+                mothArrow.color = new Color(MothPale.r, MothPale.g, MothPale.b, show ? a * Mathf.Lerp(0.8f, 1f, br) : 0);
+            };
         }
 
         /// <summary>A link hit the moth: sparks on it.</summary>
-        public void MothHit(int col)
+        public void MothHit(int j)
         {
-            if (S == null || col < 0 || col >= 5) return; float cell = Mathf.Abs(HeroesFx.Cell(1).x - HeroesFx.Cell(0).x);
-            var at = HeroesFx.Cell(col) + new Vector2(0, cell * 0.62f);
+            if (S == null || j < 0 || j >= 25) return; float cell = Mathf.Abs(HeroesFx.Cell(1).x - HeroesFx.Cell(0).x);
+            var at = HeroesFx.Cell(j) + MothPerch * cell;
             Fx.Glow(FxLayer.BoardFx, at, MothHot, 160, 0.3f, 1.4f);
-            Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(MothHot, MothPale).Count(6));
+            Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(MothHot, MothPale).Count(8));
         }
 
-        /// <summary>The moth is down: a burst of embers where it hovered.</summary>
-        public void MothDown(int col)
+        /// <summary>The moth is down: a burst of embers where it sat.</summary>
+        public void MothDown(int j)
         {
-            if (S == null || col < 0 || col >= 5) return; float cell = Mathf.Abs(HeroesFx.Cell(1).x - HeroesFx.Cell(0).x);
-            var at = HeroesFx.Cell(col) + new Vector2(0, cell * 0.62f);
+            if (S == null || j < 0 || j >= 25) return; float cell = Mathf.Abs(HeroesFx.Cell(1).x - HeroesFx.Cell(0).x);
+            var at = HeroesFx.Cell(j) + MothPerch * cell;
             Fx.Glow(FxLayer.BoardFx, at, MothHot, 320, 0.55f, 1.8f);
             Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(MothHot, MothPale).Count(18));
         }

@@ -305,7 +305,7 @@ namespace Heroes.Presentation
             void Add(string text, int c, bool ban = false, string icon = null) => plTags.Add(new StatusTag { text = text, c = Mathf.Clamp(c, 0, 4), ban = ban, icon = icon });
             // how near a charging mega is to breaking (its name and wait are in the attack box)
             int marks = Rules.MarksLeft(g); bool roots = Rules.RootsOn(g.lab, b.D);
-            if (Rules.MothLeft(g)) Add("Moth: " + Mathf.Clamp(Mathf.CeilToInt((float)((b.MegaNeed - b.Mdmg) / b.MegaNeed * 100)), 0, 100) + "% left", 0, false, "mega");
+            if (Rules.MothLeft(g)) { int hits = Mathf.Max(0, b.MegaNeed - (int)b.Mdmg); Add("Moth: " + hits + (hits == 1 ? " hit left" : " hits left"), 0, false, "mega"); }
             else if (marks > 0) Add("Clear " + marks + (roots ? marks == 1 ? " root" : " roots" : marks == 1 ? " marked square" : " marked squares"), 0, false, "mega");
             else if (b.Kind == "mega" && !b.Broken && b.MegaNeed > 0) Add("Break it: " + Mathf.Clamp(Mathf.FloorToInt((float)(b.Mdmg / b.MegaNeed * 100)), 0, 100) + "%", 0, false, "mega");
             // its anger: a warning for the last five calm moves, then how much harder it hits for it
@@ -637,7 +637,7 @@ namespace Heroes.Presentation
                 string what = Num(D.Mega.Mul) + "x " + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";
                 if (D.Mega.Hush) what += " that silences";
-                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (moth ? "It sends a moth over a column: hit it with matches in that column to stop it" : roots ? "Clear its roots off the board to make it drop its arm" : counter ? "Clear the squares it marks to stop it" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to break it"));
+                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (moth ? "It sends a moth onto a square: clear the gem under it " + Data.MothHits + " times to stop it" : roots ? "Clear its roots off the board to make it drop its arm" : counter ? "Clear the squares it marks to stop it" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to break it"));
             }
             if (list.Count == 0) Add("strike", "Boss", D.Line ?? "");
             return list;

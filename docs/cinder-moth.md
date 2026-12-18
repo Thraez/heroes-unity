@@ -15,38 +15,80 @@
 - **What was kept from both:** the moth takes the full damage of the links you aim at it, by place (its column), and the
   boss takes that damage too. So the choice is where you match, not how much, and fights do not get longer.
 
-## The rule
+## The rule (round 2, 18 Dec)
 
-- While the Cinder Swarm charges Wildfire (4 moves), a moth hovers over one column. After each move it drifts one column,
-  turning back at the sides. An arrow shows where it goes next.
-- Every link of a move that clears a gem in its column hits the moth for that link's damage (matches, blasts, chain links;
-  not abilities or the combo meter's last hit). The boss takes the same damage as always.
-- Its health is 5% of the boss's (`Data.MothHp`). One big chain through its column can kill it in a single move, which keeps
-  what the owner liked about Boss counter: breaking a mega with one huge combo when it is hard to pull off.
+Round 1 put the moth over a column and failed the luck test (numbers below). The owner chose, 18 Dec: "id go with fix 2, and
+maybe the gem cant be the outmost ring of gems". So:
+
+- While the Cinder Swarm charges Wildfire (4 moves), a moth sits on one square of the inner 3x3, never the outer ring.
+- After each move it hops to an inner square next to it (up, down, left or right, not straight back). The next square is
+  picked a move ahead and shown by a chevron on the edge it will cross.
+- It takes 3 hits (`Data.MothHits`), shown as pips. Every link that clears the gem on its square is one hit: matches, blasts
+  and chain links. An ability's clear goes through the same step, so it likely counts too; no test covers that yet. Later links of one chain can hit again when new gems land there, so one big
+  chain can still kill it in a single move.
+- The boss takes all damage as always. Hits are counted by place, not by damage.
 - Killed: Wildfire is stopped and the boss is dazed, as with the counter.
-- Alive when Wildfire lands: every hero loses up to half of full health (`Data.MothSweep`), less for the share of the moth's
-  health taken. A full Daze meter only holds Wildfire back while the moth lives.
+- Alive when Wildfire lands: every hero loses half of full health (`Data.MothSweep`), a third less for each hit. A full Daze
+  meter only holds Wildfire back while the moth lives.
+- Drawn: an orange frame round the square, the painted moth on the gem's top right corner so the gem's colour reads, pips
+  along the square's bottom edge, a pale chevron toward the next square, and a faster pulse on the last move. Plate:
+  "Moth: N hits left".
 - Only the Cinder Swarm. Boss counter still marks squares on the other bosses.
 
 ## Reject if
 
-- The bot that ignores the moth stops nearly as many Wildfires as the bot that goes for it (luck, not skill).
+- The bot that ignores the moth stops nearly as many Wildfires as the bot that goes for it (luck, not skill). The bar is Boss
+  counter's gap: 75% against 51%, so 24 points.
 - The owner, playing it, never changed a move because of the moth.
 
-## Bot numbers, 18 Dec: it fails the luck test
+## Bot numbers, round 2 (18 Dec): it fails the luck test
 
 Cinder Swarm, single fight, owner's team, today's default switches, 30 fights each.
 
+| Hits | Going for it: moths killed | Ignoring it: moths killed | Gap |
+|---|---|---|---|
+| 3 (the code now) | 87% | 74% | 13 |
+| 4 | 72% | 59% | 13 |
+| 5 | 60% | 52% | 8 |
+
+Random play lands 2.7 hits a moth over the four moves, nearly as many as aiming (2.8). The inner squares are cleared by
+cascades all the time, so more hits only make both bots fail more often.
+
+A bot bug hid part of this, round 1 included: the bot priced a killed moth at the plain mega value, since a dead moth's square
+is -1. It was steering away from the last hit. Fixed in `PlayerBot.Value` (it asks `Rules.MothOn`); the round 1 numbers below
+were taken with the bug.
+
+**Proposed change, measured but not built:** a move's own match (its first link) has to hit the moth before later links of
+the chain can. You still aim it, and one big chain off an aimed swap can still finish it. Measured with a throwaway edit:
+
+| Hits, aimed rule | Going for it | Ignoring it | Gap |
+|---|---|---|---|
+| 3 | 87% | 58% | 29 |
+| 2 | 91% | 69% | 22 |
+
+30 fights an arm is about 50 moths, so each gap above is good to about 15 points either way at 95%. Run again at 100 fights an arm
+(about 160 moths, gaps good to about 9 points at 95%):
+
+| 3 hits, 100 fights | Going for it | Ignoring it | Gap |
+|---|---|---|---|
+| Rule now | 84% | 74% | 10 |
+| Aimed rule | 80% | 56% | 24 |
+
+So the rule now clearly fails, and the aimed rule ties Boss counter's gap rather than beating it. It is the best version
+measured, and the one to hand the owner. Waiting on the owner's yes.
+
+Open: the moth can sit on a square whose gem cannot be cleared that move (ice, shell or lock, `Rules.FixedCell`). The Swarm
+places shells, so it can happen here: a moth on a shell costs the player a move of its 4. A guard (it never sits or hops onto
+a fixed square) is a small follow-up.
+
+## Round 1 bot numbers (column, 18 Dec, with the bot bug)
+
 | Moth health | Going for it: moths killed | Ignoring it: moths killed |
 |---|---|---|
-| 5% (the code now) | 75% | 74% |
+| 5% | 75% | 74% |
 | 10% | 38% | 51% |
 | 15% | 29% | 26% |
 
-Aiming for the moth does not help. Almost every link touches its column: a flat match of three covers three of the five
-columns. So the column is too big a target, and whether the moth dies is luck. Without the moth the bot stopped all but 2
-Wildfires in 30 fights by damage alone. Ways to make it skill, for the owner to pick: count only the gems cleared in its column
-(a vertical match or a blast down the column hits fully, a flat match a third), or have the moth sit on one square that
-drifts, like a single counter mark.
+Almost every link touched the column: a flat match of three covers three of the five columns.
 
 Bot numbers: `MothBotReport` in `Tests/EditMode/TryingNowTests.cs` (run by name) writes `_run/moth-bot.txt`.

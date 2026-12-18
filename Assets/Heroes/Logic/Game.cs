@@ -41,7 +41,7 @@ namespace Heroes.Logic
         // roots: the Colossus's mega grows roots to clear, in place of damage to deal. See Rules.MarkCounter.
         public bool boardcast, specialcombo, roots;
         // moth (18 Dec, the owner: "maybe a boss can summon minions as part of their fight, like kill the minion or the boss does
-        // its special"): the Cinder Swarm's Wildfire sends a moth over one column. See Rules.MothOn.
+        // its special"): the Cinder Swarm's Wildfire sends a moth onto one inner square. See Rules.MothOn.
         public bool moth;
         public static Lab Parse(string list)
         {
@@ -117,9 +117,9 @@ namespace Heroes.Logic
         public int RootTo = -1, RootFrom = -1;
         // Lab 'counter': the marked squares the charging mega still has, or null. MegaNeed and Mdmg then count squares, not damage.
         public List<int> Marks;
-        // Lab 'moth': the column the Cinder Moth hovers over while Wildfire charges, or -1; the way it drifts after each move.
-        // MegaNeed and Mdmg then count the damage of links that cleared a gem in its column.
-        public int Moth = -1, MothDir = 1;
+        // Lab 'moth': the inner square the Cinder Moth sits on while Wildfire charges, or -1; the square it hops to after this move.
+        // MegaNeed and Mdmg then count hits: links that cleared the gem on its square.
+        public int Moth = -1, MothTo = -1;
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
@@ -181,7 +181,6 @@ namespace Heroes.Logic
         public SunMark sun;              // Dawn's Sunspot while it is lit, else null
         public int[] own = new int[5];   // gems matched per colour in the move in play (cleared when the next move starts)
         public int links;                // resolve steps since the last swap, the cascades of its casts included (Data.MoveLinkMax)
-        public bool mothLink;            // Lab 'moth': this resolve step cleared a gem in the moth's column, so its hits reach the moth
         public bool moveOpen;            // a player move is resolving: when the board settles, the ramps count it
         public int hex;
         public double dealt;

@@ -122,10 +122,11 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Invalid AABB** (15 Dec): the stash ink circle took the square root of a tiny negative number and gave a NaN width.
   Fixed in `StashSig.cs`; `FxMeshGuard` in `VFX/FxStage.cs` now drops any code-drawn effect mesh with a bad vertex and
   logs one named error. Full pass after it: EditMode 49/49, PlayMode 167/167, `Part9Soak;AudioSoak` 11/11 twice.
-- **Lab switch "Cinder Moth", 18 Dec** (`moth`, off, first in "Trying now"; `docs/cinder-moth.md`): while the Cinder Swarm
-  charges Wildfire a moth hovers over one column and drifts a column each move. Links through its column hit it as hard as the
-  boss; kill it and Wildfire stops and the boss is dazed. Fails its luck test so far: a bot going for it kills no more moths than
-  one ignoring it (75% against 74%), since nearly every link touches its column. Needs the owner's pick of a fix.
+- **Lab switch "Cinder Moth", 18 Dec** (`moth`, off, first in "Trying now"; `docs/cinder-moth.md`): round 2. While the
+  Cinder Swarm charges Wildfire a moth sits on one inner square and hops to a neighbour each move, the next square shown by a
+  chevron. Each link that clears its square is one hit; 3 kill it, Wildfire stops and the boss is dazed. Still fails the luck
+  test: going for it 87%, ignoring it 74% (Boss counter's gap is 24 points). At 100 fights: 84% against 74%. Proposed, measured, not built: the
+  move's own match must hit it before chain links count (80% against 56% at 100 fights, level with the counter's gap). Waiting on the owner.
 - **Owner's playtest verdicts, 18 Dec:** Landing preview: no ("messy, too much information, and removes player discovery"); keep off. Colossus roots: "cool". Boss counter: "cool". Boss breaks at half health: "can work". Wounded heroes: "might be nice". Not sure yet: Casts read the board, Hero and blast combos, Loudness ladder (explained to the owner, to be played again).
 
 

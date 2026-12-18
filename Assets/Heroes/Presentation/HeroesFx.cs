@@ -698,7 +698,7 @@ namespace Heroes.Presentation
                 case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
                 case "rootgrow": Board.RootGrew(e.Int("to")); break;
-                case "mothhit": Board.MothHit(e.Int("col")); break;
+                case "mothhit": Board.MothHit(e.Int("cell")); break;
                 case "unmark": Board.Unmarked(e.Ints("cells"), e.Int("left")); break;
                 case "chain":
                     {

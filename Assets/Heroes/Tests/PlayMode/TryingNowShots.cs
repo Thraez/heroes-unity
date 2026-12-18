@@ -69,12 +69,13 @@ namespace Heroes.Tests.PlayMode
         public IEnumerator CinderMoth()
         {
             yield return Begin("moth", 3); var hg = FxCapture.Game; var g = hg.Game; var b = g.boss;
-            b.Kind = "mega"; b.Alt = null; b.Frost = null; b.Broken = false; b.Timer = 4; b.Marks = null; b.Moth = 1; b.MothDir = 1; b.MegaNeed = 600; b.Mdmg = 0;
+            b.Kind = "mega"; b.Alt = null; b.Frost = null; b.Broken = false; b.Timer = 4; b.Marks = null; b.Moth = 12; b.MothTo = 7; b.MegaNeed = Data.MothHits; b.Mdmg = 0;
             yield return FxCapture.Frames(60); FxCapture.Shot("try_moth_1_start");
-            b.Mdmg = 250; hg.Director.Play(new GameEvent("mothhit").Add("col", 1).Add("d", 250.0).Add("left", 350.0)); yield return FxCapture.Frames(8); FxCapture.Shot("try_moth_2_hit");
-            g.pendTick = 1; yield return FxCapture.Frames(50); Assert.AreEqual(2, b.Moth); FxCapture.Shot("try_moth_3_drifted");
-            b.Mdmg = 600; b.Broken = true; b.Moth = -1; g.vuln = Data.BrkMoves + 1; hg.Director.Play(new GameEvent("megabreak").Add("counter", true).Add("moth", 2));
-            yield return FxCapture.Frames(12); FxCapture.Shot("try_moth_4_down");
+            b.Mdmg = 1; hg.Director.Play(new GameEvent("mothhit").Add("cell", 12).Add("left", 2)); yield return FxCapture.Frames(8); FxCapture.Shot("try_moth_2_hit");
+            g.pendTick = 1; yield return FxCapture.Frames(50); Assert.AreEqual(7, b.Moth); FxCapture.Shot("try_moth_3_hopped");
+            b.Timer = 1; b.Mdmg = 2; yield return FxCapture.Frames(30); FxCapture.Shot("try_moth_4_last_move");
+            b.Mdmg = 3; b.Broken = true; b.Moth = -1; b.MothTo = -1; g.vuln = Data.BrkMoves + 1; hg.Director.Play(new GameEvent("megabreak").Add("counter", true).Add("moth", 7));
+            yield return FxCapture.Frames(12); FxCapture.Shot("try_moth_5_down");
         }
 
         static GameObject Cell(int j) => GameObject.Find("Cell" + j);

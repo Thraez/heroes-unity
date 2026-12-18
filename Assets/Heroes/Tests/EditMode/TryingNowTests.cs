@@ -248,50 +248,70 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("mega", b.Kind); b.Timer = 5;
         }
 
+        static readonly int[] Inner = { 6, 7, 8, 11, 12, 13, 16, 17, 18 };
+        static bool NextTo(int a, int b) => (a / 5 == b / 5 && System.Math.Abs(a - b) == 1) || System.Math.Abs(a - b) == 5;
+        /// <summary>A flat match of three on row 1 (squares 5, 6, 7), the first link of a move.</summary>
+        static void RowOne(Game g) { foreach (int j in new[] { 5, 6, 7 }) g.gems[j] = 4; }
+
         [Test]
-        public void OnlyTheSwarmSendsAMothAndTheCounterLeavesItAlone()
+        public void OnlyTheSwarmSendsAMothOntoAnInnerSquareAndTheCounterLeavesItAlone()
         {
-            for (int seed = 1; seed < 20; seed++)
+            var seen = new HashSet<int>();
+            for (int seed = 1; seed < 40; seed++)
             {
-                var g = New("moth", Swarm, seed); Summon(g); var b = g.boss;
-                Assert.That(b.Moth, Is.InRange(0, 4)); Assert.IsTrue(Rules.MothLeft(g)); Assert.AreEqual(System.Math.Round(b.Max * Data.MothHp), b.MegaNeed); Assert.AreEqual(0, b.Mdmg);
-                Assert.AreEqual(1, System.Math.Abs(Rules.MothNext(b) - b.Moth));
+                var g = New("moth", Swarm, seed); Summon(g); var b = g.boss; seen.Add(b.Moth);
+                Assert.Contains(b.Moth, Inner, "never on the outer ring"); Assert.IsTrue(Rules.MothLeft(g)); Assert.AreEqual(Data.MothHits, b.MegaNeed); Assert.AreEqual(0, b.Mdmg);
+                Assert.Contains(Rules.MothNext(b), Inner); Assert.IsTrue(NextTo(b.Moth, Rules.MothNext(b)), "it hops to a square next to it");
             }
+            Assert.Greater(seen.Count, 5, "it starts on different squares");
             var c = New("moth,counter", Swarm); Summon(c); Assert.IsNull(c.boss.Marks); Assert.GreaterOrEqual(c.boss.Moth, 0);
             var other = New("moth,counter", 1); Summon(other); Assert.AreEqual(-1, other.boss.Moth); Assert.AreEqual(6, other.boss.Marks.Count, "the counter still marks the other bosses");
             var off = New("", Swarm); Summon(off); Assert.AreEqual(-1, off.boss.Moth); Assert.IsFalse(new Lab().moth);
             Assert.Contains("moth", LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool("moth"));
         }
         [Test]
-        public void ALinkThroughItsColumnHitsItAsHardAsTheBoss()
+        public void ALinkThatClearsItsSquareIsOneHitAndTheBossStillTakesTheDamage()
         {
-            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; b.Moth = 0; foreach (int j in new[] { 0, 1, 2 }) g.gems[j] = 4;
+            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; b.Moth = 6; RowOne(g);
             double was = g.dealt; g.res = new Res { T = 0, Chain = 0 }; var o = new List<GameEvent>(); Steps(g, 1, o);
-            Assert.Greater(g.dealt, was); Assert.AreEqual(g.dealt - was, b.Mdmg, 1e-6, "every hit of the link reaches the moth, and the boss takes it too");
-            Assert.IsTrue(o.Any(e => e.T == "mothhit"));
-            var miss = New("moth", Swarm); Summon(miss); Still(miss); miss.boss.Moth = 4; foreach (int j in new[] { 0, 1, 2 }) miss.gems[j] = 4;
-            miss.res = new Res { T = 0, Chain = 0 }; o.Clear(); Steps(miss, 1, o); Assert.AreEqual(0, miss.boss.Mdmg); Assert.IsFalse(o.Any(e => e.T == "mothhit"));
+            Assert.Greater(g.dealt, was, "the boss takes the match as always"); Assert.AreEqual(1, b.Mdmg);
+            Assert.AreEqual(6, o.Single(e => e.T == "mothhit").Int("cell")); Assert.AreEqual(2, o.Single(e => e.T == "mothhit").Int("left"));
+            var miss = New("moth", Swarm); Summon(miss); Still(miss); miss.boss.Moth = 12; RowOne(miss);
+            miss.res = new Res { T = 0, Chain = 0 }; o.Clear(); Steps(miss, 1, o); Assert.AreEqual(0, miss.boss.Mdmg); Assert.IsFalse(o.Any(e => e.T == "mothhit"), "a match next to it does not count");
         }
         [Test]
-        public void KillingItStopsWildfireAndDazesTheSwarm()
+        public void LaterLinksOfOneMoveCanHitItAgain()
         {
-            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; b.Moth = 1; b.MegaNeed = 1; foreach (int j in new[] { 0, 1, 2 }) g.gems[j] = 4;
+            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; b.Moth = 6; RowOne(g);
+            g.res = new Res { T = 0, Chain = 0 }; var o = new List<GameEvent>(); Steps(g, 1, o); Assert.AreEqual(1, b.Mdmg);
+            Still(g); RowOne(g); g.res.T = 0; Steps(g, 1, o);
+            Assert.AreEqual(2, b.Mdmg, "a second link through its square in the same move is a second hit"); Assert.AreEqual(2, o.Count(e => e.T == "mothhit"));
+        }
+        [Test]
+        public void TheThirdHitStopsWildfireAndDazesTheSwarm()
+        {
+            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; b.Moth = 7; b.Mdmg = Data.MothHits - 1; RowOne(g);
             g.res = new Res { T = 0, Chain = 0 }; var o = new List<GameEvent>(); Steps(g, 1, o);
-            Assert.IsTrue(b.Broken); Assert.AreEqual(-1, b.Moth); Assert.Greater(g.vuln, 0); Assert.AreEqual(1, o.Single(e => e.T == "megabreak").Int("moth"));
+            Assert.IsTrue(b.Broken); Assert.AreEqual(-1, b.Moth); Assert.Greater(g.vuln, 0); Assert.AreEqual(7, o.Single(e => e.T == "megabreak").Int("moth"));
             double hp = g.team.Sum(h => h.Hp); g.res = null; b.Timer = 1; Move(g); Assert.AreEqual(1, g.megaFizz); Assert.AreEqual(hp, g.team.Sum(h => h.Hp), 1e-6);
         }
         [Test]
-        public void ItDriftsAColumnAMoveAndTurnsAtTheSides()
+        public void ItHopsToTheSquareItShowedAndNeverOntoTheOuterRing()
         {
-            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; b.Moth = 3; b.MothDir = 1; b.Timer = 9;
-            foreach (int want in new[] { 4, 3, 2, 1, 0, 1 }) { var ev = Move(g); g.res = null; Assert.AreEqual(want, b.Moth); Assert.AreEqual(want, ev.Single(e => e.T == "mothmove").Int("to")); }
+            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; b.Moth = 12; b.MothTo = 7; b.Timer = 99;
+            for (int i = 0; i < 40; i++)
+            {
+                int from = b.Moth, shown = Rules.MothNext(b); var ev = Move(g); g.res = null;
+                Assert.AreEqual(shown, b.Moth, "it goes where the chevron pointed"); Assert.AreEqual(shown, ev.Single(e => e.T == "mothmove").Int("to"));
+                Assert.Contains(b.Moth, Inner); Assert.Contains(b.MothTo, Inner); Assert.IsTrue(NextTo(b.Moth, b.MothTo)); Assert.AreNotEqual(from, b.MothTo, "it does not hop straight back");
+            }
         }
         [Test]
-        public void ALivingMothLetsWildfireTakeHalfOfEveryHeroLessForWhatWasHit()
+        public void ALivingMothLetsWildfireTakeHalfOfEveryHeroAThirdLessForEachHit()
         {
-            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; foreach (var h in g.team) { h.Max = h.Hp = 900; h.Shield = 0; } b.Mdmg = b.MegaNeed / 2.0; b.Timer = 1;
+            var g = New("moth", Swarm); Summon(g); Still(g); var b = g.boss; foreach (var h in g.team) { h.Max = h.Hp = 900; h.Shield = 0; } b.Mdmg = 1; b.Timer = 1;
             var ev = Move(g); var hurt = ev.Where(e => e.T == "hurt").ToList(); Assert.AreEqual(5, hurt.Count);
-            foreach (var x in hurt) Assert.AreEqual(900 * Data.MothSweep * 0.5, x.Num("d") + x.Num("blocked"), 1);
+            foreach (var x in hurt) Assert.AreEqual(900 * Data.MothSweep * 2 / 3.0, x.Num("d") + x.Num("blocked"), 1);
             StringAssert.Contains("50%", MenuText.MegaLine(Data.Bosses[Swarm], 0, 0, false, true, false, true));
         }
         [Test]
@@ -299,20 +319,20 @@ namespace Heroes.Tests.EditMode
         {
             var g = New("moth,pieces,elements,teamup,break,fusion,combo", Swarm); Summon(g); var c = GameCopy.Of(g);
             foreach (var x in new[] { g, c }) for (int i = 0; i < 3000 && !x.over; i++) { if (Rules.CanSwap(x)) for (int j = 0; j < 24; j++) if ((j % 5 < 4 && Rules.SwapGems(x, j, j + 1)) || (j < 20 && Rules.SwapGems(x, j, j + 5))) break; Rules.Step(x, 1 / 60.0); x.ev.Clear(); }
-            Assert.AreEqual(g.dealt, c.dealt, 1e-6); CollectionAssert.AreEqual(g.gems, c.gems); Assert.AreEqual(g.boss.Moth, c.boss.Moth); Assert.AreEqual(g.boss.Mdmg, c.boss.Mdmg, 1e-6);
+            Assert.AreEqual(g.dealt, c.dealt, 1e-6); CollectionAssert.AreEqual(g.gems, c.gems); Assert.AreEqual(g.boss.Moth, c.boss.Moth); Assert.AreEqual(g.boss.MothTo, c.boss.MothTo); Assert.AreEqual(g.boss.Mdmg, c.boss.Mdmg, 1e-6);
         }
         /// <summary>Is stopping Wildfire skill or luck? The player bot fights the Swarm with today's default switches and the moth,
-        /// once going for the moth and once ignoring it, and once without the moth. Writes _run/moth-bot.txt. Slow: run by name.</summary>
+        /// once going for the moth and once ignoring it, at 3, 4 and 5 hits. Writes _run/moth-bot.txt. Slow: run by name.</summary>
         [Test, Explicit]
         public void MothBotReport()
         {
             var def = HeroesSettings.CreateWithCodeDefaults(); string lab = string.Join(",", Data.LabSwitches.Where(w => def.DefaultBool(w.Key)).Select(w => w.Key));
             int n = 30; var lines = new List<string> { "Cinder Swarm, single fight, owner's team, " + n + " fights each. Defaults: " + lab };
-            double keep = Data.MothHp;
-            foreach (var (name, l, care, hp) in new[] { ("moth 10%, all out", lab + ",moth", 1.0, 0.10), ("moth 10%, ignored", lab + ",moth", 0.0, 0.10), ("moth 15%, all out", lab + ",moth", 1.0, 0.15), ("moth 15%, ignored", lab + ",moth", 0.0, 0.15) })
+            int keep = Data.MothHits;
+            foreach (var (name, l, care, hits) in new[] { 3, 4, 5 }.SelectMany(k => new[] { ("moth " + k + " hits, all out", lab + ",moth", 1.0, k), ("moth " + k + " hits, ignored", lab + ",moth", 0.0, k) }))
             {
-                Data.MothHp = hp;
-                int sent = 0, killed = 0, oneMove = 0, wins = 0, landed = 0; double moves = 0;
+                Data.MothHits = hits;
+                int sent = 0, killed = 0, oneMove = 0, wins = 0, landed = 0, hitsAll = 0; double moves = 0;
                 for (int s = 0; s < n; s++)
                 {
                     int earlier = 0; bool hitNow = false;
@@ -323,16 +343,16 @@ namespace Heroes.Tests.EditMode
                         {
                             if (e.T == "moth") { sent++; earlier = 0; hitNow = false; }
                             if (e.T == "mothmove") { if (hitNow) earlier++; hitNow = false; }
-                            if (e.T == "mothhit") hitNow = true;
+                            if (e.T == "mothhit") { hitNow = true; hitsAll++; }
                             if (e.T == "megabreak" && e.Has("moth")) { killed++; if (earlier == 0) oneMove++; }
                         }
                     };
                     var r = bot.Run(9001 + 31 * s, TeamPick.Picks(1, 1, 1, 1, 1));
                     if (r.won) wins++; moves += r.made; landed += r.mL;
                 }
-                lines.Add(name + ": won " + wins + "/" + n + ", moves " + (moves / n).ToString("0.0") + ", moths " + sent + ", killed " + killed + " (" + (sent > 0 ? 100 * killed / sent : 0) + "%), killed by hits in one move " + oneMove + ", megas landed " + landed);
+                lines.Add(name + ": won " + wins + "/" + n + ", moves " + (moves / n).ToString("0.0") + ", moths " + sent + ", killed " + killed + " (" + (sent > 0 ? 100 * killed / sent : 0) + "%), hits " + hitsAll + " (" + (sent > 0 ? (hitsAll / (double)sent).ToString("0.0") : "0") + " a moth), killed in one move " + oneMove + ", megas landed " + landed);
             }
-            Data.MothHp = keep;
+            Data.MothHits = keep;
             System.IO.Directory.CreateDirectory("_run"); System.IO.File.WriteAllLines("_run/moth-bot.txt", lines);
             foreach (var x in lines) UnityEngine.Debug.Log(x);
         }

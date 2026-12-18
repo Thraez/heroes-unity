@@ -667,7 +667,7 @@ namespace Heroes.Presentation
                         if (Rules.MothLeft(g))
                         {
                             double share = Data.MothSweep * System.Math.Max(0, 1 - b.Mdmg / System.Math.Max(1, b.MegaNeed));
-                            who = "Mega: takes " + (int)JsMath.Round(share * 100) + "% of everyone's health. Hit the moth in its column!";
+                            who = "Mega: takes " + (int)JsMath.Round(share * 100) + "% of everyone's health. Clear the moth's square!";
                             break;
                         }
                         if (marks > 0)
