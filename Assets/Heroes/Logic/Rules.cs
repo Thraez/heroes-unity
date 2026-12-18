@@ -1348,6 +1348,8 @@ namespace Heroes.Logic
                         }
                     }
                     if (g.hpc != null && !g.over) KeepTop(g, A.who, sm * cm * fm * hm, g.dealt - did);
+                    // a fallen hero of the colour still fills its Rising meter while an ally of that colour stands (Free picks)
+                    if (CanRise(g) && credit && A.owner) { var down = A.hs.Where(x => x.Hp <= 0 && !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, sm * cm / down.Count); }
                 }
                 else
                 {
@@ -1382,6 +1384,7 @@ namespace Heroes.Logic
                     HitBoss(g, x.Atk * g.atkMul * 0.5 * per[c] * cm * fm / K, x.C, false, x.Slot);
                     if (!g.lab.swapcredit && A.owner && !PieceChargeOnly(g, x)) { AddCharge(g, x, per[c] * qm / 5 / K); if (g.lab.wants && x.Want == "special") AddCharge(g, x, 0.5 * per[c] * qm / 5 / K); }
                 }
+                if (CanRise(g) && !g.lab.swapcredit && A.owner) { var down = A.hs.Where(x => x.Hp <= 0 && !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, per[c] * cm / 5 / down.Count); }
                 if (g.over) return;
             }
             if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born, teams, groups, g.lab.specialcombo ? hit : null); if (g.over) return; }

@@ -163,5 +163,23 @@ namespace Heroes.Tests.EditMode
                 Assert.Greater(q.team[2].Hp, 0, lab);
             }
         }
+
+        // Bug hunt 4: with two heroes of one colour (Free picks) and one of them down, matches of that colour still fill the
+        // fallen one's Rising meter, as the Revive meter text and the card's meter promise.
+        [Test]
+        public void AFallenHeroRisesWhileAnAllyOfItsColourStands()
+        {
+            foreach (var lab in new[] { "freepick,revive", "freepick,wounded" })
+            {
+                var team = new[] { TeamPick.Pair(0, 0), TeamPick.Pair(0, 1), TeamPick.Pair(2, 0), TeamPick.Pair(3, 0), TeamPick.Pair(4, 0) };
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse(lab), Team = team, Contracts = new string[0], Mode = "moves" });
+                g.boss.Hp = g.boss.Max = 1e7;
+                Assert.AreEqual(0, g.team[1].C, "setup: two Ember heroes");
+                Fell(g, 1);
+                Match(g);
+                Assert.Greater(g.team[1].Rev, 0, lab + ": the fallen hero's meter stayed at 0");
+                Assert.AreEqual(0, g.team[0].Rev, lab + ": the standing hero has no meter");
+            }
+        }
     }
 }
