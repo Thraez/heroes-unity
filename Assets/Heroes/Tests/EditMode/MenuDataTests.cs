@@ -105,7 +105,7 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("Washes away the bottom 2 rows of gems.", Line("Mirel Tidecall", Sp("Undertow", "wash", 2)));
             Assert.AreEqual("Heals the team 4% for every Tide gem on the board.", Line("Mirel Tidecall", AbilitySets.OldOf("Mirel Tidecall").sp));
             Assert.AreEqual("Turns up to 3 Sun gems into blasts.", Line("Garro Sunhammer", Sp("Sunforge", "temper", 3)));
-            Assert.AreEqual("Hits 6x for every Tide gem on the board.", Line("Oska Deepfang", Sp("Riptide", "nukex", 6)));
+            Assert.AreEqual("Hits 6x for every Tide gem on the board (up to " + Data.RiptideCap + ").", Line("Oska Deepfang", Sp("Riptide", "nukex", 6)));
             StringAssert.Contains("heals 2% per gem", Line("Oska Deepfang", AbilitySets.OldOf("Oska Deepfang").sp));
         }
 
