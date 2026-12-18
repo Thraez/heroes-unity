@@ -255,9 +255,10 @@ namespace Heroes.Presentation
             var l = new List<HeroDef>(); int n = app.FreePickOn ? Data.Heroes[c].Length : Mathf.Min(3, Data.Heroes[c].Length);
             for (int i = 0; i < n; i++) l.Add(Data.Heroes[c][i]);
             int level = Store.GetInt(HeroesSettings.Level), rank = Store.GetInt(HeroesSettings.Rank); bool credit = Store.GetBool("swapcredit");
-            if (level <= 1 && rank <= 0 && !credit) return l;
+            var picks = AbilityChoices.Picks(Store);   // the Lab's ability switch, read the way the fight reads it
+            if (level <= 1 && rank <= 0 && !credit && picks.Length == 0) return l;
             var team = new TeamPick[5]; for (int i = 0; i < team.Length; i++) team[i] = TeamPick.Pair(c, Mathf.Min(i, n - 1));
-            var g = Rules.NewGame(new GameOptions { Seed = 1, Team = team, Mode = "moves", Boss = 0, Contracts = new string[0], Lab = new Lab { freepick = true, swapcredit = credit }, Level = level, Rank = rank });
+            var g = Rules.NewGame(new GameOptions { Seed = 1, Team = team, Mode = "moves", Boss = 0, Contracts = new string[0], Lab = new Lab { freepick = true, swapcredit = credit }, Level = level, Rank = rank, Abilities = picks });
             for (int i = 0; i < n && i < g.team.Length; i++) { var h = l[i].Clone(); var t = g.team[i]; h.Hp = t.Max; h.Atk = t.Atk; h.Need = t.Need; h.Sp = t.Sp; l[i] = h; }
             return l;
         }
@@ -282,8 +283,11 @@ namespace Heroes.Presentation
             var stats = UiParts.RowBox(body, "Stats", 26, TextAnchor.LowerLeft);
             UiParts.Stat(stats, "Health", MenuText.Count(h.Hp)); UiParts.Stat(stats, "Attack", MenuText.Count(h.Atk)); UiParts.Stat(stats, "Charge", Short(h.Need));
             string hits = h.Sp.Hit > 0 ? "  <size=" + UiTheme.Fmt(k.smallFont) + ">hits " + Short(h.Sp.Hit) + "x</size>" : "";
-            UiParts.Text(body, UiKit.Tint(h.Sp.Name, e) + hits, k.heroAbilityFont, k.ink2, true, oneLine: true);
-            UiParts.Text(body, MenuText.Ability(h), k.bodyFont, k.ink);
+            // A Lab pick shares its name with the default, so the hero asset's own sentence would describe the wrong one.
+            bool labPick = AbilitySets.VariantOf(h.Name, Store.GetString(HeroesSettings.AbilityKey(h.Name))) != null;
+            string tag = labPick ? "  <size=" + UiTheme.Fmt(k.smallFont) + ">" + UiKit.Tint("Lab choice", k.gold) + "</size>" : "";
+            UiParts.Text(body, UiKit.Tint(h.Sp.Name, e) + hits + tag, k.heroAbilityFont, k.ink2, true, oneLine: true);
+            UiParts.Text(body, labPick ? MenuText.Ability(h, null, null) : MenuText.Ability(h), k.bodyFont, k.ink);
             if (Store.GetBool("heropieces")) { var p = AbilityChoices.PieceOf(h.Name, Store); if (p != null)
                 {
                     var gem = UiParts.RowBox(body, "PiecePower", 10, TextAnchor.UpperLeft); UiParts.PieceMark(gem, h.Name, p.Key, k.heroStar * 1.4f, c);

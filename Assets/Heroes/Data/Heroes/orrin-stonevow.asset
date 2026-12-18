@@ -25,8 +25,8 @@ MonoBehaviour:
   ability:
     name: Bulwark
     kind: selfshield
-    text: 'Puts an #pow shield on itself. Hits for #hitx. Passive: takes strikes
-      aimed at a neighbour for half damage while above 30% health.'
+    text: 'Puts a #pow shield on himself. Hits for #hitx. Passive: above 30% health,
+      he takes strikes aimed at a hero beside him, at half damage.'
     pow: 40
     hit: 6
     rest: 0
@@ -41,5 +41,5 @@ MonoBehaviour:
   breatheScale: 0.015
   note: 
   codeBaseline: '{"heroName":"Orrin Stonevow","slug":"orrin-stonevow","colour":3,"pick":3,"rarity":1,"hp":195.0,"atk":26.0,"need":10.0,"passive":"guard","want":"","ability":{"name":"Bulwark","kind":"selfshield","text":"Puts
-    an #pow shield on itself. Hits for #hitx. Passive: takes strikes aimed at a neighbour
-    for half damage while above 30% health.","pow":40.0,"hit":6.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    a #pow shield on himself. Hits for #hitx. Passive: above 30% health, he takes
+    strikes aimed at a hero beside him, at half damage.","pow":40.0,"hit":6.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

@@ -25,8 +25,8 @@ MonoBehaviour:
   ability:
     name: Undertow
     kind: swell
-    text: Heals the team #rest%, then #pow% more for every Tide gem you match in
-      that move and your next #moves, up to #cap gems.
+    text: Heals the team #rest%, then #pow% more for every Tide gem you match on
+      the move that filled the bar and your next #moves, up to #cap gems.
     pow: 0.02
     hit: 4
     rest: 0.05
@@ -41,5 +41,5 @@ MonoBehaviour:
   breatheScale: 0.015
   note: 
   codeBaseline: '{"heroName":"Mirel Tidecall","slug":"mirel-tidecall","colour":1,"pick":1,"rarity":1,"hp":135.0,"atk":28.0,"need":10.0,"passive":"","want":"column","ability":{"name":"Undertow","kind":"swell","text":"Heals
-    the team #rest%, then #pow% more for every Tide gem you match in that move and
-    your next #moves, up to #cap gems.","pow":0.02,"hit":4.0,"rest":0.05,"heal":0.0,"moves":3.0,"cap":8.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.29019609093666079,"g":0.658823549747467,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    the team #rest%, then #pow% more for every Tide gem you match on the move that
+    filled the bar and your next #moves, up to #cap gems.","pow":0.02,"hit":4.0,"rest":0.05,"heal":0.0,"moves":3.0,"cap":8.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.29019609093666079,"g":0.658823549747467,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

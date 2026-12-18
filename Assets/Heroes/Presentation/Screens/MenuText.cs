@@ -17,43 +17,43 @@ namespace Heroes.Presentation
         static readonly Dictionary<string, string> abilities = new Dictionary<string, string>
         {
             { "Kindle", "Hits, then burns the boss for #powx more over your next 4 moves." },
-            { "Kiln Burst", "One huge hit, and nothing else." },
+            { "Kiln Burst", "One big hit for #hitx attack." },
             { "Rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%." },
             { "Siphon", "A heavy hit, and every hero heals #pow% of its damage." },
             { "Undertow", "Heals the team #pow% for every #colour gem on the board." },
             { "Riptide", "Hits #powx per #colour gem on the board#ripcap; the team heals #heal% per gem." },
-            { "Rally", "Fills every other hero's charge by #pow%." },
-            { "Bark Ward", "Gives every hero a shield worth #pow." },
-            { "Overgrowth", "Turns the most common other colour into #colour gems." },
+            { "Rally", "Adds #pow% of a full bar to every other standing hero." },
+            { "Bark Ward", "Gives every standing hero a #pow point shield." },
+            { "Overgrowth", "Turns the most common other colour into #colour gems. Hero pieces keep their colour." },
             { "Glare", "The boss waits #pow{ more move| more moves} before its next attack." },
-            { "Quickstep", "#pow seconds of free swaps. The boss can't attack meanwhile." },
-            { "Sunforge", "#pow seconds of free swaps, and matches hit 50% harder." },
+            { "Quickstep", "For #pow seconds the boss can't attack. Swaps still count for score." },
+            { "Sunforge", "For #pow seconds the boss can't attack, and gem hits deal 50% more. Swaps still count for score." },
             { "Bulwark", "Puts a shield worth #pow on this hero." },
             { "Shade Mark", "The boss takes 50% more damage for #pow{ move| moves}." },
-            { "Eclipse", "One colour stops falling for #pow{ swap| swaps}." },
+            { "Eclipse", "For #pow{ swap| swaps}, no new gems fall of a fallen ally's colour, or else of the lowest-rarity ally's." },
             { "Night Cut", "Hits harder the more health your team has lost, up to #powx more." },
-            { "Stash", "Lifts a #colour gem into a slot. Drop it on any gem later as your move." },
+            { "Stash", "Saves a plain #colour gem. Later, drop it on a plain gem; that costs a move." },
         };
 
         // The two ability sets (AbilitySets) share names: "Undertow" heals in one and washes the board in the other. So the
         // kinds of the newer set have their own lines, and those are looked up before the names.
         static readonly Dictionary<string, string> byKind = new Dictionary<string, string>
         {
-            { "feed", "Turns up to #pow gems of the most common colour into your strongest ally's colour." },
-            { "bloom", "Turns up to #pow gems of the most common colour into another hero's colour, picked at random." },
-            { "surge", "Counts the #colour gems you match for #moves moves, then hits #powx for each (up to #cap)." },
-            { "stoke", "Hits, then burns the boss for #powx more over #moves moves. Matching #colour makes it burn longer." },
-            { "swell", "Heals the team #rest%, then #pow% more for each #colour gem you match for #moves moves." },
-            { "shatter", "Shatters every gem of the most common colour." },
-            { "banish", "Shatters every #colour gem, and #colour stops falling for #pow{ swap| swaps}." },
-            { "wash", "Washes away the bottom #pow{ row| rows} of gems." },
-            { "temper", "Turns up to #pow #colour gems into blasts." },
-            { "rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%. Spare healing becomes a shield." },
-            { "castnet", "Heals the team #pow% and sinks every #colour gem to the bottom. Each match that makes heals #rest% more." },
-            { "wall", "For #moves{ move| moves}, every gem you match shields the hero above it." },
-            { "kiln", "Gathers for #moves{ move| moves}, then hits for #hitx, and #restx more for each blast that goes off (up to #cap)." },
-            { "longshot", "Your next #pow{ match| matches} of three or four in a line each grow by one gem." },
-            { "reread", "Repeats the damage, healing and shields of the last ability an ally used." },
+            { "feed", "Turns up to #pow gems of the most common other colour into the colour of the standing ally with the highest attack." },
+            { "bloom", "Turns up to #pow gems of the most common colour into another standing hero's colour, picked at random." },
+            { "surge", "Counts #colour gems you match on the move that filled the bar and your next #moves, then hits #powx for each, up to #cap gems." },
+            { "stoke", "Hits, then burns the boss for #powx more over #moves moves. Every #rest #colour gems you match add a move, up to #cap more." },
+            { "swell", "Heals the team #rest%, then #pow% more for each #colour gem you match on the move that filled the bar and your next #moves, up to #cap gems." },
+            { "shatter", "Breaks every gem of the most common colour, except gems in shells." },
+            { "banish", "Breaks every #colour gem not in a shell, and no new #colour gems fall for #pow{ swap| swaps}." },
+            { "wash", "Clears the bottom #pow{ row| rows} of gems, except gems in shells." },
+            { "temper", "Turns up to #pow random plain #colour gems into blasts." },
+            { "rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%. Half of any unused healing becomes a shield." },
+            { "castnet", "Heals the team #pow% and sinks the #colour gems that can move to the bottom of their columns. Each match a sunk gem makes right away heals #rest% more." },
+            { "wall", "For the rest of this move and your next #moves, every gem you match gives the hero above it #pow shield, up to #cap per move." },
+            { "kiln", "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that goes off meanwhile, up to #cap blasts. Fires early if that would finish the boss." },
+            { "longshot", "Your next #pow{ line| lines} of three or four made by your swap each grow by one gem, if a plain gem sits at an end." },
+            { "reread", "Copies the damage, healing and shields of the last ability an ally used. Hits for at least #hitx." },
         };
         const string NukexNoHeal = "Hits #powx for every #colour gem on the board#ripcap.";
 
@@ -65,7 +65,7 @@ namespace Heroes.Presentation
         }
 
         // The guard passive belongs to the hero, not to the ability, so it is said for whoever has it.
-        const string GuardLine = " Takes strikes aimed at a neighbour, at half damage.";
+        const string GuardLine = " Above 30% health, takes strikes aimed at a hero beside him, at half damage.";
 
         /// <summary>One plain sentence on what this hero's ability does, numbers filled in. Pass a levelled hero to see levelled numbers.</summary>
         public static string Ability(HeroDef h)
@@ -105,7 +105,7 @@ namespace Heroes.Presentation
         {
             { "The Hollow Colossus", new HardLine { Text = "Attacks every #turns moves. Its big strikes land on whoever hurt it most.", True = d => d.Rule == "topdmg" && Does(d, "strike") } },
             { "The Rime Warden", new HardLine { Text = "Freezes gems and whole columns so you can't swap them.", True = d => Does(d, "frost") && Does(d, "slash") } },
-            { "The Veil Tyrant", new HardLine { Text = "Silences a hero and drains #drainall% of every charge bar.", True = d => Does(d, "silence") && Does(d, "drain") && d.DrainAll > 0 } },
+            { "The Veil Tyrant", new HardLine { Text = "Silences a hero and drains #drainall% of each standing hero's charge.", True = d => Does(d, "silence") && Does(d, "drain") && d.DrainAll > 0 } },
             { "The Cinder Swarm", new HardLine { Text = "Attacks every #turns moves. Its mega hits the whole team at once.", True = d => d.Mega != null && d.Mega.Kind == "sweep" } },
         };
 
@@ -127,6 +127,32 @@ namespace Heroes.Presentation
             if (d.Turns == 1) s = s.Replace("every #turns moves", "every move");
             return s.Replace("#turns", Number(d.Turns)).Replace("#ice", Number(d.Ice)).Replace("#thaw", Number(d.Thaw)).Replace("#hush", Number(d.HushMoves))
                 .Replace("#drainall%", Percent(d.DrainAll)).Replace("#drain%", Percent(d.Drain));
+        }
+
+        /// <summary>
+        /// The boss's trait lines with their numbers filled in from the rules data, so a tuned boss is never misdescribed.
+        /// The mega line is left out when Boss counter or Colossus roots change how the mega is stopped (the mega section
+        /// says that instead). sooner: moves a contract takes off the waits.
+        /// </summary>
+        public static List<string> Traits(BossDef d, int sooner = 0, bool counter = false, bool roots = false, bool pieces = true)
+        {
+            var l = new List<string>(); if (d == null || d.Traits == null) return l;
+            var m = d.Mega;
+            foreach (var t in d.Traits)
+            {
+                if (string.IsNullOrWhiteSpace(t)) continue;
+                if (t.Contains("#megabreak") && (counter || roots)) continue;
+                if (!pieces && t.Contains("with Boss pieces on")) continue;
+                string s = t.Replace("#turns", Number(Math.Max(1, d.Turns - sooner))).Replace("#first", Number(Math.Max(1, d.First - sooner)))
+                    .Replace("#window", Number(Rules.HistLen)).Replace("#slashthaw", Number(d.SlashThaw)).Replace("#nth", Number(Data.MegaEvery) + "th")
+                    .Replace("#megat", Number(m != null ? m.T : 0)).Replace("#megamul", Number(m != null ? m.Mul : 0)).Replace("#megaice", Number(m != null ? m.Ice : 0))
+                    .Replace("#megabreak%", Percent(d.MegaBreak)).Replace("#shellhits", Number(Data.ShellHits)).Replace("#shellcharge", Number(Data.ShellCharge))
+                    .Replace("#ice", Number(d.Ice)).Replace("#thaw", Number(d.Thaw)).Replace("#chill", Number(d.ChillThaw)).Replace("#hush", Number(d.HushMoves))
+                    .Replace("#drainall%", Percent(d.DrainAll)).Replace("#veil", Number(d.VeilSwaps)).Replace("#embers", Number(d.Embers)).Replace("#emberfuse", Number(Data.EmberFuse));
+                s = s.Replace("every 1 moves", "every move").Replace(" 1 moves", " 1 move").Replace(" 1 swaps", " 1 swap").Replace(" 1 times", " once");
+                l.Add(s);
+            }
+            return l;
         }
 
         /// <summary>The colour that hits this boss for x1.5 ("Ember"). Only true with Elements on.</summary>
@@ -179,12 +205,12 @@ namespace Heroes.Presentation
                 string s;
                 switch (kind)
                 {
-                    case "strike": s = d.Rule == "topdmg" ? "lands on whoever dealt the most damage over the last 5 moves." : "hits one random hero."; break;
+                    case "strike": s = d.Rule == "topdmg" ? "lands on the hero who dealt the most damage in the last " + Number(Rules.HistLen) + " moves." : "hits one random hero."; break;
                     case "sweep": s = "hits the whole team."; break;
-                    case "frost": s = "freezes " + Number(d.Ice) + " gems for " + Moves(d.Thaw) + " and nicks the whole team."; break;
+                    case "frost": s = "freezes up to " + Number(d.Ice) + " gems for " + Moves(d.Thaw) + " and nicks the whole team."; break;
                     case "slash": s = "hits one hero and freezes that hero's column for " + Moves(d.SlashThaw) + "."; break;
-                    case "silence": s = "hits one hero, empties its charge and stops it charging for " + Moves(d.HushMoves) + "."; break;
-                    case "drain": s = "takes " + Percent(d.DrainAll) + " of every hero's charge."; break;
+                    case "silence": s = "hits one hero, empties their bar and stops it filling for " + Moves(d.HushMoves) + "."; break;
+                    case "drain": s = "takes " + Percent(d.DrainAll) + " of each standing hero's charge."; break;
                     case "piece": s = "puts one of its pieces on the board."; break;
                     default: continue;
                 }
@@ -206,14 +232,14 @@ namespace Heroes.Presentation
             string s = "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(m.T, sooner, timed) + ", then lands on " + (sweep ? "the whole team" : "one hero") + " for <b>" + Number(m.Mul) + (sweep ? " sweeps" : " strikes") + " at once</b>";
             if (m.Ice > 0) s += " and freezes " + Number(m.Ice) + " gems";
             if (m.Hush) s += " and silences that hero";
-            return s + ". Deal <b>" + (need > 0 ? Count(need) + " damage" : Percent(d.MegaBreak) + " of its health") + "</b> while it charges and it fizzles.";
+            return s + ". Deal <b>" + (need > 0 ? Count(need) + " damage" : Percent(d.MegaBreak) + " of its health") + "</b> while it charges to stop it.";
         }
 
         /// <summary>How the daze meter fills and what a full one does.</summary>
         public static string DazeLine(BossDef d, bool elements)
         {
-            return (elements ? Weak(d) + " hits and every ability fill it." : "Every ability fills it.") + " Full, the boss skips its next attack and takes <b>"
-                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. A charging mega is cancelled.";
+            return (elements ? Weak(d) + " hits and every ability fill it." : "Every ability fills it.") + " When it is full, the boss's next attack is delayed and it takes <b>"
+                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. A charging mega stops, unless marks or roots are left to clear.";
         }
 
         /// <summary>The veil has no painted icon of its own; the crossed-out bubble says "shut off" best.</summary>
@@ -228,12 +254,12 @@ namespace Heroes.Presentation
         /// </summary>
         public static List<string> PieceLines(IEnumerable<string> heroes, System.Func<string, PiecePowerDef> powerOf = null, bool combos = false)
         {
-            var l = new List<string> { "Each hero is also a gem on the board. Match it and another gem of that colour takes its place. Pieces side by side team up when one is cleared." };
+            var l = new List<string> { "Each hero is also a gem on the board. Match it and another gem of that colour takes its place. Clearing a hero piece next to another gives both extra charge." };
             foreach (var name in heroes)
             {
                 var p = powerOf != null ? powerOf(name) : Data.PiecePowerOf(name); if (p == null) continue;
                 int cut = name.IndexOf(' ');
-                l.Add((cut > 0 ? name.Substring(0, cut) : name) + ", " + p.Name + ": " + p.Text + (combos ? " Caught by a blast or prism, it also " + Rules.ComboText(p) + "." : ""));
+                l.Add((cut > 0 ? name.Substring(0, cut) : name) + ", " + p.Name + ": " + p.Text + (combos && Rules.ComboText(p).Length > 0 ? " Caught by a blast or prism, it " + Rules.ComboText(p) + "." : ""));
             }
             return l;
         }
@@ -262,11 +288,11 @@ namespace Heroes.Presentation
         {
             var l = new List<BoardLine>();
             void Add(string icon, string name, string text) => l.Add(new BoardLine { Icon = icon, Name = name, Text = text });
-            if (d.ChillThaw > 0) Add("frost", "Chill", "On every move it doesn't attack, one gem freezes for " + Moves(d.ChillThaw) + ".");
-            if (d.VeilSwaps > 0 && Does(d, "veil")) Add(VeilIcon, "Veil", "The colour of the hero with the fullest charge stops falling for " + Number(d.VeilSwaps) + (d.VeilSwaps == 1 ? " swap." : " swaps."));
+            if (d.ChillThaw > 0) Add("frost", "Chill", "On a move it doesn't attack, it can freeze one gem for " + Moves(d.ChillThaw) + ".");
+            if (d.VeilSwaps > 0 && Does(d, "veil")) Add(VeilIcon, "Veil", "No new gems fall of the colour of the hero with the fullest bar, for " + Number(d.VeilSwaps) + (d.VeilSwaps == 1 ? " swap." : " swaps."));
             if (!pieces) return l;
-            if (d.RootShells > 0) Add("slash", "Roots", "Its strikes and slashes grow " + (d.RootShells == 1 ? "a shell" : Number(d.RootShells) + " shells") + " in the struck hero's column.");
-            if (d.Embers > 0) Add("ember", "Embers", "Each sweep lights " + Number(d.Embers) + (d.Embers == 1 ? " gem" : " gems") + ". Match next to one within " + Moves(Data.EmberFuse) + ", or the hero in its column takes a " + Number(d.EmberBurn) + "x strike.");
+            if (d.RootShells > 0) Add("slash", "Roots", "Its strikes and slams can grow " + (d.RootShells == 1 ? "a shell" : Number(d.RootShells) + " shells") + " in the struck hero's column.");
+            if (d.Embers > 0) Add("ember", "Embers", "A sweep can light up to " + Number(d.Embers) + (d.Embers == 1 ? " ember" : " embers") + ". Clear one or match beside it within " + Moves(Data.EmberFuse) + ", or the hero above it takes a " + Number(d.EmberBurn) + "x strike.");
             if (d.Pieces != null) foreach (var p in d.Pieces) Add(p, PieceName(p, d), PieceLine(p, d));
             return l;
         }

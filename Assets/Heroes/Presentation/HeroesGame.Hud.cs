@@ -239,7 +239,7 @@ namespace Heroes.Presentation
                         }
                         else if (op == "place") { s = "The boss placed " + Article(k) + " " + k; t = 1.1f; }
                         else if (op == "defuse") { s = k == "ember" ? "Ember put out" : "Spike defused"; t = 0.9f; }
-                        else if (op == "crack") { s = "Shell cracked: +2 charge"; t = 1.0f; }
+                        else if (op == "crack") { s = "Shell cracked: +" + Data.ShellCharge.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " charge"; t = 1.0f; }
                         else if (op == "free") { s = "The board was stuck: shells and locks fell away"; t = 1.2f; }
                         break;
                     }
@@ -310,8 +310,8 @@ namespace Heroes.Presentation
                 case "stun": return sp != null ? "Boss attack delayed " + Moves(pow) : "Boss attack delayed";
                 case "burn": return "Boss burns for 4 moves";
                 case "hex": return sp != null ? "Boss takes 50% more damage for " + Moves(pow) : "Boss takes 50% more damage";
-                case "frenzy": return sp != null ? "Rush: free swaps for " + JsMath.Round(sp.Pow) + " s, boss frozen" : "Rush! Swap fast";
-                case "forge": return sp != null ? "Rush: free swaps for " + JsMath.Round(sp.Pow) + " s, boss frozen, hits +50%" : "Rush! Boss frozen, +50%";
+                case "frenzy": return sp != null ? "Rush: the boss waits " + JsMath.Round(sp.Pow) + " s" : "Rush! Swap fast";
+                case "forge": return sp != null ? "Rush: the boss waits " + JsMath.Round(sp.Pow) + " s, gem hits +50%" : "Rush! Boss frozen, +50%";
                 case "rally": return sp != null ? "Every other hero +" + ShareText(pow) + " charge" : "Bars rallied";
                 case "siphon": return sp != null ? "Team heals " + ShareText(pow) + " of the hit" : "Team siphons";
                 case "nukex": return n + " " + ColName("c") + " gems, healed " + (sp != null ? ShareText(sp.Heal * n) : JsMath.Round(4.0 * n) + "%");

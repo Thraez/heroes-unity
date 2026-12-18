@@ -1072,7 +1072,7 @@ namespace Heroes.Presentation
                 rushRing.fillAmount = rushMax > 0 ? (float)(g.rush / rushMax) : 1f; rushRing.color = c;
                 rushNum.text = g.rush.ToString("0.0", CultureInfo.InvariantCulture);
                 rushTitle.color = c;
-                rushTitle.text = g.frozen ? "RUSH: boss frozen" : "RUSH: free swaps";
+                rushTitle.text = g.frozen ? "RUSH: boss frozen" : "RUSH: swap fast";
                 rushSub.text = "Free swaps until the ring runs out" + (g.forge ? ", hits +50%" : "") + ". Pauses while gems fall";
             }
             else

@@ -15,7 +15,7 @@ MonoBehaviour:
   settings:
   - key: gate
     label: Wait for boss hits
-    help: Your moves wait while a boss attack plays.
+    help: In moves mode, your swaps wait while a boss hit plays.
     kind: 0
     group: 1
     favourite: 1
@@ -28,7 +28,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: shapes
     label: Spell shapes
-    help: Square heals, L hits, T shields.
+    help: A square of 4 heals, an L of 5 hits and delays the boss, a T or plus of
+      5 shields.
     kind: 0
     group: 2
     favourite: 0
@@ -41,7 +42,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: boosts
     label: Boosts
-    help: Pick a boost at half health and between bosses.
+    help: Pick a boost when the boss drops below half health, and between bosses.
     kind: 0
     group: 2
     favourite: 0
@@ -67,7 +68,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: swapcredit
     label: Swap credit
-    help: Only the swapped gem charges bars. Bars are 40% smaller.
+    help: Only matches through the swapped gems charge bars. Bars need 40% less.
     kind: 0
     group: 2
     favourite: 0
@@ -80,7 +81,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: freepick
     label: Free picks
-    help: Any 5 heroes. Colours may repeat.
+    help: Any 5 heroes. Heroes of the same colour share its matches.
     kind: 0
     group: 2
     favourite: 0
@@ -93,7 +94,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: elements
     label: Elements
-    help: Hitting a boss's weak element does x1.5.
+    help: A colour the boss is weak to deals 50% more. One it resists deals 25% less.
     kind: 0
     group: 2
     favourite: 1
@@ -106,7 +107,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: wants
     label: Hero wants
-    help: Each hero charges faster from one kind of match.
+    help: Some heroes get extra charge from one trigger, shown on their card.
     kind: 0
     group: 2
     favourite: 0
@@ -119,7 +120,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: tapfire
     label: Tap to fire
-    help: A full bar waits for your tap instead of firing.
+    help: A full bar waits until you tap the hero. The cast costs no move.
     kind: 0
     group: 2
     favourite: 0
@@ -132,7 +133,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: teamup
     label: Team-up
-    help: Abilities fired on the same move hit harder.
+    help: Each extra hero casting on the same move adds 25% damage.
     kind: 0
     group: 2
     favourite: 1
@@ -145,7 +146,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: break
     label: Daze meter
-    help: Fill it and the boss skips a hit, then takes 50% more.
+    help: Fill it to delay the boss's next attack and deal 50% more for 2 moves.
     kind: 0
     group: 2
     favourite: 1
@@ -158,7 +159,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: pieces
     label: Boss board pieces
-    help: The boss puts spikes, shells, eyes and locks on the board.
+    help: Bosses put pieces on the board in place of some attacks. The boss page
+      lists them.
     kind: 0
     group: 2
     favourite: 1
@@ -171,7 +173,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: fusion
     label: Combine special gems
-    help: Swap two special gems together for a bigger blast.
+    help: Swap two special gems to combine them into a bigger clear.
     kind: 0
     group: 2
     favourite: 1
@@ -184,7 +186,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: swapplaces
     label: Swap places
-    help: Drag a hero onto a neighbour to trade columns.
+    help: Drag a hero onto a neighbour to trade columns. Costs a move, once per boss
+      attack.
     kind: 0
     group: 2
     favourite: 0
@@ -236,7 +239,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: reducedmotion
     label: Reduced motion
-    help: No screen shake or tilt.
+    help: No screen shake, tilt or full-screen flashes.
     kind: 0
     group: 2
     favourite: 0
@@ -249,7 +252,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: level
     label: Hero level
-    help: From 1 to 50. Each level adds 2% health and attack.
+    help: From 1 to 50. Each level above 1 adds 2% health and attack.
     kind: 1
     group: 3
     favourite: 0
@@ -262,7 +265,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: rank
     label: Rank
-    help: From 0 to 5. Each adds 10% health, attack and ability strength.
+    help: From 0 to 5. Each rank adds 10% health and attack, and makes abilities
+      stronger.
     kind: 1
     group: 3
     favourite: 0
@@ -275,7 +279,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: sooner
     label: Boss acts sooner
-    help: Every wait is one move shorter.
+    help: Every boss countdown starts one move shorter, never below 1.
     kind: 0
     group: 0
     favourite: 0
@@ -288,7 +292,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: halfheal
     label: Heals do half
-    help: Heals, revives and the heal boost.
+    help: Heals and revives restore half as much health.
     kind: 0
     group: 0
     favourite: 0
@@ -301,7 +305,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: bench
     label: Bench your first hero
-    help: You fight with four.
+    help: The hero in the first slot sits out. You fight with four.
     kind: 0
     group: 0
     favourite: 0
@@ -349,8 +353,8 @@ MonoBehaviour:
     - Tyrant
     - Swarm
   - key: mode
-    label: Mode
-    help: When the boss acts.
+    label: Boss clock
+    help: What moves the boss's countdown.
     kind: 2
     group: 3
     favourite: 0
@@ -363,8 +367,8 @@ MonoBehaviour:
     - moves
     - timed
     choiceLabels:
-    - After your moves
-    - Every 1.6 s
+    - Your moves
+    - Time
   - key: timedbutton
     label: Show the timed mode button
     help: On the team screen.
@@ -432,7 +436,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: heropieces
     label: Hero pieces
-    help: Each hero is also a gem on the board, with its own power.
+    help: Each hero gets a gem on the board with its own power.
     kind: 0
     group: 2
     favourite: 1
@@ -445,9 +449,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: boardonly
     label: Board-only abilities
-    help: 'Board-only abilities: the new abilities that change the board (Lio, Wren,
-      Mirel''s wash, Garro) skip their own hit on the boss, to compare with doing
-      both'
+    help: Abilities that only change the board skip their own hit. Cleared gems still
+      deal damage.
     kind: 0
     group: 2
     favourite: 0
@@ -460,7 +463,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: hpstart
     label: Pieces start on the board
-    help: Five random gems are hero pieces from the first move.
+    help: With Hero pieces on, every hero's piece is on the board from the first
+      move.
     kind: 0
     group: 2
     favourite: 0
@@ -473,8 +477,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: hpcharge
     label: Pieces charge only when matched
-    help: A match through a hero's piece fills a fifth of its bar. Plain gems fill
-      none.
+    help: 'Once a hero''s piece is out, only matches through it charge that hero:
+      20% of the bar each.'
     kind: 0
     group: 2
     favourite: 0
@@ -487,8 +491,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: chaintaper
     label: Long chains charge less
-    help: From the fourth link on, each link charges 70% of the one before. Damage
-      stays.
+    help: From link 4, each link gives 70% of the charge of the one before. Damage
+      is unchanged.
     kind: 0
     group: 2
     favourite: 0
@@ -501,7 +505,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: noblastchain
     label: Blasts do not chain
-    help: A special gem caught in a blast breaks like a plain gem.
+    help: A blast or prism clears other specials it catches without setting them
+      off.
     kind: 0
     group: 2
     favourite: 0
@@ -513,10 +518,8 @@ MonoBehaviour:
     choices: []
     choiceLabels: []
   - key: banishkeep
-    label: Banish only blocks new gems
-    help: 'Banish only blocks new gems: Wren''s Eclipse stops her colour falling
-      but breaks nothing, so the gems of that colour already on the board stay until
-      you match them'
+    label: Eclipse keeps Dusk gems
+    help: Wren's Eclipse stops new Dusk gems falling but leaves the ones on the board.
     kind: 0
     group: 2
     favourite: 0
@@ -529,7 +532,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: testbuttons
     label: Show test buttons in fights
-    help: Adds them to the pause menu. A fight you use one in saves no best.
+    help: Adds test buttons to the pause menu. A fight that uses one saves no record.
     kind: 0
     group: 3
     favourite: 0
@@ -725,8 +728,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: onestar
     label: One bright blast at a time
-    help: From the third link, the newest blast takes the light and earlier blasts
-      fade.
+    help: From link 3, the latest blast stays bright and older ones fade.
     kind: 0
     group: 2
     favourite: 0
@@ -739,7 +741,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: lightnext
     label: Light the next special
-    help: The next waiting special lights up and squeezes just before it fires.
+    help: The next blast or prism to fire lights up first.
     kind: 0
     group: 2
     favourite: 0
@@ -766,8 +768,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: wounded
     label: Wounded heroes
-    help: A hero at 0 health stays and hits at half strength. A heal or 6 matches
-      bring it back, until the boss is angry.
+    help: At 0 health a hero can't cast but its colour still hits, at half strength.
+      Heals and matches raise it until the boss is angry.
     kind: 0
     group: 2
     favourite: 0
@@ -780,8 +782,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: briskcasts
     label: Brisk hero casts
-    help: Each hero's first cast plays in full, and repeats take 1.2 seconds. Short
-      cutscenes still shortens every cast.
+    help: Each hero's first cast plays in full and later ones take 1.2 seconds. Short
+      cutscenes makes every cast short.
     kind: 0
     group: 2
     favourite: 0
@@ -794,7 +796,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: readablechains
     label: Readable chains
-    help: The newest blast gets the light, and a spark shows which special it primes.
+    help: The latest blast stays bright, and sparks show which specials it sets off.
     kind: 0
     group: 2
     favourite: 0
@@ -911,7 +913,8 @@ MonoBehaviour:
     - Thread
   - key: counter
     label: Boss counter
-    help: A mega marks six squares. Clear them all before it lands, or it can kill.
+    help: A mega marks 6 squares. Break the gem on each to stop it. Each one left
+      adds damage.
     kind: 0
     group: 2
     favourite: 0
@@ -924,8 +927,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: swapworth
     label: Show what a swap does
-    help: 'Drag a gem and hold: you see the damage and what it sets off. Let go to
-      swap, pull back to cancel.'
+    help: Hold a drag to preview the damage and the specials it sets off. Let go
+      to swap, pull back to cancel.
     kind: 0
     group: 2
     favourite: 0
@@ -938,7 +941,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: combo
     label: Combo meter
-    help: A chain's last multiplier counts for the whole move.
+    help: A chain's last damage boost also counts for its earlier gem hits.
     kind: 0
     group: 2
     favourite: 0
@@ -951,7 +954,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: boardcast
     label: Casts read the board
-    help: Vessa and Thorne cast stronger when the board is set up for them.
+    help: Vessa hits 20% harder per blast on the board. Thorne shields 15% more per
+      row his piece sits down.
     kind: 0
     group: 2
     favourite: 0
@@ -964,7 +968,8 @@ MonoBehaviour:
     choiceLabels: []
   - key: specialcombo
     label: Hero and blast combos
-    help: A hero piece caught by a blast or prism does something extra.
+    help: A hero piece caught by a blast or prism adds a bonus. Each piece lists
+      its own.
     kind: 0
     group: 2
     favourite: 0
@@ -977,8 +982,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: roots
     label: Colossus roots
-    help: Its big attack grows roots on the board. Clear them to make it drop its
-      arm.
+    help: Its mega grows roots on the board. Break every rooted gem to stop it.
     kind: 0
     group: 2
     favourite: 0
@@ -991,8 +995,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: landing
     label: Landing preview
-    help: 'Drag a gem and hold: faint gems show where the ones above will land, and
-      a new blast pulses.'
+    help: Hold a drag to see where the gems on the board land after the first clear.
     kind: 0
     group: 2
     favourite: 0
@@ -1005,7 +1008,7 @@ MonoBehaviour:
     choiceLabels: []
   - key: bossbreak
     label: Boss breaks at half health
-    help: At half health the boss cracks open, and it stays that way.
+    help: The boss shows lasting cracks below half health. Only the look changes.
     kind: 0
     group: 2
     favourite: 0
