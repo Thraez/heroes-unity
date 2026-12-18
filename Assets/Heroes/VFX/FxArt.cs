@@ -44,7 +44,7 @@ namespace Heroes.VFX
             "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow", "flip-cast-light", "flip-gather",
-            "flip-shield-break", "flip-daze",
+            "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -53,7 +53,7 @@ namespace Heroes.VFX
             "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
-            "flip-shield-break", "flip-daze",
+            "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -94,6 +94,10 @@ namespace Heroes.VFX
             // round 2 (docs/chatgpt-effects-2.md)
             { "flip-shield-break", new FlipSheet(4, 3, 12, 15, false, 5) },         // every second frame, 160 px: a hero's shield runs out (HeroesFx.Hurt)
             { "flip-daze", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 208 x 128 cells, the band of a tilted ring: stars round a dazed boss's head
+            // round 3
+            { "flip-counter-break", new FlipSheet(5, 4, 20, 24, false, 5, false, 12, 20) },   // 256 px: a shell cracks, bursts on frame 4 and leaves a glow (BossStage.MegaBreak)
+            { "flip-heal-rise", new FlipSheet(3, 4, 12, 15, false, 4, true, 9, 12) },          // every second frame, 168 x 174: ribbons rise beside a healed hero's face (HeroesFx.HealRise)
+            { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                    // 180 x 128 cells: a ball of energy with two rings (not played yet)
         };
 
         /// <summary>Every flipbook by name.</summary>

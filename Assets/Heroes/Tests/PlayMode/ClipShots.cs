@@ -327,6 +327,25 @@ namespace Heroes.Tests.PlayMode
             yield return Record("shield-break", () => BossStage.InFlight == null, 30);
         }
 
+        // ---- round 3 sheets: the mega break over the boss (flip-counter-break), and ribbons over healed heroes (flip-heal-rise)
+        static IEnumerator MegaBreak(string clip, int boss)
+        {
+            yield return Load(5, boss); CutsceneDirector.FastOverride = false; var stage = FxCapture.Game.Director.Boss; int n = 0;
+            yield return Record(clip, () => { n++; if (n == 8) stage.MegaBreak(); return n > 60; }, 5);
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator MegaBreakColossus() { yield return MegaBreak("mega-break-colossus", 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator MegaBreakVeil() { yield return MegaBreak("mega-break-veil", 2); }
+
+        [UnityTest, Timeout(600000)] public IEnumerator TeamHeal()
+        {
+            yield return Load(5, 0);
+            var g = FxCapture.Game.Game;
+            foreach (var h in g.team) if (h.Hp > 0) h.Hp = h.Max * 0.4;
+            yield return FxCapture.Frames(45);
+            int n = 0; yield return Record("team-heal", () => { n++; if (n == 6) foreach (var h in g.team) if (h.Hp > 0) h.Hp = h.Max; return n > 50; }, 5);
+        }
+
         // ---- the painted poses: the main attack of each boss from the move before it (it stands coiled) until it has settled, and a defeat
         static IEnumerator Poses(string clip, int boss, string bossName, string kind)
         {

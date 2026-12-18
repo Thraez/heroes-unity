@@ -6,7 +6,7 @@ round the cell's middle, so the point the game puts on a target stays put), the 
 is scaled down, and a board sheet that plays in 0.3 s keeps every second frame (the game blends between frames).
 The raw files are never changed.
 
-    python pack_vfx2.py [raw folder] [out folder]
+    python pack_vfx2.py [raw folder] [out folder] [names: only these]
 """
 import os, sys
 from PIL import Image
@@ -41,9 +41,16 @@ PACK = {
     "shield-break": (232, 232, 160, 160, 0, 2, 4, 3),  # visible to frame 22
     # the stars circling a dazed boss's head: only the band the tilted ring fills
     "daze": (224, 138, 208, 128, 0, 1, 4, 4),          # a loop of all 16 frames
+    # round 3: the mega break over the boss, drawn about 700 wide. The shell cracks on raw frames 0 to 5 (4 and 5 hold), bursts
+    # on 6 and 7, the shards are gone by 13 and a glow fades out to 22. From frame 2, so the burst follows the hit sooner
+    "counter-break": (344, 344, 256, 256, 2, 1, 5, 4),  # frames 2 to 21
+    # ribbons rising in the outer thirds over a healed hero's card; cut from y 12 to keep their full climb
+    "heal-rise": (224, 232, 168, 174, 0, 2, 3, 4, 12),  # every second frame, visible to frame 21
+    # a ball of energy with two tilted rings: only the band they fill
+    "orb": (224, 160, 180, 128, 0, 1, 4, 4),           # a loop of all 16 frames
 }
 # raw grid (columns, cell) of the sheets not made as 5 x 5 of 384
-RAW_GRID = {"shield-break": (5, 256), "daze": (4, 256)}
+RAW_GRID = {"shield-break": (5, 256), "daze": (4, 256), "heal-rise": (5, 256), "orb": (4, 256)}
 # small loops of 4 x 4 cells of 128 for particles: copied as they are
 AS_IS = ["tumble-shard", "tumble-rock", "tumble-leaf"]
 
@@ -67,7 +74,9 @@ def pack(name):
 
 
 if __name__ == "__main__":
-    for n in PACK: pack(n)
-    for n in AS_IS:
+    only = sys.argv[3:]
+    for n in PACK:
+        if not only or n in only: pack(n)
+    for n in (AS_IS if not only else []):
         Image.open(os.path.join(RAW, n + ".png")).save(os.path.join(OUT, "flip-" + n + ".png"), optimize=True)
         print("flip-%s as it is" % n)
