@@ -79,10 +79,11 @@ namespace Heroes.VFX
             }, delay);
         }
 
-        /// <summary>Full-screen colour flash, alpha a0 to 0. Respects the flash cap; returns null when capped.</summary>
+        /// <summary>Full-screen colour flash, alpha a0 to 0. Respects the flash cap; returns null when capped. Reduced motion leaves
+        /// it out, as it does an impact frame.</summary>
         public static FxItem Flash(Color col, float a0 = 0.8f, float life = -1, bool additive = true, bool force = false)
         {
-            if (S == null || (!force && !S.FlashOk())) return null;
+            if (S == null || (!force && S.feel != null && S.feel.reducedMotion) || (!force && !S.FlashOk())) return null;
             if (life < 0) life = S.feel.flashFade;
             return S.Sprite(FxLayer.Screen, null, S.size / 2, S.size * 1.2f, Hdr(col, a0), additive ? FxMat.Add(1.5f) : FxMat.Alpha(), life, (it, p) =>
                 it.img.color = Hdr(col, a0 * (1 - p)), 0, true);

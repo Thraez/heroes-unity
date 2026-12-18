@@ -250,5 +250,23 @@ namespace Heroes.Tests.PlayMode
                 if (i > 3) Assert.AreEqual(0.3f, (float)width.GetValue(it.data), 0.001f, "outline lost at frame " + i);
             }
         }
+
+        // Bug hunt 3, finding 13: under Reduced motion a full-screen flash (Kiln Burst, the next boss, Hex, Stun, team-ups)
+        // is left out, the same as an impact frame.
+        [UnityTest]
+        public IEnumerator ReducedMotionLeavesOutFullScreenFlashes()
+        {
+            yield return Ready();
+            var s = FxStage.I; bool calm = s.feel.reducedMotion;
+            try
+            {
+                s.feel.reducedMotion = true;
+                Assert.IsNull(Fx.Flash(Color.white, 0.8f), "a full-screen flash under Reduced motion");
+                s.feel.reducedMotion = false;
+                yield return new WaitForSecondsRealtime(1.1f);   // the flash cap counts the last second
+                Assert.IsNotNull(Fx.Flash(Color.white, 0.8f), "no flash with Reduced motion off");
+            }
+            finally { s.feel.reducedMotion = calm; }
+        }
     }
 }
