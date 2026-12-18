@@ -69,10 +69,10 @@ namespace Heroes.Editor
             var font = AssetDatabase.LoadAssetAtPath<Font>(src);
             if (font == null) { AssetDatabase.ImportAsset(src); font = AssetDatabase.LoadAssetAtPath<Font>(src); }
             if (font == null) return null;
-            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(dst) != null) AssetDatabase.DeleteAsset(dst);   // rebuilt fresh on a rerun
-
             var fa = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, false);
             if (fa == null) { Debug.LogError("[FontSetup] could not read " + src); return null; }
+            // rebuilt fresh on a rerun, but only once the new one exists, so a failed build leaves the old font in place
+            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(dst) != null) AssetDatabase.DeleteAsset(dst);
             fa.name = file + " SDF";
             fa.TryAddCharacters(Chars, out string missing);
             if (!string.IsNullOrEmpty(missing)) Debug.Log("[FontSetup] " + file + " has no glyph for: " + missing);
