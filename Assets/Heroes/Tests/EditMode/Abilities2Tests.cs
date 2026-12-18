@@ -963,5 +963,24 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(0, ev[hit].Int("slot"), "Oska stands in slot 0 when the wave lands");
             }
         }
+
+        // Finding 14: the boss attack names the hero who guards it, so the view sends the attack where the rules land it.
+        [Test]
+        public void ABossStrikeNamesItsGuard()
+        {
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = Rules.NewGame(new GameOptions { Seed = seed, Boss = 0, Lab = new Lab(), Team = TeamPick.Picks(Team), Contracts = new string[0], Mode = "moves" });
+                var orrin = g.team[2]; orrin.Passive = "guard";
+                g.boss.Kind = "strike"; g.boss.Target = seed % 2 == 0 ? 1 : 3; g.boss.Timer = 1;
+                if (seed % 3 == 0) orrin.Hp = orrin.Max * 0.2;   // too hurt to guard
+                int from = g.ev.Count;
+                Call("Tick", g);
+                var ev = g.ev.Skip(from).ToList();
+                var atk = ev.First(e => e.T == "bossatk"); var guard = ev.FirstOrDefault(e => e.T == "guard");
+                Assert.IsTrue(atk.Has("guard"), "seed " + seed + ": bossatk names no guard");
+                Assert.AreEqual(guard != null ? guard.Int("slot") : -1, atk.Int("guard"), "seed " + seed);
+            }
+        }
     }
 }

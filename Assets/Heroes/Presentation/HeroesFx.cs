@@ -737,7 +737,7 @@ namespace Heroes.Presentation
                     {
                         string kind = e.Str("kind"); int target = e.Int("target"); bool sweep = e.Bool("sweep");
                         bool mega = kind == "mega";   // g.boss.Kind is already the next planned attack here
-                        float land = Boss.Attack(kind, target, sweep, mega);
+                        float land = Boss.Attack(kind, target, sweep, mega, e.Has("guard") ? e.Int("guard") : -2);   // the rules name the guard
                         attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = kind == "sweep" ? tk.sweepStep : tk.sweepStagger; attackTarget = target;
                         attackWeight = mega || kind == "slash" ? 2 : 1;
                         // a sweep takes each health bar down as its own hero is hit; before, all five waited for the last one and fell at once

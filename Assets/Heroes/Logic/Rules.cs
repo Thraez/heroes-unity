@@ -299,7 +299,11 @@ namespace Heroes.Logic
             int tg = BossTarget(g, true);
             Hero h = tg >= 0 ? g.team[tg] : null; if (tg >= 0 && h.Hp <= 0) { var L = Living(g); h = L[Pick(g, L.Count)]; }
             bool sweepy = k == "sweep" || k == "frost" || k == "drain" || (k == "mega" && M.Kind == "sweep");
-            Ev(g, E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1));
+            // the hero who will guard a strike, worked out before the hit (after it the guard may be under 30%), so the view
+            // sends the attack where the rules land it
+            bool strikes = h != null && (k == "mega" ? M.Kind != "sweep" : k != "sweep" && k != "frost" && k != "slash" && k != "drain" && k != "veil" && k != "silence");
+            var guard = strikes ? GuardOf(g, h) : null;
+            Ev(g, E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1).Add("guard", guard != null ? guard.Slot : -1));
             if (k == "mega")
             {
                 g.megaLanded++;
@@ -351,13 +355,20 @@ namespace Heroes.Logic
         // Returns the hero the strike landed on.
         static Hero StrikeHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
+            var x = GuardOf(g, h);
+            if (x != null) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain, mega); return x; }
+            HurtHero(g, h, d, drain, mega);
+            return h;
+        }
+        // The guard hero next to h who takes a strike aimed at h, or null.
+        static Hero GuardOf(Game g, Hero h)
+        {
             foreach (int dd in new[] { -1, 1 })
             {
                 int s = h.Slot + dd; if (s < 0 || s >= g.team.Length) continue; var x = g.team[s];
-                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain, mega); return x; }
+                if (x.Passive == "guard" && x.Hp > 0 && x.Hp > x.Max * 0.3) return x;
             }
-            HurtHero(g, h, d, drain, mega);
-            return h;
+            return null;
         }
         static void HurtHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
