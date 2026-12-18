@@ -704,24 +704,24 @@ namespace Heroes.Logic
                 if (copy != null)
                 {
                     double hf = g.con.Contains("halfheal") ? 0.5 : 1;   // not HealAll: that would raise the fallen with the Revive switch on
-                    foreach (var x in Living(g)) { x.Hp = Math.Min(x.Max, x.Hp + (x.Max * copy.Heal + copy.Flat) * hf); if (copy.Sh[x.Slot] > 0) AddShield(x, "sp" + h.Slot, copy.Sh[x.Slot]); }
+                    foreach (var x in Living(g)) { x.Hp = Math.Min(x.Max, x.Hp + (x.Max * copy.Heal + copy.Flat) * hf); if (copy.Sh[x.Slot] > 0) AddShield(x, "sp" + h.Start, copy.Sh[x.Slot]); }
                     info.Add("of", copy.Slot).Add("what", copy.Kind).Add("heals", copy.Heal + copy.Flat > 0).Add("shields", copy.Sh.Any(v => v > 0));
                 }
             }
             else if (s.Kind == "revive") { log.Heal = s.Rest; double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; AddCharge(g, x, 0); } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
-            else if (s.Kind == "shield") { foreach (var x in Living(g)) { AddShield(x, "sp" + h.Slot, s.Pow * (1 + board.Add)); log.Sh[x.Slot] = s.Pow * (1 + board.Add); } }
-            else if (s.Kind == "selfshield") { AddShield(h, "sp" + h.Slot, s.Pow); log.Sh[h.Slot] = s.Pow; }
+            else if (s.Kind == "shield") { foreach (var x in Living(g)) { AddShield(x, "sp" + h.Start, s.Pow * (1 + board.Add)); log.Sh[x.Slot] = s.Pow * (1 + board.Add); } }
+            else if (s.Kind == "selfshield") { AddShield(h, "sp" + h.Start, s.Pow); log.Sh[h.Slot] = s.Pow; }
             else if (s.Kind == "bash")
             {
                 // Shield Bash (Orrin, docs/abilities-new.md "Second batch, priced"): hits for Rest x what is left of his own
-                // Bulwark shield (only the source this ability puts on him, "sp" + slot; Bark Ward, the Ward boost and T
+                // Bulwark shield (only the source this ability puts on him, "sp" + his starting slot, so it follows him through Swap places; Bark Ward, the Ward boost and T
                 // shapes never count), then puts that shield back up to Pow. The hit reads what is left first and the shield
                 // is renewed after, so the first cast hits for its plain hit only and every later cast pays for the shield
                 // he kept. The extra is flat damage, not a multiple of attack: 3 x 80 = 240 at most at base numbers. Rank
                 // and Bonds grow Pow (IsAmtPow), so the ceiling grows with them; team-up and boss multipliers apply to it.
-                var own = h.ShSrc.Find(x => x.Key == "sp" + h.Slot); double left = own != null ? own.Val : 0;
+                var own = h.ShSrc.Find(x => x.Key == "sp" + h.Start); double left = own != null ? own.Val : 0;
                 bash = Math.Max(0, s.Rest) * left; info.Add("left", left).Add("bash", bash);
-                AddShield(h, "sp" + h.Slot, s.Pow); log.Sh[h.Slot] = s.Pow;
+                AddShield(h, "sp" + h.Start, s.Pow); log.Sh[h.Slot] = s.Pow;
             }
             else if (s.Kind == "stun") g.boss.Timer += (int)s.Pow;
             else if (s.Kind == "sunspot")
@@ -881,7 +881,7 @@ namespace Heroes.Logic
                     if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; AddCharge(g, x, 0); continue; }
                     double heal = x.Max * s.Rest * hf, spare = (heal - (x.Max - x.Hp)) * s.Heal;
                     x.Hp = Math.Min(x.Max, x.Hp + heal);
-                    if (spare >= 1) { log.Sh[x.Slot] = spare; AddShield(x, "sp" + h.Slot, spare); banked.Add(x.Slot); }
+                    if (spare >= 1) { log.Sh[x.Slot] = spare; AddShield(x, "sp" + h.Start, spare); banked.Add(x.Slot); }
                 }
                 info.Add("banked", banked);
             }

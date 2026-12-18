@@ -1018,5 +1018,22 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(before, store.BestKeyFor(g), "free picks " + free);
             }
         }
+
+        // Orrin's own shield belongs to him, not to his slot: after Swap places a recast renews it (no second stack) and
+        // Shield Bash still counts what is left of it.
+        [Test]
+        public void OrrinsShieldFollowsHimAcrossSwapPlaces()
+        {
+            var team = TeamPick.Picks(Team); team[3] = TeamPick.Pair(3, 3);
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Lab = Lab.Parse("tapfire,freepick,swapplaces"), Team = team, Contracts = new string[0], Mode = "moves" });
+            var h = g.team[3]; Assert.AreEqual("Orrin Stonevow", h.Name);
+            Pin(g, 3, "bash", pow: 80, rest: 3, hit: 6); g.boss.Timer = 99;
+            Fire(g, 3); Assert.AreEqual(80, h.Shield, 1e-9);
+            Assert.IsTrue(Rules.SwapPlaces(g, 3, 4)); Settle(g); Assert.AreSame(h, g.team[4]);
+            int from = Fire(g, 4);
+            Assert.AreEqual(80, First(g, from, "special").Num("left"), "Shield Bash lost the shield he kept");
+            Assert.AreEqual(80, h.Shield, 1e-9, "the recast stacked a second shield");
+            Assert.AreEqual(1, h.ShSrc.Count);
+        }
     }
 }
