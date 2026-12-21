@@ -43,11 +43,11 @@ namespace Heroes.Presentation.Abilities
         static string key; static float overFor, next; static int tries;
 
         /// <summary>The sheets a fight of these ability kinds against this boss needs.</summary>
-        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement)
+        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool wall = false)
         {
             var need = new HashSet<string>(always); var u = HeroHits.Looks;
             foreach (var kind in kinds) { need.UnionWith(u.Sheets(kind)); if (kind == "nuke" || kind == "kiln") need.Add("flip-ring"); }   // the shock ring under Vessa's cast (Nuke.cs)
-            if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
+            if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own); if (wall) need.Add(IceWall.Sheet);   // Lab 'icewall'
             return need;
         }
 
@@ -71,7 +71,7 @@ namespace Heroes.Presentation.Abilities
             {
                 key = now;
                 if (now == "") Keep(new string[0]);
-                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El)); }
+                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, Rules.WallOn(g.lab, g.boss.D))); }
             }
             else if (tries > 0 && Time.unscaledTime >= next) { tries = Sweep() ? 0 : tries - 1; next = Time.unscaledTime + 1; }
         }

@@ -97,6 +97,8 @@ namespace Heroes.VFX
             // round 3
             { "flip-counter-break", new FlipSheet(5, 4, 20, 24, false, 5, false, 12, 20) },   // 256 px: a shell cracks, bursts on frame 4 and leaves a glow (BossStage.MegaBreak)
             { "flip-heal-rise", new FlipSheet(3, 4, 12, 15, false, 4, true, 9, 12) },          // every second frame, 168 x 174: ribbons rise beside a healed hero's face (HeroesFx.HealRise)
+            // a piece of the Rime Warden's ice wall, 208 x 128: it grows to frame 7, then loses a layer on 8 to 14, 15 to 21 and 22 to 29 (Boss/IceWall.cs steps through it)
+            { "flip-ice-wall", new FlipSheet(5, 6, 30, 20, false, 7) },
             { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                    // 180 x 128 cells: a ball of energy with two rings (not played yet)
         };
 

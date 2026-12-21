@@ -40,14 +40,14 @@ def material():
     geo = node("ShaderNodeNewGeometry")
     dot = node("ShaderNodeVectorMath", operation="DOT_PRODUCT"); dot.inputs[1].default_value = Vector((-0.52, 0.52, 0.68)).normalized()
     l.new(geo.outputs["Normal"], dot.inputs[0])
-    tex = node("ShaderNodeTexCoord")
-    vor = node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE"); vor.inputs["Scale"].default_value = 5.5
-    l.new(tex.outputs["Object"], vor.inputs["Vector"])
+    tex = node("ShaderNodeAttribute", attribute_name="stood")   # where the point stood in the whole wall, so cracks run on from chunk to chunk and fly with them
+    vor = node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE"); vor.inputs["Scale"].default_value = 3.6
+    l.new(tex.outputs["Vector"], vor.inputs["Vector"])
     noise = node("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 7
-    l.new(tex.outputs["Object"], noise.inputs["Vector"])
-    add = node("ShaderNodeMath", operation="MULTIPLY_ADD"); add.inputs[1].default_value = 0.34; add.inputs[2].default_value = 0.42
+    l.new(tex.outputs["Vector"], noise.inputs["Vector"])
+    add = node("ShaderNodeMath", operation="MULTIPLY_ADD"); add.inputs[1].default_value = 0.72; add.inputs[2].default_value = -0.10
     l.new(dot.outputs["Value"], add.inputs[0])
-    streak = node("ShaderNodeMath", operation="MULTIPLY_ADD"); streak.inputs[1].default_value = 0.35
+    streak = node("ShaderNodeMath", operation="MULTIPLY_ADD"); streak.inputs[1].default_value = 0.22
     l.new(noise.outputs[0], streak.inputs[0]); l.new(add.outputs[0], streak.inputs[2])
     info = node("ShaderNodeObjectInfo")          # each object's own lightness: the layers and the crack flash
     lift = node("ShaderNodeSeparateColor"); l.new(info.outputs["Color"], lift.inputs[0])
@@ -56,7 +56,7 @@ def material():
     e[0].position, e[0].color = 0.18, (0.012, 0.07, 0.26, 1); e[1].position, e[1].color = 1.0, (0.95, 1, 1, 1)
     for p, c in ((0.42, (0.05, 0.28, 0.68, 1)), (0.62, (0.18, 0.62, 0.95, 1)), (0.82, (0.56, 0.90, 1, 1))): q = e.new(p); q.color = c
     l.new(s2.outputs[0], ramp.inputs[0])
-    crack = node("ShaderNodeMapRange"); crack.inputs[1].default_value = 0.0; crack.inputs[2].default_value = 0.05; crack.inputs[3].default_value = 1; crack.inputs[4].default_value = 0
+    crack = node("ShaderNodeMapRange"); crack.inputs[1].default_value = 0.0; crack.inputs[2].default_value = 0.075; crack.inputs[3].default_value = 1; crack.inputs[4].default_value = 0
     l.new(vor.outputs["Distance"], crack.inputs[0])
     much = node("ShaderNodeMath", operation="MULTIPLY"); l.new(crack.outputs[0], much.inputs[0]); l.new(lift.outputs[1], much.inputs[1])
     mix = node("ShaderNodeMix", data_type="RGBA"); mix.inputs[7].default_value = (0.86, 1, 1, 1)
@@ -112,6 +112,8 @@ def keep(layer, bm, times, light, cracks):
         me = bpy.data.meshes.new("c"); mid = sum((v.co for v in part.verts), Vector()) / len(part.verts)
         for v in part.verts: v.co -= mid
         bmesh.ops.recalc_face_normals(part, faces=part.faces); part.to_mesh(me); part.free(); me.materials.append(ICE)
+        stood = me.attributes.new("stood", "FLOAT_VECTOR", "POINT")
+        for i, v in enumerate(me.vertices): stood.data[i].vector = v.co + mid
         o = bpy.data.objects.new("c", me); o.location = mid; o.color = (light, cracks, 0, 1); scene.collection.objects.link(o)
         o["home"] = tuple(mid); o["light"] = light; o["cracks"] = cracks; layers[layer].append(o)
 
@@ -121,21 +123,24 @@ def reach(x, near, far): return near + far * abs(x) ** 1.6
 
 # long crystals: they lean away from the crossing, big at the corners and short in the middle
 for side in (1, -1):
-    x = -1.1
-    while x < 1.12:
-        far = reach(x, 0.26, 0.30) * R(0.82, 1.1); lean = x * 0.55 + R(-0.25, 0.25)
-        keep(0, crystal((x * 0.96, side * 0.04, -0.12), (lean, side, 0.16 + R(-0.05, 0.1)), far, 0.075 + 0.06 * abs(x)), 1, R(-0.06, 0.05), 0.25)
-        x += R(0.13, 0.2)
-# slabs over their roots
-x = -1.14
-while x < 1.1:
-    step = R(0.24, 0.36); t = reach(x + step / 2, 0.13, 0.08)
-    keep(1, slab(x, x + step - 0.012, -t * R(0.85, 1.15), t * R(0.85, 1.15), -0.02, 0.2, 0.03), 2, R(-0.02, 0.06), 0.55); x += step
-# the core, which the slabs cover
-x = -1.12
-while x < 1.08:
-    step = R(0.15, 0.24)
-    keep(2, slab(x, x + step - 0.03, -0.062 * R(0.8, 1.3), 0.062 * R(0.8, 1.3), -0.08, 0.02, 0.018), 1, R(0.12, 0.24), 1.0); x += step
+    x = -1.08
+    while x < 1.1:
+        far = reach(x, 0.21, 0.36) * R(0.7, 1.12); lean = x * 0.8 + R(-0.45, 0.45)
+        keep(0, crystal((x * 0.94, side * 0.03, -0.12), (lean, side, 0.16 + R(-0.05, 0.12)), far, 0.075 + 0.075 * abs(x)), 1, R(-0.12, 0.04), 0.2)
+        x += R(0.12, 0.27)
+# slabs over their roots: long, leaning over each other like broken ice pushed up
+x = -1.1
+while x < 0.98:
+    step = min(R(0.3, 0.52), 1.12 - x); t = reach(x + step / 2, 0.115, 0.09); tip = R(-0.05, 0.05)
+    keep(1, hull([Vector(p) for p in ((x - 0.05, tip, 0.0), (x + step * 0.2, t * R(0.8, 1.2), 0.03), (x + step * 0.75, t * R(0.7, 1.1), 0.06), (x + step + 0.05, -tip, 0.02),
+                                      (x + step * 0.8, -t * R(0.8, 1.2), 0.03), (x + step * 0.25, -t * R(0.7, 1.1), 0.05), (x + step * R(0.35, 0.65), t * R(-0.4, 0.4), R(0.16, 0.24)),
+                                      (x + step * 0.2, 0, -0.05), (x + step * 0.8, 0, -0.05))]), 2, R(-0.1, 0.06), 0.8); x += step * 0.94
+# the core: thin splinters end to end, nearly all light
+x = -1.08
+while x < 0.98:
+    step = min(R(0.2, 0.42), 1.1 - x); y = R(-0.025, 0.025); t = R(0.04, 0.07)
+    keep(2, hull([Vector(p) for p in ((x - 0.04, y, -0.02), (x + step * R(0.3, 0.5), y + t, -0.03), (x + step + 0.04, -y, -0.02), (x + step * R(0.5, 0.7), y - t, -0.03), (x + step * 0.5, y, 0.05), (x + step * 0.5, y, -0.08))]),
+         1, R(0.1, 0.28), 1.0); x += step * 0.97
 
 
 # ---- the chunks fly: rigid bodies, baked by stepping, then kept as places for each drawn frame
@@ -210,6 +215,6 @@ for frame in range(30):
                 elif n >= count - 1 and i < 2: place(o, home(o), 0)
                 else:
                     m = flights[i][o][n + 1 if n > 0 else 0]; u = n / (count - 1)
-                    place(o, m, 1 if n == 0 else max(0, 1 - 0.95 * u ** 1.5), o["light"] + (0.75 if n == 0 else 0.3 * (1 - u)), 1)
+                    place(o, m, 1 if n == 0 else max(0, 1 - 0.95 * u ** 1.5), o["light"] + (0.45 if n == 0 else 0.25 * (1 - u)), 1)
     r.filepath = os.path.join(OUT, "%02d.png" % frame); bpy.ops.render.render(write_still=True)
 print("[icewall] done")

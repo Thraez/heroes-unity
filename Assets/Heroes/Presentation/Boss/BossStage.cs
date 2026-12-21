@@ -1158,6 +1158,9 @@ namespace Heroes.Presentation
         // over them, so a break right after the warning reads as icon, word, name and nothing prints over anything.
         const float MegaNameRow = -115;
 
+        /// <summary>The warning of a charging mega shows: the attack before it has played out.</summary>
+        public bool MegaOn => megaWas;
+
         void UpdateMega(bool on, float charge, float cracks, BossState b)
         {
             if (on && !megaWas)

@@ -23,6 +23,8 @@ namespace Heroes.Presentation
         public readonly Shown shown = new Shown();
         public DamageNumbers Numbers { get; private set; }
         public BoardFx Board { get; private set; }
+        /// <summary>The Rime Warden's ice wall (Lab 'icewall').</summary>
+        public IceWall Wall { get; private set; }
         public CutsceneDirector Cine { get; private set; }
         public BossStage Boss { get; private set; }
         public RareKit Rares { get; private set; }
@@ -590,7 +592,7 @@ namespace Heroes.Presentation
             if (stage != null) stage.IsPaused = () => d.game != null && d.game.Paused;   // effects stop with the game
             HeroesAudio.IsPaused = () => d != null && d.game != null && d.game.Paused; HeroesAudio.PlayMusic(MusicId.Menu);   // fight sounds stop with the game; the app opens on the menus
             d.Numbers = new DamageNumbers(d);
-            d.Board = new BoardFx(d);
+            d.Board = new BoardFx(d); d.Wall = new IceWall(d);
             d.Cine = new CutsceneDirector(d);
             d.Boss = new BossStage(d);
             if (stage != null) stage.HoldCamera = () => d.HoldingBendPicture;
@@ -609,7 +611,7 @@ namespace Heroes.Presentation
             Cine.Abort();
             Abilities.ShatterSig.Clear();   // a Banish cut short lets go of its thread and shells
             Cine.ResetHold();
-            Board.Reset();
+            Board.Reset(); Wall.Reset();
             Numbers.Reset();
             Boss.Reset();
             foreach (var c in cards) { c.shoveT = c.flashT = c.tintT = c.glowT = c.flareT = c.downK = c.heroFlashT = 0; c.shoveAge = c.flashAge = c.pulseAge = -1; }
@@ -674,7 +676,7 @@ namespace Heroes.Presentation
 
         void PlayInner(GameEvent e)
         {
-            var tk = Tuning<HeroesFxTuning>.I;
+            var tk = Tuning<HeroesFxTuning>.I; Wall.Hear(e);
             switch (e.T)
             {
                 case "match":
@@ -745,7 +747,7 @@ namespace Heroes.Presentation
                         // a sweep takes each health bar down as its own hero is hit; before, all five waited for the last one and fell at once
                         if (attackSweep && kind != "drain") for (int s = 0; s < 5; s++) HoldHero(s, land + attackStagger * s + 0.02f);
                         else HoldTeam(land + (attackSweep ? Mathf.Max(tk.holdAfter.x, 4 * attackStagger + 0.07f) : tk.holdAfter.y));
-                        if (mega) S.After(land, () => HeroesAudio.Play(SoundId.MegaImpact), true);
+                        if (mega) { S.After(land, () => HeroesAudio.Play(SoundId.MegaImpact), true); Wall.Landing(land, target); }
                         break;
                     }
                 case "frost":
@@ -766,7 +768,10 @@ namespace Heroes.Presentation
                 case "veil": VeilCast(e.Int("c"), e.Int("slot")); break;
                 case "hush": Boss.Hush(e.Int("slot"), Mathf.Max(0, attackLand - Now)); break;
                 case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
-                case "megabreak": Boss.MegaBreak(); break;
+                case "megabreak":
+                    if (e.Bool("wall")) S.After(Tuning<IceWallTuning>.I.bossBreaksAfter * (CutsceneDirector.FastMode ? 0.5f : 1), Boss.MegaBreak, true);   // the wall is seen to go first
+                    else Boss.MegaBreak();
+                    break;
                 case "megafizz": Boss.Fizz(); break;
                 case "rage": Boss.TurnAngry(); break;
                 case "break": Boss.Break(e.Bool("mega")); break;
@@ -1126,7 +1131,7 @@ namespace Heroes.Presentation
             matchesThisFrame.Clear();
             Cine.Tick();
             Board.Tick(rdt);
-            Boss.Tick(rdt);
+            Boss.Tick(rdt); Wall.Tick(rdt);
             Rares.Tick(rdt);
             UpdateShown(rdt);
             Numbers.Tick(rdt);

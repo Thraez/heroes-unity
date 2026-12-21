@@ -11,6 +11,7 @@ namespace Heroes.Presentation.Audio
         TelegraphTick, BossHitLight, BossHitNormal, BossHitHeavy, MegaWarning, MegaImpact,
         HeroHurt, ShieldBlock, HeroDown, Revive, Heal, BossBreak, BossDeath,
         Win, Loss, UiClick, UiBack, ScreenOpen, Star,
+        WallRise, WallCrack, WallShatter, WallBurst,   // the Rime Warden's ice wall
     }
 
     /// <summary>Music loops. None stops the music.</summary>
@@ -37,7 +38,7 @@ namespace Heroes.Presentation.Audio
     public static class SoundBank
     {
         public static readonly SoundId[] All = (SoundId[])Enum.GetValues(typeof(SoundId));
-        public const int MatchSteps = 8, MatchSizes = 3, TelegraphLevels = 4, StarCount = 3, Elements = 5;
+        public const int MatchSteps = 8, MatchSizes = 3, TelegraphLevels = 4, StarCount = 3, Elements = 5, WallCracks = 3;
 
         /// <summary>How many clips an id has. Match: step x size (24). TelegraphTick: tension 0 to 3. Star: first to third.</summary>
         public static int Variants(SoundId id)
@@ -47,6 +48,7 @@ namespace Heroes.Presentation.Audio
                 case SoundId.Match: return MatchSteps * MatchSizes;
                 case SoundId.TelegraphTick: return TelegraphLevels;
                 case SoundId.Star: return StarCount;
+                case SoundId.WallCrack: return WallCracks;
                 case SoundId.GemLand: case SoundId.OrbArrive: return 4;
                 case SoundId.GemSwap: case SoundId.Blast: case SoundId.HeroHurt: return 3;
                 case SoundId.SwapFail: case SoundId.SpecialBorn: case SoundId.Prism: case SoundId.ShieldBlock: case SoundId.Heal:
@@ -56,7 +58,7 @@ namespace Heroes.Presentation.Audio
         }
 
         /// <summary>True when variants are picked at random (timbre), false when the caller picks them (chain step, tension, star).</summary>
-        public static bool RandomVariants(SoundId id) => id != SoundId.Match && id != SoundId.TelegraphTick && id != SoundId.Star;
+        public static bool RandomVariants(SoundId id) => id != SoundId.Match && id != SoundId.TelegraphTick && id != SoundId.Star && id != SoundId.WallCrack;
 
         public static int MatchVariant(int size, int step)
         {
@@ -75,7 +77,8 @@ namespace Heroes.Presentation.Audio
                 case SoundId.AbilityReady: case SoundId.CastEmber: case SoundId.CastTide: case SoundId.CastGrove: case SoundId.CastSun:
                 case SoundId.CastDusk: return SoundGroup.Ability;
                 case SoundId.TelegraphTick: case SoundId.BossHitLight: case SoundId.BossHitNormal: case SoundId.BossHitHeavy:
-                case SoundId.MegaWarning: case SoundId.MegaImpact: case SoundId.BossBreak: case SoundId.BossDeath: return SoundGroup.Boss;
+                case SoundId.MegaWarning: case SoundId.MegaImpact: case SoundId.BossBreak: case SoundId.BossDeath:
+                case SoundId.WallRise: case SoundId.WallCrack: case SoundId.WallShatter: case SoundId.WallBurst: return SoundGroup.Boss;
                 case SoundId.HeroHurt: case SoundId.ShieldBlock: case SoundId.HeroDown: case SoundId.Revive: case SoundId.Heal: return SoundGroup.Hero;
                 case SoundId.UiClick: case SoundId.UiBack: case SoundId.ScreenOpen: return SoundGroup.Ui;
                 default: return SoundGroup.Result;
@@ -124,6 +127,10 @@ namespace Heroes.Presentation.Audio
                 case SoundId.UiBack: return UiBack(seed);
                 case SoundId.ScreenOpen: return ScreenOpen(seed);
                 case SoundId.Star: return Star(v, seed);
+                case SoundId.WallRise: return WallRise(seed);
+                case SoundId.WallCrack: return WallCrack(v, seed);
+                case SoundId.WallShatter: return WallShatter(seed);
+                case SoundId.WallBurst: return WallBurst(seed);
             }
             return S.Finish(S.Buffer(0.05), 0.1);
         }
@@ -424,6 +431,61 @@ namespace Heroes.Presentation.Audio
             var o = S.Reverb(b, 1.5, 0.35, 1200);
             return S.Finish(o, 0.86, 0.002, 0.4);
         }
+
+        // ---------------- the ice wall ----------------
+
+        /// <summary>Ice pushing up: a low groan that climbs, with creaks and a rush of crystals, and a small knock as it stands.</summary>
+        static float[] WallRise(int seed)
+        {
+            var b = S.Buffer(0.9);
+            S.Tri(b, 0, 0.6, 90, 210, 0.4, S.Env.Swell(0.6));
+            S.Noise(b, 0, 0.55, 0.35, S.Env.Swell(0.55), seed, 900, 5200, 300);
+            S.Crackle(b, 0.05, 0.5, 0.7, 45, seed + 2, 6500);
+            for (int i = 0; i < 5; i++) Splinter(b, 0.1 + i * 0.09, 1500 + 330 * i, 0.14, 0.05);
+            S.Sine(b, 0.52, 0.2, 150, 90, 0.5, S.Env.Ad(0.002, 0.05));
+            var o = S.Reverb(b, 0.5, 0.2, 5000);
+            return S.Finish(o, 0.5, 0.01, 0.12);
+        }
+
+        /// <summary>A layer goes: a snap, a crunch and splinters. Each one is deeper, longer and louder than the one before.</summary>
+        static float[] WallCrack(int layer, int seed)
+        {
+            var b = S.Buffer(0.4 + 0.12 * layer); double deep = 1 - 0.16 * layer; var r = new Random(seed);
+            S.Noise(b, 0, 0.03, 0.6, S.Env.Ad(0.0004, 0.006), seed, 9000, 5000, 900);
+            S.Noise(b, 0.004, 0.22 + 0.08 * layer, 0.45, S.Env.Ad(0.001, 0.035 + 0.02 * layer), seed + 1, 5200 * deep, 900, 350);
+            S.Sine(b, 0, 0.25 + 0.08 * layer, 210 * deep, 90 * deep, 0.35 + 0.15 * layer, S.Env.Ad(0.002, 0.05 + 0.02 * layer));
+            S.Crackle(b, 0.02, 0.25 + 0.1 * layer, 0.5, 60 + 25 * layer, seed + 3, 8000);
+            for (int i = 0; i < 4 + 3 * layer; i++) Splinter(b, 0.01 + r.NextDouble() * (0.14 + 0.06 * layer), 2200 + r.NextDouble() * 2600, 0.16, 0.035 + 0.01 * layer);
+            S.Drive(b, 1.4 + 0.3 * layer);
+            return S.Finish(b, 0.42 + 0.1 * layer, 0.0005, 0.06);
+        }
+
+        /// <summary>The whole wall comes down: glass falling along its length over a low boom.</summary>
+        static float[] WallShatter(int seed)
+        {
+            var b = S.Buffer(1.3); var r = new Random(seed);
+            S.Noise(b, 0, 0.5, 0.55, S.Env.Ad(0.001, 0.09), seed, 7000, 1200, 500);
+            S.Sine(b, 0, 0.5, 120, 48, 0.6, S.Env.Ad(0.003, 0.13));
+            for (int i = 0; i < 26; i++) { double t = r.NextDouble(); Splinter(b, 0.02 + t * t * 0.75, 1900 + r.NextDouble() * 3600, 0.2 * (1 - 0.6 * t), 0.06); }
+            S.Crackle(b, 0.05, 0.8, 0.45, 70, seed + 4, 8000);
+            Body(b, 0.4, 190, 0.35, seed + 5);
+            var o = S.Reverb(b, 0.8, 0.28, 6000);
+            return S.Finish(o, 0.7, 0.0005, 0.2);
+        }
+
+        /// <summary>The ice that still stood lands on a hero: a duller, heavier crash with no ring to it, so it never sounds like a win.</summary>
+        static float[] WallBurst(int seed)
+        {
+            var b = S.Buffer(0.8);
+            S.Noise(b, 0, 0.45, 0.6, S.Env.Ad(0.001, 0.08), seed, 3600, 400, 200);
+            S.Sine(b, 0, 0.5, 105, 42, 0.6, S.Env.Ad(0.003, 0.14));
+            S.Crackle(b, 0.02, 0.5, 0.6, 50, seed + 1, 4500);
+            Body(b, 0.5, 170, 0.5, seed + 2); S.Drive(b, 2); S.LowPass(b, 4500);
+            return S.Finish(b, 0.66, 0.0008, 0.12);
+        }
+
+        // One splinter of ice: a short glassy ping.
+        static void Splinter(float[] b, double at, double f, double amp, double decay) { S.Fm(b, at, decay * 5, f, 2.76, 1.6, decay * 0.5, amp, S.Env.Ad(0.0008, decay)); }
 
         // ---------------- heroes ----------------
 
