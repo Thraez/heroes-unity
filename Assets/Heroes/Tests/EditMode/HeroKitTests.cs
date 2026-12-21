@@ -58,6 +58,7 @@ namespace Heroes.Tests.EditMode
         public void WhatTheyReplacedStaysInTheLab()
         {
             foreach (var (hero, id) in new[] { ("Vessa Coalheart", "nuke"), ("Thorne Mossback", "shield"), ("Pell Shoreling", "siphon"), ("Mirel Tidecall", "swell") }) Assert.AreEqual(id, AbilitySets.VariantOf(hero, id).sp.Kind);
+            Assert.IsNotNull(Data.PieceOption("Mirel Tidecall", "spring"));
             Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "moth")); Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "thread"));
         }
 
@@ -118,6 +119,46 @@ namespace Heroes.Tests.EditMode
             // three Ember line up in the first column: a link that fills Vessa's bar, and her own cast follows
             g = On(new[] { "01234", "03401", "40123", "12040", "00312" }); g.team[0].Charge = g.team[0].Need - 0.5; ev = Cast(g, 1); Assert.AreEqual(1, ev.Single(e => e.T == "special").Int("n"));
             ev = Settle(g); Assert.IsTrue(ev.Any(e => e.T == "special" && e.Str("kind") == "kiln"), "a bar filled by the turn goes off");
+        }
+
+        // ---- Buoy ----
+
+        static int Heals(IEnumerable<GameEvent> ev) => ev.Count(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "buoy");
+        static Game Hurt(string[] rows, params (int slot, int cell)[] at) { var g = On(rows, at); foreach (var h in g.team) h.Hp = h.Max * 0.3; return g; }
+        static readonly string[] SwapDown = { "01234", "23401", "40123", "10020", "02312" };   // 15 with 20 lines up Ember in the fourth row
+        // Vessa's gems in the bottom row clear and what stands over them drops into it.
+        static List<GameEvent> DropIn(Game g) { Assert.IsTrue(Rules.SwapGems(g, 17, 22)); return Settle(g); }
+
+        [Test]
+        public void BuoyHealsWhenSheReachesTheBottomRow()
+        {
+            Assert.AreEqual("buoy", Data.PiecePowerOf("Mirel Tidecall").Key);
+            var g = Hurt(SwapDown, (1, 15)); g.team[4].Hp = 0; Assert.IsTrue(Rules.SwapGems(g, 15, 20)); Assert.AreEqual(1, Heals(g.ev), "a swap down counts");
+            foreach (var h in g.team) Assert.AreEqual(h.Slot == 4 ? 0 : h.Max * 0.4, h.Hp, 1e-6, h.Name);
+            g = Hurt(Still, (1, 15)); Assert.AreEqual(1, Heals(DropIn(g)), "so does a fall"); Assert.AreEqual(20, Rules.HeroCell(g, 1));
+            g = Hurt(Still, (1, 15)); g.con.Add("halfheal"); DropIn(g); Assert.AreEqual(g.team[2].Max * 0.35, g.team[2].Hp, 1e-6);
+        }
+
+        [Test]
+        public void HighTideCarriesTheBuoyDownOrOffAndSheHealsOnceAMove()
+        {
+            var g = Hurt(Still, (1, 15)); Assert.AreEqual(1, Heals(Cast(g, 1))); Assert.AreEqual(20, Rules.HeroCell(g, 1)); Assert.AreEqual(g.team[0].Max * 0.6, g.team[0].Hp, 1e-6);
+            Settle(g); Set(g, Still, (1, 15)); g.hpLow[1] = false; Assert.AreEqual(0, Heals(Cast(g, 1)), "once a move");
+            g = Hurt(Still, (1, 20 + 3)); g.hpLow[1] = true; Assert.AreEqual(0, Heals(Cast(g, 1)), "going off the bottom is not reaching it"); Assert.IsFalse(g.hpLow[1], "but she can reach it again");
+        }
+
+        [Test]
+        public void ABuoyThatIsFrozenOrDownOrStartsLowDoesNotHeal()
+        {
+            var g = Hurt(Still, (1, 15)); g.ice[15] = 3; Assert.AreEqual(0, Heals(DropIn(g)), "frozen"); Assert.IsTrue(g.hpLow[1], "thawing there later is not reaching it");
+            g = Hurt(Still, (1, 15)); g.team[1].Hp = 0; Assert.AreEqual(0, Heals(DropIn(g)), "down");
+            int low = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                g = Rules.NewGame(Opt(TeamPick.Picks(1, 1, 1, 1, 1), "heropieces,hpstart", seed)); int j = Rules.HeroCell(g, 1); if (j < 0) continue;
+                Assert.AreEqual(j / 5 == 4, g.hpLow[1], "seed " + seed); if (j / 5 == 4) low++;
+            }
+            Assert.Greater(low, 0);
         }
 
         [Test]

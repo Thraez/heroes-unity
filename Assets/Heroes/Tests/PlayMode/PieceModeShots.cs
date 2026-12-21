@@ -168,7 +168,7 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Begin();
             var hg = FxCapture.Game; var g = hg.Game;
-            Set(g, TopRow, (0, 22), (1, 1), (2, 18), (3, 23), (4, 24));
+            Set(g, TopRow, (0, 22), (1, 1), (2, 18), (3, 23), (4, 24)); g.team[1].Power = Data.PieceOption("Mirel Tidecall", "spring");
             foreach (var h in g.team) h.Hp = h.Max * 0.5;
             yield return FxCapture.Frames(10);
             Assert.IsTrue(Rules.SwapGems(g, 10, 11), "the staged swap was refused");

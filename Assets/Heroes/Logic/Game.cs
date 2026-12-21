@@ -237,6 +237,8 @@ namespace Heroes.Logic
         public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
         public int[] hpDive;        // Dive: rows each slot's piece has fallen in move hpDiveMove, or -1 once it has dived
         public int hpDiveMove;
+        public bool[] hpLow;        // Buoy: each slot's piece stood in the bottom row at the last look
+        public int[] hpLowMove;     // and the move (made) it last healed in
         public int hpMove;          // the move (made) that hpPaid and hpJoint are about
         public bool[] hpPaid;       // slots that had their side by side charge this move
         public bool hpJoint;        // the joint hit landed this move

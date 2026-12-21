@@ -1015,7 +1015,7 @@ namespace Heroes.Logic
                 info.Add("banked", banked);
             }
             Ev(g, info);
-            if (sank != null) Ev(g, E("fall").Add("fall", sank));
+            if (sank != null) { Ev(g, E("fall").Add("fall", sank)); if (g.hpc != null) Buoys(g); }
             if (forged != null) foreach (int j in forged) Ev(g, E("born").Add("j", j).Add("kind", 1));
             double mul = 1; Teamup tu = null; double p = g.lab.tapfire ? TeamupTap : TeamupAuto;
             if (g.lab.teamup)
@@ -1234,6 +1234,7 @@ namespace Heroes.Logic
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
+            if (g.hpc != null) Buoys(g);
             return true;
         }
         // Stash (Quill Marrow): the held gem goes on any plain cell; that counts as the move's swap.
@@ -1544,7 +1545,7 @@ namespace Heroes.Logic
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
             int[] stones = g.hpc != null ? Stones(g, "stonefall") : null, divers = g.hpc != null ? Stones(g, "dive") : null;
-            Gravity(g); if (g.hpc != null) { FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
+            Gravity(g); if (g.hpc != null) { Buoys(g); FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
             if (stones != null) Stonefall(g, stones);
             KilnEarly(g);
         }

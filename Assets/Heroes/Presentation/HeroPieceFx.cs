@@ -47,6 +47,7 @@ namespace Heroes.Presentation
                     Open(at, col, k.burstSize * 1.3f, k);
                     break;
                 case "spring":
+                case "buoy":
                     Open(at, k.healColour, k.burstSize, k);
                     foreach (var h in Rules.Living(g))
                         if (h.Slot >= 0 && h.Slot < 5) fx.FigureGlow(h.Slot, k.healColour, k.figureGlowTime, p => 0.7f * Ease.Bump(p, 0.3f), 1f, false, true, 1.2f);

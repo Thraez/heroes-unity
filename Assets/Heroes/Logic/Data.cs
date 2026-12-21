@@ -158,7 +158,7 @@ namespace Heroes.Logic
             { "Vey Duskling", new PiecePowerDef("shade", "Shade", true, "Matches through me or beside me hit 25% harder.") },
             { "Pell Shoreling", new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a Tide glow and counts as Tide, whatever gem lies under it.") },
             { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was, once per boss attack.") },
-            { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "A match through me or beside me heals standing heroes 2% of their health.") },
+            { "Mirel Tidecall", new PiecePowerDef("buoy", "Buoy", true, "Once a move, when I reach the bottom row, I heal standing heroes 10% of their health.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero above my column takes half damage from normal boss hits, spikes and embers, but not from megas.") },
             { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move outside a rush, I can swap with a gem beside me without making a match, and it costs no move.") },
             { "Wren Gloamweaver", new PiecePowerDef("afterimage", "Afterimage", false, "When I am cleared, I break the plain gems that land where my match was, or only the one that lands where I was if something else cleared me.") },
@@ -173,6 +173,7 @@ namespace Heroes.Logic
         // Other powers a hero's piece can be given for one fight (GameOptions.Pieces, the Lab's ability switch).
         public static readonly Dictionary<string, PiecePowerDef[]> PieceOptions = new Dictionary<string, PiecePowerDef[]> {
             { "Wren Gloamweaver", new[] { new PiecePowerDef("moth", "Moth", false, "When I am cleared, I wait for the gems to land, then set off the nearest free blast."), ThreadPower } },
+            { "Mirel Tidecall", new[] { new PiecePowerDef("spring", "Spring", true, "A match through me or beside me heals standing heroes 2% of their health.") } },
             { "Oska Deepfang", new[] { new PiecePowerDef("dive", "Dive", true, "Once a move, after I fall two rows in all, I break up to two gems below me.") } },
         };
         public static PiecePowerDef PieceOption(string hero, string key)
@@ -185,6 +186,7 @@ namespace Heroes.Logic
         public static bool LongshotPrisms = true;
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
+        public static double BuoyHeal = 0.1;   // the same, when the piece reaches the bottom row, once a move
         public static double BarkTake = 0.5, BarkMegaTake = 1;   // share of a plain boss hit (spikes and embers too), and of a mega, that gets through
         public static double WaterCharge = 1;   // Watering: the same as a cracked shell
         public static int GlintWait = 1;   // Glint: moves

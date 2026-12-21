@@ -291,6 +291,7 @@ namespace Heroes.Tests.EditMode
             Game Hurt(string lab = "heropieces", string[] con = null)
             {
                 var x = New(lab, new[] { 2, 1, 2, 2, 2 }, con: con); Set(x, new[] { "01234", "23401", "40123", "21040", "00312" }, (1, 16));   // Mirel right above the line to come
+                x.team[1].Power = Data.PieceOption("Mirel Tidecall", "spring");
                 foreach (var h in x.team) h.Hp = h.Max / 2; return x;
             }
             var g = Hurt(); CollectionAssert.AreEquivalent(new[] { 11, 21, 15, 17 }, Rules.PieceAuraCells(g, 1));
