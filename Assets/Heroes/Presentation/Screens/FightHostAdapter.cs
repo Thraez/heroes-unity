@@ -77,7 +77,7 @@ namespace Heroes.Presentation
         {
             if (game == null) return;
             if (!game.UiReady) { pendingStart = o; return; }   // HeroesGame has not built its UI yet; start on the first Update after it has
-            standIn = false; pendingPreview = null; previewed = false;
+            standIn = false; Haptics.StandIn = false; pendingPreview = null; previewed = false;
             game.SwapGate = null; game.FireGate = null;   // a new fight starts with no tutorial limits; the tutorial sets its own
             game.NoLog = false;
             game.StartWith(o);
@@ -115,11 +115,11 @@ namespace Heroes.Presentation
             var team = new TeamPick[5]; for (int i = 0; i < 5; i++) team[i] = TeamPick.Of(1);
             var o = new GameOptions { Seed = 7, Team = team, Mode = "moves", Lab = new Lab(), Contracts = new string[0], Boss = 0, Level = 1, Rank = 0 };
             pendingStart = null;
-            if (!game.UiReady) { pendingStart = o; standIn = true; raised = true; standReadyFrame = Time.frameCount + 3; return; }
+            if (!game.UiReady) { pendingStart = o; standIn = true; Haptics.StandIn = true; raised = true; standReadyFrame = Time.frameCount + 3; return; }
             game.SwapGate = null; game.FireGate = null;
             game.NoLog = true;
             game.StartWith(o);
-            standIn = true; raised = true; watched = game.Game; previewed = false; pendingPreview = null;
+            standIn = true; Haptics.StandIn = true; raised = true; watched = game.Game; previewed = false; pendingPreview = null;
             standReadyFrame = Time.frameCount + 3;
             game.Paused = paused;
         }
@@ -127,7 +127,7 @@ namespace Heroes.Presentation
         public void EndStandIn()
         {
             if (!standIn) return;
-            standIn = false; pendingPreview = null; previewed = false;
+            standIn = false; Haptics.StandIn = false; pendingPreview = null; previewed = false;
             if (game != null) game.Paused = true;
         }
 
