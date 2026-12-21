@@ -43,6 +43,8 @@ namespace Heroes.Logic
         // spread (18 Dec, the owner: "Drop it, try spreading embers"): the Cinder Swarm's embers spread every move, and Wildfire
         // takes a share for each one left. See Rules.SpreadOn.
         public bool spread;
+        // quickchain (22 Dec, round 1 bet 4): from the fourth link the steps of a chain get shorter. Only the pace; every result is the same.
+        public bool quickchain;
         public static Lab Parse(string list)
         {
             var l = new Lab();

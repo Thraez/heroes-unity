@@ -327,6 +327,7 @@ namespace Heroes.Logic
             new SwitchDef("hpcharge", "Pieces charge only when matched", "Pieces charge only when matched: with Hero pieces on, once a hero's piece is on the board, only matches through it charge that hero, a fifth of the bar each. Plain gems of its colour no longer do"),
             new SwitchDef("boardonly", "Board-only abilities", "Board-only abilities: abilities that only change the board (Lio's Overgrowth, Wren's Eclipse, Mirel's wave and Garro's Sunforge) skip their own hit on the boss. The gems they clear still deal damage"),
             new SwitchDef("chaintaper", "Long chains charge less", "Long chains charge less: from the fourth link of a chain on, each link fills ability bars 70% as much as the one before, never under a quarter of normal. Damage grows as usual"),
+            new SwitchDef("quickchain", "Long chains speed up", "Long chains speed up: the first three links of a chain keep their pace, later ones come faster, down to 60% of the time, and the last one lands at full length. The damage is the same"),
             new SwitchDef("noblastchain", "Blasts do not chain", "Blasts do not chain: a blast or prism caught by another one is cleared like a plain gem and does not go off"),
             new SwitchDef("banishkeep", "Eclipse keeps Dusk gems", "Keep Dusk gems: Wren's Eclipse stops her colour falling but breaks nothing, so the Dusk gems already on the board stay until you match them"),
             new SwitchDef("preview", "Next-gem preview", "Next-gem preview: a thin row above the board shows the next gem to fall in each column"),
@@ -368,6 +369,8 @@ namespace Heroes.Logic
         // Seconds between resolve steps, and between steps while primed specials wait to fire one at a time. Not const, so
         // RulesTuning (presentation) can tune the special step.
         public static double StepT = 0.33, SpecialStepT = 0.33;
+        // Lab 'quickchain': each link after the third takes this much less of the step, never under the floor.
+        public static double QuickStep = 0.1, QuickFloor = 0.6;
         // The grace after each resolve in a rush adds at most this share of the rush's length in all, so a player who swaps
         // as soon as the gems land still sees the rush end.
         public const double RushGraceShare = 0.5;

@@ -1519,6 +1519,13 @@ namespace Heroes.Logic
             Gravity(g); if (g.hpc != null) { FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
             if (stones != null) Stonefall(g, stones);
             KilnEarly(g);
+            if (g.lab.quickchain && g.res != null) g.res.T *= ChainPace(g, chain);
+        }
+        // Lab 'quickchain': how much of a step is waited after link n. The last link, with nothing left to match or go off, waits in full.
+        static double ChainPace(Game g, int n)
+        {
+            if (n <= 3 || (FindGroups(g).Count == 0 && !AnyPrimed(g) && !(g.res.Pops != null && g.res.Pops.Count > 0))) return 1;
+            return Math.Max(QuickFloor, 1 - QuickStep * (n - 3));
         }
     }
 }
