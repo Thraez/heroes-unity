@@ -174,7 +174,7 @@ namespace Heroes.Presentation
             HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend,
             HeroesSettings.BriskCasts, HeroesSettings.SwapWorth,
             HeroesSettings.ReadableChains, HeroesSettings.Landing, HeroesSettings.BossBreak, HeroesSettings.Ladder,
-            HeroesSettings.FuseLink, HeroesSettings.Discoveries,
+            HeroesSettings.Discoveries,
         };
 
         // A save holds every switch, so a new default never reached a player who had saved before. The save notes

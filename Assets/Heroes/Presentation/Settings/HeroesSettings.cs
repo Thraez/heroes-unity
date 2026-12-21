@@ -116,7 +116,6 @@ namespace Heroes.Presentation
             l.Add(Toggle(Landing, SettingGroup.Lab, false, false));
             l.Add(Toggle(BossBreak, SettingGroup.Lab, false, false));
             l.Add(Toggle(Ladder, SettingGroup.Lab, false, false));
-            l.Add(Toggle(FuseLink, SettingGroup.Lab, false, false));
             l.Add(Toggle(Discoveries, SettingGroup.Lab, false, false));
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
             l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));

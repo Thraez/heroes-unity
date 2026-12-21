@@ -45,6 +45,8 @@ namespace Heroes.Logic
         public bool spread;
         // quickchain (22 Dec, round 1 bet 4): from the fourth link the steps of a chain get shorter. Only the pace; every result is the same.
         public bool quickchain;
+        // fuselink (round 1 bets 1 and 2): touching specials reach for each other and a fusion is an event. The rules only give the fusion's own link time to play.
+        public bool fuselink;
         public static Lab Parse(string list)
         {
             var l = new Lab();

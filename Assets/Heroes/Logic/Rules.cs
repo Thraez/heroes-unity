@@ -1344,6 +1344,7 @@ namespace Heroes.Logic
             for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);
             foreach (var gr in groups) foreach (var j in gr.Cells) { gone[j] = true; if (S[j] != 0 && !queue.Contains(j)) queue.Add(j); }
             var extra = new List<int>(); var fk = new Dictionary<int, int>();
+            bool fused = g.res.Fuse;
             if (g.res.Fuse)
             {
                 g.res.Fuse = false; int a = g.res.A, b = g.res.B, sa = S[a], sb = S[b]; g.fusions++;
@@ -1520,6 +1521,7 @@ namespace Heroes.Logic
             if (stones != null) Stonefall(g, stones);
             KilnEarly(g);
             if (g.lab.quickchain && g.res != null) g.res.T *= ChainPace(g, chain);
+            if (fused && g.lab.fuselink && g.res != null) g.res.T = Math.Max(g.res.T, FuseStepT);
         }
         // Lab 'quickchain': how much of a step is waited after link n. The last link, with nothing left to match or go off, waits in full.
         static double ChainPace(Game g, int n)

@@ -23,9 +23,10 @@ namespace Heroes.Tests.EditMode
             int sooner = 0;
             for (int seed = 1; seed <= 24; seed++)
             {
-                var a = Fight(Full, seed); var b = Fight(Full + ",quickchain", seed);
+                var a = Fight(Full, seed); var b = Fight(Full + ",quickchain", seed); var c = Fight(Full + ",fuselink", seed);
                 Assert.AreEqual(a.dealt, b.dealt, 1e-9, "damage, seed " + seed); Assert.AreEqual(a.made, b.made, "moves, seed " + seed);
                 Assert.AreEqual(a.won, b.won, "result, seed " + seed); Assert.AreEqual(a.rng, b.rng, "random state, seed " + seed);
+                Assert.AreEqual(a.dealt, c.dealt, 1e-9, "fuselink damage, seed " + seed); Assert.AreEqual(a.rng, c.rng, "fuselink random state, seed " + seed);
                 Assert.LessOrEqual(b.t, a.t + 1e-6); if (b.t < a.t - 0.05) sooner++;
             }
             Assert.Greater(sooner, 4, "few fights got shorter");   // this bot takes the biggest match, so only some of its fights reach four links
