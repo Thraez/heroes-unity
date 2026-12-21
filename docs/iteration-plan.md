@@ -97,3 +97,26 @@ scored on the other half, so luck in the picking does not count.
   Paying double works too, but it is one more multiplier, which the guidelines avoid. Leaving a blast keeps something for the next
   move, so it also answers "it is not free" above.
 - The simple player takes the swap with the most damage in sight, so "with the next 3 moves" is a rough guide, not a target.
+
+### Round 2 prototypes, 22 December
+
+One board rule each for three bosses, rules only, tested by bots and then checked by a sceptic with new seeds (1,000 fights a row).
+The share of big attacks stopped, by a bot that goes for the answer and one that ignores it:
+
+| Boss and rule | Goes for it | Ignores it | Gap | The same boss today, with Boss counter |
+|---|---|---|---|---|
+| Rime Warden, ice wall: swap across the line, each link of that chain breaks one of three layers | 84% | 57% | 27 | 76% and 72% |
+| Cinder Swarm, fires: swap a burning gem, a longer chain puts out more | 84% | 44% | 40 | 81% and 75% |
+| Veil Tyrant, veils: swap a gem under each of two veils, then hit him | 48% | 10% | 38 | 81% and 75% |
+
+All pass the 20 point line. It also shows how much luck there is in today's rules on these bosses.
+
+**Decision.** Build and draw the ice wall. Always a real match, uses no squares, and a third of the stops come from one big chain. Hold
+the other two, because all three rest on "only your own swap counts", and the fires and veils even share the same action. The owner
+plays the wall first. If that idea does not read well there, it will not read elsewhere.
+
+- Fires, before they are built: 43% of the answering swaps are hero pieces stepping without a match, which looks like a chore.
+- Veils, before they are built: save the damage dealt while he is veiled so a big combo is never wasted, and charge for 5 moves
+  (tested: 78% against 44%). Better still, find him a rule that really hides something.
+
+Prototypes are kept on branches `worktree-wf_790f39a9-95e-1` (4bf1aa8, wall), `-2` (ccaa48c, veils) and `-3` (c38f610, fires).
