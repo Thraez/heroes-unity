@@ -42,7 +42,7 @@ namespace Heroes.Presentation
         public static int[] RandomTeam()
         {
             int[] t;
-            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = UnityEngine.Random.Range(0, 3); }
+            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = UnityEngine.Random.Range(0, Data.Heroes[i].Length); }
             while (Cost(t) > Data.Budget || Cost(t) < Data.Budget - 2);
             return t;
         }

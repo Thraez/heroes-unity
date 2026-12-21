@@ -53,7 +53,7 @@ namespace Heroes.Logic
                 bool fp = lab.freepick && t.HasValue && t.Value.IsPair;
                 int c = fp ? Math.Max(0, Math.Min(4, t.Value.C)) : i;
                 int raw = t.HasValue ? (t.Value.IsPair ? (fp ? t.Value.Pick : 0) : t.Value.Pick) : 0;
-                int pick = Math.Max(0, Math.Min(fp ? Data.Heroes[c].Length - 1 : 2, raw));
+                int pick = Math.Max(0, Math.Min(Data.Heroes[c].Length - 1, raw));
                 var D0 = Data.Heroes[c][pick];
                 if (o.Abilities != null) foreach (var a in o.Abilities) if (a != null && a.Sp != null && a.Hero == D0.Name) { D0 = D0.Clone(); D0.Sp = a.Sp.Clone(); if (a.Need > 0) D0.Need = a.Need; break; }
                 PiecePowerDef pw = null; if (o.Pieces != null) foreach (var x in o.Pieces) if (x != null && x.Hero == D0.Name) { pw = PieceOption(x.Hero, x.Key); break; }

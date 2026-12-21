@@ -252,7 +252,7 @@ namespace Heroes.Presentation
         // rules do the sum, in a game that is never played.
         List<HeroDef> HeroesOf(int c)
         {
-            var l = new List<HeroDef>(); int n = app.FreePickOn ? Data.Heroes[c].Length : Mathf.Min(3, Data.Heroes[c].Length);
+            var l = new List<HeroDef>(); int n = Data.Heroes[c].Length;
             for (int i = 0; i < n; i++) l.Add(Data.Heroes[c][i]);
             int level = Store.GetInt(HeroesSettings.Level), rank = Store.GetInt(HeroesSettings.Rank); bool credit = Store.GetBool("swapcredit");
             var picks = AbilityChoices.Picks(Store);   // the Lab's ability switch, read the way the fight reads it
