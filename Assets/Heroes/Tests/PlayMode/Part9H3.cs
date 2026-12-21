@@ -25,6 +25,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: team);
             CutsceneDirector.FastOverride = fast;
             yield return FxCapture.Frames(30);
+            FxCapture.Game.Game.team[Slot].Sp = AbilitySets.VariantOf("Thorne Mossback", "shield").sp.Clone();   // a Lab ability since 21 Dec
             Assert.AreEqual("shield", FxCapture.Game.Game.team[Slot].Sp.Kind, "Thorne should be in slot " + Slot);
             yield return FxShowcase.Fire(Slot);
         }

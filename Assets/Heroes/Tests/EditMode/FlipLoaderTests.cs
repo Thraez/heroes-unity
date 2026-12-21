@@ -10,7 +10,7 @@ namespace Heroes.Tests.EditMode
     /// <summary>A fight loads only the flipbooks its team, its boss and the board play, and lets the others go (FlipLoader).</summary>
     public class FlipLoaderTests
     {
-        static readonly string[] Default = { "nuke", "swell", "shield", "frenzy", "banish" };
+        static readonly string[] Default = { "kiln", "swell", "wall", "frenzy", "banish" };
 
         [TearDown] public void Empty() { FlipLoader.Keep(new string[0]); }
 

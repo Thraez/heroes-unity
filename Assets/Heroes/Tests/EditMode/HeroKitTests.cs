@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using Heroes.Logic;
 using Heroes.Presentation;
+using UnityEngine;
 
 namespace Heroes.Tests.EditMode
 {
@@ -25,6 +26,39 @@ namespace Heroes.Tests.EditMode
                     Assert.AreEqual(Data.Heroes[c][p].Name, Rules.NewGame(Opt(TeamPick.Picks(picks))).team[c].Name);
                 }
             Assert.IsTrue(Data.Heroes.All(l => l.Length <= 5), "TeamPickScreen.HeroesOf scales one colour in a team of five");
+        }
+
+        [Test]
+        public void TheProvenLabKitsAreTheDefaults()
+        {
+            var g = Rules.NewGame(Opt(TeamPick.Picks(1, 0, 1, 1, 1), "heropieces"));
+            Assert.AreEqual("kiln", g.team[0].Sp.Kind); Assert.AreEqual("castnet", g.team[1].Sp.Kind); Assert.AreEqual("wall", g.team[2].Sp.Kind);
+            Assert.AreEqual("afterimage", Rules.PowerOf(g.team[4]).Key);
+        }
+
+        // A save from when these were Lab choices names them; the names are gone from the lists, and the default is the same ability.
+        [Test]
+        public void SavedPicksOfTheNewDefaultsStillLandOnThem()
+        {
+            const string prefix = "test.kits.";
+            var s = new SettingsStore(HeroesSettings.CreateWithCodeDefaults(), prefix);
+            try
+            {
+                PlayerPrefs.SetString(prefix + SettingsStore.PrefAbilities, "{\"" + HeroesSettings.AbilityKey("Vessa Coalheart") + "\":\"kiln\",\"" + HeroesSettings.AbilityKey("Thorne Mossback") + "\":\"wall\",\""
+                    + HeroesSettings.AbilityKey("Pell Shoreling") + "\":\"castnet\",\"" + HeroesSettings.PieceKey("Wren Gloamweaver") + "\":\"afterimage\"}");
+                s.Load();
+                var o = Opt(TeamPick.Picks(1, 0, 1, 1, 1), "heropieces"); o.Abilities = AbilityChoices.Picks(s); o.Pieces = AbilityChoices.Pieces(s);
+                var g = Rules.NewGame(o);
+                CollectionAssert.AreEqual(new[] { "kiln", "castnet", "wall" }, g.team.Take(3).Select(h => h.Sp.Kind)); Assert.AreEqual("afterimage", Rules.PowerOf(g.team[4]).Key);
+            }
+            finally { s.DeleteSaved(); }
+        }
+
+        [Test]
+        public void WhatTheyReplacedStaysInTheLab()
+        {
+            foreach (var (hero, id) in new[] { ("Vessa Coalheart", "nuke"), ("Thorne Mossback", "shield"), ("Pell Shoreling", "siphon") }) Assert.AreEqual(id, AbilitySets.VariantOf(hero, id).sp.Kind);
+            Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "moth")); Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "thread"));
         }
 
         // A log's header as PlayRecorder writes it. old: without the defaults, as every log before 21 Dec 2026.

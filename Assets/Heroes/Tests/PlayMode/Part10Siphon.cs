@@ -27,6 +27,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 0, 1, 1, 1 });
             CutsceneDirector.FastOverride = fast;
             var g = FxCapture.Game.Game;
+            g.team[Slot].Sp = AbilitySets.VariantOf("Pell Shoreling", "siphon").sp.Clone();   // a Lab ability since 21 Dec
             Assert.AreEqual("siphon", g.team[Slot].Sp.Kind, "Pell is not in slot " + Slot);
             foreach (var h in g.team) h.Hp = System.Math.Round(h.Max * 0.5);
             yield return FxCapture.Frames(30);

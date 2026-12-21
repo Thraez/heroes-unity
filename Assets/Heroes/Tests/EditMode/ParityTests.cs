@@ -99,11 +99,17 @@ namespace Heroes.Tests.EditMode
         // CinderSwarm 1b2c7272110b8a2985814be110e08d49.
         // Retired with boss damage 6 in a run (RunDmg, was 5), 18 Dec (re-recorded with the harness outside Unity, which
         // reproduced all five hashes first; the four single fights do not change): RunOfThree bdb42c282fddb504a0620836843f78fe.
-        public const string RunOfThree = "6f3302e82e27e5e672d4f4b3fc366240";
-        public const string HollowColossus = "64e26d15b16f4c955d7d229371088886";
-        public const string RimeWarden = "c6cdebf1ed78026f40be2c5c403e11a9";
-        public const string VeilTyrant = "980d391ee94688ca52f94b039bdeda13";
-        public const string CinderSwarm = "5d00f304e0496da97a51dd5608f85de6";
+        // Retired with Kiln Pressure, Living Wall, Cast Net and Afterimage as defaults, 21 Dec (re-recorded with the harness outside Unity,
+        // which reproduced all five first): RunOfThree 6f3302e82e27e5e672d4f4b3fc366240,
+        // HollowColossus 64e26d15b16f4c955d7d229371088886,
+        // RimeWarden c6cdebf1ed78026f40be2c5c403e11a9,
+        // VeilTyrant 980d391ee94688ca52f94b039bdeda13,
+        // CinderSwarm 5d00f304e0496da97a51dd5608f85de6.
+        public const string RunOfThree = "21c02df8f0e4af9da23c6cc9cad9ec11";
+        public const string HollowColossus = "d63a9551beca1818ca42f1ac5d482a6c";
+        public const string RimeWarden = "a391c91d6e0869182183009ffe8b99e4";
+        public const string VeilTyrant = "69a92eb75476f14142c273e7784a501f";
+        public const string CinderSwarm = "83477bc8e514b902d27d0e0c12add07e";
     }
 
     public class ParityTests

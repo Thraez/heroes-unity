@@ -10,10 +10,11 @@ namespace Heroes.Tests.EditMode
     /// <summary>The ideas being tried since 17 Dec (docs/design-guidelines.md, "Being tried now"): the ones that change the rules.</summary>
     public class TryingNowTests
     {
-        // The owner's team: Vessa, Mirel, Thorne, Sola, Wren.
+        // The owner's team: Vessa, Mirel, Thorne, Sola, Wren, with the abilities and pieces they had when these switches were made.
         static Game New(string lab, int boss = 0, int seed = 11)
         {
-            var g = Rules.NewGame(new GameOptions { Seed = seed, Boss = boss, Lab = Lab.Parse("heropieces,hpstart," + lab), Team = TeamPick.Picks(1, 1, 1, 1, 1), Contracts = new string[0], Mode = "moves" });
+            var g = Rules.NewGame(new GameOptions { Seed = seed, Boss = boss, Lab = Lab.Parse("heropieces,hpstart," + lab), Team = TeamPick.Picks(1, 1, 1, 1, 1), Contracts = new string[0], Mode = "moves",
+                Abilities = Data.Former.Select(f => new AbilityPick { Hero = f.Hero, Need = f.Need, Sp = f.Sp }).ToArray(), Pieces = Data.Former.Where(f => f.Piece != null).Select(f => new PiecePick { Hero = f.Hero, Key = f.Piece }).ToArray() });
             g.boss.Hp = g.boss.Max = 1e7; g.boss.Timer = 999; return g;
         }
         static void Steps(Game g, int n, List<GameEvent> o) { for (int i = 0; i < n; i++) { g.ev.Clear(); Rules.Step(g, 1 / 60.0); o.AddRange(g.ev); } }
@@ -133,9 +134,9 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("dive", Rules.PowerOf(g.team[1]).Key); double was = g.dealt; ev = Caught(g, 1);
             Assert.AreEqual("hit", Combo(ev).Str("key")); Assert.Greater(g.dealt, was);
             // and the hero page says so
-            Assert.AreEqual("also hits the boss for 1.5x attack", Rules.ComboText(Data.PieceOption("Wren Gloamweaver", "afterimage")));
-            Assert.AreEqual("also sets off one more nearby blast", Rules.ComboText(Data.PiecePowerOf("Wren Gloamweaver")));
-            StringAssert.Contains("also hits the boss for 1.5x attack", MenuText.PieceLines(new[] { "Wren Gloamweaver" }, n => Data.PieceOption(n, "afterimage"), true)[1]);
+            Assert.AreEqual("also hits the boss for 1.5x attack", Rules.ComboText(Data.PiecePowerOf("Wren Gloamweaver")));
+            Assert.AreEqual("also sets off one more nearby blast", Rules.ComboText(Data.PieceOption("Wren Gloamweaver", "moth")));
+            StringAssert.Contains("also hits the boss for 1.5x attack", MenuText.PieceLines(new[] { "Wren Gloamweaver" }, n => Data.PiecePowerOf(n), true)[1]);
         }
         [Test]
         public void TheHeroPageSaysWhatACaughtPieceAdds()

@@ -76,6 +76,7 @@ namespace Heroes.Tests.PlayMode
             name ??= key;
             yield return BeginWith(colour, pick);
             var hg = FxCapture.Game; var g = hg.Game;
+            g.team[colour].Power = Data.PieceOption(g.team[colour].Name, key);   // null when the piece is the hero's own
             Set(g, rows, at); more?.Invoke(g);
             yield return FxCapture.Frames(20);
             FxCapture.Shot("pm_" + name + "_before");

@@ -80,6 +80,7 @@ namespace Heroes.Logic
         // 15 Dec abilities, first batch (docs/abilities-new.md): Lio feed, Wren shatter, Mirel wash, Garro temper, Brann
         // rekindle, Oska without her heal. The old kinds stay in the rules; their numbers are in Presentation/Data/AbilitySets.cs
         // and Heroes > Data > Abilities switches the hero assets between the two sets.
+        // 21 Dec, final kits (docs/hero-roster.md): Vessa kiln, Thorne wall, Pell castnet. What they had before is in Former below.
         // 15 Dec ramp round (docs/abilities-new.md "Ramp round"): Oska surge, Pyra stoke, Mirel swell, Lio bloom. The kinds
         // they had before (nukex, burn, wash, feed) stay in the rules and in AbilitySets, and the Lab can pick any of them.
         // 15 Dec, owner's pick: Wren banishes her own colour (Eclipse, kind banish); her shatter is a Lab variant now.
@@ -88,17 +89,17 @@ namespace Heroes.Logic
         public static readonly HeroDef[][] Heroes = {
             new[] {
                 H("Pyra Flint", 0, 100, 28, 9, S("Stoke", "stoke", 2, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match, counting the move that filled the bar, add a move of burning, up to #cap more.", pow: 12, rest: 4, moves: 4, cap: 2)),
-                H("Vessa Coalheart", 1, 115, 32, 10, S("Kiln Burst", "nuke", 10, "One huge hit: #hitx attack.")),
+                H("Vessa Coalheart", 1, 115, 32, 10, S("Kiln Pressure", "kiln", 9, "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that went off meanwhile, up to #cap blasts. Fires early if that would finish the boss.", rest: 2, moves: 3, cap: 3)),
                 H("Brann Ashward", 3, 170, 32, 11, S("Rekindle", "rekindle", 7, "Brings fallen heroes back at #pow% health and heals the rest #rest%. Half of any healing a hero can't use becomes a shield.", pow: 0.45, rest: 0.2, heal: 0.5)),
             },
             new[] {
-                H("Pell Shoreling", 0, 120, 28, 9, S("Siphon", "siphon", 8, "Hits for #hitx; every hero heals #pow% of the damage.", pow: 0.1)),
+                H("Pell Shoreling", 0, 120, 28, 9, S("Cast Net", "castnet", 6, "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns. Each match a sunk gem makes right away heals #rest% more.", pow: 0.12, rest: 0.03)),
                 H("Mirel Tidecall", 1, 135, 28, 10, S("Undertow", "swell", 4, "Heals the team #rest%, then #pow% more for every Tide gem you match on the move that filled the bar and your next #moves, up to #cap gems.", pow: 0.02, rest: 0.05, moves: 3, cap: 8)),
                 H("Oska Deepfang", 2, 120, 32, 10, S("Riptide", "surge", 2, "Hits for #hitx. Counts the Tide gems you match on the move that filled the bar and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 2, moves: 3, cap: 10)),
             },
             new[] {
                 H("Moss Tender", 0, 160, 26, 9, S("Rally", "rally", 5, "Fills every other hero's bar by #pow%. Hits for #hitx.", pow: 0.3)),
-                H("Thorne Mossback", 1, 185, 26, 10, S("Bark Ward", "shield", 6, "Every standing hero gets a #pow point shield. Hits for #hitx.", pow: 32)),
+                H("Thorne Mossback", 1, 185, 26, 10, S("Living Wall", "wall", 6, "Hits for #hitx. For the rest of this move and your next #moves, every gem you match gives #pow shield to the standing hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
                 H("Lio Briarshot", 2, 115, 34, 11, S("Overgrowth", "bloom", 2, "Turns up to #pow gems of the most common colour into the colour of another standing hero, picked at random. Hero pieces keep their colour.", pow: 5)),
             },
             new[] {
@@ -146,7 +147,7 @@ namespace Heroes.Logic
         };
 
         // Wren's first piece power (the hero pieces in her row count as side by side). The owner swapped it for Moth on 16 Dec
-        // as too complicated; the rules still know the key "thread".
+        // as too complicated, and Moth made way for Afterimage on 21 Dec. Both stay in the Lab.
         public static readonly PiecePowerDef ThreadPower = new PiecePowerDef("thread", "Thread", true, "The hero pieces in my row count as side by side.");
         // Hero pieces (switch 'heropieces'): what a hero's gem on the board does, by hero name. Passive: works while the piece
         // sits there. Otherwise it fires when the piece is cleared. A hero without an entry has a piece with no power.
@@ -160,7 +161,7 @@ namespace Heroes.Logic
             { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "A match through me or beside me heals standing heroes 2% of their health.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero above my column takes half damage from normal boss hits, spikes and embers, but not from megas.") },
             { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move outside a rush, I can swap with a gem beside me without making a match, and it costs no move.") },
-            { "Wren Gloamweaver", new PiecePowerDef("moth", "Moth", false, "When I am cleared, I wait for the gems to land, then set off the nearest free blast.") },
+            { "Wren Gloamweaver", new PiecePowerDef("afterimage", "Afterimage", false, "When I am cleared, I break the plain gems that land where my match was, or only the one that lands where I was if something else cleared me.") },
             { "Brann Ashward", new PiecePowerDef("hearth", "Hearth", true, "Gems beside me can't freeze, and after each move every Ember gem beside me hits the boss.") },
             { "Oska Deepfang", new PiecePowerDef("hook", "Hook", false, "When I am cleared, up to two nearby plain Tide gems move next to where I was.") },
             { "Lio Briarshot", new PiecePowerDef("graft", "Graft", false, "When I am cleared, the plain gems beside me turn the colour of the standing hero above my column.") },
@@ -171,7 +172,7 @@ namespace Heroes.Logic
         };
         // Other powers a hero's piece can be given for one fight (GameOptions.Pieces, the Lab's ability switch).
         public static readonly Dictionary<string, PiecePowerDef[]> PieceOptions = new Dictionary<string, PiecePowerDef[]> {
-            { "Wren Gloamweaver", new[] { new PiecePowerDef("afterimage", "Afterimage", false, "When I am cleared, I break the plain gems that land where my match was. If I was cleared some other way, only the one that lands where I was."), ThreadPower } },
+            { "Wren Gloamweaver", new[] { new PiecePowerDef("moth", "Moth", false, "When I am cleared, I wait for the gems to land, then set off the nearest free blast."), ThreadPower } },
             { "Oska Deepfang", new[] { new PiecePowerDef("dive", "Dive", true, "Once a move, after I fall two rows in all, I break up to two gems below me.") } },
         };
         public static PiecePowerDef PieceOption(string hero, string key)

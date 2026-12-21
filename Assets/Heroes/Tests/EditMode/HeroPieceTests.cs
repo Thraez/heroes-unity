@@ -680,7 +680,7 @@ namespace Heroes.Tests.EditMode
         public void MothSetsOffTheNearestBlastAfterTheFall()
         {
             // Wren at 11 is matched in a column (6, 11, 16). Blasts far and near: the near one goes, and only that one.
-            Game G(params int[] blasts) { var x = New(picks: new[] { 2, 2, 2, 2, 1 }); Set(x, ColumnOf(4), (4, 11)); foreach (int b in blasts) x.sg[b] = 1; Rules.SwapGems(x, 16, 17); return x; }
+            Game G(params int[] blasts) { var x = New(picks: new[] { 2, 2, 2, 2, 1 }); x.team[4].Power = Data.PieceOption("Wren Gloamweaver", "moth"); Set(x, ColumnOf(4), (4, 11)); foreach (int b in blasts) x.sg[b] = 1; Rules.SwapGems(x, 16, 17); return x; }
             var g = G(13, 24); var ev = Step1(g); var p = Ops(ev, "power").Single();
             Assert.AreEqual("moth", p.Str("key")); Assert.AreEqual(11, p.Int("j")); Assert.AreEqual(4, p.Int("slot")); Assert.AreEqual(13, p.Int("to"));
             Assert.Greater(ev.IndexOf(p), ev.FindIndex(e => e.T == "fall"), "it flies after the fall");

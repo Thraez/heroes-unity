@@ -49,6 +49,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 });
             yield return FxCapture.Frames(30);
             var g = FxCapture.Game.Game;
+            g.team[0].Sp = AbilitySets.VariantOf("Vessa Coalheart", "nuke").sp.Clone();   // a Lab ability since 21 Dec
             Assert.AreEqual("nuke", g.team[0].Sp.Kind, "Vessa should be in slot 0");
             yield return FxShowcase.Fire(0);
             yield return UntilT(0.78f);
@@ -70,6 +71,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 });
             CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
+            FxCapture.Game.Game.team[0].Sp = AbilitySets.VariantOf("Vessa Coalheart", "nuke").sp.Clone();
             Assert.AreEqual("nuke", FxCapture.Game.Game.team[0].Sp.Kind, "Vessa should be in slot 0");
             yield return FxShowcase.Fire(0);
             yield return Abil2Kit.HitShots("vessa-coalheart");

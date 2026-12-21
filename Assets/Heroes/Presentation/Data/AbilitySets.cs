@@ -57,17 +57,21 @@ namespace Heroes.Presentation
         };
 
         /// <summary>
-        /// The third batch (16 Dec, docs/hero-swaps-brief.md): five abilities the owner asked to try beside the ones in the data.
-        /// Like Batch2 they are for the Lab's ability switch only, and their cutscenes reuse effects the game already had.
+        /// What is left of the third batch (16 Dec, docs/hero-swaps-brief.md): abilities the owner asked to try beside the ones in the
+        /// data. Cast Net, Living Wall and Kiln Pressure moved into the data on 21 Dec, as the owner played them in every run.
         /// </summary>
         public static readonly Entry[] Batch3 =
         {
-            new Entry("Pell Shoreling", 9, S("Cast Net", "castnet", 6, "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns. Each match a sunk gem makes right away heals #rest% more.", pow: 0.12, rest: 0.03)),
-            new Entry("Thorne Mossback", 10, S("Living Wall", "wall", 6, "Hits for #hitx. For the rest of this move and your next #moves, every gem you match gives #pow shield to the standing hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
-            new Entry("Vessa Coalheart", 10, S("Kiln Pressure", "kiln", 9, "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that went off meanwhile, up to #cap blasts. Fires early if that would finish the boss.", rest: 2, moves: 3, cap: 3)),
             new Entry("Lio Briarshot", 11, S("Longshot", "longshot", 6, "Hits for #hitx. Your next #pow{ line| lines} of three or four made by your swap each grow by one gem, if a plain gem sits at an end.", pow: 2)),
             new Entry("Quill Marrow", 9.5, S("Reread", "reread", 8, "Copies the damage, healing and shields of the last ability an ally used. Hits for at least #hitx. Copied healing does not raise the fallen.")),
         };
+
+        /// <summary>
+        /// The abilities the final kits replaced (21 Dec, docs/hero-roster.md). Their numbers are in Data.Former, because the
+        /// rules need them too, to replay old logs.
+        /// </summary>
+        public static readonly Entry[] Former = { F("Vessa Coalheart"), F("Thorne Mossback"), F("Pell Shoreling") };
+        static Entry F(string hero) { var f = Data.FormerOf(hero); return new Entry(hero, f.Need, f.Sp); }
 
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
         public sealed class Variant
@@ -94,9 +98,9 @@ namespace Heroes.Presentation
             { "Oska Deepfang", new[] { new Variant("nukex", "Hits for Tide gems on the board", In(Batch1, "Oska Deepfang")), new Variant("nukex-heal", "Hits for Tide gems on the board, and heals", In(Old, "Oska Deepfang")) } },
             { "Pyra Flint", new[] { new Variant("burn", "A burn that does not grow", In(Old, "Pyra Flint")) } },
             { "Dawn Kestrel", new[] { new Variant("sunspot", "Match the middle to delay the boss", In(Batch2, "Dawn Kestrel")) } },
-            { "Pell Shoreling", new[] { new Variant("castnet", "Cast Net: sinks the Tide gems", In(Batch3, "Pell Shoreling")) } },
-            { "Thorne Mossback", new[] { new Variant("wall", "Living Wall: matches shield", In(Batch3, "Thorne Mossback")) } },
-            { "Vessa Coalheart", new[] { new Variant("kiln", "Kiln Pressure: blasts build a bigger hit", In(Batch3, "Vessa Coalheart")) } },
+            { "Pell Shoreling", new[] { new Variant("siphon", "Siphon: heals from the hit", In(Former, "Pell Shoreling")) } },
+            { "Thorne Mossback", new[] { new Variant("shield", "Bark Ward: a shield for everyone", In(Former, "Thorne Mossback")) } },
+            { "Vessa Coalheart", new[] { new Variant("nuke", "Kiln Burst: one hit at once", In(Former, "Vessa Coalheart")) } },
             { "Quill Marrow", new[] { new Variant("reread", "Reread: repeats an ally", In(Batch3, "Quill Marrow")) } },
             { "Orrin Stonevow", new[] { new Variant("bash", "Hits with the shield he kept", In(Batch2, "Orrin Stonevow")) } },
         };
@@ -129,6 +133,7 @@ namespace Heroes.Presentation
             foreach (var e in Batch1) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Batch2) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Batch3) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
+            foreach (var e in Former) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
         }
 
         /// <summary>A hero and an ability for an old-set kind, for the Lab preview. False when no old hero had the kind.</summary>
@@ -138,6 +143,7 @@ namespace Heroes.Presentation
             foreach (var e in Old) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Batch2) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Batch3) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
+            foreach (var e in Former) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             hero = null; sp = null; return false;
         }
     }
