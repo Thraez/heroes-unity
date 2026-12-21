@@ -37,7 +37,7 @@ namespace Heroes.Tests.EditMode
         {
             for (int seed = 1; seed < 400; seed++)
             {
-                var g = Rules.NewGame(new GameOptions { Seed = seed, Boss = 0, Mode = "moves", Lab = Lab.Parse(Full + ",quickchain") });
+                var g = Rules.NewGame(new GameOptions { Seed = seed, Boss = 0, Mode = "moves", Lab = Lab.Parse("fusion,combo,quickchain") });   // no hero pieces: their free steps make no match
                 for (int move = 0; move < 30 && !g.over; move++)
                 {
                     for (int i = 0; i < 2000 && !g.over && !Rules.CanSwap(g); i++) { Rules.Step(g, 1.0 / 60); g.ev.Clear(); }
