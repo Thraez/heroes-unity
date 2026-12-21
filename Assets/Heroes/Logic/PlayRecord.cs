@@ -214,6 +214,7 @@ namespace Heroes.Logic
             {
                 ["k"] = "head", ["format"] = Format, ["dt"] = dt,
                 ["options"] = OptionsJson(o, G.seed),
+                ["defaults"] = DefaultsJson(o),
                 ["fights"] = G.fights, ["bosses"] = G.fights.Select(i => (object)Data.Bosses[i].Name).ToList(),
                 ["single"] = G.single, ["mode"] = G.mode, ["level"] = G.level, ["rank"] = G.rank,
                 ["labOn"] = LabOn(G.lab),
@@ -223,11 +224,26 @@ namespace Heroes.Logic
             File.Add(h); File.Flush();
         }
 
+        // What the heroes with no pick had by default when this was written, in full and before level and rank, so a later
+        // change of a default cannot change the replay. Same shape as the picks in the options.
+        Dictionary<string, object> DefaultsJson(GameOptions o)
+        {
+            var ab = new List<object>(); var pc = new List<object>();
+            foreach (var h in G.team)
+            {
+                var d = Data.Heroes[h.C][h.Pick];
+                if (o.Abilities == null || !o.Abilities.Any(a => a != null && a.Hero == h.Name && a.Sp != null)) ab.Add(new Dictionary<string, object> { ["hero"] = h.Name, ["need"] = d.Need, ["sp"] = SpJson(d.Sp) });
+                var p = Rules.PowerOf(h);
+                if (h.Power == null && p != null) pc.Add(new Dictionary<string, object> { ["hero"] = h.Name, ["key"] = p.Key });
+            }
+            return new Dictionary<string, object> { ["abilities"] = ab, ["pieces"] = pc };
+        }
+
         static object TeamJson(Hero h) => new Dictionary<string, object>
         {
             ["slot"] = h.Slot, ["c"] = h.C, ["pick"] = h.Pick, ["name"] = h.Name, ["rarity"] = h.R, ["hp"] = h.Max, ["atk"] = h.Atk, ["need"] = h.Need,
             ["ability"] = h.Sp != null ? h.Sp.Name : null, ["kind"] = h.Sp != null ? h.Sp.Kind : null, ["passive"] = h.Passive, ["want"] = h.Want,
-            ["power"] = h.Power != null ? h.Power.Name : null, ["bench"] = h.Bench,
+            ["power"] = Rules.PowerOf(h)?.Name, ["piece"] = Rules.PowerOf(h)?.Key, ["bench"] = h.Bench,
         };
 
         public static List<object> LabOn(Lab lab)

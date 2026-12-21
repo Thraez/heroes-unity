@@ -115,6 +115,22 @@ namespace Heroes.Logic
             },
         };
 
+        /// <summary>
+        /// What a hero had by default before its default changed: the bar, the ability and the piece power (null: that part did
+        /// not change). Two readers: play logs from before 21 Dec 2026, which name a default ability only by its kind
+        /// (PlayReplay), and the Lab's ability switch, which still offers these (Presentation/Data/AbilitySets.cs).
+        /// </summary>
+        public sealed class FormerDef { public string Hero, Piece; public double Need; public SpDef Sp; }
+        public static readonly FormerDef[] Former = {
+            new FormerDef { Hero = "Vessa Coalheart", Need = 10, Sp = S("Kiln Burst", "nuke", 10, "One huge hit: #hitx attack.") },
+            new FormerDef { Hero = "Thorne Mossback", Need = 10, Sp = S("Bark Ward", "shield", 6, "Every standing hero gets a #pow point shield. Hits for #hitx.", pow: 32) },
+            new FormerDef { Hero = "Pell Shoreling", Need = 9, Sp = S("Siphon", "siphon", 8, "Hits for #hitx; every hero heals #pow% of the damage.", pow: 0.1) },
+            new FormerDef { Hero = "Mirel Tidecall", Need = 10, Piece = "spring", Sp = S("Undertow", "swell", 4, "Heals the team #rest%, then #pow% more for every Tide gem you match on the move that filled the bar and your next #moves, up to #cap gems.", pow: 0.02, rest: 0.05, moves: 3, cap: 8) },
+            new FormerDef { Hero = "Sola Brightstep", Need = 10, Sp = S("Quickstep", "frenzy", 6, "Rush: for #pow seconds the boss can't attack. Swaps still count for score. The clock waits while gems fall, and this bar stays empty until the rush ends. Hits for #hitx.", pow: 6, rest: 0.4) },
+            new FormerDef { Hero = "Wren Gloamweaver", Need = 10, Piece = "moth", Sp = S("Eclipse", "banish", 4, "Breaks every Dusk gem not in a shell, and no new Dusk gems fall for your next #pow{ swap| swaps}.", pow: 2) },
+        };
+        public static FormerDef FormerOf(string hero) { foreach (var f in Former) if (f.Hero == hero) return f; return null; }
+
         public const double WantHurt = 0.6, WantAbility = 0.9;   // charge the 'hurt' and 'ability' wants give
         static string Plain(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         // Step 5 wants (switch 'wants'): each hero has one trigger that charges its bar more.
