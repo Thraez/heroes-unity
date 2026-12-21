@@ -85,7 +85,7 @@ namespace Heroes.Logic.Bots
         public int Locks;
 
         // What things are worth, in points of boss damage.
-        const double Blast = 220, Prism = 380, Health = 900, Down = 900, RushSecond = 90, Daze = 350, MegaStop = 350, CounterStop = 3000;
+        const double Blast = 220, Prism = 380, Health = 900, Down = 900, RushSecond = 90, FreeSwap = 180, Daze = 350, MegaStop = 350, CounterStop = 3000;
 
         Rng brng;
 
@@ -102,7 +102,7 @@ namespace Heroes.Logic.Bots
                 case "feed": case "bloom": case "convert": case "temper": x = s.Hit + 16; break;
                 case "shatter": case "wash": x = s.Hit + 9; break;
                 case "banish": case "ban": x = s.Hit + 6; break;
-                case "frenzy": case "forge": x = s.Hit + 14; break;
+                case "frenzy": case "forge": case "doublestep": x = s.Hit + 14; break;
                 case "kiln": x = s.Hit + s.Rest * 1.5; break;
                 case "longshot": x = s.Hit + 10; break;
                 case "castnet": x = s.Hit + 10; break;
@@ -137,6 +137,7 @@ namespace Heroes.Logic.Bots
                 }
             }
             if (g.rush > 0) v += RushSecond * g.rush;
+            foreach (var r in g.ramps) if (r.Kind == "doublestep" && r.H.Hp > 0) v += FreeSwap * (r.N + r.Left - (r.Born > g.made ? 0 : 1));
             foreach (var h in g.team) if (h.Hp > 0) v += 0.8 * Blast * h.Shots;
             foreach (var u in g.burns) v += 0.9 * u.Per * u.Left;
             foreach (var r in g.ramps) if (r.Kind == "kiln") v += 0.9 * r.H.Atk * g.atkMul * (r.Base + r.Per * Math.Min(r.Cap, r.N + 0.4 * r.Left)); else if (r.Kind == "surge") v += 0.9 * r.H.Atk * r.Per * Math.Min(r.Cap, r.N + 2 * r.Left);

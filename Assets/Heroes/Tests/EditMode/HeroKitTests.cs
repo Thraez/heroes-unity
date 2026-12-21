@@ -57,7 +57,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void WhatTheyReplacedStaysInTheLab()
         {
-            foreach (var (hero, id) in new[] { ("Vessa Coalheart", "nuke"), ("Thorne Mossback", "shield"), ("Pell Shoreling", "siphon"), ("Mirel Tidecall", "swell") }) Assert.AreEqual(id, AbilitySets.VariantOf(hero, id).sp.Kind);
+            foreach (var (hero, id) in new[] { ("Vessa Coalheart", "nuke"), ("Thorne Mossback", "shield"), ("Pell Shoreling", "siphon"), ("Mirel Tidecall", "swell"), ("Sola Brightstep", "frenzy") }) Assert.AreEqual(id, AbilitySets.VariantOf(hero, id).sp.Kind);
             Assert.IsNotNull(Data.PieceOption("Mirel Tidecall", "spring"));
             Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "moth")); Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "thread"));
         }
@@ -159,6 +159,68 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(j / 5 == 4, g.hpLow[1], "seed " + seed); if (j / 5 == 4) low++;
             }
             Assert.Greater(low, 0);
+        }
+
+        // ---- Double Step ----
+
+        // Sola's window is open, the board is set, and nobody is about to cast.
+        static Game Stepping(string lab = "heropieces")
+        {
+            var g = Rules.NewGame(Opt(TeamPick.Picks(1, 1, 1, 1, 1), lab)); Set(g, Still);
+            var ev = Cast(g, 3); Assert.AreEqual("doublestep", ev.Single(e => e.T == "special").Str("kind")); Assert.IsTrue(ev.Any(e => e.T == "bosshit")); Settle(g);
+            Assert.IsTrue(Rules.FreeSwapReady(g)); return g;
+        }
+        // A fresh board, and the swap that lines up three Ember on it; returns everything until the board rests.
+        static List<GameEvent> Swap(Game g) { Set(g, SwapDown); Assert.IsTrue(Rules.SwapGems(g, 15, 20)); var o = g.ev.ToList(); o.AddRange(Settle(g)); return o; }
+        static Ramp Steps(Game g) => g.ramps.SingleOrDefault(r => r.Kind == "doublestep");
+
+        [Test]
+        public void DoubleStepGivesTwoSwapsInEachOfThreeMoves()
+        {
+            var g = Stepping(); int made = g.made, turn = g.turn, ticks = g.ticks; g.ban = new Ban { C = 2, Left = 9 };
+            for (int i = 1; i <= 3; i++)
+            {
+                Assert.IsTrue(Rules.FreeSwapReady(g)); Swap(g); Assert.AreEqual(made + i - 1, g.made, "the first swap is free"); Assert.AreEqual(ticks + i - 1, g.ticks, "the boss clock stands"); Assert.AreEqual(10 - i, g.ban.Left);
+                Assert.IsFalse(Rules.FreeSwapReady(g)); Assert.AreEqual(4 - i, Steps(g).Left);
+                Swap(g); Assert.AreEqual(made + i, g.made, "the second one pays"); Assert.AreEqual(ticks + i, g.ticks); Assert.AreEqual(9 - i, g.ban.Left);
+                Assert.AreEqual(turn + i, g.turn, "both are one turn");
+            }
+            Assert.IsNull(Steps(g)); Assert.IsFalse(Rules.FreeSwapReady(g)); Swap(g); Assert.AreEqual(made + 4, g.made);
+        }
+
+        [Test]
+        public void AFreeSwapNeedsAMatchAndLightFeetAddsNoThirdOne()
+        {
+            var g = Stepping(); int made = g.made;
+            Set(g, Still, (3, 3), (0, 0)); Assert.IsFalse(Rules.SwapGems(g, 12, 13), "no match, no swap"); Assert.IsTrue(Rules.FreeSwapReady(g));
+            Assert.IsTrue(Rules.SwapGems(g, 0, 1), "a hero piece may step without a match"); Settle(g); Assert.AreEqual(made + 1, g.made, "but that is the paid move"); Assert.IsTrue(Rules.FreeSwapReady(g));
+            Swap(g); Assert.AreEqual(made + 1, g.made); Set(g, Still, (3, 3)); Assert.IsTrue(Rules.FreeStepReady(g)); Assert.IsTrue(Rules.SwapGems(g, 3, 8)); Settle(g); Assert.AreEqual(made + 1, g.made, "her free step");
+            Assert.IsFalse(Rules.FreeStepReady(g), "once a turn"); Swap(g); Assert.AreEqual(made + 2, g.made, "then the next match pays");
+        }
+
+        [Test]
+        public void TheTwoSwapsShareTheOnceAMoveLimits()
+        {
+            var g = Stepping(); void Dip() { Set(g, SwapDown, (1, 15)); g.hpLow[1] = false; Assert.IsTrue(Rules.SwapGems(g, 15, 20)); }
+            Dip(); Assert.AreEqual(1, Heals(g.ev)); Settle(g); Dip(); Assert.AreEqual(0, Heals(g.ev), "Buoy healed on the free swap already"); Settle(g); Dip(); Assert.AreEqual(1, Heals(g.ev), "a new turn");
+        }
+
+        [Test]
+        public void DoubleStepCastInsideAFreeSwapKeepsItsThreeMoves()
+        {
+            var g = Stepping(); Set(g, SwapDown); int made = g.made; Assert.IsTrue(Rules.SwapGems(g, 15, 20)); Full(g, 3); Settle(g); Assert.AreEqual(made, g.made);
+            if (Rules.FreeSwapReady(g)) Assert.Fail("the paid swap of this turn is still to come"); Assert.AreEqual(3, Steps(g).Left);
+            Swap(g); Assert.AreEqual(made + 1, g.made); Assert.AreEqual(3, Steps(g).Left); Assert.IsTrue(Rules.FreeSwapReady(g));
+        }
+
+        [Test]
+        public void DoubleStepIsLostWhenSheFallsAndWaitsInARush()
+        {
+            var g = Stepping(); g.rush = 5; Assert.IsFalse(Rules.FreeSwapReady(g)); g.rush = 0; Assert.IsTrue(Rules.FreeSwapReady(g));
+            g.team[3].Hp = 0; Assert.IsFalse(Rules.FreeSwapReady(g)); int made = g.made; Swap(g); Assert.AreEqual(made + 1, g.made); Assert.IsNull(Steps(g));
+            g = On(Still); g.team[3].Hp = 0; Full(g, 3); Assert.IsFalse(Settle(g).Any(e => e.T == "special"), "the fallen do not cast");
+            // frozen gems and shells refuse a free swap as they refuse any other
+            g = Stepping(); Set(g, SwapDown); g.ice[15] = 3; Assert.IsFalse(Rules.SwapGems(g, 15, 20)); g.ice[15] = 0; g.piece[20] = new Piece { K = "shell", N = 2 }; Assert.IsFalse(Rules.SwapGems(g, 15, 20)); Assert.IsTrue(Rules.FreeSwapReady(g));
         }
 
         [Test]

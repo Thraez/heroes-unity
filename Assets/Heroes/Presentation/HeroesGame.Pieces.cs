@@ -406,7 +406,7 @@ namespace Heroes.Presentation
         {
             if (string.IsNullOrEmpty(text) || hNoteText == null) return;
             if (hNoteT > 0 && hNoteText.text != pieceNoteText) return;
-            if (passive && ValidSlot(slot)) { if (pieceNoteMove[slot] == g.made) return; pieceNoteMove[slot] = g.made; }
+            if (passive && ValidSlot(slot)) { if (pieceNoteMove[slot] == g.turn) return; pieceNoteMove[slot] = g.turn; }
             var col = ValidSlot(slot) ? cols[Mathf.Clamp(g.team[slot].C, 0, 4)] : Tuning<HeroPieceTuning>.I.linkColour;
             Note(text, col, Tuning<HeroPieceTuning>.I.noteSeconds);
             pieceNoteText = hNoteText.text;

@@ -62,7 +62,7 @@ namespace Heroes.Logic
         /// <summary>Light Feet can be used now: Sola's piece works, its free step is not spent this move, and no Rush runs.</summary>
         public static bool FreeStepReady(Game g)
         {
-            if (g.hpc == null || g.rush > 0 || g.hpStepMade == g.made) return false;
+            if (g.hpc == null || g.rush > 0 || g.hpStepMade == g.turn) return false;
             for (int s = 0; s < g.team.Length; s++) if (PowerCell(g, s, "lightfeet") >= 0) return true;
             return false;
         }
@@ -174,10 +174,10 @@ namespace Heroes.Logic
             return teams;
         }
         // Each hero in a group gains charge, once per hero per move; the first group of three or more in a move also lands one
-        // joint hit for the summed attack. A move lasts until the next swap (g.made).
+        // joint hit for the summed attack. A move lasts until the next swap that starts a turn (g.turn).
         static void PayHeroTeams(Game g, List<HeroTeam> teams)
         {
-            if (g.hpMove != g.made) { g.hpMove = g.made; g.hpJoint = false; Array.Clear(g.hpPaid, 0, g.hpPaid.Length); }
+            if (g.hpMove != g.turn) { g.hpMove = g.turn; g.hpJoint = false; Array.Clear(g.hpPaid, 0, g.hpPaid.Length); }
             foreach (var t in teams)
             {
                 if (t.Thread >= 0) Ev(g, PowerEvent(g, t.ThreadCell, t.Thread, "thread"));
@@ -232,8 +232,8 @@ namespace Heroes.Logic
             for (int s = 0; s < g.team.Length; s++)
             {
                 int j = HeroCell(g, s); bool low = j >= 0 && j / Gemc == g.GR - 1, came = low && !g.hpLow[s]; g.hpLow[s] = low;
-                if (!came || PowerCell(g, s, "buoy") < 0 || g.hpLowMove[s] == g.made) continue;
-                g.hpLowMove[s] = g.made; HealLiving(g, BuoyHeal); Ev(g, PowerEvent(g, j, s, "buoy"));
+                if (!came || PowerCell(g, s, "buoy") < 0 || g.hpLowMove[s] == g.turn) continue;
+                g.hpLowMove[s] = g.turn; HealLiving(g, BuoyHeal); Ev(g, PowerEvent(g, j, s, "buoy"));
             }
         }
 
@@ -382,14 +382,14 @@ namespace Heroes.Logic
         // Ditto: the biggest match of this move so far, by the damage it did; a move lasts until the next counted swap.
         static void KeepTop(Game g, List<Hero> who, double mul, double did)
         {
-            if (g.hpTopMove != g.made) { g.hpTopMove = g.made; g.hpTop = g.hpTopSeen = 0; }
+            if (g.hpTopMove != g.turn) { g.hpTopMove = g.turn; g.hpTop = g.hpTopSeen = 0; }
             if (did <= g.hpTopSeen) return;
             double atk = 0; foreach (var x in who) atk += x.Atk;
             g.hpTopSeen = did; g.hpTop = atk / who.Count * g.atkMul * mul; g.hpTopC = who[0].C; g.hpTopSlot = who[0].Slot;
         }
         static void Ditto(Game g, int j, int s)
         {
-            if (g.hpTopMove != g.made || g.hpTop <= 0) return;
+            if (g.hpTopMove != g.turn || g.hpTop <= 0) return;
             Ev(g, PowerEvent(g, j, s, "ditto").Add("c", g.hpTopC).Add("by", g.hpTopSlot)); HitBoss(g, g.hpTop * DittoMul, g.hpTopC, true, g.hpTopSlot);
         }
 
@@ -403,7 +403,7 @@ namespace Heroes.Logic
         static void HeroStepEvent(Game g, int a, int b, bool free)
         {
             int j = g.hpc[b] >= 0 && !(free && !LightFeetAt(g, b)) ? b : a;
-            if (free) { g.hpStepMade = g.made; g.hpFires[g.hpc[j]]++; }
+            if (free) { g.hpStepMade = g.turn; g.hpFires[g.hpc[j]]++; }
             Ev(g, Hp("step").Add("j", j).Add("slot", g.hpc[j]).Add("free", free));
         }
 
@@ -431,7 +431,7 @@ namespace Heroes.Logic
         // blast under him goes off. With nothing he can break he has not dived yet and may still do it later in the move.
         static void Dive(Game g, int[] was)
         {
-            if (g.hpDiveMove != g.made) { g.hpDiveMove = g.made; Array.Clear(g.hpDive, 0, g.hpDive.Length); }
+            if (g.hpDiveMove != g.turn) { g.hpDiveMove = g.turn; Array.Clear(g.hpDive, 0, g.hpDive.Length); }
             for (int s = 0; s < was.Length; s++)
             {
                 int j = was[s] >= 0 ? HeroCell(g, s) : -1; if (j < 0 || g.hpDive[s] < 0) continue;

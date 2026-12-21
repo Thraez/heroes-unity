@@ -23,16 +23,15 @@ MonoBehaviour:
   passive: 
   want: chain
   ability:
-    name: Quickstep
-    kind: frenzy
-    text: 'Rush: for #pow seconds the boss can''t attack. Swaps still count for score.
-      The clock waits while gems fall, and this bar stays empty until the rush ends.
-      Hits for #hitx.'
-    pow: 6
+    name: Double Step
+    kind: doublestep
+    text: Hits for #hitx. For your next #moves moves you get an extra swap first,
+      and it costs no move.
+    pow: 0
     hit: 6
-    rest: 0.4
+    rest: 0
     heal: 0
-    moves: 0
+    moves: 3
     cap: 0
   abilityLine: 
   abilityLineFor: 
@@ -41,7 +40,6 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Sola Brightstep","slug":"sola-brightstep","colour":3,"pick":1,"rarity":1,"hp":120.0,"atk":28.0,"need":10.0,"passive":"","want":"chain","ability":{"name":"Quickstep","kind":"frenzy","text":"Rush:
-    for #pow seconds the boss can''t attack. Swaps still count for score. The clock
-    waits while gems fall, and this bar stays empty until the rush ends. Hits for
-    #hitx.","pow":6.0,"hit":6.0,"rest":0.4,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+  codeBaseline: '{"heroName":"Sola Brightstep","slug":"sola-brightstep","colour":3,"pick":1,"rarity":1,"hp":120.0,"atk":28.0,"need":10.0,"passive":"","want":"chain","ability":{"name":"Double
+    Step","kind":"doublestep","text":"Hits for #hitx. For your next #moves moves
+    you get an extra swap first, and it costs no move.","pow":0.0,"hit":6.0,"rest":0.0,"heal":0.0,"moves":3.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

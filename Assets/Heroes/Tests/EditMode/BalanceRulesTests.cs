@@ -133,7 +133,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void ARushDoesNotChargeItsOwnCaster()
         {
-            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 }); var sola = g.team[3]; sola.Charge = 0; g.rush = 5; g.rushMax = 5;
+            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 }); var sola = g.team[3]; sola.Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone(); sola.Charge = 0; g.rush = 5; g.rushMax = 5;
             var add = typeof(Rules).GetMethod("AddCharge", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             add.Invoke(null, new object[] { g, sola, 1.0 }); Assert.AreEqual(0, sola.Charge);
             add.Invoke(null, new object[] { g, g.team[0], 1.0 }); Assert.AreEqual(1, g.team[0].Charge, "the others charge");
@@ -146,6 +146,7 @@ namespace Heroes.Tests.EditMode
         public void RushIsLongerAndWaitsAfterEachResolve()
         {
             var g = New(0, picks: new[] { 0, 0, 0, 1, 0 });   // Sola Brightstep in slot 3
+            g.team[3].Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone();
             Assert.AreEqual("frenzy", g.team[3].Sp.Kind);
             int timer = g.boss.Timer;
             Fire(g, 3);
@@ -176,7 +177,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void RushEndsEvenForAFastSwapper()
         {
-            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 });
+            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 }); g.team[3].Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone();
             Fire(g, 3);
             Assert.AreEqual(6, g.rush, 1e-9);
             Assert.AreEqual(6 * Data.RushGraceShare, g.rushGrace, 1e-9);
@@ -619,7 +620,7 @@ namespace Heroes.Tests.EditMode
         static System.Collections.Generic.List<string> WalkSet(int? boss, int[] set, out Game last, int seed = 7919)
         {
             var log = new System.Collections.Generic.List<string>(); var names = new System.Collections.Generic.List<string>();
-            var bot = new Heroes.Logic.Bots.HeroesBot { Boss = boss, Bosses = set, Log = _ => { } };
+            var bot = new Heroes.Logic.Bots.HeroesBot { Boss = boss, Bosses = set, Log = _ => { }, Abilities = new[] { new AbilityPick { Hero = "Sola Brightstep", Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone() } } };   // with her Rush the careful bot gets through all four
             bot.AfterStep = g => { foreach (var h in g.team) h.Hp = h.Max; if (names.Count == 0 || names[names.Count - 1] != g.boss.D.Name) names.Add(g.boss.D.Name); foreach (var e in g.ev) log.Add(e.T + " " + g.t + " " + g.boss.Hp); };
             last = bot.Run(seed, TeamPick.Picks(1, 1, 1, 1, 1), true).game; log.Insert(0, string.Join("|", names)); return log;
         }

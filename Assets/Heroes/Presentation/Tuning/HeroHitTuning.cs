@@ -121,7 +121,7 @@ namespace Heroes.Presentation
                 case "nuke": case "kiln": return vessa; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
                 case "swell": case "healx": case "hightide": return mirel; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
                 case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": case "longshot": return lio; case "rally": return moss;
-                case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": return orrin; case "frenzy": return sola;
+                case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": return orrin; case "frenzy": case "doublestep": return sola;
                 case "banish": return wren; case "lastx": return ione; case "hex": return vey; case "stash": case "reread": return quill;
                 default: return none;
             }

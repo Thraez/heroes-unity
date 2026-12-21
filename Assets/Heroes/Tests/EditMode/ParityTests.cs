@@ -111,11 +111,17 @@ namespace Heroes.Tests.EditMode
         // RimeWarden a391c91d6e0869182183009ffe8b99e4,
         // VeilTyrant 69a92eb75476f14142c273e7784a501f,
         // CinderSwarm 83477bc8e514b902d27d0e0c12add07e.
-        public const string RunOfThree = "40667c36af5297abfe80450060600846";
-        public const string HollowColossus = "4cdf0b9e51323c6a14ff1063a531eca3";
-        public const string RimeWarden = "b78d13771c0dba603a8001101adde1be";
-        public const string VeilTyrant = "5dd31562bf5edc70917d71b5bf086041";
-        public const string CinderSwarm = "5afb1c99af7e14a4a0591f8b2d4d8184";
+        // Retired with Double Step is Sola's ability, 22 Dec (re-recorded with the harness outside Unity,
+        // which reproduced all five first): RunOfThree 40667c36af5297abfe80450060600846,
+        // HollowColossus 4cdf0b9e51323c6a14ff1063a531eca3,
+        // RimeWarden b78d13771c0dba603a8001101adde1be,
+        // VeilTyrant 5dd31562bf5edc70917d71b5bf086041,
+        // CinderSwarm 5afb1c99af7e14a4a0591f8b2d4d8184.
+        public const string RunOfThree = "7c5db250f946c26c2f2a378973961187";
+        public const string HollowColossus = "d6fa519ece39570f3ce015156e0f49ad";
+        public const string RimeWarden = "1727afc8528eec5c827ad58daf1de3c0";
+        public const string VeilTyrant = "793d9f7a401b2eda1d1871de8f5a6435";
+        public const string CinderSwarm = "e3c4e3b5e0093287f8bfb90e16a2c316";
     }
 
     public class ParityTests

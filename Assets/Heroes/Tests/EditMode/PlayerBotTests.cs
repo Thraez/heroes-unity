@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Heroes.Logic;
 using Heroes.Logic.Bots;
+using Heroes.Presentation;
 using NUnit.Framework;
 
 namespace Heroes.Tests.EditMode
@@ -72,13 +73,16 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        // Sola with her old Rush for both: the careful bot takes the best swap of the moment and never plans the pair a Double
+        // Step gives, so since 22 Dec it seldom wins with the default team, and there would be nothing to compare.
+        static readonly AbilityPick[] Quickstep = new[] { new AbilityPick { Hero = "Sola Brightstep", Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone() } };
         static List<double> Moves(int boss, bool player)
         {
             var o = new List<double>();
             for (int s = 1; s <= 16; s++)
             {
-                var r = player ? new PlayerBot { Lab = Lab.Parse(Full), Boss = boss, Samples = 2 }.Run(s * 7919 + 13, Team(1, 1, 1, 1, 1))
-                    : new HeroesBot { Lab = Lab.Parse(Full), Boss = boss, Log = _ => { } }.Run(s * 7919 + 13, Team(1, 1, 1, 1, 1), true);
+                var r = player ? new PlayerBot { Lab = Lab.Parse(Full), Boss = boss, Samples = 2, Abilities = Quickstep }.Run(s * 7919 + 13, Team(1, 1, 1, 1, 1))
+                    : new HeroesBot { Lab = Lab.Parse(Full), Boss = boss, Log = _ => { }, Abilities = Quickstep }.Run(s * 7919 + 13, Team(1, 1, 1, 1, 1), true);
                 if (r.won) o.Add(r.made);
             }
             return o;

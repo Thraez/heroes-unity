@@ -30,6 +30,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: Team());
             CutsceneDirector.FastOverride = fast;
             yield return FxCapture.Frames(30);
+            FxCapture.Game.Game.team[Slot].Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone();   // Quickstep is a Lab variant since 22 Dec
             Assert.AreEqual("frenzy", FxCapture.Game.Game.team[Slot].Sp.Kind);
         }
 
