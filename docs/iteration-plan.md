@@ -63,3 +63,37 @@ rule per boss. A marked hard fight near the end and stars on each. Built from bo
 ## Results
 
 Each round writes what was measured, what passed and what was dropped here.
+
+### Round 1, bet 0: is a fusion worth it? (22 December)
+
+Tool: `Tools/fusionworth/`. It replays the six logs with the rules each was played on (the five finished ones replay exactly; the
+sixth was cut off after 34 moves and has no end to check). 156 boards had two specials touching; on 154 of them the rules allowed a
+fusion. On each, every legal swap was played with 200 different sets of falling gems. The best swap was picked on half of them and
+scored on the other half, so luck in the picking does not count.
+
+| Best fusion on the board | Boards | Fusion wins, this move | Damage, fusion / best other | Fusion wins, with the next 3 moves | Damage, fusion / best other |
+|---|---|---|---|---|---|
+| All | 154 | **71%** | 2284 / 1527 | 43% | 5243 / 5450 |
+| Blast + prism | 80 | 95% | 2840 / 1531 | 61% | 5755 / 5645 |
+| Prism + prism | 10 | 90% | 1554 / 960 | 40% | 3740 / 3979 |
+| Blast + blast | 64 | 39% | 1703 / 1609 | 20% | 4837 / 5437 |
+
+- **Verdict: the fusion is unseen, not weak.** It is the best move of the turn on 71% of the boards, over the "at least half" line.
+  Where the owner did something else, that swap did 900 damage on average and the best fusion would have done 2280.
+- **It is not free.** A fusion spends two specials that would still be there. Counting the next three moves of a simple player, fusing
+  and not fusing come out about even. That is a fair choice, and a good reason not to point at the fusion as the best move.
+- **Blast + blast is the weak one.** It loses to another swap on most boards, because two blasts set off one after the other clear
+  about as much as the pair does together.
+- **Proposed rule change, not made: a blast + blast fusion leaves one blast behind.** Three ideas were run on copies of the rules,
+  on the same boards. The owner decides after playing round 1.
+
+| Blast + blast, best fusion on 64 to 68 boards | Wins this move | Wins with the next 3 moves |
+|---|---|---|
+| Today | 39% | 20% |
+| Counts as two links for the combo | 40% | 18% |
+| The cross pays double | 75% | 46% |
+| **Leaves one blast where they met** | 62% | 49% |
+
+  Paying double works too, but it is one more multiplier, which the guidelines avoid. Leaving a blast keeps something for the next
+  move, so it also answers "it is not free" above.
+- The simple player takes the swap with the most damage in sight, so "with the next 3 moves" is a rough guide, not a target.
