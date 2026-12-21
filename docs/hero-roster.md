@@ -1,0 +1,138 @@
+# Hero roster: audit, final kits and build order
+
+21 December 2026. The owner asked for an audit of the heroes, the most interesting abilities, and "1 hero of each color and
+each rarity, rare, epic, legendary", with Rares finished first, then Epics, then Blender effects and animations for them,
+and every newer feature supported. This file is the spec. Where it differs from older docs, it wins.
+
+## The grid
+
+| | Ember | Tide | Grove | Sun | Dusk |
+|---|---|---|---|---|---|
+| Common | Pyra | Pell | Moss | Dawn | Vey |
+| Rare | Vessa | Mirel | Thorne | Sola | Wren |
+| Epic | **new: the Fuse hero** | Oska | Lio | **Orrin, up from Rare** | Quill |
+| Legendary | Brann | **new: the Deep hero** | **new: the Bloom hero** | Garro | Ione |
+
+Four cells are empty today. Orrin fills one: Sun has two Rares, he already has poses and art, and his kit needs work anyway.
+So three new heroes are needed, one Epic and two Legendaries. Names and looks come with their art.
+
+**A fault found on the way.** Quill and Orrin sit fourth in their colour, and without Free picks the game only offers the
+first three (`Rules.NewGame`, `TeamPickScreen.HeroesOf`). A player with normal settings can never choose them. Every hero
+must be pickable for its own colour. Add new heroes at the end of a colour's list, because saves and logs store the position.
+
+## What the play logs say
+
+Six runs of all four bosses, 18 and 20 December. Five finished, all won. Small numbers from one player, so they show taste
+better than balance.
+
+| Hero | Kit used | Finished runs | Share of team damage | Casts a run |
+|---|---|---|---|---|
+| Vessa | Kiln Pressure | 3 | 24% | 8 to 11 |
+| Pell | Cast Net | 5 | 22% | 10 to 12 |
+| Lio | Longshot | 5 | 22% | 6 to 9 |
+| Garro | Sunforge | 5 | 22% | 8 to 10 |
+| Quill | Reread | 2 | 15% | 4 and 4 |
+| Wren | Eclipse + Afterimage | 5 | 13% | 4 to 7 |
+
+- The owner turned on all seven new Lab options and kept them on in every run. Kiln Pressure, Cast Net, Longshot, Eclipse and
+  Afterimage are proven enough to be the defaults.
+- Mirel, Thorne, Sola and Oska were never fielded, so Living Wall and Dive are switched on but unplayed.
+- Quill casts half as often as the others and hits least per run after Wren. He is the weakest finished kit.
+- Wren's low damage is fine: she shapes the board. Her four casts in some runs are not.
+
+## Rares, build first
+
+Damage is in attacks, a plain match of three being 1. All old abilities stay as Lab choices.
+
+| Hero | Main ability | Piece | Work |
+|---|---|---|---|
+| Vessa | Kiln Pressure | Anvil | Make it the default. Own cutscene. |
+| Mirel | High Tide | Buoy | Build both. |
+| Thorne | Living Wall | Bark | Make it the default. Own cutscene. |
+| Sola | Double Step | Light Feet | Build Double Step. |
+| Wren | Eclipse | Afterimage | Make Afterimage the default. Bar 10 to 9 if the bots allow it. |
+
+Why these: each one changes which move you want. Vessa wants blasts, Mirel wants a bottom row that fits the top, Thorne makes
+the column matter, Sola lets you set up, Wren takes a colour away. Mirel's old heal counted Tide gems, which is Oska's job.
+Sola's old Rush is a six second scramble, the opposite of planning; it stays in the Lab.
+
+- **High Tide** (`hightide`): hits for 5, heals the team 20%, and the bottom row moves to the top. Everything else drops one
+  row, matches it makes resolve as links. Frozen gems, shells and locked columns stay where they are, and so does the rest of
+  that column. Specials and hero pieces move with their gem and do not go off by moving. Never raises the fallen.
+- **Buoy** (piece): when she reaches the bottom row, heals standing heroes 10%. Once a move. High Tide carrying her off the
+  bottom row sets her up to do it again. Starting a fight there does not count.
+- **Double Step** (`doublestep`): hits for 6. For your next 3 moves you get two swaps in each: the first does not move the boss
+  clock, the anger count or any "for your next moves" timer, the second does. Both must make a match, as usual. The strip shows
+  which swap is free. It does not add up with Light Feet's free step into a third free match.
+- **Pell** also takes Cast Net as his default now, since it is only a data change and the owner always plays it.
+
+## Epics, build second
+
+| Hero | Main ability | Piece | Work |
+|---|---|---|---|
+| Ember, new | Countdown | Short Fuse | New hero, both abilities, full art. |
+| Oska | Riptide | Dive | Make Dive the default. |
+| Lio | Longshot | Graft | Make Longshot the default. |
+| Orrin | Shield Bash, new version | Cover | Move to Epic, build both. |
+| Quill | Reread | Ditto | Make Reread the default. Get him to 6 to 8 casts a run, by a shorter bar first. |
+
+- **Countdown**: the boss is marked for 3 moves, then the hardest hit it took lands again, at least 9 and at most 20. Never
+  copies a copy. Releases early if it would finish the boss.
+- **Short Fuse**: when cleared, leaves a blast that goes off after your next swap.
+- **Shield Bash, new version**: hits for 6, plus 2 for each attack he blocked since his last cast, up to 12, then puts up his
+  shield. The Lab's `bash` is a different ability and stays.
+- **Cover**: guards the hero above him from one strike; ready again after his next cast.
+
+## Legendaries, build third
+
+| Hero | Main ability | Piece | Work |
+|---|---|---|---|
+| Brann | Rekindle | Hearth | Keep. Check it does something good when nobody is hurt. |
+| Tide, new | Deep Dive | Fang | New hero, both abilities, full art. |
+| Grove, new | Goldsmith's rule, as flowers that burst | Seedpod | New hero, both abilities, full art. |
+| Garro | Sunforge | Temper | Keep. The owner always picks him. |
+| Ione | Night Cut | Scythe | Keep. |
+
+- **Deep Dive**: hits for 8 and breaks the bottom two rows. Each Tide gem there hits for 1 more, the rest only clear. Specials go off.
+- **Fang**: breaks the lowest Tide gem, or bites the boss for 2 if there is none.
+- **Bloom**: hits for 8. Your next three matches of three each leave a blast. Lio's Longshot turns the same threes into fours,
+  so note the clash when both are fielded through Free picks.
+- **Seedpod**: leaves a seed. Matching it shields that colour's hero.
+
+## Effects and animation
+
+Heroes stay as the painted 2D figures with poses. Blender makes the moving parts round them: effect sheets and solid props such
+as bark plates, water and kiln fire. All Rares and Legendaries that exist have poses; Oska, Lio and Quill and the new
+heroes need them.
+
+- Local tools: Blender 5.3 in `C:/Program Files/Blender Foundation/Blender 5.3/`, scripts in `Tools/flipbooks/`, packing in
+  `pack_vfx2.py`. Rules and sizes in `docs/flipbook-plan.md`. The owner prefers simulated sheets: "sooo much better than still
+  images".
+- Each main ability needs a windup on the hero, a release, a payoff that shows what the ability did on the board, and an end.
+  The payoff is the part that sells it.
+- Effect memory has about 2.8 MB left of 36 MB in the worst fight. Reuse a sheet, drop one nobody plays any more, or pack
+  smaller before raising the limit. The owner has said he does not mind it going up; if it must, 40 MB is the ceiling.
+
+| Rare | What the picture has to say |
+|---|---|
+| Vessa | A kiln fills in three visible steps, one for each blast, then opens on the boss. Three blasts look far bigger than none. |
+| Mirel | Water lifts the bottom row, carries it round and pours it in at the top. |
+| Thorne | Matched gems send bark up their column. One to three plates stand on the hero, and crack as they are used. |
+| Sola | A light copy of her stands ready for the free swap and steps back into her when it is used. |
+| Wren | The shape of her match stays as shadows, and cuts the gems that land in it. |
+
+**Every newer feature must look finished with these heroes.** The owner plays with revive, elements, break meter, team-up, boss
+pieces, special fusion, hero pieces, wounded heroes, boss counter, combo meter and Colossus roots on. For each: does it have
+its own effect, does it fire at the right moment, does it stay readable while a cast runs, and does it work with Fast effects and
+Reduced motion? Fix what is missing.
+
+## Finished means
+
+For each rarity, before the next one starts:
+
+1. The kits above are the defaults, in `Data.cs`, the hero assets, the menu texts and the Lab lists. Every hero can be picked
+   without Free picks.
+2. One EditMode test per ability, plus frozen gems, shells, a fallen caster and a full bar meanwhile. One rules change a commit.
+3. Bot numbers for each new kit against the old: 400 fights, moves to win and win rate. Within 15% of the old kit, or say why.
+4. A clip of every cast and piece power, looked at as moving pictures, not stills alone. No ability still on borrowed effects.
+5. fxcheck, EditMode, PlayMode and Soak green, with no `error CS`, `Shader error` or `Invalid AABB` in the logs.
