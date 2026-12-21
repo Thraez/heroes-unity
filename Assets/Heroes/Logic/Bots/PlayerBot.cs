@@ -145,6 +145,13 @@ namespace Heroes.Logic.Bots
             // priced by "moth still out", so its kill scored less than two hits and the bot steered away from the last one.
             // Marks stay listed after the counter breaks, so they are safe.
             double stop = (bs.Marks != null ? CounterStop : MegaStop) * MegaCare; if (bs.Kind == "mega") v += bs.Broken ? stop : stop * Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed));
+            // Lab 'icewall': a layer is worth its share of the stop, a stopped mega keeps its worth after it fizzles (a stop on the last
+            // move is still a stop), and a swap across the wall on offer is a step towards the next layer. MegaCare 0: none of it.
+            if (Rules.WallOn(g.lab, bs.D))
+            {
+                v += MegaCare * CounterStop * g.megaFizz; stop = MegaCare * CounterStop;
+                if (bs.Kind == "mega") { v += stop * (bs.Broken ? 1 : bs.Mdmg / bs.MegaNeed) - MegaStop * MegaCare * (bs.Broken ? 1 : Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed))); if (Rules.WallUp(g) && Rules.LinePlays(g, bs.Wall) > 0) v += stop * 0.15; }
+            }
             v += 25 * Math.Min(4, bs.Timer);
             // Lab 'spread': an ember is worth the share of Wildfire it adds, on the same scale as a marked square (CounterStop for all
             // of it), and a spark half of one more. MegaCare 0 prices them at nothing, for the all-out against ignoring test.

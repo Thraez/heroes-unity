@@ -43,6 +43,9 @@ namespace Heroes.Logic
         // spread (18 Dec, the owner: "Drop it, try spreading embers"): the Cinder Swarm's embers spread every move, and Wildfire
         // takes a share for each one left. See Rules.SpreadOn.
         public bool spread;
+        // icewall (22 Dec): Whiteout is an ice wall on the line between two columns or two rows. Only a swap across that line
+        // cracks it, once for each link of its chain. See Rules.WallOn.
+        public bool icewall;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -118,13 +121,16 @@ namespace Heroes.Logic
         public int RootTo = -1, RootFrom = -1;
         // Lab 'counter': the marked squares the charging mega still has, or null. MegaNeed and Mdmg then count squares, not damage.
         public List<int> Marks;
+        // Lab 'icewall': the line the ice wall stands on while the mega charges, or -1. 0 to 3: right of that column. 4 to 7: under
+        // row 0 to 3. MegaNeed and Mdmg then count its layers, not damage.
+        public int Wall = -1;
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
     // colour K (shatter). Kind 6: the bottom N rows (wash). Kind 7: the gems in Cells (Afterimage, Dive); with Plain set, only
     // those that are plain when it happens. At is the cell the effect starts from. Cells is never changed once it is set.
     public sealed class Pop { public int At, Kind, K, N; public List<int> Cells; public bool Plain; }
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse, Cross; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
     // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
     // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.
