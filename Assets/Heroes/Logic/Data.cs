@@ -110,7 +110,7 @@ namespace Heroes.Logic
             },
             new[] {
                 H("Vey Duskling", 0, 115, 30, 9, S("Shade Mark", "hex", 5, "The boss takes 50% more damage for #pow{ move| moves}. Hits for #hitx.", pow: 2)),
-                H("Wren Gloamweaver", 1, 125, 28, 10, S("Eclipse", "banish", 4, "Breaks every Dusk gem not in a shell, and no new Dusk gems fall for your next #pow{ swap| swaps}.", pow: 2)),
+                H("Wren Gloamweaver", 1, 125, 28, 9, S("Eclipse", "banish", 4, "Breaks every Dusk gem not in a shell, and no new Dusk gems fall for your next #pow{ swap| swaps}.", pow: 2)),
                 H("Ione Duskward", 3, 110, 36, 11, S("Night Cut", "lastx", 9, "Hits for #hitx, plus up to #powx more as your team loses health.", pow: 22)),
                 H("Quill Marrow", 2, 120, 28, 9.5, S("Stash", "stash", 6, "Lifts one plain Dusk gem into a stash slot, and a new gem takes its place. Tap a plain gem to drop it there. That costs a move. Hits for #hitx.")),
             },

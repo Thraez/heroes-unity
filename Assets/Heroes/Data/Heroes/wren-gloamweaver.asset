@@ -19,7 +19,7 @@ MonoBehaviour:
   rarity: 1
   hp: 125
   atk: 28
-  need: 10
+  need: 9
   passive: 
   want: column
   ability:
@@ -40,6 +40,6 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Wren Gloamweaver","slug":"wren-gloamweaver","colour":4,"pick":1,"rarity":1,"hp":125.0,"atk":28.0,"need":10.0,"passive":"","want":"column","ability":{"name":"Eclipse","kind":"banish","text":"Breaks
+  codeBaseline: '{"heroName":"Wren Gloamweaver","slug":"wren-gloamweaver","colour":4,"pick":1,"rarity":1,"hp":125.0,"atk":28.0,"need":9.0,"passive":"","want":"column","ability":{"name":"Eclipse","kind":"banish","text":"Breaks
     every Dusk gem not in a shell, and no new Dusk gems fall for your next #pow{
     swap| swaps}.","pow":2.0,"hit":4.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.7137255072593689,"g":0.48235294222831728,"b":1.0,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
