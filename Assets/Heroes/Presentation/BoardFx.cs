@@ -1293,6 +1293,7 @@ namespace Heroes.Presentation
         public void RootGrew(int j)
         {
             if (S == null || j < 0 || j >= 25) return;
+            RootThorns(HeroesFx.Cell(j));   // it breaks out of the square, then the root itself grows round it
             Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), RootLight, 200, 0.45f, 1.5f);
             Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), Fx.Glints(new Color(0.75f, 0.5f, 0.35f), RootLight).Count(8));
         }
@@ -1302,11 +1303,8 @@ namespace Heroes.Presentation
         {
             if (cells == null || cells.Count == 0 || S == null) return;
             var gold = new Color(1f, 0.72f, 0.28f); Vector2 mid = Vector2.zero;
-            foreach (int j in cells)
-            {
-                var at = HeroesFx.Cell(j); mid += at / cells.Count;
-                Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(gold, Color.white).Count(7));
-            }
+            foreach (int j in cells) mid += HeroesFx.Cell(j) / cells.Count;
+            FeatureFx.Unmark(fx, cells, fx.G != null && Rules.RootsOn(fx.G.lab, fx.G.boss.D));
             if (left > 0) fx.Numbers.Pop(left + " left", mid, gold, 52);
         }
 

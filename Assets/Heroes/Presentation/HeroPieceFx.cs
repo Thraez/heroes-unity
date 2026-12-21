@@ -383,6 +383,7 @@ namespace Heroes.Presentation
             Paint(FxLayer.Impact, mid, "fx-impact", 2, k.jointRing.y, 0.5f, Fx.Rand(0, 360), gold, t);
             Fx.Glow(FxLayer.Impact, mid, Color.white, k.cellGlow * 1.6f, 0.4f, 2.5f, t);
             S.After(t, () => S.Shake(2), true);
+            FeatureFx.Joint(fx, mid, slots, t);
         }
 
         /// <summary>A queued piece came back: a burst and glints on its cell as the drop lands.</summary>

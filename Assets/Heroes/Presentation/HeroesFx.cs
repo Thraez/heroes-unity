@@ -518,7 +518,7 @@ namespace Heroes.Presentation
         /// <paramref name="bend"/> bows the path sideways (px at its middle). A downed hero's shot is a flat grey
         /// (<paramref name="col"/>). Without the paintings the kit's drawn comet flies in its place.
         /// </summary>
-        void HeroShot(Vector2 a, Vector2 b, int c, Color col, bool alive, float time, float size, int bits, float bend, float delay, System.Action arrive)
+        internal void HeroShot(Vector2 a, Vector2 b, int c, Color col, bool alive, float time, float size, int bits, float bend, float delay, System.Action arrive)
         {
             if (S == null) return;
             var tk = Tuning<HeroesFxTuning>.I;
@@ -729,10 +729,8 @@ namespace Heroes.Presentation
                 case "ramp": Abilities.Ramps.Play(this, e); break;   // surge, stoke and swell after their cast
                 case "teamup":
                     {
-                        Cine.Teamup(e);
-                        Fx.Flash(tk.teamupColour, tk.teamupFlash, tk.teamupFlashLife);
-                        var slots = e.Ints("slots");
-                        if (slots != null) foreach (var s in slots) if (s >= 0 && s < 5) Fx.Ring(FxLayer.Impact, Card(s), tk.teamupColour, tk.teamupRingFrom, tk.teamupRingTo, tk.teamupRingLife, tk.teamupRingBright);
+                        FeatureFx.TeamUp(this, e.Ints("slots"), e.Bool("finisher"));   // the stamp and the flash come as the lights meet
+                        S.After(FeatureFx.TeamFlight, () => { Cine.Teamup(e); Fx.Flash(tk.teamupColour, tk.teamupFlash, tk.teamupFlashLife); }, true);
                         break;
                     }
                 case "bossatk":
@@ -805,9 +803,9 @@ namespace Heroes.Presentation
                     }
                 case "revive":
                     {
-                        int s = e.Int("slot"); var g = HeroesPalette.Glow(3);
+                        int s = e.Int("slot");
                         HeroesAudio.Play(SoundId.Revive, 1, 1, HeroesAudio.PanFor(s / 4f));
-                        Fx.Ring(FxLayer.Impact, Card(s), g, tk.reviveRingFrom, tk.reviveRingTo, tk.reviveRingLife, tk.reviveRingBright); Fx.Emit(FxLayer.Impact, Card(s), Fx.Embers(g, HeroesPalette.Core(3)).Count(tk.reviveEmbers));
+                        FeatureFx.Revive(this, s, e.Int("c"));
                         break;
                     }
                 case "piece":
@@ -885,6 +883,14 @@ namespace Heroes.Presentation
                 return;
             }
             var tk = Tuning<HeroesFxTuning>.I;
+            // the shared hit of a team-up finisher lands as its lights meet in the boss
+            float team = FeatureFx.TeamWait;
+            if (team > 0 && big)
+            {
+                var view0 = Boss.View; float weak = ElementOf(c); HoldBoss(team); Boss.OnHit(d);
+                S.After(team, () => { Numbers.BossHit(d, c, true, BossCentre, weak, -1, pot); if (Boss.View != null && Boss.View == view0) Boss.View.Hit(d, true, c); Boss.Flinch(); }, true);
+                return;
+            }
             float el = ElementOf(c);   // read now: the boss may change before the bolt lands
             // a surge wave's own hit: its number and the boss reaction wait for the wave to reach the boss (Abilities/Surge)
             System.Action waveBend = null;
