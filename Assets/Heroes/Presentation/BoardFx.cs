@@ -18,6 +18,8 @@ namespace Heroes.Presentation
         readonly HeroesFx fx;
         public HeroesFx Host => fx;
         readonly float[] fallH = new float[25], fallT = new float[25], fallLand = new float[25];
+        /// <summary>How fast the fall clock runs. Above 1 while Lab 'quickchain' shortens the step, so gems land before the next link.</summary>
+        float fallRate = 1;
         readonly Vector2[] swapFrom = new Vector2[25]; readonly float[] swapT = new float[25];
         readonly float[] bornT = new float[25];
         readonly bool[] prevIce = new bool[25];
@@ -224,8 +226,8 @@ namespace Heroes.Presentation
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
-                if (fallH[j] > 0) { fallT[j] += dt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
-                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - dt < fallLand[j]) HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f));   // first gem down this frame; the gap limit drops the rest
+                float fdt = dt * fallRate; if (fallH[j] > 0) { fallT[j] += fdt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
+                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - fdt < fallLand[j]) HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f));   // first gem down this frame; the gap limit drops the rest
                 if (swapT[j] < 99) swapT[j] += dt;
                 if (bornT[j] < 99) bornT[j] += dt;
                 if (failT[j] < 99) failT[j] += dt;
@@ -319,12 +321,15 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ events
 
+        /// <summary>The step after this link against a normal one: a link that waits 60% as long falls 1 / 0.6 as fast. 1 with the switch off.</summary>
+        internal static float FallRate(Game g) => g == null || g.res == null || !g.lab.quickchain ? 1 : Mathf.Clamp((float)(Data.StepT / System.Math.Max(0.01, g.res.T)), 1, (float)(1 / Data.QuickFloor));
+
         public void Fall(IReadOnlyList<int> fall)
         {
             FinishBlasts();
             Busy();
             if (fall == null) return;
-            var tk = Tuning<BoardFxTuning>.I;
+            var tk = Tuning<BoardFxTuning>.I; fallRate = FallRate(fx.G);
             for (int j = 0; j < 25 && j < fall.Count; j++)
             {
                 if (fall[j] <= 0) continue;
