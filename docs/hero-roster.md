@@ -50,7 +50,7 @@ Damage is in attacks, a plain match of three being 1. All old abilities stay as 
 | Mirel | High Tide | Buoy | Build both. |
 | Thorne | Living Wall | Bark | Make it the default. Own cutscene. |
 | Sola | Double Step | Light Feet | Build Double Step. |
-| Wren | Eclipse | Afterimage | Make Afterimage the default. Bar 10 to 9 if the bots allow it. |
+| Wren | Eclipse | Afterimage | Make Afterimage the default. Bar 10 to 9 (done 22 Dec). |
 
 Why these: each one changes which move you want. Vessa wants blasts, Mirel wants a bottom row that fits the top, Thorne makes
 the column matter, Sola lets you set up, Wren takes a colour away. Mirel's old heal counted Tide gems, which is Oska's job.
@@ -65,6 +65,35 @@ Sola's old Rush is a six second scramble, the opposite of planning; it stays in 
   clock, the anger count or any "for your next moves" timer, the second does. Both must make a match, as usual. The strip shows
   which swap is free. It does not add up with Light Feet's free step into a third free match.
 - **Pell** also takes Cast Net as his default now, since it is only a data change and the owner always plays it.
+
+### Measured, 22 December
+
+400 fights a kit with the player bot, level 1, the default team, the owner's switches (revive, elements, break, teamup, pieces,
+heropieces, wounded, counter, combo, roots, fusion). Wren's bar was still 10 in this table.
+
+| Team | Moves to win | Win rate |
+|---|---|---|
+| All new kits | 31.0 | 92.5% |
+| Vessa with Kiln Burst | 31.1 | 93.5% |
+| Mirel with Undertow and Spring | 30.2 | 94.3% |
+| Thorne with Bark Ward | 30.6 | 93.3% |
+| Wren with Moth | 31.5 | 93.0% |
+| Sola with Quickstep | 37.1 | 95.8% |
+| Wren with a bar of 9 | 29.1 | 95.3% |
+| Pell for Mirel, bar 9 | 26.7 | 96.8% |
+| Pell for Mirel, bar 10 | 27.1 | 95.3% |
+
+Wren went to 9. Pell stays at 9, because 10 hardly changes anything.
+
+**Why Double Step is outside the 15%.** It wins in 16% fewer moves than Quickstep, but not with less play. With Wren at 9, a won fight
+takes 35.5 swaps with Double Step and 36.3 with Quickstep. The count differs because the 10.1 swaps a fight made inside a Rush
+count as moves and the 4.9 free swaps do not. The boss gets more turns against Double Step, 28.3 to 24.9, so it is not the
+stronger kit. It does do its job: with no ability but the hit, the same team needs 35.6 moves and wins 89% instead of 95%.
+Each cast leads to 2.2 used free swaps, not 3: a win or a new cast often comes before the window ends. Nothing to fix; three
+moves stay.
+
+**For round 2, the bosses.** The Rime Warden is the hardest for every kit (81 to 93% won). The Veil Tyrant never beat the bot
+(100% won). Level 10 shows the same order.
 
 ## Epics, build second
 
