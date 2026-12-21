@@ -21,7 +21,7 @@ namespace Heroes.Presentation.Abilities
             s.Gather(s.PropLayer, "conch", b, k.conchRadius, k.blowAt);   // in until she blows, then out
         }
 
-        public override void HandOff(CineShot s) { if (s.kind != "swell" && s.kind != "healx") base.HandOff(s); }
+        public override void HandOff(CineShot s) { if (s.kind != "swell" && s.kind != "healx" && s.kind != "hightide") base.HandOff(s); }
     }
 
     /// <summary>

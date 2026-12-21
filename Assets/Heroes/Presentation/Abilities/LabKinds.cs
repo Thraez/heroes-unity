@@ -18,6 +18,17 @@ namespace Heroes.Presentation.Abilities
         public override float ResultShotDelay => water.ResultShotDelay;
     }
 
+    /// <summary>hightide (Mirel, High Tide): Undertow's water and healing. The turning columns come from the rules' fall event.</summary>
+    public sealed class HighTide : AbilityFx
+    {
+        public override string Kind => "hightide";
+        readonly HealX water = new HealX();
+        public override void Begin(CineShot s) => water.Begin(s);
+        public override void Tick(CineShot s) => water.Tick(s);
+        public override void Impact(CineShot s, GameEvent sp) { water.Impact(s, sp); AbilityNotes.Show(s, sp); }
+        public override float ResultShotDelay => 0.1f;
+    }
+
     /// <summary>
     /// wall (Thorne, Living Wall): he throws a chip of bark for the hit. Each match while it stands sets bark plates over the
     /// heroes it shields: one for each 12 shield they got in this move, three at most.

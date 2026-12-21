@@ -478,7 +478,7 @@ namespace Heroes.Tests.EditMode
         public void SecondBalanceRoundNumbers()
         {
             Assert.AreEqual(9, Def("Vessa").Sp.Hit, "Kiln Pressure");
-            Assert.AreEqual(4, Def("Mirel").Sp.Hit, "Undertow");
+            Assert.AreEqual(5, Def("Mirel").Sp.Hit, "High Tide");
             Assert.AreEqual(2, Def("Pyra").Sp.Hit, "Stoke");
             Assert.AreEqual(22, Def("Ione").Sp.Pow, "Night Cut");
             Assert.AreEqual(2, Def("Wren").Sp.Pow, "Eclipse: swaps without her colour");

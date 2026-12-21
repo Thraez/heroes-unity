@@ -57,8 +57,74 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void WhatTheyReplacedStaysInTheLab()
         {
-            foreach (var (hero, id) in new[] { ("Vessa Coalheart", "nuke"), ("Thorne Mossback", "shield"), ("Pell Shoreling", "siphon") }) Assert.AreEqual(id, AbilitySets.VariantOf(hero, id).sp.Kind);
+            foreach (var (hero, id) in new[] { ("Vessa Coalheart", "nuke"), ("Thorne Mossback", "shield"), ("Pell Shoreling", "siphon"), ("Mirel Tidecall", "swell") }) Assert.AreEqual(id, AbilitySets.VariantOf(hero, id).sp.Kind);
             Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "moth")); Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "thread"));
+        }
+
+        // ---- the new rules ----
+
+        // No match, and none after High Tide turns it either.
+        static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
+        // Vessa, Mirel, Thorne, Sola and Wren with their hero pieces, on this board, against a boss that waits.
+        static Game On(string[] rows, params (int slot, int cell)[] at)
+        {
+            var g = Rules.NewGame(Opt(TeamPick.Picks(1, 1, 1, 1, 1), "heropieces")); Set(g, rows, at); return g;
+        }
+        static void Set(Game g, string[] rows, params (int slot, int cell)[] at)
+        {
+            g.ev.Clear(); g.boss.Timer = 999; g.boss.Hp = g.boss.Max = 1e7; g.queue.Clear(); g.hpq.Clear();
+            for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.ice[j] = 0; g.piece[j] = null; g.prime[j] = false; g.hpc[j] = -1; }
+            foreach (var (slot, cell) in at) { Assert.AreEqual(g.team[slot].C, g.gems[cell], "wrong colour at " + cell); g.hpc[cell] = slot; }
+            foreach (var h in g.team) { h.Charge = 0; h.Queued = false; if (Rules.HeroCell(g, h.Slot) < 0) { g.hpq.Add(h.Slot); g.hpIn[h.Slot] = 99; } }
+            Assert.AreEqual(0, Rules.FindGroups(g).Count, "the test board starts with a match");
+        }
+        static List<GameEvent> Step(Game g) { g.ev.Clear(); Rules.Step(g, Dt); return g.ev.ToList(); }
+        static List<GameEvent> Settle(Game g)
+        {
+            var o = new List<GameEvent>(); for (int i = 0; i < 6000 && !g.over && !(Rules.BoardFree(g) && g.pendTick == 0); i++) o.AddRange(Step(g)); return o;
+        }
+        static void Full(Game g, int slot) { g.team[slot].Queued = true; g.queue.Add(slot); }
+        // The bar fills and the ability goes off: every event up to and with the step it lands in.
+        static List<GameEvent> Cast(Game g, int slot)
+        {
+            Full(g, slot); var o = new List<GameEvent>();
+            for (int i = 0; i < 600; i++) { o.AddRange(Step(g)); if (o.Any(e => e.T == "special")) return o; }
+            Assert.Fail("the cast never landed"); return o;
+        }
+        static string Col(Game g, int c) => string.Concat(Enumerable.Range(0, 5).Select(r => g.gems[r * 5 + c]));
+
+        [Test]
+        public void HighTideBringsTheBottomRowRoundToTheTop()
+        {
+            var g = On(Still, (1, 23), (0, 0)); foreach (var h in g.team) h.Hp = h.Max * 0.3; g.team[3].Hp = 0; g.sg[20] = 1;
+            var ev = Cast(g, 1); var sp = ev.Single(e => e.T == "special"); Assert.AreEqual("hightide", sp.Str("kind")); Assert.AreEqual(0, sp.Int("n"));
+            Assert.AreEqual("0031201234234014012312040", string.Concat(g.gems.Select(k => k.ToString())));
+            Assert.AreEqual(1, g.sg[0], "the blast went round with its gem"); Assert.AreEqual(3, Rules.HeroCell(g, 1), "so did her piece"); Assert.AreEqual(5, Rules.HeroCell(g, 0));
+            Assert.IsFalse(ev.Any(e => e.T == "blast"), "moving sets nothing off");
+            var fall = ev.Single(e => e.T == "fall").Ints("fall"); for (int j = 0; j < 25; j++) Assert.AreEqual(j < 5 ? -4 : 1, fall[j]);
+            foreach (var h in g.team) Assert.AreEqual(h.Slot == 3 ? 0 : h.Max * 0.5, h.Hp, 1e-6, h.Name + ": the standing heal, the fallen stay down");
+            Assert.AreEqual(JsMath.Round(g.team[1].Atk * 5), ev.First(e => e.T == "bosshit").Num("d"), 1);
+            Settle(g); Assert.IsTrue(Rules.BoardFree(g));
+        }
+
+        [Test]
+        public void HighTideLeavesColumnsThatCannotMoveAndMatchesBecomeLinks()
+        {
+            var g = On(Still); string c1 = Col(g, 1), c2 = Col(g, 2), c3 = Col(g, 3); g.ice[7] = 3; g.piece[1] = new Piece { K = "shell", N = 2 }; g.piece[23] = new Piece { K = "lock", N = 2 };
+            var sp = Cast(g, 1).Single(e => e.T == "special"); CollectionAssert.AreEqual(new[] { 0, 4 }, sp.Ints("cols"));
+            Assert.AreEqual(c1, Col(g, 1)); Assert.AreEqual(c2, Col(g, 2)); Assert.AreEqual(c3, Col(g, 3)); Assert.AreEqual("00241", Col(g, 0));
+            // nothing can turn: she still hits and heals
+            g = On(Still); for (int j = 10; j < 15; j++) g.ice[j] = 3; g.team[0].Hp = 10; var ev = Cast(g, 1); Assert.IsFalse(ev.Any(e => e.T == "fall")); Assert.Greater(g.team[0].Hp, 10); Assert.IsTrue(ev.Any(e => e.T == "bosshit"));
+            // three Ember line up in the first column: a link that fills Vessa's bar, and her own cast follows
+            g = On(new[] { "01234", "03401", "40123", "12040", "00312" }); g.team[0].Charge = g.team[0].Need - 0.5; ev = Cast(g, 1); Assert.AreEqual(1, ev.Single(e => e.T == "special").Int("n"));
+            ev = Settle(g); Assert.IsTrue(ev.Any(e => e.T == "special" && e.Str("kind") == "kiln"), "a bar filled by the turn goes off");
+        }
+
+        [Test]
+        public void HighTideDoesNothingOnceSheHasFallen()
+        {
+            var g = On(Still); Full(g, 1); g.team[1].Hp = 0; var ev = Settle(g); Step(g);
+            Assert.IsFalse(ev.Any(e => e.T == "special" || e.T == "fall")); Assert.AreEqual("02410", Col(g, 0));
         }
 
         // A log's header as PlayRecorder writes it. old: without the defaults, as every log before 21 Dec 2026.

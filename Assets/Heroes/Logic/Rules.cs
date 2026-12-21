@@ -702,6 +702,27 @@ namespace Heroes.Logic
             }
             return fall;
         }
+        // High Tide (Mirel): the bottom row goes round to the top and the rest comes down one row. A column holding a gem that
+        // cannot move (ice, shell, lock) stays as it is. Specials, hero pieces and boss pieces go with their gem. Returns the rows
+        // each cell's gem came down (below 0: it rose), or null when no column could turn; cols gets the columns that did.
+        static int[] TurnColumns(Game g, List<int> cols)
+        {
+            int[] fall = null; var G = g.gems; int last = g.GR - 1;
+            for (int c = 0; c < Gemc; c++)
+            {
+                bool stuck = false; for (int r = 0; r <= last; r++) if (FixedCell(g, r * Gemc + c)) stuck = true; if (stuck) continue;
+                int low = last * Gemc + c; var up = (G[low], g.sg[low], g.piece[low], g.prime[low], g.hpc != null ? g.hpc[low] : -1);
+                fall ??= new int[G.Length]; cols.Add(c);
+                for (int j = low; j >= Gemc; j -= Gemc)
+                {
+                    int a = j - Gemc; G[j] = G[a]; g.sg[j] = g.sg[a]; g.piece[j] = g.piece[a]; g.prime[j] = g.prime[a]; if (g.hpc != null) g.hpc[j] = g.hpc[a]; fall[j] = 1;
+                }
+                (G[c], g.sg[c], g.piece[c], g.prime[c], _) = up; if (g.hpc != null) g.hpc[c] = up.Item5; fall[c] = -last;
+            }
+            return fall;
+        }
+        // Heals the standing for a share of their health. Not HealAll: that would raise the fallen with the Revive switch on.
+        static void HealLiving(Game g, double share) { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * share * hf); }
         // Longshot (Lio): a match of three or four in a line that the player's swap made grows by one gem, the plain gem at one
         // end of it, recoloured. With no end that can grow the shot waits for the next match. The gem joins this match only, so
         // one further along in the same colour stays where it is; an end without one is taken first.
@@ -782,6 +803,13 @@ namespace Heroes.Logic
                 int n = 0; bool sort = g.netMove != g.made;
                 if (sort) { g.netMove = g.made; sank = SinkGems(g, h.C); if (sank != null) { n = FindGroups(g).Count(x => x.Cells.Any(j => sank[j] != 0)); if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false }; } }
                 info.Add("n", n).Add("sort", sort); log.Heal = s.Pow + s.Rest * n; HealAll(g, x => x.Max * (s.Pow + s.Rest * n), "heal");
+            }
+            else if (s.Kind == "hightide")
+            {
+                // High Tide (Mirel): the standing heal Pow, and the bottom row goes round to the top (TurnColumns). The matches that
+                // makes resolve as links of the chain in play.
+                var cols = new List<int>(); sank = TurnColumns(g, cols); if (sank != null && g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+                info.Add("n", sank != null ? FindGroups(g).Count : 0).Add("cols", cols); log.Heal = s.Pow; HealLiving(g, s.Pow);
             }
             else if (s.Kind == "wall")
             {

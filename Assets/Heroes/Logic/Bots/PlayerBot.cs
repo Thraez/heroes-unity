@@ -106,7 +106,7 @@ namespace Heroes.Logic.Bots
                 case "kiln": x = s.Hit + s.Rest * 1.5; break;
                 case "longshot": x = s.Hit + 10; break;
                 case "castnet": x = s.Hit + 10; break;
-                case "wall": x = s.Hit + 8; break;
+                case "wall": case "hightide": x = s.Hit + 8; break;
                 case "nuke": x = s.Hit; break;
                 default: x = s.Hit + 6; break;   // heals, shields, delays
             }

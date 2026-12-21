@@ -70,7 +70,7 @@ namespace Heroes.Presentation
         /// The abilities the final kits replaced (21 Dec, docs/hero-roster.md). Their numbers are in Data.Former, because the
         /// rules need them too, to replay old logs.
         /// </summary>
-        public static readonly Entry[] Former = { F("Vessa Coalheart"), F("Thorne Mossback"), F("Pell Shoreling") };
+        public static readonly Entry[] Former = { F("Vessa Coalheart"), F("Thorne Mossback"), F("Pell Shoreling"), F("Mirel Tidecall") };
         static Entry F(string hero) { var f = Data.FormerOf(hero); return new Entry(hero, f.Need, f.Sp); }
 
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
@@ -92,7 +92,7 @@ namespace Heroes.Presentation
         {
             { "Lio Briarshot", new[] { new Variant("longshot", "Longshot: your next lines grow", In(Batch3, "Lio Briarshot")), new Variant("feed", "Turns gems into the strongest ally's colour", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
             { "Wren Gloamweaver", new[] { new Variant("shatter", "Breaks the most common colour", In(Batch1, "Wren Gloamweaver")), new Variant("ban", "Stops a colour falling", In(Old, "Wren Gloamweaver")) } },
-            { "Mirel Tidecall", new[] { new Variant("wash", "Clears the bottom rows", In(Batch1, "Mirel Tidecall")), new Variant("healx", "Heals for Tide gems on the board", In(Old, "Mirel Tidecall")) } },
+            { "Mirel Tidecall", new[] { new Variant("swell", "Undertow: heals for the Tide you match", In(Former, "Mirel Tidecall")), new Variant("wash", "Clears the bottom rows", In(Batch1, "Mirel Tidecall")), new Variant("healx", "Heals for Tide gems on the board", In(Old, "Mirel Tidecall")) } },
             { "Garro Sunhammer", new[] { new Variant("forge", "Rush with harder matches", In(Old, "Garro Sunhammer")) } },
             { "Brann Ashward", new[] { new Variant("revive", "Raises and heals, no shield", In(Old, "Brann Ashward")) } },
             { "Oska Deepfang", new[] { new Variant("nukex", "Hits for Tide gems on the board", In(Batch1, "Oska Deepfang")), new Variant("nukex-heal", "Hits for Tide gems on the board, and heals", In(Old, "Oska Deepfang")) } },

@@ -49,6 +49,7 @@ namespace Heroes.Presentation.Abilities
                         int n = e.Int("n"); if (!e.Bool("sort")) return "Team healed, the net is out until your next move";
                         return n == 0 ? Col(e.Int("c")) + " gems sunk" : Col(e.Int("c")) + " gems sunk into " + n + (n == 1 ? " match" : " matches");
                     }
+                case "hightide": { int n = e.Int("n"), cols = e.Ints("cols") != null ? e.Ints("cols").Count : 0; return cols == 0 ? "Team healed, no column could turn" : n == 0 ? "The bottom row is on top" : "The bottom row is on top: " + n + (n == 1 ? " match" : " matches"); }
                 case "wall": return "Matches shield the hero above them";
                 case "kiln": return "Gathering heat for " + e.Int("moves") + (e.Int("moves") == 1 ? " move" : " moves");
                 case "longshot": { int n = e.Int("n"); return n == 1 ? "Your next match grows by one" : "Your next " + n + " matches grow by one"; }
