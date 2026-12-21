@@ -363,6 +363,24 @@ namespace Heroes.Tests.EditMode
             // while it stands the Warden chills nothing, and damage does not stop it
             var up = Charging("icewall", 1, 5); up.boss.Timer = 5; System.Array.Clear(up.ice, 0, 25); Move(up); Assert.IsTrue(up.ice.All(v => v == 0)); Assert.IsTrue(Rules.WallUp(up));
         }
+        [Test]
+        public void EveryWordAboutWhiteoutNamesTheIceWallAndNeverDamage()
+        {
+            var d = Data.Bosses[1]; var trait = HeroesGame.BossTraits(d, true, false, false, true).First(t => t.Key == "mega").Value.Value;
+            string page = MenuText.MegaLine(d, 3, 0, false, true, false, false, true), all = page + trait + MenuText.DazeLine(d, true, true) + string.Join(" ", MenuText.Traits(d, 0, true)) + string.Join(" ", MenuText.BoardLines(d, true, true).Select(l => l.Text));
+            foreach (var s in new[] { page, trait }) { StringAssert.Contains("across the ice", s); StringAssert.Contains("3 layers", s.Replace("three", "3")); }
+            StringAssert.Contains("67%", page); StringAssert.Contains("an ability adds", page); StringAssert.Contains("while its ice wall stands", all); StringAssert.Contains("only breaking the ice wall stops it", all);
+            foreach (var bad in new[] { "while it charges to stop it", "marked square", "damage</b>" }) StringAssert.DoesNotContain(bad, all);
+            StringAssert.DoesNotContain("ice wall", MenuText.MegaLine(d, 0, 0, false) + MenuText.DazeLine(d, true)); StringAssert.DoesNotContain("Not drawn", SettingText.Help("icewall") + Data.LabSwitches.First(s => s.Key == "icewall").Text);
+        }
+
+        [Test]
+        public void EachStateOfTheIceWallHasItsOwnPictureAndLoudness()
+        {
+            Assert.AreEqual(3, new[] { 3, 2, 1 }.Select(IceWall.RestFrame).Distinct().Count()); Assert.Less(IceWall.RestFrame(1), VFX.FxArt.Flip(IceWall.Sheet).frames);
+            var k = Tuning<IceWallTuning>.I; Assert.AreEqual(Data.WallLayers + 1, k.loud.Length); Assert.AreEqual(k.loud.Length, k.shards.Length);
+            for (int i = 1; i < k.loud.Length; i++) { Assert.Greater(k.loud[i].x, k.loud[i - 1].x); Assert.Greater(k.loud[i].y, k.loud[i - 1].y); Assert.Greater(k.shards[i], k.shards[i - 1]); }
+        }
         // ---- landing preview and loudness ladder ----
 
         [Test]

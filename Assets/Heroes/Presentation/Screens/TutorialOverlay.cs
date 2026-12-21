@@ -265,7 +265,7 @@ namespace Heroes.Presentation
             if (hintText.text != line)
             {
                 hintText.text = line;
-                var art = id == "break" ? UiArt.Get("ui-spiral") : id == "mega" ? UiArt.Get("icon-mega") : null;
+                var art = id == "break" ? UiArt.Get("ui-spiral") : id == "mega" || id == "icewall" ? UiArt.Get("icon-mega") : null;
                 hintIcon.sprite = art != null ? art : UiParts.IconSprite(UiIcon.Info);
                 hintIcon.color = art != null && id == "break" ? Color.white : Tuning<TutorialTuning>.I.pointer;   // the spiral has its own colours
                 LayoutRebuilder.ForceRebuildLayoutImmediate(hintBox);

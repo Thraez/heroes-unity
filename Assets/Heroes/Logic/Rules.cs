@@ -155,7 +155,7 @@ namespace Heroes.Logic
         }
         // The wall rises on a random line that has a swap across it right now, so the threat can be answered from the board it
         // comes on. With none anywhere (a badly frozen board) any line will do: there are more moves to come.
-        static void RaiseWall(Game g)
+        public static void RaiseWall(Game g)
         {
             var b = g.boss; if (!WallOn(g.lab, b.D)) return;
             var l = new List<int>(); for (int i = 0; i < Gemc - 1 + g.GR - 1; i++) if (LinePlays(g, i) > 0) l.Add(i);

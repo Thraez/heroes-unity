@@ -220,12 +220,15 @@ namespace Heroes.Presentation
         }
 
         /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
-        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false)
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false, bool wall = false)
         {
             var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
             if (spread)
                 return "Every " + Data.MegaEvery + "th attack. The first attack of every cycle lights <b>" + Number(Data.SpreadSeed) + " embers</b>, and every move the fire spreads to " + (Data.SpreadMoves == 1 ? "a gem" : Number(Data.SpreadMoves) + " gems") + " next to an ember, up to " + Number(Data.SpreadCap) + "; a spark shows where it goes next. A match next to an ember puts it out. "
                     + "When it lands after " + Wait(m.T, sooner, timed) + " of charging, each ember left takes <b>" + (int)JsMath.Round(100 * Data.SpreadHit) + "% of every hero's health</b>. With none left it fizzles and the swarm is dazed.";
+            if (wall)
+                return "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(m.T, sooner, timed) + " and raises an <b>ice wall</b> between two rows or two columns. Swap two gems across the ice and every link of that chain breaks one of its <b>" + Number(Data.WallLayers) + " layers</b>, even the links an ability adds. A chain from any other swap leaves it whole. "
+                    + "Break the last layer and the mega is stopped and the boss dazed. Each layer left when it lands costs its target <b>" + (int)JsMath.Round(100 * Data.CounterHit / Data.WallLayers) + "% of full health</b>.";
             if (roots)
                 return "Every " + Data.MegaEvery + "th attack. It raises its arm for " + Wait(m.T, sooner, timed) + " and grows <b>" + Number(Data.RootStart * Data.RootStart) + " roots</b> on the board, one more each move, up to " + Number(Data.RootMost) + ". A shoot shows where the next one goes: clear the root it comes from and it withers. "
                     + "Clear every root and the arm drops and the boss is dazed. Each root left costs its target <b>" + (int)JsMath.Round(100 * Data.CounterHit / Data.RootMost) + "% of full health</b>.";
@@ -239,10 +242,10 @@ namespace Heroes.Presentation
         }
 
         /// <summary>How the daze meter fills and what a full one does.</summary>
-        public static string DazeLine(BossDef d, bool elements)
+        public static string DazeLine(BossDef d, bool elements, bool wall = false)
         {
             return (elements ? Weak(d) + " hits and every ability fill it." : "Every ability fills it.") + " When it is full, the boss's next attack is delayed and it takes <b>"
-                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. A charging mega stops, unless marks or roots are left to clear.";
+                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. " + (wall ? "It holds a charging mega back, but only breaking the ice wall stops it." : "A charging mega stops, unless marks or roots are left to clear.");
         }
 
         /// <summary>The veil has no painted icon of its own; the crossed-out bubble says "shut off" best.</summary>
@@ -287,11 +290,11 @@ namespace Heroes.Presentation
         /// What the boss does to the board: its own board action first, then its pieces. pieces: boss board pieces are on.
         /// The chill and the veil happen either way; the roots and embers are pieces, so they need the switch.
         /// </summary>
-        public static List<BoardLine> BoardLines(BossDef d, bool pieces)
+        public static List<BoardLine> BoardLines(BossDef d, bool pieces, bool wall = false)
         {
             var l = new List<BoardLine>();
             void Add(string icon, string name, string text) => l.Add(new BoardLine { Icon = icon, Name = name, Text = text });
-            if (d.ChillThaw > 0) Add("frost", "Chill", "On a move it doesn't attack, it can freeze one gem for " + Moves(d.ChillThaw) + ".");
+            if (d.ChillThaw > 0) Add("frost", "Chill", "On a move it doesn't attack, it can freeze one gem for " + Moves(d.ChillThaw) + "." + (wall ? " Not while its ice wall stands." : ""));
             if (d.VeilSwaps > 0 && Does(d, "veil")) Add(VeilIcon, "Veil", "No new gems fall of the colour of the hero with the fullest bar, for " + Number(d.VeilSwaps) + (d.VeilSwaps == 1 ? " swap." : " swaps."));
             if (!pieces) return l;
             if (d.RootShells > 0) Add("slash", "Roots", "Its strikes and slams can grow " + (d.RootShells == 1 ? "a shell" : Number(d.RootShells) + " shells") + " in the struck hero's column.");
