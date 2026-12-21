@@ -13,12 +13,19 @@ the device. Nothing is uploaded, and nothing personal goes in beyond what the ga
 Setting: **Save play logs** in Settings, on by default. Logs are off in batchmode and under tests unless a test sets
 `PlayLog.Force` (and then `PlayLog.FolderOverride` to a temp folder). The Lab's stand-in fight is never logged.
 
-Pulling the folder from a phone (debug build):
+Pulling the folder from a phone. The APK writes to the app's external files folder, which adb can read without a
+debuggable build (`run-as` fails with "package not debuggable"). From Git Bash, stop it rewriting the phone path:
 
 ```
-adb shell run-as com.thraez.heroes ls files/playlogs
-adb exec-out run-as com.thraez.heroes tar c files/playlogs > playlogs.tar
+export MSYS_NO_PATHCONV=1
+adb shell ls /sdcard/Android/data/com.thraez.heroes/files/playlogs
+adb pull /sdcard/Android/data/com.thraez.heroes/files/playlogs _run/playlogs-phone
 ```
+
+Script reloads: Unity reloads scripts when a file changes on disk, and a reload wipes the log's state. While the Editor is
+playing, `Editor/PlayReloadLock.cs` holds reloads back until play stops, so other sessions' commits no longer cut a run's
+log short. If a reload happens anyway, the log writes a `reload` note and closes with the reason `reload`. Any other error
+while writing stops that fight's log with one warning in the console, never silently.
 
 There is no Share button yet: Android sharing needs a file
 provider and is more than a few lines.
@@ -45,7 +52,7 @@ quit loses at most the move in play. A file with no `end` line was cut off.
   replay find the first move that parts ways.
 - `note`: player intent outside the rules: pause, resume, settings, lab, team, bossSelect, restart, away (the app lost
   focus).
-- `end`: `reason` (won, lost, quit, restart, left), moves, seconds, stars, score, damage, best hit, longest chain, breaks,
+- `end`: `reason` (won, lost, quit, restart, left, reload), moves, seconds, stars, score, damage, best hit, longest chain, breaks,
   megas landed, fizzled, broken and countered, Quickstep and Swap places counts, refused swaps, pauses, `cheated`, and each
   hero's health, falls, when and to what attack they fell, damage dealt and casts.
 
