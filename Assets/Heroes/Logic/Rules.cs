@@ -60,11 +60,11 @@ namespace Heroes.Logic
                 var H = Scaled(D0, stat, ab, need);
                 g.team[i] = new Hero { C = c, Slot = i, Start = i, Pick = pick, Name = H.Name, R = H.R, Passive = H.Passive, Want = H.Want, Atk = H.Atk, Need = H.Need, Sp = H.Sp, Max = H.Hp, Hp = H.Hp, Power = pw };
             }
-            g.par = single ? Bosses[fights[0]].Solo.Par : fights.Sum(i => Bosses[i].Par);
+            g.par = single ? Bosses[fights[0]].Solo.Par : fights.Sum(i => Bosses[i].Par); if (o.Tweaks != null) { int par = o.Tweaks.Sum(x => x == null ? 0 : x.Par); if (par > 0) g.par = par; }
             if (o.Contracts != null) foreach (var k in o.Contracts.Take(ConMax)) if (Contracts.Any(c => c.Key == k)) g.con.Add(k);
             g.nCon = g.con.Count; g.score = 0; g.spUsed = false;
             if (g.con.Contains("bench")) { var h = g.team[0]; h.Hp = 0; h.Bench = true; }
-            g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? fights[0] : 0);
+            g.tweaks = o.Tweaks; g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? fights[0] : 0);
             g.fusions = 0; if (g.lab.preview) { g.next = new int[5]; for (int i = 0; i < 5; i++) g.next[i] = GemKind(g); }
             return g;
         }
@@ -94,7 +94,8 @@ namespace Heroes.Logic
         }
         static void SetBoss(Game g, int i)
         {
-            var D = Bosses[g.single ? i : g.fights[i]]; double bse = g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
+            var D = Bosses[g.single ? i : g.fights[i]]; int at = g.single ? 0 : i; var tw = g.tweaks != null && at < g.tweaks.Length ? g.tweaks[at] : null; if (tw != null && tw.Pat != null && tw.Pat.Length > 0) { D = D.Clone(); D.Pat = tw.Pat; }
+            double bse = tw != null && tw.Hp > 0 ? tw.Hp : g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = tw != null && tw.Dmg > 0 ? tw.Dmg : g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
             g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = MarksOn(g.lab, D) ? MarkLong * MarkWide : (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
             PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }
@@ -113,7 +114,7 @@ namespace Heroes.Logic
         public static bool Aimed(BossState b) => b.Kind == "strike" || b.Kind == "silence" || b.Kind == "slash" || (b.Kind == "mega" && b.D.Mega.Kind == "strike");
         static void PlanAttack(Game g)
         {
-            var b = g.boss; var D = b.D; var L = Living(g); bool mega = b.N % MegaEvery == MegaEvery - 1;
+            var b = g.boss; var D = b.D; var L = Living(g); bool mega = !g.lab.nomega && b.N % MegaEvery == MegaEvery - 1;
             b.Kind = mega ? "mega" : D.Pat[b.NN % D.Pat.Length]; b.Alt = null;
             if (!mega && g.lab.pieces && b.NN % D.Pat.Length == D.PieceAt) { b.Alt = b.Kind; b.Kind = "piece"; b.Pk = D.Pieces[b.Pn % D.Pieces.Length]; if (RootsOn(g.lab, D) && b.Pk == "spike") b.Pk = "shell"; }
             b.Timer = Math.Max(1, (mega ? D.Mega.T : D.Turns) - (g.con.Contains("sooner") ? 1 : 0)); b.Mdmg = 0; g.spUsed = false; b.Broken = false;
@@ -596,7 +597,7 @@ namespace Heroes.Logic
 
         static void AddCharge(Game g, Hero h, double amt)
         {
-            if (h.Hush > 0) return;
+            if (h.Hush > 0 || g.lab.nocasts) return;
             if (g.rush > 0 && h.Sp.Kind == "frenzy" && !RushCharges) return;   // a Rush does not pay for the next one
             if (KilnOf(g, h) != null && !g.lab.tapfire) { h.Charge = Math.Min(h.Need, h.Charge + amt); return; }   // her next cast waits for this one's hit
             if (g.lab.tapfire)
@@ -1127,7 +1128,7 @@ namespace Heroes.Logic
             if (SpreadOn(g.lab, b.D) && !(b.Kind == "mega" && b.Timer <= 1)) SpreadEmbers(g);   // every move but the one Wildfire lands on
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
             else if (RootsOn(g.lab, b.D)) GrowRoot(g);
-            else if (b.D.ChillThaw > 0 && !WallUp(g) && !fell)
+            else if (b.D.ChillThaw > 0 && !g.lab.nochill && !WallUp(g) && !fell)
             {
                 // Chill (Rime Warden): a move with no attack still frosts one gem over. IceRandom keeps MinPlays plays open.
                 var cells = IceRandom(g, 1, b.D.ChillThaw);
@@ -1474,7 +1475,7 @@ namespace Heroes.Logic
                     int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
                     if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
                     if (at >= 0 && HeroAt(g, at) >= 0) at = OffHeroCell(g, gr.Cells, gone);
-                    if (at >= 0) born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
+                    if (at >= 0 && !g.lab.noblasts) born.Add((at, gr.K, gr.Cells.Count >= 5 && !g.lab.noprisms ? 2 : 1));
                 }
             CounterClear(g, gone); if (g.res.Cross) CrackWall(g);
             foreach (var gr in groups)

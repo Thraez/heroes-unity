@@ -69,6 +69,7 @@ namespace Heroes.Logic.Bots
         public int? Boss;
         /// <summary>A set of bosses fought in a row, in place of Boss.</summary>
         public int[] Bosses;
+        public BossTweak[] Tweaks;
         public int Level = 1, Rank;
         public string[] Contracts = new string[0];
         public AbilityPick[] Abilities;
@@ -260,7 +261,7 @@ namespace Heroes.Logic.Bots
         public BotResult Run(int seed, TeamPick[] team, int maxMoves = 600)
         {
             brng = new Rng(seed ^ 0x5bd1e995);
-            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = "moves", Lab = Lab, Contracts = Contracts, Boss = Boss, Bosses = Bosses, Level = Level, Rank = Rank, Abilities = Abilities, Pieces = PiecePicks });
+            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = "moves", Lab = Lab, Contracts = Contracts, Boss = Boss, Bosses = Bosses, Tweaks = Tweaks, Level = Level, Rank = Rank, Abilities = Abilities, Pieces = PiecePicks });
             double next = 0; int it = 0;
             while (!g.over && g.made < maxMoves && it++ < 2000000)
             {

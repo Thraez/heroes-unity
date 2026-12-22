@@ -24,6 +24,7 @@ namespace Heroes.Logic.Bots
         public Lab Lab = new Lab();
         public int? Boss;               // BOSS env in the JS bot
         public int[] Bosses;            // a set of bosses in a row, GameOptions.Bosses
+        public BossTweak[] Tweaks;      // GameOptions.Tweaks
         public int Level = 1, Rank;     // LEVEL, RANK
         public string[] Contracts = new string[0];   // CON
         public double Pvw = 0.8;        // PVW: preview lookahead weight
@@ -205,7 +206,7 @@ namespace Heroes.Logic.Bots
         public BotResult Run(int seed, TeamPick[] team, bool careful, string mode = "moves")
         {
             brng = new Rng(seed * 2 + (careful ? 1 : 0));
-            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = mode, Lab = Lab, Contracts = Contracts, Boss = Boss, Bosses = Bosses, Level = Level, Rank = Rank });
+            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = mode, Lab = Lab, Contracts = Contracts, Boss = Boss, Bosses = Bosses, Tweaks = Tweaks, Level = Level, Rank = Rank });
             double next = 0, peak = 0; int it = 0, volley = -1, placed = 0, lowPlays = 0;
             bool TapFire()
             {

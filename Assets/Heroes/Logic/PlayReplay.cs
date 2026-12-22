@@ -72,13 +72,14 @@ namespace Heroes.Logic
                 };
             }).ToArray() : null;
             var pc = o.TryGetValue("pieces", out var pl) && pl is List<object> pcl ? pcl.Cast<Dictionary<string, object>>().Select(p => new PiecePick { Hero = S(p, "hero"), Key = S(p, "key") }).ToArray() : null;
+            var tw = o.TryGetValue("tweaks", out var tl) && tl is List<object> twl ? twl.Select(x => x is Dictionary<string, object> t ? new BossTweak { Hp = D(t, "hp"), Dmg = D(t, "dmg"), Par = I(t, "par"), Pat = t.TryGetValue("pat", out var pt) && pt is List<object> ps ? ps.Cast<string>().ToArray() : null } : null).ToArray() : null;
             return new GameOptions
             {
                 Seed = I(o, "seed"), Team = team, Mode = S(o, "mode") ?? "moves", Lab = Lab.Parse(S(o, "lab")),
                 Contracts = o.TryGetValue("contracts", out var cl) && cl is List<object> cs ? cs.Cast<string>().ToArray() : new string[0],
                 Boss = o.TryGetValue("boss", out var b) && b is double bd ? (int?)(int)bd : null,
                 Bosses = o.TryGetValue("bossList", out var bl) && bl is List<object> bs ? bs.Select(x => (int)(double)x).ToArray() : null,
-                Level = Math.Max(1, I(o, "level")), Rank = I(o, "rank"), Abilities = ab, Pieces = pc,
+                Level = Math.Max(1, I(o, "level")), Rank = I(o, "rank"), Abilities = ab, Pieces = pc, Tweaks = tw,
             };
         }
 

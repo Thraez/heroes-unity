@@ -251,6 +251,7 @@ namespace Heroes.Logic
             ["team"] = (o.Team ?? new TeamPick[0]).Select(p => (object)new Dictionary<string, object> { ["c"] = p.C, ["pick"] = p.Pick, ["pair"] = p.IsPair }).ToList(),
             ["abilities"] = (o.Abilities ?? new AbilityPick[0]).Select(a => (object)new Dictionary<string, object> { ["hero"] = a.Hero, ["need"] = a.Need, ["sp"] = SpJson(a.Sp) }).ToList(),
             ["pieces"] = (o.Pieces ?? new PiecePick[0]).Select(p => (object)new Dictionary<string, object> { ["hero"] = p.Hero, ["key"] = p.Key }).ToList(),
+            ["tweaks"] = o.Tweaks == null ? null : o.Tweaks.Select(t => t == null ? null : (object)new Dictionary<string, object> { ["hp"] = t.Hp, ["dmg"] = t.Dmg, ["par"] = t.Par, ["pat"] = t.Pat }).ToList(),
         };
 
         // ---------------------------------------------------------------- the board

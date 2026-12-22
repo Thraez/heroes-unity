@@ -50,6 +50,10 @@ namespace Heroes.Logic
         public bool quickchain;
         // fuselink (round 1 bets 1 and 2): touching specials reach for each other and a fusion is an event. The rules only give the fusion's own link time to play.
         public bool fuselink;
+        // Chapter holds (22 Dec, Presentation/Data/ChapterData.cs): a chapter fight keeps back what it has not shown yet.
+        // noblasts: matches of 4 and 5 leave nothing. noprisms: a match of 5 leaves a blast. nocasts: bars never fill.
+        // nomega: the boss never charges a mega. nochill: the Rime Warden's chill between its attacks is off.
+        public bool noblasts, noprisms, nocasts, nomega, nochill;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -81,7 +85,12 @@ namespace Heroes.Logic
         // The same for piece powers: the key of one of Data.PieceOptions, by hero name. Null or empty: every hero has the
         // power in Data.PiecePowers.
         public PiecePick[] Pieces;
+        // Each boss of this fight in its own numbers, in fight order (the chapter's shorter fights). Null: the boss's data.
+        public BossTweak[] Tweaks;
     }
+
+    /// <summary>One boss's numbers for one fight, in place of its data. 0 and null keep the data's. Par is the moves its part of the third star allows.</summary>
+    public sealed class BossTweak { public double Hp, Dmg; public int Par; public string[] Pat; }
 
     /// <summary>One hero's ability for one fight, in place of its data. Need 0 keeps the hero's own bar size.</summary>
     public sealed class AbilityPick { public string Hero; public SpDef Sp; public double Need; }
@@ -169,6 +178,7 @@ namespace Heroes.Logic
     public sealed class Game
     {
         public bool single;
+        public BossTweak[] tweaks;     // GameOptions.Tweaks, or null
         public int[] fights;           // the bosses of this fight, as places in Data.Bosses, in order; stage counts through it in a run
         public int seed;
         public int level = 1, rank;    // what the team was raised to for this fight (GameOptions, clamped); saved results go under them
