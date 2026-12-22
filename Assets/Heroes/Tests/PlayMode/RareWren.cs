@@ -67,6 +67,16 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator EclipseCalm() { yield return Cast("rare-wren-calm", false, true); }
         [UnityTest, Timeout(600000)] public IEnumerator EclipseAgain() { yield return Cast("rare-wren-again", false, false, true); }
 
+        /// <summary>No Dusk gem on the board: the thread parts in her hands, the moon still comes and goes.</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator EclipseEmpty()
+        {
+            yield return Load("tapfire"); var g = FxCapture.Game.Game; var cine = FxCapture.Game.Director.Cine; CutsceneDirector.FastOverride = false;
+            Lay(g, new[] { "01230", "23012", "10123", "12030", "20312" }); yield return FxCapture.Frames(6); yield return FxShowcase.Fire(Slot);
+            bool seen = false, hit = false;
+            yield return Record("rare-wren-empty", () => { var s = cine.Shot; if (s != null) { seen = true; hit |= s.impacted; } return seen && s == null; }, 60, 6 * Fps);
+            Assert.IsTrue(hit); Assert.IsNull(GameObject.Find("eclipse moon"), "the moon stayed on the board");
+        }
+
         /// <summary>Her piece goes and the gems that land there are cut. <paramref name="cells"/>: how many the rules name.</summary>
         static IEnumerator Piece(string clip, string[] rows, int cell, int blast, int cells, bool calm = false)
         {
