@@ -199,6 +199,13 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Full test run, 17 Dec, 10:20, on `630e23b`**: fxcheck OK, EditMode 330 of 330, PlayMode 237 passed, 0 failed, 62 skipped (60 are
   clip recorders that only run when asked for, 2 are hero pose tests). No graphics driver loss this time.
 
+- **Iteration round 1, 22 Dec** (`docs/iteration-plan.md`, Results; how to try each bet is there in two lines each): special gems that
+  touch reach for each other, and a fusion is its own scene (`fuselink`: `BoardFx.Reach.cs`, `FusionFx.cs`, three Blender sheets); long
+  chains speed up (`quickchain`); a Discoveries page and ribbon (`discoveries`); phone vibration (`Haptics.cs`, a row beside Sound, on).
+  The three switches are off, first under "Trying now", and with them off the recorded fights play as before.
+  Open: the owner has not played it; vibration was never felt on a phone; the fusion sound was never listened to; the rule change
+  "blast + blast leaves one blast behind" waits for the owner. Effect memory with `fuselink` on is 36.8 MB of 40 in the worst fight.
+
 ## Open
 
 - **Owner's first playtest, 15 Dec, build 3 (read this before any balance work; later rounds changed the numbers)**. The game was far too easy. With one
