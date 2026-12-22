@@ -170,3 +170,38 @@ layer breaks. A chain from any other swap turns the wall dark. `IceWallClips` (P
   (tested: 78% against 44%). Better still, find him a rule that really hides something.
 
 Prototypes are kept on branches `worktree-wf_790f39a9-95e-1` (4bf1aa8, wall), `-2` (ccaa48c, veils) and `-3` (c38f610, fires).
+
+### Round 3, the first chapter (22 December)
+
+Built behind the Lab switch `chapter`, off by default. How to try it: Lab, "Chapter 1", then the gold button on top of the boss page.
+With the switch on, a new player's first launch goes straight into fight 1; the eight step tutorial stays under Practice.
+
+The fights are data (`Resources/Chapter1.asset`, class `ChapterData`; Heroes menu or `HeroesDataMenu.ResetChapter` writes them from
+code). Final numbers with the Rare kits on, 200 bot fights a row. "Player" is the smart bot with the five starting heroes, "any team"
+gives it a random legal team, "random" swaps without looking. Moves and stars are of the player bot's wins.
+
+| Fight | What is new | Boss (health) | Player | Any team | Random | Moves, median (10% to 90%) | 1/2/3 stars % |
+|---|---|---|---|---|---|---|---|
+| 1 First Light | matches | Colossus (1,100) | 100% | | 100% | 16 (11 to 21) | 0/23/78 |
+| 2 Loose Sparks | blasts | Swarm (2,200) | 100% | | 99% | 17 (12 to 24) | 0/37/64 |
+| 3 Glass and Veil | prisms | Tyrant (2,500) | 100% | | 84% | 21 (15 to 28) | 0/53/47 |
+| 4 Better Together | fusing two specials | Colossus (3,300) | 100% | | 55% | 23 (15 to 32) | 1/50/50 |
+| 5 Faces in the Fire | hero pieces | Swarm (4,800) | 94% | | 81% | 20 (14 to 28) | 0/53/47 |
+| 6 Your Five | casts, picking a team | Tyrant (6,400) | 95% | 96% | 36% | 16 (12 to 22) | 4/29/67 |
+| 7 Brace | the boss counter | Swarm (7,800) | 99% | 98% | 32% | 17 (11 to 24) | 1/38/61 |
+| 8 Deep Roots | roots | Colossus (7,600) | 97% | 79% | 14% | 19 (12 to 30) | 29/18/53 |
+| 9 The Long Winter | the ice wall | Warden (7,600) | 90% | 82% | 4% | 17 (12 to 29) | 23/19/58 |
+| 10 Stone and Snow, hard | all of it | Colossus (3,700), Warden (4,000) | 74% | 60% | 3% | 22 (16 to 31) | 23/75/2 |
+
+On Easier (boss health -15%) the player bot wins fight 10 in 83%. Today's single fights take it 21 to 24 moves.
+
+**Lost by looping.** In the bot's report this column counts losses where ten moves in a row did no damage. The smart bot sometimes moves
+one hero piece to and fro, a swap a piece may make without a match, because it always hopes for a better board next move. No person
+would. All 6% lost in fight 5 and 3 of the 5 points in fight 6 are this, so the bot's wins there are a little too low.
+
+**What bots cannot say.** They measure how often a fight is won and how long it is. They say nothing about fun, or how a real beginner
+reads the board. The random bot is the nearest thing to a lost beginner: it needs 34 to 44 moves in fights 2 to 4.
+
+**Choices.** The order is the planned one. Pieces can come before casts because no starting hero's piece pays into a charge bar. Elements,
+team-up, the daze meter, boss pieces and the Warden's chill stay off in all ten fights, because no fight explains them. A chapter fight
+keeps its own stars and never counts as a best score. An Easier win gives one star until the fight is won without it.
