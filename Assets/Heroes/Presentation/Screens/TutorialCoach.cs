@@ -151,12 +151,15 @@ namespace Heroes.Presentation
             // the message line waits while a panel with the dim is up; it plays between steps, in the free step and after the tutorial
             bool wait = Showing && !free && g != null && ReferenceEquals(g, bound);
             if (host.MessagesWait != wait) host.MessagesWait = wait;
+            TickLesson(g, dt);
             TickHints(g, dt);
             ov.Tick(dt);
         }
 
         void NewFight(Game g)
         {
+            if (lessonAwait && g != null && !host.StandIn && !ReferenceEquals(g, lessonBefore)) { lessonAwait = false; lessonGame = g; }
+            else if (lessonLine != null && !lessonAwait && !ReferenceEquals(g, lessonGame)) EndLesson();
             if (g == null || host.StandIn) { hintsOn = false; return; }
             if (Running && awaiting && !ReferenceEquals(g, before)) { awaiting = false; bound = g; BuildSteps(g); }
             else if (Running && !awaiting && !ReferenceEquals(g, bound)) EndQuiet();
@@ -415,6 +418,11 @@ namespace Heroes.Presentation
 
         void OnEvent(GameEvent e)
         {
+            if (lessonLine != null && !lessonAwait)
+            {
+                if (e.T == "swap" && lessonUp) lessonMoved = true;
+                if (e.T == "ready" && lessonPoint == "cast" && lessonSlot < 0) lessonSlot = e.Int("slot");
+            }
             if (Running && !awaiting && host != null && ReferenceEquals(host.Game, bound))
             {
                 string id = StepId;
@@ -460,6 +468,97 @@ namespace Heroes.Presentation
         }
 
         void OnRefused(string msg) { if (hintsOn) Hint("blocked"); }
+
+        // ------------------------------------------------------------------ the chapter's one line
+
+        static ChapterTuning C => Tuning<ChapterTuning>.I;
+        string lessonLine, lessonPoint; bool lessonAwait, lessonUp, lessonMoved; Game lessonGame, lessonBefore; float lessonLeft, lessonAge; int lessonSlot = -1; System.Action lessonShown;
+
+        /// <summary>True while a chapter fight's line and its ring are on screen.</summary>
+        public bool LessonShowing => lessonUp;
+        /// <summary>The line of the next fight still waiting for its moment, or on screen. Null: none.</summary>
+        public string LessonLine => lessonLine;
+
+        /// <summary>
+        /// Call just before a chapter fight starts: that fight shows no hints, and this one line with one ring the first time
+        /// its thing is on the board (ChapterFight.point). It never limits what the player may do. shown runs when it comes up.
+        /// Null or empty line: a quiet fight.
+        /// </summary>
+        public void BeginLesson(string line, string point, System.Action shown)
+        {
+            EndLesson(); quietNext = true;
+            if (string.IsNullOrEmpty(line) || string.IsNullOrEmpty(point)) return;
+            lessonLine = line; lessonPoint = point; lessonShown = shown; lessonAwait = true; lessonBefore = host != null ? host.Game : null;
+        }
+
+        void EndLesson()
+        {
+            if (lessonUp && !Running) ov.HideStep();
+            lessonLine = lessonPoint = null; lessonShown = null; lessonAwait = lessonUp = lessonMoved = false; lessonGame = null; lessonSlot = -1;
+        }
+
+        void TickLesson(Game g, float dt)
+        {
+            if (lessonLine == null || lessonAwait) return;
+            if (Running || g == null || g.over || !ReferenceEquals(g, lessonGame)) { EndLesson(); return; }
+            Rect? at = LessonSpot(g, out Vector2? from, out Vector2? to);
+            if (!lessonUp)
+            {
+                // a full bar casts within the same move, so that one cannot wait for the board to settle
+                if (at == null || host.Busy || (lessonPoint != "cast" && (!host.Settled || host.MessageShowing))) return;
+                lessonUp = true; lessonAge = 0; lessonLeft = C.teachSeconds; lessonMoved = false; lessonShown?.Invoke();
+            }
+            lessonAge += dt;
+            bool stay = lessonPoint == "swap" && !lessonMoved;                       // the first swap ever: it waits for the player
+            if (!stay) lessonLeft -= dt;
+            bool done = lessonMoved || (at == null && host.Settled);
+            if (done && lessonAge >= C.teachLeast) lessonLeft = Mathf.Min(lessonLeft, K.hintFade);
+            if (lessonLeft <= 0) { EndLesson(); return; }
+            bool show = at != null && !lessonMoved && !host.Busy;
+            ov.SetRing(show ? at : null, lessonPoint == "cast" ? K.heroRing.y : C.teachRing.x, C.teachRing.y);
+            ov.SetHand(show ? from : null, show ? to : null, false);
+        }
+
+        /// <summary>Where the lesson's thing is on screen now, or null while there is none. A swap also gives the way of the hand.</summary>
+        Rect? LessonSpot(Game g, out Vector2? from, out Vector2? to)
+        {
+            from = to = null;
+            switch (lessonPoint)
+            {
+                case "swap":
+                    {
+                        if (!host.Settled) return null;
+                        if (!FindSwap(g, 3, out int a, out int b)) return null;
+                        Mover(g, a, b, out int f, out int t); var x = Part(FightPart.Cell, f); var y = Part(FightPart.Cell, t); if (x == null || y == null) return null;
+                        from = x.Value.center; to = y.Value.center; return TutorialOverlay.Union(x.Value, y.Value);
+                    }
+                case "blast": case "prism":
+                    { int j = System.Array.IndexOf(g.sg, lessonPoint == "blast" ? 1 : 2); return j < 0 ? null : Part(FightPart.Cell, j); }
+                case "fuse":
+                    for (int j = 0; j < g.sg.Length; j++)
+                        foreach (int o in new[] { j + 1, j + 5 })
+                            if (o < g.sg.Length && g.sg[j] != 0 && g.sg[o] != 0 && Rules.GemAdj(j, o) && !Rules.FixedCell(g, j) && !Rules.FixedCell(g, o)) return Cells(new[] { j, o });
+                    return null;
+                case "piece":
+                    if (g.hpc != null) for (int j = 0; j < g.hpc.Length; j++) if (g.hpc[j] >= 0) return Part(FightPart.Cell, j);
+                    return null;
+                case "cast": return lessonSlot >= 0 ? HeroPart(lessonSlot) : null;
+                case "marks": return g.boss != null && g.boss.Kind == "mega" && !g.boss.Broken && g.boss.Marks != null && g.boss.Marks.Count > 0 ? Cells(g.boss.Marks) : null;
+                case "wall":
+                    {
+                        if (!Rules.WallUp(g)) return null;
+                        var l = new List<int>(); for (int j = 0; j < g.gems.Length; j++) foreach (int o in new[] { j + 1, j + 5 }) if (o < g.gems.Length && Rules.Across(g.boss.Wall, j, o)) { l.Add(j); l.Add(o); }
+                        return Cells(l);
+                    }
+                default: return null;
+            }
+        }
+
+        Rect? Cells(IEnumerable<int> cells)
+        {
+            Rect? all = null; foreach (int j in cells) { var r = Part(FightPart.Cell, j); if (r != null) all = all == null ? r : TutorialOverlay.Union(all.Value, r.Value); }
+            return all;
+        }
 
         // ------------------------------------------------------------------ hints
 
@@ -524,6 +623,7 @@ namespace Heroes.Presentation
                 Say(HintText(id), id);
             }
             var k = K;
+            if (lessonUp) { ov.ShowHint(lessonLine, Mathf.Clamp01(lessonLeft / Mathf.Max(0.01f, k.hintFade)), Mathf.Clamp01(lessonLeft / Mathf.Max(0.01f, C.teachSeconds)), "lesson"); return; }
             ov.ShowHint(Showing ? null : hintLine, hintLine == null ? 0f : Mathf.Clamp01(hintT / Mathf.Max(0.01f, k.hintFade)), hintT / Mathf.Max(0.01f, k.hintSeconds), hintId);
         }
     }

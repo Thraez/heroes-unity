@@ -17,7 +17,7 @@ namespace Heroes.Presentation
     public sealed class ResultsScreen : MenuScreen
     {
         TextMeshProUGUI verdict, header, summary, score, contractNote, parRule, feats, best, launcher;
-        UiPill dayPill, bossPill; UiButton copy; string copyText; Image bossArt;
+        UiPill dayPill, bossPill; UiButton copy, primary, easier, again, team, toChapter; TextMeshProUGUI nextLine; ChapterOutcome chapter; string copyText; Image bossArt;
         RectTransform stage, scoreRow, ruleRow, damageList, featStrip; CanvasGroup scoreNotes; UiPill scoreBest;
         readonly Image[] ruleIcons = new Image[3];
         UiBar bossLeft; UiSection damageHead; UiStat moves, hit, chain;
@@ -95,9 +95,13 @@ namespace Heroes.Presentation
             best = UiParts.Fitted(Card, "", k.smallFont, k.ink3, false, TextAlignmentOptions.Center);
             launcher = UiParts.Fitted(Card, "Launcher fight: bests and feats are not saved", k.smallFont, k.ink3, false, TextAlignmentOptions.Center);
 
-            UiParts.Button(Card, "Fight again", UiStyle.Primary, () => app.FightAgain(), UiIcon.Play);
+            nextLine = UiParts.Text(Card, "", k.bodyFont, k.ink, align: TextAlignmentOptions.Center);
+            primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) app.NextChapterFight(); else app.FightAgain(); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
+            easier = UiParts.Button(Card, "", UiStyle.Secondary, () => app.RetryEasier()); easier.rt.name = "ResultsEasier";
             var foot = UiParts.RowBox(Card, "Foot");
-            UiParts.Button(foot, "Change team", UiStyle.Secondary, () => app.OpenTeamPick(), UiIcon.Team, small: true);
+            again = UiParts.Button(foot, "Fight again", UiStyle.Secondary, () => app.FightAgain(), UiIcon.Restart, small: true); again.rt.name = "ResultsAgain";
+            team = UiParts.Button(foot, "Change team", UiStyle.Secondary, () => app.OpenTeamPick(), UiIcon.Team, small: true);
+            toChapter = UiParts.Button(foot, "Chapter", UiStyle.Secondary, () => app.OpenChapter(), null, small: true); toChapter.rt.name = "ResultsChapter";
             copy = UiParts.Button(foot, "Copy result", UiStyle.Secondary, () =>
             {
                 GUIUtility.systemCopyBuffer = copyText;
@@ -177,10 +181,11 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Fill the screen from a finished fight. Records the best and the feats once per fight, unless save is off.</summary>
-        public void Present(Game g, DayInfo daily, bool save = true)
+        public void Present(Game g, DayInfo daily, bool save = true, ChapterOutcome chapter = null)
         {
+            this.chapter = chapter; bool saving = save; if (chapter != null) save = false;   // the chapter keeps its own stars: its bosses are smaller, so they are no bests
             bool fresh = false;
-            if (!ReferenceEquals(shown, g)) { shown = g; fresh = true; saved = save; update = Tally(Store, g, save, out earned, out newFeats); }
+            if (!ReferenceEquals(shown, g)) { shown = g; fresh = true; saved = saving; update = Tally(Store, g, save, out earned, out newFeats); }
             var k = K; var u = update;
 
             verdict.text = g.won ? "VICTORY" : "DEFEAT";
@@ -219,9 +224,32 @@ namespace Heroes.Presentation
                 foreach (var sw in Data.LabSwitches) if (Store.GetBool(sw.Key)) on.Add(sw.Key);
                 copyText = FightText.DailyText(daily, g, on);
             }
-            starsWon = Mathf.Clamp(g.stars, 0, 3); scoreTarget = g.score;
+            ShowChapter(g);
+            starsWon = Mathf.Clamp(chapter != null ? chapter.Stars : g.stars, 0, 3); scoreTarget = g.score;
             if (g.won && fresh && MenuMotion.Plays) { t = 0; ticker.enabled = true; Apply(); }
             else { ticker.enabled = false; t = 1e6f; Apply(); }
+        }
+
+        /// <summary>What a chapter fight says and offers in place of the bests: its name, the next fight, and Easier after enough losses.</summary>
+        void ShowChapter(Game g)
+        {
+            bool on = chapter != null; var o = chapter; var d = ChapterData.I; var k = K;
+            bool next = on && o.Won && (o.NextOpen || o.Last);
+            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || d.fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
+            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : o.Last ? "See the chapter" : "Next fight");
+            best.gameObject.SetActive(!on); if (!on) return;
+            var f = d.fights[o.Index];
+            bossPill.SetText("Fight " + (o.Index + 1) + ": " + f.name);
+            dayPill.SetActive(o.WithEasier); dayPill.SetText(o.Won ? "Won on easier" : "Easier");
+            if (o.Won && o.WithEasier) { ruleRow.gameObject.SetActive(false); summary.text = "A win on easier counts one star. Win it without for up to three."; }
+            // the score is the normal game's: here the stars say it, so the row is gone and the page stays short
+            scoreRow.gameObject.SetActive(false); featStrip.gameObject.SetActive(false);
+            easier.SetLabel(ChapterScreen.EasierLabel(d));
+            nextLine.text = o.OfferEasier ? ChapterScreen.EasierNote
+                : !o.Won ? f.news
+                : o.Last ? (app.Progress.Finished ? "That was the last fight. You have " + app.Progress.Stars + " of " + 3 * d.fights.Count + " stars." : "That was the last fight.")
+                : !o.NextOpen ? "This fight was not saved."
+                : "Next: " + UiKit.Tint(d.fights[o.Index + 1].name, d.fights[o.Index + 1].hard ? Tuning<ChapterTuning>.I.hard : k.gold) + (d.fights[o.Index + 1].hard ? ", a hard fight. " : ". ") + d.fights[o.Index + 1].news;
         }
 
         void Met(int i, bool yes) { ruleIcons[i].sprite = UiParts.IconSprite(yes ? UiIcon.Check : UiIcon.Cross); }

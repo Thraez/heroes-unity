@@ -1,0 +1,94 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Heroes.Logic;
+using Heroes.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>The first chapter through its real buttons: menu, path, fight, results, next, the Easier button, and the switch
+    /// off. ChapterShots takes the pictures (_run/fx/chapter-*.png); look at them.</summary>
+    public class ChapterFlow
+    {
+        [TearDown] public void Clean() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; SettingsStore.ClearSavedPlayerSettings(); }
+
+        internal static IEnumerator Open(Action<HeroesApp> got, bool on = true)
+        {
+            SettingsStore.ClearSavedPlayerSettings(); yield return FxCapture.Load();
+            HeroesApp app = null; for (int i = 0; i < 60 && app == null; i++) { app = UnityEngine.Object.FindFirstObjectByType<HeroesApp>(); yield return null; }
+            Assert.IsNotNull(app); app.Init(); app.Store.SetBool(HeroesSettings.Chapter, on); yield return FxCapture.Frames(3); app.OpenBossSelect(); yield return FxCapture.Frames(3); got(app);
+        }
+
+        /// <summary>Presses the button with this name on the page on top. Fails when it is not there or cannot be used.</summary>
+        internal static void Press(HeroesApp app, string name)
+        {
+            var b = app.Frame.GetComponentsInChildren<Button>().FirstOrDefault(x => x.name == name && x.IsInteractable()); Assert.IsNotNull(b, "no button " + name + " to press"); b.onClick.Invoke();
+        }
+        internal static bool Has(HeroesApp app, string name) => app.Frame.GetComponentsInChildren<Button>().Any(x => x.name == name);
+
+        /// <summary>Real swaps until the fight ends, with the boss or the team worn down from the second move, then the results page.</summary>
+        internal static IEnumerator PlayOut(HeroesApp app, bool win)
+        {
+            var hg = FxCapture.Game; var g = app.Host.Game; var rnd = new System.Random(5);
+            for (int f = 0; f < 20000 && !g.over; f++)
+            {
+                yield return null; if (g.over || app.AnyMenuOpen || hg.Busy || BossStage.InFlight != null || !Rules.BoardFree(g) || !Rules.CanSwap(g)) continue;
+                if (g.made >= 2) { if (win) g.boss.Hp = Math.Min(g.boss.Hp, 20); else foreach (var h in g.team) { h.Hp = Math.Min(h.Hp, 1); h.Shield = 0; } }
+                Soak.Move(hg, g, rnd);
+            }
+            Assert.IsTrue(g.over, "the fight did not end"); Assert.AreEqual(win, g.won);
+            float until = Time.realtimeSinceStartup + 15; while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null;
+            Assert.IsTrue(app.AnyMenuOpen, "no results"); yield return FxCapture.Frames(3);
+        }
+
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator MenuPathFightResultsNext()
+        {
+            HeroesApp app = null; yield return Open(a => app = a); var c = ChapterData.I; var p = app.Progress;
+            Press(app, "ChapterButton"); yield return FxCapture.Frames(3); Assert.IsTrue(app.ChapterPage.Visible); Assert.AreEqual(0, app.ChapterPage.Picked);
+            Press(app, "Face4"); yield return FxCapture.Frames(2); Assert.AreEqual(4, app.ChapterPage.Picked); Assert.IsFalse(app.ChapterPage.FightButton.Interactable, "a later fight is not open yet");
+            Press(app, "Face0"); yield return FxCapture.Frames(2); Press(app, "ChapterFight"); yield return FxCapture.Frames(5);
+            var g = app.Host.Game; Assert.IsTrue(app.InChapterFight); Assert.IsFalse(app.AnyMenuOpen); Assert.AreEqual(c.fights[0].bosses[0].hp, g.boss.Max); Assert.IsTrue(g.lab.noblasts && g.lab.nocasts);
+            for (int i = 0; i < 600 && !app.Coach.LessonShowing; i++) yield return null; Assert.IsTrue(app.Coach.LessonShowing, "the first fight says its line");
+            Assert.IsFalse(app.Coach.Running, "the eight step tutorial is not on top");
+
+            yield return PlayOut(app, true); Assert.IsFalse(app.Coach.LessonShowing); Assert.IsTrue(p.Of(0).Won); Assert.IsTrue(p.HasShown("teach.matches"));
+            foreach (var b in Data.Bosses) Assert.IsNull(app.Store.GetBest(app.Store.BestKeyFor(g)), "a chapter fight is no best");
+            Press(app, "ResultsPrimary"); yield return FxCapture.Frames(5); Assert.AreEqual("blasts", app.ChapterFightOn?.id, "Next fight goes on to the second"); Assert.IsFalse(app.AnyMenuOpen);
+
+            // two losses, then Easier; the win is noted and opens the next fight
+            yield return PlayOut(app, false); Assert.IsFalse(Has(app, "ResultsEasier"), "one loss is not enough"); Press(app, "ResultsPrimary"); yield return FxCapture.Frames(5); Assert.AreEqual("blasts", app.ChapterFightOn?.id);
+            yield return PlayOut(app, false); Assert.IsTrue(Has(app, "ResultsEasier")); Press(app, "ResultsEasier"); yield return FxCapture.Frames(5);
+            Assert.AreEqual(Math.Round(c.fights[1].bosses[0].hp * 0.85), app.Host.Game.boss.Max);
+            yield return PlayOut(app, true); Assert.IsTrue(p.Of(1).Easier); Assert.AreEqual(1, p.Of(1).Stars); Press(app, "ResultsChapter"); yield return FxCapture.Frames(3); Assert.AreEqual(2, app.ChapterPage.Picked);
+
+            // a fight with a free team goes over the team screen, and picking there leaves the normal team alone
+            for (int i = 1; i < 5; i++) p.Record(i, true, 2, 20, false);
+            var normal = (int[])app.Store.Team.Select(t => t.Pick).ToArray(); app.OpenChapter(); yield return FxCapture.Frames(3); Assert.AreEqual(5, app.ChapterPage.Picked);
+            Press(app, "ChapterFight"); yield return FxCapture.Frames(3); Assert.AreEqual("casts", app.ChapterPickFor?.id); app.TapHero(0, 2); Assert.AreEqual(2, p.Team[0]);
+            app.Back(); yield return FxCapture.Frames(2); Assert.IsTrue(app.ChapterPage.Visible, "back goes to the path"); CollectionAssert.AreEqual(normal, app.Store.Team.Select(t => t.Pick).ToArray());
+            Press(app, "ChapterFight"); app.StartFightNow(); yield return FxCapture.Frames(5); Assert.AreEqual("casts", app.ChapterFightOn?.id); Assert.AreEqual(2, app.Host.Game.team[0].Pick);
+            app.OpenBossSelect(); app.StartFightNow(); yield return FxCapture.Frames(5); Assert.IsFalse(app.InChapterFight, "a normal fight is a normal fight again"); Assert.IsFalse(app.Host.Game.lab.nochill); Assert.IsNull(app.Host.Game.tweaks);
+        }
+
+        [UnityTest, Category("Menus"), Category("Quick")]
+        public IEnumerator WithTheSwitchOffNothingIsThere()
+        {
+            HeroesApp app = null; yield return Open(a => app = a, false);
+            Assert.IsFalse(Has(app, "ChapterButton")); app.OpenSettings(); yield return FxCapture.Frames(2); Assert.IsFalse(Has(app, "ResetChapter")); app.CloseSettings();
+            app.StartFightNow(); yield return FxCapture.Frames(5); Assert.IsFalse(app.InChapterFight); Assert.IsNull(app.Host.Game.tweaks);
+            app.OpenPause(); yield return FxCapture.Frames(2); app.OpenTeamPick(); yield return FxCapture.Frames(2); Assert.IsNull(app.ChapterPickFor);
+        }
+
+        [UnityTest, Category("Menus"), Category("Quick")]
+        public IEnumerator ResetAsksTwice()
+        {
+            HeroesApp app = null; yield return Open(a => app = a); app.Progress.Record(0, true, 3, 9, false);
+            app.OpenSettings(); yield return FxCapture.Frames(2); Press(app, "ResetChapter"); Assert.AreEqual(3, app.Progress.Stars, "one tap keeps the stars"); Press(app, "ResetChapter"); Assert.AreEqual(0, app.Progress.Stars);
+        }
+    }
+}

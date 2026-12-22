@@ -10,7 +10,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class PauseScreen : MenuScreen
     {
-        SettingRowSet rows; RectTransform pills, testBox; UiPill bossPill, movePill;
+        SettingRowSet rows; RectTransform pills, testBox; UiRow teamRow, chapterRow; UiPill bossPill, movePill;
         public PauseScreen(HeroesApp app) : base(app) { }
 
         public override void Build(RectTransform frame)
@@ -25,7 +25,8 @@ namespace Heroes.Presentation
             foreach (var key in new[] { HeroesSettings.Gate, HeroesSettings.FastFx, HeroesSettings.Sound }) rows.Add(Card, Row(key));
 
             UiParts.Section(Card, "Menu");
-            UiParts.LinkRow(Card, "Change team", null, UiIcon.Team, () => app.OpenTeamPick());
+            teamRow = UiParts.LinkRow(Card, "Change team", null, UiIcon.Team, () => app.OpenTeamPick());
+            chapterRow = UiParts.LinkRow(Card, "Back to the chapter", null, UiIcon.Chevron, () => app.OpenChapter());
             UiParts.LinkRow(Card, "Settings", null, UiIcon.Gear, () => app.OpenSettings());
             UiParts.LinkRow(Card, "Lab and advanced", null, UiIcon.Flask, () => app.OpenLab());
             UiParts.Button(Card, "Restart this fight", UiStyle.Danger, () => app.RestartFight(), UiIcon.Restart);
@@ -47,6 +48,8 @@ namespace Heroes.Presentation
             Refresh();
             var g = app.Host != null ? app.Host.Game : null; pills.gameObject.SetActive(g != null);
             if (g == null) return;
+            // a chapter fight with a set team has none to change, and its way out is the path
+            var cf = app.ChapterFightOn; teamRow.rt.gameObject.SetActive(cf == null || cf.freeTeam); chapterRow.rt.gameObject.SetActive(cf != null);
             bossPill.SetText(g.boss.D.Name); bossPill.SetElement(g.boss.D.El);
             movePill.SetText(Where(g));
         }

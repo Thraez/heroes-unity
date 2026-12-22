@@ -731,6 +731,8 @@ namespace Heroes.Presentation
             bool full = h.Queued || held;
             bool ready = !down && !hush && (full || h.Charge >= h.Need);
             Segments(v, h, full || h.Charge >= h.Need, col, k);
+            // a chapter fight before abilities come in shows no bar and no ability name: they would never do anything
+            if (v.segRoot.gameObject.activeSelf == g.lab.nocasts) { v.segRoot.gameObject.SetActive(!g.lab.nocasts); v.ability.enabled = !g.lab.nocasts; }
 
             // strip text
             v.name.text = First(h.Name);
@@ -970,7 +972,7 @@ namespace Heroes.Presentation
             // the owner found the always-on bar unnecessary (15 Dec): it shows only for a few seconds after a tap on a hero.
             // It is an overlay on the lower boss scene now, so it also steps aside for a cutscene and a boost offer.
             bool picked = abPick >= 0 && abPick < N && hudClock - abPickAt < 6f;
-            bool on = picked && s >= 0 && s < g.team.Length && !g.over && g.offer == null && !CineLocked;
+            bool on = picked && !g.lab.nocasts && s >= 0 && s < g.team.Length && !g.over && g.offer == null && !CineLocked;
             abBar.gameObject.SetActive(on);
             if (!on) return;
             var h = g.team[s]; Color col = cols[h.C];

@@ -250,7 +250,7 @@ namespace Heroes.Tests.PlayMode
         // ---------------------------------------------------------------- the bot
 
         /// <summary>Best scoring legal swap (group sizes squared, fusion bonus, a little noise). True when one was made.</summary>
-        static bool Move(HeroesGame hg, Game g, System.Random rnd)
+        internal static bool Move(HeroesGame hg, Game g, System.Random rnd)
         {
             const int C = 5;
             var cand = new List<KeyValuePair<double, int>>();

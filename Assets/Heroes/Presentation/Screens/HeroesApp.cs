@@ -24,7 +24,7 @@ namespace Heroes.Presentation
         public IFightHost Host { get; set; }
         public RectTransform Frame { get; private set; }
 
-        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries;
+        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries; ChapterScreen chapterPage;
         MenuScreen[] all;
         DiscoveryRibbon ribbon;
         GameObject pauseBtn, bossZone;
@@ -69,7 +69,8 @@ namespace Heroes.Presentation
 
             bossSel = new BossSelectScreen(this); teamPick = new TeamPickScreen(this); settings = new SettingsPanel(this); labPanel = new LabPanel(this);
             pause = new PauseScreen(this); info = new BossInfoModal(this); results = new ResultsScreen(this); discoveries = new DiscoveriesScreen(this);
-            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries };
+            if (Progress == null) Progress = new ChapterProgress(); chapterPage = new ChapterScreen(this);
+            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries, chapterPage };
             BuildHud();
             foreach (var s in all) s.Build(Frame);
             ribbon = new DiscoveryRibbon(Frame); Discoveries.Found += ribbon.Enqueue;
@@ -82,7 +83,7 @@ namespace Heroes.Presentation
             Host.FightEvent += OnFightEvent;
             var pending = TakePending();
             if (pending != null) { coach.QuietNextFight(); LaunchOptions(pending, false); }   // a launcher fight is a tool: no saved bests or feats
-            else if (TutorialGate.ShouldRunFirstTime) StartTutorial();   // first launch: the guided fight instead of boss select
+            else if (TutorialGate.ShouldRunFirstTime) FirstLaunch();   // the guided fight instead of boss select
             else OpenBossSelect();
         }
 
@@ -132,7 +133,7 @@ namespace Heroes.Presentation
             if (resultsPending && ResultsDue(Time.unscaledTime - resultsAt, Host.CheerTime, Tapped(), Theme))
             {
                 resultsPending = false;
-                if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily, saveResults); ShowOnly(results); }
+                if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily, saveResults, InChapterFight ? outcome : null); ShowOnly(results); }
             }
             bool live = MidFight && !AnyMenuOpen;
             // a Lab preview on the stand-in fight: the pause button gives the way back, and the Lab returns when the preview ends
@@ -175,7 +176,8 @@ namespace Heroes.Presentation
 
         void OnStoreChanged(string key)
         {
-            if (key == "team") { if (!savingTeam) LoadTeam(); }
+            if (key == "team") { if (!savingTeam && chapterPick < 0) LoadTeam(); }
+            if (key == "reset") Progress?.Load();
             dirty = true;     // freepick, wants, bonds, elements, shapes, mode and the rest all redraw the boss and team screens (and the rows) next frame
         }
 
@@ -189,9 +191,9 @@ namespace Heroes.Presentation
             FreeCur = 0; FreePend = -1; FreeNote = "";
         }
 
-        void SaveTeam() { savingTeam = true; Store.Team = CurrentTeam(); savingTeam = false; }
+        void SaveTeam() { if (chapterPick >= 0) { Progress.Team = PickTeam; return; } savingTeam = true; Store.Team = CurrentTeam(); savingTeam = false; }
 
-        public bool FreePickOn => Store.GetBool("freepick");
+        public bool FreePickOn => chapterPick < 0 && Store.GetBool("freepick");
 
         /// <summary>The team the next fight uses: pairs with Free picks, else one pick per colour.</summary>
         public TeamPick[] CurrentTeam()
@@ -255,8 +257,14 @@ namespace Heroes.Presentation
 
         void HoldFight(bool on) { if (Host != null) Host.Paused = on; }
 
-        public void OpenBossSelect() { PlayLog.Note("bossSelect"); HoldFight(true); bossSel.Rebuild(); ShowOnly(bossSel); }
-        public void OpenTeamPick() { PlayLog.Note("team"); HoldFight(true); ShowOnly(teamPick); }
+        public void OpenBossSelect() { LeaveChapterPick(); PlayLog.Note("bossSelect"); HoldFight(true); bossSel.Rebuild(); ShowOnly(bossSel); }
+        /// <summary>The team screen: the chapter's own while a chapter fight is on or just over, else the normal one.</summary>
+        public void OpenTeamPick()
+        {
+            if (!InChapterFight) { OpenPlainTeamPick(); return; }
+            if (ChapterData.I.fights[chapterAt].freeTeam) OpenChapterTeam(chapterAt, chapterEasy); else OpenChapter();
+        }
+        void OpenPlainTeamPick() { LeaveChapterPick(); PlayLog.Note("team"); HoldFight(true); ShowOnly(teamPick); }
         /// <summary>Runs a Lab preview. With no fight running, a quiet stand-in fight is started behind the panel first (it closes with the Lab).</summary>
         public bool RunPreview(System.Func<IFightHost, bool> play)
         {
@@ -275,7 +283,7 @@ namespace Heroes.Presentation
             MenuScreen top = null;
             foreach (var s in all) if (s.Visible && (top == null || s.Root.GetSiblingIndex() > top.Root.GetSiblingIndex())) top = s;
             var from = top == null ? BackFrom.Fight : top == bossSel ? BackFrom.BossSelect : top == teamPick ? BackFrom.TeamPick : top == pause ? BackFrom.Pause
-                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : BackFrom.BossInfo;
+                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : top == chapterPage ? BackFrom.Chapter : BackFrom.BossInfo;
             if (top != null) Heroes.Presentation.Audio.HeroesAudio.UiBack();
             switch (BackButton.Next(from, top != null && top.SheetOpen, MidFight))
             {
@@ -285,8 +293,8 @@ namespace Heroes.Presentation
                 case BackTo.CloseBossInfo: CloseBossInfo(); break;
                 case BackTo.CloseDiscoveries: CloseDiscoveries(); break;
                 case BackTo.Fight: BackToFight(); break;
-                case BackTo.TeamPick: OpenTeamPick(); break;
-                case BackTo.BossSelect: OpenBossSelect(); break;
+                case BackTo.TeamPick: if (from == BackFrom.BossSelect) OpenPlainTeamPick(); else if (InChapterFight) OpenChapter(); else OpenTeamPick(); break;
+                case BackTo.BossSelect: if (chapterPick >= 0) OpenChapter(chapterPick); else OpenBossSelect(); break;
                 case BackTo.AskQuit: bossSel.AskQuit(); break;
                 default: OpenPause(); break;   // does nothing when no fight runs
             }
@@ -315,11 +323,11 @@ namespace Heroes.Presentation
         public void RefreshAll() { dirty = true; settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
 
         /// <summary>Pick the bosses (a BossSet value) and go on to the team.</summary>
-        public void ChooseBoss(string value) { Store.SetString(HeroesSettings.Boss, value); OpenTeamPick(); }
+        public void ChooseBoss(string value) { Store.SetString(HeroesSettings.Boss, value); OpenPlainTeamPick(); }
 
         public void Resume()
         {
-            PlayLog.Note("resume");
+            PlayLog.Note("resume"); LeaveChapterPick();
             HideAll(); HoldFight(false);
             // Change team and boss select play the menu loop. Going back to a real fight puts the fight's loop back (a stand-in keeps
             // the menu loop). Only then: a plain pause never changed the loop, so resuming must not swap the mega loop for the fight loop.
@@ -340,18 +348,25 @@ namespace Heroes.Presentation
         /// <summary>The same screen before the fight, from a boss picture on the team screen: boss 0 to 3, with the switches and contracts that are on now.</summary>
         public void OpenBossPreview(int boss)
         {
-            var o = Store.BuildOptions(1); infoWasPaused = Host != null && Host.Paused;
+            infoWasPaused = Host != null && Host.Paused;
+            if (chapterPick >= 0)
+            {
+                var f = ChapterData.I.fights[chapterPick]; int at = Array.FindIndex(f.bosses, b => b.boss == boss); if (at < 0) return;
+                var d = Data.Bosses[f.bosses[at].boss].Clone(); d.Pat = f.bosses[at].pattern;
+                info.Present(d, ChapterData.I.Options(f, TeamPick.Picks(PickTeam), chapterPickEasy, 1), f.bosses.Length == 1 ? 0 : at + 1, f.bosses.Length); info.Show(); return;
+            }
+            var o = Store.BuildOptions(1);
             info.Present(Data.Bosses[Mathf.Clamp(boss, 0, Data.Bosses.Length - 1)], o, Store.Bosses.Length == 1 ? 0 : System.Array.IndexOf(Store.Bosses, boss) + 1, Store.Bosses.Length); info.Show();
         }
         public void CloseBossInfo() { info.Hide(); HoldFight(infoWasPaused); }
 
         // ---------------------------------------------------------------- starting fights
 
-        public void StartFightNow() { Launch(null); }
+        public void StartFightNow() { if (chapterPick >= 0) StartChapterFight(chapterPick, chapterPickEasy); else Launch(null); }
         public void StartDaily() { Launch(DailyFight.Today()); }
         // A Fight Launcher fight plays the same launcher fight again, still saving nothing; any other fight is built anew from
         // the menus (or the day's recipe).
-        public void RestartFight() { PlayLog.Note("restart"); PlayLog.NextEndReason = "restart"; if (launcher != null) LaunchOptions(launcher, false); else Launch(daily); }
+        public void RestartFight() { PlayLog.Note("restart"); PlayLog.NextEndReason = "restart"; if (InChapterFight) StartChapterFight(chapterAt, chapterEasy && MidFight); else if (launcher != null) LaunchOptions(launcher, false); else Launch(daily); }
         public void FightAgain() { RestartFight(); }
         GameOptions launcher;
         /// <summary>False for a fight whose bests and feats are not saved (a Fight Launcher fight, or one a test button changed).</summary>
@@ -400,6 +415,7 @@ namespace Heroes.Presentation
         /// <summary>Start a fight from ready-made options (the launcher). Settings, team and bests the player stored are left alone.</summary>
         void LaunchOptions(GameOptions o, bool save = true)
         {
+            LeaveChapterPick(); chapterMark = null;
             daily = null; resultsPending = false; saveResults = save; launcher = save ? null : o;
             if (!save) PlayLog.NextKind = "launcher"; else if (PlayLog.NextKind == null) PlayLog.NextKind = "launcher";
             HideAll();
@@ -416,6 +432,7 @@ namespace Heroes.Presentation
 
         void Launch(DayInfo day)
         {
+            LeaveChapterPick(); chapterMark = null;
             daily = day; resultsPending = false; saveResults = true; launcher = null;
             if (day != null) PlayLog.NextKind = "daily";
             var o = BuildOptions(day);
@@ -440,6 +457,68 @@ namespace Heroes.Presentation
             o.Team = TeamPick.Picks(day.Team); o.Lab = lab; o.Contracts = new string[0]; o.Boss = null; o.Bosses = null; o.Mode = "moves"; o.Level = 1; o.Rank = 0;
             return o;
         }
+
+        // ---------------------------------------------------------------- the chapter (setting "chapter", Data/ChapterData.cs)
+
+        /// <summary>What the player has done in the chapter. A test may set its own before Init.</summary>
+        public ChapterProgress Progress { get; set; }
+        public bool ChapterOn => Store.GetBool(HeroesSettings.Chapter);
+        public ChapterScreen ChapterPage => chapterPage;
+        int chapterAt = -1, chapterPick = -1; bool chapterEasy, chapterPickEasy; BossTweak[] chapterMark; ChapterOutcome outcome;
+
+        /// <summary>The fight on now (or the last one, while its results show) is a chapter fight. Told by the fight itself: it carries the tweaks this app gave it.</summary>
+        public bool InChapterFight => chapterMark != null && Host != null && Host.Game != null && ReferenceEquals(Host.Game.tweaks, chapterMark);
+        /// <summary>The chapter fight on now, or null.</summary>
+        public ChapterFight ChapterFightOn => InChapterFight ? ChapterData.I.fights[chapterAt] : null;
+        /// <summary>The chapter fight the team screen is open for, or null: then it is the normal team screen.</summary>
+        public ChapterFight ChapterPickFor => chapterPick >= 0 ? ChapterData.I.fights[chapterPick] : null;
+        /// <summary>Whether a rules switch is on for the fight the team screen is open for.</summary>
+        public bool SwitchOn(string key) => chapterPick >= 0 ? Array.IndexOf(ChapterData.I.fights[chapterPick].on, key) >= 0 : Store.GetBool(key);
+
+        /// <summary>The path of fights. pick: the fight its card shows, below 0 the next one to win.</summary>
+        public void OpenChapter(int pick = -1) { LeaveChapterPick(); PlayLog.Note("chapter"); HoldFight(true); chapterPage.Pick(pick < 0 && InChapterFight && MidFight ? chapterAt : pick); ShowOnly(chapterPage); }
+        /// <summary>A picture on the path was tapped.</summary>
+        public void PickChapterFight(int i) { chapterPage.Pick(i); }
+
+        /// <summary>Starts an open chapter fight, over the team screen first where the player picks the team.</summary>
+        public void PlayChapter(int i, bool easier = false)
+        {
+            if (!Progress.Open(i)) return;
+            if (ChapterData.I.fights[i].freeTeam) OpenChapterTeam(i, easier); else StartChapterFight(i, easier);
+        }
+
+        void OpenChapterTeam(int i, bool easier)
+        {
+            PlayLog.Note("chapterTeam"); chapterPick = i; chapterPickEasy = easier; PickTeam = Progress.Team; HoldFight(true); ShowOnly(teamPick);
+        }
+
+        // The chapter keeps its own team, so picking one there leaves the player's normal team alone.
+        void LeaveChapterPick() { if (chapterPick < 0) return; chapterPick = -1; LoadTeam(); }
+
+        /// <summary>Starts a chapter fight now with the team saved for it.</summary>
+        public void StartChapterFight(int i, bool easier)
+        {
+            LeaveChapterPick();
+            var data = ChapterData.I; var f = data.fights[i]; string line = "teach." + f.id;
+            var o = data.Options(f, TeamPick.Picks(Progress.Team), easier && Progress.OfferEasier(i), ChapterData.SeedOf(f, Progress.Of(i).Tries == 0));
+            chapterAt = i; chapterEasy = easier && Progress.OfferEasier(i); outcome = null; TutorialGate.Done = true;
+            coach.BeginLesson(Progress.HasShown(line) ? null : f.teach, f.point, () => Progress.MarkShown(line));
+            PlayLog.NextKind = "chapter";
+            LaunchOptions(o);
+            chapterMark = o.Tweaks;
+        }
+
+        /// <summary>The results' Easier button: the same fight at once, with less boss health.</summary>
+        public void RetryEasier() { if (InChapterFight) StartChapterFight(chapterAt, true); }
+
+        /// <summary>The results' main button after a win: the next fight, or the path when there is none.</summary>
+        public void NextChapterFight() { if (chapterAt + 1 < ChapterData.I.fights.Count && Progress.Open(chapterAt + 1)) PlayChapter(chapterAt + 1); else OpenChapter(chapterAt); }
+
+        /// <summary>Forget the chapter's stars, lines and team (Settings).</summary>
+        public void ResetChapter() { Progress.Reset(); if (chapterPage.Visible) OpenChapter(); }
+
+        // A new player starts with the chapter's first fight when the chapter is on, else with the tutorial.
+        void FirstLaunch() { if (ChapterOn) StartChapterFight(0, false); else StartTutorial(); }
 
         // ---------------------------------------------------------------- the tutorial
 
@@ -496,7 +575,7 @@ namespace Heroes.Presentation
             PickTeam = new[] { 1, 1, 1, 1, 1 }; FreeTeam = new[] { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };
             LoadTeam();
             CloseLab(); settings.Hide();
-            if (TutorialGate.ShouldRunFirstTime) StartTutorial(); else OpenBossSelect();
+            if (TutorialGate.ShouldRunFirstTime) FirstLaunch(); else OpenBossSelect();
         }
 
         // The host stays quiet for the Lab's stand-in fight, so only real fights are counted.
@@ -505,6 +584,8 @@ namespace Heroes.Presentation
         void OnFightOver(Game g)
         {
             resultsPending = true; resultsAt = Time.unscaledTime;
+            // written down at once, so a game closed during the cheer keeps the win
+            if (InChapterFight) outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults);
         }
 
         /// <summary>

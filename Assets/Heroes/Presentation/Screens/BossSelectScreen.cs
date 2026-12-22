@@ -13,7 +13,7 @@ namespace Heroes.Presentation
     public sealed class BossSelectScreen : MenuScreen
     {
         RectTransform list; MenuSheet quitSheet; int[] picked = new int[0];
-        TMPro.TextMeshProUGUI chosenName, chosenBest; UiButton next, every, discoveriesLink;
+        TMPro.TextMeshProUGUI chosenName, chosenBest; UiButton next, every, discoveriesLink, chapterButton;
         public BossSelectScreen(HeroesApp app) : base(app) { }
 
         static MenuTuning K => Tuning<MenuTuning>.I;
@@ -22,6 +22,8 @@ namespace Heroes.Presentation
         {
             var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
             MakePage(frame, "BossSelect", "Choose your bosses", "Pick one, or more to fight in a row with one team.", art != null ? art.bg : null);
+            // the way into the chapter, there only while the setting "chapter" is on
+            chapterButton = UiParts.Button(Card, "", UiStyle.Primary, () => app.OpenChapter(), UiIcon.Play); chapterButton.rt.name = "ChapterButton";
             list = ScrollList(out _, K.bossCardGap);
             int glow = Mathf.RoundToInt(K.glowSize); list.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, glow, glow);   // room for the light round the chosen card
             var sum = UiParts.RowBox(Card, "Chosen", 20);
@@ -53,11 +55,20 @@ namespace Heroes.Presentation
             Draw();
         }
 
-        protected override void OnShow() { LayoutRebuilder.ForceRebuildLayoutImmediate(Card); }
+        protected override void OnShow() { ShowChapter(); LayoutRebuilder.ForceRebuildLayoutImmediate(Card); }
 
-        public void Rebuild() { if (list == null) return; picked = Store.Bosses; Draw(); ShowLink(); }
+        public void Rebuild() { if (list == null) return; picked = Store.Bosses; Draw(); ShowLink(); ShowChapter(); }
 
         void ShowLink() { if (discoveriesLink != null) discoveriesLink.rt.gameObject.SetActive(Discoveries.On); }
+
+        void ShowChapter()
+        {
+            chapterButton.SetActive(app.ChapterOn); if (!app.ChapterOn) return;
+            var d = ChapterData.I; var p = app.Progress;
+            chapterButton.SetLabel(d.title + (p.Finished ? ": " + p.Stars + " of " + 3 * d.fights.Count + " stars" : ": fight " + (p.Next + 1) + " of " + d.fights.Count));
+        }
+        /// <summary>Whether the chapter's button is on this page now.</summary>
+        public bool ChapterShown => chapterButton != null && chapterButton.rt.gameObject.activeSelf;
 
         /// <summary>Whether the Discoveries link is on this page now.</summary>
         public bool LinkShown => discoveriesLink != null && discoveriesLink.rt.gameObject.activeSelf;

@@ -21,7 +21,7 @@ namespace Heroes.Presentation
         readonly Tab[] tabs = new Tab[5]; readonly Slot[] slots = new Slot[5];
         TextMeshProUGUI vsName, vsLine, lead, hint, power;
         RectTransform list; ScrollRect scroll; UiChoice modes;
-        UiButton contractsButton, fight, back, restart;
+        UiButton contractsButton, fight, back, restart, daily, change;
         MenuSheet rulesSheet, contractsSheet; SettingRowSet contractRows;
         int open, reveal = -1;   // the open element; the hero whose card the next rebuild brings into view (-1: keep the scroll)
 
@@ -70,7 +70,7 @@ namespace Heroes.Presentation
             var foot = UiParts.RowBox(Card, "Teams");
             restart = UiParts.Button(foot, "Restart", UiStyle.Danger, () => app.StartFightNow(), null, true);
             UiParts.Button(foot, "Random team", UiStyle.Secondary, () => app.RandomizeTeam(), null, true);
-            UiParts.Button(foot, "Daily fight", UiStyle.Secondary, () => app.StartDaily(), null, true);
+            daily = UiParts.Button(foot, "Daily fight", UiStyle.Secondary, () => app.StartDaily(), null, true);
             fight = UiParts.Button(Card, "Fight", UiStyle.Primary, () => app.StartFightNow(), UiIcon.Play);
             back = UiParts.Button(Card, "Back to the fight", UiStyle.Primary, () => app.BackToFight(), UiIcon.Play);
 
@@ -95,7 +95,7 @@ namespace Heroes.Presentation
             var words = UiKit.VBox(bar, "Words", 2, 0, TextAnchor.MiddleLeft); UiKit.Le(words.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
             vsName = UiParts.Fitted(words, "", k.vsNameFont, k.white, true, TextAlignmentOptions.Left);
             vsLine = UiParts.Text(words, "", k.smallFont, k.ink2, oneLine: true);
-            UiParts.Button(bar, "Change", UiStyle.Secondary, () => app.OpenBossSelect(), null, true, k.vsChangeWidth);
+            change = UiParts.Button(bar, "Change", UiStyle.Secondary, () => { if (app.ChapterPickFor != null) app.OpenChapter(ChapterData.I.fights.IndexOf(app.ChapterPickFor)); else app.OpenBossSelect(); }, null, true, k.vsChangeWidth);
         }
 
         void BuildTabs()
@@ -142,7 +142,7 @@ namespace Heroes.Presentation
         public void OpenRules()
         {
             UiKit.Clear(rulesSheet.Content);
-            foreach (var p in HowItWorks(app.FreePickOn, Store.GetBool("tapfire"), Store.GetBool("shapes"), Store.GetString(HeroesSettings.Mode) == "timed"))
+            foreach (var p in HowItWorks(app.FreePickOn, app.SwitchOn("tapfire"), app.SwitchOn("shapes"), app.ChapterPickFor == null && Store.GetString(HeroesSettings.Mode) == "timed"))
             { UiParts.Section(rulesSheet.Content, p.Key); UiParts.Text(rulesSheet.Content, p.Value, K.bodyFont, K.ink); }
             rulesSheet.Open();
         }
@@ -181,7 +181,9 @@ namespace Heroes.Presentation
 
             var chosen = Store.Contracts(); contractRows.Refresh();
             contractsButton.SetLabel(chosen.Length == 0 ? "Contracts: none" : "Contracts: " + chosen.Length + ", score +" + 25 * chosen.Length + "%");
-            modes.rt.gameObject.SetActive(Store.GetBool(HeroesSettings.TimedButton)); modes.Set(Store.GetString(HeroesSettings.Mode) == "timed" ? "timed" : "moves");
+            // a chapter fight brings its own rules: no contracts, no clock and no daily on its team screen
+            bool chapter = app.ChapterPickFor != null; contractsButton.SetActive(!chapter); daily.SetActive(!chapter); change.SetLabel(chapter ? "Chapter" : "Change");
+            modes.rt.gameObject.SetActive(!chapter && Store.GetBool(HeroesSettings.TimedButton)); modes.Set(Store.GetString(HeroesSettings.Mode) == "timed" ? "timed" : "moves");
             restart.SetActive(mid); back.SetActive(mid); fight.SetActive(!mid);
 
             UiKit.Clear(list);
@@ -208,13 +210,14 @@ namespace Heroes.Presentation
 
         void ShowBoss()
         {
-            bool elements = Store.GetBool("elements"); var set = Store.Bosses; bool single = set.Length == 1;
+            var cf = app.ChapterPickFor; bool elements = app.SwitchOn("elements"); var set = cf != null ? System.Array.ConvertAll(cf.bosses, b => b.boss) : Store.Bosses; bool single = set.Length == 1;
             for (int i = 0; i < bosses.Length; i++)
             {
                 bosses[i].rt.gameObject.SetActive(i < set.Length); if (i >= set.Length) continue;
                 bossOf[i] = set[i];
                 bosses[i].SetBoss(Data.Bosses[bossOf[i]]);
             }
+            if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : BossSet.Names(set); return; }
             vsName.text = single ? "vs " + app.BossName() : app.BossName();
             if (!single) { vsLine.text = set.Length == Data.Bosses.Length ? "Every boss" : BossSet.Names(set); return; }
             var d = Data.Bosses[set[0]]; string resists = MenuText.Resists(d);
@@ -254,6 +257,7 @@ namespace Heroes.Presentation
         {
             var l = new List<HeroDef>(); int n = app.FreePickOn ? Data.Heroes[c].Length : Mathf.Min(3, Data.Heroes[c].Length);
             for (int i = 0; i < n; i++) l.Add(Data.Heroes[c][i]);
+            if (app.ChapterPickFor != null) return l;   // the chapter plays every hero as it is in the data
             int level = Store.GetInt(HeroesSettings.Level), rank = Store.GetInt(HeroesSettings.Rank); bool credit = Store.GetBool("swapcredit");
             var picks = AbilityChoices.Picks(Store);   // the Lab's ability switch, read the way the fight reads it
             if (level <= 1 && rank <= 0 && !credit && picks.Length == 0) return l;
@@ -284,17 +288,17 @@ namespace Heroes.Presentation
             UiParts.Stat(stats, "Health", MenuText.Count(h.Hp)); UiParts.Stat(stats, "Attack", MenuText.Count(h.Atk)); UiParts.Stat(stats, "Charge", Short(h.Need));
             string hits = h.Sp.Hit > 0 ? "  <size=" + UiTheme.Fmt(k.smallFont) + ">hits " + Short(h.Sp.Hit) + "x</size>" : "";
             // A Lab pick shares its name with the default, so the hero asset's own sentence would describe the wrong one.
-            bool labPick = AbilitySets.VariantOf(h.Name, Store.GetString(HeroesSettings.AbilityKey(h.Name))) != null;
+            bool labPick = app.ChapterPickFor == null && AbilitySets.VariantOf(h.Name, Store.GetString(HeroesSettings.AbilityKey(h.Name))) != null;
             string tag = labPick ? "  <size=" + UiTheme.Fmt(k.smallFont) + ">" + UiKit.Tint("Lab choice", k.gold) + "</size>" : "";
             UiParts.Text(body, UiKit.Tint(h.Sp.Name, e) + hits + tag, k.heroAbilityFont, k.ink2, true, oneLine: true);
             UiParts.Text(body, labPick ? MenuText.Ability(h, null, null) : MenuText.Ability(h), k.bodyFont, k.ink);
-            if (Store.GetBool("heropieces")) { var p = AbilityChoices.PieceOf(h.Name, Store); if (p != null)
+            if (app.SwitchOn("heropieces")) { var p = app.ChapterPickFor != null ? Data.PiecePowerOf(h.Name) : AbilityChoices.PieceOf(h.Name, Store); if (p != null)
                 {
                     var gem = UiParts.RowBox(body, "PiecePower", 10, TextAnchor.UpperLeft); UiParts.PieceMark(gem, h.Name, p.Key, k.heroStar * 1.4f, c);
                     var line = UiParts.Text(gem, UiKit.Tint("Gem, " + p.Name + ":", e) + " " + p.Text, k.smallFont, k.ink2); UiKit.Le(line.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
                 } }
-            if (Store.GetBool("wants") && !string.IsNullOrEmpty(h.Want) && Data.Wants.TryGetValue(h.Want, out var w)) UiParts.Text(body, "Wants: " + w.Short, k.smallFont, k.gold);
-            if (Store.GetBool("bonds")) UiParts.Text(body, "Bond: " + Data.PartnerOf(c, i).Name, k.smallFont, k.gold);
+            if (app.SwitchOn("wants") && !string.IsNullOrEmpty(h.Want) && Data.Wants.TryGetValue(h.Want, out var w)) UiParts.Text(body, "Wants: " + w.Short, k.smallFont, k.gold);
+            if (app.SwitchOn("bonds")) UiParts.Text(body, "Bond: " + Data.PartnerOf(c, i).Name, k.smallFont, k.gold);
             bool done = Store.HasFeat(h.Name); var feat = UiParts.RowBox(body, "Feat", 10); UiParts.Star(feat, done, k.heroStar);
             UiParts.Text(feat, (done ? "Feat done: " : "Feat: ") + Data.FeatTxt[i % Data.FeatTxt.Length], k.smallFont, done ? k.gold : k.ink3, oneLine: true);
 

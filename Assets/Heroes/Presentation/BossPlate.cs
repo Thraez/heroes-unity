@@ -586,7 +586,7 @@ namespace Heroes.Presentation
                 if (best >= 0) { key = g.piece[best].K; return PieceTrait(key, D); }
                 if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTrait(key, D); }
             }
-            var list = BossTraits(D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D));
+            var list = BossTraits(D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D), !g.lab.nomega);
             int i = Mathf.FloorToInt(hudClock / Mathf.Max(1f, Tuning<BossPlateTuning>.I.traitCycle)) % list.Count;
             key = list[i].Key; return list[i].Value;
         }
@@ -613,7 +613,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The boss's own traits, each a name and one short line built from its rules data. Public for tests.</summary>
-        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false, bool spread = false, bool wall = false)
+        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool mega = true)
         {
             var list = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
             void Add(string key, string name, string text) => list.Add(new KeyValuePair<string, KeyValuePair<string, string>>(key, Pair(name, text)));
@@ -633,7 +633,7 @@ namespace Heroes.Presentation
                         case "sweep": if (D.Turns > 2) Add("sweep", "Sweep", "Hits the whole team"); break;
                     }
                 }
-            if (D.Mega != null)
+            if (D.Mega != null && mega)
             {
                 string what = (spread ? "" : Num(D.Mega.Mul) + "x ") + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";
