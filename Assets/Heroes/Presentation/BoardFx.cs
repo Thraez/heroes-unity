@@ -40,7 +40,7 @@ namespace Heroes.Presentation
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
-            ClearHint(); idleT = 0; ResetAim();
+            ClearHint(); idleT = 0; ResetAim(); ResetReach();
             ResetBlastLooks();
             nextBlastOrigin = -1; newlyPrimed = null;
             ClearNextLight();
@@ -152,7 +152,7 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
-            o += AimOffset(j);
+            o += AimOffset(j) + reachLean[j];
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
             if (failT[j] < tk.failOut + tk.failBack)
             {
@@ -239,6 +239,7 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
             UpdateMarks();
             HintTick(dt, tk);
+            ReachTick(dt);
         }
 
         // ------------------------------------------------------------------ idle hint
