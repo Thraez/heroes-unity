@@ -51,6 +51,7 @@ namespace Heroes.Presentation.Abilities
             foreach (var kind in kinds) if (kind == "doublestep") need.UnionWith(new[] { "flip-sun-step", "flip-sun-orbit" });   // Sola: SolaTwin.cs
             foreach (var kind in kinds) if (kind == "wall") { need.Add("flip-bark-plate"); need.Add("flip-bark-root"); }   // Thorne's plates and roots (LivingWall.cs)
             foreach (var kind in kinds) if (kind == "kiln") need.UnionWith(new[] { "flip-kiln", "flip-kiln-jet" });   // Vessa: KilnProp.cs and KilnPressure.cs
+            foreach (var kind in kinds) if (kind == "hightide") { need.Add("flip-tide-surge"); need.Add("flip-tide-crown"); }   // Mirel's wave and her piece's splash
             if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
             return need;
         }

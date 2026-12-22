@@ -47,6 +47,7 @@ namespace Heroes.Presentation
                     From(slot, at, col, k);
                     if (!AnvilStrike.Play(fx, j)) Open(at, col, k.burstSize * 1.3f, k);
                     break;
+                case "buoy" when Cell(j) && BuoyWater.Play(fx, g, j, k.healColour, k.figureGlowTime): break;
                 case "spring":
                 case "buoy":
                     Open(at, k.healColour, k.burstSize, k);

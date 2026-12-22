@@ -109,6 +109,8 @@ namespace Heroes.VFX
             { "flip-bark-plate", new FlipSheet(6, 4, 24, 24, false, 9, true) },      // 160 px: Thorne's plate grows on frames 0 to 9 and bursts on 10 to 23; BarkPlates plays the halves
             { "flip-bark-root", new FlipSheet(8, 2, 16, 60, false, 6, true) },       // 104 x 200, one board cell of a root that climbs a column
             { "flip-rise", new FlipSheet(4, 3, 12, 12, false, 4, false, 10, 12) },  // 200 px: wings of light behind a hero who stands up again (FeatureFx.Revive), Tools/flipbooks/blender/rise.py
+            { "flip-tide-surge", new FlipSheet(2, 6, 12, 24, false, 6, true) },       // 432 x 144: High Tide's wave, foot melted away (BoardFx.Tide)
+            { "flip-tide-crown", new FlipSheet(4, 3, 12, 20, false, 5, true, 7, 11) },  // 184 x 108: the splash Mirel's piece sits in, front half only (BuoyWater)
             { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 180 x 128 cells: a ball of energy with two rings (not played yet)
         };
 
