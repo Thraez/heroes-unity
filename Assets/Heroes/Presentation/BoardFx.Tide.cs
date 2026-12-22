@@ -62,7 +62,7 @@ namespace Heroes.Presentation
             const int n = 60; var k = Tuning<HighTideTuning>.I; int v0 = vh.currentVertCount;
             for (int i = 0; i <= n; i++)
             {
-                float u = (float)i / n, x = (u - 0.5f) * W, wet = Wet(t, x + 500, k.shore.x), y = -k.shore.y * (1 - wet); var col = new Color(1, 1, 1, alpha * wet);
+                float u = (float)i / n, x = (u - 0.5f) * W, wet = Wet(t, x + 500, k.shore.x), y = -k.shore.y * (1 - wet) * (1 - wet); var col = new Color(1, 1, 1, alpha * Mathf.Sqrt(wet));   // the crest rounds off before the water thins, so a lone column is a swell and not a post
                 vh.AddVert(new Vector3(x, -H / 2 + y), col, new Vector4(uv.x + u * uv.width, uv.yMin)); vh.AddVert(new Vector3(x, H / 2 + y), col, new Vector4(uv.x + u * uv.width, uv.yMax));
                 if (i == 0) continue;
                 int v = v0 + i * 2; vh.AddTriangle(v - 2, v - 1, v + 1); vh.AddTriangle(v - 2, v + 1, v);

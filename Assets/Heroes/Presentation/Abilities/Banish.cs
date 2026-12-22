@@ -448,8 +448,8 @@ namespace Heroes.Presentation.Abilities
             Vector2 a = s.RowHold;
             for (int i = 1; i < nodes.Count; i++) { Segment(a, nodes[i], 0, 0); a = nodes[i]; }
             Show(0, float.MaxValue, 0, 0);
-            // it fades as the gems break (Release); with no gem to wait for, right after the hit
-            return s.Win(0.64f, 0.86f) * (gems > 0 ? 1 : 1 - s.Win(0.95f, 1.1f));
+            // it fades as the gems break (Release); until then only a trace of it is left, so it is not drawn across the heroes; with no gem to wait for, it goes right after the hit
+            return s.Win(0.64f, 0.86f) * (1 - (gems > 0 ? 0.75f : 1) * s.Win(0.95f, 1.1f));
         }
 
         // ---- full and Fast effects

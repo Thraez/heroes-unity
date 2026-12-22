@@ -146,7 +146,7 @@ namespace Heroes.Presentation.Abilities
         {
             var S = FxStage.I; if (S == null) return;
             var at = fx.BossCentre + spots[k]; var way = (at - from).normalized;
-            Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, 300 + 60 * k, (0.5f - 0.09f * k) * f, null, 40 * k, 0.85f, 0, true);
+            Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, 270 + 45 * k, (0.5f - 0.09f * k) * f, null, 40 * k, 0.6f, 0, true);
             Fx.Emit(FxLayer.Impact, at, Coals(6 + 3 * k, 300, 900, 1500));
             S.Shake(2 + k / 2, way);
             HeroesAudio.Play(SoundId.Blast, 0.85f + 0.12f * k, 0.8f);
@@ -162,11 +162,11 @@ namespace Heroes.Presentation.Abilities
             var S = FxStage.I; if (S == null) return;
             var u = Tuning<NukeTuning>.I; var at = fx.BossCentre; var way = (at - from).normalized; bool calm = ElementFx.Calm;
             var view = fx.Boss != null ? fx.Boss.View : null;
-            float big = new[] { 0.62f, 0.85f, 1.08f, 1.36f }[n];
+            float big = new[] { 0.62f, 0.82f, 1f, 1.18f }[n];
             if (n >= 3 && !calm)
             {
                 // full: a second blast stands behind the first, turned across it, so it fills the stage
-                var back = Fx.Flip(FxLayer.Impact, "flip-cast-fire", at, 940, 0.8f * f, null, 68, 0.45f, 0.06f, true); if (back != null) fx.BehindFigures(back);
+                var back = Fx.Flip(FxLayer.Impact, "flip-cast-fire", at, 900, 0.8f * f, null, 68, 0.26f, 0.06f, true); if (back != null) fx.BehindFigures(back);
             }
             if (!HeroHits.Play(HeroHits.Looks.vessa, at, way, big)) BandShot.Burst(FxLayer.Impact, at, "ember-burst", 0, 520 * big, 0.6f);
             if (n >= 2)
@@ -177,7 +177,7 @@ namespace Heroes.Presentation.Abilities
             }
             NukeSig.NumberBacking(at, u);
             S.Shake(n == 0 ? 3 : n < 3 ? 4 : 5, way); S.HitStop(n == 0 ? 2 : 3); bend?.Invoke(); bend = null;
-            if (!calm) S.PostPulse(0.35f + 0.06f * n);   // more bloom than this and the fire on the boss is one white patch
+            if (!calm) S.PostPulse(0.32f);   // more bloom than this and the fire on the boss is one white patch
             if (n > 0 && view != null) S.After(u.litDelay, () => NukeSig.BossLit(view.Targets, u));
             if (calm) return;
             Fx.Emit(FxLayer.Impact, at, Coals(8 + 9 * n, 250 + 60 * n, 700 + 260 * n, 1700));
@@ -188,7 +188,7 @@ namespace Heroes.Presentation.Abilities
                 S.Punch(at, u.punch * (0.4f + 0.25f * n));
                 if (view != null) view.Key(new BossPose { dx = way.x * u.bossPush * (0.5f + 0.3f * n), dy = way.y * u.bossPush * 0.2f * n, rot = -Mathf.Sign(way.x) * u.bossPushTurn * (0.5f + 0.25f * n) }, 0.05f, 0.08f, 0.45f);
             }
-            if (n >= 2) { NukeSig.FlameTongues(at, way, u); Fx.Flash(u.heat, u.flashAlpha * 0.2f * (n - 1)); }
+            if (n >= 2) { NukeSig.FlameTongues(at, way, u); Fx.Flash(u.heat, u.flashAlpha * 0.1f * (n - 1)); }
             var smoke = Fx.Smoke(u.smokeColour); smoke.count = ElementFx.Bits(2 + 2 * n); smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity; smoke.real = true;
             S.After(0.14f, () => Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke.Art("fx-smoke", 1f)), true);
         }

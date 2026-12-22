@@ -283,20 +283,22 @@ Not wired yet. A sheet named here that is not in a fight's list must be added to
 
 ### What it costs
 
-Numbers from 22 Dec, with the Rares' own sheets (fourth batch, below). The limit for one fight was 28 MB, then 32 MB, and is
-36 MB since round 3 put the mega break and the heal ribbons in every fight. The owner: "i dont mind the 32mb limit, i dont know
+Numbers from 22 Dec, with the Rares' own sheets (fourth batch, below). The limit for one fight was 28 MB, then 32, then 36
+when round 3 put the mega break and the heal ribbons in every fight, and is 40 since the Rares and the fusion sheets came
+together. 40 is the ceiling: from here on a new sheet has to shrink or replace an old one. The owner: "i dont mind the 32mb limit, i dont know
 the reason for the limit but i dont mind it being higher either i think".
-`FlipLoaderTests.NoTeamNeedsMoreThanThirtySixMegabytes` fails a fight past it, and logs the numbers here. A fight loads only
+`FlipLoaderTests.NoTeamNeedsMoreThanFortyMegabytes` fails a fight past it, and logs the numbers here. A fight loads only
 its own sheets (`FlipLoader`): about 19.4 MB that every fight needs (the five elements, the blast sweep, the prism bolt, the
 portal behind a charging boss, the gather, the three chain links, two tumbling bits, daze, shield-break, counter-break and
 heal-rise), then what the team and the boss add.
 
 | Fight | MB |
 |---|---|
-| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 33.5 |
-| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Colossus | 35.1 |
+| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 37.2 |
+| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Colossus | 38.7 |
 
-Both count `flip-rise`, which loads only with the Revive meter or Wounded heroes on. That leaves 0.9 MB, so a new sheet that
+Both count `flip-rise` (Revive meter or Wounded heroes, 0.5 MB) and the three fusion sheets (`fuselink`, 3.6 MB), which load only
+with their switches on. That leaves 1.3 MB, so a new sheet that
 is always loaded needs a higher limit or a smaller neighbour. The casts stay at the 288 px game copies: at the raw 384 px the
 worst fight would be about 43 MB. `portal-swirl` has 320 px cells since round 2 (384 before) to make room.
 

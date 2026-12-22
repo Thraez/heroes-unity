@@ -7,10 +7,10 @@ namespace Heroes.Presentation
     public sealed class DoubleStepTuning : TuningAsset
     {
         [Header("The light copy of her")]
-        [Tooltip("Tint over her painting: she stays readable and turns to sunlight.")] public Color bodyTint = new Color(1f, 0.84f, 0.5f, 0.88f);
+        [Tooltip("Tint over her painting: she stays readable and turns to sunlight.")] public Color bodyTint = new Color(1f, 0.94f, 0.8f, 0.86f);
         [Tooltip("Brightness of the tinted painting.")] public float bodyBright = 1f;
-        [Tooltip("Flat gold laid over the painting (additive): what makes it light and not a second Sola.")] public Color veil = new Color(1f, 0.62f, 0.14f, 0.13f);
-        [Tooltip("The bright line round her: colour and strength, and its size next to the copy.")] public Color rim = new Color(1f, 0.76f, 0.24f, 0.6f);
+        [Tooltip("Flat pale light laid over the painting (additive): what makes it light and not a second Sola.")] public Color veil = new Color(1f, 0.86f, 0.58f, 0.2f);
+        [Tooltip("The bright line round her: colour and strength, and its size next to the copy.")] public Color rim = new Color(1f, 0.93f, 0.7f, 0.75f);
         public float rimScale = 1.035f;
         [Tooltip("Soft light behind her: size and strength.")] public Vector2 halo = new Vector2(560, 0.24f);
         [Tooltip("How far her cloth and hair sway, in pixels, and how fast.")] public Vector2 sway = new Vector2(7, 2.6f);

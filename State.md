@@ -61,7 +61,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Art to make next, 17 Dec**: `docs/art-requests-2.md`.
 - **Boss effect sheets, 17 Dec** (`Boss/BossSheets.cs`, numbers in `BossSheetsTuning`): a burst for every boss death and
   broken mega, a swirl behind a charging boss, roots for the Colossus, frost and a slash for the Rime Warden, a gold bolt
-  for the Veil Tyrant, a fire burst for the Cinder Swarm. The most a fight loads is now under 28 MB of sheets (was 24).
+  for the Veil Tyrant, a fire burst for the Cinder Swarm. What a fight loads now is in `docs/flipbook-plan.md`.
 - **Data**: one ScriptableObject per hero (17) and boss (4) in `Assets/Heroes/Data/`, applied to the rules at play
   start through `Resources/HeroesCatalog`. A test compares these files with the code, hero by hero.
 - **Settings**: `Resources/HeroesSettings` (every setting with label, help, default and group) and `SettingsStore`

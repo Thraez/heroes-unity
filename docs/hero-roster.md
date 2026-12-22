@@ -139,8 +139,8 @@ heroes need them.
   images".
 - Each main ability needs a windup on the hero, a release, a payoff that shows what the ability did on the board, and an end.
   The payoff is the part that sells it.
-- Effect memory has about 2.8 MB left of 36 MB in the worst fight. Reuse a sheet, drop one nobody plays any more, or pack
-  smaller before raising the limit. The owner has said he does not mind it going up; if it must, 40 MB is the ceiling.
+- Effect memory has about 1.3 MB left of 40 MB in the worst fight, with every switch on (0.5 MB once the Rime Warden's ice wall is in). Reuse a sheet, drop one nobody plays any more, or pack
+  smaller before raising the limit. 40 MB is the ceiling.
 
 | Rare | What the picture has to say |
 |---|---|
