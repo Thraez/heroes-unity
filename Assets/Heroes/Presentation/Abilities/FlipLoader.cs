@@ -47,6 +47,10 @@ namespace Heroes.Presentation.Abilities
         {
             var need = new HashSet<string>(always); var u = HeroHits.Looks;
             foreach (var kind in kinds) { need.UnionWith(u.Sheets(kind)); if (kind == "nuke" || kind == "kiln") need.Add("flip-ring"); }   // the shock ring under Vessa's cast (Nuke.cs)
+            foreach (var kind in kinds) if (kind == "banish") need.UnionWith(new[] { "flip-corona", "flip-dusk-shatter", "flip-shade" });   // Wren: Banish.cs and ShadeCut.cs
+            foreach (var kind in kinds) if (kind == "doublestep") need.UnionWith(new[] { "flip-sun-step", "flip-sun-orbit" });   // Sola: SolaTwin.cs
+            foreach (var kind in kinds) if (kind == "wall") { need.Add("flip-bark-plate"); need.Add("flip-bark-root"); }   // Thorne's plates and roots (LivingWall.cs)
+            foreach (var kind in kinds) if (kind == "kiln") need.UnionWith(new[] { "flip-kiln", "flip-kiln-jet" });   // Vessa: KilnProp.cs and KilnPressure.cs
             if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
             return need;
         }

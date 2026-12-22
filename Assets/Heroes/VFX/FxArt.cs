@@ -25,6 +25,8 @@ namespace Heroes.VFX
             { "dusk-smoke", 4 }, { "fx-smoke", 4 }, { "fx-dust", 4 }, { "fx-star", 4 }, { "fx-impact", 4 }, { "fx-spark", 4 },
             { "colossus-debris", 4 }, { "rime-shard", 4 }, { "cinder-moth", 4 }, { "dusk-shard", 4 },
             { "fx-gemshard", 4 }, { "rime-spike", 4 }, { "ember-coal-heavy", 4 },
+            { "vessa-anvil", 2 },   // Vessa's piece: the anvil, the hammer (Tools/flipbooks/blender/anvil.py)
+            { "bark-plate", 3 },   // Thorne's plate: whole, cracked, nearly gone (Tools/flipbooks/blender/bark_plate.py)
         };
 
         /// <summary>How many cells the named sheet has (1 for a single picture).</summary>
@@ -40,11 +42,13 @@ namespace Heroes.VFX
             "ember-tongue", "ember-coal", "ember-burst", "ember-wall", "sun-ray", "sun-flare", "sun-glint", "dusk-wisp", "dusk-slash",
             "dusk-sigil", "fx-glow", "fx-spark", "fx-ring", "fx-impact", "rime-sleet", "veil-glare", "cinder-trail", "rime-front",
             "fx-crack", "fx-gemshard", "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "tide-bubble", "cinder-moth-glow",
-            "rime-burst", "sun-dome", "dusk-snap", "dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
+            "rime-burst", "sun-dome", "flip-sun-step", "flip-sun-orbit", "dusk-snap","dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
             "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow", "flip-cast-light", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
+            "flip-kiln-jet",
+            "flip-corona",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -97,7 +101,12 @@ namespace Heroes.VFX
             // round 3
             { "flip-counter-break", new FlipSheet(5, 4, 20, 24, false, 5, false, 12, 20) },   // 256 px: a shell cracks, bursts on frame 4 and leaves a glow (BossStage.MegaBreak)
             { "flip-heal-rise", new FlipSheet(3, 4, 12, 15, false, 4, true, 9, 12) },          // every second frame, 168 x 174: ribbons rise beside a healed hero's face (HeroesFx.HealRise)
-            { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                    // 180 x 128 cells: a ball of energy with two rings (not played yet)
+            { "flip-corona", new FlipSheet(4, 3, 12, 14, true, 3) }, { "flip-dusk-shatter", new FlipSheet(4, 3, 12, 24, false, 2, true) }, { "flip-shade", new FlipSheet(4, 3, 12, 16, true, 0, true) },   // Wren, Tools/flipbooks/blender: 176, 192 and 128 px cells
+            { "flip-sun-step", new FlipSheet(4, 4, 16, 24, false, 6) }, { "flip-sun-orbit", new FlipSheet(4, 4, 16, 13, true, 6) },   // Sola, Tools/flipbooks/blender/sun_ribbons.py: 200 x 200 and 200 x 100 cells
+            { "flip-kiln", new FlipSheet(5, 4, 20, 9, true, 0, true) }, { "flip-kiln-jet", new FlipSheet(6, 2, 12, 30, false, 7, true) },   // Vessa: 144 x 184 parts of her kiln that KilnProp lays together, and its fire, 168 x 224
+            { "flip-bark-plate", new FlipSheet(6, 4, 24, 24, false, 9, true) },      // 160 px: Thorne's plate grows on frames 0 to 9 and bursts on 10 to 23; BarkPlates plays the halves
+            { "flip-bark-root", new FlipSheet(8, 2, 16, 60, false, 6, true) },       // 104 x 200, one board cell of a root that climbs a column
+            { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 180 x 128 cells: a ball of energy with two rings (not played yet)
         };
 
         /// <summary>Every flipbook by name.</summary>

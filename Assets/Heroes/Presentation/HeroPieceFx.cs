@@ -43,8 +43,9 @@ namespace Heroes.Presentation
             switch (e.Str("key"))
             {
                 case "anvil":
-                    // the blast itself slams in through BoardFx.Born; this marks who left it
-                    Open(at, col, k.burstSize * 1.3f, k);
+                    // the blast itself slams in through BoardFx.Born; her hammer forges it there, and a thread says who left it
+                    From(slot, at, col, k);
+                    if (!AnvilStrike.Play(fx, j)) Open(at, col, k.burstSize * 1.3f, k);
                     break;
                 case "spring":
                 case "buoy":
@@ -68,8 +69,8 @@ namespace Heroes.Presentation
                     }
                 case "afterimage":
                     {
-                        // her sign shows again on each space where a new gem has just landed, and takes it
-                        var cells = e.Ints("cells"); if (cells == null) break;
+                        // her match stays as shadows and cuts what lands in it (ShadeCut); without the sheet her sign shows on each space
+                        var cells = e.Ints("cells"); if (cells == null || ShadeCut.Stand(g, cells)) break;
                         foreach (int b in cells) if (Cell(b)) BandShot.Burst(FxLayer.BoardFx, HeroesFx.Cell(b), "dusk-sigil", 0, k.cellGlow, 0.45f);
                         break;
                     }
@@ -316,39 +317,45 @@ namespace Heroes.Presentation
             }
         }
 
-        /// <summary>Light Feet: Sola's free step leaves a few glints on her new cell.</summary>
+        /// <summary>Light Feet: Sola's free step draws a ribbon of light to her new cell and turns there (SolaTwin.LightStep), or leaves a few glints when that sheet is missing.</summary>
         public void FreeStep(int j, int c)
         {
-            if (S == null || !Cell(j)) return;
+            if (S == null || !Cell(j) || Abilities.SolaTwin.LightStep(fx, j)) return;
             var at = HeroesFx.Cell(j);
             Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(Core(c), Glow(c)).Count(8));
             var k = Tuning<HeroPieceTuning>.I; Open(at, Glow(c), k.burstSize, k);
         }
 
         /// <summary>
-        /// Bark: the hero who took the cut hit gets a soft rim in the shield colour behind its figure and a short glint on
-        /// its chest, and the guard's piece and aura cells glow on the board. No ring: the thick ring at brightness 2.5 on
-        /// the body top was a flat white circle over the guarded hero's face (pm_bark).
+        /// Bark: a root climbs from the guard's piece to the hero over it, a big bark plate locks in front of that hero just
+        /// before the hit lands, takes it with a flare and bursts (BarkPlates.Guard); a soft rim in the shield colour goes up
+        /// behind the figure. The guard's piece and aura cells glow on the board. Without the plate art a short glint on the
+        /// hero's chest stands in for it.
         /// </summary>
         public void Bark(int slot, int by, Game g)
         {
             if (S == null || slot < 0 || slot >= 5) return;
             var k = Tuning<HeroPieceTuning>.I; var col = k.guardColour;
-            var rim = k.guardRimColour; rim.a = 1;
-            fx.FigureGlow(slot, rim, k.figureGlowTime, p => k.guardRimAlpha * Ease.Bump(p, 0.2f), k.guardRimScale, true, true, 1.2f);
-            // the glint: one small star that opens and is gone in guardGlintTime, capped like everything drawn over a figure,
-            // and a few sparks off it
-            var chest = HeroesFx.Card(slot) + k.guardGlintAt;
-            float ga = Mathf.Min(k.guardGlintAlpha, HeroesFx.FigureCoverMax / 1.2f), gs = k.guardGlintSize, rot0 = Fx.Rand(-15, 15);
-            S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), chest, Vector2.one * gs * 0.3f, Fx.Hdr(rim, 0), FxMat.Add(1.2f), Mathf.Max(0.05f, k.guardGlintTime), (it, p) =>
+            var rim = k.guardRimColour; rim.a = 1; int from = g != null ? Rules.HeroCell(g, by) : -1;
+            bool plate = FxArt.Usable("bark-plate");
+            // the hurt event that says when the hit lands comes right after this one
+            S.After(0.001f, () =>
             {
-                it.rt.sizeDelta = Vector2.one * gs * (0.3f + 0.7f * Ease.OutCubic(p));
-                it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + 30 * p);
-                it.img.color = Fx.Hdr(Color.Lerp(Color.white, rim, 0.5f), ga * Ease.Bump(p, 0.25f));
-            }, 0, true);
-            var sparks = Fx.Glints(Color.white, rim).Count(5); sparks.sizeMin = 14; sparks.sizeMax = 28; sparks.intensity = 2f; sparks.radius = 40;
-            Fx.Emit(FxLayer.Impact, chest, sparks);
-            int from = g != null ? Rules.HeroCell(g, by) : -1;
+                float land = Mathf.Clamp(fx.shown.heroHold[slot] - HeroesFx.Now, 0, 1);
+                fx.FigureGlow(slot, rim, k.figureGlowTime, p => k.guardRimAlpha * Ease.Bump(p, 0.2f), k.guardRimScale, true, true, 1.2f, land);
+                if (plate) BarkPlates.Guard(fx, slot, from, land);
+            }, true);
+            if (!plate)
+            {
+                var chest = HeroesFx.Card(slot) + k.guardGlintAt;
+                float ga = Mathf.Min(k.guardGlintAlpha, HeroesFx.FigureCoverMax / 1.2f), gs = k.guardGlintSize, rot0 = Fx.Rand(-15, 15);
+                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Star), chest, Vector2.one * gs * 0.3f, Fx.Hdr(rim, 0), FxMat.Add(1.2f), Mathf.Max(0.05f, k.guardGlintTime), (it, p) =>
+                {
+                    it.rt.sizeDelta = Vector2.one * gs * (0.3f + 0.7f * Ease.OutCubic(p));
+                    it.rt.localRotation = Quaternion.Euler(0, 0, rot0 + 30 * p);
+                    it.img.color = Fx.Hdr(Color.Lerp(Color.white, rim, 0.5f), ga * Ease.Bump(p, 0.25f));
+                }, 0, true);
+            }
             if (Cell(from))
             {
                 var cells = new List<int> { from }; cells.AddRange(Rules.PieceAuraCells(g, by));

@@ -607,6 +607,7 @@ namespace Heroes.Presentation
         public void ResetFight()
         {
             Cine.Abort();
+            Abilities.BarkPlates.Clear();
             Abilities.ShatterSig.Clear();   // a Banish cut short lets go of its thread and shells
             Cine.ResetHold();
             Board.Reset();
@@ -684,7 +685,7 @@ namespace Heroes.Presentation
                         var pts = new Vector2[cells != null ? cells.Count : 0]; for (int i = 0; i < pts.Length; i++) pts[i] = Cell(cells[i]);
                         var mi = new MatchInfo { c = c, n = Mathf.Max(e.Int("n"), pts.Length), slot = e.Int("slot"), at = at, pts = pts, alive = !e.Has("alive") || e.Bool("alive") || e.Bool("wounded"), cardAt = -1 };
                         mi.cardAt = MatchOrbs(mi);   // the gem-to-card leg flies for every match, a downed hero's too (grey)
-                        matchesThisFrame.Add(mi);
+                        matchesThisFrame.Add(mi); Abilities.BarkPlates.Match(cells);
                         Board.Match(e);
                         HeroesAudio.Match(mi.n, Mathf.Max(1, e.Int("chain")), HeroesAudio.PanFor((at.x - 140) / 800f));
                         break;
@@ -899,7 +900,7 @@ namespace Heroes.Presentation
                 var view = Boss.View;
                 waveBend = () => { if (Boss.View == view) view.BendOnHit(d, c, CardTop(slot), BossCentre); };
             }
-            float wave = Abilities.Surge.TakeWave(e, waveBend);
+            float wave = Abilities.Surge.TakeWave(e, waveBend); if (wave <= 0) wave = Abilities.KilnPressure.TakeHit(e, waveBend);   // Vessa's kiln: its fire has to get there
             if (wave > 0)
             {
                 HoldBoss(wave);
@@ -1134,6 +1135,7 @@ namespace Heroes.Presentation
             Board.Tick(rdt);
             Boss.Tick(rdt);
             Rares.Tick(rdt);
+            Abilities.BarkPlates.Tick(this, rdt);
             UpdateShown(rdt);
             Numbers.Tick(rdt);
         }
