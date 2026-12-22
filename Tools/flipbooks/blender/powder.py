@@ -23,7 +23,7 @@ sc.eevee.volumetric_tile_size = "2"; sc.eevee.volumetric_samples = 96; sc.eevee.
 sc.eevee.use_volumetric_shadows = True
 sc.render.resolution_x = sc.render.resolution_y = W * SS; sc.render.film_transparent = True
 sc.view_settings.view_transform = "Standard"; sc.render.image_settings.color_mode = "RGBA"
-sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.30, 0.20, 0.34, 1); bg.inputs[1].default_value = 1.0
+sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.30, 0.23, 0.28, 1); bg.inputs[1].default_value = 0.55
 
 bpy.ops.mesh.primitive_cube_add(size=1); dom = bpy.context.object; dom.scale = (4, 2.6, 4); bpy.ops.object.transform_apply(scale=True)
 dom.modifiers.new("f", "FLUID").fluid_type = "DOMAIN"; d = dom.modifiers["f"].domain_settings
