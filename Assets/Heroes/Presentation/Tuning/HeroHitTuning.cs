@@ -64,7 +64,7 @@ namespace Heroes.Presentation
         public Look[] pell = { new Look { sheet = "flip-water-burst", width = 350, turn = -90, aim = true, mirror = true, bright = 1f, bits = "tide-bubble", count = 14, bitSize = new Vector2(18, 46), bitSpeed = new Vector2(40, 220), bitLife = new Vector2(0.7f, 1.2f), bitFall = -200 } };
         public Look pellHealed = new Look { sheet = "flip-heal-bloom", tint = C(0.45f, 0.8f, 1f), width = 210, life = 0.8f, bright = 1f, foot = 0.14f };
         [Tooltip("Halda: the deep comes up under the boss, a dark column of water.")]
-        public Look[] halda = { new Look { sheet = "flip-fathom-rise", width = 540, bright = 1f, foot = 0.05f, life = 0.85f, bits = "tide-bubble", count = 18, bitSize = new Vector2(16, 44), bitSpeed = new Vector2(80, 300), bitLife = new Vector2(0.8f, 1.4f), bitFall = -240 } };
+        public Look[] halda = { new Look { sheet = "flip-fathom-rise", width = 560, bright = 1f, foot = 0.05f, life = 0.78f, bits = "tide-bubble", count = 18, bitSize = new Vector2(16, 44), bitSpeed = new Vector2(80, 300), bitLife = new Vector2(0.8f, 1.4f), bitFall = -240 } };
         [Tooltip("The axe's cut in sea blue, with heavy drops.")]
         public Look[] oska = { new Look { sheet = "flip-slash-arc", tint = C(0.3f, 0.72f, 1f), width = 460, turn = -14, bright = 1.2f, life = 0.5f, bits = "tide-drop", count = 16, bitSize = new Vector2(24, 54), bitSpeed = new Vector2(260, 760), bitWay = new Vector2(60, 130), bitFall = 1900 } };
         [Tooltip("The wave he built breaks on the boss: this wide when it is full.")]
