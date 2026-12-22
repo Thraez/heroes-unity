@@ -344,3 +344,10 @@ Left out, and why:
 - `tumble-feather` has no use yet. `orb` was rejected in review in round 1 (it read as a plastic toy), then redone in round 3.
 - Vessa's smoke after the hit and her plate only play without her cast sheet, so smoke is not loaded for her.
 - Gather on hero cast wind-ups: not tried. Only the boss mega has a known hit time to land the snap on.
+
+## Fusions (Lab `fuselink`, round 1)
+
+Three sheets, simulated in Blender (`Tools/flipbooks/fuse_sim.py`) and drawn by `fuse_pack.py`: `flip-fuse-cross` (liquid
+thrown to one side, one arm of the cross), `flip-fuse-rain` (particles under gravity) and `flip-fuse-wave` (a ring of water
+over a wet floor, from above). All are grey light and take the colours of the two gems. `Presentation/FusionFx.cs` plays
+them, numbers in `FusionTuning`. They add 3.6 MB and load only in a fight with the switch on.

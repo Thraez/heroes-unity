@@ -37,7 +37,7 @@ def fuse_cross():
         tone = steps(np.clip(body * (.34 + .30 * (1 - np.exp(-wide * .16))) + .55 * rim * body, 0, 1), 6, .6)
         glow = .16 * (1 - np.exp(-soft(a, 16) * .5))
         x, y = grid(W, H); side = smooth(0, 60, np.minimum(y, H - y)) * smooth(0, 90, W - x)     # nothing is cut off straight at the far end or the sides
-        out.append(grey((tone * 1.35 + glow * 1.6) * side * late ** .7))
+        out.append(grey((tone ** 1.5 * .95 + glow * 1.1) * side * late ** .7))
     return out
 
 
@@ -55,7 +55,7 @@ def fuse_wave():
         crest = 1 - np.exp(-high * 2.4); fold = 1 - np.exp(-lit * 22); wash = 1 - np.exp(-run * .42)
         tone = steps(np.clip((.52 * crest + .62 * fold * (.25 + .75 * crest) + .15 * wash) * near, 0, 1), 6, .6)
         glow = .30 * soft((crest * .6 + wash * .4) * near, 12)
-        out.append(grey((tone * 1.15 + glow) * (1 - smooth(.74, 1.02, t))))
+        out.append(grey((tone ** 1.45 * 1.0 + glow * .8) * (1 - smooth(.74, 1.02, t))))
     return out
 
 

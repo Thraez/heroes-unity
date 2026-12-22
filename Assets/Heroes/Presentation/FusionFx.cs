@@ -113,10 +113,10 @@ namespace Heroes.Presentation
 
         void Fall(Action<GameEvent> play)
         {
-            playing = false; Shown = null; landings.Clear();
+            Shown = null; landings.Clear();
             // the fight's last fusion leaves no fall: the gems it took stay away
             if (!fx.G.over) Array.Clear(hidden, 0, 25);
-            Release(atBurst, play); Release(atFall, play);
+            Release(atBurst, play); Release(atFall, play); playing = false;   // last, so the old look of a fusion stays away
             if (fx.G.over) foreach (int j in new[] { a, b }) hidden[j] = true;
         }
 
@@ -141,7 +141,7 @@ namespace Heroes.Presentation
                 float d = Vector2.Distance(HeroesFx.Cell(cells[i]), HeroesFx.Cell(b));
                 float wait = kind == Kind.Cross ? Mathf.Max(0, d - 150) / k.crossSpeed : Mathf.Max(0, (d / R - 0.3f) / 0.7f) * edge;
                 if (Calm) wait = 0;
-                BoardLook.Pop(fx.Board, S, cells[i], Mathf.Clamp(ks[i], 0, 4), Mathf.Min(wait, fallAt - burstAt - 0.04f), k.popHeat, k.popSparks);
+                BoardLook.Pop(fx.Board, S, cells[i], Mathf.Clamp(ks[i], 0, 4), Mathf.Min(wait, fallAt - burstAt - k.lastPop), k.popHeat, k.popSparks, flashMul: k.popFlash);
             }
             return true;
         }
@@ -171,7 +171,8 @@ namespace Heroes.Presentation
                     // long while it flies, pressed flat as it meets the other
                     float hit = Mathf.Clamp01((p - 0.86f) / 0.14f), fly = Mathf.Clamp01((p - k.leanShare) / 0.4f) * (1 - hit) * 0.16f;
                     float along = 1 + fly - k.squash.x * hit, over = 1 - fly * 0.6f + k.squash.y * hit;
-                    float shrink = it.age > pull ? Mathf.Lerp(1, 0.45f, Mathf.Clamp01((it.age - pull) / Mathf.Max(0.01f, (burstAt - pull) * 0.5f))) : 1;
+                    float shrink = it.age > pull ? 1 - Mathf.Clamp01((it.age - pull) / Mathf.Max(0.01f, (burstAt - pull) * 0.45f)) : 1;
+                    if (it.age > pull) it.rt.anchoredPosition = Vector2.Lerp(mid, to, shrink);
                     it.rt.localScale = new Vector3(flat ? along : over, flat ? over : along, 1) * shrink;
                     if (white >= 0) it.img.color = Fx.Hdr(Color.Lerp(HeroesPalette.Glow(c), Color.white, 0.35f), white * Ease.InQuad(Mathf.Clamp01((p - 0.35f) / 0.65f)));
                 }
@@ -182,7 +183,7 @@ namespace Heroes.Presentation
             }
             if (!calm)
                 // the hush: one still point of light, and nothing else moves
-                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), mid, Vector2.one * k.coreSize, new Color(1, 1, 1, 0), FxMat.Add(k.coreBright), burstAt - pull * 0.8f, (it, _) =>
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), mid, Vector2.one * k.coreSize, new Color(1, 1, 1, 0), FxMat.Add(k.coreBright), burstAt - pull * 0.8f + 0.05f, (it, _) =>
                 {
                     float u = Mathf.Clamp01(it.age / (pull * 0.2f)); it.rt.sizeDelta = Vector2.one * k.coreSize * Mathf.Lerp(1.5f, 1, u);
                     it.img.color = Fx.Hdr(Color.Lerp(Color.Lerp(HeroesPalette.Glow(colA), HeroesPalette.Glow(colB), 0.5f), Color.white, 0.5f), u);
@@ -200,7 +201,7 @@ namespace Heroes.Presentation
 
         void Open(FusionTuning k)
         {
-            Color ga = HeroesPalette.Glow(colA), gb = HeroesPalette.Glow(colB); var p = HeroesFx.Cell(b); bool calm = Calm;
+            Color ga = Tint(k, colA), gb = Tint(k, colB); var p = HeroesFx.Cell(b); bool calm = Calm;
             var loud = kind == Kind.Cross ? k.crossLoud : kind == Kind.Rain ? k.rainLoud : k.waveLoud;
             if (!calm)
             {
@@ -210,7 +211,7 @@ namespace Heroes.Presentation
             if (kind == Kind.Cross)
             {
                 for (int i = 0; i < 4; i++) Arm(k, p, i * 90, i % 2 == 0 ? ga : gb, i >= 2);
-                fx.Board.Tag(BoardFx.TagWide, () => BoardLook.Stamp(fx, p, "Wide blast!", ga));
+                fx.Board.Tag(BoardFx.TagWide, () => BoardLook.Stamp(fx, OnBoard(p), "Wide blast!", ga));
             }
             else if (kind == Kind.Wave)
             {
@@ -222,12 +223,18 @@ namespace Heroes.Presentation
             else
             {
                 var at = mid + new Vector2(0, k.rainWidth * 0.118f);   // the fountain leaves its picture at 0.382 of the height
-                Cut(Fx.Flip(FxLayer.BoardFx, "flip-fuse-rain", at, k.rainWidth, k.rainLife, Color.Lerp(ga, gb, 0.5f), 0, k.rainBright), at, k.rainWidth, k.rainWidth, 0, 1);
+                Cut(Fx.Flip(FxLayer.BoardFx, "flip-fuse-rain", at, k.rainWidth, k.rainLife, Color.Lerp(Shown.sg[a] == 1 ? ga : gb, Color.white, 0.25f), 0, k.rainBright), at, k.rainWidth, k.rainWidth, 0, 1);
                 Drops(k);
-                fx.Board.Tag(BoardFx.TagFusion, () => BoardLook.Stamp(fx, mid, "Blast + prism!", ga));
+                fx.Board.Tag(BoardFx.TagFusion, () => BoardLook.Stamp(fx, OnBoard(mid), "Blast + prism!", ga));
                 HeroesAudio.Play(SoundId.Prism, 1, 1, HeroesAudio.PanFor((mid.x - 140) / 800f));
             }
         }
+
+        /// <summary>Where a name can stand whole when the pair is at the side of the board.</summary>
+        static Vector2 OnBoard(Vector2 at) => new Vector2(Mathf.Clamp(at.x, 260, 820), at.y);
+
+        /// <summary>The gem's colour for light that adds up: its glow alone goes white where two pictures lie over each other.</summary>
+        static Color Tint(FusionTuning k, int c) => Color.Lerp(HeroesPalette.Core(c), HeroesPalette.Glow(c), k.tintGlow);
 
         /// <summary>Half the width of the wave's picture: it starts at the pair and must reach the farthest corner.</summary>
         float WaveHalf(FusionTuning k)
@@ -238,7 +245,7 @@ namespace Heroes.Presentation
 
         void Arm(FusionTuning k, Vector2 p, float turn, Color col, bool flip)
         {
-            float w = k.crossLength, h = w * 160 / 256f; Vector2 dir = Quaternion.Euler(0, 0, turn) * Vector2.right, at = p + dir * w / 2;
+            float w = k.crossLength, h = w * 160 / 256f; Vector2 dir = Quaternion.Euler(0, 0, turn) * Vector2.right, at = p + dir * (w / 2 - k.crossOverlap);
             Cut(Fx.Flip(FxLayer.BoardFx, "flip-fuse-cross", at, w, k.crossLife, col, turn, k.crossBright), at, w, h, turn, flip ? -1 : 1);
         }
 
@@ -269,10 +276,10 @@ namespace Heroes.Presentation
                 int j = turned[i]; float land = turned.Count < 2 ? (first + last) / 2 : Mathf.Lerp(first, last, i / (turned.Count - 1f));
                 landings.Add((land, j)); if (Calm) continue;
                 float fly = Mathf.Min(k.drop.x, land - burstAt), size = k.drop.z; Vector2 to = HeroesFx.Cell(j), top = new Vector2(Mathf.Lerp(mid.x, to.x, 0.55f), Mathf.Min(sq.yMax - 40, Mathf.Max(mid.y, to.y) + k.drop.y));
-                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Streak), mid, Vector2.one, Fx.Hdr(col, 0), FxMat.Add(2.2f), fly, (it, p) =>
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), mid, Vector2.one, Fx.Hdr(col, 0), FxMat.Add(2.4f), fly, (it, p) =>
                 {
                     float q = p * p * 0.5f + p * 0.5f, o = 1 - q; var at = o * o * mid + 2 * o * q * top + q * q * to; var v = 2 * o * (top - mid) + 2 * q * (to - top);
-                    it.rt.anchoredPosition = at; it.rt.sizeDelta = new Vector2(size * (1.6f + 1.6f * q), size * 0.6f); it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg);
+                    it.rt.anchoredPosition = at; it.rt.sizeDelta = new Vector2(size * (1.5f + 2.2f * q), size); it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg);
                     it.img.color = Fx.Hdr(Color.Lerp(col, Color.white, 0.4f), Mathf.Clamp01(p / 0.15f));
                 }, land - fly - burstAt, true);
             }
@@ -289,7 +296,7 @@ namespace Heroes.Presentation
             Fx.Flip(FxLayer.BoardFx, "flip-chain-1", at, k.splash, 0, HeroesPalette.Glow(c), j * 67 % 360, 1.2f);
             S.Sprite(FxLayer.BoardFx, BoardLook.Gem(c, 1), at, Vector2.one * Tuning<BoardLookTuning>.I.gemSize, Color.white, FxMat.Silhouette(1.2f, false), 0.16f, (it, p) =>
             {
-                it.rt.localScale = Vector3.one * (1 + 0.14f * (1 - p)); it.img.color = Fx.Hdr(Color.white, 0.9f * (1 - Ease.InQuad(p)));
+                it.rt.localScale = Vector3.one * (1 + 0.14f * (1 - p)); it.img.color = Fx.Hdr(Color.Lerp(HeroesPalette.Glow(c), Color.white, 1 - p * 3), 0.8f * (1 - Ease.InQuad(p)));
             }, 0, true);
         }
     }
