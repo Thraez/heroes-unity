@@ -60,7 +60,7 @@ namespace Heroes.Tests.PlayMode
         static readonly Spec LabToggles = new Spec
         {
             Name = "Rime_LabToggles_Win", Boss = 1, Picks = new[] { 1, 0, 1, 2, 2 }, OpenPanels = true, FastSetting = true,
-            LabOn = new[] { "boosts", "wants", "bonds" },
+            LabOn = new[] { "boosts", "wants", "bonds", "icewall" },
         };
         static readonly Spec NaturalCinder = new Spec { Name = "Cinder_Natural_NoNudges_Fast", Boss = 3, Picks = new[] { 1, 1, 1, 1, 1 }, Shrink = false, TopupFrom = 30, MaxMoves = 160, Seed = 23 };
 

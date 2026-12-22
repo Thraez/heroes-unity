@@ -10,8 +10,8 @@ namespace Heroes.Presentation
     /// <summary>
     /// The Rime Warden's ice wall (Lab 'icewall'): five pieces of ice in the gap between two rows or two columns, thin where two
     /// gems swap and thick at the corners. The rules only say when it rises and when a layer goes; this shows why.
-    /// A swap across it lights it up, and every link of that chain throws light from its gems into the ice before a layer
-    /// breaks. A chain from any other swap turns it dark. The pictures come from Tools/flipbooks/ice_wall_blender.py.
+    /// A swap across it opens a bright breach where the two gems went through and lights the ice up; every link of that chain
+    /// throws light from its gems into the breach, and a layer breaks from there outwards. A chain from any other swap turns it dark. The pictures come from Tools/flipbooks/ice_wall_blender.py.
     /// </summary>
     public sealed class IceWall
     {
@@ -35,9 +35,9 @@ namespace Heroes.Presentation
         sealed class Piece { public FlipGraphic ice, lit; public float at, fps; public int first, count, rest, next; public bool playing; }
 
         FxItem root; RectTransform body; readonly Piece[] pieces = new Piece[Pieces];
-        readonly List<Image> pips = new List<Image>(), arrows = new List<Image>(), arrowEdges = new List<Image>(); Image halo, core;
+        readonly List<Image> pips = new List<Image>(), arrows = new List<Image>(), arrowEdges = new List<Image>(); Image halo, core, breach;
         int line = -1, waiting = -1, chainCracks, told, struckColour = -1, blowLeft;
-        float swingAt = -1, riseAt, light, tint = 1, arrowsTo = -1, leaveAt = -1, goneAt = -1, flashAt = -9, orphan;
+        float swingAt = -1, riseAt, light, tint = 1, arrowsTo = -1, leaveAt = -1, goneAt = -1, flashAt = -9, orphan, breachAt = -9, through;
         bool swung, mine, other, otherLinks, blow; readonly List<Vector2> struck = new List<Vector2>();
 
         /// <summary>Layers in the picture, 0 when no wall stands (read by tests).</summary>
@@ -74,6 +74,7 @@ namespace Heroes.Presentation
                     break;
                 case "swap":
                     chainCracks = 0; mine = G.res != null && G.res.Cross; other = !mine && Rules.WallUp(G); otherLinks = false;
+                    if (mine && root != null && Shown > 0) Breach((HeroesFx.Cell(e.Int("a")) + HeroesFx.Cell(e.Int("b"))) / 2);
                     break;
                 case "match": case "blast":
                     otherLinks |= other;   // blasts are told before the crack and matches after it, so both are always kept for this frame
@@ -130,7 +131,13 @@ namespace Heroes.Presentation
                     // said twice a fight at most: the wall went dark, and this is why
                     told++; fx.game.Say("The ice held. Only a swap across it cracks it", 1.9f); arrowsTo = Now + k.arrows * 0.8f;
                 }
-                mine = other = otherLinks = false;
+                if (mine && chainCracks > 0 && Shown > 0 && root != null && leaveAt < 0)
+                {
+                    // what the whole chain left, said once and beside the ice
+                    var at = Along(through); at += Upright ? new Vector2(at.x > 540 ? -190 : 190, 0) : new Vector2(0, 100); at.x = Mathf.Clamp(at.x, 230, 850);
+                    fx.Numbers.Pop(Shown == 1 ? "1 layer left" : Shown + " layers left", at, Pale, 66, 1.3f, 40);
+                }
+                mine = other = otherLinks = false; chainCracks = 0;
             }
             if (root == null) return;
             // the rules let go of it without a blow (the fight ended, the next boss came): it melts
@@ -169,17 +176,29 @@ namespace Heroes.Presentation
             if (!Calm) for (int i = 0; i < Pieces; i++) Fx.Emit(FxLayer.BoardFx, Along(i - Pieces / 2), Fx.Glints(Pale, k.light).Count(4));
         }
 
-        /// <summary>One link hits the wall: light flies from its gems into the ice, then a layer breaks from there outwards.</summary>
+        /// <summary>The two gems of a swap go through the ice here: the one place all of its chain's light goes to.</summary>
+        void Breach(Vector2 at)
+        {
+            through = Spot(at); breachAt = Now; Fx.Glow(FxLayer.BoardFx, at, K.light, 300, 0.25f, 2.4f);
+            if (!Calm) Fx.Emit(FxLayer.BoardFx, at, Fx.Shards(Pale, K.light).Count(5).Art("rime-shard", 1.1f));
+        }
+
+        /// <summary>One link hits the wall: light flies from its gems into the breach, then a layer breaks from there outwards.</summary>
         void Blow(IceWallTuning k)
         {
             if (Shown <= 0 || root == null || leaveAt >= 0) return;
             int left = blowLeft, layer = Mathf.Clamp(Data.WallLayers - 1 - left, 0, 2); chainCracks++; Shown = left; mine = true;
             bool last = left <= 0, all = last && chainCracks >= Data.WallLayers; if (last) InOneChain = all;
-            float hit = 0; foreach (var p in struck) hit += Spot(p) / struck.Count;
+            float hit = through;
+            if (Now - breachAt > 60 || breachAt < riseAt)
+            {
+                // no swap was seen going through (it was pulled up by this very chain): the matched gems say where
+                hit = 0; foreach (var p in struck) hit += Spot(p) / struck.Count; through = hit; breachAt = Now;
+            }
             var at = Along(hit); float land = k.strike * Pace; var col = struckColour >= 0 ? Color.Lerp(HeroesPalette.Glow(struckColour), Color.white, 0.25f) : k.light;
             for (int i = 0; i < struck.Count && i < 8; i++)
             {
-                Vector2 from = struck[i], to = Along(Spot(from)), d = to - from;
+                Vector2 from = struck[i], to = at, d = to - from;
                 var it = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Spark), from, new Vector2(170, 60), Fx.Hdr(col, 1), FxMat.Add(2f), land + 0.05f, (x, p) =>
                 {
                     float q = Mathf.Clamp01(x.age / land); x.rt.anchoredPosition = Calm ? to : Vector2.Lerp(from, to, Ease.InQuad(q)); x.img.color = Fx.Hdr(col, 1 - Mathf.Clamp01((x.age - land) / 0.05f));
@@ -205,12 +224,11 @@ namespace Heroes.Presentation
                     var b = Fx.Shards(Pale, k.light).Count(k.shards[step]); b.sizeMin = 20; b.sizeMax = 36 + 12 * step; b.speedMin = 200; b.speedMax = 520 + 180 * step;
                     Fx.EmitAt(FxLayer.BoardFx, where, b.Art("rime-shard", 1.1f), k.shards[step]);
                 }
-                if (left > 0) fx.Numbers.Pop(left == 1 ? "1 layer left" : left + " layers left", at, Pale, 56, 1.1f, 70);
-                else if (all) fx.Numbers.Pop("SMASHED!", middle, Color.white, 120, 1.1f, 60);
+                if (all) fx.Numbers.Pop("SMASHED!", new Vector2(Mathf.Clamp(middle.x, 370, 710), middle.y), Color.white, 120, 1.1f, 60);
             }, true);
         }
 
-        static void Play(Piece p, Vector2Int frames, float at, float fps, int rest) { p.first = frames.x; p.count = frames.y; p.at = at; p.fps = fps; p.next = rest; p.playing = true; }
+        static void Play(Piece p, Vector2Int frames, float at, float fps, int rest) { if (p.playing) p.rest = p.next; p.first = frames.x; p.count = frames.y; p.at = at; p.fps = fps; p.next = rest; p.playing = true; }
 
         // ---- the picture
 
@@ -239,6 +257,7 @@ namespace Heroes.Presentation
                     if (add) pieces[i].lit = g; else pieces[i].ice = g;
                 }
             core = Kid(FxShape.Glow, Vector2.zero, new Vector2(1120, 34), FxMat.Add(1.6f));
+            breach = Kid(FxShape.Glow, Vector2.zero, new Vector2(210, 150), FxMat.Add(2f));
             // two arrows at every crossing, one each way
             for (int i = 0; i < Pieces; i++)
                 for (int s = -1; s <= 1; s += 2)
@@ -281,13 +300,15 @@ namespace Heroes.Presentation
         void Draw(IceWallTuning k, float dt)
         {
             bool calm = Calm, last = G.boss.Timer <= 1 && leaveAt < 0; float beat = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin((Now - riseAt) * (last ? 9f : 2.6f));
-            float want = mine ? k.glow.y : other ? 0 : k.glow.x * (0.7f + 0.6f * beat) * (last ? 1.8f : 1), step = dt / Mathf.Max(0.01f, k.lightTime * Pace);
+            float want = mine ? k.glow.y : other ? 0 : k.glow.x * (0.7f + 0.6f * beat) * (last ? 1.8f : 1) * (Shown == 1 ? 2.2f : 1), step = dt / Mathf.Max(0.01f, k.lightTime * Pace);
             light = Mathf.MoveTowards(light, want, step); tint = Mathf.MoveTowards(tint, other ? 0 : 1, step);
             float flash = Mathf.Clamp01(1 - Mathf.Abs(Now - flashAt) / 0.14f), fade = orphan > 0.5f || goneAt >= 0 && leaveAt < 0 && Shown > 0 ? Mathf.Clamp01((goneAt - Now) / 0.3f) : 1, seen = 0;
             for (int i = 0; i < Pieces; i++)
             {
                 var p = pieces[i]; if (p.ice == null) continue;
                 float f = Frame(p, out float a); a *= fade; seen = Mathf.Max(seen, a); p.ice.Show(f); p.lit.Show(f);
+                // the last layer is only splinters: drawn thicker, or it looks like a line on the board
+                float thick = 1 + 0.7f * Mathf.Clamp01((f - Break[1].x) / (Break[1].y - 1)); p.ice.rectTransform.localScale = p.lit.rectTransform.localScale = new Vector3(i % 2 == 1 ? -1 : 1, thick, 1);
                 // while a chain from a swap across it runs, a band of light keeps running along the ice
                 float run = mine && !calm ? Mathf.Clamp01(1 - Mathf.Abs(Mathf.Repeat((Now - riseAt) * 5f, 8) - 1.5f - i) / 1.2f) : 0;
                 var c = Color.Lerp(k.dark, k.rest, tint); c.a = a; p.ice.color = c;
@@ -295,6 +316,7 @@ namespace Heroes.Presentation
             }
             var h = k.light; h.a = seen * (light * 0.55f + flash * 0.4f); halo.color = h;
             var w = Color.Lerp(k.light, Color.white, 0.5f); w.a = seen * Mathf.Clamp01(light * 0.9f + flash) * (Shown == 1 ? 1 : 0.6f); core.color = w;
+            var o = Color.white; o.a = seen * (mine ? calm ? 0.6f : 0.55f + 0.25f * Mathf.Sin(Now * 16) : Mathf.Clamp01(1 - (Now - breachAt) / 0.4f) * 0.6f) * (breachAt >= riseAt ? 1 : 0); breach.color = o; breach.rectTransform.anchoredPosition = new Vector2(through * 200, 0);
             float show = Mathf.Clamp01((arrowsTo - Now) / 0.3f) * Mathf.Clamp01((Now - riseAt - 0.35f) / 0.25f) * (mine || Shown <= 0 || leaveAt >= 0 ? 0 : 1);
             for (int i = 0; i < arrows.Count; i++)
             {

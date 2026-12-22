@@ -81,6 +81,10 @@ All pass the 20 point line. It also shows how much luck there is in today's rule
 the other two, because all three rest on "only your own swap counts", and the fires and veils even share the same action. The owner
 plays the wall first. If that idea does not read well there, it will not read elsewhere.
 
+**Drawn since 22 Dec**, still off by default (Lab, "Ice wall"). `Presentation/Boss/IceWall.cs` draws it, and the numbers are in
+`IceWallTuning`. A swap across it opens a bright breach where the two gems went through, and every link sends light there before a
+layer breaks. A chain from any other swap turns the wall dark. `IceWallClips` (PlayMode category `IceWall`) films every beat.
+
 - Fires, before they are built: 43% of the answering swaps are hero pieces stepping without a match, which looks like a chore.
 - Veils, before they are built: save the damage dealt while he is veiled so a big combo is never wasted, and charge for 5 moves
   (tested: 78% against 44%). Better still, find him a rule that really hides something.

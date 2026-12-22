@@ -58,7 +58,7 @@ namespace Heroes.Presentation
         RectTransform offerPanel, endPanel;
         TextMeshProUGUI[] offerLabels = new TextMeshProUGUI[2]; TextMeshProUGUI offerWhy; float offerOpenAt;
         TextMeshProUGUI endTitle, bannerText;
-        Image bannerBg;
+        Image bannerBg; Canvas bannerOver;
         float bannerT; Color bannerCol;
         readonly List<Floater> floaters = new List<Floater>();
 
@@ -413,7 +413,7 @@ namespace Heroes.Presentation
             var gt = Tuning<HeroesGameTuning>.I;
             var br = Tuning<HeroStageTuning>.I.bannerRect;   // layout B: over the board's top rows, clear of the heroes
             var b = Box(play, "Banner", br.x, br.y, br.z, br.w, Color.black);
-            bannerBg = b.GetComponent<Image>(); bannerBg.raycastTarget = false; bannerBg.sprite = RoundSprite(18); bannerBg.type = Image.Type.Sliced;
+            bannerOver = b.gameObject.AddComponent<Canvas>(); bannerBg = b.GetComponent<Image>(); bannerBg.raycastTarget = false; bannerBg.sprite = RoundSprite(18); bannerBg.type = Image.Type.Sliced;
             bannerText = MakeText(b, "T", 20, 0, br.z - 40, br.w, gt.bannerFont, TextAlignmentOptions.Center, Color.white); bannerText.fontStyle = FontStyles.Bold;
             bannerText.enableAutoSizing = true; bannerText.fontSizeMin = gt.bannerFontMin; bannerText.fontSizeMax = gt.bannerFont; bannerText.textWrappingMode = TextWrappingModes.Normal;
             b.gameObject.SetActive(false);

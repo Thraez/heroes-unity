@@ -203,8 +203,9 @@ namespace Heroes.Presentation
                         s = FirstTime("veil") ? "Veil: " + what + " (the fullest bar's colour)" : "Veil: " + what; t = 1.4f; break;
                     }
                 case "frost":
-                    // chill: on a move with no attack one gem ices over; said once a fight, since it comes nearly every move
-                    if (e.Bool("chill") && FirstTime("chill"))
+                    // chill: on a move with no attack one gem ices over; said once a fight, since it comes nearly every move. Not in the move that brought the
+                    // ice wall down (Lab 'icewall'): that news stays up, and the next chill says it
+                    if (e.Bool("chill") && !(g.boss != null && g.boss.Broken && Rules.WallOn(g.lab, g.boss.D)) && FirstTime("chill"))
                     {
                         int thaw = g.boss != null && g.boss.D != null ? g.boss.D.ChillThaw : 0;
                         s = "Chill: one gem iced" + (thaw > 0 ? " for " + thaw + (thaw == 1 ? " move" : " moves") : "") + " on every quiet move"; t = 1.5f;
@@ -774,6 +775,9 @@ namespace Heroes.Presentation
             if (hudSay != null) { Say(hudSay, hudSayT); hudSay = null; }
             float f = Mathf.Clamp01(bannerT / ht.bannerFade);
             bannerBg.gameObject.SetActive(bannerT > 0 && !MessagesWait);
+            // the ice wall crosses the rows the message sits on: the words go over it
+            bool iced = Director != null && Director.Wall != null && Director.Wall.Shown > 0;
+            if (bannerBg.gameObject.activeInHierarchy && bannerOver.overrideSorting != iced) { bannerOver.overrideSorting = iced; if (iced) bannerOver.sortingOrder = (int)FxLayer.BoardFx + 5; }
             var bc = bannerCol; bc.a = ht.bannerAlpha * f; bannerBg.color = bc;
             bannerText.color = new Color(1, 1, 1, f);
         }

@@ -11,7 +11,7 @@ namespace Heroes.Presentation
         [Tooltip("Colour of its light.")] public Color light = new Color(0.45f, 0.92f, 1f);
         [Tooltip("How brightly it glows from inside at rest and while a chain from a swap across it runs.")] public Vector2 glow = new Vector2(0.16f, 0.8f);
         [Tooltip("Seconds from dark to lit.")] public float lightTime = 0.12f;
-        [Tooltip("Size, gap and rim distance of the three marks at its end that count the layers.")] public Vector3 pips = new Vector3(24, 34, 26);
+        [Tooltip("Size, gap and rim distance of the three marks at its end that count the layers.")] public Vector3 pips = new Vector3(24, 34, 20);
 
         [Header("Rising")]
         [Tooltip("Seconds after Whiteout starts to charge that the boss swings, and from the swing to the wall.")] public Vector2 gesture = new Vector2(0.15f, 0.45f);
