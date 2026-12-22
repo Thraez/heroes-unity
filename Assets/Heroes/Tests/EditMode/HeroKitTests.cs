@@ -352,6 +352,71 @@ namespace Heroes.Tests.EditMode
             Assert.IsEmpty(g.fuses); Assert.IsTrue(cells.All(c => c / 5 == j / 5 || c % 5 == j % 5)); Assert.IsFalse(cells.Contains(shell)); Assert.GreaterOrEqual(cells.Count, 5);
         }
 
+        // ---- Halda: Fathom Drop and Fang ----
+
+        static Game With(int[] picks, string[] rows, params (int slot, int cell)[] at)
+        { var g = Rules.NewGame(Opt(TeamPick.Picks(picks), "heropieces")); Set(g, rows, at); return g; }
+        static readonly int[] HaldaTeam = { 1, 3, 1, 1, 1 }, LinneaTeam = { 1, 1, 3, 1, 1 };
+        static GameEvent Power(IEnumerable<GameEvent> ev, string key) => ev.Single(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == key);
+
+        [Test]
+        public void FathomDropHitsMoreForTideGemsAndBreaksTheBottomTwoRows()
+        {
+            var g = With(HaldaTeam, Still); var h = g.team[1]; Assert.AreEqual("Halda Fathombell", h.Name); Assert.AreEqual(3, h.R);
+            g.sg[17] = 1; g.ice[20] = 2; g.piece[24] = new Piece { K = "shell", N = 3 }; int tide = Enumerable.Range(15, 9).Count(j => g.gems[j] == 1);
+            var ev = Cast(g, 1); Assert.AreEqual((8 + tide) * h.Atk, ev.Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1);
+            ev = Settle(g); var b = ev.First(e => e.T == "blast" && e.Int("kind") == 6); Assert.IsTrue(b.Ints("cells").All(j => j >= 15)); Assert.IsFalse(b.Ints("cells").Contains(24), "the shell stays");
+            Assert.IsTrue(b.Ints("cells").Contains(20), "ice breaks with its gem"); Assert.IsTrue(ev.Any(e => e.T == "blast" && e.Int("kind") == 1), "the blast there went off");
+        }
+
+        [Test]
+        public void FathomDropWithNoTideGemsStillHitsForEight()
+        {
+            var g = With(HaldaTeam, Still); for (int j = 15; j < 25; j++) if (g.gems[j] == 1) g.piece[j] = new Piece { K = "shell", N = 3 };
+            Assert.AreEqual(8 * g.team[1].Atk, Cast(g, 1).Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1);
+        }
+
+        [Test]
+        public void FangBitesAndBreaksTheLowestTideGem()
+        {
+            foreach (bool none in new[] { false, true })
+            {
+                var g = With(HaldaTeam, new[] { "02340", "10143", "21034", "42302", "00423" }, (1, 11)); if (!none) g.gems[22] = 1;
+                Assert.IsTrue(Rules.SwapGems(g, 6, 11)); g.ev.Clear(); if (none) for (int k = 0; k < 25; k++) if (g.gems[k] == 1 && k > 9) g.gems[k] = 3;
+                var before = g.gems.ToArray(); var ev = Settle(g); var p = Power(ev, "fang");
+                int at = ev.IndexOf(p); var bite = ev.Skip(at).First(e => e.T == "bosshit"); Assert.AreEqual(1, bite.Int("slot")); Assert.AreEqual(System.Math.Round(Data.FangBite * g.team[1].Atk), bite.Num("d"), 1);
+                if (!none) { Assert.AreEqual(22, p.Int("to")); Assert.IsTrue(ev.Any(e => e.T == "blast" && e.Int("kind") == 7 && e.Ints("cells").Contains(22))); }
+            }
+        }
+
+        // ---- Linnea: Full Bloom and Seedpod ----
+
+        [Test]
+        public void FullBloomTurnsThreesIntoBlastsAndCountsDown()
+        {
+            var g = With(LinneaTeam, Still); var h = g.team[2]; Assert.AreEqual("Linnea Firstbloom", h.Name); Cast(g, 2); Settle(g); Assert.AreEqual(3, h.Blooms);
+            Set(g, new[] { "01234", "02043", "10423", "12340", "00312" }); g.gems[11] = 0; g.sg[0] = 0; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); g.ev.Clear(); var ev = Settle(g);
+            var b = ev.First(e => e.T == "bloomed"); Assert.AreEqual(6, b.Int("cell"), "where the gem was swapped in"); Assert.AreEqual(0, b.Int("c")); Assert.AreEqual(2, b.Int("left")); Assert.IsTrue(ev.Count(e => e.T == "bloomed") <= 3);
+            h.Blooms = 3; h.Hp = 0; Set(g, new[] { "01234", "02043", "10423", "12340", "00312" }); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); g.ev.Clear(); ev = Settle(g); Assert.IsFalse(ev.Any(e => e.T == "bloomed"), "not while she is down"); Assert.AreEqual(3, h.Blooms);
+        }
+
+        [Test]
+        public void SeedpodShieldsTheHeroWhoseColourMatchesThroughIt()
+        {
+            // 11 is her piece (Grove, 2); the swap of 6 and 11 makes 5 6 7 a match of Grove
+            var g = With(LinneaTeam, new[] { "01234", "20243", "12403", "13140", "00312" }, (2, 11)); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); g.ev.Clear(); var ev = Settle(g);
+            int j = Power(ev, "seedpod").Int("j"); CollectionAssert.Contains(g.newSeeds, j); Assert.IsFalse(ev.Any(e => e.T == "hpiece" && e.Str("op") == "seed"), "not in the move that left it");
+            Assert.AreEqual(6, j); Set(g, new[] { "01234", "02043", "10423", "12340", "00312" }); g.newSeeds.Clear(); g.newSeeds.Add(6); double had = g.team[0].Shield;
+            Assert.IsTrue(Rules.SwapGems(g, 6, 11)); g.ev.Clear(); ev = Settle(g); var s = ev.First(e => e.T == "hpiece" && e.Str("op") == "seed"); Assert.AreEqual(0, s.Int("slot"), "Ember went through it"); Assert.AreEqual(had + Data.SeedShield, g.team[0].Shield, 1e-6); Assert.IsEmpty(g.seeds);
+        }
+
+        [Test]
+        public void ASeedWaitsWhileNobodyOfTheColourStands()
+        {
+            var g = With(LinneaTeam, new[] { "01234", "02043", "10423", "12340", "00312" }); g.seeds.Add(6); g.team[0].Hp = 0; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); g.ev.Clear();
+            for (int i = 0; i < 40 && !g.ev.Any(e => e.T == "match"); i++) Rules.Step(g, Dt); CollectionAssert.Contains(g.seeds, 6);
+        }
+
         // A log's header as PlayRecorder writes it. old: without the defaults, as every log before 21 Dec 2026.
         static PlayLogData Head(GameOptions o, bool old)
         {

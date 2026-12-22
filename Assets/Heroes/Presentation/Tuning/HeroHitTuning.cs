@@ -63,6 +63,8 @@ namespace Heroes.Presentation
         [Tooltip("Smaller than Mirel's, thrown the way his stream came in, with bubbles.")]
         public Look[] pell = { new Look { sheet = "flip-water-burst", width = 350, turn = -90, aim = true, mirror = true, bright = 1f, bits = "tide-bubble", count = 14, bitSize = new Vector2(18, 46), bitSpeed = new Vector2(40, 220), bitLife = new Vector2(0.7f, 1.2f), bitFall = -200 } };
         public Look pellHealed = new Look { sheet = "flip-heal-bloom", tint = C(0.45f, 0.8f, 1f), width = 210, life = 0.8f, bright = 1f, foot = 0.14f };
+        [Tooltip("Halda: the deep comes up under the boss, a dark column of water.")]
+        public Look[] halda = { new Look { sheet = "flip-tide-surge", width = 480, bright = 1.1f, foot = 0.2f, bits = "tide-bubble", count = 18, bitSize = new Vector2(16, 44), bitSpeed = new Vector2(80, 300), bitLife = new Vector2(0.8f, 1.4f), bitFall = -240 } };
         [Tooltip("The axe's cut in sea blue, with heavy drops.")]
         public Look[] oska = { new Look { sheet = "flip-slash-arc", tint = C(0.3f, 0.72f, 1f), width = 460, turn = -14, bright = 1.2f, life = 0.5f, bits = "tide-drop", count = 16, bitSize = new Vector2(24, 54), bitSpeed = new Vector2(260, 760), bitWay = new Vector2(60, 130), bitFall = 1900 } };
         [Tooltip("The wave he built breaks on the boss: this wide when it is full.")]
@@ -75,6 +77,8 @@ namespace Heroes.Presentation
         public Look thorneRoots = new Look { sheet = "flip-root-burst", width = 270, bright = 1f, foot = 0.11f, life = 0.9f };
         [Tooltip("Leaves and thorns burst round the boss and hold it: his own cast sheet, centred on the boss.")]
         public Look[] lio = { new Look { sheet = "flip-cast-leaf", width = 500, bright = 1f } };
+        [Tooltip("Linnea: petals whirl round the boss and burst.")]
+        public Look[] linnea = { new Look { sheet = "flip-leaf-swirl", width = 480, bright = 1.1f, bits = "grove-bloom", count = 16, bitSize = new Vector2(30, 62), bitSpeed = new Vector2(120, 420), bitLife = new Vector2(0.8f, 1.4f), bitWay = new Vector2(90, 180), bitFall = 120 } };
         public Look[] moss = { new Look { sheet = "flip-leaf-swirl", width = 350, mirror = true, bright = 1f, bits = "grove-bloom", count = 7, bitSize = new Vector2(34, 58), bitSpeed = new Vector2(120, 420), bitLife = new Vector2(0.7f, 1f), bitFall = 360 } };
         [Tooltip("Moss: leaves that turn round each hero he waters.")]
         public Look mossWatered = new Look { sheet = "flip-leaf-swirl", width = 220, bright = 1f, foot = 0.12f, life = 0.8f };
@@ -125,8 +129,8 @@ namespace Heroes.Presentation
             switch (kind)
             {
                 case "nuke": case "kiln": return vessa; case "countdown": return tamsin; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
-                case "swell": case "healx": case "hightide": return mirel; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
-                case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": case "longshot": return lio; case "rally": return moss;
+                case "swell": case "healx": case "hightide": return mirel; case "fathom": return halda; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
+                case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": case "longshot": return lio; case "blossom": return linnea; case "rally": return moss;
                 case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": case "riposte": return orrin; case "frenzy": case "doublestep": return sola;
                 case "banish": return wren; case "lastx": return ione; case "hex": return vey; case "stash": case "reread": return quill;
                 default: return none;

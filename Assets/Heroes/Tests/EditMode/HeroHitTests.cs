@@ -42,7 +42,7 @@ namespace Heroes.Tests.EditMode
                     seen.Add((h.Name, looks[0]));
                 }
             }
-            Assert.AreEqual(18, heroes); Check(u.brannRaised, "Brann, raised");
+            Assert.AreEqual(20, heroes); Check(u.brannRaised, "Brann, raised");
             Object.DestroyImmediate(u);
         }
 

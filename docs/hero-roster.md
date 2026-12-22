@@ -131,18 +131,18 @@ until the art is in, and in the code it is one word in the data.
 | Hero | Main ability | Piece | Work |
 |---|---|---|---|
 | Brann | Rekindle | Hearth | Keep. Check it does something good when nobody is hurt. |
-| Tide, new | Deep Dive | Fang | New hero, both abilities, full art. |
-| Grove, new | Bloom | Seedpod | New hero, both abilities, full art. |
+| Tide, new | Fathom Drop | Fang | New hero, both abilities, full art. |
+| Grove, new | Full Bloom | Seedpod | New hero, both abilities, full art. |
 | Garro | Sunforge | Temper | Keep. The owner always picks him. |
 | Ione | Night Cut | Scythe | Keep. |
 
-- **Deep Dive**: hits for 8 and breaks the bottom two rows. Each Tide gem there hits for 1 more, the rest only clear. Specials go off.
+- **Fathom Drop** (planned as Deep Dive; renamed so it does not read like Oska's Dive): hits for 8 and breaks the bottom two rows. Each Tide gem there hits for 1 more, the rest only clear. Specials go off.
   Why: for the whole charge you stack the bottom of the board with Tide and blasts, which no other hero asks for.
-- **Fang**: breaks the lowest Tide gem, or bites the boss for 2 if there is none. Why: always does something, and it never picks a gem at random.
-- **Bloom**: hits for 8. Your next three matches of three each leave a blast. Lio's Longshot turns the same threes into fours,
+- **Fang**: bites the boss for 2 and breaks the lowest Tide gem (the bite always lands, so the text is one plain sentence). Why: always does something, and it never picks a gem at random.
+- **Full Bloom** (planned as Bloom, which is the name of an old kind of Lio's): hits for 8. Your next three matches of three each leave a blast. Lio's Longshot turns the same threes into fours,
   so note the clash when both are fielded through Free picks.
   Why: the plainest match in the game becomes the best one for three moves.
-- **Seedpod**: leaves a seed. Matching it shields that colour's hero. Why: a target you can see and choose, on any colour.
+- **Seedpod**: leaves a seed on its space. From the next move on, a match of any colour through it shields that colour's hero. Why: a target you can see and choose, on any colour.
 
 ## Effects and animation
 

@@ -54,6 +54,8 @@ namespace Heroes.Presentation
             { "doublestep", "For your next #moves moves you get an extra swap first. It needs a match and costs no move." },
             { "wall", "For the rest of this move and your next #moves, every gem you match gives the hero above it #pow shield, up to #cap per move." },
             { "kiln", "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that goes off meanwhile, up to #cap blasts. Fires early if that would finish the boss." },
+            { "fathom", "Hits for #hitx, plus #restx for each Tide gem in the bottom #pow rows, then breaks those rows." },
+            { "blossom", "Hits for #hitx. Your next #pow{ match| matches} of three each leave a blast." },
             { "countdown", "Marks the boss for #moves{ move| moves}, then the hardest hit it took meanwhile lands again, between #hitx and #capx. Goes off early if that would finish the boss." },
             { "riposte", "Hits harder for each attack he blocked since his last cast, up to #cap, then puts a #pow shield on himself." },
             { "longshot", "Your next #pow{ line| lines} of three or four made by your swap each grow by one gem, if a plain gem sits at an end." },

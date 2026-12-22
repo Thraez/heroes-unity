@@ -80,6 +80,8 @@ namespace Heroes.Presentation
         [Min(0), Tooltip("Hook: how many gems of her colour are pulled next to the cleared piece. The text says two.")] public int hookPull = 2;
         [Min(0), Tooltip("Stonefall: hit on the boss for each row the piece falls, in multiples of attack.")] public double stoneHit = 2.5;
         [Min(0), Tooltip("Ditto: the biggest match of the move lands again, this many times as hard.")] public double dittoMul = 2;
+        [Min(0), Tooltip("Fang: the eel's bite, in attacks. The text says two.")] public double fangBite = 2;
+        [Min(0), Tooltip("Seedpod: the shield a match through the seed gives. The text says 40.")] public double seedShield = 40;
 
         [Header("Abilities")]
         [Min(0), Tooltip("Riptide (Oska): most gems of her colour it counts; 0 counts them all. An asset made before this field existed reads 8.")] public int riptideCap = 8;
@@ -151,7 +153,7 @@ namespace Heroes.Presentation
             waterCharge = Data.WaterCharge;
             glintWait = Data.GlintWait;
             shadeMul = Data.ShadeMul;
-            pieceTeamCharge = Data.PieceTeamCharge; springHeal = Data.SpringHeal; buoyHeal = Data.BuoyHeal; barkTake = Data.BarkTake; barkMegaTake = Data.BarkMegaTake; hearthBurn = Data.HearthBurn; hookPull = Data.HookPull; stoneHit = Data.StoneHit; dittoMul = Data.DittoMul;
+            pieceTeamCharge = Data.PieceTeamCharge; springHeal = Data.SpringHeal; buoyHeal = Data.BuoyHeal; barkTake = Data.BarkTake; barkMegaTake = Data.BarkMegaTake; hearthBurn = Data.HearthBurn; hookPull = Data.HookPull; stoneHit = Data.StoneHit; dittoMul = Data.DittoMul; fangBite = Data.FangBite; seedShield = Data.SeedShield;
             riptideCap = Data.RiptideCap;
             chainGrowTo = Data.ChainGrowTo; chainLateGain = Data.ChainLateGain; chainChargeMax = Data.ChainChargeMax; runDmg = Data.RunDmg; dazePerCast = Data.BrkAb; shellCharge = Data.ShellCharge; rageAfter = Data.RageAfter; rageGrow = Data.RageGrow; woundHit = Data.WoundHit; woundNeed = Data.WoundNeed; reviveNeed = Data.RevNeed; counterHit = Data.CounterHit; counterSweep = Data.CounterSweep;
         }
@@ -189,7 +191,7 @@ namespace Heroes.Presentation
             Data.WaterCharge = waterCharge;
             Data.GlintWait = glintWait;
             Data.ShadeMul = shadeMul;
-            Data.PieceTeamCharge = pieceTeamCharge; Data.SpringHeal = springHeal; Data.BuoyHeal = buoyHeal; Data.BarkTake = barkTake; Data.BarkMegaTake = barkMegaTake; Data.HearthBurn = hearthBurn; Data.HookPull = hookPull; Data.StoneHit = stoneHit; Data.DittoMul = dittoMul;
+            Data.PieceTeamCharge = pieceTeamCharge; Data.SpringHeal = springHeal; Data.BuoyHeal = buoyHeal; Data.BarkTake = barkTake; Data.BarkMegaTake = barkMegaTake; Data.HearthBurn = hearthBurn; Data.HookPull = hookPull; Data.StoneHit = stoneHit; Data.DittoMul = dittoMul; Data.FangBite = fangBite; Data.SeedShield = seedShield;
             Data.RiptideCap = riptideCap;
             Data.ChainGrowTo = chainGrowTo; Data.ChainLateGain = chainLateGain; Data.ChainChargeMax = chainChargeMax; Data.RunDmg = runDmg; Data.BrkAb = dazePerCast; Data.ShellCharge = shellCharge; Data.RageAfter = rageAfter; Data.RageGrow = Math.Max(1, rageGrow); Data.WoundHit = woundHit; Data.WoundNeed = Math.Max(1, woundNeed); Data.RevNeed = Math.Max(1, reviveNeed); Data.CounterHit = counterHit; Data.CounterSweep = counterSweep;
             return n;
@@ -215,7 +217,7 @@ namespace Heroes.Presentation
             waterCharge = o.waterCharge;
             glintWait = o.glintWait;
             shadeMul = o.shadeMul;
-            pieceTeamCharge = o.pieceTeamCharge; springHeal = o.springHeal; buoyHeal = o.buoyHeal; barkTake = o.barkTake; barkMegaTake = o.barkMegaTake; hearthBurn = o.hearthBurn; hookPull = o.hookPull; stoneHit = o.stoneHit; dittoMul = o.dittoMul;
+            pieceTeamCharge = o.pieceTeamCharge; springHeal = o.springHeal; buoyHeal = o.buoyHeal; barkTake = o.barkTake; barkMegaTake = o.barkMegaTake; hearthBurn = o.hearthBurn; hookPull = o.hookPull; stoneHit = o.stoneHit; dittoMul = o.dittoMul; fangBite = o.fangBite; seedShield = o.seedShield;
             riptideCap = o.riptideCap;
             chainGrowTo = o.chainGrowTo; chainLateGain = o.chainLateGain; chainChargeMax = o.chainChargeMax; runDmg = o.runDmg; dazePerCast = o.dazePerCast; shellCharge = o.shellCharge; rageAfter = o.rageAfter; rageGrow = o.rageGrow; woundHit = o.woundHit; woundNeed = o.woundNeed; reviveNeed = o.reviveNeed; counterHit = o.counterHit; counterSweep = o.counterSweep;
         }

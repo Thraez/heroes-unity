@@ -840,6 +840,8 @@ namespace Heroes.Logic
                 Ev(g, E("longshot").Add("cell", best).Add("c", gr.K).Add("from", old).Add("n", n + 1).Add("slot", h.Slot).Add("left", h.Shots));
             }
         }
+        // Full Bloom (Linnea): the standing hero whose bloom turns this match of three into one that leaves a blast, or null.
+        static Hero BloomOf(Game g, Group gr) { if (gr.Cells.Count == 3) foreach (var x in g.team) if (x.Blooms > 0 && x.Hp > 0) return x; return null; }
         // A match group resolved: if it runs through the lit Sunspot cell, the boss waits one more move and one use is spent.
         // Read g.sun afresh for every group: an earlier group's hit can bring the next boss, which puts the light out.
         static void SunMatch(Game g, List<int> cells)
@@ -930,6 +932,7 @@ namespace Heroes.Logic
                 var r = StartRamp(g, h, s); r.N = (int)s.Hit; r.Base = s.Hit; hit = 0; info.Add("n", r.N).Add("cap", r.Cap).Add("moves", r.Moves);
                 if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); h.Charge = Math.Min(h.Need, h.Charge + h.Need); }
             }
+            else if (s.Kind == "blossom") { h.Blooms = Math.Max(1, (int)s.Pow); info.Add("n", h.Blooms); }
             else if (s.Kind == "longshot") { h.Shots = Math.Max(1, (int)s.Pow); h.ShotPrism = false; info.Add("n", h.Shots); }
             else if (s.Kind == "reread")
             {
@@ -1099,6 +1102,15 @@ namespace Heroes.Logic
                 int rows = Math.Max(1, Math.Min(g.GR, (int)s.Pow)); var cells = new List<int>();
                 for (int r = g.GR - rows; r < g.GR; r++) for (int c = 0; c < Gemc; c++) cells.Add(r * Gemc + c);
                 info.Add("rows", rows).Add("cells", cells);
+                AddPop(g, new Pop { At = (g.GR - 1) * Gemc + Gemc / 2, Kind = 6, K = h.C, N = rows });
+            }
+            else if (s.Kind == "fathom")
+            {
+                // Fathom Drop (Halda): Rest more for each Tide gem in the bottom Pow rows, then those rows break in the next resolve
+                // step as if a blast took them (wash), so specials there go off and shells stay.
+                int rows = Math.Max(1, Math.Min(g.GR, (int)s.Pow)), n = 0; var cells = new List<int>();
+                for (int j = (g.GR - rows) * Gemc; j < g.gems.Length; j++) { cells.Add(j); if (g.gems[j] == h.C && !Shelled(g, j)) n++; }
+                hit += s.Rest * n; info.Add("rows", rows).Add("cells", cells).Add("n", n);
                 AddPop(g, new Pop { At = (g.GR - 1) * Gemc + Gemc / 2, Kind = 6, K = h.C, N = rows });
             }
             else if (s.Kind == "temper")
@@ -1347,6 +1359,7 @@ namespace Heroes.Logic
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse, Cross = WallUp(g) && Across(g.boss.Wall, a, b) }; Ev(g, E("swap").Add("a", a).Add("b", b));
             // Short Fuse (Tamsin's piece): a fuse left by an earlier move goes off with this swap, on its space, whatever lies there now
+            if (g.newSeeds.Count > 0) { g.seeds.AddRange(g.newSeeds.Where(j => !g.seeds.Contains(j))); g.newSeeds.Clear(); }
             if (g.fuses.Count > 0) { g.res.Pops = g.fuses.Select(j => new Pop { At = j, Kind = 1, K = G[j] }).ToList(); g.fuses.Clear(); }
             if (step) HeroStepEvent(g, a, b, free);
             if (g.hpc != null) Buoys(g);
@@ -1568,7 +1581,7 @@ namespace Heroes.Logic
             }
             if (primedNow.Count > 0) Ev(g, E("primed").Add("cells", primedNow).Add("ks", primedNow.Select(i => S[i]).ToList()));
             var teams = g.hpc != null ? ChainHeroPieces(g, groups, gone, extra) : null;
-            foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && gr.Cells.Count >= 4)
+            foreach (var gr in groups) if ((gr.Shape == "line" || !g.lab.shapes) && (gr.Cells.Count >= 4 || BloomOf(g, gr) != null))
                 {
                     // A line that holds a special still waiting to go off leaves no new special. Without this, four or more
                     // waiting specials of one colour in a line never run out: each step one goes off, the line counts as a
@@ -1579,7 +1592,9 @@ namespace Heroes.Logic
                     int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
                     if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
                     if (at >= 0 && HeroAt(g, at) >= 0) at = OffHeroCell(g, gr.Cells, gone);
-                    if (at >= 0) born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
+                    if (at < 0) continue;
+                    born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
+                    if (gr.Cells.Count == 3) { var b = BloomOf(g, gr); b.Blooms--; Ev(g, E("bloomed").Add("cell", at).Add("c", gr.K).Add("slot", b.Slot).Add("left", b.Blooms)); }
                 }
             CounterClear(g, gone); if (g.res.Cross) CrackWall(g);
             foreach (var gr in groups)
@@ -1588,7 +1603,7 @@ namespace Heroes.Logic
                 var hurt = alive || !A.owner || !g.lab.wounded ? null : A.hs.Where(x => IsWounded(g, x)).ToList(); if (hurt != null && hurt.Count == 0) hurt = null; if (hurt != null) h = hurt[0];
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
                 Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && CanRise(g)).Add("wounded", hurt != null));
-                Matched(g, c, n); WallMatch(g, gr.Cells); SunMatch(g, gr.Cells);
+                Matched(g, c, n); WallMatch(g, gr.Cells); SunMatch(g, gr.Cells); SeedMatch(g, gr.Cells, c, A.who, alive);
                 if (alive)
                 {
                     double hm = g.hpc != null ? Shade(g, gr) : 1, did = g.dealt;
@@ -1662,7 +1677,7 @@ namespace Heroes.Logic
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
             int[] stones = g.hpc != null ? Stones(g, "stonefall") : null, divers = g.hpc != null ? Stones(g, "dive") : null;
-            Gravity(g); if (g.hpc != null) { Buoys(g); FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
+            Gravity(g); if (g.hpc != null) { Buoys(g); FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); BiteFangs(g); if (g.over) return; } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
             if (stones != null) Stonefall(g, stones);
             KilnEarly(g);
             if (g.lab.quickchain && g.res != null) g.res.T *= ChainPace(g, chain);

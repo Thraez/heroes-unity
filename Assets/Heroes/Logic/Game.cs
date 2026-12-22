@@ -100,6 +100,7 @@ namespace Heroes.Logic
         public SpDef Sp;
         public PiecePowerDef Power;   // the piece power picked for this fight, or null for the one in Data.PiecePowers (Rules.PowerOf)
         public int Shots;             // Longshot (Lio): matches that will still grow by a gem
+        public int Blooms;            // Full Bloom (Linnea): matches of three that will still leave a blast
         public bool ShotPrism;        // this cast has already grown a four into a five
         public int Blocks;            // Shield Bash (Orrin): attacks he blocked since his last cast
         public bool CoverUsed;        // Cover, his piece: spent until his next cast
@@ -138,7 +139,7 @@ namespace Heroes.Logic
     // colour K (shatter). Kind 6: the bottom N rows (wash). Kind 1: the row and column of At, as a blast (Short Fuse). Kind 7: the gems in Cells (Afterimage, Dive); with Plain set, only
     // those that are plain when it happens. At is the cell the effect starts from. Cells is never changed once it is set.
     public sealed class Pop { public int At, Kind, K, N; public List<int> Cells; public bool Plain; }
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse, Cross; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse, Cross; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Fangs, Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
     // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
     // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.
@@ -254,6 +255,7 @@ namespace Heroes.Logic
         public int hpStepMade;      // the move (turn) Sola's free step was last used on
         public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed
         public List<int> fuses = new List<int>();   // Short Fuse (Tamsin's piece): the spaces that blast with the next swap
+        public List<int> seeds = new List<int>(), newSeeds = new List<int>();   // Seedpod (Linnea's piece): the spaces a match can open, and those left by the move in play, which wait for the next swap
         public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
         public int[] hpDive;        // Dive: rows each slot's piece has fallen in move hpDiveMove, or -1 once it has dived
         public int hpDiveMove;

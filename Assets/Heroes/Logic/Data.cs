@@ -97,11 +97,13 @@ namespace Heroes.Logic
                 H("Pell Shoreling", 0, 120, 28, 9, S("Cast Net", "castnet", 6, "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns. Each match a sunk gem makes right away heals #rest% more.", pow: 0.12, rest: 0.03)),
                 H("Mirel Tidecall", 1, 135, 28, 10, S("High Tide", "hightide", 5, "Hits for #hitx, heals standing heroes #pow% and moves the bottom row to the top. A column with a frozen gem, a shell or a lock stays still.", pow: 0.2)),
                 H("Oska Deepfang", 2, 120, 32, 10, S("Riptide", "surge", 2, "Hits for #hitx. Counts the Tide gems you match on the move that filled the bar and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 2, moves: 3, cap: 10)),
+                H("Halda Fathombell", 3, 145, 32, 11, S("Fathom Drop", "fathom", 8, "Hits for #hitx, plus #restx for each Tide gem in the bottom #pow rows, then breaks those rows. Blasts and prisms there go off.", pow: 2, rest: 1)),
             },
             new[] {
                 H("Moss Tender", 0, 160, 26, 9, S("Rally", "rally", 5, "Fills every other hero's bar by #pow%. Hits for #hitx.", pow: 0.3)),
                 H("Thorne Mossback", 1, 185, 26, 10, S("Living Wall", "wall", 6, "Hits for #hitx. For the rest of this move and your next #moves, every gem you match gives #pow shield to the standing hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
                 H("Lio Briarshot", 2, 115, 34, 11, S("Longshot", "longshot", 6, "Hits for #hitx. Your next #pow{ line| lines} of three or four made by your swap each grow by one gem, if a plain gem sits at an end.", pow: 2)),
+                H("Linnea Firstbloom", 3, 135, 32, 11, S("Full Bloom", "blossom", 8, "Hits for #hitx. Your next #pow{ match| matches} of three each leave a blast.", pow: 3)),
             },
             new[] {
                 H("Dawn Kestrel", 0, 115, 28, 9, S("Glare", "stun", 6, "The boss's next attack waits #pow{ more move| more moves}. Hits for #hitx.", pow: 1)),
@@ -147,7 +149,7 @@ namespace Heroes.Logic
             { "special", new WantDef("blasts and prisms (+50%)", "a blast or prism shatter") }, { "ability", new WantDef("other abilities firing (+" + Plain(WantAbility) + ")", "another hero firing") },
         };
         static readonly Dictionary<string, string> WantOf = new Dictionary<string, string> {
-            { "Pyra Flint", "chain" }, { "Vessa Coalheart", "big" }, { "Brann Ashward", "hurt" }, { "Tamsin Slowfuse", "special" }, { "Pell Shoreling", "hurt" }, { "Mirel Tidecall", "column" },
+            { "Pyra Flint", "chain" }, { "Vessa Coalheart", "big" }, { "Brann Ashward", "hurt" }, { "Tamsin Slowfuse", "special" }, { "Halda Fathombell", "special" }, { "Linnea Firstbloom", "chain" }, { "Pell Shoreling", "hurt" }, { "Mirel Tidecall", "column" },
             { "Oska Deepfang", "big" }, { "Moss Tender", "ability" }, { "Thorne Mossback", "hurt" }, { "Lio Briarshot", "chain" }, { "Dawn Kestrel", "special" },
             { "Sola Brightstep", "chain" }, { "Garro Sunhammer", "big" }, { "Vey Duskling", "ability" }, { "Wren Gloamweaver", "column" }, { "Ione Duskward", "hurt" },
         };
@@ -163,6 +165,8 @@ namespace Heroes.Logic
             { "Dawn Kestrel", new PiecePowerDef("glint", "Glint", false, "When I am cleared, the boss's next attack waits one more move, once per boss attack.") },
             { "Vey Duskling", new PiecePowerDef("shade", "Shade", true, "Matches through me or beside me hit 25% harder.") },
             { "Tamsin Slowfuse", new PiecePowerDef("shortfuse", "Short Fuse", false, "When I am cleared, I leave a fuse on my space that goes off as a blast with your next swap.") },
+            { "Halda Fathombell", new PiecePowerDef("fang", "Fang", false, "When I am cleared, my eel bites the boss for 2x attack and breaks the lowest Tide gem.") },
+            { "Linnea Firstbloom", new PiecePowerDef("seedpod", "Seedpod", false, "When I am cleared, I leave a seed; a match of any colour through it on a later move gives that colour's hero a 40 shield.") },
             { "Pell Shoreling", new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a Tide glow and counts as Tide, whatever gem lies under it.") },
             { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was, once per boss attack.") },
             { "Mirel Tidecall", new PiecePowerDef("buoy", "Buoy", true, "Once a move, when I reach the bottom row, I heal standing heroes 10% of their health.") },
@@ -203,6 +207,8 @@ namespace Heroes.Logic
         public static int RiptideCap = 8;
         public static double ShadeMul = 1.25;   // Shade: damage of a match touching the piece
         public static double StoneHit = 2.5;   // Stonefall: the hit for each row the piece falls, in attacks
+        public static double FangBite = 2;   // Fang: the eel's bite, in attacks
+        public static double SeedShield = 40;   // Seedpod: the shield of the hero whose colour matches through the seed
         public static double DittoMul = 2;   // Ditto: how many times as hard as the first time the copied match lands
         public static int HookPull = 2;   // Hook: gems pulled
         public static double HearthBurn = 3.5;   // Hearth: the hit for each Ember gem touching the piece after a move, in attacks

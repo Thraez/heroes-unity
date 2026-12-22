@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a03d899a86481ed4399beb0742bcbbe5, type: 3}
+  m_Name: linnea-firstbloom
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HeroAsset
+  heroName: Linnea Firstbloom
+  slug: linnea-firstbloom
+  colour: 2
+  pick: 3
+  rarity: 3
+  hp: 135
+  atk: 32
+  need: 11
+  passive: 
+  want: chain
+  ability:
+    name: Full Bloom
+    kind: blossom
+    text: Hits for #hitx. Your next #pow{ match| matches} of three each leave a blast.
+    pow: 3
+    hit: 8
+    rest: 0
+    heal: 0
+    moves: 0
+    cap: 0
+  abilityLine: 
+  abilityLineFor: 
+  accent: {r: 0.3529412, g: 0.827451, b: 0.42352942, a: 1}
+  bobAmplitude: 4
+  bobSpeed: 1.1
+  breatheScale: 0.015
+  note: 
+  codeBaseline: '{"heroName":"Linnea Firstbloom","slug":"linnea-firstbloom","colour":2,"pick":3,"rarity":3,"hp":135.0,"atk":32.0,"need":11.0,"passive":"","want":"chain","ability":{"name":"Full
+    Bloom","kind":"blossom","text":"Hits for #hitx. Your next #pow{ match| matches}
+    of three each leave a blast.","pow":3.0,"hit":8.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":0.3529411852359772,"g":0.8274509906768799,"b":0.42352941632270815,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

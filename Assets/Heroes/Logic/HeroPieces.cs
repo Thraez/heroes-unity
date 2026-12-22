@@ -252,6 +252,8 @@ namespace Heroes.Logic
             foreach (var (j, s, key) in fire)
             {
                 if (key == "anvil") { if (g.hpAnvil == GlintMark(g)) continue; g.hpAnvil = GlintMark(g); born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
+                else if (key == "seedpod") { if (!g.newSeeds.Contains(j) && !g.seeds.Contains(j)) g.newSeeds.Add(j); Ev(g, PowerEvent(g, j, s, key)); }
+                else if (key == "fang") (g.res.Fangs ??= new List<(int, int)>()).Add((j, s));   // she bites after the fall
                 else if (key == "shortfuse") { if (!g.fuses.Contains(j)) g.fuses.Add(j); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
@@ -362,6 +364,31 @@ namespace Heroes.Logic
                 int best = -1; for (int b = 0; b < g.gems.Length; b++) if (g.sg[b] == 1 && !g.prime[b] && !Shelled(g, b) && (best < 0 || Far(b) < Far(best))) best = b;
                 var e = PowerEvent(g, j, s, "moth"); if (best >= 0) { g.prime[best] = true; e.Add("to", best); }
                 Ev(g, e);
+            }
+        }
+
+        // Fang (Halda): once the gems have landed, the eel bites the boss and breaks the lowest Tide gem, the first from the left in
+        // its row, like a blast would: a special there goes off. A gem in a shell, a waiting special and a hero piece are passed over.
+        static void BiteFangs(Game g)
+        {
+            var l = g.res.Fangs; if (l == null) return; g.res.Fangs = null;
+            foreach (var (j, s) in l)
+            {
+                var h = g.team[s]; int at = -1;
+                for (int r = g.GR - 1; r >= 0 && at < 0; r--) for (int c = 0; c < Gemc && at < 0; c++) { int b = r * Gemc + c; if (g.gems[b] == h.C && !g.prime[b] && !Shelled(g, b) && HeroAt(g, b) < 0) at = b; }
+                var e = PowerEvent(g, j, s, "fang"); if (at >= 0) { e.Add("to", at); AddPop(g, new Pop { At = at, Kind = 7, K = h.C, Cells = new List<int> { at } }); }
+                Ev(g, e); HitBoss(g, h.Atk * g.atkMul * FangBite, h.C, false, s); if (g.over) return;
+            }
+        }
+        // Seedpod (Linnea): a match through a ready seed opens it and shields the standing heroes of the match's colour. With nobody
+        // of that colour standing the seed stays.
+        static void SeedMatch(Game g, List<int> cells, int c, List<Hero> who, bool alive)
+        {
+            if (!alive || g.seeds.Count == 0) return;
+            foreach (int j in g.seeds.ToArray())
+            {
+                if (!cells.Contains(j)) continue; g.seeds.Remove(j);
+                foreach (var x in who) { AddShield(x, "seed", (x.ShSrc.Find(e => e.Key == "seed")?.Val ?? 0) + SeedShield); Ev(g, Hp("seed").Add("j", j).Add("slot", x.Slot).Add("c", c)); }
             }
         }
 
