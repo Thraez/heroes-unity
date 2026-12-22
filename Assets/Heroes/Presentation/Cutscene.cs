@@ -572,7 +572,7 @@ namespace Heroes.Presentation
         public bool TakesHit(GameEvent e)
         {
             if (!awaitingHit || shot == null || e.Int("slot") != shot.slot) return false;
-            awaitingHit = false;
+            awaitingHit = false; if (shot.kind == "fathom" && Abilities.FathomDrop.Late(shot, e)) return true;   // Halda: the deep has to come up first
             double d = e.Num("d");
             double hpBefore = fx.shown.bossHp;
             if (d > 0) fx.Numbers.BossHit(d, shot.c, true, fx.BossCentre);

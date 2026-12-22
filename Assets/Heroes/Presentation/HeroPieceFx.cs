@@ -47,6 +47,7 @@ namespace Heroes.Presentation
                     From(slot, at, col, k);
                     if (!AnvilStrike.Play(fx, j)) Open(at, col, k.burstSize * 1.3f, k);
                     break;
+                case "fang" when FangEel.Bite(fx, e, g): break;
                 case "buoy" when Cell(j) && BuoyWater.Play(fx, g, j, k.healColour, k.figureGlowTime): break;
                 case "shortfuse" when Cell(j) && ShortFuse.Lay(fx, j): break;
                 case "spring":

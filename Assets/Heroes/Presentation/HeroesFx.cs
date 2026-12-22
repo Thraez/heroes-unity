@@ -916,6 +916,7 @@ namespace Heroes.Presentation
             }
             float wave = Abilities.Surge.TakeWave(e, waveBend); if (wave <= 0) wave = Abilities.KilnPressure.TakeHit(e, waveBend);   // Vessa's kiln: its fire has to get there
             if (wave <= 0) wave = Abilities.Countdown.TakeHit(e, waveBend);   // Tamsin's bomb: the last of its fuse has to burn
+            if (wave <= 0) wave = Abilities.FangEel.TakeHit(e);   // Halda's eel has to get there
             if (wave > 0)
             {
                 HoldBoss(wave);

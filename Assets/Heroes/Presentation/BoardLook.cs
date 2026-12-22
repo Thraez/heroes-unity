@@ -442,6 +442,8 @@ namespace Heroes.Presentation
             int at = e.Int("at"), kind = e.Int("kind"), k = Mathf.Clamp(e.Int("k"), 0, 4);
             // kind 5 is not a special gem going off: an ability cleared these cells (shatter), and it draws its own break
             if (kind == 5) { Abilities.ShatterSig.Break(b, e); return; }
+            if (kind == 6 && Abilities.FathomDrop.Take(b) || kind == 7 && Abilities.FangEel.Snap(b, e)) return;   // Halda: her floor comes back up, her eel takes its gem
+            if (kind == 6 && Abilities.FathomDrop.Take(b) || kind == 7 && Abilities.FangEel.Snap(b, e)) return;   // Halda: her floor comes back up, her eel takes its gem
             if (kind == 6) { Abilities.WashSig.Wave(b, e); return; }   // wash: the bottom rows, its own wave
             if (kind == 7 && Abilities.DiveShark.Break(b, e)) return;   // Dive: the gems her shark has bitten through
             if (kind == 7 && Abilities.ShadeCut.Break(b, e)) return;   // Afterimage: the gems in her shadows fall in two
