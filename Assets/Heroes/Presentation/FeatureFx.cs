@@ -67,10 +67,10 @@ namespace Heroes.Presentation
         public static Vector3 BonusNumber()
         {
             bonusN = Mathf.Abs(HeroesFx.Now - bonusAt) < 0.1f ? bonusN + 1 : 0; bonusAt = HeroesFx.Now;
-            return new Vector3(-265, 40 - 95 * bonusN, 0.55f);
+            return new Vector3(-280, -25 - 125 * bonusN, 0.55f);
         }
         /// <summary>Seconds from a team-up to the moment its lights meet in the boss. The stamp and the shared hit wait for it.</summary>
-        public static float TeamFlight => Calm ? 0 : CutsceneDirector.FastMode ? 0.2f : 0.3f;
+        public static float TeamFlight => Calm ? 0.05f : CutsceneDirector.FastMode ? 0.2f : 0.3f;
         static float teamLand = -1;
         /// <summary>Seconds until the lights of a team-up that is in the air meet, or 0.</summary>
         public static float TeamWait { get { float w = teamLand - HeroesFx.Now; return w > 0 && w < 0.5f ? w : 0; } }
