@@ -432,8 +432,14 @@ namespace Heroes.Logic
         public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2;
         public static double ShellCharge = 1;
 
-        // Bonds: each hero names the same-rank hero of the next colour as its partner.
-        public static HeroDef PartnerOf(int c, int p) { var row = Heroes[(c + 1) % 5]; return p < row.Length ? row[p] : row[p % 3]; }
+        // Heroes whose painted figure is not made yet. Their rules, words and effects are in, and a test or the Lab can put them in a fight,
+        // but no menu offers them. They stand last in their colour. Take a name out when the figure is in Art/Cutscenes (HeroKitTests checks both ways).
+        public static readonly string[] NoFigureYet = { "Tamsin Slowfuse", "Halda Fathombell", "Linnea Firstbloom" };
+        /// <summary>How many heroes of a colour the menus offer: all but the last ones that still wait for their picture.</summary>
+        public static int Offered(int c) { int n = Heroes[c].Length; while (n > 0 && System.Array.IndexOf(NoFigureYet, Heroes[c][n - 1].Name) >= 0) n--; return n; }
+
+        // Bonds: each hero names the same-rank hero of the next colour as its partner, never one the menus don't offer.
+        public static HeroDef PartnerOf(int c, int p) { var row = Heroes[(c + 1) % 5]; return p < Offered((c + 1) % 5) ? row[p] : row[p % 3]; }
 
         public static readonly string[] FeatTxt = { "Win without this hero falling", "Fire this ability 3 times in a win", "Land the killing blow with this ability" };
     }

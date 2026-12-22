@@ -42,7 +42,7 @@ namespace Heroes.Presentation
         public static int[] RandomTeam()
         {
             int[] t;
-            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = UnityEngine.Random.Range(0, Data.Heroes[i].Length); }
+            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = UnityEngine.Random.Range(0, Data.Offered(i)); }
             while (Cost(t) > Data.Budget || Cost(t) < Data.Budget - 2);
             return t;
         }
@@ -51,7 +51,7 @@ namespace Heroes.Presentation
         public static int[][] RandomFree()
         {
             var all = new List<int[]>();
-            for (int c = 0; c < Data.Heroes.Length; c++) for (int p = 0; p < Data.Heroes[c].Length; p++) all.Add(new[] { c, p });
+            for (int c = 0; c < Data.Heroes.Length; c++) for (int p = 0; p < Data.Offered(c); p++) all.Add(new[] { c, p });
             for (int i = all.Count - 1; i > 0; i--) { int j = UnityEngine.Random.Range(0, i + 1); var tmp = all[i]; all[i] = all[j]; all[j] = tmp; }
             return all.GetRange(0, 5).ToArray();
         }

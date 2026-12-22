@@ -417,6 +417,22 @@ namespace Heroes.Tests.EditMode
             for (int i = 0; i < 40 && !g.ev.Any(e => e.T == "match"); i++) Rules.Step(g, Dt); CollectionAssert.Contains(g.seeds, 6);
         }
 
+        [Test]
+        public void OnlyHeroesWithAPaintedFigureAreOffered()
+        {
+            for (int c = 0; c < 5; c++)
+            {
+                int n = Data.Offered(c); Assert.GreaterOrEqual(n, 3);
+                for (int p = 0; p < Data.Heroes[c].Length; p++)
+                {
+                    var h = Data.Heroes[c][p]; bool art = System.IO.File.Exists("Assets/Heroes/Art/Cutscenes/" + HeroSlug(h.Name) + "/" + HeroSlug(h.Name) + "-figure.png");
+                    Assert.AreEqual(art, p < n, h.Name + (art ? " has a figure now: take the name out of Data.NoFigureYet" : " has no figure"));
+                    Assert.Less(System.Array.IndexOf(Data.Heroes[(c + 1) % 5], Data.PartnerOf(c, p)), Data.Offered((c + 1) % 5), h.Name + "'s partner");
+                }
+            }
+        }
+        static string HeroSlug(string name) => name.ToLowerInvariant().Replace(' ', '-');
+
         // A log's header as PlayRecorder writes it. old: without the defaults, as every log before 21 Dec 2026.
         static PlayLogData Head(GameOptions o, bool old)
         {
