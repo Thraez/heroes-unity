@@ -31,6 +31,7 @@ namespace Heroes.Tests.PlayMode
         public IEnumerator CastsReadTheBoard()
         {
             yield return Begin("boardcast"); var hg = FxCapture.Game; var g = hg.Game; int put = 0;
+            g.team[0].Sp = Data.FormerOf(g.team[0].Name).Sp.Clone();   // Kiln Burst: her Kiln Pressure counts blasts by itself, so the switch does nothing for it
             for (int j = 12; j < 25 && put < 3; j++) if (g.hpc[j] < 0 && g.sg[j] == 0) { g.sg[j] = 1; put++; }
             yield return FxCapture.Frames(30); FxCapture.Shot("try_cast_1_before"); Assert.Greater(Rules.CastBonus(g, g.team[0]).Add, 0.5);
             g.queue.Add(0); g.team[0].Queued = true; bool seen = false;

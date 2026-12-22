@@ -83,7 +83,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxShowcase.Fire(slot);
             yield return Until(() => cine.Shot != null && cine.Shot.slot == slot && cine.Shot.t > 0.3f, "the windup");
             Assert.AreEqual(HeroPose.Windup, Hg.HeroPoseNow(slot));
-            float release = slot == 1 ? Tuning<HealXTuning>.I.bladeFrom : slot == 2 ? Tuning<ShieldTuning>.I.slabFrom : 0.62f;
+            const float release = 0.62f;
             float coiled = 0; bool seen = false;
             while (cine.Shot != null && cine.Shot.t < release)
             {
