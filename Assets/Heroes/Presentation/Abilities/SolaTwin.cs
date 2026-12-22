@@ -129,7 +129,9 @@ namespace Heroes.Presentation.Abilities
         public static bool LightStep(HeroesFx fx, int j)
         {
             if (fx == null || !FxArt.Usable("flip-sun-step")) return false;
-            var k = K; var r = fx.G != null ? fx.G.res : null; int old = r == null ? -1 : r.A == j ? r.B : r.A;
+            var k = K; int old = -1;
+            // the rules have let go of the swap by now (it made no match), so the slide of her gem says where she came from
+            var slide = fx.Board.Offset(j); if (slide.sqrMagnitude > 1) old = j + (Mathf.Abs(slide.x) > Mathf.Abs(slide.y) ? (slide.x > 0 ? 1 : -1) : slide.y > 0 ? -5 : 5);
             if (!Calm && old >= 0 && old < 25)
             {
                 Vector2 a = HeroesFx.Cell(old), b = HeroesFx.Cell(j), side = Vector2.Perpendicular(b - a) * 0.34f; float t0 = HeroesFx.Now, time = 0.24f * Pace;
@@ -215,7 +217,7 @@ namespace Heroes.Presentation.Abilities
 
         void Goes() { if (now == Is.Away || now == Is.Goes) return; legs.Clear(); leg = null; DropOrbit(); now = Is.Goes; age = 0; fromAlpha = alpha; }
         void Away() { legs.Clear(); leg = null; now = Is.Away; alpha = 0; Paint(0); DropOrbit(); }
-        void DropOrbit() { if (orbit != null && orbit.Alive) orbit.life = Mathf.Min(orbit.life, orbit.age + 0.2f); orbit = null; }
+        void DropOrbit() { orbit = null; }   // its own tick lets it fade with the copy
 
         void Next()
         {
@@ -286,10 +288,13 @@ namespace Heroes.Presentation.Abilities
 
         void Orbit()
         {
-            var k = K; orbit = fx.BehindFigures(Fx.Flip(FxLayer.Travel, "flip-sun-orbit", Home() + new Vector2(0, k.orbit.y), k.orbit.x, 1e5f, null, 0, k.orbit.z, 0, true, (it, g, p) =>
+            var k = K; FxItem mine = null; float left = 1;
+            mine = orbit = fx.BehindFigures(Fx.Flip(FxLayer.Travel, "flip-sun-orbit", Home() + new Vector2(0, k.orbit.y), k.orbit.x, 1e5f, null, 0, k.orbit.z, 0, true, (it, g, p) =>
             {
-                if (this == null) { it.age = it.life; return; }
-                it.rt.anchoredPosition = rt.anchoredPosition + new Vector2(0, k.orbit.y * size);
+                bool kept = this != null && (mine == null || orbit == mine); if (!kept) left -= FxClock.RealDt / Mathf.Max(0.01f, k.outIn.y);
+                if (left <= 0) { it.age = it.life; g.color = Color.clear; return; }
+                g.color = Fx.Hdr(Color.white, left * Mathf.Clamp01(it.age / 0.2f));
+                if (kept) it.rt.anchoredPosition = rt.anchoredPosition + new Vector2(0, k.orbit.y * size);
             }));
             if (orbit != null) orbit.rt.localRotation = Quaternion.Euler(0, 0, -8);
         }

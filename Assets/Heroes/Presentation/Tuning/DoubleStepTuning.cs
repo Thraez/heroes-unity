@@ -24,7 +24,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds she takes to step out of Sola, and to fade when Sola falls.")] public Vector2 outIn = new Vector2(0.4f, 0.12f);
 
         [Header("The free swap: down to the two gems and back into Sola")]
-        [Tooltip("Seconds of each step: to the first gem, on to the second, back into Sola.")] public Vector3 steps = new Vector3(0.1f, 0.1f, 0.3f);
+        [Tooltip("Seconds of each step: to the first gem, on to the second, back into Sola.")] public Vector3 steps = new Vector3(0.08f, 0.1f, 0.3f);
         [Tooltip("Her size on the gems, and as she steps back into Sola.")] public Vector2 stepSize = new Vector2(0.6f, 0.95f);
         [Tooltip("How far each step bows up.")] public Vector3 stepBow = new Vector3(60, 70, 130);
         [Tooltip("Share of the times with Fast effects.")] public float fast = 0.72f;
@@ -36,7 +36,7 @@ namespace Heroes.Presentation
 
         [Header("The leap at the boss")]
         [Tooltip("Her size when she reaches the boss, and how far the leap bows to the side.")] public Vector2 leap = new Vector2(0.72f, 150);
-        [Tooltip("The burst on the boss: width, seconds, brightness.")] public Vector3 burst = new Vector3(760, 0.75f, 1f);
+        [Tooltip("The burst on the boss: width, seconds, brightness.")] public Vector3 burst = new Vector3(680, 0.75f, 0.75f);
         [Tooltip("Seconds she takes from the boss back to her place, and how far that leap bows up.")] public Vector2 home = new Vector2(0.5f, 190);
         [Tooltip("Seconds she stands in a Lab preview, where the rules do not run.")] public float previewStand = 1.4f;
     }
