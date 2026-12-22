@@ -418,6 +418,17 @@ namespace Heroes.Presentation
         {
             // a big attack that damage already broke is not broken twice: a meter that fills later in it plays the daze
             if (mega && BossView.EndingsEnabled && (megaCancelledAt < 0 || megaCancelledAt == HeroesFx.Now)) { MegaBreak(); return; }
+            // filled by a cast: the cast's own number shows first, then the boss reels
+            if (fx.Cine.Active) { var view = View; float wait = CutsceneDirector.FastMode ? 0.55f : 0.8f; tagFrom = HeroesFx.Now + wait + 0.75f; S.After(wait, () => { if (View == view) Reel(); }, true); }
+            else Reel();
+        }
+
+        float tagFrom = -9;
+        /// <summary>The DAZED tag over the boss waits while the cast's number and then the DAZED stamp stand in its place.</summary>
+        public bool TagWaits { get { float w = tagFrom - HeroesFx.Now; return w > 0 && w < 2; } }
+
+        void Reel()
+        {
             View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f); Haptics.Hit(6);
             var k = Tuning<BossPlateTuning>.I;
             fx.Numbers.Stamp("DAZED", fx.BossCentre + new Vector2(0, 40), Color.Lerp(k.sun, Color.white, 0.35f), 72, 0.9f, new Color(0.3f, 0.2f, 0.02f));

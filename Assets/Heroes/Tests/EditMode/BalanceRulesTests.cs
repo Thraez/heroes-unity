@@ -133,7 +133,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void ARushDoesNotChargeItsOwnCaster()
         {
-            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 }); var sola = g.team[3]; sola.Charge = 0; g.rush = 5; g.rushMax = 5;
+            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 }); var sola = g.team[3]; sola.Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone(); sola.Charge = 0; g.rush = 5; g.rushMax = 5;
             var add = typeof(Rules).GetMethod("AddCharge", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             add.Invoke(null, new object[] { g, sola, 1.0 }); Assert.AreEqual(0, sola.Charge);
             add.Invoke(null, new object[] { g, g.team[0], 1.0 }); Assert.AreEqual(1, g.team[0].Charge, "the others charge");
@@ -146,6 +146,7 @@ namespace Heroes.Tests.EditMode
         public void RushIsLongerAndWaitsAfterEachResolve()
         {
             var g = New(0, picks: new[] { 0, 0, 0, 1, 0 });   // Sola Brightstep in slot 3
+            g.team[3].Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone();
             Assert.AreEqual("frenzy", g.team[3].Sp.Kind);
             int timer = g.boss.Timer;
             Fire(g, 3);
@@ -176,7 +177,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void RushEndsEvenForAFastSwapper()
         {
-            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 });
+            var g = New(0, picks: new[] { 0, 0, 0, 1, 0 }); g.team[3].Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone();
             Fire(g, 3);
             Assert.AreEqual(6, g.rush, 1e-9);
             Assert.AreEqual(6 * Data.RushGraceShare, g.rushGrace, 1e-9);
@@ -477,13 +478,13 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void SecondBalanceRoundNumbers()
         {
-            Assert.AreEqual(10, Def("Vessa").Sp.Hit, "Kiln Burst");
-            Assert.AreEqual(4, Def("Mirel").Sp.Hit, "Undertow");
+            Assert.AreEqual(9, Def("Vessa").Sp.Hit, "Kiln Pressure");
+            Assert.AreEqual(5, Def("Mirel").Sp.Hit, "High Tide");
             Assert.AreEqual(2, Def("Pyra").Sp.Hit, "Stoke");
             Assert.AreEqual(22, Def("Ione").Sp.Pow, "Night Cut");
             Assert.AreEqual(2, Def("Wren").Sp.Pow, "Eclipse: swaps without her colour");
             // bars: Common 9, Rare 10, Epic and Legendary 9.5 to 11, so a hero casts about twice in a fight of 40 moves
-            foreach (var h in Data.Heroes.SelectMany(c => c)) Assert.That(h.Need, h.R == 0 ? Is.EqualTo(9.0) : h.R == 1 ? Is.EqualTo(10.0) : Is.InRange(9.5, 11.0), h.Name + " bar");
+            foreach (var h in Data.Heroes.SelectMany(c => c)) Assert.That(h.Need, h.R == 0 ? Is.EqualTo(9.0) : h.R == 1 ? Is.EqualTo(h.Name == "Wren Gloamweaver" ? 9.0 : 10.0) : Is.InRange(9.5, 11.0), h.Name + " bar");
             Assert.GreaterOrEqual(Def("Vessa").Sp.Hit, 3 * 3, "a Rare's nuke is worth at least three matches of 5 (3x attack each)");
             // two casts of everyone fill the Daze meter half way, so casts alone cannot keep the boss dazed
             Assert.AreEqual(0.05, Data.BrkAb);
@@ -619,7 +620,7 @@ namespace Heroes.Tests.EditMode
         static System.Collections.Generic.List<string> WalkSet(int? boss, int[] set, out Game last, int seed = 7919)
         {
             var log = new System.Collections.Generic.List<string>(); var names = new System.Collections.Generic.List<string>();
-            var bot = new Heroes.Logic.Bots.HeroesBot { Boss = boss, Bosses = set, Log = _ => { } };
+            var bot = new Heroes.Logic.Bots.HeroesBot { Boss = boss, Bosses = set, Log = _ => { }, Abilities = new[] { new AbilityPick { Hero = "Sola Brightstep", Sp = AbilitySets.VariantOf("Sola Brightstep", "frenzy").sp.Clone() } } };   // with her Rush the careful bot gets through all four
             bot.AfterStep = g => { foreach (var h in g.team) h.Hp = h.Max; if (names.Count == 0 || names[names.Count - 1] != g.boss.D.Name) names.Add(g.boss.D.Name); foreach (var e in g.ev) log.Add(e.T + " " + g.t + " " + g.boss.Hp); };
             last = bot.Run(seed, TeamPick.Picks(1, 1, 1, 1, 1), true).game; log.Insert(0, string.Join("|", names)); return log;
         }

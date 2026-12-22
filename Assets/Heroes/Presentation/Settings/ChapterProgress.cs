@@ -56,9 +56,9 @@ namespace Heroes.Presentation
         /// <summary>The Easier button shows after ChapterData.easierAfter losses in a row on the same fight, until it is won.</summary>
         public bool OfferEasier(int i) => Of(i).Losses >= Mathf.Max(1, C.easierAfter);
 
-        /// <summary>The team of the fights that let the player pick: one hero (0 to 2) per colour.</summary>
+        /// <summary>The team of the fights that let the player pick: one hero per colour.</summary>
         public int[] Team { get => (int[])team.Clone(); set { if (!GoodTeam(value)) return; team = (int[])value.Clone(); Save(); } }
-        static bool GoodTeam(int[] t) { if (t == null || t.Length != 5) return false; foreach (int p in t) if (p < 0 || p > 2) return false; return true; }
+        static bool GoodTeam(int[] t) { if (t == null || t.Length != 5) return false; for (int c = 0; c < 5; c++) if (t[c] < 0 || t[c] >= Data.Heroes[c].Length) return false; return true; }
 
         public bool HasShown(string line) => shown.Contains(line);
         public void MarkShown(string line) { if (shown.Add(line)) Save(); }

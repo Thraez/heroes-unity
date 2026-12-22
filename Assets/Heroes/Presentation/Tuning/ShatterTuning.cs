@@ -97,6 +97,21 @@ namespace Heroes.Presentation
         public int hitStop = 1;
         [Tooltip("Preview only (no rules behind it): seconds after the hit before the gems break.")] public float previewBreak = 0.45f;
 
+        [Header("The rendered break (flip-dusk-shatter)")]
+        [Tooltip("Canvas pixels across. At 352 the gem in it is as large as the one on the board.")] public float shatterSize = 352;
+        [Tooltip("Seconds from the crack to the last splinter.")] public float shatterLife = 0.6f;
+
+        [Header("Banish: the moon over the board")]
+        [Tooltip("Canvas pixels across the painted dusk-moon.")] public float moonSize = 900;
+        [Range(0, 1)] public float moonAlpha = 0.74f;
+        [Tooltip("The rest of the board goes this dark with it.")] public Color moonNight = new Color(0.03f, 0.015f, 0.07f, 0.6f);
+        [Tooltip("Where it comes from, canvas pixels from the middle of the board.")] public Vector2 moonFrom = new Vector2(-1050, -160);
+        [Tooltip("Strength of the light round it (flip-corona), at the hit and while it waits for the gems to break.")] public Vector2 moonLight = new Vector2(1f, 0.45f);
+        public float coronaBright = 1f;
+        [Tooltip("Real seconds it takes to shrink into the sign on the boss plate once the gems break, and it stays there.")] public Vector2 moonGo = new Vector2(0.5f, 1.2f);
+        [Tooltip("Size of the sign, canvas pixels.")] public float moonSign = 74;
+        [Tooltip("Its place, from the middle of the boss plate's status row (left of the ban text).")] public Vector2 moonSignAt = new Vector2(-120, 0);
+
         [Header("Moving sheet (flip-shadow-wisp)")]
         [Tooltip("Wisps that ride the front of the shadow over the board.")] public int edgeWisps = 4;
         [Tooltip("Size of one, strength.")] public Vector2 edgeWisp = new Vector2(400, 0.5f);

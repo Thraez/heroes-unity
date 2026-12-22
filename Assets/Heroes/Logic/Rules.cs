@@ -53,7 +53,7 @@ namespace Heroes.Logic
                 bool fp = lab.freepick && t.HasValue && t.Value.IsPair;
                 int c = fp ? Math.Max(0, Math.Min(4, t.Value.C)) : i;
                 int raw = t.HasValue ? (t.Value.IsPair ? (fp ? t.Value.Pick : 0) : t.Value.Pick) : 0;
-                int pick = Math.Max(0, Math.Min(fp ? Data.Heroes[c].Length - 1 : 2, raw));
+                int pick = Math.Max(0, Math.Min(Data.Heroes[c].Length - 1, raw));
                 var D0 = Data.Heroes[c][pick];
                 if (o.Abilities != null) foreach (var a in o.Abilities) if (a != null && a.Sp != null && a.Hero == D0.Name) { D0 = D0.Clone(); D0.Sp = a.Sp.Clone(); if (a.Need > 0) D0.Need = a.Need; break; }
                 PiecePowerDef pw = null; if (o.Pieces != null) foreach (var x in o.Pieces) if (x != null && x.Hero == D0.Name) { pw = PieceOption(x.Hero, x.Key); break; }
@@ -103,7 +103,7 @@ namespace Heroes.Logic
         {
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; AddCharge(g, x, 0); }
             var kilns = g.ramps.Where(x => x.Kind == "kiln").Select(x => x.H).ToList();
-            g.burns = new List<Burn>(); g.ramps.Clear(); foreach (var x in kilns) AddCharge(g, x, 0); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
+            g.burns = new List<Burn>(); g.ramps.Clear(); g.pair = false; foreach (var x in kilns) AddCharge(g, x, 0); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SunOut(g);   // nor does a Sunspot
             PotOut(g);
@@ -416,7 +416,7 @@ namespace Heroes.Logic
         }
         /// <summary>Moves made on this boss, the swaps of a Rush included, so a Rush does not put its anger off.</summary>
         public static int BossMoves(Game g) => g.made - g.boss.From;
-        static void CountMove(Game g) { g.made++; if (BossMoves(g) == RageAfter + 1) Ev(g, E("rage")); }
+        static void CountMove(Game g) { g.made++; if (g.pair) g.pair = false; else g.turn++; if (BossMoves(g) == RageAfter + 1) Ev(g, E("rage")); }
         public static bool Raging(Game g) => BossMoves(g) > RageAfter;
         /// <summary>What the boss's hits have grown to: Grow for each attack so far, and RageGrow for each move past RageAfter.
         /// So a team that only stalls goes down in the end, however well it heals.</summary>
@@ -640,7 +640,17 @@ namespace Heroes.Logic
         }
         // ---- ramp abilities (15 Dec, docs/abilities-new.md "Ramp round") ----
         // A new player move starts: the per-move gem counts start over, and the board's next settle ends a move.
-        static void StartMove(Game g) { Array.Clear(g.own, 0, g.own.Length); g.moveOpen = true; g.moveStage = g.stage; }
+        static void StartMove(Game g, bool second = false) { if (!second) Array.Clear(g.own, 0, g.own.Length); g.moveOpen = true; g.moveStage = g.stage; }
+        // Double Step (Sola): while it runs, the first swap of each move is free if it makes a match or a fusion: no move is
+        // counted, so the boss clock, the anger, the par, a ban and the ramps wait for the second one. The two are one turn.
+        static Ramp StepRamp(Game g) { foreach (var r in g.ramps) if (r.Kind == "doublestep" && r.N > 0 && r.H.Hp > 0) return r; return null; }
+        /// <summary>The next swap that makes a match costs no move (Double Step). Never in a Rush, whose swaps are free anyway.</summary>
+        public static bool FreeSwapReady(Game g) => !(g.rush > 0) && StepRamp(g) != null;
+        static void OpenFreeSwap(Game g)
+        {
+            var r = StepRamp(g); r.N = 0; g.turn++; g.pair = true; Array.Clear(g.own, 0, g.own.Length); StepEvent(g, r, false);
+        }
+        static void StepEvent(Game g, Ramp r, bool ready) => Ev(g, E("ramp").Add("op", "step").Add("kind", r.Kind).Add("c", r.C).Add("slot", r.H.Slot).Add("ready", ready).Add("n", r.N).Add("left", r.Left));
         // Gems of the caster's colour that count as "the match that triggered the cast". Bars fire by themselves: the cast
         // lands in the same move that filled the bar, so it is every gem of that colour matched in this move so far (the
         // rest of the cascade counts as it comes). Tap to fire: the bar waits, so it is the count of the move that filled it.
@@ -650,7 +660,7 @@ namespace Heroes.Logic
         {
             g.own[c] += n;
             if (g.lab.tapfire) foreach (var x in g.team) if (x.C == c && x.HeldAt == g.made && x.Charge >= x.Need) x.Trig = g.own[c];
-            foreach (var r in g.ramps) if (r.C == c && r.Kind != "wall" && r.Kind != "kiln") RampAdd(g, r, n);
+            foreach (var r in g.ramps) if (r.C == c && r.Kind != "wall" && r.Kind != "kiln" && r.Kind != "doublestep") RampAdd(g, r, n);
             foreach (var u in g.burns) if (u.Cap > 0 && u.C == c && u.Left > 0 && g.team[u.Slot].Hp > 0) StokeAdd(g, u, n);
         }
         static void RampAdd(Game g, Ramp r, int n)
@@ -678,7 +688,9 @@ namespace Heroes.Logic
             if (g.sun != null && g.sun.Born < g.made && --g.sun.Left <= 0) SunOut(g);
             foreach (var r in g.ramps.ToList())
             {
-                if (r.Born >= g.made || !g.ramps.Contains(r) || --r.Left > 0) continue;
+                if (!g.ramps.Contains(r)) continue;
+                bool step = r.Kind == "doublestep";   // it ends when she falls, and else has its free swap back for the next move
+                if (!(step && r.H.Hp <= 0) && (r.Born >= g.made || --r.Left > 0)) { if (step && r.N == 0) { r.N = 1; StepEvent(g, r, true); } continue; }
                 g.ramps.Remove(r); RampEnd(g, r); if (g.over) return;
             }
         }
@@ -699,7 +711,7 @@ namespace Heroes.Logic
             foreach (var r in g.ramps)
             {
                 if (r.Kind != "wall") continue;
-                if (r.GotMade != g.made) { r.GotMade = g.made; r.Got = new double[5]; }
+                if (r.GotMade != g.turn) { r.GotMade = g.turn; r.Got = new double[5]; }
                 var to = new List<int>(); const string src = "wall"; var log = LogOf(g, r.H, "wall");
                 foreach (int j in cells)
                 {
@@ -743,6 +755,27 @@ namespace Heroes.Logic
             }
             return fall;
         }
+        // High Tide (Mirel): the bottom row goes round to the top and the rest comes down one row. A column holding a gem that
+        // cannot move (ice, shell, lock) stays as it is. Specials, hero pieces and boss pieces go with their gem. Returns the rows
+        // each cell's gem came down (below 0: it rose), or null when no column could turn; cols gets the columns that did.
+        static int[] TurnColumns(Game g, List<int> cols)
+        {
+            int[] fall = null; var G = g.gems; int last = g.GR - 1;
+            for (int c = 0; c < Gemc; c++)
+            {
+                bool stuck = false; for (int r = 0; r <= last; r++) if (FixedCell(g, r * Gemc + c)) stuck = true; if (stuck) continue;
+                int low = last * Gemc + c; var up = (G[low], g.sg[low], g.piece[low], g.prime[low], g.hpc != null ? g.hpc[low] : -1);
+                fall ??= new int[G.Length]; cols.Add(c);
+                for (int j = low; j >= Gemc; j -= Gemc)
+                {
+                    int a = j - Gemc; G[j] = G[a]; g.sg[j] = g.sg[a]; g.piece[j] = g.piece[a]; g.prime[j] = g.prime[a]; if (g.hpc != null) g.hpc[j] = g.hpc[a]; fall[j] = 1;
+                }
+                (G[c], g.sg[c], g.piece[c], g.prime[c], _) = up; if (g.hpc != null) g.hpc[c] = up.Item5; fall[c] = -last;
+            }
+            return fall;
+        }
+        // Heals the standing for a share of their health. Not HealAll: that would raise the fallen with the Revive switch on.
+        static void HealLiving(Game g, double share) { double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * share * hf); }
         // Longshot (Lio): a match of three or four in a line that the player's swap made grows by one gem, the plain gem at one
         // end of it, recoloured. With no end that can grow the shot waits for the next match. The gem joins this match only, so
         // one further along in the same colour stays where it is; an end without one is taken first.
@@ -820,15 +853,28 @@ namespace Heroes.Logic
             {
                 // Cast Net (Pell): the team heals Pow, then every Tide gem sinks to the bottom of its column, and each match with
                 // a gem the sort moved heals Rest more. One sort a move, so a net that fills his bar again cannot run on.
-                int n = 0; bool sort = g.netMove != g.made;
-                if (sort) { g.netMove = g.made; sank = SinkGems(g, h.C); if (sank != null) { n = FindGroups(g).Count(x => x.Cells.Any(j => sank[j] != 0)); if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false }; } }
+                int n = 0; bool sort = g.netMove != g.turn;
+                if (sort) { g.netMove = g.turn; sank = SinkGems(g, h.C); if (sank != null) { n = FindGroups(g).Count(x => x.Cells.Any(j => sank[j] != 0)); if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false }; } }
                 info.Add("n", n).Add("sort", sort); log.Heal = s.Pow + s.Rest * n; HealAll(g, x => x.Max * (s.Pow + s.Rest * n), "heal");
+            }
+            else if (s.Kind == "hightide")
+            {
+                // High Tide (Mirel): the standing heal Pow, and the bottom row goes round to the top (TurnColumns). The matches that
+                // makes resolve as links of the chain in play.
+                var cols = new List<int>(); sank = TurnColumns(g, cols); if (sank != null && g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+                info.Add("n", sank != null ? FindGroups(g).Count : 0).Add("cols", cols); log.Heal = s.Pow; HealLiving(g, s.Pow);
             }
             else if (s.Kind == "wall")
             {
                 // Living Wall (Thorne): for his next Moves moves, and what is left of this one, every matched gem gives Pow shield
                 // to the hero over its column, at most Cap per hero per move (WallMatch).
                 var r = StartRamp(g, h, s); info.Add("cap", r.Cap).Add("moves", r.Moves);
+            }
+            else if (s.Kind == "doublestep")
+            {
+                // Double Step (Sola): each of her next Moves moves opens with a free swap. Cast while a free swap still waits
+                // for its paid one, that move does not eat one of them.
+                var r = StartRamp(g, h, s); r.N = g.pair ? 0 : 1; r.Born = g.made + (g.pair ? 1 : 0); info.Add("moves", r.Moves).Add("ready", r.N > 0);
             }
             else if (s.Kind == "kiln")
             {
@@ -1028,12 +1074,12 @@ namespace Heroes.Logic
                 info.Add("banked", banked);
             }
             Ev(g, info);
-            if (sank != null) Ev(g, E("fall").Add("fall", sank));
+            if (sank != null) { Ev(g, E("fall").Add("fall", sank)); if (g.hpc != null) Buoys(g); }
             if (forged != null) foreach (int j in forged) Ev(g, E("born").Add("j", j).Add("kind", 1));
             double mul = 1; Teamup tu = null; double p = g.lab.tapfire ? TeamupTap : TeamupAuto;
             if (g.lab.teamup)
             {
-                if (g.tu == null || g.tu.Made != g.made) g.tu = new Teamup { Made = g.made };
+                if (g.tu == null || g.tu.Made != g.turn) g.tu = new Teamup { Made = g.turn };
                 if (!g.tu.M.Any(m => m.H == h)) { tu = g.tu; mul = 1 + p * tu.M.Count; }
             }
             // Lab 'boardonly': a board-changing ability skips its own hit. The 0 hit is still sent, so the view's cast lands.
@@ -1243,17 +1289,19 @@ namespace Heroes.Logic
             if (!fuse && FindGroups(g, G, g.piece, g.hpc != null ? SwappedHpc(g.hpc, a, b) : null).Count == 0) { step = HeroStepOk(g, a, b); if (!step) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = FreeStep(g, a, b); }
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
-            if (!free) { CountMove(g); StartMove(g); }
+            bool extra = !step && FreeSwapReady(g), second = g.pair; if (extra) { OpenFreeSwap(g); free = true; }
+            if (!free) { CountMove(g); StartMove(g, second); }
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse, Cross = WallUp(g) && Across(g.boss.Wall, a, b) }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
+            if (g.hpc != null) Buoys(g);
             return true;
         }
         // Stash (Quill Marrow): the held gem goes on any plain cell; that counts as the move's swap.
         public static bool PlaceStash(Game g, int cell)
         {
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
-            g.gems[cell] = g.stash.Value; g.stash = null; CountMove(g); StartMove(g);
+            g.gems[cell] = g.stash.Value; g.stash = null; bool second = g.pair; CountMove(g); StartMove(g, second);
             if (g.ban != null) g.ban.Left--;
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell));
             return true;
@@ -1558,7 +1606,7 @@ namespace Heroes.Logic
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
             int[] stones = g.hpc != null ? Stones(g, "stonefall") : null, divers = g.hpc != null ? Stones(g, "dive") : null;
-            Gravity(g); if (g.hpc != null) { FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
+            Gravity(g); if (g.hpc != null) { Buoys(g); FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
             if (stones != null) Stonefall(g, stones);
             KilnEarly(g);
             if (g.lab.quickchain && g.res != null) g.res.T *= ChainPace(g, chain);

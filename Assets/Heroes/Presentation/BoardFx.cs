@@ -39,7 +39,7 @@ namespace Heroes.Presentation
         public void Reset()
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
-            groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
+            groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null; TideEnd(); bobCell = -1;
             ClearHint(); idleT = 0; ResetAim(); ResetReach();
             ResetBlastLooks();
             nextBlastOrigin = -1; newlyPrimed = null;
@@ -141,7 +141,7 @@ namespace Heroes.Presentation
             var o = Vector2.zero;
             if (fallH[j] > 0)
             {
-                float t = fallT[j], land = fallLand[j];
+                float t = Mathf.Max(0, fallT[j]), land = fallLand[j];   // under 0: it waits for High Tide's wave to pass
                 if (t < land) o.y += fallH[j] - 0.5f * tk.gravity * t * t;
                 else
                 {
@@ -152,7 +152,7 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
-            o += AimOffset(j) + reachLean[j];
+            o += AimOffset(j) + TideOffset(j) + reachLean[j];
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
             if (failT[j] < tk.failOut + tk.failBack)
             {
@@ -211,7 +211,7 @@ namespace Heroes.Presentation
                 float above = HeroesFx.Cell(j).y + Offset(j).y - tk.boardTop;
                 if (above > 0) s *= Mathf.Clamp01(1 - above / tk.edgeGrow);
             }
-            return s * NextGemScale(j);
+            return s * NextGemScale(j) * TideScale(j);
         }
 
         public void Tick(float dt)
@@ -224,6 +224,7 @@ namespace Heroes.Presentation
             pendingBorn.Clear(); pops.Clear(); lastFall = null;
             // a fusion's blast and its fall come apart: what the fall needs from the blast is kept until then (FusionFx)
             if (fx.Fuse == null || fx.Fuse.Shown == null) { groups.Clear(); nextBlastOrigin = -1; newlyPrimed = null; }
+            TideTick(dt);
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
@@ -341,6 +342,7 @@ namespace Heroes.Presentation
             }
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+            TideRound(fall);
             LightNextAfterFall();
         }
 
@@ -483,14 +485,14 @@ namespace Heroes.Presentation
                 }, gather, true);
             // the special itself, drawn a sort step above the board effects while it gathers and slams, so no glow,
             // ring or ghost covers it; it follows the cell's own offset and scale and hides once the slam has settled and
-            // the white slam flash under it has faded, so the flash never washes over the special
+            // the slam flash and the painted burst under it have faded, so neither washes over the special
             var spc = BoardLook.Gem(c >= 0 ? c : 0, sg);
             if (spc != null && c >= 0 && c < 5)
             {
-                float end = gather + Mathf.Max(tk.slamTime, flashLife), size = tk.specialSize; int jj = j;
+                float slammed = gather + Mathf.Max(tk.slamTime, flashLife), end = gather + Abilities.ElementFx.Life(Mathf.Max(tk.slamBurst.y, Tuning<ElementFxTuning>.I.lightLife)); end = Mathf.Max(end, slammed); float size = tk.specialSize; int jj = j;
                 var copy = S.Sprite(FxLayer.BoardFx, spc, at, Vector2.one * size, Color.white, FxMat.Alpha(1f), end + 0.1f, (it, p) =>
                 {
-                    bool on = slamT[jj] < end;
+                    bool on = slamT[jj] < end; if (on && slamT[jj] >= slammed) { var n = fx.G; on = n != null && n.gems[jj] == c && n.sg[jj] == sg; }   // gone from here already: a swap, or the next link of the chain
                     it.rt.anchoredPosition = at + Offset(jj);
                     var sc = Scale(jj); it.rt.localScale = new Vector3(sc.x, sc.y, 1);
                     it.img.color = new Color(1, 1, 1, on ? 1 : 0);
@@ -1310,6 +1312,7 @@ namespace Heroes.Presentation
         public void RootGrew(int j)
         {
             if (S == null || j < 0 || j >= 25) return;
+            RootThorns(HeroesFx.Cell(j));   // it breaks out of the square, then the root itself grows round it
             Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), RootLight, 200, 0.45f, 1.5f);
             Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), Fx.Glints(new Color(0.75f, 0.5f, 0.35f), RootLight).Count(8));
         }
@@ -1319,11 +1322,8 @@ namespace Heroes.Presentation
         {
             if (cells == null || cells.Count == 0 || S == null) return;
             var gold = new Color(1f, 0.72f, 0.28f); Vector2 mid = Vector2.zero;
-            foreach (int j in cells)
-            {
-                var at = HeroesFx.Cell(j); mid += at / cells.Count;
-                Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(gold, Color.white).Count(7));
-            }
+            foreach (int j in cells) mid += HeroesFx.Cell(j) / cells.Count;
+            FeatureFx.Unmark(fx, cells, fx.G != null && Rules.RootsOn(fx.G.lab, fx.G.boss.D), left == 0);
             if (left > 0) fx.Numbers.Pop(left + " left", mid, gold, 52);
         }
 

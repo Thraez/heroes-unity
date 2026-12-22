@@ -10,11 +10,11 @@ and every newer feature supported. This file is the spec. Where it differs from 
 |---|---|---|---|---|---|
 | Common | Pyra | Pell | Moss | Dawn | Vey |
 | Rare | Vessa | Mirel | Thorne | Sola | Wren |
-| Epic | **new: the Fuse hero** | Oska | Lio | **Orrin, up from Rare** | Quill |
-| Legendary | Brann | **new: the Deep hero** | **new: the Bloom hero** | Garro | Ione |
+| Epic | **Tamsin Slowfuse** (new) | Oska | Lio | **Orrin, up from Rare** | Quill |
+| Legendary | Brann | **Halda Fathombell** (new) | **Linnea Firstbloom** (new) | Garro | Ione |
 
 Four cells are empty today. Orrin fills one: Sun has two Rares, he already has poses and art, and his kit needs work anyway.
-So three new heroes are needed, one Epic and two Legendaries. Names and looks come with their art.
+So three new heroes are needed, one Epic and two Legendaries. Their names and looks are below, under "The three new heroes".
 
 **A fault found on the way.** Quill and Orrin sit fourth in their colour, and without Free picks the game only offers the
 first three (`Rules.NewGame`, `TeamPickScreen.HeroesOf`). A player with normal settings can never choose them. Every hero
@@ -50,7 +50,7 @@ Damage is in attacks, a plain match of three being 1. All old abilities stay as 
 | Mirel | High Tide | Buoy | Build both. |
 | Thorne | Living Wall | Bark | Make it the default. Own cutscene. |
 | Sola | Double Step | Light Feet | Build Double Step. |
-| Wren | Eclipse | Afterimage | Make Afterimage the default. Bar 10 to 9 if the bots allow it. |
+| Wren | Eclipse | Afterimage | Make Afterimage the default. Bar 10 to 9 (done 22 Dec). |
 
 Why these: each one changes which move you want. Vessa wants blasts, Mirel wants a bottom row that fits the top, Thorne makes
 the column matter, Sola lets you set up, Wren takes a colour away. Mirel's old heal counted Tide gems, which is Oska's job.
@@ -66,6 +66,46 @@ Sola's old Rush is a six second scramble, the opposite of planning; it stays in 
   which swap is free. It does not add up with Light Feet's free step into a third free match.
 - **Pell** also takes Cast Net as his default now, since it is only a data change and the owner always plays it.
 
+### Measured, 22 December
+
+400 fights a kit with the player bot, level 1, the default team, the owner's switches (revive, elements, break, teamup, pieces,
+heropieces, wounded, counter, combo, roots, fusion). Wren's bar was still 10 in this table.
+
+| Team | Moves to win | Win rate |
+|---|---|---|
+| All new kits | 31.0 | 92.5% |
+| Vessa with Kiln Burst | 31.1 | 93.5% |
+| Mirel with Undertow and Spring | 30.2 | 94.3% |
+| Thorne with Bark Ward | 30.6 | 93.3% |
+| Wren with Moth | 31.5 | 93.0% |
+| Sola with Quickstep | 37.1 | 95.8% |
+| Wren with a bar of 9 | 29.1 | 95.3% |
+| Pell for Mirel, bar 9 | 26.7 | 96.8% |
+| Pell for Mirel, bar 10 | 27.1 | 95.3% |
+
+Wren went to 9. Pell stays at 9, because 10 hardly changes anything.
+
+**Why Double Step is outside the 15%.** It wins in 16% fewer moves than Quickstep, but not with less play. With Wren at 9, a won fight
+takes 35.5 swaps with Double Step and 36.3 with Quickstep. The count differs because the 10.1 swaps a fight made inside a Rush
+count as moves and the 4.9 free swaps do not. The boss gets more turns against Double Step, 28.3 to 24.9, so it is not the
+stronger kit. It does do its job: with no ability but the hit, the same team needs 35.6 moves and wins 89% instead of 95%.
+Each cast leads to 2.2 used free swaps, not 3: a win or a new cast often comes before the window ends. Nothing to fix; three
+moves stay.
+
+**For round 2, the bosses.** The Rime Warden is the hardest for every kit (81 to 93% won). The Veil Tyrant never beat the bot
+(100% won). Level 10 shows the same order.
+
+## The three new heroes
+
+Named on 22 December, in the style of Vessa Coalheart. The owner said to pick "some cool names" and go on; a name can still change
+until the art is in, and in the code it is one word in the data.
+
+| Hero | Who | What to paint |
+|---|---|---|
+| **Tamsin Slowfuse**, Ember, Epic | A patient bomb maker. She lights it, turns her back and counts. | Short, broad-shouldered, soot on her cheek, copper hair in a stubby braid. Long singed coat with brass timers down the front. In one hand a round iron charge with a slow, glowing fuse; the other hand holds up fingers for the count. Not Vessa: no hammer, no apron, no long loose hair. |
+| **Halda Fathombell**, Tide, Legendary | A diver who walks the sea floor and comes back with things that bite. | Tall, grey-braided, calm. Bronze diving armour grown over with coral, the round helmet open, its glass glowing. A long pale eel with a lamp in its jaw coils round her shoulders: that is Fang. Not Mirel: metal and black water, no flowing robes. |
+| **Linnea Firstbloom**, Grove, Legendary | Spring itself, a week early. What she touches flowers, then bursts. | Young, dark skin, moss green hair full of closed buds that open when she casts. Bare feet, a cloak of living petals, white and pink over deep green. A long branch in flower as a staff. Not Thorne: light and quick, no bark armour. |
+
 ## Epics, build second
 
 | Hero | Main ability | Piece | Work |
@@ -78,10 +118,13 @@ Sola's old Rush is a six second scramble, the opposite of planning; it stays in 
 
 - **Countdown**: the boss is marked for 3 moves, then the hardest hit it took lands again, at least 9 and at most 20. Never
   copies a copy. Releases early if it would finish the boss.
-- **Short Fuse**: when cleared, leaves a blast that goes off after your next swap.
+  Why: with it running, you save your best chain for the next three moves. It was the owner's "great, this is the kind of gathering I mean".
+- **Short Fuse**: when cleared, leaves a blast that goes off after your next swap. Why: you get one move to put it where it counts, and it feeds Countdown.
 - **Shield Bash, new version**: hits for 6, plus 2 for each attack he blocked since his last cast, up to 12, then puts up his
   shield. The Lab's `bash` is a different ability and stays.
-- **Cover**: guards the hero above him from one strike; ready again after his next cast.
+  Why: being hit becomes something you want, and 6 is still a fair hit when nothing was blocked.
+- **Cover**: guards the hero above him from one strike; ready again after his next cast. Why: which column he stands in is a choice you see pay off,
+  and each block also feeds the bash.
 
 ## Legendaries, build third
 
@@ -89,15 +132,17 @@ Sola's old Rush is a six second scramble, the opposite of planning; it stays in 
 |---|---|---|---|
 | Brann | Rekindle | Hearth | Keep. Check it does something good when nobody is hurt. |
 | Tide, new | Deep Dive | Fang | New hero, both abilities, full art. |
-| Grove, new | Goldsmith's rule, as flowers that burst | Seedpod | New hero, both abilities, full art. |
+| Grove, new | Bloom | Seedpod | New hero, both abilities, full art. |
 | Garro | Sunforge | Temper | Keep. The owner always picks him. |
 | Ione | Night Cut | Scythe | Keep. |
 
 - **Deep Dive**: hits for 8 and breaks the bottom two rows. Each Tide gem there hits for 1 more, the rest only clear. Specials go off.
-- **Fang**: breaks the lowest Tide gem, or bites the boss for 2 if there is none.
+  Why: for the whole charge you stack the bottom of the board with Tide and blasts, which no other hero asks for.
+- **Fang**: breaks the lowest Tide gem, or bites the boss for 2 if there is none. Why: always does something, and it never picks a gem at random.
 - **Bloom**: hits for 8. Your next three matches of three each leave a blast. Lio's Longshot turns the same threes into fours,
   so note the clash when both are fielded through Free picks.
-- **Seedpod**: leaves a seed. Matching it shields that colour's hero.
+  Why: the plainest match in the game becomes the best one for three moves.
+- **Seedpod**: leaves a seed. Matching it shields that colour's hero. Why: a target you can see and choose, on any colour.
 
 ## Effects and animation
 
@@ -110,8 +155,8 @@ heroes need them.
   images".
 - Each main ability needs a windup on the hero, a release, a payoff that shows what the ability did on the board, and an end.
   The payoff is the part that sells it.
-- Effect memory has about 2.8 MB left of 36 MB in the worst fight. Reuse a sheet, drop one nobody plays any more, or pack
-  smaller before raising the limit. The owner has said he does not mind it going up; if it must, 40 MB is the ceiling.
+- Effect memory has about 1.3 MB left of 40 MB in the worst fight, with every switch on (0.5 MB once the Rime Warden's ice wall is in). Reuse a sheet, drop one nobody plays any more, or pack
+  smaller before raising the limit. 40 MB is the ceiling.
 
 | Rare | What the picture has to say |
 |---|---|

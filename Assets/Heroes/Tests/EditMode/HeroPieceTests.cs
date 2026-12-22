@@ -291,6 +291,7 @@ namespace Heroes.Tests.EditMode
             Game Hurt(string lab = "heropieces", string[] con = null)
             {
                 var x = New(lab, new[] { 2, 1, 2, 2, 2 }, con: con); Set(x, new[] { "01234", "23401", "40123", "21040", "00312" }, (1, 16));   // Mirel right above the line to come
+                x.team[1].Power = Data.PieceOption("Mirel Tidecall", "spring");
                 foreach (var h in x.team) h.Hp = h.Max / 2; return x;
             }
             var g = Hurt(); CollectionAssert.AreEquivalent(new[] { 11, 21, 15, 17 }, Rules.PieceAuraCells(g, 1));
@@ -584,7 +585,7 @@ namespace Heroes.Tests.EditMode
             // A match of four came first in this move, then his own small one: the four lands again, in its own colour. A new move forgets it.
             foreach (bool later in new[] { false, true })
             {
-                g = New(picks: picks); Set(g, new[] { "01234", "23401", "40123", "12041", "00301" }); Rules.SwapGems(g, PlayA, PlayB); Step1(g); if (later) g.made++;
+                g = New(picks: picks); Set(g, new[] { "01234", "23401", "40123", "12041", "00301" }); Rules.SwapGems(g, PlayA, PlayB); Step1(g); if (later) { g.made++; g.turn++; }
                 string[] rows = ColumnOf(4); for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.prime[j] = false; } g.gems[16] = 4; g.gems[17] = 0; g.hpc[11] = 4; g.hpq.Remove(4);
                 ev = Step2(g); p = Ops(ev, "power").Single(); hit = ev.Single(e => e.T == "bosshit" && e.Bool("big")); Assert.AreEqual(later ? 4 : 0, p.Int("by")); Assert.AreEqual(later ? 4 : 0, hit.Int("slot"));
                 if (!later) Assert.AreEqual(JsMath.Round(Data.DittoMul * 2 * g.team[0].Atk), hit.Num("d"), 1e-9);
@@ -665,7 +666,7 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(c, Charge(g, 3), 1e-9, "paid before"); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 2), 1e-9, "new in the group");
             var again = SameMove(g, (0, 20), (3, 15), (1, 21), (2, 16)); Assert.AreEqual(0, Ops(again, "team").Count); Assert.AreEqual(0, again.Count(e => e.T == "bosshit" && e.Bool("big")), "one joint hit a move");
             Assert.AreEqual(1, g.hpJoints);
-            g.made++; Assert.IsTrue(Ops(SameMove(g, (0, 20), (3, 15), (1, 21), (2, 16)), "team").Single().Bool("joint"), "the next move pays again");
+            g.made++; g.turn++; Assert.IsTrue(Ops(SameMove(g, (0, 20), (3, 15), (1, 21), (2, 16)), "team").Single().Bool("joint"), "the next move pays again");
         }
 
         [Test]
@@ -673,14 +674,14 @@ namespace Heroes.Tests.EditMode
         {
             var g = With(0, 1, lab: "heropieces,swapcredit"); Set(g, Still, (0, 20), (1, 15)); foreach (var h in g.team) h.Charge = 0;
             Rules.SwapGems(g, PlayA, PlayB); Step1(g); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9);
-            g.made++; SameMove(g, (0, 20), (1, 15)); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9, "a later cascade step does not pay");
+            g.made++; g.turn++; SameMove(g, (0, 20), (1, 15)); Assert.AreEqual(Data.PieceTeamCharge, Charge(g, 1), 1e-9, "a later cascade step does not pay");
         }
 
         [Test]
         public void MothSetsOffTheNearestBlastAfterTheFall()
         {
             // Wren at 11 is matched in a column (6, 11, 16). Blasts far and near: the near one goes, and only that one.
-            Game G(params int[] blasts) { var x = New(picks: new[] { 2, 2, 2, 2, 1 }); Set(x, ColumnOf(4), (4, 11)); foreach (int b in blasts) x.sg[b] = 1; Rules.SwapGems(x, 16, 17); return x; }
+            Game G(params int[] blasts) { var x = New(picks: new[] { 2, 2, 2, 2, 1 }); x.team[4].Power = Data.PieceOption("Wren Gloamweaver", "moth"); Set(x, ColumnOf(4), (4, 11)); foreach (int b in blasts) x.sg[b] = 1; Rules.SwapGems(x, 16, 17); return x; }
             var g = G(13, 24); var ev = Step1(g); var p = Ops(ev, "power").Single();
             Assert.AreEqual("moth", p.Str("key")); Assert.AreEqual(11, p.Int("j")); Assert.AreEqual(4, p.Int("slot")); Assert.AreEqual(13, p.Int("to"));
             Assert.Greater(ev.IndexOf(p), ev.FindIndex(e => e.T == "fall"), "it flies after the fall");

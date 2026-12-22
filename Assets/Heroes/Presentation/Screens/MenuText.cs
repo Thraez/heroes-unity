@@ -50,6 +50,8 @@ namespace Heroes.Presentation
             { "temper", "Turns up to #pow random plain #colour gems into blasts." },
             { "rekindle", "Brings fallen heroes back at #pow% health and heals the rest #rest%. Half of any unused healing becomes a shield." },
             { "castnet", "Heals the team #pow% and sinks the #colour gems that can move to the bottom of their columns. Each match a sunk gem makes right away heals #rest% more." },
+            { "hightide", "Heals standing heroes #pow% and moves the bottom row to the top. A column with a frozen gem, a shell or a lock stays still." },
+            { "doublestep", "For your next #moves moves you get an extra swap first. It needs a match and costs no move." },
             { "wall", "For the rest of this move and your next #moves, every gem you match gives the hero above it #pow shield, up to #cap per move." },
             { "kiln", "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that goes off meanwhile, up to #cap blasts. Fires early if that would finish the boss." },
             { "longshot", "Your next #pow{ line| lines} of three or four made by your swap each grow by one gem, if a plain gem sits at an end." },

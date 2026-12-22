@@ -37,7 +37,7 @@ namespace Heroes.Logic.Bots
             o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
             if (g.tu != null) o.tu = new Teamup { Made = g.tu.Made, M = g.tu.M.Select(m => new TeamupMember { H = H(m.H), Base = m.Base }).ToList() };
             o.byShape = new Dictionary<string, int>(g.byShape); o.pst = new Dictionary<string, int>(g.pst);
-            o.hpc = A(g.hpc); o.hpq = L(g.hpq); o.hpFires = A(g.hpFires); o.hpPaid = A(g.hpPaid); o.hpIn = A(g.hpIn); o.hpDive = A(g.hpDive);
+            o.hpc = A(g.hpc); o.hpq = L(g.hpq); o.hpFires = A(g.hpFires); o.hpPaid = A(g.hpPaid); o.hpIn = A(g.hpIn); o.hpDive = A(g.hpDive); o.hpLow = A(g.hpLow); o.hpLowMove = A(g.hpLowMove);
             o.last = C(g.last); if (o.last != null) o.last.Sh = A(g.last.Sh);
             return o;
         }
@@ -86,7 +86,7 @@ namespace Heroes.Logic.Bots
         public int Locks;
 
         // What things are worth, in points of boss damage.
-        const double Blast = 220, Prism = 380, Health = 900, Down = 900, RushSecond = 90, Daze = 350, MegaStop = 350, CounterStop = 3000;
+        const double Blast = 220, Prism = 380, Health = 900, Down = 900, RushSecond = 90, FreeSwap = 180, Daze = 350, MegaStop = 350, CounterStop = 3000;
 
         Rng brng;
 
@@ -103,10 +103,11 @@ namespace Heroes.Logic.Bots
                 case "feed": case "bloom": case "convert": case "temper": x = s.Hit + 16; break;
                 case "shatter": case "wash": x = s.Hit + 9; break;
                 case "banish": case "ban": x = s.Hit + 6; break;
-                case "frenzy": case "forge": x = s.Hit + 14; break;
+                case "frenzy": case "forge": case "doublestep": x = s.Hit + 14; break;
                 case "kiln": x = s.Hit + s.Rest * 1.5; break;
                 case "longshot": x = s.Hit + 10; break;
                 case "castnet": x = s.Hit + 10; break;
+                case "wall": case "hightide": x = s.Hit + 8; break;
                 case "nuke": x = s.Hit; break;
                 default: x = s.Hit + 6; break;   // heals, shields, delays
             }
@@ -137,6 +138,7 @@ namespace Heroes.Logic.Bots
                 }
             }
             if (g.rush > 0) v += RushSecond * g.rush;
+            foreach (var r in g.ramps) if (r.Kind == "doublestep" && r.H.Hp > 0) v += FreeSwap * (r.N + r.Left - (r.Born > g.made ? 0 : 1));
             foreach (var h in g.team) if (h.Hp > 0) v += 0.8 * Blast * h.Shots;
             foreach (var u in g.burns) v += 0.9 * u.Per * u.Left;
             foreach (var r in g.ramps) if (r.Kind == "kiln") v += 0.9 * r.H.Atk * g.atkMul * (r.Base + r.Per * Math.Min(r.Cap, r.N + 0.4 * r.Left)); else if (r.Kind == "surge") v += 0.9 * r.H.Atk * r.Per * Math.Min(r.Cap, r.N + 2 * r.Left);
@@ -174,6 +176,8 @@ namespace Heroes.Logic.Bots
                 int j = Rules.HeroCell(g, h.Slot); double hit = h.Atk * g.atkMul * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
                 if (key == "hearth") for (int b = 0; b < g.gems.Length; b++) if (Rules.GemAdj(j, b) && g.gems[b] == h.C) v += 0.7 * HearthBurn * hit;
                 if (key == "stonefall") v += 0.3 * StoneHit * hit * (g.GR - 1 - j / Gemc);   // the rows left to fall
+                // Buoy: the nearer the bottom row she floats, the nearer the heal, for as much of it as the team has room for
+                if (key == "buoy" && j / Gemc < g.GR - 1) foreach (var x in g.team) if (x.Hp > 0 && !x.Bench) v += 0.25 * Health * Math.Min(BuoyHeal, 1 - x.Hp / x.Max) * (j / Gemc) / (g.GR - 1);
                 if (key == "temper") for (int b = 0; b < g.sg.Length; b++) if (g.sg[b] == 1 && (b / Gemc == j / Gemc || b % Gemc == j % Gemc)) v += 100;   // it would go off three wide
             }
             return v;

@@ -23,15 +23,17 @@ MonoBehaviour:
   passive: 
   want: big
   ability:
-    name: Kiln Burst
-    kind: nuke
-    text: 'One huge hit: #hitx attack.'
+    name: Kiln Pressure
+    kind: kiln
+    text: After #moves{ move| moves}, hits for #hitx plus #restx for each blast that
+      went off meanwhile, up to #cap blasts. Fires early if that would finish the
+      boss.
     pow: 0
-    hit: 10
-    rest: 0
+    hit: 9
+    rest: 2
     heal: 0
-    moves: 0
-    cap: 0
+    moves: 3
+    cap: 3
   abilityLine: 
   abilityLineFor: 
   accent: {r: 1, g: 0.41568628, b: 0.2901961, a: 1}
@@ -40,4 +42,6 @@ MonoBehaviour:
   breatheScale: 0.015
   note: 
   codeBaseline: '{"heroName":"Vessa Coalheart","slug":"vessa-coalheart","colour":0,"pick":1,"rarity":1,"hp":115.0,"atk":32.0,"need":10.0,"passive":"","want":"big","ability":{"name":"Kiln
-    Burst","kind":"nuke","text":"One huge hit: #hitx attack.","pow":0.0,"hit":10.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.4156862795352936,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+    Pressure","kind":"kiln","text":"After #moves{ move| moves}, hits for #hitx plus
+    #restx for each blast that went off meanwhile, up to #cap blasts. Fires early
+    if that would finish the boss.","pow":0.0,"hit":9.0,"rest":2.0,"heal":0.0,"moves":3.0,"cap":3.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.4156862795352936,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

@@ -406,7 +406,7 @@ namespace Heroes.Presentation
         {
             if (string.IsNullOrEmpty(text) || hNoteText == null) return;
             if (hNoteT > 0 && hNoteText.text != pieceNoteText) return;
-            if (passive && ValidSlot(slot)) { if (pieceNoteMove[slot] == g.made) return; pieceNoteMove[slot] = g.made; }
+            if (passive && ValidSlot(slot)) { if (pieceNoteMove[slot] == g.turn) return; pieceNoteMove[slot] = g.turn; }
             var col = ValidSlot(slot) ? cols[Mathf.Clamp(g.team[slot].C, 0, 4)] : Tuning<HeroPieceTuning>.I.linkColour;
             Note(text, col, Tuning<HeroPieceTuning>.I.noteSeconds);
             pieceNoteText = hNoteText.text;
@@ -437,6 +437,7 @@ namespace Heroes.Presentation
             {
                 case "anvil": return who + " left a blast behind";
                 case "spring": return who + " healed the team " + JsMath.Round(100.0 * Data.SpringHeal).ToString(CultureInfo.InvariantCulture) + "%";
+                case "buoy": return who + " healed the team " + JsMath.Round(100.0 * Data.BuoyHeal).ToString(CultureInfo.InvariantCulture) + "%";
                 case "thread": return who + " tied the row together";
                 case "afterimage": return who + " broke " + n + (n == 1 ? " new gem" : " new gems");
                 case "dive": return who + " dived and broke " + n + (n == 1 ? " gem" : " gems");

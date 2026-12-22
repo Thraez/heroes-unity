@@ -62,7 +62,7 @@ namespace Heroes.Logic
         /// <summary>Light Feet can be used now: Sola's piece works, its free step is not spent this move, and no Rush runs.</summary>
         public static bool FreeStepReady(Game g)
         {
-            if (g.hpc == null || g.rush > 0 || g.hpStepMade == g.made) return false;
+            if (g.hpc == null || g.rush > 0 || g.hpStepMade == g.turn) return false;
             for (int s = 0; s < g.team.Length; s++) if (PowerCell(g, s, "lightfeet") >= 0) return true;
             return false;
         }
@@ -89,7 +89,7 @@ namespace Heroes.Logic
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; g.hpIn = new int[5]; g.hpDive = new int[5]; g.hpDiveMove = -1;
+            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; g.hpIn = new int[5]; g.hpDive = new int[5]; g.hpDiveMove = -1; g.hpLow = new bool[5]; g.hpLowMove = new[] { -1, -1, -1, -1, -1 };
             foreach (var h in g.team) if (!h.Bench) g.hpq.Add(h.Slot);
         }
         // Lab 'hpstart', once the board is dealt. The events are dropped: the view draws the first board as it is.
@@ -111,7 +111,7 @@ namespace Heroes.Logic
             int To(int s) => s == a ? b : s == b ? a : s;
             for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = To(g.hpc[j]);
             for (int i = 0; i < g.hpq.Count; i++) g.hpq[i] = To(g.hpq[i]);
-            Trade(g.hpFires, a, b); Trade(g.hpPaid, a, b); Trade(g.hpIn, a, b);
+            Trade(g.hpFires, a, b); Trade(g.hpPaid, a, b); Trade(g.hpIn, a, b); Trade(g.hpLow, a, b); Trade(g.hpLowMove, a, b);
         }
         // A special is never born on a hero cell: the next cleared cell of the group without one, or -1 (no special).
         static int OffHeroCell(Game g, List<int> cells, bool[] gone) { foreach (int j in cells) if (gone[j] && g.hpc[j] < 0) return j; return -1; }
@@ -174,10 +174,10 @@ namespace Heroes.Logic
             return teams;
         }
         // Each hero in a group gains charge, once per hero per move; the first group of three or more in a move also lands one
-        // joint hit for the summed attack. A move lasts until the next swap (g.made).
+        // joint hit for the summed attack. A move lasts until the next swap that starts a turn (g.turn).
         static void PayHeroTeams(Game g, List<HeroTeam> teams)
         {
-            if (g.hpMove != g.made) { g.hpMove = g.made; g.hpJoint = false; Array.Clear(g.hpPaid, 0, g.hpPaid.Length); }
+            if (g.hpMove != g.turn) { g.hpMove = g.turn; g.hpJoint = false; Array.Clear(g.hpPaid, 0, g.hpPaid.Length); }
             foreach (var t in teams)
             {
                 if (t.Thread >= 0) Ev(g, PowerEvent(g, t.ThreadCell, t.Thread, "thread"));
@@ -221,10 +221,19 @@ namespace Heroes.Logic
                 int j = PowerCell(g, s, "spring"); if (j < 0) continue;
                 bool near = false; foreach (var gr in groups) if (Touches(gr, j)) { near = true; break; }
                 if (!near) continue;
-                // Not HealAll: with the Revive switch on that would raise fallen heroes.
-                double hf = g.con.Contains("halfheal") ? 0.5 : 1;
-                foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * SpringHeal * hf);
-                Ev(g, PowerEvent(g, j, s, "spring"));
+                HealLiving(g, SpringHeal); Ev(g, PowerEvent(g, j, s, "spring"));
+            }
+        }
+        // Buoy (Mirel): looked at whenever gems have moved (a swap, a fall, Cast Net, High Tide). Coming to the bottom row from
+        // above, or falling in there as a new gem, heals the standing once a move. A piece that comes back at rest on a gem
+        // that already lies there has not reached it (ComeBack). Frozen or with her down it moves without healing.
+        static void Buoys(Game g)
+        {
+            for (int s = 0; s < g.team.Length; s++)
+            {
+                int j = HeroCell(g, s); bool low = j >= 0 && j / Gemc == g.GR - 1, came = low && !g.hpLow[s]; g.hpLow[s] = low;
+                if (!came || PowerCell(g, s, "buoy") < 0 || g.hpLowMove[s] == g.turn) continue;
+                g.hpLowMove[s] = g.turn; HealLiving(g, BuoyHeal); Ev(g, PowerEvent(g, j, s, "buoy"));
             }
         }
 
@@ -237,7 +246,7 @@ namespace Heroes.Logic
             for (int j = 0; j < gone.Length; j++)
             {
                 int s = g.hpc[j]; if (!gone[j] || s < 0) continue;
-                g.hpc[j] = -1; g.hpq.Add(s); Ev(g, Hp("clear").Add("j", j).Add("slot", s));
+                g.hpc[j] = -1; g.hpq.Add(s); g.hpLow[s] = false; Ev(g, Hp("clear").Add("j", j).Add("slot", s));
                 var p = PowerOf(g.team[s]); if (p != null && !p.Passive && g.team[s].Hp > 0) fire.Add((j, s, p.Key));
             }
             foreach (var (j, s, key) in fire)
@@ -293,7 +302,7 @@ namespace Heroes.Logic
         {
             switch (power?.Key)
             {
-                case "anvil": return "burst"; case "spring": return "heal"; case "bark": return "shield"; case "lightfeet": return "charge";
+                case "anvil": return "burst"; case "spring": case "buoy": return "heal"; case "bark": return "shield"; case "lightfeet": return "charge";
                 case "moth": return "moth"; case "temper": return ""; default: return "hit";
             }
         }
@@ -373,14 +382,14 @@ namespace Heroes.Logic
         // Ditto: the biggest match of this move so far, by the damage it did; a move lasts until the next counted swap.
         static void KeepTop(Game g, List<Hero> who, double mul, double did)
         {
-            if (g.hpTopMove != g.made) { g.hpTopMove = g.made; g.hpTop = g.hpTopSeen = 0; }
+            if (g.hpTopMove != g.turn) { g.hpTopMove = g.turn; g.hpTop = g.hpTopSeen = 0; }
             if (did <= g.hpTopSeen) return;
             double atk = 0; foreach (var x in who) atk += x.Atk;
             g.hpTopSeen = did; g.hpTop = atk / who.Count * g.atkMul * mul; g.hpTopC = who[0].C; g.hpTopSlot = who[0].Slot;
         }
         static void Ditto(Game g, int j, int s)
         {
-            if (g.hpTopMove != g.made || g.hpTop <= 0) return;
+            if (g.hpTopMove != g.turn || g.hpTop <= 0) return;
             Ev(g, PowerEvent(g, j, s, "ditto").Add("c", g.hpTopC).Add("by", g.hpTopSlot)); HitBoss(g, g.hpTop * DittoMul, g.hpTopC, true, g.hpTopSlot);
         }
 
@@ -394,7 +403,7 @@ namespace Heroes.Logic
         static void HeroStepEvent(Game g, int a, int b, bool free)
         {
             int j = g.hpc[b] >= 0 && !(free && !LightFeetAt(g, b)) ? b : a;
-            if (free) { g.hpStepMade = g.made; g.hpFires[g.hpc[j]]++; }
+            if (free) { g.hpStepMade = g.turn; g.hpFires[g.hpc[j]]++; }
             Ev(g, Hp("step").Add("j", j).Add("slot", g.hpc[j]).Add("free", free));
         }
 
@@ -422,7 +431,7 @@ namespace Heroes.Logic
         // blast under him goes off. With nothing he can break he has not dived yet and may still do it later in the move.
         static void Dive(Game g, int[] was)
         {
-            if (g.hpDiveMove != g.made) { g.hpDiveMove = g.made; Array.Clear(g.hpDive, 0, g.hpDive.Length); }
+            if (g.hpDiveMove != g.turn) { g.hpDiveMove = g.turn; Array.Clear(g.hpDive, 0, g.hpDive.Length); }
             for (int s = 0; s < was.Length; s++)
             {
                 int j = was[s] >= 0 ? HeroCell(g, s) : -1; if (j < 0 || g.hpDive[s] < 0) continue;
@@ -514,7 +523,7 @@ namespace Heroes.Logic
             // Pell's glow comes with her piece: she does not come back where her glow would line up Tide at rest (the board stays still; she waits for the next rest)
             if (cand.Count > 0 && PowerOf(g.team[slot])?.Key == "tidepool") { int all = cand.Count; cand.RemoveAll(j => { g.hpc[j] = slot; bool hit = FindGroups(g).Count > 0; g.hpc[j] = -1; return hit; }); if (cand.Count == 0 && all > 0) return false; }
             if (cand.Count == 0) { g.hpIn[slot] = 1 + Pick(g, Math.Max(1, PieceWithin)); return false; }
-            int at = cand[Pick(g, cand.Count)]; g.hpc[at] = slot; Ev(g, Hp("back").Add("j", at).Add("slot", slot).Add("fall", false));
+            int at = cand[Pick(g, cand.Count)]; g.hpc[at] = slot; g.hpLow[slot] = at / Gemc == g.GR - 1; Ev(g, Hp("back").Add("j", at).Add("slot", slot).Add("fall", false));
             return true;
         }
         // Gravity asks this for every new gem: the slot of the hero whose piece this gem is, or -1. Two pieces due at once come

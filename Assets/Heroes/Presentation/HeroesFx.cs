@@ -522,7 +522,7 @@ namespace Heroes.Presentation
         /// <paramref name="bend"/> bows the path sideways (px at its middle). A downed hero's shot is a flat grey
         /// (<paramref name="col"/>). Without the paintings the kit's drawn comet flies in its place.
         /// </summary>
-        void HeroShot(Vector2 a, Vector2 b, int c, Color col, bool alive, float time, float size, int bits, float bend, float delay, System.Action arrive)
+        internal void HeroShot(Vector2 a, Vector2 b, int c, Color col, bool alive, float time, float size, int bits, float bend, float delay, System.Action arrive)
         {
             if (S == null) return;
             var tk = Tuning<HeroesFxTuning>.I;
@@ -612,6 +612,7 @@ namespace Heroes.Presentation
         public void ResetFight()
         {
             Cine.Abort();
+            Abilities.BarkPlates.Clear();
             Abilities.ShatterSig.Clear();   // a Banish cut short lets go of its thread and shells
             Cine.ResetHold();
             Fuse.Reset();
@@ -691,7 +692,7 @@ namespace Heroes.Presentation
                         var pts = new Vector2[cells != null ? cells.Count : 0]; for (int i = 0; i < pts.Length; i++) pts[i] = Cell(cells[i]);
                         var mi = new MatchInfo { c = c, n = Mathf.Max(e.Int("n"), pts.Length), slot = e.Int("slot"), at = at, pts = pts, alive = !e.Has("alive") || e.Bool("alive") || e.Bool("wounded"), cardAt = -1 };
                         mi.cardAt = MatchOrbs(mi);   // the gem-to-card leg flies for every match, a downed hero's too (grey)
-                        matchesThisFrame.Add(mi);
+                        matchesThisFrame.Add(mi); Abilities.BarkPlates.Match(cells);
                         Board.Match(e);
                         HeroesAudio.Match(mi.n, Mathf.Max(1, e.Int("chain")), HeroesAudio.PanFor((at.x - 140) / 800f)); Haptics.Match(mi.n, Mathf.Max(1, e.Int("chain")));
                         break;
@@ -736,10 +737,8 @@ namespace Heroes.Presentation
                 case "ramp": Abilities.Ramps.Play(this, e); break;   // surge, stoke and swell after their cast
                 case "teamup":
                     {
-                        Cine.Teamup(e);
-                        Fx.Flash(tk.teamupColour, tk.teamupFlash, tk.teamupFlashLife);
-                        var slots = e.Ints("slots");
-                        if (slots != null) foreach (var s in slots) if (s >= 0 && s < 5) Fx.Ring(FxLayer.Impact, Card(s), tk.teamupColour, tk.teamupRingFrom, tk.teamupRingTo, tk.teamupRingLife, tk.teamupRingBright);
+                        FeatureFx.TeamUp(this, e.Ints("slots"), e.Bool("finisher"));   // the stamp and the flash come as the lights meet
+                        S.After(FeatureFx.TeamFlight, () => { Cine.Teamup(e); Fx.Flash(tk.teamupColour, tk.teamupFlash, tk.teamupFlashLife); }, true);
                         break;
                     }
                 case "bossatk":
@@ -815,8 +814,11 @@ namespace Heroes.Presentation
                     }
                 case "revive":
                     {
-                        int s = e.Int("slot"); var g = HeroesPalette.Glow(3);
+                        int s = e.Int("slot");
                         HeroesAudio.Play(SoundId.Revive, 1, 1, HeroesAudio.PanFor(s / 4f));
+                        // Brann's Rekindle and Revive show the rising themselves, in fire
+                        var by = Cine.Shot != null && Cine.Shot.sp != null ? Cine.Shot.sp.Kind : ""; if (by != "revive" && by != "rekindle") { FeatureFx.Revive(this, s, e.Int("c")); break; }
+                        var g = HeroesPalette.Glow(3);
                         Fx.Ring(FxLayer.Impact, Card(s), g, tk.reviveRingFrom, tk.reviveRingTo, tk.reviveRingLife, tk.reviveRingBright); Fx.Emit(FxLayer.Impact, Card(s), Fx.Embers(g, HeroesPalette.Core(3)).Count(tk.reviveEmbers));
                         break;
                     }
@@ -889,12 +891,20 @@ namespace Heroes.Presentation
             double pot = e.Has("pot") ? e.Num("pot") : -1;
             if (Cine.TakesHit(e))
             {
-                if (abilityStopped && SettingsStore.I.GetBool(HeroesSettings.HitBend))
+                if (d > 0 && abilityStopped && SettingsStore.I.GetBool(HeroesSettings.HitBend))
                     Boss.View?.BendOnHit(d, c, CardTop(slot), BossCentre);
                 abilityStopped = false;
                 return;
             }
             var tk = Tuning<HeroesFxTuning>.I;
+            // the shared hit of a team-up finisher lands as its lights meet in the boss
+            float team = FeatureFx.TeamWait;
+            if (team > 0 && big)
+            {
+                var view0 = Boss.View; float weak = ElementOf(c); HoldBoss(team); Boss.OnHit(d);
+                S.After(team, () => { Numbers.BigOffset = FeatureFx.FinisherNumber; Numbers.BossHit(d, c, true, BossCentre, weak, -1, pot); if (Boss.View != null && Boss.View == view0) Boss.View.Hit(d, true, c); Boss.Flinch(); }, true);
+                return;
+            }
             float el = ElementOf(c);   // read now: the boss may change before the bolt lands
             // a surge wave's own hit: its number and the boss reaction wait for the wave to reach the boss (Abilities/Surge)
             System.Action waveBend = null;
@@ -903,7 +913,7 @@ namespace Heroes.Presentation
                 var view = Boss.View;
                 waveBend = () => { if (Boss.View == view) view.BendOnHit(d, c, CardTop(slot), BossCentre); };
             }
-            float wave = Abilities.Surge.TakeWave(e, waveBend);
+            float wave = Abilities.Surge.TakeWave(e, waveBend); if (wave <= 0) wave = Abilities.KilnPressure.TakeHit(e, waveBend);   // Vessa's kiln: its fire has to get there
             if (wave > 0)
             {
                 HoldBoss(wave);
@@ -919,6 +929,7 @@ namespace Heroes.Presentation
             }
             // hits of the frame a match broke in belong to that link: they go to the boss together (SendLinkHits)
             if (matchesThisFrame.Count > 0) { linkHits.Add(new LinkHit { d = d, pot = pot, c = c, slot = slot, big = big, el = el }); return; }
+            if (big && Cine.Active) Numbers.BigOffset = FeatureFx.BonusNumber();   // a team-up's extra hits: beside the caster's own number, not over it
             var plain = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
             Numbers.BossHit(d, c, big, plain, el, -1, pot);
             if (Boss.View != null) Boss.View.Hit(d, big, c);
@@ -944,6 +955,8 @@ namespace Heroes.Presentation
         struct LinkHit { public double d, pot; public int c, slot; public bool big; public float el; }
         readonly List<LinkHit> linkHits = new List<LinkHit>();
         double linkPending; float linkHoldTo = -1;
+        /// <summary>Seconds until the boss attack in the air lands on its hero, the beat of a hero going down included.</summary>
+        public float DownIn => Mathf.Max(0, attackLand - Now) + Tuning<HeroesFxTuning>.I.downDelay;
         /// <summary>When the last link's shot lands on the boss (real time). The chain's end beat waits for it.</summary>
         public float LinkLand { get; private set; } = -1;
 
@@ -986,7 +999,7 @@ namespace Heroes.Presentation
                 // no ring: the painted one stood round the boss as a clear bubble
                 // the element's own hit in place of the plain glow; water's hit is its drops, so it needs no sparks on top
                 var ek = Tuning<ElementFxTuning>.I; bool moves = Abilities.ElementFx.Live(h.c);
-                if (moves) Abilities.ElementFx.Hit(h.c, to, ek.orbHit * (heavy > 0 ? ek.orbHeavy : 1), null, 0, false);
+                if (moves) Abilities.ElementFx.Hit(h.c, to, ek.orbHit * (heavy > 0 ? ek.orbHeavy : 1) * (h.el > 1.01f ? 1.35f : h.el < 0.99f ? 0.75f : 1), null, 0, false);
                 else Fx.Glow(FxLayer.Impact, to, glow, heavy > 0 ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
                 if (!moves || h.c != Abilities.ElementFx.Water) Fx.Emit(FxLayer.Impact, to, Fx.Sparks(HeroesPalette.Core(h.c), glow).Count(heavy > 0 ? tk.orbSparksBig : tk.orbSparksSmall));
                 if (heavy > 0) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }
@@ -1136,7 +1149,7 @@ namespace Heroes.Presentation
             matchesThisFrame.Clear();
             Cine.Tick();
             // while a fusion gathers, the board, the boss and the bars still show the moment before it (FusionFx)
-            game.DrawAs(Fuse.Shown, () => { Board.Tick(rdt); Boss.Tick(rdt); Wall.Tick(rdt); Rares.Tick(rdt); UpdateShown(rdt); });
+            game.DrawAs(Fuse.Shown, () => { Board.Tick(rdt); Boss.Tick(rdt); Wall.Tick(rdt); Rares.Tick(rdt); Abilities.BarkPlates.Tick(this, rdt); UpdateShown(rdt); });
             Numbers.Tick(rdt);
         }
 

@@ -37,6 +37,8 @@ namespace Heroes.Presentation
         /// <summary>The mark of a hero piece's power (PiecePowerDef.Key), white, to be tinted; null without the painting or for an unknown key.</summary>
         public static Sprite PieceIcon(string key)
         {
+            if (key == "buoy") key = "spring";   // both heal and are Mirel's; she has one painted mark
+            if (key == "afterimage") key = "thread";   // Wren's two, the same way
             for (int s = 0; s < pieceIcons.Length; s++)
             {
                 int i = System.Array.IndexOf(pieceIcons[s], key);

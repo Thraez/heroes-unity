@@ -30,6 +30,7 @@ namespace Heroes.Presentation.Abilities
                     if (op == "grow") Stoke.Grow(fx, e);
                     break;
                 case "wall": if (op == "grow") LivingWall.Grow(fx, e); break;
+                case "doublestep": if (op == "step") DoubleStep.Step(fx, e); break;
                 case "kiln":
                     if (op == "grow") KilnPressure.Grow(fx, e);
                     else if (op == "end") KilnPressure.End(fx, e);
@@ -77,6 +78,7 @@ namespace Heroes.Presentation.Abilities
                 if (r.Kind == "surge") add(name + " " + count + ", " + Moves(Mathf.Max(0, r.Left)), r.C);
                 else if (r.Kind == "swell") add(name + " " + count, r.C);
                 else if (r.Kind == "wall") add(name + ", " + Moves(Mathf.Max(0, r.Left)), r.C);
+                else if (r.Kind == "doublestep") { if (r.H.Hp > 0) add(name + ": " + (r.N > 0 ? "free swap ready" : "next swap costs the move") + ", " + Moves(Mathf.Max(0, r.Left)), r.C); }
                 else if (r.Kind == "kiln") add(name + " " + count + " blasts, " + Moves(Mathf.Max(0, r.Left)), r.C);
             }
             foreach (var h in g.team) if (h.Shots > 0 && h.Hp > 0) add("Longshot, " + h.Shots + (h.Shots == 1 ? " match" : " matches"), h.C);

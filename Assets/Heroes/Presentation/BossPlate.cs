@@ -336,7 +336,7 @@ namespace Heroes.Presentation
             }
 
             // dazed tag over the boss
-            bool tagOn = dazed && same && !g.over;
+            bool tagOn = dazed && same && !g.over && !(Director != null && Director.Boss != null && Director.Boss.TagWaits);
             plDazedTag.gameObject.SetActive(tagOn);
             if (tagOn)
             {

@@ -532,7 +532,7 @@ namespace Heroes.Presentation
             var k = Tuning<TutorialTuning>.I;
             var o = Store.BuildOptions(k.seed);
             var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
-            var picks = new int[5]; for (int i = 0; i < 5; i++) picks[i] = k.team != null && i < k.team.Length ? Mathf.Clamp(k.team[i], 0, 2) : 1;
+            var picks = new int[5]; for (int i = 0; i < 5; i++) picks[i] = k.team != null && i < k.team.Length ? Mathf.Clamp(k.team[i], 0, Data.Heroes[i].Length - 1) : 1;
             o.Lab = lab; o.Team = TeamPick.Picks(picks); o.Boss = Mathf.Clamp(k.boss, 0, Data.Bosses.Length - 1); o.Bosses = null;
             o.Mode = "moves"; o.Contracts = new string[0]; o.Level = 1; o.Rank = 0;
             coach.Begin();

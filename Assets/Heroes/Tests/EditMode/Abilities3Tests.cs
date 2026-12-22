@@ -196,9 +196,9 @@ namespace Heroes.Tests.EditMode
             foreach (var h in g.team) Assert.AreEqual(h.Max * (0.2 + heal), h.Hp, 1e-6); Assert.GreaterOrEqual(g.dealt - was, own - 1);
             Assert.AreEqual("castnet", g.last.Kind, "a copy is never copied");
             // Vessa's plain Kiln Burst: the bigger hit. Thorne's plain Bark Ward: the shields.
-            g.team[0].Sp = Data.Heroes[0][1].Sp.Clone(); Settle(g); Set(g, Still); Cast(g, 0); Settle(g); Set(g, Still); was = g.dealt; Cast(g, 4);
+            g.team[0].Sp = AbilitySets.VariantOf("Vessa Coalheart", "nuke").sp.Clone(); Settle(g); Set(g, Still); Cast(g, 0); Settle(g); Set(g, Still); was = g.dealt; Cast(g, 4);
             Assert.AreEqual(JsMath.Round(System.Math.Max(8 * q.Atk, g.team[0].Sp.Hit * g.team[0].Atk) * g.atkMul), g.dealt - was, 1);
-            g.team[2].Sp = Data.Heroes[2][1].Sp.Clone(); Settle(g); Set(g, Still); Cast(g, 2); Settle(g); foreach (var h in g.team) h.ShSrc.Clear(); Set(g, Still); Cast(g, 4);
+            g.team[2].Sp = AbilitySets.VariantOf("Thorne Mossback", "shield").sp.Clone(); Settle(g); Set(g, Still); Cast(g, 2); Settle(g); foreach (var h in g.team) h.ShSrc.Clear(); Set(g, Still); Cast(g, 4);
             foreach (var h in g.team) Assert.AreEqual(g.team[2].Sp.Pow, h.ShSrc.Where(x => x.Key == "sp4").Sum(x => x.Val), 1e-6);
         }
 

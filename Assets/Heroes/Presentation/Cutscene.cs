@@ -292,7 +292,7 @@ namespace Heroes.Presentation
         // preview queue (HTML CDQ): kinds waiting to play one after another
         readonly Queue<string> queue = new Queue<string>();
         /// <summary>Kinds PreviewAll plays: every hero kind in the HTML's order, the boss-only kinds, then the finisher.</summary>
-        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "surge", "stoke", "swell", "bloom", "banish", "bash", "sunspot", "castnet", "wall", "kiln", "longshot", "reread", "finisher" };
+        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "surge", "stoke", "swell", "bloom", "banish", "bash", "sunspot", "castnet", "wall", "kiln", "longshot", "reread", "hightide", "doublestep", "finisher" };
 
         // ------------------------------------------------------------------ rules hold (HTML cdSync, cdHold, cdTick, cdTime)
 
@@ -576,7 +576,7 @@ namespace Heroes.Presentation
             double d = e.Num("d");
             double hpBefore = fx.shown.bossHp;
             if (d > 0) fx.Numbers.BossHit(d, shot.c, true, fx.BossCentre);
-            if (fx.Boss.View != null) fx.Boss.View.Hit(d, true, shot.c);
+            if (fx.Boss.View != null && (d > 0 || shot.kind != "kiln")) fx.Boss.View.Hit(d, true, shot.c);   // Vessa only sets her kiln down: nothing reaches the boss yet
             if (d > 0) fx.Boss.Flinch();
             // a killing hit swaps g.boss in the same frame: drop the old boss's bar to zero now, the death plays after
             if (fx.G.boss.D != fx.shown.bossDef) fx.shown.SetBoss(0, fx.shown.bossMax);
@@ -1049,13 +1049,14 @@ namespace Heroes.Presentation
             { "swell", "Heals more with every Tide gem" }, { "bloom", "Turns a colour into an ally's colour" },
             { "banish", "Shatters her own colour and stops it falling" }, { "bash", "Hits with the shield he kept" }, { "sunspot", "Lights the middle gem" },
             { "castnet", "Sinks the Tide gems and heals" }, { "wall", "Matches shield the hero above" }, { "kiln", "Gathers heat, then one huge hit" },
-            { "longshot", "Your next matches grow by one" }, { "reread", "Repeats an ally's ability" },
+            { "longshot", "Your next matches grow by one" }, { "reread", "Repeats an ally's ability" }, { "hightide", "The bottom row comes round to the top" },
+            { "doublestep", "An extra swap in each move" },
         };
 
         static string Fmt(double v) => Math.Abs(v - Math.Round(v)) < 0.005 ? ((long)Math.Round(v)).ToString() : v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Kinds whose result plays on the hero cards, so the camera and the bottom bar leave the card row clear.</summary>
-        static bool LandsOnCards(string kind) => kind == "shield" || kind == "selfshield" || kind == "healx" || kind == "rally" || kind == "revive" || kind == "rekindle" || kind == "swell";
+        static bool LandsOnCards(string kind) => kind == "shield" || kind == "selfshield" || kind == "healx" || kind == "rally" || kind == "revive" || kind == "rekindle" || kind == "swell" || kind == "hightide";
 
         static string CapFor(CineShot s)
         {

@@ -56,30 +56,45 @@ namespace Heroes.Logic
         static double D(Dictionary<string, object> o, string k) => o.TryGetValue(k, out var v) && v is double x ? x : 0;
         static string S(Dictionary<string, object> o, string k) => o.TryGetValue(k, out var v) ? v as string : null;
 
-        /// <summary>The fight's options from a header.</summary>
+        static List<AbilityPick> AbilityPicks(Dictionary<string, object> o) => !(o.TryGetValue("abilities", out var al) && al is List<object> l) ? new List<AbilityPick>() : l.Cast<Dictionary<string, object>>().Select(a =>
+        {
+            var s = a["sp"] as Dictionary<string, object>;
+            return new AbilityPick
+            {
+                Hero = S(a, "hero"), Need = D(a, "need"),
+                Sp = s == null ? null : new SpDef { Name = S(s, "Name"), Kind = S(s, "Kind"), Text = S(s, "Text"), Pow = D(s, "Pow"), Hit = D(s, "Hit"), Rest = D(s, "Rest"), Heal = D(s, "Heal"), Moves = D(s, "Moves"), Cap = D(s, "Cap") },
+            };
+        }).ToList();
+        static List<PiecePick> PiecePicks(Dictionary<string, object> o) => o.TryGetValue("pieces", out var pl) && pl is List<object> l ? l.Cast<Dictionary<string, object>>().Select(p => new PiecePick { Hero = S(p, "hero"), Key = S(p, "key") }).ToList() : new List<PiecePick>();
+
+        /// <summary>The fight's options from a header, with every hero's ability and piece as they were when it was played.</summary>
         public static GameOptions Options(Dictionary<string, object> head)
         {
             var o = (Dictionary<string, object>)head["options"];
             var team = ((List<object>)o["team"]).Cast<Dictionary<string, object>>()
                 .Select(t => t.TryGetValue("pair", out var p) && p is bool pb && pb ? TeamPick.Pair(I(t, "c"), I(t, "pick")) : TeamPick.Of(I(t, "pick"))).ToArray();
-            var ab = o.TryGetValue("abilities", out var al) && al is List<object> abl ? abl.Cast<Dictionary<string, object>>().Select(a =>
+            var ab = AbilityPicks(o); var pc = PiecePicks(o);
+            if (head.TryGetValue("defaults", out var dd) && dd is Dictionary<string, object> def)
             {
-                var s = a["sp"] as Dictionary<string, object>;
-                return new AbilityPick
+                foreach (var a in AbilityPicks(def)) if (!ab.Any(x => x.Hero == a.Hero)) ab.Add(a);
+                foreach (var p in PiecePicks(def)) if (!pc.Any(x => x.Hero == p.Hero)) pc.Add(p);
+            }
+            else if (head.TryGetValue("team", out var tl) && tl is List<object> heroes)
+                // A log from before the defaults were written down: a hero with no pick had the default of its day.
+                foreach (var h in heroes.Cast<Dictionary<string, object>>())
                 {
-                    Hero = S(a, "hero"), Need = D(a, "need"),
-                    Sp = s == null ? null : new SpDef { Name = S(s, "Name"), Kind = S(s, "Kind"), Text = S(s, "Text"), Pow = D(s, "Pow"), Hit = D(s, "Hit"), Rest = D(s, "Rest"), Heal = D(s, "Heal"), Moves = D(s, "Moves"), Cap = D(s, "Cap") },
-                };
-            }).ToArray() : null;
-            var pc = o.TryGetValue("pieces", out var pl) && pl is List<object> pcl ? pcl.Cast<Dictionary<string, object>>().Select(p => new PiecePick { Hero = S(p, "hero"), Key = S(p, "key") }).ToArray() : null;
-            var tw = o.TryGetValue("tweaks", out var tl) && tl is List<object> twl ? twl.Select(x => x is Dictionary<string, object> t ? new BossTweak { Hp = D(t, "hp"), Dmg = D(t, "dmg"), Par = I(t, "par"), Pat = t.TryGetValue("pat", out var pt) && pt is List<object> ps ? ps.Cast<string>().ToArray() : null } : null).ToArray() : null;
+                    var f = Data.FormerOf(S(h, "name")); if (f == null) continue;
+                    if (S(h, "kind") == f.Sp.Kind && !ab.Any(x => x.Hero == f.Hero)) ab.Add(new AbilityPick { Hero = f.Hero, Need = f.Need, Sp = f.Sp.Clone() });
+                    if (f.Piece != null && !pc.Any(x => x.Hero == f.Hero)) pc.Add(new PiecePick { Hero = f.Hero, Key = f.Piece });
+                }
+            var tw = o.TryGetValue("tweaks", out var twv) && twv is List<object> twl ? twl.Select(x => x is Dictionary<string, object> t ? new BossTweak { Hp = D(t, "hp"), Dmg = D(t, "dmg"), Par = I(t, "par"), Pat = t.TryGetValue("pat", out var pt) && pt is List<object> ps ? ps.Cast<string>().ToArray() : null } : null).ToArray() : null;
             return new GameOptions
             {
                 Seed = I(o, "seed"), Team = team, Mode = S(o, "mode") ?? "moves", Lab = Lab.Parse(S(o, "lab")),
                 Contracts = o.TryGetValue("contracts", out var cl) && cl is List<object> cs ? cs.Cast<string>().ToArray() : new string[0],
                 Boss = o.TryGetValue("boss", out var b) && b is double bd ? (int?)(int)bd : null,
                 Bosses = o.TryGetValue("bossList", out var bl) && bl is List<object> bs ? bs.Select(x => (int)(double)x).ToArray() : null,
-                Level = Math.Max(1, I(o, "level")), Rank = I(o, "rank"), Abilities = ab, Pieces = pc, Tweaks = tw,
+                Level = Math.Max(1, I(o, "level")), Rank = I(o, "rank"), Abilities = ab.ToArray(), Pieces = pc.ToArray(), Tweaks = tw,
             };
         }
 

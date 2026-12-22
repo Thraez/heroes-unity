@@ -99,11 +99,35 @@ namespace Heroes.Tests.EditMode
         // CinderSwarm 1b2c7272110b8a2985814be110e08d49.
         // Retired with boss damage 6 in a run (RunDmg, was 5), 18 Dec (re-recorded with the harness outside Unity, which
         // reproduced all five hashes first; the four single fights do not change): RunOfThree bdb42c282fddb504a0620836843f78fe.
-        public const string RunOfThree = "6f3302e82e27e5e672d4f4b3fc366240";
-        public const string HollowColossus = "64e26d15b16f4c955d7d229371088886";
-        public const string RimeWarden = "c6cdebf1ed78026f40be2c5c403e11a9";
-        public const string VeilTyrant = "980d391ee94688ca52f94b039bdeda13";
-        public const string CinderSwarm = "5d00f304e0496da97a51dd5608f85de6";
+        // Retired with Kiln Pressure, Living Wall, Cast Net and Afterimage as defaults, 21 Dec (re-recorded with the harness outside Unity,
+        // which reproduced all five first): RunOfThree 6f3302e82e27e5e672d4f4b3fc366240,
+        // HollowColossus 64e26d15b16f4c955d7d229371088886,
+        // RimeWarden c6cdebf1ed78026f40be2c5c403e11a9,
+        // VeilTyrant 980d391ee94688ca52f94b039bdeda13,
+        // CinderSwarm 5d00f304e0496da97a51dd5608f85de6.
+        // Retired with High Tide as Mirel's default (docs/hero-roster.md), 21 Dec (re-recorded with the harness outside Unity,
+        // which reproduced all five first): RunOfThree 21c02df8f0e4af9da23c6cc9cad9ec11,
+        // HollowColossus d63a9551beca1818ca42f1ac5d482a6c,
+        // RimeWarden a391c91d6e0869182183009ffe8b99e4,
+        // VeilTyrant 69a92eb75476f14142c273e7784a501f,
+        // CinderSwarm 83477bc8e514b902d27d0e0c12add07e.
+        // Retired with Double Step is Sola's ability, 22 Dec (re-recorded with the harness outside Unity,
+        // which reproduced all five first): RunOfThree 40667c36af5297abfe80450060600846,
+        // HollowColossus 4cdf0b9e51323c6a14ff1063a531eca3,
+        // RimeWarden b78d13771c0dba603a8001101adde1be,
+        // VeilTyrant 5dd31562bf5edc70917d71b5bf086041,
+        // CinderSwarm 5afb1c99af7e14a4a0591f8b2d4d8184.
+        // Retired with Wren's bar at 9, 22 Dec (re-recorded with the harness outside Unity,
+        // which reproduced all five first): RunOfThree 7c5db250f946c26c2f2a378973961187,
+        // HollowColossus d6fa519ece39570f3ce015156e0f49ad,
+        // RimeWarden 1727afc8528eec5c827ad58daf1de3c0,
+        // VeilTyrant 793d9f7a401b2eda1d1871de8f5a6435,
+        // CinderSwarm e3c4e3b5e0093287f8bfb90e16a2c316.
+        public const string RunOfThree = "33de7ce82599a40720d133574270763f";
+        public const string HollowColossus = "a72766b1631f5d969bd5cabbcc0164f5";
+        public const string RimeWarden = "5b54759acca7e15e3447e8ca07f22ef8";
+        public const string VeilTyrant = "bb4366e3d856f9d16294056a36ab4032";
+        public const string CinderSwarm = "adbf44c8d5473b05fe9b01c5064903b7";
     }
 
     public class ParityTests

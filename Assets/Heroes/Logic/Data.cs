@@ -81,6 +81,7 @@ namespace Heroes.Logic
         // 15 Dec abilities, first batch (docs/abilities-new.md): Lio feed, Wren shatter, Mirel wash, Garro temper, Brann
         // rekindle, Oska without her heal. The old kinds stay in the rules; their numbers are in Presentation/Data/AbilitySets.cs
         // and Heroes > Data > Abilities switches the hero assets between the two sets.
+        // 21 Dec, final kits (docs/hero-roster.md): Vessa kiln, Thorne wall, Pell castnet, Mirel hightide. What they had before is in Former below.
         // 15 Dec ramp round (docs/abilities-new.md "Ramp round"): Oska surge, Pyra stoke, Mirel swell, Lio bloom. The kinds
         // they had before (nukex, burn, wash, feed) stay in the rules and in AbilitySets, and the Lab can pick any of them.
         // 15 Dec, owner's pick: Wren banishes her own colour (Eclipse, kind banish); her shatter is a Lab variant now.
@@ -89,32 +90,48 @@ namespace Heroes.Logic
         public static readonly HeroDef[][] Heroes = {
             new[] {
                 H("Pyra Flint", 0, 100, 28, 9, S("Stoke", "stoke", 2, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match, counting the move that filled the bar, add a move of burning, up to #cap more.", pow: 12, rest: 4, moves: 4, cap: 2)),
-                H("Vessa Coalheart", 1, 115, 32, 10, S("Kiln Burst", "nuke", 10, "One huge hit: #hitx attack.")),
+                H("Vessa Coalheart", 1, 115, 32, 10, S("Kiln Pressure", "kiln", 9, "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that went off meanwhile, up to #cap blasts. Fires early if that would finish the boss.", rest: 2, moves: 3, cap: 3)),
                 H("Brann Ashward", 3, 170, 32, 11, S("Rekindle", "rekindle", 7, "Brings fallen heroes back at #pow% health and heals the rest #rest%. Half of any healing a hero can't use becomes a shield.", pow: 0.45, rest: 0.2, heal: 0.5)),
             },
             new[] {
-                H("Pell Shoreling", 0, 120, 28, 9, S("Siphon", "siphon", 8, "Hits for #hitx; every hero heals #pow% of the damage.", pow: 0.1)),
-                H("Mirel Tidecall", 1, 135, 28, 10, S("Undertow", "swell", 4, "Heals the team #rest%, then #pow% more for every Tide gem you match on the move that filled the bar and your next #moves, up to #cap gems.", pow: 0.02, rest: 0.05, moves: 3, cap: 8)),
+                H("Pell Shoreling", 0, 120, 28, 9, S("Cast Net", "castnet", 6, "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns. Each match a sunk gem makes right away heals #rest% more.", pow: 0.12, rest: 0.03)),
+                H("Mirel Tidecall", 1, 135, 28, 10, S("High Tide", "hightide", 5, "Hits for #hitx, heals standing heroes #pow% and moves the bottom row to the top. A column with a frozen gem, a shell or a lock stays still.", pow: 0.2)),
                 H("Oska Deepfang", 2, 120, 32, 10, S("Riptide", "surge", 2, "Hits for #hitx. Counts the Tide gems you match on the move that filled the bar and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 2, moves: 3, cap: 10)),
             },
             new[] {
                 H("Moss Tender", 0, 160, 26, 9, S("Rally", "rally", 5, "Fills every other hero's bar by #pow%. Hits for #hitx.", pow: 0.3)),
-                H("Thorne Mossback", 1, 185, 26, 10, S("Bark Ward", "shield", 6, "Every standing hero gets a #pow point shield. Hits for #hitx.", pow: 32)),
+                H("Thorne Mossback", 1, 185, 26, 10, S("Living Wall", "wall", 6, "Hits for #hitx. For the rest of this move and your next #moves, every gem you match gives #pow shield to the standing hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
                 H("Lio Briarshot", 2, 115, 34, 11, S("Overgrowth", "bloom", 2, "Turns up to #pow gems of the most common colour into the colour of another standing hero, picked at random. Hero pieces keep their colour.", pow: 5)),
             },
             new[] {
                 H("Dawn Kestrel", 0, 115, 28, 9, S("Glare", "stun", 6, "The boss's next attack waits #pow{ more move| more moves}. Hits for #hitx.", pow: 1)),
-                H("Sola Brightstep", 1, 120, 28, 10, S("Quickstep", "frenzy", 6, "Rush: for #pow seconds the boss can't attack. Swaps still count for score. The clock waits while gems fall, and this bar stays empty until the rush ends. Hits for #hitx.", pow: 6, rest: 0.4)),
+                H("Sola Brightstep", 1, 120, 28, 10, S("Double Step", "doublestep", 6, "Hits for #hitx. For your next #moves moves you get an extra swap first, and it costs no move.", moves: 3)),
                 H("Garro Sunhammer", 3, 160, 32, 11, S("Sunforge", "temper", 3, "Turns up to #pow random plain Sun gems into blasts.", pow: 2)),
                 H("Orrin Stonevow", 1, 195, 26, 10, S("Bulwark", "selfshield", 6, "Puts a #pow shield on himself. Hits for #hitx. Passive: above 30% health, he takes strikes aimed at a hero beside him, at half damage.", pow: 40), passive: "guard"),
             },
             new[] {
                 H("Vey Duskling", 0, 115, 30, 9, S("Shade Mark", "hex", 5, "The boss takes 50% more damage for #pow{ move| moves}. Hits for #hitx.", pow: 2)),
-                H("Wren Gloamweaver", 1, 125, 28, 10, S("Eclipse", "banish", 4, "Breaks every Dusk gem not in a shell, and no new Dusk gems fall for your next #pow{ swap| swaps}.", pow: 2)),
+                H("Wren Gloamweaver", 1, 125, 28, 9, S("Eclipse", "banish", 4, "Breaks every Dusk gem not in a shell, and no new Dusk gems fall for your next #pow{ swap| swaps}.", pow: 2)),
                 H("Ione Duskward", 3, 110, 36, 11, S("Night Cut", "lastx", 9, "Hits for #hitx, plus up to #powx more as your team loses health.", pow: 22)),
                 H("Quill Marrow", 2, 120, 28, 9.5, S("Stash", "stash", 6, "Lifts one plain Dusk gem into a stash slot, and a new gem takes its place. Tap a plain gem to drop it there. That costs a move. Hits for #hitx.")),
             },
         };
+
+        /// <summary>
+        /// What a hero had by default before its default changed: the bar, the ability and the piece power (null: that part did
+        /// not change). Two readers: play logs from before 21 Dec 2026, which name a default ability only by its kind
+        /// (PlayReplay), and the Lab's ability switch, which still offers these (Presentation/Data/AbilitySets.cs).
+        /// </summary>
+        public sealed class FormerDef { public string Hero, Piece; public double Need; public SpDef Sp; }
+        public static readonly FormerDef[] Former = {
+            new FormerDef { Hero = "Vessa Coalheart", Need = 10, Sp = S("Kiln Burst", "nuke", 10, "One huge hit: #hitx attack.") },
+            new FormerDef { Hero = "Thorne Mossback", Need = 10, Sp = S("Bark Ward", "shield", 6, "Every standing hero gets a #pow point shield. Hits for #hitx.", pow: 32) },
+            new FormerDef { Hero = "Pell Shoreling", Need = 9, Sp = S("Siphon", "siphon", 8, "Hits for #hitx; every hero heals #pow% of the damage.", pow: 0.1) },
+            new FormerDef { Hero = "Mirel Tidecall", Need = 10, Piece = "spring", Sp = S("Undertow", "swell", 4, "Heals the team #rest%, then #pow% more for every Tide gem you match on the move that filled the bar and your next #moves, up to #cap gems.", pow: 0.02, rest: 0.05, moves: 3, cap: 8) },
+            new FormerDef { Hero = "Sola Brightstep", Need = 10, Sp = S("Quickstep", "frenzy", 6, "Rush: for #pow seconds the boss can't attack. Swaps still count for score. The clock waits while gems fall, and this bar stays empty until the rush ends. Hits for #hitx.", pow: 6, rest: 0.4) },
+            new FormerDef { Hero = "Wren Gloamweaver", Need = 10, Piece = "moth", Sp = S("Eclipse", "banish", 4, "Breaks every Dusk gem not in a shell, and no new Dusk gems fall for your next #pow{ swap| swaps}.", pow: 2) },
+        };
+        public static FormerDef FormerOf(string hero) { foreach (var f in Former) if (f.Hero == hero) return f; return null; }
 
         public const double WantHurt = 0.6, WantAbility = 0.9;   // charge the 'hurt' and 'ability' wants give
         static string Plain(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
@@ -131,7 +148,7 @@ namespace Heroes.Logic
         };
 
         // Wren's first piece power (the hero pieces in her row count as side by side). The owner swapped it for Moth on 16 Dec
-        // as too complicated; the rules still know the key "thread".
+        // as too complicated, and Moth made way for Afterimage on 21 Dec. Both stay in the Lab.
         public static readonly PiecePowerDef ThreadPower = new PiecePowerDef("thread", "Thread", true, "The hero pieces in my row count as side by side.");
         // Hero pieces (switch 'heropieces'): what a hero's gem on the board does, by hero name. Passive: works while the piece
         // sits there. Otherwise it fires when the piece is cleared. A hero without an entry has a piece with no power.
@@ -142,10 +159,10 @@ namespace Heroes.Logic
             { "Vey Duskling", new PiecePowerDef("shade", "Shade", true, "Matches through me or beside me hit 25% harder.") },
             { "Pell Shoreling", new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a Tide glow and counts as Tide, whatever gem lies under it.") },
             { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was, once per boss attack.") },
-            { "Mirel Tidecall", new PiecePowerDef("spring", "Spring", true, "A match through me or beside me heals standing heroes 2% of their health.") },
+            { "Mirel Tidecall", new PiecePowerDef("buoy", "Buoy", true, "Once a move, when I reach the bottom row, I heal standing heroes 10% of their health.") },
             { "Thorne Mossback", new PiecePowerDef("bark", "Bark", true, "The hero above my column takes half damage from normal boss hits, spikes and embers, but not from megas.") },
             { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move outside a rush, I can swap with a gem beside me without making a match, and it costs no move.") },
-            { "Wren Gloamweaver", new PiecePowerDef("moth", "Moth", false, "When I am cleared, I wait for the gems to land, then set off the nearest free blast.") },
+            { "Wren Gloamweaver", new PiecePowerDef("afterimage", "Afterimage", false, "When I am cleared, I break the plain gems that land where my match was, or only the one that lands where I was if something else cleared me.") },
             { "Brann Ashward", new PiecePowerDef("hearth", "Hearth", true, "Gems beside me can't freeze, and after each move every Ember gem beside me hits the boss.") },
             { "Oska Deepfang", new PiecePowerDef("hook", "Hook", false, "When I am cleared, up to two nearby plain Tide gems move next to where I was.") },
             { "Lio Briarshot", new PiecePowerDef("graft", "Graft", false, "When I am cleared, the plain gems beside me turn the colour of the standing hero above my column.") },
@@ -156,7 +173,8 @@ namespace Heroes.Logic
         };
         // Other powers a hero's piece can be given for one fight (GameOptions.Pieces, the Lab's ability switch).
         public static readonly Dictionary<string, PiecePowerDef[]> PieceOptions = new Dictionary<string, PiecePowerDef[]> {
-            { "Wren Gloamweaver", new[] { new PiecePowerDef("afterimage", "Afterimage", false, "When I am cleared, I break the plain gems that land where my match was. If I was cleared some other way, only the one that lands where I was."), ThreadPower } },
+            { "Wren Gloamweaver", new[] { new PiecePowerDef("moth", "Moth", false, "When I am cleared, I wait for the gems to land, then set off the nearest free blast."), ThreadPower } },
+            { "Mirel Tidecall", new[] { new PiecePowerDef("spring", "Spring", true, "A match through me or beside me heals standing heroes 2% of their health.") } },
             { "Oska Deepfang", new[] { new PiecePowerDef("dive", "Dive", true, "Once a move, after I fall two rows in all, I break up to two gems below me.") } },
         };
         public static PiecePowerDef PieceOption(string hero, string key)
@@ -169,6 +187,7 @@ namespace Heroes.Logic
         public static bool LongshotPrisms = true;
         // Not const, so RulesTuning (presentation) can tune them.
         public static double SpringHeal = 0.02;   // share of each standing hero's health, at most once per resolve step
+        public static double BuoyHeal = 0.1;   // the same, when the piece reaches the bottom row, once a move
         public static double BarkTake = 0.5, BarkMegaTake = 1;   // share of a plain boss hit (spikes and embers too), and of a mega, that gets through
         public static double WaterCharge = 1;   // Watering: the same as a cracked shell
         public static int GlintWait = 1;   // Glint: moves
@@ -312,7 +331,7 @@ namespace Heroes.Logic
             new SwitchDef("counter", "Boss counter", "Boss counter: the boss's mega marks six squares of the board, two by three. Break the gem on each one before the mega lands to stop it and daze the boss. Each square left costs the target a third of its full health, or every hero a sixth when the mega hits the whole team. Damage no longer stops a mega, and a full Daze meter only holds it back. On the Colossus, Colossus roots take over when on"),
             new SwitchDef("combo", "Combo meter", "Combo meter: a move's gem damage adds up beside the boss, and every link of a chain raises one damage boost. When the chain ends, the last boost counts for every gem hit of the move, and the extra lands as one last hit. Ability hits are not part of it"),
             new SwitchDef("boardcast", "Casts read the board", "Casts read the board: an ability grows with what is on the board when it goes off. Vessa hits 20% harder for each blast on the board not in a shell, up to 4. Thorne's shield is 15% bigger for each row his own piece sits down from the top, so it needs his piece on the board. The bonus shows on the hero's card before the cast"),
-            new SwitchDef("specialcombo", "Hero and blast combos", "Hero and blast combos: a hero piece caught by a blast or a prism does something extra, set by its piece power. Anvil (Vessa's) breaks the plain gems around it after the gems land. Spring (Mirel's) heals standing heroes for each gem broken. Bark (Thorne's) shields the hero above each gem broken. Light Feet (Sola's) fills every bar a little. Moth (Wren's) sets off one more blast. Temper adds nothing, since it already widens the blast. Any other power hits the boss once. Needs Hero pieces"),
+            new SwitchDef("specialcombo", "Hero and blast combos", "Hero and blast combos: a hero piece caught by a blast or a prism does something extra, set by its piece power. Anvil (Vessa's) breaks the plain gems around it after the gems land. Buoy and Spring (Mirel's) heal standing heroes for each gem broken. Bark (Thorne's) shields the hero above each gem broken. Light Feet (Sola's) fills every bar a little. Moth (Wren's) sets off one more blast. Temper adds nothing, since it already widens the blast. Any other power hits the boss once. Needs Hero pieces"),
             new SwitchDef("roots", "Colossus roots", "Colossus roots: while its arm is raised for the Hollow Crush, roots grow on the board, four squares at first and up to six. Break the gem on each one and the arm drops and the boss is dazed. A shoot shows where the next root may grow. Clear the root it comes from and it withers. Each root left costs the target a third of its full health. It also leaves its spikes out and places only shells"),
             new SwitchDef("spread", "Spreading embers", "Spreading embers: the Cinder Swarm lights 2 embers on the first attack of every Wildfire cycle, and every move the fire spreads to a gem next to an ember; a spark shows where it goes next. A match next to an ember puts it out, and so does clearing its gem. When Wildfire lands it takes a share of every hero's health for each ember left, shown on its intent. With no ember left it fizzles and the swarm is dazed. Damage no longer stops Wildfire, and a full Daze meter only holds it back. Only the Cinder Swarm; works without Boss pieces"),
             new SwitchDef("icewall", "Ice wall", "Ice wall: while the Rime Warden charges Whiteout, a wall of ice stands on the line between two columns or two rows. Swap two gems across it to crack it: every link of that chain, the links an ability adds too, breaks one of its 3 layers. Chains from other swaps don't touch it. Break the last layer and the Warden is dazed. Each layer left costs the target two thirds of its full health. While the wall stands it chills no gems. Damage no longer stops Whiteout, and a full Daze meter only holds it back. Takes the place of Boss counter on this boss"),
@@ -351,7 +370,7 @@ namespace Heroes.Logic
         // Elements: ElBeats[a] = the colour a beats. Sun and Dusk beat each other, so both ways are x1.5.
         public static readonly int[] ElBeats = { 2, 0, 1, 4, 3 };
         public static double ElMul(int hc, int bc) => ElBeats[hc] == bc ? 1.5 : ElBeats[bc] == hc ? 0.75 : 1;
-        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell", "castnet", "wall" };
+        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell", "castnet", "wall", "hightide" };
         public static bool IsAmtPow(string kind) => AmtPow.Contains(kind);
         // The new abilities that change the board. With the Lab switch 'boardonly' they skip their own boss hit.
         public static bool IsBoardKind(string kind) => kind == "feed" || kind == "bloom" || kind == "shatter" || kind == "banish" || kind == "wash" || kind == "temper";

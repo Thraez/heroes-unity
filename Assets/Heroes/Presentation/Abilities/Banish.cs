@@ -19,6 +19,10 @@ namespace Heroes.Presentation.Abilities
     /// violet contact arc lands on the boss. One loose end flies to the ban row of the boss plate and ties a knot there, with three
     /// moths after it. The line "No Dusk gems for 6 swaps" is stamped over the board between its first two rows
     /// (<see cref="LineAt"/>, read from the cells).
+    /// The moon (<see cref="EclipseMoon"/>) slides over the board with the thread and covers it at the hit, its light standing out
+    /// round it; only her gems shine through. When the rules take them they fly apart (flip-dusk-shatter), and the moon shrinks into
+    /// the ban row of the boss plate as the sign that the colour stays away. Without the painted moon the older soft shadow crosses
+    /// the board and a loose end of the thread ties a knot at the ban row.
     /// No gems of her colour: the thread snaps in her hands, and the loose piece goes straight for the boss.
     /// Fast effects: fewer particles and no moths. Reduced motion: no shadow and no whip; the thread fades in over the gems
     /// with its knots and fades as they break.
@@ -30,7 +34,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The thread stays tied to the shuttle in the band and goes over to her figure in the row by itself.</summary>
         public override bool LeavesFromRow => false;
         readonly List<int> targets = new List<int>();
-        FxItem sweep, edge; Thread thread; bool wispy;
+        FxItem sweep, edge; Thread thread; EclipseMoon moon; bool wispy;
         static float MidY => (HeroesFx.Cell(0).y + HeroesFx.Cell(20).y) * 0.5f;
 
         static void Own(Game g, int c, List<int> cells)
@@ -44,11 +48,14 @@ namespace Heroes.Presentation.Abilities
         {
             var u = Tuning<ShatterTuning>.I;
             Own(s.G, s.c, targets);
-            ShatterSig.Build(targets, u, s.c);
+            ShatterSig.Clear();
             sweep = edge = null; thread = null; wispy = false;
+            moon = s.S != null ? EclipseMoon.Rise(s, u) : null;   // before the shells, so the gems it dooms shine on it
+            ShatterSig.Build(targets, u, s.c, moon != null);
+            if (moon != null) ShatterSig.Hold(moon.Go);
             if (s.S == null) return;
             thread = new Thread(s, u, targets);
-            if (s.Calm) return;   // no shadow sliding across the board
+            if (s.Calm || moon != null) return;   // no shadow sliding across the board
             sweep = s.Own(s.S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-2000, MidY + u.sweepY), u.sweepSize, Fx.Hdr(u.sweepColour, 0), FxMat.Alpha(), 9f, null, 0, true));
             edge = s.Own(s.S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(-2000, MidY + u.sweepY), new Vector2(u.edgeWidth, u.sweepSize.y * 0.8f), Fx.Hdr(u.edgeColour, 0), FxMat.Alpha(), 9f, null, 0, true));
         }
@@ -60,7 +67,7 @@ namespace Heroes.Presentation.Abilities
             float k = s.Win(u.sweepTime.x, u.sweepTime.y);
             if (s.Calm) { if (k > 0) ShatterSig.Show(float.MaxValue); return; }
             float x = Thread.SweepX(u, k);
-            if (k > 0 && !wispy) { wispy = true; Wisps(s, u); }
+            if (k > 0 && !wispy && moon == null) { wispy = true; Wisps(s, u); }
             float on = s.Win(u.sweepTime.x, u.sweepTime.x + 0.04f) * (1 - s.Win(u.sweepTime.y - 0.03f, u.sweepTime.y));
             if (sweep != null && sweep.Alive) { sweep.rt.anchoredPosition = new Vector2(x, MidY + u.sweepY); sweep.img.color = Fx.Hdr(u.sweepColour, u.sweepAlpha * on); }
             if (edge != null && edge.Alive) { edge.rt.anchoredPosition = new Vector2(x + u.sweepSize.x * 0.3f, MidY + u.sweepY); edge.img.color = Fx.Hdr(u.edgeColour, u.edgeAlpha * on); }
@@ -119,7 +126,7 @@ namespace Heroes.Presentation.Abilities
             var cells = real ? sp.Ints("cells") : null;
             if (cells != null && !Same(cells, targets))
             {
-                targets.Clear(); targets.AddRange(cells); ShatterSig.Build(targets, u, c);
+                targets.Clear(); targets.AddRange(cells); ShatterSig.Build(targets, u, c, moon != null); if (moon != null) { moon.Stay(); ShatterSig.Hold(moon.Go); }
                 if (thread != null) { thread.Release(); thread = new Thread(s, u, targets); }
             }
             if (!s.Calm) ShatterSig.Pull(u.tightShrink);
@@ -149,7 +156,8 @@ namespace Heroes.Presentation.Abilities
                 var list = new List<int>(targets); var board = s.fx != null ? s.fx.Board : null;
                 s.S.After(u.previewBreak, () => ShatterSig.Break(board, list, null, c), true);
             }
-            if (s.G != null && s.G.ban != null && s.G.ban.C == c) TieBan(s, u, thread != null ? thread.Cut : s.Card);
+            if (moon != null) { moon.Sign = s.G != null && s.G.ban != null && s.G.ban.C == c; if (targets.Count == 0) s.S.After(0.35f, moon.Go, true); }
+            else if (s.G != null && s.G.ban != null && s.G.ban.C == c) TieBan(s, u, thread != null ? thread.Cut : s.Card);
             BanLine(s, c);
             AbilityNotes.Show(s, sp);
         }
@@ -440,8 +448,8 @@ namespace Heroes.Presentation.Abilities
             Vector2 a = s.RowHold;
             for (int i = 1; i < nodes.Count; i++) { Segment(a, nodes[i], 0, 0); a = nodes[i]; }
             Show(0, float.MaxValue, 0, 0);
-            // it fades as the gems break (Release); with no gem to wait for, right after the hit
-            return s.Win(0.64f, 0.86f) * (gems > 0 ? 1 : 1 - s.Win(0.95f, 1.1f));
+            // it fades as the gems break (Release); until then only a trace of it is left, so it is not drawn across the heroes; with no gem to wait for, it goes right after the hit
+            return s.Win(0.64f, 0.86f) * (1 - (gems > 0 ? 0.75f : 1) * s.Win(0.95f, 1.1f));
         }
 
         // ---- full and Fast effects

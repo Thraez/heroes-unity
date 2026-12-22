@@ -284,20 +284,24 @@ Not wired yet. A sheet named here that is not in a fight's list must be added to
 
 ### What it costs
 
-Numbers from 18 Dec, after round 3. The limit for one fight was 28 MB, then 32 MB, and is 36 MB since round 3 put the mega
-break and the heal ribbons in every fight. The owner: "i dont mind the 32mb limit, i dont know the reason for the limit but i
-dont mind it being higher either i think". `FlipLoaderTests.NoTeamNeedsMoreThanThirtySixMegabytes` fails a fight past it. A
-fight loads only its own sheets (`FlipLoader`): about 19.4 MB that every fight needs (the five elements, the blast sweep, the
-prism bolt, the portal behind a charging boss, the gather, the three chain links, two tumbling bits, daze, shield-break,
-counter-break and heal-rise), then what the team and the boss add.
+Numbers from 22 Dec, with the Rares' own sheets (fourth batch, below). The limit for one fight was 28 MB, then 32, then 36
+when round 3 put the mega break and the heal ribbons in every fight, and is 40 since the Rares and the fusion sheets came
+together. 40 is the ceiling: from here on a new sheet has to shrink or replace an old one. The owner: "i dont mind the 32mb limit, i dont know
+the reason for the limit but i dont mind it being higher either i think".
+`FlipLoaderTests.NoTeamNeedsMoreThanFortyMegabytes` fails a fight past it, and logs the numbers here. A fight loads only
+its own sheets (`FlipLoader`): about 19.4 MB that every fight needs (the five elements, the blast sweep, the prism bolt, the
+portal behind a charging boss, the gather, the three chain links, two tumbling bits, daze, shield-break, counter-break and
+heal-rise), then what the team and the boss add.
 
 | Fight | MB |
 |---|---|
-| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 28.4 |
-| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Rime Warden | 33.2 |
+| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 37.2 |
+| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Colossus | 38.7 |
 
-That leaves 2.8 MB. The casts stay at the 288 px game copies: at the raw 384 px the worst fight would be about 41 MB.
-`portal-swirl` has 320 px cells since round 2 (384 before) to make room.
+Both count `flip-rise` (Revive meter or Wounded heroes, 0.5 MB) and the three fusion sheets (`fuselink`, 3.6 MB), which load only
+with their switches on. That leaves 1.3 MB, so a new sheet that
+is always loaded needs a higher limit or a smaller neighbour. The casts stay at the 288 px game copies: at the raw 384 px the
+worst fight would be about 43 MB. `portal-swirl` has 320 px cells since round 2 (384 before) to make room.
 
 They load when the fight starts or the next boss comes, and go 6 seconds after the fight. A sheet a boss wears for good (the Veil
 Tyrant's `shadow-wisp`, 1.9 MB) stays until the next fight starts. A fight left through the pause menu
@@ -345,6 +349,32 @@ Left out, and why:
 - `tumble-feather` has no use yet. `orb` was rejected in review in round 1 (it read as a plastic toy), then redone in round 3.
 - Vessa's smoke after the hit and her plate only play without her cast sheet, so smoke is not loaded for her.
 - Gather on hero cast wind-ups: not tried. Only the boss mega has a known hit time to land the snap on.
+
+## Fourth batch: the Rares' own sheets (22 Dec)
+
+Made in Blender by script, so each can be made again: `Tools/flipbooks/blender/`, raw frames in `heroes-art-raw/vfx-3`. What a
+kit loads beside the hero's own hit is in the `cast` table of `FlipLoader`.
+
+| Sheet | Cells | MB | Where |
+|---|---|---|---|
+| `kiln` | 144 x 184, 20 parts, not a film | 0.51 | Vessa, Kiln Pressure: the kiln on the ledge. `KilnProp` lays its body, doors and crown over each other from the rules' state |
+| `kiln-jet` | 168 x 224, 12 frames | 0.43 | The fire from its crown to the boss at the end, once more for each kept blast (`KilnPressure.Pour`) |
+| `tide-surge` | 432 x 144, 12 frames | 0.71 | Mirel, High Tide: the wave that carries the bottom row up (`BoardFx.Tide`), and the water behind the heroes as they heal (`HighTide`) |
+| `tide-crown` | 184 x 108, 12 frames | 0.23 | Mirel's piece Buoy: the splash it sits in (`BuoyWater`) |
+| `bark-plate` | 160, 24 frames | 0.59 | Thorne, Living Wall: a plate grows on frames 0 to 9 and bursts on 10 to 23 (`LivingWall`, `BarkPlates`), and the guard plate of his piece Bark |
+| `bark-root` | 104 x 200, 16 frames | 0.32 | One board cell of the root that climbs a column to the hero |
+| `sun-step` | 200, 16 frames | 0.61 | Sola, Double Step: the twirl of ribbons on the boss, on both gems of the free swap and under Light Feet (`SolaTwin`) |
+| `sun-orbit` | 200 x 100, a loop of 16 | 0.31 | The ribbon round her copy while the next swap is free |
+| `corona` | 176, a loop of 12 | 0.35 | Wren, Eclipse: light round the moon, and round its small sign on the boss plate (`EclipseMoon`) |
+| `dusk-shatter` | 192, 12 frames | 0.42 | Each Dusk gem cracks (two frames, held) and flies apart (`ShatterSig`) |
+| `shade` | 128, a loop of 12 | 0.19 | Wren's piece Afterimage: the shadow on each cell that will be cut (`ShadeCut`) |
+| `rise` | 200, 12 frames | 0.46 | Wings of light behind a hero who stands up again, in its colour (`FeatureFx.Revive`) |
+
+Two stills came with them and are not flipbooks, so nothing frees them: `bark-plate.png` (whole, cracked, nearly gone; 0.09 MB,
+next to the flipbook `flip-bark-plate`) and `vessa-anvil.png` (anvil and hammer, 0.03 MB).
+
+The older sheets the Rares still play: `cast-fire` and `ring` (Vessa), `cast-water` and `heal-bloom` (Mirel), `smoke` (Thorne),
+`slash-arc` (Sola and Wren) and `shadow-wisp` (Wren). `orb` and `water-wave` are still played nowhere in a fight.
 
 ## Fusions (Lab `fuselink`, round 1)
 

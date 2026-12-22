@@ -64,7 +64,7 @@ namespace Heroes.Presentation
 
         [Header("Grove")]
         [Tooltip("The bark slab breaks: brown dust, and the bark his storyboard throws.")]
-        public Look[] thorne = { new Look { sheet = "flip-smoke", tint = C(0.62f, 0.47f, 0.3f), width = 400, turn = 0, bright = 1f, life = 0.8f, foot = 0.3f } };
+        public Look[] thorne = { new Look { sheet = "flip-smoke", tint = C(0.62f, 0.47f, 0.3f), width = 330, turn = 0, bright = 1f, life = 0.55f, foot = 0.3f, offset = new Vector2(0, -90) } };
         [Tooltip("Thorne: the roots that break out of the ledge at the front of each runner, behind the heroes.")]
         public Look thorneRoots = new Look { sheet = "flip-root-burst", width = 270, bright = 1f, foot = 0.11f, life = 0.9f };
         [Tooltip("Leaves and thorns burst round the boss and hold it: his own cast sheet, centred on the boss.")]
@@ -119,9 +119,9 @@ namespace Heroes.Presentation
             switch (kind)
             {
                 case "nuke": case "kiln": return vessa; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
-                case "swell": case "healx": return mirel; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
+                case "swell": case "healx": case "hightide": return mirel; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
                 case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": case "longshot": return lio; case "rally": return moss;
-                case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": return orrin; case "frenzy": return sola;
+                case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": return orrin; case "frenzy": case "doublestep": return sola;
                 case "banish": return wren; case "lastx": return ione; case "hex": return vey; case "stash": case "reread": return quill;
                 default: return none;
             }
@@ -133,7 +133,7 @@ namespace Heroes.Presentation
             switch (kind)
             {
                 case "rekindle": case "revive": return new[] { brannHealed };
-                case "swell": case "healx": return new[] { mirelHealed };
+                case "swell": case "healx": case "hightide": return new[] { mirelHealed };
                 case "siphon": case "castnet": return new[] { pellHealed };
                 case "surge": case "nukex": return new[] { oskaWave };
                 case "shield": return new[] { thorneRoots };

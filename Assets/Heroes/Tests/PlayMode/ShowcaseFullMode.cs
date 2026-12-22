@@ -9,7 +9,7 @@ namespace Heroes.Tests.PlayMode
 {
     /// <summary>
     /// Full-mode cutscenes (fast effects off, the default): the director holds the rules 0.9 s before the cine runs and
-    /// 0.3 s after the hit, so a cast lasts about 2.4 s on the cutscene clock. Casts Vessa's nuke and writes
+    /// 0.3 s after the hit, so a cast lasts about 2.4 s on the cutscene clock. Casts Vessa's Kiln Pressure and writes
     /// _run/fx/full-kind-tMS.png at fixed points of that clock, and checks the rules really were held. Run alone with
     /// -testCategory Showcase. FxCapture runs at a fixed 60 fps.
     /// </summary>
@@ -72,7 +72,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 });
             CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
-            yield return Cast("nuke", 0);
+            yield return Cast("kiln", 0);   // her ability since the Rare kits; the clock is the same for every kind
             Assert.Pass();
         }
     }

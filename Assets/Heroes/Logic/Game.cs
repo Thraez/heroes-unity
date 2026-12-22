@@ -157,6 +157,7 @@ namespace Heroes.Logic
     // Kind "wall" (Thorne) shields the hero over each matched gem for Per, at most Cap per hero per move: Got is what each slot
     // got in move GotMade. Kind "kiln" (Vessa) counts the blasts that go off (N, at most Cap) and ends in one hit of Base plus
     // Per for each, in attacks.
+    // Kind "doublestep" (Sola): N is 1 while this move's free swap is ready and 0 once it is used (Rules.FreeSwapReady).
     public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per, Base; public double[] Got; public int GotMade = -1; }
     // What the last main ability did, for Quill's Reread: who cast it, and the damage (before the boss's own multipliers),
     // healing (a share of health, and a flat part) and shields (by slot) it has given so far. An ability that pays later (a
@@ -199,7 +200,7 @@ namespace Heroes.Logic
         public List<Burn> burns = new List<Burn>();
         public List<Ramp> ramps = new List<Ramp>();
         public CastLog last;             // the last main ability used, Reread itself left out
-        public int netMove = -1;         // the move (made) Pell's Cast Net last sorted the board in
+        public int netMove = -1;         // the move (turn) Pell's Cast Net last sorted the board in
         public SunMark sun;              // Dawn's Sunspot while it is lit, else null
         public int[] own = new int[5];   // gems matched per colour in the move in play (cleared when the next move starts)
         public int links;                // resolve steps since the last swap, the cascades of its casts included (Data.MoveLinkMax)
@@ -210,6 +211,8 @@ namespace Heroes.Logic
         public string offerWhy = "";
         public string mode;
         public int made, ticks, pendTick;
+        public int turn;            // made, but a Double Step's free swap and the paid one after it are one turn: the once a move limits read this
+        public bool pair;           // a free swap has opened a turn, and its paid move has not come yet
         public double tickT, rush;
         public double rushMax;      // the rush's length when it started (or was topped up), for a countdown bar
         public double rushRest;     // grace after each resolve, from the rush ability's Rest
@@ -254,15 +257,17 @@ namespace Heroes.Logic
         public List<int> hpq;       // slots whose piece is off the board, in the order they were cleared
         public int[] hpIn;          // for a queued slot: its piece is this many new gems away (1: the next one), or 0 while not on its way
         public int[] hpFires;       // how often each slot's piece power worked
-        public int hpStepMade;      // the move (made) Sola's free step was last used on
+        public int hpStepMade;      // the move (turn) Sola's free step was last used on
         public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed
         public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
         public int[] hpDive;        // Dive: rows each slot's piece has fallen in move hpDiveMove, or -1 once it has dived
         public int hpDiveMove;
-        public int hpMove;          // the move (made) that hpPaid and hpJoint are about
+        public bool[] hpLow;        // Buoy: each slot's piece stood in the bottom row at the last look
+        public int[] hpLowMove;     // and the move (turn) it last healed in
+        public int hpMove;          // the move (turn) that hpPaid and hpJoint are about
         public bool[] hpPaid;       // slots that had their side by side charge this move
         public bool hpJoint;        // the joint hit landed this move
-        public int hpTopMove;       // the move (made) that the biggest match below is about
+        public int hpTopMove;       // the move (turn) that the biggest match below is about
         public double hpTop, hpTopSeen;         // Ditto: that match's hit before the boss's own multipliers, and the damage it did
         public int hpTopC, hpTopSlot;           // and its colour and the hero who hit
         public int hpTeams, hpJoints;           // side by side groups paid, and joint hits

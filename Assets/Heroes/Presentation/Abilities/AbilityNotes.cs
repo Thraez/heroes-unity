@@ -42,13 +42,15 @@ namespace Heroes.Presentation.Abilities
                         if (g != null && g.con != null && g.con.Contains("halfheal")) share *= 0.5;
                         return "Healed " + Pct(share) + ", more with every " + Col(e.Int("c")) + " gem";
                     }
-                case "banish": { int n = e.Ints("cells") != null ? e.Ints("cells").Count : 0; return n + " " + Col(e.Int("from")) + (n == 1 ? " gem" : " gems") + " shattered, none fall for " + e.Int("swaps") + " swaps"; }
+                case "banish": { int n = e.Ints("cells") != null ? e.Ints("cells").Count : 0; string col = Col(e.Int("from")); return (n == 0 ? "No " + col + " gems fall for " : n + " " + col + (n == 1 ? " gem" : " gems") + " shattered, none fall for ") + e.Int("swaps") + " swaps"; }
                 case "bash": { int b = (int)e.Num("bash"); return b > 0 ? "Shield bash +" + b : "Shield raised"; }
                 case "castnet":
                     {
                         int n = e.Int("n"); if (!e.Bool("sort")) return "Team healed, the net is out until your next move";
                         return n == 0 ? Col(e.Int("c")) + " gems sunk" : Col(e.Int("c")) + " gems sunk into " + n + (n == 1 ? " match" : " matches");
                     }
+                case "hightide": { int n = e.Int("n"), cols = e.Ints("cols") != null ? e.Ints("cols").Count : 0; return cols == 0 ? "Team healed, no column could turn" : n == 0 ? "The bottom row is on top" : "The bottom row is on top: " + n + (n == 1 ? " match" : " matches"); }
+                case "doublestep": return "An extra swap in each of your next " + e.Int("moves") + " moves";
                 case "wall": return "Matches shield the hero above them";
                 case "kiln": return "Gathering heat for " + e.Int("moves") + (e.Int("moves") == 1 ? " move" : " moves");
                 case "longshot": { int n = e.Int("n"); return n == 1 ? "Your next match grows by one" : "Your next " + n + " matches grow by one"; }
