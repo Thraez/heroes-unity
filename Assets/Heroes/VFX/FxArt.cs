@@ -45,6 +45,7 @@ namespace Heroes.VFX
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow", "flip-cast-light", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
+            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -54,6 +55,7 @@ namespace Heroes.VFX
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
+            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -98,6 +100,10 @@ namespace Heroes.VFX
             { "flip-counter-break", new FlipSheet(5, 4, 20, 24, false, 5, false, 12, 20) },   // 256 px: a shell cracks, bursts on frame 4 and leaves a glow (BossStage.MegaBreak)
             { "flip-heal-rise", new FlipSheet(3, 4, 12, 15, false, 4, true, 9, 12) },          // every second frame, 168 x 174: ribbons rise beside a healed hero's face (HeroesFx.HealRise)
             { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                    // 180 x 128 cells: a ball of energy with two rings (not played yet)
+            // Lab 'fuselink': two special gems fused, simulated in Blender (Tools/flipbooks/fuse_sim.py, fuse_pack.py), played by FusionFx
+            { "flip-fuse-cross", new FlipSheet(5, 4, 20, 48, false, 5, true) },      // 256 x 160: one arm of the wide cross, torn from the left edge to the right
+            { "flip-fuse-rain", new FlipSheet(5, 4, 20, 40, false, 8, true) },       // light thrown up from 0.38 of its height, then falling
+            { "flip-fuse-wave", new FlipSheet(5, 4, 20, 48, false, 11) },            // 288 px: one wave over the whole board
         };
 
         /// <summary>Every flipbook by name.</summary>

@@ -20,6 +20,10 @@ namespace Heroes.Presentation
         static float BoardT => HeroesFx.Cell(0).y + 100;
         static float BoardB => HeroesFx.Cell(24).y - 100;
 
+        static Vector2 Centre => new Vector2((BoardL + BoardR) / 2, (BoardB + BoardT) / 2);
+        /// <summary>The board's square in play px.</summary>
+        internal static Rect Square => Rect.MinMaxRect(BoardL, BoardB, BoardR, BoardT);
+
         // ================================================================== match
 
         public static void Match(BoardFx b, GameEvent e)
@@ -271,7 +275,7 @@ namespace Heroes.Presentation
         /// soft core glow and a few sparks. The flash is white for flashWhiteTime (one or two frames), then the gem's own
         /// colour. <paramref name="heat"/> 0..1 makes it stronger (chain escalation), never whiter.
         /// </summary>
-        static void Pop(BoardFx b, FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null, float flashMul = 1f)
+        internal static void Pop(BoardFx b, FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null, float flashMul = 1f)
         {
             if (j < 0 || j >= 25 || c < 0 || c > 4) return;
             var tk = Tuning<BoardLookTuning>.I;
@@ -572,15 +576,7 @@ namespace Heroes.Presentation
                         if (!singleCentre) Frame(fx, p, Color.white, 2);
                         // one name for the whole move, gold at the board centre (the fusion skips its own name for prism + prism):
                         // a dark plate behind it and a solid dark edge, so it holds over the white of the board
-                        if (fx.Numbers != null)
-                        {
-                            var dn = Tuning<DamageNumbersTuning>.I;
-                            b.Tag(BoardFx.TagClear, () =>
-                            {
-                                Plate(S, centre, tk.b4PlateSize, tk.b4PlateColour, tk.b4LabelLife, dn.stampRise, dn);
-                                EdgedLabel(fx, "BOARD CLEAR", centre, tk.b4LabelColour, tk.b4LabelSize, tk.b4LabelLife, dn.stampRise, dn.stampPopFrom, tk.b4LabelEdge, tk.b4LabelEdgePx, tk.b4LabelOutline);
-                            });
-                        }
+                        ClearName(b);
                         break;
                     }
             }
@@ -598,6 +594,18 @@ namespace Heroes.Presentation
                 var chips = kind == 4 || bitsFly || (i & 1) == 0 || count > tk.chipCellsMax || GemBurst(S, cp, HeroesPalette.Glow(Mathf.Clamp(kc, 0, 4)), tk.gemBurstCell, delay, i, tk) ? null : ShardBurst(kc, kind == 1 ? tk.shards3 : tk.shards4, 1, 2, tk);
                 Pop(b, S, j, kc, delay, tk.blastPopHeat, sparks, tk.blastPopSwell, tint, chips);
             }
+        }
+
+        /// <summary>BOARD CLEAR over the middle of the board.</summary>
+        internal static void ClearName(BoardFx b)
+        {
+            var fx = b.Host; if (fx.Numbers == null) return;
+            var tk = Tuning<BoardLookTuning>.I; var dn = Tuning<DamageNumbersTuning>.I; var centre = Centre;
+            b.Tag(BoardFx.TagClear, () =>
+            {
+                Plate(fx.S, centre, tk.b4PlateSize, tk.b4PlateColour, tk.b4LabelLife, dn.stampRise, dn);
+                EdgedLabel(fx, "BOARD CLEAR", centre, tk.b4LabelColour, tk.b4LabelSize, tk.b4LabelLife, dn.stampRise, dn.stampPopFrom, tk.b4LabelEdge, tk.b4LabelEdgePx, tk.b4LabelOutline);
+            });
         }
 
         internal static void SecondaryBlast(BoardFx b, GameEvent e)
@@ -634,7 +642,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The blast's name stamped over its origin (HTML text "Blast!", "Wide blast!", "Prism!", "Board clear!").</summary>
-        static void Stamp(HeroesFx fx, Vector2 p, string text, Color edge, float lift = -1)
+        internal static void Stamp(HeroesFx fx, Vector2 p, string text, Color edge, float lift = -1)
         {
             if (fx.Numbers == null) return;
             var tk = Tuning<BoardLookTuning>.I; var dn = Tuning<DamageNumbersTuning>.I;

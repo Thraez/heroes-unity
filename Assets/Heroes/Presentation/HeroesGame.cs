@@ -118,20 +118,22 @@ namespace Heroes.Presentation
             float dt = Mathf.Min(Time.deltaTime, feel.maxStep);
             stepAcc += dt;
             if (Director != null) Director.HoldTick(dt);
+            if (Director != null) Director.Fuse.Before(g);
             while (stepAcc >= RuleStep)
             {
                 if (Director != null && Director.HoldRules()) { stepAcc = 0; break; }
                 Rules.Step(g, RuleStep); PlayLog.Stepped();
                 stepAcc -= RuleStep;
             }
-            foreach (var e in g.ev) { PlayLog.Event(e); if (Director != null) Director.Play(e); Play(e); }
+            foreach (var e in g.ev) { PlayLog.Event(e); if (Director != null) { if (Director.Fuse.Take(e)) continue; Director.Play(e); } Play(e); }
             g.ev.Clear();
+            if (Director != null) Director.Fuse.Tick(dt, e => { Director.Play(e); Play(e); });   // what waited for a fusion's burst or fall
             PlayLog.Tick(); if (g.over) PlayLog.Over(g);
             if (Director != null) Director.LateTick(dt);
             if (!Director.HoldingBendPicture)
             {
                 Tick(dt);
-                Refresh();
+                DrawAs(Director.Fuse.Shown, Refresh);
             }
             if (!ShowOwnEndPanel) endPanel.gameObject.SetActive(false);
         }
@@ -141,7 +143,7 @@ namespace Heroes.Presentation
 
         void Play(GameEvent e)
         {
-            HudSee(e);
+            if (e.T != "fusion" || !Director.Fuse.Playing) HudSee(e);   // a fusion with its own scene carries its name on the board
             InputSee(e);
             PieceSee(e);
             Seen?.Invoke(e);
@@ -228,6 +230,17 @@ namespace Heroes.Presentation
 
         // ---------------------------------------------------------------- redraw from state
 
+        /// <summary>
+        /// Draws with <paramref name="shown"/> in place of the fight, which is a copy of it a moment ago (null: the fight itself).
+        /// The fight is not touched: the rules have moved on and only the picture is late.
+        /// </summary>
+        internal void DrawAs(Game shown, System.Action draw)
+        {
+            if (shown == null) { draw(); return; }
+            var now = g; g = shown;
+            try { draw(); } finally { g = now; }
+        }
+
         void Refresh()
         {
             var b = g.boss; var sh = Director.shown;
@@ -277,7 +290,7 @@ namespace Heroes.Presentation
         {
             var gt = Tuning<HeroesGameTuning>.I;
             var v = cells[j]; int k = g.gems[j];
-            bool has = k >= 0 && k < 5;
+            bool has = k >= 0 && k < 5 && !Director.Fuse.Hidden(j);
             v.gem.gameObject.SetActive(has);
             var bfx = Director.Board;
             v.gem.rectTransform.anchoredPosition = new Vector2(96, 96) + bfx.Offset(j);

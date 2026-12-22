@@ -221,8 +221,9 @@ namespace Heroes.Presentation
             var tk = Tuning<BoardFxTuning>.I;
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
             foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
-            pendingBorn.Clear(); groups.Clear(); pops.Clear(); lastFall = null;
-            nextBlastOrigin = -1; newlyPrimed = null;
+            pendingBorn.Clear(); pops.Clear(); lastFall = null;
+            // a fusion's blast and its fall come apart: what the fall needs from the blast is kept until then (FusionFx)
+            if (fx.Fuse == null || fx.Fuse.Shown == null) { groups.Clear(); nextBlastOrigin = -1; newlyPrimed = null; }
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
@@ -576,11 +577,7 @@ namespace Heroes.Presentation
         {
             int kind = e.Int("kind");
             int at = e.Int("at");
-            if (at == nextLightCell) ClearNextLight();
-            if (at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && LightNextBlast)
-            {
-                nextBlastOrigin = at; nextBlastKind = kind; nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
-            }
+            NoteBlast(e);
             if (S != null && at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && OneBrightBlast)
             {
                 pendingBlasts.Add(e);
@@ -589,6 +586,20 @@ namespace Heroes.Presentation
             FinishPrimeMark(e.Int("at"), true);
             Link(() => BoardLook.Blast(this, e));
         }
+
+        /// <summary>Remembers where a blast came from, for the light on the special that goes off next.</summary>
+        internal void NoteBlast(GameEvent e)
+        {
+            int kind = e.Int("kind"), at = e.Int("at");
+            if (at == nextLightCell) ClearNextLight();
+            if (at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && LightNextBlast)
+            {
+                nextBlastOrigin = at; nextBlastKind = kind; nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
+            }
+        }
+
+        /// <summary>Where the gem now in cell j comes from in the swap that just played, as an offset from the cell (0 when it has slid there already).</summary>
+        internal Vector2 SwapStart(int j) => swapT[j] < Tuning<BoardFxTuning>.I.swapTime ? swapFrom[j] : Vector2.zero;
 
         void FinishPrimeMark(int at, bool flare)
         {
