@@ -205,6 +205,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   The three switches are off, first under "Trying now", and with them off the recorded fights play as before.
   Open: the owner has not played it; vibration was never felt on a phone; the fusion sound was never listened to; the rule change
   "blast + blast leaves one blast behind" waits for the owner. Effect memory with `fuselink` on is 36.8 MB of 40 in the worst fight.
+  Tests: fxcheck OK, EditMode 437 of 438 (1 skipped), PlayMode 264 passed, 0 failed, 82 skipped, Soak 10 of 10. The six play logs
+  replay the same as with the rules before the round.
 
 ## Open
 
