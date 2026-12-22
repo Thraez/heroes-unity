@@ -42,10 +42,13 @@ namespace Heroes.Presentation.Abilities
         static readonly HashSet<string> wanted = new HashSet<string>();
         static string key; static float overFor, next; static int tries;
 
-        /// <summary>The sheets a fight of these ability kinds against this boss needs.</summary>
-        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement)
+        /// <summary>Lab 'fuselink': the three fusions (FusionFx).</summary>
+        static readonly string[] fusions = { "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave" };
+
+        /// <summary>The sheets a fight of these ability kinds against this boss needs. <paramref name="fuse"/>: Lab 'fuselink' is on.</summary>
+        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool fuse = false)
         {
-            var need = new HashSet<string>(always); var u = HeroHits.Looks;
+            var need = new HashSet<string>(always); if (fuse) need.UnionWith(fusions); var u = HeroHits.Looks;
             foreach (var kind in kinds) { need.UnionWith(u.Sheets(kind)); if (kind == "nuke" || kind == "kiln") need.Add("flip-ring"); }   // the shock ring under Vessa's cast (Nuke.cs)
             if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
             return need;
@@ -71,16 +74,17 @@ namespace Heroes.Presentation.Abilities
             {
                 key = now;
                 if (now == "") Keep(new string[0]);
-                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El)); }
+                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, FuseOn(g))); }
             }
             else if (tries > 0 && Time.unscaledTime >= next) { tries = Sweep() ? 0 : tries - 1; next = Time.unscaledTime + 1; }
         }
 
+        static bool FuseOn(Game g) => g.lab != null && g.lab.fuselink;
         static object lastTeam, lastBoss; static string lastKey;
         static string Key(Game g)
         {
             if (ReferenceEquals(g.team, lastTeam) && ReferenceEquals(g.boss.D, lastBoss)) return lastKey;
-            lastTeam = g.team; lastBoss = g.boss.D; lastKey = g.boss.D.El + ":"; foreach (var h in g.team) lastKey += h.Sp.Kind + ",";
+            lastTeam = g.team; lastBoss = g.boss.D; lastKey = g.boss.D.El + (FuseOn(g) ? "f:" : ":"); foreach (var h in g.team) lastKey += h.Sp.Kind + ",";
             return lastKey;
         }
 

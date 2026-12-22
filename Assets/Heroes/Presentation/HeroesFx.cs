@@ -19,6 +19,8 @@ namespace Heroes.Presentation
         public HeroesGame game;
         public FxStage S;
         public Game G => game.Game;
+        /// <summary>Lab 'fuselink': the fusion of two special gems, and the events that wait for its burst.</summary>
+        public FusionFx Fuse { get; private set; }
 
         public readonly Shown shown = new Shown();
         public DamageNumbers Numbers { get; private set; }
@@ -595,6 +597,7 @@ namespace Heroes.Presentation
             d.Boss = new BossStage(d);
             if (stage != null) stage.HoldCamera = () => d.HoldingBendPicture;
             d.Rares = new RareKit(d);
+            d.Fuse = new FusionFx(d);
             return d;
         }
 
@@ -609,6 +612,7 @@ namespace Heroes.Presentation
             Cine.Abort();
             Abilities.ShatterSig.Clear();   // a Banish cut short lets go of its thread and shells
             Cine.ResetHold();
+            Fuse.Reset();
             Board.Reset();
             Numbers.Reset();
             Boss.Reset();
@@ -689,7 +693,7 @@ namespace Heroes.Presentation
                         HeroesAudio.Match(mi.n, Mathf.Max(1, e.Int("chain")), HeroesAudio.PanFor((at.x - 140) / 800f));
                         break;
                     }
-                case "blast": Board.Blast(e); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
+                case "blast": if (!Fuse.Blast(e)) Board.Blast(e); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
                 case "spell": Board.Spell(e); break;
                 case "primed": Board.Primed(e.Ints("cells")); break;
                 case "fall": Board.Fall(e.Ints("fall")); break;
@@ -697,7 +701,7 @@ namespace Heroes.Presentation
                 case "stash": if (e.Has("cell")) Abilities.StashSig.Placed(e.Int("cell")); break;
                 case "swap": Numbers.NewRun(); Board.Swap(e.Int("a"), e.Int("b")); HeroesAudio.Play(SoundId.GemSwap); break;
                 case "shuffle": Board.Shuffle(); HeroesAudio.Play(SoundId.BoardClear, 1, 0.7f); break;
-                case "fusion": Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
+                case "fusion": if (!Fuse.Playing) Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
                 case "rootgrow": Board.RootGrew(e.Int("to")); break;
                 case "unmark": Board.Unmarked(e.Ints("cells"), e.Int("left")); break;
@@ -1096,7 +1100,7 @@ namespace Heroes.Presentation
         /// A boss beat has not reached recovery (HTML fxBusy): its attack has not landed plus a short follow-through, or
         /// a boss swap is playing. A full-mode cutscene waits for this (at most 2.5 s) before its lead-in starts.
         /// </summary>
-        public bool BeatBusy => Now < attackLand + Tuning<HeroesFxTuning>.I.beatFollow || (Boss != null && Boss.InTransition);
+        public bool BeatBusy => Fuse.Busy || Now < attackLand + Tuning<HeroesFxTuning>.I.beatFollow || (Boss != null && Boss.InTransition);
 
         internal bool HoldingBendPicture => Boss?.View?.DuringBendStop == true;
 
@@ -1125,10 +1129,8 @@ namespace Heroes.Presentation
             SendLinkHits();
             matchesThisFrame.Clear();
             Cine.Tick();
-            Board.Tick(rdt);
-            Boss.Tick(rdt);
-            Rares.Tick(rdt);
-            UpdateShown(rdt);
+            // while a fusion gathers, the board, the boss and the bars still show the moment before it (FusionFx)
+            game.DrawAs(Fuse.Shown, () => { Board.Tick(rdt); Boss.Tick(rdt); Rares.Tick(rdt); UpdateShown(rdt); });
             Numbers.Tick(rdt);
         }
 
