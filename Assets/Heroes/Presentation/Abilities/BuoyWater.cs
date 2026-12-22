@@ -7,7 +7,7 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// Buoy (Mirel's piece reaches the bottom row): she lands in a splash (flip-tide-crown, its front half over her piece) and bobs
     /// on it, and a ring of water rolls out over the board. Each standing hero lifts, turns sea blue and shows the heal as the
-    /// ring gets there. It waits for the gem to land, so it is right after a swap, a fall and High Tide alike. Reduced motion: the
+    /// ring gets there. With High Tide it is only the splash: the wave carries the heal. It waits for the gem to land, so it is right after a swap, a fall and High Tide alike. Reduced motion: the
     /// splash stands still, the heroes light up at once.
     /// </summary>
     public static class BuoyWater
@@ -21,7 +21,7 @@ namespace Heroes.Presentation.Abilities
             var k = Tuning<HighTideTuning>.I; bool calm = ElementFx.Calm, fast = CutsceneDirector.FastMode; var at = HeroesFx.Cell(j);
             float land = calm ? 0 : fx.Board.LandIn(j) * 0.9f, share = fast ? k.fastShare : 1;
             Fx.Flip(FxLayer.BoardFx, Crown, at + Vector2.down * k.crown.z, k.crown.x, k.crown.y * (fast ? 0.8f : 1), null, 0, 1, land, true);
-            fx.Board.Bob(j, land);
+            fx.Board.Bob(j, land); if (fx.Board.TideOn) return true;   // High Tide's wave is the ring, and shows both heals as it gets there
             float reach = 0; foreach (var h in Rules.Living(g)) if (h.Slot >= 0 && h.Slot < 5) reach = Mathf.Max(reach, (HeroesFx.CardFeet(h.Slot) - at).magnitude);
             if (reach <= 0) return true;
             float roll = k.ring.x * share, start = land + 0.05f; if (!calm) Ring(S, k, at, reach + 60, roll, start);
@@ -30,8 +30,8 @@ namespace Heroes.Presentation.Abilities
                 if (h.Slot < 0 || h.Slot >= 5) continue;
                 int s = h.Slot; float there = calm ? 0 : start + roll * (HeroesFx.CardFeet(s) - at).magnitude / (reach + 60);
                 if (there > 0) fx.HoldHero(s, there + 0.02f);
-                fx.FigureGlow(s, k.sea, glow, p => 0.6f * Ease.Bump(p, 0.25f), 1f, false, true, 1.2f, there);
-                fx.FigureGlow(s, heal, glow * 1.3f, p => 0.8f * Ease.Bump(p, 0.3f), 1.06f, true, true, 1.2f, there);
+                fx.FigureGlow(s, k.sea, glow, p => 0.4f * Ease.Bump(p, 0.25f), 1f, false, true, 1.2f, there);
+                fx.FigureGlow(s, heal, glow * 1.3f, p => 0.55f * Ease.Bump(p, 0.3f), 1.035f, true, true, 1.2f, there);
                 if (!calm) S.After(there, () => fx.Nudge(s, Vector2.up * k.lift.x, k.lift.y), true);
             }
             return true;

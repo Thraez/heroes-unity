@@ -50,7 +50,7 @@ namespace Heroes.Presentation.Abilities
                 if (!KindsBKit.Standing(g, i)) continue;
                 int slot = i; float there = calm ? 0 : at + k.healStep * Mathf.Abs(i - 2);
                 if (there > 0) s.fx.HoldHero(i, there + 0.02f);
-                if (calm) HealX.Wash(s, Tuning<HealXTuning>.I, i); else s.S.After(there, () => HealX.Wash(s, Tuning<HealXTuning>.I, slot), true);
+                if (calm) HealX.Wash(s, Tuning<HealXTuning>.I, i, k.healTint); else s.S.After(there, () => HealX.Wash(s, Tuning<HealXTuning>.I, slot, k.healTint), true);
             }
         }
 

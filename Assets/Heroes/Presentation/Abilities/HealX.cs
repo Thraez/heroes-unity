@@ -499,13 +499,13 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>The wave reaches standing hero i: it lifts a little, goes sea blue for a moment, and shows its heal.</summary>
-        internal static void Wash(CineShot s, HealXTuning k, int i)
+        internal static void Wash(CineShot s, HealXTuning k, int i, float tint = 1)
         {
             var c = HeroesFx.Card(i);
             s.fx.Nudge(i, new Vector2(0, k.washLift.x), k.washLift.y);
             if (k.fillAlpha > 0) Fill(k, i);
             if (k.figureTintAlpha > 0)
-                s.fx.FigureGlow(i, Fx.Hdr(k.sea, k.figureTintAlpha), k.tintLife, p => Ease.OutCubic(Ease.Win(p, 0, 0.25f)) * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
+                s.fx.FigureGlow(i, Fx.Hdr(k.sea, k.figureTintAlpha * tint), k.tintLife, p => Ease.OutCubic(Ease.Win(p, 0, 0.25f)) * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
             // a few small plus glyphs beside the heal number (left, right, left...), clear of the name at the top
             // where the sheet is there, sea-green light rises behind the figure and the drawn glyphs stay away
             int plus = s.Calm || HeroHits.Behind(HeroHits.Looks.mirelHealed, s.fx, i, 0, i % 2 == 1) ? 0 : Mathf.Clamp(k.plusCount, 0, Mathf.Max(0, k.plusMax));

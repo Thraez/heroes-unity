@@ -20,14 +20,15 @@ namespace Heroes.Presentation
         [Range(0, 1)] public float waveAlpha = 0.97f;
         [Tooltip("Frames of the sheet: at the swell, over the top, and at the end.")] public Vector3 frames = new Vector3(1, 7, 11);
         [Tooltip("Soft edge of the water beside a column that stays still, and how far the crest drops there.")] public Vector2 shore = new Vector2(46, 60);
-        [Tooltip("A gem on the crest: how far its middle is over the crest, its size, and degrees it rocks.")] public Vector3 rider = new Vector3(34, 0.92f, 9);
-        [Tooltip("Splash as a gem lands in the top row: width, and share of the drops of a full hit.")] public Vector2 landSplash = new Vector2(180, 0.35f);
-        [Tooltip("Drops off the crest on the way up.")] public HeroBandTuning.Motes spray = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.1f, perSecond = 3, size = new Vector2(20, 46), life = new Vector2(0.35f, 0.6f), speed = new Vector2(180, 520), angle = 90, arc = 90, spin = 0, wobble = 0, upright = true };
+        [Tooltip("A gem on the crest: how far its middle is over the crest, its size, and degrees it rocks.")] public Vector3 rider = new Vector3(52, 0.92f, 9);
+        [Tooltip("How far the crest of the picture stands over or under its middle height in each column, once it is up.")] public float[] crestOf = { -52, 25, 52, -36, 20 };
+        [Tooltip("Drops off the crest on the way up, and as the gems land in the top row: a count a column.")] public HeroBandTuning.Motes spray = new HeroBandTuning.Motes { art = "tide-drop", tint = new Color(0.31f, 0.765f, 1f), bright = 1.1f, perSecond = 3, size = new Vector2(20, 46), life = new Vector2(0.35f, 0.6f), speed = new Vector2(180, 520), angle = 90, arc = 90, spin = 0, wobble = 0, upright = true };
         public float sprayFall = 1500;
 
         [Header("The heal: the wave comes up behind the heroes")]
         [Tooltip("Width of the water behind the figures, and seconds it is there.")] public Vector2 healWave = new Vector2(1300, 0.75f);
-        [Tooltip("Its middle against the ledge: where it starts, how high it gets.")] public Vector2 healRise = new Vector2(-150, 150);
+        [Tooltip("Its middle against the ledge: where it starts, how high it gets.")] public Vector2 healRise = new Vector2(-150, 350);
+        [Range(0, 1)] [Tooltip("Sea blue over each figure, as a share of Undertow's: the water behind them says the rest, and the faces stay clear.")] public float healTint = 0.25f;
         [Tooltip("Seconds from one hero to the next, out from the middle.")] public float healStep = 0.035f;
 
         [Header("Buoy: her piece reaches the bottom row")]

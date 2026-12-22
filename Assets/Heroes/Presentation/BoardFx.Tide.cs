@@ -27,6 +27,8 @@ namespace Heroes.Presentation
         static float BoardHigh => HeroesFx.Cell(0).y + 100;
         /// <summary>True when the wave can play: the sheet is there and things may move.</summary>
         public bool TideRuns => S != null && !ReducedMotion && FxArt.Usable(Surge);
+        /// <summary>The wave is on its way up now.</summary>
+        public bool TideOn => tide != null && !tide.swell;
         /// <summary>Real seconds from the fall event until the crest is at the top edge of the board, where the heroes stand.</summary>
         public static float TideRise(bool full) { var k = Tuning<HighTideTuning>.I; return k.rise * (full ? 1 : k.fastShare); }
 
@@ -117,13 +119,15 @@ namespace Heroes.Presentation
                 }
             }
             if (t.wave == null) BuildWave(t); else t.wave.rt.SetAsLastSibling();   // the water in front of the gems it carries
-            var spray = HeroBand.Recipe(k.spray); spray.rate = 0; spray.gravity = k.sprayFall; spray.box = new Vector2(170, 30); spray.real = true;
+            var spray = Spray(k);
             for (int i = 0; i < 3; i++)
             {
                 float at = k.rise * t.pace * (0.15f + 0.38f * i), y = CrestAt(k, at, t.pace);
                 S.After(at, () => { if (tide != t) return; var pts = new List<Vector2>(); for (int c = 0; c < 5; c++) if (t.on[c]) pts.Add(new Vector2(HeroesFx.Cell(c).x, y)); Fx.EmitAt(FxLayer.BoardFx, pts, spray, 24); }, true);
             }
         }
+
+        static FxBurst Spray(HighTideTuning k) { var b = HeroBand.Recipe(k.spray); b.rate = 0; b.gravity = k.sprayFall; b.box = new Vector2(170, 30); b.real = true; return b; }
 
         void TideTick(float dt)
         {
@@ -144,7 +148,7 @@ namespace Heroes.Presentation
             {
                 var it = t.rider[c]; if (it == null || !it.Alive) continue;
                 Vector2 low = HeroesFx.Cell(20 + c), to = HeroesFx.Cell(c); float bob = Mathf.Sin(t.age * 16 + c * 1.9f), on = Mathf.Clamp01(t.age / (rise * 0.3f));
-                float y = Mathf.Max(low.y + TideLift(k, c, 1), CrestAt(k, Mathf.Min(t.age, rise), t.pace) + k.rider.x + 12 * bob * on), q = Ease.Win(t.age, rise, rise + drop);
+                float y = Mathf.Max(low.y + TideLift(k, c, 1), CrestAt(k, Mathf.Min(t.age, rise), t.pace) + k.rider.x + (k.crestOf.Length > c ? k.crestOf[c] * Mathf.Clamp01(0.4f + t.age / rise) : 0) + 12 * bob * on), q = Ease.Win(t.age, rise, rise + drop);
                 it.rt.anchoredPosition = new Vector2(to.x + 8 * bob * on * (1 - q), Mathf.Lerp(y, to.y, Ease.InQuad(q)));
                 it.rt.localRotation = Quaternion.Euler(0, 0, k.rider.z * Mathf.Sin(t.age * 13 + c * 2.3f) * on * (1 - q)); it.rt.localScale = Vector3.one * Mathf.Lerp(Mathf.Lerp(1, k.rider.y, on), 1, q);
             }
@@ -157,7 +161,7 @@ namespace Heroes.Presentation
                     if (!t.on[c]) continue;
                     EndItem(t.rider[c]); t.rider[c] = null; fallH[c] = tk.fallPerCell; fallLand[c] = Mathf.Sqrt(2 * fallH[c] / tk.gravity); fallT[c] = fallLand[c] - 0.0001f; at.Add(HeroesFx.Cell(c) + Vector2.down * 50);
                 }
-                ElementFx.WaterAt(at, k.landSplash.x, null, false, 0, k.landSplash.y, FxLayer.BoardFx);
+                Fx.EmitAt(FxLayer.BoardFx, at, Spray(k), 24);
             }
             if (t.age >= rise + sink) TideEnd();
         }
