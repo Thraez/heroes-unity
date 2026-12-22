@@ -96,10 +96,10 @@ namespace Heroes.Presentation.Abilities
         public static readonly Color Pink = new Color(1f, 0.62f, 0.78f), Green = new Color(0.5f, 0.95f, 0.5f);
         public static bool Usable => FxArt.Usable(Flower);
 
-        /// <summary>Petals that turn over in the air as they go.</summary>
+        /// <summary>Petals that turn over in the air as they go. The drag grows with the square of the speed: more than this and they stop where they start.</summary>
         public static FxBurst Petals(int n, float slow, float fast, float small, float big) => new FxBurst
         {
-            count = n, lifeMin = 0.6f, lifeMax = 1.1f, speedMin = slow, speedMax = fast, sizeMin = small, sizeMax = big, gravity = 120, drag = 0.05f, spin = 160, noise = 40, radius = 18,
+            count = n, lifeMin = 0.6f, lifeMax = 1.1f, speedMin = slow, speedMax = fast, sizeMin = small, sizeMax = big, gravity = 120, drag = 0.0003f, spin = 160, noise = 40, radius = 18,
             additive = false, intensity = 1f,
         }.Cols(Pink, Pink).Flip(Leaf, 1.05f);
 
