@@ -618,7 +618,7 @@ namespace Heroes.Presentation
             var list = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
             void Add(string key, string name, string text) => list.Add(new KeyValuePair<string, KeyValuePair<string, string>>(key, Pair(name, text)));
             if (D.Rule == "topdmg") Add("strike", "Grudge", "Every " + D.Turns + " moves it strikes the hero who dealt the most damage in the last " + Rules.HistLen + " moves");
-            else if (D.Turns <= 2) Add("strike", "Swarm", "First hit after " + D.First + " moves, then every " + D.Turns + ": small strikes and sweeps");
+            else if (D.Turns <= 2) Add("strike", mega || D.Name.Contains("Swarm") ? "Swarm" : "Quick", "First hit after " + D.First + " moves, then every " + D.Turns + ": small strikes and sweeps");
             var seen = new HashSet<string>();
             if (D.Pat != null)
                 foreach (var kind in D.Pat)

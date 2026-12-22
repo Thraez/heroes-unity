@@ -242,6 +242,7 @@ namespace Heroes.Presentation
             bossPill.SetText("Fight " + (o.Index + 1) + ": " + f.name);
             dayPill.SetActive(o.WithEasier); dayPill.SetText(o.Won ? "Won on easier" : "Easier");
             if (o.Won && o.WithEasier) { ruleRow.gameObject.SetActive(false); summary.text = "A win on easier counts one star. Win it without for up to three."; }
+            else if (o.Won && g.lab.nocasts) summary.text = Rules.Living(g).Count + " of 5 heroes standing.";   // no word of abilities before they are there
             // the score is the normal game's: here the stars say it, so the row is gone and the page stays short
             scoreRow.gameObject.SetActive(false); featStrip.gameObject.SetActive(false);
             easier.SetLabel(ChapterScreen.EasierLabel(d));

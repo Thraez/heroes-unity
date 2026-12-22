@@ -40,6 +40,7 @@ namespace Heroes.Presentation
 
         [Header("The line in the fight")]
         [Tooltip("Seconds the line stays after the thing it is about was done, or was on screen, before it fades.")] public float teachSeconds = 7f;
+        [Tooltip("How long the board must be calm with the new thing on it before the line comes up: normally, and for the boss's huge attack, whose banner goes first.")] public Vector2 teachWait = new Vector2(0.25f, 1.6f);
         [Tooltip("The start line (swap) stays until the first swap, and at least this long.")] public float teachLeast = 1.5f;
         [Tooltip("Gap from the thing to its ring, and the ring's thickness.")] public Vector2 teachRing = new Vector2(12, 7);
     }

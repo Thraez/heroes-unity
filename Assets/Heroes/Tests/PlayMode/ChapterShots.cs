@@ -52,16 +52,18 @@ namespace Heroes.Tests.PlayMode
             for (int n = 0; n < fights.Count; n++)
             {
                 Win(app, n); app.StartChapterFight(n, false); yield return FxCapture.Frames(40);
-                var g = app.Host.Game; var rnd = new System.Random(3); string name = "chapter-1" + n + "-" + fights[n].id; int moves = -1;
+                var g = app.Host.Game; var rnd = new System.Random(3); string name = "chapter-1" + n + "-" + fights[n].id; int moves = -1, calm = 0;
                 for (int f = 0; f < 15000 && !g.over && fights[n].point != ""; f++)
                 {
                     if (app.Coach.LessonShowing) { moves = g.made; break; }
-                    yield return null; if (hg.Busy || BossStage.InFlight != null || !Rules.BoardFree(g) || !Rules.CanSwap(g)) continue;
+                    yield return null; calm = app.Host.Busy || !app.Host.Settled ? 0 : calm + 1;
+                    if (app.Coach.LessonShowing || app.Coach.LessonLine != null && calm < 110) continue;   // a player who looks first: the line gets its time to come
+                    if (hg.Busy || BossStage.InFlight != null || !Rules.BoardFree(g) || !Rules.CanSwap(g)) continue;
                     if (g.made > 45) break;
                     g.boss.Hp = Math.Max(g.boss.Hp, g.boss.Max * 0.5); foreach (var h in g.team) h.Hp = h.Max;    // only the wait for the thing matters here
                     Soak.Move(hg, g, rnd);
                 }
-                yield return FxCapture.Frames(fights[n].point == "cast" ? 4 : 20); FxCapture.Shot(name);
+                yield return FxCapture.Frames(20); FxCapture.Shot(name);
                 if (fights[n].point != "" && moves < 0) late += fights[n].id + " "; Debug.Log("[Chapter] " + fights[n].id + " showed its line after " + moves + " moves");
                 app.OpenPause(); yield return FxCapture.Frames(3); if (n == 0 || n == 6) FxCapture.Shot(name + "-pause"); app.Resume();
                 if (n == 6) { app.OpenBossInfo(); yield return FxCapture.Frames(3); FxCapture.Shot(name + "-boss"); app.CloseBossInfo(); }

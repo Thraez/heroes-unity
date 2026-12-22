@@ -472,7 +472,7 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ the chapter's one line
 
         static ChapterTuning C => Tuning<ChapterTuning>.I;
-        string lessonLine, lessonPoint; bool lessonAwait, lessonUp, lessonMoved; Game lessonGame, lessonBefore; float lessonLeft, lessonAge; int lessonSlot = -1; System.Action lessonShown;
+        string lessonLine, lessonPoint; bool lessonAwait, lessonUp, lessonMoved; Game lessonGame, lessonBefore; float lessonLeft, lessonAge, lessonCalm; int lessonSlot = -1; System.Action lessonShown;
 
         /// <summary>True while a chapter fight's line and its ring are on screen.</summary>
         public bool LessonShowing => lessonUp;
@@ -494,7 +494,7 @@ namespace Heroes.Presentation
         void EndLesson()
         {
             if (lessonUp && !Running) ov.HideStep();
-            lessonLine = lessonPoint = null; lessonShown = null; lessonAwait = lessonUp = lessonMoved = false; lessonGame = null; lessonSlot = -1;
+            lessonLine = lessonPoint = null; lessonShown = null; lessonAwait = lessonUp = lessonMoved = false; lessonGame = null; lessonSlot = -1; lessonCalm = 0;
         }
 
         void TickLesson(Game g, float dt)
@@ -504,8 +504,9 @@ namespace Heroes.Presentation
             Rect? at = LessonSpot(g, out Vector2? from, out Vector2? to);
             if (!lessonUp)
             {
-                // a full bar casts within the same move, so that one cannot wait for the board to settle
-                if (at == null || host.Busy || (lessonPoint != "cast" && (!host.Settled || host.MessageShowing))) return;
+                // it comes up on a calm board only, and after the boss's own banner for its huge attack
+                lessonCalm = at == null || host.Busy || !host.Settled || host.MessageShowing ? 0 : lessonCalm + dt;
+                if (lessonCalm < (lessonPoint == "marks" || lessonPoint == "wall" ? C.teachWait.y : C.teachWait.x)) return;
                 lessonUp = true; lessonAge = 0; lessonLeft = C.teachSeconds; lessonMoved = false; lessonShown?.Invoke();
             }
             lessonAge += dt;

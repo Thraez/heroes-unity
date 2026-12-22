@@ -157,7 +157,7 @@ MonoBehaviour:
   - id: casts
     name: Your Five
     news: Pick your team. Matches charge each hero's big attack.
-    teach: Full charge! This hero attacks on their own.
+    teach: A full bar makes its hero attack. Matches fill it.
     point: cast
     bosses:
     - boss: 2
@@ -192,7 +192,7 @@ MonoBehaviour:
     bosses:
     - boss: 3
       hp: 7800
-      dmg: 5
+      dmg: 4
       pattern:
       - strike
       - sweep

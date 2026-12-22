@@ -217,7 +217,7 @@ namespace Heroes.Presentation
                 bossOf[i] = set[i];
                 bosses[i].SetBoss(Data.Bosses[bossOf[i]]);
             }
-            if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : BossSet.Names(set); return; }
+            if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : BossSet.Names(set); if (app.ChapterPickEasier) vsLine.text = ChapterScreen.EasierLabel(ChapterData.I); return; }
             vsName.text = single ? "vs " + app.BossName() : app.BossName();
             if (!single) { vsLine.text = set.Length == Data.Bosses.Length ? "Every boss" : BossSet.Names(set); return; }
             var d = Data.Bosses[set[0]]; string resists = MenuText.Resists(d);

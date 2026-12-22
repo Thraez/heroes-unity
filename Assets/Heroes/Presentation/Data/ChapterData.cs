@@ -122,9 +122,9 @@ namespace Heroes.Presentation
             on.Add("heropieces"); on.Add("hpstart");
             Add("pieces", "Faces in the Fire", 19, "Your heroes join the board. Match a face to use its power.", "piece", "A hero's face counts as a gem of their colour.", B(Swarm, 4800, 1.6));
             held.Remove("nocasts"); on.Add("chaintaper");
-            Add("casts", "Your Five", 17, "Pick your team. Matches charge each hero's big attack.", "cast", "Full charge! This hero attacks on their own.", B(Tyrant, 6400, 3)).freeTeam = true;
+            Add("casts", "Your Five", 17, "Pick your team. Matches charge each hero's big attack.", "cast", "A full bar makes its hero attack. Matches fill it.", B(Tyrant, 6400, 3)).freeTeam = true;
             held.Remove("nomega"); on.Add("counter");
-            Add("counter", "Brace", 17, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 5)).freeTeam = true;
+            Add("counter", "Brace", 17, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 4)).freeTeam = true;
             on.Add("roots");
             Add("roots", "Deep Roots", 20, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 6.5)).freeTeam = true;
             on.Add("icewall");

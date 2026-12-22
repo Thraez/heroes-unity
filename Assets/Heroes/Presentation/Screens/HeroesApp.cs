@@ -472,6 +472,8 @@ namespace Heroes.Presentation
         public ChapterFight ChapterFightOn => InChapterFight ? ChapterData.I.fights[chapterAt] : null;
         /// <summary>The chapter fight the team screen is open for, or null: then it is the normal team screen.</summary>
         public ChapterFight ChapterPickFor => chapterPick >= 0 ? ChapterData.I.fights[chapterPick] : null;
+        /// <summary>The team screen is open for the Easier version of its chapter fight.</summary>
+        public bool ChapterPickEasier => chapterPick >= 0 && chapterPickEasy && Progress.OfferEasier(chapterPick);
         /// <summary>Whether a rules switch is on for the fight the team screen is open for.</summary>
         public bool SwitchOn(string key) => chapterPick >= 0 ? Array.IndexOf(ChapterData.I.fights[chapterPick].on, key) >= 0 : Store.GetBool(key);
 
