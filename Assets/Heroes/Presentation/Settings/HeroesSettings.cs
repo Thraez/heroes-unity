@@ -53,6 +53,10 @@ namespace Heroes.Presentation
         /// can try both"), after a 17-link chain took two thirds of a boss in one move.</summary>
         public static readonly string[] LabOn = { PiecesFromStart, Combo, ChainTaper };
         public const string ReadableChains = "readablechains";
+        /// <summary>Round 1 (docs/iteration-plan.md): special gems that touch reach for each other and a fusion is an event; the Discoveries page.</summary>
+        public const string FuseLink = "fuselink", Discoveries = "discoveries";
+        /// <summary>Vibration on a phone (Haptics.cs). On by default, a normal setting beside Sound.</summary>
+        public const string Vibration = "vibration";
         /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
         /// <summary>Shows the test buttons in the pause menu. Off by default, so the pause menu stays clean in normal play.</summary>
         public const string TestButtons = "testbuttons";
@@ -112,6 +116,7 @@ namespace Heroes.Presentation
             l.Add(Toggle(Landing, SettingGroup.Lab, false, false));
             l.Add(Toggle(BossBreak, SettingGroup.Lab, false, false));
             l.Add(Toggle(Ladder, SettingGroup.Lab, false, false));
+            l.Add(Toggle(Discoveries, SettingGroup.Lab, false, false));
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
             l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));
             l.Add(Toggle(LightNext, SettingGroup.Lab, false, false));
@@ -121,6 +126,7 @@ namespace Heroes.Presentation
             // Sound sits in the Lab group: the short panel is pinned to the user's six picks and holds at most seven rows.
             l.Add(Toggle(Sound, SettingGroup.Lab, true, false));
             l.Add(Number(SoundVolume, SettingGroup.Lab, 0, 10, 8));
+            l.Add(Toggle(Vibration, SettingGroup.Lab, true, false));
             l.Add(Toggle(Music, SettingGroup.Lab, false, false));
             l.Add(Number(MusicVolume, SettingGroup.Lab, 0, 10, 4));
             l.Add(Number(Level, SettingGroup.Debug, 1, 50, 1));

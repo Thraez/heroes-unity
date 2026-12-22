@@ -69,6 +69,9 @@ namespace Heroes.VFX
         /// <summary>Reduced motion: it stays on the peak frame.</summary>
         public bool Still { get; private set; }
         public int Now { get; private set; }
+        /// <summary>The part of the cell that is drawn, 0 to 1 with y up. Set it to cut a picture off at an edge it must not cross.</summary>
+        public Rect Window { get => window; set { window = value; SetVerticesDirty(); } }
+        Rect window = new Rect(0, 0, 1, 1);
         public int Next { get; private set; }
         public float Mix { get; private set; }
         public override Texture mainTexture => tex != null ? tex : base.mainTexture;
@@ -98,7 +101,13 @@ namespace Heroes.VFX
 
         void Quad(VertexHelper vh, int frame, float strength)
         {
-            var r = GetPixelAdjustedRect(); var uv = sheet.Uv(frame); Color c = color; c.a *= strength; int i = vh.currentVertCount;
+            var r = GetPixelAdjustedRect(); var uv = sheet.Uv(frame);
+            if (window.width < 1 || window.height < 1)
+            {
+                r = new Rect(r.x + r.width * window.x, r.y + r.height * window.y, r.width * window.width, r.height * window.height);
+                uv = new Rect(uv.x + uv.width * window.x, uv.y + uv.height * window.y, uv.width * window.width, uv.height * window.height);
+            }
+            Color c = color; c.a *= strength; int i = vh.currentVertCount;
             vh.AddVert(new Vector3(r.xMin, r.yMin), c, new Vector2(uv.xMin, uv.yMin));
             vh.AddVert(new Vector3(r.xMin, r.yMax), c, new Vector2(uv.xMin, uv.yMax));
             vh.AddVert(new Vector3(r.xMax, r.yMax), c, new Vector2(uv.xMax, uv.yMax));

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7161794bc0823e45b3b403565dd88b9, type: 3}
+  m_Name: HapticsTuning
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.HapticsTuning
+  ms: 080000000c000000120000001a0000002800000046000000
+  strength: 1e000000370000005a00000082000000b4000000ff000000
+  minGap: 0.08
+  tick: {x: 10, y: 55}
+  tickGap: 45
+  match: {x: 2, y: 3, z: 4}
+  chain: {x: 2, y: 4, z: 6}
+  hit: {x: 3, y: 5}

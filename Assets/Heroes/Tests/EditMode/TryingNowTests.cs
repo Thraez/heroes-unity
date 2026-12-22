@@ -30,7 +30,7 @@ namespace Heroes.Tests.EditMode
         {
             var l = new Lab(); Assert.IsFalse(l.boardcast || l.specialcombo || l.roots);
             foreach (var k in new[] { "boardcast", "specialcombo", "roots" }) Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == k), k);
-            foreach (var k in new[] { "icewall", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
+            foreach (var k in new[] { "icewall", "fuselink", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
         }
 
         // ---- casts read the board ----

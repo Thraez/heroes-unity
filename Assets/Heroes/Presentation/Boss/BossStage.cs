@@ -183,7 +183,7 @@ namespace Heroes.Presentation
             fx.shown.SetBoss(0, fx.shown.bossMax);
             View?.StopLife(); Loud(LadderTuning.On?.kill);
             float len = View != null ? View.Die() : 0.5f; StateIcon("boss-down");
-            HeroesAudio.Play(SoundId.BossDeath);
+            HeroesAudio.Play(SoundId.BossDeath); Haptics.Hit(6);
             S.After(len, () =>
             {
                 Swap(G.boss.D);
@@ -202,7 +202,7 @@ namespace Heroes.Presentation
             defeatUntil = HeroesFx.Now + (View?.Die() ?? 0);
             if (View != null && !BossView.EndingsEnabled) BossSheets.Death(View, fx.BossCentre);   // the Lab endings play their own sheet
             StateIcon("boss-down");
-            HeroesAudio.Play(SoundId.BossDeath);
+            HeroesAudio.Play(SoundId.BossDeath); Haptics.Hit(6);
         }
 
         /// <param name="ruled">The guard slot the rules named on the bossatk event (-1: nobody guards), or -2 when there is
@@ -318,7 +318,7 @@ namespace Heroes.Presentation
             }
             megaBrokeAt = HeroesFx.Now;
             View?.OnMegaBreak();
-            HeroesAudio.Play(SoundId.BossBreak); HeroesAudio.PlayMusic(MusicId.Fight);
+            HeroesAudio.Play(SoundId.BossBreak); Haptics.Hit(6); HeroesAudio.PlayMusic(MusicId.Fight);
             if (!distinct) Fx.ImpactFrame(View != null ? View.pal.outline : Color.black, fx.BossCentre, Color.white, View?.Targets, 2);
             S.HitStop(3); Loud(LadderTuning.On?.mega);
             if (!distinct)
@@ -418,7 +418,7 @@ namespace Heroes.Presentation
         {
             // a big attack that damage already broke is not broken twice: a meter that fills later in it plays the daze
             if (mega && BossView.EndingsEnabled && (megaCancelledAt < 0 || megaCancelledAt == HeroesFx.Now)) { MegaBreak(); return; }
-            View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f);
+            View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f); Haptics.Hit(6);
             var k = Tuning<BossPlateTuning>.I;
             fx.Numbers.Stamp("DAZED", fx.BossCentre + new Vector2(0, 40), Color.Lerp(k.sun, Color.white, 0.35f), 72, 0.9f, new Color(0.3f, 0.2f, 0.02f));
             StateIcon("dazed");

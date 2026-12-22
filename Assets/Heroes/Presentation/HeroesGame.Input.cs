@@ -92,7 +92,7 @@ namespace Heroes.Presentation
         /// <summary>A player swap was refused; the message it showed. Only player swaps, never TrySwap.</summary>
         public event System.Action<string> SwapRefused;
 
-        void Refuse(string msg) { Banner(msg, Color.white); SwapRefused?.Invoke(msg); }
+        void Refuse(string msg) { Haptics.Refused(); Banner(msg, Color.white); SwapRefused?.Invoke(msg); }
 
         /// <summary>A player swap (tap or drag): holds under the gate, says why a swap is refused (heroes.html gemSwap).</summary>
         void GemSwap(int a, int b)

@@ -23,8 +23,8 @@ namespace Heroes.Presentation
     }
 
     /// <summary>What is in front when the back button is pressed, and what the press then does.</summary>
-    public enum BackFrom { Fight, BossSelect, TeamPick, Pause, Results, Settings, Lab, BossInfo }
-    public enum BackTo { Pause, AskQuit, BossSelect, TeamPick, Fight, CloseSheet, CloseSettings, CloseLab, CloseBossInfo }
+    public enum BackFrom { Fight, BossSelect, TeamPick, Pause, Results, Settings, Lab, BossInfo, Discoveries }
+    public enum BackTo { Pause, AskQuit, BossSelect, TeamPick, Fight, CloseSheet, CloseSettings, CloseLab, CloseBossInfo, CloseDiscoveries }
 
     /// <summary>The Android back button (Escape on a keyboard): one step back from wherever the player is. It never leaves the game without asking.</summary>
     public static class BackButton
@@ -37,6 +37,7 @@ namespace Heroes.Presentation
                 case BackFrom.Settings: return BackTo.CloseSettings;
                 case BackFrom.Lab: return BackTo.CloseLab;
                 case BackFrom.BossInfo: return BackTo.CloseBossInfo;
+                case BackFrom.Discoveries: return BackTo.CloseDiscoveries;
                 case BackFrom.Pause: return BackTo.Fight;
                 case BackFrom.TeamPick: return midFight ? BackTo.Fight : BackTo.BossSelect;
                 case BackFrom.BossSelect: return midFight ? BackTo.TeamPick : BackTo.AskQuit;   // mid-fight it was opened from the team screen

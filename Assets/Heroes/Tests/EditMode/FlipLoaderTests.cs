@@ -33,6 +33,15 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void TheFusionSheetsComeOnlyWithTheirSwitch()
+        {
+            var off = FlipLoader.For(Default, 2); var on = FlipLoader.For(Default, 2, true); on.ExceptWith(off);
+            CollectionAssert.AreEquivalent(new[] { "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave" }, on);
+            float mb = 0; foreach (var n in on) { var t = FxArt.Tex(n); mb += t.width * t.height / 1048576f; }
+            Assert.Less(mb, 4, "the three together");
+        }
+
+        [Test]
         public void AFreedSheetLoadsAgain()
         {
             Assert.IsNotNull(FxArt.Get("flip-slash-arc", 3)); FlipLoader.Keep(new string[0]);
@@ -43,20 +52,21 @@ namespace Heroes.Tests.EditMode
         /// <summary>One hero of each colour against every boss. The numbers go to the log for docs/flipbook-plan.md. The limit was
         /// 28 MB until the owner raised it on 18 Dec, so the Blender sheets all fit: "raise the limit to 32 MB". Round 3 (the mega
         /// break and the heal ribbons, in every fight) passed that, and the owner said the same day: "i dont mind the 32mb limit, i
-        /// dont know the reason for the limit but i dont mind it being higher either i think". So it is 36 MB.</summary>
+        /// dont know the reason for the limit but i dont mind it being higher either i think". So it was 36 MB. Round 1 of
+        /// docs/iteration-plan.md raised it to 39 for the three fusion sheets, which load only with Lab 'fuselink' on.</summary>
         [Test]
-        public void NoTeamNeedsMoreThanThirtySixMegabytes()
+        public void NoTeamNeedsMoreThanThirtyNineMegabytes()
         {
             var size = new Dictionary<string, float>(); foreach (var n in FxArt.Flips) { var t = FxArt.Tex(n); size[n] = t.width * t.height / 1048576f; }
             float worst = 0; string who = "";
             foreach (var a in Data.Heroes[0]) foreach (var b in Data.Heroes[1]) foreach (var c in Data.Heroes[2]) foreach (var d in Data.Heroes[3]) foreach (var e in Data.Heroes[4]) foreach (var boss in Data.Bosses)
             {
-                float sum = 0; foreach (var n in FlipLoader.For(new[] { a.Sp.Kind, b.Sp.Kind, c.Sp.Kind, d.Sp.Kind, e.Sp.Kind }, boss.El, boss.ChillThaw > 0)) sum += size[n];
+                float sum = 0; foreach (var n in FlipLoader.For(new[] { a.Sp.Kind, b.Sp.Kind, c.Sp.Kind, d.Sp.Kind, e.Sp.Kind }, boss.El, true, boss.ChillThaw > 0)) sum += size[n];
                 if (sum > worst) { worst = sum; who = a.Name + ", " + b.Name + ", " + c.Name + ", " + d.Name + ", " + e.Name + " against " + boss.Name; }
             }
             float usual = MB(FlipLoader.For(Default, 2));
             Debug.Log("[Load] default team " + usual.ToString("0.0") + " MB, worst " + worst.ToString("0.00") + " MB: " + who);
-            Assert.Less(worst, 36); Assert.Less(usual, worst);
+            Assert.Less(worst, 39); Assert.Less(usual, worst);
         }
     }
 }

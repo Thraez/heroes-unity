@@ -18,7 +18,7 @@ namespace Heroes.Presentation
     /// <summary>
     /// The live setting values. Saved in PlayerPrefs under the HTML key names: heroes.lab (JSON: the Lab switch keys plus level
     /// and rank), heroes.gate, heroes.fastfx, heroes.best, heroes.feats, and for the Unity side heroes.contracts, heroes.boss,
-    /// heroes.team, heroes.reducedmotion, heroes.mode, heroes.timedbutton, heroes.sound, heroes.soundvolume, heroes.music, heroes.musicvolume, heroes.abilities (the Lab's ability switch: setting key to variant id), heroes.testbuttons. A missing key falls back to HeroesSettings.
+    /// heroes.team, heroes.reducedmotion, heroes.mode, heroes.timedbutton, heroes.sound, heroes.vibration, heroes.soundvolume, heroes.music, heroes.musicvolume, heroes.abilities (the Lab's ability switch: setting key to variant id), heroes.testbuttons. A missing key falls back to HeroesSettings.
     /// Keys given to the getters and setters are the SettingInfo keys (gate, fastfx, shapes, level, boss, ...).
     /// </summary>
     public sealed class SettingsStore
@@ -26,10 +26,10 @@ namespace Heroes.Presentation
         public const string PrefLab = "heroes.lab", PrefGate = "heroes.gate", PrefFastFx = "heroes.fastfx", PrefBest = "heroes.best", PrefFeats = "heroes.feats",
             PrefContracts = "heroes.contracts", PrefBoss = "heroes.boss", PrefTeam = "heroes.team", PrefReducedMotion = "heroes.reducedmotion",
             PrefMode = "heroes.mode", PrefTimedButton = "heroes.timedbutton",
-            PrefSound = "heroes.sound", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume",
+            PrefSound = "heroes.sound", PrefVibration = "heroes.vibration", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume",
             PrefAbilities = "heroes.abilities", PrefTestButtons = "heroes.testbuttons", PrefPlayLogs = "heroes.playlogs";
         public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton,
-            PrefSound, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs };
+            PrefSound, PrefVibration, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs };
 
         static SettingsStore instance;
         /// <summary>The shared store, loaded on first use.</summary>
@@ -174,6 +174,7 @@ namespace Heroes.Presentation
             HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend,
             HeroesSettings.BriskCasts, HeroesSettings.SwapWorth,
             HeroesSettings.ReadableChains, HeroesSettings.Landing, HeroesSettings.BossBreak, HeroesSettings.Ladder,
+            HeroesSettings.Discoveries,
         };
 
         // A save holds every switch, so a new default never reached a player who had saved before. The save notes
@@ -193,7 +194,7 @@ namespace Heroes.Presentation
             Put(PrefGate, GetBool(HeroesSettings.Gate)); Put(PrefFastFx, GetBool(HeroesSettings.FastFx));
             Put(PrefReducedMotion, GetBool(HeroesSettings.ReducedMotion)); Put(PrefTimedButton, GetBool(HeroesSettings.TimedButton));
             Put(PrefTestButtons, GetBool(HeroesSettings.TestButtons)); Put(PrefPlayLogs, GetBool(HeroesSettings.PlayLogs));
-            Put(PrefSound, GetBool(HeroesSettings.Sound)); Put(PrefSoundVolume, GetInt(HeroesSettings.SoundVolume));
+            Put(PrefSound, GetBool(HeroesSettings.Sound)); Put(PrefVibration, GetBool(HeroesSettings.Vibration)); Put(PrefSoundVolume, GetInt(HeroesSettings.SoundVolume));
             Put(PrefMusic, GetBool(HeroesSettings.Music)); Put(PrefMusicVolume, GetInt(HeroesSettings.MusicVolume));
             var con = new List<object>(); foreach (var c in Contracts()) con.Add(c);
             Put(PrefContracts, con);
@@ -231,6 +232,7 @@ namespace Heroes.Presentation
             if (Get(PrefTestButtons) is bool tt) bools[HeroesSettings.TestButtons] = tt;
             if (Get(PrefPlayLogs) is bool pl) bools[HeroesSettings.PlayLogs] = pl;
             if (Get(PrefSound) is bool so) bools[HeroesSettings.Sound] = so;
+            if (Get(PrefVibration) is bool vib) bools[HeroesSettings.Vibration] = vib;
             if (Get(PrefMusic) is bool mu) bools[HeroesSettings.Music] = mu;
             if (Get(PrefSoundVolume) is double sv) ints[HeroesSettings.SoundVolume] = Clamp(HeroesSettings.SoundVolume, (int)Math.Round(sv));
             if (Get(PrefMusicVolume) is double mv) ints[HeroesSettings.MusicVolume] = Clamp(HeroesSettings.MusicVolume, (int)Math.Round(mv));

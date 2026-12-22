@@ -18,6 +18,8 @@ namespace Heroes.Presentation
         readonly HeroesFx fx;
         public HeroesFx Host => fx;
         readonly float[] fallH = new float[25], fallT = new float[25], fallLand = new float[25];
+        /// <summary>How fast the fall clock runs. Above 1 while Lab 'quickchain' shortens the step, so gems land before the next link.</summary>
+        float fallRate = 1;
         readonly Vector2[] swapFrom = new Vector2[25]; readonly float[] swapT = new float[25];
         readonly float[] bornT = new float[25];
         readonly bool[] prevIce = new bool[25];
@@ -38,7 +40,7 @@ namespace Heroes.Presentation
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
-            ClearHint(); idleT = 0; ResetAim();
+            ClearHint(); idleT = 0; ResetAim(); ResetReach();
             ResetBlastLooks();
             nextBlastOrigin = -1; newlyPrimed = null;
             ClearNextLight();
@@ -150,7 +152,7 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
-            o += AimOffset(j);
+            o += AimOffset(j) + reachLean[j];
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
             if (failT[j] < tk.failOut + tk.failBack)
             {
@@ -219,13 +221,14 @@ namespace Heroes.Presentation
             var tk = Tuning<BoardFxTuning>.I;
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
             foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
-            pendingBorn.Clear(); groups.Clear(); pops.Clear(); lastFall = null;
-            nextBlastOrigin = -1; newlyPrimed = null;
+            pendingBorn.Clear(); pops.Clear(); lastFall = null;
+            // a fusion's blast and its fall come apart: what the fall needs from the blast is kept until then (FusionFx)
+            if (fx.Fuse == null || fx.Fuse.Shown == null) { groups.Clear(); nextBlastOrigin = -1; newlyPrimed = null; }
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
-                if (fallH[j] > 0) { fallT[j] += dt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
-                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - dt < fallLand[j]) HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f));   // first gem down this frame; the gap limit drops the rest
+                float fdt = dt * fallRate; if (fallH[j] > 0) { fallT[j] += fdt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
+                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - fdt < fallLand[j]) HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f));   // first gem down this frame; the gap limit drops the rest
                 if (swapT[j] < 99) swapT[j] += dt;
                 if (bornT[j] < 99) bornT[j] += dt;
                 if (failT[j] < 99) failT[j] += dt;
@@ -237,6 +240,7 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
             UpdateMarks();
             HintTick(dt, tk);
+            ReachTick(dt);
         }
 
         // ------------------------------------------------------------------ idle hint
@@ -319,12 +323,15 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ events
 
+        /// <summary>The step after this link against a normal one: a link that waits 60% as long falls 1 / 0.6 as fast. 1 with the switch off.</summary>
+        internal static float FallRate(Game g) => g == null || g.res == null || !g.lab.quickchain ? 1 : Mathf.Clamp((float)(Data.StepT / System.Math.Max(0.01, g.res.T)), 1, (float)(1 / Data.QuickFloor));
+
         public void Fall(IReadOnlyList<int> fall)
         {
             FinishBlasts();
             Busy();
             if (fall == null) return;
-            var tk = Tuning<BoardFxTuning>.I;
+            var tk = Tuning<BoardFxTuning>.I; fallRate = FallRate(fx.G);
             for (int j = 0; j < 25 && j < fall.Count; j++)
             {
                 if (fall[j] <= 0) continue;
@@ -570,11 +577,7 @@ namespace Heroes.Presentation
         {
             int kind = e.Int("kind");
             int at = e.Int("at");
-            if (at == nextLightCell) ClearNextLight();
-            if (at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && LightNextBlast)
-            {
-                nextBlastOrigin = at; nextBlastKind = kind; nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
-            }
+            NoteBlast(e);
             if (S != null && at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && OneBrightBlast)
             {
                 pendingBlasts.Add(e);
@@ -583,6 +586,20 @@ namespace Heroes.Presentation
             FinishPrimeMark(e.Int("at"), true);
             Link(() => BoardLook.Blast(this, e));
         }
+
+        /// <summary>Remembers where a blast came from, for the light on the special that goes off next.</summary>
+        internal void NoteBlast(GameEvent e)
+        {
+            int kind = e.Int("kind"), at = e.Int("at");
+            if (at == nextLightCell) ClearNextLight();
+            if (at >= 0 && at < fallH.Length && kind >= 1 && kind <= 4 && LightNextBlast)
+            {
+                nextBlastOrigin = at; nextBlastKind = kind; nextBlastColour = Mathf.Clamp(e.Int("k"), 0, 4);
+            }
+        }
+
+        /// <summary>Where the gem now in cell j comes from in the swap that just played, as an offset from the cell (0 when it has slid there already).</summary>
+        internal Vector2 SwapStart(int j) => swapT[j] < Tuning<BoardFxTuning>.I.swapTime ? swapFrom[j] : Vector2.zero;
 
         void FinishPrimeMark(int at, bool flare)
         {

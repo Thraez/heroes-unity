@@ -64,6 +64,86 @@ rule per boss. A marked hard fight near the end and stars on each. Built from bo
 
 Each round writes what was measured, what passed and what was dropped here.
 
+### Round 1, bet 0: is a fusion worth it? (22 December)
+
+Tool: `Tools/fusionworth/`. It replays the six logs with the rules each was played on (the five finished ones replay exactly; the
+sixth was cut off after 34 moves and has no end to check). 156 boards had two specials touching; on 154 of them the rules allowed a
+fusion. On each, every legal swap was played with 200 different sets of falling gems. The best swap was picked on half of them and
+scored on the other half, so luck in the picking does not count.
+
+| Best fusion on the board | Boards | Fusion wins, this move | Damage, fusion / best other | Fusion wins, with the next 3 moves | Damage, fusion / best other |
+|---|---|---|---|---|---|
+| All | 154 | **71%** | 2284 / 1527 | 43% | 5243 / 5450 |
+| Blast + prism | 80 | 95% | 2840 / 1531 | 61% | 5755 / 5645 |
+| Prism + prism | 10 | 90% | 1554 / 960 | 40% | 3740 / 3979 |
+| Blast + blast | 64 | 39% | 1703 / 1609 | 20% | 4837 / 5437 |
+
+- **Verdict: the fusion is unseen, not weak.** It is the best move of the turn on 71% of the boards, over the "at least half" line.
+  Where the owner did something else, that swap did 900 damage on average and the best fusion would have done 2280.
+- **It is not free.** A fusion spends two specials that would still be there. Counting the next three moves of a simple player, fusing
+  and not fusing come out about even. That is a fair choice, and a good reason not to point at the fusion as the best move.
+- **Blast + blast is the weak one.** It loses to another swap on most boards, because two blasts set off one after the other clear
+  about as much as the pair does together.
+- **Proposed rule change, not made: a blast + blast fusion leaves one blast behind.** Three ideas were run on copies of the rules,
+  on the same boards. The owner decides after playing round 1.
+
+| Blast + blast, best fusion on 64 to 68 boards | Wins this move | Wins with the next 3 moves |
+|---|---|---|
+| Today | 39% | 20% |
+| Counts as two links for the combo | 40% | 18% |
+| The cross pays double | 75% | 46% |
+| **Leaves one blast where they met** | 62% | 49% |
+
+  Paying double works too, but it is one more multiplier, which the guidelines avoid. Leaving a blast keeps something for the next
+  move, so it also answers "it is not free" above.
+- The simple player takes the swap with the most damage in sight, so "with the next 3 moves" is a rough guide, not a target.
+
+### Round 1, bets 1 to 5: built, filmed and judged (22 December)
+
+All five are kept, two of them after a fix. "Kept" means it passed the tests and the judge pass on film. The owner has not played
+them, and the owner's play decides. Everything is off under Lab, "Trying now", except vibration.
+
+| Bet | Verdict | Switch |
+|---|---|---|
+| 1. Touching specials reach for each other | Kept | "Special gems reach for each other" (`fuselink`) |
+| 2. A fusion is an event | Kept, cross and wave redrawn after the judge pass | the same switch |
+| 3. Vibration | Kept, not yet felt on a phone | Settings, Sound, "Vibration", on |
+| 4. Long chains pick up speed | Kept as built, misses its time target | "Long chains speed up" (`quickchain`) |
+| 5. Discoveries | Kept | "Discoveries" (`discoveries`) |
+
+**How to try each**
+1. Lab, Trying now, turn on "Special gems reach for each other". Play until two blasts or prisms sit side by side.
+   They lean together with a thin arc in their two colours. It goes quiet while gems move.
+2. Same switch. Swap the two that touch. Try blast + blast, blast + prism and prism + prism.
+   The gems pull together, there is a very short hush, then a cross, a rain of blasts or one wave.
+3. On a phone, play a normal fight, then a swap that is refused (a double tick) and one long chain.
+   Turn it off under Settings, Sound, "Vibration".
+4. Turn on "Long chains speed up" and chain five links or more. The first three keep their pace, later ones come sooner.
+   The last one gets its full time, so the end still lands.
+5. Turn on "Discoveries" and fight once. A small ribbon shows the first time something new works together.
+   Then open the "Discoveries" link under the boss list and tap a found card to see it play.
+
+**What the evidence says**
+- **Bet 1.** Films with two, three and four specials out read clearly and do not look like the gold hero links. Only blue, green and
+  yellow pairs were filmed. The real test is the plan's own: the owner fuses at least one in four chances, up from one in 26.
+- **Bet 2.** 0.72 s from the swap to the fall, under the 1.2 s limit; 0.5 s with Fast effects. Quieter than a broken mega. The judge pass
+  sent two back: the cross stood still as a square box in its first frames, and "BOARD CLEAR" covered the wave. The cross now starts as
+  four torn arms and the names wait until the light has gone by. The rules wait 1.0 s for a fusion instead of the usual link time, and
+  only with the switch on. Effect memory in the worst fight is 36.8 MB of 40 with the switch on, 28.4 MB without. The sound was not listened to.
+- **Bet 3.** Six steps, never more than one pulse per 80 ms, long chains rise and then stop rising. A test APK was built and asks for
+  VIBRATE as planned. It also has INTERNET, which Unity adds by itself and which was there before.
+- **Bet 4.** A chain of 9 links without casts went from 3.03 s to 2.57 s, 15% shorter. A 10 link chain works out at 3.3 s before and
+  2.7 s after. The logged chains of 8 links and more take 5.2 s (median), but about 2.4 s of that is two hero casts in the middle, so
+  the target of 3.5 s cannot be met by link time alone. On film each link still shows one clear cause. 24 bot fights end exactly the
+  same with it on and off.
+- **Bet 5.** 13 cards, and bots reached every one. Three of them (the counter, roots and fires) need Lab switches that are off by default.
+  Unfound cards show a dark shape and one line, and nothing points at the board.
+
+**Proposal for bet 4, not built.** Casts were left alone on purpose. To reach 3.5 s, casts that a chain sets off could wait and play
+together after its last link, so the chain runs in one breath. That changes when a cast lands, so it is a rules change for the owner.
+
+**Clips** (30 pictures a second, not in git): `_run/clips/` holds `reach-*`, `fuse-cross`, `fuse-rain`, `fuse-wave` and `chain-off` and `chain-on`.
+
 ### Round 2 prototypes, 22 December
 
 One board rule each for three bosses, rules only, tested by bots and then checked by a sceptic with new seeds (1,000 fights a row).

@@ -37,7 +37,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The Rules section in three parts (the owner's list, 16 Dec): what is being tried now, the rest, and ideas kept for much later.</summary>
-        public static readonly string[] TryNow = { "icewall", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "counter", "wounded", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
+        public static readonly string[] TryNow = { "icewall", "fuselink", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "counter", "wounded", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
         /// <summary>The Rules rows in the order shown: TryNow, the others, Later.</summary>
         public static List<SettingInfo> RulesOrder(List<SettingInfo> l)
         {
@@ -53,7 +53,7 @@ namespace Heroes.Presentation
             // Dev: hero level, rank, mode and the timed button (the user's 13 Dec call: tools, not player settings).
             if (i.key == HeroesSettings.TestButtons) return Sections[7];   // with the test buttons it shows
             foreach (var c in Data.Contracts) if (c.Key == i.key) return Sections[3];
-            if (i.key == HeroesSettings.Sound || i.key == HeroesSettings.SoundVolume || i.key == HeroesSettings.Music || i.key == HeroesSettings.MusicVolume) return Sections[2];
+            if (i.key == HeroesSettings.Sound || i.key == HeroesSettings.SoundVolume || i.key == HeroesSettings.Vibration || i.key == HeroesSettings.Music || i.key == HeroesSettings.MusicVolume) return Sections[2];
             if (i.key == HeroesSettings.FastFx || i.key == HeroesSettings.ReducedMotion) return Sections[1];   // how it looks, not how it plays
             if (i.group == SettingGroup.Debug || i.key == HeroesSettings.Level || i.key == HeroesSettings.Rank) return Sections[5];
             if (i.kind == SettingKind.Toggle && (i.group == SettingGroup.Lab || i.group == SettingGroup.Settings)) return Sections[0];
