@@ -15,7 +15,7 @@ namespace Heroes.Presentation.Abilities
     {
         sealed class Stone { public int cell; public RectTransform slab, gem; public CanvasGroup slabA, gemA; public Image light, streak; public bool tide, stays; public float at, turn; public Vector2 home; }
         readonly List<Stone> stones = new List<Stone>(); readonly List<(RectTransform rt, int j)> fresh = new List<(RectTransform, int)>();
-        FxItem item; ShieldMesh water; Image lip; HeroesFx fx; BoardFx board; Vector2 mid, size; bool calm, full; int shutFrames;
+        FxItem item; CanvasGroup all; ShieldMesh water; Image lip; HeroesFx fx; BoardFx board; Vector2 mid, size; bool calm, full; int shutFrames;
         float age, giveAt = -1, shutAt = -1, crackAt = -1, drag = 0.4f;
         static readonly Color Back = new Color(0.055f, 0.058f, 0.105f);   // the board between its cells
         public bool Alive => item != null && item.Alive;
@@ -23,7 +23,8 @@ namespace Heroes.Presentation.Abilities
         public static FathomPit Open(CineShot s, IReadOnlyList<int> cells)
         {
             var p = new FathomPit { fx = s.fx, calm = s.Calm, full = s.full }; WashSig.Bounds(cells, out p.mid, out p.size);
-            p.item = s.S.Group(FxLayer.BoardFx, Vector2.zero, 99, null, 0, true); p.item.go.name = "fathom pit"; var root = p.item.rt;
+            // over the dimmed stage, under everything else on that layer: the lamp lights the floor as it breaks
+            p.item = s.S.Group(FxLayer.Impact, Vector2.zero, 99, null, 0, true); p.item.go.name = "fathom pit"; var root = p.item.rt; root.SetAsFirstSibling(); p.all = root.gameObject.AddComponent<CanvasGroup>();
             p.water = ShieldMesh.Make(root, FxMat.Alpha(), FxArt.Tex(FathomDrop.Deep)); p.water.color = Color.white; p.water.build = p.Water;
             var g = s.G; var cell = UiArt.Cell;
             foreach (int j in cells)
@@ -41,7 +42,7 @@ namespace Heroes.Presentation.Abilities
             {
                 if (st.tide)
                 {
-                    st.streak = KindsBKit.Child(root, FxShape.Streak, st.home, new Vector2(10, 60), Color.clear, FxMat.Add(0.9f));
+                    st.streak = KindsBKit.Child(root, FxShape.Glow, st.home, new Vector2(10, 60), Color.clear, FxMat.Add(0.9f));
                     st.light = KindsBKit.Child(root, FxShape.Glow, st.home, Vector2.one * 290, Color.clear, FxMat.Add(0.85f));
                 }
                 st.gem = p.Gem(st.cell); if (st.gem != null) { st.gem.anchoredPosition = st.home; st.gemA = st.gem.gameObject.AddComponent<CanvasGroup>(); }
@@ -56,17 +57,17 @@ namespace Heroes.Presentation.Abilities
             return rt;
         }
 
-        public void End() { if (Alive) Object.Destroy(item.go); item = null; }
+        public void End() { if (Alive) { item.go.SetActive(false); Object.Destroy(item.go); } item = null; }
 
         /// <summary>The eel has gone under: cracks run out from there and the stones jump.</summary>
         public void Crack(CineShot s)
         {
             if (crackAt >= 0) return;
-            crackAt = age; var S = s.S; var art = FxArt.Pick("fx-crack"); var c = Color.Lerp(FathomDrop.Lamp, Color.white, 0.25f);
+            crackAt = age; var S = s.S; var art = FxArt.Pick("fx-crack"); var c = Color.Lerp(FathomDrop.Lamp, FathomDrop.Cold, 0.35f) * 0.6f;
             if (art != null) for (int i = 0; i < 2; i++)
             {
-                float w = 620 - 170 * i;
-                S.Sprite(FxLayer.Impact, art, mid, new Vector2(w, w * art.rect.height / art.rect.width), Fx.Hdr(c, 0), FxMat.Add(1.05f), 0.4f, (it, p) =>
+                float w = 760 - 200 * i;
+                S.Sprite(FxLayer.Impact, art, mid, new Vector2(w, w * art.rect.height / art.rect.width), Fx.Hdr(c, 0), FxMat.Add(0.7f), 0.24f, (it, p) =>
                 {
                     it.rt.localScale = Vector3.one * (calm ? 1 : Mathf.Lerp(0.35f, 1, Ease.OutCubic(Mathf.Clamp01(p * 3)))); it.img.color = Fx.Hdr(c, Ease.Win(p, 0, 0.06f) * (1 - Ease.InQuad(Ease.Win(p, 0.3f, 1))));
                 }, 0, true).rt.localRotation = Quaternion.Euler(0, 0, 20 + 75 * i);
@@ -94,13 +95,13 @@ namespace Heroes.Presentation.Abilities
 
         void Step(float now)
         {
-            age = now; water.SetVerticesDirty(); if (giveAt >= 0 && shutAt < 0 && age - giveAt > 2.6f) Shut(fx.Board);   // the blast never came
+            age = now; all.alpha = Mathf.Clamp01(age / 0.06f); water.SetVerticesDirty(); if (giveAt >= 0 && shutAt < 0 && age - giveAt > 2.6f) Shut(fx.Board);   // the blast never came
             float t = giveAt < 0 ? -1 : age - giveAt, close = shutAt < 0 ? -1 : age - shutAt, shutIn = calm ? 0.25f : full ? 0.3f : 0.26f;
             foreach (var st in stones)
             {
                 if (st.stays) { if (st.gem != null && close >= 0) st.gem.gameObject.SetActive(false); continue; }
                 if (close >= 0) Up(st, Mathf.Clamp01((close - st.at * 0.5f) / (shutIn * 0.72f)));
-                else Down(st, t < 0 ? 0 : Mathf.Clamp01((t - st.at) / 0.46f), crackAt < 0 || calm ? 0 : Mathf.Clamp01((age - crackAt - st.at * 0.5f) / 0.08f));
+                else Down(st, t < 0 ? 0 : Mathf.Clamp01((t - st.at) / (calm ? 0.14f : full ? 0.46f : 0.32f)), crackAt < 0 || calm ? 0 : Mathf.Clamp01((age - crackAt - st.at * 0.5f) / 0.08f));
                 if (st.gem == null) continue;
                 if (close >= 0) { st.gemA.alpha *= 0.7f; if (st.tide) st.light.color = st.streak.color = Color.clear; }
                 else if (st.tide) Drag(st, t); else Sink(st, t);
@@ -135,7 +136,7 @@ namespace Heroes.Presentation.Abilities
             st.gem.localScale = Vector3.one * (calm ? 1 : Mathf.Lerp(1, 0.16f, Ease.InQuad(q)) * (1 + 0.06f * lit * (1 - q))); st.gem.localRotation = Quaternion.Euler(0, 0, calm ? 0 : 200 * q * q);
             st.light.rectTransform.anchoredPosition = p; st.light.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(300, 120, q); st.light.color = Fx.Hdr(Color.Lerp(FathomDrop.Cold, Color.white, 0.6f * q), 0.85f * lit * (1 - Ease.Win(q, 0.92f, 1)));
             if (calm) return;
-            var tail = Spiral(st.home, Mathf.Max(0, Along(q) - 0.2f), 0.42f) - p; float len = tail.magnitude; var sr = st.streak.rectTransform; sr.sizeDelta = new Vector2(len * 1.15f, Mathf.Lerp(74, 20, q)); sr.anchoredPosition = p + tail * 0.5f;
+            var tail = Spiral(st.home, Mathf.Max(0, Along(q) - 0.2f), 0.42f) - p; float len = tail.magnitude; var sr = st.streak.rectTransform; sr.sizeDelta = new Vector2(len * 1.7f, Mathf.Lerp(90, 30, q)); sr.anchoredPosition = p + tail * 0.5f;
             if (len > 1) sr.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-tail.y, -tail.x) * Mathf.Rad2Deg);
             st.streak.color = Fx.Hdr(FathomDrop.Cold, len > 6 ? 0.8f * (1 - Ease.Win(q, 0.94f, 1)) : 0);
         }
@@ -143,7 +144,7 @@ namespace Heroes.Presentation.Abilities
         // any other gem: the stone falls away under it, it floats a moment, and goes under
         void Sink(Stone st, float t)
         {
-            float q = t < 0 ? 0 : Mathf.Clamp01((t - st.at - 0.05f) / (full ? 0.72f : 0.5f)); st.gemA.alpha = 1 - Mathf.Lerp(q, Ease.InQuad(q), 0.35f); if (calm) return;
+            float q = t < 0 ? 0 : Mathf.Clamp01((t - st.at - 0.05f) / (calm ? 0.34f : full ? 0.72f : 0.5f)); st.gemA.alpha = 1 - Mathf.Lerp(q, Ease.InQuad(q), 0.35f); if (calm) return;
             st.gem.anchoredPosition = Vector2.Lerp(st.home, Spiral(st.home, q, 0.2f), 0.85f); st.gem.localScale = Vector3.one * Mathf.Lerp(1, 0.34f, Along(q)); st.gem.localRotation = Quaternion.Euler(0, 0, st.turn * 60 * q);
         }
 

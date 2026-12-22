@@ -13,7 +13,7 @@ RAW = os.path.join(os.path.expanduser("~"), "Documents", "heroes-art-raw", "vfx-
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Assets", "Heroes", "Resources", "VFX", "flip-fathom-rise.png")
 CELL = (160, 232); VIEW = 4.35      # metres from the floor to the top of the picture
 LAST = 40
-FRAMES = [7, 10, 13, 16, 18, 20, 22, 24, 27, 30, 34, 38]; COLS = 4
+FRAMES = [7, 10, 13, 15, 17, 19, 21, 23, 25, 28, 32, 37]; COLS = 4
 
 
 def sim(res=150):
@@ -74,11 +74,11 @@ def water():
     # cold light from the upper left, in painted steps: black water, deep teal, a thin pale edge
     cold = node("ShaderNodeVectorMath", operation="DOT_PRODUCT"); cold.inputs[1].default_value = (-0.62, -0.38, 0.68); L(bump.outputs[0], cold.inputs[0])
     ch = node("ShaderNodeMath", operation="MULTIPLY_ADD"); ch.inputs[1].default_value = 0.7; ch.inputs[2].default_value = 0.22; L(cold.outputs["Value"], ch.inputs[0])
-    cr = ramp(((0, (0.0015, 0.005, 0.016)), (0.30, (0.002, 0.012, 0.035)), (0.36, (0.004, 0.035, 0.075)), (0.55, (0.006, 0.07, 0.13)), (0.61, (0.012, 0.16, 0.24)), (0.80, (0.03, 0.30, 0.38)), (0.86, (0.30, 0.68, 0.70)), (1, (0.72, 0.95, 0.90)))); L(ch.outputs[0], cr.inputs[0])
+    cr = ramp(((0, (0.0012, 0.004, 0.013)), (0.40, (0.0015, 0.009, 0.026)), (0.47, (0.003, 0.026, 0.058)), (0.66, (0.005, 0.052, 0.10)), (0.72, (0.010, 0.12, 0.19)), (0.86, (0.025, 0.25, 0.33)), (0.91, (0.30, 0.68, 0.70)), (1, (0.72, 0.95, 0.90)))); L(ch.outputs[0], cr.inputs[0])
     # the lamp underneath: bronze on what faces down and on the thin places near the foot
     warm = node("ShaderNodeVectorMath", operation="DOT_PRODUCT"); warm.inputs[1].default_value = (0.35, -0.5, -0.79); L(bump.outputs[0], warm.inputs[0])
     sep = node("ShaderNodeSeparateXYZ"); L(geo.outputs["Position"], sep.inputs[0])
-    low = node("ShaderNodeMapRange"); low.inputs["From Min"].default_value = 2.4; low.inputs["From Max"].default_value = 0.2; L(sep.outputs["Z"], low.inputs[0])
+    low = node("ShaderNodeMapRange"); low.inputs["From Min"].default_value = 3.0; low.inputs["From Max"].default_value = 0.2; L(sep.outputs["Z"], low.inputs[0])
     wh = node("ShaderNodeMath", operation="MULTIPLY_ADD"); wh.inputs[1].default_value = 0.5; wh.inputs[2].default_value = 0.42; L(warm.outputs["Value"], wh.inputs[0])
     wl = node("ShaderNodeMath", operation="MULTIPLY"); L(wh.outputs[0], wl.inputs[0]); L(low.outputs[0], wl.inputs[1])
     wr = ramp(((0.30, (0, 0, 0)), (0.42, (0.035, 0.012, 0.002)), (0.50, (0.16, 0.055, 0.008)), (0.56, (0.42, 0.16, 0.025)), (0.68, (0.90, 0.40, 0.08)), (0.80, (1, 0.72, 0.30)))); L(wl.outputs[0], wr.inputs[0])
@@ -116,7 +116,7 @@ def pack():
         rim = np.clip((0.9 - soft) / 0.4, 0, 1) * al; rgb = a[..., :3] * (1 - rim[..., None] * 0.6) + np.array([0.42, 0.78, 0.78]) * rim[..., None] * 0.6
         # it stands on nothing: the foot melts away, and it thins out at the end
         y = np.linspace(0, 1, im.height)[:, None]; k = 1 - np.clip((y - 0.86) / 0.13, 0, 1); al = al * k * k * (3 - 2 * k)
-        x = np.linspace(0, 1, im.width)[None, :]; al = al * np.clip(np.minimum(x, 1 - x) / 0.04, 0, 1) * np.clip(y / 0.03, 0, 1) * (1, 1, 1, 1, 1, 1, 1, 1, 1, .9, .62, .28)[i]
+        x = np.linspace(0, 1, im.width)[None, :]; x = np.abs(x * 2 - 1); al = al * np.clip((1 - x ** 2.2 - 0.45 * np.clip(0.35 - y, 0, 1)) / 0.22, 0, 1) * np.clip(y / 0.03, 0, 1) * (1, 1, 1, 1, 1, 1, 1, .95, .85, .66, .42, .18)[i]
         pm = np.dstack([rgb * al[..., None], al]).reshape(H, 3, W, 3, 4).mean((1, 3)); al2 = pm[..., 3:]; c = np.where(al2 > 0.003, pm[..., :3] / np.maximum(al2, 0.003), 0.1)
         sheet.paste(Image.fromarray((np.clip(np.dstack([c, al2]), 0, 1) * 255 + 0.5).astype("u1"), "RGBA"), ((i % COLS) * W, (i // COLS) * H))
     sheet.save(OUT, optimize=True)

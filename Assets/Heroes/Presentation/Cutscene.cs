@@ -700,7 +700,7 @@ namespace Heroes.Presentation
                 if (top && k.letterTopH <= 0) continue;
                 s.Own(S.Sprite(FxLayer.Screen, null, Vector2.zero, new Vector2(k.letterW, k.letterH), Color.black, null, 9f, (it, p) =>
                 {
-                    float kk = Ease.OutCubic(s.Win(0, 0.3f)) * (1 - Ease.InOutSine(s.Win(1.05f, 1.2f)));
+                    float kk = Ease.OutCubic(s.Win(0, 0.3f)) * (1 - Ease.InOutSine(s.Win(1.05f, 1.2f))); if (s.kind == "fathom") kk *= 1 - Ease.InOutSine(s.Win(0.62f, 0.8f));   // Halda: the bottom row is where it happens
                     // the bottom bar eases down to 120 px for kinds whose result lands on the cards, so the card row stays in view
                     float h = top ? Mathf.Min(k.letterTopH, k.letterH) : !LandsOnCards(s.kind) ? k.letterH : Mathf.Lerp(k.letterH, k.letterBottomCards, Ease.InOutSine(s.Win(0.9f, 1.0f)));
                     float y = top ? S.size.y + k.letterH / 2 - h * kk : -k.letterH / 2 + h * kk;

@@ -121,8 +121,9 @@ namespace Heroes.Presentation.Abilities
             int j = e.Int("j"), slot = e.Int("slot"), to = e.Has("to") ? e.Int("to") : -1; var S = FxStage.I;
             if (fx == null || S == null || !Usable || j < 0 || j >= 25) return false;
             bool calm = ElementFx.Calm; Vector2 from = HeroesFx.Cell(j), boss = fx.BossCentre + new Vector2(0, -40), den = to >= 0 && to < 25 ? HeroesFx.Cell(to) : from;
-            float bite = calm ? 0.08f : 0.16f; hitSlot = slot; hitAt = HeroesFx.Now; hitIn = bite; prey = to;
-            Hole(from, 0.5f); fx.CardGlow(slot, 0.5f);
+            float bite = calm ? 0.08f : 0.13f; const float hold = 0.05f;   // the teeth stay in for a moment
+            hitSlot = slot; hitAt = HeroesFx.Now; hitIn = bite; prey = to;
+            Hole(from, 0.32f); fx.CardGlow(slot, 0.5f);
             if (calm)
             {
                 var still = Swim(FxLayer.Impact, 0.7f, 560, (x, it) => { x.head = x.Length; x.sway = 0; x.alpha = Ease.Bump(it.age / it.life, 0.2f); }, boss + new Vector2(-330, -470), boss + new Vector2(-250, -200), boss);
@@ -136,7 +137,7 @@ namespace Heroes.Presentation.Abilities
                 if (there < 0) there = x.Along(boss);
                 // the step's own time is set after the event, so it is read on the first frame
                 if (total < 0 && it.age > 0) total = it.age + (g.res != null ? Mathf.Clamp((float)g.res.T, bite + 0.1f, 0.5f) : 0.34f);
-                float end = total < 0 ? 0.33f : total, t = it.age, home = x.Length - 70, out_ = Mathf.Clamp01(t / bite), back = Mathf.Clamp01((t - bite) / (end - bite));
+                float end = total < 0 ? 0.33f : total, t = it.age, home = x.Length - 70, out_ = Mathf.Clamp01(t / bite), back = Mathf.Clamp01((t - bite - hold) / (end - bite - hold));
                 x.head = t < bite ? there * Mathf.Lerp(out_, Ease.OutCubic(out_), 0.35f) : t < end ? Mathf.Lerp(there, home, Mathf.Lerp(back, Ease.InQuad(back), 0.4f)) : home + (t - end) * 2900;
                 x.jaw = t > bite * 0.3f && t < bite || t > end - 0.1f && t < end ? 1 : 0; x.alpha = Mathf.Clamp01(t / 0.03f);
                 if (!bitten && t >= bite) { bitten = true; Teeth(fx, boss, (boss - from).normalized); }
@@ -204,20 +205,28 @@ namespace Heroes.Presentation.Abilities
             g.tick(g, 0);
         }
 
-        /// <summary>The bite: two pale crescents that shut on each other, dark water and a small jolt.</summary>
+        /// <summary>The bite: two rows of pale teeth that shut on each other, dark water and a small jolt.</summary>
         static void Teeth(HeroesFx fx, Vector2 at, Vector2 way)
         {
-            var S = FxStage.I; bool calm = ElementFx.Calm; var arc = FxArt.Pick("fx-contact-arc"); var pale = new Color(0.82f, 1f, 0.95f);
-            if (arc != null) for (int i = 0; i < 2; i++)
+            var S = FxStage.I; bool calm = ElementFx.Calm; float shut = 0, a = 0;
+            var g = S.Group(FxLayer.Impact, at, 0.22f, null, 0, true); var m = ShieldMesh.Make(g.rt, FxMat.Alpha()); m.color = Color.white; g.rt.localScale = Vector3.one * 0.62f; g.rt.localRotation = Quaternion.Euler(0, 0, -12 * Mathf.Sign(way.x + 0.01f));
+            m.build = vh =>
             {
-                int side = i == 0 ? 1 : -1; float w = 300, h = w * arc.rect.height / arc.rect.width;
-                var it0 = S.Sprite(FxLayer.Impact, arc, at, new Vector2(w, h), Fx.Hdr(pale, 0), FxMat.Add(1.15f), 0.36f, (it, p) =>
+                // a dark edge first, the teeth over it: curved, long in the middle, the lower row between the upper ones
+                for (int pass = 0; pass < 2; pass++) for (int side = -1; side <= 1; side += 2) for (int i = 0; i < (side > 0 ? 6 : 5); i++)
                 {
-                    float shut = calm ? 1 : Ease.OutCubic(Mathf.Clamp01(it.age / 0.07f)); it.rt.anchoredPosition = at + Vector2.up * side * Mathf.Lerp(150, 46, shut);
-                    it.img.color = Fx.Hdr(pale, Mathf.Clamp01(it.age / 0.03f) * (1 - Ease.InQuad(Ease.Win(p, 0.35f, 1))));
-                }, 0, true);
-                it0.rt.localRotation = Quaternion.Euler(0, 0, side * 90);
-            }
+                    float x = (i - (side > 0 ? 2.5f : 2f)) * 46, u = x / 130, edge = pass == 0 ? 5 : 0, gap = Mathf.Lerp(95, 0, shut), root = 92 - 34 * u * u + gap, end = -14 + 26 * u * u + gap;
+                    var c = pass == 0 ? new Color(0.02f, 0.07f, 0.11f, 0.85f * a) : new Color(0.96f, 1f, 0.94f, a); int v = vh.currentVertCount;
+                    for (int n = 0; n <= 6; n++)
+                    {
+                        float f = n / 6f, wide = (15 * Mathf.Sqrt(1 - f * f * 0.98f) * (0.55f + 0.45f * Mathf.Min(1, f * 4 + 0.2f)) + edge) * (1 - 0.12f * Mathf.Abs(u)), bow = x * (1 - 0.16f * f * f), y = Mathf.Lerp(root + edge, end - edge * 1.6f, f) * side;
+                        var shade = pass == 0 ? c : Color.Lerp(new Color(0.5f, 0.72f, 0.74f, a), c, Mathf.Min(1, f * 1.8f)); vh.AddVert(new Vector3(bow - wide, y), shade, Vector4.zero); vh.AddVert(new Vector3(bow + wide, y), c, Vector4.zero);
+                        if (n > 0) { int q = v + n * 2; vh.AddTriangle(q - 2, q - 1, q + 1); vh.AddTriangle(q - 2, q + 1, q); }
+                    }
+                }
+            };
+            g.tick = (it, p) => { shut = calm ? 1 : Ease.OutCubic(Mathf.Clamp01(it.age / 0.06f)); a = Mathf.Clamp01(it.age / 0.03f) * (1 - Ease.InQuad(Ease.Win(p, 0.35f, 1))); m.SetVerticesDirty(); };
+            g.tick(g, 0);
             if (calm) return;
             Fx.Emit(FxLayer.Impact, at, Wet(14, 260, 760, 90, 300)); S.Shake(2, way); S.HitStop(1);
             var view = fx.Boss != null ? fx.Boss.View : null; if (view != null) view.Key(new BossPose { dx = way.x * 26, dy = 16, rot = -Mathf.Sign(way.x + 0.01f) * 2.5f }, 0.04f, 0.05f, 0.25f);

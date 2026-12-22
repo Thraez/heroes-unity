@@ -41,6 +41,8 @@ namespace Heroes.Presentation.Abilities
         public override void Tick(CineShot s)
         {
             if (!own) { plain.Tick(s); return; }
+            // the camera steps back and the edges clear, so the bottom row is in the picture when it goes (the bar under it leaves too)
+            float back = 1 - s.Win(Release, Under); s.S.holdZoom *= back; s.S.vignetteHold *= 0.25f + 0.75f * back;
             if (s.impacted) return;
             if (s.At(0.28f, "gather") && s.figure != null && !s.Calm)
             {
@@ -60,7 +62,7 @@ namespace Heroes.Presentation.Abilities
         {
             var from = s.Launch; var to = Mouth; float reach = s.Real(Release, Under);
             s.fx.FigureGlow(s.slot, Lamp, 0.45f, p => 0.6f * Ease.Bump(p, 0.2f), 1f, false, true, 1.1f);
-            if (s.Calm) { KindsBKit.PathLine(s, from, to, Lamp, Release, Under, 40); return; }
+            if (s.Calm) { KindsBKit.PathLine(s, from, to, Lamp, Release, Under, 16); return; }
             int side = from.x <= to.x ? 1 : -1; s.S.Shake(1, Vector2.up);
             FangEel.Swim(FxLayer.Impact, 1.2f, 640, (x, it) =>
             {
@@ -114,7 +116,7 @@ namespace Heroes.Presentation.Abilities
         static void Burst(HeroesFx fx, int n, bool calm, bool full)
         {
             var S = FxStage.I; if (S == null) return;
-            float k = Mathf.Clamp01(n / 10f), big = Mathf.Lerp(0.66f, 1.3f, Mathf.Sqrt(k)); Vector2 at = fx.BossCentre, foot = new Vector2(at.x, HeroesFx.CardFeet(0).y + 60);
+            float k = Mathf.Clamp01(n / 10f), big = Mathf.Lerp(0.62f, 1.02f, Mathf.Sqrt(k)); Vector2 at = fx.BossCentre, foot = new Vector2(at.x, HeroesFx.CardFeet(0).y + 150);
             var look = HeroHits.Looks.halda[0];
             // the light far down first, then the water in front of it
             var under = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), foot + new Vector2(0, 240), new Vector2(620, 520) * big, Fx.Hdr(Lamp, 0), FxMat.Add(0.9f), 0.7f, (it, p) => it.img.color = Fx.Hdr(Lamp, (0.3f + 0.3f * k) * Ease.Bump(p, 0.18f)), 0, true);
@@ -138,7 +140,7 @@ namespace Heroes.Presentation.Abilities
                 }, 0.03f * (i % 4), true);
             }
             // Fang breaches beside the boss and goes down again behind the heroes
-            float top = Mathf.Min(at.y + 330, foot.y + 640 + 330 * big);
+            float top = Mathf.Min(at.y + 215, foot.y + 460 + 330 * big);
             var eel = FangEel.Swim(FxLayer.Impact, full ? 0.85f : 0.62f, 700, (x, it) =>
             {
                 float t = it.age / it.life; x.head = (x.Length + x.size * 0.9f) * Mathf.Lerp(t, Ease.OutCubic(t), 0.45f); x.jaw = t > 0.06f && t < 0.3f ? 1 : 0; x.alpha = Mathf.Clamp01(it.age / 0.03f);
