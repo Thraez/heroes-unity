@@ -189,7 +189,7 @@ namespace Heroes.Tests.PlayMode
             BigHit(fx);
             Assert.IsNotNull(fx.S.Layer(FxLayer.Impact).Find("Hit bend rim"));
             fx.Play(new GameEvent("break").Add("mega", false));
-            yield return FxCapture.Frames(10);
+            yield return FxCapture.Frames(40);   // the big hit is a cast: the boss reels after its number
             Assert.IsNotNull(fx.S.Layer(FxLayer.BoardFx).Find("Next special rim"));
             Assert.IsNotNull(fx.S.Layer(FxLayer.Impact).Find("Stun rim"));
             Assert.LessOrEqual(fx.S.LiveSystems, fx.S.feel.maxSystems);
