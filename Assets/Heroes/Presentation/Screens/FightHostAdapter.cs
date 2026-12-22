@@ -62,7 +62,7 @@ namespace Heroes.Presentation
         public bool MessageShowing => game != null && game.MessageShowing;
 
         // A test button (Lab, Testing and the pause menu). The Lab's stand-in fight is never changed.
-        public bool Cheat(FightCheat what) { return !standIn && PlayLog.Act("cheat", (int)what, -1, () => FightCheats.Apply(Game, what), new System.Collections.Generic.Dictionary<string, object> { ["cheat"] = what.ToString() }); }
+        public bool Cheat(FightCheat what) { if (!standIn) Discoveries.Stop(); return !standIn && PlayLog.Act("cheat", (int)what, -1, () => FightCheats.Apply(Game, what), new System.Collections.Generic.Dictionary<string, object> { ["cheat"] = what.ToString() }); }
 
         public bool Settled
         {

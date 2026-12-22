@@ -24,8 +24,9 @@ namespace Heroes.Presentation
         public IFightHost Host { get; set; }
         public RectTransform Frame { get; private set; }
 
-        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results;
+        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries;
         MenuScreen[] all;
+        DiscoveryRibbon ribbon;
         GameObject pauseBtn, bossZone;
 
         // team state (the HTML's team, fteam, fcur, fpend and fpNote)
@@ -67,10 +68,11 @@ namespace Heroes.Presentation
             BuildFrame(cv);
 
             bossSel = new BossSelectScreen(this); teamPick = new TeamPickScreen(this); settings = new SettingsPanel(this); labPanel = new LabPanel(this);
-            pause = new PauseScreen(this); info = new BossInfoModal(this); results = new ResultsScreen(this);
-            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info };
+            pause = new PauseScreen(this); info = new BossInfoModal(this); results = new ResultsScreen(this); discoveries = new DiscoveriesScreen(this);
+            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries };
             BuildHud();
             foreach (var s in all) s.Build(Frame);
+            ribbon = new DiscoveryRibbon(Frame); Discoveries.Found += ribbon.Enqueue;
             coach = TutorialCoach.Create(this);       // above the boss tap zone, under the pause button and every menu
             pauseBtn.transform.SetAsLastSibling();
 
@@ -90,6 +92,8 @@ namespace Heroes.Presentation
         {
             PlayLog.End("quit");
             if (Store != null) Store.Changed -= OnStoreChanged;
+            if (ribbon != null) Discoveries.Found -= ribbon.Enqueue;
+            Discoveries.Stop();
             if (Host != null) { Host.FightOver -= OnFightOver; Host.FightEvent -= OnFightEvent; }
         }
 
@@ -141,6 +145,7 @@ namespace Heroes.Presentation
             var heroPanel = live ? Host.PartRect(FightPart.AbilityPanel, 0) : null;
             bool panelUp = heroPanel != null && heroPanel.gameObject.activeInHierarchy;
             int sleep = PhoneRules.Sleep(live); if (Screen.sleepTimeout != sleep) Screen.sleepTimeout = sleep;
+            ribbon.Tick(Time.unscaledDeltaTime, live && !Host.Busy && !(coach != null && coach.Blocking), Store.GetBool(HeroesSettings.ReducedMotion));
             pauseBtn.SetActive(live || standing); bossZone.SetActive(live && !Host.Busy && !panelUp && (coach == null || !coach.Blocking));
         }
 
@@ -270,7 +275,7 @@ namespace Heroes.Presentation
             MenuScreen top = null;
             foreach (var s in all) if (s.Visible && (top == null || s.Root.GetSiblingIndex() > top.Root.GetSiblingIndex())) top = s;
             var from = top == null ? BackFrom.Fight : top == bossSel ? BackFrom.BossSelect : top == teamPick ? BackFrom.TeamPick : top == pause ? BackFrom.Pause
-                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : BackFrom.BossInfo;
+                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : BackFrom.BossInfo;
             if (top != null) Heroes.Presentation.Audio.HeroesAudio.UiBack();
             switch (BackButton.Next(from, top != null && top.SheetOpen, MidFight))
             {
@@ -278,6 +283,7 @@ namespace Heroes.Presentation
                 case BackTo.CloseSettings: CloseSettings(); break;
                 case BackTo.CloseLab: CloseLab(); break;
                 case BackTo.CloseBossInfo: CloseBossInfo(); break;
+                case BackTo.CloseDiscoveries: CloseDiscoveries(); break;
                 case BackTo.Fight: BackToFight(); break;
                 case BackTo.TeamPick: OpenTeamPick(); break;
                 case BackTo.BossSelect: OpenBossSelect(); break;
@@ -293,6 +299,13 @@ namespace Heroes.Presentation
         /// <summary>Opens the Lab at a section, by the name on its chip (LabPanel.Chips).</summary>
         public void OpenLabAt(string chip) { PlayLog.Note("lab", new System.Collections.Generic.Dictionary<string, object> { ["at"] = chip }); labPanel.Show(); labPanel.JumpTo(chip); }
         public void CloseLab() { labPanel.Hide(); DropStandIn(); }
+        /// <summary>The Discoveries page, from the link on boss select (shown only while the setting is on).</summary>
+        public void OpenDiscoveries() { if (Discoveries.On) discoveries.Show(); }
+        public void CloseDiscoveries() { discoveries.Hide(); }
+        /// <summary>The page and the ribbon, for tests.</summary>
+        public DiscoveriesScreen DiscoveriesPage => discoveries;
+        public DiscoveryRibbon Ribbon => ribbon;
+        public BossSelectScreen BossSelect => bossSel;
 
         /// <summary>
         /// Close the Lab's stand-in fight. Its game is still there afterwards (not over), so without this the app would take it
@@ -395,7 +408,11 @@ namespace Heroes.Presentation
             damage.Follow(Host.Game);
             HoldFight(false);
             fightStarted = true;
+            ListenTo(Host.Game, save);
         }
+
+        /// <summary>Discoveries listens to real fights only: not the tutorial, not a launcher fight, and a test button ends it (FightHostAdapter.Cheat).</summary>
+        void ListenTo(Game g, bool real) { ribbon.Clear(); if (real) Discoveries.Begin(g); else Discoveries.Stop(); }
 
         void Launch(DayInfo day)
         {
@@ -410,6 +427,7 @@ namespace Heroes.Presentation
             damage.Follow(Host.Game);
             HoldFight(false);
             fightStarted = true;
+            ListenTo(Host.Game, true);
         }
 
         /// <summary>The options of a fight: the live settings with the Lab's ability choices, or the fixed daily recipe (same seed and team for a date, Free picks off, no contracts, level 1, rank 0, the run of three, moves mode, the abilities in the data).</summary>
@@ -441,6 +459,7 @@ namespace Heroes.Presentation
             coach.Begin();
             PlayLog.NextKind = "tutorial";
             LaunchOptions(o);
+            Discoveries.Stop();
         }
 
         /// <summary>Lab: play the tutorial again now.</summary>
@@ -481,7 +500,7 @@ namespace Heroes.Presentation
         }
 
         // The host stays quiet for the Lab's stand-in fight, so only real fights are counted.
-        void OnFightEvent(GameEvent e) { damage.Follow(Host.Game); damage.See(e); }
+        void OnFightEvent(GameEvent e) { damage.Follow(Host.Game); damage.See(e); Discoveries.See(e); }
 
         void OnFightOver(Game g)
         {
